@@ -25,7 +25,7 @@ import type { Sources } from '../../lib/glProgram.ts';
 import { Waves, setSpill } from '../../lib/glSpill.ts';
 import { EDGE, VortexBody, bubbleSources, drawBubbles, vortexSources } from '../../lib/glVortex.ts';
 import { FLICKER_MAX, glowColor, glowNow, publishGlow, type Rgb01 } from '../../lib/horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, hazeAt, inSea, lastOf, ownOf, reachAt, smearAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, hazeAt, inSea, lastOf, ownOf, reachAt, smearAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { Picture } from './glSky360.ts';
 import { PLATFORM } from '../../lib/mount.ts';
@@ -48,7 +48,7 @@ const SIZES = [256, 512, 1024, 1536] as const;
 /** How much of their light blooms, as in the game (EventHorizon.tsx, glGate3d.ts, glDhd.ts). */
 const BLOOMS = { horizon: 0.3, chevrons: 0.8, dhd: 0.55 } as const;
 /** At most this many pixels of the kawoosh are drawn (lib/glVortex.ts). */
-const MOST_PIXELS = 1_700_000;
+const MOST_PIXELS = 1_100_000;
 /** The lines on its stone are drawn this near, m. */
 const LINES = 90;
 /** The texture units of the shadows, and of the event horizon's waves as it throws them. */
@@ -87,8 +87,14 @@ const VORTEX = vortexSources({
   eye: SEE_GLSL,
   vs: FACING,
   round: '  v_world = v_at;\n  round_(v_at);',
-  fs: AIR_FS,
+  fs: `${AIR_FS}
+uniform sampler2D u_disc_;
+vec3 discAt(vec2 at) {
+  vec4 c = textureLod(u_disc_, 0.5 + 0.5 * at * min(1.0, ${(0.97 * HORIZON_RADIUS).toFixed(4)} / max(0.01, length(at))) / ${HORIZON_RADIUS.toFixed(4)}, 1.0);
+  return c.rgb / max(0.05, c.a);
+}`,
   at: 'u_eyeAt',
+  foot: 'discAt(xy)',
   last: '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(mix(min(c, vec3(1.0)), v_air.rgb, 0.5 * v_air.a), 1.0) * fade;',
 });
 /** The event horizon's picture where it is; `u_gain` under 1: its light for the bloom. */
@@ -221,7 +227,7 @@ export class GateWorld {
     this.picture = new DiscPicture(gl);
     this.warm = HorizonRenderer.create(new DiscPicture(gl), false);
     this.waves = new Waves(gl);
-    this.body = new VortexBody(gl);
+    this.body = new VortexBody(gl, true);
     this.samples = new Samples(gl, true);
     this.blur = new Blur(gl);
     this.plume = new PlumePicture(gl);
@@ -474,8 +480,15 @@ export class GateWorld {
     if (!v) return;
     gl.useProgram(made.p);
     gl.uniformMatrix4fv(made.u.u_see!, false, this.own ? see : new Array<number>(16).fill(0));
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.picture.tex);
+    gl.uniform1i(made.u.u_disc_!, 0);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     const shape = ownFor(v.vortex.at, this.now!);
+    const { look } = this.now!;
+    const behind = behindAt(v.ms, shape.shape, HORIZON_RADIUS, look.behindWater);
+    gl.uniform4f(made.u.u_behind!, behind.water, behind.base, look.behindMist, look.behindSpread);
+    gl.uniform2f(made.u.u_behindClock!, behind.clock, shape.seed);
     if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white, true);
     if (this.own && this.now!.sea) {
       const { bubbles } = this.programs;

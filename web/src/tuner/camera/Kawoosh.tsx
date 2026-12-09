@@ -22,6 +22,9 @@ const VIEWS: readonly [string, Orbit][] = [
 ];
 /** It looks at this, m in front of the ring. */
 const AHEAD = 1.6;
+/** It is drawn on this long after anything changed, ms: held, then nothing moves (it heated the owner's graphics card for nothing); open and calm, longer. */
+const SETTLES = 1200;
+const CALM = 30_000;
 const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
 type Rgb = readonly [number, number, number];
@@ -60,6 +63,8 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind }: { par
       setError(String(e));
       return;
     }
+    let [last, changed]: [unknown[], number] = [[], 0];
+    const began = performance.now();
     const stop = onBeat((now) => {
       const { params, vortex, passage, clock, orbit, sky, place, colors } = latest.current;
       const [width, height] = [el.clientWidth, el.clientHeight];
@@ -69,6 +74,10 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind }: { par
       const eye = { x, y: Math.max(colors ? -99 : heightAt(x, z) + 0.4, centreFor(place.footing) + Math.sin(p) * orbit.far), z, pitch: p, yaw: a, level: 0.5 };
       const open = passage.kind === 'opening';
       const ms = clock();
+      const all = [params, vortex, passage, ms, orbit, sky, place, colors, width, height];
+      if (all.some((v, i) => !Object.is(v, last[i]))) [last, changed] = [all, now];
+      // (At first its programs are still being made ready.)
+      if (performance.now() - began > 12_000 && now - changed > (Number.isFinite(passage.at) && passage.at > 0 ? SETTLES : CALM)) return;
       r.draw({
         width,
         height,

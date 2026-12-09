@@ -10,7 +10,7 @@
 // rest of the time the layer is one pixel. Its programs, and the event horizon's, are made ready one by one once
 // the scene has been there for a while, or at once as the gate stirs; and drawn with once, unseen (`warm`): on Windows the browsers
 // compile a shader of two colours again the first time it is drawn with, which froze the first vortex for 0.3 s as it burst out.
-import { BLUEST, NOISE, SLOPED } from './eventHorizon.ts';
+import { BLUEST, DEEP_WATER, NOISE, SLOPED } from './eventHorizon.ts';
 import type { Veil } from './gateLight.ts';
 import { HORIZON_RADIUS } from './gateShine.ts';
 import { EYE_GLSL, Samples, freeMesh, setEye, uploadMesh, type Buffers } from './gl3d.ts';
@@ -25,6 +25,8 @@ import { orderOf } from './character/glPerson.ts';
 /** Its body's skin, rings from its tip to its foot, half of them on its head; a puff's. */
 const BODY = [52, 72] as const;
 const PUFF = [18, 40] as const;
+/** Where it is seen from all round, smaller and with foam over it. */
+const LIGHT_PUFF = [12, 28] as const;
 /** The tufts of its spray. */
 const TUFTS_OF_SPRAY = 1500;
 const BUBBLES = 900;
@@ -43,7 +45,8 @@ const TUFTS = 0.55;
 const RAGGED = 0.4;
 
 /** Its sources seen another way, from anywhere (src/tuner/camera/gateWorld.ts): GLSL that has `seen(vec3)`; what its corners and its pixels have more; the eye's place; GLSL for `o` after it. */
-export type VortexElsewhere = { eye: string; vs: string; round: string; fs: string; at: string; last: string };
+/** (`foot`: the event horizon's own colour at a place before it, `xy` from its middle, m.) */
+export type VortexElsewhere = { eye: string; vs: string; round: string; fs: string; at: string; foot: string; last: string };
 // Its body, behind its puffs, and its puffs: one program for both (two took twice as long to make ready, the same colours twice).
 const vsOf = (w?: VortexElsewhere) => `#version 300 es
 precision highp float;
@@ -155,8 +158,11 @@ void body(vec2 st) {
   // It is the event horizon's own water drawn out: it widens into it.
   float flat_ = 1.0 - min(1.0, z / u_base.y);
   if (flat_ > 0.0 && u_base.x > r) {
-    float more = (u_base.x - r) * pow(flat_, u_base.z);
-    n = normalize(n + vec3(0.0, 0.0, more * u_base.z / max(flat_, 0.05) / u_base.y));
+${w ? `    // (Rounded over until it lies flat on it: no edge where they meet.)
+    float e = min(0.9999, pow(flat_, u_base.z));
+    float more = (u_base.x - r) * (1.0 - sqrt(1.0 - e));
+    n = normalize(n + vec3(0.0, 0.0, 0.5 * (u_base.x - r) * u_base.z * e / max(flat_, 0.05) / sqrt(1.0 - e) / u_base.y));` : `    float more = (u_base.x - r) * pow(flat_, u_base.z);
+    n = normalize(n + vec3(0.0, 0.0, more * u_base.z / max(flat_, 0.05) / u_base.y));`}
     r += more;
   }
   v_dome = n;
@@ -359,6 +365,9 @@ layout(location = 0) out vec4 cover;
 layout(location = 1) out vec4 o;
 ${NOISE}
 ${SLOPED}
+${w ? `${DEEP_WATER}// The disc behind it, as it is drawn (lib/glHorizon.ts).
+uniform vec4 u_behind;
+uniform vec2 u_behindClock;` : ''}
 // Heaped billows, creased between them, of four sizes: 0 in a crease, about 1 on top.
 float billow(vec3 q) {
   // (Curled a little, never in rows.)
@@ -394,7 +403,8 @@ void main() {
   bool tuft = u_shell.x > 0.0;
   bool frays = u_shell.y > 0.0 && aside > 0.0 && turned > 0.93 - 0.06 - 0.45 * min(1.0, u_shell.y * 2.0);
   bool tears = (u_torn > 0.0 && v_spike > 0.05) || (u_sides.w > 0.0 && v_side > 0.05);
-  bool melts = u_melts > 0.0 && v_at.z < 4.6 * u_melts;
+  bool melts = u_melts > 0.0 && v_at.z < ${w ? '0.1' : '4.6 * u_melts'};
+${w ? '  // (Its far side: never seen.)\n  if (!tuft && dot(n, eye) < -0.3) discard;' : ''}
   if (u_pass == 0 && !tuft && !frays && !tears && !melts && u_deep.z <= 0.0 && (u_look.z <= 0.0 || turned < mix(1.3, 0.82, u_look.z) - 0.05 - 1.3 * u_look.z)) {
     cover = vec4(1.0);
     o = vec4(0.0);
@@ -430,8 +440,8 @@ void main() {
   // Its foot goes over into the event horizon flake by flake.
   if (u_melts > 0.0) {
     if (u_pass == 0) whole *= mix(smoothstep(-0.08, 0.08, v_at.z / u_melts - 0.45 + 1.3 * clumps + 0.5 * fine), 1.0, aside);
-    // (As a cloud it fades out of it, as in the show: what is behind its foot shows through.)
-    fade = mix(1.0, smoothstep(0.0, 3.4 * u_melts, v_at.z + 1.1 * u_melts * clumps), aside);
+    // (Seen from all round, it is the disc's own colours there: only its very rim, lying on it, fades.)
+    fade = ${w ? 'smoothstep(0.0, 0.1, v_at.z)' : 'mix(1.0, smoothstep(0.0, 3.4 * u_melts, v_at.z + 1.1 * u_melts * clumps), aside)'};
   }
   if (u_shell.x > 0.0) {
     // Ragged, thinning out as it goes.
@@ -516,10 +526,19 @@ void main() {
     steel = mix(steel, vec3(0.78, 0.85, 0.89), smoothstep(-e, e, h - 0.66));
     steel = mix(steel, vec3(0.96, 0.98, 0.98), smoothstep(-e, e, h - 0.86));
     f_ = mix(f_, steel, u_steel.x);
-    // (At its foot, the mist it leaves there.)
+${w ? '' : `    // (At its foot, the mist it leaves there.)
     float foot = 1.0 - smoothstep(0.2, 2.6, v_at.z - 0.8 * (top - 0.5));
     f_ = mix(f_, mix(mix(vec3(0.3, 0.45, 0.76), vec3(0.5, 0.66, 0.9), smoothstep(0.1, 0.5, h)), vec3(0.8, 0.89, 0.985), smoothstep(0.45, 0.85, h)), 0.9 * foot);
-    c = mix(c, f_, min(1.0, foamy));
+`}    c = mix(c, f_, min(1.0, foamy));
+${w ? `    // It is the event horizon drawn out: at its foot its very water, going on up the column, then foam, patch by patch.
+    float drawn = 1.0 - smoothstep(0.0, 1.0, (v_at.z - 0.08) / max(0.05, 6.5 * u_melts) - 0.9 * (top - 0.45) * smoothstep(0.1, 0.8, v_at.z));
+    if (u_melts > 0.0 && drawn > 0.0) {
+      vec3 there = vec3(v_at.xy - vec2(0.0, u_centre), v_at.z) / ${HORIZON_RADIUS.toFixed(4)};
+      vec3 water = deepWater(there, length(fwidth(there)), u_behindClock.x, u_behindClock.y, u_behind.y, u_behind.z, u_behind.w);
+      // (As far as the disc is deep water yet: else its picture.)
+      float deep = smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - min(1.0, length(there.xy))));
+      c = mix(c, deep < 1.0 ? mix(${w.foot.replace('xy', '(v_at.xy - vec2(0.0, u_centre))')}, water, deep) : water, drawn);
+    }` : ''}
   }
   if (u_veil.a > 0.0) c = mix(c, u_veil.rgb + vec3(0.1, 0.14, 0.2), u_veil.a);
 ${w?.last ?? '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(min(c, vec3(1.0)), 1.0) * fade;'}
@@ -663,9 +682,9 @@ export class VortexBody {
   /** This opening's puffs. */
   private puffs: { at: number; all: Puff[] } | null = null;
 
-  constructor(private gl: WebGL2RenderingContext) {
+  constructor(private gl: WebGL2RenderingContext, light = false) {
     this.body = uploadMesh(gl, skin(), [[0, 2, 0]], 2);
-    this.puff = uploadMesh(gl, skin(PUFF), [[0, 2, 0]], 2);
+    this.puff = uploadMesh(gl, skin(light ? LIGHT_PUFF : PUFF), [[0, 2, 0]], 2);
     // (A square each, all its corners told its number.)
     this.tufts = uploadMesh(gl, { corners: Float32Array.from({ length: TUFTS_OF_SPRAY * 8 }, (_, i) => Math.floor(i / 8) + 1), triangles: Uint16Array.from({ length: TUFTS_OF_SPRAY * 6 }, (_, i) => 4 * Math.floor(i / 6) + [0, 1, 2, 1, 3, 2][i % 6]!) }, [[0, 2, 0]], 2);
     this.placed = gl.createBuffer()!;
@@ -726,7 +745,7 @@ export class VortexBody {
     gl.uniform2f(u.u_merge!, p.merge, p.patches);
     gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, ms - WHEN.back)) / 1000);
     let count = placePuffs(this.puffs.all, { shape: p, lean }, ms, reach, this.places);
-    count += placeBoils(own, ms, reach, HORIZON_RADIUS, this.places, count);
+    count += placeBoils(own, ms, reach, HORIZON_RADIUS, this.places, count, aside);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
     const layers = () => {

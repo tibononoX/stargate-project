@@ -269,6 +269,19 @@ describe('the vortex', () => {
     expect(boils(WHEN.flat)).toBe(0);
   });
 
+  it('has its own spikiness, from none to what is set, the same for every player', () => {
+    const p = { ...VORTEX_DEFAULTS, crests: 0.5, spiky: 0.8, spikyVaries: 1 };
+    const all = Array.from({ length: 200 }, (_, i) => ownOf(1_765_000_000_000 + i * 60_013, p).shape);
+    const shares = all.map((s) => s.spiky / 0.8);
+    expect(Math.min(...shares)).toBeGreaterThanOrEqual(0);
+    expect(Math.min(...shares)).toBeLessThan(0.1);
+    expect(Math.max(...shares)).toBeLessThanOrEqual(1);
+    expect(Math.max(...shares)).toBeGreaterThan(0.9);
+    for (const s of all) expect(s.crests / 0.5).toBeCloseTo(s.spiky / 0.8);
+    expect(ownOf(7, p).shape.spiky).toBe(ownOf(7, p).shape.spiky);
+    expect(ownOf(7, { ...p, spikyVaries: 0 }).shape.spiky).toBe(0.8);
+  });
+
   it('has its own look each time, the same for everyone who sees it', () => {
     const looks = Array.from({ length: 60 }, (_, i) => ownOf(1_796_651_000_000 + i * 7919));
     expect(ownOf(1_796_651_000_000)).toEqual(looks[0]);

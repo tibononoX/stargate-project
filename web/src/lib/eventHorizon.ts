@@ -226,6 +226,51 @@ vec4 sloped(vec3 x) {
 }
 `;
 
+/**
+ * The event horizon behind the vortex, after the owner's clip of the show (2026-12-09): churning water, torn patches of foam, fine specks and small pits,
+ * deep blue between them; never rays. One pattern in space: the disc is a slice of it, the vortex's foot goes on with it (lib/glVortex.ts), at its real size.
+ * (Needs the noise, SLOPED and `u_zero`.)
+ */
+export const DEEP_WATER = `// at: from the disc's middle, in its radius, z out of it; px: how much of that a pixel is; base, mist, spread: as u_behind's.
+vec3 deepWater(vec3 at, float px, float clock, float seed, float base, float mist, float spread) {
+  float r = length(at.xy);
+  vec3 q = at * 2.7 + vec3(0.0, 0.0, 0.55 * clock) + seed * 33.0;
+  // (Its small water never goes through that turmoil: it was drawn out into hairs.)
+  vec3 s = q * 3.3 + vec3(0.0, 0.0, 0.5 * clock);
+  q += 0.22 * (vec3(noise(q * 1.9 + 3.1), noise(q * 1.9 + 11.7), noise(q * 1.9 + 23.3)) - 0.5);
+  float big = 0.6 * noise(q) + 0.4 * noise(q * 2.2 + 5.3);
+  vec3 slope = vec3(0.0);
+  float small = 0.0;
+  float a = 0.5;
+  float cell = px * 2.7 * 3.3;
+  for (int i = 0; i < 4 + u_zero; i++) {
+    // (Smaller than a pixel: none.)
+    float shown = 1.0 - smoothstep(0.35, 0.8, cell);
+    if (shown <= 0.0) break;
+    vec4 w = sloped(s);
+    slope += a * shown * w.xyz;
+    small += a * shown * w.w;
+    s = vec3(0.8 * s.x + 0.6 * s.y, 0.8 * s.y - 0.6 * s.x, s.z + 0.25 * clock) * 2.05 + 7.1;
+    cell *= 2.05;
+    a *= 0.72;
+  }
+  float near = 1.0 - smoothstep(base - 0.06, base + max(0.04, spread), r - 0.25 * (big - 0.5));
+  // How much foam there is: patches of it, more by the vortex, torn by the small water.
+  float foam = big + 0.5 * small + 0.16 * mist * near + 0.05 * smoothstep(0.6, 1.0, r);
+  float lit = dot(slope, vec3(-0.3, 0.8, 0.25));
+  vec3 c = mix(vec3(0.09, 0.14, 0.31), vec3(0.18, 0.27, 0.49), smoothstep(0.2, 0.46, foam));
+  c = mix(c, vec3(0.34, 0.46, 0.7), smoothstep(0.42, 0.62, foam));
+  c = mix(c, vec3(0.58, 0.69, 0.86), smoothstep(0.57, 0.78, foam));
+  c = mix(c, vec3(0.85, 0.91, 0.975), smoothstep(0.76, 0.98, foam));
+  c *= 1.0 + clamp(0.34 * lit, -0.35, 0.4);
+  // Fine specks of foam over it, small dark pits in it.
+  float speck = small + 0.22 * lit;
+  c = mix(c, vec3(0.86, 0.92, 1.0), 0.75 * smoothstep(0.5, 0.66, speck) * smoothstep(0.3, 0.55, foam));
+  c = mix(c, vec3(0.1, 0.17, 0.38), 0.5 * smoothstep(0.42, 0.62, -small) * smoothstep(0.35, 0.6, big));
+  return mix(c, c * 0.55 + vec3(0.3, 0.38, 0.45), 0.55 * mist * near);
+}
+`;
+
 /** The phase's range, for packing it into two bytes (the noise is about 0.5 ± 0.91, so 7× + 3× lies in -4.1…14.1). */
 const PHASE = `
 #define PHASE_LOW 5.0
@@ -416,7 +461,7 @@ uniform vec4 u_whiten;
 uniform vec2 u_spill;
 ${ZERO_GLSL}
 ${NOISE}
-${SLOPED}// The wave s behind its front: a few broad crests, each lower than the one before it.
+${SLOPED}${DEEP_WATER}// The wave s behind its front: a few broad crests, each lower than the one before it.
 float rings(float s) {
   return sin(s * 17.0 * u_ring.x) * exp(-2.6 * s * u_ring.y) * smoothstep(0.0, 0.16, s * u_ring.x);
 }
@@ -598,28 +643,12 @@ void main() {
     }
   }
 
-  // Behind the vortex: deep blue water streaked away from it, pale wisps by the ring, and a mist where the vortex leaves it.
+  // Behind the vortex: deep water, churning.
   if (u_behind.x > 0.0) {
-    float cloud = 0.0;
-    float a = 0.52;
-    // (Running out from the vortex, each size slower than the last.)
-    vec3 at = vec3(p * 2.3, 0.0) + u_froth.z * 33.0;
-    for (int i = 0; i < 4 + u_zero; i++) {
-      cloud += a * noise(at + vec3(0.0, 0.0, u_behindClock * (0.5 + 0.35 * float(i))));
-      at = vec3(0.8 * at.x + 0.6 * at.y, 0.8 * at.y - 0.6 * at.x, at.z) * 2.1 + 5.3;
-      a *= 0.55;
-    }
-    // (Never straight rays: bent by the same water.)
-    vec2 ray = p / max(r, 0.05) + 0.35 * (cloud - 0.5);
-    float streak = 0.62 * noise(vec3(ray * 4.2, 1.5 * r - 1.3 * u_behindClock)) + 0.38 * noise(vec3(ray * 11.0, 2.6 * r - 1.9 * u_behindClock) + 7.0);
-    float m = smoothstep(0.22, 0.8, mix(cloud, streak, 0.5 * smoothstep(0.25, 0.6, r)));
-    vec3 sea = mix(vec3(0.24, 0.38, 0.68), vec3(0.08, 0.15, 0.36), smoothstep(0.45, 1.0, r + 0.22 * (0.5 - m)));
-    sea *= 0.62 + 0.72 * m;
-    sea = mix(sea, vec3(0.72, 0.82, 0.96), 0.45 * smoothstep(0.72, 1.0, m) * smoothstep(0.55, 0.95, r));
-    float mist = 1.0 - smoothstep(u_behind.y - 0.06, u_behind.y + max(0.04, u_behind.w), r - 0.5 * u_behind.w * (m - 0.5));
-    sea = mix(sea, mix(vec3(0.5, 0.66, 0.9), vec3(0.8, 0.89, 0.985), m), mist * u_behind.z);
+    // (Where it is, not drawn to the middle as the rest of the disc: that stretched it.)
+    vec3 sea = deepWater(vec3(v_p, 0.0), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w);
     // (From the ring inward, as its white goes.)
-    col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - r)));
+    col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - length(v_p))));
   }
 
   // Lightning: the surface catches the flash as water does. Its ripples light up, the ones facing the sky (the top)

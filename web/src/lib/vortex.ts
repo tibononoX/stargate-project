@@ -88,7 +88,7 @@ export const VORTEX_DEFAULTS = saved({
   bodyBulge: 0.7, bodyCover: 0.8, bodySize: 1, bodyBase: 0.7, bodySpeed: 1,
   headLong: 1.1, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 1.05, foamLight: 0.75, foamRun: 0.6, foamSteel: 0.8, foamTop: 1, foamSoft: 0.9, foamFront: 0, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
   crests: 0, crestsSize: 1, crestsLean: -0.3, crestsTorn: 0.6,
-  spiky: 0, spikySharp: 0, spikySize: 1, spikyLean: 0.25, spikyDown: 0.4, spikyTorn: 0.6, spikyWhen: 0.35,
+  spiky: 0, spikySharp: 0, spikySize: 1, spikyLean: 0.25, spikyDown: 0.4, spikyTorn: 0.6, spikyWhen: 0.35, spikyVaries: 1,
   behindWater: 1, behindMist: 0.6, behindSpread: 0.3,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
   agitation: 1.42, toRim: 0.22, fills: 1.3,
@@ -226,7 +226,9 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'spikyLean', label: 'Splayed', min: 0, max: 1.5, step: 0.05, hint: 'left: straight ahead, right: spreading out' },
       { key: 'spikyDown', label: 'How far back', min: 0, max: 5, step: 0.05, hint: 'left: from the very front, right: from further down its body (m)' },
     ],
-    behaves: [{ key: 'spikyWhen', label: 'When', min: 0, max: 1, step: 0.01, hint: 'left: torn as it bursts out, right: only as it is drawn back' }],
+    behaves: [{ key: 'spikyWhen', label: 'When', min: 0, max: 1, step: 0.01, hint: 'left: torn as it bursts out, right: only as it is drawn back' },
+      { key: 'spikyVaries', label: 'Each its own', min: 0, max: 1, step: 0.01, hint: 'right: each kawoosh anywhere from no spikes (sides and front) to all that is set; left: always all of them, to set them by' },
+    ],
   },
   'Behind the kawoosh': {
     looks: [
@@ -655,9 +657,9 @@ const BOIL_GOES = 0.5;
 const BOIL_OUT = 0.34;
 /**
  * The bubbles on its column (the owner's request, 2026-12-09: it boils behind its head too), written as placePuffs does: each comes up somewhere on it, swells
- * over the others, carried along, and sinks back, then another elsewhere. `disc`: the event horizon's radius, m.
+ * over the others, carried along, and sinks back, then another elsewhere. `disc`: the event horizon's radius, m; `rounded`: its base lies down on it (3D).
  */
-export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' | 'seed'>, ms: number, reach: number, disc: number, into: Float32Array, from = 0): number {
+export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' | 'seed'>, ms: number, reach: number, disc: number, into: Float32Array, from = 0, rounded = false): number {
   const wide = widthAt(ms, p);
   const end = reach - 0.75 * CAP * p.headLong * wide;
   if (p.bodyBulge <= 0 || end < 0.4) return 0;
@@ -683,9 +685,11 @@ export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' 
     // The column there, and the way it faces.
     const flat = 1 - Math.min(1, z / long);
     const bare = radiusAt(reach - z, p, 0.97 * wide);
-    const more = flat > 0 && foot > bare ? (foot - bare) * flat ** p.baseCurve : 0;
+    const e = Math.min(0.9999, flat ** p.baseCurve);
+    const more = flat > 0 && foot > bare ? (foot - bare) * (rounded ? 1 - Math.sqrt(1 - e) : e) : 0;
+    const steep = more > 0 ? ((rounded ? (0.5 * (foot - bare) * e) / Math.sqrt(1 - e) : more) * p.baseCurve) / Math.max(flat, 0.05) / long : 0;
     const r = bare + more;
-    const phi = Math.atan2(1, more > 0 ? (more * p.baseCurve) / Math.max(flat, 0.05) / long : 0);
+    const phi = Math.atan2(1, steep);
     const up = Math.sin(Math.PI * life) ** 1.3;
     const much = comes * mix(p.bodyBase, 1, smooth(clamp01(z / Math.max(0.8, 0.6 * end))));
     const size = 0.7 + 0.6 * chance(2);
@@ -728,6 +732,8 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
   const side = (random() < 0.5 ? 0 : Math.PI) + 0.75 * swing();
   const off = OFF * Math.sqrt(random());
   const about = 2 * Math.PI * random();
+  // How spiky this one is, from none to all that is set (the owner's request, 2026-12-09).
+  const spikes = 1 - p.spikyVaries * seededRandom(Math.floor(seed * 2147483646), 977)();
   return {
     shape: {
       length: SHAPE.length * p.length * Math.sqrt(p.size) * (1 - VARIES.length * random()),
@@ -772,11 +778,11 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       spray: p.spray,
       sprayThick: p.sprayThick,
       sprayFine: p.sprayFine,
-      crests: p.crests,
+      crests: p.crests * spikes,
       crestsSize: p.crestsSize,
       crestsLean: p.crestsLean,
       crestsTorn: p.crestsTorn,
-      spiky: p.spiky,
+      spiky: p.spiky * spikes,
       spikySharp: p.spikySharp,
       spikySize: p.spikySize,
       spikyLean: p.spikyLean,
