@@ -87,7 +87,7 @@ export const VORTEX_DEFAULTS = saved({
   length: 1, widthBurst: 0.36, widthOut: 1, widthBack: 1, widthIn: 0.65, neck: 1, baseWide: 0.6, baseLong: 1.1, baseCurve: 2, baseBlend: 0.5,
   bodyBulge: 0.7, bodyCover: 0.8, bodySize: 1, bodyBase: 0.7, bodySpeed: 1,
   headLong: 1.1, uneven: 0.35, foamDepth: 0.85, foamSize: 1, foamBlue: 1.05, foamLight: 0.75, foamRun: 0.6, foamSteel: 0.8, foamTop: 1, foamSoft: 0.9, foamFront: 0, spray: 0.45, sprayThick: 0.6, sprayFine: 1,
-  crests: 0, crestsSize: 1, crestsLean: -0.3, crestsTorn: 0.6,
+  crests: 0, crestsSize: 1, crestsLean: -0.3, crestsTorn: 0.6, crestsEnd: 1,
   spiky: 0, spikySharp: 0, spikySize: 1, spikyLean: 0.25, spikyDown: 0.4, spikyTorn: 0.6, spikyWhen: 0.35, spikyVaries: 1,
   behindWater: 1, behindMist: 0.6, behindSpread: 0.3,
   behind: 0.47, behindFlecks: 1.4, behindDense: 0.76, behindRim: 0.9, behindFleckSize: 0.9, behindBlend: 0.87, fabric: 0.7, stirs: 0.15, behindTwinkle: 2.9,
@@ -214,6 +214,7 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
       { key: 'crestsSize', label: 'How close', min: 0.4, max: 3, step: 0.05, hint: 'left: a few broad ones, right: many small ones' },
       { key: 'crestsTorn', label: 'Ragged', min: 0, max: 1, step: 0.01, hint: 'how much they fray towards their tips' },
       { key: 'crestsLean', label: 'Lean', min: -2, max: 2, step: 0.05, hint: 'left: swept back towards the gate, 0: straight out, right: facing forward' },
+      { key: 'crestsEnd', label: 'How far up', min: 0.2, max: 1, step: 0.01, hint: 'where along the column they end: left close to the gate, right all the way to its head' },
     ],
     behaves: [],
   },
@@ -525,7 +526,7 @@ export const glowOf = (look: DiscLook, calm: Rgb01): { color: Rgb01; level: numb
 /** One opening's vortex as it is made: its length, its head's radius, its neck's (m), its billows' depth (m) and size, its tones and edge. */
 export type Shape = { length: number; head: number; neck: number; lumps: number; lumpSize: number; streaks: number; blue: number; frayed: number; fabric: number; merge: number; patches: number; detail: number; sparkle: number; fineness: number; flow: number } & Widths & Base & Boils & Foam;
 /** Its foam and spray, how pointed its head is, how uneven it is all along. */
-export type Foam = Pick<VortexParams, 'headLong' | 'uneven' | 'foamDepth' | 'foamSize' | 'foamBlue' | 'foamLight' | 'foamRun' | 'foamSteel' | 'foamTop' | 'foamSoft' | 'foamFront' | 'spray' | 'sprayThick' | 'sprayFine' | 'crests' | 'crestsSize' | 'crestsLean' | 'crestsTorn' | 'spiky' | 'spikySharp' | 'spikySize' | 'spikyLean' | 'spikyDown' | 'spikyTorn' | 'spikyWhen'>;
+export type Foam = Pick<VortexParams, 'headLong' | 'uneven' | 'foamDepth' | 'foamSize' | 'foamBlue' | 'foamLight' | 'foamRun' | 'foamSteel' | 'foamTop' | 'foamSoft' | 'foamFront' | 'spray' | 'sprayThick' | 'sprayFine' | 'crests' | 'crestsSize' | 'crestsLean' | 'crestsTorn' | 'crestsEnd' | 'spiky' | 'spikySharp' | 'spikySize' | 'spikyLean' | 'spikyDown' | 'spikyTorn' | 'spikyWhen'>;
 /** The bubbles on its column. */
 export type Boils = Pick<VortexParams, 'bodyBulge' | 'bodyCover' | 'bodySize' | 'bodyBase' | 'bodySpeed'>;
 /** How wide it is at each of its moments, of its full width. */
@@ -782,6 +783,7 @@ export function ownOf(at: number, p: VortexParams = VORTEX_DEFAULTS): Own {
       crestsSize: p.crestsSize,
       crestsLean: p.crestsLean,
       crestsTorn: p.crestsTorn,
+      crestsEnd: p.crestsEnd,
       spiky: p.spiky * spikes,
       spikySharp: p.spikySharp,
       spikySize: p.spikySize,

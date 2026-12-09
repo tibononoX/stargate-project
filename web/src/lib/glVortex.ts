@@ -80,6 +80,8 @@ uniform vec4 u_spikes;
 uniform float u_spiked;
 // The crests on its sides: how high, m, how close, how far they lean forward (less than 0: back), how ragged.
 uniform vec4 u_sides;
+// Where along it they end, m from the event horizon.
+uniform float u_sidesEnd;
 // 0: torn tongues, 1: sharp spikes.
 uniform float u_sharp;
 ${ZERO_GLSL}
@@ -234,7 +236,7 @@ void shaped() {
   v_side = 0.0;
   if (u_sides.x > 0.0) {
     // Foam thrown up in crests along it, after the owner's picture of the show: in groups, small ones on the big ones, running with the rest of it.
-    float there = smoothstep(0.1, 0.8, (u_reach - v_at.z) / u_cap) * smoothstep(0.9, 2.4, v_at.z);
+    float there = smoothstep(0.1, 0.8, (u_reach - v_at.z) / u_cap) * smoothstep(0.9, 2.4, v_at.z) * (1.0 - smoothstep(u_sidesEnd - 0.5, u_sidesEnd, v_at.z));
     if (there > 0.0) {
       vec3 q = v_foam * vec3(1.0, 1.0, 0.8) * 1.3 * u_sides.y;
       float group = smoothstep(0.34, 0.66, noise(q * 0.55 + 3.0));
@@ -729,7 +731,10 @@ export class VortexBody {
     // (In the 2D game, as much as it has of this look.)
     const torn = p.spiky * (aside ? 1 : p.foamFront) * tornAt(ms, p.spikyWhen) * Math.min(1, reach / 2);
     gl.uniform4f(u.u_spikes!, 1.8 * torn, p.spikySize, p.spikyLean, p.spikyDown);
-    gl.uniform4f(u.u_sides!, p.crests * (aside ? 1 : p.foamFront) * Math.min(1, reach / 2.5), p.crestsSize, p.crestsLean, p.crestsTorn);
+    const crests = p.crests * (aside ? 1 : p.foamFront) * Math.min(1, reach / 2.5);
+    gl.uniform4f(u.u_sides!, crests, p.crestsSize, p.crestsLean, p.crestsTorn);
+    // (Leaning forward, it is their tips that end there. At 1, nothing ends them before its tip.)
+    gl.uniform1f(u.u_sidesEnd!, p.crestsEnd * (reach + 0.5) - 0.6 * crests * Math.max(0, p.crestsLean) * Math.min(1, 4 * (1 - p.crestsEnd)));
     gl.uniform1f(u.u_sharp!, p.spikySharp);
     gl.uniform1f(u.u_spiked!, (0.5 * (ms - WHEN.burst)) / 1000);
     gl.uniform1f(u.u_torn!, torn > 0 ? p.spikyTorn * (1 - p.spikySharp) : 0);
