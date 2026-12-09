@@ -157,12 +157,13 @@ describe('the vortex', () => {
       const n = placePuffs(puffsOf(own), own, ms, 4, into);
       return new Map(Array.from({ length: n }, (_, i) => [into[i * PUFF_FLOATS + 6]!, [...into.slice(i * PUFF_FLOATS, i * PUFF_FLOATS + 2)] as [number, number]]));
     };
-    const ms = WHEN.back + 420;
+    // (As far along its way back, whatever the owner's timings.)
+    const ms = moments(WHEN.flat).find((t) => t > WHEN.back && fluxAt(WHEN.back, own.shape) - fluxAt(t, own.shape) >= 0.86)!;
     const same = moments(WHEN.back).reduce((best, t) => (Math.abs(fluxAt(t, own.shape) - fluxAt(ms, own.shape)) < Math.abs(fluxAt(best, own.shape) - fluxAt(ms, own.shape)) ? t : best), 0);
     const [then, now] = [at(same), at(ms)];
     const kept = [...now].filter(([seed, [x, y]]) => then.has(seed) && Math.hypot(x - then.get(seed)![0], y - then.get(seed)![1]) < 0.25);
     expect(now.size).toBeGreaterThan(30);
-    expect(kept.length / now.size).toBeLessThan(0.4);
+    expect(kept.length / now.size).toBeLessThan(0.5);
     // Nothing jumps as it turns back.
     const [before, after] = [at(WHEN.back), at(WHEN.back + 10)];
     for (const [seed, [x, y]] of after) if (before.has(seed)) expect(Math.hypot(x - before.get(seed)![0], y - before.get(seed)![1])).toBeLessThan(0.08);

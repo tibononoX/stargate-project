@@ -198,9 +198,9 @@ export default {
     "sound": 380,
     "flare": 820,
     "white": 1330,
-    "burst": 1710,
+    "burst": 1760,
     "full": 2520,
-    "back": 2780,
+    "back": 2730,
     "flat": 3570,
     "clear": 5910,
     "calm": 7090
