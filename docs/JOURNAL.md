@@ -118,3 +118,7 @@ The details are in the plans beside this file and in the commits.
   too, rivers in one good pass). The 3D globe no longer draws slopes steeper from space. Phase 2 done: mountain ranges are wedges, steep towards
   their trench or the plate that dives, gentle behind; where a world had ice ages its glaciers wore its ranges down to near their old snow line;
   more rain falls up a range.
+- **Phase 3 done, the planet's water**: every world's rain now runs off its land into rivers, down to the sea or into lakes. Lakes stay where their
+  basin keeps them full, and fill with the rock their rivers bring until they are plains; where the air dries them they shrink into salt lakes and
+  salt flats; about a fifth of a world's land drains to no sea, as on Earth. Rift valleys hold chains of lakes. Seen in the star system viewer's new
+  step, "Its rivers and lakes"; drawn in 3D in a later phase.

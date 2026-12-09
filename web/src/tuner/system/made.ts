@@ -24,6 +24,7 @@ import {
 } from '@stargate/shared';
 import { gateOn } from '../camera/gateScene.ts';
 import type { Lod } from '../camera/lod.ts';
+import { WATER } from '../camera/water.ts';
 import { aside, biomeFit, cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, seenAhead, toMap, wayFace, FACE, type GatePlace, type GlobeMap, type GlobeSteps, type SceneRange, type V3 } from '../camera/globeMap.ts';
 
 const RAD = Math.PI / 180;
@@ -160,7 +161,7 @@ export function biomeAt(above: number, warm: number, rain: number, latitude: num
 
 // ------------------------------------------------------------------------------------------ its steps
 
-export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'biomes' | 'gate';
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'water' | 'biomes' | 'gate';
 /** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
 export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
@@ -217,6 +218,11 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
     id: 'rain',
     title: 'Its rain',
     how: 'Rain in belts by its spin and its size, more up a range (to some 2.5 km in the middle latitudes, 1.25 km in the tropics, drier above): wet where the air rises, at its equator and in the storms of its middle latitudes; dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines); little at its poles. Its total by its water and warmth. Inland less, the sea round each place counting more the nearer it is; less again behind what rises upwind, more on the slopes the wind climbs; then smoothed a little.',
+  },
+  {
+    id: 'water',
+    title: 'Its rivers and lakes',
+    how: 'Each place’s runoff: its rain less what its warmth gives back to the air (Budyko’s curve), only where its summer thaws it. Where each place’s water goes: flooded in from its seas, each place flowing to the lowest one round it, across a flat by the shortest way; the flows added down that tree (its rivers: the lines, from 1,000 m³/s and some 25 of the map’s cells drained, as wide as their water). Each hollow on its way: a lake to its rim if its basin keeps it full, a river leaving it; its rivers’ rock built out from its shallows since the hollow is there (a basin beside ranges some 10 million years, one the last ice age’s ice scoured 15,000, a rift sinking as it fills), filled whole a plain they cross; if what evaporates off it wins, shrunk until it loses what comes in, closed and salt, or a salt flat; none under today’s ice. The land whose water ends in such a lake drains to no sea (Earth’s some 18 to 20 %). On the first map only; their valleys come next.',
   },
   {
     id: 'biomes',
@@ -286,6 +292,13 @@ const CRUST_RAMP: Ramp = [
 ];
 /** Worn down by its glaciers. */
 const WORN: Rgb = [150, 200, 240];
+/** Its rivers' and lakes' map: the sea, lakes fresh and salt, salt flats, the plains its rivers filled, the land that drains to no sea. */
+export const WATER_COLOURS = { sea: [16, 40, 72] as Rgb, lake: [56, 132, 214] as Rgb, salt: [120, 206, 214] as Rgb, flat: [238, 236, 226] as Rgb, plain: [120, 170, 90] as Rgb, closed: [214, 150, 70] as Rgb, river: [110, 180, 255] as Rgb };
+const DRY_RAMP: Ramp = [
+  [0, [70, 74, 70]],
+  [1500, [104, 104, 96]],
+  [4000, [150, 148, 140]],
+];
 const MOUNTAIN_RAMP: Ramp = [
   [-1, [16, 30, 48]],
   [-0.01, [22, 40, 60]],
@@ -394,6 +407,22 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
       return { colour: (d, out, o) => ramped(WARMTH_RAMP, read(d)[1]!, out, o), line: coast };
     case 'rain':
       return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, read(d)[2]!)), out, o), line: coast };
+    case 'water': {
+      const w = steps.water;
+      return {
+        colour: (d, out, o) => {
+          const c = cellOf(size, d);
+          if (w.ocean[c]) return put(WATER_COLOURS.sea, out, o);
+          const [deep, salt] = [map.water[c * WATER]!, map.water[c * WATER + 1]!];
+          if (deep > 0) return put(salt ? WATER_COLOURS.salt : WATER_COLOURS.lake, out, o);
+          if (salt) return put(WATER_COLOURS.flat, out, o);
+          ramped(DRY_RAMP, read(d)[0]!, out, o);
+          const l = w.lake[c]! >= 0 ? w.lakes[w.lake[c]!]! : null;
+          const tint = w.closed[c] ? WATER_COLOURS.closed : l?.plain || (l && !l.frozen && !l.closed && map.water[c * WATER]! === 0) ? WATER_COLOURS.plain : null;
+          if (tint) for (let k = 0; k < 3; k++) out[o + k] = out[o + k]! + (tint[k]! - out[o + k]!) * 0.55;
+        },
+      };
+    }
     default:
       return {
         colour: (d, out, o) => {
@@ -438,6 +467,20 @@ export function legendOf(made: Made, step: StepId): Legend | null {
       return { ramp: { stops: WARMTH_RAMP, from: '−50 °C', to: '45 °C' } };
     case 'rain':
       return { ramp: { stops: RAIN_RAMP, from: '1 cm a year', to: '5 m', log: true } };
+    case 'water': {
+      const w = made.steps.water;
+      const has = (f: (l: (typeof w.lakes)[number]) => boolean) => w.lakes.some(f);
+      return {
+        swatches: [
+          { colour: WATER_COLOURS.river, label: 'its rivers' },
+          ...(has((l) => !l.closed && !l.plain && !l.frozen) ? [{ colour: WATER_COLOURS.lake, label: 'a lake' }] : []),
+          ...(has((l) => l.closed && !l.flat) ? [{ colour: WATER_COLOURS.salt, label: 'a salt lake' }] : []),
+          ...(has((l) => l.flat) ? [{ colour: WATER_COLOURS.flat, label: 'a salt flat' }] : []),
+          ...(has((l) => l.plain || (l.silted > 0 && !l.closed)) ? [{ colour: WATER_COLOURS.plain, label: 'filled by its rivers' }] : []),
+          ...(w.closed.some((v) => v) ? [{ colour: WATER_COLOURS.closed, label: 'drains to no sea' }] : []),
+        ],
+      };
+    }
     case 'biomes':
     case 'gate': {
       const shares = biomeShares(made);
@@ -488,6 +531,8 @@ export function readout(made: Made, d: V3, lod: Lod | null = null): { label: str
     );
   }
   if (steps.cut[c]! > 0) rows.push({ label: 'Its glaciers', value: `wore ${metres(steps.cut[c]!)} off` });
+  const water = waterHere(made, c);
+  if (water) rows.push({ label: 'Its water', value: water });
   rows.push(
     { label: 'Mountains', value: percent(m[3]!) },
     { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C over the year` },
@@ -687,6 +732,8 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         { label: 'At its equator', value: rainWords(steps.rainAt(0)) },
         { label: 'At the tropics’ edge', value: rainWords(steps.rainAt(steps.tropics - 3)) },
       ];
+    case 'water':
+      return waterRows(made);
     case 'biomes':
       return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
     case 'gate': {
@@ -735,4 +782,72 @@ export function viewDots(made: Made): { at: V3; sea: boolean }[] {
       dots.push({ at, sea: mapAt(made.map.cells, made.map.size, aside(at, r))[0]! <= 0 });
     }
   return dots;
+}
+
+/** What its water does in a cell, in words (nothing in its sea, or where none runs). */
+export function waterHere(made: Made, c: number): string | null {
+  const { map, steps } = made;
+  const w = steps.water;
+  if (w.ocean[c]) return null;
+  const [deep, salt] = [map.water[c * WATER]!, map.water[c * WATER + 1]!];
+  const l = w.lake[c]! >= 0 ? w.lakes[w.lake[c]!]! : null;
+  const end = w.closed[c] ? ', to no sea' : '';
+  if (l?.frozen) return 'a hollow under its ice';
+  if (deep > 0) return `${salt ? 'a salt lake' : 'a lake'}, ${metres(deep)} deep${l && !l.closed ? `, ${flowWords(l.outflow)} leaving it` : ''}`;
+  if (salt) return 'a salt flat, flooded now and then';
+  const flow = w.flow[c]!;
+  const filled = l && !l.closed ? ', on a plain its rivers filled' : '';
+  if (flow < 1) return w.runoff[c]! > 0 ? `hardly any runs off${end}` : 'none runs: too dry or frozen';
+  return `${flowWords(flow)}, from ${Math.round(w.drains[c]!).toLocaleString('en')} km²${filled}${end}`;
+}
+const flowWords = (q: number) => `${q >= 100 ? Math.round(q / 10) * 10 : q >= 10 ? Math.round(q) : q.toFixed(1)} m³/s`;
+
+/** Its rivers and lakes in numbers. */
+function waterRows(made: Made): Row[] {
+  const { map, steps, areas } = made;
+  const w = steps.water;
+  if (!w.lakes.length && !w.runoff.some((v) => v > 0)) return [{ label: 'Its water', value: 'None runs on its land: it has no liquid water, or its land is all frozen' }];
+  const total = areas.reduce((s, v) => s + v, 0);
+  const km = (c: number) => (areas[c]! / total) * 4 * Math.PI * map.radiusKm ** 2;
+  let [land, closed, runoff, rain] = [0, 0, 0, 0];
+  for (let c = 0; c < w.flow.length; c++) {
+    if (w.ocean[c]) continue;
+    land += km(c);
+    if (w.closed[c]) closed += km(c);
+    runoff += w.runoff[c]! * km(c);
+    rain += map.cells[c * CHANNELS + 2]! * km(c);
+  }
+  // Its rivers at their mouths, the biggest first.
+  const mouths = Array.from({ length: w.flow.length }, (_, c) => c)
+    .filter((c) => !w.ocean[c] && w.down[c] === -1 && (w.lake[c]! < 0 || !w.lakes[w.lake[c]!]!.closed))
+    .sort((a, b) => w.flow[b]! - w.flow[a]!);
+  const top = mouths[0];
+  const open = w.lakes.filter((l) => !l.plain && !l.flat && !l.frozen);
+  const fresh = open.filter((l) => !l.closed);
+  const biggest = [...open].sort((a, b) => b.area - a.area)[0];
+  const KINDS = { rift: 'on a rift’s floor', ice: 'where its last ice age’s ice lay', basin: 'in a basin' };
+  const count = (n: number, one: string, many: string) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+  return [
+    { label: 'Its runoff', value: `${rainWords(runoff / land)} over its land: ${percent(runoff / Math.max(1e-9, rain))} of its rain` },
+    ...(top !== undefined && w.flow[top]! > 1
+      ? [
+          {
+            label: 'Its biggest river',
+            value: `${flowWords(w.flow[top]!)} at its mouth, ${Math.round(w.longest[top]!).toLocaleString('en')} km long, draining ${Math.round(w.drains[top]!).toLocaleString('en')} km²`,
+          },
+          { label: 'Rivers reaching the sea', value: `${mouths.filter((c) => w.flow[c]! >= 1000).length} with over 1,000 m³/s, ${mouths.filter((c) => w.flow[c]! >= 100).length} over 100` },
+        ]
+      : []),
+    {
+      label: 'Its lakes',
+      value: open.length
+        ? `${count(fresh.length, 'fresh', 'fresh')}, ${count(open.length - fresh.length, 'salt', 'salt')}: ${percent(open.reduce((s, l) => s + l.area, 0) / land)} of its land (Earth's big ones some 1 %)`
+        : 'None',
+    },
+    ...(biggest ? [{ label: 'The biggest', value: `${Math.round(biggest.area).toLocaleString('en')} km², ${biggest.closed ? 'salt' : 'fresh'}, ${KINDS[biggest.kind]}` }] : []),
+    { label: 'Its salt flats', value: count(w.lakes.filter((l) => l.flat).length, 'salt flat', 'salt flats') },
+    { label: 'Filled by its rivers', value: count(w.lakes.filter((l) => l.plain).length, 'hollow, now a plain', 'hollows, now plains') },
+    ...(w.lakes.some((l) => l.frozen) ? [{ label: 'Under its ice', value: count(w.lakes.filter((l) => l.frozen).length, 'hollow', 'hollows') }] : []),
+    { label: 'Draining to no sea', value: `${percent(closed / land)} of its land (Earth's some 18 to 20 %)` },
+  ];
 }

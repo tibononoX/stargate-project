@@ -5,7 +5,8 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Then the gate placed on it (`placeGate`,
 // section 0), where its biome is and where the planet round it looks as its 2D scene does, turned any way round to face that. Pure, from the seed.
-import { continentShare, gateTemperature, globeLand, historyOf, innerHeat, raisersOf, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
+import { HOLLOW, waterOf, type Water } from './water.ts';
+import { continentShare, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
@@ -14,9 +15,10 @@ export const FACE = 96;
 export const CHANNELS = 4;
 /**
  * A planet's map: per cell, its height over the sea (m), its yearly mean warmth there (°C), its rain (m a year), how mountainous it is (0 to 1); its
- * history (shared history.ts: its climate's ages, its ice ages, its seas' long phase), as its land has it.
+ * history (shared history.ts: its climate's ages, its ice ages, its seas' long phase), as its land has it; its water on its land (water.ts: `WATER`
+ * a cell: standing water's depth, its salt, its flow, whether it drains to no sea).
  */
-export type GlobeMap = { size: number; cells: Float32Array; land: GlobeLand; radiusKm: number; /** The gate's warmth, as its 2D scene has it (environment.ts gateTemperature), °C. */ gateWarmth: number; history: History };
+export type GlobeMap = { size: number; cells: Float32Array; land: GlobeLand; radiusKm: number; /** The gate's warmth, as its 2D scene has it (environment.ts gateTemperature), °C. */ gateWarmth: number; history: History; water: Float32Array };
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -129,6 +131,8 @@ export type GlobeSteps = {
   shift: Float32Array;
   crust: Float32Array;
   raw: Float32Array;
+  /** Its water on its land, all of it (water.ts). */
+  water: Water;
   /** How much the glaciers wore off, m (the glacial buzzsaw). */
   cut: Float32Array;
   peaks: Peak[];
@@ -144,7 +148,59 @@ export type GlobeSteps = {
  * volcanoes, its sea's level, its tropics and its rain's measure, its warmth by latitude (every tenth of a degree from the south pole). Any place's own
  * numbers come from it alone, at any level of detail (`tileOf`).
  */
-export type MapPlan = { land: GlobeLand; radiusKm: number; plates: Plate[]; peaks: Peak[]; level: number; tropics: number; rains: number; warmths: Float32Array; history: History };
+export type MapPlan = {
+  land: GlobeLand;
+  radiusKm: number;
+  plates: Plate[];
+  peaks: Peak[];
+  level: number;
+  tropics: number;
+  rains: number;
+  warmths: Float32Array;
+  history: History;
+  water: Water;
+  /** Where its rivers' rock settled in its hollows, for the finer levels: each cell's ground once settled (m over the sea), and 1 where it was raised. */
+  settled: Float32Array;
+  raised: Float32Array;
+};
+/** How fast rock wears where water runs, mm a year (TERRAIN_RULES 2.7: some 0.02 on old flat land, 0.5 to 2 in young ranges), by how mountainous. */
+export const wearOf = (mountains: number, young: boolean) => 0.02 + mountains * (young ? 1.5 : 0.15);
+/** A number a cell the way d, between the cells (as `mapAt`, one channel). */
+export function oneAt(values: Float32Array, size: number, d: V3): number {
+  const [face, s, t] = wayFace(d);
+  const [x, y] = [Math.min(size - 1, Math.max(0, s * size - 0.5)), Math.min(size - 1, Math.max(0, t * size - 0.5))];
+  const [i, j] = [Math.min(size - 2, Math.floor(x)), Math.min(size - 2, Math.floor(y))];
+  const [u, v] = [x - i, y - j];
+  const base = face * size * size;
+  const at = (a: number, b: number) => values[base + b * size + a]!;
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
+
+const NEIGHBOURS = new Map<number, Int32Array>();
+/** Each cell's neighbours, up to 8 (−1: none), across the cube's faces too: a cell's side or corner stepped over, onto whichever face that is. */
+export function neighboursOf(size: number): Int32Array {
+  const kept = NEIGHBOURS.get(size);
+  if (kept) return kept;
+  const out = new Int32Array(6 * size * size * 8).fill(-1);
+  for (let f = 0; f < 6; f++)
+    for (let j = 0; j < size; j++)
+      for (let i = 0; i < size; i++) {
+        const c = (f * size + j) * size + i;
+        let k = 0;
+        for (const dj of [-1, 0, 1])
+          for (const di of [-1, 0, 1]) {
+            if (!di && !dj) continue;
+            // (Off its face, the face's plane goes on: the way there is on the next face.)
+            const [g, s, t] = wayFace(faceWay(f, (i + 0.5 + di) / size, (j + 0.5 + dj) / size));
+            const b = (g * size + Math.min(size - 1, Math.floor(t * size))) * size + Math.min(size - 1, Math.floor(s * size));
+            let twice = b === c;
+            for (let e = 0; e < k; e++) twice ||= out[c * 8 + e] === b;
+            if (!twice) out[c * 8 + k++] = b;
+          }
+      }
+  NEIGHBOURS.set(size, out);
+  return out;
+}
 
 /** How much colder its ice ages' summers were than today's, °C (none: no glaciers wore its ranges, but on a world frozen for good). */
 const COOLING: Record<History['iceAges'], number> = { none: 0, mild: 4, strong: 6 };
@@ -170,12 +226,12 @@ export function rainUp(over: number, latitude: number, tropics: number): number 
 }
 
 /** How many sizes finer each of a place's noises goes at a level whose cells are so many km (`finerFor`): none at the first level. */
-export type Finer = { warp: number; crust: number; interior: number; floor: number; worn: number; swell: number; rough: number };
-const NONE: Finer = { warp: 0, crust: 0, interior: 0, floor: 0, worn: 0, swell: 0, rough: 0 };
+export type Finer = { warp: number; crust: number; interior: number; floor: number; worn: number; swell: number; rough: number; rift: number };
+const NONE: Finer = { warp: 0, crust: 0, interior: 0, floor: 0, worn: 0, swell: 0, rough: 0, rift: 0 };
 /** Down to some two and a half of its cells, each noise of a radius over k, its first `octaves` sizes the first level's. */
 export function finerFor(cellKm: number, radiusKm: number): Finer {
   const more = (k: number, octaves: number) => Math.max(0, Math.floor(Math.log(radiusKm / (k * 2.5 * cellKm)) / Math.log(2.03)) + 1 - octaves);
-  return { warp: more(2.2, 3), crust: more(2.4, 5), interior: more(4, 3), floor: more(6, 2), worn: more(5.5, 2), swell: more(1.6, 5), rough: more(5, 3) };
+  return { warp: more(2.2, 3), crust: more(2.4, 5), interior: more(4, 3), floor: more(6, 2), worn: more(5.5, 2), swell: more(1.6, 5), rough: more(5, 3), rift: more(12, 2) };
 }
 
 /** Which plate a place is on and the next one; how far each is (radians, their reach taken off). Their edges are never straight. */
@@ -246,8 +302,10 @@ function shapeAt(land: GlobeLand, list: readonly Plate[], d: V3, first: number, 
     }
   } else if (push < -0.05) {
     const m = Math.min(1, -push);
-    // Parting: a ridge in the ocean, a rift valley and its shoulders in a continent.
-    h += (2300 * (1 - continent) * bell(edge, 420) + continent * (-1300 * bell(edge, 90) + 600 * bell(edge - 170, 110))) * m;
+    // Parting: a ridge in the ocean, a rift valley and its shoulders in a continent; its floor broken along it into basins some hundreds of km long,
+    // sills between them (TERRAIN_RULES 3.11: Tanganyika, Malawi, each its own basin of the East African rift).
+    const basins = 0.25 + 0.75 * smooth(0.35, 0.65, fbm(d, 12, 2, 55, finer.rift));
+    h += (2300 * (1 - continent) * bell(edge, 420) + continent * (-1300 * basins * bell(edge, 90) + 600 * bell(edge - 170, 110))) * m;
     up = continent * 0.3 * m * bell(edge - 170, 110);
     meet = continent > 0.5 ? 6 : 5;
   }
@@ -364,10 +422,13 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       continents: share,
     });
   const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
+  // (What made its hollows: a rift's floor sinks as fast as it fills.)
+  const kind = new Uint8Array(n);
   for (let c = 0; c < n; c++) {
     shapeAt(land, list, ways[c]!, firsts[c]!, seconds[c]!, edges[c]!, NONE, shape);
     raw[c] = shape.raw;
     mount[c] = shape.mount;
+    if (shape.meet === 6 && shape.shift < -200) kind[c] = HOLLOW.rift;
     if (steps && plates) {
       steps.push[c] = shape.push;
       steps.meet[c] = shape.meet;
@@ -426,6 +487,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     if (cut <= 0) continue;
     raw[c] = raw[c]! - cut;
     mount[c] = mount[c]! * (1 - 0.6 * smooth(0, 1500, cut));
+    // (Its glaciers scoured its hollows there.)
+    if (kind[c] !== HOLLOW.rift) kind[c] = HOLLOW.ice;
     if (steps) steps.cut[c] = cut;
   }
   // Its rain in belts (TERRAIN_RULES 4.3): the edge of the tropics' cell by its spin and its size (Earth's 30 degrees); rain where the air rises
@@ -496,7 +559,46 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
           }
         cells[((f * size + j) * size + i) * CHANNELS + 2] = Math.round((sum / all) * 1000) / 1000;
       }
-  return { map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history }, plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths, history } };
+  // Its water on its land (water.ts): its runoff, its rivers, its lakes, the land that drains to no sea. Its last ice age's ice lay from where its summer
+  // at the sea stays under −1 °C today, so many degrees nearer the equator (history.ts `iceReach`).
+  const channel = (k: number) => Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + k]!);
+  const latOf = (c: number) => Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
+  let iceToday = 90;
+  for (let lat = 0; lat <= 90; lat += 0.5)
+    if (warmthAt(lat) + 4 + 14 * Math.sin(lat * RAD) < -1) {
+      iceToday = lat;
+      break;
+    }
+  const iceLay = history.iceAges === 'none' ? 91 : iceToday - history.iceReach;
+  for (let c = 0; c < n; c++) if (Math.abs(latOf(c)) >= iceLay && kind[c] !== HOLLOW.rift) kind[c] = HOLLOW.ice;
+  const water = waterOf({
+    over: channel(0),
+    rain: channel(2),
+    warmth: channel(1),
+    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + 4 + 14 * Math.abs(Math.sin(latOf(c) * RAD))),
+    kind,
+    wear: Float32Array.from({ length: n }, (_, c) => wearOf(cells[c * CHANNELS + 3]!, land.young)),
+    areas,
+    neighbours: neighboursOf(size),
+    liquid: hasWater(env),
+    km: radiusKm,
+    length: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm,
+  });
+  if (steps) steps.water = water;
+  // Where its rivers' rock settled: its ground raised, a little cooler for it.
+  const settled = Float32Array.from(water.ground);
+  const raised = new Float32Array(n);
+  for (let c = 0; c < n; c++) {
+    const [was, now] = [cells[c * CHANNELS]!, water.ground[c]!];
+    if (now <= was + 0.5) continue;
+    raised[c] = 1;
+    cells[c * CHANNELS] = Math.round(now);
+    cells[c * CHANNELS + 1] = Math.round((cells[c * CHANNELS + 1]! - (land.lapse * (Math.max(0, now) - Math.max(0, was))) / 1000) * 10) / 10;
+  }
+  return {
+    map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history, water: water.channels },
+    plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths, history, water, settled, raised },
+  };
 }
 
 // ------------------------------------------------------------------------------------------ its finer levels
@@ -559,6 +661,9 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Arra
         h -= cut;
         mount *= 1 - 0.6 * smooth(0, 1500, cut);
       }
+      // (Its hollows filled by its rivers' rock as the first level's are: flat where they settled.)
+      const raise = oneAt(plan.raised, base.size, d);
+      if (raise > 0) h += raise * Math.max(0, oneAt(plan.settled, base.size, d) - h);
       const warmth = here - (land.lapse * Math.max(0, h)) / 1000;
       // Its rain: the first level's, but for its own height on a slope the wind climbs (globeMap's `climbs`).
       mapAt(base.cells, base.size, d, m);

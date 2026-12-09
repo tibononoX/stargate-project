@@ -16,7 +16,8 @@ import { Lod } from '../camera/lod.ts';
 import { MapClient } from '../camera/mapClient.ts';
 import { BodyCut } from './Body.tsx';
 import { meridian, parallel, paint, pieces, pixelOf, wayAt, globeRadius, type View } from './draw.ts';
-import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewDots, viewOf, wayOf, type Legend, type Made, type StepId } from './made.ts';
+import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewDots, viewOf, wayOf, WATER_COLOURS, type Legend, type Made, type StepId } from './made.ts';
+import { WATER } from '../camera/water.ts';
 import './system.css';
 
 const asked = new URLSearchParams(location.search);
@@ -480,6 +481,29 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
       const next = steps.peaks[i + 1];
       if (next?.chain === p.chain) stroke([p.at, next.at], 'rgba(255, 120, 60, 0.6)', [2, 2]);
     });
+  }
+  if (step === 'water') {
+    // Its rivers: from each place to where its water goes, as wide as their water (from 1,000 m³/s and some 25 of its cells drained, as their
+    // basins have had room to gather their streams; none drawn across a lake).
+    const water = steps.water;
+    const wide = (25 * 4 * Math.PI * made.map.radiusKm ** 2) / water.flow.length;
+    g.strokeStyle = `rgb(${WATER_COLOURS.river.join(',')})`;
+    g.lineCap = 'round';
+    for (const [from, to] of [[1000, 5000], [5000, 25_000], [25_000, 125_000], [125_000, Infinity]] as const) {
+      g.lineWidth = dpr * (0.8 + 0.8 * Math.log(from / 1000) / Math.log(5));
+      g.beginPath();
+      for (let c = 0; c < water.flow.length; c++) {
+        const [q, d] = [water.flow[c]!, water.down[c]!];
+        if (q < from || q >= to || d < 0 || water.ocean[c] || water.drains[c]! < wide || made.map.water[c * WATER]! > 0) continue;
+        const [a, b] = [pixelOf(view, made.ways[c]!, w, h), pixelOf(view, made.ways[d]!, w, h)];
+        if (!a || !b || (view.kind === 'flat' && Math.abs(b[0] - a[0]) > w / 2)) continue;
+        g.moveTo(a[0], a[1]);
+        g.lineTo(b[0], b[1]);
+      }
+      g.stroke();
+    }
+    g.lineWidth = dpr;
+    g.lineCap = 'butt';
   }
   // Its last ice age's reach.
   const ice = step === 'history' ? iceEdges(made) : null;

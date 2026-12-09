@@ -17,8 +17,12 @@ describe('the star system viewer', () => {
       const system = starSystem(env, seed);
       const { map, steps } = globeSteps(env, seed, system.planet, system.star.age, SIZE);
       expect(map.cells).toEqual(globeMap(env, seed, system.planet, system.star.age, SIZE).cells);
-      // Its heights over the sea are those before it, less its level.
-      for (let c = 0; c < steps.raw.length; c++) expect(Math.abs(map.cells[c * CHANNELS]! - (steps.raw[c]! - steps.level))).toBeLessThanOrEqual(0.51);
+      // Its heights over the sea are those before it, less its level, raised only where its rivers' rock settled in its hollows (water.ts).
+      for (let c = 0; c < steps.raw.length; c++) {
+        const was = steps.raw[c]! - steps.level;
+        expect(Math.abs(map.cells[c * CHANNELS]! - Math.max(was, steps.water.ground[c]!)), String(c)).toBeLessThanOrEqual(0.51);
+        if (steps.water.ground[c]! > was + 0.5) expect(steps.water.lake[c], String(c)).toBeGreaterThanOrEqual(0);
+      }
       // Plates only where its crust moves in them; what they make only where they push or part.
       expect(steps.plates.length > 0, String(seed)).toBe(system.planet.regime === 'plates');
       for (let c = 0; c < steps.meet.length; c++) if (steps.meet[c]) expect(Math.abs(steps.push[c]!)).toBeGreaterThan(0.05);

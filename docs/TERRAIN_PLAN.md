@@ -43,12 +43,25 @@ rivers carve (TERRAIN_RULES 3.8, "for the 3D map"). Seen on the viewer's mountai
   its land worn, up to 4.5 km taken off; its ice from 11 % of its land to 6 %. Its gate's place moved with its heights (placed by its 2D scene).
   test/terrainRanges.test.ts.
 
-## Phase 3: water's way on the first level
+## Phase 3: water's way on the first level (done 2026-12-09)
 
 TERRAIN_RULES 3.10's passes 2 and 3, and 3.11: each place's runoff (its rain less what evaporates by its warmth); a priority flood in from the sea, each
 cell's way down; the flows added down the tree; hollows filled to their rim as lakes, fresh where they spill over, salt and shrunk to their balance
 where evaporation wins, salt flats where hardly any water stays; the share of land draining to no sea. Kept in the map's data as a second set of
 channels (water depth, salt, flow). Seen in the viewer's new step "Its rivers and lakes"; not in 3D yet.
+- **How it went**: `web/src/tuner/camera/water.ts`, one pass. Runoff by Budyko's curve (Fu's form), only where the summer thaws, none without liquid
+  water. The flood in from the oceans (a sea of under 0.3 % of the planet is a hollow; on a world without one, its biggest sea), its ties by the ground
+  under a filled hollow (30 m uneven, so its water gathers along its lowest line), then by arrival (across a flat, the shortest way). The rock its
+  rivers carry (`wearOf`: 0.02 mm a year on flat land, up to 1.5 in young ranges; most where it is semi-dry, Langbein and Schumm) built out from a
+  hollow's shallows since it is there: a basin some 10 Myr (`BASIN_AGE`), one the last ice age's ice scoured 15,000 years (`ICE_LEFT`), a rift's
+  floor sinking 0.5 mm a year (`SINKING`); filled whole, a plain (the first level's heights raised, and the finer levels' by `settled`). Closed
+  lakes as TERRAIN_RULES 3.11 sizes them; under 0.3 of its lowest cell, a salt flat; a hollow whose summer is under 0 °C, under ice. Rift floors broken
+  into basins along them (`globeMap.ts` shapeAt), as the East African rift's. Rivers end where their water does (their length, what they drain).
+  On nine worlds: 3 to 41 % of the land draining to no sea (Earth's 18 to 20 %; a world without plates the most), lakes 0.6 to 2.6 % of the land, the
+  biggest fresh one 0.9 million km², the biggest salt one 0.7 to 5.5 (a big world's closed basin draining 109 million km²). Some 0.4 s a map, in its
+  worker. test/terrainWater.test.ts.
+- **Left for phase 4**: on long even slopes its rivers run side by side a cell apart (the coarse map's own grain); the viewer draws only those from
+  1,000 m³/s whose basins span some 25 cells. Carving the valleys from the uplift gathers them, as rivers do.
 
 ## Phase 4: valleys carved
 
