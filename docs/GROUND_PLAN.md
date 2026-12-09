@@ -76,12 +76,16 @@ everything below works on it, as well as today or better, compared side by side 
 - **The land's own**: hot springs, geysers, smoke, lava channels and lakes, the beach and its waves, caves, the sea's floor, seasons turning one into the next.
 - **The rest**: the character's prints, dust and splashes, what it bumps into, the gate's shadow, the sounds of each ground, the weather by hand in the viewer.
 
-## The gate in the free camera's world (2026-12-08)
+## The gate in the free camera's world (2026-12-08 and 09)
 
 Dialled at its DHD (E, or X), by the game's rules (`web/src/tuner/dialler.ts`) with its sounds, quieter from afar. `web/src/tuner/camera/gateWorld.ts` draws it with the game's own programs for the gate, the DHD, the
 event horizon and the kawoosh (their `...Sources(elsewhere)`), under this world's sun, shadows and air; the kawoosh in a picture of its own, its outline blurred as the game's; their light is `lib/glSpill.ts`'s at each place
 (`glsl.ts`), and whoever walks hides some of it. Nothing of it is worked out while the gate is dark. One goes in from the front once it is calm and comes back out of the same gate (the only world made in 3D); the kawoosh
 puts one back at the start. `Kawoosh.tsx`: the same in the event horizon's tool ("In 3D"), with its sliders: one set of numbers for the 2D game and the 3D.
+
+Since 2026-12-09, after the owner's clips of the show: the event horizon is a real sheet there (`SHEET`), drawn out to the kawoosh, springing back, its ripples standing on it; open and calm, it is a little
+see-through from behind, and going in that way kills. The kawoosh looks the same from every side, its foot the event horizon's own water drawn out; it is drawn in two passes (the owner's graphics card froze:
+never again all its layers in colour). The whirlpool out of the back of the gate is made and switched off. At about 1600 x 1000, a frame: some 2 ms with the gate open and calm, 6 to 7 with the kawoosh out.
 
 ## What must hold
 
