@@ -142,7 +142,6 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
   'White disc': {
     looks: [
       { key: 'white', label: 'Whiteness', min: 0, max: 1, step: 0.01, hint: 'left: pale blue, right: pure white' },
-      { key: 'whiteLeft', label: 'White left', min: 0, max: 1, step: 0.01, hint: 'how much white stays near the ring as it breaks up' },
     ],
     behaves: [
       { key: 'whole', label: 'Stays whole', min: 0, max: 0.9, step: 0.01, hint: 'left: breaks up at once, right: whole until the kawoosh' },
@@ -233,21 +232,11 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
   },
   'Behind the kawoosh': {
     looks: [
-      { key: 'behindWater', label: 'Deep water', min: 0, max: 1, step: 0.01, hint: 'left: white flakes and flecks (the sliders below), right: soft deep blue water, as in the show' },
+      { key: 'behindWater', label: 'Deep water', min: 0, max: 1, step: 0.01, hint: 'left: the old white flakes, right: deep blue water churning with foam, as in the show' },
       { key: 'behindMist', label: 'Mist', min: 0, max: 1, step: 0.01, hint: 'how pale it is round the base of the kawoosh' },
       { key: 'behindSpread', label: 'Mist: how far', min: 0.02, max: 1.2, step: 0.01, hint: 'left: close round the base, right: out to the ring' },
-      { key: 'behind', label: 'How white', min: 0, max: 1, step: 0.01, hint: 'the flakes on the disc while the kawoosh is out' },
-      { key: 'behindFlecks', label: 'Flecks', min: 0, max: 2, step: 0.05, hint: 'how many small sparks over them, as before the flare' },
-      { key: 'behindDense', label: 'Density', min: 0, max: 1, step: 0.01, hint: 'left: only in clusters, right: everywhere' },
-      { key: 'behindRim', label: 'At the ring', min: 0, max: 1.5, step: 0.01, hint: 'how many more there are towards the ring' },
-      { key: 'behindFleckSize', label: 'Fleck size', min: 0.4, max: 2.5, step: 0.05, hint: 'left: big, right: small' },
-      { key: 'behindBlend', label: 'Blend', min: 0, max: 1, step: 0.01, hint: 'left: cut out over the surface, right: melted into its waves' },
     ],
-    behaves: [
-      { key: 'fabric', label: 'Fabric', min: 0, max: 1, step: 0.01, hint: 'how much the disc stretches into it: left stiff, right elastic, up to the ring' },
-      { key: 'stirs', label: 'Motion', min: 0, max: 3, step: 0.05, hint: 'the flakes churn and the fabric trembles' },
-      { key: 'behindTwinkle', label: 'Twinkle', min: 0, max: 8, step: 0.1, hint: 'how fast the flecks come and go' },
-    ],
+    behaves: [],
   },
   'Sucked back in': {
     looks: [
@@ -454,6 +443,12 @@ export function pullAt(ms: number, p: Pick<Shape, 'length' | 'fabric'>): [far: n
   if (after > 0) return [-0.16 * most * Math.sin(Math.PI * after) * (1 - after), falls];
   return [most * (back > 0 ? 1 - smooth(back) : (0.74 * reachAt(ms, p)) / p.length + 0.26 * along(ms, WHEN.burst, WHEN.back)), falls];
 }
+
+/** The same where the disc behind it is deep water: none (the owner's request, 2026-12-09: the fabric looked bad). */
+export const pulledAt = (ms: number, p: Pick<Shape, 'length' | 'fabric'>, { behindWater }: Pick<VortexParams, 'behindWater'>): [far: number, falls: number] => {
+  const [far, falls] = pullAt(ms, p);
+  return [far * (1 - behindWater), falls];
+};
 
 /** How fast the flakes churn, at Motion 1: new ones so many times a second. */
 const CHURN = 5;
@@ -709,10 +704,20 @@ export function placeBoils({ shape: p, lean, seed }: Pick<Own, 'shape' | 'lean' 
 /** How far its front is torn into tongues, 0 to 1: longer and longer from a moment between the burst (`when` 0) and the way back (1). */
 export const tornAt = (ms: number, when: number): number => smooth(along(ms, mix(WHEN.burst, WHEN.back, when), mix(WHEN.full, WHEN.back + 350, when)));
 
-/** The disc behind it, after the show (the owner's request, 2026-12-09): how much it is deep water then, 0 to 1; the radius of the vortex's base, of the disc's; the clock, s. */
-export function behindAt(ms: number, shape: Shape, disc: number, water: number): { water: number; base: number; clock: number } {
-  const level = smooth(along(ms, WHEN.burst + 60, WHEN.full - 60)) * (1 - smooth(along(ms, WHEN.back + 200, WHEN.flat)));
-  return { water: water * level, base: level > 0 ? baseAt(shape, widthAt(ms, shape), reachAt(ms, shape), disc).r / disc : 0, clock: Math.max(0, ms - WHEN.burst) / 1000 };
+/**
+ * The disc behind it, after the show (the owner's request, 2026-12-09): how much it is deep water then, 0 to 1: from the moment the disc is all white, under that
+ * white, until it calms down once the vortex is back in; the radius of the vortex's base, of the disc's; the clock, s; `over`: how far the white over it has
+ * broken up, from the ring to the middle, and how white its middle is again as the vortex goes back in.
+ */
+export function behindAt(ms: number, shape: Shape, disc: number, p: Pick<VortexParams, 'behindWater' | 'whole' | 'breaks' | 'agitation' | 'fills'>): { water: number; base: number; clock: number; over: [broken: number, again: number] } {
+  const { white, burst, full, back, flat } = WHEN;
+  const level = ms < white ? 0 : 1 - smooth(along(ms, flat - 120, flat + 900));
+  return {
+    water: p.behindWater * level,
+    base: level > 0 ? baseAt(shape, widthAt(ms, shape), reachAt(ms, shape), disc).r / disc : 0,
+    clock: Math.max(0, ms - white) / 1000,
+    over: [along(ms, mix(white, burst + 220, p.whole), full) ** (0.4 * p.breaks), 0.8 * Math.min(1, p.agitation) * smooth(along(ms, back + 100, flat) ** p.fills)],
+  };
 }
 
 /**

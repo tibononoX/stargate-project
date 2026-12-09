@@ -9,7 +9,7 @@ import { requestProgram, resolveAll, type Program, type Sources } from './glProg
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
 import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishClock, publishGlow } from './horizonGlow.ts';
-import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pullAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
+import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pulledAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
 const SINKS = [{ from: -250, strong: 1.6 }, { from: 130, strong: 1.2 }] as const;
@@ -246,7 +246,7 @@ export class HorizonRenderer {
     const sinking = kind === 'opening' && !this.still && state.vortex.fineWaves > 0 ? SINKS.map(({ from, strong }) => ({ x: 0, y: 0, at: now - (ms - (WHEN.flat + state.vortex.waveStart + from)), strong: strong * state.vortex.fineWaves })).filter((w) => w.at < now && now - w.at < WAVE_SECONDS * 1000) : [];
     const waves = sinking.length ? [...sinking, ...state.waves.slice(sinking.length - MAX_WAVES)] : state.waves;
     const [run, high] = swellAt(ms, state.vortex);
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pullAt(ms, own.shape)] : [0, 0, 0, 1], look?.loose ?? 0, kind === 'opening' && !this.still ? behindAt(ms, own.shape, HORIZON_RADIUS, state.vortex.behindWater) : null);
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pulledAt(ms, own.shape, state.vortex)] : [0, 0, 0, 1], look?.loose ?? 0, kind === 'opening' && !this.still ? behindAt(ms, own.shape, HORIZON_RADIUS, state.vortex) : null);
     if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, state.vortex, veil);
     gl.bindVertexArray(null);
     if (blurred) this.blur.lay(this.surface, smear!);
@@ -289,6 +289,7 @@ export class HorizonRenderer {
     const { gather, edge, pale, crinkled, uneven, clock } = whitenAt(closing ? ms : 0, vortex);
     gl.uniform4f(u.u_behind!, behind?.water ?? 0, behind?.base ?? 0, state.vortex.behindMist, state.vortex.behindSpread);
     gl.uniform1f(u.u_behindClock!, behind?.clock ?? 0);
+    gl.uniform2f(u.u_over!, ...(behind?.over ?? ([1, 0] as const)));
     gl.uniform3f(u.u_gather!, ...gather, clock);
     gl.uniform4f(u.u_whiten!, ...edge, pale, crinkled);
     gl.uniform2f(u.u_spill!, vortex.shutBloom, uneven);

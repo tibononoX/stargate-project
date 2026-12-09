@@ -232,8 +232,10 @@ vec4 sloped(vec3 x) {
  * (Needs the noise, SLOPED and `u_zero`.)
  */
 export const DEEP_WATER = `// at: from the disc's middle, in its radius, z out of it; px: how much of that a pixel is; base, mist, spread: as u_behind's.
-vec3 deepWater(vec3 at, float px, float clock, float seed, float base, float mist, float spread) {
+// over: how far the white it begins under has broken up, from the ring (0: all white) to the middle (1: none left); how white its middle is as the vortex goes back in. bright: that white.
+vec3 deepWater(vec3 at, float px, float clock, float seed, float base, float mist, float spread, vec2 over, vec3 bright) {
   float r = length(at.xy);
+  float white = max(1.0 - smoothstep(0.0, 1.0, 2.0 * over.x - max(0.0, 1.0 - r)), over.y * (1.0 - smoothstep(0.0, 1.15, r)));
   vec3 q = at * 2.7 + vec3(0.0, 0.0, 0.55 * clock) + seed * 33.0;
   // (Its small water never goes through that turmoil: it was drawn out into hairs.)
   vec3 s = q * 3.3 + vec3(0.0, 0.0, 0.5 * clock);
@@ -267,7 +269,9 @@ vec3 deepWater(vec3 at, float px, float clock, float seed, float base, float mis
   float speck = small + 0.22 * lit;
   c = mix(c, vec3(0.86, 0.92, 1.0), 0.75 * smoothstep(0.5, 0.66, speck) * smoothstep(0.3, 0.55, foam));
   c = mix(c, vec3(0.1, 0.17, 0.38), 0.5 * smoothstep(0.42, 0.62, -small) * smoothstep(0.35, 0.6, big));
-  return mix(c, c * 0.55 + vec3(0.3, 0.38, 0.45), 0.55 * mist * near);
+  c = mix(c, c * 0.55 + vec3(0.3, 0.38, 0.45), 0.55 * mist * near);
+  // (The white goes as foam does: torn by the same water, its thickest patches last.)
+  return mix(c, bright, smoothstep(0.0, 0.5, 2.0 * white - 1.0 + 1.7 * (foam - 0.45) * (1.0 - white * white)));
 }
 `;
 
@@ -453,6 +457,7 @@ uniform vec3 u_speck;
 // Behind the vortex, after the show (lib/vortex.ts behindAt): how much it is deep water there; the radius of the vortex's base, the mist round it, how far that spreads; its clock.
 uniform vec4 u_behind;
 uniform float u_behindClock;
+uniform vec2 u_over;
 // As it closes (lib/vortex.ts whitenAt): how far its glints have gathered in the middle, how much they follow rings round it, the
 // rings' clock; how far the white has run out from there, how soft its edge is; how pale the blue is, how crinkled.
 uniform vec3 u_gather;
@@ -646,7 +651,7 @@ void main() {
   // Behind the vortex: deep water, churning.
   if (u_behind.x > 0.0) {
     // (Where it is, not drawn to the middle as the rest of the disc: that stretched it.)
-    vec3 sea = deepWater(vec3(v_p, 0.0), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w);
+    vec3 sea = deepWater(vec3(v_p, 0.0), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
     // (From the ring inward, as its white goes.)
     col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - length(v_p))));
   }

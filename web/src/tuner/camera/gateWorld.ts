@@ -486,8 +486,9 @@ export class GateWorld {
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     const shape = ownFor(v.vortex.at, this.now!);
     const { look } = this.now!;
-    const behind = behindAt(v.ms, shape.shape, HORIZON_RADIUS, look.behindWater);
+    const behind = behindAt(v.ms, shape.shape, HORIZON_RADIUS, look);
     gl.uniform4f(made.u.u_behind!, behind.water, behind.base, look.behindMist, look.behindSpread);
+    gl.uniform2f(made.u.u_over!, ...behind.over);
     gl.uniform2f(made.u.u_behindClock!, behind.clock, shape.seed);
     if (v.reach > 0.02) this.body.draw(made, shape, this.centre, v.vortex.at, v.ms, v.reach, this.now!.look.white, true);
     if (this.own && this.now!.sea) {

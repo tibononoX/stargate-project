@@ -369,7 +369,8 @@ ${NOISE}
 ${SLOPED}
 ${w ? `${DEEP_WATER}// The disc behind it, as it is drawn (lib/glHorizon.ts).
 uniform vec4 u_behind;
-uniform vec2 u_behindClock;` : ''}
+uniform vec2 u_behindClock;
+uniform vec2 u_over;` : ''}
 // Heaped billows, creased between them, of four sizes: 0 in a crease, about 1 on top.
 float billow(vec3 q) {
   // (Curled a little, never in rows.)
@@ -536,7 +537,7 @@ ${w ? `    // It is the event horizon drawn out: at its foot its very water, goi
     float drawn = 1.0 - smoothstep(0.0, 1.0, (v_at.z - 0.08) / max(0.05, 6.5 * u_melts) - 0.9 * (top - 0.45) * smoothstep(0.1, 0.8, v_at.z));
     if (u_melts > 0.0 && drawn > 0.0) {
       vec3 there = vec3(v_at.xy - vec2(0.0, u_centre), v_at.z) / ${HORIZON_RADIUS.toFixed(4)};
-      vec3 water = deepWater(there, length(fwidth(there)), u_behindClock.x, u_behindClock.y, u_behind.y, u_behind.z, u_behind.w);
+      vec3 water = deepWater(there, length(fwidth(there)), u_behindClock.x, u_behindClock.y, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
       // (As far as the disc is deep water yet: else its picture.)
       float deep = smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - min(1.0, length(there.xy))));
       c = mix(c, deep < 1.0 ? mix(${w.foot.replace('xy', '(v_at.xy - vec2(0.0, u_centre))')}, water, deep) : water, drawn);
