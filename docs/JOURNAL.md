@@ -111,3 +111,6 @@ The details are in the plans beside this file and in the commits.
 - **Finer land in 3D**: the planet's map has four finer levels round wherever one is, down to cells of half a km (from 114 km), made tile by tile in the
   background as one flies: coasts with their own bays, rift valleys and island arcs as narrow as they are, uplands with bare tops along their ridges. The whole
   map is now made in the background too, so the page no longer freezes as it opens. The star system viewer zooms into the same levels.
+- **The terrain plan**: the terrain session's new research (mountain ranges, deep time, rivers, lakes) is turned into a plan in eight phases
+  (docs/TERRAIN_PLAN.md). Phase 1 done: every world now has a history (a warm age, an ice age or frozen for good; its ice ages, stronger without a big
+  moon; how far its sea fell; its seas high or low over millions of years) and its tides, shown in the star system viewer.

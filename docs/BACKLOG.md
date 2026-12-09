@@ -131,6 +131,11 @@ the lava lighting what is round it. First a sample, a forest clearing, for the o
 After it, the rest of the 3D world (the owner, 2026-12-09): far richer biomes, the weather in 3D, clouds as volumes, a planet of several biomes streamed
 as one travels ("What the 3D world is to become" there, with the room for each).
 
+### The terrain plan's phases 2 to 8 (docs/TERRAIN_PLAN.md; the owner, 2026-12-09: "create plans in phases to follow")
+Mountain ranges' look, water's way on the first level, valleys carved, water in 3D, rivers' and lakes' shapes, the marks of deep time,
+water at one's feet: from TERRAIN_RULES 3.8 to 3.11. Waits on: the owner's OK, phase by phase (phase 1, the planet's history and tides, done
+2026-12-09).
+
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines

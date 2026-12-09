@@ -192,6 +192,10 @@ packages/shared/      @stargate/shared: pure rules, no IO. exports: "development
                       environment.ts `rockOf` keeps to them), how high its ranges stand (`peakHeight`: 1 over g), how fast its air cools
                       with height (`lapseRate`), its real spin apart from the game's day (`spinOf`), its water and sea (`waterLayer`,
                       `seaShare`), young or worn ranges (`youngRanges`), and the whole globe's inputs (`globeLand`); streams 2000 and up);
+                      history.ts (a world's history as its land shows it, docs/TERRAIN_RULES.md 3.9, docs/TERRAIN_PLAN.md phase 1: its climate's age, a greenhouse,
+                      an icehouse or frozen for good, by its water, its warmth and the map's land near a pole; its ice ages, stream 2012, a step stronger without a
+                      big moon, `BIG_MOON`; its sea's fall at the last; its seas' long phase, stream 2013, high or low; a sea that may have dried; its tides from its
+                      moons and its sun, `tidesOf`, `raisersOf`);
                       bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
                       moons.ts (what the neighbour planets are, every planet's moons, each from a seeded stream of its own);
                       solarBodies.ts (the Solar System's bodies for the map, the planets' big moons with them);

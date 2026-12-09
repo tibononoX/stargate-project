@@ -16,14 +16,14 @@ import { Lod } from '../camera/lod.ts';
 import { MapClient } from '../camera/mapClient.ts';
 import { BodyCut } from './Body.tsx';
 import { meridian, parallel, paint, pieces, pixelOf, wayAt, globeRadius, type View } from './draw.ts';
-import { cellOf, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewDots, viewOf, wayOf, type Legend, type Made, type StepId } from './made.ts';
+import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewDots, viewOf, wayOf, type Legend, type Made, type StepId } from './made.ts';
 import './system.css';
 
 const asked = new URLSearchParams(location.search);
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** The 3D planet's world (camera/planet.ts). */
 const THE_3D_WORLD = 3000;
-const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
+const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
 /** The steps whose maps are the planet's map itself, finer as it is zoomed in. */
 const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
 /** How far round the globe's middle its finer levels reach, in their cells; how many tiles it keeps. */
@@ -474,6 +474,9 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
       if (next?.chain === p.chain) stroke([p.at, next.at], 'rgba(255, 120, 60, 0.6)', [2, 2]);
     });
   }
+  // Its last ice age's reach.
+  const ice = step === 'history' ? iceEdges(made) : null;
+  if (ice) for (const lat of [ice.iceAge, -ice.iceAge]) stroke(parallel(lat), 'rgba(230, 245, 255, 0.85)', [8, 5]);
   if (step === 'warmth' || step === 'rain')
     for (const lat of [steps.tropics, -steps.tropics, steps.tropics + 22, -steps.tropics - 22]) stroke(parallel(lat), Math.abs(lat) === steps.tropics ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.35)', [6, 4]);
   // The gate: where it stands on every map; in its own step, which way its view looks, and where it looks at each range.

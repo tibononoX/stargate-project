@@ -5,15 +5,18 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Then the gate placed on it (`placeGate`,
 // section 0), where its biome is and where the planet round it looks as its 2D scene does, turned any way round to face that. Pure, from the seed.
-import { continentShare, gateTemperature, globeLand, innerHeat, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type PlanetBody } from '@stargate/shared';
+import { continentShare, gateTemperature, globeLand, historyOf, innerHeat, raisersOf, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
 export const FACE = 96;
 /** What each cell holds, in this order. */
 export const CHANNELS = 4;
-/** A planet's map: per cell, its height over the sea (m), its yearly mean warmth there (°C), its rain (m a year), how mountainous it is (0 to 1). */
-export type GlobeMap = { size: number; cells: Float32Array; land: GlobeLand; radiusKm: number; /** The gate's warmth, as its 2D scene has it (environment.ts gateTemperature), °C. */ gateWarmth: number };
+/**
+ * A planet's map: per cell, its height over the sea (m), its yearly mean warmth there (°C), its rain (m a year), how mountainous it is (0 to 1); its
+ * history (shared history.ts: its climate's ages, its ice ages, its seas' long phase), as its land has it.
+ */
+export type GlobeMap = { size: number; cells: Float32Array; land: GlobeLand; radiusKm: number; /** The gate's warmth, as its 2D scene has it (environment.ts gateTemperature), °C. */ gateWarmth: number; history: History };
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -359,11 +362,27 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       break;
     }
   }
-  if (steps) steps.level = level;
 
   // Its climate: warmth by latitude and the tilt (environment.ts gateTemperature), cooler with height (geology.ts lapseRate).
   const tilt = yearOf(env, seed).tilt;
   const warmthAt = (latitude: number) => gateTemperature({ ...env, day: { ...env.day, latitude, locked: undefined } }, tilt);
+  const warmths = Float32Array.from({ length: 1801 }, (_, k) => warmthAt(-90 + k / 10));
+  // Its history (shared history.ts, TERRAIN_RULES 3.9): an icehouse needs land for ice to sit on, near a pole (within 30 degrees of it), or ranges over
+  // the snow line of a summer some 5 °C colder than today's; its seas' long phase raises or lowers its sea over its land as it is.
+  let [polar, polarLand, sea, ranges] = [0, 0, 0, false];
+  for (let c = 0; c < n; c++) {
+    const lat = Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
+    const over = raw[c]! - level;
+    if (over <= 0) sea += areas[c]!;
+    if (Math.abs(lat) >= 60) {
+      polar += areas[c]!;
+      if (over > 0) polarLand += areas[c]!;
+    }
+    if (over > 0 && !ranges) ranges = over > ((warmths[Math.round((lat + 90) * 10)]! + 4 + 14 * Math.abs(Math.sin(lat * RAD)) - 5) / land.lapse) * 1000;
+  }
+  const history = historyOf(env, seed, { regime: body.regime, gravity: body.gravity, coldLand: polarLand > 0.02 * polar || ranges, sea: sea / total, steadied: raisersOf(env, seed).steadied });
+  level += history.longSea;
+  if (steps) steps.level = level;
   // Its rain in belts (TERRAIN_RULES 4.3): the edge of the tropics' cell by its spin and its size (Earth's 30 degrees); rain where the air rises
   // (the equator, the storms of the middle latitudes), little where it sinks (the deserts' belt) and at the poles. Its mean by its water and warmth.
   const tropics = Math.min(75, Math.max(12, (30 * Math.sqrt(body.dayHours / 24)) / Math.sqrt(body.radius)));
@@ -432,8 +451,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
           }
         cells[((f * size + j) * size + i) * CHANNELS + 2] = Math.round((sum / all) * 1000) / 1000;
       }
-  const warmths = Float32Array.from({ length: 1801 }, (_, k) => warmthAt(-90 + k / 10));
-  return { map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10 }, plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths } };
+  return { map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10, history }, plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths } };
 }
 
 // ------------------------------------------------------------------------------------------ its finer levels

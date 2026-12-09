@@ -10,11 +10,13 @@ import {
   hasWater,
   innerHeat,
   peakHeight,
+  raisersOf,
   rockOf,
   rockPossible,
   seededPlanet,
   starSystem,
   surfaceTemperature,
+  tidesOf,
   waterLayer,
   type Environment,
   type PlanetBody,
@@ -158,7 +160,7 @@ export function biomeAt(above: number, warm: number, rain: number, latitude: num
 
 // ------------------------------------------------------------------------------------------ its steps
 
-export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'biomes' | 'gate';
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'biomes' | 'gate';
 /** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
 export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
@@ -192,9 +194,14 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
     how: 'Its height before any water: continents some 300 m up, ocean floors deepening as they age away from the ridges where they were made (Parsons and Sclater); ranges where plates meet, as high as its gravity lets rock stand (9 km over its gravity, less once worn); old worn ranges across the continents; its hot spots’ volcanoes over all, by its inner heat, each with the older, lower ones its plate carried off (the rings). The line: where its sea will stand.',
   },
   {
+    id: 'history',
+    title: 'Its history',
+    how: 'Its land remembers the climates it has lived through, not only today’s (history.ts; TERRAIN_RULES 3.9). An icehouse, with ice caps and ice ages, needs liquid water, a mean warmth of −5 to 20 °C and land for ice to sit on near a pole, or ranges over the snow line; colder it is frozen for good; warmer, or without that land, a greenhouse. Its ice ages are none, mild or strong by its draw, a step stronger without a big moon to steady its axis; at the last its ice reached nearer the equator (the dashed lines) and its sea fell, its ice holding the water. With plates its seas also rise and fall over tens of millions of years: high, shallow seas over its continents’ low middles (bright); low, their old floors bare (pale). Its tides come from its moons and its sun.',
+  },
+  {
     id: 'sea',
     title: 'Its sea',
-    how: 'Its water, as one even layer over it (geology.ts waterLayer: Earth’s some 2.6 km), fills the lowest of its land until it covers its share (seaShare). Every height from here on is over that sea.',
+    how: 'Its water, as one even layer over it (geology.ts waterLayer: Earth’s some 2.6 km), fills the lowest of its land until it covers its share (seaShare), then stands as high or as low as its seas’ long phase has it (its history). Every height from here on is over that sea.',
   },
   {
     id: 'mountains',
@@ -285,6 +292,13 @@ const MOUNTAIN_RAMP: Ramp = [
   [0.6, [196, 140, 80]],
   [1, [250, 240, 228]],
 ];
+/** Its history's map: its sea, what its high seas flooded, what its low seas bared, its land by height. */
+const HISTORY_COLOURS = { sea: [16, 46, 80] as Rgb, flooded: [60, 170, 190] as Rgb, bared: [214, 200, 160] as Rgb };
+const HISTORY_LAND: Ramp = [
+  [0, [70, 84, 66]],
+  [1500, [120, 116, 100]],
+  [4000, [200, 196, 188]],
+];
 /** What two plates make where they meet (MEETINGS), their colours. */
 export const MEETING_COLOURS: readonly Rgb[] = [[0, 0, 0], [236, 128, 40], [222, 66, 58], [242, 204, 64], [150, 84, 200], [72, 176, 236], [70, 206, 126]];
 
@@ -346,6 +360,21 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
       ];
       return { colour: (d, out, o) => ramped(ramp, valueAt(steps.raw, size, d), out, o), line: (d) => valueAt(steps.raw, size, d) - steps.level };
     }
+    case 'history': {
+      // Its seas: as its share fills them, and as its long phase has them now.
+      const now = steps.level;
+      const share = now - map.history.longSea;
+      return {
+        colour: (d, out, o) => {
+          const raw = valueAt(steps.raw, size, d);
+          if (raw <= Math.min(now, share)) return put(HISTORY_COLOURS.sea, out, o);
+          if (raw <= now) return put(HISTORY_COLOURS.flooded, out, o);
+          if (raw <= share) return put(HISTORY_COLOURS.bared, out, o);
+          ramped(HISTORY_LAND, raw - now, out, o);
+        },
+        line: (d) => valueAt(steps.raw, size, d) - now,
+      };
+    }
     case 'sea':
       return { colour: (d, out, o) => ramped(SEA_RAMP, read(d)[0]!, out, o), line: coast };
     case 'mountains':
@@ -381,6 +410,16 @@ export function legendOf(made: Made, step: StepId): Legend | null {
       return { swatches: MEETINGS.slice(1).map((label, i) => ({ colour: MEETING_COLOURS[i + 1]!, label })) };
     case 'crust':
       return { ramp: { stops: CRUST_RAMP, from: 'ocean floor', to: 'continent' } };
+    case 'history': {
+      const long = made.map.history.longSea;
+      return {
+        swatches: [
+          { colour: HISTORY_COLOURS.sea, label: 'its sea' },
+          ...(long > 0 ? [{ colour: HISTORY_COLOURS.flooded, label: 'flooded by its high seas' }] : long < 0 ? [{ colour: HISTORY_COLOURS.bared, label: 'bared by its low seas' }] : []),
+          { colour: HISTORY_LAND[0]![1], label: 'its land' },
+        ],
+      };
+    }
     case 'relief': {
       let [lo, hi] = [Infinity, -Infinity];
       for (const v of made.steps.raw) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
@@ -562,6 +601,38 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         { label: 'Its sea will stand', value: `at ${metres(steps.level)} in these heights` },
       ];
     }
+    case 'history': {
+      const h = map.history;
+      const { raisers, steadied } = raisersOf(env, seed);
+      const words = {
+        greenhouse: 'A greenhouse: no ice at its poles, its seas high',
+        icehouse: 'An icehouse: ice caps, and ice ages as its orbit swings',
+        frozen: 'Frozen for good: too cold for its ice ever to go',
+        dry: 'No liquid water: none of this',
+      };
+      const warm = Math.round(surfaceTemperature(env)) + ' °C on the whole';
+      const why = h.climate === 'dry' ? 'no liquid water' : h.climate === 'frozen' ? warm : warm + ', ' + (h.climate === 'icehouse' ? 'land for ice near a pole or ranges over the snow line' : surfaceTemperature(env) > 20 ? 'too warm for ice caps' : 'no land for ice near a pole');
+      const ice = iceEdges(made);
+      let flooded = 0;
+      let all = 0;
+      for (let c = 0; c < made.ways.length; c++) {
+        const raw = steps.raw[c]!;
+        const [now, share] = [steps.level, steps.level - h.longSea];
+        if (raw > Math.min(now, share)) all += made.areas[c]!;
+        if ((raw > share && raw <= now) || (raw > now && raw <= share)) flooded += made.areas[c]!;
+      }
+      return [
+        { label: 'Its climate’s age', value: `${words[h.climate]} (${why})` },
+        {
+          label: 'Its ice ages',
+          value: h.iceAges === 'none' ? 'None' : `${h.iceAges === 'strong' ? 'Strong' : 'Mild'}: its ice reached ${h.iceReach}° nearer the equator${ice ? `, to some ${Math.round(ice.iceAge)}°` : ''}; its sea fell ${h.seaFall} m`,
+        },
+        { label: 'Its axis', value: steadied ? 'Steadied by a big moon' : 'Free to wander, no big moon: its ice ages a step stronger' },
+        { label: 'Its seas’ long phase', value: h.longSea > 0 ? `High, ${h.longSea} m: shallow seas over ${percent(flooded / all)} of its land` : h.longSea < 0 ? `Low, ${-h.longSea} m: ${percent(flooded / all)} of its land old sea floor` : 'At their mean' },
+        ...(h.mayHaveDried ? [{ label: 'A sea that dried', value: 'One of its seas, nearly closed by land, may once have dried' }] : []),
+        { label: 'Its tides', value: `× ${tidesOf(body, raisers).toPrecision(2)} Earth’s, from ${raisers.length ? raisers.length + (raisers.length > 1 ? ' bodies' : ' body') : 'nothing'}` },
+      ];
+    }
     case 'sea': {
       const s = shares(made);
       return [
@@ -616,6 +687,19 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       return rows;
     }
   }
+}
+
+/** How far from the equator its ice reaches today (summer at sea level under −1 °C), and at its last ice age, degrees; none without ice ages. */
+export function iceEdges(made: Made): { today: number; iceAge: number } | null {
+  const h = made.map.history;
+  if (h.iceAges === 'none') return null;
+  let today = 90;
+  for (let lat = 0; lat <= 90; lat += 0.5)
+    if (made.steps.warmthAt(lat) + 4 + 14 * Math.sin(lat * RAD) < -1) {
+      today = lat;
+      break;
+    }
+  return { today, iceAge: Math.max(0, today - h.iceReach) };
 }
 
 /** Where the gate's view looks at each range of its 2D scene: three ways across it (as placeGate does), for the map's dots. */
