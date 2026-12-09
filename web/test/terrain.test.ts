@@ -19,22 +19,25 @@ describe('the land behind the gate', () => {
   });
 
   it('draws every biome on every rock with no broken numbers, at any width', () => {
+    // (Plain checks, every one of them, the first wrong kept: an expect for each shape was most of the time.)
+    const wrong: string[] = [];
     for (const biome of BIOMES) {
       for (const rock of ROCKS) {
         for (const seed of SEEDS) {
           for (const width of [360, 1280, 1920]) {
             const t = land(world(biome, seed, { rock }), seed, width);
             const all = [...t.far, ...t.near].map((s) => s.d + (s.clip ?? '') + (s.texture?.d ?? '')).join('');
-            expect(all, `${biome} ${rock} ${seed} ${width}`).not.toMatch(/NaN|Infinity|undefined/);
+            if (/NaN|Infinity|undefined/.test(all)) wrong.push(`${biome} ${rock} ${seed} ${width}: ${/.{0,40}(NaN|Infinity|undefined).{0,40}/.exec(all)![0]}`);
             for (const s of [...t.far, ...t.near]) {
               for (const slot of [s.fill, s.stroke, s.texture?.fill]) {
-                if (slot && /^r\d/.test(slot)) expect(t.palette[slot as keyof typeof t.palette], `${biome}: ${slot}`).toBeDefined();
+                if (slot && /^r\d/.test(slot) && t.palette[slot as keyof typeof t.palette] === undefined) wrong.push(`${biome}: ${slot} not in the palette`);
               }
             }
           }
         }
       }
     }
+    expect(wrong.slice(0, 5)).toEqual([]);
   }, 120_000);
 
   it('stands each range higher than the one in front of it, so it shows over it', () => {

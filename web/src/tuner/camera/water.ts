@@ -69,10 +69,11 @@ export type Water = {
 
 /** What water a place's warmth could evaporate, m a year: Earth's some 0.5 m at 10 °C, 1.7 m at 27 °C, rising some 7 % a degree (Clausius-Clapeyron). */
 export const evaporating = (warmth: number) => 0.25 * Math.exp(0.07 * warmth);
-/** What a place loses to the air of its rain, m a year (Budyko's curve, Fu's form, w 2.6): nearly all of it where it is dry, little where it is wet. */
-export function evaporated(rain: number, warmth: number): number {
+/** What a place loses to the air of its rain, m a year (Budyko's curve, Fu's form, w 2.6): nearly all of it where it is dry, little where it is wet;
+ * by what its sun and air could evaporate there (climate.ts `pet`), or else by its warmth alone. */
+export function evaporated(rain: number, warmth: number, pet = evaporating(warmth)): number {
   if (rain <= 0) return 0;
-  const dryness = evaporating(warmth) / rain;
+  const dryness = pet / rain;
   return rain * (1 + dryness - (1 + dryness ** 2.6) ** (1 / 2.6));
 }
 /** Open water evaporates a little more than the land round it. */
@@ -153,6 +154,8 @@ export type WaterFacts = {
   rain: ArrayLike<number>;
   warmth: ArrayLike<number>;
   summer: ArrayLike<number>;
+  /** What its sun and air could evaporate from wet ground, m a year (climate.ts, Priestley and Taylor); without it, by its warmth alone. */
+  pet?: ArrayLike<number>;
   kind: ArrayLike<number>;
   wear: ArrayLike<number>;
   areas: ArrayLike<number>;
@@ -162,12 +165,12 @@ export type WaterFacts = {
   length: (a: number, b: number) => number;
 };
 
-export function waterOf({ over, rain, warmth, summer, kind, wear, areas, neighbours, liquid, km, length }: WaterFacts): Water {
+/** Its seas: those big enough to be oceans are where rivers end (none so big: its biggest); a smaller hollow under the sea's level is land like any
+ * other. 1 for an ocean's cell. */
+export function oceansOf(over: ArrayLike<number>, areas: ArrayLike<number>, neighbours: Int32Array): Uint8Array {
   const n = over.length;
   const total = Array.from(areas).reduce((s, v) => s + v, 0);
-  const kmOf = (c: number) => (areas[c]! / total) * 4 * Math.PI * km * km;
   const each = neighbours.length / n;
-  // Its seas: those big enough to be oceans are where rivers end (none so big: its biggest); a smaller hollow under the sea's level is land like any other.
   const ocean = new Uint8Array(n);
   const seen = new Uint8Array(n);
   let [biggest, most] = [[] as number[], 0];
@@ -191,9 +194,18 @@ export function waterOf({ over, rain, warmth, summer, kind, wear, areas, neighbo
     if (area > most) [biggest, most] = [part, area];
   }
   if (most < OCEAN * total) for (const a of biggest) ocean[a] = 1;
+  return ocean;
+}
+
+export function waterOf({ over, rain, warmth, summer, pet, kind, wear, areas, neighbours, liquid, km, length }: WaterFacts): Water {
+  const n = over.length;
+  const total = Array.from(areas).reduce((s, v) => s + v, 0);
+  const kmOf = (c: number) => (areas[c]! / total) * 4 * Math.PI * km * km;
+  const each = neighbours.length / n;
+  const ocean = oceansOf(over, areas, neighbours);
   // Its runoff: only where its summer thaws what falls (else it stays, ice); none at all without liquid water.
   const runoff = new Float32Array(n);
-  if (liquid) for (let c = 0; c < n; c++) if (!ocean[c] && summer[c]! > 0) runoff[c] = Math.max(0, rain[c]! - evaporated(rain[c]!, warmth[c]!));
+  if (liquid) for (let c = 0; c < n; c++) if (!ocean[c] && summer[c]! > 0) runoff[c] = Math.max(0, rain[c]! - evaporated(rain[c]!, warmth[c]!, pet ? pet[c]! : undefined));
   // The flood: in from its oceans (none: from its lowest place, where all its water ends), each cell reached from the lowest one round it.
   const filled = Float64Array.from(over, (v) => Math.round(v));
   const down = new Int32Array(n).fill(-1);
@@ -324,7 +336,7 @@ export function waterOf({ over, rain, warmth, summer, kind, wear, areas, neighbo
       l.outflow = l.inflow;
       kept = 0;
     } else {
-      const net = Math.max(0, OPEN * evaporating(mean(warmth)) - mean(rain));
+      const net = Math.max(0, OPEN * (pet ? mean(pet) : evaporating(mean(warmth))) - mean(rain));
       const loses = (net * l.full * 1e6) / YEAR;
       const lowFirst = [...l.cells].sort((a, b) => over[a]! - over[b]! || a - b);
       if (l.inflow >= loses && !l.closed) {

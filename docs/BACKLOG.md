@@ -133,7 +133,7 @@ as one travels ("What the 3D world is to become" there, with the room for each).
 
 ### The terrain plan's phases 8 and 9 (docs/TERRAIN_PLAN.md; the owner, 2026-12-09: "create plans in phases to follow")
 The marks of deep time,
-water at one's feet: from TERRAIN_RULES 3.8 to 3.11. Waits on: the owner's OK, phase by phase (phase 1, the planet's history and tides, done, phase 2, mountain ranges' look, phase 3, water's way, phase 4, valleys carved, phase 5, water in 3D, phase 6, the gate placed, and phase 7, rivers' and lakes' shapes, done
+water at one's feet: from TERRAIN_RULES 3.8 to 3.11. Waits on: the owner's OK, phase by phase (phase 1, the planet's history and tides, done, phase 2, mountain ranges' look, phase 3, water's way, phase 4, valleys carved, phase 5, water in 3D, phase 6, the gate placed, phase 7, rivers' and lakes' shapes, and phase 7b, the climate map, done
 2026-12-09). The game's own worlds made the same way (TERRAIN_RULES section 0, its step 7): when the owner says.
 
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
@@ -190,3 +190,8 @@ environments: 3,954 become tidally locked (dimmer red dwarfs bring their worlds 
 spin: the sun stands still over them), and 12,698 change their biome, look or light, mostly close pairs whose red dwarf
 companion, dimmer, weighs less in the light's colour. Some 31,000 orbits move. To decide with the owner: whether that
 change is worth it, and whether to keep some of what the players have (the light's colour of a close pair, say).
+
+### The other planets in the 3D planet viewer (docs/PLANET_VIEWER_PLAN.md, "Later")
+Its star system's other rocky planets and moons opened in the 3D planet viewer, their worlds made from what the star map knows of them (their size,
+their distance from their star, their air as sky.ts `neighbourLook` has it), each from a seed of its own; gas giants and stars without the button.
+Waits on: the owner ("Gate's world only, other planets will come later", 2026-12-09).

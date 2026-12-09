@@ -13,8 +13,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "npm run build -w @stargate/shared && npm run build -w @stargate/web && npm run build -w @stargate/server",
-    "check": "npm run build -w @stargate/shared && npm run check --workspaces",
-    "test": "npm run test --workspaces",
+    "check": "npm run build -w @stargate/shared && npm run typecheck --workspaces && vitest run",
+    "test": "vitest run",
     "start": "node server/dist/index.js"
   },
   "devDependencies": {

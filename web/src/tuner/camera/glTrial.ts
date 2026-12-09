@@ -17,7 +17,7 @@ import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, type GateNow, type Made } f
 import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FAR_CORNER, FROM, FarLand, HIDDEN, RINGS, SECTORS, TILE, TO, farTriangles, sectorSees, spanFor, tilesRound, treesOf, type Span } from './far.ts';
-import { MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, landReady, planetMade, wayTo } from './globe.ts';
+import { HERE, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, landReady, planetMade, wayTo } from './globe.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
 import { PIECE, THING, groundOfPiece, pieceAt, type Piece } from './land.ts';
@@ -1078,7 +1078,7 @@ export class TrialRenderer {
       for (const [name, value] of Object.entries(threes)) if (u[name]) gl.uniform3fv(u[name], value);
       if (u.u_wash) gl.uniform4f(u.u_wash, ...v.light.wash.color, v.light.wash.amount);
       // (The gate's own climate, what grows round it: land.ts here.)
-      if (u.u_here) gl.uniform4f(u.u_here, ...(planetMade()?.here ?? [20, 1.2, 0.0065]), 0);
+      if (u.u_here) gl.uniform4f(u.u_here, ...(planetMade()?.here ?? HERE));
       if (u.u_wind) gl.uniform4f(u.u_wind, ...v.wind, gone);
       if (u.u_gate) this.gate.shine(made);
       this.sky.setSky(made, v.sky);

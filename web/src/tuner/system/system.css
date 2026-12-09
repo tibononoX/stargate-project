@@ -27,7 +27,7 @@
   font-weight: 600;
   color: rgb(240, 200, 150);
 }
-.sv button {
+.sv button:where(:not(.world-panel *)) {
   font: inherit;
   color: inherit;
   background: rgb(40, 42, 48);
@@ -36,14 +36,14 @@
   padding: 3px 8px;
   cursor: pointer;
 }
-.sv button:hover:not(:disabled) {
+.sv button:where(:not(.world-panel *)):hover:not(:disabled) {
   border-color: rgb(255, 160, 40);
 }
-.sv button:disabled {
+.sv button:where(:not(.world-panel *)):disabled {
   opacity: 0.45;
   cursor: default;
 }
-.sv button[aria-pressed='true'] {
+.sv button:where(:not(.world-panel *))[aria-pressed='true'] {
   background: rgb(110, 62, 16);
   border-color: rgb(255, 160, 40);
 }
@@ -236,4 +236,61 @@
 .sv-detail {
   font-size: 12px;
   color: rgb(170, 166, 160);
+}
+/* The star system viewer alone (SystemViewer.tsx): its seed over the star map, which fills the rest. */
+.sv.ss {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ss-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 8px 14px;
+  background: rgb(24, 25, 30);
+  border-bottom: 1px solid rgb(48, 50, 58);
+}
+.ss-bar h1,
+.ss-bar .sv-seed,
+.ss-bar .sv-note {
+  margin: 0;
+}
+.ss-bar .sv-seed label {
+  width: auto;
+}
+/* The gate's world's card: its button to the 3D planet viewer, the width of the card, in orange. */
+:is(#sm, .star-map) button.ss-open {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border-color: rgb(231, 89, 26);
+  background: rgb(200, 72, 17);
+  color: white;
+  font-weight: 600;
+}
+:is(#sm, .star-map) button.ss-open:hover:not(:disabled) {
+  background: rgb(231, 89, 26);
+}
+/* The way back (Back.tsx): one menu up, then the tools' hub. */
+.sv-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.sv-back a {
+  padding: 3px 9px;
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  background: rgb(40, 42, 48);
+  color: inherit;
+  text-decoration: none;
+}
+.sv-back a:hover {
+  border-color: rgb(255, 160, 40);
+}
+.ss-bar .sv-back {
+  margin: 0;
 }

@@ -55,8 +55,19 @@ export type History = {
   steadied: boolean;
 };
 
-/** The facts a world's history comes from, the map's among them: whether it has land near a pole or ranges over its cold snow line, how much is sea. */
-export type HistoryFacts = { regime: Regime; gravity: number; coldLand: boolean; sea: number; steadied: boolean };
+/** The facts a world's history comes from, the map's among them: whether it has land near a pole or ranges over its cold snow line, how much is sea.
+ * By hand (the 3D planet viewer's, docs/PLANET_VIEWER_PLAN.md; else as drawn): its mean warmth, °C, its water, km, its ice ages, its seas' long phase. */
+export type HistoryFacts = {
+  regime: Regime;
+  gravity: number;
+  coldLand: boolean;
+  sea: number;
+  steadied: boolean;
+  warmth?: number;
+  water?: number;
+  iceAges?: IceAges;
+  longSea?: 'high' | 'low' | 'level';
+};
 
 /**
  * A world's history (TERRAIN_RULES 3.9): an icehouse only with liquid water, a mean warmth of −5 to 20 °C and land for ice to sit on near a pole (or
@@ -72,14 +83,19 @@ export function historyOf(env: Environment, seed: number, facts: HistoryFacts): 
   const [phase, depth, dried] = [long(), long(), long()];
   const plates = facts.regime === 'plates';
   const wet = hasWater(env);
-  const longSea = wet && plates ? (phase < 0.3 ? Math.round(100 + 150 * depth) : phase > 0.7 ? -Math.round(40 + 60 * depth) : 0) : 0;
+  const high = facts.longSea ? facts.longSea === 'high' : phase < 0.3;
+  const low = facts.longSea ? facts.longSea === 'low' : phase > 0.7;
+  const longSea = wet && plates ? (high ? Math.round(100 + 150 * depth) : low ? -Math.round(40 + 60 * depth) : 0) : 0;
   const base = { iceAges: 'none' as IceAges, iceReach: 0, seaFall: 0, longSea, mayHaveDried: wet && plates && dried < 0.05, steadied: facts.steadied };
   if (!wet) return { ...base, climate: 'dry', longSea: 0, mayHaveDried: false };
-  const warmth = surfaceTemperature(env);
-  if (warmth < -5) return { ...base, climate: 'frozen' };
-  if (warmth > 20 || !facts.coldLand) return { ...base, climate: 'greenhouse' };
+  const warmth = facts.warmth ?? surfaceTemperature(env);
+  // (Ice ages by hand: whatever its climate would be, it has them.)
+  if (!facts.iceAges || facts.iceAges === 'none') {
+    if (warmth < -5) return { ...base, climate: 'frozen' };
+    if (warmth > 20 || !facts.coldLand) return { ...base, climate: 'greenhouse' };
+  }
   const steps: IceAges[] = ['none', 'mild', 'strong'];
-  const iceAges = steps[Math.min(2, (draw < 0.3 ? 0 : draw < 0.7 ? 1 : 2) + (facts.steadied ? 0 : 1))]!;
+  const iceAges = facts.iceAges ?? steps[Math.min(2, (draw < 0.3 ? 0 : draw < 0.7 ? 1 : 2) + (facts.steadied ? 0 : 1))]!;
   if (iceAges === 'none') return { ...base, climate: 'icehouse' };
   // (Its ice sits on its land, its sea gives the water: the more land over the less sea, the further it falls.)
   const land = Math.min(1.5, Math.max(0.25, (1 - facts.sea) / Math.max(0.05, facts.sea) / (0.29 / 0.71)));
@@ -89,6 +105,6 @@ export function historyOf(env: Environment, seed: number, facts: HistoryFacts): 
     climate: 'icehouse',
     iceAges,
     iceReach: Math.round((iceAges === 'strong' ? 15 : 10) + 5 * reach),
-    seaFall: Math.round(Math.min(fall, 50 * waterLayer(env, seed, facts.regime, facts.gravity))),
+    seaFall: Math.round(Math.min(fall, 50 * (facts.water ?? waterLayer(env, seed, facts.regime, facts.gravity)))),
   };
 }

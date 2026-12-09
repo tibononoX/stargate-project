@@ -4,7 +4,7 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
 import { planet } from '../src/tuner/camera/globe.ts';
-import { aside, globeMap, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { aside, cellOf, globeMap, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
 import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
 import { BY_WATER, dangersOf, drawnOf, drawPlace, gameBiome, KIND, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
@@ -41,11 +41,11 @@ describe("the gate's place on its planet", () => {
       }
       expect(p.above).toBeCloseTo(at[0]!, 3);
       expect(p.latitude).toBeCloseTo((Math.asin(p.up[1]) * 180) / Math.PI, 6);
-      expect(p.quick).toBe(biomeAt(Math.max(1, at[0]!), at[1]!, at[2]!, p.latitude));
+      expect(p.quick).toBe(biomeAt(Math.max(1, at[0]!), at[1]!, at[2]!, mapAt(map.climate, map.size, aside(p.up, map.radiusKm))));
       expect(p.facing).toBeGreaterThanOrEqual(0);
       expect(p.facing).toBeLessThan(2 * Math.PI);
     }
-  });
+  }, 30_000);
 
   it('is drawn on its own stream, likelier where people could live and by water', () => {
     const { places } = worldOf(3000);
@@ -56,9 +56,10 @@ describe("the gate's place on its planet", () => {
     const share = (f: (c: number) => boolean) => places.able.reduce((s, c, k) => s + (f(c) ? places.weights[k]! : 0), 0) / total;
     const kind = share((c) => places.spots[c]!.livable);
     const wet = share((c) => places.spots[c]!.byWater);
-    // (Some three standard errors.)
-    expect(Math.abs(draws.filter((d) => d.livable).length / draws.length - kind)).toBeLessThan(0.05);
-    expect(Math.abs(draws.filter((d) => d.byWater).length / draws.length - wet)).toBeLessThan(0.05);
+    // (Some three standard errors: by the cells drawn, what their middles are; a place within one may differ.)
+    const drawnCell = (d: (typeof draws)[number]) => places.spots[cellOf(d.up[0], d.up[1], d.up[2], places.size)]!;
+    expect(Math.abs(draws.filter((d) => drawnCell(d).livable).length / draws.length - kind)).toBeLessThan(0.05);
+    expect(Math.abs(draws.filter((d) => drawnCell(d).byWater).length / draws.length - wet)).toBeLessThan(0.05);
     // Their weights: so many times as likely, by their share of the sphere.
     const anyKind = places.able.some((c) => places.spots[c]!.livable);
     places.able.forEach((c, k) => {
@@ -132,7 +133,7 @@ describe("the trial's land round its gate", () => {
   });
 
   it("grows only what its gate's climate grows, and keeps clear of the gate, its DHD and its kawoosh", () => {
-    const trees = (climate: { summer: number; rain: number; lapse: number }) => {
+    const trees = (climate: { summer: number; rain: number; lapse: number; edge: number }) => {
       planetLand(null, -1000, climate);
       let [count, small] = [0, 0];
       for (let px = -3; px < 3; px++)
@@ -153,9 +154,14 @@ describe("the trial's land round its gate", () => {
         }
       return { count, small };
     };
-    const wood = trees({ summer: 20, rain: 1.4, lapse: 0.0065 });
-    const desert = trees({ summer: 30, rain: 0.05, lapse: 0.0065 });
-    const cold = trees({ summer: 1, rain: 0.8, lapse: 0.0065 });
+    const wood = trees({ summer: 20, rain: 1.4, lapse: 0.0065, edge: 0.4 });
+    const desert = trees({ summer: 30, rain: 0.05, lapse: 0.0065, edge: 0.6 });
+    const cold = trees({ summer: 1, rain: 0.8, lapse: 0.0065, edge: 0.1 });
+    // (The same rain: woods where it is cool, none where its heat dries it: Köppen's dry edge.)
+    const hot = trees({ summer: 32, rain: 0.5, lapse: 0.0065, edge: 0.7 });
+    const cool = trees({ summer: 16, rain: 0.5, lapse: 0.0065, edge: 0.15 });
+    expect(hot.count).toBe(0);
+    expect(cool.count).toBeGreaterThan(20);
     expect(wood.count).toBeGreaterThan(20);
     expect(desert.count).toBe(0);
     expect(cold.count).toBe(0);

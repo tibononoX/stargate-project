@@ -2,7 +2,7 @@
 // anything, just let the generation do its work and place the gate without altering the terrain"): the planet made, then its gate drawn among the places
 // it can stand, and what it is there read off the place. Nothing of the land is changed for it. Pure.
 import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type Environment, type StarSystem, type SurvivalProblem } from '@stargate/shared';
-import { biomeAt, type QuickBiome } from './biomes.ts';
+import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { CHANNELS, aside, faceWay, mapAt, noise3, type GatePlace, type GlobeMap, type V3 } from './globeMap.ts';
 import { FLAT, flatAround, ownAt, steepAround } from './land.ts';
 
@@ -88,7 +88,7 @@ export type Placed = GatePlace & {
 };
 
 /** The game's biome for a quick one: its climate's (a salt flat where its salt lies dry). */
-export function gameBiome(quick: QuickBiome, salt: boolean): Biome {
+export function gameBiome(quick: QuickBiome, salt: boolean, dry = false): Biome {
   switch (quick) {
     case 'ice':
     case 'sea ice':
@@ -100,8 +100,9 @@ export function gameBiome(quick: QuickBiome, salt: boolean): Biome {
     case 'taiga':
       return 'taiga';
     case 'woods':
-      return 'forest';
+      return dry ? 'mediterranean' : 'forest';
     case 'meadows':
+      return salt ? 'saltflat' : dry ? 'mediterranean' : 'plains';
     case 'steppe':
       return salt ? 'saltflat' : 'plains';
     case 'savanna':
@@ -116,7 +117,7 @@ export function gameBiome(quick: QuickBiome, salt: boolean): Biome {
 }
 
 /** What a place is to the gate: its map there, whether it can stand there, how steep, whether kind, by water. */
-export type Spot = { at: Float32Array; wet: Float32Array; stands: boolean; flat: number; steep: number; livable: boolean; byWater: boolean };
+export type Spot = { at: Float32Array; climate: Float32Array; wet: Float32Array; stands: boolean; flat: number; steep: number; livable: boolean; byWater: boolean };
 
 /**
  * The gate placed on its planet: drawn on stream 2030 among the places it can stand (dry land as it is drawn, out of its lakes, its own ground under
@@ -147,6 +148,7 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
   const near = new Float32Array(CHANNELS);
   const spot = (up: V3): Spot => {
     const at = read(up);
+    const climate = mapAt(map.climate, size, aside(up, radiusKm));
     const wet = mapAt(map.wet, size, aside(up, radiusKm));
     const above = at[0]!;
     const [belts, rugged] = [at[3]! * drawn.ridges, drawn.rugged(above)];
@@ -164,7 +166,7 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
     // By water: its sea or a lake next to it (its surface read there over its ground's far under), or a river through it.
     const flow = 10 ** (mapAt(map.water, size, aside(up, radiusKm), near)[2] ?? 0) - 1;
     const byWater = wet[0]! > -1000 || flow >= RIVER;
-    return { at, wet, stands, flat, steep, livable, byWater };
+    return { at, climate, wet, stands, flat, steep, livable, byWater };
   };
   // Every cell's middle, as the map reads it there.
   const ups: V3[] = [];
@@ -218,7 +220,7 @@ export function drawPlace(places: Places, seed: number): Placed {
   const facing = random() * 2 * Math.PI;
   const latitude = Math.asin(Math.max(-1, Math.min(1, up[1]))) / RAD;
   const [above, warmth, rain] = [here.at[0]!, here.at[1]!, here.at[2]!];
-  const quick = biomeAt(Math.max(1, above), warmth, rain, latitude);
+  const quick = biomeAt(Math.max(1, above), warmth, rain, here.climate);
   return {
     up,
     facing,
@@ -227,7 +229,7 @@ export function drawPlace(places: Places, seed: number): Placed {
     warmth,
     rain,
     quick,
-    biome: gameBiome(quick, here.wet[2]! > 0.5),
+    biome: gameBiome(quick, here.wet[2]! > 0.5, summerDry(warmth, here.climate)),
     flat: here.flat,
     steep: here.steep,
     livable: here.livable,

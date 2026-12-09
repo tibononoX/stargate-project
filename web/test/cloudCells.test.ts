@@ -123,10 +123,9 @@ describe('what a cloud can be, whatever the weather and the world', () => {
         if (cv.share < 0.01) continue;
         skies++;
         const fair = toweringOf(cv) === 0;
-        for (const s of read(heapSprites(cv, cv.origin, view, decks.air))) {
-          // (A part of a cloud, or a cloud too small to see its parts: never much taller than wide.)
-          expect(s.tall, `${seed} ${env.biome}`).toBeLessThanOrEqual(fair ? 1 : 1.2);
-        }
+        // (A part of a cloud, or a cloud too small to see its parts: never much taller than wide. The tallest of each sky, not an expect for every one.)
+        const tallest = read(heapSprites(cv, cv.origin, view, decks.air)).reduce((most, s) => (Number.isNaN(most) || s.tall <= most ? most : s.tall), 0);
+        expect(tallest, `${seed} ${env.biome}`).toBeLessThanOrEqual(fair ? 1 : 1.2);
       }
     }
     expect(skies).toBeGreaterThan(60);
@@ -372,16 +371,19 @@ describe("the lenses' field", () => {
   it("goes on past a lens's rim, its number with it, so the rim falls between the texels as a smooth line (not in steps)", () => {
     // Round each texel that holds some of a lens, its neighbours still have its number, and are as far from its middle
     // as they are (what the card reads between them is then that distance, not a step from some to none).
+    // (Plain checks, the wrong ones kept: an expect for each was most of the time.)
+    const wrong: string[] = [];
     for (let y = 0; y < LENS_SIZE; y++)
       for (let x = 0; x < LENS_SIZE; x++) {
         if (thick(x, y) === 0) continue;
         const i = (y * LENS_SIZE + x) * 4;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
           const j = (((y + dy + LENS_SIZE) % LENS_SIZE) * LENS_SIZE + ((x + dx + LENS_SIZE) % LENS_SIZE)) * 4;
-          expect(cells[j + 1]).toBe(cells[i + 1]);
-          expect(Math.abs(cells[j]! - cells[i]!)).toBeLessThan(22);
+          if (cells[j + 1] !== cells[i + 1]) wrong.push(`${x}, ${y} by ${dx}, ${dy}: number ${cells[j + 1]}, not ${cells[i + 1]}`);
+          if (!(Math.abs(cells[j]! - cells[i]!) < 22)) wrong.push(`${x}, ${y} by ${dx}, ${dy}: ${cells[j]} from ${cells[i]}`);
         }
       }
+    expect(wrong.slice(0, 5)).toEqual([]);
   });
 });
 

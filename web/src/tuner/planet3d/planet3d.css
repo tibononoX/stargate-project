@@ -1,0 +1,45 @@
+/* The 3D planet viewer (PlanetViewer.tsx): the star system viewer's steps and stage (system.css), its panel the 2D scene viewer's (world.css):
+   its numbers, then what the step shown does. */
+.sv.pv {
+  grid-template-columns: 240px minmax(0, 1fr) 380px;
+}
+.pv-panel {
+  width: auto;
+  min-height: 0;
+}
+.pv-tuning {
+  padding-top: 12px;
+}
+.pv-tuning-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pv-tuning-head button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pv-tuning-note {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+/* What the step does, under the numbers: the panel's own grey, no column of its own. */
+.sv-about.pv-about {
+  margin: 12px -12px 0;
+  border-left: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+}
+.pv-making {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 2;
+}

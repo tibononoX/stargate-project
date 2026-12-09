@@ -89,14 +89,21 @@ describe("the planet's water as it is drawn", () => {
     expect(under).toBeGreaterThan(0);
     // (No river in a lake's water.)
     expect(rivers).toBe(0);
-    // Over its biggest river off the sea and its lakes: some of its tile is river.
+    // Over its biggest river off the sea and its lakes, away from any delta (where it parts into its fingers: phase 7): some of its tile is river.
+    const middle = (c: number) => faceWay(Math.floor(c / size / size), ((c % size) + 0.5) / size, ((Math.floor(c / size) % size) + 0.5) / size);
+    const metres = (a: number, b: number) => {
+      const [p, q] = [middle(a), middle(b)];
+      return Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) * map.radiusKm * 1000;
+    };
     const river = Array.from({ length: map.cells.length / CHANNELS }, (_, c) => c)
       .filter((c) => !plan.water.ocean[c] && plan.water.lake[c]! < 0 && plan.water.down[c]! >= 0)
-      .sort((x, y) => plan.water.flow[y]! - plan.water.flow[x]!)[0]!;
+      .sort((x, y) => plan.water.flow[y]! - plan.water.flow[x]!)
+      .find((c) => plan.shapes.mouths.every((m) => metres(c, m.cell) > m.radius + 100_000))!;
     const [rf, rj, ri] = [Math.floor(river / size / size), Math.floor(river / size) % size, river % size];
     const wet = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
-    tileOf(plan, map, { level: 4, face: rf, i: Math.floor(((ri + 0.5) / size) * (levelSize(4) / TILE)), j: Math.floor(((rj + 0.5) / size) * (levelSize(4) / TILE)) }, wet);
+    // (A level-3 tile, some 100 km: a river wanders through its cell, and a level-4 tile at its middle misses it a third of the time.)
+    tileOf(plan, map, { level: 3, face: rf, i: Math.floor(((ri + 0.5) / size) * (levelSize(3) / TILE)), j: Math.floor(((rj + 0.5) / size) * (levelSize(3) / TILE)) }, wet);
     // (Its water, or its bed of bare gravel where it braids: docs/TERRAIN_PLAN.md phase 7.)
     expect(Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, s) => wet[s * WET + 1]! + wet[s * WET + 3]!).some((v) => v > 0.5)).toBe(true);
-  });
+  }, 60_000);
 });

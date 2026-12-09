@@ -160,11 +160,114 @@ their power law.
   joining into bajadas by themselves (they do where many open side by side); a delta's funnel follows its river's way to its sea cell's middle,
   so where the finer coast lies otherwise it cuts into land a little; the first level shows none of it (from space, only the finer levels).
 
+## Phase 7b: the climate map, cell by cell (done 2026-12-09)
+
+The owner's request (2026-12-09): "review the new researches done by [the terrain rules' session], and work on improving current generation based
+on that", before phase 8: TERRAIN_RULES 4.7 and 4.8 (on the research's branch, commit 58afb92). The map's warmth and rain worked out in its eight
+passes, at four moments of the year, nothing iterated: sunlight (the tilt, a new eccentric orbit, stream 2014), the ice's albedo, warmth (the
+contrast by the air, the spin and the sea; each place's seasons by how far its windward sea is), winds and belts from the spin (the tropical cell,
+jets multiplying on fast spinners, backwards spinners reversed), the sea's currents by coast side (cold upwelling coasts, warm east coasts), rain
+(its mean by the warmth and the sea, its belts following the sun, monsoons over land, carried by the wind from its windward sea and lost over
+land and ranges), evaporation (Priestley and Taylor) and the aridity it gives, storms; then Köppen's classes. Into the map: its warmth and rain,
+each place's seasons' swing, wetness and rain's season for the 3D world's colours, its water's evaporation (water.ts), the gate's biome by its
+class (mediterranean now among them), the near land's climate; the star system viewer's "Its climate". The game's worlds stay as they are (its
+step 7, when the owner says).
+- **How it went**: camera/climate.ts `climateOf`, run once with the first level (globeMap.ts), its four moments the solstices and equinoxes.
+  Sunlight each day by latitude, declination and distance (`daylight`; an eccentric orbit, stream 2014, `orbitOf`: 85 % under 0.05, the rest up
+  to 0.3). Its mean by latitude as gateTemperature has it, its contrast as Earth's is to Earth's times its spin's (`zonalOf`: (24 h / day)^0.15,
+  less the more sea), read off a table (worked out at each cell and moment it cost most of a second). Each cell's seasons: its sunlight's swing
+  times 0.02 °C a W/m² over the sea, 0.033 on a coast, up to 3 times that some 2,000 km from its windward sea over the year (Earth's 45° coast
+  some ± 7 °C, inland ± 20), less under thick air; subtropical west coasts 5 °C colder with fog where their sea is within 600 km (east coasts on
+  a world spinning backwards), tropical east coasts a little warmer; 2 °C colder under ice. Its winds from its spin: the trades from the east,
+  the westerlies under its jets (`jetCount`: Earth's one, a 6 h day's two, a 1.5 h day's four; none in one great cell), the polar easterlies,
+  all reversed backwards, eased over 4° where one meets the next (`windsAt`: else straight seams along the latitudes). Its rain: Earth's 1 m a
+  year at 15 °C, 2.5 % more a degree, less with little open sea, none without liquid; in bands under its rain belt and each jet (`bandsOf`), the
+  belt following the sun up to 0.8 of the tilt over land (25° at most), a third of that beyond the tropics; over land swept back along its
+  wind (150 km steps, 2,400 km, kept per cell and way, the nearest cell read: `cellOf`), half lost in 1,500 km over forest (500 bare), never
+  under 0.45 of it with forests (0.25 bare), less behind what rises upwind, more up its slopes (globeMap.ts rainUp); cyclones on warm coasts of
+  seas over 26.5 °C. Evaporation by Priestley and Taylor from the sunlight its clouds let through and its albedo keeps (a hot desert's some
+  2 m a year), which water.ts now loses its rivers' water by (Budyko's curve with it). Köppen's classes (`koppenOf`); the quick biomes by the
+  same thresholds (biomes.ts biomeAt, globeGlsl.ts groundAt: its swing, its rain over its dry edge, its driest month, from a climate cube on
+  unit 14, `GlobeMap.climate`), the gate's game biome mediterranean where its summers are dry (`summerDry`), the near land's woods and grass by
+  its rain over its dry edge (`u_here.w`). A dry hollow under the sea's level is land to it, as to the rivers (water.ts `oceansOf`). Seed
+  3000's land: tropical 9 %, dry 25 %, temperate 21 %, continental 10 %, polar 35 % (a cold world, 12 °C, much land near its poles); seed 7's
+  2, 10, 32, 48, 7. Its cost: some 0.2 s more for a planet's first level, in the worker (0.5 to 0.9 s in all). test/terrainClimate.test.ts.
+- **The rain reworked** (the owner, seeing its rain map in straight stripes: "Is that rain distribution showed accurate?", then "Yes, rework it",
+  2026-12-09): measured against Earth's, its dry belt was some three times too dry, the same all round the planet, and its continents hardly
+  dried inland. Now its dry belt is cut by 35 % (`DRY_BELT`: Earth's mean there some a third of its equator's); a subtropical high over each
+  ocean (`HIGHS`): its east and the continents' west coasts beside it up to 85 % drier, its west and the continents' east coasts as much wetter,
+  by where each place lies across its ocean along its latitude (6,000 km looked at, in 300 km steps) or which side of its continent its sea is
+  (within 1,200 km), the high 8° nearer its pole in summer (west coasts' dry summers and wet winters: mediterranean); the storms that pass draw
+  water from any sea near, whichever way the wind blows (`STORMS`: east coasts in the westerlies wetter than inland); monsoons, the other
+  hemisphere's trades turned from the west between the equator and the rain belt over land; the belt's year towards the hemisphere with more
+  land in its tropics (`OFFSET`, up to 6°); the storm belts following the sun 55 % as far as the rain belt (`FOLLOWS.beyond`); forests' own
+  rain judged by the year's belts (`WOODED`), warm rainforests' further (`RAINFOREST`, `CARRIED`: half lost in 3,000 km, 60 % left however
+  far: the Amazon's and the Congo's interiors rain as their seas do), dry land's soon lost; west coasts under the storm belts 4 °C milder
+  (`MILD_WEST`); clear skies radiating more in Priestley and Taylor (40 + 70 × (1 − cloud) W/m²: deserts' evaporation had been too high). Seed
+  3000 against Earth's: over the sea 1.66 m a year at the equator, 0.56 at the tropics' edge, 1.11 at 50°, 0.14 at the poles (Earth's some 2.2,
+  0.75, 1.2, 0.25); its land 0.61 to its sea's 0.93 (some 0.75 and 1.1); subtropical east coasts 1.12, west coasts 0.23, interiors 0.32 (some 1.1
+  to 1.5, 0 to 0.4, 0.1 to 0.3); mid-latitude coasts 0.91, interiors 1,500 km from any sea 0.37; equatorial land 1.52 to its sea's 1.66. Its
+  land: tropical 8 %, dry 33 %, temperate 16 %, continental 10 %, polar 33 %; seed 7's 2, 35, 19, 37, 6. Its land draining to no sea 33 %
+  (Earth's some 18 to 20 %; seed 7's 58 %, its thin bright air evaporating much). Some 0.1 s more for a map. Tested on a made-up continent
+  (test/terrainClimate.test.ts: its highs, its storms, its monsoon, its rainforest, mediterranean west coasts, mild ones, the belt's offset).
+- **Reviewed** (three reviewers, each finding checked by a skeptic; all nine checked held), and fixed: the summer's share of the rain had come
+  out doubled (even rain counted all summer's, every dry edge 140 mm too high); two winds a few degrees apart shared a sweep's memo (the
+  monsoon and the westerlies: now keyed to a tenth of a degree); an ocean's sides were searched along a great circle, drifting towards the
+  equator (now along the parallel); the storms' rain stepped down at 1,200 km (now fading to it, each of the four ways on its own, less over
+  what rises between: a range's lee keeps its shadow); a coast's or an island's side of its ocean now its ocean's own (`flank` of the sea cell its
+  sweep reaches: a gulf's shores its gulf's); no highs or turned currents on a slow spinner (`turning`, gone as its tropics reach 70°); the
+  belt's offset by how much more land one side has over the whole band (one island moves nothing; Earth's some 1.5°); the rain belt over land
+  where its rain peaks, 0.6 of the tilt (Earth's 14°), and forests' own rain in their wet season only, so savannas get their dry season (seed
+  3000's tropical land: rainforest 3 %, monsoon 1 %, savanna 4 %, where it was 5, 1, 3); the viewer's line by latitude the four moments'
+  mean. Seed 3000 then: over the sea 1.66 m at the equator, 0.57 at 25°; land 0.59 to the sea's 0.93; equatorial land 1.64; subtropical east
+  coasts 0.92, west coasts 0.24, interiors 0.28; mid-latitude coasts 0.92, interiors 0.38; its land tropical 8 %, dry 27 %, temperate 18 %,
+  continental 14 %, polar 33 %; draining to no sea 36 % (seed 7's 64 %).
+- **The oceans' gyres** (the owner, 2026-12-09, a picture of the biome map: "The frozen oceans lines is way too straight"): the sea's warmth went
+  by its latitude alone, so its ice ended along one. Now each ocean's gyres (climate.ts `GYRES`): its subtropical one warm on its west (the Gulf
+  Stream) and cool on its east; its subpolar one, past its last jet, warm on its east (the drift that keeps Norway's sea open) and cold on its west
+  (Labrador's current), up to 7 °C; where each cell lies across its ocean found along its parallel within 10,000 km, smoothed over its
+  neighbours (its steps left stripes, and a chain of islands is no shore to a current); its currents meandering in swirls some 1,500 km across with
+  eddies a third their size, up to 8 °C, from 15° of latitude on; an east coast takes half its ocean's west; each band 8° wide (wider, the warm
+  and the cold one cancelled each other). Seed 3000's northern ice edge over the sea now from 42.5° to 58.5°, open water reaching poleward on its
+  oceans' east sides; seed 7's southern one, round a pole with no land to turn a current, 51.5° to 59°, by its meanders.
+- **Not yet**: the rain belt capped at 25° over land and 7° over the sea, whatever the tilt (a world tilted 70° keeps a 50 °C summer pole dry:
+  the research puts the belt at its warmest latitude); the world's mean rain grows with its warmth without an energy limit (hot dim worlds rain
+  more than their sunlight could evaporate); westerlies all the way between a fast spinner's jets, where easterlies blow; on hot worlds
+  rainforest still outnumbers savanna (their dry seasons stay too wet in the band's floor); seed 3000's east coasts in the
+  subtropics some 0.9 m, Earth's 1.1 to 1.5; a locked world's climate by the point under its sun (the map turns it as any other, as before); clouds from the climate for the
+  3D sky (worked out, `Climate.cloud`, not used); the far land's look by its class (cloud forest, heath, monsoon woods: the 3D world has its
+  few quick biomes); the game's own worlds' weather and biome from their gate's cell (the order of TERRAIN_RULES section 0, its step 7).
+
 ## Phase 8: the marks of deep time
 
 TERRAIN_RULES 3.9, each where its conditions meet: terraces in valleys, raised beaches where the ice lay, old shorelines over closed basins, loess
 downwind of the ice or a desert, inselbergs on old warm wet continents, canyons through raised plateaus, a dried sea's gorges, megafloods' scablands.
 Wherever a world's conditions make them (the owner's decision 11).
+
+Started 2026-12-09 (the owner: "commit and merge, then start phase 8"). Each mark worked out once with the map where its conditions meet (a new
+module, camera/marks.ts, from the map, its water, valleys and climate), kept in the plan for the finer levels and drawn in their tiles (tileOf), shown
+in the star system viewer's 3D planet viewer as a step of its own, "Its deep time" (where each lies, how many):
+
+1. **Terraces** (3.9 "every fall of the base level cuts"): on a world with ice ages or a long sea phase, its river valleys' sides stepped where
+   their old floors were: two to four flat steps, each some 10 to 40 m over the last, by how far its sea fell; none in a glacier's U, none in a
+   canyon's walls (their own steps).
+2. **Raised beaches** ("where the ice lay"): on the coasts the last ice sheets covered, flights of level benches from the sea up to some 100 m
+   (mild ice ages) or 300 m (strong), the land rising since the ice's weight went.
+3. **Old shorelines** (pluvial lakes): round a dry climate's closed basins (its salt lakes and flats) on a world with ice ages, level benches at
+   the lake's old levels, up to its spill point (some tens to hundreds of metres over its floor).
+4. **Loess**: downwind of the old ice's edge (its outwash) and of its big deserts, a mantle of silt up to some 300 m: its land smoothed, cut by steep
+   gullies; a pale yellow-brown ground where the 3D planet can show it.
+5. **Inselbergs** (etchplains): inside an old stable continent (its plates' edges far, some 1,500 km and more) warm and wet or seasonally wet
+   (Köppen's A, and warm C), a plain worn flat with isolated steep domes rising from it (some 50 to 400 m).
+6. **Canyons**: where a river fed from wetter land crosses a raised plateau in a dry climate (under some 400 mm), on layered rock: its valley
+   deep (the plateau's height over its bed), narrow and steep, its walls in steps (hard beds as cliffs, soft as slopes).
+7. **A dried sea's gorges** (rare: `History.mayHaveDried` and a sea nearly closed by land in a dry climate): the rivers falling into it cut far
+   below its level, drowned now as long deep inlets.
+8. **Megafloods** (rare, strong ice ages): below where the old ice's edge crossed a river valley, its land stripped to bare rock and cut by dry
+   channels, a dry fall at their head.
+
+Each from its world's conditions alone (its history, its water, its climate, its plates), placed by hash (salt 2051, 3.9's), nothing drawn by hand.
+Tests on several worlds: each where its conditions meet and nowhere else; the tiles' relief as each says.
 
 ## Phase 9: water at one's feet
 

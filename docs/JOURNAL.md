@@ -138,3 +138,20 @@ The details are in the plans beside this file and in the commits.
 - **Phase 7 done, rivers' and lakes' shapes**: rivers meander, braid over gravel, run straight through rock or in several channels, by their
   slope, their water and whether plants hold their banks; big ones end in deltas (the river's, the waves' or the tides') or drowned estuaries;
   fans spread at range fronts; lake districts where the ice sheets lay and on thawing frozen ground. Seen in the star system viewer.
+- **The climate map, from the new research**: each planet's warmth and rain are now worked out place by place over its year: its seasons milder
+  by the sea and harsher inland, its winds and storm belts from its spin (reversed on a world turning backwards), cold foggy coasts, monsoons,
+  rain carried in from the sea and lost over land and behind ranges. Each place gets one of Köppen's climates, and the 3D planet's deserts,
+  steppes, forests and jungles follow them; the star system viewer shows them in "Its climate".
+- **The rain reworked**: the owner asked whether the rain map was right; measured against Earth's it was not: its dry belt far too dry and the
+  same all round the planet, its continents hardly drying inland. Now each ocean has its subtropical high, dry on its east side and wet on its
+  west, so deserts lie on west coasts and in the interiors while east coasts are wet; monsoons come in from the sea, west coasts get mild
+  winters and dry summers, storms bring rain to any coast, and equatorial forests keep their rain far inland.
+- **Two tools where there was one, and a tidier hub**: the star system viewer now shows only the star system, as the game's map has it; the gate's
+  world's card opens the new 3D planet viewer, which shows its 3D map step by step and lets every number it is made from be set by hand (its size,
+  spin, tilt, orbit, sunlight, air, warmth, water, age, ice ages), in the 2D viewer's look, to test the generation. Both have buttons back. The hub
+  was regrouped from the galaxy down to one scene, every tool a card of the same size, each description two lines at most.
+- **Sea ice that follows the currents**: the owner found the frozen seas' edge far too straight; the sea's warmth went by latitude alone. Now each
+  ocean's gyres warm and chill its sides (open water far north on its east, as off Norway; ice far south on its west, as off Labrador) and its
+  currents meander, so the edge wanders over some 15° of latitude.
+- **The tests twice as fast**: the whole check, run as one, from some 50 s to under 30, every test kept: sounds made once per file, loops checked
+  once at their worst, a password hashed once.

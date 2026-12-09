@@ -64,16 +64,24 @@ describe('the star system viewer', () => {
     expect(wayAt({ kind: 'globe', lat: 0, lon: 0 }, 2, 2, 512, 512)).toBeNull();
   });
 
-  it('names the quick biomes by the warmth, the rain and the summer, as the 3D planet draws them', () => {
-    expect(biomeAt(-200, 15, 1, 20)).toBe('sea');
-    expect(biomeAt(-200, -20, 0.2, 80)).toBe('sea ice');
-    expect(biomeAt(300, -30, 0.2, 80)).toBe('ice');
-    expect(biomeAt(300, 26, 2.5, 2)).toBe('jungle');
-    expect(biomeAt(300, 24, 0.1, 22)).toBe('desert');
-    expect(biomeAt(300, 24, 0.6, 12)).toBe('savanna');
-    expect(biomeAt(300, 10, 1.2, 45)).toBe('woods');
-    expect(biomeAt(300, -4, 0.9, 62)).toBe('taiga');
-    expect(biomeAt(300, 10, 0.45, 45)).toBe('steppe');
+  it("names the quick biomes by the warmth, the rain and its climate (Köppen's thresholds), as the 3D planet draws them", () => {
+    // (Its climate there: half its year's swing, what its rain's season adds to its dry edge, its driest moment, its belts' rain.)
+    expect(biomeAt(-200, 15, 1, [4, 0.14, 0.2, 1])).toBe('sea');
+    expect(biomeAt(-200, -20, 0.2, [3, 0.14, 0.3, 0.2])).toBe('sea ice');
+    expect(biomeAt(300, -30, 0.2, [10, 0.14, 0.3, 0.2])).toBe('ice');
+    expect(biomeAt(300, 26, 2.5, [1, 0.14, 0.2, 2.5])).toBe('jungle');
+    // (Tropical, but dry for a long season.)
+    expect(biomeAt(300, 24, 1.2, [2, 0.28, 0.02, 1.2])).toBe('savanna');
+    expect(biomeAt(300, 24, 0.1, [6, 0.14, 0.1, 0.3])).toBe('desert');
+    expect(biomeAt(300, 24, 0.45, [6, 0.14, 0.1, 0.5])).toBe('savanna');
+    expect(biomeAt(300, 10, 1.2, [10, 0.14, 0.6, 1])).toBe('woods');
+    expect(biomeAt(300, -4, 0.6, [16, 0.2, 0.5, 0.6])).toBe('taiga');
+    expect(biomeAt(300, 10, 0.3, [10, 0.14, 0.5, 0.4])).toBe('steppe');
+    expect(biomeAt(300, 10, 0.5, [10, 0.14, 0.5, 0.5])).toBe('meadows');
+    expect(biomeAt(300, -8, 0.3, [14, 0.1, 0.4, 0.3])).toBe('tundra');
+    // The same rain: a desert in the heat, woods in the cool (Köppen's dry edge, 20 mm a degree).
+    expect(biomeAt(300, 25, 0.3, [3, 0.14, 0.2, 0.3])).toBe('desert');
+    expect(biomeAt(300, 0, 0.3, [12, 0.14, 0.3, 0.3])).toBe('woods');
   });
 
   it('puts every step in words and colours', () => {

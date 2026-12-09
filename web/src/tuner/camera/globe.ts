@@ -3,7 +3,8 @@
 // y up, z towards the viewer), its middle straight under the gate. Its land is its map's (globeMap.ts: its plates, seas and climates from its own data), the gate
 // placed on it among the places it can stand (place.ts); over its map, the trial's own hills. What the shaders do of it is globeGlsl.ts's. Pure.
 import { starSystem } from '@stargate/shared';
-import { aside, globeMap, onMap, toMap, type GlobeMap, type TileKey } from './globeMap.ts';
+import { edgeOf } from './climate.ts';
+import { aside, globeMap, mapAt, onMap, toMap, type GlobeMap, type TileKey } from './globeMap.ts';
 import { Lod } from './lod.ts';
 import { MapClient } from './mapClient.ts';
 import { farHeight, ownAt, planetLand } from './land.ts';
@@ -117,13 +118,15 @@ export const homeAt = (off: number) => 1 - smooth(HOME[0], HOME[1], off);
  * detail round where one is (`lod`: lod.ts). Made in a worker (`planetReady`), or here the first time it is asked for. Its world (planet.ts ENV)
  * becomes its gate's place's.
  */
-export type Planet = { map: GlobeMap; place: Placed; turn: number[]; sea: number; axis: V3; ridges: number; here: [number, number, number]; lod: Lod };
+export type Planet = { map: GlobeMap; place: Placed; turn: number[]; sea: number; axis: V3; ridges: number; here: [number, number, number, number]; lod: Lod };
+/** The gate's own climate before the planet says (`Planet.here`): a 2D forest's. */
+export const HERE: [number, number, number, number] = [20, 1.2, 0.0065, 0.54];
 let made: Planet | null = null;
 function planetFrom(map: GlobeMap, place: Placed, levels = true): Planet {
   const turn = toMap(place, place.latitude);
   const s = place.latitude < 0 ? -1 : 1;
   placeWorld(placedEnvironment(SEEDED, place));
-  return { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [20, 1.2, 0.0065], lod: new Lod(map, levels) };
+  return { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [...HERE], lod: new Lod(map, levels) };
 }
 /** The way of the map under a place of the flat land (as its map has it: read aside). */
 export function mapWayAt(x: number, z: number): V3 {
@@ -187,9 +190,12 @@ function settle(p: Planet) {
   // Its sea under the gate's ground: the gate stands where its land is, as it is drawn there (its map, its rolling land, its own hills), nothing made for it.
   const ground = m[0]! + midAt(UP) + ownAt(0, 0, belts, rugged);
   p.sea = -ground;
-  // Its own climate: its map's there, as cool as its ground stands over the map's height; its summer's the further from the equator, the more the seasons swing.
+  // Its own climate: its map's there, as cool as its ground stands over the map's height; its summer by its seasons' swing there, its dry edge by its
+  // warmth and its rain's season (climate.ts).
   const lapse = p.map.land.lapse / 1000;
-  p.here = [m[1]! - lapse * (ground - m[0]!) + 4 + 14 * Math.abs(Math.sin((p.place.latitude * Math.PI) / 180)), m[2]!, lapse];
+  const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, UP), p.map.radiusKm));
+  const warm = m[1]! - lapse * (ground - m[0]!);
+  p.here = [warm + k[0]!, m[2]!, lapse, edgeOf(warm, k[1]!)];
   planetLand(
     (x, z) => {
       const d = wayTo(x, z);
@@ -197,7 +203,7 @@ function settle(p: Planet) {
       return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!) };
     },
     p.sea,
-    { summer: p.here[0], rain: p.here[1], lapse },
+    { summer: p.here[0], rain: p.here[1], lapse, edge: p.here[3] },
   );
 }
 /** The planet, if it has been worked out already (the event horizon's tool never needs it). */

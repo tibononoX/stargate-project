@@ -1,6 +1,6 @@
 // The quick biomes the 3D planet draws (globeGlsl.ts groundAt), named: for the star system viewer's map (src/tuner/system/made.ts) and where the gate
 // stands (place.ts). Pure.
-const RAD = Math.PI / 180;
+import { edgeOf, wetEnough } from './climate.ts';
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -10,20 +10,28 @@ const smooth = (a: number, b: number, v: number) => {
 export const BIOMES = ['sea', 'sea ice', 'ice', 'bare rock', 'tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'desert'] as const;
 export type QuickBiome = (typeof BIOMES)[number];
 /**
- * Which of them a place is, by its map (height over the sea, m; yearly warmth, °C; rain, m a year) and its latitude: the thresholds globeGlsl.ts
- * groundAt blends by, without the noise that breaks their borders there (a change to one is a change to the other).
+ * Which of them a place is, by its map (height over the sea, m; yearly warmth, °C; rain, m a year) and its climate there (globeMap.ts
+ * `GlobeMap.climate`: half its year's swing, its rain's season, its driest moment): Köppen's thresholds (docs/TERRAIN_RULES.md 4.8, climate.ts), as
+ * globeGlsl.ts groundAt blends by them, without the noise that breaks their borders there (a change to one is a change to the other).
  */
-export function biomeAt(above: number, warm: number, rain: number, latitude: number): QuickBiome {
-  // Its summer's warmth: the further from the equator, the more the seasons swing.
-  const summer = warm + 4 + 14 * Math.abs(Math.sin(latitude * RAD));
+export function biomeAt(above: number, warm: number, rain: number, climate: ArrayLike<number>): QuickBiome {
+  // Its warmest and coldest seasons.
+  const [summer, winter] = [warm + climate[0]!, warm - climate[0]!];
   if (above <= 0) return summer < 0.5 ? 'sea ice' : 'sea';
   if (summer < -1) return 'ice';
   if (summer < 4) return 'bare rock';
-  if (rain < 0.23) return 'desert';
-  const wet = smooth(0.32, 1.1, rain) * smooth(7, 10, summer);
-  const hot = warm > 18;
-  if (wet > 0.565) return warm < -1 ? 'taiga' : hot && rain > 1.7 ? 'jungle' : 'woods';
+  // Its rain over Köppen's dry edge: under half of it a desert, under it a steppe.
+  const wets = rain / edgeOf(warm, climate[1]!);
+  if (wets < 0.5) return 'desert';
+  const wet = smooth(1, 2.6, wets) * smooth(7, 10, summer);
+  // Tropical (its coldest season over 18 °C): a jungle where its driest month is wet enough, else savanna.
+  const tropical = winter >= 18;
+  const jungle = (rain * climate[2]! * 1000) / 12 >= wetEnough(rain * 1000);
+  if (wet > 0.565) return warm < -1 ? 'taiga' : tropical ? (jungle ? 'jungle' : 'savanna') : 'woods';
   if (summer < 8) return 'tundra';
-  if (hot && rain < 1.15) return 'savanna';
-  return rain < 0.6 ? 'steppe' : 'meadows';
+  if (wets < 1 || tropical) return warm >= 18 ? 'savanna' : 'steppe';
+  return 'meadows';
 }
+/** Whether its summers are dry and its winters mild, Köppen's mediterranean (Cs, 4.8): two thirds of its rain or more in its winter half (its rain's
+ * season adding nearly nothing to its dry edge), its coldest season over −3 °C. Its woods and meadows are then the game's mediterranean. */
+export const summerDry = (warm: number, climate: ArrayLike<number>) => climate[1]! < 0.035 && warm - climate[0]! > -3;

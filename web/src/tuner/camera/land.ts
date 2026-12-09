@@ -107,9 +107,9 @@ let planetAt: ((x: number, z: number) => { over: number; belts: number; rugged: 
 export const limits = { sea: -Infinity };
 /**
  * The gate's own climate, what grows round it (globeGlsl.ts `u_here`: the same): its summer's warmth at its ground, °C, its rain, m a year, how fast
- * its air cools with height, °C a m. As a 2D forest's till the planet says.
+ * its air cools with height, °C a m, Köppen's dry edge there, m a year (climate.ts edgeOf). As a 2D forest's till the planet says.
  */
-export const here = { summer: 20, rain: 1.2, lapse: 0.0065 };
+export const here = { summer: 20, rain: 1.2, lapse: 0.0065, edge: 0.54 };
 export const planetLand = (at: typeof planetAt, sea: number, climate: typeof here) => {
   planetAt = at;
   limits.sea = sea;
@@ -118,10 +118,11 @@ export const planetLand = (at: typeof planetAt, sea: number, climate: typeof her
 };
 /** Its summer's warmth so high over the gate's ground, °C. */
 export const summerAt = (y: number) => here.summer - here.lapse * y;
-/** How much woods there can be so high over the gate's ground, 0 to 1: where it rains enough and is warm enough for trees (globeGlsl.ts groundAt's `wet`). */
-export const woodyAt = (y: number) => smooth(0.32, 1.1, here.rain) * smooth(7, 10, summerAt(y));
+/** How much woods there can be so high over the gate's ground, 0 to 1: where it rains enough over its dry edge and is warm enough for trees
+ * (globeGlsl.ts groundAt's `wet`, biomes.ts biomeAt). */
+export const woodyAt = (y: number) => smooth(1, 2.6, here.rain / here.edge) * smooth(7, 10, summerAt(y));
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */
-export const grassyAt = (y: number) => smooth(0.12, 0.45, here.rain) * smooth(3, 7, summerAt(y));
+export const grassyAt = (y: number) => smooth(0.35, 1.3, here.rain / here.edge) * smooth(3, 7, summerAt(y));
 
 /** The land, m over the gate's ground: the planet's (globe.ts), its hills and its ranges (globeGlsl.ts highAt and overAt: the same). */
 export function farHeight(x: number, z: number): number {

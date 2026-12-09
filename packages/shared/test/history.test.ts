@@ -86,3 +86,28 @@ describe("a world's history", () => {
     expect(low).toBeGreaterThan(0);
   });
 });
+
+describe('a history set by hand (the 3D planet viewer, docs/PLANET_VIEWER_PLAN.md)', () => {
+  it('has the ice ages and the seas set, whatever its own draws, and is its own otherwise', () => {
+    for (const seed of SEEDS.slice(0, 40)) {
+      const env = seededPlanet(seed);
+      if (!hasWater(env)) continue;
+      const body = planetBody(env, seed);
+      const facts = { regime: body.regime, gravity: body.gravity, coldLand: true, sea: 0.7, steadied: true };
+      expect(historyOf(env, seed, facts)).toEqual(historyAt(seed));
+      const strong = historyOf(env, seed, { ...facts, iceAges: 'strong' });
+      expect(strong.iceAges).toBe('strong');
+      expect(strong.climate).toBe('icehouse');
+      expect(strong.iceReach).toBeGreaterThanOrEqual(15);
+      expect(historyOf(env, seed, { ...facts, iceAges: 'none' }).iceAges).toBe('none');
+      if (body.regime === 'plates') {
+        expect(historyOf(env, seed, { ...facts, longSea: 'high' }).longSea).toBeGreaterThan(0);
+        expect(historyOf(env, seed, { ...facts, longSea: 'low' }).longSea).toBeLessThan(0);
+        expect(historyOf(env, seed, { ...facts, longSea: 'level' }).longSea).toBe(0);
+      }
+      // (A world made hot by hand: a greenhouse, no ice ages of its own.)
+      expect(historyOf(env, seed, { ...facts, warmth: 40 }).climate).toBe('greenhouse');
+      expect(waterLayer(env, seed, body.regime, body.gravity)).toBeGreaterThanOrEqual(0);
+    }
+  });
+});

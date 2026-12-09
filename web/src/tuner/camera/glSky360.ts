@@ -9,7 +9,7 @@ import { TABLE, airMassTable } from './air.ts';
 import { DAY, GLOBE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
-import { RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
+import { HERE, RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
 
@@ -89,6 +89,8 @@ const GLOBE_UNITS = [7, 8, 9] as const;
 const TILE_UNITS = [10, 11] as const;
 /** Its water as it is drawn (globeMap.ts `wet`): the first level's, and its finer levels' tiles, in the same slots as their land. */
 const WATER_UNITS = [12, 13] as const;
+/** Its climate (globeMap.ts `GlobeMap.climate`): the first level's only. */
+const CLIMATE_UNIT = 14;
 /** A tile that came without its water: dry. */
 const NO_WATER = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? DRY : 0));
 /** The widest of the levels' tile grids, a face's side: the finest's. */
@@ -230,7 +232,7 @@ export class Sky360 {
   private vao: WebGLVertexArrayObject;
   private tables: { through: WebGLTexture; day: WebGLTexture; of: GlobeNow | null };
   /** The planet's map as a cube (globeMap.ts), once it is worked out: till then one cell, never a sampler left without its kind of texture. */
-  private map: { tex: WebGLTexture; water: WebGLTexture; of: Planet | null } | null = null;
+  private map: { tex: WebGLTexture; water: WebGLTexture; climate: WebGLTexture; of: Planet | null } | null = null;
   private halves: { picture: Picture; decks: DeckRenderer; /** When it was last drawn, ms; goes up each time after a while. */ drawn: number; again: number }[];
 
   constructor(gl: WebGL2RenderingContext, program: (gl: WebGL2RenderingContext, vs: string, fs: string) => Made) {
@@ -298,8 +300,12 @@ export class Sky360 {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + GLOBE_UNITS[2]);
     if (!this.map) {
-      this.map = { tex: gl.createTexture()!, water: gl.createTexture()!, of: null };
-      for (const [tex, unit, first] of [[this.map.tex, GLOBE_UNITS[2], [500, 10, 1, 0]], [this.map.water, WATER_UNITS[0], [DRY, 0, 0, 0]]] as const) {
+      this.map = { tex: gl.createTexture()!, water: gl.createTexture()!, climate: gl.createTexture()!, of: null };
+      for (const [tex, unit, first] of [
+        [this.map.tex, GLOBE_UNITS[2], [500, 10, 1, 0]],
+        [this.map.water, WATER_UNITS[0], [DRY, 0, 0, 0]],
+        [this.map.climate, CLIMATE_UNIT, [8, 0.14, 0.5, 1]],
+      ] as const) {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
@@ -317,12 +323,15 @@ export class Sky360 {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       fill(this.map.tex, GLOBE_UNITS[2], planet.map.cells);
       fill(this.map.water, WATER_UNITS[0], planet.map.wet);
+      fill(this.map.climate, CLIMATE_UNIT, planet.map.climate);
       this.map.of = planet;
     }
     gl.activeTexture(gl.TEXTURE0 + GLOBE_UNITS[2]);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.tex);
     gl.activeTexture(gl.TEXTURE0 + WATER_UNITS[0]);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.water);
+    gl.activeTexture(gl.TEXTURE0 + CLIMATE_UNIT);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.climate);
     gl.activeTexture(gl.TEXTURE0);
   }
 
@@ -391,6 +400,7 @@ export class Sky360 {
       this.bindMap(planet);
       gl.uniform1i(u.u_map, GLOBE_UNITS[2]);
       if (u.u_water) gl.uniform1i(u.u_water, WATER_UNITS[0]);
+      if (u.u_climate) gl.uniform1i(u.u_climate, CLIMATE_UNIT);
     }
     if (u.u_tiles) {
       this.bindTiles(planet);
@@ -406,7 +416,7 @@ export class Sky360 {
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
     // (The gate's own climate: as a 2D forest's till the planet says, land.ts here.)
-    if (u.u_here) gl.uniform4f(u.u_here, ...(planet?.here ?? [20, 1.2, 0.0065]), 0);
+    if (u.u_here) gl.uniform4f(u.u_here, ...(planet?.here ?? HERE));
     if (!aloft) return gl.uniform4f(u.u_globe, 0, 0, 0, 0);
     const { globe, high, y, up } = aloft;
     this.setTables(globe);

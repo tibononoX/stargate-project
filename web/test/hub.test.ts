@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isToolPath } from '@stargate/shared';
-import { TOOLS, toolAt } from '../src/hub/tools.ts';
+import { ABOUT, TOOLS, toolAt } from '../src/hub/tools.ts';
 
 const tools = TOOLS.flatMap((group) => group.tools);
 
@@ -11,6 +11,10 @@ describe('the hub', () => {
     expect(tools.filter((t) => !isToolPath(t.path)).map((t) => t.path)).toEqual(['/play', '/planet']);
     expect(new Set(tools.map((t) => t.path)).size).toBe(tools.length);
     for (const t of tools) expect(!!t.open, t.path).toBe(t.path.startsWith('/tools/'));
+  });
+
+  it('says what each tool is in two lines at most', () => {
+    for (const t of tools) expect(t.about.length, t.name).toBeLessThanOrEqual(ABOUT);
   });
 
   it('has "Play in 3D" next to Play', () => {

@@ -15,36 +15,51 @@ export type Tool = {
   open?: () => Promise<unknown>;
 };
 
+/** Each tool's description: two lines on the hub at most (the owner's request, 2026-12-09), so this many characters. */
+export const ABOUT = 72;
+
 export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
   {
     title: 'The game',
     tools: [
       { path: '/play', name: 'Play', about: 'The gate, the DHD and everyone who is there.', glyph: 'A' },
-      { path: '/tools/camera', query: '?bare', name: 'Play in 3D', about: 'A world to walk all round, its gate to dial, the whole planet to fly over and out into space with a camera free in space (rolling, looking any way, its view from a telescope to a fish-eye), its land from its geology, finer and finer near you: a trial, alone for now.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
+      { path: '/tools/camera', query: '?bare', name: 'Play in 3D', about: 'Walk round a whole planet, dial its gate, fly out into space. A trial.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
       { path: '/planet', name: 'Planet editor', about: 'Your planet, or any of them for the super admin.', glyph: 'n' },
     ],
   },
   {
-    title: 'Explore',
+    // (From the galaxy down to one place on one world.)
+    title: 'Worlds',
     tools: [
-      { path: '/viewer', name: 'Scene viewer', about: 'Any planet or seed, at any hour, season and weather.', glyph: 'd' },
-      { path: '/tools/system', name: 'Star system viewer', about: "A seed's planet step by step as it is made: its stars and orbit, its body, its plates, continents, history, sea, warmth, rain, biomes and gate; zoom in for its finer levels.", glyph: 'T', open: () => import('../tuner/system/systemMain.tsx') },
       { path: '/galaxyexplorer', name: 'Galaxy explorer', about: 'The gates, their addresses, and who held what in each era.', glyph: 'L' },
-      { path: '/tools/biomes', name: 'Biome explorer', about: 'Every biome and its looks, on real worlds, one by one or all at once.', glyph: 'a', open: () => import('../tuner/Land.tsx') },
-      { path: '/tools/skies', name: 'Skies', about: 'Dozens of real skies at once, each with its own weather.', glyph: 'M', open: () => import('../tuner/skies.ts') },
-      { path: '/tools/seas', name: 'Seas', about: 'Real beaches at their own hours, one by one or all at once.', glyph: 'R', open: () => import('../tuner/Seas.tsx') },
+      { path: '/tools/system', name: 'Star system viewer', about: "A seed's stars, planets and moons, each with its card.", glyph: 'T', open: () => import('../tuner/system/systemMain.tsx') },
+      { path: '/tools/planet3d', name: '3D planet viewer', about: 'A planet step by step as it is made, its numbers set by hand.', glyph: 'U', open: () => import('../tuner/planet3d/planet3dMain.tsx') },
+      { path: '/viewer', name: 'Scene viewer', about: 'Any planet or seed, at any hour, season and weather.', glyph: 'd' },
+      { path: '/tools/biomes', name: 'Biome explorer', about: 'Every biome and its looks on real worlds, one or all at once.', glyph: 'a', open: () => import('../tuner/Land.tsx') },
     ],
   },
   {
-    title: 'Tune',
+    title: 'Sky, sea and sun',
     tools: [
-      { path: '/tools/sound', name: 'Sound tester', about: 'Every sound, the mix, thunder where you click, a gate to dial.', glyph: 'G', open: () => import('../tuner/soundMain.tsx') },
-      { path: '/tools/character', name: 'Character', about: 'His test planet, an obstacle course; how fast he walks, runs and jumps.', glyph: 'g', open: () => import('../tuner/characterMain.tsx') },
-      { path: '/tools/gate', name: 'The two gates', about: 'Our own gate and the one drawn in SVG, side by side or in turns, on real worlds.', glyph: 'W', open: () => import('../tuner/gateMain.tsx') },
-      { path: '/tools/models', name: '3D models', about: 'Our own gate, the DHD, the keyboard and the characters, turned round by hand and seen from any side.', glyph: 'P', open: () => import('../tuner/models/modelsMain.tsx') },
-      { path: '/tools/textures', name: 'Gate textures', about: "Click any part of our own gate and change its colour; its patina, cut lines and worn edges, in an even light or a real world's.", glyph: 'S', open: () => import('../tuner/models/modelsMain.tsx') },
-      { path: '/tools/horizon', name: 'Event horizon', about: 'How it opens and closes, step by step, along the spectrum of its sound, its kawoosh, its ripples and light.', glyph: 'E', open: () => import('../tuner/main.tsx') },
+      { path: '/tools/skies', name: 'Skies', about: 'Dozens of real skies at once, each with its own weather.', glyph: 'M', open: () => import('../tuner/skies.ts') },
+      { path: '/tools/seas', name: 'Seas', about: 'Real beaches at their own hours, one or all at once.', glyph: 'R', open: () => import('../tuner/Seas.tsx') },
       { path: '/tools/sun', name: 'Low sun', about: 'How the setting sun flattens and shimmers.', glyph: 'm', open: () => import('../tuner/sunMain.tsx') },
+    ],
+  },
+  {
+    title: 'The gate',
+    tools: [
+      { path: '/tools/gate', name: 'The two gates', about: 'Our own gate and the SVG one, side by side, on real worlds.', glyph: 'W', open: () => import('../tuner/gateMain.tsx') },
+      { path: '/tools/horizon', name: 'Event horizon', about: 'How it opens and closes along its sound: kawoosh, ripples, light.', glyph: 'E', open: () => import('../tuner/main.tsx') },
+      { path: '/tools/models', name: '3D models', about: 'Our gate, the DHD, the keyboard and the characters, from any side.', glyph: 'P', open: () => import('../tuner/models/modelsMain.tsx') },
+      { path: '/tools/textures', name: 'Gate textures', about: 'Click a part of our gate to change its colour, patina and wear.', glyph: 'S', open: () => import('../tuner/models/modelsMain.tsx') },
+    ],
+  },
+  {
+    title: 'Characters and sound',
+    tools: [
+      { path: '/tools/character', name: 'Character', about: 'His test planet and obstacle course; how he walks, runs and jumps.', glyph: 'g', open: () => import('../tuner/characterMain.tsx') },
+      { path: '/tools/sound', name: 'Sound tester', about: 'Every sound, the mix, thunder where you click, a gate to dial.', glyph: 'G', open: () => import('../tuner/soundMain.tsx') },
     ],
   },
   {

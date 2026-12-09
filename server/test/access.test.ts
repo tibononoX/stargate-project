@@ -8,12 +8,15 @@ import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { EARTH_ENVIRONMENT, environmentSchema, resolveEnvironment, seededAddress, seededPlanet } from '@stargate/shared';
 import { editorRights, isAdmin, mayWorkIris } from '../src/access.js';
+import { HASH_OPTIONS } from '../src/auth/passwords.js';
 import { loadConfig } from '../src/config.js';
 import type { Config } from '../src/config.js';
 import type { Role } from '../src/db/repositories.js';
 import { fakeWebBuild, testApp } from './helpers.js';
 
 const PASSWORD = 'correct horse battery';
+/** Its hash, made once for the file at the server's own settings (each login only checks it: argon2's defaults made every login hash it again). */
+const HASH = argon2.hash(PASSWORD, HASH_OPTIONS);
 const SUPER = 500;
 const EARTHLIKE = {
   biome: 'forest',
@@ -31,7 +34,7 @@ const HAND_MADE = { ...EARTHLIKE, world: 'chosen', moons: 3, star: { temperature
 /** A player, an admin and the super admin, each with a planet, each logged in. */
 async function setup(config: Partial<Config> = {}) {
   const t = testApp({ config: { superAdmin: SUPER, ...config } });
-  const hash = await argon2.hash(PASSWORD);
+  const hash = await HASH;
   let address = 0;
   async function account(username: string, role: Role, id?: number) {
     const user = t.repos.users.create({ ...(id ? { id } : {}), username, email: `${username.toLowerCase()}@example.test`, passwordHash: hash, createdAt: '2026-01-01T00:00:00.000Z', currentPlanetId: 1, role });

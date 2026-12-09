@@ -15,6 +15,7 @@ import {
   rockPossible,
   seededPlanet,
   starSystem,
+  yearOf,
   surfaceTemperature,
   tidesOf,
   waterLayer,
@@ -23,6 +24,8 @@ import {
   type StarSystem,
 } from '@stargate/shared';
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
+import { tunedWorld, type Tuning } from '../camera/tuning.ts';
+import { CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HIGHS, jetsOf, KOPPEN, MILD_WEST, OFFSET, RAIN, SEA, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
 import { cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
@@ -58,15 +61,20 @@ export type Made = {
   /** Each cell's middle, and its share of the sphere. */
   ways: V3[];
   areas: Float32Array;
+  /** What was set by hand over its seed's draws (camera/tuning.ts: the 3D planet viewer's). */
+  tuning: Tuning;
 };
 
-/** A seed's planet: its world (environment.ts seededPlanet), its star system and body, its map, its gate on it. `size`: its map's cells a face's side. */
-export function madeOf(seed: number, size = FACE): Made {
-  const env = seededPlanet(seed);
-  const system = starSystem(env, seed);
-  const body = system.planet;
-  const { map, steps } = globeSteps(env, seed, body, system.star.age, size);
-  const place = placeGate(map, env, seed, body.gravity, dangersOf(env, system), drawnOf(map));
+/**
+ * A seed's planet: its world (environment.ts seededPlanet), its star system and body, its map, its gate on it, with what is set by hand over its
+ * draws (camera/tuning.ts `tunedWorld`). `size`: its map's cells a face's side.
+ */
+export function madeOf(seed: number, size = FACE, tuning: Tuning = {}): Made {
+  const { env, body, age } = tunedWorld(seed, tuning);
+  const own = starSystem(env, seed);
+  const system = { ...own, planet: body };
+  const { map, steps } = globeSteps(env, seed, body, age, size, tuning);
+  const place = placeGate(map, env, seed, body.gravity, dangersOf(env, own), drawnOf(map));
   const n = 6 * size * size;
   const ways: V3[] = new Array(n);
   const areas = new Float32Array(n);
@@ -78,7 +86,7 @@ export function madeOf(seed: number, size = FACE): Made {
         ways[c] = faceWay(f, (i + 0.5) / size, (j + 0.5) / size);
         areas[c] = 1 / (1 + a * a + b * b) ** 1.5;
       }
-  return { seed, env, system, body, map, steps, place, ways, areas };
+  return { seed, env, system, body, map, steps, place, ways, areas, tuning };
 }
 
 /** The cell the way d is in. */
@@ -141,7 +149,7 @@ export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]
 
 // ------------------------------------------------------------------------------------------ its steps
 
-export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'water' | 'valleys' | 'shapes' | 'biomes' | 'gate';
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'climate' | 'water' | 'valleys' | 'shapes' | 'biomes' | 'gate';
 /** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
 export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
@@ -192,12 +200,17 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'warmth',
     title: 'Its warmth',
-    how: 'Its yearly mean warmth, by latitude and its axis’s tilt as its gate’s is worked out (environment.ts gateTemperature), cooler with height at its air’s lapse rate (geology.ts lapseRate). The chart: by latitude alone (the line), and over its land (the dots).',
+    how: `Its climate cell by cell, at four moments of its year, nothing iterated (climate.ts, TERRAIN_RULES 4.7). Its yearly mean by latitude and its axis’s tilt as its gate’s is worked out (environment.ts gateTemperature), its contrast pole to equator larger as it spins faster, smaller the more sea carries heat, a little warmer on an eccentric orbit; cooler with height at its air’s lapse rate (geology.ts lapseRate). Its seasons by its sunlight at each moment: ${SWINGS.sea * 100} hundredths of a degree a W/m² over the sea, ${(SWINGS.coast * 100).toFixed(1)} on a coast its wind comes off, up to ${SWINGS.inland} times that some ${SWINGS.far.toLocaleString('en')} km from its windward sea (continental), less under thick air; its subtropical west coasts ${UPWELLING.colder} °C colder over their cold currents (east coasts on a world spinning backwards), its west coasts under its storm belts up to ${MILD_WEST.by} °C milder, its westerlies bringing the ocean’s warmth (Europe’s); its oceans’ gyres warm on their west in the subtropics (up to ${GYRES.warm} °C), and nearer the pole warm on their east and cold on their west (up to ${GYRES.drift} °C: Norway’s sea open, Labrador’s frozen), their currents meandering by up to ${GYRES.meander} °C, so its sea ice never ends along a line of latitude; colder still under ice. The chart: by latitude alone (the line), and over its land (the dots).`,
   },
   {
     id: 'rain',
     title: 'Its rain',
-    how: 'Rain in belts by its spin and its size, more up a range (to some 2.5 km in the middle latitudes, 1.25 km in the tropics, drier above): wet where the air rises, at its equator and in the storms of its middle latitudes; dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines); little at its poles. Its total by its water and warmth. Inland less, the sea round each place counting more the nearer it is; less again behind what rises upwind, more on the slopes the wind climbs; then smoothed a little.',
+    how: `Rain in belts by its spin and its size (climate.ts, TERRAIN_RULES 4.7): wet where the air rises, under its rain belt and under each jet’s storms (one a hemisphere on Earth, more on a fast spinner: the faint dashed lines); dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines), its belt cut by ${Math.round(DRY_BELT * 100)} % there (Earth’s mean there some a third of its equator’s), and between its jets; little at its poles; one great cell and no jets on a very slow spinner. Its rain belt follows the sun, a little over the sea, up to ${FOLLOWS.land} of its tilt over land (monsoons: wet summers, dry winters, the other hemisphere’s trades crossing the equator turned from the west, as India’s and West Africa’s), its storm belts ${Math.round((1 - FOLLOWS.beyond) * 100)} % as far; over the year it lies towards the hemisphere with more land in its tropics, by how much more land one side has, up to ${OFFSET.most}° (Earth’s some 1.5° north). Over each ocean a subtropical high (none on a slow spinner, one great cell): its east and the coasts and islands beside it drier, its west and the coasts beside it wetter, each by where it lies across its ocean along its latitude, by up to ${Math.round(HIGHS.by * 100)} %, the high ${HIGHS.follows}° nearer its pole in summer (a west coast’s dry summers and wet winters: mediterranean). Its mean ${RAIN.mean} m a year at 15 °C, ${RAIN.perDegree * 100} % more a degree, less with little open sea, none without liquid water. Over land it comes on the wind from its windward sea (the trades from the east, the westerlies from the west, all reversed on a world spinning backwards), half of it lost in some ${CARRIED.bare} km over dry land (${Math.round(CARRIED.least * 100)} % of it left at least), ${CARRIED.forest.toLocaleString('en')} km under forest where its belts make it wet over the year (${Math.round(CARRIED.forests * 100)} %), ${CARRIED.rainforest.toLocaleString('en')} km under a warm rainforest in its wet season, its own rain falling again (${Math.round(CARRIED.rainforests * 100)} %: the Amazon’s and the Congo’s interiors rain as their seas do); the storms that pass draw water from any sea near, whichever way the wind blows, less over what rises between (${Math.round(STORMS.share * 100)} % of the sea’s rain on its coast, half of it lost in ${STORMS.half} km: Boston and Beijing wetter than inland, their winds off the land); less again behind what rises upwind, more up a range (to some 2.5 km in the middle latitudes, 1.25 km in the tropics, drier above) and on the slopes the wind climbs; little on a cold current’s coast; more on warm coasts that take tropical cyclones (seas over ${CYCLONES.sea} °C, ${CYCLONES.from}° or more from the equator); then smoothed a little.`,
+  },
+  {
+    id: 'climate',
+    title: 'Its climate',
+    how: `Köppen’s classes, read from its seasons and its rain (TERRAIN_RULES 4.8): polar where its warmest season stays under 10 °C (ice under 0); dry where its rain is under 20 mm a degree of its yearly warmth, more where it falls in summer (a desert under half of that); tropical where its coldest season stays over 18 °C (rainforest where even its driest month is wet, monsoon, savanna); temperate, its coldest over −3 °C (dry summers: mediterranean; dry winters; wet all year, hot or mild summers); continental below. What its sun and air could evaporate (Priestley and Taylor) gives its aridity, which its rivers lose their water by. Its biomes are read from the same thresholds.`,
   },
   {
     id: 'water',
@@ -217,7 +230,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'biomes',
     title: 'Its biomes',
-    how: 'The quick biomes the 3D planet draws (globeGlsl.ts groundAt), without the noise that breaks their borders: by the warmth, the rain and the summer’s warmth (the further from the equator, the more the seasons swing): ice, bare rock, tundra, taiga, woods, meadows, steppe, savanna, jungle, desert; the sea, frozen where its summer stays cold.',
+    how: 'The quick biomes the 3D planet draws (globeGlsl.ts groundAt), without the noise that breaks their borders, by Köppen’s thresholds (its climate): ice and bare rock where its warmest season stays cold, tundra, taiga, woods, meadows; steppe under its dry edge and desert under half of it; jungle where it is tropical and its driest month wet, savanna where it is tropical and dry for a season; the sea, frozen where its summer stays cold.',
   },
   {
     id: 'gate',
@@ -280,6 +293,43 @@ const CRUST_RAMP: Ramp = [
   [0.5, [92, 96, 92]],
   [1, [196, 164, 112]],
 ];
+/** Köppen's classes on the map, after the usual maps' colours (Peel et al.); the sea. */
+export const KOPPEN_COLOURS: Record<Koppen | 'sea', Rgb> = {
+  Af: [0, 0, 255],
+  Am: [0, 120, 255],
+  Aw: [70, 170, 250],
+  BWh: [255, 0, 0],
+  BWk: [255, 150, 150],
+  BSh: [245, 165, 0],
+  BSk: [255, 220, 100],
+  Cs: [255, 255, 0],
+  Cw: [150, 255, 150],
+  Cfa: [200, 255, 80],
+  Cfb: [100, 255, 80],
+  Db: [0, 200, 200],
+  Dc: [0, 110, 140],
+  ET: [178, 178, 178],
+  EF: [102, 102, 102],
+  sea: [16, 40, 72],
+};
+/** Köppen's classes in words. */
+export const KOPPEN_WORDS: Record<Koppen, string> = {
+  Af: 'tropical rainforest',
+  Am: 'tropical monsoon',
+  Aw: 'tropical savanna',
+  BWh: 'hot desert',
+  BWk: 'cold desert',
+  BSh: 'hot steppe',
+  BSk: 'cold steppe',
+  Cs: 'mediterranean (dry summers)',
+  Cw: 'temperate, dry winters',
+  Cfa: 'temperate, wet all year, hot summers',
+  Cfb: 'temperate, wet all year, mild summers',
+  Db: 'continental, warm summers',
+  Dc: 'continental, short summers (subarctic)',
+  ET: 'tundra',
+  EF: 'ice cap',
+};
 /** Worn down by its glaciers. */
 const WORN: Rgb = [150, 200, 240];
 /** Its rivers' and lakes' map: the sea, lakes fresh and salt, salt flats, the plains its rivers filled, the land that drains to no sea. */
@@ -349,6 +399,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
   const size = map.size;
   const m = new Float32Array(CHANNELS);
   const read = lod ? (d: V3) => lod.at(d, m) : (d: V3) => mapAt(map.cells, size, d, m);
+  const kk = new Float32Array(CHANNELS);
   const coast = (d: V3) => read(d)[0]!;
   switch (step) {
     case 'plates': {
@@ -417,6 +468,16 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
       return { colour: (d, out, o) => ramped(WARMTH_RAMP, read(d)[1]!, out, o), line: coast };
     case 'rain':
       return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, read(d)[2]!)), out, o), line: coast };
+    case 'climate': {
+      const classes = steps.climate.koppen;
+      return {
+        colour: (d, out, o) => {
+          const k = classes[cellOf(size, d)]!;
+          put(k === SEA ? KOPPEN_COLOURS.sea : KOPPEN_COLOURS[KOPPEN[k]!], out, o);
+        },
+        line: coast,
+      };
+    }
     case 'valleys': {
       // Its heights, shaded by their slopes (the light from the north-west), from its finest level there.
       const [e, nn] = [new Float32Array(CHANNELS), new Float32Array(CHANNELS)];
@@ -458,7 +519,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
       return {
         colour: (d, out, o) => {
           read(d);
-          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, latOf(d))], out, o);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk))], out, o);
           const k = able[cellOf(size, d)]! & 1 ? 1 : 0.3;
           for (let i = 0; i < 3; i++) out[o + i] = out[o + i]! * k;
         },
@@ -487,7 +548,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
       return {
         colour: (d, out, o) => {
           read(d);
-          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, latOf(d))], out, o);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk))], out, o);
         },
       };
   }
@@ -527,6 +588,10 @@ export function legendOf(made: Made, step: StepId): Legend | null {
       return { ramp: { stops: WARMTH_RAMP, from: '−50 °C', to: '45 °C' } };
     case 'rain':
       return { ramp: { stops: RAIN_RAMP, from: '1 cm a year', to: '5 m', log: true } };
+    case 'climate': {
+      const shares = koppenShares(made);
+      return { swatches: KOPPEN.filter((k) => shares[k] > 0).map((k) => ({ colour: KOPPEN_COLOURS[k], label: `${k} ${KOPPEN_WORDS[k]} ${percent(shares[k])}` })) };
+    }
     case 'water': {
       const w = made.steps.water;
       const has = (f: (l: (typeof w.lakes)[number]) => boolean) => w.lakes.some(f);
@@ -558,13 +623,27 @@ export function legendOf(made: Made, step: StepId): Legend | null {
   }
 }
 
+/** How much of its land each of Köppen's classes covers, 0 to 1. */
+export function koppenShares(made: Made): Record<Koppen, number> {
+  const shares = Object.fromEntries(KOPPEN.map((k) => [k, 0])) as Record<Koppen, number>;
+  const classes = made.steps.climate.koppen;
+  let land = 0;
+  for (let c = 0; c < made.ways.length; c++) {
+    if (classes[c] === SEA) continue;
+    shares[KOPPEN[classes[c]!]!] += made.areas[c]!;
+    land += made.areas[c]!;
+  }
+  for (const k of KOPPEN) shares[k] /= Math.max(1e-9, land);
+  return shares;
+}
+
 /** How much of its land (of its sea, for the sea and its ice) each biome covers, 0 to 1. */
 export function biomeShares(made: Made): Record<QuickBiome, number> {
   const shares = Object.fromEntries(BIOMES.map((b) => [b, 0])) as Record<QuickBiome, number>;
   let [land, sea] = [0, 0];
   const { cells } = made.map;
   for (let c = 0; c < made.ways.length; c++) {
-    const b = biomeAt(cells[c * CHANNELS]!, cells[c * CHANNELS + 1]!, cells[c * CHANNELS + 2]!, latOf(made.ways[c]!));
+    const b = biomeAt(cells[c * CHANNELS]!, cells[c * CHANNELS + 1]!, cells[c * CHANNELS + 2]!, made.map.climate.subarray(c * CHANNELS, (c + 1) * CHANNELS));
     shares[b] += made.areas[c]!;
     if (b === 'sea' || b === 'sea ice') sea += made.areas[c]!;
     else land += made.areas[c]!;
@@ -579,6 +658,7 @@ export function biomeShares(made: Made): Record<QuickBiome, number> {
 export function readout(made: Made, d: V3, lod: Lod | null = null): { label: string; value: string }[] {
   const { map, steps } = made;
   const m = lod ? lod.at(d) : mapAt(map.cells, map.size, d);
+  const k = mapAt(map.climate, map.size, d);
   const finest = lod ? lod.finest(d) : 0;
   const c = cellOf(map.size, d);
   const [lat, lon] = [latOf(d), lonOf(d)];
@@ -606,7 +686,15 @@ export function readout(made: Made, d: V3, lod: Lod | null = null): { label: str
     { label: 'Mountains', value: percent(m[3]!) },
     { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C over the year` },
     { label: 'Rain', value: rainWords(m[2]!) },
-    { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, lat) },
+    { label: 'Its seasons', value: `${(m[1]! + k[0]!).toFixed(1)} °C at its warmest, ${(m[1]! - k[0]!).toFixed(1)} °C at its coldest` },
+    { label: 'Its rain’s season', value: `${percent(steps.climate.summerShare[c]!)} of it in its summer half` },
+    ...(steps.climate.koppen[c] !== SEA
+      ? [
+          { label: 'Its climate', value: `${KOPPEN_WORDS[KOPPEN[steps.climate.koppen[c]!]!]} (${KOPPEN[steps.climate.koppen[c]!]!})` },
+          { label: 'Its sun and air could evaporate', value: `${rainWords(steps.climate.pet[c]!)}: its aridity ${steps.climate.aridity[c]!.toFixed(2)}` },
+        ]
+      : []),
+    { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, k) },
     { label: 'Detail', value: `${finest ? `level ${finest}` : 'the first map'}, cells of some ${cellWords(cellKm(finest, map.radiusKm))}` },
   );
   return rows;
@@ -649,15 +737,18 @@ export function overLand(made: Made, channel: number, band = 5): number[] {
 
 /** The numbers behind a step, in words (the star system's and the body's own are the planet info's, planetDetails.ts: SystemViewer shows them too). */
 export function rowsOf(made: Made, step: StepId): Row[] {
-  const { env, seed, body, map, steps, system } = made;
+  const { env, seed, body, map, steps, system, tuning } = made;
   const land = map.land;
-  const age = system.star.age;
+  // (What is set by hand over its draws, as the map was made with it.)
+  const age = tuning.age ?? system.star.age;
+  const meanWarmth = tuning.warmth ?? surfaceTemperature(env);
+  const tilt = yearOf(env, seed).tilt;
   switch (step) {
     case 'system':
       return [
         { label: 'Its sun’s age', value: `${age.toFixed(2)} billion years: what its world has had to grow` },
-        { label: 'Its axis', value: `Tilted ${Math.round(system.orbit.tilt)}°${system.orbit.locked ? ', its face locked towards its sun' : ''}` },
-        { label: 'Mean warmth', value: `${Math.round(surfaceTemperature(env))} °C, from the light it gets and its air` },
+        { label: 'Its axis', value: `Tilted ${Math.round(tilt)}°${system.orbit.locked ? ', its face locked towards its sun' : ''}` },
+        { label: 'Mean warmth', value: `${Math.round(meanWarmth)} °C, ${tuning.warmth === undefined ? 'from the light it gets and its air' : 'set by hand'}` },
       ];
     case 'body':
       return [
@@ -730,8 +821,8 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         frozen: 'Frozen for good: too cold for its ice ever to go',
         dry: 'No liquid water: none of this',
       };
-      const warm = Math.round(surfaceTemperature(env)) + ' °C on the whole';
-      const why = h.climate === 'dry' ? 'no liquid water' : h.climate === 'frozen' ? warm : warm + ', ' + (h.climate === 'icehouse' ? 'land for ice near a pole or ranges over the snow line' : surfaceTemperature(env) > 20 ? 'too warm for ice caps' : 'no land for ice near a pole');
+      const warm = Math.round(meanWarmth) + ' °C on the whole';
+      const why = h.climate === 'dry' ? 'no liquid water' : h.climate === 'frozen' ? warm : warm + ', ' + (h.climate === 'icehouse' ? 'land for ice near a pole or ranges over the snow line' : meanWarmth > 20 ? 'too warm for ice caps' : 'no land for ice near a pole');
       const ice = iceEdges(made);
       let flooded = 0;
       let all = 0;
@@ -756,7 +847,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
     case 'sea': {
       const s = shares(made);
       return [
-        { label: 'Its water', value: `${waterLayer(env, seed, body.regime, body.gravity).toFixed(2)} km deep if spread over it` },
+        { label: 'Its water', value: `${(tuning.water ?? waterLayer(env, seed, body.regime, body.gravity)).toFixed(2)} km deep if spread over it${tuning.water === undefined ? '' : ' (set by hand)'}` },
         { label: 'Its sea', value: `${percent(land.sea)} of its surface wanted, ${percent(1 - s.land)} on its map` },
         { label: 'Highest', value: `${metres(s.highest)} over the sea` },
         { label: 'Deepest', value: `${metres(-s.deepest)} under it` },
@@ -786,10 +877,16 @@ export function rowsOf(made: Made, step: StepId): Row[] {
     }
     case 'warmth': {
       const s = shares(made);
+      const cl = steps.climate;
+      let [swing, inland] = [0, 0];
+      for (let c = 0; c < made.ways.length; c++) if (map.cells[c * CHANNELS]! > 0) [swing, inland] = [swing + cl.swing[c]! * made.areas[c]!, inland + made.areas[c]!];
       return [
         { label: 'At its equator', value: `${steps.warmthAt(0).toFixed(1)} °C` },
+        { label: 'Pole to equator', value: `${cl.contrast.toFixed(0)} °C` },
+        { label: 'Its seasons on its land', value: `± ${(swing / Math.max(1e-9, inland)).toFixed(1)} °C on the whole` },
+        { label: 'Its orbit', value: cl.eccentricity < 0.01 ? 'nearly round' : `eccentric ${cl.eccentricity.toFixed(3)}: its sunlight ${percent(((1 + cl.eccentricity) / (1 - cl.eccentricity)) ** 2 - 1)} stronger at its nearest` },
         { label: 'At its poles', value: `${steps.warmthAt(90).toFixed(1)} °C (north), ${steps.warmthAt(-90).toFixed(1)} °C (south)` },
-        { label: 'Its axis', value: `tilted ${Math.round(system.orbit.tilt)}°` },
+        { label: 'Its axis', value: `tilted ${Math.round(tilt)}°` },
         { label: 'Cooler with height', value: `${land.lapse.toFixed(1)} °C a km up` },
         { label: 'On its highest', value: `${(steps.warmthAt(0) - (land.lapse * s.highest) / 1000).toFixed(0)} °C, were it at the equator` },
       ];
@@ -797,10 +894,39 @@ export function rowsOf(made: Made, step: StepId): Row[] {
     case 'rain':
       return [
         { label: 'Its tropics end', value: `${steps.tropics.toFixed(0)}° from the equator (its day ${body.dayHours.toFixed(1)} h, its size × ${body.radius.toFixed(2)} Earth)` },
-        { label: 'Its storm belt', value: `about ${(steps.tropics + 22).toFixed(0)}°` },
+        {
+          label: steps.climate.jets === 1 ? 'Its storm belt' : 'Its storm belts',
+          value: steps.climate.jets ? `about ${jetsOf(steps.tropics, steps.climate.jets).map((l) => `${l.toFixed(0)}°`).join(', ')}${body.retrograde ? ' (its winds reversed: it spins backwards)' : ''}` : 'none: one great cell from its equator to its poles',
+        },
+        { label: 'Its mean', value: rainWords(steps.climate.meanRain) },
+        { label: 'Its rain belt over land', value: `follows the sun up to ${steps.climate.follows.toFixed(0)}° from the equator` },
+        {
+          label: 'Its rain belt over the year',
+          value: Math.abs(steps.climate.offset) < 0.05 ? 'on its equator' : `${Math.abs(steps.climate.offset).toFixed(1)}° ${steps.climate.offset > 0 ? 'north' : 'south'}, towards the hemisphere with more land in its tropics`,
+        },
         { label: 'At its equator', value: rainWords(steps.rainAt(0)) },
-        { label: 'At the tropics’ edge', value: rainWords(steps.rainAt(steps.tropics - 3)) },
+        { label: 'At the tropics’ edge', value: `${rainWords(steps.rainAt(steps.tropics - 3))} round the planet, before its oceans’ highs` },
+        (() => {
+          let [land, sea, onLand, onSea] = [0, 0, 0, 0];
+          for (let c = 0; c < made.ways.length; c++)
+            if (steps.water.ocean[c]) [sea, onSea] = [sea + made.areas[c]!, onSea + steps.climate.rain[c]! * made.areas[c]!];
+            else [land, onLand] = [land + made.areas[c]!, onLand + steps.climate.rain[c]! * made.areas[c]!];
+          return { label: 'Over its land, its sea', value: `${rainWords(onLand / Math.max(1e-9, land))}, ${rainWords(onSea / Math.max(1e-9, sea))} (Earth’s some 0.75 and 1.1 m)` };
+        })(),
       ];
+    case 'climate': {
+      const cl = steps.climate;
+      let [land, fog, storms] = [0, 0, 0];
+      for (let c = 0; c < made.ways.length; c++)
+        if (cl.koppen[c] !== SEA) [land, fog, storms] = [land + made.areas[c]!, fog + (cl.fog[c]! > 0.5 ? made.areas[c]! : 0), storms + (cl.cyclones[c]! > 0.3 ? made.areas[c]! : 0)];
+      const sh = koppenShares(made);
+      const group = (g: string) => KOPPEN.filter((k) => k.startsWith(g)).reduce((s, k) => s + sh[k], 0);
+      return [
+        { label: 'Its land', value: `tropical ${percent(group('A'))}, dry ${percent(group('B'))}, temperate ${percent(group('C'))}, continental ${percent(group('D'))}, polar ${percent(group('E'))} (Earth’s some 19, 30, 13, 25, 13 %)` },
+        { label: 'Fog on cold coasts', value: percent(fog / Math.max(1e-9, land)) },
+        { label: 'Coasts tropical cyclones reach', value: percent(storms / Math.max(1e-9, land)) },
+      ];
+    }
     case 'water':
       return waterRows(made);
     case 'valleys':

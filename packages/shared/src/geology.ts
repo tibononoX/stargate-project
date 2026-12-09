@@ -154,13 +154,12 @@ export function waterLayer(env: Environment, seed: number, regime: Regime, gravi
  * How much of the world is sea, 0 to 1 (TERRAIN_RULES 2.4, 2.5): the water filling the land's lowest parts. With plates,
  * light continents ride 4.5 km over the ocean floors: the sea fills the basins, then floods the continents' edges
  * (Earth: continents 40 % of the crust, the sea 71 % of the surface). Without plates the land is one-peaked: the water
- * spreads over its lows. A Titan's methane seas round its poles, a few hundredths.
+ * spreads over its lows. A Titan's methane seas round its poles, a few hundredths. Its water, km, as drawn or by hand (the 3D planet viewer's).
  */
-export function seaShare(env: Environment, seed: number, regime: Regime, gravity: number, age: number): number {
+export function seaShare(env: Environment, seed: number, regime: Regime, gravity: number, age: number, water = waterLayer(env, seed, regime, gravity)): number {
   if (regime === 'ice') return env.atmosphere.gases.ch4 >= 0.01 ? 0.015 : 0;
   // (Lava all over it: whatever water it had is steam.)
   if (regime === 'heatpipe') return 0;
-  const water = waterLayer(env, seed, regime, gravity);
   if (water <= 0) return 0;
   if (regime === 'plates') {
     const continents = continentShare(seed, age);
@@ -187,17 +186,17 @@ export function youngRanges(seed: number, regime: Regime): boolean {
 /**
  * What the whole planet's land needs to be made from (the 3D globe, web/src/tuner/camera/globe.ts): a noise salt of its
  * own, so no two worlds have the same continents; how much of it is sea; how high its ranges and shields stand and how
- * deep its oceans go, m; how fast its air cools with height.
+ * deep its oceans go, m; how fast its air cools with height. Its water, km, as drawn or by hand (`seaShare`).
  */
 export type GlobeLand = { salt: number; sea: number; peak: number; shield: number; abyss: number; lapse: number; regime: Regime; young: boolean };
 
-export function globeLand(env: Environment, seed: number, body: { gravity: number; regime: Regime }, age: number): GlobeLand {
+export function globeLand(env: Environment, seed: number, body: { gravity: number; regime: Regime }, age: number, water?: number): GlobeLand {
   const salt = Math.floor(seededRandom(seed, 2002)() * 1_000_000);
   const young = youngRanges(seed, body.regime);
   const peak = peakHeight(body.gravity) * 1000 * (body.regime === 'plates' ? (young ? 0.8 : 0.35) : body.regime === 'dead' ? 0.3 : 0.45);
   return {
     salt,
-    sea: Number(seaShare(env, seed, body.regime, body.gravity, age).toFixed(3)),
+    sea: Number(seaShare(env, seed, body.regime, body.gravity, age, water).toFixed(3)),
     peak: Math.round(peak),
     shield: Math.round(shieldHeight(body.gravity) * 1000 * (body.regime === 'dead' ? 0.6 : 1)),
     // Ocean floors 2.5 km deep at their ridges, some 4.5 on the whole as they cool and sink (Parsons and Sclater); a lid's lows shallower.

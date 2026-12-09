@@ -1,10 +1,12 @@
 // The page's side of the map's worker (mapWorker.ts): its first level asked for, then the tiles its levels need (lod.ts), each handed over as it comes. Where
-// there is no worker, the same made on the page, a tile a beat.
-import { seededPlanet, starSystem } from '@stargate/shared';
-import { globePlan, tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
-import { dangersOf, drawnOf, placeGate, type Placed } from './place.ts';
+// there is no worker, the same made on the page, a tile a beat. A world's numbers set by hand (tuning.ts: the 3D planet viewer's) go with its seed.
+import { tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
+import type { Placed } from './place.ts';
+import type { Tuning } from './tuning.ts';
+import { worldMap } from './worldMap.ts';
 
-export type ToMap = { kind: 'start'; seed: number } | { kind: 'want'; keys: TileKey[] };
+export type ToMap = { kind: 'start'; seed: number; tuning?: Tuning } | { kind: 'want'; keys: TileKey[] };
+
 export type FromMap = { kind: 'map'; map: GlobeMap; placed: Placed } | { kind: 'tile'; key: TileKey; data: Float32Array; water: Float32Array };
 
 export class MapClient {
@@ -15,7 +17,7 @@ export class MapClient {
   private worker: Worker | null = null;
   private inPlace: { plan: MapPlan; map: GlobeMap; queue: TileKey[]; timer: number } | null = null;
 
-  constructor(seed: number) {
+  constructor(seed: number, tuning: Tuning = {}) {
     if (typeof Worker !== 'undefined') {
       const worker = new Worker(new URL('./mapWorker.ts', import.meta.url), { type: 'module' });
       this.worker = worker;
@@ -26,14 +28,12 @@ export class MapClient {
           else this.onTile?.(m.key, m.data, m.water);
         };
       });
-      worker.postMessage({ kind: 'start', seed } satisfies ToMap);
+      worker.postMessage({ kind: 'start', seed, tuning } satisfies ToMap);
       return;
     }
-    const env = seededPlanet(seed);
-    const system = starSystem(env, seed);
-    const { map, plan } = globePlan(env, seed, system.planet, system.star.age);
+    const { map, plan, placed } = worldMap(seed, tuning);
     this.inPlace = { plan, map, queue: [], timer: 0 };
-    this.ready = Promise.resolve({ map, placed: placeGate(map, env, seed, system.planet.gravity, dangersOf(env, system), drawnOf(map)) });
+    this.ready = Promise.resolve({ map, placed });
   }
 
   /** The tiles wanted now, the most needed first (those already there left out by whoever asks): in place of those asked for before. */

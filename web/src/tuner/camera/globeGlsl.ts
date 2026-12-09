@@ -16,8 +16,8 @@ export const DAY = { wide: 128, low: -20, high: 90 } as const;
  */
 export const HERE_GLSL = `uniform vec4 u_here;
 float summerHere(float high) { return u_here.x - u_here.z * high; }
-float wetHere(float high) { return smoothstep(0.32, 1.1, u_here.y) * smoothstep(7.0, 10.0, summerHere(high)); }
-float grassyHere(float high) { return smoothstep(0.12, 0.45, u_here.y) * smoothstep(3.0, 7.0, summerHere(high)); }`;
+float wetHere(float high) { return smoothstep(1.0, 2.6, u_here.y / u_here.w) * smoothstep(7.0, 10.0, summerHere(high)); }
+float grassyHere(float high) { return smoothstep(0.35, 1.3, u_here.y / u_here.w) * smoothstep(3.0, 7.0, summerHere(high)); }`;
 export const GLOBE_GLSL = `
 // How much of the planet's own drawing is seen; how high the eye is; its exposure; how much as from space.
 uniform vec4 u_globe;
@@ -41,6 +41,8 @@ uniform mat3 u_toMap;
 // Its water as it is drawn (globeMap.ts wet), the first level's and its tiles': the surface of its sea or lake there (m over the sea; far under any
 // ground where there is none), how much of it a river covers, its salt.
 uniform samplerCube u_water;
+// Its climate (globeMap.ts GlobeMap.climate, climate.ts CLIMATE): its seasons' swing, its rain's season, its driest moment; the first level's only.
+uniform samplerCube u_climate;
 uniform highp sampler2DArray u_waterTiles;
 // Its finer levels round where one is (lod.ts): their tiles; which is where in each level (0: none; else its slot and one), how far each has faded in;
 // where they are finest, as the map has it; each level's reach there (radii; 0: none) and how much of it shows from so high.
@@ -168,8 +170,9 @@ vec3 dayAt(float sun) {
   return mix(textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.25), 0.0).rgb, textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.75), 0.0).rgb, u_globe.w);
 }
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
-// sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there and its rain, ice, tundra, taiga, woods and meadows, steppe,
-// savanna, jungle, desert; bare rock and snow up its mountains. The gate's country as the far land has it. (The star system viewer names them by these same thresholds,
+// sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there, its rain and its climate (Köppen's thresholds, 4.8:
+// its seasons, its rain over its dry edge, its driest month), ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and
+// snow up its mountains. The gate's country as the far land has it. (The star system viewer names them by these same thresholds,
 // biomes.ts biomeAt: a change to one is a change to the other.)
 vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
   float wild = 1.0 - home;
@@ -181,24 +184,31 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it, its borders never the map's cells; its rain.
   float warm = m.y - u_land.z * (high - m.x - u_land.x) + wild * 3.0 * (mix(same3(d * ${f(RADIUS / 150_000)} + 3.1, 70), 0.5, lost(px, 150000.0)) - 0.5);
   float rain = mix(m.z * (1.0 + wild * 0.9 * (mix(same3(d * ${f(RADIUS / 90_000)} + 8.7, 71), 0.5, lost(px, 90000.0)) - 0.5)), u_here.y, home);
-  // Its summer's: the further from the equator, the more the seasons swing (what trees, snow and sea ice go by). The gate's country by the gate's own.
-  float summer = mix(warm + 4.0 + 14.0 * abs((u_toMap * d).y), summerHere(high), home);
+  // Its climate there (climate.ts, its first level's): half its year's swing, what its rain's season adds to its dry edge, its driest moment. Its
+  // summer's warmth (what trees, snow and sea ice go by), its coldest season's; its rain over Köppen's dry edge. The gate's country by the gate's own.
+  vec4 k = textureLod(u_climate, u_toMap * d, 0.0);
+  float summer = mix(warm + k.x, summerHere(high), home);
+  float winter = warm - k.x;
+  float wets = rain / mix(max(0.02, 0.02 * warm + k.y), u_here.w, home);
   float broad = mix(noise(p / 420.0), 0.5, lost(px, 420.0)) * 0.6 + mix(noise(p / 150.0 + 9.0), 0.5, lost(px, 150.0)) * 0.4;
   float country = 0.6 * lod(p, 26000.0, 97, px) + 0.4 * lod(p, 7300.0, 98, px);
   // Woods where it rains enough, none where it is too cold for trees.
-  float wet = smoothstep(0.32, 1.1, rain + 0.25 * (country - 0.5)) * smoothstep(7.0, 10.0, summer);
+  float wet = smoothstep(1.0, 2.6, wets + 0.4 * (country - 0.5)) * smoothstep(7.0, 10.0, summer);
   float woods = smoothstep(-1.0, 1.0, (broad - mix(0.98 - wet * 0.85 + 0.5 * (country - 0.5), 0.4, home)) / (0.03 + 0.1 * lost(px, 420.0))) * mix(1.0, wetHere(high), home);
   float tops = mix(noise(p / 60.0 + 2.0), 0.5, lost(px, 60.0));
   float hot = wild * smoothstep(13.0, 23.0, warm);
   float cold = wild * smoothstep(2.0, -7.0, warm);
-  float dry = wild * smoothstep(0.3, 0.16, rain + 0.1 * (country - 0.5));
-  // Meadows; steppe as it dries, savanna's ochre where it is hot, tundra's browns in the cold.
-  vec3 grass = mix(mix(u_grass * vec3(0.8, 0.9, 0.78), u_grass, 0.5), u_grass * mix(vec3(0.82, 0.95, 0.8), vec3(1.14, 1.02, 0.76), smoothstep(1.0, 0.35, rain)), wild);
-  grass = mix(grass, vec3(0.6, 0.53, 0.3), hot * smoothstep(1.6, 0.7, rain) * 0.75);
+  // Desert under half its dry edge.
+  float dry = wild * smoothstep(0.62, 0.4, wets + 0.15 * (country - 0.5));
+  // Tropical where its coldest season stays over 18 °C: jungle where even its driest month is wet enough (Köppen's A), else savanna.
+  float jungle = smoothstep(14.0, 20.0, winter) * smoothstep(-15.0, 15.0, rain * k.z * 1000.0 / 12.0 - min(60.0, 100.0 - 40.0 * rain));
+  // Meadows; steppe as it dries, savanna's ochre where it is hot and dry for a season, tundra's browns in the cold.
+  vec3 grass = mix(mix(u_grass * vec3(0.8, 0.9, 0.78), u_grass, 0.5), u_grass * mix(vec3(0.82, 0.95, 0.8), vec3(1.14, 1.02, 0.76), smoothstep(1.8, 0.7, wets)), wild);
+  grass = mix(grass, vec3(0.6, 0.53, 0.3), hot * (1.0 - jungle) * smoothstep(3.0, 1.2, wets) * 0.75);
   grass = mix(grass, vec3(0.5, 0.47, 0.36), wild * smoothstep(10.0, 6.0, summer));
   vec3 sand = mix(vec3(0.58, 0.54, 0.46), mix(vec3(0.78, 0.64, 0.42), vec3(0.68, 0.45, 0.28), smoothstep(0.35, 0.7, country)), smoothstep(2.0, 16.0, warm));
   // Woods: the taiga's dark blue-greens in the cold, the jungle's deep ones where it is hot and wet.
-  vec3 leaf = u_leaf * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops)) * mix(vec3(1.0), vec3(0.72, 0.86, 0.84), cold) * mix(vec3(1.0), vec3(0.7, 0.95, 0.62), hot * smoothstep(1.2, 2.2, rain));
+  vec3 leaf = u_leaf * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops)) * mix(vec3(1.0), vec3(0.72, 0.86, 0.84), cold) * mix(vec3(1.0), vec3(0.7, 0.95, 0.62), hot * jungle);
   // (From high up the meadows are hardly paler than the woods.)
   grass = mix(grass, leaf * 1.25, 0.45 * u_globe.x * (1.0 - dry));
   vec3 c = mix(mix(grass, leaf, woods * (1.0 - dry)), sand, dry);
