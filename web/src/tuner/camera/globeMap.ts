@@ -5,7 +5,8 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Then the gate placed on it (`placeGate`,
 // section 0), where its biome is and where the planet round it looks as its 2D scene does, turned any way round to face that. Pure, from the seed.
-import { continentShare, gateTemperature, globeLand, innerHeat, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type PlanetBody } from '@stargate/shared';
+import { continentShare, gateTemperature, globeLand, innerHeat, seededRandom, surfaceTemperature, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type PlanetBody } from '@stargate/shared';
+import { buildTerrain } from '../../lib/terrain.ts';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
@@ -92,13 +93,50 @@ const fbm = (d: V3, k: number, octaves: number, n: number) => {
 
 /** A plate: its middle, how far it reaches (radians, taken off its places' distance), how it turns (an axis, its speed), whether it carries a continent. */
 type Plate = { at: V3; weight: number; spin: V3; continent: boolean };
-/** A hot spot's volcano: where, how wide (radians), how high (m). */
-type Peak = { at: V3; wide: number; high: number };
+/** A hot spot's volcano: where, how wide (radians), how high (m), which of its hot spots' chains. */
+export type Peak = { at: V3; wide: number; high: number; chain: number };
+
+/** What two plates make where they meet (`GlobeSteps.meet`), by its number: none, then each kind. */
+export const MEETINGS = ['', 'two continents pushed together', 'an ocean going under a continent', 'an arc of volcanic islands', 'a trench', 'an ocean ridge', 'a rift valley'] as const;
+
+/**
+ * What a map was made of, step by step, for the star system viewer (src/tuner/system/): its plates (where, how each turns, whether it carries a continent,
+ * whether it is one of the big ones); per cell its plate, the next, how far their edge is (km), how they move there (over 0 together, under apart), what
+ * that makes there (`MEETINGS`) and by how much it raised or lowered it (m), its continental crust (0 to 1); its height before the sea (m, its
+ * volcanoes in) and those volcanoes; its sea's level in that height; the share of continental crust it was given; the tropics' edge (degrees), its
+ * warmth (°C) and rain (m a year) by latitude alone, before its land changes them.
+ */
+export type GlobeSteps = {
+  plates: { at: V3; spin: V3; continent: boolean; major: boolean }[];
+  plate: Int16Array;
+  next: Int16Array;
+  edge: Float32Array;
+  push: Float32Array;
+  meet: Int8Array;
+  shift: Float32Array;
+  crust: Float32Array;
+  raw: Float32Array;
+  peaks: Peak[];
+  level: number;
+  continents: number;
+  tropics: number;
+  warmthAt: (latitude: number) => number;
+  rainAt: (latitude: number) => number;
+};
 
 /**
  * The map of a world: `seed` its own, `env` its environment, `body` its body (system.ts), `age` its star's (Gyr).
  */
 export function globeMap(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE): GlobeMap {
+  return build(env, seed, body, age, size, null);
+}
+/** The same map, and what it was made of. */
+export function globeSteps(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE): { map: GlobeMap; steps: GlobeSteps } {
+  const steps = {} as GlobeSteps;
+  return { map: build(env, seed, body, age, size, steps), steps };
+}
+
+function build(env: Environment, seed: number, body: PlanetBody, age: number, size: number, steps: GlobeSteps | null): GlobeMap {
   const land = globeLand(env, seed, body, age);
   const radiusKm = body.radiusKm;
   const plates = body.regime === 'plates';
@@ -122,7 +160,7 @@ export function globeMap(env: Environment, seed: number, body: PlanetBody, age: 
     let high = land.shield * (0.25 + 0.5 * spots());
     const wide = (60 + 120 * spots()) / radiusKm;
     for (let k = 0; k < 5 && high > 300; k++, high *= 0.55) {
-      peaks.push({ at, wide: wide * (1 - 0.1 * k), high });
+      peaks.push({ at, wide: wide * (1 - 0.1 * k), high, chain: i });
       at = unit(at.map((c, j) => c + way[j]! * wide * 2.2) as unknown as V3);
     }
   }
@@ -171,6 +209,20 @@ export function globeMap(env: Environment, seed: number, body: PlanetBody, age: 
     carried += owned[k]! / all;
   }
   const moving = (p: Plate, d: V3): V3 => cross(p.spin, d);
+  if (steps)
+    Object.assign(steps, {
+      plates: list.map((p, i) => ({ at: p.at, spin: p.spin, continent: p.continent, major: i < majors })),
+      plate: firsts,
+      next: seconds,
+      edge: edges,
+      push: new Float32Array(n),
+      meet: new Int8Array(n),
+      shift: new Float32Array(n),
+      crust: new Float32Array(n),
+      raw,
+      peaks,
+      continents: share,
+    });
   for (let c = 0; c < n; c++) {
     const d = ways[c]!;
     if (!plates) {
@@ -193,7 +245,9 @@ export function globeMap(env: Environment, seed: number, body: PlanetBody, age: 
     // Ocean floors deepen as they age away from the ridges where they were made (Parsons and Sclater).
     const floor = -(land.abyss - 2000) - 2000 * smooth(0, 1800, push < 0 ? edge : 3000) - 600 * (fbm(d, 6, 2, 53) - 0.5);
     let h = floor + (interior - floor) * continent;
+    const before = h;
     let up = 0;
+    let meet = 0;
     const peak = land.peak;
     if (push > 0.05) {
       const m = Math.min(1, push);
@@ -201,21 +255,36 @@ export function globeMap(env: Environment, seed: number, body: PlanetBody, age: 
         // Two continents: the highest range, a plateau behind it (the Himalaya and Tibet).
         up = m * (0.62 * bell(edge, 380) + 0.25 * bell(edge - 300, 600));
         h += peak * 0.62 * up;
+        meet = 1;
       } else if (continent > 0.5) {
         // An ocean going under a continent: a cordillera on its coast (the Andes).
         up = m * bell(edge - 170, 200);
         h += peak * 0.55 * up;
-      } else if (other.continent) h -= 3500 * m * bell(edge - 50, 70);
-      else if (firsts[c]! < seconds[c]!) {
+        meet = 2;
+      } else if (other.continent) {
+        h -= 3500 * m * bell(edge - 50, 70);
+        meet = 4;
+      } else if (firsts[c]! < seconds[c]!) {
         // Two oceans: an arc of volcanic islands (Japan), a trench before it.
         up = 0.7 * m * bell(edge - 140, 80);
         h += (land.abyss + 900) * up * 1.3;
-      } else h -= 3500 * m * bell(edge - 40, 60);
+        meet = 3;
+      } else {
+        h -= 3500 * m * bell(edge - 40, 60);
+        meet = 4;
+      }
     } else if (push < -0.05) {
       const m = Math.min(1, -push);
       // Parting: a ridge in the ocean, a rift valley and its shoulders in a continent.
       h += (2300 * (1 - continent) * bell(edge, 420) + continent * (-1300 * bell(edge, 90) + 600 * bell(edge - 170, 110))) * m;
       up = continent * 0.3 * m * bell(edge - 170, 110);
+      meet = continent > 0.5 ? 6 : 5;
+    }
+    if (steps) {
+      steps.push[c] = push;
+      steps.meet[c] = meet;
+      steps.shift[c] = h - before;
+      steps.crust[c] = continent;
     }
     // Old ranges worn low across the continents' insides (the Appalachians, the Urals).
     const worn = continent * smooth(0.82, 0.95, 1 - Math.abs(2 * fbm(d, 5.5, 2, 54) - 1)) * 0.35;
@@ -242,6 +311,7 @@ export function globeMap(env: Environment, seed: number, body: PlanetBody, age: 
       break;
     }
   }
+  if (steps) steps.level = level;
 
   // Its climate: warmth by latitude and the tilt (environment.ts gateTemperature), cooler with height (geology.ts lapseRate).
   const tilt = yearOf(env, seed).tilt;
@@ -260,6 +330,7 @@ export function globeMap(env: Environment, seed: number, body: PlanetBody, age: 
   }
   const wet = Math.min(2, waterLayer(env, seed, body.regime, body.gravity) / 2.6);
   const rains = (1.15 * (0.4 + 0.6 * wet) * Math.exp((warmthAt(35) - 14) / 35)) / beltMean;
+  if (steps) Object.assign(steps, { tropics, warmthAt, rainAt: (lat: number) => rains * belt(lat) });
   const above = Float32Array.from(raw, (v) => v - level);
   const heights = new Float32Array(n * CHANNELS);
   for (let c = 0; c < n; c++) heights[c * CHANNELS] = above[c]!;
@@ -401,22 +472,42 @@ export function placeGate(map: GlobeMap, env: Environment, scene: readonly Scene
       let score = base;
       let sea = 0;
       for (const range of scene) {
-        // What stands there, across the view (some 40 degrees wide): its highest.
-        let most = -Infinity;
-        for (const a of [-0.3, 0, 0.3]) {
-          const far = Math.max(20, range.distance) / map.radiusKm;
-          mapAt(cells, size, aside(unit(up.map((c, m) => c + (ahead[m]! * Math.cos(a) + side[m]! * Math.sin(a)) * far) as unknown as V3), map.radiusKm), at);
-          most = Math.max(most, at[0]! - above + at[3]! * ridges);
-          if (at[0]! <= 0) sea++;
-        }
+        const seen = seenAhead(map, { up, ahead, side, above }, range.distance, ridges, at);
+        sea += seen.sea;
         const want = range.elevation * 1000;
-        score -= Math.abs(Math.max(-300, most) - want) / Math.max(600, want);
+        score -= Math.abs(Math.max(-300, seen.most) - want) / Math.max(600, want);
       }
       score += wantsSea ? Math.min(2, sea) * 0.5 : -0.3 * sea;
       if (score > best.score) best = { up, facing, above, score };
     }
   }
   return { up: best.up, facing: best.facing, above: best.above };
+}
+
+/**
+ * What the gate's view has so far ahead (km), across it (some 40 degrees wide): the highest of it over the gate (m, its crests counted as `ridges` m each
+ * share of mountains), and how many of the three ways looked along it end at sea. `side`: the view's left (up × ahead).
+ */
+export function seenAhead(map: GlobeMap, view: { up: V3; ahead: V3; side: V3; above: number }, distance: number, ridges: number, at = new Float32Array(CHANNELS)): { most: number; sea: number } {
+  const { up, ahead, side, above } = view;
+  let [most, sea] = [-Infinity, 0];
+  for (const a of [-0.3, 0, 0.3]) {
+    const far = Math.max(20, distance) / map.radiusKm;
+    mapAt(map.cells, map.size, aside(unit(up.map((c, m) => c + (ahead[m]! * Math.cos(a) + side[m]! * Math.sin(a)) * far) as unknown as V3), map.radiusKm), at);
+    most = Math.max(most, at[0]! - above + at[3]! * ridges);
+    if (at[0]! <= 0) sea++;
+  }
+  return { most, sea };
+}
+
+/**
+ * A world's gate on its map: what its 2D scene shows ahead (as a computer's screen has it, 1920 by 1080), and its place by it (`placeGate`), its ranges'
+ * crests counted as `crests` m each share of mountains (`seenAhead`'s `ridges`).
+ */
+export function gateOn(map: GlobeMap, env: Environment, seed: number, body: PlanetBody): { scene: SceneRange[]; place: GatePlace; crests: number } {
+  const scene = buildTerrain({ seed, environment: env, width: 1920, height: 1080, viewportWidth: 1920, temperature: surfaceTemperature(env), gravity: body.gravity }).ranges;
+  const crests = map.land.peak * 0.4;
+  return { scene, place: placeGate(map, env, scene, crests), crests };
 }
 
 /**

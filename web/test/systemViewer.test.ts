@@ -1,0 +1,99 @@
+// The star system viewer (src/tuner/system/): a seed's planet step by step, as the game and the 3D planet make it.
+import { seededPlanet, starSystem } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { CHANNELS, globeMap, globeSteps } from '../src/tuner/camera/globeMap.ts';
+import { paint, pixelOf, wayAt, type View } from '../src/tuner/system/draw.ts';
+import { BIOMES, biomeAt, biomeShares, latOf, legendOf, lonOf, madeOf, paintOf, readout, rowsOf, STEPS, viewOf, wayOf } from '../src/tuner/system/made.ts';
+
+/** Small maps: what is tested is how they are made, not how fine. */
+const SIZE = 24;
+/** A world with plates (the 3D one) and one without (one crust, flooded by lava now and then). */
+const [PLATES, LID] = [3000, 6];
+
+describe('the star system viewer', () => {
+  it("shows the map the game makes, and what it was made of", () => {
+    for (const seed of [PLATES, LID]) {
+      const env = seededPlanet(seed);
+      const system = starSystem(env, seed);
+      const { map, steps } = globeSteps(env, seed, system.planet, system.star.age, SIZE);
+      expect(map.cells).toEqual(globeMap(env, seed, system.planet, system.star.age, SIZE).cells);
+      // Its heights over the sea are those before it, less its level.
+      for (let c = 0; c < steps.raw.length; c++) expect(Math.abs(map.cells[c * CHANNELS]! - (steps.raw[c]! - steps.level))).toBeLessThanOrEqual(0.51);
+      // Plates only where its crust moves in them; what they make only where they push or part.
+      expect(steps.plates.length > 0, String(seed)).toBe(system.planet.regime === 'plates');
+      for (let c = 0; c < steps.meet.length; c++) if (steps.meet[c]) expect(Math.abs(steps.push[c]!)).toBeGreaterThan(0.05);
+      // Its volcanoes in chains, each lower than the one before it.
+      for (let i = 1; i < steps.peaks.length; i++) if (steps.peaks[i]!.chain === steps.peaks[i - 1]!.chain) expect(steps.peaks[i]!.high).toBeLessThan(steps.peaks[i - 1]!.high);
+    }
+    expect(seededPlanet(PLATES).biome).toBeDefined();
+    expect(starSystem(seededPlanet(PLATES), PLATES).planet.regime).toBe('plates');
+    expect(starSystem(seededPlanet(LID), LID).planet.regime).not.toBe('plates');
+  });
+
+  it("lays its map flat or on a globe, and finds each pixel's way back", () => {
+    const views: View[] = [
+      { kind: 'flat', lon: 40 },
+      { kind: 'globe', lat: -30, lon: 120 },
+      { kind: 'globe', lat: 55, lon: -10, zoom: 40 },
+    ];
+    for (const view of views)
+      for (const [x, y] of [
+        [200, 200],
+        [256, 128],
+        [300, 230],
+      ] as const) {
+        const d = wayAt(view, x, y, 512, view.kind === 'flat' ? 256 : 512)!;
+        expect(Math.hypot(...d)).toBeCloseTo(1, 9);
+        const back = pixelOf(view, d, 512, view.kind === 'flat' ? 256 : 512)!;
+        expect(back[0]).toBeCloseTo(x, 6);
+        expect(back[1]).toBeCloseTo(y, 6);
+      }
+    // Latitudes and longitudes, east the map's own (globeMap.ts: cross(up, d)).
+    const d = wayOf(20, 70);
+    expect(latOf(d)).toBeCloseTo(20, 9);
+    expect(lonOf(d)).toBeCloseTo(70, 9);
+    const east = wayOf(0, 1);
+    const at = wayOf(0, 0);
+    // (a degree further east goes along cross(up, d): (d.z, 0, -d.x).)
+    expect(east[0] * at[2] - east[2] * at[0]).toBeGreaterThan(0);
+    // Off the globe, nothing.
+    expect(wayAt({ kind: 'globe', lat: 0, lon: 0 }, 2, 2, 512, 512)).toBeNull();
+  });
+
+  it('names the quick biomes by the warmth, the rain and the summer, as the 3D planet draws them', () => {
+    expect(biomeAt(-200, 15, 1, 20)).toBe('sea');
+    expect(biomeAt(-200, -20, 0.2, 80)).toBe('sea ice');
+    expect(biomeAt(300, -30, 0.2, 80)).toBe('ice');
+    expect(biomeAt(300, 26, 2.5, 2)).toBe('jungle');
+    expect(biomeAt(300, 24, 0.1, 22)).toBe('desert');
+    expect(biomeAt(300, 24, 0.6, 12)).toBe('savanna');
+    expect(biomeAt(300, 10, 1.2, 45)).toBe('woods');
+    expect(biomeAt(300, -4, 0.9, 62)).toBe('taiga');
+    expect(biomeAt(300, 10, 0.45, 45)).toBe('steppe');
+  });
+
+  it('puts every step in words and colours', () => {
+    for (const seed of [PLATES, LID]) {
+      const made = madeOf(seed, SIZE);
+      for (const step of STEPS) {
+        expect(step.how.length, step.id).toBeGreaterThan(80);
+        for (const row of rowsOf(made, step.id)) expect(`${row.label}: ${row.value}`, `${seed} ${step.id}`).not.toMatch(/NaN|undefined|Infinity/);
+        legendOf(made, step.id);
+        if (step.id === 'system' || step.id === 'body') continue;
+        const [w, h] = [64, 32];
+        const data = new Uint8ClampedArray(w * h * 4);
+        paint(data, w, h, { kind: 'flat', lon: 0 }, paintOf(made, step.id));
+        for (let o = 0; o < data.length; o += 4) expect(data[o + 3]).toBe(255);
+      }
+      for (const row of readout(made, viewOf(made).up)) expect(row.value, row.label).not.toMatch(/NaN|undefined/);
+      // The biomes' shares, of its land and of its sea, add up.
+      const shares = biomeShares(made);
+      const land = BIOMES.filter((b) => b !== 'sea' && b !== 'sea ice').reduce((s, b) => s + shares[b], 0);
+      expect(land).toBeCloseTo(1, 6);
+      // Its gate's view, as the gate placed it: on land, its rows each range of its 2D scene.
+      expect(made.place.above).toBeGreaterThan(0);
+      const gate = rowsOf(made, 'gate');
+      for (const range of made.scene) expect(gate.some((r) => r.label.startsWith(range.form))).toBe(true);
+    }
+  });
+});

@@ -1,0 +1,626 @@
+// The star system viewer's world (SystemViewer.tsx; the owner's request, 2026-12-09: "a star system viewer ... to visualize each things that made the
+// planet"): a seed's planet made as the game and the 3D planet make it (shared stars.ts, system.ts, geology.ts; the camera's globeMap.ts), and each of
+// its steps: what it is in a few words, the numbers that made it, how its map is coloured, what is under the pointer. Pure.
+import {
+  BIOME_LABELS,
+  EARTH_HEAT,
+  REGIME_WORDS,
+  ROCK_LABELS,
+  ROCKS,
+  hasWater,
+  innerHeat,
+  peakHeight,
+  rockOf,
+  rockPossible,
+  seededPlanet,
+  starSystem,
+  surfaceTemperature,
+  waterLayer,
+  type Environment,
+  type PlanetBody,
+  type StarSystem,
+} from '@stargate/shared';
+import { aside, biomeFit, CHANNELS, faceWay, gateOn, globeSteps, mapAt, MEETINGS, seenAhead, toMap, wayFace, FACE, type GatePlace, type GlobeMap, type GlobeSteps, type SceneRange, type V3 } from '../camera/globeMap.ts';
+
+const RAD = Math.PI / 180;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (v: V3): V3 => {
+  const n = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / n, v[1] / n, v[2] / n];
+};
+const smooth = (a: number, b: number, v: number) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+// ------------------------------------------------------------------------------------------ the planet
+
+/** A planet made from its seed, and what it was made of. */
+export type Made = {
+  seed: number;
+  env: Environment;
+  system: StarSystem;
+  body: PlanetBody;
+  map: GlobeMap;
+  steps: GlobeSteps;
+  /** What its 2D scene shows ahead of the gate, where the gate stands on the map, its crests' weight there (globeMap.ts gateOn). */
+  scene: SceneRange[];
+  place: GatePlace;
+  crests: number;
+  /** Each cell's middle, and its share of the sphere. */
+  ways: V3[];
+  areas: Float32Array;
+};
+
+/** A seed's planet: its world (environment.ts seededPlanet), its star system and body, its map, its gate on it. `size`: its map's cells a face's side. */
+export function madeOf(seed: number, size = FACE): Made {
+  const env = seededPlanet(seed);
+  const system = starSystem(env, seed);
+  const body = system.planet;
+  const { map, steps } = globeSteps(env, seed, body, system.star.age, size);
+  const { scene, place, crests } = gateOn(map, env, seed, body);
+  const n = 6 * size * size;
+  const ways: V3[] = new Array(n);
+  const areas = new Float32Array(n);
+  for (let f = 0; f < 6; f++)
+    for (let j = 0; j < size; j++)
+      for (let i = 0; i < size; i++) {
+        const c = (f * size + j) * size + i;
+        const [a, b] = [(2 * (i + 0.5)) / size - 1, (2 * (j + 0.5)) / size - 1];
+        ways[c] = faceWay(f, (i + 0.5) / size, (j + 0.5) / size);
+        areas[c] = 1 / (1 + a * a + b * b) ** 1.5;
+      }
+  return { seed, env, system, body, map, steps, scene, place, crests, ways, areas };
+}
+
+/** The cell the way d is in. */
+export function cellOf(size: number, d: V3): number {
+  const [f, s, t] = wayFace(d);
+  return (f * size + Math.min(size - 1, Math.floor(t * size))) * size + Math.min(size - 1, Math.floor(s * size));
+}
+/** One number per cell, the way d, between the cells (as globeMap.ts mapAt reads the map). */
+export function valueAt(values: Float32Array, size: number, d: V3): number {
+  const [face, s, t] = wayFace(d);
+  const [x, y] = [clamp(s * size - 0.5, 0, size - 1), clamp(t * size - 0.5, 0, size - 1)];
+  const [i, j] = [Math.min(size - 2, Math.floor(x)), Math.min(size - 2, Math.floor(y))];
+  const [u, v] = [x - i, y - j];
+  const base = face * size * size;
+  const at = (a: number, b: number) => values[base + b * size + a]!;
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
+
+/** Latitude and longitude of a way of the map, degrees (east positive: the map's east, globeMap.ts's `cross([0, 1, 0], d)`). */
+export const latOf = (d: V3) => Math.asin(clamp(d[1], -1, 1)) / RAD;
+export const lonOf = (d: V3) => Math.atan2(-d[2], d[0]) / RAD;
+/** And back. */
+export const wayOf = (lat: number, lon: number): V3 => [Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD)];
+/** The way east and the way north on the ground at d (none at a pole). */
+export const eastOf = (d: V3): V3 => unit(cross([0, 1, 0], d));
+export const northOf = (d: V3): V3 => cross(d, eastOf(d));
+
+/** Which way the gate's 2D view looks (`toMap`: its back's opposite), and its left (as globeMap.ts placeGate has it). */
+export function viewOf(made: Made): { up: V3; ahead: V3; side: V3 } {
+  const t = toMap(made.place, made.env.day.latitude);
+  const up: V3 = [t[3]!, t[4]!, t[5]!];
+  const ahead: V3 = [-t[6]!, -t[7]!, -t[8]!];
+  return { up, ahead, side: cross(up, ahead) };
+}
+/** A way's bearing on the ground at d, degrees from north towards east. */
+export function bearingOf(d: V3, way: V3): number {
+  return ((Math.atan2(dot(way, eastOf(d)), dot(way, northOf(d))) / RAD) % 360 + 360) % 360;
+}
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+export const compass = (bearing: number) => COMPASS[Math.round(bearing / 45) % 8]!;
+
+// ------------------------------------------------------------------------------------------ its biomes
+
+/** The quick biomes the 3D planet draws (globeGlsl.ts groundAt), named. */
+export const BIOMES = ['sea', 'sea ice', 'ice', 'bare rock', 'tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'desert'] as const;
+export type QuickBiome = (typeof BIOMES)[number];
+/** Their colours on the map, the 3D planet's tones. */
+export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]> = {
+  sea: [14, 44, 70],
+  'sea ice': [196, 214, 226],
+  ice: [236, 240, 244],
+  'bare rock': [124, 116, 104],
+  tundra: [128, 120, 92],
+  taiga: [38, 74, 64],
+  woods: [44, 92, 44],
+  meadows: [104, 144, 72],
+  steppe: [158, 156, 92],
+  savanna: [170, 144, 80],
+  jungle: [24, 84, 34],
+  desert: [206, 172, 112],
+};
+
+/**
+ * Which of them a place is, by its map (height over the sea, m; yearly warmth, °C; rain, m a year) and its latitude: the thresholds globeGlsl.ts
+ * groundAt blends by, without the noise that breaks their borders there (a change to one is a change to the other).
+ */
+export function biomeAt(above: number, warm: number, rain: number, latitude: number): QuickBiome {
+  // Its summer's warmth: the further from the equator, the more the seasons swing.
+  const summer = warm + 4 + 14 * Math.abs(Math.sin(latitude * RAD));
+  if (above <= 0) return summer < 0.5 ? 'sea ice' : 'sea';
+  if (summer < -1) return 'ice';
+  if (summer < 4) return 'bare rock';
+  if (rain < 0.23) return 'desert';
+  const wet = smooth(0.32, 1.1, rain) * smooth(7, 10, summer);
+  const hot = warm > 18;
+  if (wet > 0.565) return warm < -1 ? 'taiga' : hot && rain > 1.7 ? 'jungle' : 'woods';
+  if (summer < 8) return 'tundra';
+  if (hot && rain < 1.15) return 'savanna';
+  return rain < 0.6 ? 'steppe' : 'meadows';
+}
+
+// ------------------------------------------------------------------------------------------ its steps
+
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'biomes' | 'gate';
+/** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
+export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
+  {
+    id: 'system',
+    title: 'Its star system',
+    how: 'Its stars come first, from its seed: their kinds, masses, ages and light by their physics (shared stars.ts). Its orbit is where the starlight gives it the warmth its world has, never within the stars’ tearing tides, on an orbit that lasts (system.ts). Drag to turn the map, click a body for its card.',
+  },
+  {
+    id: 'body',
+    title: 'Its body',
+    how: 'Its size from its seed, held to one that keeps its air (Jeans escape); its iron’s share and its size give its density, and so its mass and gravity. A molten core makes a magnetic field; its air thins with height by its warmth and gravity (its scale height). The picture is a cut through it, its air drawn twenty times as thick as it is.',
+  },
+  {
+    id: 'plates',
+    title: 'Its plates',
+    how: 'Its crust breaks into plates only with liquid water, a molten core, a mass of 0.3 to 6 Earths and heat enough inside (geology.ts regimeOf); else it is one crust, its land broad swells and basins. As many big plates as its size makes (Earth’s 7), as many small ones: each the land nearest a point, its edges warped, turning its own way (the arrows). Frozen: they never move. Warm tones carry continents, blue ones are ocean floor.',
+  },
+  {
+    id: 'meet',
+    title: 'Where they meet',
+    how: 'Along each edge two plates push together or part, by how they move across it. Two continents pushed together raise the highest ranges and a plateau behind them; an ocean going under a continent, a cordillera on its coast and a trench offshore; two oceans, an arc of volcanic islands and a trench before it; parting, an ocean ridge, or a rift valley in a continent. Brighter where it raises or lowers the land more.',
+  },
+  {
+    id: 'crust',
+    title: 'Its continents',
+    how: 'Some plates carry continents, taken in a seeded order until they make the share of continental crust its age has grown (geology.ts continentShare). Their coasts are their own: a noise over the plates gives bays, peninsulas and islands of old crust out at sea, so they never follow the plates’ edges. The line: where crust is half continental.',
+  },
+  {
+    id: 'relief',
+    title: 'Its relief and volcanoes',
+    how: 'Its height before any water: continents some 300 m up, ocean floors deepening as they age away from the ridges where they were made (Parsons and Sclater); ranges where plates meet, as high as its gravity lets rock stand (9 km over its gravity, less once worn); old worn ranges across the continents; its hot spots’ volcanoes over all, by its inner heat, each with the older, lower ones its plate carried off (the rings). The line: where its sea will stand.',
+  },
+  {
+    id: 'sea',
+    title: 'Its sea',
+    how: 'Its water, as one even layer over it (geology.ts waterLayer: Earth’s some 2.6 km), fills the lowest of its land until it covers its share (seaShare). Every height from here on is over that sea.',
+  },
+  {
+    id: 'mountains',
+    title: 'Its mountains',
+    how: 'How mountainous each place is: its ranges where plates push, the shoulders of its rifts, its old worn ranges, its volcanoes. The 3D planet raises its crests by it, as high as its rock bears them.',
+  },
+  {
+    id: 'warmth',
+    title: 'Its warmth',
+    how: 'Its yearly mean warmth, by latitude and its axis’s tilt as its gate’s is worked out (environment.ts gateTemperature), cooler with height at its air’s lapse rate (geology.ts lapseRate). The chart: by latitude alone (the line), and over its land (the dots).',
+  },
+  {
+    id: 'rain',
+    title: 'Its rain',
+    how: 'Rain in belts by its spin and its size: wet where the air rises, at its equator and in the storms of its middle latitudes; dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines); little at its poles. Its total by its water and warmth. Inland less, the sea round each place counting more the nearer it is; less again behind what rises upwind, more on the slopes the wind climbs; then smoothed a little.',
+  },
+  {
+    id: 'biomes',
+    title: 'Its biomes',
+    how: 'The quick biomes the 3D planet draws (globeGlsl.ts groundAt), without the noise that breaks their borders: by the warmth, the rain and the summer’s warmth (the further from the equator, the more the seasons swing): ice, bare rock, tundra, taiga, woods, meadows, steppe, savanna, jungle, desert; the sea, frozen where its summer stays cold.',
+  },
+  {
+    id: 'gate',
+    title: 'Its gate',
+    how: 'Where the gate stands: at its own latitude (its sky is its 2D scene’s), where the map is as warm as its 2D scene has it and as rainy as its biome wants, on land and inland enough; turned any way round so that what its view faces is what its 2D scene shows: its ranges as high and as far (the dots: each range looked at three ways across the view), sea where the 2D has some.',
+  },
+];
+
+// ------------------------------------------------------------------------------------------ its maps' colours
+
+export type Rgb = readonly [number, number, number];
+/** A ramp: values and their colours, in order. */
+type Ramp = readonly (readonly [number, Rgb])[];
+const ramped = (ramp: Ramp, v: number, out: Uint8ClampedArray, o: number) => {
+  let k = 0;
+  while (k < ramp.length - 2 && v > ramp[k + 1]![0]) k++;
+  const [[a, ca], [b, cb]] = [ramp[k]!, ramp[k + 1]!];
+  const t = clamp((v - a) / (b - a || 1), 0, 1);
+  out[o] = ca[0] + (cb[0] - ca[0]) * t;
+  out[o + 1] = ca[1] + (cb[1] - ca[1]) * t;
+  out[o + 2] = ca[2] + (cb[2] - ca[2]) * t;
+};
+const put = (c: Rgb, out: Uint8ClampedArray, o: number, k = 1) => {
+  out[o] = c[0] * k;
+  out[o + 1] = c[1] * k;
+  out[o + 2] = c[2] * k;
+};
+
+const SEA_RAMP: Ramp = [
+  [-7000, [6, 14, 40]],
+  [-2500, [16, 44, 92]],
+  [-200, [40, 96, 146]],
+  [-0.01, [70, 132, 170]],
+  [0, [70, 112, 64]],
+  [400, [118, 146, 80]],
+  [1200, [168, 152, 100]],
+  [2600, [140, 110, 90]],
+  [4200, [196, 188, 182]],
+  [6000, [250, 250, 250]],
+];
+const WARMTH_RAMP: Ramp = [
+  [-50, [40, 24, 110]],
+  [-20, [56, 96, 196]],
+  [0, [218, 228, 238]],
+  [15, [238, 200, 96]],
+  [28, [216, 92, 44]],
+  [45, [110, 12, 20]],
+];
+/** Rain by its logarithm (m a year: 0.01 to 5). */
+const RAIN_RAMP: Ramp = [
+  [-2, [110, 70, 36]],
+  [-1, [196, 160, 100]],
+  [-0.5, [214, 204, 132]],
+  [0, [106, 170, 84]],
+  [0.35, [36, 124, 136]],
+  [0.7, [28, 52, 150]],
+];
+const CRUST_RAMP: Ramp = [
+  [0, [26, 40, 66]],
+  [0.5, [92, 96, 92]],
+  [1, [196, 164, 112]],
+];
+const MOUNTAIN_RAMP: Ramp = [
+  [-1, [16, 30, 48]],
+  [-0.01, [22, 40, 60]],
+  [0, [58, 66, 58]],
+  [0.25, [140, 122, 82]],
+  [0.6, [196, 140, 80]],
+  [1, [250, 240, 228]],
+];
+/** What two plates make where they meet (MEETINGS), their colours. */
+export const MEETING_COLOURS: readonly Rgb[] = [[0, 0, 0], [236, 128, 40], [222, 66, 58], [242, 204, 64], [150, 84, 200], [72, 176, 236], [70, 206, 126]];
+
+/** A plate's colour: warm tones carry continents, blue ones ocean floor; each its own. */
+export function plateColour(made: Made, k: number): Rgb {
+  const p = made.steps.plates[k];
+  if (!p) return [96, 96, 96];
+  const h = ((Math.imul(k + 1, 2654435761) >>> 0) % 1000) / 1000;
+  const [hue, s, l] = p.continent ? [18 + 44 * h, 0.42, 0.5 + 0.14 * ((k * 7) % 3) / 2] : [192 + 46 * h, 0.4, 0.3 + 0.12 * ((k * 5) % 3) / 2];
+  const f = (m: number) => {
+    const q = (m + hue / 30) % 12;
+    return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(q - 3, 9 - q, 1));
+  };
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+
+/** How one step's map is coloured: a pixel's colour the way d; where to draw a line (its sign changing), if anywhere. */
+export type Paint = { colour: (d: V3, out: Uint8ClampedArray, o: number) => void; line?: (d: V3) => number };
+
+export function paintOf(made: Made, step: StepId): Paint {
+  const { map, steps } = made;
+  const size = map.size;
+  const m = new Float32Array(CHANNELS);
+  const coast = (d: V3) => mapAt(map.cells, size, d, m)[0]!;
+  switch (step) {
+    case 'plates': {
+      const colours = steps.plates.map((_, k) => plateColour(made, k));
+      return {
+        colour: (d, out, o) => {
+          const c = cellOf(size, d);
+          // (Their edges darker.)
+          put(colours[steps.plate[c]!] ?? [96, 96, 96], out, o, steps.plates.length > 0 && steps.edge[c]! < 40 ? 0.55 : 1);
+        },
+      };
+    }
+    case 'meet':
+      return {
+        colour: (d, out, o) => {
+          const c = cellOf(size, d);
+          const base: Rgb = steps.crust[c]! > 0.5 ? [78, 74, 68] : [32, 38, 52];
+          const kind = steps.meet[c]!;
+          const k = kind === 0 ? 0 : Math.min(1, Math.abs(steps.shift[c]!) / 1400);
+          const to = MEETING_COLOURS[kind]!;
+          put([base[0] + (to[0] - base[0]) * k, base[1] + (to[1] - base[1]) * k, base[2] + (to[2] - base[2]) * k], out, o);
+        },
+      };
+    case 'crust':
+      return { colour: (d, out, o) => ramped(CRUST_RAMP, valueAt(steps.crust, size, d), out, o), line: (d) => valueAt(steps.crust, size, d) - 0.5 };
+    case 'relief': {
+      let [lo, hi] = [Infinity, -Infinity];
+      for (const v of steps.raw) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
+      const ramp: Ramp = [
+        [lo, [14, 14, 18]],
+        [lo + (hi - lo) * 0.45, [92, 82, 72]],
+        [lo + (hi - lo) * 0.75, [176, 164, 144]],
+        [hi, [252, 250, 246]],
+      ];
+      return { colour: (d, out, o) => ramped(ramp, valueAt(steps.raw, size, d), out, o), line: (d) => valueAt(steps.raw, size, d) - steps.level };
+    }
+    case 'sea':
+      return { colour: (d, out, o) => ramped(SEA_RAMP, mapAt(map.cells, size, d, m)[0]!, out, o), line: coast };
+    case 'mountains':
+      return {
+        colour: (d, out, o) => {
+          mapAt(map.cells, size, d, m);
+          ramped(MOUNTAIN_RAMP, m[0]! > 0 ? m[3]! : -1, out, o);
+        },
+        line: coast,
+      };
+    case 'warmth':
+      return { colour: (d, out, o) => ramped(WARMTH_RAMP, mapAt(map.cells, size, d, m)[1]!, out, o), line: coast };
+    case 'rain':
+      return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, mapAt(map.cells, size, d, m)[2]!)), out, o), line: coast };
+    default:
+      return {
+        colour: (d, out, o) => {
+          mapAt(map.cells, size, d, m);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, latOf(d))], out, o);
+        },
+      };
+  }
+}
+
+/** A key under a step's map: colours and what they are, or a ramp from one end to the other. */
+export type Legend = { swatches?: { colour: Rgb; label: string }[]; ramp?: { stops: Ramp; from: string; to: string; log?: boolean } };
+
+export function legendOf(made: Made, step: StepId): Legend | null {
+  switch (step) {
+    case 'plates':
+      return made.steps.plates.length ? { swatches: [{ colour: plateColour(made, made.steps.plates.findIndex((p) => p.continent)), label: 'carries a continent' }, { colour: plateColour(made, made.steps.plates.findIndex((p) => !p.continent)), label: 'ocean floor' }] } : null;
+    case 'meet':
+      return { swatches: MEETINGS.slice(1).map((label, i) => ({ colour: MEETING_COLOURS[i + 1]!, label })) };
+    case 'crust':
+      return { ramp: { stops: CRUST_RAMP, from: 'ocean floor', to: 'continent' } };
+    case 'relief': {
+      let [lo, hi] = [Infinity, -Infinity];
+      for (const v of made.steps.raw) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
+      return { ramp: { stops: [[0, [14, 14, 18]], [0.45, [92, 82, 72]], [0.75, [176, 164, 144]], [1, [252, 250, 246]]], from: metres(lo), to: metres(hi) } };
+    }
+    case 'sea':
+      return { ramp: { stops: SEA_RAMP, from: '7 km deep', to: '6 km up' } };
+    case 'mountains':
+      return { ramp: { stops: MOUNTAIN_RAMP.slice(2), from: 'flat', to: 'its highest ranges' } };
+    case 'warmth':
+      return { ramp: { stops: WARMTH_RAMP, from: '−50 °C', to: '45 °C' } };
+    case 'rain':
+      return { ramp: { stops: RAIN_RAMP, from: '1 cm a year', to: '5 m', log: true } };
+    case 'biomes':
+    case 'gate': {
+      const shares = biomeShares(made);
+      return { swatches: BIOMES.filter((b) => shares[b] > 0).map((b) => ({ colour: BIOME_COLOURS[b], label: `${b} ${percent(shares[b])}` })) };
+    }
+    default:
+      return null;
+  }
+}
+
+/** How much of its land (of its sea, for the sea and its ice) each biome covers, 0 to 1. */
+export function biomeShares(made: Made): Record<QuickBiome, number> {
+  const shares = Object.fromEntries(BIOMES.map((b) => [b, 0])) as Record<QuickBiome, number>;
+  let [land, sea] = [0, 0];
+  const { cells } = made.map;
+  for (let c = 0; c < made.ways.length; c++) {
+    const b = biomeAt(cells[c * CHANNELS]!, cells[c * CHANNELS + 1]!, cells[c * CHANNELS + 2]!, latOf(made.ways[c]!));
+    shares[b] += made.areas[c]!;
+    if (b === 'sea' || b === 'sea ice') sea += made.areas[c]!;
+    else land += made.areas[c]!;
+  }
+  for (const b of BIOMES) shares[b] /= b === 'sea' || b === 'sea ice' ? sea || 1 : land || 1;
+  return shares;
+}
+
+// ------------------------------------------------------------------------------------------ what is under the pointer
+
+/** What the map holds the way d, in words. */
+export function readout(made: Made, d: V3): { label: string; value: string }[] {
+  const { map, steps } = made;
+  const m = mapAt(map.cells, map.size, d);
+  const c = cellOf(map.size, d);
+  const [lat, lon] = [latOf(d), lonOf(d)];
+  const rows = [
+    { label: 'Where', value: `${Math.abs(lat).toFixed(1)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(1)}° ${lon >= 0 ? 'E' : 'W'}` },
+    { label: 'Height', value: m[0]! > 0 ? `${metres(m[0]!)} over the sea` : `${metres(-m[0]!)} under the sea` },
+    { label: 'Before the sea', value: metres(valueAt(steps.raw, map.size, d)) },
+  ];
+  if (steps.plates.length) {
+    const p = steps.plates[steps.plate[c]!]!;
+    const push = steps.push[c]!;
+    rows.push(
+      { label: 'Plate', value: `${steps.plate[c]! + 1}, ${p.major ? 'a big one' : 'a small one'}, ${p.continent ? 'carrying a continent' : 'ocean floor'}` },
+      { label: 'Its edge', value: `${Math.round(steps.edge[c]!).toLocaleString('en')} km off, with plate ${steps.next[c]! + 1}: ${push > 0.05 ? 'pushing together' : push < -0.05 ? 'parting' : 'sliding by'}` },
+      ...(steps.meet[c]! && Math.abs(steps.shift[c]!) > 50 ? [{ label: 'There', value: `${MEETINGS[steps.meet[c]!]}, ${steps.shift[c]! > 0 ? 'raised' : 'lowered'} ${metres(Math.abs(steps.shift[c]!))}` }] : []),
+      { label: 'Crust', value: `${percent(steps.crust[c]!)} continental` },
+    );
+  }
+  rows.push(
+    { label: 'Mountains', value: percent(m[3]!) },
+    { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C over the year` },
+    { label: 'Rain', value: rainWords(m[2]!) },
+    { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, lat) },
+  );
+  return rows;
+}
+
+// ------------------------------------------------------------------------------------------ the numbers that made it
+
+export type Row = { label: string; value: string };
+const metres = (v: number) => `${Math.round(v).toLocaleString('en')} m`;
+const percent = (v: number) => `${Math.round(v * 100)} %`;
+const rainWords = (v: number) => (v < 0.1 ? `${Math.round(v * 1000)} mm a year` : `${v.toFixed(2)} m a year`);
+
+/** Shares of its surface: over the sea, mountainous. */
+function shares(made: Made): { land: number; mountains: number; highest: number; deepest: number } {
+  const { cells } = made.map;
+  let [land, mountains, all, highest, deepest] = [0, 0, 0, -Infinity, Infinity];
+  for (let c = 0; c < made.ways.length; c++) {
+    const [h, a] = [cells[c * CHANNELS]!, made.areas[c]!];
+    all += a;
+    if (h > 0) land += a;
+    if (h > 0 && cells[c * CHANNELS + 3]! > 0.3) mountains += a;
+    [highest, deepest] = [Math.max(highest, h), Math.min(deepest, h)];
+  }
+  return { land: land / all, mountains: mountains / (land || 1), highest, deepest };
+}
+
+/** Its land's mean of a channel by latitude: bands of so many degrees, from the south pole; NaN where it has no land. */
+export function overLand(made: Made, channel: number, band = 5): number[] {
+  const [sums, weights] = [new Float64Array(180 / band), new Float64Array(180 / band)];
+  const { cells } = made.map;
+  for (let c = 0; c < made.ways.length; c++) {
+    if (cells[c * CHANNELS]! <= 0) continue;
+    const k = Math.min(sums.length - 1, Math.floor((latOf(made.ways[c]!) + 90) / band));
+    sums[k] = sums[k]! + cells[c * CHANNELS + channel]! * made.areas[c]!;
+    weights[k] = weights[k]! + made.areas[c]!;
+  }
+  return Array.from(sums, (s, k) => (weights[k]! > 0 ? s / weights[k]! : NaN));
+}
+
+/** The numbers behind a step, in words (the star system's and the body's own are the planet info's, planetDetails.ts: SystemViewer shows them too). */
+export function rowsOf(made: Made, step: StepId): Row[] {
+  const { env, seed, body, map, steps, system } = made;
+  const land = map.land;
+  const age = system.star.age;
+  switch (step) {
+    case 'system':
+      return [
+        { label: 'Its sun’s age', value: `${age.toFixed(2)} billion years: what its world has had to grow` },
+        { label: 'Its axis', value: `Tilted ${Math.round(system.orbit.tilt)}°${system.orbit.locked ? ', its face locked towards its sun' : ''}` },
+        { label: 'Mean warmth', value: `${Math.round(surfaceTemperature(env))} °C, from the light it gets and its air` },
+      ];
+    case 'body':
+      return [
+        { label: 'Its iron', value: `${percent(body.iron)} of its mass, its core ${body.core}` },
+        { label: 'Density', value: `${body.density.toFixed(2)} g/cm³` },
+        { label: 'Mass', value: `× ${body.mass.toFixed(2)} Earth` },
+        { label: 'Escape speed', value: `${body.escape.toFixed(1)} km/s` },
+        { label: 'Its air thins', value: body.scaleHeight > 0 ? `by e every ${body.scaleHeight.toFixed(1)} km up` : 'No air' },
+      ];
+    case 'plates': {
+      const wet = hasWater(env);
+      const rocks = ROCKS.filter((r) => rockPossible(r, body.regime, wet, env.atmosphere.pressure, env.biome));
+      const heat = innerHeat(body.gravity, age, 0) / EARTH_HEAT;
+      const rows: Row[] = [
+        { label: 'Its inner heat', value: `× ${heat.toFixed(2)} Earth’s, by its gravity and its age${system.orbit.tides > 0 ? `, and its star’s tides` : ''}` },
+        { label: 'Liquid water', value: wet ? 'Yes' : 'None' },
+        { label: 'Its crust', value: REGIME_WORDS[body.regime] },
+        { label: 'Rocks it can make', value: rocks.map((r) => ROCK_LABELS[r].toLowerCase()).join(', ') },
+        { label: 'Its bedrock', value: `${ROCK_LABELS[rockOf(env, seed)]} (its 2D scene’s)` },
+      ];
+      if (steps.plates.length) {
+        const majors = steps.plates.filter((p) => p.major).length;
+        rows.push({ label: 'Plates', value: `${majors} big, ${steps.plates.length - majors} small; ${steps.plates.filter((p) => p.continent).length} carrying continents` });
+      }
+      return rows;
+    }
+    case 'meet': {
+      if (!steps.plates.length) return [{ label: 'Plates', value: 'None: nowhere for them to meet' }];
+      const along = new Float64Array(MEETINGS.length);
+      let all = 0;
+      for (let c = 0; c < made.ways.length; c++) {
+        if (steps.edge[c]! > 150) continue;
+        all += made.areas[c]!;
+        const k = steps.push[c]! > 0.05 ? 1 : steps.push[c]! < -0.05 ? 2 : 0;
+        along[k] = along[k]! + made.areas[c]!;
+      }
+      return [
+        { label: 'Its plates’ edges', value: `${percent(along[1]! / all)} pushing together, ${percent(along[2]! / all)} parting, the rest sliding by` },
+        { label: 'Ranges stand', value: `up to ${metres(land.peak)} (${metres(peakHeight(body.gravity) * 1000)} over its gravity, ${land.young ? 'young, still rising' : 'old and worn'})` },
+        { label: 'Its ocean floors', value: `${metres(land.abyss - 2000)} deep at their ridges, ${metres(land.abyss)} where they are oldest` },
+      ];
+    }
+    case 'crust': {
+      if (!steps.plates.length) return [{ label: 'Continents', value: 'None: one crust, the whole world over' }];
+      let [cont, all] = [0, 0];
+      for (let c = 0; c < made.ways.length; c++) {
+        all += made.areas[c]!;
+        if (steps.crust[c]! > 0.5) cont += made.areas[c]!;
+      }
+      return [
+        { label: 'Continental crust', value: `${percent(steps.continents)} grown in ${age.toFixed(1)} billion years; ${percent(cont / all)} on its map` },
+        { label: 'Its continents stand', value: 'some 300 m over its ocean floors’ shelves, 4 km and more over their depths' },
+      ];
+    }
+    case 'relief': {
+      const chains = new Set(steps.peaks.map((p) => p.chain)).size;
+      const highest = steps.peaks.reduce((a, p) => Math.max(a, p.high), 0);
+      return [
+        { label: 'Hot spots', value: steps.peaks.length ? `${chains}, ${steps.peaks.length} volcanoes in their chains` : 'None' },
+        { label: 'Its volcanoes', value: `up to ${metres(highest)} (${metres(land.shield)} for its gravity)` },
+        { label: 'Its sea will stand', value: `at ${metres(steps.level)} in these heights` },
+      ];
+    }
+    case 'sea': {
+      const s = shares(made);
+      return [
+        { label: 'Its water', value: `${waterLayer(env, seed, body.regime, body.gravity).toFixed(2)} km deep if spread over it` },
+        { label: 'Its sea', value: `${percent(land.sea)} of its surface wanted, ${percent(1 - s.land)} on its map` },
+        { label: 'Highest', value: `${metres(s.highest)} over the sea` },
+        { label: 'Deepest', value: `${metres(-s.deepest)} under it` },
+      ];
+    }
+    case 'mountains': {
+      const s = shares(made);
+      return [
+        { label: 'Mountainous', value: `${percent(s.mountains)} of its land` },
+        { label: 'Its ranges', value: land.young ? 'young and sharp' : 'old and worn' },
+      ];
+    }
+    case 'warmth': {
+      const s = shares(made);
+      return [
+        { label: 'At its equator', value: `${steps.warmthAt(0).toFixed(1)} °C` },
+        { label: 'At its poles', value: `${steps.warmthAt(90).toFixed(1)} °C (north), ${steps.warmthAt(-90).toFixed(1)} °C (south)` },
+        { label: 'Its axis', value: `tilted ${Math.round(system.orbit.tilt)}°` },
+        { label: 'Cooler with height', value: `${land.lapse.toFixed(1)} °C a km up` },
+        { label: 'On its highest', value: `${(steps.warmthAt(0) - (land.lapse * s.highest) / 1000).toFixed(0)} °C, were it at the equator` },
+      ];
+    }
+    case 'rain':
+      return [
+        { label: 'Its tropics end', value: `${steps.tropics.toFixed(0)}° from the equator (its day ${body.dayHours.toFixed(1)} h, its size × ${body.radius.toFixed(2)} Earth)` },
+        { label: 'Its storm belt', value: `about ${(steps.tropics + 22).toFixed(0)}°` },
+        { label: 'At its equator', value: rainWords(steps.rainAt(0)) },
+        { label: 'At the tropics’ edge', value: rainWords(steps.rainAt(steps.tropics - 3)) },
+      ];
+    case 'biomes':
+      return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
+    case 'gate': {
+      const { up, ahead, side } = viewOf(made);
+      const m = mapAt(map.cells, map.size, up);
+      const bearing = bearingOf(up, ahead);
+      const rows: Row[] = [
+        { label: 'Where', value: `${Math.abs(env.day.latitude).toFixed(1)}° ${env.day.latitude >= 0 ? 'N' : 'S'}, ${Math.abs(lonOf(up)).toFixed(1)}° ${lonOf(up) >= 0 ? 'E' : 'W'}` },
+        { label: 'Its view looks', value: `${compass(bearing)} (${Math.round(bearing)}°)` },
+        { label: 'Height', value: `${metres(made.place.above)} over the sea` },
+        { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C here; its 2D scene’s ${map.gateWarmth.toFixed(1)} °C` },
+        { label: 'Rain', value: `${rainWords(m[2]!)} (fits ${BIOME_LABELS[env.biome].toLowerCase()} ${biomeFit(env.biome, map.gateWarmth, m[2]!) > -0.5 ? 'well' : 'poorly'})` },
+        { label: 'Biome here', value: `${biomeAt(m[0]!, m[1]!, m[2]!, env.day.latitude)}; its 2D scene’s ${BIOME_LABELS[env.biome].toLowerCase()}` },
+      ];
+      for (const range of made.scene) {
+        const seen = seenAhead(map, { up, ahead, side, above: made.place.above }, range.distance, made.crests);
+        rows.push({ label: `${range.form}, ${Math.round(range.distance)} km`, value: `${metres(range.elevation * 1000)} up in its 2D scene, ${metres(Math.max(-300, seen.most))} here${seen.sea ? `, ${seen.sea} of 3 at sea` : ''}` });
+      }
+      return rows;
+    }
+  }
+}
+
+/** Where the gate's view looks at each range of its 2D scene: three ways across it (as placeGate does), for the map's dots. */
+export function viewDots(made: Made): { at: V3; sea: boolean }[] {
+  const { up, ahead, side } = viewOf(made);
+  const r = made.map.radiusKm;
+  const dots: { at: V3; sea: boolean }[] = [];
+  for (const range of made.scene)
+    for (const a of [-0.3, 0, 0.3]) {
+      const far = Math.max(20, range.distance) / r;
+      const at = unit(up.map((c, m) => c + (ahead[m]! * Math.cos(a) + side[m]! * Math.sin(a)) * far) as unknown as V3);
+      dots.push({ at, sea: mapAt(made.map.cells, made.map.size, aside(at, r))[0]! <= 0 });
+    }
+  return dots;
+}

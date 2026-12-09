@@ -111,7 +111,8 @@ vec3 dayAt(float sun) {
 }
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
 // sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there and its rain, ice, tundra, taiga, woods and meadows, steppe,
-// savanna, jungle, desert; bare rock and snow up its mountains. The gate's country as the far land has it.
+// savanna, jungle, desert; bare rock and snow up its mountains. The gate's country as the far land has it. (The star system viewer names them by these same thresholds,
+// src/tuner/system/made.ts biomeAt: a change to one is a change to the other.)
 vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m) {
   float wild = 1.0 - home;
   float sea = 1.0 - smoothstep(-1.0, 1.0, (high - u_land.x) / (4.0 + 0.05 * px));

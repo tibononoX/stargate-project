@@ -132,6 +132,9 @@ trial's world), half a second on the page as it opens (a worker later). Nothing 
 - **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`: its
   coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
   a little rise in a clearing. The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground, none under its sea or over 700 m above the gate.
+- **Each step seen** (the owner, 2026-12-09: "a star system viewer ... so I can visualize each things that made the planet"): the star system viewer (/tools/system, src/tuner/system/) shows any
+  seed's planet as it is made, its star system, its body, its plates, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain, its biomes, its
+  gate and what its view looks at; flat or as a globe, what is under the pointer, the numbers behind each step (`globeMap.ts` `globeSteps`: what the map was made of).
 - **The gate placed** (TERRAIN_RULES section 0; `placeGate`): at its latitude, on land, as warm as its 2D scene has it, as rainy as its biome wants, inland, its view turned any way round to
   face what its 2D scene shows (its ranges as high, as far; sea where the 2D has some); its sky turned with it (world.ts `faceTo`).
 - **Its cost** on the owner's card at 1920 x 1080: on the ground as before (1.7 ms); 2.5 ms at 3 km, 5.6 at 40 km (was 2.2 and 4.3): the map read a little aside, its uplands; 144 frames a second

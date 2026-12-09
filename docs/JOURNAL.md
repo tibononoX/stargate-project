@@ -105,3 +105,6 @@ The details are in the plans beside this file and in the commits.
   meet, continents with their own coasts, hot-spot volcanoes, seas filled from the world's water, rain belts and rain shadows. Its biomes (ice, tundra,
   taiga, forest, steppe, savanna, jungle, desert) follow the warmth and the rain. The trial's hand-made land is gone; the gate stands on the planet's own
   ground, placed where it is as warm as its 2D scene and facing what that scene shows.
+- **Star system viewer**, a new tool on the hub: any seed's planet, step by step as it is made, from its stars to its gate: its body cut in two, its plates
+  and how they move, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain, its biomes, and what the gate's
+  view looks at. Each map flat or as a globe to turn, what is under the pointer, and the numbers that made it.

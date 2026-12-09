@@ -1,0 +1,235 @@
+/* The star system viewer (SystemViewer.tsx): its steps on the left, the step shown in the middle, what made it on the right. The game's dark panels,
+   its orange, Exo 2. */
+.sv {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 340px;
+  background: rgb(14, 15, 18);
+  color: rgb(220, 216, 210);
+  font: 13px/1.4 'Exo 2', Arial, Helvetica, sans-serif;
+}
+.sv h1 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+  color: rgb(255, 160, 40);
+}
+.sv h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(255, 160, 40);
+}
+.sv h3 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(240, 200, 150);
+}
+.sv button {
+  font: inherit;
+  color: inherit;
+  background: rgb(40, 42, 48);
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.sv button:hover:not(:disabled) {
+  border-color: rgb(255, 160, 40);
+}
+.sv button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sv button[aria-pressed='true'] {
+  background: rgb(110, 62, 16);
+  border-color: rgb(255, 160, 40);
+}
+.sv-steps,
+.sv-about {
+  overflow: auto;
+  padding: 14px;
+  background: rgb(24, 25, 30);
+}
+.sv-steps {
+  border-right: 1px solid rgb(48, 50, 58);
+}
+.sv-about {
+  border-left: 1px solid rgb(48, 50, 58);
+}
+.sv-seed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.sv-seed label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.sv-seed input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: rgb(12, 12, 14);
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.sv-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sv-steps li + li {
+  margin-top: 3px;
+}
+.sv-steps ol button {
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+}
+.sv-steps ol button span {
+  display: inline-block;
+  width: 1.6em;
+  color: rgb(160, 150, 140);
+}
+.sv-note,
+.sv-hint {
+  margin-top: 12px;
+  color: rgb(140, 138, 134);
+  font-size: 12px;
+}
+.sv-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  overflow: hidden;
+}
+.sv-wait {
+  color: rgb(160, 156, 150);
+}
+.sv-map-box {
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  min-height: 0;
+}
+.sv-body {
+  width: 100%;
+  height: 100%;
+}
+.sv-canvas {
+  position: relative;
+  flex: none;
+}
+.sv-flat {
+  width: min(100%, (100vh - 120px) * 2);
+  aspect-ratio: 2 / 1;
+}
+.sv-globe {
+  height: min(100vh - 120px, 100%);
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+}
+.sv-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sv-canvas canvas + canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.sv-canvas canvas + canvas:active {
+  cursor: grabbing;
+}
+.sv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+}
+.sv-views {
+  display: flex;
+  gap: 4px;
+}
+.sv-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.sv-key i,
+.sv-ramp i {
+  display: inline-block;
+  vertical-align: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.sv-ramp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.sv-ramp i {
+  width: 220px;
+}
+.sv-under {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  margin: 0;
+  padding: 8px 10px;
+  max-width: 300px;
+  background: rgba(10, 10, 12, 0.82);
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.sv-under div,
+.sv-rows div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 8px;
+}
+.sv-under dt,
+.sv-rows dt {
+  color: rgb(160, 156, 150);
+}
+.sv-under dd,
+.sv-rows dd {
+  margin: 0;
+}
+.sv-rows {
+  margin: 10px 0 0;
+}
+.sv-rows div + div {
+  margin-top: 3px;
+}
+.sv-about p {
+  margin: 0 0 6px;
+}
+.sv-chart {
+  width: 100%;
+  margin-top: 10px;
+}

@@ -2,9 +2,8 @@
 // lies on the sphere, where the flying eye is on it, its seas, climates and mountains, its air. In metres; the planet's own directions are the land's at the gate (x right,
 // y up, z towards the viewer), its middle straight under the gate. Its land is its map's (globeMap.ts: its plates, seas and climates from its own data), the gate
 // placed on it where it looks as its 2D scene does; near the gate, the trial's own land. What the shaders do of it is globeGlsl.ts's. Pure.
-import { starSystem, surfaceTemperature } from '@stargate/shared';
-import { buildTerrain } from '../../lib/terrain.ts';
-import { aside, globeMap, mapAt, onMap, placeGate, toMap, type GatePlace, type GlobeMap } from './globeMap.ts';
+import { starSystem } from '@stargate/shared';
+import { aside, gateOn, globeMap, mapAt, onMap, toMap, type GatePlace, type GlobeMap } from './globeMap.ts';
 import { farHeight, planetLand } from './land.ts';
 import { ENV, BODY, SEED } from './planet.ts';
 
@@ -119,8 +118,7 @@ let made: Planet | null = null;
 export function planet(): Planet {
   if (made) return made;
   const map = globeMap(ENV, SEED, BODY, starSystem(ENV, SEED).star.age);
-  const scene = buildTerrain({ seed: SEED, environment: ENV, width: 1920, height: 1080, viewportWidth: 1920, temperature: surfaceTemperature(ENV), gravity: BODY.gravity }).ranges;
-  const place = placeGate(map, ENV, scene, map.land.peak * 0.4);
+  const { place } = gateOn(map, ENV, SEED, BODY);
   const turn = toMap(place, ENV.day.latitude);
   const s = ENV.day.latitude < 0 ? -1 : 1;
   // (Its ranges' crests in shares of the trial's, land.ts farHeight's 2,500 m: as high as its rock bears them, geology.ts peakHeight.)

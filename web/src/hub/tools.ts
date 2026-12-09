@@ -28,6 +28,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     title: 'Explore',
     tools: [
       { path: '/viewer', name: 'Scene viewer', about: 'Any planet or seed, at any hour, season and weather.', glyph: 'd' },
+      { path: '/tools/system', name: 'Star system viewer', about: "A seed's planet step by step as it is made: its stars and orbit, its body, its plates, continents, sea, warmth, rain, biomes and gate.", glyph: 'T', open: () => import('../tuner/system/systemMain.tsx') },
       { path: '/galaxyexplorer', name: 'Galaxy explorer', about: 'The gates, their addresses, and who held what in each era.', glyph: 'L' },
       { path: '/tools/biomes', name: 'Biome explorer', about: 'Every biome and its looks, on real worlds, one by one or all at once.', glyph: 'a', open: () => import('../tuner/Land.tsx') },
       { path: '/tools/skies', name: 'Skies', about: 'Dozens of real skies at once, each with its own weather.', glyph: 'M', open: () => import('../tuner/skies.ts') },

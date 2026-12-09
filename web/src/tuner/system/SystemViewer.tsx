@@ -1,0 +1,459 @@
+// The star system viewer (web/system.html via systemMain.tsx; on the hub at /tools/system; the owner's request, 2026-12-09: "a star system viewer ... so
+// I can visualize each things that made the planet"): a seed's planet, step by step as it is made (made.ts): its star system (the game's own map,
+// features/StarMap.tsx), its body, its plates, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain,
+// its biomes, its gate; each map flat or a globe turned by hand, what is under the pointer, the numbers that made it. ?seed=3000&step=plates&view=globe.
+// Nothing is kept in the browser.
+import { seededAddress } from '@stargate/shared';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import '../../app.css';
+import { StarMap } from '../../features/StarMap.tsx';
+import type { Planet } from '../../lib/api.ts';
+import { onBeat } from '../../lib/frameClock.ts';
+import { planetDetails } from '../../lib/planetDetails.ts';
+import type { V3 } from '../camera/globeMap.ts';
+import { BodyCut } from './Body.tsx';
+import { meridian, parallel, paint, pieces, pixelOf, wayAt, globeRadius, type View } from './draw.ts';
+import { cellOf, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewDots, viewOf, wayOf, type Legend, type Made, type StepId } from './made.ts';
+import './system.css';
+
+const asked = new URLSearchParams(location.search);
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** The 3D planet's world (camera/planet.ts). */
+const THE_3D_WORLD = 3000;
+const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
+const firstStep = (STEPS.find((s) => s.id === asked.get('step'))?.id ?? 'system') as StepId;
+
+/** The game's planet info (planetDetails.ts) wants a planet: this seed's, as a new one would be. */
+function planetOf(made: Made): Planet {
+  const { address, poo } = seededAddress(made.seed);
+  return {
+    id: 0,
+    name: `Seed ${made.seed}`,
+    seed: made.seed,
+    colors: { front: '', mid: '', sky: '' },
+    address,
+    poo,
+    dialMode: 'dhd',
+    hasIris: false,
+    alarm: false,
+    environment: made.env,
+    environmentChosen: false,
+    privateIris: false,
+    lore: null,
+    gone: false,
+    hidden: false,
+    about: null,
+    goneWhy: null,
+  };
+}
+
+export function SystemViewer() {
+  const [seed, setSeed] = useState(() => Math.max(1, Math.round(Number(asked.get('seed') ?? THE_3D_WORLD)) || THE_3D_WORLD));
+  const [typed, setTyped] = useState(String(seed));
+  const [made, setMade] = useState<Made | null>(null);
+  const [step, setStep] = useState<StepId>(firstStep);
+  const [view, setView] = useState<View>(asked.get('view') === 'globe' ? { kind: 'globe', lat: 0, lon: 0 } : { kind: 'flat', lon: 0 });
+  const [under, setUnder] = useState<{ label: string; value: string }[] | null>(null);
+
+  useEffect(() => {
+    setMade(null);
+    // (A second's work on the page's thread: after the page has said so.)
+    const t = setTimeout(() => {
+      const next = madeOf(seed);
+      setMade(next);
+      // Its gate in the middle of its map.
+      const at = viewOf(next).up;
+      setView((v) => (v.kind === 'flat' ? { kind: 'flat', lon: Math.round(lonOf(at)) } : { kind: 'globe', lat: Math.round(latOf(at)), lon: Math.round(lonOf(at)) }));
+    }, 30);
+    return () => clearTimeout(t);
+  }, [seed]);
+  useEffect(() => {
+    const q = new URLSearchParams({ seed: String(seed), step, ...(view.kind === 'globe' ? { view: 'globe' } : {}) });
+    history.replaceState(null, '', `${location.pathname}?${q}`);
+  }, [seed, step, view.kind]);
+
+  const go = (next: number) => {
+    const s = Math.max(1, Math.min(2 ** 31 - 1, Math.round(next) || 1));
+    setSeed(s);
+    setTyped(String(s));
+  };
+  const info = useMemo(() => (made ? planetDetails(planetOf(made), Date.now()) : []), [made]);
+  const now = STEPS.find((s) => s.id === step)!;
+  // (Not again as the map is turned: the biomes' key adds up the whole map.)
+  const rows = useMemo(() => (made ? rowsOf(made, step) : []), [made, step]);
+  const legend = useMemo(() => (made ? legendOf(made, step) : null), [made, step]);
+  const sections = info.filter((s) => (step === 'system' ? s.title === 'About' || s.title === 'Star system' : step === 'body' ? s.title === 'The world' || s.title === 'Atmosphere' : false));
+
+  return (
+    <div className="sv">
+      <nav className="sv-steps" aria-label="What made the planet">
+        <h1>Star system viewer</h1>
+        <form
+          className="sv-seed"
+          onSubmit={(e) => {
+            e.preventDefault();
+            go(Number(typed));
+          }}
+        >
+          <label>
+            Seed <input type="number" min={1} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </label>
+          <button type="submit">Show</button>
+          <button type="button" onClick={() => go(Math.floor(Math.random() * 2_000_000_000) + 1)} title="Another seed, at random">
+            Another
+          </button>
+          <button type="button" onClick={() => go(THE_3D_WORLD)} disabled={seed === THE_3D_WORLD} title="The world of Play in 3D">
+            The 3D world
+          </button>
+        </form>
+        <ol>
+          {STEPS.map((s, i) => (
+            <li key={s.id}>
+              <button type="button" aria-pressed={s.id === step} onClick={() => setStep(s.id)}>
+                <span>{i + 1}</span> {s.title}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p className="sv-note">Each step as the game and the 3D planet make it, from the seed alone: nothing here is kept.</p>
+      </nav>
+
+      <main className="sv-stage">
+        {!made ? (
+          <p className="sv-wait">Making seed {seed}…</p>
+        ) : step === 'system' ? (
+          <div className="sv-map-box">
+            <StarMap env={made.env} seed={made.seed} name={`Seed ${made.seed}`} place="stage" />
+          </div>
+        ) : step === 'body' ? (
+          <BodyCut body={made.body} pressure={made.env.atmosphere.pressure} />
+        ) : (
+          <>
+            <MapCanvas made={made} step={step} view={view} onView={setView} onUnder={setUnder} />
+            <div className="sv-bar">
+              <div className="sv-views" role="group" aria-label="How the map is laid out">
+                <button type="button" aria-pressed={view.kind === 'flat'} onClick={() => setView({ kind: 'flat', lon: view.lon })}>
+                  Flat
+                </button>
+                <button type="button" aria-pressed={view.kind === 'globe' && (view.zoom ?? 1) === 1} onClick={() => setView({ kind: 'globe', lat: view.kind === 'globe' ? view.lat : Math.round(made.env.day.latitude), lon: view.lon })}>
+                  Globe
+                </button>
+                <button type="button" aria-pressed={view.kind === 'globe' && (view.zoom ?? 1) > 1} onClick={() => setView({ kind: 'globe', lat: latOf(viewOf(made).up), lon: lonOf(viewOf(made).up), zoom: made.map.radiusKm / 70 })} title="Some 70 km round the gate, as its map has it: the wheel goes nearer or further">
+                  The gate up close
+                </button>
+              </div>
+              <Key legend={legend} />
+            </div>
+            {under && (
+              <dl className="sv-under">
+                {under.map((r) => (
+                  <div key={r.label}>
+                    <dt>{r.label}</dt>
+                    <dd>{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </>
+        )}
+      </main>
+
+      <aside className="sv-about">
+        <h2>{now.title}</h2>
+        <p>{now.how}</p>
+        {made && (
+          <>
+            <Rows rows={rows} />
+            {step === 'warmth' && <LatChart made={made} line={made.steps.warmthAt} dots={overLand(made, 1)} unit="°C" />}
+            {step === 'rain' && <LatChart made={made} line={made.steps.rainAt} dots={overLand(made, 2)} unit="m a year" floor={0} />}
+            {sections.map((s) => (
+              <section key={s.title}>
+                <h3>{s.title === 'About' ? 'The planet in words' : s.title}</h3>
+                {s.text?.map((t, i) => (
+                  <p key={i}>{t}</p>
+                ))}
+                <Rows rows={s.rows} />
+              </section>
+            ))}
+            {MAPS.has(step) && <p className="sv-hint">Drag to turn it; point at a place for what is there.</p>}
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function Rows({ rows }: { rows: readonly { label: string; value: string }[] }) {
+  if (!rows.length) return null;
+  return (
+    <dl className="sv-rows">
+      {rows.map((r, i) => (
+        <div key={i}>
+          <dt>{r.label}</dt>
+          <dd>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const rgb = (c: readonly number[]) => `rgb(${Math.round(c[0]!)}, ${Math.round(c[1]!)}, ${Math.round(c[2]!)})`;
+
+function Key({ legend }: { legend: Legend | null }) {
+  if (!legend) return null;
+  if (legend.swatches)
+    return (
+      <ul className="sv-key">
+        {legend.swatches.map((s) => (
+          <li key={s.label}>
+            <i style={{ background: rgb(s.colour) }} /> {s.label}
+          </li>
+        ))}
+      </ul>
+    );
+  const { stops, from, to } = legend.ramp!;
+  const [a, b] = [stops[0]![0], stops[stops.length - 1]![0]];
+  const gradient = `linear-gradient(to right, ${stops.map(([v, c]) => `${rgb(c)} ${(((v - a) / (b - a)) * 100).toFixed(1)}%`).join(', ')})`;
+  return (
+    <div className="sv-ramp">
+      <span>{from}</span>
+      <i style={{ background: gradient }} />
+      <span>{to}</span>
+    </div>
+  );
+}
+
+/** A value by latitude, from the south pole to the north: the line by latitude alone, the dots over its land. */
+function LatChart({ made, line, dots, unit, floor }: { made: Made; line: (lat: number) => number; dots: number[]; unit: string; floor?: number }) {
+  const [w, h, pad] = [300, 150, 26];
+  const values = [...Array.from({ length: 91 }, (_, i) => line(-90 + i * 2)), ...dots.filter((v) => !Number.isNaN(v))];
+  const lo = floor ?? Math.floor(Math.min(...values) / 10) * 10;
+  const hi = Math.max(lo + 1, Math.ceil(Math.max(...values) * (floor === undefined ? 0.1 : 1)) / (floor === undefined ? 0.1 : 1));
+  const x = (lat: number) => pad + ((lat + 90) / 180) * (w - pad - 6);
+  const y = (v: number) => h - 18 - ((v - lo) / (hi - lo)) * (h - 30);
+  const band = 180 / dots.length;
+  const tropics = made.steps.tropics;
+  return (
+    <svg className="sv-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`By latitude, ${unit}`}>
+      {[-tropics, tropics].map((t) => (
+        <line key={t} x1={x(t)} x2={x(t)} y1={8} y2={h - 18} stroke="rgba(255,255,255,0.25)" strokeDasharray="3 3" />
+      ))}
+      <line x1={pad} x2={w - 6} y1={h - 18} y2={h - 18} stroke="rgba(255,255,255,0.3)" />
+      <polyline fill="none" stroke="rgb(240, 150, 60)" strokeWidth="1.6" points={Array.from({ length: 91 }, (_, i) => `${x(-90 + i * 2).toFixed(1)},${y(line(-90 + i * 2)).toFixed(1)}`).join(' ')} />
+      {dots.map((v, k) => (Number.isNaN(v) ? null : <circle key={k} cx={x(-90 + (k + 0.5) * band)} cy={y(v)} r="2.2" fill="rgb(140, 200, 255)" />))}
+      {[-90, -45, 0, 45, 90].map((lat) => (
+        <text key={lat} x={x(lat)} y={h - 4} fill="rgb(150,150,150)" fontSize="10" textAnchor="middle">
+          {lat === 0 ? '0°' : `${Math.abs(lat)}° ${lat > 0 ? 'N' : 'S'}`}
+        </text>
+      ))}
+      <text x={2} y={y(hi) + 4} fill="rgb(150,150,150)" fontSize="10">
+        {+hi.toFixed(1)}
+      </text>
+      <text x={2} y={y(lo) + 4} fill="rgb(150,150,150)" fontSize="10">
+        {+lo.toFixed(1)}
+      </text>
+      <text x={w - 6} y={12} fill="rgb(150,150,150)" fontSize="10" textAnchor="end">
+        {unit}
+      </text>
+    </svg>
+  );
+}
+
+/** How big the map's picture is, pixels: flat; a globe's side, and while it is turned. */
+const FLAT = [1024, 512] as const;
+const GLOBE = 760;
+const GLOBE_TURNING = 380;
+
+function MapCanvas({ made, step, view, onView, onUnder }: { made: Made; step: StepId; view: View; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void }) {
+  const base = useRef<HTMLCanvasElement>(null);
+  const over = useRef<HTMLCanvasElement>(null);
+  const colours = useMemo(() => paintOf(made, step), [made, step]);
+  const live = useRef({ made, step, view, colours, dirty: true, turning: false });
+  // (Drawn again only when what it shows changes: not as the pointer moves over it.)
+  const l = live.current;
+  if (l.made !== made || l.step !== step || l.view !== view || l.colours !== colours) live.current = { ...l, made, step, view, colours, dirty: true };
+  const drag = useRef<{ x: number; y: number; view: View } | null>(null);
+  const settle = useRef(0);
+  // (A moment after the globe is turned or the wheel stops, drawn again at its full size.)
+  const settled = () => {
+    clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      live.current.turning = false;
+      live.current.dirty = true;
+    }, 150);
+  };
+
+  useEffect(
+    () =>
+      onBeat(() => {
+        const l = live.current;
+        const [b, o] = [base.current, over.current];
+        if (!l.dirty || !b || !o || o.clientWidth === 0) return;
+        l.dirty = false;
+        const [w, h] = l.view.kind === 'flat' ? FLAT : [l.turning ? GLOBE_TURNING : GLOBE, l.turning ? GLOBE_TURNING : GLOBE];
+        if (b.width !== w || b.height !== h) [b.width, b.height] = [w, h];
+        const ctx = b.getContext('2d')!;
+        const image = ctx.createImageData(w, h);
+        paint(image.data, w, h, l.view, l.colours);
+        ctx.putImageData(image, 0, 0);
+        overlay(o, l.made, l.step, l.view);
+      }, 'system viewer'),
+    [],
+  );
+
+  const pointAt = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return wayAt(view, e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+  };
+  return (
+    <div className={view.kind === 'flat' ? 'sv-canvas sv-flat' : 'sv-canvas sv-globe'}>
+      <canvas ref={base} />
+      <canvas
+        ref={over}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, y: e.clientY, view };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (d) {
+            const r = e.currentTarget.getBoundingClientRect();
+            const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
+            live.current.turning = true;
+            if (d.view.kind === 'flat') onView({ kind: 'flat', lon: d.view.lon - (dx / r.width) * 360 });
+            else {
+              const k = 57.3 / globeRadius(r.width, r.height, d.view.zoom);
+              onView({ ...d.view, lon: d.view.lon - dx * k, lat: Math.max(-89, Math.min(89, d.view.lat + dy * k)) });
+            }
+            return;
+          }
+          const at = pointAt(e);
+          onUnder(at ? readout(made, at) : null);
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+          settled();
+        }}
+        onWheel={(e) => {
+          if (view.kind !== 'globe') return;
+          live.current.turning = true;
+          onView({ ...view, zoom: Math.min(400, Math.max(1, (view.zoom ?? 1) * Math.exp(-e.deltaY * 0.0015))) });
+          settled();
+        }}
+        onPointerLeave={() => onUnder(null)}
+      />
+    </div>
+  );
+}
+
+/** What is drawn over the map: its latitudes and longitudes, and the step's own (its plates' ways, its volcanoes, the tropics, the gate and its view). */
+function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View) {
+  const dpr = window.devicePixelRatio || 1;
+  const [w, h] = [Math.round(canvas.clientWidth * dpr), Math.round(canvas.clientHeight * dpr)];
+  if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
+  const g = canvas.getContext('2d')!;
+  g.clearRect(0, 0, w, h);
+  g.lineWidth = dpr;
+  const stroke = (ways: V3[], style: string, dash: number[] = []) => {
+    g.strokeStyle = style;
+    g.setLineDash(dash.map((v) => v * dpr));
+    for (const p of pieces(view, ways, w, h)) {
+      g.beginPath();
+      p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.stroke();
+    }
+    g.setLineDash([]);
+  };
+  for (let lat = -60; lat <= 60; lat += 30) stroke(parallel(lat), lat === 0 ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.12)');
+  for (let lon = -180; lon < 180; lon += 30) stroke(meridian(lon), 'rgba(255,255,255,0.12)');
+  if (view.kind === 'globe') {
+    g.strokeStyle = 'rgba(255,255,255,0.35)';
+    g.beginPath();
+    g.arc(w / 2, h / 2, globeRadius(w, h, view.zoom), 0, 2 * Math.PI);
+    g.stroke();
+  }
+  const { steps } = made;
+  const size = made.map.size;
+  const arrow = (from: V3, to: V3, style: string, head = 4) => {
+    const [a, b] = [pixelOf(view, from, w, h), pixelOf(view, to, w, h)];
+    if (!a || !b || (view.kind === 'flat' && Math.abs(b[0] - a[0]) > w / 2)) return;
+    const t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    g.strokeStyle = style;
+    g.beginPath();
+    g.moveTo(a[0], a[1]);
+    g.lineTo(b[0], b[1]);
+    g.moveTo(b[0] - head * dpr * Math.cos(t - 0.5), b[1] - head * dpr * Math.sin(t - 0.5));
+    g.lineTo(b[0], b[1]);
+    g.lineTo(b[0] - head * dpr * Math.cos(t + 0.5), b[1] - head * dpr * Math.sin(t + 0.5));
+    g.stroke();
+  };
+  const near = (d: V3, by: V3, k: number): V3 => {
+    const v: V3 = [d[0] + by[0] * k, d[1] + by[1] * k, d[2] + by[2] * k];
+    const n = Math.hypot(...v);
+    return [v[0] / n, v[1] / n, v[2] / n];
+  };
+  if ((step === 'plates' || step === 'meet') && steps.plates.length) {
+    // How each plate moves, over it (its spin about its axis: the arrows a few hundred km of its travel, much sped up).
+    const fastest = Math.max(...steps.plates.map((p) => Math.hypot(...p.spin)));
+    for (let lat = -75; lat <= 75; lat += 15)
+      for (let i = 0, count = Math.max(1, Math.round(24 * Math.cos((lat * Math.PI) / 180))); i < count; i++) {
+        const d = wayOf(lat, -180 + (360 * (i + (lat / 15) * 0.5)) / count);
+        const p = steps.plates[steps.plate[cellOf(size, d)]!]!;
+        arrow(d, near(d, cross(p.spin, d), 0.07 / fastest), step === 'plates' ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.45)');
+      }
+    if (step === 'plates') {
+      g.font = `${11 * dpr}px 'Exo 2', sans-serif`;
+      g.textAlign = 'center';
+      steps.plates.forEach((p, k) => {
+        const at = pixelOf(view, p.at, w, h);
+        if (!at) return;
+        g.fillStyle = 'rgba(0,0,0,0.55)';
+        g.beginPath();
+        g.arc(at[0], at[1], (p.major ? 8 : 6) * dpr, 0, 2 * Math.PI);
+        g.fill();
+        g.fillStyle = 'white';
+        g.fillText(String(k + 1), at[0], at[1] + 4 * dpr);
+      });
+    }
+  }
+  if (step === 'relief') {
+    // Its hot spots' volcanoes, each chain joined from its youngest.
+    g.strokeStyle = 'rgba(255, 120, 60, 0.9)';
+    steps.peaks.forEach((p, i) => {
+      const at = pixelOf(view, p.at, w, h);
+      if (!at) return;
+      const r = view.kind === 'flat' ? (p.wide * 180 * w) / (Math.PI * 360) : p.wide * globeRadius(w, h, view.zoom);
+      g.beginPath();
+      g.arc(at[0], at[1], Math.max(2 * dpr, r), 0, 2 * Math.PI);
+      g.stroke();
+      const next = steps.peaks[i + 1];
+      if (next?.chain === p.chain) stroke([p.at, next.at], 'rgba(255, 120, 60, 0.6)', [2, 2]);
+    });
+  }
+  if (step === 'warmth' || step === 'rain')
+    for (const lat of [steps.tropics, -steps.tropics, steps.tropics + 22, -steps.tropics - 22]) stroke(parallel(lat), Math.abs(lat) === steps.tropics ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.35)', [6, 4]);
+  // The gate: where it stands on every map; in its own step, which way its view looks, and where it looks at each range.
+  const { up, ahead } = viewOf(made);
+  const gate = pixelOf(view, up, w, h);
+  if (step === 'gate') {
+    const dots = viewDots(made);
+    const farthest = dots.reduce((a, d) => Math.max(a, Math.acos(Math.min(1, up[0] * d.at[0] + up[1] * d.at[1] + up[2] * d.at[2]))), 0.002);
+    arrow(up, near(up, ahead, farthest * 1.15), 'rgba(255, 210, 120, 0.95)', 7);
+    for (const d of dots) {
+      const at = pixelOf(view, d.at, w, h);
+      if (!at) continue;
+      g.fillStyle = d.sea ? 'rgb(120, 190, 255)' : 'white';
+      g.beginPath();
+      g.arc(at[0], at[1], 2.5 * dpr, 0, 2 * Math.PI);
+      g.fill();
+    }
+  }
+  if (gate) {
+    g.strokeStyle = 'rgb(255, 160, 40)';
+    g.lineWidth = 2 * dpr;
+    g.beginPath();
+    g.arc(gate[0], gate[1], (step === 'gate' ? 7 : 5) * dpr, 0, 2 * Math.PI);
+    g.stroke();
+    g.lineWidth = dpr;
+  }
+}
