@@ -128,6 +128,8 @@ Waits on: the owner's OK (fixes 1 to 3 of the six proposed were the ones chosen)
 One ground in metres worked out from the planet's own data (bedrock, warmth, rain, wind, life), read by the picture, the
 sound, the feet and the weather alike; its stones, litter and plants as 3D assets made by code, lit and shadowed for real;
 the lava lighting what is round it. First a sample, a forest clearing, for the owner to judge. Waits on: the owner's go.
+After it, the rest of the 3D world (the owner, 2026-12-09): far richer biomes, the weather in 3D, clouds as volumes, a planet of several biomes streamed
+as one travels ("What the 3D world is to become" there, with the room for each).
 
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:

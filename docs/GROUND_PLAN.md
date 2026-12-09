@@ -98,6 +98,28 @@ its bubbles drawn the nearest first, the calm surface not worked out under the d
 - **Its cost is measured at every phase** on the bench, against today's ground, on the owner's machine and a small screen; the limit is set with the owner at the sample. Built in a worker, so that
   arriving on a world never freezes the page.
 
+## What the 3D world is to become (the owner, 2026-12-09: "we'll come to that"; nothing started)
+
+- **Biomes far richer** than today's, in 3D.
+- **The weather in 3D**, changing as the game's does.
+- **Clouds in 3D**, perhaps volumetric: the ones the game has, with their effects, drawn as volumes.
+- **The land streamed** round whoever travels, over a whole planet of several biomes, made from its seed.
+
+**The room for it**, proposed: 60 frames a second, always, at 10 ms of the owner's card a frame at most (an RTX 4060 Ti, 1600 x 900), the rest kept for the browser and for peaks. Counted with the
+kawoosh out, close up, the dearest moment:
+
+| Part | ms a frame |
+|---|---|
+| What is there today, without its clouds | 4 |
+| Clouds in 3D, in place of today's 0.5 | 1.5 |
+| Biomes: more plants, kinds of ground, relief | 1.5 |
+| Weather: rain, snow, fog, wet ground | 1 |
+| Finer light and contact shadows | 1 |
+| Kept free | 1 |
+
+Streaming costs the card next to nothing: its risk is a frame held up while land is made. The trial already makes its land piece by piece (40 m, up to 270 m off), but on the page's own thread,
+2 ms a beat: to be made in a worker. Proposed first, before any of it: quality levels, so that weaker machines keep up, and a try on an ordinary laptop.
+
 ## Not settled
 
 - **Leaving the gate, one day** (the owner's plans, 2026-12-08, undecided: walking further, planets of several biomes at real latitudes and longitudes). Proposed, whatever is chosen: the ground is worked out from a
