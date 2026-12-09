@@ -20,11 +20,11 @@ export const HEAD = {
 
 /**
  * The dish is an oval, wider than it is deep, which the dial nearly fills from front to back: half its width, half its depth
- * in front and behind, m. `rim`: the middle of the thick rim round it, and behind it of the arms the rim goes on as.
+ * in front and behind, m. `rim`: the middle of the thick rim round it, and behind it of the arms the rim goes on as, wider than the dish and reaching further back.
  */
 export const OVAL = {
   dish: { across: 0.63, front: 0.48, back: 0.492 },
-  rim: { across: 0.656, front: 0.508, back: 0.487 },
+  rim: { across: 0.656, front: 0.508, back: 0.6 },
 } as const;
 
 /** A place on one of those ovals, `turn` radians clockwise from the front (a quarter turn is its side): x, z. */

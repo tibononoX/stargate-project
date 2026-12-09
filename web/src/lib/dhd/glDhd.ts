@@ -211,17 +211,11 @@ void main() {
     float r = length(p);
     c *= 1.0 - 0.45 * (1.0 - past(r, 0.438));
     tone = past(lit, 0.7);
-    // Its edge behind, under the arms: the rim's foot going on, its small cuts with it.
-    float edge = dot(normalize(p), n.xz);
-    if (edge > 0.25 && v_at.y < 0.002) {
-      vec2 oval = p / vec2(${OVAL.rim.across.toFixed(3)}, p.y > 0.0 ? ${OVAL.rim.front.toFixed(3)} : ${OVAL.rim.back.toFixed(3)});
-      float round_ = atan(-oval.x, oval.y) * 22.0;
-      float cut = max(line(fract(round_) - 0.5, 0.11), line(fract(round_ * 0.5 + 0.25) - 0.5, 0.05) * past(-n.y, 0.35));
-      float fine = 1.0 - smoothstep(0.25, 0.6, fwidth(round_));
-      c = mix(vec3(0.214, 0.195, 0.18) * grained, vec3(0.088, 0.082, 0.076), past(-v_at.y, 0.014) * (0.35 + 0.5 * cut * fine));
-      c = mix(c, vec3(0.088, 0.082, 0.076), 0.8 * line(v_at.y + 0.014, 0.0022));
-      tone = past(lit, 0.5);
-    }
+    // Where it curves over behind: the light along it, softer than the rim's, and the side of it that turns to the light.
+    float rolls = smoothstep(0.06, 0.3, length(n.xz)) * step(0.02, n.y);
+    c = mix(c, vec3(0.25, 0.228, 0.21), 0.75 * rolls * past(lit, 0.62));
+    c = mix(c, vec3(0.365, 0.331, 0.298), rolls * past(shine, 0.95));
+    c = mix(c, vec3(0.56, 0.52, 0.465), rolls * past(shine, 0.988));
   } else if (v_part == ${PART.rim}) {
     c = vec3(0.214, 0.195, 0.18) * grained;
     // Strokes cut across it, in pairs, a little aslant.
@@ -237,8 +231,8 @@ void main() {
     c = mix(c, vec3(0.654, 0.607, 0.543), past(shine, 0.985));
     // The small pattern round its foot: a band of close-set cuts, outside and below.
     float outside = dot(normalize(p), n.xz);
-    // (It fades out as the rim lifts off the dish: the arms are smooth, as on the owner's photographs.)
-    float foot = 1.0 - smoothstep(1.35, 1.95, abs(atan(-oval.x, oval.y)));
+    // (It goes on along the arms, fading out towards their tips.)
+    float foot = 1.0 - smoothstep(2.05, 2.5, abs(atan(-oval.x, oval.y)));
     float low = past(outside, 0.0) * (1.0 - past(n.y, 0.02)) * foot;
     float round_ = atan(-oval.x, oval.y) * 22.0;
     float cut = max(line(fract(round_) - 0.5, 0.11), line(fract(round_ * 0.5 + 0.25) - 0.5, 0.05) * past(-n.y, 0.35));

@@ -12,9 +12,10 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   from the dial's circles, then the dish, its rim and the arms read off it (`lib/dhd/layout.ts` `HEAD`, `OVAL`; `mesh.ts` `RIM`). The dish
   is an oval, 1.7 dial radii to each side and 1.4 in front, which the dial nearly fills from front to back; the rim goes on
   behind as two arms, a third as thick at their ends, in line with it, the dish's back edge just under them.
-- **Its side** (the owner's request, 2026-12-09, drawn on a picture of it, then a picture of the show from its side): one thick, even ring. Behind, the dish's edge is the rim's lower
-  half going on, as thick and as round, its small cuts with it (`mesh.ts` `edgeAt`, `flushAt`); the arms lie over it in line with the rim, only their tips proud. They were lowered
-  along the line of sight from in front, so that the view from there, which the owner calls perfect, hardly changes.
+- **Its side** (the owner's request, 2026-12-09, from a picture of the show from its side, photographs close up and the bare casting; the photograph's camera worked out again from
+  the two rings of keys): the rim goes on as the arms level with it, nearly a circle 63 cm from the dial's middle, wider than the dish and reaching further back, clear of
+  it, the small cuts fading out towards their tips. They had been taken for higher and further forward, which looks the same from in front. The dish curves over behind, in a wide
+  soft roll, and under (`mesh.ts` `dish`).
 - **Its legs** (asked for with the panel, from two more photographs): six thick, flared legs in pairs, two feet together then two tops,
   round a dark ribbed core; the head leans 31 degrees towards whoever stands at it, its dish's middle 0.82 m up (`mesh.ts` `LEAN`,
   `STANDS`, `LEGS`).

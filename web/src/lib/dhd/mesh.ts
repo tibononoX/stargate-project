@@ -21,13 +21,13 @@ export type DhdMesh = { corners: Float32Array; triangles: Uint16Array; dial: rea
 const made = new WeakMap<readonly DhdKey[], DhdMesh>();
 
 /** Where the arms end, radians round from the back. */
-export const ARM_END = 0.5;
+export const ARM_END = 0.52;
 /** The rim at the front, at the side, at an arm's end: half its width, half its height, its middle's height over the dish, m. */
 const RIM = [
   { across: 0.061, up: 0.061, y: -0.018 },
   { across: 0.047, up: 0.05, y: -0.008 },
-  // (In line with the rim's sides, seen from its side: the owner's request, 2026-12-09. Lower and further back by as much, they are where they were, seen from in front.)
-  { across: 0.019, up: 0.021, y: 0.032 },
+  // (Level with the rim, seen from its side: the owner's request, 2026-12-09.)
+  { across: 0.02, up: 0.026, y: 0.012 },
 ] as const;
 const PLEATS = 32;
 
@@ -163,43 +163,39 @@ function rim(shell: Shell) {
   }
 }
 
-const sideOf = (turn: number) => Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
-/**
- * The dish's edge, so far round from the front (radians): in front inside the rim, thin; behind, where the rim goes on over it as the arms, it is the rim's lower half, as
- * thick and as round, its small cuts with it (the owner's request, 2026-12-09, after a picture of the show from the side: one thick, even ring). How deep it goes, m.
- */
-const edgeAt = (turn: number) => 0.05 + 0.036 * smooth((sideOf(turn) - 1.15) / 0.75);
-/** How much further out than the dish's lip it is there, m: flush with the arm over it, which hides it from above. */
-const flushAt = (turn: number, lip: number) => {
-  const side = sideOf(turn);
-  const arm = rimAt(Math.min(side, Math.PI - ARM_END));
-  return Math.max(0, Math.hypot(arm.x, arm.z) + arm.across - 0.003 - lip) * smooth((side - 1.1) / 0.4) * (1 - smooth((side - Math.PI + ARM_END + 0.1) / 0.3));
-};
+/** How much of its back's shape the dish has, so far round from the front (radians): none in front, where its edge is inside the rim. */
+const backAt = (turn: number) => smooth((Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) - 0.95) / 0.65);
+/** Between its front's and its back's. */
+const between = (turn: number, front: number, back: number) => front + (back - front) * backAt(turn);
+/** How far under it goes there, m; how far inside its oval it turns under. */
+const deepAt = (turn: number) => between(turn, 0.05, 0.088);
+const TUCKED = 0.02;
 const DISH_FOOT = 0.4;
-/** How far out (of the dish's width past the dial, 1 its lip), how high: a shallow hollow, the lip, a half round, under it. */
-const EDGE = 9;
-const dishProfile = (deep: number, flush: number): (readonly [number, number])[] => [
-  [0, -0.004], [0.35, -0.006], [0.7, -0.002], [0.9, 0.003],
-  ...Array.from({ length: EDGE }, (_, i) => {
-    const a = (i / (EDGE - 1)) * Math.PI;
-    return [0.97 + (0.06 + flush) * Math.sin(a) ** 0.7, -(deep + 0.001) / 2 + ((deep - 0.001) / 2) * Math.cos(a)] as const;
-  }),
-];
-/** The dish: from under the dial out to its oval lip, then round its edge and under it. */
+/**
+ * The dish: from under the dial out to its oval edge. Behind, where the arms leave it, it curves over in a wide soft roll and under (the owner's request, 2026-12-09: the
+ * bare casting and the photographs, whose camera was worked out from the rings of keys).
+ */
 function dish(shell: Shell) {
   const round = 160;
-  const foot = DISH_FOOT;
+  const roll = 8;
   const rows = Array.from({ length: round + 1 }, (_, i) => {
     const turn = (i / round) * 2 * Math.PI;
     const [ox, oz] = onOval(OVAL.dish, turn);
     const far = Math.hypot(ox, oz);
     const way = [ox / far, oz / far] as const;
-    const wide = far - foot;
-    const profile = dishProfile(edgeAt(turn), flushAt(turn, foot + 1.03 * wide) / wide);
-    return profile.map(([t, y], j) => {
-      const [p, n] = [profile[Math.max(0, j - 1)]!, profile[Math.min(profile.length - 1, j + 1)]!];
-      const [run, rise] = [(n[0] - p[0]) * wide, n[1] - p[1]];
-      return { at: [way[0] * (foot + wide * t), y, way[1] * (foot + wide * t)] as V3, out: unit([-way[0] * rise, run, -way[1] * rise]) };
+    // Where it starts to curve over (wider at its sides, where the dial leaves it room), how far out it goes, how low it is there.
+    const [from, to, low] = [far - between(turn, 0.012, Math.min(0.12, far - 0.434)), far + between(turn, 0.012, 0.03), between(turn, 0.024, 0.05)];
+    const deep = deepAt(turn);
+    const quarter = (at: (c: number, s: number) => [number, number]) => Array.from({ length: roll }, (_, j) => at(Math.cos(((j + 1) / roll) * (Math.PI / 2)), Math.sin(((j + 1) / roll) * (Math.PI / 2))));
+    const profile: [number, number][] = [
+      ...([[0, -0.004], [0.4, -0.005], [0.8, -0.002], [1, 0]] as const).map(([k, y]): [number, number] => [DISH_FOOT + (from - DISH_FOOT) * k, y]),
+      ...quarter((c, s) => [from + (to - from) * s, -low * (1 - c)]),
+      ...quarter((c, s) => [far - TUCKED + (to - far + TUCKED) * c, -low - (deep - low) * s]),
+    ];
+    return profile.map(([r, y], j) => {
+      const [before, after] = [profile[Math.max(0, j - 1)]!, profile[Math.min(profile.length - 1, j + 1)]!];
+      const [run, rise] = [after[0] - before[0], after[1] - before[1]];
+      return { at: [way[0] * r, y, way[1] * r] as V3, out: unit([-way[0] * rise, run, -way[1] * rise]) };
     });
   });
   shell.sheet(rows, PART.dish);
@@ -258,10 +254,10 @@ function pedestal(shell: Shell) {
     ring(64, (turn) => {
       const [ex, ez] = onOval(OVAL.dish, turn);
       const far = Math.hypot(ex, ez);
-      const [x, z] = [ex, ez].map((v) => v * (1 - (0.04 * (far - DISH_FOOT)) / far)) as [number, number];
+      const [x, z] = [ex, ez].map((v) => v * (1 - TUCKED / far)) as [number, number];
       const [ux, uz] = onOval({ across: 0.42, front: 0.34, back: 0.34 }, turn);
       const out = unit([x, -0.5, z]);
-      return [{ at: [x, 0.003 - edgeAt(turn), z] as V3, out }, { at: [ux, -0.12, uz] as V3, out }, { at: [0, -0.13, 0] as V3, out: [0, -1, 0] as V3 }];
+      return [{ at: [x, 0.003 - deepAt(turn), z] as V3, out }, { at: [ux, -0.12, uz] as V3, out }, { at: [0, -0.13, 0] as V3, out: [0, -1, 0] as V3 }];
     }),
     PART.under,
   );

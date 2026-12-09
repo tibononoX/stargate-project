@@ -127,9 +127,16 @@ describe("the DHD's shape, as on the owner's photograph of the prop", () => {
     const side = rimAt(Math.PI / 2);
     const end = rimAt(Math.PI - ARM_END);
     expect(end.across).toBeLessThan(side.across / 2);
-    // Just over the dish, and in line with the rim, seen from its side (the owner's request, after a picture of the show).
-    expect(end.y - end.up).toBeGreaterThan(0.005);
+    // Level with the rim, seen from its side (the owner's request, after a picture of the show).
     expect(Math.abs(end.y + end.up - (side.y + side.up))).toBeLessThan(0.015);
+    // Clear of the dish, wider than it and reaching further back (the bare casting).
+    const dish = onOval(OVAL.dish, Math.PI)[1];
+    expect(end.z).toBeLessThan(dish - 0.02);
+    for (const turn of [2.35, 2.5, Math.PI - ARM_END]) {
+      const arm = rimAt(turn);
+      const [far, way] = [Math.hypot(arm.x, arm.z), Math.atan2(arm.x / OVAL.dish.across, -arm.z / OVAL.dish.back)];
+      expect(far - arm.across - Math.hypot(OVAL.dish.across * Math.sin(way), OVAL.dish.back * Math.cos(way)), `${turn}`).toBeGreaterThan(0.03);
+    }
     expect(Math.abs(end.x) / HEAD.outer.r1).toBeCloseTo(0.77, 1);
     // The same on both sides.
     expect(rimAt(-1).x).toBeCloseTo(-rimAt(1).x, 9);
