@@ -799,10 +799,11 @@ Rules for it:
   twice and compares; another compares it with a stored copy of a few worlds' maps, so a change that moves the land says so.
 - **The gate last**: the gate's place (section 0) is chosen at level 2, from what the map has made; levels 3 and 4 round it give it its mount,
   rock and ground. Nothing round it is changed for it.
-- **Real heights near the ground, relief shown from space** (the owner's decision 3): on the ground and from the air the heights are the rules' own
-  (a 9 km peak / g). Seen from space, real relief is tiny against a planet (Everest is a 700th of Earth's radius) and the globe would look smooth, so
-  from orbit the heights are drawn higher, some 10 to 20 times (to set by eye on the globe), easing back to the real ones as the eye comes down
-  (fully real below some 100 km up). Only the drawing changes; the map's heights, and so where things stand, never do.
+- **Real heights everywhere, from space too** (the owner's decision 3: "from space a planet should look accurate and respect its relief, no x times
+  higher"): the heights are the rules' own (a 9 km peak / g) at every distance, never drawn higher. From orbit real relief is small against a planet
+  (Everest is a 700th of Earth's radius): what shows it there is what is true of it, the light (low sun shadows along the terminator, ranges' lit
+  and shaded slopes), the snow on the peaks, the colours of the climate zones by height, the coasts. The globe's outline and its shading are the
+  map's real heights; nothing is scaled for the eye.
 - **The same land at every quality level**: the global map decides the coasts, rivers and lakes for everyone; so its size is one number for all, never
   a setting (two players on two quality levels must walk the same world: GROUND_PLAN's other players). Quality levels only change how much detail
   is drawn and how far (section 13, decision 9).
@@ -844,8 +845,7 @@ so whether a suit is needed there.
 Each step its own OK, as every plan's phases (the working rules). The 3D world only (the owner's decision 5).
 
 1. **The trial's globe from the seed**: `globe.ts` and `globeGlsl.ts` take the planet's seed in their salts, so two worlds are two globes (shared
-   `globeLand` is ready for it: its notes in the side sessions' folder, `globe-land.md`). Minutes; seen at once from space; the relief from orbit
-   drawn higher (section 9).
+   `globeLand` is ready for it: its notes in the side sessions' folder, `globe-land.md`). Minutes; seen at once from space; its relief the real one (section 9).
 2. ~~Cheap fixes in what exists~~: done (section 10), but for mountains by `1 / g` in 3D, which comes with step 1.
 3. **`geology.ts`**: done (section 10). Still to do: a page on the hub, "the atlas", showing many worlds' facts and maps at once (every tool goes in
    the hub, the owner's rule), to judge the model on hundreds of seeds as `skies.html` does the clouds.
@@ -889,13 +889,14 @@ on the atlas and in 3D:
 1. **The planet is made, the gate is placed** on it as it is: "Worlds can change, don't bend anything, just let the generation do its work and place
    the gate without altering the terrain." Section 0 rewritten.
 2. **The real spin**: yes, in the facts (done) and in the generation from the start (4.2, 4.3).
-3. **Relief from space**: shown, drawn higher from orbit, real near the ground (section 9).
+3. **Relief from space**: real, never drawn higher: "from space a planet should look accurate and respect its relief, no x times higher"
+   (section 9).
 4. **Biomes**: their work later; now their kinds and names, for variety to build on (section 6; section 11, step 4).
 5. **The 2D scene**: put aside; the 3D world first (section 9).
 6. **Accuracy**: "change whatever you need to make it accurate" (the tilt in the gate's warmth, done in section 10, and what comes).
 7. **Earth**: only the SGC; no planet made for it.
 8. **Craters**: yes, by each world's conditions: a moon more, an Earth-like world fewer (2.9).
-9. **The map's size and the streaming's reach**: the owner asked for more on it. What it is about:
+9. **The map's size and the streaming's reach**: **open**, to be decided later (the owner); the options are kept here. What it is about:
    - **The global map** (level 2) is the whole planet at once: 6 faces of `n × n` cells. At `n` = 128, some 98,000 cells, each some 80 km on an
      Earth (40 on a Mars, 20 on a small moon: the cells scale with the planet). It decides what anything smaller than a few cells cannot have: at
      80 km, continents, seas, the great ranges and rivers; no island, lake or valley under some 150 km, which the region then makes up within each
@@ -906,7 +907,22 @@ on the atlas and in 3D:
    - **The region** (level 3) is the land round the eye in cells of some 1 km (the 3D trial makes 40 m pieces today), over a reach of some
      100 to 300 km: on foot one sees some 5 km, from a 3 km summit some 200 km, from the free camera's height more. Its reach and detail can be
      quality settings, since they only add detail inside the map's cells, the same for everyone wherever they are drawn.
-   - **To decide, later, once step 5 runs**: the map's `n` (128 or 256) from the bench, and the region's reach for each quality level.
+   - **The options**, to decide once step 5 runs on the bench:
+
+     | Map | Cells | A cell on an Earth | Smallest feature it decides | Work and memory |
+     |---|---|---|---|---|
+     | `n` = 128 | some 98,000 | some 80 km | some 150 km | 1 (some 1.6 MB) |
+     | `n` = 192 | some 221,000 | some 52 km | some 100 km | about 2.3 times |
+     | `n` = 256 | some 393,000 | some 40 km | some 80 km | about 4 times (some 6 MB) |
+     | `n` = 512 | some 1.6 million | some 20 km | some 40 km | about 16 times (some 25 MB): likely too slow to build in a second |
+
+     | Region | Its cells | Reach round the eye | For |
+     |---|---|---|---|
+     | Low | some 2 km | some 100 km | weak machines; enough on foot |
+     | Medium | some 1 km | some 200 km | the default proposed |
+     | High | some 500 m | some 300 km | summits and the free camera |
+
+     The map's row is one for everyone (above); the region's can be a quality level.
 10. **Rivers in one pass**: "Do a one pass, but make it good" (3.10). Good means: the flood's ties broken the same everywhere, lakes filled to their
     outlets, the carving from real uplift and rock, hills from their rivers at the slope their rock holds, then each place's shape (meanders,
     braids, fans, deltas) drawn at the region by its hash, never simulated.
