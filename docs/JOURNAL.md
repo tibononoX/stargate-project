@@ -98,4 +98,10 @@ The details are in the plans beside this file and in the commits.
 - **The first planet, whole**: the 3D forest world is now a planet at its real size. One flies from the gate out into space and back without a cut: continents,
   seas, deserts, ice, clouds, its blue limb, night on its far side, its three moons as near as one likes, the light worked out from the 2D sky's own air.
 - **Planned**: richer biomes, weather and clouds in 3D, land made as one travels (`docs/GROUND_PLAN.md`), with a graphics budget for keeping 60 frames a second.
-- **Two studies in their own sessions**: story ideas from SG-1's transcripts, and rules for realistic terrain from geology.
+- **Two studies in their own sessions**: story ideas from SG-1's transcripts (not in the game yet: still on their own branch), and rules for realistic terrain
+  from geology.
+- **Terrain from geology**: the terrain rules were merged. Every world now has a crust type (moving plates only where there is water), rocks its crust can
+  make, mountains as high as its gravity allows, and a real spin. The 3D planet's land now comes from them: frozen plates with mountain ranges where they
+  meet, continents with their own coasts, hot-spot volcanoes, seas filled from the world's water, rain belts and rain shadows. Its biomes (ice, tundra,
+  taiga, forest, steppe, savanna, jungle, desert) follow the warmth and the rain. The trial's hand-made land is gone; the gate stands on the planet's own
+  ground, placed where it is as warm as its 2D scene and facing what that scene shows.

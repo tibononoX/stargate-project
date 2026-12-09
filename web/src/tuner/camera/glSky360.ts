@@ -7,13 +7,13 @@ import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { ACROSS, UP } from '../../lib/skyProjection.ts';
 import { TABLE, airMassTable } from './air.ts';
 import { DAY, GLOBE_GLSL } from './globeGlsl.ts';
-import { RADIUS, frameAt, outOf, type V3 as Way } from './globe.ts';
+import { RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
 
 type V3 = readonly [number, number, number];
 /** What the sky shows: its look, the clouds, where the sun and the moons are (right, up, ahead), the moons' sizes and tints, how the stars have turned. */
-export type SkyNow = { look: SkyLook; clouds: DeckFrame; picked: number; sun: V3; moons: { at: V3; size: number; tint: number }[]; latitude: number; turned: number };
+export type SkyNow = { look: SkyLook; clouds: DeckFrame; picked: number; sun: V3; moons: { at: V3; size: number; tint: number }[]; latitude: number; turned: number; /** How far the gate's view is turned from the 2D's, to its right, radians (globeMap.ts placeGate). */ facing?: number };
 
 /** A picture of half the sky, px: as fine as the eye sees it ahead. */
 const WIDE = 3600;
@@ -81,8 +81,8 @@ vec3 skyAlong(vec3 d) {
 
 /** Where the eye is over the planet: the way there from its middle, how high over the gate's ground (m) and over the ground under it; how much of the planet's own drawing shows (globe.ts `spaceAt`). */
 export type Aloft = { up: Way; y: number; high: number; space: number; globe: GlobeNow };
-/** The texture units of its air's table and its day's. */
-const GLOBE_UNITS = [7, 8] as const;
+/** The texture units of its air's table and its day's, and of the planet's map. */
+const GLOBE_UNITS = [7, 8, 9] as const;
 /** How much less the air shines to an eye on the sunlit ground. */
 const FROM_ABOVE = 0.15;
 const smooth = (a: number, b: number, v: number) => {
@@ -108,6 +108,8 @@ uniform vec3 u_tints[${MOONS}];
 uniform float u_moonShows;
 uniform int u_moonCount;
 uniform vec4 u_stars;
+// How far the gate's view is turned from the 2D's, which faces the equator, to its right (globeMap.ts placeGate): radians.
+uniform float u_facing;
 // How big the sun is (radians); how much the clouds seen from the ground show.
 uniform vec2 u_seen;
 uniform vec3 u_grass;
@@ -143,7 +145,7 @@ void main() {
   float px = max(length(fwidth(d)), 1e-5);
   // The stars, turning about the pole.
   if (u_stars.w > 0.01 && (d.y > 0.0 || u_globe.x > 0.0)) {
-    vec3 pole = vec3(0.0, u_stars.x, u_stars.y);
+    vec3 pole = vec3(-sin(u_facing) * u_stars.y, u_stars.x, cos(u_facing) * u_stars.y);
     vec3 d = vec3(way.x, way.y, -way.z);
     float ca = cos(u_stars.z);
     float sa = sin(u_stars.z);
@@ -217,6 +219,8 @@ export class Sky360 {
   private made: Made;
   private vao: WebGLVertexArrayObject;
   private tables: { through: WebGLTexture; day: WebGLTexture; of: GlobeNow | null };
+  /** The planet's map as a cube (globeMap.ts), once it is worked out: till then one cell, never a sampler left without its kind of texture. */
+  private map: { tex: WebGLTexture; of: Planet | null } | null = null;
   private halves: { picture: Picture; decks: DeckRenderer; /** When it was last drawn, ms; goes up each time after a while. */ drawn: number; again: number }[];
 
   constructor(gl: WebGL2RenderingContext, program: (gl: WebGL2RenderingContext, vs: string, fs: string) => Made) {
@@ -279,6 +283,26 @@ export class Sky360 {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  /** The planet's map on its unit, made the first time, filled once the planet is. */
+  private bindMap(planet: Planet | null) {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + GLOBE_UNITS[2]);
+    if (!this.map) {
+      this.map = { tex: gl.createTexture()!, of: null };
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.tex);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
+      for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array([500, 10, 1, 0]));
+    } else gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.map.tex);
+    if (planet && this.map.of !== planet) {
+      const { size, cells } = planet.map;
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, size, size, 0, gl.RGBA, gl.FLOAT, cells.subarray(f * size * size * 4, (f + 1) * size * size * 4));
+      this.map.of = planet;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
   /** What GLOBE_GLSL needs, for a program in use: the planet as the eye has it (null: on the ground, none of it shows). */
   setGlobe({ u }: Made, aloft: Aloft | null) {
     if (!u.u_globe) return;
@@ -287,6 +311,13 @@ export class Sky360 {
     if (u.u_through) gl.uniform1i(u.u_through, GLOBE_UNITS[0]);
     if (u.u_day) gl.uniform1i(u.u_day, GLOBE_UNITS[1]);
     if (u.u_frame) gl.uniformMatrix3fv(u.u_frame, false, (aloft ? frameAt(aloft.up) : frameAt([0, 1, 0])).flat());
+    const planet = planetMade();
+    if (u.u_map) {
+      this.bindMap(planet);
+      gl.uniform1i(u.u_map, GLOBE_UNITS[2]);
+    }
+    if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
     if (!aloft) return gl.uniform4f(u.u_globe, 0, 0, 0, 0);
     const { globe, high, y, up } = aloft;
     this.setTables(globe);
@@ -360,6 +391,7 @@ export class Sky360 {
     // (The pole: in front of the view below the horizon, as far as the latitude.)
     const lat = (Math.abs(sky.latitude) * Math.PI) / 180;
     gl.uniform4f(u.u_stars!, -Math.sin(lat), Math.cos(lat), sky.turned, Math.max(look.stars, aloft ? smooth(25_000, 90_000, aloft.high) : 0));
+    if (u.u_facing) gl.uniform1f(u.u_facing, sky.facing ?? 0);
     gl.depthFunc(gl.LEQUAL);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

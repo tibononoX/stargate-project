@@ -23,6 +23,24 @@ const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+/**
+ * How far the gate's view is turned from the 2D's (which faces the equator), to its right, radians: where the planet placed it (globe.ts `planet`), its sky
+ * turned with it. 0 till the free camera sets it: the event horizon's tool has the 2D's.
+ */
+let facing = 0;
+export const faceTo = (turned: number) => {
+  facing = turned;
+};
+/** A body of the 2D sky as the gate's view has it, turned so much. */
+function faced<T extends { across: number; ahead: number }>(b: T): T {
+  const [c, s] = [Math.cos(facing), Math.sin(facing)];
+  return { ...b, across: c * b.across - s * b.ahead, ahead: c * b.ahead + s * b.across };
+}
+/** The sky's clock with its bodies where the gate's view has them. */
+function clockAt(time: number) {
+  const clock = skyClock(ENV, SEED, time);
+  return facing === 0 ? clock : { ...clock, sun: faced(clock.sun), moons: clock.moons.map(faced) };
+}
 type SkyThere = SkyNow & { light: LandLight; shade: { cover: number; wind: [number, number] }; wind: [number, number, number] };
 /** A body of the gate's sky as another place of the planet has it (`up`: the way there from its middle). */
 function from<T extends { altitude: number; across: number; ahead: number }>(up: V3, b: T): T {
@@ -31,7 +49,7 @@ function from<T extends { altitude: number; across: number; ahead: number }>(up:
 }
 /** The sky at a moment, as the game works it out (src/tuner/skies.ts does the same); `there`: elsewhere on the planet than at the gate, its hour and its light with it, the clouds going on (`was`). */
 export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: SkyNow }): SkyThere {
-  const here = skyClock(ENV, SEED, time);
+  const here = clockAt(time);
   const clock = there ? { ...here, sun: from(there.up, here.sun), moons: here.moons.map((m) => from(there.up, m)) } : here;
   const way = (b: { altitude: number; across: number; ahead: number }) => [b.across, Math.sin((b.altitude * Math.PI) / 180), b.ahead] as const;
   const w = weatherAt(ENV, SEED, time, kind);
@@ -58,6 +76,7 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     moons,
     latitude: ENV.day.latitude,
     turned: (clock.starRotation * Math.PI) / 180,
+    facing,
     light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
     shade: { cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share)), wind: STILL_PLANTS ? [0, 0] : [low.wind[0] * 1000, -low.wind[1] * 1000] },
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
@@ -86,7 +105,7 @@ const SYSTEM = systemBodies(starSystem(ENV, SEED), ENV, SEED);
 const SHOWN = 0.022 / 0.00465;
 /** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them: m, real sizes. */
 export function globeAt(time: number, kind: WeatherKind) {
-  const clock = skyClock(ENV, SEED, time);
+  const clock = clockAt(time);
   const way = (b: { altitude: number; across: number; ahead: number }): V3 => [b.across, Math.sin((b.altitude * Math.PI) / 180), -b.ahead];
   const w = weatherAt(ENV, SEED, time, kind);
   const { low, convection } = decksOf(w, ENV, SEED, BODY);

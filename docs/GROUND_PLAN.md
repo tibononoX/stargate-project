@@ -114,6 +114,31 @@ The free camera's world is now its planet, 7,589 km in radius as its seed has it
   layer of their own), cities, rivers, the neighbour planets and the other stars of its system, the gas giant some worlds have. The mountains near the gate were made broader from above (a massif
   under their crests).
 
+## Its land from its geology (the owner, 2026-12-09: "realistic terrain formations, and realistic biome repartition, deduced from real parameters ... keep the planet static"; then "just drop the original test map and let the new planet map generate the terrain"; "you can move the gate anywhere, your focus is realistic terrain")
+
+The planet's land is worked out from its own data (docs/TERRAIN_RULES.md, shared `geology.ts`), once, in `globeMap.ts`: a map of six faces, 96 cells square (some 120 km a cell on the
+trial's world), half a second on the page as it opens (a worker later). Nothing moves: its plates are frozen where they are.
+- **Plates** (TERRAIN_RULES 2.5 to 2.7): as many as its size makes, each a region of the sphere round a seeded point, its edges never straight, each turning round its own pole. Where two push
+  together, a cordillera on a continent's coast, the highest range and its plateau where two continents meet, a trench and an arc of volcanic islands between two oceans; where they part, a ridge
+  in the ocean, a rift valley in a continent; old worn ranges across the continents' insides. Continents on some of the plates, as much crust as its age has grown (`continentShare`), their coasts
+  their own (bays, peninsulas, islands of old crust out at sea), never cut to a plate's edge. Ocean floors deepen away from the ridges where they were made. A world without plates has one crust,
+  broad swells and basins.
+- **Heights by its gravity** (`peakHeight`: 1 over g), its hot spots' volcanoes as high as `shieldHeight` lets them, with the older, worn ones its plate carried off; its **sea** fills the lowest
+  of its land until it covers its share (`seaShare`).
+- **Its climate**: the warmth by latitude and the tilt (`gateTemperature`), cooler with height by its own lapse rate; its rain in belts by its spin and size (the tropics' cell, its desert belt,
+  the storms of the middle latitudes, dry poles), less inland, more on the slopes the wind climbs, little behind them. Snow, sea ice and the tree line by the summer's warmth (the further from
+  the equator, the more the seasons swing).
+- **Its biomes, quickly**: a few flat tones by warmth and rain: ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and snow up its mountains.
+- **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`: its
+  coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
+  a little rise in a clearing. The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground, none under its sea or over 700 m above the gate.
+- **The gate placed** (TERRAIN_RULES section 0; `placeGate`): at its latitude, on land, as warm as its 2D scene has it, as rainy as its biome wants, inland, its view turned any way round to
+  face what its 2D scene shows (its ranges as high, as far; sea where the 2D has some); its sky turned with it (world.ts `faceTo`).
+- **Its cost** on the owner's card at 1920 x 1080: on the ground as before (1.7 ms); 2.5 ms at 3 km, 5.6 at 40 km (was 2.2 and 4.3): the map read a little aside, its uplands; 144 frames a second
+  from 600 km.
+- **Not yet**: ranges along their belts (their crests are the same every way), rivers, lakes in hollows, dunes, craters, volcanoes drawn as cones, locked worlds' rings, the 2D scene reading
+  the map; another world than the trial's.
+
 ## What the 3D world is to become (the owner, 2026-12-09: "we'll come to that"; nothing started)
 
 - **Biomes far richer** than today's, in 3D.

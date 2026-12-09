@@ -32,25 +32,38 @@ const wild = (x: number, z: number, from: number, to: number) => smooth(from, to
 
 /** Ridges: sharp crests, 0 to 1. */
 const ridge = (x: number, z: number, n: number) => 1 - Math.abs(2 * noise(x, z, n) - 1);
-/** How far the ranges are up, 0 to 1: mountains all round the gate's valley, gaps between them. */
-export function range(x: number, z: number): number {
-  return smooth(0.34, 0.72, noise(x / 11000 + 3.3, z / 11000 + 8.1, 21)) * smooth(2300, 6800, Math.hypot(x, z - 4));
-}
-/** The far land: hills, then mountains, m; `most`: how mountainous the planet is there (globe.ts). */
-export function farHeight(x: number, z: number, most = 1): number {
+/**
+ * The planet's land at a place (globe.ts tells it, from its map): how high over the gate's ground its map has it there, m, how mountainous it is, in
+ * shares of a range's 2,500 m, and how much it is cut into hills and valleys, 0 to 1; its sea, m (under the gate's ground), and how high over the gate trees grow.
+ */
+let planetAt: ((x: number, z: number) => { over: number; belts: number; rugged: number }) | null = null;
+export const limits = { sea: -Infinity, trees: Infinity };
+export const planetLand = (at: typeof planetAt, sea: number, trees: number) => {
+  planetAt = at;
+  [limits.sea, limits.trees] = [sea, trees];
+};
+/** The land, m over the gate's ground: the planet's (globe.ts), its hills and its ranges, the gate on a little rise over it (globeGlsl.ts highAt and overAt: the same). */
+export function farHeight(x: number, z: number): number {
   const off = Math.hypot(x, z - 4);
   // (The gate stands on a rise over the valley: one sees far from it.)
   const drop = -92 * smooth(22, 270, off);
   if (off < 180) return drop;
-  const hills = drop + smooth(180, 2400, off) * (400 * (noise(x / 1900, z / 1900, 11) - 0.34) + 120 * (noise(x / 620, z / 620, 12) - 0.5) + 34 * (noise(x / 210, z / 210, 13) - 0.5));
-  const up = most * range(x, z);
-  if (up === 0) return hills;
-  // (A massif, its crests branching over it: seen from above, they were thin walls in loops.)
+  const { over, belts, rugged } = planetAt ? planetAt(x, z) : { over: 0, belts: 0, rugged: 0 };
+  // (Its plains smoother than its uplands: as much relief as its ranges give it.)
+  const relief = 0.45 + 0.55 * smooth(0, 0.6, belts);
+  const hills = drop + smooth(180, 2400, off) * (over + relief * (400 * (noise(x / 1900, z / 1900, 11) - 0.34) + 120 * (noise(x / 620, z / 620, 12) - 0.5) + 34 * (noise(x / 210, z / 210, 13) - 0.5)));
+  const up = belts * smooth(2300, 6800, off);
+  const cut = rugged * smooth(1200, 6000, off);
+  if (up === 0 && cut === 0) return hills;
   const [a, b] = [x + 2600 * (noise(x / 3900, z / 3900, 18) - 0.5), z + 2600 * (noise(x / 3900, z / 3900, 19) - 0.5)];
+  // Uplands cut by their valleys: hill country, dissected plateaus.
+  const upland = cut * 420 * (0.6 * ridge(a / 9000, b / 9000, 23) + 0.4 * ridge(a / 3700, b / 3700, 24) - 0.64);
+  if (up === 0) return hills + upland;
+  // (A massif, its crests branching over it: seen from above, they were thin walls in loops.)
   const r = ridge(a / 5200, b / 5200, 14);
   const s = ridge(a / 2100, b / 2100, 15);
   const peaks = 0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridge(a / 860, b / 860, 16) + 0.06 * ridge(x / 340, z / 340, 17);
-  return hills + up * 2500 * peaks;
+  return hills + upland + up * 2500 * peaks;
 }
 
 export function heightAt(x: number, z: number): number {
@@ -72,8 +85,11 @@ export function pieceAt(px: number, pz: number): Piece {
   const taken: [number, number, number][] = [];
   const put = (kind: Kind, x: number, z: number, size: number, room: number) => {
     if (room > 0 && taken.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + room)) return;
+    const y = groundAt(x, z);
+    // (Nothing under its sea; no trees over the tree line.)
+    if (y < limits.sea + 0.5 || (room >= 1.5 && y > limits.trees)) return;
     if (room > 0) taken.push([x, z, room]);
-    lists[kind].push(x, groundAt(x, z), z, size, random() * Math.PI * 2, 0.82 + 0.34 * random());
+    lists[kind].push(x, y, z, size, random() * Math.PI * 2, 0.82 + 0.34 * random());
   };
   const spot = (): [number, number] => [x0 + random() * PIECE, z0 + random() * PIECE];
   for (let i = 0; i < 96; i++) {

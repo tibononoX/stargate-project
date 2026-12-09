@@ -334,16 +334,20 @@ ${kind === KIND.ground || kind === KIND.stone ? '    vec3 v_blue;\n    vec3 v_or
   }`}
 ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own seas and climates (globeGlsl.ts), as the sky's shader has them beyond.
   float home = homeAt(v_at.xz);
-  float planet = max(u_globe.x, 1.0 - home);
+  // (Its sea, wherever it is.)
+  float planet = max(max(u_globe.x, 1.0 - home), 1.0 - step(u_land.x + 0.5, v_at.y));
   if (planet > 0.0) {
     vec3 d = wayTo(v_at.xz);
-    float up = home + (1.0 - home) * mountainsAt(d);
+    vec4 m = mapAt(d);
+    vec2 up = vec2(m.w * u_land.y, ruggedAt(d, m));
     vec3 high = u_frame[1];
     // (The slopes the mesh is too coarse for.)
     float e = max(70.0, px);
     float h = highAt(v_at.xz, up, px);
     vec3 fine = normalize(vec3(h - highAt(v_at.xz + vec2(e, 0.0), up, px), e / (1.0 + 0.6 * u_globe.w), h - highAt(v_at.xz + vec2(0.0, e), up, px)));
-    c = mix(c, litGround(d, v_at.xz, v_at.y, normalize(mix(n, fine, u_globe.x)), px, home, up, carried(u_sunAt, d, vec3(0.0, 1.0, 0.0)), -way), planet);
+    // (Its coasts finer than the mesh.)
+    h += overAt(d, v_at.xz, m, px);
+    c = mix(c, litGround(d, v_at.xz, h, normalize(mix(n, fine, u_globe.x)), px, home, m, carried(u_sunAt, d, vec3(0.0, 1.0, 0.0)), -way), planet);
   }` : ''}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(vec3(v_at.x, mix(1e4, v_at.y, homeAt(v_at.xz)), v_at.z), way, off);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}

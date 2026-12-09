@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { TABLE, airLayers, airMassTable, sunLeft } from '../src/tuner/camera/air.ts';
 import { FROM, TO, spanFor } from '../src/tuner/camera/far.ts';
-import { HOME, MADE, RADIUS, carried, flatAt, flown, globeHeight, homeAt, landAt, spaceAt, wayTo, type V3 } from '../src/tuner/camera/globe.ts';
+import { HOME, MADE, RADIUS, carried, flatAt, flown, globeHeight, homeAt, mapHere, planet, spaceAt, wayTo, type V3 } from '../src/tuner/camera/globe.ts';
 import { farHeight } from '../src/tuner/camera/land.ts';
 import { BODY, ENV } from '../src/tuner/camera/planet.ts';
 
@@ -43,22 +43,24 @@ describe('the free camera’s planet', () => {
     expect(out.y).toBeCloseTo(f.y + 5_000_000, 0);
   });
 
-  it('shows its own drawing only from some way up, and the gate’s land as it was near the ground', () => {
+  it('shows its own drawing only from some way up, its land the planet’s everywhere, down to its sea', () => {
     expect(spaceAt(0)).toBe(0);
     expect(spaceAt(400)).toBe(0);
     expect(spaceAt(10_000)).toBe(1);
     expect(homeAt(0)).toBe(1);
     expect(homeAt(MADE)).toBe(1);
     expect(homeAt(HOME[1] + 1)).toBe(0);
-    for (const [x, z] of [[0, 0], [3000, -9000], [150_000, 20_000]]) expect(globeHeight(x!, z!)).toBe(farHeight(x!, z!));
+    for (const [x, z] of [[0, 0], [3000, -9000], [150_000, 20_000]]) expect(globeHeight(x!, z!)).toBe(Math.max(planet().sea, farHeight(x!, z!)));
   });
 
-  it('has the gate inland and the other side of the world under the sea', () => {
-    expect(landAt(wayTo(0, 0))).toBeGreaterThan(0.3);
-    expect(landAt([0, -1, 0])).toBeLessThan(-0.3);
-    // Both, here and there.
-    const kinds = new Set(Array.from({ length: 400 }, (_, i) => landAt(wayTo(Math.cos(i) * (2e6 + 20_000 * i), Math.sin(i) * (2e6 + 20_000 * i))) > 0));
-    expect(kinds.size).toBe(2);
+  it('has the gate on land, over its sea, and both land and sea elsewhere', () => {
+    const p = planet();
+    expect(mapHere([0, 1, 0])[0]).toBeGreaterThan(30);
+    expect(p.sea).toBeLessThan(0);
+    // Its sea's level where the planet's own land is under it.
+    const heights = Array.from({ length: 400 }, (_, i) => globeHeight(Math.cos(i) * (2e6 + 20_000 * i), Math.sin(i) * (2e6 + 20_000 * i)));
+    expect(Math.min(...heights)).toBe(p.sea);
+    expect(new Set(heights.map((h) => h > p.sea)).size).toBe(2);
   });
 
   it('has air that thins out with height, the sun’s light reddened low down and none in the planet’s shadow', () => {

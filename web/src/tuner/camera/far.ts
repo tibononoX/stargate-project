@@ -2,8 +2,8 @@
 // a little at a time as one walks. In metres. Pure.
 import { seededRandom } from '@stargate/shared';
 import type { Plane } from './cull.ts';
-import { SEA, carried, flatAt, frameAt, globeHeight, homeAt, horizonAt, wayTo, type V3 } from './globe.ts';
-import { farHeight, heightAt, noise, wood } from './land.ts';
+import { carried, flatAt, frameAt, globeHeight, horizonAt, planet, wayTo, type V3 } from './globe.ts';
+import { heightAt, limits, noise, wood } from './land.ts';
 
 export const FROM = 7;
 export const TO = 46_000;
@@ -80,8 +80,7 @@ export class FarLand {
   step(rings: number): boolean {
     for (let n = 0; n < rings && this.ring < RINGS; n++, this.ring++) {
       const r = ringAt(this.ring, this.span);
-      const home = homeAt(Math.hypot(this.x0, this.z0) + r) >= 1;
-      const height = !home ? globeHeight : r < 700 ? heightAt : farHeight;
+      const height = r < 700 ? (x: number, z: number) => Math.max(limits.sea, heightAt(x, z)) : globeHeight;
       for (let j = 0; j < ROUND; j++) {
         // (Each ring half a step round from the last: no spokes.)
         const a = ((j + (this.ring % 2) / 2) / ROUND) * 2 * Math.PI;
@@ -91,7 +90,7 @@ export class FarLand {
         const y = height(x, z);
         const [nx, nz] = [(y - height(x + e, z)) / e, (y - height(x, z + e)) / e];
         const long = Math.hypot(nx, 1, nz);
-        this.corners.set([dx, y - (r < 320 && y > SEA ? UNDER : 0), dz, nx / long, 1 / long, nz / long, x, z], (this.ring * ROUND + j) * FAR_CORNER);
+        this.corners.set([dx, y - (r < 320 && y > planet().sea ? UNDER : 0), dz, nx / long, 1 / long, nz / long, x, z], (this.ring * ROUND + j) * FAR_CORNER);
       }
     }
     return this.ring >= RINGS;
@@ -110,7 +109,9 @@ export function treesOf(tx: number, tz: number): Float32Array {
     const size = random();
     if (random() > wood(x, z) * 0.95) continue;
     const fir = noise(x / 60, z / 60, 7) > 0.48;
-    out.push(x, heightAt(x, z), z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28, 0.8 + 0.36 * random());
+    const y = heightAt(x, z);
+    if (y < limits.sea + 1 || y > limits.trees) continue;
+    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28, 0.8 + 0.36 * random());
   }
   return new Float32Array(out);
 }

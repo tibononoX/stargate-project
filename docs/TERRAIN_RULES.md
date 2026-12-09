@@ -578,7 +578,7 @@ so whether a suit is needed there.
 Each step its own OK, as every plan's phases (the working rules).
 
 1. **The trial's globe from the seed**: `globe.ts` and `globeGlsl.ts` take the planet's seed in their salts, so two worlds are two globes. Minutes;
-   seen at once from space.
+   seen at once from space. *Done further, 2026-12-09, in the trial: its land is its map's, a quick version of steps 4 and 5 (docs/GROUND_PLAN.md, "Its land from its geology").*
 2. **Cheap fixes in what exists** (no world's biome or air changes): the lapse rate by g and the air (4.4), mountains by `1 / g` in 3D (2.7), the tilt
    in the climate (4.1) for the globe only. The facts' plates by the regime (2.3).
 3. **`geology.ts`** (shared, pure, tested): age, heat, regime, water, spin; a page on the hub, "the atlas", showing many worlds' facts and maps at

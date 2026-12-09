@@ -30,8 +30,8 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { Dialler } from '../dialler.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { COLORS, ENV, GATE, SEED, globeAt, skyAt } from './world.ts';
-import { LOOKS, MADE, RADIUS, flatAt, flown, flyerAt, frameAt, globeHeight, homeAt, outOf, spaceAt, type Flyer, type V3 } from './globe.ts';
+import { COLORS, ENV, GATE, SEED, faceTo, globeAt, skyAt } from './world.ts';
+import { LOOKS, MADE, RADIUS, flatAt, flown, flyerAt, frameAt, globeHeight, homeAt, outOf, planet, spaceAt, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -137,7 +137,9 @@ function doing(m: Mover, w: Walker | null, dashes: boolean): string {
   const runs = w?.recorded && motionNow(w.manner.motion)?.runs[Math.floor(w.recorded.at)];
   return runs || fast > 3 ? (dashes && fast > 4 ? 'sprinting' : 'jogging') : 'walking';
 }
-const groundUnder = (x: number, z: number) => (homeAt(Math.hypot(x, z)) >= 1 ? heightAt(x, z) : globeHeight(x, z));
+// The planet and the gate's place on it, worked out once (globe.ts): its sky turned as the gate faces there.
+faceTo(planet().place.facing);
+const groundUnder = (x: number, z: number) => (Math.hypot(x, z) < MADE ? Math.max(planet().sea, heightAt(x, z)) : globeHeight(x, z));
 /** As the sky has it: right, up, ahead. */
 const ahead = ([x, y, z]: V3): V3 => [x, y, -z];
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI);
