@@ -482,7 +482,7 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
       if (next?.chain === p.chain) stroke([p.at, next.at], 'rgba(255, 120, 60, 0.6)', [2, 2]);
     });
   }
-  if (step === 'water') {
+  if (step === 'water' || step === 'valleys') {
     // Its rivers: from each place to where its water goes, as wide as their water (from 1,000 m³/s and some 25 of its cells drained, as their
     // basins have had room to gather their streams; none drawn across a lake).
     const water = steps.water;

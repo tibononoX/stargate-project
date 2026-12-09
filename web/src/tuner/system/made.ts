@@ -161,7 +161,7 @@ export function biomeAt(above: number, warm: number, rain: number, latitude: num
 
 // ------------------------------------------------------------------------------------------ its steps
 
-export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'water' | 'biomes' | 'gate';
+export type StepId = 'system' | 'body' | 'plates' | 'meet' | 'crust' | 'relief' | 'history' | 'sea' | 'mountains' | 'warmth' | 'rain' | 'water' | 'valleys' | 'biomes' | 'gate';
 /** Each step, in the order the planet is made: its title, what it does, in words from the code that does it. */
 export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
@@ -223,6 +223,11 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
     id: 'water',
     title: 'Its rivers and lakes',
     how: 'Each place’s runoff: its rain less what its warmth gives back to the air (Budyko’s curve), only where its summer thaws it. Where each place’s water goes: flooded in from its seas, each place flowing to the lowest one round it, across a flat by the shortest way; the flows added down that tree (its rivers: the lines, from 1,000 m³/s and some 25 of the map’s cells drained, as wide as their water). Each hollow on its way: a lake to its rim if its basin keeps it full, a river leaving it; its rivers’ rock built out from its shallows since the hollow is there (a basin beside ranges some 10 million years, one the last ice age’s ice scoured 15,000, a rift sinking as it fills), filled whole a plain they cross; if what evaporates off it wins, shrunk until it loses what comes in, closed and salt, or a salt flat; none under today’s ice. The land whose water ends in such a lake drains to no sea (Earth’s some 18 to 20 %). On the first map only; their valleys come next.',
+  },
+  {
+    id: 'valleys',
+    title: 'Its valleys',
+    how: 'Each river’s bed from its mouth up by the stream-power law (TERRAIN_RULES 3.10): its slope falls as what it drains grows, steeper where its land rises fast (a range: hundreds, quiet land some 30), never over its land, nor further under it than half its relief (its ridges as far over its mean as its valleys under it: 0.3 km in all on quiet land, 3 km in the highest ranges; steeper there, gorges). Its rivers gather as they run down an even slope. In its finer levels its valleys cut along each river, a curve through the map’s cells wandering off straight lines, and along its tributaries, two levels finer (some 30 km apart, then some 8: each cell’s water to the streams of the cell round it, each cutting half as deep): their sides up to their ridges halfway to the next valley, never steeper than their rock holds (31° in a range rising fast), their floors as wide as their floodplains where they are gentle; a glacier’s U where the last ice age’s ice lay on high land. On a world with ice ages its rivers cut down to its low sea of then, glaciers deeper (fjords), drowned since (rias) unless their rock has filled them (deltas). Shaded by its slopes, the light from the north-west: zoom in for the finer levels, where the valleys show.',
   },
   {
     id: 'biomes',
@@ -294,10 +299,16 @@ const CRUST_RAMP: Ramp = [
 const WORN: Rgb = [150, 200, 240];
 /** Its rivers' and lakes' map: the sea, lakes fresh and salt, salt flats, the plains its rivers filled, the land that drains to no sea. */
 export const WATER_COLOURS = { sea: [16, 40, 72] as Rgb, lake: [56, 132, 214] as Rgb, salt: [120, 206, 214] as Rgb, flat: [238, 236, 226] as Rgb, plain: [120, 170, 90] as Rgb, closed: [214, 150, 70] as Rgb, river: [110, 180, 255] as Rgb };
-const DRY_RAMP: Ramp = [
+const DIM_RAMP: Ramp = [
   [0, [70, 74, 70]],
   [1500, [104, 104, 96]],
   [4000, [150, 148, 140]],
+];
+const DRY_RAMP: Ramp = [
+  [0, [96, 120, 84]],
+  [800, [140, 140, 110]],
+  [2500, [170, 158, 136]],
+  [5000, [230, 228, 222]],
 ];
 const MOUNTAIN_RAMP: Ramp = [
   [-1, [16, 30, 48]],
@@ -407,6 +418,26 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
       return { colour: (d, out, o) => ramped(WARMTH_RAMP, read(d)[1]!, out, o), line: coast };
     case 'rain':
       return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, read(d)[2]!)), out, o), line: coast };
+    case 'valleys': {
+      // Its heights, shaded by their slopes (the light from the north-west), from its finest level there.
+      const [e, nn] = [new Float32Array(CHANNELS), new Float32Array(CHANNELS)];
+      const at = (d: V3, out: Float32Array<ArrayBuffer>) => (lod ? lod.at(d, out) : mapAt(map.cells, size, d, out))[0]!;
+      return {
+        colour: (d, out, o) => {
+          const h = read(d)[0]!;
+          const step = (cellKm(lod ? lod.finest(d) : 0, map.radiusKm) * 0.7) / map.radiusKm;
+          const [east, north] = [eastOf(d), northOf(d)];
+          const [he, hn] = [at(unit([d[0] + east[0] * step, d[1] + east[1] * step, d[2] + east[2] * step]), e), at(unit([d[0] + north[0] * step, d[1] + north[1] * step, d[2] + north[2] * step]), nn)];
+          const metres = step * map.radiusKm * 1000;
+          const [gx, gy] = [(Math.max(0, he) - Math.max(0, h)) / metres, (Math.max(0, hn) - Math.max(0, h)) / metres];
+          // (Lit from the north-west, 45° up.)
+          const lit = clamp((1 + 0.7071 * gx - 0.7071 * gy) / Math.sqrt(1 + gx * gx + gy * gy) / Math.SQRT2 + 0.15, 0.25, 1.25);
+          ramped(h > 0 ? DRY_RAMP : SEA_RAMP, h, out, o);
+          if (h > 0) for (let k = 0; k < 3; k++) out[o + k] = out[o + k]! * lit;
+        },
+        line: coast,
+      };
+    }
     case 'water': {
       const w = steps.water;
       return {
@@ -416,7 +447,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
           const [deep, salt] = [map.water[c * WATER]!, map.water[c * WATER + 1]!];
           if (deep > 0) return put(salt ? WATER_COLOURS.salt : WATER_COLOURS.lake, out, o);
           if (salt) return put(WATER_COLOURS.flat, out, o);
-          ramped(DRY_RAMP, read(d)[0]!, out, o);
+          ramped(DIM_RAMP, read(d)[0]!, out, o);
           const l = w.lake[c]! >= 0 ? w.lakes[w.lake[c]!]! : null;
           const tint = w.closed[c] ? WATER_COLOURS.closed : l?.plain || (l && !l.frozen && !l.closed && map.water[c * WATER]! === 0) ? WATER_COLOURS.plain : null;
           if (tint) for (let k = 0; k < 3; k++) out[o + k] = out[o + k]! + (tint[k]! - out[o + k]!) * 0.55;
@@ -533,6 +564,8 @@ export function readout(made: Made, d: V3, lod: Lod | null = null): { label: str
   if (steps.cut[c]! > 0) rows.push({ label: 'Its glaciers', value: `wore ${metres(steps.cut[c]!)} off` });
   const water = waterHere(made, c);
   if (water) rows.push({ label: 'Its water', value: water });
+  const bed = steps.valleys.bed[c]!;
+  if (!Number.isNaN(bed) && m[0]! > 0) rows.push({ label: 'Its river’s bed', value: `${metres(bed)}${bed < 0 ? ' (under the sea: drowned)' : ''}, ${metres(Math.max(0, map.cells[c * CHANNELS]! - bed))} under its land round it${steps.valleys.glacial[c] ? ', a glacier’s valley' : ''}` });
   rows.push(
     { label: 'Mountains', value: percent(m[3]!) },
     { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C over the year` },
@@ -734,6 +767,8 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       ];
     case 'water':
       return waterRows(made);
+    case 'valleys':
+      return valleyRows(made);
     case 'biomes':
       return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
     case 'gate': {
@@ -849,5 +884,39 @@ function waterRows(made: Made): Row[] {
     { label: 'Filled by its rivers', value: count(w.lakes.filter((l) => l.plain).length, 'hollow, now a plain', 'hollows, now plains') },
     ...(w.lakes.some((l) => l.frozen) ? [{ label: 'Under its ice', value: count(w.lakes.filter((l) => l.frozen).length, 'hollow', 'hollows') }] : []),
     { label: 'Draining to no sea', value: `${percent(closed / land)} of its land (Earth's some 18 to 20 %)` },
+  ];
+}
+
+/** Its valleys in numbers. */
+function valleyRows(made: Made): Row[] {
+  const { map, steps } = made;
+  const v = steps.valleys;
+  const cut: number[] = [];
+  let [mouths, drowned, fjords, glacial] = [0, 0, 0, 0];
+  for (let c = 0; c < v.bed.length; c++) {
+    if (Number.isNaN(v.bed[c]!)) continue;
+    cut.push(Math.max(0, map.cells[c * CHANNELS]! - v.bed[c]!));
+    if (v.glacial[c]) glacial++;
+    if (Number.isNaN(v.mouth[c]!)) continue;
+    mouths++;
+    if (v.mouth[c]! < -1) {
+      drowned++;
+      if (v.glacial[c]) fjords++;
+    }
+  }
+  if (!cut.length) return [{ label: 'Its valleys', value: 'None: no river runs on it' }];
+  cut.sort((a, b) => a - b);
+  const at = (p: number) => cut[Math.floor(p * (cut.length - 1))]!;
+  const h = map.history;
+  return [
+    { label: 'Its rivers cut', value: `half of them less than ${metres(at(0.5))} under their land, a tenth more than ${metres(at(0.9))}, the deepest ${metres(at(1))}` },
+    { label: 'Glaciers’ valleys', value: glacial ? `${percent(glacial / cut.length)} of its rivers’ cells, where its last ice age’s ice lay on high land` : 'None' },
+    {
+      label: 'Its mouths',
+      value:
+        h.iceAges === 'none'
+          ? `${mouths.toLocaleString('en')}, at its sea: no ice age ever lowered it`
+          : `${mouths.toLocaleString('en')}: ${percent(drowned / mouths)} drowned (cut to its sea ${metres(h.seaFall)} lower at its last ice age), ${fjords.toLocaleString('en')} of them fjords; the rest filled by their rivers’ rock`,
+    },
   ];
 }

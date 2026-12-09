@@ -75,6 +75,20 @@ describe("the planet's water on its land", () => {
     expect(out / off).toBeCloseTo(1, 3);
   });
 
+  it('joins its rivers as they run down an even slope, each always to lower ground', () => {
+    const facts = world();
+    const w = waterOf(facts);
+    const ins = new Int32Array(n);
+    for (let c = 0; c < n; c++) {
+      const d = w.down[c]!;
+      if (d < 0 || w.ocean[c] || w.lake[c]! >= 0) continue;
+      ins[d]!++;
+      expect(facts.over[d]!, String(c)).toBeLessThan(facts.over[c]!);
+    }
+    // (Down an even slope some streams meet: not each its own strip.)
+    expect(Array.from(ins).filter((v) => v >= 2).length).toBeGreaterThan(5);
+  });
+
   it('keeps a hollow full where its basin fills it, a river leaving it, its shallows built out by its rivers', () => {
     const w = waterOf(world());
     const lake = w.lakes.find((l) => l.cells.some((c) => angle(ways[c]!, BOWL) < 0.15))!;

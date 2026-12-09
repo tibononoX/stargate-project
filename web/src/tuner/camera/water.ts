@@ -44,13 +44,17 @@ export const carrying = (rain: number) => (2 * (rain / 0.3)) / (1 + (rain / 0.3)
 export const WATER = 4;
 
 export type Water = {
-  /** Where each cell's water goes (−1: the sea, or where all water ends on a world without an ocean); the flood's order, downstream first. */
+  /** Where each cell's water goes (−1: the sea, or where all water ends on a world without an ocean), the sea's cell where it meets it (−1 elsewhere);
+   * the flood's order, downstream first. */
   down: Int32Array;
+  into: Int32Array;
   order: Int32Array;
   /** Each cell's ground once its rivers' rock settled in its hollows, m over the sea. */
   ground: Float32Array;
   /** Each cell's runoff, m a year; its flow, m³/s (what lakes evaporate taken off); the area it drains, km²; the longest way water comes to it, km. */
   runoff: Float32Array;
+  /** The rock its rivers carry past each cell, km³ a year (what settled in its lakes taken off). */
+  silt: Float32Array;
   flow: Float32Array;
   drains: Float32Array;
   longest: Float32Array;
@@ -79,6 +83,8 @@ const OCEAN = 0.003;
 const FLAT = 0.3;
 /** How uneven the ground under a filled hollow is taken to be, m (its water's way only). */
 const UNEVEN = 30;
+/** How much a place's water keeps to the steepest way: its pull down each lower neighbour is its slope times this and a hash from 0 to 1. */
+const ASIDE = 0.6;
 const YEAR = 365.25 * 86_400;
 
 /**
@@ -191,6 +197,7 @@ export function waterOf({ over, rain, warmth, summer, kind, wear, areas, neighbo
   // The flood: in from its oceans (none: from its lowest place, where all its water ends), each cell reached from the lowest one round it.
   const filled = Float64Array.from(over, (v) => Math.round(v));
   const down = new Int32Array(n).fill(-1);
+  const into = new Int32Array(n).fill(-1);
   const order = new Int32Array(n);
   const done = new Uint8Array(n);
   // (The ground under a filled hollow a little uneven, as no ground is even: its water gathers into rivers, never in parallel lines down an even
@@ -220,8 +227,24 @@ export function waterOf({ over, rain, warmth, summer, kind, wear, areas, neighbo
       done[b] = 1;
       filled[b] = Math.max(filled[b]!, filled[c]!);
       down[b] = ocean[c] ? -1 : c;
+      if (ocean[c]) into[b] = c;
       heap.push(b);
     }
+  }
+  // Its rivers gather (TERRAIN_RULES 3.10: a tree, never strips side by side): off its hollows each place's water goes to one of the places lower round
+  // it, the steepest way most often, by the place's hash (salt 2050) now and then a little aside, as the ground's small unevenness sends it; so down
+  // an even slope its streams meet and join, as in Scheidegger's model. (Always to a lower place: the flood's order still runs downstream first.)
+  for (let c = 0; c < n; c++) {
+    if (ocean[c] || filled[c]! > over[c]! + 0.5 || down[c]! < 0) continue;
+    let [best, most] = [down[c]!, -1];
+    for (let e = 0; e < each; e++) {
+      const b = neighbours[c * each + e]!;
+      if (b < 0 || ocean[b] || filled[b]! >= filled[c]!) continue;
+      const slope = (filled[c]! - filled[b]!) / Math.max(1e-6, length(c, b));
+      const pull = slope * (ASIDE + (Math.imul(Math.imul(c + 1, 0x85ebca6b) ^ Math.imul(b + 1, 0xc2b2ae35) ^ 2050, 0x27d4eb2f) >>> 0) / 2 ** 32);
+      if (pull > most) [best, most] = [b, pull];
+    }
+    down[c] = best;
   }
   // The flows, from the farthest up: what each drains, how far its water has come, the rock its rivers carry.
   const flow = new Float32Array(n);
@@ -372,5 +395,5 @@ export function waterOf({ over, rain, warmth, summer, kind, wear, areas, neighbo
     channels[c * WATER + 2] = Math.round(Math.log10(1 + flow[c]!) * 1000) / 1000;
     channels[c * WATER + 3] = closed[c]!;
   }
-  return { down, order, ground, runoff, flow, drains, longest, lake, lakes, closed, ocean, channels };
+  return { down, into, order, ground, runoff, silt: Float32Array.from(silt), flow, drains, longest, lake, lakes, closed, ocean, channels };
 }

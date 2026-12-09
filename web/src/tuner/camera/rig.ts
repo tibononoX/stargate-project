@@ -65,10 +65,18 @@ export type RigSettings = {
   /** The map: how high (m), how steep. */
   mapFar: number;
   mapTilt: number;
+  /** Flying (flight.ts): it stays over the ground; it slows near it (or a moon), so much of its height a second; it keeps level with the land under
+   * it (turning round its up, never rolling); how fast it rolls (degrees a second); how fast its view widens or narrows (times a second). */
+  over: boolean;
+  slows: boolean;
+  horizon: boolean;
+  roll: number;
+  zoom: number;
 };
 export const RIG_DEFAULTS: RigSettings = saved({
   far: 6, high: 1.4, side: 1, sideFrom: 50, sideAngle: 80, sideWait: 0.8, drift: 2.5, slack: 0.6, slackTime: 1.5, centre: 3.5, keep: 0.2, rest: 9, up: 45, down: 60, follows: true, wait: 1.3, follow: 2, followFrom: 2.2, followAngle: 110, back: 0.5, widerJog: 0, wider: 4,
   mouse: 1, turn: 95, turnUp: 57, dead: 20, curveX: 2, curveY: 1.8, curveWalk: 1.4, slowest: 1, fastest: 3.8, jogs: 2.2, jogLeast: 3.2, sprint: 6, uphill: 40, downhill: 25, level: 5, sprintUp: 18, sprintDown: 24, shift: 0.9, widens: 1, soft: 0.1, invert: false, eyes: 1.66, mapFar: 900, mapTilt: 72,
+  over: true, slows: true, horizon: false, roll: 90, zoom: 2,
 }, kept);
 
 /** How fast they go without sprinting, m/s: a stick by its tilt (0 to 1) and its curve, the keys as fast as the wheel has them (`keys`); `top`: told to walk, no faster; `jogging`: already, so that a stick held at the limit doesn't go from one to the other. */

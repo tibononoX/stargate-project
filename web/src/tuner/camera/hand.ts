@@ -1,11 +1,21 @@
 // The trial's camera by hand (rig.ts). Looking round: the mouse once the view is clicked (Esc gives it back), a drag, a finger, the arrows or the right stick.
 // V or the View button (Select): the next way of seeing. M or Menu (Start): the map. The middle button or the right stick held: looking back.
-// G or Y (Triangle): flying, the wheel its speed (walking, the character's), Enter puts the character where it is. Not while typing.
+// G or Y (Triangle): flying, the wheel its speed (walking, the character's), Enter puts the character where it is. Flying (flight.ts): the triggers its
+// speed too, the cross up and down (+ and −) its view narrower and wider, across (Q and E) its roll, the right stick pressed (R) back to level. Not
+// while typing.
 import { isGamepad, takesLetters, type Pad } from '../../lib/character/controls.ts';
 import { VIEWS, type Ask, type RigSettings, type View } from './rig.ts';
 
 /** The keys that walk (lib/character/controls.ts). */
 const WALKS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+/** Flying: the view narrower, wider; rolling left, right; back to level. */
+const NARROWER = ['Equal', 'NumpadAdd'];
+const WIDER = ['Minus', 'NumpadSubtract'];
+const ROLLS = ['KeyQ', 'KeyE'];
+const LEVEL = 'KeyR';
+/** A standard controller's cross (up, down, left, right) and triggers (left, right). */
+const CROSS = [12, 13, 14, 15] as const;
+const TRIGGERS = [6, 7] as const;
 /** A standard controller's: the right stick, across and up, and its press; View, Menu, Y. */
 const ACROSS = 2;
 const UP = 3;
@@ -28,6 +38,7 @@ export class CameraHand {
   private free = false;
   private here = false;
   private back = false;
+  private level = false;
   private turns = 0;
   private drag = { x: 0, y: 0 };
   private el: HTMLElement;
@@ -60,7 +71,8 @@ export class CameraHand {
       this.down.add(e.code);
     }
     if (e.repeat) return;
-    if (WALKS.includes(e.code)) this.down.add(e.code);
+    if (WALKS.includes(e.code) || NARROWER.includes(e.code) || WIDER.includes(e.code) || ROLLS.includes(e.code)) this.down.add(e.code);
+    if (e.code === LEVEL) this.level = true;
     if (e.code === 'KeyV') this.next();
     if (e.code === 'KeyM') this.map = !this.map;
     if (e.code === 'KeyG') this.free = !this.free;
@@ -94,8 +106,11 @@ export class CameraHand {
     this.turns += Math.sign(e.deltaY);
   };
 
-  /** What is asked since last time; `keys`: whether one walks with the keyboard. */
-  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean } {
+  /**
+   * What is asked since last time; `keys`: whether one walks with the keyboard. Flying: `zoom` the view narrower (1) or wider (−1), `roll` to its
+   * right (1) or left, `level` back to level, `faster` (1) or slower (−1): the triggers.
+   */
+  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; zoom: number; roll: number; level: boolean; faster: number } {
     const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
     const on = (button: number) => pads.some((p) => !!p.buttons[button]?.pressed);
     const pressed = (button: number) => {
@@ -107,6 +122,10 @@ export class CameraHand {
     if (pressed(SELECT)) this.next();
     if (pressed(START)) this.map = !this.map;
     if (pressed(Y)) this.free = !this.free;
+    const level = this.level || (this.free && pressed(PRESS));
+    this.level = false;
+    const crossed = (button: number) => (on(button) ? 1 : 0);
+    const trigger = (button: number) => pads.reduce((most, p) => Math.max(most, p.buttons[button]?.value ?? 0), 0);
     const { turns, here, drag } = this;
     this.turns = 0;
     this.here = false;
@@ -114,7 +133,23 @@ export class CameraHand {
     if (here) this.free = false;
     const key = (code: string) => (this.down.has(code) ? 1 : 0);
     const stick = (axis: number, curve: number) => pads.map((p) => padAsks(p, axis, curve, s.dead / 100)).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
-    return { keys: WALKS.some((k) => this.down.has(k)), free: this.free, here, wheel: turns, back: this.back || on(PRESS), view: this.view, map: this.map, drag, way: key('ArrowUp') - key('ArrowDown') || stick(UP, s.curveY), turn: key('ArrowLeft') - key('ArrowRight') || stick(ACROSS, s.curveX) };
+    const any = (codes: readonly string[]) => (codes.some((c) => this.down.has(c)) ? 1 : 0);
+    return {
+      keys: WALKS.some((k) => this.down.has(k)),
+      free: this.free,
+      here,
+      wheel: turns,
+      back: this.back || (!this.free && on(PRESS)),
+      view: this.view,
+      map: this.map,
+      drag,
+      way: key('ArrowUp') - key('ArrowDown') || stick(UP, s.curveY),
+      turn: key('ArrowLeft') - key('ArrowRight') || stick(ACROSS, s.curveX),
+      zoom: any(NARROWER) - any(WIDER) || crossed(CROSS[0]) - crossed(CROSS[1]),
+      roll: key(ROLLS[1]!) - key(ROLLS[0]!) || crossed(CROSS[3]) - crossed(CROSS[2]),
+      level,
+      faster: trigger(TRIGGERS[1]) - trigger(TRIGGERS[0]),
+    };
   }
 
   dispose() {

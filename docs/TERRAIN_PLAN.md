@@ -63,12 +63,26 @@ channels (water depth, salt, flow). Seen in the viewer's new step "Its rivers an
 - **Left for phase 4**: on long even slopes its rivers run side by side a cell apart (the coarse map's own grain); the viewer draws only those from
   1,000 m³/s whose basins span some 25 cells. Carving the valleys from the uplift gathers them, as rivers do.
 
-## Phase 4: valleys carved
+## Phase 4: valleys carved (done 2026-12-09)
 
 TERRAIN_RULES 3.10's pass 4 and 3.9's drowned coasts: each river's bed from its mouth up by the stream-power law (its steepness by how fast its land
 rises and how hard its rock is), the slopes off it as steep as their rock holds, crests forming between valleys; on worlds with ice ages, mouths cut
 to the sea's fall and drowned since (rias; fjords where glaciers were). In the finer levels each river a smooth curve through its cells, its valley
 and floodplain carved, as wide and deep as its flow. Seen in the viewer, zoomed in.
+- **How it went**: `web/src/tuner/camera/valleys.ts`. Its rivers gather first (water.ts: off its hollows each place's water to one of the lower
+  places round it, the steepest most often, by its hash now and then aside, Scheidegger's way: down an even slope its streams meet). Each bed from
+  its mouth up, `S = k_s A^-0.45`, `ksOf` 30 on quiet land to 480 in a young range; never over its land, nor more than half its relief under it
+  (`reliefOf`: 0.3 km on quiet land to 3 km in the highest ranges, its ridges as far over its mean, TERRAIN_RULES 3.8's peaks rising between
+  deepening valleys). Its mouths cut to the sea's fall, a glacier's 300 m deeper (`FJORD`), drowned since, unless what its river brought in the
+  7,000 years since filled them (`SEA_ROSE`): on the 3D world 45 % of its 3,272 mouths drowned, 163 fjords. In the finer levels (tileOf), each
+  river a quadratic curve round its cells' wandering middles, the way bent aside by a noise (6 km over 30, 2 over 8, 0.6 over 2.5, each where the
+  level's cells show it), and its tributaries two levels finer (`TRIBUTARIES`: each finer cell's water to its parent's streams, gathering, beds by
+  the same law, half as deep at each level), each a valley up to its ridges halfway to the next (`sidesFor`), never steeper than its rock holds
+  (31°; a glacier's walls 45°, its floor 1.4 km), its floodplain level with its bed. Each valley averaged over a cell as cut (so that every level's
+  mean is the same: within 0.3 km of one another, the first level's within 0.6 km in the highest ranges) and never reaching more than 0.6 of its
+  level's cell off its river (so that a tile's edge never shows). A tile some 42 ms in its worker, 28 without.
+- **Not seen in 3D yet**: the 3D world's gate stands on low flat land, where its rivers hardly cut; checked from above on shaded maps of its ranges.
+  The free camera can't yet be sent elsewhere on the planet.
 
 ## Phase 5: water in 3D
 

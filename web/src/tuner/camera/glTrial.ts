@@ -34,7 +34,8 @@ export type TrialView = {
   width: number;
   height: number;
   dpr: number;
-  eye: { x: number; y: number; z: number; pitch: number; yaw: number; level: number };
+  /** (`roll`, radians: its up turned to its right; the free camera's.) */
+  eye: { x: number; y: number; z: number; pitch: number; yaw: number; level: number; roll?: number };
   focal: number;
   /** Whom it follows; the model, its joints (their x `aside`, their z `from` further on). */
   who: { x: number; y: number; z: number };
@@ -1017,7 +1018,9 @@ export class TrialRenderer {
     const [c, s] = [Math.cos(eye.pitch), Math.sin(eye.pitch)];
     const shape = (near: number, far: number) => [(2 * v.focal) / v.width, 0, 0, 0, 0, (2 * v.focal) / v.height, 0, 0, 0, -(1 - 2 * eye.level), -(far + near) / (far - near), -1, 0, 0, (-2 * far * near) / (far - near), 0];
     const [sa, ca] = [Math.sin(eye.yaw), Math.cos(eye.yaw)];
-    const axes = [[ca, 0, -sa], [-sa * s, c, -ca * s], [sa * c, s, ca * c]];
+    const [right0, up0] = [[ca, 0, -sa], [-sa * s, c, -ca * s]];
+    const [cr, sr] = [Math.cos(eye.roll ?? 0), Math.sin(eye.roll ?? 0)];
+    const axes = [right0.map((v, i) => v * cr - up0[i]! * sr), up0.map((v, i) => v * cr + right0[i]! * sr), [sa * c, s, ca * c]];
     const turn = [...[0, 1, 2].flatMap((i) => [...axes.map((a) => a[i]!), 0]), ...axes.map((a) => -(a[0]! * eye.x + a[1]! * eye.y + a[2]! * eye.z)), 1];
     // (From the window to the ways of the sky: right, up, ahead.)
     const [wx, wy] = [v.width / 2 / v.focal, v.height / 2 / v.focal];

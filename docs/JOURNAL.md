@@ -122,3 +122,10 @@ The details are in the plans beside this file and in the commits.
   basin keeps them full, and fill with the rock their rivers bring until they are plains; where the air dries them they shrink into salt lakes and
   salt flats; about a fifth of a world's land drains to no sea, as on Earth. Rift valleys hold chains of lakes. Seen in the star system viewer's new
   step, "Its rivers and lakes"; drawn in 3D in a later phase.
+- **Phase 4 done, valleys**: rivers now join one another as they run downhill, and each one's bed is laid from its mouth up by how rivers really
+  wear their way down; its valley is cut into the finer land along it, with its tributaries at two smaller scales, so ranges are cut into valleys
+  and ridges. After an ice age, river mouths drowned by the rising sea become long inlets (rias), and fjords where glaciers carved them, unless the
+  river has filled them since. Seen in the star system viewer's new step, "Its valleys".
+- **The free camera, free**: in "Play in 3D" the flying camera is no longer tied to the planet: it turns about itself, rolls, looks any way (over
+  the top too) and goes straight wherever it looks; its view narrows to a telescope's or widens to a fish-eye's on the controller's cross (+ and −
+  on the keyboard), its speed on the triggers; staying over the ground, slowing near it and keeping level with the land can each be turned off.
