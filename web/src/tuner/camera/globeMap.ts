@@ -151,6 +151,8 @@ const TURNS: number[][] = Array.from({ length: 24 }, (_, i) => {
   const [c, s, k] = [Math.cos(t), Math.sin(t), 1 - Math.cos(t)];
   return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k];
 });
+/** (For the graphics card's own, tileGlsl.ts.) */
+export const TURN_MATRICES: readonly (readonly number[])[] = TURNS;
 /** The way d turned by the i-th of `TURNS`. */
 export function turned(d: V3, i: number): V3 {
   const m = TURNS[i % TURNS.length]!;
@@ -301,7 +303,7 @@ export function neighboursOf(size: number): Int32Array {
 }
 
 /** How much colder its ice ages' summers were than today's, °C (none: no glaciers wore its ranges, but on a world frozen for good). */
-const COOLING: Record<History['iceAges'], number> = { none: 0, mild: 4, strong: 6 };
+export const COOLING: Record<History['iceAges'], number> = { none: 0, mild: 4, strong: 6 };
 /**
  * How high glaciers let its land stand at a latitude, m over its sea (TERRAIN_RULES 3.8, the glacial buzzsaw): some 300 m over the snow line of its last
  * ice age (where its summer was under 0 °C); none where it never had glaciers.
@@ -846,11 +848,14 @@ export function smallFacts(plan: MapPlan): SmallFacts {
 export const LOW_COAST = { within: 6, by: 4, sizes: [[12, 1], [4, 2], [1.3, 3], [0.45, 4]] as const };
 /** How much of half its relief its ridges stand over its mean before its valleys cut it, each level: so that its mean stays its first level's. */
 const RIDGES = [0, 1, 1, 1, 1];
-/** A tile of a finer level: its land (`CHANNELS` a sample) and, where asked for, its water (`WET` a sample, filled in `water`). */
-export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float32Array | null = null): Float32Array {
+/**
+ * What a tile's cells are worked out from, besides the plan: how much finer its noises go, the volcanoes that reach it, its rivers' pieces by the first
+ * level's cell and its streams' by their own (valleys.ts), its mouths and fans laid out (shapes.ts). The short lists the processor makes once a tile:
+ * its cells' own work is `tileOf`'s here, or the graphics card's (tileLists.ts, glTiles.ts), from these same lists.
+ */
+export function tileSetup(plan: MapPlan, base: GlobeMap, key: TileKey) {
   const G = levelSize(key.level);
   const finer = finerFor(cellKm(key.level, plan.radiusKm), plan.radiusKm);
-  const out = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
   const middle = faceWay(key.face, ((key.i + 0.5) * TILE) / G, ((key.j + 0.5) * TILE) / G);
   // (Only the volcanoes that reach it: its big ones, and its small ones those its cells show, volcanoes.ts.)
   const cellRad = cellKm(key.level, plan.radiusKm) / plan.radiusKm;
@@ -860,7 +865,6 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
     ...plan.volcanoes.filter((v) => angle(v.at, middle) < reach + Math.max(v.wide, 1.2 * cellRad)),
     ...smallVolcanoes(smallFacts(plan), middle, reach, cellKm(key.level, plan.radiusKm), keptFor(plan)),
   ];
-  const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
   const m = new Float32Array(CHANNELS);
   const step = 280 / plan.radiusKm;
   const box = cellKm(key.level, plan.radiusKm) * 1000;
@@ -897,7 +901,6 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
   // (Its mouths and fans that reach it, laid out: shapes.ts.)
   const laid = laidOut(plan.shapes, plan.water, { leaving: (c) => leaving(cutter, c), ground: (d) => cutter.coarse(d)[0], way: cutter.way, cellRad: cutter.cellRad }, middle, (1.6 * TILE) / G, plan.radiusKm * 1000);
   const [fans, mouths] = [laid.filter((l) => l.kind === 'fan'), laid.filter((l) => l.kind !== 'fan')];
-  const shaped: Shaped = { h: 0, river: 0, gravel: 0, sea: false };
   const faceSide = (Math.PI / 2) * plan.radiusKm * 1000;
   const twigs: Twigs = new Map();
   const streams = Array.from({ length: TRIBUTARIES }, () => new Map<number, Piece[]>());
@@ -908,12 +911,24 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
     return k;
   };
   const nearBy = new Map<number, Piece[]>();
-  const piecesAt = (d: V3) => {
-    const c = cutter.cellAt(d);
+  /** The rivers' pieces round a first level's cell (valleys.ts piecesNear), worked out once. */
+  const piecesOf = (c: number) => {
     let k = nearBy.get(c);
     if (!k) nearBy.set(c, (k = piecesNear(cutter, chordsAt, c)));
     return k;
   };
+  const piecesAt = (d: V3) => piecesOf(cutter.cellAt(d));
+  return { G, finer, cellRad, volcanoes, step, box, cutter, fans, mouths, faceSide, twigs, streams, piecesAt, piecesOf };
+}
+export type TileSetup = ReturnType<typeof tileSetup>;
+/** A tile of a finer level: its land (`CHANNELS` a sample) and, where asked for, its water (`WET` a sample, filled in `water`). */
+export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float32Array | null = null): Float32Array {
+  const { G, finer, cellRad, volcanoes, step, box, cutter, fans, mouths, faceSide, twigs, streams, piecesAt } = tileSetup(plan, base, key);
+  const out = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
+  const angle = (a: V3, b: V3) => Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+  const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
+  const m = new Float32Array(CHANNELS);
+  const shaped: Shaped = { h: 0, river: 0, gravel: 0, sea: false };
   const valley: Valley = { low: 0, bed: 0, off: 0, floor: 0, wide: 0, pattern: 0, side: 1, phase: 0 };
   const { land, tropics } = plan;
   for (let b = 0; b < TILE_SIDE; b++)

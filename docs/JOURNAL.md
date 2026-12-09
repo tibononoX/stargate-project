@@ -165,3 +165,10 @@ The details are in the plans beside this file and in the commits.
   waits, small while turned; its globe round whatever the window, the wheel zooming towards the pointer, a scale, a double click to centre.
 - **The planet from space**: the 3D planet viewer's seventeenth and last step shows the planet's own ground colours, all of it, as the 3D world paints
   them from its biomes (its plants coloured by their star, its sea by its depth, its ice and snow), no light or air, finer as it is zoomed.
+- **The planet's ground baked**: the 3D planet viewer's From space is now a texture of the whole planet, 1,024 texels a face, made once a world from
+  every one of its level-1 tiles by up to six workers (some 7.5 s, the page free), as the 3D world draws its land from space, its coasts and snow lines
+  crisp and a texel wide, with smaller copies of it for further off; nearer, the finer levels over it. Deep straits no longer freeze (in the 3D world
+  too). The viewer's numbers now take effect on Apply, which bakes the ground again.
+- **The finer levels on the graphics card**: each tile's 4,356 cells are now worked out by a shader, rule for rule as the processor's loop, from
+  short lists the processor still makes (which rivers, streams, volcanoes and mouths reach the tile); read back as the same arrays, so nothing
+  that uses them changed. 2.5 to 10 ms a tile against 55 to 90; the two agree to millimetres on average (docs/GPU_TERRAIN_PLAN.md).

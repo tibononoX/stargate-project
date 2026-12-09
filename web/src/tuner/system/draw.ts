@@ -116,6 +116,11 @@ export class Painter {
           d[0] = east[0] * u + north[0] * v + out[0] * z;
           d[1] = east[1] * u + north[1] * v + out[1] * z;
           d[2] = east[2] * u + north[2] * v + out[2] * z;
+          // (Towards its edge a pixel covers more of the ground: across the way it is seen, so much more.)
+          paint.colour(d, data, o, 1 / Math.max(0.05, z));
+          data[o + 3] = 255;
+          if (line) line[y * w + x] = paint.line!(d);
+          continue;
         } else {
           const w2 = wayOf(90 - (180 * (y + 0.5)) / h, (view as { lon: number }).lon - 180 + (360 * (x + 0.5)) / w);
           [d[0], d[1], d[2]] = w2;

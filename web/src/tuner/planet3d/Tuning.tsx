@@ -1,16 +1,20 @@
 // The 3D planet viewer's panel (docs/PLANET_VIEWER_PLAN.md phase 2; the owner's request, 2026-12-09: "following the 2D viewer's visuals and UI, but
 // only modifiable the information relevant to our current planet generation system ... like tilt, rotation speed etc, so I can test the generation
 // algorithm with manual parameters"): each number its 3D map is made from (camera/tuning.ts), its seed's until set by hand, in the 2D scene viewer's
-// controls (features/world/controls.tsx). A change is made into the planet a moment after the last one, so that a slider can be dragged.
+// controls (features/world/controls.tsx). Nothing is made of a change until Apply (the owner's request, 2026-12-09: "Don't make the edits from the
+// right panel live, only when pressing a new Apply button"): the planet is made again then, its ground from space baked again with it.
 import { surfaceTemperature, waterLayer, yearOf, type Regime } from '@stargate/shared';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Group, Pick, Slider } from '../../features/world/controls.tsx';
 import { orbitOf } from '../camera/climate.ts';
 import { ICE_AGES, LIVES, LONG_SEAS, REGIMES, setOnly, tunedWorld, type Tuning, type TuningKey } from '../camera/tuning.ts';
 import type { Made } from '../system/made.ts';
 
-/** How long after the last change the planet is made again, ms. */
-export const SETTLE = 600;
+/** How many of the numbers differ between two sets of them (each as its seed's where it is not set). */
+export function changesOf(a: Tuning, b: Tuning): number {
+  const [x, y] = [setOnly(a) as Record<string, unknown>, setOnly(b) as Record<string, unknown>];
+  return new Set([...Object.keys(x), ...Object.keys(y)].filter((k) => x[k] !== y[k])).size;
+}
 const NUMBERS = ['radius', 'dayHours', 'tilt', 'eccentricity', 'insolation', 'pressure', 'warmth', 'water', 'age'] as const satisfies readonly TuningKey[];
 const WORDS = { life: LIVES, regime: REGIMES, iceAges: ICE_AGES, longSea: LONG_SEAS } as const;
 
@@ -77,18 +81,11 @@ const hours = (h: number) => (h < 48 ? `${h.toFixed(1)} h` : `${(h / 24).toFixed
 const bar = (p: number) => `${p < 0.1 ? p.toFixed(3) : p < 10 ? p.toFixed(2) : p.toFixed(0)} bar`;
 
 export function TuningPanel({ seed, made, tuning, onTuning }: { seed: number; made: Made | null; tuning: Tuning; onTuning: (t: Tuning) => void }) {
-  // What the controls show at once; given to the planet a moment after the last change.
+  // What the controls show; the planet is made from them on Apply.
   const [draft, setDraft] = useState<Tuning>(tuning);
   useEffect(() => setDraft(tuning), [tuning]);
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const set = (patch: Partial<Record<TuningKey, Tuning[TuningKey] | undefined>>) => {
-    const next = setOnly({ ...draft, ...patch } as Tuning);
-    setDraft(next);
-    clearTimeout(timer.current);
-    // (Not an animation: the planet made again once the slider rests.)
-    timer.current = window.setTimeout(() => onTuning(next), SETTLE);
-  };
+  const set = (patch: Partial<Record<TuningKey, Tuning[TuningKey] | undefined>>) => setDraft(setOnly({ ...draft, ...patch } as Tuning));
+  const pending = changesOf(draft, tuning);
   const own = useMemo(() => ownOf(seed, draft, made), [seed, draft, made]);
   const id = (name: string) => `planet3d:${name}`;
   const count = Object.keys(draft).length;
@@ -131,7 +128,16 @@ export function TuningPanel({ seed, made, tuning, onTuning }: { seed: number; ma
           Back to its seed's
         </button>
       </div>
-      <p className="pv-tuning-note">{count ? `${count} set by hand: the planet is made from them, the rest from its seed.` : 'All as its seed has them: move one to see what it does to the planet.'}</p>
+      <p className="pv-tuning-note">{count ? `${count} set by hand: the planet is made from them, the rest from its seed.` : 'All as its seed has them: move one, then Apply, to see what it does to the planet.'}</p>
+      <div className="pv-apply">
+        <button type="button" disabled={!pending} onClick={() => onTuning(draft)} title="Makes the planet again from these numbers, and bakes its ground from space again">
+          Apply
+        </button>
+        <button type="button" className="link" disabled={!pending} onClick={() => setDraft(tuning)} title="The numbers back to those the planet is made from">
+          Undo
+        </button>
+        <span>{pending ? `${pending} change${pending === 1 ? '' : 's'} not applied yet` : 'The planet is made from these.'}</span>
+      </div>
       <Group
         id={id('body')}
         title="Its body"

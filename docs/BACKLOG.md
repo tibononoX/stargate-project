@@ -191,6 +191,16 @@ spin: the sun stands still over them), and 12,698 change their biome, look or li
 companion, dimmer, weighs less in the light's colour. Some 31,000 orbits move. To decide with the owner: whether that
 change is worth it, and whether to keep some of what the players have (the light's colour of a close pair, say).
 
+### The rest of the terrain on the graphics card (docs/GPU_TERRAIN_PLAN.md, "Next")
+The finer levels' tiles are made on the card since 2026-12-09. Still on the processor: the baked ground's colours (2.2 s of its 4.5; then level 2
+everywhere, 2,048 texels a face), a tile's lists (1.5 to 9 ms), and the reading back of every tile in Play in 3D (drawn straight into its atlas
+instead). Waits on: the owner.
+
+### The baked ground on the 3D world's planet from space (docs/PLANET_VIEWER_PLAN.md phase 5)
+The 3D planet viewer's From space texture (system/surfaceTexture.ts, baked in workers once a world) as the far planet's ground in Play in 3D: uploaded as
+a cube map with its smaller copies, read by globeGlsl.ts globeOver from space in place of groundAt worked out at each pixel, groundAt's own taking over
+where the finer levels have more (lod.ts `finerThan`), lit there as now. Waits on: the owner (phase 8 of the terrain plan first).
+
 ### The other planets in the 3D planet viewer (docs/PLANET_VIEWER_PLAN.md, "Later")
 Its star system's other rocky planets and moons opened in the 3D planet viewer, their worlds made from what the star map knows of them (their size,
 their distance from their star, their air as sky.ts `neighbourLook` has it), each from a seed of its own; gas giants and stars without the button.

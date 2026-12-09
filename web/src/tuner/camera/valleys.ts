@@ -319,10 +319,10 @@ function rise(x: number, floor: number, side: number, up: number): number {
 }
 
 /** A cell of a finer level (1 to `TRIBUTARIES`): its face, its place, one number for it. */
-type Spot = { level: number; face: number; i: number; j: number };
-const sideAt = (cut: Cutter, level: number) => cut.size * SUB ** level;
+export type Spot = { level: number; face: number; i: number; j: number };
+export const sideAt = (cut: Cutter, level: number) => cut.size * SUB ** level;
 const keyOf = (cut: Cutter, p: Spot) => ((p.face * sideAt(cut, p.level) + p.j) * sideAt(cut, p.level) + p.i) * 4 + p.level;
-const spotAt = (cut: Cutter, level: number, d: V3): Spot => {
+export const spotAt = (cut: Cutter, level: number, d: V3): Spot => {
   const G = sideAt(cut, level);
   const [face, s, t] = cut.wayFace(d);
   return { level, face, i: Math.min(G - 1, Math.floor(s * G)), j: Math.min(G - 1, Math.floor(t * G)) };
@@ -348,12 +348,14 @@ type Twig = { own: Chord | null; into: Chord[] };
  * little aside, so that they gather), or straight to them; what each drains added down; each one's bed from where it joins, up, by the stream-power
  * law as the rivers' (`ksOf`), never over its land nor more than its level's share of `reliefOf` under its ridges (half at each level).
  */
-function twigsOf(cut: Cutter, level: number, parent: Spot, rivers: Chord[], cache: Map<number, Map<number, Twig>>): Map<number, Twig> {
+function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chord[], cache: Map<number, Map<number, Twig>>): Map<number, Twig> {
   const key = keyOf(cut, parent);
   const kept = cache.get(key);
   if (kept) return kept;
   const out = new Map<number, Twig>();
   cache.set(key, out);
+  // (Its parent's rivers only now: asked for with every sample, they were made again each time, though its streams were kept.)
+  const rivers = riversFor();
   if (!rivers.length) return out;
   const G = sideAt(cut, level);
   const cellM = ((Math.PI / 2) * cut.radiusM) / G;
@@ -433,7 +435,7 @@ function riversOf(cut: Cutter, p: Spot, cache: Map<number, Map<number, Twig>>): 
 /** A finer cell's streams. */
 function twigOf(cut: Cutter, p: Spot, cache: Map<number, Map<number, Twig>>): Twig | undefined {
   const parent: Spot = { level: p.level - 1, face: p.face, i: Math.floor(p.i / SUB), j: Math.floor(p.j / SUB) };
-  return twigsOf(cut, p.level, parent, riversOf(cut, parent, cache), cache).get(keyOf(cut, p));
+  return twigsOf(cut, p.level, parent, () => riversOf(cut, parent, cache), cache).get(keyOf(cut, p));
 }
 
 /** The streams round a finer cell, its own and its neighbours' (across its face's edge too): what a sample in it may be near. */

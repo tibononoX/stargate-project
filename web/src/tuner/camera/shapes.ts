@@ -43,7 +43,7 @@ const RIVER_WINS = 8000;
 /** A fan: where a valley this mountainous opens on land this flat; its area from its basin's, `FAN_AREA × A^0.9` (km²), held between these radii (m). */
 const FAN = { from: 0.4, onto: 0.2, area: 0.5, least: 1000, most: 20_000 };
 /** How thick a fan is at its apex at most, m. */
-const FAN_THICK = 150;
+export const FAN_THICK = 150;
 /** How much of a lake district is lake [S43]: glaciated shields, frozen ground. */
 export const DISTRICT_SHARE = { glacial: 0.12, thaw: 0.07 };
 

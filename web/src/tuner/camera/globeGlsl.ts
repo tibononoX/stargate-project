@@ -230,9 +230,10 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   float under = mix(high - surface, m.x - w.x, lakes);
   vec3 water = mix(vec3(0.025, 0.085, 0.17), vec3(0.06, 0.24, 0.29), smoothstep(-600.0, 0.0, under));
   water = mix(water, vec3(0.2, 0.46, 0.48), 0.7 * salt);
-  // Its rivers, as wide as they are: over a pixel wider than them, so much of it.
+  // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
+  // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
   float river = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
-  float floes = smoothstep(2.0, -1.0, summer + u_land.z * under + 3.0 * (country - 0.5));
+  float floes = smoothstep(2.0, -1.0, summer - 1.5 * smoothstep(-300.0, 0.0, under) + 3.0 * (country - 0.5));
   vec3 still = mix(water, u_snow, floes);
   c = mix(c, mix(vec3(0.06, 0.16, 0.24), u_snow, floes), river);
   return vec4(mix(c, still, sea), (sea + river) * (1.0 - floes));

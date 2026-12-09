@@ -228,6 +228,26 @@ export class Lod {
     }
     return out;
   }
+  /**
+   * How much of what its levels make the way q comes from those finer than `level` (0: the first map), 0 to 1, as `at` weighs them: where it is 0,
+   * they add nothing there (the 3D planet viewer's baked ground, system/surface.ts, shows where they have nothing more than it).
+   */
+  finerThan(q: V3, level: number): number {
+    let face = -1;
+    let [fs, ft] = [0, 0];
+    let left = 1;
+    for (let l = 1; l <= LEVELS; l++) {
+      const w = this.weight(l, q);
+      if (w <= 0) break;
+      if (l <= level) continue;
+      if (face < 0) [face, fs, ft] = wayFace(q);
+      const G = levelSize(l);
+      const [ti, tj] = [Math.max(0, Math.min(G / TILE - 1, Math.floor((fs * G - 0.5) / TILE))), Math.max(0, Math.min(G / TILE - 1, Math.floor((ft * G - 0.5) / TILE)))];
+      const h = this.held.get(((l * 6 + face) * 1024 + ti) * 1024 + tj);
+      if (h && h.fade > 0) left *= 1 - Math.min(1, w * h.fade);
+    }
+    return 1 - left;
+  }
   // (What its reading works out at each level, kept to read again without making anything.)
   private tilesAt: (Held | null)[] = new Array(LEVELS + 1).fill(null);
   private weights = new Float32Array(LEVELS + 1);

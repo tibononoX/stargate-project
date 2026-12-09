@@ -31,7 +31,8 @@ only modifiable the information relevant to our current planet generation system
 stuff for 3D planet generation, like tilt, rotation speed etc, so I can test the generation algorithm with manual parameters".
 
 - A panel in the 2D viewer's look (features/world/controls.tsx: `Group`, `Pick`, `Slider`, `SeedRow`; world.css), each control a number the
-  3D planet is made from, "as drawn" (its seed's) until moved, the edited ones marked as the planet editor marks them:
+  3D planet is made from, "as drawn" (its seed's) until moved, the edited ones marked as the planet editor marks them (made into the planet on Apply
+  since phase 5):
   - **Its body**: its size (Earth radii: its gravity, how high its ranges stand, its air's scale height), its life (none, microbial, complex:
     whether plants hold its banks and carry its rain), how its crust moves (plates, a lid, ...: geology.ts `regimeOf`'s kinds).
   - **Its spin and orbit**: its day (hours), backwards or not, its axis's tilt, its orbit's eccentricity.
@@ -85,6 +86,36 @@ actual texture of the planet that comes out of the biomes, don't bother with lig
   are there (lod.ts `at`'s `water`); its finer patterns only where a pixel shows them (the shader's `lost`). No light, no air, no clouds.
 - Opened, it turns to the globe; its key its world's four colours; its rows its plants' star and its sea's share.
 - **Not yet**: the first level's lakes and salt flats are rounded blocks of its cells from far off, as in the 3D world.
+
+## Phase 5: its ground baked, and Apply (done 2026-12-09)
+
+The owner (2026-12-09): "Improve the texture render of step 17, it needs to look much better than this, and retain details, and accuracy with the
+data of lower LODs. This will be the visual we'll slap onto planets in space, before the actual LOD kicks in with elevation"; then "Don't make the
+edits from the right panel live, only when pressing a new Apply button. We can render the planet's highest LOD on initial load, then regenerate it on
+Apply. Once we have the best LOD we can extrapolate the smallest ones."
+
+- **Its ground baked once a world** (system/surfaceTexture.ts): a cube of 1,024 texels a face (some 10 km on an Earth), each its ground's colour from
+  its map's level 1 everywhere (every one of its 216 tiles: cells of some 26 km on an Earth, two and a half texels each; level 2 everywhere would be
+  16 times more, some 2.5 minutes of the processor, and its finest some 58 GB), read aside as the 3D world reads them. Then each smaller copy of it,
+  four texels in one in linear light, down to 8 texels a face: what is shown further off, read between its two copies nearest a texel a pixel, the
+  pixels towards the globe's edge counted as big as they are there. Made on loading a world and again on Apply.
+- **Made apart from the page** (system/surfaceWorker.ts, surfaceBake.ts): its six faces shared among up to six workers, each making its map, then its
+  faces' tiles, those along their edges first, sent on through the page to the workers of the faces next to them (its map is read aside, a few cells
+  across a face's edge), then its faces' texels. Some 7.5 s for seed 3000 on 16 cores, the page free all along (4.5 s since its tiles are made on the graphics card, docs/GPU_TERRAIN_PLAN.md); each face shown as it comes. The same
+  texture as one made all in one place (checked pixel for pixel in the browser).
+- **As the 3D world draws it from space** (system/surface.ts, globeGlsl.ts globeOver, highAt, midAt, groundAt: a change to one is a change to the
+  other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its noises the 3D world's
+  where they show from space (in the gate's land's ways: the map's turned by toMap). What it is (`fieldsAt`) apart from its colour (`paint`).
+- **Its look**: what lies under a texel mixed by how much its ground rises and falls within it (`RELIEF`), not by the texel's size (which spread
+  every snow line over tens of degrees and every coast over a kilometre of height); its edges (its coasts, its lakes' shores, its snow line, its
+  bare rock) each a texel wide, by how fast what makes them changes from one texel to the next: crisp, never stairs. Its sea no longer frozen for its
+  depth (the map's warmth over water is its surface's: the 3D world froze its deep straits too, mended in groundAt).
+- **Nearer** (system/surface.ts `surfaceOf`, lod.ts `finerThan`): where the map's finer levels have more than it, those, worked out at each pixel: finer
+  than level 1 while its texels are no bigger than a pixel, any of them once they are. While turned, the texture alone: quick.
+- **Apply** (planet3d/Tuning.tsx): the panel's numbers are made into the planet only on Apply, kept in sight at the panel's top, with Undo and how many
+  changes wait (`changesOf`); the planet made again then, its ground baked again with it.
+- **Not yet**: rivers narrower than a texel do not show (as in the 3D world from that far); its texture on the 3D world's planet from space
+  (docs/BACKLOG.md).
 
 ## Later: the other planets
 

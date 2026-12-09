@@ -15,6 +15,8 @@ import { cellKm, type V3 } from '../camera/globeMap.ts';
 import { jetsOf } from '../camera/climate.ts';
 import { Lod } from '../camera/lod.ts';
 import { MapClient } from '../camera/mapClient.ts';
+import { SurfaceBake } from '../system/surfaceBake.ts';
+import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from '../system/surfaceTexture.ts';
 import { Back } from '../system/Back.tsx';
 import { BodyCut } from '../system/Body.tsx';
 import { meridian, parallel, Painter, pieces, pixelOf, wayAt, globeRadius, type View } from '../system/draw.ts';
@@ -106,6 +108,20 @@ export function PlanetViewer() {
     const pixelKm = made.map.radiusKm / globeRadius(px, px, view.zoom);
     lod.follow(wayOf(view.lat, view.lon), SHARP * pixelKm * 1000, performance.now());
   }, [lod, view, made, px]);
+  // Its ground from space (From space), baked once a world as it is made, on loading it and on Apply: apart from the page, each face shown as it comes.
+  const [bake, setBake] = useState<SurfaceBake | null>(null);
+  const [baking, setBaking] = useState({ progress: 0, faces: 0 });
+  useEffect(() => {
+    if (!made) return;
+    const b = new SurfaceBake(made);
+    b.onChange = () => setBaking({ progress: b.progress, faces: b.baked.count });
+    setBake(b);
+    setBaking({ progress: 0, faces: 0 });
+    return () => {
+      b.close();
+      setBake(null);
+    };
+  }, [made]);
   const middle = lod && made && view.kind === 'globe' ? lod.finest(wayOf(view.lat, view.lon)) : 0;
   const coming = lod && view.kind === 'globe' ? lod.missing : 0;
   /** Nearer or further by so much, about the globe's middle. */
@@ -197,7 +213,7 @@ export function PlanetViewer() {
           <BodyCut body={made.body} pressure={made.env.atmosphere.pressure} />
         ) : (
           <>
-            <MapCanvas made={made} step={step} view={view} lod={lod} tiles={tiles} onView={setView} onUnder={setUnder} onSize={setPx} />
+            <MapCanvas made={made} step={step} view={view} lod={lod} tiles={tiles} baked={bake?.baked ?? null} faces={baking.faces} onView={setView} onUnder={setUnder} onSize={setPx} />
             <div className="sv-bar">
               <div className="sv-views" role="group" aria-label="How the map is laid out">
                 <button type="button" aria-pressed={view.kind === 'flat'} onClick={() => setView({ kind: 'flat', lon: view.lon })}>
@@ -225,6 +241,11 @@ export function PlanetViewer() {
                 <span className="sv-detail" title="The map's finer levels come in as the globe is zoomed in: each made in a worker, round its middle">
                   Detail in the middle: {middle ? `level ${middle}` : 'the first map'}, cells of some {Math.round(cellKm(middle, made.map.radiusKm) * 10) / 10} km
                   {coming > 0 && `; ${coming} more piece${coming === 1 ? '' : 's'} coming`}
+                </span>
+              )}
+              {step === 'space' && (
+                <span className="sv-detail" title="Its ground from space, baked once a world in workers apart from the page: each face as it comes; nearer, its finer levels over it">
+                  {baking.faces < 6 ? `Baking its ground: ${Math.round(baking.progress * 100)} %` : `Its ground baked: ${BAKED_SIDE.toLocaleString('en')} texels a face, from level ${BAKED_LEVEL} everywhere`}
                 </span>
               )}
             </div>
@@ -362,12 +383,13 @@ const ZOOM_MOST = 400;
 const SLICE = 8;
 const AGAIN = 400;
 
-function MapCanvas({ made, step, view, lod, tiles, onView, onUnder, onSize }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void; onSize: (px: number) => void }) {
+function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder, onSize }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; baked: Baked | null; faces: number; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void; onSize: (px: number) => void }) {
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
-  const colours = useMemo(() => paintOf(made, step, MAPPED.has(step) ? lod : null), [made, step, lod, tiles]);
-  // (While it is turned: its first level alone, quick.)
-  const quick = useMemo(() => paintOf(made, step, null), [made, step]);
+  // (Again as its finer levels' tiles and its baked ground's faces come.)
+  const colours = useMemo(() => paintOf(made, step, MAPPED.has(step) ? lod : null, baked), [made, step, lod, tiles, baked, faces]);
+  // (While it is turned: its first level alone, or its baked ground, quick.)
+  const quick = useMemo(() => paintOf(made, step, null, baked), [made, step, baked, faces]);
   const live = useRef({ made, step, view, colours, quick, dirty: true, turning: false, painted: -Infinity });
   // (Drawn again only when what it shows changes: not as the pointer moves over it.)
   const l = live.current;

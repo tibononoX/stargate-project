@@ -27,6 +27,7 @@ import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
 import { surfaceOf } from './surface.ts';
+import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from './surfaceTexture.ts';
 import { CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HIGHS, jetsOf, KOPPEN, MILD_WEST, OFFSET, RAIN, SEA, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
@@ -241,7 +242,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'space',
     title: 'From space',
-    how: 'Its ground as the 3D world paints it, all of it (surface.ts, by the same rule as globeGlsl.ts groundAt: a change to one is a change to the other): its biomes in their flat tones from its map and its climate, meadows and woods where it rains enough and is warm enough for trees, steppe and savanna’s ochre as it dries, sand where it is desert, the taiga’s blue-greens in the cold and the jungle’s deep ones in the wet tropics, bare rock over the trees and snow over the snow line; its plants, its rock and its snow its world’s own (its plants by its star’s light), in their summer; its sea paler over its shallows and frozen where it is cold, its lakes, rivers, salt and gravel. No light, no air, no clouds: the planet’s own colours. Its finer patterns come in as it is zoomed, as they do in the 3D world.',
+    how: `Its ground as the 3D world paints it from space, all of it (surface.ts, by the same rules as globeGlsl.ts globeOver and groundAt: a change to one is a change to the other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its biomes in their flat tones from its map and its climate, meadows and woods where it rains enough and is warm enough for trees, steppe and savanna’s ochre as it dries, sand where it is desert, the taiga’s blue-greens in the cold and the jungle’s deep ones in the wet tropics, bare rock over the trees and snow over the snow line; its plants, its rock and its snow its world’s own (its plants by its star’s light), in their summer; its sea paler over its shallows and frozen where it is cold, its lakes, rivers, salt and gravel. No light, no air, no clouds: the planet’s own colours. Baked once a world, as it is made (surfaceTexture.ts): ${BAKED_SIDE.toLocaleString('en')} texels a face of its cube, from its level ${BAKED_LEVEL} everywhere (each of its tiles, made in workers apart from the page), what lies under a texel mixed by how much its ground rises and falls there, its edges a texel wide; each smaller copy of it from the one before, for further off. Nearer, where its finer levels have more, those, worked out at each pixel.`,
   },
 ];
 
@@ -398,10 +399,10 @@ export function plateColour(made: Made, k: number): Rgb {
 
 /** How one step's map is coloured: a pixel's colour the way d; where to draw a line (its sign changing), if anywhere. */
 /** A step's map: each way's colour, its line where a value changes sign, and how big a pixel is, told before it is painted (in radii). */
-export type Paint = { colour: (d: V3, out: Uint8ClampedArray, o: number) => void; line?: (d: V3) => number; look?: (radiiPerPixel: number) => void };
+export type Paint = { colour: (d: V3, out: Uint8ClampedArray, o: number, stretch?: number) => void; line?: (d: V3) => number; look?: (radiiPerPixel: number) => void };
 
 /** `lod`: the map's finer levels where they are there (camera/lod.ts), for the steps from the sea on. */
-export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint {
+export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked: Baked | null = null): Paint {
   const { map, steps } = made;
   const size = map.size;
   const m = new Float32Array(CHANNELS);
@@ -533,7 +534,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint
       };
     }
     case 'space': {
-      const s = surfaceOf(made, lod);
+      const s = surfaceOf(made, lod, baked);
       return { colour: s.colour, look: s.look };
     }
     case 'shapes': {
