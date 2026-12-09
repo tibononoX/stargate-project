@@ -1,7 +1,7 @@
 // What makes one cave sound unlike another (the owner, 2026-12-06: "do they always have the dripping sound tho? If so, make
 // it varied, not all caves should have it"): the water each has, and its small events, made whole from a seed (render.ts, in
 // the worker). Nothing recorded. The ringing is the cave's own echo (world.ts CAVE_SPACES).
-import { gateTemperature, normalizedGases, seededRandom, type Environment, type Variant } from '@stargate/shared';
+import { gateTemperature, yearOf, normalizedGases, seededRandom, type Environment, type Variant } from '@stargate/shared';
 import { Field, between, plunge, scaled, spray } from './waterDrops.ts';
 
 /** A cave's water: none; a lone drop every few seconds or more; drip points all round; a stream in its passages. */
@@ -18,7 +18,7 @@ const WATER: Record<string, readonly [dry: number, damp: number, wet: number]> =
 
 /** A rock cave's water, by its seed: none where its world has none, or it is frozen or boiled away; oftener dry under a dry sky. */
 export function caveWater(env: Environment, seed: number, variant: Variant): CaveWater {
-  const warmth = gateTemperature(env);
+  const warmth = gateTemperature(env, yearOf(env, seed).tilt);
   const vapour = normalizedGases(env.atmosphere).h2o;
   const none = vapour < 0.0003 || warmth < -3 || warmth > 110;
   if (none) return variant === 'fungi' ? 'damp' : 'dry';

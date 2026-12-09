@@ -6,7 +6,7 @@ our seeding system." Then, the same day: "add biome repartition to that, and if 
 coherent"; "that needs to take into account the weather, sunlight etc ... really study anything about planets that could help make ours as
 realistic as possible"; "focus on the 3d game, even tho the rules and data can apply to both".
 
-**A study and a set of rules, nothing started.** No code reads this yet. It is written for the 3D world (docs/GROUND_PLAN.md, "What the 3D world is
+**A study and a set of rules.** Section 10's fixes are done (2026-12-09); the rest is not started. It is written for the 3D world (docs/GROUND_PLAN.md, "What the 3D world is
 to become": a whole planet, several biomes, streamed round whoever travels; the free camera's globe, `web/src/tuner/camera/globe.ts`), from the
 planet as a whole down to the ground under a boot. The 2D scene reads the same model at the gate's place (section 9).
 
@@ -547,25 +547,31 @@ Rules for it:
 at their distances, instead of today's recipe by biome (`terrain.ts` `recipe`). That changes every world's 2D look: the owner decides when (section 13).
 Until then it can take the cheap fixes of section 11, step 2.
 
-## 10. Where today's code says otherwise
+## 10. Where the code said otherwise, and what was done (2026-12-09)
 
-Counted over seeds 1 to 6,000 with today's code (2026-12-09).
+Counted over seeds 1 to 6,000. The owner, the same day: "Can you fix ALL those issues? It's okay to reseed or change current gates biomes,
+persistence isn't mandatory yet." Done the same day (`npm run check` passes), on shared `geology.ts` (`regimeOf`, `innerHeat`, `tidalFlux`,
+`rockPossible`, `lapseRate`, `peakHeight`, `shieldHeight`, `spinOf`, `waterLayer`, `seaShare`, `youngRanges`, `globeLand`; test/geology.test.ts):
 
-| Where | What it does | The rule | What changing it takes |
-|---|---|---|---|
-| `system.ts` `bodyOf` `tectonics` | Plates for any molten world over 0.4 Earth masses, or a volcanic one: 4,960 of 6,000; 240 of them with no water (airless or dry air), Titans with plates (seed 181) | 2.3: plates need water; a regime instead of a flag | The regime in `geology.ts`; the facts' "its crust in moving plates" (`facts.tsx`, `planetDetails.ts`) read it: a few worlds' facts change, nothing they look like. The "?" and planet info texts said with it |
-| `system.ts` `molten` | Forced molten by a volcanic biome | 2.2: a volcanic gate is a province (2.8); a dead world's volcano is extinct | Nothing changes on screen; the facts' words |
-| `calendar.ts` `tidalHeat` | 1 for any close giant's moon, a living one too (seed 35: a grassland with Io's heat) | 2.2: tidal heat in W/m², Io's only for a hostile rocky world | The proposed mapping; only the new rules read it |
-| `environment.ts` `rockOf` / `BIOME_ROCKS` | The rock by biome alone: limestone on 112 dry or airless worlds (seed 771: an airless limestone world), granite on 246 worlds without plates | 2.10: basalt without plates; limestone only where seas were | Keep each gate's rock (it is its country's, section 0); the rest of the map by the rules. Changing the gate's own rock would change its look: the owner's call |
-| `terrain.ts` `recipe` | Each range's landform by biome and chance: `alpine` or `worn` by a coin, craters only for airless rocky worlds (65 %), pillars on airless worlds (seed 531) | 2.6 to 2.9: sharp ranges are young, worn ones old; every old airless or thin-air world cratered; pillars need wind or water | In 3D: from the map. In 2D: from the map's slice (section 9), or a smaller fix: the coin replaced by the belt's age, craters on old thin-air worlds |
-| `terrain.ts` `lift` | Mountains `g^−0.4`, held to 0.8 to 1.4 times | 2.7: `1 / g` (Mars 2.6 times) | 3D: the rule. 2D: wider limits if the screen allows (the far land's tops are shares of the screen) |
-| `terrain.ts` `heightLines` | 6.5 °C a km on every world | 4.4: `0.65 g / c_p` | One line; snow and tree lines move on low- and high-gravity worlds' 2D ranges |
-| `environment.ts` `gateTemperature` | Warmth by latitude only, the tilt ignored | 4.1: by the tilt (`S2`); a high-tilt world's poles warm | Changes the gate's warmth on high-tilt worlds (seed 99: tilt 64), so their weather, snow, sounds: the owner's call |
-| `globe.ts`, `globeGlsl.ts` | Continents, mountains, rain and climates by noise with fixed salts (80 to 98), not the seed: every planet the same globe; the sea at −320 m; mountains 2,500 m whatever g; warmth by latitude; no rivers, rain shadows or plates | Sections 2 to 5, 9 | The global map (level 2) in their place: the trial's next step (section 11, step 1) |
-| `land.ts` | Hills and ranges of fixed heights round the gate | 2.7, 3.7 | Level 3 |
-| `environment.ts` `seededWorld` (Titans) | A hostile ice world's bedrock basalt or granite, its land icecaps and alpine peaks | 2.10, 6: ice bedrock, dunes, methane lakes, few peaks | New looks (section 6) and the ice bedrock; the 2D Titans' far land changes |
-| `environment.ts` `day.minutes` | The game's day is the only spin | 4.2: a real spin for the climate | A new number, shown beside the game's day |
-| Old volcanic worlds | Volcanic hostile worlds 8 to 11 Gyr old with lava (seed 88) | 2.2, 2.8 | A volcanic province on an old world is a hot spot: possible, rarer; the look stays |
+| Where | What it did | Now |
+|---|---|---|
+| `system.ts` `tectonics` | Plates for any molten world over 0.4 Earth masses, or a volcanic one: 4,960 of 6,000, 240 of them with no water, Titans too | `PlanetBody.regime` (2.3), `tectonics` its `plates`: 4,596 with plates, none without water; 924 dead, 321 episodic, 117 stagnant lids, 28 Io-like, 14 ice crusts. The facts and the planet info say the regime (`REGIME_WORDS`) |
+| `calendar.ts` `tidalHeat` | 1 for any close giant's moon, a living one too (seed 35, a grassland) | By the giant's nearness and the moon's eccentricity (stream 2041): a very close giant 0.3 to 1, close 0.1 to 0.45, far 0.02 to 0.1. Io's (0.8 and over: geology.ts `IO_TIDES`) only on a volcanic hell: `seededPlanet` makes such a moon hostile and volcanic (28 of 6,000), never living |
+| `environment.ts` `rockOf` | The rock by biome alone: limestone on 112 dry or airless worlds, granite on 246 without plates | Among the biome's usual rocks, those its crust can make (2.10: granite and slate with plates, limestone where water stood, sandstone with air, basalt else): none now break the rule. A rock chosen by hand is kept |
+| `seededPlanet` | Stone pillars on airless worlds (seed 531) | An airless rocky world's look is its barren hills; `terrain.ts` draws an airless world's far land as craters always |
+| `terrain.ts` `recipe` | Sharp ranges or worn ones by a coin | Sharp peaks and crags only where plates still raise ranges (geology.ts `youngRanges`, stream 2006: some half of plates worlds), worn ranges elsewhere |
+| `terrain.ts` `lift` | Mountains `g^−0.4`, held to 0.8 to 1.4 times | Their height in km as 1 over g (held to a third to three times), on the screen as `g^−0.6` (0.7 to 1.8 times: the sky must keep its room) |
+| `terrain.ts` `heightLines` | 6.5 °C a km on every world | `lapseRate` (4.4): 6.5 g × 1005 / c_p, so the snow and tree lines move with gravity and the air's gases |
+| `environment.ts` `gateTemperature` | Warmth by latitude only, the tilt ignored | By the tilt (4.1: `P2(cos tilt)`, even at 54°, the poles warmest past it); `Orbit.tilt` carries it to `gateSurvival` |
+| `day.minutes` | The game's day the only spin | `PlanetBody.dayHours`, `retrograde` (4.2, stream 2020); shown as "Spin" in the facts and the planet info, the game's day kept as the players' clock |
+| `globe.ts`, `globeGlsl.ts` | Continents, mountains and climates by noise with fixed salts, the sea at −320 m, ranges 2,500 m whatever g | Its inputs exist: `globeLand(env, seed, body, age)` gives its noise salt, sea share, peak and shield heights, ocean depth, lapse rate. The globe lives uncommitted in the session building it (the main checkout): wiring it there is that session's (a note in the sessions' shared notes, "globe-land.md") |
+| Canon worlds | | Three canon worlds' seeds no longer fit their lore and were found again (`scripts/lore-seeds.ts`): Sahal's first seed, the spares of P3R-118 and P3R-636 |
+| `bodies.ts` `nextEclipse` | An eclipse's edges to a 240th of a day | Found between the steps: a grazing one on a new Io (seed 3508130) lasts less than a step |
+
+What changes for players: the facts' words for the crust and a "Spin" line; some 0.5 % of worlds (giants' moons kneaded hardest) are now volcanic
+hells; many worlds' bedrock (so their stones' and far rocks' colours and the bare landforms); old worlds' sharp ranges become worn ones; mountains
+higher on light worlds and lower on heavy ones, snow lines with them; the gate's warmth on worlds tilted far from Earth's 23° (seed 99, tilt 64°),
+so whether a suit is needed there.
 
 ## 11. Order of work (cheapest and most visible first)
 

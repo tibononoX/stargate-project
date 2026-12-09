@@ -114,7 +114,7 @@ describe('planet details: the panel', () => {
     expect(row(p, 'Weather now')).toBeTruthy();
     expect(row(p, 'Its storms')).toMatch(/^(Gentle|Ordinary|Strong|Violent|Among the most violent): winds of up to \d+ km\/h(, downpours of up to \d+ mm an hour)?$/);
     expect(row(p, 'Mean temperature')).toMatch(/^-?\d+ °C$/);
-    expect(row(p, 'Warmth at the gate')).toMatch(/^-?\d+ °C \(its latitude\)$/);
+    expect(row(p, 'Warmth at the gate')).toMatch(/^-?\d+ °C \(its latitude and its axis's tilt\)$/);
     expect(row(p, 'A year')).toMatch(/\(real time\), its axis tilted \d+°$/);
     expect(row(p, 'Its look')).toBeTruthy();
     expect(row(p, 'Gravity')).toMatch(/^\d\.\d\d g$/);

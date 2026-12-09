@@ -114,7 +114,7 @@ export function systemCard(system: KnownSystem, map: SystemBodies, now: number):
   else {
     const season = isSeasonal(env.biome) ? seasonNow(env, planet.seed, now) : null;
     const look = isSeasonal(env.biome) ? (season ? SEASON_LABELS[season].toLowerCase() : null) : VARIANT_LABELS[variantOf(env, planet.seed)].toLowerCase();
-    row('World', `${BIOME_LABELS[env.biome].replace(/ \(.*\)$/, '')}${look ? `, ${look}` : ''}; ${Math.round(gateTemperature(env))} °C at the gate`);
+    row('World', `${BIOME_LABELS[env.biome].replace(/ \(.*\)$/, '')}${look ? `, ${look}` : ''}; ${Math.round(gateTemperature(env, map.system.orbit.tilt))} °C at the gate`);
     const clock = skyClock(env, planet.seed, now);
     const weather = WEATHER_LABELS[weatherAt(env, planet.seed, now).kind].toLowerCase();
     row('There now', `${planetClock(clock.hour)}, ${realmOf(env) ? `${weather} above` : weather}`);

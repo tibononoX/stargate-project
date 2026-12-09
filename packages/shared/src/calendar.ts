@@ -206,13 +206,22 @@ export function seasonTemperature(env: Environment, seed: number, now: number): 
 }
 
 /**
- * How much the giant's tides heat a moon's insides, 0 to 1 (none for a planet of its own): a close orbit kneads it
- * hard (Io), a far one little. More volcanoes, vents, steam and ash where it shows (the weather's).
+ * How much the giant's tides heat a moon's insides, 0 to 1 (none for a planet of its own): by how near it is and how
+ * eccentric its orbit (what its sister moons force on it, by seed: a stream of its own, 2041). A near, eccentric orbit
+ * kneads it hard: 0.8 and over is Io's (geology.ts `IO_TIDES`: lava everywhere; environment.ts `seededPlanet` makes such
+ * a world a volcanic hell, never a living one); a far one hardly. More volcanoes, vents, steam and ash where it shows
+ * (the weather's).
  */
 export function tidalHeat(env: Environment, seed: number): number {
-  const giant = planetGiant(seed, env);
+  return giantTides(planetGiant(seed, env), seed);
+}
+
+/** `tidalHeat` for a giant's orbit (none: 0). */
+export function giantTides(giant: { orbit: 'far' | 'close' | 'very close' } | null, seed: number): number {
   if (!giant) return 0;
-  return giant.orbit === 'very close' ? 1 : giant.orbit === 'close' ? 0.45 : 0.1;
+  const eccentric = seededRandom(seed, 2041)();
+  const heat = giant.orbit === 'very close' ? 0.3 + 0.7 * eccentric ** 2 : giant.orbit === 'close' ? 0.1 + 0.35 * eccentric : 0.02 + 0.08 * eccentric;
+  return Math.round(heat * 1000) / 1000;
 }
 
 /** The year's `offset` that makes it `phase` of the year at `now`: the full editor's time of year, the year going on from there. */

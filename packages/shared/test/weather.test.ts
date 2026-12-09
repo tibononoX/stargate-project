@@ -359,7 +359,8 @@ describe('the weather systems', () => {
     const hot = earth('rocky', { world: 'chosen', giant: { size: 450 }, year, day: { minutes: 30, offset: 0, latitude: 10 } });
     const cool = { ...hot, giant: 'none' as const };
     expect(climate(cool, 1, NOW).ash ?? 0).toBe(0);
-    expect(climate(hot, 1, NOW).ash ?? 0).toBeGreaterThan(0.04);
+    // (How hot, by how eccentric its orbit: calendar.ts `tidalHeat`.)
+    expect(climate(hot, 1, NOW).ash ?? 0).toBeGreaterThan(0.02);
   });
 });
 

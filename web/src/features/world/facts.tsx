@@ -2,6 +2,8 @@
 // system, its body, its air, its day and year, its land. The same numbers the scene uses (shared stars.ts,
 // system.ts, limits.ts, calendar.ts); a player sees them in place of the controls only admins have.
 import {
+  REGIME_WORDS,
+  spinWords,
   BIOME_LABELS,
   GASES,
   GAS_LABELS,
@@ -104,10 +106,12 @@ export function BodyFacts({ system, env }: { system: StarSystem; env: Environmen
       <dd>
         {body.gravity.toFixed(2)} g; {body.escape.toFixed(1)} km/s to leave it
       </dd>
+      <dt>Spin</dt>
+      <dd>Turns {spinWords(body.dayHours, body.retrograde)} (the gate's day is the game's own clock)</dd>
       <dt>Core</dt>
       <dd>
         {body.core === 'molten' ? 'Molten' : 'Frozen'}
-        {body.tectonics ? ', its crust in moving plates' : ''}; {body.magnetic >= 0.05 ? `a magnetic field × ${body.magnetic.toFixed(2)} Earth's` : 'no magnetic field to speak of'}
+        , {REGIME_WORDS[body.regime]}; {body.magnetic >= 0.05 ? `a magnetic field × ${body.magnetic.toFixed(2)} Earth's` : 'no magnetic field to speak of'}
       </dd>
       <dt>Aurorae</dt>
       <dd>

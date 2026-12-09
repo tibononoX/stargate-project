@@ -215,7 +215,8 @@ describe("the gate's world", () => {
   it('needs a suit where the gate stands too hot or too cold, however mild the world (the owner, 2026-12-07)', () => {
     // Its mean 36 °C and −56 °C, its gate at 74 and −72.
     for (const { seed, env } of worlds) {
-      const [gate, problems] = [gateTemperature(env), gateSurvival(env, starSystem(env, seed))];
+      const system = starSystem(env, seed);
+      const [gate, problems] = [gateTemperature(env, system.orbit.tilt), gateSurvival(env, system)];
       if (gate > 50) expect(problems, String(seed)).toContain('too_hot');
       if (gate < -60) expect(problems, String(seed)).toContain('too_cold');
     }

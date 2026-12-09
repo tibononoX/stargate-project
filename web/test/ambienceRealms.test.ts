@@ -103,7 +103,8 @@ describe('underground', () => {
       return caveWater(env, i + 1, w.variant);
     });
     const share = (water: string) => waters.filter((w) => w === water).length / waters.length;
-    for (const [water, about] of [['dry', 0.3], ['damp', 0.2], ['wet', 0.32], ['stream', 0.18]] as const) expect(Math.abs(share(water) - about), water).toBeLessThan(0.09);
+    // (Frozen caves count as dry: how many freeze follows each world's axis's tilt, shared environment.ts `gateTemperature`.)
+    for (const [water, about] of [['dry', 0.3], ['damp', 0.2], ['wet', 0.32], ['stream', 0.18]] as const) expect(Math.abs(share(water) - about), water).toBeLessThan(0.1);
     // Dry: no water at all, the air moving in its passages instead. Damp: a lone drop every few seconds or more.
     const dry = cave('dark', 'dry');
     expect(bedsOf(dry, when(30)).map((b) => b.id)).toEqual(['draught']);

@@ -5,11 +5,13 @@
 // restarts too. Pure: the sky colours themselves are computed by the web app (web/src/lib/atmosphere.ts).
 import { z } from 'zod';
 import { seededRandom } from './random.js';
-import { sunDeclination, yearPhase } from './calendar.js';
+import { giantTides, sunDeclination, yearOf, yearPhase } from './calendar.js';
+import { gasGiant } from './giant.js';
+import { hasWater, IO_TIDES, rockPossible } from './geology.js';
 import { averageColor, toHsl } from './color.js';
 import { gateTime, overEarth, solarTime } from './ephemeris.js';
 import { seededStars, type StarLayout, type StellarKind } from './stars.js';
-import { tidalLock } from './system.js';
+import { planetBody, tidalLock } from './system.js';
 
 export const BIOMES = [
   'desert', 'forest', 'jungle', 'plains', 'ice', 'beach', 'volcanic', 'rocky', 'crystal', 'swamp',
@@ -670,10 +672,12 @@ export function seededPlanet(seed: number): Environment {
   const stars = seededStars(seed);
   const random = seededRandom(seed, 125);
   const light = stars.light.temperature;
-  const hostile = random() < stars.hostile;
+  // A moon its giant kneads as hard as Io is a volcanic hell, lava all over it (docs/TERRAIN_RULES.md 2.2), never a living world.
+  const io = giantTides(gasGiant(seed), seed) >= IO_TIDES;
+  const hostile = random() < stars.hostile || io;
   const alien = random() < ALIEN_ODDS;
   const roll = random();
-  const surface: Biome = hostile ? biomeUnder(light, HOSTILE_BIOMES, roll) : biomeUnder(light, alien ? GATE_ALIENS : GATE_BIOMES, roll);
+  const surface: Biome = io ? 'volcanic' : hostile ? biomeUnder(light, HOSTILE_BIOMES, roll) : biomeUnder(light, alien ? GATE_ALIENS : GATE_BIOMES, roll);
   // Now and then the gate stands under the sea of an ocean world, or in a cavern under its world's surface: rolled on
   // a stream of their own, so every other planet keeps the world it had. A cave's world is its surface's.
   const realm = seededRandom(seed, 160)();
@@ -690,14 +694,20 @@ export function seededPlanet(seed: number): Environment {
   const placed = tidalLock(env, seed).locked ? { ...env, day: { ...env.day, locked: lockedPlace(seed, biome, env.day.latitude) } } : env;
   // A cave where the ground is frozen and there is water to freeze is an ice cave (the owner's request, 2026-12-05):
   // by the world's warmth, the gate's latitude, its place towards a locked world's sun.
-  if (biome === 'cavern' && iceBound(placed, surface)) return { ...placed, biome: 'icecave', variant: iceCaveLight(seed, surface, hostile) };
-  return placed;
+  if (biome === 'cavern' && iceBound(placed, surface, seed)) return withGeology({ ...placed, biome: 'icecave', variant: iceCaveLight(seed, surface, hostile) }, seed);
+  return withGeology(placed, seed);
+}
+
+/** No stone pillars where no wind or water carved them (docs/TERRAIN_RULES.md 2.11): an airless world's rocks are barren. */
+function withGeology(env: Environment, seed: number): Environment {
+  const airless = env.atmosphere.pressure < 0.003;
+  return env.biome === 'rocky' && airless && variantOf(env, seed) === 'pillars' ? { ...env, variant: 'barren' } : env;
 }
 
 /** Whether a cave under this world, where its gate stands, is frozen through: cold enough there, and water to freeze. */
-function iceBound(env: Environment, surface: Biome): boolean {
+function iceBound(env: Environment, surface: Biome, seed: number): boolean {
   const water = surface === 'ice' || surface === 'tundra' || surface === 'taiga' || env.atmosphere.gases.h2o > 0.0005;
-  return water && gateTemperature(env) < -3;
+  return water && gateTemperature(env, yearOf(env, seed).tilt) < -3;
 }
 
 /**
@@ -824,10 +834,17 @@ export function seasonOf(environment: Pick<Environment, 'biome' | 'variant'>, se
   return VARIANT_SEASONS[variantOf(environment, seed)] ?? null;
 }
 
-/** The planet's bedrock: the chosen one, or its biome's usual rock, picked by the seed. */
+/**
+ * The planet's bedrock: the chosen one, or by the seed among its biome's usual rocks those its crust can make
+ * (docs/TERRAIN_RULES.md 2.10, the owner's request of 2026-12-09: no granite or slate without plates, no water no granite;
+ * no limestone where no sea ever stood; no sandstone without wind or water; basalt else).
+ */
 export function rockOf(environment: Environment, seed: number): Rock {
   if (environment.rock) return environment.rock;
-  const rocks = BIOME_ROCKS[environment.biome];
+  const regime = planetBody(environment, seed).regime;
+  const wet = hasWater(environment);
+  const possible = BIOME_ROCKS[environment.biome].filter((r) => rockPossible(r, regime, wet, environment.atmosphere.pressure, environment.biome));
+  const rocks: Rock[] = possible.length ? possible : ['basalt'];
   return rocks[Math.floor(seededRandom(seed, 5)() * rocks.length)]!;
 }
 
@@ -989,12 +1006,19 @@ export function surfaceTemperature(environment: Environment): number {
   return equilibrium * Math.pow(1 + 0.75 * Math.max(0, tau), 0.25) - 273.15;
 }
 
+/** Earth's axial tilt, degrees: the warmth's spread from the equator to the poles is measured against it. */
+const EARTH_TILT = 23.44;
+/** The second Legendre polynomial. */
+const p2 = (x: number) => (3 * x * x - 1) / 2;
+
 /**
  * The mean warmth where the gate stands (°C): the world's own (`surfaceTemperature`), warmer at the equator and colder
- * towards the poles (the thicker the air, the more evenly it spreads the heat); on a tidally locked world, by how high
- * its sun stands there for good: hottest under it, coldest deep in its night.
+ * towards the poles (the thicker the air, the more evenly it spreads the heat) as much as its axis's `tilt` makes it
+ * (docs/TERRAIN_RULES.md 4.1: the year's sunlight by latitude goes as P2(cos tilt); at some 54° every latitude gets the
+ * same, beyond the poles get more); on a tidally locked world, by how high its sun stands there for good: hottest under
+ * it, coldest deep in its night.
  */
-export function gateTemperature(env: Environment): number {
+export function gateTemperature(env: Environment, tilt = env.year?.tilt ?? EARTH_TILT): number {
   const mean = surfaceTemperature(env);
   const contrast = 60 / (1 + 0.35 * Math.max(0, env.atmosphere.pressure));
   const RAD = Math.PI / 180;
@@ -1003,7 +1027,8 @@ export function gateTemperature(env: Environment): number {
     return mean + 1.6 * contrast * (sun - 0.25);
   }
   const s = Math.sin(env.day.latitude * RAD);
-  return mean + contrast * (1 / 3 - s * s);
+  const spread = p2(Math.cos(tilt * RAD)) / p2(Math.cos(EARTH_TILT * RAD));
+  return mean + contrast * spread * (1 / 3 - s * s);
 }
 
 export type RealismNote =
