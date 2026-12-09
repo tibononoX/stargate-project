@@ -1,7 +1,8 @@
 // The star system viewer (web/system.html via systemMain.tsx; on the hub at /tools/system; the owner's request, 2026-12-09: "a star system viewer ... so
 // I can visualize each things that made the planet"): a seed's planet, step by step as it is made (made.ts): its star system (the game's own map,
 // features/StarMap.tsx), its body, its plates, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain,
-// its biomes, its gate; each map flat or a globe turned by hand, what is under the pointer, the numbers that made it. ?seed=3000&step=plates&view=globe.
+// its biomes, its gate; each map flat or a globe turned by hand, what is under the pointer, the numbers that made it; zoomed in, the map's finer levels
+// (camera/lod.ts), made in a worker as the 3D planet's are (camera/mapWorker.ts). ?seed=3000&step=plates&view=globe.
 // Nothing is kept in the browser.
 import { seededAddress } from '@stargate/shared';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
@@ -10,7 +11,9 @@ import { StarMap } from '../../features/StarMap.tsx';
 import type { Planet } from '../../lib/api.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { planetDetails } from '../../lib/planetDetails.ts';
-import type { V3 } from '../camera/globeMap.ts';
+import { cellKm, type V3 } from '../camera/globeMap.ts';
+import { Lod } from '../camera/lod.ts';
+import { MapClient } from '../camera/mapClient.ts';
 import { BodyCut } from './Body.tsx';
 import { meridian, parallel, paint, pieces, pixelOf, wayAt, globeRadius, type View } from './draw.ts';
 import { cellOf, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewDots, viewOf, wayOf, type Legend, type Made, type StepId } from './made.ts';
@@ -21,6 +24,13 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 /** The 3D planet's world (camera/planet.ts). */
 const THE_3D_WORLD = 3000;
 const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
+/** The steps whose maps are the planet's map itself, finer as it is zoomed in. */
+const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate']);
+/** How far round the globe's middle its finer levels reach, in their cells; how many tiles it keeps. */
+const LOD_REACH = 120;
+const LOD_SLOTS = 200;
+/** A level shows once its cells are no smaller than some half a pixel (lod.ts SEEN against its reach). */
+const SHARP = LOD_REACH * 1.5;
 const firstStep = (STEPS.find((s) => s.id === asked.get('step'))?.id ?? 'system') as StepId;
 
 /** The game's planet info (planetDetails.ts) wants a planet: this seed's, as a new one would be. */
@@ -54,6 +64,32 @@ export function SystemViewer() {
   const [step, setStep] = useState<StepId>(firstStep);
   const [view, setView] = useState<View>(asked.get('view') === 'globe' ? { kind: 'globe', lat: 0, lon: 0 } : { kind: 'flat', lon: 0 });
   const [under, setUnder] = useState<{ label: string; value: string }[] | null>(null);
+  // The map's finer levels, round the globe's middle, as fine as its pixels; how many tiles have come.
+  const [lod, setLod] = useState<Lod | null>(null);
+  const [tiles, setTiles] = useState(0);
+  useEffect(() => {
+    if (!made) return;
+    const l = new Lod(made.map, true, { reach: LOD_REACH, slots: LOD_SLOTS });
+    const client = new MapClient(made.seed, null);
+    l.onWant = (keys) => client.want(keys);
+    client.onTile = (key, data) => {
+      if (!l.add(key, data, -Infinity)) return;
+      l.tick(performance.now());
+      setTiles((n) => n + 1);
+    };
+    setLod(l);
+    return () => {
+      client.close();
+      setLod(null);
+    };
+  }, [made]);
+  useEffect(() => {
+    if (!lod || !made) return;
+    if (view.kind === 'flat') return lod.follow(lod.focus, Infinity, performance.now());
+    const pixelKm = made.map.radiusKm / globeRadius(GLOBE, GLOBE, view.zoom);
+    lod.follow(wayOf(view.lat, view.lon), SHARP * pixelKm * 1000, performance.now());
+  }, [lod, view, made]);
+  const middle = lod && made && view.kind === 'globe' ? lod.finest(wayOf(view.lat, view.lon)) : 0;
 
   useEffect(() => {
     setMade(null);
@@ -129,7 +165,7 @@ export function SystemViewer() {
           <BodyCut body={made.body} pressure={made.env.atmosphere.pressure} />
         ) : (
           <>
-            <MapCanvas made={made} step={step} view={view} onView={setView} onUnder={setUnder} />
+            <MapCanvas made={made} step={step} view={view} lod={lod} tiles={tiles} onView={setView} onUnder={setUnder} />
             <div className="sv-bar">
               <div className="sv-views" role="group" aria-label="How the map is laid out">
                 <button type="button" aria-pressed={view.kind === 'flat'} onClick={() => setView({ kind: 'flat', lon: view.lon })}>
@@ -143,6 +179,11 @@ export function SystemViewer() {
                 </button>
               </div>
               <Key legend={legend} />
+              {view.kind === 'globe' && MAPPED.has(step) && (
+                <span className="sv-detail" title="The map's finer levels come in as the globe is zoomed in: each made in a worker, round its middle">
+                  Detail in the middle: {middle ? `level ${middle}` : 'the first map'}, cells of some {Math.round(cellKm(middle, made.map.radiusKm) * 10) / 10} km
+                </span>
+              )}
             </div>
             {under && (
               <dl className="sv-under">
@@ -175,7 +216,7 @@ export function SystemViewer() {
                 <Rows rows={s.rows} />
               </section>
             ))}
-            {MAPS.has(step) && <p className="sv-hint">Drag to turn it; point at a place for what is there.</p>}
+            {MAPS.has(step) && <p className="sv-hint">Drag to turn it; on the globe, the wheel goes nearer, its finer levels coming in; point at a place for what is there.</p>}
           </>
         )}
       </aside>
@@ -264,11 +305,11 @@ const FLAT = [1024, 512] as const;
 const GLOBE = 760;
 const GLOBE_TURNING = 380;
 
-function MapCanvas({ made, step, view, onView, onUnder }: { made: Made; step: StepId; view: View; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void }) {
+function MapCanvas({ made, step, view, lod, tiles, onView, onUnder }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void }) {
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
-  const colours = useMemo(() => paintOf(made, step), [made, step]);
-  const live = useRef({ made, step, view, colours, dirty: true, turning: false });
+  const colours = useMemo(() => paintOf(made, step, MAPPED.has(step) ? lod : null), [made, step, lod, tiles]);
+  const live = useRef({ made, step, view, colours, dirty: true, turning: false, painted: 0 });
   // (Drawn again only when what it shows changes: not as the pointer moves over it.)
   const l = live.current;
   if (l.made !== made || l.step !== step || l.view !== view || l.colours !== colours) live.current = { ...l, made, step, view, colours, dirty: true };
@@ -285,11 +326,14 @@ function MapCanvas({ made, step, view, onView, onUnder }: { made: Made; step: St
 
   useEffect(
     () =>
-      onBeat(() => {
+      onBeat((now) => {
         const l = live.current;
         const [b, o] = [base.current, over.current];
         if (!l.dirty || !b || !o || o.clientWidth === 0) return;
+        // (As tiles come in one after another, drawn again a few times a second, not at each.)
+        if (!l.turning && now - l.painted < 200) return;
         l.dirty = false;
+        l.painted = now;
         const [w, h] = l.view.kind === 'flat' ? FLAT : [l.turning ? GLOBE_TURNING : GLOBE, l.turning ? GLOBE_TURNING : GLOBE];
         if (b.width !== w || b.height !== h) [b.width, b.height] = [w, h];
         const ctx = b.getContext('2d')!;
@@ -328,7 +372,7 @@ function MapCanvas({ made, step, view, onView, onUnder }: { made: Made; step: St
             return;
           }
           const at = pointAt(e);
-          onUnder(at ? readout(made, at) : null);
+          onUnder(at ? readout(made, at, lod) : null);
         }}
         onPointerUp={() => {
           drag.current = null;

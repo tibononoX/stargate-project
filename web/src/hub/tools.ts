@@ -20,7 +20,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     title: 'The game',
     tools: [
       { path: '/play', name: 'Play', about: 'The gate, the DHD and everyone who is there.', glyph: 'A' },
-      { path: '/tools/camera', query: '?bare', name: 'Play in 3D', about: 'A world to walk all round, its gate to dial, the whole planet to fly over and out into space, its land from its geology: a trial, alone for now.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
+      { path: '/tools/camera', query: '?bare', name: 'Play in 3D', about: 'A world to walk all round, its gate to dial, the whole planet to fly over and out into space, its land from its geology, finer and finer near you: a trial, alone for now.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
       { path: '/planet', name: 'Planet editor', about: 'Your planet, or any of them for the super admin.', glyph: 'n' },
     ],
   },
@@ -28,7 +28,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     title: 'Explore',
     tools: [
       { path: '/viewer', name: 'Scene viewer', about: 'Any planet or seed, at any hour, season and weather.', glyph: 'd' },
-      { path: '/tools/system', name: 'Star system viewer', about: "A seed's planet step by step as it is made: its stars and orbit, its body, its plates, continents, sea, warmth, rain, biomes and gate.", glyph: 'T', open: () => import('../tuner/system/systemMain.tsx') },
+      { path: '/tools/system', name: 'Star system viewer', about: "A seed's planet step by step as it is made: its stars and orbit, its body, its plates, continents, sea, warmth, rain, biomes and gate; zoom in for its finer levels.", glyph: 'T', open: () => import('../tuner/system/systemMain.tsx') },
       { path: '/galaxyexplorer', name: 'Galaxy explorer', about: 'The gates, their addresses, and who held what in each era.', glyph: 'L' },
       { path: '/tools/biomes', name: 'Biome explorer', about: 'Every biome and its looks, on real worlds, one by one or all at once.', glyph: 'a', open: () => import('../tuner/Land.tsx') },
       { path: '/tools/skies', name: 'Skies', about: 'Dozens of real skies at once, each with its own weather.', glyph: 'M', open: () => import('../tuner/skies.ts') },

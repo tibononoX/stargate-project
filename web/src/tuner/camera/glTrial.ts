@@ -17,7 +17,7 @@ import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, type GateNow, type Made } f
 import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FAR_CORNER, FROM, FarLand, HIDDEN, RINGS, SECTORS, TILE, TO, farTriangles, sectorSees, spanFor, tilesRound, treesOf, type Span } from './far.ts';
-import { MADE, RADIUS as GLOBE, UP, carried, flatAt, wayTo } from './globe.ts';
+import { MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, landReady, planetMade, wayTo } from './globe.ts';
 import { GLOBE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
 import { PIECE, THING, groundOfPiece, pieceAt, type Piece } from './land.ts';
@@ -537,7 +537,8 @@ export class TrialRenderer {
   private gate: GateWorld;
   /** The pieces the eye saw last. */
   private shown: readonly Held[] = [];
-  private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null; span: Span };
+  /** The far land: being made, as it is drawn, where round, how far; the map's levels it was made from (lod.ts `version`), whether they have changed since. */
+  private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null; span: Span; version: number; stale: boolean };
   private tiles = new Map<string, Ball & { places: WebGLBuffer; count: number }>();
   private farTrees: readonly Solid[];
 
@@ -572,7 +573,7 @@ export class TrialRenderer {
     }
     this.turf = new Turf(gl);
     this.farTrees = [6, 4].map((sides) => this.solid(farTree(sides), 9));
-    this.far = { land: null, solid: this.solid(new Float32Array(6), 6, farTriangles()), at: null, span: [FROM, TO] };
+    this.far = { land: null, solid: this.solid(new Float32Array(6), 6, farTriangles()), at: null, span: [FROM, TO], version: 0, stale: false };
     gl.bindVertexArray(this.far.solid.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.far.solid.buffers[0]!);
     for (const [at, n, from] of [[0, 3, 0], [1, 3, 3], [2, 2, 6]] as const) {
@@ -665,7 +666,13 @@ export class TrialRenderer {
     const gone = f.at ? Math.hypot(f.at.x - who.x, f.at.z - who.z) : Infinity;
     // (From high up it is coarser in its middle: one goes farther before it is made again. Flying fast, never all of it in one beat, but when none of it is under the eye.)
     const span = spanFor(high, f.span);
-    if (!f.land && (gone > Math.max(45, 0.15 * high) || span !== f.span)) f.land = new FarLand(who.x, who.z, span);
+    // (Made again too once the map's levels it was made from have changed: a tile come in whole, or gone.)
+    const version = planetMade()?.lod.version ?? 0;
+    if (version !== f.version) [f.version, f.stale] = [version, true];
+    if (!f.land && (gone > Math.max(45, 0.15 * high) || span !== f.span || f.stale)) {
+      f.land = new FarLand(who.x, who.z, span);
+      f.stale = false;
+    }
     if (f.land?.step(!f.at || gone > Math.max(6000, f.span[1] * 0.4) ? 999 : gone > 150 || high > 1000 ? 14 : 4)) {
       gl.bindBuffer(gl.ARRAY_BUFFER, f.solid.buffers[0]!);
       gl.bufferData(gl.ARRAY_BUFFER, f.land.corners, gl.DYNAMIC_DRAW);
@@ -675,7 +682,8 @@ export class TrialRenderer {
     }
     if (bare) return;
     const wanted = tilesRound(who.x, who.z);
-    const missing = wanted.filter((w) => !this.tiles.has(w.join()));
+    // (Each tile once the map's levels there are all there: what is made of them then never changes.)
+    const missing = wanted.filter((w) => !this.tiles.has(w.join()) && landReady((w[0] + 0.5) * TILE, (w[1] + 0.5) * TILE));
     if (missing.length === 0) return;
     for (const [tx, tz] of this.tiles.size ? missing.slice(0, gone > 150 ? 5 : 1) : missing) {
       const trees = treesOf(tx, tz);
@@ -704,6 +712,11 @@ export class TrialRenderer {
     for (const [px, pz] of wanted) {
       const key = `${px},${pz}`;
       if (this.pieces.has(key)) continue;
+      // (Each piece once the map's levels there are all there.)
+      if (!landReady((px + 0.5) * PIECE, (pz + 0.5) * PIECE)) {
+        this.whole = false;
+        continue;
+      }
       if (this.begun && made > 0 && performance.now() > until) {
         this.whole = false;
         break;
@@ -991,6 +1004,8 @@ export class TrialRenderer {
     const { aloft } = v;
     // (High up, or far from the gate: no tree, no blade of grass.)
     const bare = !!aloft && (aloft.high > BARE || Math.hypot(v.round.x, v.round.z) > MADE);
+    // The map's finer levels round where the land is made (lod.ts).
+    follow(v.round.x, v.round.z, aloft?.high ?? 0, performance.now());
     if (!bare) this.prepare(v);
     else this.sorted = [];
     if (v.plain) this.sorted = [];

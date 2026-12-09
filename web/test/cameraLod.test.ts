@@ -1,0 +1,145 @@
+// The 3D planet's map at every level of detail (src/tuner/camera/lod.ts, globeMap.ts tileOf, mapClient.ts): its first level for the whole of it, its finer
+// ones tile by tile round where one is, each the same land with finer noise.
+import { seededPlanet, starSystem } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { CHANNELS, LEVELS, TILE, TILE_SIDE, cellKm, faceWay, globeMap, globePlan, levelSize, mapAt, tileId, tileOf, wayFace, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
+import { FADE, Lod, NONE, reachOf } from '../src/tuner/camera/lod.ts';
+import { MapClient } from '../src/tuner/camera/mapClient.ts';
+
+/** A small first level, for speed: what is tested is how the levels are made and read. */
+const SIZE = 48;
+const SEED = 3000;
+const env = seededPlanet(SEED);
+const system = starSystem(env, SEED);
+const { map, plan } = globePlan(env, SEED, system.planet, system.star.age, SIZE);
+const unit = (v: V3): V3 => {
+  const n = Math.hypot(...v);
+  return [v[0] / n, v[1] / n, v[2] / n];
+};
+/** The tile a way is in, at a level. */
+const keyOf = (level: number, d: V3): TileKey => {
+  const [face, s, t] = wayFace(d);
+  const G = levelSize(level);
+  return { level, face, i: Math.min(G / TILE - 1, Math.floor((s * G) / TILE)), j: Math.min(G / TILE - 1, Math.floor((t * G) / TILE)) };
+};
+const at = unit([0.31, -0.62, 0.45]);
+
+describe("the 3D planet's levels of detail", () => {
+  it('keeps its first level as it was, and finer ones a quarter of the cells each', () => {
+    expect(map.cells).toEqual(globeMap(env, SEED, system.planet, system.star.age, SIZE).cells);
+    expect(LEVELS).toBe(4);
+    for (let l = 1; l <= LEVELS; l++) expect(cellKm(l, 7589)).toBeCloseTo(cellKm(l - 1, 7589) / 4, 9);
+    // (The finest some half a km on the 3D world.)
+    expect(cellKm(LEVELS, system.planet.radiusKm)).toBeLessThan(0.6);
+  });
+
+  it('makes each cell of a tile its own place: next to each other, two tiles hold the same cells at their shared edge', () => {
+    const key = keyOf(3, at);
+    const right = { ...key, i: key.i + 1 };
+    const [a, b] = [tileOf(plan, map, key), tileOf(plan, map, right)];
+    for (let y = 0; y < TILE_SIDE; y++) {
+      // (The first tile's one more cell to its right is the next tile's first own; and the other way round.)
+      for (let c = 0; c < CHANNELS; c++) {
+        expect(a[(y * TILE_SIDE + TILE + 1) * CHANNELS + c]).toBe(b[(y * TILE_SIDE + 1) * CHANNELS + c]);
+        expect(a[(y * TILE_SIDE + TILE) * CHANNELS + c]).toBe(b[(y * TILE_SIDE + 0) * CHANNELS + c]);
+      }
+    }
+  });
+
+  it('is the same land as its first level on the whole, finer', () => {
+    for (let level = 1; level <= LEVELS; level++) {
+      const key = keyOf(level, at);
+      const data = tileOf(plan, map, key);
+      const G = levelSize(level);
+      const m = new Float32Array(CHANNELS);
+      let [sum, flips, warm] = [0, 0, 0];
+      for (let b = 1; b <= TILE; b++)
+        for (let a = 1; a <= TILE; a++) {
+          const d = faceWay(key.face, (key.i * TILE - 1 + a + 0.5) / G, (key.j * TILE - 1 + b + 0.5) / G);
+          mapAt(map.cells, map.size, d, m);
+          const o = (b * TILE_SIDE + a) * CHANNELS;
+          sum += data[o]! - m[0]!;
+          if (data[o]! > 0 !== m[0]! > 0) flips++;
+          warm = Math.max(warm, Math.abs(data[o + 1]! - m[1]! + (plan.land.lapse * (Math.max(0, data[o]!) - Math.max(0, m[0]!))) / 1000));
+        }
+      expect(Math.abs(sum / TILE / TILE), `level ${level}`).toBeLessThan(400);
+      expect(flips / TILE / TILE, `level ${level}`).toBeLessThan(0.25);
+      // (Its warmth the first level's, but for its own height.)
+      expect(warm, `level ${level}`).toBeLessThan(1.5);
+    }
+  });
+
+  it('reads each level over the last within its reach, once its tile is there and faded in', () => {
+    const lod = new Lod(map);
+    const asked: TileKey[][] = [];
+    lod.onWant = (keys) => asked.push(keys);
+    lod.follow(at, 0, 0);
+    // Its tiles asked for, the finest and nearest first: the one under the focus at every level.
+    expect(asked).toHaveLength(1);
+    expect(asked[0]![0]!.level).toBe(LEVELS);
+    for (let l = 1; l <= LEVELS; l++) expect(asked[0]!.some((k) => tileId(k) === tileId(lod.keyAt(l, at))), `level ${l}`).toBe(true);
+    // None there yet: its first level alone, and not ready.
+    expect(lod.at(at)).toEqual(mapAt(map.cells, map.size, at));
+    expect(lod.ready(at)).toBe(false);
+    for (const key of asked[0]!) lod.add(key, tileOf(plan, map, key), 0);
+    lod.tick(FADE / 2);
+    expect(lod.ready(at)).toBe(false);
+    lod.tick(FADE);
+    expect(lod.ready(at)).toBe(true);
+    // At the focus, the finest level's own numbers.
+    const k = lod.keyAt(LEVELS, at);
+    const data = tileOf(plan, map, { level: k.level, face: k.face, i: k.i, j: k.j });
+    const [i, j] = [Math.floor(k.x), Math.floor(k.y)];
+    const [u, v] = [k.x - i, k.y - j];
+    const cell = (a: number, b: number) => data[(b * TILE_SIDE + a) * CHANNELS]!;
+    const own = (cell(i, j) * (1 - u) + cell(i + 1, j) * u) * (1 - v) + (cell(i, j + 1) * (1 - u) + cell(i + 1, j + 1) * u) * v;
+    expect(lod.at(at)[0]).toBeCloseTo(own, 3);
+    // Beyond every level's reach, the first level's again.
+    const far = unit([at[0] + 0.4, at[1] - 0.2, at[2] + 0.2]);
+    expect(Math.hypot(far[0] - at[0], far[1] - at[1], far[2] - at[2])).toBeGreaterThan(NONE * reachOf(map.radiusKm)[0]!);
+    expect(lod.at(far)).toEqual(mapAt(map.cells, map.size, far));
+    expect(lod.ready(far)).toBe(true);
+  });
+
+  it('lets its finest levels go as the eye rises, and asks again for what comes into sight', () => {
+    const lod = new Lod(map);
+    const asked: TileKey[][] = [];
+    lod.onWant = (keys) => asked.push(keys);
+    lod.follow(at, 0, 0);
+    lod.follow(at, 3_000_000, 1);
+    expect(lod.seen[LEVELS - 1]).toBe(0);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]!.every((k) => k.level < LEVELS)).toBe(true);
+    // Without levels: its first alone, always ready.
+    const off = new Lod(map, false);
+    off.follow(at, 0, 0);
+    expect(off.ready(at)).toBe(true);
+    expect(off.at(at)).toEqual(mapAt(map.cells, map.size, at));
+  });
+
+  it('gives a slot to each tile, and the one least wanted of late to a new one when all are taken', () => {
+    const lod = new Lod(map, true, { slots: 2 });
+    const keys = [keyOf(1, at), { ...keyOf(1, at), i: keyOf(1, at).i + 1 }, { ...keyOf(1, at), j: keyOf(1, at).j + 1 }];
+    const data = tileOf(plan, map, keys[0]!);
+    expect(lod.add(keys[0]!, data, 0)).toBe(true);
+    expect(lod.add(keys[1]!, data, 10)).toBe(true);
+    expect(lod.add(keys[0]!, data, 20)).toBe(false);
+    expect(lod.add(keys[2]!, data, 30)).toBe(true);
+    expect(lod.count).toBe(2);
+    expect(lod.slots.map((h) => (h ? tileId(h.key) : null))).toEqual([tileId(keys[2]!), tileId(keys[1]!)]);
+  });
+
+  it('works out its first level and its tiles in place where there is no worker', async () => {
+    const client = new MapClient(SEED, [{ form: 'hills', distance: 4, elevation: 0.2 }]);
+    const { map: first, place } = await client.ready;
+    expect(first.size).toBe(96);
+    expect(place?.above).toBeGreaterThan(0);
+    const key = keyOf(2, place!.up);
+    const got = await new Promise<Float32Array>((resolve) => {
+      client.onTile = (k, d) => tileId(k) === tileId(key) && resolve(d);
+      client.want([key]);
+    });
+    expect(got.length).toBe(TILE_SIDE * TILE_SIDE * CHANNELS);
+    client.close();
+  });
+});

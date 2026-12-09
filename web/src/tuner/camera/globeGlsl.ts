@@ -3,7 +3,8 @@
 // Everything in radii of the planet but where it says m. Each noise goes to its mean as it gets smaller than a pixel: nothing shimmers. After TURF_GLSL (`same`).
 import { TABLE } from './air.ts';
 import { HOME, MIDS, RADIUS } from './globe.ts';
-import { WARP } from './globeMap.ts';
+import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
+import { FULL, NONE, SLOTS } from './lod.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** The rows of the day's table (world.ts `dayTable`): the sun from 20 degrees down to overhead. */
@@ -29,6 +30,14 @@ uniform sampler2D u_day;
 // Its map (globeMap.ts): its height over its sea (m), its warmth (°C), its rain (m a year), how mountainous it is; the way from the gate's land to it.
 uniform samplerCube u_map;
 uniform mat3 u_toMap;
+// Its finer levels round where one is (lod.ts): their tiles; which is where in each level (0: none; else its slot and one), how far each has faded in;
+// where they are finest, as the map has it; each level's reach there (radii; 0: none) and how much of it shows from so high.
+uniform highp sampler2DArray u_tiles;
+uniform highp usampler2DArray u_where;
+uniform float u_fade[${SLOTS}];
+uniform vec3 u_mapFocus;
+uniform vec4 u_levelReach;
+uniform vec4 u_levelSeen;
 // Its sea, m over the gate's ground (under it: less than 0); its ranges' crests against the trial's; how fast its air cools with height, °C a m.
 uniform vec3 u_land;
 const float R_ = ${f(RADIUS)};
@@ -55,12 +64,45 @@ vec3 wayTo(vec2 p) { float r = length(p); return r < 0.01 ? vec3(0.0, 1.0, 0.0) 
 float lost(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
 float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(same(p / size, n), 0.5, k); }
 float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
-// Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight.
+// Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
+// over it round where one is, each within its reach, as lod.ts Lod.at has them.
 vec4 mapAt(vec3 d) {
   vec3 q = u_toMap * d;
   vec3 k = q * ${f(RADIUS / WARP.size)};
   vec3 aside = vec3(same3(k, 72), same3(k + 7.0, 73), same3(k + 15.0, 74)) - 0.5;
-  return textureLod(u_map, normalize(q + ${f(WARP.by)} * aside), 0.0);
+  q = normalize(q + ${f(WARP.by)} * aside);
+  vec4 m = textureLod(u_map, q, 0.0);
+  float off = length(q - u_mapFocus);
+  if (u_levelReach.x <= 0.0 || off >= ${f(NONE)} * u_levelReach.x) return m;
+  // (Which face of the cube it is on, where on it: globeMap.ts wayFace.)
+  vec3 a = abs(q);
+  int face;
+  vec2 st;
+  if (a.x >= a.y && a.x >= a.z) {
+    face = q.x > 0.0 ? 0 : 1;
+    st = vec2(q.x > 0.0 ? -q.z : q.z, -q.y) / a.x;
+  } else if (a.y >= a.z) {
+    face = q.y > 0.0 ? 2 : 3;
+    st = vec2(q.x, q.y > 0.0 ? q.z : -q.z) / a.y;
+  } else {
+    face = q.z > 0.0 ? 4 : 5;
+    st = vec2(q.z > 0.0 ? q.x : -q.x, -q.y) / a.z;
+  }
+  st = st * 0.5 + 0.5;
+  for (int l = 0; l < ${LEVELS}; l++) {
+    float r = u_levelReach[l];
+    float w = r > 0.0 ? (1.0 - smoothstep(${f(FULL)} * r, ${f(NONE)} * r, off)) * u_levelSeen[l] : 0.0;
+    if (w <= 0.0) break;
+    float size = ${f(FACE)} * exp2(2.0 * float(l + 1));
+    vec2 x = clamp(st * size - 0.5, 0.0, size - 1.0);
+    ivec2 tile = min(ivec2(floor(x / ${f(TILE)})), ivec2(int(size) / ${TILE} - 1));
+    uint slot = texelFetch(u_where, ivec3(tile, l * 6 + face), 0).r;
+    if (slot == 0u) continue;
+    vec2 at = x - vec2(tile) * ${f(TILE)} + 1.0;
+    vec4 t = textureLod(u_tiles, vec3((at + 0.5) / ${f(TILE_SIDE)}, float(slot - 1u)), 0.0);
+    m = mix(m, t, w * u_fade[int(slot) - 1]);
+  }
+  return m;
 }
 // Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt); over: how high over the sea the map has it there; px: a pixel there, m.
 float midAt(vec3 d, float px, float over) {

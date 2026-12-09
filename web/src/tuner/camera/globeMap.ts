@@ -5,8 +5,7 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Then the gate placed on it (`placeGate`,
 // section 0), where its biome is and where the planet round it looks as its 2D scene does, turned any way round to face that. Pure, from the seed.
-import { continentShare, gateTemperature, globeLand, innerHeat, seededRandom, surfaceTemperature, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type PlanetBody } from '@stargate/shared';
-import { buildTerrain } from '../../lib/terrain.ts';
+import { continentShare, gateTemperature, globeLand, innerHeat, seededRandom, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
@@ -81,12 +80,18 @@ export function noise3(x: number, y: number, z: number, n: number): number {
   const e = hash3(ix, iy + 1, iz + 1, n) * (1 - u) + hash3(ix + 1, iy + 1, iz + 1, n) * u;
   return (a * (1 - v) + b * v) * (1 - w) + (c * (1 - v) + e * v) * w;
 }
-/** Soft noise over the sphere, about 0 to 1: `octaves` sizes from a radius over `k`. */
-const fbm = (d: V3, k: number, octaves: number, n: number) => {
+/**
+ * Soft noise over the sphere, about 0 to 1: `octaves` sizes from a radius over `k`; and `finer` sizes more, each half the last, about their mean (a finer
+ * level's detail, `tileOf`: on the whole the same field).
+ */
+const fbm = (d: V3, k: number, octaves: number, n: number, finer = 0) => {
   let [sum, a, all] = [0, 1, 0];
-  for (let i = 0; i < octaves; i++, k *= 2.03, a *= 0.5) {
-    sum += a * noise3(d[0] * k + 17.1 * i, d[1] * k + 3.3, d[2] * k - 9.7 * i, n + i);
-    all += a;
+  for (let i = 0; i < octaves + finer; i++, k *= 2.03, a *= 0.5) {
+    const v = noise3(d[0] * k + 17.1 * i, d[1] * k + 3.3, d[2] * k - 9.7 * i, n + i);
+    if (i < octaves) {
+      sum += a * v;
+      all += a;
+    } else sum += a * (v - 0.5);
   }
   return sum / all;
 };
@@ -125,18 +130,125 @@ export type GlobeSteps = {
 };
 
 /**
+ * What a world's map is made from, for the whole of it, worked out with its first level (`globeMap`): its plates and which carry continents, its hot spots'
+ * volcanoes, its sea's level, its tropics and its rain's measure, its warmth by latitude (every tenth of a degree from the south pole). Any place's own
+ * numbers come from it alone, at any level of detail (`tileOf`).
+ */
+export type MapPlan = { land: GlobeLand; radiusKm: number; plates: Plate[]; peaks: Peak[]; level: number; tropics: number; rains: number; warmths: Float32Array };
+
+/** How many sizes finer each of a place's noises goes at a level whose cells are so many km (`finerFor`): none at the first level. */
+export type Finer = { warp: number; crust: number; interior: number; floor: number; worn: number; swell: number; rough: number };
+const NONE: Finer = { warp: 0, crust: 0, interior: 0, floor: 0, worn: 0, swell: 0, rough: 0 };
+/** Down to some two and a half of its cells, each noise of a radius over k, its first `octaves` sizes the first level's. */
+export function finerFor(cellKm: number, radiusKm: number): Finer {
+  const more = (k: number, octaves: number) => Math.max(0, Math.floor(Math.log(radiusKm / (k * 2.5 * cellKm)) / Math.log(2.03)) + 1 - octaves);
+  return { warp: more(2.2, 3), crust: more(2.4, 5), interior: more(4, 3), floor: more(6, 2), worn: more(5.5, 2), swell: more(1.6, 5), rough: more(5, 3) };
+}
+
+/** Which plate a place is on and the next one; how far each is (radians, their reach taken off). Their edges are never straight. */
+function nearest(list: readonly Plate[], d: V3, finer: number): [first: number, second: number, near: number, next: number] {
+  const w = unit([d[0] + 0.3 * (fbm(d, 2.2, 3, 41, finer) - 0.5), d[1] + 0.3 * (fbm(d, 2.2, 3, 42, finer) - 0.5), d[2] + 0.3 * (fbm(d, 2.2, 3, 43, finer) - 0.5)]);
+  let [first, second, near, next] = [0, 0, Infinity, Infinity];
+  for (let k = 0; k < list.length; k++) {
+    const off = Math.acos(Math.max(-1, Math.min(1, dot(w, list[k]!.at)))) - list[k]!.weight;
+    if (off < near) [second, next, first, near] = [first, near, k, off];
+    else if (off < next) [second, next] = [k, off];
+  }
+  return [first, second, near, next];
+}
+
+/** A place's land before its sea and its volcanoes: its height (m), how mountainous (0 to 1); how its plates move there, what they make, by how much, its crust. */
+export type Shape = { raw: number; mount: number; push: number; meet: number; shift: number; crust: number };
+/** What a place's land is, on plate `first` by plate `second`, their edge `edge` km off (none: one crust). */
+function shapeAt(land: GlobeLand, list: readonly Plate[], d: V3, first: number, second: number, edge: number, finer: Finer, out: Shape): Shape {
+  if (!list.length) {
+    // One crust, one-peaked land: broad swells and basins, its lows filled by what water it has.
+    out.raw = land.peak * 0.7 * (fbm(d, 1.6, 5, land.salt % 997, finer.swell) - 0.5);
+    out.mount = smooth(0.55, 0.75, fbm(d, 5, 3, 31, finer.rough));
+    out.push = out.meet = out.shift = out.crust = 0;
+    return out;
+  }
+  const [mine, other] = [list[first]!, list[second]!];
+  // Whether the two push together there (over 0) or part, against a mean speed.
+  const toward = other.at.map((v, k) => v - mine.at[k]!) as unknown as V3;
+  const across = unit(toward.map((v, k) => v - d[k]! * dot(d, toward)) as unknown as V3);
+  const [a, b] = [cross(other.spin, d), cross(mine.spin, d)];
+  const push = Math.max(-1.5, Math.min(1.5, -dot([a[0] - b[0], a[1] - b[1], a[2] - b[2]], across)));
+  // Continents on their plates, but never cut to their edges: their coasts their own, bays and peninsulas, islands of old crust out at sea.
+  const crust = (mine.continent ? 0.64 : 0.1) + 1.9 * (fbm(d, 2.4, 5, 51, finer.crust) - 0.5);
+  const continent = smooth(0.3, 0.7, crust);
+  const interior = 300 + 800 * (fbm(d, 4, 3, 52, finer.interior) - 0.5);
+  // Ocean floors deepen as they age away from the ridges where they were made (Parsons and Sclater).
+  const floor = -(land.abyss - 2000) - 2000 * smooth(0, 1800, push < 0 ? edge : 3000) - 600 * (fbm(d, 6, 2, 53, finer.floor) - 0.5);
+  let h = floor + (interior - floor) * continent;
+  const before = h;
+  let up = 0;
+  let meet = 0;
+  const peak = land.peak;
+  if (push > 0.05) {
+    const m = Math.min(1, push);
+    if (continent > 0.5 && other.continent) {
+      // Two continents: the highest range, a plateau behind it (the Himalaya and Tibet).
+      up = m * (0.62 * bell(edge, 380) + 0.25 * bell(edge - 300, 600));
+      h += peak * 0.62 * up;
+      meet = 1;
+    } else if (continent > 0.5) {
+      // An ocean going under a continent: a cordillera on its coast (the Andes).
+      up = m * bell(edge - 170, 200);
+      h += peak * 0.55 * up;
+      meet = 2;
+    } else if (other.continent) {
+      h -= 3500 * m * bell(edge - 50, 70);
+      meet = 4;
+    } else if (first < second) {
+      // Two oceans: an arc of volcanic islands (Japan), a trench before it.
+      up = 0.7 * m * bell(edge - 140, 80);
+      h += (land.abyss + 900) * up * 1.3;
+      meet = 3;
+    } else {
+      h -= 3500 * m * bell(edge - 40, 60);
+      meet = 4;
+    }
+  } else if (push < -0.05) {
+    const m = Math.min(1, -push);
+    // Parting: a ridge in the ocean, a rift valley and its shoulders in a continent.
+    h += (2300 * (1 - continent) * bell(edge, 420) + continent * (-1300 * bell(edge, 90) + 600 * bell(edge - 170, 110))) * m;
+    up = continent * 0.3 * m * bell(edge - 170, 110);
+    meet = continent > 0.5 ? 6 : 5;
+  }
+  // Old ranges worn low across the continents' insides (the Appalachians, the Urals).
+  const worn = continent * smooth(0.82, 0.95, 1 - Math.abs(2 * fbm(d, 5.5, 2, 54, finer.worn) - 1)) * 0.35;
+  out.raw = h + peak * 0.18 * worn;
+  out.mount = Math.min(1, up + worn);
+  out.push = push;
+  out.meet = meet;
+  out.shift = h - before;
+  out.crust = continent;
+  return out;
+}
+
+/** Its rain in belts by latitude, before its land changes it, in shares of its measure (TERRAIN_RULES 4.3): the edge of the tropics' cell at `tropics` degrees. */
+function beltAt(tropics: number, lat: number): number {
+  const a = Math.abs(lat);
+  return (2.4 * bell(lat, 12) + 1.25 * bell(a - (tropics + 22), 16) + 0.55) * (1 - 0.85 * bell(a - tropics + 3, 9)) * (1 - 0.65 * smooth(62, 85, a));
+}
+
+/**
  * The map of a world: `seed` its own, `env` its environment, `body` its body (system.ts), `age` its star's (Gyr).
  */
 export function globeMap(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE): GlobeMap {
+  return build(env, seed, body, age, size, null).map;
+}
+/** The same map, and what it was made of: for the finer levels (`tileOf`), and step by step. */
+export function globePlan(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE): { map: GlobeMap; plan: MapPlan } {
   return build(env, seed, body, age, size, null);
 }
-/** The same map, and what it was made of. */
-export function globeSteps(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE): { map: GlobeMap; steps: GlobeSteps } {
+export function globeSteps(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE): { map: GlobeMap; steps: GlobeSteps; plan: MapPlan } {
   const steps = {} as GlobeSteps;
-  return { map: build(env, seed, body, age, size, steps), steps };
+  return { ...build(env, seed, body, age, size, steps), steps };
 }
 
-function build(env: Environment, seed: number, body: PlanetBody, age: number, size: number, steps: GlobeSteps | null): GlobeMap {
+function build(env: Environment, seed: number, body: PlanetBody, age: number, size: number, steps: GlobeSteps | null): { map: GlobeMap; plan: MapPlan } {
   const land = globeLand(env, seed, body, age);
   const radiusKm = body.radiusKm;
   const plates = body.regime === 'plates';
@@ -184,14 +296,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
         ways[c] = d;
         areas[c] = 1 / (1 + a * a + b * b) ** 1.5;
         if (!plates) continue;
-        // (Their edges are never straight.)
-        const w = unit([d[0] + 0.3 * (fbm(d, 2.2, 3, 41) - 0.5), d[1] + 0.3 * (fbm(d, 2.2, 3, 42) - 0.5), d[2] + 0.3 * (fbm(d, 2.2, 3, 43) - 0.5)]);
-        let [first, second, near, next] = [0, 0, Infinity, Infinity];
-        for (let k = 0; k < list.length; k++) {
-          const off = Math.acos(Math.max(-1, Math.min(1, dot(w, list[k]!.at)))) - list[k]!.weight;
-          if (off < near) [second, next, first, near] = [first, near, k, off];
-          else if (off < next) [second, next] = [k, off];
-        }
+        const [first, second, near, next] = nearest(list, d, 0);
         firsts[c] = first;
         seconds[c] = second;
         edges[c] = ((next - near) / 2) * radiusKm;
@@ -208,7 +313,6 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     list[k]!.continent = true;
     carried += owned[k]! / all;
   }
-  const moving = (p: Plate, d: V3): V3 => cross(p.spin, d);
   if (steps)
     Object.assign(steps, {
       plates: list.map((p, i) => ({ at: p.at, spin: p.spin, continent: p.continent, major: i < majors })),
@@ -223,73 +327,17 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       peaks,
       continents: share,
     });
+  const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
   for (let c = 0; c < n; c++) {
-    const d = ways[c]!;
-    if (!plates) {
-      // One crust, one-peaked land: broad swells and basins, its lows filled by what water it has.
-      raw[c] = land.peak * 0.7 * (fbm(d, 1.6, 5, land.salt % 997) - 0.5);
-      mount[c] = smooth(0.55, 0.75, fbm(d, 5, 3, 31));
-      continue;
+    shapeAt(land, list, ways[c]!, firsts[c]!, seconds[c]!, edges[c]!, NONE, shape);
+    raw[c] = shape.raw;
+    mount[c] = shape.mount;
+    if (steps && plates) {
+      steps.push[c] = shape.push;
+      steps.meet[c] = shape.meet;
+      steps.shift[c] = shape.shift;
+      steps.crust[c] = shape.crust;
     }
-    const [mine, other] = [list[firsts[c]!]!, list[seconds[c]!]!];
-    const edge = edges[c]!;
-    // Whether the two push together there (over 0) or part, against a mean speed.
-    const toward = other.at.map((v, k) => v - mine.at[k]!) as unknown as V3;
-    const across = unit(toward.map((v, k) => v - d[k]! * dot(d, toward)) as unknown as V3);
-    const [a, b] = [moving(other, d), moving(mine, d)];
-    const push = Math.max(-1.5, Math.min(1.5, -dot([a[0] - b[0], a[1] - b[1], a[2] - b[2]], across)));
-    // Continents on their plates, but never cut to their edges: their coasts their own, bays and peninsulas, islands of old crust out at sea.
-    const crust = (mine.continent ? 0.64 : 0.1) + 1.9 * (fbm(d, 2.4, 5, 51) - 0.5);
-    const continent = smooth(0.3, 0.7, crust);
-    const interior = 300 + 800 * (fbm(d, 4, 3, 52) - 0.5);
-    // Ocean floors deepen as they age away from the ridges where they were made (Parsons and Sclater).
-    const floor = -(land.abyss - 2000) - 2000 * smooth(0, 1800, push < 0 ? edge : 3000) - 600 * (fbm(d, 6, 2, 53) - 0.5);
-    let h = floor + (interior - floor) * continent;
-    const before = h;
-    let up = 0;
-    let meet = 0;
-    const peak = land.peak;
-    if (push > 0.05) {
-      const m = Math.min(1, push);
-      if (continent > 0.5 && other.continent) {
-        // Two continents: the highest range, a plateau behind it (the Himalaya and Tibet).
-        up = m * (0.62 * bell(edge, 380) + 0.25 * bell(edge - 300, 600));
-        h += peak * 0.62 * up;
-        meet = 1;
-      } else if (continent > 0.5) {
-        // An ocean going under a continent: a cordillera on its coast (the Andes).
-        up = m * bell(edge - 170, 200);
-        h += peak * 0.55 * up;
-        meet = 2;
-      } else if (other.continent) {
-        h -= 3500 * m * bell(edge - 50, 70);
-        meet = 4;
-      } else if (firsts[c]! < seconds[c]!) {
-        // Two oceans: an arc of volcanic islands (Japan), a trench before it.
-        up = 0.7 * m * bell(edge - 140, 80);
-        h += (land.abyss + 900) * up * 1.3;
-        meet = 3;
-      } else {
-        h -= 3500 * m * bell(edge - 40, 60);
-        meet = 4;
-      }
-    } else if (push < -0.05) {
-      const m = Math.min(1, -push);
-      // Parting: a ridge in the ocean, a rift valley and its shoulders in a continent.
-      h += (2300 * (1 - continent) * bell(edge, 420) + continent * (-1300 * bell(edge, 90) + 600 * bell(edge - 170, 110))) * m;
-      up = continent * 0.3 * m * bell(edge - 170, 110);
-      meet = continent > 0.5 ? 6 : 5;
-    }
-    if (steps) {
-      steps.push[c] = push;
-      steps.meet[c] = meet;
-      steps.shift[c] = h - before;
-      steps.crust[c] = continent;
-    }
-    // Old ranges worn low across the continents' insides (the Appalachians, the Urals).
-    const worn = continent * smooth(0.82, 0.95, 1 - Math.abs(2 * fbm(d, 5.5, 2, 54) - 1)) * 0.35;
-    raw[c] = h + peak * 0.18 * worn;
-    mount[c] = Math.min(1, up + worn);
   }
   // Its volcanoes, over everything.
   for (const p of peaks)
@@ -319,10 +367,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   // Its rain in belts (TERRAIN_RULES 4.3): the edge of the tropics' cell by its spin and its size (Earth's 30 degrees); rain where the air rises
   // (the equator, the storms of the middle latitudes), little where it sinks (the deserts' belt) and at the poles. Its mean by its water and warmth.
   const tropics = Math.min(75, Math.max(12, (30 * Math.sqrt(body.dayHours / 24)) / Math.sqrt(body.radius)));
-  const belt = (lat: number) => {
-    const a = Math.abs(lat);
-    return (2.4 * bell(lat, 12) + 1.25 * bell(a - (tropics + 22), 16) + 0.55) * (1 - 0.85 * bell(a - tropics + 3, 9)) * (1 - 0.65 * smooth(62, 85, a));
-  };
+  const belt = (lat: number) => beltAt(tropics, lat);
   let beltMean = 0;
   for (let k = 0; k < 180; k++) {
     const lat = -89.5 + k;
@@ -387,7 +432,79 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
           }
         cells[((f * size + j) * size + i) * CHANNELS + 2] = Math.round((sum / all) * 1000) / 1000;
       }
-  return { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10 };
+  const warmths = Float32Array.from({ length: 1801 }, (_, k) => warmthAt(-90 + k / 10));
+  return { map: { size, cells, land, radiusKm, gateWarmth: Math.round(warmthAt(env.day.latitude) * 10) / 10 }, plan: { land, radiusKm, plates: list, peaks, level, tropics, rains, warmths } };
+}
+
+// ------------------------------------------------------------------------------------------ its finer levels
+
+/** How many levels finer than the first there are, each cell a quarter of the last's side (on the 3D world some 30, 7, 1.9 and 0.5 km). */
+export const LEVELS = 4;
+/** Cells along a tile's side; it holds one more all round, read between its cells at its edges. */
+export const TILE = 64;
+export const TILE_SIDE = TILE + 2;
+/** Cells along a face's side at a level (0: the first map's). */
+export const levelSize = (level: number) => FACE * 4 ** level;
+/** About how big a level's cells are, km (bigger in a face's middle, smaller at its edges). */
+export const cellKm = (level: number, radiusKm: number) => (1.5 * radiusKm) / levelSize(level);
+/** A piece of a finer level: its level (1 on), its face, which along it and down it. */
+export type TileKey = { level: number; face: number; i: number; j: number };
+export const tileId = (k: TileKey) => ((k.level * 6 + k.face) * 1024 + k.i) * 1024 + k.j;
+
+/**
+ * A tile's numbers (as the map's, `CHANNELS` a cell, one more cell all round): each cell's own place worked out from the plan as the first level's are,
+ * its noises finer as its cells are (`finerFor`), its volcanoes over it. Its warmth by its latitude and height; its rain the first level's, with what its
+ * own height changes on the slopes the wind climbs (the rest of it is the land round it, far bigger than a cell).
+ */
+export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey): Float32Array {
+  const G = levelSize(key.level);
+  const finer = finerFor(cellKm(key.level, plan.radiusKm), plan.radiusKm);
+  const out = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
+  const middle = faceWay(key.face, ((key.i + 0.5) * TILE) / G, ((key.j + 0.5) * TILE) / G);
+  // (Only the volcanoes that reach it.)
+  const peaks = plan.peaks.filter((p) => Math.acos(Math.max(-1, Math.min(1, dot(p.at, middle)))) < (1.6 * TILE) / G + 2 * p.wide);
+  const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
+  const m = new Float32Array(CHANNELS);
+  const step = 280 / plan.radiusKm;
+  const { land, tropics } = plan;
+  for (let b = 0; b < TILE_SIDE; b++)
+    for (let a = 0; a < TILE_SIDE; a++) {
+      const gi = Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a));
+      const gj = Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b));
+      const d = faceWay(key.face, (gi + 0.5) / G, (gj + 0.5) / G);
+      let [first, second, edge] = [0, 0, 0];
+      if (plan.plates.length) {
+        const [f, s, near, next] = nearest(plan.plates, d, finer.warp);
+        [first, second, edge] = [f, s, ((next - near) / 2) * plan.radiusKm];
+      }
+      shapeAt(land, plan.plates, d, first, second, edge, finer, shape);
+      let [raw, mount] = [shape.raw, shape.mount];
+      for (const p of peaks) {
+        const near = 1 - dot(d, p.at);
+        if (near > p.wide * p.wide * 4) continue;
+        const off = Math.sqrt(2 * near) / p.wide;
+        raw += p.high * Math.exp(-off * off * 1.3);
+        mount = Math.max(mount, 0.25 * Math.exp(-off * off));
+      }
+      const h = raw - plan.level;
+      const lat = Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD;
+      const k = Math.min(1799.999, (lat + 90) * 10);
+      const warmth = plan.warmths[Math.floor(k)]! + (plan.warmths[Math.floor(k) + 1]! - plan.warmths[Math.floor(k)]!) * (k - Math.floor(k)) - (land.lapse * Math.max(0, h)) / 1000;
+      // Its rain: the first level's, but for its own height on a slope the wind climbs (globeMap's `climbs`).
+      mapAt(base.cells, base.size, d, m);
+      const [rain0, h0] = [m[2]!, m[0]!];
+      const from = Math.abs(lat) < tropics || Math.abs(lat) > tropics + 38 ? 1 : -1;
+      const east = unit(cross([0, 1, 0], d));
+      const upwind = mapAt(base.cells, base.size, unit(d.map((v, i) => v + east[i]! * from * step) as unknown as V3), m)[0]!;
+      const climb = (high: number) => (high > 0 ? Math.max(0, Math.min(2, (high - Math.max(0, upwind)) / 1500)) : 0);
+      const rain = rain0 + plan.rains * beltAt(tropics, lat) * 0.3 * (climb(h) - climb(h0));
+      const o = (b * TILE_SIDE + a) * CHANNELS;
+      out[o] = Math.round(h);
+      out[o + 1] = Math.round(warmth * 10) / 10;
+      out[o + 2] = Math.round(Math.max(0, rain) * 1000) / 1000;
+      out[o + 3] = Math.round(mount * 1000) / 1000;
+    }
+  return out;
 }
 
 /** How well a climate suits a biome: 0 at best, less and less (TERRAIN_RULES 5.1's table; warmth °C, rain m a year). */
@@ -500,15 +617,8 @@ export function seenAhead(map: GlobeMap, view: { up: V3; ahead: V3; side: V3; ab
   return { most, sea };
 }
 
-/**
- * A world's gate on its map: what its 2D scene shows ahead (as a computer's screen has it, 1920 by 1080), and its place by it (`placeGate`), its ranges'
- * crests counted as `crests` m each share of mountains (`seenAhead`'s `ridges`).
- */
-export function gateOn(map: GlobeMap, env: Environment, seed: number, body: PlanetBody): { scene: SceneRange[]; place: GatePlace; crests: number } {
-  const scene = buildTerrain({ seed, environment: env, width: 1920, height: 1080, viewportWidth: 1920, temperature: surfaceTemperature(env), gravity: body.gravity }).ranges;
-  const crests = map.land.peak * 0.4;
-  return { scene, place: placeGate(map, env, scene, crests), crests };
-}
+/** How much a share of mountains counts as crests where the gate's view looks (`seenAhead`'s `ridges`), m. */
+export const crestsOf = (map: GlobeMap) => map.land.peak * 0.4;
 
 /**
  * From the gate's land's directions (x right, y up, z towards who faces the gate) to the map's, by columns: the gate's up is its place on the map; the

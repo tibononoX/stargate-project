@@ -7,6 +7,8 @@ import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { ACROSS, UP } from '../../lib/skyProjection.ts';
 import { TABLE, airMassTable } from './air.ts';
 import { DAY, GLOBE_GLSL } from './globeGlsl.ts';
+import { LEVELS, TILE, TILE_SIDE, levelSize } from './globeMap.ts';
+import { SLOTS, type LodTile } from './lod.ts';
 import { RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
@@ -83,6 +85,10 @@ vec3 skyAlong(vec3 d) {
 export type Aloft = { up: Way; y: number; high: number; space: number; globe: GlobeNow };
 /** The texture units of its air's table and its day's, and of the planet's map. */
 const GLOBE_UNITS = [7, 8, 9] as const;
+/** The map's finer levels' tiles, and which is where (lod.ts). */
+const TILE_UNITS = [10, 11] as const;
+/** The widest of the levels' tile grids, a face's side: the finest's. */
+const WHERE_SIDE = levelSize(LEVELS) / TILE;
 /** How much less the air shines to an eye on the sunlit ground. */
 const FROM_ABOVE = 0.15;
 const smooth = (a: number, b: number, v: number) => {
@@ -303,6 +309,52 @@ export class Sky360 {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  /** The map's finer levels: each tile the planet's levels hold, on the graphics card in its slot, and the slot in the grid of its level and face. */
+  private tiles: { atlas: WebGLTexture; where: WebGLTexture; shown: (LodTile | null)[] } | null = null;
+  private bindTiles(planet: Planet | null) {
+    const gl = this.gl;
+    const [atlasUnit, whereUnit] = TILE_UNITS;
+    if (!this.tiles) {
+      const [atlas, where] = [gl.createTexture()!, gl.createTexture()!];
+      gl.activeTexture(gl.TEXTURE0 + atlasUnit);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, TILE_SIDE, TILE_SIDE, SLOTS);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+      gl.activeTexture(gl.TEXTURE0 + whereUnit);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, where);
+      // (Nothing anywhere at first: WebGL's textures start at nought.)
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8UI, WHERE_SIDE, WHERE_SIDE, LEVELS * 6);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+      this.tiles = { atlas, where, shown: new Array(SLOTS).fill(null) };
+    }
+    const t = this.tiles;
+    gl.activeTexture(gl.TEXTURE0 + atlasUnit);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.atlas);
+    gl.activeTexture(gl.TEXTURE0 + whereUnit);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.where);
+    if (planet) {
+      // (On the unit of the grid of where each is.)
+      const mark = (h: LodTile, slot: number) => {
+        gl.activeTexture(gl.TEXTURE0 + whereUnit);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, h.key.i, h.key.j, (h.key.level - 1) * 6 + h.key.face, 1, 1, 1, gl.RED_INTEGER, gl.UNSIGNED_BYTE, new Uint8Array([slot]));
+      };
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      planet.lod.slots.forEach((h, slot) => {
+        const was = t.shown[slot];
+        if (was === h) return;
+        if (was) mark(was, 0);
+        if (h) {
+          gl.activeTexture(gl.TEXTURE0 + atlasUnit);
+          gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.data);
+          mark(h, slot + 1);
+        }
+        t.shown[slot] = h;
+      });
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
   /** What GLOBE_GLSL needs, for a program in use: the planet as the eye has it (null: on the ground, none of it shows). */
   setGlobe({ u }: Made, aloft: Aloft | null) {
     if (!u.u_globe) return;
@@ -315,6 +367,16 @@ export class Sky360 {
     if (u.u_map) {
       this.bindMap(planet);
       gl.uniform1i(u.u_map, GLOBE_UNITS[2]);
+    }
+    if (u.u_tiles) {
+      this.bindTiles(planet);
+      gl.uniform1i(u.u_tiles, TILE_UNITS[0]);
+      if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
+      const lod = planet?.lod;
+      if (u.u_fade && lod) gl.uniform1fv(u.u_fade, lod.fades);
+      if (u.u_mapFocus) gl.uniform3fv(u.u_mapFocus, lod ? lod.focus : [0, 1, 0]);
+      if (u.u_levelReach) gl.uniform4fv(u.u_levelReach, lod ? lod.reach : [0, 0, 0, 0]);
+      if (u.u_levelSeen) gl.uniform4fv(u.u_levelSeen, lod ? lod.seen : [0, 0, 0, 0]);
     }
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);

@@ -108,3 +108,6 @@ The details are in the plans beside this file and in the commits.
 - **Star system viewer**, a new tool on the hub: any seed's planet, step by step as it is made, from its stars to its gate: its body cut in two, its plates
   and how they move, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain, its biomes, and what the gate's
   view looks at. Each map flat or as a globe to turn, what is under the pointer, and the numbers that made it.
+- **Finer land in 3D**: the planet's map has four finer levels round wherever one is, down to cells of half a km (from 114 km), made tile by tile in the
+  background as one flies: coasts with their own bays, rift valleys and island arcs as narrow as they are, uplands with bare tops along their ridges. The whole
+  map is now made in the background too, so the page no longer freezes as it opens. The star system viewer zooms into the same levels.

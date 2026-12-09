@@ -20,7 +20,9 @@ import {
   type PlanetBody,
   type StarSystem,
 } from '@stargate/shared';
-import { aside, biomeFit, CHANNELS, faceWay, gateOn, globeSteps, mapAt, MEETINGS, seenAhead, toMap, wayFace, FACE, type GatePlace, type GlobeMap, type GlobeSteps, type SceneRange, type V3 } from '../camera/globeMap.ts';
+import { gateOn } from '../camera/gateScene.ts';
+import type { Lod } from '../camera/lod.ts';
+import { aside, biomeFit, cellKm, CHANNELS, faceWay, globeSteps, mapAt, MEETINGS, seenAhead, toMap, wayFace, FACE, type GatePlace, type GlobeMap, type GlobeSteps, type SceneRange, type V3 } from '../camera/globeMap.ts';
 
 const RAD = Math.PI / 180;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -302,11 +304,13 @@ export function plateColour(made: Made, k: number): Rgb {
 /** How one step's map is coloured: a pixel's colour the way d; where to draw a line (its sign changing), if anywhere. */
 export type Paint = { colour: (d: V3, out: Uint8ClampedArray, o: number) => void; line?: (d: V3) => number };
 
-export function paintOf(made: Made, step: StepId): Paint {
+/** `lod`: the map's finer levels where they are there (camera/lod.ts), for the steps from the sea on. */
+export function paintOf(made: Made, step: StepId, lod: Lod | null = null): Paint {
   const { map, steps } = made;
   const size = map.size;
   const m = new Float32Array(CHANNELS);
-  const coast = (d: V3) => mapAt(map.cells, size, d, m)[0]!;
+  const read = lod ? (d: V3) => lod.at(d, m) : (d: V3) => mapAt(map.cells, size, d, m);
+  const coast = (d: V3) => read(d)[0]!;
   switch (step) {
     case 'plates': {
       const colours = steps.plates.map((_, k) => plateColour(made, k));
@@ -343,23 +347,23 @@ export function paintOf(made: Made, step: StepId): Paint {
       return { colour: (d, out, o) => ramped(ramp, valueAt(steps.raw, size, d), out, o), line: (d) => valueAt(steps.raw, size, d) - steps.level };
     }
     case 'sea':
-      return { colour: (d, out, o) => ramped(SEA_RAMP, mapAt(map.cells, size, d, m)[0]!, out, o), line: coast };
+      return { colour: (d, out, o) => ramped(SEA_RAMP, read(d)[0]!, out, o), line: coast };
     case 'mountains':
       return {
         colour: (d, out, o) => {
-          mapAt(map.cells, size, d, m);
+          read(d);
           ramped(MOUNTAIN_RAMP, m[0]! > 0 ? m[3]! : -1, out, o);
         },
         line: coast,
       };
     case 'warmth':
-      return { colour: (d, out, o) => ramped(WARMTH_RAMP, mapAt(map.cells, size, d, m)[1]!, out, o), line: coast };
+      return { colour: (d, out, o) => ramped(WARMTH_RAMP, read(d)[1]!, out, o), line: coast };
     case 'rain':
-      return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, mapAt(map.cells, size, d, m)[2]!)), out, o), line: coast };
+      return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, read(d)[2]!)), out, o), line: coast };
     default:
       return {
         colour: (d, out, o) => {
-          mapAt(map.cells, size, d, m);
+          read(d);
           put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, latOf(d))], out, o);
         },
       };
@@ -417,10 +421,11 @@ export function biomeShares(made: Made): Record<QuickBiome, number> {
 
 // ------------------------------------------------------------------------------------------ what is under the pointer
 
-/** What the map holds the way d, in words. */
-export function readout(made: Made, d: V3): { label: string; value: string }[] {
+/** What the map holds the way d, in words (its finer levels' where they are there). */
+export function readout(made: Made, d: V3, lod: Lod | null = null): { label: string; value: string }[] {
   const { map, steps } = made;
-  const m = mapAt(map.cells, map.size, d);
+  const m = lod ? lod.at(d) : mapAt(map.cells, map.size, d);
+  const finest = lod ? lod.finest(d) : 0;
   const c = cellOf(map.size, d);
   const [lat, lon] = [latOf(d), lonOf(d)];
   const rows = [
@@ -443,6 +448,7 @@ export function readout(made: Made, d: V3): { label: string; value: string }[] {
     { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C over the year` },
     { label: 'Rain', value: rainWords(m[2]!) },
     { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, lat) },
+    { label: 'Detail', value: `${finest ? `level ${finest}` : 'the first map'}, cells of some ${cellWords(cellKm(finest, map.radiusKm))}` },
   );
   return rows;
 }
@@ -452,6 +458,7 @@ export function readout(made: Made, d: V3): { label: string; value: string }[] {
 export type Row = { label: string; value: string };
 const metres = (v: number) => `${Math.round(v).toLocaleString('en')} m`;
 const percent = (v: number) => `${Math.round(v * 100)} %`;
+const cellWords = (km: number) => (km >= 10 ? `${Math.round(km)} km` : km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(km * 100) * 10} m`);
 const rainWords = (v: number) => (v < 0.1 ? `${Math.round(v * 1000)} mm a year` : `${v.toFixed(2)} m a year`);
 
 /** Shares of its surface: over the sea, mountainous. */

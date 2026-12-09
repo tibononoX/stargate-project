@@ -1,7 +1,7 @@
 // The build: the tools' code (the hub, the viewer, the galaxy explorer, the tuners and benches: shared tools.ts) in a folder of its
 // own, assets/tools, which the server gives to admins only (server app.ts guardTools). The game is all that src/main.tsx
 // leads to without going through a tool's folder; what it starts with is one file, however much of it the tools use too.
-// The build fails if a tool's module ends up with the game.
+// The build fails if a tool's module ends up with the game. A tool's workers (camera/mapWorker.ts) go with the tools too.
 import type { Plugin } from 'vite';
 
 const TOOL_FOLDERS = /[/]web[/]src[/](hub|viewer|galaxy|tuner|bench)[/]/;
@@ -22,6 +22,14 @@ export function toolsApart(): Plugin {
             chunkFileNames: (chunk) => (forTools(chunk.moduleIds) ? 'assets/tools/[name]-[hash].js' : 'assets/[name]-[hash].js'),
             assetFileNames: (asset) => (game.size > 0 && asset.originalFileNames.some((f) => isTool('/web/' + f)) ? 'assets/tools/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'),
             codeSplitting: { groups: [{ debugName: 'game', name: (id) => (first.has(id) ? 'game' : null) }] },
+          },
+        },
+      },
+      worker: {
+        rolldownOptions: {
+          output: {
+            entryFileNames: (chunk) => (chunk.facadeModuleId && isTool(chunk.facadeModuleId) ? 'assets/tools/[name]-[hash].js' : 'assets/[name]-[hash].js'),
+            chunkFileNames: (chunk) => (chunk.moduleIds.some(isTool) ? 'assets/tools/[name]-[hash].js' : 'assets/[name]-[hash].js'),
           },
         },
       },

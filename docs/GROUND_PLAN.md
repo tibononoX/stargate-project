@@ -117,7 +117,7 @@ The free camera's world is now its planet, 7,589 km in radius as its seed has it
 ## Its land from its geology (the owner, 2026-12-09: "realistic terrain formations, and realistic biome repartition, deduced from real parameters ... keep the planet static"; then "just drop the original test map and let the new planet map generate the terrain"; "you can move the gate anywhere, your focus is realistic terrain")
 
 The planet's land is worked out from its own data (docs/TERRAIN_RULES.md, shared `geology.ts`), once, in `globeMap.ts`: a map of six faces, 96 cells square (some 120 km a cell on the
-trial's world), half a second on the page as it opens (a worker later). Nothing moves: its plates are frozen where they are.
+trial's world), half a second in a worker as the page opens (`mapWorker.ts`). Nothing moves: its plates are frozen where they are.
 - **Plates** (TERRAIN_RULES 2.5 to 2.7): as many as its size makes, each a region of the sphere round a seeded point, its edges never straight, each turning round its own pole. Where two push
   together, a cordillera on a continent's coast, the highest range and its plateau where two continents meet, a trench and an arc of volcanic islands between two oceans; where they part, a ridge
   in the ocean, a rift valley in a continent; old worn ranges across the continents' insides. Continents on some of the plates, as much crust as its age has grown (`continentShare`), their coasts
@@ -132,6 +132,14 @@ trial's world), half a second on the page as it opens (a worker later). Nothing 
 - **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`: its
   coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
   a little rise in a clearing. The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground, none under its sea or over 700 m above the gate.
+- **Finer levels round where one is** (the owner, 2026-12-09: "can we get higher resolutions, aka LOD levels? The current one would be one of the low LODs"; `lod.ts`):
+  four more, each cell a quarter of the last's side (some 30, 7, 1.9 and 0.5 km), each reaching 40 of its cells round the eye, all of it within half of that, fading out
+  past it, and gone from high up once its cells are smaller than a pixel. Tile by tile (64 cells a side), made in the worker as they are needed, some 20 ms each:
+  each cell worked out from the whole planet's plan as the first level's are (its plates and their edges, its continents, its ranges, its volcanoes, its warmth by
+  latitude and height), its noises finer as its cells are; its rain the first level's, but for its own height on the slopes the wind climbs. A tile's numbers are the
+  same whichever tiles are there: the land under one's feet never changes once made, and nothing is made there (a piece of ground, its trees) until its levels are
+  all there. The shaders read them by the same rule as the land's own heights (`globeGlsl.ts` mapAt). The 96 cells are kept for the whole planet, its first level.
+  Its cost: about a quarter of a millisecond at 40 km up, nearly one at 3 km, none on the ground.
 - **Each step seen** (the owner, 2026-12-09: "a star system viewer ... so I can visualize each things that made the planet"): the star system viewer (/tools/system, src/tuner/system/) shows any
   seed's planet as it is made, its star system, its body, its plates, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain, its biomes, its
   gate and what its view looks at; flat or as a globe, what is under the pointer, the numbers behind each step (`globeMap.ts` `globeSteps`: what the map was made of).

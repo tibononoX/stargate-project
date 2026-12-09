@@ -3,7 +3,10 @@
 // y up, z towards the viewer), its middle straight under the gate. Its land is its map's (globeMap.ts: its plates, seas and climates from its own data), the gate
 // placed on it where it looks as its 2D scene does; near the gate, the trial's own land. What the shaders do of it is globeGlsl.ts's. Pure.
 import { starSystem } from '@stargate/shared';
-import { aside, gateOn, globeMap, mapAt, onMap, toMap, type GatePlace, type GlobeMap } from './globeMap.ts';
+import { gateOn, sceneOf } from './gateScene.ts';
+import { aside, globeMap, onMap, toMap, type GatePlace, type GlobeMap, type TileKey } from './globeMap.ts';
+import { Lod } from './lod.ts';
+import { MapClient } from './mapClient.ts';
 import { farHeight, planetLand } from './land.ts';
 import { ENV, BODY, SEED } from './planet.ts';
 
@@ -111,20 +114,73 @@ export const homeAt = (off: number) => 1 - smooth(HOME[0], HOME[1], off);
 /**
  * The planet as a whole: its map (globeMap.ts) and where its gate stands on it (`place`: where its land looks most as the 2D scene's, its view turned
  * any way round), `turn`: from the gate's land's ways to the map's (by columns); its sea, m over (under) the gate's ground; its axis as the gate's land
- * has it: the pole that is up over it, behind who looks at the gate when it faces as the 2D view does. Worked out the first time it is asked for.
+ * has it: the pole that is up over it, behind who looks at the gate when it faces as the 2D view does; its map's levels of detail round where one is
+ * (`lod`: lod.ts). Made in a worker (`planetReady`), or here the first time it is asked for.
  */
-export type Planet = { map: GlobeMap; place: GatePlace; turn: number[]; sea: number; axis: V3; ridges: number };
+export type Planet = { map: GlobeMap; place: GatePlace; turn: number[]; sea: number; axis: V3; ridges: number; lod: Lod };
 let made: Planet | null = null;
-export function planet(): Planet {
-  if (made) return made;
-  const map = globeMap(ENV, SEED, BODY, starSystem(ENV, SEED).star.age);
-  const { place } = gateOn(map, ENV, SEED, BODY);
+function planetFrom(map: GlobeMap, place: GatePlace, levels = true): Planet {
   const turn = toMap(place, ENV.day.latitude);
   const s = ENV.day.latitude < 0 ? -1 : 1;
   // (Its ranges' crests in shares of the trial's, land.ts farHeight's 2,500 m: as high as its rock bears them, geology.ts peakHeight.)
-  made = { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: Math.min(2.4, map.land.peak / 5000) };
-  // Its sea under the gate's ground: as high as the map has the gate over it.
-  const p = made;
+  return { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: Math.min(2.4, map.land.peak / 5000), lod: new Lod(map, levels) };
+}
+/** The way of the map under a place of the flat land (as its map has it: read aside). */
+export function mapWayAt(x: number, z: number): V3 {
+  const p = planet();
+  return aside(onMap(p.turn, wayTo(x, z)), p.map.radiusKm);
+}
+export function planet(): Planet {
+  if (made) return made;
+  // (Here, on the page: the tests, or whatever asks before `planetReady` has it.)
+  const map = globeMap(ENV, SEED, BODY, starSystem(ENV, SEED).star.age);
+  made = planetFrom(map, gateOn(map, ENV, SEED, BODY).place);
+  settle(made);
+  return made;
+}
+let readying: Promise<Planet> | null = null;
+/** So far round the gate its land is all there before it is shown, m. */
+const FIRST = 3000;
+/**
+ * The planet made in a worker (mapWorker.ts): its first level, then its finer ones round the gate, and once the land there is all there, its sea
+ * under the gate's ground as they have it. Then, as one goes, the tiles round there (`follow`). Without `levels`, its first level alone (to compare).
+ */
+export function planetReady(levels = true): Promise<Planet> {
+  if (made) return Promise.resolve(made);
+  return (readying ??= (async () => {
+    const client = new MapClient(SEED, sceneOf(ENV, SEED, BODY));
+    const { map, place } = await client.ready;
+    const p = planetFrom(map, place!, levels);
+    made = p;
+    const around = [UP, ...[0, 1, 2, 3, 4, 5].map((k) => wayTo(FIRST * Math.cos(k), FIRST * Math.sin(k)))].map((d) => aside(onMap(p.turn, d), map.radiusKm));
+    const begin = { start: () => {} };
+    const shown = new Promise<void>((resolve) => (begin.start = resolve));
+    // (Before it is shown, a tile is there at once: nothing to fade from.)
+    let early = true;
+    client.onTile = (key: TileKey, data: Float32Array) => {
+      p.lod.add(key, data, early ? -Infinity : performance.now());
+      p.lod.tick(performance.now());
+      if (early && around.every((q) => p.lod.ready(q))) begin.start();
+    };
+    p.lod.onWant = (keys) => client.want(keys);
+    p.lod.follow(around[0]!, 0, performance.now());
+    if (around.every((q) => p.lod.ready(q))) begin.start();
+    await shown;
+    early = false;
+    settle(p);
+    return p;
+  })());
+}
+/** Where one is now (the flat land's place under them, how high over the ground, m): its finer levels round there. */
+export function follow(x: number, z: number, high: number, now: number): void {
+  if (made) made.lod.follow(mapWayAt(x, z), high, now);
+}
+/** Whether the land at a place of the flat land is all there: what is made there now will not change (none of the gate's own is from the map). */
+export function landReady(x: number, z: number): boolean {
+  return !made || Math.hypot(x, z - 4) < 180 || made.lod.ready(mapWayAt(x, z));
+}
+/** Its sea under the gate's ground, as high as the map has the gate over it; the land told what it is. */
+function settle(p: Planet) {
   p.sea = -Math.round(Math.max(20, mapHere(UP)[0]! + midAt(UP)));
   planetLand(
     (x, z) => {
@@ -135,7 +191,6 @@ export function planet(): Planet {
     p.sea,
     TREE_LINE,
   );
-  return p;
 }
 /** The planet, if it has been worked out already (the event horizon's tool never needs it). */
 export const planetMade = () => made;
@@ -155,7 +210,7 @@ export function ruggedAt(d: V3, over: number): number {
 /** The map's numbers the way d (the gate's land's way): its height over its sea, m, its warmth, °C, its rain, m a year, how mountainous it is, 0 to 1. */
 export function mapHere(d: V3): Float32Array {
   const p = planet();
-  return mapAt(p.map.cells, p.map.size, aside(onMap(p.turn, d), p.map.radiusKm));
+  return p.lod.at(aside(onMap(p.turn, d), p.map.radiusKm));
 }
 
 /** The planet's ground, m: its map's, its hills and ranges, down to its sea. */
