@@ -5,9 +5,10 @@ side stories, the "filler" episodes on other planets that end almost where they 
 
 **Source**: the [SG-1 transcripts of the Stargate Wiki](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts): 213 pages, 214 episodes (the pilot is one page for two).
 
-**How they were read, and what wasn't**: no transcript was read in full (together they are some 11 MB). Each was read as extracts taken by a script from all along it, the longest
-lines of each tenth: some 5,000 to 8,000 characters for most side stories and all of seasons 1 and 2, about 1,200 for most arc and Earth episodes of seasons 3 to 10, only enough to
-sort them. General knowledge of the show filled the gaps. Small details of an episode may be off; the ideas are ours and don't depend on them. Everything is in our own words.
+**How they were read**: at first none in full: extracts taken by a script from all along each transcript, short ones for the arc and Earth episodes of seasons 3 to 10, only enough to
+sort them, with general knowledge of the show filling the gaps. The patterns and ideas below were written then. Since, the 68 side stories have each been read from first line to last, for a study of how
+they are written: **[STORY_STUDY.md](STORY_STUDY.md)**. The arc and Earth episodes still haven't. The full reading changed one thing here: `MENDED` below counts 10, where our side caused the trouble by arriving or
+helping; counting everything our side is to blame for (old rescues, colleagues, thieves in our uniform), it is 21. Small details may still be off. Everything is in our own words.
 Episode numbers are the usual ones; some lists swap a few.
 
 ## The shape of a side story
