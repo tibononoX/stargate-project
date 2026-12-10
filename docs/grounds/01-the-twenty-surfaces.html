@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The grounds: The twenty surfaces</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../GROUNDS.md">The index</a></p>
+<h1>The grounds</h1>
+<h2>The twenty surfaces</h2>
+<p>What a place can say its ground is. "Loud" is a walk's step against one on packed earth, as the ear weighs it.</p>
+<table>
+<tr><th>Surface</th><th>What it is</th><th>Under a boot</th><th>Loud</th></tr>
+<tr><td><code>sand</code></td><td>Dry loose sand</td><td>Hardly a blow; grains sliding out, an airy hiss</td><td>-4 dB</td></tr>
+<tr><td><code>soil</code></td><td>Packed bare earth</td><td>A dull thud, a few crumbs</td><td>0</td></tr>
+<tr><td><code>grass</code></td><td>Living turf</td><td>A soft thud, blades swishing aside, a stem snapping</td><td>-2</td></tr>
+<tr><td><code>leaves</code></td><td>Dry leaf litter</td><td>Sharp crackles, leaves torn and settling back</td><td>+3</td></tr>
+<tr><td><code>moss</code></td><td>Moss, soft low growth</td><td>All but silent: a deep soft press</td><td>-7</td></tr>
+<tr><td><code>mud</code></td><td>Wet mud</td><td>A flat smack, air squeezed out; the boot sucked as it leaves</td><td>+1</td></tr>
+<tr><td><code>gravel</code></td><td>Loose stones</td><td>Stones turning over and knocking, a coarse crunch</td><td>+4</td></tr>
+<tr><td><code>rock</code></td><td>Bare rock, grit on it</td><td>A short dull tock, grit under the sole</td><td>+1.5</td></tr>
+<tr><td><code>ash</code></td><td>Volcanic ash and cinders</td><td>A puff of powder, light glassy clinkers crushed</td><td>-3</td></tr>
+<tr><td><code>salt</code></td><td>A dry salt crust</td><td>It holds, then breaks in plates and crumbles</td><td>+2.5</td></tr>
+<tr><td><code>crystal</code></td><td>Crystal, glass, shards</td><td>Glass-hard, chips ringing as they scatter</td><td>+3</td></tr>
+<tr><td><code>snow</code></td><td>Lying snow</td><td>Near freezing a deep soft crump (below: frost and thaw)</td><td>0</td></tr>
+<tr><td><code>ice</code></td><td>Hard ice, a little frost on it</td><td>A tight high knock, frost crushed, now and then a hair crack</td><td>+2</td></tr>
+<tr><td><code>puddle</code></td><td>Water to the ankle</td><td>The slap, small bubbles, the spray falling back</td><td>+3.5</td></tr>
+<tr><td><code>slab</code></td><td>A platform's thick stone</td><td>Deep, dense and clean</td><td>+1</td></tr>
+<tr><td><code>concrete</code></td><td>The SGC's painted floor</td><td>Tighter and higher than stone; a sole squeaks as it turns</td><td>+2</td></tr>
+<tr><td><code>grating</code></td><td>The SGC's ramp</td><td>It rings and clatters, the hollow deck under it booms</td><td>+4.5</td></tr>
+<tr><td><code>steel</code></td><td>Plates, rails, treads</td><td>A shorter, brighter clang</td><td>+3.5</td></tr>
+<tr><td><code>gate</code></td><td>The stargate itself</td><td>Tonnes of it: a dead knock, a faint low note far down</td><td>+2</td></tr>
+<tr><td><code>seabed</code></td><td>The sea's floor</td><td>A soft thump, the sand heaved up and slowly falling</td><td>0</td></tr>
+</table>
+<h2>The five that wet and cold make</h2>
+<p>No place asks for these: they come from a surface above, its wetness (0 to 1) and the warmth.</p>
+<table>
+<tr><th>Material</th><th>What it is</th><th>From</th><th>Loud</th></tr>
+<tr><td><code>dampSand</code></td><td>Wet sand: firm, a short dull crunch</td><td>wet <code>sand</code>, wet <code>ash</code></td><td>-2 dB</td></tr>
+<tr><td><code>wetLeaves</code></td><td>Soaked litter: dull pats, no crackle</td><td>wet <code>leaves</code></td><td>-1</td></tr>
+<tr><td><code>slush</code></td><td>Melting snow or brine: squashed, watery</td><td><code>snow</code> in a thaw, wet <code>salt</code></td><td>+1</td></tr>
+<tr><td><code>film</code></td><td>A thin film of water: a spit, the sole peeling off</td><td>laid over a wet hard ground</td><td>0</td></tr>
+<tr><td><code>coldSnow</code></td><td>Snow in a hard frost: a dry creak climbing under the weight</td><td><code>snow</code> in the cold</td><td>+2</td></tr>
+</table>
+<h2>What wet and cold do</h2>
+<p>Two materials at most sound at once, each by its share.</p>
+<table>
+<tr><th>Surface</th><th>As it gets wet</th></tr>
+<tr><td><code>sand</code></td><td>Turns into <code>dampSand</code></td></tr>
+<tr><td><code>ash</code></td><td>Mostly <code>dampSand</code></td></tr>
+<tr><td><code>leaves</code></td><td>Turn into <code>wetLeaves</code></td></tr>
+<tr><td><code>soil</code></td><td><code>mud</code> comes in from about 0.45, mostly mud by 0.85</td></tr>
+<tr><td><code>moss</code></td><td>A little <code>mud</code> from about 0.45: it squelches</td></tr>
+<tr><td><code>grass</code>, <code>gravel</code></td><td>Themselves, some <code>film</code> over them</td></tr>
+<tr><td><code>salt</code></td><td>Softens under <code>slush</code> (brine)</td></tr>
+<tr><td><code>rock</code>, <code>slab</code>, <code>concrete</code>, <code>grating</code>, <code>steel</code>, <code>gate</code>, <code>crystal</code>, <code>ice</code></td><td>Themselves, more <code>film</code> over them</td></tr>
+<tr><td><code>mud</code>, <code>puddle</code>, <code>seabed</code></td><td>No change</td></tr>
+</table>
+<p>Snow follows the air at the gate:</p>
+<ul>
+<li>colder than about -5 °C it starts to creak (<code>coldSnow</code>), all of it by -14 °C;</li>
+<li>between about -5 °C and freezing it packs (<code>snow</code>);</li>
+<li>from about 0 °C up, or once it is wet, it is <code>slush</code>, all of it by 2.5 °C.</li>
+</ul>
+<h2>What else the code knows of the ground</h2>
+<p>Each was made for one need, so they overlap. The rework could make them one.</p>
+<table>
+<tr><th>What</th><th>Where</th><th>Its values</th></tr>
+<tr><td>What the rain falls on</td><td><code>lib/ambience/world.ts</code> <code>groundOf</code>, by biome and look</td><td>shares of leaves, hard, water, soft</td></tr>
+<tr><td>What hail falls on</td><td><code>lib/ambience/textures.ts</code> <code>HailSurface</code></td><td>hard, soft, leaves, water</td></tr>
+<tr><td>What covers the near land</td><td><code>lib/ambience/world.ts</code> <code>coverOf</code></td><td>shares of leaves, needles, grass, open ground</td></tr>
+<tr><td>What grows round the gate</td><td><code>lib/ambience/world.ts</code> <code>plantsOf</code></td><td>15 kinds of plants and how much of each</td></tr>
+<tr><td>The land to the wind</td><td><code>lib/ambience/world.ts</code> <code>reliefOf</code></td><td>how rough, how hollow, how many edges</td></tr>
+<tr><td>What the wind lifts</td><td><code>SoundWorld.grains</code></td><td>sand or snow</td></tr>
+<tr><td>The far land's cover</td><td><code>packages/shared/src/palette.ts</code> <code>landCover</code></td><td>forest, grass, soil, rock, snow; each echoes thunder its own way (<code>REFLECT</code>)</td></tr>
+<tr><td>The bedrock</td><td><code>packages/shared/src/environment.ts</code> <code>rockOf</code></td><td>granite, basalt, sandstone, limestone, slate, quartz</td></tr>
+<tr><td>What lies on the ground now</td><td><code>packages/shared/src/ground.ts</code> <code>groundWetness</code></td><td>wet, puddles, ice, snow, hail, flood, 0 to 1 each</td></tr>
+<tr><td>Patches drawn on the near ground</td><td><code>lib/mount.ts</code> <code>patches</code>, <code>lib/groundCover.ts</code> <code>Soil</code></td><td>a colour and a share: what they are made of is not said</td></tr>
+<tr><td>Its hollows and rises</td><td><code>lib/puddles.ts</code></td><td>heights, filled with water from the lowest</td></tr>
+<tr><td>What the character walks on</td><td><code>lib/character/ground.ts</code></td><td>heights, steps, edges: shape only</td></tr>
+</table>
+<p>The patches drawn on the near ground are the gap that matters: the scene draws moss, lichen, silt or bare earth as colours, so nothing can tell
+what is under a given point.</p>
+<p>(<code>lib/</code> is <code>web/src/lib/</code>.)</p>
+<h2>Proposal: which grounds each biome has</h2>
+<p>The code gives each biome and look one surface, the same all over (<code>lib/character/surfaces.ts</code> <code>groundKind</code>, since 2026-12-07); nothing has
+patches yet. This is drawn up from what the scenes show round the gate. "Mostly" is the
+ground between things, "in patches" what breaks it up. Everywhere: <code>puddle</code> where water stands, <code>snow</code> where it lies, <code>ice</code> where
+a puddle has frozen, <code>slab</code> on a platform.</p>
+<table>
+<tr><th>Biome</th><th>Look</th><th>Mostly</th><th>In patches</th></tr>
+<tr><td>Desert</td><td>sand sea</td><td><code>sand</code></td><td><code>gravel</code></td></tr>
+<tr><td></td><td>canyon country</td><td><code>sand</code></td><td><code>rock</code>, <code>gravel</code></td></tr>
+<tr><td>Forest</td><td>summer, spring</td><td><code>soil</code></td><td><code>moss</code>, <code>leaves</code>, <code>grass</code></td></tr>
+<tr><td></td><td>autumn</td><td><code>leaves</code></td><td><code>soil</code>, <code>moss</code></td></tr>
+<tr><td></td><td>winter</td><td><code>leaves</code> under <code>snow</code></td><td><code>soil</code></td></tr>
+<tr><td>Jungle</td><td>lowland, cloud forest</td><td><code>soil</code> (nearly always wet)</td><td><code>leaves</code>, <code>moss</code>, <code>mud</code></td></tr>
+<tr><td>Grassland</td><td>grass, flowers</td><td><code>grass</code></td><td><code>soil</code></td></tr>
+<tr><td>Ice</td><td>glaciers</td><td><code>snow</code></td><td><code>ice</code>, <code>rock</code></td></tr>
+<tr><td></td><td>frozen sea</td><td><code>ice</code></td><td><code>snow</code></td></tr>
+<tr><td>Beach</td><td>tropical shore</td><td><code>sand</code>, wet by the waves</td><td><code>gravel</code> (shells, pebbles)</td></tr>
+<tr><td></td><td>cliffed coast</td><td><code>gravel</code></td><td><code>rock</code>, <code>sand</code></td></tr>
+<tr><td>Volcanic</td><td>ash and cinders</td><td><code>ash</code></td><td><code>rock</code>, <code>gravel</code></td></tr>
+<tr><td></td><td>lava world</td><td><code>rock</code> (crust)</td><td><code>ash</code>, <code>crystal</code> (glassy crust)</td></tr>
+<tr><td>Rocky</td><td>barren, pillars</td><td><code>rock</code></td><td><code>gravel</code>, <code>soil</code></td></tr>
+<tr><td>Crystal</td><td>shards</td><td><code>crystal</code></td><td><code>rock</code>, <code>gravel</code></td></tr>
+<tr><td></td><td>glass plain</td><td><code>crystal</code></td><td></td></tr>
+<tr><td>Swamp</td><td>cypress, mangroves</td><td><code>mud</code></td><td><code>puddle</code>, <code>moss</code></td></tr>
+<tr><td>Savanna</td><td>dry season</td><td><code>grass</code></td><td><code>soil</code></td></tr>
+<tr><td></td><td>rainy season</td><td><code>grass</code></td><td><code>soil</code>, <code>mud</code></td></tr>
+<tr><td>Taiga</td><td>summer, thaw, larches</td><td><code>moss</code></td><td><code>soil</code>, <code>rock</code></td></tr>
+<tr><td></td><td>snowbound</td><td><code>snow</code></td><td></td></tr>
+<tr><td>Tundra</td><td>summer, autumn</td><td><code>moss</code></td><td><code>gravel</code>, <code>rock</code></td></tr>
+<tr><td></td><td>thaw lakes</td><td><code>moss</code> (soaked)</td><td><code>mud</code>, <code>puddle</code></td></tr>
+<tr><td></td><td>polar winter</td><td><code>snow</code></td><td><code>ice</code></td></tr>
+<tr><td>Mediterranean</td><td>maquis</td><td><code>soil</code></td><td><code>gravel</code>, <code>rock</code>, <code>grass</code></td></tr>
+<tr><td></td><td>stone pines</td><td><code>leaves</code> (needles)</td><td><code>soil</code>, <code>rock</code></td></tr>
+<tr><td>Fungal forest</td><td>columns</td><td><code>moss</code> (felted humus)</td><td><code>soil</code></td></tr>
+<tr><td></td><td>lichen barrens</td><td><code>rock</code></td><td><code>moss</code>, <code>gravel</code></td></tr>
+<tr><td>Frond forest</td><td>fronds, fans</td><td><code>soil</code> (silt)</td><td><code>gravel</code>, <code>moss</code></td></tr>
+<tr><td>Lantern marsh</td><td>marsh, grove</td><td><code>mud</code></td><td><code>puddle</code>, <code>moss</code></td></tr>
+<tr><td>Heath</td><td>moor</td><td><code>grass</code> (heather)</td><td><code>soil</code> (peat), <code>rock</code></td></tr>
+<tr><td></td><td>bog</td><td><code>moss</code> (soaked)</td><td><code>mud</code>, <code>puddle</code></td></tr>
+<tr><td>Salt flat</td><td>crust</td><td><code>salt</code></td><td></td></tr>
+<tr><td></td><td>mirror</td><td><code>puddle</code></td><td><code>salt</code></td></tr>
+<tr><td>Geothermal</td><td>springs, geysers</td><td><code>salt</code> (a sinter crust is close to it)</td><td><code>moss</code>, <code>mud</code>, <code>grass</code></td></tr>
+<tr><td>Floater grove</td><td>tethered, drifting</td><td><code>moss</code></td><td><code>leaves</code>, <code>soil</code></td></tr>
+<tr><td>Spire reef</td><td>reef, towers</td><td><code>sand</code> (mineral)</td><td><code>gravel</code>, <code>rock</code></td></tr>
+<tr><td>Under the sea</td><td>coral, kelp, abyss</td><td><code>seabed</code></td><td><code>rock</code></td></tr>
+<tr><td>Cavern</td><td>dark, shaft, magma</td><td><code>rock</code></td><td><code>gravel</code>, <code>moss</code> (under a shaft)</td></tr>
+<tr><td></td><td>crystals</td><td><code>rock</code></td><td><code>crystal</code>, <code>gravel</code></td></tr>
+<tr><td></td><td>fungi</td><td><code>soil</code></td><td><code>moss</code>, <code>rock</code></td></tr>
+<tr><td>Ice cave</td><td>blue, gloom, moulin</td><td><code>ice</code></td><td><code>gravel</code>, <code>snow</code> (under a moulin)</td></tr>
+<tr><td></td><td>fumarole</td><td><code>ice</code> (wet)</td><td><code>puddle</code>, <code>gravel</code></td></tr>
+<tr><td>Earth's gate room</td><td></td><td><code>concrete</code></td><td><code>grating</code>, <code>steel</code></td></tr>
+</table>
+<h2>Proposal: grounds still missing</h2>
+<p>Things the scenes show, or will, that have to borrow another's sound:</p>
+<ul>
+<li><b>Lava crust</b>: ropy or broken basalt, brittle and glassy, hollow in places.</li>
+<li><b>Sinter</b>: the pale crust round hot springs, thin over hot mud.</li>
+<li><b>Shells and coral rubble</b>: lighter and more hollow than gravel.</li>
+<li><b>Conifer needles</b>: a soft dry mat, not crackling leaves.</li>
+<li><b>Peat and felted humus</b>: springy, damp, dull.</li>
+<li><b>Heather and low shrubs</b>: wiry twigs brushed and snapped.</li>
+<li><b>Wood</b>: logs, driftwood, roots; then planks and bridges.</li>
+<li><b>Permafrost</b>: earth frozen hard as stone.</li>
+<li><b>For the civilisation layer</b>: cut stone and tiles, sand over stone, wooden floors, metal decks, rubble, carpets.</li>
+</ul>
+<h2>Proposal: what one ground could say</h2>
+<p>One record a ground, so the scene, the sound, the prints and the character's feet all read the same thing. <code>SurfaceKind</code> can be
+its name. The sound's figures exist; the others are estimates to start from.</p>
+<ul>
+<li><b>Hardness</b>: how far a boot sinks (rock 0, soil 0.5 cm, sand 3, mud 5, deep snow 20).</li>
+<li><b>Loose or whole</b>: grains, blades, plates or one solid piece; the size of its pieces.</li>
+<li><b>Water</b>: how much it soaks up, how fast it drains, what it becomes when wet, when it freezes, when it bakes dry.</li>
+<li><b>Traces</b>: whether it keeps a print and for how long; what it throws up (dust, sand, spray, snow, ash).</li>
+<li><b>Grip</b>: how easily a boot slides on it, dry, wet and frozen.</li>
+<li><b>To the ear</b>: its step, what rain and hail sound like on it, how much of a thunder it sends back.</li>
+<li><b>To the eye</b>: its colours from the bedrock and the plants, its relief, what lies scattered on it.</li>
+<li><b>Where it belongs</b>: the warmth, water, slope and bedrock it needs, so a world's grounds follow from its climate, not from a
+list by biome.</li>
+</ul>
+<p>Then a place asks one question, "what is the ground at this point?", from the planet's seed: the same answer for every player,
+for the picture, the sound and the feet.</p>
+</body></html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terrain rules: climate over the whole globe (4.1 to 4.6)</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../TERRAIN_RULES.md">The index</a></p>
+<h1>Terrain rules: climate over the whole globe (4.1 to 4.6)</h1>
+<h2>4. Climate over the whole globe</h2>
+<h3>4.1 Sunlight by latitude and season</h3>
+<ul>
+<li><b>Says</b>: the year's sunlight at each latitude comes from the axis's tilt: a low tilt makes the equator far warmer than the poles; at about 54° every
+latitude gets the same light over a year; beyond, the poles get more than the equator, with wild seasons; at 90° each pole has months of sun and
+months of dark [S19]. A high-tilt world may have ice in a belt round its equator instead of caps at its poles [S19].</li>
+<li><b>Numbers</b>: the year's mean sunlight at latitude φ, as a share of the world's mean, <code>s(φ) = 1 + S2 × P2(sin φ)</code>, with <code>P2(x) = (3x² − 1) / 2</code> and
+<code>S2 = −(5/8) × P2(cos tilt)</code> (Earth: −0.48). The seasons' swing at each latitude grows with the tilt (the sun's declination ±tilt, as <code>calendar.ts</code>
+already has it).</li>
+<li><b>Warmth</b>: <code>T(φ) = T_mean + ΔT × (s(φ) − 1) / 0.48</code>, <code>ΔT</code> the contrast that thick air spreads away (today's <code>60 / (1 + 0.35 × pressure)</code> in
+<code>gateTemperature</code>), plus the season's swing, larger inland (4.4).</li>
+<li><b>From</b>: tilt (<code>yearOf</code>), the air. <b>Source</b>: [S19], [S20]. <b>Seeded</b>: no new draw.</li>
+</ul>
+<h3>4.2 The planet's real spin</h3>
+<ul>
+<li><b>Says</b>: the air's belts depend on how fast the planet turns. The game's day (12 to 60 real minutes) is a clock for players, not the spin; the
+planet needs a physical day for its climate, as its year has a physical period beside the game's (<code>orbit.periodDays</code>).</li>
+<li><b>Numbers</b>: by seed, log-even between 10 and 60 hours; a giant's moon turns once per orbit round its giant (days); a locked world once per year;
+now and then (5 %) slowly or backwards (a Venus: 100 to 250 days). <b>Seeded</b>: stream 2020. Shown in the facts beside the game's day (done:
+<code>spinOf</code>, <code>PlanetBody.dayHours</code>), and taken into the generation from the start (the owner's decision 2): the cells' width (4.3), the winds' way,
+the climate's map.</li>
+</ul>
+<h3>4.3 The air's belts: where it rains</h3>
+<ul>
+<li><b>Says</b>: warm air rises where the sun is strongest, rains there (the tropical rain belt), flows poleward high up and sinks dry at the edge of its
+cell (the deserts' belt); beyond, storms ride the westerlies (wet middle latitudes); the poles are cold and dry. The faster and bigger the planet, the
+narrower the cells and the more of them; a slow turner has one cell from the equator to the pole, rain and deserts spread wide (Titan, Venus)
+[S21]. The rain belt follows the sun through the year: the higher the tilt and the more land, the farther it swings (monsoons).</li>
+<li><b>Numbers</b>: the edge of the tropical cell <code>φ_H ≈ 30° × √(Ω_E / Ω) × √(1 / R)</code>, held between 12° and 90° (Earth 30°). Rain over the year by
+latitude, as a share of the world's mean: a peak at the rain belt (±10°), a low at <code>φ_H</code> (its desert belt, deserts from <code>φ_H − 12°</code> to <code>φ_H + 5°</code>),
+a second peak in the storm belt (<code>φ_H + 10°</code> to <code>φ_H + 30°</code>), dry poles. Savannas where the rain belt comes part of the year only (between its
+furthest reach and a few degrees from the equator), mediterranean climates on the western coasts just poleward of the desert belt (dry summers, wet
+winters). The world's mean rain grows with its warmth and water: about 1,000 mm a year on Earth, more on a warm wet world, little on a cold one
+(<code>climate</code> in <code>weather.ts</code> already rains by biome; this sets it by place).</li>
+<li><b>Winds</b>: trade winds from the east in the tropics, westerlies in the middle latitudes, east winds round the poles; a backwards turner's the other
+way.</li>
+<li><b>From</b>: spin, R, tilt, warmth, water. <b>Source</b>: [S21], [S20]. <b>Seeded</b>: stream 2020 (spin), nothing else.</li>
+</ul>
+<h3>4.4 Mountains, coasts and currents</h3>
+<ul>
+<li><b>Rain shadows</b>: wind blowing over a range rains on its windward side (up to 2 to 3 times the plains' rain, rising to a height of some 2 to 3 km),
+and is dry beyond (a third or less): the westerlies' ranges have wet western and dry eastern sides, the trade winds' the other way.</li>
+<li><b>Inland</b>: rain fades with distance from the windward sea (about half every 1,000 to 2,000 km); summers hotter, winters colder (the season's swing
+grows inland up to three times a coast's).</li>
+<li><b>Cold currents</b>: on the western coasts of continents in the desert belt, cold water and fog make coastal deserts (the Atacama, the Namib); warm
+currents make the eastern coasts wetter.</li>
+<li><b>Height</b>: the air cools with height by the lapse rate, <code>Γ ≈ 0.65 × g / c_p</code> (c_p the air's heat capacity by its gases: nitrogen 1,040, carbon dioxide
+about 850, methane 2,200 J/kg/K; Earth 6.5 °C a km). Low gravity, gentler cooling, higher snow lines.</li>
+<li><b>Source</b>: [S20], [S16].</li>
+</ul>
+<h3>4.5 Locked worlds</h3>
+<ul>
+<li><b>Says</b>: one face always to its sun: the warmth peaks under it, falls with the angle from it; the air rises there in a great storm of rain and cloud,
+flows to the night side high up and comes back along the ground; the night side is cold, dry, its water frozen out into ice; the twilight ring between
+is where the climate is mildest [S22]. Clouds over the point under the sun keep it from boiling (a reason such worlds can be habitable farther in).</li>
+<li><b>Rule</b>: the climate's coordinate is the angle from the point under the sun (<code>day.locked</code> gives the gate's), not the latitude: rain at the middle,
+a ring of drier land round it, the twilight ring's own climates, then ice; seas only on the day side and in the twilight, the night side an ice sheet.
+Biomes in rings, not belts.</li>
+<li><b>Source</b>: [S22].</li>
+</ul>
+<h3>4.6 A giant's moon</h3>
+<ul>
+<li>Its spin is its orbit (slow: a single cell, broad belts), its giant eclipses its sun daily (a little cooler), its tides heat it (2.2): more geysers and
+hot springs, more volcanoes, and with <code>tidalHeat</code> 1 on a hostile rocky world, an Io.</li>
+</ul>
+</body></html>

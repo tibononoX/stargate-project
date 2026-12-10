@@ -63,7 +63,14 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
 - One phase of `docs/REBUILD_PLAN.md` at a time; don't start the next one without an OK. Mark a phase done in the plan when it is.
   Work planned but not started, or put off by the owner, is in `docs/BACKLOG.md` (what it is, where it was planned,
   why it waits); an item leaves it when its work starts.
-- **The journal** (the owner's request, 2026-12-08): at the end of each day, its highlights go in `docs/JOURNAL.md`, at the bottom, in plain words; a day left out is
+- **Every .md is an index; the text is in HTML** (the owner's rule, 2026-12-10, to spare context): a doc's `.md` (`docs/NAME.md`) holds only
+  its title, a short opening and a table of its parts, what each holds and its length; the text itself is in `docs/name/NN-part.html`, a part
+  some 100 to 200 lines, so a session reads the index and then only the part it needs. Plain lean HTML (`<h2>`, `<p>`, `<ul>`, `<table>`,
+  `<code>`), the shared `docs/doc.css`, a link back to the index. Change a part in place and its row if what it holds changed; a new section is a
+  new part and a new row; a new doc is an index and its folder. `scripts/md-to-html.mjs` turns a markdown draft into a part (no dependency).
+  Section numbers are kept when a doc is cut (code cites them). Not for `CLAUDE.md` itself (loaded every session) nor `README.md` (GitHub's page).
+- **The journal** (the owner's request, 2026-12-08): at the end of each day, its highlights go in plain words in a part of their own,
+  `docs/journal/YYYY-MM-DD.html`, and a row at the bottom of `docs/JOURNAL.md`; a day left out is
   written first thing the next one, from the git history of every branch.
 - Ask before adding any dependency outside the plan's stack (TypeScript, Express 5, zod, helmet, express-rate-limit, argon2,
   better-sqlite3, socket.io, React 19, Vite 8, zustand, Vitest, supertest, tsx).

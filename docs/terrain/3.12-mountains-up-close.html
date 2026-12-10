@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terrain rules: mountains at the human scale (3.12)</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../TERRAIN_RULES.md">The index</a></p>
+<h1>Terrain rules: mountains at the human scale (3.12)</h1>
+<h3>3.12 Mountains at the human scale: what one sees, and why</h3>
+<p>The owner's request (2026-12-10): "Do researches about mountains and specifically what they look like, what shapes them and how we can improve
+their looks in smaller level of grandeur (starting to think about human perspective views and visuals now, the end result of why we built this
+whole thing)."</p>
+<p>Sections 2.7 and 3.8 make the ranges; this is what they must look like to someone standing in them or flying over them. Realism here is of
+<b>form and placement</b>, drawn in the game's own style (the owner's rules: flat, crisp, one coherent look, never photographic, never marbled): the
+right shapes in the right places, each in a few flat tones.</p>
+<h4>Why generated mountains look false, and the rules against it</h4>
+<ol>
+<li><b>Noise is the same upside down; land is not.</b> Turn a noise field over and it is still a plausible noise field; turn real land over and it is
+absurd: its ridges are sharp and branching, its valleys smooth, rounded or flat-floored (filled by rivers, ice and rubble), and they all drain
+[S97]. Smooth noise also has no crests at all, and "ridged" noise only makes them everywhere alike [S97]. <b>Rule</b>: the heights come from water's
+way (3.10) and ice's (below), never from noise alone; noise only adds detail within what they made, and differently on ridges (sharper) and in
+valleys (smoother, filled).</li>
+<li><b>A range is a skeleton of peaks, saddles and ridges.</b> Every peak is joined to a higher one through a saddle; how far a peak stands above its
+saddle (its prominence) and how far it is from a higher one (its isolation) follow distributions that differ from range to range and that
+viewers judge by, whether they know it or not; terrain made to match them was judged more plausible [S98]. <b>Rule</b>: the atlas (section 11)
+measures each world's peaks' prominence and isolation against Earth's ranges of the same kind; the carving's uplift is adjusted until they agree.</li>
+<li><b>Roughness is not the same everywhere.</b> Real land is smooth low down and rough high up, smooth where soil lies and rough where rock shows;
+a single fractal everywhere ("mono-fractal") is one of the commonest tells of generated land [S97]. <b>Rule</b>: detail by height, slope and rock.</li>
+<li><b>Slopes gather near a limit.</b> In a range rising fast, most hillsides stand near the steepest their material holds (some 30 to 35°: 3.7, 3.8,
+[S28]); steeper only where rock stands as cliffs. A real range's slopes pile up just under that angle; noise spreads them evenly. <b>Rule</b>: the
+amplification (below) wears every slope down to its material's angle, as a talus would; only rock steeper, and only where the rock allows (4).</li>
+<li><b>Rock has a grain.</b> Layers, folds and cracks steer everything one sees close up [S99]:<ul>
+<li><b>Tilted layers</b> make lopsided ridges: a steep front where the soft layer under a hard one wears back, a gentle back along the hard layer
+itself; a <b>cuesta</b> where the layers dip gently, a <b>hogback</b> where they dip over some 30 to 40°, <b>flatirons</b> where a hard layer's back
+leans on a range's flank. Ridges then run along the layers' strike, valleys in the soft ones between [S99].</li>
+<li><b>Flat layers</b> (sandstone, limestone, basalt flows) make <b>cliff bands</b>: the hard beds stand as cliffs at the same height all along a valley,
+the soft ones as slopes of rubble between; seen as level lines across a whole mountainside (the Grand Canyon's steps).</li>
+<li><b>Cracks</b> (joints) cut cliffs into faces, towers and pinnacles along their directions; granite splits into domes and rounded blocks.</li>
+<li><b>Rule</b>: each province of the map has its beds' strike and dip (fold belts along their range, flat layers on plateaus and old seas' floors,
+none in granite or lava fields), its hard and soft layers by its rock (2.10); the region (level 3) sets the land into steps where hard beds
+outcrop, and turns ridges along the strike.</li>
+</ul></li>
+</ol>
+<h4>A range as one comes closer</h4>
+<ul>
+<li><b>50 to 150 km</b>: overlapping ridgelines, each farther one paler, lower in contrast and bluer (aerial perspective: the air scatters blue light
+between the eye and the far slopes; it shows beyond about a kilometre, stronger in thick or hazy air) [S100]; the crest a sawtooth of peaks
+spaced like its valleys; the snow line roughly level along the range, lower on its shaded side; clouds caught on its windward side (4.4).
+The game's air already does this for the 2D ranges (<code>skyDecks.ts</code> <code>airThrough</code>, <code>among.ts</code>): the 3D view takes the same air.</li>
+<li><b>5 to 20 km</b>: the valleys and the spurs between them; the forest's upper edge a ragged line (below); the bare rock above it in bands and
+gullies, a grey cone of scree at the foot of each gully; snow lingering in gullies, cirques and on the shaded faces; fans of rubble where side
+valleys open onto the main one; moraines as long ridges along a glacier's old edges.</li>
+<li><b>0.5 to 2 km</b>: the shapes that name a mountain:<ul>
+<li><b>Glaciated</b>: <b>cirques</b> (armchair hollows, floors under 20°, headwalls steeper than 31 to 36°, often a lake), <b>arêtes</b> (knife-edge ridges
+between two cirques), <b>horns</b> (where three or four cirques meet: a pyramid of three or four faces), <b>cols</b> (passes where two cirques cut
+through the ridge between them) [S101]; U-shaped valleys with side valleys hanging over them and waterfalls from those; lakes behind moraines.</li>
+<li><b>Couloirs</b>: steep gullies between rock ribs, holding snow [S101]; <b>cornices</b> overhanging the lee side of crests (below).</li>
+<li><b>Scree and talus</b>: loose rubble under every cliff at some 31 to 36° [S101], gathered into cones whose tip is the gully above; big blocks roll
+farthest, so a cone is fine at its top and bouldery at its foot (fall sorting).</li>
+<li><b>Cold rubble that creeps</b>: <b>rock glaciers</b>, tongues and lobes of blocks with ice inside, furrowed and ridged across, ending in a steep
+front; <b>ramparts</b> of debris at the foot of lasting snow patches; both on cold dry mountains above the trees [S102].</li>
+</ul></li>
+<li><b>At the foot</b>: boulders sized by what fell, lichen on the old ones (section 7), grass and alpine plants between, water running under the
+scree and out at its foot.</li>
+</ul>
+<h4>Mountains by their climate (each the same rock, a different look)</h4>
+<table>
+<tr><th>Climate (4.8)</th><th>What its mountains look like</th></tr>
+<tr><td>Glaciated now or in its last ice age (3.9)</td><td>Cirques, arêtes, horns, U valleys, hanging valleys and waterfalls, lakes, moraines, bare polished rock</td></tr>
+<tr><td>Wet, never glaciated</td><td>V valleys, sharp branching ridges, everything under plants but the steepest, fresh landslide scars, waterfalls at knickpoints, cloud on the slopes</td></tr>
+<tr><td>Wet tropics</td><td>Knife-edge ridges, slopes fluted by gullies into steep green walls (Hawaii's pali), landslides, cloud forest</td></tr>
+<tr><td>Dry</td><td>Bare rock in coloured layers, sharp break at the range's foot onto gentle rock slopes and fans, few valleys but deep ones, inselbergs</td></tr>
+<tr><td>Cold and dry</td><td>Rubble everywhere, rock glaciers, frost-shattered crests, little snow but in hollows</td></tr>
+<tr><td>Volcanic</td><td>2.12</td></tr>
+</table>
+<h4>Snow on them</h4>
+<ul>
+<li><b>Wind</b> moves it: lee slopes hold about twice the snow of the windward ones beside them, the ridge as a whole no more than flat ground; on lee
+edges steeper than some 25°, <b>cornices</b> grow with each storm; windward crests are scoured bare [S103]. The wind's way is the map's (4.7,
+pass 4) and the weather's (<code>windAt</code>).</li>
+<li><b>The sun</b>: shaded faces (pole-facing) keep snow longer and lower; in summer only patches stay, in hollows, gullies and couloirs.</li>
+<li><b>Avalanches</b> run down the steep slopes (some 30 to 45°) below cornices and couloirs, each in its own path: through a forest it leaves a
+stripe of shrubs and grass from top to bottom, ending in a fan of debris. <b>Rule</b>: avalanche paths where such slopes hold snow above the trees;
+each a stripe through the forest below.</li>
+</ul>
+<h4>The side the sun is on</h4>
+<ul>
+<li>Slopes facing the equator get more sun: warmer, drier. In dry lands the slopes facing the pole are greener and wooded while those facing the
+equator are grassy or bare; in cold lands the other way round (the sunny side greener, its trees higher) [S104]. The difference is seasonal in
+most places (70 % of the catchments measured swap at some time of year) and fades in the driest (under some 400 mm) [S104].</li>
+<li><b>Rule</b>: each cell's sunlight on its own slope (4.7, pass 1, by slope and aspect), so its warmth and dryness (pass 3, pass 7), so its plants:
+ranges in dry lands striped by their valleys' sides, forest on one side and grass on the other.</li>
+</ul>
+<h4>Cold air in the valleys</h4>
+<ul>
+<li>On clear calm nights cold air drains down the slopes and pools in hollows and valley floors; frost comes there weeks earlier than on the hills,
+and the plants are inverted: cold-loving trees in the bottoms, warmth-loving ones above [S105]. Morning fog lies in the same hollows
+(<code>among.ts</code>'s valley fog).</li>
+<li><b>Rule</b>: a frost pocket where the ground is concave and closed (the flood of 3.10 finds them); its belt of plants shifted one step colder.</li>
+</ul>
+<h4>Scale, from the ground</h4>
+<ul>
+<li>What tells the eye how big a mountain is: things of known size (trees, 10 to 40 m; boulders; the gate; people), the layers of aerial
+perspective, and detail that thins with distance at the right rate. <b>Rule</b>: trees and rocks drawn at their real sizes at every distance (never
+enlarged far off), the air's veil by the real distance, and the land's detail by the eye's distance (level 3, then 4), never a uniform texture.</li>
+</ul>
+<h4>How the 3D map builds it (levels 3 and 4)</h4>
+<ol>
+<li><b>The skeleton</b>: from the carving (3.10), peaks, saddles and ridges; checked against Earth's prominence and isolation (rule 2).</li>
+<li><b>Amplification</b> in a few passes, each once (section 9's rule: no long simulation): the fast approximations of thermal erosion (slopes down
+to their material's angle, rubble to their feet), of river cutting and of deposition used at several scales by Schott and others [S106], and
+glacial shaping where ice was (a U valley's cross-section, cirques at the heads on the shaded side above the old snow line) [S106].</li>
+<li><b>The grain</b>: steps where hard beds outcrop, ridges along the strike, cliffs by the cracks (rule 5).</li>
+<li><b>Features placed by rules</b> (salt 2056): cirques, horns, cols; talus cones under cliffs at gully mouths; fans where valleys open; moraines at
+old glacier ends; rock glaciers on cold dry slopes; avalanche paths; snow by wind and sun; frost pockets.</li>
+<li><b>Tests</b>: the slopes' histogram peaks just under their material's angle; every cell drains; the peaks' prominence and isolation like Earth's;
+views from the ground and from the air checked by eye at each step (the owner's).</li>
+<li><b>Source</b>: [S97] to [S106], [S28], [S29], [S49]. <b>Seeded</b>: no draw; places by hash (salt 2056).</li>
+</ol>
+</body></html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terrain rules: the gate placed on the planet, and what a world has</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../TERRAIN_RULES.md">The index</a></p>
+<h1>Terrain rules: the gate placed on the planet, and what a world has</h1>
+<h2>0. The first rule: the planet is made, then the gate is placed on it</h2>
+<p>The owner's decision (2026-12-09): "Worlds can change, don't bend anything, just let the generation do its work and place the gate without altering
+the terrain."</p>
+<p>Today a world is made <b>biome first</b>: <code>seededPlanet</code> picks the gate's biome by its star's light, then <code>seededWorld</code> makes an air and a warmth that
+suit it, and the body follows (<code>system.ts</code>). That is turned round: <b>the whole planet is made from its seed by the rules, then the gate is put on
+it, and the gate's biome, look, rock, warmth and weather are whatever that place has.</b> Nothing of the land is changed to suit the gate, and no
+world's gate is promised a biome any more.</p>
+<ul>
+<li><b>The new order</b>: the stars (<code>seededStars</code>) → the orbit, its light and its tides → the body (radius, mass, core) → the air and the water the body
+can hold under that light (Jeans escape, <code>withinLimits</code>, the water layer of 2.4) → the geology (section 2) → the global map (section 9: plates,
+heights, rivers, lakes) → the climate on it (section 4) → its biomes (section 5) → the gate's place → the gate's own environment, read off its
+place. This replaces <code>seededPlanet</code>'s biome-first draw; every world's look may change (the owner: "persistence isn't mandatory yet").</li>
+<li><b>What stays</b>: the seed (a player's is final), and with it the gate address and point of origin (<code>address.ts</code> <code>seededAddress</code>), the stars, and
+every draw of a seed's existing streams that the new order still makes (kept in order, as <code>system.ts</code> says).</li>
+<li><b>Where the gate stands</b> (stream 2030): a draw among the map's places where a gate can stand: dry land, a slope its platform can sit on (under
+some 10° at the region's scale), never in lava or on a sea's ice; weighted towards places people could live unprotected (<code>survival</code>) where the
+world has any (a proposal: four times the weight; the builders chose kind places), and towards land near water (a coast, a river, a lake: twice).
+On a world with no such place, anywhere the gate can stand. Its own ground flat within 3.5° and nothing in front where the kawoosh comes out
+(the owner's request, 2026-12-09; docs/TERRAIN_PLAN.md phase 6).</li>
+<li><b>The rare gates</b> keep the owner's odds (<code>UNDERSEA_ODDS</code>, <code>CAVERN_ODDS</code>, about 1 world in 500 each): under the sea, a place of the map's sea
+under some tens of metres of water (coral, kelp or abyss by the place's depth and warmth); in a cave, a place whose rock holds caves (3.6:
+limestone, a lava shield, ice), <code>icecave</code> where the ground there is frozen.</li>
+<li><b>A world set by hand</b> (<code>world: 'chosen'</code>, the admins' full editor): what is set by hand is an input to the generation (an air set by hand is the
+air). A biome picked by hand picks the gate's place among those that have it; if the planet has none, the editor says so and offers the nearest.</li>
+<li><b>Canon worlds</b> (<code>loreWorlds.ts</code>, <code>loreFit.ts</code>): a seed fits a canon world when its map has a place that fits canon (Abydos: a sand desert), and
+the gate stands there; <code>scripts/lore-seeds.ts</code> searches the seeds again under the new order.</li>
+<li><b>Earth</b> is only the SGC (the owner's decision 7): no planet is made for it.</li>
+</ul>
+<h2>1. What a world already has</h2>
+<p>Under section 0's order, the biome, look, bedrock, air and warmth below become <b>results</b> of the planet, read at the gate's place; the seed, the
+stars, the orbit and the body stay inputs.</p>
+<table>
+<tr><th>Data</th><th>Where</th><th>What it drives below</th></tr>
+<tr><td>Surface gravity g, radius R, mass, density, iron share, escape speed</td><td>shared <code>system.ts</code> <code>PlanetBody</code></td><td>Mountain heights, crater shapes, plate count, heat, how far a sea spreads</td></tr>
+<tr><td>Core molten or solid, magnetic field</td><td><code>PlanetBody.core</code>, <code>.magnetic</code></td><td>Whether the mantle still convects; how much of the star's wind reaches the air</td></tr>
+<tr><td><code>tectonics</code> (a flag)</td><td><code>PlanetBody.tectonics</code></td><td>Replaced by the regime of section 2.3</td></tr>
+<tr><td>The star's age (Gyr), kind, activity, light</td><td><code>stars.ts</code> <code>Star</code></td><td>The planet's age; space weathering; the light plants use</td></tr>
+<tr><td>Distance, light received, <code>orbit.tides</code>, locked</td><td><code>system.ts</code> <code>Orbit</code></td><td>Tidal heat; the climate's pattern</td></tr>
+<tr><td>Tidal heat from a giant (0, 0.1, 0.45, 1)</td><td><code>calendar.ts</code> <code>tidalHeat</code></td><td>Heat flow, volcanism</td></tr>
+<tr><td>Air: pressure (bar), gases (H₂O, CO₂, CH₄, O₂, SO₂, N₂, Ar), dust, haze, clouds</td><td><code>environment.ts</code> <code>Atmosphere</code></td><td>Erosion by water and wind, craters filtered, rust colours, the lapse rate</td></tr>
+<tr><td>Mean warmth and the gate's</td><td><code>surfaceTemperature</code>, <code>gateTemperature</code></td><td>Ice, permafrost, glaciers, biomes</td></tr>
+<tr><td>Year: length, tilt, offset</td><td><code>calendar.ts</code> <code>yearOf</code></td><td>Sunlight by latitude, seasons, the rain belts' swing</td></tr>
+<tr><td>Day: game minutes, latitude, locked place</td><td><code>environment.ts</code> <code>day</code></td><td>The gate's place; see section 4.2 for the planet's real spin</td></tr>
+<tr><td>Biome, look (variant), bedrock, mount, detail</td><td><code>environment.ts</code></td><td>Results now (section 0): read off the gate's place on the map</td></tr>
+<tr><td>Life, habitability</td><td><code>PlanetBody</code></td><td>Soils, karst, colours, where plants may grow</td></tr>
+<tr><td>Storm power, wind, rain rates</td><td><code>weather.ts</code></td><td>Erosion strength, dunes</td></tr>
+<tr><td>Moons and the giant</td><td><code>moons.ts</code>, <code>giant.ts</code></td><td>Tides, eclipses (the climate barely)</td></tr>
+</table>
+<p>What is <b>missing</b>, and section 2 derives (pure functions, shared, say <code>geology.ts</code>): the planet's age, its inner heat, its water inventory, its
+tectonic regime, its crust, its volcanism, its surface age, its impact history, its real spin.</p>
+</body></html>

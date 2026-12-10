@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terrain rules: what was done, the order of work, test worlds, the owner's decisions (10 to 13)</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../TERRAIN_RULES.md">The index</a></p>
+<h1>Terrain rules: what was done, the order of work, test worlds, the owner's decisions (10 to 13)</h1>
+<h2>The owner's requests</h2>
+<p>The first (2026-12-09): "Have a session study geology, geothermal, volcanism, tectonic plates, crust etc, basically anything that helps understand what shapes the surface
+of a planet or a moon, and have it make a set of rules to follow to get the most accurate terrain on our planets based on coherent data, all using
+our seeding system." Then, the same day: "add biome repartition to that, and if we miss any biomes, or need more sub-biome variants to make it
+coherent"; "that needs to take into account the weather, sunlight etc ... really study anything about planets that could help make ours as
+realistic as possible"; "focus on the 3d game, even tho the rules and data can apply to both". And after section 10's fixes: "what does a mountain
+range look like and why, how did the weather and atmosphere alter the landscape over millions of years, were there periods of heat and ice ages,
+did the sea level rise, creating erosion that could lead to canyons, what about rivers, how do lakes and rivers happen and what shapes them"
+(sections 3.8 to 3.11).</p>
+<p>Later ones are quoted at the top of the sections they made: 2.12 (volcanoes), 3.12 (mountains up close), 4.7 (the climate map), 5.4
+(where biomes meet), all 2026-12-09 and 10.</p>
+<h2>10. Where the code said otherwise, and what was done (2026-12-09)</h2>
+<p>Counted over seeds 1 to 6,000. The owner, the same day: "Can you fix ALL those issues? It's okay to reseed or change current gates biomes,
+persistence isn't mandatory yet." Done the same day (<code>npm run check</code> passes), on shared <code>geology.ts</code> (<code>regimeOf</code>, <code>innerHeat</code>, <code>tidalFlux</code>,
+<code>rockPossible</code>, <code>lapseRate</code>, <code>peakHeight</code>, <code>shieldHeight</code>, <code>spinOf</code>, <code>waterLayer</code>, <code>seaShare</code>, <code>youngRanges</code>, <code>globeLand</code>; test/geology.test.ts):</p>
+<table>
+<tr><th>Where</th><th>What it did</th><th>Now</th></tr>
+<tr><td><code>system.ts</code> <code>tectonics</code></td><td>Plates for any molten world over 0.4 Earth masses, or a volcanic one: 4,960 of 6,000, 240 of them with no water, Titans too</td><td><code>PlanetBody.regime</code> (2.3), <code>tectonics</code> its <code>plates</code>: 4,596 with plates, none without water; 924 dead, 321 episodic, 117 stagnant lids, 28 Io-like, 14 ice crusts. The facts and the planet info say the regime (<code>REGIME_WORDS</code>)</td></tr>
+<tr><td><code>calendar.ts</code> <code>tidalHeat</code></td><td>1 for any close giant's moon, a living one too (seed 35, a grassland)</td><td>By the giant's nearness and the moon's eccentricity (stream 2041): a very close giant 0.3 to 1, close 0.1 to 0.45, far 0.02 to 0.1. Io's (0.8 and over: geology.ts <code>IO_TIDES</code>) only on a volcanic hell: <code>seededPlanet</code> makes such a moon hostile and volcanic (28 of 6,000), never living</td></tr>
+<tr><td><code>environment.ts</code> <code>rockOf</code></td><td>The rock by biome alone: limestone on 112 dry or airless worlds, granite on 246 without plates</td><td>Among the biome's usual rocks, those its crust can make (2.10: granite and slate with plates, limestone where water stood, sandstone with air, basalt else): none now break the rule. A rock chosen by hand is kept</td></tr>
+<tr><td><code>seededPlanet</code></td><td>Stone pillars on airless worlds (seed 531)</td><td>An airless rocky world's look is its barren hills; <code>terrain.ts</code> draws an airless world's far land as craters always</td></tr>
+<tr><td><code>terrain.ts</code> <code>recipe</code></td><td>Sharp ranges or worn ones by a coin</td><td>Sharp peaks and crags only where plates still raise ranges (geology.ts <code>youngRanges</code>, stream 2006: some half of plates worlds), worn ranges elsewhere</td></tr>
+<tr><td><code>terrain.ts</code> <code>lift</code></td><td>Mountains <code>g^−0.4</code>, held to 0.8 to 1.4 times</td><td>Their height in km as 1 over g (held to a third to three times), on the screen as <code>g^−0.6</code> (0.7 to 1.8 times: the sky must keep its room)</td></tr>
+<tr><td><code>terrain.ts</code> <code>heightLines</code></td><td>6.5 °C a km on every world</td><td><code>lapseRate</code> (4.4): 6.5 g × 1005 / c_p, so the snow and tree lines move with gravity and the air's gases</td></tr>
+<tr><td><code>environment.ts</code> <code>gateTemperature</code></td><td>Warmth by latitude only, the tilt ignored</td><td>By the tilt (4.1: <code>P2(cos tilt)</code>, even at 54°, the poles warmest past it); <code>Orbit.tilt</code> carries it to <code>gateSurvival</code></td></tr>
+<tr><td><code>day.minutes</code></td><td>The game's day the only spin</td><td><code>PlanetBody.dayHours</code>, <code>retrograde</code> (4.2, stream 2020); shown as "Spin" in the facts and the planet info, the game's day kept as the players' clock</td></tr>
+<tr><td><code>globe.ts</code>, <code>globeGlsl.ts</code></td><td>Continents, mountains and climates by noise with fixed salts, the sea at −320 m, ranges 2,500 m whatever g</td><td>Its inputs exist: <code>globeLand(env, seed, body, age)</code> gives its noise salt, sea share, peak and shield heights, ocean depth, lapse rate. The globe lives uncommitted in the session building it (the main checkout): wiring it there is that session's (a note in the sessions' shared notes, "globe-land.md")</td></tr>
+<tr><td>Canon worlds</td><td></td><td>Three canon worlds' seeds no longer fit their lore and were found again (<code>scripts/lore-seeds.ts</code>): Sahal's first seed, the spares of P3R-118 and P3R-636</td></tr>
+<tr><td><code>bodies.ts</code> <code>nextEclipse</code></td><td>An eclipse's edges to a 240th of a day</td><td>Found between the steps: a grazing one on a new Io (seed 3508130) lasts less than a step</td></tr>
+</table>
+<p>What changes for players: the facts' words for the crust and a "Spin" line; some 0.5 % of worlds (giants' moons kneaded hardest) are now volcanic
+hells; many worlds' bedrock (so their stones' and far rocks' colours and the bare landforms); old worlds' sharp ranges become worn ones; mountains
+higher on light worlds and lower on heavy ones, snow lines with them; the gate's warmth on worlds tilted far from Earth's 23° (seed 99, tilt 64°),
+so whether a suit is needed there.</p>
+<h2>11. Order of work (cheapest and most visible first)</h2>
+<p>Each step its own OK, as every plan's phases (the working rules). The 3D world only (the owner's decision 5).</p>
+<ol>
+<li><b>The trial's globe from the seed</b>: <code>globe.ts</code> and <code>globeGlsl.ts</code> take the planet's seed in their salts, so two worlds are two globes (shared
+<code>globeLand</code> is ready for it: its notes in the side sessions' folder, <code>globe-land.md</code>). Minutes; seen at once from space; its relief the real one (section 9).
+<i>Done further, 2026-12-09, in the trial: its land is its map's, a quick version of steps 5 and 7 (docs/GROUND_PLAN.md, "Its land from its geology"),
+its finer levels round the eye and the map in a worker (lod.ts); sections 3.8 to 3.11 carried on in docs/TERRAIN_PLAN.md's phases.</i></li>
+<li><s>Cheap fixes in what exists</s>: done (section 10), but for mountains by <code>1 / g</code> in 3D, which comes with step 1.</li>
+<li><b><code>geology.ts</code></b>: done (section 10). Still to do: a page on the hub, "the atlas", showing many worlds' facts and maps at once (every tool goes in
+the hub, the owner's rule), to judge the model on hundreds of seeds as <code>skies.html</code> does the clouds.</li>
+<li><b>The names</b> (decision 4): section 6's looks and biomes in the shared lists, each drawn as its nearest for now, so the map can name its places.</li>
+<li><b>The global map, its land</b>: plates, crust, heights by gravity, sea level from water (sections 2.4 to 2.7), uplift for the carving (3.8), in a
+worker, the globe reading it. The most visible change from space: real continents and oceans, ranges where plates meet.</li>
+<li><b>Water's way, in one good pass</b> (decision 10): the rivers carved from the uplift (3.10's five passes), ranges shaped by them (3.8), lakes and
+salt flats in the hollows the flood finds (3.11).</li>
+<li><b>Climate and biomes on the map</b>: 4.7's eight passes (sunlight, albedo, warmth, winds and belts from the spin, the sea's currents, rain carried
+by the wind, evaporation, storms) and 4.8's classes, with the real spin (decision 2); then <b>the new order and the gate placed</b> (section 0):
+the biome-first draw replaced, <code>weather.ts</code> taking its averages from the gate's cell; the lore seeds searched again; the share tests (5.2, 4.8).</li>
+<li><b>Craters</b> (2.9, by the world's conditions, decision 8); <b>volcanoes</b> (2.8, 2.12): arcs, chains, rifts, fields, seamounts, flood basalts by
+the plates and the regime, each edifice's kind, size, state and wear, and what goes round them (hot springs, geysers, maars, tuyas, ash).</li>
+<li><b>Ice, wind, karst, frozen ground</b> (3.2 to 3.5): glacial valleys and fjords, dune fields, tower karst, polygons; then the world's history (3.9),
+where its conditions meet (decision 11): drowned coasts, terraces, old shorelines, loess, canyons, megafloods, inselbergs.</li>
+<li><b>Colours</b> by rock, weathering and oxygen (section 7).</li>
+<li><b>The region and the ground</b> (level 3, then GROUND_PLAN's phases), deltas, fans and meanders drawn, the missing looks' own art (section 6), one
+biome at a time, never a downgrade; the mountains' human-scale shapes (3.12: amplification, the rock's grain, cirques, scree, avalanche paths,
+snow by wind and sun) and the biomes' transitions and mosaics (5.4), checked on the ground and in flight.</li>
+</ol>
+<h2>12. Test worlds</h2>
+<p>Found with today's code (seed: biome and look, then what matters here). Under section 0's new order these seeds' gates may land in other biomes:
+the table says what each planet should be; it is checked again, and the worlds found anew, at step 7 of section 11. Each should look like what it is
+on the atlas and in 3D:</p>
+<table>
+<tr><th>Seed</th><th>World</th><th>What the rules should make of it</th></tr>
+<tr><td>3000</td><td>The trial's forest, granite, g 1.14, 4.0 Gyr, tilt 14°</td><td>An Earth-like world with plates; mountains a little lower than Earth's; continents and seas; the gate in a cold forest</td></tr>
+<tr><td>78</td><td>Forest (summer), slate, g 0.85, 4.9 Gyr, tilt 12°</td><td>The Earth-like yardstick: biome shares near Earth's (5.2)</td></tr>
+<tr><td>68</td><td>Volcanic, lava, basalt, g 0.84, 0.73 Gyr, no life</td><td>Young and hot: plates (water in the air), many active arcs and hot spots, few craters, fresh black lava, little soil</td></tr>
+<tr><td>531</td><td>Rocky, airless, slate, g 0.31, 9.8 Gyr</td><td>An old dead airless world: craters to saturation, regolith, highlands and lava seas, no pillars, mountains only crater rims and old basins' rings</td></tr>
+<tr><td>771</td><td>Rocky, airless, limestone, g 0.14, 8.3 Gyr</td><td>As 531, its rock what a dead dry crust makes (anorthosite and basalt: no limestone without water, 2.10); huge simple craters (<code>D_sc</code> 21 km)</td></tr>
+<tr><td>161</td><td>Desert (canyons), granite, 0.07 bar, g 0.38, 7.3 Gyr, solid core</td><td>A Mars: dead lid, a few huge extinct shields (up to 25 km), old valleys and dry seas, dust, craters, polar caps</td></tr>
+<tr><td>107</td><td>Ice (frozen sea), Titan's air, g 0.77, solid core</td><td>A Titan: ice bedrock, linear dunes round the equator, methane seas at the poles, few craters, low hills</td></tr>
+<tr><td>41</td><td>Rocky, thin air, a close giant's moon (<code>tidalHeat</code> 1), g 0.57</td><td>An Io: heat-pipe, no craters, lava lakes and paterae, sulphur colours</td></tr>
+<tr><td>132</td><td>Frond forest, locked to its sun, g 0.83, 7.3 Gyr</td><td>A locked world: rings round the point under the sun, the night side ice, the gate in its twilight</td></tr>
+<tr><td>15</td><td>Heath (bog), locked round a brown dwarf, g 1.3</td><td>As 132, colder; its twilight a wet moor</td></tr>
+<tr><td>99</td><td>Mediterranean, tilt 64°, g 0.93, 6.9 Gyr</td><td>High tilt: the poles warmer than the equator over the year, wild seasons, a possible ice belt at the equator</td></tr>
+<tr><td>88</td><td>Volcanic, hostile, 5 bar, g 2.6, 11.4 Gyr round a white dwarf</td><td>Heavy and old: low mountains (3.5 km at most), a volcanic province over an old lid; Venus-like look</td></tr>
+</table>
+<h2>13. What the owner decided (2026-12-09)</h2>
+<ol>
+<li><b>The planet is made, the gate is placed</b> on it as it is: "Worlds can change, don't bend anything, just let the generation do its work and place
+the gate without altering the terrain." Section 0 rewritten.</li>
+<li><b>The real spin</b>: yes, in the facts (done) and in the generation from the start (4.2, 4.3).</li>
+<li><b>Relief from space</b>: real, never drawn higher: "from space a planet should look accurate and respect its relief, no x times higher"
+(section 9).</li>
+<li><b>Biomes</b>: their work later; now their kinds and names, for variety to build on (section 6; section 11, step 4).</li>
+<li><b>The 2D scene</b>: put aside; the 3D world first (section 9).</li>
+<li><b>Accuracy</b>: "change whatever you need to make it accurate" (the tilt in the gate's warmth, done in section 10, and what comes).</li>
+<li><b>Earth</b>: only the SGC; no planet made for it.</li>
+<li><b>Craters</b>: yes, by each world's conditions: a moon more, an Earth-like world fewer (2.9).</li>
+<li><b>The map's size and the streaming's reach</b>: <b>open</b>, to be decided later (the owner); the options are kept here. What it is about:<ul>
+<li><b>The global map</b> (level 2) is the whole planet at once: 6 faces of <code>n × n</code> cells. At <code>n</code> = 128, some 98,000 cells, each some 80 km on an
+Earth (40 on a Mars, 20 on a small moon: the cells scale with the planet). It decides what anything smaller than a few cells cannot have: at
+80 km, continents, seas, the great ranges and rivers; no island, lake or valley under some 150 km, which the region then makes up within each
+cell. At <code>n</code> = 256 (some 390,000 cells, 40 km), twice as fine, about four times the work and memory (some 6 MB at 16 bytes a cell).</li>
+<li><b>It must be one number for every player</b>: it decides where the coasts and rivers are, and two players together must stand on the same land.
+So it is not a quality setting: it is fixed by what the slowest machine the game supports builds in about a second in a worker, measured on the
+bench before it is set.</li>
+<li><b>The region</b> (level 3) is the land round the eye in cells of some 1 km (the 3D trial makes 40 m pieces today), over a reach of some
+100 to 300 km: on foot one sees some 5 km, from a 3 km summit some 200 km, from the free camera's height more. Its reach and detail can be
+quality settings, since they only add detail inside the map's cells, the same for everyone wherever they are drawn.</li>
+<li><b>The options</b>, to decide once step 5 runs on the bench:</li>
+</ul></li>
+</ol>
+<table>
+<tr><th>Map</th><th>Cells</th><th>A cell on an Earth</th><th>Smallest feature it decides</th><th>Work and memory</th></tr>
+<tr><td><code>n</code> = 128</td><td>some 98,000</td><td>some 80 km</td><td>some 150 km</td><td>1 (some 1.6 MB)</td></tr>
+<tr><td><code>n</code> = 192</td><td>some 221,000</td><td>some 52 km</td><td>some 100 km</td><td>about 2.3 times</td></tr>
+<tr><td><code>n</code> = 256</td><td>some 393,000</td><td>some 40 km</td><td>some 80 km</td><td>about 4 times (some 6 MB)</td></tr>
+<tr><td><code>n</code> = 512</td><td>some 1.6 million</td><td>some 20 km</td><td>some 40 km</td><td>about 16 times (some 25 MB): likely too slow to build in a second</td></tr>
+</table>
+<table>
+<tr><th>Region</th><th>Its cells</th><th>Reach round the eye</th><th>For</th></tr>
+<tr><td>Low</td><td>some 2 km</td><td>some 100 km</td><td>weak machines; enough on foot</td></tr>
+<tr><td>Medium</td><td>some 1 km</td><td>some 200 km</td><td>the default proposed</td></tr>
+<tr><td>High</td><td>some 500 m</td><td>some 300 km</td><td>summits and the free camera</td></tr>
+</table>
+<p>The map's row is one for everyone (above); the region's can be a quality level.</p>
+<ol start="10">
+<li><b>Rivers in one pass</b>: "Do a one pass, but make it good" (3.10). Good means: the flood's ties broken the same everywhere, lakes filled to their
+outlets, the carving from real uplift and rock, hills from their rivers at the slope their rock holds, then each place's shape (meanders,
+braids, fans, deltas) drawn at the region by its hash, never simulated.</li>
+<li><b>The rare marks of history</b> (3.9): wanted, wherever a world's conditions make them.</li>
+</ol>
+</body></html>

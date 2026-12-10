@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Stargate rebuild plan: 1. Target architecture</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../REBUILD_PLAN.md">The index</a></p>
+<h1>Stargate rebuild plan</h1>
+<h2>1. Target architecture</h2>
+<pre><code>stargate/                       one repo, npm workspaces
+  packages/shared/              pure TypeScript, no IO: glyph catalog, address rules, gate engine, socket event types (zod)
+  server/                       Express 5 (REST) + socket.io (realtime) + DB + static web files
+  web/                          React 19 + Vite 8 + zustand
+  scripts/import-legacy.ts      one-shot importer from the current MySQL database</code></pre>
+<ul>
+<li><b>One image, one CapRover app, one origin.</b> The server serves the built web files, <code>/api</code> and <code>/socket.io</code>.
+No CORS, cookie <code>SameSite=Strict</code>, CSP <code>connect-src 'self'</code>. No <code>VITE_*</code> URLs left: everything is relative.</li>
+<li><b>The server owns the gates.</b> Today each client runs the dial sequence and the first client on a planet "hosts" it.
+In the rebuild, clients only send intents (press a glyph, press the red button, toggle the iris, step into
+the wormhole). The server checks them, runs the sequence with real timers, and broadcasts the gate state.
+The host model, the relayed client state and the stale-closure bugs all go away, and players can't cheat by sending fake events.</li>
+<li><b>The gate engine is pure and shared.</b> It's <code>step(world, event, ctx) -&gt; { world, cues, changed, outcome }</code> over every gate at once, unit-tested with fake
+clocks, the same way Questline's quest engine is. The server runs it. The web app only draws <code>state</code> and plays <code>cues</code>.</li>
+<li><b>Data-driven special cases.</b> Earth/Abydos ids, the exclusive glyphs A/n, the Earth-only iris, the SGC alarms and the
+admin colour (today hard-coded as username "Tibuntu") become data: glyph and planet columns, plus the user's role.</li>
+</ul>
+<h3>Gate engine (packages/shared)</h3>
+<ul>
+<li><code>GateState</code>: <code>phase</code> (<code>idle | dialing | encoding | locking | sealing | failed | locked | opening | open | closing |
+failing | resetting</code>), <code>direction</code> (<code>outbound | inbound</code>), <code>dialed: GlyphId[]</code>, <code>chevrons</code>, <code>ring</code>
+(<code>{ from, to, startedAt, durationMs }</code> so a player who joins mid-roll sees the ring at the right angle), <code>peer</code>,
+<code>iris</code> (<code>{ closed, movingUntil }</code>), <code>since</code> / <code>until</code> / <code>litAt</code> / <code>timeoutAt</code>.</li>
+<li>Events: <code>pressGlyph</code>, <code>pressActivate</code>, <code>toggleIris</code>, <code>enterWormhole</code>, <code>tick</code>. <code>step(world, event, { now, planets })</code>
+first plays every deadline due by <code>now</code>, so timers are just "call <code>tick</code> at <code>nextWakeAt(world)</code>".</li>
+<li>Both dial modes: <b>EARTH</b> (the ring rolls to each symbol, the chevron locks, the red button opens the gate) and
+<b>DHD</b> (instant chevrons, a sound for each press).</li>
+<li>Rules kept exactly as today: 6 distinct symbols + the current planet's point of origin. While you dial, the destination's
+chevrons light up once the symbols so far match only one planet. A busy destination fails the lock. Travelling with the
+destination's iris closed plays the "death" sound on your side and the iris hit on theirs.</li>
+<li>All timings live in one <code>timings.ts</code>: roll speed (<b>330 ms per symbol</b>, production's <code>VITE_GATE_ROLL_SPEED</code>; the sample env says 400), 15 s locked-but-not-opened,
+15.8 s inbound timeout, 30 s idle dialing, 38 min wormhole auto-close.</li>
+</ul>
+<h3>Socket protocol (typed with zod in shared)</h3>
+<ul>
+<li>client → server: <code>gate:pressGlyph</code>, <code>gate:activate</code>, <code>gate:iris</code>, <code>gate:enter</code>, <code>chat:send</code>.</li>
+<li>server → client: <code>world:snapshot</code> (you, your planet, its gate, who's there, recent chat), <code>gate:state</code>, <code>gate:cue</code>
+(one-off sounds and animations), <code>presence</code>, <code>chat:message</code> (only the new message, not the whole log), <code>planets:changed</code>.</li>
+<li>Identity comes from the handshake: the session cookie gives a user, otherwise the server assigns a guest name.
+Chat names are never sent by the client. Rooms use the planet id, not the name. Each event type is rate-limited per socket.</li>
+</ul>
+<h3>Web</h3>
+<ul>
+<li>Zustand store fed by socket events. Components are thin views over it (address book, DHD, chat, user list, menu).</li>
+<li><b>Gate SVG</b>: run SVGO on the Inkscape art. The static layers (background, frame) become one optimised <code>.svg</code> asset.
+The dynamic parts are small components: the ring (CSS rotation driven by <code>ring</code>), one <code>&lt;Chevron index&gt;</code> repeated over
+8 angles, the lock chevron, the wormhole and the iris. Expected: ~17.7k lines of JSX down to a few hundred, with no visual change.</li>
+<li><b>Audio</b>: one <code>AudioManager</code> built on the Web Audio API. Each sound is decoded once and cached, with a master volume,
+unlocked on the first click. A data map links each cue to a file. Convert .wav to .mp3 and drop the unused files: of
+the 12 alarms only <code>sgc_alarm</code> and <code>sgc_offworld-alarm</code> are used, and there are spare chevron/test files. Assets go
+from ~25 MB to roughly 2–3 MB.</li>
+<li>Only the <code>sg1Glyph</code> font is used, so the 6 other fonts are dropped. Assets are imported through Vite (hashed, cached for a year).</li>
+<li>The planet background keeps <b>the same seeded generator</b>, so every existing planet looks the same after migration.</li>
+<li>One breakpoint (650 px). Plain CSS (Sass isn't in the stack): the live app's SCSS flattened, same class names and
+values, rounded corners included (the owner first asked for none, then for the original styling back, 2026-12-03).
+Same layout on mobile and desktop as today.</li>
+</ul>
+<hr>
+<h2>2. Database and migration</h2>
+<p><b>Engine: SQLite</b> (decided 2026-12-03), the same setup as Questline: better-sqlite3, one file in <code>DATA_DIR</code> on a
+CapRover persistent volume, the entrypoint hands the folder to the <code>node</code> user, WAL mode, foreign keys on.
+Schema changes go through numbered SQL migrations applied at startup and recorded in a <code>schema_migrations</code> table.
+Backups are a nightly <code>VACUUM INTO</code> copy of the file. MySQL is only read once, by the importer.</p>
+<p>Current schema (<code>legacy/backend/database.sql</code>): <code>user</code>, <code>planet</code>, <code>glyph</code>. <b>Confirmed against production</b> (dump of 2026-11-28,
+MySQL 8.0.31, database <code>stargate_db</code>): exactly these three tables and columns, utf8mb4, no foreign keys, no unique constraints.</p>
+<h3>What the production data looks like (audit of the 2026-11-28 dump, run 2026-12-03)</h3>
+<ul>
+<li>255 users (ids 1–255), 235 planets (ids 1–235), 40 glyphs (ids 1–40, letters <code>A</code>–<code>Z</code>, <code>a</code>–<code>n</code>). One Admin.</li>
+<li>Every password is <code>$argon2id$v=19$m=4096,t=3,p=1</code>: argon2 verifies them as they are.</li>
+<li>No duplicate emails (even ignoring case), gate addresses or planet names. Every <code>current_location_id</code> points at a real planet.
+Every address is 6 distinct known letters, none uses A or n, none contains its own point of origin.
+Only Earth (poo 1) and Abydos (poo 40) use the exclusive glyphs. Planets 1–3 have no owner (the built-in planets).</li>
+<li><b>To handle in the importer:</b><ul>
+<li>23 users have no planet: signups where the second request (<code>POST /planets</code>) failed, spread over 2022–2026.
+Import them, make the planet optional, and offer to create one on their next login.</li>
+<li>Usernames aren't unique: 49 users share a name with someone else (ignoring case). Logging in uses the email, so
+nothing breaks, but the rebuild can't add a unique index on names without renaming people. Decided in Phase 3: names stay
+non-unique, as today (the user list may need to show something extra to tell two players apart).</li>
+<li>2 emails don't look like emails. Import them as they are, since they're those players' login.</li>
+<li>9 planet names have spaces at the start or end. Trimming them creates no duplicates.</li>
+<li>Colours aren't only gradients: 574 <code>linear-gradient(</code>, 128 <code>rgba(</code>, 3 <code>radial-gradient(</code>, at most 169 characters.
+Validate them as "a CSS colour or gradient", not as a gradient.</li>
+<li>Seeds go from -9 to 1110110000: the background generator must keep its handling of seeds of 0 or less.</li>
+</ul></li>
+<li>Production settings worth knowing (already gone in the rebuild): the JWT lasts 30 days but the cookie only ~2.7 days, the cookie isn't
+marked Secure, the app connects to MySQL as root, and the CORS list only has localhost (it worked because everything shares one origin).</li>
+</ul>
+<table>
+<tr><th>Today</th><th>Rebuild</th><th>Note</th></tr>
+<tr><td><code>user.password</code> (argon2id)</td><td>same</td><td>Existing hashes keep working: nobody has to reset their password</td></tr>
+<tr><td><code>user.creationDate</code>, <code>current_location_id</code>, <code>role</code> <code>Admin/User</code></td><td><code>created_at</code>, <code>current_planet_id</code>, <code>role</code> <code>admin/user</code></td><td>renamed during import</td></tr>
+<tr><td><code>planet.*</code></td><td>same columns + <code>UNIQUE(gate_address)</code>, <code>UNIQUE(planet_name)</code>, foreign keys to user and glyph</td><td>gradients kept as CSS strings</td></tr>
+<tr><td><code>glyph(id, letter, label)</code></td><td><code>glyphs</code> + <code>ring_slot</code>, <code>exclusive</code></td><td>ring positions come from today's <code>gateSymbols.js</code></td></tr>
+<tr><td>—</td><td><code>session(token_hash, user_id, expires_at)</code></td><td>revocable sessions replace the stateless JWT; everyone logs in once after cutover</td></tr>
+<tr><td>—</td><td>planet flags <code>has_iris</code>, <code>alarm</code></td><td>replaces hard-coded Earth checks</td></tr>
+</table>
+<p>Ids are kept as they are, so links between users and planets survive unchanged.</p>
+<p><b>Importer</b> (<code>npm run import:legacy -w @stargate/server -- --dump &lt;dump.sql[.gz]&gt; [--out &lt;file.db&gt;] [--force]</code>):</p>
+<ul>
+<li>Reads a <b>mysqldump file</b> (all databases or just <code>stargate_db</code>), not a live connection: it can't write to the old
+database, and it needs no MySQL driver. At cutover: take a fresh <code>mysqldump</code> in the old container, then run it again.</li>
+<li>Validates every row with zod and writes a fresh SQLite file in one transaction (MySQL <code>TIMESTAMP</code> → ISO-8601 text, enums → lowercase text with <code>CHECK</code>).</li>
+<li>Prints a report: counts per table, then rows it rejected or fixed and why.</li>
+<li>Re-runnable from scratch, so the final import at cutover is the same command run once more.</li>
+<li>Audit checks: duplicate emails/addresses/names, users with no planet (half-finished signups), addresses that aren't 6
+distinct letters or that contain their own point of origin, <code>current_location_id</code> pointing at no planet.</li>
+</ul>
+<hr>
+</body></html>

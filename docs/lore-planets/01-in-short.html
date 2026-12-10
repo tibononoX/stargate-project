@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Canon planets (lore data): In short</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../LORE_PLANETS.md">The index</a></p>
+<h1>Canon planets (lore data)</h1>
+<h2>In short</h2>
+<ul>
+<li><b>236 worlds with a gate</b>, out of GateWorld's 310 planet pages: 183 in the Milky Way,
+47 in Pegasus, 2 in Ida, 4 in Destiny's galaxies.</li>
+<li><b>105 have a canon address</b> of some kind; <b>72 have six known Milky Way glyphs</b> (stored
+as game letters), and <b>50 of those can be reserved as they are</b>.</li>
+<li><b>55 are flagged</b> (<code>problems</code>): partial, 8-chevron, other galaxies' glyphs, sources that disagree, the same
+address as another world, or an address the game's rules refuse (<code>checkAddress</code>).</li>
+<li><b>15 have a point of origin</b> that is one of the game's glyphs (Earth 1, Abydos 40, and 13 others).</li>
+<li><b>150 biomes are guesses</b> (marked \* below): GateWorld says nothing about those worlds' land.</li>
+<li><b>Every glyph name maps</b>: none of the 38 constellations is missing. What can't map is other galaxies' glyph sets and
+the point-of-origin symbols unique to one gate (see below).</li>
+<li>The game's built-in Earth (<code>bZEjKc</code>) and Abydos (<code>aGOfLd</code>) already have exactly their canon addresses, which confirms
+the glyph mapping.</li>
+</ul>
+<h2>Sources and what each gave</h2>
+<table>
+<tr><th>Source</th><th>What it gave</th></tr>
+<tr><td><a href="https://www.gateworld.net/wiki/Category:Planets">GateWorld Omnipedia, Category:Planets</a></td><td>The list (310 pages, 31 of them redirects), the names, and what is said of each world's land, sky and air. <b>No addresses</b>: the Omnipedia names no glyph anywhere (its search finds no constellation name; its "Address" article only explains how addresses work). Its automated-fetch answer was HTTP 403, so the pages were read in the app's browser, through the wiki's own API, 50 pages per request.</td></tr>
+<tr><td><a href="https://stargate.fandom.com">Stargate Wiki</a> (English), planet infoboxes</td><td>Most addresses: glyph numbers in templates (<code>sgad</code> Milky Way, <code>sgaad</code> Pegasus, <code>Sgaud</code> Destiny; <code>qu</code> for a glyph never seen; pictures for Earth's and Abydos's glyphs), and some points of origin. Its Milky Way numbers 1 to 39 are the game's glyph ids.</td></tr>
+<tr><td><a href="https://www.rdanderson.com/stargate/glyphs/index.htm">RD Anderson, "Glyphs &amp; Addresses"</a></td><td>36 addresses read off the screen, as the same numbers. Its glyph names are exactly the game's <code>LABELS</code> (Bootes, Scorpio, Cra, Mic, Capricorn, Pisces Austrinus): the game's glyph table most likely came from this page.</td></tr>
+<tr><td><a href="https://stargate.fandom.com/fr/wiki/Adresse">Stargate Wiki (French), "Adresse"</a></td><td>A table of addresses with points of origin as glyph numbers, the list Jack O'Neill wrote with the Ancients' knowledge ("The Fifth Race"), and a few Pegasus and Destiny addresses.</td></tr>
+<tr><td><a href="https://www.stargateinitiative.com/en/base-de-donnees/planetes">Stargate Initiative, Planets</a></td><td>No addresses. 78 entries (some are not planets: Area 51, Cheyenne Mountain, the galaxies); a Climate only for Abydos (desert), Lantea (oceanic) and Praclarush Taonas (volcanic surface), which agree with the biomes here. Some entries mix worlds up (Velona is given Latona's Sentinel), so it was only a cross-check.</td></tr>
+</table>
+<p>When sources disagree on an address, the majority wins, then the Stargate Wiki; the entry is flagged
+<code>sources_disagree</code> and <code>addressNote</code> gives every reading.</p>
+<h2>Glyph names</h2>
+<p>GateWorld names no glyph, so the mapping goes through the glyph numbers the other sources use, which are the game's ids.
+Where the usual (Stargate Wiki) name differs from the game's <code>LABELS</code>, it is given.</p>
+<table>
+<tr><th>Id</th><th>Letter</th><th>Game label</th><th>Stargate Wiki name</th><th></th><th>Id</th><th>Letter</th><th>Game label</th><th>Stargate Wiki name</th></tr>
+<tr><td>1</td><td><code>A</code></td><td>Earth</td><td>point of origin of Earth (Giza)</td><td></td><td>21</td><td><code>U</code></td><td>Pisces</td><td></td></tr>
+<tr><td>2</td><td><code>B</code></td><td>Crater</td><td></td><td></td><td>22</td><td><code>V</code></td><td>Andromeda</td><td></td></tr>
+<tr><td>3</td><td><code>C</code></td><td>Virgo</td><td></td><td></td><td>23</td><td><code>W</code></td><td>Triangulum</td><td></td></tr>
+<tr><td>4</td><td><code>D</code></td><td>Bootes</td><td>Boötes</td><td></td><td>24</td><td><code>X</code></td><td>Aries</td><td></td></tr>
+<tr><td>5</td><td><code>E</code></td><td>Centaurus</td><td></td><td></td><td>25</td><td><code>Y</code></td><td>Perseus</td><td></td></tr>
+<tr><td>6</td><td><code>F</code></td><td>Libra</td><td></td><td></td><td>26</td><td><code>Z</code></td><td>Cetus</td><td></td></tr>
+<tr><td>7</td><td><code>G</code></td><td>Serpens Caput</td><td></td><td></td><td>27</td><td><code>a</code></td><td>Taurus</td><td></td></tr>
+<tr><td>8</td><td><code>H</code></td><td>Norma</td><td></td><td></td><td>28</td><td><code>b</code></td><td>Auriga</td><td></td></tr>
+<tr><td>9</td><td><code>I</code></td><td>Scorpio</td><td>Scorpius</td><td></td><td>29</td><td><code>c</code></td><td>Eridanus</td><td></td></tr>
+<tr><td>10</td><td><code>J</code></td><td>Cra</td><td>Corona Australis</td><td></td><td>30</td><td><code>d</code></td><td>Orion</td><td></td></tr>
+<tr><td>11</td><td><code>K</code></td><td>Scutum</td><td></td><td></td><td>31</td><td><code>e</code></td><td>Canis Minor</td><td></td></tr>
+<tr><td>12</td><td><code>L</code></td><td>Sagittarius</td><td></td><td></td><td>32</td><td><code>f</code></td><td>Monoceros</td><td></td></tr>
+<tr><td>13</td><td><code>M</code></td><td>Aquila</td><td></td><td></td><td>33</td><td><code>g</code></td><td>Gemini</td><td></td></tr>
+<tr><td>14</td><td><code>N</code></td><td>Mic</td><td>Microscopium</td><td></td><td>34</td><td><code>h</code></td><td>Hydra</td><td></td></tr>
+<tr><td>15</td><td><code>O</code></td><td>Capricorn</td><td>Capricornus</td><td></td><td>35</td><td><code>i</code></td><td>Lynx</td><td></td></tr>
+<tr><td>16</td><td><code>P</code></td><td>Pisces Austrinus</td><td>Piscis Austrinus</td><td></td><td>36</td><td><code>j</code></td><td>Cancer</td><td></td></tr>
+<tr><td>17</td><td><code>Q</code></td><td>Equuleus</td><td></td><td></td><td>37</td><td><code>k</code></td><td>Sextans</td><td></td></tr>
+<tr><td>18</td><td><code>R</code></td><td>Aquarius</td><td></td><td></td><td>38</td><td><code>l</code></td><td>Leo Minor</td><td></td></tr>
+<tr><td>19</td><td><code>S</code></td><td>Pegasus</td><td></td><td></td><td>39</td><td><code>m</code></td><td>Leo</td><td></td></tr>
+<tr><td>20</td><td><code>T</code></td><td>Sculptor</td><td></td><td></td><td>40</td><td><code>n</code></td><td>Abydos</td><td>point of origin of Abydos (no number on the wikis)</td></tr>
+</table>
+<ul>
+<li><b>Not mappable, and not in the game</b>: Pegasus's own 36 glyphs (Subido, Bydo, Robandus…) and Destiny's; such addresses
+are kept in <code>canon</code> as written (<code>Pegasus …</code>, <code>Destiny …</code>) with <code>address: null</code>.</li>
+<li><b>Points of origin</b>: every gate has its own symbol on its DHD. The wikis show some as one of the 39 glyphs (Chulak 7,
+Tollan and Tollana 2, P2X-416 and Tagrea 25, P3X-562 14, P3R-233 21, P4M-328 33, P7S-441 29, Pangar 18, Icarus 30, the
+Tok'ra homeworld 11, the medieval planet 15): those are <code>poo</code>. P7J-989's is a symbol of its own: <code>poo: null</code>.</li>
+</ul>
+<h2>Flags (<code>problems</code>)</h2>
+<table>
+<tr><th>Flag</th><th>Meaning</th><th>Worlds</th></tr>
+<tr><td><code>duplicate_address</code></td><td>same address as another world</td><td>Abydos, Altair, Hanka, Juna, P3X-116, P4G-881, P5C-353</td></tr>
+<tr><td><code>partial</code></td><td>some glyphs were never seen</td><td>Alpha Site, Heliopolis, P3S-114, P3X-234, P3X-584, P4M-523, P6G-452, PX3-595, Halla</td></tr>
+<tr><td><code>repeated_glyph</code></td><td>a glyph appears twice</td><td>BP6-3Q1, Khonsu's planet, Vorash</td></tr>
+<tr><td><code>sources_disagree</code></td><td>sources disagree</td><td>Cimmeria, Edora, Land of Light, P3X-888, Proclarush</td></tr>
+<tr><td><code>exclusive_glyph</code></td><td>uses Earth's or Abydos's glyph</td><td>Hathor's planet, M4C-862, Madrona, Orban, P9J-333, Vyus</td></tr>
+<tr><td><code>poo_in_address</code></td><td>its point of origin is also in the address</td><td>Pangar</td></tr>
+<tr><td><code>other_galaxy</code></td><td>another galaxy's glyphs</td><td>Asuras, Athos, Dagan, Eldred's planet, Ford's outpost, Genii homeworld, Hoff, Lantea, Lucius's planet, M1B-129, M4D-058, M4F-788, M4X-337, Olesia, Planet of the Cloister, Proculus, Sateda, Taranis, Wraith homeworld, Halla, Othalla, Cloverdale planet, Lime planet, Pulsar planet, Water planet</td></tr>
+<tr><td><code>eight_chevrons</code></td><td>8 chevrons (another galaxy)</td><td>Lantea, Halla, Othalla</td></tr>
+</table>
+<p>Notes for the integration:</p>
+<ul>
+<li><b>Same address twice</b>: Abydos's address is also given to P4G-881 and P5C-353, Juna's to Altair, Hanka's to P3X-116:
+most likely the same dialling footage reused. Reserve it once (Abydos, Juna, Hanka) and give the others a seeded address.</li>
+<li><b>Partial addresses</b> can still collide with <code>matchDestinations</code>' substring rule: where known, the Alpha Site's glyphs
+match Vorash's, P6G-452's match Abydos's (see <code>addressNote</code>).</li>
+<li><b>Earth and Abydos</b> are built in already (Abydos with seed 12487): keep them as they are.</li>
+</ul>
+<h2>Seeds</h2>
+<p>The list has no seeds: they are found when it is integrated (a seed the players never roll whose world has the entry's
+<code>biome</code>). What canon says to match besides the biome is in the data: <code>hostile</code> (an air that can't be breathed: Altair,
+Castiana, Euronda, Kallana, P3R-233, P3W-451, P3Y-229, P5C-353, PGG-002, Tollan, the Water planet), <code>moons</code> (Abydos 3;
+M35-117 5; Zaddik's planet at least 2; Delmak, Hathor's planet and P4S-237 at least 1) and <code>suns</code> (a double star:
+Chulak, P9Q-281).</p>
+</body></html>

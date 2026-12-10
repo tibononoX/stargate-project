@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The ground, redone (asked for by the owner, 2026-12-08): What was chosen (the owner, 2026-12-08)</title><link rel="stylesheet" href="../doc.css"></head>
+<body>
+<p class="nav"><a href="../GROUND_PLAN.md">The index</a></p>
+<h1>The ground, redone (asked for by the owner, 2026-12-08)</h1>
+<h2>What was chosen (the owner, 2026-12-08)</h2>
+<ul>
+<li><b>3D assets, made by our own code</b>, as the gate, the DHD and the characters are: lit and shadowed for real, walked round. Not flat drawings done again.</li>
+<li>Driven by real data, in our art style: flat, crisp, one coherent look, never photographic.</li>
+</ul>
+<p>The rest of this plan is a proposal until they say so.</p>
+<h2>What is wrong today (looked at on twelve real worlds, clear weather, 2026-12-08)</h2>
+<ul>
+<li>One flat colour with bits scattered on it: its patches are the same small dashes on every world, whatever they are meant to be.</li>
+<li>It is flat: <code>lib/puddles.ts</code> gives it hollows, but only the water knows. No sun on its slopes, nothing lies in them.</li>
+<li>What stands on it doesn't belong to it: trees and boulders cast no shadow, beside a gate and a DHD that do.</li>
+<li>A hard line where the near ground meets the land behind (tundra and volcanic worlds the worst).</li>
+<li>A list by biome (<code>lib/mount.ts</code> <code>groundDetails</code>), not a consequence of the world; and the picture, the steps, the rain's sound, the puddles and the
+prints each have their own idea of what is there (docs/GROUNDS.md, "What else the code knows of the ground").</li>
+</ul>
+<h2>The idea: one ground, in metres</h2>
+<p>Pure and from the seed, the same for every player. Anything asks one question, "what is the ground at this point?", and gets one answer: its height and
+slope, what it is made of, how wet it is, what lies and grows there. The scene, the sound, the feet, the prints and the weather all read it.</p>
+<p>What a ground says of itself is docs/GROUNDS.md's last proposal: hardness, loose or whole, water, traces, grip, how it sounds, how it looks, where it belongs.</p>
+<h3>From what the world already is</h3>
+<p>Nothing new is invented about a planet. Its bedrock, warmth, year, rain, wind, gravity, air, age and life are simulated already; the ground follows from them, by
+real soil science and geology. Each figure's source is written down in the code or here when its phase is done.</p>
+<table>
+<tr><th>What</th><th>Follows from</th></tr>
+<tr><td>Soil: its kind, depth, colour</td><td>bedrock, warmth, rain, age, life (iron red where it is hot and wet, pale where it is leached, dark where things rot slowly)</td></tr>
+<tr><td>Slopes</td><td>how steep loose sand, scree or earth can lie; frost, water and wind wearing them</td></tr>
+<tr><td>Stones</td><td>size and shape by rock and what broke them: slabs of slate, rounded granite, basalt columns, river pebbles, frost-shattered blocks</td></tr>
+<tr><td>Water's way</td><td>rain and relief: where it gathers, and so mud, moss, reeds, salt left behind</td></tr>
+<tr><td>Patterns</td><td>cracked mud, frost polygons, dune ripples across the wind, desert pavement, roots and litter under trees</td></tr>
+<tr><td>What grows, and where</td><td>light, water and soil at each spot; only where life is possible (the owner's rule)</td></tr>
+</table>
+<h2>The phases</h2>
+<ol start="0">
+<li><b>The sample: a forest clearing</b>, whole (relief, materials, 3D assets, light, shadows), on a page of its own on the hub, beside today's. The owner judges the
+style there. No world changes before that.</li>
+<li><b>The model</b>: relief, materials, water's way, what lies and grows where; a map view to check it on many worlds at once. Tests: the same for everyone, believable
+limits (no slope steeper than its material holds, no moss on a dry world).</li>
+<li><b>The surface</b>: the ground as a mesh in the scene's own perspective (<code>lib/character/ground.ts</code>), each material in a few flat tones with its own pattern; its relief lit by
+the suns, the moons, the aurora, the gate and <b>the lava</b> (which lights nothing round it today); joined to the land behind without a line.</li>
+<li><b>The assets</b>: stones by rock, logs, stumps, roots, litter, grasses, ferns, shrubs, the alien worlds' own; each grown or broken from a seed, so that no two are the same;
+nearer ones in more detail; their shadows under every sun and moon. Then the trees round the gate.</li>
+<li><b>The weather on it</b>: puddles, floods, snow, ice, hail, wet and dust on the same relief, snow gathering on and behind things; plants bending in the wind as now.</li>
+<li><b>The sound and the feet</b>: steps, rain, hail and wind by what is really there, patch by patch, through the place as every sound is; feet on the slopes, prints as deep as the ground is
+soft; the missing grounds made (GROUNDS.md: needles, peat, lava crust, sinter, shells, wood).</li>
+<li><b>Every biome</b>, a few at a time, each in all its looks and seasons, shown to the owner first; then the caves and the sea's floor.</li>
+</ol>
+<h2>Never a downgrade (the owner, 2026-12-08)</h2>
+<p>"We'll need to make sure it won't be a downgrade, current weather features should work or be reworked to match the new ground." A biome only gets the new ground once
+everything below works on it, as well as today or better, compared side by side on the same worlds at the same moments (a page of the hub). Until then it keeps today's.</p>
+<ul>
+<li><b>Rain</b>: drops, splashes, spray, the wet ground darker and glossy, drying by the sun, the wind and the air.</li>
+<li><b>Standing water</b>: puddles filling from the lowest hollows, their rings under the rain, a mirror in a dead calm, ruffled by the wind, blown away by a hurricane, soaking away by what the ground is; floods.</li>
+<li><b>Cold</b>: puddles freezing from their shores in, snow settling, piling on things and melting by the heat it gets, hail lying, a spring thaw's last patches.</li>
+<li><b>Wind</b>: gusts crossing the view as fronts, every plant bending by its own build, dust, sand, ash and debris blown past, heard where they are seen.</li>
+<li><b>Light</b>: the low sun's colours, the clouds' shadows, lightning, aurorae, eclipses, the gate's light and its waves, lit chevrons, fireflies and plants that glow.</li>
+<li><b>The land's own</b>: hot springs, geysers, smoke, lava channels and lakes, the beach and its waves, caves, the sea's floor, seasons turning one into the next.</li>
+<li><b>The rest</b>: the character's prints, dust and splashes, what it bumps into, the gate's shadow, the sounds of each ground, the weather by hand in the viewer.</li>
+</ul>
+<h2>The gate in the free camera's world (2026-12-08 and 09)</h2>
+<p>Dialled at its DHD (E, or X), by the game's rules (<code>web/src/tuner/dialler.ts</code>) with its sounds, quieter from afar. <code>web/src/tuner/camera/gateWorld.ts</code> draws it with the game's own programs for the gate, the DHD, the
+event horizon and the kawoosh (their <code>...Sources(elsewhere)</code>), under this world's sun, shadows and air; the kawoosh in a picture of its own, its outline blurred as the game's; their light is <code>lib/glSpill.ts</code>'s at each place
+(<code>glsl.ts</code>), and whoever walks hides some of it. Nothing of it is worked out while the gate is dark. One goes in from the front once it is calm and comes back out of the same gate (the only world made in 3D); the kawoosh
+puts one back at the start. <code>Kawoosh.tsx</code>: the same in the event horizon's tool ("In 3D"), with its sliders: one set of numbers for the 2D game and the 3D.</p>
+<p>Since 2026-12-09, after the owner's clips of the show: the event horizon is a real sheet there (<code>SHEET</code>), drawn out to the kawoosh, springing back, its ripples standing on it; open and calm, it is a little
+see-through from behind, and going in that way kills. The kawoosh looks the same from every side, its foot the event horizon's own water drawn out; it is drawn in two passes (the owner's graphics card froze:
+never again all its layers in colour). The whirlpool out of the back of the gate is made and switched off. At 1600 x 900, a frame: 1.4 ms walking, some 2 with the gate open and calm, 3 to 4.5 with the kawoosh out (it was 3.3 to 6.4; the owner's request: the same picture for less):
+its bubbles drawn the nearest first, the calm surface not worked out under the deep water, only what is near enough to hide the gate's lights drawn again for them.</p>
+<h2>What must hold</h2>
+<ul>
+<li>A world keeps its biome, its seed, its gate, its platform and its DHD's place; its stones and plants move.</li>
+<li>The owner's rules: believable, varied by seed; flat, crisp, never photographic, never marbled; no flat ovals, no repeated balls, no ruled flat bottoms, nothing standing on something else;
+no buildings or ruins (the civilisation layer's); no light that comes from nowhere; a biome shown in one season is shown in all of them.</li>
+<li>The way from the gate and to the DHD stays clear, and what the character bumps into is what one sees.</li>
+<li>WebGL only, no new dependency, our own models (never copied or measured from anyone's). Players without the graphics card keep today's ground, as they keep the old gate.</li>
+<li><b>Its cost is measured at every phase</b> on the bench, against today's ground, on the owner's machine and a small screen; the limit is set with the owner at the sample. Built in a worker, so that
+arriving on a world never freezes the page.</li>
+</ul>
+<h2>The first planet, whole (the owner, 2026-12-09: "build me the 1st planet then, I want to be able to take the freecam out in space, and see realistic light, like we do on the 2d sky so far")</h2>
+<p>The free camera's world is now its planet, 7,589 km in radius as its seed has it, flown over and out into space without a cut (G, then up; ?fly=400000&amp;tilt=60, ?moon=1).</p>
+<ul>
+<li><b>One land</b>: the trial's flat land laid on the sphere, as far from the gate and the same way round (<code>globe.ts</code> <code>wayTo</code>, <code>flatAt</code>); the gate's country as it was out to some 200 km (trees,
+grass), then the planet's own: continents and seas, the other side of the world under water, mountains where it is mountainous, climates by latitude, warmth and rain (forest, meadows, desert,
+tundra, ice, sea ice). The same in the far land's mesh and in the sky's shader beyond it (<code>globeGlsl.ts</code>): seen from the ground or from orbit, the same mountains.</li>
+<li><b>Its air</b>: the 2D sky's own optics (lib/atmosphere.ts <code>optics</code>) spread over its height by its scale height (7.4 km), the light that crosses it worked out step by step, the sun's left at each height
+in a table; its blue limb, its sunsets from above, the planet's shadow at night; the light on the ground by the sun's height as the 2D scene has it near the ground, as it is out in space.</li>
+<li><b>Its sky</b>: elsewhere on the planet it is another hour, the sky and the light worked out again as one flies; the sun and the moons as big as the 2D sky has them near the ground, shrinking to their
+real size as one rises; its three moons where they are, lit by the sun, cratered, as near as one likes.</li>
+<li><b>Its cost</b> on the owner's card at 1920 x 1080: on the ground as before; 2.2 ms at 3 km, 4.3 at 40 km, 3.4 at 600 km, 1.2 from far out (each pixel stops being worked out once its finer
+sizes can no longer change it).</li>
+<li><b>Not yet</b>: land made piece by piece far from the gate (one flies over its shape and colours only, not under 400 m), its clouds in 3D (seen from below they are still the 2D sky's, from above a
+layer of their own), cities, rivers, the neighbour planets and the other stars of its system, the gas giant some worlds have. The mountains near the gate were made broader from above (a massif
+under their crests).</li>
+</ul>
+<h2>Its land from its geology (the owner, 2026-12-09: "realistic terrain formations, and realistic biome repartition, deduced from real parameters ... keep the planet static"; then "just drop the original test map and let the new planet map generate the terrain"; "you can move the gate anywhere, your focus is realistic terrain")</h2>
+<p>The planet's land is worked out from its own data (docs/TERRAIN_RULES.md, shared <code>geology.ts</code>), once, in <code>globeMap.ts</code>: a map of six faces, 96 cells square (some 120 km a cell on the
+trial's world), half a second in a worker as the page opens (<code>mapWorker.ts</code>). Nothing moves: its plates are frozen where they are.</p>
+<ul>
+<li><b>Plates</b> (TERRAIN_RULES 2.5 to 2.7): as many as its size makes, each a region of the sphere round a seeded point, its edges never straight, each turning round its own pole. Where two push
+together, a cordillera on a continent's coast, the highest range and its plateau where two continents meet, a trench and an arc of volcanic islands between two oceans; where they part, a ridge
+in the ocean, a rift valley in a continent; old worn ranges across the continents' insides. Continents on some of the plates, as much crust as its age has grown (<code>continentShare</code>), their coasts
+their own (bays, peninsulas, islands of old crust out at sea), never cut to a plate's edge. Ocean floors deepen away from the ridges where they were made. A world without plates has one crust,
+broad swells and basins.</li>
+<li><b>Heights by its gravity</b> (<code>peakHeight</code>: 1 over g), its hot spots' volcanoes as high as <code>shieldHeight</code> lets them, with the older, worn ones its plate carried off; its <b>sea</b> fills the lowest
+of its land until it covers its share (<code>seaShare</code>).</li>
+<li><b>Its climate</b>: the warmth by latitude and the tilt (<code>gateTemperature</code>), cooler with height by its own lapse rate; its rain in belts by its spin and size (the tropics' cell, its desert belt,
+the storms of the middle latitudes, dry poles), less inland, more on the slopes the wind climbs, little behind them. Snow, sea ice and the tree line by the summer's warmth (the further from
+the equator, the more the seasons swing).</li>
+<li><b>Its biomes, quickly</b>: a few flat tones by warmth and rain: ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and snow up its mountains.</li>
+<li><b>Its ground everywhere</b> (<code>land.ts</code> <code>farHeight</code>, <code>globeGlsl.ts</code> <code>highAt</code> and <code>overAt</code>: the same): the map's height, its rolling uplands and lowlands over tens of km (<code>midAt</code>: its
+coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (<code>ruggedAt</code>), its ranges' crests where its map has ranges, its hills; the gate on
+its land as it is, its own ground flat within 3.5° (TERRAIN_PLAN phase 6). The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground,
+none under its sea, as its gate's climate grows them.</li>
+<li><b>Finer levels round where one is</b> (the owner, 2026-12-09: "can we get higher resolutions, aka LOD levels? The current one would be one of the low LODs"; <code>lod.ts</code>):
+four more, each cell a quarter of the last's side (some 30, 7, 1.9 and 0.5 km), each reaching 40 of its cells round the eye, all of it within half of that, fading out
+past it, and gone from high up once its cells are smaller than a pixel. Tile by tile (64 cells a side), made in the worker as they are needed, some 20 ms each:
+each cell worked out from the whole planet's plan as the first level's are (its plates and their edges, its continents, its ranges, its volcanoes, its warmth by
+latitude and height), its noises finer as its cells are; its rain the first level's, but for its own height on the slopes the wind climbs. A tile's numbers are the
+same whichever tiles are there: the land under one's feet never changes once made, and nothing is made there (a piece of ground, its trees) until its levels are
+all there. The shaders read them by the same rule as the land's own heights (<code>globeGlsl.ts</code> mapAt). The 96 cells are kept for the whole planet, its first level.
+Its cost: about a quarter of a millisecond at 40 km up, nearly one at 3 km, none on the ground.</li>
+<li><b>Each step seen</b> (the owner, 2026-12-09: "a star system viewer ... so I can visualize each things that made the planet"): the star system viewer (/tools/system, src/tuner/system/) shows any
+seed's planet as it is made, its star system, its body, its plates, where they meet, its continents, its relief and volcanoes, its sea, its mountains, its warmth, its rain, its biomes, its
+gate and what its view looks at; flat or as a globe, what is under the pointer, the numbers behind each step (<code>globeMap.ts</code> <code>globeSteps</code>: what the map was made of).</li>
+<li><b>The gate placed</b> (TERRAIN_RULES section 0; place.ts <code>placeGate</code>, TERRAIN_PLAN phase 6): drawn among the places it can stand, its biome and latitude its place's, its view any way
+round; its sky turned with it (world.ts <code>faceTo</code>).</li>
+<li><b>Its cost</b> on the owner's card at 1920 x 1080: on the ground as before (1.7 ms); 2.5 ms at 3 km, 5.6 at 40 km (was 2.2 and 4.3): the map read a little aside, its uplands; 144 frames a second
+from 600 km.</li>
+<li><b>Not yet</b>: ranges along their belts (their crests are the same every way), rivers, lakes in hollows, dunes, craters, volcanoes drawn as cones, locked worlds' rings, the 2D scene reading
+the map; another world than the trial's.</li>
+</ul>
+<h2>What the 3D world is to become (the owner, 2026-12-09: "we'll come to that"; nothing started)</h2>
+<ul>
+<li><b>Biomes far richer</b> than today's, in 3D.</li>
+<li><b>The weather in 3D</b>, changing as the game's does.</li>
+<li><b>Clouds in 3D</b>, perhaps volumetric: the ones the game has, with their effects, drawn as volumes.</li>
+<li><b>The land streamed</b> round whoever travels, over a whole planet of several biomes, made from its seed.</li>
+</ul>
+<p><b>The room for it</b>, proposed: 60 frames a second, always, at 10 ms of the owner's card a frame at most (an RTX 4060 Ti, 1600 x 900), the rest kept for the browser and for peaks. Counted with the
+kawoosh out, close up, the dearest moment:</p>
+<table>
+<tr><th>Part</th><th>ms a frame</th></tr>
+<tr><td>What is there today, without its clouds</td><td>4</td></tr>
+<tr><td>Clouds in 3D, in place of today's 0.5</td><td>1.5</td></tr>
+<tr><td>Biomes: more plants, kinds of ground, relief</td><td>1.5</td></tr>
+<tr><td>Weather: rain, snow, fog, wet ground</td><td>1</td></tr>
+<tr><td>Finer light and contact shadows</td><td>1</td></tr>
+<tr><td>Kept free</td><td>1</td></tr>
+</table>
+<p>Streaming costs the card next to nothing: its risk is a frame held up while land is made. The trial already makes its land piece by piece (40 m, up to 270 m off), but on the page's own thread,
+2 ms a beat: to be made in a worker. Proposed first, before any of it: quality levels, so that weaker machines keep up, and a try on an ordinary laptop.</p>
+<h2>Not settled</h2>
+<ul>
+<li><b>Leaving the gate, one day</b> (the owner's plans, 2026-12-08, undecided: walking further, planets of several biomes at real latitudes and longitudes). Proposed, whatever is chosen: the ground is worked out from a
+place on the globe (latitude, longitude, then metres east and north), the gate being one such place, never from the screen.</li>
+<li>How far the new ground goes: proposed, from the viewer to where the first range begins (some 60 m), the land behind kept as it is.</li>
+<li>The trees round the gate: in phase 3, or a step of their own.</li>
+<li>What an older phone gets: fewer things, or today's ground.</li>
+</ul>
+</body></html>
