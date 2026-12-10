@@ -2,7 +2,7 @@
 // outlines its plates are drawn with.
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
-import { CORNERS, ENGINE, JUMPER, LAMPS, MAT, STRIDE, WALL, WINDSHIELD, grown, makeJumper, path } from '../src/tuner/ships/jumper.ts';
+import { CORNERS, JUMPER, LAMPS, MAT, STRIDE, WALL, WINDSHIELD, grown, halfAt, makeJumper, path } from '../src/tuner/ships/jumper.ts';
 
 const jumper = makeJumper();
 const corners = (data: Float32Array) => Array.from({ length: data.length / STRIDE }, (_, k) => data.subarray(k * STRIDE, (k + 1) * STRIDE));
@@ -34,18 +34,28 @@ describe('the puddle jumper', () => {
     expect(far).toBeLessThan(HORIZON_RADIUS - 0.5);
   });
 
-  it('is a round tube: along its middle, its skin lies on a circle as wide as it is', () => {
-    const [r, axis] = [JUMPER.wide / 2, JUMPER.tall - JUMPER.wide / 2];
+  it('is an oval tube, flat under: widest a little under half way up, 3.8 times as long as it is tall, its skin on its section all along', () => {
+    expect(JUMPER.long / JUMPER.tall).toBeCloseTo(3.8, 1);
+    expect(JUMPER.wide / JUMPER.tall).toBeCloseTo(1.46, 1);
+    expect(Math.abs(halfAt(1.22) - JUMPER.wide / 2)).toBeLessThan(0.05);
+    expect(halfAt(JUMPER.tall)).toBe(0);
+    // (The Carter Addon Pack's model, read off its blueprint: how wide it is from its middle, so high.)
+    // Each within 7 cm of our outline, which lies a plate's thickness (4 cm) inside theirs.
+    for (const [y, half] of [[0, 1.34], [0.2, 1.55], [0.61, 1.8], [0.86, 1.87], [1.51, 1.82], [1.87, 1.61], [2.18, 1.31], [2.45, 0.81]] as const) {
+      let least = Infinity;
+      for (let at = Math.max(0, y - 0.1); at <= y + 0.1; at += 0.005) least = Math.min(least, Math.hypot(halfAt(at) - half, at - y));
+      expect(least).toBeLessThan(0.07);
+    }
+    // The hull's own faces about its middle, over the bay sunk under it: each corner within a plate's or a groove's depth of its section.
+    const outline: [number, number][] = [];
+    for (let y = 0; y <= JUMPER.tall; y += 0.004) outline.push([halfAt(y), y]);
     let seen = 0;
     for (const c of corners(jumper.solid)) {
-      // (The hull's own faces, facing out, over the keel, between the pods' end and the nose.)
-      if (c[13] !== MAT.hull || Math.abs(c[2]!) > 0.5 || c[1]! < 0.4) continue;
-      const out = (c[0]! * c[3]! + (c[1]! - axis) * c[4]!) / Math.hypot(c[0]!, c[1]! - axis);
-      if (out < 0.98) continue;
+      if (c[13] !== MAT.hull || Math.abs(c[2]!) > 0.5 || c[1]! < 0.2 || Math.abs(c[5]!) > 0.1) continue;
       seen++;
-      // (Its plates stand a few cm proud of it.)
-      expect(Math.hypot(c[0]!, c[1]! - axis)).toBeGreaterThan(r - 0.001);
-      expect(Math.hypot(c[0]!, c[1]! - axis)).toBeLessThan(r + 0.13);
+      let least = Infinity;
+      for (const [x, y] of outline) least = Math.min(least, Math.hypot(Math.abs(c[0]!) - x, c[1]! - y));
+      expect(least).toBeLessThan(0.1);
     }
     expect(seen).toBeGreaterThan(500);
   });
@@ -63,6 +73,11 @@ describe('the puddle jumper', () => {
     const [roof, keel] = [ends(JUMPER.tall - 0.3, 9), ends(0, 0.15)];
     expect(roof.rear).toBeLessThan(keel.rear - 1);
     expect(roof.front).toBeLessThan(keel.front - 2.5);
+    // (Its nose leans further than its rear: 41.5° and 59.4° from the ground, as on the blueprint.)
+    // (The foremost corner of each band is its lowest, the rearmost its highest: so far apart in height.)
+    const lean = (rise: number, run: number) => (Math.atan2(rise, run) * 180) / Math.PI;
+    expect(Math.abs(lean(JUMPER.tall - 0.3, keel.front - roof.front) - 41.5)).toBeLessThan(1.5);
+    expect(Math.abs(lean(JUMPER.tall - 0.15, keel.rear - roof.rear) - 59.4)).toBeLessThan(1.5);
   });
 
   it('is made of whole triangles, each corner with a way it faces and a material', () => {
@@ -81,19 +96,17 @@ describe('the puddle jumper', () => {
     expect(corners(jumper.glass).every((c) => c[13] === MAT.glass)).toBe(true);
   });
 
-  it('has its windshield high on its nose, the same on both sides, and its lamps and engines inside it', () => {
+  it('has its windshield high on its nose, the same on both sides, and its lamps inside it', () => {
     const o = WINDSHIELD.outline;
     for (const [x, b] of o) expect(o.some(([x2, b2]) => Math.abs(x2 + x) < 1e-9 && Math.abs(b2 - b) < 1e-9)).toBe(true);
     const glass = corners(jumper.glass);
     expect(glass.length).toBeGreaterThan(300);
     for (const c of glass) {
-      expect(c[1]!).toBeGreaterThan(JUMPER.tall * 0.45);
-      expect(c[1]!).toBeLessThan(JUMPER.tall * 0.92);
+      expect(c[1]!).toBeGreaterThan(JUMPER.tall * 0.38);
+      expect(c[1]!).toBeLessThan(JUMPER.tall * 0.85);
       expect(c[2]!).toBeGreaterThan(0);
     }
-    for (const lamp of LAMPS) expect(Math.hypot(lamp[0], lamp[1] - (JUMPER.tall - JUMPER.wide / 2))).toBeLessThan(JUMPER.wide / 2 - 0.1);
-    expect(Math.hypot(ENGINE.x[1], ENGINE.y[0] - (JUMPER.tall - JUMPER.wide / 2))).toBeLessThan(JUMPER.wide / 2 - 0.1);
-    expect(Math.hypot(ENGINE.x[1], ENGINE.y[1] - (JUMPER.tall - JUMPER.wide / 2))).toBeLessThan(JUMPER.wide / 2 - 0.1);
+    for (const lamp of LAMPS) expect(Math.abs(lamp[0])).toBeLessThan(halfAt(lamp[1]) - 0.1);
   });
 
   it('holds in a sphere', () => {

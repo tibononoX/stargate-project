@@ -6,7 +6,7 @@
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
-import { CORNERS, ENGINE, LAMPS, MAT, SPLIT, STRIDE, WINDSHIELD, type Jumper } from './jumper.ts';
+import { CORNERS, LAMPS, MAT, SPLIT, STRIDE, WINDSHIELD, type Jumper } from './jumper.ts';
 
 type V3 = readonly [number, number, number];
 type Part = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number };
@@ -146,14 +146,6 @@ void main() {
   if (mat == ${MAT.cabin} || mat == ${MAT.seat} || mat == ${MAT.floor}) { o = vec4(pow(within(col, n), vec3(0.9)), 1.0); return; }
   if (mat == ${MAT.lamp}) { o = vec4(col * (0.22 + 0.95 * u_power), 1.0); return; }
   if (mat == ${MAT.beacon}) { o = vec4(col * (0.25 + 0.9 * u_drive), 1.0); return; }
-  if (mat == ${MAT.engine}) {
-    // An engine's face: panes of light behind bars.
-    vec2 g = vec2((abs(v_at.x) - ${f(ENGINE.x[0])}) / ${f((ENGINE.x[1] - ENGINE.x[0]) / 2)}, (v_at.y - ${f(ENGINE.y[0])}) / ${f((ENGINE.y[1] - ENGINE.y[0]) / 3)});
-    vec2 f = abs(fract(g) - 0.5);
-    float pane = smoothstep(0.46, 0.4, max(f.x, f.y));
-    vec3 dark = paint(vec3(0.2, 0.21, 0.2), n, 0.0);
-    o = vec4(mix(dark, mix(paint(vec3(0.36, 0.4, 0.43), n, 1.0), col * 1.05, u_drive), pane), 1.0); return;
-  }
   if (mat != ${MAT.gap}) col = edged(col);
   if (mat == ${MAT.bezel} && v_how.y > -0.5) {
     // The window's frame: a row of small tiles set in it all round, each its own length and lean, a few missing. Where it is on the
