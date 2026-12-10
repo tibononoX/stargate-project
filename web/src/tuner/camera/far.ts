@@ -100,7 +100,7 @@ export class FarLand {
 export const TILE = 300;
 /** How far the trees stand one by one, m. */
 export const TREES_TO = 2100;
-/** A tile's far trees: where, how big, their turn, how light (as land.ts THING); fewer, bigger clumps the farther they begin. */
+/** A tile's far trees: where, how big, their turn (a fir's 100 more), how light (as land.ts THING); fewer, bigger clumps the farther they begin. */
 export function treesOf(tx: number, tz: number): Float32Array {
   const random = seededRandom(Math.abs(Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) % 2147483647, 2);
   const out: number[] = [];
@@ -112,7 +112,8 @@ export function treesOf(tx: number, tz: number): Float32Array {
     const y = heightAt(x, z);
     // (None where its climate grows none: as the near land has them, land.ts woodyAt.)
     if (y < limits.sea + 1 || random() > woodyAt(y)) continue;
-    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28, 0.8 + 0.36 * random());
+    // (A fir's turn 100 more: the forest's trees tell them so, forest.ts farPlantedOf.)
+    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
   }
   return new Float32Array(out);
 }

@@ -139,7 +139,8 @@ water at one's feet: from TERRAIN_RULES 3.8 to 3.11. Waits on: the owner's OK, p
 ### Render tricks for the 3D world (the owner, 2026-12-10: "keep a markdown for potential optimizations")
 What big games do to draw a frame, and what Play in 3D could take from it: docs/RENDER_TRICKS.md. First for the forest:
 the trees' levels of detail (octahedral impostors far off), their leaves' cut-out in the shadow maps, alpha to coverage, baked ambient occlusion, a
-render scale for weak cards. Waits on: the trees going into Play in 3D (claude/forest-trees: they are in the model viewer).
+render scale for weak cards. The trees' levels and impostors are done and stand in Play in 3D's forest (claude/forest-trees); the
+rest waits.
 
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:

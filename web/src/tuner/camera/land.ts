@@ -147,8 +147,12 @@ export const KAWOOSH = (() => {
   const most = roomiest(VORTEX_DEFAULTS);
   return { wide: Math.max(GATE_ROOM, most.head + most.lean), long: most.length + most.lean };
 })();
-const inKawoosh = (x: number, z: number, room: number) => Math.abs(x) < KAWOOSH.wide + room && z > -room && z < KAWOOSH.long + room;
-const clear = (x: number, z: number, room: number) => Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !inKawoosh(x, z, room);
+/** And 2 m more all round: in front of the gate always clear (the owner's, 2026-12-10). */
+export const KAWOOSH_MARGIN = 2;
+/** Whether something reaching so far round it (m) would stand in front of the gate, where the kawoosh comes out, or within its margin. */
+export const inKawoosh = (x: number, z: number, room: number) => Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + room && z > -room && z < KAWOOSH.long + KAWOOSH_MARGIN + room;
+/** Whether a thing so wide (its room, m) keeps clear of the gate, the DHD and where the kawoosh comes out. */
+export const clear = (x: number, z: number, room: number) => Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !inKawoosh(x, z, room);
 
 export function pieceAt(px: number, pz: number): Piece {
   const [x0, z0] = [px * PIECE, pz * PIECE];

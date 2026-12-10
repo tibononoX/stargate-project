@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
 import { planet } from '../src/tuner/camera/globe.ts';
 import { aside, cellOf, globeMap, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
-import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
+import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
 import { BY_WATER, dangersOf, drawnOf, drawPlace, gameBiome, KIND, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
 
@@ -147,9 +147,9 @@ describe("the trial's land round its gate", () => {
               expect(Math.hypot(t[i]! + 4.1, t[i + 2]! - 4.6)).toBeGreaterThan(1.5 + 1.5);
             }
           }
-          // Nothing where its kawoosh comes out.
+          // Nothing where its kawoosh comes out, nor within 2 m of it (the owner's, 2026-12-10).
           for (const t of Object.values(piece.things))
-            for (let i = 0; i < t.length; i += 6) expect(Math.abs(t[i]!) < KAWOOSH.wide && t[i + 2]! > 0 && t[i + 2]! < KAWOOSH.long, `${t[i]}, ${t[i + 2]}`).toBe(false);
+            for (let i = 0; i < t.length; i += 6) expect(Math.abs(t[i]!) < KAWOOSH.wide + KAWOOSH_MARGIN && t[i + 2]! > 0 && t[i + 2]! < KAWOOSH.long + KAWOOSH_MARGIN, `${t[i]}, ${t[i + 2]}`).toBe(false);
           for (const kind of ['fern', 'yellow', 'tuft'] as const) small += piece.things[kind].length / 6;
         }
       return { count, small };

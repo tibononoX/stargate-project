@@ -138,8 +138,9 @@ so they sit among the rest; their shadows from the picture nearest the sun. With
 cards in seven): oak 19,392 / 6,200 / 2 triangles, beech 12,804 / 4,290 / 2, birch 9,224 / 3,398 / 2, spruce 4,850 / 2,118 / 2 (every
 limb and bough that holds leaves kept at the middle level, as a tube of fewer sides: none float). The
 levels fade into each other by a dither fixed on the screen, the one going and the one coming sharing the pixels (glTrees.ts
-`levelsAt`: in full to 27 m, fading to 33; the middle level to 64, fading to 76; then the impostor). Still to do: smaller pictures
-for the farthest, and Play in 3D.
+`levelsAt`: in full to 27 m, fading to 33; the middle level to 64, fading to 76; then the impostor). In Play in 3D's forest too (camera/forest.ts): its pieces' trees at
+the three levels, the far woods' trees as impostors, the four impostors one layer each of two texture arrays. Still to do: smaller pictures
+for the farthest.
 
 Not from the video. A tree baked once into pictures of itself seen from many directions, then drawn far off as one quad
 turned to the eye, its picture the one baked from nearest the eye's direction. **Octahedral**: the directions are laid

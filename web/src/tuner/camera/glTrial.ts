@@ -24,6 +24,8 @@ import { PIECE, THING, groundOfPiece, pieceAt, type Piece } from './land.ts';
 import type { LandLight } from './light.ts';
 import { heldTo } from './pieces.ts';
 import { KINDS, TALL, farMesh, thingMesh, type Kind } from './things.ts';
+import { Forest, PLANT, TREE_KINDS, TRUNK, farPlantedOf, plantedOf } from './forest.ts';
+import { TREE_NAMES } from '../trees/make.ts';
 import { TURF_GLSL, Turf, grassVs } from './turf.ts';
 
 type V3 = readonly [number, number, number];
@@ -486,7 +488,7 @@ function shared(mesh: Float32Array): { corners: Float32Array; triangles: Uint16A
 
 type Ball = { x: number; y: number; z: number; r: number };
 /** A piece of land, and the ball that holds its ground and its trees. */
-type Held = Ball & { piece: Piece; ground: Solid };
+type Held = Ball & { key: string; piece: Piece; ground: Solid };
 /** When the eye is close to things, the depth is in two halves: what is within this, m, and what is beyond that. */
 const HALVES = [42, 40] as const;
 const SMALLS: readonly Kind[] = KINDS.filter((k) => !TALL.includes(k) && k !== 'log' && k !== 'stump');
@@ -543,6 +545,8 @@ export class TrialRenderer {
   /** The far land: being made, as it is drawn, where round, how far; the map's levels it was made from (lod.ts `version`), whether they have changed since. */
   private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null; span: Span; version: number; stale: boolean };
   private tiles = new Map<string, Ball & { places: WebGLBuffer; count: number }>();
+  /** The forest's trees (forest.ts): once they are grown, they stand for the firs and the leafy trees. */
+  private forest: Forest;
   private farTrees: readonly Solid[];
 
   constructor(canvas: HTMLCanvasElement) {
@@ -591,6 +595,12 @@ export class TrialRenderer {
     this.depth = Object.fromEntries(shades.map(([k, p]) => [k, ready(gl, p)])) as typeof this.depth;
     this.sky = new Sky360(gl, program);
     this.gate = new GateWorld(gl, ([v, f]) => program(gl, v, f));
+    this.forest = new Forest(gl, (v, f) => program(gl, v, f));
+  }
+
+  /** The kinds the trial draws itself: the trees' too until the forest stands. */
+  private own(kinds: readonly Kind[]): readonly Kind[] {
+    return this.forest.ready ? kinds.filter((k) => !TREE_KINDS.includes(k)) : kinds;
   }
 
   private shadowMap(size: number): Shadow {
@@ -694,6 +704,7 @@ export class TrialRenderer {
       gl.bindBuffer(gl.ARRAY_BUFFER, places);
       gl.bufferData(gl.ARRAY_BUFFER, trees, gl.STATIC_DRAW);
       this.tiles.set(`${tx},${tz}`, { ...ballOf(trees, THING, (tx + 0.5) * TILE, (tz + 0.5) * TILE, TILE), places, count: trees.length / THING });
+      this.forest.hold(`tile ${tx},${tz}`, farPlantedOf(trees));
     }
     if (this.tiles.size > wanted.length + 40) {
       const keep = new Set(wanted.map((w) => w.join()));
@@ -701,6 +712,7 @@ export class TrialRenderer {
         if (keep.has(key)) continue;
         gl.deleteBuffer(tile.places);
         this.tiles.delete(key);
+        this.forest.letGo((k) => k !== `tile ${key}`);
       }
     }
   }
@@ -727,7 +739,8 @@ export class TrialRenderer {
       made++;
       const piece = pieceAt(px, pz);
       const { corners, triangles } = groundOfPiece(piece);
-      this.pieces.set(key, { ...ballOf(corners, 6, piece.x + PIECE / 2, piece.z + PIECE / 2, PIECE), piece, ground: this.solid(corners, 6, triangles) });
+      this.pieces.set(key, { ...ballOf(corners, 6, piece.x + PIECE / 2, piece.z + PIECE / 2, PIECE), key, piece, ground: this.solid(corners, 6, triangles) });
+      this.forest.hold(key, plantedOf(piece.things));
     }
     this.begun = true;
     this.close = wanted.slice(0, 60).every((w) => this.pieces.has(w.join()));
@@ -740,6 +753,7 @@ export class TrialRenderer {
         this.pieces.delete(key);
         made++;
       }
+      this.forest.letGo((k) => k.startsWith('tile') || this.pieces.has(k));
     }
     if (made) this.changes++;
     const off = (p: Held) => Math.hypot(p.x - v.eye.x, p.z - v.eye.z);
@@ -775,13 +789,20 @@ export class TrialRenderer {
   /** The trunks and rocks near a place, to bump into: where, how wide. */
   near(x: number, z: number): { x: number; z: number; r: number }[] {
     const out: { x: number; z: number; r: number }[] = [];
-    for (const { piece } of this.pieces.values()) {
+    const ready = this.forest.ready;
+    for (const { key, piece } of this.pieces.values()) {
       if (Math.abs(piece.x + PIECE / 2 - x) > PIECE / 2 + 3 || Math.abs(piece.z + PIECE / 2 - z) > PIECE / 2 + 3) continue;
       for (const kind of ['fir', 'fir2', 'tree', 'tree2', 'rock', 'rock2', 'stump'] as const) {
+        // (The forest's trees, those it kept, by their own trunks.)
+        if (ready && TREE_KINDS.includes(kind)) continue;
         const l = piece.things[kind];
         for (let i = 0; i < l.length; i += THING)
           if (Math.hypot(l[i]! - x, l[i + 2]! - z) < 3 && (!kind.startsWith('rock') || l[i + 3]! > 0.5)) out.push({ x: l[i]!, z: l[i + 2]!, r: (kind === 'rock' ? 0.5 : kind === 'rock2' ? 0.36 : kind === 'stump' ? 0.4 : 0.032) * l[i + 3]! });
       }
+      const trees = ready ? this.forest.placesOf(key) : undefined;
+      if (trees)
+        for (let i = 0; i < trees.length; i += PLANT)
+          if (Math.hypot(trees[i]! - x, trees[i + 2]! - z) < 3) out.push({ x: trees[i]!, z: trees[i + 2]!, r: TRUNK[TREE_NAMES[trees[i + 6]!]!] * trees[i + 3]! });
     }
     return out;
   }
@@ -871,14 +892,15 @@ export class TrialRenderer {
     this.fill(full, KINDS, shown.filter(isNear));
     // (The small ones that are gone by there: not drawn at all.)
     const small = this.upTo(full, eye, SMALL);
-    for (const kind of KINDS) {
+    for (const kind of this.own(KINDS)) {
       gl.uniform1f(things.u_small!, SMALLS.includes(kind) ? SMALL : 0);
       if (SMALLS.includes(kind)) this.some(full, kind, small);
       else this.many(full[kind]);
     }
     gl.uniform1f(things.u_small!, 0);
     this.fill(rough, TALL, shown.filter((p) => !isNear(p)));
-    for (const kind of TALL) this.many(rough[kind]);
+    for (const kind of this.own(TALL)) this.many(rough[kind]);
+    this.forest.draw(see, [eye.x, eye.y, eye.z], shown.map((p) => p.key), []);
     this.use(this.main.grass, see);
     this.turf.draw(within, beyond);
     this.use(this.main.ground, see);
@@ -890,6 +912,11 @@ export class TrialRenderer {
 
   private farWoods(see: readonly number[], v: TrialView, isIn: (p: Ball) => boolean, off: (p: Ball) => number) {
     const gl = this.gl;
+    if (this.forest.ready) {
+      const tiles = [...this.tiles.entries()].filter(([, t]) => isIn(t) && Math.hypot(t.x - v.who.x, t.z - v.who.z) + t.r > 225).sort((a, b) => off(a[1]) - off(b[1]));
+      this.forest.draw(see, [v.eye.x, v.eye.y, v.eye.z], [], tiles.map(([key]) => `tile ${key}`));
+      return;
+    }
     this.use(this.main.farTree, see);
     // (None nearer than 225 m: the near ones stand there.)
     for (const tile of [...this.tiles.values()].filter((t) => isIn(t) && Math.hypot(t.x - v.who.x, t.z - v.who.z) + t.r > 225).sort((a, b) => off(a) - off(b))) {
@@ -966,14 +993,16 @@ export class TrialRenderer {
       s1.see = seenBy(near, reach + spare, SHADOWS, 150);
       into(s1, SHADOWS);
       if (shines) {
-        this.fill(this.casts, CASTS, this.sorted.filter((p) => casts(p, near, reach + spare, 150)));
+        const casting = this.sorted.filter((p) => casts(p, near, reach + spare, 150));
+        this.fill(this.casts, CASTS, casting);
         const u = this.use(this.depth.thing, s1.see);
         gl.uniform3f(u.u_eyeAt!, v.round.x, v.round.y, v.round.z);
-        for (const kind of CASTS) {
+        for (const kind of this.own(CASTS)) {
           gl.uniform1f(u.u_small!, SMALLS.includes(kind) ? SMALL : 0);
           this.many(this.casts[kind]);
         }
         this.stones(this.depth.stone, s1.see);
+        this.forest.shade(s1.see, casting.map((p) => p.key), { at: [near[0]!, near[1]!, near[2]!], reach: reach + spare + 8 });
       }
     }
     const far = Math.max(FAR_REACH, reach * 1.5);
@@ -985,10 +1014,12 @@ export class TrialRenderer {
       s2.see = seenBy(round, far, FAR_SHADOWS, 420);
       into(s2, FAR_SHADOWS);
       if (shines) {
-        this.fill(this.casts2, TALL, this.sorted.filter((p) => casts(p, round, far, 420)));
+        const casting = this.sorted.filter((p) => casts(p, round, far, 420));
+        this.fill(this.casts2, TALL, casting);
         const u = this.use(this.depth.thing, s2.see);
         gl.uniform1f(u.u_small!, 0);
-        for (const kind of TALL) this.many(this.casts2[kind]);
+        for (const kind of this.own(TALL)) this.many(this.casts2[kind]);
+        this.forest.shade(s2.see, casting.map((p) => p.key), null);
       }
     }
     s3.see = seenBy([v.who.x, v.who.y + 1, v.who.z], OWN_REACH, OWN_SHADOWS, OWN_DEEP);
@@ -1035,6 +1066,7 @@ export class TrialRenderer {
     const seesDisc = isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     this.gate.from([eye.x, eye.y, eye.z]);
+    this.forest.prepare();
     gl.disable(gl.BLEND);
     const back = v.light.from;
     if (!bare) this.shade(v, back);
@@ -1066,7 +1098,7 @@ export class TrialRenderer {
       u_whoAt: [v.who.x, v.who.y, v.who.z],
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
-    for (const made of [...Object.values(this.main), this.depth.grass, ...this.gate.all]) {
+    for (const made of [...Object.values(this.main), this.depth.grass, ...this.gate.all, ...this.forest.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
@@ -1133,8 +1165,8 @@ export class TrialRenderer {
       const u = this.use(this.depth.thing, one);
       gl.uniform1f(u.u_small!, 0);
       const [full, rough] = [this.things, this.rough].map((of) => this.upTo(of, eye, reach)) as [number, number];
-      for (const kind of CASTS) this.some(this.things, kind, full);
-      for (const kind of TALL) this.some(this.rough, kind, rough);
+      for (const kind of this.own(CASTS)) this.some(this.things, kind, full);
+      for (const kind of this.own(TALL)) this.some(this.rough, kind, rough);
       if (!grass) return;
       this.use(this.depth.grass, one);
       this.turf.draw(reach);
@@ -1147,6 +1179,7 @@ export class TrialRenderer {
 
   dispose() {
     this.gate.dispose();
+    this.forest.dispose();
     for (const { ground } of this.pieces.values()) {
       this.gl.deleteVertexArray(ground.vao);
       ground.buffers.forEach((b) => this.gl.deleteBuffer(b));
