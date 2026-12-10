@@ -9,13 +9,13 @@ and what the gate does in it.
 One phase at a time, each with its OK (the working rules). No new dependency: the Web Audio API is built into the
 browser, and everything is synthesised with it.
 
-**The index.** The text is in HTML files in [docs/sound-plan/](sound-plan/), one per part (the owner's rule, 2026-12-10: every .md is an index,
-CLAUDE.md): read only the part you need.
+**The index.** Its text is in [docs/sound-plan/](sound-plan/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read only the part
+you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-what-there-is-now.html](sound-plan/01-what-there-is-now.html) | What there is now · What stays · The principles · What drives the layers · The engine | 121 |
-| [02-the-layers.html](sound-plan/02-the-layers.html) | The layers · Earth · Settings · The browser · The viewer: listening to any planet · Tests · Phases | 179 |
-| [03-1-the-engine-and-the-open-air.html](sound-plan/03-1-the-engine-and-the-open-air.html) | Phases: 1. The engine and the open air | 482 |
-| [04-after-phase-6-the-sound-tester.html](sound-plan/04-after-phase-6-the-sound-tester.html) | Phases: After phase 6: the sound tester; Storm cells; Rain on water and the leaves' drops remade; Every water remade; Sounds left from the last planet; The gate's sound by the air; Every animal remade; The wind, plant by plant; Each cave its own; Under the sea, and what is in it; The characters; Hail falling in water; The SGC's keyboard clicks | 192 |
-| [05-the-violent-worlds-storms.html](sound-plan/05-the-violent-worlds-storms.html) | Phases: The violent worlds' storms; The wind's change; Squalls, and a violent storm to be afraid of; The baseline: an ordinary thunderstorm sounds as the clip does; Thunder held, as real strikes are · The owner's decisions (2026-12-05) | 88 |
+| [01-what-there-is-now.md](sound-plan/01-what-there-is-now.md) | What there is now · What stays · The principles · What drives the layers · The engine | 121 |
+| [02-the-layers.md](sound-plan/02-the-layers.md) | The layers · Earth · Settings · The browser · The viewer: listening to any planet · Tests · Phases | 179 |
+| [03-1-the-engine-and-the-open-air.md](sound-plan/03-1-the-engine-and-the-open-air.md) | Phases: 1. The engine and the open air | 482 |
+| [04-after-phase-6-the-sound-tester.md](sound-plan/04-after-phase-6-the-sound-tester.md) | Phases: After phase 6: the sound tester; Storm cells; Rain on water and the leaves' drops remade; Every water remade; Sounds left from the last planet; The gate's sound by the air; Every animal remade; The wind, plant by plant; Each cave its own; Under the sea, and what is in it; The characters; Hail falling in water; The SGC's keyboard clicks | 192 |
+| [05-the-violent-worlds-storms.md](sound-plan/05-the-violent-worlds-storms.md) | Phases: The violent worlds' storms; The wind's change; Squalls, and a violent storm to be afraid of; The baseline: an ordinary thunderstorm sounds as the clip does; Thunder held, as real strikes are · The owner's decisions (2026-12-05) | 88 |

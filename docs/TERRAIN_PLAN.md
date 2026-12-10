@@ -10,10 +10,10 @@ Every phase: data from the world's own facts (shared `geology.ts` and the map), 
 places by hash, never a running sequence; tests; the viewer shows it; its cost measured where the graphics card or the page pays; its own OK
 before the next one (the working rules).
 
-**The index.** The text is in HTML files in [docs/terrain-plan/](terrain-plan/), one per part (the owner's rule, 2026-12-10: every .md is an index,
-CLAUDE.md): read only the part you need.
+**The index.** Its text is in [docs/terrain-plan/](terrain-plan/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read only the part
+you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-phase-1-the-planet-s-history-and-tides-a.html](terrain-plan/01-phase-1-the-planet-s-history-and-tides-a.html) | Phase 1: the planet's history and tides, as data (done 2026-12-09) · Phase 2: mountain ranges' look (done 2026-12-09) · Phase 3: water's way on the first level (done 2026-12-09) · Phase 4: valleys carved (done 2026-12-09) · Phase 5: water in 3D (done 2026-12-09) · Phase 6: the gate placed on the planet as it is (done 2026-12-09) · Phase 7: rivers' and lakes' shapes (done 2026-12-09) | 156 |
-| [02-phase-7b-the-climate-map-cell-by-cell-do.html](terrain-plan/02-phase-7b-the-climate-map-cell-by-cell-do.html) | Phase 7b: the climate map, cell by cell (done 2026-12-09) · Phase 7c: volcanoes, from the research (done 2026-12-09) · Phase 8: the marks of deep time (done 2026-12-09) · Phase 9: water at one's feet · The owner's decisions (TERRAIN_RULES section 13) | 167 |
+| [01-phase-1-the-planet-s-history-and-tides-a.md](terrain-plan/01-phase-1-the-planet-s-history-and-tides-a.md) | Phase 1: the planet's history and tides, as data (done 2026-12-09) · Phase 2: mountain ranges' look (done 2026-12-09) · Phase 3: water's way on the first level (done 2026-12-09) · Phase 4: valleys carved (done 2026-12-09) · Phase 5: water in 3D (done 2026-12-09) · Phase 6: the gate placed on the planet as it is (done 2026-12-09) · Phase 7: rivers' and lakes' shapes (done 2026-12-09) | 156 |
+| [02-phase-7b-the-climate-map-cell-by-cell-do.md](terrain-plan/02-phase-7b-the-climate-map-cell-by-cell-do.md) | Phase 7b: the climate map, cell by cell (done 2026-12-09) · Phase 7c: volcanoes, from the research (done 2026-12-09) · Phase 8: the marks of deep time (done 2026-12-09) · Phase 9: water at one's feet · The owner's decisions (TERRAIN_RULES section 13) | 167 |

@@ -1,0 +1,275 @@
+# Terrain rules: sources
+
+Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section is in which file; the [S…] are in [sources.md](sources.md).
+
+## Sources
+
+- [S1] C. O'Neill and A. Lenardic, "Geological consequences of super-sized Earths", Geophysical Research Letters 34 (2007); D. Valencia, R. O'Connell and
+  D. Sasselov, "Inevitability of plate tectonics on super-Earths", ApJ Letters 670 (2007), https://arxiv.org/abs/0710.0699; J. Korenaga, "On the
+  likelihood of plate tectonics on super-Earths", ApJ Letters 725 (2010), https://iopscience.iop.org/2041-8205/725/1/L43.
+- [S2] On water inside super-Earths and plates: https://pmc.ncbi.nlm.nih.gov/articles/PMC5394257 (Phil. Trans. R. Soc. A, 2017).
+- [S3] I. Campbell and S. R. Taylor, "No water, no granites, no oceans, no continents", Geophysical Research Letters 10 (1983),
+  https://scilit.com/publications/95fd2b7221771de675743514262a0ef1.
+- [S4] Venus's resurfacing and its craters: R. Phillips et al. and G. Schaber et al., J. Geophys. Res. 97 (1992) (the Magellan crater counts).
+- [S5] J. H. Davies and D. R. Davies, "Earth's surface heat flux", Solid Earth 1 (2010).
+- [S6] Tidal heating of Io, Europa, Enceladus: Keck Institute for Space Studies, "Tidal Heating: lessons from Io and the Jovian system" (final report),
+  https://kiss.caltech.edu/final_reports/Tidal_Heating_final_report.pdf; Europa's heat flux, https://arxiv.org/pdf/2311.11718.
+- [S7] N. Cowan and D. Abbot, "Water cycling between ocean and mantle: super-Earths need not be waterworlds", ApJ 781 (2014),
+  https://arxiv.org/abs/1401.0720.
+- [S8] Earth's hypsometry: Britannica, "Ocean: major subdivisions" (land 840 m, ocean 3,688 m), https://www.britannica.com/science/ocean/Major-subdivisions-of-the-oceans;
+  https://en.wikipedia.org/wiki/Hypsometry.
+- [S9] D. Turcotte and G. Schubert, Geodynamics (Cambridge, 3rd ed. 2014): plates, isostasy, the sea floor's depth by age (after Parsons and Sclater,
+  1977), erosion.
+- [S10] Mountain height and gravity: https://www.arxiv.org/pdf/1511.04297 (h × g constant for one material, after V. Weisskopf, "Of atoms, mountains,
+  and stars", Science 187, 1975).
+- [S11] R. Hahn and P. Byrne, "A morphological and spatial analysis of volcanoes on Venus", JGR Planets (2023), https://profiles.wustl.edu/en/publications/a-morphological-and-spatial-analysis-of-volcanoes-on-venus/.
+- [S12] G. Neukum, B. Ivanov and W. Hartmann, "Cratering records in the inner solar system", Space Science Reviews 96 (2001); the chronology's formula as
+  given in https://arxiv.org/pdf/2003.03292 and compared in https://arxiv.org/pdf/2303.17736.
+- [S13] Craters filtered by air: Titan's and Venus's small-crater deficits, Mars's small impactors: https://arxiv.org/pdf/2503.22632,
+  https://arxiv.org/pdf/1407.4521; E. Kite et al. on old Mars's air from its small craters, https://www.arxiv.org/abs/1304.4043.
+- [S14] H. J. Melosh, Impact Cratering: a geologic process (Oxford, 1989), ch. 6 (https://sseh.uchicago.edu/doc/Melosh_ch_6.pdf); Britannica,
+  "Variations in craters across the solar system", https://www.britannica.com/science/meteorite-crater/Variations-in-craters-across-the-solar-system.
+- [S15] H. J. Melosh, Planetary Surface Processes (Cambridge, 2011): regolith, space weathering, wind, water and ice on every world.
+- [S16] Fluvial and glacial landforms: J. T. Hack, "Studies of longitudinal stream profiles in Virginia and Maryland", USGS Professional Paper 294-B
+  (1957); D. Benn and D. Evans, Glaciers and Glaciation (2010).
+- [S17] J. Kok et al., "The physics of wind-blown sand and dust", Reports on Progress in Physics 75 (2012), https://arxiv.org/pdf/1201.4353.
+- [S18] B. Andreotti et al., "Giant aeolian dune size determined by the average depth of the atmospheric boundary layer", Nature 457 (2009),
+  https://www.nature.com/articles/nature07787.pdf; challenged by A. Gunn et al., Nature Communications (2022), https://link.springer.com/10.1038/s41467-022-30031-1.
+- [S19] D. Williams and J. Kasting, "Habitable planets with high obliquities", Icarus 129 (1997), https://wwwuser.oats.inaf.it/exobio/climates/WilliamsKasting97.pdf;
+  https://ar5iv.arxiv.org/html/0807.4180 (obliquity and climates); the year's mean sunlight as a Legendre series: G. North, R. Cahalan and J. Coakley,
+  "Energy balance climate models", Reviews of Geophysics 19 (1981).
+- [S20] R. Pierrehumbert, Principles of Planetary Climate (Cambridge, 2010).
+- [S21] Y. Kaspi and A. Showman, "Atmospheric dynamics of terrestrial exoplanets over a wide range of orbital and atmospheric parameters", ApJ 804 (2015),
+  https://www.weizmann.ac.il/EPS/kaspi/sites/EPS.kaspi/files/publications/Kaspi-Showman-2015.pdf; A. Showman et al., "Atmospheric circulation of
+  terrestrial exoplanets", https://arxiv.org/pdf/1306.2418.
+- [S22] J. Yang, N. Cowan and D. Abbot, "Stabilizing cloud feedback dramatically expands the habitable zone of tidally locked planets", ApJ Letters 771
+  (2013), https://arxiv.org/pdf/1307.0515; the substellar continent, https://arxiv.org/pdf/1802.00378.
+- [S23] R. Whittaker, Communities and Ecosystems (1975); L. Holdridge, Life Zone Ecology (1967), https://epa-dccs.ornl.gov/documents/Holdridge_LifeZones.pdf.
+- [S24] D. Olson et al., "Terrestrial ecoregions of the world", BioScience 51 (2001); FAO, Global Forest Resources Assessment 2020.
+- [S25] Critical-taper orogens and erosion: S. Willett, "Orogeny and orography: the effects of erosion on the structure of mountain belts", JGR 104
+  (1999), https://www.tectonics.caltech.edu/meetings/journal_club/session4/Willett1999JGR.pdf; J. Stolar, G. Roe and S. Willett, "Controls on the patterns
+  of topography and erosion rate in a critical orogen", JGR (2007), https://earthweb.ess.washington.edu/roe/Web/GerardWeb/Publications_files/StolarEtal_Patterns_JGR07.pdf;
+  G. Roe, K. Whipple and J. Fletcher, "Feedbacks among climate, erosion, and tectonics in a critical wedge orogen", AJS (2008),
+  https://earthweb.ess.washington.edu/roe/Publications/RoeEtal_ClimateWedge_08.pdf.
+- [S26] N. Hovius, "Regular spacing of drainage outlets from linear mountain belts", Basin Research 8 (1996),
+  https://scilit.com/publications/610d74ad091f2730f71a993377a6af90; P. Talling et al., Basin Research 9 (1997),
+  https://wpg.forestry.oregonstate.edu/sites/default/files/seminars/1997_Tallingetal.pdf.
+- [S27] D. Egholm et al., "Glacial effects limiting mountain height", Nature 460 (2009), https://doi.org/10.1038/nature08263; its critique in
+  Quaternary Research, https://www.cambridge.org/core/journals/quaternary-research/article/glacial-and-periglacial-buzzsaws-fitting-mechanisms-to-metaphors/4828F3C917E238FD0405E6A0B9AF51CF.
+- [S28] D. Montgomery and M. Brandon, "Topographic controls on erosion rates in tectonically active mountain ranges", Earth and Planetary Science
+  Letters 201 (2002) (threshold hillslopes); D. Burbank et al., "Bedrock incision, rock uplift and threshold hillslopes in the northwestern
+  Himalayas", Nature 379 (1996).
+- [S29] J. T. Perron, J. Kirchner and W. Dietrich, "Formation of evenly spaced ridges and valleys", Nature 460 (2009),
+  https://planetarygeoscience.uchicago.edu/doc/Perron_et_al_2009.pdf.
+- [S30] The stream power law and river profiles: K. Whipple and G. Tucker, JGR 104 (1999); J. T. Perron and L. Royden, "An integral approach to
+  bedrock river profile analysis", ESPL 38 (2013); B. Gailleton et al. on the concavity index, https://esurf.copernicus.org/articles/6/505/2018/.
+- [S31] J. Baldwin, K. Whipple and G. Tucker, "Implications of the shear stress river incision model for the timescale of postorogenic decay of
+  topography", JGR 108 (2003), https://umimpact.umt.edu/en/publications/implications-of-the-shear-stress-river-incision-model-for-the-tim/; the
+  Appalachians' erosion, https://authors.library.caltech.edu/46529.
+- [S32] NASA, "Milankovitch (orbital) cycles and their role in Earth's climate",
+  https://science.nasa.gov/earth/climate-change/milankovitch-orbital-cycles-and-their-role-in-earths-climate/; C. Berends et al., "The
+  Mid-Pleistocene Transition: a review", Reviews of Geophysics (2021), https://epic.awi.de/54254/1/berends2021rg.pdf.
+- [S33] J. Laskar, F. Joutel and P. Robutel, "Stabilization of the Earth's obliquity by the Moon", Nature 361 (1993); J. Laskar et al., "Long term
+  evolution and chaotic diffusion of the insolation quantities of Mars", Icarus 170 (2004).
+- [S34] The last glacial maximum's sea level and the shelves' incised and drowned valleys: https://en.wikipedia.org/wiki/Incised_valleys;
+  https://progearthplanetsci.springeropen.com/articles/10.1186/s40645-021-00411-0; the Sunda shelf, https://eprints.whiterose.ac.uk/143288/1/wang%20et%20al_2019_sedimentology.pdf;
+  glacial rebound and raised shorelines: W. R. Peltier, "Global glacial isostasy and the surface of the ice-age Earth", Annual Review of Earth and
+  Planetary Sciences 32 (2004).
+- [S35] The Messinian salinity crisis: https://en.wikipedia.org/wiki/Messinian_salinity_crisis; Z. Gvirtzman et al., "Limited Mediterranean
+  sea-level drop during the Messinian salinity crisis inferred from the buried Nile canyon", Communications Earth & Environment (2022),
+  https://www.nature.com/articles/s43247-022-00540-4.
+- [S36] Grand Canyon's incision: USGS, "Steady incision of Grand Canyon at the million year timeframe",
+  https://pubs.usgs.gov/publication/70155928; https://pubs.usgs.gov/publication/70204800; NPS, https://home.nps.gov/grca/learn/nature/grca-geology.htm.
+- [S37] USGS, "The Missoula and Bonneville floods: a review of ice-age megafloods in the Columbia River basin",
+  https://pubs.usgs.gov/publication/70217223; https://en.wikipedia.org/wiki/Bonneville_flood.
+- [S38] L. Leopold and M. G. Wolman, "River channel patterns: braided, meandering, and straight", USGS Professional Paper 282-B (1957),
+  https://pubs.usgs.gov/pp/0282b/report.pdf; "River meanders", GSA Bulletin 71 (1960), https://pubs.usgs.gov/publication/70185557.
+- [S39] L. Leopold and T. Maddock, "The hydraulic geometry of stream channels", USGS Professional Paper 252 (1953),
+  https://pubs.usgs.gov/publication/pp252; the global fit of width and depth: K. Andreadis, G. Schumann and T. Pavelsky, "A simple global river
+  bankfull width and depth database", Water Resources Research 49 (2013).
+- [S40] M. Gibling and N. Davies, "Palaeozoic landscapes shaped by plant evolution", Nature Geoscience 5 (2012),
+  https://sseh.uchicago.edu/doc/Gibling_and_Davies_2012.pdf; its challenge, M. Lapôtre et al., Nature Reviews Earth & Environment (2022),
+  https://www.nature.com/articles/s43017-021-00249-6; https://pmc.ncbi.nlm.nih.gov/articles/PMC6575162.
+- [S41] W. Galloway, "Process framework for describing the morphologic and stratigraphic evolution of deltaic depositional systems" (1975), as
+  presented in https://geo.libretexts.org/Bookshelves/Oceanography/Coastal_Dynamics_(Bosboom_and_Stive)/02%3A_Large-scale_geographical_variation_of_coasts/2.07%3A_Process-based_classification/2.7.3%3A_Classification_of_deltas.
+- [S42] R. Horton, "Erosional development of streams and their drainage basins", GSA Bulletin 56 (1945); A. Strahler (1957); D. Tarboton, "Fractal
+  river networks, Horton's laws and Tokunaga cyclicity", Journal of Hydrology 187 (1996), https://hydrology.usu.edu/dtarb/TarbotonFractalRiverNetworksJH96.pdf;
+  Britannica, "River: drainage patterns", https://britannica.com/science/river/Drainage-patterns.
+- [S43] G. E. Hutchinson, A Treatise on Limnology, vol. 1 (1957), its lake kinds as summarised in https://web.pdx.edu/~sytsmam/limno/Limno09.2.Origins,48.1mb.pdf;
+  J. Downing et al., "The global abundance and size distribution of lakes, ponds, and impoundments", Limnology and Oceanography 51 (2006),
+  https://www.caryinstitute.org/sites/default/files/public/reprints/Downing_et_al_2006_Limnol_Ocean.pdf.
+- [S44] Endorheic basins: https://en.wikipedia.org/wiki/Endorheic_basin; a global map of them, Scientific Data (2024),
+  https://www.nature.com/articles/s41597-023-02875-9.pdf.
+- [S45] Etchplains and inselbergs: https://en.wikipedia.org/wiki/Etchplain; lateritic regolith on tropical cratons,
+  https://horizon.documentation.ird.fr/exl-doc/pleins_textes/2023-08/010088131.pdf.
+- [S46] W. Langbein and S. Schumm, "Yield of sediment in relation to mean annual precipitation", Transactions AGU 39 (1958),
+  https://pubs.usgs.gov/publication/70212510; its test with global data, https://esurf.copernicus.org/preprints/esurf-2021-7/esurf-2021-7.pdf.
+- [S47] Titan's rivers and canyons: V. Poggiali et al., "Liquid-filled canyons on Titan", GRL (2016), as reported in
+  https://www.jpl.nasa.gov/news/cassini-finds-flooded-canyons-on-titan/; Titan's fluvial and lake landscapes, https://arxiv.org/html/2502.02556v1.
+- [S48] Mars's lakes and valleys: C. Fassett and J. Head, "Valley network-fed, open-basin lakes on Mars", Icarus 198 (2008); T. Goudge et al. (2015);
+  https://en.wikipedia.org/wiki/Lakes_on_Mars; Jezero's outlet, https://knowledge.uchicago.edu/record/15248/files/Sporadic-Fluvial-Regime-of-Pliva-Vallis-the-Outlet-Valley-of-Jezero-Crater-Lake-Mars.pdf.
+- [S49] Terrain from uplift and the stream power law, in computer graphics: G. Cordonnier et al., "Large scale terrain generation from tectonic
+  uplift and fluvial erosion", Computer Graphics Forum 35 (2016), https://hal.archives-ouvertes.fr/hal-01262376; H. Schott et al., "Large-scale
+  terrain authoring through interactive erosion simulation", ACM Transactions on Graphics 42 (2023), https://h-schott.github.io/publications/uplift/publi_uplift.html.
+- [S50] R. Barnes, C. Lehman and D. Mulla, "Priority-Flood: an optimal depression-filling and watershed-labeling algorithm for digital elevation
+  models", Computers & Geosciences 62 (2014), https://arxiv.org/abs/1511.04463.
+- [S51] G. Roe, "Orographic precipitation", Annual Review of Earth and Planetary Sciences 33 (2005),
+  https://earthweb.ess.washington.edu/roe/Publications/Roe_OrogPrec_AnnRev05.pdf; rain's height in the tropics and the middle latitudes:
+  S. Gnann et al., Reviews of Geophysics (2025), https://orca.cardiff.ac.uk/175231/.
+- [S52] The carbonate-silicate thermostat and snowball Earths: P. Hoffman et al., "Snowball Earth climate dynamics and Cryogenian geology-geobiology",
+  Science Advances 3 (2017), https://pmc.ncbi.nlm.nih.gov/articles/PMC5677351; J. Walker, P. Hays and J. Kasting, "A negative feedback mechanism for
+  the long-term stabilization of Earth's surface temperature", JGR 86 (1981).
+- [S53] The Chinese Loess Plateau and its dust: https://cp.copernicus.org/articles/14/271/2018/; https://sites.ualberta.ca/~abush/ppp2003.pdf.
+- [S54] D. Montgomery and W. Dietrich, "Where do channels begin?", Nature 336 (1988); "Channel initiation and the problem of landscape scale",
+  Science 255 (1992).
+- [S55] Continentality from the year's range of warmth and the latitude: W. Gorczyński (1920s), V. Conrad and L. Pollak, Methods in Climatology (1950);
+  as discussed in https://www.erdkunde.uni-bonn.de/article/download/2172/2161/2175.
+- [S57] I. Held and A. Hou, "Nonlinear axially symmetric circulations in a nearly inviscid atmosphere", Journal of the Atmospheric Sciences 37
+  (1980); R. Caballero et al., "Axisymmetric, nearly inviscid circulations in non-condensing radiative-convective atmospheres", QJRMS (2008),
+  https://faculty.epss.ucla.edu/~mitch/Publications_files/Caballero%202008%20Axisymmetric%20nearly%20inviscid%20circulations%20in.pdf;
+  J. Mitchell and S. Hill, "Constraints from invariant subtropical vertical velocities on the scalings of Hadley cell strength and downdraft width
+  with planetary rotation rate", JAS (2021), https://shill.ccny.cuny.edu/papers/mitchell-hill_omega-gov_jas-2021.pdf.
+- [S58] R. Chemke and Y. Kaspi, "The latitudinal dependence of atmospheric jet scales and macroturbulent energy cascades", JAS (2015),
+  https://www.weizmann.ac.il/EPS/kaspi/sites/EPS.kaspi/files/publications/Chemke-Kaspi-2015b.pdf; I. Held on jets and eddy size,
+  https://www.gfdl.noaa.gov/?p=8203; A. Showman et al., https://arxiv.org/pdf/1306.2418.
+- [S59] J. Yang, G. Boué, D. Fabrycky and D. Abbot, "Strong dependence of the inner edge of the habitable zone on planetary rotation rate", ApJ
+  Letters 787 (2014), https://arxiv.org/abs/1404.4992; super-rotation on Venus and Titan: P. Read and S. Lebonnois, Annual Review of Earth and
+  Planetary Sciences 46 (2018), https://web.lmd.jussieu.fr/~sllmd/pub/REF/2018AREPS..46..175R.pdf.
+- [S60] U. Mikolajewicz et al., "The climate of a retrograde rotating Earth", Earth System Dynamics 9 (2018), https://doi.org/10.5194/esd-9-1191-2018;
+  https://eos.org/articles/reversing-earths-spin-moves-deserts-reshapes-ocean-currents.
+- [S61] I. Guendelman and Y. Kaspi, "Atmospheric dynamics on terrestrial planets with eccentric orbits", ApJ (2020), https://arxiv.org/abs/2004.14673.
+- [S62] M. Budyko and W. Sellers (1969), the ice-albedo feedback in energy balance models: G. North, "Energy balance climate models" (1981, [S19]);
+  K. Bowman (1982), https://people.tamu.edu/~k-bowman/pdf/Bowman_1982.pdf; G. Roe and M. Baker on snowball states,
+  https://earthweb.ess.washington.edu/roe/Web/GerardWeb/Publications_files/RoeBaker_snowball.pdf.
+- [S63] The day's swing and thermal inertia: N. Cowan et al., "Thermal phases of Earth-like planets", ApJ (2012), https://arxiv.org/pdf/1205.5034.
+- [S64] H. Stommel, "The westward intensification of wind-driven ocean currents", Transactions AGU 29 (1948); W. Munk (1950); Britannica,
+  "Ocean currents", https://www.britannica.com/print/article/1532838; https://en.wikipedia.org/wiki/Ocean_gyre.
+- [S65] Fog deserts over cold upwelling: the Namib's fog and its sea's warmth, Atmospheric Chemistry and Physics 26 (2026),
+  https://acp.copernicus.org/articles/26/12565/2026/.
+- [S66] R. Seager et al., "Is the Gulf Stream responsible for Europe's mild winters?", QJRMS 128 (2002),
+  https://ocp.ldeo.columbia.edu/res/div/ocp/gs/pubs/Seager_etal_QJ_2002.pdf.
+- [S67] I. Held and B. Soden, "Robust responses of the hydrological cycle to global warming", Journal of Climate 19 (2006); its numbers as reviewed in
+  https://link.springer.com/article/10.1007/s10712-012-9213-z.
+- [S68] R. Geen et al., "Monsoons, ITCZs and the concept of the global monsoon", Reviews of Geophysics (2020),
+  https://atmos.washington.edu/~david/Geen_etal_2020.pdf.
+- [S69] The rain belt's place and the energy crossing the equator: A. Donohoe et al., Journal of Climate (2013),
+  https://dspace.mit.edu/bitstream/1721.1/85073/2/Donohoe-2013-The%20relationship%20bet.pdf; https://authors.library.caltech.edu/47513.
+- [S70] Rain carried inland and recycled: R. van der Ent and H. Savenije, "Length and time scales of atmospheric moisture recycling", Atmospheric
+  Chemistry and Physics 11 (2011), https://acp.copernicus.org/articles/11/1853/2011/acp-11-1853-2011.pdf; A. Makarieva et al. (2009) on rain
+  over forests far inland, and its critics.
+- [S71] G. Hargreaves and Z. Samani, "Reference crop evapotranspiration from temperature", Applied Engineering in Agriculture 1 (1985);
+  https://dspace.uevora.pt/rdpc/bitstream/10174/7203/1/InTech-Hargreaves_and_other_reduced_set_methods_for_calculating_evapotranspiration.pdf.
+- [S72] C. Priestley and R. Taylor, "On the assessment of surface heat flux and evaporation using large-scale parameters", Monthly Weather Review 100
+  (1972).
+- [S73] UNEP, World Atlas of Desertification (1992): the aridity index's classes, https://en.wikipedia.org/wiki/Aridity_index;
+  https://cales.arizona.edu/oals/soils/surveys/legend.html.
+- [S74] W. Gray, "Global view of the origin of tropical disturbances and storms", Monthly Weather Review 96 (1968); its conditions as taught in
+  https://courses.ems.psu.edu/meteo3/book/export/html/2056.
+- [S75] W. Köppen's classes as given in Britannica, https://www.britannica.com/science/Koppen-climate-classification; M. Peel, B. Finlayson and
+  T. McMahon, "Updated world map of the Köppen-Geiger climate classification", Hydrology and Earth System Sciences 11 (2007) (the classes' shares
+  of the land); H. Beck et al., "Present and future Köppen-Geiger climate classification maps at 1-km resolution", Scientific Data 5 (2018).
+- [S76] Smithsonian Global Volcanism Program, "How many active volcanoes are there?", https://volcano.si.edu/faq/Active_Volcano_Eruption_Stats.cfm,
+  and "How is a volcano defined", https://volcano.si.edu/faq/Volcano_Definition_GVP.cfm; the share of each kind from a secondary count of its list,
+  https://volcanoatlas.vercel.app/types-of-volcanoes (to check against the list itself).
+- [S77] S.-S. Kim and P. Wessel, "New global seamount census from altimetry-derived gravity data", Geophysical Journal International (2011);
+  P. Wessel et al., "The global seamount census", Oceanography 23 (2010), https://tos.org/oceanography/article/the-global-seamount-census;
+  https://www.soest.hawaii.edu/soestwp/announce/news/more-than-19000-undersea-volcanoes-discovered/.
+- [S78] C. Newhall and S. Self, "The volcanic explosivity index (VEI)", JGR 87 (1982), https://www.osti.gov/biblio/5476675;
+  https://en.wikipedia.org/wiki/Volcanic_explosivity_index.
+- [S79] E. Syracuse and G. Abers, "Global compilation of variations in slab depth beneath arc volcanoes and implications", Geochemistry,
+  Geophysics, Geosystems 7 (2006), https://avo.alaska.edu/explore/reference/4313; P. England, R. Engdahl and W. Thatcher, "Systematic variation in
+  the depths of slabs beneath arc volcanoes", Geophysical Journal International 156 (2004), https://pubs.usgs.gov/publication/70027074.
+- [S80] N. de Bremond d'Ars, C. Jaupart and R. Sparks, "Distribution of volcanoes in active margins", JGR 100 (1995); U. ten Brink, "Volcano
+  spacing and plate rigidity", Geology 19 (1991), https://pubs.usgs.gov/publication/70190668.
+- [S81] V. Courtillot et al., "Three distinct types of hotspots in the Earth's mantle", Earth and Planetary Science Letters 205 (2003),
+  https://mantleplumes.awh.durham.ac.uk/WebDocuments/Courtillot2003.pdf.
+- [S82] USGS Hawaiian Volcano Observatory, "Evolution of Hawaiian volcanoes", https://www.usgs.gov/observatories/hvo/evolution-hawaiian-volcanoes;
+  "Volcano Watch: evolution of Hawaiian volcanoes", https://www.usgs.gov/news/volcano-watch-evolution-hawaiian-volcanoes; D. Clague and
+  G. B. Dalrymple on the chain's ages, as listed in https://en.wikipedia.org/wiki/List_of_volcanoes_in_the_Hawaiian%E2%80%93Emperor_seamount_chain.
+- [S83] Mars's volcanoes: USGS Professional Paper 1534, https://pubs.usgs.gov/pp/1534/report.pdf; the Tharsis quadrangle's map,
+  https://www.usgs.gov/data/geologic-map-tharsis-quadrangle-mars; https://volcano.oregonstate.edu/volcanic-cones-mars.
+- [S84] Monogenetic fields: USGS, "Distributed volcanic fields: patterns, products, processes and plumbing",
+  https://www.usgs.gov/publications/distributed-volcanic-fields-patterns-products-processes-and-plumbing; NPS, https://www.nps.gov/articles/000/monogenetic-volcanic-fields.htm;
+  the San Francisco field's vents and alignments, https://discovery.fiu.edu/display/etd-FI14060186; clustering, https://www.geol.umd.edu/undergraduate/paper/croll.pdf.
+- [S85] V. Courtillot and P. Renne, "On the ages of flood basalt events", Comptes Rendus Geoscience 335 (2003),
+  https://comptes-rendus.academie-sciences.fr/geoscience/articles/10.1016/S1631-0713(03)00006-3/; S. Bryan and R. Ernst, "Revised definition of
+  large igneous provinces", Earth-Science Reviews 86 (2008); https://en.wikipedia.org/wiki/Large_igneous_province.
+- [S86] J. Radebaugh et al., "Paterae on Io: a new type of volcanic caldera?", JGR 106 (2001), https://pirlwww.lpl.arizona.edu/~jani/radebaugh-pateraeio-jgr01.pdf;
+  https://en.wikipedia.org/wiki/Loki_Patera.
+- [S87] J. Head and L. Wilson, "Volcanic processes and landforms on Venus: theory, predictions, and observations", JGR 91 (1986).
+- [S88] Maars: https://en.wikipedia.org/wiki/Maar; NPS, "Maars and tuff rings", https://home.nps.gov/articles/000/maars-and-tuff-rings.htm;
+  a review of their explosions, https://www.frontiersin.org/articles/10.3389/feart.2017.00068/full.
+- [S89] Tuyas and subglacial volcanoes: https://en.wikipedia.org/wiki/Tuya; https://www.eoas.ubc.ca/~krussell/subglacial/pages/eruption_sequence.html.
+- [S90] USGS Yellowstone Volcano Observatory, "How do geysers work?", https://www.usgs.gov/observatories/yvo/news/how-do-geysers-work-knowledge-gained-two-centuries-scientific-research-and;
+  NPS, https://www.nps.gov/features/yell/ofvec/exhibits/treasures/global/index.htm.
+- [S91] Mud volcanoes: https://en.wikipedia.org/wiki/Mud_volcanoes_in_Azerbaijan; DLR, https://www.dlr.de/en/images/2020/2/active-mud-volcanoes-on-earth;
+  NASA Earth Observatory, https://science.nasa.gov/earth/earth-observatory/a-school-of-mud-volcano-islands-in-azerbaijan/.
+- [S92] C. Wood, "Morphometric analysis of cinder cone degradation", Journal of Volcanology and Geothermal Research 8 (1980),
+  https://people.wou.edu/~taylors/g407/wood_1980.pdf; the Chaîne des Puys's cones by age, https://meetings.copernicus.org/www.cosis.net/abstracts/EGU2008/05631/EGU2008-A-05631.pdf;
+  a review of the methods, https://www.frontiersin.org/articles/10.3389/feart.2025.1667680/full.
+- [S93] A. Harris and S. Rowland on lava flows, https://www.soest.hawaii.edu/GG/FACULTY/ROWLAND/pdfs/GPLW_Lavas.pdf; S. Rowland and G. Walker,
+  "Pahoehoe and aa in Hawaii: volumetric flow rate controls the lava structure", Bulletin of Volcanology 52 (1990); G. Walker, "Lengths of lava
+  flows", Phil. Trans. R. Soc. A 274 (1973).
+- [S94] L. Wilson and J. Head, "Mars: review and analysis of volcanic eruption theory and relationships to observed landforms", Reviews of
+  Geophysics 32 (1994), https://eprints.lancs.ac.uk/id/eprint/22551.
+- [S95] Volcano types, slopes and growth: Britannica, "Stratovolcanoes", https://www.britannica.com/science/volcano/Stratovolcanoes; British
+  Geological Survey, https://www.bgs.ac.uk/discovering-geology/earth-hazards/volcanoes/how-volcanoes-form/; S. Nelson, https://www2.tulane.edu/%7Esanelson/Natural_Disasters/volclandforms.pdf.
+- [S96] The wear of composite volcanoes: D. O'Hara et al., Earth Surface Dynamics 12 (2024), https://esurf.copernicus.org/articles/12/709/2024/;
+  USGS, https://www.usgs.gov/publications/long-term-erosion-dynamics-and-morphological-evolution-composite-volcanoes-insights; the Central Andes'
+  rates, https://meetingorganizer.copernicus.org/EGU2009/EGU2009-10547-1.pdf.
+- [S97] E. Galin et al., "A review of digital terrain modeling", Computer Graphics Forum 38 (2019), https://diglib.eg.org/bitstreams/ad15163c-8e98-494b-abdd-324517936c25/download;
+  S. Rajasekaran et al., "PTRM: perceived terrain realism metric", ACM Transactions on Applied Perception (2022),
+  https://www.cs.purdue.edu/cgvlab/www/resources/papers/Rajasekaran-2022-TAP-Perceived_Terrain_Realism_Metric.pdf.
+- [S98] O. Argudo et al., "Orometry-based terrain analysis and synthesis", ACM Transactions on Graphics 38 (2019),
+  https://people.cs.uct.ac.za/~jgain/wp-content/papercite-data/pdf/argudo2019.pdf.
+- [S99] Rock structure and landforms: https://www.columbia.edu/~vjd1/structure_landforms_basic.htm; https://en.wikipedia.org/wiki/Cuesta;
+  https://en.wikipedia.org/wiki/Dip_slope; cliff failure by joints, https://link.springer.com/article/10.1007/s11852-022-00907-x.
+- [S100] Aerial perspective: Britannica, https://www.britannica.com/art/aerial-perspective; https://en.wikipedia.org/wiki/Aerial_perspective; R. O'Shea
+  et al. on contrast and blur as cues of depth (1994, 1997).
+- [S101] Alpine glacial landforms: https://geo.libretexts.org/Bookshelves/Geography_(Physical)/The_Physical_Environment_(Ritter)/19%3A_Glacial_Systems/19.04%3A_Landforms_of_Alpine_Glaciation;
+  I. Evans and N. Cox's definition of a cirque as given by I. Barr and M. Spagnolo (2015), https://e-space.mmu.ac.uk/619051/1/Barr%20and%20Spagnolo%20%25282015%2529%20(1).pdf;
+  https://en.wikipedia.org/wiki/Pyramidal_peak.
+- [S102] Rock glaciers and protalus ramparts: https://en.wikipedia.org/wiki/Rock_glacier; https://en.wikipedia.org/wiki/Protalus_rampart;
+  P. Shakesby et al. (1987), https://uio.no/studier/emner/matnat/geofag/nedlagte-emner/GEG2130/h09/Reading%20list/TalusrelatedLandformsRondaneShakesbyetal87.pdf.
+- [S103] P. Föhn and R. Meister, "Distribution of snow drifts on ridge slopes: measurements and theoretical approximations", Annals of Glaciology 4
+  (1983), https://www.cambridge.org/core/journals/annals-of-glaciology/article/distribution-of-snow-drifts-on-ridge-slopes-measurements-and-theoretical-approximations/36FCDF2DA3CEDD8A782ACC7E91B7727D.
+- [S104] N. Kumari et al., "The grass is not always greener on the other side: seasonal reversal of vegetation greenness in aspect-driven
+  semiarid ecosystems", GRL (2020), https://www.usgs.gov/publications/grass-not-always-greener-other-side-seasonal-reversal-vegetation-greenness-aspect;
+  aspect and climate, https://pmc.ncbi.nlm.nih.gov/articles/PMC7536199.
+- [S105] Cold-air pools: https://en.wikipedia.org/wiki/Cold-air_pool; H. J. Andrews Forest, https://andrewsforest.oregonstate.edu/node/21275;
+  inverted vegetation in frost hollows, https://www.uvm.edu/news/gund/scientists-discover-forests-may-resist-climate-change.
+- [S106] H. Schott et al., "Terrain amplification using multi-scale erosion", ACM Transactions on Graphics 43 (2024),
+  https://h-schott.github.io/publications/mserosion/publi_mserosion.html; G. Cordonnier et al., glacial erosion in terrain generation,
+  https://www.cs.purdue.edu/homes/bbenes/papers/Cordonnier23ToG.pdf.
+- [S107] Ecotones: https://en.wikipedia.org/wiki/Ecotone; D. Peters et al., "Integrating patch and boundary dynamics to understand and predict
+  biotic transitions at multiple scales", Landscape Ecology 21 (2006), https://www.unm.edu/%7Epockman/pubs/Peters_etal_LandEcol_06.pdf;
+  P. Risser, "The status of the science examining ecotones", BioScience 45 (1995).
+- [S108] The prairie-forest border's width (Minnesota), https://experts.umn.edu/en/publications/do-vegetation-boundaries-display-smooth-or-abrupt-spatial-transit/;
+  sagebrush steppe to forest, https://eco.confex.com/eco/2013/webprogram/Paper41717.html.
+- [S109] L. Erdős et al., "The edge of two worlds: a new review and synthesis on Eurasian forest-steppes", Applied Vegetation Science 21 (2018),
+  https://ui.adsabs.harvard.edu/abs/2018AppVS..21..345E/abstract; https://en.wikipedia.org/wiki/Forest_steppe.
+- [S110] Gallery forests: https://en.wikipedia.org/wiki/Gallery_forest.
+- [S111] A. C. Staver, S. Archibald and S. Levin, "The global extent and determinants of savanna and forest as alternative biome states",
+  Science 334 (2011), https://researchspace.csir.co.za/bitstream/handle/10204/4802/Staver_2011.pdf; M. Hirota et al., "Global resilience of
+  tropical forest and savanna to critical transitions", Science 334 (2011).
+- [S112] K. Timoney et al., "The subarctic forest-tundra: the structure of a biome in a changing climate", Arctic 45 (1992),
+  https://pubs.aina.ucalgary.ca/arctic/Arctic45-1-1.pdf; S. Payette et al., https://sfu.ca/~ianh/geog315/readings/Payette.pdf;
+  https://en.wikipedia.org/wiki/Treeline.
+- [S113] M. Sankaran et al., "Determinants of woody cover in African savannas", Nature 438 (2005), https://pubs.usgs.gov/publication/70027711.
+- [S114] M. Rietkerk et al., "Self-organized patchiness and catastrophic shifts in ecosystems", Science 305 (2004),
+  https://www.math.utah.edu/~golden/resources/sarah/08_2004_rietkerk.pdf; the patterns' sizes, https://sciences.ucf.edu/biology/d4lab/wp-content/uploads/sites/23/2024/08/Rietkerk-etal-2003.pdf.
+- [S115] C. Körner, "Alpine treelines" and the treeline's warmth, https://pmc.ncbi.nlm.nih.gov/articles/PMC3535059; C. Körner and J. Paulsen,
+  "A world-wide study of high altitude treeline temperatures", Journal of Biogeography 31 (2004); the treeline's forms,
+  https://www.utupub.fi/server/api/core/bitstreams/3a9c968a-fb4b-4fb1-a843-f7bd892f5859/content.
+- [S116] Altitudinal zonation and the Massenerhebung effect: https://en.wikipedia.org/wiki/Altitudinal_zonation; P. Grubb, Nature 229 (1971),
+  https://www.nature.com/articles/229044a0.pdf.
+- [S117] Coastal dunes' zones: M. Martínez and N. Psuty (eds.), Coastal Dunes; https://academic.oup.com/book/40639/chapter/348301446;
+  JNCC, https://sac.jncc.gov.uk/habitat/H2110.
+- [S118] Forest edges: J. Chen, J. Franklin and T. Spies on edge influence in Pacific Northwest forests,
+  https://andrewsforest.oregonstate.edu/sites/default/files/lter/pubs/pdf/pub2095.pdf; C. Meeussen et al., "Structural variation of forest edges
+  across Europe", Forest Ecology and Management (2020), https://flore.unifi.it/bitstream/2158/1184882/1/Meussen%20et%20al.%20FORECO%202020.pdf.
+- [S119] Fire sizes: https://lup.lub.lu.se/record/4410814; https://sites.ualberta.ca/~flanniga/publications/2009Characterization%20of%20wildfire%20regimes%20in%20Canadian%20boreal%20terrestrial%20ecosystems.pdf.
+- [S120] J. Gain et al., "EcoBrush: interactive control of visually consistent large-scale ecosystems", Computer Graphics Forum 36 (2017),
+  https://people.cs.uct.ac.za/~Jgain/wp-content/papercite-data/pdf/gain2017.pdf; G. Cordonnier et al., "Authoring landscapes by combining
+  ecosystem and terrain erosion simulation", ACM Transactions on Graphics 36 (2017), https://hal.archives-ouvertes.fr/hal-01518967/; W. Palubicki,
+  M. Makowski et al., "Ecoclimates: climate-response modeling of vegetation", ACM Transactions on Graphics (2022), https://history.siggraph.org/?p=117929.

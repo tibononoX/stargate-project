@@ -1,6 +1,6 @@
 // The characters' sounds (lib/ambience/foley.ts: what plays; foleySounds.ts: how it is made): every ground its own, changed by
 // wet and cold, through the place as every other sound.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { ATMOSPHERE_PRESETS, deriveEnvironment, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { SURFACES, type CharacterCue } from '../src/lib/character/cues.ts';
@@ -66,15 +66,13 @@ describe('what is under the boots', () => {
   });
 });
 
-describe('docs/GROUNDS.md (its text in docs/grounds/*.html)', () => {
+describe('docs/GROUNDS.md', () => {
   it('has every ground, as loud as it is', () => {
-    const folder = new URL('../../docs/grounds/', import.meta.url);
-    const html = readdirSync(folder).filter((file) => file.endsWith('.html')).map((file) => readFileSync(new URL(file, folder), 'utf8')).join('\n');
-    const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row]) => [...row!.matchAll(/<t[dh]>([\s\S]*?)<\/t[dh]>/g)].map(([, cell]) => cell!.trim()));
+    const rows = readFileSync(new URL('../../docs/GROUNDS.md', import.meta.url), 'utf8').split(/\r?\n/).map((line) => line.split('|').map((cell) => cell.trim()));
     for (const on of MATERIALS) {
-      const row = rows.find((cells) => cells.length === 4 && cells[0] === `<code>${on}</code>`);
-      expect(row, `${on}: add it to docs/grounds/ (its table of grounds)`).toBeDefined();
-      expect(Number.parseFloat(row![3]!), on).toBe(GROUND_DB[on]);
+      const row = rows.find((cells) => cells.length === 6 && cells[1] === '`' + on + '`');
+      expect(row, `${on}: add it to docs/GROUNDS.md`).toBeDefined();
+      expect(Number.parseFloat(row![4]!), on).toBe(GROUND_DB[on]);
     }
   });
 });

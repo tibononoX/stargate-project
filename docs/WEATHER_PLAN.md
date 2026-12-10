@@ -9,11 +9,11 @@ cloud of the owner's screenshot fixed.
 One phase at a time, each with its OK (the working rules). The art style stays: flat shapes in a few tones, lit
 tops and shaded undersides, soft edges, the palette lit by the sky (`slotColors`). No new dependency.
 
-**The index.** The text is in HTML files in [docs/weather-plan/](weather-plan/), one per part (the owner's rule, 2026-12-10: every .md is an index,
-CLAUDE.md): read only the part you need.
+**The index.** Its text is in [docs/weather-plan/](weather-plan/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read only the part
+you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-what-there-is-now-and-what-it-lacks.html](weather-plan/01-what-there-is-now-and-what-it-lacks.html) | What there is now, and what it lacks · The model (pure, in packages/shared, the same for every player) · The look (web) · Phases | 137 |
-| [02-0-the-boxed-cloud-of-the-screenshot.html](weather-plan/02-0-the-boxed-cloud-of-the-screenshot.html) | Phases: 0. The boxed cloud of the screenshot | 329 |
-| [03-the-clouds-as-the-time-is-moved-by-hand.html](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.html) | Phases: The clouds as the time is moved by hand · The owner's decisions (2026-12-05) · The gusts seen in what falls (done 2026-12-07, for the owner to look at) · Squalls (done 2026-12-07, for the owner to look at) | 65 |
+| [01-what-there-is-now-and-what-it-lacks.md](weather-plan/01-what-there-is-now-and-what-it-lacks.md) | What there is now, and what it lacks · The model (pure, in packages/shared, the same for every player) · The look (web) · Phases | 137 |
+| [02-0-the-boxed-cloud-of-the-screenshot.md](weather-plan/02-0-the-boxed-cloud-of-the-screenshot.md) | Phases: 0. The boxed cloud of the screenshot | 329 |
+| [03-the-clouds-as-the-time-is-moved-by-hand.md](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) | Phases: The clouds as the time is moved by hand · The owner's decisions (2026-12-05) · The gusts seen in what falls (done 2026-12-07, for the owner to look at) · Squalls (done 2026-12-07, for the owner to look at) | 65 |

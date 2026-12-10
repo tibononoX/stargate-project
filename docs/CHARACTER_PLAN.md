@@ -9,10 +9,10 @@ phase 2); the plants and stones are to be redone, so he ignores them for now (he
 One phase at a time, each tried by the owner before the next one starts (the working rules). No new dependency: his
 figure, his gait and his drawing are our own code.
 
-**The index.** The text is in HTML files in [docs/character-plan/](character-plan/), one per part (the owner's rule, 2026-12-10: every .md is an index,
-CLAUDE.md): read only the part you need.
+**The index.** Its text is in [docs/character-plan/](character-plan/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read only the part
+you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-what-was-chosen.html](character-plan/01-what-was-chosen.html) | What was chosen · Phase 1: walk and run (done 2026-12-06, for the owner to try) · Phase 2: jump and crouch (done 2026-12-07, for the owner to try) · Phase 3: part of the scene (done 2026-12-07, for the owner to try) | 107 |
-| [02-phase-4-better-people-done-2026-12-07-fo.html](character-plan/02-phase-4-better-people-done-2026-12-07-fo.html) | Phase 4: better people (done 2026-12-07, for the owner to try) · Left out for now · Not verified yet | 142 |
+| [01-what-was-chosen.md](character-plan/01-what-was-chosen.md) | What was chosen · Phase 1: walk and run (done 2026-12-06, for the owner to try) · Phase 2: jump and crouch (done 2026-12-07, for the owner to try) · Phase 3: part of the scene (done 2026-12-07, for the owner to try) | 107 |
+| [02-phase-4-better-people-done-2026-12-07-fo.md](character-plan/02-phase-4-better-people-done-2026-12-07-fo.md) | Phase 4: better people (done 2026-12-07, for the owner to try) · Left out for now · Not verified yet | 142 |
