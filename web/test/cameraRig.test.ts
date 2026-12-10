@@ -2,10 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { padAsks } from '../src/tuner/camera/hand.ts';
 import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
-import { ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees } from '../src/tuner/camera/far.ts';
+import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees, spanFor } from '../src/tuner/camera/far.ts';
 import { lightOf } from '../src/tuner/camera/light.ts';
+import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf } from '../src/tuner/camera/detail.ts';
+import { heldTo } from '../src/tuner/camera/pieces.ts';
+import { REACH as GRASS_NEAR, ringOf } from '../src/tuner/camera/turf.ts';
 import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
-import { groundAt, groundOfPiece, heightAt, ownAt, pieceAt, PIECE } from '../src/tuner/camera/land.ts';
+import { broadOf, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, wood, WOODS, WOODS_COVER } from '../src/tuner/camera/land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, eyeFor, rigAt, rigged, shifted, speedFor, wheeled, widened, type Ask, type Rig, type Sprung, type Who } from '../src/tuner/camera/rig.ts';
 
 const WHO: Who = { x: 0, y: 0, z: 0, vx: 0, vz: 0, facing: Math.PI, sprints: false, crouches: false };
@@ -17,7 +20,112 @@ const run = (r: Rig, seconds: number, who: Partial<Who> = {}, ask: Partial<Ask> 
 };
 const start = rigAt(WHO);
 
+describe('how far the land is detailed', () => {
+  // (The owner, 2026-12-10: its sliders, detail.ts. What follows from how far its near land goes keeps each seam inside it, as it was set by hand for 270 m.)
+  it('keeps its handovers inside its near land, whatever it is set to', () => {
+    const [min, max, step] = DETAIL_RANGES.near;
+    for (let near = min; near <= max; near += step) {
+      const n = nearOf(near);
+      expect(n.sure).toBeCloseTo(near - PIECE / Math.SQRT2, 9);
+      // (The eye some metres behind whom it follows: room for it.)
+      expect(n.ground[1], String(near)).toBeLessThanOrEqual(n.sure - 6);
+      expect(n.ground[0]).toBeLessThan(n.ground[1]);
+      expect(n.trees[0]).toBeLessThan(n.sure);
+      expect(n.trees[1]).toBeGreaterThan(n.trees[0]);
+      // (Its far mesh left out within 80 m of its middle, made again 45 m on.)
+      expect(n.hidden + 80).toBeLessThanOrEqual(n.sure);
+      expect(n.under).toBeGreaterThanOrEqual(near + PIECE / Math.SQRT2 + 45);
+      expect(n.fine).toBeGreaterThan(n.under);
+    }
+    // As it was at 270 m: its ground from 130 to 235 m, its far trees from 225 to 262 m.
+    expect(nearOf(270).ground.map(Math.round)).toEqual([130, 235]);
+    expect(nearOf(270).trees).toEqual([225, 262]);
+    expect(heldTo({ x: 0, z: 0 }, 400).length).toBeGreaterThan(heldTo({ x: 0, z: 0 }).length);
+  });
+  it("keeps its finer levels' reach within what their slots hold and its first view waits for", () => {
+    const [lo, hi] = DETAIL_RANGES.levels;
+    expect(lo).toBeGreaterThanOrEqual(0.3);
+    expect(hi).toBeLessThanOrEqual(2.5);
+    expect(DETAIL_RANGES.grass[0]).toBeGreaterThan(26 - 1);
+    expect(Object.keys(DETAIL_DEFAULTS).sort()).toEqual(Object.keys(DETAIL_RANGES).sort());
+  });
+});
+
+describe('its far land from any height', () => {
+  // (docs/PLANET_TERRAIN_PLAN.md phase 0, 2026-12-10.)
+  it('keeps one span near the ground, and none with a hole under the eye where no near land is', () => {
+    expect(spanFor(0)).toBe(GROUND_SPAN);
+    expect(spanFor(50, spanFor(0))).toBe(GROUND_SPAN);
+    expect(spanFor(5000)[0]).toBeGreaterThan(FROM);
+    expect(spanFor(5000, GROUND_SPAN, true)[0]).toBe(FROM);
+    const high = spanFor(20_000);
+    expect(spanFor(21_000, high)).toBe(high);
+  });
+});
+
+describe('its grass far off', () => {
+  // (The owner, 2026-12-10: grass to 1 km. Past the near grass, rings twice as far out each, of cells twice as big: as many cells to each, the same cost.)
+  it('has as many cells in each ring, each ring where the last ends', () => {
+    const cells = (r: number) => {
+      const { inner, outer, cell } = ringOf(r);
+      return (Math.PI * (outer ** 2 - inner ** 2)) / cell ** 2;
+    };
+    expect(ringOf(0).inner).toBe(GRASS_NEAR);
+    for (let r = 1; r < 6; r++) {
+      expect(ringOf(r).inner).toBe(ringOf(r - 1).outer);
+      expect(cells(r)).toBeCloseTo(cells(0), 6);
+      expect(ringOf(r).wider).toBe(2 * ringOf(r - 1).wider);
+    }
+    // (To 1 km, the most it may be set to: five rings.)
+    expect(ringOf(4).outer).toBeGreaterThanOrEqual(DETAIL_RANGES.grass[1]);
+  });
+});
+
+describe("the trial's woods", () => {
+  // (The owner, 2026-12-10: the levels' seams. One pattern from space to the gate: what the far land and the planet draw where the groves are too small
+  // to see is how much of the land they cover, turf.ts woodsAt.)
+  const places = Array.from({ length: 60_000 }, (_, i) => [((i * 7919) % 60_000) * 3.7 - 1e5, ((i * 104_729) % 60_000) * 2.9 - 9e4] as const);
+  const smooth = (a: number, b: number, v: number) => {
+    const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  it('covers as much of the land, seen close or from afar', () => {
+    const [a, b] = WOODS_COVER.map(Number) as [number, number];
+    let [close, far] = [0, 0];
+    for (const [x, z] of places) {
+      close += wood(x, z);
+      far += 1 - smooth(a, b, WOODS.at - WOODS.steep * (broadOf(x, z) - WOODS.over));
+    }
+    expect(close / places.length).toBeCloseTo(far / places.length, 1);
+    expect(far / places.length).toBeCloseTo(WOODS.mean, 1);
+  });
+  it("is where its country is wooded: half of it where it is at the far land's old edge, all of it well in, none well out", () => {
+    const share = (lo: number, hi: number) => {
+      const at = places.filter(([x, z]) => broadOf(x, z) > lo && broadOf(x, z) < hi);
+      return at.reduce((s, [x, z]) => s + wood(x, z), 0) / at.length;
+    };
+    expect(share(WOODS.over - 0.01, WOODS.over + 0.01)).toBeCloseTo(0.5, 1);
+    expect(share(0.6, 1)).toBeGreaterThan(0.95);
+    expect(share(0, 0.25)).toBeLessThan(0.05);
+  });
+  it('measures how much its groves cover by their threshold', () => {
+    const [a, b] = WOODS_COVER.map(Number) as [number, number];
+    const close = places.map(([x, z]) => noise(x / 38, z / 38, 5) * 0.75 + noise(x / 15, z / 15, 6) * 0.25);
+    for (const t of [0.3, 0.4, 0.5, 0.6, 0.7]) expect(close.filter((c) => c > t).length / close.length, String(t)).toBeCloseTo(1 - smooth(a, b, t), 1);
+  });
+});
+
 describe('the free camera', () => {
+  it('looks where the mouse turns it at once through their eyes, softly otherwise', () => {
+    // (The owner, 2026-12-10: "When in 1st person, remove the smoothing on mouse view to make it snappier".)
+    const drag = { x: 120, y: -40 };
+    const eyes = rigged(run(start, 1, {}, { view: 'eyes' }), RIG_DEFAULTS, WHO, { ...ASK, view: 'eyes', drag }, flat, 1 / 60);
+    expect(eyes.yaw).toBe(eyes.yawTo);
+    expect(eyes.pitch).toBe(eyes.pitchTo);
+    const behind = rigged(run(start, 1), RIG_DEFAULTS, WHO, { ...ASK, drag }, flat, 1 / 60);
+    expect(Math.abs(behind.yaw - behind.yawTo)).toBeGreaterThan(0.01);
+  });
+
   it('stands behind whoever walks, where they leave it while they stand still', () => {
     const eye = eyeFor(run(start, 3), RIG_DEFAULTS, flat);
     expect(eye.x).toBeCloseTo(0);

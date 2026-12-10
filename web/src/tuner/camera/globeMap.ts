@@ -9,10 +9,10 @@ import { chordsOf, leaving, piecesNear, reliefOf, riverIn, SWAY, widthOf, stream
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
 import { ANASTOMOSING, BRAIDED, districtLake, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
 import { bigVolcanoes, riseOf, roughOf, smallVolcanoes, type SmallFacts, type Volcano } from './volcanoes.ts';
-import { climateOf, KOPPEN, windFrom, zonalOf, type Climate } from './climate.ts';
+import { climateOf, KOPPEN, tropicsOf, windFrom, zonalOf, type Climate } from './climate.ts';
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
-import { continentShare, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, surfaceTemperature, tidesOf, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
+import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, surfaceTemperature, tidalHeat, tidesOf, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
@@ -69,9 +69,12 @@ const RAD = Math.PI / 180;
 
 /** A direction from a face and its place on it (s, t from 0 to 1), as WebGL lays out a cube map's faces (+x, -x, +y, -y, +z, -z). */
 export function faceWay(face: number, s: number, t: number): V3 {
+  return unit(facePoint(face, s, t));
+}
+/** The same on the cube itself, not brought onto the sphere: straight lines of the face stay straight (the planet terrain's patches, terrain.ts). */
+export function facePoint(face: number, s: number, t: number): V3 {
   const [a, b] = [2 * s - 1, 2 * t - 1];
-  const v = ([[1, -b, -a], [-1, -b, a], [a, 1, b], [a, -1, -b], [a, -b, 1], [-a, -b, -1]] as const)[face]!;
-  return unit(v);
+  return ([[1, -b, -a], [-1, -b, a], [a, 1, b], [a, -1, -b], [a, -b, 1], [-a, -b, -1]] as const)[face]!.slice() as unknown as V3;
 }
 /** And back: which face, where on it. */
 export function wayFace(d: V3): [face: number, s: number, t: number] {
@@ -456,9 +459,20 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     const a = 2 * Math.PI * r();
     return [Math.sqrt(1 - z * z) * Math.cos(a), z, Math.sqrt(1 - z * z) * Math.sin(a)];
   };
-  // Its plates: as many big ones as its size makes (Earth's 7), as many small ones, each turning its own way.
+  // Its plates: as many big ones as its size makes (Earth's 7), as many small ones, each turning its own way. Their count, centres and weights on
+  // stream 2002, each one's pole of motion and how fast it turns on 2003 (TERRAIN_RULES section 8, the owner's word, 2026-12-10): a draw added to
+  // one never moves the other.
+  const poles = seededRandom(seed, 2003);
   const majors = Math.min(16, Math.max(3, Math.round(7 * body.radius ** 2 * (0.7 + 0.7 * random()))));
-  const list: Plate[] = Array.from({ length: plates ? majors * 2 : 0 }, (_, i) => ({ at: sphere(random), weight: i < majors ? 0.18 + 0.12 * random() : 0, spin: sphere(random).map((c) => c * (0.5 + random())) as unknown as V3, continent: false }));
+  const list: Plate[] = Array.from({ length: plates ? majors * 2 : 0 }, (_, i) => {
+    const at = sphere(random);
+    const weight = i < majors ? 0.18 + 0.12 * random() : 0;
+    // (One speed a plate: its pole scaled whole. Each of its three numbers was scaled by a draw of its own before, which turned it off its pole.)
+    const pole = sphere(poles);
+    const speed = 0.5 + poles();
+    const spin = pole.map((c) => c * speed) as unknown as V3;
+    return { at, weight, spin, continent: false };
+  });
   const n = size * size * 6;
   const ways: V3[] = new Array(n);
   const areas = new Float32Array(n);
@@ -495,8 +509,9 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     list[k]!.continent = true;
     carried += owned[k]! / all;
   }
-  // Its big volcanoes (volcanoes.ts): by its regime, its size and its heat (geology.ts innerHeat, Earth's 1), on its plates as they move.
-  const heat = innerHeat(body.gravity, age, 0) / 0.09;
+  // Its big volcanoes (volcanoes.ts): by its regime, its size and its heat (geology.ts innerHeat, Earth's 1: its rock's own and, on a giant's moon,
+  // its tides', TERRAIN_RULES 2.2's Q), on its plates as they move.
+  const heat = innerHeat(body.gravity, age, tidalHeat(env, seed)) / EARTH_HEAT;
   const under: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
   const volcanoes = bigVolcanoes({
     seed,
@@ -649,7 +664,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   // Its climate cell by cell (climate.ts, TERRAIN_RULES 4.7): the edge of the tropics' cell by its spin and its size (Earth's 30 degrees); its seasons
   // by its sunlight, its windward sea and its currents; its rain in belts by its jets, following the sun, carried from its windward sea, lost over its
   // land and its ranges, more up the slopes its wind climbs.
-  const tropics = Math.min(75, Math.max(12, (30 * Math.sqrt(body.dayHours / 24)) / Math.sqrt(body.radius)));
+  const tropics = tropicsOf(body.dayHours, body.radius);
   const above = Float32Array.from(raw, (v) => v - level);
   const heights = new Float32Array(n * CHANNELS);
   for (let c = 0; c < n; c++) heights[c * CHANNELS] = above[c]!;

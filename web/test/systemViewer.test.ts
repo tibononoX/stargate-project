@@ -1,5 +1,5 @@
 // The star system viewer (src/tuner/system/): a seed's planet step by step, as the game and the 3D planet make it.
-import { seededPlanet, starSystem } from '@stargate/shared';
+import { EARTH_HEAT, innerHeat, seededPlanet, starSystem, tidalHeat } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, globeMap, globeSteps } from '../src/tuner/camera/globeMap.ts';
 import { paint, Painter, pixelOf, wayAt, type View } from '../src/tuner/system/draw.ts';
@@ -84,6 +84,17 @@ describe('the star system viewer', () => {
     // The same rain: a desert in the heat, woods in the cool (Köppen's dry edge, 20 mm a degree).
     expect(biomeAt(300, 25, 0.3, [3, 0.14, 0.2, 0.3])).toBe('desert');
     expect(biomeAt(300, 0, 0.3, [12, 0.14, 0.3, 0.3])).toBe('woods');
+  });
+
+  it('tells its inner heat as its map counts its volcanoes by: a giant’s moon’s tides in it', () => {
+    // (Seed 114: a living moon with plates, kneaded by its giant; the plates' own seed has no giant.)
+    const moon = madeOf(114, 16);
+    const row = rowsOf(moon, 'plates').find((r) => r.label === 'Its inner heat')!;
+    const heat = (tides: number) => innerHeat(moon.body.gravity, moon.system.star.age, tides) / EARTH_HEAT;
+    expect(row.value).toContain(`× ${heat(tidalHeat(moon.env, 114)).toFixed(2)} Earth’s`);
+    expect(row.value).toContain('its giant’s tides');
+    expect(heat(tidalHeat(moon.env, 114))).toBeGreaterThan(heat(0) + 1);
+    expect(rowsOf(madeOf(PLATES, 16), 'plates').find((r) => r.label === 'Its inner heat')!.value).not.toContain('tides');
   });
 
   it('puts every step in words and colours', () => {

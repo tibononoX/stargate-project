@@ -1,7 +1,7 @@
 // A planet's map (src/tuner/camera/globeMap.ts, docs/TERRAIN_RULES.md): its plates, seas and climates from its own data, still; the gate placed on it.
 import { describe, expect, it } from 'vitest';
-import { seededPlanet, starSystem } from '@stargate/shared';
-import { CHANNELS, faceWay, globeMap, mapAt, onMap, toMap, wayFace, type GlobeMap, type V3 } from '../src/tuner/camera/globeMap.ts';
+import { seededPlanet, seededRandom, starSystem } from '@stargate/shared';
+import { CHANNELS, faceWay, globeMap, globeSteps, mapAt, onMap, toMap, wayFace, type GlobeMap, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { dangersOf, drawnOf, placeGate } from '../src/tuner/camera/place.ts';
 
 const maps = new Map<number, GlobeMap>();
@@ -22,6 +22,30 @@ describe('a planet’s map', () => {
         const [face, s2, t2] = wayFace(faceWay(f, s!, t!));
         expect([face, s2, t2].map((v) => Number(v.toFixed(6)))).toEqual([f, s, t]);
       }
+  });
+
+  it('draws its plates’ count, centres and weights on stream 2002, each one’s pole of motion on 2003: a draw added to one never moves the other', () => {
+    const seed = 3000;
+    const env = seededPlanet(seed);
+    const system = starSystem(env, seed);
+    const { steps } = globeSteps(env, seed, system.planet, system.star.age, 16);
+    const [centres, poles] = [seededRandom(seed, 2002), seededRandom(seed, 2003)];
+    const sphere = (r: () => number) => {
+      const z = 2 * r() - 1;
+      const a = 2 * Math.PI * r();
+      return [Math.sqrt(1 - z * z) * Math.cos(a), z, Math.sqrt(1 - z * z) * Math.sin(a)];
+    };
+    // (Stream 2002's first draw is its land's noise's salt, geology.ts globeLand; its second the plates' count.)
+    centres();
+    const majors = Math.min(16, Math.max(3, Math.round(7 * system.planet.radius ** 2 * (0.7 + 0.7 * centres()))));
+    expect(steps.plates).toHaveLength(2 * majors);
+    steps.plates.forEach((p, i) => {
+      expect(p.at).toEqual(sphere(centres));
+      if (i < majors) centres();
+      const pole = sphere(poles);
+      const speed = 0.5 + poles();
+      expect(p.spin).toEqual(pole.map((c) => c * speed));
+    });
   });
 
   it('is the same every time, for everyone', () => {

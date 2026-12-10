@@ -117,6 +117,21 @@ Apply. Once we have the best LOD we can extrapolate the smallest ones."
 - **Not yet**: rivers narrower than a texel do not show (as in the 3D world from that far); its texture on the 3D world's planet from space
   (docs/BACKLOG.md).
 
+## Phase 6: its baked ground drawn by the graphics card (done 2026-12-10)
+
+The owner (2026-12-10): "In the 3d planet viewer, when panning the globe view, the texture becomes blurry until it becomes clearer again".
+Turned by hand, From space was drawn by the processor at 320 pixels from its baked ground (some 40 ms a picture, so the turning stuttered too),
+then again at the box's own pixels a few rows a beat (some 1 s on a globe 940 pixels across, 2.3 s zoomed in), blurred meanwhile.
+
+- **The card's globe** (system/globeGl.ts `GlobeGl`): its baked faces and their smaller copies uploaded once as a cube map (laid out as the card
+  reads one: the map's own faces, globeMap.ts `faceWay`), drawn at the box's own pixels in 1 to 9 ms, flat or a globe, turned or still; its
+  bytes read as `Baked.sample` reads them (measured against the processor's picture: under one level of 255 apart on average).
+- **The processor's picture only where it adds something**: once still, where the baked texels are bigger than 0.6 of a pixel and a finer
+  level is there (`finerThanBaked`, surface.ts's own threshold); the card's stays shown, sharp, until it is ready. On a globe of some 400
+  pixels or a flat map the card's is the last.
+- **Other steps** keep the processor's small picture while turned: their colours are worked out per step, not baked. Where there is no WebGL2,
+  From space does too.
+
 ## Later: the other planets
 
 Its system's other rocky planets and moons opened in the 3D planet viewer, their worlds made from what the map knows of them (their size, their

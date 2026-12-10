@@ -8,7 +8,8 @@ import { madeOf } from '../src/tuner/system/made.ts';
 import { paletteOf } from '../src/tuner/system/surface.ts';
 import { SurfaceBake } from '../src/tuner/system/surfaceBake.ts';
 import type { ToBake } from '../src/tuner/system/surfaceWorker.ts';
-import { Baked, bakeFace, FaceGrids, mipsOf, tilesFor } from '../src/tuner/system/surfaceTexture.ts';
+import { Baked, bakeFace, FaceGrids, mipsOf, SIDE as BAKED_SIDE, tilesFor } from '../src/tuner/system/surfaceTexture.ts';
+import { finerThanBaked } from '../src/tuner/system/globeGl.ts';
 
 const SEED = 3000;
 const SIDE = 64;
@@ -169,6 +170,23 @@ describe('its baked ground', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('is drawn by the graphics card alone where its texels are no bigger than the pixels, the processor adding its finer levels where they are', () => {
+    // (Its texels some 2 / 1,024 radians a side at a face's middle: on a globe 400 pixels across, a pixel is some 1 / 188; on one 940 across, 1 / 442.)
+    const full = new Baked(BAKED_SIDE, 1);
+    const finer = { finest: () => 2 };
+    const none = { finest: () => 0 };
+    const globe = { kind: 'globe' as const, lat: 0, lon: 0 };
+    expect(finerThanBaked(globe, 400, 400, full, finer)).toBe(false);
+    expect(finerThanBaked(globe, 940, 940, full, finer)).toBe(true);
+    expect(finerThanBaked({ ...globe, zoom: 8 }, 400, 400, full, finer)).toBe(true);
+    // (No finer level come yet, or none followed: nothing to add.)
+    expect(finerThanBaked({ ...globe, zoom: 8 }, 400, 400, full, none)).toBe(false);
+    expect(finerThanBaked({ ...globe, zoom: 8 }, 400, 400, full, null)).toBe(false);
+    expect(finerThanBaked({ ...globe, zoom: 8 }, 400, 400, null, finer)).toBe(false);
+    // A flat map's pixel at its equator: 952 pixels round the planet, far bigger than a texel.
+    expect(finerThanBaked({ kind: 'flat', lon: 0 }, 952, 476, full, finer)).toBe(false);
   });
 
   it('shows its finer levels over it only where they have more: none where none of their tiles has come', () => {

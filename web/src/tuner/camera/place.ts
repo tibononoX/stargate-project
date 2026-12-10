@@ -3,8 +3,8 @@
 // it can stand, and what it is there read off the place. Nothing of the land is changed for it. Pure.
 import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type Environment, type StarSystem, type SurvivalProblem } from '@stargate/shared';
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
-import { CHANNELS, aside, faceWay, mapAt, noise3, type GatePlace, type GlobeMap, type V3 } from './globeMap.ts';
-import { FLAT, flatAround, ownAt, steepAround } from './land.ts';
+import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
+import { FLAT, flatAround, OWN, ownAt, steepAround } from './land.ts';
 
 /** Its own stream of draws (TERRAIN_RULES section 8). */
 export const STREAM = 2030;
@@ -19,6 +19,13 @@ export const RIVER = 1000;
 const DRY = 2;
 /** Tries at a place drawn within its cell before its cell's middle. */
 const TRIES = 8;
+/**
+ * Its own ground judged on the land as Play in 3D draws it under one's feet (the owner, 2026-12-10, a gate on a slope: "make it able to spawn only
+ * on +/-2 degree slopes"): its finest level's, valleys and all (the first level alone missed them: 6.5° under the 3D world's gate, 19° on another
+ * world). So many of that level's tiles made at most (some 50 to 140 ms each on the processor), so many a cell before another is drawn; places
+ * tried round each, within so far (m).
+ */
+export const FINE = { tiles: 12, perCell: 3, tries: 160, within: 8000 } as const;
 const RAD = Math.PI / 180;
 
 /**
@@ -33,10 +40,40 @@ const smooth = (a: number, b: number, v: number) => {
 };
 /** Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt, GLSL `midAt`): the way d of the gate's land, on a planet so big (m). */
 export const MIDS = 4;
-export function midOf(d: V3, radius: number): number {
+export function midOf(d: V3, radius: number, o: V3 = midShift(radius)): number {
   let sum = 0;
-  for (let i = 0, k = radius / 80_000, a = 700; i < MIDS; i++, k *= 2.1, a *= 0.5) sum += a * (noise3(d[0] * k + 5.3, d[1] * k + 1.9, d[2] * k + 8.1, 60 + i) - 0.5);
+  for (let i = 0, k = radius / 80_000, a = 700; i < MIDS; i++, k *= 2.1, a *= 0.5) sum += a * (noise3(d[0] * k + o[0], d[1] * k + o[1], d[2] * k + o[2], 60 + i) - 0.5);
   return sum;
+}
+/**
+ * Where in its noise its rolling land is read, by the planet's size (the owner, 2026-12-10: the gate "on max -/+1 degree slope"): drawn round the
+ * gate, it is the same round every gate of a world, and on some it sloped a degree and more there wherever the gate was placed. So the first of
+ * so many places in its noise where it slopes least under the gate (within 200 m, as `drawnOf` judges it); its noise's own place first. GLSL
+ * `midAt` and system/surface.ts `midAt`: the same.
+ */
+const shifts = new Map<number, V3>();
+export const MID_TRIES = 256;
+export function midShift(radius: number): V3 {
+  const kept = shifts.get(radius);
+  if (kept) return kept;
+  const UP: V3 = [0, 1, 0];
+  const e = 200;
+  const off = (x: number, z: number): V3 => {
+    const l = Math.hypot(x / radius, 1, z / radius);
+    return [x / radius / l, 1 / l, z / radius / l];
+  };
+  const [east, north] = [off(e, 0), off(0, e)];
+  let best: { o: V3; tilt: number } | null = null;
+  for (let t = 0; t < MID_TRIES; t++) {
+    const o: V3 = [5.3 + 37.1 * t, 1.9 + 23.3 * t, 8.1 + 51.7 * t];
+    const mid = midOf(UP, radius, o);
+    const tilt = Math.hypot(midOf(east, radius, o) - mid, midOf(north, radius, o) - mid) / e;
+    if (!best || tilt < best.tilt) best = { o, tilt };
+    // (Under a twentieth of a degree: enough.)
+    if (tilt < 0.0009) break;
+  }
+  shifts.set(radius, best!.o);
+  return best!.o;
 }
 /** How much its land the way d is cut into hills and valleys, 0 to 1, so high over its sea (globe.ts ruggedAt, GLSL `ruggedAt`). */
 export function ruggedOf(d: V3, over: number, radius: number): number {
@@ -117,7 +154,7 @@ export function gameBiome(quick: QuickBiome, salt: boolean, dry = false): Biome 
 }
 
 /** What a place is to the gate: its map there, whether it can stand there, how steep, whether kind, by water. */
-export type Spot = { at: Float32Array; climate: Float32Array; wet: Float32Array; stands: boolean; flat: number; steep: number; livable: boolean; byWater: boolean };
+export type Spot = { at: Float32Array; climate: Float32Array; wet: Float32Array; stands: boolean; flat: number; steep: number; livable: boolean; byWater: boolean; belts: number; rugged: number };
 
 /**
  * The gate placed on its planet: drawn on stream 2030 among the places it can stand (dry land as it is drawn, out of its lakes, its own ground under
@@ -125,12 +162,97 @@ export type Spot = { at: Float32Array; climate: Float32Array; wet: Float32Array;
  * dangers from its sky, `dangers`, none) where the world has any, `BY_WATER` times by a coast, a lake or a river; then a place within its cell, and
  * which way it faces, on the same stream. With no such place, the flattest dry land; with no land, its highest ground.
  */
-export function placeGate(map: GlobeMap, env: Environment, seed: number, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn): Placed {
-  return drawPlace(placesOf(map, env, gravity, dangers, drawn), seed);
+export function placeGate(map: GlobeMap, env: Environment, seed: number, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn, plan: MapPlan | null = null): Placed {
+  const places = placesOf(map, env, gravity, dangers, drawn);
+  return drawPlace(places, seed, plan ? finestOf(plan, map) : null);
 }
 
+/** The finest level's land, as Play in 3D stands on it (lod.ts at its finest): its tiles made as they are asked for, kept. */
+export type Finest = {
+  /** How many of its tiles have been made. */
+  readonly made: number;
+  /**
+   * How steep it is round the way d (rise over run, the most all round within the gate's own ground, as land.ts `flatAround` judges it), or none where
+   * water lies there (a lake, a river): read off the tile d's map way is in, made if it is not there yet.
+   */
+  tiltAt(d: V3): number | null;
+  /** Whether the tile the way d's map way is in is made. */
+  has(d: V3): boolean;
+};
+
+export function finestOf(plan: MapPlan, map: GlobeMap, level = LEVELS): Finest {
+  const G = levelSize(level);
+  const T = G / TILE;
+  const radius = map.radiusKm * 1000;
+  const kept = new Map<string, { land: Float32Array; water: Float32Array }>();
+  const where = (d: V3) => {
+    const [face, s, t] = wayFace(aside(d, map.radiusKm));
+    const [x, y] = [s * G, t * G];
+    const [i, j] = [Math.min(T - 1, Math.floor(x / TILE)), Math.min(T - 1, Math.floor(y / TILE))];
+    return { face, x, y, i, j, id: `${face}:${i}:${j}` };
+  };
+  const tileAt = (w: ReturnType<typeof where>) => {
+    let tile = kept.get(w.id);
+    if (!tile) {
+      const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+      tile = { land: tileOf(plan, map, { level, face: w.face, i: w.i, j: w.j }, water), water };
+      kept.set(w.id, tile);
+    }
+    return tile;
+  };
+  // (A face's cell (i TILE - 1 + a) is the tile's a, its middle half a cell on: read between them as the graphics card does, in this tile and its
+  // border, never the next tile's, so a place's ring is read off one tile.)
+  const read = (w: ReturnType<typeof where>, x: number, y: number, values: Float32Array, per: number, k: number) => {
+    const [u, v] = [Math.min(TILE_SIDE - 1.001, Math.max(0, x - w.i * TILE + 0.5)), Math.min(TILE_SIDE - 1.001, Math.max(0, y - w.j * TILE + 0.5))];
+    const [a, b] = [Math.floor(u), Math.floor(v)];
+    const [fu, fv] = [u - a, v - b];
+    const h = (i: number, j: number) => values[(j * TILE_SIDE + i) * per + k]!;
+    return (h(a, b) * (1 - fu) + h(a + 1, b) * fu) * (1 - fv) + (h(a, b + 1) * (1 - fu) + h(a + 1, b + 1) * fu) * fv;
+  };
+  const tangents = (d: V3): [V3, V3] => {
+    const pole: V3 = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const a = norm([d[1] * pole[2] - d[2] * pole[1], d[2] * pole[0] - d[0] * pole[2], d[0] * pole[1] - d[1] * pole[0]]);
+    return [a, norm([d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]])];
+  };
+  return {
+    get made() {
+      return kept.size;
+    },
+    has: (d) => kept.has(where(d).id),
+    tiltAt(d) {
+      const w = where(d);
+      const tile = tileAt(w);
+      const at = (q: V3) => {
+        const [face, s, t] = wayFace(aside(q, map.radiusKm));
+        // (A ring's place on another face than its middle's: too near a face's edge to be read off one tile; not stood on.)
+        if (face !== w.face) return null;
+        const [x, y] = [s * G, t * G];
+        const ground = read(w, x, y, tile.land, 4, 0);
+        const [surface, river] = [read(w, x, y, tile.water, WET, 0), read(w, x, y, tile.water, WET, 1)];
+        return surface > ground || river > 0.02 ? null : ground;
+      };
+      const middle = at(d);
+      if (middle === null) return null;
+      const [e, n] = tangents(d);
+      let most = 0;
+      for (const r of OWN)
+        for (let k = 0; k < 8; k++) {
+          const [c, s] = [(Math.cos((k / 8) * 2 * Math.PI) * r) / radius, (Math.sin((k / 8) * 2 * Math.PI) * r) / radius];
+          const h = at(norm([d[0] + e[0] * c + n[0] * s, d[1] + e[1] * c + n[1] * s, d[2] + e[2] * c + n[2] * s]));
+          if (h === null) return null;
+          most = Math.max(most, Math.abs(h - middle) / r);
+        }
+      return most;
+    },
+  };
+}
+const norm = (v: readonly number[]): V3 => {
+  const l = Math.hypot(v[0]!, v[1]!, v[2]!);
+  return [v[0]! / l, v[1]! / l, v[2]! / l];
+};
+
 /** Where on a planet its gate could stand: each cell's middle and what it is there, which it can stand on (`able`), how likely each is. */
-export type Places = { size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean };
+export type Places = { size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean; tilt: number; radiusKm: number };
 
 export function placesOf(map: GlobeMap, env: Environment, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn): Places {
   const { size, cells, radiusKm } = map;
@@ -166,7 +288,7 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
     // By water: its sea or a lake next to it (its surface read there over its ground's far under), or a river through it.
     const flow = 10 ** (mapAt(map.water, size, aside(up, radiusKm), near)[2] ?? 0) - 1;
     const byWater = wet[0]! > -1000 || flow >= RIVER;
-    return { at, climate, wet, stands, flat, steep, livable, byWater };
+    return { at, climate, wet, stands, flat, steep, livable, byWater, belts, rugged };
   };
   // Every cell's middle, as the map reads it there.
   const ups: V3[] = [];
@@ -191,31 +313,66 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
   }
   const anyKind = able.some((c) => spots[c]!.livable);
   const weights = able.map((c) => areas[c]! * (anyKind && spots[c]!.livable ? KIND : 1) * (spots[c]!.byWater ? BY_WATER : 1));
-  return { size, ups, spots, able, weights, makeDo, spot, ok };
+  return { size, ups, spots, able, weights, makeDo, spot, ok, tilt: drawn.tilt, radiusKm };
 }
 
-/** The gate's place drawn among them, on its seed's stream 2030 (`placeGate`). */
-export function drawPlace(places: Places, seed: number): Placed {
-  const { size, ups, spots, able, weights, makeDo, spot, ok } = places;
+/**
+ * The gate's place drawn among them, on its seed's stream 2030 (`placeGate`). With its finest level (`finest`): its own ground judged there too,
+ * places tried round one drawn in its cell, then in another cell, till one is within `FLAT` (none in `FINE.tiles` tiles: the gentlest found).
+ */
+export function drawPlace(places: Places, seed: number, finest: Finest | null = null): Placed {
+  const { size, ups, spots, able, weights, makeDo, spot, ok, tilt, radiusKm } = places;
   const random = seededRandom(seed, STREAM);
-  let pick = random() * weights.reduce((s, w) => s + w, 0);
-  let cell = able[able.length - 1]!;
-  for (let k = 0; k < able.length; k++)
-    if ((pick -= weights[k]!) < 0) {
-      cell = able[k]!;
-      break;
-    }
+  const total = weights.reduce((s, w) => s + w, 0);
+  const drawCell = () => {
+    let pick = random() * total;
+    for (let k = 0; k < able.length; k++) if ((pick -= weights[k]!) < 0) return able[k]!;
+    return able[able.length - 1]!;
+  };
+  let cell = drawCell();
   // A place within its cell where it can stand, as likely anywhere in it.
-  const [f, j, i] = [Math.floor(cell / (size * size)), Math.floor(cell / size) % size, cell % size];
+  const within = (c: number) => {
+    const [f, j, i] = [Math.floor(c / (size * size)), Math.floor(c / size) % size, c % size];
+    return faceWay(f, (i + random()) / size, (j + random()) / size);
+  };
   let up = ups[cell]!;
   let here = spots[cell]!;
   for (let k = 0; k < TRIES; k++) {
-    const d = faceWay(f, (i + random()) / size, (j + random()) / size);
+    const d = within(cell);
     const s = spot(d);
     if (makeDo || ok(s)) {
       [up, here] = [d, s];
       break;
     }
+  }
+  let flat = here.flat;
+  if (finest && !makeDo) {
+    // Its own ground on its finest level: places round one drawn in its cell (on the tile it is on), the first gentle enough; the gentlest kept.
+    let best: { d: V3; s: Spot; flat: number } | null = null;
+    const R = radiusKm * 1000;
+    for (let round = 0; finest.made < FINE.tiles && !(best && best.flat <= FLAT); round++) {
+      if (round > 0 && round % FINE.perCell === 0) cell = drawCell();
+      const base = within(cell);
+      // (Its tile made: the places tried round it are read off it.)
+      finest.tiltAt(base);
+      const pole: V3 = Math.abs(base[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const e = norm([base[1] * pole[2] - base[2] * pole[1], base[2] * pole[0] - base[0] * pole[2], base[0] * pole[1] - base[1] * pole[0]]);
+      const north = norm([base[1] * e[2] - base[2] * e[1], base[2] * e[0] - base[0] * e[2], base[0] * e[1] - base[1] * e[0]]);
+      for (let k = 0; k < FINE.tries; k++) {
+        const [a, b] = [((2 * random() - 1) * FINE.within) / R, ((2 * random() - 1) * FINE.within) / R];
+        const d = norm([base[0] + e[0] * a + north[0] * b, base[1] + e[1] * a + north[1] * b, base[2] + e[2] * a + north[2] * b]);
+        // (Only on a tile made already: round one place, its own.)
+        if (!finest.has(d)) continue;
+        const s = spot(d);
+        if (!ok(s)) continue;
+        const fine = finest.tiltAt(d);
+        if (fine === null) continue;
+        const steep = flatAround(s.belts, s.rugged, tilt + fine);
+        if (!best || steep < best.flat) best = { d, s, flat: steep };
+        if (steep <= FLAT) break;
+      }
+    }
+    if (best) [up, here, flat] = [best.d, best.s, best.flat];
   }
   const facing = random() * 2 * Math.PI;
   const latitude = Math.asin(Math.max(-1, Math.min(1, up[1]))) / RAD;
@@ -230,7 +387,7 @@ export function drawPlace(places: Places, seed: number): Placed {
     rain,
     quick,
     biome: gameBiome(quick, here.wet[2]! > 0.5, summerDry(warmth, here.climate)),
-    flat: here.flat,
+    flat,
     steep: here.steep,
     livable: here.livable,
     byWater: here.byWater,

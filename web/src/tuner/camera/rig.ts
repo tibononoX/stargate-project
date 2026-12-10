@@ -31,7 +31,7 @@ export type RigSettings = {
   back: number;
   widerJog: number;
   wider: number;
-  /** The mouse's speed, the stick's across and up (degrees a second), how softly it follows them (s). */
+  /** The mouse's speed, the stick's across and up (degrees a second), how softly it follows them (s; through their eyes not at all: the owner's, 2026-12-10). */
   mouse: number;
   turn: number;
   turnUp: number;
@@ -191,8 +191,10 @@ export function rigged(r: Rig, s: RigSettings, who: Who, ask: Ask, land: Land, d
   const next: Rig = {
     yawTo,
     pitchTo,
-    yaw: near(r.yaw, yawTo, quick),
-    pitch: near(r.pitch, pitchTo, quick),
+    // (Through their eyes, it looks where it is turned at once: no softness, the owner's request, 2026-12-10: "remove the smoothing on mouse view to
+    // make it snappier".)
+    yaw: eyes ? yawTo : near(r.yaw, yawTo, quick),
+    pitch: eyes ? pitchTo : near(r.pitch, pitchTo, quick),
     alone,
     eyes: near(r.eyes, eyes ? 1 : 0, 10),
     jog: sprung(r.jog, speed > s.jogs ? 1 : 0, s.widens, dt),

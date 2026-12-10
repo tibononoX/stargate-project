@@ -14,7 +14,7 @@ import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@starg
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
 import { noise } from '../camera/land.ts';
 import type { Lod } from '../camera/lod.ts';
-import { MIDS, ridgesOf, ruggedOf } from '../camera/place.ts';
+import { MIDS, midShift, ridgesOf, ruggedOf } from '../camera/place.ts';
 import type { Baked } from './surfaceTexture.ts';
 
 export type C3 = [number, number, number];
@@ -81,17 +81,16 @@ export function hillsAt(x: number, z: number, up: number, cut: number, px: numbe
   const s = ridged2(qx, qz, 2100, 15, px);
   return hills + up * 2500 * (0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridged2(qx, qz, 860, 16, px) + 0.06 * ridged2(x, z, 340, 17, px));
 }
-/** Its rolling uplands and lowlands over some tens of km, m (globeGlsl.ts midAt: the same), the way d of the gate's land, `over` how high over its sea its map has it. */
+/** Its rolling uplands and lowlands over some tens of km, m (globeGlsl.ts midAt: the same, in full since 2026-12-10, the owner's: no shortcut far from the coasts), the way d of the gate's land; `over` kept for its callers. */
 export function midAt(d: V3, px: number, over: number, radius: number): number {
   let [sum, k, a] = [0, radius / 80_000, 700];
+  const o = midShift(radius);
   for (let i = 0; i < MIDS; i++) {
     const gone = lost(px, radius / k);
     if (gone >= 1) break;
-    sum += a * (noise3(d[0] * k + 5.3, d[1] * k + 1.9, d[2] * k + 8.1, 60 + i) - 0.5) * (1 - gone);
+    sum += a * (noise3(d[0] * k + o[0], d[1] * k + o[1], d[2] * k + o[2], 60 + i) - 0.5) * (1 - gone);
     k *= 2.1;
     a *= 0.5;
-    // (So far over the sea or under it that the smaller sizes could never make a coast: no more of them.)
-    if (Math.abs(over + sum) > a + 450) break;
   }
   return sum;
 }

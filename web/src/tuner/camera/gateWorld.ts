@@ -7,7 +7,7 @@ import type { DhdLook } from '../../lib/dhd/look.ts';
 import { dhdMesh } from '../../lib/dhd/mesh.ts';
 import { toHead, toWorld } from '../../lib/dhd/place.ts';
 import type { Footing } from '../../lib/character/ground.ts';
-import { BENT, HORIZON_DEFAULTS, NOISE, waveUniforms, type HorizonParams, type Wave } from '../../lib/eventHorizon.ts';
+import { BENT, CALM_WATER, HORIZON_DEFAULTS, NOISE, PHASE_AT, SLOPED, TOUCHED, waveUniforms, type HorizonParams, type Wave } from '../../lib/eventHorizon.ts';
 import { Bloom } from '../../lib/glBloom.ts';
 import { Samples, freeMesh, uploadMesh, type Buffers } from '../../lib/gl3d.ts';
 import { gateMeshes, gateSources, slidOf, uploadGate, type GatePiece } from '../../lib/gate3d/glGate3d.ts';
@@ -21,7 +21,7 @@ import { HORIZON_RADIUS, centreOf, shineOf, shineOn, type Shine } from '../../li
 import { Blur } from '../../lib/glBlur.ts';
 import { HAZE, HorizonRenderer, wavesOf } from '../../lib/glHorizon.ts';
 import type { GatePose } from '../../lib/glGate.ts';
-import type { Sources } from '../../lib/glProgram.ts';
+import { ZERO_GLSL, type Sources } from '../../lib/glProgram.ts';
 import { Waves, setSpill } from '../../lib/glSpill.ts';
 import { EDGE, VortexBody, bubbleSources, drawBubbles, skin, vortexSources } from '../../lib/glVortex.ts';
 import { FLICKER_MAX, glowColor, glowNow, publishGlow, type Rgb01 } from '../../lib/horizonGlow.ts';
@@ -49,8 +49,11 @@ const SIZES = [256, 384, 512, 768, 1024, 1280, 1536] as const;
 const BLOOMS = { horizon: 0.3, chevrons: 0.8, dhd: 0.55 } as const;
 /** At most this many pixels of the kawoosh are drawn (lib/glVortex.ts). */
 const MOST_PIXELS = 1_100_000;
-/** The event horizon's sheet: rings from its middle to the gate, points round it (bending real points is far cheaper than looking for the depth at each pixel). */
-const SHEET = [72, 128] as const;
+/**
+ * The event horizon's sheet: rings from its middle to the gate, points round it (bending real points is far cheaper than looking for the depth at each pixel);
+ * as close as its calm water's broad waves need to stand as they are drawn, five points or more to each, at the ring too.
+ */
+const SHEET = [96, 448] as const;
 /** The lines on its stone are drawn this near, m. */
 const LINES = 90;
 /** The texture units of the shadows, and of the event horizon's waves as it throws them. */
@@ -111,8 +114,20 @@ uniform float u_centre;
 uniform vec3 u_bent;
 uniform vec4 u_swell;
 uniform float u_backwash;
-// Its ripples, as lib/eventHorizon.ts has them; how high they stand, how fast they run, how long they are.
+// Its ripples, as lib/eventHorizon.ts has them (u_waves, TOUCHED); how high they and its waves stand.
 uniform vec4 u_waves[4];
+uniform float u_waveSpeed;
+uniform float u_waveTurb;
+uniform float u_waveLength;
+uniform float u_waveStrength;
+// Its calm water, as lib/eventHorizon.ts draws it (CALM_WATER): how much of it is (glHorizon.ts calmShown), its clock; its look.
+uniform vec2 u_calm;
+uniform float u_water;
+uniform float u_curve;
+uniform float u_small;
+uniform float u_rings;
+uniform float u_ringCount;
+uniform float u_drift;
 // Its whirlpool: how far its tip is, in its radius, how much of it there is, how far its tail winds, its clock.
 uniform vec3 u_ripple;
 uniform vec4 u_whirl;
@@ -121,34 +136,48 @@ ${SEE_GLSL}
 out vec2 v_unit;
 out vec2 v_st;
 out float v_lit;
+// (Its depth is drawn, then its colour where that is: the same, to the last bit.)
+invariant gl_Position;
 ${FACING}
+${ZERO_GLSL}
 ${NOISE}
-${BENT}
+${SLOPED}${BENT}${TOUCHED}${CALM_WATER}${PHASE_AT}
 float rings(float s) {
   return sin(s * 17.0 * u_swell.z) * exp(-2.6 * s * u_swell.w) * smoothstep(0.0, 0.16, s * u_swell.z);
 }
-// How high its waves stand there, in its radius: none at the ring, which holds it.
-float waved(vec2 p) {
+// How high its wave and its ripples stand there, in its radius, and how the ripples move its water (bend); none at the ring, which holds it.
+float waved(vec2 p, out vec2 bend) {
   float r = length(p);
   float high = u_swell.y > 0.0 ? 0.045 * u_swell.y * (rings(u_swell.x - r) + u_backwash * rings(u_swell.x - 2.0 + r)) : 0.0;
-  for (int i = 0; i < 4; i++) {
-    vec4 w = u_waves[i];
-    if (w.w <= 0.0) continue;
-    vec2 d = p - w.xy;
-    float x = length(d);
-    // (Never perfect rings: their fronts wobble, more as they spread.)
-    float turn = atan(d.y, d.x);
-    x += x * (0.09 * sin(3.0 * turn + 2.0 * w.z + float(i)) + 0.06 * sin(5.0 * turn - 3.0 * w.z) + 0.04 * sin(11.0 * turn + 5.0 * float(i))) - w.z * u_ripple.y;
-    high += 0.035 * w.w * sin(x * 6.2832 / u_ripple.z) * exp(-x * x / (x < 0.0 ? 0.03 : 0.004)) * exp(-1.4 * w.z) * smoothstep(0.0, 0.08, w.z);
-  }
-  return u_ripple.x * high * (1.0 - smoothstep(0.86, 1.0, r));
+  // (The very ripples its picture shows, where they show: the same function.)
+  float touched;
+  bend = touchedAt(p, touched).xy;
+  return u_ripple.x * (high + touched) * (1.0 - smoothstep(0.86, 1.0, r));
 }
 void main() {
-  vec2 p = a_st.x * vec2(cos(a_st.y * 6.2831853), sin(a_st.y * 6.2831853));
+  // (Its last points round it are its first, to the last bit: worked out apart, they left a crack where they meet.)
+  float turn = fract(a_st.y) * 6.2831853;
+  vec2 p = a_st.x * vec2(cos(turn), sin(turn));
   v_unit = 0.5 + 0.5 * p;
-  float high = waved(p);
-  // (Their sides that face up a little lighter, those that face down darker.)
-  v_lit = u_ripple.x > 0.0 ? clamp(0.35 * (high - waved(p + vec2(0.0, 0.02))) / 0.02, -0.2, 0.2) : 0.0;
+  // (Worked out here and a little above, for their light: one loop, so that it is compiled once.)
+  float high = 0.0;
+  float above = 0.0;
+  vec2 bend = vec2(0.0);
+  for (int k = 0; k < 2 + u_zero; k++) {
+    vec2 moved;
+    float h = waved(p + vec2(0.0, 0.02 * float(k)), moved);
+    if (k == 0) {
+      high = h;
+      bend = moved;
+    } else above = h;
+  }
+  // (Their sides that face up a little lighter, those that face down darker; its calm water's are, in its picture.)
+  v_lit = u_ripple.x > 0.0 ? clamp(0.35 * (high - above) / 0.02, -0.2, 0.2) : 0.0;
+  // Its calm water's waves, as they are drawn on it: the height whose slope tilts its glints, where they are (the owner's request, 2026-12-10).
+  if (u_calm.x > 0.0) {
+    float r = length(p);
+    high += u_calm.x * calmWater(p + bend, r, p / max(r, 0.04), u_calm.y, phaseAt(p)).w * (1.0 - smoothstep(0.86, 1.0, r));
+  }
   v_st = a_st;
   float out_ = 0.0;
   if (u_whirl.y > 0.0) {
@@ -321,7 +350,7 @@ export class GateWorld {
   private quad: WebGLVertexArrayObject;
   /** The event horizon: a sheet held by the ring, bent and rippling (the owner's request, 2026-12-09). */
   private sheet: Buffers;
-  private surface: { bent: readonly [number, number, number]; swell: readonly [number, number, number, number]; backwash: number; waves: Float32Array; ripple: readonly [number, number, number]; whirl: readonly [number, number, number, number]; whirled: readonly [number, number, number, number] } = { bent: [0, 0, 1], swell: [0, 0, 1, 1], backwash: 0, waves: new Float32Array(16), ripple: [0, 1, 1], whirl: [0, 0, 0, 0], whirled: [0, 0, 0, 0] };
+  private surface: { bent: readonly [number, number, number]; swell: readonly [number, number, number, number]; backwash: number; waves: Float32Array; ripple: readonly [number, number, number]; whirl: readonly [number, number, number, number]; whirled: readonly [number, number, number, number]; calm: readonly [number, number]; params: HorizonParams } = { bent: [0, 0, 1], swell: [0, 0, 1, 1], backwash: 0, waves: new Float32Array(16), ripple: [0, 1, 1], whirl: [0, 0, 0, 0], whirled: [0, 0, 0, 0], calm: [0, 0], params: HORIZON_DEFAULTS };
   private bloom: Bloom;
   private shades: WebGLRenderbuffer;
   private shadesAt = '';
@@ -390,7 +419,7 @@ export class GateWorld {
       this.horizon?.draw(beat, { params, vortex: look, waves: now.ripples, passage, ms: since, veil: null, px: this.size, size: this.size, bent });
       const [run, high] = opens ? swellAt(since, look) : [0, 0];
       const [tip, much, clock] = opens && vortex?.clear ? whirlAt(since, look) : [0, 0, 0];
-      this.surface = { whirl: [tip / HORIZON_RADIUS, much, 0.45 * look.spiralWhip * much, clock], whirled: [look.spiralTwist, look.spiralGlints, look.spiralSpin, look.spiralWater], bent, swell: [run, high * look.waves, 1 / look.waveWidth, 1 / (look.waveRings * look.waveWidth)], backwash: look.waveBack, waves: waveUniforms(opens ? wavesOf(since, beat, look, now.ripples) : now.ripples, beat), ripple: [look.rippleHigh, params.waveSpeed, params.waveLength] };
+      this.surface = { whirl: [tip / HORIZON_RADIUS, much, 0.45 * look.spiralWhip * much, clock], whirled: [look.spiralTwist, look.spiralGlints, look.spiralSpin, look.spiralWater], bent, swell: [run, high * look.waves, 1 / look.waveWidth, 1 / (look.waveRings * look.waveWidth)], backwash: look.waveBack, waves: waveUniforms(opens ? wavesOf(since, beat, look, now.ripples) : now.ripples, beat), ripple: [look.rippleHigh, params.waveSpeed, params.waveLength], calm: [params.relief * (this.horizon?.calm ?? 0), this.horizon?.time ?? 0], params };
       this.picture.shrink();
     } else if (this.horizon) {
       this.horizon.dispose();
@@ -697,10 +726,25 @@ export class GateWorld {
     gl.uniform3f(u.u_ripple!, ...s.ripple);
     gl.uniform4f(u.u_whirl!, ...s.whirl);
     gl.uniform4f(u.u_whirled!, ...s.whirled);
+    gl.uniform2f(u.u_calm!, ...s.calm);
+    for (const key of ['waveSpeed', 'waveTurb', 'waveLength', 'waveStrength', 'water', 'curve', 'small', 'rings', 'ringCount', 'drift'] as const) gl.uniform1f(u[`u_${key}`] ?? null, s.params[key]);
     // (A whirlpool has a near side and a far one.)
     if (s.whirl[1] > 0) gl.depthMask(true);
     gl.bindVertexArray(this.sheet.vao);
-    gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_SHORT, 0);
+    const draw = () => gl.drawElements(gl.TRIANGLES, this.sheet.count, gl.UNSIGNED_SHORT, 0);
+    if (!depth && s.calm[0] > 0 && s.whirl[1] <= 0) {
+      // Its waves fold over one another, seen aslant: its depth first, then its colour only where it is the nearest, one layer of it at each
+      // pixel (two, seen through from behind, made dark lines along their edges).
+      gl.colorMask(false, false, false, false);
+      gl.depthMask(true);
+      draw();
+      gl.colorMask(true, true, true, true);
+      gl.depthMask(false);
+      const was = gl.getParameter(gl.DEPTH_FUNC) as number;
+      gl.depthFunc(gl.LEQUAL);
+      draw();
+      gl.depthFunc(was);
+    } else draw();
     gl.bindVertexArray(null);
     gl.depthMask(true);
     gl.disable(gl.BLEND);

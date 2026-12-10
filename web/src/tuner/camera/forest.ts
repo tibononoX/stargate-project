@@ -240,6 +240,8 @@ export class Forest {
   /** The programs: for the picture (each its uniforms set with the trial's: `all`), and for the shadows. */
   readonly main: { mesh: Made; impostor: Made };
   readonly depth: { mesh: Made; impostor: Made };
+  /** What bakes the impostors: asked for with the rest, as the trial asks for its programs (compiled aside, ready later). */
+  private readonly baker: Made;
   private trees: (Tree | undefined)[] = [];
   private parts: (Levels | undefined)[] = [];
   private atlas: { colours: WebGLTexture; surfaces: WebGLTexture } | null = null;
@@ -254,6 +256,7 @@ export class Forest {
     this.make = make;
     this.main = { mesh: make(meshVs(false), meshFs(false)), impostor: make(impostorVs(false), impostorFs(false)) };
     this.depth = { mesh: make(meshVs(true), meshFs(true)), impostor: make(impostorVs(true), impostorFs(true)) };
+    this.baker = make(...TREE_SOURCES());
     this.square = this.squareOf();
     POOL.forEach(({ name, variant }, i) => void growTree(name, variant).then((t) => (this.trees[i] = t)));
   }
@@ -269,7 +272,7 @@ export class Forest {
   }
   /** Bakes the impostors once the trees are grown (at the start of a beat: it takes the card's target for a moment). */
   prepare() {
-    if (!this.atlas && POOL.every((_, i) => this.trees[i])) this.bake();
+    if (!this.atlas && this.baker.p && POOL.every((_, i) => this.trees[i])) this.bake();
   }
 
   private squareOf(): Part {
@@ -328,7 +331,7 @@ export class Forest {
       return t;
     };
     const atlas = { colours: array(), surfaces: array() };
-    const baker = this.make(...TREE_SOURCES());
+    const baker = this.baker;
     const read = gl.createFramebuffer()!;
     POOL.forEach((_, layer) => {
       const tree = this.trees[layer]!;

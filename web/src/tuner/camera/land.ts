@@ -45,22 +45,38 @@ function peaksOf(a: number, b: number, x: number, z: number): number {
   const s = ridge(a / 2100, b / 2100, 15);
   return 2500 * (0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridge(a / 860, b / 860, 16) + 0.06 * ridge(x / 340, z / 340, 17));
 }
+/**
+ * Where in its own relief's pattern the gate stands, m (the owner, 2026-12-10: the gate "spawned on a slope", then "make the gate spawn on max -/+1
+ * degree slope"): its pattern is the same round every gate, and at its origin its uplands sloped 2.9° and its massifs 21°, so every gate on cut land
+ * stood on 3.3° at least, wherever it was placed. Here, found by a search of 80 km square for where its three parts are gentlest at once (within
+ * 20 m: its hills 0.6°, its uplands 0.15°, its massifs 1.6°). Nothing of the land bent: the gate stands elsewhere on the same land (globeGlsl.ts
+ * highAt: the same).
+ */
+export const OWN_AT = [13865, 36331] as const;
+/** Its own relief's three parts at a place of its pattern (not shifted to the gate: `OWN_AT`), m: hills, uplands, massifs, each at its full. */
+export function ownParts(x: number, z: number): [hills: number, uplands: number, massifs: number] {
+  const [a, b] = warped(x, z);
+  return [hillsOf(x, z), uplandOf(a, b), peaksOf(a, b, x, z)];
+}
 const fineOf = (x: number, z: number) => 26 * (noise(x / 130, z / 130, 1) - 0.42) + 9 * (noise(x / 47, z / 47, 2) - 0.5) + 1.3 * (noise(x / 13, z / 13, 3) - 0.5) + 0.12 * (noise(x / 3, z / 3, 4) - 0.5);
 /**
  * The gate's own ground (the owner's request, 2026-12-09: "make sure the area around the gate is flat +/- 3 or 4 degrees"): its finest bumps evened out to
  * their height at the gate within so far of it, in full from so far, m; its larger relief as it is, the gate standing only where that is `FLAT` (place.ts).
  */
 export const APRON = [20, 50] as const;
-/** The steepest the gate's own ground may be, within `APRON[0]` of it, degrees. */
-export const FLAT = 3.5;
+/** The steepest the gate's own ground may be, within `APRON[0]` of it, degrees (the owner's: within 1°, 2026-12-10; 3.5° before). */
+export const FLAT = 1;
 const apronAt = (x: number, z: number) => smooth(APRON[0], APRON[1], Math.hypot(x, z));
 /** Its finest bumps' height at the gate, m: what its own ground stays at. */
-const FINE_AT_GATE = fineOf(0, 0);
+export const FINE_AT_GATE = fineOf(0, 0);
 /** How much of its hills it has, by how mountainous it is: its plains smoother than its uplands. */
 const reliefOf = (belts: number) => 0.45 + 0.55 * smooth(0, 0.6, belts);
 /** The trial's own relief at a place, as mountainous and as cut as that (`belts`, `rugged`); its finest too, or not (the far land's), m. */
 export function ownAt(x: number, z: number, belts: number, rugged: number, fine = true): number {
-  let h = reliefOf(belts) * hillsOf(x, z) + (fine ? fineOf(x, z) : 0);
+  // (Its finest bumps where they are, evened out round the gate; the rest of its pattern so far on: `OWN_AT`.)
+  const f = fine ? fineOf(x, z) : 0;
+  [x, z] = [x + OWN_AT[0], z + OWN_AT[1]];
+  let h = reliefOf(belts) * hillsOf(x, z) + f;
   if (belts <= 0 && rugged <= 0) return h;
   const [a, b] = warped(x, z);
   if (rugged > 0) h += rugged * uplandOf(a, b);
@@ -75,11 +91,12 @@ const ringsOf = (radii: readonly number[]) =>
   radii.map((r) => ({
     r,
     parts: Array.from({ length: 16 }, (_, k) => {
-      const [x, z] = [r * Math.cos((k / 16) * 2 * Math.PI), r * Math.sin((k / 16) * 2 * Math.PI)];
+      const [x, z] = [OWN_AT[0] + r * Math.cos((k / 16) * 2 * Math.PI), OWN_AT[1] + r * Math.sin((k / 16) * 2 * Math.PI)];
+      const [x0, z0] = OWN_AT;
       const [a, b] = warped(x, z);
-      const [a0, b0] = warped(0, 0);
+      const [a0, b0] = warped(x0, z0);
       // (Not its finest bumps: none on its own ground, its apron; local, not its region's slope.)
-      return [hillsOf(x, z) - hillsOf(0, 0), uplandOf(a, b) - uplandOf(a0, b0), peaksOf(a, b, x, z) - peaksOf(a0, b0, 0, 0)];
+      return [hillsOf(x, z) - hillsOf(x0, z0), uplandOf(a, b) - uplandOf(a0, b0), peaksOf(a, b, x, z) - peaksOf(a0, b0, x0, z0)];
     }),
   }));
 let rings: { r: number; parts: number[][] }[] | null = null;
@@ -135,7 +152,19 @@ export function heightAt(x: number, z: number): number {
   return farHeight(x, z) + FINE_AT_GATE + (fineOf(x, z) - FINE_AT_GATE) * apronAt(x, z);
 }
 /** How thick the wood is, 0 to 1: glades in it. */
-export const wood = (x: number, z: number) => smooth(0.3, 0.52, noise(x / 38, z / 38, 5) * 0.75 + noise(x / 15, z / 15, 6) * 0.25);
+/**
+ * The woods (turf.ts `woodsAt`, the same; the owner, 2026-12-10: one pattern from space to the gate): their country, woods where it is over `over`
+ * (the far land's), half of it, so `steep`ly; groves and glades in it (the near land's), their edges so `soft`; `mean`: the share of all the land.
+ */
+export const WOODS = { at: 0.5, steep: 3, over: 0.4, soft: 0.11, mean: 0.72 } as const;
+/** How much of the land the groves cover where their threshold is t: 1 - smoothstep of t between these (measured over 400,000 places). */
+export const WOODS_COVER = ['0.14', '0.86'] as const;
+/** Wooded country over some hundreds of metres, 0 to 1 (turf.ts `broadAt`). */
+export const broadOf = (x: number, z: number) => noise(x / 420, z / 420, 90) * 0.6 + noise(x / 150 + 9, z / 150 + 9, 91) * 0.4;
+export const wood = (x: number, z: number) => {
+  const t = WOODS.at - WOODS.steep * (broadOf(x, z) - WOODS.over);
+  return smooth(t - WOODS.soft, t + WOODS.soft, noise(x / 38, z / 38, 5) * 0.75 + noise(x / 15, z / 15, 6) * 0.25);
+};
 /** What stands round the gate and its DHD keeps off them by its reach (lib/mount.ts `reach`: solid things clear of each other), m. */
 const GATE_ROOM = 3.6;
 const DHD_ROOM = 1.5;

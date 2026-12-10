@@ -20,7 +20,7 @@ import { ACROSS, litToward, skyPoint, starTurn } from '../lib/skyProjection.ts';
 import { around, grow, pathBounds, union, within, type Box } from '../lib/bounds.ts';
 import { atRate, colorsDue, COLOR_EVERY, farthest, paced } from '../lib/pace.ts';
 import { svgImage } from '../lib/svgImage.ts';
-import { FrameCounter, fpsColor } from '../lib/fps.ts';
+import { FpsCounter } from './FpsCounter.tsx';
 import { onBeat } from '../lib/frameClock.ts';
 import { GateRoom } from './GateRoom.tsx';
 import { SgcWarning } from './SgcWarning.tsx';
@@ -485,44 +485,6 @@ function moonPath(x: number, y: number, r: number, lit: number): string {
   return `M${x},${y - r}A${r},${r} 0 0,1 ${x},${y + r}A${rx},${r} 0 0,${lit < 0.5 ? 0 : 1} ${x},${y - r}Z`;
 }
 
-/**
- * The page's frame rate (the owner's request), small in the scene's top left corner, outlined in black and
- * coloured by the rate (red at 10 or less to white at 60, lib/fps.ts), counted each second and written straight into
- * its text, so it costs no render. What it counts is what moves the picture: the game clock's beats, or, when the
- * player lets the browser run the animations (lib/settings.ts), the frames the browser draws (the beats stay at the
- * limit while the browser moves the particles and clouds at the screen's rate).
- */
-function FpsCounter() {
-  const el = useRef<HTMLDivElement>(null);
-  const browser = useStore((s) => s.settings.browserAnimations);
-  useEffect(() => {
-    const counter = new FrameCounter();
-    const show = (now: number) => {
-      const rate = counter.tick(now);
-      const box = el.current;
-      if (rate !== null && box) {
-        box.textContent = `${rate} fps`;
-        box.style.color = fpsColor(rate);
-        // In a scaled preview (the editor, the viewer), the same size on the screen as in the game.
-        const shown = box.getBoundingClientRect().width / (parseFloat(box.style.getPropertyValue('--fps-scale')) || 1);
-        const scale = box.offsetWidth > 0 && shown > 0 ? box.offsetWidth / shown : 1;
-        box.style.setProperty('--fps-scale', Math.abs(scale - 1) < 0.02 ? '1' : scale.toFixed(3));
-      }
-    };
-    // The game clock's beats (lib/frameClock.ts): the frames the game draws, at most the frame rate limit.
-    if (!browser) return onBeat(show, 'fps counter');
-    let id = 0;
-    const frame = (t: number) => {
-      show(t);
-      // Not an animation: counts the frames the browser draws (it moves the animations itself; this moves nothing).
-      id = requestAnimationFrame(frame);
-    };
-    // Not an animation: the counter's first frame.
-    id = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(id);
-  }, [browser]);
-  return <div ref={el} className="scene-fps" aria-hidden="true" />;
-}
 
 export type SceneFrame = { width: number; height: number; viewportWidth: number; viewportHeight: number };
 

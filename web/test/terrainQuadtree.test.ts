@@ -1,0 +1,287 @@
+// The planet's land as one surface, its quadtree (src/tuner/camera/quadtree.ts; docs/PLANET_TERRAIN_PLAN.md phase 1): what is drawn covers the
+// planet once, neighbours one level apart at most, their shared edges the same points whatever their morph, nothing seen culled, within budgets.
+import { seededPlanet, starSystem } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { aside, faceWay, globeMap, levelSize, mapAt, type V3 } from '../src/tuner/camera/globeMap.ts';
+import {
+  GRID,
+  LEAF,
+  MapBounds,
+  TERRAIN_DEFAULTS,
+  across,
+  gridAt,
+  hidden,
+  morphOf,
+  nodeAt,
+  rangesOf,
+  selected,
+  sphereOf,
+  vertexAt,
+  wayAt,
+  type Culling,
+  type Drawn,
+  type Node,
+} from '../src/tuner/camera/quadtree.ts';
+
+const SEED = 3000;
+const env = seededPlanet(SEED);
+const system = starSystem(env, SEED);
+const map = globeMap(env, SEED, system.planet, system.star.age, 96);
+const R = map.radiusKm * 1000;
+const bounds = new MapBounds(map);
+/** What the relief may add over the map, m (phase 2 works it out node by node). */
+const LIFT = [-1500, 4000] as const;
+const cull: Culling = { heights: (n) => [bounds.of(n).low + LIFT[0], bounds.of(n).high + LIFT[1]], lowest: bounds.lowest + LIFT[0] };
+
+const unit = (v: V3): V3 => {
+  const l = Math.hypot(...v);
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const random = (() => {
+  let s = 12345;
+  return () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
+})();
+/** A way near another, so far off (m on the ground). */
+const near = (d: V3, m: number): V3 => {
+  const r = unit([random() - 0.5, random() - 0.5, random() - 0.5]);
+  return unit([d[0] + (r[0] * m) / R, d[1] + (r[1] * m) / R, d[2] + (r[2] * m) / R]);
+};
+const eyes: { name: string; eye: V3; high: number }[] = [2, 40, 300, 3000, 30_000, 300_000, 4_000_000, 40_000_000].flatMap((high, k) => {
+  const d = unit([0.31 + k * 0.17, -0.62 + k * 0.11, 0.45 - k * 0.07]);
+  return [{ name: `${high} m up`, eye: d.map((c) => c * (R + high)) as unknown as V3, high }];
+});
+// (And at a cube's corner and on a face's edge, where faces meet.)
+eyes.push({ name: 'over a corner', eye: unit([1, 1, 1]).map((c) => c * (R + 500)) as unknown as V3, high: 500 });
+eyes.push({ name: 'over an edge', eye: unit([1, 0.2, 1]).map((c) => c * (R + 50)) as unknown as V3, high: 50 });
+
+const ranges = rangesOf(R, TERRAIN_DEFAULTS);
+const key = (n: Node) => `${n.face},${n.depth},${n.i},${n.j}`;
+/** The drawn quarter a way is in, and how many there are. */
+const lookups = new WeakMap<Drawn[], Map<string, number>>();
+function owners(drawn: Drawn[], d: V3): Node[] {
+  let by = lookups.get(drawn);
+  if (!by) lookups.set(drawn, (by = new Map(drawn.map((x) => [key(x.node), x.quarters]))));
+  const out: Node[] = [];
+  for (let depth = 0; depth <= LEAF; depth++) {
+    const { node, a, b } = nodeAt(d, depth);
+    const q = by.get(key(node));
+    if (q !== undefined && q & (1 << ((a >= GRID / 2 ? 1 : 0) + (b >= GRID / 2 ? 2 : 0)))) out.push(node);
+  }
+  return out;
+}
+/** Where a way is on a face's grid, that face's (globeMap.ts faceWay, back), wherever on the cube it is: a point on two faces' edge on either. */
+function onFace(face: number, d: V3): [number, number] {
+  const [x, y, z] = d;
+  const [m, k] = ([[x, 1], [x, -1], [y, 1], [y, -1], [z, 1], [z, -1]] as const)[face]!;
+  const v = [x * (k / m), y * (k / m), z * (k / m)] as const;
+  const [a, b] = ([[-v[2], -v[1]], [v[2], -v[1]], [v[0], v[2]], [v[0], -v[2]], [v[0], -v[1]], [-v[0], -v[1]]] as const)[face]!;
+  return [(a + 1) / 2, (b + 1) / 2];
+}
+/** Points just past each quarter a node draws, round it (its corners, its edges' middles): on its grid, a hundredth of a quad out. */
+const around = ({ node, quarters }: Drawn): [number, number][] =>
+  [0, 1, 2, 3].filter((q) => quarters & (1 << q)).flatMap((q) => {
+    const [a, b] = [(q & 1) * (GRID / 2), (q >> 1) * (GRID / 2)];
+    const [lo, mid, hi] = [-0.01, GRID / 4, GRID / 2 + 0.01];
+    return [[lo, lo], [hi, hi], [lo, hi], [hi, lo], [lo, mid], [hi, mid], [mid, lo], [mid, hi]].map(([x, y]) => [a + x!, b + y!] as [number, number]);
+  });
+/** A land for the tests: its octaves faded by a node's spacing, as phase 2's are; a function of the depth and the way alone. */
+const OCTAVES = [
+  [1500, 2_000_000],
+  [400, 90_000],
+  [120, 9000],
+  [30, 900],
+  [6, 60],
+  [1.5, 9],
+] as const;
+const spacing = (depth: number) => (2 * R) / (across(depth) * GRID);
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+function heightAt(depth: number, d: V3): number {
+  let h = 0;
+  for (const [amp, wave] of OCTAVES) {
+    const k = (2 * Math.PI * R) / wave;
+    const v = Math.sin(d[0] * k + 1.3) * Math.sin(d[1] * k * 0.93 + 0.4) * Math.sin(d[2] * k * 1.07 + 2.1);
+    h += amp * v * (1 - smooth(1, 4, spacing(depth) / (wave / 8)));
+  }
+  return h;
+}
+
+describe("the planet's quadtree", { timeout: 120_000 }, () => {
+  it('has a vertex every 1.8 m or so at its finest, its depths the map\'s levels: two a level', () => {
+    // (On the 3D world: some 1.2 m at a face's corner to 2.4 m at its middle.)
+    const mean = (1.5 * R) / (across(LEAF) * GRID);
+    expect(mean).toBeGreaterThan(1.5);
+    expect(mean).toBeLessThan(2.2);
+    for (let l = 0; l <= 4; l++) expect(across(2 * l) * GRID).toBe(levelSize(l));
+  });
+
+  it('covers the whole planet once, whatever the height', () => {
+    for (const { name, eye } of eyes) {
+      const drawn = selected(eye, R, 0, ranges);
+      const d = unit(eye);
+      const ways = [...Array.from({ length: 600 }, () => unit([random() - 0.5, random() - 0.5, random() - 0.5])), ...[10, 100, 1000, 10_000, 100_000, 1_000_000].flatMap((m) => Array.from({ length: 80 }, () => near(d, m)))];
+      for (const w of ways) expect(owners(drawn, w).length, name).toBe(1);
+    }
+  });
+
+  it('has neighbours one level apart at most, across faces and corners too', () => {
+    for (const { name, eye } of eyes) {
+      const drawn = selected(eye, R, 0, ranges);
+      for (const x of drawn)
+        for (const [a, b] of around(x)) {
+          const n = x.node;
+          const w = unit(faceWay(n.face, ...gridAt(n, a, b)));
+          const there = owners(drawn, w);
+          expect(there.length, name).toBe(1);
+          expect(Math.abs(there[0]!.depth - n.depth), `${name}: ${key(n)} by ${key(there[0]!)}`).toBeLessThanOrEqual(1);
+        }
+    }
+  });
+
+  it('has the same points on both sides of every shared edge, whatever their morph: no cracks', () => {
+    let checked = 0;
+    // (From the ground, from where its levels' ranges are widest, from orbit, and where faces meet: the rest as these, and slow.)
+    for (const { name, eye } of [0, 3, 6, 8, 9].map((k) => eyes[k]!)) {
+      const drawn = selected(eye, R, 0, ranges);
+      const by = new Map(drawn.map((x) => [key(x.node), x]));
+      for (const { node: n, quarters } of drawn)
+        for (let q = 0; q < 4; q++) {
+          if (!(quarters & (1 << q))) continue;
+          const [a0, b0] = [(q & 1) * (GRID / 2), (q >> 1) * (GRID / 2)];
+          // (Its quarter's outer edges, vertex by vertex.)
+          const edge: [number, number][] = [];
+          for (let k = 0; k <= GRID / 2; k++) edge.push([a0 + k, b0], [a0 + k, b0 + GRID / 2], [a0, b0 + k], [a0 + GRID / 2, b0 + k]);
+          for (const [a, b] of edge) {
+            const mine = vertexAt(n, a, b, eye, R, 0, ranges, heightAt);
+            const d = wayAt(n, a, b);
+            // (The other node there: the one drawn just past the point, outwards from this quarter's middle.)
+            const [s, t] = gridAt(n, a, b);
+            const [ms, mt] = gridAt(n, a0 + GRID / 4, b0 + GRID / 4);
+            const out = unit(faceWay(n.face, s + (s - ms) * 1e-4, t + (t - mt) * 1e-4));
+            const there = owners(drawn, out)[0]!;
+            if (key(there) === key(n)) continue;
+            // (Where the point is on its grid.)
+            const [s2, t2] = there.face === n.face ? [s, t] : onFace(there.face, d);
+            const whole = across(there.depth) * GRID;
+            const [x, y] = [s2 * whole - there.i * GRID, t2 * whole - there.j * GRID];
+            const [xi, yi] = [Math.round(x * 2) / 2, Math.round(y * 2) / 2];
+            expect(Math.abs(x - xi), name).toBeLessThan(1e-6);
+            expect(Math.abs(y - yi), name).toBeLessThan(1e-6);
+            let theirs: V3;
+            if (Number.isInteger(xi) && Number.isInteger(yi)) theirs = vertexAt(there, xi, yi, eye, R, 0, ranges, heightAt);
+            else {
+              const [p, r] = Number.isInteger(xi) ? [vertexAt(there, xi, yi - 0.5, eye, R, 0, ranges, heightAt), vertexAt(there, xi, yi + 0.5, eye, R, 0, ranges, heightAt)] : [vertexAt(there, xi - 0.5, yi, eye, R, 0, ranges, heightAt), vertexAt(there, xi + 0.5, yi, eye, R, 0, ranges, heightAt)];
+              theirs = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2, (p[2] + r[2]) / 2];
+            }
+            const gap = Math.hypot(mine[0] - theirs[0], mine[1] - theirs[1], mine[2] - theirs[2]);
+            expect(gap, `${name}: ${key(n)} ${a},${b} against ${key(there)}`).toBeLessThan(0.002);
+            if (there.depth < n.depth) {
+              // (Where a finer node meets a coarser: it is its parent there, the coarser its own self.)
+              expect(morphOf(Math.hypot(d[0] * R - eye[0], d[1] * R - eye[1], d[2] * R - eye[2]), n.depth, ranges), name).toBe(1);
+            }
+            checked++;
+          }
+        }
+    }
+    expect(checked).toBeGreaterThan(5000);
+  });
+
+  it('keeps a node within its range, past its finer range, unless culled', () => {
+    for (const { name, eye } of eyes)
+      for (const { node: n } of selected(eye, R, 0, ranges)) {
+        const s = sphereOf(n, R);
+        const off = Math.hypot(s.c[0] - eye[0], s.c[1] - eye[1], s.c[2] - eye[2]) - s.r;
+        expect(off, name).toBeLessThanOrEqual(ranges.range[n.depth]!);
+      }
+  });
+
+  it('meets its neighbours exactly even with the LOD distance at its lowest, its morph shortened to', () => {
+    const low = rangesOf(R, { ...TERRAIN_DEFAULTS, K: 2 });
+    for (let d = 1; d < LEAF; d++) {
+      expect(low.start[d]!).toBeGreaterThan(0.7);
+      expect(low.start[d]!).toBeLessThan(0.95);
+    }
+    for (const { eye } of eyes) {
+    const drawn = selected(eye, R, 0, low);
+    for (const x of drawn)
+      for (const [a, b] of around(x)) {
+        const n = x.node;
+        const there = owners(drawn, unit(faceWay(n.face, ...gridAt(n, a, b))));
+        expect(there.length).toBe(1);
+        expect(Math.abs(there[0]!.depth - n.depth)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('culls only what the solid planet hides, or what is past the eye\'s sides', () => {
+    let culled = 0;
+    for (const { eye } of eyes)
+      for (let depth = 0; depth <= 10; depth += 2)
+        for (let k = 0; k < 60; k++) {
+          const { node } = nodeAt(near(unit(eye), 10 ** (2 + random() * 5)), depth);
+          if (!hidden(node, eye, R, cull)) continue;
+          culled++;
+          const [, high] = cull.heights(node);
+          const solid = R + cull.lowest;
+          for (const [a, b] of [[0, 0], [GRID, 0], [0, GRID], [GRID, GRID], [GRID / 2, GRID / 2], [GRID / 2, 0], [0, GRID / 2]] as const) {
+            const p = wayAt(node, a, b).map((c) => c * (R + high)) as unknown as V3;
+            // (The way from the eye to it passes through the solid planet.)
+            const to: V3 = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
+            const l = Math.hypot(...to);
+            const t = Math.max(0, Math.min(l, -(eye[0] * to[0] + eye[1] * to[1] + eye[2] * to[2]) / l));
+            const closest = Math.hypot(eye[0] + (to[0] / l) * t, eye[1] + (to[1] / l) * t, eye[2] + (to[2] / l) * t);
+            expect(closest).toBeLessThan(solid);
+          }
+        }
+    expect(culled).toBeGreaterThan(50);
+  });
+
+  it('stays within its budgets from the ground to orbit, in a view, the planet hiding what is behind it', () => {
+    // (Measured 2026-12-10, its heights within 50 m of the map's as phase 2's nodes will have them: from the ground, some 565 quarters in a view at a
+    // face's middle, 1,100 near its edge (the cube's nodes smaller there), 512 triangles each; fewer from higher up. All round, its heights as loose as
+    // the map's bounds are now, some 2,500 to 8,500 from the ground.)
+    const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const count = (x: Drawn[]) => x.reduce((s, y) => s + [1, 2, 4, 8].filter((b) => y.quarters & b).length, 0);
+    const tight: Culling = { heights: (n) => [bounds.of(n).low - 50, bounds.of(n).high + 50], lowest: cull.lowest };
+    for (const { name, eye, high } of eyes) {
+      const d = unit(eye);
+      const east = unit(cross([0, 1, 0], d));
+      const north = cross(d, east);
+      const down = high > 50_000 ? 1.2 : 0.15;
+      const ahead = unit(north.map((c, i) => c * Math.cos(down) - d[i]! * Math.sin(down)) as unknown as V3);
+      const up = cross(east, ahead);
+      const plane = (n: V3) => [n[0], n[1], n[2], -(n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2])] as const;
+      const side = (axis: V3, half: number, sign: number) => unit(ahead.map((c, i) => c * Math.sin(half) + sign * axis[i]! * Math.cos(half)) as unknown as V3);
+      // (90 degrees wide, 60 tall: level near the ground, looking down from high up.)
+      const planes = [plane(side(east, Math.PI / 4, 1)), plane(side(east, Math.PI / 4, -1)), plane(side(up, Math.PI / 6, 1)), plane(side(up, Math.PI / 6, -1))];
+      // (Up to twice as many near a cube's corner, its nodes smallest there: 2,056 over one.)
+      expect(count(selected(eye, R, 0, ranges, { ...tight, planes })), name).toBeLessThan(2500);
+      expect(count(selected(eye, R, 0, ranges, cull)), name).toBeLessThan(10_000);
+      // (Its finest wherever the eye is within the finest's range of the ground.)
+      if (high < ranges.range[LEAF]!) expect(selected(eye, R, 0, ranges, cull).some((x) => x.node.depth === LEAF), name).toBe(true);
+    }
+  });
+
+  it('changes little for a small move of the eye', () => {
+    const { eye } = eyes[1]!;
+    const a = new Set(selected(eye, R, 0, ranges).map((x) => `${key(x.node)}:${x.quarters}`));
+    const moved = [eye[0] + 0.6, eye[1] - 0.3, eye[2] + 0.5] as V3;
+    const b = new Set(selected(moved, R, 0, ranges).map((x) => `${key(x.node)}:${x.quarters}`));
+    const changed = [...a].filter((x) => !b.has(x)).length + [...b].filter((x) => !a.has(x)).length;
+    expect(changed).toBeLessThan(12);
+  });
+
+  it("bounds the map under each node, read aside as the land is", () => {
+    for (let k = 0; k < 3000; k++) {
+      const d = unit([random() - 0.5, random() - 0.5, random() - 0.5]);
+      const h = mapAt(map.cells, map.size, aside(d, map.radiusKm))[0]!;
+      for (const depth of [0, 2, 5, 9]) {
+        const b = bounds.of(nodeAt(d, depth).node);
+        expect(h).toBeGreaterThanOrEqual(b.low - 1e-3);
+        expect(h).toBeLessThanOrEqual(b.high + 1e-3);
+      }
+    }
+  });
+});

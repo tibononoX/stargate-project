@@ -8,8 +8,11 @@ import { CHANNELS, LEVELS, TILE, TILE_SIDE, cellKm, faceWay, levelSize, mapAt, t
 export const REACH = 40;
 export const FULL = 0.55;
 export const NONE = 0.85;
-/** How many tiles the graphics card holds at once. */
-export const SLOTS = 48;
+/**
+ * How many tiles the graphics card holds at once: as many as are wanted at twice their reach (detail.ts `levels`, the most it may be set to: 87 at a cube's
+ * corner on the 3D world, 45 at their own), with room to spare; a multiple of 4 (globeGlsl.ts packs their fades in fours), under 256 (glSky360.ts R8UI).
+ */
+export const SLOTS = 128;
 /** A tile fades in over so long, ms. */
 export const FADE = 600;
 /** Seen from so many times a level's reach over the ground, it is gone into the coarser one (its cells smaller than a pixel by then). */
@@ -37,7 +40,11 @@ export const reachOf = (radiusKm: number, cells = REACH) => Array.from({ length:
 
 export class Lod {
   readonly base: GlobeMap;
+  /** How far each level reaches now, in radii of the planet (`setReach`); `own`: at their own reach, which sets from how high each is seen. */
   readonly reach: number[];
+  private readonly own: readonly number[];
+  /** The tiles wanted at the last ask, by how much each is needed (its place in it). */
+  private need = new Map<number, number>();
   /** Where it is finest, as its map has it; how high the eye is over the ground there, m. */
   focus: V3 = [0, 1, 0];
   high = 0;
@@ -61,21 +68,27 @@ export class Lod {
   constructor(base: GlobeMap, levels = true, { reach = REACH, slots = SLOTS }: { reach?: number; slots?: number } = {}) {
     this.base = base;
     this.reach = reachOf(base.radiusKm, reach);
+    this.own = reachOf(base.radiusKm, REACH);
     this.levels = levels;
     this.slots = new Array(slots).fill(null);
     this.fades = new Float32Array(slots);
     if (!levels) this.seen.fill(0);
   }
 
-  /** Its focus moved there (a way of the map), the eye so high: the tiles it then needs asked for. */
-  follow(focus: V3, high: number, now: number): void {
+  /**
+   * Its focus moved there (a way of the map), the eye so high: the tiles it then needs asked for. `fromEye`: the focus is the eye itself, over the
+   * ground (radii from the planet's middle), each level as far round it as it reaches, whatever its height (the planet terrain's).
+   */
+  follow(focus: V3, high: number, now: number, fromEye = false): void {
     this.focus = focus;
     this.high = high;
     if (!this.levels) return;
     // (A level that comes into sight, or goes, changes what is wanted.)
     let moved = false;
     for (let l = 0; l < LEVELS; l++) {
-      const seen = 1 - smooth(SEEN[0] * this.reach[l]!, SEEN[1] * this.reach[l]!, high / (this.base.radiusKm * 1000));
+      // (By its cells, not by how far it is set to reach: gone once they are smaller than a pixel. From the eye itself (the planet terrain's, its
+      // focus where the eye is, over the ground: docs/PLANET_TERRAIN_PLAN.md phase 4), never by its height: its reach, from up there, is enough.)
+      const seen = fromEye ? 1 : 1 - smooth(SEEN[0] * this.own[l]!, SEEN[1] * this.own[l]!, high / (this.base.radiusKm * 1000));
       if (seen > 0 !== this.seen[l]! > 0) moved = true;
       this.seen[l] = seen;
     }
@@ -86,12 +99,43 @@ export class Lod {
     if (moved) {
       this.askedAt.fill(focus);
       this.asked = this.wanted();
-      this.onWant?.(this.asked.filter((k) => !this.held.has(tileId(k))));
-      // (What is no longer wanted is let go once there are too many.)
-      const keep = new Set(this.asked.map(tileId));
-      for (const [id, h] of this.held) h.asked = keep.has(id) ? now : h.asked;
+      this.ask(now);
     }
     this.tick(now);
+  }
+
+  /** Tiles wanted besides its own, after them: those the planet terrain's nodes wait for (glTerrain.ts), past its reach. */
+  private extra: TileKey[] = [];
+  /**
+   * Asked for those tiles too, after its own (docs/PLANET_TERRAIN_PLAN.md phase 3: a node left waiting for its tiles had its parent drawn in its
+   * place, whose edge met its finer neighbours' badly: specks of sky through the land). Nothing changes if they are the same as last time.
+   */
+  also(keys: readonly TileKey[], now: number): void {
+    const was = new Set(this.extra.map(tileId));
+    if (keys.length === was.size && keys.every((k) => was.has(tileId(k)))) return;
+    this.extra = [...keys];
+    this.ask(now);
+  }
+  /** What it wants, by how much (its own first, then the others), asked for: what it lacks of them; what it holds of them kept. */
+  private ask(now: number) {
+    const all = [...this.asked, ...this.extra];
+    this.need = new Map();
+    all.forEach((k, i) => this.need.has(tileId(k)) || this.need.set(tileId(k), i));
+    this.onWant?.(all.filter((k, i) => !this.held.has(tileId(k)) && this.need.get(tileId(k)) === i));
+    // (What is no longer wanted is let go once there are too many.)
+    for (const [id, h] of this.held) h.asked = this.need.has(id) ? now : h.asked;
+  }
+
+  /**
+   * How far its levels reach, times their own (detail.ts `levels`): what is wanted asked for again at once, the far land made again from them. Within
+   * its finest level's full reach (some 10 km at their own, 5 at half) the land is its finest level's alone whatever it is: what stands there never changes.
+   */
+  setReach(times: number): void {
+    const next = reachOf(this.base.radiusKm, REACH * times);
+    if (next.every((r, l) => r === this.reach[l])) return;
+    next.forEach((r, l) => (this.reach[l] = r));
+    this.askedAt.fill(null);
+    this.version++;
   }
 
   /** How far each tile has faded in, now. */
@@ -150,7 +194,11 @@ export class Lod {
     return { level, face, i, j, x: x - i * TILE + 1, y: y - j * TILE + 1 };
   }
 
-  /** A tile made: kept, in a slot of its own (the one least wanted of late given up for it, if they are all taken). False: not wanted any more. */
+  /**
+   * A tile made: kept, in a slot of its own; if they are all taken, one no longer wanted given up for it (the one wanted longest ago), else one wanted
+   * less than it is (the least). False: none could be given up for it. (Before 2026-12-10 one still wanted could go for one that came later, and the
+   * land there waited till one had moved on: `ready`.)
+   */
   add(key: TileKey, data: Float32Array, now: number, water: Float32Array | null = null): boolean {
     const id = tileId(key);
     if (this.held.has(id)) return false;
@@ -158,11 +206,18 @@ export class Lod {
     const asked = Number.isFinite(now) ? now : this.beat;
     let slot = this.slots.indexOf(null);
     if (slot < 0) {
-      let oldest: Held | null = null;
-      for (const h of this.held.values()) if (!oldest || h.asked < oldest.asked) oldest = h;
-      if (oldest!.asked >= asked - 1) return false;
-      this.drop(oldest!);
-      slot = oldest!.slot;
+      const mine = this.need.get(id) ?? Infinity;
+      let gone: Held | null = null;
+      let least = -1;
+      for (const h of this.held.values()) {
+        const need = this.need.get(tileId(h.key));
+        if (need === undefined) {
+          if (least < Infinity || h.asked < gone!.asked) [gone, least] = [h, Infinity];
+        } else if (least < Infinity && need > least && need > mine) [gone, least] = [h, need];
+      }
+      if (!gone) return false;
+      this.drop(gone);
+      slot = gone.slot;
     }
     const h: Held = { key, data, water, slot, since: now, fade: 0, asked };
     this.held.set(id, h);
@@ -253,6 +308,41 @@ export class Lod {
   private weights = new Float32Array(LEVELS + 1);
   private xs = new Float32Array(LEVELS + 1);
   private ys = new Float32Array(LEVELS + 1);
+
+  /** Whether it holds the tile of a level the way q is in (faded in or not): the planet terrain's patches are made from it alone (terrain.ts). */
+  holds(level: number, q: V3): boolean {
+    return this.held.has(tileId(this.keyAt(level, q)));
+  }
+  /**
+   * Whether it holds every tile of a level that ways round these (read aside already) may be read from: each face's tiles over the box they make on
+   * it, a cell more all round (between two cells one reads both; a patch's footprint is a little bent). One left out of a few samples, at a corner,
+   * and its reading fell to the coarser level there alone: a spike or a pit of some hundreds of metres (the owner's video, 2026-12-10).
+   */
+  holdsAll(level: number, ways: readonly V3[]): boolean {
+    return this.lacking(level, ways).length === 0;
+  }
+  /** The tiles of those it lacks (`holdsAll`'s), at most `most`. */
+  lacking(level: number, ways: readonly V3[], most = Infinity): TileKey[] {
+    const out: TileKey[] = [];
+    const G = levelSize(level);
+    const T = G / TILE;
+    const boxes = new Map<number, [number, number, number, number]>();
+    for (const q of ways) {
+      const [face, s, t] = wayFace(q);
+      const [x, y] = [s * G - 0.5, t * G - 0.5];
+      const box = boxes.get(face);
+      if (!box) boxes.set(face, [x, x, y, y]);
+      else [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.max(box[1], x), Math.min(box[2], y), Math.max(box[3], y)];
+    }
+    const clamp = (v: number) => Math.max(0, Math.min(T - 1, v));
+    for (const [face, [x0, x1, y0, y1]] of boxes)
+      for (let i = clamp(Math.floor((x0 - 1) / TILE)); i <= clamp(Math.floor((x1 + 1) / TILE)); i++)
+        for (let j = clamp(Math.floor((y0 - 1) / TILE)); j <= clamp(Math.floor((y1 + 1) / TILE)); j++) {
+          if (!this.held.has(tileId({ level, face, i, j }))) out.push({ level, face, i, j });
+          if (out.length >= most) return out;
+        }
+    return out;
+  }
 
   /** Whether all the levels that count the way q have their tile there, wholly faded in: what is made there will not change. */
   ready(q: V3): boolean {

@@ -5,7 +5,7 @@ import type { HorizonParams } from '../../lib/eventHorizon.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { timeAt } from '../../lib/look.ts';
 import type { Footing } from '../../lib/character/ground.ts';
-import type { Passage, VortexParams } from '../../lib/vortex.ts';
+import { WHEN, type Passage, type VortexParams } from '../../lib/vortex.ts';
 import { KEYS, centreFor } from './gateWorld.ts';
 import { TrialRenderer } from './glTrial.ts';
 import { COLORS, ENV, skyAt } from './world.ts';
@@ -93,7 +93,9 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind, compare
       const all = [params, looks, passage, ms, orbit, sky, place, colors, width, height];
       if (all.some((v, i) => !Object.is(v, last[i]))) [last, changed] = [all, now];
       // (At first its programs are still being made ready.)
-      if (performance.now() - began > (compare ? 4000 : 12_000) && now - changed > (compare || (Number.isFinite(passage.at) && passage.at > 0) ? SETTLES : CALM)) return;
+      // (Held where it is open and calm, its water still moves, its waves with it: as long as when it is found open.)
+      const calm = open && ms - passage.at >= WHEN.calm;
+      if (performance.now() - began > (compare ? 4000 : 12_000) && now - changed > (compare || (Number.isFinite(passage.at) && passage.at > 0 && !calm) ? SETTLES : CALM)) return;
       before = now;
       looks.forEach((vortex, i) => {
        r.draw({

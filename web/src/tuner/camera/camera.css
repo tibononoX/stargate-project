@@ -88,11 +88,14 @@
 }
 
 .camera-trial-panel summary {
+  /* (Its "?" text under it, as wide as it: features/HelpTip.tsx.) */
+  position: relative;
   color: rgb(238, 127, 79);
   cursor: pointer;
 }
 
 .camera-trial-panel details label {
+  position: relative;
   display: block;
   margin-top: 5px;
 }
@@ -159,4 +162,22 @@
 }
 .camera-trial-told:empty {
   display: none;
+}
+
+/* The panel's title, its "How to play" behind a "?" (features/HelpTip.tsx), a paragraph a line. */
+.camera-trial-panel h1 {
+  position: relative;
+}
+.camera-trial-panel .helpTipPara {
+  display: block;
+  margin-top: 0.4em;
+}
+
+/* The planet terrain's nodes over the view (nodesView.ts): a debug view. */
+.camera-trial-nodes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
