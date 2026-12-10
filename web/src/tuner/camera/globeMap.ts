@@ -1186,3 +1186,5 @@ export function toMap(place: GatePlace, latitude: number): number[] {
 }
 /** The map's way for a way of the gate's land (`turn`: by columns). */
 export const onMap = (turn: readonly number[], d: V3): V3 => [0, 1, 2].map((r) => turn[r]! * d[0] + turn[3 + r]! * d[1] + turn[6 + r]! * d[2]) as unknown as V3;
+/** And back: a way in the map's frame turned into the gate's land's. */
+export const offMap = (turn: readonly number[], q: V3): V3 => [0, 1, 2].map((c) => turn[3 * c]! * q[0] + turn[3 * c + 1]! * q[1] + turn[3 * c + 2]! * q[2]) as unknown as V3;

@@ -5,6 +5,7 @@ import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
 import { FLAT, flatAround, OWN, ownAt, steepAround } from './land.ts';
+import { OWN_AT } from './relief.ts';
 
 /** Its own stream of draws (TERRAIN_RULES section 8). */
 export const STREAM = 2030;
@@ -275,7 +276,7 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
     const above = at[0]!;
     const [belts, rugged] = [at[3]! * drawn.ridges, drawn.rugged(above)];
     // Dry as it is drawn there (its map, its rolling land, its own hills at the gate), out of a lake's water.
-    const stands = above + drawn.mid + ownAt(0, 0, belts, rugged) > DRY && !(wet[0]! > above);
+    const stands = above + drawn.mid + ownAt(OWN_AT, belts, rugged) > DRY && !(wet[0]! > above);
     // Its region's slope: its own relief, its map's and its rolling land's.
     let tilt = drawn.tilt;
     for (const k of [0, 1]) {

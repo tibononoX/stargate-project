@@ -14,6 +14,7 @@ import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@starg
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
 import { noise } from '../camera/land.ts';
 import type { Lod } from '../camera/lod.ts';
+import { pointOf, reliefAt } from '../camera/relief.ts';
 import { MIDS, midShift, ridgesOf, ruggedOf } from '../camera/place.ts';
 import type { Baked } from './surfaceTexture.ts';
 
@@ -64,23 +65,16 @@ const lod2 = (x: number, z: number, size: number, n: number, px: number) => {
   const k = lost(px, size);
   return k >= 1 ? 0.5 : mixN(noise(x / size, z / size, n), 0.5, k);
 };
-/** Its ridges' (globeGlsl.ts `ridged`): 0.64 their mean. */
-const ridged2 = (x: number, z: number, size: number, n: number, px: number) => {
-  const k = lost(px, size);
-  return k >= 1 ? 0.64 : mixN(1 - Math.abs(2 * noise(x / size, z / size, n) - 1), 0.64, k);
+/** Along the flat land round the gate's x and z at the way d (globe.ts frameAt's first and last, carried from the gate), m a metre. */
+const sideways = (d: V3): [V3, V3] => {
+  const k = 1 + d[1];
+  if (k < 1e-9) return [[1, 0, 0], [0, 0, 1]];
+  const along = (v: V3): V3 => {
+    const t = (d[0] * v[0] + (d[1] + 1) * v[1] + d[2] * v[2]) / k;
+    return [v[0] - d[0] * t + 2 * d[0] * v[1], v[1] - (d[1] + 1) * t + 2 * d[1] * v[1], v[2] - d[2] * t + 2 * d[2] * v[1]];
+  };
+  return [along([1, 0, 0]), along([0, 0, 1])];
 };
-/** Its hills and its ranges over its map, m, at the flat place (x, z) round the gate (globeGlsl.ts highAt: the same): `up` how mountainous, `cut` how cut into hills. */
-export function hillsAt(x: number, z: number, up: number, cut: number, px: number): number {
-  const relief = 0.45 + 0.55 * smooth(0, 0.6, up);
-  const h = relief * (400 * (lod2(x, z, 1900, 11, 3 * px) - 0.34) + 120 * (lod2(x, z, 620, 12, 3 * px) - 0.5) + 34 * (lod2(x, z, 210, 13, 3 * px) - 0.5));
-  if (up <= 0 && cut <= 0) return h;
-  const [qx, qz] = [x + 2600 * (lod2(x, z, 3900, 18, px) - 0.5), z + 2600 * (lod2(x, z, 3900, 19, px) - 0.5)];
-  const hills = h + cut * 420 * (0.6 * ridged2(qx, qz, 9000, 23, px) + 0.4 * ridged2(qx, qz, 3700, 24, px) - 0.64);
-  if (up <= 0) return hills;
-  const r = ridged2(qx, qz, 5200, 14, px);
-  const s = ridged2(qx, qz, 2100, 15, px);
-  return hills + up * 2500 * (0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridged2(qx, qz, 860, 16, px) + 0.06 * ridged2(x, z, 340, 17, px));
-}
 /** Its rolling uplands and lowlands over some tens of km, m (globeGlsl.ts midAt: the same, in full since 2026-12-10, the owner's: no shortcut far from the coasts), the way d of the gate's land; `over` kept for its callers. */
 export function midAt(d: V3, px: number, over: number, radius: number): number {
   let [sum, k, a] = [0, radius / 80_000, 700];
@@ -115,13 +109,16 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
   // How high its ground stands, as the 3D world raises it over its map: its rolling uplands, its hills and its ranges.
   const up = Math.max(0, m[3]!) * p.ridges;
   const cut = ruggedOf(at, m[0]!, R);
-  const hills = hillsAt(x, z, up, cut, px);
+  const q = pointOf(at, R);
+  const hills = reliefAt(q, up, cut, px);
   const high = m[0]! + midAt(at, px, m[0]!, R) + hills;
   // (Its slopes, while they are bigger than a pixel, never drawn steeper from space: globeGlsl.ts globeOver.)
   let ny = 1;
   if (px < 4000) {
     const e = Math.max(70, px);
-    const [dx, dz] = [hills - hillsAt(x + e, z, up, cut, px), hills - hillsAt(x, z + e, up, cut, px)];
+    const [ex, ez] = sideways(at);
+    const step = (v: V3): V3 => [q[0] + e * v[0], q[1] + e * v[1], q[2] + e * v[2]];
+    const [dx, dz] = [hills - reliefAt(step(ex), up, cut, px), hills - reliefAt(step(ez), up, cut, px)];
     ny = e / Math.hypot(dx, e, dz);
   }
   // Its warmth over the year, cooler as it stands higher than its map has it, and its rain, their borders never the map's cells.

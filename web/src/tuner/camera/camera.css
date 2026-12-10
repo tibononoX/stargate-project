@@ -173,6 +173,14 @@
   margin-top: 0.4em;
 }
 
+/* Graphics' presets (detail.ts PRESETS), a row of buttons and their "?". */
+.camera-trial-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+}
+
 /* The planet terrain's nodes over the view (nodesView.ts): a debug view. */
 .camera-trial-nodes {
   position: absolute;

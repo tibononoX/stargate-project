@@ -4,11 +4,15 @@
 // placed on it among the places it can stand (place.ts); over its map, the trial's own hills. What the shaders do of it is globeGlsl.ts's. Pure.
 import { starSystem } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
-import { aside, globeMap, globePlan, mapAt, onMap, toMap, type GlobeMap, type TileKey } from './globeMap.ts';
+import { aside, globeMap, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
+import { LEAF } from './quadtree.ts';
+import { levelOf } from './terrain.ts';
 import { DETAIL_DEFAULTS } from './detail.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
-import { farHeight, ownAt, planetLand } from './land.ts';
+import { climates, farHeight, gateNear, heightAt, here, ownAt, planetLand, points } from './land.ts';
+import { lookPoint } from './look.ts';
+import { OWN_AT, pointOf } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
 import { BODY, SEED, SEEDED, placeWorld } from './planet.ts';
 
@@ -40,23 +44,41 @@ export const UP: V3 = [0, 1, 0];
 /** Never quite the other side of the world, where every way leads back to the gate. */
 const OTHER_SIDE = -1 + 1e-9;
 
-/** A place of the flat land, as the way to it from the planet's middle: as far from the gate, the same way round. */
+/**
+ * Where the trial's flat land is centred (docs/PLANET_TERRAIN_PLAN.md phase 6, a chart that moves): its axes there, the gate's land's frame, by
+ * columns (its x, its up, its z): the gate's own while one is near it (`atGate`), elsewhere where one went, carried along (`recentre`). Its x, z
+ * are always as far from there and the same way round as the places are on the planet; its y the height over the gate's ground.
+ */
+export const origin = { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: UP, atGate: true, unrolled: [0, 0] as [number, number] };
+/** From the gate's land's frame to the chart's at its origin, and back. */
+const toOrigin = (v: V3): V3 => {
+  const m = origin.turn;
+  return [m[0]! * v[0] + m[1]! * v[1] + m[2]! * v[2], m[3]! * v[0] + m[4]! * v[1] + m[5]! * v[2], m[6]! * v[0] + m[7]! * v[1] + m[8]! * v[2]];
+};
+const fromOrigin = (v: V3): V3 => {
+  const m = origin.turn;
+  return [m[0]! * v[0] + m[3]! * v[1] + m[6]! * v[2], m[1]! * v[0] + m[4]! * v[1] + m[7]! * v[2], m[2]! * v[0] + m[5]! * v[1] + m[8]! * v[2]];
+};
+/** A place of the flat land, as the way to it from the planet's middle: as far from its origin, the same way round. */
 export function wayTo(x: number, z: number): V3 {
   const off = Math.hypot(x, z);
-  if (off < 1e-6) return UP;
+  if (off < 1e-6) return origin.at;
   const a = off / RADIUS;
-  return [(x / off) * Math.sin(a), Math.cos(a), (z / off) * Math.sin(a)];
+  const d: V3 = [(x / off) * Math.sin(a), Math.cos(a), (z / off) * Math.sin(a)];
+  return origin.atGate ? d : fromOrigin(d);
 }
 /** And back. */
-export function flatAt(d: V3): { x: number; z: number } {
+export function flatAt(way: V3): { x: number; z: number } {
+  const d = origin.atGate ? way : toOrigin(way);
   const flat = Math.hypot(d[0], d[2]);
   if (flat < 1e-12) return { x: 0, z: 0 };
   const off = RADIUS * Math.atan2(flat, d[1]);
   return { x: (d[0] / flat) * off, z: (d[2] / flat) * off };
 }
-/** The land's right, up and back over there, as the planet has them: the gate's, carried straight to it. By columns. */
-export function frameAt(d: V3): V3[] {
-  return [[1, 0, 0] as V3, UP, [0, 0, 1] as V3].map((v) => carried(v, UP, d));
+/** The land's right, up and back over there, as the planet has them: the chart's at its origin, carried straight to it. By columns. */
+export function frameAt(way: V3): V3[] {
+  if (origin.atGate) return [[1, 0, 0] as V3, UP, [0, 0, 1] as V3].map((v) => carried(v, UP, way));
+  return [[1, 0, 0] as V3, UP, [0, 0, 1] as V3].map((v) => fromOrigin(carried(v, UP, toOrigin(way))));
 }
 
 /** A flying eye: the way to it from the planet's middle, how high over the gate's ground (m), which way it looks, as the land lies there (`frameAt`): round and down, radians. */
@@ -195,24 +217,98 @@ function settle(p: Planet) {
   const m = mapHere(UP);
   const [belts, rugged] = [m[3]! * p.ridges, ruggedAt(UP, m[0]!)];
   // Its sea under the gate's ground: the gate stands where its land is, as it is drawn there (its map, its rolling land, its own hills), nothing made for it.
-  const ground = m[0]! + midAt(UP) + ownAt(0, 0, belts, rugged);
+  const ground = m[0]! + midAt(UP) + ownAt(OWN_AT, belts, rugged);
   p.sea = -ground;
   // Its own climate: its map's there, as cool as its ground stands over the map's height; its summer by its seasons' swing there, its dry edge by its
   // warmth and its rain's season (climate.ts).
-  const lapse = p.map.land.lapse / 1000;
-  const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, UP), p.map.radiusKm));
-  const warm = m[1]! - lapse * (ground - m[0]!);
-  p.here = [warm + k[0]!, m[2]!, lapse, edgeOf(warm, k[1]!)];
+  p.here = climateAt(p, UP, 0);
+  const lapse = p.here[2];
+  Object.assign(points, { at: (x: number, z: number) => lookPoint(wayTo(x, z), RADIUS), chart: flatAt, radius: RADIUS });
+  climates.at = (x, z, y) => {
+    const c = climateAt(p, wayTo(x, z), y);
+    return { summer: c[0], rain: c[1], lapse: c[2], edge: c[3] };
+  };
   planetLand(
     (x, z) => {
       const d = wayTo(x, z);
       const m = mapHere(d);
-      return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!) };
+      return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d) };
     },
     p.sea,
     { summer: p.here[0], rain: p.here[1], lapse, edge: p.here[3] },
+    {
+      toMap: (x, z) => onMap(p.turn, wayTo(x, z)),
+      // (Its finest level, read as the planet terrain's finest pieces read it: terrain.ts mapCellOf, lod.ts whole.)
+      at: (q) => {
+        const a = aside(q, p.map.radiusKm);
+        const [face, s, t] = wayFace(a);
+        const size = levelSize(LEVELS);
+        const finest = levelOf(LEAF, p.lod.levels ? LEVELS : 0);
+        const m = p.lod.whole(face, s * size - 0.5, t * size - 0.5, finest, a);
+        const d = offMap(p.turn, q);
+        return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), whole: p.lod.wholeLevel >= finest };
+      },
+      version: () => p.lod.version,
+    },
   );
 }
+/**
+ * The chart moved to the place (x, z) of it, its axes carried there (`origin`); or back to the gate, as its own. What was where on the old chart is
+ * where `carry` puts it on the new one, a heading (radians from x towards z) turned by `turn` there: nothing on the planet moves.
+ */
+export function recentre(to: { x: number; z: number } | 'gate'): { carry: (x: number, z: number) => { x: number; z: number; turn: number }; by: { x: number; z: number } } {
+  const was = { turn: [...origin.turn], at: origin.at, atGate: origin.atGate, unrolled: origin.unrolled };
+  // (Its new middle on the old chart.)
+  const by = to === 'gate' ? flatAt(UP) : to;
+  const oldWay = wayTo;
+  const ways = (x: number, z: number) => {
+    const d = oldWay(x, z);
+    const f = frameAt(d);
+    return { d, x: f[0]! };
+  };
+  // (The old chart's way and right there, worked out before it moves.)
+  const before = (x: number, z: number) => ways(x, z);
+  if (to === 'gate') Object.assign(origin, { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: UP, atGate: true, unrolled: [0, 0] });
+  else {
+    const o = wayTo(to.x, to.z);
+    const [ex, , ez] = frameAt(o);
+    // (How far it has gone along its own axes since the gate's: what goes by the chart's x and z goes on from there, glTrial.ts u_unrolled.)
+    Object.assign(origin, { turn: [...ex!, ...o, ...ez!], at: o, atGate: false, unrolled: [origin.unrolled[0] + to.x, origin.unrolled[1] + to.z] });
+  }
+  const now = { ...origin, turn: [...origin.turn] };
+  gateNear.here = origin.atGate;
+  // (What grows round one by its own climate there: docs/PLANET_TERRAIN_PLAN.md phase 6.)
+  if (made) {
+    made.here = climateAt(made, origin.at, origin.atGate ? 0 : heightAt(0, 0));
+    Object.assign(here, { summer: made.here[0], rain: made.here[1], lapse: made.here[2], edge: made.here[3] });
+  }
+  return {
+    by,
+    carry(x, z) {
+      Object.assign(origin, was, { turn: [...was.turn] });
+      const { d, x: right } = before(x, z);
+      Object.assign(origin, now, { turn: [...now.turn] });
+      const p = flatAt(d);
+      const [ex, , ez] = frameAt(d);
+      return { ...p, turn: Math.atan2(dot(right, ez!), dot(right, ex!)) };
+    },
+  };
+}
+/**
+ * The climate where the chart is centred (its land's own, the gate's near it): what grows round one and how the near land looks (land.ts here,
+ * globeGlsl.ts u_here), as its map has it at the way d (the gate's frame) whose ground stands y over the gate's: its summer's warmth at the gate's
+ * ground's height, its rain, how fast its air cools, its dry edge (climate.ts edgeOf).
+ */
+function climateAt(p: Planet, d: V3, y: number): Planet['here'] {
+  const m = mapHere(d);
+  const lapse = p.map.land.lapse / 1000;
+  const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, d), p.map.radiusKm));
+  // (Its ground over its sea, m; as cool as it stands over the map's height there.)
+  const warm = m[1]! - lapse * (y - p.sea - m[0]!);
+  return [warm + k[0]! + lapse * y, m[2]!, lapse, edgeOf(warm, k[1]!)];
+}
+/** How far the way d (the gate's frame) is from the gate, m on the planet. */
+export const gateOff = (d: V3) => RADIUS * Math.atan2(Math.hypot(d[0], d[2]), d[1]);
 /** The planet, if it has been worked out already (the event horizon's tool never needs it). */
 export const planetMade = () => made;
 

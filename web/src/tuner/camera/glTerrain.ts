@@ -4,15 +4,21 @@
 // The processor only chooses and places: it never works out a height for the drawing.
 import { aside, CHANNELS, facePoint, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
 import { flatAt, frameAt, globeHeight, planetMade, RADIUS, wayTo } from './globe.ts';
-import { FINE_AT_GATE, heightAt } from './land.ts';
-import { GRID, MapBounds, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, type Culling, type Node, type TerrainLod } from './quadtree.ts';
-import { BORDER, SIDE, levelOf, patchFrame, spacingOf, wayOf, type PatchFrame } from './terrain.ts';
-import { COLS, MAKER_FS, MAKER_VS, PATCHES } from './terrainGlsl.ts';
+import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
+import { GRID, LEAF, MapBounds, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, type Culling, type Node, type TerrainLod } from './quadtree.ts';
+import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, wayOf, type PatchFrame } from './terrain.ts';
+import { COLS, MAKER_FS, MAKER_VS, PATCHES, SLOPE_ATLAS, quarterCode, slotCode } from './terrainGlsl.ts';
+import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import type { Sky360 } from './glSky360.ts';
 
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** Its atlas's texture unit (glSky360.ts has 7 to 14, the shadows 3 to 5, the gate's waves 6). */
 export const ATLAS_UNIT = 15;
+/** The units of the slopes' atlas (the far land's) and of a patch's heights at twice its resolution (its maker's): none other uses them (glTrial.ts LAND_UNIT 16). */
+const SLOPES_UNIT = 18;
+const FINE_UNIT = 17;
+/** The land's own shadow's pieces no finer than this depth (some 30 m between points on this planet, its map's texel 39 m: glsl.ts LAND_SHADOWS). */
+const SHADOW_DEPTH = 12;
 /** How long a patch new or made again takes to fade in from its parent's, ms. */
 export const FADE = 600;
 /** What the relief may add over the map's first level, m, for the culling (its finer levels, rolling land, hills, ranges, bumps). */
@@ -28,12 +34,26 @@ const INSTANCE = 16;
 
 type Patch = { node: Node; frame: PatchFrame; slot: number; made: number; used: number };
 const keyOf = (n: Node) => ((n.depth * 6 + n.face) * 196_608 + n.i) * 196_608 + n.j;
+/** A texture of whole numbers, read texel by texel, so big; the unit and texture bound before are bound again. */
+function blank(gl: WebGL2RenderingContext, format: number, w: number, h: number): WebGLTexture {
+  const was = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
+  const tex = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, h);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindTexture(gl.TEXTURE_2D, was);
+  return tex;
+}
 
 export class Terrain {
   private readonly gl: WebGL2RenderingContext;
   private readonly maker: Made;
-  private readonly atlas: WebGLTexture;
+  private atlas!: WebGLTexture;
   private readonly fbo: WebGLFramebuffer;
+  /** Its atlases' rows of patches (COLS a row): as many patches as Graphics' "Pieces held" (`sized`). */
+  private rows = 0;
+  /** The pieces chosen when its debug view froze them (Graphics, "Freeze the terrain's pieces"): drawn whatever the eye sees. */
+  private frozen: ReturnType<typeof selected> | null = null;
   private readonly empty: WebGLVertexArrayObject;
   private readonly vao: WebGLVertexArrayObject;
   private readonly instances: WebGLBuffer;
@@ -50,10 +70,22 @@ export class Terrain {
   private sent = -1;
   private bounds: { of: unknown; bounds: MapBounds } | null = null;
   private ranges: { key: string; range: number[]; start: number[] } = { key: '', range: [], start: [] };
+  /** The eye's frame this beat, for the land's shadow's own choice of pieces (`shadow`). */
+  private frameNow: { E: V3; frame: V3[]; toMap: (v: V3) => V3; radius: number; bounds: MapBounds; ground: number; sea: number } | null = null;
+  private shadowVao: WebGLVertexArrayObject;
+  private shadowInstances: WebGLBuffer;
+  /** Each patch's slopes, in its slot (terrain.ts SLOPES); the heights at twice a patch's resolution they are made from, one patch's at a time. */
+  private slopes: { tex: WebGLTexture; fbo: WebGLFramebuffer };
+  private fine: { tex: WebGLTexture; fbo: WebGLFramebuffer };
+  /** How many quarters the land's shadow drew last (the debug view's). */
+  shadowCount = 0;
   /** What the eye had this beat, for the drawing. */
-  private seen: { frame: V3[]; ground: number; sea: number } | null = null;
+  private seen: { frame: V3[]; ground: number; sea: number; lift: V3 } | null = null;
+  /** Its own relief's cells (relief.ts cellsOf): at the patch being made, under the eye. */
+  private cells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
+  private eyeCells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
   /** This beat's figures (the debug view's). */
-  counts = { nodes: 0, quarters: 0, patches: 0, made: 0, missing: 0 };
+  counts = { nodes: 0, quarters: 0, patches: 0, made: 0, missing: 0, tiles: 0 };
 
   /** The one made last (the console's checks: compareTerrain). */
   static last: Terrain | null = null;
@@ -66,16 +98,14 @@ export class Terrain {
     // (The console reaches it there: a module imported from it is another copy, Vite's.)
     (globalThis as { terrainNow?: Terrain }).terrainNow = this;
     this.maker = compile(MAKER_VS, MAKER_FS);
-    this.atlas = gl.createTexture()!;
-    gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
-    gl.bindTexture(gl.TEXTURE_2D, this.atlas);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG32UI, COLS * SIDE, COLS * SIDE);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    gl.activeTexture(gl.TEXTURE0);
     this.fbo = gl.createFramebuffer()!;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.atlas, 0);
+    // (A patch's heights at twice its resolution, its slopes are made from: terrainGlsl.ts u_pass 1 and 2. Its atlases: `sized`.)
+    this.fine = { tex: blank(gl, gl.R32UI, SLOPES + 2, SLOPES + 2), fbo: gl.createFramebuffer()! };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fine.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fine.tex, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.slopes = { tex: null as unknown as WebGLTexture, fbo: gl.createFramebuffer()! };
+    this.sized(COLS);
     this.empty = gl.createVertexArray()!;
     // A quarter of a patch: 17 by 17 vertices, each quad cut along its main diagonal (as its parent's are: quadtree.ts vertexAt).
     const H = GRID / 2;
@@ -85,23 +115,64 @@ export class Terrain {
     const at = (i: number, j: number) => j * (H + 1) + i;
     for (let j = 0; j < H; j++) for (let i = 0; i < H; i++) index.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1));
     this.indices = index.length;
-    this.vao = gl.createVertexArray()!;
-    gl.bindVertexArray(this.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const [gridBuffer, indexBuffer] = [gl.createBuffer()!, gl.createBuffer()!];
+    gl.bindBuffer(gl.ARRAY_BUFFER, gridBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW);
     this.instances = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instances);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
-    for (let k = 0; k < 4; k++) {
-      gl.enableVertexAttribArray(1 + k);
-      gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, INSTANCE * 4, k * 16);
-      gl.vertexAttribDivisor(1 + k, 1);
+    this.shadowInstances = gl.createBuffer()!;
+    // (The view's quarters, and the land's shadow's: glTrial.ts shade.)
+    const [vao, shadowVao] = [this.instances, this.shadowInstances].map((instances) => {
+      const vao = gl.createVertexArray()!;
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridBuffer);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+      gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+      for (let k = 0; k < 4; k++) {
+        gl.enableVertexAttribArray(1 + k);
+        gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, INSTANCE * 4, k * 16);
+        gl.vertexAttribDivisor(1 + k, 1);
+      }
+      gl.bindVertexArray(null);
+      return vao;
+    });
+    [this.vao, this.shadowVao] = [vao!, shadowVao!];
+  }
+
+  /**
+   * Its atlases for so many rows of patches (COLS a row; Graphics, "Pieces held"), made anew, every patch forgotten: the heights' and the slopes'
+   * (`megabytes`).
+   */
+  private sized(rows: number) {
+    const gl = this.gl;
+    if (this.rows) for (const tex of [this.atlas, this.slopes.tex]) gl.deleteTexture(tex);
+    const was = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    this.atlas = blank(gl, gl.RG32UI, COLS * SIDE, rows * SIDE);
+    this.slopes.tex = blank(gl, gl.R32UI, SLOPE_ATLAS, rows * SLOPES);
+    for (const [fbo, tex] of [[this.fbo, this.atlas], [this.slopes.fbo, this.slopes.tex]] as const) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     }
-    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+    this.rows = rows;
+    this.forget();
+  }
+  /** Every patch forgotten, every slot free. */
+  private forget() {
+    const slots = this.rows * COLS;
+    this.patches.clear();
+    this.footprints.clear();
+    this.frozen = null;
+    this.free = Array.from({ length: slots }, (_, i) => slots - 1 - i);
+  }
+  /** What its atlases take on the graphics card, MB. */
+  get megabytes(): number {
+    return (this.rows * COLS * (SIDE * SIDE * 8 + SLOPES * SLOPES * 4)) / 2 ** 20;
   }
 
   /** How far the map's finer levels must reach, times their own (lod.ts setReach), for every node to have its tiles: some K times its side. */
@@ -113,15 +184,15 @@ export class Terrain {
    * This beat: the nodes the eye sees chosen (from `eye` in the gate's land, its view `see`: the far pass's lens and turn), the patches it lacks made,
    * at most `budget`, the coarsest first, then the nearest, each once its map's tiles are there.
    */
-  prepare(eye: { x: number; y: number; z: number }, see: readonly number[], now: number, sky: Sky360, lod: TerrainLod = TERRAIN_DEFAULTS, budget = 16) {
+  prepare(eye: { x: number; y: number; z: number }, see: readonly number[], now: number, sky: Sky360, lod: TerrainLod = TERRAIN_DEFAULTS, budget = 16, memory = PATCHES, freeze = false) {
     const p = planetMade();
     if (!p) return void (this.count = 0);
     this.beat++;
+    const rows = Math.max(1, Math.min(COLS, Math.round(memory / COLS)));
+    if (rows !== this.rows) this.sized(rows);
     if (this.bounds?.of !== p.map) {
       this.bounds = { of: p.map, bounds: new MapBounds(p.map) };
-      this.patches.clear();
-      this.footprints.clear();
-      this.free = Array.from({ length: PATCHES }, (_, i) => PATCHES - 1 - i);
+      this.forget();
     }
     const bounds = this.bounds.bounds;
     const turn = p.turn;
@@ -132,7 +203,10 @@ export class Terrain {
     const E: V3 = [up[0] * (RADIUS + eye.y), up[1] * (RADIUS + eye.y), up[2] * (RADIUS + eye.y)];
     const frame = frameAt(up);
     const ground = globeHeight(eye.x, eye.z);
-    this.seen = { frame, ground, sea: p.sea };
+    // (Where the land's own relief is read under the eye: the far land's from it, relief.ts.)
+    cellsOf(pointOf(up, RADIUS), this.eyeCells.cell, this.eyeCells.inside);
+    this.seen = { frame, ground, sea: p.sea, lift: [up[0] * eye.y, up[1] * eye.y, up[2] * eye.y] };
+    this.frameNow = { E, frame, toMap, radius, bounds, ground, sea: p.sea };
     const key = `${radius},${lod.K},${lod.finest},${lod.morph}`;
     if (this.ranges.key !== key) this.ranges = { key, ...rangesOf(radius, lod) };
     // The view's sides (from its matrix, as the eye has it), in the map's frame.
@@ -149,11 +223,21 @@ export class Terrain {
     const cull: Culling = { heights: (n) => [bounds.of(n).low + LIFT[0], bounds.of(n).high + LIFT[1]], lowest: bounds.lowest + LIFT[0], planes };
     const t0 = performance.now();
     const missing: { node: Node; near: number }[] = [];
-    const drawn = selected(toMap(E), radius, ground - p.sea, this.ranges, cull, {
-      ready: (n) => this.patches.has(keyOf(n)),
-      used: (n) => void (this.patches.get(keyOf(n))!.used = this.beat),
-      missing: (node, near) => missing.push({ node, near }),
-    });
+    // (Frozen, its debug view's: the pieces chosen then, kept; none made.)
+    const held = freeze && this.frozen;
+    const drawn = held
+      ? this.frozen!
+      : selected(toMap(E), radius, ground - p.sea, this.ranges, cull, {
+          ready: (n) => this.patches.has(keyOf(n)),
+          used: (n) => void (this.patches.get(keyOf(n))!.used = this.beat),
+          missing: (node, near) => missing.push({ node, near }),
+        });
+    if (held)
+      for (const { node } of drawn) {
+        const patch = this.patches.get(keyOf(node));
+        if (patch) patch.used = this.beat;
+      }
+    this.frozen = freeze ? drawn : null;
     const t1 = performance.now();
     // The patches it lacks, as many as it may a beat.
     missing.sort((a, b) => a.node.depth - b.node.depth || a.near - b.near);
@@ -168,6 +252,7 @@ export class Terrain {
       gl.useProgram(this.maker.p);
       sky.setLand(this.maker);
       gl.uniform1f(u.u_fine!, FINE_AT_GATE);
+      gl.uniform1i(u.u_fineHeights!, FINE_UNIT);
       gl.bindVertexArray(this.empty);
       const levels = p.lod.levels ? LEVELS : 0;
       for (const { node } of missing) {
@@ -179,12 +264,42 @@ export class Terrain {
         const [x0, y0] = [(slot % COLS) * SIDE, Math.floor(slot / COLS) * SIDE];
         gl.viewport(x0, y0, SIDE, SIDE);
         gl.uniform3f(u.u_middle!, ...f.middle);
+        // (Its own relief read from its middle's point, worked out here in doubles: relief.ts.)
+        const L = Math.hypot(...f.middle);
+        cellsOf(pointOf([f.middle[0] / L, f.middle[1] / L, f.middle[2] / L], RADIUS), this.cells.cell, this.cells.inside);
+        gl.uniform3iv(u.u_cell!, this.cells.cell);
+        gl.uniform3fv(u.u_in!, this.cells.inside);
         gl.uniform3f(u.u_along!, ...f.along);
         gl.uniform3f(u.u_across!, ...f.across);
         gl.uniform2i(u.u_origin!, x0, y0);
         gl.uniform4i(u.u_depth!, node.depth, levelOf(node.depth, levels), levelOf(Math.max(0, node.depth - 1), levels), 0);
         gl.uniform2f(u.u_spacing!, spacingOf(node.depth, RADIUS), spacingOf(Math.max(0, node.depth - 1), RADIUS));
+        // (Its map read exactly where it is fine enough: the land drawn is the land walked on, land.ts groundAt.)
+        const exact = exactRead(node, p.map.radiusKm);
+        gl.uniform1i(u.u_exact!, exact ? 1 : 0);
+        if (exact) {
+          gl.uniform3i(u.u_base!, exact.face, ...exact.base);
+          gl.uniform2fv(u.u_local!, exact.local);
+        }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        // Its slopes at twice its resolution: its heights so (none read meanwhile: they are what is drawn into), then its slopes from them.
+        gl.activeTexture(gl.TEXTURE0 + FINE_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.uniform1i(u.u_pass!, 1);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.fine.fbo);
+        gl.viewport(0, 0, SLOPES + 2, SLOPES + 2);
+        gl.uniform2i(u.u_origin!, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.bindTexture(gl.TEXTURE_2D, this.fine.tex);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1i(u.u_pass!, 2);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.slopes.fbo);
+        const [s0, t0] = [(slot % COLS) * SLOPES, Math.floor(slot / COLS) * SLOPES];
+        gl.viewport(s0, t0, SLOPES, SLOPES);
+        gl.uniform2i(u.u_origin!, s0, t0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.uniform1i(u.u_pass!, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
         this.patches.set(keyOf(node), { node, frame: f, slot, made: now, used: this.beat });
         made++;
       }
@@ -209,7 +324,9 @@ export class Terrain {
       const from = [0, 1, 2].map((i) => (middle[i]! / L) * RADIUS - E[i]!);
       const fade = Math.min(1, (now - patch.made) / FADE);
       const near = Math.hypot(...from) - nodeSide(node.depth, RADIUS) * 0.8 - REACHES;
-      for (let k = 0; k < 4; k++) if (q & (1 << k)) quarters.push({ near, values: [...middle, node.depth, ...along, k, ...across, fade, ...from, patch.slot] });
+      // (Its parent's slopes too, as it turns into it: the parent is there, the quadtree went through it this beat.)
+      const parent = node.depth > 0 ? (this.patches.get(keyOf({ face: node.face, depth: node.depth - 1, i: node.i >> 1, j: node.j >> 1 }))?.slot ?? -1) : -1;
+      for (let k = 0; k < 4; k++) if (q & (1 << k)) quarters.push({ near, values: [...middle, node.depth, ...along, quarterCode(k, node), ...across, fade, ...from, slotCode(patch.slot, parent)] });
     }
     quarters.sort((a, b) => a.near - b.near);
     if (quarters.length * INSTANCE > this.data.length) this.data = new Float32Array(2 ** Math.ceil(Math.log2(quarters.length * INSTANCE)));
@@ -218,7 +335,7 @@ export class Terrain {
     const count = quarters.length;
     this.count = count;
     this.ms = { chosen: t1 - t0, made: t2 - t1, placed: performance.now() - t2 };
-    this.counts = { nodes: drawn.length, quarters: count, patches: this.patches.size, made, missing: missing.length - made };
+    this.counts = { nodes: drawn.length, quarters: count, patches: this.patches.size, made, missing: missing.length - made, tiles: lacking.length };
   }
 
   /** Whether the map's tiles a node's heights are read from are there (its level's, round it, read aside): what it is made from will not change. */
@@ -262,8 +379,11 @@ export class Terrain {
     return oldest[1].slot;
   }
 
-  /** Drawn, its program (glTrial.ts's far land's, with TERRAIN_VS) in use with its view; `round`, `under`: the near land's middle and how far round it the terrain is sunk under it. */
-  draw(u: Made['u'], round: { x: number; z: number }, under: number, upTo = Infinity) {
+  /**
+   * Drawn, its program (glTrial.ts's far land's, with TERRAIN_VS) in use with its view, as far as `upTo` (its quarters by how near they may come). It
+   * is the ground at one's feet too (docs/PLANET_TERRAIN_PLAN.md phase 5: the near land has none of its own, nor sinks it any more).
+   */
+  draw(u: Made['u'], upTo = Infinity) {
     if (!this.count || !this.seen) return;
     // (Only those that may come within this range of the depth: the nearest first.)
     let shown = this.count;
@@ -272,13 +392,10 @@ export class Terrain {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, this.atlas);
+    gl.activeTexture(gl.TEXTURE0 + SLOPES_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, this.slopes.tex);
     gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(u.u_atlas!, ATLAS_UNIT);
-    gl.uniformMatrix3fv(u.u_eyeFrame!, false, this.seen.frame.flat());
-    gl.uniform1fv(u.u_range!, this.ranges.range.map((r) => (Number.isFinite(r) ? r : 1e30)));
-    gl.uniform1fv(u.u_start!, this.ranges.start);
-    gl.uniform3f(u.u_terrain!, this.seen.ground, this.seen.sea, under);
-    gl.uniform2f(u.u_round!, round.x, round.z);
+    this.feed(u);
     gl.bindVertexArray(this.vao);
     // (Sent once a beat: it is drawn in each range of the depth it reaches.)
     if (this.sent !== this.beat) {
@@ -289,6 +406,74 @@ export class Terrain {
     }
     gl.drawElementsInstanced(gl.TRIANGLES, this.indices, gl.UNSIGNED_SHORT, 0, shown);
     gl.bindVertexArray(null);
+  }
+
+  /** What its vertex shader is given each beat (`draw`'s and `shadow`'s). */
+  private feed(u: Made['u']) {
+    const gl = this.gl;
+    const seen = this.seen!;
+    gl.uniform1i(u.u_atlas!, ATLAS_UNIT);
+    if (u.u_slopes) gl.uniform1i(u.u_slopes, SLOPES_UNIT);
+    gl.uniformMatrix3fv(u.u_eyeFrame!, false, seen.frame.flat());
+    gl.uniform1fv(u.u_range!, this.ranges.range.map((r) => (Number.isFinite(r) ? r : 1e30)));
+    gl.uniform1fv(u.u_start!, this.ranges.start);
+    gl.uniform2f(u.u_terrain!, seen.ground, seen.sea);
+    gl.uniform3f(u.u_lift!, ...seen.lift);
+    gl.uniform3iv(u.u_cell!, this.eyeCells.cell);
+    gl.uniform3fv(u.u_in!, this.eyeCells.inside);
+  }
+
+  /**
+   * The land's own shadow (docs/PLANET_TERRAIN_PLAN.md phase 7; glTrial.ts shade): its pieces in the sun's box `light` (from the eye, as `draw`'s
+   * view is), none finer than `SHADOW_DEPTH` (some 30 m between their points: as fine as its map), whatever the eye sees, drawn by a program of
+   * its vertex shader (its depth's).
+   */
+  shadow(u: Made['u'], light: readonly number[]) {
+    const a = this.frameNow;
+    if (!a || !this.seen) return;
+    const row = (r: number) => [light[r]!, light[4 + r]!, light[8 + r]!, light[12 + r]!];
+    const planes = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([axis, sign]) => {
+      const [w, b] = [row(3), row(axis!)];
+      const n = [0, 1, 2].map((i) => w[i]! + sign! * b[i]!);
+      const inTrial: V3 = [0, 1, 2].map((i) => a.frame[0]![i]! * n[0]! + a.frame[1]![i]! * n[1]! + a.frame[2]![i]! * n[2]!) as unknown as V3;
+      const long = Math.hypot(...inTrial);
+      const m = a.toMap(inTrial);
+      const d = w[3]! + sign! * b[3]! - (inTrial[0] * a.E[0] + inTrial[1] * a.E[1] + inTrial[2] * a.E[2]);
+      return [m[0] / long, m[1] / long, m[2] / long, d / long] as const;
+    });
+    const cull: Culling = { heights: (n) => [a.bounds.of(n).low + LIFT[0], a.bounds.of(n).high + LIFT[1]], lowest: a.bounds.lowest + LIFT[0], planes };
+    const ranges = { range: this.ranges.range.map((r, d) => (d > SHADOW_DEPTH ? -1 : r)), start: this.ranges.start };
+    const drawn = selected(a.toMap(a.E), a.radius, a.ground - a.sea, ranges, cull, {
+      ready: (n) => this.patches.has(keyOf(n)),
+      used: (n) => void (this.patches.get(keyOf(n))!.used = this.beat),
+      missing: () => {},
+    });
+    const values: number[] = [];
+    for (const { node, quarters: q } of drawn) {
+      const patch = this.patches.get(keyOf(node));
+      if (!patch) continue;
+      const { middle, along, across } = patch.frame;
+      const L = Math.hypot(...middle);
+      const from = [0, 1, 2].map((i) => (middle[i]! / L) * RADIUS - a.E[i]!);
+      for (let k = 0; k < 4; k++) if (q & (1 << k)) values.push(...middle, node.depth, ...along, k, ...across, 1, ...from, patch.slot);
+    }
+    this.shadowCount = values.length / INSTANCE;
+    if (!this.shadowCount) return;
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, this.atlas);
+    gl.activeTexture(gl.TEXTURE0);
+    this.feed(u);
+    gl.bindVertexArray(this.shadowVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.shadowInstances);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.DYNAMIC_DRAW);
+    gl.drawElementsInstanced(gl.TRIANGLES, this.indices, gl.UNSIGNED_SHORT, 0, this.shadowCount);
+    gl.bindVertexArray(null);
+  }
+
+  /** Its quarters that come within so far of the eye alone (what stands before the gate's lights, glTrial.ts hide), drawn by a program of its vertex shader. */
+  drawWithin(u: Made['u'], within: number) {
+    this.draw(u, within - REACHES);
   }
 
   /** The heights it made for a node, read back (the console's check against land.ts heightAt): own and target, SIDE by SIDE. */
@@ -332,14 +517,16 @@ export function compareTerrain(depths: readonly number[] = [16, 14, 12, 10]): { 
         for (let x = 0; x < SIDE; x += 2) {
           const { d } = wayOf(f, x - BORDER, y - BORDER);
           const { x: fx, z: fz } = flatAt(d);
-          const cpu = Math.max(p.sea, heightAt(fx, fz));
+          // (The finest against the land walked on, groundAt: its corners, the same rule; the rest against heightAt.)
+          const walkedAt = depth === LEAF ? groundAt : heightAt;
+          const cpu = Math.max(p.sea, walkedAt(fx, fz));
           const diff = Math.abs(heights[(y * SIDE + x) * 2]! - cpu);
           // (Where it is worst: the card's and the processor's there and either side, to tell which is off.)
           if (diff > worst && x > 0 && x < SIDE - 1) {
-            const card = [-1, 0, 1].map((k) => Math.round(heights[(y * SIDE + x + k) * 2]! * 10) / 10);
+            const card = [-1, 0, 1].map((k) => Math.round(heights[(y * SIDE + x + k) * 2]! * 100) / 100);
             const cpus = [-1, 0, 1].map((k) => {
               const q = flatAt(wayOf(f, x - BORDER + k, y - BORDER).d);
-              return Math.round(Math.max(p.sea, heightAt(q.x, q.z)) * 10) / 10;
+              return Math.round(Math.max(p.sea, walkedAt(q.x, q.z)) * 100) / 100;
             });
             there = { card, cpus, at: [Math.round(fx), Math.round(fz)] };
           }

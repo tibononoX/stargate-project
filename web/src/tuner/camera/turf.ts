@@ -3,9 +3,11 @@
 import { seededRandom } from '@stargate/shared';
 import { isSeen, type Plane } from './cull.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
-import { groundAt, WOODS, WOODS_COVER } from './land.ts';
+import { LOOK_GLSL, look } from './look.ts';
+import { GROUND_BLOCK, groundAt, groundPatch, groundVersion, WOODS, WOODS_COVER } from './land.ts';
 
 export const TURF_GLSL = `
+${LOOK_GLSL}
 uint mix_(int x, int y, int n) { uint h = (uint(x) * 374761393u) ^ (uint(y) * 668265263u) ^ (uint(n) * 1274126177u); h = (h ^ (h >> 13)) * 1103515245u; return h ^ (h >> 16); }
 float one(ivec2 i, int n) { return float(mix_(i.x, i.y, n)) / 4294967296.0; }
 float same(vec2 p, int n) {
@@ -22,28 +24,32 @@ float same(vec2 p, int n) {
 // to see, into how much of the land it covers (WOODS_COVER, measured). px: a pixel's width there, m; soft: how gradual a wood's edge is. land.ts
 // wood: the same, nothing lost.
 float fades(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
-float broadAt(vec2 p, float px) { return mix(same(p / 420.0, 90), 0.5, fades(px, 420.0)) * 0.6 + mix(same(p / 150.0 + 9.0, 91), 0.5, fades(px, 150.0)) * 0.4; }
-float woodsAt(vec2 p, float px, float soft) {
-  float t = ${WOODS.at.toFixed(2)} - ${WOODS.steep.toFixed(1)} * (broadAt(p, px) - ${WOODS.over.toFixed(2)});
-  float close = same(p / 38.0, 5) * 0.75 + mix(same(p / 15.0, 6), 0.5, fades(px, 15.0)) * 0.25;
+// (Of q, the planet's point there as a step from the eye's: look.ts, the same wherever the chart is centred.)
+float broadAt(vec3 q, float px) { return mix(${look('broad', 'q')}, 0.5, fades(px, 420.0)) * 0.6 + mix(${look('broad2', 'q')}, 0.5, fades(px, 150.0)) * 0.4; }
+float woodsAt(vec3 q, float px, float soft) {
+  float t = ${WOODS.at.toFixed(2)} - ${WOODS.steep.toFixed(1)} * (broadAt(q, px) - ${WOODS.over.toFixed(2)});
+  float close = ${look('close', 'q')} * 0.75 + mix(${look('close2', 'q')}, 0.5, fades(px, 15.0)) * 0.25;
   float share = mix(smoothstep(t - soft, t + soft, close), 1.0 - smoothstep(${WOODS_COVER[0]}, ${WOODS_COVER[1]}, t), fades(px, 38.0));
   // (Its country lost too, from very high: the share of all of it.)
   return mix(share, ${WOODS.mean.toFixed(2)}, fades(px, 420.0));
 }
-float woodAt(vec2 p) { return smoothstep(24.0, 62.0, length(p - vec2(0.0, 4.0))) * woodsAt(p, 0.0, ${WOODS.soft}); }
-// How much grass grows there, how much of it is a wood's floor, how tall the grass is, how dry.
-vec4 turfAt(vec2 p) {
-  float off = length(p - vec2(0.0, 4.0));
-  float wood = woodAt(p);
-  float ragged = same(p / 1.9, 33);
+// Where the gate is on the chart (globe.ts origin: its middle while the chart is the gate's; far off else).
+uniform vec2 u_gateAt;
+float woodAt(vec3 q, vec2 p) { return smoothstep(24.0, 62.0, length(p - u_gateAt - vec2(0.0, 4.0))) * woodsAt(q, 0.0, ${WOODS.soft}); }
+// How much grass grows there, how much of it is a wood's floor, how tall the grass is, how dry (q the planet's point, p the chart's).
+vec4 turfAt(vec3 q, vec2 p) {
+  vec2 g = p - u_gateAt;
+  float off = length(g - vec2(0.0, 4.0));
+  float wood = woodAt(q, p);
+  float ragged = ${look('ragged', 'q')};
   // (Worn by those who came through, out of the gate and to the DHD.)
-  float way = length(vec2(p.x + 0.6 * sin(p.y * 0.35), p.y - clamp(p.y, 0.5, 15.0)));
-  way = min(way, 0.6 + length(p - vec2(-3.6, 5.9)));
+  float way = length(vec2(g.x + 0.6 * sin(g.y * 0.35), g.y - clamp(g.y, 0.5, 15.0)));
+  way = min(way, 0.6 + length(g - vec2(-3.6, 5.9)));
   float worn = 1.0 - smoothstep(0.5, 2.3, way + 1.5 * (ragged - 0.5));
-  float bare = smoothstep(0.66, 0.84, same(p / 6.3, 32) * 0.62 + ragged * 0.38);
+  float bare = smoothstep(0.66, 0.84, ${look('bare', 'q')} * 0.62 + ragged * 0.38);
   float grass = (1.0 - max(worn * 0.85, bare * 0.8)) * (1.0 - 0.8 * wood);
-  float tall = (0.45 + 0.55 * smoothstep(0.35, 0.7, same(p / 7.0, 34))) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass);
-  return vec4(grass, wood, tall, same(p / 13.0, 31) * 0.7 + same(p / 3.7, 35) * 0.3);
+  float tall = (0.45 + 0.55 * smoothstep(0.35, 0.7, ${look('tall', 'q')})) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass);
+  return vec4(grass, wood, tall, ${look('dry', 'q')} * 0.7 + ${look('dry2', 'q')} * 0.3);
 }
 vec3 grassAt(vec3 grass, float dry) { return grass * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, dry)); }`;
 
@@ -61,11 +67,21 @@ export const grassVs = (round: string | null) => `
 // A corner of a blade: its tuft's place in the patch, its own turn; its side, how far up it, how late it thins out, its chance.
 layout(location = 0) in vec3 a_root;
 layout(location = 1) in vec4 a_blade;
-layout(location = 2) in vec2 a_patch;
-layout(location = 3) in vec4 a_h0;
-layout(location = 4) in vec4 a_h1;
-// (The ninth height; how much wider its blades are: 1 near, more in the far rings.)
-layout(location = 5) in vec2 a_h2;
+// Its patch: where it is (x, z), how much wider its blades are (1 near, more in the far rings), how high its middle; the ground under it as
+// land.ts groundPatch has it: from the patch's places to its triangles' grid (a matrix's columns), its corner's place on that grid, the grid's
+// corners' heights round it, ${GROUND_BLOCK} by ${GROUND_BLOCK} (from a_g0.z on; a_g9.zw spare).
+layout(location = 2) in vec4 a_patch;
+layout(location = 3) in vec4 a_toGrid;
+layout(location = 4) in vec4 a_g0;
+layout(location = 5) in vec4 a_g1;
+layout(location = 6) in vec4 a_g2;
+layout(location = 7) in vec4 a_g3;
+layout(location = 8) in vec4 a_g4;
+layout(location = 9) in vec4 a_g5;
+layout(location = 10) in vec4 a_g6;
+layout(location = 11) in vec4 a_g7;
+layout(location = 12) in vec4 a_g8;
+layout(location = 13) in vec4 a_g9;
 uniform vec3 u_grass;
 uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
@@ -81,30 +97,36 @@ ${TURF_GLSL}
 ${round ?? ''}
 void main() {
   // (A far ring's tufts are all one tuft of the mesh: each its own chance and turn, by where it is.)
-  float far_ = step(1.01, a_h2.y);
-  float w_ = mix(a_blade.w, fract(a_blade.w + one(ivec2(floor(a_patch * 3.0)), 77)), far_);
-  // (The ground under it, as its triangles lie.)
-  vec2 g = a_root.xy / 2.0;
-  ivec2 c = ivec2(min(floor(g), 1.0));
+  float far_ = step(1.01, a_patch.z);
+  float w_ = mix(a_blade.w, fract(a_blade.w + one(ivec2(floor(a_patch.xy * 3.0)), 77)), far_);
+  // (The ground under it, as its triangles lie: land.ts groundAt, each square of their grid cut along its main diagonal.)
+  mat2 toGrid = mat2(a_toGrid);
+  vec2 g = a_g0.xy + toGrid * a_root.xy;
+  ivec2 c = clamp(ivec2(floor(g)), ivec2(0), ivec2(${GROUND_BLOCK - 2}));
   vec2 f = g - vec2(c);
-  float h[9] = float[9](a_h0.x, a_h0.y, a_h0.z, a_h0.w, a_h1.x, a_h1.y, a_h1.z, a_h1.w, a_h2.x);
-  int k = c.y * 3 + c.x;
-  float right = h[k + 1];
-  float down = h[k + 3];
-  float y = f.x + f.y < 1.0 ? h[k] + (right - h[k]) * f.x + (down - h[k]) * f.y : h[k + 4] + (down - h[k + 4]) * (1.0 - f.x) + (right - h[k + 4]) * (1.0 - f.y);
-  vec3 n = normalize(vec3((h[k] + down - right - h[k + 4]) / 4.0, 1.0, (h[k] + right - down - h[k + 4]) / 4.0));
-  vec2 p = a_patch + a_root.xy;
-  vec4 turf = turfAt(p);
+  float h[38] = float[38](a_g0.z, a_g0.w, a_g1.x, a_g1.y, a_g1.z, a_g1.w, a_g2.x, a_g2.y, a_g2.z, a_g2.w, a_g3.x, a_g3.y, a_g3.z, a_g3.w, a_g4.x, a_g4.y, a_g4.z, a_g4.w, a_g5.x, a_g5.y, a_g5.z, a_g5.w, a_g6.x, a_g6.y, a_g6.z, a_g6.w, a_g7.x, a_g7.y, a_g7.z, a_g7.w, a_g8.x, a_g8.y, a_g8.z, a_g8.w, a_g9.x, a_g9.y, a_g9.z, a_g9.w);
+  int k = c.y * ${GROUND_BLOCK} + c.x;
+  float h00 = h[k];
+  float h10 = h[k + 1];
+  float h01 = h[k + ${GROUND_BLOCK}];
+  float h11 = h[k + ${GROUND_BLOCK + 1}];
+  vec2 rise = f.x >= f.y ? vec2(h10 - h00, h11 - h10) : vec2(h11 - h01, h01 - h00);
+  float y = h00 + rise.x * f.x + rise.y * f.y;
+  vec2 slope = transpose(toGrid) * rise;
+  vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+  vec2 p = a_patch.xy + a_root.xy;
+  vec3 q_ = qAt(p);
+  vec4 turf = turfAt(q_, p);
   float off = length(vec3(p.x, y, p.y) - u_eyeAt);
   float there = clamp(min(1.0, 1.25 - off / 22.0) * 0.9 + 0.1, 0.1, 1.0);
   // (As much grass as the gate's climate grows so high: land.ts grassyAt.)
   float shown = smoothstep(0.0, 0.12, there * 1.12 - a_blade.z) * (1.0 - smoothstep(u_grassReach - 16.0, u_grassReach - 3.0, off)) * smoothstep(0.0, 0.25, turf.x * grassyHere(y) * 1.2 - 0.12 - 0.85 * w_);
   float tall = (0.09 + 0.25 * turf.z) * (0.65 + 0.7 * fract(w_ * 7.3)) * shown;
-  float wide = (0.011 + 0.007 * fract(w_ * 3.1)) / sqrt(there) * min(1.0, shown * 2.0) * a_h2.y;
+  float wide = (0.011 + 0.007 * fract(w_ * 3.1)) / sqrt(there) * min(1.0, shown * 2.0) * a_patch.z;
   vec2 to = vec2(cos(a_root.z + 6.283 * w_ * far_), sin(a_root.z + 6.283 * w_ * far_));
   float up = a_blade.y;
   // (Gusts cross it: quick to bend, slow to let go.)
-  float front = fract(dot(p, u_wind.xy) * 0.045 - u_wind.w * 0.16 + 0.35 * same(p / 9.0, 36));
+  float front = fract(dot(p + u_unrolled, u_wind.xy) * 0.045 - u_wind.w * 0.16 + 0.35 * ${look('gust', 'q_')});
   float gust = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
   vec2 lean = to * (0.25 + 0.5 * fract(w_ * 11.7)) + u_wind.xy * u_wind.z * (0.25 + gust + 0.08 * sin(u_wind.w * 5.0 + w_ * 40.0));
   // (Trodden down where someone stands.)
@@ -144,7 +166,10 @@ function blades(fine: boolean): Float32Array {
 /** From near to far: how far each goes, m (the last as far as they are drawn: `reach`); whether its blades bend. */
 const BANDS = [{ to: 11, fine: true }, { to: 20, fine: false }, { to: 32, fine: false }, { to: REACH, fine: false }] as const;
 const bandTo = (i: number, reach: number) => (i === BANDS.length - 1 ? Math.max(BANDS[i - 1]!.to + PATCH, reach) : BANDS[i]!.to);
-const INSTANCE = 12;
+/** Each patch's numbers (grassVs: a_patch to a_g9). */
+const INSTANCE = 48;
+/** Its instance's attributes: location, size, where in it. */
+const PLACES = [[2, 4, 0], [3, 4, 4], ...Array.from({ length: 10 }, (_, k) => [4 + k, 4, 8 + 4 * k] as const)] as const;
 /**
  * Past the near grass (`REACH`), rings each twice as far out as the last, of cells twice as big (the owner, 2026-12-10: grass to 1 km): so many tufts a
  * cell, each where it is on the ground (`groundAt`), its blades wider by how much farther it is, as many cells to a ring, the same cost each. A cell's
@@ -159,12 +184,29 @@ export class Turf {
   private gl: WebGL2RenderingContext;
   private bands: { vao: WebGLVertexArrayObject; places: WebGLBuffer; corners: number; count: number }[];
   private patches = new Map<string, Float32Array>();
+  /** Patches read before the map's finest tiles under them came, and the version of its levels then. */
+  private coarse = new Map<string, number>();
   private scratch = new Float32Array(INSTANCE * (2 * Math.ceil(REACH / PATCH) + 2) ** 2);
   /** How far they were drawn at the last `prepare`, m. */
   private reach = REACH;
   /** The far rings (`ringOf`): each its own instances; the cells' tufts made; which tuft of the plain mesh stands for them, its corners. */
   private rings: { vao: WebGLVertexArrayObject; places: WebGLBuffer; count: number; stamp: string }[] = [];
   private cells = new Map<string, Float32Array>();
+  /**
+   * How far the chart has moved along its own axes since it was the gate's (globe.ts origin.unrolled), m: its patches and cells are keyed by the
+   * chart's places plus this, so that, as it moves, the grass stays where it is (the same grass all along one's way; anonymous, not the same for
+   * whoever comes another way, as what stands is: cells.ts).
+   */
+  unrolled: readonly [number, number] = [0, 0];
+  /** The chart moved (globe.ts recentre): what it holds moved as far (dx, dz, m), or, `fresh`, all of it made again (it went back to the gate's own). */
+  moved(dx: number, dz: number, fresh: boolean) {
+    if (fresh) [this.patches, this.coarse, this.cells].forEach((m) => m.clear());
+    else {
+      for (const p of this.patches.values()) [p[0], p[1]] = [p[0]! + dx, p[1]! + dz];
+      for (const c of this.cells.values()) for (let t = 0; t < c.length; t += INSTANCE) [c[t], c[t + 1]] = [c[t]! + dx, c[t + 1]! + dz];
+    }
+    for (const ring of this.rings) ring.stamp = '';
+  }
   private tuft = { first: 0, corners: 0, root: [0, 0] as [number, number], mesh: null as WebGLBuffer | null };
 
   constructor(gl: WebGL2RenderingContext) {
@@ -193,7 +235,7 @@ export class Turf {
         gl.vertexAttribPointer(at, n, gl.FLOAT, false, 28, from * 4);
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, places);
-      for (const [at, n, from] of [[2, 2, 0], [3, 4, 2], [4, 4, 6], [5, 2, 10]] as const) {
+      for (const [at, n, from] of PLACES) {
         gl.enableVertexAttribArray(at);
         gl.vertexAttribPointer(at, n, gl.FLOAT, false, INSTANCE * 4, from * 4);
         gl.vertexAttribDivisor(at, 1);
@@ -209,10 +251,16 @@ export class Turf {
   private patch(i: number, j: number): Float32Array {
     const key = `${i},${j}`;
     let p = this.patches.get(key);
+    // (One read before the map's finest tile there came: read again once its levels have changed, land.ts groundPatch.)
+    const coarse = this.coarse.get(key);
+    if (coarse !== undefined && coarse !== groundVersion()) p = undefined;
     if (!p) {
-      if (this.patches.size > 4000) this.patches.clear();
-      const [x, z] = [i * PATCH, j * PATCH];
-      p = new Float32Array([x, z, ...Array.from({ length: 9 }, (_, k) => groundAt(x + 2 * (k % 3), z + 2 * Math.floor(k / 3))), 1]);
+      if (this.patches.size > 4000) [this.patches.clear(), this.coarse.clear()];
+      const [x, z] = [i * PATCH - this.unrolled[0], j * PATCH - this.unrolled[1]];
+      p = new Float32Array(INSTANCE);
+      p.set([x, z, 1, groundAt(x + PATCH / 2, z + PATCH / 2)]);
+      if (groundPatch(x, z, PATCH, p, 4)) this.coarse.delete(key);
+      else this.coarse.set(key, groundVersion());
       this.patches.set(key, p);
     }
     return p;
@@ -228,9 +276,11 @@ export class Turf {
     c = new Float32Array(FAR_TUFTS * INSTANCE);
     const [rx, rz] = this.tuft.root;
     for (let t = 0; t < FAR_TUFTS; t++) {
-      const [x, z] = [(i + random()) * cell, (j + random()) * cell];
+      const [x, z] = [(i + random()) * cell - this.unrolled[0], (j + random()) * cell - this.unrolled[1]];
       const y = groundAt(x, z);
-      c.set([x - rx, z - rz, y, y, y, y, y, y, y, y, y, wider * (0.8 + 0.4 * random())], t * INSTANCE);
+      // (Its ground flat, all of it the ground's there: its grid nothing but its first corner.)
+      c.set([x - rx, z - rz, wider * (0.8 + 0.4 * random()), y, 0, 0, 0, 0, 0, 0], t * INSTANCE);
+      c.fill(y, t * INSTANCE + 10, (t + 1) * INSTANCE);
     }
     this.cells.set(key, c);
     return c;
@@ -254,7 +304,7 @@ export class Turf {
           gl.vertexAttribPointer(at, n, gl.FLOAT, false, 28, from * 4);
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, places);
-        for (const [at, n, from] of [[2, 2, 0], [3, 4, 2], [4, 4, 6], [5, 2, 10]] as const) {
+        for (const [at, n, from] of PLACES) {
           gl.enableVertexAttribArray(at);
           gl.vertexAttribPointer(at, n, gl.FLOAT, false, INSTANCE * 4, from * 4);
           gl.vertexAttribDivisor(at, 1);
@@ -270,15 +320,16 @@ export class Turf {
       }
       const outer = Math.min(ring.outer, reach);
       const wanted: [number, number, number][] = [];
-      for (let i = Math.floor((eye.x - outer) / ring.cell); i <= (eye.x + outer) / ring.cell; i++)
-        for (let j = Math.floor((eye.z - outer) / ring.cell); j <= (eye.z + outer) / ring.cell; j++) {
-          const off = Math.hypot((i + 0.5) * ring.cell - eye.x, (j + 0.5) * ring.cell - eye.z);
+      const [ux, uz] = this.unrolled;
+      for (let i = Math.floor((eye.x + ux - outer) / ring.cell); i <= (eye.x + ux + outer) / ring.cell; i++)
+        for (let j = Math.floor((eye.z + uz - outer) / ring.cell); j <= (eye.z + uz + outer) / ring.cell; j++) {
+          const off = Math.hypot((i + 0.5) * ring.cell - ux - eye.x, (j + 0.5) * ring.cell - uz - eye.z);
           // (Its cells' middles within the ring, or the ring's edge within them.)
           if (off + ring.cell * 0.71 >= ring.inner && off - ring.cell * 0.71 <= outer) wanted.push([i, j, off]);
         }
       wanted.sort((a, b) => a[2] - b[2]);
       const made = wanted.filter(([i, j]) => this.cells.has(`${r}:${i}:${j}`) || performance.now() < until).map(([i, j]) => this.cell(r, i, j));
-      const stamp = `${Math.floor(eye.x / ring.cell)},${Math.floor(eye.z / ring.cell)},${made.length},${outer}`;
+      const stamp = `${Math.floor((eye.x + ux) / ring.cell)},${Math.floor((eye.z + uz) / ring.cell)},${made.length},${outer}`;
       if (stamp === held.stamp) continue;
       held.stamp = stamp;
       const all = new Float32Array(made.length * FAR_TUFTS * INSTANCE);
@@ -303,14 +354,15 @@ export class Turf {
     const room = INSTANCE * (2 * Math.ceil(near / PATCH) + 2) ** 2;
     if (this.scratch.length < room) this.scratch = new Float32Array(room);
     this.prepareFar(eye, reach, high < reach && reach > REACH);
+    const [ux, uz] = this.unrolled;
     if (high < reach)
-      for (let i = Math.floor((eye.x - near) / PATCH); i <= (eye.x + near) / PATCH; i++)
-        for (let j = Math.floor((eye.z - near) / PATCH); j <= (eye.z + near) / PATCH; j++) {
-          const [dx, dz] = [(i + 0.5) * PATCH - eye.x, (j + 0.5) * PATCH - eye.z];
+      for (let i = Math.floor((eye.x + ux - near) / PATCH); i <= (eye.x + ux + near) / PATCH; i++)
+        for (let j = Math.floor((eye.z + uz - near) / PATCH); j <= (eye.z + uz + near) / PATCH; j++) {
+          const [dx, dz] = [(i + 0.5) * PATCH - ux - eye.x, (j + 0.5) * PATCH - uz - eye.z];
           const off = Math.hypot(dx, dz);
           if (off > near) continue;
           const p = this.patch(i, j);
-          if (isSeen(planes, (i + 0.5) * PATCH, p[6]!, (j + 0.5) * PATCH, 4.2)) lists[BANDS.findIndex((_, b) => off - 0.7 * PATCH <= bandTo(b, near))]?.push(p);
+          if (isSeen(planes, (i + 0.5) * PATCH - ux, p[3]!, (j + 0.5) * PATCH - uz, 4.2)) lists[BANDS.findIndex((_, b) => off - 0.7 * PATCH <= bandTo(b, near))]?.push(p);
         }
     this.bands.forEach((b, k) => {
       b.count = lists[k]!.length;

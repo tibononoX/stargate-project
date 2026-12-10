@@ -5,8 +5,8 @@ import { DeckRenderer, type DeckFrame } from '../../lib/glDecks.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { ACROSS, UP } from '../../lib/skyProjection.ts';
-import { TABLE, airMassTable } from './air.ts';
-import { DAY, GLOBE_GLSL } from './globeGlsl.ts';
+import { TABLE, airMassTable, sunLeft } from './air.ts';
+import { AIR_GLSL, DAY, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
@@ -14,13 +14,19 @@ import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
 
 type V3 = readonly [number, number, number];
-/** What the sky shows: its look, the clouds, where the sun and the moons are (right, up, ahead), the moons' sizes and tints, how the stars have turned. */
-export type SkyNow = { look: SkyLook; clouds: DeckFrame; picked: number; sun: V3; moons: { at: V3; size: number; tint: number }[]; latitude: number; turned: number; /** How far the gate's view is turned from the 2D's, to its right, radians (globeMap.ts placeGate). */ facing?: number };
+/**
+ * What the sky shows: its look, the clouds, where the sun and the moons are (right, up, ahead: heavens.ts, where they really are), the moons' sizes (the
+ * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
+ * (from the gate's land's ways to the system's, by columns).
+ */
+export type SkyNow = { look: SkyLook; clouds: DeckFrame; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon hides, 0 to 1. */ eclipsed: number };
 
 /** A picture of half the sky, px: as fine as the eye sees it ahead. */
 const WIDE = 3600;
 const HIGH = Math.round((WIDE * ACROSS) / UP);
 export const MOONS = 4;
+/** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
+const SUN_SIZE = 0.00465;
 
 /** A texture a renderer draws into, in this context. */
 export class Picture implements Surface {
@@ -57,28 +63,128 @@ export class Picture implements Surface {
   }
 }
 
-/** GLSL: the sky's colour along a way (right, up, ahead), without its bodies and clouds: what the far land fades into, too. */
+/**
+ * The sky seen from the eye as a picture (`Sky360.see`, each beat: its air worked out from there, docs/REAL_SKY_PLAN.md phases 3 and 4): all the way round (its
+ * columns) by how high (its rows, finer near the horizon), px; its texture unit; the table of the light scattered many times (once a world), its unit.
+ */
+export const SKY_VIEW = { wide: 256, high: 128 } as const;
+const SKY_VIEW_UNIT = 20;
+const MANY_UNIT = 21;
+/** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
+const STAR_CELLS = 180;
+const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
+/** A moon's albedo, its tint aside; how much darker the sun's disc is to its rim, by colour (Hestroffer and Magnan 1998); the Milky Way's axis among the stars. */
+const MOON_ALBEDO = '0.15';
+const LIMB = 'vec3(0.397, 0.503, 0.652)';
+const MILKY = 'normalize(vec3(0.32, 0.86, 0.4))';
+/**
+ * GLSL: the sky's colour along a way (right, up, ahead, as the land lies under the eye), without its bodies and clouds, as the eye takes it: what the far land fades
+ * into, too. Its picture holds the sky's light as it is (u_skyHdr.x 1: exposed for a day's eye, u_skyHdr.y its adaptation since) or as the eye takes it already (0, a
+ * card that draws in no floats). The sun's glare in the eye (CIE's disability glare, Vos 2003, for a camera: less than an eye's), its light in the eye through the
+ * air, exposed, as much of it as is seen (u_glare.a).
+ */
 export const SKY_GLSL = `
-uniform vec3 u_stops[5];
-uniform vec4 u_inner;
-uniform vec4 u_outer;
+${TONE_GLSL}
+uniform sampler2D u_skyView;
+uniform vec2 u_skyHdr;
 uniform vec3 u_sunway;
-// The sun's glare, in the colour the air leaves it, so far off it: how strong it is.
 uniform vec4 u_glare;
 vec3 glareAt(vec3 d) {
-  float off = acos(clamp(dot(d, u_sunway), -1.0, 1.0));
-  return u_glare.rgb * u_glare.a * (0.5 * exp(-off * 11.0) + 0.3 * exp(-off * 3.6));
+  float off = max(0.3, degrees(acos(clamp(dot(d, u_sunway), -1.0, 1.0))));
+  return u_glare.rgb * u_glare.a * (10.0 / (off * off * off) + 0.6 / (off * off));
+}
+vec2 skyAt(vec3 d) {
+  float e = asin(clamp(d.y, -1.0, 1.0)) / 1.5707963;
+  return vec2(atan(d.x, d.z) / 6.2831853 + 0.5, 0.5 + 0.5 * sign(e) * sqrt(abs(e)));
 }
 vec3 skyAlong(vec3 d) {
-  // (The 2D scene shows the sky up to 62 degrees over its horizon: the deep blue comes as low here, or a level eye would only see the pale air.)
-  float h = 64.0 * (1.0 - exp(-degrees(asin(clamp(d.y, 0.0, 1.0))) / 19.0));
-  vec3 c = mix(u_stops[4], u_stops[3], smoothstep(1.0, 7.0, h));
-  c = mix(c, u_stops[2], smoothstep(5.0, 16.0, h));
-  c = mix(c, u_stops[1], smoothstep(12.0, 34.0, h));
-  c = mix(c, u_stops[0], smoothstep(26.0, 62.0, h));
-  float off = acos(clamp(dot(d, u_sunway), -1.0, 1.0));
-  c = mix(c, u_outer.rgb, u_outer.a * exp(-off * 2.5));
-  return mix(c, u_inner.rgb, u_inner.a * (0.75 * exp(-off * 8.0) + 0.25 * exp(-off * 3.4)));
+  vec3 c = textureLod(u_skyView, skyAt(d), 0.0).rgb;
+  return u_skyHdr.x > 0.5 ? asSeen(u_skyHdr.y * c) : c;
+}`;
+/**
+ * Its picture's program: each pixel's way (right, up, ahead), its air along it from the eye (globeGlsl.ts airLight), its light exposed for a day's eye (u_view.x),
+ * as it is (u_view.y 0) or as the eye takes it (1: no floats to draw in).
+ */
+const VIEW_FS = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 u_view;
+${AIR_GLSL}
+void main() {
+  vec2 at = gl_FragCoord.xy / vec2(${SKY_VIEW.wide}.0, ${SKY_VIEW.high}.0);
+  float a = (at.x - 0.5) * 6.2831853;
+  float s = 2.0 * at.y - 1.0;
+  float e = sign(s) * s * s * 1.5707963;
+  vec3 d = vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e));
+  vec3 way = u_frame * vec3(d.x, d.y, -d.z);
+  vec3 up = u_frame[1];
+  vec2 air = meets(up, way, u_airs.z);
+  vec3 through = vec3(1.0);
+  vec3 light = vec3(0.0);
+  if (air.x <= air.y && air.y > 0.0) {
+    // (Down to the ground under it, a little under the gate's: the far land covers what is beyond.)
+    vec2 land = meets(up, way, ${(-100 / RADIUS).toExponential(6)});
+    bool hits = land.x <= land.y && land.x > 0.0;
+    airLight(up * (1.0 + u_globe.y), way, max(air.x, 0.0), hits ? land.x : air.y, 40, 1.7, through, light);
+  }
+  light *= u_view.x;
+  o = vec4(u_view.y > 0.5 ? asSeen(light) : light, 1.0);
+}`;
+/**
+ * The light scattered many times (Hillaire 2020, his table: docs/REAL_SKY_PLAN.md phase 4), once a world: for each height (its rows, the ground to the top) and the
+ * sun's height there (its columns, its sine from -1 to 1), the light that comes in from all round, scattered once more, per unit of scattering, as the sum of all its
+ * orders (the second's, over one less what the air sends back each time). Its 64 ways round, 20 steps each, the ground below them lit too (an albedo of 0.25).
+ */
+const MANY_FS = `#version 300 es
+precision highp float;
+out vec4 o;
+${AIR_GLSL}
+void main() {
+  vec2 at = (gl_FragCoord.xy - 0.5) / ${MANY - 1}.0;
+  float mu = 2.0 * at.x - 1.0;
+  float high = max(1e-7, at.y * u_airs.z);
+  vec3 sun = vec3(sqrt(max(0.0, 1.0 - mu * mu)), mu, 0.0);
+  vec3 from = vec3(0.0, 1.0 + high, 0.0);
+  vec3 second = vec3(0.0);
+  vec3 back = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    for (int j = 0; j < 8; j++) {
+      float th = 6.2831853 * (float(i) + 0.5) / 8.0;
+      float ph = acos(1.0 - 2.0 * (float(j) + 0.5) / 8.0);
+      vec3 d = vec3(sin(ph) * cos(th), cos(ph), sin(ph) * sin(th));
+      float b = dot(from, d);
+      float r2 = dot(from, from);
+      float sg = b * b - r2 + 1.0;
+      bool ground = sg >= 0.0 && b < 0.0;
+      float st = b * b - r2 + (1.0 + u_airs.z) * (1.0 + u_airs.z);
+      // (Both roots kept real: Direct3D may work out the side it does not take, and a NaN there would spread.)
+      float end = max(0.0, ground ? -b - sqrt(max(sg, 0.0)) : -b + sqrt(max(st, 0.0)));
+      float dt = end / 20.0;
+      vec3 thr = vec3(1.0);
+      vec3 light = vec3(0.0);
+      vec3 sends = vec3(0.0);
+      for (int k = 0; k < 20; k++) {
+        vec3 p = from + d * (float(k) + 0.5) * dt;
+        float r = length(p);
+        float h = max(0.0, r - 1.0);
+        vec4 n = densities(h);
+        vec3 scatter = u_gasScatters * n.x + u_dustScatters * n.y + u_hazeScatters * n.z;
+        vec3 ext = takesAt(n);
+        vec3 w = within(ext * dt) * dt;
+        light += thr * sunThrough(h, dot(p, sun) / r) * scatter * 0.0795775 * w;
+        sends += thr * scatter * w;
+        thr *= exp(-ext * dt);
+      }
+      if (ground) {
+        vec3 g = normalize(from + d * end);
+        float lit = dot(g, sun);
+        light += thr * sunThrough(0.0, lit) * max(0.0, lit) * 0.25 / 3.1415927;
+      }
+      second += light / 64.0;
+      back += sends / 64.0;
+    }
+  }
+  o = vec4(second / (1.0 - min(back, vec3(0.95))), 1.0);
 }`;
 
 /** Where the eye is over the planet: the way there from its middle, how high over the gate's ground (m) and over the ground under it; how much of the planet's own drawing shows (globe.ts `spaceAt`). */
@@ -95,12 +201,44 @@ const CLIMATE_UNIT = 14;
 const NO_WATER = Float32Array.from({ length: TILE_SIDE * TILE_SIDE * WET }, (_, k) => (k % WET === 0 ? DRY : 0));
 /** The widest of the levels' tile grids, a face's side: the finest's. */
 const WHERE_SIDE = levelSize(LEVELS) / TILE;
-/** How much less the air shines to an eye on the sunlit ground. */
-const FROM_ABOVE = 0.15;
+/** The eye's meter: the level of the sky's picture it reads (4 by 2 px), and its size. */
+const METER_LEVEL = 6;
+const METER_SIDE = [SKY_VIEW.wide >> METER_LEVEL, SKY_VIEW.high >> METER_LEVEL] as const;
+/**
+ * How the eye adapts to the dusk and the night: from the sky as bright as a low sun's (its picture's mean over the horizon, exposed for the day), as a power of how
+ * much darker it is (not all the way: a moonlit night is dark blue, a night without a moon darker still), at most so much; from space, over a bright planet, down
+ * to so little (its clouds white, its seas dark under their blue air, as photographs of the Earth have them).
+ */
+export const ADAPT = { from: 0.5, power: 0.9, most: 1e6, space: 0.2 } as const;
+/** How much of the sun the eye takes in, up in its sky: some of it is always in view, or near it. */
+const SUN_IN_VIEW = 0.01;
+/** How bright the sun's light makes what is as bright as it (its light a steradian), cd/m²: the Sun's at the Earth, some 127,000 lux. */
+const SUN_CD = 127_000;
+/**
+ * How far the eye opens (1: as by day), from what its meter reads, all exposed for a day's eye (docs/REAL_SKY_PLAN.md phase 4): the sky over the horizon; from
+ * high up the planet under it, its air (`below`) and its land and clouds in the sun (`ground`), more of the view the higher it is; the sun's own light reaching
+ * it (`sun`); the eye `high` up, m.
+ */
+export function eyeFor({ sky, below, ground, sun }: { sky: number; below: number; ground: number; sun: number }, high: number): number {
+  const planet = smooth(500, 30_000, high);
+  const seen = (1 - planet) * sky + planet * (below + 0.4 * ground) + SUN_IN_VIEW * sun;
+  const lowest = 1 - (1 - ADAPT.space) * smooth(20_000, 300_000, high);
+  return Math.min(ADAPT.most, Math.max(lowest, (ADAPT.from / Math.max(seen, 1e-12)) ** ADAPT.power));
+}
+/** The sun's glare in a camera, a share of a young eye's (CIE). */
+const GLARE = 0.15;
+/** A star at magnitude 0, as a share of the Sun's light from Earth: 10^(-0.4 x 26.74). */
+const STAR_LIGHT = 10 ** (-0.4 * 26.74);
+/** How much of the sun's light reaches the eye through the air (the CPU's table: air.ts), from where it is. */
+function sunThroughEye(eye: Aloft): [number, number, number] {
+  const sun = eye.up.reduce((s, c, i) => s + c * eye.globe.sun[i]!, 0);
+  return sunLeft(eye.globe.air, Math.max(0, eye.y / RADIUS), sun);
+}
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+const lum = (c: ArrayLike<number>) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
 
 const VS = `#version 300 es
 layout(location = 0) in vec2 a_at;
@@ -114,14 +252,19 @@ uniform mat3 u_way;
 uniform sampler2D u_ahead;
 uniform sampler2D u_behind;
 uniform vec4 u_sun;
-uniform vec3 u_sunCorona;
 uniform vec4 u_moons[${MOONS}];
 uniform vec3 u_tints[${MOONS}];
+// How much of the sun reaches each moon (its world's shadow on it); the red light its world's air bends into that shadow.
+uniform vec4 u_moonLit;
+uniform vec3 u_umbra;
 uniform float u_moonShows;
 uniform int u_moonCount;
-uniform vec4 u_stars;
-// How far the gate's view is turned from the 2D's, which faces the equator, to its right (place.ts placeGate): radians.
-uniform float u_facing;
+uniform float u_stars;
+// A star's light as a share of the sun's at the planet, at magnitude 0; how much the air bends light near the horizon, Earth's 1.
+uniform float u_starLight;
+uniform float u_refract;
+// The stars where they are among the bodies: from the gate's land's ways to the system's (heavens.ts).
+uniform mat3 u_starTurn;
 // How big the sun is (radians); how much the clouds seen from the ground show.
 uniform vec2 u_seen;
 uniform vec3 u_grass;
@@ -145,31 +288,63 @@ vec2 half_(vec3 f) {
   return vec2(0.5 + ${ACROSS.toFixed(3)} * f.x / k, (f.y / k * ${UP.toFixed(3)} * ${HIGH}.0 + 2.0) / ${HIGH + 2}.0);
 }
 float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+// The stars (docs/REAL_SKY_PLAN.md phase 4): as many as the eye sees, down to the 7.5th magnitude (log N = 0.42 m + 1.1, some 17,800 over the sky), each a point
+// as bright as its magnitude makes it (Pogson's, the Sun's from Earth -26.74, as a share of the star's own light at the planet: u_starLight), of its own colour, in
+// cells about as big all over a cube round the sky. Its light per steradian; px: how wide a pixel is there.
+vec3 starsAt(vec3 s, float px) {
+  vec3 a = abs(s);
+  vec3 f;
+  float face;
+  if (a.x >= a.y && a.x >= a.z) {
+    f = vec3(s.y, s.z, a.x);
+    face = s.x > 0.0 ? 0.0 : 1.0;
+  } else if (a.y >= a.z) {
+    f = vec3(s.z, s.x, a.y);
+    face = s.y > 0.0 ? 2.0 : 3.0;
+  } else {
+    f = vec3(s.x, s.y, a.z);
+    face = s.z > 0.0 ? 4.0 : 5.0;
+  }
+  vec2 g = (atan(f.xy / f.z) * 1.2732395 * 0.5 + 0.5) * ${STAR_CELLS}.0;
+  vec2 cell = floor(g);
+  vec3 key = vec3(cell, face * 17.0 + 3.0);
+  if (hash(key + 0.37) > ${STAR_SHARE.toFixed(4)}) return vec3(0.0);
+  vec2 at = cell + 0.2 + 0.6 * vec2(hash(key + 1.7), hash(key + 2.9));
+  float m = max(-1.5, 7.5 + log(max(hash(key + 4.1), 1e-7)) / (0.42 * 2.3025851));
+  float r = length(g - at) * ${(Math.PI / 2 / STAR_CELLS).toFixed(7)};
+  float sigma = 0.6 * px;
+  float t = hash(key + 5.3);
+  // (Their colours as faint as the eye sees them: white, a little blue or orange.)
+  vec3 hue = mix(vec3(0.8, 0.88, 1.0), mix(vec3(1.0), vec3(1.0, 0.88, 0.74), smoothstep(0.55, 1.0, t)), smoothstep(0.0, 0.45, t));
+  hue /= dot(hue, vec3(0.2126, 0.7152, 0.0722));
+  return hue * u_starLight * exp2(-0.4 * 3.3219281 * m) * exp(-r * r / (2.0 * sigma * sigma)) / (6.2831853 * sigma * sigma);
+}
+// The Milky Way: a band of the faint stars along a great circle among them, some 20.5 magnitudes a square arcsecond at its brightest, lanes of dust along it.
+vec3 milkyAt(vec3 s) {
+  float lat = asin(clamp(dot(s, ${MILKY}), -1.0, 1.0));
+  float band = exp(-lat * lat / 0.045) + 0.25 * exp(-lat * lat / 0.4);
+  if (band < 0.01) return vec3(0.0);
+  float lanes = 1.0 - 0.6 * smoothstep(0.45, 0.75, same3(s * 7.0, 91)) * exp(-lat * lat / 0.01);
+  float clumps = 0.55 + 0.45 * same3(s * 3.0, 92) + 0.25 * same3(s * 13.0, 93);
+  return vec3(1.0, 0.96, 0.9) * u_starLight * 5.4e-9 / 1.8e-11 * band * lanes * clumps;
+}
 void main() {
   vec3 d = normalize(u_way * vec3(v_at, 1.0));
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
-  // The sky as the 2D scene has it; high up, the dark of space, the planet and its air.
-  vec3 c = skyAlong(normalize(up));
   // (As the planet has it: the stars and the moons stay where they are as the eye goes round it.)
   vec3 way = u_frame * vec3(d.x, d.y, -d.z);
-  // What shines there: its light, and how much it hides.
-  vec4 body = vec4(0.0);
   float px = max(length(fwidth(d)), 1e-5);
-  // The stars, turning about the pole.
-  if (u_stars.w > 0.01 && (d.y > 0.0 || u_globe.x > 0.0)) {
-    vec3 pole = vec3(-sin(u_facing) * u_stars.y, u_stars.x, cos(u_facing) * u_stars.y);
-    vec3 d = vec3(way.x, way.y, -way.z);
-    float ca = cos(u_stars.z);
-    float sa = sin(u_stars.z);
-    vec3 s = d * ca + cross(pole, d) * sa + pole * dot(pole, d) * (1.0 - ca);
-    vec3 g = s * 62.0;
-    vec3 cell = floor(g);
-    float h = hash(cell);
-    vec3 at = normalize(cell + 0.2 + 0.6 * vec3(hash(cell + 3.0), hash(cell + 7.0), hash(cell + 11.0)));
-    float big = pow(hash(cell + 17.0), 5.0);
-    float r = px * (0.75 + 1.1 * big);
-    body.rgb += vec3(0.9, 0.94, 1.0) * step(0.9, h) * (0.25 + 0.75 * big) * (1.0 - smoothstep(0.3 * r, 1.4 * r, length(s - at))) * u_stars.w * max(u_globe.x, smoothstep(0.0, 0.15, up.y));
+  // What shines beyond the air (docs/REAL_SKY_PLAN.md phase 4), its light per steradian as a share of the star's own at the planet: the stars and the Milky Way,
+  // still among the bodies (the planet turns under them), behind the sun and the moons; the sun; the moons in front.
+  vec3 beyond = vec3(0.0);
+  if (u_stars > 0.0) {
+    vec3 s = normalize(u_starTurn * way);
+    beyond = u_stars * (starsAt(s, px) + milkyAt(s));
   }
+  // How much a moon's disc covers there: what is behind it (the stars, the sun) hidden; the moons' own light.
+  float cover = 0.0;
+  vec3 moons = vec3(0.0);
+  vec4 moonsOld = vec4(0.0);
   // The moons, each lit by the sun from where it is.
   for (int i = 0; i < ${MOONS}; i++) {
     if (i >= u_moonCount) break;
@@ -183,7 +358,6 @@ void main() {
     vec3 n = normalize((d * (along - r * sqrt(max(0.0, 1.0 - q * q))) - m) / r);
     float facing = dot(n, u_sunway);
     float disc = 1.0 - smoothstep(1.0 - 1.5 * px / r, 1.0, q);
-    float lit = mix(smoothstep(-0.03, 0.06, facing), smoothstep(-0.01, 0.03, facing) * (0.3 + 0.7 * sqrt(max(0.0, facing))), u_globe.x);
     vec3 ground = u_tints[i];
     if (u_globe.x > 0.0) {
       // Its plains and its craters, the same side of it always to the planet.
@@ -198,29 +372,53 @@ void main() {
       }
       ground *= mix(1.0, mix(0.72, 1.0, plains) * (1.0 + 0.16 * bumps), u_globe.x);
     }
-    // (By day its dark side is the sky's; out in space it hides the stars.)
-    float there = disc * mix(lit * u_moonShows, 1.0, u_globe.x);
-    body = vec4(mix(body.rgb, ground * mix(1.0, lit, u_globe.x), there), 1.0 - (1.0 - body.a) * (1.0 - there));
+    // Its light: the sun's on its dust (Lommel and Seeliger's: a moon's face as bright to its rim as it is full), as much of the sun as reaches it; in its world's
+    // shadow, the red of all its sunsets at once, dim (none without air).
+    float lit = max(0.0, facing) * 2.0 / (max(0.0, facing) + max(0.05, -dot(n, d)));
+    vec3 own = u_sun.rgb * ground * ${MOON_ALBEDO} / 3.1415927 * (lit * u_moonLit[i] + u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3);
+    moons = mix(moons, own, disc);
+    cover = 1.0 - (1.0 - cover) * (1.0 - disc);
+    // (Without the sky's light as it is (an old card): as it was drawn, its dark side the sky's by day.)
+    float old = smoothstep(-0.03, 0.06, facing) * u_moonLit[i];
+    float there = disc * mix(old * u_moonShows, 1.0, u_globe.x);
+    moonsOld = vec4(mix(moonsOld.rgb, ground * mix(1.0, old, u_globe.x), there), 1.0 - (1.0 - moonsOld.a) * (1.0 - there));
   }
-  // The sun.
-  float off = acos(clamp(dot(d, u_sunway), -1.0, 1.0));
+  beyond *= 1.0 - cover;
+  // The sun: its disc darker to its rim (limb darkening: Hestroffer and Magnan's), as bright as all its light over it; raised and flattened near the horizon by the
+  // air's refraction (Bennett's, as much as the air bends light: u_refract), hidden by a moon before it.
   if (u_sun.a > 0.0) {
-    float corona = u_sun.a * 0.85 * mix(exp(-max(0.0, off - 0.028) * 32.0), exp(-max(0.0, off - 0.6 * u_seen.x) * 150.0) + 0.12 * exp(-off * 22.0), u_globe.w);
-    float disc = u_sun.a * (1.0 - smoothstep(u_seen.x - px, u_seen.x + px, off));
-    // (A moon before it hides it.)
-    float free = 1.0 - body.a * u_globe.x;
-    body = mix(body, vec4(u_sunCorona, 1.0), corona * free);
-    body = mix(body, vec4(u_sun.rgb, 1.0), disc * free);
+    float e = degrees(asin(clamp(d.y, -1.0, 1.0)));
+    float lifted = u_refract * 0.0166667 / tan(radians(max(e, -1.0) + 7.31 / (max(e, -1.0) + 4.4)));
+    vec3 t = normalize(vec3(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3(0.0, sin(radians(e - lifted)), 0.0));
+    float off = acos(clamp(dot(t, u_sunway), -1.0, 1.0));
+    float rs = u_seen.x;
+    if (off < rs + 2.0 * px) {
+      float mu = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * (off / rs)));
+      vec3 dim = pow(vec3(max(mu, 1e-3)), ${LIMB}) * (${LIMB} + 2.0) * 0.5;
+      float disc = 1.0 - smoothstep(rs - px, rs + px, off);
+      beyond += u_sun.rgb * u_sun.a * dim * disc * (1.0 - cover) / (3.1415927 * rs * rs);
+    }
   }
-  c = c * (1.0 - body.a) + body.rgb;
+  beyond += moons;
+  vec3 glare = glareAt(d);
+  // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
+  vec3 c;
+  vec3 through = sunThrough(max(0.0, u_globe.y), d.y);
+  if (u_skyHdr.x > 0.5) c = asSeen(u_skyHdr.y * textureLod(u_skyView, skyAt(normalize(up)), 0.0).rgb + u_globe.z * through * beyond);
+  else {
+    // (An old card: the sky as the eye sees it already, the bodies as they were drawn over it.)
+    vec4 body = vec4(asSeen(u_globe.z * (beyond - moons)), 0.0);
+    body = vec4(mix(body.rgb, moonsOld.rgb, moonsOld.a), moonsOld.a);
+    c = throughAir(body.rgb, mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25), skyAlong(normalize(up)));
+  }
   // The clouds: ahead or behind, one fading into the other at the sides.
   vec4 clouds = mix(textureLod(u_behind, half_(vec3(-up.x, up.y, -up.z)), 0.0), textureLod(u_ahead, half_(up), 0.0), smoothstep(-0.07, 0.07, up.z));
   // (Under the horizon, from high up, there are none: the planet is there.)
   clouds *= u_seen.y * mix(1.0, smoothstep(-0.03, 0.0, d.y), u_globe.x);
   if (u_globe.x < 1.0) c = c * (1.0 - clouds.a) + clouds.rgb;
-  if (u_globe.x > 0.0) c = mix(c, globeOver(body.rgb, normalize(way), px) * (1.0 - clouds.a) + clouds.rgb, u_globe.x);
-  // (As light: what is bright already hardly changes.)
-  c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - glareAt(d) * (1.0 - 0.45 * clouds.a));
+  if (u_globe.x > 0.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px) * (1.0 - clouds.a) + clouds.rgb, u_globe.x);
+  // The sun's glare in the eye, over all (less through the clouds).
+  c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(glare) * (1.0 - 0.45 * clouds.a));
   o = vec4(c, 1.0);
 }`;
 
@@ -234,6 +432,18 @@ export class Sky360 {
   /** The planet's map as a cube (globeMap.ts), once it is worked out: till then one cell, never a sampler left without its kind of texture. */
   private map: { tex: WebGLTexture; water: WebGLTexture; climate: WebGLTexture; of: Planet | null } | null = null;
   private halves: { picture: Picture; decks: DeckRenderer; /** When it was last drawn, ms; goes up each time after a while. */ drawn: number; again: number }[];
+  /** The sky seen from the eye (SKY_VIEW), its program; where the eye was when it was made, which the sky is drawn from too. */
+  private view: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; air: Aloft | null; eclipsed: number; drawnAt: number };
+  /** The light scattered many times (MANY_FS), for which air it was made. */
+  private many: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null } | null = null;
+  /** Whether the card draws in floats: the sky's light kept as it is, the eye metering it. */
+  private readonly fine: boolean;
+  /**
+   * The eye's light meter (docs/REAL_SKY_PLAN.md phase 4): the sky seen from it averaged by the card (its picture's small copies), read back without waiting
+   * (a buffer, a fence); how much the eye has opened since, for the dusk and the night, and when it last did.
+   */
+  private meter: { fbo: WebGLFramebuffer; buffer: WebGLBuffer; fence: WebGLSync | null; read: Float32Array; at: number; beats: number; asked: number; scale: number } | null = null;
+  adapt = 1;
 
   /** The map's heights to the float (the planet terrain is made from them: terrain.ts), where the card can read them so between their cells. */
   private readonly exact: boolean;
@@ -241,6 +451,45 @@ export class Sky360 {
     this.gl = gl;
     this.exact = !!gl.getExtension('OES_texture_float_linear');
     this.made = program(gl, VS, FS);
+    const viewTex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0 + SKY_VIEW_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, viewTex);
+    // (Its light as it is, where the card can draw in floats, with its small copies for the eye's meter; else as the eye takes it, 0 to 1.)
+    const fine = (this.fine = !!gl.getExtension('EXT_color_buffer_float'));
+    if (fine) gl.texStorage2D(gl.TEXTURE_2D, METER_LEVEL + 1, gl.RGBA16F, SKY_VIEW.wide, SKY_VIEW.high);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SKY_VIEW.wide, SKY_VIEW.high, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    // (All the way round: its first column next to its last.)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const viewFbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, viewFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, viewTex, 0);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0);
+    this.view = { made: program(gl, VS, VIEW_FS), tex: viewTex, fbo: viewFbo, air: null, eclipsed: 0, drawnAt: 1 };
+    if (fine) {
+      const tex = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE0 + MANY_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, MANY, MANY);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      const fbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.activeTexture(gl.TEXTURE0);
+      this.many = { made: program(gl, VS, MANY_FS), tex, fbo, of: null };
+      const meterFbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, meterFbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, viewTex, METER_LEVEL);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const buffer = gl.createBuffer()!;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, METER_SIDE[0] * METER_SIDE[1] * 16, gl.STREAM_READ);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.meter = { fbo: meterFbo, buffer, fence: null, read: new Float32Array(METER_SIDE[0] * METER_SIDE[1] * 4), at: 0, beats: 0, asked: 1, scale: 0 };
+    }
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -278,6 +527,108 @@ export class Sky360 {
       h.drawn = now;
       h.decks.draw(now, { ...sky.clouds, behind: i === 1 }, sky.picked * 10_000 + h.again);
     });
+  }
+
+  /**
+   * The sky seen from the eye (`air`: where it is, its height, the planet's air and light then: docs/REAL_SKY_PLAN.md phase 3), worked out into its
+   * picture, which all that fades into the sky reads (SKY_GLSL skyAlong). Each beat, before anything is drawn: it leaves no framebuffer bound.
+   */
+  see(air: Aloft, sky: SkyNow) {
+    const gl = this.gl;
+    const { made, fbo } = this.view;
+    this.view.air = air;
+    this.view.eclipsed = sky.eclipsed;
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(this.vao);
+    // The light scattered many times, once for each air (its program then the only one drawing into it, its own table unread).
+    const many = this.many;
+    if (many && many.of !== air.globe.air) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, many.fbo);
+      gl.viewport(0, 0, MANY, MANY);
+      gl.useProgram(many.made.p);
+      this.setGlobe(many.made, air, 'raw');
+      if (many.made.u.u_manyOn) gl.uniform1f(many.made.u.u_manyOn, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      many.of = air.globe.air;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, SKY_VIEW.wide, SKY_VIEW.high);
+    gl.useProgram(made.p);
+    this.setGlobe(made, air, 'raw');
+    this.dimmed(made);
+    // (As it is, exposed for the eye as it has adapted (a moonless night's light, exposed for a day's, is too faint for half floats); or, an old card, as the
+    // eye takes it, its adaptation by the sun's height.)
+    this.view.drawnAt = this.adapt;
+    if (made.u.u_view) gl.uniform2f(made.u.u_view, air.globe.exposure * this.adapt, this.fine ? 0 : 1);
+    if (made.u.u_adapted && !this.fine) gl.uniform2f(made.u.u_adapted, this.adapt, SUN_CD / (air.globe.exposure * this.adapt));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.metered(air);
+  }
+
+  /**
+   * The eye's meter: the sky seen from it averaged (its picture's small copies, the upper half of the sky: the land under it covers the rest), read back a beat or
+   * two later; the eye opening for the dusk and the night (a power of how much darker the sky is than a low sun's, ADAPT: not all the way, the night stays
+   * dark), quickly as the light grows, slowly as it fades. Without floats, by the sun's height (the 2D's).
+   */
+  private metered(air: Aloft) {
+    const gl = this.gl;
+    const now = performance.now();
+    const dt = Math.min(1, Math.max(0, (now - (this.meter?.at ?? now)) / 1000));
+    const altitude = (Math.asin(Math.min(1, Math.max(-1, air.up.reduce((s, c, i) => s + c * air.globe.sun[i]!, 0)))) * 180) / Math.PI;
+    let want = 1 + 1.5 * (1 - smooth(-2, 12, altitude)) + 4 * (1 - smooth(-12, -1, altitude));
+    const meter = this.meter;
+    if (meter) {
+      meter.at = now;
+      gl.bindTexture(gl.TEXTURE_2D, this.view.tex);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      if (meter.fence) {
+        const state = gl.clientWaitSync(meter.fence, 0, 0);
+        if (state === gl.ALREADY_SIGNALED || state === gl.CONDITION_SATISFIED) {
+          gl.deleteSync(meter.fence);
+          meter.fence = null;
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, meter.buffer);
+          gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, meter.read);
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+          meter.scale = meter.asked;
+        }
+      }
+      // (Every few beats: it changes slowly.)
+      if (!meter.fence && meter.beats++ % 6 === 0) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, meter.fbo);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, meter.buffer);
+        gl.readPixels(0, 0, METER_SIDE[0], METER_SIDE[1], gl.RGBA, gl.FLOAT, 0);
+        meter.asked = this.view.drawnAt;
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        meter.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      }
+      // (Its upper row: the sky over the horizon; its lower: under it, what the air there sends the eye; as it would be for a day's eye.)
+      const row = (j: number) => {
+        let sum = 0;
+        for (let i = 0; i < METER_SIDE[0]; i++) sum += lum(meter.read.subarray((METER_SIDE[0] * j + i) * 4));
+        return sum / METER_SIDE[0] / meter.scale;
+      };
+      const g = air.globe;
+      const mu = air.up.reduce((s, c, i) => s + c * g.sun[i]!, 0);
+      // (The land and the clouds under the eye in the sun; from far off, the planet's day side as a whole.)
+      const lit = Math.max(0, mu + (0.5 - mu) * smooth(100_000, 3_000_000, air.high));
+      const ground = (g.exposure * lum(sunLeft(g.air, 0, lit).map((c, i) => c * g.star[i]!)) * lit * (0.12 + 0.5 * g.cover)) / Math.PI;
+      const sun = g.exposure * lum(sunThroughEye(air).map((c, i) => c * g.star[i]!)) * (1 - 0.98 * this.view.eclipsed);
+      // (Once it has read the sky at all: black over space.)
+      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, sun }, air.high);
+    }
+
+    const k = 1 - Math.exp(-dt / (want < this.adapt ? 0.3 : 0.9));
+    this.adapt = Math.exp(Math.log(this.adapt) + (Math.log(want) - Math.log(this.adapt)) * (this.adapt === 1 && dt === 0 ? 1 : k));
+  }
+
+  /** The sun's light as much as a moon leaves of it (what the air sends the eye is all its light): a solar eclipse seen from where the eye is. */
+  private dimmed({ u }: Made) {
+    const air = this.view.air;
+    if (u.u_star && air) this.gl.uniform3fv(u.u_star, air.globe.star.map((c) => c * (1 - 0.98 * this.view.eclipsed)));
   }
 
   /** The planet's tables for this moment, on their units. */
@@ -406,8 +757,9 @@ export class Sky360 {
   /** What GLOBE_GLSL needs, for a program in use: the planet as the eye has it (null: on the ground, none of it shows). */
   /** Whether it draws the land under it from high up: the old ring mesh's (?terrain=old); the planet terrain draws its own (glTerrain.ts). */
   flatLand = true;
-  setGlobe({ u }: Made, aloft: Aloft | null) {
-    if (!u.u_globe) return;
+  setGlobe({ u }: Made, aloft: Aloft | null, as: 'raw' | 'seen' = 'seen') {
+    // (A program of the air alone, the light scattered many times', may not read the eye's u_globe.)
+    if (!u.u_globe && !u.u_airs) return;
     const gl = this.gl;
     // (Two samplers are never left on one unit with another kind of texture.)
     if (u.u_through) gl.uniform1i(u.u_through, GLOBE_UNITS[0]);
@@ -436,36 +788,67 @@ export class Sky360 {
     if (u.u_flatLand) gl.uniform1f(u.u_flatLand, this.flatLand ? 1 : 0);
     // (The gate's own climate: as a 2D forest's till the planet says, land.ts here.)
     if (u.u_here) gl.uniform4f(u.u_here, ...(planet?.here ?? HERE));
-    if (!aloft) return gl.uniform4f(u.u_globe, 0, 0, 0, 0);
-    const { globe, high, y, up } = aloft;
+    if (!aloft) {
+      if (u.u_globe) gl.uniform4f(u.u_globe, 0, 0, 0, 0);
+      return;
+    }
+    const { globe, high, y } = aloft;
     this.setTables(globe);
-    // (An eye near the ground is used to the light there, as the 2D sky's is; out in space, to the day side's.)
-    const altitude = (Math.asin(Math.min(1, Math.max(-1, up.reduce((s, c, i) => s + c * globe.sun[i]!, 0)))) * 180) / Math.PI;
     const space = smooth(15_000, 300_000, high);
-    const used = 1 + (1 - space) * (1.5 * (1 - smooth(-2, 12, altitude)) + 4 * (1 - smooth(-12, -1, altitude)));
-    // (The 2D sky is exposed for an eye that looks up at it; from above, for the sunlit ground under its air, many times brighter.)
-    gl.uniform4f(u.u_globe, aloft.space, y / RADIUS, globe.exposure * used * FROM_ABOVE ** Math.max(smooth(0, 1500, high), aloft.space), space);
+    // (The eye as it has adapted (`metered`): one exposure for the sky and the land, from the ground to space; its tables drawn for a day's eye.)
+    if (u.u_globe) gl.uniform4f(u.u_globe, aloft.space, y / RADIUS, globe.exposure * (as === 'raw' ? 1 : this.adapt), space);
+    if (u.u_adapted) gl.uniform2f(u.u_adapted, as === 'raw' ? 1 : this.adapt, as === 'raw' ? 0 : SUN_CD / (globe.exposure * this.adapt));
     if (u.u_sunAt) gl.uniform3fv(u.u_sunAt, globe.sun);
-    if (u.u_airs) gl.uniform4f(u.u_airs, globe.air.gas, globe.air.dust, globe.air.top, smooth(5000, 16_000, high));
-    if (u.u_gasScatters) gl.uniform3fv(u.u_gasScatters, globe.air.gasScatters);
-    if (u.u_dustScatters) gl.uniform3fv(u.u_dustScatters, globe.air.dustScatters);
-    if (u.u_gasTakes) gl.uniform3fv(u.u_gasTakes, globe.air.gasTakes);
-    if (u.u_dustTakes) gl.uniform3fv(u.u_dustTakes, globe.air.dustTakes);
+    const a = globe.air;
+    if (u.u_airs) gl.uniform4f(u.u_airs, a.gas, a.dust, a.top, smooth(5000, 16_000, high));
+    if (u.u_airs2) gl.uniform4f(u.u_airs2, a.haze, a.ozone[0], a.ozone[1], a.hazeG);
+    for (const [name, value] of [['u_gasScatters', a.gasScatters], ['u_gasTakes', a.gasTakes], ['u_ozoneTakes', a.ozoneTakes], ['u_dustScatters', a.dustScatters], ['u_dustTakes', a.dustTakes], ['u_hazeScatters', a.hazeScatters], ['u_hazeTakes', a.hazeTakes], ['u_dustG', a.dustG]] as const) if (u[name]) gl.uniform3fv(u[name], value);
     if (u.u_star) gl.uniform3fv(u.u_star, globe.star);
+    if (u.u_manyTimes) {
+      gl.activeTexture(gl.TEXTURE0 + MANY_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, this.many?.tex ?? null);
+      gl.uniform1i(u.u_manyTimes, MANY_UNIT);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    if (u.u_manyOn) gl.uniform1f(u.u_manyOn, this.many?.of === a ? 1 : 0);
+    // The brightest moon's light on the air at night; the air's own glow.
+    if (u.u_moonLight) gl.uniform4f(u.u_moonLight, ...globe.moonLight.light, globe.moonLight.light.some((c) => c > 0) ? 1 : 0);
+    if (u.u_moonAt) gl.uniform3fv(u.u_moonAt, globe.moonLight.at);
+    if (u.u_airglow) gl.uniform3fv(u.u_airglow, globe.airglow.light);
+    if (u.u_glowAt) gl.uniform2f(u.u_glowAt, ...globe.airglow.at);
     if (u.u_cloudy) gl.uniform2f(u.u_cloudy, globe.cover, globe.drift * 0.004);
   }
 
   /** What SKY_GLSL needs, for a program in use. */
-  setSky({ u }: Made, { look, sun }: SkyNow) {
+  setSky({ u }: Made, { look, sun, eclipsed }: SkyNow) {
     const gl = this.gl;
-    const four = (css: string) => parseColor(css) as [number, number, number, number];
-    if (u.u_stops) gl.uniform3fv(u.u_stops, look.stops.flatMap((s) => four(s.color).slice(0, 3)));
-    if (u.u_inner) gl.uniform4fv(u.u_inner, four(look.glow.inner));
-    if (u.u_outer) gl.uniform4fv(u.u_outer, four(look.glow.outer));
+    // The air between the eye and what it sees (glsl.ts airAt): the planet's, per metre.
+    const air = this.view.air?.globe.air;
+    if (u.u_hazeHigh && air) {
+      gl.uniform3f(u.u_hazeHigh, air.gas * RADIUS, air.dust * RADIUS, air.haze * RADIUS);
+      gl.uniform3fv(u.u_hazeGas!, air.gasTakes.map((c, i) => (c + air.ozoneTakes[i]! * (air.ozone[1] / air.gas) * Math.exp(-air.ozone[0] / air.gas)) / RADIUS));
+      gl.uniform3fv(u.u_hazeDust!, air.dustTakes.map((c) => c / RADIUS));
+      gl.uniform3fv(u.u_hazeHaze!, air.hazeTakes.map((c) => c / RADIUS));
+      gl.uniform1f(u.u_hazeEye!, this.view.air!.y);
+    }
+    // (Its picture drawn for the eye as it was a moment ago: as it is now.)
+    if (u.u_skyHdr) gl.uniform2f(u.u_skyHdr, this.fine ? 1 : 0, this.adapt / this.view.drawnAt);
+    // (The eye as it has adapted, and how bright what it sees is: its rods in the dark.)
+    if (u.u_adapted && this.view.air) gl.uniform2f(u.u_adapted, this.adapt, SUN_CD / (this.view.air.globe.exposure * this.adapt));
+    if (u.u_skyView) {
+      gl.activeTexture(gl.TEXTURE0 + SKY_VIEW_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, this.view.tex);
+      gl.uniform1i(u.u_skyView, SKY_VIEW_UNIT);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     if (u.u_sunway) gl.uniform3fv(u.u_sunway, sun);
-    // (None once it is down; less of it high up, where the sky is bright.)
-    const up = Math.min(1, Math.max(0, (sun[1] + 0.03) / 0.06));
-    if (u.u_glare) gl.uniform4f(u.u_glare, ...(four(look.sun.cast).slice(0, 3) as [number, number, number]), up * look.sun.opacity * (1 - look.overcast.opacity) * look.sun.reach);
+    // (Its light in the eye: the star's through the air there, exposed as the eye is; as much as a moon and the clouds leave of it. A camera's, a share of an eye's.)
+    const eye = this.view.air;
+    if (u.u_glare && eye) {
+      const through = sunThroughEye(eye);
+      const k = eye.globe.exposure * this.adapt * GLARE;
+      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed));
+    }
   }
 
   /** Behind all that is drawn; `way`: from the window (right, up, 1) to the sky's ways (right, up, ahead), by columns. */
@@ -475,11 +858,12 @@ export class Sky360 {
     const { look } = sky;
     gl.useProgram(p);
     this.setSky(this.made, sky);
-    this.setGlobe(this.made, aloft);
+    // (From the ground too, its air from where the eye is: seen through it, what shines beyond.)
+    this.setGlobe(this.made, aloft ?? this.view.air);
+    if (!aloft) this.dimmed(this.made);
     if (land) for (const [name, value] of Object.entries(land)) gl.uniform3fv(u[name]!, value);
-    // (From the ground, as big as the 2D scene has them; as one rises, as big as they are.)
-    const real = aloft ? smooth(5000, 200_000, aloft.high) : 0;
-    gl.uniform2f(u.u_seen!, 0.029 + (0.0049 - 0.029) * real, aloft ? 1 - smooth(3000, 9000, aloft.high) : 1);
+    // (As big as they are, from the ground as from space.)
+    gl.uniform2f(u.u_seen!, sky.sunRadius, aloft ? 1 - smooth(3000, 9000, aloft.high) : 1);
     gl.uniformMatrix3fv(u.u_way!, false, way);
     this.halves.forEach(({ picture }, i) => {
       gl.activeTexture(gl.TEXTURE1 + i);
@@ -487,29 +871,35 @@ export class Sky360 {
       gl.uniform1i(i ? u.u_behind! : u.u_ahead!, 1 + i);
     });
     gl.activeTexture(gl.TEXTURE0);
-    gl.uniform4f(u.u_sun!, ...(parseColor(look.sun.core).slice(0, 3) as [number, number, number]), aloft || sky.sun[1] > -0.06 ? Math.max(look.sun.opacity, aloft?.space ?? 0) : 0);
-    gl.uniform3fv(u.u_sunCorona!, parseColor(look.sun.corona).slice(0, 3));
+    // (The star's own light at the planet: its disc as bright as all of it; a star's at magnitude 0 a share of the Sun's from Earth; the air bending light as much
+    // as it is thick, Earth's 1.)
+    const globe = (aloft ?? this.view.air)?.globe;
+    gl.uniform4f(u.u_sun!, ...((globe?.star ?? [1, 1, 1]) as [number, number, number]), 1);
+    gl.uniform1f(u.u_starLight!, STAR_LIGHT);
+    gl.uniform1f(u.u_refract!, globe?.refract ?? 1);
     const there = aloft && frameAt(aloft.up);
     const moons = !aloft
-      ? sky.moons.filter((m) => m.at[1] > -0.1).map((m) => ({ ...m, wide: 0.022 * m.size })).slice(0, MOONS)
+      ? sky.moons.filter((m) => m.at[1] > -0.1).map((m) => ({ ...m, wide: SUN_SIZE * m.size })).slice(0, MOONS)
       : sky.moons.slice(0, MOONS).map((m, i) => {
           // Where it really is, from where the eye is (its place, from the gate).
-          const { at, radius, shown } = aloft.globe.moons[i]!;
+          const { at, radius } = aloft.globe.moons[i]!;
           const eye = aloft.up.map((c, k) => c * (RADIUS + aloft.y) - (k === 1 ? RADIUS : 0));
           const to = outOf(there!, at.map((c, k) => c - eye[k]!) as unknown as Way);
           const far = Math.hypot(...to);
-          return { ...m, at: [to[0] / far, to[1] / far, -to[2] / far] as V3, wide: Math.min(0.9999, (radius / far) * (shown + (1 - shown) * real)) };
+          return { ...m, at: [to[0] / far, to[1] / far, -to[2] / far] as V3, wide: Math.min(0.9999, radius / far) };
         });
     gl.uniform1i(u.u_moonCount!, moons.length);
     gl.uniform1f(u.u_moonShows!, (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
     if (moons.length) {
       gl.uniform4fv(u.u_moons!, moons.flatMap((m) => [...m.at, m.wide]));
       gl.uniform3fv(u.u_tints!, moons.flatMap((m) => [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint]));
+      gl.uniform4fv(u.u_moonLit!, [0, 1, 2, 3].map((k) => moons[k]?.lit ?? 1));
     }
-    // (The pole: in front of the view below the horizon, as far as the latitude.)
-    const lat = (Math.abs(sky.latitude) * Math.PI) / 180;
-    gl.uniform4f(u.u_stars!, -Math.sin(lat), Math.cos(lat), sky.turned, Math.max(look.stars, aloft ? smooth(25_000, 90_000, aloft.high) : 0));
-    if (u.u_facing) gl.uniform1f(u.u_facing, sky.facing ?? 0);
+    // (Its world's air bends the red of its sunsets into its shadow; a world without air throws a black one.)
+    gl.uniform3fv(u.u_umbra!, sky.umbra);
+    gl.uniformMatrix3fv(u.u_starTurn!, false, sky.stars);
+    // (As bright as they are: the day's sky hides them, the dusk shows them, the brightest first; clouds over all hide them.)
+    gl.uniform1f(u.u_stars!, 1 - look.overcast.opacity);
     gl.depthFunc(gl.LEQUAL);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

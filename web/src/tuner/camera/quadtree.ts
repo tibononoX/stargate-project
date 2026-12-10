@@ -6,7 +6,7 @@
 // the tests: in doubles, nothing of it per vertex on the processor but in the tests. Pure.
 import { CHANNELS, FACE, faceWay, wayFace, type GlobeMap, type V3 } from './globeMap.ts';
 
-/** Roots a face's side; quads a node's side; the finest depth (its vertices some 1.8 m apart: the first level's cell halved 16 times). */
+/** Roots a face's side; quads a node's side; the finest depth (its vertices some 2.4 m apart at a face's middle on the trial's planet, half that towards its corners: the first level's cell halved 16 times; the ground walked on, land.ts groundAt). */
 export const ROOTS = 3;
 export const GRID = 32;
 export const LEAF = 16;

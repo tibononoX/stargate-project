@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
 import { planet } from '../src/tuner/camera/globe.ts';
 import { aside, cellOf, globeMap, globePlan, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { OWN_AT } from '../src/tuner/camera/relief.ts';
 import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
 import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
@@ -32,7 +33,7 @@ describe("the gate's place on its planet", () => {
       const wet = mapAt(map.wet, map.size, aside(p.up, map.radiusKm));
       const [belts, rugged] = [at[3]! * drawn.ridges, drawn.rugged(at[0]!)];
       if (!p.makeDo) {
-        expect(at[0]! + drawn.mid + ownAt(0, 0, belts, rugged), String(seed)).toBeGreaterThan(2);
+        expect(at[0]! + drawn.mid + ownAt(OWN_AT, belts, rugged), String(seed)).toBeGreaterThan(2);
         expect(p.flat, String(seed)).toBeLessThanOrEqual(FLAT);
         expect(wet[0]!, String(seed)).toBeLessThanOrEqual(at[0]!);
         expect(p.steep, String(seed)).toBeLessThanOrEqual(STEEPEST);
@@ -157,7 +158,8 @@ describe("the trial's land round its gate", () => {
   it('is steeper the more mountainous and cut it is', () => {
     expect(flatAround(0, 0)).toBeLessThan(FLAT / 2);
     expect(flatAround(0.3, 0)).toBeGreaterThan(flatAround(0, 0));
-    expect(flatAround(1, 0)).toBeGreaterThan(FLAT);
+    // (Its point found gentle even in full massifs, relief.ts OWN_AT: steeper there all the same.)
+    expect(flatAround(1, 0)).toBeGreaterThan(flatAround(0.3, 0));
     const plain = steepAround(0, 0);
     expect(plain).toBeLessThan(STEEPEST);
     expect(steepAround(0.5, 0)).toBeGreaterThan(plain);
