@@ -374,7 +374,11 @@ function simplify(verts: V3[], tris: number[], tol: number): number[] {
 
 const bough = (m: Mesh, r: () => number, a: V3, b: V3, r0: number, r1: number, col: V3, mat: number, bend = 0.15) => {
   const pts = path(a, b, Math.hypot(...sub(b, a)) * bend, 5, r, 0.15);
-  limb(m, pts, r0, r1, 7, col, mat, 0, 0.03, r);
+  // (The middle level's has fewer sides; its random draws made all the same, so the rest of the tree stays as it is.)
+  if (MID) {
+    limb(nowhere(), pts, r0, r1, 7, col, mat, 0, 0.03, r);
+    limb(m, [pts[0]!, pts[2]!, pts[4]!, pts[5]!], r0, r1, 4, col, mat, 0, 0, rng(1));
+  } else limb(m, pts, r0, r1, 7, col, mat, 0, 0.03, r);
   return pts;
 };
 
@@ -384,8 +388,9 @@ let chainId = 0;
 let WOOD_CELL = 0.06, WOOD_MIN = 0.075;
 const LEAF_GROW = 1.18;
 /**
- * The middle level (seen from some 25 to 60 m): the same tree, its wood on a coarser grid and simplified further, its thin limbs and twigs left
- * out, three leaf cards in seven kept and made bigger. Everything is drawn from the same random streams, so it is the same tree.
+ * The middle level (seen from some 25 to 75 m): the same tree, its wood on a coarser grid and simplified further, its thin limbs and boughs
+ * tubes of fewer sides (every one kept, reaching its leaves: none float, the owner's), three leaf cards in seven kept and made bigger.
+ * Everything is drawn from the same random streams, so it is the same tree.
  */
 let MID = false;
 const MID_GROW = 1.5;
@@ -404,7 +409,7 @@ const woody = (segs: Seg[], m: Mesh, r: () => number, a: V3, b: V3, r0: number, 
       const t = (rad(i) - MIN) / (rad(i) - rad(i + 1));
       const cut = mix(pts[i]!, pts[i + 1]!, t);
       segs.push({ a: pts[i]!, b: cut, ra: rad(i), rb: MIN, chain });
-      limb(MID ? nowhere() : m, [mix(pts[i]!, cut, 0.6), ...pts.slice(i + 1)], MIN * 0.9, r1, 6, col, mat, 0, 0, rng(1));
+      limb(m, [mix(pts[i]!, cut, 0.6), ...pts.slice(i + 1)], MIN * 0.9, r1, MID ? 4 : 6, col, mat, 0, 0, rng(1));
     }
   }
   return pts;
@@ -468,7 +473,7 @@ function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach
   const crown = mul(ends.reduce((s, [e]) => add(s, e), [0, 0, 0] as V3), 1 / ends.length);
   for (const [e, R] of ends) {
     // (A few twigs poking into it.)
-    for (let k = 0; k < 2; k++) limb(MID ? nowhere() : m, path(mix(e, crown, 0.15), add(e, [(r() - 0.5) * R * 1.4, R * (0.2 + 0.5 * r()), (r() - 0.5) * R * 1.4]), 0, 3, r, 0.1), o.r0 * 0.06, 0.008, 4, o.bark, o.barkMat, 0, 0, r);
+    for (let k = 0; k < 2; k++) limb(m, path(mix(e, crown, 0.15), add(e, [(r() - 0.5) * R * 1.4, R * (0.2 + 0.5 * r()), (r() - 0.5) * R * 1.4]), 0, 3, r, 0.1), o.r0 * 0.06, 0.008, 4, o.bark, o.barkMat, 0, 0, r);
     const k = 0.9 + 0.2 * r();
     clump(m, r, { at: e, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [R * k, R * (o.flat ?? 0.78), R * (2 - k)], crown, cards: o.cards, long: o.leafLong, wide: 0.42, cols: o.cols, mat: o.leafMat ?? M.bigLeaf, down: 0.25 + (o.weep ?? 0) });
   }
@@ -494,7 +499,7 @@ function witnessSpruce(seed: number, tall: number) {
       const side: V3 = [-out[2], 0, out[0]];
       const L = long * (0.85 + 0.3 * r());
       const at = add([0, y, 0], add(mul(out, L * 0.5), [0, -L * 0.2, 0]));
-      if (L > 1.2) bough(MID ? nowhere() : m, r, [0, y, 0], add(at, mul(out, L * 0.2)), 0.06, 0.02, BARK, M.smoothBark, -0.1);
+      if (L > 1.2) bough(m, r, [0, y, 0], add(at, mul(out, L * 0.2)), 0.06, 0.02, BARK, M.smoothBark, -0.1);
       const down = unit(add([0, 1, 0], mul(out, 0.35)));
       clump(m, r, { at, ax: [out, down, side], size: [L * 0.55, L * 0.2 + 0.15, L * 0.32 + 0.2], crown, cards: Math.round(15 + L * 13), long: 0.75 + L * 0.12, wide: 0.36, cols: [LEAF2, mul(LEAF2, 0.78)], mat: M.sprig, down: 0.45, along: out });
     }

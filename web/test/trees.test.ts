@@ -25,6 +25,35 @@ describe("the impostor's pictures", () => {
   });
 });
 
+/** How far nineteen leaves in twenty are from the nearest corner of wood, m (corners in cells of half a metre, looked for ring by ring). */
+function farFromWood(data: Float32Array): number {
+  const cell = 0.5;
+  const wood = new Map<string, number[][]>();
+  const leaves: number[][] = [];
+  for (let i = 0; i < data.length; i += STRIDE) {
+    const p = [data[i]!, data[i + 1]!, data[i + 2]!];
+    if (LEAVES.includes(Math.round(data[i + 9]!))) leaves.push(p);
+    else {
+      const k = p.map((v) => Math.floor(v / cell)).join();
+      wood.set(k, [...(wood.get(k) ?? []), p]);
+    }
+  }
+  const nearest = (p: number[]) => {
+    const [x, y, z] = p.map((v) => Math.floor(v / cell));
+    let best = Infinity;
+    for (let r = 0; r < 16 && best > (r - 1) * cell; r++)
+      for (let a = -r; a <= r; a++)
+        for (let b = -r; b <= r; b++)
+          for (let c = -r; c <= r; c++) {
+            if (Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) !== r) continue;
+            for (const q of wood.get([x! + a, y! + b, z! + c].join()) ?? []) best = Math.min(best, Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!));
+          }
+    return best;
+  };
+  const far = leaves.filter((_, i) => i % 6 === 0).map(nearest).sort((a, b) => a - b);
+  return far[Math.floor(far.length * 0.95)]!;
+}
+
 describe("a tree's middle level", () => {
   const tree = makeTree('spruce');
   const leaves = (data: Float32Array) => {
@@ -37,6 +66,12 @@ describe("a tree's middle level", () => {
     expect(tree.mid.length).toBeLessThan(tree.full.length * 0.4);
     expect(leaves(tree.mid)).toBeLessThan(leaves(tree.full) * 0.5);
     expect(leaves(tree.mid)).toBeGreaterThan(leaves(tree.full) * 0.3);
+  });
+
+  it("keeps every limb and bough that holds leaves: none float (the owner's, 2026-12-10)", () => {
+    // How far most of its leaves are from the nearest wood, m: the middle level's as near as the full tree's. (The birch's: a broadleaf, its
+    // thin limbs the ones the middle level once left out; the spruce's boughs.)
+    for (const t of [tree, makeTree('birch')]) expect(farFromWood(t.mid)).toBeLessThan(farFromWood(t.full) * 1.25);
   });
 
   it('fits in the sphere its impostor is baked in', () => {
