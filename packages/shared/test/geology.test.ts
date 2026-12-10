@@ -134,3 +134,17 @@ describe("the gate's warmth", () => {
     expect(planetBody(worlds[0]!.env, worlds[0]!.seed).regime).toBe(worlds[0]!.body.regime);
   });
 });
+
+describe('its water set by hand (the 3D planet viewer)', () => {
+  it('fills more of its land the more of it there is, the same as drawn when it is its own', () => {
+    const wet = worlds.filter((w) => w.body.regime === 'plates').slice(0, 20);
+    for (const w of wet) {
+      const own = globeLand(w.env, w.seed, w.body, w.system.star.age);
+      expect(globeLand(w.env, w.seed, w.body, w.system.star.age, undefined)).toEqual(own);
+      const less = globeLand(w.env, w.seed, w.body, w.system.star.age, 0.5);
+      const more = globeLand(w.env, w.seed, w.body, w.system.star.age, 8);
+      expect(less.sea).toBeLessThan(more.sea);
+      expect(globeLand(w.env, w.seed, w.body, w.system.star.age, 0).sea).toBe(0);
+    }
+  });
+});

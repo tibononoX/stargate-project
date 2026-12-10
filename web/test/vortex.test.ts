@@ -312,7 +312,8 @@ describe('the vortex', () => {
     for (const ms of moments(WHEN.flat + 100)) {
       const n = boils(ms);
       expect(n).toBeLessThanOrEqual(BOILS);
-      for (const v of into.subarray(0, n * PUFF_FLOATS)) expect(Number.isFinite(v), `${ms}`).toBe(true);
+      // (One check of every float, not an expect each: those were most of the time.)
+      expect(into.subarray(0, n * PUFF_FLOATS).every(Number.isFinite), `${ms}`).toBe(true);
     }
     expect(boils(WHEN.burst)).toBe(0);
     expect(boils(WHEN.flat)).toBe(0);

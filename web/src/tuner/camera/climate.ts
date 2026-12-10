@@ -1,0 +1,617 @@
+// The planet's climate, cell by cell (docs/TERRAIN_RULES.md 4.7 and 4.8, docs/TERRAIN_PLAN.md phase 7b; the owner's request, 2026-12-09): its
+// warmth and rain worked out in a fixed number of passes, at four moments of its year, nothing iterated to convergence: sunlight, the ice's albedo,
+// warmth, winds and belts from its spin, its sea's currents, rain carried by its winds, what the air takes back, storms; then Köppen's classes,
+// which place its biomes. Pure: from the map's heights and the world's own facts.
+import { seededRandom } from '@stargate/shared';
+import type { V3 } from './globeMap.ts';
+
+/** Its four moments: the northern summer's solstice (the sun's declination the tilt), the equinox after, the northern winter's, the equinox after. */
+export const MOMENTS = 4;
+/** Köppen's classes as the map tells them apart (4.8): tropical, dry, temperate, continental, polar. */
+export const KOPPEN = ['Af', 'Am', 'Aw', 'BWh', 'BWk', 'BSh', 'BSk', 'Cs', 'Cw', 'Cfa', 'Cfb', 'Db', 'Dc', 'ET', 'EF'] as const;
+export type Koppen = (typeof KOPPEN)[number];
+/** A sea cell's class. */
+export const SEA = 255;
+/** What the graphics card reads of it, a cell of its first level (`Climate.cells`): half its year's swing (°C), what its rain's season adds to
+ * Köppen's dry edge (m a year), its driest moment's rain over its year's, the rain its belts bring there before its land (m a year). */
+export const CLIMATE = 4;
+
+/** Earth's sunlight, W/m²; its spin, hours; its share of sea. */
+const SOLAR = 1361;
+const EARTH_DAY = 23.93;
+const EARTH_SEA = 0.71;
+/** How many degrees a cell's seasons swing for each W/m² its sunlight swings, under Earth's air: over the sea, on a coast its wind comes off, and
+ * how many times more far inland, so far (km; 4.7 pass 3: some three times the sea's own some 2,000 km inland). */
+export const SWINGS = { sea: 0.02, coast: 0.033, inland: 3, far: 2000 };
+/** How far the rain belt follows the sun over the sea, degrees at most, and over a continent, of the tilt, at most so many degrees (4.7 pass 6
+ * puts its rising air at 0.8 of the tilt, Earth's 19°; its rain peaks some 5° nearer the equator, Africa's under its front: 14°, the equator's
+ * forests wet all year, the savannas beyond dry half of it). */
+export const FOLLOWS = { sea: 7, land: 0.6, most: 25, beyond: 0.45 };
+/** The world's mean rain, m a year, at 15 °C with half its face sea or more (4.7 pass 6: some 2.5 % more a degree). */
+export const RAIN = { mean: 1, perDegree: 0.025 };
+/** How far the wind carries the sea's water over the land before it has lost half of it, km: over bare or dry land, over forest that breathes it
+ * out again, under a warm wet rainforest's own convection (4.7 pass 6: some find no fall at all over the great forests; the Amazon's and the
+ * Congo's interiors rain as the sea does); how much of the sea's rain is left however far, over dry land, under forests, under rainforests.
+ * Forests where plants grow and its belts make it wet over the year (`WOODED`: its year's belt rain over the mean); rainforests where it is
+ * also warm (`RAINFOREST`: that rain, its year's warmth, °C). */
+export const CARRIED = { bare: 500, forest: 1500, rainforest: 3000, least: 0.2, forests: 0.45, rainforests: 0.6 };
+export const WOODED = [0.9, 2] as const;
+export const RAINFOREST = { wet: [0.9, 1.4], warm: [18, 25] } as const;
+/** How deep the dry belt at the tropics' edge cuts its rain, before its oceans' highs make one side drier and the other wetter (Earth's zonal
+ * mean there some a third of its equator's). */
+export const DRY_BELT = 0.35;
+/**
+ * The subtropical highs (4.7 pass 5), one over each ocean: its air sinking on its east and rising on its west, so its rain there more or less by
+ * so much (a share: the ocean's east and the coasts beside it, continents' west coasts, drier; its west and continents' east coasts wetter); round
+ * its tropics' edge less so many degrees, as wide (a bell), so many degrees nearer its pole in its summer (Earth's some 8°: a west coast's dry
+ * summers, mediterranean, from the high, its winters' rain from the westerlies); an ocean's sides found within `ocean` km along its latitude (in `step` km), a coast's
+ * sea within `coast` km.
+ */
+export const HIGHS = { by: 0.85, under: 4, wide: 9, follows: 8, ocean: 6000, step: 300, coast: 1200 };
+/** The storms that pass draw water from any sea near, whichever way the wind blows: so much of the sea's rain on its coast, half of it lost in so
+ * many km inland (4.7 pass 5: Boston and Beijing wetter than inland, their winds off the land). */
+export const STORMS = { share: 0.7, half: 500 };
+/** The rain belt's year lies towards the hemisphere with more land in its tropics and subtropics (within `within` degrees), so many degrees for
+ * all of the band's area more on one side, at most `most` (4.7 pass 6: Earth's land, some a tenth more of the band north, some 1.5°, its rain's
+ * centre's some 1.6° north; the Pacific's band, some 6°). */
+export const OFFSET = { by: 30, most: 6, within: 35 };
+/** The wind's sweep: its steps (km), how far it looks (km). */
+export const SWEEP = { step: 150, far: 2400 };
+/** A cold current's coast (upwelling): its sea this much colder, °C, its air's rain so much of the open sea's; within so far of its sea, km. */
+export const UPWELLING = { colder: 5, rain: 0.3, near: 600 };
+/** A continent's west coast under its storm belts milder by so much, °C, its westerlies bringing the ocean's warmth (4.7 pass 5: western Europe's,
+ * some 4 °C over its latitude's); as far as its sea is near (`HIGHS.coast`), round its jets within so many degrees (a bell). */
+export const MILD_WEST = { by: 4, wide: 15 };
+/**
+ * The oceans' gyres (4.7 pass 5), °C over their latitude's warmth: round some `subtropics` degrees past the tropics' edge the subtropical gyre's
+ * western current warm and its eastern side cold (`warm` each way: the Gulf Stream, the Canary Current); round some `subpolar` degrees past its
+ * last jet the subpolar gyre's warm drift reaching far towards the pole on the ocean's east and its cold current coming down its west (`drift` each
+ * way: the Norwegian Sea some 8 °C over the Labrador Sea at 60°); each as wide as `wide` degrees (a bell). What bends the sea ice's edge, and the
+ * coasts beside them a share (`coasts`) within `HIGHS.coast`. An ocean's sides found within `ocean` km along its latitude. Its currents and fronts
+ * meander (the Southern Ocean's, round Antarctica with no land to turn them, by its floor's ridges), so its sea some `meander` °C warmer or colder
+ * in swirls some `meanders` km across: nowhere does its ice end along a line of latitude. Where each cell lies across its ocean smoothed over its
+ * neighbours `smooth` times: its sides found in steps left stripes, and a thin chain of islands is no shore to its currents.
+ */
+export const GYRES = { warm: 3, drift: 7, subtropics: 8, subpolar: 8, wide: 8, coasts: 0.5, ocean: 10000, meander: 8, meanders: 1500, smooth: 6 };
+/** Tropical cyclones over seas this warm, °C, more than this far from the equator, degrees (4.7 pass 8). */
+export const CYCLONES = { sea: 26.5, from: 5 };
+
+export type ClimateFacts = {
+  /** Each cell's middle; each its share of the sphere (any measure); its height over its sea, m; 1 where it is its ocean's (water.ts oceansOf: a
+   * dry hollow under the sea's level is land). */
+  ways: readonly V3[];
+  areas: ArrayLike<number>;
+  above: ArrayLike<number>;
+  ocean: ArrayLike<number>;
+  /** How fast its air cools with height, °C a km. */
+  lapse: number;
+  /** Its year's mean warmth at its sea by latitude (`zonalOf`). */
+  zonal: (latitude: number) => number;
+  /** Its axis's tilt, degrees; its spin, hours a turn, and whether backwards; its size, Earth's radii; its air, bar; its sunlight, Earth's. */
+  tilt: number;
+  dayHours: number;
+  retrograde: boolean;
+  radius: number;
+  pressure: number;
+  insolation: number;
+  /** Whether it has liquid water; whether plants grow on its land; the tropical cell's edge, degrees; its size, km; its seed. */
+  liquid: boolean;
+  plants: boolean;
+  tropics: number;
+  radiusKm: number;
+  seed: number;
+  /** Its orbit's eccentricity set by hand (the 3D planet viewer's, camera/tuning.ts); else its seed's (`orbitOf`). */
+  eccentricity?: number;
+  /** The cell the way (x, y, z) is in, of any length (globeMap.ts cellOf), for the wind's sweep. */
+  cellAt: (x: number, y: number, z: number) => number;
+  /** How much more rain its height brings, by its latitude (globeMap.ts rainUp). */
+  rainUp: (over: number, latitude: number) => number;
+  /** Each cell's neighbours, 8 a cell (-1: none; globeMap.ts neighboursOf): its oceans' currents smoothed over them (`GYRES`). */
+  neighbours?: Int32Array;
+  /** A smooth wandering the way d, -0.5 to 0.5, its swirls some km across (globeMap.ts noise3, its own salt): its currents' meanders (`GYRES`). */
+  wander?: (d: V3, km: number) => number;
+};
+
+export type Climate = {
+  /** Each cell's year's mean warmth at its height, °C; at each moment (`MOMENTS` a cell); half its year's swing, °C. */
+  warmth: Float32Array;
+  seasons: Float32Array;
+  swing: Float32Array;
+  /** Its rain, m a year; at each moment, as a year's rate (`MOMENTS` a cell); the share of it in its summer half; Köppen's dry edge there, m a year. */
+  rain: Float32Array;
+  rains: Float32Array;
+  summerShare: Float32Array;
+  edge: Float32Array;
+  /** What its sun and air could evaporate from wet ground, m a year (Priestley and Taylor), and its aridity, its rain over that (UNEP's). */
+  pet: Float32Array;
+  aridity: Float32Array;
+  /** Its mean cloud, 0 to 1; how much a cold current's fog lies on it; how much its coast takes tropical cyclones. */
+  cloud: Float32Array;
+  fog: Float32Array;
+  cyclones: Float32Array;
+  /** Its class (`KOPPEN`, its index; `SEA` on the sea). */
+  koppen: Uint8Array;
+  /** What the graphics card reads of it (`CLIMATE` a cell). */
+  cells: Float32Array;
+  /** The world's: its mean rain, m a year; its contrast pole to equator, °C; its jets a hemisphere; how far its rain belt follows the sun over
+   * land, degrees; its orbit's eccentricity and when it is nearest its sun (radians of its year from the northern summer). */
+  meanRain: number;
+  /** Where its rain belt lies over the year, degrees north (south under 0). */
+  offset: number;
+  /** Its rain by latitude alone over its year, before its land changes it, m a year. */
+  bandAt: (latitude: number) => number;
+  contrast: number;
+  jets: number;
+  follows: number;
+  eccentricity: number;
+  perihelion: number;
+};
+
+const RAD = Math.PI / 180;
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const bell = (x: number, w: number) => Math.exp(-(x * x) / (2 * w * w));
+const unit = (v: V3): V3 => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
+/** Its orbit's eccentricity (stream 2014: most under 0.05, a few up to 0.3), and when it is nearest its sun. */
+export function orbitOf(seed: number): { eccentricity: number; perihelion: number } {
+  const random = seededRandom(seed, 2014);
+  const [a, b, c] = [random(), random(), random()];
+  return { eccentricity: Math.round((a < 0.85 ? 0.05 * b : 0.05 + 0.25 * b * b) * 1000) / 1000, perihelion: c * 2 * Math.PI };
+}
+
+/** A day's mean sunlight at a latitude when the sun's declination is so much, of the sunlight at its distance (radians; 4.7 pass 1). */
+export function daylight(latitude: number, declination: number): number {
+  const x = -Math.tan(latitude) * Math.tan(declination);
+  const h0 = x >= 1 ? 0 : x <= -1 ? Math.PI : Math.acos(x);
+  return Math.max(0, (h0 * Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.sin(h0)) / Math.PI);
+}
+
+/** What its rain's season adds to Köppen's dry edge, m a year (4.8): none where 70 % of it falls in winter, 0.28 where 70 % falls in summer, in
+ * between by its share (Köppen's steps, smoothed). */
+export const seasonTerm = (summerShare: number) => 0.14 * (1 + Math.max(-1, Math.min(1, (summerShare - 0.5) / 0.2)));
+/** Köppen's dry edge, m a year (4.8): `20 T` mm, more where its rain falls in summer. Under half of it a desert, under it a steppe. */
+export const edgeOf = (warmth: number, term: number) => Math.max(0.02, 0.02 * warmth + term);
+/** Its driest month's rain over which it is wet all year, mm (Köppen's A: 60, or less the more its year brings: a monsoon's). */
+export const wetEnough = (yearMm: number) => Math.min(60, 100 - yearMm / 25);
+
+/** What the sun and air could evaporate from wet ground, m a year (Priestley and Taylor, 4.7 pass 7): `net` the sunlight it keeps less what it
+ * radiates, W/m²; at so warm (°C) under so much air (bar). */
+export function priestleyTaylor(net: number, warmth: number, pressure: number): number {
+  if (net <= 0 || warmth < -30) return 0;
+  const es = 0.6108 * Math.exp((17.27 * warmth) / (warmth + 237.3));
+  const delta = (4098 * es) / (warmth + 237.3) ** 2;
+  const gamma = 0.000665 * 101.3 * Math.max(0.01, pressure);
+  return (1.26 * (delta / (delta + gamma)) * ((net * 0.0864) / 2.45) * 365) / 1000;
+}
+
+/** Its class from its warmth at each moment (°C), its rain at each moment (m a year), which moment is its summer (4.8). */
+export function koppenOf(seasons: ArrayLike<number>, rains: ArrayLike<number>, summer: number): Koppen {
+  const [ts, rs] = [Array.from(seasons), Array.from(rains)];
+  const [warmest, coldest] = [Math.max(...ts), Math.min(...ts)];
+  const mean = ts.reduce((s, v) => s + v, 0) / ts.length;
+  const year = rs.reduce((s, v) => s + v, 0) / rs.length;
+  if (warmest < 10) return warmest > 0 ? 'ET' : 'EF';
+  const share = year > 0 ? (rs[summer]! + 0.5 * (rs[(summer + 1) % 4]! + rs[(summer + 3) % 4]!)) / (4 * year) : 0.5;
+  const edge = edgeOf(mean, seasonTerm(share));
+  if (year < edge) return year < edge / 2 ? (mean >= 18 ? 'BWh' : 'BWk') : mean >= 18 ? 'BSh' : 'BSk';
+  // (A moment's rain as a month's, mm.)
+  const month = (r: number) => (r * 1000) / 12;
+  if (coldest >= 18) {
+    const driest = month(Math.min(...rs));
+    return driest >= 60 ? 'Af' : driest >= wetEnough(year * 1000) ? 'Am' : 'Aw';
+  }
+  const [inSummer, inWinter] = [rains[summer]!, rains[(summer + 2) % 4]!];
+  const dry = month(inSummer) < 40 && inSummer < inWinter / 3 ? 's' : inWinter < inSummer / 10 ? 'w' : 'f';
+  if (coldest > -3) return dry === 's' ? 'Cs' : dry === 'w' ? 'Cw' : warmest >= 22 ? 'Cfa' : 'Cfb';
+  return warmest >= 17 ? 'Db' : 'Dc';
+}
+
+/** Its year's mean warmth at its sea by latitude (4.7 pass 3): its contrast pole to equator by its air (environment.ts gateTemperature has it),
+ * times its spin's, less as its sea carries heat, as Earth's is to Earth's; and its eccentric orbit's warmer year. From the world's mean (°C). */
+export function zonalOf(f: { mean: number; warmthAt: (latitude: number) => number; dayHours: number; seaShare: number; seed: number; eccentricity?: number }): (latitude: number) => number {
+  const spin = (EARTH_DAY / Math.max(0.1, f.dayHours)) ** 0.15;
+  const scale = Math.min(1.5, Math.max(0.1, (spin * (1 - 0.2 * f.seaShare)) / (1 - 0.2 * EARTH_SEA)));
+  const e = f.eccentricity ?? orbitOf(f.seed).eccentricity;
+  const warmer = (f.mean + 273.15) * ((1 - e * e) ** -0.125 - 1);
+  return (latitude) => f.mean + warmer + (f.warmthAt(latitude) - f.mean) * scale;
+}
+
+/** Its jets' latitudes, each hemisphere (4.7 pass 4: one on Earth, at some 52°; more on a fast spinner, banded between its tropics and its poles). */
+export const jetsOf = (tropics: number, jets: number) => Array.from({ length: jets }, (_, j) => tropics + ((j + 0.5) * (85 - tropics) * 0.8) / jets);
+/** How many jets a hemisphere has: none in one great cell (its tropics reaching 70°), else as its spin and size make them (4.7 pass 4). */
+export const jetCount = (tropics: number, dayHours: number, radius: number) =>
+  tropics >= 70 ? 0 : Math.max(1, Math.round(Math.sqrt((EARTH_DAY / Math.max(0.1, dayHours)) * radius)));
+/** Which way its wind comes from at a latitude counted from its rain belt, as an east and a north share: the trades from the east (and from the
+ * pole's side) in the tropical cell, the westerlies under its jets, the polar easterlies beyond; all reversed on a backwards spinner (4.7 pass 4). */
+export function windFrom(band: number, tropics: number, jets: number, retrograde: boolean): [number, number] {
+  const a = Math.abs(band);
+  const sign = retrograde ? -1 : 1;
+  const pole = Math.sign(band) || 1;
+  if (a < tropics || jets === 0) return [0.85 * sign, 0.45 * pole];
+  if (a > jetsOf(tropics, jets).at(-1)! + 10) return [0.85 * sign, 0.3 * pole];
+  return [-0.95 * sign, -0.3 * pole];
+}
+
+/** How far one wind gives way to the next, degrees either side of where they meet. */
+export const EASED = 4;
+/** Its winds at a latitude counted from its rain belt, as `windFrom` has them, eased where one gives way to the next (`EASED`), so that nothing
+ * they bring changes along a line of latitude: each a share, its east and north. */
+export function windsAt(band: number, tropics: number, jets: number, retrograde: boolean): [number, number, number][] {
+  const a = Math.abs(band);
+  const pole = Math.sign(band) || 1;
+  if (jets > 0)
+    for (const edge of [tropics, jetsOf(tropics, jets).at(-1)! + 10])
+      if (Math.abs(a - edge) < EASED) {
+        const t = smooth(edge - EASED, edge + EASED, a);
+        return [
+          [1 - t, ...windFrom(pole * (edge - EASED - 0.01), tropics, jets, retrograde)],
+          [t, ...windFrom(pole * (edge + EASED + 0.01), tropics, jets, retrograde)],
+        ];
+      }
+  return [[1, ...windFrom(band, tropics, jets, retrograde)]];
+}
+
+/** Its rain's bands by latitude from its rain belt (4.3, with pass 4's jets): a peak under the belt and under each jet, a dry band where the
+ * tropical cell sinks and between its jets, little at its poles; in shares of its mean before they are averaged. */
+export function bandsOf(tropics: number, jets: number): (band: number, latitude: number) => number {
+  const peaks = jetsOf(tropics, jets);
+  const k = Math.sqrt(Math.max(1, jets));
+  return (band, latitude) => {
+    const a = Math.abs(band);
+    let v = 2.4 * bell(band, 12) + 0.55;
+    for (const p of peaks) v += (1.25 * bell(a - p, 16 / k)) / k;
+    v *= 1 - DRY_BELT * bell(a - tropics + 3, 9);
+    for (let j = 1; j < peaks.length; j++) v *= 1 - 0.5 * bell(a - (peaks[j - 1]! + peaks[j]!) / 2, 6);
+    return v * (1 - 0.65 * smooth(62, 85, Math.abs(latitude)));
+  };
+}
+
+/** The climate map (4.7): its passes over every cell. */
+export function climateOf(f: ClimateFacts): Climate {
+  const n = f.ways.length;
+  const { eccentricity: drawn, perihelion } = orbitOf(f.seed);
+  const e = f.eccentricity ?? drawn;
+  const lats = Float32Array.from(f.ways, (d) => Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD);
+  const land = (c: number) => !f.ocean[c];
+  let [sea, all] = [0, 0];
+  for (let c = 0; c < n; c++) {
+    all += f.areas[c]!;
+    if (!land(c)) sea += f.areas[c]!;
+  }
+  const seaShare = sea / all;
+  // Pass 1, sunlight: each moment's declination and distance from its sun; the year's mean by latitude.
+  const declinations = Array.from({ length: MOMENTS }, (_, k) => f.tilt * RAD * Math.cos((k * Math.PI) / 2));
+  const nearer = Array.from({ length: MOMENTS }, (_, k) => ((1 + e * Math.cos((k * Math.PI) / 2 - perihelion)) / (1 - e * e)) ** 2);
+  const S = SOLAR * f.insolation;
+  const suns = new Float32Array(n * MOMENTS);
+  const yearSuns = new Float32Array(n);
+  for (let c = 0; c < n; c++) {
+    for (let k = 0; k < MOMENTS; k++) suns[c * MOMENTS + k] = S * daylight(lats[c]! * RAD, declinations[k]!) * nearer[k]!;
+    yearSuns[c] = (suns[c * MOMENTS]! + suns[c * MOMENTS + 1]! + suns[c * MOMENTS + 2]! + suns[c * MOMENTS + 3]!) / MOMENTS;
+  }
+  // Pass 4, winds and belts: the tropical cell's edge; its jets, more on a fast spinner or a big world.
+  const jets = jetCount(f.tropics, f.dayHours, f.radius);
+  const bands = bandsOf(f.tropics, jets);
+  let bandMean = 0;
+  for (let k = 0; k < 180; k++) {
+    const lat = -89.5 + k;
+    bandMean += (bands(lat, lat) * Math.cos(lat * RAD)) / 114.59;
+  }
+  // The rain belt follows the sun: over the sea a little, over a continent up to `FOLLOWS.land` of the tilt; the belts beyond the tropics (its jets,
+  // its storm tracks) a third as far. Over the year it lies towards the hemisphere with more land near its equator.
+  const follows = Math.min(f.tilt * FOLLOWS.land, FOLLOWS.most);
+  let [landNorth, landSouth, band] = [0, 0, 0];
+  for (let c = 0; c < n; c++) {
+    if (Math.abs(lats[c]!) >= OFFSET.within) continue;
+    band += f.areas[c]!;
+    if (land(c)) lats[c]! > 0 ? (landNorth += f.areas[c]!) : (landSouth += f.areas[c]!);
+  }
+  // (By how much more land one side has, over the whole band: one island moves nothing.)
+  const offset = band > 0 ? Math.max(-OFFSET.most, Math.min(OFFSET.most, (OFFSET.by * (landNorth - landSouth)) / band)) : 0;
+  const beltAt = (c: number, k: number) => {
+    const s = f.tilt > 0.01 ? Math.sin(declinations[k]!) / Math.sin(f.tilt * RAD) : 0;
+    return (offset + s * (land(c) ? follows : Math.min(FOLLOWS.sea, f.tilt))) * (1 - FOLLOWS.beyond * smooth(f.tropics - 10, f.tropics + 10, Math.abs(lats[c]!)));
+  };
+  // The wind's sweep inland, back the way it comes from: how far its sea is (km; past its reach if none), how much what it crosses rises over the
+  // cell's ground (m), how much its first step climbs (m). Each cell's sweeps are kept by their way.
+  const east = f.ways.map((d): V3 => (Math.hypot(d[0], d[2]) < 1e-9 ? [1, 0, 0] : unit([d[2], 0, -d[0]])));
+  const north = f.ways.map((d, c): V3 => {
+    const e2 = east[c]!;
+    return [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]];
+  });
+  type Swept = { far: number; rise: number; climb: number; hit: number; key: number };
+  // (Each cell's own few, looked through: one map of them all, its keys too big for small numbers, was much of the climate's time.)
+  const kept: Swept[][] = new Array(n);
+  const sweep = (c: number, de: number, dn: number, reach = SWEEP.far): Swept => {
+    // (Its way to a tenth of a degree: winds a few degrees apart never share a sweep.)
+    const key = Math.round((Math.atan2(dn, de) / Math.PI + 1) * 1800) * 64 + Math.min(63, Math.round(reach / SWEEP.step));
+    const mine = (kept[c] ??= []);
+    for (let i = 0; i < mine.length; i++) if (mine[i]!.key === key) return mine[i]!;
+    const [d, e2, n2] = [f.ways[c]!, east[c]!, north[c]!];
+    const l = Math.hypot(de, dn) || 1;
+    const h = Math.max(0, f.above[c]!);
+    let [rise, climb, far, hit] = [0, 0, reach + SWEEP.step, -1];
+    for (let km = SWEEP.step; km <= reach; km += SWEEP.step) {
+      const r = km / f.radiusKm / l;
+      const there = f.cellAt(d[0] + (e2[0] * de + n2[0] * dn) * r, d[1] + (e2[1] * de + n2[1] * dn) * r, d[2] + (e2[2] * de + n2[2] * dn) * r);
+      const g = Math.max(0, f.above[there]!);
+      if (km === SWEEP.step) climb = h - g;
+      if (f.ocean[there]) {
+        [far, hit] = [km, there];
+        break;
+      }
+      rise = Math.max(rise, g - h);
+    }
+    const out = { far, rise, climb, hit, key };
+    mine.push(out);
+    return out;
+  };
+  // Pass 5, the sea's currents by coast side: a continent's west coast in the subtropics cold (upwelling, fog, little rain), its east coast in the
+  // tropics warm (forward spin: the ocean's east is a continent's west; backwards, the other way). And the subtropical highs over its oceans (`HIGHS`):
+  // where each place lies across its ocean, or which side of its continent its sea is: -1 the high's dry east, 1 its wet west.
+  const fog = new Float32Array(n);
+  const warmCoast = new Float32Array(n);
+  const flank = new Float32Array(n);
+  const side = f.retrograde ? -1 : 1;
+  const near = (km: number) => 1 - smooth(SWEEP.step, HIGHS.coast, km);
+  // (And how much the storms that pass draw from the seas near it, each of its four ways, less what rises between: a range's lee keeps its shadow;
+  // how mild its west coasts are under its storm belts.)
+  const storms = new Float32Array(n);
+  const mild = new Float32Array(n);
+  const jetAt = jets ? jetsOf(f.tropics, jets) : [];
+  for (let c = 0; c < n; c++) {
+    if (!land(c)) continue;
+    for (const [de, dn] of [[-1, 0], [1, 0], [0, 1], [0, -1]] as const) {
+      const s = sweep(c, de, dn, HIGHS.coast);
+      const drawn = (STORMS.share * 0.5 ** (s.far / STORMS.half) * (1 - smooth(0.75 * HIGHS.coast, HIGHS.coast, s.far))) / (1 + Math.max(0, s.rise) / 1200);
+      storms[c] = Math.max(storms[c]!, drawn);
+    }
+    const a = Math.abs(lats[c]!);
+    mild[c] = MILD_WEST.by * near(sweep(c, -side, 0, HIGHS.coast).far) * Math.max(0, ...jetAt.map((j) => bell(a - j, MILD_WEST.wide)));
+  }
+  // (Its highs and its currents need its spin's turning: none in one great cell, a slow spinner's.)
+  const turning = 1 - smooth(50, 70, f.tropics);
+  /** How far land lies that way along its latitude from a cell of its ocean, km (past `HIGHS.ocean` if none): along the parallel itself, not a
+   * great circle, which would drift towards the equator. */
+  // (Each latitude's ring once, every quarter of a degree: its places every `HIGHS.step` km round it, and how far land lies from each, east and
+  // west; each of its cells read off the nearest. Each cell walking its own way, two million steps, was most of the climate's time.)
+  const rings = new Map<number, { east: Float32Array; west: Float32Array; n: number; step: number }>();
+  const ringOf = (row: number) => {
+    let ring = rings.get(row);
+    if (ring) return ring;
+    const lat = (row / 4 - 90) * RAD;
+    const [y, cos] = [Math.sin(lat), Math.max(0.05, Math.cos(lat))];
+    const n = Math.max(8, Math.floor((2 * Math.PI * f.radiusKm * cos) / HIGHS.step));
+    const step = (2 * Math.PI * f.radiusKm * cos) / n;
+    const land = Array.from({ length: n }, (_, i) => !f.ocean[f.cellAt(cos * Math.sin((i * 2 * Math.PI) / n), y, cos * Math.cos((i * 2 * Math.PI) / n))]);
+    const [east, west] = [new Float32Array(n).fill(Infinity), new Float32Array(n).fill(Infinity)];
+    // (Round it twice, so that what is past its seam counts.)
+    let last = -Infinity;
+    for (let k = 2 * n - 1; k >= 0; k--) {
+      const i = k % n;
+      if (k < n) east[i] = Number.isFinite(last) ? (last - k) * step : Infinity;
+      if (land[i]) last = k;
+    }
+    last = Infinity;
+    for (let k = 0; k < 2 * n; k++) {
+      const i = k % n;
+      if (k >= n) west[i] = Number.isFinite(last) ? (k - last) * step : Infinity;
+      if (land[i]) last = k;
+    }
+    rings.set(row, (ring = { east, west, n, step }));
+    return ring;
+  };
+  const toLand = (c: number, way: number, reach = HIGHS.ocean) => {
+    const d = f.ways[c]!;
+    const ring = ringOf(Math.round((Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD + 90) * 4));
+    const i = (((Math.round(Math.atan2(d[0], d[2]) / ((2 * Math.PI) / ring.n)) % ring.n) + ring.n) % ring.n);
+    const km = (way > 0 ? ring.east : ring.west)[i]!;
+    return km <= reach ? km : reach + HIGHS.step;
+  };
+  // (Its oceans first: where each of their cells lies across its ocean. The ocean's west, far from the land to its east, wet; its east, by that
+  // land, dry; an ocean with no land round it along its latitude, neither. Then its coasts, each the side of the ocean its sea is: an east coast
+  // the west of the ocean beside it, an island the side of its ocean it lies in, a narrow gulf's shores its gulf's.)
+  const inBand = (c: number) => f.liquid && turning > 0 && Math.abs(lats[c]!) <= f.tropics + 3 * HIGHS.wide;
+  // (The same across every ocean, for its gyres' currents: +1 its west, -1 its east, 0 with no land round it along its latitude.)
+  const across = new Float32Array(n);
+  for (let c = 0; c < n; c++) {
+    if (land(c) || !f.liquid || turning <= 0 || Math.abs(lats[c]!) > 82) continue;
+    if (inBand(c)) {
+      const [west, eastward] = [toLand(c, -side), toLand(c, side)];
+      if (west <= HIGHS.ocean || eastward <= HIGHS.ocean) flank[c] = 1 - 2 * smooth(0.2, 0.8, west / (west + eastward));
+    }
+    const [west, eastward] = [toLand(c, -side, GYRES.ocean), toLand(c, side, GYRES.ocean)];
+    if (west <= GYRES.ocean || eastward <= GYRES.ocean) across[c] = 1 - 2 * smooth(0.2, 0.8, west / (west + eastward));
+  }
+  if (f.neighbours)
+    for (let pass = 0; pass < GYRES.smooth; pass++) {
+      const was = across.slice();
+      for (let c = 0; c < n; c++) {
+        if (land(c)) continue;
+        let [sum, count] = [was[c]!, 1];
+        for (let j = 0; j < 8; j++) {
+          const o = f.neighbours[c * 8 + j]!;
+          if (o >= 0 && !land(o)) [sum, count] = [sum + was[o]!, count + 1];
+        }
+        across[c] = sum / count;
+      }
+    }
+  // Its gyres' currents: how much warmer or colder each cell of its oceans is than its latitude, and the coasts beside them a share.
+  const gyres = new Float32Array(n);
+  const subpolar = (jetAt.at(-1) ?? f.tropics) + GYRES.subpolar;
+  for (let c = 0; c < n; c++) {
+    if (land(c) || !f.liquid) continue;
+    const a = Math.abs(lats[c]!);
+    gyres[c] = turning * across[c]! * (GYRES.warm * bell(a - (f.tropics + GYRES.subtropics), GYRES.wide) - GYRES.drift * bell(a - subpolar, GYRES.wide));
+    // (Its meanders: away from the equator, where its currents and fronts swirl.)
+    if (f.wander) gyres[c] = gyres[c]! + 2 * GYRES.meander * f.wander(f.ways[c]!, GYRES.meanders) * smooth(15, 35, a);
+  }
+  // (A continent's east coast takes a share of its ocean's west beside it: a cold current's chill, a warm one's warmth. Its west coasts have the
+  // westerlies' mildness already, MILD_WEST.)
+  for (let c = 0; c < n; c++) {
+    if (!land(c) || !f.liquid || turning <= 0) continue;
+    const east = sweep(c, side, 0, HIGHS.coast);
+    if (east.hit >= 0 && across[east.hit]) gyres[c] = GYRES.coasts * near(east.far) * gyres[east.hit]!;
+  }
+  for (let c = 0; c < n; c++) {
+    if (!land(c) || !inBand(c)) continue;
+    const a = Math.abs(lats[c]!);
+    const [seaWest, seaEast] = [sweep(c, -side, 0, HIGHS.coast), sweep(c, side, 0, HIGHS.coast)];
+    const [w, e] = [near(seaWest.far), near(seaEast.far)];
+    if (w + e > 0) flank[c] = (w * (seaWest.hit >= 0 ? flank[seaWest.hit]! : 0) + e * (seaEast.hit >= 0 ? flank[seaEast.hit]! : 0)) / Math.max(1, w + e);
+    const cold = smooth(f.tropics - 15, f.tropics - 8, a) * (1 - smooth(f.tropics, f.tropics + 6, a));
+    fog[c] = turning * Math.max(0, 1 - seaWest.far / UPWELLING.near) * cold;
+    warmCoast[c] = turning * Math.max(0, 1 - seaEast.far / UPWELLING.near) * (1 - smooth(f.tropics, f.tropics + 8, a));
+  }
+  /** How much its ocean's high makes a place's rain at a moment more or less, the high nearer its pole in its summer. */
+  const highs = (c: number, k: number) => {
+    const s = f.tilt > 0.01 ? Math.sin(declinations[k]!) / Math.sin(f.tilt * RAD) : 0;
+    const lat = lats[c]!;
+    const centre = f.tropics - HIGHS.under + HIGHS.follows * Math.min(1, f.tilt / 23.44) * s * (Math.sign(lat) || 1);
+    return 1 + HIGHS.by * turning * flank[c]! * bell(Math.abs(lat) - centre, HIGHS.wide);
+  };
+  // Pass 6's mean: by its warmth and its open water (4.7: Earth's 1,000 mm), none without liquid.
+  let meanT = 0;
+  const zonal = Float32Array.from(lats, (lat) => f.zonal(lat));
+  for (let c = 0; c < n; c++) meanT += f.areas[c]! * zonal[c]!;
+  meanT /= all;
+  const meanRain = f.liquid ? RAIN.mean * Math.exp(RAIN.perDegree * (meanT - 15)) * Math.min(1, seaShare / 0.5) ** 0.5 : 0;
+  // Pass 3 and 6 at each moment: warmth by its sunlight, its height, its windward sea's distance and its currents; rain by its bands, carried
+  // from the sea, lost over the land and its ranges, more where it climbs.
+  const seasons = new Float32Array(n * MOMENTS);
+  const rains = new Float32Array(n * MOMENTS);
+  const thick = (1 + 0.35 * f.pressure) / 1.35;
+  const base = new Float32Array(n);
+  // (Its windward sea at each moment; how continental it is, by how far that sea is over the year. Between the equator and its rain belt drawn over
+  // the land in its summer, the trades of the other hemisphere come across the equator turned from the west: a monsoon.)
+  const swept = Array.from({ length: n * MOMENTS }, (_, ck) => {
+    const [c, k] = [Math.floor(ck / MOMENTS), ck % MOMENTS];
+    const out = { far: 0, rise: 0, climb: 0 };
+    const [lat, band] = [lats[c]!, lats[c]! - beltAt(c, k)];
+    const monsoon: [number, number, number][] = [[1, -0.85 * side, -0.45 * Math.sign(lat)]];
+    if (land(c))
+      for (const [w, de, dn] of lat * band < 0 && Math.abs(lat) > 2 ? monsoon : windsAt(band, f.tropics, jets, f.retrograde)) {
+        const s = sweep(c, de, dn);
+        [out.far, out.rise, out.climb] = [out.far + w * s.far, out.rise + w * s.rise, out.climb + w * s.climb];
+      }
+    return out;
+  });
+  const inland = Float32Array.from({ length: n }, (_, c) => {
+    let sum = 0;
+    for (let k = 0; k < MOMENTS; k++) sum += swept[c * MOMENTS + k]!.far;
+    return smooth(0, SWINGS.far, sum / MOMENTS);
+  });
+  // (How wet its belts and its ocean's high make it over the year: forests, and the rain they breathe out again, stand by the year, through its dry
+  // seasons.)
+  const yearBelt = Float32Array.from({ length: n }, (_, c) => {
+    let sum = 0;
+    for (let k = 0; k < MOMENTS; k++) sum += (bands(lats[c]! - beltAt(c, k), lats[c]!) / bandMean) * highs(c, k);
+    return sum / MOMENTS;
+  });
+  for (let k = 0; k < MOMENTS; k++)
+    for (let c = 0; c < n; c++) {
+      const lat = lats[c]!;
+      const band = lat - beltAt(c, k);
+      const h = Math.max(0, f.above[c]!);
+      const { far, rise, climb } = swept[c * MOMENTS + k]!;
+      const swing = (land(c) ? SWINGS.coast * (1 + (SWINGS.inland - 1) * inland[c]!) : SWINGS.sea) / thick;
+      seasons[c * MOMENTS + k] = zonal[c]! + swing * (suns[c * MOMENTS + k]! - yearSuns[c]!) - (f.lapse * h) / 1000 - UPWELLING.colder * fog[c]! + warmCoast[c]! + mild[c]! + gyres[c]!;
+      const belt = bands(band, lat) / bandMean;
+      const hi = highs(c, k);
+      const r = meanRain * belt * hi;
+      base[c] = base[c]! + r / MOMENTS;
+      let v = r;
+      if (land(c)) {
+        // (Carried far under forests where its belts (and its ocean's high) make it wet over the year, its own rain falling again; soon lost over dry land.)
+        // (Its forests' own rain in their wet season, by the moment's belt: in a savanna's dry season the air sinks and nothing rises again; their
+        // standing, by its year's.)
+        const wet = Math.min(yearBelt[c]!, belt * hi);
+        const wooded = f.plants ? smooth(WOODED[0], WOODED[1], wet) : 0;
+        const tropical = f.plants ? smooth(RAINFOREST.wet[0], RAINFOREST.wet[1], wet) * smooth(RAINFOREST.warm[0], RAINFOREST.warm[1], zonal[c]! - (f.lapse * h) / 1000) : 0;
+        const half = CARRIED.bare + (CARRIED.forest - CARRIED.bare) * wooded;
+        const windward = 0.5 ** (far / (half + (CARRIED.rainforest - half) * tropical)) / (1 + Math.max(0, rise) / 1200);
+        const carried = Math.max(windward, storms[c]!);
+        const forests = CARRIED.least + (CARRIED.forests - CARRIED.least) * wooded;
+        const least = forests + (CARRIED.rainforests - forests) * tropical;
+        v = r * f.rainUp(h, lat) * ((least + (1 - least) * carried) * (1 - (1 - UPWELLING.rain) * fog[c]!) + 0.3 * Math.max(0, Math.min(2, climb / 1500)));
+      }
+      rains[c * MOMENTS + k] = v;
+    }
+  // Pass 2, the ice's albedo, in one step: under ice (land whose summer stays under −1 °C, sea under −2 °C) colder still.
+  for (let c = 0; c < n; c++) {
+    let warmest = -Infinity;
+    for (let k = 0; k < MOMENTS; k++) warmest = Math.max(warmest, seasons[c * MOMENTS + k]!);
+    if (warmest < (land(c) ? -1 : -2)) for (let k = 0; k < MOMENTS; k++) seasons[c * MOMENTS + k] = seasons[c * MOMENTS + k]! - 2;
+  }
+  // Pass 8, storms: tropical cyclones on the warm coasts of warm seas, more rain in their summer.
+  const cyclones = new Float32Array(n);
+  if (f.liquid && jets > 0)
+    for (let c = 0; c < n; c++) {
+      const a = Math.abs(lats[c]!);
+      if (!land(c) || a < CYCLONES.from || !warmCoast[c]) continue;
+      const summer = lats[c]! >= 0 ? 0 : 2;
+      const atSea = seasons[c * MOMENTS + summer]! + (f.lapse * Math.max(0, f.above[c]!)) / 1000;
+      cyclones[c] = warmCoast[c]! * smooth(CYCLONES.sea - 1, CYCLONES.sea + 1, atSea) * smooth(CYCLONES.from, CYCLONES.from + 5, a);
+      rains[c * MOMENTS + summer] = rains[c * MOMENTS + summer]! * (1 + 0.4 * cyclones[c]!);
+    }
+  // Their year: its mean warmth, swing, rain and its season; its clouds; pass 7, what the air can take back from the sunlight its ground keeps
+  // (what its clouds let through, less its albedo) less what it radiates; Köppen's class.
+  const warmth = new Float32Array(n);
+  const swing = new Float32Array(n);
+  const rain = new Float32Array(n);
+  const summerShare = new Float32Array(n);
+  const edge = new Float32Array(n);
+  const pet = new Float32Array(n);
+  const aridity = new Float32Array(n);
+  const cloud = new Float32Array(n);
+  const koppen = new Uint8Array(n).fill(SEA);
+  const cells = new Float32Array(n * CLIMATE);
+  for (let c = 0; c < n; c++) {
+    const t = seasons.subarray(c * MOMENTS, (c + 1) * MOMENTS);
+    const r = rains.subarray(c * MOMENTS, (c + 1) * MOMENTS);
+    const lat = lats[c]!;
+    const summer = lat >= 0 ? 0 : 2;
+    let [tSum, tMax, tMin, rSum, rMin] = [0, -Infinity, Infinity, 0, Infinity];
+    for (let k = 0; k < MOMENTS; k++) {
+      [tSum, tMax, tMin] = [tSum + t[k]!, Math.max(tMax, t[k]!), Math.min(tMin, t[k]!)];
+      [rSum, rMin] = [rSum + r[k]!, Math.min(rMin, r[k]!)];
+    }
+    warmth[c] = tSum / MOMENTS;
+    swing[c] = (tMax - tMin) / 2;
+    rain[c] = rSum / MOMENTS;
+    summerShare[c] = rain[c]! > 0 ? (r[summer]! + 0.5 * (r[1]! + r[3]!)) / (4 * rain[c]!) : 0.5;
+    const term = seasonTerm(summerShare[c]!);
+    edge[c] = edgeOf(warmth[c]!, term);
+    cloud[c] = Math.min(1, Math.max(0, 0.2 + 0.35 * Math.min(2, rain[c]! / Math.max(0.05, meanRain)) - 0.15 * smooth(0.8, 0.3, rain[c]! / edge[c]!) + 0.5 * fog[c]!));
+    let sum = 0;
+    for (let k = 0; k < MOMENTS; k++) {
+      const albedo = !land(c) ? 0.06 : t[k]! < -1 ? 0.6 : r[k]! < edge[c]! / 2 ? 0.3 : 0.15;
+      // (What it radiates away: more under a clear sky, a desert's some 100 W/m², a cloudy place's some 50.)
+      sum += priestleyTaylor((0.75 - 0.4 * cloud[c]!) * (1 - albedo) * suns[c * MOMENTS + k]! - (40 + 70 * (1 - cloud[c]!)), t[k]!, f.pressure);
+    }
+    pet[c] = sum / MOMENTS;
+    aridity[c] = pet[c]! > 0.005 ? rain[c]! / pet[c]! : rain[c]! > 0 ? 10 : 0;
+    cells[c * CLIMATE] = Math.round(swing[c]! * 10) / 10;
+    cells[c * CLIMATE + 1] = Math.round(term * 1000) / 1000;
+    cells[c * CLIMATE + 2] = rain[c]! > 0 ? Math.round((rMin / rain[c]!) * 1000) / 1000 : 0;
+    cells[c * CLIMATE + 3] = Math.round(base[c]! * 1000) / 1000;
+    if (land(c)) koppen[c] = KOPPEN.indexOf(koppenOf(t, r, summer));
+  }
+  const contrast = f.zonal(0) - f.zonal(90);
+  // (Its year over the sea by latitude: the four moments' mean, its belt swinging with them.)
+  const bandAt = (lat: number) => {
+    let sum = 0;
+    for (let k = 0; k < MOMENTS; k++) {
+      const s = f.tilt > 0.01 ? Math.sin(declinations[k]!) / Math.sin(f.tilt * RAD) : 0;
+      sum += bands(lat - (offset + s * Math.min(FOLLOWS.sea, f.tilt)) * (1 - FOLLOWS.beyond * smooth(f.tropics - 10, f.tropics + 10, Math.abs(lat))), lat);
+    }
+    return (meanRain * sum) / MOMENTS / bandMean;
+  };
+  return { warmth, seasons, swing, rain, rains, summerShare, edge, pet, aridity, cloud, fog, cyclones, koppen, cells, meanRain, offset, bandAt, contrast, jets, follows, eccentricity: e, perihelion };
+}

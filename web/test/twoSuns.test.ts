@@ -35,18 +35,22 @@ describe('two suns', () => {
 
   it('never makes the light jump, all day long', () => {
     const steps = 6000;
+    // (The worst step of all, and where: an expect at each step was half the time.)
+    const worst = { most: 0, turned: 0, mostAt: '', turnedAt: '' };
     for (const w of worlds.slice(0, 6)) {
       let last = skyAt(w, START);
       for (let i = 1; i <= steps; i++) {
         const next = skyAt(w, START + (i / steps) * w.env.day.minutes * 60_000);
         const most = Math.max(...next.seen.map((v, k) => Math.abs(v - last.seen[k]!)));
-        // (A quarter of a minute of a 24 hour day: a few levels of 255 at sunrise at most; it was up to 90.)
-        expect(most, `${w.seed} at step ${i}`).toBeLessThan(6);
+        if (!(most <= worst.most) && !Number.isNaN(worst.most)) [worst.most, worst.mostAt] = [most, `${w.seed} at step ${i}`];
         const turned = Math.hypot(next.all.across - last.all.across, next.all.ahead - last.all.ahead, Math.sin((next.all.altitude * Math.PI) / 180) - Math.sin((last.all.altitude * Math.PI) / 180));
-        expect(turned, `${w.seed} at step ${i}`).toBeLessThan(0.03);
+        if (!(turned <= worst.turned) && !Number.isNaN(worst.turned)) [worst.turned, worst.turnedAt] = [turned, `${w.seed} at step ${i}`];
         last = next;
       }
     }
+    // (A quarter of a minute of a 24 hour day: a few levels of 255 at sunrise at most; it was up to 90.)
+    expect(worst.most, worst.mostAt).toBeLessThan(6);
+    expect(worst.turned, worst.turnedAt).toBeLessThan(0.03);
     // (36,000 skies: some seconds on a busy machine.)
   }, 60_000);
 

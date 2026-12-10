@@ -582,6 +582,9 @@ describe('what the player asks', () => {
     expect(fromPad(pad([0, 0], { 0: 1 }))).toEqual({ ...STILL, jump: true });
     expect(fromPad(pad([0, 0], { 1: 1 }))).toEqual({ ...STILL, crouch: true });
     expect(fromPad({ connected: true, mapping: 'standard', axes: [], buttons: [] })).toEqual(STILL);
+    // (The free camera takes the cross for its view: then it moves nobody, but its stick still does.)
+    expect(fromPad(pad([0, 0], { 12: 1 }), false)).toEqual(STILL);
+    expect(fromPad(pad([0.75, 0]), false).x).toBeGreaterThan(0.5);
   });
 
   it('follows whichever asks the most', () => {

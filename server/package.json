@@ -9,6 +9,7 @@
     "dev": "tsx watch --conditions=development src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
     "check": "tsc --noEmit && vitest run",
     "test": "vitest run",
     "import:legacy": "tsx --conditions=development src/cli/import-legacy.ts",

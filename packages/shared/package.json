@@ -19,6 +19,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json && vitest run",
     "test": "vitest run"
   },

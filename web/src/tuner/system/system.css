@@ -1,0 +1,296 @@
+/* The star system viewer (SystemViewer.tsx): its steps on the left, the step shown in the middle, what made it on the right. The game's dark panels,
+   its orange, Exo 2. */
+.sv {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 340px;
+  background: rgb(14, 15, 18);
+  color: rgb(220, 216, 210);
+  font: 13px/1.4 'Exo 2', Arial, Helvetica, sans-serif;
+}
+.sv h1 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+  color: rgb(255, 160, 40);
+}
+.sv h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(255, 160, 40);
+}
+.sv h3 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(240, 200, 150);
+}
+.sv button:where(:not(.world-panel *)) {
+  font: inherit;
+  color: inherit;
+  background: rgb(40, 42, 48);
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.sv button:where(:not(.world-panel *)):hover:not(:disabled) {
+  border-color: rgb(255, 160, 40);
+}
+.sv button:where(:not(.world-panel *)):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sv button:where(:not(.world-panel *))[aria-pressed='true'] {
+  background: rgb(110, 62, 16);
+  border-color: rgb(255, 160, 40);
+}
+.sv-steps,
+.sv-about {
+  overflow: auto;
+  padding: 14px;
+  background: rgb(24, 25, 30);
+}
+.sv-steps {
+  border-right: 1px solid rgb(48, 50, 58);
+}
+.sv-about {
+  border-left: 1px solid rgb(48, 50, 58);
+}
+.sv-seed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.sv-seed label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.sv-seed input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: rgb(12, 12, 14);
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.sv-steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sv-steps li + li {
+  margin-top: 3px;
+}
+.sv-steps ol button {
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+}
+.sv-steps ol button span {
+  display: inline-block;
+  width: 1.6em;
+  color: rgb(160, 150, 140);
+}
+.sv-note,
+.sv-hint {
+  margin-top: 12px;
+  color: rgb(140, 138, 134);
+  font-size: 12px;
+}
+.sv-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  overflow: hidden;
+}
+.sv-wait {
+  color: rgb(160, 156, 150);
+}
+.sv-map-box {
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  min-height: 0;
+}
+.sv-body {
+  width: 100%;
+  height: 100%;
+}
+.sv-canvas {
+  position: relative;
+  flex: none;
+}
+.sv-flat {
+  width: min(100%, (100vh - 120px) * 2);
+  aspect-ratio: 2 / 1;
+}
+/* A square, as wide as the stage lets it and as tall as leaves room for its bar under it: the globe round whatever the window. */
+.sv-globe {
+  width: min(100%, 100vh - 160px);
+  aspect-ratio: 1 / 1;
+}
+.sv-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sv-canvas canvas + canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.sv-canvas canvas + canvas:active {
+  cursor: grabbing;
+}
+.sv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+}
+.sv-views {
+  display: flex;
+  gap: 4px;
+}
+.sv-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.sv-key i,
+.sv-ramp i {
+  display: inline-block;
+  vertical-align: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.sv-ramp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.sv-ramp i {
+  width: 220px;
+}
+.sv-under {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  margin: 0;
+  padding: 8px 10px;
+  max-width: 300px;
+  background: rgba(10, 10, 12, 0.82);
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.sv-under div,
+.sv-rows div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 8px;
+}
+.sv-under dt,
+.sv-rows dt {
+  color: rgb(160, 156, 150);
+}
+.sv-under dd,
+.sv-rows dd {
+  margin: 0;
+}
+.sv-rows {
+  margin: 10px 0 0;
+}
+.sv-rows div + div {
+  margin-top: 3px;
+}
+.sv-about p {
+  margin: 0 0 6px;
+}
+.sv-chart {
+  width: 100%;
+  margin-top: 10px;
+}
+.sv-detail {
+  font-size: 12px;
+  color: rgb(170, 166, 160);
+}
+/* The star system viewer alone (SystemViewer.tsx): its seed over the star map, which fills the rest. */
+.sv.ss {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ss-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 8px 14px;
+  background: rgb(24, 25, 30);
+  border-bottom: 1px solid rgb(48, 50, 58);
+}
+.ss-bar h1,
+.ss-bar .sv-seed,
+.ss-bar .sv-note {
+  margin: 0;
+}
+.ss-bar .sv-seed label {
+  width: auto;
+}
+/* The gate's world's card: its button to the 3D planet viewer, the width of the card, in orange. */
+:is(#sm, .star-map) button.ss-open {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border-color: rgb(231, 89, 26);
+  background: rgb(200, 72, 17);
+  color: white;
+  font-weight: 600;
+}
+:is(#sm, .star-map) button.ss-open:hover:not(:disabled) {
+  background: rgb(231, 89, 26);
+}
+/* The way back (Back.tsx): one menu up, then the tools' hub. */
+.sv-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.sv-back a {
+  padding: 3px 9px;
+  border: 1px solid rgb(70, 72, 80);
+  border-radius: 4px;
+  background: rgb(40, 42, 48);
+  color: inherit;
+  text-decoration: none;
+}
+.sv-back a:hover {
+  border-color: rgb(255, 160, 40);
+}
+.ss-bar .sv-back {
+  margin: 0;
+}

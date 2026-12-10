@@ -5,7 +5,7 @@ import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
 import { ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees } from '../src/tuner/camera/far.ts';
 import { lightOf } from '../src/tuner/camera/light.ts';
 import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
-import { groundAt, groundOfPiece, heightAt, pieceAt, PIECE } from '../src/tuner/camera/land.ts';
+import { groundAt, groundOfPiece, heightAt, ownAt, pieceAt, PIECE } from '../src/tuner/camera/land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, eyeFor, rigAt, rigged, shifted, speedFor, wheeled, widened, type Ask, type Rig, type Sprung, type Who } from '../src/tuner/camera/rig.ts';
 
 const WHO: Who = { x: 0, y: 0, z: 0, vx: 0, vz: 0, facing: Math.PI, sprints: false, crouches: false };
@@ -183,9 +183,10 @@ describe('the free camera', () => {
       if (meshes[1]) expect(meshes[1].length).toBeLessThan(meshes[0]!.length / 3);
     }
   });
-  it('walks a land that is the same each time, flat at the gate, without a step between its pieces', () => {
+  it('walks a land that is the same each time, the gate on its ground, without a step between its pieces', () => {
     expect(pieceAt(2, -3)).toEqual(pieceAt(2, -3));
-    expect(Math.abs(heightAt(0, 4))).toBeLessThan(0.1);
+    // (Without its planet, its own relief alone: the planet puts the gate on its ground, cameraPlace.test.ts.)
+    expect(heightAt(0, 0)).toBeCloseTo(ownAt(0, 0, 0, 0), 9);
     const { corners, triangles } = groundOfPiece(pieceAt(3, -2));
     for (let t = 0; t < triangles.length; t += 93) {
       const [x, y, z] = [0, 1, 2].map((k) => [0, 1, 2].reduce((sum, c) => sum + corners[triangles[t + c]! * 6 + k]! / 3, 0)) as [number, number, number];

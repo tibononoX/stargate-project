@@ -48,6 +48,8 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
 
 1. **The trial's globe from the seed**: `globe.ts` and `globeGlsl.ts` take the planet's seed in their salts, so two worlds are two globes (shared
    `globeLand` is ready for it: its notes in the side sessions' folder, `globe-land.md`). Minutes; seen at once from space; its relief the real one (section 9).
+   *Done further, 2026-12-09, in the trial: its land is its map's, a quick version of steps 5 and 7 (docs/GROUND_PLAN.md, "Its land from its geology"),
+   its finer levels round the eye and the map in a worker (lod.ts); sections 3.8 to 3.11 carried on in docs/TERRAIN_PLAN.md's phases.*
 2. ~~Cheap fixes in what exists~~: done (section 10), but for mountains by `1 / g` in 3D, which comes with step 1.
 3. **`geology.ts`**: done (section 10). Still to do: a page on the hub, "the atlas", showing many worlds' facts and maps at once (every tool goes in
    the hub, the owner's rule), to judge the model on hundreds of seeds as `skies.html` does the clouds.

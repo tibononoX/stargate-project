@@ -1,80 +1,104 @@
-/* The hub (the site's home page, admins only), in the game's greys and orange. */
+/* The hub (the site's home page, admins only), in the game's greys and orange: its groups, each a grid of cards all the same size, a glyph, a
+   name and two lines at most (the owner's request, 2026-12-09: "more visually coherent"). */
 .hub {
   position: fixed;
   inset: 0;
   overflow-y: auto;
-  padding: 36px max(20px, calc(50vw - 500px)) 48px;
+  padding: 36px max(20px, calc(50vw - 520px)) 48px;
   background: rgb(28, 27, 27);
   color: rgb(200, 197, 194);
   font: 14px/1.4 'Exo 2', system-ui, sans-serif;
 }
 .hub h1 {
-  margin: 0 0 22px;
+  margin: 0 0 18px;
   font-size: 28px;
   font-weight: 600;
   color: white;
 }
+.hub section + section {
+  margin-top: 26px;
+}
 .hub h2 {
-  margin: 26px 0 8px;
+  margin: 0 0 10px;
   padding-bottom: 5px;
   border-bottom: solid 1px rgb(140, 61, 27);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   color: rgb(238, 127, 79);
 }
 .hub ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 4px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.hub li {
+  min-width: 0;
 }
 .hub a {
   display: flex;
   align-items: center;
   gap: 14px;
+  box-sizing: border-box;
   height: 100%;
-  padding: 10px 12px;
+  min-height: 82px;
+  padding: 12px 14px;
+  border: solid 1px rgb(58, 55, 54);
   border-radius: 6px;
+  background: rgb(36, 34, 34);
   color: inherit;
   text-decoration: none;
+  transition: border-color 0.12s, background-color 0.12s;
 }
 .hub a:hover {
-  background: rgb(52, 49, 48);
+  border-color: rgb(231, 89, 26);
+  background: rgb(46, 42, 41);
 }
 .hub a:focus-visible {
   outline: solid 2px rgb(255, 160, 115);
-}
-/* The game itself, in 2D and in 3D: the two buttons on the page. */
-.hub .hub-play {
-  border: solid 2px rgb(231, 89, 26);
-  background: rgb(200, 72, 17);
-  color: white;
-}
-.hub .hub-play:hover {
-  background: rgb(231, 89, 26);
-}
-.hub .hub-play strong {
-  font-size: 24px;
-  line-height: 1.2;
-}
-.hub .hub-play .hub-glyph {
-  color: white;
+  outline-offset: 2px;
 }
 .hub-glyph {
   flex: none;
   width: 42px;
-  font: 34px/42px 'sg1Glyph';
+  font: 32px/42px 'sg1Glyph';
   text-align: center;
   color: rgb(150, 145, 141);
 }
 .hub a:hover .hub-glyph {
   color: rgb(238, 127, 79);
 }
+.hub-text {
+  min-width: 0;
+}
 .hub strong {
   display: block;
+  margin-bottom: 2px;
   font-size: 16px;
   font-weight: 600;
+  color: white;
+}
+/* Two lines at most, whatever the width. */
+.hub-about {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13px;
+}
+/* The game itself, in 2D and in 3D: the same cards, in orange. */
+.hub .hub-play {
+  border-color: rgb(231, 89, 26);
+  background: rgb(200, 72, 17);
+  color: white;
+}
+.hub .hub-play:hover {
+  background: rgb(231, 89, 26);
+}
+.hub .hub-play .hub-glyph {
   color: white;
 }

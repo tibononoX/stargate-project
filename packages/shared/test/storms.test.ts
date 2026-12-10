@@ -95,16 +95,24 @@ describe('the weather from one moment to the next', () => {
   const some = BIOMES.flatMap((biome) => worlds.filter((w) => w.env.biome === biome).slice(0, 2));
 
   it('changes over a minute or two, never at once, in every biome', () => {
+    // Each part's biggest step anywhere, and where (an expect for each part at each step was most of the time).
+    const worst = new Map<string, { by: number; at: string }>();
+    const step = (k: string, by: number, at: string) => {
+      const was = worst.get(k)?.by ?? 0;
+      if (!(by <= was) && !Number.isNaN(was)) worst.set(k, { by, at });
+    };
     for (const { env, seed } of some) {
       let last = weatherAt(env, seed, 1.8e12);
       for (let t = 5000; t < Math.min(3_600_000, systemMs(env)); t += 5000) {
         const w = weatherAt(env, seed, 1.8e12 + t);
         const was = parts(last);
-        for (const [k, v] of Object.entries(parts(w))) expect(Math.abs(v - was[k as keyof typeof was]), `${env.biome} ${seed} ${k}`).toBeLessThan(0.14);
-        expect(Math.abs(w.temperature - last.temperature), `${env.biome} ${seed}`).toBeLessThan(1);
+        for (const [k, v] of Object.entries(parts(w))) step(k, Math.abs(v - was[k as keyof typeof was]), `${env.biome} ${seed} ${k}`);
+        step('temperature', Math.abs(w.temperature - last.temperature), `${env.biome} ${seed}`);
         last = w;
       }
     }
+    expect(worst.size).toBeGreaterThan(1);
+    for (const [k, { by, at }] of worst) expect(by, at).toBeLessThan(k === 'temperature' ? 1 : 0.14);
   }, 60_000);
 
   it('holds together: rain only from a closed sky, lightning in the rain, dust in a dry wind, snow in the cold', () => {

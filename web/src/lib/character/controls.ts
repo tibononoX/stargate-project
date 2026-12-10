@@ -45,8 +45,8 @@ export type Pad = { connected: boolean; mapping: string; axes: readonly number[]
  */
 export const isGamepad = (pad: Pad | null): pad is Pad => !!pad && pad.connected && pad.mapping === 'standard';
 
-/** A controller's left stick (or its cross), A and B; it sprints while the stick is pressed. */
-export function fromPad(pad: Pad): Input {
+/** A controller's left stick (or its cross, unless `cross` is false: something else has it), A and B; it sprints while the stick is pressed. */
+export function fromPad(pad: Pad, cross = true): Input {
   const sx = pad.axes[0] ?? 0;
   const sz = pad.axes[1] ?? 0;
   const tilt = Math.hypot(sx, sz);
@@ -55,6 +55,7 @@ export function fromPad(pad: Pad): Input {
     const k = Math.min(1, (tilt - DEAD) / (FULL - DEAD)) / tilt;
     return { x: sx * k, z: sz * k, ...held };
   }
+  if (!cross) return { x: 0, z: 0, ...held };
   let x = 0;
   let z = 0;
   for (const [button, dx, dz] of CROSS) {
@@ -167,14 +168,15 @@ export class Controls {
     return used;
   }
 
-  read(): Input {
+  /** `cross`: whether the controllers' cross moves him (the free camera takes it for its view: src/tuner/camera/hand.ts). */
+  read(cross = true): Input {
     // (A key still held as a text field takes the keyboard: let go.)
     if ((this.down.size > 0 || this.alt) && takesLetters(document.activeElement as HTMLElement | null)) this.letGo();
     const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
     const bumper = pads.some((p) => p.buttons[BUMPER]?.pressed);
     if (bumper && !this.bumper) walking = !walking;
     this.bumper = bumper;
-    const sticks = pads.map(fromPad);
+    const sticks = pads.map((p) => fromPad(p, cross));
     const led = sticks.filter((i) => i.x !== 0 || i.z !== 0);
     this.dash = led.length > 0 && (this.dash || led.some((i) => i.pace === 'sprint'));
     const asked = strongest([fromKeys(this.down), ...sticks.map((i): Input => (this.dash ? { ...i, pace: 'sprint' } : i))]);
