@@ -131,8 +131,11 @@ function clump(m: Mesh, r: () => number, o: { at: V3; ax: [V3, V3, V3]; size: V3
     r(); r(); r();
     // (Three in ten left out, the rest a little bigger: the crown as thick, fewer cards. Their draws are made all the same.)
     if (i % 10 === 2 || i % 10 === 5 || i % 10 === 8) continue;
-    const big = path(a, add(a, mul(way, L * LEAF_GROW)), 0, 1, rng(0));
-    card(m, big, (t) => o.wide * L * LEAF_GROW, () => face, col, o.mat, look);
+    // (The middle level: three in ten of them, bigger still.)
+    if (MID && i % 10 !== 0 && i % 10 !== 4 && i % 10 !== 7) continue;
+    const grow = LEAF_GROW * (MID ? MID_GROW : 1);
+    const big = path(a, add(a, mul(way, L * grow)), 0, 1, rng(0));
+    card(m, big, (t) => o.wide * L * grow, () => face, col, o.mat, look);
   }
 }
 
@@ -217,7 +220,7 @@ function woodMesh(m: Mesh, segs: Seg[], mat: number, cell = 0.035) {
         if (v0 !== F[idx(x, y + 1, z)]! < 0) quad(vid[idx(x - 1, y, z - 1)]!, vid[idx(x - 1, y, z)]!, vid[idx(x, y, z)]!, vid[idx(x, y, z - 1)]!, v0);
         if (v0 !== F[idx(x, y, z + 1)]! < 0) quad(vid[idx(x - 1, y - 1, z)]!, vid[idx(x, y - 1, z)]!, vid[idx(x, y, z)]!, vid[idx(x - 1, y, z)]!, v0);
       }
-  const kept = simplify(verts, tris, DECIMATE);
+  const kept = simplify(verts, tris, MID ? MID_DECIMATE : DECIMATE);
   // Each corner's normal from the field, and the way the wood runs there: after the simplification, so the light is the smooth surface's.
   const e = cell * 0.7;
   const normalAt = (p: V3) => unit([sample(add(p, [e, 0, 0])) - sample(add(p, [-e, 0, 0])), sample(add(p, [0, e, 0])) - sample(add(p, [0, -e, 0])), sample(add(p, [0, 0, e])) - sample(add(p, [0, 0, -e]))]);
@@ -242,6 +245,8 @@ function woodMesh(m: Mesh, segs: Seg[], mat: number, cell = 0.035) {
 
 /** How far the wood's simplified surface may stray from the smooth one, m. */
 const DECIMATE = 0.015;
+/** The same, for the middle level. */
+const MID_DECIMATE = 0.045;
 /**
  * Garland and Heckbert's edge collapse: each corner's quadric of the planes round it, the cheapest edge folded first, never one that turns a
  * triangle over, until any fold would move the surface more than `tol`. The corners keep their places on the surface (endpoints or midpoints). Returns the triangles left.
@@ -378,6 +383,14 @@ let chainId = 0;
 /** The wood's grid, m, and the thinnest limb it holds (thinner ones go on as tubes, inside the crown). */
 let WOOD_CELL = 0.06, WOOD_MIN = 0.075;
 const LEAF_GROW = 1.18;
+/**
+ * The middle level (seen from some 25 to 60 m): the same tree, its wood on a coarser grid and simplified further, its thin limbs and twigs left
+ * out, three leaf cards in seven kept and made bigger. Everything is drawn from the same random streams, so it is the same tree.
+ */
+let MID = false;
+const MID_GROW = 1.5;
+/** Where the middle level's left-out parts go (made all the same, so the random streams stay as they are). */
+const nowhere = () => new Mesh();
 const woody = (segs: Seg[], m: Mesh, r: () => number, a: V3, b: V3, r0: number, r1: number, col: V3, mat: number, bend = 0.15) => {
   const pts = path(a, b, Math.hypot(...sub(b, a)) * bend, 5, r, 0.15);
   for (let i = 0; i < pts.length * 8; i++) r();
@@ -391,7 +404,7 @@ const woody = (segs: Seg[], m: Mesh, r: () => number, a: V3, b: V3, r0: number, 
       const t = (rad(i) - MIN) / (rad(i) - rad(i + 1));
       const cut = mix(pts[i]!, pts[i + 1]!, t);
       segs.push({ a: pts[i]!, b: cut, ra: rad(i), rb: MIN, chain });
-      limb(m, [mix(pts[i]!, cut, 0.6), ...pts.slice(i + 1)], MIN * 0.9, r1, 6, col, mat, 0, 0, rng(1));
+      limb(MID ? nowhere() : m, [mix(pts[i]!, cut, 0.6), ...pts.slice(i + 1)], MIN * 0.9, r1, 6, col, mat, 0, 0, rng(1));
     }
   }
   return pts;
@@ -401,7 +414,7 @@ const woody = (segs: Seg[], m: Mesh, r: () => number, a: V3, b: V3, r0: number, 
 function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach: number; rise: number; r0: number; bark: V3; barkMat: number; leafMat?: number; cols: [V3, V3]; clump: number; leafLong: number; cards: number; flat?: number; weep?: number }) {
   const m = new Mesh(), r = rng(seed);
   // (A slender tree's limbs on a finer grid: the birch's would fall below the oak's.)
-  [WOOD_CELL, WOOD_MIN] = o.r0 < 0.3 ? [0.05, 0.056] : [0.075, 0.085];
+  [WOOD_CELL, WOOD_MIN] = o.r0 < 0.3 ? (MID ? [0.09, 0.1] : [0.05, 0.056]) : MID ? [0.15, 0.17] : [0.075, 0.085];
   const segs: Seg[] = [];
   const wood = o.barkMat;
   const top: V3 = [(r() - 0.5) * 0.4, o.trunk, (r() - 0.5) * 0.4];
@@ -455,7 +468,7 @@ function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach
   const crown = mul(ends.reduce((s, [e]) => add(s, e), [0, 0, 0] as V3), 1 / ends.length);
   for (const [e, R] of ends) {
     // (A few twigs poking into it.)
-    for (let k = 0; k < 2; k++) limb(m, path(mix(e, crown, 0.15), add(e, [(r() - 0.5) * R * 1.4, R * (0.2 + 0.5 * r()), (r() - 0.5) * R * 1.4]), 0, 3, r, 0.1), o.r0 * 0.06, 0.008, 4, o.bark, o.barkMat, 0, 0, r);
+    for (let k = 0; k < 2; k++) limb(MID ? nowhere() : m, path(mix(e, crown, 0.15), add(e, [(r() - 0.5) * R * 1.4, R * (0.2 + 0.5 * r()), (r() - 0.5) * R * 1.4]), 0, 3, r, 0.1), o.r0 * 0.06, 0.008, 4, o.bark, o.barkMat, 0, 0, r);
     const k = 0.9 + 0.2 * r();
     clump(m, r, { at: e, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [R * k, R * (o.flat ?? 0.78), R * (2 - k)], crown, cards: o.cards, long: o.leafLong, wide: 0.42, cols: o.cols, mat: o.leafMat ?? M.bigLeaf, down: 0.25 + (o.weep ?? 0) });
   }
@@ -481,7 +494,7 @@ function witnessSpruce(seed: number, tall: number) {
       const side: V3 = [-out[2], 0, out[0]];
       const L = long * (0.85 + 0.3 * r());
       const at = add([0, y, 0], add(mul(out, L * 0.5), [0, -L * 0.2, 0]));
-      if (L > 1.2) bough(m, r, [0, y, 0], add(at, mul(out, L * 0.2)), 0.06, 0.02, BARK, M.smoothBark, -0.1);
+      if (L > 1.2) bough(MID ? nowhere() : m, r, [0, y, 0], add(at, mul(out, L * 0.2)), 0.06, 0.02, BARK, M.smoothBark, -0.1);
       const down = unit(add([0, 1, 0], mul(out, 0.35)));
       clump(m, r, { at, ax: [out, down, side], size: [L * 0.55, L * 0.2 + 0.15, L * 0.32 + 0.2], crown, cards: Math.round(15 + L * 13), long: 0.75 + L * 0.12, wide: 0.36, cols: [LEAF2, mul(LEAF2, 0.78)], mat: M.sprig, down: 0.45, along: out });
     }
@@ -492,25 +505,45 @@ function witnessSpruce(seed: number, tall: number) {
 
 export type TreeName = 'spruce' | 'oak' | 'beech' | 'birch';
 export const TREE_NAMES: readonly TreeName[] = ['spruce', 'oak', 'beech', 'birch'];
-/** A tree: its corners, its bark's colour, its crown's middle and half-size (for the shade inside it). */
-export type Tree = { data: Float32Array; bark: V3; crown: V3; crownSize: V3 };
+/**
+ * A tree: its corners in full and at its middle level, its bark's colour, its crown's middle and half-size (for the shade inside it), and the
+ * sphere round all of it (its impostor's: glTrees.ts).
+ */
+export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3; crownSize: V3; centre: V3; radius: number };
 
-/** The tree as chosen, from its seed. */
+const grown = (name: TreeName): Mesh =>
+  name === 'spruce'
+    ? witnessSpruce(32, 11)
+    : name === 'oak'
+      ? witnessBroadleaf(24, { trunk: 3.2, limbs: 4, reach: 3.9, rise: 3.2, r0: 0.5, bark: mul(BARK, 0.95), barkMat: M.oakBark, leafMat: M.oakLeaf, cols: [LEAF, LEAF2], clump: 2.2, leafLong: 0.42, cards: 440, flat: 0.72 })
+      : name === 'beech'
+        ? witnessBroadleaf(25, { trunk: 4.6, limbs: 3, reach: 3.6, rise: 3.2, r0: 0.4, bark: [0.5, 0.49, 0.46], barkMat: M.beechBark, cols: [mul(LEAF, 1.12), LEAF], clump: 1.9, leafLong: 0.38, cards: 400, flat: 0.68 })
+        : witnessBroadleaf(26, { trunk: 6.4, limbs: 3, reach: 2.3, rise: 3.2, r0: 0.22, bark: [0.88, 0.86, 0.8], barkMat: M.birch, leafMat: M.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF], clump: 1.35, leafLong: 0.27, cards: 320, flat: 0.95, weep: 0.35 });
+
+/** The tree as chosen, from its seed, in full and at its middle level. */
 export function makeTree(name: TreeName): Tree {
-  const m =
-    name === 'spruce'
-      ? witnessSpruce(32, 11)
-      : name === 'oak'
-        ? witnessBroadleaf(24, { trunk: 3.2, limbs: 4, reach: 3.9, rise: 3.2, r0: 0.5, bark: mul(BARK, 0.95), barkMat: M.oakBark, leafMat: M.oakLeaf, cols: [LEAF, LEAF2], clump: 2.2, leafLong: 0.42, cards: 440, flat: 0.72 })
-        : name === 'beech'
-          ? witnessBroadleaf(25, { trunk: 4.6, limbs: 3, reach: 3.6, rise: 3.2, r0: 0.4, bark: [0.5, 0.49, 0.46], barkMat: M.beechBark, cols: [mul(LEAF, 1.12), LEAF], clump: 1.9, leafLong: 0.38, cards: 400, flat: 0.68 })
-          : witnessBroadleaf(26, { trunk: 6.4, limbs: 3, reach: 2.3, rise: 3.2, r0: 0.22, bark: [0.88, 0.86, 0.8], barkMat: M.birch, leafMat: M.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF], clump: 1.35, leafLong: 0.27, cards: 320, flat: 0.95, weep: 0.35 });
+  MID = false;
+  const m = grown(name);
+  MID = true;
+  const mid = grown(name);
+  MID = false;
   const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < m.out.length; i += STRIDE)
-    if (LEAVES.includes(Math.round(m.out[i + 9]!)))
-      for (let k = 0; k < 3; k++) {
-        lo[k] = Math.min(lo[k]!, m.out[i + k]!);
-        hi[k] = Math.max(hi[k]!, m.out[i + k]!);
-      }
-  return { data: new Float32Array(m.out), bark: m.bark, crown: mul(add(lo, hi), 0.5), crownSize: mul(sub(hi, lo), 0.5) };
+  const all: [V3, V3] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+  for (let i = 0; i < m.out.length; i += STRIDE) {
+    const leaf = LEAVES.includes(Math.round(m.out[i + 9]!));
+    for (let k = 0; k < 3; k++) {
+      const v = m.out[i + k]!;
+      all[0][k] = Math.min(all[0][k]!, v);
+      all[1][k] = Math.max(all[1][k]!, v);
+      if (!leaf) continue;
+      lo[k] = Math.min(lo[k]!, v);
+      hi[k] = Math.max(hi[k]!, v);
+    }
+  }
+  // (Its foot at the ground: nothing under it is seen.)
+  all[0][1] = Math.max(all[0][1], 0);
+  const centre = mul(add(all[0], all[1]), 0.5);
+  let radius = 0;
+  for (let i = 0; i < m.out.length; i += STRIDE) if (m.out[i + 1]! >= 0) radius = Math.max(radius, Math.hypot(m.out[i]! - centre[0], m.out[i + 1]! - centre[1], m.out[i + 2]! - centre[2]));
+  return { full: new Float32Array(m.out), mid: new Float32Array(mid.out), bark: m.bark, crown: mul(add(lo, hi), 0.5), crownSize: mul(sub(hi, lo), 0.5), centre, radius };
 }

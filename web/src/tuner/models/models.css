@@ -205,3 +205,10 @@
   font-size: 15px;
   pointer-events: none;
 }
+
+/* A tree's figures under its levels. */
+.models-facts {
+  margin: 0;
+  color: rgb(170, 170, 170);
+  font-size: 13px;
+}
