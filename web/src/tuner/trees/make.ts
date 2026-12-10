@@ -374,16 +374,19 @@ function simplify(verts: V3[], tris: number[], tol: number): number[] {
 
 const bough = (m: Mesh, r: () => number, a: V3, b: V3, r0: number, r1: number, col: V3, mat: number, bend = 0.15) => {
   const pts = path(a, b, Math.hypot(...sub(b, a)) * bend, 5, r, 0.15);
+  traced.push({ pts, r0, r1 });
   // (The middle level's has fewer sides; its random draws made all the same, so the rest of the tree stays as it is.)
   if (MID) {
     limb(nowhere(), pts, r0, r1, 7, col, mat, 0, 0.03, r);
-    limb(m, [pts[0]!, pts[2]!, pts[4]!, pts[5]!], r0, r1, 4, col, mat, 0, 0, rng(1));
+    limb(m, pts, r0, r1, r0 > 0.15 ? 5 : 3, col, mat, 0, 0, rng(1));
   } else limb(m, pts, r0, r1, 7, col, mat, 0, 0.03, r);
   return pts;
 };
 
 /** The same path as `bough` draws, as segments of the tree's wood (the random draws of its tube kept, so the tree is the same tree); what is too thin for the wood's grid goes on as a tube. */
 let chainId = 0;
+/** Every limb laid as wood, as it goes (its path, its radius at each end): what holds the leaves up. */
+let traced: { pts: V3[]; r0: number; r1: number }[] = [];
 /** The wood's grid, m, and the thinnest limb it holds (thinner ones go on as tubes, inside the crown). */
 let WOOD_CELL = 0.06, WOOD_MIN = 0.075;
 const LEAF_GROW = 1.18;
@@ -402,6 +405,9 @@ const woody = (segs: Seg[], m: Mesh, r: () => number, a: V3, b: V3, r0: number, 
   const chain = chainId++;
   const MIN = WOOD_MIN;
   const rad = (i: number) => r0 + ((r1 - r0) * i) / (pts.length - 1);
+  traced.push({ pts, r0, r1 });
+  // (Thinner than the wood's grid from the start: a tube all along, never left out: its leaves would float.)
+  if (r0 < MIN) limb(m, pts, r0, r1, MID ? 5 : 6, col, mat, 0, 0, rng(1));
   for (let i = 0; i < pts.length - 1; i++) {
     if (rad(i) < MIN) break;
     if (rad(i + 1) >= MIN) segs.push({ a: pts[i]!, b: pts[i + 1]!, ra: rad(i), rb: rad(i + 1), chain });
@@ -514,7 +520,7 @@ export const TREE_NAMES: readonly TreeName[] = ['spruce', 'oak', 'beech', 'birch
  * A tree: its corners in full and at its middle level, its bark's colour, its crown's middle and half-size (for the shade inside it), and the
  * sphere round all of it (its impostor's: glTrees.ts).
  */
-export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3; crownSize: V3; centre: V3; radius: number };
+export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3; crownSize: V3; centre: V3; radius: number; limbs: { pts: V3[]; r0: number; r1: number }[] };
 
 const grown = (name: TreeName): Mesh =>
   name === 'spruce'
@@ -528,7 +534,9 @@ const grown = (name: TreeName): Mesh =>
 /** The tree as chosen, from its seed, in full and at its middle level. */
 export function makeTree(name: TreeName): Tree {
   MID = false;
+  traced = [];
   const m = grown(name);
+  const limbs = traced;
   MID = true;
   const mid = grown(name);
   MID = false;
@@ -550,5 +558,5 @@ export function makeTree(name: TreeName): Tree {
   const centre = mul(add(all[0], all[1]), 0.5);
   let radius = 0;
   for (let i = 0; i < m.out.length; i += STRIDE) if (m.out[i + 1]! >= 0) radius = Math.max(radius, Math.hypot(m.out[i]! - centre[0], m.out[i + 1]! - centre[1], m.out[i + 2]! - centre[2]));
-  return { full: new Float32Array(m.out), mid: new Float32Array(mid.out), bark: m.bark, crown: mul(add(lo, hi), 0.5), crownSize: mul(sub(hi, lo), 0.5), centre, radius };
+  return { full: new Float32Array(m.out), mid: new Float32Array(mid.out), bark: m.bark, crown: mul(add(lo, hi), 0.5), crownSize: mul(sub(hi, lo), 0.5), centre, radius, limbs };
 }

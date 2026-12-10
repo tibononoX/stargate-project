@@ -135,7 +135,7 @@ baked ambient occlusion above (rays against a tree's own triangles in the worker
 hemisphere, colour and cover in one texture, the surface's way (two numbers, in each picture's own frame), depth and shade in the
 other, both with their mipmaps (about 25 MB on the card a species); the three nearest pictures blended, lit live, their depth written
 so they sit among the rest; their shadows from the picture nearest the sun. With a middle level (make.ts: coarser wood, three leaf
-cards in seven): oak 19,392 / 5,800 / 2 triangles, beech 12,804 / 3,990 / 2, birch 9,224 / 3,098 / 2, spruce 4,850 / 1,894 / 2 (every
+cards in seven): oak 19,392 / 6,200 / 2 triangles, beech 12,804 / 4,290 / 2, birch 9,224 / 3,398 / 2, spruce 4,850 / 2,118 / 2 (every
 limb and bough that holds leaves kept at the middle level, as a tube of fewer sides: none float). The
 levels fade into each other by a dither fixed on the screen, the one going and the one coming sharing the pixels (glTrees.ts
 `levelsAt`: in full to 27 m, fading to 33; the middle level to 64, fading to 76; then the impostor). Still to do: smaller pictures

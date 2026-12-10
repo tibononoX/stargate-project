@@ -1,7 +1,7 @@
 // The forest's trees (src/tuner/trees/): their middle level, their impostor's grid of ways, and the fades between their levels.
 import { describe, expect, it } from 'vitest';
 import { FADE_OVER, FRAMES, LEVEL_AT, frameAt, levelsAt } from '../src/tuner/trees/glTrees.ts';
-import { LEAVES, STRIDE, makeTree } from '../src/tuner/trees/make.ts';
+import { LEAVES, STRIDE, makeTree, type Tree } from '../src/tuner/trees/make.ts';
 
 const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
 
@@ -25,23 +25,23 @@ describe("the impostor's pictures", () => {
   });
 });
 
-/** How far nineteen leaves in twenty are from the nearest corner of wood, m (corners in cells of half a metre, looked for ring by ring). */
-function farFromWood(data: Float32Array): number {
+/**
+ * The worst gap along the tree's limbs (from their foot to near their end, where its twigs take over): how far a point of a limb's middle line is
+ * from the nearest corner of wood, less the limb's radius there, m. A limb left out of a level shows as a gap of metres.
+ */
+function worstGap(tree: Tree, data: Float32Array): number {
   const cell = 0.5;
   const wood = new Map<string, number[][]>();
-  const leaves: number[][] = [];
   for (let i = 0; i < data.length; i += STRIDE) {
+    if (LEAVES.includes(Math.round(data[i + 9]!))) continue;
     const p = [data[i]!, data[i + 1]!, data[i + 2]!];
-    if (LEAVES.includes(Math.round(data[i + 9]!))) leaves.push(p);
-    else {
-      const k = p.map((v) => Math.floor(v / cell)).join();
-      wood.set(k, [...(wood.get(k) ?? []), p]);
-    }
+    const k = p.map((v) => Math.floor(v / cell)).join();
+    wood.set(k, [...(wood.get(k) ?? []), p]);
   }
-  const nearest = (p: number[]) => {
+  const nearest = (p: readonly number[]) => {
     const [x, y, z] = p.map((v) => Math.floor(v / cell));
     let best = Infinity;
-    for (let r = 0; r < 16 && best > (r - 1) * cell; r++)
+    for (let r = 0; r < 10 && best > (r - 1) * cell; r++)
       for (let a = -r; a <= r; a++)
         for (let b = -r; b <= r; b++)
           for (let c = -r; c <= r; c++) {
@@ -50,8 +50,18 @@ function farFromWood(data: Float32Array): number {
           }
     return best;
   };
-  const far = leaves.filter((_, i) => i % 6 === 0).map(nearest).sort((a, b) => a - b);
-  return far[Math.floor(far.length * 0.95)]!;
+  let worst = 0;
+  for (const { pts, r0, r1 } of tree.limbs)
+    for (let k = 0; k <= 8; k++) {
+      const t = (k / 8) * 0.85;
+      const f = t * (pts.length - 1);
+      const [i, u] = [Math.min(Math.floor(f), pts.length - 2), f - Math.min(Math.floor(f), pts.length - 2)];
+      const p = [0, 1, 2].map((c) => pts[i]![c]! + (pts[i + 1]![c]! - pts[i]![c]!) * u);
+      // (Under the ground, nothing to see.)
+      if (p[1]! < 0) continue;
+      worst = Math.max(worst, nearest(p) - (r0 + (r1 - r0) * t));
+    }
+  return worst;
 }
 
 describe("a tree's middle level", () => {
@@ -63,15 +73,15 @@ describe("a tree's middle level", () => {
   };
 
   it('is the same tree, much lighter: fewer triangles, fewer leaves', () => {
-    expect(tree.mid.length).toBeLessThan(tree.full.length * 0.4);
+    expect(tree.mid.length).toBeLessThan(tree.full.length * 0.5);
     expect(leaves(tree.mid)).toBeLessThan(leaves(tree.full) * 0.5);
     expect(leaves(tree.mid)).toBeGreaterThan(leaves(tree.full) * 0.3);
   });
 
-  it("keeps every limb and bough that holds leaves: none float (the owner's, 2026-12-10)", () => {
-    // How far most of its leaves are from the nearest wood, m: the middle level's as near as the full tree's. (The birch's: a broadleaf, its
-    // thin limbs the ones the middle level once left out; the spruce's boughs.)
-    for (const t of [tree, makeTree('birch')]) expect(farFromWood(t.mid)).toBeLessThan(farFromWood(t.full) * 1.25);
+  it("keeps every limb and bough that holds leaves, all along: none float (the owner's, 2026-12-10)", () => {
+    // (The birch's and the beech's limbs: a broadleaf's thinnest, the ones its middle level once left out; the spruce's boughs.)
+    for (const t of [tree, makeTree('birch'), makeTree('beech')])
+      for (const data of [t.full, t.mid]) expect(worstGap(t, data)).toBeLessThan(0.35);
   });
 
   it('fits in the sphere its impostor is baked in', () => {
