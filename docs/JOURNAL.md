@@ -8,87 +8,16 @@ A day runs from one morning to the next: work done after midnight belongs to the
 How to write an entry: what a player or the owner would notice, in plain words, a line each; then problems, decisions and what is still open.
 The details are in the plans beside this file and in the commits.
 
-## Thursday 3 December 2026: the rebuild starts, and the planets come alive
+**The index.** Its text is in [docs/journal/](journal/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read only the part
+you need. A day is a part: a new day, a new part and its row here.
 
-- **The whole game rebuilt in one afternoon**: the dialling rules, the database, accounts, the gates run by the server, chat and travel,
-  with the live app's gate art, layout and sounds. The old app is kept in `legacy/`.
-- **The test site is up**, with a copy of the live site's 235 planets.
-- **Real landscapes**: biomes, trees, mountains, day and night, and a planet editor. Gates stand on a platform or sunk in the ground.
-- **The first weather**: rain, storms, fog, snow, dust and ash, puddles that fill and dry, snow that settles and melts.
-- **The event horizon ripples**, tuned by the owner on its own page, and ripples where it is clicked.
-- **In the sky**: gas giants, eclipses and planetshine.
-- Also: an Android app, the planet details panel, a search in the address book, the scene viewer.
-- **Problem**: a small fix pushed to the live app made the server build it and run out of memory. Questline was down for about 15 minutes.
-
-## Friday 4 December 2026: skies, accounts and speed
-
-- **A believable sun and sky**: the sun and the moons follow real paths, gas giants move and have rings, eclipses dim the day.
-- **Alien biomes**, fireflies, and plants that light up at dusk.
-- **Accounts**: password recovery by email, admins and a super admin, a full planet editor, one seed of its own for each planet.
-- **The legal page**: credits, licences, privacy, terms.
-- **Speed**: a frame rate limit, a performance log, a bench to measure every biome, and the night slowdown in Firefox fixed.
-- **Into the night**: all the land redone, with new biomes and seasons, drawn by the graphics card.
-- Also: the address book redrawn, the site's text in Exo 2, puddles that follow the ground's relief.
-
-## Saturday 5 December 2026: star systems, and the planets are heard
-
-- **Every planet has a real star system**, made from its seed: every kind of star, physically possible orbits, years and seasons.
-- **The canon worlds of the series** are in the game, with their own addresses. Very rare gates stand under the sea or in caves.
-- **Nearly all the scene is drawn by the graphics card**: sky, ground, weather, gate, and lights that bloom.
-- **The planets have their own sound**, all of it made by code: wind, rain, thunder worked out as real thunder is, animals, water, lava, caves,
-  the deep sea. The gate is heard through each place's air and echo.
-- **Clouds that rise** into towers, lava rivers and lakes, smoke, steam and hot springs.
-
-## Sunday 6 December 2026: weather, the sea, and 21,376 stargates
-
-- **The weather, far deeper**: clouds among the mountains, storms with a strength of their own on each world, lightning in cells, hail, ice and
-  floods, plants bending in the wind, skies that light the land at dawn and dusk.
-- **The sea**: real waves breaking on the beach, as they are heard to.
-- **Hidden worlds**: 21,376 stargates in the Milky Way, found by dialling their address.
-- **The star system map**, live, every body clickable; then the **galaxy map** and the **galaxy explorer**.
-- **A character to walk about with** (experimental): walking, jumping, climbing, seen by other players, through the gate, with
-  footsteps for every ground. The SGC's ramp stands at Earth's gate.
-- **The first load no longer freezes**, and the sound costs two to four times less.
-- Also: the real Earth and Solar System, the hub with every tool (admins only), the sounds of animals, plants and water all remade.
-
-## Monday 7 December 2026: the DHD, the kawoosh, and light
-
-- **The show's DHD**: as the dialling panel and standing by the gate, its symbols where they are on the prop. Earth dials on the SGC's keyboard.
-- **The wormhole opens and closes as in the show**: the flecks, the white, the kawoosh, the closing, timed on the sound and tuned by the owner.
-  The kawoosh kills, and leaves only smoking boots.
-- **The open event horizon redone** from the show's clips.
-- **Our own 3D Stargate**, made by code in one evening, is the game's gate: lit by the suns, the aurora and its own lights, its shadow on the ground. Players
-  without the graphics card keep the old drawing.
-- **The gate lights what is round it**: the event horizon, the kawoosh and the chevrons, on the land, the ramp and the gate room.
-- **The character moves as real people were recorded to**, his feet holding the ground.
-- **Violent storms**, with squalls heard coming, and thunder measured on 66 real strikes.
-- **The weather forecast and the planet's info** beside the open DHD, which shows only its keys, bigger, in a lower drawer. The planet's name and time are
-  small, at the bottom right.
-- **Calmer alerts**: a slim strip says what happens at the gate, then moves to the corner. While a gate dials Earth, a red warning light turns in the gate room.
-- **Rain, snow and hail cost the graphics card five times less.**
-- **Problem**: building the test site froze the server for about 20 minutes, the live site with it. **Solved**: GitHub builds the site now, and the
-  server only downloads it.
-
-## Tuesday 8 December 2026: no light from nowhere, and a world to walk in
-
-- **No light comes from nowhere**: nights, caves, the gate and the characters have only what shines there. Moons and a lit gas giant glow through the clouds.
-- **A free camera**, as in GTA, on one forest world: walk away from the gate in any direction, in third or first person, or fly. "Play in 3D" on the hub.
-- **Its gate dials in 3D**: at its DHD, with its sounds; the wormhole and the kawoosh seen from any side, their light on the grass, the trees and the man; one walks through. The event horizon's tool shows them in 3D too.
-- **The man has his own walk, jog and sprint**, from a man's recordings, tuned by the owner; he reacts by himself to slopes, turns and braking, and can't sprint up a steep hill.
-- **That world's ground in 3D**: grass in the wind, flowers, ferns, firs, long shadows at sunset, lit as the 2D scene is.
-- **"Save as new defaults"** in every editor: no more pasting settings.
-- **Planned**: the ground of every world redone in 3D (`docs/GROUND_PLAN.md`).
-
-## Wednesday 9 December 2026: the kawoosh in 3D, after the show
-
-- **The kawoosh matched to the show's clips, from every side**: a steel blue cloud, pale on top, boiling all along. No two alike: each more or less spiky, up to the
-  owner's numbers.
-- **Deep water behind it**: churning foam, there from the moment the disc is white until it calms, in the 2D game too. The stretched "fabric" is gone.
-- **The event horizon is a real surface in 3D**: pulled out into the kawoosh, springing back, its ripples standing on it. Once calm, it is a little see-through from
-  behind, and its back kills whoever walks into it.
-- **One smooth movement**, out, to a stop and back in, on the owner's new timings.
-- **In its tool**: the 3D view, the deep water's moments on the sound's spectrum, five kawooshes side by side to tune the spikes.
-- **Kept for later**: the movie's whirlpool out of the back of the gate, made and switched off; a gate open to P3W-451's black hole, in the backlog.
-- **Problem**: the owner's graphics card froze during a test of the kawoosh, most likely because of it, and the PC had to be restarted. **Solved**: only the part of
-  it that shows is coloured now, and its tool draws nothing while a moment is held.
-- **Pushed** to the test site, with the 3D world and its gate.
+| Part | What it holds | Lines |
+|---|---|---|
+| [2026-12-03.md](journal/2026-12-03.md) | Thursday 3 December 2026: the rebuild starts, and the planets come alive | 12 |
+| [2026-12-04.md](journal/2026-12-04.md) | Friday 4 December 2026: skies, accounts and speed | 10 |
+| [2026-12-05.md](journal/2026-12-05.md) | Saturday 5 December 2026: star systems, and the planets are heard | 9 |
+| [2026-12-06.md](journal/2026-12-06.md) | Sunday 6 December 2026: weather, the sea, and 21,376 stargates | 12 |
+| [2026-12-07.md](journal/2026-12-07.md) | Monday 7 December 2026: the DHD, the kawoosh, and light | 18 |
+| [2026-12-08.md](journal/2026-12-08.md) | Tuesday 8 December 2026: no light from nowhere, and a world to walk in | 10 |
+| [2026-12-09.md](journal/2026-12-09.md) | Wednesday 9 December 2026: the kawoosh in 3D, after the show | 104 |
+| [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules | 44 |

@@ -98,6 +98,8 @@ export type HorizonParams = {
   speed: number;
   /** How see-through it is from behind, in 3D. */
   seeThrough: number;
+  /** In 3D, how high its calm waves stand: 1 as steep as their glints. */
+  relief: number;
   waveStrength: number;
   waveSpeed: number;
   waveLength: number;
@@ -128,6 +130,7 @@ export const HORIZON_DEFAULTS: HorizonParams = saved<HorizonParams>({
   ripples: 0.6,
   speed: 8.35,
   seeThrough: 0.35,
+  relief: 0.45,
   waveStrength: 0.59,
   waveSpeed: 0.56,
   waveLength: 0.145,
@@ -164,6 +167,7 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
   { key: 'drift', group: 'Water', label: 'Drift', min: -3, max: 3, step: 0.05, hint: 'how fast the rings run outward (left: inward)' },
   { key: 'ripples', group: 'Water', label: 'Ripples on the blue', min: 0, max: 5, step: 0.05, hint: 'how much its waves show between the glints' },
   { key: 'seeThrough', group: 'Water', label: 'See-through from behind', min: 0, max: 0.9, step: 0.01, hint: 'in 3D, open and calm, seen from behind the gate: left solid, right what is in front of the gate shows through it' },
+  { key: 'relief', group: 'Water', label: 'Waves in 3D', min: 0, max: 3, step: 0.05, hint: 'in 3D, how high its waves really stand: 1 as steep as their glints show them, 0 flat' },
   { key: 'speed', group: 'Water', label: 'Speed', min: 0, max: 12, step: 0.05, hint: 'how fast it all moves' },
   { key: 'waveStrength', group: 'Click ripples', label: 'Strength', min: 0, max: 3, step: 0.01, hint: 'how much a click ripples the surface (click the gate to try)' },
   { key: 'waveSpeed', group: 'Click ripples', label: 'Speed', min: 0.1, max: 2, step: 0.01, hint: 'how fast the ripple spreads (radii a second)' },
@@ -172,7 +176,7 @@ export const HORIZON_SLIDERS: { key: NumberKey; group: (typeof HORIZON_GROUPS)[n
 ];
 
 /** The uniforms of the shader, one per setting (but the speed, which scales the time given to it; the click ripples' timing comes in u_waves). */
-export const HORIZON_UNIFORMS = [...HORIZON_COLORS.map((c) => c.key), ...HORIZON_SLIDERS.map((s) => s.key).filter((k) => k !== 'speed' && k !== 'seeThrough')];
+export const HORIZON_UNIFORMS = [...HORIZON_COLORS.map((c) => c.key), ...HORIZON_SLIDERS.map((s) => s.key).filter((k) => k !== 'speed' && k !== 'seeThrough' && k !== 'relief')];
 
 const PRECISION = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -246,6 +250,8 @@ export const DEEP_WATER = `// at: from the disc's middle, in its radius, z out o
 vec3 deepWater(vec3 at, float px, float clock, float seed, float base, float mist, float spread, vec2 over, vec3 bright) {
   float r = length(at.xy);
   float white = max(1.0 - smoothstep(0.0, 1.0, 2.0 * over.x - max(0.0, 1.0 - r)), over.y * (1.0 - smoothstep(0.0, 1.15, r)));
+  // (All white there: nothing more to work out.)
+  if (white >= 1.0) return bright;
   vec3 q = at * 2.7 + vec3(0.0, 0.0, 0.55 * clock) + seed * 33.0;
   // (Its small water never goes through that turmoil: it was drawn out into hairs.)
   vec3 s = q * 3.3 + vec3(0.0, 0.0, 0.5 * clock);
@@ -285,6 +291,92 @@ vec3 deepWater(vec3 at, float px, float clock, float seed, float base, float mis
 }
 `;
 
+/**
+ * GLSL (after NOISE and ZERO_GLSL; needs u_waves, u_waveSpeed, u_waveTurb, u_waveLength, u_waveStrength): the ripples of what touched it at p,
+ * in its radius: how they bend its water (xy), their crest (z), how much they stir it (w); `high`, how high they stand, in its radius (the
+ * height whose slope is the tilt they give it, the surface's 70 times their bend). The surface's picture and its sheet in 3D alike.
+ */
+export const TOUCHED = `// Ripples from clicks: a ring of small waves runs out from each click, longer behind its front than ahead, and
+// dies away in about two seconds. It is not drawn on its own: it moves the surface's own waves. It lifts and
+// lowers them where it passes (so glints flare up where it meets a crest and go out in its troughs, and the
+// ripples on the blue swell with it), and bends them a little, as light through moving water.
+vec4 touchedAt(vec2 p, out float high) {
+  high = 0.0;
+  vec2 bend = vec2(0.0);
+  float crest = 0.0;
+  float swell = 0.0;
+  for (int i = 0; i < 4 + u_zero; i++) {
+    vec4 w = u_waves[i];
+    if (w.w <= 0.0) continue;
+    vec2 d = p - w.xy;
+    float dist = length(d);
+    vec2 dir = dist > 0.0001 ? d / dist : vec2(1.0, 0.0);
+    // Its own turbulence (each click another, from where it landed), growing as it spreads: the front wobbles
+    // round the ring, small eddies wrinkle it, and some arcs run stronger than others.
+    float seed = w.x * 13.1 + w.y * 7.7;
+    // (One noise written out, not four: each takes the compiler 30 to 60 ms.)
+    vec4 turb = vec4(0.0);
+    for (int j = 0; j < 4 + u_zero; j++) {
+      vec3 at = j == 0 ? vec3(dir * 1.2 + seed, w.z * 0.8) : j == 1 ? vec3(dir * 2.6 + seed + 4.0, w.z * 1.2) : j == 2 ? vec3(p * 9.0 + seed, w.z * 1.5) : vec3(dir * 2.2 + seed + 9.0, w.z * 0.6);
+      turb += noise(at) * vec4(j == 0, j == 1, j == 2, j == 3);
+    }
+    float wobble = turb.x - 0.5 + (turb.y - 0.5) * 0.25;
+    float eddy = turb.z - 0.5;
+    float x = dist - w.z * u_waveSpeed + (wobble * (0.06 + 0.75 * dist) + eddy * 0.09) * u_waveTurb;
+    float band = exp(-x * x / (x < 0.0 ? 0.03 : 0.004));
+    float arcs = mix(1.0, clamp(0.2 + 1.6 * turb.w, 0.0, 1.6), min(u_waveTurb, 1.0));
+    float fade = w.w * u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z) * arcs;
+    float wave = sin(x * 6.2832 / u_waveLength) * band * fade;
+    // Bent outward, and a little sideways where it wobbles.
+    bend += (dir + vec2(-dir.y, dir.x) * wobble * u_waveTurb) * wave * 0.05;
+    crest += wave;
+    swell += band * fade;
+    high -= 3.5 * cos(x * 6.2832 / u_waveLength) * u_waveLength / 6.2832 * band * fade;
+  }
+  return vec4(bend, crest, swell);
+}
+`;
+
+/**
+ * GLSL (after NOISE, ZERO_GLSL and SLOPED; needs u_water, u_curve, u_small, u_rings, u_ringCount, u_drift): the calm water at ps, in its radius
+ * (r, outward: how far from the middle and which way, as the surface takes them), at its clock t and the place's own moment (phaseAt). How it tilts
+ * (xy: its glints are drawn from that), its broad waves' noise (z), and how high it stands (w, in its radius): the height whose slope is that tilt,
+ * so that its sheet in 3D (tuner/camera/gateWorld.ts) has the very waves its picture shows (the owner's request, 2026-12-10).
+ */
+export const CALM_WATER = `vec4 calmWater(vec2 ps, float r, vec2 outward, float t, float phase) {
+  // (Near the ring it curves away: its waves closer and closer there, seen from the side.)
+  float by = min(length(ps), 0.985);
+  vec2 bent = ps * mix(1.0, asin(by) / max(by, 0.001) + 0.35 * max(0.0, u_curve - 1.0) * by * by * by * by, min(1.0, u_curve));
+  vec2 g = vec2(0.0);
+  float broad = 0.0;
+  float high = 0.0;
+  for (int i = 0; i < 3 + u_zero; i++) {
+    float n = float(i);
+    float a = 0.6 + 2.2 * n;
+    mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a));
+    float size = u_water * (i == 0 ? 1.0 : i == 1 ? 2.3 : 5.1);
+    float much = i == 0 ? 0.55 : i == 1 ? 0.6 : 0.6 * u_small;
+    vec4 s = sloped(vec3(m * bent * size + 9.0 * n, t * (0.07 + 0.05 * n) + 0.35 * phase + 3.0 * n));
+    g += (s.xy * m) * much;
+    // (The noise's slope is size times its own: its height, that much smaller.)
+    high += much * s.w / size;
+    if (i == 0) broad = s.w;
+  }
+  // Rings round the middle, uneven, drifting.
+  float ringed = u_rings * (0.75 + 0.5 * broad) * smoothstep(0.02, 0.22, r);
+  float wave = r * 6.2832 * u_ringCount + 5.0 * broad - t * u_drift;
+  g += outward * ringed * cos(wave);
+  high += ringed * sin(wave) / (6.2832 * u_ringCount);
+  return vec4(g, broad, high);
+}
+`;
+
+/** GLSL (after NOISE): each place's own moment in the shimmer, which never changes. */
+export const PHASE_AT = `float phaseAt(vec2 p) {
+  return noise(vec3(p * 1.9 + 20.0, 0.0)) * 7.0 + noise(vec3(p * 4.3 + 31.0, 2.0)) * 3.0;
+}
+`;
+
 /** The phase's range, for packing it into two bytes (the noise is about 0.5 ± 0.91, so 7× + 3× lies in -4.1…14.1). */
 const PHASE = `
 #define PHASE_LOW 5.0
@@ -297,10 +389,9 @@ const PHASE = `
  * to 1/3000 of a step.
  */
 export const PHASE_SHADER = `${PRECISION}${PHASE}varying vec2 v_p;
-${NOISE}
-void main() {
+${NOISE}${PHASE_AT}void main() {
   vec2 p = v_p;
-  float phase = noise(vec3(p * 1.9 + 20.0, 0.0)) * 7.0 + noise(vec3(p * 4.3 + 31.0, 2.0)) * 3.0;
+  float phase = phaseAt(p);
   float v = clamp((phase + PHASE_LOW) / PHASE_SPAN, 0.0, 1.0) * 255.0;
   float hi = floor(v);
   gl_FragColor = vec4(hi / 255.0, v - hi, 0.0, 1.0);
@@ -478,7 +569,7 @@ uniform vec4 u_whiten;
 uniform vec2 u_spill;
 ${ZERO_GLSL}
 ${NOISE}
-${SLOPED}${DEEP_WATER}${BENT}// The wave s behind its front: a few broad crests, each lower than the one before it.
+${SLOPED}${DEEP_WATER}${BENT}${TOUCHED}${CALM_WATER}// The wave s behind its front: a few broad crests, each lower than the one before it.
 float rings(float s) {
   return sin(s * 17.0 * u_ring.x) * exp(-2.6 * s * u_ring.y) * smoothstep(0.0, 0.16, s * u_ring.x);
 }
@@ -487,45 +578,24 @@ void main() {
   float r = length(p);
   float edge = 1.0 - smoothstep(1.0 - u_px * 1.5, 1.0, r);
   if (edge <= 0.0) discard;
+  // Behind the vortex: deep water, churning. (Where it is, not drawn to the middle as the rest of the disc: that stretched it.)
+  vec3 sea = vec3(0.0);
+  if (u_behind.x > 0.0) sea = deepWater(vec3(v_p, u_bent.x == 0.0 ? 0.0 : bentAt(r, u_bent)), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
+  // (All of it so: the calm surface under it, the dearest part, is not worked out.)
+  if (u_behind.x >= 1.0 && u_sheen.x <= 0.0 && u_veil.a <= 0.0) {
+    o = vec4(clamp(sea, 0.0, 1.0) * u_alpha * edge, u_alpha * edge);
+    return;
+  }
   float t = u_time;
 
   // Nothing flows: its waves stay in place and change through the noise's third axis, each place at its own moment (a slow, fixed
   // phase that varies over the surface), so it never sharpens and softens all at once (which made it breathe). Each layer is turned
   // to its own angle, so the noise's lattices never line up.
-  // Ripples from clicks: a ring of small waves runs out from each click, longer behind its front than ahead, and
-  // dies away in about two seconds. It is not drawn on its own: it moves the surface's own waves. It lifts and
-  // lowers them where it passes (so glints flare up where it meets a crest and go out in its troughs, and the
-  // ripples on the blue swell with it), and bends them a little, as light through moving water.
-  vec2 bend = vec2(0.0);
-  float crest = 0.0;
-  float swell = 0.0;
-  for (int i = 0; i < 4 + u_zero; i++) {
-    vec4 w = u_waves[i];
-    if (w.w <= 0.0) continue;
-    vec2 d = p - w.xy;
-    float dist = length(d);
-    vec2 dir = dist > 0.0001 ? d / dist : vec2(1.0, 0.0);
-    // Its own turbulence (each click another, from where it landed), growing as it spreads: the front wobbles
-    // round the ring, small eddies wrinkle it, and some arcs run stronger than others.
-    float seed = w.x * 13.1 + w.y * 7.7;
-    // (One noise written out, not four: each takes the compiler 30 to 60 ms.)
-    vec4 turb = vec4(0.0);
-    for (int j = 0; j < 4 + u_zero; j++) {
-      vec3 at = j == 0 ? vec3(dir * 1.2 + seed, w.z * 0.8) : j == 1 ? vec3(dir * 2.6 + seed + 4.0, w.z * 1.2) : j == 2 ? vec3(p * 9.0 + seed, w.z * 1.5) : vec3(dir * 2.2 + seed + 9.0, w.z * 0.6);
-      turb += noise(at) * vec4(j == 0, j == 1, j == 2, j == 3);
-    }
-    float wobble = turb.x - 0.5 + (turb.y - 0.5) * 0.25;
-    float eddy = turb.z - 0.5;
-    float x = dist - w.z * u_waveSpeed + (wobble * (0.06 + 0.75 * dist) + eddy * 0.09) * u_waveTurb;
-    float band = exp(-x * x / (x < 0.0 ? 0.03 : 0.004));
-    float arcs = mix(1.0, clamp(0.2 + 1.6 * turb.w, 0.0, 1.6), min(u_waveTurb, 1.0));
-    float fade = w.w * u_waveStrength * exp(-w.z * 1.4) * smoothstep(0.0, 0.08, w.z) * arcs;
-    float wave = sin(x * 6.2832 / u_waveLength) * band * fade;
-    // Bent outward, and a little sideways where it wobbles.
-    bend += (dir + vec2(-dir.y, dir.x) * wobble * u_waveTurb) * wave * 0.05;
-    crest += wave;
-    swell += band * fade;
-  }
+  float raised;
+  vec4 touch = touchedAt(p, raised);
+  vec2 bend = touch.xy;
+  float crest = touch.z;
+  float swell = touch.w;
   // How it tilts the water, its glints in rings with it.
   vec2 touched = bend * 70.0;
   // Each place's own moment in the shimmer (fixed: drawn once into u_phaseMap by PHASE_SHADER, as two bytes).
@@ -566,20 +636,7 @@ void main() {
 
   // The water, after the show (the owner's request, 2026-12-07): how it tilts here, from waves of three sizes and rings round the
   // middle, uneven, drifting; whatever touches it tilts it too.
-  // (Near the ring it curves away: its waves closer and closer there, seen from the side.)
-  float by = min(length(ps), 0.985);
-  vec2 bent = ps * mix(1.0, asin(by) / max(by, 0.001) + 0.35 * max(0.0, u_curve - 1.0) * by * by * by * by, min(1.0, u_curve));
-  vec2 g = touched;
-  float broad = 0.0;
-  for (int i = 0; i < 3 + u_zero; i++) {
-    float n = float(i);
-    float a = 0.6 + 2.2 * n;
-    mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a));
-    vec4 s = sloped(vec3(m * bent * u_water * (i == 0 ? 1.0 : i == 1 ? 2.3 : 5.1) + 9.0 * n, t * (0.07 + 0.05 * n) + 0.35 * phase + 3.0 * n));
-    g += (s.xy * m) * (i == 0 ? 0.55 : i == 1 ? 0.6 : 0.6 * u_small);
-    if (i == 0) broad = s.w;
-  }
-  g += outward * u_rings * (0.75 + 0.5 * broad) * cos(r * 6.2832 * u_ringCount + 5.0 * broad - t * u_drift) * smoothstep(0.02, 0.22, r);
+  vec2 g = touched + calmWater(ps, r, outward, t, phase).xy;
   // The light is behind its middle: it glints where the water is tilted just so, more and more from there. Flat in the middle, so big
   // there; further out only a wave's steep side does, a thin arc. Closing, it takes less.
   vec2 off = g - ps * 2.6 / (u_reach * (1.0 + u_gather.x) * (1.0 + 0.3 * u_curve * smoothstep(0.6, 1.0, r)));
@@ -660,13 +717,8 @@ void main() {
     }
   }
 
-  // Behind the vortex: deep water, churning.
-  if (u_behind.x > 0.0) {
-    // (Where it is, not drawn to the middle as the rest of the disc: that stretched it.)
-    vec3 sea = deepWater(vec3(v_p, u_bent.x == 0.0 ? 0.0 : bentAt(length(v_p), u_bent)), u_px, u_behindClock, u_froth.z, u_behind.y, u_behind.z, u_behind.w, u_over, mix(${BLUEST}, vec3(0.97, 0.99, 1.0), u_white));
-    // (From the ring inward, as its white goes.)
-    col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - length(v_p))));
-  }
+  // The deep water, from the ring inward, as its white goes.
+  if (u_behind.x > 0.0) col = mix(col, sea, smoothstep(0.0, 1.0, 1.7 * u_behind.x - 0.7 * (1.0 - length(v_p))));
 
   // Lightning: the surface catches the flash as water does. Its ripples light up, the ones facing the sky (the top)
   // and the bolt's side the most, with a faint sheen over the whole of it.

@@ -685,6 +685,13 @@ export type VortexFrame = {
   soon: boolean;
 };
 
+/** The first `count` puffs of a list put in order, the nearest to the eye first (from the gate's middle, m). */
+export function nearestFirst(places: Float32Array, count: number, [x, y, z]: readonly [number, number, number]) {
+  const all = places.slice(0, count * PUFF_FLOATS);
+  const off = Float32Array.from({ length: count }, (_, i) => Math.hypot(all[i * PUFF_FLOATS]! - x, all[i * PUFF_FLOATS + 1]! - y, all[i * PUFF_FLOATS + 2]! - z) - all[i * PUFF_FLOATS + 3]!);
+  Array.from(off.keys()).sort((a, b) => off[a]! - off[b]!).forEach((from, i) => places.set(all.subarray(from * PUFF_FLOATS, (from + 1) * PUFF_FLOATS), i * PUFF_FLOATS));
+}
+
 /** Its body and its puffs on the card, drawn by whoever sees them (its program in use, its eye set). */
 export class VortexBody {
   private body: Buffers;
@@ -719,8 +726,8 @@ export class VortexBody {
     gl.uniform1f(u.u_centre!, centre);
   }
 
-  /** The vortex of the opening `at`, `ms` into it, out so far (m); `white`: how white the disc is; `aside`: seen from all round, its spray with it. */
-  draw(program: Pick<Program, 'u'>, own: Own, centre: number, at: number, ms: number, reach: number, white: number, aside = false) {
+  /** The vortex of the opening `at`, `ms` into it, out so far (m); `white`: how white the disc is; `aside`: seen from all round, its spray with it, from `eye`. */
+  draw(program: Pick<Program, 'u'>, own: Own, centre: number, at: number, ms: number, reach: number, white: number, aside = false, eye?: readonly [number, number, number]) {
     const gl = this.gl;
     const { u } = program;
     const { shape: p, lean, seed } = own;
@@ -762,6 +769,8 @@ export class VortexBody {
     gl.uniform2f(u.u_tufts!, TUFTS * p.frayed * (1 - 0.6 * rough), (1.7 * Math.max(0, ms - WHEN.back)) / 1000);
     let count = placePuffs(this.puffs.all, { shape: p, lean }, ms, reach, this.places);
     count += placeBoils(own, ms, reach, HORIZON_RADIUS, this.places, count, aside);
+    // (The nearest first: they hide the others, which are then not worked out.)
+    if (eye) nearestFirst(this.places, count, [eye[0], eye[1] - centre, eye[2]]);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.placed);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.places, 0, count * PUFF_FLOATS);
     const layers = () => {

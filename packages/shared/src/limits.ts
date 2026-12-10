@@ -295,8 +295,8 @@ const BELTS = 12;
  * the world's mean (a gate at 74 °C on a world at 36 "needed none"), its stars' radiation, and its gas giant's belts where
  * there is no air to stop them, unless something shields it.
  */
-export function gateSurvival(env: Environment, system: Pick<StarSystem, 'planet' | 'stars' | 'layout' | 'giant'>): SurvivalProblem[] {
+export function gateSurvival(env: Environment, system: Pick<StarSystem, 'planet' | 'stars' | 'layout' | 'giant'> & { orbit?: Pick<StarSystem['orbit'], 'tilt'> }): SurvivalProblem[] {
   const cover = gateCover(env, system.planet);
   const belts = system.giant !== null && 1 / Math.sin(Math.min(Math.PI / 2, giantAngularRadius(system.giant))) < BELTS && cover.air < STOPS_XRAYS && cover.hidden !== 'rock';
-  return [...starDangers(system, cover).flatMap((d) => (d.shield ? [] : [d.danger])), ...(belts ? (['belts'] as const) : []), ...survival(env, system.planet.gravity, gateTemperature(env))];
+  return [...starDangers(system, cover).flatMap((d) => (d.shield ? [] : [d.danger])), ...(belts ? (['belts'] as const) : []), ...survival(env, system.planet.gravity, gateTemperature(env, system.orbit?.tilt))];
 }

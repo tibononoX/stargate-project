@@ -215,6 +215,15 @@ function groundLight(o: Optics, env: Environment, altitude: number): V3 {
   return map3((c) => direct[c] * (1 - cover) + sky[c] * (1 - 0.5 * cover) + diffuse * (0.85 * through[c] / Math.max(1e-6, lum3(through)) * 0.5 + 0.5));
 }
 
+/** How bright a world's air is as the eye sees it by day: what its light is multiplied by (`skyLook`'s `tone`), for its air seen from anywhere (the 3D world's, from space). */
+export const skyExposure = (env: Environment) => EXPOSURE * clamp(Math.pow(EARTH_NOON_SKY / Math.max(1e-9, noonSky(optics(env.atmosphere), env)), 0.8), 0.3, 200);
+/** The sun's light on level ground and the sky's, as a share of that world's noon, each colour by itself: not as an eye used to it sees it. */
+export function plainLight(env: Environment, altitude: number): V3 {
+  const o = optics(env.atmosphere);
+  const [lit, noon] = [groundLight(o, env, altitude), lum(groundLight(o, env, 60))];
+  return map3((c) => (lit[c] / Math.max(1e-9, noon)) * (lum(EARTH_NOON_LIGHT) / EARTH_NOON_LIGHT[c]));
+}
+
 const EARTH: Environment = {
   biome: 'plains',
   detail: 0.5,

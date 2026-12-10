@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { Section } from '../../features/Section.tsx';
+import { HelpTip } from '../../features/HelpTip.tsx';
 import { MANNERS, STAND_DEFAULTS, shortBy, stoodAs } from '../../lib/character/anim/holds.ts';
 import { GAITS, STYLE, STYLE_DEFAULTS, TRAITS, TRAITS_DEFAULTS, type Style, type Styles, type Traits } from '../../lib/character/anim/style.ts';
 
@@ -92,8 +93,8 @@ export function AnimationSliders({ value, onChange }: { value: Animation; onChan
     <>
       <label>
         <input type="checkbox" checked={value.place} onChange={(e) => onChange({ ...value, place: e.target.checked })} /> Move in place
+        <HelpTip label="Move in place">Steer him as usual; let go, and he goes on that way at this speed (0: he stops).</HelpTip>
       </label>
-      {value.place && <p>Steer him as usual; let go, and he goes on that way at this speed (0: he stops).</p>}
       {value.place && slider('Speed in place', value.speed, 0, FASTEST, 0.1, ' m/s', (speed) => onChange({ ...value, speed }))}
       {slider('Slow motion', value.slow, 0.1, 1, 0.05, ' ×', (slow) => onChange({ ...value, slow }))}
       {LIKE.map(({ key, label, about, min, max, step, unit }) => slider(label, value.traits[key], min, max, step, unit, (v) => onChange({ ...value, traits: { ...value.traits, [key]: v } }), about))}

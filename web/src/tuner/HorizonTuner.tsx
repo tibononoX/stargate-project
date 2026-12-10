@@ -3,7 +3,7 @@
 // each thing happens as keys to drag (SoundTimeline.tsx, the owner's request, 2026-12-07); the opening's
 // sliders, folded by phase, each as it looks and as it behaves (the owner's request), each phase played alone if wanted; folded away, a slider or a colour for each setting of the calm surface
 // (lib/eventHorizon.ts), and the rest: where the gate stands, its size. The values are kept in this browser and can be copied
-// out, to become the defaults. "In 3D" (?3d): the same wormhole, the same sliders, on our gate in the free camera's world, seen from any side (camera/Kawoosh.tsx).
+// out, to become the defaults. "In 3D" (?3d): the same wormhole, the same sliders, on our gate, seen from any side, before a plain background by day or by night (camera/Kawoosh.tsx).
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EventHorizon, OPEN, horizonResolution, type HorizonHandle } from '../features/gate/EventHorizon.tsx';
 import { GateArt } from '../features/gate/GateArt.tsx';
@@ -293,9 +293,9 @@ export function Tuner() {
   }, []);
   const shownSize = Math.min(size, room);
   const [backdrop, setBackdrop] = useState('Studio');
-  // In 3D, its own: in the forest, its gate in the ground, to begin with.
+  // In 3D, its own: its gate in the ground, in daylight, to begin with.
   const [place3d, setPlace3d] = useState('In the ground');
-  const [behind, setBehind] = useState(compare ? 'Dark' : 'The forest');
+  const [behind, setBehind] = useState(compare ? 'Dark' : 'Sky');
   const [resolution, setResolution] = useState(0);
   const horizon = useRef<HorizonHandle>(null);
   const [copied, setCopied] = useState('');
@@ -501,7 +501,7 @@ export function Tuner() {
             <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
             Sound
           </label>
-          <label style={{ display: 'flex', gap: 6 }} title="The same wormhole and the same sliders, on our gate in the 3D world: drag to turn round it, the wheel to come nearer">
+          <label style={{ display: 'flex', gap: 6 }} title="The same wormhole and the same sliders, on our gate in 3D: drag to turn round it, the wheel to come nearer">
             <input type="checkbox" checked={solid} onChange={(e) => setSolid(e.target.checked)} />
             In 3D
           </label>
@@ -512,8 +512,7 @@ export function Tuner() {
               onChange={(e) => {
                 setCompare(e.target.checked);
                 setSolid(true);
-                // (The forest five times over is a lot for the graphics card; it can be picked again.)
-                setBehind(e.target.checked ? 'Dark' : 'The forest');
+                setBehind(e.target.checked ? 'Dark' : 'Sky');
               }}
             />
             Spikes side by side

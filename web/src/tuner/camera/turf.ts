@@ -2,18 +2,35 @@
 // wider the farther, bending in the wind and under whoever walks there. As land.ts has its woods. In metres.
 import { seededRandom } from '@stargate/shared';
 import { isSeen, type Plane } from './cull.ts';
-import { groundAt } from './land.ts';
+import { HERE_GLSL } from './globeGlsl.ts';
+import { groundAt, WOODS, WOODS_COVER } from './land.ts';
 
 export const TURF_GLSL = `
 uint mix_(int x, int y, int n) { uint h = (uint(x) * 374761393u) ^ (uint(y) * 668265263u) ^ (uint(n) * 1274126177u); h = (h ^ (h >> 13)) * 1103515245u; return h ^ (h >> 16); }
 float one(ivec2 i, int n) { return float(mix_(i.x, i.y, n)) / 4294967296.0; }
 float same(vec2 p, int n) {
-  ivec2 i = ivec2(floor(p));
-  vec2 f = fract(p);
+  // (One floor for the cell and the place in it: globeGlsl.ts same3.)
+  vec2 cell = floor(p);
+  ivec2 i = ivec2(cell);
+  vec2 f = p - cell;
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(one(i, n), one(i + ivec2(1, 0), n), f.x), mix(one(i + ivec2(0, 1), n), one(i + ivec2(1, 1), n), f.x), f.y);
 }
-float woodAt(vec2 p) { return smoothstep(24.0, 62.0, length(p - vec2(0.0, 4.0))) * smoothstep(0.3, 0.52, same(p / 38.0, 5) * 0.75 + same(p / 15.0, 6) * 0.25); }
+// The woods, one pattern from space to the gate (the owner, 2026-12-10: the levels' seams; before, the near land's groves, the far land's broad woods
+// and the planet's were three patterns, swapped one for the next as one came down): wooded country over some hundreds of metres (broadAt: woods
+// where it is over 0.4, as the far land had them), groves and glades in it (38 and 15 m, as the near land had them), each lost, as it grows too small
+// to see, into how much of the land it covers (WOODS_COVER, measured). px: a pixel's width there, m; soft: how gradual a wood's edge is. land.ts
+// wood: the same, nothing lost.
+float fades(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
+float broadAt(vec2 p, float px) { return mix(same(p / 420.0, 90), 0.5, fades(px, 420.0)) * 0.6 + mix(same(p / 150.0 + 9.0, 91), 0.5, fades(px, 150.0)) * 0.4; }
+float woodsAt(vec2 p, float px, float soft) {
+  float t = ${WOODS.at.toFixed(2)} - ${WOODS.steep.toFixed(1)} * (broadAt(p, px) - ${WOODS.over.toFixed(2)});
+  float close = same(p / 38.0, 5) * 0.75 + mix(same(p / 15.0, 6), 0.5, fades(px, 15.0)) * 0.25;
+  float share = mix(smoothstep(t - soft, t + soft, close), 1.0 - smoothstep(${WOODS_COVER[0]}, ${WOODS_COVER[1]}, t), fades(px, 38.0));
+  // (Its country lost too, from very high: the share of all of it.)
+  return mix(share, ${WOODS.mean.toFixed(2)}, fades(px, 420.0));
+}
+float woodAt(vec2 p) { return smoothstep(24.0, 62.0, length(p - vec2(0.0, 4.0))) * woodsAt(p, 0.0, ${WOODS.soft}); }
 // How much grass grows there, how much of it is a wood's floor, how tall the grass is, how dry.
 vec4 turfAt(vec2 p) {
   float off = length(p - vec2(0.0, 4.0));
@@ -32,38 +49,45 @@ vec3 grassAt(vec3 grass, float dry) { return grass * mix(vec3(0.78, 0.93, 0.8), 
 
 /** A patch's side, m: two of the ground's triangles' (land.ts). */
 export const PATCH = 4;
-/** How far blades are drawn, m. */
-const REACH = 56;
+/** How far blades are drawn patch by patch, m, at most: farther, the far rings (`ringOf`) (detail.ts `grass`: never under `BANDS`' third and its patch). */
+export const REACH = 56;
 const TUFTS = 24 * PATCH * PATCH;
 const BLADES = 4;
 /** How much of the grass is there so far off (as the shader has it). */
 const share = (off: number) => Math.max(0.1, Math.min(1, 1.25 - off / 22) * 0.9 + 0.1);
 
-/** `round`: GLSL that has `round_` (glTrial.ts). */
-export const grassVs = (round: string) => `
+/** `round`: GLSL that has `round_` (glTrial.ts); null: only where it is. */
+export const grassVs = (round: string | null) => `
 // A corner of a blade: its tuft's place in the patch, its own turn; its side, how far up it, how late it thins out, its chance.
 layout(location = 0) in vec3 a_root;
 layout(location = 1) in vec4 a_blade;
 layout(location = 2) in vec2 a_patch;
 layout(location = 3) in vec4 a_h0;
 layout(location = 4) in vec4 a_h1;
-layout(location = 5) in float a_h2;
+// (The ninth height; how much wider its blades are: 1 near, more in the far rings.)
+layout(location = 5) in vec2 a_h2;
 uniform vec3 u_grass;
 uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
 uniform vec4 u_wind;
+// How far blades are drawn, m (detail.ts grass).
+uniform float u_grassReach;
+${HERE_GLSL}
 out vec3 v_at;
 out vec3 v_out;
 out vec3 v_color;
 out float v_thin;
 ${TURF_GLSL}
-${round}
+${round ?? ''}
 void main() {
+  // (A far ring's tufts are all one tuft of the mesh: each its own chance and turn, by where it is.)
+  float far_ = step(1.01, a_h2.y);
+  float w_ = mix(a_blade.w, fract(a_blade.w + one(ivec2(floor(a_patch * 3.0)), 77)), far_);
   // (The ground under it, as its triangles lie.)
   vec2 g = a_root.xy / 2.0;
   ivec2 c = ivec2(min(floor(g), 1.0));
   vec2 f = g - vec2(c);
-  float h[9] = float[9](a_h0.x, a_h0.y, a_h0.z, a_h0.w, a_h1.x, a_h1.y, a_h1.z, a_h1.w, a_h2);
+  float h[9] = float[9](a_h0.x, a_h0.y, a_h0.z, a_h0.w, a_h1.x, a_h1.y, a_h1.z, a_h1.w, a_h2.x);
   int k = c.y * 3 + c.x;
   float right = h[k + 1];
   float down = h[k + 3];
@@ -73,15 +97,16 @@ void main() {
   vec4 turf = turfAt(p);
   float off = length(vec3(p.x, y, p.y) - u_eyeAt);
   float there = clamp(min(1.0, 1.25 - off / 22.0) * 0.9 + 0.1, 0.1, 1.0);
-  float shown = smoothstep(0.0, 0.12, there * 1.12 - a_blade.z) * (1.0 - smoothstep(${REACH - 16}.0, ${REACH - 3}.0, off)) * smoothstep(0.0, 0.25, turf.x * 1.2 - 0.12 - 0.85 * a_blade.w);
-  float tall = (0.09 + 0.25 * turf.z) * (0.65 + 0.7 * fract(a_blade.w * 7.3)) * shown;
-  float wide = (0.011 + 0.007 * fract(a_blade.w * 3.1)) / sqrt(there) * min(1.0, shown * 2.0);
-  vec2 to = vec2(cos(a_root.z), sin(a_root.z));
+  // (As much grass as the gate's climate grows so high: land.ts grassyAt.)
+  float shown = smoothstep(0.0, 0.12, there * 1.12 - a_blade.z) * (1.0 - smoothstep(u_grassReach - 16.0, u_grassReach - 3.0, off)) * smoothstep(0.0, 0.25, turf.x * grassyHere(y) * 1.2 - 0.12 - 0.85 * w_);
+  float tall = (0.09 + 0.25 * turf.z) * (0.65 + 0.7 * fract(w_ * 7.3)) * shown;
+  float wide = (0.011 + 0.007 * fract(w_ * 3.1)) / sqrt(there) * min(1.0, shown * 2.0) * a_h2.y;
+  vec2 to = vec2(cos(a_root.z + 6.283 * w_ * far_), sin(a_root.z + 6.283 * w_ * far_));
   float up = a_blade.y;
   // (Gusts cross it: quick to bend, slow to let go.)
   float front = fract(dot(p, u_wind.xy) * 0.045 - u_wind.w * 0.16 + 0.35 * same(p / 9.0, 36));
   float gust = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
-  vec2 lean = to * (0.25 + 0.5 * fract(a_blade.w * 11.7)) + u_wind.xy * u_wind.z * (0.25 + gust + 0.08 * sin(u_wind.w * 5.0 + a_blade.w * 40.0));
+  vec2 lean = to * (0.25 + 0.5 * fract(w_ * 11.7)) + u_wind.xy * u_wind.z * (0.25 + gust + 0.08 * sin(u_wind.w * 5.0 + w_ * 40.0));
   // (Trodden down where someone stands.)
   vec2 from = p - u_whoAt.xz;
   float near = (1.0 - smoothstep(0.12, 0.5, length(from))) * step(abs(y - u_whoAt.y), 0.4);
@@ -89,14 +114,14 @@ void main() {
   float bend = up * up * tall;
   v_at = vec3(p.x, y - 0.01, p.y) + vec3(-to.y, 0.0, to.x) * a_blade.x * wide * (1.0 - up * 0.45) + vec3(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
   v_out = normalize(n + 0.25 * vec3(to.x, 0.0, to.y));
-  vec3 own = grassAt(u_grass, turf.w + 0.5 * (fract(a_blade.w * 5.7) - 0.5));
+  vec3 own = grassAt(u_grass, turf.w + 0.5 * (fract(w_ * 5.7) - 0.5));
   v_color = own * mix(0.74, 1.26, up);
   // (Afar, as the ground under it.)
-  v_color = mix(v_color, grassAt(u_grass, turf.w), smoothstep(20.0, ${REACH - 6}.0, off) * 0.8);
+  v_color = mix(v_color, grassAt(u_grass, turf.w), smoothstep(20.0, u_grassReach - 6.0, off) * 0.8);
   v_thin = up;
-  round_(v_at);
+${round === null ? '' : `  round_(v_at);
   // (Blades stand: they turn a side to the gate.)
-  gateOn(v_at, normalize(v_out - 0.5 * vec3(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), v_blue, v_orange);
+  gateOn(v_at, normalize(v_out - 0.5 * vec3(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), v_blue, v_orange);`}
   gl_Position = u_see * vec4(v_at, 1.0);
 }`;
 
@@ -116,15 +141,31 @@ function blades(fine: boolean): Float32Array {
   return new Float32Array(out);
 }
 
-/** From near to far: how far each goes, m; whether its blades bend. */
+/** From near to far: how far each goes, m (the last as far as they are drawn: `reach`); whether its blades bend. */
 const BANDS = [{ to: 11, fine: true }, { to: 20, fine: false }, { to: 32, fine: false }, { to: REACH, fine: false }] as const;
-const INSTANCE = 11;
+const bandTo = (i: number, reach: number) => (i === BANDS.length - 1 ? Math.max(BANDS[i - 1]!.to + PATCH, reach) : BANDS[i]!.to);
+const INSTANCE = 12;
+/**
+ * Past the near grass (`REACH`), rings each twice as far out as the last, of cells twice as big (the owner, 2026-12-10: grass to 1 km): so many tufts a
+ * cell, each where it is on the ground (`groundAt`), its blades wider by how much farther it is, as many cells to a ring, the same cost each. A cell's
+ * tufts made once, a few cells a beat; a ring sent to the graphics card only as its cells change.
+ */
+const FAR_TUFTS = 40;
+export const ringOf = (r: number) => ({ inner: REACH * 2 ** r, outer: REACH * 2 ** (r + 1), cell: 2 * PATCH * 2 ** r, wider: 1.5 * 2 ** r });
+/** Cells made a beat, at most, ms. */
+const FAR_MS = 3;
 
 export class Turf {
   private gl: WebGL2RenderingContext;
   private bands: { vao: WebGLVertexArrayObject; places: WebGLBuffer; corners: number; count: number }[];
   private patches = new Map<string, Float32Array>();
   private scratch = new Float32Array(INSTANCE * (2 * Math.ceil(REACH / PATCH) + 2) ** 2);
+  /** How far they were drawn at the last `prepare`, m. */
+  private reach = REACH;
+  /** The far rings (`ringOf`): each its own instances; the cells' tufts made; which tuft of the plain mesh stands for them, its corners. */
+  private rings: { vao: WebGLVertexArrayObject; places: WebGLBuffer; count: number; stamp: string }[] = [];
+  private cells = new Map<string, Float32Array>();
+  private tuft = { first: 0, corners: 0, root: [0, 0] as [number, number], mesh: null as WebGLBuffer | null };
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
@@ -133,6 +174,12 @@ export class Turf {
       const data = blades(fine);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      // (A far tuft: the first of the plain mesh within its first ground cell, 2 m: its heights all its own.)
+      if (!fine) {
+        const each = data.length / 7 / TUFTS;
+        const t = Array.from({ length: TUFTS }, (_, k) => k).find((k) => data[k * each * 7]! < 1.8 && data[k * each * 7 + 1]! < 1.8 && data[k * each * 7]! > 0.2 && data[k * each * 7 + 1]! > 0.2) ?? 0;
+        this.tuft = { first: t * each, corners: each, root: [data[t * each * 7]!, data[t * each * 7 + 1]!], mesh: buffer };
+      }
       return { buffer, corners: data.length / 7 };
     });
     this.bands = BANDS.map(({ fine }, i) => {
@@ -146,7 +193,7 @@ export class Turf {
         gl.vertexAttribPointer(at, n, gl.FLOAT, false, 28, from * 4);
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, places);
-      for (const [at, n, from] of [[2, 2, 0], [3, 4, 2], [4, 4, 6], [5, 1, 10]] as const) {
+      for (const [at, n, from] of [[2, 2, 0], [3, 4, 2], [4, 4, 6], [5, 2, 10]] as const) {
         gl.enableVertexAttribArray(at);
         gl.vertexAttribPointer(at, n, gl.FLOAT, false, INSTANCE * 4, from * 4);
         gl.vertexAttribDivisor(at, 1);
@@ -165,25 +212,105 @@ export class Turf {
     if (!p) {
       if (this.patches.size > 4000) this.patches.clear();
       const [x, z] = [i * PATCH, j * PATCH];
-      p = new Float32Array([x, z, ...Array.from({ length: 9 }, (_, k) => groundAt(x + 2 * (k % 3), z + 2 * Math.floor(k / 3)))]);
+      p = new Float32Array([x, z, ...Array.from({ length: 9 }, (_, k) => groundAt(x + 2 * (k % 3), z + 2 * Math.floor(k / 3))), 1]);
       this.patches.set(key, p);
     }
     return p;
   }
 
-  /** The patches the eye sees, by band; `planes`: its sides. */
-  prepare(eye: { x: number; y: number; z: number }, planes: readonly Plane[]) {
+  /** A far ring's cell: its tufts, as instances (where the tuft's root lands, its heights all the ground's there, how much wider). */
+  private cell(r: number, i: number, j: number): Float32Array {
+    const key = `${r}:${i}:${j}`;
+    let c = this.cells.get(key);
+    if (c) return c;
+    const { cell, wider } = ringOf(r);
+    const random = seededRandom(Math.abs(Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(r + 1, 83492791)) % 2147483647, 4);
+    c = new Float32Array(FAR_TUFTS * INSTANCE);
+    const [rx, rz] = this.tuft.root;
+    for (let t = 0; t < FAR_TUFTS; t++) {
+      const [x, z] = [(i + random()) * cell, (j + random()) * cell];
+      const y = groundAt(x, z);
+      c.set([x - rx, z - rz, y, y, y, y, y, y, y, y, y, wider * (0.8 + 0.4 * random())], t * INSTANCE);
+    }
+    this.cells.set(key, c);
+    return c;
+  }
+
+  /** The far rings round the eye, as far as `reach`: their cells made, a few a beat, the nearest first; each ring sent again as its cells change. */
+  private prepareFar(eye: { x: number; z: number }, reach: number, on: boolean) {
     const gl = this.gl;
+    const until = performance.now() + FAR_MS;
+    for (let r = 0; ; r++) {
+      const ring = ringOf(r);
+      const shown = on && ring.inner < reach;
+      if (!shown && r >= this.rings.length) break;
+      if (r >= this.rings.length) {
+        const vao = gl.createVertexArray()!;
+        const places = gl.createBuffer()!;
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.tuft.mesh);
+        for (const [at, n, from] of [[0, 3, 0], [1, 4, 3]] as const) {
+          gl.enableVertexAttribArray(at);
+          gl.vertexAttribPointer(at, n, gl.FLOAT, false, 28, from * 4);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, places);
+        for (const [at, n, from] of [[2, 2, 0], [3, 4, 2], [4, 4, 6], [5, 2, 10]] as const) {
+          gl.enableVertexAttribArray(at);
+          gl.vertexAttribPointer(at, n, gl.FLOAT, false, INSTANCE * 4, from * 4);
+          gl.vertexAttribDivisor(at, 1);
+        }
+        gl.bindVertexArray(null);
+        this.rings.push({ vao, places, count: 0, stamp: '' });
+      }
+      const held = this.rings[r]!;
+      if (!shown) {
+        held.count = 0;
+        held.stamp = '';
+        continue;
+      }
+      const outer = Math.min(ring.outer, reach);
+      const wanted: [number, number, number][] = [];
+      for (let i = Math.floor((eye.x - outer) / ring.cell); i <= (eye.x + outer) / ring.cell; i++)
+        for (let j = Math.floor((eye.z - outer) / ring.cell); j <= (eye.z + outer) / ring.cell; j++) {
+          const off = Math.hypot((i + 0.5) * ring.cell - eye.x, (j + 0.5) * ring.cell - eye.z);
+          // (Its cells' middles within the ring, or the ring's edge within them.)
+          if (off + ring.cell * 0.71 >= ring.inner && off - ring.cell * 0.71 <= outer) wanted.push([i, j, off]);
+        }
+      wanted.sort((a, b) => a[2] - b[2]);
+      const made = wanted.filter(([i, j]) => this.cells.has(`${r}:${i}:${j}`) || performance.now() < until).map(([i, j]) => this.cell(r, i, j));
+      const stamp = `${Math.floor(eye.x / ring.cell)},${Math.floor(eye.z / ring.cell)},${made.length},${outer}`;
+      if (stamp === held.stamp) continue;
+      held.stamp = stamp;
+      const all = new Float32Array(made.length * FAR_TUFTS * INSTANCE);
+      made.forEach((c, k) => all.set(c, k * FAR_TUFTS * INSTANCE));
+      gl.bindBuffer(gl.ARRAY_BUFFER, held.places);
+      gl.bufferData(gl.ARRAY_BUFFER, all, gl.DYNAMIC_DRAW);
+      held.count = made.length * FAR_TUFTS;
+    }
+    // (Let go once too many: those far behind are made again if one comes back.)
+    if (this.cells.size > 40_000) this.cells.clear();
+  }
+
+  /** The patches the eye sees, by band; `planes`: its sides. */
+  prepare(eye: { x: number; y: number; z: number }, planes: readonly Plane[], reach = REACH) {
+    const gl = this.gl;
+    this.reach = reach;
     const lists: Float32Array[][] = BANDS.map(() => []);
     const high = eye.y - groundAt(eye.x, eye.z);
-    if (high < REACH)
-      for (let i = Math.floor((eye.x - REACH) / PATCH); i <= (eye.x + REACH) / PATCH; i++)
-        for (let j = Math.floor((eye.z - REACH) / PATCH); j <= (eye.z + REACH) / PATCH; j++) {
+    // (Room for every patch so far round: grown as it is set farther.)
+    // (Patch by patch to `REACH` at most; past it, the far rings.)
+    const near = Math.min(reach, REACH);
+    const room = INSTANCE * (2 * Math.ceil(near / PATCH) + 2) ** 2;
+    if (this.scratch.length < room) this.scratch = new Float32Array(room);
+    this.prepareFar(eye, reach, high < reach && reach > REACH);
+    if (high < reach)
+      for (let i = Math.floor((eye.x - near) / PATCH); i <= (eye.x + near) / PATCH; i++)
+        for (let j = Math.floor((eye.z - near) / PATCH); j <= (eye.z + near) / PATCH; j++) {
           const [dx, dz] = [(i + 0.5) * PATCH - eye.x, (j + 0.5) * PATCH - eye.z];
           const off = Math.hypot(dx, dz);
-          if (off > REACH) continue;
+          if (off > near) continue;
           const p = this.patch(i, j);
-          if (isSeen(planes, (i + 0.5) * PATCH, p[6]!, (j + 0.5) * PATCH, 4.2)) lists[BANDS.findIndex((b) => off - 0.7 * PATCH <= b.to)]?.push(p);
+          if (isSeen(planes, (i + 0.5) * PATCH, p[6]!, (j + 0.5) * PATCH, 4.2)) lists[BANDS.findIndex((_, b) => off - 0.7 * PATCH <= bandTo(b, near))]?.push(p);
         }
     this.bands.forEach((b, k) => {
       b.count = lists[k]!.length;
@@ -198,9 +325,15 @@ export class Turf {
   /** `within`, `beyond`: only the bands that have some so near, or farther, m. */
   draw(within = Infinity, beyond = 0) {
     this.bands.forEach((b, i) => {
-      if (b.count === 0 || (i && BANDS[i - 1]!.to > within) || BANDS[i]!.to + PATCH < beyond) return;
+      if (b.count === 0 || (i && BANDS[i - 1]!.to > within) || bandTo(i, Math.min(this.reach, REACH)) + PATCH < beyond) return;
       this.gl.bindVertexArray(b.vao);
       this.gl.drawArraysInstanced(this.gl.TRIANGLES, 0, b.corners, b.count);
+    });
+    this.rings.forEach((ring, r) => {
+      const { inner, outer, cell } = ringOf(r);
+      if (ring.count === 0 || inner - cell > within || Math.min(outer, this.reach) + cell < beyond) return;
+      this.gl.bindVertexArray(ring.vao);
+      this.gl.drawArraysInstanced(this.gl.TRIANGLES, this.tuft.first, this.tuft.corners, ring.count);
     });
   }
 }

@@ -1,0 +1,118 @@
+# Legacy app (`legacy/`)
+
+Everything below describes the old app. Its paths are relative to `legacy/` (for example `backend/` is `legacy/backend/`).
+Originally started from the Wild Code School "template-fullstack" (React/Vite + Express/MySQL); template leftovers are
+still around (see "Dead / leftover").
+
+## Layout
+
+```
+/                 root package.json: concurrently runs front+back (`npm run dev`), husky (pre-commit lint disabled)
+Dockerfile        node:16, pnpm; builds frontend, copies frontend/src/assets -> frontend/dist/src/assets, runs backend/index.js
+captain-definition  CapRover -> Dockerfile
+backend/          Express + socket.io + mysql2 (CommonJS)
+frontend/         React 18 + Vite 2 + SCSS + socket.io-client + axios (ESM, aliases @assets @components @pages @services @styles @contexts)
+```
+
+Single process in prod: Express serves `frontend/dist` statically, `/api/*` REST, `/public`, SPA fallback `*`,
+and socket.io on the same HTTP server (`backend/index.js`).
+
+## Backend
+
+- `src/app.js` cors (FRONTEND_URL comma list, credentials) + cookie-parser + json + static + `/api` router.
+- MVC: `routes/` -> `controllers/` (static class methods) -> `models/` (`*Manager extends AbstractManager`,
+  auto-loaded by `models/index.js` into a Proxy keyed by `Manager.table`; same auto-load for controllers).
+- REST (`/api`):
+  - `POST /users` register (only creates the user row), `POST /users/login`, `GET /users/logout`,
+    `GET /users/refreshToken` (re-signs JWT from cookie, returns user incl. `planetId`, `current_location_id`),
+    `GET /users` + `GET/DELETE /users/:id` (admin), `PUT /users/:id` (logged in; only updates `current_location_id`),
+    `GET /users/userNumber`.
+  - `GET /planets`, `GET /planets/:id`, `POST /planets` (no auth).
+  - `GET /glyphs`, `GET /glyphs/:id` (frontend doesn't use these; it has its own `services/gateSymbols.js`).
+- Auth: JWT in httpOnly cookie `accessToken` (argon2 passwords). Role enum in DB is `"Admin" | "User"`.
+- DB schema: `database.sql` (user, glyph, planet), seeds `planets.sql`, `glyphs.sql`.
+  `planet`: seed, frontColor/midColor/skyColor (CSS gradients), planetName, gateAddress (6 letters), poo (FK glyph.id),
+  dialMode `EARTH|DHD`, userId. API returns `pooLetter` (join on glyph).
+  `migrate.js` actually loads `serverdb.sql` (gitignored), not the three files.
+- `src/networking/` — all real-time state is **in memory** (lost on restart, single instance only):
+  - `main.js` wires every socket event.
+  - `userHandler.js` `users[]` = `{ id: socket.id, username, currentPlanet, hosting? }`; join/leave planet, disconnect, host handover.
+  - `hostingHandler.js` "host" model: first client on a planet is its host; a later client joining with
+    `initial=true` triggers `getGateState` to the host, host replies `sendGateStatus` -> server relays `newGateState`
+    (the host's whole reducer state) to the newcomer.
+  - `gateSync.js` `busyGates[] = { outbound, inbound, chevLocked, state: dialing|locked|open }`, `blockedGates[]`
+    (planet names with iris closed). Relays dialing events between the two planet rooms.
+  - `chat.js` `messages[]` (max 1500), every new message re-broadcasts the **whole array** (`updateChat`).
+- Socket rooms are keyed by **planetName** (not id).
+
+## Frontend
+
+- `App.jsx`: fetches `/planets` (addressList), `refreshToken`, opens the socket; `UserContext` =
+  { audioVolume, notifAudio, guestName, userData, socket, windowWidth, ... }. Routes: `/` & `*` -> StargatePage, `/login`, `/logout`, `/signup`.
+- `pages/StargatePage.jsx`: current planet state (`PlanetContext` = { currentPlanet, setCurrentPlanet, hosting }),
+  joinServer/join planet, user list, panel open states, volume slider; renders PlanetBackground, Stargate, Menu.
+- `components/stargate/Stargate.jsx` (~940 lines) — **the dial state machine**: `useReducer` with ~25 flags
+  (inputAddress, chevrons[8], rollData, ringPosition, isRolling, locking, lockChev, destLock, ready, opening, isOpen,
+  closing, offworld, offworldIncoming, destinationInfo, irisOpen, ...), async sequences built from `await timeout(ms)`.
+  - Input flow: DHD click -> `inputAddress` -> effect -> `handleInput` (EARTH: ring roll + chevron lock anim; DHD: instant)
+    -> `handleDestOffworld` (substring-matches typed letters against other planets' `gateAddress`, emits `offworldChev`)
+    -> 7th symbol sets `pooActive` -> `checkMatching` (poo must equal current planet's poo, dest must not be busy)
+    -> `lockDest` -> red button `openSequence` -> wormhole click `checkGateBlocked` -> `travelGate`
+    (PUT user location if logged in, `leave planet`, `setCurrentPlanet(destination)`).
+  - Timers: 15 s locked-but-not-opened auto reset, 15.8 s offworld timeout, 30 s idle-input timeout, 38 min wormhole auto-close.
+- `components/stargate/Dhd.jsx`: DHD buttons (glyph letters rendered with the `sg1Glyph` font), red button submit logic,
+  iris button (Earth only, logged-in only), highlights next symbol of `selectedAddress` from the address book.
+- `components/graphics/Stargate/`: `SG1Render.jsx` composes one 800×800 SVG: `SvgDef` (125 gradient defs, 1.3k lines),
+  `GateBg`, `Ring` (rotating symbol ring, 1.8k lines, CSS transition duration = roll timing), `GateFrame`
+  (**13.7k lines / 2.3k paths** Inkscape export, includes `LockChev`), `Chevrons.jsx` (ChevOne..ChevEight are the
+  same shape copy-pasted with different rotate()/gradient ids; ChevNine = top lock chevron), `Wormhole`, `Iris`.
+- `services/`: `dial.js` (`rollCalc`: timing = VITE_GATE_ROLL_SPEED × symbols travelled, 360/39 ≈ 9.23° per symbol;
+  `handleChev` sets chevrons array + sound), `audio.js` (big switch type -> `new Audio(url).play()`), `gateSymbols.js`
+  (40 symbols: id, letter, label, ring position; id 1 "A" = Earth poo, id 40 "n" = Abydos poo, both share position 0).
+- `components/graphics/planets/PlanetBackground.jsx`: seeded LCG -> clip-path polygons for 3 gradient layers (not on Earth).
+- `Menu.jsx` (nav + panels), `AddressBook.jsx` (filters one-way / unreachable), `Chat.jsx` (Global + per-planet channel), `UserList.jsx`.
+- Pages `Login`, `Logout` (both recreate the socket), `Signup` (register user, then `POST /planets`, emit `newPlanetRegistered`, login).
+- Asset URLs are built as `${VITE_FRONTEND_SRC_URL}/assets/...` (and a few `./src/assets/...`), which is why the
+  Dockerfile copies `src/assets` into `dist/src`. Assets ≈ 25 MB (mostly .wav).
+
+## Env
+
+- backend `.env`: APP_PORT, FRONTEND_URL, DB_HOST/USER/PASSWORD/NAME, ACCESS_JWT_SECRET/EXPIRESIN/SECURE/COOKIE_MAXAGE/SAMESITE (SAMESITE unused).
+- frontend `.env`: VITE_BACKEND_URL (`.../api`), VITE_BACKEND (socket), VITE_FRONTEND_SRC_URL, VITE_GATE_ROLL_SPEED.
+- Dockerfile passes all of them as build ARGs (secrets baked into image layers).
+
+## Known bugs / smells (refactor candidates)
+
+Backend
+- `busyGates.splice(findIndex(...), 1)` everywhere without checking `-1` -> removes the last link (closeGate, offworldFail, disconnect).
+- `gateAutoReset`: `if (!gates)` tests the index (0 is falsy, -1 truthy) — inverted logic.
+- `handleIrisState`: `blockedGates.pop(planetName)` pops the last entry, not that planet.
+- `joinServer`: `users.splice(indexOfUser)` with no count deletes every following user.
+- `UserController.read` sends 404 without `return` (double send); `delete` has `.sned` typo.
+- Socket events trust the client completely (any client can open/close/iris any planet, chat username is client-provided;
+  admin colour is decided by username === "Tibuntu" on the client).
+- `POST /planets` unauthenticated and inserts `req.body` with `SET ?` (any column). Registration is 2 non-transactional requests.
+- `PUT /users/:id` has no "is it me" check. Login leaks email existence (404 vs 403). Errors return raw `err`.
+- Role checks mix `"Admin"` (DB) with template's `"ADMIN"/"SUPER_ADMIN"` (dead `isUserAllowedTo*`).
+- `FRONTEND_URL.split(",") ?? default` crashes if unset (`??` never applies).
+- `database.sql` (public repo) contains the owner's real email + argon2 hash.
+
+Frontend
+- `App.jsx` imports `"socket.io-client  "` (trailing spaces). Resize listeners removed with a new arrow fn (never removed) — also duplicated in Signup.
+- Socket listeners registered in effects with `[]` deps -> stale closures (audioVolume, state); others re-register on every
+  `gateState` / `chevrons` change. `Chat.jsx` adds `updateChat` listeners without `off` (leak, duplicate notifications).
+- Client emits `getGateState` to server (no server handler); listens for `offworldLock` / `offworldClose` (server never emits).
+- `StargatePage.leavePlanet` emits `"leave planet", userRoom, callback` but server expects `(planetName, destinationName)`.
+- Reducer is 25 copy-paste setter cases; `handleChev` is an 8-case switch; `audio.js` repeats the same block per sound and
+  creates a new `Audio` each play (no preload/cache).
+- Earth fallback planet object duplicated; Earth/Abydos special-cased by id 1/2 and symbol id 1/40 across files.
+- AddressBook: filter logic duplicated for count vs list, 3 near-identical `<li>` blocks, `.sort()` mutates the prop.
+- Chat `<li>` without keys; UserList keyed by username.
+- Huge inline SVG JSX (GateFrame/Ring/SvgDef/Chevrons ≈ 17.7k lines) — static parts could be a single optimised .svg,
+  chevrons one component mapped over 8 angles.
+
+Dead / leftover
+- `contexts/GateContext.jsx`, `services/addressList.js`, `services/GenerateBackground.jsx` (empty), `src/synthese.txt`,
+  `backend/users.json`, `backend/.pnpm-debug.log`, `backend/public/index.html` ("Hello Wilder"), `backend/README.md`,
+  `LISEZ-MOI.md`, `.tours/`, commented-out code in UserController/migrate.
+- Tooling: Node 16 (Docker + CI), Vite 2, plugin-react 1, axios 0.27, jsonwebtoken 8; CI uses npm, Docker uses pnpm.

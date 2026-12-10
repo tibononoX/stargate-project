@@ -125,6 +125,15 @@ export function wavesOf(ms: number, now: number, { fineWaves, waveStart }: Pick<
   return sinking.length ? [...sinking, ...others.slice(sinking.length - MAX_WAVES)] : others;
 }
 
+/** How much of the surface is its calm water: none under its froth (`froth` 0.6 and up: its flakes), its deep water, or the white it closes in. */
+export function calmShown(look: DiscLook | null, kind: Passage['kind'], ms: number, vortex: VortexParams, deep: number): number {
+  if (!look) return 1;
+  if (!look.surface) return 0;
+  if (kind === 'closing') return 1 - whitenAt(ms, vortex).pale;
+  const k = (v: number) => Math.min(1, Math.max(0, v));
+  return k(1 - Math.max(look.froth[0], look.froth[1]) / 0.6) * (1 - k(deep));
+}
+
 export class HorizonRenderer {
   private gl: WebGL2RenderingContext;
   readonly surface: Surface;
@@ -142,6 +151,8 @@ export class HorizonRenderer {
   private drawnAt = -Infinity;
   /** The surface's own clock, run at the look's speed (so a change of speed does not jump). */
   private clock = Math.random() * 1000;
+  /** How much of it is its calm water, as last drawn: none under its froth, its deep water or its white (its sheet in 3D stands in waves only there). */
+  calm = 1;
   /** Since when it is drawn, and whether it was found open then. */
   private shown: { at: number; open: boolean } | null = null;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -174,6 +185,11 @@ export class HorizonRenderer {
     this.meter = measure ? lightMeter(gl) : null;
     // (No light on the land until it shines.)
     publishGlow({ color: DEFAULT_GLOW_COLOR, level: 0 });
+  }
+
+  /** Its clock as last drawn, the time its calm water was drawn at (CALM_WATER's t). */
+  get time() {
+    return this.clock;
   }
 
   /** Its programs would not compile: the art's gradient shows instead. */
@@ -253,7 +269,9 @@ export class HorizonRenderer {
     // The vortex sinking back into it sends waves over it, as whoever steps in does, stronger.
     const waves = kind === 'opening' && !this.still ? wavesOf(ms, now, state.vortex, state.waves) : state.waves;
     const [run, high] = swellAt(ms, state.vortex);
-    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pulledAt(ms, own.shape, state.vortex)] : [0, 0, 0, 1], look?.loose ?? 0, kind === 'opening' && !this.still ? behindAt(ms, own.shape, HORIZON_RADIUS, state.vortex) : null);
+    const behind = kind === 'opening' && !this.still ? behindAt(ms, own.shape, HORIZON_RADIUS, state.vortex) : null;
+    this.calm = calmShown(look, kind, ms, state.vortex, behind?.water ?? 0);
+    if (!look || look.surface) this.drawSurface(this.programs.surface, swollen, { ...state, waves }, now, veil, look ? [look.froth[0], look.froth[1], own.seed, look.froth[2]] : [0, 0, 0, 0], kind === 'opening' && !this.still ? [run, high * state.vortex.waves, ...pulledAt(ms, own.shape, state.vortex)] : [0, 0, 0, 1], look?.loose ?? 0, behind);
     if (look?.foam) this.drawFoam(this.programs.foam, look, ms, own, state.vortex, veil);
     gl.bindVertexArray(null);
     if (blurred) this.blur.lay(this.surface, smear!);

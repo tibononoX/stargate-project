@@ -19,6 +19,21 @@ import { AudioManager, GatePath } from '../src/lib/audio.ts';
 import { WHEN } from '../src/lib/vortex.ts';
 import { lifeBeds } from '../src/lib/ambience/score.ts';
 
+// A job's buffers made once for the whole file (render.ts is pure: the same job gives the same samples, ambienceRender.test.ts),
+// shared by every mixer set up here: each used to make the same noises and choruses again, most of this file's time.
+vi.mock('../src/lib/ambience/render.ts', async (original) => {
+  const render = await original<typeof import('../src/lib/ambience/render.ts')>();
+  const made = new Map<string, ReturnType<typeof render.runJob>>();
+  return {
+    ...render,
+    runJob: (job: Parameters<typeof render.runJob>[0]) => {
+      const key = JSON.stringify(job);
+      if (!made.has(key)) made.set(key, render.runJob(job));
+      return made.get(key)!;
+    },
+  };
+});
+
 class FakeParam {
   value: number;
   events: { kind: string; value: unknown; at: number }[] = [];

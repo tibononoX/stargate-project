@@ -115,11 +115,13 @@ describe('whatever keys are mashed', () => {
         let m = standing(standAt(g, 1, 4.5));
         let w = walkerAt(m, g, people[who], who);
         const worst = { him: 0, hips: 0, head: 0, hands: 0, feet: 0 };
+        let wrong: string | undefined;
         for (let i = 0; i < 60 * 60; i++) {
           const [was, before] = [m, w];
           m = moved(driven(m, w), next(), g, 1 / 60);
           w = walked(w, m, g, 1 / 60, false, CALM);
-          expect(w.skin.every(Number.isFinite)).toBe(true);
+          // (Each beat's checks as plain tests, the first to fail kept and shown: an expect each beat was most of the time.)
+          if (!w.skin.every(Number.isFinite)) wrong ??= `${i}: a number of the skin not finite`;
           // (A metre a second is 1.7 cm a beat.)
           worst.him = Math.max(worst.him, Math.hypot(m.x - was.x, m.z - was.z));
           const went = (b: number) => length(sub(w.pose.at[b]!, before.pose.at[b]!));
@@ -127,10 +129,11 @@ describe('whatever keys are mashed', () => {
           worst.head = Math.max(worst.head, went(BONE.head));
           worst.hands = Math.max(worst.hands, went(BONE.leftHand), went(BONE.rightHand));
           worst.feet = Math.max(worst.feet, went(BONE.leftFoot), went(BONE.rightFoot));
-          if (!m.act && m.grounded && was.grounded) for (const s of g.blocks) expect(m.x > s.x0 + 0.05 && m.x < s.x1 - 0.05 && m.z > s.z0 + 0.05 && m.z < s.z1 - 0.05 && inWay(s, m.z, m.y, m.crouched ? DUCK : TALL), `${i} ${JSON.stringify(s)}`).toBe(false);
+          if (!m.act && m.grounded && was.grounded) for (const s of g.blocks) if (m.x > s.x0 + 0.05 && m.x < s.x1 - 0.05 && m.z > s.z0 + 0.05 && m.z < s.z1 - 0.05 && inWay(s, m.z, m.y, m.crouched ? DUCK : TALL)) wrong ??= `${i}: in ${JSON.stringify(s)}`;
           // (Along the screen's very edge, the ground is not quite level: a millimetre.)
-          if (m.grounded) expect(onScreen(g, { ...m, y: m.y + 0.001 })).toBe(true);
+          if (m.grounded && !onScreen(g, { ...m, y: m.y + 0.001 })) wrong ??= `${i}: off the screen`;
         }
+        expect(wrong).toBeUndefined();
         // (Pushed clear of something as he sprints, or pulled up onto it: his place, not his body, which the rest is about.)
         expect(worst.him).toBeLessThan(0.15);
         expect(worst.hips).toBeLessThan(0.19);

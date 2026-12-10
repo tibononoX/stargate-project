@@ -1,14 +1,13 @@
-// The wormhole in 3D, for the event horizon's tool (HorizonTuner.tsx; the owner's request, 2026-12-08): our gate in the free camera's forest world,
+// The wormhole in 3D, for the event horizon's tool (HorizonTuner.tsx; the owner's request, 2026-12-08): our gate before a plain background (the free camera's renderer),
 // opened and closed by the tool's own clock and sliders, seen from any side. Drag to turn round it, the wheel to come nearer.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HorizonParams } from '../../lib/eventHorizon.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { timeAt } from '../../lib/look.ts';
 import type { Footing } from '../../lib/character/ground.ts';
-import type { Passage, VortexParams } from '../../lib/vortex.ts';
+import { WHEN, type Passage, type VortexParams } from '../../lib/vortex.ts';
 import { KEYS, centreFor } from './gateWorld.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { heightAt } from './land.ts';
 import { COLORS, ENV, skyAt } from './world.ts';
 
 const RAD = Math.PI / 180;
@@ -39,15 +38,14 @@ const CALM = 30_000;
 const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
 type Rgb = readonly [number, number, number];
-/** What is behind it: the world, or plain colours (up, level, under), by the light of an hour. */
-export const BEHIND: Record<string, { colors: readonly [Rgb, Rgb, Rgb] | null; hour?: number }> = {
-  'The forest': { colors: null },
+/** What is behind it: plain colours (up, level, under), by the light of an hour (the owner's request, 2026-12-09: not the forest world, only these). */
+export const BEHIND: Record<string, { colors: readonly [Rgb, Rgb, Rgb]; hour: number }> = {
   Studio: { colors: [[0.72, 0.74, 0.77], [0.6, 0.62, 0.65], [0.4, 0.42, 0.45]], hour: 11 },
   Dark: { colors: [[0.07, 0.078, 0.09], [0.094, 0.102, 0.118], [0.06, 0.066, 0.078]], hour: 0 },
   Sky: { colors: [[0.5, 0.7, 0.9], [0.81, 0.89, 0.96], [0.66, 0.56, 0.38]], hour: 11 },
   Night: { colors: [[0.02, 0.027, 0.06], [0.08, 0.11, 0.2], [0.06, 0.055, 0.047]], hour: 0 },
 };
-/** (The forest isn't under the sea.) */
+/** Under the sea, whatever is picked. */
 const SEA: (typeof BEHIND)[string] = { colors: [[0.16, 0.42, 0.5], [0.07, 0.25, 0.34], [0.03, 0.12, 0.18]], hour: 11 };
 /** What the water leaves of the light. */
 const DEEP = [0.3, 0.6, 0.72] as const;
@@ -55,13 +53,12 @@ const DEEP = [0.3, 0.6, 0.72] as const;
 /** `clock`: the passage's, read at each beat; `place`: where the gate stands; `behind`: of BEHIND; `compare`: five side by side, in step, the least spiky to the most. */
 export function Kawoosh({ params, vortex, passage, clock, place, behind, compare }: { compare: boolean; params: HorizonParams; vortex: VortexParams; passage: Passage; clock: () => number; place: { footing: Footing; sea: boolean }; behind: string }) {
   const at = BEHIND[behind]!;
-  const { colors, hour: lit } = place.sea && !at.colors ? SEA : at;
+  const { colors, hour } = place.sea ? SEA : at;
   const stage = useRef<HTMLDivElement>(null);
   const [orbit, setOrbit] = useState<Orbit>(VIEWS[compare ? 2 : 1]![1]);
   const looks = useMemo(() => (compare ? SHARES.map(([k]) => ({ ...vortex, crests: k * vortex.crests, spiky: k * vortex.spiky, spikyVaries: 0 })) : [vortex]), [compare, vortex]);
-  const [hour, setHour] = useState(11);
   const [error, setError] = useState('');
-  const sky = useMemo(() => skyAt(timeAt(ENV, lit ?? hour, 0), 'scattered'), [lit ?? hour]);
+  const sky = useMemo(() => skyAt(timeAt(ENV, hour, 0), 'scattered'), [hour]);
   const now = { params, looks, passage, clock, orbit, sky, place, colors };
   const latest = useRef(now);
   latest.current = now;
@@ -90,13 +87,15 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind, compare
       if (width < 2 || height < 2) return;
       const [a, p] = [orbit.round * RAD, orbit.up * RAD];
       const [x, z] = [Math.sin(a) * Math.cos(p) * orbit.far, (compare ? AHEAD_EACH : AHEAD) + Math.cos(a) * Math.cos(p) * orbit.far];
-      const eye = { x, y: Math.max(colors ? -99 : heightAt(x, z) + 0.4, centreFor(place.footing) + Math.sin(p) * orbit.far), z, pitch: p, yaw: a, level: 0.5 };
+      const eye = { x, y: Math.max(-99, centreFor(place.footing) + Math.sin(p) * orbit.far), z, pitch: p, yaw: a, level: 0.5 };
       const open = passage.kind === 'opening';
       const ms = clock();
       const all = [params, looks, passage, ms, orbit, sky, place, colors, width, height];
       if (all.some((v, i) => !Object.is(v, last[i]))) [last, changed] = [all, now];
       // (At first its programs are still being made ready.)
-      if (performance.now() - began > (compare ? 4000 : 12_000) && now - changed > (compare || (Number.isFinite(passage.at) && passage.at > 0) ? SETTLES : CALM)) return;
+      // (Held where it is open and calm, its water still moves, its waves with it: as long as when it is found open.)
+      const calm = open && ms - passage.at >= WHEN.calm;
+      if (performance.now() - began > (compare ? 4000 : 12_000) && now - changed > (compare || (Number.isFinite(passage.at) && passage.at > 0 && !calm) ? SETTLES : CALM)) return;
       before = now;
       looks.forEach((vortex, i) => {
        r.draw({
@@ -168,11 +167,6 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind, compare
             {name}
           </button>
         ))}
-        {lit === undefined && <label style={{ display: 'flex', gap: 6, marginLeft: 8 }}>
-          Hour
-          <input type="range" min={0} max={23.5} step={0.5} value={hour} onChange={(e) => setHour(e.target.valueAsNumber)} />
-          <output style={{ width: 36 }}>{`${Math.floor(hour)}:${hour % 1 ? '30' : '00'}`}</output>
-        </label>}
       </div>
     </div>
   );

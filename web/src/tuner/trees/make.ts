@@ -1,0 +1,580 @@
+// The forest's trees for the 3D world, in the Witness's painterly way (the owner's choice, 2026-12-10): the spruce, the oak, the beech and the birch
+// they picked, each from its seed. A tree is its wood, one smooth surface (its limbs blended into each other, meshed and simplified: woodMesh,
+// simplify), and its crown, clumps covered in leaf cards lit as volumes. Each corner: place, normal, colour (the wood's: the way it runs there),
+// then its material, u, v; glTrees.ts paints each material. Pure; slow (a second or so a tree): made in treeWorker.ts.
+
+type V3 = [number, number, number];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a: V3): V3 => mul(a, 1 / (Math.hypot(...a) || 1));
+const mix = (a: V3, b: V3, t: number): V3 => add(a, mul(sub(b, a), t));
+const rot = (v: V3, axis: V3, a: number): V3 => {
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  return add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c)));
+};
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+
+/** Materials, as glTrees.ts paints them: the wood (its colour the tree's `bark`), the leaves (each a card cut to its shape). */
+export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23 } as const;
+const M = { smoothBark: MAT.spruceBark, sprig: MAT.sprig, bigLeaf: MAT.beechLeaf, oakLeaf: MAT.oakLeaf, birchLeaf: MAT.birchLeaf, oakBark: MAT.oak, beechBark: MAT.beech, birch: MAT.birch } as const;
+/** The materials that are leaves (a crown's, darker inside it). */
+export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf];
+type UV = [number, number];
+/** Floats a corner. */
+export const STRIDE = 12;
+
+class Mesh {
+  out: number[] = [];
+  /** The colour of its bark. */
+  bark: V3 = [0.29, 0.21, 0.155];
+  tri(p: [V3, V3, V3], uv: [UV, UV, UV], col: V3, mat: number, normals?: [V3, V3, V3], from?: V3) {
+    let n = unit(cross(sub(p[1], p[0]), sub(p[2], p[0])));
+    if (from && dot(n, sub(mul(add(add(p[0], p[1]), p[2]), 1 / 3), from)) < 0) n = mul(n, -1);
+    for (let i = 0; i < 3; i++) this.out.push(...p[i]!, ...(normals ? normals[i]! : n), ...col, mat, ...uv[i]!);
+  }
+  quad(a: V3, b: V3, c: V3, d: V3, ua: UV, ub: UV, uc: UV, ud: UV, col: V3, mat: number, na?: [V3, V3, V3, V3]) {
+    this.tri([a, b, c], [ua, ub, uc], col, mat, na && [na[0], na[1], na[2]]);
+    this.tri([a, c, d], [ua, uc, ud], col, mat, na && [na[0], na[2], na[3]]);
+  }
+}
+
+/** The way wood runs, as a corner's colour carries it: any two pointing the same way round (ways, not directions). */
+const wayOf = (d: V3): V3 => {
+  const w = unit(d);
+  return dot(w, [0.2, 1, 0.1]) < 0 ? mul(w, -1) : w;
+};
+/** A trunk or limb along points, tapering; u round it, v metres along; its colour the way it runs (the bark's is the tree's). */
+function limb(m: Mesh, pts: V3[], r0: number, r1: number, sides: number, col: V3, mat: number, v0 = 0, wobble = 0, random = rng(1)) {
+  let along = v0;
+  let prev: { ring: V3[]; v: number } | null = null;
+  for (let i = 0; i < pts.length; i++) {
+    const t = i / (pts.length - 1);
+    const way = unit(sub(pts[Math.min(i + 1, pts.length - 1)]!, pts[Math.max(i - 1, 0)]!));
+    const u = unit(cross(way, Math.abs(way[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0]));
+    const w = cross(way, u);
+    const r = r0 + (r1 - r0) * t;
+    if (i) along += Math.hypot(...sub(pts[i]!, pts[i - 1]!));
+    const ring: V3[] = [];
+    for (let k = 0; k <= sides; k++) {
+      const a = (k / sides) * 2 * Math.PI;
+      const rr = r * (1 + wobble * (Math.sin(a * 3 + i * 1.7) * 0.5 + (random() - 0.5) * 0.4));
+      ring.push(add(pts[i]!, add(mul(u, Math.cos(a) * rr), mul(w, Math.sin(a) * rr))));
+    }
+    if (prev) {
+      for (let k = 0; k < sides; k++) {
+        const n = (p: V3, c: V3) => unit(sub(p, c));
+        const [a, b, c, d] = [prev.ring[k]!, prev.ring[k + 1]!, ring[k + 1]!, ring[k]!];
+        const cp = pts[i - 1]!, cc = pts[i]!;
+        m.quad(a, b, c, d, [k / sides, prev.v], [(k + 1) / sides, prev.v], [(k + 1) / sides, along], [k / sides, along], wayOf(sub(cc, cp)), mat, [n(a, cp), n(b, cp), n(c, cc), n(d, cc)]);
+      }
+    }
+    prev = { ring, v: along };
+  }
+}
+
+/** A curved path from a to b, sagging or rising by `bend`, with a little wander. */
+function path(a: V3, b: V3, bend: number, n: number, random: () => number, wander = 0): V3[] {
+  const out: V3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = mix(a, b, t);
+    out.push(add(p, [(random() - 0.5) * wander * Math.sin(Math.PI * t), bend * Math.sin(Math.PI * t) + (random() - 0.5) * wander * Math.sin(Math.PI * t), (random() - 0.5) * wander * Math.sin(Math.PI * t)]));
+  }
+  return out;
+}
+
+/** A card along a curve: u 0..1 along it, v -1..1 across; facing `up` round the curve. `look` the normals it is lit by. */
+function card(m: Mesh, pts: V3[], width: (t: number) => number, upOf: (t: number, way: V3) => V3, col: V3, mat: number, look: (p: V3) => V3) {
+  const n = pts.length - 1;
+  const edges = pts.map((p, i) => {
+    const way = unit(sub(pts[Math.min(i + 1, n)]!, pts[Math.max(i - 1, 0)]!));
+    const side = unit(cross(way, upOf(i / n, way)));
+    const w = width(i / n);
+    return [add(p, mul(side, -w)), add(p, mul(side, w))] as const;
+  });
+  for (let i = 0; i < n; i++) {
+    const [a, b] = edges[i]!, [c, d] = edges[i + 1]!;
+    const [t0, t1] = [i / n, (i + 1) / n];
+    m.quad(a, b, d, c, [t0, -1], [t0, 1], [t1, 1], [t1, -1], col, mat, [look(a), look(b), look(d), look(c)]);
+  }
+}
+
+// Play in 3D's forest colours (camera/world.ts COLORS).
+const LEAF: V3 = [0.288, 0.398, 0.201], LEAF2: V3 = [0.226, 0.312, 0.158], BARK: V3 = [0.29, 0.21, 0.155], TUFT: V3 = [0.491, 0.582, 0.309];
+
+/** A clump: an ellipsoid (centre, its three half-axes along `ax`) covered in cards; lit as a volume of its own, a little as the whole crown is. */
+function clump(m: Mesh, r: () => number, o: { at: V3; ax: [V3, V3, V3]; size: V3; crown: V3; cards: number; long: number; wide: number; cols: [V3, V3]; mat: number; down?: number; along?: V3 }) {
+  const { at, ax, size } = o;
+  const place = (d: V3): V3 => add(at, add(add(mul(ax[0], d[0] * size[0]), mul(ax[1], d[1] * size[1])), mul(ax[2], d[2] * size[2])));
+  const look = (p: V3) => unit(add(add(mul(unit(sub(p, at)), 0.8), mul(unit(sub(p, o.crown)), 0.3)), [0, 0.12, 0]));
+  for (let i = 0; i < o.cards; i++) {
+    const inner = i < o.cards * 0.3;
+    // (More on top and outside than underneath.)
+    let d = unit([r() * 2 - 1, r() * 2 - 1 + 0.35, r() * 2 - 1]);
+    const p = place(mul(d, inner ? 0.55 : 0.78 + 0.25 * r()));
+    const out = unit(sub(p, at));
+    const tangent = unit(cross(out, unit([r() - 0.5, r() - 0.5, r() - 0.5])));
+    const way = unit(add(add(mul(tangent, 0.8), mul(out, 0.55)), add([0, -(o.down ?? 0.25), 0], mul(o.along ?? [0, 0, 0], 0.7))));
+    const L = o.long * (0.8 + 0.4 * r()) * (inner ? 1.2 : 1);
+    const a = add(p, mul(way, -L * 0.35));
+    const col = mul(mix(o.cols[1], o.cols[0], r()), inner ? 0.7 : 0.95 + 0.12 * r());
+    const face = unit(add(out, [0, 0.6, 0]));
+    // (One flat quad a leaf; the random draws of the bent one kept, so the crown is the same.)
+    const flat = path(a, add(a, mul(way, L)), 0, 1, r);
+    r(); r(); r();
+    // (Three in ten left out, the rest a little bigger: the crown as thick, fewer cards. Their draws are made all the same.)
+    if (i % 10 === 2 || i % 10 === 5 || i % 10 === 8) continue;
+    // (The middle level: three in ten of them, bigger still.)
+    if (MID && i % 10 !== 0 && i % 10 !== 4 && i % 10 !== 7) continue;
+    const grow = LEAF_GROW * (MID ? MID_GROW : 1);
+    const big = path(a, add(a, mul(way, L * grow)), 0, 1, rng(0));
+    card(m, big, (t) => o.wide * L * grow, () => face, col, o.mat, look);
+  }
+}
+
+/** A tree's wood as one smooth surface: its limbs as tapered capsules blended into one another (each joint filleted), meshed by surface nets, lit by the field's own gradient. Each corner carries, in its colour, the way the wood runs there, blended between the limbs that meet: the bark painted along it in 3D (glTrees.ts) runs on through the forks. */
+type Seg = { a: V3; b: V3; ra: number; rb: number; chain?: number };
+function woodMesh(m: Mesh, segs: Seg[], mat: number, cell = 0.035) {
+  const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
+  const blend = (s: Seg, t: number) => Math.max(0.03, 0.55 * (s.ra + (s.rb - s.ra) * t));
+  for (const s of segs) for (let k = 0; k < 3; k++) {
+    const pad = Math.max(s.ra, s.rb) * 1.6 + 0.1;
+    lo[k] = Math.min(lo[k]!, s.a[k]! - pad, s.b[k]! - pad);
+    hi[k] = Math.max(hi[k]!, s.a[k]! + pad, s.b[k]! + pad);
+  }
+  const n = [0, 1, 2].map((k) => Math.ceil((hi[k]! - lo[k]!) / cell) + 1) as [number, number, number];
+  const F = new Float32Array(n[0] * n[1] * n[2]).fill(1);
+  const idx = (x: number, y: number, z: number) => (z * n[1] + y) * n[0] + x;
+  const segDist = (s: Seg, p: V3) => {
+    const ba = sub(s.b, s.a);
+    const t = Math.min(1, Math.max(0, dot(sub(p, s.a), ba) / (dot(ba, ba) || 1)));
+    return [Math.hypot(...sub(p, add(s.a, mul(ba, t)))) - (s.ra + (s.rb - s.ra) * t), t] as const;
+  };
+  const chains = new Map<number, Seg[]>();
+  segs.forEach((s, i) => chains.set(s.chain ?? -1 - i, [...(chains.get(s.chain ?? -1 - i) ?? []), s]));
+  for (const chain of chains.values()) {
+    const g0 = [0, 1, 2].map((k) => Math.max(0, Math.floor((Math.min(...chain.flatMap((s) => [s.a[k]!, s.b[k]!])) - Math.max(...chain.map((s) => Math.max(s.ra, s.rb))) * 1.6 - 0.08 - lo[k]!) / cell)));
+    const g1 = [0, 1, 2].map((k) => Math.min(n[k]! - 1, Math.ceil((Math.max(...chain.flatMap((s) => [s.a[k]!, s.b[k]!])) + Math.max(...chain.map((s) => Math.max(s.ra, s.rb))) * 1.6 + 0.08 - lo[k]!) / cell)));
+    for (let z = g0[2]!; z <= g1[2]!; z++)
+      for (let y = g0[1]!; y <= g1[1]!; y++)
+        for (let x = g0[0]!; x <= g1[0]!; x++) {
+          const p: V3 = [lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell];
+          let d = Infinity, k = 0.03;
+          for (const s of chain) {
+            const [ds, t] = segDist(s, p);
+            if (ds < d) { d = ds; k = blend(s, t); }
+          }
+          const i = idx(x, y, z), a = F[i]!;
+          const h = Math.max(k - Math.abs(a - d), 0) / k;
+          F[i] = Math.min(a, d) - h * h * k * 0.25;
+        }
+  }
+  const at = (x: number, y: number, z: number) => F[idx(Math.min(n[0] - 1, Math.max(0, x)), Math.min(n[1] - 1, Math.max(0, y)), Math.min(n[2] - 1, Math.max(0, z)))]!;
+  // Surface nets: a corner in each cell the surface crosses, at the mean of its crossings.
+  const vid = new Int32Array(n[0] * n[1] * n[2]).fill(-1);
+  const verts: V3[] = [];
+  const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
+  const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  for (let z = 0; z < n[2] - 1; z++)
+    for (let y = 0; y < n[1] - 1; y++)
+      for (let x = 0; x < n[0] - 1; x++) {
+        const v = C.map(([a, b, c]) => F[idx(x + a!, y + b!, z + c!)]!);
+        let inside = 0;
+        for (const q of v) if (q < 0) inside++;
+        if (inside === 0 || inside === 8) continue;
+        let s: V3 = [0, 0, 0], k = 0;
+        for (const [e0, e1] of E) {
+          const [a, b] = [v[e0!]!, v[e1!]!];
+          if (a < 0 === b < 0) continue;
+          const t = a / (a - b);
+          const p0 = C[e0!]!, p1 = C[e1!]!;
+          s = add(s, [p0[0]! + (p1[0]! - p0[0]!) * t, p0[1]! + (p1[1]! - p0[1]!) * t, p0[2]! + (p1[2]! - p0[2]!) * t]);
+          k++;
+        }
+        vid[idx(x, y, z)] = verts.push([lo[0] + (x + s[0] / k) * cell, lo[1] + (y + s[1] / k) * cell, lo[2] + (z + s[2] / k) * cell]) - 1;
+      }
+  // Each corner's normal from the field, and the way the wood runs there.
+  const sample = (p: V3) => {
+    const f = [0, 1, 2].map((k) => (p[k]! - lo[k]!) / cell);
+    const i0 = f.map(Math.floor), t = f.map((v, k) => v - i0[k]!);
+    let out = 0;
+    for (const [a, b, c] of C) out += at(i0[0]! + a!, i0[1]! + b!, i0[2]! + c!) * (a ? t[0]! : 1 - t[0]!) * (b ? t[1]! : 1 - t[1]!) * (c ? t[2]! : 1 - t[2]!);
+    return out;
+  };
+  // Its triangles, as indices into its corners.
+  const tris: number[] = [];
+  const quad = (a: number, b: number, c: number, d: number, flip: boolean) => tris.push(...(flip ? [a, d, c, a, c, b] : [a, b, c, a, c, d]));
+  for (let z = 1; z < n[2] - 1; z++)
+    for (let y = 1; y < n[1] - 1; y++)
+      for (let x = 1; x < n[0] - 1; x++) {
+        const v0 = F[idx(x, y, z)]! < 0;
+        // (The edges from this grid point along x, y and z: the four cells round each make a quad.)
+        if (v0 !== F[idx(x + 1, y, z)]! < 0) quad(vid[idx(x, y - 1, z - 1)]!, vid[idx(x, y, z - 1)]!, vid[idx(x, y, z)]!, vid[idx(x, y - 1, z)]!, v0);
+        if (v0 !== F[idx(x, y + 1, z)]! < 0) quad(vid[idx(x - 1, y, z - 1)]!, vid[idx(x - 1, y, z)]!, vid[idx(x, y, z)]!, vid[idx(x, y, z - 1)]!, v0);
+        if (v0 !== F[idx(x, y, z + 1)]! < 0) quad(vid[idx(x - 1, y - 1, z)]!, vid[idx(x, y - 1, z)]!, vid[idx(x, y, z)]!, vid[idx(x - 1, y, z)]!, v0);
+      }
+  const kept = simplify(verts, tris, MID ? MID_DECIMATE : DECIMATE);
+  // Each corner's normal from the field, and the way the wood runs there: after the simplification, so the light is the smooth surface's.
+  const e = cell * 0.7;
+  const normalAt = (p: V3) => unit([sample(add(p, [e, 0, 0])) - sample(add(p, [-e, 0, 0])), sample(add(p, [0, e, 0])) - sample(add(p, [0, -e, 0])), sample(add(p, [0, 0, e])) - sample(add(p, [0, 0, -e]))]);
+  const wayAt = (p: V3) => {
+    let w: V3 = [0, 0, 0];
+    const ds = segs.map((s) => segDist(s, p)[0]);
+    const best = Math.min(...ds);
+    segs.forEach((s, i) => {
+      const k = Math.exp(-(ds[i]! - best) / 0.06);
+      if (k < 0.01) return;
+      w = add(w, mul(wayOf(sub(s.b, s.a)), k));
+    });
+    return unit(w);
+  };
+  const look = new Map<number, number[]>();
+  const corner = (i: number) => {
+    if (!look.has(i)) look.set(i, [...verts[i]!, ...normalAt(verts[i]!), ...wayAt(verts[i]!), mat, 0, 0]);
+    return look.get(i)!;
+  };
+  for (const i of kept) m.out.push(...corner(i));
+}
+
+/** How far the wood's simplified surface may stray from the smooth one, m. */
+const DECIMATE = 0.015;
+/** The same, for the middle level. */
+const MID_DECIMATE = 0.045;
+/**
+ * Garland and Heckbert's edge collapse: each corner's quadric of the planes round it, the cheapest edge folded first, never one that turns a
+ * triangle over, until any fold would move the surface more than `tol`. The corners keep their places on the surface (endpoints or midpoints). Returns the triangles left.
+ */
+function simplify(verts: V3[], tris: number[], tol: number): number[] {
+  const Q = verts.map(() => new Float64Array(10));
+  const plane = (a: V3, b: V3, c: V3) => {
+    const nn = cross(sub(b, a), sub(c, a));
+    const l = Math.hypot(...nn);
+    if (l < 1e-12) return null;
+    const nv = mul(nn, 1 / l);
+    return [...nv, -dot(nv, a)] as [number, number, number, number];
+  };
+  const addQ = (q: Float64Array, [a, b, c, d]: [number, number, number, number], w = 1) => {
+    const v = [a * a, a * b, a * c, a * d, b * b, b * c, b * d, c * c, c * d, d * d];
+    for (let i = 0; i < 10; i++) q[i]! += v[i]! * w;
+  };
+  const errOf = (q: Float64Array, [x, y, z]: V3) =>
+    q[0]! * x * x + 2 * q[1]! * x * y + 2 * q[2]! * x * z + 2 * q[3]! * x + q[4]! * y * y + 2 * q[5]! * y * z + 2 * q[6]! * y + q[7]! * z * z + 2 * q[8]! * z + q[9]!;
+  const faces: number[][] = [];
+  for (let i = 0; i < tris.length; i += 3) {
+    const f = [tris[i]!, tris[i + 1]!, tris[i + 2]!];
+    if (f[0] === f[1] || f[1] === f[2] || f[0] === f[2]) continue;
+    faces.push(f);
+    const p = plane(verts[f[0]!]!, verts[f[1]!]!, verts[f[2]!]!);
+    if (p) for (const v of f) addQ(Q[v]!, p);
+  }
+  const around = verts.map(() => new Set<number>());
+  faces.forEach((f, i) => f.forEach((v) => around[v]!.add(i)));
+  const alive = faces.map(() => true);
+  const merged = verts.map((_, i) => i);
+  const find = (i: number): number => (merged[i] === i ? i : (merged[i] = find(merged[i]!)));
+  const version = verts.map(() => 0);
+  // A heap of candidate folds: cost, the two corners, their versions, where to.
+  type Fold = { cost: number; a: number; b: number; va: number; vb: number; to: V3 };
+  const heap: Fold[] = [];
+  const push = (f: Fold) => {
+    heap.push(f);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p]!.cost <= heap[i]!.cost) break;
+      [heap[p], heap[i]] = [heap[i]!, heap[p]!];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0]!;
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const [l, r] = [2 * i + 1, 2 * i + 2];
+        let s = i;
+        if (l < heap.length && heap[l]!.cost < heap[s]!.cost) s = l;
+        if (r < heap.length && heap[r]!.cost < heap[s]!.cost) s = r;
+        if (s === i) break;
+        [heap[s], heap[i]] = [heap[i]!, heap[s]!];
+        i = s;
+      }
+    }
+    return top;
+  };
+  const candidate = (a: number, b: number) => {
+    const q = Q[a]!.map((v, i) => v + Q[b]![i]!);
+    let best: Fold | null = null;
+    for (const to of [verts[a]!, verts[b]!, mix(verts[a]!, verts[b]!, 0.5)]) {
+      const cost = Math.max(0, errOf(q, to));
+      if (!best || cost < best.cost) best = { cost, a, b, va: version[a]!, vb: version[b]!, to };
+    }
+    push(best!);
+  };
+  const edges = new Set<string>();
+  for (const f of faces)
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [f[k]!, f[(k + 1) % 3]!];
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (!edges.has(key)) {
+        edges.add(key);
+        candidate(a, b);
+      }
+    }
+  const limit = tol * tol;
+  while (heap.length) {
+    const f = pop();
+    if (f.cost > limit) break;
+    const [a, b] = [f.a, f.b];
+    if (find(a) !== a || find(b) !== b || version[a] !== f.va || version[b] !== f.vb) continue;
+    // (Never a fold that turns a triangle over, or leaves one squashed flat.)
+    let ok = true;
+    for (const v of [a, b])
+      for (const fi of around[v]!) {
+        if (!alive[fi]) continue;
+        const face = faces[fi]!;
+        if (face.includes(a) && face.includes(b)) continue;
+        const P = face.map((i) => verts[i]!);
+        const Pn = face.map((i) => (i === a || i === b ? f.to : verts[i]!));
+        const n0 = cross(sub(P[1]!, P[0]!), sub(P[2]!, P[0]!)), n1 = cross(sub(Pn[1]!, Pn[0]!), sub(Pn[2]!, Pn[0]!));
+        const l1 = Math.hypot(...n1);
+        if (dot(n0, n1) <= 0 || l1 < 1e-9 || dot(unit(n0), mul(n1, 1 / l1)) < 0.5) ok = false;
+      }
+    if (!ok) continue;
+    verts[a] = f.to;
+    for (let i = 0; i < 10; i++) Q[a]![i]! += Q[b]![i]!;
+    merged[b] = a;
+    version[a]!++;
+    version[b]!++;
+    for (const fi of around[b]!) {
+      if (!alive[fi]) continue;
+      const face = faces[fi]!;
+      if (face.includes(a)) {
+        alive[fi] = false;
+        continue;
+      }
+      faces[fi] = face.map((i) => (i === b ? a : i));
+      around[a]!.add(fi);
+    }
+    const near = new Set<number>();
+    for (const fi of around[a]!) if (alive[fi]) for (const v of faces[fi]!) if (v !== a) near.add(v);
+    for (const v of near) candidate(a, v);
+  }
+  return faces.filter((_, i) => alive[i]).flat();
+}
+
+const bough = (m: Mesh, r: () => number, a: V3, b: V3, r0: number, r1: number, col: V3, mat: number, bend = 0.15) => {
+  const pts = path(a, b, Math.hypot(...sub(b, a)) * bend, 5, r, 0.15);
+  traced.push({ pts, r0, r1 });
+  // (The middle level's has fewer sides; its random draws made all the same, so the rest of the tree stays as it is.)
+  if (MID) {
+    limb(nowhere(), pts, r0, r1, 7, col, mat, 0, 0.03, r);
+    limb(m, pts, r0, r1, r0 > 0.15 ? 5 : 3, col, mat, 0, 0, rng(1));
+  } else limb(m, pts, r0, r1, 7, col, mat, 0, 0.03, r);
+  return pts;
+};
+
+/** The same path as `bough` draws, as segments of the tree's wood (the random draws of its tube kept, so the tree is the same tree); what is too thin for the wood's grid goes on as a tube. */
+let chainId = 0;
+/** Every limb laid as wood, as it goes (its path, its radius at each end): what holds the leaves up. */
+let traced: { pts: V3[]; r0: number; r1: number }[] = [];
+/** The wood's grid, m, and the thinnest limb it holds (thinner ones go on as tubes, inside the crown). */
+let WOOD_CELL = 0.06, WOOD_MIN = 0.075;
+const LEAF_GROW = 1.18;
+/**
+ * The middle level (seen from some 25 to 75 m): the same tree, its wood on a coarser grid and simplified further, its thin limbs and boughs
+ * tubes of fewer sides (every one kept, reaching its leaves: none float, the owner's), three leaf cards in seven kept and made bigger.
+ * Everything is drawn from the same random streams, so it is the same tree.
+ */
+let MID = false;
+const MID_GROW = 1.5;
+/** Where the middle level's left-out parts go (made all the same, so the random streams stay as they are). */
+const nowhere = () => new Mesh();
+const woody = (segs: Seg[], m: Mesh, r: () => number, a: V3, b: V3, r0: number, r1: number, col: V3, mat: number, bend = 0.15) => {
+  const pts = path(a, b, Math.hypot(...sub(b, a)) * bend, 5, r, 0.15);
+  for (let i = 0; i < pts.length * 8; i++) r();
+  const chain = chainId++;
+  const MIN = WOOD_MIN;
+  const rad = (i: number) => r0 + ((r1 - r0) * i) / (pts.length - 1);
+  traced.push({ pts, r0, r1 });
+  // (Thinner than the wood's grid from the start: a tube all along, never left out: its leaves would float.)
+  if (r0 < MIN) limb(m, pts, r0, r1, MID ? 5 : 6, col, mat, 0, 0, rng(1));
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (rad(i) < MIN) break;
+    if (rad(i + 1) >= MIN) segs.push({ a: pts[i]!, b: pts[i + 1]!, ra: rad(i), rb: rad(i + 1), chain });
+    else {
+      const t = (rad(i) - MIN) / (rad(i) - rad(i + 1));
+      const cut = mix(pts[i]!, pts[i + 1]!, t);
+      segs.push({ a: pts[i]!, b: cut, ra: rad(i), rb: MIN, chain });
+      limb(m, [mix(pts[i]!, cut, 0.6), ...pts.slice(i + 1)], MIN * 0.9, r1, MID ? 4 : 6, col, mat, 0, 0, rng(1));
+    }
+  }
+  return pts;
+};
+
+/** A broadleaf in the Witness's way: a short trunk, a few smooth limbs forking up and out, a big clump of leaves at each end. */
+function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach: number; rise: number; r0: number; bark: V3; barkMat: number; leafMat?: number; cols: [V3, V3]; clump: number; leafLong: number; cards: number; flat?: number; weep?: number }) {
+  const m = new Mesh(), r = rng(seed);
+  // (A slender tree's limbs on a finer grid: the birch's would fall below the oak's.)
+  [WOOD_CELL, WOOD_MIN] = o.r0 < 0.3 ? (MID ? [0.09, 0.1] : [0.05, 0.056]) : MID ? [0.15, 0.17] : [0.075, 0.085];
+  const segs: Seg[] = [];
+  const wood = o.barkMat;
+  const top: V3 = [(r() - 0.5) * 0.4, o.trunk, (r() - 0.5) * 0.4];
+  const trunk = chainId;
+  woody(segs, m, r, [0, -0.3, 0], top, o.r0, o.r0 * 0.72, o.bark, o.barkMat, 0.03);
+  // (Its own stream, so the tree's shape stays as it was chosen.) Roots flaring into the ground; the forks closed by a knot of wood.
+  const r2 = rng(seed + 1000);
+
+  if (o.barkMat !== M.birch)
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * 6.28 + r2() * 0.8;
+      const out: V3 = [Math.cos(a), 0, Math.sin(a)];
+      const root = path([out[0] * o.r0 * 0.3, o.r0 * 1.4, out[2] * o.r0 * 0.3], [out[0] * o.r0 * (1.7 + 0.5 * r2()), -0.12, out[2] * o.r0 * (1.7 + 0.5 * r2())], -o.r0 * 0.2, 5, r2);
+      const chain = 1000 + i;
+      for (let k = 0; k < root.length - 1; k++) segs.push({ chain, a: root[k]!, b: root[k + 1]!, ra: o.r0 * (0.46 - 0.3 * k / 5), rb: o.r0 * (0.46 - 0.3 * (k + 1) / 5) });
+    }
+  const ends: [V3, number][] = [];
+  let highest = 0;
+  const turn = r() * 6.28;
+  for (let i = 0; i < o.limbs; i++) {
+    const az = turn + (i / o.limbs) * 6.28 + (r() - 0.5) * 0.6;
+    const out: V3 = [Math.cos(az), 0, Math.sin(az)];
+    const from = mix([0, o.trunk * 0.7, 0], top, r());
+    const mid = add(from, add(mul(out, o.reach * 0.55), [0, o.rise * (0.5 + 0.3 * r()), 0]));
+    woody(segs, m, r, from, mid, o.r0 * 0.55, o.r0 * 0.32, o.bark, o.barkMat);
+    highest = Math.max(highest, from[1]);
+    for (const s of [-1, 1]) {
+      const way = rot(out, [0, 1, 0], s * (0.35 + 0.3 * r()));
+      const end = add(mid, add(mul(way, o.reach * (0.45 + 0.2 * r())), [0, o.rise * (0.35 + 0.4 * r()) - (o.weep ?? 0) * 1.2, 0]));
+      woody(segs, m, r, mid, end, o.r0 * 0.3, o.r0 * 0.08, o.bark, o.barkMat);
+      ends.push([end, o.clump * (0.85 + 0.3 * r())]);
+    }
+  }
+  // The trunk ends where its last limb leaves it: nothing of it stands up out of the fork (the owner's, 2026-12-10).
+  for (let i = segs.length - 1; i >= 0; i--) if (segs[i]!.chain === trunk && segs[i]!.a[1] >= highest) segs.splice(i, 1);
+  for (const s of segs)
+    if (s.chain === trunk && s.b[1] > highest) {
+      const t = (highest - s.a[1]) / (s.b[1] - s.a[1]);
+      s.b = mix(s.a, s.b, t);
+      s.rb = s.ra + (s.rb - s.ra) * t;
+    }
+  // A tier above them, and one over the middle: a crown heaped up, never an umbrella.
+  const hi = Math.max(...ends.map(([e]) => e[1]));
+  const n0 = ends.length;
+  for (let i = 0; i < n0; i += 2) {
+    const [e] = ends[i]!;
+    const p = mix(e, ends[(i + 1) % n0]![0], 0.5);
+    ends.push([[p[0] * 0.55, hi + o.clump * (0.55 + 0.3 * r()), p[2] * 0.55], o.clump * (0.85 + 0.2 * r())]);
+  }
+  ends.push([[0, hi + o.clump * 1.15, 0], o.clump * 0.95]);
+  const crown = mul(ends.reduce((s, [e]) => add(s, e), [0, 0, 0] as V3), 1 / ends.length);
+  for (const [e, R] of ends) {
+    // (A few twigs poking into it.)
+    for (let k = 0; k < 2; k++) limb(m, path(mix(e, crown, 0.15), add(e, [(r() - 0.5) * R * 1.4, R * (0.2 + 0.5 * r()), (r() - 0.5) * R * 1.4]), 0, 3, r, 0.1), o.r0 * 0.06, 0.008, 4, o.bark, o.barkMat, 0, 0, r);
+    const k = 0.9 + 0.2 * r();
+    clump(m, r, { at: e, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [R * k, R * (o.flat ?? 0.78), R * (2 - k)], crown, cards: o.cards, long: o.leafLong, wide: 0.42, cols: o.cols, mat: o.leafMat ?? M.bigLeaf, down: 0.25 + (o.weep ?? 0) });
+  }
+  woodMesh(m, segs, wood, WOOD_CELL);
+  m.bark = o.bark;
+  return m;
+}
+
+/** A spruce in the same way: whorls of drooping boughs, each a flattened clump of needle sprigs, laid up a cone. */
+function witnessSpruce(seed: number, tall: number) {
+  const m = new Mesh(), r = rng(seed);
+  bough(m, r, [0, -0.3, 0], [0, tall, 0], 0.028 * tall, 0.05, BARK, M.smoothBark, 0);
+  const crown: V3 = [0, tall * 0.4, 0];
+  const whorls = Math.round(tall * 0.72);
+  for (let k = 0; k < whorls; k++) {
+    const t = k / (whorls - 1);
+    const y = tall * (0.12 + 0.82 * t);
+    const long = tall * 0.25 * (1 - t) ** 0.85 + 0.65;
+    const n = Math.round(6 - 2 * t);
+    for (let i = 0; i < n; i++) {
+      const az = k * 2.4 + ((i + (r() - 0.5) * 0.6) / n) * 6.28;
+      const out: V3 = [Math.cos(az), 0, Math.sin(az)];
+      const side: V3 = [-out[2], 0, out[0]];
+      const L = long * (0.85 + 0.3 * r());
+      const at = add([0, y, 0], add(mul(out, L * 0.5), [0, -L * 0.2, 0]));
+      if (L > 1.2) bough(m, r, [0, y, 0], add(at, mul(out, L * 0.2)), 0.06, 0.02, BARK, M.smoothBark, -0.1);
+      const down = unit(add([0, 1, 0], mul(out, 0.35)));
+      clump(m, r, { at, ax: [out, down, side], size: [L * 0.55, L * 0.2 + 0.15, L * 0.32 + 0.2], crown, cards: Math.round(15 + L * 13), long: 0.75 + L * 0.12, wide: 0.36, cols: [LEAF2, mul(LEAF2, 0.78)], mat: M.sprig, down: 0.45, along: out });
+    }
+  }
+  clump(m, r, { at: [0, tall + 0.2, 0], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [0.35, 0.9, 0.35], crown, cards: 16, long: 0.8, wide: 0.3, cols: [LEAF2, mul(LEAF2, 0.8)], mat: M.sprig, down: -0.6 });
+  return m;
+}
+
+export type TreeName = 'spruce' | 'oak' | 'beech' | 'birch';
+export const TREE_NAMES: readonly TreeName[] = ['spruce', 'oak', 'beech', 'birch'];
+/**
+ * A tree: its corners in full and at its middle level, its bark's colour, its crown's middle and half-size (for the shade inside it), and the
+ * sphere round all of it (its impostor's: glTrees.ts).
+ */
+export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3; crownSize: V3; centre: V3; radius: number; limbs: { pts: V3[]; r0: number; r1: number }[] };
+
+/** How many shapes of each tree there are: the one chosen, and two variants (the owner's request, 2026-12-10). */
+export const VARIANTS = 3;
+type Broadleaf = Parameters<typeof witnessBroadleaf>[1];
+const OAK: Broadleaf = { trunk: 3.2, limbs: 4, reach: 3.9, rise: 3.2, r0: 0.5, bark: mul(BARK, 0.95), barkMat: M.oakBark, leafMat: M.oakLeaf, cols: [LEAF, LEAF2], clump: 2.2, leafLong: 0.42, cards: 440, flat: 0.72 };
+const BEECH: Broadleaf = { trunk: 4.6, limbs: 3, reach: 3.6, rise: 3.2, r0: 0.4, bark: [0.5, 0.53, 0.58], barkMat: M.beechBark, cols: [mul(LEAF, 1.12), LEAF], clump: 1.9, leafLong: 0.38, cards: 400, flat: 0.68 };
+const BIRCH: Broadleaf = { trunk: 6.4, limbs: 3, reach: 2.3, rise: 3.2, r0: 0.22, bark: [0.88, 0.86, 0.8], barkMat: M.birch, leafMat: M.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF], clump: 1.35, leafLong: 0.27, cards: 320, flat: 0.95, weep: 0.35 };
+/** Each tree's shapes: the chosen one first, then its variants, each from a seed of its own and a build a little its own. */
+const SHAPES: Record<TreeName, readonly (() => Mesh)[]> = {
+  spruce: [() => witnessSpruce(32, 11), () => witnessSpruce(41, 9.6), () => witnessSpruce(57, 12.4)],
+  oak: [
+    () => witnessBroadleaf(24, OAK),
+    () => witnessBroadleaf(124, { ...OAK, trunk: 2.8, limbs: 5, reach: 4.2, rise: 2.9 }),
+    () => witnessBroadleaf(224, { ...OAK, trunk: 3.7, limbs: 3, reach: 3.5, rise: 3.6 }),
+  ],
+  beech: [
+    () => witnessBroadleaf(25, BEECH),
+    () => witnessBroadleaf(125, { ...BEECH, trunk: 4.0, limbs: 4, reach: 3.9, rise: 3.0 }),
+    () => witnessBroadleaf(225, { ...BEECH, trunk: 5.2, reach: 3.2, rise: 3.6 }),
+  ],
+  birch: [
+    () => witnessBroadleaf(26, BIRCH),
+    () => witnessBroadleaf(126, { ...BIRCH, trunk: 5.6, reach: 2.6, weep: 0.25 }),
+    () => witnessBroadleaf(226, { ...BIRCH, trunk: 6.9, limbs: 4, reach: 2.2, rise: 3.4, weep: 0.3 }),
+  ],
+};
+const grown = (name: TreeName, variant: number): Mesh => SHAPES[name][variant]!();
+
+/** The tree as chosen (`variant` 0), or one of its variants, from its seed, in full and at its middle level. */
+export function makeTree(name: TreeName, variant = 0): Tree {
+  MID = false;
+  traced = [];
+  const m = grown(name, variant);
+  const limbs = traced;
+  MID = true;
+  const mid = grown(name, variant);
+  MID = false;
+  const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
+  const all: [V3, V3] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+  for (let i = 0; i < m.out.length; i += STRIDE) {
+    const leaf = LEAVES.includes(Math.round(m.out[i + 9]!));
+    for (let k = 0; k < 3; k++) {
+      const v = m.out[i + k]!;
+      all[0][k] = Math.min(all[0][k]!, v);
+      all[1][k] = Math.max(all[1][k]!, v);
+      if (!leaf) continue;
+      lo[k] = Math.min(lo[k]!, v);
+      hi[k] = Math.max(hi[k]!, v);
+    }
+  }
+  // (Its foot at the ground: nothing under it is seen.)
+  all[0][1] = Math.max(all[0][1], 0);
+  const centre = mul(add(all[0], all[1]), 0.5);
+  let radius = 0;
+  for (let i = 0; i < m.out.length; i += STRIDE) if (m.out[i + 1]! >= 0) radius = Math.max(radius, Math.hypot(m.out[i]! - centre[0], m.out[i + 1]! - centre[1], m.out[i + 2]! - centre[2]));
+  return { full: new Float32Array(m.out), mid: new Float32Array(mid.out), bark: m.bark, crown: mul(add(lo, hi), 0.5), crownSize: mul(sub(hi, lo), 0.5), centre, radius, limbs };
+}

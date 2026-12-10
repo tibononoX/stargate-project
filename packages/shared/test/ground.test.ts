@@ -86,20 +86,29 @@ describe('the hail on the ground', () => {
 
   it('never comes or goes at once, on any world, nor does the snow, the ice or the water', () => {
     const seen = { hail: 0, snow: 0 };
+    // Each one's biggest step anywhere, and where (an expect at each step was most of the time).
+    const steps = { hail: { most: 0, at: '' }, snow: { most: 0, at: '' }, ice: { most: 0, at: '' }, water: { most: 0, at: '' } };
+    const step = (k: keyof typeof steps, by: number, seed: number, t: number) => {
+      if (!(by <= steps[k].most) && !Number.isNaN(steps[k].most)) steps[k] = { most: by, at: `${k} ${seed} at ${t}` };
+    };
     for (const { env: on, seed } of worlds.filter((w) => !['undersea', 'cavern', 'icecave'].includes(w.env.biome)).slice(0, 24)) {
       let last = groundWetness(on, seed, 1.8e12);
       for (let t = 5000; t < 4 * 3_600_000; t += 5000) {
         const g = groundWetness(on, seed, 1.8e12 + t);
-        // (In five seconds, up to twenty of the planet's minutes on the shortest day.)
-        expect(Math.abs(g.hail - last.hail), `hail ${seed}`).toBeLessThan(0.25);
-        expect(Math.abs(g.snow - last.snow), `snow ${seed}`).toBeLessThan(0.1);
-        if (g.filled > 0.05) expect(Math.abs(g.ice - last.ice), `ice ${seed}`).toBeLessThan(0.15);
-        expect(Math.abs(g.filled - last.filled), `water ${seed}`).toBeLessThan(0.2);
+        step('hail', Math.abs(g.hail - last.hail), seed, t);
+        step('snow', Math.abs(g.snow - last.snow), seed, t);
+        if (g.filled > 0.05) step('ice', Math.abs(g.ice - last.ice), seed, t);
+        step('water', Math.abs(g.filled - last.filled), seed, t);
         seen.hail = Math.max(seen.hail, g.hail);
         seen.snow = Math.max(seen.snow, g.snow);
         last = g;
       }
     }
+    // (In five seconds, up to twenty of the planet's minutes on the shortest day.)
+    expect(steps.hail.most, steps.hail.at).toBeLessThan(0.25);
+    expect(steps.snow.most, steps.snow.at).toBeLessThan(0.1);
+    expect(steps.ice.most, steps.ice.at).toBeLessThan(0.15);
+    expect(steps.water.most, steps.water.at).toBeLessThan(0.2);
     expect(seen.hail).toBeGreaterThan(0.4);
     expect(seen.snow).toBeGreaterThan(0.6);
   }, 60_000);

@@ -25,9 +25,9 @@ export function Hub() {
                   <span className="hub-glyph" aria-hidden="true">
                     {tool.glyph}
                   </span>
-                  <span>
+                  <span className="hub-text">
                     <strong>{tool.name}</strong>
-                    {tool.about}
+                    <span className="hub-about">{tool.about}</span>
                   </span>
                 </a>
               </li>

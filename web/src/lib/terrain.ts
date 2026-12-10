@@ -4,7 +4,7 @@
 // bedrock), zoned by height from the climate (forest, meadow, rock, snow), split into faces the sun lights from
 // where it is, veiled by the air by its distance. All from the seed, on streams of its own. Shapes name palette
 // slots (`r<range><cover><face>`); the scene lights them (PlanetScene.tsx `slotColors`). Pure, tested.
-import { isSeasonal, landCover, rockOf, seasonOf, seededRandom, variantOf, type Biome, type Cover, type Environment, type LandCover, type Rgb, type Rock, type Season, type Variant } from '@stargate/shared';
+import { isSeasonal, landCover, lapseRate, planetBody, rockOf, seasonOf, seededRandom, variantOf, youngRanges, type Biome, type Cover, type Environment, type LandCover, type Rgb, type Rock, type Season, type Variant } from '@stargate/shared';
 import type { HillPoint } from './landscape.ts';
 import type { LitSlot, Shape } from './scene.ts';
 import { circle, ellipse, f } from './shapes.ts';
@@ -106,7 +106,7 @@ export type TerrainInput = {
   viewportWidth: number;
   /** Mean surface temperature year round, °C (the season shifts the snow line from it). */
   temperature: number;
-  /** The surface gravity, Earth's 1 (shared system.ts): the far mountains rise higher under a low one. */
+  /** The surface gravity, Earth's 1 (shared system.ts): the far mountains rise higher under a low one. Absent: the planet's. */
   gravity?: number;
 };
 
@@ -433,13 +433,17 @@ type Plan = {
   pools?: boolean;
 };
 
-/** What a biome's land is made of, far to near, from its variant, its bedrock and the seed. */
-function recipe(biome: Biome, variant: Variant, rock: Rock, airless: boolean, random: () => number): Plan[] {
+/**
+ * What a biome's land is made of, far to near, from its variant, its bedrock and the seed; `young`: its ranges still rising
+ * where plates meet (shared geology.ts `youngRanges`), sharp peaks and crags; else old and worn (docs/TERRAIN_RULES.md 2.7).
+ * An airless world's far land is its craters (2.9).
+ */
+function recipe(biome: Biome, variant: Variant, rock: Rock, airless: boolean, young: boolean, random: () => number): Plan[] {
   const chance = (p: number) => random() < p;
   const pick = <T,>(list: T[]) => list[Math.floor(random() * list.length)]!;
   // The landform the bedrock makes where it stands bare.
   const bare = ({ granite: 'domes', basalt: 'columns', sandstone: 'mesa', limestone: 'karst', slate: 'crags', quartz: 'mesa' } as const)[rock];
-  const peaks: Landform = rock === 'slate' ? 'crags' : 'alpine';
+  const peaks: Landform = !young ? 'worn' : rock === 'slate' ? 'crags' : 'alpine';
   const far = (form: Landform | null, extra: Partial<Plan> = {}): Plan[] => (form ? [{ form, place: 'far', ...extra }] : []);
   const back = (form: Landform, extra: Partial<Plan> = {}): Plan[] => (chance(0.4) ? [{ form, place: 'back', ...extra }] : []);
   const mid = (form: Landform, extra: Partial<Plan> = {}): Plan => ({ form, place: 'mid', ...extra });
@@ -460,6 +464,8 @@ function recipe(biome: Biome, variant: Variant, rock: Rock, airless: boolean, ra
       // A lava world: volcanoes, rivers of lava down every slope, black rock between.
       return [far('volcano')[0]!, ...(chance(0.6) ? [{ form: 'volcano' as const, place: 'back' as const, lava: true }] : []), mid(chance(0.5) ? 'domes' : 'hills', { lava: true }), near('hills', { lava: true })];
     case 'pillars':
+      // (Stone pillars are carved by wind and water: none on an airless world, its craters instead.)
+      if (airless) break;
       return [...far(bare === 'karst' ? 'crags' : bare), mid('pillars'), near('hills')];
     case 'glass':
       // A plain of volcanic glass, crystals far off.
@@ -499,7 +505,7 @@ function recipe(biome: Biome, variant: Variant, rock: Rock, airless: boolean, ra
     case 'volcanic':
       return [far('volcano')[0]!, ...(chance(0.4) ? [{ form: 'columns' as const, place: 'back' as const }] : []), mid(chance(0.5) ? 'domes' : 'hills'), near('hills')];
     case 'rocky':
-      return [far(airless && chance(0.65) ? 'craters' : chance(0.75) ? (bare === 'karst' ? 'crags' : bare) : peaks)[0]!, ...back('hills'), mid(airless ? 'craters' : 'hills'), near('hills')];
+      return [far(airless ? 'craters' : chance(0.75) ? (bare === 'karst' ? 'crags' : bare) : peaks)[0]!, ...back('hills'), mid(airless ? 'craters' : 'hills'), near('hills')];
     case 'crystal':
       return [far(chance(0.65) ? 'shards' : 'mesa')[0]!, mid(chance(0.5) ? 'shards' : 'hills'), near('hills')];
     case 'beach':
@@ -600,11 +606,11 @@ function treesOf(biome: Biome, variant: Variant): { crowns: Crowns; density: num
 
 /**
  * The heights (km above the gate's plain) where snow starts and trees stop, from the planet's mean temperature
- * year round: 6.5 °C less a kilometre up, summers warmer far from the equator. Trees need summers of about 10 °C;
+ * year round: `lapse` °C less a kilometre up (shared geology.ts `lapseRate`: Earth's 6.5, gentler under a low gravity), summers warmer far from the equator. Trees need summers of about 10 °C;
  * snow stays where summers freeze, and comes down in the cold seasons: to the valleys in winter, part of the way
  * in spring and autumn. No snow without water (or methane) in the air.
  */
-export function heightLines(env: Environment, temperature: number, season: Season | null = null): { snow: number; tree: number } {
+export function heightLines(env: Environment, temperature: number, season: Season | null = null, lapse = 6.5): { snow: number; tree: number } {
   // Under the sea and underground, no snow, nor a tree line.
   if (env.biome === 'undersea' || env.biome === 'cavern' || env.biome === 'icecave') return { snow: Infinity, tree: Infinity };
   const air = env.atmosphere;
@@ -612,7 +618,8 @@ export function heightLines(env: Environment, temperature: number, season: Seaso
   const warm = 0.22 * Math.abs(env.day.latitude);
   const summer = temperature + warm;
   const now = season === 'winter' ? temperature - 16 : season === 'spring' || season === 'autumn' ? temperature + warm * 0.5 - 2 : summer;
-  return { snow: wet ? Math.max(0, now / 6.5 + 0.3) : Infinity, tree: Math.max(0, (summer - 9) / 6.5) };
+  const cools = Math.max(0.5, lapse);
+  return { snow: wet ? Math.max(0, now / cools + 0.3) : Infinity, tree: Math.max(0, (summer - 9) / cools) };
 }
 
 /** What covers a range from its foot up: its biome's cover, then meadow, bare rock and snow higher up. */
@@ -995,11 +1002,13 @@ export function buildTerrain(input: TerrainInput): Terrain {
   const focal = LAND_FOCAL * k;
   const cover = landCover(env, seed);
   const variant = variantOf(env, seed);
-  const lines = heightLines(env, input.temperature, seasonOf(env, seed));
+  const body = planetBody(env, seed);
+  const gravity = input.gravity ?? body.gravity;
+  const lines = heightLines(env, input.temperature, seasonOf(env, seed), lapseRate(env, gravity));
   const ground = groundEdge(seed, input.viewportWidth, env.biome, H);
   const base = (Math.max(...ground.map((p) => p.y)) / 100) * H + 24 * k;
   const airless = env.atmosphere.pressure < 0.01;
-  const plans = recipe(env.biome, variant, rockOf(env, seed), airless, random).slice(-RANGES_MAX);
+  const plans = recipe(env.biome, variant, rockOf(env, seed), airless, youngRanges(seed, body.regime), random).slice(-RANGES_MAX);
   const trees = treesOf(env.biome, variant);
   const span = (visible + 20 * k) / (1920 * k);
   const toU = (x: number) => x / (1920 * k);
@@ -1017,11 +1026,14 @@ export function buildTerrain(input: TerrainInput): Terrain {
     // Islands and headlands stand on the sea: their skyline goes down to it.
     const relief = plan.form === 'isles' || plan.form === 'headland' ? top : Math.min(top + 0.02, between(random, table.relief) * gentle);
     const km = between(random, table.km);
-    // Mountains stand as high as their rock can bear: higher under a low gravity (Mars' Olympus Mons), lower under a
-    // high one, within limits; the nearer hills less so. At the same distance (the far land's `km` is its height), so
-    // taller on the screen and reaching the snow sooner.
-    const lift = Math.min(1.4, Math.max(0.8, (input.gravity ?? 1) ** -0.4)) ** (plan.place === 'far' ? 1 : 0.5);
-    return { plan, top: top * lift, relief: relief * lift, km: plan.place === 'far' ? km * lift : km };
+    // Mountains stand as high as their rock can bear: 1 over g (shared geology.ts `peakHeight`: Mars' Olympus Mons 2.6 times
+    // Earth's highest), in km for the far land (its `km` is its height, which sets how far off it is and where its snow is);
+    // on the screen as much as it holds (taller, never past the sky's middle), the nearer hills less so.
+    // (A heavy world's lower in km and on the screen alike, down to half: else it would only come nearer, as high.)
+    const g = Math.max(0.1, gravity);
+    const stands = g >= 1 ? Math.max(0.5, 1 / g) : Math.min(3, 1 / g);
+    const lift = (g >= 1 ? stands : Math.min(1.8, g ** -0.6)) ** (plan.place === 'far' ? 1 : 0.5);
+    return { plan, top: top * lift, relief: relief * lift, km: plan.place === 'far' ? km * stands : km };
   });
   for (let i = sized.length - 2; i >= 0; i--) {
     const nearer = sized[i + 1]!;

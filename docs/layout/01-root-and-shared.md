@@ -1,0 +1,112 @@
+# The rebuild's layout: The root and packages/shared
+
+A part of [LAYOUT.md](../LAYOUT.md), its index. Moved out of CLAUDE.md (the owner's request, 2026-12-10).
+
+```
+package.json          workspaces; dev (scripts/dev.mjs: server + Vite), build, check (shared built, each workspace's `typecheck`, then
+                      one vitest run), test
+vitest.config.ts      the three workspaces' tests side by side in one run (`projects`), each file still in its own process
+                      (`isolate`); `npm run check -w <workspace>` runs one alone. Tests stay fast: a loop of thousands of steps
+                      checks each with plain code and expects the worst (an expect a step was most of some tests' time); an
+                      expensive fixture (a planet's map, a rendered sound) is made once a file
+tsconfig.base.json    strict, noUncheckedIndexedAccess
+packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
+                      default -> dist (production; `npm run check` builds it first)
+                      (and "./random": seededRandom alone, for the web's render worker)
+                      src: glyphs, address (rules), timings, gate (engine), color (CSS colour parsing), palette (the
+                      hills and ground colours of each biome, plants by the light they can use: `plantColor` from the
+                      star's type (violet under M, red under K, green under G) and `usableLight`, dark when scarce, paler
+                      when plentiful; alien pigments), environment
+                      (biome/bedrock/atmosphere/star/day schema, derived default for planets without one, rockOf, skyClock, climate),
+                      weather (systems by biome climate, season and server time: a severity of seeded waves through
+                      the season's bins, `layers` (high, mid, low, convective) and the `front` from its course, fog,
+                      mist, dust, ash at their hours, rain, snow or sleet by the temperature, an eclipse's chill over
+                      minutes, a hot moon's ash; the flash rate by the planet's own hour and the warmth
+                      (`lightningDrive`: most in the late afternoon and evening, a third near freezing); lightning.ts (the
+                      flashes themselves, the owner's request, 2026-12-06: one alone, or a whole cell breaking out, 3 to 14
+                      seconds apart within a km or two, then a lull; three cells at a time drifting with the wind, a weak
+                      storm's far off upwind; `stormFlashes`, `flashesOf`, `outbreak`; a third of a weak storm's flashes
+                      strike the ground, a tenth of the strongest's; never two within 900 ms, `FLASHES_APART`: safe for
+                      photosensitive players, keep it);
+                      the wind at the gate in m/s with seeded gusts and its way (`windAt`, `windSpeed`, `gustFactor`,
+                      `gustIntensity`; the scene's plants and rain take the same gusts); each world's own strength, `stormPower`,
+                      0.4 to 5 times an ordinary one's: `rainRate` in mm an hour, `galeFactor`, lightning, hail, floods; a storm
+                      moving off leaves its `anvil`; worked out every 30 s and drawn between (a cubic B-spline), so nothing in it
+                      jumps, and only what goes together comes together: rain from a closed sky, dust in the dry; plan:
+                      docs/WEATHER_PLAN.md);
+                      ground (what lies on the ground and what becomes of it: wet, puddles and their ice, snow, hail, floods, from
+                      the heat it trades with the sky and the air: `sunlightOn`, `groundHeat`, `groundAfter`; `groundWetness` follows
+                      it from ten spells back, kept per world, the same for every player);
+                      calendar (each planet's year: 8 h to 5 weeks by seed, axial tilt, `environment.year` when set
+                      by hand; the sun's declination through the year, so its height at the gate's latitude; the
+                      warmth's lag, seasons, `withSeason`: forest, taiga, tundra, savanna in their season's look, no
+                      pick, one turning into the next over three of its days: `seasonTurn`, the land, trees and stars the same all year; a gas giant's moon on its giant's year; tidal heat; plan: docs/WEATHER_PLAN.md);
+                      giant (the gas giant some planets orbit, by seed: kind, bands, rings, phase from the sun;
+                      planetGiant: the one a world set by hand chooses, part by part, the rest from the seed; its air,
+                      `giantAtmosphere`: mass, gravity, warmth, clouds, scale height, methane, a haze by its sun's
+                      ultraviolet, a floating layer, seeded on its own; `giantAngularRadius`: how big it looks);
+                      stars (the seed's stars first: every kind, main sequence O to M, brown and white dwarfs, giants,
+                      supergiants, Wolf-Rayet, neutron stars, pulsars, magnetars, black holes; alone, close or wide pair,
+                      triple; `seededStars`, `starName`; each kind by its physics: Stefan-Boltzmann, under `EDDINGTON`,
+                      ages its kind allows (`mainLifetime`, white dwarfs' cooling, young magnetars, millisecond old
+                      pulsars, brown dwarfs that only cool), `whiteDwarfRadius`, close pairs `detached`; every seed's
+                      draws kept in order); environment `seededPlanet`: the gate's world wholly from the
+                      seed (hostile as often as its star makes it, a biome its light suits, `seededWorld` for it), what
+                      `resolveEnvironment` gives every world not set by hand;
+                      sky (`systemSky`: the sky's share of the system: the sun's real apparent size, a close pair's
+                      second sun (in front of the first or behind it, `front`), a wide companion, the planets at their
+                      elongation and magnitude);
+                      solar.ts (Earth's world and the real Solar System, `EARTH_ENVIRONMENT`, `SOLAR_SYSTEM`: Earth's
+                      planet info and star system, never its seed's; `SystemPlanet.name`/`ringed` for a real system;
+                      its `world: 'earth'`, never stored by the server, makes the sky over its gate the real one in the
+                      viewer and the editor too, nothing of it to set in the editor; the owner's requests, 2026-12-06);
+                      ephemeris.ts (where the Solar System's planets and the Moon really are, JPL's elements and Meeus's
+                      Moon; everything that shows them goes through `solarTime`: 60 times as fast, `EARTH_PACE`, a day
+                      24 minutes, a year six days); vec3.ts;
+                      system (the planetary model, docs/PLANET_PLAN.md: a star system from the planet's environment:
+                      the seed's stars when the planet lives by their light (else one of its own colour), the orbit
+                      (AU, its physical year; never within 1.25 times the stars' Roche limit, `rocheLimit`: a world
+                      too near a dim dwarf for its light is set back, its star's tides giving the rest of its warmth,
+                      `orbit.starlight`, `orbit.tides`; with two suns about, every planet keeps to an orbit that lasts,
+                      Holman and Wiegert's limits: `aroundBoth`, `aroundOne`, `STABLE_MARGIN`, test/orbits.test.ts), the body (radius by seed held to its air by Jeans escape or set by hand
+                      `environment.body.radius`, mass, gravity, escape, core, magnetic field, auroral oval, the air's
+                      scale height, habitability, life, its crust's `regime` and its real spin `dayHours`), its planets (`planetsOf`, `SystemPlanet`); `spaceWeather`: aurora storms by the strongest of the stars'
+                      winds (`starWinds`: activity over distance squared; the oval pushed in by them together), its
+                      activity and cycle, heavy-tailed); limits (what a world can be: each gas held to its saturation at the
+                      planet's warmth, its vapour by its warmest part and never chasing its own cooling (`dampest`), a seed's own
+                      world always possible, no clouds without air, a radius that holds its air: `worldLimits`,
+                      `withinLimits`, kept by default in the full editor and the viewer, a box to untick; `survival`:
+                      whether people can live there unprotected, and why not; `gateSurvival`: a gate's world, its warmth where the gate
+                      stands, its stars' radiation and what shields it, `starDangers`, nothing from a magnetar; the owner's rules, 2026-12-07: a world
+                      that needs a suit says so everywhere it is described (web lib/survivalWords.ts, planetStory.ts), and each danger is judged by what
+                      really kills and what can stop it);
+                      geology.ts (what shapes a world's surface, docs/TERRAIN_RULES.md, the owner's request, 2026-12-09: its inner heat
+                      (`innerHeat`, a giant's tides `tidalFlux`: Io's, `IO_TIDES`, only on a volcanic hell), how its crust moves (`regimeOf`:
+                      plates only with water, a lid, Venus's, Io's, ice, dead), which rocks it can have (`rockPossible`: no water no granite;
+                      environment.ts `rockOf` keeps to them), how high its ranges stand (`peakHeight`: 1 over g), how fast its air cools
+                      with height (`lapseRate`), its real spin apart from the game's day (`spinOf`), its water and sea (`waterLayer`,
+                      `seaShare`), young or worn ranges (`youngRanges`), and the whole globe's inputs (`globeLand`); streams 2000 and up);
+                      history.ts (a world's history as its land shows it, docs/TERRAIN_RULES.md 3.9, docs/TERRAIN_PLAN.md phase 1: its climate's age, a greenhouse,
+                      an icehouse or frozen for good, by its water, its warmth and the map's land near a pole; its ice ages, stream 2012, a step stronger without a
+                      big moon, `BIG_MOON`; its sea's fall at the last; its seas' long phase, stream 2013, high or low; a sea that may have dried; its tides from its
+                      moons and its sun, `tidesOf`, `raisersOf`);
+                      bodies.ts (every body of a system at a moment, for the map: the gate's sky's own motion, `systemMotion`);
+                      moons.ts (what the neighbour planets are, every planet's moons, each from a seeded stream of its own);
+                      solarBodies.ts (the Solar System's bodies for the map, the planets' big moons with them);
+                      lore.ts (the canon worlds' data), loreWorlds.ts (which the game shows: the Milky Way's, Earth
+                      aside; their addresses as the game takes them, `loreAddress`; `LORE_BUILT` what canon builds there,
+                      for the civilisation layer to come; `LORE_GONE`; `LORE_SKIES`), loreFit.ts (whether a seed fits a
+                      canon world), loreSeeds.ts (generated by scripts/lore-seeds.ts); docs/LORE_PLANETS.md;
+                      environment `gateTemperature`: the mean warmth where the gate stands (latitude, a locked world's
+                      place towards its sun); tidal locking: system.ts `tidalLock`, environment `day.locked` (the
+                      gate's longitude from the point under the sun; environment `lockedPlace`), the sky clock's sun still;
+                      environment `variant` = one of the biome's looks (`VARIANTS`; absent: by seed, `variantOf`); a
+                      seasonal biome's is its season's (calendar.ts `withSeason`), never stored;
+                      environment `world: 'chosen'` = air, sky, star, day, moons, giant set by hand (admins' full
+                      editor), kept by resolveEnvironment; offsetForHour sets a planet's local time;
+                      address.ts seededAddress: a planet's gate address and point of origin from its seed;
+                      sky.ts neighbourLook: a neighbour planet's air and colour; stars.ts holeViewOf: a black hole's
+                      disc seen edge or face on;
+                      tests in test/ (fake clock: Sim in test/fixtures.ts)
+                      tsconfig.json = typecheck src + test, tsconfig.build.json = emit src to dist
+```

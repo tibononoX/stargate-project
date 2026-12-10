@@ -31,5 +31,7 @@ export * from './solar.js';
 export * from './moons.js';
 export * from './bodies.js';
 export * from './vec3.js';
+export * from './geology.js';
+export * from './history.js';
 export { EARTH_GATE_LONGITUDE, EARTH_PACE, solarTime } from './ephemeris.js';
 export { solarBodies } from './solarBodies.js';

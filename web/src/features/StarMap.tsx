@@ -63,6 +63,7 @@ export function StarMap({
   tools,
   lead,
   children,
+  onCard,
 }: MapWorld & {
   /** The gate's world's name. */
   name?: string | undefined;
@@ -84,6 +85,9 @@ export function StarMap({
   lead?: ReactNode;
   /** In the panel, under the list of bodies. */
   children?: ReactNode;
+  /** What a body's card adds under its figures, by whether it is the gate's world (the star system viewer's "Open in the 3D planet viewer";
+   * the game's map adds nothing). */
+  onCard?: (gate: boolean) => ReactNode;
 }) {
   const map = useSystemBodies({ env, seed, system: given, giant });
   const model = useMemo(() => modelOf(map, at ?? serverNow()), [map]);
@@ -667,6 +671,7 @@ export function StarMap({
               ))}
             </p>
           )}
+          {onCard?.(here)}
         </section>
       )}
       {place === 'panel' && !full && !card && children}

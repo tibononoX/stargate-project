@@ -193,3 +193,22 @@
     transform-origin: 0 100%;
   }
 }
+
+/* While a tree grows in its worker. */
+.models-growing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: #223;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+/* A tree's figures under its levels. */
+.models-facts {
+  margin: 0;
+  color: rgb(170, 170, 170);
+  font-size: 13px;
+}

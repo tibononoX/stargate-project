@@ -31,7 +31,7 @@ export type RigSettings = {
   back: number;
   widerJog: number;
   wider: number;
-  /** The mouse's speed, the stick's across and up (degrees a second), how softly it follows them (s). */
+  /** The mouse's speed, the stick's across and up (degrees a second), how softly it follows them (s; through their eyes not at all: the owner's, 2026-12-10). */
   mouse: number;
   turn: number;
   turnUp: number;
@@ -65,10 +65,18 @@ export type RigSettings = {
   /** The map: how high (m), how steep. */
   mapFar: number;
   mapTilt: number;
+  /** Flying (flight.ts): it stays over the ground; it slows near it (or a moon), so much of its height a second; it keeps level with the land under
+   * it (turning round its up, never rolling); how fast it rolls (degrees a second); how fast its view widens or narrows (times a second). */
+  over: boolean;
+  slows: boolean;
+  horizon: boolean;
+  roll: number;
+  zoom: number;
 };
 export const RIG_DEFAULTS: RigSettings = saved({
   far: 6, high: 1.4, side: 1, sideFrom: 50, sideAngle: 80, sideWait: 0.8, drift: 2.5, slack: 0.6, slackTime: 1.5, centre: 3.5, keep: 0.2, rest: 9, up: 45, down: 60, follows: true, wait: 1.3, follow: 2, followFrom: 2.2, followAngle: 110, back: 0.5, widerJog: 0, wider: 4,
   mouse: 1, turn: 95, turnUp: 57, dead: 20, curveX: 2, curveY: 1.8, curveWalk: 1.4, slowest: 1, fastest: 3.8, jogs: 2.2, jogLeast: 3.2, sprint: 6, uphill: 40, downhill: 25, level: 5, sprintUp: 18, sprintDown: 24, shift: 0.9, widens: 1, soft: 0.1, invert: false, eyes: 1.66, mapFar: 900, mapTilt: 72,
+  over: true, slows: true, horizon: false, roll: 90, zoom: 2,
 }, kept);
 
 /** How fast they go without sprinting, m/s: a stick by its tilt (0 to 1) and its curve, the keys as fast as the wheel has them (`keys`); `top`: told to walk, no faster; `jogging`: already, so that a stick held at the limit doesn't go from one to the other. */
@@ -183,8 +191,10 @@ export function rigged(r: Rig, s: RigSettings, who: Who, ask: Ask, land: Land, d
   const next: Rig = {
     yawTo,
     pitchTo,
-    yaw: near(r.yaw, yawTo, quick),
-    pitch: near(r.pitch, pitchTo, quick),
+    // (Through their eyes, it looks where it is turned at once: no softness, the owner's request, 2026-12-10: "remove the smoothing on mouse view to
+    // make it snappier".)
+    yaw: eyes ? yawTo : near(r.yaw, yawTo, quick),
+    pitch: eyes ? pitchTo : near(r.pitch, pitchTo, quick),
     alone,
     eyes: near(r.eyes, eyes ? 1 : 0, 10),
     jog: sprung(r.jog, speed > s.jogs ? 1 : 0, s.widens, dt),

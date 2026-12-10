@@ -491,7 +491,16 @@ export function nextEclipse(map: SystemBodies, now: number, days = 6): { at: num
     if (!dark(t)) continue;
     let end = t;
     while (dark(end) && end < t + dayMs) end += step;
-    return { at: k === 0 ? now : t, until: end };
+    // (Its edges found between the steps: a grazing one may last less than a step.)
+    const edge = (inside: number, outside: number) => {
+      for (let i = 0; i < 16; i++) {
+        const mid = (inside + outside) / 2;
+        if (dark(mid)) inside = mid;
+        else outside = mid;
+      }
+      return inside;
+    };
+    return { at: k === 0 ? now : edge(t, t - step), until: dark(end) ? end : edge(end - step, end) };
   }
   return null;
 }
