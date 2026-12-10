@@ -193,3 +193,15 @@
     transform-origin: 0 100%;
   }
 }
+
+/* While a tree grows in its worker. */
+.models-growing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: #223;
+  font-size: 15px;
+  pointer-events: none;
+}

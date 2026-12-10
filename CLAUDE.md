@@ -727,6 +727,9 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       src/tuner/models/ (the 3D model viewer, web/models.html, /tools/models on the hub, the owner's request, 2026-12-07): our gate all round, the DHD, the
                       keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model; ?eye= a view of one's own), gateBack.ts + backCarving.ts (the gate's
                       edge and back, which only it shows: two chevrons one behind the other, the back one dark, pairs of shoulder blocks, a collar of plates between, as wide as between their rails; a slanted panel of bars for the symbols; of the front's stone),
+                      the forest's trees (src/tuner/trees/, the owner's request, 2026-12-10: the spruce, oak, beech and birch they chose, in the Witness's
+                      painterly way: make.ts each from its seed, its wood one smooth surface simplified, its crown clumps of leaf cards; grown in treeWorker.ts;
+                      glTrees.ts its shader, the bark painted in 3D along the wood; not yet in Play in 3D's forest),
                       Textures.tsx (the texture tool, /tools/textures, its changes kept in the browser; "Copy changes" pasted by the owner become texture.ts's), WorldLight.tsx (a real world's light on the gate)
                       lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last
