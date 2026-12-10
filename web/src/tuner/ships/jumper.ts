@@ -226,6 +226,13 @@ const inside = (poly: readonly P2[], x: number, y: number) => {
 /** A plate's outline on the lattice: from a corner, so many cells right, left, up, down or aslant ('r12 ur2 u3 ...'); it closes by itself. */
 const WAYS: Record<string, P2> = { r: [1, 0], l: [-1, 0], u: [0, 1], d: [0, -1], ur: [1, 1], ul: [-1, 1], dr: [1, -1], dl: [-1, -1] };
 export function path(x: number, y: number, moves: string): P2[] {
+  const out = trail(x, y, moves);
+  const [last, first] = [out[out.length - 1]!, out[0]!];
+  if (last[0] === first[0] && last[1] === first[1]) out.pop();
+  return out;
+}
+/** The same, left open: a line carved along the lattice. */
+export function trail(x: number, y: number, moves: string): P2[] {
   const out: P2[] = [[x, y]];
   for (const move of moves.split(' ')) {
     const [, way, n] = /^([a-z]+)(\d+)$/.exec(move) ?? [];
@@ -235,8 +242,6 @@ export function path(x: number, y: number, moves: string): P2[] {
     y += d[1] * Number(n);
     out.push([x, y]);
   }
-  const [last, first] = [out[out.length - 1]!, out[0]!];
-  if (last[0] === first[0] && last[1] === first[1]) out.pop();
   return out;
 }
 const rect = (x0: number, y0: number, x1: number, y1: number): P2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -277,6 +282,8 @@ class Sheet {
   sill = -4;
   glass: number | null = null;
   private plates = 100;
+  /** The lattice edges a line is carved along: `h i j` from (i, j) to the right, `v i j` from (i, j) up, `d i j` cell (i, j)'s diagonal. */
+  private readonly carved = new Set<string>();
   constructor(
     readonly nu: number,
     readonly nv: number,
@@ -332,6 +339,33 @@ class Sheet {
           if (a.level === b.level && a.mat === b.mat && a.gone === b.gone) this.split[k] = 0;
         }
       }
+  }
+
+  /**
+   * Carves a line along the lattice, from point to point (each step straight or at 45°): a seam there, whatever lies on each side. After
+   * every plate is laid: a cell it crosses aslant is cut along that diagonal.
+   */
+  carve(points: readonly P2[]) {
+    for (let n = 0; n + 1 < points.length; n++) {
+      const [a, b] = [points[n]!, points[n + 1]!];
+      const [dx, dy] = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])];
+      const steps = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+      if (dx && dy && Math.abs(b[0] - a[0]) !== Math.abs(b[1] - a[1])) throw new Error(`A carved line is neither straight nor at 45°: ${a} to ${b}`);
+      for (let k = 0; k < steps; k++) {
+        const [x, y] = [a[0] + dx * k, a[1] + dy * k];
+        const [i, j] = [Math.min(x, x + dx), Math.min(y, y + dy)];
+        if (j < 0 || j >= this.nv + (dy ? 0 : 1) || i < 0 || i >= this.nu + (dx ? 0 : 1)) continue;
+        if (!dy) this.carved.add(`h ${i} ${j}`);
+        else if (!dx) this.carved.add(`v ${this.round ? i % this.nu : i} ${j}`);
+        else {
+          const [cell, way] = [j * this.nu + i, dx * dy > 0 ? 1 : 2];
+          if (this.split[cell] !== 0 && this.split[cell] !== way) continue;
+          if (this.split[cell] === 0) this.halves[cell * 2 + 1] = { ...this.halves[cell * 2]! };
+          this.split[cell] = way;
+          this.carved.add(`d ${i} ${j}`);
+        }
+      }
+    }
   }
 
   /** The half of the cell across one of a cell's edges that touches it; none past the sheet's own edge. */
@@ -391,7 +425,9 @@ class Sheet {
         const next = e.side === 4 ? this.halves[k * 2 + 1 - piece.half]! : this.across(ci, cj, e.side);
         if (!next) continue;
         const lower = next.gone || next.level < half.level - 0.01;
-        edges += (lower ? EDGE.rim : next.level > half.level + 0.01 ? EDGE.foot : next.id !== half.id ? EDGE.seam : EDGE.none) * 4 ** e.side;
+        const right = this.round ? (ci + 1) % this.nu : ci + 1;
+        const line = this.carved.has(e.side === 0 ? `v ${ci} ${cj}` : e.side === 1 ? `v ${right} ${cj}` : e.side === 2 ? `h ${ci} ${cj}` : e.side === 3 ? `h ${ci} ${cj + 1}` : `d ${ci} ${cj}`);
+        edges += (lower ? EDGE.rim : next.level > half.level + 0.01 ? EDGE.foot : line || next.id !== half.id ? EDGE.seam : EDGE.none) * 4 ** e.side;
         if (!lower) continue;
         // Its wall down to its neighbour (or to the sill of a hole), facing it.
         const to = next.gone ? this.sill : next.level;
@@ -492,6 +528,15 @@ function ring() {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // The ship.
 
+/**
+ * The skin's lattice on a side, for whoever lays plates on it or checks them: so many cells along from the rear (each so long, m), so many
+ * up from the bottom's corner to the roof's middle, and how high each of those is, m.
+ */
+export function sideLattice(): { along: number; cell: number; rear: number; up: number; heights: number[] } {
+  const r = ring();
+  return { along: NV, cell: DZ, rear: REAR, up: ARC / 2, heights: Array.from({ length: ARC / 2 + 1 }, (_, q) => r.at[BOTTOM + q]![1]) };
+}
+
 /** Where its cabin's lamps are overhead, fore and aft, for glShip.ts's light in it. */
 export const LAMPS: readonly V3[] = [[0, TALL - WALL_IN - 0.35, 1.2], [0, TALL - WALL_IN - 0.35, -2]];
 
@@ -538,22 +583,8 @@ export function makeJumper(): Jumper {
     barrel.fill(poly.map(([s, q]): P2 => [NU - BOTTOM - q, s]), { ...put, id });
   };
   const TOP = ARC / 2;
-  /** How high the skin is so many cells up a side; how many cells up it is so high; a place along it in cells; where its cuts are, in cells along. */
-  const highAt = (q: number) => r.at[BOTTOM + Math.max(0, Math.min(TOP, q))]![1];
-  const qAt = (y: number) => {
-    let q = 0;
-    while (q < TOP && highAt(q + 1) <= y) q++;
-    return y - highAt(q) > highAt(q + 1) - y ? q + 1 : q;
-  };
-  const sAt = (z: number) => Math.round((z - REAR) / DZ);
-  const cutS = (q: number) => (cutAt(Math.max(LIP, highAt(q))) - REAR) / DZ;
-  // What the Carter Addon Pack's model has where: the pods' covers up to 1.53 m, back from 0.24 m ahead of its middle; the covers ahead of
-  // them, lower (1.06 m), 1.5 m ahead; a six-sided plate over the pods' edge, about its middle.
-  const [qP, qD, qH, sP, sD] = [qAt(1.53), qAt(1.06), qAt(1.2), sAt(0.24), sAt(1.51)];
-  // Its skin in three lengths and four bands up each side, a seam between any two: under it, its sides to the pods' upper edge, the
-  // shell over them, the roof.
-  const [lengths, bands] = [[0, sAt(-1.6), sAt(1.2), NV], [-BOTTOM, 0, qP, qAt(2.05), TOP]];
-  for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) side(rect(lengths[a]!, bands[b]!, lengths[a + 1]!, bands[b + 1]!), { id: 1 + a * 4 + b, tone: 0.975 + 0.05 * own(77 + a * 4 + b) });
+  side(rect(0, 0, NV, TOP), { id: 1, tone: 1 });
+  side(rect(0, -BOTTOM, NV, 0), { id: 2, tone: 0.98 });
   // Under it: a bay sunk in, its machinery, a keel, two red lamps.
   side([[25, -BOTTOM], [98, -BOTTOM], [98, -5], [97, -4], [26, -4], [25, -5]], { level: -3, mat: MAT.belly, tone: 1 });
   for (const s0 of [30, 64]) {
@@ -564,39 +595,53 @@ export function makeJumper(): Jumper {
   side(rect(60, -BOTTOM, 62, -14), { raise: 0.3, mat: MAT.beacon, tone: 1 });
   side(path(58, -11, 'r5 ur1 u2 ul1 l5 dl1 d2'), { raise: 1.6, tone: 1.4 });
 
-  // The drive pods, in: each side's cover is the tube's lower side over its rear half, flush, a seam round it, its front edge leaning as
-  // the rear does; ahead of it a lower one, leaning the same. A groove along the pods' upper edge.
-  side([[0, 1], [sP, 1], [sP, 5], [sP - 9, 14], [sP - 9, qP], [0, qP]], { tone: 1.025 });
-  side([[sP + 1, 1], [sD, 1], [sD, 4], [sD - 5, 9], [sD - 5, qD], [sP + 6 - qD, qD], [sP + 1, 5]], { tone: 0.97 });
-  side(rect(0, qP, sP - 12, qP + 1), { level: -1, mat: MAT.gap, tone: 1 });
-  side(path(18, 3, 'r24 ur2 u2 ul1 l10 dl1 l13 dl1'), { raise: 1 });
-  side(path(14, qP - 8, 'r12 ur1 r14 u4 ul1 l25 dl1'), { raise: 1 });
-  side(rect(20, qP - 6, 36, qP - 4), { raise: -0.6 });
-  side(path(sP + 3, 3, 'r6 ur1 u3 ul1 l6 dl1 d3'), { raise: 1 });
-
-  // Over them, the shell: a belt along its edge, long stepped plates, and the six-sided one, which comes down over the pods' edge.
-  side(path(8, qP + 2, 'r34 ur1 ul1 l34'), { level: 1 });
-  side(path(10, qP + 6, 'r24 ur2 u2 l8 ul1 l16 dl1'), { level: 1 });
-  side(path(40, qP + 7, 'r18 ur1 u2 ul1 l18 dl1 d2'), { level: 1 });
-  side(path(64, qP + 6, 'r13 ul4 l8 dl1'), { level: 1 });
-  side(path(sP - 8, qH, 'r5 ur4 ul4 l5 dl4'), { level: 1.5 });
-  side(path(sP - 7, qH + 2, 'r3 ur2 ul2 l3 dl2'), { raise: -0.6 });
-  // The roof: its spine, a ridge on it, a plate ahead of it.
-  side(path(12, TOP - 6, 'r44 ur3 u3 l51 d4 dr2'), { level: 1 });
-  side(path(14, TOP - 2, 'r24 ur1 u1 l26 d1'), { raise: 1 });
-  side(path(62, TOP - 5, 'r10 ur2 u3 l14 d3'), { level: 1 });
-  // The nose's sides: plates that end aslant, as the cut does.
-  const nosePlate = (q0: number, q1: number, s0: number) => {
-    const s1 = Math.min(NV - 5, Math.floor(Math.min(cutS(q0), cutS(q1) + (q1 - q0))) - 3);
-    const top = s1 - (q1 - q0);
-    if (top - s0 < 3) return;
-    side([[s0 + 1, q0], [s1, q0], [top, q1], [s0 + 1, q1], [s0, q1 - 1], [s0, q0 + 1]], { level: 1 });
-    // (A sunk panel in it, where it is big enough.)
-    if (q1 - q0 >= 5 && top - s0 >= 6) side([[s0 + 2, q0 + 1], [s1 - 2, q0 + 1], [top, q1 - 1], [s0 + 2, q1 - 1]], { raise: -0.5 });
-  };
-  nosePlate(2, 6, sD + 3);
-  nosePlate(qD - 4, qD + 1, sD + 3);
-  nosePlate(qP - 2, qP + 3, sD);
+  // What is carved along its sides is the show's, read off the owner's picture of its side laid flat over this lattice, cell by cell
+  // (docs/JUMPER_PLAN.md): along from the rear, up from the bottom's corner. Lower side, from the rear: a pod's cover, its front seam
+  // stepping forward as it goes down; ahead of it the smaller cover, to an upright seam; a belt from the six-sided plate's rear point back
+  // to the rear, over the pod's upper edge.
+  side([[0, 0], [52, 0], [52, 11], [50, 13], [50, 15], [38, 15], [35, 18], [0, 18]], { tone: 1.02 });
+  side([[52, 0], [73, 0], [73, 10], [68, 15], [50, 15], [50, 13], [52, 11]], { tone: 0.975 });
+  side(rect(0, 18, 35, 20), { tone: 0.955 });
+  // The six-sided plate, long, a point fore and aft, a rim round it.
+  const six: P2[] = [[56, 15], [38, 15], [35, 18], [35, 20], [39, 24], [56, 24], [60, 20], [60, 19]];
+  side(six, { level: 1 });
+  side(grown(six, -1, -1), { raise: -0.5 });
+  // Slots sunk in the lower side, thin plates on it.
+  side(rect(73, 9, 88, 10), { level: -1, mat: MAT.gap, tone: 1 });
+  side(rect(36, 6, 48, 7), { level: -1, mat: MAT.gap, tone: 1 });
+  side(path(43, 12, 'ul1 u1 l8 ul2 l4 dl2 l8 dl1 r10 dr1 r15'), { level: 0.6 });
+  side(path(15, 15, 'l10 dl2 r10 ur2'), { level: 0.6 });
+  side(path(84, 14, 'ul3 u1 l3 d4 r6'), { level: 0.6 });
+  // The roof: its spine, a ridge on it (ours still: no picture read for it yet).
+  side(path(12, TOP - 4, 'r44 ur2 u2 l50 d2 dr2'), { level: 1 });
+  side(path(14, TOP - 1, 'r24 u1 l24'), { raise: 1 });
+  // The lines carved over those: the long ones along the shell over the six-sided plate, stepping up towards the rear; a box at the rear;
+  // those running back from the roof's edge; the stepped ones low on the pod's cover and ahead of it; one along the foot of the nose.
+  const lines: [number, number, string][] = [
+    [79, 26, 'l23 ul2 l30 ul2'],
+    [69, 30, 'l69'],
+    [46, 30, 'u2 l4 d2'],
+    [50, 32, 'l4'],
+    [36, 21, 'l13 u2 l23'],
+    [10, 28, 'd4 l10'],
+    [10, 28, 'l10'],
+    [61, TOP - 2, 'dl4 l6'],
+    [53, TOP - 5, 'l46'],
+    [50, 8, 'l14 ul1 l7 ul1 l13'],
+    [36, 7, 'l11 ul2 l7'],
+    [35, 5, 'l5 dl1 l5'],
+    [48, 2, 'l6 ul2 l4'],
+    [89, 7, 'l15 dl1 l5 ul1 l12 dl1 l2'],
+    [70, 9, 'l4 dl1 l7'],
+    [80, 5, 'l15'],
+    [78, 18, 'l11 dl1'],
+    [100, 3, 'l27'],
+  ];
+  for (const [s, q, moves] of lines) {
+    const line = trail(s, q, moves);
+    barrel.carve(line.map(([x, y]): P2 => [BOTTOM + y, x]));
+    barrel.carve(line.map(([x, y]): P2 => [NU - BOTTOM - y, x]));
+  }
   barrel.emit(solid, glass);
 
   // --- The nose's face, in the cut: a band round its edge; in it the windshield in its frame, and under that the nose's plates.

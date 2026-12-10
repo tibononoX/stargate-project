@@ -42,11 +42,31 @@ drawn flat from its side, from above, from in front and from behind with a grid 
   ship's middle.
 - **Inside**: the floor 0.18 m up; the seats 1.5 m behind the glass; a console running forward under the glass.
 
+## What is carved along its sides (the owner, 2026-12-10: "should match the reference pictures as in the show")
+
+Their model's texture is nearly blank, so the show's pattern is read off the owner's picture of its side (pods in). That picture is laid
+flat over our hull's side by its four corners (the roof's ends, the keel's), our lattice of cells drawn over it, bent as the hull's round
+shows from where the picture was taken; each line is then read off cell by cell (`jumper.ts`, "What is carved along its sides"):
+
+- **The six-sided plate**, long, a point fore and aft, a rim round it: 1.24 to 1.96 m up, about the ship's middle (the blueprint has one
+  there too, at those heights).
+- **A belt** from its rear point back to the rear, 1.5 to 1.67 m up; under it **the pod's cover**, whose front seam steps forward as it
+  goes down; ahead of that **the smaller cover**, to an upright seam under the nose.
+- **Long lines along the shell** over the six-sided plate, stepping up towards the rear; a box at the rear; lines running back from the
+  roof's edge.
+- **Low on the covers**: sunk slots, thin plates that step, long stepped lines.
+
+A line is carved along the lattice's edges (`Sheet.carve`, `trail`): a thin dark groove with a pale lip, whatever lies on each side.
+
+The pictures' model is shorter for its height than the blueprint's (about 3.1 times as long as tall, against 3.8): laid over ours, its
+pattern is stretched along the hull by about 1.4 between the nose and the rear, so every line keeps its place among the others; the
+six-sided plate is 2.3 m long for 0.7 m high. Both sides are the same. Not read yet: the roof (our own spine and ridge still), the nose's
+face under the windshield, the rear's face.
+
 ## What the pictures add
 
-A band round the nose's face and a frame of small tiles round the windshield; long stepped plates, a belt and a groove along the pods'
-upper edge; the skin's thick edge round the rear's face; a bay sunk under it with machinery and two red lamps; four seats and lit
-panels on the console.
+A band round the nose's face and a frame of small tiles round the windshield; the skin's thick edge round the rear's face; a bay sunk
+under it with machinery and two red lamps; four seats and lit panels on the console.
 
 ## How it is made
 
@@ -61,5 +81,6 @@ panels on the console.
 
 ## What is not done
 
-- Its plates are sparser and plainer than the pictures'; the cabin is boxes.
+- The pattern is read by eye off one picture, to about a cell (9 cm); the roof, the nose's face and the rear's are not read yet; the cabin
+  is boxes.
 - No levels of detail, no sound, nothing in the game.

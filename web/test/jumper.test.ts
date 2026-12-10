@@ -2,7 +2,7 @@
 // outlines its plates are drawn with.
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
-import { CORNERS, JUMPER, LAMPS, MAT, STRIDE, WALL, WINDSHIELD, grown, halfAt, makeJumper, path } from '../src/tuner/ships/jumper.ts';
+import { CORNERS, JUMPER, LAMPS, MAT, STRIDE, WALL, WINDSHIELD, grown, halfAt, makeJumper, path, sideLattice, trail } from '../src/tuner/ships/jumper.ts';
 
 const jumper = makeJumper();
 const corners = (data: Float32Array) => Array.from({ length: data.length / STRIDE }, (_, k) => data.subarray(k * STRIDE, (k + 1) * STRIDE));
@@ -119,6 +119,23 @@ describe("a plate's outline", () => {
     expect(path(2, 3, 'r4 ur1 u2 l5')).toEqual([[2, 3], [6, 3], [7, 4], [7, 6], [2, 6]]);
     expect(path(0, 0, 'r2 u2 l2 d2')).toEqual([[0, 0], [2, 0], [2, 2], [0, 2]]);
     expect(() => path(0, 0, 'r2 x3')).toThrow();
+    // (A carved line is the same, left open.)
+    expect(trail(5, 5, 'l2 dl1 l1')).toEqual([[5, 5], [3, 5], [2, 4], [1, 4]]);
+    expect(trail(0, 0, 'r2 u2 l2 d2')).toHaveLength(5);
+  });
+
+  it("is laid on a lattice of cells some 9 cm a side, up each side from the bottom's corner to the roof's middle", () => {
+    const l = sideLattice();
+    expect(l.along * l.cell).toBeCloseTo(JUMPER.long, 6);
+    expect(l.heights).toHaveLength(l.up + 1);
+    expect(l.heights[0]).toBeCloseTo(0, 6);
+    for (let q = 1; q <= l.up; q++) expect(l.heights[q]!).toBeGreaterThan(l.heights[q - 1]!);
+    expect(l.cell).toBeGreaterThan(0.08);
+    expect(l.cell).toBeLessThan(0.1);
+    // (The six-sided plate and the belt behind it are where the blueprint and the owner's picture both have them: 1.2 to 2 m up.)
+    expect(l.heights[15]!).toBeCloseTo(1.24, 1);
+    expect(l.heights[20]!).toBeCloseTo(1.67, 1);
+    expect(l.heights[24]!).toBeCloseTo(1.96, 1);
   });
 
   it('grows with every corner still on the lattice: straight edges by so many cells, slanted ones along it', () => {

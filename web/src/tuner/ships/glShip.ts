@@ -86,7 +86,8 @@ vec3 paint(vec3 col, vec3 n, float sheen) {
 }
 // Its cell's edges: a wall darker to its foot; on a face, shade at the foot of a wall, a plate's rim worn pale, a seam a thin line.
 vec3 marked(vec3 col, float kind, float gap, float fine) {
-  if (kind > 2.5) return col * (1.0 - 0.5 * fine * smoothstep(0.013, 0.004, gap));
+  // (A carved line: dark at its bottom, a pale lip just beside it.)
+  if (kind > 2.5) return col * (1.0 - 0.7 * fine * smoothstep(0.026, 0.012, gap)) * (1.0 + 0.12 * fine * smoothstep(0.026, 0.036, gap) * smoothstep(0.06, 0.036, gap));
   if (kind > 1.5) return col * (1.0 + 0.2 * mix(0.4, 1.0, fine) * smoothstep(0.028, 0.004, gap));
   if (kind > 0.5) return col * (1.0 - 0.46 * smoothstep(0.055, 0.0, gap));
   return col;
@@ -101,7 +102,7 @@ vec3 edged(vec3 col) {
   float span = length(v_local.zw);
   float gap[5] = float[5](at.x, to.x, at.y, to.y, across / span);
   // (Thin lines fade where a pixel is wider than they are.)
-  float fine = clamp(0.012 / max(fwidth(v_local.x) + fwidth(v_local.y), 1e-5), 0.0, 1.0);
+  float fine = clamp(0.03 / max(fwidth(v_local.x) + fwidth(v_local.y), 1e-5), 0.0, 1.0);
   for (int k = 0; k < 5; k++) { col = marked(col, mod(f, 4.0), gap[k], fine); f = floor(f / 4.0); }
   // A slanted wall through a corner of the cell: bottom left, bottom right, top right, top left.
   float slant[4] = float[4](at.x * v_local.w + at.y * v_local.z, to.x * v_local.w + at.y * v_local.z, to.x * v_local.w + to.y * v_local.z, at.x * v_local.w + to.y * v_local.z);
