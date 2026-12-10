@@ -30,7 +30,7 @@ import { stoneAt } from './pick.ts';
 import { WORLDS } from '../gateWorlds.ts';
 import { TexturePanel, useTextures } from './Textures.tsx';
 import { WorldLight, firstHour, type WorldLook } from './WorldLight.tsx';
-import { FRAMES, FRAME_PX, TreeRenderer, type Planted, type TreeLevel } from '../trees/glTrees.ts';
+import { FRAMES, FRAME_PX, TreeRenderer, levelsAt, type Planted, type TreeLevel } from '../trees/glTrees.ts';
 import { growTree } from '../trees/grow.ts';
 import { TREE_NAMES, type Tree as TreeMesh, type TreeName } from '../trees/make.ts';
 import './models.css';
@@ -177,16 +177,15 @@ function Person({ figure, orbit, stage, from }: Shown & { figure: Figure }) {
 /** How the trees are shown: one level of them, the three side by side (full, middle, impostor), or each as far as the eye is from it. */
 type DrawnAs = TreeLevel | 'three' | 'distance';
 const DRAWN_AS: Record<DrawnAs, string> = { full: 'In full', mid: 'Its middle level', impostor: 'Its impostor', three: 'The three side by side', distance: 'By how far it is' };
-/** Within so far its eye (m from its middle): in full; then its middle level; then its impostor. */
-const LEVEL_AT = { full: 30, mid: 70 } as const;
-const levelAt = (far: number): TreeLevel => (far < LEVEL_AT.full ? 'full' : far < LEVEL_AT.mid ? 'mid' : 'impostor');
 const LEVEL_NAMES: Record<TreeLevel, string> = { full: 'in full', mid: 'its middle level', impostor: 'its impostor' };
+/** What the panel says it is drawn as now: a level, or the fade from one to the next. */
+const nowDrawn = (levels: readonly { level: TreeLevel }[]) => (levels.length > 1 ? `fading from ${LEVEL_NAMES[levels[0]!.level]} to ${LEVEL_NAMES[levels[1]!.level]}` : LEVEL_NAMES[levels[0]!.level]);
 
 /** A tree of the forest, grown in a worker the first time it is asked for (a second or so), on its grass in the sun. */
-function TreeModel({ name, orbit, stage, from, drawnAs, told }: Shown & { name: TreeName; drawnAs: DrawnAs; told: (tree: TreeMesh | null, level: TreeLevel | null) => void }) {
+function TreeModel({ name, orbit, stage, from, drawnAs, told }: Shown & { name: TreeName; drawnAs: DrawnAs; told: (tree: TreeMesh | null, now: string | null) => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const [tree, setTree] = useState<TreeMesh | null>(null);
-  const said = useRef<TreeLevel | null>(null);
+  const said = useRef<string | null>(null);
   useEffect(() => {
     let gone = false;
     setTree(null);
@@ -208,12 +207,13 @@ function TreeModel({ name, orbit, stage, from, drawnAs, told }: Shown & { name: 
           const apart = tree.radius * 1.6;
           planted = (['full', 'mid', 'impostor'] as const).map((level, i) => ({ tree, level, at: [(i - 1) * apart, 0] as const }));
         } else {
-          const level = drawnAs === 'distance' ? levelAt(Math.hypot(eye[0] - tree.centre[0], eye[1] - tree.centre[1], eye[2] - tree.centre[2])) : drawnAs;
-          if (level !== said.current) {
-            said.current = level;
-            told(tree, level);
+          const levels = drawnAs === 'distance' ? levelsAt(Math.hypot(eye[0] - tree.centre[0], eye[1] - tree.centre[1], eye[2] - tree.centre[2])) : [{ level: drawnAs, shown: [0, 1] as const }];
+          const now = nowDrawn(levels);
+          if (now !== said.current) {
+            said.current = now;
+            told(tree, now);
           }
-          planted = [{ tree, level, at: [0, 0] }];
+          planted = levels.map(({ level, shown }) => ({ tree, level, shown, at: [0, 0] as const }));
         }
       }
       r.draw(planted, { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o));
@@ -246,8 +246,8 @@ export function ModelViewer() {
   const inWorld = name === 'gate' && world.which >= 0;
   const [spins, setSpins] = useState(asked.has('spins'));
   const [drawnAs, setDrawnAs] = useState<DrawnAs>(((asked.get('drawn') ?? '') in DRAWN_AS ? asked.get('drawn') : 'full') as DrawnAs);
-  const [treeFacts, setTreeFacts] = useState<{ full: number; mid: number; level: TreeLevel | null } | null>(null);
-  const tell = useCallback((t: TreeMesh | null, level: TreeLevel | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, level }), []);
+  const [treeFacts, setTreeFacts] = useState<{ full: number; mid: number; now: string | null } | null>(null);
+  const tell = useCallback((t: TreeMesh | null, now: string | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, now }), []);
   const [pale, setPale] = useState(asked.has('pale'));
   const textures = useTextures();
   const [texturing, setTexturing] = useState(TEXTURES);
@@ -442,7 +442,7 @@ export function ModelViewer() {
             </label>
             {treeFacts && (
               <p className="models-facts">
-                {treeFacts.level && drawnAs === 'distance' && <>Now {LEVEL_NAMES[treeFacts.level]}. </>}
+                {treeFacts.now && drawnAs === 'distance' && <>Now {treeFacts.now}. </>}
                 In full {treeFacts.full.toLocaleString('en')} triangles, its middle level {treeFacts.mid.toLocaleString('en')}, its impostor 2 ({FRAMES}×{FRAMES} pictures of {FRAME_PX} px).
               </p>
             )}

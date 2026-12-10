@@ -135,8 +135,10 @@ baked ambient occlusion above (rays against a tree's own triangles in the worker
 hemisphere, colour and cover in one texture, the surface's way (two numbers, in each picture's own frame), depth and shade in the
 other, both with their mipmaps (about 25 MB on the card a species); the three nearest pictures blended, lit live, their depth written
 so they sit among the rest; their shadows from the picture nearest the sun. With a middle level (make.ts: coarser wood, three leaf
-cards in seven): oak 19,392 / 5,144 / 2 triangles, beech 12,804 / 3,438 / 2, birch 9,224 / 2,546 / 2, spruce 4,850 / 1,148 / 2. Still to
-do: the dithered fade between levels, smaller pictures for the farthest, and Play in 3D.
+cards in seven): oak 19,392 / 5,144 / 2 triangles, beech 12,804 / 3,438 / 2, birch 9,224 / 2,546 / 2, spruce 4,850 / 1,148 / 2. The
+levels fade into each other by a dither fixed on the screen, the one going and the one coming sharing the pixels (glTrees.ts
+`levelsAt`: in full to 27 m, fading to 33; the middle level to 64, fading to 76; then the impostor). Still to do: smaller pictures
+for the farthest, and Play in 3D.
 
 Not from the video. A tree baked once into pictures of itself seen from many directions, then drawn far off as one quad
 turned to the eye, its picture the one baked from nearest the eye's direction. **Octahedral**: the directions are laid

@@ -16,7 +16,34 @@ export type TreeEye = { eye: V3; right: V3; up: V3; back: V3; focal: number };
 /** How a tree is drawn: in full, at its middle level, or as its impostor. */
 export type TreeLevel = 'full' | 'mid' | 'impostor';
 /** A tree to draw: which, how, where its foot is (x, z, m), turned so far round its trunk (radians). */
-export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number };
+/**
+ * A tree to draw: which, how, where its foot is (x, z, m), turned so far round its trunk (radians); `shown`: the share of its pixels drawn, by a
+ * dither fixed on the screen (from, to: 0 to 1; all of them if left out). Two levels of one tree fading into each other share them out.
+ */
+export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number; shown?: readonly [number, number] };
+
+/** Where the levels change, m from the eye to the tree's middle, and over how many metres one fades into the next. */
+export const LEVEL_AT = { full: 30, mid: 70 } as const;
+export const FADE_OVER = { full: 6, mid: 12 } as const;
+
+/**
+ * The level or levels a tree is drawn at, so far from the eye: one, or two through a fade, the next one's share of the pixels growing as the eye
+ * goes back (the one going and the one coming take complementary pixels, so the tree never looks doubled or thinned).
+ */
+export function levelsAt(far: number): { level: TreeLevel; shown: readonly [number, number] }[] {
+  for (const [near, next] of [['full', 'mid'], ['mid', 'impostor']] as const) {
+    const [at, over] = [LEVEL_AT[near], FADE_OVER[near]];
+    if (far < at - over / 2) return [{ level: near, shown: [0, 1] }];
+    if (far < at + over / 2) {
+      const k = (far - (at - over / 2)) / over;
+      return [
+        { level: near, shown: [k, 1] },
+        { level: next, shown: [0, k] },
+      ];
+    }
+  }
+  return [{ level: 'impostor', shown: [0, 1] }];
+}
 
 /** The grass the trees stand on (camera/world.ts COLORS `grass`), and its material. */
 const GRASS: V3 = [0.446, 0.529, 0.281];
@@ -78,6 +105,12 @@ const FS = `#version 300 es
 precision highp float; precision highp int;
 in vec3 v_normal; in vec3 v_colour; in vec3 v_at; flat in int v_mat; in vec2 v_uv;
 uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_bark; uniform vec3 u_crown; uniform vec3 u_crownSize;
+// The dither two levels share a tree's pixels by: a noise fixed on the screen, even and fine (interleaved gradient noise).
+uniform vec2 u_shown;
+void shownOnly() {
+  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (n < u_shown.x || n >= u_shown.y) discard;
+}
 uniform vec3 u_centre; uniform float u_radius; uniform vec3 u_frameRight; uniform vec3 u_frameUp; uniform vec3 u_frameBack;
 uniform highp int u_zero;
 layout(location = 0) out vec4 o;
@@ -109,6 +142,7 @@ bool cut(int m, vec2 uv) {
 void main() {
   o1 = vec4(0.0);
   if (cut(v_mat, v_uv)) discard;
+  if (u_pass != 2) shownOnly();
   if (u_pass == 1) { o = vec4(0, 0, 0, 1); return; }
   vec3 n = normalize(v_normal); vec3 col = v_colour; float foliage = 0.0;
   vec2 uv = v_uv;
@@ -190,6 +224,12 @@ const IMPOSTOR_FS = `#version 300 es
 precision highp float; precision highp int;
 in vec3 v_p;
 uniform int u_pass; uniform vec3 u_sun; uniform mat4 u_view;
+// The dither two levels share a tree's pixels by: a noise fixed on the screen, even and fine (interleaved gradient noise).
+uniform vec2 u_shown;
+void shownOnly() {
+  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (n < u_shown.x || n >= u_shown.y) discard;
+}
 uniform vec3 u_centre; uniform float u_radius; uniform float u_turn; uniform vec3 u_toward;
 uniform sampler2D u_colour; uniform sampler2D u_surface;
 out vec4 o;
@@ -215,6 +255,7 @@ void take(vec2 cell, float w, vec3 p, inout vec4 colour, inout vec3 way, inout v
   rest += w * s.zw;
 }
 void main() {
+  shownOnly();
   vec3 p = turned(v_p, -u_turn);
   vec2 g = (octOf(turned(u_toward, -u_turn)) * 0.5 + 0.5) * (N - 1.0);
   vec2 cell = min(floor(g), vec2(N - 2.0));
@@ -480,6 +521,7 @@ export class TreeRenderer {
         const u = useMesh(pass);
         this.treeUniforms(u, t.tree);
         gl.uniform3fv(u.u_offset!, offset);
+        gl.uniform2fv(u.u_shown!, t.shown ?? [0, 1]);
         const p = this.part(t.level === 'full' ? t.tree.full : t.tree.mid);
         gl.bindVertexArray(p.vao);
         gl.drawArrays(gl.TRIANGLES, 0, p.count);
@@ -495,6 +537,7 @@ export class TreeRenderer {
       gl.uniform3fv(u.u_centre!, centre);
       gl.uniform1f(u.u_radius!, t.tree.radius);
       gl.uniform1f(u.u_turn!, t.turn ?? 0);
+      gl.uniform2fv(u.u_shown!, t.shown ?? [0, 1]);
       gl.uniform3fv(u.u_toward!, pass === 1 ? way : unit(sub(eye.eye, centre)));
       gl.uniform3fv(u.u_right!, pass === 1 ? sunRight : eye.right);
       gl.uniform3fv(u.u_up!, pass === 1 ? sunUp : eye.up);
@@ -503,6 +546,7 @@ export class TreeRenderer {
     };
 
     useMesh(0);
+    gl.uniform2fv(program.u.u_shown!, [0, 1]);
     gl.uniform3fv(program.u.u_offset!, [0, 0, 0]);
     gl.bindVertexArray(this.ground.vao);
     gl.drawArrays(gl.TRIANGLES, 0, this.ground.count);

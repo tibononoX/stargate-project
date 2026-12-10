@@ -1,6 +1,6 @@
-// The forest's trees (src/tuner/trees/): their middle level and their impostor's grid of ways.
+// The forest's trees (src/tuner/trees/): their middle level, their impostor's grid of ways, and the fades between their levels.
 import { describe, expect, it } from 'vitest';
-import { FRAMES, frameAt } from '../src/tuner/trees/glTrees.ts';
+import { FADE_OVER, FRAMES, LEVEL_AT, frameAt, levelsAt } from '../src/tuner/trees/glTrees.ts';
 import { LEAVES, STRIDE, makeTree } from '../src/tuner/trees/make.ts';
 
 const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
@@ -43,5 +43,38 @@ describe("a tree's middle level", () => {
     for (const data of [tree.full, tree.mid])
       for (let i = 0; i < data.length; i += STRIDE)
         if (data[i + 1]! >= 0) expect(Math.hypot(data[i]! - tree.centre[0], data[i + 1]! - tree.centre[1], data[i + 2]! - tree.centre[2])).toBeLessThanOrEqual(tree.radius + 1e-4);
+  });
+});
+
+describe('the levels by distance', () => {
+  it('go from in full to the middle level to the impostor as the eye goes back', () => {
+    expect(levelsAt(5).map((l) => l.level)).toEqual(['full']);
+    expect(levelsAt(50).map((l) => l.level)).toEqual(['mid']);
+    expect(levelsAt(500).map((l) => l.level)).toEqual(['impostor']);
+  });
+
+  it('fade into each other, sharing out the pixels: never doubled, never thinned, never a jump', () => {
+    // (Checked with plain code, step by step; the worst of each expected once.)
+    let [worstShare, worstSeam, worstStep] = [0, 0, 0];
+    let last = levelsAt(0);
+    for (let far = 0; far <= 120; far += 0.05) {
+      const levels = levelsAt(far);
+      // Between them they draw each pixel once.
+      worstShare = Math.max(worstShare, Math.abs(levels.reduce((s, l) => s + (l.shown[1] - l.shown[0]), 0) - 1));
+      if (levels.length === 2) worstSeam = Math.max(worstSeam, Math.abs(levels[0]!.shown[0] - levels[1]!.shown[1]));
+      // A small step back moves a small share of them.
+      if (levels.length === 2 && last.length === 2 && levels[0]!.level === last[0]!.level) worstStep = Math.max(worstStep, Math.abs(levels[0]!.shown[0] - last[0]!.shown[0]));
+      last = levels;
+    }
+    expect(worstShare).toBeLessThan(1e-9);
+    expect(worstSeam).toBeLessThan(1e-12);
+    expect(worstStep).toBeLessThan(0.02);
+  });
+
+  it('change round the distances set for them, over the fades', () => {
+    expect(levelsAt(LEVEL_AT.full - FADE_OVER.full / 2 - 0.01)).toHaveLength(1);
+    expect(levelsAt(LEVEL_AT.full)).toHaveLength(2);
+    expect(levelsAt(LEVEL_AT.mid)).toHaveLength(2);
+    expect(levelsAt(LEVEL_AT.mid + FADE_OVER.mid / 2 + 0.01)).toHaveLength(1);
   });
 });
