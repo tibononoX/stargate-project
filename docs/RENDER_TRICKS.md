@@ -129,9 +129,48 @@ the land's pieces are), a tile tested against the view (`cull.ts` `planesOf`) be
 its low version without looking at each tree. It also serves the characters' collisions with trees and the
 baked ambient occlusion above (rays against a tree's own triangles in the worker).
 
+## 9. Octahedral impostors (the owner's question, 2026-12-10)
+
+Not from the video. A tree baked once into pictures of itself seen from many directions, then drawn far off as one quad
+turned to the eye, its picture the one baked from nearest the eye's direction. **Octahedral**: the directions are laid
+on an octahedron folded flat into a square grid of frames (12 by 12, say), so they cover every way evenly, from the
+side and from above, and the three frames round any direction are found with a little arithmetic, no table.
+
+What each frame holds, so the impostor is lit as the tree is, live: its **colour and cut-out**, its **normal** (our
+crowns' clump normals, smooth volumes: they bake well) and its **depth** (for a little parallax, blending the frames
+without ghosting, and for the depth buffer so the impostors sort with each other and the land). Optionally its
+crown's ambient occlusion in the colour's spare channel.
+
+**Why it fits us:**
+- Two triangles a tree instead of 5k to 19k, and the silhouette right from any side, **from above too**: Play in 3D
+  flies up and out into space, where crossed cards or a billboard turned only round its axis fall apart.
+- The sun moves and the weather changes: lit per pixel from its normals, the impostor follows the light, the shadow
+  side cool and the lit side warm, by the same painterly rule as the full tree (glTrees.ts's lighting, shared).
+- Baked in the browser, no files: the trees are generated (make.ts), so the atlas is drawn on the graphics card once a
+  species as the world loads, a few milliseconds, and nothing goes in the public repo.
+- Each tree turned and tinted its own way for free: the lookup uses the eye's direction in the tree's own frame.
+- In the shadow maps too: drawn from the sun, an impostor picks the frame seen from the sun, its cut-out the crown's
+  real outline.
+
+**Its limits:**
+- **Memory**: frames of 128 to 192 px, 12 by 12, colour and normal-depth: about 6 to 12 MB a species with its mipmaps;
+  four species and a few seed variants each, 50 to 100 MB on the card. Fewer, smaller frames for the far ones.
+- **Every impostor of a species is one tree**: variety by turning, scale, tint, and two or three baked variants each.
+- **The wind**: the whole picture can sway at its top, never each leaf. Far off, that is all the eye sees.
+- **Blending three frames** softens the picture a little and can shimmer as the eye goes round; the depth-aware blend
+  and a fade over the last part of each frame's range keep it calm. Must stay well within the owner's no-flicker rule.
+- **Up close** it shows: kept beyond 40 to 80 m, faded into the mesh with a dither over a few metres.
+
+**Where it goes:** the forest's levels become: full tree (near, a few dozen), a lighter tree of fewer bigger leaf
+cards (middle, up to ~60 m), the octahedral impostor (from there out to where `far.ts`'s far woods take over, or
+replacing them). The work: a bake pass (each frame a small camera on the octahedron's direction, the tree drawn by
+glTrees.ts's shader into colour and normal-depth targets), an impostor shader (the octahedral lookup, the three
+frames' blend, the shared lighting), instanced quads tile by tile with the existing culling.
+
 ## What to do first, for the forest
 
-1. Levels of detail for the trees, with dithered fades (the cost is the triangle count: section 1).
+1. Levels of detail for the trees, with dithered fades (the cost is the triangle count: section 1): the far one an
+   octahedral impostor (section 9).
 2. Leaves' cut-out in the shadow maps, crowns as clumps in the far shadows (section 2).
 3. Alpha to coverage on the leaf cards (section 1, 3).
 4. Ambient occlusion baked into the trees' corners, and the ground's bounce (section 6).
