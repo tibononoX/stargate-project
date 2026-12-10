@@ -728,7 +728,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model; ?eye= a view of one's own), gateBack.ts + backCarving.ts (the gate's
                       edge and back, which only it shows: two chevrons one behind the other, the back one dark, pairs of shoulder blocks, a collar of plates between, as wide as between their rails; a slanted panel of bars for the symbols; of the front's stone),
                       the forest's trees (src/tuner/trees/, the owner's request, 2026-12-10: the spruce, oak, beech and birch they chose, in the Witness's
-                      painterly way: make.ts each from its seed, its wood one smooth surface simplified, its crown clumps of leaf cards; grown in treeWorker.ts;
+                      painterly way, each in three shapes (the one chosen and two variants, make.ts `VARIANTS`, the owner's request, 2026-12-10): make.ts each from its seed, its wood one smooth surface simplified, its crown clumps of leaf cards; grown in treeWorker.ts;
                       glTrees.ts its shaders, the bark painted in 3D along the wood; each tree at three levels: in full, its middle level (coarser wood,
                       every limb holding leaves kept, three leaf cards in seven, bigger), and an octahedral impostor baked on the graphics card from the full tree (docs/RENDER_TRICKS.md
                       section 9), lit live, the levels fading into each other by a dither (`levelsAt`); the viewer's "Drawn" shows each, the three side by

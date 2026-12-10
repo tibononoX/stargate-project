@@ -522,23 +522,41 @@ export const TREE_NAMES: readonly TreeName[] = ['spruce', 'oak', 'beech', 'birch
  */
 export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3; crownSize: V3; centre: V3; radius: number; limbs: { pts: V3[]; r0: number; r1: number }[] };
 
-const grown = (name: TreeName): Mesh =>
-  name === 'spruce'
-    ? witnessSpruce(32, 11)
-    : name === 'oak'
-      ? witnessBroadleaf(24, { trunk: 3.2, limbs: 4, reach: 3.9, rise: 3.2, r0: 0.5, bark: mul(BARK, 0.95), barkMat: M.oakBark, leafMat: M.oakLeaf, cols: [LEAF, LEAF2], clump: 2.2, leafLong: 0.42, cards: 440, flat: 0.72 })
-      : name === 'beech'
-        ? witnessBroadleaf(25, { trunk: 4.6, limbs: 3, reach: 3.6, rise: 3.2, r0: 0.4, bark: [0.5, 0.49, 0.46], barkMat: M.beechBark, cols: [mul(LEAF, 1.12), LEAF], clump: 1.9, leafLong: 0.38, cards: 400, flat: 0.68 })
-        : witnessBroadleaf(26, { trunk: 6.4, limbs: 3, reach: 2.3, rise: 3.2, r0: 0.22, bark: [0.88, 0.86, 0.8], barkMat: M.birch, leafMat: M.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF], clump: 1.35, leafLong: 0.27, cards: 320, flat: 0.95, weep: 0.35 });
+/** How many shapes of each tree there are: the one chosen, and two variants (the owner's request, 2026-12-10). */
+export const VARIANTS = 3;
+type Broadleaf = Parameters<typeof witnessBroadleaf>[1];
+const OAK: Broadleaf = { trunk: 3.2, limbs: 4, reach: 3.9, rise: 3.2, r0: 0.5, bark: mul(BARK, 0.95), barkMat: M.oakBark, leafMat: M.oakLeaf, cols: [LEAF, LEAF2], clump: 2.2, leafLong: 0.42, cards: 440, flat: 0.72 };
+const BEECH: Broadleaf = { trunk: 4.6, limbs: 3, reach: 3.6, rise: 3.2, r0: 0.4, bark: [0.5, 0.49, 0.46], barkMat: M.beechBark, cols: [mul(LEAF, 1.12), LEAF], clump: 1.9, leafLong: 0.38, cards: 400, flat: 0.68 };
+const BIRCH: Broadleaf = { trunk: 6.4, limbs: 3, reach: 2.3, rise: 3.2, r0: 0.22, bark: [0.88, 0.86, 0.8], barkMat: M.birch, leafMat: M.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF], clump: 1.35, leafLong: 0.27, cards: 320, flat: 0.95, weep: 0.35 };
+/** Each tree's shapes: the chosen one first, then its variants, each from a seed of its own and a build a little its own. */
+const SHAPES: Record<TreeName, readonly (() => Mesh)[]> = {
+  spruce: [() => witnessSpruce(32, 11), () => witnessSpruce(41, 9.6), () => witnessSpruce(57, 12.4)],
+  oak: [
+    () => witnessBroadleaf(24, OAK),
+    () => witnessBroadleaf(124, { ...OAK, trunk: 2.8, limbs: 5, reach: 4.2, rise: 2.9 }),
+    () => witnessBroadleaf(224, { ...OAK, trunk: 3.7, limbs: 3, reach: 3.5, rise: 3.6 }),
+  ],
+  beech: [
+    () => witnessBroadleaf(25, BEECH),
+    () => witnessBroadleaf(125, { ...BEECH, trunk: 4.0, limbs: 4, reach: 3.9, rise: 3.0 }),
+    () => witnessBroadleaf(225, { ...BEECH, trunk: 5.2, reach: 3.2, rise: 3.6 }),
+  ],
+  birch: [
+    () => witnessBroadleaf(26, BIRCH),
+    () => witnessBroadleaf(126, { ...BIRCH, trunk: 5.6, reach: 2.6, weep: 0.25 }),
+    () => witnessBroadleaf(226, { ...BIRCH, trunk: 6.9, limbs: 4, reach: 2.2, rise: 3.4, weep: 0.3 }),
+  ],
+};
+const grown = (name: TreeName, variant: number): Mesh => SHAPES[name][variant]!();
 
-/** The tree as chosen, from its seed, in full and at its middle level. */
-export function makeTree(name: TreeName): Tree {
+/** The tree as chosen (`variant` 0), or one of its variants, from its seed, in full and at its middle level. */
+export function makeTree(name: TreeName, variant = 0): Tree {
   MID = false;
   traced = [];
-  const m = grown(name);
+  const m = grown(name, variant);
   const limbs = traced;
   MID = true;
-  const mid = grown(name);
+  const mid = grown(name, variant);
   MID = false;
   const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
   const all: [V3, V3] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];

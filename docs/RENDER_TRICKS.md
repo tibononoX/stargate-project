@@ -139,7 +139,8 @@ cards in seven): oak 19,392 / 6,200 / 2 triangles, beech 12,804 / 4,290 / 2, bir
 limb and bough that holds leaves kept at the middle level, as a tube of fewer sides: none float). The
 levels fade into each other by a dither fixed on the screen, the one going and the one coming sharing the pixels (glTrees.ts
 `levelsAt`: in full to 27 m, fading to 33; the middle level to 64, fading to 76; then the impostor). In Play in 3D's forest too (camera/forest.ts): its pieces' trees at
-the three levels, the far woods' trees as impostors, the four impostors one layer each of two texture arrays. Still to do: smaller pictures
+the three levels, the far woods' trees as impostors; each tree in three shapes, the twelve impostors one layer each of two texture
+arrays, their pictures 96 px there (about 170 MB on the card). Still to do: smaller pictures
 for the farthest.
 
 Not from the video. A tree baked once into pictures of itself seen from many directions, then drawn far off as one quad

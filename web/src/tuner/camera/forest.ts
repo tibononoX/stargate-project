@@ -3,8 +3,8 @@
 // its middle level further, its impostor beyond, faded into each other by a dither (glTrees.ts `levelsAt`), and the far woods' trees as impostors.
 // The impostors' pictures baked once the trees are grown, one layer each of two texture arrays. Until then the old trees stand.
 import { growTree } from '../trees/grow.ts';
-import { FADE_OVER, FRAMES, FRAME_PX, LEVEL_AT, SHOWN_GLSL, TREE_GLSL, TREE_SOURCES, bakeImpostor, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
-import { STRIDE, TREE_NAMES, type Tree, type TreeName } from '../trees/make.ts';
+import { FADE_OVER, FRAMES, LEVEL_AT, SHOWN_GLSL, TREE_GLSL, TREE_SOURCES, bakeImpostor, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
+import { STRIDE, TREE_NAMES, VARIANTS, type Tree, type TreeName } from '../trees/make.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { THING, clear, inKawoosh } from './land.ts';
 import type { Kind } from './things.ts';
@@ -15,7 +15,13 @@ type V3 = readonly [number, number, number];
 
 /** The trial's kinds the forest's trees stand for. */
 export const TREE_KINDS: readonly Kind[] = ['fir', 'fir2', 'tree', 'tree2'];
-/** Each placed tree: where its foot is, how big (times its own size), its turn, how light (as land.ts THING), which tree (TREE_NAMES), spare. */
+/** Every tree the forest has: each of TREE_NAMES in its shapes (make.ts VARIANTS), in this order (their impostors' layers). */
+export const POOL: readonly { name: TreeName; variant: number }[] = TREE_NAMES.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
+/** Which tree of the pool a number is. */
+export const nameOf = (tree: number): TreeName => POOL[tree]!.name;
+/** The impostors' pictures, px square: smaller than the model viewer's, for twelve trees' room on the card. */
+const FRAME_PX = 96;
+/** Each placed tree: where its foot is, how big (times its own size), its turn, how light (as land.ts THING), which tree (of POOL), spare. */
 export const PLANT = 8;
 /** How wide each tree's trunk is at its foot, m (times its size): what whoever walks bumps into. */
 export const TRUNK: Record<TreeName, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22 };
@@ -32,12 +38,17 @@ const hash = (x: number, z: number) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 /** Which tree stands for a thing of the trial's at a place: the firs spruces; the leafy ones oaks and beeches, or beeches and birches. */
-export function treeFor(kind: Kind | 'broadleaf', x: number, z: number): TreeName {
+export function speciesFor(kind: Kind | 'broadleaf', x: number, z: number): TreeName {
   if (kind === 'fir' || kind === 'fir2') return 'spruce';
   const k = hash(x, z);
   if (kind === 'tree') return k < 0.55 ? 'oak' : 'beech';
   if (kind === 'tree2') return k < 0.5 ? 'birch' : 'beech';
   return k < 0.36 ? 'oak' : k < 0.7 ? 'beech' : 'birch';
+}
+/** The same, and which of its shapes: its number in POOL. */
+export function treeFor(kind: Kind | 'broadleaf', x: number, z: number): number {
+  const variant = Math.min(VARIANTS - 1, Math.floor(hash(z + 0.37, x - 1.9) * VARIANTS));
+  return TREE_NAMES.indexOf(speciesFor(kind, x, z)) * VARIANTS + variant;
 }
 /** How big, times its own size, from the trial's size for it (its kind's height times 0.55 to 1.35): 0.75 to 1.2. */
 export function scaleFor(size: number, base: number): number {
@@ -51,24 +62,24 @@ const BASE: Partial<Record<Kind, number>> = { fir: 8, fir2: 8, tree: 6.5, tree2:
  * the gate's clearing or in front of it (where the kawoosh comes out, and 2 m more), is left out (the biggest kept first).
  */
 export function plantedOf(things: Record<Kind, Float32Array>): Float32Array {
-  const all: { x: number; y: number; z: number; scale: number; turn: number; light: number; tree: TreeName }[] = [];
+  const all: { x: number; y: number; z: number; scale: number; turn: number; light: number; tree: number }[] = [];
   for (const kind of TREE_KINDS) {
     const l = things[kind];
     for (let i = 0; i < l.length; i += THING) all.push({ x: l[i]!, y: l[i + 1]!, z: l[i + 2]!, scale: scaleFor(l[i + 3]!, BASE[kind]!), turn: l[i + 4]!, light: l[i + 5]!, tree: treeFor(kind, l[i]!, l[i + 2]!) });
   }
-  const reach = (t: (typeof all)[number]) => CROWN[t.tree] * t.scale;
+  const reach = (t: (typeof all)[number]) => CROWN[nameOf(t.tree)] * t.scale;
   all.sort((a, b) => reach(b) - reach(a) || a.x - b.x || a.z - b.z);
   const kept: typeof all = [];
   for (const t of all)
     if (clear(t.x, t.z, reach(t) * 0.5) && !inKawoosh(t.x, t.z, reach(t)) && kept.every((k) => Math.hypot(k.x - t.x, k.z - t.z) > APART * (reach(k) + reach(t)))) kept.push(t);
-  return new Float32Array(kept.flatMap((t) => [t.x, t.y, t.z, t.scale, t.turn, t.light, TREE_NAMES.indexOf(t.tree), 0]));
+  return new Float32Array(kept.flatMap((t) => [t.x, t.y, t.z, t.scale, t.turn, t.light, t.tree, 0]));
 }
 /** A far tile's trees (far.ts treesOf: a fir's turn is 100 more). */
 export function farPlantedOf(trees: Float32Array): Float32Array {
   const out = new Float32Array((trees.length / THING) * PLANT);
   for (let i = 0, o = 0; i < trees.length; i += THING, o += PLANT) {
     const fir = trees[i + 4]! >= 50;
-    out.set([trees[i]!, trees[i + 1]!, trees[i + 2]!, scaleFor(trees[i + 3]!, fir ? 8.5 : 7), trees[i + 4]! - (fir ? 100 : 0), trees[i + 5]!, TREE_NAMES.indexOf(treeFor(fir ? 'fir' : 'broadleaf', trees[i]!, trees[i + 2]!)), 0], o);
+    out.set([trees[i]!, trees[i + 1]!, trees[i + 2]!, scaleFor(trees[i + 3]!, fir ? 8.5 : 7), trees[i + 4]! - (fir ? 100 : 0), trees[i + 5]!, treeFor(fir ? 'fir' : 'broadleaf', trees[i]!, trees[i + 2]!), 0], o);
   }
   return out;
 }
@@ -158,7 +169,7 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 4) in vec4 a_place;
 layout(location = 5) in vec4 a_how;
 // Each tree's sphere in its own frame: its middle, its radius, m.
-uniform vec4 u_spheres[4];
+uniform vec4 u_spheres[${POOL.length}];
 uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
 uniform float u_tall;
@@ -229,8 +240,8 @@ export class Forest {
   /** The programs: for the picture (each its uniforms set with the trial's: `all`), and for the shadows. */
   readonly main: { mesh: Made; impostor: Made };
   readonly depth: { mesh: Made; impostor: Made };
-  private trees: Partial<Record<TreeName, Tree>> = {};
-  private parts: Partial<Record<TreeName, Levels>> = {};
+  private trees: (Tree | undefined)[] = [];
+  private parts: (Levels | undefined)[] = [];
   private atlas: { colours: WebGLTexture; surfaces: WebGLTexture } | null = null;
   private square: Part;
   /** Per tree and level: the places drawn this beat, and the buffer they are in. */
@@ -244,7 +255,7 @@ export class Forest {
     this.main = { mesh: make(meshVs(false), meshFs(false)), impostor: make(impostorVs(false), impostorFs(false)) };
     this.depth = { mesh: make(meshVs(true), meshFs(true)), impostor: make(impostorVs(true), impostorFs(true)) };
     this.square = this.squareOf();
-    for (const name of TREE_NAMES) void growTree(name).then((t) => (this.trees[name] = t));
+    POOL.forEach(({ name, variant }, i) => void growTree(name, variant).then((t) => (this.trees[i] = t)));
   }
 
   /** The programs whose uniforms the trial sets with its own. */
@@ -258,7 +269,7 @@ export class Forest {
   }
   /** Bakes the impostors once the trees are grown (at the start of a beat: it takes the card's target for a moment). */
   prepare() {
-    if (!this.atlas && TREE_NAMES.every((n) => this.trees[n])) this.bake();
+    if (!this.atlas && POOL.every((_, i) => this.trees[i])) this.bake();
   }
 
   private squareOf(): Part {
@@ -309,7 +320,7 @@ export class Forest {
     const array = () => {
       const t = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 5, gl.RGBA8, side, side, TREE_NAMES.length);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 5, gl.RGBA8, side, side, POOL.length);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -319,12 +330,12 @@ export class Forest {
     const atlas = { colours: array(), surfaces: array() };
     const baker = this.make(...TREE_SOURCES());
     const read = gl.createFramebuffer()!;
-    TREE_NAMES.forEach((name, layer) => {
-      const tree = this.trees[name]!;
+    POOL.forEach((_, layer) => {
+      const tree = this.trees[layer]!;
       const full = this.meshOf(tree.full);
       const mid = this.meshOf(tree.mid);
-      this.parts[name] = { full, mid };
-      const baked = bakeImpostor(gl, baker.p, baker.u, tree, full);
+      this.parts[layer] = { full, mid };
+      const baked = bakeImpostor(gl, baker.p, baker.u, tree, full, FRAME_PX);
       for (const [from, into] of [[baked.colour, atlas.colours], [baked.surface, atlas.surfaces]] as const) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, read);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
@@ -375,12 +386,12 @@ export class Forest {
   }
 
   /** Where a placed tree's middle is, and its tree. */
-  private middleOf(p: Float32Array, i: number): { name: TreeName; x: number; y: number; z: number } {
-    const name = TREE_NAMES[p[i + 6]!]!;
-    const t = this.trees[name]!;
+  private middleOf(p: Float32Array, i: number): { tree: number; x: number; y: number; z: number } {
+    const tree = p[i + 6]!;
+    const t = this.trees[tree]!;
     const [c, s] = [Math.cos(p[i + 4]!), Math.sin(p[i + 4]!)];
     const k = p[i + 3]!;
-    return { name, x: p[i]! + (t.centre[0] * c - t.centre[2] * s) * k, y: p[i + 1]! + t.centre[1] * k, z: p[i + 2]! + (t.centre[0] * s + t.centre[2] * c) * k };
+    return { tree, x: p[i]! + (t.centre[0] * c - t.centre[2] * s) * k, y: p[i + 1]! + t.centre[1] * k, z: p[i + 2]! + (t.centre[0] * s + t.centre[2] * c) * k };
   }
 
   /**
@@ -397,12 +408,12 @@ export class Forest {
         const m = this.middleOf(p, i);
         if (only) {
           if (Math.hypot(m.x - only.at[0], m.z - only.at[2]) > only.reach) continue;
-          (lists[`${m.name} mid`] ??= []).push(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, p[i + 4]!, p[i + 5]!, 0, 1);
+          (lists[`${m.tree} mid`] ??= []).push(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, p[i + 4]!, p[i + 5]!, 0, 1);
           continue;
         }
         const off = Math.hypot(m.x - eye[0], m.y - eye[1], m.z - eye[2]);
         if (off > LEVEL_AT.mid + FADE_OVER.mid / 2) continue;
-        for (const { level, shown } of levelsAt(off)) if (level !== 'impostor') (lists[`${m.name} ${level}`] ??= []).push(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, p[i + 4]!, p[i + 5]!, shown[0], shown[1]);
+        for (const { level, shown } of levelsAt(off)) if (level !== 'impostor') (lists[`${m.tree} ${level}`] ??= []).push(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, p[i + 4]!, p[i + 5]!, shown[0], shown[1]);
       }
     }
     return lists;
@@ -412,9 +423,9 @@ export class Forest {
   private drawMeshes(lists: Record<string, number[]>, made: Made, tag: string) {
     const gl = this.gl;
     for (const [key, list] of Object.entries(lists)) {
-      const [name, level] = key.split(' ') as [TreeName, 'full' | 'mid'];
-      const tree = this.trees[name]!;
-      const part = this.parts[name]![level];
+      const [which, level] = key.split(' ') as [string, 'full' | 'mid'];
+      const tree = this.trees[Number(which)]!;
+      const part = this.parts[Number(which)]![level];
       const slot = (this.lists[`${tag} ${key}`] ??= { buffer: gl.createBuffer()!, data: new Float32Array(0), many: 0 });
       const data = new Float32Array(list);
       gl.bindBuffer(gl.ARRAY_BUFFER, slot.buffer);
@@ -429,7 +440,7 @@ export class Forest {
   }
 
   private spheres(made: Made) {
-    this.gl.uniform4fv(made.u.u_spheres!, TREE_NAMES.flatMap((n) => [...this.trees[n]!.centre, this.trees[n]!.radius]));
+    this.gl.uniform4fv(made.u.u_spheres!, this.trees.flatMap((t) => [...t!.centre, t!.radius]));
   }
   private bindAtlas(made: Made) {
     const gl = this.gl;
@@ -497,7 +508,7 @@ export class Forest {
 
   dispose() {
     const gl = this.gl;
-    for (const p of Object.values(this.parts)) for (const part of [p.full, p.mid]) {
+    for (const p of this.parts) for (const part of p ? [p.full, p.mid] : []) {
       gl.deleteVertexArray(part.vao);
       part.buffers.forEach((b) => gl.deleteBuffer(b));
     }

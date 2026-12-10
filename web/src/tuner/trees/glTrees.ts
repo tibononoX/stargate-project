@@ -351,10 +351,10 @@ export const TREE_SOURCES = (): readonly [string, string] => [VS, FS];
 
 /**
  * A tree's impostor baked (the owner's request, 2026-12-10): the full tree drawn from each way of the grid, flat (no perspective), by `program`
- * (TREE_SOURCES' shaders) from `full` (its corners, as glTrees.ts lays them out). Leaves the target the canvas's own.
+ * (TREE_SOURCES' shaders) from `full` (its corners, as glTrees.ts lays them out), its pictures `px` square. Leaves the target the canvas's own.
  */
-export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }): Atlas {
-  const side = FRAMES * FRAME_PX;
+export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX): Atlas {
+  const side = FRAMES * px;
   const texture = () => {
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -398,7 +398,7 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
   for (let j = 0; j < FRAMES; j++)
     for (let i = 0; i < FRAMES; i++) {
       const { way, right, up } = frameAt(i, j);
-      gl.viewport(i * FRAME_PX, j * FRAME_PX, FRAME_PX, FRAME_PX);
+      gl.viewport(i * px, j * px, px, px);
       // (Flat along `way`, the tree's sphere filling the picture; nearer the eye, smaller in depth.)
       const m = new Float32Array(16);
       for (let k = 0; k < 3; k++) {

@@ -24,8 +24,7 @@ import { PIECE, THING, groundOfPiece, pieceAt, type Piece } from './land.ts';
 import type { LandLight } from './light.ts';
 import { heldTo } from './pieces.ts';
 import { KINDS, TALL, farMesh, thingMesh, type Kind } from './things.ts';
-import { Forest, PLANT, TREE_KINDS, TRUNK, farPlantedOf, plantedOf } from './forest.ts';
-import { TREE_NAMES } from '../trees/make.ts';
+import { Forest, PLANT, TREE_KINDS, TRUNK, farPlantedOf, nameOf, plantedOf } from './forest.ts';
 import { TURF_GLSL, Turf, grassVs } from './turf.ts';
 
 type V3 = readonly [number, number, number];
@@ -802,7 +801,7 @@ export class TrialRenderer {
       const trees = ready ? this.forest.placesOf(key) : undefined;
       if (trees)
         for (let i = 0; i < trees.length; i += PLANT)
-          if (Math.hypot(trees[i]! - x, trees[i + 2]! - z) < 3) out.push({ x: trees[i]!, z: trees[i + 2]!, r: TRUNK[TREE_NAMES[trees[i + 6]!]!] * trees[i + 3]! });
+          if (Math.hypot(trees[i]! - x, trees[i + 2]! - z) < 3) out.push({ x: trees[i]!, z: trees[i + 2]!, r: TRUNK[nameOf(trees[i + 6]!)] * trees[i + 3]! });
     }
     return out;
   }

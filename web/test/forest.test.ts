@@ -1,9 +1,9 @@
 // Play in 3D's forest (src/tuner/camera/forest.ts): which tree stands where, how big, how far apart; the far woods' firs told apart.
 import { describe, expect, it } from 'vitest';
-import { CROWN, PLANT, farPlantedOf, plantedOf, scaleFor, treeFor } from '../src/tuner/camera/forest.ts';
+import { CROWN, PLANT, POOL, farPlantedOf, nameOf, plantedOf, scaleFor, treeFor } from '../src/tuner/camera/forest.ts';
 import { KAWOOSH, KAWOOSH_MARGIN, THING } from '../src/tuner/camera/land.ts';
 import { KINDS, type Kind } from '../src/tuner/camera/things.ts';
-import { STRIDE, TREE_NAMES, makeTree } from '../src/tuner/trees/make.ts';
+import { STRIDE, VARIANTS, makeTree } from '../src/tuner/trees/make.ts';
 
 const thingsWith = (kind: Kind, places: number[][]) => {
   const things = Object.fromEntries(KINDS.map((k) => [k, new Float32Array(0)])) as Record<Kind, Float32Array>;
@@ -12,14 +12,19 @@ const thingsWith = (kind: Kind, places: number[][]) => {
 };
 
 describe('the forest', () => {
-  it('stands a spruce for a fir, a broadleaf for a leafy tree, the same one at the same place every time', () => {
-    for (let i = 0; i < 200; i++) {
+  it('stands a spruce for a fir, a broadleaf for a leafy tree, any of its shapes, the same one at the same place every time', () => {
+    const used = new Set<number>();
+    for (let i = 0; i < 400; i++) {
       const [x, z] = [i * 7.3 - 400, i * 3.1 + 50];
-      expect(treeFor('fir', x, z)).toBe('spruce');
-      expect(['oak', 'beech']).toContain(treeFor('tree', x, z));
-      expect(['birch', 'beech']).toContain(treeFor('tree2', x, z));
+      expect(nameOf(treeFor('fir', x, z))).toBe('spruce');
+      expect(['oak', 'beech']).toContain(nameOf(treeFor('tree', x, z)));
+      expect(['birch', 'beech']).toContain(nameOf(treeFor('tree2', x, z)));
       expect(treeFor('broadleaf', x, z)).toBe(treeFor('broadleaf', x, z));
+      for (const kind of ['fir', 'tree', 'tree2'] as const) used.add(treeFor(kind, x, z));
     }
+    // (Every tree of the pool, each of its shapes, stands somewhere.)
+    expect(used.size).toBe(POOL.length);
+    expect(POOL.length).toBe(4 * VARIANTS);
   });
 
   it('makes each tree from three quarters to six fifths of its own size, by the size the trial gave it', () => {
@@ -34,7 +39,7 @@ describe('the forest', () => {
     for (let x = -30; x <= 30; x += 1) for (let z = -30; z <= 30; z += 1) grid.push([x, z]);
     const planted = plantedOf(thingsWith('tree', grid));
     const trees: { x: number; z: number; reach: number }[] = [];
-    for (let i = 0; i < planted.length; i += PLANT) trees.push({ x: planted[i]!, z: planted[i + 2]!, reach: CROWN[TREE_NAMES[planted[i + 6]!]!] * planted[i + 3]! });
+    for (let i = 0; i < planted.length; i += PLANT) trees.push({ x: planted[i]!, z: planted[i + 2]!, reach: CROWN[nameOf(planted[i + 6]!)] * planted[i + 3]! });
     expect(trees.length).toBeGreaterThan(4);
     expect(trees.length).toBeLessThan(grid.length / 20);
     let worst = Infinity;
@@ -49,9 +54,9 @@ describe('the forest', () => {
     const far = new Float32Array([10, 0, 20, 8.5, 1.2 + 100, 1, 30, 0, 40, 7, 2.5, 1]);
     const planted = farPlantedOf(far);
     expect(planted.length).toBe((far.length / THING) * PLANT);
-    expect(TREE_NAMES[planted[6]!]).toBe('spruce');
+    expect(nameOf(planted[6]!)).toBe('spruce');
     expect(planted[4]).toBeCloseTo(1.2, 5);
-    expect(TREE_NAMES[planted[PLANT + 6]!]).not.toBe('spruce');
+    expect(nameOf(planted[PLANT + 6]!)).not.toBe('spruce');
     expect(planted[PLANT + 4]).toBeCloseTo(2.5, 5);
   });
 
