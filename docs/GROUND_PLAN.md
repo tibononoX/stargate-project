@@ -131,8 +131,22 @@ trial's world), half a second in a worker as the page opens (`mapWorker.ts`). No
 - **Its biomes, quickly**: a few flat tones by warmth and rain: ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and snow up its mountains.
 - **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`: its
   coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
-  its land as it is, its own ground flat within 3.5° (TERRAIN_PLAN phase 6). The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground,
+  its land as it is, its own ground flat within 1° (TERRAIN_PLAN phase 6; 3.5° until 2026-12-10). The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground,
   none under its sea, as its gate's climate grows them.
+- **The woods, one pattern from space to the gate** (the owner, 2026-12-10, a video coming down from high up: "improving the LOD transitions"). The near
+  land's groves (38 and 15 m), the far land's woods (420 and 150 m, from 1.5 to 2.6 km off) and the planet's were three patterns, one swapped for the
+  next as one came down. Now one (turf.ts `woodsAt`, land.ts `wood`, the trees too): wooded country over hundreds of metres, groves and glades in it,
+  each lost as it grows too small to see into how much of the land it covers (`WOODS_COVER`, measured), so the woods seen from 3 km are those one
+  comes down into; the same share of the land wooded as before (0.72). Still seen in that video, not yet mended: the near woods' brown floor under
+  their trees against the far woods' green tops, from the air (waits for the trees' own style: docs/BACKLOG.md). The whole view greying for 0.7 s on
+  the way down was the land's relief going at 3,000 m: a bug, its depth test on only with its shadows, mended (docs/PLANET_TERRAIN_PLAN.md phase 0);
+  the land as one surface from orbit to the ground is that plan's.
+- **How far the land is detailed, by hand** (the owner, 2026-12-10: sliders for its levels of detail; detail.ts, Play in 3D's panel, Graphics):
+  its near land's reach (200 m to 2 km; its fine ground's fade, the far trees' handover, the far mesh left out and sunk under it all following:
+  `nearOf`), its grass's (30 m to 1 km: past 56 m in rings each twice as far out, of cells twice as big, a few
+  tufts each where they stand, their blades wider: as many cells to a ring, turf.ts `ringOf`), its terrain detail, its map's finer levels' (half to twice their own 40 cells; from as high as their own, `SEEN` by their
+  cells). Their tiles' slots 128 (were 48: 45 wanted at a cube's corner already); and a tile still wanted is never given up for one wanted less
+  (lod.ts `add`: before, one coming later took its slot, and the near land there waited till one had moved on). Saved with the camera's numbers.
 - **Finer levels round where one is** (the owner, 2026-12-09: "can we get higher resolutions, aka LOD levels? The current one would be one of the low LODs"; `lod.ts`):
   four more, each cell a quarter of the last's side (some 30, 7, 1.9 and 0.5 km), each reaching 40 of its cells round the eye, all of it within half of that, fading out
   past it, and gone from high up once its cells are smaller than a pixel. Tile by tile (64 cells a side), made in the worker as they are needed, some 20 ms each:

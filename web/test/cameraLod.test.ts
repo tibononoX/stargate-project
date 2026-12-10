@@ -117,6 +117,24 @@ describe("the 3D planet's levels of detail", () => {
     expect(off.at(at)).toEqual(mapAt(map.cells, map.size, at));
   });
 
+  it("measures its reach from the eye itself for the planet terrain, never letting a level go by height alone", () => {
+    const lod = new Lod(map);
+    const asked: TileKey[][] = [];
+    lod.onWant = (keys) => asked.push(keys);
+    // (Low over the ground: as from the ground.)
+    lod.follow(at, 0, 0, true);
+    expect(lod.seen.every((s) => s === 1)).toBe(true);
+    const low = asked.at(-1)!.length;
+    expect(low).toBeGreaterThan(0);
+    // (So high that no level's reach comes down to the ground: none of its tiles wanted, though every level is still "seen".)
+    const high = 3_000_000;
+    const lift = (map.radiusKm * 1000 + high) / (map.radiusKm * 1000);
+    lod.follow([at[0] * lift, at[1] * lift, at[2] * lift], high, 1, true);
+    expect(lod.seen.every((s) => s === 1)).toBe(true);
+    expect(lod.wanted()).toHaveLength(0);
+    expect(lod.weight(LEVELS, at)).toBe(0);
+  });
+
   it('gives a slot to each tile, and the one least wanted of late to a new one when all are taken', () => {
     const lod = new Lod(map, true, { slots: 2 });
     const keys = [keyOf(1, at), { ...keyOf(1, at), i: keyOf(1, at).i + 1 }, { ...keyOf(1, at), j: keyOf(1, at).j + 1 }];
@@ -127,6 +145,86 @@ describe("the 3D planet's levels of detail", () => {
     expect(lod.add(keys[2]!, data, 30)).toBe(true);
     expect(lod.count).toBe(2);
     expect(lod.slots.map((h) => (h ? tileId(h.key) : null))).toEqual([tileId(keys[2]!), tileId(keys[1]!)]);
+  });
+
+  it("holds a footprint only once it holds every tile it reads, the one at its corner too", () => {
+    // (Four tiles meeting at a corner: ways round it on all four, and a way that only reaches the diagonal one between two cells: the owner's
+    // spikes, 2026-12-10, a patch made with its corner's tile missing.)
+    const level = 2;
+    const G = levelSize(level);
+    const k = keyOf(level, at);
+    const way = (x: number, y: number) => unit(faceWay(wayFace(at)[0], (x + 0.5) / G, (y + 0.5) / G));
+    const [x0, y0] = [(k.i + 1) * TILE, (k.j + 1) * TILE];
+    const lod = new Lod(map, true, { slots: 8 });
+    const data = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
+    for (const [di, dj] of [[0, 0], [1, 0], [0, 1]]) lod.add({ ...k, i: k.i + di!, j: k.j + dj! }, data, 0);
+    const near = [way(x0 - 3, y0 - 3), way(x0 - 3, y0 + 2), way(x0 + 2, y0 - 3)];
+    expect(near.every((q) => lod.holds(level, q))).toBe(true);
+    // (Its box reaches the fourth tile: not yet.)
+    expect(lod.holdsAll(level, near)).toBe(false);
+    lod.add({ ...k, i: k.i + 1, j: k.j + 1 }, data, 0);
+    expect(lod.holdsAll(level, near)).toBe(true);
+    expect(lod.holdsAll(level, [way(x0 - 20, y0 - 20)])).toBe(true);
+  });
+
+  it("asks for the tiles the terrain's waiting nodes read besides its own, after them, and keeps them while they are wanted", () => {
+    const lod = new Lod(map, true, { slots: 4 });
+    const asked: TileKey[][] = [];
+    lod.onWant = (keys) => asked.push(keys);
+    lod.follow(at, 0, 0);
+    const own = asked.at(-1)!;
+    const far = keyOf(2, unit([-0.5, 0.7, -0.2]));
+    lod.also([far], 1);
+    expect(asked.at(-1)!.map(tileId)).toEqual([...own.map(tileId), tileId(far)]);
+    // (The same again: nothing asked.)
+    lod.also([far], 2);
+    expect(asked.length).toBe(2);
+    // (Once it holds it, it is kept over one nobody wants, and it is not asked for again.)
+    const data = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
+    expect(lod.add(far, data, 3)).toBe(true);
+    expect(lod.lacking(2, [unit([-0.5, 0.7, -0.2])])).toEqual([]);
+    lod.also([], 4);
+    expect(asked.at(-1)!.map(tileId)).toEqual(own.map(tileId));
+  });
+
+  it('never gives up a tile still wanted for one wanted less, nor for one not wanted at all', () => {
+    // (Before 2026-12-10 a tile that came later took the slot of one still wanted, and the land there waited till one had moved on.)
+    const lod = new Lod(map, true, { slots: 3 });
+    lod.follow(at, 0, 0);
+    const wanted = lod.wanted();
+    const data = tileOf(plan, map, wanted[0]!);
+    for (let k = 0; k < 3; k++) expect(lod.add(wanted[k]!, data, 10 + k)).toBe(true);
+    // (Wanted less than all three held: refused; a tile wanted by none: refused.)
+    expect(lod.add(wanted[3]!, data, 50)).toBe(false);
+    const far = { level: 1, face: (wanted[0]!.face + 3) % 6, i: 0, j: 0 };
+    expect(lod.add(far, data, 60)).toBe(false);
+    expect(lod.slots.map((h) => (h ? tileId(h.key) : null)).sort()).toEqual(wanted.slice(0, 3).map(tileId).sort());
+    // Once one held is no longer wanted, it goes for one that is.
+    const lone = new Lod(map, true, { slots: 1 });
+    expect(lone.add(far, data, 0)).toBe(true);
+    lone.follow(at, 0, 5);
+    expect(lone.add(lone.wanted()[0]!, data, 10)).toBe(true);
+    expect(tileId(lone.slots[0]!.key)).toBe(tileId(lone.wanted()[0]!));
+  });
+
+  it('reaches as far as it is set, times its own, from as high as its own: the far land made again', () => {
+    const lod = new Lod(map, true);
+    lod.follow(at, 0, 0);
+    const [own, many, version] = [[...lod.reach], lod.wanted().length, lod.version];
+    lod.setReach(2);
+    expect(lod.reach.map((r, l) => r / own[l]!)).toEqual(own.map(() => 2));
+    expect(lod.version).toBe(version + 1);
+    lod.follow(at, 0, 1);
+    expect(lod.wanted().length).toBeGreaterThan(many);
+    // (Seen from as high as at its own reach: by its cells, not by how far it reaches.)
+    const high = 4 * own[0]! * map.radiusKm * 1000;
+    const [a, b] = [new Lod(map, true), new Lod(map, true, { reach: 80 })];
+    a.follow(at, high, 0);
+    b.follow(at, high, 0);
+    expect(b.seen).toEqual(a.seen);
+    // (The same again: nothing asked anew.)
+    lod.setReach(2);
+    expect(lod.version).toBe(version + 1);
   });
 
   it('works out its first level and its tiles in place where there is no worker', async () => {

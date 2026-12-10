@@ -1,8 +1,8 @@
 // The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
-// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters. One finger or the left
+// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/). One finger or the left
 // button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
 // &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). At /tools/textures (here: ?textures) it opens on the gate's textures
-// (Textures.tsx), the only thing it keeps. The gate can be lit as on a real world (WorldLight.tsx): &world=1&hour=18&weather=storm.
+// (Textures.tsx), the only thing it keeps. A tree: &variant=0 to 2, &drawn=full, mid, impostor, three (side by side) or distance (each level as far as the eye is). The gate can be lit as on a real world (WorldLight.tsx): &world=1&hour=18&weather=storm.
 import { GLYPHS, WEATHERS, WEATHER_LABELS, type Figure, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import '../../app.css';
@@ -25,21 +25,34 @@ import { onBeat } from '../../lib/frameClock.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { useGlCanvas } from '../../features/useGlCanvas.ts';
 import { backMesh, sideMesh } from './gateBack.ts';
-import { before, eyeOf, lightFrom, nearer, poseOf, rayAt, skinBefore, slid, turned, type Orbit, type Stage } from './orbit.ts';
+import { before, eyeOf, focalOf, lightFrom, nearer, poseOf, rayAt, skinBefore, slid, turned, type Orbit, type Stage } from './orbit.ts';
 import { stoneAt } from './pick.ts';
 import { WORLDS } from '../gateWorlds.ts';
 import { TexturePanel, useTextures } from './Textures.tsx';
 import { WorldLight, firstHour, type WorldLook } from './WorldLight.tsx';
+import { FRAMES, FRAME_PX, TreeRenderer, levelsAt, type Planted, type TreeLevel } from '../trees/glTrees.ts';
+import { growTree } from '../trees/grow.ts';
+import { TREE_NAMES, VARIANTS, type Tree as TreeMesh, type TreeName } from '../trees/make.ts';
 import './models.css';
 
 type V3 = [number, number, number];
-type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure;
+type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName;
 type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
 type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
 
 const DEG = Math.PI / 180;
 const view = (label: string, round: number, lift: number, far: number, at: V3 = [0, 0, 0]) => ({ label, orbit: { round: round * DEG, lift: lift * DEG, far, at } });
 /** Each model: its name, the views to start from (the first as it opens), how near and how far one can go, m, and how low (radians: not under the ground it is on). */
+/** A tree's views: whole, its trunk's foot, where it forks (`fork` m up), under its crown, from far off. */
+function treeViews(tall: number, fork: number) {
+  return [
+    view('Aslant', 32, 6, tall * 1.9, [0, tall * 0.48, 0]),
+    view('Its trunk', 24, 4, 3.2, [0, 1.3, 0]),
+    view('Where it forks', 36, 6, 3.6, [0, fork, 0]),
+    view('Under its crown', 20, -42, 3.4, [0, fork + 1.5, 0]),
+    view('Far off', 32, 3, tall * 4.5, [0, tall * 0.45, 0]),
+  ];
+}
 const MODELS: Record<ModelName, { label: string; views: readonly { label: string; orbit: Orbit }[]; reach: readonly [number, number]; low?: number }> = {
   gate: {
     label: 'Our own gate',
@@ -59,6 +72,15 @@ const MODELS: Record<ModelName, { label: string; views: readonly { label: string
   keyboard: { label: "The SGC's keyboard", views: [view('Aslant', 24, 34, 0.85), view('From above', 0, 80, 0.8), view('Along its keys', 62, 14, 0.55)], reach: [0.32, 3], low: 0.05 },
   man: { label: 'The man', views: [view('Aslant', 24, 4, 3.4, [0, 0.95, 0]), view('Behind', 180, 4, 3.4, [0, 0.95, 0]), view('His face', 14, 0, 0.8, [0, 1.68, 0])], reach: [0.5, 8], low: -0.2 },
   woman: { label: 'The woman', views: [view('Aslant', 24, 4, 3.4, [0, 0.9, 0]), view('Behind', 180, 4, 3.4, [0, 0.9, 0]), view('Her face', 14, 0, 0.8, [0, 1.57, 0])], reach: [0.5, 8], low: -0.2 },
+  spruce: {
+    label: 'Tree: the spruce',
+    views: [view('Aslant', 32, 6, 21, [0, 5.4, 0]), view('Its boughs', 28, 4, 6.5, [0, 3.2, 0]), view('Its top', 30, 10, 4.5, [0, 9.6, 0]), view('Far off', 32, 3, 50, [0, 5, 0])],
+    reach: [0.6, 60],
+    low: -0.9,
+  },
+  oak: { label: 'Tree: the oak', views: treeViews(10.5, 3.4), reach: [0.6, 60], low: -0.9 },
+  beech: { label: 'Tree: the beech', views: treeViews(11, 4.4), reach: [0.6, 60], low: -0.9 },
+  birch: { label: 'Tree: the birch', views: treeViews(12, 6.2), reach: [0.6, 60], low: -0.9 },
 };
 const asked = new URLSearchParams(location.search);
 const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
@@ -152,6 +174,61 @@ function Person({ figure, orbit, stage, from }: Shown & { figure: Figure }) {
   return <div ref={holder} />;
 }
 
+/** How the trees are shown: one level of them, the three side by side (full, middle, impostor), or each as far as the eye is from it. */
+type DrawnAs = TreeLevel | 'three' | 'distance';
+const DRAWN_AS: Record<DrawnAs, string> = { full: 'In full', mid: 'Its middle level', impostor: 'Its impostor', three: 'The three side by side', distance: 'By how far it is' };
+const LEVEL_NAMES: Record<TreeLevel, string> = { full: 'in full', mid: 'its middle level', impostor: 'its impostor' };
+/** What the panel says it is drawn as now: a level, or the fade from one to the next. */
+const nowDrawn = (levels: readonly { level: TreeLevel }[]) => (levels.length > 1 ? `fading from ${LEVEL_NAMES[levels[0]!.level]} to ${LEVEL_NAMES[levels[1]!.level]}` : LEVEL_NAMES[levels[0]!.level]);
+
+/** A tree of the forest, grown in a worker the first time it is asked for (a second or so), on its grass in the sun. */
+function TreeModel({ name, variant, orbit, stage, from, drawnAs, told }: Shown & { name: TreeName; variant: number; drawnAs: DrawnAs; told: (tree: TreeMesh | null, now: string | null) => void }) {
+  const holder = useRef<HTMLDivElement>(null);
+  const [tree, setTree] = useState<TreeMesh | null>(null);
+  const said = useRef<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    setTree(null);
+    void growTree(name, variant).then((t) => !gone && setTree(t));
+    return () => {
+      gone = true;
+    };
+  }, [name, variant]);
+  useEffect(() => told(tree, said.current), [tree, told]);
+  useGlCanvas(
+    holder,
+    TreeRenderer.create,
+    (r) => {
+      const o = orbit.current;
+      const { eye, right, up, back } = eyeOf(o);
+      let planted: Planted[] = [];
+      if (tree) {
+        if (drawnAs === 'three') {
+          const apart = tree.radius * 1.6;
+          planted = (['full', 'mid', 'impostor'] as const).map((level, i) => ({ tree, level, at: [(i - 1) * apart, 0] as const }));
+        } else {
+          const levels = drawnAs === 'distance' ? levelsAt(Math.hypot(eye[0] - tree.centre[0], eye[1] - tree.centre[1], eye[2] - tree.centre[2])) : [{ level: drawnAs, shown: [0, 1] as const }];
+          const now = nowDrawn(levels);
+          if (now !== said.current) {
+            said.current = now;
+            told(tree, now);
+          }
+          planted = levels.map(({ level, shown }) => ({ tree, level, shown, at: [0, 0] as const }));
+        }
+      }
+      r.draw(planted, { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o));
+    },
+    'model viewer',
+  );
+  return (
+    <>
+      <div ref={holder} />
+      {!tree && <p className="models-growing">Growing the tree…</p>}
+    </>
+  );
+}
+const isTree = (name: ModelName): name is TreeName => (TREE_NAMES as readonly string[]).includes(name);
+
 export function ModelViewer() {
   const [name, setName] = useState<ModelName>((asked.get('model') ?? '') in MODELS ? (asked.get('model') as ModelName) : 'gate');
   const model = MODELS[name];
@@ -168,6 +245,10 @@ export function ModelViewer() {
   const [worldLook, setWorldLook] = useState<WorldLook | null>(null);
   const inWorld = name === 'gate' && world.which >= 0;
   const [spins, setSpins] = useState(asked.has('spins'));
+  const [variant, setVariant] = useState(Math.min(VARIANTS - 1, Math.max(0, Math.round(number('variant', 0)))));
+  const [drawnAs, setDrawnAs] = useState<DrawnAs>(((asked.get('drawn') ?? '') in DRAWN_AS ? asked.get('drawn') : 'full') as DrawnAs);
+  const [treeFacts, setTreeFacts] = useState<{ full: number; mid: number; now: string | null } | null>(null);
+  const tell = useCallback((t: TreeMesh | null, now: string | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, now }), []);
   const [pale, setPale] = useState(asked.has('pale'));
   const textures = useTextures();
   const [texturing, setTexturing] = useState(TEXTURES);
@@ -277,6 +358,7 @@ export function ModelViewer() {
         {shown && name === 'dhd' && <Dhd {...shown} lit={lit} />}
         {shown && name === 'keyboard' && <Keyboard {...shown} lit={lit} />}
         {shown && (name === 'man' || name === 'woman') && <Person key={name} {...shown} figure={name} />}
+        {shown && isTree(name) && <TreeModel {...shown} name={name} variant={variant} drawnAs={drawnAs} told={tell} />}
       </div>
       <form className="models-panel" onSubmit={(e) => e.preventDefault()}>
         <h1>3D models</h1>
@@ -338,6 +420,45 @@ export function ModelViewer() {
             ))}
           </div>
         </fieldset>
+        {isTree(name) && (
+          <fieldset>
+            <legend>The tree</legend>
+            <label>
+              Which
+              <select value={variant} onChange={(e) => setVariant(Number(e.target.value))}>
+                {Array.from({ length: VARIANTS }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i === 0 ? 'The one chosen' : `Variant ${i}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Drawn
+              <select
+                value={drawnAs}
+                onChange={(e) => {
+                  const next = e.target.value as DrawnAs;
+                  // (The three side by side: far enough to see them all.)
+                  if (next === 'three') orbit.current = { ...model.views[0]!.orbit, round: 0, far: model.views[0]!.orbit.far * 2 };
+                  setDrawnAs(next);
+                }}
+              >
+                {Object.entries(DRAWN_AS).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {treeFacts && (
+              <p className="models-facts">
+                {treeFacts.now && drawnAs === 'distance' && <>Now {treeFacts.now}. </>}
+                In full {treeFacts.full.toLocaleString('en')} triangles, its middle level {treeFacts.mid.toLocaleString('en')}, its impostor 2 ({FRAMES}×{FRAMES} pictures of {FRAME_PX} px).
+              </p>
+            )}
+          </fieldset>
+        )}
         {box_('Turning by itself', spins, setSpins)}
         {name === 'gate' && (
           <fieldset>

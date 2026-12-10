@@ -127,6 +127,16 @@ own step 7, when the owner says.
 - **Not yet**: lava (the map has none to keep it off); a tidally locked world's place towards its sun (its `day.locked` kept); the gate's warmth as
   the map has it (its weather goes by its latitude's, `gateTemperature`, a few degrees off where the gate stands high); the near land's things are
   still the forest's (its trees, ferns, flowers: fewer or none where the climate grows none, but no desert's or tundra's own); the game's worlds.
+- **Within 1°, on the land as one stands on it** (the owner, 2026-12-10, a screenshot of the gate half sunk into a slope: "make it able to spawn only
+  on +/-2 degree slopes", then "max -/+1 degree"). Three things had kept it off level ground. (1) Its ground was judged on the first level alone
+  (100 km cells): the finest level's valleys under the 3D world's gate sloped 6.5°, another world's 19°. Now each place is judged on its finest
+  level too (place.ts `finestOf`, `FINE`: places tried round one drawn in its cell, on the tile it is on, at most 12 tiles; some 60 to 260 ms).
+  (2) The trial's own hills, uplands and massifs are one pattern round every gate, and at its origin its uplands sloped 2.9°: on most worlds
+  every gate stood on 3.3° at least. The gate now stands where that pattern is gentlest (land.ts `OWN_AT`, found by a search of 80 km
+  square: hills 0.6°, uplands 0.15°, massifs 1.6° within 20 m), nothing of the land bent. (3) Its rolling land too: read where its noise is
+  level under the gate, by the world's size (place.ts `midShift`; GLSL `midAt` and surface.ts the same). Twenty worlds: every gate within 1°
+  (0.3° to 1.0°), where 15 of them had no place within 2°; the 3D world's gate in a forest again, its slope beside it 0°. Between two places a
+  metre apart within those 20 m the ground may still bend by up to some half a degree more (the pattern's smallest hills).
 
 
 ## Phase 7: rivers' and lakes' shapes (done 2026-12-09)

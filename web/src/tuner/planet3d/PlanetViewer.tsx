@@ -15,6 +15,7 @@ import { cellKm, type V3 } from '../camera/globeMap.ts';
 import { jetsOf } from '../camera/climate.ts';
 import { Lod } from '../camera/lod.ts';
 import { MapClient, prepareMap } from '../camera/mapClient.ts';
+import { finerThanBaked, GlobeGl } from '../system/globeGl.ts';
 import { SurfaceBake } from '../system/surfaceBake.ts';
 import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from '../system/surfaceTexture.ts';
 import { Back } from '../system/Back.tsx';
@@ -250,7 +251,7 @@ export function PlanetViewer() {
                 </span>
               )}
               {step === 'space' && (
-                <span className="sv-detail" title="Its ground from space, baked once a world in workers apart from the page: each face as it comes; nearer, its finer levels over it. Its pieces are made by the graphics card where it can, by the processor while the card's program is not ready yet or where there is none">
+                <span className="sv-detail" title="Its ground from space, baked once a world in workers apart from the page: each face as it comes, then drawn by the graphics card, sharp as it is turned; nearer, once it is still, its finer levels over it. Its pieces are made by the graphics card where it can, by the processor while the card's program is not ready yet or where there is none">
                   {baking.faces < 6
                     ? `Baking its ground: ${Math.round(baking.progress * 100)} %`
                     : `Its ground baked: ${BAKED_SIDE.toLocaleString('en')} texels a face, from level ${BAKED_LEVEL} everywhere; ${baking.fed} of its ${bake?.total ?? 0} pieces made by the graphics card`}
@@ -394,14 +395,27 @@ const AGAIN = 400;
 function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder, onSize }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; baked: Baked | null; faces: number; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void; onSize: (px: number) => void }) {
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
+  // (From space, its baked ground drawn by the graphics card at once, turned or still: system/globeGl.ts.)
+  const card = useRef<HTMLCanvasElement>(null);
+  const globe = useRef<GlobeGl | null>(null);
+  useEffect(() => {
+    if (!card.current) return;
+    const g = new GlobeGl(card.current);
+    globe.current = g;
+    return () => {
+      g.close();
+      globe.current = null;
+    };
+  }, []);
   // (Again as its finer levels' tiles and its baked ground's faces come.)
   const colours = useMemo(() => paintOf(made, step, MAPPED.has(step) ? lod : null, baked), [made, step, lod, tiles, baked, faces]);
   // (While it is turned: its first level alone, or its baked ground, quick.)
   const quick = useMemo(() => paintOf(made, step, null, baked), [made, step, baked, faces]);
-  const live = useRef({ made, step, view, colours, quick, dirty: true, turning: false, painted: -Infinity });
+  const live = useRef({ made, step, view, colours, quick, baked, lod, dirty: true, turning: false, painted: -Infinity, drawn: '' });
   // (Drawn again only when what it shows changes: not as the pointer moves over it.)
   const l = live.current;
   if (l.made !== made || l.step !== step || l.view !== view || l.colours !== colours) live.current = { ...l, made, step, view, colours, quick, dirty: true };
+  Object.assign(live.current, { baked, lod });
   // Its own pixels across, told as its box changes.
   useEffect(() => {
     const o = over.current;
@@ -430,18 +444,49 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder
         const [b, o] = [base.current, over.current];
         if (!b || !o || o.clientWidth === 0) return;
         const flat = l.view.kind === 'flat';
+        // (Which picture shows: the processor's or the graphics card's. The card's is drawn again only for another view or size (`drawn`), so the
+        // processor's, once put over it, stays until then.)
+        const shown = (c: HTMLCanvasElement | null, on: boolean) => c && (c.style.visibility = on ? '' : 'hidden');
         const put = (image: ImageData) => {
           if (b.width !== image.width || b.height !== image.height) [b.width, b.height] = [image.width, image.height];
           b.getContext('2d')!.putImageData(image, 0, 0);
+          shown(b, true);
+          shown(card.current, false);
           overlay(o, l.made, l.step, l.view);
         };
+        const side = Math.min(flat ? 2 * GLOBE : GLOBE, Math.round(o.clientWidth * (window.devicePixelRatio || 1)));
+        const [w, h] = flat ? [side, Math.round(side / 2)] : [side, side];
+        // From space, once its ground is baked: the graphics card's picture at once, turned or still, the box's pixels (system/globeGl.ts).
+        const g = globe.current;
+        if (l.step === 'space' && g?.ready(l.baked)) {
+          const key = `${JSON.stringify(l.view)} ${w} ${h}`;
+          if (l.drawn !== key) {
+            g.draw(l.view, w, h);
+            l.drawn = key;
+            shown(card.current, true);
+            shown(b, false);
+            job.current = null;
+            overlay(o, l.made, l.step, l.view);
+          }
+          // Still, the processor's picture over it only where its finer levels add what its baked texels are too big to show (surface.ts: from
+          // 0.6 of a pixel); meanwhile the card's stays, sharp.
+          if (l.dirty && (l.turning || !finerThanBaked(l.view, w, h, l.baked, l.lod))) {
+            l.dirty = false;
+            job.current = null;
+            return;
+          }
+        } else if (l.drawn) {
+          shown(card.current, false);
+          shown(b, true);
+          l.drawn = '';
+        }
         if (l.dirty && l.turning) {
           // Turned by hand: a small picture at once, from its first level alone.
           l.dirty = false;
           job.current = null;
-          const [w, h] = flat ? [2 * GLOBE_TURNING, GLOBE_TURNING] : [GLOBE_TURNING, GLOBE_TURNING];
-          const image = new ImageData(w, h);
-          new Painter(image.data, w, h, l.view, l.quick).rows(Infinity);
+          const [tw, th] = flat ? [2 * GLOBE_TURNING, GLOBE_TURNING] : [GLOBE_TURNING, GLOBE_TURNING];
+          const image = new ImageData(tw, th);
+          new Painter(image.data, tw, th, l.view, l.quick).rows(Infinity);
           put(image);
           return;
         }
@@ -450,8 +495,6 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder
         if (l.dirty && (!j || j.view !== l.view || now - l.painted >= AGAIN)) {
           l.dirty = false;
           l.painted = now;
-          const side = Math.min(flat ? 2 * GLOBE : GLOBE, Math.round(o.clientWidth * (window.devicePixelRatio || 1)));
-          const [w, h] = flat ? [side, Math.round(side / 2)] : [side, side];
           const image = new ImageData(w, h);
           job.current = { painter: new Painter(image.data, w, h, l.view, l.colours), image, view: l.view };
         }
@@ -470,9 +513,11 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder
   };
   return (
     <div className={view.kind === 'flat' ? 'sv-canvas sv-flat' : 'sv-canvas sv-globe'}>
+      <canvas ref={card} style={{ visibility: 'hidden' }} />
       <canvas ref={base} />
       <canvas
         ref={over}
+        className="sv-over"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, y: e.clientY, view };

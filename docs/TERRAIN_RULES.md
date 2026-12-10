@@ -4,7 +4,8 @@
 are kept: code and other docs cite them ("TERRAIN_RULES 2.3"); the table below says which file holds each.
 
 **Where it stands** (2026-12-10): a study and a set of rules for the 3D world (docs/GROUND_PLAN.md, "What the 3D world is to become"), from the
-planet as a whole down to the ground under a boot. Section 10's fixes are done in the code (shared `geology.ts`); everything else is not started.
+planet as a whole down to the ground under a boot. Section 10's fixes are done in the code (shared `geology.ts`); since then the 3D world has carried out much of the rest (docs/TERRAIN_PLAN.md's
+phases); **section 14 says where its code stands against each rule** (2026-12-10), section 11 which steps are done.
 The order of work and the test worlds are in [10-13-progress.md](terrain/10-13-progress.md).
 
 ## The owner's decisions (in full in section 13)
@@ -39,6 +40,7 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 50 |
 | 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 89 |
 | 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks; colours of rock, weathering and air | 57 |
-| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 69 |
-| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 131 |
+| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 92 |
+| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 138 |
+| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 52 |
 | S1 to S120 | [sources.md](terrain/sources.md) | Every source cited | 271 |

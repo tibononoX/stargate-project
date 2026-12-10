@@ -246,7 +246,7 @@ export const VORTEX_SLIDERS: Record<Phase, { looks: VortexSlider[]; behaves: Vor
     looks: [
       { key: 'bend', label: 'Stretch', min: 0, max: 1.5, step: 0.01, hint: 'in 3D: how far the event horizon is pulled out towards the kawoosh, held by the ring (0: flat)' },
       { key: 'bendCurve', label: 'Curve', min: 1, max: 5, step: 0.05, hint: 'left: all of it, up to the ring, right: only close to the kawoosh' },
-      { key: 'rippleHigh', label: 'Ripples', min: 0, max: 3, step: 0.05, hint: 'in 3D: how high its ripples and its wave really stand (0: flat)' },
+      { key: 'rippleHigh', label: 'Ripples', min: 0, max: 3, step: 0.05, hint: 'in 3D: how high its ripples and its wave really stand (0: flat; its calm waves: Waves in 3D)' },
       { key: 'spiral', label: 'Whirlpool', min: 0, max: 2, step: 0.01, hint: 'in 3D, as in the movie: how far it is sucked out through the back of the gate, right after Back in (0: not at all)' },
       { key: 'spiralWater', label: 'Whirlpool: water', min: 0, max: 1, step: 0.01, hint: 'left: the movie’s, torn and full of white flecks; right: the black hole episode’s, a smooth cone, fine wisps, a misty tail' },
       { key: 'spiralTwist', label: 'Whirlpool: twist', min: 0, max: 4, step: 0.05, hint: 'how many turns its water makes from the gate to its tip' },

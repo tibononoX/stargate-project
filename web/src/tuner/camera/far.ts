@@ -16,18 +16,24 @@ export const FAR_CORNER = 8;
 /** Where the mesh begins and ends, m: from high up it is coarser in its middle and goes on to the horizon. */
 export type Span = readonly [from: number, to: number];
 const MOST = 800_000;
-/** From so high over the ground; nearly the one there is (`was`): that one. */
-export function spanFor(high: number, was: Span = [FROM, TO]): Span {
-  const span: Span = [Math.max(FROM, 0.05 * high), Math.min(MOST, Math.max(TO, 1.2 * horizonAt(high)))];
-  if (span[0] === FROM && span[1] === TO) return span;
+/** The span near the ground, always the same (one compared by what it is: a new one each beat had the mesh made again each beat, 2026-12-10). */
+export const GROUND_SPAN: Span = [FROM, TO];
+/**
+ * From so high over the ground; nearly the one there is (`was`): that one. `bare`: no near land under it (glTrial.ts `BARE`, or far from the gate):
+ * from right under the eye, or a hole was left there, the sky's flat land showing through.
+ */
+export function spanFor(high: number, was: Span = GROUND_SPAN, bare = false): Span {
+  const span: Span = [bare ? FROM : Math.max(FROM, 0.05 * high), Math.min(MOST, Math.max(TO, 1.2 * horizonAt(high)))];
+  if (span[0] === FROM && span[1] === TO) return GROUND_SPAN;
   return span.every((v, i) => v / was[i]! < 1.3 && was[i]! / v < 1.3) ? was : span;
 }
 export const ringAt = (i: number, [from, to]: Span = [FROM, TO]) => from * (to / from) ** (i / (RINGS - 1));
 
 /** So far from the gate (m) the flat land is as the planet has it, to a few metres. */
 const STRETCHED = 250_000;
-/** Its first rings, all under the near land (which goes 240 m at least) once that is there. */
-export const HIDDEN = Math.floor((Math.log(150 / FROM) / Math.log(TO / FROM)) * (RINGS - 1));
+/** Its first rings, all under the near land once that is there, out to so far (m; detail.ts nearOf `hidden`): how many. */
+export const hiddenRings = (to: number) => (to <= FROM ? 0 : Math.floor((Math.log(to / FROM) / Math.log(TO / FROM)) * (RINGS - 1)));
+export const HIDDEN = hiddenRings(150);
 /** Drawn slice by slice, as one looks round. */
 export const SECTORS = 20;
 /** The mesh's triangles, always the same: slice by slice, each from its middle out. */
@@ -62,7 +68,11 @@ export class FarLand {
   private frame: readonly V3[] | null;
   private up: V3;
 
-  constructor(x0: number, z0: number, span: Span = [FROM, TO]) {
+  /** How far it is sunk under the near land, and reads that land's own bumps, from its middle, m (detail.ts nearOf `under` and `fine`). */
+  private readonly near: { under: number; fine: number };
+
+  constructor(x0: number, z0: number, span: Span = [FROM, TO], near = { under: 320, fine: 700 }) {
+    this.near = near;
     this.x0 = x0;
     this.z0 = z0;
     this.span = span;
@@ -80,7 +90,7 @@ export class FarLand {
   step(rings: number): boolean {
     for (let n = 0; n < rings && this.ring < RINGS; n++, this.ring++) {
       const r = ringAt(this.ring, this.span);
-      const height = r < 700 ? (x: number, z: number) => Math.max(limits.sea, heightAt(x, z)) : globeHeight;
+      const height = r < this.near.fine ? (x: number, z: number) => Math.max(limits.sea, heightAt(x, z)) : globeHeight;
       for (let j = 0; j < ROUND; j++) {
         // (Each ring half a step round from the last: no spokes.)
         const a = ((j + (this.ring % 2) / 2) / ROUND) * 2 * Math.PI;
@@ -90,7 +100,7 @@ export class FarLand {
         const y = height(x, z);
         const [nx, nz] = [(y - height(x + e, z)) / e, (y - height(x, z + e)) / e];
         const long = Math.hypot(nx, 1, nz);
-        this.corners.set([dx, y - (r < 320 && y > planet().sea ? UNDER : 0), dz, nx / long, 1 / long, nz / long, x, z], (this.ring * ROUND + j) * FAR_CORNER);
+        this.corners.set([dx, y - (r < this.near.under && y > planet().sea ? UNDER : 0), dz, nx / long, 1 / long, nz / long, x, z], (this.ring * ROUND + j) * FAR_CORNER);
       }
     }
     return this.ring >= RINGS;
@@ -100,7 +110,7 @@ export class FarLand {
 export const TILE = 300;
 /** How far the trees stand one by one, m. */
 export const TREES_TO = 2100;
-/** A tile's far trees: where, how big, their turn, how light (as land.ts THING); fewer, bigger clumps the farther they begin. */
+/** A tile's far trees: where, how big, their turn (a fir's 100 more), how light (as land.ts THING); fewer, bigger clumps the farther they begin. */
 export function treesOf(tx: number, tz: number): Float32Array {
   const random = seededRandom(Math.abs(Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) % 2147483647, 2);
   const out: number[] = [];
@@ -112,7 +122,8 @@ export function treesOf(tx: number, tz: number): Float32Array {
     const y = heightAt(x, z);
     // (None where its climate grows none: as the near land has them, land.ts woodyAt.)
     if (y < limits.sea + 1 || random() > woodyAt(y)) continue;
-    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28, 0.8 + 0.36 * random());
+    // (A fir's turn 100 more: the forest's trees tell them so, forest.ts farPlantedOf.)
+    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
   }
   return new Float32Array(out);
 }

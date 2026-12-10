@@ -18,6 +18,7 @@ import {
   priestleyTaylor,
   SEA,
   seasonTerm,
+  tropicsOf,
   windFrom,
   zonalOf,
   type ClimateFacts,
@@ -93,6 +94,20 @@ describe("the planet's climate", () => {
     expect(jetCount(20, 6, 1)).toBe(2);
     expect(jetCount(15, 1.5, 1)).toBe(4);
     expect(jetCount(75, 2400, 1)).toBe(0);
+    // The tropics' edge by its spin and its size (4.3: Earth's 30), held between 12 and 90 degrees: a slow spinner's one cell reaches its poles, no
+    // jet beyond it, its dry belt by its poles.
+    expect(tropicsOf(24, 1)).toBeCloseTo(30, 6);
+    expect(tropicsOf(6, 1)).toBeCloseTo(15, 6);
+    expect(tropicsOf(24, 4)).toBeCloseTo(15, 6);
+    expect(tropicsOf(1, 2)).toBe(12);
+    expect(tropicsOf(180, 1)).toBeCloseTo(30 * Math.sqrt(7.5), 6);
+    expect(tropicsOf(2400, 1)).toBe(90);
+    expect(jetCount(tropicsOf(2400, 1), 2400, 1)).toBe(0);
+    // (Its belts alone, at one latitude's own cut: with its edge at 90 the dry belt is by the pole, with it at 75 the pole is past it.)
+    const [one, capped] = [bandsOf(90, 0), bandsOf(75, 0)];
+    expect(one(87, 0)).toBeLessThan(0.8 * one(60, 0));
+    expect(capped(87, 0)).toBeGreaterThan(capped(60, 0));
+    expect(one(0, 0)).toBeGreaterThan(one(45, 45));
     expect(jetsOf(30, 1)[0]).toBeCloseTo(52, 0);
     // (A peak of rain under each jet, drier between them.)
     const two = bandsOf(20, 2);

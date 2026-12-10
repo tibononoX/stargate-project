@@ -9,6 +9,7 @@ import {
   ROCKS,
   hasWater,
   innerHeat,
+  tidalHeat,
   peakHeight,
   raisersOf,
   rockOf,
@@ -77,8 +78,8 @@ export function madeOf(seed: number, size = FACE, tuning: Tuning = {}): Made {
   const { env, body, age } = tunedWorld(seed, tuning);
   const own = starSystem(env, seed);
   const system = { ...own, planet: body };
-  const { map, steps } = globeSteps(env, seed, body, age, size, tuning);
-  const place = placeGate(map, env, seed, body.gravity, dangersOf(env, own), drawnOf(map));
+  const { map, steps, plan } = globeSteps(env, seed, body, age, size, tuning);
+  const place = placeGate(map, env, seed, body.gravity, dangersOf(env, own), drawnOf(map), plan);
   const n = 6 * size * size;
   const ways: V3[] = new Array(n);
   const areas = new Float32Array(n);
@@ -814,9 +815,11 @@ export function rowsOf(made: Made, step: StepId): Row[] {
     case 'plates': {
       const wet = hasWater(env);
       const rocks = ROCKS.filter((r) => rockPossible(r, body.regime, wet, env.atmosphere.pressure, env.biome));
-      const heat = innerHeat(body.gravity, age, 0) / EARTH_HEAT;
+      // (The heat its map counts its volcanoes by, camera/globeMap.ts: its rock's own and, on a giant's moon, its tides'.)
+      const tides = tidalHeat(env, seed);
+      const heat = innerHeat(body.gravity, age, tides) / EARTH_HEAT;
       const rows: Row[] = [
-        { label: 'Its inner heat', value: `× ${heat.toFixed(2)} Earth’s, by its gravity and its age${system.orbit.tides > 0 ? `, and its star’s tides` : ''}` },
+        { label: 'Its inner heat', value: `× ${heat.toFixed(2)} Earth’s, by its gravity and its age${tides > 0 ? ', and its giant’s tides' : ''}` },
         { label: 'Liquid water', value: wet ? 'Yes' : 'None' },
         { label: 'Its crust', value: REGIME_WORDS[body.regime] },
         { label: 'Rocks it can make', value: rocks.map((r) => ROCK_LABELS[r].toLowerCase()).join(', ') },

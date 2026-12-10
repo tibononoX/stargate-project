@@ -5,6 +5,8 @@ import { TABLE } from './air.ts';
 import { HOME, MIDS, RADIUS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
+import { OWN_AT } from './land.ts';
+import { midShift } from './place.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** The rows of the day's table (world.ts `dayTable`): the sun from 20 degrees down to overhead. */
@@ -18,9 +20,90 @@ export const HERE_GLSL = `uniform vec4 u_here;
 float summerHere(float high) { return u_here.x - u_here.z * high; }
 float wetHere(float high) { return smoothstep(1.0, 2.6, u_here.y / u_here.w) * smoothstep(7.0, 10.0, summerHere(high)); }
 float grassyHere(float high) { return smoothstep(0.35, 1.3, u_here.y / u_here.w) * smoothstep(3.0, 7.0, summerHere(high)); }`;
+/**
+ * The land's own rules as the shaders have them (globe.ts, land.ts: the same): its noises, its map read aside, its rolling land, how cut it is, its hills
+ * and ranges. Shared by GLOBE_GLSL and the terrain's height maker (terrainGlsl.ts). After TURF_GLSL (`same`).
+ */
+export const LAND_GLSL = `
+// Its sea, m over the gate's ground (under it: less than 0); its ranges' crests against the trial's; how fast its air cools with height, °C a m.
+uniform vec3 u_land;
+const float R_ = ${f(RADIUS)};
+float one3(ivec3 i, int n) {
+  uint h = (uint(i.x) * 374761393u) ^ (uint(i.y) * 668265263u) ^ (uint(i.z) * 2246822519u) ^ (uint(n) * 1274126177u);
+  h = (h ^ (h >> 13)) * 1103515245u;
+  return float(h ^ (h >> 16)) / 4294967296.0;
+}
+float same3(vec3 p, int n) {
+  // (One floor for the cell and the place in it: the card's fract() and floor() could disagree on a point all but on a cell's edge, and the noise
+  // jumped a whole cell there: the map read 110 km aside, the owner's spikes, 2026-12-10.)
+  vec3 cell = floor(p);
+  ivec3 i = ivec3(cell);
+  vec3 f = p - cell;
+  f = f * f * (3.0 - 2.0 * f);
+  vec4 a = vec4(one3(i, n), one3(i + ivec3(1, 0, 0), n), one3(i + ivec3(0, 1, 0), n), one3(i + ivec3(1, 1, 0), n));
+  vec4 b = vec4(one3(i + ivec3(0, 0, 1), n), one3(i + ivec3(1, 0, 1), n), one3(i + ivec3(0, 1, 1), n), one3(i + ivec3(1, 1, 1), n));
+  a = mix(a, b, f.z);
+  return mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y);
+}
+// Turned as little as takes the way a to the way b.
+vec3 carried(vec3 v, vec3 a, vec3 b) { return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v); }
+// The flat land's place (m) the way d, and back.
+vec2 flatAt(vec3 d) { float r = length(d.xz); return r < 1e-7 ? vec2(0.0) : d.xz / r * atan(r, d.y) * R_; }
+vec3 wayTo(vec2 p) { float r = length(p); return r < 0.01 ? vec3(0.0, 1.0, 0.0) : vec3(p.x / r * sin(r / R_), cos(r / R_), p.y / r * sin(r / R_)); }
+// How much a noise of that size is smaller than a pixel.
+float lost(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
+float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(same(p / size, n), 0.5, k); }
+float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
+// Its map read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight (globeMap.ts aside); q in the map's frame.
+vec3 asideOf(vec3 q) {
+  vec3 k = q * ${f(RADIUS / WARP.size)};
+  vec3 aside = vec3(same3(k, 72), same3(k + 7.0, 73), same3(k + 15.0, 74)) - 0.5;
+  return normalize(q + ${f(WARP.by)} * aside);
+}
+// Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt); over: how high over the sea the map has it there; px: a pixel there, m.
+float midAt(vec3 d, float px, float over) {
+  float sum = 0.0;
+  float k = ${f(RADIUS / 80_000)};
+  float a = 700.0;
+  for (int i = 0; i < ${MIDS}; i++) {
+    float gone = lost(px, R_ / k);
+    if (gone >= 1.0) break;
+    sum += a * (same3(d * k + vec3(${midShift(RADIUS).map(f).join(', ')}), 60 + i) - 0.5) * (1.0 - gone);
+    k *= 2.1;
+    a *= 0.5;
+  }
+  return sum;
+}
+float homeAt(vec2 p) { return 1.0 - smoothstep(${f(HOME[0])}, ${f(HOME[1])}, length(p)); }
+// How much the land the way d is cut into hills and valleys, 0 to 1 (globe.ts ruggedAt); m: its map there.
+float ruggedAt(vec3 d, vec4 m) { return min(1.0, smoothstep(0.42, 0.68, same3(d * ${f(RADIUS / 350_000)} + 4.4, 76)) + 0.5 * smoothstep(500.0, 2000.0, m.x)); }
+// land.ts farHeight but how high its map has it (overAt), m; land: how mountainous it is there (its map's), how cut into hills (ruggedAt). Nothing
+// made for the gate (docs/TERRAIN_PLAN.md phase 6).
+// The same, its hills faded by a size of their own (a pixel's, three times over, as the land is shaded; the terrain's height maker its spacing's,
+// terrainGlsl.ts GEOMETRY).
+float highOf(vec2 p, vec2 land, float px, float hills) {
+  // (Where in its pattern the gate stands: land.ts OWN_AT.)
+  p += vec2(${f(OWN_AT[0])}, ${f(OWN_AT[1])});
+  float relief = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+  float h = relief * (400.0 * (lod(p, 1900.0, 11, hills) - 0.34) + 120.0 * (lod(p, 620.0, 12, hills) - 0.5) + 34.0 * (lod(p, 210.0, 13, hills) - 0.5));
+  float up = land.x;
+  float cut = land.y;
+  if (up <= 0.0 && cut <= 0.0) return h;
+  vec2 q = p + 2600.0 * (vec2(lod(p, 3900.0, 18, px), lod(p, 3900.0, 19, px)) - 0.5);
+  // Uplands cut by their valleys: hill country, dissected plateaus.
+  h += cut * 420.0 * (0.6 * ridged(q, 9000.0, 23, px) + 0.4 * ridged(q, 3700.0, 24, px) - 0.64);
+  if (up <= 0.0) return h;
+  float r = ridged(q, 5200.0, 14, px);
+  float s = ridged(q, 2100.0, 15, px);
+  return h + up * 2500.0 * (0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridged(q, 860.0, 16, px) + 0.06 * ridged(p, 340.0, 17, px));
+}
+float highAt(vec2 p, vec2 land, float px) { return highOf(p, land, px, 3.0 * px); }
+`;
 export const GLOBE_GLSL = `
 // How much of the planet's own drawing is seen; how high the eye is; its exposure; how much as from space.
 uniform vec4 u_globe;
+// Whether the sky draws the land under it from high up (1), or the planet terrain does (0: docs/PLANET_TERRAIN_PLAN.md phase 4).
+uniform float u_flatLand;
 // The land's right, up and back under the eye, as the planet has them; the sun there.
 uniform mat3 u_frame;
 uniform vec3 u_sunAt;
@@ -48,44 +131,17 @@ uniform highp sampler2DArray u_waterTiles;
 // where they are finest, as the map has it; each level's reach there (radii; 0: none) and how much of it shows from so high.
 uniform highp sampler2DArray u_tiles;
 uniform highp usampler2DArray u_where;
-uniform float u_fade[${SLOTS}];
+// (Four slots to a vector: an array of floats takes a vector each, of the few a shader is sure to have.)
+uniform vec4 u_fade[${SLOTS / 4}];
 uniform vec3 u_mapFocus;
 uniform vec4 u_levelReach;
 uniform vec4 u_levelSeen;
-// Its sea, m over the gate's ground (under it: less than 0); its ranges' crests against the trial's; how fast its air cools with height, °C a m.
-uniform vec3 u_land;
 ${HERE_GLSL}
-const float R_ = ${f(RADIUS)};
-float one3(ivec3 i, int n) {
-  uint h = (uint(i.x) * 374761393u) ^ (uint(i.y) * 668265263u) ^ (uint(i.z) * 2246822519u) ^ (uint(n) * 1274126177u);
-  h = (h ^ (h >> 13)) * 1103515245u;
-  return float(h ^ (h >> 16)) / 4294967296.0;
-}
-float same3(vec3 p, int n) {
-  ivec3 i = ivec3(floor(p));
-  vec3 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  vec4 a = vec4(one3(i, n), one3(i + ivec3(1, 0, 0), n), one3(i + ivec3(0, 1, 0), n), one3(i + ivec3(1, 1, 0), n));
-  vec4 b = vec4(one3(i + ivec3(0, 0, 1), n), one3(i + ivec3(1, 0, 1), n), one3(i + ivec3(0, 1, 1), n), one3(i + ivec3(1, 1, 1), n));
-  a = mix(a, b, f.z);
-  return mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y);
-}
-// Turned as little as takes the way a to the way b.
-vec3 carried(vec3 v, vec3 a, vec3 b) { return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v); }
-// The flat land's place (m) the way d, and back.
-vec2 flatAt(vec3 d) { float r = length(d.xz); return r < 1e-7 ? vec2(0.0) : d.xz / r * atan(r, d.y) * R_; }
-vec3 wayTo(vec2 p) { float r = length(p); return r < 0.01 ? vec3(0.0, 1.0, 0.0) : vec3(p.x / r * sin(r / R_), cos(r / R_), p.y / r * sin(r / R_)); }
-// How much a noise of that size is smaller than a pixel.
-float lost(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
-float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(same(p / size, n), 0.5, k); }
-float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
+${LAND_GLSL}
 // Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
 // over it round where one is, each within its reach, as lod.ts Lod.at has them; its water there in w, read the same way.
 vec4 mapAt(vec3 d, out vec4 w) {
-  vec3 q = u_toMap * d;
-  vec3 k = q * ${f(RADIUS / WARP.size)};
-  vec3 aside = vec3(same3(k, 72), same3(k + 7.0, 73), same3(k + 15.0, 74)) - 0.5;
-  q = normalize(q + ${f(WARP.by)} * aside);
+  vec3 q = asideOf(u_toMap * d);
   vec4 m = textureLod(u_map, q, 0.0);
   w = textureLod(u_water, q, 0.0);
   float off = length(q - u_mapFocus);
@@ -117,46 +173,12 @@ vec4 mapAt(vec3 d, out vec4 w) {
     if (slot == 0u) continue;
     vec2 at = x - vec2(tile) * ${f(TILE)} + 1.0;
     vec3 st3 = vec3((at + 0.5) / ${f(TILE_SIDE)}, float(slot - 1u));
-    float k = w_ * u_fade[int(slot) - 1];
+    int s_ = int(slot) - 1;
+    float k = w_ * u_fade[s_ >> 2][s_ & 3];
     m = mix(m, textureLod(u_tiles, st3, 0.0), k);
     w = mix(w, textureLod(u_waterTiles, st3, 0.0), k);
   }
   return m;
-}
-// Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt); over: how high over the sea the map has it there; px: a pixel there, m.
-float midAt(vec3 d, float px, float over) {
-  float sum = 0.0;
-  float k = ${f(RADIUS / 80_000)};
-  float a = 700.0;
-  for (int i = 0; i < ${MIDS}; i++) {
-    float gone = lost(px, R_ / k);
-    if (gone >= 1.0) break;
-    sum += a * (same3(d * k + vec3(5.3, 1.9, 8.1), 60 + i) - 0.5) * (1.0 - gone);
-    k *= 2.1;
-    a *= 0.5;
-    // (So far over the sea or under it that the smaller sizes could never make a coast: no more of them.)
-    if (abs(over + sum) > a + 450.0) break;
-  }
-  return sum;
-}
-float homeAt(vec2 p) { return 1.0 - smoothstep(${f(HOME[0])}, ${f(HOME[1])}, length(p)); }
-// How much the land the way d is cut into hills and valleys, 0 to 1 (globe.ts ruggedAt); m: its map there.
-float ruggedAt(vec3 d, vec4 m) { return min(1.0, smoothstep(0.42, 0.68, same3(d * ${f(RADIUS / 350_000)} + 4.4, 76)) + 0.5 * smoothstep(500.0, 2000.0, m.x)); }
-// land.ts farHeight but how high its map has it (overAt), m; land: how mountainous it is there (its map's), how cut into hills (ruggedAt). Nothing
-// made for the gate (docs/TERRAIN_PLAN.md phase 6).
-float highAt(vec2 p, vec2 land, float px) {
-  float relief = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
-  float h = relief * (400.0 * (lod(p, 1900.0, 11, 3.0 * px) - 0.34) + 120.0 * (lod(p, 620.0, 12, 3.0 * px) - 0.5) + 34.0 * (lod(p, 210.0, 13, 3.0 * px) - 0.5));
-  float up = land.x;
-  float cut = land.y;
-  if (up <= 0.0 && cut <= 0.0) return h;
-  vec2 q = p + 2600.0 * (vec2(lod(p, 3900.0, 18, px), lod(p, 3900.0, 19, px)) - 0.5);
-  // Uplands cut by their valleys: hill country, dissected plateaus.
-  h += cut * 420.0 * (0.6 * ridged(q, 9000.0, 23, px) + 0.4 * ridged(q, 3700.0, 24, px) - 0.64);
-  if (up <= 0.0) return h;
-  float r = ridged(q, 5200.0, 14, px);
-  float s = ridged(q, 2100.0, 15, px);
-  return h + up * 2500.0 * (0.17 + 0.38 * r * r + 0.25 * (0.3 + 0.7 * r) * s + 0.14 * (0.2 + 0.8 * s) * ridged(q, 860.0, 16, px) + 0.06 * ridged(p, 340.0, 17, px));
 }
 // How high over the gate's ground its map has it the way d, at the flat place p, m (the rest of land.ts farHeight).
 float overAt(vec3 d, vec2 p, vec4 m, float px) { return m.x + u_land.x + midAt(d, px, m.x); }
@@ -191,11 +213,12 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   float summer = mix(warm + k.x, summerHere(high), home);
   float winter = warm - k.x;
   float wets = rain / mix(max(0.02, 0.02 * warm + k.y), u_here.w, home);
-  float broad = mix(noise(p / 420.0), 0.5, lost(px, 420.0)) * 0.6 + mix(noise(p / 150.0 + 9.0), 0.5, lost(px, 150.0)) * 0.4;
+  float broad = broadAt(p, px);
   float country = 0.6 * lod(p, 26000.0, 97, px) + 0.4 * lod(p, 7300.0, 98, px);
   // Woods where it rains enough, none where it is too cold for trees.
   float wet = smoothstep(1.0, 2.6, wets + 0.4 * (country - 0.5)) * smoothstep(7.0, 10.0, summer);
-  float woods = smoothstep(-1.0, 1.0, (broad - mix(0.98 - wet * 0.85 + 0.5 * (country - 0.5), 0.4, home)) / (0.03 + 0.1 * lost(px, 420.0))) * mix(1.0, wetHere(high), home);
+  // (The gate's country's: the near land's own, turf.ts woodsAt.)
+  float woods = mix(smoothstep(-1.0, 1.0, (broad - (0.98 - wet * 0.85 + 0.5 * (country - 0.5))) / (0.03 + 0.1 * lost(px, 420.0))), woodsAt(p, px, 0.03), home) * mix(1.0, wetHere(high), home);
   float tops = mix(noise(p / 60.0 + 2.0), 0.5, lost(px, 60.0));
   float hot = wild * smoothstep(13.0, 23.0, warm);
   float cold = wild * smoothstep(2.0, -7.0, warm);
@@ -210,8 +233,8 @@ vec4 groundAt(vec3 d, vec2 p, float high, vec3 n, float px, float home, vec4 m, 
   vec3 sand = mix(vec3(0.58, 0.54, 0.46), mix(vec3(0.78, 0.64, 0.42), vec3(0.68, 0.45, 0.28), smoothstep(0.35, 0.7, country)), smoothstep(2.0, 16.0, warm));
   // Woods: the taiga's dark blue-greens in the cold, the jungle's deep ones where it is hot and wet.
   vec3 leaf = u_leaf * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops)) * mix(vec3(1.0), vec3(0.72, 0.86, 0.84), cold) * mix(vec3(1.0), vec3(0.7, 0.95, 0.62), hot * jungle);
-  // (From high up the meadows are hardly paler than the woods.)
-  grass = mix(grass, leaf * 1.25, 0.45 * u_globe.x * (1.0 - dry));
+  // (Seen from afar the meadows are hardly paler than the woods: where a pixel is some hundreds of metres, by what it is, not by the eye's height.)
+  grass = mix(grass, leaf * 1.25, 0.45 * smoothstep(30.0, 300.0, px) * (1.0 - dry));
   vec3 c = mix(mix(grass, leaf, woods * (1.0 - dry)), sand, dry);
   float rough = 260.0 * (mix(noise(p / 900.0), 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(noise(p / 230.0 + 5.0), 0.5, lost(px, 230.0)) - 0.5);
   float soft = 14.0 + 0.5 * px;
@@ -356,7 +379,7 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
   vec2 land = meets(up, d, ${f(-100 / RADIUS)});
   bool hits = land.x <= land.y && land.x > 0.0;
   vec3 c = behind;
-  if (hits) {
+  if (hits && u_flatLand > 0.5) {
     vec3 at = normalize(o + d * land.x);
     float grazing = max(0.06, -dot(at, d));
     float wide = px * land.x * R_ / sqrt(grazing);

@@ -1,13 +1,15 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut)&fly=400000&tilt=60&fov=20 (the free camera, m up, degrees down, its view's width; &moon=0: before its first moon): as it opens.
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up, degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon): as it opens.
 import type { WeatherKind } from '@stargate/shared';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
 import { SaveDefaults } from '../../features/SaveDefaults.tsx';
 import { Section } from '../../features/Section.tsx';
+import { HelpTip } from '../../features/HelpTip.tsx';
+import { FpsCounter } from '../../features/FpsCounter.tsx';
 import { saved } from '../../lib/saved.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { driven, walked, walkerAt, type Walker } from '../../lib/character/anim/body.ts';
@@ -36,6 +38,13 @@ import { MADE, RADIUS, flatAt, flyerAt, frameAt, globeHeight, homeAt, outOf, pla
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
+import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, type Detail } from './detail.ts';
+import { NodesView } from './nodesView.ts';
+import type { Terrain } from './glTerrain.ts';
+import { GRID, LEAF, nodeSide } from './quadtree.ts';
+import { REACH } from './lod.ts';
+import { REACH as GRASS_NEAR } from './turf.ts';
+import { cellKm, LEVELS } from './globeMap.ts';
 import { groundAt, heightAt } from './land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import './camera.css';
@@ -77,14 +86,18 @@ type Numbers = { [K in keyof RigSettings]: RigSettings[K] extends number ? K : n
 type Boxes = Exclude<keyof RigSettings, Numbers>;
 type Row = { key: Numbers; label: string; min: number; max: number; step: number; unit: string };
 const row = (key: Numbers, label: string, min: number, max: number, step: number, unit = ''): Row => ({ key, label, min, max, step, unit });
-const GROUPS: readonly { title: string; boxes: readonly { key: Boxes; label: string }[]; rows: readonly Row[] }[] = [
+/** Where a group is in the panel (the owner's request, 2026-12-10: the character's, its camera's, its controls', its graphics', each closed). */
+type Where = 'character' | 'camera' | 'flying' | 'controls';
+const GROUPS: readonly { title: string; in: Where; boxes: readonly { key: Boxes; label: string }[]; rows: readonly Row[] }[] = [
   {
     title: 'The camera',
+    in: 'camera',
     boxes: [],
     rows: [row('far', 'How far behind', 2, 12, 0.1, ' m'), row('high', 'Height it looks at', 0.6, 2.5, 0.05, ' m'), row('rest', 'Default tilt', -10, 45, 1, '°'), row('up', 'As far as it looks up', 0, 85, 1, '°'), row('down', 'As far as it looks down', 10, 85, 1, '°'), row('eyes', 'First person, eye height', 1.2, 2, 0.01, ' m')],
   },
   {
     title: 'Sideways',
+    in: 'camera',
     boxes: [],
     rows: [
       row('slack', 'I drift on the screen, at most', 0, 2.5, 0.05, ' m'),
@@ -100,21 +113,25 @@ const GROUPS: readonly { title: string; boxes: readonly { key: Boxes; label: str
   },
   {
     title: 'Following',
+    in: 'camera',
     boxes: [{ key: 'follows', label: 'Swing back as I move' }],
     rows: [row('wait', 'Wait before it does', 0, 6, 0.1, ' s'), row('follow', 'How strongly', 0.1, 5, 0.1, ''), row('followFrom', 'Only faster than', 0, 6, 0.1, ' m/s'), row('followAngle', 'Only going within this angle of the view', 0, 180, 5, '°'), row('back', 'Farther back in a sprint', 0, 4, 0.1, ' m'), row('widerJog', 'Wider in a jog', 0, 25, 1, '°'), row('wider', 'Wider still in a sprint', 0, 25, 1, '°'), row('widens', 'Time it takes to widen', 0.1, 6, 0.1, ' s')],
   },
   {
     title: 'Looking round',
+    in: 'controls',
     boxes: [{ key: 'invert', label: 'Up and down the other way' }],
-    rows: [row('mouse', 'Mouse', 0.1, 4, 0.1, ' ×'), row('turn', 'Stick and arrows, across', 30, 400, 5, '°/s'), row('turnUp', 'Stick and arrows, up and down', 20, 300, 1, '°/s'), row('soft', 'Softness', 0.01, 0.6, 0.01, ' s')],
+    rows: [row('mouse', 'Mouse', 0.1, 4, 0.1, ' ×'), row('turn', 'Stick and arrows, across', 30, 400, 5, '°/s'), row('turnUp', 'Stick and arrows, up and down', 20, 300, 1, '°/s'), row('soft', 'Softness (none in first person)', 0.01, 0.6, 0.01, ' s')],
   },
   {
-    title: 'My speed',
+    title: 'Speeds',
+    in: 'character',
     boxes: [],
     rows: [row('slowest', 'Slowest', 0.3, 3, 0.1, ' m/s'), row('fastest', 'Fastest, not sprinting', 1, MOVES.sprint, 0.1, ' m/s'), row('jogs', 'Walks below, jogs above', 1.5, 2.8, 0.05, ' m/s'), row('jogLeast', 'Slowest jog', 1.5, MOVES.sprint, 0.1, ' m/s'), row('sprint', 'Sprint', 4, 8.4, 0.1, ' m/s'), row('uphill', 'Slower up a steep slope', 0, 80, 5, ' %'), row('downhill', 'Slower down one', 0, 80, 5, ' %'), row('level', 'Slopes that don’t slow me, up to', 0, 15, 0.5, '°'), row('sprintUp', 'No sprinting uphill from', 5, 60, 1, '°'), row('sprintDown', 'No sprinting downhill from', 5, 60, 1, '°'), row('shift', 'Time from one speed to another', 0.1, 4, 0.1, ' s')],
   },
   {
     title: 'Flying',
+    in: 'flying',
     boxes: [
       { key: 'over', label: 'Stay over the ground' },
       { key: 'slows', label: 'Slow down near the ground' },
@@ -124,10 +141,11 @@ const GROUPS: readonly { title: string; boxes: readonly { key: Boxes; label: str
   },
   {
     title: 'Joystick curves',
+    in: 'controls',
     boxes: [],
     rows: [row('curveX', 'Right stick, across', 0.5, 4, 0.1), row('curveY', 'Right stick, up and down', 0.5, 4, 0.1), row('curveWalk', 'Left stick, my speed', 0.5, 4, 0.1), row('dead', 'Right stick, dead zone', 0, 40, 1, ' %')],
   },
-  { title: 'The map', boxes: [], rows: [row('mapFar', 'How high', 100, 6000, 50, ' m'), row('mapTilt', 'How steep', 35, 89, 1, '°')] },
+  { title: 'The map', in: 'camera', boxes: [], rows: [row('mapFar', 'How high', 100, 6000, 50, ' m'), row('mapTilt', 'How steep', 35, 89, 1, '°')] },
 ];
 
 /** A stick's curve: how far it is pushed, across; what that gives, up. */
@@ -154,10 +172,21 @@ const groundUnder = (x: number, z: number) => (Math.hypot(x, z) < MADE ? Math.ma
 const ahead = ([x, y, z]: V3): V3 => [x, y, -z];
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI);
 const round360 = (d: number) => ((d % 360) + 360) % 360;
+/** How far the land is detailed: its sliders (detail.ts). */
+const DETAIL_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
+  { key: 'near', label: 'Near land, how far', unit: ' m' },
+  { key: 'grass', label: 'Grass, how far', unit: ' m' },
+  { key: 'levels', label: 'Terrain detail, how far', unit: ' ×' },
+];
+/** The planet terrain (docs/PLANET_TERRAIN_PLAN.md phase 2), or the ring mesh it replaces (?terrain=old), whose finer levels' reach had its slider. */
+const NEW_TERRAIN = asked.get('terrain') !== 'old';
+const DETAIL_SHOWN = DETAIL_ROWS.filter((r) => !(NEW_TERRAIN && r.key === 'levels'));
 /** The box of figures is written this often, ms. */
 const FIGURES = 100;
-/** How wide the view is, degrees; flying. */
-const WIDE = saved({ wide: 35, flying: 60 }, kept);
+/** How wide the view is, degrees; flying; through their eyes, so much wider (the owner's request, 2026-12-10: "a dedicated +xx FOV slider for 1st person"). */
+const WIDE = saved({ wide: 35, flying: 60, eyesWide: 20 }, kept);
+/** Through their eyes, how much wider the view may be, degrees. */
+const EYES_WIDER = 60;
 /** Flying, how wide the view may be, degrees: from a telescope's to a fish-eye's. */
 const FLYING_WIDE = [2, 140] as const;
 /** Flying, back to level: how long it takes once asked (ms), how softly (s). */
@@ -183,13 +212,20 @@ export function CameraTrial() {
   const pin = useRef<HTMLDivElement>(null);
   const where = useRef<HTMLParagraphElement>(null);
   const figures = useRef<HTMLDListElement>(null);
-  const [debug, setDebug] = useState(!asked.has('bare'));
+  // (Its debug info and frame rate shown unless asked not to, even with its panel shut: the owner's, 2026-12-10.)
+  const [debug, setDebug] = useState(!asked.has('nodebug'));
   const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
   const [settings, setSettings] = useState<RigSettings>(RIG_DEFAULTS);
   const [hour, setHour] = useState(number('hour', 10));
   const [weather, setWeather] = useState<WeatherKind>((asked.get('weather') as WeatherKind | null) ?? 'scattered');
   const [wide, setWide] = useState(number('wide', WIDE.wide));
   const [flyingWide, setFlyingWide] = useState(number('fov', WIDE.flying));
+  const [eyesWider, setEyesWider] = useState(number('eyesfov', WIDE.eyesWide));
+  const [detail, setDetail] = useState<Detail>({ ...DETAIL_DEFAULTS });
+  // (The planet terrain's nodes over the view: a debug view, never kept. docs/PLANET_TERRAIN_PLAN.md phase 1.)
+  const [showNodes, setShowNodes] = useState(asked.has('nodes'));
+  const [tintLevels, setTintLevels] = useState(asked.has('tint'));
+  const nodesCanvas = useRef<HTMLCanvasElement>(null);
   const flyingNow = useRef(flyingWide);
   const [pace, setPace] = useState(60);
   const [animation, setAnimation] = useState<Animation>(ANIMATION);
@@ -222,8 +258,8 @@ export function CameraTrial() {
   const time = useMemo(() => timeAt(ENV, hour, 0), [hour]);
   const sky = useMemo(() => skyAt(time, weather), [time, weather]);
   const globe = useMemo(() => globeAt(time, weather), [time, weather]);
-  const latest = useRef({ settings, room, sky, wide, animation, gateNow, globe, time, weather });
-  latest.current = { settings, room, sky, wide, animation, gateNow, globe, time, weather };
+  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, animation, gateNow, globe, time, weather });
+  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, animation, gateNow, globe, time, weather };
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -236,8 +272,11 @@ export function CameraTrial() {
 
   useEffect(() => {
     let r: TrialRenderer;
+    let nodes = new NodesView();
     try {
-      r = new TrialRenderer(canvas.current!);
+      // (The planet terrain, docs/PLANET_TERRAIN_PLAN.md phase 2; ?terrain=old the ring mesh it replaces, ?holes the holes it leaves in magenta.)
+      r = new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes') });
+      nodes = new NodesView();
     } catch (e) {
       setError(String(e));
       return;
@@ -282,7 +321,7 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky: home_, wide, animation, gateNow: g, globe, time, weather } = latest.current;
+      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, animation, gateNow: g, globe, time, weather } = latest.current;
       let sky = home_;
       const { slow } = animation;
       if (!size || size.w < 2) return;
@@ -477,9 +516,19 @@ export function CameraTrial() {
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       const round = free ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
       const high = free ? free.y - round.y : 0;
-      const focal = Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s)) * Math.PI) / 360);
+      const focal = Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360);
+      const over = nodesCanvas.current;
+      if (nodesShown && over) {
+        if (over.width !== size.w || over.height !== size.h) Object.assign(over, { width: size.w, height: size.h });
+        const ctx = over.getContext('2d');
+        if (ctx) nodes.draw(ctx, eye, size.w, size.h, focal);
+      }
+      // (A program that will never compile: said in the page, once.)
+      if (r.broken) setError(r.broken);
       r.draw({
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
+        detail,
+        tint: tinted,
         aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe } : null,
         width: size.w,
         height: size.h,
@@ -530,6 +579,8 @@ export function CameraTrial() {
           ...(free ? ([['Height', told_(high)], ['Flying at', `${told_(flies)}/s`], ['View', `${n(flyingNow.current)}° wide, rolled ${degrees(free.roll ?? 0)}°`]] as [string, string][]) : []),
           ['Camera', free ? 'flying' : `${ask.view === 'eyes' ? 'first person' : ask.view}, ${n(rig.far)} m back, shoulder ${n(rig.side[0], 2)} m, drift ${n(rig.slack[0], 2)} m`],
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
+          ...((t) => (t ? ([['Terrain', `${t.counts.nodes} nodes, ${t.counts.quarters * 512} triangles, ${t.counts.patches} patches (${t.counts.made} made, ${t.counts.missing} waiting), ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms`]] as [string, string][]) : []))((globalThis as { terrainNow?: Terrain }).terrainNow),
+          ...(nodesShown ? ([['Terrain nodes', `${nodes.counts.nodes} nodes, ${nodes.counts.quarters} quarters`]] as [string, string][]) : []),
           ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, t, i) => Math.max(most, i ? t - beats[i - 1]! : 0), 0))} ms`],
         ];
         figures.current.replaceChildren(...rows.flatMap(([name, value]) => ([['dt', name], ['dd', value]] as const).map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
@@ -546,6 +597,30 @@ export function CameraTrial() {
     };
   }, []);
 
+  // The groups of a category of the panel, in it; `extra`: what its flying group has after its rows.
+  const groupsIn = (where: Where, extra: ReactNode = null) => (
+    <>
+      {GROUPS.filter((g) => g.in === where).map((g) => (
+        <Section key={g.title} id={`camera:${g.title}`} title={g.title} className="camera-trial-group" closed>
+          {g.boxes.map(({ key, label }) => (
+            <label key={key}>
+              <input type="checkbox" checked={settings[key]} onChange={(e) => setSettings({ ...settings, [key]: e.target.checked })} /> {label}
+            </label>
+          ))}
+          {g.rows.map(({ key, label, min, max, step, unit }) => (
+            <label key={key}>
+              <span>
+                {label} <output>{settings[key] + unit}</output>
+              </span>
+              {key.startsWith('curve') && <Curve power={settings[key]} />}
+              <input type="range" className="ui-range" min={min} max={max} step={step} value={settings[key]} style={rangeFill(settings[key], min, max)} onChange={(e) => setSettings({ ...settings, [key]: e.target.valueAsNumber })} />
+            </label>
+          ))}
+          {g.in === 'flying' && extra}
+        </Section>
+      ))}
+    </>
+  );
   return (
     <div className="camera-trial">
       <div className="camera-trial-stage" ref={stage}>
@@ -555,7 +630,9 @@ export function CameraTrial() {
         <p className="camera-trial-told" role="status">
           {told}
         </p>
+        {showNodes && <canvas className="camera-trial-nodes" ref={nodesCanvas} aria-hidden="true" />}
         {debug && <dl className="camera-trial-figures" ref={figures} />}
+        {debug && <FpsCounter />}
         {error && <p className="camera-trial-error">{error}</p>}
       </div>
       <form className={open ? 'camera-trial-panel' : 'camera-trial-panel shut'} onSubmit={(e) => e.preventDefault()}>
@@ -564,94 +641,142 @@ export function CameraTrial() {
         </button>
         {open && (
           <>
-            <h1>Play in 3D</h1>
-            <Section id="camera:How to play" title="How to play" className="camera-trial-group" closed>
-            <p>ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go.</p>
-            <p>Click the view to look round with the mouse; Esc gives it back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</p>
-            <p>G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, near the gate’s country.</p>
-            <p>Fly up and out into space: the planet is as big as it really is, its moons too. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</p>
-            <p>At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</p>
-            </Section>
+            <h1>
+              Play in 3D
+              <HelpTip label="How to play">
+                <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go.</span>
+                <span className="helpTipPara">Click the view to look round with the mouse; Esc gives it back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</span>
+                <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, near the gate’s country.</span>
+                <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
+                <span className="helpTipPara">At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</span>
+              </HelpTip>
+            </h1>
             <button type="button" onClick={() => (gate?.phase === 'idle' ? dialler?.dial() : dialler?.close())}>
               {gate?.phase === 'idle' ? 'Dial the gate' : 'Close the gate'}
             </button>
             <label>
               <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> The gate’s sounds
             </label>
-            {GROUPS.map((g) => (
-              <Section key={g.title} id={`camera:${g.title}`} title={g.title} className="camera-trial-group" closed>
-                {g.boxes.map(({ key, label }) => (
-                  <label key={key}>
-                    <input type="checkbox" checked={settings[key]} onChange={(e) => setSettings({ ...settings, [key]: e.target.checked })} /> {label}
-                  </label>
-                ))}
-                {g.rows.map(({ key, label, min, max, step, unit }) => (
-                  <label key={key}>
-                    <span>
-                      {label} <output>{settings[key] + unit}</output>
-                    </span>
-                    {key.startsWith('curve') && <Curve power={settings[key]} />}
-                    <input type="range" className="ui-range" min={min} max={max} step={step} value={settings[key]} style={rangeFill(settings[key], min, max)} onChange={(e) => setSettings({ ...settings, [key]: e.target.valueAsNumber })} />
-                  </label>
-                ))}
+            <Section id="camera:Character" title="Character" className="camera-trial-group" closed>
+              {groupsIn('character')}
+              <Section id="camera:Animations" title="Animations" className="camera-trial-group" closed>
+                <AnimationSliders value={animation} onChange={setAnimation} />
               </Section>
-            ))}
-            <AnimationSliders value={animation} onChange={setAnimation} />
-            <label>
-              <span>
-                Hour <output>{`${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`}</output>
-              </span>
-              <input type="range" className="ui-range" min={0} max={23.75} step={0.25} value={hour} style={rangeFill(hour, 0, 23.75)} onChange={(e) => setHour(e.target.valueAsNumber)} />
-            </label>
-            <label>
-              <span>
-                How wide the view is <output>{`${wide}°`}</output>
-              </span>
-              <input type="range" className="ui-range" min={35} max={95} step={1} value={wide} style={rangeFill(wide, 35, 95)} onChange={(e) => setWide(e.target.valueAsNumber)} />
-            </label>
-            <label>
-              <span>
-                Flying, how wide the view is <output>{`${flyingWide}°`}</output>
-              </span>
-              <input
-                type="range"
-                className="ui-range"
-                min={FLYING_WIDE[0]}
-                max={FLYING_WIDE[1]}
-                step={0.5}
-                value={flyingWide}
-                style={rangeFill(flyingWide, FLYING_WIDE[0], FLYING_WIDE[1])}
-                onChange={(e) => {
-                  flyingNow.current = e.target.valueAsNumber;
-                  setFlyingWide(e.target.valueAsNumber);
-                }}
-              />
-            </label>
-            <label>
-              <span>
-                Flying speed, at most <output>{`${told_(pace)}/s`}</output>
-              </span>
-              <input
-                type="range"
-                className="ui-range"
-                min={0}
-                max={100}
-                step={1}
-                value={(100 * Math.log(pace / FLIES[0])) / Math.log(FLIES[1] / FLIES[0])}
-                style={rangeFill(Math.log(pace / FLIES[0]), 0, Math.log(FLIES[1] / FLIES[0]))}
-                onChange={(e) => {
-                  paceNow.current = FLIES[0] * (FLIES[1] / FLIES[0]) ** (e.target.valueAsNumber / 100);
-                  setPace(Math.round(paceNow.current));
-                }}
-              />
-            </label>
-            <select aria-label="Weather" value={weather} onChange={(e) => setWeather(e.target.value as WeatherKind)}>
-              {WEATHERS.map(([kind, label]) => (
-                <option key={kind} value={kind}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            </Section>
+            <Section id="camera:Camera" title="Camera" className="camera-trial-group" closed>
+              {groupsIn('camera')}
+              <Section id="camera:The view" title="The view" className="camera-trial-group" closed>
+                <label>
+                  <span>
+                    How wide the view is <output>{`${wide}°`}</output>
+                  </span>
+                  <input type="range" className="ui-range" min={35} max={95} step={1} value={wide} style={rangeFill(wide, 35, 95)} onChange={(e) => setWide(e.target.valueAsNumber)} />
+                </label>
+                <label>
+                  <span>
+                    First person, wider by <output>{`+${eyesWider}°`}</output>
+                  </span>
+                  <input
+                    type="range"
+                    className="ui-range"
+                    min={0}
+                    max={EYES_WIDER}
+                    step={1}
+                    value={eyesWider}
+                    style={rangeFill(eyesWider, 0, EYES_WIDER)}
+                    onChange={(e) => setEyesWider(e.target.valueAsNumber)}
+                  />
+                </label>
+              </Section>
+              {groupsIn(
+                'flying',
+                <>
+                  <label>
+                    <span>
+                      Flying, how wide the view is <output>{`${flyingWide}°`}</output>
+                    </span>
+                    <input
+                      type="range"
+                      className="ui-range"
+                      min={FLYING_WIDE[0]}
+                      max={FLYING_WIDE[1]}
+                      step={0.5}
+                      value={flyingWide}
+                      style={rangeFill(flyingWide, FLYING_WIDE[0], FLYING_WIDE[1])}
+                      onChange={(e) => {
+                        flyingNow.current = e.target.valueAsNumber;
+                        setFlyingWide(e.target.valueAsNumber);
+                      }}
+                    />
+                  </label>
+                  <label>
+                    <span>
+                      Flying speed, at most <output>{`${told_(pace)}/s`}</output>
+                    </span>
+                    <input
+                      type="range"
+                      className="ui-range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={(100 * Math.log(pace / FLIES[0])) / Math.log(FLIES[1] / FLIES[0])}
+                      style={rangeFill(Math.log(pace / FLIES[0]), 0, Math.log(FLIES[1] / FLIES[0]))}
+                      onChange={(e) => {
+                        paceNow.current = FLIES[0] * (FLIES[1] / FLIES[0]) ** (e.target.valueAsNumber / 100);
+                        setPace(Math.round(paceNow.current));
+                      }}
+                    />
+                  </label>
+                </>,
+              )}
+            </Section>
+            <Section id="camera:Controls" title="Controls" className="camera-trial-group" closed>
+              {groupsIn('controls')}
+            </Section>
+            <Section id="camera:Graphics" title="Graphics" className="camera-trial-group" closed>
+              <Section
+                id="camera:How far the land is detailed"
+                title="How far the land is detailed"
+                className="camera-trial-group"
+                closed
+                tip={`Quality against speed. Near land: how far round you the land is made in full detail, with what stands on it. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+              >
+                {DETAIL_SHOWN.map(({ key, label, unit }) => {
+                  const [min, max, step] = DETAIL_RANGES[key];
+                  return (
+                    <label key={key}>
+                      <span>
+                        {label} <output>{`${detail[key]}${unit}`}</output>
+                      </span>
+                      <input type="range" className="ui-range" min={min} max={max} step={step} value={detail[key]} style={rangeFill(detail[key], min, max)} onChange={(e) => setDetail({ ...detail, [key]: e.target.valueAsNumber })} />
+                    </label>
+                  );
+                })}
+                <label>
+                  <input type="checkbox" checked={showNodes} onChange={(e) => setShowNodes(e.target.checked)} /> Show the terrain's nodes
+                  <HelpTip label="Show the terrain's nodes">The planet terrain to come (its first part): the pieces it would draw the land in from where you are, finer the nearer, coloured by how fine. Not kept.</HelpTip>
+                </label>
+                <label>
+                  <input type="checkbox" checked={tintLevels} onChange={(e) => setTintLevels(e.target.checked)} /> Tint the terrain's levels
+                  <HelpTip label="Tint the terrain's levels">Each piece of the terrain coloured by how fine it is, blending into the next coarser as it turns into it: a jump between two shows as a sudden change of colour. Not kept.</HelpTip>
+                </label>
+              </Section>
+            </Section>
+            <Section id="camera:World" title="World" className="camera-trial-group" closed>
+              <label>
+                <span>
+                  Hour <output>{`${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`}</output>
+                </span>
+                <input type="range" className="ui-range" min={0} max={23.75} step={0.25} value={hour} style={rangeFill(hour, 0, 23.75)} onChange={(e) => setHour(e.target.valueAsNumber)} />
+              </label>
+              <select aria-label="Weather" value={weather} onChange={(e) => setWeather(e.target.value as WeatherKind)}>
+                {WEATHERS.map(([kind, label]) => (
+                  <option key={kind} value={kind}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </Section>
             <button
               type="button"
               onClick={() => {
@@ -661,11 +786,13 @@ export function CameraTrial() {
               Back to the gate
             </button>
             <SaveDefaults
-              editors={() => ({ camera: { ...settings, wide, flying: flyingWide }, style: toSave(animation) })}
+              editors={() => ({ camera: { ...settings, wide, flying: flyingWide, eyesWide: eyesWider, detail }, style: toSave(animation) })}
               onSaved={() => {
                 Object.assign(RIG_DEFAULTS, settings);
                 WIDE.wide = wide;
                 WIDE.flying = flyingWide;
+                WIDE.eyesWide = eyesWider;
+                Object.assign(DETAIL_DEFAULTS, detail);
                 nowSaved(animation);
               }}
             />
@@ -673,11 +800,13 @@ export function CameraTrial() {
                 setSettings(RIG_DEFAULTS);
                 setWide(WIDE.wide);
                 setFlyingWide((flyingNow.current = WIDE.flying));
+                setEyesWider(WIDE.eyesWide);
+                setDetail({ ...DETAIL_DEFAULTS });
                 setAnimation(ANIMATION);
               }}>
               Settings as they were
             </button>
-            <button type="button" onClick={() => void navigator.clipboard.writeText(JSON.stringify({ ...Object.fromEntries(Object.entries(settings).filter(([k, v]) => v !== RIG_DEFAULTS[k as keyof RigSettings])), ...changed(animation), wide, flying: flyingWide }))}>
+            <button type="button" onClick={() => void navigator.clipboard.writeText(JSON.stringify({ ...Object.fromEntries(Object.entries(settings).filter(([k, v]) => v !== RIG_DEFAULTS[k as keyof RigSettings])), ...changed(animation), wide, flying: flyingWide, eyesWide: eyesWider, detail }))}>
               Copy my settings
             </button>
             <label>

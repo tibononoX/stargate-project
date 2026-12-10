@@ -235,8 +235,11 @@ export class Sky360 {
   private map: { tex: WebGLTexture; water: WebGLTexture; climate: WebGLTexture; of: Planet | null } | null = null;
   private halves: { picture: Picture; decks: DeckRenderer; /** When it was last drawn, ms; goes up each time after a while. */ drawn: number; again: number }[];
 
+  /** The map's heights to the float (the planet terrain is made from them: terrain.ts), where the card can read them so between their cells. */
+  private readonly exact: boolean;
   constructor(gl: WebGL2RenderingContext, program: (gl: WebGL2RenderingContext, vs: string, fs: string) => Made) {
     this.gl = gl;
+    this.exact = !!gl.getExtension('OES_texture_float_linear');
     this.made = program(gl, VS, FS);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
@@ -309,14 +312,14 @@ export class Sky360 {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
-        for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(first));
+        for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, tex === this.map.tex && this.exact ? gl.RGBA32F : gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(first));
       }
     }
     const fill = (tex: WebGLTexture, unit: number, values: Float32Array) => {
       const size = planet!.map.size;
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
-      for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, gl.RGBA16F, size, size, 0, gl.RGBA, gl.FLOAT, values.subarray(f * size * size * 4, (f + 1) * size * size * 4));
+      for (let f = 0; f < 6; f++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, tex === this.map!.tex && this.exact ? gl.RGBA32F : gl.RGBA16F, size, size, 0, gl.RGBA, gl.FLOAT, values.subarray(f * size * size * 4, (f + 1) * size * size * 4));
     };
     if (planet && this.map.of !== planet) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -345,7 +348,7 @@ export class Sky360 {
       for (const [tex, unit] of [[atlas, atlasUnit], [water, WATER_UNITS[1]]] as const) {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, TILE_SIDE, TILE_SIDE, SLOTS);
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, tex === atlas && this.exact ? gl.RGBA32F : gl.RGBA16F, TILE_SIDE, TILE_SIDE, SLOTS);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
       }
       gl.activeTexture(gl.TEXTURE0 + whereUnit);
@@ -387,7 +390,22 @@ export class Sky360 {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  /** The map and its finer levels' tiles bound, for a program in use that reads them alone (terrainGlsl.ts MAKER_FS). */
+  setLand({ u }: Made) {
+    const gl = this.gl;
+    const planet = planetMade();
+    this.bindMap(planet);
+    this.bindTiles(planet);
+    if (u.u_map) gl.uniform1i(u.u_map, GLOBE_UNITS[2]);
+    if (u.u_tiles) gl.uniform1i(u.u_tiles, TILE_UNITS[0]);
+    if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
+    if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
+  }
+
   /** What GLOBE_GLSL needs, for a program in use: the planet as the eye has it (null: on the ground, none of it shows). */
+  /** Whether it draws the land under it from high up: the old ring mesh's (?terrain=old); the planet terrain draws its own (glTerrain.ts). */
+  flatLand = true;
   setGlobe({ u }: Made, aloft: Aloft | null) {
     if (!u.u_globe) return;
     const gl = this.gl;
@@ -408,13 +426,14 @@ export class Sky360 {
       if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
       if (u.u_waterTiles) gl.uniform1i(u.u_waterTiles, WATER_UNITS[1]);
       const lod = planet?.lod;
-      if (u.u_fade && lod) gl.uniform1fv(u.u_fade, lod.fades);
+      if (u.u_fade && lod) gl.uniform4fv(u.u_fade, lod.fades);
       if (u.u_mapFocus) gl.uniform3fv(u.u_mapFocus, lod ? lod.focus : [0, 1, 0]);
       if (u.u_levelReach) gl.uniform4fv(u.u_levelReach, lod ? lod.reach : [0, 0, 0, 0]);
       if (u.u_levelSeen) gl.uniform4fv(u.u_levelSeen, lod ? lod.seen : [0, 0, 0, 0]);
     }
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
+    if (u.u_flatLand) gl.uniform1f(u.u_flatLand, this.flatLand ? 1 : 0);
     // (The gate's own climate: as a 2D forest's till the planet says, land.ts here.)
     if (u.u_here) gl.uniform4f(u.u_here, ...(planet?.here ?? HERE));
     if (!aloft) return gl.uniform4f(u.u_globe, 0, 0, 0, 0);

@@ -9,5 +9,5 @@ import { tunedWorld, type Tuning } from './tuning.ts';
 export function worldMap(seed: number, tuning: Tuning = {}): { map: GlobeMap; plan: MapPlan; placed: Placed } {
   const { env, body, age } = tunedWorld(seed, tuning);
   const { map, plan } = globePlan(env, seed, body, age, FACE, tuning);
-  return { map, plan, placed: placeGate(map, env, seed, body.gravity, dangersOf(env, starSystem(env, seed)), drawnOf(map)) };
+  return { map, plan, placed: placeGate(map, env, seed, body.gravity, dangersOf(env, starSystem(env, seed)), drawnOf(map), plan) };
 }

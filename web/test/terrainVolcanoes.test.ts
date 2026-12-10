@@ -1,7 +1,7 @@
 // A world's volcanoes (src/tuner/camera/volcanoes.ts, docs/TERRAIN_RULES.md 2.8 and 2.12, docs/TERRAIN_PLAN.md phase 7c): its big ones by its
 // regime, its hot spots' chains carried off by their plates; its small ones each finer level's, its arcs' a band along them, its seamounts; each
 // shaped by its kind, its volume kept on any level; standing over its worn and carved land.
-import { seededPlanet, starSystem } from '@stargate/shared';
+import { EARTH_HEAT, innerHeat, IO_TIDES, seededPlanet, starSystem, tidalHeat } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, faceWay, globePlan, levelSize, smallFacts, tileOf, TILE, TILE_SIDE, wayFace, type V3 } from '../src/tuner/camera/globeMap.ts';
 import {
@@ -85,6 +85,28 @@ describe("a world's big volcanoes", () => {
     // (On the ridge: alone in its chain.)
     const island = vs.filter((v) => Math.abs(Math.atan2(v.at[0], v.at[2]) / RAD - 60) * 111 * Math.cos(latOf(v.at) * RAD) < SPOTS.ridge && v.age === 0);
     for (const v of island) expect(vs.filter((w) => w.chain === v.chain)).toHaveLength(1);
+  });
+
+  it('counts a giant’s moon’s tides in its heat: more hot spots than its rock alone would raise', () => {
+    // (Seed 114: a living moon with plates, kneaded by its giant, not so hard as Io.)
+    const seed = 114;
+    const env = seededPlanet(seed);
+    const system = starSystem(env, seed);
+    const [body, age, tides] = [system.planet, system.star.age, tidalHeat(env, seed)];
+    expect(body.regime).toBe('plates');
+    expect(tides).toBeGreaterThan(0.3);
+    expect(tides).toBeLessThan(IO_TIDES);
+    const { plan } = globePlan(env, seed, body, age, 24);
+    const [own, all] = [innerHeat(body.gravity, age, 0) / EARTH_HEAT, innerHeat(body.gravity, age, tides) / EARTH_HEAT];
+    expect(plan.heat).toBeCloseTo(all, 9);
+    expect(all).toBeGreaterThan(own + 1);
+    // As many hot spots as its size and that heat make (2.8), each a volcano at least: more than its rock's own heat would raise.
+    const spots = (heat: number) => Math.round(Math.min(SPOTS.most, SPOTS.perArea * body.radius ** 2 * heat));
+    expect(spots(all)).toBeGreaterThan(spots(own));
+    // (Each hot spot a chain of its own on a world with plates: as many chains as that heat makes, far more than its rock's own would.)
+    const chains = new Set(plan.volcanoes.filter((v) => v.chain >= 0).map((v) => v.chain)).size;
+    expect(chains).toBe(spots(all));
+    expect(chains).toBeGreaterThan(2 * spots(own));
   });
 
   it('gives a still lid its giants on a bulge, a lid that floods over its great shields, a heat-pipe world its paterae', () => {

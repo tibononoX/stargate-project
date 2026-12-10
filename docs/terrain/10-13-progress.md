@@ -50,6 +50,13 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
    `globeLand` is ready for it: its notes in the side sessions' folder, `globe-land.md`). Minutes; seen at once from space; its relief the real one (section 9).
    *Done further, 2026-12-09, in the trial: its land is its map's, a quick version of steps 5 and 7 (docs/GROUND_PLAN.md, "Its land from its geology"),
    its finer levels round the eye and the map in a worker (lod.ts); sections 3.8 to 3.11 carried on in docs/TERRAIN_PLAN.md's phases.*
+   **Where each step stands (2026-12-10; the 3D world: Play in 3D and the 3D planet viewer; section 14 has the detail):** 1, 2: done. 3:
+   geology.ts done, the atlas not started (the 3D planet viewer shows one world at a time). 4: not started. 5: done (camera/globeMap.ts), 96
+   cells a face. 6: done (TERRAIN_PLAN phases 3, 4, 7). 7: the climate map and its classes done (phase 7b), the gate placed on the 3D world
+   (phase 6); the game's own worlds' new order, their weather from the gate's cell, the lore seeds and the share tests not started. 8: craters
+   not started; volcanoes in part (phase 7c). 9: glaciers' wear and fjords, lakes on frozen ground, and the world's history (phases 1 and 8)
+   done; dunes, karst and polygons not started. 10: not started. 11: the region done (lod.ts: four finer levels, to some 0.5 km), deltas, fans
+   and meanders drawn (phase 7); the ground (TERRAIN_PLAN phase 9, GROUND_PLAN) and the looks' own art not.
 2. ~~Cheap fixes in what exists~~: done (section 10), but for mountains by `1 / g` in 3D, which comes with step 1.
 3. **`geology.ts`**: done (section 10). Still to do: a page on the hub, "the atlas", showing many worlds' facts and maps at once (every tool goes in
    the hub, the owner's rule), to judge the model on hundreds of seeds as `skies.html` does the clouds.

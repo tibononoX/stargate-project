@@ -222,6 +222,11 @@ export function zonalOf(f: { mean: number; warmthAt: (latitude: number) => numbe
   return (latitude) => f.mean + warmer + (f.warmthAt(latitude) - f.mean) * scale;
 }
 
+/**
+ * The edge of its tropics' cell, degrees from its equator (4.3, 4.7 pass 4): Earth's 30, wider the slower it spins and the smaller it is, held between
+ * 12 and 90: a slow spinner's one cell reaches its poles. (A day of 24 hours its 30 degrees, as the map has had it from the start.)
+ */
+export const tropicsOf = (dayHours: number, radius: number) => Math.min(90, Math.max(12, (30 * Math.sqrt(dayHours / 24)) / Math.sqrt(radius)));
 /** Its jets' latitudes, each hemisphere (4.7 pass 4: one on Earth, at some 52°; more on a fast spinner, banded between its tropics and its poles). */
 export const jetsOf = (tropics: number, jets: number) => Array.from({ length: jets }, (_, j) => tropics + ((j + 0.5) * (85 - tropics) * 0.8) / jets);
 /** How many jets a hemisphere has: none in one great cell (its tropics reaching 70°), else as its spin and size make them (4.7 pass 4). */

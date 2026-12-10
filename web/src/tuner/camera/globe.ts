@@ -4,8 +4,9 @@
 // placed on it among the places it can stand (place.ts); over its map, the trial's own hills. What the shaders do of it is globeGlsl.ts's. Pure.
 import { starSystem } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
-import { aside, globeMap, mapAt, onMap, toMap, type GlobeMap, type TileKey } from './globeMap.ts';
-import { Lod } from './lod.ts';
+import { aside, globeMap, globePlan, mapAt, onMap, toMap, type GlobeMap, type TileKey } from './globeMap.ts';
+import { DETAIL_DEFAULTS } from './detail.ts';
+import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
 import { farHeight, ownAt, planetLand } from './land.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
@@ -126,7 +127,7 @@ function planetFrom(map: GlobeMap, place: Placed, levels = true): Planet {
   const turn = toMap(place, place.latitude);
   const s = place.latitude < 0 ? -1 : 1;
   placeWorld(placedEnvironment(SEEDED, place));
-  return { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [...HERE], lod: new Lod(map, levels) };
+  return { map, place, turn, sea: 0, axis: [s * turn[1]!, s * turn[4]!, s * turn[7]!], ridges: ridgesOf(map), here: [...HERE], lod: new Lod(map, levels, { reach: REACH * DETAIL_DEFAULTS.levels }) };
 }
 /** The way of the map under a place of the flat land (as its map has it: read aside). */
 export function mapWayAt(x: number, z: number): V3 {
@@ -137,8 +138,8 @@ export function planet(): Planet {
   if (made) return made;
   // (Here, on the page: the tests, or whatever asks before `planetReady` has it.)
   const system = starSystem(SEEDED, SEED);
-  const map = globeMap(SEEDED, SEED, BODY, system.star.age);
-  made = planetFrom(map, placeGate(map, SEEDED, SEED, system.planet.gravity, dangersOf(SEEDED, system), drawnOf(map)));
+  const { map, plan } = globePlan(SEEDED, SEED, BODY, system.star.age);
+  made = planetFrom(map, placeGate(map, SEEDED, SEED, system.planet.gravity, dangersOf(SEEDED, system), drawnOf(map), plan));
   settle(made);
   return made;
 }
@@ -176,8 +177,14 @@ export function planetReady(levels = true): Promise<Planet> {
   })());
 }
 /** Where one is now (the flat land's place under them, how high over the ground, m): its finer levels round there. */
-export function follow(x: number, z: number, high: number, now: number): void {
-  if (made) made.lod.follow(mapWayAt(x, z), high, now);
+export function follow(x: number, z: number, high: number, now: number, levels = 1, fromEye = false): void {
+  if (!made) return;
+  // (How far its finer levels reach, as set: detail.ts `levels`.)
+  if (made.lod.levels) made.lod.setReach(levels);
+  // (From the eye itself, where it is over the ground: the planet terrain's pieces are chosen so, lod.ts follow.)
+  const way = mapWayAt(x, z);
+  const lift = fromEye ? (RADIUS + Math.max(0, high)) / RADIUS : 1;
+  made.lod.follow([way[0] * lift, way[1] * lift, way[2] * lift], high, now, fromEye);
 }
 /** Whether the land at a place of the flat land is all there: what is made there now will not change (none of the gate's own is from the map). */
 export function landReady(x: number, z: number): boolean {

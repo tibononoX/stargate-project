@@ -9,5 +9,5 @@ you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-before-the-cutover.md](backlog/01-before-the-cutover.md) | Before the cutover · The game · The scene · The weather (WEATHER_PLAN) · The sound (SOUND_PLAN) | 164 |
+| [01-before-the-cutover.md](backlog/01-before-the-cutover.md) | Before the cutover · The game · The scene · The weather (WEATHER_PLAN) · The sound (SOUND_PLAN) | 179 |
 | [02-the-worlds.md](backlog/02-the-worlds.md) | The worlds | 41 |

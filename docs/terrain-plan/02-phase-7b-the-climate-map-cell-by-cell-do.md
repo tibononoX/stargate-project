@@ -88,7 +88,8 @@ research (TERRAIN_RULES 2.12, merged that day) against what the map had: hot spo
 each 0.55 of the last; the same on every regime; nothing along the arcs. Now web camera/volcanoes.ts:
 
 - **Its big ones**, with the first level (`bigVolcanoes`, stream 2007), by its regime:
-  - **Plates**: `45 × R² × Q` hot spots (at most 80; Earth's some 45), many weak, few strong (up to its shields' height, 9.5 km over its gravity).
+  - **Plates**: `45 × R² × Q` hot spots (at most 80; Earth's some 45; Q with a giant's moon's tides in it since 2026-12-10: the map passed
+    none), many weak, few strong (up to its shields' height, 9.5 km over its gravity).
     Each chain carried off along its plate's motion (its turning about its axis, some 6 cm a year a unit), an edifice every 40 to 80 km, each as old
     as its distance over that speed, worn and sunk as it ages (a third of its height left at the last: guyots), up to 80 Myr, none past its plate's
     edge; the youngest active, then dormant to 1.5 Myr. On a continent, a swell and its caldera after another every 80 to 120 km (Yellowstone's),
@@ -154,6 +155,27 @@ TERRAIN_RULES 3.9, each where its conditions meet (the owner's decision 11). The
   whole step): the two makers disagreed on 3 % of such cells, which is how it was found; they now come in with the valley's depth.
 - **Not yet**: a megaflood's dry fall and giant ripples, a canyon's side canyons (its tributaries keep their own valleys), the cold's and the
   desert's small marks (screes, yardangs: the near land's, GROUND_PLAN); a mark's ground under one's feet in Play in 3D.
+
+
+## Checked against the rules (2026-12-10)
+
+The owner (2026-12-09): "check that we comply with TERRAIN_RULES.md and that the TERRAIN_PLAN.md is done". Phases 1 to 8 are done, phase 9 is not
+started; where the code departs from the rules, and what of them is not started, is TERRAIN_RULES section 14. Mended that day ("fix the five"):
+- **A giant's moon's tides in its volcanoes' heat** (2.2's Q; `globeMap.ts` `heat`): seed 114, a living moon with plates, has 7.5 times its
+  rock's own heat, and hot spots to match.
+- **The tropics' edge held to 90°**, not 75° (4.3; `climate.ts` `tropicsOf`): a slow spinner's one cell reaches its poles, its dry belt there.
+  With the tides, some one world in four moved (giants' moons, slow spinners, locked worlds); the 3D world's own (seed 3000) did not.
+- **A stored copy of seven worlds' maps** (section 9; `camera/mapDigest.ts`, test/terrainStored.test.ts): one of every regime, plates twice
+  (the 3D world's own and a giant's moon), made small (32 cells a face): their first level, what their finer levels are made from (their rivers'
+  beds and patterns, their lake districts, their marks) and up to five finer tiles each. A change meant to move the land stores it anew
+  (`npx.cmd vitest run web/test/terrainStored.test.ts -u`). Measured in Node, Chrome and Floorp: the same sums for all seven; at the game's 96
+  cells, seed 114 the same in all three, seed 3000 the same in Node and Floorp and one cell of 55,296 a tenth of a degree colder in Chrome (a
+  value on a rounding's edge). The viewer's "Its inner heat" row counts the tides too (it left them out).
+- **Each plate's pole on stream 2003** (the owner: "go for stream 2003", once told it moves every world with plates): it was drawn on 2002,
+  between its centres, and each of a pole's three numbers had a speed of its own, which turned it off its pole; now one speed a plate.
+  Centres, weights and which plates carry continents are as they were; where plates close and part is not, so every world with plates has new
+  ranges, rifts, coasts and rivers. Seed 3000: sea level 941 m under its raw heights (737 before), 3 % less land, 526 river mouths (575).
+  Play in 3D's gate, placed by phase 6's rules, moved from woods at 8° S by water to a salt flat at 21° S, 1,225 m up.
 
 
 ## Phase 9: water at one's feet

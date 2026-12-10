@@ -16,14 +16,20 @@ import { STAND_GLSL, standMesh } from './stands.ts';
 import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, type GateNow, type Made } from './gateWorld.ts';
 import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { isSeen, planesOf, type Plane } from './cull.ts';
-import { FAR_CORNER, FROM, FarLand, HIDDEN, RINGS, SECTORS, TILE, TO, farTriangles, sectorSees, spanFor, tilesRound, treesOf, type Span } from './far.ts';
+import { FAR_CORNER, FROM, FarLand, hiddenRings, RINGS, SECTORS, TILE, TO, farTriangles, sectorSees, spanFor, tilesRound, treesOf, TREES_TO, type Span } from './far.ts';
 import { HERE, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, landReady, planetMade, wayTo } from './globe.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
+import { Terrain } from './glTerrain.ts';
+import { TERRAIN_DEFAULTS } from './quadtree.ts';
+import { GEOMETRY, TERRAIN_VS } from './terrainGlsl.ts';
+import { compiling, requestProgram } from '../../lib/glProgram.ts';
 import { PIECE, THING, groundOfPiece, pieceAt, type Piece } from './land.ts';
 import type { LandLight } from './light.ts';
 import { heldTo } from './pieces.ts';
+import { DETAIL_DEFAULTS, nearOf, type Detail } from './detail.ts';
 import { KINDS, TALL, farMesh, thingMesh, type Kind } from './things.ts';
+import { Forest, PLANT, TREE_KINDS, TRUNK, farPlantedOf, nameOf, plantedOf } from './forest.ts';
 import { TURF_GLSL, Turf, grassVs } from './turf.ts';
 
 type V3 = readonly [number, number, number];
@@ -31,6 +37,10 @@ export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft:
 export type TrialView = {
   /** The eye flies: where it is over the planet (none: it is near the ground, by the gate). */
   aloft?: Aloft | null;
+  /** How far the land is drawn in detail (none: detail.ts DETAIL_DEFAULTS). */
+  detail?: Detail;
+  /** The planet terrain's pieces tinted by their depth (a debug view). */
+  tint?: boolean;
   width: number;
   height: number;
   dpr: number;
@@ -103,6 +113,8 @@ uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
 // How tall things are: seen from higher and higher they go into the land.
 uniform float u_tall;
+// Where the far trees grow in as the near ones stop, round whom, m (detail.ts nearOf).
+uniform vec2 u_farTrees;
 out vec3 v_at;
 out vec3 v_out;
 out vec3 v_color;
@@ -119,7 +131,7 @@ void main() {
     // A far tree: none where the near ones stand.
     float off = length(a_place.xz - u_whoAt.xz);
     vec2 t = vec2(cos(a_how.x), sin(a_how.x));
-    at = vec3(at.x * t.x - at.z * t.y, at.y, at.x * t.y + at.z * t.x) * a_place.w * smoothstep(225.0, 262.0, off) * u_tall + a_place.xyz;
+    at = vec3(at.x * t.x - at.z * t.y, at.y, at.x * t.y + at.z * t.x) * a_place.w * smoothstep(u_farTrees.x, u_farTrees.y, off) * u_tall + a_place.xyz;
     n = vec3(n.x * t.x - n.z * t.y, n.y, n.x * t.y + n.z * t.x);
     c = u_tints[a_how.y > 0.98 ? 0 : 1] * a_how.y;
   }
@@ -153,7 +165,9 @@ out vec3 v_at;
 out vec3 v_out;
 out vec3 v_color;
 out vec3 v_rel;
+out float v_depth;
 void main() {
+  v_depth = -1.0;
   float y = a_at.y * u_level.y - 100.0 * (1.0 - u_level.y);
   v_at = vec3(a_flat.x, a_at.y, a_flat.y);
   v_out = a_out;
@@ -191,10 +205,12 @@ in vec3 v_out;
 in vec3 v_color;
 ${kind === KIND.thing || kind === KIND.grass ? 'in float v_thin;' : 'const float v_thin = 0.0;'}
 ${kind === KIND.person ? 'in vec4 v_paint;\nin vec2 v_look;' : 'const vec4 v_paint = vec4(0.0);\nconst vec2 v_look = vec2(0.0);'}
-${kind === KIND.far ? 'in vec3 v_rel;' : 'in vec4 v_air;\nin vec4 v_shine;'}
+${kind === KIND.far ? "in vec3 v_rel;\n// Its piece's depth and how far turned into its parent (terrainGlsl.ts; -1: the old ring mesh), tinted by them or not (the debug view).\nin float v_depth;\nuniform float u_tintLevels;" : 'in vec4 v_air;\nin vec4 v_shine;'}
 ${kind === KIND.far ? '' : OPEN_GLSL}
 uniform vec4 u_wash;
 uniform vec3 u_floor;
+// Where the ground's fine detail gives way to the far land's colours, from the eye, m (detail.ts nearOf).
+uniform vec2 u_nearGround;
 uniform vec3 u_leaf;
 uniform vec3 u_rock;
 uniform vec3 u_snow;
@@ -222,11 +238,8 @@ float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e
 vec3 farLand(vec3 n, float off) {
   vec2 p = v_at.xz;
   float px = max(length(fwidth(p)), 0.01);
-  float near = 1.0 - smoothstep(1500.0, 2600.0, off);
-  // (A wood's edge is ragged, tree by tree.)
-  float close = same(p / 38.0, 5) * 0.75 + same(p / 15.0, 6) * 0.25 + 0.2 * (same(p / 5.0, 7) - 0.5) * (1.0 - smoothstep(2.0, 8.0, px));
-  float broad = noise(p / 420.0) * 0.6 + noise(p / 150.0 + 9.0) * 0.4;
-  float woods = max(near * tone(close - 0.4, 0.02), (1.0 - near) * tone(broad - 0.4, 0.02)) * wetHere(v_at.y);
+  // (The woods as the near land and the planet have them: turf.ts woodsAt.)
+  float woods = woodsAt(p, px, 0.03) * wetHere(v_at.y);
   // (Their tops: lumps, lost as they get too small to see.)
   float tops = noise(p / 11.0) * 0.6 + noise(p / 5.0 + 4.0) * 0.4;
   float groves = noise(p / 60.0 + 2.0);
@@ -302,6 +315,7 @@ void main() {
   vec3 c = v_color;
   float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
+${kind === KIND.far ? FINER_GLSL : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
   float facing = dot(n, u_sunTo);
   // Level ground has the light as it is; what is turned to a low sun more of it.
@@ -310,10 +324,10 @@ void main() {
   float sky = v_kind == 1 || v_kind == 5 ? 0.92 + 0.14 * n.y : 1.0;
   if (v_kind == 0) {
     float wood = 0.0;
-    if (off < 235.0) c = nearGround(v_at.xz, 1.0 - n.y, px, wood);
-    if (off > 130.0) c = mix(c, farLand(n, off), smoothstep(130.0, 235.0, off));
+    if (off < u_nearGround.y) c = nearGround(v_at.xz, 1.0 - n.y, px, wood);
+    if (off > u_nearGround.x) c = mix(c, farLand(${kind === KIND.far ? 'mesh' : 'n'}, off), smoothstep(u_nearGround.x, u_nearGround.y, off));
     sky *= 1.0 - 0.28 * wood;
-  } else if (v_kind == 4) c = farLand(n, off);
+  } else if (v_kind == 4) c = farLand(${kind === KIND.far ? 'mesh' : 'n'}, off);
   else if (v_kind == 6) sky = 0.84 + 0.2 * v_thin;
   // What stands in the way of the light; the clouds.
   float open_ = ${kind === KIND.far ? '1.0' : 'openAt(v_at, n)'};
@@ -335,22 +349,18 @@ ${kind === KIND.ground || kind === KIND.stone ? '    vec3 v_blue;\n    vec3 v_or
     c += spilled(min(own_, vec3(1.0)), v_blue * shimmer(v_at), v_orange);
   }`}
 ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own seas and climates (globeGlsl.ts), as the sky's shader has them beyond.
+  // (By where it is, never by how high the eye is: docs/PLANET_TERRAIN_PLAN.md phase 4. Its sea, wherever it is.)
   float home = homeAt(v_at.xz);
-  // (Its sea, wherever it is.)
-  float planet = max(max(u_globe.x, 1.0 - home), 1.0 - step(u_land.x + 0.5, v_at.y));
+  float planet = max(1.0 - home, 1.0 - step(u_land.x + 0.5, v_at.y));
   if (planet > 0.0) {
-    vec3 d = wayTo(v_at.xz);
-    vec4 w;
-    vec4 m = mapAt(d, w);
-    vec2 up = vec2(m.w * u_land.y, ruggedAt(d, m));
-    vec3 high = u_frame[1];
-    // (The slopes the mesh is too coarse for: as steep as they are, from space too; TERRAIN_RULES section 9, the owner's decision 3.)
-    float e = max(70.0, px);
-    float h = highAt(v_at.xz, up, px);
-    vec3 fine = normalize(vec3(h - highAt(v_at.xz + vec2(e, 0.0), up, px), e, h - highAt(v_at.xz + vec2(0.0, e), up, px)));
+    if (!mapRead) {
+      d_ = wayTo(v_at.xz);
+      m_ = mapAt(d_, w_);
+    }
+    float h = highAt(v_at.xz, vec2(m_.w * u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
-    h += overAt(d, v_at.xz, m, px);
-    c = mix(c, litGround(d, v_at.xz, h, normalize(mix(n, fine, u_globe.x)), px, home, m, w, carried(u_sunAt, d, vec3(0.0, 1.0, 0.0)), -way), planet);
+    h += overAt(d_, v_at.xz, m_, px);
+    c = mix(c, litGround(d_, v_at.xz, h, n, px, home, m_, w_, carried(u_sunAt, d_, vec3(0.0, 1.0, 0.0)), -way), planet);
   }` : ''}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(vec3(v_at.x, mix(1e4, v_at.y, homeAt(v_at.xz)), v_at.z), way, off);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
@@ -373,6 +383,7 @@ ${kind === KIND.far ? `  if (u_globe.x > 0.0) {
     }
     c = mix(c, throughAir(bare, through, shines), u_globe.x);
   }` : ''}
+${kind === KIND.far ? '  if (u_tintLevels > 0.0 && v_depth >= 0.0) c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0), 0.5);' : ''}
   o = vec4(c, 1.0);
 }`;
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
@@ -381,27 +392,41 @@ const smoothly = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+/**
+ * GLSL, the far land's (the terrain's): the slopes finer than its mesh added to its normal, per pixel, as steep as they are (TERRAIN_RULES section 9,
+ * the owner's decision 3): those a pixel sees less those the mesh has, its heights faded as the height maker fades them (terrainGlsl.ts GEOMETRY).
+ * Where the mesh is finer than some 70 m, none. Before phase 4 they were all of the slopes from 500 m up and none under it, the mesh's own aside.
+ * The map read here is kept for what follows (mapRead, d_, m_, w_).
+ */
+const FINER_GLSL = `  // (What the land is, rock or soil by how steep: by its mesh's slopes, as it was; the finer ones light it only.)
+  vec3 mesh = n;
+  bool mapRead = false;
+  vec3 d_ = vec3(0.0, 1.0, 0.0);
+  vec4 m_ = vec4(0.0);
+  vec4 w_ = vec4(0.0);
+  {
+    // (How far apart its mesh's points are here, m: by its depth, less as far as it has turned into its parent; the old ring mesh: as fine as can be
+    // near the ground, all of its slopes added from high up, as it had them.)
+    float spacing = v_depth >= 0.0 ? ${((2 * GLOBE) / 3 / 32).toFixed(1)} / exp2(v_depth) : 1e7 * u_globe.x;
+    float e = max(70.0, px);
+    if (spacing > e) {
+      mapRead = true;
+      d_ = wayTo(v_at.xz);
+      m_ = mapAt(d_, w_);
+      vec2 up = vec2(m_.w * u_land.y, ruggedAt(d_, m_));
+      vec2 p = v_at.xz;
+      float h = highAt(p, up, px);
+      vec2 seen = vec2(h - highAt(p + vec2(e, 0.0), up, px), h - highAt(p + vec2(0.0, e), up, px)) / e;
+      float g = ${GEOMETRY.toFixed(2)} * spacing;
+      float k = highOf(p, up, g, g);
+      vec2 held = vec2(k - highOf(p + vec2(e, 0.0), up, g, g), k - highOf(p + vec2(0.0, e), up, g, g)) / e;
+      n = normalize(n + vec3(seen.x - held.x, 0.0, seen.y - held.y) * smoothstep(e, 2.0 * e, spacing));
+    }
+  }`;
 const FS_DEPTH = `#version 300 es
 precision lowp float;
 void main() {}`;
 
-function asked(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
-  const p = gl.createProgram()!;
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, source);
-    gl.compileShader(s);
-    gl.attachShader(p, s);
-  }
-  gl.linkProgram(p);
-  return p;
-}
-function ready(gl: WebGL2RenderingContext, p: WebGLProgram): Made {
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`camera trial: ${gl.getProgramInfoLog(p)} ${gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s)).join()}`);
-  const names = Array.from({ length: gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) as number }, (_, i) => gl.getActiveUniform(p, i)!.name.replace('[0]', ''));
-  return { p, u: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)!])) };
-}
-const program = (gl: WebGL2RenderingContext, vertex: string, fragment: string) => ready(gl, asked(gl, vertex, fragment));
 
 /** A far tree: two cones, no more. */
 function farTree(sides: number): Float32Array {
@@ -486,9 +511,11 @@ function shared(mesh: Float32Array): { corners: Float32Array; triangles: Uint16A
 
 type Ball = { x: number; y: number; z: number; r: number };
 /** A piece of land, and the ball that holds its ground and its trees. */
-type Held = Ball & { piece: Piece; ground: Solid };
+type Held = Ball & { key: string; piece: Piece; ground: Solid };
 /** When the eye is close to things, the depth is in two halves: what is within this, m, and what is beyond that. */
 const HALVES = [42, 40] as const;
+/** Where the middle third of the depth ends and the last begins, m (the terrain's: 3 km to the horizon). */
+const MIDDLE = 3000;
 const SMALLS: readonly Kind[] = KINDS.filter((k) => !TALL.includes(k) && k !== 'log' && k !== 'stump');
 const CASTS: readonly Kind[] = KINDS.filter((k) => !SMALLS.includes(k) || k === 'fern');
 /** Where the gate and the DHD are. */
@@ -543,9 +570,41 @@ export class TrialRenderer {
   /** The far land: being made, as it is drawn, where round, how far; the map's levels it was made from (lod.ts `version`), whether they have changed since. */
   private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null; span: Span; version: number; stale: boolean };
   private tiles = new Map<string, Ball & { places: WebGLBuffer; count: number }>();
+  /** The forest's trees (forest.ts): once they are grown, they stand for the firs and the leafy trees. */
+  private forest: Forest;
   private farTrees: readonly Solid[];
 
-  constructor(canvas: HTMLCanvasElement) {
+  /** The planet terrain (glTerrain.ts; none: the old ring mesh, far.ts, ?terrain=old); the holes it leaves shown in magenta, no sky (?holes). */
+  private readonly terrain: Terrain | null;
+  private readonly holes: boolean;
+  /** How far the far pass reaches, m: to the horizon with the terrain. */
+  private farOut = 70_000;
+
+  /** Each program asked for, filled in once it is ready (`lazy`); none left: all drawn. A program that will never be: why, said once. */
+  private pending: (() => boolean)[] = [];
+  broken: string | null = null;
+  private lazy(vertex: string, fragment: string): Made {
+    const ref = requestProgram(this.gl, vertex, fragment);
+    const made: Made = { p: null as unknown as WebGLProgram, u: {} };
+    this.pending.push(() => {
+      const p = ref.get();
+      if (!p) {
+        if (ref.failed) this.broken ??= 'camera trial: a shader program did not compile (the console says why).';
+        return false;
+      }
+      made.p = p.program;
+      for (const [name, at] of Object.entries(p.u)) if (at) made.u[name] = at;
+      return true;
+    });
+    return made;
+  }
+  /** Whether every program is ready, none compiling in a wave (Firefox: drawing then would wait for them). */
+  private settled(): boolean {
+    if (this.pending.length) this.pending = this.pending.filter((done) => !done());
+    return !this.pending.length && !compiling(this.gl);
+  }
+
+  constructor(canvas: HTMLCanvasElement, { terrain = true, holes = false }: { terrain?: boolean; holes?: boolean } = {}) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This browser has no WebGL2.');
@@ -555,17 +614,17 @@ export class TrialRenderer {
       thing: [vs(KIND.thing), fs(KIND.thing)],
       person: [person(), fs(KIND.person)],
       stone: [vs(KIND.stone), fs(KIND.stone)],
-      far: [farVs, fs(KIND.far)],
+      far: [terrain ? TERRAIN_VS(HEAD) : farVs, fs(KIND.far)],
       farTree: [vs(KIND.farTree), FS_FAR_TREE],
       grass: [`${HEAD}${grassVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.grass)],
     };
-    // (All asked for, then read: the browser compiles them side by side.)
-    const wanted = Object.entries(sources).map(([k, [v, f]]) => [k, asked(gl, v, f)] as const);
-    const shades = Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true), grass: `${HEAD}${grassVs(null)}` }).map(([k, v]) => [k, asked(gl, v, FS_DEPTH)] as const);
+    // (All asked for without waiting: lib/glProgram.ts, the browser compiling them aside, or Firefox in waves; nothing drawn till they are ready.)
+    this.main = Object.fromEntries(Object.entries(sources).map(([k, [v, f]]) => [k, this.lazy(v, f)])) as typeof this.main;
+    this.depth = Object.fromEntries(Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true), grass: `${HEAD}${grassVs(null)}` }).map(([k, v]) => [k, this.lazy(v, FS_DEPTH)])) as typeof this.depth;
     const { mesh, gate } = built();
     this.built = this.solid(mesh, 9);
     this.ofGate = gate;
-    this.backdrop = program(gl, ...STAND_GLSL);
+    this.backdrop = this.lazy(...STAND_GLSL);
     for (const kind of KINDS) this.things[kind] = this.instanced(thingMesh(kind));
     for (const kind of KINDS) this.things2[kind] = this.again(this.things[kind]!);
     for (const kind of CASTS) this.casts[kind] = this.again(this.things[kind]!);
@@ -587,10 +646,17 @@ export class TrialRenderer {
     this.shadow = { ...this.shadowMap(SHADOWS), key: [], see: [] };
     this.shadow2 = { ...this.shadowMap(FAR_SHADOWS), key: [], see: [] };
     this.shadow3 = { ...this.shadowMap(OWN_SHADOWS), see: [] };
-    this.main = Object.fromEntries(wanted.map(([k, p]) => [k, ready(gl, p)])) as typeof this.main;
-    this.depth = Object.fromEntries(shades.map(([k, p]) => [k, ready(gl, p)])) as typeof this.depth;
-    this.sky = new Sky360(gl, program);
-    this.gate = new GateWorld(gl, ([v, f]) => program(gl, v, f));
+    this.sky = new Sky360(gl, (_, v, f) => this.lazy(v, f));
+    this.sky.flatLand = !terrain;
+    this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f));
+    this.terrain = terrain ? new Terrain(gl, (v, f) => this.lazy(v, f)) : null;
+    this.holes = holes;
+    this.forest = new Forest(gl, (v, f) => this.lazy(v, f));
+  }
+
+  /** The kinds the trial draws itself: the trees' too until the forest stands. */
+  private own(kinds: readonly Kind[]): readonly Kind[] {
+    return this.forest.ready ? kinds.filter((k) => !TREE_KINDS.includes(k)) : kinds;
   }
 
   private shadowMap(size: number): Shadow {
@@ -668,12 +734,12 @@ export class TrialRenderer {
     const f = this.far;
     const gone = f.at ? Math.hypot(f.at.x - who.x, f.at.z - who.z) : Infinity;
     // (From high up it is coarser in its middle: one goes farther before it is made again. Flying fast, never all of it in one beat, but when none of it is under the eye.)
-    const span = spanFor(high, f.span);
+    const span = spanFor(high, f.span, bare);
     // (Made again too once the map's levels it was made from have changed: a tile come in whole, or gone.)
     const version = planetMade()?.lod.version ?? 0;
     if (version !== f.version) [f.version, f.stale] = [version, true];
-    if (!f.land && (gone > Math.max(45, 0.15 * high) || span !== f.span || f.stale)) {
-      f.land = new FarLand(who.x, who.z, span);
+    if (!this.terrain && !f.land && (gone > Math.max(45, 0.15 * high) || span !== f.span || f.stale)) {
+      f.land = new FarLand(who.x, who.z, span, this.reaches);
       f.stale = false;
     }
     if (f.land?.step(!f.at || gone > Math.max(6000, f.span[1] * 0.4) ? 999 : gone > 150 || high > 1000 ? 14 : 4)) {
@@ -694,6 +760,7 @@ export class TrialRenderer {
       gl.bindBuffer(gl.ARRAY_BUFFER, places);
       gl.bufferData(gl.ARRAY_BUFFER, trees, gl.STATIC_DRAW);
       this.tiles.set(`${tx},${tz}`, { ...ballOf(trees, THING, (tx + 0.5) * TILE, (tz + 0.5) * TILE, TILE), places, count: trees.length / THING });
+      this.forest.hold(`tile ${tx},${tz}`, farPlantedOf(trees));
     }
     if (this.tiles.size > wanted.length + 40) {
       const keep = new Set(wanted.map((w) => w.join()));
@@ -701,6 +768,7 @@ export class TrialRenderer {
         if (keep.has(key)) continue;
         gl.deleteBuffer(tile.places);
         this.tiles.delete(key);
+        this.forest.letGo((k) => k !== `tile ${key}`);
       }
     }
   }
@@ -708,7 +776,7 @@ export class TrialRenderer {
   /** The land round whoever walks made ahead of them, a piece or two a beat, the nearest first; what is far behind let go. */
   private prepare(v: TrialView) {
     const gl = this.gl;
-    const wanted = heldTo(v.round);
+    const wanted = heldTo(v.round, this.detail.near);
     const until = performance.now() + 2;
     let made = 0;
     this.whole = true;
@@ -727,7 +795,8 @@ export class TrialRenderer {
       made++;
       const piece = pieceAt(px, pz);
       const { corners, triangles } = groundOfPiece(piece);
-      this.pieces.set(key, { ...ballOf(corners, 6, piece.x + PIECE / 2, piece.z + PIECE / 2, PIECE), piece, ground: this.solid(corners, 6, triangles) });
+      this.pieces.set(key, { ...ballOf(corners, 6, piece.x + PIECE / 2, piece.z + PIECE / 2, PIECE), key, piece, ground: this.solid(corners, 6, triangles) });
+      this.forest.hold(key, plantedOf(piece.things));
     }
     this.begun = true;
     this.close = wanted.slice(0, 60).every((w) => this.pieces.has(w.join()));
@@ -740,6 +809,7 @@ export class TrialRenderer {
         this.pieces.delete(key);
         made++;
       }
+      this.forest.letGo((k) => k.startsWith('tile') || this.pieces.has(k));
     }
     if (made) this.changes++;
     const off = (p: Held) => Math.hypot(p.x - v.eye.x, p.z - v.eye.z);
@@ -775,13 +845,20 @@ export class TrialRenderer {
   /** The trunks and rocks near a place, to bump into: where, how wide. */
   near(x: number, z: number): { x: number; z: number; r: number }[] {
     const out: { x: number; z: number; r: number }[] = [];
-    for (const { piece } of this.pieces.values()) {
+    const ready = this.forest.ready;
+    for (const { key, piece } of this.pieces.values()) {
       if (Math.abs(piece.x + PIECE / 2 - x) > PIECE / 2 + 3 || Math.abs(piece.z + PIECE / 2 - z) > PIECE / 2 + 3) continue;
       for (const kind of ['fir', 'fir2', 'tree', 'tree2', 'rock', 'rock2', 'stump'] as const) {
+        // (The forest's trees, those it kept, by their own trunks.)
+        if (ready && TREE_KINDS.includes(kind)) continue;
         const l = piece.things[kind];
         for (let i = 0; i < l.length; i += THING)
           if (Math.hypot(l[i]! - x, l[i + 2]! - z) < 3 && (!kind.startsWith('rock') || l[i + 3]! > 0.5)) out.push({ x: l[i]!, z: l[i + 2]!, r: (kind === 'rock' ? 0.5 : kind === 'rock2' ? 0.36 : kind === 'stump' ? 0.4 : 0.032) * l[i + 3]! });
       }
+      const trees = ready ? this.forest.placesOf(key) : undefined;
+      if (trees)
+        for (let i = 0; i < trees.length; i += PLANT)
+          if (Math.hypot(trees[i]! - x, trees[i + 2]! - z) < 3) out.push({ x: trees[i]!, z: trees[i + 2]!, r: TRUNK[nameOf(trees[i + 6]!)] * trees[i + 3]! });
     }
     return out;
   }
@@ -852,12 +929,16 @@ export class TrialRenderer {
     if (!this.bare && isIn(STONES)) this.stand(this.main.stone, see);
     if (v.plain) return;
     if (!this.bare) this.nearLand(see, v, shown, within, beyond);
-    if (within < Infinity || !lens) return;
-    if (!this.bare) this.farWoods(see, v, isIn, off);
+    // (The far trees and the land in each range that reaches past the near one, as far as it goes: its lens.)
+    if (!lens) return;
+    if (!this.bare && within > 300 && beyond < TREES_TO) this.farWoods(see, v, isIn, off);
     this.farLand(lens, planes, v);
   }
 
   private farSeen: { turn: readonly number[]; level: number; eye: TrialView['eye'] } | null = null;
+  /** How far the land is drawn in detail, this beat, and what follows from it. */
+  private detail: Detail = DETAIL_DEFAULTS;
+  private reaches = nearOf(DETAIL_DEFAULTS.near);
   /** Nothing of the land but its shape is drawn. */
   private bare = false;
 
@@ -871,14 +952,15 @@ export class TrialRenderer {
     this.fill(full, KINDS, shown.filter(isNear));
     // (The small ones that are gone by there: not drawn at all.)
     const small = this.upTo(full, eye, SMALL);
-    for (const kind of KINDS) {
+    for (const kind of this.own(KINDS)) {
       gl.uniform1f(things.u_small!, SMALLS.includes(kind) ? SMALL : 0);
       if (SMALLS.includes(kind)) this.some(full, kind, small);
       else this.many(full[kind]);
     }
     gl.uniform1f(things.u_small!, 0);
     this.fill(rough, TALL, shown.filter((p) => !isNear(p)));
-    for (const kind of TALL) this.many(rough[kind]);
+    for (const kind of this.own(TALL)) this.many(rough[kind]);
+    this.forest.draw(see, [eye.x, eye.y, eye.z], shown.map((p) => p.key), []);
     this.use(this.main.grass, see);
     this.turf.draw(within, beyond);
     this.use(this.main.ground, see);
@@ -890,9 +972,14 @@ export class TrialRenderer {
 
   private farWoods(see: readonly number[], v: TrialView, isIn: (p: Ball) => boolean, off: (p: Ball) => number) {
     const gl = this.gl;
+    if (this.forest.ready) {
+      const tiles = [...this.tiles.entries()].filter(([, t]) => isIn(t) && Math.hypot(t.x - v.who.x, t.z - v.who.z) + t.r > 225).sort((a, b) => off(a[1]) - off(b[1]));
+      this.forest.draw(see, [v.eye.x, v.eye.y, v.eye.z], [], tiles.map(([key]) => `tile ${key}`));
+      return;
+    }
     this.use(this.main.farTree, see);
-    // (None nearer than 225 m: the near ones stand there.)
-    for (const tile of [...this.tiles.values()].filter((t) => isIn(t) && Math.hypot(t.x - v.who.x, t.z - v.who.z) + t.r > 225).sort((a, b) => off(a) - off(b))) {
+    // (None where the near ones stand: as the shader has them, u_farTrees.)
+    for (const tile of [...this.tiles.values()].filter((t) => isIn(t) && Math.hypot(t.x - v.who.x, t.z - v.who.z) + t.r > this.reaches.trees[0]).sort((a, b) => off(a) - off(b))) {
       const mesh = this.farTrees[off(tile) < 900 ? 0 : 1]!;
       gl.bindVertexArray(mesh.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, tile.places);
@@ -905,6 +992,14 @@ export class TrialRenderer {
   private farLand(lens: readonly number[], planes: readonly Plane[], v: TrialView) {
     const gl = this.gl;
     const { turn, level, eye } = this.farSeen!;
+    if (this.terrain) {
+      const u = this.use(this.main.far, times(lens, turn));
+      // (As far as this range of the depth goes: its lens's far end.)
+      this.terrain.draw(u, v.round, this.reaches.under, lens[14]! / (lens[10]! + 1));
+      return;
+    }
+    // (Wholly flattened into the planet from 70 km up: the sky's globe shows it, as it always did. Drawn, its depth now tested, it hid it: 2026-12-10.)
+    if (level <= 0) return;
     const u = this.use(this.main.far, times(lens, turn));
     const { at, span } = this.far;
     if (at) gl.uniform2f(u.u_from!, ...this.fromEye(eye, at));
@@ -912,7 +1007,7 @@ export class TrialRenderer {
     gl.bindVertexArray(this.far.solid.vao);
     const each = this.far.solid.count / SECTORS;
     // (Under the near land it shows only until that is made.)
-    const under = at && !this.bare && span[0] === FROM && span[1] === TO && this.whole && Math.hypot(at.x - v.round.x, at.z - v.round.z) < 80 ? (HIDDEN * each) / (RINGS - 1) : 0;
+    const under = at && !this.bare && span[0] === FROM && span[1] === TO && this.whole && Math.hypot(at.x - v.round.x, at.z - v.round.z) < 80 ? (hiddenRings(this.reaches.hidden) * each) / (RINGS - 1) : 0;
     if (at) for (let s = 0; s < SECTORS; s++) if (sectorSees(s, at.x, at.z, planes, span[1])) gl.drawElements(gl.TRIANGLES, each - under, gl.UNSIGNED_INT, (s * each + under) * 4);
     gl.bindVertexArray(null);
   }
@@ -966,14 +1061,16 @@ export class TrialRenderer {
       s1.see = seenBy(near, reach + spare, SHADOWS, 150);
       into(s1, SHADOWS);
       if (shines) {
-        this.fill(this.casts, CASTS, this.sorted.filter((p) => casts(p, near, reach + spare, 150)));
+        const casting = this.sorted.filter((p) => casts(p, near, reach + spare, 150));
+        this.fill(this.casts, CASTS, casting);
         const u = this.use(this.depth.thing, s1.see);
         gl.uniform3f(u.u_eyeAt!, v.round.x, v.round.y, v.round.z);
-        for (const kind of CASTS) {
+        for (const kind of this.own(CASTS)) {
           gl.uniform1f(u.u_small!, SMALLS.includes(kind) ? SMALL : 0);
           this.many(this.casts[kind]);
         }
         this.stones(this.depth.stone, s1.see);
+        this.forest.shade(s1.see, casting.map((p) => p.key), { at: [near[0]!, near[1]!, near[2]!], reach: reach + spare + 8 });
       }
     }
     const far = Math.max(FAR_REACH, reach * 1.5);
@@ -985,10 +1082,12 @@ export class TrialRenderer {
       s2.see = seenBy(round, far, FAR_SHADOWS, 420);
       into(s2, FAR_SHADOWS);
       if (shines) {
-        this.fill(this.casts2, TALL, this.sorted.filter((p) => casts(p, round, far, 420)));
+        const casting = this.sorted.filter((p) => casts(p, round, far, 420));
+        this.fill(this.casts2, TALL, casting);
         const u = this.use(this.depth.thing, s2.see);
         gl.uniform1f(u.u_small!, 0);
-        for (const kind of TALL) this.many(this.casts2[kind]);
+        for (const kind of this.own(TALL)) this.many(this.casts2[kind]);
+        this.forest.shade(s2.see, casting.map((p) => p.key), null);
       }
     }
     s3.see = seenBy([v.who.x, v.who.y + 1, v.who.z], OWN_REACH, OWN_SHADOWS, OWN_DEEP);
@@ -1001,14 +1100,20 @@ export class TrialRenderer {
     const gl = this.gl;
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
+    if (!this.settled()) return;
     this.footing = v.gate.footing ?? 'buried';
     this.dialled = !v.plain && this.footing !== 'sgc';
     const centre = centreFor(this.footing);
     const { aloft } = v;
+    // (How far the land is drawn in detail: made again as far as it changes.)
+    const detail = v.detail ?? DETAIL_DEFAULTS;
+    if (detail.near !== this.detail.near) [this.reaches, this.far.stale] = [nearOf(detail.near), true];
+    this.detail = detail;
     // (High up, or far from the gate: no tree, no blade of grass.)
     const bare = !!aloft && (aloft.high > BARE || Math.hypot(v.round.x, v.round.z) > MADE);
     // The map's finer levels round where the land is made (lod.ts).
-    follow(v.round.x, v.round.z, aloft?.high ?? 0, performance.now());
+    // (The planet terrain's nodes need theirs out to some K times their side: glTerrain.ts reachFor.)
+    follow(v.round.x, v.round.z, aloft?.high ?? 0, performance.now(), this.terrain ? Math.max(detail.levels, Terrain.reachFor()) : detail.levels, !!this.terrain);
     if (!bare) this.prepare(v);
     else this.sorted = [];
     if (v.plain) this.sorted = [];
@@ -1035,13 +1140,24 @@ export class TrialRenderer {
     const seesDisc = isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     this.gate.from([eye.x, eye.y, eye.z]);
+    if (this.terrain) {
+      // (To the horizon, the land's highest beyond it: the terrain is the whole planet.)
+      const H = Math.max(0, eye.y - (planetMade()?.sea ?? 0) + 11_000);
+      this.farOut = Math.max(70_000, 1.05 * (Math.sqrt(H * (2 * GLOBE + H)) + Math.sqrt(2 * GLOBE * 20_000)));
+      this.terrain.prepare(eye, times(shape(0.5, this.farOut), [...turn.slice(0, 12), 0, 0, 0, 1]), performance.now(), this.sky, TERRAIN_DEFAULTS);
+    }
+    this.forest.prepare();
     gl.disable(gl.BLEND);
     const back = v.light.from;
     if (!bare) this.shade(v, back);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
-    gl.clearColor(0, 0, 0, 1);
+    gl.clearColor(this.holes ? 1 : 0, 0, this.holes ? 1 : 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    // (Its depth tested whether or not its shadows were made this beat: from 3,000 m up they are not, and the far land was drawn untested, the sky's
+    // flat land over it: the jump the owner saw, 2026-12-10.)
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
     const gone = (v.now / 1000) % 100000;
     const shadows = [this.shadow, this.shadow2, this.shadow3];
     shadows.forEach(({ tex }, i) => {
@@ -1066,7 +1182,7 @@ export class TrialRenderer {
       u_whoAt: [v.who.x, v.who.y, v.who.z],
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
-    for (const made of [...Object.values(this.main), this.depth.grass, ...this.gate.all]) {
+    for (const made of [...Object.values(this.main), this.depth.grass, ...this.gate.all, ...this.forest.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
@@ -1084,37 +1200,61 @@ export class TrialRenderer {
       this.sky.setSky(made, v.sky);
       this.sky.setGlobe(made, aloft ?? null);
       if (u.u_tall) gl.uniform1f(u.u_tall, aloft ? 1 - smoothly(BARE * 0.5, BARE * 0.95, aloft.high) : 1);
+      if (u.u_farTrees) gl.uniform2f(u.u_farTrees, ...this.reaches.trees);
+      if (u.u_nearGround) gl.uniform2f(u.u_nearGround, ...this.reaches.ground);
+      if (u.u_grassReach) gl.uniform1f(u.u_grassReach, detail.grass);
+      if (u.u_tintLevels) gl.uniform1f(u.u_tintLevels, v.tint ? 1 : 0);
     }
     // (From high up nothing is near.)
-    const see = times(shape(aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5, Math.max(70_000, aloft ? reach_ + 2 * aloft.high : 0)), turn);
+    const see = times(shape(aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5, Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0)), turn);
     this.farSeen = { turn: [...turn.slice(0, 12), 0, 0, 0, 1], level, eye };
     this.bare = bare;
     const planes = planesOf(see);
-    if (!bare) this.turf.prepare(eye, planes);
+    if (!bare) this.turf.prepare(eye, planes, detail.grass);
+    // (What is so far ahead is farther off at the window's sides.)
+    const corner = Math.hypot(1, wx, 2 * wy);
     if (v.close) {
-      // (In two halves of the depth, or far ranges would show through nearer ones. What is 42 m ahead is farther off at the window's sides.)
-      const [near, far] = [times(shape(0.08, HALVES[0]), turn), times(shape(HALVES[1], 70_000), turn)];
-      gl.depthRange(0, 0.5);
-      this.all(near, planes, v, HALVES[0] * Math.hypot(1, wx, 2 * wy));
-      gl.depthRange(0.5, 1);
-      this.all(far, planes, v, Infinity, HALVES[1], shape(HALVES[1], 70_000));
+      // (In three thirds of the depth, or far ranges would show through nearer ones, or fight each other, the terrain reaching the horizon:
+      // docs/PLANET_TERRAIN_PLAN.md phase 3.)
+      const lenses = [shape(0.08, HALVES[0]), shape(HALVES[1], MIDDLE), shape(MIDDLE * 0.98, this.farOut)];
+      const [near, middle, far] = lenses.map((l) => times(l, turn));
+      gl.depthRange(0, 1 / 3);
+      // (The terrain in it too: far from the gate there is no near land, and nothing drew the ground at one's feet.)
+      this.all(near!, planes, v, HALVES[0] * corner, 0, this.terrain ? lenses[0] : null);
+      gl.depthRange(1 / 3, 2 / 3);
+      this.all(middle!, planes, v, MIDDLE * corner, HALVES[1], lenses[1]);
+      gl.depthRange(2 / 3, 1);
+      this.all(far!, planes, v, Infinity, MIDDLE * 0.98, lenses[2]);
       gl.depthRange(0, 1);
-      this.sky.draw(v.sky, way);
-      gl.depthRange(0.5, 1);
-      if (seesDisc) this.gate.disc(far);
-      gl.depthRange(0, 0.5);
-      if (seesDisc) this.gate.disc(near);
+      if (!this.holes) this.sky.draw(v.sky, way);
+      for (const [k, seen] of [far!, middle!, near!].entries()) {
+        gl.depthRange((2 - k) / 3, (3 - k) / 3);
+        if (seesDisc) this.gate.disc(seen);
+      }
       gl.depthRange(0, 1);
     } else {
-      this.all(see, planes, v, Infinity, 0, shape(aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5, Math.max(70_000, aloft ? reach_ + 2 * aloft.high : 0)));
+      // (From high up, in two halves: the near one as deep as a hundred times its first metres.)
+      const first = aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5;
+      const last = Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0);
+      const cut = Math.min(last / 2, Math.max(MIDDLE, 100 * first));
+      const lenses = [shape(first, cut), shape(cut * 0.98, last)];
+      gl.depthRange(0, 0.5);
+      this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0]);
+      gl.depthRange(0.5, 1);
+      this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1]);
+      gl.depthRange(0, 1);
       if (v.plain) {
         gl.useProgram(this.backdrop.p);
         gl.uniformMatrix3fv(this.backdrop.u.u_way!, false, way);
         gl.uniform3fv(this.backdrop.u.u_colors!, v.plain.flat());
         gl.bindVertexArray(null);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-      } else this.sky.draw(v.sky, way, aloft, { u_grass: grass, u_leaf: leaf, u_rock: rock, u_snow: [0.93, 0.95, 0.97] });
-      if (seesDisc) this.gate.disc(see);
+      } else if (!this.holes) this.sky.draw(v.sky, way, aloft, { u_grass: grass, u_leaf: leaf, u_rock: rock, u_snow: [0.93, 0.95, 0.97] });
+      for (const [k, l] of [lenses[1]!, lenses[0]!].entries()) {
+        gl.depthRange((1 - k) / 2, (2 - k) / 2);
+        if (seesDisc) this.gate.disc(times(l, turn));
+      }
+      gl.depthRange(0, 1);
     }
     // (The gate is far too small to see.)
     if (bare) return;
@@ -1133,8 +1273,8 @@ export class TrialRenderer {
       const u = this.use(this.depth.thing, one);
       gl.uniform1f(u.u_small!, 0);
       const [full, rough] = [this.things, this.rough].map((of) => this.upTo(of, eye, reach)) as [number, number];
-      for (const kind of CASTS) this.some(this.things, kind, full);
-      for (const kind of TALL) this.some(this.rough, kind, rough);
+      for (const kind of this.own(CASTS)) this.some(this.things, kind, full);
+      for (const kind of this.own(TALL)) this.some(this.rough, kind, rough);
       if (!grass) return;
       this.use(this.depth.grass, one);
       this.turf.draw(reach);
@@ -1147,6 +1287,7 @@ export class TrialRenderer {
 
   dispose() {
     this.gate.dispose();
+    this.forest.dispose();
     for (const { ground } of this.pieces.values()) {
       this.gl.deleteVertexArray(ground.vao);
       ground.buffers.forEach((b) => this.gl.deleteBuffer(b));

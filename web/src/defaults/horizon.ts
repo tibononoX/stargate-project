@@ -43,6 +43,7 @@ export default {
     "ripples": 0.6,
     "speed": 8.35,
     "seeThrough": 0.4,
+    "relief": 0.4,
     "waveStrength": 0.59,
     "waveSpeed": 0.56,
     "waveLength": 0.145,
