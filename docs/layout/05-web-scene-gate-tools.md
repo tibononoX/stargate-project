@@ -169,6 +169,7 @@ web/ (continued)
                       section 9), lit live, the levels fading into each other by a dither (`levelsAt`); the viewer's "Drawn" shows each, the three side by
                       side, or by distance; Play in 3D's forest, camera/forest.ts: they stand for its firs and leafy trees, thinned for their broad crowns
                       (`plantedOf`, no crown over the gate or in front of it: land.ts `inKawoosh`, the kawoosh's room and 2 m more, `KAWOOSH_MARGIN`), in its light and shadow maps, the far woods' trees impostors too),
+                      the puddle jumper (src/tuner/ships/, the owner's request, 2026-12-10; docs/JUMPER_PLAN.md: jumper.ts its mesh, a round tube on a keel cut aslant at both ends, its pods in, its skin a lattice of cells each at its level, `path` a plate's outline; glShip.ts its light, its cells' edges shaded, the tiles round its windshield; test/jumper.test.ts; the viewer's "Flying" and "Its lamps lit"),
                       Textures.tsx (the texture tool, /tools/textures, its changes kept in the browser; "Copy changes" pasted by the owner become texture.ts's), WorldLight.tsx (a real world's light on the gate)
                       lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last

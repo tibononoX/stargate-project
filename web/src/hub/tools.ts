@@ -51,7 +51,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     tools: [
       { path: '/tools/gate', name: 'The two gates', about: 'Our own gate and the SVG one, side by side, on real worlds.', glyph: 'W', open: () => import('../tuner/gateMain.tsx') },
       { path: '/tools/horizon', name: 'Event horizon', about: 'How it opens and closes along its sound: kawoosh, ripples, light.', glyph: 'E', open: () => import('../tuner/main.tsx') },
-      { path: '/tools/models', name: '3D models', about: 'Our gate, the DHD, the keyboard, the people and trees, from any side.', glyph: 'P', open: () => import('../tuner/models/modelsMain.tsx') },
+      { path: '/tools/models', name: '3D models', about: 'Our gate, the DHD, the keyboard, people, trees, the jumper: all round.', glyph: 'P', open: () => import('../tuner/models/modelsMain.tsx') },
       { path: '/tools/textures', name: 'Gate textures', about: 'Click a part of our gate to change its colour, patina and wear.', glyph: 'S', open: () => import('../tuner/models/modelsMain.tsx') },
     ],
   },

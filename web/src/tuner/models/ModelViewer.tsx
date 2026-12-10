@@ -1,5 +1,5 @@
 // The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
-// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/). One finger or the left
+// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the puddle jumper (ships/; &flying, &unlit). One finger or the left
 // button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
 // &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). At /tools/textures (here: ?textures) it opens on the gate's textures
 // (Textures.tsx), the only thing it keeps. A tree: &variant=0 to 2, &drawn=full, mid, impostor, three (side by side) or distance (each level as far as the eye is). The gate can be lit as on a real world (WorldLight.tsx): &world=1&hour=18&weather=storm.
@@ -33,10 +33,12 @@ import { WorldLight, firstHour, type WorldLook } from './WorldLight.tsx';
 import { FRAMES, FRAME_PX, TreeRenderer, levelsAt, type Planted, type TreeLevel } from '../trees/glTrees.ts';
 import { growTree } from '../trees/grow.ts';
 import { TREE_NAMES, VARIANTS, type Tree as TreeMesh, type TreeName } from '../trees/make.ts';
+import { ShipRenderer } from '../ships/glShip.ts';
+import { JUMPER, STRIDE as SHIP_STRIDE, makeJumper, type Jumper } from '../ships/jumper.ts';
 import './models.css';
 
 type V3 = [number, number, number];
-type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName;
+type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName | 'jumper';
 type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
 type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
 
@@ -81,6 +83,22 @@ const MODELS: Record<ModelName, { label: string; views: readonly { label: string
   oak: { label: 'Tree: the oak', views: treeViews(10.5, 3.4), reach: [0.6, 60], low: -0.9 },
   beech: { label: 'Tree: the beech', views: treeViews(11, 4.4), reach: [0.6, 60], low: -0.9 },
   birch: { label: 'Tree: the birch', views: treeViews(12, 6.2), reach: [0.6, 60], low: -0.9 },
+  jumper: {
+    label: 'The puddle jumper',
+    views: [
+      view('Aslant', 38, 16, 14, [0, 1.25, 0]),
+      view('In front', 0, 8, 11, [0, 1.3, 1]),
+      view('Its side', 90, 3, 13, [0, 1.3, 0]),
+      view('Behind', 180, 8, 10, [0, 1.3, -1.5]),
+      view('Behind, aslant', 148, 14, 13, [0, 1.25, 0]),
+      view('From above', 30, 60, 14, [0, 1.2, 0]),
+      view('The windshield', 24, 40, 5, [0, 1.85, 2]),
+      view('A pod, in', 100, 6, 6, [1.5, 1.1, -1.8]),
+      view('From under', 150, -13, 14, [0, 1.1, 0]),
+    ],
+    reach: [0.8, 60],
+    low: -1.2,
+  },
 };
 const asked = new URLSearchParams(location.search);
 const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
@@ -229,6 +247,28 @@ function TreeModel({ name, variant, orbit, stage, from, drawnAs, told }: Shown &
 }
 const isTree = (name: ModelName): name is TreeName => (TREE_NAMES as readonly string[]).includes(name);
 
+let madeJumper: Jumper | null = null;
+/** The puddle jumper, made once (a third of a second). */
+const jumper = () => (madeJumper ??= makeJumper());
+/** How high it flies when it is shown flying, m: seen from under. */
+const FLYING = 2.4;
+/** The puddle jumper on the grass, in the sun, or flying over it. */
+function Ship({ orbit, stage, from, flying, power }: Shown & { flying: boolean; power: boolean }) {
+  const holder = useRef<HTMLDivElement>(null);
+  useGlCanvas(
+    holder,
+    ShipRenderer.create,
+    (r) => {
+      const o = orbit.current;
+      const lift = flying ? FLYING : 0.03;
+      const { eye, right, up, back } = eyeOf({ ...o, at: [o.at[0], o.at[1] + lift, o.at[2]] });
+      r.draw(jumper(), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: power ? 1 : 0, drive: flying ? 1 : 0 });
+    },
+    'model viewer',
+  );
+  return <div ref={holder} />;
+}
+
 export function ModelViewer() {
   const [name, setName] = useState<ModelName>((asked.get('model') ?? '') in MODELS ? (asked.get('model') as ModelName) : 'gate');
   const model = MODELS[name];
@@ -249,6 +289,7 @@ export function ModelViewer() {
   const [drawnAs, setDrawnAs] = useState<DrawnAs>(((asked.get('drawn') ?? '') in DRAWN_AS ? asked.get('drawn') : 'full') as DrawnAs);
   const [treeFacts, setTreeFacts] = useState<{ full: number; mid: number; now: string | null } | null>(null);
   const tell = useCallback((t: TreeMesh | null, now: string | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, now }), []);
+  const [ship, setShip] = useState({ flying: asked.has('flying'), power: !asked.has('unlit') });
   const [pale, setPale] = useState(asked.has('pale'));
   const textures = useTextures();
   const [texturing, setTexturing] = useState(TEXTURES);
@@ -359,6 +400,7 @@ export function ModelViewer() {
         {shown && name === 'keyboard' && <Keyboard {...shown} lit={lit} />}
         {shown && (name === 'man' || name === 'woman') && <Person key={name} {...shown} figure={name} />}
         {shown && isTree(name) && <TreeModel {...shown} name={name} variant={variant} drawnAs={drawnAs} told={tell} />}
+        {shown && name === 'jumper' && <Ship {...shown} flying={ship.flying} power={ship.power} />}
       </div>
       <form className="models-panel" onSubmit={(e) => e.preventDefault()}>
         <h1>3D models</h1>
@@ -414,7 +456,15 @@ export function ModelViewer() {
           <legend>Seen</legend>
           <div className="models-views">
             {model.views.map((v) => (
-              <button key={v.label} type="button" onClick={() => (orbit.current = v.orbit)}>
+              <button
+                key={v.label}
+                type="button"
+                onClick={() => {
+                  orbit.current = v.orbit;
+                  // (Seen from under, the jumper flies.)
+                  if (name === 'jumper' && v.label === 'From under') setShip((s) => ({ ...s, flying: true }));
+                }}
+              >
                 {v.label}
               </button>
             ))}
@@ -457,6 +507,16 @@ export function ModelViewer() {
                 In full {treeFacts.full.toLocaleString('en')} triangles, its middle level {treeFacts.mid.toLocaleString('en')}, its impostor 2 ({FRAMES}×{FRAMES} pictures of {FRAME_PX} px).
               </p>
             )}
+          </fieldset>
+        )}
+        {name === 'jumper' && (
+          <fieldset>
+            <legend>The jumper</legend>
+            {box_('Flying', ship.flying, (v) => setShip({ ...ship, flying: v }))}
+            {box_('Its lamps lit', ship.power, (v) => setShip({ ...ship, power: v }))}
+            <p className="models-facts">
+              {JUMPER.long} m long, {JUMPER.wide} m wide, {JUMPER.tall} m tall, its pods in: {(jumper().solid.length / SHIP_STRIDE / 3).toLocaleString('en')} triangles.
+            </p>
           </fieldset>
         )}
         {box_('Turning by itself', spins, setSpins)}
