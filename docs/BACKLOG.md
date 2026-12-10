@@ -136,6 +136,11 @@ The marks of deep time,
 water at one's feet: from TERRAIN_RULES 3.8 to 3.11. Waits on: the owner's OK, phase by phase (phase 1, the planet's history and tides, done, phase 2, mountain ranges' look, phase 3, water's way, phase 4, valleys carved, phase 5, water in 3D, phase 6, the gate placed, phase 7, rivers' and lakes' shapes, and phase 7b, the climate map, done
 2026-12-09). The game's own worlds made the same way (TERRAIN_RULES section 0, its step 7): when the owner says.
 
+### Render tricks for the 3D world (the owner, 2026-12-10: "keep a markdown for potential optimizations")
+What big games do to draw a frame, and what Play in 3D could take from it: docs/RENDER_TRICKS.md. First for the forest:
+the trees' levels of detail, their leaves' cut-out in the shadow maps, alpha to coverage, baked ambient occlusion, a
+render scale for weak cards. Waits on: the trees going into Play in 3D (claude/forest-trees: they are in the model viewer).
+
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines
