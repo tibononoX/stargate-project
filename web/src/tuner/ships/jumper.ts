@@ -54,40 +54,40 @@ export const CORNERS = 4096;
 export const WALL = -1;
 
 /**
- * How big it is, m: made to go through a gate, pods in. Its measures are those of the Carter Addon Pack's model of it, which the owner holds
- * to be about right, read off blueprints drawn from it and set against the owner's pictures (docs/JUMPER_PLAN.md): an oval tube, flat under,
- * 3.8 times as long as it is tall, its nose and its rear both leaning back.
+ * How big it is, m, its pods in: the screen-used model's own size, as the owner's card of it gives it (docs/JUMPER_PLAN.md). Made to go
+ * through a gate: a round tube, flat under, its nose cut aslant, its rear leaning the same way.
  */
-export const JUMPER = { long: 9.9, wide: 3.78, tall: 2.6 } as const;
+export const JUMPER = { long: 8.6, wide: 3.6, tall: 3 } as const;
 /** A level's height: what a plate stands proud by, m. */
 const STEP = 0.04;
-/** The tube under its plates: half as wide, and as tall (its size is over its plates, as theirs is). */
+/** The tube under its plates: half as wide, and as tall (its size is over its plates). */
 const HALF = JUMPER.wide / 2 - STEP;
 const TALL = JUMPER.tall - STEP;
 /**
- * Its section: widest so high (`WAIST`); over that, an arch a little sharper than an ellipse (`SHARP`: 2 is one); under it, the lower part of
- * an ellipse `LOW` tall, cut off flat at the ground.
+ * Its section, as the card's front view has it: a circle as wide as the ship, its middle so high (`WAIST`), cut off flat at the ground.
+ * (`SHARP` and `LOW` would make its arch sharper than a circle's and its lower part an ellipse's: 2, and its own radius, for a circle.)
  */
-const WAIST = 1.22;
-const SHARP = 1.9;
-const LOW = 1.75;
+const WAIST = TALL - HALF;
+const SHARP = 2;
+const LOW = HALF;
 const KEEL_HALF = HALF * Math.sqrt(1 - (WAIST / LOW) ** 2);
 /** A cell of its skin, m (near enough: each part divides its own size evenly). */
 const CELL = 0.0925;
 const REAR = -JUMPER.long / 2;
 const FRONT = JUMPER.long / 2;
 /**
- * The nose: its cut starts so high, at a thin lip, and runs so far back to the roof (41.5° from the ground). The rear: its face runs so far
- * forward to the ground (59.4°).
+ * The nose: its lip so high, the foremost edge; over it the cut runs so far back to the roof (some 39° from the ground); under it the chin
+ * runs so far back to the ground. The rear: its face runs so far forward to the ground (some 65°).
  */
-const LIP = 0.02;
-const NOSE_RUN = 2.92;
-const REAR_RUN = 1.54;
+const LIP = 0.62;
+const NOSE_RUN = 2.9;
+const CHIN_RUN = 0.35;
+const REAR_RUN = 1.4;
 /** Cells round the tube: half its bottom, its round; and along it. */
-const BOTTOM = 15;
-const ARC = 84;
+const BOTTOM = 14;
+const ARC = 88;
 const NU = 2 * BOTTOM + ARC;
-const NV = 107;
+const NV = 93;
 const DZ = JUMPER.long / NV;
 /** The first and last corners of the round. */
 const ARC0 = BOTTOM;
@@ -97,7 +97,7 @@ const SKIN = 0.1;
 const INSET = 0.08;
 /** The cabin: its walls so far in from the skin, its floor so high, m. */
 const WALL_IN = 0.14;
-const FLOOR = 0.18;
+const FLOOR = 0.35;
 
 /** The nose's cut: a plane from the lip up and back to the roof; `NOSE_UP` runs up it, `NOSE_OUT` looks out of it. */
 const NOSE_UP: V3 = unit([0, TALL - LIP, -NOSE_RUN]);
@@ -109,10 +109,10 @@ const PLATE_ROW = Math.hypot(TALL - LIP, NOSE_RUN) / PLATE_ROWS;
 const PLATE_ORIGIN: V3 = [0, LIP, FRONT];
 /**
  * The windshield's right half on the nose's lattice, from the middle of its foot round to the middle of its head: cells from the middle, and
- * up it. Over half as wide as the ship, from under half way up it to four fifths; its head's corners cut, a notch in the middle of its foot
- * and of its head.
+ * up it. As on the card's front view: three fifths as wide as the ship, from 1.35 to 2.3 m up; its head's corners cut, a notch in the
+ * middle of its foot and of its head.
  */
-const WINDOW: readonly P2[] = [[0, 17], [3, 17], [4, 18], [10, 18], [11, 19], [11, 27], [6, 32], [3, 32], [2, 31], [0, 31]];
+const WINDOW: readonly P2[] = [[0, 12], [3, 12], [4, 13], [11, 13], [12, 14], [12, 23], [8, 27], [8, 28], [7, 29], [3, 29], [2, 28], [0, 28]];
 /** The windshield for glShip.ts, which sets tiles in the frame round it: its outline on the nose's face (m across from the middle, m up it), and the face's frame. */
 export const WINDSHIELD = {
   origin: PLATE_ORIGIN,
@@ -537,8 +537,45 @@ export function sideLattice(): { along: number; cell: number; rear: number; up: 
   return { along: NV, cell: DZ, rear: REAR, up: ARC / 2, heights: Array.from({ length: ARC / 2 + 1 }, (_, q) => r.at[BOTTOM + q]![1]) };
 }
 
+/**
+ * What the pattern along its sides was read on: a lattice 107 cells long by 42 up, over a hull 9.9 m long whose nose ran 2.92 m back and
+ * whose rear 1.54 m forward, 2.56 m tall; how high each of its rows was, m.
+ */
+const READ = {
+  cell: 9.9 / 107,
+  rear: -4.95,
+  front: 4.95,
+  tall: 2.56,
+  noseRun: 2.92,
+  rearRun: 1.54,
+  heights: [
+    0, 0.07, 0.13, 0.21, 0.28, 0.36, 0.44, 0.52, 0.61, 0.69, 0.78, 0.87, 0.96, 1.05, 1.14, 1.24, 1.33, 1.42, 1.5, 1.59, 1.67, 1.75, 1.83, 1.9, 1.96, 2.03, 2.09, 2.14, 2.2, 2.25, 2.29, 2.33,
+    2.37, 2.41, 2.44, 2.46, 2.49, 2.51, 2.53, 2.54, 2.55, 2.56, 2.56,
+  ],
+} as const;
+
+/**
+ * A line through lattice points made of level, plumb and 45° steps alone: between two points that are none of those, aslant first, then
+ * straight. No two points alike in a row.
+ */
+export function stepped(points: readonly P2[], closed = false): P2[] {
+  const out: P2[] = [];
+  const n = points.length;
+  for (let k = 0; k < (closed ? n : n - 1); k++) {
+    const [a, b] = [points[k]!, points[(k + 1) % n]!];
+    out.push(a);
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const m = Math.min(Math.abs(dx), Math.abs(dy));
+    if (m > 0 && Math.abs(dx) !== Math.abs(dy)) out.push([a[0] + Math.sign(dx) * m, a[1] + Math.sign(dy) * m]);
+  }
+  if (!closed) out.push(points[n - 1]!);
+  const kept = out.filter((p, k) => k === 0 || p[0] !== out[k - 1]![0] || p[1] !== out[k - 1]![1]);
+  if (closed && kept.length > 1 && kept[0]![0] === kept[kept.length - 1]![0] && kept[0]![1] === kept[kept.length - 1]![1]) kept.pop();
+  return kept;
+}
+
 /** Where its cabin's lamps are overhead, fore and aft, for glShip.ts's light in it. */
-export const LAMPS: readonly V3[] = [[0, TALL - WALL_IN - 0.35, 1.2], [0, TALL - WALL_IN - 0.35, -2]];
+export const LAMPS: readonly V3[] = [[0, TALL - WALL_IN - 0.35, 1.3], [0, TALL - WALL_IN - 0.35, -1.6]];
 
 export type Jumper = {
   /** Its hull and cabin, and its panes of glass (drawn after, see-through): triangles, STRIDE floats a corner. */
@@ -558,7 +595,10 @@ export function makeJumper(): Jumper {
   // Its two cuts: what is kept is behind the nose's and ahead of the rear's.
   const nose: Plane = { n: fore, d: dot(fore, PLATE_ORIGIN) };
   const rear: Plane = { n: REAR_OUT, d: dot(REAR_OUT, REAR_FOOT) };
-  const cutAt = (y: number) => FRONT - ((y - LIP) * NOSE_RUN) / (TALL - LIP);
+  // (Under the lip the chin runs back to the ground: a third cut.)
+  const under: V3 = unit([0, -CHIN_RUN, LIP]);
+  const chin: Plane = { n: under, d: dot(under, PLATE_ORIGIN) };
+  const cutAt = (y: number) => (y >= LIP ? FRONT - ((y - LIP) * NOSE_RUN) / (TALL - LIP) : FRONT - CHIN_RUN * (1 - y / LIP));
   const rearAt = (y: number) => REAR + REAR_RUN * (1 - y / TALL);
   const HULL = COLOURS[MAT.hull]!;
   /** A corner of the ring, pushed in or out by so much. */
@@ -574,7 +614,7 @@ export function makeJumper(): Jumper {
     (i, _j, ci) => (r.crease[i] ? [r.face[ci]![0], r.face[ci]![1], 0] : [r.looks[i]![0], r.looks[i]![1], 0]),
     (ci) => [r.wide[ci]!, DZ],
   );
-  barrel.clip = [nose, rear];
+  barrel.clip = [nose, chin, rear];
   // Laid out on a side seen from outside: `s` cells along from the rear, `q` cells up from the bottom's corner (under it: below 0; the
   // roof's middle at `TOP`). Both sides the same.
   const side = (poly: readonly P2[], put: Put) => {
@@ -586,37 +626,54 @@ export function makeJumper(): Jumper {
   side(rect(0, 0, NV, TOP), { id: 1, tone: 1 });
   side(rect(0, -BOTTOM, NV, 0), { id: 2, tone: 0.98 });
   // Under it: a bay sunk in, its machinery, a keel, two red lamps.
-  side([[25, -BOTTOM], [98, -BOTTOM], [98, -5], [97, -4], [26, -4], [25, -5]], { level: -3, mat: MAT.belly, tone: 1 });
-  for (const s0 of [30, 64]) {
-    side(oct(s0, -12, s0 + 26, -6, 1), { raise: 1, tone: 1.25 });
-    for (let s = s0 + 2; s < s0 + 24; s += 2) side(rect(s, -11, s + 1, -7), { raise: 1, tone: 1.9 });
+  side([[22, -BOTTOM], [84, -BOTTOM], [84, -5], [83, -4], [23, -4], [22, -5]], { level: -3, mat: MAT.belly, tone: 1 });
+  for (const s0 of [27, 56]) {
+    side(oct(s0, -11, s0 + 24, -6, 1), { raise: 1, tone: 1.25 });
+    for (let s = s0 + 2; s < s0 + 22; s += 2) side(rect(s, -10, s + 1, -7), { raise: 1, tone: 1.9 });
   }
-  side(rect(27, -BOTTOM, 96, -14), { raise: 1.3, tone: 1.5 });
-  side(rect(60, -BOTTOM, 62, -14), { raise: 0.3, mat: MAT.beacon, tone: 1 });
-  side(path(58, -11, 'r5 ur1 u2 ul1 l5 dl1 d2'), { raise: 1.6, tone: 1.4 });
+  side(rect(24, -BOTTOM, 82, -13), { raise: 1.3, tone: 1.5 });
+  side(rect(52, -BOTTOM, 54, -13), { raise: 0.3, mat: MAT.beacon, tone: 1 });
+  side(path(52, -10, 'r3 ur1 u2 ul1 l3 dl1 d2'), { raise: 1.6, tone: 1.4 });
 
-  // What is carved along its sides is the show's, read off the owner's picture of its side laid flat over this lattice, cell by cell
-  // (docs/JUMPER_PLAN.md): along from the rear, up from the bottom's corner. Lower side, from the rear: a pod's cover, its front seam
-  // stepping forward as it goes down; ahead of it the smaller cover, to an upright seam; a belt from the six-sided plate's rear point back
-  // to the rear, over the pod's upper edge.
-  side([[0, 0], [52, 0], [52, 11], [50, 13], [50, 15], [38, 15], [35, 18], [0, 18]], { tone: 1.02 });
-  side([[52, 0], [73, 0], [73, 10], [68, 15], [50, 15], [50, 13], [52, 11]], { tone: 0.975 });
-  side(rect(0, 18, 35, 20), { tone: 0.955 });
+  // What is carved along its sides is the show's, read off the owner's picture of its side laid flat over a lattice, cell by cell
+  // (docs/JUMPER_PLAN.md). The readings are kept as they were taken (`READ`: the lattice and the hull they were read on); `placed` puts each
+  // where it is on this hull: as far between its two ends, and as high for its height.
+  const highAt = (q: number) => r.at[BOTTOM + Math.max(0, Math.min(TOP, q))]![1];
+  const qAt = (y: number) => {
+    let q = 0;
+    while (q < TOP && highAt(q + 1) <= y) q++;
+    return q < TOP && y - highAt(q) > highAt(q + 1) - y ? q + 1 : q;
+  };
+  const placed = ([s, q]: P2): P2 => {
+    const v = READ.heights[Math.max(0, Math.min(READ.heights.length - 1, q))]! / READ.tall;
+    const [rear0, nose0] = [READ.rear + READ.rearRun * (1 - v), READ.front - READ.noseRun * v];
+    const u = (READ.rear + s * READ.cell - rear0) / (nose0 - rear0);
+    const y = v * TALL;
+    return [Math.round((rearAt(y) + u * (cutAt(y) - rearAt(y)) - REAR) / DZ), qAt(y)];
+  };
+  const area = (poly: readonly P2[], put: Put) => side(stepped(poly.map(placed), true), put);
+  // Lower side, from the rear: a pod's cover, its front seam stepping forward as it goes down; ahead of it the smaller cover, to an
+  // upright seam; a belt from the six-sided plate's rear point back to the rear, over the pod's upper edge.
+  area([[0, 0], [52, 0], [52, 11], [50, 13], [50, 15], [38, 15], [35, 18], [0, 18]], { tone: 1.02 });
+  area([[52, 0], [73, 0], [73, 10], [68, 15], [50, 15], [50, 13], [52, 11]], { tone: 0.975 });
+  area(rect(0, 18, 35, 20), { tone: 0.955 });
   // The six-sided plate, long, a point fore and aft, a rim round it.
-  const six: P2[] = [[56, 15], [38, 15], [35, 18], [35, 20], [39, 24], [56, 24], [60, 20], [60, 19]];
-  side(six, { level: 1 });
-  side(grown(six, -1, -1), { raise: -0.5 });
-  // Slots sunk in the lower side, thin plates on it.
-  side(rect(73, 9, 88, 10), { level: -1, mat: MAT.gap, tone: 1 });
-  side(rect(36, 6, 48, 7), { level: -1, mat: MAT.gap, tone: 1 });
-  side(path(43, 12, 'ul1 u1 l8 ul2 l4 dl2 l8 dl1 r10 dr1 r15'), { level: 0.6 });
-  side(path(15, 15, 'l10 dl2 r10 ur2'), { level: 0.6 });
-  side(path(84, 14, 'ul3 u1 l3 d4 r6'), { level: 0.6 });
-  // The roof: its spine, a ridge on it (ours still: no picture read for it yet).
-  side(path(12, TOP - 4, 'r44 ur2 u2 l50 d2 dr2'), { level: 1 });
-  side(path(14, TOP - 1, 'r24 u1 l24'), { raise: 1 });
-  // The lines carved over those: the long ones along the shell over the six-sided plate, stepping up towards the rear; a box at the rear;
-  // those running back from the roof's edge; the stepped ones low on the pod's cover and ahead of it; one along the foot of the nose.
+  area([[56, 15], [38, 15], [35, 18], [35, 20], [39, 24], [56, 24], [60, 20], [60, 19]], { level: 1 });
+  area([[56, 16], [38, 16], [36, 18], [36, 20], [39, 23], [56, 23], [59, 20], [59, 19]], { raise: -0.5 });
+  // Slots sunk in the lower side (a row deep), thin plates on it.
+  for (const [s0, s1, q] of [[73, 88, 9], [36, 48, 6]] as const) {
+    const [a, b] = [placed([s0, q]), placed([s1, q])];
+    side(rect(a[0], a[1], b[0], a[1] + 1), { level: -1, mat: MAT.gap, tone: 1 });
+  }
+  area(path(43, 12, 'ul1 u1 l8 ul2 l4 dl2 l8 dl1 r10 dr1 r15'), { level: 0.6 });
+  area(path(15, 15, 'l10 dl2 r10 ur2'), { level: 0.6 });
+  area(path(84, 14, 'ul3 u1 l3 d4 r6'), { level: 0.6 });
+  // The roof, as the card shows it from above (read by how far along and how far from its middle each thing is, its perspective
+  // undone): a slot each side of its middle, half a metre out, from the rear two thirds of the way to the nose, wider over its fore third.
+  side(rect(5, TOP - 6, 40, TOP - 5), { level: -1, mat: MAT.gap, tone: 1 });
+  side(path(27, TOP - 5, 'r13 u1 l12 dl1'), { level: -1, mat: MAT.gap, tone: 1 });
+  // The lines carved over those. Read off the side: the long ones along the shell over the six-sided plate, stepping up towards the
+  // rear; a box at the rear; the stepped ones low on the pod's cover and ahead of it; one along the foot of the nose.
   const lines: [number, number, string][] = [
     [79, 26, 'l23 ul2 l30 ul2'],
     [69, 30, 'l69'],
@@ -625,8 +682,6 @@ export function makeJumper(): Jumper {
     [36, 21, 'l13 u2 l23'],
     [10, 28, 'd4 l10'],
     [10, 28, 'l10'],
-    [61, TOP - 2, 'dl4 l6'],
-    [53, TOP - 5, 'l46'],
     [50, 8, 'l14 ul1 l7 ul1 l13'],
     [36, 7, 'l11 ul2 l7'],
     [35, 5, 'l5 dl1 l5'],
@@ -637,8 +692,10 @@ export function makeJumper(): Jumper {
     [78, 18, 'l11 dl1'],
     [100, 3, 'l27'],
   ];
-  for (const [s, q, moves] of lines) {
-    const line = trail(s, q, moves);
+  const carved = lines.map(([s, q, moves]) => stepped(trail(s, q, moves).map(placed)));
+  // Read off the card, on this lattice: the collar round the fore end of the roof's slots, its two arms running back along them.
+  carved.push([[33, TOP - 8], [44, TOP - 8], [48, TOP - 4], [48, TOP]]);
+  for (const line of carved) {
     barrel.carve(line.map(([x, y]): P2 => [BOTTOM + y, x]));
     barrel.carve(line.map(([x, y]): P2 => [NU - BOTTOM - y, x]));
   }
@@ -648,6 +705,7 @@ export function makeJumper(): Jumper {
   const cabin: Plane[] = [{ n: [0, -1, 0], d: -FLOOR }];
   for (let c = ARC0; c < ARC1; c++) cabin.push({ n: [r.face[c]![0], r.face[c]![1], 0], d: r.face[c]![0] * r.at[c]![0] + r.face[c]![1] * r.at[c]![1] - WALL_IN });
   const inner: Plane = { n: fore, d: nose.d - 0.09 };
+  const chinIn: Plane = { n: under, d: chin.d - 0.09 };
   {
     const [NI, NJ, MID, db, origin] = [42, PLATE_ROWS + 1, PLATE_MID, PLATE_ROW, PLATE_ORIGIN];
     const plate = new Sheet(NI, NJ, false, (i, j) => add(origin, [(i - MID) * CELL, up[1] * j * db, up[2] * j * db]), () => fore, () => fore, () => [CELL, db]);
@@ -690,20 +748,35 @@ export function makeJumper(): Jumper {
       plate.fill(poly.map(([i, j]): P2 => [NI - i, j]), { ...put, id });
     };
     plate.fill(rect(0, 0, NI, NJ), { id: 4, tone: 1.02 });
-    // The nose's plates: a long trough at its foot, a stepped plate at each side over it.
-    plate.fill(oct(12, 4, 30, 8, 1), { level: 1 });
-    plate.fill(rect(14, 5, 28, 7), { raise: -1.2 });
-    both(path(23, 10, 'r5 ur1 r4 u2 ul1 l3 u1 l5 dl1'), { level: 1 });
+    // The nose's plates, as the card shows them: a wide trough sunk at its foot, a ledge over it; over the window a long six-sided bar
+    // and a short one.
+    plate.fill(rect(11, 1, 31, 4), { level: -1.2 });
+    plate.fill(oct(10, 4, 32, 6, 1), { level: 0.6 });
+    plate.fill(path(15, 31, 'r12 ur1 ul1 l12 dl1'), { level: 0.8 });
+    plate.fill(path(18, 34, 'r6 ur1 l8'), { level: 0.8 });
     // The window, and its frame round it.
     const window: P2[] = [...WINDOW.map(([d, j]): P2 => [MID + d, j]), ...WINDOW.slice(1, -1).reverse().map(([d, j]): P2 => [MID - d, j])];
     plate.fill(grown(window, 1, 2), { level: 2, mat: MAT.bezel, tone: 1 });
     plate.fill(window, { gone: true });
+    // The lines carved under the window, not the same on both sides: stepped ones that lock into one another.
+    for (const [i, j, moves] of [
+      [7, 11, 'd2 r7 dr1 r6'],
+      [25, 10, 'dr1 r2 ur1 r5 dr2'],
+      [11, 6, 'ur1 r8 dr1 r7 ur1 r4'],
+    ] as const)
+      plate.carve(trail(i, j, moves));
     plate.emit(solid, glass);
     // Its other side, the cabin's front wall.
     plate.back(solid, plate.sill, COLOURS[MAT.cabin]!, MAT.cabin, cabin);
   }
-  // The lip under it, the nose's thin end.
-  solid.box([-halfAt(LIP), 0, FRONT - 0.2], [halfAt(LIP), LIP, FRONT + 0.012], mul(HULL, 0.98), MAT.hull);
+  // The chin under the lip: the tube's own section cut by the chin's plane, one flat face.
+  {
+    const at = (x: number, y: number): V3 => [x, y, cutAt(y)];
+    const right: V3[] = [];
+    for (let i = ARC0 + 1; r.at[i]![1] < LIP; i++) right.push(at(r.at[i]![0], r.at[i]![1]));
+    const face = [at(-KEEL_HALF, 0), at(KEEL_HALF, 0), ...right, at(halfAt(LIP), LIP), at(-halfAt(LIP), LIP), ...right.map(([x, y, z]): V3 => [-x, y, z]).reverse()];
+    solid.flat(face, under, mul(HULL, 0.9), MAT.hull);
+  }
 
   // --- The rear: one face leaning back, a little way in under the skin's edge; the hatch in its middle, a plate at each side.
   {
@@ -716,8 +789,8 @@ export function makeJumper(): Jumper {
       solid.flat([at(c, 0), at(c + 1, 0), at(c + 1, -SKIN), at(c, -SKIN)], REAR_OUT, mul(HULL, 1.02), MAT.hull, { clip: [nose] });
       solid.flat([at(c, -SKIN), at(c + 1, -SKIN), at(c + 1, -SKIN, deep), at(c, -SKIN, deep)], [-r.face[c]![0], -r.face[c]![1], 0], mul(HULL, 0.78), MAT.hull);
     }
-    const [NI, NJ, MID] = [42, 34, 21];
-    const row = Math.hypot(TALL, REAR_RUN) / 33;
+    const [NI, NJ, MID] = [42, 36, 21];
+    const row = Math.hypot(TALL, REAR_RUN) / 35;
     const origin = add(REAR_FOOT, mul(REAR_OUT, -INSET));
     const wall = new Sheet(NI, NJ, false, (i, j) => add(origin, [(i - MID) * CELL, REAR_UP[1] * j * row, REAR_UP[2] * j * row]), () => REAR_OUT, () => REAR_OUT, () => [CELL, row]);
     for (let c = 0; c < NU; c++) wall.clip.push({ n: [r.face[c]![0], r.face[c]![1], 0], d: r.face[c]![0] * r.at[c]![0] + r.face[c]![1] * r.at[c]![1] - SKIN + 0.002 });
@@ -728,12 +801,12 @@ export function makeJumper(): Jumper {
     };
     wall.fill(rect(0, 0, NI, NJ), { id: 6, tone: 0.99 });
     // The hatch: 1.3 m wide, nearly to the roof, a tab at each side of its head; a border round a sunk panel, a tall plate on it.
-    wall.fill(path(14, 2, 'r14 u22 ul1 l1 u2 l4 d1 l2 u1 l4 d2 l1 dl1'), { level: 1 });
-    wall.fill(oct(16, 4, 26, 23, 1), { raise: -0.7 });
-    wall.fill(path(18, 6, 'r6 u11 ul2 l2 dl2'), { raise: 0.7 });
-    wall.fill(rect(20, 8, 22, 15), { raise: -0.5 });
-    both(path(31, 4, 'r5 ur1 u8 ul2 l4'), { level: 1 });
-    wall.fill(path(19, 29, 'r4 ur1 ul1 l4 dl1'), { level: 1 });
+    wall.fill(path(14, 2, 'r14 u24 ul1 l1 u2 l4 d1 l2 u1 l4 d2 l1 dl1'), { level: 1 });
+    wall.fill(oct(16, 4, 26, 25, 1), { raise: -0.7 });
+    wall.fill(path(18, 6, 'r6 u12 ul2 l2 dl2'), { raise: 0.7 });
+    wall.fill(rect(20, 8, 22, 16), { raise: -0.5 });
+    both(path(30, 4, 'r5 ur1 u9 ul2 l4'), { level: 1 });
+    wall.fill(path(19, 31, 'r4 ur1 ul1 l4 dl1'), { level: 1 });
     wall.emit(solid, glass);
   }
 
@@ -743,12 +816,12 @@ export function makeJumper(): Jumper {
     const [z0, z1] = [REAR, FRONT + 0.3];
     // (Its rear wall is the hatch's other side.)
     const aft: Plane = { n: REAR_OUT, d: rear.d - INSET - 0.08 };
-    const clip = [...cabin, inner, aft];
+    const clip = [...cabin, inner, chinIn, aft];
     const look = (i: number) => (i === ARC0 ? r.face[ARC0]! : i === ARC1 ? r.face[ARC1 - 1]! : r.looks[i]!);
     const shell = (i: number, more: number, z: number): Corner => ({ p: [r.at[i]![0] - (WALL_IN + more) * look(i)[0], r.at[i]![1] - (WALL_IN + more) * look(i)[1], z], n: [-look(i)[0], -look(i)[1], 0], l: FAR });
     for (let c = ARC0; c < ARC1; c++) solid.poly([shell(c, 0, z0), shell(c + 1, 0, z0), shell(c + 1, 0, z1), shell(c, 0, z1)], mul(CABIN, 0.96), MAT.cabin, { clip });
     // Ribs round its walls and roof.
-    for (const z of [-3, -2, -1, 0.9, 1.9]) {
+    for (const z of [-2.6, -1.7, -0.8, 1, 2]) {
       const [deep, broad] = [0.07, 0.14];
       for (let c = ARC0; c < ARC1; c++) {
         solid.poly([shell(c, deep, z), shell(c + 1, deep, z), shell(c + 1, deep, z + broad), shell(c, deep, z + broad)], mul(CABIN, 0.8), MAT.cabin, { clip });
@@ -759,19 +832,19 @@ export function makeJumper(): Jumper {
     const within = (x: number, y: number): V3 => [x, y, rearAt(y) + (INSET + 0.08) / -REAR_OUT[2]];
     solid.flat([within(-HALF, 0), within(HALF, 0), within(HALF, TALL), within(-HALF, TALL)], mul(REAR_OUT, -1), mul(CABIN, 0.9), MAT.cabin, { clip: cabin });
     // The wall behind the seats, a doorway in its middle.
-    const [door, lintel, behind] = [0.52, 2, -0.1];
+    const [door, lintel, behind] = [0.52, 2.2, 0.1];
     for (const [x0, x1, y0] of [[-HALF, -door, FLOOR], [door, HALF, FLOOR], [-door, door, lintel]] as const)
       for (const [z, n] of [[behind + 0.05, [0, 0, 1]], [behind - 0.05, [0, 0, -1]]] as const) solid.flat([[x0, y0, z], [x1, y0, z], [x1, TALL, z], [x0, TALL, z]], [...n] as V3, mul(CABIN, 0.92), MAT.cabin, { clip: cabin });
     for (const x of [-door, door]) solid.flat([[x, FLOOR, behind - 0.05], [x, FLOOR, behind + 0.05], [x, lintel, behind + 0.05], [x, lintel, behind - 0.05]], [-Math.sign(x), 0, 0], mul(CABIN, 0.8), MAT.cabin);
     solid.flat([[-door, lintel, behind - 0.05], [door, lintel, behind - 0.05], [door, lintel, behind + 0.05], [-door, lintel, behind + 0.05]], [0, -1, 0], mul(CABIN, 0.8), MAT.cabin);
     // Benches along the walls aft.
     for (const x of [-1, 1]) {
-      solid.box([x * 0.98 - 0.2, FLOOR, REAR + REAR_RUN + 0.6], [x * 0.98 + 0.2, FLOOR + 0.42, behind - 0.3], COLOURS[MAT.seat]!, MAT.seat);
-      solid.box([x * 1.24 - 0.07, FLOOR + 0.42, REAR + REAR_RUN + 0.6], [x * 1.24 + 0.07, FLOOR + 0.95, behind - 0.3], mul(COLOURS[MAT.seat]!, 1.15), MAT.seat);
+      solid.box([x * 1.02 - 0.2, FLOOR, REAR + REAR_RUN + 0.6], [x * 1.02 + 0.2, FLOOR + 0.42, behind - 0.3], COLOURS[MAT.seat]!, MAT.seat);
+      solid.box([x * 1.28 - 0.07, FLOOR + 0.42, REAR + REAR_RUN + 0.6], [x * 1.28 + 0.07, FLOOR + 0.95, behind - 0.3], mul(COLOURS[MAT.seat]!, 1.15), MAT.seat);
     }
     // Four seats, two and two: a foot, a cushion, arms, a tall back leaning, its broad shoulders, a headrest.
     const SEAT = COLOURS[MAT.seat]!;
-    for (const [x, z] of [[-0.55, 1.55], [0.55, 1.55], [-0.55, 0.65], [0.55, 0.65]] as const) {
+    for (const [x, z] of [[-0.55, 1.7], [0.55, 1.7], [-0.55, 0.8], [0.55, 0.8]] as const) {
       const lean = 0.2;
       const tilt = (p: V3): V3 => {
         const [y, d] = [p[1] - (FLOOR + 0.48), p[2] - (z - 0.24)];
@@ -787,15 +860,15 @@ export function makeJumper(): Jumper {
     // The console under the glass, its desk sloping to the pilots, a stand between them; its lit panels.
     const LAMP = COLOURS[MAT.lamp]!;
     // (It runs forward under the glass to the nose's own wall, which cuts it.)
-    const [d0, d1] = [1.85, 3.9];
+    const [d0, d1] = [2.1, 3.8];
     const desk = (p: V3): V3 => [p[0], p[1] + (p[1] > FLOOR + 0.5 ? (p[2] - d0) * 0.1 : 0), p[2]];
-    solid.box([-1.4, FLOOR, d0], [1.4, FLOOR + 0.82, d1], mul(CABIN, 0.7), MAT.cabin, desk, '', [inner]);
+    solid.box([-1.4, FLOOR, d0], [1.4, FLOOR + 0.82, d1], mul(CABIN, 0.7), MAT.cabin, desk, '', [inner, chinIn]);
     solid.box([-0.17, FLOOR, d0 - 0.75], [0.17, FLOOR + 0.5, d0 + 0.05], mul(CABIN, 0.5), MAT.cabin);
     for (const [x0, x1] of [[-1.2, -0.45], [0.45, 1.2]] as const) solid.flat([desk([x0, FLOOR + 0.83, d0 + 0.1]), desk([x1, FLOOR + 0.83, d0 + 0.1]), desk([x1, FLOOR + 0.83, d0 + 0.75]), desk([x0, FLOOR + 0.83, d0 + 0.75])], unit([0, 1, -0.1]), LAMP, MAT.lamp);
     solid.flat([desk([-0.28, FLOOR + 0.83, d0 + 0.08]), desk([0.28, FLOOR + 0.83, d0 + 0.08]), desk([0, FLOOR + 0.83, d0 + 0.7])], unit([0, 1, -0.1]), LAMP, MAT.lamp);
     solid.flat([[-0.12, FLOOR + 0.505, d0 - 0.66], [0.12, FLOOR + 0.505, d0 - 0.66], [0.12, FLOOR + 0.505, d0 - 0.05], [-0.12, FLOOR + 0.505, d0 - 0.05]], [0, 1, 0], mul(LAMP, 0.8), MAT.lamp);
     // The lamps overhead, fore and aft.
-    for (const [x, za, zb] of [[-0.5, 0.6, 1.3], [0.5, 0.6, 1.3], [-0.5, -2.6, -1.4], [0.5, -2.6, -1.4]] as const) {
+    for (const [x, za, zb] of [[-0.5, 0.9, 1.6], [0.5, 0.9, 1.6], [-0.5, -2.2, -0.9], [0.5, -2.2, -0.9]] as const) {
       const y = TALL - WALL_IN - 0.2;
       solid.box([x - 0.12, y, za], [x + 0.12, y + 0.06, zb], mul(CABIN, 0.7), MAT.cabin, undefined, '+y');
       solid.flat([[x - 0.09, y - 0.004, za + 0.04], [x + 0.09, y - 0.004, za + 0.04], [x + 0.09, y - 0.004, zb - 0.04], [x - 0.09, y - 0.004, zb - 0.04]], [0, -1, 0], LAMP, MAT.lamp);

@@ -2,7 +2,7 @@
 // outlines its plates are drawn with.
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
-import { CORNERS, JUMPER, LAMPS, MAT, STRIDE, WALL, WINDSHIELD, grown, halfAt, makeJumper, path, sideLattice, trail } from '../src/tuner/ships/jumper.ts';
+import { CORNERS, JUMPER, LAMPS, MAT, STRIDE, WALL, WINDSHIELD, grown, halfAt, makeJumper, path, sideLattice, stepped, trail } from '../src/tuner/ships/jumper.ts';
 
 const jumper = makeJumper();
 const corners = (data: Float32Array) => Array.from({ length: data.length / STRIDE }, (_, k) => data.subarray(k * STRIDE, (k + 1) * STRIDE));
@@ -17,9 +17,10 @@ describe('the puddle jumper', () => {
         hi[k] = Math.max(hi[k]!, c[k]!);
       }
     expect(lo[1]).toBeGreaterThanOrEqual(-1e-6);
-    expect(hi[1]!).toBeGreaterThan(JUMPER.tall - 0.01);
+    // (Its size is over its plates, 4 cm proud: none on the roof's very middle.)
+    expect(hi[1]!).toBeGreaterThan(JUMPER.tall - 0.05);
     expect(hi[1]!).toBeLessThan(JUMPER.tall + 0.15);
-    expect(hi[0]! - lo[0]!).toBeGreaterThan(JUMPER.wide - 0.01);
+    expect(hi[0]! - lo[0]!).toBeGreaterThan(JUMPER.wide - 0.05);
     expect(hi[0]! - lo[0]!).toBeLessThan(JUMPER.wide + 0.2);
     expect(hi[2]! - lo[2]!).toBeGreaterThan(JUMPER.long - 0.01);
     expect(hi[2]! - lo[2]!).toBeLessThan(JUMPER.long + 0.15);
@@ -34,18 +35,14 @@ describe('the puddle jumper', () => {
     expect(far).toBeLessThan(HORIZON_RADIUS - 0.5);
   });
 
-  it('is an oval tube, flat under: widest a little under half way up, 3.8 times as long as it is tall, its skin on its section all along', () => {
-    expect(JUMPER.long / JUMPER.tall).toBeCloseTo(3.8, 1);
-    expect(JUMPER.wide / JUMPER.tall).toBeCloseTo(1.46, 1);
-    expect(Math.abs(halfAt(1.22) - JUMPER.wide / 2)).toBeLessThan(0.05);
+  it("is a round tube, flat under, of the screen-used model's size: 8.6 m long, 3.6 m wide, 3 m tall", () => {
+    expect(JUMPER).toEqual({ long: 8.6, wide: 3.6, tall: 3 });
+    // (Under its plates, which stand 4 cm proud: a circle as wide as the ship, its middle 1.8 m under the roof, cut off at the ground.)
+    const r = JUMPER.wide / 2 - 0.04;
+    const axis = JUMPER.tall - 0.04 - r;
+    for (const y of [0, 0.4, 0.9, axis, 1.8, 2.4, 2.9]) expect(halfAt(y)).toBeCloseTo(Math.sqrt(r * r - (y - axis) ** 2), 6);
     expect(halfAt(JUMPER.tall)).toBe(0);
-    // (The Carter Addon Pack's model, read off its blueprint: how wide it is from its middle, so high.)
-    // Each within 7 cm of our outline, which lies a plate's thickness (4 cm) inside theirs.
-    for (const [y, half] of [[0, 1.34], [0.2, 1.55], [0.61, 1.8], [0.86, 1.87], [1.51, 1.82], [1.87, 1.61], [2.18, 1.31], [2.45, 0.81]] as const) {
-      let least = Infinity;
-      for (let at = Math.max(0, y - 0.1); at <= y + 0.1; at += 0.005) least = Math.min(least, Math.hypot(halfAt(at) - half, at - y));
-      expect(least).toBeLessThan(0.07);
-    }
+    expect(halfAt(0)).toBeGreaterThan(1.2);
     // The hull's own faces about its middle, over the bay sunk under it: each corner within a plate's or a groove's depth of its section.
     const outline: [number, number][] = [];
     for (let y = 0; y <= JUMPER.tall; y += 0.004) outline.push([halfAt(y), y]);
@@ -60,7 +57,7 @@ describe('the puddle jumper', () => {
     expect(seen).toBeGreaterThan(500);
   });
 
-  it('leans the same way at both ends: its roof reaches further back than its keel, its keel further forward than its roof', () => {
+  it('leans the same way at both ends: its roof reaches further back than its floor, its lip further forward than its roof; a chin under the lip', () => {
     const ends = (low: number, high: number) => {
       let [rear, front] = [Infinity, -Infinity];
       for (const c of corners(jumper.solid)) {
@@ -70,14 +67,16 @@ describe('the puddle jumper', () => {
       }
       return { rear, front };
     };
-    const [roof, keel] = [ends(JUMPER.tall - 0.3, 9), ends(0, 0.15)];
+    const [roof, lip, keel] = [ends(JUMPER.tall - 0.3, 9), ends(0.6, 0.7), ends(0, 0.15)];
     expect(roof.rear).toBeLessThan(keel.rear - 1);
-    expect(roof.front).toBeLessThan(keel.front - 2.5);
-    // (Its nose leans further than its rear: 41.5° and 59.4° from the ground, as on the blueprint.)
-    // (The foremost corner of each band is its lowest, the rearmost its highest: so far apart in height.)
+    expect(roof.front).toBeLessThan(lip.front - 2.3);
+    // (The lip is its foremost edge: the chin under it runs back to the ground.)
+    expect(lip.front).toBeGreaterThan(JUMPER.long / 2 - 0.05);
+    expect(keel.front).toBeLessThan(lip.front - 0.2);
+    // (The foremost corner of a band is its lowest, the rearmost its highest: so far apart in height. Some 39° at the nose, 65° at the rear.)
     const lean = (rise: number, run: number) => (Math.atan2(rise, run) * 180) / Math.PI;
-    expect(Math.abs(lean(JUMPER.tall - 0.3, keel.front - roof.front) - 41.5)).toBeLessThan(1.5);
-    expect(Math.abs(lean(JUMPER.tall - 0.15, keel.rear - roof.rear) - 59.4)).toBeLessThan(1.5);
+    expect(Math.abs(lean(JUMPER.tall - 0.3 - 0.62, lip.front - roof.front) - 38.9)).toBeLessThan(2);
+    expect(Math.abs(lean(JUMPER.tall - 0.15, keel.rear - roof.rear) - 64.7)).toBeLessThan(2);
   });
 
   it('is made of whole triangles, each corner with a way it faces and a material', () => {
@@ -124,6 +123,19 @@ describe("a plate's outline", () => {
     expect(trail(0, 0, 'r2 u2 l2 d2')).toHaveLength(5);
   });
 
+  it('is brought back to level, plumb and 45° steps when its corners have been moved: aslant first, then straight', () => {
+    expect(stepped([[0, 0], [5, 2], [5, 6]])).toEqual([[0, 0], [2, 2], [5, 2], [5, 6]]);
+    expect(stepped([[0, 0], [4, 0], [4, 0], [4, 3]])).toEqual([[0, 0], [4, 0], [4, 3]]);
+    // (Closed: its last corner joined to its first the same way, no corner twice.)
+    const ring = stepped([[0, 0], [6, 0], [7, 3], [0, 3]], true);
+    for (let k = 0; k < ring.length; k++) {
+      const [a, b] = [ring[k]!, ring[(k + 1) % ring.length]!];
+      const [dx, dy] = [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])];
+      expect(dx + dy).toBeGreaterThan(0);
+      expect(dx === 0 || dy === 0 || dx === dy).toBe(true);
+    }
+  });
+
   it("is laid on a lattice of cells some 9 cm a side, up each side from the bottom's corner to the roof's middle", () => {
     const l = sideLattice();
     expect(l.along * l.cell).toBeCloseTo(JUMPER.long, 6);
@@ -132,10 +144,7 @@ describe("a plate's outline", () => {
     for (let q = 1; q <= l.up; q++) expect(l.heights[q]!).toBeGreaterThan(l.heights[q - 1]!);
     expect(l.cell).toBeGreaterThan(0.08);
     expect(l.cell).toBeLessThan(0.1);
-    // (The six-sided plate and the belt behind it are where the blueprint and the owner's picture both have them: 1.2 to 2 m up.)
-    expect(l.heights[15]!).toBeCloseTo(1.24, 1);
-    expect(l.heights[20]!).toBeCloseTo(1.67, 1);
-    expect(l.heights[24]!).toBeCloseTo(1.96, 1);
+    expect(l.heights[l.up]!).toBeCloseTo(JUMPER.tall - 0.04, 2);
   });
 
   it('grows with every corner still on the lattice: straight edges by so many cells, slanted ones along it', () => {
