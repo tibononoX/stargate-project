@@ -526,7 +526,7 @@ export type Tree = { full: Float32Array; mid: Float32Array; bark: V3; crown: V3;
 export const VARIANTS = 3;
 type Broadleaf = Parameters<typeof witnessBroadleaf>[1];
 const OAK: Broadleaf = { trunk: 3.2, limbs: 4, reach: 3.9, rise: 3.2, r0: 0.5, bark: mul(BARK, 0.95), barkMat: M.oakBark, leafMat: M.oakLeaf, cols: [LEAF, LEAF2], clump: 2.2, leafLong: 0.42, cards: 440, flat: 0.72 };
-const BEECH: Broadleaf = { trunk: 4.6, limbs: 3, reach: 3.6, rise: 3.2, r0: 0.4, bark: [0.5, 0.49, 0.46], barkMat: M.beechBark, cols: [mul(LEAF, 1.12), LEAF], clump: 1.9, leafLong: 0.38, cards: 400, flat: 0.68 };
+const BEECH: Broadleaf = { trunk: 4.6, limbs: 3, reach: 3.6, rise: 3.2, r0: 0.4, bark: [0.5, 0.53, 0.58], barkMat: M.beechBark, cols: [mul(LEAF, 1.12), LEAF], clump: 1.9, leafLong: 0.38, cards: 400, flat: 0.68 };
 const BIRCH: Broadleaf = { trunk: 6.4, limbs: 3, reach: 2.3, rise: 3.2, r0: 0.22, bark: [0.88, 0.86, 0.8], barkMat: M.birch, leafMat: M.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF], clump: 1.35, leafLong: 0.27, cards: 320, flat: 0.95, weep: 0.35 };
 /** Each tree's shapes: the chosen one first, then its variants, each from a seed of its own and a build a little its own. */
 const SHAPES: Record<TreeName, readonly (() => Mesh)[]> = {

@@ -141,17 +141,19 @@ vec3 painted(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n, out
       col = mix(col, vec3(0.3, 0.42, 0.16), moss * 0.6);
     }
     if (mat == ${MAT.beech}) {
-      // Beech: smooth grey, mottled, lichen; dark eyes where branches were, a few wrinkles; greener on the shaded side; moss low down.
-      col *= 0.8 + 0.32 * fbm3(q * vec3(3.0, 3.0, 1.0)); col = mix(col, col * vec3(0.95, 1.0, 0.9) * 1.18, smoothstep(0.52, 0.7, fbm3(q * vec3(6.0, 6.0, 2.0) + 4.0)) * 0.7);
-      col *= 0.94 + 0.1 * vn3(q * vec3(25.0, 25.0, 1.5));
-      col = mix(col, vec3(0.7, 0.74, 0.6), smoothstep(0.66, 0.74, fbm3(q * vec3(9.0, 9.0, 3.0) + 11.0)) * 0.55);
+      // Beech: smooth, cool silver-grey; soft round patches a little lighter or darker, laid where they are on the wood, never streaked along it
+      // (streaks swirled at the forks: no marbling, the owner's); a few dark eyes where branches were; faint green algae on the shaded side; moss
+      // low down.
+      col *= 0.82 + 0.3 * fbm3(at * 1.4);
+      col = mix(col, col * 1.15 + vec3(0.02, 0.025, 0.03), smoothstep(0.56, 0.7, fbm3(at * 2.9 + 4.0)) * 0.6);
+      col = mix(col, col * vec3(0.74, 0.74, 0.74), smoothstep(0.6, 0.72, fbm3(at * 2.2 + 9.0)) * 0.55);
+      col *= 0.97 + 0.05 * vn3(at * 16.0);
       vec3 e = q * vec3(2.6, 2.6, 0.9); vec3 f = fract(e) - 0.5;
-      float eye = step(0.82, h3(floor(e))) * smoothstep(1.05, 0.75, length(f / vec3(0.32, 0.32, 0.06)));
-      col = mix(col, col * 0.42, eye * 0.85);
-      col *= 1.0 - 0.22 * smoothstep(0.93, 0.98, abs(sin(q.z * 48.0 + 2.5 * vn3(q * 6.0)))) * smoothstep(0.72, 0.88, vn3(q * vec3(4.0, 4.0, 1.0)));
-      float green = smoothstep(0.6, 0.8, fbm3(q * vec3(4.0, 4.0, 0.5) + 2.0)) * smoothstep(0.3, -0.4, dot(n0, sun));
-      col = mix(col, col * vec3(0.75, 0.95, 0.6), green * 0.6);
-      col = mix(col, vec3(0.32, 0.44, 0.18), smoothstep(1.2, 0.0, at.y) * smoothstep(0.5, 0.72, fbm3(q * vec3(6.0, 6.0, 2.0))) * 0.8);
+      float eye = step(0.84, h3(floor(e))) * smoothstep(1.05, 0.75, length(f / vec3(0.3, 0.3, 0.06)));
+      col = mix(col, col * 0.5, eye * 0.75);
+      float green = smoothstep(0.58, 0.76, fbm3(at * 1.8 + 2.0)) * smoothstep(0.3, -0.4, dot(n0, sun));
+      col = mix(col, col * vec3(0.88, 0.96, 0.86), green * 0.5);
+      col = mix(col, vec3(0.32, 0.44, 0.18), smoothstep(1.2, 0.0, at.y) * smoothstep(0.5, 0.72, fbm3(at * 4.0)) * 0.7);
     }
     if (mat == ${MAT.birch}) {
       // Birch: white, its dashes across, dark marks, black at the foot.
