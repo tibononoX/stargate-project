@@ -405,6 +405,7 @@ function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach
   const segs: Seg[] = [];
   const wood = o.barkMat;
   const top: V3 = [(r() - 0.5) * 0.4, o.trunk, (r() - 0.5) * 0.4];
+  const trunk = chainId;
   woody(segs, m, r, [0, -0.3, 0], top, o.r0, o.r0 * 0.72, o.bark, o.barkMat, 0.03);
   // (Its own stream, so the tree's shape stays as it was chosen.) Roots flaring into the ground; the forks closed by a knot of wood.
   const r2 = rng(seed + 1000);
@@ -418,6 +419,7 @@ function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach
       for (let k = 0; k < root.length - 1; k++) segs.push({ chain, a: root[k]!, b: root[k + 1]!, ra: o.r0 * (0.46 - 0.3 * k / 5), rb: o.r0 * (0.46 - 0.3 * (k + 1) / 5) });
     }
   const ends: [V3, number][] = [];
+  let highest = 0;
   const turn = r() * 6.28;
   for (let i = 0; i < o.limbs; i++) {
     const az = turn + (i / o.limbs) * 6.28 + (r() - 0.5) * 0.6;
@@ -425,6 +427,7 @@ function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach
     const from = mix([0, o.trunk * 0.7, 0], top, r());
     const mid = add(from, add(mul(out, o.reach * 0.55), [0, o.rise * (0.5 + 0.3 * r()), 0]));
     woody(segs, m, r, from, mid, o.r0 * 0.55, o.r0 * 0.32, o.bark, o.barkMat);
+    highest = Math.max(highest, from[1]);
     for (const s of [-1, 1]) {
       const way = rot(out, [0, 1, 0], s * (0.35 + 0.3 * r()));
       const end = add(mid, add(mul(way, o.reach * (0.45 + 0.2 * r())), [0, o.rise * (0.35 + 0.4 * r()) - (o.weep ?? 0) * 1.2, 0]));
@@ -432,6 +435,14 @@ function witnessBroadleaf(seed: number, o: { trunk: number; limbs: number; reach
       ends.push([end, o.clump * (0.85 + 0.3 * r())]);
     }
   }
+  // The trunk ends where its last limb leaves it: nothing of it stands up out of the fork (the owner's, 2026-12-10).
+  for (let i = segs.length - 1; i >= 0; i--) if (segs[i]!.chain === trunk && segs[i]!.a[1] >= highest) segs.splice(i, 1);
+  for (const s of segs)
+    if (s.chain === trunk && s.b[1] > highest) {
+      const t = (highest - s.a[1]) / (s.b[1] - s.a[1]);
+      s.b = mix(s.a, s.b, t);
+      s.rb = s.ra + (s.rb - s.ra) * t;
+    }
   // A tier above them, and one over the middle: a crown heaped up, never an umbrella.
   const hi = Math.max(...ends.map(([e]) => e[1]));
   const n0 = ends.length;
