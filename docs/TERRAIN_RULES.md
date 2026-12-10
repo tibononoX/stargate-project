@@ -23,10 +23,12 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 2. **Its geology** (section 2): its age and heat, its water, how its crust moves (plates or one lid), its crust, its heights; its volcanoes placed and
    counted (2.12).
 3. **What shapes the surface** (section 3): mountains, volcanoes, craters, water, ice, wind, each by its own rules; then mountain ranges' look
-   (3.8), the climates a world has lived through and what they left (3.9), rivers (3.10) and lakes (3.11) in depth.
+   (3.8), the climates a world has lived through and what they left (3.9), rivers (3.10) and lakes (3.11) in depth; mountains as one sees them
+   from the ground and the air (3.12).
 4. **Its climate over the whole globe** (section 4): sunlight by latitude and season, the air's belts, rain, winds, rain shadows; then the climate
    map worked out cell by cell from the spin, the air, the sea's currents and the land (4.7) and read into classes (4.8).
-5. **Its biomes, where each lies** (section 5), with the biomes and looks the game still lacks (section 6).
+5. **Its biomes, where each lies** (section 5), how they meet and mix, from the ground and from the air (5.4), with the biomes and looks the game
+   still lacks (section 6).
 6. **Its colours** (section 7), **its seeds** (section 8), **how the 3D game carries it** (section 9).
 
 Each rule says **what it says**, its **numbers** (with units), **from** what data, its **source** (listed at the end, [S1] and so on) and how it is
@@ -706,6 +708,119 @@ by seas rising and falling, by a sea that dried; the rules give each world a sho
   evaporation.
 - **Source**: [S43], [S44], [S47], [S50]. **Seeded**: by the map; each lake's shape by its place's hash (salt 2053).
 
+### 3.12 Mountains at the human scale: what one sees, and why
+
+The owner's request (2026-12-10): "Do researches about mountains and specifically what they look like, what shapes them and how we can improve
+their looks in smaller level of grandeur (starting to think about human perspective views and visuals now, the end result of why we built this
+whole thing)."
+
+Sections 2.7 and 3.8 make the ranges; this is what they must look like to someone standing in them or flying over them. Realism here is of
+**form and placement**, drawn in the game's own style (the owner's rules: flat, crisp, one coherent look, never photographic, never marbled): the
+right shapes in the right places, each in a few flat tones.
+
+#### Why generated mountains look false, and the rules against it
+
+1. **Noise is the same upside down; land is not.** Turn a noise field over and it is still a plausible noise field; turn real land over and it is
+   absurd: its ridges are sharp and branching, its valleys smooth, rounded or flat-floored (filled by rivers, ice and rubble), and they all drain
+   [S97]. Smooth noise also has no crests at all, and "ridged" noise only makes them everywhere alike [S97]. **Rule**: the heights come from water's
+   way (3.10) and ice's (below), never from noise alone; noise only adds detail within what they made, and differently on ridges (sharper) and in
+   valleys (smoother, filled).
+2. **A range is a skeleton of peaks, saddles and ridges.** Every peak is joined to a higher one through a saddle; how far a peak stands above its
+   saddle (its prominence) and how far it is from a higher one (its isolation) follow distributions that differ from range to range and that
+   viewers judge by, whether they know it or not; terrain made to match them was judged more plausible [S98]. **Rule**: the atlas (section 11)
+   measures each world's peaks' prominence and isolation against Earth's ranges of the same kind; the carving's uplift is adjusted until they agree.
+3. **Roughness is not the same everywhere.** Real land is smooth low down and rough high up, smooth where soil lies and rough where rock shows;
+   a single fractal everywhere ("mono-fractal") is one of the commonest tells of generated land [S97]. **Rule**: detail by height, slope and rock.
+4. **Slopes gather near a limit.** In a range rising fast, most hillsides stand near the steepest their material holds (some 30 to 35°: 3.7, 3.8,
+   [S28]); steeper only where rock stands as cliffs. A real range's slopes pile up just under that angle; noise spreads them evenly. **Rule**: the
+   amplification (below) wears every slope down to its material's angle, as a talus would; only rock steeper, and only where the rock allows (4).
+5. **Rock has a grain.** Layers, folds and cracks steer everything one sees close up [S99]:
+   - **Tilted layers** make lopsided ridges: a steep front where the soft layer under a hard one wears back, a gentle back along the hard layer
+     itself; a **cuesta** where the layers dip gently, a **hogback** where they dip over some 30 to 40°, **flatirons** where a hard layer's back
+     leans on a range's flank. Ridges then run along the layers' strike, valleys in the soft ones between [S99].
+   - **Flat layers** (sandstone, limestone, basalt flows) make **cliff bands**: the hard beds stand as cliffs at the same height all along a valley,
+     the soft ones as slopes of rubble between; seen as level lines across a whole mountainside (the Grand Canyon's steps).
+   - **Cracks** (joints) cut cliffs into faces, towers and pinnacles along their directions; granite splits into domes and rounded blocks.
+   - **Rule**: each province of the map has its beds' strike and dip (fold belts along their range, flat layers on plateaus and old seas' floors,
+     none in granite or lava fields), its hard and soft layers by its rock (2.10); the region (level 3) sets the land into steps where hard beds
+     outcrop, and turns ridges along the strike.
+
+#### A range as one comes closer
+
+- **50 to 150 km**: overlapping ridgelines, each farther one paler, lower in contrast and bluer (aerial perspective: the air scatters blue light
+  between the eye and the far slopes; it shows beyond about a kilometre, stronger in thick or hazy air) [S100]; the crest a sawtooth of peaks
+  spaced like its valleys; the snow line roughly level along the range, lower on its shaded side; clouds caught on its windward side (4.4).
+  The game's air already does this for the 2D ranges (`skyDecks.ts` `airThrough`, `among.ts`): the 3D view takes the same air.
+- **5 to 20 km**: the valleys and the spurs between them; the forest's upper edge a ragged line (below); the bare rock above it in bands and
+  gullies, a grey cone of scree at the foot of each gully; snow lingering in gullies, cirques and on the shaded faces; fans of rubble where side
+  valleys open onto the main one; moraines as long ridges along a glacier's old edges.
+- **0.5 to 2 km**: the shapes that name a mountain:
+  - **Glaciated**: **cirques** (armchair hollows, floors under 20°, headwalls steeper than 31 to 36°, often a lake), **arêtes** (knife-edge ridges
+    between two cirques), **horns** (where three or four cirques meet: a pyramid of three or four faces), **cols** (passes where two cirques cut
+    through the ridge between them) [S101]; U-shaped valleys with side valleys hanging over them and waterfalls from those; lakes behind moraines.
+  - **Couloirs**: steep gullies between rock ribs, holding snow [S101]; **cornices** overhanging the lee side of crests (below).
+  - **Scree and talus**: loose rubble under every cliff at some 31 to 36° [S101], gathered into cones whose tip is the gully above; big blocks roll
+    farthest, so a cone is fine at its top and bouldery at its foot (fall sorting).
+  - **Cold rubble that creeps**: **rock glaciers**, tongues and lobes of blocks with ice inside, furrowed and ridged across, ending in a steep
+    front; **ramparts** of debris at the foot of lasting snow patches; both on cold dry mountains above the trees [S102].
+- **At the foot**: boulders sized by what fell, lichen on the old ones (section 7), grass and alpine plants between, water running under the
+  scree and out at its foot.
+
+#### Mountains by their climate (each the same rock, a different look)
+
+| Climate (4.8) | What its mountains look like |
+|---|---|
+| Glaciated now or in its last ice age (3.9) | Cirques, arêtes, horns, U valleys, hanging valleys and waterfalls, lakes, moraines, bare polished rock |
+| Wet, never glaciated | V valleys, sharp branching ridges, everything under plants but the steepest, fresh landslide scars, waterfalls at knickpoints, cloud on the slopes |
+| Wet tropics | Knife-edge ridges, slopes fluted by gullies into steep green walls (Hawaii's pali), landslides, cloud forest |
+| Dry | Bare rock in coloured layers, sharp break at the range's foot onto gentle rock slopes and fans, few valleys but deep ones, inselbergs |
+| Cold and dry | Rubble everywhere, rock glaciers, frost-shattered crests, little snow but in hollows |
+| Volcanic | 2.12 |
+
+#### Snow on them
+
+- **Wind** moves it: lee slopes hold about twice the snow of the windward ones beside them, the ridge as a whole no more than flat ground; on lee
+  edges steeper than some 25°, **cornices** grow with each storm; windward crests are scoured bare [S103]. The wind's way is the map's (4.7,
+  pass 4) and the weather's (`windAt`).
+- **The sun**: shaded faces (pole-facing) keep snow longer and lower; in summer only patches stay, in hollows, gullies and couloirs.
+- **Avalanches** run down the steep slopes (some 30 to 45°) below cornices and couloirs, each in its own path: through a forest it leaves a
+  stripe of shrubs and grass from top to bottom, ending in a fan of debris. **Rule**: avalanche paths where such slopes hold snow above the trees;
+  each a stripe through the forest below.
+
+#### The side the sun is on
+
+- Slopes facing the equator get more sun: warmer, drier. In dry lands the slopes facing the pole are greener and wooded while those facing the
+  equator are grassy or bare; in cold lands the other way round (the sunny side greener, its trees higher) [S104]. The difference is seasonal in
+  most places (70 % of the catchments measured swap at some time of year) and fades in the driest (under some 400 mm) [S104].
+- **Rule**: each cell's sunlight on its own slope (4.7, pass 1, by slope and aspect), so its warmth and dryness (pass 3, pass 7), so its plants:
+  ranges in dry lands striped by their valleys' sides, forest on one side and grass on the other.
+
+#### Cold air in the valleys
+
+- On clear calm nights cold air drains down the slopes and pools in hollows and valley floors; frost comes there weeks earlier than on the hills,
+  and the plants are inverted: cold-loving trees in the bottoms, warmth-loving ones above [S105]. Morning fog lies in the same hollows
+  (`among.ts`'s valley fog).
+- **Rule**: a frost pocket where the ground is concave and closed (the flood of 3.10 finds them); its belt of plants shifted one step colder.
+
+#### Scale, from the ground
+
+- What tells the eye how big a mountain is: things of known size (trees, 10 to 40 m; boulders; the gate; people), the layers of aerial
+  perspective, and detail that thins with distance at the right rate. **Rule**: trees and rocks drawn at their real sizes at every distance (never
+  enlarged far off), the air's veil by the real distance, and the land's detail by the eye's distance (level 3, then 4), never a uniform texture.
+
+#### How the 3D map builds it (levels 3 and 4)
+
+1. **The skeleton**: from the carving (3.10), peaks, saddles and ridges; checked against Earth's prominence and isolation (rule 2).
+2. **Amplification** in a few passes, each once (section 9's rule: no long simulation): the fast approximations of thermal erosion (slopes down
+   to their material's angle, rubble to their feet), of river cutting and of deposition used at several scales by Schott and others [S106], and
+   glacial shaping where ice was (a U valley's cross-section, cirques at the heads on the shaded side above the old snow line) [S106].
+3. **The grain**: steps where hard beds outcrop, ridges along the strike, cliffs by the cracks (rule 5).
+4. **Features placed by rules** (salt 2056): cirques, horns, cols; talus cones under cliffs at gully mouths; fans where valleys open; moraines at
+   old glacier ends; rock glaciers on cold dry slopes; avalanche paths; snow by wind and sun; frost pockets.
+5. **Tests**: the slopes' histogram peaks just under their material's angle; every cell drains; the peaks' prominence and isolation like Earth's;
+   views from the ground and from the air checked by eye at each step (the owner's).
+- **Source**: [S97] to [S106], [S28], [S29], [S49]. **Seeded**: no draw; places by hash (salt 2056).
+
 ## 4. Climate over the whole globe
 
 ### 4.1 Sunlight by latitude and season
@@ -1008,6 +1123,96 @@ frond forest where jungle or warm forest would be (its giant fans on drier groun
 on thick-aired plains and savannas; spire reefs on warm shallow coasts and flats. The gate's alien biome is the one at its place; the others of the
 same world are its kin (the same pigments, `alienPigment`).
 
+### 5.4 Where biomes meet: transitions and mosaics, from the ground and from the air
+
+The owner's request (2026-12-10): "do extensive researches on how real life biomes connect to each other, how the transition between biomes happens
+and how can we make it look as real as it gets from a human point of view on the ground, and flying above."
+
+#### Two kinds of edge
+
+- **Gradual**, where the climate changes smoothly and nothing else decides: plants change one kind at a time, the trees thin out and shrink, the
+  ground's cover changes before the trees do. Such a transition is wide: the prairie-forest border of Minnesota some 100 km (a sigmoid across it);
+  the forest-tundra some 145 km on average in north-west Canada (tens to several hundred km, narrow on wet sea coasts); Eurasia's forest-steppe a
+  belt some 400 km wide over 9,000 km [S107], [S108], [S109].
+- **Sharp**, where something switches: a feedback (fire), water, a change of rock, a cliff, a frost pocket, the coast, a lava flow's edge. A
+  gallery forest along a river in a savanna ends in a few metres [S110]; savanna and forest at the same rain are two stable states held apart by
+  fire: tree cover is either low (under some 50 %) or high (over some 60 to 75 %), rarely between [S111].
+- **How wide**: a transition's width is how far one must go for the climate to change by what its plants tolerate: `width ≈ tolerance / the
+  climate's gradient`. Earth's warmth falls some 0.5 to 1 °C per 100 km poleward in the middle latitudes, so a tolerance of 1 °C makes a belt some 100 to
+  200 km wide (the forest-tundra's own); on a mountain, 6.5 °C a km of height makes the same 1 °C some 150 m of height, some 300 m of ground on a 30° slope;
+  the sagebrush-to-forest transition measured from 30 m to 43 km wide, narrower the steeper the land [S108]. **Rule**: never a fixed width: it
+  falls out of the gradient.
+
+#### Inside a transition: a mosaic, each patch where it does best
+
+The climate sets how much of each; the land decides where. Within a transition the two biomes interlock as patches, each holding the places that
+suit it best, the last of each surviving in its best refuges [S107]:
+
+- **Trees go first, and stay longest, in**: valleys and along water, hollows, the slopes facing the pole in a dry land (the equator in a cold one:
+  3.12), sheltered lee sides, deep soils. **Grass, shrubs or bare ground** hold the ridges, the sunny slopes of dry lands, the flat dry
+  interfluves, thin soils over rock, the burnt places, the frost pockets.
+- **Forest-steppe**: steppe on the plateaus and the sunny slopes, groves and forest on the shaded slopes and in the valleys [S109].
+- **Forest-tundra**: going north, the forest opens into lichen woodland (erect trees standing apart over a pale carpet of lichen), then into
+  tundra with tree islands and stunted, wind-cut trees (krummholz), the last trees along rivers and in sheltered places [S112].
+- **Savanna-forest**: where rain allows forest (over some 650 mm in Africa; below it the most tree cover a savanna can have grows in step with the
+  rain [S113]), fire decides: a mosaic of savanna and forest patches with sharp edges, the forest in fire's shadows (along rivers, on rocky
+  outcrops, on the wet side of hills).
+- **Dry lands going drier**: the plant cover breaks into patterns that the water itself arranges: first gaps, then labyrinths, then stripes along
+  the contours on gentle slopes ("tiger bush"), then spots 5 to 20 m across ("leopard bush"), then bare ground; bands some 10 to 50 m wide
+  [S114]. Seen from the air, the most striking transition of all.
+- **The mountain treeline**: over some 100 to 300 m of height the forest thins and shortens, breaks into tree islands, crouches into krummholz,
+  then gives way to alpine meadow [S115]. Its height is where the growing season's mean warmth is some 6.4 °C (worldwide, ± 0.7) [S115]; higher on
+  great mountain masses than on lone peaks (the "Massenerhebung" effect: by hundreds of metres) [S116]; lower down avalanche paths and in frost
+  pockets, higher up sheltered gullies. Its form is either **abrupt** (a wall of forest, often where something else cuts it: avalanches, rock,
+  grazing) or **diffuse** (thinning gradually, where the climate alone limits it), with or without islands and krummholz [S115].
+- **The coast**: zoned by the distance from the sea: the beach, bare; embryo dunes with a few grasses; the foredune's tall marram grass; the grey
+  dune, its cover closed by mosses and lichens; wet hollows between dunes (slacks) where the water table reaches the surface; scrub; forest [S117].
+  A salt marsh is zoned by height in the tide's range: bare mud, pioneer plants, the low marsh, the high marsh, reeds where fresh water comes in;
+  mangroves by the same rule on warm coasts.
+- **Water's edge inland**: by the water table's depth, within a metre or two of height: open water, floating plants, reeds, sedges, wet meadow or
+  wet woodland, then the dry land's own.
+- **Rivers through dry land**: a ribbon of trees and green along every river and wadi, its edge abrupt, its width the floodplain's (a few metres
+  along a wadi, kilometres along a great river) [S110]; seen from the air, the dry land's drainage drawn in green.
+- **Edges of forests** are built, not cut: tall herbs, then a mantle of shrubs, then trees whose branches reach the ground on the open side; the
+  forest's inside changes for some 30 to 240 m in from the edge (light, damp, its undergrowth) [S118].
+- **Disturbance** makes a mosaic of ages inside every biome: burns, windthrows, landslides, avalanche paths; their sizes heavy-tailed (many small,
+  a few huge) [S119]; a young stand lighter in colour, denser, lower; an old one darker, taller, gappy. **Rule**: each biome's own patches of
+  ages, their sizes heavy-tailed, their edges sharp, by hash (salt 2057).
+- **Cold air**: the frost pockets' inverted plants (3.12) [S105].
+
+#### What it looks like on the ground, and from the air
+
+- **On the ground** (metres to a kilometre): a transition is a mixture, not a line: plants of both sides side by side, one kind fading as another
+  takes over; trees thinning and shrinking towards their limit; the ground cover (grass to shrubs, needles to lichen) changing before the canopy;
+  patches of the other biome showing up where the land favours it (a grove in a shaded hollow, a meadow on a knoll). Lines appear only where
+  something sharp is: a riverbank, a burn's edge, a rock edge, the coast, a lava flow. Looking out from the ground, the mosaic is laid on the land
+  by its shape: forest filling the valleys and the shaded sides, grass on the ridges.
+- **From the air** (a few hundred metres to tens of km up): the mosaic's patterns: forest branching along the streams, a range's valleys striped
+  by their two sides, burns as irregular sharp-edged blobs of another tone, dryland bands and spots, the treeline and the snow line following the
+  contours raggedly, colour shifting slowly over hundreds of km.
+- **What never looks real**: a straight boundary; a smooth crossfade of two grounds (in a flat style, a band of in-between tones); a boundary along
+  a line of latitude; blobs of noise that ignore the land's shape; the same width everywhere; every plant of one biome stopping at once.
+
+#### How the map and the ground make it (levels 2 to 4)
+
+1. **How much of each, everywhere**: at every cell and sub-cell, each biome's suitability from its climate class (4.8) made soft: a sigmoid across
+   each threshold, its width the plants' tolerance (some 1 °C of warmth, some 15 % of rain), so widths follow the gradient by themselves.
+2. **Local conditions** shift it place by place: sunlight on the slope (aspect), wetness (the drained area and the slope: 3.10's flows), soil
+   depth (thin on steep ground and ridges, deep in hollows), frost pockets, wind exposure, snow (3.12), distance from the coast and the water table.
+3. **Choose**: at each spot, the most suitable biome; for pairs held apart by a feedback (savanna and forest by fire, also forest and bog,
+   grassland and shrubland in dry lands) the choice by a patch field instead (salt 2057): patches with heavy-tailed sizes and sharp edges,
+   their share following the climate, so the edge is sharp where nature's is.
+4. **Plants within it**: each plant's kind, size and density from the suitabilities at its spot: towards a limit fewer, smaller, clustered (tree
+   islands: a clustered placement, never a regular one); krummholz at the treeline; patterns where water arranges them (dry lands' bands and
+   spots by their wavelength, salt 2058).
+5. **The ground**: every spot one material (soil, grass, sand, rock, snow), switching in patches and tufts, never a blend of two.
+6. **Precomputed, not simulated**: a library of how each biome's plants spread under each condition, read at each spot (as EcoBrush and its kin
+   do [S120]), rather than growing a forest for years: section 9's rule. The Ecoclimates work shows the edges, the Foehn and the vegetation's
+   patterns such feedbacks make, a guide for the library's rules [S120].
+7. **Tests**: transitions' widths proportional to their gradients on the atlas; tree cover's histogram two-humped where fire rules; the coast's
+   zones in order; and the owner's eye, on the ground and flying, at each step.
+- **Source**: [S105], [S107] to [S120]. **Seeded**: no draw; places by hash (salts 2057, 2058).
+
 ## 6. Biomes and looks missing for a coherent world
 
 A whole planet needs places the game has no biome or look for. Proposed, as **looks of an existing biome** where the biome's plants and air fit, as
@@ -1090,7 +1295,8 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2030 | The gate's place among the fitting ones (section 0) |
 | 2041 | A giant's moon's orbital eccentricity, for its tides (in the code: calendar.ts `giantTides`) |
 | 2050 to 2055 | Salts of the places' hashes (below): ranges' ridges and valleys (2050), the climate's marks (2051), rivers' shapes (2052), lakes (2053), each volcano (2054), what goes round volcanoes (2055) |
-| 2040, 2042 to 2049, 2056 to 2099 | Kept for the rest |
+| 2056 to 2058 | Salts of the places' hashes: mountains' features (2056), plants' patches and disturbances (2057), dry lands' patterns (2058) |
+| 2040, 2042 to 2049, 2059 to 2099 | Kept for the rest |
 
 **What lies at a place** (a crater, a volcano, a dune field's ridges, a boulder) is never drawn in a running sequence, which streaming would make
 depend on where the player went first: it comes from a hash of the planet's seed, a salt and the place's cell (a cube-sphere's face, level, column and
@@ -1184,7 +1390,8 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
    where its conditions meet (decision 11): drowned coasts, terraces, old shorelines, loess, canyons, megafloods, inselbergs.
 10. **Colours** by rock, weathering and oxygen (section 7).
 11. **The region and the ground** (level 3, then GROUND_PLAN's phases), deltas, fans and meanders drawn, the missing looks' own art (section 6), one
-    biome at a time, never a downgrade.
+    biome at a time, never a downgrade; the mountains' human-scale shapes (3.12: amplification, the rock's grain, cirques, scree, avalanche paths,
+    snow by wind and sun) and the biomes' transitions and mosaics (5.4), checked on the ground and in flight.
 
 ## 12. Test worlds
 
@@ -1466,3 +1673,59 @@ on the atlas and in 3D:
 - [S96] The wear of composite volcanoes: D. O'Hara et al., Earth Surface Dynamics 12 (2024), https://esurf.copernicus.org/articles/12/709/2024/;
   USGS, https://www.usgs.gov/publications/long-term-erosion-dynamics-and-morphological-evolution-composite-volcanoes-insights; the Central Andes'
   rates, https://meetingorganizer.copernicus.org/EGU2009/EGU2009-10547-1.pdf.
+- [S97] E. Galin et al., "A review of digital terrain modeling", Computer Graphics Forum 38 (2019), https://diglib.eg.org/bitstreams/ad15163c-8e98-494b-abdd-324517936c25/download;
+  S. Rajasekaran et al., "PTRM: perceived terrain realism metric", ACM Transactions on Applied Perception (2022),
+  https://www.cs.purdue.edu/cgvlab/www/resources/papers/Rajasekaran-2022-TAP-Perceived_Terrain_Realism_Metric.pdf.
+- [S98] O. Argudo et al., "Orometry-based terrain analysis and synthesis", ACM Transactions on Graphics 38 (2019),
+  https://people.cs.uct.ac.za/~jgain/wp-content/papercite-data/pdf/argudo2019.pdf.
+- [S99] Rock structure and landforms: https://www.columbia.edu/~vjd1/structure_landforms_basic.htm; https://en.wikipedia.org/wiki/Cuesta;
+  https://en.wikipedia.org/wiki/Dip_slope; cliff failure by joints, https://link.springer.com/article/10.1007/s11852-022-00907-x.
+- [S100] Aerial perspective: Britannica, https://www.britannica.com/art/aerial-perspective; https://en.wikipedia.org/wiki/Aerial_perspective; R. O'Shea
+  et al. on contrast and blur as cues of depth (1994, 1997).
+- [S101] Alpine glacial landforms: https://geo.libretexts.org/Bookshelves/Geography_(Physical)/The_Physical_Environment_(Ritter)/19%3A_Glacial_Systems/19.04%3A_Landforms_of_Alpine_Glaciation;
+  I. Evans and N. Cox's definition of a cirque as given by I. Barr and M. Spagnolo (2015), https://e-space.mmu.ac.uk/619051/1/Barr%20and%20Spagnolo%20%25282015%2529%20(1).pdf;
+  https://en.wikipedia.org/wiki/Pyramidal_peak.
+- [S102] Rock glaciers and protalus ramparts: https://en.wikipedia.org/wiki/Rock_glacier; https://en.wikipedia.org/wiki/Protalus_rampart;
+  P. Shakesby et al. (1987), https://uio.no/studier/emner/matnat/geofag/nedlagte-emner/GEG2130/h09/Reading%20list/TalusrelatedLandformsRondaneShakesbyetal87.pdf.
+- [S103] P. Föhn and R. Meister, "Distribution of snow drifts on ridge slopes: measurements and theoretical approximations", Annals of Glaciology 4
+  (1983), https://www.cambridge.org/core/journals/annals-of-glaciology/article/distribution-of-snow-drifts-on-ridge-slopes-measurements-and-theoretical-approximations/36FCDF2DA3CEDD8A782ACC7E91B7727D.
+- [S104] N. Kumari et al., "The grass is not always greener on the other side: seasonal reversal of vegetation greenness in aspect-driven
+  semiarid ecosystems", GRL (2020), https://www.usgs.gov/publications/grass-not-always-greener-other-side-seasonal-reversal-vegetation-greenness-aspect;
+  aspect and climate, https://pmc.ncbi.nlm.nih.gov/articles/PMC7536199.
+- [S105] Cold-air pools: https://en.wikipedia.org/wiki/Cold-air_pool; H. J. Andrews Forest, https://andrewsforest.oregonstate.edu/node/21275;
+  inverted vegetation in frost hollows, https://www.uvm.edu/news/gund/scientists-discover-forests-may-resist-climate-change.
+- [S106] H. Schott et al., "Terrain amplification using multi-scale erosion", ACM Transactions on Graphics 43 (2024),
+  https://h-schott.github.io/publications/mserosion/publi_mserosion.html; G. Cordonnier et al., glacial erosion in terrain generation,
+  https://www.cs.purdue.edu/homes/bbenes/papers/Cordonnier23ToG.pdf.
+- [S107] Ecotones: https://en.wikipedia.org/wiki/Ecotone; D. Peters et al., "Integrating patch and boundary dynamics to understand and predict
+  biotic transitions at multiple scales", Landscape Ecology 21 (2006), https://www.unm.edu/%7Epockman/pubs/Peters_etal_LandEcol_06.pdf;
+  P. Risser, "The status of the science examining ecotones", BioScience 45 (1995).
+- [S108] The prairie-forest border's width (Minnesota), https://experts.umn.edu/en/publications/do-vegetation-boundaries-display-smooth-or-abrupt-spatial-transit/;
+  sagebrush steppe to forest, https://eco.confex.com/eco/2013/webprogram/Paper41717.html.
+- [S109] L. Erdős et al., "The edge of two worlds: a new review and synthesis on Eurasian forest-steppes", Applied Vegetation Science 21 (2018),
+  https://ui.adsabs.harvard.edu/abs/2018AppVS..21..345E/abstract; https://en.wikipedia.org/wiki/Forest_steppe.
+- [S110] Gallery forests: https://en.wikipedia.org/wiki/Gallery_forest.
+- [S111] A. C. Staver, S. Archibald and S. Levin, "The global extent and determinants of savanna and forest as alternative biome states",
+  Science 334 (2011), https://researchspace.csir.co.za/bitstream/handle/10204/4802/Staver_2011.pdf; M. Hirota et al., "Global resilience of
+  tropical forest and savanna to critical transitions", Science 334 (2011).
+- [S112] K. Timoney et al., "The subarctic forest-tundra: the structure of a biome in a changing climate", Arctic 45 (1992),
+  https://pubs.aina.ucalgary.ca/arctic/Arctic45-1-1.pdf; S. Payette et al., https://sfu.ca/~ianh/geog315/readings/Payette.pdf;
+  https://en.wikipedia.org/wiki/Treeline.
+- [S113] M. Sankaran et al., "Determinants of woody cover in African savannas", Nature 438 (2005), https://pubs.usgs.gov/publication/70027711.
+- [S114] M. Rietkerk et al., "Self-organized patchiness and catastrophic shifts in ecosystems", Science 305 (2004),
+  https://www.math.utah.edu/~golden/resources/sarah/08_2004_rietkerk.pdf; the patterns' sizes, https://sciences.ucf.edu/biology/d4lab/wp-content/uploads/sites/23/2024/08/Rietkerk-etal-2003.pdf.
+- [S115] C. Körner, "Alpine treelines" and the treeline's warmth, https://pmc.ncbi.nlm.nih.gov/articles/PMC3535059; C. Körner and J. Paulsen,
+  "A world-wide study of high altitude treeline temperatures", Journal of Biogeography 31 (2004); the treeline's forms,
+  https://www.utupub.fi/server/api/core/bitstreams/3a9c968a-fb4b-4fb1-a843-f7bd892f5859/content.
+- [S116] Altitudinal zonation and the Massenerhebung effect: https://en.wikipedia.org/wiki/Altitudinal_zonation; P. Grubb, Nature 229 (1971),
+  https://www.nature.com/articles/229044a0.pdf.
+- [S117] Coastal dunes' zones: M. Martínez and N. Psuty (eds.), Coastal Dunes; https://academic.oup.com/book/40639/chapter/348301446;
+  JNCC, https://sac.jncc.gov.uk/habitat/H2110.
+- [S118] Forest edges: J. Chen, J. Franklin and T. Spies on edge influence in Pacific Northwest forests,
+  https://andrewsforest.oregonstate.edu/sites/default/files/lter/pubs/pdf/pub2095.pdf; C. Meeussen et al., "Structural variation of forest edges
+  across Europe", Forest Ecology and Management (2020), https://flore.unifi.it/bitstream/2158/1184882/1/Meussen%20et%20al.%20FORECO%202020.pdf.
+- [S119] Fire sizes: https://lup.lub.lu.se/record/4410814; https://sites.ualberta.ca/~flanniga/publications/2009Characterization%20of%20wildfire%20regimes%20in%20Canadian%20boreal%20terrestrial%20ecosystems.pdf.
+- [S120] J. Gain et al., "EcoBrush: interactive control of visually consistent large-scale ecosystems", Computer Graphics Forum 36 (2017),
+  https://people.cs.uct.ac.za/~Jgain/wp-content/papercite-data/pdf/gain2017.pdf; G. Cordonnier et al., "Authoring landscapes by combining
+  ecosystem and terrain erosion simulation", ACM Transactions on Graphics 36 (2017), https://hal.archives-ouvertes.fr/hal-01518967/; W. Palubicki,
+  M. Makowski et al., "Ecoclimates: climate-response modeling of vegetation", ACM Transactions on Graphics (2022), https://history.siggraph.org/?p=117929.
