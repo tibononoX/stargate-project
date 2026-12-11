@@ -102,6 +102,7 @@ vec3 skyAlong(vec3 d) {
  */
 const VIEW_FS = `#version 300 es
 precision highp float;
+precision highp int;
 out vec4 o;
 uniform vec2 u_view;
 ${AIR_GLSL}
@@ -132,6 +133,7 @@ void main() {
  */
 const MANY_FS = `#version 300 es
 precision highp float;
+precision highp int;
 out vec4 o;
 ${AIR_GLSL}
 void main() {
@@ -241,6 +243,9 @@ out vec2 v_at;
 void main() { v_at = a_at; gl_Position = vec4(a_at, 0.99999, 1.0); }`;
 const FS = `#version 300 es
 precision highp float;
+// (Its integers too: a fragment shader's are mediump unless it says, which Vulkan on an NVIDIA card keeps to 16 bits, and the noise
+// of whole cells (globeGlsl.ts one3) hashed garbage there: the sky full of black dots, the Milky Way's, 2026-12-11.)
+precision highp int;
 in vec2 v_at;
 // The way through the window's middle, and how it changes to its sides.
 uniform mat3 u_way;

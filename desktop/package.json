@@ -12,6 +12,7 @@
     "dev": "electron . --dev",
     "probe": "electron . --probe",
     "probe:dev": "electron . --dev --probe",
+    "drive": "electron . --dev --drive --remote-debugging-port=9334",
     "pack": "electron-packager . \"Stargate 3D\" --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=^/out --no-asar",
     "pack:dev": "electron-packager . \"Stargate 3D Dev\" --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=^/out --no-asar"
   },

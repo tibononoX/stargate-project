@@ -24,7 +24,8 @@ const keyOf = (level: number, d: V3): TileKey => {
 };
 const at = unit([0.31, -0.62, 0.45]);
 
-describe("the 3D planet's levels of detail", () => {
+// (Its tests work out real levels: one to two seconds each alone, over 5 s with the whole suite on the processor, 2026-12-11.)
+describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
   it('keeps its first level as it was, and finer ones a quarter of the cells each', () => {
     expect(map.cells).toEqual(globeMap(env, SEED, system.planet, system.star.age, SIZE).cells);
     expect(LEVELS).toBe(4);
@@ -227,7 +228,6 @@ describe("the 3D planet's levels of detail", () => {
     expect(lod.version).toBe(version + 1);
   });
 
-  // (Its first level worked out in place: some 2 s alone, over 5 s with the whole suite on the processor, 2026-12-11.)
   it('works out its first level and its tiles in place where there is no worker', async () => {
     const client = new MapClient(SEED);
     const { map: first, placed: place } = await client.ready;
@@ -246,7 +246,7 @@ describe("the 3D planet's levels of detail", () => {
     await new Promise((done) => setTimeout(done, 20));
     expect([baked, client.card, cardsAside()]).toEqual([0, null, false]);
     client.close();
-  }, 20_000);
+  });
   it("asks for every tile within each level's reach, and takes new ones once its slots are all given", () => {
     const lod = new Lod(map, true, { reach: 120, slots: 30 });
     lod.follow(at, 0, 0);
