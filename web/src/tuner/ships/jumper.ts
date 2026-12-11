@@ -132,9 +132,14 @@ const WINDOW_DIP_HALF = 7;
 const WINDOW_SHOULDER = 57.5;
 const WINDOW_HEAD = 70.5;
 const WINDOW_ROUND = 3;
-/** Its frame all round it, m wide, standing so many levels forward of the face. */
+/**
+ * Its frame all round it, m wide, its front as high as the cut, standing over the face set back under it (a ring round the window, the
+ * owner's outlines on render 37), its outer side rounded down to the face over so much more, m.
+ */
 const BEZEL = 0.14;
-const BEZEL_LEVEL = 2;
+const FLANK = 0.07;
+/** Down its sides the rounded side is broader, filling the face out to the rim (render 37's cowl), so much more there, m. */
+const FLANK_SIDE = 0.12;
 /** Its outline, anticlockwise from the middle of its foot: m across from the middle, m up the face. */
 const WINDOW: readonly P2[] = (() => {
   const right: P2[] = [[0, WINDOW_FOOT - WINDOW_DIP], [WINDOW_DIP_HALF, WINDOW_FOOT - WINDOW_DIP], [WINDOW_DIP_HALF + WINDOW_DIP, WINDOW_FOOT], [WINDOW_HALF - 1, WINDOW_FOOT]];
@@ -158,9 +163,29 @@ export const WINDSHIELD = { origin: PLATE_ORIGIN, up: NOSE_UP, outline: WINDOW }
  */
 const SKIN_T = 0.135;
 const RIM_PROUD = 0.02;
-/** Over the top the rim stands further forward, a hood, from a row of the face up (the card's side view: the second step of its nose). */
-const HOOD = 65;
-const HOOD_PROUD = 0.09;
+/**
+ * The face, its window, frame and glass with it, lean back a little more than the cut: none behind it at the lip, so far behind it (m)
+ * at a row of the face, more over the window; the rim stands that much higher over it (the owner's outlines on render 37 and the print:
+ * a cowl round the window, the far side's rim two fins). Set back straight back, so the card's front view sees all of it where it was;
+ * the card's outline of the nose is the rim's crest, its views fit any depth of the face behind it.
+ */
+const RECESS = 0.15;
+const RECESS_ROW = 55;
+/**
+ * Over the top the rim stands further forward, a hood, from a row of the face up: the card's side view fits it best from the window's head,
+ * 0.2 m out (its nose's outline 0.0234 off, against 0.0265 at 0.09 m from row 65), render 37's cowl over the window, its end a hook.
+ */
+const HOOD = 70;
+const HOOD_PROUD = 0.2;
+/**
+ * Beside the window, from a row of the face (its foot) up to the hood, the rim stands so far forward: no more than below it, the card's
+ * outline of the nose 7% further off at 0.06 m, 14% at 0.1 m. Its inner part cut away from one row to another, down to the face, its outer
+ * part left (so much of it, a share of the skin): the rim's inner side, seen across the face, two fins (render 37 and the print).
+ */
+const COWL = 37;
+const COWL_PROUD = 0.02;
+const GAP: readonly [number, number] = [52, 56];
+const GAP_LEFT = 0.3;
 const STRIP = 0.22;
 const STRIP_PROUD = 0.18;
 const SHOULDER = 37;
@@ -725,15 +750,20 @@ export function makeJumper(): Jumper {
   // --- The nose's face, in the cut: a band round its edge; in it the windshield in its frame, and under that the nose's plates.
   const cabin: Plane[] = [{ n: [0, -1, 0], d: -FLOOR }];
   for (let c = ARC0; c < ARC1; c++) cabin.push({ n: [r.face[c]![0], r.face[c]![1], 0], d: r.face[c]![0] * r.at[c]![0] + r.face[c]![1] * r.at[c]![1] - WALL_IN });
-  const inner: Plane = { n: fore, d: nose.d - 0.09 };
+  // (The face leans back more than the cut: so much further back for each metre up it.)
+  const tilt = RECESS / (RECESS_ROW * PLATE_ROW * fore[2]);
+  const foreIn = unit([0, tilt - up[2], up[1]]);
+  const inner: Plane = { n: foreIn, d: dot(foreIn, PLATE_ORIGIN) - 0.09 };
   const chinIn: Plane = { n: under, d: chin.d - 0.09 };
   {
     const [NI, NJ, MID, db, origin] = [2 * PLATE_MID, PLATE_ROWS + 1, PLATE_MID, PLATE_ROW, PLATE_ORIGIN];
-    const plate = new Sheet(NI, NJ, false, (i, j) => add(origin, [(i - MID) * FACE_CELL, up[1] * j * db, up[2] * j * db]), () => fore, () => fore, () => [FACE_CELL, db]);
+    const plate = new Sheet(NI, NJ, false, (i, j) => add(origin, [(i - MID) * FACE_CELL, up[1] * j * db, (up[2] - tilt) * j * db]), () => fore, () => fore, () => [FACE_CELL, db]);
     plate.sill = -0.09 / STEP;
     plate.glass = -0.02 / STEP;
     /** A place on the face: so far across, so far up it, so far out of it. */
     const on = ([a, b]: P2, out = 0): V3 => add(origin, [a, up[1] * b + fore[1] * out, up[2] * b + fore[2] * out]);
+    /** The same place on the face itself, set back. */
+    const onF = (p: P2, out = 0): V3 => add(on(p, out), [0, 0, -tilt * p[1]]);
     /** Where a place on the tube's section (or within its skin) meets the face: across it, and up it. */
     const onFace = ([x, y]: P2): P2 => [x, (y - LIP) / up[1]];
     // Its outline, anticlockwise from its foot's right corner: the tube's own cut.
@@ -746,7 +776,10 @@ export function makeJumper(): Jumper {
       const n: V3 = [(b[1] - a[1]) / l, (-(b[0] - a[0]) / l) * up[1], (-(b[0] - a[0]) / l) * up[2]];
       return { n, d: dot(n, on(a)) };
     };
-    plate.clip = outline.map((a, k) => edgeOf(a, outline[(k + 1) % N]!));
+    plate.clip = outline.map((a, k) => {
+      const { n } = edgeOf(a, outline[(k + 1) % N]!);
+      return { n, d: dot(n, onF(a)) };
+    });
     // Its rim: the hull's skin where the cut shows it (`SKIN_T` thick, so the band is twice as wide over the window as at its sides, where the
     // cut crosses the skin aslant), standing forward of the face (the card; the owner: "extruded a little forward"). Each corner of the
     // outline and the skin's inner side under it; along the lip, a band as high as the skin is thick.
@@ -768,16 +801,27 @@ export function makeJumper(): Jumper {
     // (Closed along the lip: its two corners, and the band over it.)
     const ring_: [P2, P2][] = [[[halfAt(LIP), 0], lipIn(1)], ...pairs, [[-halfAt(LIP), 0], lipIn(-1)]];
     const rimSide = (a: P2, b: P2, n: V3, col: V3, from: number, to: number) => solid.flat([on(a, from), on(b, from), on(b, to), on(a, to)], n, col, MAT.hull);
-    const proudOf = (a: P2, b: P2) => ((a[1] + b[1]) / 2 >= HOOD * db ? HOOD_PROUD : RIM_PROUD);
+    const proudAt = (j: number) => (j >= HOOD ? HOOD_PROUD : j >= COWL ? COWL_PROUD : RIM_PROUD);
+    const proudOf = (a: P2, b: P2) => proudAt((a[1] + b[1]) / 2 / db);
+    const gapped = (a: P2, b: P2) => (a[1] + b[1]) / 2 / db > GAP[0] && (a[1] + b[1]) / 2 / db < GAP[1];
+    const left = (o: P2, n: P2): P2 => [o[0] + (n[0] - o[0]) * GAP_LEFT, o[1] + (n[1] - o[1]) * GAP_LEFT];
     for (let k = 0; k < ring_.length; k++) {
       const [[a, ai], [b, bi]] = [ring_[k]!, ring_[(k + 1) % ring_.length]!];
       // (Down the sides, the strips stand over it; along the lip, it runs on under their feet.)
       if (k !== ring_.length - 1 && Math.max(a[1], b[1]) <= SHOULDER * db + 1e-9) continue;
       // its outer side, its front, its inner side down to the face
       const proud = proudOf(a, b);
+      const cut = k !== ring_.length - 1 && gapped(a, b);
+      const [ai_, bi_] = cut ? [left(a, ai), left(b, bi)] : [ai, bi];
       rimSide(a, b, edgeOf(a, b).n, mul(HULL, 0.97), proud, -0.02);
-      solid.poly([{ p: on(a, proud), n: fore, l: [0, 500] }, { p: on(b, proud), n: fore, l: [0, 500] }, { p: on(bi, proud), n: fore, l: [SKIN_T, 500] }, { p: on(ai, proud), n: fore, l: [SKIN_T, 500] }], mul(HULL, 1.04), MAT.hull, { size: [SKIN_T, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
-      rimSide(ai, bi, edgeOf(bi, ai).n, mul(HULL, 0.82), proud, 0);
+      solid.poly([{ p: on(a, proud), n: fore, l: [0, 500] }, { p: on(b, proud), n: fore, l: [0, 500] }, { p: on(bi_, proud), n: fore, l: [SKIN_T, 500] }, { p: on(ai_, proud), n: fore, l: [SKIN_T, 500] }], mul(HULL, 1.04), MAT.hull, { size: [SKIN_T, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
+      solid.flat([on(ai_, proud), on(bi_, proud), onF(bi_), onF(ai_)], edgeOf(bi_, ai_).n, mul(HULL, cut ? 0.7 : 0.82), MAT.hull);
+      // (Where the gap begins or ends, the rim's end across its inner part, from its front down to the face.)
+      const following = ring_[(k + 2) % ring_.length]!;
+      if (k + 1 < ring_.length - 1 && gapped(b, following[0]) !== cut) {
+        const way = unit(sub(on(cut ? following[0] : a, 0), on(b, 0)));
+        solid.flat([on(left(b, bi), proud), on(bi, proud), onF(bi), onF(left(b, bi))], cut ? way : mul(way, -1), mul(HULL, 0.88), MAT.hull);
+      }
       // Where the hood begins, its end squared across the rim, facing down along it.
       const after = ring_[(k + 2) % ring_.length]!;
       const next = proudOf(b, after[0]);
@@ -801,16 +845,16 @@ export function makeJumper(): Jumper {
           const [[o0, n0], [o1, n1]] = [edge(ja, w), edge(jb, w)];
           solid.poly([{ p: on(o0, STRIP_PROUD), n: fore, l: [0, 500] }, { p: on(o1, STRIP_PROUD), n: fore, l: [0, 500] }, { p: on(n1, STRIP_PROUD), n: fore, l: [w, 500] }, { p: on(n0, STRIP_PROUD), n: fore, l: [w, 500] }], mul(HULL, 1.04), MAT.hull, { size: [w, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
           rimSide(o0, o1, (side > 0 ? edgeOf(o0, o1) : edgeOf(o1, o0)).n, mul(HULL, 0.97), STRIP_PROUD, -0.02);
-          rimSide(n0, n1, (side > 0 ? edgeOf(n1, n0) : edgeOf(n0, n1)).n, mul(HULL, 0.8), STRIP_PROUD, sunk);
+          solid.flat([on(n0, STRIP_PROUD), on(n1, STRIP_PROUD), onF(n1, sunk), onF(n0, sunk)], (side > 0 ? edgeOf(n1, n0) : edgeOf(n0, n1)).n, mul(HULL, 0.8), MAT.hull);
           // (Where the notch begins or ends, its end across it.)
           if (k + 2 < rows.length && wide((jb + rows[k + 2]!) / 2) !== w) {
             const [a, b] = [edge(jb, STRIP)[1], edge(jb, STRIP - NOTCH[2])[1]];
-            solid.flat([on(a, STRIP_PROUD), on(b, STRIP_PROUD), on(b, sunk), on(a, sunk)], w < STRIP ? up : mul(up, -1), mul(HULL, 0.9), MAT.hull);
+            solid.flat([on(a, STRIP_PROUD), on(b, STRIP_PROUD), onF(b, sunk), onF(a, sunk)], w < STRIP ? up : mul(up, -1), mul(HULL, 0.9), MAT.hull);
           }
         }
         const [[oa, na], [ob, nb]] = [edge(j0), edge(j1)];
-        solid.flat([on(oa, j0 === 0 ? RIM_PROUD : -0.02), on(na, j0 === 0 ? RIM_PROUD : sunk), on(na, STRIP_PROUD), on(oa, STRIP_PROUD)], mul(up, -1), mul(HULL, 0.85), MAT.hull);
-        solid.flat([on(ob, -0.02), on(nb, sunk), on(nb, STRIP_PROUD), on(ob, STRIP_PROUD)], up, mul(HULL, 0.95), MAT.hull);
+        solid.flat([on(oa, j0 === 0 ? RIM_PROUD : -0.02), j0 === 0 ? on(na, RIM_PROUD) : onF(na, sunk), on(na, STRIP_PROUD), on(oa, STRIP_PROUD)], mul(up, -1), mul(HULL, 0.85), MAT.hull);
+        solid.flat([on(ob, -0.02), onF(nb, sunk), on(nb, STRIP_PROUD), on(ob, STRIP_PROUD)], up, mul(HULL, 0.95), MAT.hull);
       }
     }
     plate.fill(rect(0, 0, NI, NJ), { id: 4, tone: 1.02 });
@@ -849,8 +893,8 @@ export function makeJumper(): Jumper {
     plate.fill(path(MID - 10, 77, 'dr1 r7 ur1 ul1 l7 dl1'), { level: 1 });
     plate.fill(path(MID - 6, 78, 'r13 ul2 l9 dl2'), { level: 0.6 });
     // The window: its frame and its glass their own, smooth (the lattice's steps would show on it), the face cut away under the frame.
-    /** An outline moved out by so much, m, each corner along the middle of its two edges' ways out. */
-    const moved = (poly: readonly P2[], by: number): P2[] =>
+    /** An outline moved out by so much, m (or by so much for the way a corner looks out), each corner along the middle of its two edges' ways out. */
+    const moved = (poly: readonly P2[], by: number | ((m: P2) => number)): P2[] =>
       poly.map((p, i) => {
         const [a, b] = [poly[(i + poly.length - 1) % poly.length]!, poly[(i + 1) % poly.length]!];
         const way = (q: P2, w: P2): P2 => {
@@ -860,27 +904,40 @@ export function makeJumper(): Jumper {
         const [n1, n2] = [way(a, p), way(p, b)];
         const l = Math.hypot(n1[0] + n2[0], n1[1] + n2[1]) || 1;
         const m: P2 = [(n1[0] + n2[0]) / l, (n1[1] + n2[1]) / l];
-        const k = by / Math.max(0.5, m[0] * n1[0] + m[1] * n1[1]);
+        const k = (typeof by === 'number' ? by : by(m)) / Math.max(0.5, m[0] * n1[0] + m[1] * n1[1]);
         return [p[0] + m[0] * k, p[1] + m[1] * k];
       });
     const hole = moved(WINDOW, BEZEL / 2);
     for (let cj = 0; cj < NJ; cj++)
       for (let ci = 0; ci < NI; ci++) if (inside(hole, (ci + 0.5 - MID) * FACE_CELL, (cj + 0.5) * db)) plate.fill(rect(ci, cj, ci + 1, cj + 1), { gone: true });
-    // Its frame: its front (glShip.ts sets its tiles in it), its outer side down to the face, its inner side down to the sill.
+    // Its frame: its front (glShip.ts sets its tiles in it), its outer side rounded down to the face (a quarter of an ellipse, in steps),
+    // its inner side down to the sill.
     const [rim, frame, n] = [moved(WINDOW, BEZEL), COLOURS[MAT.bezel]!, WINDOW.length];
-    const lift = BEZEL_LEVEL * STEP;
+    const round = [0, 1, 2, 3, 4].map((k) => (k / 4) * (Math.PI / 2));
+    /** On its rounded side, so far round (0 at its front, a right angle at the face): between the cut's level and the face's. */
+    const flankAt = (p: P2, a: number): V3 => mix(onF(p), on(p), Math.cos(a));
+    const flank = (m: P2) => FLANK + FLANK_SIDE * Math.max(0, Math.abs(m[0]) - 0.3) / 0.7;
+    const rings = round.map((a) => moved(WINDOW, (m: P2) => BEZEL + flank(m) * Math.sin(a)));
     for (let i = 0; i < n; i++) {
       const [g0, g1, o0, o1] = [WINDOW[i]!, WINDOW[(i + 1) % n]!, rim[i]!, rim[(i + 1) % n]!];
-      solid.poly([{ p: on(o0, lift), n: fore, l: [0, 500] }, { p: on(o1, lift), n: fore, l: [0, 500] }, { p: on(g1, lift), n: fore, l: [BEZEL, 500] }, { p: on(g0, lift), n: fore, l: [BEZEL, 500] }], frame, MAT.bezel, { size: [BEZEL, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
-      solid.flat([on(o0, lift), on(o1, lift), on(o1, 0), on(o0, 0)], edgeOf(o0, o1).n, mul(frame, 0.9), MAT.bezel);
-      solid.flat([on(g0, lift), on(g1, lift), on(g1, plate.sill * STEP), on(g0, plate.sill * STEP)], edgeOf(g1, g0).n, mul(frame, 0.75), MAT.bezel);
+      solid.poly([{ p: on(o0), n: fore, l: [0, 500] }, { p: on(o1), n: fore, l: [0, 500] }, { p: on(g1), n: fore, l: [BEZEL, 500] }, { p: on(g0), n: fore, l: [BEZEL, 500] }], frame, MAT.bezel, { size: [BEZEL, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
+      const out = edgeOf(o0, o1).n;
+      const wide = flank([out[0], Math.hypot(out[1], out[2]) * Math.sign(dot(out, up) || 1)]);
+      const tall = Math.max(0.02, tilt * ((o0[1] + o1[1]) / 2) * fore[2]);
+      const turned = (a: number) => unit(add(mul(out, Math.sin(a) / wide), mul(fore, Math.cos(a) / tall)));
+      for (let k = 0; k + 1 < round.length; k++) {
+        const [a, b] = [round[k]!, round[k + 1]!];
+        const [ra, rb] = [rings[k]!, rings[k + 1]!];
+        solid.poly([{ p: flankAt(ra[i]!, a), n: turned(a), l: FAR }, { p: flankAt(rb[i]!, b), n: turned(b), l: FAR }, { p: flankAt(rb[(i + 1) % n]!, b), n: turned(b), l: FAR }, { p: flankAt(ra[(i + 1) % n]!, a), n: turned(a), l: FAR }], mul(frame, 0.95), MAT.bezel, { facing: turned((a + b) / 2) });
+      }
+      solid.flat([on(g0), on(g1), onF(g1, plate.sill * STEP), onF(g0, plate.sill * STEP)], edgeOf(g1, g0).n, mul(frame, 0.75), MAT.bezel);
     }
     // Its glass, a little bigger than the opening (its edge under the frame): from its middle out, in two rings.
     plate.glass = null;
     const pane = moved(WINDOW, 0.04);
     const middle: P2 = [0, ((WINDOW_FOOT + WINDOW_HEAD) / 2) * db];
     const halfway = pane.map(([x, s]): P2 => [x / 2, (s + middle[1]) / 2]);
-    const pane_ = (p: P2): Corner => ({ p: on(p, -0.02), n: fore, l: FAR });
+    const pane_ = (p: P2): Corner => ({ p: onF(p, -0.02), n: fore, l: FAR });
     for (let i = 0; i < pane.length; i++) {
       const k = (i + 1) % pane.length;
       glass.poly([pane_(pane[i]!), pane_(pane[k]!), pane_(halfway[k]!), pane_(halfway[i]!)], COLOURS[MAT.glass]!, MAT.glass, { facing: fore });

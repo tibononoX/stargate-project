@@ -56,12 +56,20 @@ roof), a feature is placed by its neighbours: the brow's bars by the window's he
   the card, since the cut crosses the roof's skin aslant. Down each side, from the lip up to the window's foot, a **strip** stands forward
   of the face (the owner: "missing the forward extrusion visible on the reference"): 0.22 m wide, 0.18 m out, squared at its top, a joint
   across it low down and a notch in its inner side near its top, a channel 0.18 m wide sunk along its inside up to a little above it (the
-  card from the front and from above: its dark gap there). Above the strips the rim stands only 0.02 m out, then from as high as the
-  window's arch begins it stands 0.09 m out over the top, a hood: the card's side view shows the nose's outline in steps, the strips' ends
-  and the hood's, and these fit it.
+  card from the front and from above: its dark gap there). Above the strips the rim stands only 0.02 m out, then from the window's head
+  it stands 0.2 m out over the top, a hood: the card's side view shows the nose's outline in steps, the strips' ends and the hood's, and
+  these fit it best (0.0234 off, against 0.0265 with the hood 0.09 m out from a little lower); seen aslant it is render 37's cowl over
+  the window, its end a hook (the owner's outlines, 2026-12-11).
+- **The face lies back under the rim** (the owner's outlines on render 37 and the print: the rim a cowl round the window, its far side two
+  fins): it leans back a little more than the cut, none behind it at the lip, 0.15 m at the window's middle, more over the window, set
+  back straight back so that the card's front view sees its window and lines where they were (a set-back across the cut's own slope put
+  them 3 rows low). The card's outline of the nose is the rim's crest: its views fit the face so, a little better (0.0217). Seen across the
+  face, the far rim's inner side stands over it as two fins, parted where the rim's inner part is cut away down to the face (rows 52-56).
+  Beside the window the rim itself stands out no more: the card's outline is 7% further off at 0.06 m, 14% at 0.1 m.
 - **The windshield**, read off the card's front view and its views from above: 2.24 m wide, its sides upright, its foot straight across
   but dipping a little in its middle, its head one squarish arch from side to side (a superellipse), from 1.5 to 2.23 m up. Its outline is smooth, its frame (0.14 m, pale tiles set in it all round)
-  and its glass their own, not the lattice's, whose steps showed on it. Behind it the console the card shows through it: a broad desk,
+  and its glass their own, not the lattice's, whose steps showed on it. The frame's front is as high as the cut, a ring standing over the
+  face set back under it, its outer side rounded down to the face (0.07 m, 0.19 m down its sides). Behind it the console the card shows through it: a broad desk,
   lit left and right, a tall column in its middle; four seats, two and two.
 - **Its rear** leans the same way, 68°, a little way in under the skin's edge. The card's views fit any lean from some 1 m to 1.5 m as
   well (its rear view, its camera refitted: 0.0379 at 1.06 m, 0.0389 at 1.46 m; from the side the pod hides the rear's foot): the lean
@@ -113,7 +121,9 @@ All traced on the card's pictures laid flat on our lattice, unless said otherwis
 - **The belly**: the card's view from under, of its nose, is too small and dark to read; the print's belly is the maker's. Ours.
 - **Over each pod, behind the six-sided plate**: the card shows the pod's machinery there, the pod out: only the side's middle line runs
   through it. The details of the pod's face are too small on the card: its outline, band and one line only.
-- **The maker's model's windshield and nose** (a deeper dip, a notch at its head; a steeper nose): the card's kept.
+- **The maker's model's windshield and nose** (a deeper dip, a notch at its head; a steeper nose): the card's kept. Of the owner's
+  outlines on render 37, two the card's side view does not allow: a cowl standing out from the hull beside the window (7 to 14% further
+  off) and thinner strips low on the nose (0.12 m out instead of 0.18: 10% further off; 0.08 m: 32%).
 - **Where the face meets the roof**: the views disagree on it by up to 0.3 m (the side view and the nose's own camera put it further
   forward than ours, the whole view from above where ours is). Left as fitted.
 - The cabin is boxes; the steps inside the roof's slots, the lines low on the nose's sides beside the rim are not read.
