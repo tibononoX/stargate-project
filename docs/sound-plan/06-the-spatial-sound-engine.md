@@ -128,8 +128,24 @@ The owner: "add a wind sound, but not dynamic (we don't have 3d weather engine y
 - **Heard in what grows there** (hearing.ts `placeIn3d`): the soundscape's wind and plant beds as ever (score.ts), the wind theirs, steady
   (`change` none), the plants those of the land's cover under the ear (the 2D biome it is painted after, its season's look: `plantsOf`).
 - Measured on the meadow by the gate: 4.5 m/s at the ear, steady; the wind at -34 dB, the grass in it at -44.
-- Left as it was: the rest of the planet's sound is still the 2D world's (on the world tried, its salt flat's water lapping, -41 dB, on what
-  Play in 3D draws as a meadow); the weather picked still rains.
+- The weather picked still rains.
+
+## The planet's sound from the land round the ear (2026-12-11)
+
+The owner, asked whether the rest of the planet's sound should follow the 3D land too: "Yes, do it".
+
+- **What was wrong**: Play in 3D played the 2D world's own soundscape: on the world tried, its salt flat's water lapping on what is drawn as a
+  meadow, its life a salt flat's.
+- **Now** (lib/spatial/near.ts `worldNear`, hearing.ts `placeIn3d`): the planet's sound world (its air, its land, its sky), with the life,
+  plants, ground and what that ground does of the 2D sound world of the biome the cover under the ear is painted after, in its season's look
+  (`coverWorld`); the water a 2D scene stands by (a swamp's or bog's pools, a beach's surf) none; what the whole planet does (its aurora, its
+  tremors) the planet's. Under the sea, in a cave, in a room: as it was.
+- **The sea's surf from its shore** (hearing.ts `shoreNear`: where the land first goes under the sea's level, 16 ways out to 800 m, looked for
+  again each 15 m): as far as the shore is, a line of breakers' spreading (score.ts `shoreNear`: the square root of 40 m over the distance, the
+  2D game's beach at 40 m), from its side (`Feature` surf `far`, `side`). Not heard: the world tried has no sea within 6 km of its gate (its
+  sea 1 km under it); the surf's rules have tests.
+- Measured on the meadow by the gate: its wind, its grass, grasshoppers and bees, its birds singing; no water.
+- Not yet: lakes and rivers (water.ts: the land up close's own), each sound from where it is (the surf a line along the shore, a bird in its tree).
 
 ## Next, to build on it
 

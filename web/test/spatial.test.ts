@@ -1,7 +1,9 @@
 // The spatial sound engine's rules (lib/spatial/): the ways a sound takes to the ear, the land that answers, the air by height.
-import { ATMOSPHERE_PRESETS } from '@stargate/shared';
+import { ATMOSPHERE_PRESETS, deriveEnvironment, type Biome } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { BREEZE, aloft, airAt, breezeAt } from '../src/lib/spatial/air.ts';
+import { SURF_REACH, worldNear } from '../src/lib/spatial/near.ts';
+import { soundWorld } from '../src/lib/ambience/world.ts';
 import { RINGS, closedOf, echoesOf, enclosureOf, landHeard, lateOf, reverberant, surroundings } from '../src/lib/spatial/land.ts';
 import { REFERENCE, blocking, direct, groundOf, screened, towards, type Ear, type Heights } from '../src/lib/spatial/paths.ts';
 
@@ -162,5 +164,38 @@ describe('the air by height', () => {
     expect(aloft(0)).toBe(1);
     expect(aloft(30)).toBeCloseTo(0.5, 9);
     expect(aloft(500)).toBeLessThan(0.05);
+  });
+});
+
+describe('the planet heard from the land round the ear', () => {
+  const at = (biome: Biome, variant?: string) => soundWorld({ ...deriveEnvironment(4242), atmosphere: EARTH, biome, ...(variant ? { variant } : {}) } as never, 4242);
+  const ids = (w: ReturnType<typeof at>) => w.features.map((f) => (f.kind === 'texture' ? f.texture.id : f.kind));
+
+  it("takes the land's life, plants and ground, the planet's air and what the whole planet does, no water of a 2D scene's", () => {
+    const planet = at('saltflat', 'mirror');
+    const meadow = at('plains');
+    const near = worldNear(planet, meadow, null, 9);
+    expect(ids(planet)).toContain('lapping');
+    expect(ids(near)).not.toContain('lapping');
+    expect(near.life).toBe(meadow.life);
+    expect(near.cover).toBe(meadow.cover);
+    expect(near.ground).toBe(meadow.ground);
+    expect(near.air).toBe(planet.air);
+    expect(near.seed).toBe(planet.seed);
+    for (const kind of ['aurora', 'tremors'] as const) expect(ids(near).includes(kind)).toBe(ids(planet).includes(kind));
+    // A swamp's own pools and a beach's surf are its 2D scene's: none on the land round the ear.
+    expect(ids(worldNear(planet, at('swamp', 'mangrove'), null, 9))).not.toContain('lapping');
+    expect(ids(worldNear(planet, at('beach'), null, 9))).not.toContain('surf');
+  });
+
+  it('hears the sea where its shore is near, as far as it is, from its side; none farther', () => {
+    const near = worldNear(at('saltflat'), at('plains'), { far: 120, side: -0.7 }, 9);
+    expect(near.features.find((f) => f.kind === 'surf')).toMatchObject({ far: 120, side: -0.7, period: 9 });
+    expect(ids(worldNear(at('saltflat'), at('plains'), { far: SURF_REACH + 1, side: 0 }, 9))).not.toContain('surf');
+  });
+
+  it('leaves the sea, the caves and the gate room as they are', () => {
+    const sea = at('undersea', 'coral');
+    expect(worldNear(sea, at('plains'), null, 9)).toBe(sea);
   });
 });

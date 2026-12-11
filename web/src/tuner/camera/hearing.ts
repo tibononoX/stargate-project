@@ -12,10 +12,10 @@ import { coverGround, season, type Cover } from './cover.ts';
 import { planetPlace, type Place } from '../../lib/ambience/engine.ts';
 import { landHeard, type Answer } from '../../lib/spatial/land.ts';
 import { serverNow } from '../../lib/store.ts';
-import { plantsOf, soundWorld, speedOfSound, type Land, type SoundWorld } from '../../lib/ambience/world.ts';
-import type { Plant } from '../../lib/ambience/plants.ts';
+import { soundWorld, speedOfSound, type Land, type SoundWorld } from '../../lib/ambience/world.ts';
 import { aloft, airAt, breezeAt } from '../../lib/spatial/air.ts';
-import type { At, Heights } from '../../lib/spatial/paths.ts';
+import { towards, type At, type Heights } from '../../lib/spatial/paths.ts';
+import { worldNear } from '../../lib/spatial/near.ts';
 import type { Hearing } from '../../lib/spatial/scene.ts';
 import { origin, planetMade } from './globe.ts';
 import { CENTRE, DHD_AT } from './gateWorld.ts';
@@ -53,6 +53,34 @@ function windHere(x: number, z: number, over: number): { wind: number; cover: Co
   return { wind: breezeAt(over, cover ? ROUGH[cover] : 0.03, y - round), cover, south: TREE.south };
 }
 
+/** How far from the ear the sea's shore is looked for (m), in how many ways, how often again (once the ear has moved so far, m). */
+const SHORE = { reach: 800, ways: 16, steps: 14, again: 15 } as const;
+let shore: { x: number; z: number; found: { x: number; z: number; far: number } | null } | null = null;
+/**
+ * The nearest shore of the sea round a place of the chart, within `SHORE.reach` m: where the land first goes under the sea's level along each way out
+ * (none: no sea near, or none on the planet). Looked for again only as the ear moves on.
+ */
+function shoreNear(x: number, z: number): { x: number; z: number; far: number } | null {
+  if (!Number.isFinite(limits.sea)) return null;
+  if (shore && Math.hypot(x - shore.x, z - shore.z) < SHORE.again) return shore.found;
+  let found: { x: number; z: number; far: number } | null = null;
+  if (heightAt(x, z) < limits.sea) found = { x, z, far: 0 };
+  else
+    for (let w = 0; w < SHORE.ways; w++) {
+      const [dx, dz] = [Math.cos((2 * Math.PI * w) / SHORE.ways), Math.sin((2 * Math.PI * w) / SHORE.ways)];
+      for (let k = 0; k <= SHORE.steps; k++) {
+        const r = 10 * (SHORE.reach / 10) ** (k / SHORE.steps);
+        if (found && r >= found.far) break;
+        if (heightAt(x + dx * r, z + dz * r) < limits.sea) {
+          found = { x: x + dx * r, z: z + dz * r, far: r };
+          break;
+        }
+      }
+    }
+  shore = { x, z, found };
+  return found;
+}
+
 /** Where the DHD's keys are heard from: its panel, some 1.1 m over its foot. */
 const PANEL = 1.1;
 /** Where the character's steps and breath are heard from, over his feet (m): a little off the ground, which would hide them from the land's own bumps. */
@@ -62,7 +90,7 @@ const HEARD_OVER_FEET = 0.5;
  * The ear at the camera's eye (x, y, z in the chart, `yaw` as the camera's): the land, the air there, the gate and its DHD where they are, the
  * player's character where he stands (`me`, the chart's, or none); and how high over the ground the ear is (`over`), how high over the sea (`sea`).
  */
-export function hearingAt(eye: { x: number; y: number; z: number; yaw: number }, me: At | null = null): Hearing & { gate: At; dhd: At; me: At | null; over: number; sea: number; aloft: number; wind: number; cover: Cover | null; south: boolean } {
+export function hearingAt(eye: { x: number; y: number; z: number; yaw: number }, me: At | null = null): Hearing & { gate: At; dhd: At; me: At | null; over: number; sea: number; aloft: number; wind: number; cover: Cover | null; south: boolean; shore: { far: number; side: number } | null } {
   const { sound, speed } = soundOfWorld();
   const scale = Math.max(1, BODY.scaleHeight * 1000);
   const sea = eye.y - (planetMade()?.sea ?? 0);
@@ -85,8 +113,21 @@ export function hearingAt(eye: { x: number; y: number; z: number; yaw: number },
     sea,
     aloft: aloft(over),
     ...windHere(eye.x, eye.z, over),
+    shore: ((s) => s && { far: Math.hypot(s.far, over), side: ((t) => t[0] / (Math.hypot(t[0], t[2]) || 1))(towards({ x: eye.x, y: eye.y, z: eye.z, yaw: eye.yaw }, { x: s.x, y: eye.y, z: s.z })) })(shoreNear(eye.x, eye.z)),
   };
 }
+
+/** The planet's 2D sound world for a cover's biome in its season's look (its life, its ground, its plants, what its ground does), kept by its look. */
+const coverWorlds = new Map<string, SoundWorld>();
+function coverWorld(cover: Cover, south: boolean): SoundWorld {
+  const { biome, variant } = coverGround(cover, season.phase - 0.25 - LAG + (south ? 0.5 : 0));
+  const key = `${SEED} ${biome} ${variant ?? ''} ${ENV.atmosphere.pressure}`;
+  let world = coverWorlds.get(key);
+  if (!world) coverWorlds.set(key, (world = soundWorld({ ...ENV, biome, ...(variant ? { variant } : {}) }, SEED, false)));
+  return world;
+}
+/** The sea's swell's period on this planet (s): one, its waves' pace. */
+const SWELL = 9.5;
 
 /** The way the steady wind blows (radians, as the weather's): one, all day. */
 const BREEZE_WAY = 0.7;
@@ -97,10 +138,9 @@ const BREEZE_WAY = 0.7;
  * open, never the 2D game's ranges), what is on the ground as far as the ear is over it (`aloft`); and a steady wind (`windHere`: no weather moves
  * it, no gusts, only where the ear is), heard in what grows where the ear is (the land's cover there, as the 2D biome it is painted after has it).
  */
-export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: number; sea: number; aloft: number; wind: number; cover: Cover | null; south: boolean } | null, land: () => readonly Answer[]): Place {
+export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: number; sea: number; aloft: number; wind: number; cover: Cover | null; south: boolean; shore: { far: number; side: number } | null } | null, land: () => readonly Answer[]): Place {
   const base = planetPlace({ key, now: serverNow, env: ENV, seed: SEED, weather });
   let shared: { answers: readonly Answer[]; land: Land } | null = null;
-  let grows: { key: string; plants: Plant[] } | null = null;
   return {
     ...base,
     at(now) {
@@ -112,16 +152,13 @@ export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: 
       const answers = land();
       if (shared?.answers !== answers) shared = { answers, land: landHeard(answers) };
       const air = airAt(env.atmosphere, e.sea, scale);
-      // What grows where the ear is: the plants of the biome its cover is painted after, in its season's look.
-      if (e.cover) {
-        const { biome, variant } = coverGround(e.cover, season.phase - 0.25 - LAG + (e.south ? 0.5 : 0));
-        const key = `${biome}:${variant ?? ''}`;
-        if (grows?.key !== key) grows = { key, plants: plantsOf(biome, variant ?? world.variant, env.detail, SEED) };
-      }
+      // What lives, grows and lies where the ear is: the 2D sound world of the biome its cover is painted after, in its season's look; its water the
+      // land's own (the sea's shore near, as far as it is), what the whole planet does the gate's world's (lib/spatial/near.ts).
+      const near = e.cover ? worldNear(world, coverWorld(e.cover, e.south), e.shore, SWELL) : world;
       const s = e.wind;
       const steady = { wind: { mean: s, speed: s, gust: 0, direction: BREEZE_WAY }, windAhead: s, windPast: s, course: [s, s, s] as [number, number, number], change: { now: 0, soon: 0, upwind: 0, downwind: 0 } };
       return {
-        world: { ...world, air: { level: air.level, cutoff: air.cutoff, absorb: air.absorb }, land: shared.land, ...(grows ? { cover: { ...world.cover, plants: grows.plants } } : {}) },
+        world: { ...near, air: { level: air.level, cutoff: air.cutoff, absorb: air.absorb }, land: shared.land },
         env,
         conditions: { ...conditions, ...steady, aloft: e.aloft },
       };
