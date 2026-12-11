@@ -27,7 +27,8 @@ const COLOURS: Record<number, V3> = {
   [MAT.glass]: [0.1, 0.11, 0.08],
   [MAT.cabin]: [0.31, 0.3, 0.27],
   [MAT.lamp]: [1, 0.93, 0.62],
-  [MAT.seat]: [0.2, 0.19, 0.15],
+  // (The cockpit's seats are a light grey on the set's still through the windshield, 36.)
+  [MAT.seat]: [0.4, 0.4, 0.39],
   [MAT.engine]: [0.86, 0.94, 1],
   [MAT.belly]: [0.14, 0.15, 0.15],
   [MAT.beacon]: [1, 0.16, 0.1],
@@ -138,7 +139,7 @@ const GROOVES: readonly { line: readonly P2[]; wide: number }[] = [
   { line: [[0.1, 3.36], [0.72, 3.4]], wide: 0.05 },
 ];
 /** The hood: a band along the face's top from one place across to another, so deep down the face, standing out so far. */
-const HOOD = { from: -0.9, to: 1.05, deep: 0.26, out: 0.22 };
+const HOOD = { from: -0.9, to: 1.05, deep: 0.26, out: 0.22, slant: 0.18 };
 /** Down the starboard edge two fins, on the port edge two blocks: where up the face, how far in from the edge, how far they stand out. */
 const FINS: readonly { side: -1 | 1; v: readonly [number, number]; deep: number; out: number }[] = [
   { side: -1, v: [1.55, 2.25], deep: 0.09, out: 0.2 },
@@ -159,7 +160,7 @@ const SIDE_GROOVES: readonly (readonly P2[])[] = [
   [[2.2, 4.45], [2.7, 4.2]],
   [[1.2, 4.25], [1.45, 4.02]],
   [[3.2, 4.85], [4.05, 4.85]],
-  [[0.9, 4.6], [1.9, 4.6]],
+  [[0.95, 4.68], [1.19, 4.66], [1.74, 4.68], [1.95, 4.65]],
   [[0.6, 3.0], [3.3, 3.0]],
   [[0.6, 3.27], [2.1, 3.27], [2.3, 3.42]],
   [[4.6, 2.73], [5.45, 2.73], [5.75, 2.45], [7.1, 2.43], [7.3, 2.6]],
@@ -178,6 +179,12 @@ const SIDE_GROOVES: readonly (readonly P2[])[] = [
   [[3.28, 1.9], [2.56, 1.85]],
   [[8.49, 1.86], [7.67, 1.8]],
   [[6.45, 1.77], [5.48, 1.71], [5.42, 1.73]],
+  // (Found so on two of the three clearest stills of its sides at least: 63 and 51 from the port side, 61 from the starboard side.)
+  [[2.43, 3.21], [2.77, 3.2]],
+  [[4.79, 4.05], [5.5, 4.05]],
+  [[3.35, 2.14], [2.73, 2.12]],
+  [[1.19, 2.11], [0.85, 2.1]],
+  [[3.99, 2.05], [3.59, 2.05]],
 ];
 const SIDE_GROOVE = 0.065;
 /**
@@ -397,7 +404,9 @@ function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
   for (const g of GROOVES) solid.groove(surf, g.line, g.wide, -SUNK);
   // The hood: the rim's top, between its two ends, standing out.
   const over = (p: P2) => p[1] > outline.reduce((m, q) => Math.max(m, q[1]), 0) * 0.6 && p[0] >= HOOD.from && p[0] <= HOOD.to;
-  const hood: P2[] = [...outline.filter(over).sort((a, b) => b[0] - a[0]), ...inset(outline, HOOD.deep).filter(over).sort((a, b) => a[0] - b[0])];
+  // (Its ends cut aslant, as on the stills: its foot shorter than its top by so much each end.)
+  const foot = (p: P2) => over(p) && p[0] >= HOOD.from + HOOD.slant && p[0] <= HOOD.to - HOOD.slant;
+  const hood: P2[] = [...outline.filter(over).sort((a, b) => b[0] - a[0]), ...inset(outline, HOOD.deep).filter(foot).sort((a, b) => a[0] - b[0])];
   // (It carries the roof forward over the face: standing out straight ahead, not square to the face, which leans back.)
   const ahead: Surface = { at: (x, v, h) => add(surf.at(x, v, 0), [0, 0, h]), out: () => e.faceOut, bends: [] };
   solid.slab(ahead, hood, 0, HOOD.out, mul(HULL, 0.95), MAT.hull);
@@ -472,7 +481,37 @@ function sides(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
 const WALL_IN = 0.15;
 const FLOOR = 0.35;
 
-/** The cabin, seen through the windshield: its walls the skin's inside, its floor, the console under the glass, two seats behind it. */
+/**
+ * The cockpit's lit things and where they are, as the set's still through the windshield's opening shows them (36): the dialling keys
+ * in rows; small keys; six-sided panels down the walls, blue-violet and pale (aft of the console's front, m; up from the ground, m;
+ * across, m); the screens either side of the doorway; how far aft of the console's front the bulkhead stands, m.
+ */
+const KEYS: V3 = [0.95, 0.9, 0.82];
+const PANEL_BLUE: V3 = [0.42, 0.4, 1];
+const PANEL_PALE: V3 = [0.86, 0.85, 0.76];
+const SCREEN: V3 = [0.74, 0.77, 0.74];
+const STARBOARD_PANELS: readonly { aft: number; up: number; r: number; blue: boolean }[] = [
+  { aft: 0.75, up: 1.25, r: 0.13, blue: true },
+  { aft: 1.15, up: 1.3, r: 0.17, blue: false },
+  { aft: 1.6, up: 1.45, r: 0.16, blue: true },
+  { aft: 2.0, up: 1.35, r: 0.17, blue: false },
+  { aft: 1.9, up: 1.85, r: 0.1, blue: true },
+];
+const PORT_PANELS: readonly { aft: number; up: number; r: number; blue: boolean }[] = [
+  { aft: 0.8, up: 1.3, r: 0.15, blue: false },
+  { aft: 1.2, up: 1.25, r: 0.15, blue: true },
+  { aft: 1.6, up: 1.4, r: 0.17, blue: false },
+  { aft: 2.0, up: 1.45, r: 0.14, blue: true },
+  { aft: 1.85, up: 1.88, r: 0.1, blue: true },
+];
+const BULKHEAD = 2.3;
+
+/**
+ * The cabin, seen through the windshield: its walls the skin's inside, its floor; the cockpit as the set's still through the windshield's
+ * opening shows it (36): the console under the glass, two seats behind it, lit panels down its walls, a bulkhead behind them with a
+ * doorway and two screens. (Its ceiling's lights are left out: they are on the face's inside, which nothing outside can see through the
+ * glass.)
+ */
 function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }[]) {
   const e = ends(s);
   const IN = COLOURS[MAT.cabin]!;
@@ -500,7 +539,6 @@ function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
   const za = aft(FLOOR);
   const xf = Math.abs(pts[0]![0]);
   solid.flat([[-xf, FLOOR, za], [xf, FLOOR, za], [xf, FLOOR, zf], [-xf, FLOOR, zf]], [0, 1, 0], COLOURS[MAT.floor]!, MAT.floor);
-  // The console under the window, lit panels on it; two seats behind it.
   const box = (lo: V3, hi: V3, col: V3, mat: number) => {
     const c = (x: number, y: number, z: number): V3 => [x ? hi[0] : lo[0], y ? hi[1] : lo[1], z ? hi[2] : lo[2]];
     const faces: [V3[], V3][] = [
@@ -510,14 +548,60 @@ function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
     ];
     for (const [f, n] of faces) solid.flat(f, n, col, mat);
   };
+  const DARK = mul(IN, 0.55);
+  // The console under the window, the cabin's width: in its middle a raised block, its top the dialling keys lit in rows; small lit
+  // keys either side.
   const desk = fore(1.15) - 0.05;
-  box([-1.15, FLOOR, desk - 0.55], [1.15, 1.1, desk], mul(IN, 0.8), MAT.cabin);
-  box([-0.95, 1.1, desk - 0.5], [-0.25, 1.12, desk - 0.08], COLOURS[MAT.lamp]!, MAT.lamp);
-  box([0.25, 1.1, desk - 0.5], [0.95, 1.12, desk - 0.08], COLOURS[MAT.lamp]!, MAT.lamp);
-  box([-0.18, 1.1, desk - 0.4], [0.18, 1.35, desk - 0.15], mul(IN, 1.1), MAT.cabin);
+  box([-1.2, FLOOR, desk - 0.55], [1.2, 1.05, desk], mul(IN, 0.8), MAT.cabin);
+  box([-0.32, 1.05, desk - 0.5], [0.32, 1.13, desk - 0.06], DARK, MAT.cabin);
+  for (let k = 0; k < 5; k++) {
+    const z = desk - 0.45 + k * 0.08;
+    solid.flat([[-0.27, 1.135, z], [0.27, 1.135, z], [0.27, 1.135, z + 0.05], [-0.27, 1.135, z + 0.05]], [0, 1, 0], KEYS, MAT.lamp);
+  }
+  for (const side of [-1, 1])
+    for (const [k, x] of [0.52, 0.72, 0.92].entries()) {
+      const z = desk - 0.36 + (k % 2) * 0.12;
+      solid.flat([[side * (x - 0.07), 1.055, z], [side * (x + 0.07), 1.055, z], [side * (x + 0.07), 1.055, z + 0.1], [side * (x - 0.07), 1.055, z + 0.1]], [0, 1, 0], k === 1 ? PANEL_PALE : PANEL_BLUE, MAT.lamp);
+    }
+  // Two grey seats behind it, their backs high, a headrest and two arms each.
+  const SEAT = COLOURS[MAT.seat]!;
   for (const x of [-0.6, 0.6]) {
-    box([x - 0.28, FLOOR, desk - 1.45], [x + 0.28, 0.85, desk - 0.9], COLOURS[MAT.seat]!, MAT.seat);
-    box([x - 0.28, 0.85, desk - 1.5], [x + 0.28, 1.55, desk - 1.35], COLOURS[MAT.seat]!, MAT.seat);
+    const z = desk - 1.2;
+    box([x - 0.2, FLOOR, z - 0.45], [x + 0.2, 0.62, z - 0.05], mul(SEAT, 0.6), MAT.seat);
+    box([x - 0.27, 0.62, z - 0.5], [x + 0.27, 0.78, z], SEAT, MAT.seat);
+    box([x - 0.27, 0.78, z - 0.62], [x + 0.27, 1.45, z - 0.48], SEAT, MAT.seat);
+    box([x - 0.15, 1.45, z - 0.6], [x + 0.15, 1.66, z - 0.5], mul(SEAT, 1.1), MAT.seat);
+    for (const a of [-1, 1]) box([x + a * 0.27 - (a > 0 ? 0 : 0.07), 0.78, z - 0.5], [x + a * 0.27 + (a > 0 ? 0.07 : 0), 0.96, z - 0.06], mul(SEAT, 0.8), MAT.seat);
+  }
+  // Down each wall six-sided panels glowing, blue-violet and pale, where the face leaves wall enough over them.
+  const across = (y: number) => {
+    for (let i = 1; i < arch.length; i++) {
+      const [a, b] = [arch[i - 1]!, arch[i]!];
+      if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]);
+    }
+    return arch[0]![0];
+  };
+  for (const [side, panels] of [[-1, STARBOARD_PANELS], [1, PORT_PANELS]] as const)
+    for (const pl of panels) {
+      const [z, y, r] = [desk - pl.aft, pl.up, pl.r];
+      if (z + r + 0.05 > fore(y + r)) continue;
+      const x = side * (Math.min(across(y - r), across(y + r)) - 0.02);
+      const hex = (rr: number, dx: number) =>
+        Array.from({ length: 6 }, (_, k): V3 => [x - side * dx, y + rr * Math.sin((k * Math.PI) / 3), z + rr * Math.cos((k * Math.PI) / 3)]);
+      solid.flat(hex(r + 0.035, 0), [-side, 0, 0], DARK, MAT.cabin);
+      solid.flat(hex(r, 0.006), [-side, 0, 0], pl.blue ? PANEL_BLUE : PANEL_PALE, MAT.lamp);
+    }
+  // Behind the seats a bulkhead across the cabin, a doorway in its middle (the rest of the cabin dark behind it), a lit screen either side.
+  const zb = desk - BULKHEAD;
+  const wall: Surface = { at: (x, y, h) => [x, y, zb + h], out: () => [0, 0, 1], bends: [] };
+  const DOOR_IN = { half: 0.42, top: 2.0 };
+  solid.laid(wall, [[DOOR_IN.half, FLOOR], ...pts, [-DOOR_IN.half, FLOOR], [-DOOR_IN.half, DOOR_IN.top], [DOOR_IN.half, DOOR_IN.top]], 0, mul(IN, 0.85), MAT.cabin);
+  for (const side of [-1, 1]) {
+    const [x0, x1] = [side * 0.58, side * 1.06];
+    const frame: P2[] = [[x0, 1.46], [x1, 1.46], [x1, 1.92], [x0, 1.92]];
+    const screen: P2[] = [[x0 + side * 0.04, 1.5], [x1 - side * 0.04, 1.5], [x1 - side * 0.04, 1.88], [x0 + side * 0.04, 1.88]];
+    solid.laid(wall, side > 0 ? frame : [...frame].reverse(), 0.01, DARK, MAT.cabin);
+    solid.laid(wall, side > 0 ? screen : [...screen].reverse(), 0.016, SCREEN, MAT.lamp);
   }
 }
 

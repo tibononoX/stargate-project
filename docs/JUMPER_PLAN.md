@@ -51,28 +51,35 @@ it, the face seen square) and what is on it traced there, its dark grooves found
   a dark line inside it; the face set 3 cm back in it; the windshield's glass, 2.1 m wide and from some 1.15 to 2.1 m up, its head and
   its foot stepped (a dip in each, left of the middle), in its bronze frame, its head bulging over the middle, 4.5 cm proud, glyph tiles
   round it (`glShip.ts`, bronze); three grooves across the face under it, stepped at 45°; two plates over it; the hood, a band 0.26 m
-  deep along the face's top from 0.9 m right of the middle to 1.05 m left of it, carrying the roof 0.22 m straight forward; down the
+  deep along the face's top from 0.9 m right of the middle to 1.05 m left of it, carrying the roof 0.22 m straight forward, its ends cut
+  aslant (its foot 0.18 m shorter each end than its top); down the
   starboard edge two fins, on the port edge two blocks, their faces green. Not the same on both sides, as the set piece is not.
 - **The sides**, the same on both (63 from the port side, checked on 61 from the starboard side): the long lines under the roof's
   shoulder, the six-sided plate standing out over the pod's fore end (3.3 to 4.85 m from the rear), the lines fore and aft of it, the
   pod's seam running down from it.
 - **The roof**, the same on both halves (63 and 51, the card from above): the lines just under its middle, the diagonals off the
-  shoulder line. More of the sides' lines found as dark lines on 63 by the rig, those not already placed and long enough.
+  shoulder line. More of the sides' lines found as dark lines on 63 by the rig, those not already placed and long enough; then those
+  it found on two of the three clearest stills of the sides at least (63 and 51 from the port side, 61 from the starboard side), so that
+  stains, dents and burns on one still are left out.
 - **The rear**, the ramp's face (the card from behind, the show's clip of it flying off seen from behind): a rim round it as the face's,
   the door standing out (1.64 m wide, up to 2.32 m along the rear), in it a tall pointed outline and, low in its middle, a pointed panel
   standing out further; an arched band over the door under the roof; the ramp's hinge line across its foot.
 - **The chin** under the lip dark, as on the set piece; the hull an olive grey, as the clips in the forest show it in plain daylight.
-- **The cabin** behind the glass: the skin's inside, its floor, the console under the window with its two lit panels and its column, two
-  seats behind it (the clips through the windshield).
+- **The cockpit** behind the glass, as the set's still through the windshield's opening shows it (36): the skin's inside, its floor; the
+  console under the window, the cabin's width, in its middle a raised block, its top the dialling keys lit in rows, small blue and pale
+  keys either side; two light grey seats, high backed, a headrest and two arms each; down each wall six-sided panels glowing, blue-violet
+  and pale, where the sloping face leaves wall over them; behind the seats a bulkhead, a doorway in its middle, a lit screen either side.
+  Not its ceiling's light strips: they are on the face's inside, which no line of sight through the glass reaches from outside.
 - Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a
   dark line laid on the surface with a pale lip along its lower side: the groove's wall that faces up catching the light, as the sunlit
   stills show every one of them. The pod's seam runs down to 1.3 m round the side (61 from the starboard side).
 
 ## Next
 
-- The sides' lower half (below the six-sided plate: the stills from the sand see it buried or edge on; 61 sees some), the plates that
-  stand out rather than lines (most of the sides' are raised panels with lit edges), the belly (the clips see it only far off), the
-  hood's ends shaped, the console as the clips show it.
+- The belly: the clips see it only far off, as it flies away; a nearer picture of it is wanted.
+- The pale panels in the cockpit's walls have a lattice drawn on them on the set; here they are plain.
+- The sides' lower half: the stills from the sand see it buried or edge on; only the pod's seam and a line under the rear plates are
+  placed. The sunlit stills show the sides' plates flush, parted by grooves, not raised: the grooves' pale lips draw them.
 
 ## What the first model taught (set aside on 2026-12-11)
 
@@ -83,7 +90,7 @@ three.
 
 ## What is not done
 
-- The belly, the sides' lower half and their raised panels: see Next.
+- The belly, the sides' lower half: see Next.
 - The stills are not mirrored: laid flat through their cameras, the plates under the window fall the same way from in front (54) and
   from either side (51, 64). What looked like the port blocks on the starboard edge in 51 is the starboard fins' inner faces.
 - No levels of detail, no sound, nothing in the game.
