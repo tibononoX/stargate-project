@@ -1,7 +1,7 @@
 // The spatial sound engine's rules (lib/spatial/): the ways a sound takes to the ear, the land that answers, the air by height.
 import { ATMOSPHERE_PRESETS } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { aloft, airAt } from '../src/lib/spatial/air.ts';
+import { BREEZE, aloft, airAt, breezeAt } from '../src/lib/spatial/air.ts';
 import { RINGS, closedOf, echoesOf, enclosureOf, landHeard, lateOf, reverberant, surroundings } from '../src/lib/spatial/land.ts';
 import { REFERENCE, blocking, direct, groundOf, screened, towards, type Ear, type Heights } from '../src/lib/spatial/paths.ts';
 
@@ -140,6 +140,22 @@ describe('the air by height', () => {
     expect(peak.cutoff).toBeLessThan(ground.cutoff);
     expect(peak.absorb).toBeGreaterThan(ground.absorb);
     expect(airAt(EARTH, 200_000, 8500).level).toBe(0);
+  });
+
+  it('blows a steady breeze: its own at 10 m over open ground, weaker near rough ground, stronger as one climbs, on a crest, not in a hollow', () => {
+    expect(breezeAt(BREEZE.at, 0.03)).toBeCloseTo(BREEZE.speed, 9);
+    const grass = breezeAt(1.7, 0.03);
+    expect(grass).toBeLessThan(BREEZE.speed);
+    expect(grass).toBeGreaterThan(0.6 * BREEZE.speed);
+    // In a wood, sheltered; on ice, hardly slowed.
+    expect(breezeAt(1.7, 1)).toBeLessThan(0.6 * grass);
+    expect(breezeAt(1.7, 0.001)).toBeGreaterThan(grass);
+    expect(breezeAt(300, 0.03)).toBeGreaterThan(breezeAt(30, 0.03));
+    expect(breezeAt(1e6, 0.03)).toBe(2.5 * BREEZE.speed);
+    expect(breezeAt(1.7, 0.03, 60)).toBeGreaterThan(grass);
+    expect(breezeAt(1.7, 0.03, -60)).toBeLessThan(grass);
+    // (High over it, the land's shape no longer matters.)
+    expect(breezeAt(200, 0.03, 60)).toBeCloseTo(breezeAt(200, 0.03, -60), 9);
   });
 
   it('keeps what is on the ground standing on it, little of it high over it', () => {

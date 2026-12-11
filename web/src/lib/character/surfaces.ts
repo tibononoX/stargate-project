@@ -17,7 +17,7 @@ const BY_BIOME: Record<Biome, SurfaceKind> = {
 const BY_LOOK: Partial<Record<Variant, SurfaceKind>> = { canyon: 'rock', cliffs: 'gravel', lava: 'rock', winter: 'snow', snowbound: 'snow', polar: 'snow', glacier: 'snow', lakes: 'mud', bog: 'mud', mirror: 'puddle', lichen: 'rock', dry: 'soil', reef: 'rock' };
 
 /** The bare ground of a world. */
-export const groundKind = (biome: Biome, variant: Variant): SurfaceKind => BY_LOOK[variant] ?? BY_BIOME[biome];
+export const groundKind = (biome: Biome, variant?: Variant): SurfaceKind => (variant && BY_LOOK[variant]) ?? BY_BIOME[biome];
 
 /** What is under a foot at a place, his feet there; `under` null: Earth's gate room. `pooled`: whether water stands just there. */
 export function surfaceKind(g: Ground, at: Place, under: Under | null, pooled: boolean): { kind: SurfaceKind; wet: number } {

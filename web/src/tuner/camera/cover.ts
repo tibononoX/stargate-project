@@ -129,6 +129,16 @@ const SOURCES: Record<Cover, { biome: Biome; seasons?: readonly [Variant, Varian
   jungle: { biome: 'jungle' },
   desert: { biome: 'desert' },
 };
+/**
+ * The 2D game's ground under a cover now (its biome, and its season's look where it has them: what a step there sounds of, lib/character/surfaces.ts
+ * `groundKind`); `phase` as tonesNow's season, a half more in the south.
+ */
+export function coverGround(cover: Cover, phase: number): { biome: Biome; variant?: Variant } {
+  const { biome, seasons } = SOURCES[cover];
+  if (!seasons) return { biome };
+  return { biome, variant: seasons[Math.round((((phase % 1) + 1) % 1) * 4) % 4]! };
+}
+
 /** Its tones a cover: its open ground's plants, its woods' canopy, its soil or sand. */
 export const TONES_EACH = 3;
 const rgb = (c: { r: number; g: number; b: number }, k = 1): [number, number, number] => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255) * k];

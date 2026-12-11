@@ -152,6 +152,20 @@ describe("a cue's sounds", () => {
     expect(deep.pace).toBeCloseTo(0.8 * foleyOf(cue({ kind: 'exhale' }), PLAIN, MOMENT, null)[0]!.pace, 6);
   });
 
+  it('swish as a leg leaving the ground swings through tall grass: none where none grows, louder the harder he goes', () => {
+    const brushes = (over: Partial<CharacterCue>) => foleyOf(cue({ kind: 'push', part: 'ball', surface: 'grass', ...over }), PLAIN, MOMENT, null).filter((p) => p.strip.of === 'brush');
+    expect(brushes({})).toHaveLength(0);
+    expect(brushes({ brush: 0.01 })).toHaveLength(0);
+    const [walk] = brushes({ brush: 0.6, force: 0.3 });
+    const [run] = brushes({ brush: 0.6, force: 0.6 });
+    expect(walk!.level).toBeGreaterThan(0);
+    expect(run!.level).toBeGreaterThan(walk!.level);
+    expect(run!.pace).toBeGreaterThan(walk!.pace);
+    // Knee-high grass is louder than grass to the ankles; a foot coming down never swishes.
+    expect(brushes({ brush: 1 })[0]!.level).toBeGreaterThan(brushes({ brush: 0.3 })[0]!.level);
+    expect(foleyOf(cue({ kind: 'step', surface: 'grass', brush: 1 }), PLAIN, MOMENT, null).some((p) => p.strip.of === 'brush')).toBe(false);
+  });
+
   it('are bubbles for a breath under the sea, from no side of it', () => {
     expect(foleyOf(cue({ kind: 'inhale' }), SEA, MOMENT, null)).toEqual([]);
     expect(foleyOf(cue({ kind: 'exhale' }), SEA, MOMENT, null)[0]!.strip).toEqual({ of: 'bubbles' });
@@ -182,7 +196,7 @@ describe('the sounds themselves', () => {
     const strips: FoleyStrip[] = [
       ...MATERIALS.map((on): FoleyStrip => ({ of: 'step', on, act: 'land' })),
       ...ACTS.map((act): FoleyStrip => ({ of: 'step', on: 'grating', act })),
-      { of: 'cloth' }, { of: 'gear' }, { of: 'bubbles' }, { of: 'effort', who: 'man' }, { of: 'effort', who: 'woman' }, { of: 'breath', who: 'man', way: 'in', hard: true, seconds: 0.45 }, { of: 'breath', who: 'woman', way: 'out', hard: false, seconds: 1.1 },
+      { of: 'cloth' }, { of: 'gear' }, { of: 'bubbles' }, { of: 'brush' }, { of: 'effort', who: 'man' }, { of: 'effort', who: 'woman' }, { of: 'breath', who: 'man', way: 'in', hard: true, seconds: 0.45 }, { of: 'breath', who: 'woman', way: 'out', hard: false, seconds: 1.1 },
     ];
     for (const strip of strips) {
       const name = stripKey(strip);

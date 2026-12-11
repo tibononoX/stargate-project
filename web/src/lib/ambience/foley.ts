@@ -75,6 +75,9 @@ const roomOf = (world: SoundWorld) => (world.kind === 'gateRoom' ? 2.2 : world.k
 /** A walk's force (cues.ts): the level above is at it. */
 const WALK_FORCE = 0.3;
 
+/** A leg swinging through grass to the knees at a walk, against the step's level (`CharacterCue.brush`). */
+const BRUSH_LEVEL = 0.55;
+
 /** A step quieter than a walk is put down softly: no edge to it. */
 const softened = (force: number) => (force >= 0.25 ? 16000 : 16000 * (Math.max(0.03, force) / 0.25) ** 1.2);
 
@@ -170,6 +173,8 @@ export function foleyOf(cue: CharacterCue, world: SoundWorld, moment: FoleyMomen
   }
   const gear = (level: number, after = 0) => add({ of: 'gear' }, WALK_LEVEL * level, { after, salt: 5 });
   const cloth = (level: number, after = 0) => add({ of: 'cloth' }, WALK_LEVEL * level, { after, salt: 6 });
+  // The leg leaving the ground swings through what grows there: faster and louder the harder he goes.
+  if (cue.kind === 'push' && (cue.brush ?? 0) > 0.02) add({ of: 'brush' }, WALK_LEVEL * BRUSH_LEVEL * cue.brush! * (force / WALK_FORCE) ** 0.8, { after: 0.02, pace: clamp(0.85 + 0.6 * force, 0.9, 1.4), salt: 8 });
   switch (cue.kind) {
     case 'cloth':
       cloth(0.28 * (force / WALK_FORCE) ** 0.7);
