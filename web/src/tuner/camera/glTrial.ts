@@ -38,7 +38,7 @@ import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
 import { PIECE, THING, groundOfPiece, here, pieceAt, pieceIn, points, type Piece } from './land.ts';
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { cubeKey, cubesRound, middleOf } from './cells.ts';
-import type { LandLight } from './light.ts';
+import { shadedBy, type LandLight } from './light.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -1628,7 +1628,9 @@ export class TrialRenderer {
   private landSee: number[] | null = null;
   private landDepths: WebGLSampler;
 
-  draw(v: TrialView) {
+  draw(view: TrialView) {
+    // (Its shade lit by the real sky's own colour, as its meter last read it: light.ts shadedBy, the owner's request, 2026-12-11.)
+    const v: TrialView = { ...view, light: shadedBy(view.light, this.sky.skyLight) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     if (!this.settled()) return;

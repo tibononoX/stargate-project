@@ -121,7 +121,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       the view leaves by the side; the star pole below the horizon in front; litToward: which way a
                       moon's or the giant's lit side faces), bounds.ts (path and layer boxes: every SVG layer is only as
                       big as what it holds), pace.ts (steady animations stepped as often as they visibly move, at most
-                      the limit), frameClock.ts (the game clock: the frame rate limit, every animation on its beat),
+                      the limit), frameClock.ts (the game clock: the frame rate limit, every animation on its beat, moved to the frame's own time; the screen's rate, `screenRate`),
                       fps.ts (the scene's fps counter, its own toggle), sessionLog.ts (the performance log, off by
                       default: frames, page work, clock work by beat name, scene, layers, the game's state (no name,
                       email or chat), page, browser and device each second; events, snapshots; pure, tested),

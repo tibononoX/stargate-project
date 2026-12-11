@@ -432,6 +432,11 @@ export class Sky360 {
    */
   private meter: { fbo: WebGLFramebuffer; buffer: WebGLBuffer; fence: WebGLSync | null; read: Float32Array; at: number; beats: number; asked: number; scale: number } | null = null;
   adapt = 1;
+  /**
+   * The sky's own colour over the horizon, as its meter last read it (its upper row's mean, any scale): what the land's shade is lit by (light.ts
+   * shadedBy, the owner's request, 2026-12-11). Null till it has read it, and where the card draws no floats.
+   */
+  skyLight: [number, number, number] | null = null;
 
   /** The map's heights to the float (the planet terrain is made from them: terrain.ts), where the card can read them so between their cells. */
   private readonly exact: boolean;
@@ -587,6 +592,13 @@ export class Sky360 {
       const sun = g.exposure * lum(sunThroughEye(air).map((c, i) => c * g.star[i]!)) * (1 - 0.98 * this.view.eclipsed);
       // (Once it has read the sky at all: black over space.)
       if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, sun }, air.high);
+      // (The sky's colour over the horizon, for the land's shade.)
+      if (meter.scale > 0) {
+        const top = METER_SIDE[0] * (METER_SIDE[1] - 1) * 4;
+        const mean = (c: number) => Array.from({ length: METER_SIDE[0] }, (_, i) => meter.read[top + i * 4 + c]!).reduce((sum, v) => sum + v, 0) / METER_SIDE[0];
+        const rgb: [number, number, number] = [mean(0), mean(1), mean(2)];
+        this.skyLight = rgb.every((c) => Number.isFinite(c) && c >= 0) ? rgb : null;
+      }
     }
 
     const k = 1 - Math.exp(-dt / (want < this.adapt ? 0.3 : 0.9));

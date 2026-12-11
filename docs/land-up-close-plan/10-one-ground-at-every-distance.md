@@ -54,7 +54,7 @@ sun's disc and glare drawn over the mountain that hides it; a row of black dashe
 
 ## The phases
 
-One at a time, each on the owner's OK; `npm run check` before each commit; each ends on its gauge and the owner's eye.
+One at a time, each on the owner's OK; `npm run check` before each push (CLAUDE.md); each ends on its gauge and the owner's eye.
 
 **Phase 1, one colour and one light.** The jump the owner saw gone; no new detail yet.
 Builds: `nearGround` built over `farLand`'s base (cover snow, cover rock, the season's snow, the same tones), its blades, litter and grit
@@ -79,8 +79,13 @@ set in the phase, from the noise's own spread); the gate's meadow up close as th
   the dry range within 1 from 8 km to 400 m, up to 4.3 nearer, where the 30 m read is 5 to 27 m across and catches single patches. The land
   2.0 ms a frame at the gate. Its compile on Windows' Direct3D, from scratch: the land's program 14.1 s (13.1 before), the patch maker 1.8 s
   (10.9: its heights read at one call of landAt, five copies of the relief before), B 11.5 s, all of Play in 3D's 48 s (some 47).
-- *Seen, for the owner*: the shade's light is the 2D game's land light, shared out by light.ts (ambient), warm olive at this world's gate; a
-  shaded snow face up close comes out olive grey where the air makes it blue from afar. Its light from the real sky instead is the owner's call.
+- *Seen, for the owner*: the shade's light was the 2D game's land light, shared out by light.ts (ambient), warm olive at this world's gate; a
+  shaded snow face up close came out olive grey where the air makes it blue from afar. The owner chose the real sky's (below).
+- *The shade from the sky* (the owner's request, that evening): the shade lit by the real sky's own colour over the horizon, as the eye's
+  meter reads it every few beats (glSky360.ts `skyLight`: its picture's smallest copy, read back without waiting), as dark as before (the
+  game's shadows, 0.44 of the light by day) and all of the land's light as before, colour by colour (light.ts `shadedBy`: the shade no
+  brighter than a colour's whole, the sun's part the rest; test/cameraRig.test.ts). Seen: the peak's shaded snow blue grey up close as from
+  afar, the gate's shadow on the meadow a cooler green, the dusk's shade the dusk sky's. Where the card draws no floats (no meter): as before.
 - *Not done*: the planet's own colours from very high up (globeGlsl.ts `litGround`, a pixel over 300 m: a third rule); the grass's blades
   (turf.ts) thinned by the woods' pattern above the tree line as before (the ground under them is right); the old ring mesh (?terrain=old)
   keeps its own light.

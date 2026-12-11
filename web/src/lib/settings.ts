@@ -56,6 +56,24 @@ const ADDRESS_FILTERS_KEY = 'addressFilters';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
 export const FPS_LIMITS: (number | null)[] = [30, 45, 60, 90, 120, 144, null];
 export const DEFAULT_FPS_LIMIT = 60;
+/** The lowest and highest limits kept (a limit that divides the screen's rate may be any in between: `evenLimits`). */
+const FPS_RANGE = [20, 480] as const;
+
+/**
+ * The limits that divide the screen's rate (frames a second), its own first: each beat then falls the same number of the screen's frames
+ * after the last (on a 144 Hz screen 60 can't: 2 or 3 frames, 13.9 or 20.8 ms; 72 is every second frame, 48 every third). From 30 up;
+ * none when the rate isn't known (docs/FRAME_RATE_PLAN.md phase 1).
+ */
+export function evenLimits(rate: number | null): number[] {
+  if (!rate) return [];
+  const out: number[] = [];
+  for (let n = 1; n <= 6; n++) {
+    const fps = rate / n;
+    if (fps < 30) break;
+    if (Number.isInteger(fps)) out.push(fps);
+  }
+  return out;
+}
 /** The old app's breakpoint (px). */
 export const MOBILE_MAX = 650;
 
@@ -82,7 +100,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
     volume,
     muted: storage.getItem(MUTED_KEY) === 'true',
     chatSound: rawSound === null ? true : rawSound === 'true',
-    fpsLimit: FPS_LIMITS.includes(fps) ? fps : DEFAULT_FPS_LIMIT,
+    fpsLimit: FPS_LIMITS.includes(fps) || (fps !== null && Number.isInteger(fps) && fps >= FPS_RANGE[0] && fps <= FPS_RANGE[1]) ? fps : DEFAULT_FPS_LIMIT,
     fpsCounter: storage.getItem(FPS_COUNTER_KEY) !== 'false',
     sessionLog: storage.getItem(SESSION_LOG_KEY) === 'true',
     perfOverlay: storage.getItem(PERF_OVERLAY_KEY) === 'true',

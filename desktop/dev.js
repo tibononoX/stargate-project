@@ -17,7 +17,8 @@
 //
 // The Graphics menu (the owner's requests, 2026-12-11), each choice kept in the profile's options.json and taking effect
 // at a restart: drawing WebGL through Vulkan instead of Direct3D 11 (ANGLE; its programs ready in some 50 ms where
-// Direct3D's Windows compiler takes seconds, but its look, frame rate and first-draw stutter still to be judged), and
+// Direct3D's Windows compiler takes seconds; but full screen at 2560 by 1440 its pictures reach Chromium's compositor, which is
+// Direct3D's, at some 43 a second where Direct3D's hold 60: docs/FRAME_RATE_PLAN.md, 2026-12-11. A trial, not for playing), and
 // wiping the compiled programs main.js keeps (64 MB), to see a first start again: the folders go before Chromium opens them.
 //
 // `--drive` (for a Claude session to try things in it, with Chromium's --remote-debugging-port): a copy of its own beside the

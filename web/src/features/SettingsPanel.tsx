@@ -6,7 +6,8 @@
 // For admins, a link to the tools (hub/Hub.tsx) in its header.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { DEFAULT_FPS_LIMIT, FPS_LIMITS } from '../lib/settings.ts';
+import { DEFAULT_FPS_LIMIT, FPS_LIMITS, evenLimits } from '../lib/settings.ts';
+import { screenRate } from '../lib/frameClock.ts';
 import { useMe, useStore } from '../lib/store.ts';
 import { AccountsPanel } from './AccountsPanel.tsx';
 import { canSeeAsPlayer, editedPlanet } from '../lib/rights.ts';
@@ -77,6 +78,10 @@ function DisplaySettings() {
   const browserAnimations = useStore((s) => s.settings.browserAnimations);
   const graphicsCard = useStore((s) => s.settings.graphicsCard);
   const setSettings = useStore((s) => s.setSettings);
+  // The screen's rate as the game's clock has seen it, and the limits that divide it (each beat then as far from the last).
+  const rate = screenRate();
+  const even = evenLimits(rate);
+  const limits = [...new Set([...FPS_LIMITS.filter((f) => f !== null), ...even, ...(fpsLimit === null ? [] : [fpsLimit])])].sort((a, b) => a - b);
   return (
     <div className="form">
       <label className="settingsRow">
@@ -84,13 +89,17 @@ function DisplaySettings() {
           Frame rate limit
           <HelpTip label="Frame rate limit">
             The most frames a second the game draws (the counter in the top left corner shows how many it does). Lower
-            spares your graphics card and battery; above your screen&apos;s own rate it changes nothing.
+            spares your graphics card and battery; above your screen&apos;s own rate it changes nothing. The ones marked
+            &ldquo;even&rdquo; divide your screen&apos;s rate, so each frame stays on screen as long as the last: the
+            smoothest. Others can&apos;t be even (60 on a 144 Hz screen shows each frame for 2 or 3 of its refreshes).
           </HelpTip>
         </span>
         <select value={fpsLimit === null ? 'none' : String(fpsLimit)} onChange={(e) => setSettings({ fpsLimit: e.target.value === 'none' ? null : Number(e.target.value) })}>
-          {FPS_LIMITS.map((fps) => (
+          {[...limits, null].map((fps) => (
             <option key={fps ?? 'none'} value={fps === null ? 'none' : String(fps)}>
-              {fps === null ? 'No limit' : fps === DEFAULT_FPS_LIMIT ? `${fps} fps (default)` : `${fps} fps`}
+              {fps === null
+                ? 'No limit'
+                : `${fps} fps${fps === DEFAULT_FPS_LIMIT ? ' (default)' : ''}${even.includes(fps) ? `, even on your ${rate} Hz screen` : ''}`}
             </option>
           ))}
         </select>

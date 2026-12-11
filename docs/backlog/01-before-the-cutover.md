@@ -151,6 +151,13 @@ the trees' levels of detail (octahedral impostors far off), their leaves' cut-ou
 render scale for weak cards. The trees' levels and impostors are done and stand in Play in 3D's forest; the
 rest waits.
 
+### Play in 3D at 60 a second, steady, at 2560 by 1440 (the owner, 2026-12-11: "Work on all these?")
+Measured micro-stutters: 60 can't be even on a 144 Hz screen (beats 14 or 21 ms apart, the camera moved 16.7 ms each), and the card is full
+full screen. Planned in docs/FRAME_RATE_PLAN.md: where a frame goes at the gate, an even beat, the leaves shaded less, the air in a volume,
+the stars, the land's own made once a piece (with LAND_UP_CLOSE_PLAN), a resolution of its own. Started 2026-12-11: phases 0, 1 and 6 done,
+4 and 7 closed, the Vulkan window found to be the stutter felt. Waiting: 2 and 3 (under 1.5 ms each where one plays, measured), and 5,
+which is LAND_UP_CLOSE_PLAN's (part 08's phase 4).
+
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:
 `LORE_BUILT` in `packages/shared/src/loreWorlds.ts` (16 cities and towns, 19 villages, 30 bases, fortresses, mines
