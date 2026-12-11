@@ -54,7 +54,7 @@ sun's disc and glare drawn over the mountain that hides it; a row of black dashe
 
 ## The phases
 
-One at a time, each on the owner's OK; `npm run check` before each commit; each ends on its gauge and the owner's eye.
+One at a time, each on the owner's OK; `npm run check` before each push (CLAUDE.md); each ends on its gauge and the owner's eye.
 
 **Phase 1, one colour and one light.** The jump the owner saw gone; no new detail yet.
 Builds: `nearGround` built over `farLand`'s base (cover snow, cover rock, the season's snow, the same tones), its blades, litter and grit

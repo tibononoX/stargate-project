@@ -75,8 +75,8 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   written first thing the next one, from the git history of every branch.
 - Ask before adding any dependency outside the plan's stack (TypeScript, Express 5, zod, helmet, express-rate-limit, argon2,
   better-sqlite3, socket.io, React 19, Vite 8, zustand, Vitest, supertest, tsx).
-- `npm run check` (the full check) must pass before a commit, not at every step (the owner's rule, 2026-12-10): while working, only the tests
-  of what is being changed, when needed. Every rule and route comes with tests.
+- `npm run check` (the full check) runs only when about to push to GitHub, and must pass then (the owner's rule, 2026-12-11; before, at
+  each commit): a commit needs none. While working, only the tests the current task needs, when needed. Every rule and route comes with tests.
 - Report honestly what was verified and what wasn't. Commands for the owner are PowerShell (`npm.cmd`).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
 - **WebGL only for new things** (the owner's rule, 2026-12-05): the SVG and CSS drawing of the scene is being dropped
