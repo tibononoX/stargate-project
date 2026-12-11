@@ -16,6 +16,10 @@
 // at a restart: drawing WebGL through Vulkan instead of Direct3D 11 (ANGLE; its programs ready in some 50 ms where
 // Direct3D's Windows compiler takes seconds, but its look, frame rate and first-draw stutter still to be judged), and
 // wiping the compiled programs main.js keeps (64 MB), to see a first start again: the folders go before Chromium opens them.
+//
+// `--drive` (for a Claude session to try things in it, with Chromium's --remote-debugging-port): a copy of its own beside the
+// owner's, on a throwaway profile as a probe's, Vulkan with --vulkan, staying open on a server's 3D page (--at=<origin>,
+// else the first found).
 
 import { app, BaseWindow, Menu, WebContentsView, shell } from 'electron';
 import { execFile } from 'node:child_process';
@@ -32,11 +36,13 @@ const ASK_MS = 1500;
 const TITLE = 'Stargate 3D Dev';
 
 const PROBE = process.argv.includes('--probe');
+const DRIVE = process.argv.includes('--drive');
+const AT = process.argv.find((a) => a.startsWith('--at='))?.slice(5);
 let alone = true; // no other copy open on this profile
 
 app.setName(TITLE);
-if (PROBE) {
-  // `--probe`: a throwaway profile, the servers found and the first one's 3D page printed, then quit.
+if (PROBE || DRIVE) {
+  // `--probe`: a throwaway profile, the servers found and the first one's 3D page printed, then quit (`--drive`: kept open).
   const throwaway = mkdtempSync(path.join(tmpdir(), 'stargate-desktop-'));
   app.setPath('userData', throwaway);
   app.on('quit', () => {
@@ -54,7 +60,7 @@ if (PROBE) {
   }
 }
 
-// The Graphics menu's choices (a probe takes --vulkan instead).
+// The Graphics menu's choices (a probe or a driven copy takes --vulkan instead).
 const OPTIONS = path.join(app.getPath('userData'), 'options.json');
 function readOptions() {
   try {
@@ -63,9 +69,11 @@ function readOptions() {
     return {};
   }
 }
-const options = PROBE ? {} : readOptions();
-const VULKAN = PROBE ? process.argv.includes('--vulkan') : options.vulkan === true;
+const options = PROBE || DRIVE ? {} : readOptions();
+const VULKAN = PROBE || DRIVE ? process.argv.includes('--vulkan') : options.vulkan === true;
 if (VULKAN) app.commandLine.appendSwitch('use-angle', 'vulkan');
+// A driven copy draws on behind the owner's window: Chromium would slow a hidden one to a frame a second.
+if (DRIVE) for (const s of ['disable-renderer-backgrounding', 'disable-backgrounding-occluded-windows', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s);
 
 /** The folders where Chromium keeps compiled programs and shaders (Dawn's for WebGPU among them). */
 const GPU_CACHES = ['GPUCache', 'GrShaderCache', 'ShaderCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'GPUPersistentCache'];
@@ -418,6 +426,11 @@ app.whenReady().then(async () => {
   list();
   await scan();
   if (PROBE) return probe();
+  if (DRIVE) {
+    const at = AT ? new URL(AT).origin : servers[0]?.origin;
+    if (at) switchTo(at);
+    console.log(JSON.stringify({ servers: servers.map(labelOf), opened: at ?? null }));
+  }
   setInterval(scan, SCAN_MS);
 });
 
