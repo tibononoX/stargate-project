@@ -51,6 +51,11 @@ export type Conditions = {
   farStorm: number;
   /** The rain's swing now, a factor on the weather's rain: showers come in bursts, a steady rain waves a little. */
   rainSwing: number;
+  /**
+   * In a 3D world, how much of what is on the ground is still heard where the ear is, over it (spatial/air.ts `aloft`: 1 standing on it, fading as
+   * one rises): its life, its water and ground, its plants, what falls on it. The wind and the sky are there all the way up. None in the 2D game.
+   */
+  aloft?: number;
 };
 
 /** The rain's swing: a smooth seeded wave over tens of seconds, wide in showers (`showery` 1), narrow in a steady rain. */
@@ -344,11 +349,16 @@ const GATE_ROOM: Bed[] = [
   { id: 'hum', voice: 'hum', level: 0.035, params: { mains: 60, buzz: 0.35 } },
 ];
 
+/** What of the sky's is heard all the way up (`Conditions.aloft`): the wind, a violent storm's roar, its growl. */
+const OF_THE_SKY: ReadonlySet<BedVoice> = new Set(['wind', 'tempest', 'growl']);
+/** The beds as heard so far over the ground: the sky's whole, the rest by `aloft`. */
+const fromGround = (beds: Bed[], aloft = 1) => (aloft >= 1 ? beds : beds.map((b) => (OF_THE_SKY.has(b.voice) ? b : { ...b, level: b.level * aloft })).filter((b) => b.level > 0));
+
 /** The beds playing now. Under the sea and in a cave: none yet (docs/SOUND_PLAN.md, phase 4). */
 export function bedsOf(world: SoundWorld, c: Conditions): Bed[] {
   if (world.air.level <= 0) return [];
   if (world.kind === 'gateRoom') return GATE_ROOM;
-  if (world.kind === 'open') return [...openBeds(world, c), ...lifeBeds(world, c), ...groundBeds(world, c)];
+  if (world.kind === 'open') return fromGround([...openBeds(world, c), ...lifeBeds(world, c), ...groundBeds(world, c)], c.aloft);
   // Under the sea and underground: no wind nor weather of their own (lib/realms.ts), their life, their water and ground.
   return [...lifeBeds(world, c), ...groundBeds(world, c)];
 }
@@ -698,6 +708,8 @@ export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, 
   const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thundersBetween(env, world, c, from, to), ...lifeHits(world, c, from, to), ...groundHits(world, c, from, to), ...tempestHits(env, world, c, from, to)];
   // Under water a sound reaches both ears all but at once: it comes from nowhere in particular.
   if (world.kind === 'undersea') for (const hit of hits) if (hit.voice !== 'thunder') hit.pan *= 0.3;
+  // (Over the ground, what happens on it fainter: thunder is the sky's.)
+  if (c.aloft !== undefined && c.aloft < 1) for (const hit of hits) if (hit.voice !== 'thunder') hit.level *= c.aloft;
   return hits.sort((a, b) => a.at - b.at);
 }
 
