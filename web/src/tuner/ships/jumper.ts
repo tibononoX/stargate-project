@@ -27,9 +27,10 @@ export const STRIDE = 16;
 /** Materials, as glShip.ts paints them. */
 export const MAT = { hull: 0, gap: 1, bezel: 2, glass: 3, cabin: 4, lamp: 5, seat: 6, engine: 7, belly: 8, beacon: 9, floor: 10 } as const;
 const COLOURS: Record<number, V3> = {
-  [MAT.hull]: [0.5, 0.535, 0.5],
-  [MAT.gap]: [0.27, 0.29, 0.27],
-  [MAT.bezel]: [0.53, 0.56, 0.52],
+  // (The screen-used model's own green, as the owner's card shows it.)
+  [MAT.hull]: [0.4, 0.46, 0.36],
+  [MAT.gap]: [0.17, 0.2, 0.16],
+  [MAT.bezel]: [0.46, 0.5, 0.38],
   [MAT.glass]: [0.1, 0.11, 0.08],
   [MAT.cabin]: [0.56, 0.52, 0.4],
   [MAT.lamp]: [1, 0.93, 0.62],
@@ -64,28 +65,30 @@ const STEP = 0.04;
 const HALF = JUMPER.wide / 2 - STEP;
 const TALL = JUMPER.tall - STEP;
 /**
- * Its section, as the card's front view has it: a circle as wide as the ship, its middle so high (`WAIST`), cut off flat at the ground.
- * (`SHARP` and `LOW` would make its arch sharper than a circle's and its lower part an ellipse's: 2, and its own radius, for a circle.)
+ * Its section, measured on the card's front view pixel by pixel, that view's perspective undone (docs/JUMPER_PLAN.md): widest half way up
+ * (`WAIST`); over that an arch a little squarer than an ellipse (`SHARP`: 2 is one), full in the shoulders; under it the lower part of an
+ * ellipse `LOW` tall, cut off flat at the ground some two thirds as wide as the ship.
  */
-const WAIST = TALL - HALF;
-const SHARP = 2;
-const LOW = HALF;
+const WAIST = 1.5;
+const SHARP = 2.25;
+const LOW = 1.92;
 const KEEL_HALF = HALF * Math.sqrt(1 - (WAIST / LOW) ** 2);
 /** A cell of its skin, m (near enough: each part divides its own size evenly). */
 const CELL = 0.0925;
 const REAR = -JUMPER.long / 2;
 const FRONT = JUMPER.long / 2;
 /**
- * The nose: its lip so high, the foremost edge; over it the cut runs so far back to the roof (some 39° from the ground); under it the chin
- * runs so far back to the ground. The rear: its face runs so far forward to the ground (some 65°).
+ * The nose: its lip so high, the foremost edge, a thin one at the ground (the card's front view: the nose's face comes right down); over
+ * it the cut runs so far back to the roof (45° from the ground: the card's side view); under it so far back to the ground. The rear:
+ * its face runs so far forward to the ground (some 65°).
  */
-const LIP = 0.62;
+const LIP = 0.1;
 const NOSE_RUN = 2.9;
-const CHIN_RUN = 0.35;
+const CHIN_RUN = 0.05;
 const REAR_RUN = 1.4;
 /** Cells round the tube: half its bottom, its round; and along it. */
-const BOTTOM = 14;
-const ARC = 88;
+const BOTTOM = 12;
+const ARC = 92;
 const NU = 2 * BOTTOM + ARC;
 const NV = 93;
 const DZ = JUMPER.long / NV;
@@ -104,15 +107,15 @@ const NOSE_UP: V3 = unit([0, TALL - LIP, -NOSE_RUN]);
 const NOSE_OUT: V3 = [0, -NOSE_UP[2], NOSE_UP[1]];
 /** The nose's face, in the cut: its lattice's middle column, its rows' height, where its row 0 is at its middle. A band runs round its edge. */
 const PLATE_MID = 21;
-const PLATE_ROWS = 40;
+const PLATE_ROWS = 44;
 const PLATE_ROW = Math.hypot(TALL - LIP, NOSE_RUN) / PLATE_ROWS;
 const PLATE_ORIGIN: V3 = [0, LIP, FRONT];
 /**
  * The windshield's right half on the nose's lattice, from the middle of its foot round to the middle of its head: cells from the middle, and
- * up it. As on the card's front view: three fifths as wide as the ship, from 1.35 to 2.3 m up; its head's corners cut, a notch in the
- * middle of its foot and of its head.
+ * up it. Measured on the card's front view: 2.4 m wide at its foot and 2 m at its head, from 1.5 to 2.4 m up; its sides nearly upright,
+ * its head arched as the roof is, its corners cut; a dip in the middle of its foot.
  */
-const WINDOW: readonly P2[] = [[0, 12], [3, 12], [4, 13], [11, 13], [12, 14], [12, 23], [8, 27], [8, 28], [7, 29], [3, 29], [2, 28], [0, 28]];
+const WINDOW: readonly P2[] = [[0, 21], [3, 21], [4, 22], [12, 22], [13, 23], [13, 29], [12, 30], [12, 32], [9, 35], [6, 35], [5, 36], [0, 36]];
 /** The windshield for glShip.ts, which sets tiles in the frame round it: its outline on the nose's face (m across from the middle, m up it), and the face's frame. */
 export const WINDSHIELD = {
   origin: PLATE_ORIGIN,
@@ -631,8 +634,8 @@ export function makeJumper(): Jumper {
     side(oct(s0, -11, s0 + 24, -6, 1), { raise: 1, tone: 1.25 });
     for (let s = s0 + 2; s < s0 + 22; s += 2) side(rect(s, -10, s + 1, -7), { raise: 1, tone: 1.9 });
   }
-  side(rect(24, -BOTTOM, 82, -13), { raise: 1.3, tone: 1.5 });
-  side(rect(52, -BOTTOM, 54, -13), { raise: 0.3, mat: MAT.beacon, tone: 1 });
+  side(rect(24, -BOTTOM, 82, 1 - BOTTOM), { raise: 1.3, tone: 1.5 });
+  side(rect(52, -BOTTOM, 54, 1 - BOTTOM), { raise: 0.3, mat: MAT.beacon, tone: 1 });
   side(path(52, -10, 'r3 ur1 u2 ul1 l3 dl1 d2'), { raise: 1.6, tone: 1.4 });
 
   // What is carved along its sides is the show's, read off the owner's picture of its side laid flat over a lattice, cell by cell
@@ -724,8 +727,8 @@ export function makeJumper(): Jumper {
       return { n, d: dot(n, on(a)) };
     };
     plate.clip = outline.map((a, k) => edgeOf(a, outline[(k + 1) % N]!));
-    // A band along its edge, standing a little proud.
-    const [band, proud] = [0.3, 0.03];
+    // A rim along its edge, standing forward of its face (the card; the owner: "extruded a little forward").
+    const [band, proud] = [0.26, 0.08];
     const inward = outline.map((p, k) => {
       const [a, b] = [outline[(k + N - 1) % N]!, outline[(k + 1) % N]!];
       const n1: P2 = [-(p[1] - a[1]), p[0] - a[0]];
@@ -748,21 +751,25 @@ export function makeJumper(): Jumper {
       plate.fill(poly.map(([i, j]): P2 => [NI - i, j]), { ...put, id });
     };
     plate.fill(rect(0, 0, NI, NJ), { id: 4, tone: 1.02 });
-    // The nose's plates, as the card shows them: a wide trough sunk at its foot, a ledge over it; over the window a long six-sided bar
-    // and a short one.
-    plate.fill(rect(11, 1, 31, 4), { level: -1.2 });
-    plate.fill(oct(10, 4, 32, 6, 1), { level: 0.6 });
-    plate.fill(path(15, 31, 'r12 ur1 ul1 l12 dl1'), { level: 0.8 });
-    plate.fill(path(18, 34, 'r6 ur1 l8'), { level: 0.8 });
+    // Under the window, as the card's front view has them (each as high on the nose as it is there): two bold grooves across it, each
+    // stepping down towards the right, and a wide trough sunk at its foot; over the window a long six-sided bar and a short one.
+    const groove = (x0: number, j: number, x1: number, drop: number, x2: number) =>
+      plate.fill([[x0, j], [x1, j], [x1 + drop, j - drop], [x2, j - drop], [x2, j - drop + 1], [x1 + drop, j - drop + 1], [x1, j + 1], [x0, j + 1]], { level: -1, mat: MAT.gap, tone: 1 });
+    groove(MID - 16, 18, MID - 3, 3, MID + 12);
+    groove(MID - 16, 12, MID - 3, 2, MID + 10);
+    plate.fill(rect(MID - 9, 2, MID + 9, 4), { level: -1.5, mat: MAT.gap, tone: 1.15 });
+    plate.fill(rect(MID - 10, 4, MID + 10, 5), { level: 0.6 });
+    plate.fill(path(MID - 6, 38, 'r12 ur1 ul1 l12 dl1'), { level: 0.8 });
+    plate.fill(path(MID - 3, 41, 'r6 ur1 l8'), { level: 0.8 });
     // The window, and its frame round it.
     const window: P2[] = [...WINDOW.map(([d, j]): P2 => [MID + d, j]), ...WINDOW.slice(1, -1).reverse().map(([d, j]): P2 => [MID - d, j])];
     plate.fill(grown(window, 1, 2), { level: 2, mat: MAT.bezel, tone: 1 });
     plate.fill(window, { gone: true });
-    // The lines carved under the window, not the same on both sides: stepped ones that lock into one another.
+    // Finer lines between those, not the same on both sides.
     for (const [i, j, moves] of [
-      [7, 11, 'd2 r7 dr1 r6'],
-      [25, 10, 'dr1 r2 ur1 r5 dr2'],
-      [11, 6, 'ur1 r8 dr1 r7 ur1 r4'],
+      [MID + 2, 9, 'r5 ur1 r3'],
+      [MID - 9, 15, 'r4 dr1 r3'],
+      [MID - 13, 8, 'r6'],
     ] as const)
       plate.carve(trail(i, j, moves));
     plate.emit(solid, glass);

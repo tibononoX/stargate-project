@@ -22,20 +22,30 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
 - **Pods in, for now.** The pods out, the hatch open and its ramp come later (docs/BACKLOG.md).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).
 
-Three shapes were thrown away on the way: one from memory of the show (too short and tall, its rear upright); one from the pictures alone
-(a round tube, close, a little small); one on the Carter Addon Pack's measures (an oval 3.8 times as long as tall: too long, too flat).
+Four shapes were thrown away on the way: one from memory of the show (too short and tall, its rear upright); one from the pictures alone
+(a round tube, close, a little small); one on the Carter Addon Pack's measures (an oval 3.8 times as long as tall: too long, too flat);
+one at the card's size but its front read by eye (a circle, too narrow in the shoulders, its nose's rim flat).
 
 ## Its shape (`src/tuner/ships/jumper.ts`)
 
-- **A round tube, flat under**: the card's front view is 1.2 times as wide as tall, a half circle over nearly upright sides. So its section
-  is a circle as wide as the ship, its middle 1.8 m under the roof (1.2 m up), cut off at the ground: 2.6 m across under it. `halfAt`.
-  It goes through our gate (5.2 m across inside) with 0.7 m to spare all round.
-- **Its nose**: the foremost edge is a lip 0.62 m up (the card's side view, the pictures' too); over it the cut runs 2.9 m back to the
-  roof, some 39° from the ground (the pictures gave 36 to 40°, their model 41.5°); under it a chin runs back to the ground. The cut's
-  face is the tube's own section seen aslant (an egg, widest just under the windshield, as on the card from above), a band round its edge.
+Measured on the card, not judged by eye (the owner, 2026-12-11, of a first reading by eye: "look at how different the front is... make it
+AS CLOSE AS YOU CAN from the TV original model"): the card's pixels are read in a browser (which side of the black behind it each is), and
+the perspective of its front view is undone by reckoning where its eye was (some 20 m ahead of the lip, about as high as the roof), so
+that each row of it is a height on the nose and each width a true one.
+
+- **Its section**: widest half way up (1.5 m: 1.78 m from the middle on the card, 3.6 m in all); over that an arch a little squarer than
+  an ellipse, full in the shoulders (1.68 m at 2.1 m up, 1.4 m at 2.5 m); under it the lower part of an ellipse, cut off flat at the
+  ground some two thirds as wide as the ship (1.4 m from the middle at 0.3 m up). `halfAt`: within 5 cm of those. It goes through our
+  gate (5.2 m across inside) with 0.7 m to spare all round.
+- **Its nose**: the cut runs from a thin lip at the ground 2.9 m back to the roof, 45° from the ground (the card's side view; the
+  pictures gave 36 to 40°, the Garry's Mod model 41.5°). Its face is the tube's own section seen aslant, and comes right down to the
+  ground, as on the card. **A rim runs round it, standing 8 cm forward of the face** ("the outer rim is supposed to be extruded a
+  little forward").
+- **The windshield**: 2.4 m wide at its foot and 2 m at its head, from 1.5 to 2.4 m up; its sides nearly upright, its head arched as
+  the roof is, its corners cut; a frame of small tiles round it. Behind it four seats, two and two, and a console running forward under
+  the glass.
 - **Its rear** leans the same way, some 65° from the ground: one flat face, a little way in under the skin's edge, the hatch in it.
-- **The windshield** (the card, in front and from above): three fifths as wide as the ship, from 1.35 to 2.3 m up, upright sides, its
-  head's corners cut, a frame of small tiles round it. Behind it four seats, two and two, and a console running forward under the glass.
+- **Its colour** is the card's: the screen-used model's dull green.
 
 ## What is carved on it
 
@@ -49,8 +59,9 @@ Three shapes were thrown away on the way: one from memory of the show (too short
 - **On its roof**, read off the card's view from above, its perspective undone (how far along, how far from the middle): a slot each side
   of the roof's middle, half a metre out, from the rear two thirds of the way to the nose, wider over its fore third; a collar round their
   fore ends, its arms running back along them.
-- **On its nose**, off the same view: a wide trough sunk at its foot under a ledge; stepped lines locking into one another under the
-  window, not the same on both sides; a long six-sided bar and a short one over the window.
+- **On its nose**, off the card's front view (each thing as high on the nose as it is there) and its view from above: two bold
+  grooves across it under the window, each stepping down towards the right; a wide trough sunk at its foot under a ledge; finer lines
+  between, not the same on both sides; a long six-sided bar and a short one over the window.
 - A line is carved along the lattice's edges (`Sheet.carve`, `trail`): a dark groove with a pale lip, whatever lies on each side.
 
 ## How it is made
@@ -59,10 +70,10 @@ Three shapes were thrown away on the way: one from memory of the show (too short
   proud is real relief with its walls. A plate is an outline on the lattice (`path`: so many cells right, up, aslant), so corners cut at 45°
   are exact. Each corner of the mesh knows which of its cell's edges is a wall's foot, a plate's rim or a seam: `glShip.ts` shades them
   (shade gathered at a foot, a rim worn pale, a seam a thin dark line), and sets the tiles round the windshield from its outline.
-- The tube is cut by three planes: the nose's, the chin's and the rear's.
+- The tube is cut by three planes: the nose's, one under its lip and the rear's.
 - About 31,000 triangles, made in a quarter of a second.
-- Tests: `web/test/jumper.test.ts` (its size, its round section, both ends' lean and the chin, that it goes through a gate, the outlines'
-  tools).
+- Tests: `web/test/jumper.test.ts` (its size, its section against six widths read on the card, both ends' lean, that it goes through a
+  gate, the outlines' tools).
 
 ## What is not done
 
