@@ -37,39 +37,46 @@ and sets its outline against the card's; the cameras and the shape's few numbers
 and the chin's foot read as marks as well. The card's small views are taken as they are (16:9, not squashed: a squash, tried first, only
 hid a wrong height; the cameras level, as the card's renders are). Fitted together, the four views give 2.70 m tall; each height refitted
 with its own cameras: 2.55 m mismatches by 0.0498, 2.7 m by 0.0479, 2.85 m by 0.0494, 3 m by 0.0529. Then each of the card's pictures is
-laid flat on our own lattice through its camera, and what is on it is traced there.
+laid flat on our own lattice through its camera, and what is on it is traced there. The nose's face is traced through a camera fitted
+to the nose alone, which agrees with the front view across it (the trough centred, ±0.9 m; the window ±1.12 m); the whole view from above
+is skewed there by some 9 cm. Where the two views from above still disagree (about a row on the window, more on where the face meets the
+roof), a feature is placed by its neighbours: the brow's bars by the window's head, the lines under it by the lip and the window's foot.
 
 - **Its section**: widest 1.23 m up; over that half an ellipse; under it an ellipse's lower part, cut off flat at the ground some three
   fifths as wide as the ship. It goes through our gate (5.2 m across inside) with room to spare all round.
 - **Its nose**: a lip 0.52 m up, the foremost edge; the face leans back 29° to the roof, 3.81 m behind the lip; under the lip a chin runs
   0.41 m back to the ground (the card's side view; its front view shows the chin as a dark band under the face).
-- **The rim** round the face is the hull's skin where the cut shows it, 0.135 m thick, standing 0.08 m forward of the face: twice as wide
-  over the window as at its sides, as on the card, since the cut crosses the roof's skin aslant. Down each side, from the lip up to where
-  the window's arch begins, a **strip** stands further forward (the owner: "missing the forward extrusion visible on the reference"):
-  0.22 m wide, as the card shows it from the front and from above, 0.12 m out, squared at its top, a channel sunk along its inside (the
-  card's dark gap there). No further out: the card's side view has the nose's outline there, and strips 0.2 m out stood past it.
-- **The windshield**, read off the card's front view and its view from above through their cameras, which agree on it once the front
-  camera is level: 2.3 m wide, its sides upright, its foot straight across but dipping a little in its middle, its head one squarish arch
-  from side to side (a superellipse), from 1.5 to 2.25 m up. Its outline is smooth, its frame (0.14 m, pale tiles set in it all round)
+- **The rim** round the face is the hull's skin where the cut shows it, 0.135 m thick: twice as wide over the window as at its sides, as on
+  the card, since the cut crosses the roof's skin aslant. Down each side, from the lip up to the window's foot, a **strip** stands forward
+  of the face (the owner: "missing the forward extrusion visible on the reference"): 0.22 m wide, 0.18 m out, squared at its top, a joint
+  across it low down and a notch in its inner side near its top, a channel 0.18 m wide sunk along its inside up to a little above it (the
+  card from the front and from above: its dark gap there). Above the strips the rim stands only 0.02 m out, then from as high as the
+  window's arch begins it stands 0.09 m out over the top, a hood: the card's side view shows the nose's outline in steps, the strips' ends
+  and the hood's, and these fit it.
+- **The windshield**, read off the card's front view and its views from above: 2.24 m wide, its sides upright, its foot straight across
+  but dipping a little in its middle, its head one squarish arch from side to side (a superellipse), from 1.5 to 2.23 m up. Its outline is smooth, its frame (0.14 m, pale tiles set in it all round)
   and its glass their own, not the lattice's, whose steps showed on it. Behind it the console the card shows through it: a broad desk,
   lit left and right, a tall column in its middle; four seats, two and two.
 - **Its rear** leans the same way, 61°, a little way in under the skin's edge.
-- **Its colour** is the card's dark olive.
+- **Its colour** is the card's grey olive, its red nearly as strong as its green (measured on the card's front view and its view from
+  above; our warm sun adds a little yellow); the cockpit seen through the windshield grey, as on the card.
 
 ## What is carved on it
 
 All traced on the card's pictures laid flat on our lattice, unless said otherwise.
 
 - **On its nose** (a lattice twice as fine there, about 5 cm, as the bars over the window are a few cm): under the window, plates lying
-  flush, parted by grooves: the broad band under the window with a notch in its top, stepping down to the right; a tongue under its left;
-  the band over the trough; a trough sunk across its foot. Not the same on both sides, as on the card. Over the window, in the brow
-  under the rim, a long six-sided bar across its middle, a thin bar over its left, a broad plate over that.
+  flush, parted by grooves: the broad band under the window with a notch in its top, stepping down to the right, a tongue under its left;
+  the left plate's edge down to the trough; the band over the trough; a short one between; a trough sunk across its foot, centred. Not
+  the same on both sides, as on the card. Over the window, in the brow, a long six-sided bar across its middle, a short one over its left,
+  a broad plate over that, narrower at its top.
 - **On its roof**: a slot each side of its middle, 0.4 m out, from the rear to a little past half way, a block at its fore end turning in;
   a long line 0.7 m out from the middle nearly the whole length, branching out a sixth of the way along and running on to the nose; a U
   round the slots' fore ends, its arms cut aslant at their rear; a crossbar ahead of it; lower down a line along each side; a notched
   plate at each rear corner; a tab beside each slot.
-- **On its rear**: the hatch some 2 m wide, nearly up to the hood's edge; on it an arch sunk a little, a narrower arch standing in that,
-  a small plate over them; a plate each side, parted where the pods' arms come out when they are out.
+- **On its rear**: the hatch some 2 m wide, up to an arched lintel over it that catches the light; over that, up to the roof's end, a
+  recess in shade with two small lamps; on the hatch an arch sunk a little, a narrower arch standing in that, a small plate over them; a
+  plate each side, parted where the pods' arms come out when they are out.
 - **Low on its sides**, where the card shows the pods out: read off the owner's picture of its side, pods in, laid flat over a hull's side
   by its four corners (`READ`, `placed`, `stepped`): the pod's cover, its front seam stepping forward as it goes down; the smaller cover
   ahead of it; the long six-sided plate with its rim about the ship's middle; slots, thin plates and stepped lines low on the covers.
@@ -82,7 +89,8 @@ All traced on the card's pictures laid flat on our lattice, unless said otherwis
   cut at 45° are exact. Each corner of the mesh knows which of its cell's edges is a wall's foot, a plate's rim or a seam: `glShip.ts`
   shades them (shade gathered at a foot, a rim worn pale, a seam a dark groove), and sets the tiles round the windshield from its outline.
 - The tube is cut by three planes: the nose's, the chin's and the rear's; the rim is the skin between the cut through its outside and the
-  cut through its inside. The strips down its sides, the windshield's frame and its glass are drawn apart from the lattice, smooth.
+  cut through its inside. The strips down its sides, the windshield's frame and its glass are drawn apart from the lattice, smooth; the
+  channel beside the strips is the lattice's (round the top it would show steps, so there the card's dark arc is the hood's shade).
 - About 43,000 triangles.
 - Tests: `web/test/jumper.test.ts` (its size, its section, both ends' lean, the lip and its chin, that it goes through a gate, the
   windshield's place, the outlines' tools).
@@ -91,5 +99,9 @@ All traced on the card's pictures laid flat on our lattice, unless said otherwis
 
 - **The pods' bays and the belly**: the card shows the pods out; the low sides are the owner's picture's, pods in. Its view from under is
   of the open hatch, not of the belly: the belly is ours.
+- **Its sides**: the card shows them with the pods out, their covers and machinery over the hull's sides; ours are the owner's picture's,
+  pods in. Their pattern follows the card only where the card shows the hull itself.
+- **Where the face meets the roof**: the views disagree on it by up to 0.3 m (the side view and the nose's own camera put it further
+  forward than ours, the whole view from above where ours is). Left as fitted.
 - The cabin is boxes; the steps inside the roof's slots, the lines low on the nose's sides beside the rim are not read.
 - No levels of detail, no sound, nothing in the game.
