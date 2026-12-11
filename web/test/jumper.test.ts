@@ -1,5 +1,6 @@
 // The puddle jumper (src/tuner/ships/jumper.ts), redone from scratch on 2026-12-11: its size and shape (one tube, flat under, its nose cut
-// aslant by its face with a chin under it, its rear leaning the other way, made to go through a gate) and its mesh.
+// aslant with a brow over its face and cheeks low either side, its rear leaning the other way, its pods' housings running past it, its
+// belly sunk in a frame, made to go through a gate) and its mesh.
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
 import { CORNERS, JUMPER, LAMPS, MAT, SHAPE, STRIDE, WALL, ends, halfAt, makeJumper, section } from '../src/tuner/ships/jumper.ts';
@@ -75,6 +76,39 @@ describe('the puddle jumper', () => {
     const lean = (Math.atan2(SHAPE.noseRun, JUMPER.tall - SHAPE.lip) * 180) / Math.PI;
     expect(lean).toBeGreaterThan(40);
     expect(lean).toBeLessThan(50);
+  });
+
+  it('has a brow over its face and cheeks low down either side, its face set back between them out to the hull’s edge', () => {
+    const e = ends();
+    // (How far forward the hull reaches at its edge so high up.)
+    const reach = (y: number) => {
+      let far = -Infinity;
+      for (const c of corners(jumper.solid)) if (Math.abs(c[1]! - y) < 0.03 && Math.abs(c[0]!) > halfAt(y) - 0.03 && c[2]! > 0) far = Math.max(far, c[2]!);
+      return far;
+    };
+    // (The nose's plane is the brow's and the cheeks': the cheeks stand forward of it, the brow is in it, the face is well behind it.)
+    expect(reach(0.5)).toBeGreaterThan(e.faceAt(0.5) + 0.03);
+    expect(reach(1.95)).toBeLessThan(e.faceAt(1.95) - 0.1);
+    expect(Math.abs(reach(2.5) - e.faceAt(2.5))).toBeLessThan(0.06);
+  });
+
+  it('has its pods’ housings running on past its rear, low down either side', () => {
+    const e = ends();
+    for (const side of [-1, 1]) {
+      let last = Infinity;
+      for (const c of corners(jumper.solid)) if (Math.sign(c[0]!) === side && Math.abs(c[1]! - 1.3) < 0.05 && Math.abs(c[0]!) > 1.6) last = Math.min(last, c[2]!);
+      expect(last).toBeLessThan(e.rearAt(1.3) - 0.4);
+    }
+  });
+
+  it('has its belly sunk in a frame on the ground, a spine down its middle not so deep as the field either side', () => {
+    // (The corners facing down under its cabin's floor, between its rear and its face: on the frame, in the field, on the spine.)
+    const down = corners(jumper.solid).filter((c) => c[4]! < -0.9 && c[1]! < 0.3 && c[2]! > -2.6 && c[2]! < 3.5);
+    const where = (x0: number, x1: number) => down.filter((c) => Math.abs(c[0]!) >= x0 && Math.abs(c[0]!) <= x1).map((c) => c[1]!);
+    const [frame, field, spine] = [where(1.0, 1.6), where(0.33, 1.0), where(0, 0.32)];
+    expect(Math.min(...frame)).toBeCloseTo(0, 6);
+    expect(Math.max(...field)).toBeGreaterThan(0.1);
+    expect(spine.some((y) => y > 0.05 && y < Math.max(...field) - 0.02)).toBe(true);
   });
 
   it('is made of whole triangles, each corner with a way it faces and a material', () => {
