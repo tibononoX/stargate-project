@@ -58,7 +58,7 @@ export const WALL = -1;
  * How big it is, m, its pods in: the screen-used model's own size, as the owner's card of it gives it (docs/JUMPER_PLAN.md). Made to go
  * through a gate: a round tube, flat under, its nose cut aslant, its rear leaning the same way.
  */
-export const JUMPER = { long: 8.6, wide: 3.6, tall: 3 } as const;
+export const JUMPER = { long: 8.6, wide: 3.6, tall: 2.7 } as const;
 /** A level's height: what a plate stands proud by, m. */
 const STEP = 0.04;
 /** The tube under its plates: half as wide, and as tall (its size is over its plates). */
@@ -67,26 +67,26 @@ const TALL = JUMPER.tall - STEP;
 /**
  * Its section and its ends were fitted to the card's views (docs/JUMPER_PLAN.md): this mesh drawn through a camera fitted to each of the
  * card's pictures, its outline against theirs, the cameras and these numbers fitted together. Widest a little under half way up (`WAIST`);
- * over that an arch a little squarer than an ellipse (`SHARP`: 2 is one), full in the shoulders; under it the lower part of an ellipse `LOW`
+ * over that an arch, as round as an ellipse on the card (`SHARP`: 2 is one, more is squarer); under it the lower part of an ellipse `LOW`
  * tall, cut off flat at the ground some three fifths as wide as the ship.
  */
-const WAIST = 1.245;
-const SHARP = 2.1;
-const LOW = 1.51;
+const WAIST = 1.23;
+const SHARP = 2.0;
+const LOW = 1.48;
 const KEEL_HALF = HALF * Math.sqrt(1 - (WAIST / LOW) ** 2);
 /** A cell of its skin, m (near enough: each part divides its own size evenly). */
 const CELL = 0.0925;
 const REAR = -JUMPER.long / 2;
 const FRONT = JUMPER.long / 2;
 /**
- * The nose: its lip so high, the foremost edge; over it the cut runs so far back to the roof (some 33° from the ground); under it, the
- * chin, so far back to the ground. The rear: its face runs so far forward to the ground (some 63°). Fitted as the section was, the card's
+ * The nose: its lip so high, the foremost edge; over it the cut runs so far back to the roof (some 29° from the ground); under it, the
+ * chin, so far back to the ground. The rear: its face runs so far forward to the ground (some 61°). Fitted as the section was, the card's
  * window, the nose's tip and the chin's foot read as marks too.
  */
-const LIP = 0.5;
-const NOSE_RUN = 3.74;
-const CHIN_RUN = 0.47;
-const REAR_RUN = 1.49;
+const LIP = 0.52;
+const NOSE_RUN = 3.81;
+const CHIN_RUN = 0.41;
+const REAR_RUN = 1.46;
 /** Cells round the tube: half its bottom, its round; and along it. */
 const BOTTOM = 12;
 const ARC = 92;
@@ -115,20 +115,50 @@ const PLATE_ROWS = 88;
 const PLATE_ROW = Math.hypot(TALL - LIP, NOSE_RUN) / PLATE_ROWS;
 const PLATE_ORIGIN: V3 = [0, LIP, FRONT];
 /**
- * The windshield's right half on the nose's lattice, from the middle of its foot round to the middle of its head: cells from the middle, and
- * up it. Read off the card's view from above laid flat on this lattice (docs/JUMPER_PLAN.md): 2.3 m wide, its sides upright, its head flat,
- * its corners rounded.
+ * The windshield, on the nose's face, read off the card's front view and its view from above through their fitted cameras
+ * (docs/JUMPER_PLAN.md), both agreeing: 2.3 m wide, its sides upright, its foot straight across but dipping in its middle (its dip's sides
+ * at 45°), its head one sweep from side to side, a squarish arch (a superellipse, `WINDOW_ROUND`). In the face's cells and rows: its sides
+ * so far from the middle, its foot's row, its dip so many rows deeper so far each side of the middle, its arch from its sides' row to its
+ * middle's. Its outline is smooth, not on the lattice (the card's is): its frame and its glass are their own.
  */
-const WINDOW: readonly P2[] = [[0, 41], [25, 41], [25, 61], [24, 62], [24, 63], [23, 64], [23, 65], [21, 67], [20, 67], [19, 68], [18, 68], [17, 69], [16, 69], [15, 70], [0, 70]];
+const WINDOW_HALF = 25;
+const WINDOW_FOOT = 41;
+const WINDOW_DIP = 3;
+const WINDOW_DIP_HALF = 7;
+const WINDOW_SHOULDER = 58;
+const WINDOW_HEAD = 71;
+const WINDOW_ROUND = 3;
+/** Its frame all round it, m wide, standing so many levels forward of the face. */
+const BEZEL = 0.14;
+const BEZEL_LEVEL = 2;
+/** Its outline, anticlockwise from the middle of its foot: m across from the middle, m up the face. */
+const WINDOW: readonly P2[] = (() => {
+  const right: P2[] = [[0, WINDOW_FOOT - WINDOW_DIP], [WINDOW_DIP_HALF, WINDOW_FOOT - WINDOW_DIP], [WINDOW_DIP_HALF + WINDOW_DIP, WINDOW_FOOT], [WINDOW_HALF - 1, WINDOW_FOOT]];
+  // (Its arch from its side up to its middle; the foot's corner cut by a cell.)
+  for (let k = 0; k < 24; k++) {
+    const t = (k / 24) * (Math.PI / 2);
+    right.push([WINDOW_HALF * Math.cos(t) ** (2 / WINDOW_ROUND), WINDOW_SHOULDER + (WINDOW_HEAD - WINDOW_SHOULDER) * Math.sin(t) ** (2 / WINDOW_ROUND)]);
+  }
+  right.splice(4, 0, [WINDOW_HALF, WINDOW_FOOT + 1]);
+  right.push([0, WINDOW_HEAD]);
+  const m = right.map(([x, j]): P2 => [x * FACE_CELL, j * PLATE_ROW]);
+  return [...m, ...m.slice(1, -1).reverse().map(([x, s]): P2 => [-x, s])];
+})();
 /** The windshield for glShip.ts, which sets tiles in the frame round it: its outline on the nose's face (m across from the middle, m up it), and the face's frame. */
-export const WINDSHIELD = {
-  origin: PLATE_ORIGIN,
-  up: NOSE_UP,
-  outline: [...WINDOW.map(([d, j]): P2 => [d * FACE_CELL, j * PLATE_ROW]), ...WINDOW.slice(1, -1).reverse().map(([d, j]): P2 => [-d * FACE_CELL, j * PLATE_ROW])],
-} as const;
-/** How thick the hull's skin is where the nose's cut shows it, its rim round the face; how far that stands forward of the face, m. */
+export const WINDSHIELD = { origin: PLATE_ORIGIN, up: NOSE_UP, outline: WINDOW } as const;
+/**
+ * How thick the hull's skin is where the nose's cut shows it, its rim round the face, and how far that stands forward of the face, m. Down
+ * each side, from the lip up to its shoulder (`SHOULDER`, a row of the face, as high as the window's arch begins), a strip stands further
+ * forward, wider than the skin, squared at its top, a channel sunk along its inside (the card from the front and from above, the owner's
+ * pictures; the owner: "missing the forward extrusion visible on the reference"). No further: the card's side view has its outline there.
+ */
 const SKIN_T = 0.135;
-const RIM_PROUD = 0.1;
+const RIM_PROUD = 0.08;
+const STRIP = 0.22;
+const STRIP_PROUD = 0.12;
+const SHOULDER = 65;
+/** The channel inside each strip: so many of the face's cells wide. */
+const CHANNEL = 3;
 
 /** The rear's face: a plane from the ground up and back to the roof's end; `REAR_UP` runs up it, `REAR_OUT` looks out of it (back and down). */
 const REAR_FOOT: V3 = [0, 0, REAR + REAR_RUN];
@@ -753,17 +783,17 @@ export function makeJumper(): Jumper {
     // Its rim: the hull's skin where the cut shows it (`SKIN_T` thick, so the band is twice as wide over the window as at its sides, where the
     // cut crosses the skin aslant), standing forward of the face (the card; the owner: "extruded a little forward"). Each corner of the
     // outline and the skin's inner side under it; along the lip, a band as high as the skin is thick.
-    const inside = (i: number) => onFace(ringAt(i, -SKIN_T));
+    const skinIn = (i: number) => onFace(ringAt(i, -SKIN_T));
     const pairs: [P2, P2][] = [];
     for (let i = ARC0; i <= ARC1; i++) {
-      const [o, n] = [onFace(r.at[i]!), inside(i)];
+      const [o, n] = [onFace(r.at[i]!), skinIn(i)];
       if (o[1] > 1e-6 && n[1] > SKIN_T) pairs.push([o, n]);
     }
     /** Where the skin's inner side crosses the band over the lip, on a side. */
     const lipIn = (side: number): P2 => {
       // the skin's inner side where it crosses the band over the lip
       for (let i = side > 0 ? ARC0 : ARC1; side > 0 ? i < ARC1 : i > ARC0; i += side > 0 ? 1 : -1) {
-        const [a, b] = [inside(i), inside(i + (side > 0 ? 1 : -1))];
+        const [a, b] = [skinIn(i), skinIn(i + (side > 0 ? 1 : -1))];
         if ((a[1] - SKIN_T) * (b[1] - SKIN_T) <= 0 && Math.abs(b[1] - a[1]) > 1e-9) return [a[0] + ((b[0] - a[0]) * (SKIN_T - a[1])) / (b[1] - a[1]), SKIN_T];
       }
       return [side * (halfAt(LIP) - SKIN_T), SKIN_T];
@@ -773,24 +803,81 @@ export function makeJumper(): Jumper {
     const rimSide = (a: P2, b: P2, n: V3, col: V3, from: number, to: number) => solid.flat([on(a, from), on(b, from), on(b, to), on(a, to)], n, col, MAT.hull);
     for (let k = 0; k < ring_.length; k++) {
       const [[a, ai], [b, bi]] = [ring_[k]!, ring_[(k + 1) % ring_.length]!];
+      // (Down the sides, the strips stand over it; along the lip, it runs on under their feet.)
+      if (k !== ring_.length - 1 && Math.max(a[1], b[1]) <= SHOULDER * db + 1e-9) continue;
       // its outer side, its front, its inner side down to the face
       rimSide(a, b, edgeOf(a, b).n, mul(HULL, 0.97), RIM_PROUD, -0.02);
       solid.poly([{ p: on(a, RIM_PROUD), n: fore, l: [0, 500] }, { p: on(b, RIM_PROUD), n: fore, l: [0, 500] }, { p: on(bi, RIM_PROUD), n: fore, l: [SKIN_T, 500] }, { p: on(ai, RIM_PROUD), n: fore, l: [SKIN_T, 500] }], mul(HULL, 1.04), MAT.hull, { size: [SKIN_T, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
-      const nIn = edgeOf(bi, ai).n;
-      rimSide(ai, bi, nIn, mul(HULL, 0.82), RIM_PROUD, 0);
+      rimSide(ai, bi, edgeOf(bi, ai).n, mul(HULL, 0.82), RIM_PROUD, 0);
+    }
+    // The strip down each side: its front, its outer side (the hull's own, run on), its inner side down into the channel, its foot on the
+    // lip's band, its head squared across, facing up the face.
+    const sunk = -1.5 * STEP;
+    for (const side of [-1, 1]) {
+      const edge = (j: number): [P2, P2] => {
+        const s = j * db;
+        const x = side * halfAt(LIP + s * up[1]);
+        return [[x, s], [x - side * STRIP, s]];
+      };
+      for (let j = 0; j < SHOULDER; j++) {
+        const [[o0, n0], [o1, n1]] = [edge(j), edge(j + 1)];
+        solid.poly([{ p: on(o0, STRIP_PROUD), n: fore, l: [0, 500] }, { p: on(o1, STRIP_PROUD), n: fore, l: [0, 500] }, { p: on(n1, STRIP_PROUD), n: fore, l: [STRIP, 500] }, { p: on(n0, STRIP_PROUD), n: fore, l: [STRIP, 500] }], mul(HULL, 1.04), MAT.hull, { size: [STRIP, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
+        rimSide(o0, o1, (side > 0 ? edgeOf(o0, o1) : edgeOf(o1, o0)).n, mul(HULL, 0.97), STRIP_PROUD, -0.02);
+        rimSide(n0, n1, (side > 0 ? edgeOf(n1, n0) : edgeOf(n0, n1)).n, mul(HULL, 0.8), STRIP_PROUD, sunk);
+      }
+      const [[oa, na], [ob, nb]] = [edge(0), edge(SHOULDER)];
+      solid.flat([on(oa, RIM_PROUD), on(na, RIM_PROUD), on(na, STRIP_PROUD), on(oa, STRIP_PROUD)], mul(up, -1), mul(HULL, 0.85), MAT.hull);
+      solid.flat([on(ob, -0.02), on(nb, sunk), on(nb, STRIP_PROUD), on(ob, STRIP_PROUD)], up, mul(HULL, 0.95), MAT.hull);
     }
     plate.fill(rect(0, 0, NI, NJ), { id: 4, tone: 1.02 });
+    // Inside each strip, a channel sunk along it, from the lip up to the shoulder (the card's dark gap beside it).
+    for (let j = 0; j < SHOULDER; j++) {
+      const e = Math.floor((halfAt(LIP + (j + 0.5) * db * up[1]) - STRIP) / FACE_CELL);
+      for (const side of [-1, 1]) plate.fill(rect(side > 0 ? MID + e - CHANNEL : MID - e - 1, j, side > 0 ? MID + e + 1 : MID - e + CHANNEL, j + 1), { level: -1.5, id: 7, tone: 0.92 });
+    }
     // All the rest read off the card's view from above laid flat on this lattice, cell by cell (docs/JUMPER_PLAN.md).
     // Over the window, in the brow under the rim: a long six-sided bar across its middle, a thin one leaning over its left, a broad one over that.
     plate.fill(path(MID - 15, 76, 'dr1 r28 ur1 ul1 l28 dl1'), { level: 1 });
     plate.fill(path(MID - 13, 78, 'r10 ur1 l10 dl1'), { level: 1 });
     plate.fill(path(MID - 8, 79, 'r14 u2 ul1 l10 dl3'), { level: 0.6 });
-    // The window, and its frame round it, deeper at its foot, deepest in its middle.
-    const window: P2[] = [...WINDOW.map(([d, j]): P2 => [MID + d, j]), ...WINDOW.slice(1, -1).reverse().map(([d, j]): P2 => [MID - d, j])];
-    plate.fill(grown(window, 2, 3), { level: 2, mat: MAT.bezel, tone: 1, id: 5 });
-    plate.fill(path(MID - 27, 38, 'r54 ur1 u2 l56 d2 dr1'), { level: 2, mat: MAT.bezel, tone: 1, id: 5 });
-    plate.fill(path(MID - 9, 37, 'r18 ur1 l20 dr1'), { level: 2, mat: MAT.bezel, tone: 1, id: 5 });
-    plate.fill(window, { gone: true });
+    // The window: its frame and its glass their own, smooth (the lattice's steps would show on it), the face cut away under the frame.
+    /** An outline moved out by so much, m, each corner along the middle of its two edges' ways out. */
+    const moved = (poly: readonly P2[], by: number): P2[] =>
+      poly.map((p, i) => {
+        const [a, b] = [poly[(i + poly.length - 1) % poly.length]!, poly[(i + 1) % poly.length]!];
+        const way = (q: P2, w: P2): P2 => {
+          const l = Math.hypot(w[0] - q[0], w[1] - q[1]) || 1;
+          return [(w[1] - q[1]) / l, -(w[0] - q[0]) / l];
+        };
+        const [n1, n2] = [way(a, p), way(p, b)];
+        const l = Math.hypot(n1[0] + n2[0], n1[1] + n2[1]) || 1;
+        const m: P2 = [(n1[0] + n2[0]) / l, (n1[1] + n2[1]) / l];
+        const k = by / Math.max(0.5, m[0] * n1[0] + m[1] * n1[1]);
+        return [p[0] + m[0] * k, p[1] + m[1] * k];
+      });
+    const hole = moved(WINDOW, BEZEL / 2);
+    for (let cj = 0; cj < NJ; cj++)
+      for (let ci = 0; ci < NI; ci++) if (inside(hole, (ci + 0.5 - MID) * FACE_CELL, (cj + 0.5) * db)) plate.fill(rect(ci, cj, ci + 1, cj + 1), { gone: true });
+    // Its frame: its front (glShip.ts sets its tiles in it), its outer side down to the face, its inner side down to the sill.
+    const [rim, frame, n] = [moved(WINDOW, BEZEL), COLOURS[MAT.bezel]!, WINDOW.length];
+    const lift = BEZEL_LEVEL * STEP;
+    for (let i = 0; i < n; i++) {
+      const [g0, g1, o0, o1] = [WINDOW[i]!, WINDOW[(i + 1) % n]!, rim[i]!, rim[(i + 1) % n]!];
+      solid.poly([{ p: on(o0, lift), n: fore, l: [0, 500] }, { p: on(o1, lift), n: fore, l: [0, 500] }, { p: on(g1, lift), n: fore, l: [BEZEL, 500] }, { p: on(g0, lift), n: fore, l: [BEZEL, 500] }], frame, MAT.bezel, { size: [BEZEL, 1000], edges: EDGE.rim + EDGE.rim * 4, facing: fore });
+      solid.flat([on(o0, lift), on(o1, lift), on(o1, 0), on(o0, 0)], edgeOf(o0, o1).n, mul(frame, 0.9), MAT.bezel);
+      solid.flat([on(g0, lift), on(g1, lift), on(g1, plate.sill * STEP), on(g0, plate.sill * STEP)], edgeOf(g1, g0).n, mul(frame, 0.75), MAT.bezel);
+    }
+    // Its glass, a little bigger than the opening (its edge under the frame): from its middle out, in two rings.
+    plate.glass = null;
+    const pane = moved(WINDOW, 0.04);
+    const middle: P2 = [0, ((WINDOW_FOOT + WINDOW_HEAD) / 2) * db];
+    const halfway = pane.map(([x, s]): P2 => [x / 2, (s + middle[1]) / 2]);
+    const pane_ = (p: P2): Corner => ({ p: on(p, -0.02), n: fore, l: FAR });
+    for (let i = 0; i < pane.length; i++) {
+      const k = (i + 1) % pane.length;
+      glass.poly([pane_(pane[i]!), pane_(pane[k]!), pane_(halfway[k]!), pane_(halfway[i]!)], COLOURS[MAT.glass]!, MAT.glass, { facing: fore });
+      glass.poly([pane_(halfway[i]!), pane_(halfway[k]!), pane_(middle)], COLOURS[MAT.glass]!, MAT.glass, { facing: fore });
+    }
     // At its foot, a trough sunk across it.
     plate.fill(rect(MID - 22, 4, MID + 22, 10), { level: -1.5, tone: 0.9 });
     // Under the window, its plates lie flush, parted by grooves: the broad band under the window, a notch in its top, stepping down to

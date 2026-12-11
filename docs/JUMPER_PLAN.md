@@ -9,7 +9,9 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
 - **The screen-used model leads** (2026-12-11): a card of it they sent, "Stargate Now"'s (its renders from above, in front, behind and
   the side, and its size "from official 3D screen used studio models"): "Refer to that to choose best", "Use the patterns and references
   from the card I sent as much as you can, it's the actual model they used in the show." **8.6 m long, 3.6 m wide with its pods in (7 m
-  with them out), 3 m tall.**
+  with them out), 2.7 m tall**: the card says 3 m, but its own pictures, its four views fitted together, give 2.70 m (below), and they
+  lead. Then: "The jumper isn't good enough, make it look and match much closer to the reference. Windshield isn't the right shape or
+  dimension, the front still looks a tad off, especially on its edges (missing the forward extrusion visible on the reference)".
 - **Their sixteen pictures of a maker's model** (2026-12-10) for what the card is too small to show: "Stick to the reference pictures,
   don't copy it bit by bit but follow the same process as you did for the Stargate"; "The carved patterns alongside its shell/body should
   match the reference pictures as in the show." Its proportions are close to the card's.
@@ -32,21 +34,26 @@ pixel by pixel on one view only (its lip put at the ground, its window too low).
 Fitted to the card, not judged by eye (the owner, 2026-12-11: "Redo it, based on the TV show references and help with the other ones").
 A rig kept outside the repo draws this mesh through a camera for each of the card's views (from above, in front, from the side, behind)
 and sets its outline against the card's; the cameras and the shape's few numbers are fitted together, the card's window, the nose's tip
-and the chin's foot read as marks as well. The card's small views turned out squashed by 12 to 17% (each resized to its box), which the
-cameras allow for. Then each of the card's pictures is laid flat on our own lattice through its camera, and what is on it is traced there.
+and the chin's foot read as marks as well. The card's small views are taken as they are (16:9, not squashed: a squash, tried first, only
+hid a wrong height; the cameras level, as the card's renders are). Fitted together, the four views give 2.70 m tall; each height refitted
+with its own cameras: 2.55 m mismatches by 0.0498, 2.7 m by 0.0479, 2.85 m by 0.0494, 3 m by 0.0529. Then each of the card's pictures is
+laid flat on our own lattice through its camera, and what is on it is traced there.
 
-- **Its section**: widest 1.25 m up; over that an arch a little squarer than an ellipse, full in the shoulders; under it an ellipse's
-  lower part, cut off flat at the ground some three fifths as wide as the ship. It goes through our gate (5.2 m across inside) with room
-  to spare all round.
-- **Its nose**: a lip 0.5 m up, the foremost edge; the face leans back 33° to the roof, 3.74 m behind the lip; under the lip a chin runs
-  0.47 m back to the ground (the card's side view; its front view shows the chin as a dark band under the face).
-- **The rim** round the face is the hull's skin where the cut shows it, 0.135 m thick, standing 0.1 m forward of the face ("the outer
-  rim is supposed to be extruded a little forward"): twice as wide over the window as at its sides, as on the card, since the cut crosses
-  the roof's skin aslant.
-- **The windshield**: 2.3 m wide, its sides upright, its head flat with rounded corners, from 1.65 to 2.45 m up; a frame of pale tiles
-  round it, deeper at its foot. Behind it the console the card shows through it: a broad desk, lit left and right, a tall column in its
-  middle; four seats, two and two.
-- **Its rear** leans the same way, 63°, a little way in under the skin's edge.
+- **Its section**: widest 1.23 m up; over that half an ellipse; under it an ellipse's lower part, cut off flat at the ground some three
+  fifths as wide as the ship. It goes through our gate (5.2 m across inside) with room to spare all round.
+- **Its nose**: a lip 0.52 m up, the foremost edge; the face leans back 29° to the roof, 3.81 m behind the lip; under the lip a chin runs
+  0.41 m back to the ground (the card's side view; its front view shows the chin as a dark band under the face).
+- **The rim** round the face is the hull's skin where the cut shows it, 0.135 m thick, standing 0.08 m forward of the face: twice as wide
+  over the window as at its sides, as on the card, since the cut crosses the roof's skin aslant. Down each side, from the lip up to where
+  the window's arch begins, a **strip** stands further forward (the owner: "missing the forward extrusion visible on the reference"):
+  0.22 m wide, as the card shows it from the front and from above, 0.12 m out, squared at its top, a channel sunk along its inside (the
+  card's dark gap there). No further out: the card's side view has the nose's outline there, and strips 0.2 m out stood past it.
+- **The windshield**, read off the card's front view and its view from above through their cameras, which agree on it once the front
+  camera is level: 2.3 m wide, its sides upright, its foot straight across but dipping a little in its middle, its head one squarish arch
+  from side to side (a superellipse), from 1.5 to 2.25 m up. Its outline is smooth, its frame (0.14 m, pale tiles set in it all round)
+  and its glass their own, not the lattice's, whose steps showed on it. Behind it the console the card shows through it: a broad desk,
+  lit left and right, a tall column in its middle; four seats, two and two.
+- **Its rear** leans the same way, 61°, a little way in under the skin's edge.
 - **Its colour** is the card's dark olive.
 
 ## What is carved on it
@@ -75,7 +82,7 @@ All traced on the card's pictures laid flat on our lattice, unless said otherwis
   cut at 45° are exact. Each corner of the mesh knows which of its cell's edges is a wall's foot, a plate's rim or a seam: `glShip.ts`
   shades them (shade gathered at a foot, a rim worn pale, a seam a dark groove), and sets the tiles round the windshield from its outline.
 - The tube is cut by three planes: the nose's, the chin's and the rear's; the rim is the skin between the cut through its outside and the
-  cut through its inside.
+  cut through its inside. The strips down its sides, the windshield's frame and its glass are drawn apart from the lattice, smooth.
 - About 43,000 triangles.
 - Tests: `web/test/jumper.test.ts` (its size, its section, both ends' lean, the lip and its chin, that it goes through a gate, the
   windshield's place, the outlines' tools).
