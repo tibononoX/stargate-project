@@ -123,23 +123,57 @@ export function clockState(): { limit: number | null; locking: boolean; subscrib
   return { limit, locking, subscribers: [...beats.values()] };
 }
 
+/** The screens' usual rates (Hz): a measured rate within 3 % of one is that one. */
+const SCREEN_RATES = [24, 30, 48, 50, 60, 72, 75, 85, 90, 100, 120, 144, 165, 170, 175, 180, 200, 240, 280, 300, 360];
+
+/**
+ * The screen's rate (frames a second) from the gaps between the browser's frames (ms), or null with too few: their median, a usual rate
+ * when within 3 % of one (a gap is a little early or late), else rounded. Gaps of a missed frame or more are left out (over 1.5 the median).
+ */
+export function rateOf(gaps: readonly number[]): number | null {
+  if (gaps.length < 30) return null;
+  const sorted = [...gaps].sort((a, b) => a - b);
+  const mid = sorted[Math.floor(sorted.length / 2)]!;
+  const kept = sorted.filter((g) => g > 0 && g < mid * 1.5);
+  if (!kept.length) return null;
+  const hz = 1000 / kept[Math.floor(kept.length / 2)]!;
+  return SCREEN_RATES.find((r) => Math.abs(hz - r) / r < 0.03) ?? Math.round(hz);
+}
+
+// The gaps between the browser's last frames, for the screen's rate (the settings offer the limits that divide it: settings.ts evenLimits).
+const gaps: number[] = [];
+let lastFrame = -Infinity;
+
+/** The screen's rate as the browser's frames show it (null until some 30 frames have been seen while the clock runs). */
+export function screenRate(): number | null {
+  return rateOf(gaps);
+}
+
 function loop(now: number) {
   frame = 0;
   if (!locking && beats.size === 0) return;
   frame = requestAnimationFrame(loop);
+  if (now > lastFrame) {
+    if (lastFrame > -Infinity) gaps.push(now - lastFrame);
+    if (gaps.length > 120) gaps.shift();
+    lastFrame = now;
+  }
   const beat = nextBeat(last, now, period());
   if (beat === null) return;
   last = beat;
   const t0 = performance.now();
+  // What moves is moved to the frame's own time (the browser's), not the slot's: on a screen whose rate the limit doesn't divide (60 on
+  // 144 Hz) a beat comes 2 or 3 of its frames after the last, and what moved 16.7 ms' worth each beat ran too fast, then too slow (the
+  // owner's "60 doesn't feel like 60", 2026-12-11; docs/FRAME_RATE_PLAN.md phase 1). The slot still decides when the next beat comes.
   if (locking && limit !== null) {
     const list = animations();
-    holdAt(list, beat, held);
+    holdAt(list, now, held);
     work.animations = list.length;
   }
   const t1 = performance.now();
   let t = t1;
   for (const [b, name] of beats) {
-    b(beat);
+    b(now);
     const after = performance.now();
     work.by.set(name, (work.by.get(name) ?? 0) + after - t);
     t = after;

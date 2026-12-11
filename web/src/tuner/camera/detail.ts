@@ -41,8 +41,13 @@ export type Detail = {
   once: number;
   /** Its edges, so coloured (`once` 1 or 2): 0 the card's own four samples, each taking the nearest pixel's colour of its own land; 1 a smoothing filter. */
   edges: number;
+  /**
+   * How much of the window's resolution the view is drawn at, along each side (1: all; 0.75: some 56 % of its pixels), the browser stretching it to the
+   * window (docs/FRAME_RATE_PLAN.md phase 6: the graphics card's time goes most to the pixels). Softer below 1. 1 but in Low.
+   */
+  scale: number;
 };
-export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 56, levels: 1, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, relief: 1, once: 2, edges: 0 } }, kept).detail;
+export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 56, levels: 1, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, relief: 1, once: 2, edges: 0, scale: 1 } }, kept).detail;
 /** What each may be set to: min, max, step. Its finer levels no farther than their slots hold (lod.ts `SLOTS`), nor nearer than its first view waits for. */
 export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, number]> = {
   near: [200, 2000, 10],
@@ -57,16 +62,18 @@ export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, numbe
   relief: [0, 1, 1],
   once: [0, 2, 1],
   edges: [0, 1, 1],
+  scale: [0.5, 1, 0.05],
 };
 /**
  * Its presets, quality against speed (the planet terrain's numbers; High its code's own): Low for a weak graphics card (fewer and coarser pieces, no
- * land shadow, a quarter of the memory, no finer relief pixel by pixel, the land from 3 km up at one sample a pixel), Ultra for a strong one.
+ * land shadow, a quarter of the memory, no finer relief pixel by pixel, the land from 3 km up at one sample a pixel, the view drawn at 75 %), Ultra for
+ * a strong one.
  */
 export const PRESETS = {
-  Low: { near: 200, grass: 40, K: 2.5, finest: 120, morph: 0.3, work: 8, memory: 256, shadow: 0, relief: 0, once: 1, edges: 0 },
-  Medium: { near: 230, grass: 48, K: 3, finest: 160, morph: 0.3, work: 12, memory: 512, shadow: 25, relief: 1, once: 2, edges: 0 },
-  High: { near: 270, grass: 56, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, relief: 1, once: 2, edges: 0 },
-  Ultra: { near: 400, grass: 100, K: 6, finest: 300, morph: 0.3, work: 32, memory: 1024, shadow: 60, relief: 1, once: 2, edges: 0 },
+  Low: { near: 200, grass: 40, K: 2.5, finest: 120, morph: 0.3, work: 8, memory: 256, shadow: 0, relief: 0, once: 1, edges: 0, scale: 0.75 },
+  Medium: { near: 230, grass: 48, K: 3, finest: 160, morph: 0.3, work: 12, memory: 512, shadow: 25, relief: 1, once: 2, edges: 0, scale: 1 },
+  High: { near: 270, grass: 56, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, relief: 1, once: 2, edges: 0, scale: 1 },
+  Ultra: { near: 400, grass: 100, K: 6, finest: 300, morph: 0.3, work: 32, memory: 1024, shadow: 60, relief: 1, once: 2, edges: 0, scale: 1 },
 } as const satisfies Record<string, Partial<Detail>>;
 /** The terrain's own numbers among them, as quadtree.ts has them. */
 export const lodOf = (d: Detail) => ({ K: d.K, finest: d.finest, morph: d.morph });

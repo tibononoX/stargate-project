@@ -981,9 +981,9 @@ export function CameraTrial() {
                 <span>
                   Drawn at <output>{`${Math.round(detail.scale * 100)} %`}</output>
                   <HelpTip label="Drawn at">
-                    How much of the window&apos;s resolution the view is drawn at, the picture then stretched to the window: most of the graphics
-                    card&apos;s time goes to the pixels, so at 75 % (some 56 % of them) a frame costs about half as much, for a softer picture. 100 % but
-                    in Low. Kept only if saved.
+                    How much of the window&apos;s resolution the view is drawn at, along each side, the picture then stretched to the window: at{' '}
+                    {Math.round(detail.scale * 100)} % the graphics card colours {Math.round(detail.scale * detail.scale * 100)} % of the pixels. Faster
+                    where the land fills the view (most of a frame&apos;s cost), for a softer picture. 100 % but in Low. Kept only if saved.
                   </HelpTip>
                 </span>
                 <input type="range" className="ui-range" min={DETAIL_RANGES.scale[0]} max={DETAIL_RANGES.scale[1]} step={DETAIL_RANGES.scale[2]} value={detail.scale} style={rangeFill(detail.scale, DETAIL_RANGES.scale[0], DETAIL_RANGES.scale[1])} onChange={(e) => setDetail({ ...detail, scale: e.target.valueAsNumber })} />
