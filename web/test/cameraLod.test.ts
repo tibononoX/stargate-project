@@ -24,7 +24,8 @@ const keyOf = (level: number, d: V3): TileKey => {
 };
 const at = unit([0.31, -0.62, 0.45]);
 
-describe("the 3D planet's levels of detail", () => {
+// (Its tests work out real levels: one to two seconds each alone, over 5 s with the whole suite on the processor, 2026-12-11.)
+describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
   it('keeps its first level as it was, and finer ones a quarter of the cells each', () => {
     expect(map.cells).toEqual(globeMap(env, SEED, system.planet, system.star.age, SIZE).cells);
     expect(LEVELS).toBe(4);

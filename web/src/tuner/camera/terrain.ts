@@ -9,7 +9,7 @@
 //
 // Precision: nothing near the planet's radius on the graphics card. A patch is placed by its middle (on the cube: straight lines of the face stay
 // straight on it, so a vertex is its middle plus whole steps along and across) and every vertex worked out from it by small numbers alone.
-import { facePoint, type V3 } from './globeMap.ts';
+import { aside, facePoint, faceWay, LEVELS, levelSize, wayFace, type V3 } from './globeMap.ts';
 import { GRID, LEAF, gridAt, nodeSide, type Node } from './quadtree.ts';
 
 /** A patch's grid: a node's 33 by 33 vertices and one more all round. */
@@ -106,6 +106,99 @@ export function patchHeights(n: Node, f: PatchFrame, radius: number, heightAt: (
       out[(y * SIDE + x) * 2 + 1] = target;
     }
   return out;
+}
+
+/**
+ * Where its finest map level reads the land at the patch's points, exactly (docs/PLANET_TERRAIN_PLAN.md phase 5): the graphics card's own way there,
+ * the unit way turned into the map's frame and read aside, is some half a metre off in its 32-bit numbers (a component near 1 has no finer step on a
+ * planet of thousands of km), some centimetres of height on the gate's flat ground and a few decimetres on steep land: the land walked on (land.ts
+ * groundAt) would not be the land drawn. So the processor works out, in doubles, the map's place (its finest level's cells, read aside) at nine of
+ * the patch's points (its border's corners, its edges' middles, its middle: `EXACT_AT` both ways), each from a whole cell `base` of the middle's,
+ * and the card reads between them (terrainGlsl.ts mapExact): a smooth warp, read so to a ten-thousandth of a cell or better over a patch of depth
+ * `EXACT_FROM` and finer (tested). None where the nine are not all on one face of the map, or at its very edge: the card's own way there.
+ */
+export const EXACT_AT = [-BORDER, GRID / 2, GRID + BORDER] as const;
+export const EXACT_FROM = 13;
+export type ExactRead = { face: number; base: [number, number]; local: Float32Array };
+export function exactRead(n: Node, radiusKm: number): ExactRead | null {
+  if (n.depth < EXACT_FROM) return null;
+  const size = levelSize(LEVELS);
+  const at: [number, number, number][] = [];
+  for (const b of EXACT_AT) for (const a of EXACT_AT) at.push(mapCellOf(faceWay(n.face, ...gridAt(n, a, b)), radiusKm));
+  const face = at[4]![0];
+  if (at.some(([f, x, y]) => f !== face || x < 1 || y < 1 || x > size - 2 || y > size - 2)) return null;
+  const base: [number, number] = [Math.floor(at[4]![1]), Math.floor(at[4]![2])];
+  return { face, base, local: new Float32Array(at.flatMap(([, x, y]) => [x - base[0], y - base[1]])) };
+}
+/** The map's finest level's place the way q (the map's frame, before it is read aside): its face, and its cells along and across it. */
+export function mapCellOf(q: V3, radiusKm: number): [face: number, x: number, y: number] {
+  const [face, s, t] = wayFace(aside(q, radiusKm));
+  const size = levelSize(LEVELS);
+  return [face, s * size - 0.5, t * size - 0.5];
+}
+/** The map's place between the nine (as terrainGlsl.ts localAt has it), at a point of the patch: a, b grid steps. */
+export function exactAt(e: ExactRead, a: number, b: number): [number, number] {
+  const weights = (t: number) => [0.5 * t * (t - 1), 1 - t * t, 0.5 * t * (t + 1)];
+  const [wa, wb] = [weights((a - GRID / 2) / (GRID / 2 + BORDER)), weights((b - GRID / 2) / (GRID / 2 + BORDER))];
+  let [x, y] = [e.base[0], e.base[1]];
+  for (let j = 0; j < 3; j++)
+    for (let i = 0; i < 3; i++) {
+      x += wa[i]! * wb[j]! * e.local[(j * 3 + i) * 2]!;
+      y += wa[i]! * wb[j]! * e.local[(j * 3 + i) * 2 + 1]!;
+    }
+  return [x, y];
+}
+
+/**
+ * Each patch's slopes (docs/PLANET_TERRAIN_PLAN.md phase 7, as Elite's normals): at twice its grid's resolution, so many a side, of the land as finely
+ * as half its spacing has it (the next depth's); drawn blended with its parent's as it turns into it, so that the light never jumps between them.
+ */
+export const SLOPES = 2 * GRID + 1;
+
+/**
+ * The frame a patch's slopes are kept in at a way d (unit): its grid's way along laid on the ground there, and across it (d × that); its parent's
+ * the same (its way along is the same, twice as long), and its children's.
+ */
+export function slopeFrame(f: PatchFrame, d: V3): [V3, V3] {
+  const t = sub(f.along, scaled(d, dot(d, f.along)));
+  const e1 = scaled(t, 1 / len(t));
+  return [e1, cross(d, e1)];
+}
+
+/** Where a node's slope point a2, b2 (its grid's steps doubled) lies in its parent's slopes: the same place on the planet. */
+export const inParent = (n: Node, a2: number, b2: number): [number, number] => [(n.i & 1) * GRID + a2 / 2, (n.j & 1) * GRID + b2 / 2];
+
+/**
+ * A patch's slopes, the processor's way (the graphics card's maker, terrainGlsl.ts u_pass 1 and 2, does the same): at each of its SLOPES by SLOPES
+ * points (half its grid's steps), its surface's way up from the points round it, by `heightAt(way)` (m over the sphere of `radius`: the land as
+ * finely as half its spacing has it), kept as its parts along the slope frame's two axes (the third, up, from them: `slopeOf`).
+ */
+export function patchSlopes(f: PatchFrame, radius: number, heightAt: (d: V3) => number): Float32Array {
+  const side = SLOPES + 2;
+  const points: V3[] = [];
+  for (let y = -1; y <= SLOPES; y++)
+    for (let x = -1; x <= SLOPES; x++) {
+      const { d, off } = wayOf(f, x / 2, y / 2);
+      points.push(add(scaled(off, radius), scaled(d, heightAt(d))));
+    }
+  const at = (x: number, y: number) => points[(y + 1) * side + x + 1]!;
+  const out = new Float32Array(SLOPES * SLOPES * 2);
+  for (let y = 0; y < SLOPES; y++)
+    for (let x = 0; x < SLOPES; x++) {
+      const { d } = wayOf(f, x / 2, y / 2);
+      const n = cross(sub(at(x, y + 1), at(x, y - 1)), sub(at(x + 1, y), at(x - 1, y)));
+      const up = scaled(n, Math.sign(dot(n, d)) / len(n));
+      const [e1, e2] = slopeFrame(f, d);
+      out[(y * SLOPES + x) * 2] = dot(up, e1);
+      out[(y * SLOPES + x) * 2 + 1] = dot(up, e2);
+    }
+  return out;
+}
+
+/** The way up kept as its two parts `s` at a way d (`slopeFrame`'s; the far land's fragment shader does the same, glTrial.ts). */
+export function slopeOf(f: PatchFrame, d: V3, s: readonly [number, number]): V3 {
+  const [e1, e2] = slopeFrame(f, d);
+  return add(add(scaled(e1, s[0]), scaled(e2, s[1])), scaled(d, Math.sqrt(Math.max(0, 1 - s[0] * s[0] - s[1] * s[1]))));
 }
 
 /** A vertex where the terrain's vertex shader puts it: from the way to its patch's middle on the sphere of `radius`, so far turned into its parent. */

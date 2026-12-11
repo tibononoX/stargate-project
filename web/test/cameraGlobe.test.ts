@@ -75,7 +75,8 @@ describe('the free camera’s planet', () => {
     expect(sunLeft(air, air.top, -0.05)[1]).toBeGreaterThan(0.5);
     const table = airMassTable(air);
     expect(table.length).toBe(TABLE.sun * TABLE.high * 4);
-    expect(table.every((v) => v >= 0 && v <= 1)).toBe(true);
+    // (Its optical depth towards the sun, held by a half float; how much of the sun's disc shows, 0 to 1.)
+    expect(table.every((v, i) => v >= 0 && v <= (i % 4 === 3 ? 1 : 6e4))).toBe(true);
   });
 
   it('makes its far land coarser in the middle and longer as one rises, and not again for each small change', () => {

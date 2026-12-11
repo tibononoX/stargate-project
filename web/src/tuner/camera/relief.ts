@@ -1,0 +1,617 @@
+// The trial's own relief (its hills, uplands, massifs and finest bumps: land.ts ownAt), read in space on the planet's sphere, not on the gate's flat
+// chart (docs/PLANET_TERRAIN_PLAN.md phase 6): of the point Q = R (d - UP) + OWN_AT under a place, d its way in the gate's frame (the planet's own,
+// fixed for each world), R the planet's radius: the gate stands at OWN_AT whatever the world's size, its relief the same round every gate. Each size
+// of noise has its own lattice, turned its own way (a plane along a lattice's axes is a smoother land), its values spread back to the flat noise's
+// (`SPREAD`): the owner's numbers keep their meaning, only where the land lies changed. The graphics card reads it from a point whose cells the
+// processor worked out in doubles (`cellsOf`, the uniforms u_cell and u_in), each place's step from it in small numbers: the same land. Pure.
+import { hash3, noise3, TURN_MATRICES, type V3 } from './globeMap.ts';
+import { ZERO_GLSL } from '../../lib/glProgram.ts';
+
+const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+/** How much more the flat noise varies than a plane through the noise in space: 0.2145 against 0.1849 (each over 400,000 places, 2026-12-10). */
+export const SPREAD = 1.16;
+/** Its ridges' mean, so spread (the flat noise's was 0.643). */
+export const RIDGED = 0.648;
+/**
+ * How much each size of its relief is let through where the larger ones already slope (TERRAIN_RULES 3.12 rule 4: slopes pile up under their
+ * material's angle; erosion wears the steep ground smooth before it roughens it): each finer one's own rise about its mean times
+ * 1 / (1 + HOLD × slope²), slope² the coarser ones' own slopes² summed (rise over run): never the slope of their sum, whose way turns at once
+ * over a crest (the hold stepped there: cliffs). At 0, the relief as it was.
+ */
+export const HOLD = { damp: 10 };
+/**
+ * Bare rock where the land is steeper than its soil holds (TERRAIN_RULES 3.12 rule 4: some 36°, the ground's up under `ny`), a little less steep the
+ * higher it stands, by `perM` a metre over `from` (thinner soils): docs/LAND_UP_CLOSE_PLAN.md phase 2 (before, any slope 2.5 km up was bare).
+ */
+export const STEEP_ROCK = { ny: 0.81, perM: 0.00003, from: 1000 } as const;
+/** Its noises' sizes, m, each its own lattice: its finest bumps (4), hills (3), the warp its uplands and massifs are read through, uplands (2), massifs (4). */
+export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340] as const;
+/** Which of the map's turns its first lattice takes, each the next (globeMap.ts TURN_MATRICES: any will do, each its own). */
+const TURN = 3;
+/** Each lattice's turn over its size: from a point (m) to its lattice's. */
+const SCALED = LATTICES.map((size, i) => TURN_MATRICES[TURN + i]!.map((v) => v / size));
+const at = (q: V3, i: number): V3 => {
+  const m = SCALED[i]!;
+  return [m[0]! * q[0] + m[1]! * q[1] + m[2]! * q[2], m[3]! * q[0] + m[4]! * q[1] + m[5]! * q[2], m[6]! * q[0] + m[7]! * q[1] + m[8]! * q[2]];
+};
+/** A lattice's noise at a point, 0 to 1 about (spread as the flat noise is). */
+const soft = (q: V3, i: number, n: number) => {
+  const p = at(q, i);
+  return 0.5 + SPREAD * (noise3(p[0], p[1], p[2], n) - 0.5);
+};
+/**
+ * Where in its pattern the gate stands, m (the owner, 2026-12-10: "make the gate spawn on max -/+1 degree slope"): found by web/scripts/ownSearch.ts,
+ * where its three parts are gentlest at once within 20 m of it. Nothing of the land bent: the gate stands elsewhere on the same land.
+ */
+export const OWN_AT: V3 = [38962.22, -9259.59, -13103.65];
+
+/** The point under the way d (the gate's frame) on a planet of that radius (m), where its relief is read. */
+export const pointOf = (d: V3, radius: number): V3 => [radius * d[0] + OWN_AT[0], radius * (d[1] - 1) + OWN_AT[1], radius * d[2] + OWN_AT[2]];
+/** The same for a place of the flat land round the gate with no planet (x, z m from the gate): as flat. */
+export const flatPoint = (x: number, z: number): V3 => [x + OWN_AT[0], OWN_AT[1], z + OWN_AT[2]];
+
+/** Its finest bumps at a point, m. */
+export const fineOf = (q: V3) => 26 * (soft(q, 0, 1) - 0.42) + 9 * (soft(q, 1, 2) - 0.5) + 1.3 * (soft(q, 2, 3) - 0.5) + 0.12 * (soft(q, 3, 4) - 0.5);
+
+const lost = (px: number, size: number) => {
+  const t = Math.min(1, Math.max(0, (px / size - 0.22) / 0.58));
+  return t * t * (3 - 2 * t);
+};
+/**
+ * How far its crests are rounded where they are seen over px m (docs/LAND_UP_CLOSE_PLAN.md phase 2, its stepped ridges): over so many px on either
+ * side of a crest's line, never more than so much of its own size (or, where its noise is still whole, it lost much of its height: the "pumping").
+ * A sharp crest the terrain's grid samples steps in teeth a spacing apart wherever it runs along the grid's diagonal (a vertex on it, the next off
+ * it); rounded over some 1.3 spacings (px a piece's is 0.44 of its spacing: terrainGlsl.ts GEOMETRY), measured along its noise's slope in space
+ * at the point itself (a warped crest's taken back through the warp, as the hold takes it; a little wider on the ground where that slope leans
+ * up), its teeth some three times smaller up close, twice where pieces are 200 m apart (test/landRelief.test.ts), its top lowered by some two
+ * thirds of a spacing's rise,
+ * coming back as one comes near. At px 0 (the land walked on: land.ts heightAt, the finest pieces) as sharp as ever. Only its height is rounded:
+ * its slope, what holds the finer sizes (`HOLD`), is the sharp crest's, whatever px.
+ */
+export const CREASE = { px: 3, size: 0.1 } as const;
+/** |x| rounded over e either side of 0 (a parabola there, its slope and value met at e): a crest's sharpness (`CREASE`). GLSL roundedAbs: the same. */
+const roundedAbs = (a: number, e: number) => (a >= e ? a : (a * a + e * e) / (2 * e));
+/** Its hills, uplands and massifs seen over px m, as the graphics card has them (GLSL reliefAt: the same), as mountainous (up) and as cut (cut). */
+export function reliefAt(q: V3, up: number, cut: number, px: number): number {
+  return heldRelief(q, up, cut, px, 3 * px, G_);
+}
+const G_ = [0, 0, 0, 0, 0];
+
+/** Each lattice's whole cell at a point and its place in it (for the graphics card: u_cell, u_in), into `cell` and `inside`, 3 numbers a lattice. */
+export function cellsOf(q: V3, cell: Int32Array, inside: Float32Array): void {
+  for (let i = 0; i < LATTICES.length; i++) {
+    const p = at(q, i);
+    for (let k = 0; k < 3; k++) {
+      const whole = Math.floor(p[k]!);
+      cell[3 * i + k] = whole;
+      inside[3 * i + k] = p[k]! - whole;
+    }
+  }
+}
+
+const scaled = (i: number) => {
+  const m = SCALED[i]!;
+  // (GLSL's matrices are given by columns.)
+  return `mat3(${[0, 3, 6, 1, 4, 7, 2, 5, 8].map((k) => m[k]!.toPrecision(9)).join(', ')})`;
+};
+const soft_ = (i: number, n: number, q: string, px: string) => `soft_(${i}, R${i}_, ${f(LATTICES[i]!)}, ${q}, ${n}, ${px})`;
+const softD_ = (i: number, n: number, q: string, px: string) => `softD_(${i}, R${i}_, ${f(LATTICES[i]!)}, ${q}, ${n}, ${px})`;
+const crestD_ = (i: number, n: number, q: string, px: string, J = 'mat3(1.0)') => `crestD_(${i}, R${i}_, ${f(LATTICES[i]!)}, ${q}, ${n}, ${px}, ${J})`;
+/**
+ * GLSL (needs one3 and lost, globeGlsl.ts LAND_GLSL): the same, of a point's step q (m, the gate's frame) from the one whose cells are in u_cell and
+ * u_in (the height maker's patch's middle, the far land's eye; none: q the point itself), each noise faded as the land is (`lost`).
+ */
+export const RELIEF_GLSL = `
+// (An int never set, 0: loops to N + u_zero are kept loops, their bodies compiled once, not copied out: lib/glProgram.ts ZERO_GLSL.)
+${ZERO_GLSL}uniform ivec3 u_cell[${LATTICES.length}];
+uniform vec3 u_in[${LATTICES.length}];
+${LATTICES.map((_, i) => `const mat3 R${i}_ = ${scaled(i)};`).join('\n')}
+float lattice_(int i, mat3 m, vec3 q, int n) {
+  vec3 p = u_in[i] + m * q;
+  vec3 cell = floor(p);
+  ivec3 c = u_cell[i] + ivec3(cell);
+  vec3 f = p - cell;
+  f = f * f * (3.0 - 2.0 * f);
+  vec4 a = vec4(one3(c, n), one3(c + ivec3(1, 0, 0), n), one3(c + ivec3(0, 1, 0), n), one3(c + ivec3(1, 1, 0), n));
+  vec4 b = vec4(one3(c + ivec3(0, 0, 1), n), one3(c + ivec3(1, 0, 1), n), one3(c + ivec3(0, 1, 1), n), one3(c + ivec3(1, 1, 1), n));
+  a = mix(a, b, f.z);
+  return 0.5 + ${f(SPREAD)} * (mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y) - 0.5);
+}
+float soft_(int i, mat3 m, float size, vec3 q, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(lattice_(i, m, q, n), 0.5, k); }
+// The same with its slope per m (relief.ts noiseD, softD, crestD): its value, then its slope in the point's frame.
+vec4 latticeD_(int i, mat3 m, vec3 q, int n) {
+  vec3 p = u_in[i] + m * q;
+  vec3 cell = floor(p);
+  ivec3 c = u_cell[i] + ivec3(cell);
+  vec3 f = p - cell;
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  vec3 du = 6.0 * f * (1.0 - f);
+  float a = one3(c, n);
+  float b = one3(c + ivec3(1, 0, 0), n);
+  float c2 = one3(c + ivec3(0, 1, 0), n);
+  float d = one3(c + ivec3(1, 1, 0), n);
+  float e = one3(c + ivec3(0, 0, 1), n);
+  float f2 = one3(c + ivec3(1, 0, 1), n);
+  float g = one3(c + ivec3(0, 1, 1), n);
+  float h = one3(c + ivec3(1, 1, 1), n);
+  float k1 = b - a, k2 = c2 - a, k3 = e - a, k4 = a - b - c2 + d, k5 = a - c2 - e + g, k6 = a - b - e + f2, k7 = -a + b + c2 - d + e - f2 - g + h;
+  float v = a + u.x * k1 + u.y * k2 + u.z * k3 + u.x * u.y * k4 + u.y * u.z * k5 + u.z * u.x * k6 + u.x * u.y * u.z * k7;
+  vec3 dp = du * vec3(k1 + u.y * k4 + u.z * k6 + u.y * u.z * k7, k2 + u.z * k5 + u.x * k4 + u.z * u.x * k7, k3 + u.x * k6 + u.y * k5 + u.x * u.y * k7);
+  return vec4(v, transpose(m) * dp);
+}
+// (A lattice's noise and slope r, as latticeD_ reads it, faded as px sees it: softD_'s, crestD_'s, reliefOf2's two ways of seeing one read.)
+vec4 softFrom_(vec4 r, float size, float px) {
+  float k = lost(px, size);
+  if (k >= 1.0) return vec4(0.5, 0.0, 0.0, 0.0);
+  float s = ${f(SPREAD)} * (1.0 - k);
+  return vec4(0.5 + s * (r.x - 0.5), s * r.yzw);
+}
+float roundedAbs(float a, float e) { return a >= e ? a : (a * a + e * e) / (2.0 * e); }
+// (J: the warp the point was read through, its slope taken back by J^T; none, mat3(1.0).)
+vec4 crestFrom_(vec4 r, float size, float px, mat3 J) {
+  float k = lost(px, size);
+  if (k >= 1.0) return vec4(${f(RIDGED)}, 0.0, 0.0, 0.0);
+  float v = 0.5 + ${f(SPREAD)} * (r.x - 0.5);
+  // (Rounded over px, as CREASE has it, along its slope at the point itself; its slope the sharp crest's.)
+  float a = roundedAbs(abs(2.0 * v - 1.0), min(${f(CREASE.px)} * px, ${f(CREASE.size)} * size) * ${f(2 * SPREAD)} * length(transpose(J) * r.yzw));
+  return vec4(1.0 - a + (${f(RIDGED)} - 1.0 + a) * k, -2.0 * (2.0 * v - 1.0 < 0.0 ? -1.0 : 1.0) * ${f(SPREAD)} * (1.0 - k) * r.yzw);
+}
+// (Read only where px sees it at all.)
+vec4 latticeIf_(int i, mat3 m, float size, vec3 q, int n, float px) { return lost(px, size) < 1.0 ? latticeD_(i, m, q, n) : vec4(0.5, 0.0, 0.0, 0.0); }
+vec4 softD_(int i, mat3 m, float size, vec3 q, int n, float px) { return softFrom_(latticeIf_(i, m, size, q, n, px), size, px); }
+vec4 crestD_(int i, mat3 m, float size, vec3 q, int n, float px, mat3 J) { return crestFrom_(latticeIf_(i, m, size, q, n, px), size, px, J); }
+// (reliefOf's and reliefOf2's lattices, each read in one of two loops, its body compiled once, not a dozen times: copied out, Windows' compiler took
+// most of a minute over the land's shader, 2026-12-11. At the point: its hills, its warp's three, its hills' two finer, its finest crest; at the
+// warped point: the uplands' two crests, the massif's, its spurs', its finer crests'. Each only where the land has it.)
+const int Q_LAT_[7] = int[7](4, 7, 7, 7, 5, 13, 6);
+const int Q_SEED_[7] = int[7](11, 18, 19, 20, 12, 17, 13);
+const int W_LAT_[5] = int[5](8, 9, 10, 11, 12);
+const int W_SEED_[5] = int[5](23, 24, 14, 15, 16);
+const mat3 R_ALL_[${LATTICES.length}] = mat3[${LATTICES.length}](${LATTICES.map((_, i) => `R${i}_`).join(', ')});
+const float SIZE_ALL_[${LATTICES.length}] = float[${LATTICES.length}](${LATTICES.map((v) => f(v)).join(', ')});
+void readsQ_(vec3 q, vec2 land, float px, float hills, out vec4 Q[7]) {
+  for (int k = 0; k < 7 + u_zero; k++) {
+    int i = Q_LAT_[k];
+    bool soft = k == 0 || k == 4 || k == 6;
+    bool needed = soft || (k == 5 ? land.x > 0.0 : land.x > 0.0 || land.y > 0.0);
+    Q[k] = needed ? latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], q, Q_SEED_[k], soft ? hills : px) : vec4(0.5, 0.0, 0.0, 0.0);
+  }
+}
+void readsW_(vec3 w, vec2 land, float px, out vec4 W[5]) {
+  for (int k = 0; k < 5 + u_zero; k++) {
+    int i = W_LAT_[k];
+    W[k] = (k < 2 ? land.y > 0.0 : land.x > 0.0) ? latticeIf_(i, R_ALL_[i], SIZE_ALL_[i], w, W_SEED_[k], px) : vec4(0.5, 0.0, 0.0, 0.0);
+  }
+}
+// Its hills, uplands and massifs (relief.ts heldRelief: the same), as mountainous and as cut as land has it, faded by px, its hills by their own,
+// each size held by the slopes of the larger ones (HOLD: docs/LAND_UP_CLOSE_PLAN.md phase 2); their slopes² summed kept for its finest bumps (fineOf).
+// (Its sizes under a kilometre's rise about their means: what a valley's floor smooths, floored.)
+
+float slopes_;
+float fineRise_;
+float held_(float sq) { return 1.0 / (1.0 + ${f(HOLD.damp)} * sq); }
+// (A part's own slope², so much of it.)
+float sq_(float k, vec3 g) { return k * k * dot(g, g); }
+float reliefOf(vec3 q, vec2 land, float px, float hills) {
+  vec4 Q[7];
+  readsQ_(q, land, px, hills, Q);
+  float hk = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+  vec4 A = softFrom_(Q[0], ${f(LATTICES[4]!)}, hills);
+  float h = hk * 400.0 * (A.x - 0.34);
+  float sq = sq_(hk * 400.0, A.yzw);
+  float r = 0.0;
+  float s = 0.0;
+  vec3 w = q;
+  mat3 J = mat3(1.0);
+  vec4 C = vec4(0.0);
+  vec4 S = vec4(0.0);
+  if (land.x > 0.0 || land.y > 0.0) {
+    vec4 w0 = softFrom_(Q[1], ${f(LATTICES[7]!)}, px);
+    vec4 w1 = softFrom_(Q[2], ${f(LATTICES[7]!)}, px);
+    vec4 w2 = softFrom_(Q[3], ${f(LATTICES[7]!)}, px);
+    w = q + 2600.0 * (vec3(w0.x, w1.x, w2.x) - 0.5);
+    // (Its slope back from the warped point: J^T g, J's rows the warps' slopes.)
+    J = mat3(1.0) + 2600.0 * transpose(mat3(w0.yzw, w1.yzw, w2.yzw));
+  }
+  vec4 W[5];
+  readsW_(w, land, px, W);
+  if (land.x > 0.0 || land.y > 0.0) {
+    if (land.y > 0.0) {
+      vec4 a = crestFrom_(W[0], ${f(LATTICES[8]!)}, px, J);
+      vec4 b = crestFrom_(W[1], ${f(LATTICES[9]!)}, px, J);
+      h += land.y * 420.0 * (0.6 * a.x + 0.4 * b.x - ${f(RIDGED)});
+      // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
+      sq += sq_(land.y * 420.0 * 0.6, transpose(J) * a.yzw) + sq_(land.y * 420.0 * 0.4, transpose(J) * b.yzw);
+    }
+    if (land.x > 0.0) {
+      C = crestFrom_(W[2], ${f(LATTICES[10]!)}, px, J);
+      r = C.x;
+      h += land.x * 2500.0 * (0.17 + 0.38 * r * r);
+      sq += sq_(land.x * 2500.0 * 0.76 * r, transpose(J) * C.yzw);
+      S = crestFrom_(W[3], ${f(LATTICES[11]!)}, px, J);
+      s = S.x;
+      float k = held_(sq);
+      float sK = ${f(RIDGED)} + k * (s - ${f(RIDGED)});
+      h += land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK;
+      sq += sq_(land.x * 2500.0 * 0.25 * 0.7 * sK, transpose(J) * C.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * k, transpose(J) * S.yzw);
+    }
+  }
+  // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
+  vec4 B = vec4(0.0);
+  float k = 1.0;
+  fineRise_ = 0.0;
+  if (land.x > 0.0) {
+    B = crestFrom_(W[4], ${f(LATTICES[12]!)}, px, J);
+    k = held_(sq);
+    float tK = ${f(RIDGED)} + k * (B.x - ${f(RIDGED)});
+    h += land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * tK;
+    fineRise_ += land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k * (B.x - ${f(RIDGED)});
+    sq += sq_(land.x * 2500.0 * 0.14 * 0.8 * tK, transpose(J) * S.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * k, transpose(J) * B.yzw);
+  }
+  B = softFrom_(Q[4], ${f(LATTICES[5]!)}, hills);
+  k = held_(sq);
+  h += hk * 120.0 * k * (B.x - 0.5);
+  fineRise_ += hk * 120.0 * k * (B.x - 0.5);
+  sq += sq_(hk * 120.0 * k, B.yzw);
+  if (land.x > 0.0) {
+    B = crestFrom_(Q[5], ${f(LATTICES[13]!)}, px, mat3(1.0));
+    k = held_(sq);
+    h += land.x * 2500.0 * 0.06 * (${f(RIDGED)} + k * (B.x - ${f(RIDGED)}));
+    fineRise_ += land.x * 2500.0 * 0.06 * k * (B.x - ${f(RIDGED)});
+    sq += sq_(land.x * 2500.0 * 0.06 * k, B.yzw);
+  }
+  B = softFrom_(Q[6], ${f(LATTICES[6]!)}, hills);
+  k = held_(sq);
+  h += hk * 34.0 * k * (B.x - 0.5);
+  fineRise_ += hk * 34.0 * k * (B.x - 0.5);
+  sq += sq_(hk * 34.0 * k, B.yzw);
+  slopes_ = sq;
+  return h;
+}
+float reliefAt(vec3 q, vec2 land, float px) { return reliefOf(q, land, px, 3.0 * px); }
+// The same seen two ways at once (px and hills a, and b: the pixel's and its mesh's, glTrial.ts finerGlsl), each lattice read once for both: its
+// heights (a, b) as reliefOf has them, the same arithmetic but the shared reads. Its warp the same for both, or each read on its own. (Neither
+// slopes_ nor fineRise_ set: nothing reads them after it.)
+vec2 reliefOf2(vec3 q, vec2 land, float pa, float ha, float pb, float hb) {
+  // (Each way its own warp: reliefOf for each, in a loop the compiler can't unroll, its body compiled once: ZERO_ONCE.)
+  if (lost(max(pa, pb), ${f(LATTICES[7]!)}) > 0.0) {
+    vec2 both = vec2(0.0);
+    for (int j = 0; j < 2 + u_zero; j++) both[j] = reliefOf(q, land, j == 0 ? pa : pb, j == 0 ? ha : hb);
+    return both;
+  }
+  float pm = min(pa, pb);
+  float hm = min(ha, hb);
+  float hk = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+  vec4 Q[7];
+  readsQ_(q, land, pm, hm, Q);
+  vec4 R = Q[0];
+  vec4 Xa = softFrom_(R, ${f(LATTICES[4]!)}, ha);
+  vec4 Xb = softFrom_(R, ${f(LATTICES[4]!)}, hb);
+  vec2 h = hk * 400.0 * (vec2(Xa.x, Xb.x) - 0.34);
+  vec2 sq = vec2(sq_(hk * 400.0, Xa.yzw), sq_(hk * 400.0, Xb.yzw));
+  vec2 r = vec2(0.0);
+  vec2 s = vec2(0.0);
+  vec3 w = q;
+  mat3 J = mat3(1.0);
+  mat3 Jt = mat3(1.0);
+  vec4 Ca = vec4(0.0);
+  vec4 Cb = vec4(0.0);
+  vec4 Sa = vec4(0.0);
+  vec4 Sb = vec4(0.0);
+  if (land.x > 0.0 || land.y > 0.0) {
+    // (Whole for both, as checked above: one read each.)
+    vec4 w0 = softFrom_(Q[1], ${f(LATTICES[7]!)}, pa);
+    vec4 w1 = softFrom_(Q[2], ${f(LATTICES[7]!)}, pa);
+    vec4 w2 = softFrom_(Q[3], ${f(LATTICES[7]!)}, pa);
+    w = q + 2600.0 * (vec3(w0.x, w1.x, w2.x) - 0.5);
+    J = mat3(1.0) + 2600.0 * transpose(mat3(w0.yzw, w1.yzw, w2.yzw));
+    Jt = transpose(J);
+  }
+  vec4 W[5];
+  readsW_(w, land, pm, W);
+  if (land.x > 0.0 || land.y > 0.0) {
+    if (land.y > 0.0) {
+      vec4 Ra = W[0];
+      vec4 Rb = W[1];
+      vec4 aa = crestFrom_(Ra, ${f(LATTICES[8]!)}, pa, J);
+      vec4 ab = crestFrom_(Ra, ${f(LATTICES[8]!)}, pb, J);
+      vec4 ba = crestFrom_(Rb, ${f(LATTICES[9]!)}, pa, J);
+      vec4 bb = crestFrom_(Rb, ${f(LATTICES[9]!)}, pb, J);
+      h += land.y * 420.0 * (vec2(0.6 * aa.x + 0.4 * ba.x, 0.6 * ab.x + 0.4 * bb.x) - ${f(RIDGED)});
+      sq += vec2(sq_(land.y * 420.0 * 0.6, Jt * aa.yzw) + sq_(land.y * 420.0 * 0.4, Jt * ba.yzw), sq_(land.y * 420.0 * 0.6, Jt * ab.yzw) + sq_(land.y * 420.0 * 0.4, Jt * bb.yzw));
+    }
+    if (land.x > 0.0) {
+      vec4 Rc = W[2];
+      Ca = crestFrom_(Rc, ${f(LATTICES[10]!)}, pa, J);
+      Cb = crestFrom_(Rc, ${f(LATTICES[10]!)}, pb, J);
+      r = vec2(Ca.x, Cb.x);
+      h += land.x * 2500.0 * (0.17 + 0.38 * r * r);
+      sq += vec2(sq_(land.x * 2500.0 * 0.76 * r.x, Jt * Ca.yzw), sq_(land.x * 2500.0 * 0.76 * r.y, Jt * Cb.yzw));
+      vec4 Rs = W[3];
+      Sa = crestFrom_(Rs, ${f(LATTICES[11]!)}, pa, J);
+      Sb = crestFrom_(Rs, ${f(LATTICES[11]!)}, pb, J);
+      s = vec2(Sa.x, Sb.x);
+      vec2 k = vec2(held_(sq.x), held_(sq.y));
+      vec2 sK = ${f(RIDGED)} + k * (s - ${f(RIDGED)});
+      h += land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r) * sK;
+      sq += vec2(
+        sq_(land.x * 2500.0 * 0.25 * 0.7 * sK.x, Jt * Ca.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r.x) * k.x, Jt * Sa.yzw),
+        sq_(land.x * 2500.0 * 0.25 * 0.7 * sK.y, Jt * Cb.yzw) + sq_(land.x * 2500.0 * 0.25 * (0.3 + 0.7 * r.y) * k.y, Jt * Sb.yzw));
+    }
+  }
+  vec2 k = vec2(1.0);
+  vec4 Ba;
+  vec4 Bb;
+  if (land.x > 0.0) {
+    vec4 Rt = W[4];
+    Ba = crestFrom_(Rt, ${f(LATTICES[12]!)}, pa, J);
+    Bb = crestFrom_(Rt, ${f(LATTICES[12]!)}, pb, J);
+    k = vec2(held_(sq.x), held_(sq.y));
+    vec2 tK = ${f(RIDGED)} + k * (vec2(Ba.x, Bb.x) - ${f(RIDGED)});
+    h += land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s) * tK;
+    sq += vec2(
+      sq_(land.x * 2500.0 * 0.14 * 0.8 * tK.x, Jt * Sa.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s.x) * k.x, Jt * Ba.yzw),
+      sq_(land.x * 2500.0 * 0.14 * 0.8 * tK.y, Jt * Sb.yzw) + sq_(land.x * 2500.0 * 0.14 * (0.2 + 0.8 * s.y) * k.y, Jt * Bb.yzw));
+  }
+  vec4 Rh = Q[4];
+  Ba = softFrom_(Rh, ${f(LATTICES[5]!)}, ha);
+  Bb = softFrom_(Rh, ${f(LATTICES[5]!)}, hb);
+  k = vec2(held_(sq.x), held_(sq.y));
+  h += hk * 120.0 * k * (vec2(Ba.x, Bb.x) - 0.5);
+  sq += vec2(sq_(hk * 120.0 * k.x, Ba.yzw), sq_(hk * 120.0 * k.y, Bb.yzw));
+  if (land.x > 0.0) {
+    vec4 Rf = Q[5];
+    Ba = crestFrom_(Rf, ${f(LATTICES[13]!)}, pa, mat3(1.0));
+    Bb = crestFrom_(Rf, ${f(LATTICES[13]!)}, pb, mat3(1.0));
+    k = vec2(held_(sq.x), held_(sq.y));
+    h += land.x * 2500.0 * 0.06 * (${f(RIDGED)} + k * (vec2(Ba.x, Bb.x) - ${f(RIDGED)}));
+    sq += vec2(sq_(land.x * 2500.0 * 0.06 * k.x, Ba.yzw), sq_(land.x * 2500.0 * 0.06 * k.y, Bb.yzw));
+  }
+  vec4 Rg = Q[6];
+  Ba = softFrom_(Rg, ${f(LATTICES[6]!)}, ha);
+  Bb = softFrom_(Rg, ${f(LATTICES[6]!)}, hb);
+  k = vec2(held_(sq.x), held_(sq.y));
+  h += hk * 34.0 * k * (vec2(Ba.x, Bb.x) - 0.5);
+  return h;
+}
+// Its finest bumps, held by the slopes of the relief read last (reliefOf: relief.ts heldFine).
+float fineOf(vec3 q, float px) {
+  float k = held_(slopes_);
+  return 2.0800000000000005 + k * (26.0 * (${soft_(0, 1, 'q', 'px')} - 0.5) + 9.0 * (${soft_(1, 2, 'q', 'px')} - 0.5) + 1.3 * (${soft_(2, 3, 'q', 'px')} - 0.5) + 0.12 * (${soft_(3, 4, 'q', 'px')} - 0.5));
+}
+// The point under the way d on the sphere, as it is read with no cells set (the sky's flat land: not exact, nor needed there).
+vec3 pointOf(vec3 d) { return vec3(R_ * d.x, -2.0 * R_ * pow(sinOf(0.5 * angleOf(length(d.xz), d.y)), 2.0), R_ * d.z) + vec3(${OWN_AT.map(f).join(', ')}); }
+`;
+
+// ------------------------------------------------------------------------------------- held to its angle (docs/LAND_UP_CLOSE_PLAN.md phase 2)
+
+const held = (g: number[]) => 1 / (1 + HOLD.damp * g[3]!);
+/** Value noise and its slope (globeMap.ts noise3, the same): at the lattice point p, into out (value, d/dp). */
+function noiseD(x: number, y: number, z: number, n: number, out: number[]): void {
+  const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+  const [fx, fy, fz] = [x - ix, y - iy, z - iz];
+  const [u, v, w] = [fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy), fz * fz * (3 - 2 * fz)];
+  const [du, dv, dw] = [6 * fx * (1 - fx), 6 * fy * (1 - fy), 6 * fz * (1 - fz)];
+  const a = hash3(ix, iy, iz, n);
+  const b = hash3(ix + 1, iy, iz, n);
+  const c = hash3(ix, iy + 1, iz, n);
+  const d = hash3(ix + 1, iy + 1, iz, n);
+  const e = hash3(ix, iy, iz + 1, n);
+  const f_ = hash3(ix + 1, iy, iz + 1, n);
+  const g = hash3(ix, iy + 1, iz + 1, n);
+  const h = hash3(ix + 1, iy + 1, iz + 1, n);
+  const [k1, k2, k3, k4, k5, k6, k7] = [b - a, c - a, e - a, a - b - c + d, a - c - e + g, a - b - e + f_, -a + b + c - d + e - f_ - g + h];
+  out[0] = a + u * k1 + v * k2 + w * k3 + u * v * k4 + v * w * k5 + w * u * k6 + u * v * w * k7;
+  out[1] = du * (k1 + v * k4 + w * k6 + v * w * k7);
+  out[2] = dv * (k2 + w * k5 + u * k4 + w * u * k7);
+  out[3] = dw * (k3 + u * k6 + v * k5 + u * v * k7);
+}
+const raw = [0, 0, 0, 0];
+/** A lattice's noise at a point, spread as the flat noise is, and its slope per m, faded as a pixel of px m sees it: into out. */
+function softD(q: V3, i: number, n: number, px: number, out: number[]): void {
+  const p = at(q, i);
+  noiseD(p[0], p[1], p[2], n, raw);
+  const m = SCALED[i]!;
+  const k = lost(px, LATTICES[i]!);
+  const s = SPREAD * (1 - k);
+  out[0] = 0.5 + s * (raw[0]! - 0.5);
+  // (Its slope in the point's frame: the lattice's turn, its rows, taken back.)
+  out[1] = s * (m[0]! * raw[1]! + m[3]! * raw[2]! + m[6]! * raw[3]!);
+  out[2] = s * (m[1]! * raw[1]! + m[4]! * raw[2]! + m[7]! * raw[3]!);
+  out[3] = s * (m[2]! * raw[1]! + m[5]! * raw[2]! + m[8]! * raw[3]!);
+}
+/** Its ridges, rounded as seen over px m (`CREASE`), and their slope (the sharp crest's): into out. Warped: q the warped point, its slope taken back. */
+function crestD(q: V3, i: number, n: number, px: number, out: number[], warped = false): void {
+  const p = at(q, i);
+  noiseD(p[0], p[1], p[2], n, raw);
+  const m = SCALED[i]!;
+  const k = lost(px, LATTICES[i]!);
+  const v = 0.5 + SPREAD * (raw[0]! - 0.5);
+  const sign = 2 * v - 1 < 0 ? -1 : 1;
+  // (Its noise's slope in the frame of the point it is read at, per m.)
+  const [gx, gy, gz] = [m[0]! * raw[1]! + m[3]! * raw[2]! + m[6]! * raw[3]!, m[1]! * raw[1]! + m[4]! * raw[2]! + m[7]! * raw[3]!, m[2]! * raw[1]! + m[5]! * raw[2]! + m[8]! * raw[3]!];
+  // (Rounded over px, as CREASE has it, along its slope at the point itself: a warped crest's taken back through the warp; its slope the sharp
+  // crest's.)
+  const [ux, uy, uz] = warped ? unwarp([gx, gy, gz], 0) : [gx, gy, gz];
+  const a = roundedAbs(Math.abs(2 * v - 1), Math.min(CREASE.px * px, CREASE.size * LATTICES[i]!) * 2 * SPREAD * Math.hypot(ux, uy, uz));
+  out[0] = 1 - a + (RIDGED - 1 + a) * k;
+  const s = -2 * sign * SPREAD * (1 - k);
+  out[1] = s * gx;
+  out[2] = s * gy;
+  out[3] = s * gz;
+}
+const N = () => [0, 0, 0, 0];
+const [A, B, C, W0, W1, W2] = [N(), N(), N(), N(), N(), N()];
+/** Its slope in the point's frame, of what is read at the warped point w: J^T g. */
+const unwarp = (g: number[], o: number): [number, number, number] => [
+  g[o]! + 2600 * (W0[1]! * g[o]! + W1[1]! * g[o + 1]! + W2[1]! * g[o + 2]!),
+  g[o + 1]! + 2600 * (W0[2]! * g[o]! + W1[2]! * g[o + 1]! + W2[2]! * g[o + 2]!),
+  g[o + 2]! + 2600 * (W0[3]! * g[o]! + W1[3]! * g[o + 1]! + W2[3]! * g[o + 2]!),
+];
+const add = (g: number[], k: number, v: readonly number[]) => {
+  g[0]! += k * v[0]!;
+  g[1]! += k * v[1]!;
+  g[2]! += k * v[2]!;
+  // (Each part's own slope², summed: what holds the finer ones.)
+  g[3]! += k * k * (v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!);
+};
+/**
+ * Its hills, uplands and massifs, as mountainous (up) and as cut (cut), seen over px m (its hills over hillsPx), each size held by the slope of
+ * those coarser than it (`HOLD`); its slope (rise over run, in the point's frame) into g, its parts' slopes² summed as g[3], the rise of its sizes
+ * under a kilometre about their means as g[4] (what a valley's floor smooths: `floored`). GLSL reliefOf: the same.
+ */
+export function heldRelief(q: V3, up: number, cut: number, px: number, hillsPx: number, g: number[]): number {
+  const t = Math.min(1, Math.max(0, up / 0.6));
+  const hk = 0.45 + 0.55 * t * t * (3 - 2 * t);
+  g[0] = g[1] = g[2] = g[3] = g[4] = 0;
+  softD(q, 4, 11, hillsPx, A);
+  let h = hk * 400 * (A[0]! - 0.34);
+  add(g, hk * 400, [A[1]!, A[2]!, A[3]!]);
+  let r = 0;
+  let s = 0;
+  let w: V3 = q;
+  if (up > 0 || cut > 0) {
+    softD(q, 7, 18, px, W0);
+    softD(q, 7, 19, px, W1);
+    softD(q, 7, 20, px, W2);
+    w = [q[0] + 2600 * (W0[0]! - 0.5), q[1] + 2600 * (W1[0]! - 0.5), q[2] + 2600 * (W2[0]! - 0.5)];
+    if (cut > 0) {
+      crestD(w, 8, 23, px, A, true);
+      crestD(w, 9, 24, px, B, true);
+      h += cut * 420 * (0.6 * A[0]! + 0.4 * B[0]! - RIDGED);
+      // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
+      add(g, cut * 420 * 0.6, unwarp(A, 1));
+      add(g, cut * 420 * 0.4, unwarp(B, 1));
+    }
+    if (up > 0) {
+      crestD(w, 10, 14, px, C, true);
+      r = C[0]!;
+      h += up * 2500 * (0.17 + 0.38 * r * r);
+      add(g, up * 2500 * 0.76 * r, unwarp(C, 1));
+      crestD(w, 11, 15, px, A, true);
+      s = A[0]!;
+      const k = held(g);
+      const sK = RIDGED + k * (s - RIDGED);
+      h += up * 2500 * 0.25 * (0.3 + 0.7 * r) * sK;
+      add(g, up * 2500 * 0.25 * 0.7 * sK, unwarp(C, 1));
+      add(g, up * 2500 * 0.25 * (0.3 + 0.7 * r) * k, unwarp(A, 1));
+    }
+  }
+  // (The finer sizes from the largest down, each held by those larger than it only: the 860 m crests, the 620 m hills, the 340 m crests, the
+  // 210 m hills.)
+  let k = 1;
+  if (up > 0) {
+    crestD(w, 12, 16, px, B, true);
+    k = held(g);
+    const tK = RIDGED + k * (B[0]! - RIDGED);
+    h += up * 2500 * 0.14 * (0.2 + 0.8 * s) * tK;
+    g[4]! += up * 2500 * 0.14 * (0.2 + 0.8 * s) * k * (B[0]! - RIDGED);
+    add(g, up * 2500 * 0.14 * 0.8 * tK, unwarp(A, 1));
+    add(g, up * 2500 * 0.14 * (0.2 + 0.8 * s) * k, unwarp(B, 1));
+  }
+  softD(q, 5, 12, hillsPx, B);
+  k = held(g);
+  h += hk * 120 * k * (B[0]! - 0.5);
+  g[4]! += hk * 120 * k * (B[0]! - 0.5);
+  add(g, hk * 120 * k, [B[1]!, B[2]!, B[3]!]);
+  if (up > 0) {
+    crestD(q, 13, 17, px, B);
+    k = held(g);
+    h += up * 2500 * 0.06 * (RIDGED + k * (B[0]! - RIDGED));
+    g[4]! += up * 2500 * 0.06 * k * (B[0]! - RIDGED);
+    add(g, up * 2500 * 0.06 * k, [B[1]!, B[2]!, B[3]!]);
+  }
+  softD(q, 6, 13, hillsPx, B);
+  k = held(g);
+  h += hk * 34 * k * (B[0]! - 0.5);
+  g[4]! += hk * 34 * k * (B[0]! - 0.5);
+  add(g, hk * 34 * k, [B[1]!, B[2]!, B[3]!]);
+  return h;
+}
+/** Its finest bumps, held by the slope g of the relief under them (`heldRelief`'s), seen over px m. GLSL fineOf: the same. */
+export function heldFine(q: V3, px: number, g: number[]): number {
+  const k = held(g);
+  softD(q, 0, 1, px, A);
+  let sum = 26 * (A[0]! - 0.5);
+  softD(q, 1, 2, px, A);
+  sum += 9 * (A[0]! - 0.5);
+  softD(q, 2, 3, px, A);
+  sum += 1.3 * (A[0]! - 0.5);
+  softD(q, 3, 4, px, A);
+  sum += 0.12 * (A[0]! - 0.5);
+  return 26 * (0.5 - 0.42) + k * sum;
+}
+
+// ------------------------------------------------------------------------------------- where it lies (docs/LAND_UP_CLOSE_PLAN.md phase 2)
+
+/** The held relief's mean height, m (measured over 200,000 places, 2026-12-11): its hills' (at their full) and a massif's: its hold keeps them. */
+export const RELIEF_MEAN = { hills: 64, massif: 1444 } as const;
+export const reliefMean = (up: number) => {
+  const t = Math.min(1, Math.max(0, up / 0.6));
+  return (0.45 + 0.55 * t * t * (3 - 2 * t)) * RELIEF_MEAN.hills + Math.max(0, up) * RELIEF_MEAN.massif;
+};
+/**
+ * Where a place lies among its map's own land round it (its finer levels' valleys: valleys.ts), read `RING` m off it six ways (the planet's axes
+ * laid on its ground there, each as long as it lies across it: never a way that turns at once): how far under their mean it is (a valley's floor
+ * from `FLOOR` m, wholly from its second), over it (a ridge), and how deep a hollow closed all round it is, m. Its relief's sizes under a kilometre
+ * kept to their means on a valley's floor, `KEEP` of their rise about them left there. (Not its larger ones: so much of a massif's rise times how much
+ * of a floor it is, the card's 32 bits put metres between its land and the processor's; they go into the map's finer levels before their valleys are
+ * cut, with the finer streams: docs/LAND_UP_CLOSE_PLAN.md phase 7.)
+ */
+export const SHAPE = { ring: 900, floor: [30, 230] as const, keep: 0.15 };
+/** The six ways round d (a unit way, the gate's frame) on a planet of that radius (m). */
+export function ringOf(d: V3, radius: number): V3[] {
+  const k = SHAPE.ring / radius;
+  const v: V3 = Math.abs(d[0]) < 0.7 ? [1, 0, 0] : [0, 0, 1];
+  const along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+  const e = [v[0] - along * d[0], v[1] - along * d[1], v[2] - along * d[2]];
+  const n_ = Math.hypot(e[0]!, e[1]!, e[2]!);
+  const a: V3 = [e[0]! / n_, e[1]! / n_, e[2]! / n_];
+  const b: V3 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
+  return HEX.map(([c, s_]) => {
+    const w: V3 = [d[0] + k * (c * a[0] + s_ * b[0]), d[1] + k * (c * a[1] + s_ * b[1]), d[2] + k * (c * a[2] + s_ * b[2])];
+    const n = Math.hypot(w[0], w[1], w[2]);
+    return [w[0] / n, w[1] / n, w[2] / n];
+  });
+}
+/** The ring's six ways round a place, a 60° step apart (cos, sin). GLSL shapeOf: the same. */
+const HEX = [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i * Math.PI) / 3), Math.sin((i * Math.PI) / 3)] as const);
+const smooth_ = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** From its map's height there (h) and round it (the six of `ringOf`): how much a valley's floor it is, a ridge, 0 to 1; a closed hollow's depth, m. */
+export function shapeFrom(h: number, round: readonly number[]): [floor: number, ridge: number, hollow: number] {
+  let [sum, low] = [0, Infinity];
+  for (const v of round) [sum, low] = [sum + v, Math.min(low, v)];
+  const under = sum / round.length - h;
+  return [smooth_(SHAPE.floor[0], SHAPE.floor[1], under), smooth_(SHAPE.floor[0], SHAPE.floor[1], -under), Math.max(0, low - h)];
+}
+/** Its relief (h, its sizes under a kilometre rising `fine` about their means: heldRelief's g[4]) as a valley's floor (0 to 1) has it. GLSL floored: the same. */
+export const floored = (h: number, floor: number, fine: number) => h - (1 - SHAPE.keep) * floor * fine;
+/** GLSL: the same (needs mapOf, asideOf, u_toMap, R_). */
+export const SHAPE_GLSL = `
+// Where it lies among its map's own land round it (relief.ts shapeFrom, ringOf): a valley's floor, a ridge (0 to 1), a closed hollow's depth (m).
+vec3 shapeOf(vec3 d, int level) {
+  // (Its own height read as round it, in the card's 32 bits, its way a little off as theirs is: the same offset each, nearly none in their difference.)
+  float h = mapOf(asideOf(u_toMap * d), level).x;
+  float sum = 0.0;
+  float low = 1e9;
+  // (Six ways a true hexagon round it, from a basis that never folds: relief.ts ringOf.)
+  vec3 v = abs(d.x) < 0.7 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0);
+  vec3 a = normalize(v - dot(v, d) * d);
+  vec3 b = cross(d, a);
+  for (int i = 0; i < 6; i++) {
+    float t = float(i) * 1.0471976;
+    vec3 w = normalize(d + ${(SHAPE.ring / 1).toFixed(1)} / R_ * (cos(t) * a + sin(t) * b));
+    float there = mapOf(asideOf(u_toMap * w), level).x;
+    sum += there;
+    low = min(low, there);
+  }
+  float under = sum / 6.0 - h;
+  return vec3(smoothstep(${SHAPE.floor[0].toFixed(1)}, ${SHAPE.floor[1].toFixed(1)}, under), smoothstep(${SHAPE.floor[0].toFixed(1)}, ${SHAPE.floor[1].toFixed(1)}, -under), max(0.0, low - h));
+}
+float reliefMean(float up) { return (0.45 + 0.55 * smoothstep(0.0, 0.6, up)) * ${RELIEF_MEAN.hills.toFixed(1)} + max(0.0, up) * ${RELIEF_MEAN.massif.toFixed(1)}; }
+float floored(float h, float floor_) { return h - ${(1 - SHAPE.keep).toFixed(3)} * floor_ * fineRise_; }
+`;

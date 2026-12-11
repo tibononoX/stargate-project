@@ -1,21 +1,75 @@
 // How far Play in 3D's land is drawn in detail (the owner's request, 2026-12-10: sliders for its levels of detail): its quality against its speed, set
 // in its panel and saved with the camera's numbers (src/defaults/camera.ts, under `detail`). Only what its land is; its trees' wait for their own style
-// (docs/BACKLOG.md), and its far land's ring and its flat look from 3,000 m up for its planet terrain to come (docs/PLANET_TERRAIN_PLAN.md). Pure.
+// (docs/BACKLOG.md); its planet terrain's (docs/PLANET_TERRAIN_PLAN.md phase 8) are here too, their code's own quadtree.ts TERRAIN_DEFAULTS. Pure.
 import kept from '../../defaults/camera.ts';
 import { saved } from '../../lib/saved.ts';
 import { PIECE } from './land.ts';
 
 export type Detail = {
-  /** How far round whom its near land is made piece by piece, m: its ground in 2 m triangles, what stands on it. */
+  /**
+   * How far round whom its near land is made piece by piece, m: what stands on it (trees, rocks, flowers), and where its ground's fine look gives way
+   * to the far land's. Its ground itself is the planet terrain's (docs/PLANET_TERRAIN_PLAN.md phase 5); ?terrain=old's, its own 2 m triangles.
+   */
   near: number;
   /** How far its grass blades are drawn, m: past 56 m in rings of bigger cells (turf.ts `ringOf`). */
   grass: number;
   /** How far its map's finer levels reach, times their own (lod.ts `REACH`, 40 of each level's cells). */
   levels: number;
+  /** The planet terrain (docs/PLANET_TERRAIN_PLAN.md phase 8): a piece splits into four once the eye is nearer than K times its side (quadtree.ts). */
+  K: number;
+  /** As fine as can be this far round one, m, whatever K (quadtree.ts rangesOf). */
+  finest: number;
+  /** How much of each piece's range it takes to turn into its parent (quadtree.ts rangesOf). */
+  morph: number;
+  /** How many of its pieces are made a beat, at most (glTerrain.ts prepare). */
+  work: number;
+  /** How many pieces the graphics card holds (glTerrain.ts: its atlases, PIECE_BYTES a piece). */
+  memory: number;
+  /** How far round the ground under one the land casts its own shadow, km (0: none; glTrial.ts landShade). */
+  shadow: number;
+  /**
+   * Whether the relief finer than its pieces lights the far land pixel by pixel (1; 0: not; glTrial.ts finerGlsl): from high up most of the land's
+   * cost on the graphics card (4 of 7 ms from 30 km on the owner's, phase 8), its look the whole way out.
+   */
+  relief: number;
+  /**
+   * How the land is coloured from high up, over `BARE` (glTrial.ts; docs/land-up-close-plan/08-each-pixel-once.md): 0 as it always was, a pixel
+   * coloured again for each of its triangles and each of the card's four samples; 1 once at one sample a pixel, laid into the view (landOnce.ts);
+   * 2 its colour worked out once a pixel, from what its triangles leave (G), the edges' squares as before. Under 3 km: 0, whatever it is set to.
+   * 2 by default, 1 in Low (the owner's choice, 2026-12-11: from 10 km up at 1920 by 1080 the land took 23 ms, 9.6 so).
+   */
+  once: number;
+  /** Its edges, so coloured (`once` 1 or 2): 0 the card's own four samples, each taking the nearest pixel's colour of its own land; 1 a smoothing filter. */
+  edges: number;
 };
-export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 56, levels: 1 } }, kept).detail;
+export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 56, levels: 1, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, relief: 1, once: 2, edges: 0 } }, kept).detail;
 /** What each may be set to: min, max, step. Its finer levels no farther than their slots hold (lod.ts `SLOTS`), nor nearer than its first view waits for. */
-export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, number]> = { near: [200, 2000, 10], grass: [30, 1000, 2], levels: [0.5, 2, 0.05] };
+export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, number]> = {
+  near: [200, 2000, 10],
+  grass: [30, 1000, 2],
+  levels: [0.5, 2, 0.05],
+  K: [2, 8, 0.1],
+  finest: [100, 500, 10],
+  morph: [0.1, 0.5, 0.05],
+  work: [4, 64, 1],
+  memory: [256, 1024, 256],
+  shadow: [0, 60, 5],
+  relief: [0, 1, 1],
+  once: [0, 2, 1],
+  edges: [0, 1, 1],
+};
+/**
+ * Its presets, quality against speed (the planet terrain's numbers; High its code's own): Low for a weak graphics card (fewer and coarser pieces, no
+ * land shadow, a quarter of the memory, no finer relief pixel by pixel, the land from 3 km up at one sample a pixel), Ultra for a strong one.
+ */
+export const PRESETS = {
+  Low: { near: 200, grass: 40, K: 2.5, finest: 120, morph: 0.3, work: 8, memory: 256, shadow: 0, relief: 0, once: 1, edges: 0 },
+  Medium: { near: 230, grass: 48, K: 3, finest: 160, morph: 0.3, work: 12, memory: 512, shadow: 25, relief: 1, once: 2, edges: 0 },
+  High: { near: 270, grass: 56, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, relief: 1, once: 2, edges: 0 },
+  Ultra: { near: 400, grass: 100, K: 6, finest: 300, morph: 0.3, work: 32, memory: 1024, shadow: 60, relief: 1, once: 2, edges: 0 },
+} as const satisfies Record<string, Partial<Detail>>;
+/** The terrain's own numbers among them, as quadtree.ts has them. */
+export const lodOf = (d: Detail) => ({ K: d.K, finest: d.finest, morph: d.morph });
 
 /**
  * What follows from how far its near land goes (`near`, m, round whom it is made: the piece's middle within it), as it was set by hand for 270 m:
@@ -26,6 +80,7 @@ export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, numbe
  *  - `hidden`: how far the far land's mesh is left out under it once it is all made, its middle no more than 80 m off (glTrial.ts `farLand`);
  *  - `under`: how far the far land's mesh is sunk under it, from that mesh's middle, made again once whom it follows is 45 m off;
  *  - `fine`: how far the far land's mesh reads the near land's own bumps.
+ * (`hidden`, `under` and `fine` are the old ring mesh's alone, ?terrain=old: the planet terrain is the ground at one's feet, sunk under nothing.)
  */
 export function nearOf(near: number) {
   const sure = near - PIECE / Math.SQRT2;

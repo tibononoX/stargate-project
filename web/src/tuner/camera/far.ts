@@ -3,7 +3,9 @@
 import { seededRandom } from '@stargate/shared';
 import type { Plane } from './cull.ts';
 import { carried, flatAt, frameAt, globeHeight, horizonAt, planet, wayTo, type V3 } from './globe.ts';
-import { heightAt, limits, noise, wood, woodyAt } from './land.ts';
+import { climates, heightAt, limits, noiseAt, points, TREE, wood, woodedAt } from './land.ts';
+import { middleOf } from './cells.ts';
+import { cubeSeed, spotIn, type Cube } from './cells.ts';
 
 export const FROM = 7;
 export const TO = 46_000;
@@ -118,12 +120,33 @@ export function treesOf(tx: number, tz: number): Float32Array {
     const [x, z] = [(tx + random()) * TILE, (tz + random()) * TILE];
     const size = random();
     if (random() > wood(x, z) * 0.95) continue;
-    const fir = noise(x / 60, z / 60, 7) > 0.48;
     const y = heightAt(x, z);
-    // (None where its climate grows none: as the near land has them, land.ts woodyAt.)
-    if (y < limits.sea + 1 || random() > woodyAt(y)) continue;
+    // (None where its cover is no woods: as the near land has them, land.ts woodedAt; their kind their cover's, their size how far within it.)
+    if (y < limits.sea + 1 || random() > woodedAt(x, z, y)) continue;
+    const fir = TREE.firs === 1 || (TREE.firs === -1 && noiseAt(x, z, 60, 7) > 0.48);
     // (A fir's turn 100 more: the forest's trees tell them so, forest.ts farPlantedOf.)
-    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
+    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size) * TREE.size, random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
+  }
+  return new Float32Array(out);
+}
+
+/** A far tile's trees in a cube of the planet's lattice (cells.ts: the planet terrain's, keyed by the planet), where they are on the chart now. */
+export function treesIn(c: Cube): Float32Array {
+  const random = seededRandom(cubeSeed(c, 2), 2);
+  const out: number[] = [];
+  // (They grow by the climate of their own place: the same whatever the chart.)
+  const middle = points.chart(middleOf(c, TILE, points.radius));
+  const climate = climates.at(middle.x, middle.z, heightAt(middle.x, middle.z));
+  for (let i = 0; i < 520; i++) {
+    const d = spotIn(c, TILE, points.radius, random);
+    const size = random();
+    if (!d) continue;
+    const { x, z } = points.chart(d);
+    if (random() > wood(x, z) * 0.95) continue;
+    const y = heightAt(x, z);
+    if (y < limits.sea + 1 || random() > woodedAt(x, z, y, climate)) continue;
+    const fir = TREE.firs === 1 || (TREE.firs === -1 && noiseAt(x, z, 60, 7) > 0.48);
+    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size) * TREE.size, random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
   }
   return new Float32Array(out);
 }

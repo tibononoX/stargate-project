@@ -8,7 +8,7 @@ import type { Footing } from '../../lib/character/ground.ts';
 import { WHEN, type Passage, type VortexParams } from '../../lib/vortex.ts';
 import { KEYS, centreFor } from './gateWorld.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { COLORS, ENV, skyAt } from './world.ts';
+import { COLORS, ENV, globeAt, skyAt } from './world.ts';
 
 const RAD = Math.PI / 180;
 /** Where it is seen from: how far round (degrees, 0 in front), how high (degrees), how far off, m. */
@@ -59,7 +59,8 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind, compare
   const looks = useMemo(() => (compare ? SHARES.map(([k]) => ({ ...vortex, crests: k * vortex.crests, spiky: k * vortex.spiky, spikyVaries: 0 })) : [vortex]), [compare, vortex]);
   const [error, setError] = useState('');
   const sky = useMemo(() => skyAt(timeAt(ENV, hour, 0), 'scattered'), [hour]);
-  const now = { params, looks, passage, clock, orbit, sky, place, colors };
+  const globe = useMemo(() => globeAt(timeAt(ENV, hour, 0), 'scattered'), [hour]);
+  const now = { params, looks, passage, clock, orbit, sky, globe, place, colors };
   const latest = useRef(now);
   latest.current = now;
 
@@ -82,7 +83,7 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind, compare
     const began = performance.now();
     const stop = onBeat((now) => {
       if (compare && now - before < EACH_MS) return;
-      const { params, looks, passage, clock, orbit, sky, place, colors } = latest.current;
+      const { params, looks, passage, clock, orbit, sky, globe, place, colors } = latest.current;
       const [width, height] = [first.clientWidth, first.clientHeight];
       if (width < 2 || height < 2) return;
       const [a, p] = [orbit.round * RAD, orbit.up * RAD];
@@ -115,9 +116,9 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind, compare
         from: 0,
         aside: 0,
         light: place.sea ? { ...sky.light, direct: [0, 0, 0], ambient: sky.light.ambient.map((c, i) => c * DEEP[i]!) as [number, number, number], wash: { ...sky.light.wash, amount: 0 } } : sky.light,
-        clouds: sky.shade,
         wind: sky.wind,
         sky,
+        globe,
         plain: colors,
         gate: { footing: place.footing, sea: place.sea, ring: 0, lockTop: 0, lockBottom: 0, lit: 7, lockLit: true, passage, vortex: open && Number.isFinite(passage.at) ? { at: passage.at, clear: true } : null, ripples: [], ms, horizon: params, look: vortex, dhd: { keys: KEYS.map(() => 'idle' as const), dome: 'lit' }, exposure: 0.2 + 0.8 * sky.look.night },
         now,

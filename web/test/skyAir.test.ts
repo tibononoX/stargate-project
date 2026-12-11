@@ -1,0 +1,70 @@
+// The real sky's air (docs/REAL_SKY_PLAN.md phase 4; src/tuner/camera/air.ts): its layers where they are on Earth, its ozone, its haze of the colour of what
+// makes it, its own glow's layer, and none of it without air.
+import { ATMOSPHERE_PRESETS, seededPlanet, type Environment } from '@stargate/shared';
+import { describe, expect, it } from 'vitest';
+import { airLayers, densities, sunLeft } from '../src/tuner/camera/air.ts';
+
+const R = 6_371_000;
+const H = 8000;
+const world = (preset: keyof typeof ATMOSPHERE_PRESETS, more: Partial<Environment['atmosphere']> = {}): Environment => ({
+  ...seededPlanet(1),
+  atmosphere: { ...ATMOSPHERE_PRESETS[preset].atmosphere, ...more },
+});
+/** Straight up from the ground, what one of its parts takes of green light (its optical depth). */
+const column = (a: ReturnType<typeof airLayers>, part: (d: [number, number, number, number]) => number) => {
+  const steps = 4000;
+  let sum = 0;
+  for (let i = 0; i < steps; i++) sum += part(densities(a, ((i + 0.5) / steps) * a.top)) * (a.top / steps);
+  return sum;
+};
+
+describe('the real sky’s air', () => {
+  it('has Earth’s layers where they are: its dust low, its ozone at 25 km, its glow at 95 km, all under its top', () => {
+    const a = airLayers(world('earth'), H, R);
+    expect(a.gas * R).toBeCloseTo(H, 3);
+    expect(a.dust * R).toBeCloseTo(1500, 3);
+    expect(a.ozone[0] * R).toBeCloseTo(25_000, 3);
+    expect(a.glow[0] * R).toBeCloseTo(95_000, 3);
+    expect(a.top).toBeGreaterThanOrEqual(a.glow[0] + 2 * a.glow[1]);
+    expect(a.top).toBeGreaterThanOrEqual(12 * a.gas);
+    // (Its ozone a tent: all of it at its middle, none at the ground nor past its edges.)
+    expect(densities(a, a.ozone[0])[3]).toBeCloseTo(1, 9);
+    expect(densities(a, 0)[3]).toBe(0);
+    expect(densities(a, a.ozone[0] + a.ozone[1] * 1.01)[3]).toBe(0);
+  });
+
+  it('has as much ozone overhead as Earth, taking green and orange more than blue (the blue of the twilight overhead)', () => {
+    const a = airLayers(world('earth'), H, R);
+    // (Earth's ozone takes some 0.03 of green light straight up: the Chappuis band.)
+    const green = column(a, (d) => a.ozoneTakes[1] * d[3]);
+    expect(green).toBeGreaterThan(0.02);
+    expect(green).toBeLessThan(0.04);
+    expect(a.ozoneTakes[1]).toBeGreaterThan(a.ozoneTakes[0]);
+    expect(a.ozoneTakes[0]).toBeGreaterThan(a.ozoneTakes[2]);
+    // (And the gas alone takes some 0.1 of green light straight up: Rayleigh's.)
+    const gas = column(a, (d) => a.gasScatters[1] * d[0]);
+    expect(gas).toBeGreaterThan(0.07);
+    expect(gas).toBeLessThan(0.14);
+  });
+
+  it('lifts a dusty world’s dust as high as its gas, and a thick haze higher than a thin one', () => {
+    // (Mars's: some 11 km, as its gas's.)
+    expect(airLayers(world('mars'), 11_000, 3_390_000).dust * 3_390_000).toBeGreaterThan(8000);
+    const [thin, thick] = [0.1, 0.9].map((haze) => airLayers(world('earth', { haze }), H, R).haze);
+    expect(thick!).toBeGreaterThan(thin! * 2);
+  });
+
+  it('has a pale haze of droplets without methane, and Titan’s orange one under it', () => {
+    const albedo = (a: ReturnType<typeof airLayers>) => a.hazeScatters.map((s, c) => s / a.hazeTakes[c]!);
+    const [pale, orange] = [airLayers(world('earth', { haze: 0.3 }), H, R), airLayers(world('titan'), 20_000, 2_575_000)].map(albedo);
+    expect(Math.min(...pale!)).toBeGreaterThan(0.9);
+    expect(orange![2]).toBeLessThan(0.5);
+    expect(orange![0]).toBeGreaterThan(orange![2]! * 2);
+  });
+
+  it('lets the sun’s light through unchanged without air', () => {
+    const a = airLayers(world('airless'), H, R);
+    expect(a.gasScatters).toEqual([0, 0, 0]);
+    expect(sunLeft(a, 0, 0.01)).toEqual([1, 1, 1]);
+  });
+});

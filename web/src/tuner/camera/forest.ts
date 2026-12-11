@@ -65,7 +65,7 @@ export function plantedOf(things: Record<Kind, Float32Array>): Float32Array {
   const all: { x: number; y: number; z: number; scale: number; turn: number; light: number; tree: number }[] = [];
   for (const kind of TREE_KINDS) {
     const l = things[kind];
-    for (let i = 0; i < l.length; i += THING) all.push({ x: l[i]!, y: l[i + 1]!, z: l[i + 2]!, scale: scaleFor(l[i + 3]!, BASE[kind]!), turn: l[i + 4]!, light: l[i + 5]!, tree: treeFor(kind, l[i]!, l[i + 2]!) });
+    for (let i = 0; i < l.length; i += THING) all.push({ x: l[i]!, y: l[i + 1]!, z: l[i + 2]!, scale: scaleFor(l[i + 3]!, BASE[kind]!), turn: l[i + 4]!, light: l[i + 5]!, tree: treeFor(kind, l[i + 4]! * 1000, l[i + 5]! * 1000) });
   }
   const reach = (t: (typeof all)[number]) => CROWN[nameOf(t.tree)] * t.scale;
   all.sort((a, b) => reach(b) - reach(a) || a.x - b.x || a.z - b.z);
@@ -79,7 +79,7 @@ export function farPlantedOf(trees: Float32Array): Float32Array {
   const out = new Float32Array((trees.length / THING) * PLANT);
   for (let i = 0, o = 0; i < trees.length; i += THING, o += PLANT) {
     const fir = trees[i + 4]! >= 50;
-    out.set([trees[i]!, trees[i + 1]!, trees[i + 2]!, scaleFor(trees[i + 3]!, fir ? 8.5 : 7), trees[i + 4]! - (fir ? 100 : 0), trees[i + 5]!, treeFor(fir ? 'fir' : 'broadleaf', trees[i]!, trees[i + 2]!), 0], o);
+    out.set([trees[i]!, trees[i + 1]!, trees[i + 2]!, scaleFor(trees[i + 3]!, fir ? 8.5 : 7), trees[i + 4]! - (fir ? 100 : 0), trees[i + 5]!, treeFor(fir ? 'fir' : 'broadleaf', trees[i + 4]! * 1000, trees[i + 5]! * 1000), 0], o);
   }
   return out;
 }
@@ -373,6 +373,15 @@ export class Forest {
     this.placesIn(vao, buffer);
     gl.bindVertexArray(null);
     this.held.set(key, { buffer, places, many: places.length / PLANT, vao });
+  }
+  /** All it holds moved so far on the chart (the chart moved: globe.ts recentre), their places sent again. */
+  shift(dx: number, dz: number) {
+    const gl = this.gl;
+    for (const h of this.held.values()) {
+      for (let i = 0; i < h.places.length; i += PLANT) [h.places[i], h.places[i + 2]] = [h.places[i]! + dx, h.places[i + 2]! + dz];
+      gl.bindBuffer(gl.ARRAY_BUFFER, h.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, h.places, gl.STATIC_DRAW);
+    }
   }
   /** Those not in `keep` let go. */
   letGo(keep: (key: string) => boolean) {

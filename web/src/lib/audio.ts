@@ -12,6 +12,8 @@ import { bufferOf } from './ambience/kit.ts';
 import type { Rendered } from './ambience/render.ts';
 import { inPlace, pageRenderer, type Renderer } from './ambience/renderer.ts';
 import type { SoundWorld } from './ambience/world.ts';
+import { SpatialScene, type Emitter, type Hearing } from './spatial/scene.ts';
+import type { At } from './spatial/paths.ts';
 import { onCue } from './character/cues.ts';
 import { KEY_SPAN, strokeOf, type KeyStroke } from './keyboard/clicks.ts';
 import { LOOPS } from './sounds.ts';
@@ -63,6 +65,9 @@ export class GatePath {
   private readonly echoes: { send: GainNode; echo: ConvolverNode }[];
   private live = 0;
   private asked = 0;
+  private send = 0;
+  private diffuse = 1;
+  private readonly to: AudioNode;
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -80,6 +85,7 @@ export class GatePath {
     this.air[0]!.connect(this.air[1]!);
     this.air[1]!.connect(this.level);
     this.level.connect(to);
+    this.to = to;
     this.echoes = [0, 1].map(() => {
       const send = ctx.createGain();
       send.gain.value = 0;
@@ -103,6 +109,17 @@ export class GatePath {
     this.irisGain.connect(from);
   }
 
+  /**
+   * Where the gate's sounds go out: to the master as recorded (the 2D game's ear), or into a 3D world's emitter (spatial/scene.ts), the place's own
+   * echo kept as `diffuse` of it (the land's own echoes take over there).
+   */
+  attach(into: AudioNode | null, diffuse: number, at: number) {
+    this.level.disconnect();
+    this.level.connect(into ?? this.to);
+    this.diffuse = into ? diffuse : 1;
+    this.echoes[this.live]!.send.gain.setTargetAtTime(this.send * this.diffuse, at, 0.2);
+  }
+
   /** A filter's frequency the context can play (under its Nyquist). */
   private highest(hz: number) {
     return Math.min(hz, this.ctx.sampleRate / 2 - 100);
@@ -122,7 +139,8 @@ export class GatePath {
       const next = 1 - this.live;
       this.echoes[next]!.echo.buffer = bufferOf(this.ctx, out);
       this.echoes[this.live]!.send.gain.setTargetAtTime(0, t, 0.15);
-      this.echoes[next]!.send.gain.setTargetAtTime(place.send, t, 0.15);
+      this.echoes[next]!.send.gain.setTargetAtTime(place.send * this.diffuse, t, 0.15);
+      this.send = place.send;
       this.live = next;
     });
   }
@@ -220,6 +238,38 @@ export class AudioManager {
     if (this.ctx.state === 'running') this.synced();
     else void this.ctx.resume().then(() => this.synced());
   };
+
+  /** A 3D world's sounds (spatial/scene.ts), its gate's among them: made the first time it is heard in 3D. */
+  private spatial: { scene: SpatialScene; gate: Emitter } | null = null;
+
+  /**
+   * Where the ear is in a 3D world (Play in 3D), and where its gate stands; none: the 2D game's ear, in front of the gate, its sounds as recorded.
+   * Set each beat or so.
+   */
+  hear3d(h: (Hearing & { gate: At }) | null) {
+    const { ctx, master, gatePath } = this;
+    if (!ctx || !master || !gatePath) return;
+    const at = ctx.currentTime;
+    if (!h) {
+      if (this.spatial) gatePath.attach(null, 1, at);
+      this.spatial?.scene.close();
+      this.spatial = null;
+      return;
+    }
+    if (!this.spatial) {
+      const scene = new SpatialScene(ctx, master, this.renderer);
+      const gate = scene.emitter();
+      gatePath.attach(gate.input, 0.15, at);
+      this.spatial = { scene, gate };
+    }
+    this.spatial.gate.at = h.gate;
+    this.spatial.scene.hear(h, at);
+  }
+
+  /** What the 3D world's sounds were last heard by: the gate's ways, the land's answers (Play in 3D's debug, the tests). */
+  heard3d() {
+    return this.spatial ? { gate: this.spatial.gate.heard, land: this.spatial.scene.land } : null;
+  }
 
   /** The place the gate's sounds are heard in (the current planet's sound world), or none (the open air, as recorded). */
   setGatePlace(world: SoundWorld | null) {

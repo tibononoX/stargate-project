@@ -1,14 +1,14 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
-import { landCover, seededAddress, skyClock, starSystem, systemBodies, weatherAt, windSpeed, type Biome, type Rgb, type Variant, type WeatherKind } from '@stargate/shared';
-import { plainLight, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
-import { cloudColors } from '../../lib/glDecks.ts';
+import { landCover, seededAddress, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { nightGlow, optics, plainLight, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import type { SkyNow } from './glSky360.ts';
 import { airLayers } from './air.ts';
-import { RADIUS, frameAt, outOf, type V3 } from './globe.ts';
+import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
+import { covered, heavensAt, litShare, sunOnMoon, type Heavens } from './heavens.ts';
 import { DAY } from './globeGlsl.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, type LandLight } from './light.ts';
@@ -32,61 +32,75 @@ let facing = 0;
 export const faceTo = (turned: number) => {
   facing = turned;
 };
-/** A body of the 2D sky as the gate's view has it, turned so much. */
-function faced<T extends { across: number; ahead: number }>(b: T): T {
-  const [c, s] = [Math.cos(facing), Math.sin(facing)];
-  return { ...b, across: c * b.across - s * b.ahead, ahead: c * b.ahead + s * b.across };
+/** The sky's bodies where they really are at a moment (heavens.ts), the gate's latitude its map's, its view turned as the planet placed it. */
+let lastHeavens: { time: number; facing: number; heavens: Heavens } | null = null;
+function heavensNow(time: number): Heavens {
+  if (lastHeavens?.time === time && lastHeavens.facing === facing) return lastHeavens.heavens;
+  const heavens = heavensAt(ENV, SEED, time, planetMade()?.place.latitude ?? ENV.day.latitude, facing);
+  lastHeavens = { time, facing, heavens };
+  return heavens;
 }
-/** The sky's clock with its bodies where the gate's view has them. */
-function clockAt(time: number) {
-  const clock = skyClock(ENV, SEED, time);
-  return facing === 0 ? clock : { ...clock, sun: faced(clock.sun), moons: clock.moons.map(faced) };
-}
-type SkyThere = SkyNow & { light: LandLight; shade: { cover: number; wind: [number, number] }; wind: [number, number, number] };
-/** A body of the gate's sky as another place of the planet has it (`up`: the way there from its middle). */
-function from<T extends { altitude: number; across: number; ahead: number }>(up: V3, b: T): T {
-  const [across, high, back] = outOf(frameAt(up), [b.across, Math.sin((b.altitude * Math.PI) / 180), -b.ahead]);
-  return { ...b, across, ahead: -back, altitude: (Math.asin(Math.min(1, Math.max(-1, high))) * 180) / Math.PI };
+type SkyThere = SkyNow & { light: LandLight; wind: [number, number, number] };
+/** A moon in its world's shadow, lit only by its world's sunsets all round it: a dim copper. */
+const UMBRA: V3 = [0.11, 0.035, 0.012];
+/** The Sun's radius in the sky from Earth, radians: what the game's sky measures its bodies' sizes by (shared MoonView `size`). */
+const SUN_SIZE = 0.00465;
+/**
+ * The sky as it is seen from a place of the planet's ground (`up`: the way there from its middle, as the gate's land has it), in the game's terms (its
+ * SkyClock: each body's height, and where it is across and ahead as the ground there lies, x right and z back), from the bodies where they are: the
+ * moons from where one stands (as near as they are, they are not quite where they are from the gate), lit as they are from there, as big; how much of
+ * the sun a moon hides (`eclipsed`); how much of the sun's light reaches each moon (`lit`: its world's shadow).
+ */
+function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; lit: number[]; heavens: Heavens } {
+  const h = heavensNow(time);
+  const frame = frameAt(up);
+  const local = (v: V3) => {
+    const [across, high, back] = outOf(frame, v);
+    return { altitude: (Math.asin(Math.min(1, Math.max(-1, high))) * 180) / Math.PI, across, ahead: -back };
+  };
+  const eye: V3 = [up[0] * RADIUS, up[1] * RADIUS, up[2] * RADIUS];
+  let eclipsed = 0;
+  const moons: MoonView[] = h.moons.map((m) => {
+    const to = m.at.map((c, i) => c - eye[i]!);
+    const far = Math.hypot(...to);
+    const way = to.map((c) => c / far) as unknown as V3;
+    const wide = m.radius / far;
+    eclipsed = Math.max(eclipsed, covered(h.sunRadius, wide, Math.acos(Math.min(1, Math.max(-1, way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2])))));
+    return { ...local(way), illumination: litShare(m.at, eye, h.sun), waxing: m.elongation < Math.PI, size: wide / SUN_SIZE, tint: m.tint };
+  });
+  return { phase: h.phase, hour: h.hour, sun: local(h.sun), moons, starRotation: 0, eclipsed, lit: h.moons.map((m) => sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS)), heavens: h };
 }
 /** The sky at a moment, as the game works it out (src/tuner/skies.ts does the same); `there`: elsewhere on the planet than at the gate, its hour and its light with it, the clouds going on (`was`). */
 export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: SkyNow }): SkyThere {
-  const here = clockAt(time);
-  const clock = there ? { ...here, sun: from(there.up, here.sun), moons: here.moons.map((m) => from(there.up, m)) } : here;
+  const clock = clockFrom(time, there ? there.up : UP);
   const way = (b: { altitude: number; across: number; ahead: number }) => [b.across, Math.sin((b.altitude * Math.PI) / 180), b.ahead] as const;
   const w = weatherAt(ENV, SEED, time, kind);
-  const look = weatherLook(skyLook(weatherAir(ENV, w), clock), w);
-  const moonless = weatherLook(skyLook(weatherAir(ENV, w), { ...clock, moons: [] }), w);
+  // (A moon in its world's shadow gives as little light as it gets: lib/atmosphere.ts by how lit it is.)
+  const shown = { ...clock, moons: clock.moons.map((m, i) => ({ ...m, illumination: m.illumination * (clock.lit[i] ?? 1) })) };
+  const look = weatherLook(skyLook(weatherAir(ENV, w), shown, null, clock.eclipsed), w);
+  const moonless = weatherLook(skyLook(weatherAir(ENV, w), { ...shown, moons: [] }, null, clock.eclipsed), w);
   const decks = decksOf(w, ENV, SEED, BODY);
   const { low, convection } = decks;
   const blown = Math.hypot(...low.wind) || 1;
-  const moons = clock.moons.map((m) => ({ at: way(m), size: m.size, tint: m.tint }));
-  const c = cloudColors(look, { altitude: clock.sun.altitude, hidden: 0, planet: BODY.radiusKm });
-  const css = (v: Rgb) => `rgb(${Math.round(v.r)}, ${Math.round(v.g)}, ${Math.round(v.b)})`;
+  const moons = clock.moons.map((m, i) => ({ at: way(m), size: m.size, tint: m.tint, lit: clock.lit[i] ?? 1 }));
   return {
     look,
     picked: there ? there.was.picked : ++picked,
-    clouds: {
-      // (Seen level, the clouds are all far ones: with the whole air before them they were the horizon's colour, not white.)
-      decks: { ...decks, air: { ...decks.air, gas: decks.air.gas * 0.35, dust: decks.air.dust * 0.35 } },
-      colors: { lit: css(c.lit), body: css(c.body), shade: css(c.shade), haze: css(look.horizon), sunset: look.sun.cast },
-      sun: [...way(clock.sun), look.sun.opacity * look.sun.reach],
-      planet: BODY.radiusKm,
-      veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
-    },
     sun: way(clock.sun),
     moons,
-    latitude: ENV.day.latitude,
-    turned: (clock.starRotation * Math.PI) / 180,
-    facing,
+    // (The stars where they are among the bodies: from the land's ways to the system's, by columns.)
+    stars: clock.heavens.axes.flat(),
+    sunRadius: clock.heavens.sunRadius,
+    umbra: ENV.atmosphere.pressure > 0.003 ? UMBRA : [0, 0, 0],
+    eclipsed: clock.eclipsed,
     light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
-    shade: { cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share)), wind: STILL_PLANTS ? [0, 0] : [low.wind[0] * 1000, -low.wind[1] * 1000] },
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
 }
 /** The light on level ground by the sun's height (globeGlsl.ts `dayAt`), in two rows: as the 2D scene has it, without its moons; as it is from space, for an eye that isn't used to the dark. */
 function dayTable(kind: WeatherKind, time: number): Float32Array {
   const w = weatherAt(ENV, SEED, time, kind);
-  const [air, clock] = [weatherAir(ENV, w), { ...skyClock(ENV, SEED, time), moons: [] }];
+  const [air, clock] = [weatherAir(ENV, w), { ...clockFrom(time, UP), moons: [] }];
   // (From space its clouds are drawn over it.)
   const clear = { ...ENV, atmosphere: { ...ENV.atmosphere, clouds: 0 } };
   const out = new Float32Array(DAY.wide * 2 * 4);
@@ -101,27 +115,53 @@ function dayTable(kind: WeatherKind, time: number): Float32Array {
   return out;
 }
 const AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
-let system: ReturnType<typeof systemBodies> | null = null;
-const systemNow = () => (system ??= systemBodies(starSystem(ENV, SEED), ENV, SEED));
-/** How many times as big as it is the sky shows the sun and the moons from the ground (as the 2D scene does). */
-const SHOWN = 0.022 / 0.00465;
-/** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them: m, real sizes. */
+/** The 3D sky's exposure, a share of the 2D's (glSky360.ts: a day's eye; it adapts from there). */
+const EYE = 0.55;
+/**
+ * The air's own glow at night (airglow: docs/REAL_SKY_PLAN.md phase 4), in its layer's middle, per radius: as bright, straight up, as Earth's (some 1e-4 cd/m², 8e-10
+ * of the Sun's light from Earth a steradian), in the colour of the world's air at night (lib/atmosphere.ts nightGlow); none without air.
+ */
+function airglowOf(): { light: V3; at: [number, number] } {
+  const at = AIR.glow;
+  const k = ENV.atmosphere.pressure > 0.003 ? 8e-10 / (at[1] * Math.sqrt(Math.PI)) : 0;
+  return { light: nightGlow(ENV.atmosphere).map((c) => c * k) as unknown as V3, at };
+}
+/** How much the air bends light near the horizon, Earth's 1 (its refractivity, by its column and what it is made of). */
+const REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
+/**
+ * The brightest moon's light on the air (docs/REAL_SKY_PLAN.md phase 4), as a share of the star's: a ball's as lit as it is (Lambert's sphere, (2/3) a (R/d)² times
+ * its phase), its albedo the sky's moons' (glSky360.ts), as much of the sun as reaches it; its way from the planet's middle.
+ */
+function moonLightOf(h: Heavens): { at: V3; light: V3 } {
+  let best = { at: [0, 1, 0] as V3, light: [0, 0, 0] as V3, k: 0 };
+  for (const m of h.moons) {
+    const far = Math.hypot(...m.at);
+    const way = m.at.map((c) => c / far) as unknown as V3;
+    // (Its phase angle: between the sun from it and the planet from it.)
+    const alpha = Math.acos(Math.max(-1, Math.min(1, -(way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2]))));
+    const phase = (Math.sin(alpha) + (Math.PI - alpha) * Math.cos(alpha)) / Math.PI;
+    const k = (2 / 3) * 0.15 * (m.radius / far) ** 2 * phase * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);
+    if (k > best.k) best = { at: way, light: [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint].map((c) => c * k) as unknown as V3, k };
+  }
+  return { at: best.at, light: best.light };
+}
+/** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them (from its ground, m), as big as they are. */
 export function globeAt(time: number, kind: WeatherKind) {
-  const clock = clockAt(time);
-  const way = (b: { altitude: number; across: number; ahead: number }): V3 => [b.across, Math.sin((b.altitude * Math.PI) / 180), -b.ahead];
+  const h = heavensNow(time);
   const w = weatherAt(ENV, SEED, time, kind);
   const { low, convection } = decksOf(w, ENV, SEED, BODY);
   return {
+    moonLight: moonLightOf(h),
+    airglow: airglowOf(),
+    refract: REFRACT,
     air: AIR,
     day: dayTable(kind, time),
     star: starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation) as unknown as V3,
-    exposure: skyExposure(ENV),
-    sun: way(clock.sun),
-    moons: clock.moons.map((m, i) => {
-      const body = systemNow().bodies.find((b) => b.skyMoon === i);
-      const far = (body?.orbit?.distance ?? 0.0025) * 149_597_870_700;
-      return { at: way(m).map((c) => c * far) as unknown as V3, radius: (body?.world?.radiusKm ?? 1700) * 1000, shown: SHOWN };
-    }),
+    // (Less than the 2D's: its curve whitens a bright blue sky, this one keeps it blue, so the same exposure ran it into its shoulder, the sun's aureole a white blot.)
+    exposure: skyExposure(ENV) * EYE,
+    sun: h.sun,
+    sunRadius: h.sunRadius,
+    moons: h.moons.map((m) => ({ at: [m.at[0], m.at[1] - RADIUS, m.at[2]] as V3, radius: m.radius, lit: sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS) })),
     cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share, ENV.atmosphere.clouds * 0.9)),
     drift: (time / 3_600_000) % 1000,
   };
@@ -137,5 +177,5 @@ function coloursOf(): Colors {
 export const COLORS: Colors = coloursOf();
 onPlaced(() => {
   Object.assign(COLORS, coloursOf());
-  system = null;
+  lastHeavens = null;
 });

@@ -223,6 +223,8 @@ export class Lod {
     this.held.set(id, h);
     this.slots[slot] = h;
     this.fades[slot] = 0;
+    // (What is read whole changes as it comes, faded in or not: lod.ts whole, land.ts groundAt.)
+    this.version++;
     return true;
   }
   private drop(h: Held) {
@@ -308,6 +310,35 @@ export class Lod {
   private weights = new Float32Array(LEVELS + 1);
   private xs = new Float32Array(LEVELS + 1);
   private ys = new Float32Array(LEVELS + 1);
+
+  /**
+   * The map's numbers at a place given as the finest level's cells on a face (terrain.ts mapCellOf), as the planet terrain's height maker reads them
+   * (terrainGlsl.ts mapExact): the finest level up to `level` that holds its tile there (faded in or not), whole, between its cells; the first map where
+   * none (`q`: the way, read aside). The land walked on (land.ts groundAt) is read so: the land drawn.
+   */
+  whole(face: number, x4: number, y4: number, level: number, q: V3, out = new Float32Array(CHANNELS)): Float32Array {
+    this.wholeLevel = 0;
+    for (let l = Math.min(level, this.levels ? LEVELS : 0); l >= 1; l--) {
+      const k = 4 ** (LEVELS - l);
+      const [x, y] = [(x4 + 0.5) / k - 0.5, (y4 + 0.5) / k - 0.5];
+      const T = levelSize(l) / TILE;
+      const [ti, tj] = [Math.max(0, Math.min(T - 1, Math.floor(x / TILE))), Math.max(0, Math.min(T - 1, Math.floor(y / TILE)))];
+      const h = this.held.get(((l * 6 + face) * 1024 + ti) * 1024 + tj);
+      if (!h) continue;
+      const [ax, ay] = [x - ti * TILE + 1, y - tj * TILE + 1];
+      const [i, j] = [Math.min(TILE, Math.floor(ax)), Math.min(TILE, Math.floor(ay))];
+      const [u, v] = [ax - i, ay - j];
+      const a = (j * TILE_SIDE + i) * CHANNELS;
+      const [b, c] = [a + CHANNELS, a + TILE_SIDE * CHANNELS];
+      const e = c + CHANNELS;
+      for (let n = 0; n < CHANNELS; n++) out[n] = (h.data[a + n]! * (1 - u) + h.data[b + n]! * u) * (1 - v) + (h.data[c + n]! * (1 - u) + h.data[e + n]! * u) * v;
+      this.wholeLevel = l;
+      return out;
+    }
+    return mapAt(this.base.cells, this.base.size, q, out);
+  }
+  /** The level `whole` last read (0: the first map). */
+  wholeLevel = 0;
 
   /** Whether it holds the tile of a level the way q is in (faded in or not): the planet terrain's patches are made from it alone (terrain.ts). */
   holds(level: number, q: V3): boolean {

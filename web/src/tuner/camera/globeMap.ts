@@ -141,7 +141,7 @@ export function cellAround(face: number, i: number, j: number, size: number): nu
   return cellOf(w[0], w[1], w[2], size);
 }
 
-const hash3 = (x: number, y: number, z: number, n: number) => {
+export const hash3 = (x: number, y: number, z: number, n: number) => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2246822519) ^ Math.imul(n, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -1186,3 +1186,5 @@ export function toMap(place: GatePlace, latitude: number): number[] {
 }
 /** The map's way for a way of the gate's land (`turn`: by columns). */
 export const onMap = (turn: readonly number[], d: V3): V3 => [0, 1, 2].map((r) => turn[r]! * d[0] + turn[3 + r]! * d[1] + turn[6 + r]! * d[2]) as unknown as V3;
+/** And back: a way in the map's frame turned into the gate's land's. */
+export const offMap = (turn: readonly number[], q: V3): V3 => [0, 1, 2].map((c) => turn[3 * c]! * q[0] + turn[3 * c + 1]! * q[1] + turn[3 * c + 2]! * q[2]) as unknown as V3;

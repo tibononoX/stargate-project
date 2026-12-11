@@ -11,7 +11,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       live app kept it; `GatePath`: the gate's bus through the place (its echo, its air) and the
                       wormhole's hum through the iris; `setGatePlace`, `setGate`), volume.ts (the volume sliders' audio taper, the owner's request: a slider's
                       place a level in dB, -20 dB halfway, TAPER_DB end to end, fading to silence over its last tenth;
-                      `gainOf`, `positionOf`: what is kept and played stays the gain), ambience/ (the planets' soundscapes,
+                      `gainOf`, `positionOf`: what is kept and played stays the gain), spatial/ (the spatial sound engine, docs/SOUND_PLAN.md part 06: paths.ts the ways a sound takes to the ear, land.ts the land that answers,
+                      air.ts the air by height, scene.ts SpatialScene and its Emitters on Web Audio; the gate's its first, audio.ts hear3d), ambience/ (the planets' soundscapes,
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
                       on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
                       deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its

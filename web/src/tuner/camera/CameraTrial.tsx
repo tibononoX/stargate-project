@@ -1,8 +1,8 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up, degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon): as it opens.
-import type { WeatherKind } from '@stargate/shared';
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
+import { LAG, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -21,6 +21,8 @@ import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type M
 import { onBeat } from '../../lib/frameClock.ts';
 import { audio } from '../../lib/audio.ts';
 import { soundWorld } from '../../lib/ambience/world.ts';
+import { hearingAt, placeIn3d } from './hearing.ts';
+import { onPlaced } from './planet.ts';
 import { domeOf } from '../../lib/dhd/look.ts';
 import { atDhd } from '../../lib/dhd/place.ts';
 import { HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, type Wave } from '../../lib/eventHorizon.ts';
@@ -33,19 +35,24 @@ import { Dialler } from '../dialler.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
 import { COLORS, ENV, GATE, SEED, faceTo, globeAt, skyAt } from './world.ts';
+import { DEFAULT_SEED } from './planet.ts';
+import { season } from './cover.ts';
+import type { CardTimer } from './cardTimer.ts';
+import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
-import { MADE, RADIUS, flatAt, flyerAt, frameAt, globeHeight, homeAt, outOf, planet, spaceAt, type Flyer, type V3 } from './globe.ts';
+import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateOff, globeHeight, homeAt, origin, outOf, planet, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
-import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, type Detail } from './detail.ts';
+import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
+import { ONCE_BYTES } from './glLandOnce.ts';
 import { NodesView } from './nodesView.ts';
 import type { Terrain } from './glTerrain.ts';
 import { GRID, LEAF, nodeSide } from './quadtree.ts';
 import { REACH } from './lod.ts';
 import { REACH as GRASS_NEAR } from './turf.ts';
 import { cellKm, LEVELS } from './globeMap.ts';
-import { groundAt, heightAt } from './land.ts';
+import { groundAt, heightAt, oldLand } from './land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import './camera.css';
 
@@ -53,6 +60,9 @@ const WEATHERS = [['few', 'A few clouds'], ['scattered', 'Scattered clouds'], ['
 /** The character's own rules end at the gate and the screen's sides: he walks this far in front of it, where there are none. */
 const FROM = 4000;
 const asked = new URLSearchParams(location.search);
+/** How often the ear is placed again (ms): the sounds' ways glide between. */
+const HEAR_EVERY = 100;
+let heardAt = -Infinity;
 /** Stepping through, s: the view goes dark, then he is out again. */
 const THROUGH = { in: 0.28, out: 0.6 };
 /** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
@@ -62,7 +72,19 @@ const SHUT: Solid = { x0: -2.5, x1: 2.5, z0: FROM - 0.06, z1: FROM + 0.06, top0:
 const WHO = asked.get('who') === 'woman' ? 'woman' : 'man';
 const number = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
 
-const post = (x: number, z: number, r: number): Solid => ({ x0: x - r, x1: x + r, z0: z + FROM - r, z1: z + FROM + r, top0: 99, top1: 99 });
+/**
+ * Where his own space is from the chart (lib/character's, its gate's rules far off): the chart's x, z plus this. Moved with the chart (globe.ts
+ * recentre), so that he never jumps; set back to (0, FROM) as he lands, goes home, or stands still far from it (`REBASE`): his bones are kept in
+ * 32-bit numbers in it.
+ */
+const shift = { x: 0, z: FROM };
+const REBASE = 1000;
+/** The gate's solids, made for it in his space at (0, FROM), where it is now in it. */
+const inWalker = (b: Solid): Solid => ({ ...b, x0: b.x0 + shift.x, x1: b.x1 + shift.x, z0: b.z0 + shift.z - FROM, z1: b.z1 + shift.z - FROM });
+/** The chart moves on (docs/PLANET_TERRAIN_PLAN.md phase 6): to the gate's own within so far of it, m, away from it past so far; elsewhere, once one is so far from its middle. */
+const GATE_HOME = [2500, 3000] as const;
+const RECENTRE = 1500;
+const post = (x: number, z: number, r: number): Solid => ({ x0: x + shift.x - r, x1: x + shift.x + r, z0: z + shift.z - r, z1: z + shift.z + r, top0: 99, top1: 99 });
 /** The ring where it goes into the ground, the DHD. */
 const BUILT: readonly Solid[] = [...[-2.75, 2.75].map((x) => ({ ...post(x, 0, 0.3), x0: x - 0.75, x1: x + 0.75 })), post(DHD_AT.x, DHD_AT.z, 0.5)];
 const ground: Ground = {
@@ -75,7 +97,7 @@ const ground: Ground = {
   blocks: BUILT,
   cover: null,
   // (A little over it: on a slope the ground came up through his soles.)
-  earth: (x, z) => groundAt(x, z - FROM) + 0.008,
+  earth: (x, z) => groundAt(x - shift.x, z - shift.z) + 0.008,
   back: () => 1,
   line: 0,
   drawn: () => -4,
@@ -165,9 +187,23 @@ function doing(m: Mover, w: Walker | null, dashes: boolean): string {
   const runs = w?.recorded && motionNow(w.manner.motion)?.runs[Math.floor(w.recorded.at)];
   return runs || fast > 3 ? (dashes && fast > 4 ? 'sprinting' : 'jogging') : 'walking';
 }
+/** The planet terrain (docs/PLANET_TERRAIN_PLAN.md phase 2), or the ring mesh it replaces (?terrain=old), whose finer levels' reach had its slider. */
+const NEW_TERRAIN = asked.get('terrain') !== 'old';
+// (The old ring mesh's trees by its old rule, as its colours: land.ts oldLand.)
+oldLand.on = !NEW_TERRAIN;
+/** A world without seasons (shared seasonAt: its axis tilted under 3°). */
+const STILL_YEAR = seasonAt(ENV, SEED, 0) === null;
+/** What a script waiting for the shot reads (`?shot`, scripts/bench/landShots.mjs): whether the land round is all made, where one is, the card's time. */
+type Shot = { ready: boolean; go?: (to: ShotTo) => void; trial?: (which: number) => void; once?: () => unknown; probe?: (x: number, y: number) => unknown; sources?: () => unknown; detail?: (d: Partial<Detail>) => void; beats?: number; at?: { latitude: number; longitude: number }; timing?: ReturnType<CardTimer['medians']> | null; programs?: number | null };
+/**
+ * A place to go to (`landShot.go`): its latitude and longitude, degrees; so far back from it, m (looking at it), so high over its land (flying), its
+ * view turned and tilted, degrees; the gate's hour then (the place's own is the gate's less its longitude east of the gate over 15°).
+ */
+type ShotTo = { latitude: number; longitude: number; back?: number; fly?: number; turn?: number; tilt?: number; hour?: number };
+const SHOT: Shot | null = asked.has('shot') ? ((globalThis as { landShot?: Shot }).landShot = { ready: false }) : null;
 // The planet and the gate's place on it, worked out once (globe.ts): its sky turned as the gate faces there.
 faceTo(planet().place.facing);
-const groundUnder = (x: number, z: number) => (Math.hypot(x, z) < MADE ? Math.max(planet().sea, heightAt(x, z)) : globeHeight(x, z));
+const groundUnder = (x: number, z: number) => (NEW_TERRAIN || Math.hypot(x, z) < MADE ? Math.max(planet().sea, heightAt(x, z)) : globeHeight(x, z));
 /** As the sky has it: right, up, ahead. */
 const ahead = ([x, y, z]: V3): V3 => [x, y, -z];
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI);
@@ -178,9 +214,23 @@ const DETAIL_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
   { key: 'grass', label: 'Grass, how far', unit: ' m' },
   { key: 'levels', label: 'Terrain detail, how far', unit: ' ×' },
 ];
-/** The planet terrain (docs/PLANET_TERRAIN_PLAN.md phase 2), or the ring mesh it replaces (?terrain=old), whose finer levels' reach had its slider. */
-const NEW_TERRAIN = asked.get('terrain') !== 'old';
 const DETAIL_SHOWN = DETAIL_ROWS.filter((r) => !(NEW_TERRAIN && r.key === 'levels'));
+/** The planet terrain's own (detail.ts; docs/PLANET_TERRAIN_PLAN.md phase 8). */
+const TERRAIN_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
+  { key: 'K', label: 'How fine far off', unit: ' ×' },
+  { key: 'finest', label: 'As fine as can be, how far', unit: ' m' },
+  { key: 'morph', label: 'Turning into the coarser', unit: '' },
+  { key: 'work', label: 'Made a beat', unit: '' },
+  { key: 'memory', label: 'Pieces held', unit: '' },
+  { key: 'shadow', label: "The land's shadow, how far", unit: ' km' },
+];
+/** The terrain's switches (detail.ts, 1 or 0). */
+const TERRAIN_SWITCHES: { key: keyof Detail; label: string }[] = [{ key: 'relief', label: 'The finest relief, pixel by pixel' }];
+/** The terrain's choices (detail.ts `once`, `edges`; glLandOnce.ts): what each value is. */
+const TERRAIN_CHOICES: { key: keyof Detail; label: string; values: readonly string[] }[] = [
+  { key: 'once', label: 'The land from 3 km up, coloured', values: ['as before', 'at one sample a pixel', 'once a pixel'] },
+  { key: 'edges', label: 'Its edges', values: ["the card's samples", 'a smoothing filter'] },
+];
 /** The box of figures is written this often, ms. */
 const FIGURES = 100;
 /** How wide the view is, degrees; flying; through their eyes, so much wider (the owner's request, 2026-12-10: "a dedicated +xx FOV slider for 1st person"). */
@@ -200,6 +250,8 @@ const LIGHT = 299_792_458;
 /** As far as it goes, m; as low as it goes far from the gate, where no land is made yet but its shape. */
 const OUT = 2_000_000_000;
 const LOW_AFAR = 400;
+/** He lands and walks where the water is no deeper than this, m: the shore a wall past it (swimming: docs/BACKLOG.md). */
+const WADES = -0.4;
 /** The sky is worked out again for where it has flown to, each time it has gone so far round the planet (radians), more the higher it is. */
 const ANEW = 0.0025;
 const told_ = (m: number) => (m < 10_000 ? `${Math.round(m).toLocaleString('en')} m` : `${Math.round(m / 1000).toLocaleString('en')} km`);
@@ -217,14 +269,19 @@ export function CameraTrial() {
   const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
   const [settings, setSettings] = useState<RigSettings>(RIG_DEFAULTS);
   const [hour, setHour] = useState(number('hour', 10));
+  // (How many of its days from today: the planet round its sun, its moons round it, heavens.ts.)
+  const [days, setDays] = useState(number('day', 0));
   const [weather, setWeather] = useState<WeatherKind>((asked.get('weather') as WeatherKind | null) ?? 'scattered');
   const [wide, setWide] = useState(number('wide', WIDE.wide));
   const [flyingWide, setFlyingWide] = useState(number('fov', WIDE.flying));
   const [eyesWider, setEyesWider] = useState(number('eyesfov', WIDE.eyesWide));
-  const [detail, setDetail] = useState<Detail>({ ...DETAIL_DEFAULTS });
+  // (?nolandshadow: the land casting none, to compare.)
+  const [detail, setDetail] = useState<Detail>({ ...DETAIL_DEFAULTS, ...(asked.has('nolandshadow') ? { shadow: 0 } : {}) });
   // (The planet terrain's nodes over the view: a debug view, never kept. docs/PLANET_TERRAIN_PLAN.md phase 1.)
   const [showNodes, setShowNodes] = useState(asked.has('nodes'));
   const [tintLevels, setTintLevels] = useState(asked.has('tint'));
+  const [freeze, setFreeze] = useState(false);
+  const [gridShown, setGridShown] = useState(asked.has('grid'));
   const nodesCanvas = useRef<HTMLCanvasElement>(null);
   const flyingNow = useRef(flyingWide);
   const [pace, setPace] = useState(60);
@@ -232,9 +289,25 @@ export function CameraTrial() {
   const paceNow = useRef(60);
   const [open, setOpen] = useState(!asked.has('bare'));
   const [error, setError] = useState('');
+  // (Till its first frame: its programs compiling, a minute in Firefox with none kept from before.)
+  const [preparing, setPreparing] = useState(true);
+  const preparingNow = useRef(true);
+  const loadingBar = useRef<HTMLDivElement>(null);
   const home = useRef(false);
   const [told, setTold] = useState('');
   const [sound, setSound] = useState(true);
+  const [ambience, setAmbience] = useState(!asked.has('quiet'));
+  /** Where the ear was last heard from (the planet's soundscape reads it), and when (ms). */
+  const ear = useRef<{ over: number; sea: number; aloft: number } | null>(null);
+  const [placed, setPlaced] = useState(0);
+  useEffect(() => onPlaced(() => setPlaced((n) => n + 1)), []);
+  // The planet's own soundscape (the game's, heard from where the ear is: hearing.ts).
+  useEffect(() => {
+    if (!ambience) return;
+    audio.setAmbience(placeIn3d(`camera:${SEED}:${weather}:${placed}`, weather, () => ear.current, () => audio.heard3d()?.land ?? []));
+    return () => audio.setAmbience(null);
+  }, [ambience, weather, placed]);
+  useEffect(() => () => audio.hear3d(null), []);
   const dark = useRef<HTMLDivElement>(null);
   const [dialler, setDialler] = useState<Dialler | null>(null);
   const [gate, setGate] = useState<Dialler['gate'] | null>(null);
@@ -255,11 +328,14 @@ export function CameraTrial() {
   const motion = useGateMotion(moves);
   const keys = useMemo(() => KEYS.map((k) => dhdButton(k.glyph, gate, '')), [gate]);
   const gateNow = { moves, motion, keys, dome: domeOf(gate), phase: gate?.phase ?? 'idle', dialler };
-  const time = useMemo(() => timeAt(ENV, hour, 0), [hour]);
+  // (?now=: a fixed moment, ms since 1970, so that two runs of the shots see the same day and season: scripts/bench/landShots.mjs.)
+  const time = useMemo(() => timeAt(ENV, hour, days, asked.has('now') ? number('now', Date.now()) : undefined), [hour, days]);
+  /** Its year in its days. */
+  const yearDays = useMemo(() => Math.max(1, Math.round((yearOf(ENV, SEED).hours * 60) / ENV.day.minutes)), []);
   const sky = useMemo(() => skyAt(time, weather), [time, weather]);
   const globe = useMemo(() => globeAt(time, weather), [time, weather]);
-  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, animation, gateNow, globe, time, weather });
-  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, animation, gateNow, globe, time, weather };
+  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather });
+  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather };
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -275,7 +351,7 @@ export function CameraTrial() {
     let nodes = new NodesView();
     try {
       // (The planet terrain, docs/PLANET_TERRAIN_PLAN.md phase 2; ?terrain=old the ring mesh it replaces, ?holes the holes it leaves in magenta.)
-      r = new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes') });
+      r = new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes'), timing: asked.has('timing'), landTrials: asked.has('landtrials'), smooth: !asked.has('noaa') });
       nodes = new NodesView();
     } catch (e) {
       setError(String(e));
@@ -283,8 +359,19 @@ export function CameraTrial() {
     }
     const controls = new Controls();
     const height = new CameraHand(canvas.current!, VIEWS.find((v) => v === asked.get('view')) as View | undefined);
-    const [x0, z0] = [number('x', 1.6), number('z', 4.5)];
-    const start = (x: number, z: number): Mover => standing({ x, y: groundAt(x, z) + 0.008, z: z + FROM }, Math.PI);
+    // (?at=latitude,longitude: the chart moved there before he is placed, x and z from there: docs/LAND_UP_CLOSE_PLAN.md phase 0.)
+    const atAsked = (asked.get('at') ?? '').split(',').map(Number);
+    const jumped = NEW_TERRAIN && atAsked.length === 2 && atAsked.every(Number.isFinite);
+    if (jumped) r.moved(recentre(chartOfLatLon(atAsked[0]!, atAsked[1]!)).by, origin.atGate);
+    /** Set down on the land once it is all made where he is (after a jump its finer tiles come later). */
+    let landed = !jumped;
+    /** Beats in a row with nothing of the land made, nor its map tiles waiting any fewer (`?shot`): all made that has room. */
+    let calm = 0;
+    let tilesWaiting = -1;
+    const [x0, z0] = [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
+    const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + 0.008, z: z + shift.z }, facing);
+    /** Where he is on the chart. */
+    const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
     let m = start(x0, z0);
     let w: Walker | null = null;
     let rig: Rig = rigAt({ x: x0, y: m.y, z: z0 }, (number('turn', 0) * Math.PI) / 180);
@@ -295,7 +382,29 @@ export function CameraTrial() {
     let levelUntil = 0;
     /** The sky where it has flown to. */
     let there: { up: V3; of: typeof sky; sky: typeof sky } | null = null;
-    const fly = asked.has('fly') || asked.has('moon') ? { y: number('fly', 1000), pitch: (number('tilt', 20) * Math.PI) / 180 } : null;
+    let fly = asked.has('fly') || asked.has('moon') ? { y: number('fly', 1000), pitch: (number('tilt', 20) * Math.PI) / 180 } : null;
+    /** Where `landShot.go` asked to go, till the next beat. */
+    let goTo: ShotTo | null = null;
+    if (SHOT)
+      SHOT.go = (to) => {
+        goTo = to;
+        SHOT.ready = false;
+        if (to.hour !== undefined) setHour(((to.hour % 24) + 24) % 24);
+      };
+    // (The far land's programs tried side by side, with ?landtrials: glTrial.ts LAND_TRIALS; the card's times so far forgotten, those handed on too,
+    // till the next beat hands on the new ones: read before it, the old ones had been taken for the new.)
+    if (SHOT)
+      SHOT.trial = (which) => {
+        r.landTrial = which;
+        r.timer?.clear();
+        SHOT.timing = null;
+      };
+    // (Its Graphics set from the bench's scripts, scripts/bench/landProfile.mjs: what each costs.)
+    if (SHOT) SHOT.detail = (d) => setDetail((was) => ({ ...was, ...d }));
+    // (How the land is coloured from high up now: glLandOnce.ts.)
+    if (SHOT) SHOT.once = () => r.onceState;
+    if (SHOT) SHOT.probe = (x, y) => r.onceProbe(x, y);
+    if (SHOT) SHOT.sources = () => r.sources();
     if (fly) height.fly();
     /** How fast the keyboard makes him go, the wheel's; at first as fast as he may. */
     let stride = Infinity;
@@ -321,7 +430,7 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, animation, gateNow: g, globe, time, weather } = latest.current;
+      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather } = latest.current;
       let sky = home_;
       const { slow } = animation;
       if (!size || size.w < 2) return;
@@ -329,17 +438,109 @@ export function CameraTrial() {
       last = now;
       if (home.current) {
         home.current = false;
+        if (!origin.atGate) recentre('gate');
+        Object.assign(shift, { x: 0, z: FROM });
         m = start(1.6, 4.5);
         w = null;
-        rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM });
+        rig = rigAt(chartOf(m));
       }
+      // The chart moves with one (docs/PLANET_TERRAIN_PLAN.md phase 6): back to the gate's own near it, elsewhere on to where one is. Nothing on the
+      // planet moves: he, the view and the free camera are put where they were on it, his own space following the chart (`shift`).
+      if (NEW_TERRAIN) {
+        const at = free ? { x: free.x, z: free.z } : chartOf(m);
+        const fromGate = gateOff(wayTo(at.x, at.z));
+        const moved = !origin.atGate && fromGate < GATE_HOME[0] ? recentre('gate') : (origin.atGate ? fromGate > GATE_HOME[1] : Math.hypot(at.x, at.z) > RECENTRE) ? recentre(at) : null;
+        if (moved) {
+          // (What stands round one moved back on the chart as far, kept: glTrial.ts moved.)
+          r.moved(moved.by, origin.atGate);
+          if (!free) {
+            const him = chartOf(m);
+            const c = moved.carry(him.x, him.z);
+            [shift.x, shift.z] = [m.x - c.x, m.z - c.z];
+          }
+          const r_ = moved.carry(rig.at.x, rig.at.z);
+          rig = { ...rig, at: { ...rig.at, x: r_.x, z: r_.z } };
+          if (free) {
+            const f_ = moved.carry(free.x, free.z);
+            free = { ...free, x: f_.x, z: f_.z };
+          }
+        }
+        // (Standing still far from where his own space began: set down there afresh, as he is.)
+        if (!free && w?.atRest && Math.hypot(shift.x, shift.z - FROM) > REBASE && Math.hypot(m.vx, m.vz) < 0.01) {
+          const him = chartOf(m);
+          Object.assign(shift, { x: 0, z: FROM });
+          m = start(him.x, him.z, m.facing);
+          w = null;
+        }
+      }
+      // (A jump asked for by the shots' script, landShot.go.)
+      if (goTo) {
+        const to: ShotTo = goTo;
+        goTo = null;
+        if (!origin.atGate) r.moved(recentre('gate').by, true);
+        r.moved(recentre(chartOfLatLon(to.latitude, to.longitude)).by, origin.atGate);
+        Object.assign(shift, { x: 0, z: FROM });
+        m = start(0, to.back ?? 0);
+        w = null;
+        const turn = ((to.turn ?? 0) * Math.PI) / 180;
+        rig = rigAt(chartOf(m), turn);
+        if (free) {
+          fly = { y: to.fly ?? fly?.y ?? 1000, pitch: ((to.tilt ?? 20) * Math.PI) / 180 };
+          free = { ...free, x: 0, z: to.back ?? 0, yaw: turn, pitch: fly.pitch, roll: 0 };
+          flyer = flyerAt(free);
+          // (The flight goes from its craft: moved with it, or the next beat flies it back.)
+          craft = craftOf(flyer, 0);
+        }
+        [landed, calm] = [false, 0];
+      }
+      // (After a jump: set down on its land once all of it round is made, nothing more being made (some may wait for room: Graphics, pieces held);
+      // flying, so high over that land.)
+      const t_ = (globalThis as { terrainNow?: Terrain }).terrainNow;
+      const waits = tilesWaiting;
+      tilesWaiting = t_?.counts.tiles ?? 0;
+      calm = t_ && t_.counts.made === 0 && t_.counts.tiles === waits && (free ? landReady(free.x, free.z) : landReady(chartOf(m).x, chartOf(m).z)) ? calm + 1 : 0;
+      if (!landed && (!fly || free) && calm > 20) {
+        [landed, calm] = [true, 0];
+        if (free) {
+          free = { ...free, y: groundUnder(free.x, free.z) + (fly?.y ?? 0) };
+          flyer = flyerAt(free);
+          craft = craftOf(flyer, 0);
+        } else {
+          const him = chartOf(m);
+          m = start(him.x, him.z, m.facing);
+          w = null;
+        }
+      }
+      if (preparingNow.current && r.firstDrawn) {
+        preparingNow.current = false;
+        setPreparing(false);
+      } else if (preparingNow.current && loadingBar.current) loadingBar.current.style.transform = `scaleX(${r.loading.toFixed(3)})`;
+      if (SHOT) {
+        const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
+        Object.assign(SHOT, { ready: landed && calm > 30, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
+      }
+      // (Where its year is: its covers' seasons, cover.ts.)
+      // (A world without seasons, its axis hardly tilted: held in its summer, as the 2D game shows it, shared seasonAt.)
+      season.phase = STILL_YEAR ? 0.25 + LAG : yearPhase(ENV, SEED, time);
       const model = modelFor(WHO);
       const { wormhole } = g.moves;
       const shut = wormhole && !wormhole.ready ? [SHUT] : [];
-      ground.blocks = [...BUILT, ...shut, ...r.near(m.x, m.z - FROM).map((t) => post(t.x, t.z, t.r))];
+      const him_ = chartOf(m);
+      // (The gate's own only where the chart is the gate's: elsewhere it is far.)
+      // (The shore a wall where the water is deeper than he wades: the metre squares round him whose ground lies so far under the sea.)
+      const shore: Solid[] = [];
+      if (NEW_TERRAIN && !free)
+        for (let i = -3; i <= 3; i++)
+          for (let j = -3; j <= 3; j++) {
+            const [x, z] = [Math.floor(him_.x) + i + 0.5, Math.floor(him_.z) + j + 0.5];
+            if (groundAt(x, z) < planet().sea + WADES) shore.push(post(x, z, 0.5));
+          }
+      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...r.near(him_.x, him_.z).map((t) => post(t.x, t.z, t.r)), ...shore];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
-      let way: Input = passes ? STILL : controls.read(!free);
+      // (Nothing taken from the player till the view is drawn: the owner's request, 2026-12-11.)
+      height.locked = preparingNow.current;
+      let way: Input = passes || preparingNow.current ? STILL : controls.read(!free);
       const ask = height.read(s);
       const placed = animation.place && !free;
       if (placed && !ask.keys) {
@@ -349,7 +550,7 @@ export function CameraTrial() {
       const me = (placed && belt?.m) || m;
       // (The ground over a couple of metres the way he goes, not its every bump.)
       const [gx, gz] = [Math.sin(me.facing), Math.cos(me.facing)];
-      const grade = placed ? 0 : (groundAt(m.x + gx * 1.5, m.z - FROM + gz * 1.5) - groundAt(m.x - gx, m.z - FROM - gz)) / 2.5;
+      const grade = placed ? 0 : (groundAt(him_.x + gx * 1.5, him_.z + gz * 1.5) - groundAt(him_.x - gx, him_.z - gz)) / 2.5;
       steep = tooSteep(s, grade, steep);
       const dashes = way.pace === 'sprint' && !steep;
       Object.assign(JOGS, { from: s.jogs, above: true });
@@ -380,12 +581,13 @@ export function CameraTrial() {
         }
         craft = craftOf(flyer, 0);
       }
-      // (Where there is land to stand on.)
-      if (ask.here && free && Math.hypot(free.x, free.z) < MADE) {
+      // (Where there is land to stand on: anywhere on the planet terrain, on dry land, the shore a wall (docs/PLANET_TERRAIN_PLAN.md phase 6).)
+      if (ask.here && free && (NEW_TERRAIN ? groundAt(free.x, free.z) > planet().sea + WADES : Math.hypot(free.x, free.z) < MADE)) {
+        Object.assign(shift, { x: 0, z: FROM });
         m = start(free.x, free.z);
         w = null;
-        rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM }, free.yaw, s);
-      }
+        rig = rigAt(chartOf(m), free.yaw, s);
+      } else if (ask.here && free && NEW_TERRAIN) say('Water there: land on dry land.', now + 3000);
       if (!ask.free) [free, craft] = [null, null];
       const [sa, ca] = [Math.sin(rig.yaw), Math.cos(rig.yaw)];
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
@@ -407,8 +609,8 @@ export function CameraTrial() {
         }
       }
       // The gate: dialled at its DHD, stepped through, its vortex kept clear of.
-      const atKeys = !free && !passes && atDhd(DHD_AT, { x: m.x, y: m.y - DHD_AT.y, z: m.z - FROM });
-      const used = controls.used();
+      const atKeys = !free && !passes && origin.atGate && atDhd(DHD_AT, { x: m.x - shift.x, y: m.y - DHD_AT.y, z: m.z - shift.z });
+      const used = controls.used() && !preparingNow.current;
       const busy = g.phase !== 'idle';
       if (atKeys && used) {
         if (busy) g.dialler?.close();
@@ -417,24 +619,24 @@ export function CameraTrial() {
       if (now > said.until) say('');
       if (said.until === Infinity) say(atKeys ? (busy ? 'E, or X: close the gate' : 'E, or X: dial the gate') : '');
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
-      if (ms > 0 && caught({ x: m.x, y: m.y, z: m.z - FROM }, CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
+      if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
         say('The kawoosh caught you. Only your boots would be left.', now + 5000);
         m = start(1.6, 13);
         w = null;
-        rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM });
+        rig = rigAt(chartOf(m));
       }
       const touch = () => {
-        const [x, y] = [m.x / HORIZON_RADIUS, (m.y + 1.1 - CENTRE) / HORIZON_RADIUS];
+        const [x, y] = [(m.x - shift.x) / HORIZON_RADIUS, (m.y + 1.1 - CENTRE) / HORIZON_RADIUS];
         ripples = [...ripples.filter((v) => now - v.at < WAVE_SECONDS * 1000), { x, y, at: now }].slice(-MAX_WAVES);
       };
-      if (!passes && wormhole?.ready && Math.abs(m.x) < 2.4 && before > FROM && m.z < FROM + 0.12) {
+      if (!passes && origin.atGate && wormhole?.ready && Math.abs(m.x - shift.x) < 2.4 && before > shift.z && m.z < shift.z + 0.12) {
         touch();
         g.dialler?.say('travelWormhole');
         passes = { for: 0, out: false, lost: false };
       }
       // Into its back: the end of him, as in the game.
-      if (!passes && wormhole?.ready && Math.abs(m.x) < 2.4 && before <= FROM && m.z > FROM - 0.12 && m.vz > 0.05) {
+      if (!passes && origin.atGate && wormhole?.ready && Math.abs(m.x - shift.x) < 2.4 && before <= shift.z && m.z > shift.z - 0.12 && m.vz > 0.05) {
         touch();
         g.dialler?.say('travelWormhole');
         say('You went into the event horizon from behind. Nobody comes back from that.', now + 5000);
@@ -446,14 +648,14 @@ export function CameraTrial() {
         if (passes.lost && !passes.out && passes.for > THROUGH.in) {
           m = start(1.6, 13);
           w = null;
-          rig = rigAt({ x: m.x, y: m.y, z: m.z - FROM });
+          rig = rigAt(chartOf(m));
           passes.out = true;
         }
         if (!passes.out && passes.for > THROUGH.in) {
-          const x = Math.max(-1.4, Math.min(1.4, -m.x));
-          m = standing({ x, y: groundAt(x, 2.4) + 0.008, z: FROM + 2.4 }, 0);
+          const x = Math.max(-1.4, Math.min(1.4, -(m.x - shift.x)));
+          m = start(x, 2.4, 0);
           w = null;
-          rig = { ...rigAt({ x: m.x, y: m.y, z: m.z - FROM }), yaw: Math.PI, yawTo: Math.PI, far: 1.8 };
+          rig = { ...rigAt(chartOf(m)), yaw: Math.PI, yawTo: Math.PI, far: 1.8 };
           touch();
           passes.out = true;
         }
@@ -461,12 +663,12 @@ export function CameraTrial() {
       }
       if (dark.current) dark.current.style.opacity = String(!passes ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
       // (As loud as it is far.)
-      const loud = Math.min(1, 14 / Math.max(14, Math.hypot(m.x, m.z - FROM)));
+      const loud = Math.min(1, 14 / Math.max(14, origin.atGate ? Math.hypot(m.x - shift.x, m.z - shift.z) : 1e9));
       if (g.dialler && Math.abs(loud - heard) > 0.02 * heard) g.dialler.hear((heard = loud));
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { keys: g.keys, dome: g.dome }, exposure: 0.2 + 0.8 * sky.look.night };
-      const who = { x: m.x, y: m.y, z: m.z - FROM };
+      const who = chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
-      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole ? pastDisc(who.z) : heightAt, dt);
+      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
         // and the triggers its speed, sprinting five times as fast; its view narrower or wider, rolled, levelled when asked.
@@ -499,7 +701,7 @@ export function CameraTrial() {
         // (Never under the ground if told so, nor further than it goes.)
         let f = flyerOf(craft);
         const { x, z } = flatAt(f.up);
-        const least = groundUnder(x, z) + 1.2 + LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z));
+        const least = groundUnder(x, z) + 1.2 + (NEW_TERRAIN ? 0 : LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z)));
         if ((s.over && f.y < least) || f.y > OUT) {
           craft = atHeight(craft, Math.min(OUT, s.over ? Math.max(least, f.y) : f.y));
           f = flyerOf(craft);
@@ -507,12 +709,20 @@ export function CameraTrial() {
         flyer = { up: f.up, y: f.y, yaw: f.yaw, pitch: f.pitch };
         free = { x, z, yaw: f.yaw, pitch: f.pitch, level: 0.5, y: f.y, roll: f.roll };
       }
-      // Elsewhere on the planet it is another hour: the sun is higher there, or it is night.
-      if (free && flyer && Math.hypot(free.x, free.z) > 5000) {
-        if (there?.of !== home_ || (flyer.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - flyer!.up[i]!)) > ANEW * Math.max(1, (flyer.y - groundUnder(free.x, free.z)) / 5000))) there = { up: flyer.up, of: home_, sky: skyAt(time, weather, { up: flyer.up, was: home_ }) };
-        sky = { ...there.sky, sun: ahead(outOf(frameAt(flyer.up), globe.sun)) };
+      // Elsewhere on the planet it is another hour: the sun is higher there, or it is night. (Walking there too, the planet terrain's.)
+      const away = free && flyer ? { up: flyer.up, y: flyer.y, x: free.x, z: free.z } : !origin.atGate ? { up: wayTo(him_.x, him_.z), y: m.y, x: him_.x, z: him_.z } : null;
+      if (away && gateOff(away.up) > 5000) {
+        if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
+        sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
       const eye = free ?? eyeFor(rig, s, heightAt, ask.back);
+      // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
+      if (now - heardAt >= HEAR_EVERY) {
+        heardAt = now;
+        const h = hearingAt(eye);
+        ear.current = h;
+        audio.hear3d(h);
+      }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       const round = free ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
       const high = free ? free.y - round.y : 0;
@@ -521,7 +731,7 @@ export function CameraTrial() {
       if (nodesShown && over) {
         if (over.width !== size.w || over.height !== size.h) Object.assign(over, { width: size.w, height: size.h });
         const ctx = over.getContext('2d');
-        if (ctx) nodes.draw(ctx, eye, size.w, size.h, focal);
+        if (ctx) nodes.draw(ctx, eye, size.w, size.h, focal, lodOf(detail));
       }
       // (A program that will never compile: said in the page, once.)
       if (r.broken) setError(r.broken);
@@ -529,6 +739,8 @@ export function CameraTrial() {
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
         tint: tinted,
+        freeze: frozen,
+        grid: gridded,
         aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe } : null,
         width: size.w,
         height: size.h,
@@ -543,18 +755,18 @@ export function CameraTrial() {
         map: free ? 0.5 : rig.map,
         model,
         skin: (belt?.w ?? w)?.skin ?? null,
-        from: belt ? belt.m.z - who.z : FROM,
-        aside: belt ? belt.m.x - who.x : 0,
+        from: belt ? belt.m.z - who.z : shift.z,
+        aside: belt ? belt.m.x - who.x : shift.x,
         light: sky.light,
-        clouds: sky.shade,
         wind: sky.wind,
         sky,
+        globe,
         gate: doing_,
         now,
         colors: COLORS,
       });
       if (pin.current) pin.current.style.opacity = String(free ? 0 : smooth(0.3, 0.8, rig.map));
-      if (where.current) where.current.textContent = `${told_(Math.hypot(round.x, round.z))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up, a view ${Math.round(flyingNow.current)}° wide${Math.abs(free.roll ?? 0) > 0.01 ? `, rolled ${degrees(free.roll ?? 0)}°` : ''}` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
+      if (where.current) where.current.textContent = `${told_(gateOff(wayTo(round.x, round.z)))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up, a view ${Math.round(flyingNow.current)}° wide${Math.abs(free.roll ?? 0) > 0.01 ? `, rolled ${degrees(free.roll ?? 0)}°` : ''}` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
       const real = { m, w };
       beats = [...beats.filter((t) => t > now - 1000), now];
       if (figures.current && now - told.at >= FIGURES) {
@@ -575,12 +787,15 @@ export function CameraTrial() {
           ['Heading', `${round360(180 - degrees(m.facing))}°`],
           ['Slope', `${degrees(Math.atan(heightAt(who.x + fx, who.z + fz) - heightAt(who.x - fx, who.z - fz)))}°`],
           ['Place', `${n(who.x)}, ${n(who.z)}, ${n(who.y)} m high`],
-          ['From the gate', free ? told_(Math.hypot(round.x, round.z)) : `${n(Math.hypot(who.x, who.z))} m`],
+          ['From the gate', origin.atGate && !free ? `${n(Math.hypot(who.x, who.z))} m` : told_(gateOff(wayTo(round.x, round.z)))],
+          ...((p) => [['On the planet', `${n(Math.abs(p.latitude), 3)}° ${p.latitude < 0 ? 'S' : 'N'}, ${n(p.longitude, 3)}°, world ${SEED}`]] as [string, string][])(latLonAt(round.x, round.z)),
+          ...((t) => (t ? ([['Graphics card', t.ok ? ((m) => `${n(m.all, 2)} ms a frame, the land ${n(m.land, 2)} ms (medians of ${m.frames}); ready ${n((t.readyIn ?? 0) / 1000, 1)} s after it began`)(t.medians()) : 'no timer in this browser']] as [string, string][]) : []))(r.timer),
           ...(free ? ([['Height', told_(high)], ['Flying at', `${told_(flies)}/s`], ['View', `${n(flyingNow.current)}° wide, rolled ${degrees(free.roll ?? 0)}°`]] as [string, string][]) : []),
           ['Camera', free ? 'flying' : `${ask.view === 'eyes' ? 'first person' : ask.view}, ${n(rig.far)} m back, shoulder ${n(rig.side[0], 2)} m, drift ${n(rig.slack[0], 2)} m`],
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
-          ...((t) => (t ? ([['Terrain', `${t.counts.nodes} nodes, ${t.counts.quarters * 512} triangles, ${t.counts.patches} patches (${t.counts.made} made, ${t.counts.missing} waiting), ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms`]] as [string, string][]) : []))((globalThis as { terrainNow?: Terrain }).terrainNow),
+          ...((t) => (t ? ([['Terrain', `${t.counts.nodes} nodes, ${t.counts.quarters * 512} triangles, ${t.counts.patches} patches (${t.counts.made} made, ${t.counts.missing} waiting, ${t.counts.tiles} map tiles waiting), ${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms; its shadow ${t.shadowCount} quarters`]] as [string, string][]) : []))((globalThis as { terrainNow?: Terrain }).terrainNow),
           ...(nodesShown ? ([['Terrain nodes', `${nodes.counts.nodes} nodes, ${nodes.counts.quarters} quarters`]] as [string, string][]) : []),
+          ...((h) => (h ? ([['The gate heard', `${told_(h.gate?.direct.distance ?? 0)}, ${n((h.gate?.direct.delay ?? 0) * 1000, 0)} ms late, ${n(20 * Math.log10(Math.max(1e-6, h.gate?.direct.gain ?? 0)))} dB${(h.gate?.direct.over ?? 0) > 0 ? `, behind ${n(h.gate!.direct.over)} m of land` : ''}`], ['The land answering', `${h.land.length} slopes, the nearest ${told_(Math.min(Infinity, ...h.land.map((a) => a.distance)))}`], ['The air', `${n(ear.current?.sea ?? 0, 0)} m over the sea, ${n((ear.current?.over ?? 0), 0)} m over the ground`]] as [string, string][]) : []))(audio.heard3d()),
           ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, t, i) => Math.max(most, i ? t - beats[i - 1]! : 0), 0))} ms`],
         ];
         figures.current.replaceChildren(...rows.flatMap(([name, value]) => ([['dt', name], ['dd', value]] as const).map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
@@ -625,6 +840,14 @@ export function CameraTrial() {
     <div className="camera-trial">
       <div className="camera-trial-stage" ref={stage}>
         <canvas ref={canvas} aria-label="The land" />
+        {preparing && !error && (
+          <div className="camera-trial-preparing" role="status">
+            <p>Preparing the 3D view…</p>
+            <div className="camera-trial-loading" aria-hidden="true">
+              <div ref={loadingBar} />
+            </div>
+          </div>
+        )}
         <div className="camera-trial-pin" ref={pin} aria-hidden="true" />
         <div className="camera-trial-dark" ref={dark} aria-hidden="true" />
         <p className="camera-trial-told" role="status">
@@ -644,10 +867,11 @@ export function CameraTrial() {
             <h1>
               Play in 3D
               <HelpTip label="How to play">
-                <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go.</span>
+                <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
                 <span className="helpTipPara">Click the view to look round with the mouse; Esc gives it back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</span>
-                <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, near the gate’s country.</span>
-                <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
+                <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
+                <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
+                <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, as far, as late and as muffled as the land between makes it, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: its wind, life and weather, what is on the ground fading as you rise.</span>
                 <span className="helpTipPara">At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</span>
               </HelpTip>
             </h1>
@@ -656,6 +880,9 @@ export function CameraTrial() {
             </button>
             <label>
               <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> The gate’s sounds
+            </label>
+            <label>
+              <input type="checkbox" checked={ambience} onChange={(e) => setAmbience(e.target.checked)} /> The planet’s sound
             </label>
             <Section id="camera:Character" title="Character" className="camera-trial-group" closed>
               {groupsIn('character')}
@@ -734,12 +961,22 @@ export function CameraTrial() {
               {groupsIn('controls')}
             </Section>
             <Section id="camera:Graphics" title="Graphics" className="camera-trial-group" closed>
+              <div className="camera-trial-presets">
+                {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((name) => (
+                  <button key={name} type="button" onClick={() => setDetail({ ...detail, ...PRESETS[name] })}>
+                    {name}
+                  </button>
+                ))}
+                <HelpTip label="Presets">
+                  The land's detail and the terrain's set at once, quality against speed: Low for a weak graphics card (fewer and coarser pieces, a quarter of the memory, no land shadow, no finest relief pixel by pixel, the land from 3 km up coloured at one sample a pixel), High as it comes, Ultra for a strong one. Kept only if saved.
+                </HelpTip>
+              </div>
               <Section
                 id="camera:How far the land is detailed"
                 title="How far the land is detailed"
                 className="camera-trial-group"
                 closed
-                tip={`Quality against speed. Near land: how far round you the land is made in full detail, with what stands on it. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+                tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what stands on the land is made (trees, rocks, flowers), and the ground shows its fine look' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
               >
                 {DETAIL_SHOWN.map(({ key, label, unit }) => {
                   const [min, max, step] = DETAIL_RANGES[key];
@@ -752,22 +989,100 @@ export function CameraTrial() {
                     </label>
                   );
                 })}
+              </Section>
+              {NEW_TERRAIN && (
+                <Section
+                  id="camera:The terrain"
+                  title="The terrain"
+                  className="camera-trial-group"
+                  closed
+                  tip={`Quality against speed, the land drawn in pieces, finer the nearer. How fine far off: a piece splits into four once you are nearer than so many times its side (more, finer farther, more triangles). As fine as can be: how far round you the land is drawn at its finest, a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m. Turning into the coarser: how much of each piece's reach it takes to blend into the next coarser, so that no jump shows. Made a beat: how many new pieces at most (more: the land comes in faster as you fly, longer frames meanwhile). Pieces held: how many the graphics card keeps (some ${Math.round(PIECE_BYTES / 1000)} kB each, both its heights and its slopes, kept at twice its resolution); too few for the view and some wait. The land's shadow: how far round the ground under you the hills cast theirs, from any height (0: none). The finest relief: the hills finer than the pieces lighting the land pixel by pixel, the whole way out; from high up most of the terrain's cost on the graphics card (off: the far land smoother). The land from 3 km up: up there only the land, the sky and the gate are drawn, and as before each pixel of the land is coloured again for each of its triangles and each of the card's four samples; at one sample a pixel, the land is coloured at one sample and laid into the view; once a pixel, its colour is worked out once for each pixel, the squares of four pixels on its edges as at one sample (the most saved; some ${Math.round((1920 * 1088 * ONCE_BYTES.once) / 1e6)} MB more of the graphics card's memory at 1920 by 1080, ${Math.round((1920 * 1088 * ONCE_BYTES.one) / 1e6)} MB at one sample). Its edges: the card's samples keep them as smooth as before, each taking the colour of the nearest pixel of its own land; a smoothing filter blends them after, along their length (a far ridge thinner than a pixel may shimmer). Under 3 km it is drawn as before.`}
+                >
+                  {TERRAIN_ROWS.map(({ key, label, unit }) => {
+                    const [min, max, step] = DETAIL_RANGES[key];
+                    return (
+                      <label key={key}>
+                        <span>
+                          {label} <output>{`${detail[key]}${unit}`}</output>
+                        </span>
+                        <input type="range" className="ui-range" min={min} max={max} step={step} value={detail[key]} style={rangeFill(detail[key], min, max)} onChange={(e) => setDetail({ ...detail, [key]: e.target.valueAsNumber })} />
+                      </label>
+                    );
+                  })}
+                  {TERRAIN_SWITCHES.map(({ key, label }) => (
+                    <label key={key}>
+                      <input type="checkbox" checked={detail[key] > 0} onChange={(e) => setDetail({ ...detail, [key]: e.target.checked ? 1 : 0 })} /> {label}
+                    </label>
+                  ))}
+                  {TERRAIN_CHOICES.map(({ key, label, values }) => (
+                    <label key={key}>
+                      <span>{label}</span>
+                      <select aria-label={label} value={detail[key]} onChange={(e) => setDetail({ ...detail, [key]: Number(e.target.value) })}>
+                        {values.map((name, i) => (
+                          <option key={name} value={i}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </Section>
+              )}
+              <Section id="camera:The terrain, debug" title="The terrain, debug" className="camera-trial-group" closed>
                 <label>
                   <input type="checkbox" checked={showNodes} onChange={(e) => setShowNodes(e.target.checked)} /> Show the terrain's nodes
-                  <HelpTip label="Show the terrain's nodes">The planet terrain to come (its first part): the pieces it would draw the land in from where you are, finer the nearer, coloured by how fine. Not kept.</HelpTip>
+                  <HelpTip label="Show the terrain's nodes">The pieces the terrain is drawn in round you, outlined over the view, finer the nearer, coloured by how fine. Not kept.</HelpTip>
                 </label>
                 <label>
                   <input type="checkbox" checked={tintLevels} onChange={(e) => setTintLevels(e.target.checked)} /> Tint the terrain's levels
                   <HelpTip label="Tint the terrain's levels">Each piece of the terrain coloured by how fine it is, blending into the next coarser as it turns into it: a jump between two shows as a sudden change of colour. Not kept.</HelpTip>
+                </label>
+                <label>
+                  <input type="checkbox" checked={gridShown} onChange={(e) => setGridShown(e.target.checked)} /> Show the terrain's grid
+                  <HelpTip label="Show the terrain's grid">Each piece's grid drawn on the land, its edges red: how far apart its points are, where one piece meets another. Not kept.</HelpTip>
+                </label>
+                <label>
+                  <input type="checkbox" checked={freeze} onChange={(e) => setFreeze(e.target.checked)} /> Freeze the terrain's pieces
+                  <HelpTip label="Freeze the terrain's pieces">The pieces chosen where you are kept as they are, none made or dropped, wherever you go: fly off to see them from outside. Not kept.</HelpTip>
                 </label>
               </Section>
             </Section>
             <Section id="camera:World" title="World" className="camera-trial-group" closed>
               <label>
                 <span>
+                  World
+                  <HelpTip label="World">Which world: its seed, as the game numbers worlds; {DEFAULT_SEED} at first. Another opens it afresh, at its gate. Not kept.</HelpTip>
+                </span>
+                <input
+                  type="number"
+                  className="ui-input"
+                  min={0}
+                  step={1}
+                  defaultValue={SEED}
+                  onKeyDown={(e) => {
+                    const seed = e.currentTarget.valueAsNumber;
+                    if (e.key !== 'Enter' || !Number.isInteger(seed) || seed < 0 || seed === SEED) return;
+                    const to = new URLSearchParams(location.search);
+                    to.set('seed', String(seed));
+                    to.delete('at');
+                    location.search = to.toString();
+                  }}
+                />
+              </label>
+              <label>
+                <span>
                   Hour <output>{`${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`}</output>
                 </span>
                 <input type="range" className="ui-range" min={0} max={23.75} step={0.25} value={hour} style={rangeFill(hour, 0, 23.75)} onChange={(e) => setHour(e.target.valueAsNumber)} />
+              </label>
+              <label>
+                <span>
+                  Day <output>{days === 0 ? 'today' : `today + ${days} of its ${yearDays}`}</output>
+                  <HelpTip label="Day">
+                    How many of its days from today: the planet going round its sun in its year, turning on its leaning axis, its moons going round it on their own orbits. The sun's path through the seasons, the moons' phases and eclipses, the stars: all where they really are then; the land in its season's colours, its south half a year from its north, snow lying wherever it is cold enough then (a world whose axis is hardly tilted has no seasons: it stays as it is). Not kept.
+                  </HelpTip>
+                </span>
+                <input type="range" className="ui-range" min={0} max={yearDays} step={1} value={days} style={rangeFill(days, 0, yearDays)} onChange={(e) => setDays(e.target.valueAsNumber)} />
               </label>
               <select aria-label="Weather" value={weather} onChange={(e) => setWeather(e.target.value as WeatherKind)}>
                 {WEATHERS.map(([kind, label]) => (

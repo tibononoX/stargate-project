@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
 import { planet } from '../src/tuner/camera/globe.ts';
 import { aside, cellOf, globeMap, globePlan, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { OWN_AT } from '../src/tuner/camera/relief.ts';
 import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
 import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
@@ -32,7 +33,7 @@ describe("the gate's place on its planet", () => {
       const wet = mapAt(map.wet, map.size, aside(p.up, map.radiusKm));
       const [belts, rugged] = [at[3]! * drawn.ridges, drawn.rugged(at[0]!)];
       if (!p.makeDo) {
-        expect(at[0]! + drawn.mid + ownAt(0, 0, belts, rugged), String(seed)).toBeGreaterThan(2);
+        expect(at[0]! + drawn.mid + ownAt(OWN_AT, belts, rugged), String(seed)).toBeGreaterThan(2);
         expect(p.flat, String(seed)).toBeLessThanOrEqual(FLAT);
         expect(wet[0]!, String(seed)).toBeLessThanOrEqual(at[0]!);
         expect(p.steep, String(seed)).toBeLessThanOrEqual(STEEPEST);
@@ -157,7 +158,8 @@ describe("the trial's land round its gate", () => {
   it('is steeper the more mountainous and cut it is', () => {
     expect(flatAround(0, 0)).toBeLessThan(FLAT / 2);
     expect(flatAround(0.3, 0)).toBeGreaterThan(flatAround(0, 0));
-    expect(flatAround(1, 0)).toBeGreaterThan(FLAT);
+    // (Its point found gentle even in full massifs, relief.ts OWN_AT: steeper there all the same.)
+    expect(flatAround(1, 0)).toBeGreaterThan(flatAround(0.3, 0));
     const plain = steepAround(0, 0);
     expect(plain).toBeLessThan(STEEPEST);
     expect(steepAround(0.5, 0)).toBeGreaterThan(plain);
@@ -168,7 +170,8 @@ describe("the trial's land round its gate", () => {
 
   it("grows only what its gate's climate grows, and keeps clear of the gate, its DHD and its kawoosh", () => {
     const trees = (climate: { summer: number; rain: number; lapse: number; edge: number }) => {
-      planetLand(null, -1000, climate);
+      // (Its seasons' half swing 8 °C; what its rain's season adds to its dry edge so that its edge at its ground is the one given: climate.ts edgeOf.)
+      planetLand(null, -1000, { ...climate, half: 8, term: climate.edge - 0.02 * (climate.summer - 8), driest: 0.06 });
       let [count, small] = [0, 0];
       for (let px = -3; px < 3; px++)
         for (let pz = -3; pz < 3; pz++) {
@@ -191,10 +194,10 @@ describe("the trial's land round its gate", () => {
     const wood = trees({ summer: 20, rain: 1.4, lapse: 0.0065, edge: 0.4 });
     const desert = trees({ summer: 30, rain: 0.05, lapse: 0.0065, edge: 0.6 });
     const cold = trees({ summer: 1, rain: 0.8, lapse: 0.0065, edge: 0.1 });
-    // (The same rain: woods where it is cool, none where its heat dries it: Köppen's dry edge.)
+    // (The same rain: woods where it is cool; where its heat dries it, past Köppen's dry edge, a savanna's scattered trees at most: cover.ts.)
     const hot = trees({ summer: 32, rain: 0.5, lapse: 0.0065, edge: 0.7 });
     const cool = trees({ summer: 16, rain: 0.5, lapse: 0.0065, edge: 0.15 });
-    expect(hot.count).toBe(0);
+    expect(hot.count).toBeLessThan(cool.count / 2);
     expect(cool.count).toBeGreaterThan(20);
     expect(wood.count).toBeGreaterThan(20);
     expect(desert.count).toBe(0);

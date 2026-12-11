@@ -19,6 +19,7 @@ and the wormhole opens and closes as in the show, its unstable vortex bursting o
 closing", 2026-12-07). The gate itself is our own 3D one (the owner's switch, 2026-12-08; docs/GATE_PLAN.md); players whose graphics card doesn't draw the scene
 keep the SVG's, unchanged, for now.
 Seasons: a biome shown in one season is shown in all of its seasons (the owner's rule).
+In 3D the sky is real (the owner's request, 2026-12-10; docs/REAL_SKY_PLAN.md): the planet turns on its axis as it goes round its sun, its moons go round it on their own orbits, all at their real sizes; its sky from the ground is its own air, the same as from space; nothing is set in the sky by hand. The 2D game keeps its own sky.
 Rare gates (the owner's rules, 2026-12-05): under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`;
 `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare (UNDERSEA_ODDS,
 CAVERN_ODDS: about 1 world in 500 each); about half the caves are tight chambers (web realms.ts caveCloseness). Things
@@ -123,6 +124,6 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
 ## Rebuild layout (npm workspaces, Node >= 22, ESM)
 
 In short: `packages/shared/` (@stargate/shared: the pure rules, no IO), `server/` (Express 5, socket.io, SQLite), `web/` (React 19 + Vite 8: the
-game, its WebGL scene, its sound, the hub's tools), `mobile/` (the Android app), `scripts/`, `docs/` (the plans). **The full layout, file by file,
+game, its WebGL scene, its sound, the hub's tools), `mobile/` (the Android app), `desktop/` (Play in 3D in Electron windows: the site, or the dev servers), `scripts/`, `docs/` (the plans). **The full layout, file by file,
 is docs/LAYOUT.md** (an index; its parts in docs/layout/): read the part you work in, and keep it current in the same change (a new file or
 folder gets its line there). The old app's notes (`legacy/`) are docs/LEGACY.md.

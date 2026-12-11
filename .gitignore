@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-bench
+dist-land
 data
 .env
 *.log
@@ -12,3 +13,5 @@ data
 *.db
 *.db-wal
 *.db-shm
+bench-results/
+desktop/out
