@@ -20,4 +20,4 @@ you need. A day is a part: a new day, a new part and its row here.
 | [2026-12-07.md](journal/2026-12-07.md) | Monday 7 December 2026: the DHD, the kawoosh, and light | 18 |
 | [2026-12-08.md](journal/2026-12-08.md) | Tuesday 8 December 2026: no light from nowhere, and a world to walk in | 10 |
 | [2026-12-09.md](journal/2026-12-09.md) | Wednesday 9 December 2026: the kawoosh in 3D, after the show | 104 |
-| [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules | 50 |
+| [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules | 54 |

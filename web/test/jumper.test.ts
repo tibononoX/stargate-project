@@ -35,16 +35,20 @@ describe('the puddle jumper', () => {
     expect(far).toBeLessThan(HORIZON_RADIUS - 0.5);
   });
 
-  it("is a tube of the screen-used model's size and section: 8.6 m long, 3.6 m wide, 3 m tall, widest half way up, flat under", () => {
+  it("is a tube of the screen-used model's size and section, fitted to the card's views: widest a little under half way up, flat under", () => {
     expect(JUMPER).toEqual({ long: 8.6, wide: 3.6, tall: 3 });
-    // (Read on the card's front view, pixel by pixel, its perspective undone: how wide from its middle, so high; our tube lies a plate's
-    // thickness, 4 cm, inside that.)
-    for (const [y, half] of [[0.3, 1.4], [0.73, 1.62], [1.17, 1.75], [1.62, 1.77], [2.1, 1.68], [2.5, 1.4]] as const) expect(Math.abs(halfAt(y) + 0.04 - half)).toBeLessThan(0.09);
-    expect(halfAt(1.5)).toBeCloseTo(JUMPER.wide / 2 - 0.04, 6);
-    expect(halfAt(JUMPER.tall)).toBe(0);
-    // (Its flat bottom some two thirds as wide as it is.)
-    expect(halfAt(0) / halfAt(1.5)).toBeGreaterThan(0.58);
-    expect(halfAt(0) / halfAt(1.5)).toBeLessThan(0.7);
+    // (Our tube lies a plate's thickness, 4 cm, inside the size.) Widest at 1.15 to 1.35 m up, nowhere wider.
+    let [widest, at] = [0, 0];
+    for (let y = 0; y <= JUMPER.tall; y += 0.005) if (halfAt(y) > widest) [widest, at] = [halfAt(y), y];
+    expect(widest).toBeCloseTo(JUMPER.wide / 2 - 0.04, 3);
+    expect(at).toBeGreaterThan(1.15);
+    expect(at).toBeLessThan(1.35);
+    expect(halfAt(JUMPER.tall - 0.04)).toBe(0);
+    // (Its flat bottom some three fifths as wide as it is; its shoulders fuller than an ellipse's.)
+    expect(halfAt(0) / widest).toBeGreaterThan(0.5);
+    expect(halfAt(0) / widest).toBeLessThan(0.66);
+    const ellipse = (y: number) => widest * Math.sqrt(1 - ((y - at) / (JUMPER.tall - 0.04 - at)) ** 2);
+    expect(halfAt(2.4)).toBeGreaterThan(ellipse(2.4));
     // The hull's own faces about its middle, over the bay sunk under it: each corner within a plate's or a groove's depth of its section.
     const outline: [number, number][] = [];
     for (let y = 0; y <= JUMPER.tall; y += 0.004) outline.push([halfAt(y), y]);
@@ -59,7 +63,7 @@ describe('the puddle jumper', () => {
     expect(seen).toBeGreaterThan(500);
   });
 
-  it('leans the same way at both ends: its roof reaches further back than its floor, its lip further forward than its roof', () => {
+  it('leans the same way at both ends: its lip some 0.5 m up, a chin under it, its roof reaching further back than its floor', () => {
     const ends = (low: number, high: number) => {
       let [rear, front] = [Infinity, -Infinity];
       for (const c of corners(jumper.solid)) {
@@ -69,15 +73,22 @@ describe('the puddle jumper', () => {
       }
       return { rear, front };
     };
-    const [roof, lip, keel] = [ends(JUMPER.tall - 0.3, 9), ends(0.08, 0.2), ends(0, 0.15)];
+    // (The rim stands forward of the face's own cut; the lip's band and the ground's.)
+    const [roof, lip, keel] = [ends(JUMPER.tall - 0.3, 9), ends(0.4, 0.62), ends(0, 0.04)];
     expect(roof.rear).toBeLessThan(keel.rear - 1);
-    expect(roof.front).toBeLessThan(lip.front - 2.3);
-    // (The lip is its foremost edge, a thin one at the ground.)
+    expect(roof.front).toBeLessThan(lip.front - 2.5);
+    // (The lip is its foremost edge; the chin runs back from it to the ground.)
     expect(lip.front).toBeGreaterThan(JUMPER.long / 2 - 0.05);
-    // (The foremost corner of a band is its lowest, the rearmost its highest: so far apart in height. 45° at the nose, some 65° at the rear.)
+    expect(keel.front).toBeLessThan(lip.front - 0.3);
+    expect(keel.front).toBeGreaterThan(lip.front - 0.7);
     const lean = (rise: number, run: number) => (Math.atan2(rise, run) * 180) / Math.PI;
-    expect(Math.abs(lean(JUMPER.tall - 0.3 - 0.1, lip.front - roof.front) - 44.6)).toBeLessThan(2.5);
-    expect(Math.abs(lean(JUMPER.tall - 0.15, keel.rear - roof.rear) - 64.7)).toBeLessThan(2);
+    // (The foremost corner of a band is its lowest, the rearmost its highest: so far apart in height. Some 33° at the nose, 63° at the rear.)
+    const nose = lean(JUMPER.tall - 0.3 - 0.62, lip.front - roof.front);
+    expect(nose).toBeGreaterThan(29);
+    expect(nose).toBeLessThan(37);
+    const rear = lean(JUMPER.tall - 0.04, keel.rear - roof.rear);
+    expect(rear).toBeGreaterThan(59);
+    expect(rear).toBeLessThan(67);
   });
 
   it('is made of whole triangles, each corner with a way it faces and a material', () => {
@@ -92,7 +103,7 @@ describe('the puddle jumper', () => {
       // Its edges: a wall, or what glShip.ts reads: five edges' kinds, a diagonal, four corners' kinds.
       expect(c[14] === WALL || (c[14]! >= 0 && c[14]! < CORNERS * 256 && Number.isInteger(c[14]))).toBe(true);
     }
-    expect(jumper.solid.length / STRIDE / 3).toBeLessThan(40_000);
+    expect(jumper.solid.length / STRIDE / 3).toBeLessThan(50_000);
     expect(corners(jumper.glass).every((c) => c[13] === MAT.glass)).toBe(true);
   });
 
@@ -102,9 +113,9 @@ describe('the puddle jumper', () => {
     const glass = corners(jumper.glass);
     expect(glass.length).toBeGreaterThan(300);
     for (const c of glass) {
-      // (From 1.5 to 2.4 m up, as on the card.)
-      expect(c[1]!).toBeGreaterThan(JUMPER.tall * 0.45);
-      expect(c[1]!).toBeLessThan(JUMPER.tall * 0.85);
+      // (From some 1.6 to 2.5 m up, as on the card.)
+      expect(c[1]!).toBeGreaterThan(JUMPER.tall * 0.5);
+      expect(c[1]!).toBeLessThan(JUMPER.tall * 0.86);
       expect(c[2]!).toBeGreaterThan(0);
     }
     for (const lamp of LAMPS) expect(Math.abs(lamp[0])).toBeLessThan(halfAt(lamp[1]) - 0.1);

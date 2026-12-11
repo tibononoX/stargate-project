@@ -87,7 +87,7 @@ vec3 paint(vec3 col, vec3 n, float sheen) {
 // Its cell's edges: a wall darker to its foot; on a face, shade at the foot of a wall, a plate's rim worn pale, a seam a thin line.
 vec3 marked(vec3 col, float kind, float gap, float fine) {
   // (A carved line: dark at its bottom, a pale lip just beside it.)
-  if (kind > 2.5) return col * (1.0 - 0.7 * fine * smoothstep(0.026, 0.012, gap)) * (1.0 + 0.12 * fine * smoothstep(0.026, 0.036, gap) * smoothstep(0.06, 0.036, gap));
+  if (kind > 2.5) return col * (1.0 - 0.8 * fine * smoothstep(0.024, 0.01, gap)) * (1.0 + 0.14 * fine * smoothstep(0.024, 0.034, gap) * smoothstep(0.058, 0.034, gap));
   if (kind > 1.5) return col * (1.0 + 0.2 * mix(0.4, 1.0, fine) * smoothstep(0.028, 0.004, gap));
   if (kind > 0.5) return col * (1.0 - 0.46 * smoothstep(0.055, 0.0, gap));
   return col;
@@ -159,14 +159,15 @@ void main() {
       float d = length(q - a.xy - e * t);
       if (d < off) { off = d; along = a.z + length(e) * t; }
     }
-    float pitch = 0.07;
+    float pitch = 0.075;
     float nth = floor(along / pitch), s = h(vec2(nth, 3.7));
     float x = fract(along / pitch) + (h(vec2(nth, 9.1)) - 0.5) * 0.5 * (off - 0.048) / 0.03;
     float lo = 0.1 + 0.16 * s, hi = 0.92 - 0.2 * h(vec2(nth, 5.3));
-    float inTile = min(min(x - lo, hi - x) * pitch, min(off - 0.02, 0.076 - off));
+    float inTile = min(min(x - lo, hi - x) * pitch, min(off - 0.018, 0.085 - off));
     float there = step(0.14, h(vec2(nth, 13.7)));
     float tile = smoothstep(0.0, 0.006, inTile) * there;
-    col = mix(col * 0.9, col * 1.14, tile) * (1.0 - 0.3 * there * smoothstep(0.007, 0.0, abs(inTile)));
+    // (The card's tiles are pale, as of old ivory, on the frame's darker green.)
+    col = mix(col * 0.88, vec3(0.6, 0.6, 0.44), tile * 0.85) * (1.0 - 0.3 * there * smoothstep(0.007, 0.0, abs(inTile)));
   }
   if (mat == ${MAT.hull} || mat == ${MAT.bezel}) col = worn(col);
   o = vec4(paint(col, n, mat == ${MAT.hull} || mat == ${MAT.bezel} ? 1.0 : 0.3), 1.0);

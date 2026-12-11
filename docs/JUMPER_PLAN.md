@@ -22,63 +22,67 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
 - **Pods in, for now.** The pods out, the hatch open and its ramp come later (docs/BACKLOG.md).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).
 
-Four shapes were thrown away on the way: one from memory of the show (too short and tall, its rear upright); one from the pictures alone
+Five shapes were thrown away on the way: one from memory of the show (too short and tall, its rear upright); one from the pictures alone
 (a round tube, close, a little small); one on the Carter Addon Pack's measures (an oval 3.8 times as long as tall: too long, too flat);
-one at the card's size but its front read by eye (a circle, too narrow in the shoulders, its nose's rim flat).
+one at the card's size but its front read by eye (a circle, too narrow in the shoulders, its nose's rim flat); one with its front read
+pixel by pixel on one view only (its lip put at the ground, its window too low).
 
 ## Its shape (`src/tuner/ships/jumper.ts`)
 
-Measured on the card, not judged by eye (the owner, 2026-12-11, of a first reading by eye: "look at how different the front is... make it
-AS CLOSE AS YOU CAN from the TV original model"): the card's pixels are read in a browser (which side of the black behind it each is), and
-the perspective of its front view is undone by reckoning where its eye was (some 20 m ahead of the lip, about as high as the roof), so
-that each row of it is a height on the nose and each width a true one.
+Fitted to the card, not judged by eye (the owner, 2026-12-11: "Redo it, based on the TV show references and help with the other ones").
+A rig kept outside the repo draws this mesh through a camera for each of the card's views (from above, in front, from the side, behind)
+and sets its outline against the card's; the cameras and the shape's few numbers are fitted together, the card's window, the nose's tip
+and the chin's foot read as marks as well. The card's small views turned out squashed by 12 to 17% (each resized to its box), which the
+cameras allow for. Then each of the card's pictures is laid flat on our own lattice through its camera, and what is on it is traced there.
 
-- **Its section**: widest half way up (1.5 m: 1.78 m from the middle on the card, 3.6 m in all); over that an arch a little squarer than
-  an ellipse, full in the shoulders (1.68 m at 2.1 m up, 1.4 m at 2.5 m); under it the lower part of an ellipse, cut off flat at the
-  ground some two thirds as wide as the ship (1.4 m from the middle at 0.3 m up). `halfAt`: within 5 cm of those. It goes through our
-  gate (5.2 m across inside) with 0.7 m to spare all round.
-- **Its nose**: the cut runs from a thin lip at the ground 2.9 m back to the roof, 45° from the ground (the card's side view; the
-  pictures gave 36 to 40°, the Garry's Mod model 41.5°). Its face is the tube's own section seen aslant, and comes right down to the
-  ground, as on the card. **A rim runs round it, standing 8 cm forward of the face** ("the outer rim is supposed to be extruded a
-  little forward").
-- **The windshield**: 2.4 m wide at its foot and 2 m at its head, from 1.5 to 2.4 m up; its sides nearly upright, its head arched as
-  the roof is, its corners cut; a frame of small tiles round it. Behind it four seats, two and two, and a console running forward under
-  the glass.
-- **Its rear** leans the same way, some 65° from the ground: one flat face, a little way in under the skin's edge, the hatch in it.
-- **Its colour** is the card's: the screen-used model's dull green.
+- **Its section**: widest 1.25 m up; over that an arch a little squarer than an ellipse, full in the shoulders; under it an ellipse's
+  lower part, cut off flat at the ground some three fifths as wide as the ship. It goes through our gate (5.2 m across inside) with room
+  to spare all round.
+- **Its nose**: a lip 0.5 m up, the foremost edge; the face leans back 33° to the roof, 3.74 m behind the lip; under the lip a chin runs
+  0.47 m back to the ground (the card's side view; its front view shows the chin as a dark band under the face).
+- **The rim** round the face is the hull's skin where the cut shows it, 0.135 m thick, standing 0.1 m forward of the face ("the outer
+  rim is supposed to be extruded a little forward"): twice as wide over the window as at its sides, as on the card, since the cut crosses
+  the roof's skin aslant.
+- **The windshield**: 2.3 m wide, its sides upright, its head flat with rounded corners, from 1.65 to 2.45 m up; a frame of pale tiles
+  round it, deeper at its foot. Behind it the console the card shows through it: a broad desk, lit left and right, a tall column in its
+  middle; four seats, two and two.
+- **Its rear** leans the same way, 63°, a little way in under the skin's edge.
+- **Its colour** is the card's dark olive.
 
 ## What is carved on it
 
-- **Along its sides**, read off the owner's picture of its side, pods in (the card's side view is the same pattern, too small to read):
-  that picture laid flat over a hull's side by its four corners, a lattice of cells over it bent as the hull's round shows from where the
-  picture was taken, each line read off cell by cell. The readings are kept as they were taken (`READ`: on the hull of the day) and put on
-  today's by `placed`: as far between its two ends, as high for its height; `stepped` brings each line back to level, plumb and 45° steps.
-  The long six-sided plate with its rim, about the ship's middle, half to three quarters of the way up; a belt from its rear point back
-  to the rear; under it the pod's cover, its front seam stepping forward as it goes down; ahead of that the smaller cover, to an upright
-  seam; long lines along the shell stepping up towards the rear; slots, thin plates and stepped lines low on the covers.
-- **On its roof**, read off the card's view from above, its perspective undone (how far along, how far from the middle): a slot each side
-  of the roof's middle, half a metre out, from the rear two thirds of the way to the nose, wider over its fore third; a collar round their
-  fore ends, its arms running back along them.
-- **On its nose**, off the card's front view (each thing as high on the nose as it is there) and its view from above: two bold
-  grooves across it under the window, each stepping down towards the right; a wide trough sunk at its foot under a ledge; finer lines
-  between, not the same on both sides; a long six-sided bar and a short one over the window.
+All traced on the card's pictures laid flat on our lattice, unless said otherwise.
+
+- **On its nose** (a lattice twice as fine there, about 5 cm, as the bars over the window are a few cm): under the window, plates lying
+  flush, parted by grooves: the broad band under the window with a notch in its top, stepping down to the right; a tongue under its left;
+  the band over the trough; a trough sunk across its foot. Not the same on both sides, as on the card. Over the window, in the brow
+  under the rim, a long six-sided bar across its middle, a thin bar over its left, a broad plate over that.
+- **On its roof**: a slot each side of its middle, 0.4 m out, from the rear to a little past half way, a block at its fore end turning in;
+  a long line 0.7 m out from the middle nearly the whole length, branching out a sixth of the way along and running on to the nose; a U
+  round the slots' fore ends, its arms cut aslant at their rear; a crossbar ahead of it; lower down a line along each side; a notched
+  plate at each rear corner; a tab beside each slot.
+- **On its rear**: the hatch some 2 m wide, nearly up to the hood's edge; on it an arch sunk a little, a narrower arch standing in that,
+  a small plate over them; a plate each side, parted where the pods' arms come out when they are out.
+- **Low on its sides**, where the card shows the pods out: read off the owner's picture of its side, pods in, laid flat over a hull's side
+  by its four corners (`READ`, `placed`, `stepped`): the pod's cover, its front seam stepping forward as it goes down; the smaller cover
+  ahead of it; the long six-sided plate with its rim about the ship's middle; slots, thin plates and stepped lines low on the covers.
 - A line is carved along the lattice's edges (`Sheet.carve`, `trail`): a dark groove with a pale lip, whatever lies on each side.
 
 ## How it is made
 
-- A lattice of cells some 9 cm wide over each surface (the tube; the nose's face; the rear's), each cell at a level: a plate standing
-  proud is real relief with its walls. A plate is an outline on the lattice (`path`: so many cells right, up, aslant), so corners cut at 45°
-  are exact. Each corner of the mesh knows which of its cell's edges is a wall's foot, a plate's rim or a seam: `glShip.ts` shades them
-  (shade gathered at a foot, a rim worn pale, a seam a thin dark line), and sets the tiles round the windshield from its outline.
-- The tube is cut by three planes: the nose's, one under its lip and the rear's.
-- About 31,000 triangles, made in a quarter of a second.
-- Tests: `web/test/jumper.test.ts` (its size, its section against six widths read on the card, both ends' lean, that it goes through a
-  gate, the outlines' tools).
+- A lattice of cells some 9 cm wide over each surface (the tube; the rear's face), 5 cm on the nose's face, each cell at a level: a plate
+  standing proud is real relief with its walls. A plate is an outline on the lattice (`path`: so many cells right, up, aslant), so corners
+  cut at 45° are exact. Each corner of the mesh knows which of its cell's edges is a wall's foot, a plate's rim or a seam: `glShip.ts`
+  shades them (shade gathered at a foot, a rim worn pale, a seam a dark groove), and sets the tiles round the windshield from its outline.
+- The tube is cut by three planes: the nose's, the chin's and the rear's; the rim is the skin between the cut through its outside and the
+  cut through its inside.
+- About 43,000 triangles.
+- Tests: `web/test/jumper.test.ts` (its size, its section, both ends' lean, the lip and its chin, that it goes through a gate, the
+  windshield's place, the outlines' tools).
 
 ## What is not done
 
-- **The rear**: the card and the pictures, pods out, show the roof's shell ending as a hood over a hatch that leans under it; ours is one
-  leaning face still. No picture shows the rear with the pods in.
-- The patterns are read by eye, to about a cell (9 cm); the card's view from above is in perspective, undone by reckoning. The two tick
-  plates at the roof's rear, the steps inside the roof's slots and the rear's own pattern are not read; the cabin is boxes.
+- **The pods' bays and the belly**: the card shows the pods out; the low sides are the owner's picture's, pods in. Its view from under is
+  of the open hatch, not of the belly: the belly is ours.
+- The cabin is boxes; the steps inside the roof's slots, the lines low on the nose's sides beside the rim are not read.
 - No levels of detail, no sound, nothing in the game.
