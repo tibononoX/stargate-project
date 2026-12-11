@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { padAsks } from '../src/tuner/camera/hand.ts';
 import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
 import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees, spanFor } from '../src/tuner/camera/far.ts';
-import { lightOf } from '../src/tuner/camera/light.ts';
+import { lightOf, shadedBy } from '../src/tuner/camera/light.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf } from '../src/tuner/camera/detail.ts';
 import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { REACH as GRASS_NEAR, ringOf } from '../src/tuner/camera/turf.ts';
@@ -253,6 +253,25 @@ describe('the free camera', () => {
     expect([pad(-1), pad(0.1), pad(1)]).toEqual([1, 0, -1]);
     expect(pad(-0.5)).toBeGreaterThan(0.1);
     expect(pad(-0.5)).toBeLessThan(0.4);
+  });
+  it("takes its shade's colour from the real sky, as bright as it was, its light all as it was", () => {
+    const land = lightOf({ light: [0.8, 0.8, 0.45], moonless: [0.8, 0.8, 0.45], sky: [0.3, 0.5, 0.8], sun: [0.4, 0.6, 0.6928], moons: [], shows: 1, wash: null });
+    const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    const blue = shadedBy(land, [0.2, 0.3, 0.5]);
+    // (Its whole light kept, colour by colour; the sun's never below nothing.)
+    blue.ambient.forEach((a, i) => {
+      expect(a + blue.direct[i]!).toBeCloseTo(land.ambient[i]! + land.direct[i]!, 9);
+      expect(blue.direct[i]).toBeGreaterThanOrEqual(0);
+    });
+    // (The sky's colour, where all of a colour isn't the shade's: its red against its green as the sky's; no brighter than it was.)
+    expect(blue.ambient[0] / blue.ambient[1]).toBeCloseTo(0.2 / 0.3, 6);
+    expect(blue.ambient[2] / blue.ambient[1]).toBeGreaterThan(land.ambient[2] / land.ambient[1]);
+    expect(lum(blue.ambient)).toBeLessThanOrEqual(lum(land.ambient) + 1e-9);
+    // (With no sky measured, or a black one, as it was.)
+    expect(shadedBy(land, null)).toEqual(land);
+    expect(shadedBy(land, [0, 0, 0])).toEqual(land);
+    // (A grey sky: the shade grey, as bright as before.)
+    expect(lum(shadedBy(land, [0.4, 0.4, 0.4]).ambient)).toBeCloseTo(lum(land.ambient), 6);
   });
   it('lights level ground as the 2D land is, shared between the sun or a moon and the sky; nothing from nowhere', () => {
     const at = (up: number, more: object = {}) => lightOf({ light: [0.9, 0.8, 0.6], moonless: [0.9, 0.8, 0.6], sky: [0.3, 0.5, 0.8], sun: [0.4, up, Math.sqrt(0.84 - up * up)], moons: [], shows: 1, wash: null, ...more });
