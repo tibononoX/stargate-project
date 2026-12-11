@@ -1,4 +1,4 @@
-// The trial's camera by hand (rig.ts). Looking round: the mouse once the view is clicked (Esc gives it back), a drag, a finger, the arrows or the right stick.
+// The trial's camera by hand (rig.ts). Looking round: the mouse once the view is clicked (Esc gives it back, and opens the pause menu: pause.ts), a drag, a finger, the arrows or the right stick.
 // V or the View button (Select): the next way of seeing. M or Menu (Start): the map. The middle button or the right stick held: looking back.
 // G or Y (Triangle): flying, the wheel its speed (walking, the character's), Enter puts the character where it is. Flying (flight.ts): the triggers its
 // speed too, the cross up and down (+ and −) its view narrower and wider, across (Q and E) its roll, the right stick pressed (R) back to level. Not

@@ -18,7 +18,7 @@ import path from 'node:path';
 
 const SITE = process.env.STARGATE_SITE ?? 'https://stargate-app-rebuild.dev.tibuntu.fr';
 const ORIGIN = new URL(SITE).origin;
-const GAME = new URL('/tools/camera?bare', SITE).href;
+const GAME = new URL('/tools/camera', SITE).href;
 const SESSION_COOKIE = 'sg_session'; // server/src/auth/sessions.ts
 const PROBE = process.argv.includes('--probe');
 

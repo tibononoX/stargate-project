@@ -1,7 +1,7 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (the panel shut)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
 import { LAG, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
@@ -10,6 +10,8 @@ import { SaveDefaults } from '../../features/SaveDefaults.tsx';
 import { Section } from '../../features/Section.tsx';
 import { HelpTip } from '../../features/HelpTip.tsx';
 import { FpsCounter } from '../../features/FpsCounter.tsx';
+import { VolumeControl } from '../../features/VolumeControl.tsx';
+import { useStore } from '../../lib/store.ts';
 import { saved } from '../../lib/saved.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { driven, walked, walkerAt, type Walker } from '../../lib/character/anim/body.ts';
@@ -44,6 +46,8 @@ import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, fram
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
+import { PauseMenu } from './PauseMenu.tsx';
+import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
 import { ONCE_BYTES } from './glLandOnce.ts';
 import { NodesView } from './nodesView.ts';
@@ -288,7 +292,47 @@ export function CameraTrial() {
   const [pace, setPace] = useState(60);
   const [animation, setAnimation] = useState<Animation>(ANIMATION);
   const paceNow = useRef(60);
-  const [open, setOpen] = useState(!asked.has('bare'));
+  // The pause menu (pause.ts, PauseMenu.tsx; the owner's request, 2026-12-11): closed as it opens; nothing taken from the player while it shows.
+  const [menu, setMenu] = useState<Menu>(null);
+  const pausedNow = useRef(false);
+  pausedNow.current = menu !== null;
+  const menuNow = useRef(menu);
+  menuNow.current = menu;
+  /** When the browser last gave the mouse back. */
+  const givenAt = useRef(-Infinity);
+  const toMenu = (to: Menu) => {
+    // (The mouse given back for the menu, if the view held it.)
+    if (to !== null && document.pointerLockElement === canvas.current) document.exitPointerLock();
+    setMenu(to);
+  };
+  /** Back to the game, the mouse held again for looking round (a browser may refuse so soon after Esc: then a click on the view). */
+  const resume = () => {
+    setMenu(null);
+    void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape' || preparingNow.current) return;
+      e.preventDefault();
+      toMenu(escapedAt(menuNow.current, e.timeStamp, givenAt.current));
+    };
+    // (Esc while the view held the mouse: the browser takes it back, and the page never hears that Esc.)
+    let held = false;
+    const lock = (e: Event) => {
+      const now = document.pointerLockElement === canvas.current;
+      if (held && !now) {
+        givenAt.current = e.timeStamp;
+        setMenu((m) => mouseGiven(m, preparingNow.current));
+      }
+      held = now;
+    };
+    window.addEventListener('keydown', key);
+    document.addEventListener('pointerlockchange', lock);
+    return () => {
+      window.removeEventListener('keydown', key);
+      document.removeEventListener('pointerlockchange', lock);
+    };
+  }, []);
   const [error, setError] = useState('');
   // (Till its first frame: its programs compiling, a minute in Firefox with none kept from before.)
   const [preparing, setPreparing] = useState(true);
@@ -298,6 +342,10 @@ export function CameraTrial() {
   const [told, setTold] = useState('');
   const [sound, setSound] = useState(true);
   const [ambience, setAmbience] = useState(!asked.has('quiet'));
+  // (The planet's sound's volume: the game's own setting, kept in this browser as there, lib/settings.ts.)
+  const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
+  const setGameSettings = useStore((s) => s.setSettings);
+  useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
   /** Where the ear was last heard from (the planet's soundscape reads it), and when (ms). */
   const ear = useRef<ReturnType<typeof hearingAt> | null>(null);
   const [placed, setPlaced] = useState(0);
@@ -544,9 +592,10 @@ export function CameraTrial() {
       ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...r.near(him_.x, him_.z).map((t) => post(t.x, t.z, t.r)), ...shore];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
-      // (Nothing taken from the player till the view is drawn: the owner's request, 2026-12-11.)
-      height.locked = preparingNow.current;
-      let way: Input = passes || preparingNow.current ? STILL : controls.read(!free);
+      // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
+      const held = preparingNow.current || pausedNow.current;
+      height.locked = held;
+      let way: Input = passes || held ? STILL : controls.read(!free);
       const ask = height.read(s);
       const placed = animation.place && !free;
       if (placed && !ask.keys) {
@@ -618,7 +667,7 @@ export function CameraTrial() {
       }
       // The gate: dialled at its DHD, stepped through, its vortex kept clear of.
       const atKeys = !free && !passes && origin.atGate && atDhd(DHD_AT, { x: m.x - shift.x, y: m.y - DHD_AT.y, z: m.z - shift.z });
-      const used = controls.used() && !preparingNow.current;
+      const used = controls.used() && !preparingNow.current && !pausedNow.current;
       const busy = g.phase !== 'idle';
       if (atKeys && used) {
         if (busy) g.dialler?.close();
@@ -860,142 +909,82 @@ export function CameraTrial() {
           {told}
         </p>
         {showNodes && <canvas className="camera-trial-nodes" ref={nodesCanvas} aria-hidden="true" />}
-        {debug && <dl className="camera-trial-figures" ref={figures} />}
+        {debug && <dl className={menu && menu !== 'main' ? 'camera-trial-figures aside' : 'camera-trial-figures'} ref={figures} />}
         {debug && <FpsCounter />}
         {error && <p className="camera-trial-error">{error}</p>}
       </div>
-      <form className={open ? 'camera-trial-panel' : 'camera-trial-panel shut'} onSubmit={(e) => e.preventDefault()}>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? 'Hide' : 'Settings'}
+      {!menu && !preparing && !asked.has('bare') && (
+        <button type="button" className="camera-menu-open" onClick={() => toMenu('main')} title="The menu (Esc)">
+          Menu <kbd>Esc</kbd>
         </button>
-        {open && (
+      )}
+      <PauseMenu
+        menu={menu}
+        go={toMenu}
+        resume={resume}
+        quit={() => location.assign('/')}
+        help={
+          <HelpTip label="How to play">
+            <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
+            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</span>
+            <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
+            <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
+            <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
+            <span className="helpTipPara">At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</span>
+          </HelpTip>
+        }
+        pages={{
+          graphics: (
           <>
-            <h1>
-              Play in 3D
-              <HelpTip label="How to play">
-                <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
-                <span className="helpTipPara">Click the view to look round with the mouse; Esc gives it back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</span>
-                <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
-                <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
-                <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
-                <span className="helpTipPara">At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</span>
+            <div className="camera-trial-presets">
+              {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((name) => (
+                <button key={name} type="button" onClick={() => setDetail({ ...detail, ...PRESETS[name] })}>
+                  {name}
+                </button>
+              ))}
+              <HelpTip label="Presets">
+                The land's detail and the terrain's set at once, quality against speed: Low for a weak graphics card (fewer and coarser pieces, a quarter of the memory, no land shadow, no finest relief pixel by pixel, the land from 3 km up coloured at one sample a pixel, the view drawn at 75 %), High as it comes, Ultra for a strong one. Kept only if saved.
               </HelpTip>
-            </h1>
-            <button type="button" onClick={() => (gate?.phase === 'idle' ? dialler?.dial() : dialler?.close())}>
-              {gate?.phase === 'idle' ? 'Dial the gate' : 'Close the gate'}
-            </button>
+            </div>
             <label>
-              <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> The gate’s sounds
-            </label>
-            <label>
-              <input type="checkbox" checked={ambience} onChange={(e) => setAmbience(e.target.checked)} /> The planet’s sound
-            </label>
-            <Section id="camera:Character" title="Character" className="camera-trial-group" closed>
-              {groupsIn('character')}
-              <Section id="camera:Animations" title="Animations" className="camera-trial-group" closed>
-                <AnimationSliders value={animation} onChange={setAnimation} />
-              </Section>
-            </Section>
-            <Section id="camera:Camera" title="Camera" className="camera-trial-group" closed>
-              {groupsIn('camera')}
-              <Section id="camera:The view" title="The view" className="camera-trial-group" closed>
-                <label>
-                  <span>
-                    How wide the view is <output>{`${wide}°`}</output>
-                  </span>
-                  <input type="range" className="ui-range" min={35} max={95} step={1} value={wide} style={rangeFill(wide, 35, 95)} onChange={(e) => setWide(e.target.valueAsNumber)} />
-                </label>
-                <label>
-                  <span>
-                    First person, wider by <output>{`+${eyesWider}°`}</output>
-                  </span>
-                  <input
-                    type="range"
-                    className="ui-range"
-                    min={0}
-                    max={EYES_WIDER}
-                    step={1}
-                    value={eyesWider}
-                    style={rangeFill(eyesWider, 0, EYES_WIDER)}
-                    onChange={(e) => setEyesWider(e.target.valueAsNumber)}
-                  />
-                </label>
-              </Section>
-              {groupsIn(
-                'flying',
-                <>
-                  <label>
-                    <span>
-                      Flying, how wide the view is <output>{`${flyingWide}°`}</output>
-                    </span>
-                    <input
-                      type="range"
-                      className="ui-range"
-                      min={FLYING_WIDE[0]}
-                      max={FLYING_WIDE[1]}
-                      step={0.5}
-                      value={flyingWide}
-                      style={rangeFill(flyingWide, FLYING_WIDE[0], FLYING_WIDE[1])}
-                      onChange={(e) => {
-                        flyingNow.current = e.target.valueAsNumber;
-                        setFlyingWide(e.target.valueAsNumber);
-                      }}
-                    />
-                  </label>
-                  <label>
-                    <span>
-                      Flying speed, at most <output>{`${told_(pace)}/s`}</output>
-                    </span>
-                    <input
-                      type="range"
-                      className="ui-range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={(100 * Math.log(pace / FLIES[0])) / Math.log(FLIES[1] / FLIES[0])}
-                      style={rangeFill(Math.log(pace / FLIES[0]), 0, Math.log(FLIES[1] / FLIES[0]))}
-                      onChange={(e) => {
-                        paceNow.current = FLIES[0] * (FLIES[1] / FLIES[0]) ** (e.target.valueAsNumber / 100);
-                        setPace(Math.round(paceNow.current));
-                      }}
-                    />
-                  </label>
-                </>,
-              )}
-            </Section>
-            <Section id="camera:Controls" title="Controls" className="camera-trial-group" closed>
-              {groupsIn('controls')}
-            </Section>
-            <Section id="camera:Graphics" title="Graphics" className="camera-trial-group" closed>
-              <div className="camera-trial-presets">
-                {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((name) => (
-                  <button key={name} type="button" onClick={() => setDetail({ ...detail, ...PRESETS[name] })}>
-                    {name}
-                  </button>
-                ))}
-                <HelpTip label="Presets">
-                  The land's detail and the terrain's set at once, quality against speed: Low for a weak graphics card (fewer and coarser pieces, a quarter of the memory, no land shadow, no finest relief pixel by pixel, the land from 3 km up coloured at one sample a pixel, the view drawn at 75 %), High as it comes, Ultra for a strong one. Kept only if saved.
+              <span>
+                Drawn at <output>{`${Math.round(detail.scale * 100)} %`}</output>
+                <HelpTip label="Drawn at">
+                  How much of the window&apos;s resolution the view is drawn at, the picture then stretched to the window: most of the graphics
+                  card&apos;s time goes to the pixels, so at 75 % (some 56 % of them) a frame costs about half as much, for a softer picture. 100 % but
+                  in Low. Kept only if saved.
                 </HelpTip>
-              </div>
-              <label>
-                <span>
-                  Drawn at <output>{`${Math.round(detail.scale * 100)} %`}</output>
-                  <HelpTip label="Drawn at">
-                    How much of the window&apos;s resolution the view is drawn at, the picture then stretched to the window: most of the graphics
-                    card&apos;s time goes to the pixels, so at 75 % (some 56 % of them) a frame costs about half as much, for a softer picture. 100 % but
-                    in Low. Kept only if saved.
-                  </HelpTip>
-                </span>
-                <input type="range" className="ui-range" min={DETAIL_RANGES.scale[0]} max={DETAIL_RANGES.scale[1]} step={DETAIL_RANGES.scale[2]} value={detail.scale} style={rangeFill(detail.scale, DETAIL_RANGES.scale[0], DETAIL_RANGES.scale[1])} onChange={(e) => setDetail({ ...detail, scale: e.target.valueAsNumber })} />
-              </label>
+              </span>
+              <input type="range" className="ui-range" min={DETAIL_RANGES.scale[0]} max={DETAIL_RANGES.scale[1]} step={DETAIL_RANGES.scale[2]} value={detail.scale} style={rangeFill(detail.scale, DETAIL_RANGES.scale[0], DETAIL_RANGES.scale[1])} onChange={(e) => setDetail({ ...detail, scale: e.target.valueAsNumber })} />
+            </label>
+            <Section
+              id="camera:How far the land is detailed"
+              title="How far the land is detailed"
+              className="camera-trial-group"
+              closed
+              tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what stands on the land is made (trees, rocks, flowers), and the ground shows its fine look (its colours and light the same as from afar: only its detail fades)' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+            >
+              {DETAIL_SHOWN.map(({ key, label, unit }) => {
+                const [min, max, step] = DETAIL_RANGES[key];
+                return (
+                  <label key={key}>
+                    <span>
+                      {label} <output>{`${detail[key]}${unit}`}</output>
+                    </span>
+                    <input type="range" className="ui-range" min={min} max={max} step={step} value={detail[key]} style={rangeFill(detail[key], min, max)} onChange={(e) => setDetail({ ...detail, [key]: e.target.valueAsNumber })} />
+                  </label>
+                );
+              })}
+            </Section>
+            {NEW_TERRAIN && (
               <Section
-                id="camera:How far the land is detailed"
-                title="How far the land is detailed"
+                id="camera:The terrain"
+                title="The terrain"
                 className="camera-trial-group"
                 closed
-                tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what stands on the land is made (trees, rocks, flowers), and the ground shows its fine look (its colours and light the same as from afar: only its detail fades)' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+                tip={`Quality against speed, the land drawn in pieces, finer the nearer. How fine far off: a piece splits into four once you are nearer than so many times its side (more, finer farther, more triangles). As fine as can be: how far round you the land is drawn at its finest, a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m. Turning into the coarser: how much of each piece's reach it takes to blend into the next coarser, so that no jump shows. Made a beat: how many new pieces at most (more: the land comes in faster as you fly, longer frames meanwhile). Pieces held: how many the graphics card keeps (some ${Math.round(PIECE_BYTES / 1000)} kB each, both its heights and its slopes, kept at twice its resolution); too few for the view and some wait. The land's shadow: how far round the ground under you the hills cast theirs, from any height (0: none). The finest relief: the hills finer than the pieces lighting the land pixel by pixel, the whole way out; from high up most of the terrain's cost on the graphics card (off: the far land smoother). The land from 3 km up: up there only the land, the sky and the gate are drawn, and as before each pixel of the land is coloured again for each of its triangles and each of the card's four samples; at one sample a pixel, the land is coloured at one sample and laid into the view; once a pixel, its colour is worked out once for each pixel, the squares of four pixels on its edges as at one sample (the most saved; some ${Math.round((1920 * 1088 * ONCE_BYTES.once) / 1e6)} MB more of the graphics card's memory at 1920 by 1080, ${Math.round((1920 * 1088 * ONCE_BYTES.one) / 1e6)} MB at one sample). Its edges: the card's samples keep them as smooth as before, each taking the colour of the nearest pixel of its own land; a smoothing filter blends them after, along their length (a far ridge thinner than a pixel may shimmer). Under 3 km it is drawn as before.`}
               >
-                {DETAIL_SHOWN.map(({ key, label, unit }) => {
+                {TERRAIN_ROWS.map(({ key, label, unit }) => {
                   const [min, max, step] = DETAIL_RANGES[key];
                   return (
                     <label key={key}>
@@ -1006,109 +995,191 @@ export function CameraTrial() {
                     </label>
                   );
                 })}
+                {TERRAIN_SWITCHES.map(({ key, label }) => (
+                  <label key={key}>
+                    <input type="checkbox" checked={detail[key] > 0} onChange={(e) => setDetail({ ...detail, [key]: e.target.checked ? 1 : 0 })} /> {label}
+                  </label>
+                ))}
+                {TERRAIN_CHOICES.map(({ key, label, values }) => (
+                  <label key={key}>
+                    <span>{label}</span>
+                    <select aria-label={label} value={detail[key]} onChange={(e) => setDetail({ ...detail, [key]: Number(e.target.value) })}>
+                      {values.map((name, i) => (
+                        <option key={name} value={i}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
               </Section>
-              {NEW_TERRAIN && (
-                <Section
-                  id="camera:The terrain"
-                  title="The terrain"
-                  className="camera-trial-group"
-                  closed
-                  tip={`Quality against speed, the land drawn in pieces, finer the nearer. How fine far off: a piece splits into four once you are nearer than so many times its side (more, finer farther, more triangles). As fine as can be: how far round you the land is drawn at its finest, a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m. Turning into the coarser: how much of each piece's reach it takes to blend into the next coarser, so that no jump shows. Made a beat: how many new pieces at most (more: the land comes in faster as you fly, longer frames meanwhile). Pieces held: how many the graphics card keeps (some ${Math.round(PIECE_BYTES / 1000)} kB each, both its heights and its slopes, kept at twice its resolution); too few for the view and some wait. The land's shadow: how far round the ground under you the hills cast theirs, from any height (0: none). The finest relief: the hills finer than the pieces lighting the land pixel by pixel, the whole way out; from high up most of the terrain's cost on the graphics card (off: the far land smoother). The land from 3 km up: up there only the land, the sky and the gate are drawn, and as before each pixel of the land is coloured again for each of its triangles and each of the card's four samples; at one sample a pixel, the land is coloured at one sample and laid into the view; once a pixel, its colour is worked out once for each pixel, the squares of four pixels on its edges as at one sample (the most saved; some ${Math.round((1920 * 1088 * ONCE_BYTES.once) / 1e6)} MB more of the graphics card's memory at 1920 by 1080, ${Math.round((1920 * 1088 * ONCE_BYTES.one) / 1e6)} MB at one sample). Its edges: the card's samples keep them as smooth as before, each taking the colour of the nearest pixel of its own land; a smoothing filter blends them after, along their length (a far ridge thinner than a pixel may shimmer). Under 3 km it is drawn as before.`}
-                >
-                  {TERRAIN_ROWS.map(({ key, label, unit }) => {
-                    const [min, max, step] = DETAIL_RANGES[key];
-                    return (
-                      <label key={key}>
-                        <span>
-                          {label} <output>{`${detail[key]}${unit}`}</output>
-                        </span>
-                        <input type="range" className="ui-range" min={min} max={max} step={step} value={detail[key]} style={rangeFill(detail[key], min, max)} onChange={(e) => setDetail({ ...detail, [key]: e.target.valueAsNumber })} />
-                      </label>
-                    );
-                  })}
-                  {TERRAIN_SWITCHES.map(({ key, label }) => (
-                    <label key={key}>
-                      <input type="checkbox" checked={detail[key] > 0} onChange={(e) => setDetail({ ...detail, [key]: e.target.checked ? 1 : 0 })} /> {label}
-                    </label>
-                  ))}
-                  {TERRAIN_CHOICES.map(({ key, label, values }) => (
-                    <label key={key}>
-                      <span>{label}</span>
-                      <select aria-label={label} value={detail[key]} onChange={(e) => setDetail({ ...detail, [key]: Number(e.target.value) })}>
-                        {values.map((name, i) => (
-                          <option key={name} value={i}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                </Section>
-              )}
-              <Section id="camera:The terrain, debug" title="The terrain, debug" className="camera-trial-group" closed>
-                <label>
-                  <input type="checkbox" checked={showNodes} onChange={(e) => setShowNodes(e.target.checked)} /> Show the terrain's nodes
-                  <HelpTip label="Show the terrain's nodes">The pieces the terrain is drawn in round you, outlined over the view, finer the nearer, coloured by how fine. Not kept.</HelpTip>
-                </label>
-                <label>
-                  <input type="checkbox" checked={tintLevels} onChange={(e) => setTintLevels(e.target.checked)} /> Tint the terrain's levels
-                  <HelpTip label="Tint the terrain's levels">Each piece of the terrain coloured by how fine it is, blending into the next coarser as it turns into it: a jump between two shows as a sudden change of colour. Not kept.</HelpTip>
-                </label>
-                <label>
-                  <input type="checkbox" checked={gridShown} onChange={(e) => setGridShown(e.target.checked)} /> Show the terrain's grid
-                  <HelpTip label="Show the terrain's grid">Each piece's grid drawn on the land, its edges red: how far apart its points are, where one piece meets another. Not kept.</HelpTip>
-                </label>
-                <label>
-                  <input type="checkbox" checked={freeze} onChange={(e) => setFreeze(e.target.checked)} /> Freeze the terrain's pieces
-                  <HelpTip label="Freeze the terrain's pieces">The pieces chosen where you are kept as they are, none made or dropped, wherever you go: fly off to see them from outside. Not kept.</HelpTip>
-                </label>
-              </Section>
-            </Section>
-            <Section id="camera:World" title="World" className="camera-trial-group" closed>
+            )}
+            <Section id="camera:The view" title="The view" className="camera-trial-group">
               <label>
                 <span>
-                  World
-                  <HelpTip label="World">Which world: its seed, as the game numbers worlds; {DEFAULT_SEED} at first. Another opens it afresh, at its gate. Not kept.</HelpTip>
+                  How wide the view is <output>{`${wide}°`}</output>
+                </span>
+                <input type="range" className="ui-range" min={35} max={95} step={1} value={wide} style={rangeFill(wide, 35, 95)} onChange={(e) => setWide(e.target.valueAsNumber)} />
+              </label>
+              <label>
+                <span>
+                  First person, wider by <output>{`+${eyesWider}°`}</output>
                 </span>
                 <input
-                  type="number"
-                  className="ui-input"
+                  type="range"
+                  className="ui-range"
                   min={0}
+                  max={EYES_WIDER}
                   step={1}
-                  defaultValue={SEED}
-                  onKeyDown={(e) => {
-                    const seed = e.currentTarget.valueAsNumber;
-                    if (e.key !== 'Enter' || !Number.isInteger(seed) || seed < 0 || seed === SEED) return;
-                    const to = new URLSearchParams(location.search);
-                    to.set('seed', String(seed));
-                    to.delete('at');
-                    location.search = to.toString();
-                  }}
+                  value={eyesWider}
+                  style={rangeFill(eyesWider, 0, EYES_WIDER)}
+                  onChange={(e) => setEyesWider(e.target.valueAsNumber)}
                 />
               </label>
-              <label>
-                <span>
-                  Hour <output>{`${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`}</output>
-                </span>
-                <input type="range" className="ui-range" min={0} max={23.75} step={0.25} value={hour} style={rangeFill(hour, 0, 23.75)} onChange={(e) => setHour(e.target.valueAsNumber)} />
-              </label>
-              <label>
-                <span>
-                  Day <output>{days === 0 ? 'today' : `today + ${days} of its ${yearDays}`}</output>
-                  <HelpTip label="Day">
-                    How many of its days from today: the planet going round its sun in its year, turning on its leaning axis, its moons going round it on their own orbits. The sun's path through the seasons, the moons' phases and eclipses, the stars: all where they really are then; the land in its season's colours, its south half a year from its north, snow lying wherever it is cold enough then (a world whose axis is hardly tilted has no seasons: it stays as it is). Not kept.
-                  </HelpTip>
-                </span>
-                <input type="range" className="ui-range" min={0} max={yearDays} step={1} value={days} style={rangeFill(days, 0, yearDays)} onChange={(e) => setDays(e.target.valueAsNumber)} />
-              </label>
-              <select aria-label="Weather" value={weather} onChange={(e) => setWeather(e.target.value as WeatherKind)}>
-                {WEATHERS.map(([kind, label]) => (
-                  <option key={kind} value={kind}>
-                    {label}
-                  </option>
-                ))}
-              </select>
             </Section>
+          </>
+          ),
+          sound: (
+          <>
+            <VolumeControl className="camera-menu-volume" />
+          <label>
+            <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> The gate’s sounds
+          </label>
+          <label>
+            <input type="checkbox" checked={ambience} onChange={(e) => setAmbience(e.target.checked)} /> The planet’s sound
+          </label>
+            <label>
+              <span>
+                The planet’s sound, its volume <output>{`${Math.round(ambienceVolume * 100)} %`}</output>
+              </span>
+              <input type="range" className="ui-range" min={0} max={1} step={0.01} value={ambienceVolume} style={rangeFill(ambienceVolume)} disabled={!ambience} onChange={(e) => setGameSettings({ ambienceVolume: e.target.valueAsNumber })} />
+            </label>
+          </>
+          ),
+          debug: (
+          <>
+          <label>
+            <input type="checkbox" checked={debug} onChange={(e) => setDebug(e.target.checked)} /> Debug info
+          </label>
+            <p className="camera-menu-where" ref={where} />
+            <Section id="camera:The terrain, debug" title="The terrain, debug" className="camera-trial-group" closed>
+              <label>
+                <input type="checkbox" checked={showNodes} onChange={(e) => setShowNodes(e.target.checked)} /> Show the terrain's nodes
+                <HelpTip label="Show the terrain's nodes">The pieces the terrain is drawn in round you, outlined over the view, finer the nearer, coloured by how fine. Not kept.</HelpTip>
+              </label>
+              <label>
+                <input type="checkbox" checked={tintLevels} onChange={(e) => setTintLevels(e.target.checked)} /> Tint the terrain's levels
+                <HelpTip label="Tint the terrain's levels">Each piece of the terrain coloured by how fine it is, blending into the next coarser as it turns into it: a jump between two shows as a sudden change of colour. Not kept.</HelpTip>
+              </label>
+              <label>
+                <input type="checkbox" checked={gridShown} onChange={(e) => setGridShown(e.target.checked)} /> Show the terrain's grid
+                <HelpTip label="Show the terrain's grid">Each piece's grid drawn on the land, its edges red: how far apart its points are, where one piece meets another. Not kept.</HelpTip>
+              </label>
+              <label>
+                <input type="checkbox" checked={freeze} onChange={(e) => setFreeze(e.target.checked)} /> Freeze the terrain's pieces
+                <HelpTip label="Freeze the terrain's pieces">The pieces chosen where you are kept as they are, none made or dropped, wherever you go: fly off to see them from outside. Not kept.</HelpTip>
+              </label>
+            </Section>
+          <Section id="camera:Character" title="Character" className="camera-trial-group" closed>
+            {groupsIn('character')}
+            <Section id="camera:Animations" title="Animations" className="camera-trial-group" closed>
+              <AnimationSliders value={animation} onChange={setAnimation} />
+            </Section>
+          </Section>
+          <Section id="camera:Camera" title="Camera" className="camera-trial-group" closed>
+            {groupsIn('camera')}
+            {groupsIn(
+              'flying',
+              <>
+                <label>
+                  <span>
+                    Flying, how wide the view is <output>{`${flyingWide}°`}</output>
+                  </span>
+                  <input
+                    type="range"
+                    className="ui-range"
+                    min={FLYING_WIDE[0]}
+                    max={FLYING_WIDE[1]}
+                    step={0.5}
+                    value={flyingWide}
+                    style={rangeFill(flyingWide, FLYING_WIDE[0], FLYING_WIDE[1])}
+                    onChange={(e) => {
+                      flyingNow.current = e.target.valueAsNumber;
+                      setFlyingWide(e.target.valueAsNumber);
+                    }}
+                  />
+                </label>
+                <label>
+                  <span>
+                    Flying speed, at most <output>{`${told_(pace)}/s`}</output>
+                  </span>
+                  <input
+                    type="range"
+                    className="ui-range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={(100 * Math.log(pace / FLIES[0])) / Math.log(FLIES[1] / FLIES[0])}
+                    style={rangeFill(Math.log(pace / FLIES[0]), 0, Math.log(FLIES[1] / FLIES[0]))}
+                    onChange={(e) => {
+                      paceNow.current = FLIES[0] * (FLIES[1] / FLIES[0]) ** (e.target.valueAsNumber / 100);
+                      setPace(Math.round(paceNow.current));
+                    }}
+                  />
+                </label>
+              </>,
+            )}
+          </Section>
+          <Section id="camera:Controls" title="Controls" className="camera-trial-group" closed>
+            {groupsIn('controls')}
+          </Section>
+          <Section id="camera:World" title="World" className="camera-trial-group" closed>
+            <label>
+              <span>
+                World
+                <HelpTip label="World">Which world: its seed, as the game numbers worlds; {DEFAULT_SEED} at first. Another opens it afresh, at its gate. Not kept.</HelpTip>
+              </span>
+              <input
+                type="number"
+                className="ui-input"
+                min={0}
+                step={1}
+                defaultValue={SEED}
+                onKeyDown={(e) => {
+                  const seed = e.currentTarget.valueAsNumber;
+                  if (e.key !== 'Enter' || !Number.isInteger(seed) || seed < 0 || seed === SEED) return;
+                  const to = new URLSearchParams(location.search);
+                  to.set('seed', String(seed));
+                  to.delete('at');
+                  location.search = to.toString();
+                }}
+              />
+            </label>
+            <label>
+              <span>
+                Hour <output>{`${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`}</output>
+              </span>
+              <input type="range" className="ui-range" min={0} max={23.75} step={0.25} value={hour} style={rangeFill(hour, 0, 23.75)} onChange={(e) => setHour(e.target.valueAsNumber)} />
+            </label>
+            <label>
+              <span>
+                Day <output>{days === 0 ? 'today' : `today + ${days} of its ${yearDays}`}</output>
+                <HelpTip label="Day">
+                  How many of its days from today: the planet going round its sun in its year, turning on its leaning axis, its moons going round it on their own orbits. The sun's path through the seasons, the moons' phases and eclipses, the stars: all where they really are then; the land in its season's colours, its south half a year from its north, snow lying wherever it is cold enough then (a world whose axis is hardly tilted has no seasons: it stays as it is). Not kept.
+                </HelpTip>
+              </span>
+              <input type="range" className="ui-range" min={0} max={yearDays} step={1} value={days} style={rangeFill(days, 0, yearDays)} onChange={(e) => setDays(e.target.valueAsNumber)} />
+            </label>
+            <select aria-label="Weather" value={weather} onChange={(e) => setWeather(e.target.value as WeatherKind)}>
+              {WEATHERS.map(([kind, label]) => (
+                <option key={kind} value={kind}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={() => (gate?.phase === 'idle' ? dialler?.dial() : dialler?.close())}>
+              {gate?.phase === 'idle' ? 'Dial the gate' : 'Close the gate'}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -1117,6 +1188,8 @@ export function CameraTrial() {
             >
               Back to the gate
             </button>
+          </Section>
+            <div className="camera-menu-keep">
             <SaveDefaults
               editors={() => ({ camera: { ...settings, wide, flying: flyingWide, eyesWide: eyesWider, detail }, style: toSave(animation) })}
               onSaved={() => {
@@ -1141,13 +1214,11 @@ export function CameraTrial() {
             <button type="button" onClick={() => void navigator.clipboard.writeText(JSON.stringify({ ...Object.fromEntries(Object.entries(settings).filter(([k, v]) => v !== RIG_DEFAULTS[k as keyof RigSettings])), ...changed(animation), wide, flying: flyingWide, eyesWide: eyesWider, detail }))}>
               Copy my settings
             </button>
-            <label>
-              <input type="checkbox" checked={debug} onChange={(e) => setDebug(e.target.checked)} /> Debug info
-            </label>
-            <p ref={where} />
+            </div>
           </>
-        )}
-      </form>
+          ),
+        }}
+      />
     </div>
   );
 }

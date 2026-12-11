@@ -52,12 +52,12 @@ mobile/               the Android app: a Trusted Web Activity (androidbrowserhel
                       signing key. Not a workspace, not in CI or Docker. Build: mobile\gradlew.bat assembleDebug
 desktop/              Play in 3D in windows of their own (the owner's requests, 2026-12-11): Electron 45 (Chromium 156), two
                       builds of one code, main.js picking by the build's name (or --dev). site.js, "Stargate 3D": the site's
-                      /tools/camera?bare (STARGATE_SITE, the test site by default), nothing of the game inside, so a push is
+                      /tools/camera (STARGATE_SITE, the test site by default), nothing of the game inside, so a push is
                       in it at its next start or F5; signed out, the site sends it to /play, and the session's cookie
                       appearing brings it back to the 3D. dev.js, "Stargate 3D Dev": every Stargate page served on this
                       machine (node listening locally, netstat + tasklist, every 4 s), whose it is (the main folder or a
                       .claude/worktrees one: Vite gives /@fs/<folder>/web/package.json only for its own; its git branch),
-                      a Servers menu and an F2 list to switch, the page kept, each server its own profile
+                      a Servers menu and an F2 list to switch (its pages' user agent ends in `StargateDev`: Play in 3D's pause menu then has Server list, which goes to `/__stargate-dev/servers`, caught there: the same list), the page kept, each server its own profile
                       (persist:dev-<port>); a Graphics menu (options.json, at a restart): Vulkan instead of Direct3D 11,
                       and the shader cache cleared. Both builds keep 64 MB of compiled programs (main.js; Chromium's 6 MB
                       held not the 3D's biggest: 6.3 s at every start, 2.2 s once kept). F11 full screen, F5 reload, F12

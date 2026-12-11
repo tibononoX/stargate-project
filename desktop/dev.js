@@ -1,13 +1,16 @@
 // "Stargate 3D Dev" (main.js picks it; the owner's request, 2026-12-11): the sessions' dev servers, side by side. It finds
 // every Stargate page served on this machine (a node process listening on a local port whose page is titled Stargate),
 // says whose it is (the repository's main folder or one of its .claude/worktrees, and the branch there), and switches the
-// window between them, keeping the page you are on (/tools/camera?bare at first), so one feature is tried on two servers.
+// window between them, keeping the page you are on (/tools/camera at first), so one feature is tried on two servers.
 //
 // Whose a server is: Vite serves files by their path (/@fs/...) only inside its own workspace, so the folder whose
 // web/package.json it gives is its own; the main folder's gives them all, so it is asked first.
 //
 // Each server has its own profile (persist:dev-<port>): cookies on localhost don't tell ports apart, and two sessions'
 // servers are two databases. The site (the test site, STARGATE_SITE) is in the list too, with its own.
+//
+// Its pages know they are in it: `StargateDev` at the end of their user agent; Play in 3D's pause menu then has "Server list", which goes to
+// SERVER_LIST, caught here: this list (web/src/tuner/camera/pause.ts, DEV_APP and SERVER_LIST: a change there is a change here).
 //
 // Keys: F2 the list of servers, Ctrl+1 to Ctrl+9 a server, Ctrl+0 the site, F5 reload, Ctrl+H the 3D page, F11 full
 // screen, F12 the developer tools.
@@ -31,10 +34,13 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 const SITE = new URL(process.env.STARGATE_SITE ?? 'https://stargate-app-rebuild.dev.tibuntu.fr').origin;
-const HOME = '/tools/camera?bare';
+const HOME = '/tools/camera';
 const SCAN_MS = 4000;
 const ASK_MS = 1500;
 const TITLE = 'Stargate 3D Dev';
+/** The word its pages see in their user agent, and the address they go to for the list of servers (web/src/tuner/camera/pause.ts). */
+const DEV_APP = 'StargateDev';
+const SERVER_LIST = '/__stargate-dev/servers';
 
 const PROBE = process.argv.includes('--probe');
 const DRIVE = process.argv.includes('--drive');
@@ -318,12 +324,18 @@ function switchTo(origin) {
 }
 
 function wire(wc) {
+  wc.setUserAgent(`${wc.getUserAgent()} ${DEV_APP}`);
   // (A new view is made outside the old one's events: setImmediate.)
   wc.setWindowOpenHandler(({ url }) => {
     setImmediate(() => open(url));
     return { action: 'deny' };
   });
   wc.on('will-navigate', (event, url) => {
+    // (The pause menu's "Server list": the list, the page left where it was, F2's.)
+    if (originOf(url) && new URL(url).pathname === SERVER_LIST) {
+      event.preventDefault();
+      return void setImmediate(() => list(''));
+    }
     if (!onList && originOf(url) === shown) return;
     event.preventDefault();
     setImmediate(() => open(url));
