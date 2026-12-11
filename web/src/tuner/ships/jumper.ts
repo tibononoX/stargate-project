@@ -47,7 +47,13 @@ export const WALL = -1;
  * roof (so far).
  */
 export type Shape = { long: number; wide: number; tall: number; waist: number; top: number; low: number; keel: number; lip: number; noseRun: number; chinRun: number; rearRun: number };
-export const SHAPE: Shape = { long: 8.68, wide: 3.61, tall: 2.73, waist: 1.24, top: 1.87, low: 1.86, keel: 0.88, lip: 0.59, noseRun: 3.53, chinRun: 0.42, rearRun: 1.17 };
+/**
+ * Measured on the 3D print model the owner gave as accurate (Thingiverse 1938202, a remix of James Robbins's: its sections put back together
+ * outside the repo, at our width): 9.11 m from its nose's rim to its roof's end; its section an ellipse over a waist 1.05 m up and a squarer
+ * curve under it, down to a floor 3.16 m wide; its nose's rim one plane at 44° from the floor's front edge to the roof (the face set back in
+ * it); its rear leaning 1.54 m.
+ */
+export const SHAPE: Shape = { long: 9.11, wide: 3.61, tall: 2.75, waist: 1.05, top: 2.0, low: 2.5, keel: 1.58, lip: 0, noseRun: 2.85, chinRun: 0, rearRun: 1.54 };
 /** How big it is, its pods in. */
 export const JUMPER = { long: SHAPE.long, wide: SHAPE.wide, tall: SHAPE.tall } as const;
 
@@ -113,94 +119,152 @@ export function section(s: Shape = SHAPE, step = 0.04, keep: readonly number[] =
 }
 
 /**
- * Its face, traced on the show's still of the set piece from in front (54), laid flat on the face through the owner's camera
- * (docs/JUMPER_PLAN.md): across (m, its port side +) and up the face from the lip (m). The rim, the skin where the nose is cut, so wide;
- * the face set back in it so far. The windshield's glass and its bronze frame, stepped at its head and its foot; grooves across the face
- * (so wide); the hood standing out over its top; fins down the starboard edge, blocks on the port edge, their faces green.
+ * Its face, measured on the print model the owner gave as accurate, seen square to its face (outside the repo), and on the show's stills
+ * of the set piece (54 in front, 52 and 51 aside): across (m, its port side +) and up the face from its foot on the floor (m; the face
+ * some 3.95 m long). The rim round it so wide, the face set back in it so far; the windshield's glass, its upper corners rounded, a block
+ * hanging from its head left of the middle, its foot stepped; its bronze frame round it, standing out a little; under it a band, a plate
+ * from each side stepping across, a bar along the foot; inside the rim's top a step; fins down the starboard edge and blocks on the port
+ * edge (the show's stills: the print model has smaller ones), their faces green.
  */
-const RIM = 0.15;
-const SUNK = 0.03;
-const GLASS: readonly P2[] = [
-  [-1.06, 1.3], [-0.92, 1.22], [-0.16, 1.22], [-0.1, 1.11], [0.24, 1.11], [0.3, 1.22], [0.92, 1.22], [1.03, 1.34], [1.02, 2.0], [0.96, 2.25],
-  [0.89, 2.45], [0.79, 2.62], [0.62, 2.81], [0.48, 2.85], [0.22, 2.87], [0.18, 2.9], [-0.21, 2.9], [-0.25, 2.84], [-0.46, 2.84], [-0.5, 2.88],
-  [-0.6, 2.88], [-0.72, 2.83], [-0.84, 2.74], [-0.93, 2.62], [-0.99, 2.5], [-1.06, 2.27],
-];
-const FRAME: readonly P2[] = [
-  [-1.24, 1.2], [-1.03, 1.01], [-0.7, 1.01], [-0.62, 1.075], [-0.25, 1.075], [-0.12, 0.94], [0.23, 0.94], [0.3, 1.04], [0.97, 1.04], [1.16, 1.24],
-  [1.15, 2.1], [1.09, 2.38], [0.98, 2.62], [0.8, 2.84], [0.62, 2.97], [0.42, 3.0], [0.38, 3.04], [-0.58, 3.04], [-0.62, 3.0], [-0.77, 2.95],
-  [-0.93, 2.84], [-1.07, 2.68], [-1.17, 2.48], [-1.24, 2.2],
-];
+const RIM = 0.22;
+const SUNK = 0.1;
+/** Where the measures start up our face: the set-back face's own foot, so far up it from the rim's (SUNK under our face's plane). */
+const FACE_FOOT = 0.104;
+const lift = (pts: readonly P2[]): P2[] => pts.map(([x, v]) => [x, v + FACE_FOOT]);
+/** A quarter of an ellipse from one corner to another, its middle at (cx, cv): corners in order, the first and last left out. */
+function corner(cx: number, cv: number, rx: number, rv: number, from: number, to: number, n = 7): P2[] {
+  return Array.from({ length: n }, (_, k) => {
+    const t = ((from + ((to - from) * (k + 1)) / (n + 1)) * Math.PI) / 180;
+    return [cx + rx * Math.cos(t), cv + rv * Math.sin(t)] as P2;
+  });
+}
+const GLASS: readonly P2[] = lift([
+  [-1.07, 1.7], [-0.995, 1.55], [-0.66, 1.55], [-0.6, 1.6], [-0.08, 1.6], [0, 1.49], [0.3, 1.49], [0.36, 1.6], [1, 1.6], [1.07, 1.69],
+  [1.07, 2.45], ...corner(0.7, 2.45, 0.37, 0.56, 0, 90), [0.7, 3.01], [-0.08, 3.01], [-0.145, 2.9], [-0.49, 2.9], [-0.54, 3.01], [-0.69, 3.01],
+  ...corner(-0.69, 2.42, 0.38, 0.59, 90, 180), [-1.07, 2.42],
+]);
+const FRAME: readonly P2[] = lift([
+  [-1.195, 1.6], [-1.06, 1.395], [-0.605, 1.395], [-0.545, 1.468], [-0.145, 1.468], [-0.067, 1.318], [0.36, 1.318], [0.42, 1.445], [1.05, 1.445],
+  [1.195, 1.6], [1.195, 2.45], ...corner(0.74, 2.45, 0.455, 0.69, 0, 90), [0.74, 3.14], [-0.15, 3.14], [-0.21, 3.02], [-0.4, 3.02], [-0.46, 3.14],
+  [-0.68, 3.14], ...corner(-0.68, 2.45, 0.515, 0.69, 90, 180), [-1.195, 2.45],
+]);
 const FRAME_UP = 0.045;
-const GROOVES: readonly { line: readonly P2[]; wide: number }[] = [
-  { line: [[-1.205, 0.86], [-1.145, 0.895], [-0.265, 0.9], [-0.105, 0.77], [0.275, 0.77], [0.355, 0.66], [0.655, 0.66], [0.745, 0.79], [1.165, 0.79], [1.205, 0.7]], wide: 0.09 },
-  { line: [[-0.935, 0.38], [-0.785, 0.45], [-0.075, 0.48], [-0.015, 0.53]], wide: 0.06 },
-  { line: [[-0.315, 0.245], [-0.285, 0.2], [0.515, 0.2], [0.555, 0.245]], wide: 0.06 },
-  { line: [[-1.15, 3.18], [-0.62, 3.18], [-0.55, 3.25]], wide: 0.05 },
-  { line: [[0.1, 3.36], [0.72, 3.4]], wide: 0.05 },
-];
-/** The hood: a band along the face's top from one place across to another, so deep down the face, standing out so far. */
-const HOOD = { from: -0.9, to: 1.05, deep: 0.26, out: 0.22, slant: 0.18 };
+/** The plates under the windshield, standing out of the face so far: the band under the frame, a plate from each side, the bar. */
+const FACE_PLATES: readonly { poly: readonly P2[]; up: number; tone: number }[] = ([
+  {
+    poly: [
+      [-1.25, 1.24], [-1.18, 1.31], [-0.14, 1.31], [-0.08, 1.21], [0.37, 1.21], [0.4, 1.11], [0.57, 1.11], [0.615, 1.21], [1.1, 1.21], [1.21, 1.11],
+      [1.21, 1.6], [1.195, 1.6], [1.05, 1.445], [0.42, 1.445], [0.36, 1.318], [-0.067, 1.318], [-0.145, 1.468], [-0.545, 1.468], [-0.605, 1.395],
+      [-1.06, 1.395], [-1.195, 1.6], [-1.25, 1.6],
+    ],
+    up: 0.035,
+    tone: 1.04,
+  },
+  {
+    poly: [[-1.25, 0.81], [-1.04, 0.81], [-0.99, 0.89], [-0.25, 0.89], [-0.16, 0.99], [-0.5, 0.99], [-0.575, 1.1], [-1.25, 1.1]],
+    up: 0.035,
+    tone: 1.02,
+  },
+  {
+    poly: [
+      [1.04, 0.43], [0.67, 0.43], [0.605, 0.52], [0.2, 0.52], [0.15, 0.595], [-0.31, 0.595], [-0.39, 0.675], [-0.225, 0.675], [-0.11, 0.755],
+      [0.39, 0.755], [0.45, 0.84], [0.9, 0.84], [0.96, 0.95], [1.21, 0.95], [1.21, 0.43],
+    ],
+    up: 0.035,
+    tone: 1.02,
+  },
+  { poly: [[-1.04, 0.16], [1.04, 0.16], [1.04, 0.33], [-1.04, 0.33]], up: 0.045, tone: 1.1 },
+] as { poly: readonly P2[]; up: number; tone: number }[]).map((p) => ({ ...p, poly: lift(p.poly) }));
+/** The face's other lines: down the left from the left plate to the bar. */
+const FACE_LINES: readonly (readonly P2[])[] = [lift([[-1.225, 0.81], [-1.225, 0.48], [-1.125, 0.48], [-1.04, 0.36], [-1.04, 0.16]])];
+/** Inside the rim's top, a step: so deep down the face from the rim, down to so far up the face at its ends. */
+const TOP_STEP = { deep: 0.09, from: 3.07 + FACE_FOOT, up: 0.05 };
 /** Down the starboard edge two fins, on the port edge two blocks: where up the face, how far in from the edge, how far they stand out. */
 const FINS: readonly { side: -1 | 1; v: readonly [number, number]; deep: number; out: number }[] = [
-  { side: -1, v: [1.55, 2.25], deep: 0.09, out: 0.2 },
-  { side: -1, v: [0.55, 1.42], deep: 0.09, out: 0.24 },
-  { side: 1, v: [1.6, 2.1], deep: 0.18, out: 0.15 },
-  { side: 1, v: [1.12, 1.52], deep: 0.18, out: 0.12 },
+  { side: -1, v: [2.0, 2.53], deep: 0.09, out: 0.16 },
+  { side: -1, v: [1.25, 1.91], deep: 0.09, out: 0.18 },
+  { side: 1, v: [2.04, 2.42], deep: 0.16, out: 0.12 },
+  { side: 1, v: [1.68, 1.98], deep: 0.16, out: 0.1 },
 ];
 const GREEN: V3 = [0.22, 0.29, 0.25];
 /**
- * Its sides, the same on both, traced on the show's still from its port side in the sand (63) laid flat through the owner's camera,
- * checked on its starboard side (61): along it from the roof's rear edge (m) and round it from the floor's middle (m; the roof's middle
- * some 5.06 m round). Grooves (dark lines, so wide) and the plates that stand out (so far).
+ * Its sides, the same on both, measured on the print model the owner gave as accurate, laid flat on our own hull (outside the repo), and
+ * checked on the show's stills from either side (63, 61, 51): along it from its rear end (m) and round it from the floor's middle (m; the
+ * floor's edge some 1.58 m round, the roof's middle 5.42). Grooves (dark lines, so wide): the long lines under the roof's shoulder and along
+ * the waist, the pod's housing (its top edge diving aft, its rear end aslant), the chevrons by the nose, the lines low down.
  */
 const SIDE_GROOVES: readonly (readonly P2[])[] = [
-  [[0.6, 4.02], [4.45, 4.02], [4.75, 3.74]],
-  [[1.45, 3.92], [1.72, 3.66], [6.0, 3.7], [6.15, 3.58]],
-  [[2.1, 4.45], [3.95, 4.45]],
-  [[2.2, 4.45], [2.7, 4.2]],
-  [[1.2, 4.25], [1.45, 4.02]],
-  [[3.2, 4.85], [4.05, 4.85]],
-  [[0.95, 4.68], [1.19, 4.66], [1.74, 4.68], [1.95, 4.65]],
-  [[0.6, 3.0], [3.3, 3.0]],
-  [[0.6, 3.27], [2.1, 3.27], [2.3, 3.42]],
-  [[4.6, 2.73], [5.45, 2.73], [5.75, 2.45], [7.1, 2.43], [7.3, 2.6]],
-  [[4.85, 3.02], [6.4, 3.05], [6.6, 2.88]],
-  [[4.35, 2.62], [4.2, 2.2], [4.05, 1.3]],
-  [[5.8, 1.55], [6.8, 1.55]],
-  [[1.0, 2.3], [1.65, 2.33], [1.85, 2.15]],
-  [[2.5, 2.05], [3.7, 2.05]],
-  [[5.2, 2.05], [6.2, 2.05], [6.4, 2.2]],
-  // (Found as dark lines on the same still by the rig outside the repo, those not already placed and long enough.)
-  [[3.24, 2.39], [2.84, 2.38]],
-  [[1.71, 2.25], [1.85, 2.21], [2.38, 2.25], [2.47, 2.24]],
-  [[7.88, 2.12], [7.6, 2.1], [7.51, 2.05]],
-  [[5.45, 2.07], [4.94, 2.05]],
-  [[3.94, 1.92], [3.5, 1.9]],
-  [[3.28, 1.9], [2.56, 1.85]],
-  [[8.49, 1.86], [7.67, 1.8]],
-  [[6.45, 1.77], [5.48, 1.71], [5.42, 1.73]],
-  // (Found so on two of the three clearest stills of its sides at least: 63 and 51 from the port side, 61 from the starboard side.)
-  [[2.43, 3.21], [2.77, 3.2]],
-  [[4.79, 4.05], [5.5, 4.05]],
-  [[3.35, 2.14], [2.73, 2.12]],
-  [[1.19, 2.11], [0.85, 2.1]],
-  [[3.99, 2.05], [3.59, 2.05]],
+  [[4.245, 4.65], [4.245, 4.75], [4.925, 4.75], [5.195, 5.4]],
+  [[4.245, 4.65], [4.975, 4.65], [5.285, 5.4]],
+  [[0.105, 4.47], [6.275, 4.47], [6.335, 4.34], [5.285, 4.34], [5.115, 4.08], [6.715, 4.08]],
+  [[0.145, 4.33], [1.265, 4.33], [1.915, 3.92], [4.845, 3.92], [4.555, 3.58], [4.215, 3.58], [3.955, 3.55], [3.815, 3.34], [3.435, 3.34], [3.365, 3.43]],
+  [[0.795, 3.52], [1.925, 3.52], [1.925, 3.58], [2.515, 3.58], [2.935, 3.3], [4.515, 3.3]],
+  [[0.855, 3.34], [1.925, 3.34], [1.925, 3.46], [2.485, 3.46], [2.815, 3.26]],
+  [[0.135, 3.26], [2.795, 3.26], [3.335, 2.83], [4.505, 2.82], [4.925, 2.42], [4.385, 1.83]],
+  [[4.215, 3.46], [5.115, 3.46], [5.515, 3.13], [5.115, 2.82]],
+  [
+    [4.995, 3.92], [4.715, 3.58], [5.195, 3.58], [5.735, 3.11], [5.315, 2.82], [6.195, 2.82], [6.475, 2.57], [7.545, 2.57], [7.665, 2.44], [6.415, 2.44],
+    [6.145, 2.69], [4.975, 2.69], [5.385, 2.3], [4.795, 1.64],
+  ],
+  [[5.825, 2.99], [6.015, 3.13], [7.405, 3.13]],
+  [[5.825, 2.99], [6.825, 2.99], [7.025, 2.82], [7.715, 2.82]],
+  [[1.715, 2.63], [2.435, 2.63], [2.625, 2.47], [3.435, 2.47], [3.605, 2.33], [4.435, 2.33]],
+  [[1.715, 2.63], [1.875, 2.47], [2.415, 2.47], [2.605, 2.28], [4.435, 2.28]],
+  [[0.915, 2.7], [2.815, 2.7], [2.985, 2.57]],
+  [[3.195, 2.75], [3.985, 2.75]],
+  [[3.365, 2.65], [4.055, 2.65]],
+  [[0.385, 2.51], [1.525, 2.51], [2.575, 1.7]],
+  [[0.815, 2.51], [1.195, 1.7]],
+  [[5.555, 2.25], [5.955, 2.25], [6.035, 2.33], [6.275, 2.33], [6.415, 2.2], [7.835, 2.2], [7.905, 2.12], [6.505, 2.12]],
+  [[5.555, 2.25], [5.645, 2.15], [6.115, 2.15], [6.285, 2.01], [6.525, 2.01], [6.615, 2.12]],
+  [[6.735, 2.03], [8.265, 2.03], [8.335, 2.08], [8.695, 2.08]],
+  [[5.885, 1.7], [6.005, 1.85], [6.715, 1.85], [6.815, 1.97]],
+  [[5.885, 1.7], [8.715, 1.7]],
+  [[2.625, 1.92], [2.715, 1.83], [3.295, 1.83], [3.385, 1.95], [4.265, 1.95]],
 ];
 const SIDE_GROOVE = 0.065;
 /**
- * Its rear, the ramp's face, read on the card's view from behind and the show's clip of it flying off (seen from behind): across (m, its
- * port side +) and up the rear from the floor (m). The rim round it as the face's; the door standing out; in it, low in its middle, a
- * pointed panel standing out further, in a tall pointed outline; an arched band over the door under the roof.
+ * Its rear, the ramp's face, measured on the print model the owner gave as accurate seen square to it from behind (outside the repo), with
+ * the card's view from behind and the show's clip of it flying off: across (m, its port side +) and up the rear from the floor (m). The rim
+ * round it in pieces; the rear set back in it; the door, its top corners cut, a step in its top edge; on it a plate like a tower, its legs
+ * splaying low down; on that its middle standing out further, a notch at its head, a pointed arch cut out between its legs; under the door
+ * the slot of the ramp's hinge, a post at each end; slots and lines on the rear each side of the door, not the same on both.
  */
-const DOOR: readonly P2[] = [[-0.82, 0.25], [0.82, 0.25], [0.82, 2.12], [0.62, 2.32], [-0.62, 2.32], [-0.82, 2.12]];
-const HOUSE: readonly P2[] = [[-0.33, 0.3], [0.33, 0.3], [0.33, 0.85], [0, 1.12], [-0.33, 0.85]];
-const REAR_GROOVES: readonly (readonly P2[])[] = [
-  [[-0.5, 0.25], [-0.5, 1.72], [0, 2.05], [0.5, 1.72], [0.5, 0.25]],
-  [[-1.3, 0.25], [1.3, 0.25]],
+const REAR_RIM = 0.17;
+const REAR_SUNK = 0.06;
+/** How far out of the rear (set back in its rim) the door stands, the tower on it, and the tower's middle (the print model: some 20, 26, 30 cm). */
+const REAR_UP = { door: 0.14, tower: 0.19, middle: 0.23 };
+/** Where the rear's rim is cut into pieces: across at its top's two ends, and up each side. */
+const REAR_GAPS: readonly ((p: P2) => boolean)[] = [(p) => Math.abs(Math.abs(p[0]) - 0.95) < 0.05 && p[1] > 2.4, (p) => Math.abs(p[1] - 2.02) < 0.05];
+const DOOR: readonly P2[] = [
+  [-0.84, 0.16], [0.84, 0.16], [0.84, 2.61], [0.585, 2.89], [0.235, 2.89], [0.22, 2.83], [-0.22, 2.83], [-0.235, 2.89], [-0.585, 2.89], [-0.84, 2.61],
 ];
-const LINTEL = { from: -0.95, to: 0.95, deep: 0.22, out: 0.04 };
+const TOWER: readonly P2[] = [
+  [-0.617, 0.18], [0.617, 0.18], [0.617, 0.55], [0.533, 0.7], [0.533, 2.43], [0.367, 2.65], [-0.367, 2.65], [-0.533, 2.43], [-0.533, 0.7], [-0.617, 0.55],
+];
+const TOWER_MIDDLE: readonly P2[] = [
+  [-0.493, 0.407], [-0.41, 0.407], [-0.41, 0.317], [-0.16, 0.317], [-0.16, 0.867], [0, 1.067], [0.16, 0.867], [0.16, 0.317], [0.41, 0.317],
+  [0.41, 0.407], [0.493, 0.407], [0.493, 0.95], [0.317, 1.133], [0.317, 2.35], [0.16, 2.517], [0.16, 2.367], [-0.16, 2.367], [-0.16, 2.517],
+  [-0.323, 2.35], [-0.323, 1.133], [-0.493, 0.95],
+];
+const HINGE: readonly P2[] = [[-0.77, 0.02], [0.77, 0.02], [0.77, 0.14], [-0.77, 0.14]];
+const HINGE_POSTS: readonly (readonly P2[])[] = [[[-0.84, 0.06], [-0.77, 0.06], [-0.77, 0.16], [-0.84, 0.16]], [[0.77, 0.06], [0.84, 0.06], [0.84, 0.16], [0.77, 0.16]]];
+/** Slots in the rear beside the door (dark, in a raised frame), and lines. */
+const REAR_SLOTS: readonly (readonly P2[])[] = [[[1.333, 0.967], [1.433, 0.967], [1.433, 1.267], [1.333, 1.267]], [[-1.43, 0.4], [-1.35, 0.4], [-1.35, 0.7], [-1.43, 0.7]]];
+const REAR_LINES: readonly (readonly P2[])[] = [
+  [[1.5, 1.87], [1.267, 1.567], [1.267, 0.6]],
+  [[1.267, 2.2], [1.45, 2.5]],
+  [[-1.14, 1.07], [-1.14, 2.47]],
+  [[-1.367, 1.5], [-1.483, 1.65], [-1.483, 2.1]],
+];
+/** The plates that stand out of its sides (so far): along the roof's side, a band under it, the six-sided plate over the pod's slot. */
 const SIDE_PLATES: readonly { poly: readonly P2[]; up: number }[] = [
-  { poly: [[3.3, 3.0], [3.6, 3.32], [4.45, 3.33], [4.85, 3.02], [4.6, 2.72], [3.55, 2.72]], up: 0.035 },
+  {
+    poly: [[0.375, 4.93], [4.655, 4.93], [4.735, 5.02], [4.735, 5.13], [4.245, 5.13], [4.245, 5.07], [1.455, 5.07], [1.455, 4.99], [0.955, 4.99], [0.955, 5.07], [0.375, 5.07]],
+    up: 0.025,
+  },
+  { poly: [[1.575, 4.33], [5.145, 4.33], [4.965, 4.06], [1.925, 4.06]], up: 0.025 },
+  { poly: [[2.865, 2.96], [3.115, 3.12], [4.245, 3.12], [4.465, 2.96], [4.245, 2.8], [3.115, 2.8]], up: 0.035 },
 ];
 
 /** A polygon with a hole in it as one outline, through a cut from the hole's corner furthest right to the outline's nearest corner. */
@@ -388,29 +452,31 @@ function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
   // Its outline: the section over the lip, up the face.
   const outline = ring.filter((p) => p[1] >= s.lip - 1e-9).map(([x, y]): P2 => [x, (y - s.lip) / up[1]]);
   const inner = inset(outline, RIM);
-  // The rim, flush with the cut; its inner side down to the face.
+  // The rim, flush with the cut; its inner side down to the face, set back in it.
   for (let i = 0; i < outline.length; i++) {
     const k = (i + 1) % outline.length;
     solid.laid(surf, [outline[i]!, outline[k]!, inner[k]!, inner[i]!], 0, mul(HULL, 1.04), MAT.hull);
   }
   solid.wall(surf, inner, -SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
   solid.groove(surf, [...inner, inner[0]!], 0.035, -SUNK);
+  // Inside the rim's top, a step: the rim's inner edge and a band under it, standing out of the face.
+  const top = (p: P2) => p[1] >= TOP_STEP.from;
+  const step: P2[] = [...inner.filter(top).sort((p, q) => q[0] - p[0]), ...inset(outline, RIM + TOP_STEP.deep).filter(top).sort((p, q) => p[0] - q[0])];
+  if (step.length > 3) solid.slab(surf, step, -SUNK, -SUNK + TOP_STEP.up, mul(HULL, 0.98), MAT.hull);
   // The face, the frame's opening cut out of it; the frame standing on it, the glass behind.
   solid.laid(surf, withHole(inner, FRAME), -SUNK, HULL, MAT.hull);
   solid.laid(surf, withHole(FRAME, GLASS), -SUNK + FRAME_UP, COLOURS[MAT.bezel]!, MAT.bezel);
   solid.wall(surf, FRAME, -SUNK, -SUNK + FRAME_UP, mul(COLOURS[MAT.bezel]!, 0.8), MAT.bezel);
   solid.wall(surf, GLASS, -SUNK - 0.12, -SUNK + FRAME_UP, mul(COLOURS[MAT.bezel]!, 0.7), MAT.bezel, true);
   glass.laid(surf, GLASS, -SUNK - 0.05, COLOURS[MAT.glass]!, MAT.glass);
-  for (const g of GROOVES) solid.groove(surf, g.line, g.wide, -SUNK);
-  // The hood: the rim's top, between its two ends, standing out.
-  const over = (p: P2) => p[1] > outline.reduce((m, q) => Math.max(m, q[1]), 0) * 0.6 && p[0] >= HOOD.from && p[0] <= HOOD.to;
-  // (Its ends cut aslant, as on the stills: its foot shorter than its top by so much each end.)
-  const foot = (p: P2) => over(p) && p[0] >= HOOD.from + HOOD.slant && p[0] <= HOOD.to - HOOD.slant;
-  const hood: P2[] = [...outline.filter(over).sort((a, b) => b[0] - a[0]), ...inset(outline, HOOD.deep).filter(foot).sort((a, b) => a[0] - b[0])];
-  // (It carries the roof forward over the face: standing out straight ahead, not square to the face, which leans back.)
-  const ahead: Surface = { at: (x, v, h) => add(surf.at(x, v, 0), [0, 0, h]), out: () => e.faceOut, bends: [] };
-  solid.slab(ahead, hood, 0, HOOD.out, mul(HULL, 0.95), MAT.hull);
+  // The plates under it, each with a dark line round its foot; the face's other lines.
+  for (const pl of FACE_PLATES) {
+    solid.slab(surf, pl.poly, -SUNK, -SUNK + pl.up, mul(HULL, pl.tone), MAT.hull);
+    solid.groove(surf, [...pl.poly, pl.poly[0]!], 0.02, -SUNK);
+  }
+  for (const line of FACE_LINES) solid.groove(surf, line, 0.03, -SUNK);
   // The fins and blocks: the rim's edge between two heights up the face, standing out.
+  const ahead: Surface = { at: (x, v, h) => add(surf.at(x, v, 0), [0, 0, h]), out: () => e.faceOut, bends: [] };
   for (const f of FINS) {
     const edge = outline.filter(([x, v]) => Math.sign(x) === f.side && v >= f.v[0] && v <= f.v[1]);
     if (edge.length < 2) continue;
@@ -420,7 +486,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
   }
 }
 
-/** The rear: the rim round it, the ramp's face set in it, the door, the pointed panel, the chevrons, the arched band. */
+/** The rear: the rim round it in pieces, the ramp's face set in it, the door and the plates on it, the hinge's slot, the slots and lines. */
 function rear(solid: Mesh, s: Shape, ring: readonly P2[]) {
   const e = ends(s);
   const up = unit([0, s.tall, -s.rearRun]);
@@ -431,21 +497,36 @@ function rear(solid: Mesh, s: Shape, ring: readonly P2[]) {
   };
   const HULL = COLOURS[MAT.hull]!;
   const outline = ring.map(([x, y]): P2 => [x, y / up[1]]);
-  const inner = inset(outline, RIM);
+  const inner = inset(outline, REAR_RIM);
+  // The rim, in pieces: the gaps between them down to the rear.
   for (let i = 0; i < outline.length; i++) {
     const k = (i + 1) % outline.length;
-    solid.laid(surf, [outline[i]!, outline[k]!, inner[k]!, inner[i]!], 0, mul(HULL, 1.04), MAT.hull);
+    const quad: P2[] = [outline[i]!, outline[k]!, inner[k]!, inner[i]!];
+    const mid: P2 = [(outline[i]![0] + outline[k]![0]) / 2, (outline[i]![1] + outline[k]![1]) / 2];
+    const gap = REAR_GAPS.some((g) => g(mid)) && mid[1] > 0.3;
+    solid.laid(surf, quad, gap ? -REAR_SUNK : 0, gap ? COLOURS[MAT.gap]! : mul(HULL, 1.04), gap ? MAT.gap : MAT.hull);
   }
-  solid.wall(surf, inner, -SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
-  solid.groove(surf, [...inner, inner[0]!], 0.035, -SUNK);
-  solid.laid(surf, inner, -SUNK, mul(HULL, 0.97), MAT.hull);
-  solid.slab(surf, DOOR, -SUNK - 0.01, 0, mul(HULL, 1.02), MAT.hull);
-  solid.groove(surf, [...DOOR, DOOR[0]!], 0.03, -SUNK);
-  solid.slab(surf, HOUSE, -0.01, 0.035, mul(HULL, 1.06), MAT.hull);
-  for (const line of REAR_GROOVES) solid.groove(surf, line, 0.04, line === REAR_GROOVES[1] ? -SUNK : 0);
-  const over = (p: P2) => p[1] > outline.reduce((m, q) => Math.max(m, q[1]), 0) * 0.6 && p[0] >= LINTEL.from && p[0] <= LINTEL.to;
-  const lintel: P2[] = [...inset(outline, RIM).filter(over).sort((a, b) => b[0] - a[0]), ...inset(outline, RIM + LINTEL.deep).filter(over).sort((a, b) => a[0] - b[0])];
-  solid.slab(surf, lintel, -SUNK - 0.01, LINTEL.out, mul(HULL, 1.08), MAT.hull);
+  solid.wall(surf, inner, -REAR_SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
+  solid.groove(surf, [...inner, inner[0]!], 0.03, -REAR_SUNK);
+  // The rear, set back; the door on it, the tower on the door, its middle on the tower.
+  solid.laid(surf, inner, -REAR_SUNK, mul(HULL, 0.97), MAT.hull);
+  solid.slab(surf, DOOR, -REAR_SUNK, -REAR_SUNK + REAR_UP.door, mul(HULL, 1.02), MAT.hull);
+  solid.groove(surf, [...DOOR, DOOR[0]!], 0.025, -REAR_SUNK);
+  solid.slab(surf, TOWER, -REAR_SUNK + REAR_UP.door, -REAR_SUNK + REAR_UP.tower, mul(HULL, 1.05), MAT.hull);
+  solid.slab(surf, TOWER_MIDDLE, -REAR_SUNK + REAR_UP.tower, -REAR_SUNK + REAR_UP.middle, mul(HULL, 1.08), MAT.hull);
+  // (A dark line round the foot of each, as round the face's plates.)
+  solid.groove(surf, [...TOWER, TOWER[0]!], 0.02, -REAR_SUNK + REAR_UP.door);
+  solid.groove(surf, [...TOWER_MIDDLE, TOWER_MIDDLE[0]!], 0.02, -REAR_SUNK + REAR_UP.tower);
+  // The hinge's slot under the door, dark, a post at each end.
+  solid.laid(surf, HINGE, -REAR_SUNK + 0.002, COLOURS[MAT.gap]!, MAT.gap);
+  for (const post of HINGE_POSTS) solid.slab(surf, post, -REAR_SUNK, -REAR_SUNK + REAR_UP.door, mul(HULL, 0.9), MAT.hull);
+  // Beside the door: slots in raised frames, lines.
+  for (const slot of REAR_SLOTS) {
+    const frame = inset(slot, -0.02);
+    solid.slab(surf, frame, -REAR_SUNK, -REAR_SUNK + 0.025, mul(HULL, 1.06), MAT.hull);
+    solid.laid(surf, slot, -REAR_SUNK + 0.027, COLOURS[MAT.gap]!, MAT.gap);
+  }
+  for (const line of REAR_LINES) solid.groove(surf, line, 0.03, -REAR_SUNK);
 }
 
 /** Its sides' grooves and plates, laid on the tube round its section, both sides the same. */
@@ -472,7 +553,36 @@ function sides(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
       },
       bends: half.map((c) => c.s),
     };
-    for (const line of SIDE_GROOVES) solid.groove(surf, line, SIDE_GROOVE, 0);
+    // (Only where the hull is: between the rear and the nose's rim at each height, a little in from both; lines cut where they leave it.)
+    const inside = (u: number, r: number) => {
+      const y = round(r).y;
+      return u >= ((s.tall - y) * s.rearRun) / s.tall + 0.08 && u <= s.long - (y * s.noseRun) / s.tall - 0.3;
+    };
+    for (const line of SIDE_GROOVES) {
+      // (Each segment kept whole where both ends are in, cut where it crosses out: the crossing found by halving.)
+      const cross = (p: P2, q: P2) => {
+        let [lo, hi] = [0, 1];
+        for (let k = 0; k < 20; k++) {
+          const m = (lo + hi) / 2;
+          if (inside(p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m) === inside(p[0], p[1])) lo = m;
+          else hi = m;
+        }
+        const t = inside(p[0], p[1]) ? lo : hi;
+        return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] as P2;
+      };
+      let run: P2[] = inside(line[0]![0], line[0]![1]) ? [line[0]!] : [];
+      for (let i = 0; i + 1 < line.length; i++) {
+        const [a, b] = [line[i]!, line[i + 1]!];
+        const [ina, inb] = [inside(a[0], a[1]), inside(b[0], b[1])];
+        if (ina && inb) run.push(b);
+        else if (ina) {
+          run.push(cross(a, b));
+          if (run.length > 1) solid.groove(surf, run, SIDE_GROOVE, 0);
+          run = [];
+        } else if (inb) run = [cross(a, b), b];
+      }
+      if (run.length > 1) solid.groove(surf, run, SIDE_GROOVE, 0);
+    }
     for (const pl of SIDE_PLATES) solid.slab(surf, side > 0 ? pl.poly : [...pl.poly].reverse(), -0.01, pl.up, mul(HULL, 1.05), MAT.hull);
   }
 }

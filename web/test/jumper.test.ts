@@ -35,9 +35,9 @@ describe('the puddle jumper', () => {
     expect(far).toBeLessThan(HORIZON_RADIUS - 0.5);
   });
 
-  it('is a tube some 8.7 m long, 3.6 m wide and 2.7 m tall, widest under half way up, flat under, round over', () => {
-    expect(JUMPER.long).toBeGreaterThan(8.3);
-    expect(JUMPER.long).toBeLessThan(9.1);
+  it('is a tube some 8.9 m long, 3.6 m wide and 2.75 m tall, widest under half way up, flat under, round over', () => {
+    expect(JUMPER.long).toBeGreaterThan(8.6);
+    expect(JUMPER.long).toBeLessThan(9.3);
     expect(JUMPER.wide).toBeGreaterThan(3.4);
     expect(JUMPER.wide).toBeLessThan(3.8);
     expect(JUMPER.tall).toBeGreaterThan(2.6);
@@ -64,19 +64,17 @@ describe('the puddle jumper', () => {
     }
   });
 
-  it('leans at both ends: its lip some 0.6 m up, a chin under it, its roof reaching further back than its floor', () => {
+  it('leans at both ends: its face from the front edge of its floor back to the roof, its roof reaching further back than its floor', () => {
     const e = ends();
-    expect(SHAPE.lip).toBeGreaterThan(0.4);
-    expect(SHAPE.lip).toBeLessThan(0.8);
-    expect(e.faceAt(SHAPE.lip)).toBeCloseTo(JUMPER.long / 2, 9);
-    expect(e.chinAt(0)).toBeLessThan(e.chinAt(SHAPE.lip));
-    expect(e.faceAt(JUMPER.tall)).toBeLessThan(e.faceAt(SHAPE.lip) - 3);
+    expect(SHAPE.lip).toBe(0);
+    expect(e.faceAt(0)).toBeCloseTo(JUMPER.long / 2, 9);
+    expect(e.faceAt(JUMPER.tall)).toBeLessThan(e.faceAt(0) - 2.5);
     expect(e.rearAt(JUMPER.tall)).toBeCloseTo(-JUMPER.long / 2, 9);
-    expect(e.rearAt(0)).toBeGreaterThan(e.rearAt(JUMPER.tall) + 0.8);
-    // (The face leans back some 50 to 65° from upright.)
+    expect(e.rearAt(0)).toBeGreaterThan(e.rearAt(JUMPER.tall) + 1.2);
+    // (The face leans back some 40 to 50° from upright: 44° from the floor on the measured model.)
     const lean = (Math.atan2(SHAPE.noseRun, JUMPER.tall - SHAPE.lip) * 180) / Math.PI;
-    expect(lean).toBeGreaterThan(50);
-    expect(lean).toBeLessThan(65);
+    expect(lean).toBeGreaterThan(40);
+    expect(lean).toBeLessThan(50);
   });
 
   it('is made of whole triangles, each corner with a way it faces and a material', () => {

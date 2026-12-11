@@ -1,0 +1,43 @@
+// The relief laid on the jumper's surfaces (src/tuner/ships/relief.ts): outlines' areas, their insets, the strips of grooves.
+import { describe, expect, it } from 'vitest';
+import { area2, inset, ribbon, triangles, type P2 } from '../src/tuner/ships/relief.ts';
+
+const square: P2[] = [[0, 0], [2, 0], [2, 2], [0, 2]];
+
+describe('relief', () => {
+  it('measures an outline and cuts it into triangles that cover it', () => {
+    expect(area2(square)).toBeCloseTo(8, 9);
+    const L: P2[] = [[0, 0], [3, 0], [3, 1], [1, 1], [1, 3], [0, 3]];
+    const tris = triangles(L);
+    expect(tris.length).toBe(L.length - 2);
+    const covered = tris.reduce((m, [a, b, c]) => m + Math.abs(area2([L[a]!, L[b]!, L[c]!])), 0);
+    expect(covered).toBeCloseTo(Math.abs(area2(L)), 9);
+  });
+
+  it('insets an outline by as much on every side, and outsets it the other way', () => {
+    const inner = inset(square, 0.25);
+    expect(inner).toEqual([[0.25, 0.25], [1.75, 0.25], [1.75, 1.75], [0.25, 1.75]].map((p) => p.map((v) => expect.closeTo(v, 9))));
+    const outer = inset(square, -0.25);
+    expect(Math.abs(area2(outer)) / 2).toBeCloseTo(2.5 * 2.5, 9);
+  });
+
+  it('closes up the loops a sharp corner with short edges by it would make, so no inset edge turns back', () => {
+    // (A floor's edge meeting a steep side with short edges at the corner: the face's outline at its foot.)
+    const outline: P2[] = [[-1.6, 0], [-1.2, 0], [1.2, 0], [1.555, 0], [1.587, 0.018], [1.607, 0.068], [1.625, 0.119], [1.66, 0.22], [1.7, 0.5], [1.7, 1.5], [-1.7, 1.5], [-1.7, 0.5]];
+    const inner = inset(outline, 0.22);
+    expect(inner.length).toBe(outline.length);
+    for (let i = 0; i < outline.length; i++) {
+      const [a, b] = [outline[i]!, outline[(i + 1) % outline.length]!];
+      const [c, d] = [inner[i]!, inner[(i + 1) % inner.length]!];
+      expect((d[0] - c[0]) * (b[0] - a[0]) + (d[1] - c[1]) * (b[1] - a[1])).toBeGreaterThanOrEqual(-1e-12);
+    }
+    // (Nothing of it comes nearer the floor than the inset.)
+    for (const p of inner) expect(p[1]).toBeGreaterThan(0.22 - 1e-9);
+  });
+
+  it('lays a groove as strips along its line, as wide as asked', () => {
+    const strips = ribbon([[0, 0], [1, 0], [1, 1]], 0.05);
+    expect(strips.length).toBe(2);
+    for (const q of strips) for (const p of q) expect(Math.min(Math.abs(p[1]), Math.abs(p[0] - 1))).toBeLessThan(0.05 + 1e-9);
+  });
+});

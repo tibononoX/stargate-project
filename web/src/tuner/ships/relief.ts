@@ -62,7 +62,7 @@ export function triangles(poly: readonly P2[]): [number, number, number][] {
 export function inset(poly: readonly P2[], by: number): P2[] {
   const n = poly.length;
   const sign = area2(poly) > 0 ? 1 : -1;
-  return poly.map((p, i) => {
+  const out = poly.map((p, i): P2 => {
     const [a, b] = [poly[(i + n - 1) % n]!, poly[(i + 1) % n]!];
     const e1 = norm([p[0] - a[0], p[1] - a[1]]);
     const e2 = norm([b[0] - p[0], b[1] - p[1]]);
@@ -73,6 +73,38 @@ export function inset(poly: readonly P2[], by: number): P2[] {
     const k = Math.min(4, 1 / Math.max(0.25, m[0] * n1[0] + m[1] * n1[1]));
     return [p[0] + m[0] * by * k, p[1] + m[1] * by * k];
   });
+  // (Where a corner is sharper than the inset is deep, the short edges by it come out turned back on themselves, a loop: each run of them
+  // (and of edges already closed up to nothing) is closed up to the point where the nearest whole inset edges either side of it meet, again
+  // until none turns back. As many corners as the outline had, some now the same.)
+  const at = (i: number) => ((i % n) + n) % n;
+  const turned = (i: number) => {
+    const [a, b, c, d] = [poly[at(i)]!, poly[at(i + 1)]!, out[at(i)]!, out[at(i + 1)]!];
+    return (d[0] - c[0]) * (b[0] - a[0]) + (d[1] - c[1]) * (b[1] - a[1]) < -1e-12;
+  };
+  const gone = (i: number) => {
+    const [c, d] = [out[at(i)]!, out[at(i + 1)]!];
+    return Math.hypot(d[0] - c[0], d[1] - c[1]) < 1e-9;
+  };
+  const line = (i: number) => {
+    const [a, b] = [poly[at(i)]!, poly[at(i + 1)]!];
+    const e = norm([b[0] - a[0], b[1] - a[1]]);
+    return { p: [a[0] - e[1] * sign * by, a[1] + e[0] * sign * by] as P2, d: e };
+  };
+  for (let pass = 0; pass < n; pass++) {
+    let i = 0;
+    while (i < n && !turned(i)) i++;
+    if (i === n) break;
+    let [lo, hi] = [i, i];
+    while (hi - lo < n - 3 && (turned(lo - 1) || gone(lo - 1))) lo--;
+    while (hi - lo < n - 3 && (turned(hi + 1) || gone(hi + 1))) hi++;
+    const [u, w] = [line(lo - 1), line(hi + 1)];
+    const den = u.d[0] * w.d[1] - u.d[1] * w.d[0];
+    if (Math.abs(den) < 1e-9) break;
+    const t = ((w.p[0] - u.p[0]) * w.d[1] - (w.p[1] - u.p[1]) * w.d[0]) / den;
+    const meet: P2 = [u.p[0] + u.d[0] * t, u.p[1] + u.d[1] * t];
+    for (let k = lo; k <= hi + 1; k++) out[at(k)] = meet;
+  }
+  return out;
 }
 const norm = (v: P2): P2 => {
   const l = Math.hypot(v[0], v[1]) || 1;
