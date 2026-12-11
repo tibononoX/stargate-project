@@ -215,7 +215,9 @@ class Chain {
   private readonly loud: { air: BiquadFilterNode; level: GainNode; water: BiquadFilterNode | null };
   readonly volume: GainNode;
   /** The characters' sounds (built at the first): through the same air and water as everything, but there at once on arriving, as the player steps out of the gate. */
-  private foley: { through: ReturnType<Chain['throughAir']>; volume: GainNode; body: BiquadFilterNode; bones: GainNode } | null = null;
+  private foley: { through: ReturnType<Chain['throughAir']>; volume: GainNode; placed: GainNode; body: BiquadFilterNode; bones: GainNode } | null = null;
+  /** In a 3D world, where the characters' sounds go out through the air: the sound placed there (spatial/scene.ts), which carries them to the ear. */
+  private foleyTo: AudioNode | null = null;
   private foleyPlaying: { end: number; loud: number; own: boolean; gain: AudioParam; stop(at: number): void }[] = [];
   /** The soundscape dipped under the gate's alarms and its kawoosh (gate.ts DUCK). */
   private readonly duck: GainNode;
@@ -335,10 +337,14 @@ class Chain {
     };
     const through = this.throughAir(LIMITER_GAIN);
     const volume = gain(this.foleyVolume);
+    // (Through the air into a 3D world's sound, at the same volume: `placeFoley`.)
+    const placed = gain(this.foleyVolume);
     const track = (this.tracks.character = gain(heard));
     const echo = (this.trackEchoes.character = gain(heard));
     chain(track, through.air);
-    chain(through.level, volume, this.out);
+    through.level.connect(this.foleyTo ? placed : volume);
+    if (this.foleyTo) placed.connect(this.foleyTo);
+    volume.connect(this.out);
     chain(echo, this.echoIn);
     // Through his own boots and bones: whatever the air, next to nothing but the blow itself.
     const body = ctx.createBiquadFilter();
@@ -346,9 +352,24 @@ class Chain {
     body.frequency.value = BODY.cutoff;
     const bones = gain(heard);
     chain(body, bones, volume);
-    this.nodes.push(track, echo, volume, body, bones, through.air, through.level, ...(through.water ? [through.water] : []));
-    this.foley = { through, volume, body, bones };
+    this.nodes.push(track, echo, volume, placed, body, bones, through.air, through.level, ...(through.water ? [through.water] : []));
+    this.foley = { through, volume, placed, body, bones };
     return this.foley;
+  }
+
+  /**
+   * Where the characters' sounds go out through the air: into a 3D world's sound placed where they are (spatial/scene.ts: as far, as late, from
+   * where they are), or out as the 2D game has them (none). What comes through their bodies stays theirs.
+   */
+  placeFoley(to: AudioNode | null) {
+    if (to === this.foleyTo) return;
+    this.foleyTo = to;
+    const f = this.foley;
+    if (!f) return;
+    f.through.level.disconnect();
+    f.through.level.connect(to ? f.placed : f.volume);
+    f.placed.disconnect();
+    if (to) f.placed.connect(to);
   }
 
   /** The other players' steps under the cap, and the player's own: whether this one can play, the quietest of the others' stopped for it if need be. */
@@ -418,7 +439,7 @@ class Chain {
   /** The soundscape's volume, for the characters' sounds: theirs at once. */
   setFoleyVolume(volume: number) {
     this.foleyVolume = volume;
-    this.foley?.volume.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.05);
+    for (const node of [this.foley?.volume, this.foley?.placed]) node?.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.05);
   }
 
   /**
@@ -659,7 +680,7 @@ class Chain {
   close(at: number, after: (fn: () => void, ms: number) => void) {
     this.volume.gain.cancelScheduledValues(at);
     this.volume.gain.setTargetAtTime(0, at, FADE_OUT / 3);
-    this.foley?.volume.gain.setTargetAtTime(0, at, FADE_OUT / 6);
+    for (const node of [this.foley?.volume, this.foley?.placed]) node?.gain.setTargetAtTime(0, at, FADE_OUT / 6);
     for (const step of this.foleyPlaying) if (step.end > at + FADE_OUT) step.stop(at + FADE_OUT);
     for (const bed of this.beds.values()) bed.player.stop(at + FADE_OUT + 0.1);
     this.beds.clear();
@@ -856,6 +877,7 @@ export class AmbienceEngine {
       else this.chain.volume.gain.setTargetAtTime(this.volume, at, place.prompt ? PROMPT_FADE : FADE_IN);
       this.arriving = false;
       this.chain.setFoleyVolume(this.volume);
+      this.chain.placeFoley(this.foleyTo);
       this.chain.hitsUntil = now;
       this.applyMutes();
     }
@@ -942,13 +964,20 @@ export class AmbienceEngine {
   private me: { x: number; y: number; z: number } | null = null;
   private foleyNow: FoleyMoment = { celsius: 15, breath: 1 };
 
+  /** Where the characters' sounds go out in a 3D world (Chain `placeFoley`), or none: the 2D game's ear. */
+  private foleyTo: AudioNode | null = null;
+  placeFoley(to: AudioNode | null) {
+    this.foleyTo = to;
+    this.chain?.placeFoley(to);
+  }
+
   /** What a character does (lib/character/cues.ts), heard now. */
   cue(cue: CharacterCue) {
     const { chain, lastWorld: world } = this;
     if (!chain || !world || this.ctx.state !== 'running' || this.volume === 0) return;
     const own = cue.who === '';
     if (own) this.me = { x: cue.x, y: cue.y, z: cue.z };
-    for (const piece of foleyOf(cue, world, this.foleyNow, this.me)) {
+    for (const piece of foleyOf(cue, world, this.foleyNow, this.me, this.foleyTo !== null)) {
       const byHand = this.byHand?.foley?.(piece.strip) ?? 0;
       chain.playFoley(byHand ? { ...piece, level: piece.level * 10 ** (byHand / 20) } : piece, own);
     }

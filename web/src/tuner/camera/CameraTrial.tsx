@@ -21,7 +21,7 @@ import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type M
 import { onBeat } from '../../lib/frameClock.ts';
 import { audio } from '../../lib/audio.ts';
 import { soundWorld } from '../../lib/ambience/world.ts';
-import { hearingAt, placeIn3d } from './hearing.ts';
+import { hearingAt, placeIn3d, tellSteps } from './hearing.ts';
 import { onPlaced } from './planet.ts';
 import { domeOf } from '../../lib/dhd/look.ts';
 import { atDhd } from '../../lib/dhd/place.ts';
@@ -595,6 +595,8 @@ export function CameraTrial() {
         w ??= walkerAt(m, ground, model, WHO);
         m = moved(driven(m, w), placed ? STILL : input, ground, dt * slow, 1, 'empty');
         w = walked(w, m, ground, dt * slow);
+        // (What he did, heard: his steps, his landings, his breath; lib/ambience/foley.ts.)
+        tellSteps(w, m, ground, WHO, shift);
         if (!animation.place) belt = null;
         else {
           const flat = belt?.ground ?? { ...ground, blocks: [], earth: () => m.y };
@@ -715,7 +717,7 @@ export function CameraTrial() {
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
         heardAt = now;
-        const h = hearingAt(eye);
+        const h = hearingAt(eye, model ? chartOf(m) : null);
         ear.current = h;
         audio.hear3d(h);
       }
@@ -791,7 +793,7 @@ export function CameraTrial() {
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
           ...((t) => (t ? ([['Terrain', `${t.counts.nodes} nodes, ${t.counts.quarters * 512} triangles, ${t.counts.patches} patches (${t.counts.made} made, ${t.counts.missing} waiting, ${t.counts.tiles} map tiles waiting), ${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms; its shadow ${t.shadowCount} quarters`]] as [string, string][]) : []))((globalThis as { terrainNow?: Terrain }).terrainNow),
           ...(nodesShown ? ([['Terrain nodes', `${nodes.counts.nodes} nodes, ${nodes.counts.quarters} quarters`]] as [string, string][]) : []),
-          ...((h) => (h ? ([['The gate heard', `${told_(h.gate?.direct.distance ?? 0)}, ${n((h.gate?.direct.delay ?? 0) * 1000, 0)} ms late, ${n(20 * Math.log10(Math.max(1e-6, h.gate?.direct.gain ?? 0)))} dB${(h.gate?.direct.over ?? 0) > 0 ? `, behind ${n(h.gate!.direct.over)} m of land` : ''}`], ['The land answering', `${h.land.length} slopes, the nearest ${told_(Math.min(Infinity, ...h.land.map((a) => a.distance)))}`], ['The air', `${n(ear.current?.sea ?? 0, 0)} m over the sea, ${n((ear.current?.over ?? 0), 0)} m over the ground`]] as [string, string][]) : []))(audio.heard3d()),
+          ...((h) => (h ? ([['The gate heard', `${told_(h.gate?.direct.distance ?? 0)}, ${n((h.gate?.direct.delay ?? 0) * 1000, 0)} ms late, ${n(20 * Math.log10(Math.max(1e-6, h.gate?.direct.gain ?? 0)))} dB${(h.gate?.direct.over ?? 0) > 0 ? `, behind ${n(h.gate!.direct.over)} m of land` : ''}`], ['The DHD, him', `${told_(h.dhd?.direct.distance ?? 0)}, ${n(20 * Math.log10(Math.max(1e-6, h.dhd?.direct.gain ?? 0)))} dB; ${h.me ? `${told_(h.me.direct.distance)}, ${n(20 * Math.log10(Math.max(1e-6, h.me.direct.gain)))} dB` : 'not walking'}`], ['The land answering', `${h.land.length} slopes, the nearest ${told_(Math.min(Infinity, ...h.land.map((a) => a.distance)))}`], ['The air', `${n(ear.current?.sea ?? 0, 0)} m over the sea, ${n((ear.current?.over ?? 0), 0)} m over the ground`]] as [string, string][]) : []))(audio.heard3d()),
           ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, t, i) => Math.max(most, i ? t - beats[i - 1]! : 0), 0))} ms`],
         ];
         figures.current.replaceChildren(...rows.flatMap(([name, value]) => ([['dt', name], ['dd', value]] as const).map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
@@ -867,7 +869,7 @@ export function CameraTrial() {
                 <span className="helpTipPara">Click the view to look round with the mouse; Esc gives it back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</span>
                 <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
                 <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
-                <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, as far, as late and as muffled as the land between makes it, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: its wind, life and weather, what is on the ground fading as you rise.</span>
+                <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: its wind, life and weather, what is on the ground fading as you rise, and his steps and breath from where he is.</span>
                 <span className="helpTipPara">At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</span>
               </HelpTip>
             </h1>

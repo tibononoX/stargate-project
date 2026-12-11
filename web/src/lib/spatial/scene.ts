@@ -11,7 +11,7 @@
 // The context's own listener is never moved (browsers differ on it): every way is placed in the ear's frame here.
 import type { Renderer } from '../ambience/renderer.ts';
 import { bufferOf } from '../ambience/kit.ts';
-import { GROUND_DIP, GROUND_Q, direct, type At, type Ear, type Heights, type Medium, type Towards, type Way } from './paths.ts';
+import { AS_THE_GATE, GROUND_DIP, GROUND_Q, direct, type At, type Ear, type Heard, type Heights, type Medium, type Towards, type Way } from './paths.ts';
 import { echoesOf, lateOf, reverberant, surroundings, type Answer } from './land.ts';
 
 /** What the ear hears from now: where it is, the land, the air there (its medium, its level and highs: air.ts `airAt`), how soft the ground is (0 rock to 1 grass, snow). */
@@ -103,7 +103,8 @@ export class Emitter {
   private readonly direct: Tap;
   private readonly echoes: Tap[];
   private readonly late: GainNode;
-  constructor(ctx: BaseAudioContext, to: AudioNode, late: AudioNode) {
+  /** How its recording is heard (paths.ts `Heard`): as it is from so far. */
+  constructor(ctx: BaseAudioContext, to: AudioNode, late: AudioNode, private readonly heardAs: Heard = AS_THE_GATE) {
     this.input = new GainNode(ctx);
     this.direct = new Tap(ctx, to, true);
     this.echoes = Array.from({ length: ECHOES }, () => new Tap(ctx, to, false));
@@ -114,8 +115,8 @@ export class Emitter {
   }
 
   hear(h: Hearing, answers: readonly Answer[], send: number, at: number, nyquist: number) {
-    const d = direct(this.at, h.ear, h.ground, h.medium, h.soft);
-    const e = echoesOf(this.at, h.ear, answers, h.medium, ECHOES, h.ground);
+    const d = direct(this.at, h.ear, h.ground, h.medium, h.soft, this.heardAs);
+    const e = echoesOf(this.at, h.ear, answers, h.medium, ECHOES, h.ground, this.heardAs);
     this.heard = { direct: d, echoes: e };
     this.direct.set(d, at, nyquist);
     this.echoes.forEach((t, i) => t.set(e[i] ?? null, at, nyquist));
@@ -161,9 +162,9 @@ export class SpatialScene {
     });
   }
 
-  /** A new sound in the scene, played into its `input`. */
-  emitter(): Emitter {
-    const e = new Emitter(this.ctx, this.air, this.lateStart);
+  /** A new sound in the scene, played into its `input`, its recording heard as it is from `heard.reference` m (the gate's by default). */
+  emitter(heard: Heard = AS_THE_GATE): Emitter {
+    const e = new Emitter(this.ctx, this.air, this.lateStart, heard);
     this.emitters.add(e);
     return e;
   }

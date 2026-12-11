@@ -81,10 +81,30 @@ page's output recorded, at the gate (11 m, on hard salt):
   flaws mended here.
 - **Left as is**: the gate's recordings' own tails (the show's, 8 to 20 dB under their body, 0.6 to 5 s), the same in the 2D game.
 
+## The DHD and the steps placed (2026-12-11)
+
+The owner: "continue implementing audio features, footsteps and DHD".
+
+- **What a recording is heard as** (paths.ts `Heard`): each sound's level is given at a distance, no louder within another: the gate's
+  recordings as the 2D game's ear has them, 9 m (`AS_THE_GATE`); what one does and touches (the DHD's keys, one's own steps) as from where a
+  third-person camera usually is, 6 m, up to twice as loud nearer (`AS_AT_HAND`, 3 m): the 2D game's mix kept where the player mostly is.
+- **The DHD** (audio.ts `dhdBus`): its recordings (dhd/) on a bus of their own, into the gate's in the 2D game as before; in 3D through a path of
+  their own through the place (the gate's air, its level, its echo as `diffuseIn3d` has it) into a sound at the DHD's panel (hearing.ts:
+  `DHD_AT`, 1.1 m over its foot). Measured: at the start, 6.2 m off on the left at -0.2 dB; a key's press reaches it, none of it the gate's.
+- **The steps** (hearing.ts `tellSteps`): Play in 3D's walk (anim/body.ts, the 2D game's) tells what he did as the 2D game does (cues.ts: a
+  foot coming down, its ball, a push off, cloth, gear, a breath), on the planet's own ground (surfaces.ts, its biome's look; no weather's water
+  or snow under him in 3D yet); the soundscape makes them as ever (foley.ts) but sends them through the air into a sound where he is (engine.ts
+  `placeFoley`; foley.ts `whereOf` placed: no side, distance or echo of its own, the world's), half a metre over his feet. What reaches him
+  through his own body (`BODY`, without air) stays as it was. Measured: 17 cues in 2.5 s of walking, heard 6.7 m off at -0.9 dB. They are part of
+  "The planet's sound": off with it.
+- Not checked: by ear; the DHD's routing by key has no test of its own (the manager's `hear3d` needs the browser's audio nodes: measured
+  in the browser instead).
+
 ## Next, to build on it
 
-- Every sound of the place in the scene: the DHD and the keyboard where they stand, the characters' steps where they are (now heard from the
-  2D game's ear), each thunder from where its bolt struck, its roll off the slopes that answer; a waterfall, the surf, a geyser where they are.
+- Every other sound of the place in the scene: the SGC's keyboard where it stands, other players' steps where they are, each thunder from where
+  its bolt struck, its roll off the slopes that answer; a waterfall, the surf, a geyser where they are; the weather's water and snow under his
+  feet in 3D.
 - The soundscape's beds from where they are: the wind round the ear, the sea from its side, the woods from theirs (ambisonic beds turned with
   the head, as Resonance Audio's).
 - The land's answers to the thunder taken again as the ear moves (now kept from where the place was first heard).

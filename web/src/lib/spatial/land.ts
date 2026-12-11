@@ -5,7 +5,7 @@
 // ranges it draws (ambience/world.ts `landOf`) comes here from the land itself. Pure.
 import { airCutoff } from '../ambience/thunder.ts';
 import type { Land } from '../ambience/world.ts';
-import { NEAREST, REFERENCE, blocking, screened, towards, type At, type Ear, type Heights, type Medium, type Way } from './paths.ts';
+import { AS_THE_GATE, NEAREST, REFERENCE, blocking, screened, towards, type At, type Ear, type Heard, type Heights, type Medium, type Way } from './paths.ts';
 
 /** A slope that answers: which way from the ear (radians, as the ear's yaw), how far to its face (m), how much it sends back (0 to 1), where on it. */
 export type Answer = { bearing: number; distance: number; strength: number; at: At };
@@ -83,7 +83,7 @@ const onTheFace = (ground: Heights, at: At): At => ({ x: at.x, y: ground(at.x, a
  * A source's early echoes off the slopes round the ear: its way to each and on to the ear, the strongest `most`; a ridge across either leg of it
  * muffles it as it does the straight way (`screened`): a gate behind a hill is not heard louder off the slopes that cannot see it.
  */
-export function echoesOf(from: At, ear: Ear, answers: readonly Answer[], air: Medium, most: number, ground?: Heights): Way[] {
+export function echoesOf(from: At, ear: Ear, answers: readonly Answer[], air: Medium, most: number, ground?: Heights, heard: Heard = AS_THE_GATE): Way[] {
   return answers
     .map((a) => {
       const way = Math.hypot(a.at.x - from.x, a.at.y - from.y, a.at.z - from.z) + Math.hypot(a.at.x - ear.x, a.at.y - ear.y, a.at.z - ear.z);
@@ -91,7 +91,7 @@ export function echoesOf(from: At, ear: Ear, answers: readonly Answer[], air: Me
       const screen = screened(ground ? Math.max(blocking(from, face, ground, 12), blocking(face, ear, ground, 12)) - ON_THE_FACE : 0);
       return {
         delay: way / Math.max(1, air.speed),
-        gain: SENDS_BACK * a.strength * (REFERENCE / Math.max(NEAREST, way)) * 10 ** (-screen.loss / 20),
+        gain: SENDS_BACK * a.strength * (heard.reference / Math.max(heard.nearest, way)) * 10 ** (-screen.loss / 20),
         cutoff: Math.min(6000, airCutoff((way / 1000) * air.absorb), screen.cutoff),
         towards: towards(ear, a.at),
       };

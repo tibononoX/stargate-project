@@ -25,6 +25,14 @@ export type Way = { delay: number; gain: number; cutoff: number; towards: Toward
 export const REFERENCE = 9;
 /** Within this the source is no point (m): no louder nearer. */
 export const NEAREST = 2;
+/** How a sound's recording is heard: as it is from `reference` m, no louder within `nearest` m. */
+export type Heard = { reference: number; nearest: number };
+export const AS_THE_GATE: Heard = { reference: REFERENCE, nearest: NEAREST };
+/**
+ * What one does and touches (the DHD's keys, one's own steps): their recordings, and the 2D game's mix of them, heard as they are from where a
+ * third-person camera usually is (tuner/camera/rig.ts `RIG_DEFAULTS.far`, 6 m), louder nearer, up to twice as loud (`nearest` 3 m).
+ */
+export const AS_AT_HAND: Heard = { reference: 6, nearest: 3 };
 
 export function towards(ear: Ear, at: At): Towards {
   const [dx, dy, dz] = [at.x - ear.x, at.y - ear.y, at.z - ear.z];
@@ -54,7 +62,7 @@ export function screened(over: number): { loss: number; cutoff: number } {
 }
 
 /** The straight way from a source to the ear, over the land between (`soft`: how soft the ground is, 0 rock to 1 grass or snow). */
-export function direct(from: At, ear: Ear, ground: Heights, air: Medium, soft = 0): Way & { distance: number; over: number } {
+export function direct(from: At, ear: Ear, ground: Heights, air: Medium, soft = 0, heard: Heard = AS_THE_GATE): Way & { distance: number; over: number } {
   const distance = Math.hypot(from.x - ear.x, from.y - ear.y, from.z - ear.z);
   const over = blocking(from, ear, ground);
   const screen = screened(over);
@@ -62,7 +70,7 @@ export function direct(from: At, ear: Ear, ground: Heights, air: Medium, soft = 
     distance,
     over,
     delay: distance / Math.max(1, air.speed),
-    gain: (REFERENCE / Math.max(NEAREST, distance)) * 10 ** (-screen.loss / 20),
+    gain: (heard.reference / Math.max(heard.nearest, distance)) * 10 ** (-screen.loss / 20),
     cutoff: Math.min(20000, airCutoff((distance / 1000) * air.absorb), screen.cutoff),
     towards: towards(ear, from),
     ground: groundOf(from, ear, ground, soft),

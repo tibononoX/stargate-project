@@ -93,6 +93,18 @@ describe("a cue's sounds", () => {
     for (const db of Object.values(GROUND_DB)) expect(Math.abs(db)).toBeLessThanOrEqual(8);
   });
 
+  it('are, in a 3D world, as loud and as bright as where they are made: the world places them (spatial/scene.ts)', () => {
+    // Off to the side, far down the 2D game's view: there fainter, to one side, duller, more of its echo; placed, none of that.
+    const far = cue({ x: 6, z: -20 });
+    const [flat] = [foleyOf(far, PLAIN, MOMENT, null)[0]!];
+    const [placed] = [foleyOf(far, PLAIN, MOMENT, null, true)[0]!];
+    expect(placed.level).toBeGreaterThan(flat.level);
+    expect(placed.pan).toBe(0);
+    expect(placed.echo).toBe(0);
+    expect(placed.cutoff).toBeGreaterThanOrEqual(flat.cutoff);
+    expect(whereOf(far, null, PLAIN, true)).toMatchObject({ pan: 0, gain: 1, echo: 0 });
+  });
+
   it("are the same on every page for the same number, another take for another's", () => {
     expect(foleyOf(cue(), PLAIN, MOMENT, null)).toEqual(foleyOf(cue(), PLAIN, MOMENT, null));
     const takes = new Set(Array.from({ length: 60 }, (_, n) => foleyOf(cue({ n: n * 7919 }), PLAIN, MOMENT, null)[0]!.take));

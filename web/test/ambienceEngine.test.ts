@@ -1197,6 +1197,25 @@ describe("the characters' sounds (foley.ts)", () => {
     for (const node of s.ctx.nodes.slice(before)) expect(node.disconnected, node.kind).toBe(true);
   });
 
+  it("go out in a 3D world through the sound placed where he is, and as the 2D game has them once out of it", () => {
+    const s = setup(strips());
+    s.engine.setPlace(still(s));
+    const placed = s.ctx.createGain();
+    s.engine.placeFoley(placed as unknown as AudioNode);
+    s.engine.cue(step());
+    const source = s.ctx.sources.at(-1)!;
+    expect(reaches(source, placed)).toBe(true);
+    // Nothing of it out through the soundscape: its echo send is there, at nothing (placed pieces have none: foley.test.ts).
+    const heard = (n: FakeNode, to: FakeNode): boolean => n === to || [...n.outputs].some((next) => !((next as { gain?: FakeParam }).gain?.value === 0) && heard(next, to));
+    expect(heard(source, s.out)).toBe(false);
+    // Out of it: the next one heard through the soundscape again, none into the 3D world's.
+    s.engine.placeFoley(null);
+    s.engine.cue(step({ n: 6 }));
+    const next = s.ctx.sources.at(-1)!;
+    expect(reaches(next, s.out)).toBe(true);
+    expect(reaches(next, placed)).toBe(false);
+  });
+
   it("are the player's own first: the others capped, the quietest giving way", () => {
     const s = setup(strips());
     s.engine.setPlace(still(s));

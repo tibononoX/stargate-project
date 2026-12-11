@@ -90,8 +90,10 @@ export type Where = { pan: number; gain: number; echo: number; cutoff: number; o
  * The player's own character is near the ear wherever it walks, a little fainter at the gate's foot; another's as far as
  * he is from it (`me`: where it was last; else from the viewer), his echo as loud wherever he is.
  */
-export function whereOf(cue: Pick<CharacterCue, 'who' | 'x' | 'y' | 'z' | 'behind'>, me: { x: number; y: number; z: number } | null, world: SoundWorld): Where {
+export function whereOf(cue: Pick<CharacterCue, 'who' | 'x' | 'y' | 'z' | 'behind'>, me: { x: number; y: number; z: number } | null, world: SoundWorld, placed = false): Where {
   const own = cue.who === '';
+  // In a 3D world the sound is placed where he is (spatial/scene.ts): its distance, side, air and echoes are the world's.
+  if (placed) return { pan: 0, gain: 1, echo: 0, cutoff: 16000, own, distance: 0 };
   const deep = Math.max(1.5, VIEW.distance - cue.z);
   const side = clamp(Math.atan2(cue.x, deep) / (Math.PI / 3), -0.9, 0.9);
   // (Under water a sound comes from nowhere: it reaches both ears at once.)
@@ -138,8 +140,8 @@ const FAINT: Partial<Record<CharacterCue['kind'], number>> = { push: 3, scuff: 8
 const ONE_STEP = 6;
 
 /** A cue's sounds. */
-export function foleyOf(cue: CharacterCue, world: SoundWorld, moment: FoleyMoment, me: { x: number; y: number; z: number } | null): FoleyPiece[] {
-  const where = whereOf(cue, me, world);
+export function foleyOf(cue: CharacterCue, world: SoundWorld, moment: FoleyMoment, me: { x: number; y: number; z: number } | null, placed = false): FoleyPiece[] {
+  const where = whereOf(cue, me, world, placed);
   if (!where.own) {
     if (where.distance > (FAINT[cue.kind] ?? Infinity) || (cue.kind === 'step' && cue.part === 'ball' && cue.force < 0.45 && where.distance > ONE_STEP)) return [];
     if (world.air.level <= 0) return [];
