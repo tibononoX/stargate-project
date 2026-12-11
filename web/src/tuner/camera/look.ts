@@ -5,6 +5,7 @@
 // processor works out in doubles each beat (`lookCells`, the uniforms u_lookCell and u_lookIn), each place's step from it in small numbers. Pure.
 import { noise3, TURN_MATRICES, type V3 } from './globeMap.ts';
 import { SPREAD } from './relief.ts';
+import { SALTS } from './salts.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
@@ -39,6 +40,10 @@ export const LOOKS = {
   country: [26000, 97],
   country2: [7300, 98],
   gust: [9, 36],
+  // Its covers' choosing field (cover.ts; docs/LAND_UP_CLOSE_PLAN.md phase 3): three sizes, each its own lattice.
+  choice: [3000, SALTS.choice],
+  choice2: [800, SALTS.choice],
+  choice3: [190, SALTS.choice],
 } as const;
 export type Look = keyof typeof LOOKS;
 const NAMES = Object.keys(LOOKS) as Look[];

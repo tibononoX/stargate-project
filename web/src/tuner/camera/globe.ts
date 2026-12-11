@@ -10,9 +10,9 @@ import { levelOf } from './terrain.ts';
 import { DETAIL_DEFAULTS } from './detail.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
-import { climates, farHeight, gateNear, heightAt, here, ownAt, planetLand, points } from './land.ts';
+import { climates, FINE_AT_GATE, farHeight, gateNear, heightAt, here, ownAt, ownRise, planetLand, points } from './land.ts';
 import { lookPoint } from './look.ts';
-import { OWN_AT, pointOf } from './relief.ts';
+import { floored, OWN_AT, pointOf, ringOf, shapeFrom } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
 import { BODY, SEED, SEEDED, placeWorld } from './planet.ts';
 
@@ -141,9 +141,9 @@ export const homeAt = (off: number) => 1 - smooth(HOME[0], HOME[1], off);
  * detail round where one is (`lod`: lod.ts). Made in a worker (`planetReady`), or here the first time it is asked for. Its world (planet.ts ENV)
  * becomes its gate's place's.
  */
-export type Planet = { map: GlobeMap; place: Placed; turn: number[]; sea: number; axis: V3; ridges: number; here: [number, number, number, number]; lod: Lod };
+export type Planet = { map: GlobeMap; place: Placed; turn: number[]; sea: number; axis: V3; ridges: number; here: number[]; lod: Lod };
 /** The gate's own climate before the planet says (`Planet.here`): a 2D forest's. */
-export const HERE: [number, number, number, number] = [20, 1.2, 0.0065, 0.54];
+export const HERE: number[] = [20, 1.2, 0.0065, 0.54, 10, 0.14, 0.06];
 let made: Planet | null = null;
 function planetFrom(map: GlobeMap, place: Placed, levels = true): Planet {
   const turn = toMap(place, place.latitude);
@@ -217,25 +217,40 @@ function settle(p: Planet) {
   const m = mapHere(UP);
   const [belts, rugged] = [m[3]! * p.ridges, ruggedAt(UP, m[0]!)];
   // Its sea under the gate's ground: the gate stands where its land is, as it is drawn there (its map, its rolling land, its own hills), nothing made for it.
-  const ground = m[0]! + midAt(UP) + ownAt(OWN_AT, belts, rugged);
+  const ground = m[0]! + midAt(UP) + floored(ownAt(OWN_AT, belts, rugged, false), shapeAt(UP, m[0]!, (w) => mapHere(w)[0]!)[0], ownRise()) + FINE_AT_GATE;
   p.sea = -ground;
   // Its own climate: its map's there, as cool as its ground stands over the map's height; its summer by its seasons' swing there, its dry edge by its
   // warmth and its rain's season (climate.ts).
   p.here = climateAt(p, UP, 0);
-  const lapse = p.here[2];
-  Object.assign(points, { at: (x: number, z: number) => lookPoint(wayTo(x, z), RADIUS), chart: flatAt, radius: RADIUS });
+  const lapse = p.here[2]!;
+  Object.assign(points, {
+    at: (x: number, z: number) => lookPoint(wayTo(x, z), RADIUS),
+    chart: flatAt,
+    radius: RADIUS,
+    // (The map's pole, the gate's frame: its north there along the chart's axes, as the far land has it, glTrial.ts sunnyOf.)
+    north: (x: number, z: number): [[number, number], number] => {
+      const d = wayTo(x, z);
+      const pole: V3 = [p.turn[1]!, p.turn[4]!, p.turn[7]!];
+      const lat = dot(pole, d);
+      const t: V3 = [pole[0] - d[0] * lat, pole[1] - d[1] * lat, pole[2] - d[2] * lat];
+      const [right, , back] = frameAt(d);
+      const [nx, nz] = [dot(t, right!), dot(t, back!)];
+      const n = Math.hypot(nx, nz) || 1;
+      return [[nx / n, nz / n], lat];
+    },
+  });
   climates.at = (x, z, y) => {
     const c = climateAt(p, wayTo(x, z), y);
-    return { summer: c[0], rain: c[1], lapse: c[2], edge: c[3] };
+    return { summer: c[0]!, rain: c[1]!, lapse: c[2]!, edge: c[3]!, half: c[4]!, term: c[5]!, driest: c[6]! };
   };
   planetLand(
     (x, z) => {
       const d = wayTo(x, z);
       const m = mapHere(d);
-      return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d) };
+      return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape: shapeAt(d, m[0]!, (w) => mapHere(w)[0]!) };
     },
     p.sea,
-    { summer: p.here[0], rain: p.here[1], lapse, edge: p.here[3] },
+    { summer: p.here[0]!, rain: p.here[1]!, lapse, edge: p.here[3]!, half: p.here[4]!, term: p.here[5]!, driest: p.here[6]! },
     {
       toMap: (x, z) => onMap(p.turn, wayTo(x, z)),
       // (Its finest level, read as the planet terrain's finest pieces read it: terrain.ts mapCellOf, lod.ts whole.)
@@ -245,8 +260,19 @@ function settle(p: Planet) {
         const size = levelSize(LEVELS);
         const finest = levelOf(LEAF, p.lod.levels ? LEVELS : 0);
         const m = p.lod.whole(face, s * size - 0.5, t * size - 0.5, finest, a);
+        // (Whole only if it and all its ring were read at the finest level: each read says its own level.)
+        let whole = p.lod.wholeLevel >= finest;
         const d = offMap(p.turn, q);
-        return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), whole: p.lod.wholeLevel >= finest };
+        // (Its map round it read as its own: the finest level, whole.)
+        const ring = (w: V3) => {
+          const b = aside(onMap(p.turn, w), p.map.radiusKm);
+          const [f_, s_, t_] = wayFace(b);
+          const v = p.lod.whole(f_, s_ * size - 0.5, t_ * size - 0.5, finest, b)[0]!;
+          whole &&= p.lod.wholeLevel >= finest;
+          return v;
+        };
+        const shape = shapeAt(d, m[0]!, ring);
+        return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole };
       },
       version: () => p.lod.version,
     },
@@ -280,7 +306,7 @@ export function recentre(to: { x: number; z: number } | 'gate'): { carry: (x: nu
   // (What grows round one by its own climate there: docs/PLANET_TERRAIN_PLAN.md phase 6.)
   if (made) {
     made.here = climateAt(made, origin.at, origin.atGate ? 0 : heightAt(0, 0));
-    Object.assign(here, { summer: made.here[0], rain: made.here[1], lapse: made.here[2], edge: made.here[3] });
+    Object.assign(here, { summer: made.here[0], rain: made.here[1], lapse: made.here[2], edge: made.here[3], half: made.here[4], term: made.here[5], driest: made.here[6] });
   }
   return {
     by,
@@ -305,8 +331,10 @@ function climateAt(p: Planet, d: V3, y: number): Planet['here'] {
   const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, d), p.map.radiusKm));
   // (Its ground over its sea, m; as cool as it stands over the map's height there.)
   const warm = m[1]! - lapse * (y - p.sea - m[0]!);
-  return [warm + k[0]! + lapse * y, m[2]!, lapse, edgeOf(warm, k[1]!)];
+  return [warm + k[0]! + lapse * y, m[2]!, lapse, edgeOf(warm, k[1]!), k[0]!, k[1]!, k[2]!];
 }
+/** Where the way d (the gate's frame) lies among its map's land round it (relief.ts shapeFrom), its map's height there h, read round it by `read`. */
+const shapeAt = (d: V3, h: number, read: (w: V3) => number) => shapeFrom(h, ringOf(d, RADIUS).map(read));
 /** How far the way d (the gate's frame) is from the gate, m on the planet. */
 export const gateOff = (d: V3) => RADIUS * Math.atan2(Math.hypot(d[0], d[2]), d[1]);
 /** The planet, if it has been worked out already (the event horizon's tool never needs it). */
@@ -327,3 +355,14 @@ export function mapHere(d: V3): Float32Array {
 export function globeHeight(x: number, z: number): number {
   return Math.max(planet().sea, farHeight(x, z));
 }
+
+const DEG = Math.PI / 180;
+/** The map's way at a latitude and longitude, degrees (its pole is its y, globeMap.ts viewAt): docs/LAND_UP_CLOSE_PLAN.md phase 0, `?at=`. */
+export const mapWayOf = (latitude: number, longitude: number): V3 => [Math.cos(latitude * DEG) * Math.cos(longitude * DEG), Math.sin(latitude * DEG), Math.cos(latitude * DEG) * Math.sin(longitude * DEG)];
+/** And back: a place of the flat land's latitude and longitude, degrees. */
+export function latLonAt(x: number, z: number): { latitude: number; longitude: number } {
+  const q = onMap(planet().turn, wayTo(x, z));
+  return { latitude: Math.asin(Math.max(-1, Math.min(1, q[1]))) / DEG, longitude: Math.atan2(q[2], q[0]) / DEG };
+}
+/** Where a latitude and longitude is on the chart as it is now. */
+export const chartOfLatLon = (latitude: number, longitude: number) => flatAt(offMap(planet().turn, mapWayOf(latitude, longitude)));

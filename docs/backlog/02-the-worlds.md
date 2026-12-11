@@ -48,8 +48,8 @@ Waits on: the owner ("Gate's world only, other planets will come later", 2026-12
 Play in 3D walks and lands anywhere on the planet since phase 6, the chart moving with one (globe.ts recentre). Left for later, each small:
 - The gate seen from afar once the chart has moved (past 3 km from it): not drawn there (a few pixels across), nor its light on the land at night;
   drawing it through its place and turn on the moved chart (gateWorld.ts, whose programs the game shares). Waits on: the owner.
-- Each world's own biomes' look far from the gate: what grows goes by the climate where one is, but its colours stay the gate's country's (its
-  grass, leaves, rock, soil: world.ts COLORS); a biome's palette by where one is (placedEnvironment of that place). Waits on: the owner (its look).
+- Each world's own biomes' look far from the gate: the land's own colours are now its covers' (docs/LAND_UP_CLOSE_PLAN.md phase 3, 2026-12-11);
+  what still is the gate's country's: the grass's blades, the trees' leaves, the rocks and the litter (world.ts COLORS). Waits on: the owner (its look).
 - Swimming: the shore is a wall past 0.4 m of water (CameraTrial.tsx WADES); lakes are only painted on the land, walked across. Waits on: the owner.
 - The finest litter (leaves and grit under a quarter of a metre, glTrial.ts strewn) is still laid by the chart: strewn anew each time it moves (every
   1.5 km away from the gate). The grass is keyed by how far the chart has moved (turf.ts unrolled): the same all along one's way, not for whoever
@@ -68,3 +68,23 @@ it is: whether it should follow the real bodies too is the owner's. Waits on: th
 Phase 8 timed it on the owner's card (an RTX 4060 Ti) only: this computer has no other. Its presets (Graphics, Low to Ultra) are set for a weak one
 by estimate; Low's numbers and the patches made a beat (each some three times its maker's work since its slopes, phase 7) checked on one, an
 integrated graphics chip or an old card, with the trial's debug figures (Terrain, Frames). Waits on: the owner (a weak card to try it on).
+
+### Play in 3D's land up close: mountains, and where biomes meet (docs/LAND_UP_CLOSE_PLAN.md, 2026-12-11)
+The terrain rules' sections 3.12 (mountains at the human scale) and 5.4 (where biomes meet, on the ground and from the air) as phased work on Play
+in 3D's land: the measures and the shots first; relief that follows its valleys at its material's angle; one ground a spot, its tones in every
+season, biomes meeting by suitability and the land's shape; trees that thin, shrink and gather; snow, scree and avalanche paths; ice's forms;
+rock's grain. Phases 0 to 5 built in part on 2026-12-11 (what each left: its "Done", parts 04 and 06). Waits on: the owner (phase 6's OK).
+Left out of it, for later (its part 05): krummholz, until the trees' style; the dry lands' gaps and labyrinths; waterfalls from hanging valleys
+and at knickpoints; morning fog in frost hollows; clouds caught on ranges' windward sides and on wet slopes; volcanoes up close; the terrain
+rules' finer looks (heath, rainforest, reg, badlands) until their step 4 names them. Waits on: the plan's phases, then the owner.
+
+### Clouds in Play in 3D (taken out by the owner, 2026-12-11)
+The 2D game's clouds drawn into the 3D sky, the deck seen from above, and their shadows were taken out of Play in 3D (docs/land-up-close-plan/
+09-each-pixel-once-built.md): "we don't need them right now". To come back as 3D clouds of their own, drawn with the planet's real sky (docs/
+REAL_SKY_PLAN.md), never the 2D game's pictures. Waits on: the owner.
+
+### Each land pixel shaded once under 3 km too (docs/land-up-close-plan/08-each-pixel-once.md phase 4, 2026-12-11)
+From 3 km up the land is coloured once a pixel (built, part 09). Under it, where trees, grass and the gate stand on it, the land is drawn as
+before: 4 to 5 ms there at 1920 by 1080. Step 1 could go there, what stands on the land drawn into A's depth first; step 2 can't (B would read
+the sun's maps: 17 samplers). And part 08's phase 0, the bench that would settle part 07's swinging numbers, skipped by the owner.
+Waits on: the owner (only if frames under 3 km are found over 16.7 ms).

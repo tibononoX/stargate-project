@@ -3,7 +3,7 @@
 import { seededRandom } from '@stargate/shared';
 import type { Plane } from './cull.ts';
 import { carried, flatAt, frameAt, globeHeight, horizonAt, planet, wayTo, type V3 } from './globe.ts';
-import { climates, heightAt, limits, noiseAt, points, wood, woodyAt } from './land.ts';
+import { climates, heightAt, limits, noiseAt, points, TREE, wood, woodedAt } from './land.ts';
 import { middleOf } from './cells.ts';
 import { cubeSeed, spotIn, type Cube } from './cells.ts';
 
@@ -120,12 +120,12 @@ export function treesOf(tx: number, tz: number): Float32Array {
     const [x, z] = [(tx + random()) * TILE, (tz + random()) * TILE];
     const size = random();
     if (random() > wood(x, z) * 0.95) continue;
-    const fir = noiseAt(x, z, 60, 7) > 0.48;
     const y = heightAt(x, z);
-    // (None where its climate grows none: as the near land has them, land.ts woodyAt.)
-    if (y < limits.sea + 1 || random() > woodyAt(y)) continue;
+    // (None where its cover is no woods: as the near land has them, land.ts woodedAt; their kind their cover's, their size how far within it.)
+    if (y < limits.sea + 1 || random() > woodedAt(x, z, y)) continue;
+    const fir = TREE.firs === 1 || (TREE.firs === -1 && noiseAt(x, z, 60, 7) > 0.48);
     // (A fir's turn 100 more: the forest's trees tell them so, forest.ts farPlantedOf.)
-    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
+    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size) * TREE.size, random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
   }
   return new Float32Array(out);
 }
@@ -143,10 +143,10 @@ export function treesIn(c: Cube): Float32Array {
     if (!d) continue;
     const { x, z } = points.chart(d);
     if (random() > wood(x, z) * 0.95) continue;
-    const fir = noiseAt(x, z, 60, 7) > 0.48;
     const y = heightAt(x, z);
-    if (y < limits.sea + 1 || random() > woodyAt(y, climate)) continue;
-    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size), random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
+    if (y < limits.sea + 1 || random() > woodedAt(x, z, y, climate)) continue;
+    const fir = TREE.firs === 1 || (TREE.firs === -1 && noiseAt(x, z, 60, 7) > 0.48);
+    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size) * TREE.size, random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
   }
   return new Float32Array(out);
 }

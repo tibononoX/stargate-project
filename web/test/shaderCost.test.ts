@@ -4,9 +4,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const lib = new URL('../src/lib/', import.meta.url);
-const sources = readdirSync(lib)
-  .filter((f) => /^gl\w+\.ts$/.test(f))
-  .map((file) => ({ file, text: readFileSync(new URL(file, lib), 'utf8').replace(/\r\n/g, '\n') }));
+/** Play in 3D's own shaders too (docs/LAND_UP_CLOSE_PLAN.md phase 0): its GLSL files and its programs. */
+const camera = new URL('../src/tuner/camera/', import.meta.url);
+const read = (dir: URL, name: RegExp, as = '') =>
+  readdirSync(dir)
+    .filter((f) => name.test(f))
+    .map((file) => ({ file: `${as}${file}`, text: readFileSync(new URL(file, dir), 'utf8').replace(/\r\n/g, '\n') }));
+const sources = [...read(lib, /^gl\w+\.ts$/), ...read(camera, /^(gl\w+|\w+Glsl)\.ts$/, 'camera/')];
 
 /** Every GLSL loop: what its counter stops at, and what it holds. */
 const loops = sources.flatMap(({ file, text }) =>
@@ -41,7 +45,8 @@ describe("the shaders' loops", () => {
   });
 
   it('count to u_zero as 0: nothing ever sets it', () => {
-    for (const { file, text } of sources) expect(text, file).not.toMatch(/\bu\.u_zero\b|['"`]u_zero['"`]/);
+    // (But the tiles' maker, which gives it its 0 itself: a worker's program has no one else to, tileLists.test.ts.)
+    for (const { file, text } of sources.filter((s) => s.file !== 'camera/glTiles.ts')) expect(text, file).not.toMatch(/\bu\.u_zero\b|['"`]u_zero['"`]/);
   });
 });
 

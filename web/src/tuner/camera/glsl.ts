@@ -48,10 +48,9 @@ export const LAND_SHADOW_GLSL = landShadow('LAND_SHADOW_GLSL_', 'uniform highp s
  */
 export const LAND_SHADOW_VS_GLSL = landShadow('LAND_SHADOW_VS_GLSL_', 'uniform highp sampler2D u_landDepth;', (at) => `step(q.z - 0.0002, textureLod(u_landDepth, ${at}, 0.0).r)`);
 
-/** The air before a place, the sun's glare in it, the clouds' shadow there (`u_clouds`: how much of the sky they cover, how far the wind has taken them, m). After TURF_GLSL. */
+/** The air before a place, the sun's glare in it (no clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11). After TURF_GLSL. */
 export const ROUND_GLSL = `
 uniform vec3 u_sunTo;
-uniform vec3 u_clouds;
 ${SKY_GLSL}
 // The planet's air between the eye and a place (docs/REAL_SKY_PLAN.md phases 3 and 4; glSky360.ts setSky): its gas (its ozone with it), its dust and its haze,
 // each thinning out by its own scale height (m), what each takes of the light a metre at the gate's ground, the eye's height over it (m).
@@ -73,15 +72,7 @@ vec4 airAt(vec3 at, vec3 way, float off, float mist) {
   float lost = 1.0 - dot(through, vec3(0.2126, 0.7152, 0.0722)) * exp(-max(0.0, off - 220.0) * low / 4200.0);
   return vec4(behind, min(0.985, lost));
 }
-vec3 shineAt(vec3 way, float off) { return asSeen(glareAt(vec3(way.x, way.y, -way.z)) * (0.35 + 0.65 * (1.0 - exp(-off / 260.0)))); }
-// (q: the planet's point there, a step from the eye's: look.ts.)
-float cloudsAt(vec3 q, vec3 at) {
-  if (u_clouds.x <= 0.02) return 1.0;
-  vec2 by = u_sunTo.xz / max(u_sunTo.y, 0.15) * max(0.0, 900.0 - at.y) - u_clouds.yz;
-  vec3 up = q + u_eyeAxes * vec3(by.x, 0.0, by.y);
-  float cloud = ${look('clouds', 'up')} * 0.65 + ${look('clouds2', 'up')} * 0.35;
-  return 1.0 - 0.72 * smoothstep(-0.07, 0.07, cloud - 0.78 + 0.5 * u_clouds.x);
-}`;
+vec3 shineAt(vec3 way, float off) { return asSeen(glareAt(vec3(way.x, way.y, -way.z)) * (0.35 + 0.65 * (1.0 - exp(-off / 260.0)))); }`;
 
 /** The same at a corner, for all that is small enough: they hardly change over it. */
 export const CORNER_GLSL = `
@@ -93,7 +84,7 @@ void round_(vec3 at) {
   float off = length(way);
   way /= max(off, 0.001);
   v_air = airAt(at, way, off, 1.0);
-  v_shine = vec4(shineAt(way, off), cloudsAt(qAt(at.xz), at) * landOpen(at - u_eyeAt, vec3(0.0, 1.0, 0.0)));
+  v_shine = vec4(shineAt(way, off), landOpen(at - u_eyeAt, vec3(0.0, 1.0, 0.0)));
 }`;
 
 /** The gate's lights at a place facing `n` (`u_gate` 0: it is dark, nothing is worked out). */

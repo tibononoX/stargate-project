@@ -42,6 +42,8 @@ export class CameraHand {
   private turns = 0;
   private drag = { x: 0, y: 0 };
   private el: HTMLElement;
+  /** Nothing taken from the player while it is set: the view is still being prepared (CameraTrial.tsx, the owner's request, 2026-12-11). */
+  locked = false;
 
   constructor(el: HTMLElement, view: View = 'middle') {
     this.el = el;
@@ -64,6 +66,7 @@ export class CameraHand {
     this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]!;
   };
   private press = (e: KeyboardEvent) => {
+    if (this.locked) return;
     if (e.ctrlKey || e.metaKey || e.altKey || takesLetters(e.target as HTMLInputElement | null)) return;
     // (A slider keeps its arrows.)
     if (e.code.startsWith('Arrow') && !(e.target instanceof HTMLInputElement)) {
@@ -84,6 +87,7 @@ export class CameraHand {
     this.back = false;
   };
   private hold = (e: PointerEvent) => {
+    if (this.locked) return;
     if (e.button === 1) {
       e.preventDefault();
       this.back = true;
@@ -97,12 +101,14 @@ export class CameraHand {
     if (e.button === 1) this.back = false;
   };
   private slide = (e: PointerEvent) => {
+    if (this.locked) return;
     if (document.pointerLockElement !== this.el && !(e.buttons & 1)) return;
     this.drag.x += e.movementX;
     this.drag.y += e.movementY;
   };
   private wheel = (e: WheelEvent) => {
     e.preventDefault();
+    if (this.locked) return;
     this.turns += Math.sign(e.deltaY);
   };
 
@@ -111,6 +117,11 @@ export class CameraHand {
    * right (1) or left, `level` back to level, `faster` (1) or slower (−1): the triggers.
    */
   read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; zoom: number; roll: number; level: boolean; faster: number } {
+    // (Locked: nothing asked, nothing kept for later; the controllers' buttons left as they were, none taken as pressed when it is let go.)
+    if (this.locked) {
+      [this.turns, this.here, this.level, this.drag] = [0, false, false, { x: 0, y: 0 }];
+      return { keys: false, free: this.free, here: false, wheel: 0, back: false, view: this.view, map: this.map, drag: { x: 0, y: 0 }, way: 0, turn: 0, zoom: 0, roll: 0, level: false, faster: 0 };
+    }
     const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
     const on = (button: number) => pads.some((p) => !!p.buttons[button]?.pressed);
     const pressed = (button: number) => {

@@ -7,8 +7,9 @@ import { KINDS, type Kind } from './things.ts';
 import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { lookAt, spaceNoise } from './look.ts';
+import { choiceAt, coverClimate, coverWeights, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS } from './cover.ts';
 import { cubeSeed, middleOf, spotIn, type Cube } from './cells.ts';
-import { fineOf, flatPoint, hillsOf, massifsOf, OWN_AT, uplandsOf, warpedOf } from './relief.ts';
+import { fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, STEEP_ROCK } from './relief.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
@@ -52,55 +53,71 @@ export const FINE_AT_GATE = fineOf(OWN_AT);
 /** How much of its hills it has, by how mountainous it is: its plains smoother than its uplands. */
 const reliefOf = (belts: number) => 0.45 + 0.55 * smooth(0, 0.6, belts);
 /** The trial's own relief at its point q (relief.ts `pointOf`), as mountainous and as cut as that (`belts`, `rugged`); its finest too, or not (the far land's), m. */
+/** Its relief's slope where it was last read (relief.ts heldRelief), and its parts' slopes²: what holds its finest bumps (`ownFine`). */
+const SLOPE = [0, 0, 0, 0, 0];
 export function ownAt(q: V3, belts: number, rugged: number, fine = true): number {
-  let h = reliefOf(belts) * hillsOf(q) + (fine ? fineOf(q) : 0);
-  if (belts <= 0 && rugged <= 0) return h;
-  const w = warpedOf(q);
-  if (rugged > 0) h += rugged * uplandsOf(w);
-  if (belts > 0) h += belts * massifsOf(w, q);
-  return h;
+  // (Each size held by the slope of the larger ones: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
+  const h = heldRelief(q, belts, rugged, 0, 0, SLOPE);
+  return fine ? h + heldFine(q, 0, SLOPE) : h;
 }
+/** Its finest bumps where `ownAt` was last read, held by the slope of its relief there. */
+export const ownFine = (q: V3) => heldFine(q, 0, SLOPE);
+/** Its sizes under a kilometre's rise where `ownAt` was last read: what a valley's floor smooths (relief.ts floored). */
+export const ownRise = () => SLOPE[4]!;
 
 /** How far round the gate its region is, where its slope is judged, m; and its own ground, within its apron. */
 export const REGION = [100, 300] as const;
 export const OWN = [5, 10, APRON[0]] as const;
-const ringsOf = (radii: readonly number[]) =>
-  radii.map((r) => ({
-    r,
-    parts: Array.from({ length: 16 }, (_, k) => {
-      // (Round the gate's point as its land lies there: flat, its planet's curve no more than millimetres so near.)
-      const q: V3 = [OWN_AT[0] + r * Math.cos((k / 16) * 2 * Math.PI), OWN_AT[1], OWN_AT[2] + r * Math.sin((k / 16) * 2 * Math.PI)];
-      const [w, w0] = [warpedOf(q), warpedOf(OWN_AT)];
-      // (Not its finest bumps: none on its own ground, its apron; local, not its region's slope.)
-      return [hillsOf(q) - hillsOf(OWN_AT), uplandsOf(w) - uplandsOf(w0), massifsOf(w, q) - massifsOf(w0, OWN_AT)];
-    }),
-  }));
-let rings: { r: number; parts: number[][] }[] | null = null;
-let own: { r: number; parts: number[][] }[] | null = null;
-const steepest = (of: { r: number; parts: number[][] }[], belts: number, rugged: number, tilt: number) => {
-  const relief = reliefOf(belts);
-  let most = 0;
-  for (const { r, parts } of of) for (const [h, u, p] of parts) most = Math.max(most, Math.abs(relief * h! + rugged * u! + belts * p!) / r);
+// (Round the gate's point as its land lies there: flat, its planet's curve no more than millimetres so near. Not its finest bumps: none on its own
+// ground, its apron; local, not its region's slope. Its relief held by its own slopes is no sum of its parts by how mountainous and cut it is:
+// worked out for each, kept: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
+const ringsOf = (radii: readonly number[]) => radii.map((r) => ({ r, at: Array.from({ length: 16 }, (_, k) => [OWN_AT[0] + r * Math.cos((k / 16) * 2 * Math.PI), OWN_AT[1], OWN_AT[2] + r * Math.sin((k / 16) * 2 * Math.PI)] as V3) }));
+const rings = ringsOf(REGION);
+const own = ringsOf(OWN);
+/** Its steepest rise over run round the gate (its rings), worked out on a grid of how mountainous and cut its land is (so far apart), each once. */
+const STEPS = 0.05;
+const grids = new Map<string, number>();
+const mostAt = (of: typeof rings, i: number, j: number) => {
+  const key = `${of === own ? 0 : 1} ${i} ${j}`;
+  let most = grids.get(key);
+  if (most === undefined) {
+    const [belts, rugged] = [i * STEPS, j * STEPS];
+    most = 0;
+    const middle = ownAt(OWN_AT, belts, rugged, false);
+    for (const { r, at } of of) for (const q of at) most = Math.max(most, Math.abs(ownAt(q, belts, rugged, false) - middle) / r);
+    grids.set(key, most);
+  }
+  return most;
+};
+/** Between its grid's points. */
+const steepest = (of: typeof rings, belts: number, rugged: number, tilt: number) => {
+  const [x, y] = [Math.max(0, belts) / STEPS, Math.max(0, rugged) / STEPS];
+  const [i, j] = [Math.floor(x), Math.floor(y)];
+  const [u, v] = [x - i, y - j];
+  const most = (mostAt(of, i, j) * (1 - u) + mostAt(of, i + 1, j) * u) * (1 - v) + (mostAt(of, i, j + 1) * (1 - u) + mostAt(of, i + 1, j + 1) * u) * v;
   return (Math.atan(most + tilt) * 180) / Math.PI;
 };
 /** How steep the gate's own ground is (within `APRON[0]` of it, `OWN`), as mountainous and as cut as that, its planet sloping so much: degrees. */
-export const flatAround = (belts: number, rugged: number, tilt = 0) => steepest((own ??= ringsOf(OWN)), belts, rugged, tilt);
+export const flatAround = (belts: number, rugged: number, tilt = 0) => steepest(own, belts, rugged, tilt);
 /**
  * How steep the land round the gate is at the region's scale (`REGION`), as mountainous and as cut as that and its planet sloping so much there (rise
  * over run), degrees: the most, all round, of how far it rises or falls from the gate to so far off, its finest bumps aside. Its own relief is the same
  * round every gate, only more or less of it.
  */
-export const steepAround = (belts: number, rugged: number, tilt = 0) => steepest((rings ??= ringsOf(REGION)), belts, rugged, tilt);
+export const steepAround = (belts: number, rugged: number, tilt = 0) => steepest(rings, belts, rugged, tilt);
 
 /**
  * The planet's land at a place (globe.ts tells it, from its map): how high over the gate's ground its map has it there, m, how mountainous it is, in
  * shares of a range's 2,500 m, and how much it is cut into hills and valleys, 0 to 1; its sea, m (under the gate's ground), and its climate at the gate.
  */
 let planetAt: ((x: number, z: number) => Land) | null = null;
-/** The planet's numbers at a place (`planetAt`'s), with where its own relief is read there (relief.ts `pointOf`) and how far it is from the gate, m. */
-export type Land = { over: number; belts: number; rugged: number; q: V3; gate: number };
+/**
+ * The planet's numbers at a place (`planetAt`'s), with where its own relief is read there (relief.ts `pointOf`) and how far it is from the gate, m;
+ * where it lies among its map's land round it (relief.ts shapeFrom: a valley's floor, a ridge, a closed hollow's depth).
+ */
+export type Land = { over: number; belts: number; rugged: number; q: V3; gate: number; shape: [number, number, number] };
 /** As much with no planet: the land flat, round the gate. */
-const flatLand = (x: number, z: number): Land => ({ over: 0, belts: 0, rugged: 0, q: flatPoint(x, z), gate: Math.hypot(x, z) });
+const flatLand = (x: number, z: number): Land => ({ over: 0, belts: 0, rugged: 0, q: flatPoint(x, z), gate: Math.hypot(x, z), shape: [0, 0, 0] });
 /**
  * The planet as its finest terrain reads it (globe.ts, docs/PLANET_TERRAIN_PLAN.md phase 5): the map's frame's way to a place of the flat land, and
  * back; the land's numbers the way q (its map's level read whole, exactly, as the graphics card's height maker reads it: lod.ts whole); its map's
@@ -117,7 +134,7 @@ export const limits = { sea: -Infinity };
  * The gate's own climate, what grows round it (globeGlsl.ts `u_here`: the same): its summer's warmth at its ground, °C, its rain, m a year, how fast
  * its air cools with height, °C a m, Köppen's dry edge there, m a year (climate.ts edgeOf). As a 2D forest's till the planet says.
  */
-export const here = { summer: 20, rain: 1.2, lapse: 0.0065, edge: 0.54 };
+export const here = { summer: 20, rain: 1.2, lapse: 0.0065, edge: 0.54, half: 10, term: 0.14, driest: 0.06 };
 export const planetLand = (at: typeof planetAt, sea: number, climate: typeof here, leaf: LeafLand | null = null) => {
   planetAt = at;
   leafLand = leaf;
@@ -130,7 +147,44 @@ export const planetLand = (at: typeof planetAt, sea: number, climate: typeof her
 export const summerAt = (y: number, c: typeof here = here) => c.summer - c.lapse * y;
 /** How much woods there can be so high over the gate's ground, 0 to 1: where it rains enough over its dry edge and is warm enough for trees
  * (globeGlsl.ts groundAt's `wet`, biomes.ts biomeAt). */
+/** The old ring mesh (?terrain=old, CameraTrial): its trees by `woodyAt` again, as its colours. */
+export const oldLand = { on: false };
 export const woodyAt = (y: number, c: typeof here = here) => smooth(1, 2.6, c.rain / c.edge) * smooth(7, 10, summerAt(y, c));
+const SHARES = new Float32Array(N_COVERS);
+/**
+ * How wooded a spot is (docs/LAND_UP_CLOSE_PLAN.md phase 3): its cover there (cover.ts, as the far land is painted: the same choice, crisp), the
+ * woods' share of it (WOODED); what the trees stand by. Its place (x, z), so high (y), in that climate.
+ */
+/**
+ * The last spot `woodedAt` judged, and what grows there: its trees' share, how big they grow (1 well within their woods, down to THIN.smallest at
+ * their limit), which kind its cover holds (1 firs: the taiga; 0 broadleaves: the jungle, the savanna; -1 either: the woods). docs/LAND_UP_CLOSE_PLAN.md
+ * phase 5.
+ */
+export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: -1 };
+export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
+  if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
+  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: -1 }).wooded;
+  // (Where it lies and how its slope faces, over 10 m: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
+  const shape = planetAt ? planetAt(x, z).shape : ([0, 0, 0] as const);
+  const [dx, dz] = [(heightAt(x + 5, z) - heightAt(x - 5, z)) / 10, (heightAt(x, z + 5) - heightAt(x, z - 5)) / 10];
+  const k = 1 / Math.hypot(1, dx, dz);
+  const [north, lat] = points.north(x, z);
+  const sunny = -Math.sign(lat) * smooth(0.05, 0.3, Math.abs(lat)) * (-dx * k * north[0] - dz * k * north[1]);
+  const [summer, rain] = shiftedBy(summerAt(y, c), c.rain, shape[0], shape[1], shape[2], sunny);
+  const climate = coverClimate(summer, rain, c.half, c.term, c.driest, 0);
+  const field = choiceAt(points.at(x, z));
+  coverWeights(climate, field, 0, SHARES);
+  let w = 0;
+  for (let i = 0; i < N_COVERS; i++) w += SHARES[i]! * WOODED[COVERS[i]!];
+  // (Fewer and smaller towards their limit: never none within their woods, the field leaving them in islands.)
+  const grown = smooth(0, THIN.within, forestMargin(climate, field));
+  // (None on the bare rock of slopes too steep for soil: its height over the sea, globeGlsl.ts steepOver.)
+  const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
+  w *= 1 - smooth(-0.01, 0.01, rock);
+  const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
+  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? 1 : cover === 'jungle' || cover === 'savanna' ? 0 : -1 });
+  return TREE.wooded;
+}
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */
 export const grassyAt = (y: number, c: typeof here = here) => smooth(0.35, 1.3, c.rain / c.edge) * smooth(3, 7, summerAt(y, c));
 /**
@@ -141,17 +195,18 @@ export const climates = { at: (_x: number, _z: number, _y: number): typeof here 
 
 /** The land, m over the gate's ground: the planet's (globe.ts), its hills and its ranges (globeGlsl.ts highAt and overAt: the same). */
 export function farHeight(x: number, z: number): number {
-  const { over, belts, rugged, q } = planetAt ? planetAt(x, z) : flatLand(x, z);
-  return over + ownAt(q, belts, rugged, false);
+  const { over, belts, rugged, q, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
+  return over + floored(ownAt(q, belts, rugged, false), shape[0], ownRise());
 }
 
 export function heightAt(x: number, z: number): number {
   return landOf(planetAt ? planetAt(x, z) : flatLand(x, z));
 }
 /** The land where the planet's numbers are these (`planetAt`'s, or `LeafLand`'s at): its own relief over them. */
-function landOf({ over, belts, rugged, q, gate }: Land): number {
+function landOf({ over, belts, rugged, q, gate, shape }: Land): number {
   // (Its finest bumps evened out towards their height at the gate, never down to nothing: the gate on the land's own height, in no pit.)
-  return over + ownAt(q, belts, rugged, false) + FINE_AT_GATE + (fineOf(q) - FINE_AT_GATE) * apronAt(gate);
+  // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
+  return over + floored(ownAt(q, belts, rugged, false), shape[0], ownRise()) + FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate);
 }
 /** How thick the wood is, 0 to 1: glades in it. */
 /**
@@ -170,6 +225,8 @@ export const points = {
   /** And the place of the chart the way d is at (globe.ts flatAt), on a planet of so great a radius, m. */
   chart: (d: V3): { x: number; z: number } => ({ x: d[0] * 7.5e6, z: d[2] * 7.5e6 }),
   radius: 7.5e6,
+  /** The way north along the chart where a place is (its x, its z), and its latitude's sine: globe.ts tells it (none: north the chart's -z). */
+  north: (_x: number, _z: number): [[number, number], number] => [[0, -1], 0.5],
 };
 /** Wooded country over some hundreds of metres, 0 to 1 (turf.ts `broadAt`). */
 export const broadOf = (x: number, z: number, p: V3 = points.at(x, z)) => lookAt(p, 'broad') * 0.6 + lookAt(p, 'broad2') * 0.4;
@@ -231,15 +288,16 @@ export const noiseAt = (x: number, z: number, size: number, n: number) => spaceN
 const at = noiseAt;
 /** What stands in a piece, its places drawn by `spot` (none: none there), `random` its own stream. */
 function thingsOf(random: () => number, spot: () => [number, number] | null, climate: typeof here = here): Record<Kind, Float32Array> {
-  const woody = (y: number) => woodyAt(y, climate);
+  const woody = (y: number, x: number, z: number) => woodedAt(x, z, y, climate);
   const grassy = (y: number) => grassyAt(y, climate);
   const lists = Object.fromEntries(KINDS.map((k) => [k, [] as number[]])) as Record<Kind, number[]>;
   const taken: [number, number, number][] = [];
-  const put = (kind: Kind, x: number, z: number, size: number, room: number, grows: (y: number) => number = () => 1) => {
+  const put = (kind: Kind, x: number, z: number, size: number, room: number, grows: (y: number, x: number, z: number) => number = () => 1) => {
     if (!clear(x, z, room) || (room > 0 && taken.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + room))) return;
     const y = groundAt(x, z);
     // (Nothing under its sea; nothing where its climate grows none.)
-    if (y < limits.sea + 0.5 || (grows(y) < 1 && random() > grows(y))) return;
+    const g = grows(y, x, z);
+    if (y < limits.sea + 0.5 || (g < 1 && random() > g)) return;
     if (room > 0) taken.push([x, z, room]);
     lists[kind].push(x, y, z, size, random() * Math.PI * 2, 0.82 + 0.34 * random());
   };
@@ -249,9 +307,11 @@ function thingsOf(random: () => number, spot: () => [number, number] | null, cli
     const [x, z] = s;
     const thick = wood(x, z);
     if (random() > thick * 0.9) continue;
-    const fir = at(x, z, 60, 7) + 0.3 * (random() - 0.5) > 0.48;
+    // (Its kind its cover's, its size by how far within its woods it is: woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
+    woodedAt(x, z, groundAt(x, z), climate);
+    const fir = TREE.firs === 1 || (TREE.firs === -1 && at(x, z, 60, 7) + 0.3 * (random() - 0.5) > 0.48);
     const other = random() < 0.45;
-    put(fir ? (other ? 'fir2' : 'fir') : other ? 'tree2' : 'tree', x, z, (fir ? 8 : 6.5) * (0.55 + 0.8 * random()), 1.5, woody);
+    put(fir ? (other ? 'fir2' : 'fir') : other ? 'tree2' : 'tree', x, z, (fir ? 8 : 6.5) * (0.55 + 0.8 * random()) * TREE.size, 1.5, woody);
   }
   for (let i = 0; i < 22; i++) {
     const s = spot();
@@ -268,7 +328,7 @@ function thingsOf(random: () => number, spot: () => [number, number] | null, cli
     if (s && random() < wood(...s) * 0.9) put(random() < 0.7 ? 'log' : 'stump', ...s, random() < 0.5 ? 1.2 + 1.8 * random() : 0.8 + 0.7 * random(), 1.2, woody);
   }
   // Small things, each where it would be: ferns and mushrooms under the trees, flowers in drifts in the open, stones where it is stony.
-  const small = (n: number, kind: Kind, size: number, more: number, odds: (x: number, z: number) => number, grows: (y: number) => number) => {
+  const small = (n: number, kind: Kind, size: number, more: number, odds: (x: number, z: number) => number, grows: (y: number, x: number, z: number) => number) => {
     for (let i = 0; i < n; i++) {
       const s = spot();
       if (s && random() < odds(...s)) put(kind, ...s, size + more * random(), 0, grows);

@@ -227,6 +227,7 @@ describe("the 3D planet's levels of detail", () => {
     expect(lod.version).toBe(version + 1);
   });
 
+  // (Its first level worked out in place: some 2 s alone, over 5 s with the whole suite on the processor, 2026-12-11.)
   it('works out its first level and its tiles in place where there is no worker', async () => {
     const client = new MapClient(SEED);
     const { map: first, placed: place } = await client.ready;
@@ -245,7 +246,7 @@ describe("the 3D planet's levels of detail", () => {
     await new Promise((done) => setTimeout(done, 20));
     expect([baked, client.card, cardsAside()]).toEqual([0, null, false]);
     client.close();
-  });
+  }, 20_000);
   it("asks for every tile within each level's reach, and takes new ones once its slots are all given", () => {
     const lod = new Lod(map, true, { reach: 120, slots: 30 });
     lod.follow(at, 0, 0);

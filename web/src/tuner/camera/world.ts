@@ -2,7 +2,6 @@
 // colours; where its gate stands once its planet is made (planet.ts ENV).
 import { landCover, seededAddress, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
 import { nightGlow, optics, plainLight, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
-import { cloudColors } from '../../lib/glDecks.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
@@ -41,7 +40,7 @@ function heavensNow(time: number): Heavens {
   lastHeavens = { time, facing, heavens };
   return heavens;
 }
-type SkyThere = SkyNow & { light: LandLight; shade: { cover: number; wind: [number, number] }; wind: [number, number, number] };
+type SkyThere = SkyNow & { light: LandLight; wind: [number, number, number] };
 /** A moon in its world's shadow, lit only by its world's sunsets all round it: a dim copper. */
 const UMBRA: V3 = [0.11, 0.035, 0.012];
 /** The Sun's radius in the sky from Earth, radians: what the game's sky measures its bodies' sizes by (shared MoonView `size`). */
@@ -84,19 +83,9 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
   const { low, convection } = decks;
   const blown = Math.hypot(...low.wind) || 1;
   const moons = clock.moons.map((m, i) => ({ at: way(m), size: m.size, tint: m.tint, lit: clock.lit[i] ?? 1 }));
-  const c = cloudColors(look, { altitude: clock.sun.altitude, hidden: 0, planet: BODY.radiusKm });
-  const css = (v: Rgb) => `rgb(${Math.round(v.r)}, ${Math.round(v.g)}, ${Math.round(v.b)})`;
   return {
     look,
     picked: there ? there.was.picked : ++picked,
-    clouds: {
-      // (Seen level, the clouds are all far ones: with the whole air before them they were the horizon's colour, not white.)
-      decks: { ...decks, air: { ...decks.air, gas: decks.air.gas * 0.35, dust: decks.air.dust * 0.35 } },
-      colors: { lit: css(c.lit), body: css(c.body), shade: css(c.shade), haze: css(look.horizon), sunset: look.sun.cast },
-      sun: [...way(clock.sun), look.sun.opacity * look.sun.reach],
-      planet: BODY.radiusKm,
-      veil: { color: look.overcast.color, opacity: look.overcast.opacity * 0.3 },
-    },
     sun: way(clock.sun),
     moons,
     // (The stars where they are among the bodies: from the land's ways to the system's, by columns.)
@@ -105,7 +94,6 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     umbra: ENV.atmosphere.pressure > 0.003 ? UMBRA : [0, 0, 0],
     eclipsed: clock.eclipsed,
     light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
-    shade: { cover: Math.min(1, Math.max(low.cover, 0.9 * convection.share)), wind: STILL_PLANTS ? [0, 0] : [low.wind[0] * 1000, -low.wind[1] * 1000] },
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
 }

@@ -53,7 +53,8 @@ The panel's World has a Day slider (so many of its days from today, `&day=` in t
 Each in docs/backlog/02-the-worlds.md until it starts.
 
 5. **The land's and the clouds' light from the same air**: the land is still lit by the 2D's look (light.ts lightOf, lib/atmosphere.ts) and the
-   clouds coloured by it (lib/glDecks.ts cloudColors); both are worked out from the same optics, but not along the same paths.
+   clouds coloured by it (lib/glDecks.ts cloudColors); both are worked out from the same optics, but not along the same paths. With it, the
+   land's own aerial perspective: far ranges paler and bluer by their real distance (TERRAIN_RULES 3.12; docs/LAND_UP_CLOSE_PLAN.md leaves it here).
 6. **The rest of the sky**: the other planets as the bright points they are (shared sky.ts systemSky has them), a close pair's second sun and a
    far companion, a gas giant the world goes round (the stars by their brightness came with phase 4).
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the

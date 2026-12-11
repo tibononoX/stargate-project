@@ -1,0 +1,22 @@
+{
+  "name": "stargate-desktop",
+  "productName": "Stargate 3D",
+  "version": "0.1.0",
+  "description": "Play in 3D in a window of its own: Electron showing the site's 3D game, as mobile/ does for Android",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "probe": "electron . --probe",
+    "probe:dev": "electron . --dev --probe",
+    "pack": "electron-packager . \"Stargate 3D\" --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=^/out --no-asar",
+    "pack:dev": "electron-packager . \"Stargate 3D Dev\" --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist --ignore=^/out --no-asar"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.7.0"
+  }
+}

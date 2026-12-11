@@ -141,7 +141,7 @@ export function cellAround(face: number, i: number, j: number, size: number): nu
   return cellOf(w[0], w[1], w[2], size);
 }
 
-const hash3 = (x: number, y: number, z: number, n: number) => {
+export const hash3 = (x: number, y: number, z: number, n: number) => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2246822519) ^ Math.imul(n, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;

@@ -1,10 +1,8 @@
 // The whole sky round the rising camera (CameraTrial.tsx): the hour's colours by height, the glow on the sun's side, the sun, the moons lit by it,
 // the stars, and the game's own clouds (lib/glDecks.ts) drawn twice, ahead and behind, each half of the sky into a picture. Rough: a trial.
 import type { SkyLook } from '../../lib/atmosphere.ts';
-import { DeckRenderer, type DeckFrame } from '../../lib/glDecks.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
-import { ACROSS, UP } from '../../lib/skyProjection.ts';
 import { TABLE, airMassTable, sunLeft } from './air.ts';
 import { AIR_GLSL, DAY, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
@@ -19,11 +17,8 @@ type V3 = readonly [number, number, number];
  * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
  * (from the gate's land's ways to the system's, by columns).
  */
-export type SkyNow = { look: SkyLook; clouds: DeckFrame; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon hides, 0 to 1. */ eclipsed: number };
+export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon hides, 0 to 1. */ eclipsed: number };
 
-/** A picture of half the sky, px: as fine as the eye sees it ahead. */
-const WIDE = 3600;
-const HIGH = Math.round((WIDE * ACROSS) / UP);
 export const MOONS = 4;
 /** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
 const SUN_SIZE = 0.00465;
@@ -249,8 +244,6 @@ precision highp float;
 in vec2 v_at;
 // The way through the window's middle, and how it changes to its sides.
 uniform mat3 u_way;
-uniform sampler2D u_ahead;
-uniform sampler2D u_behind;
 uniform vec4 u_sun;
 uniform vec4 u_moons[${MOONS}];
 uniform vec3 u_tints[${MOONS}];
@@ -282,11 +275,6 @@ float noise(vec2 p) {
 }
 ${TURF_GLSL}
 ${GLOBE_GLSL}
-/* Where a way is in a half's picture. */
-vec2 half_(vec3 f) {
-  float k = 1.0 + max(f.z, -0.2);
-  return vec2(0.5 + ${ACROSS.toFixed(3)} * f.x / k, (f.y / k * ${UP.toFixed(3)} * ${HIGH}.0 + 2.0) / ${HIGH + 2}.0);
-}
 float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 // The stars (docs/REAL_SKY_PLAN.md phase 4): as many as the eye sees, down to the 7.5th magnitude (log N = 0.42 m + 1.1, some 17,800 over the sky), each a point
 // as bright as its magnitude makes it (Pogson's, the Sun's from Earth -26.74, as a share of the star's own light at the planet: u_starLight), of its own colour, in
@@ -411,14 +399,10 @@ void main() {
     body = vec4(mix(body.rgb, moonsOld.rgb, moonsOld.a), moonsOld.a);
     c = throughAir(body.rgb, mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25), skyAlong(normalize(up)));
   }
-  // The clouds: ahead or behind, one fading into the other at the sides.
-  vec4 clouds = mix(textureLod(u_behind, half_(vec3(-up.x, up.y, -up.z)), 0.0), textureLod(u_ahead, half_(up), 0.0), smoothstep(-0.07, 0.07, up.z));
-  // (Under the horizon, from high up, there are none: the planet is there.)
-  clouds *= u_seen.y * mix(1.0, smoothstep(-0.03, 0.0, d.y), u_globe.x);
-  if (u_globe.x < 1.0) c = c * (1.0 - clouds.a) + clouds.rgb;
-  if (u_globe.x > 0.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px) * (1.0 - clouds.a) + clouds.rgb, u_globe.x);
-  // The sun's glare in the eye, over all (less through the clouds).
-  c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(glare) * (1.0 - 0.45 * clouds.a));
+  // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
+  if (u_globe.x > 0.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px), u_globe.x);
+  // The sun's glare in the eye, over all.
+  c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(glare));
   o = vec4(c, 1.0);
 }`;
 
@@ -431,7 +415,6 @@ export class Sky360 {
   private tables: { through: WebGLTexture; day: WebGLTexture; of: GlobeNow | null };
   /** The planet's map as a cube (globeMap.ts), once it is worked out: till then one cell, never a sampler left without its kind of texture. */
   private map: { tex: WebGLTexture; water: WebGLTexture; climate: WebGLTexture; of: Planet | null } | null = null;
-  private halves: { picture: Picture; decks: DeckRenderer; /** When it was last drawn, ms; goes up each time after a while. */ drawn: number; again: number }[];
   /** The sky seen from the eye (SKY_VIEW), its program; where the eye was when it was made, which the sky is drawn from too. */
   private view: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; air: Aloft | null; eclipsed: number; drawnAt: number };
   /** The light scattered many times (MANY_FS), for which air it was made. */
@@ -505,28 +488,8 @@ export class Sky360 {
       return tex;
     };
     this.tables = { through: table(TABLE.sun, TABLE.high), day: table(DAY.wide, 2), of: null };
-    this.halves = [0, 1].map(() => {
-      const picture = new Picture(gl);
-      const decks = DeckRenderer.create(picture)!;
-      decks.place(WIDE, HIGH, WIDE, 1.2);
-      // (A strip a beat: whole, the two of them held a frame up six times a second.)
-      decks.strips = 8;
-      return { picture, decks, drawn: 0, again: 0 };
-    });
-  }
-
-  /** The clouds' two pictures, as they move: a half only while the window shows some of it (`way`: `draw`'s), and at once when it does again. */
-  prepare(sky: SkyNow, now: number, way: readonly number[]) {
-    const sides = [-1, 1].flatMap((x) => [-1, 1].map((y) => {
-      const [a, b, c] = [0, 1, 2].map((i) => way[i]! * x + way[3 + i]! * y + way[6 + i]!) as [number, number, number];
-      return c / Math.hypot(a, b, c);
-    }));
-    this.halves.forEach((h, i) => {
-      if (i === 0 ? Math.max(...sides) < -0.1 : Math.min(...sides) > 0.1) return;
-      if (now - h.drawn > 600) h.again++;
-      h.drawn = now;
-      h.decks.draw(now, { ...sky.clouds, behind: i === 1 }, sky.picked * 10_000 + h.again);
-    });
+    // (No clouds in Play in 3D for now: the 2D game's, drawn here into two pictures of the sky ahead and behind, taken out, the owner's request,
+    // 2026-12-11.)
   }
 
   /**
@@ -741,7 +704,7 @@ export class Sky360 {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  /** The map and its finer levels' tiles bound, for a program in use that reads them alone (terrainGlsl.ts MAKER_FS). */
+  /** The map and its finer levels' tiles bound, for a program in use that reads them alone (terrainGlsl.ts MAKER_FS; glLandOnce.ts FS_PACK's vertex shader, its climate's year). */
   setLand({ u }: Made) {
     const gl = this.gl;
     const planet = planetMade();
@@ -750,8 +713,10 @@ export class Sky360 {
     if (u.u_map) gl.uniform1i(u.u_map, GLOBE_UNITS[2]);
     if (u.u_tiles) gl.uniform1i(u.u_tiles, TILE_UNITS[0]);
     if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
+    if (u.u_climate) gl.uniform1i(u.u_climate, CLIMATE_UNIT);
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
+    if (u.u_sea) gl.uniform1f(u.u_sea, planet?.sea ?? -320);
   }
 
   /** What GLOBE_GLSL needs, for a program in use: the planet as the eye has it (null: on the ground, none of it shows). */
@@ -785,9 +750,10 @@ export class Sky360 {
     }
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
+    if (u.u_sea) gl.uniform1f(u.u_sea, planet?.sea ?? -320);
     if (u.u_flatLand) gl.uniform1f(u.u_flatLand, this.flatLand ? 1 : 0);
     // (The gate's own climate: as a 2D forest's till the planet says, land.ts here.)
-    if (u.u_here) gl.uniform4f(u.u_here, ...(planet?.here ?? HERE));
+    if (u.u_here) gl.uniform4fv(u.u_here, (planet?.here ?? HERE).slice(0, 4));
     if (!aloft) {
       if (u.u_globe) gl.uniform4f(u.u_globe, 0, 0, 0, 0);
       return;
@@ -816,7 +782,6 @@ export class Sky360 {
     if (u.u_moonAt) gl.uniform3fv(u.u_moonAt, globe.moonLight.at);
     if (u.u_airglow) gl.uniform3fv(u.u_airglow, globe.airglow.light);
     if (u.u_glowAt) gl.uniform2f(u.u_glowAt, ...globe.airglow.at);
-    if (u.u_cloudy) gl.uniform2f(u.u_cloudy, globe.cover, globe.drift * 0.004);
   }
 
   /** What SKY_GLSL needs, for a program in use. */
@@ -865,12 +830,6 @@ export class Sky360 {
     // (As big as they are, from the ground as from space.)
     gl.uniform2f(u.u_seen!, sky.sunRadius, aloft ? 1 - smooth(3000, 9000, aloft.high) : 1);
     gl.uniformMatrix3fv(u.u_way!, false, way);
-    this.halves.forEach(({ picture }, i) => {
-      gl.activeTexture(gl.TEXTURE1 + i);
-      gl.bindTexture(gl.TEXTURE_2D, picture.tex);
-      gl.uniform1i(i ? u.u_behind! : u.u_ahead!, 1 + i);
-    });
-    gl.activeTexture(gl.TEXTURE0);
     // (The star's own light at the planet: its disc as bright as all of it; a star's at magnitude 0 a share of the Sun's from Earth; the air bending light as much
     // as it is thick, Earth's 1.)
     const globe = (aloft ?? this.view.air)?.globe;

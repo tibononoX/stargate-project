@@ -10,6 +10,7 @@
 // not by the pixel's size alone, which from far off spread every snow line over tens of degrees and every coast over a kilometre of height: its
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
+import { STEEP_ROCK } from '../camera/relief.ts';
 import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@stargate/shared';
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
 import { noise } from '../camera/land.ts';
@@ -121,11 +122,10 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
     const [dx, dz] = [hills - reliefAt(step(ex), up, cut, px), hills - reliefAt(step(ez), up, cut, px)];
     ny = e / Math.hypot(dx, e, dz);
   }
-  // Its warmth over the year, cooler as it stands higher than its map has it, and its rain, their borders never the map's cells.
-  const s1 = R / 150_000;
-  const s2 = R / 90_000;
-  const warm = m[1]! - p.lapse * (high - m[0]!) + 3 * (mixN(noise3(at[0] * s1 + 3.1, at[1] * s1 + 3.1, at[2] * s1 + 3.1, 70), 0.5, lost(px, 150_000)) - 0.5);
-  const rain = m[2]! * (1 + 0.9 * (mixN(noise3(at[0] * s2 + 8.7, at[1] * s2 + 8.7, at[2] * s2 + 8.7, 71), 0.5, lost(px, 90_000)) - 0.5));
+  // Its warmth over the year, cooler as it stands higher than its map has it, and its rain: as its trees have it, no noise of its own over it
+  // (docs/LAND_UP_CLOSE_PLAN.md phase 1).
+  const warm = m[1]! - p.lapse * (high - m[0]!);
+  const rain = m[2]!;
   out[o + F.high] = high;
   out[o + F.surface] = w[0]!;
   out[o + F.lakes] = smooth(1, 3, Math.abs(w[0]!));
@@ -179,7 +179,7 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line.
   const rough = 260 * (lod2(x, z, 900, 93, px) - 0.5) + 120 * (lod2(x + 5 * 230, z + 5 * 230, 230, 94, px) - 0.5);
   const soft = Math.hypot(0.1 + 0.004 * (14 + relief), widths.summer);
-  const steep = smooth(-1, 1, (0.74 - ny + 0.00012 * (high - 300)) / Math.hypot(0.02, widths.steep));
+  const steep = smooth(-1, 1, (STEEP_ROCK.ny - ny + STEEP_ROCK.perM * (high - STEEP_ROCK.from)) / Math.hypot(0.02, widths.steep));
   const bare = Math.max(smooth(-1, 1, (4 - summer + 0.006 * rough) / soft), steep);
   c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry), bare);
   const ice = smooth(-1, 1, (-1 - summer - 5 * Math.max(0, 0.78 - ny) + 0.005 * rough) / soft);

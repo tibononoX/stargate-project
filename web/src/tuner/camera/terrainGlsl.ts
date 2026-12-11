@@ -4,14 +4,17 @@
 //   the map at the patch's level (globeMap.ts, its finer levels lod.ts), read aside; its rolling land (midAt); its hills and ranges (highAt);
 //   its finest bumps, evened out round the gate (land.ts fineOf, APRON); the gate's own ground under it, as far as a piece is coarse (GATE_ON).
 // A layer added (craters, dunes, ruins) is one more line in landAt, and in land.ts heightAt.
+import { SHAPE_GLSL } from './relief.ts';
 import { RADIUS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE } from './globeMap.ts';
-import { ANGLE_GLSL, LAND_GLSL } from './globeGlsl.ts';
+import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
 import { BORDER, EXACT_AT, SIDE, SLOPES } from './terrain.ts';
 import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
+import { CHOICE_GLSL } from './cover.ts';
+import { LOOK_GLSL } from './look.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /**
@@ -171,17 +174,24 @@ vec3 stepTo(vec3 x) {
 }
 // The land the way d, x from the patch's middle (the gate's land's frame; ab: the patch's point it is), m over the gate's ground, faded by a spacing
 // px, its map read at a level: land.ts heightAt (groundAt's at the finest), its sea's surface where it is under it (globe.ts globeHeight).
+${SHAPE_GLSL}
+// The map read last (landAt): its climate is kept for the vertex (pass 0); and where it lies (shapeOf).
+vec4 lastMap;
+vec3 lastShape;
 float landAt(vec3 d, vec3 x, vec2 ab, float px, int level) {
   vec3 own = stepTo(x);
   // (How far from the gate, on the planet.)
   float gate = R_ * angleOf(length(d.xz), d.y);
   vec3 q = asideOf(u_toMap * d);
   vec4 m = u_exact == 1 ? mapExact(ab, q, level) : mapOf(q, level);
+  lastMap = m;
   vec2 up = vec2(m.w * u_land.y, ruggedAt(d, m));
+  // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2, relief.ts floored.)
+  lastShape = shapeOf(d, level);
   // (Each noise kept whole down to some two of the piece's spacings, gone by about a half: GEOMETRY. Faded as a pixel is, from four and a half and
   // its hills from fourteen, the far land lost much of its height and grew back as one came near: the owner's "pumping", 2026-12-10.)
   float g = ${f(GEOMETRY)} * px;
-  float h = m.x + u_land.x + midAt(d, g, m.x) + reliefOf(own, up, g, g);
+  float h = m.x + u_land.x + midAt(d, g, m.x) + floored(reliefOf(own, up, g, g), lastShape.x);
   // (Its finest bumps evened out round the gate.)
   h += u_fine + (fineOf(own, g) - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
@@ -237,6 +247,12 @@ void main() {
   vec3 x = stepOf(ab);
   vec3 d = normalize(u_middle + x);
   float own = landAt(d, x, ab, u_spacing.x, u_depth.y);
+  // (Its climate, docs/LAND_UP_CLOSE_PLAN.md phase 1: its warmth brought to the sea's level, its rain; each pixel takes its own warmth by its height.)
+  uint climate = packHalf2x16(vec2(lastMap.y + u_land.z * lastMap.x, lastMap.z));
+  // (Where it lies: a valley's floor, a ridge, a closed hollow's depth in metres up to 255.)
+  // (A byte each: GLSL ES 3.0 has no packUnorm4x8.)
+  uvec3 b_ = uvec3(round(clamp(vec3(lastShape.xy * 255.0, lastShape.z), 0.0, 255.0)));
+  uint shape = b_.x | (b_.y << 8) | (b_.z << 16);
   float target = own;
   if (u_depth.x > 0) {
     // (Its parent's vertex, or the two of them it lies between: along an edge or the main diagonal.)
@@ -249,14 +265,16 @@ void main() {
       target = chordHeight(x, x1, landAt(normalize(u_middle + x1), x1, ab - e, u_spacing.y, u_depth.z), x2, landAt(normalize(u_middle + x2), x2, ab + e, u_spacing.y, u_depth.z));
     }
   }
-  o = uvec4(floatBitsToUint(own), floatBitsToUint(target), 0u, 0u);
+  o = uvec4(floatBitsToUint(own), floatBitsToUint(target), climate, shape);
 }`;
 
 /**
  * The terrain's vertex shader (glTrial.ts: the far land's fragment shader with it): a quarter of a patch, its vertex placed from the way to its
  * patch's middle (terrain.ts placedOf), so far turned into its parent as the quadtree has it (quadtree.ts morphOf), its slope from its neighbours.
+ * `field`: the covers' choosing field worked out at its vertices, as its piece's spacing fades it, not in each pixel (the cost cut tried side by
+ * side, Play in 3D's ?landtrials: docs/LAND_UP_CLOSE_PLAN.md phase 3; as the atlas would keep it, made once a piece, but for its parent's).
  */
-export const TERRAIN_VS = (head: string) => `${head}
+export const TERRAIN_VS = (head: string, climate = false, field = false) => `${head}
 precision highp usampler2D;
 layout(location = 0) in vec2 a_grid;
 // Its patch: its middle on the cube (the gate's land's frame) and its depth; a quad's step along and which quarter; across and how far faded in;
@@ -292,8 +310,24 @@ out float v_depth;
 flat out ivec4 v_slots;
 out vec3 v_abk;
 flat out vec3 v_along;
+// Its climate (pass 0): its warmth at the sea's level, °C, its rain, m a year; where it lies (relief.ts shapeFrom): a valley's floor, a ridge, a
+// closed hollow's depth, m (to 255).
+out vec2 v_climate;
+out vec3 v_shape;
 const float R_ = ${f(RADIUS)};
 ${ANGLE_GLSL}
+${climate ? `// Its climate's year (globeMap.ts climate: half its year's swing, °C, what its rain's season adds to its dry edge, m, its driest moment's rain over
+// its year's), read aside as its map is (globe.ts climateAt); the way north on the chart at its origin and its latitude's sine (land.ts points.north):
+// at its vertices, slow enough (cover.ts, docs/LAND_UP_CLOSE_PLAN.md phases 3 and 4).
+uniform mat3 u_toMap;
+uniform samplerCube u_climate;
+out vec3 v_k;
+out vec3 v_north;
+${ASIDE_GLSL}` : ''}
+${field ? `// The covers' choosing field at this vertex (cover.ts choiceAt), as its piece's spacing fades it.
+${LOOK_GLSL}
+${CHOICE_GLSL}
+out float v_choice;` : ''}
 vec3 carried(vec3 v, vec3 a, vec3 b) { return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v); }
 // Its way, and how far that is from its middle's (terrain.ts wayOf).
 vec3 offOf(vec2 ab, out vec3 d) {
@@ -339,8 +373,18 @@ void main() {
   v_depth = float(depth) - k;
   v_abk = vec3(ab, k);
   float h = heightOf(at, k);
+  uvec4 kept_ = texelFetch(u_atlas, at, 0);
+  v_climate = unpackHalf2x16(kept_.b);
+  v_shape = vec3(uvec3(kept_.a, kept_.a >> 8, kept_.a >> 16) & 255u) * vec3(1.0 / 255.0, 1.0 / 255.0, 1.0);
+${climate ? `  v_k = textureLod(u_climate, asideOf(u_toMap * d), 0.0).xyz;
+  vec3 pole_ = vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1]);
+  float lat_ = dot(pole_, d);
+  vec3 north_ = transpose(u_origin) * carried(pole_ - d * lat_, d, u_origin[1]);
+  v_north = vec3(north_.xz / max(length(north_.xz), 1e-6), lat_);` : ''}
   v_q = a_from.xyz + R_ * off + u_lift;
-  // (Where it is on the chart: near the eye from the eye, in small numbers, as exact as the land under it; far off, as the chart has its way.)
+${field ? `  // (Faded as its piece's maker fades the land, GEOMETRY of its spacing, its parent's as it turns into it.)
+  v_choice = choiceAt(v_q, ${f(GEOMETRY)} * R_ * length(a_along.xyz) / length(a_middle.xyz) * (1.0 + k));
+` : ''}  // (Where it is on the chart: near the eye from the eye, in small numbers, as exact as the land under it; far off, as the chart has its way.)
   vec3 o_ = transpose(u_origin) * d;
   float r_ = length(o_.xz);
   vec2 chart_ = r_ < 1e-9 ? vec2(0.0) : o_.xz / r_ * angleOf(r_, o_.y) * R_;

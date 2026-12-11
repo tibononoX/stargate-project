@@ -9,7 +9,7 @@ import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { REACH as GRASS_NEAR, ringOf } from '../src/tuner/camera/turf.ts';
 import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
-import { broadOf, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, wood, WOODS, WOODS_COVER } from '../src/tuner/camera/land.ts';
+import { broadOf, FINE_AT_GATE, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, wood, WOODS, WOODS_COVER } from '../src/tuner/camera/land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, eyeFor, rigAt, rigged, shifted, speedFor, wheeled, widened, type Ask, type Rig, type Sprung, type Who } from '../src/tuner/camera/rig.ts';
 
 const WHO: Who = { x: 0, y: 0, z: 0, vx: 0, vz: 0, facing: Math.PI, sprints: false, crouches: false };
@@ -294,8 +294,8 @@ describe('the free camera', () => {
   });
   it('walks a land that is the same each time, the gate on its ground, without a step between its pieces', () => {
     expect(pieceAt(2, -3)).toEqual(pieceAt(2, -3));
-    // (Without its planet, its own relief alone: the planet puts the gate on its ground, cameraPlace.test.ts.)
-    expect(heightAt(0, 0)).toBeCloseTo(ownAt(OWN_AT, 0, 0), 9);
+    // (Without its planet, its own relief alone, its finest bumps as they are at the gate: the planet puts the gate on its ground, cameraPlace.test.ts.)
+    expect(heightAt(0, 0)).toBeCloseTo(ownAt(OWN_AT, 0, 0, false) + FINE_AT_GATE, 9);
     const { corners, triangles } = groundOfPiece(pieceAt(3, -2));
     for (let t = 0; t < triangles.length; t += 93) {
       const [x, y, z] = [0, 1, 2].map((k) => [0, 1, 2].reduce((sum, c) => sum + corners[triangles[t + c]! * 6 + k]! / 3, 0)) as [number, number, number];

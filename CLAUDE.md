@@ -124,6 +124,6 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
 ## Rebuild layout (npm workspaces, Node >= 22, ESM)
 
 In short: `packages/shared/` (@stargate/shared: the pure rules, no IO), `server/` (Express 5, socket.io, SQLite), `web/` (React 19 + Vite 8: the
-game, its WebGL scene, its sound, the hub's tools), `mobile/` (the Android app), `scripts/`, `docs/` (the plans). **The full layout, file by file,
+game, its WebGL scene, its sound, the hub's tools), `mobile/` (the Android app), `desktop/` (Play in 3D in Electron windows: the site, or the dev servers), `scripts/`, `docs/` (the plans). **The full layout, file by file,
 is docs/LAYOUT.md** (an index; its parts in docs/layout/): read the part you work in, and keep it current in the same change (a new file or
 folder gets its line there). The old app's notes (`legacy/`) are docs/LEGACY.md.

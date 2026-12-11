@@ -116,7 +116,6 @@ export function Kawoosh({ params, vortex, passage, clock, place, behind, compare
         from: 0,
         aside: 0,
         light: place.sea ? { ...sky.light, direct: [0, 0, 0], ambient: sky.light.ambient.map((c, i) => c * DEEP[i]!) as [number, number, number], wash: { ...sky.light.wash, amount: 0 } } : sky.light,
-        clouds: sky.shade,
         wind: sky.wind,
         sky,
         globe,

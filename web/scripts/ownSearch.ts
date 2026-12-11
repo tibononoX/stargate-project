@@ -4,7 +4,7 @@
 // is the same round every gate, so this is done once, here, not for each world (docs/PLANET_TERRAIN_PLAN.md phase 6): spots drawn at random, the
 // best of them each refined by smaller and smaller steps, kept where they are gentler. From web/:
 // npx tsx scripts/ownSearch.ts [tries]
-import { hillsOf, massifsOf, uplandsOf, warpedOf } from '../src/tuner/camera/relief.ts';
+import { heldRelief } from '../src/tuner/camera/relief.ts';
 import type { V3 } from '../src/tuner/camera/globeMap.ts';
 
 const tries = Number(process.argv[2] ?? 60_000);
@@ -12,20 +12,17 @@ const BOX = 40_000;
 let seed = 2026_12_10;
 const random = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296;
 
-type Parts = [number, number, number];
-const partsAt = (q: V3): Parts => {
-  const w = warpedOf(q);
-  return [hillsOf(q), uplandsOf(w), massifsOf(w, q)];
-};
+// (Its relief as land.ts ownAt has it: each size held by the slopes of the larger ones, docs/LAND_UP_CLOSE_PLAN.md phase 2: no sum of its parts.)
+const g = [0, 0, 0, 0, 0];
+const reliefAt = (q: V3, belts: number, rugged: number) => heldRelief(q, belts, rugged, 0, 0, g);
 const ringOf = (c: V3, r: number, n: number) => Array.from({ length: n }, (_, k) => [c[0] + r * Math.cos((k / n) * 2 * Math.PI), c[1], c[2] + r * Math.sin((k / n) * 2 * Math.PI)] as V3);
 /** How steep (degrees) its own ground is round c within those radii, as mountainous (belts) and cut (rugged) as that: land.ts steepest. */
 const steepest = (c: V3, radii: number[], n: number) => {
-  const at = partsAt(c);
-  const rings = radii.map((r) => ({ r, parts: ringOf(c, r, n).map((p) => partsAt(p).map((v, i) => v - at[i]!) as Parts) }));
+  const rings = radii.map((r) => ({ r, at: ringOf(c, r, n) }));
   return (belts: number, rugged: number) => {
-    const relief = 0.45 + 0.55 * Math.min(1, belts / 0.6) ** 2 * (3 - 2 * Math.min(1, belts / 0.6));
+    const middle = reliefAt(c, belts, rugged);
     let most = 0;
-    for (const { r, parts } of rings) for (const [h, u, m] of parts) most = Math.max(most, Math.abs(relief * h + rugged * u + belts * m) / r);
+    for (const { r, at } of rings) for (const p of at) most = Math.max(most, Math.abs(reliefAt(p, belts, rugged) - middle) / r);
     return (Math.atan(most) * 180) / Math.PI;
   };
 };

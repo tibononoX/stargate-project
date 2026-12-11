@@ -89,6 +89,8 @@ uniform vec4 u_wind;
 // How far blades are drawn, m (detail.ts grass).
 uniform float u_grassReach;
 ${HERE_GLSL}
+// How much colder than its summer it is now at the chart's origin, °C (glTrial.ts seasonDrop).
+uniform float u_drop;
 out vec3 v_at;
 out vec3 v_out;
 out vec3 v_color;
@@ -121,6 +123,12 @@ void main() {
   float there = clamp(min(1.0, 1.25 - off / 22.0) * 0.9 + 0.1, 0.1, 1.0);
   // (As much grass as the gate's climate grows so high: land.ts grassyAt.)
   float shown = smoothstep(0.0, 0.12, there * 1.12 - a_blade.z) * (1.0 - smoothstep(u_grassReach - 16.0, u_grassReach - 3.0, off)) * smoothstep(0.0, 0.25, turf.x * grassyHere(y) * 1.2 - 0.12 - 0.85 * w_);
+  // (None on bare rock or snow: the ground's own lines there, glTrial.ts linesAt; docs/LAND_UP_CLOSE_PLAN.md phase 1.)
+  float rough_ = 260.0 * (${look('rough', 'q_')} - 0.5) + 120.0 * (${look('rough2', 'q_')} - 0.5);
+  float bare_ = max(smoothstep(-12.0 * u_here.z, 12.0 * u_here.z, 4.0 - summerHere(y + rough_)), smoothstep(-0.01, 0.01, steepOver(n.y, y)));
+  shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * u_here.z, 14.0 * u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
+  // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)
+  shown *= 1.0 - smoothstep(-0.3, 0.3, -1.0 - (summerHere(y) - u_drop));
   float tall = (0.09 + 0.25 * turf.z) * (0.65 + 0.7 * fract(w_ * 7.3)) * shown;
   float wide = (0.011 + 0.007 * fract(w_ * 3.1)) / sqrt(there) * min(1.0, shown * 2.0) * a_patch.z;
   vec2 to = vec2(cos(a_root.z + 6.283 * w_ * far_), sin(a_root.z + 6.283 * w_ * far_));

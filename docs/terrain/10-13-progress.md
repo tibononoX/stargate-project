@@ -75,7 +75,8 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
 10. **Colours** by rock, weathering and oxygen (section 7).
 11. **The region and the ground** (level 3, then GROUND_PLAN's phases), deltas, fans and meanders drawn, the missing looks' own art (section 6), one
     biome at a time, never a downgrade; the mountains' human-scale shapes (3.12: amplification, the rock's grain, cirques, scree, avalanche paths,
-    snow by wind and sun) and the biomes' transitions and mosaics (5.4), checked on the ground and in flight.
+    snow by wind and sun) and the biomes' transitions and mosaics (5.4), checked on the ground and in flight: planned in docs/LAND_UP_CLOSE_PLAN.md
+    (2026-12-11).
 
 ## 12. Test worlds
 

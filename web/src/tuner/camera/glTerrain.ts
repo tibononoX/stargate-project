@@ -12,6 +12,8 @@ import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import type { Sky360 } from './glSky360.ts';
 
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
+/** What a piece takes on the graphics card, bytes: its heights and climate (four 32-bit numbers a point), its slopes (twice as fine, one). */
+export const PIECE_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 4;
 /** Its atlas's texture unit (glSky360.ts has 7 to 14, the shadows 3 to 5, the gate's waves 6). */
 export const ATLAS_UNIT = 15;
 /** The units of the slopes' atlas (the far land's) and of a patch's heights at twice its resolution (its maker's): none other uses them (glTrial.ts LAND_UNIT 16). */
@@ -80,7 +82,7 @@ export class Terrain {
   /** How many quarters the land's shadow drew last (the debug view's). */
   shadowCount = 0;
   /** What the eye had this beat, for the drawing. */
-  private seen: { frame: V3[]; ground: number; sea: number; lift: V3 } | null = null;
+  private seen: { frame: V3[]; ground: number; sea: number; lift: V3; up: V3 } | null = null;
   /** Its own relief's cells (relief.ts cellsOf): at the patch being made, under the eye. */
   private cells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
   private eyeCells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
@@ -152,7 +154,8 @@ export class Terrain {
     const gl = this.gl;
     if (this.rows) for (const tex of [this.atlas, this.slopes.tex]) gl.deleteTexture(tex);
     const was = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
-    this.atlas = blank(gl, gl.RG32UI, COLS * SIDE, rows * SIDE);
+    // (Its heights, own and its parent's, and its climate: docs/LAND_UP_CLOSE_PLAN.md phase 1.)
+    this.atlas = blank(gl, gl.RGBA32UI, COLS * SIDE, rows * SIDE);
     this.slopes.tex = blank(gl, gl.R32UI, SLOPE_ATLAS, rows * SLOPES);
     for (const [fbo, tex] of [[this.fbo, this.atlas], [this.slopes.fbo, this.slopes.tex]] as const) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -172,7 +175,7 @@ export class Terrain {
   }
   /** What its atlases take on the graphics card, MB. */
   get megabytes(): number {
-    return (this.rows * COLS * (SIDE * SIDE * 8 + SLOPES * SLOPES * 4)) / 2 ** 20;
+    return (this.rows * COLS * PIECE_BYTES) / 2 ** 20;
   }
 
   /** How far the map's finer levels must reach, times their own (lod.ts setReach), for every node to have its tiles: some K times its side. */
@@ -205,7 +208,7 @@ export class Terrain {
     const ground = globeHeight(eye.x, eye.z);
     // (Where the land's own relief is read under the eye: the far land's from it, relief.ts.)
     cellsOf(pointOf(up, RADIUS), this.eyeCells.cell, this.eyeCells.inside);
-    this.seen = { frame, ground, sea: p.sea, lift: [up[0] * eye.y, up[1] * eye.y, up[2] * eye.y] };
+    this.seen = { frame, ground, sea: p.sea, lift: [up[0] * eye.y, up[1] * eye.y, up[2] * eye.y], up: [up[0], up[1], up[2]] };
     this.frameNow = { E, frame, toMap, radius, bounds, ground, sea: p.sea };
     const key = `${radius},${lod.K},${lod.finest},${lod.morph}`;
     if (this.ranges.key !== key) this.ranges = { key, ...rangesOf(radius, lod) };
@@ -408,6 +411,15 @@ export class Terrain {
     gl.bindVertexArray(null);
   }
 
+  /** The eye's frame, lift and up, as its vertex shader has them: for a pass over the window that works out what it would (glLandOnce.ts B). */
+  frameFor(u: Made['u']) {
+    const seen = this.seen;
+    if (!seen) return;
+    const gl = this.gl;
+    if (u.u_eyeFrame) gl.uniformMatrix3fv(u.u_eyeFrame, false, seen.frame.flat());
+    if (u.u_lift) gl.uniform3f(u.u_lift, ...seen.lift);
+    if (u.u_up) gl.uniform3f(u.u_up, ...seen.up);
+  }
   /** What its vertex shader is given each beat (`draw`'s and `shadow`'s). */
   private feed(u: Made['u']) {
     const gl = this.gl;
@@ -506,8 +518,19 @@ export function compareTerrain(depths: readonly number[] = [16, 14, 12, 10]): { 
   if (!t || !p) return 'No terrain drawn yet.';
   const turn = p.turn;
   const fromMap = (q: V3): V3 => [0, 1, 2].map((k) => turn[3 * k]! * q[0] + turn[3 * k + 1]! * q[1] + turn[3 * k + 2]! * q[2]) as unknown as V3;
+  // (The 12 of each depth nearest the eye: the held ones round where one was before, far off on the chart, differ by its stretch.)
+  const near = (n: Node) => {
+    const { x, z } = flatAt(wayOf(patchFrame(n, fromMap), GRID / 2, GRID / 2).d);
+    return Math.hypot(x, z);
+  };
   return depths.map((depth) => {
-    const nodes = t.held().filter((n) => n.depth === depth).slice(0, 12);
+    const nodes = t
+      .held()
+      .filter((n) => n.depth === depth)
+      .map((n) => [near(n), n] as const)
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, 12)
+      .map(([, n]) => n);
     let [worst, sum, count, from] = [0, 0, 0, Infinity];
     let there: unknown = null;
     for (const n of nodes) {

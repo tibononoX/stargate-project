@@ -22,7 +22,8 @@
  * derivative (fwidth, dFdx) or reads texture(): those before it, or textureLod (on Windows the browsers make
  * derivatives 0, and texture() reads its sharpest level, in a loop with a `break` or a `continue`).
  */
-export const ZERO_GLSL = 'uniform highp int u_zero;';
+// (Guarded, on lines of its own: a shader may take it from several of its parts.)
+export const ZERO_GLSL = '\n#ifndef ZERO_ONCE\n#define ZERO_ONCE\nuniform highp int u_zero;\n#endif\n';
 
 export type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 
@@ -252,6 +253,10 @@ function read(gl: WebGL2RenderingContext, e: Entry) {
 
 /** A program's sources. */
 export type Sources = readonly [vs: string, fs: string];
+/** Every program asked for in this context, its sources (the checks of how long each takes to compile: Play in 3D's landShot.sources). */
+export function sourcesOf(gl: WebGL2RenderingContext): Sources[] {
+  return [...contextOf(gl).entries.values()].map((e) => [e.vs, e.fs] as const);
+}
 
 /**
  * Programs that will be wanted, but not yet, made ready in the quiet once the scene shows: one at a time, the first `first` ms

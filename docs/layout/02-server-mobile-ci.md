@@ -1,4 +1,4 @@
-# The rebuild's layout: server/, the socket protocol, mobile/, Docker and CI
+# The rebuild's layout: server/, the socket protocol, mobile/, desktop/, Docker and CI
 
 A part of [LAYOUT.md](../LAYOUT.md), its index. Moved out of CLAUDE.md (the owner's request, 2026-12-10).
 
@@ -50,6 +50,20 @@ mobile/               the Android app: a Trusted Web Activity (androidbrowserhel
                       min Android 8): the launcher opens the site (site.json, or -PstargateUrl=...) in Chrome, full screen
                       once the site's /.well-known/assetlinks.json (server: ANDROID_PACKAGE, ANDROID_CERT_SHA256) lists the
                       signing key. Not a workspace, not in CI or Docker. Build: mobile\gradlew.bat assembleDebug
+desktop/              Play in 3D in windows of their own (the owner's requests, 2026-12-11): Electron 45 (Chromium 156), two
+                      builds of one code, main.js picking by the build's name (or --dev). site.js, "Stargate 3D": the site's
+                      /tools/camera?bare (STARGATE_SITE, the test site by default), nothing of the game inside, so a push is
+                      in it at its next start or F5; signed out, the site sends it to /play, and the session's cookie
+                      appearing brings it back to the 3D. dev.js, "Stargate 3D Dev": every Stargate page served on this
+                      machine (node listening locally, netstat + tasklist, every 4 s), whose it is (the main folder or a
+                      .claude/worktrees one: Vite gives /@fs/<folder>/web/package.json only for its own; its git branch),
+                      a Servers menu and an F2 list to switch, the page kept, each server its own profile
+                      (persist:dev-<port>); a Graphics menu (options.json, at a restart): Vulkan instead of Direct3D 11,
+                      and the shader cache cleared. Both builds keep 64 MB of compiled programs (main.js; Chromium's 6 MB
+                      held not the 3D's biggest: 6.3 s at every start, 2.2 s once kept). F11 full screen, F5 reload, F12
+                      dev tools; other sites open in the player's browser. `npm run probe` / `probe:dev`: what a throwaway profile got. Own package-lock, not a
+                      workspace, not in CI. Build (Windows): cd desktop; npm.cmd install; npm.cmd run pack (pack:dev) ->
+                      desktop\dist\Stargate 3D-win32-x64\Stargate 3D.exe (Stargate 3D Dev-win32-x64\Stargate 3D Dev.exe)
 Dockerfile            node:22 multi-stage, non-root via docker-entrypoint.sh, DATA_DIR=/app/data volume, port 8000; the server's packages a layer of their own
 .github/workflows/ci.yml  npm ci, check, build, plus docker build + health check; on `rebuild`, the image published and the test site told to download it
 ```
