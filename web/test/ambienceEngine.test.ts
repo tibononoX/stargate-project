@@ -15,7 +15,7 @@ import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
 import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough, thundersBetween } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 import { DUCK, HUSH_BACK, IRIS_MUFFLE, gatePlaceOf, startleHits } from '../src/lib/ambience/gate.ts';
-import { AudioManager, GatePath } from '../src/lib/audio.ts';
+import { AudioManager, GatePath, diffuseIn3d } from '../src/lib/audio.ts';
 import { WHEN } from '../src/lib/vortex.ts';
 import { lifeBeds } from '../src/lib/ambience/score.ts';
 
@@ -1117,6 +1117,28 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
     expect(last(level.gain)).toBe(0);
   });
 
+  it('goes into a 3D world as one of its sounds: its place\'s echo off in the open air (the land answers there), whole in a cave; back out as it was', () => {
+    const { ctx, gate, sends, level, last } = path();
+    const meadow = world('plains', 'meadow');
+    gate.place(meadow, 101);
+    const live = sends.findIndex((s) => last(s.gain) === gatePlaceOf(meadow).send);
+    expect(live).toBeGreaterThanOrEqual(0);
+    const emitter = ctx.createGain();
+    gate.attach(emitter as unknown as AudioNode, diffuseIn3d(meadow), 102);
+    expect([...level.outputs]).toEqual([emitter]);
+    expect(last(sends[live]!.gain)).toBe(0);
+    // A cave's walls the 3D world has not: its own echo kept whole, and nothing reconnected for it.
+    const cave = world('cavern', 'dark');
+    expect(diffuseIn3d(cave)).toBe(1);
+    gate.diffuseTo(diffuseIn3d(cave), 103);
+    expect([...level.outputs]).toEqual([emitter]);
+    expect(last(sends[live]!.gain)).toBe(gatePlaceOf(meadow).send);
+    // Out of the 3D world: as in the 2D game.
+    gate.attach(null, 0, 104);
+    expect([...level.outputs]).not.toContain(emitter);
+    expect(last(sends[live]!.gain)).toBe(gatePlaceOf(meadow).send);
+  });
+
   it("plays what is at hand (the SGC's keyboard) the same way, with less of the echo", () => {
     const { gate, sends, air } = path();
     const [dry, faint] = [...(gate.near as unknown as FakeNode).outputs] as (FakeNode & { gain: FakeParam })[];
@@ -1173,6 +1195,25 @@ describe("the characters' sounds (foley.ts)", () => {
     s.engine.setPlace(null);
     s.second(2);
     for (const node of s.ctx.nodes.slice(before)) expect(node.disconnected, node.kind).toBe(true);
+  });
+
+  it("go out in a 3D world through the sound placed where he is, and as the 2D game has them once out of it", () => {
+    const s = setup(strips());
+    s.engine.setPlace(still(s));
+    const placed = s.ctx.createGain();
+    s.engine.placeFoley(placed as unknown as AudioNode);
+    s.engine.cue(step());
+    const source = s.ctx.sources.at(-1)!;
+    expect(reaches(source, placed)).toBe(true);
+    // Nothing of it out through the soundscape: its echo send is there, at nothing (placed pieces have none: foley.test.ts).
+    const heard = (n: FakeNode, to: FakeNode): boolean => n === to || [...n.outputs].some((next) => !((next as { gain?: FakeParam }).gain?.value === 0) && heard(next, to));
+    expect(heard(source, s.out)).toBe(false);
+    // Out of it: the next one heard through the soundscape again, none into the 3D world's.
+    s.engine.placeFoley(null);
+    s.engine.cue(step({ n: 6 }));
+    const next = s.ctx.sources.at(-1)!;
+    expect(reaches(next, s.out)).toBe(true);
+    expect(reaches(next, placed)).toBe(false);
   });
 
   it("are the player's own first: the others capped, the quietest giving way", () => {

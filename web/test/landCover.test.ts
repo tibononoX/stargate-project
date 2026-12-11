@@ -3,7 +3,8 @@
 import { seededPlanet } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
-import { CHOICE, COVERS, coverClimate, coverWeights, growingWarmth, N_COVERS, tonesNow, TONES_EACH } from '../src/tuner/camera/cover.ts';
+import { CHOICE, COVERS, coverClimate, coverGround, coverWeights, growingWarmth, N_COVERS, tonesNow, TONES_EACH } from '../src/tuner/camera/cover.ts';
+import { groundKind } from '../src/lib/character/surfaces.ts';
 
 const W = new Float32Array(N_COVERS);
 const pick = (c: Parameters<typeof coverWeights>[0], field = 0) => COVERS[coverWeights(c, field, 0, W).indexOf(1)];
@@ -122,5 +123,33 @@ describe('trees towards their limit', () => {
     expect(levels[0]!.wooded).toBeGreaterThan(0.9);
     expect(levels[0]!.size).toBeGreaterThan(0.9);
     expect(levels.at(-1)!.wooded).toBeLessThan(levels[0]!.wooded / 2);
+  });
+});
+
+describe('what a step on each cover sounds of (hearing.ts underFoot)', () => {
+  const under = (cover: (typeof COVERS)[number], phase: number) => {
+    const { biome, variant } = coverGround(cover, phase);
+    return groundKind(biome, variant);
+  };
+
+  it('is the ground of the 2D biome the cover is painted after, in its season', () => {
+    // (tonesNow's season: 0 the north's summer, a quarter its autumn, a half its winter.)
+    expect(under('meadows', 0)).toBe('grass');
+    expect(under('steppe', 0)).toBe('grass');
+    expect(under('desert', 0)).toBe('sand');
+    expect(under('bare rock', 0)).toBe('gravel');
+    expect(under('woods', 0)).toBe('leaves');
+    expect(under('taiga', 0)).toBe('leaves');
+    expect(under('tundra', 0)).toBe('moss');
+    expect(under('ice', 0)).toBe('ice');
+    // The woods in winter: snow on their floor.
+    expect(under('woods', 0.5)).toBe('snow');
+    // Every cover has one, every season.
+    for (const cover of COVERS) for (const phase of [0, 0.25, 0.5, 0.75]) expect(typeof under(cover, phase)).toBe('string');
+  });
+
+  it("has its seasons a half year on in the south", () => {
+    expect(coverGround('woods', 0.5 + 0.5)).toEqual(coverGround('woods', 0));
+    expect(coverGround('woods', -0.5)).toEqual(coverGround('woods', 0.5));
   });
 });

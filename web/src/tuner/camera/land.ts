@@ -7,7 +7,7 @@ import { KINDS, type Kind } from './things.ts';
 import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { lookAt, spaceNoise } from './look.ts';
-import { choiceAt, coverClimate, coverWeights, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS } from './cover.ts';
+import { choiceAt, coverClimate, coverWeights, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, type Cover } from './cover.ts';
 import { cubeSeed, middleOf, spotIn, type Cube } from './cells.ts';
 import { fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, STEEP_ROCK } from './relief.ts';
 
@@ -158,12 +158,13 @@ const SHARES = new Float32Array(N_COVERS);
 /**
  * The last spot `woodedAt` judged, and what grows there: its trees' share, how big they grow (1 well within their woods, down to THIN.smallest at
  * their limit), which kind its cover holds (1 firs: the taiga; 0 broadleaves: the jungle, the savanna; -1 either: the woods). docs/LAND_UP_CLOSE_PLAN.md
- * phase 5.
+ * phase 5. And its ground (what a step there sounds of, tuner/camera/hearing.ts `underFoot`): its cover, whether it is bare rock too steep for
+ * soil, whether it lies in the planet's south (its seasons a half year on).
  */
-export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: -1 };
+export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: -1, cover: null as Cover | null, steep: false, south: false };
 export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
   if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
-  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: -1 }).wooded;
+  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: -1, cover: null, steep: false, south: false }).wooded;
   // (Where it lies and how its slope faces, over 10 m: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
   const shape = planetAt ? planetAt(x, z).shape : ([0, 0, 0] as const);
   const [dx, dz] = [(heightAt(x + 5, z) - heightAt(x - 5, z)) / 10, (heightAt(x, z + 5) - heightAt(x, z - 5)) / 10];
@@ -182,7 +183,7 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
   const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
-  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? 1 : cover === 'jungle' || cover === 'savanna' ? 0 : -1 });
+  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? 1 : cover === 'jungle' || cover === 'savanna' ? 0 : -1, cover: cover ?? null, steep: rock > 0, south: lat < 0 });
   return TREE.wooded;
 }
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */

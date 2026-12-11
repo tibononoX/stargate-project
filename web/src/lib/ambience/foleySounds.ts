@@ -25,7 +25,7 @@ export const BREATHS = [0.3, 0.45, 0.7, 1.1, 1.7] as const;
 /** A strip of takes of one sound. */
 export type FoleyStrip =
   | { of: 'step'; on: Material; act: Act }
-  | { of: 'cloth' | 'gear' | 'bubbles' }
+  | { of: 'cloth' | 'gear' | 'bubbles' | 'brush' }
   /** A breath, `seconds` long: through the nose, or (hard) the mouth. */
   | { of: 'breath'; who: Sex; way: 'in' | 'out'; hard: boolean; seconds: (typeof BREATHS)[number] }
   /** An effort: the breath held, then let go. */
@@ -42,7 +42,7 @@ const LASTS: Partial<Record<Material, number>> = { grating: 1.7, steel: 1.7, gat
 export function stripOf(strip: FoleyStrip): { takes: number; seconds: number } {
   if (strip.of === 'step') return { takes: STRIP[strip.act][0], seconds: STRIP[strip.act][1] * (LASTS[strip.on] ?? 1) };
   if (strip.of === 'breath') return { takes: 3, seconds: strip.seconds + 0.05 };
-  return { cloth: { takes: 10, seconds: 0.3 }, gear: { takes: 10, seconds: 0.34 }, bubbles: { takes: 4, seconds: 1.1 }, effort: { takes: 4, seconds: 0.5 } }[strip.of];
+  return { cloth: { takes: 10, seconds: 0.3 }, gear: { takes: 10, seconds: 0.34 }, bubbles: { takes: 4, seconds: 1.1 }, brush: { takes: 8, seconds: 0.5 }, effort: { takes: 4, seconds: 0.5 } }[strip.of];
 }
 
 type Random = () => number;
@@ -425,6 +425,23 @@ function clothTake(field: Field) {
   }
 }
 
+/**
+ * A leg swinging through tall grass (the owner, 2026-12-11: footsteps "more realistic"): the shin and the trouser pushing the blades aside, a rush
+ * swelling and dying with the swing, and the blades flicking back off the cloth one by one as it passes, from both sides of the leg.
+ */
+function brushTake(field: Field) {
+  const { random } = field;
+  const swing = between(random, 0.26, 0.4);
+  const top = between(random, 0.35, 0.55);
+  const shape = (u: number) => Math.max(0, u < top ? Math.sin((Math.PI * u) / top / 2) : Math.cos((Math.PI * (u - top)) / (1 - top) / 2)) ** 1.3;
+  for (const side of [-0.3, 0.3]) field.rub(0.004 + 0.01 * random(), swing * between(random, 0.9, 1.1), between(random, 0.7, 1), side, scaled(random, 1300, 2000), scaled(random, 6500, 9500), shape, 0.55, scaled(random, 180, 360));
+  // (Blades flicking off it: many, faint, most where the swing is fastest.)
+  for (let k = 14 + Math.floor(16 * random()); k > 0; k--) {
+    const u = between(random, 0.05, 1);
+    field.burst(0.004 + u * swing, 0.35 * shape(u) * between(random, 0.2, 1), between(random, -0.55, 0.55), scaled(random, 0.0003, 0.0011), 2200, scaled(random, 5500, 10500), 0.0002);
+  }
+}
+
 /** Pouches and pack shifting on their straps, a buckle, something hard in a pocket: two to five small things, close together. */
 function gearTake(field: Field) {
   const { random } = field;
@@ -550,7 +567,7 @@ export function renderStrip(strip: FoleyStrip): [Float32Array, Float32Array] {
     // (Longer than a take, so nothing wraps round to its start.)
     const field = new Field(rate, seconds + 0.5, random);
     if (strip.of === 'step') stepTake(field, strip.on, strip.act);
-    else if (!('who' in strip)) ({ cloth: clothTake, gear: gearTake, bubbles: bubblesTake })[strip.of](field);
+    else if (!('who' in strip)) ({ cloth: clothTake, gear: gearTake, bubbles: bubblesTake, brush: brushTake })[strip.of](field);
     else {
       if (strip.of === 'breath') breathe(field.left, rate, random, 0.002, strip.seconds * between(random, 0.9, 1), 1, strip.who, strip.way, strip.hard);
       else effortTake(field.left, rate, random, strip.who);
