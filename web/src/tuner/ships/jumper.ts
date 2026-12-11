@@ -164,7 +164,8 @@ const SIDE_GROOVES: readonly (readonly P2[])[] = [
   [[0.6, 3.27], [2.1, 3.27], [2.3, 3.42]],
   [[4.6, 2.73], [5.45, 2.73], [5.75, 2.45], [7.1, 2.43], [7.3, 2.6]],
   [[4.85, 3.02], [6.4, 3.05], [6.6, 2.88]],
-  [[4.35, 2.62], [4.2, 2.2], [4.05, 1.6]],
+  [[4.35, 2.62], [4.2, 2.2], [4.05, 1.3]],
+  [[5.8, 1.55], [6.8, 1.55]],
   [[1.0, 2.3], [1.65, 2.33], [1.85, 2.15]],
   [[2.5, 2.05], [3.7, 2.05]],
   [[5.2, 2.05], [6.2, 2.05], [6.4, 2.2]],
@@ -274,9 +275,28 @@ class Mesh {
     this.laid(surf, poly, hi, col, mat);
     this.wall(surf, poly, lo, hi, mul(col, 0.86), mat);
   }
-  /** A groove: a dark line on a surface, lying on what is so far off it. */
+  /**
+   * A groove: a dark line on a surface, lying on what is so far off it; along its lower side (its far side if it runs up and down) a pale
+   * lip, the groove's wall that faces up catching the light, as on the set piece's sunlit stills.
+   */
   groove(surf: Surface, line: readonly P2[], wide: number, h: number) {
     for (const quad of ribbon(line, wide / 2)) this.laid(surf, quad, h + 0.003, COLOURS[MAT.gap]!, MAT.gap);
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [a, b] = [line[i]!, line[i + 1]!];
+      const [du, dv] = [b[0] - a[0], b[1] - a[1]];
+      const l = Math.hypot(du, dv) || 1;
+      // (Square to the line, towards its lower side: lower in b, or further along in a for a line running up and down.)
+      let [nu, nv] = [-dv / l, du / l];
+      if (Math.abs(dv) < Math.abs(du) ? nv > 0 : nu < 0) [nu, nv] = [-nu, -nv];
+      const [o, w] = [wide / 2, Math.min(0.012, wide * 0.25)];
+      const lip: P2[] = [
+        [a[0] + nu * o, a[1] + nv * o],
+        [b[0] + nu * o, b[1] + nv * o],
+        [b[0] + nu * (o + w), b[1] + nv * (o + w)],
+        [a[0] + nu * (o + w), a[1] + nv * (o + w)],
+      ];
+      this.laid(surf, lip, h + 0.003, mul(COLOURS[MAT.hull]!, 1.45), MAT.hull);
+    }
   }
 }
 

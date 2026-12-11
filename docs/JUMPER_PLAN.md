@@ -65,7 +65,8 @@ it, the face seen square) and what is on it traced there, its dark grooves found
 - **The cabin** behind the glass: the skin's inside, its floor, the console under the window with its two lit panels and its column, two
   seats behind it (the clips through the windshield).
 - Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a
-  dark line laid on the surface.
+  dark line laid on the surface with a pale lip along its lower side: the groove's wall that faces up catching the light, as the sunlit
+  stills show every one of them. The pod's seam runs down to 1.3 m round the side (61 from the starboard side).
 
 ## Next
 
