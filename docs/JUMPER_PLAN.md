@@ -6,125 +6,76 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
 
 ## What was chosen (the owner, 2026-12-10 and 11)
 
-- **The screen-used model leads** (2026-12-11): a card of it they sent, "Stargate Now"'s (its renders from above, in front, behind and
-  the side, and its size "from official 3D screen used studio models"): "Refer to that to choose best", "Use the patterns and references
-  from the card I sent as much as you can, it's the actual model they used in the show." **8.6 m long, 3.6 m wide with its pods in (7 m
-  with them out), 2.7 m tall**: the card says 3 m, but its own pictures, its four views fitted together, give 2.70 m (below), and they
-  lead. Then: "The jumper isn't good enough, make it look and match much closer to the reference. Windshield isn't the right shape or
-  dimension, the front still looks a tad off, especially on its edges (missing the forward extrusion visible on the reference)".
-- **Their sixteen pictures of a maker's model** (2026-12-10) for what the card is too small to show: "Stick to the reference pictures,
-  don't copy it bit by bit but follow the same process as you did for the Stargate"; "The carved patterns alongside its shell/body should
-  match the reference pictures as in the show." Its proportions are close to the card's.
-- **Their pictures of a 3D print of the maker's model and a render of it, pods in, and a still of the set's cockpit** (2026-12-11,
-  afternoon): "I don't know if that 3D printed version is 100% match but the front shape looks right and the back as well." Fitted with
-  a camera too (render 37: its outline within 3.8%), the maker's model is not the screen-used one where the card shows both: its nose
-  rises at some 40° from the ground (the card's at 29°, from 0.52 m up), its windshield dips three times deeper, its rear is a smooth
-  collar the card's view from above does not have, and its sides' pattern sits some 0.9 m lower and 0.7 m further forward than the
-  card's (its pods much smaller). So the card still leads; the print gave the rear's lean, which the card leaves free (below).
-- **The Carter Addon Pack's model** (Garry's Mod; its jumper by Iziraider, CC BY-NC-SA 4.0), which they pointed to for its dimensions:
-  "Just measure stuff, don't implement their 3d model into our game, but you can observe it to understand the end goal." Read into numbers
-  and drawn as blueprints; it turned out a quarter longer for its height than the card's model and flatter, so it no longer gives our
-  size. What it still agrees on: the nose's lean, where the six-sided plate and the pods' upper edge are.
-- **Nothing of anyone's is in the repo or the game**: the pictures, the card, their model's files, the blueprints drawn from it and the
-  tools that draw them are kept outside it. What is here is measures, and our own mesh.
+- **Redone from scratch** (2026-12-11, evening): "Start from scratch. Get rid of the model you've done so far", with new references:
+  fifteen stills of the show (the full-size set piece in the SGC's gate room, from in front, beside its nose, along its side; in the sand
+  from both sides and in front; the windshield close; one shot in orbit) and three clips of their own (its side in the gate room, its
+  rear with the ramp down and soldiers coming out of it, its underside as it flies off). **The show's own pictures lead** for whatever
+  they show; the card of the screen-used model (below) for what only it shows.
+- **Cameras fitted by hand** (2026-12-11): "Make me a tool so I can fit the model to the reference by moving the camera and adjusting FOV
+  myself, I'll do it for you": the camera match (/tools/match, `src/tuner/match/`): a picture opened from their computer, the model over
+  it, its camera turned, slid, brought nearer, widened and its lens centre moved by hand; the cameras kept in the browser by picture and
+  saved as a file for the measuring rig, whose camera it is.
+- **The card of the screen-used model** ("Stargate Now"'s: its renders from above, in front, behind and the side, pods out, and its size):
+  8.6 m long, 3.6 m wide with its pods in (7 m with them out), 3 m tall; its own pictures, fitted together, give some 2.7 m.
+- **Set aside**: the pictures of another maker's model (renders, then a 3D print of it): "Disregard this 3d model reference, it's not
+  accurate" (2026-12-11, of render 26; the others are the same model). Its nose rises steeper, its windshield dips deeper, its rear has a
+  collar and its sides' pattern sits lower than the card's. The Carter Addon Pack's model was only ever measured ("Just measure stuff,
+  don't implement their 3d model into our game"): a quarter longer for its height than the card's.
+- **Nothing of anyone's is in the repo or the game**: the pictures, the clips, the card and the tools that measure them are kept outside
+  it. What is here is measures, and our own mesh.
 - **Pods in, for now.** The pods out, the hatch open and its ramp come later (docs/BACKLOG.md).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).
 
-Five shapes were thrown away on the way: one from memory of the show (too short and tall, its rear upright); one from the pictures alone
-(a round tube, close, a little small); one on the Carter Addon Pack's measures (an oval 3.8 times as long as tall: too long, too flat);
-one at the card's size but its front read by eye (a circle, too narrow in the shoulders, its nose's rim flat); one with its front read
-pixel by pixel on one view only (its lip put at the ground, its window too low).
-
 ## Its shape (`src/tuner/ships/jumper.ts`)
 
-Fitted to the card, not judged by eye (the owner, 2026-12-11: "Redo it, based on the TV show references and help with the other ones").
-A rig kept outside the repo draws this mesh through a camera for each of the card's views (from above, in front, from the side, behind)
-and sets its outline against the card's; the cameras and the shape's few numbers are fitted together, the card's window, the nose's tip
-and the chin's foot read as marks as well. The card's small views are taken as they are (16:9, not squashed: a squash, tried first, only
-hid a wrong height; the cameras level, as the card's renders are). Fitted together, the four views give 2.70 m tall; each height refitted
-with its own cameras: 2.55 m mismatches by 0.0498, 2.7 m by 0.0479, 2.85 m by 0.0494, 3 m by 0.0529. Then each of the card's pictures is
-laid flat on our own lattice through its camera, and what is on it is traced there. The nose's face is traced through a camera fitted
-to the nose alone, which agrees with the front view across it (the trough centred, ±0.9 m; the window ±1.12 m); the whole view from above
-is skewed there by some 9 cm. Where the two views from above still disagree (about a row on the window, more on where the face meets the
-roof), a feature is placed by its neighbours: the brow's bars by the window's head, the lines under it by the lip and the window's foot.
+One tube, its numbers (`SHAPE`) fitted through cameras, not judged by eye: a rig kept outside the repo draws the mesh through a camera for
+each view and sets its outline against the picture's, the cameras and the shape fitted together.
 
-- **Its section**: widest 1.23 m up; over that half an ellipse; under it an ellipse's lower part, cut off flat at the ground some three
-  fifths as wide as the ship. It goes through our gate (5.2 m across inside) with room to spare all round.
-- **Its nose**: a lip 0.52 m up, the foremost edge; the face leans back 29° to the roof, 3.81 m behind the lip; under the lip a chin runs
-  0.41 m back to the ground (the card's side view; its front view shows the chin as a dark band under the face).
-- **The rim** round the face is the hull's skin where the cut shows it, 0.135 m thick: twice as wide over the window as at its sides, as on
-  the card, since the cut crosses the roof's skin aslant. Down each side, from the lip up to the window's foot, a **strip** stands forward
-  of the face (the owner: "missing the forward extrusion visible on the reference"): 0.22 m wide, 0.18 m out, squared at its top, a joint
-  across it low down and a notch in its inner side near its top, a channel 0.18 m wide sunk along its inside up to a little above it (the
-  card from the front and from above: its dark gap there). Above the strips the rim stands only 0.02 m out, then from the window's head
-  it stands 0.2 m out over the top, a hood: the card's side view shows the nose's outline in steps, the strips' ends and the hood's, and
-  these fit it best (0.0234 off, against 0.0265 with the hood 0.09 m out from a little lower); seen aslant it is render 37's cowl over
-  the window, its end a hook (the owner's outlines, 2026-12-11).
-- **The face lies back under the rim** (the owner's outlines on render 37 and the print: the rim a cowl round the window, its far side two
-  fins): it leans back a little more than the cut, none behind it at the lip, 0.15 m at the window's middle, more over the window, set
-  back straight back so that the card's front view sees its window and lines where they were (a set-back across the cut's own slope put
-  them 3 rows low). The card's outline of the nose is the rim's crest: its views fit the face so, a little better (0.0217). Seen across the
-  face, the far rim's inner side stands over it as two fins, parted where the rim's inner part is cut away down to the face (rows 52-56).
-  Beside the window the rim itself stands out no more: the card's outline is 7% further off at 0.06 m, 14% at 0.1 m.
-- **The windshield**, read off the card's front view and its views from above: 2.24 m wide, its sides upright, its foot straight across
-  but dipping a little in its middle, its head one squarish arch from side to side (a superellipse), from 1.5 to 2.23 m up. Its outline is smooth, its frame (0.14 m, pale tiles set in it all round)
-  and its glass their own, not the lattice's, whose steps showed on it. The frame's front is as high as the cut, a ring standing over the
-  face set back under it, its outer side rounded down to the face (0.07 m, 0.19 m down its sides). Behind it the console the card shows through it: a broad desk,
-  lit left and right, a tall column in its middle; four seats, two and two.
-- **Its rear** leans the same way, 68°, a little way in under the skin's edge. The card's views fit any lean from some 1 m to 1.5 m as
-  well (its rear view, its camera refitted: 0.0379 at 1.06 m, 0.0389 at 1.46 m; from the side the pod hides the rear's foot): the lean
-  is the maker's model's, render 37's outline fitted (1.06 m), the back the owner said looks right; the card's own drive pods, out, end as
-  upright.
-- **Its colour** is the card's grey olive, its red nearly as strong as its green (measured on the card's front view and its view from
-  above; our warm sun adds a little yellow); the cockpit seen through the windshield grey, as on the card.
+- **Its section**: a superellipse over its waist (power 1.87) and another under it (1.86), cut flat at the floor: widest 1.24 m up,
+  1.76 m wide flat under. 3.61 m wide, 2.73 m tall. It goes through our gate with room to spare all round.
+- **Its nose**: its face a plane from a lip 0.59 m up, its foremost edge, back 3.53 m to the roof (some 58° from upright); under the lip a
+  chin back 0.42 m to the floor.
+- **Its rear** leans the other way, the roof 1.17 m further back than the floor (some 67° from level): the ramp's face.
+- 8.68 m long from the lip to the roof's rear edge.
+- Fitted on the card's four views (their outlines within 3.3% from the side, 3.7% behind, 4.4% from above, 5.7% in front: its pods are
+  out there, masked), then checked on two stills from the sand, their cameras alone fitted: 1.2% each.
 
-## What is carved on it
+## What is on it, so far
 
-All traced on the card's pictures laid flat on our lattice, unless said otherwise.
+The owner matched 20 of the pictures by hand in the camera match ("I had a lot of trouble lining most of them up so don't treat it as
+perfect"). Refined automatically on each picture's own edges, the hull's outline went onto the window frame and the plates in two of
+them: set aside, their cameras are used as given. Through them each picture is laid flat on the hull (the tube unrolled along and round
+it, the face seen square) and what is on it traced there, its dark grooves found by a rig outside the repo, then read in metres.
 
-- **On its nose** (a lattice twice as fine there, about 5 cm, as the bars over the window are a few cm): under the window, plates lying
-  flush, parted by grooves: the broad band under the window with a notch in its top, stepping down to the right, a tongue under its left;
-  the left plate's edge down to the trough; the band over the trough; a short one between; a trough sunk across its foot, centred. Not
-  the same on both sides, as on the card. Over the window, in the brow, a long six-sided bar across its middle, a short one over its left,
-  a broad plate over that, narrower at its top.
-- **On its roof**: a slot each side of its middle, 0.4 m out, from the rear to a little past half way, a block at its fore end turning in;
-  a long line 0.7 m out from the middle nearly the whole length, branching out a sixth of the way along and running on to the nose; a U
-  round the slots' fore ends, its arms cut aslant at their rear; a crossbar ahead of it; lower down a line along each side; a notched
-  plate at each rear corner; a tab beside each slot.
-- **On its rear**: the hatch some 2 m wide, up to an arched lintel over it that catches the light; over that, up to the roof's end, a
-  recess in shade with two small lamps; on the hatch an arch sunk a little, a narrower arch standing in that, a small plate over them; a
-  plate each side, parted where the pods' arms come out when they are out.
-- **On its sides**, the card's side view laid flat on our side's lattice, face on (its view from above sees these rows edge on): the
-  long six-sided plate, a point fore and aft, raised with a rim, high under the roof's shoulder (1.8 to 2.25 m up) over the pod's fore
-  end; a line along the side's middle from the rear to its rear point, and on from ahead of its fore point to the nose; its foot carried
-  forward, stepping down, to the nose; low on the nose a long plate standing proud, stepping up over the pod's fore end, a slot sunk along
-  it to the nose; a line along the side's foot. The pods in, each drive pod's outer face closes its bay flush with the hull, as the card
-  shows that face with the pod out (laid flat on a plane 3.3 m out, where the pod is): from the rear to half way, 0.45 m up to over the
-  waist, its fore end cut back twice at 45°, its rounded top a band, a line across it.
-- A line is carved along the lattice's edges (`Sheet.carve`, `trail`): a dark groove with a pale lip, whatever lies on each side.
+- **The face** (still 54 from in front, checked on 51 and 64 from either side): the rim, the skin where the nose is cut, 0.15 m wide,
+  a dark line inside it; the face set 3 cm back in it; the windshield's glass, 2.1 m wide and from some 1.15 to 2.1 m up, its head and
+  its foot stepped (a dip in each, left of the middle), in its bronze frame, its head bulging over the middle, 4.5 cm proud, glyph tiles
+  round it (`glShip.ts`, bronze); three grooves across the face under it, stepped at 45°; two plates over it; the hood, a band 0.26 m
+  deep along the face's top from 0.9 m right of the middle to 1.05 m left of it, carrying the roof 0.22 m straight forward; down the
+  starboard edge two fins, on the port edge two blocks, their faces green. Not the same on both sides, as the set piece is not.
+- **The sides**, the same on both (63 from the port side, checked on 61 from the starboard side): the long lines under the roof's
+  shoulder, the six-sided plate standing out over the pod's fore end (3.3 to 4.85 m from the rear), the lines fore and aft of it, the
+  pod's seam running down from it.
+- **The cabin** behind the glass: the skin's inside, its floor, the console under the window with its two lit panels and its column, two
+  seats behind it (the clips through the windshield).
+- Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a
+  dark line laid on the surface.
 
-## How it is made
+## Next
 
-- A lattice of cells some 9 cm wide over each surface (the tube; the rear's face), 5 cm on the nose's face, each cell at a level: a plate
-  standing proud is real relief with its walls. A plate is an outline on the lattice (`path`: so many cells right, up, aslant), so corners
-  cut at 45° are exact. Each corner of the mesh knows which of its cell's edges is a wall's foot, a plate's rim or a seam: `glShip.ts`
-  shades them (shade gathered at a foot, a rim worn pale, a seam a dark groove), and sets the tiles round the windshield from its outline.
-- The tube is cut by three planes: the nose's, the chin's and the rear's; the rim is the skin between the cut through its outside and the
-  cut through its inside. The strips down its sides, the windshield's frame and its glass are drawn apart from the lattice, smooth; the
-  channel beside the strips is the lattice's (round the top it would show steps, so there the card's dark arc is the hood's shade).
-- About 43,000 triangles.
-- Tests: `web/test/jumper.test.ts` (its size, its section, both ends' lean, the lip and its chin, that it goes through a gate, the
-  windshield's place, the outlines' tools).
+- More of the sides' plates (the stills show many more), the roof's, the rear's (the ramp's face, from the clip behind it), the belly's
+  (from the clip under it), the chin dark under the lip, the hood's ends shaped, the colours of the set piece.
+
+## What the first model taught (set aside on 2026-12-11)
+
+It was a lattice of 9 cm cells over the card's shape, each cell at a level, its plates traced on the card's small views and, where the
+card was too small, on the other maker's model. The card's views are too small for the plates (a few pixels each); the other maker's
+model differs from the show's; a lattice steps every slanted edge. The show's stills, the clips and a camera per picture replace all
+three.
 
 ## What is not done
 
-- **The belly**: the card's view from under, of its nose, is too small and dark to read; the print's belly is the maker's. Ours.
-- **Over each pod, behind the six-sided plate**: the card shows the pod's machinery there, the pod out: only the side's middle line runs
-  through it. The details of the pod's face are too small on the card: its outline, band and one line only.
-- **The maker's model's windshield and nose** (a deeper dip, a notch at its head; a steeper nose): the card's kept. Of the owner's
-  outlines on render 37, two the card's side view does not allow: a cowl standing out from the hull beside the window (7 to 14% further
-  off) and thinner strips low on the nose (0.12 m out instead of 0.18: 10% further off; 0.08 m: 32%).
-- **Where the face meets the roof**: the views disagree on it by up to 0.3 m (the side view and the nose's own camera put it further
-  forward than ours, the whole view from above where ours is). Left as fitted.
-- The cabin is boxes; the steps inside the roof's slots, the lines low on the nose's sides beside the rim are not read.
+- The roof, the rear, the belly and most of the sides' plates: see Next.
+- The stills are not mirrored: laid flat through their cameras, the plates under the window fall the same way from in front (54) and
+  from either side (51, 64). What looked like the port blocks on the starboard edge in 51 is the starboard fins' inner faces.
 - No levels of detail, no sound, nothing in the game.

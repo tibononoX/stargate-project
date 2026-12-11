@@ -166,8 +166,8 @@ void main() {
     float inTile = min(min(x - lo, hi - x) * pitch, min(off - 0.018, 0.085 - off));
     float there = step(0.14, h(vec2(nth, 13.7)));
     float tile = smoothstep(0.0, 0.006, inTile) * there;
-    // (The card's tiles are pale, as of old ivory, on the frame's darker green.)
-    col = mix(col * 0.88, vec3(0.6, 0.6, 0.44), tile * 0.85) * (1.0 - 0.3 * there * smoothstep(0.007, 0.0, abs(inTile)));
+    // (The set piece's glyph tiles: bronze, a little paler than the frame they are raised on.)
+    col = mix(col * 0.9, vec3(0.56, 0.45, 0.29), tile * 0.85) * (1.0 - 0.3 * there * smoothstep(0.007, 0.0, abs(inTile)));
   }
   if (mat == ${MAT.hull} || mat == ${MAT.bezel}) col = worn(col);
   o = vec4(paint(col, n, mat == ${MAT.hull} || mat == ${MAT.bezel} ? 1.0 : 0.3), 1.0);

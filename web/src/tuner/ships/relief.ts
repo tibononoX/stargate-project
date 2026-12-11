@@ -1,0 +1,156 @@
+// The jumper's relief (jumper.ts): outlines drawn on one of its surfaces (its tube unrolled, its face, its rear, its floor), each a plate
+// standing out from it by so much with its top edge bevelled, or a groove: a dark line laid on it. A surface maps its own two numbers
+// (along and across it, m) and a height off it to a place and a way out; a curved one says where it bends, so that what is laid on it
+// is cut there and follows it. Pure.
+
+export type V3 = [number, number, number];
+export type P2 = [number, number];
+
+/** A surface: where its point (a, b) is, `h` m off it, and the way out of it there; the values of `b` where it bends (none: flat). */
+export type Surface = { at: (a: number, b: number, h: number) => V3; out: (a: number, b: number) => V3; bends: readonly number[] };
+
+/** Twice a polygon's area, positive anticlockwise. */
+export function area2(p: readonly P2[]): number {
+  let s = 0;
+  for (let i = 0; i < p.length; i++) {
+    const [a, b] = [p[i]!, p[(i + 1) % p.length]!];
+    s += a[0] * b[1] - b[0] * a[1];
+  }
+  return s;
+}
+
+/** A simple polygon cut into triangles (ear by ear), as index triples into it. */
+export function triangles(poly: readonly P2[]): [number, number, number][] {
+  const n = poly.length;
+  if (n < 3) return [];
+  const ccw = area2(poly) > 0;
+  const left = Array.from({ length: n }, (_, i) => (ccw ? i : n - 1 - i));
+  const out: [number, number, number][] = [];
+  const cross = (o: P2, a: P2, b: P2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const inTri = (p: P2, a: P2, b: P2, c: P2) => cross(a, b, p) >= -1e-12 && cross(b, c, p) >= -1e-12 && cross(c, a, p) >= -1e-12;
+  let guard = 0;
+  while (left.length > 3 && guard++ < 10 * n) {
+    let cut = false;
+    for (let i = 0; i < left.length; i++) {
+      const [ia, ib, ic] = [left[(i + left.length - 1) % left.length]!, left[i]!, left[(i + 1) % left.length]!];
+      const [a, b, c] = [poly[ia]!, poly[ib]!, poly[ic]!];
+      if (cross(a, b, c) <= 1e-14) continue;
+      let ear = true;
+      for (const k of left) {
+        if (k === ia || k === ib || k === ic) continue;
+        const p = poly[k]!;
+        if ((p[0] === a[0] && p[1] === a[1]) || (p[0] === b[0] && p[1] === b[1]) || (p[0] === c[0] && p[1] === c[1])) continue;
+        if (inTri(p, a, b, c)) {
+          ear = false;
+          break;
+        }
+      }
+      if (!ear) continue;
+      out.push([ia, ib, ic]);
+      left.splice(i, 1);
+      cut = true;
+      break;
+    }
+    // (Nothing left to cut cleanly: what is left goes as a fan.)
+    if (!cut) break;
+  }
+  for (let k = 1; k + 1 < left.length; k++) out.push([left[0]!, left[k]!, left[k + 1]!]);
+  return out;
+}
+
+/** A polygon moved in (`by` > 0) or out by so much, each corner along the line that halves it (mitred, kept within reason). */
+export function inset(poly: readonly P2[], by: number): P2[] {
+  const n = poly.length;
+  const sign = area2(poly) > 0 ? 1 : -1;
+  return poly.map((p, i) => {
+    const [a, b] = [poly[(i + n - 1) % n]!, poly[(i + 1) % n]!];
+    const e1 = norm([p[0] - a[0], p[1] - a[1]]);
+    const e2 = norm([b[0] - p[0], b[1] - p[1]]);
+    // (Inward of each edge: left of it, for an anticlockwise polygon.)
+    const n1: P2 = [-e1[1] * sign, e1[0] * sign];
+    const n2: P2 = [-e2[1] * sign, e2[0] * sign];
+    const m = norm([n1[0] + n2[0], n1[1] + n2[1]]);
+    const k = Math.min(4, 1 / Math.max(0.25, m[0] * n1[0] + m[1] * n1[1]));
+    return [p[0] + m[0] * by * k, p[1] + m[1] * by * k];
+  });
+}
+const norm = (v: P2): P2 => {
+  const l = Math.hypot(v[0], v[1]) || 1;
+  return [v[0] / l, v[1] / l];
+};
+
+/** A convex polygon cut to `lo <= b <= hi`. */
+function band(poly: readonly P2[], lo: number, hi: number): P2[] {
+  let out = [...poly];
+  for (const [k, edge] of [
+    [1, lo],
+    [-1, hi],
+  ] as const) {
+    const next: P2[] = [];
+    for (let i = 0; i < out.length; i++) {
+      const [a, b] = [out[i]!, out[(i + 1) % out.length]!];
+      const [da, db] = [k * (a[1] - edge), k * (b[1] - edge)];
+      if (da >= 0) next.push(a);
+      if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+        const t = da / (da - db);
+        next.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    }
+    out = next;
+    if (out.length < 3) return [];
+  }
+  return out;
+}
+
+/** A triangle (a, b on the surface) cut where the surface bends: the convex pieces between its bends. */
+export function pieces(tri: readonly P2[], bends: readonly number[]): P2[][] {
+  const lo = Math.min(...tri.map((p) => p[1]));
+  const hi = Math.max(...tri.map((p) => p[1]));
+  const cuts = bends.filter((b) => b > lo && b < hi);
+  if (cuts.length === 0) return [[...tri]];
+  const edges = [lo, ...cuts, hi];
+  const out: P2[][] = [];
+  for (let k = 0; k + 1 < edges.length; k++) {
+    const p = band(tri, edges[k]!, edges[k + 1]!);
+    if (p.length >= 3) out.push(p);
+  }
+  return out;
+}
+
+/** A line on the surface from one point to another, cut where the surface bends. */
+export function along(a: P2, b: P2, bends: readonly number[]): P2[] {
+  const out: P2[] = [a];
+  const [lo, hi] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
+  const cuts = bends.filter((x) => x > lo + 1e-9 && x < hi - 1e-9).sort((x, y) => (b[1] > a[1] ? x - y : y - x));
+  for (const c of cuts) {
+    const t = (c - a[1]) / (b[1] - a[1]);
+    out.push([a[0] + (b[0] - a[0]) * t, c]);
+  }
+  out.push(b);
+  return out;
+}
+
+/** A polyline's band so wide either side, as quads (mitred at its corners): for a groove. */
+export function ribbon(line: readonly P2[], wide: number): P2[][] {
+  const n = line.length;
+  const side = (i: number): P2 => {
+    const [p, a, b] = [line[i]!, line[Math.max(0, i - 1)]!, line[Math.min(n - 1, i + 1)]!];
+    const e1 = norm(i > 0 ? [p[0] - a[0], p[1] - a[1]] : [b[0] - p[0], b[1] - p[1]]);
+    const e2 = norm(i < n - 1 ? [b[0] - p[0], b[1] - p[1]] : [p[0] - a[0], p[1] - a[1]]);
+    const m = norm([-(e1[1] + e2[1]), e1[0] + e2[0]]);
+    const k = Math.min(3, 1 / Math.max(0.3, m[0] * -e1[1] + m[1] * e1[0]));
+    return [m[0] * wide * k, m[1] * wide * k];
+  };
+  const quads: P2[][] = [];
+  for (let i = 0; i + 1 < n; i++) {
+    const [a, b] = [line[i]!, line[i + 1]!];
+    const [sa, sb] = [side(i), side(i + 1)];
+    quads.push([
+      [a[0] - sa[0], a[1] - sa[1]],
+      [b[0] - sb[0], b[1] - sb[1]],
+      [b[0] + sb[0], b[1] + sb[1]],
+      [a[0] + sa[0], a[1] + sa[1]],
+    ]);
+  }
+  return quads;
+}

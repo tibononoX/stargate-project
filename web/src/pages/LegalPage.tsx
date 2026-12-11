@@ -189,7 +189,8 @@ export function LegalPage() {
               <strong>Your settings</strong> (volume, whether the sound is muted, chat sound, frame rate limit, whether the frame rate counter, the performance log and its overlay are on, whether the browser runs the animations, whether the graphics card draws the landscape, whether the planets&apos; ambient sound plays and its volume, whether the experimental character is on and which one you picked, which panels are open, which sections of the settings are open (the planet editor&apos;s, and the tools&apos;), the addresses you bookmark in the address book and what it shows; and, in the
               website&apos;s tools, which only its admins can open, the scene viewer&apos;s last view and the presets saved in it,
               under the names you give them, and what the pages that tune the sounds, the event horizon, the low sun, the
-              character and the gate&apos;s textures are set to): stored in your own browser, never sent to the server. After an update of the game, a
+              character and the gate&apos;s textures are set to, and the cameras fitted in the camera match, by the names of the pictures they
+              were fitted on (the pictures themselves are not kept)): stored in your own browser, never sent to the server. After an update of the game, a
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
             </li>
             <li>

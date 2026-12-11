@@ -3,6 +3,8 @@ dist
 dist-bench
 data
 .env
+# A computer's own settings, such as where its owner keeps reference pictures (web/references.ts): never in this public repo.
+.env.local
 *.log
 .DS_Store
 

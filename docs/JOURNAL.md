@@ -21,4 +21,4 @@ you need. A day is a part: a new day, a new part and its row here.
 | [2026-12-08.md](journal/2026-12-08.md) | Tuesday 8 December 2026: no light from nowhere, and a world to walk in | 10 |
 | [2026-12-09.md](journal/2026-12-09.md) | Wednesday 9 December 2026: the kawoosh in 3D, after the show | 104 |
 | [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules | 58 |
-| [2026-12-11.md](journal/2026-12-11.md) | Friday 11 December 2026: the puddle jumper's sides, the card's own | 18 |
+| [2026-12-11.md](journal/2026-12-11.md) | Friday 11 December 2026: the puddle jumper's sides, then the jumper started again, with a camera match tool | 27 |
