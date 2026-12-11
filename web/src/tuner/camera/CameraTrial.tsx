@@ -424,7 +424,6 @@ export function CameraTrial() {
     let ripples: Wave[] = [];
     let passes: { for: number; out: boolean; lost: boolean } | null = null;
     let said = { text: '', until: Infinity };
-    let heard = 1;
     const say = (text: string, until = Infinity) => {
       if (said.text !== text) setTold(text);
       said = { text, until };
@@ -662,9 +661,6 @@ export function CameraTrial() {
         if (passes.for > THROUGH.in + THROUGH.out) passes = null;
       }
       if (dark.current) dark.current.style.opacity = String(!passes ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
-      // (As loud as it is far.)
-      const loud = Math.min(1, 14 / Math.max(14, origin.atGate ? Math.hypot(m.x - shift.x, m.z - shift.z) : 1e9));
-      if (g.dialler && Math.abs(loud - heard) > 0.02 * heard) g.dialler.hear((heard = loud));
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { keys: g.keys, dome: g.dome }, exposure: 0.2 + 0.8 * sky.look.night };
       const who = chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);

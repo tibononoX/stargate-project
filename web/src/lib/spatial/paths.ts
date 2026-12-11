@@ -1,8 +1,8 @@
 // The ways a sound takes from where it is made to the ear, in a 3D world (docs/SOUND_PLAN.md, "The spatial sound engine"). Each way is what outdoor
 // acoustics reckons with (ISO 9613-2's terms): its length (geometric spreading, as 1/r, and its delay at the speed of sound: a moving ear or source
 // hears its pitch move by it, Doppler's, with nothing more to do), the air on the way (ISO 9613-1's absorption, thunder.ts `airCutoff`), a hill in
-// between (a thin screen's diffraction, Maekawa's chart as noise barriers use it), the ground's own bounce (the two-ray model: a second, fainter
-// and duller copy just after the first), and where it comes from to the ear (its frame). Pure: the land is a function given.
+// between (a thin screen's diffraction, Maekawa's chart as noise barriers use it), the ground under it (`groundOf`: as ISO 9613-2 has it, a loss
+// in the middle octaves over soft ground, never a copy heard apart), and where it comes from to the ear (its frame). Pure: the land is a function given.
 import { airCutoff } from '../ambience/thunder.ts';
 
 /** A place in the chart's frame: x across, y up, z out of the gate's front (m). */
@@ -15,8 +15,11 @@ export type Heights = (x: number, z: number) => number;
 export type Medium = { absorb: number; speed: number };
 /** Where something is from the ear, in the ear's frame: to its right, up, ahead (m). */
 export type Towards = readonly [right: number, up: number, ahead: number];
-/** A way a sound takes: how late (s), its gain (against its source's own level at `REFERENCE`), the highs it keeps (Hz), where it reaches the ear from. */
-export type Way = { delay: number; gain: number; cutoff: number; towards: Towards };
+/**
+ * A way a sound takes: how late (s), its gain (against its source's own level at `REFERENCE`), the highs it keeps (Hz), where it reaches the ear from,
+ * and how much soft ground under it takes of its middle octaves (dB, `groundOf`; none: 0).
+ */
+export type Way = { delay: number; gain: number; cutoff: number; towards: Towards; ground?: number };
 
 /** The distance a source's own level is given at (m): the game's recordings of the gate are heard as they are from about this far, the 2D game's ear. */
 export const REFERENCE = 9;
@@ -50,8 +53,8 @@ export function screened(over: number): { loss: number; cutoff: number } {
   return { loss: Math.min(20, 5 + 9 * Math.log10(1 + 4 * over)), cutoff: Math.max(280, 3200 / (1 + 0.6 * over)) };
 }
 
-/** The straight way from a source to the ear, over the land between. */
-export function direct(from: At, ear: Ear, ground: Heights, air: Medium): Way & { distance: number; over: number } {
+/** The straight way from a source to the ear, over the land between (`soft`: how soft the ground is, 0 rock to 1 grass or snow). */
+export function direct(from: At, ear: Ear, ground: Heights, air: Medium, soft = 0): Way & { distance: number; over: number } {
   const distance = Math.hypot(from.x - ear.x, from.y - ear.y, from.z - ear.z);
   const over = blocking(from, ear, ground);
   const screen = screened(over);
@@ -62,27 +65,29 @@ export function direct(from: At, ear: Ear, ground: Heights, air: Medium): Way & 
     gain: (REFERENCE / Math.max(NEAREST, distance)) * 10 ** (-screen.loss / 20),
     cutoff: Math.min(20000, airCutoff((distance / 1000) * air.absorb), screen.cutoff),
     towards: towards(ear, from),
+    ground: groundOf(from, ear, ground, soft),
   };
 }
 
+/** Where soft ground takes most (Hz): the ground dip of grass and snow, a broad one (`GROUND_Q`) over the low middle octaves (ISO 9613-2: 125 to 500 Hz). */
+export const GROUND_DIP = 350;
+export const GROUND_Q = 0.6;
+
 /**
- * The ground's bounce (the two-ray model): the sound off the ground half way, as from the source's mirror under it. Soft ground (grass, snow: `soft`
- * 1) sends back little and dull, hard ground (rock, ice, water: 0) much: its share of the direct's level. None once either end is high over it (it is
- * then a late echo of its own, too faint to matter) or the land is not seen between.
+ * How much the ground under a way takes of its middle octaves (dB, 0 or more): ISO 9613-2's ground term, which reckons the ground's reflection with
+ * the direct sound as energy in octave bands, never as a second sound heard apart (a single copy a few milliseconds behind, as the two-ray model
+ * draws it for a point, colours a sound as a pipe would: the gate's ring is metres wide, its sound comes from all of it, and its recordings carry
+ * their own floor). Hard ground (rock, ice, salt, water: `soft` 0) gives back all of it: nothing to take. Soft ground (grass, snow: 1) takes more the
+ * longer the way runs close over it, levelling off past some 150 m (ISO 9613-2's 1 - e^(-d/50)) at some 6.6 dB, 8 a kilometre on; all of it while
+ * the way grazes the ground (its heights a tenth of its length or less), none once it comes down to it steeper than a third.
  */
-export function bounce(from: At, ear: Ear, ground: Heights, air: Medium, soft: number): Way | null {
-  const [gs, ge] = [ground(from.x, from.z), ground(ear.x, ear.z)];
-  const [hs, he] = [from.y - gs, ear.y - ge];
-  if (hs < 0 || he < 0 || hs + he > 120) return null;
+export function groundOf(from: At, ear: At, ground: Heights, soft: number): number {
+  const s = Math.min(1, Math.max(0, soft));
+  if (s <= 0) return 0;
+  const high = Math.max(0, from.y - ground(from.x, from.z)) + Math.max(0, ear.y - ground(ear.x, ear.z));
   const across = Math.hypot(from.x - ear.x, from.z - ear.z);
-  const way = Math.hypot(across, hs + he + Math.abs(gs - ge));
-  const u = hs / Math.max(1e-6, hs + he);
-  const mirror = { x: from.x + (ear.x - from.x) * u, y: gs + (ge - gs) * u, z: from.z + (ear.z - from.z) * u };
-  const share = (1 - 0.75 * Math.min(1, Math.max(0, soft))) * 0.7;
-  return {
-    delay: way / Math.max(1, air.speed),
-    gain: share * (REFERENCE / Math.max(NEAREST, way)),
-    cutoff: Math.min(20000, airCutoff((way / 1000) * air.absorb), soft > 0.5 ? 2500 : 9000),
-    towards: towards(ear, mirror),
-  };
+  if (across <= 0) return 0;
+  const graze = Math.min(1, Math.max(0, (0.35 - high / across) / 0.25));
+  const far = 2 * Math.min(1, Math.max(0, Math.log10(across / 150)));
+  return s * graze * Math.min(10, Math.max(0, 8 * (1 - Math.exp(-across / 50)) - 1.4 + far));
 }

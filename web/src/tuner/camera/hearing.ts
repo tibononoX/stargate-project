@@ -56,8 +56,8 @@ export function hearingAt(eye: { x: number; y: number; z: number; yaw: number })
 
 /**
  * The planet's soundscape as Play in 3D hears it (lib/ambience/engine.ts `Place`): the game's own for the gate's world under the weather picked, but its
- * air the air where the ear is (none out in space), the land a thunder rolls off the land round the ear (`land`, the scene's answers), and what is on
- * the ground as far as the ear is over it (`aloft`).
+ * air the air where the ear is (none out in space), the land a thunder rolls off the land round the ear (`land`, the scene's answers: none, the
+ * open, never the 2D game's ranges), and what is on the ground as far as the ear is over it (`aloft`).
  */
 export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: number; sea: number; aloft: number } | null, land: () => readonly Answer[]): Place {
   const base = planetPlace({ key, now: serverNow, env: ENV, seed: SEED, weather });
@@ -67,12 +67,13 @@ export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: 
     at(now) {
       const { world, env, conditions } = base.at(now);
       const e = ear();
-      if (!e) return { world, env, conditions };
+      // (Not heard from anywhere yet: the gate's own air, and no land answering, never the 2D game's ranges.)
+      if (!e) return { world: { ...world, land: { echoes: [], enclosure: 0 } }, env, conditions };
       const scale = Math.max(1, BODY.scaleHeight * 1000);
       const answers = land();
       if (shared?.answers !== answers) shared = { answers, land: landHeard(answers) };
       const air = airAt(env.atmosphere, e.sea, scale);
-      return { world: { ...world, air: { level: air.level, cutoff: air.cutoff, absorb: air.absorb }, land: answers.length ? shared.land : world.land }, env, conditions: { ...conditions, aloft: e.aloft } };
+      return { world: { ...world, air: { level: air.level, cutoff: air.cutoff, absorb: air.absorb }, land: shared.land }, env, conditions: { ...conditions, aloft: e.aloft } };
     },
   };
 }

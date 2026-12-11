@@ -42,6 +42,12 @@ export const busOf = (key: string): 'gate' | 'ui' => (key.startsWith('ui/') ? 'u
 
 /** How much less of the place's echo what is at hand has than the gate. */
 const NEAR_ECHO = 0.4;
+/**
+ * How much of its place's own echo the gate keeps in a 3D world: none in the open air, where the land heard round the ear is its echo (spatial/;
+ * the owner, 2026-12-11: the 2D game's echo there "absurdly reverberated"); all of it under the sea, in a cave or a room, whose walls the 3D world
+ * does not have yet.
+ */
+export const diffuseIn3d = (world: SoundWorld | null) => (!world || world.kind === 'open' ? 0 : 1);
 
 type Playing = { source: AudioBufferSourceNode };
 /** What lets the page sound: the browser waits for one of them. */
@@ -116,8 +122,13 @@ export class GatePath {
   attach(into: AudioNode | null, diffuse: number, at: number) {
     this.level.disconnect();
     this.level.connect(into ?? this.to);
-    this.diffuse = into ? diffuse : 1;
-    this.echoes[this.live]!.send.gain.setTargetAtTime(this.send * this.diffuse, at, 0.2);
+    this.diffuseTo(into ? diffuse : 1, at);
+  }
+
+  /** How much of its place's own echo it keeps (`attach`), from `at`: what goes out left as it is. */
+  diffuseTo(diffuse: number, at: number) {
+    this.diffuse = diffuse;
+    this.echoes[this.live]!.send.gain.setTargetAtTime(this.send * diffuse, at, 0.2);
   }
 
   /** A filter's frequency the context can play (under its Nyquist). */
@@ -259,7 +270,7 @@ export class AudioManager {
     if (!this.spatial) {
       const scene = new SpatialScene(ctx, master, this.renderer);
       const gate = scene.emitter();
-      gatePath.attach(gate.input, 0.15, at);
+      gatePath.attach(gate.input, diffuseIn3d(this.gateWorld), at);
       this.spatial = { scene, gate };
     }
     this.spatial.gate.at = h.gate;
@@ -275,6 +286,7 @@ export class AudioManager {
   setGatePlace(world: SoundWorld | null) {
     if (world === this.gateWorld) return;
     this.gateWorld = world;
+    if (this.ctx && this.spatial) this.gatePath?.diffuseTo(diffuseIn3d(world), this.ctx.currentTime);
     if (this.ctx) this.gatePath?.place(world, this.ctx.currentTime);
   }
 

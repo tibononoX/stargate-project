@@ -5,7 +5,7 @@
 // ranges it draws (ambience/world.ts `landOf`) comes here from the land itself. Pure.
 import { airCutoff } from '../ambience/thunder.ts';
 import type { Land } from '../ambience/world.ts';
-import { NEAREST, REFERENCE, towards, type At, type Ear, type Heights, type Medium, type Way } from './paths.ts';
+import { NEAREST, REFERENCE, blocking, screened, towards, type At, type Ear, type Heights, type Medium, type Way } from './paths.ts';
 
 /** A slope that answers: which way from the ear (radians, as the ear's yaw), how far to its face (m), how much it sends back (0 to 1), where on it. */
 export type Answer = { bearing: number; distance: number; strength: number; at: At };
@@ -44,8 +44,26 @@ export function surroundings(ear: At, ground: Heights): Answer[] {
   return out;
 }
 
-/** How much the land closes round the ear, 0 (open) to 1 (among cliffs). */
+/** How much land answers round the ear, 0 (open) to 1 (among cliffs): all of it, whichever way (the thunder's roll, `landHeard`). */
 export const enclosureOf = (answers: readonly Answer[]) => Math.min(1, answers.reduce((a, e) => a + e.strength, 0) / 6);
+
+/**
+ * How much the land closes round the ear, 0 to 1, as a late echo needs it: land facing land, a sound going back and forth between them (a valley,
+ * a gorge). Each slope counts only as much as what stands across from it (within an eighth of a turn of the way opposite): a lone cliff on one side
+ * sends its echo back, and that is all.
+ */
+export function closedOf(answers: readonly Answer[]): number {
+  let sum = 0;
+  for (const a of answers) {
+    let across = 0;
+    for (const b of answers) {
+      const off = ((((b.bearing - a.bearing - Math.PI) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      if (Math.abs(off) <= Math.PI / 4) across = Math.max(across, b.strength);
+    }
+    sum += Math.min(a.strength, across);
+  }
+  return Math.min(1, sum / 4);
+}
 
 /** The land a thunder rolls off, as the 2D game's mixer takes it (world.ts `Land`): the answering slopes (km), how much they close round. */
 export function landHeard(answers: readonly Answer[]): Land {
@@ -56,29 +74,51 @@ export function landHeard(answers: readonly Answer[]): Land {
 /** What a slope sends back of what reaches it (grass, rock, woods: on the whole). */
 const SENDS_BACK = 0.5;
 
-/** A source's early echoes off the slopes round the ear: its way to each and on to the ear, the strongest `most`. */
-export function echoesOf(from: At, ear: Ear, answers: readonly Answer[], air: Medium, most: number): Way[] {
+/** How far the land may stand over a way to a slope before it counts as in the way (m): the slope's own face, bulging where the way ends on it. */
+const ON_THE_FACE = 1.5;
+/** Where a way to a slope ends, to see what stands across it: on its face, over its ground (its echo comes back from under it, `Answer.at`). */
+const onTheFace = (ground: Heights, at: At): At => ({ x: at.x, y: ground(at.x, at.z) + 1, z: at.z });
+
+/**
+ * A source's early echoes off the slopes round the ear: its way to each and on to the ear, the strongest `most`; a ridge across either leg of it
+ * muffles it as it does the straight way (`screened`): a gate behind a hill is not heard louder off the slopes that cannot see it.
+ */
+export function echoesOf(from: At, ear: Ear, answers: readonly Answer[], air: Medium, most: number, ground?: Heights): Way[] {
   return answers
     .map((a) => {
       const way = Math.hypot(a.at.x - from.x, a.at.y - from.y, a.at.z - from.z) + Math.hypot(a.at.x - ear.x, a.at.y - ear.y, a.at.z - ear.z);
-      return { delay: way / Math.max(1, air.speed), gain: SENDS_BACK * a.strength * (REFERENCE / Math.max(NEAREST, way)), cutoff: Math.min(6000, airCutoff((way / 1000) * air.absorb)), towards: towards(ear, a.at) };
+      const face = ground ? onTheFace(ground, a.at) : a.at;
+      const screen = screened(ground ? Math.max(blocking(from, face, ground, 12), blocking(face, ear, ground, 12)) - ON_THE_FACE : 0);
+      return {
+        delay: way / Math.max(1, air.speed),
+        gain: SENDS_BACK * a.strength * (REFERENCE / Math.max(NEAREST, way)) * 10 ** (-screen.loss / 20),
+        cutoff: Math.min(6000, airCutoff((way / 1000) * air.absorb), screen.cutoff),
+        towards: towards(ear, a.at),
+      };
     })
     .sort((a, b) => b.gain - a.gain)
     .slice(0, most);
 }
 
 /**
- * The late echo where the ear is: how long it rings on (s), how soon it starts (s), how bright: a little in the open (the ground, the air's own
- * scattering), longer and stronger as the land closes round, as the 2D game's open places are (ambience/world.ts `spaceOf`).
+/** Under this (`closedOf`) the land round the ear rings on with no late echo: the slopes' own echoes, each heard apart, are all there is. */
+export const RINGS = 0.1;
+
+/**
+ * The late echo where the ear is: how long it rings on (s), how soon it starts (s, the nearest slope's way there and back), how bright, how much of
+ * it. The open air has none (the owner, 2026-12-11: "in open space [it] sounds absurdly reverberated"): nothing round sends a sound back but the
+ * slopes, each heard apart (`echoesOf`), and the sky takes all that goes up. Only as land faces land round the ear (`closedOf`: a valley, a
+ * gorge) do their echoes run into one another and ring on, as long and as strong as it closes.
  */
 export function lateOf(answers: readonly Answer[]): { decay: number; predelay: number; brightness: number; send: number } {
-  const closed = enclosureOf(answers);
-  const near = answers.length ? Math.min(...answers.map((a) => a.distance)) : 400;
-  return { decay: 0.9 + 3.2 * closed, predelay: Math.min(0.35, 0.02 + (2 * near) / 343 / 6), brightness: 0.35 + 0.25 * closed, send: 0.05 + 0.25 * closed };
+  const closed = closedOf(answers);
+  if (closed < RINGS) return { decay: 0, predelay: 0, brightness: 0, send: 0 };
+  const near = Math.min(...answers.map((a) => a.distance));
+  return { decay: 0.8 + 2.4 * closed, predelay: (2 * near) / 343, brightness: 0.35 + 0.25 * closed, send: 0.25 * closed };
 }
 
 /**
- * How much of a late echo a source has against its direct sound, by its distance (m): past the distance at which both are as loud (the critical
- * distance, a few tens of metres outdoors) the echo stays as the direct sound falls.
+ * How much of a late echo a source has against its direct sound, by its distance (m): the farther it is, the more of what is heard of it comes
+ * round off the land, but gently outdoors (the land's echo falls with the distance too, unlike a room's even field), and twice and a half at most.
  */
-export const reverberant = (distance: number) => Math.min(4, Math.sqrt(Math.max(NEAREST, distance) / REFERENCE));
+export const reverberant = (distance: number) => Math.min(2.5, (Math.max(NEAREST, distance) / REFERENCE) ** 0.35);

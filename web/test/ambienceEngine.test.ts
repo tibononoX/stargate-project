@@ -15,7 +15,7 @@ import { THUNDER_TUNING, airCutoff } from '../src/lib/ambience/thunder.ts';
 import { bedsOf, conditionsAt, hitsBetween, landInWind, landRoll, thunderOf, thunderThrough, thundersBetween } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 import { DUCK, HUSH_BACK, IRIS_MUFFLE, gatePlaceOf, startleHits } from '../src/lib/ambience/gate.ts';
-import { AudioManager, GatePath } from '../src/lib/audio.ts';
+import { AudioManager, GatePath, diffuseIn3d } from '../src/lib/audio.ts';
 import { WHEN } from '../src/lib/vortex.ts';
 import { lifeBeds } from '../src/lib/ambience/score.ts';
 
@@ -1115,6 +1115,28 @@ describe("the gate's own sounds through the place (lib/audio.ts GatePath)", () =
     // Without air: nothing, its echo neither (all of it goes out through the place's level).
     gate.place(soundWorld({ ...ENV, atmosphere: ATMOSPHERE_PRESETS.airless.atmosphere }, SEED), 103);
     expect(last(level.gain)).toBe(0);
+  });
+
+  it('goes into a 3D world as one of its sounds: its place\'s echo off in the open air (the land answers there), whole in a cave; back out as it was', () => {
+    const { ctx, gate, sends, level, last } = path();
+    const meadow = world('plains', 'meadow');
+    gate.place(meadow, 101);
+    const live = sends.findIndex((s) => last(s.gain) === gatePlaceOf(meadow).send);
+    expect(live).toBeGreaterThanOrEqual(0);
+    const emitter = ctx.createGain();
+    gate.attach(emitter as unknown as AudioNode, diffuseIn3d(meadow), 102);
+    expect([...level.outputs]).toEqual([emitter]);
+    expect(last(sends[live]!.gain)).toBe(0);
+    // A cave's walls the 3D world has not: its own echo kept whole, and nothing reconnected for it.
+    const cave = world('cavern', 'dark');
+    expect(diffuseIn3d(cave)).toBe(1);
+    gate.diffuseTo(diffuseIn3d(cave), 103);
+    expect([...level.outputs]).toEqual([emitter]);
+    expect(last(sends[live]!.gain)).toBe(gatePlaceOf(meadow).send);
+    // Out of the 3D world: as in the 2D game.
+    gate.attach(null, 0, 104);
+    expect([...level.outputs]).not.toContain(emitter);
+    expect(last(sends[live]!.gain)).toBe(gatePlaceOf(meadow).send);
   });
 
   it("plays what is at hand (the SGC's keyboard) the same way, with less of the echo", () => {
