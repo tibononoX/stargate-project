@@ -33,7 +33,7 @@ import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
 import { Terrain } from './glTerrain.ts';
 import { GRID } from './quadtree.ts';
 import { COLS, GEOMETRY, TERRAIN_VS } from './terrainGlsl.ts';
-import { SLOPES } from './terrain.ts';
+import { BIG_FORMS, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
 import { PIECE, THING, groundOfPiece, here, pieceAt, pieceIn, points, type Piece } from './land.ts';
 import { LAG as SEASON_LAG } from '@stargate/shared';
@@ -103,6 +103,18 @@ uniform mat4 u_see;`;
 /** What is drawn, each by a program of its own: the ground, things on it, whoever walks, the gate and the DHD, the far land, its trees, the grass. */
 const KIND = { ground: 0, thing: 1, person: 2, stone: 3, far: 4, farTree: 5, grass: 6 } as const;
 type Drawn = keyof typeof KIND;
+/**
+ * How much of the ground at one's feet its strewn shapes cover (`nearGround`'s three sizes, one over another, three in four drawn): its grass under
+ * them is reckoned by it, so that the grass and its blades together are the far land's meadow on the whole (docs/land-up-close-plan/10 R1; the
+ * blades 1 / 0.86 of the grass under them, as they were). test/landNear.test.ts measures both from the shapes themselves.
+ */
+export const STREWN_COVER = 0.182;
+/** A blade's shade on the whole, of its grass (0.74 + 0.36 s.y + 0.07 s.z, three in four drawn: s.y over a quarter). */
+export const BLADE_MEAN = 0.977;
+export const GRASS_UNDER = 1 / (1 - STREWN_COVER + (STREWN_COVER * BLADE_MEAN) / 0.86);
+export const GRASS_BLADE = GRASS_UNDER / 0.86;
+/** How steeply what is finer than the land's big forms lights it, over their bands: the bands' own steepness on the whole (R2). */
+export const SOFT = 1.1;
 /** GLSL: a far tree's light, the same all over each of its faces. */
 const FAR_TREE_GLSL = `
   float facing = dot(n, u_sunTo);
@@ -277,6 +289,7 @@ uniform vec4 u_wash;
 uniform vec3 u_floor;
 // Where the ground's fine detail gives way to the far land's colours, from the eye, m (detail.ts nearOf).
 uniform vec2 u_nearGround;
+${kind === KIND.far ? '// The land\'s own colour alone, unlit and without its air (?show=albedo: what scripts/bench/landApproach.mjs reads).\nuniform float u_albedo;' : ''}
 uniform vec3 u_leaf;
 uniform vec3 u_rock;
 uniform vec3 u_snow;
@@ -386,15 +399,21 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
 }
 #define GRASS_ grassC_
 #define SOIL_ soilC_
-// (The ground at one's feet: snow where it lies now, as the far land has it.)
-#define NOW_LINES(l) vec2((l).x, max((l).y, snowNow_))
+// (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)
+#define NOW_LINES(l) (l)
+#define COVER_SNOW cw0_
+#define COVER_ROCK cw1_
+#define WOODED_ woodedC_
+#define SNOW_NOW snowNow_
+// Its bare soil among its plants: a desert's, a tundra's patches by its trees' tops' noise (the far land's and the ground's at one's feet alike).
+float soilOf(float tops) { return cw9_ + 0.35 * cw2_ * tone(tops - 0.62, 0.03); }
 float summerOwn(float high) { return own_.x - u_land.z * high; }
 float wetOwn(float high) {
   float s = summerOwn(high);
   float edge = own_.w < -0.5 ? own_.z : max(0.02, 0.02 * (s - own_.w) + own_.z);
   return smoothstep(1.0, 2.6, own_.y / edge) * smoothstep(7.0, 10.0, s);
 }
-#define LAPSE u_land.z` : '#define summerOwn summerHere\n#define wetOwn wetHere\n#define LAPSE u_here.z\n#define GRASS_ u_grass\n#define SOIL_ u_soil\n#define NOW_LINES(l) (l)'}
+#define LAPSE u_land.z` : '#define summerOwn summerHere\n#define wetOwn wetHere\n#define LAPSE u_here.z\n#define GRASS_ u_grass\n#define SOIL_ u_soil\n#define NOW_LINES(l) (l)\n#define COVER_SNOW 0.0\n#define COVER_ROCK 0.0\n#define WOODED_ 1.0\n#define SNOW_NOW 0.0\nfloat soilOf(float tops) { return 0.0; }'}
 // Bare rock over the trees and where it is too steep for soil; snow where it lies all year (summer under -1 °C): by its place's climate so high, ragged.
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 vec2 linesAt(vec3 q, float high, vec3 n) {
@@ -402,30 +421,44 @@ vec2 linesAt(vec3 q, float high, vec3 n) {
   float bare = max(tone(4.0 - summerOwn(high + rough), 12.0 * LAPSE), tone(steepOver(n.y, high), 0.01));
   return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE));
 }
+// The colours the far land and the ground at one's feet share (docs/land-up-close-plan/10 R1): its trees' tops' lumps (and its soil's patches), its
+// meadow's grass, its rock in bands by height (its bare rock's, its cover's too).
+// (Worked out once a pixel, before either is drawn and out of their branches (basesAt): their derivatives taken where every pixel takes them, each
+// read once. Within the branches, copied into both, they had doubled the land's compile on Windows, 2026-12-11.)
+float tops_;
+vec3 meadow_;
+vec3 stone_;
+float soil_;
+vec2 lines_;
+void basesAt(vec3 q, vec3 n) {
+  tops_ = ${look('tops', 'q')} * 0.6 + ${look('tops2', 'q')} * 0.4;
+  meadow_ = mix(GRASS_ * vec3(0.8, 0.9, 0.78), grassAt(GRASS_, ${look('tint', 'q')}), 0.5);
+  stone_ = u_rock * (0.9 + 0.16 * tone(${look('stone', 'q + vec3(0.0, v_at.y * 2.4, 0.0)')} - 0.5, 0.03));
+  soil_ = soilOf(tops_);
+  lines_ = linesAt(q, v_at.y, n);
+}
 // The far land's colour: woods, with the tops of their trees, and meadows; higher, bare rock, then snow where it can lie: as its place's climate has them
 // so high (land.ts woodyAt, its trees).
-vec3 farLand(vec3 q, vec3 n, float off) {
+vec3 farLand(vec3 q, float off) {
   vec2 p = v_at.xz;
   float px = max(${once ? 'g_L' : 'length(fwidth(p))'}, 0.01);
   // (Their tops: lumps, lost as they get too small to see.)
-  float tops = ${look('tops', 'q')} * 0.6 + ${look('tops2', 'q')} * 0.4;
+  float tops = tops_;
   float groves = ${look('groves', 'q')};
   float lumps = 0.84 + 0.3 * mix(0.5, tone(tops - 0.5, 0.03), 1.0 - smoothstep(2.0, 9.0, px)) + 0.14 * mix(0.5, tone(groves - 0.5, 0.03), 1.0 - smoothstep(12.0, 50.0, px));
-  // (Its rock in bands by height: its bare rock's, its cover's too.)
-  vec3 stone = u_rock * (0.9 + 0.16 * tone(${look('stone', 'q + vec3(0.0, v_at.y * 2.4, 0.0)')} - 0.5, 0.03));
+  vec3 stone = stone_;
 ${kind === KIND.far ? `  // (By its covers there, their tones now: cover.ts. The woods as the near land and the planet have them, turf.ts woodsAt, where its cover is woods.)
   float woods = woodsAt(q, px, 0.03) * woodedC_;
-  vec3 open = mix(mix(grassC_ * vec3(0.8, 0.9, 0.78), grassAt(grassC_, ${look('tint', 'q')}), 0.5), soilC_, cw9_ + 0.35 * cw2_ * tone(tops - 0.62, 0.03));
+  vec3 open = mix(meadow_, soilC_, soil_);
   vec3 c = mix(open, leafC_ * lumps, woods);
   c = mix(c, stone, cw1_);
   c = mix(c, u_snow, cw0_);
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
   c = mix(c, u_snow * 0.97, snowNow_ * mix(1.0, 0.55, woods));` : `  // (The woods as the near land and the planet have them: turf.ts woodsAt.)
   float woods = woodsAt(q, px, 0.03) * wetOwn(v_at.y);
-  vec3 c = mix(mix(u_grass * vec3(0.8, 0.9, 0.78), grassAt(u_grass, ${look('tint', 'q')}), 0.5), u_leaf * lumps, woods);`}
-  vec2 lines = linesAt(q, v_at.y, n);
-  c = mix(c, stone, lines.x);
-  return mix(c, u_snow, lines.y);
+  vec3 c = mix(meadow_, u_leaf * lumps, woods);`}
+  c = mix(c, stone, lines_.x);
+  return mix(c, u_snow, lines_.y);
 }
 // Small flat shapes strewn about, one in each square of a grid turned its own way: how much of one is here, its chance, which half of it.
 vec3 strewn(vec2 p, float size, float narrow, int n, float px) {
@@ -440,38 +473,57 @@ vec3 strewn(vec2 p, float size, float narrow, int n, float px) {
   float e = px / size;
   return vec3(smoothstep(-e, e, w - abs(q.y)) * (1.0 - smoothstep(narrow * 0.7, narrow * 2.4, e)), r.x * 0.5 + r.y * 0.5, step(0.0, q.y));
 }
-// (Its rock and snow: the far land's, linesAt, as fine as the ground at one's feet: grit and stones over rock, snow a little uneven.)
+// The ground at one's feet (docs/land-up-close-plan/10-one-ground-at-every-distance.md R1): the far land's own colours (its meadow, its soil, its woods
+// where its cover is woods, its cover's rock and snow, its snow lying now, its lines), each with its detail round it, its mean theirs, so that as it
+// fades into the far land's nothing changes but the detail: blades over its grass, litter under the trees, grit and stones over rock, snow a little
+// uneven. steep and lines by its big forms, as the far land's.
 vec3 nearGround(vec3 q, vec2 p, float steep, float px, vec2 lines, out float wood) {
   vec4 turf = turfAt(q, p);
+  // (Its woods where its cover is woods, as the far land's and the trees': none over the tree line, its grass grown back there.)
+  float wild = turf.y;
+  turf.y *= WOODED_;
+  turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
   turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
   turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
   wood = turf.y;
-  vec3 grass = grassAt(GRASS_, turf.w);
+  // (Its grass the far land's meadow, drier and greener patch by patch round it: their mean the meadow's.)
+  vec3 grass = meadow_ * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3(0.93, 0.985, 0.875);
   // Earth, darker where it is damp; under the trees, needles and dead leaves.
-  vec3 earth = SOIL_ * (0.9 + 0.2 * ${look('earth', 'q')});
-  vec3 under = mix(earth, u_floor * (0.9 + 0.2 * ${look('floor', 'q')}), smoothstep(0.15, 0.6, wood));
+  float grain = ${look('earth', 'q')};
+  vec3 earth = SOIL_ * (0.9 + 0.2 * grain);
+  float under_ = smoothstep(0.15, 0.6, wood);
+  vec3 under = mix(earth, u_floor * (0.9 + 0.2 * ${look('floor', 'q')}), under_);
   float grown = turf.x * (1.0 - smoothstep(0.1, 0.3, steep));
   vec3 a = strewn(p, 0.25, 0.1, 61, px);
   vec3 b = strewn(p, 0.16, 0.11, 62, px);
   vec3 d = strewn(p + 3.1, 0.1, 0.13, 63, px);
-  vec3 c = mix(under, grass * 0.86, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
+  // (Its grass under its blades and its blades, by how much of it they cover: STREWN_COVER, their mean the grass's.)
+  vec3 c = mix(under, grass * ${GRASS_UNDER.toFixed(4)}, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
   // (Where one becomes the other, leaf by leaf and blade by blade: never an outline.)
   for (int i = 0; i < 3; i++) {
     vec3 s = i == 0 ? a : i == 1 ? b : d;
     float chance = fract(s.y * 9.7);
-    vec3 blade = grass * (0.74 + 0.36 * s.y + 0.07 * s.z);
+    vec3 blade = grass * ${GRASS_BLADE.toFixed(4)} * (0.74 + 0.36 * s.y + 0.07 * s.z);
     vec3 litter = mix(u_floor * (0.72 + 0.75 * s.y), vec3(0.56, 0.38, 0.17), step(0.86, chance) * 0.7) * (0.92 + 0.12 * s.z);
     vec3 grit = mix(SOIL_ * (0.78 + 0.5 * s.y), u_rock * 0.9, step(0.8, chance));
     c = mix(c, chance < grown * 1.15 ? blade : wood > 0.3 * chance + 0.12 ? litter : grit, s.x * step(0.25, s.y));
   }
-  if (lines.x + lines.y > 0.0) {
-    vec3 rock = u_rock * (0.86 + 0.2 * ${look('stone', 'q + vec3(0.0, v_at.y * 2.4, 0.0)')});
+  // (Its bare soil, as the far land's open ground has it.)
+  c = mix(c, earth, soil_ * (1.0 - under_));
+  if (COVER_ROCK + COVER_SNOW + SNOW_NOW + lines.x + lines.y > 0.0) {
+    vec3 stone = stone_;
+    vec3 rock = stone * (0.9 + 0.2 * grain);
     for (int i = 0; i < 2; i++) {
       vec3 s = i == 0 ? a : d;
-      rock = mix(rock, mix(SOIL_ * (0.8 + 0.4 * s.y), u_rock * (0.7 + 0.5 * s.y), step(0.5, fract(s.y * 7.3))), s.x * step(0.3, s.y));
+      rock = mix(rock, stone * (0.62 + 0.6 * s.y), s.x * step(0.3, s.y));
     }
+    vec3 snow = u_snow * (1.0 + 0.06 * (grain - 0.5)) * (1.0 - 0.06 * b.x * step(0.6, b.y));
+    // (In the far land's order: its cover's rock, its cover's snow, its snow lying now (less of it under the trees), its lines.)
+    c = mix(c, rock, COVER_ROCK);
+    c = mix(c, snow, COVER_SNOW);
+    c = mix(c, snow * 0.97, SNOW_NOW * mix(1.0, 0.55, wood));
     c = mix(c, rock, lines.x);
-    c = mix(c, u_snow * (0.94 + 0.06 * ${look('earth', 'q')}) * (1.0 - 0.06 * b.x * step(0.6, b.y)), lines.y);
+    c = mix(c, snow, lines.y);
   }
   return c;
 }
@@ -506,30 +558,31 @@ ${once ? '  fromG();\n' : ''}  vec3 n = normalize(v_out);
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
-${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its finer slopes: none of theirs held through those, their slope its finer one.)\n  coversHere(q_, v_at.y, n, px);\n' : ''}
+${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  coversHere(q_, v_at.y, mesh, px);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
   float facing = dot(n, u_sunTo);
   // Level ground has the light as it is; what is turned to a low sun more of it.
   float level = max(u_sunTo.y, 0.3);
   float lit = v_kind == 0 || v_kind == 6 ? min(1.7, max(0.0, facing) / level) : v_kind == 4 ? (0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * tone(facing - 0.18, 0.015) + 0.3 * tone(facing - 0.5, 0.015)) * min(1.5, 0.75 / max(level, 0.45)) : (0.55 * tone(facing - 0.02, 0.012) + 0.45 * tone(facing - 0.42, 0.012)) * min(1.6, 0.85 / max(level, 0.4));
-${kind === KIND.far ? `  // (The ground at one's feet: the terrain near by lit as the near land's ground was, its shadows, its sky dimmed under the trees, less of the low sun's
-  // wash; its fine colours to u_nearGround, its light so a quarter farther: about where the near land's own ground ended, docs/PLANET_TERRAIN_PLAN.md
-  // phase 5.)
+${kind === KIND.far ? `  // (One light at every distance, docs/land-up-close-plan/10-one-ground-at-every-distance.md R2: its big forms (mesh, terrain.ts BIG_FORMS) in the far
+  // land's bands, what is finer (its slopes near, the relief a pixel sees far) softly over them, as steep as the bands are on the whole: nothing
+  // switches as one nears it. Before, the ground within some 300 m had a light of its own, plain, crossfaded into the bands. Its shadows the
+  // sun's maps' near and its own far, its sky dimmed under the trees near: ground_, as before.)
   float ground_ = 1.0 - smoothstep(u_nearGround.y, u_nearGround.y * 1.25, off);
-  lit = mix(lit, min(1.7, max(0.0, facing) / level), ground_);` : ''}
+  float big_ = dot(mesh, u_sunTo);
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.015) + 0.3 * tone(big_ - 0.5, 0.015) + ${SOFT.toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));` : ''}
   float sky = v_kind == 1 || v_kind == 5 ? 0.92 + 0.14 * n.y : 1.0;
-  if (v_kind == 0) {
+${kind === KIND.ground || kind === KIND.far ? `  // (The ground: its fine colours near, the far land's beyond, their mean the same (R1). Each program only the land it draws: the old ring
+  // mesh's ground (KIND.ground) or the terrain (KIND.far, its normal its big forms', mesh).)
+  {
+    vec3 nrm = ${kind === KIND.far ? 'mesh' : 'n'};
+    basesAt(q_, nrm);
     float wood = 0.0;
-    if (off < u_nearGround.y) c = nearGround(q_, v_at.xz, 1.0 - n.y, px, NOW_LINES(linesAt(q_, v_at.y, n)), wood);
-    if (off > u_nearGround.x) c = mix(c, farLand(q_, ${kind === KIND.far ? 'mesh' : 'n'}, off), smoothstep(u_nearGround.x, u_nearGround.y, off));
+    if (off < u_nearGround.y) c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, lines_, wood);
+    if (off > u_nearGround.x) c = mix(c, farLand(q_, off), smoothstep(u_nearGround.x, u_nearGround.y, off));
     sky *= 1.0 - 0.28 * wood;
-  } else if (v_kind == 4) {
-${kind === KIND.far ? `    float wood = 0.0;
-    if (off < u_nearGround.y) c = nearGround(q_, v_at.xz, 1.0 - n.y, px, NOW_LINES(linesAt(q_, v_at.y, n)), wood);
-    if (off > u_nearGround.x) c = mix(c, farLand(q_, mesh, off), smoothstep(u_nearGround.x, u_nearGround.y, off));
-    sky *= 1.0 - 0.28 * wood;` : '    c = farLand(q_, n, off);'}
-  }
-  else if (v_kind == 6) sky = 0.84 + 0.2 * v_thin;
+  }` : ''}
+${kind === KIND.grass ? '  sky = 0.84 + 0.2 * v_thin;' : ''}
   // What stands in the way of the light.
   float open_ = ${kind === KIND.far ? 'ground_ > 0.0 ? mix(1.0, openAt(v_at, n), ground_) : 1.0' : 'openAt(v_at, n)'};
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
@@ -539,12 +592,16 @@ ${kind === KIND.far ? `    float wood = 0.0;
   float through = max(dot(way, u_sunTo), 0.0);
   light += u_direct * open_ * v_thin * 0.75 * through * through * through * vec3(1.05, 1.1, 0.6);
   // (The sunlit ground lights what is turned to it.)
-  light += u_direct * u_grass * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
+  // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
+  light += u_direct * ${kind === KIND.far ? 'c' : 'u_grass'} * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
   vec3 own_ = c;
+${kind === KIND.far ? '  if (u_albedo > 0.5) {\n    o = vec4(own_, 1.0);\n    return;\n  }' : ''}
   if (v_kind == 3) c = stone(v_at, u_eyeAt, c, n, open_, 1.0);
   else if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
   else c *= light;
-  c = mix(c, u_wash.rgb, u_wash.a * (v_kind == 0 || v_kind == 6 ? 0.45 : v_kind == 4 ? ${kind === KIND.far ? 'mix(1.0, 0.45, ground_)' : '1.0'} : v_kind == 5 ? 1.0 : 0.6));
+  // (The low sun's wash: the land's the same near and far, the ground's at one's feet as it was (before, the far land took all of it, R2).)
+  c = mix(c, u_wash.rgb, u_wash.a * (v_kind == 0 || v_kind == 6 ? 0.45 : v_kind == 4 ? ${kind === KIND.far ? '0.45' : '1.0'} : v_kind == 5 ? 1.0 : 0.6));
 ${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
   if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
 ${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
@@ -612,7 +669,7 @@ ${once ? '  // (Its slopes\' normal, G\'s.)\n  n = g_n;' : SLOPES_NORMAL_GLSL}
     // (How finely its slopes are kept here, m: its mesh's spacing by its depth, less as far as it has turned into its parent, and half that, its
     // slopes at twice its resolution; the old ring mesh: as fine as can be near the ground, all of its slopes added from high up, as it had them.)
     float spacing = v_depth >= 0.0 ? ${((2 * GLOBE) / 3 / 32).toFixed(1)} / exp2(v_depth) * (v_slots.x >= 0 ? 0.5 : 1.0) : 1e7 * u_globe.x;
-    float e = max(70.0, px);
+    float e = max(${BIG_FORMS.toFixed(1)}, px);
 ${was ? `    float fade = smoothstep(e, 2.0 * e, spacing);
     if (spacing > e && u_finer > 0.5) {` : `    // (Faded in as its mesh is coarser than e, from a twentieth: under it, too faint to be seen, its reads not made at all. From 10 km up the
     // nearest pieces' slopes are 77 m apart, faded in at a thirtieth: their six reads had been half the land's time there, 2026-12-11.)
@@ -908,8 +965,11 @@ export class TrialRenderer {
     return { now: this.onceNow, programs: made && Object.fromEntries(Object.entries(made).map(([k, m]) => [k, m.failed ? 'failed' : m.p ? 'ready' : 'waiting'])), failed: this.onceBuf?.failed, bytes: this.onceBuf?.bytes ?? 0, pending: this.pending.length };
   }
 
-  constructor(canvas: HTMLCanvasElement, { terrain = true, holes = false, timing = false, landTrials = false, smooth = true }: { terrain?: boolean; holes?: boolean; timing?: boolean; landTrials?: boolean; smooth?: boolean } = {}) {
+  /** The land's own colour alone, unlit and without its air (?show=albedo, scripts/bench/landApproach.mjs: docs/land-up-close-plan/10 phase 1). */
+  private readonly albedo: boolean;
+  constructor(canvas: HTMLCanvasElement, { terrain = true, holes = false, timing = false, landTrials = false, smooth = true, albedo = false }: { terrain?: boolean; holes?: boolean; timing?: boolean; landTrials?: boolean; smooth?: boolean; albedo?: boolean } = {}) {
     this.canvas = canvas;
+    this.albedo = albedo;
     // (smooth: its edges smoothed by the card, four samples a pixel; off with ?noaa, to time what that costs: scripts/bench/landProfile.mjs.)
     const gl = canvas.getContext('webgl2', { antialias: smooth, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This browser has no WebGL2.');
@@ -1714,6 +1774,7 @@ export class TrialRenderer {
       if (u.u_tall) gl.uniform1f(u.u_tall, aloft ? 1 - smoothly(BARE * 0.5, BARE * 0.95, aloft.high) : 1);
       if (u.u_farTrees) gl.uniform2f(u.u_farTrees, ...this.reaches.trees);
       if (u.u_nearGround) gl.uniform2f(u.u_nearGround, ...this.reaches.ground);
+      if (u.u_albedo) gl.uniform1f(u.u_albedo, this.albedo ? 1 : 0);
       if (u.u_grassReach) gl.uniform1f(u.u_grassReach, detail.grass);
       if (u.u_tintLevels) gl.uniform1f(u.u_tintLevels, v.tint ? 1 : 0);
       if (u.u_gridShown) gl.uniform1f(u.u_gridShown, v.grid ? 1 : 0);

@@ -154,6 +154,10 @@ web/ (continued)
                       landShots.mjs (the shots, from a built copy: web/vite.land.config.ts, port 5184; bench-results/land/; `covers`: the covers' cost cut tried, Play in 3D's ?landtrials, glTrial.ts LAND_TRIALS, cover.ts CHOICE_GLSL at the vertices, terrainGlsl.ts TERRAIN_VS `field`),
                       landProfile.mjs (where the land's time goes: each part of its pixels' work left out in turn, LAND_TRIALS 4 to 9, `?noaa`, Graphics set from the page; relief.ts `reliefOf2`)
                       glLandOnce.ts (the land coloured once a pixel from 3 km up, Graphics' `once` and `edges`: its programs, A and G, onceWay; drawn by glTrial.ts landOnce; test/landOnce.test.ts; docs/land-up-close-plan/08-each-pixel-once.md)
+                      one ground at every distance (docs/land-up-close-plan/10, phase 1): glTrial.ts nearGround over the far land's own colours (basesAt,
+                      STREWN_COVER), the land lit in the bands of its big forms (terrain.ts BIG_FORMS: the patch maker's second height and slope, glTerrain.ts
+                      its slopes RG32UI; terrainGlsl.ts every height at one call of landAt), ?show=albedo, landShot.go `aim`; scripts/bench/landApproach.mjs
+                      (a place neared from 8 km to 25 m, its colour at each step, bench-results/land/approach-*); test/landNear.test.ts
                       src/tuner/system/ (the star system viewer, web/system.html, /tools/system on the hub, the owner's requests, 2026-12-09; docs/PLANET_VIEWER_PLAN.md):
                       a seed's star system alone, the game's StarMap filling the page, the gate's world's card opening it in the 3D planet viewer (StarMap `onCard`);
                       Back.tsx the way back (one menu up, then the hub), both tools'; and what the 3D planet viewer shows of a world: made.ts its steps (what each does in

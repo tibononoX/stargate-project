@@ -61,7 +61,7 @@ desktop/              Play in 3D in windows of their own (the owner's requests, 
                       (persist:dev-<port>); a Graphics menu (options.json, at a restart): Vulkan instead of Direct3D 11,
                       and the shader cache cleared. Both builds keep 64 MB of compiled programs (main.js; Chromium's 6 MB
                       held not the 3D's biggest: 6.3 s at every start, 2.2 s once kept). F11 full screen, F5 reload, F12
-                      dev tools; other sites open in the player's browser. `npm run probe` / `probe:dev`: what a throwaway profile got. `npm run drive` (dev.js
+                      dev tools; other sites open in the player's browser. `npm run probe` / `probe:dev`: what a throwaway profile got. `npm run drive -- --who="<session>"` (dev.js
                       --drive, --vulkan, --at=<origin>): a copy of its own beside the owner's for a session to try things in
                       over Chromium's remote debugging (port 9334), a throwaway profile, never slowed behind other windows. Own package-lock, not a
                       workspace, not in CI. Build (Windows): cd desktop; npm.cmd install; npm.cmd run pack (pack:dev) ->

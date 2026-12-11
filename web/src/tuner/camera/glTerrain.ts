@@ -12,8 +12,8 @@ import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import type { Sky360 } from './glSky360.ts';
 
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
-/** What a piece takes on the graphics card, bytes: its heights and climate (four 32-bit numbers a point), its slopes (twice as fine, one). */
-export const PIECE_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 4;
+/** What a piece takes on the graphics card, bytes: its heights and climate (four 32-bit numbers a point), its slopes and its big forms' (twice as fine, two). */
+export const PIECE_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 8;
 /** Its atlas's texture unit (glSky360.ts has 7 to 14, the shadows 3 to 5, the gate's waves 6). */
 export const ATLAS_UNIT = 15;
 /** The units of the slopes' atlas (the far land's) and of a patch's heights at twice its resolution (its maker's): none other uses them (glTrial.ts LAND_UNIT 16). */
@@ -102,7 +102,7 @@ export class Terrain {
     this.maker = compile(MAKER_VS, MAKER_FS);
     this.fbo = gl.createFramebuffer()!;
     // (A patch's heights at twice its resolution, its slopes are made from: terrainGlsl.ts u_pass 1 and 2. Its atlases: `sized`.)
-    this.fine = { tex: blank(gl, gl.R32UI, SLOPES + 2, SLOPES + 2), fbo: gl.createFramebuffer()! };
+    this.fine = { tex: blank(gl, gl.RG32UI, SLOPES + 2, SLOPES + 2), fbo: gl.createFramebuffer()! };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fine.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fine.tex, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -156,7 +156,7 @@ export class Terrain {
     const was = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
     // (Its heights, own and its parent's, and its climate: docs/LAND_UP_CLOSE_PLAN.md phase 1.)
     this.atlas = blank(gl, gl.RGBA32UI, COLS * SIDE, rows * SIDE);
-    this.slopes.tex = blank(gl, gl.R32UI, SLOPE_ATLAS, rows * SLOPES);
+    this.slopes.tex = blank(gl, gl.RG32UI, SLOPE_ATLAS, rows * SLOPES);
     for (const [fbo, tex] of [[this.fbo, this.atlas], [this.slopes.fbo, this.slopes.tex]] as const) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);

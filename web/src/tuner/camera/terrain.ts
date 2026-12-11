@@ -154,6 +154,13 @@ export function exactAt(e: ExactRead, a: number, b: number): [number, number] {
  * as half its spacing has it (the next depth's); drawn blended with its parent's as it turns into it, so that the light never jumps between them.
  */
 export const SLOPES = 2 * GRID + 1;
+/**
+ * The land's big forms, m: its slopes as a mesh so far apart holds them, kept beside its own slopes (terrainGlsl.ts pass 1's second height and
+ * pass 2's second slope), the land lit in bands by them and its rock and snow by how steep they are, the same seen from any distance; what is
+ * finer lights it softly (docs/land-up-close-plan/10-one-ground-at-every-distance.md R1, R2). The finer relief a pixel sees is added past it
+ * (glTrial.ts finerGlsl): its pieces coarser than this hold no form finer.
+ */
+export const BIG_FORMS = 70;
 
 /**
  * The frame a patch's slopes are kept in at a way d (unit): its grid's way along laid on the ground there, and across it (d × that); its parent's

@@ -197,9 +197,10 @@ const STILL_YEAR = seasonAt(ENV, SEED, 0) === null;
 type Shot = { ready: boolean; go?: (to: ShotTo) => void; trial?: (which: number) => void; once?: () => unknown; probe?: (x: number, y: number) => unknown; sources?: () => unknown; detail?: (d: Partial<Detail>) => void; beats?: number; at?: { latitude: number; longitude: number }; timing?: ReturnType<CardTimer['medians']> | null; programs?: number | null };
 /**
  * A place to go to (`landShot.go`): its latitude and longitude, degrees; so far back from it, m (looking at it), so high over its land (flying), its
- * view turned and tilted, degrees; the gate's hour then (the place's own is the gate's less its longitude east of the gate over 15°).
+ * view turned and tilted, degrees; the gate's hour then (the place's own is the gate's less its longitude east of the gate over 15°); `aim`: tilted,
+ * once it is set down, to look at the place itself, in the view's middle (scripts/bench/landApproach.mjs).
  */
-type ShotTo = { latitude: number; longitude: number; back?: number; fly?: number; turn?: number; tilt?: number; hour?: number };
+type ShotTo = { latitude: number; longitude: number; back?: number; fly?: number; turn?: number; tilt?: number; hour?: number; aim?: boolean };
 const SHOT: Shot | null = asked.has('shot') ? ((globalThis as { landShot?: Shot }).landShot = { ready: false }) : null;
 // The planet and the gate's place on it, worked out once (globe.ts): its sky turned as the gate faces there.
 faceTo(planet().place.facing);
@@ -351,7 +352,7 @@ export function CameraTrial() {
     let nodes = new NodesView();
     try {
       // (The planet terrain, docs/PLANET_TERRAIN_PLAN.md phase 2; ?terrain=old the ring mesh it replaces, ?holes the holes it leaves in magenta.)
-      r = new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes'), timing: asked.has('timing'), landTrials: asked.has('landtrials'), smooth: !asked.has('noaa') });
+      r = new TrialRenderer(canvas.current!, { terrain: asked.get('terrain') !== 'old', holes: asked.has('holes'), timing: asked.has('timing'), landTrials: asked.has('landtrials'), smooth: !asked.has('noaa'), albedo: asked.get('show') === 'albedo' });
       nodes = new NodesView();
     } catch (e) {
       setError(String(e));
@@ -385,6 +386,8 @@ export function CameraTrial() {
     let fly = asked.has('fly') || asked.has('moon') ? { y: number('fly', 1000), pitch: (number('tilt', 20) * Math.PI) / 180 } : null;
     /** Where `landShot.go` asked to go, till the next beat. */
     let goTo: ShotTo | null = null;
+    /** Whether the jump asked for looks at its place once set down (ShotTo `aim`). */
+    let aimed = false;
     if (SHOT)
       SHOT.go = (to) => {
         goTo = to;
@@ -477,6 +480,7 @@ export function CameraTrial() {
       if (goTo) {
         const to: ShotTo = goTo;
         goTo = null;
+        aimed = to.aim === true;
         if (!origin.atGate) r.moved(recentre('gate').by, true);
         r.moved(recentre(chartOfLatLon(to.latitude, to.longitude)).by, origin.atGate);
         Object.assign(shift, { x: 0, z: FROM });
@@ -503,6 +507,9 @@ export function CameraTrial() {
         [landed, calm] = [true, 0];
         if (free) {
           free = { ...free, y: groundUnder(free.x, free.z) + (fly?.y ?? 0) };
+          // (Looking at the place itself, the chart's middle: as far down as it is under the eye over as far as it is.)
+          if (aimed) free = { ...free, pitch: Math.atan2(free.y - groundUnder(0, 0), Math.hypot(free.x, free.z)) };
+          aimed = false;
           flyer = flyerAt(free);
           craft = craftOf(flyer, 0);
         } else {
@@ -744,7 +751,8 @@ export function CameraTrial() {
         aloft: free && flyer ? { up: flyer.up, y: free.y, high, space: Math.max(spaceAt(high), 1 - homeAt(Math.hypot(round.x, round.z))), globe } : null,
         width: size.w,
         height: size.h,
-        dpr: Math.min(2, window.devicePixelRatio || 1),
+        // (At the share of the window's resolution the Graphics ask for: detail.ts `scale`.)
+        dpr: Math.min(2, window.devicePixelRatio || 1) * detail.scale,
         eye,
         focal,
         who: free ? { x: free.x, y: -9999, z: free.z } : who,
@@ -968,15 +976,26 @@ export function CameraTrial() {
                   </button>
                 ))}
                 <HelpTip label="Presets">
-                  The land's detail and the terrain's set at once, quality against speed: Low for a weak graphics card (fewer and coarser pieces, a quarter of the memory, no land shadow, no finest relief pixel by pixel, the land from 3 km up coloured at one sample a pixel), High as it comes, Ultra for a strong one. Kept only if saved.
+                  The land's detail and the terrain's set at once, quality against speed: Low for a weak graphics card (fewer and coarser pieces, a quarter of the memory, no land shadow, no finest relief pixel by pixel, the land from 3 km up coloured at one sample a pixel, the view drawn at 75 %), High as it comes, Ultra for a strong one. Kept only if saved.
                 </HelpTip>
               </div>
+              <label>
+                <span>
+                  Drawn at <output>{`${Math.round(detail.scale * 100)} %`}</output>
+                  <HelpTip label="Drawn at">
+                    How much of the window&apos;s resolution the view is drawn at, the picture then stretched to the window: most of the graphics
+                    card&apos;s time goes to the pixels, so at 75 % (some 56 % of them) a frame costs about half as much, for a softer picture. 100 % but
+                    in Low. Kept only if saved.
+                  </HelpTip>
+                </span>
+                <input type="range" className="ui-range" min={DETAIL_RANGES.scale[0]} max={DETAIL_RANGES.scale[1]} step={DETAIL_RANGES.scale[2]} value={detail.scale} style={rangeFill(detail.scale, DETAIL_RANGES.scale[0], DETAIL_RANGES.scale[1])} onChange={(e) => setDetail({ ...detail, scale: e.target.valueAsNumber })} />
+              </label>
               <Section
                 id="camera:How far the land is detailed"
                 title="How far the land is detailed"
                 className="camera-trial-group"
                 closed
-                tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what stands on the land is made (trees, rocks, flowers), and the ground shows its fine look' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+                tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what stands on the land is made (trees, rocks, flowers), and the ground shows its fine look (its colours and light the same as from afar: only its detail fades)' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
               >
                 {DETAIL_SHOWN.map(({ key, label, unit }) => {
                   const [min, max, step] = DETAIL_RANGES[key];

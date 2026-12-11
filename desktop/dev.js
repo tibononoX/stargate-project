@@ -19,7 +19,8 @@
 //
 // `--drive` (for a Claude session to try things in it, with Chromium's --remote-debugging-port): a copy of its own beside the
 // owner's, on a throwaway profile as a probe's, Vulkan with --vulkan, staying open on a server's 3D page (--at=<origin>,
-// else the first found).
+// else the first found). It names the session that drives it, --who="<its title>", at the start of its window's title, so the
+// owner knows whose copy is whose (the owner's rule, 2026-12-11, CLAUDE.md): none is opened without it.
 
 import { app, BaseWindow, Menu, WebContentsView, shell } from 'electron';
 import { execFile } from 'node:child_process';
@@ -38,6 +39,11 @@ const TITLE = 'Stargate 3D Dev';
 const PROBE = process.argv.includes('--probe');
 const DRIVE = process.argv.includes('--drive');
 const AT = process.argv.find((a) => a.startsWith('--at='))?.slice(5);
+const WHO = process.argv.find((a) => a.startsWith('--who='))?.slice(6).trim() || '';
+if (DRIVE && !WHO) {
+  console.error('--drive needs the driving session\'s name: --who="<its title>" (CLAUDE.md, the owner\'s rule).');
+  app.exit(1);
+}
 let alone = true; // no other copy open on this profile
 
 app.setName(TITLE);
@@ -331,7 +337,7 @@ function wire(wc) {
 
 function title() {
   if (!win) return;
-  const name = VULKAN ? `${TITLE} (Vulkan)` : TITLE;
+  const name = `${WHO ? `${WHO} - ` : ''}${VULKAN ? `${TITLE} (Vulkan)` : TITLE}`;
   if (onList) return win.setTitle(`${name} - servers`);
   const s = servers.find((x) => x.origin === shown);
   const where = shown === SITE ? 'the site' : s ? labelOf(s).trim() : shown;
@@ -417,7 +423,7 @@ app.on('second-instance', () => {
 app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(async () => {
-  win = new BaseWindow({ width: 1600, height: 900, title: TITLE, backgroundColor: '#000000' });
+  win = new BaseWindow({ width: 1600, height: 900, title: WHO ? `${WHO} - ${TITLE}` : TITLE, backgroundColor: '#000000' });
   win.on('resize', fit);
   win.on('closed', () => {
     win = null;

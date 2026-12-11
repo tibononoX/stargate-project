@@ -10,7 +10,7 @@ import { FACE, LEVELS, TILE, TILE_SIDE } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
-import { BORDER, EXACT_AT, SIDE, SLOPES } from './terrain.ts';
+import { BIG_FORMS, BORDER, EXACT_AT, SIDE, SLOPES } from './terrain.ts';
 import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
@@ -178,7 +178,7 @@ ${SHAPE_GLSL}
 // The map read last (landAt): its climate is kept for the vertex (pass 0); and where it lies (shapeOf).
 vec4 lastMap;
 vec3 lastShape;
-float landAt(vec3 d, vec3 x, vec2 ab, float px, int level) {
+float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   vec3 own = stepTo(x);
   // (How far from the gate, on the planet.)
   float gate = R_ * angleOf(length(d.xz), d.y);
@@ -197,7 +197,7 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level) {
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
   // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)
-  if (px > 0.0) h *= smoothstep(${f(GATE_ON[0])} * px, ${f(GATE_ON[1])} * px, gate);
+  if (gatePx > 0.0) h *= smoothstep(${f(GATE_ON[0])} * gatePx, ${f(GATE_ON[1])} * gatePx, gate);
   return max(h, u_land.x);
 }
 vec3 stepOf(vec2 ab) { return (ab.x - ${f(GRID / 2)}) * u_along + (ab.y - ${f(GRID / 2)}) * u_across; }
@@ -218,53 +218,65 @@ float chordHeight(vec3 x, vec3 x1, float h1, vec3 x2, float h2) {
   float u2 = h2 / R_;
   return (R_ * rest + a2 * h1 / (1.0 + u1) + a1 * h2 / (1.0 + u2)) / (a2 / (1.0 + u1) + a1 / (1.0 + u2));
 }
-// A point of its heights at twice its resolution, from its middle on the sphere (m; t: its slope point, -1 to SLOPES).
-vec3 finePoint(ivec2 t) {
+// A point of its heights at twice its resolution, from its middle on the sphere (m; t: its slope point, -1 to SLOPES): as finely as can be (big
+// false) or its big forms alone (true: as a mesh BIG_FORMS m apart holds them, pass 1's second height).
+vec3 finePoint(ivec2 t, bool big) {
   vec3 x = stepOf(vec2(t) * 0.5);
-  return stepTo(x) + uintBitsToFloat(texelFetch(u_fineHeights, t + 1, 0).r) * normalize(u_middle + x);
+  uvec2 h = texelFetch(u_fineHeights, t + 1, 0).rg;
+  return stepTo(x) + uintBitsToFloat(big ? h.y : h.x) * normalize(u_middle + x);
+}
+// Its slopes there along the slope frame's axes (terrain.ts slopeFrame), packed in halves.
+uint slopeAt(ivec2 t, bool big) {
+  vec3 n = cross(finePoint(t + ivec2(0, 1), big) - finePoint(t - ivec2(0, 1), big), finePoint(t + ivec2(1, 0), big) - finePoint(t - ivec2(1, 0), big));
+  vec3 d = normalize(u_middle + stepOf(vec2(t) * 0.5));
+  n = normalize(n) * sign(dot(n, d));
+  vec3 e1 = normalize(u_along - d * dot(d, u_along));
+  return packHalf2x16(vec2(dot(n, e1), dot(n, cross(d, e1))));
 }
 void main() {
-  if (u_pass == 1) {
-    // (The land as finely as half its spacing has it: the next depth's.)
-    ivec2 t = ivec2(gl_FragCoord.xy) - u_origin - 1;
-    vec2 ab = vec2(t) * 0.5;
-    vec3 x = stepOf(ab);
-    o = uvec4(floatBitsToUint(landAt(normalize(u_middle + x), x, ab, 0.5 * u_spacing.x, u_depth.y)), 0u, 0u, 0u);
-    return;
-  }
   if (u_pass == 2) {
+    // (Its slopes, and its big forms' slopes: the land's light in bands by those, R2.)
     ivec2 t = ivec2(gl_FragCoord.xy) - u_origin;
-    vec3 n = cross(finePoint(t + ivec2(0, 1)) - finePoint(t - ivec2(0, 1)), finePoint(t + ivec2(1, 0)) - finePoint(t - ivec2(1, 0)));
-    vec3 d = normalize(u_middle + stepOf(vec2(t) * 0.5));
-    n = normalize(n) * sign(dot(n, d));
-    // (Along the slope frame's axes: terrain.ts slopeFrame.)
-    vec3 e1 = normalize(u_along - d * dot(d, u_along));
-    o = uvec4(packHalf2x16(vec2(dot(n, e1), dot(n, cross(d, e1)))), 0u, 0u, 0u);
+    o = uvec4(slopeAt(t, false), slopeAt(t, true), 0u, 0u);
     return;
   }
-  ivec2 t = ivec2(gl_FragCoord.xy) - u_origin - ${BORDER};
-  vec2 ab = vec2(t);
-  vec3 x = stepOf(ab);
-  vec3 d = normalize(u_middle + x);
-  float own = landAt(d, x, ab, u_spacing.x, u_depth.y);
-  // (Its climate, docs/LAND_UP_CLOSE_PLAN.md phase 1: its warmth brought to the sea's level, its rain; each pixel takes its own warmth by its height.)
-  uint climate = packHalf2x16(vec2(lastMap.y + u_land.z * lastMap.x, lastMap.z));
-  // (Where it lies: a valley's floor, a ridge, a closed hollow's depth in metres up to 255.)
-  // (A byte each: GLSL ES 3.0 has no packUnorm4x8.)
-  uvec3 b_ = uvec3(round(clamp(vec3(lastShape.xy * 255.0, lastShape.z), 0.0, 255.0)));
-  uint shape = b_.x | (b_.y << 8) | (b_.z << 16);
-  float target = own;
-  if (u_depth.x > 0) {
-    // (Its parent's vertex, or the two of them it lies between: along an edge or the main diagonal.)
-    ivec2 odd = t & 1;
-    if (odd == ivec2(0)) target = landAt(d, x, ab, u_spacing.y, u_depth.z);
-    else {
-      vec2 e = vec2(odd);
-      vec3 x1 = stepOf(ab - e);
-      vec3 x2 = stepOf(ab + e);
-      target = chordHeight(x, x1, landAt(normalize(u_middle + x1), x1, ab - e, u_spacing.y, u_depth.z), x2, landAt(normalize(u_middle + x2), x2, ab + e, u_spacing.y, u_depth.z));
+  // Pass 1: its point as finely as half its spacing has it (the next depth's), then, where that is under BIG_FORMS, as a mesh so far apart holds
+  // it (its big forms, R2; the gate's own ground as fine as the first). Pass 0: its point, then its parent's: the same point, or the two it lies
+  // between, along an edge or the main diagonal. (Every height at one call of landAt, in a loop the compiler can't unroll: its relief compiled
+  // once, ZERO_ONCE. Five calls had been five copies of it, some 11 s of Windows' compiler; with the big forms' a sixth, 26 s, 2026-12-11.)
+  bool fine = u_pass == 1;
+  ivec2 t = ivec2(gl_FragCoord.xy) - u_origin - (fine ? 1 : ${BORDER});
+  vec2 ab = fine ? vec2(t) * 0.5 : vec2(t);
+  ivec2 odd = t & 1;
+  vec2 e = vec2(odd);
+  float spacing = fine ? 0.5 * u_spacing.x : u_spacing.x;
+  int count = fine ? (spacing < ${f(BIG_FORMS)} ? 2 : 1) : u_depth.x > 0 ? (odd == ivec2(0) ? 2 : 3) : 1;
+  float hs[3];
+  vec4 map0 = vec4(0.0);
+  vec3 shape0 = vec3(0.0);
+  for (int i = 0; i < 3 + u_zero; i++) {
+    if (i >= count) break;
+    vec2 at = fine || i == 0 || odd == ivec2(0) ? ab : i == 1 ? ab - e : ab + e;
+    float px = i == 0 ? spacing : fine ? ${f(BIG_FORMS)} : u_spacing.y;
+    vec3 x = stepOf(at);
+    hs[i] = landAt(normalize(u_middle + x), x, at, px, i == 0 || fine ? u_depth.y : u_depth.z, i == 0 || fine ? spacing : px);
+    if (i == 0) {
+      map0 = lastMap;
+      shape0 = lastShape;
     }
   }
+  if (fine) {
+    o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), 0u, 0u);
+    return;
+  }
+  float own = hs[0];
+  // (Its climate, docs/LAND_UP_CLOSE_PLAN.md phase 1: its warmth brought to the sea's level, its rain; each pixel takes its own warmth by its height.)
+  uint climate = packHalf2x16(vec2(map0.y + u_land.z * map0.x, map0.z));
+  // (Where it lies: a valley's floor, a ridge, a closed hollow's depth in metres up to 255.)
+  // (A byte each: GLSL ES 3.0 has no packUnorm4x8.)
+  uvec3 b_ = uvec3(round(clamp(vec3(shape0.xy * 255.0, shape0.z), 0.0, 255.0)));
+  uint shape = b_.x | (b_.y << 8) | (b_.z << 16);
+  float target = count == 1 ? own : count == 2 ? hs[1] : chordHeight(stepOf(ab), stepOf(ab - e), hs[1], stepOf(ab + e), hs[2]);
   o = uvec4(floatBitsToUint(own), floatBitsToUint(target), climate, shape);
 }`;
 

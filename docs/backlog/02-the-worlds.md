@@ -88,3 +88,9 @@ From 3 km up the land is coloured once a pixel (built, part 09). Under it, where
 before: 4 to 5 ms there at 1920 by 1080. Step 1 could go there, what stands on the land drawn into A's depth first; step 2 can't (B would read
 the sun's maps: 17 samplers). And part 08's phase 0, the bench that would settle part 07's swinging numbers, skipped by the owner.
 Waits on: the owner (only if frames under 3 km are found over 16.7 ms).
+
+### Seen on the way, 2026-12-11 (docs/land-up-close-plan/10-one-ground-at-every-distance.md)
+Seen in the driven Dev app (Vulkan) while planning part 10, not that plan's: comb-like teeth along world 3000's wet range crests from 8 km up
+(−7.27, −41.64; the ridges' teeth of phase 2 were fixed nearer); the sun's disc and glare drawn over a mountain that hides it (the sky's
+glare is laid over all, glSky360.ts); a row of black dashes along the horizon from 4 km up. Each to be looked at and reproduced first.
+Waits on: the owner.

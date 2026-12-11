@@ -99,6 +99,9 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   in the browser), shows to other players, loads, credits or asks of players updates /legal's privacy, terms or
   credits in the same change (`web/src/pages/LegalPage.tsx`). `web/test/legal.test.ts` lists every key kept in the
   browser and every file that uses browser storage: a new one fails there until the privacy section says it.
+- **A session's own Dev app copy carries its name** (the owner's rule, 2026-12-11): a session that opens Stargate 3D Dev to try things in
+  (desktop/: `npm run drive -- --who="<its session's title>"`, add `--vulkan` for Vulkan) names itself, so the owner sees whose window is whose:
+  its title starts with that name, and dev.js refuses a driven copy without one. Close it (your own process only) when done.
 - **Every tool ends up in the hub** (the owner's rule, 2026-12-07): the site's home page, `/`, lists every tool ever made; the game is
   at `/play`. A new tool (a tuner, a tester, a bench, an explorer) gets its line in `web/src/hub/tools.ts` in the same change, in the group it
   belongs to, its description two lines at most (`ABOUT` characters, the owner's request, 2026-12-09)

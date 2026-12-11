@@ -70,29 +70,36 @@ vec3 octTo(uint u) {
   return normalize(n);
 }`;
 
-/** Its patch's slopes, kept at twice its mesh's resolution (terrain.ts patchSlopes): read by the far land's shader and by FS_PACK alike. */
+/** Its patch's slopes, kept at twice its mesh's resolution (terrain.ts patchSlopes), and its big forms' (terrain.ts BIG_FORMS): read by the far land's shader and by FS_PACK alike. */
 export const SLOPES_AT_GLSL = `uniform highp usampler2D u_slopes;
-vec2 slopesAt(int slot, vec2 t) {
+vec4 slopesAt(int slot, vec2 t) {
   ivec2 base = ivec2(slot % ${COLS}, slot / ${COLS}) * ${SLOPES};
   vec2 f = clamp(t, 0.0, ${(SLOPES - 1).toFixed(1)});
   ivec2 i = min(ivec2(f), ivec2(${SLOPES - 2}));
   vec2 w = f - vec2(i);
-  vec2 a = unpackHalf2x16(texelFetch(u_slopes, base + i, 0).r);
-  vec2 b = unpackHalf2x16(texelFetch(u_slopes, base + i + ivec2(1, 0), 0).r);
-  vec2 c = unpackHalf2x16(texelFetch(u_slopes, base + i + ivec2(0, 1), 0).r);
-  vec2 e = unpackHalf2x16(texelFetch(u_slopes, base + i + ivec2(1, 1), 0).r);
-  return mix(mix(a, b, w.x), mix(c, e, w.x), w.y);
+  uvec2 a = texelFetch(u_slopes, base + i, 0).rg;
+  uvec2 b = texelFetch(u_slopes, base + i + ivec2(1, 0), 0).rg;
+  uvec2 c = texelFetch(u_slopes, base + i + ivec2(0, 1), 0).rg;
+  uvec2 e = texelFetch(u_slopes, base + i + ivec2(1, 1), 0).rg;
+  vec4 ab = mix(vec4(unpackHalf2x16(a.x), unpackHalf2x16(a.y)), vec4(unpackHalf2x16(b.x), unpackHalf2x16(b.y)), w.x);
+  vec4 ce = mix(vec4(unpackHalf2x16(c.x), unpackHalf2x16(c.y)), vec4(unpackHalf2x16(e.x), unpackHalf2x16(e.y)), w.x);
+  return mix(ab, ce, w.y);
 }`;
-/** The land's normal by its patch's slopes, `n` its mesh's before (the far land's shader's first step, glTrial.ts finerGlsl, and FS_PACK's). */
+/**
+ * The land's normal by its patch's slopes, `n` its mesh's before (the far land's shader's first step, glTrial.ts finerGlsl, and FS_PACK's); and
+ * `mesh`, its big forms' (terrain.ts BIG_FORMS: what it is lit in bands by, its rock and snow by how steep: docs/land-up-close-plan/10 R1, R2).
+ */
 export const SLOPES_NORMAL_GLSL = `  // (Its patch's slopes, kept at twice its mesh's resolution, as far as it has turned into its parent its parent's: docs/PLANET_TERRAIN_PLAN.md
   // phase 7, terrain.ts patchSlopes and slopeOf.)
   if (v_slots.x >= 0) {
-    vec2 s = slopesAt(v_slots.x, 2.0 * v_abk.xy);
+    vec4 s = slopesAt(v_slots.x, 2.0 * v_abk.xy);
     if (v_slots.y >= 0 && v_abk.z > 0.0) s = mix(s, slopesAt(v_slots.y, vec2(v_slots.zw) * ${GRID.toFixed(1)} + v_abk.xy), v_abk.z);
     vec3 d = normalize(v_way);
     vec3 e1 = normalize(v_along - d * dot(d, v_along));
-    vec3 up_ = s.x * e1 + s.y * cross(d, e1) + sqrt(max(0.0, 1.0 - dot(s, s))) * d;
-    n = normalize(transpose(u_origin) * carried(up_, d, u_origin[1]));
+    vec3 e2 = cross(d, e1);
+    mat3 back_ = transpose(u_origin);
+    n = normalize(back_ * carried(s.x * e1 + s.y * e2 + sqrt(max(0.0, 1.0 - dot(s.xy, s.xy))) * d, d, u_origin[1]));
+    mesh = normalize(back_ * carried(s.z * e1 + s.w * e2 + sqrt(max(0.0, 1.0 - dot(s.zw, s.zw))) * d, d, u_origin[1]));
   }`;
 
 const TOP = `#version 300 es
