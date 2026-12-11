@@ -36,6 +36,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
       { path: '/tools/planet3d', name: '3D planet viewer', about: 'A planet step by step as it is made, its numbers set by hand.', glyph: 'U', open: () => import('../tuner/planet3d/planet3dMain.tsx') },
       { path: '/viewer', name: 'Scene viewer', about: 'Any planet or seed, at any hour, season and weather.', glyph: 'd' },
       { path: '/tools/biomes', name: 'Biome explorer', about: 'Every biome and its looks on real worlds, one or all at once.', glyph: 'a', open: () => import('../tuner/Land.tsx') },
+      { path: '/tools/ground', name: 'Ground textures', about: "The ground's textures, painted in code for each world, laid as in 3D.", glyph: 'c', open: () => import('../tuner/ground/groundMain.tsx') },
     ],
   },
   {

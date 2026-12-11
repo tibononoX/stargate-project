@@ -49,6 +49,7 @@ import { CameraHand } from './hand.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
+import { GROUND_PX } from './groundPaint.ts';
 import { ONCE_BYTES } from './glLandOnce.ts';
 import { NodesView } from './nodesView.ts';
 import type { Terrain } from './glTerrain.ts';
@@ -962,7 +963,7 @@ export function CameraTrial() {
               title="How far the land is detailed"
               className="camera-trial-group"
               closed
-              tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what stands on the land is made (trees, rocks, flowers), and the ground shows its fine look (its colours and light the same as from afar: only its detail fades)' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+              tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what stands on the land is made (trees, rocks, flowers), and the ground shows its fine look (its colours and light the same as from afar: only its detail fades); its textures (grass, earth, rock, snow...), painted for each world, are laid on it, fading out to where a pixel is some ' + GROUND_PX.toFixed(1) + ' m wide' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far its blades are drawn (past ${GRASS_NEAR} m, fewer and wider).${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
             >
               {DETAIL_SHOWN.map(({ key, label, unit }) => {
                 const [min, max, step] = DETAIL_RANGES[key];

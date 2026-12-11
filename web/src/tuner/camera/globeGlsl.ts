@@ -309,8 +309,7 @@ uniform mat3 u_toMap;
 uniform samplerCube u_water;
 // Its climate (globeMap.ts GlobeMap.climate, climate.ts CLIMATE): its seasons' swing, its rain's season, its driest moment; the first level's only.
 uniform samplerCube u_climate;
-uniform highp sampler2DArray u_waterTiles;
-// Its finer levels round where one is (lod.ts): their tiles; which is where in each level (0: none; else its slot and one), how far each has faded in;
+// Its finer levels round where one is (lod.ts): their tiles, then their water's (its layers ${SLOTS} on: one texture for both, glSky360.ts TILE_UNITS); which is where in each level (0: none; else its slot and one), how far each has faded in;
 // where they are finest, as the map has it; each level's reach there (radii; 0: none) and how much of it shows from so high.
 uniform highp sampler2DArray u_tiles;
 uniform highp usampler2DArray u_where;
@@ -359,7 +358,7 @@ vec4 mapAt(vec3 d, out vec4 w) {
     int s_ = int(slot) - 1;
     float k = w_ * u_fade[s_ >> 2][s_ & 3];
     m = mix(m, textureLod(u_tiles, st3, 0.0), k);
-    w = mix(w, textureLod(u_waterTiles, st3, 0.0), k);
+    w = mix(w, textureLod(u_tiles, st3 + vec3(0.0, 0.0, ${f(SLOTS)}), 0.0), k);
   }
   return m;
 }

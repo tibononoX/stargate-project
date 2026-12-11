@@ -188,10 +188,13 @@ void main() {
 export type Aloft = { up: Way; y: number; high: number; space: number; globe: GlobeNow };
 /** The texture units of its air's table and its day's, and of the planet's map. */
 const GLOBE_UNITS = [7, 8, 9] as const;
-/** The map's finer levels' tiles, and which is where (lod.ts). */
+/**
+ * The map's finer levels' tiles, their water's after them (globeMap.ts `wet`: a tile's in the layer SLOTS on from its land's, one texture for
+ * both so that the land's program has a unit free for its ground's textures, docs/land-up-close-plan/10 phase 2), and which is where (lod.ts).
+ */
 const TILE_UNITS = [10, 11] as const;
-/** Its water as it is drawn (globeMap.ts `wet`): the first level's, and its finer levels' tiles, in the same slots as their land. */
-const WATER_UNITS = [12, 13] as const;
+/** Its water as it is drawn (globeMap.ts `wet`): the first level's (its tiles' are with their land's, TILE_UNITS). */
+const WATER_UNITS = [12] as const;
 /** Its climate (globeMap.ts `GlobeMap.climate`): the first level's only. */
 const CLIMATE_UNIT = 14;
 /** A tile that came without its water: dry. */
@@ -670,28 +673,25 @@ export class Sky360 {
   }
 
   /** The map's finer levels: each tile the planet's levels hold, on the graphics card in its slot, and the slot in the grid of its level and face. */
-  private tiles: { atlas: WebGLTexture; where: WebGLTexture; water: WebGLTexture; shown: (LodTile | null)[] } | null = null;
+  private tiles: { atlas: WebGLTexture; where: WebGLTexture; shown: (LodTile | null)[] } | null = null;
   private bindTiles(planet: Planet | null) {
     const gl = this.gl;
     const [atlasUnit, whereUnit] = TILE_UNITS;
     if (!this.tiles) {
-      const [atlas, where, water] = [gl.createTexture()!, gl.createTexture()!, gl.createTexture()!];
-      for (const [tex, unit] of [[atlas, atlasUnit], [water, WATER_UNITS[1]]] as const) {
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, tex === atlas && this.exact ? gl.RGBA32F : gl.RGBA16F, TILE_SIDE, TILE_SIDE, SLOTS);
-        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-      }
+      const [atlas, where] = [gl.createTexture()!, gl.createTexture()!];
+      // (The land's tiles, then their water's: SLOTS layers each.)
+      gl.activeTexture(gl.TEXTURE0 + atlasUnit);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, this.exact ? gl.RGBA32F : gl.RGBA16F, TILE_SIDE, TILE_SIDE, 2 * SLOTS);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
       gl.activeTexture(gl.TEXTURE0 + whereUnit);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, where);
       // (Nothing anywhere at first: WebGL's textures start at nought.)
       gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8UI, WHERE_SIDE, WHERE_SIDE, LEVELS * 6);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-      this.tiles = { atlas, where, water, shown: new Array(SLOTS).fill(null) };
+      this.tiles = { atlas, where, shown: new Array(SLOTS).fill(null) };
     }
     const t = this.tiles;
-    gl.activeTexture(gl.TEXTURE0 + WATER_UNITS[1]);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.water);
     gl.activeTexture(gl.TEXTURE0 + atlasUnit);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.atlas);
     gl.activeTexture(gl.TEXTURE0 + whereUnit);
@@ -710,8 +710,7 @@ export class Sky360 {
         if (h) {
           gl.activeTexture(gl.TEXTURE0 + atlasUnit);
           gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.data);
-          gl.activeTexture(gl.TEXTURE0 + WATER_UNITS[1]);
-          gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.water ?? NO_WATER);
+          gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, SLOTS + slot, TILE_SIDE, TILE_SIDE, 1, gl.RGBA, gl.FLOAT, h.water ?? NO_WATER);
           mark(h, slot + 1);
         }
         t.shown[slot] = h;
@@ -758,7 +757,6 @@ export class Sky360 {
       this.bindTiles(planet);
       gl.uniform1i(u.u_tiles, TILE_UNITS[0]);
       if (u.u_where) gl.uniform1i(u.u_where, TILE_UNITS[1]);
-      if (u.u_waterTiles) gl.uniform1i(u.u_waterTiles, WATER_UNITS[1]);
       const lod = planet?.lod;
       if (u.u_fade && lod) gl.uniform4fv(u.u_fade, lod.fades);
       if (u.u_mapFocus) gl.uniform3fv(u.u_mapFocus, lod ? lod.focus : [0, 1, 0]);

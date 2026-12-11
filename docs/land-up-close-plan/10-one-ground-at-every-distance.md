@@ -96,6 +96,36 @@ layers in grey and shape, the cover's tones laid on at draw; three sizes of each
 from the three axes where steep (no stretching); the textures' bumps lighting the ground softly (R2), fading with their mips. The far
 land's program has its 16 texture units used (part 04, phase 3): the phase frees one first (two atlases merged, or the tones moved).
 Checked: no tiling from 2 m to 300 m in the shots; phase 1's gauge unchanged (R1); Firefox's compile time; its cost (share: 0.4 ms).
+- *Done* (2026-12-12, the owner's OK that night, painting in code rather than files their choice: "paint them in code as you say"; a viewer
+  asked for). tuner/camera/groundPaint.ts: 8 materials, two variants each, 16 layers of 512 by 512 (RGBA8: brightness, height, slope two
+  ways; their mips), painted by the card from the world's seed once its program is ready (15 ms for all 16 on the owner's card), each layer's
+  mean read back from its smallest copy. Each place's materials' shares by its colours' own (its grass, litter, bare earth or a desert's sand,
+  rock, scree where the rock lies gently, snow; the far woods' canopy untextured), the two strongest read at 1.7, 7.3 and 31 m a repeat,
+  turned their own ways, the three sizes taking the two variants in turn; on walls by the planes the big forms face; each size left unread
+  once a pixel is a twelfth of it, none past 1.5 m a pixel (glTrial.ts GROUND_LAY). Its brightness against its mean over the place's colour
+  (R1), its slopes in the light as the finer slopes are (R2). The unit: the map's water tiles joined its land tiles' texture (glSky360.ts
+  TILE_UNITS, SLOTS layers on), unit 13 freed. Mud painted, laid by no cover yet (a wetland's, the biomes to come).
+  Seen on the way: shapes big against a layer (a few a repeat) are seen again in rows, whatever the sizes: each layer's shapes are eight or
+  more a side, its broader variety left to the bigger sizes and the land's own noises. The hub's "Ground textures" (web/ground.html,
+  tuner/ground/): every layer as painted (lit, brightness, height, repeated to show any seam), or one laid as the land lays it, in a
+  cover's colour, 2 to 400 m across, any world.
+- *Never repeated* (the owner's request, the same night, with a picture from 809 m up over the meadow: a grid where a size's repeat was
+  some 20 pixels across). However small its shapes, a texture repeated as it is shows its repeat once that is small on screen: each size is
+  laid in hexagons some half a repeat wide (2√3 rows a repeat, HEX), each its own part of the texture chosen at random, blended into its
+  neighbours, the higher shapes over the lower (after Mikkelsen, "Practical real-time hex-tiling", 2022, and Heitz and Neyret, 2018); snow's
+  and sand's ripples shifted along their crests alone, their rows running on (gPart). Its corners written out, nothing indexed as it runs (an
+  array so indexed cost 0.2 ms more: the card kept it out of its registers); each size's bumps per size (sand's and snow's biggest hardly
+  bumped: no ripples a metre and more apart) and faded where its texels are magnified (BUMP_MAGNIFIED: a zigzag along the rock's cracks up
+  close). Seen then: the textures ended at 1.5 m a pixel while the biggest size was still strong, its edge seen from 300 m: they now fade
+  size by size (FADES, a repeat 24 then 12 pixels across), the last read to its own end (GROUND_PX, 2.6 m).
+  Measured (the Dev app, Direct3D, 1584 by 861; two loads each, ±0.2 ms from one load to another): the land at the gate 2.74 ms without
+  them, 3.16 with (0.42 ms; some 0.65 at 1080p, 1.1 at 2560 by 1440: over its share of 0.4, the owner's to judge; read once without the
+  hexagons, 0.25 ms; fewer reads, cheaper filtering or sizes ending sooner gained no more than 0.05: the cost is the code's own in the land's
+  large program); from 1 km up 0.14 ms; all of Play in 3D's programs compiled from nothing in 13.7 s, 12.4 without them. The gauge from 8 km
+  to 25 m: snowy peak 1.0 ΔE at most, tree line 1.3, meadow 3.1, dry range 2.1, the largest at 150 m and nearer where it reads a small
+  patch (phase 1: 0.6, 1.0, 4.3, 3.4). Not checked: Firefox's compile time; Vulkan; the textures' look judged by the owner.
+  For the biomes to come: a material is a few lines of paint; a biome's ground is its colours over these, or a new material (another two
+  layers, some 2.8 MB with their mips; WebGL2 allows 256 layers); a place still reads two, whatever their number.
 
 **Phase 3, one placement for the trees.** No tree moves, swaps or thins as one walks away.
 Builds: the near land's trees taken from the lattice's cubes too, one function placing every tree (`treesIn`'s, its density the near

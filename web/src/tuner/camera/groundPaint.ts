@@ -1,0 +1,437 @@
+// The ground's textures (docs/land-up-close-plan/10-one-ground-at-every-distance.md, phase 2, R5; the owner's choice, 2026-12-11): painted in
+// code by the graphics card once a world is made, from its seed (every world its own grain), never while it is played; kept in one texture
+// array, its smaller copies made from it. Each layer is a material's grey and shape alone: its brightness about its mean, its height, its slope;
+// the land's shader lays each place's own colours on them (its covers' tones: phase 1's colours unchanged on the whole), each material at three
+// sizes turned their own ways (no repeat seen), the two strongest of a place's materials alone (GROUND_GLSL). A material is a few lines of
+// paint below: a new biome's ground (a wetland's mud, a volcano's ash) is a new one, or one of these coloured its own way. The hub's "Ground
+// textures" (web/ground.html) shows them as they are painted and as they are laid.
+
+import { ZERO_GLSL, requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
+
+/** The materials, in the order of their layers (two variants each, one after the other). */
+export const MATERIALS = ['grass', 'earth', 'litter', 'rock', 'scree', 'snow', 'sand', 'mud'] as const;
+export type Material = (typeof MATERIALS)[number];
+/** Each material's own ways of being painted: the three sizes it is laid at take them in turn (variety at no more reads). */
+export const VARIANTS = 2;
+export const LAYERS = MATERIALS.length * VARIANTS;
+/** Each layer's side, texels: some 3 mm a texel at its smallest size. */
+export const PAINT_SIDE = 512;
+const LEVELS = Math.log2(PAINT_SIDE) + 1;
+/** The sizes each is laid at on the ground, m a repeat: none a whole multiple of another, so their repeats never fall together in sight. */
+export const REPEATS = [1.7, 7.3, 31] as const;
+/** How each is turned (radians): no two sizes' rows lined up. */
+const TURNS = [0.0, 2.17, 4.41] as const;
+/** How many rows of the hexagons each size is laid in a repeat holds (2√3: some two hexagons across a repeat, each its own part of it). */
+export const HEX = 2 * Math.sqrt(3);
+/** The texture unit it is read on (one the land's program had free once the map's water tiles joined its land's, glSky360.ts TILE_UNITS). */
+export const GROUND_UNIT = 13;
+/**
+ * How each material shows at each of its sizes (REPEATS): how far its brightness swings about its mean (0: none, 1: as painted), and how steep
+ * its bumps light it (1: as painted). Flat, crisp, never photographic (CLAUDE.md, "Weather and ground"): a few broad tones, the fine ones soft.
+ * Ripples (sand's, snow's) are small: their bigger sizes hardly bumped, else a field of ripples a metre and more apart, as no sand has.
+ */
+export const SHOWN: Record<Material, { tone: readonly [number, number, number]; bump: readonly [number, number, number] }> = {
+  grass: { tone: [0.35, 0.55, 0.6], bump: [0.35, 0.3, 0.2] },
+  earth: { tone: [0.6, 0.55, 0.45], bump: [0.6, 0.5, 0.3] },
+  litter: { tone: [0.6, 0.45, 0.35], bump: [0.4, 0.3, 0.15] },
+  rock: { tone: [0.55, 0.7, 0.6], bump: [1.0, 0.8, 0.45] },
+  scree: { tone: [0.7, 0.5, 0.4], bump: [0.8, 0.6, 0.3] },
+  snow: { tone: [0.25, 0.35, 0.4], bump: [0.5, 0.2, 0.05] },
+  sand: { tone: [0.4, 0.25, 0.12], bump: [0.7, 0.2, 0.04] },
+  mud: { tone: [0.5, 0.5, 0.45], bump: [0.4, 0.3, 0.2] },
+};
+/** How many pixels a texel may span before its bumps fade (seen so close, a size's slopes are only its texels' blur: no shapes, a zigzag). */
+export const BUMP_MAGNIFIED = [4, 16] as const;
+/** How small a size's repeat may get on screen, pixels: its shapes fade from the first to the second, then it is left unread (their mean). */
+export const FADES = [24, 12] as const;
+/**
+ * Where the textures stop being read: a pixel so wide on the ground (m) that the biggest size has faded into its mean (FADES). Their detail fades
+ * out over a doubling of the distance, never ends at a line (before, 1.5 m: the biggest size cut off while still strong, its edge seen).
+ */
+export const GROUND_PX = REPEATS[REPEATS.length - 1]! / FADES[1];
+
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
+const PAINT_VS = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+/**
+ * The painting: one layer a draw, its material and variant asked; its texels in [0, 1), every pattern repeating at the layer's edge (its noises'
+ * and cells' lattices wrap). R its brightness (some 0.5 on the whole), G its height, B and A its slope along its two axes (0.5: level; ±0.5 a
+ * slope of 1): heights read at four points round each texel, through one call of `paint` (Windows' compiler copies each call; its loop once).
+ */
+export const PAINT_FS = `#version 300 es
+precision highp float;
+precision highp int;
+uniform int u_material;
+uniform int u_variant;
+uniform uint u_seed;
+out vec4 o;
+const float SIDE = ${f(PAINT_SIDE)};
+uint mixed(uvec3 v) {
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  return v.x ^ v.y ^ v.z;
+}
+// A cell's own random, k its use: the lattice wrapped at period cells.
+float rnd(ivec2 c, int period, int k) {
+  c = ((c % period) + period) % period;
+  return float(mixed(uvec3(uvec2(c), u_seed ^ uint(k * 7919 + u_variant * 104729 + u_material * 1299709))) & 0xffffffu) / 16777215.0;
+}
+float vnoise(vec2 p, int period, int k) {
+  ivec2 i = ivec2(floor(p));
+  vec2 t = fract(p);
+  vec2 u = t * t * (3.0 - 2.0 * t);
+  return mix(mix(rnd(i, period, k), rnd(i + ivec2(1, 0), period, k), u.x), mix(rnd(i + ivec2(0, 1), period, k), rnd(i + ivec2(1, 1), period, k), u.x), u.y);
+}
+// Noise over the layer, its coarsest period cells a side, four octaves.
+float fbm(vec2 uv, int period, int k) {
+  float s = 0.0;
+  float a = 0.5;
+  float n = 0.0;
+  for (int i = 0; i < 4; i++) {
+    int pe = period << i;
+    s += a * vnoise(uv * float(pe), pe, k + 11 * i);
+    n += a;
+    a *= 0.5;
+  }
+  return s / n;
+}
+// Cells, period a side: the distance to the nearest point and to the next, the nearest's own random, the way to it (cells).
+vec3 cells(vec2 uv, int period, int k, out vec2 rel) {
+  vec2 p = uv * float(period);
+  ivec2 i = ivec2(floor(p));
+  vec2 t = fract(p);
+  float d1 = 9.0;
+  float d2 = 9.0;
+  float id = 0.0;
+  rel = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    ivec2 c = i + ivec2(x, y);
+    vec2 pt = vec2(x, y) + 0.15 + 0.7 * vec2(rnd(c, period, k), rnd(c, period, k + 1));
+    float d = length(pt - t);
+    if (d < d1) {
+      d2 = d1;
+      d1 = d;
+      id = rnd(c, period, k + 2);
+      rel = t - pt;
+    } else if (d < d2) d2 = d;
+  }
+  return vec3(d1, d2, id);
+}
+// Flat tones with a soft edge a texel or so wide (crisp, never photographic).
+float step_(float e, float v) { return smoothstep(e - 0.02, e + 0.02, v); }
+// A material's brightness and height there (its variant the second's own numbers). Its shapes small against the layer, eight or more a side and
+// even over it: one shape the eye could pick out, once a repeat, is seen again in rows (the three sizes and the land's own noises vary it more
+// broadly).
+vec2 paint(vec2 uv) {
+  float v = float(u_variant);
+  vec2 rel;
+  if (u_material == 0) {
+    // Grass: clumps and tufts in patches, greener and drier.
+    float big = fbm(uv, 8 + 2 * u_variant, 1);
+    float tuft = fbm(uv, 32, 5);
+    float clump = step_(0.5, big);
+    return vec2(0.4 + 0.16 * clump + 0.14 * step_(0.55, tuft) + 0.05 * (tuft - 0.5), 0.45 * big + 0.55 * tuft);
+  }
+  if (u_material == 1) {
+    // Earth: damper and drier patches, clods, a few small stones; its second variant dry, cracked here and there.
+    vec3 c = cells(uv, 12 + 4 * u_variant, 1, rel);
+    float clod = 1.0 - c.x;
+    vec3 s = cells(uv, 40, 7, rel);
+    float stone = (1.0 - step_(0.16 + 0.05 * s.z, s.x)) * step(0.8, s.z);
+    float crack = v * (1.0 - smoothstep(0.0, 0.04, c.y - c.x)) * step_(0.5, fbm(uv, 8, 17));
+    float grain = fbm(uv, 10, 13);
+    return vec2(0.46 + 0.14 * step_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.3 * clod + 0.25 * stone - 0.2 * crack + 0.45 * grain);
+  }
+  if (u_material == 2) {
+    // Litter: leaves and needles lying over one another, each its own tone.
+    float b = 0.42;
+    float h = 0.0;
+    for (int k = 0; k < 3; k++) {
+      vec3 c = cells(uv + 0.13 * float(k), 20 + 6 * k, 20 + 5 * k, rel);
+      float a = 6.283 * c.z;
+      vec2 r = vec2(rel.x * cos(a) + rel.y * sin(a), rel.y * cos(a) - rel.x * sin(a));
+      float leaf = 1.0 - step_(0.32, length(r * vec2(1.0, 2.2 + v)));
+      b = mix(b, 0.3 + 0.45 * fract(c.z * 7.3), leaf);
+      h = max(h, leaf * (0.4 + 0.2 * float(k)));
+    }
+    return vec2(b, h);
+  }
+  if (u_material == 3) {
+    // Rock: flat faces, each tilted its own way (seen in the light more than in its tone), cracks in some places, lichen in patches.
+    vec3 c = cells(uv, 8 + 2 * u_variant, 1, rel);
+    float a = 6.283 * c.z;
+    float face = 0.5 + 0.9 * dot(rel, vec2(cos(a), sin(a))) * (0.4 + 0.6 * fract(c.z * 5.1));
+    float crack = (1.0 - smoothstep(0.0, 0.07, c.y - c.x)) * step_(0.55, fbm(uv, 8, 29));
+    vec3 small = cells(uv, 24, 9, rel);
+    float chip = 0.5 + 0.5 * dot(rel, vec2(0.6, 0.8)) * small.z;
+    float lichen = step_(0.62, fbm(uv, 10, 21));
+    return vec2(0.48 + 0.06 * (c.z - 0.5) + 0.05 * (small.z - 0.5) + 0.12 * lichen - 0.22 * crack, 0.6 * face + 0.25 * chip - 0.12 * crack);
+  }
+  if (u_material == 4) {
+    // Scree: stones and gravel, each round, dark gaps between.
+    vec3 c = cells(uv, 22 + 8 * u_variant, 1, rel);
+    float stone = sqrt(max(0.0, 1.0 - c.x * c.x / 0.36));
+    vec3 g = cells(uv, 64, 5, rel);
+    float gravel = sqrt(max(0.0, 1.0 - g.x * g.x / 0.3));
+    float gap = 1.0 - smoothstep(0.0, 0.08, c.y - c.x);
+    return vec2(0.36 + 0.3 * c.z + 0.08 * (g.z - 0.5) - 0.2 * gap, 0.7 * stone + 0.2 * gravel - 0.1 * gap);
+  }
+  if (u_material == 5) {
+    // Snow: soft drifts, the wind's ripples on them.
+    float drift = fbm(uv, 8 + 2 * u_variant, 1);
+    float w = fbm(uv, 5, 7);
+    // (Across it a little, by whole turns over the layer: no seam where it meets itself.)
+    float ripple = 0.5 + 0.5 * sin(6.283 * (uv.y * float(14 + 4 * u_variant) + 1.6 * w + uv.x));
+    return vec2(0.5 + 0.06 * step_(0.55, drift) + 0.04 * (ripple - 0.5), 0.7 * drift + 0.12 * ripple);
+  }
+  if (u_material == 6) {
+    // Sand: ripples across it, bent, steeper on their lee side, a fine grain.
+    float w = fbm(uv, 3, 1);
+    float x = fract(uv.y * float(18 + 6 * u_variant) + 1.4 * w + uv.x * 2.0);
+    float ripple = x < 0.7 ? x / 0.7 : (1.0 - x) / 0.3;
+    float grain = rnd(ivec2(uv * SIDE), int(SIDE), 31);
+    return vec2(0.48 + 0.08 * step_(0.5, ripple) + 0.06 * (grain - 0.5), 0.8 * ripple + 0.05 * grain);
+  }
+  // Mud: smooth, wetter (darker) hollows, dried cracks in its second variant.
+  float m = fbm(uv, 8, 1);
+  vec3 c = cells(uv, 12, 3, rel);
+  float crack = v * (1.0 - smoothstep(0.0, 0.05, c.y - c.x));
+  float wet = 1.0 - step_(0.42, m);
+  return vec2(0.52 - 0.18 * wet - 0.25 * crack + 0.05 * (c.z - 0.5), m - 0.3 * crack);
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / SIDE;
+  // (Its own brightness, then its height half a texel either side along each axis: one call in a loop.)
+  vec2 at[5] = vec2[5](vec2(0.0), vec2(0.5, 0.0), vec2(-0.5, 0.0), vec2(0.0, 0.5), vec2(0.0, -0.5));
+  float h[5];
+  float b = 0.5;
+  for (int i = 0; i < 5; i++) {
+    vec2 p = paint(fract(uv + at[i] / SIDE));
+    h[i] = p.y;
+    if (i == 0) b = p.x;
+  }
+  // (Its relief: how high its shapes stand against the layer's side, so that a slope of 1 is as steep as 45 degrees.)
+  float relief = ${f(0.012)};
+  vec2 slope = vec2(h[1] - h[2], h[3] - h[4]) * SIDE * relief;
+  o = vec4(clamp(b, 0.0, 1.0), clamp(h[0], 0.0, 1.0), clamp(slope * 0.5 + 0.5, 0.0, 1.0));
+}`;
+
+/**
+ * What the land's shader reads them with (glTrial.ts, the planet terrain's): a place's two materials at their three sizes, in the ground's plane,
+ * and where it is steep in the walls' own (no colour stretched down a slope), each faded to its mean as it shrinks under a pixel (its smaller
+ * copies, then left unread); their brightness against their mean (1 on the whole, R1: the place's colour kept) and their slope in the world.
+ * Never repeated (the owner's request, 2026-12-12: a grid showed from 800 m up, a size's repeat some 20 pixels across): each size is laid in
+ * hexagons some half a repeat wide, each its own part of the texture, chosen at random, blended into its neighbours along their edges, the
+ * higher shapes over the lower (after Mikkelsen, "Practical real-time hex-tiling", 2022, and Heitz and Neyret, 2018); a part too faint at a
+ * pixel is left unread. Ripples (snow's, sand's) are shifted along their crests alone: their rows run on, their bends each hexagon's own.
+ * Its loops run to so many + u_zero (lib/glProgram.ts ZERO_GLSL): one reading compiled, Windows' compiler copying none of it out.
+ */
+export const GROUND_GLSL = `${ZERO_GLSL}
+uniform highp sampler2DArray u_ground;
+// Each layer's mean (its smallest copy's: brightness, height, slopes), and whether they are painted yet.
+uniform vec4 u_groundMeans[${LAYERS}];
+uniform float u_groundOn;
+const float G_REPEAT[3] = float[3](${REPEATS.map(f).join(', ')});
+const float G_TURN[3] = float[3](${TURNS.map(f).join(', ')});
+const float G_TONE[${MATERIALS.length * 3}] = float[${MATERIALS.length * 3}](${MATERIALS.flatMap((m) => SHOWN[m].tone.map(f)).join(', ')});
+const float G_BUMP[${MATERIALS.length * 3}] = float[${MATERIALS.length * 3}](${MATERIALS.flatMap((m) => SHOWN[m].bump.map(f)).join(', ')});
+// (How many hexagons' rows to a repeat: 2√3, some two hexagons across it.)
+const float G_HEX = ${f(HEX)};
+uint gMixed(uvec3 v) {
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  return v.x ^ v.y ^ v.z;
+}
+// Where in the texture the hexagon round corner shows from (repeats), for material m at size s.
+vec2 gPart(ivec2 corner, int s, int m) {
+  uint h = gMixed(uvec3(uvec2(corner), uint(s * ${MATERIALS.length} + m)));
+  vec2 r = vec2(float(h & 0xffffu), float(h >> 16u)) / 65536.0;
+  // (Snow's and sand's ripples along their crests alone: as groundPaint.ts PAINT_FS draws them, so many a layer, slanted so much.)
+  if (m == ${MATERIALS.indexOf('snow')}) return r.x * vec2(1.0, -1.0 / float(14 + 4 * (s & 1)));
+  if (m == ${MATERIALS.indexOf('sand')}) return r.x * vec2(1.0, -2.0 / float(18 + 6 * (s & 1)));
+  return r;
+}
+// One plane's reading of material m at size s, p its place on that plane (m), dx and dy its steps a pixel: its brightness's step from its mean
+// (vec3.x) and its slope along the plane's two axes (vec3.yz).
+vec3 groundRead(int m, int s, vec2 p, vec2 dx, vec2 dy) {
+  float c = cos(G_TURN[s]);
+  float sn = sin(G_TURN[s]);
+  mat2 r = mat2(c, sn, -sn, c);
+  float k = 1.0 / G_REPEAT[s];
+  int layer = m * ${VARIANTS} + (s & 1);
+  vec2 uv = r * p * k;
+  vec2 gx = r * dx * k;
+  vec2 gy = r * dy * k;
+  // (The triangle of the hexagons' grid uv is in: its corners, each a hexagon's middle, and how near each is.)
+  vec2 sk = G_HEX * vec2(uv.x - 0.57735027 * uv.y, 1.15470054 * uv.y);
+  ivec2 base = ivec2(floor(sk));
+  vec2 t = fract(sk);
+  float z = 1.0 - t.x - t.y;
+  int up = z < 0.0 ? 1 : 0;
+  float s2 = float(2 * up - 1);
+  vec3 w = max(vec3(-z * s2, float(up) - t.y * s2, float(up) - t.x * s2), 0.0);
+  // (Sharpened: most of each hexagon its own part alone.)
+  vec3 sharp = w * w * w;
+  sharp *= sharp * w;
+  sharp /= sharp.x + sharp.y + sharp.z;
+  vec3 sum = vec3(0.0);
+  float total = 0.0;
+  // (Its three corners written out, not looped: the card fetches them together, not one after another; none indexed (a GPU keeps no array
+  // it indexes as it runs in its registers). Where two meet, the higher shapes over the lower.)
+${[['x', 'ivec2(up, up)'], ['y', 'ivec2(up, 1 - up)'], ['z', 'ivec2(1 - up, up)']].map(([c, at]) => `  if (sharp.${c} >= 0.02) {
+    vec4 t${c} = textureGrad(u_ground, vec3(uv + gPart(base + ${at}, s, m), float(layer)), gx, gy);
+    float k${c} = sharp.${c} * (0.5 + t${c}.g);
+    sum += k${c} * vec3(t${c}.r, t${c}.ba);
+    total += k${c};
+  }`).join('\n')}
+  sum /= max(total, 1e-6);
+  vec4 mean = u_groundMeans[layer];
+  // (Its bumps faded where its texels are magnified, each spanning many pixels: BUMP_MAGNIFIED.)
+  float texel = G_REPEAT[s] / ${f(PAINT_SIDE)} / max(length(dx), 1e-5);
+  float bump = G_BUMP[m * 3 + s] * (1.0 - smoothstep(${f(BUMP_MAGNIFIED[0])}, ${f(BUMP_MAGNIFIED[1])}, texel));
+  return vec3(G_TONE[m * 3 + s] * (sum.x / max(mean.r, 0.05) - 1.0), bump * 2.0 * (transpose(r) * (sum.yz - mean.ba)));
+}
+// A place's two materials (mats, their shares; untextured: the share of what has none, a far wood's canopy) at all their sizes there (at, the
+// chart's metres; dx and dy its steps a pixel; planes the planes' shares: the ground's, then the walls' facing x and z; px a pixel's width):
+// their brightness against their mean, then how they tilt the ground's normal (x, y, z).
+vec4 groundOf(ivec2 mats, vec2 shares, float untextured, vec3 at, vec3 dx, vec3 dy, vec3 planes, float px) {
+  vec2 tone = vec2(1.0);
+  vec3 tiltA = vec3(0.0);
+  vec3 tiltB = vec3(0.0);
+  for (int s = 0; s < 3 + u_zero; s++) {
+    // (Its shapes gone under the pixel: left unread, their mean.)
+    float keep = 1.0 - smoothstep(G_REPEAT[s] / ${f(FADES[0])}, G_REPEAT[s] / ${f(FADES[1])}, px);
+    if (keep <= 0.0) continue;
+    vec2 g = vec2(0.0);
+    // (Each material, each plane in turn, chosen, not indexed: j a material, pl a plane.)
+    for (int i = 0; i < 6 + u_zero; i++) {
+      bool first = i < 3;
+      int pl = first ? i : i - 3;
+      float wp = pl == 0 ? planes.x : pl == 1 ? planes.y : planes.z;
+      if (wp <= 0.02 || (first ? shares.x : shares.y) <= 0.0) continue;
+      vec2 pp = pl == 0 ? at.xz : pl == 1 ? at.zy : at.xy;
+      vec2 px_ = pl == 0 ? dx.xz : pl == 1 ? dx.zy : dx.xy;
+      vec2 py_ = pl == 0 ? dy.xz : pl == 1 ? dy.zy : dy.xy;
+      vec3 r = groundRead(first ? mats.x : mats.y, s, pp, px_, py_);
+      vec3 t = keep * wp * (pl == 0 ? vec3(r.y, 0.0, r.z) : pl == 1 ? vec3(0.0, r.z, r.y) : vec3(r.y, r.z, 0.0));
+      if (first) {
+        g.x += wp * r.x;
+        tiltA += t;
+      } else {
+        g.y += wp * r.x;
+        tiltB += t;
+      }
+    }
+    tone *= 1.0 + keep * g;
+  }
+  float all = shares.x + shares.y + untextured;
+  return vec4((tone.x * shares.x + tone.y * shares.y + untextured) / all, (tiltA * shares.x + tiltB * shares.y) / all);
+}
+// The planes' shares by the land's normal n: the ground's (its own up), the walls' where it is steep, sharply (seldom more than one read).
+vec3 groundPlanes(vec3 n) {
+  vec3 a = pow(abs(vec3(n.y, n.x, n.z)), vec3(6.0));
+  return a / (a.x + a.y + a.z);
+}`;
+
+/** Each layer's mean, as the land's shader takes them (u_groundMeans): brightness, height, slope x, slope y, four a layer. */
+export type Means = Float32Array;
+
+/**
+ * The textures of one world, on the graphics card: painted once its program is compiled (aside, never waited for), again only for another seed.
+ * Till then `means` is null and the land is drawn as before (u_groundOn 0).
+ */
+export class GroundPaint {
+  readonly tex: WebGLTexture;
+  means: Means | null = null;
+  /** The seed it was last painted for, and how long that took (ms, the painting's own; the card's work then, read back with the means). */
+  seed: number | null = null;
+  took = 0;
+  private ref: ProgramRef;
+  private fbo: WebGLFramebuffer;
+
+  constructor(private gl: WebGL2RenderingContext) {
+    this.tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, LEVELS, gl.RGBA8, PAINT_SIDE, PAINT_SIDE, LAYERS);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+    // (Seen low along the ground, as the land is: sharper with the card's anisotropic filtering, where it has it.)
+    const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number));
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+    this.fbo = gl.createFramebuffer()!;
+    this.ref = requestProgram(gl, PAINT_VS, PAINT_FS);
+  }
+
+  /** Paints the seed's textures if they aren't yet and the program is ready: whether they are painted. Restores what it changes of the card's state. */
+  ready(seed: number): boolean {
+    if (this.means && this.seed === seed) return true;
+    const p = this.ref.get();
+    if (!p) return false;
+    const gl = this.gl;
+    const t0 = performance.now();
+    const was = {
+      fbo: gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null,
+      read: gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null,
+      view: gl.getParameter(gl.VIEWPORT) as Int32Array,
+      program: gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null,
+      unit: gl.getParameter(gl.ACTIVE_TEXTURE) as number,
+      on: [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST].map((cap) => [cap, gl.isEnabled(cap)] as const),
+      mask: gl.getParameter(gl.COLOR_WRITEMASK) as boolean[],
+    };
+    for (const [cap] of was.on) gl.disable(cap);
+    gl.colorMask(true, true, true, true);
+    gl.useProgram(p.program);
+    gl.uniform1ui(p.u.u_seed!, seed >>> 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.viewport(0, 0, PAINT_SIDE, PAINT_SIDE);
+    for (let layer = 0; layer < LAYERS; layer++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.tex, 0, layer);
+      gl.uniform1i(p.u.u_material!, Math.floor(layer / VARIANTS));
+      gl.uniform1i(p.u.u_variant!, layer % VARIANTS);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.activeTexture(gl.TEXTURE0 + GROUND_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    // (Each layer's mean: its smallest copy, one texel. Read back once a world, the card's painting waited for then.)
+    const means = new Float32Array(LAYERS * 4);
+    const texel = new Uint8Array(4);
+    for (let layer = 0; layer < LAYERS; layer++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.tex, LEVELS - 1, layer);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, texel);
+      for (let c = 0; c < 4; c++) means[layer * 4 + c] = texel[c]! / 255;
+    }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, was.fbo);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was.read);
+    gl.viewport(was.view[0]!, was.view[1]!, was.view[2]!, was.view[3]!);
+    gl.useProgram(was.program);
+    gl.activeTexture(was.unit);
+    for (const [cap, on] of was.on) if (on) gl.enable(cap);
+    gl.colorMask(was.mask[0]!, was.mask[1]!, was.mask[2]!, was.mask[3]!);
+    this.means = means;
+    this.seed = seed;
+    this.took = performance.now() - t0;
+    return true;
+  }
+
+  /** Its texture on its unit, its means and whether they are painted, for a program that reads GROUND_GLSL. */
+  bind(u: Record<string, WebGLUniformLocation | null | undefined>) {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + GROUND_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    gl.activeTexture(gl.TEXTURE0);
+    if (u.u_ground) gl.uniform1i(u.u_ground, GROUND_UNIT);
+    if (u.u_groundMeans && this.means) gl.uniform4fv(u.u_groundMeans, this.means);
+    if (u.u_groundOn) gl.uniform1f(u.u_groundOn, this.means ? 1 : 0);
+  }
+}

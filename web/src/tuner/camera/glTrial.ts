@@ -39,6 +39,7 @@ import { PIECE, THING, groundOfPiece, here, pieceAt, pieceIn, points, type Piece
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { cubeKey, cubesRound, middleOf } from './cells.ts';
 import { shadedBy, type LandLight } from './light.ts';
+import { GROUND_GLSL, GROUND_PX, GroundPaint } from './groundPaint.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -274,6 +275,53 @@ const FS_PLAIN = `${HEAD}
 out vec4 o;
 void main() { o = vec4(0.45, 0.5, 0.35, 1.0); }`;
 /**
+ * The ground's textures laid on the planet terrain (docs/land-up-close-plan/10-one-ground-at-every-distance.md, phase 2; groundPaint.ts): each
+ * material's share of the place as its colours have it (its grass, its litter under trees, its bare earth or a desert's sand, its rock, scree where
+ * the rock lies gently, its snow; the far woods' canopy untextured: its trees' tops are its detail), the two strongest read at their three sizes,
+ * their brightness against their mean over its colour (R1: its colour kept on the whole), their bumps in its light as softly as its finer slopes
+ * (R2). None read where a pixel is wider than their biggest size's shapes (GROUND_PX), each size faded out before (FADES). Mud is painted for the biomes to come (a
+ * wetland's), none of today's covers lay it.
+ */
+const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
+  vec3 gdy = dFdy(v_at);
+  if (u_groundOn > 0.5 && px < ${GROUND_PX.toFixed(2)}) {
+    float gNear = off < u_nearGround.y ? 1.0 - smoothstep(u_nearGround.x, u_nearGround.y, off) : 0.0;
+    float gSnow = 1.0 - (1.0 - cw0_) * (1.0 - snowNow_) * (1.0 - lines_.y);
+    float gRock = (1.0 - (1.0 - cw1_) * (1.0 - lines_.x)) * (1.0 - gSnow);
+    float gOpen = max(0.0, 1.0 - gSnow - gRock);
+    float gCanopy = (1.0 - gNear) * woods_g * gOpen;
+    float gGround = gOpen - gCanopy;
+    float gSand = soil_ > 0.001 ? clamp(cw9_ / soil_, 0.0, 1.0) : 0.0;
+    float gGrass = mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear);
+    float gLitter = gNear * under_g;
+    float gBare = max(0.0, 1.0 - gGrass - gLitter);
+    float gSteep = smoothstep(0.25, 0.45, 1.0 - mesh.y);
+    // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
+    int gA = 0;
+    int gB = 0;
+    float gWa = -1.0;
+    float gWb = -1.0;
+    for (int i = 0; i < 7; i++) {
+      float w = i == 0 ? gGround * gGrass : i == 1 ? gGround * gBare * (1.0 - gSand) : i == 2 ? gGround * gLitter : i == 3 ? gRock * gSteep : i == 4 ? gRock * (1.0 - gSteep) : i == 5 ? gSnow : gGround * gBare * gSand;
+      if (w > gWa) {
+        gWb = gWa;
+        gB = gA;
+        gWa = w;
+        gA = i;
+      } else if (w > gWb) {
+        gWb = w;
+        gB = i;
+      }
+    }
+    vec3 gPlanes = groundPlanes(mesh);
+    vec4 gT = groundOf(ivec2(gA, gB), vec2(gWa, gWb > 0.01 ? gWb : 0.0), gCanopy + 0.0001, v_at, gdx, gdy, gPlanes, px);
+    // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
+    c *= gT.x;
+    // (Their bumps: the light as on its finer slopes, R2.)
+    float gFacing = dot(normalize(n - gT.yzw), u_sunTo);
+    lit = max(0.0, lit + ${SOFT.toFixed(2)} * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
+  }`;
+/**
  * The fragment shaders, each kind's; the far land's covers tried (`cover`, LAND_TRIALS); `once`: the far land's as B (glLandOnce.ts), over the window
  * once a pixel, its inputs from G (`fromG`), its slopes' normal and its footprint G's, nothing near (from 3 km up), no grid.
  */
@@ -290,6 +338,7 @@ uniform vec3 u_floor;
 // Where the ground's fine detail gives way to the far land's colours, from the eye, m (detail.ts nearOf).
 uniform vec2 u_nearGround;
 ${kind === KIND.far ? '// The land\'s own colour alone, unlit and without its air (?show=albedo: what scripts/bench/landApproach.mjs reads).\nuniform float u_albedo;' : ''}
+${kind === KIND.far && !once ? `// Its ground's textures (groundPaint.ts, docs/land-up-close-plan/10 phase 2).\n${GROUND_GLSL}` : ''}
 uniform vec3 u_leaf;
 uniform vec3 u_rock;
 uniform vec3 u_snow;
@@ -430,6 +479,11 @@ vec3 meadow_;
 vec3 stone_;
 float soil_;
 vec2 lines_;
+// (What its textures are chosen by, docs/land-up-close-plan/10 phase 2: the ground at one's feet's grass and litter, the far land's woods; 0 where
+// that one isn't drawn.)
+float grown_g = 0.0;
+float under_g = 0.0;
+float woods_g = 0.0;
 void basesAt(vec3 q, vec3 n) {
   tops_ = ${look('tops', 'q')} * 0.6 + ${look('tops2', 'q')} * 0.4;
   meadow_ = mix(GRASS_ * vec3(0.8, 0.9, 0.78), grassAt(GRASS_, ${look('tint', 'q')}), 0.5);
@@ -449,6 +503,7 @@ vec3 farLand(vec3 q, float off) {
   vec3 stone = stone_;
 ${kind === KIND.far ? `  // (By its covers there, their tones now: cover.ts. The woods as the near land and the planet have them, turf.ts woodsAt, where its cover is woods.)
   float woods = woodsAt(q, px, 0.03) * woodedC_;
+  woods_g = woods;
   vec3 open = mix(meadow_, soilC_, soil_);
   vec3 c = mix(open, leafC_ * lumps, woods);
   c = mix(c, stone, cw1_);
@@ -492,8 +547,10 @@ vec3 nearGround(vec3 q, vec2 p, float steep, float px, vec2 lines, out float woo
   float grain = ${look('earth', 'q')};
   vec3 earth = SOIL_ * (0.9 + 0.2 * grain);
   float under_ = smoothstep(0.15, 0.6, wood);
+  under_g = under_;
   vec3 under = mix(earth, u_floor * (0.9 + 0.2 * ${look('floor', 'q')}), under_);
   float grown = turf.x * (1.0 - smoothstep(0.1, 0.3, steep));
+  grown_g = grown;
   vec3 a = strewn(p, 0.25, 0.1, 61, px);
   vec3 b = strewn(p, 0.16, 0.11, 62, px);
   vec3 d = strewn(p + 3.1, 0.1, 0.13, 63, px);
@@ -582,6 +639,7 @@ ${kind === KIND.ground || kind === KIND.far ? `  // (The ground: its fine colour
     if (off > u_nearGround.x) c = mix(c, farLand(q_, off), smoothstep(u_nearGround.x, u_nearGround.y, off));
     sky *= 1.0 - 0.28 * wood;
   }` : ''}
+${kind === KIND.far && !once ? GROUND_LAY : ''}
 ${kind === KIND.grass ? '  sky = 0.84 + 0.2 * v_thin;' : ''}
   // What stands in the way of the light.
   float open_ = ${kind === KIND.far ? 'ground_ > 0.0 ? mix(1.0, openAt(v_at, n), ground_) : 1.0' : 'openAt(v_at, n)'};
@@ -860,6 +918,8 @@ export class TrialRenderer {
   /** And all that may cast a near shadow (put down somewhere else, it takes a few beats). */
   private close = false;
   private sky: Sky360;
+  /** The ground's textures (groundPaint.ts), painted once their program is ready; none on the old ring mesh's land. */
+  private painted: GroundPaint | null = null;
   private gate: GateWorld;
   /** The pieces the eye saw last. */
   private shown: readonly Held[] = [];
@@ -1020,6 +1080,7 @@ export class TrialRenderer {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]] as const) gl.samplerParameteri(this.landDepths, k, v);
     this.sky = new Sky360(gl, (_, v, f) => this.lazy(v, f));
     this.sky.flatLand = !terrain;
+    if (terrain) this.painted = new GroundPaint(gl);
     this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f));
     this.terrain = terrain ? new Terrain(gl, (v, f) => this.lazy(v, f)) : null;
     this.holes = holes;
@@ -1635,6 +1696,8 @@ export class TrialRenderer {
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     if (!this.settled()) return;
     this.firstDrawn = true;
+    // (Its ground's textures painted for this world once, as soon as their program is ready: the land drawn without them till then.)
+    this.painted?.ready(SEED);
     const t = this.timer;
     if (!t) return this.drawn(v);
     t.ready();
@@ -1790,6 +1853,7 @@ export class TrialRenderer {
       if (u.u_lookEye) gl.uniform2f(u.u_lookEye, eye.x, eye.z);
       if (u.u_unrolled) gl.uniform2f(u.u_unrolled, ...origin.unrolled);
       if (u.u_landMap) gl.uniform1i(u.u_landMap, LAND_UNIT);
+      if (u.u_ground && this.painted) this.painted.bind(u);
       if (u.u_landDepth) gl.uniform1i(u.u_landDepth, LAND_DEPTH_UNIT);
       if (u.u_landShaded) gl.uniform1f(u.u_landShaded, this.landSee ? 1 : 0);
       if (u.u_landSee && this.landSee) gl.uniformMatrix4fv(u.u_landSee, false, this.landSee);

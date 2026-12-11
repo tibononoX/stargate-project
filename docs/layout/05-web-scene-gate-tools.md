@@ -158,7 +158,10 @@ web/ (continued)
                       STREWN_COVER), the land lit in the bands of its big forms (terrain.ts BIG_FORMS: the patch maker's second height and slope, glTerrain.ts
                       its slopes RG32UI; terrainGlsl.ts every height at one call of landAt), ?show=albedo, landShot.go `aim`; scripts/bench/landApproach.mjs
                       (a place neared from 8 km to 25 m, its colour at each step, bench-results/land/approach-*); test/landNear.test.ts; the shade's light from
-                      the real sky (tuner/camera/light.ts `shadedBy`, glSky360.ts `skyLight` from the eye's meter; test/cameraRig.test.ts)
+                      the real sky (tuner/camera/light.ts `shadedBy`, glSky360.ts `skyLight` from the eye's meter; test/cameraRig.test.ts); phase 2:
+                      groundPaint.ts (the ground's textures: 8 materials painted in code by the card from the world's seed, a texture array on unit 13;
+                      GROUND_GLSL their reading, in hexagons each its own part of them, never repeated; glTrial.ts GROUND_LAY their laying; test/groundPaint.test.ts)
+                      src/tuner/ground/ (the ground's textures as painted and as laid, web/ground.html, /tools/ground on the hub: GroundViewer.tsx, groundMain.tsx)
                       src/tuner/system/ (the star system viewer, web/system.html, /tools/system on the hub, the owner's requests, 2026-12-09; docs/PLANET_VIEWER_PLAN.md):
                       a seed's star system alone, the game's StarMap filling the page, the gate's world's card opening it in the 3D planet viewer (StarMap `onCard`);
                       Back.tsx the way back (one menu up, then the hub), both tools'; and what the 3D planet viewer shows of a world: made.ts its steps (what each does in

@@ -9,4 +9,4 @@ a new file or folder gets its line in its part in the same change, as it did in 
 | [02-server-mobile-ci.md](layout/02-server-mobile-ci.md) | server/, the socket protocol, mobile/, desktop/, Docker and CI | 69 |
 | [03-web-core-and-sound.md](layout/03-web-core-and-sound.md) | web/: its core (lib) and its sound (lib/ambience) | 123 |
 | [04-web-maps-land-sky-gl.md](layout/04-web-maps-land-sky-gl.md) | web/: the maps, the land, the weather, the sky and the graphics card | 183 |
-| [05-web-scene-gate-tools.md](layout/05-web-scene-gate-tools.md) | web/: the scene, the editors, the gate, the tools, the character, the DHD and the keyboard | 187 |
+| [05-web-scene-gate-tools.md](layout/05-web-scene-gate-tools.md) | web/: the scene, the editors, the gate, the tools, the character, the DHD and the keyboard | 198 |
