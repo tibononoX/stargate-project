@@ -20,7 +20,8 @@ export const STRIDE = 16;
 /** Materials, as glShip.ts paints them. */
 export const MAT = { hull: 0, gap: 1, bezel: 2, glass: 3, cabin: 4, lamp: 5, seat: 6, engine: 7, belly: 8, beacon: 9, floor: 10 } as const;
 const COLOURS: Record<number, V3> = {
-  [MAT.hull]: [0.3, 0.32, 0.28],
+  // (The set piece's olive grey, as the clips in the forest show it in a plain daylight.)
+  [MAT.hull]: [0.31, 0.31, 0.27],
   [MAT.gap]: [0.1, 0.11, 0.09],
   [MAT.bezel]: [0.42, 0.33, 0.2],
   [MAT.glass]: [0.1, 0.11, 0.08],
@@ -154,7 +155,11 @@ const GREEN: V3 = [0.22, 0.29, 0.25];
 const SIDE_GROOVES: readonly (readonly P2[])[] = [
   [[0.6, 4.02], [4.45, 4.02], [4.75, 3.74]],
   [[1.45, 3.92], [1.72, 3.66], [6.0, 3.7], [6.15, 3.58]],
-  [[2.3, 4.42], [3.85, 4.42]],
+  [[2.1, 4.45], [3.95, 4.45]],
+  [[2.2, 4.45], [2.7, 4.2]],
+  [[1.2, 4.25], [1.45, 4.02]],
+  [[3.2, 4.85], [4.05, 4.85]],
+  [[0.9, 4.6], [1.9, 4.6]],
   [[0.6, 3.0], [3.3, 3.0]],
   [[0.6, 3.27], [2.1, 3.27], [2.3, 3.42]],
   [[4.6, 2.73], [5.45, 2.73], [5.75, 2.45], [7.1, 2.43], [7.3, 2.6]],
@@ -163,8 +168,29 @@ const SIDE_GROOVES: readonly (readonly P2[])[] = [
   [[1.0, 2.3], [1.65, 2.33], [1.85, 2.15]],
   [[2.5, 2.05], [3.7, 2.05]],
   [[5.2, 2.05], [6.2, 2.05], [6.4, 2.2]],
+  // (Found as dark lines on the same still by the rig outside the repo, those not already placed and long enough.)
+  [[3.24, 2.39], [2.84, 2.38]],
+  [[1.71, 2.25], [1.85, 2.21], [2.38, 2.25], [2.47, 2.24]],
+  [[7.88, 2.12], [7.6, 2.1], [7.51, 2.05]],
+  [[5.45, 2.07], [4.94, 2.05]],
+  [[3.94, 1.92], [3.5, 1.9]],
+  [[3.28, 1.9], [2.56, 1.85]],
+  [[8.49, 1.86], [7.67, 1.8]],
+  [[6.45, 1.77], [5.48, 1.71], [5.42, 1.73]],
 ];
-const SIDE_GROOVE = 0.05;
+const SIDE_GROOVE = 0.065;
+/**
+ * Its rear, the ramp's face, read on the card's view from behind and the show's clip of it flying off (seen from behind): across (m, its
+ * port side +) and up the rear from the floor (m). The rim round it as the face's; the door standing out; in it, low in its middle, a
+ * pointed panel standing out further, in a tall pointed outline; an arched band over the door under the roof.
+ */
+const DOOR: readonly P2[] = [[-0.82, 0.25], [0.82, 0.25], [0.82, 2.12], [0.62, 2.32], [-0.62, 2.32], [-0.82, 2.12]];
+const HOUSE: readonly P2[] = [[-0.33, 0.3], [0.33, 0.3], [0.33, 0.85], [0, 1.12], [-0.33, 0.85]];
+const REAR_GROOVES: readonly (readonly P2[])[] = [
+  [[-0.5, 0.25], [-0.5, 1.72], [0, 2.05], [0.5, 1.72], [0.5, 0.25]],
+  [[-1.3, 0.25], [1.3, 0.25]],
+];
+const LINTEL = { from: -0.95, to: 0.95, deep: 0.22, out: 0.04 };
 const SIDE_PLATES: readonly { poly: readonly P2[]; up: number }[] = [
   { poly: [[3.3, 3.0], [3.6, 3.32], [4.45, 3.33], [4.85, 3.02], [4.6, 2.72], [3.55, 2.72]], up: 0.035 },
 ];
@@ -295,16 +321,18 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
     solid.poly([at(a, e.rearAt(a.p[1])), at(b, e.rearAt(b.p[1])), at(b, e.noseAt(b.p[1])), at(a, e.noseAt(a.p[1]))], HULL, MAT.hull);
   }
   // --- Its ends: the nose's face over the lip, the chin under it, the rear.
-  const cap = (keep: (y: number) => boolean, z: (y: number) => number, n: V3) => {
+  const cap = (keep: (y: number) => boolean, z: (y: number) => number, n: V3, col: V3 = HULL) => {
     const pts = ring.filter((c) => keep(c.p[1])).map((c): V3 => [c.p[0], c.p[1], z(c.p[1])]);
     const mid = mul(pts.reduce<V3>((m, p) => add(m, p), [0, 0, 0]), 1 / pts.length);
-    for (let i = 0; i < pts.length; i++) solid.flat([mid, pts[i]!, pts[(i + 1) % pts.length]!], n, HULL, MAT.hull);
+    for (let i = 0; i < pts.length; i++) solid.flat([mid, pts[i]!, pts[(i + 1) % pts.length]!], n, col, MAT.hull);
   };
   face(solid, glass, s, ring.map((c) => c.p));
   sides(solid, s, half);
+  rear(solid, s, ring.map((c) => c.p));
   cabin(solid, s, half);
-  cap((y) => y <= s.lip + 1e-9, e.chinAt, e.chinOut);
-  cap(() => true, e.rearAt, e.rearOut);
+  // (The chin under the lip, dark as on the set piece: in the shade of the lip, its plates and slots.)
+  cap((y) => y <= s.lip + 1e-9, e.chinAt, e.chinOut, COLOURS[MAT.belly]!);
+
   const solidF = new Float32Array(solid.out);
   const glassF = new Float32Array(glass.out);
   // (A sphere round it all.)
@@ -361,6 +389,34 @@ function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
     const poly: P2[] = [...edge, ...back.reverse()];
     solid.slab(ahead, poly, 0, f.out, GREEN, MAT.hull);
   }
+}
+
+/** The rear: the rim round it, the ramp's face set in it, the door, the pointed panel, the chevrons, the arched band. */
+function rear(solid: Mesh, s: Shape, ring: readonly P2[]) {
+  const e = ends(s);
+  const up = unit([0, s.tall, -s.rearRun]);
+  const surf: Surface = {
+    at: (x, v, h) => [x + e.rearOut[0] * h, up[1] * v + e.rearOut[1] * h, e.rearAt(0) + up[2] * v + e.rearOut[2] * h],
+    out: () => e.rearOut,
+    bends: [],
+  };
+  const HULL = COLOURS[MAT.hull]!;
+  const outline = ring.map(([x, y]): P2 => [x, y / up[1]]);
+  const inner = inset(outline, RIM);
+  for (let i = 0; i < outline.length; i++) {
+    const k = (i + 1) % outline.length;
+    solid.laid(surf, [outline[i]!, outline[k]!, inner[k]!, inner[i]!], 0, mul(HULL, 1.04), MAT.hull);
+  }
+  solid.wall(surf, inner, -SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
+  solid.groove(surf, [...inner, inner[0]!], 0.035, -SUNK);
+  solid.laid(surf, inner, -SUNK, mul(HULL, 0.97), MAT.hull);
+  solid.slab(surf, DOOR, -SUNK - 0.01, 0, mul(HULL, 1.02), MAT.hull);
+  solid.groove(surf, [...DOOR, DOOR[0]!], 0.03, -SUNK);
+  solid.slab(surf, HOUSE, -0.01, 0.035, mul(HULL, 1.06), MAT.hull);
+  for (const line of REAR_GROOVES) solid.groove(surf, line, 0.04, line === REAR_GROOVES[1] ? -SUNK : 0);
+  const over = (p: P2) => p[1] > outline.reduce((m, q) => Math.max(m, q[1]), 0) * 0.6 && p[0] >= LINTEL.from && p[0] <= LINTEL.to;
+  const lintel: P2[] = [...inset(outline, RIM).filter(over).sort((a, b) => b[0] - a[0]), ...inset(outline, RIM + LINTEL.deep).filter(over).sort((a, b) => a[0] - b[0])];
+  solid.slab(surf, lintel, -SUNK - 0.01, LINTEL.out, mul(HULL, 1.08), MAT.hull);
 }
 
 /** Its sides' grooves and plates, laid on the tube round its section, both sides the same. */

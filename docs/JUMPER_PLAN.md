@@ -56,6 +56,12 @@ it, the face seen square) and what is on it traced there, its dark grooves found
 - **The sides**, the same on both (63 from the port side, checked on 61 from the starboard side): the long lines under the roof's
   shoulder, the six-sided plate standing out over the pod's fore end (3.3 to 4.85 m from the rear), the lines fore and aft of it, the
   pod's seam running down from it.
+- **The roof**, the same on both halves (63 and 51, the card from above): the lines just under its middle, the diagonals off the
+  shoulder line. More of the sides' lines found as dark lines on 63 by the rig, those not already placed and long enough.
+- **The rear**, the ramp's face (the card from behind, the show's clip of it flying off seen from behind): a rim round it as the face's,
+  the door standing out (1.64 m wide, up to 2.32 m along the rear), in it a tall pointed outline and, low in its middle, a pointed panel
+  standing out further; an arched band over the door under the roof; the ramp's hinge line across its foot.
+- **The chin** under the lip dark, as on the set piece; the hull an olive grey, as the clips in the forest show it in plain daylight.
 - **The cabin** behind the glass: the skin's inside, its floor, the console under the window with its two lit panels and its column, two
   seats behind it (the clips through the windshield).
 - Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a
@@ -63,8 +69,9 @@ it, the face seen square) and what is on it traced there, its dark grooves found
 
 ## Next
 
-- More of the sides' plates (the stills show many more), the roof's, the rear's (the ramp's face, from the clip behind it), the belly's
-  (from the clip under it), the chin dark under the lip, the hood's ends shaped, the colours of the set piece.
+- The sides' lower half (below the six-sided plate: the stills from the sand see it buried or edge on; 61 sees some), the plates that
+  stand out rather than lines (most of the sides' are raised panels with lit edges), the belly (the clips see it only far off), the
+  hood's ends shaped, the console as the clips show it.
 
 ## What the first model taught (set aside on 2026-12-11)
 
@@ -75,7 +82,7 @@ three.
 
 ## What is not done
 
-- The roof, the rear, the belly and most of the sides' plates: see Next.
+- The belly, the sides' lower half and their raised panels: see Next.
 - The stills are not mirrored: laid flat through their cameras, the plates under the window fall the same way from in front (54) and
   from either side (51, 64). What looked like the port blocks on the starboard edge in 51 is the starboard fins' inner faces.
 - No levels of detail, no sound, nothing in the game.
