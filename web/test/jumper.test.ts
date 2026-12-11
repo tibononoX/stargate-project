@@ -83,13 +83,13 @@ describe('the puddle jumper', () => {
     expect(keel.front).toBeLessThan(lip.front - 0.3);
     expect(keel.front).toBeGreaterThan(lip.front - 0.7);
     const lean = (rise: number, run: number) => (Math.atan2(rise, run) * 180) / Math.PI;
-    // (The foremost corner of a band is its lowest, the rearmost its highest: so far apart in height. Some 29° at the nose, 61° at the rear.)
+    // (The foremost corner of a band is its lowest, the rearmost its highest: so far apart in height. Some 29° at the nose, 68° at the rear.)
     const nose = lean(JUMPER.tall - 0.3 - 0.62, lip.front - roof.front);
     expect(nose).toBeGreaterThan(26);
     expect(nose).toBeLessThan(33);
     const rear = lean(JUMPER.tall - 0.04, keel.rear - roof.rear);
-    expect(rear).toBeGreaterThan(59);
-    expect(rear).toBeLessThan(67);
+    expect(rear).toBeGreaterThan(65);
+    expect(rear).toBeLessThan(71);
   });
 
   it('is made of whole triangles, each corner with a way it faces and a material', () => {

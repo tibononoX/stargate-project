@@ -1,6 +1,7 @@
-// The puddle jumper (the owner's request, 2026-12-10), its drive pods in: Atlantis's little ship, made to go through a gate. Drawn from the show;
-// the pictures the owner gave are of another maker's model, so they only show its sides: nothing of it is measured or traced, and the pattern
-// of its plates is ours, in the Ancients' way (long stepped plates, corners cut at 45°). Its hull is one barrel, flat under, its nose cut
+// The puddle jumper (the owner's request, 2026-12-10), its drive pods in: Atlantis's little ship, made to go through a gate. Drawn from the
+// screen-used model, the owner's card of it: its shape fitted to the card's views, its plates traced on them (docs/JUMPER_PLAN.md); the
+// owner's pictures of another maker's model only where the card is silent, in the Ancients' way (long stepped plates, corners cut at 45°),
+// nothing of anyone's model copied. Its hull is one barrel, flat under, its nose cut
 // aslant by the windshield's plate; its skin is laid out on a lattice of cells some 9 cm wide (Sheet), each at a level (a plate standing proud,
 // a gap sunk in), so every plate is real relief with its walls, and every corner knows which of its cell's edges is a wall's foot, a plate's
 // rim or a seam (glShip.ts shades them). Through the glass, its cabin: the seats, the console, its lamps. Each corner: place, normal, colour,
@@ -81,13 +82,15 @@ const REAR = -JUMPER.long / 2;
 const FRONT = JUMPER.long / 2;
 /**
  * The nose: its lip so high, the foremost edge; over it the cut runs so far back to the roof (some 29° from the ground); under it, the
- * chin, so far back to the ground. The rear: its face runs so far forward to the ground (some 61°). Fitted as the section was, the card's
- * window, the nose's tip and the chin's foot read as marks too.
+ * chin, so far back to the ground. The rear: its face runs so far forward to the ground (some 68°). Fitted as the section was, the card's
+ * window, the nose's tip and the chin's foot read as marks too; but the card's views fit the rear as well at any lean from 1 m to 1.5 m,
+ * its pod hiding the rear's foot from the side: the lean is the maker's model's (the owner: its back "looks right"), which the card's
+ * own drive pods, their rear ends as upright, agree with.
  */
 const LIP = 0.52;
 const NOSE_RUN = 3.81;
 const CHIN_RUN = 0.41;
-const REAR_RUN = 1.46;
+const REAR_RUN = 1.06;
 /** Cells round the tube: half its bottom, its round; and along it. */
 const BOTTOM = 12;
 const ARC = 92;
@@ -589,23 +592,6 @@ export function sideLattice(): { along: number; cell: number; rear: number; up: 
 }
 
 /**
- * What the pattern along its sides was read on: a lattice 107 cells long by 42 up, over a hull 9.9 m long whose nose ran 2.92 m back and
- * whose rear 1.54 m forward, 2.56 m tall; how high each of its rows was, m.
- */
-const READ = {
-  cell: 9.9 / 107,
-  rear: -4.95,
-  front: 4.95,
-  tall: 2.56,
-  noseRun: 2.92,
-  rearRun: 1.54,
-  heights: [
-    0, 0.07, 0.13, 0.21, 0.28, 0.36, 0.44, 0.52, 0.61, 0.69, 0.78, 0.87, 0.96, 1.05, 1.14, 1.24, 1.33, 1.42, 1.5, 1.59, 1.67, 1.75, 1.83, 1.9, 1.96, 2.03, 2.09, 2.14, 2.2, 2.25, 2.29, 2.33,
-    2.37, 2.41, 2.44, 2.46, 2.49, 2.51, 2.53, 2.54, 2.55, 2.56, 2.56,
-  ],
-} as const;
-
-/**
  * A line through lattice points made of level, plumb and 45° steps alone: between two points that are none of those, aslant first, then
  * straight. No two points alike in a row.
  */
@@ -691,74 +677,45 @@ export function makeJumper(): Jumper {
   side(rect(52, -BOTTOM, 54, 1 - BOTTOM), { raise: 0.3, mat: MAT.beacon, tone: 1 });
   side(path(52, -10, 'r3 ur1 u2 ul1 l3 dl1 d2'), { raise: 1.6, tone: 1.4 });
 
-  // What is carved along its sides is the show's, read off the owner's picture of its side laid flat over a lattice, cell by cell
-  // (docs/JUMPER_PLAN.md). The readings are kept as they were taken (`READ`: the lattice and the hull they were read on); `placed` puts each
-  // where it is on this hull: as far between its two ends, and as high for its height.
-  const highAt = (q: number) => r.at[BOTTOM + Math.max(0, Math.min(TOP, q))]![1];
-  const qAt = (y: number) => {
-    let q = 0;
-    while (q < TOP && highAt(q + 1) <= y) q++;
-    return q < TOP && y - highAt(q) > highAt(q + 1) - y ? q + 1 : q;
-  };
-  const placed = ([s, q]: P2): P2 => {
-    const v = READ.heights[Math.max(0, Math.min(READ.heights.length - 1, q))]! / READ.tall;
-    const [rear0, nose0] = [READ.rear + READ.rearRun * (1 - v), READ.front - READ.noseRun * v];
-    const u = (READ.rear + s * READ.cell - rear0) / (nose0 - rear0);
-    const y = v * TALL;
-    return [Math.round((rearAt(y) + u * (cutAt(y) - rearAt(y)) - REAR) / DZ), qAt(y)];
-  };
-  const area = (poly: readonly P2[], put: Put) => side(stepped(poly.map(placed), true), put);
-  // Lower side, from the rear: a pod's cover, its front seam stepping forward as it goes down; ahead of it the smaller cover, to an
-  // upright seam; a belt from the six-sided plate's rear point back to the rear, over the pod's upper edge.
-  area([[0, 0], [52, 0], [52, 11], [50, 13], [50, 15], [38, 15], [35, 18], [0, 18]], { tone: 1.02 });
-  area([[52, 0], [73, 0], [73, 10], [68, 15], [50, 15], [50, 13], [52, 11]], { tone: 0.975 });
-  area(rect(0, 18, 35, 20), { tone: 0.955 });
-  // The six-sided plate, long, a point fore and aft, a rim round it.
-  area([[56, 15], [38, 15], [35, 18], [35, 20], [39, 24], [56, 24], [60, 20], [60, 19]], { level: 1 });
-  area([[56, 16], [38, 16], [36, 18], [36, 20], [39, 23], [56, 23], [59, 20], [59, 19]], { raise: -0.5 });
-  // Slots sunk in the lower side (a row deep), thin plates on it.
-  for (const [s0, s1, q] of [[73, 88, 9], [36, 48, 6]] as const) {
-    const [a, b] = [placed([s0, q]), placed([s1, q])];
-    side(rect(a[0], a[1], b[0], a[1] + 1), { level: -1, mat: MAT.gap, tone: 1 });
-  }
-  area(path(43, 12, 'ul1 u1 l8 ul2 l4 dl2 l8 dl1 r10 dr1 r15'), { level: 0.6 });
-  area(path(15, 15, 'l10 dl2 r10 ur2'), { level: 0.6 });
-  area(path(84, 14, 'ul3 u1 l3 d4 r6'), { level: 0.6 });
-  // The roof and the upper sides, read off the card's view from above laid flat on this lattice through its fitted camera (docs/JUMPER_PLAN.md):
-  // a slot each side of its middle, 0.4 m out, from the rear to a little past half way, a block at its fore end turning in.
+  // What is carved along its sides is the screen-used model's, read off the owner's card: its side view laid flat on this lattice through
+  // its fitted camera, each line where the card shows it, to a cell or so (docs/JUMPER_PLAN.md); over the shoulder, its view from above.
+  // (The maker's model of the owner's other pictures has its own pattern, some 0.9 m lower and 0.7 m further forward: not this one.)
+  // Its pods in: each drive pod's outer face closes its bay, flush with the hull, as the card shows that face with the pod out: from the
+  // rear to half way, from 0.45 m up to the waist and over it, its fore end cut back twice at 45°, its rounded top a band of its own.
+  side([[0, 8], [48, 8], [48, 14], [43, 19], [33, 19], [30, 22], [0, 22]], { tone: 1.02 });
+  side([[0, 19], [33, 19], [30, 22], [0, 22]], { tone: 1.05 });
+  // The six-sided plate over the pod's fore end, long, a point fore and aft, a rim round it.
+  side([[31, 28], [34, 31], [47, 31], [50, 28], [47, 25], [34, 25]], { level: 1 });
+  side([[32, 28], [34, 30], [47, 30], [49, 28], [47, 26], [34, 26]], { raise: -0.5 });
+  // Ahead of the pod, low on the nose: a long plate standing proud (its top catches the light on the card), stepping up over the pod's
+  // fore end, a slot sunk along it to the nose.
+  side([[48, 6], [NV, 6], [NV, 17], [59, 17], [58, 18], [55, 18], [54, 17], [48, 17]], { level: 1, tone: 0.975 });
+  side(rect(57, 11, NV, 12), { level: -1, mat: MAT.gap, tone: 1 });
+  // The roof and the upper sides, read off the card's view from above laid flat on this lattice through its fitted camera: a slot each side
+  // of its middle, 0.4 m out, from the rear to a little past half way, a block at its fore end turning in.
   side(rect(4, TOP - 5, 39, TOP - 4), { level: -1, mat: MAT.gap, tone: 1 });
   side(path(34, TOP - 4, 'r5 u3 l4 dl1 d2'), { level: 1 });
-  // The lines carved over those. Read off the side: the long ones along the shell over the six-sided plate, stepping up towards the
-  // rear; a box at the rear; the stepped ones low on the pod's cover and ahead of it; one along the foot of the nose.
-  const lines: [number, number, string][] = [
-    [50, 8, 'l14 ul1 l7 ul1 l13'],
-    [36, 7, 'l11 ul2 l7'],
-    [35, 5, 'l5 dl1 l5'],
-    [48, 2, 'l6 ul2 l4'],
-    [89, 7, 'l15 dl1 l5 ul1 l12 dl1 l2'],
-    [70, 9, 'l4 dl1 l7'],
-    [80, 5, 'l15'],
-    [78, 18, 'l11 dl1'],
-    [100, 3, 'l27'],
-  ];
-  const carved = lines.map(([s, q, moves]) => stepped(trail(s, q, moves).map(placed)));
-  // The rest of the roof and the upper sides, off the card on this lattice: a long line 0.7 m out from the middle, nearly the whole length,
-  // branching out a sixth of the way along and running on to the nose; a U round the slots' fore ends, its arms cut aslant at their rear;
-  // a crossbar ahead of it; lower down, a line along each side stepping in at its fore end; a notched plate at each rear corner; a tab
-  // beside each slot.
-  carved.push(
+  const carved: P2[][] = [
+    // The side's: a line along its middle from the rear to the six-sided plate's rear point, and on from ahead of its fore point to the
+    // nose; the plate's foot carried forward, stepping down, to the nose; one across the pod's face; one along the foot of the side.
+    [[0, 28], [31, 28]],
+    [[55, 28], [NV, 28]],
+    [[47, 25], [60, 25], [64, 21], [NV, 21]],
+    [[14, 14], [21, 14], [23, 12], [36, 12]],
+    [[0, 6], [NV, 6]],
+    // The card's view from above: a long line 0.7 m out from the middle, nearly the whole length, branching out a sixth of the way along and
+    // running on to the nose; a U round the slots' fore ends, its arms cut aslant at their rear; a crossbar ahead of it; a line along each
+    // side over the six-sided plate, stepping in at its fore end; a notched plate at each rear corner; a tab beside each slot.
     [[1, 36], [53, 36]],
     [[15, 36], [18, 33], [40, 33], [41, 32], [57, 32]],
     [[24, 40], [27, 37]],
     [[25, 39], [39, 39], [43, 43], [43, TOP]],
-    [[38, 28], [46, 36]],
+    [[42, 32], [46, 36]],
     [[44, 34], [46, 36]],
-    [[6, 27], [23, 27]],
-    [[29, 23], [33, 27], [49, 27]],
     [[4, 31], [7, 31]],
     [[6, 33], [9, 33], [12, 30]],
     [[9, 43], [13, 43]],
-  );
+  ];
   for (const line of carved) {
     barrel.carve(line.map(([x, y]): P2 => [BOTTOM + y, x]));
     barrel.carve(line.map(([x, y]): P2 => [NU - BOTTOM - y, x]));

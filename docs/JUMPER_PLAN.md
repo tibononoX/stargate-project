@@ -15,6 +15,12 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
 - **Their sixteen pictures of a maker's model** (2026-12-10) for what the card is too small to show: "Stick to the reference pictures,
   don't copy it bit by bit but follow the same process as you did for the Stargate"; "The carved patterns alongside its shell/body should
   match the reference pictures as in the show." Its proportions are close to the card's.
+- **Their pictures of a 3D print of the maker's model and a render of it, pods in, and a still of the set's cockpit** (2026-12-11,
+  afternoon): "I don't know if that 3D printed version is 100% match but the front shape looks right and the back as well." Fitted with
+  a camera too (render 37: its outline within 3.8%), the maker's model is not the screen-used one where the card shows both: its nose
+  rises at some 40° from the ground (the card's at 29°, from 0.52 m up), its windshield dips three times deeper, its rear is a smooth
+  collar the card's view from above does not have, and its sides' pattern sits some 0.9 m lower and 0.7 m further forward than the
+  card's (its pods much smaller). So the card still leads; the print gave the rear's lean, which the card leaves free (below).
 - **The Carter Addon Pack's model** (Garry's Mod; its jumper by Iziraider, CC BY-NC-SA 4.0), which they pointed to for its dimensions:
   "Just measure stuff, don't implement their 3d model into our game, but you can observe it to understand the end goal." Read into numbers
   and drawn as blueprints; it turned out a quarter longer for its height than the card's model and flatter, so it no longer gives our
@@ -57,7 +63,10 @@ roof), a feature is placed by its neighbours: the brow's bars by the window's he
   but dipping a little in its middle, its head one squarish arch from side to side (a superellipse), from 1.5 to 2.23 m up. Its outline is smooth, its frame (0.14 m, pale tiles set in it all round)
   and its glass their own, not the lattice's, whose steps showed on it. Behind it the console the card shows through it: a broad desk,
   lit left and right, a tall column in its middle; four seats, two and two.
-- **Its rear** leans the same way, 61°, a little way in under the skin's edge.
+- **Its rear** leans the same way, 68°, a little way in under the skin's edge. The card's views fit any lean from some 1 m to 1.5 m as
+  well (its rear view, its camera refitted: 0.0379 at 1.06 m, 0.0389 at 1.46 m; from the side the pod hides the rear's foot): the lean
+  is the maker's model's, render 37's outline fitted (1.06 m), the back the owner said looks right; the card's own drive pods, out, end as
+  upright.
 - **Its colour** is the card's grey olive, its red nearly as strong as its green (measured on the card's front view and its view from
   above; our warm sun adds a little yellow); the cockpit seen through the windshield grey, as on the card.
 
@@ -77,9 +86,13 @@ All traced on the card's pictures laid flat on our lattice, unless said otherwis
 - **On its rear**: the hatch some 2 m wide, up to an arched lintel over it that catches the light; over that, up to the roof's end, a
   recess in shade with two small lamps; on the hatch an arch sunk a little, a narrower arch standing in that, a small plate over them; a
   plate each side, parted where the pods' arms come out when they are out.
-- **Low on its sides**, where the card shows the pods out: read off the owner's picture of its side, pods in, laid flat over a hull's side
-  by its four corners (`READ`, `placed`, `stepped`): the pod's cover, its front seam stepping forward as it goes down; the smaller cover
-  ahead of it; the long six-sided plate with its rim about the ship's middle; slots, thin plates and stepped lines low on the covers.
+- **On its sides**, the card's side view laid flat on our side's lattice, face on (its view from above sees these rows edge on): the
+  long six-sided plate, a point fore and aft, raised with a rim, high under the roof's shoulder (1.8 to 2.25 m up) over the pod's fore
+  end; a line along the side's middle from the rear to its rear point, and on from ahead of its fore point to the nose; its foot carried
+  forward, stepping down, to the nose; low on the nose a long plate standing proud, stepping up over the pod's fore end, a slot sunk along
+  it to the nose; a line along the side's foot. The pods in, each drive pod's outer face closes its bay flush with the hull, as the card
+  shows that face with the pod out (laid flat on a plane 3.3 m out, where the pod is): from the rear to half way, 0.45 m up to over the
+  waist, its fore end cut back twice at 45°, its rounded top a band, a line across it.
 - A line is carved along the lattice's edges (`Sheet.carve`, `trail`): a dark groove with a pale lip, whatever lies on each side.
 
 ## How it is made
@@ -97,10 +110,10 @@ All traced on the card's pictures laid flat on our lattice, unless said otherwis
 
 ## What is not done
 
-- **The pods' bays and the belly**: the card shows the pods out; the low sides are the owner's picture's, pods in. Its view from under is
-  of the open hatch, not of the belly: the belly is ours.
-- **Its sides**: the card shows them with the pods out, their covers and machinery over the hull's sides; ours are the owner's picture's,
-  pods in. Their pattern follows the card only where the card shows the hull itself.
+- **The belly**: the card's view from under, of its nose, is too small and dark to read; the print's belly is the maker's. Ours.
+- **Over each pod, behind the six-sided plate**: the card shows the pod's machinery there, the pod out: only the side's middle line runs
+  through it. The details of the pod's face are too small on the card: its outline, band and one line only.
+- **The maker's model's windshield and nose** (a deeper dip, a notch at its head; a steeper nose): the card's kept.
 - **Where the face meets the roof**: the views disagree on it by up to 0.3 m (the side view and the nose's own camera put it further
   forward than ours, the whole view from above where ours is). Left as fitted.
 - The cabin is boxes; the steps inside the roof's slots, the lines low on the nose's sides beside the rim are not read.
