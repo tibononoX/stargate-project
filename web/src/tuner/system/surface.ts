@@ -10,6 +10,7 @@
 // not by the pixel's size alone, which from far off spread every snow line over tens of degrees and every coast over a kilometre of height: its
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
+import { BARE_UNDER } from '../camera/biomes.ts';
 import { STEEP_ROCK } from '../camera/relief.ts';
 import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@stargate/shared';
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
@@ -185,7 +186,7 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   const rough = 260 * (lod2(x, z, 900, 93, px) - 0.5) + 120 * (lod2(x + 5 * 230, z + 5 * 230, 230, 94, px) - 0.5);
   const soft = Math.hypot(0.1 + 0.004 * (14 + relief), widths.summer);
   const steep = smooth(-1, 1, (STEEP_ROCK.ny - ny + STEEP_ROCK.perM * (high - STEEP_ROCK.from)) / Math.hypot(0.02, widths.steep));
-  const bare = Math.max(smooth(-1, 1, (4 - summer + 0.006 * rough) / soft), steep);
+  const bare = Math.max(smooth(-1, 1, (BARE_UNDER - summer + 0.006 * rough) / soft), steep);
   c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry), bare);
   const ice = smooth(-1, 1, (-1 - summer - 5 * Math.max(0, 0.78 - ny) + 0.005 * rough) / soft);
   c = mix3(c, p.snow, ice);

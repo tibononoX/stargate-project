@@ -2,6 +2,7 @@
 // fewer and wider the farther, bending in the wind and under whoever walks there; farther, cards of painted tufts (grassCards.ts). All in the colour of the
 // ground it stands on, each tuft's numbers worked out once by the graphics card (TUFT_VS). As land.ts has its woods. In metres.
 import { seededRandom } from '@stargate/shared';
+import { BARE_UNDER } from './biomes.ts';
 import { GRASSY, N_COVERS, ofCoverGlsl, TONES_EACH, WOODED } from './cover.ts';
 import { isSeen, type Plane } from './cull.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
@@ -185,7 +186,7 @@ void main() {
   }
   // (None on bare rock or snow: the ground's own lines there, glTrial.ts linesAt; docs/LAND_UP_CLOSE_PLAN.md phase 1.)
   float rough_ = 260.0 * (${look('rough', 'q_')} - 0.5) + 120.0 * (${look('rough2', 'q_')} - 0.5);
-  float bare_ = max(smoothstep(-12.0 * u_here.z, 12.0 * u_here.z, 4.0 - summerHere(y + rough_)), smoothstep(-0.01, 0.01, steepOver(n.y, y)));
+  float bare_ = max(smoothstep(-12.0 * u_here.z, 12.0 * u_here.z, ${BARE_UNDER.toFixed(1)} - summerHere(y + rough_)), smoothstep(-0.01, 0.01, steepOver(n.y, y)));
   shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * u_here.z, 14.0 * u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
   // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)
   shown *= 1.0 - smoothstep(-0.3, 0.3, -1.0 - (summerHere(y) - u_drop));

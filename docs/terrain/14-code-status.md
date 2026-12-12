@@ -24,7 +24,8 @@ woods at 8° S by water to a salt flat at 21° S, 1,225 m up (livable, 15 °C, 2
 
 **Mended on 2026-12-12** (the owner: "start the work on the rules to fix"): the seasons go by how long the year is, and the hottest are held (4.7, pass
 3); a locked world is made round its sun, in rings (4.5), its sky's sun over the same place as its climate's (checked to a tenth of a degree); a world without
-seasons no longer shows its south in its winter's colours (cover.ts `southLater`). Every world's climate moved with the first: seed 3000 (a
+seasons no longer shows its south in its winter's colours (cover.ts `southLater`). Bare ground ends where
+summers reach 3 °C, not 4 [S142], one number everywhere (biomes.ts `BARE_UNDER`). Every world's climate moved with the first: seed 3000 (a
 year of 412 days) hardly, worlds with years of weeks or ages a lot.
 
 **Departures, each waiting for the owner's word:**

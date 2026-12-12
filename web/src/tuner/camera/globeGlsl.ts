@@ -4,6 +4,7 @@
 import { STEEP_ROCK } from './relief.ts';
 import { ZERO_GLSL } from '../../lib/glProgram.ts';
 import { TABLE } from './air.ts';
+import { BARE_UNDER } from './biomes.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
 import { HOME, MIDS, RADIUS } from './globe.ts';
@@ -418,7 +419,7 @@ vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, 
   float soft = 14.0 + 0.5 * px;
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   float steep = smoothstep(-0.02, 0.02, steepOver(n.y, high));
-  float bare = max(smoothstep(-1.0, 1.0, (4.0 - summer + 0.006 * rough) / (0.1 + 0.004 * soft)), steep);
+  float bare = max(smoothstep(-1.0, 1.0, (${f(BARE_UNDER)} - summer + 0.006 * rough) / (0.1 + 0.004 * soft)), steep);
   c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry), bare);
   float ice = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
   c = mix(c, u_snow, ice);

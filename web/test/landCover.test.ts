@@ -2,8 +2,8 @@
 // are, its borders as wide as the climate changes slowly, the tree line by the growing season's warmth, each cover's tones in its seasons.
 import { seededPlanet, yearOf } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { biomeAt } from '../src/tuner/camera/biomes.ts';
-import { CHOICE, COVERS, coverClimate, coverGround, coverWeights, growingWarmth, N_COVERS, southLater, tonesNow, TONES_EACH } from '../src/tuner/camera/cover.ts';
+import { BARE_UNDER, biomeAt } from '../src/tuner/camera/biomes.ts';
+import { CHOICE, COVER_GLSL, COVERS, coverClimate, coverGround, coverWeights, growingWarmth, N_COVERS, southLater, tonesNow, TONES_EACH } from '../src/tuner/camera/cover.ts';
 import { groundKind } from '../src/lib/character/surfaces.ts';
 
 const W = new Float32Array(N_COVERS);
@@ -49,6 +49,16 @@ describe('what covers the land at a spot', () => {
     }
     expect(n).toBeGreaterThan(500);
     expect(same / n).toBeGreaterThan(0.9);
+  });
+
+  it('is bare ground where no season reaches 3 °C, tundra over it: on foot and on the maps, by one number', () => {
+    expect(BARE_UNDER).toBe(3);
+    for (const [summer, cover] of [[BARE_UNDER - 0.1, 'bare rock'], [BARE_UNDER + 0.1, 'tundra']] as const) {
+      // (A cold place, gentle and wet enough: 16 °C between its winter and its summer.)
+      expect(biomeAt(100, summer - 8, 0.6, [8, 0.1, 0.5])).toBe(cover);
+      expect(pick(coverClimate(summer, 0.6, 8, 0.1, 0.5, 0))).toBe(cover);
+    }
+    expect(COVER_GLSL).toContain(`(${BARE_UNDER.toFixed(1)} - summer)`);
   });
 
   it('draws a border as wide as its tolerance over the climate\'s change: twice as gentle a change, twice as wide', () => {

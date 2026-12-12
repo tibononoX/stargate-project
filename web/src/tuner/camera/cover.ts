@@ -5,6 +5,7 @@
 // own tones in each season, the 2D game's for its biome (shared landCover): a reference, not a rule (the owner, 2026-12-11). The graphics card's
 // the same (COVER_GLSL), but for its edges, a pixel wide (`soft`): so from afar, where a pixel holds both, it shows their mixture. Pure.
 import { landCover, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
+import { BARE_UNDER } from './biomes.ts';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';
 import type { V3 } from './globeMap.ts';
@@ -92,7 +93,7 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
     rest *= 1 - k;
   };
   take(0, side((-1 - c.summer) / T));
-  take(1, side((4 - c.summer) / T));
+  take(1, side((BARE_UNDER - c.summer) / T));
   take(9, side((Math.log(0.5) - lw) / W));
   // Woods where the growing season is warm enough for trees and it rains enough (biomes.ts: its woods' share over 0.565).
   const mass = 0.0065 * CHOICE.mass * Math.min(1, Math.max(0, c.belts));
@@ -215,7 +216,7 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   float k = side_((-1.0 - summer) / ${f(CHOICE.warmth)}, field, s);
   cw0_ = k;
   rest *= 1.0 - k;
-  k = side_((4.0 - summer) / ${f(CHOICE.warmth)}, field, s);
+  k = side_((${f(BARE_UNDER)} - summer) / ${f(CHOICE.warmth)}, field, s);
   cw1_ = rest * k;
   rest *= 1.0 - k;
   k = side_((${f(Math.log(0.5))} - lw) / W, field, s);

@@ -55,7 +55,7 @@ Free unless said: a number in a row that exists already.
 | What | Where it stands |
 |---|---|
 | Seasons by how long the year is; worlds locked to their sun in rings | **Done** 2026-12-12 (docs/terrain/4-climate.md 4.5, 4.7's pass 3) |
-| Tundra starts at summers of 3 °C, not 4 [S142]; under that, polar desert: 70 to 100 % stones and earth, brown. Bare rock only on steep ground and mountains | 4 to 3 waits for the grass's files; the polar desert with phase 6. Its plants thicken evenly with the summer's warmth, S / 10; green from 3 °C |
+| Tundra starts at summers of 3 °C, not 4 [S142]; under that, polar desert: 70 to 100 % stones and earth, brown. Bare rock only on steep ground and mountains | 4 to 3 **done** 2026-12-12 (biomes.ts `BARE_UNDER`); the polar desert with phase 6. Its plants thicken evenly with the summer's warmth, S / 10; green from 3 °C |
 | **The dry season**: our hot belt hardly has one (under 10 mm in its driest moment on 1 % of it; the Earth's 24 to 45 %), and hardly any true desert (1 % of an Earth-like world's land; the Earth 10) [S148] | To do, **before phases 3 and 5**: monsoon forest, great deserts and thorn scrub hang on it. Tried on 240 worlds with success: less rain under the sinking air between the belts, the world's mean raised to make up for it |
 | The wettest forests never bare: jungle where the driest month has 25 mm or the year 2 m, not 60 mm a month (the Amazon would stand bare) [S148] | In part 02's chain |
 | No tree past 45 °C summers, no leaf at all where even winter stays over 40 °C | In part 02's chain; guesses, for nothing on the Earth is so hot |
