@@ -168,12 +168,13 @@ function meet(sheets: readonly Sheet[]): Vec3 {
   return [0, 1, 2].map((i) => sheets.reduce((sum, s, k) => sum + s.delay * w[k]![i]!, 0)) as unknown as Vec3;
 }
 
-/** The place an address names. */
-export function placeOf(system: System, address: readonly number[]): Vec3 {
-  const s = meet(sheetsOf(system, address));
-  const far = Math.hypot(s[0], s[1]);
+/** Where a place of subspace is in the galaxy (`subspaceOf`, back). */
+function outOfSubspace(system: System, s: Vec3): Vec3 {
+  const far = Math.hypot(s[0], s[1]) || 1e-9;
   return spread(system, far, Math.atan2(s[1], s[0]), s[2] / far);
 }
+/** The place an address names. */
+export const placeOf = (system: System, address: readonly number[]): Vec3 => outOfSubspace(system, meet(sheetsOf(system, address)));
 
 /** How far a place is from a sheet, light years (as the sheet runs there). */
 export function offSheet(system: System, sheet: Sheet, place: Vec3): number {
@@ -248,15 +249,57 @@ export function meetingLine(system: System, a: Sheet, b: Sheet, height: number):
   return traced(
     (turn) => {
       const t = Math.tan(turn) * scale;
-      const s = [middle[0] + way[0] * t, middle[1] + way[1] * t, middle[2] + way[2] * t] as const;
-      const far = Math.hypot(s[0], s[1]);
-      const p = inGalaxy(spread(system, far, Math.atan2(s[1], s[0]), s[2] / far));
+      const p = inGalaxy(outOfSubspace(system, [middle[0] + way[0] * t, middle[1] + way[1] * t, middle[2] + way[2] * t]));
       return p && Math.abs(p[2]) <= height ? p : null;
     },
     -end,
     end,
     1440,
   );
+}
+
+/** The pairs of sheets that make an address's three lines (`meetingLine`). */
+export const LINES = [[0, 1], [1, 2], [0, 2]] as const;
+/** How much of a wormhole's way goes by before it is wholly on its line: the gate left is nowhere near one, mostly. */
+export const JOINS = 0.55;
+/**
+ * The way a wormhole goes through the galaxy, from the gate one leaves to the place dialled (the owner's request, 2026-12-12: it follows the lines the
+ * address draws). Its three lines cross at the destination, and none of them starts at that gate: the one that runs the closest to the way there is
+ * taken, joined, then followed to the end. All of it is worked out in subspace, where the lines are straight: in the galaxy they wind with the arms.
+ * `line`: which of `LINES`. The points are closer than 250 light years to one another, or a two-hundredth of a short way.
+ */
+export function wormholeWay(system: System, from: Vec3, address: readonly number[]): { line: number; way: Vec3[] } {
+  const sheets = sheetsOf(system, address);
+  const [start, end] = [subspaceOf(system, from), meet(sheets)];
+  const there: Vec3 = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
+  let [line, along, best]: [number, Vec3, number] = [0, there, -1];
+  LINES.forEach(([a, b], i) => {
+    const w = cross(sheets[a]!.normal, sheets[b]!.normal);
+    const long = Math.hypot(...w);
+    const far = dot(w, there) / long;
+    if (Math.abs(far) > best) [line, along, best] = [i, [(w[0] / long) * far, (w[1] / long) * far, (w[2] / long) * far], Math.abs(far)];
+  });
+  // (From the line's nearest place to the gate left, `foot`, to its end: at first aside of it by as much as that gate is, then less and less.)
+  const foot = [end[0] - along[0], end[1] - along[1], end[2] - along[2]] as const;
+  const aside = [start[0] - foot[0], start[1] - foot[1], start[2] - foot[2]] as const;
+  const at = (t: number) => {
+    const off = Math.max(0, 1 - t / JOINS) ** 3;
+    return outOfSubspace(system, [0, 1, 2].map((i) => foot[i]! + along[i]! * t + aside[i]! * off) as unknown as Vec3);
+  };
+  const way: Vec3[] = [at(0)];
+  const go = (a: number, p: Vec3, b: number, q: Vec3, deeper: number) => {
+    if (deeper === 0 || apart(p, q) < 250) return void way.push(q);
+    const m = (a + b) / 2;
+    const r = at(m);
+    go(a, p, m, r, deeper - 1);
+    go(m, r, b, q, deeper - 1);
+  };
+  for (let i = 1, p = way[0]!; i <= 200; i++) {
+    const q = at(i / 200);
+    go((i - 1) / 200, p, i / 200, q, 10);
+    p = q;
+  }
+  return { line, way };
 }
 
 // ------------------------------------------------------------------------------------------ its calibration

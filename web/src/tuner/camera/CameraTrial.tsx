@@ -14,7 +14,7 @@ import { FpsCounter } from '../../features/FpsCounter.tsx';
 import { VolumeControl } from '../../features/VolumeControl.tsx';
 import { useStore } from '../../lib/store.ts';
 import { saved } from '../../lib/saved.ts';
-import { MAX_HEAD_BOB } from '../../lib/settings.ts';
+import { MAX_HEAD_BOB, heardVolume } from '../../lib/settings.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { useKeyName } from '../../features/useKeyName.ts';
 import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/character/anim/body.ts';
@@ -53,8 +53,10 @@ import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
 import { KeyChoice } from './KeyChoice.tsx';
 import { bookAfter, bookAside, bookBeside, inTheWay, type Book } from './dhdUse.ts';
+import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
 import { useDialling } from './useDialling.ts';
+import { arrivalHere, voyages } from './voyage.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -82,6 +84,14 @@ const HEAR_EVERY = 100;
 let heardAt = -Infinity;
 /** Stepping through, s: the view goes dark, then he is out again. */
 const THROUGH = { in: 0.28, out: 0.6 };
+/** The trip through the wormhole this page is the end of, if any (voyage.ts), and what one keeps from the world before. */
+const ARRIVAL = arrivalHere();
+type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View };
+const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
+/** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate: where one begins, m before its middle; how long one walks out by oneself, s; the world is shown so long after it was first drawn at most, s, be all its land made or not. */
+const COMES = { eyes: 0.35, at: 0.3, walks: 2.2, waits: 7 } as const;
+/** One's last view is given to the tunnel at most so many pixels across. */
+const SEEN = 1600;
 /** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
 const pastDisc = (side: number) => (x: number, z: number) => (Math.abs(x) < 2.6 && z * Math.sign(side) < 0.12 ? 99 : heightAt(x, z));
 /** Nobody goes into the event horizon before it is calm. */
@@ -292,18 +302,18 @@ export function CameraTrial() {
   const where = useRef<HTMLParagraphElement>(null);
   const figures = useRef<HTMLDListElement>(null);
   // (Its debug info and frame rate shown unless asked not to, even with its panel shut: the owner's, 2026-12-10.)
-  const [debug, setDebug] = useState(!asked.has('nodebug'));
+  const [debug, setDebug] = useState(KEPT?.debug ?? !asked.has('nodebug'));
   const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
-  const [settings, setSettings] = useState<RigSettings>(RIG_DEFAULTS);
+  const [settings, setSettings] = useState<RigSettings>(KEPT?.settings ?? RIG_DEFAULTS);
   const [hour, setHour] = useState(number('hour', 10));
   // (How many of its days from today: the planet round its sun, its moons round it, heavens.ts.)
   const [days, setDays] = useState(number('day', 0));
   const [weather, setWeather] = useState<WeatherKind>((asked.get('weather') as WeatherKind | null) ?? 'scattered');
-  const [wide, setWide] = useState(number('wide', WIDE.wide));
-  const [flyingWide, setFlyingWide] = useState(number('fov', WIDE.flying));
-  const [eyesWider, setEyesWider] = useState(number('eyesfov', WIDE.eyesWide));
+  const [wide, setWide] = useState(KEPT?.wide ?? number('wide', WIDE.wide));
+  const [flyingWide, setFlyingWide] = useState(KEPT?.flyingWide ?? number('fov', WIDE.flying));
+  const [eyesWider, setEyesWider] = useState(KEPT?.eyesWider ?? number('eyesfov', WIDE.eyesWide));
   // (?nolandshadow: the land casting none, to compare.)
-  const [detail, setDetail] = useState<Detail>({ ...DETAIL_DEFAULTS, ...(asked.has('nolandshadow') ? { shadow: 0 } : {}) });
+  const [detail, setDetail] = useState<Detail>(KEPT?.detail ?? { ...DETAIL_DEFAULTS, ...(asked.has('nolandshadow') ? { shadow: 0 } : {}) });
   // (The planet terrain's nodes over the view: a debug view, never kept. docs/PLANET_TERRAIN_PLAN.md phase 1.)
   const [showNodes, setShowNodes] = useState(asked.has('nodes'));
   const [tintLevels, setTintLevels] = useState(asked.has('tint'));
@@ -312,7 +322,7 @@ export function CameraTrial() {
   const nodesCanvas = useRef<HTMLCanvasElement>(null);
   const flyingNow = useRef(flyingWide);
   const [pace, setPace] = useState(60);
-  const [animation, setAnimation] = useState<Animation>(ANIMATION);
+  const [animation, setAnimation] = useState<Animation>(KEPT?.animation ?? ANIMATION);
   const paceNow = useRef(60);
   // The pause menu (pause.ts, PauseMenu.tsx; the owner's request, 2026-12-11): closed as it opens; nothing taken from the player while it shows.
   const [menu, setMenu] = useState<Menu>(null);
@@ -381,8 +391,8 @@ export function CameraTrial() {
   const loadingBar = useRef<HTMLDivElement>(null);
   const home = useRef(false);
   const [told, setTold] = useState('');
-  const [sound, setSound] = useState(true);
-  const [ambience, setAmbience] = useState(!asked.has('quiet'));
+  const [sound, setSound] = useState(KEPT?.sound ?? true);
+  const [ambience, setAmbience] = useState(KEPT?.ambience ?? !asked.has('quiet'));
   // (The planet's sound's volume: the game's own setting, kept in this browser as there, lib/settings.ts.)
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
   const headBob = useStore((s) => s.settings.headBob);
@@ -394,6 +404,13 @@ export function CameraTrial() {
   const pickKey = useCallback((code: string) => setGameSettings({ useKey: code }), [setGameSettings]);
   const pickBookKey = useCallback((code: string) => setGameSettings({ bookKey: code }), [setGameSettings]);
   useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
+  const masterVolume = useStore((s) => heardVolume(s.settings));
+  useEffect(() => audio.setVolume(masterVolume), [masterVolume]);
+  // (Nothing of this world is heard from inside the wormhole one comes by.)
+  useEffect(() => {
+    audio.hold(!!ARRIVAL);
+    ARRIVAL?.onOut(() => audio.hold(false));
+  }, []);
   /** Where the ear was last heard from (the planet's soundscape reads it), and when (ms). */
   const ear = useRef<ReturnType<typeof hearingAt> | null>(null);
   const [placed, setPlaced] = useState(0);
@@ -407,8 +424,20 @@ export function CameraTrial() {
   useEffect(() => () => audio.hear3d(null), []);
   const dark = useRef<HTMLDivElement>(null);
   // (?dial: it dials by itself.)
-  const dialling = useDialling(asked.has('dial'));
+  const dialling = useDialling(asked.has('dial'), ARRIVAL);
   const { gate, dialler } = dialling;
+  // (The tunnel one travels through made ready as the first world is, its bar filling; the trip itself worked out as the gate opens: nothing is left to do as one steps in.)
+  useEffect(() => {
+    if (!asked.has('bare')) voyages().prepare();
+  }, []);
+  // (A world that can't be drawn says why: the tunnel doesn't wait for it.)
+  useEffect(() => {
+    if (error) ARRIVAL?.ready();
+  }, [error]);
+  const toAddress = gate?.phase === 'opening' && gate.direction === 'outbound' ? (dialling.to?.address ?? null) : null;
+  useEffect(() => {
+    if (toAddress) voyages().aim(gateOfSeed(SEED).address, toAddress);
+  }, [toAddress]);
   useEffect(() => {
     audio.setGatePlace(soundWorld(ENV, SEED, false));
     return () => audio.setGatePlace(null);
@@ -424,8 +453,9 @@ export function CameraTrial() {
   const yearDays = useMemo(() => Math.max(1, Math.round((yearOf(ENV, SEED).hours * 60) / ENV.day.minutes)), []);
   const sky = useMemo(() => skyAt(time, weather), [time, weather]);
   const globe = useMemo(() => globeAt(time, weather), [time, weather]);
-  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown });
-  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown };
+  const kept: Kept = { settings, detail, wide, flyingWide, eyesWider, animation, sound, ambience, debug, view: 'middle' };
+  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown, kept });
+  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown, kept };
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -448,7 +478,7 @@ export function CameraTrial() {
       return;
     }
     const controls = new Controls();
-    const height = new CameraHand(canvas.current!, VIEWS.find((v) => v === asked.get('view')) as View | undefined);
+    const height = new CameraHand(canvas.current!, KEPT?.view ?? (VIEWS.find((v) => v === asked.get('view')) as View | undefined));
     // (Taken again once one has written in the address book, unless the menu opened or the camera is over the dial meanwhile.)
     const page = new OnPage(canvas.current!, stage.current!, () => {
       if (menuNow.current === null && !overNow.current && document.pointerLockElement !== canvas.current) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
@@ -467,15 +497,16 @@ export function CameraTrial() {
     /** Beats in a row with nothing of the land made, nor its map tiles waiting any fewer (`?shot`): all made that has room. */
     let calm = 0;
     let tilesWaiting = -1;
-    const [x0, z0] = [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
+    // (Out of the gate as far aside of its middle as one went in, on the same hand.)
+    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, COMES.at] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
     const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
     /** Where he is on the chart. */
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
-    let m = start(x0, z0);
+    let m = start(x0, z0, ARRIVAL ? 0 : Math.PI);
     let w: Walker | null = null;
     /** His head about its usual place, through his eyes. */
     let bob: Bob | null = null;
-    let rig: Rig = rigAt({ x: x0, y: m.y, z: z0 }, (number('turn', 0) * Math.PI) / 180);
+    let rig: Rig = ARRIVAL ? { ...rigAt({ x: x0, y: m.y, z: z0 }, Math.PI), far: 0.9 } : rigAt({ x: x0, y: m.y, z: z0 }, (number('turn', 0) * Math.PI) / 180);
     let free: (ReturnType<typeof eyeFor> & { roll?: number }) | null = null;
     let flyer: Flyer | null = null;
     /** The free camera in space (flight.ts): where it is, which way it looks, its own up; until when it goes back to level. */
@@ -526,14 +557,28 @@ export function CameraTrial() {
     let flies = 0;
     /** What touched the event horizon; his way through it: since when (s), whether he is out again; what is said of him, and until when. */
     let ripples: Wave[] = [];
-    let passes: { for: number; out: boolean; lost: boolean } | null = null;
+    let passes: { for: number; out: boolean; lost: boolean; leaves?: boolean } | null = null;
+    /** The world he leaves for, till the next picture is drawn: his last view here. */
+    let leavesFor: { to: NonNullable<typeof dialling.to>; aside: number } | null = null;
+    /** And then that last view is taken. */
+    let takes = false;
+    /** How he was going as he stepped in: he goes on so, into the surface, while the view turns white. */
+    let goesIn: Input = STILL;
+    /** Coming out of the gate: let out, and since when, s; whether the tunnel knows this world is there; how long it has been drawn, when it was last told, s. */
+    const comes = { out: !ARRIVAL, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
+    ARRIVAL?.onOut(() => {
+      comes.out = true;
+      // (The mouse held again for looking round, where the browser lets it: else at the next click.)
+      void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
+      say(`${useStore.getState().planets.find((p) => p.id === useStore.getState().world.planetId)?.name ?? ''}`, performance.now() + SAID);
+    });
     let said = { text: '', until: Infinity };
     const say = (text: string, until = Infinity) => {
       if (said.text !== text) setTold(text);
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather, headBob, useKey, bookKey, bookShown } = latest.current;
+      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather, headBob, useKey, bookKey, bookShown, kept } = latest.current;
       let sky = home_;
       const { slow } = animation;
       if (!size || size.w < 2) return;
@@ -659,11 +704,16 @@ export function CameraTrial() {
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
-      const held = preparingNow.current || pausedNow.current;
+      const held = preparingNow.current || pausedNow.current || !comes.out;
       height.locked = held;
       controls.useKey = useKey;
       height.bookKey = bookKey;
-      let way: Input = passes || held ? STILL : controls.read(!free);
+      let way: Input = passes?.leaves ? goesIn : passes || held ? STILL : controls.read(!free);
+      // (Out of the gate on his own feet, unless one takes him elsewhere.)
+      if (ARRIVAL && comes.out && comes.for < COMES.walks) {
+        comes.for += dt;
+        if (!held && !way.x && !way.z) way = { ...way, z: -1, pace: 'walk' };
+      }
       const asks = height.read(s);
       if (asks.book) setBook((b) => bookAfter(b, 'key'));
       // The DHD, by hand: its key tapped beside it, the camera over its dial, or through his eyes the symbol one looks at pressed; held, the mouse where
@@ -763,10 +813,16 @@ export function CameraTrial() {
         const [x, y] = [(m.x - shift.x) / HORIZON_RADIUS, (m.y + 1.1 - CENTRE) / HORIZON_RADIUS];
         ripples = [...ripples.filter((v) => now - v.at < WAVE_SECONDS * 1000), { x, y, at: now }].slice(-MAX_WAVES);
       };
-      if (!passes && origin.atGate && wormhole?.ready && Math.abs(m.x - shift.x) < 2.4 && before > shift.z && m.z < shift.z + 0.12) {
+      // (Through his eyes, as it fills the view: they would be past it before he is. Going in: not as he comes out of it.)
+      if (!passes && origin.atGate && wormhole?.ready && Math.abs(m.x - shift.x) < 2.4 && before > shift.z && m.z < before && m.z < shift.z + 0.12 + COMES.eyes * rig.eyes) {
         touch();
-        g.dialler?.say('travelWormhole');
-        passes = { for: 0, out: false, lost: false };
+        // (A wormhole goes one way: into one that came from elsewhere, nobody is put back together. To another world: the tunnel, voyage.ts.)
+        const lost = g.gate?.direction === 'inbound';
+        const leaves = !lost && !!g.to && g.to.seed !== SEED;
+        if (leaves) [leavesFor, goesIn] = [{ to: g.to!, aside: Math.max(-1.4, Math.min(1.4, m.x - shift.x)) }, way];
+        else g.dialler?.say('travelWormhole');
+        if (lost) say('A wormhole only goes one way. Nobody comes back from the wrong end of it.', now + 5000);
+        passes = { for: 0, out: false, lost, leaves };
       }
       // Into its back: the end of him, as in the game.
       if (!passes && origin.atGate && wormhole?.ready && Math.abs(m.x - shift.x) < 2.4 && before <= shift.z && m.z > shift.z - 0.12 && m.vz > 0.05) {
@@ -775,9 +831,9 @@ export function CameraTrial() {
         say('You went into the event horizon from behind. Nobody comes back from that.', now + 5000);
         passes = { for: 0, out: false, lost: true };
       }
-      if (passes) {
+      if (passes && !passes.leaves) {
         passes.for += dt;
-        // (Nobody goes to another world yet: he comes back out of the same gate.)
+        // (A gate that leads nowhere one can go: he comes back out of it.)
         if (passes.lost && !passes.out && passes.for > THROUGH.in) {
           m = start(1.6, 13);
           w = null;
@@ -790,12 +846,11 @@ export function CameraTrial() {
           w = null;
           rig = { ...rigAt(chartOf(m)), yaw: Math.PI, yawTo: Math.PI, far: 1.8 };
           touch();
-          if (g.to) say(`Nobody goes to ${g.to} yet: you come back out of the same gate.`, now + SAID);
           passes.out = true;
         }
         if (passes.for > THROUGH.in + THROUGH.out) passes = null;
       }
-      if (dark.current) dark.current.style.opacity = String(!passes ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
+      if (dark.current) dark.current.style.opacity = String(!passes || passes.leaves ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { ...g.look, down: dhd.down }, exposure: 0.2 + 0.8 * sky.look.night };
       const who = chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
@@ -902,6 +957,31 @@ export function CameraTrial() {
         now,
         colors: COLORS,
       });
+      // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
+      // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
+      if (takes) {
+        takes = false;
+        const c = canvas.current!;
+        const trips = voyages();
+        const small = Math.min(1, SEEN / Math.max(1, c.width));
+        createImageBitmap(c, small < 1 ? { resizeWidth: Math.round(c.width * small), resizeHeight: Math.round(c.height * small) } : {}).then((p) => trips.picture(p), () => trips.picture(null));
+      }
+      if (leavesFor) {
+        const { to, aside } = leavesFor;
+        [leavesFor, takes] = [null, true];
+        const { settings } = useStore.getState();
+        voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, aside, handed: { ...latest.current.kept, view: ask.view }, volume: heardVolume(settings), fps: settings.fpsLimit });
+      }
+      // (At the end of a trip: how long this world should still take, then that it is there.)
+      if (ARRIVAL && !comes.told && now - comes.saidAt > 250) {
+        comes.saidAt = now;
+        if (r.firstDrawn) comes.drawn ||= now;
+        const drawnFor = comes.drawn ? (now - comes.drawn) / 1000 : 0;
+        if (comes.drawn && (calm > 6 || drawnFor > COMES.waits)) {
+          comes.told = true;
+          ARRIVAL.ready();
+        } else ARRIVAL.expect(comes.drawn ? Math.max(0.5, 3.5 - drawnFor) : 3.5 + Math.min(40, (performance.now() / 1000) * (1 / Math.max(0.05, r.loading) - 1)));
+      }
       if (pin.current) pin.current.style.opacity = String(free ? 0 : smooth(0.3, 0.8, rig.map));
       if (where.current) where.current.textContent = `${told_(gateOff(wayTo(round.x, round.z)))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up, a view ${Math.round(flyingNow.current)}° wide${Math.abs(free.roll ?? 0) > 0.01 ? `, rolled ${degrees(free.roll ?? 0)}°` : ''}` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
       const real = { m, w };
@@ -1025,7 +1105,7 @@ export function CameraTrial() {
         menu={menu}
         go={toMenu}
         resume={resume}
-        quit={() => location.assign('/')}
+        quit={() => (window.top ?? window).location.assign('/')}
         help={
           <HelpTip label="How to play">
             <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
@@ -1033,7 +1113,8 @@ export function CameraTrial() {
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
-            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate, whatever you dialled, for now.</span>
+            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
+            <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You come out of the gate there, on the side you went in by; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial. Hold {keyIs} (or X) to use it: the mouse appears, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
           </HelpTip>
         }

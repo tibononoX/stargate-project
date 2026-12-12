@@ -8,7 +8,6 @@ import { TREE_NAMES, VARIANTS } from '../trees/make.ts';
 import { COVER_GLSL, COVERS, FIRS, THIN, WOODED } from './cover.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { ofCoverGlsl } from './cover.ts';
-import { RADIUS } from './globe.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
 import { LOOK_GLSL, look } from './look.ts';
 import { SALTS } from './salts.ts';
@@ -19,8 +18,9 @@ import { BIG, DRY, FIELDS, FINE, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, 
 import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
-import { APART, BLOCK, CELL_ANGLE, CELLS, CLIMB, CROWN, EVERGREEN, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
+import { APART, BLOCK, CLIMB, CROWN, EVERGREEN, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
 import type { V3 } from './globeMap.ts';
+import { WORLD_GLSL } from './worldGlsl.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** A grown block's side in cells, its border round it. */
@@ -36,10 +36,10 @@ export const LEAF_WHOLE = GRID * across(LEAF);
 export const inLeaf = (at: readonly [number, number]): [number, number] => at.map((a) => (((a + 1) / 2) * LEAF_WHOLE) % 1) as [number, number];
 
 /** A cell's own numbers (treePlaces.ts cellHash, drawOf), its face `u_face`. */
-const CELL_GLSL = `
+const CELL_GLSL = `${WORLD_GLSL}
 uniform int u_face;
 uint cellHash(ivec2 c) {
-  uint h = (uint(c.x + u_face * ${CELLS}) * 374761393u) ^ (uint(c.y) * 668265263u) ^ (${SALTS.trees}u * 1274126177u);
+  uint h = (uint(c.x + u_face * cells_) * 374761393u) ^ (uint(c.y) * 668265263u) ^ (${SALTS.trees}u * 1274126177u);
   h = (h ^ (h >> 13)) * 1103515245u;
   return h ^ (h >> 16);
 }
@@ -57,9 +57,9 @@ const kn = (k: Kind) => KINDS.indexOf(k);
  * GLSL: what lies and grows among the trees (thingPlaces.ts mayBe, keptAt, sizeIn: the same, its numbers from there), for GROWN_FS. A cell's own number there; a
  * kind's, -1 none.
  */
-const THINGS_GLSL = `
+const THINGS_GLSL = `${WORLD_GLSL}
 uint thingHash(ivec2 c) {
-  uint h = (uint(c.x + u_face * ${CELLS * FINE}) * 374761393u) ^ (uint(c.y) * 668265263u) ^ ((u_what == 1 ? ${SALTS.things}u : ${SALTS.smalls}u) * 1274126177u);
+  uint h = (uint(c.x + u_face * fineCells_) * 374761393u) ^ (uint(c.y) * 668265263u) ^ ((u_what == 1 ? ${SALTS.things}u : ${SALTS.smalls}u) * 1274126177u);
   h = (h ^ (h >> 13)) * 1103515245u;
   return h ^ (h >> 16);
 }
@@ -135,10 +135,10 @@ uniform vec2 u_inLeaf;
 layout(location = 0) out uvec4 o;
 // A place e cells from the tile's middle, on the cube's plane, off its middle (treePlaces.ts stepIn); and back.
 vec2 onPlane(vec2 e) {
-  vec2 t = ${CELL_ANGLE.toPrecision(12)} * e;
+  vec2 t = cellAngle_ * e;
   return t * (1.0 + u_at * u_at) / (1.0 - u_at * t);
 }
-vec2 offPlane(vec2 on) { return on / (1.0 + u_at * u_at + u_at * on) * ${(1 / CELL_ANGLE).toPrecision(12)}; }
+vec2 offPlane(vec2 on) { return on / (1.0 + u_at * u_at + u_at * on) * perAngle_; }
 vec3 stepIn(vec2 e) {
   vec2 on = onPlane(e);
   return on.x * u_a + on.y * u_b;
@@ -326,8 +326,9 @@ uniform int u_what;
 layout(location = 0) out uvec4 o;
 const float ROOMS[${BIG.length}] = float[${BIG.length}](${BIG.map((k) => f(ROOMS[k])).join(', ')});
 const vec2 SIZED[${BIG.length}] = vec2[${BIG.length}](${BIG.map((k) => `vec2(${f(SIZED[k][0])}, ${f(SIZED[k][1])})`).join(', ')});
+${WORLD_GLSL}
 uint orderAt(ivec2 c) {
-  uint h = (uint(c.x + u_face * ${CELLS * FINE}) * 374761393u) ^ (uint(c.y) * 668265263u) ^ (${SALTS.things}u * 1274126177u);
+  uint h = (uint(c.x + u_face * fineCells_) * 374761393u) ^ (uint(c.y) * 668265263u) ^ (${SALTS.things}u * 1274126177u);
   h = (h ^ (h >> 13)) * 1103515245u;
   h = (h ^ (h >> 16)) + 2654435769u;
   h = (h ^ (h >> 16)) * 2246822507u;
@@ -365,7 +366,7 @@ void main() {
  * from where the pieces looked up begin (1.2 km as it comes, nearer where the land is drawn in detail less far: glTerrain.ts `share`, the presets' K), from half
  * as far on. After TREE_OF_GLSL; u_level: the eye's own ground, m over the gate's.
  */
-export const TREE_SEEN_GLSL = `
+export const TREE_SEEN_GLSL = `${WORLD_GLSL}
 ${drawnGlsl(COLS)}
 uniform float u_level;
 vec3 treeSeen(uvec3 t) {
@@ -374,7 +375,7 @@ vec3 treeSeen(uvec3 t) {
   float off2 = dot(by, by);
   float from = u_range[u_windowDepth];
   if (off2 < 0.25 * from * from) return at;
-  float fall = off2 / ${f(2 * RADIUS)};
+  float fall = off2 / twiceR_;
   float own = at.y + fall;
   float off = length(vec3(by, u_level - fall - u_eyeAt.y));
   at.y = mix(own, drawnAt(treeAcross(t), off, own), smoothstep(0.5 * from, from, sqrt(off2))) - fall;
@@ -384,7 +385,7 @@ vec3 treeSeen(uvec3 t) {
  * A kept tree where it stands on the chart, and what is its own (treePlaces.ts Trees): `a_tree`'s three numbers, its block's `u_block` (chartFit's twelve numbers,
  * then its lowest foot, its feet's range, how much of it is there yet). After u_eyeAt.
  */
-export const TREE_OF_GLSL = `
+export const TREE_OF_GLSL = `${WORLD_GLSL}
 uniform vec4 u_block[4];
 vec2 treeAcross(uvec3 t) { return (vec2(t.x & 65535u, t.x >> 16) + 0.5) / 32768.0 - 1.0; }
 vec3 treeAt(uvec3 t) {
@@ -392,7 +393,7 @@ vec3 treeAt(uvec3 t) {
   vec2 at = u_block[0].xy + u_block[0].zw * p.x + u_block[1].xy * p.y + u_block[1].zw * p.x * p.x + u_block[2].xy * p.x * p.y + u_block[2].zw * p.y * p.y;
   // (It falls away under the level as the planet rounds: 8 m at 10 km on one like the Earth.)
   vec2 off = at - u_eyeAt.xz;
-  return vec3(at.x, u_block[3].x + u_block[3].y * float(t.y & 65535u) / 65535.0 - dot(off, off) / ${f(2 * RADIUS)}, at.y);
+  return vec3(at.x, u_block[3].x + u_block[3].y * float(t.y & 65535u) / 65535.0 - dot(off, off) / twiceR_, at.y);
 }
 float treeSize(uvec3 t) { return float((t.y >> 16) & 255u) * ${SIZE_STEP}; }
 int treeKind(uvec3 t) { return int((t.y >> 24) & 15u); }

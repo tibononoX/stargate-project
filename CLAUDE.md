@@ -46,6 +46,9 @@ Behind it the disc is never still: its flakes churn, its fabric trembles, and th
 Closing, as in the owner's clip of the show (`whitenAt`): its glints gather, in arcs round the middle, the light there overexposes, and its white runs out to the ring, its edge uneven, its light spilling over a paling, crinkling blue; all white, then it tears. No flecks, no turbulence before the white (tried, refused).
 The gate lights what is round it (the owner's request, 2026-12-08, with a clip and pictures of the show; lib/gateSpill.ts): the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit;
 the kawoosh floods the place blue, once up and once down; the chevrons warm what is by them; violet-blue, strong at night, faint by day. Never a flicker of the whole view (photosensitive players).
+In 3D one travels to the world dialled through the wormhole (the owner's request, 2026-12-12, after a clip of "The Ark of Truth"; docs/WORMHOLE_PLAN.md): its bends are the
+address's own way through the galaxy, as the galaxy explorer draws it (`wormholeWay`); it begins the very moment one touches the surface, and nothing of it ever stands still (no frozen last view); it hides that world's loading: its end never comes before that world is there, and nothing holds its drawing up (a thread of its own,
+lib/wormhole/). Never a world's own number in a shader's text (tuner/camera/worldGlsl.ts), or each world is compiled anew, 25 s in place of 5.
 **No light comes from nowhere** (the owner's rule, 2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns, the moons, a giant, the aurora, the night sky as it is drawn,
 the gate's lamps): never a minimum, though a night without a moon or a dark cave be pitch black; the clouds and the weather keep their look.
 It kills the character it catches, and only their smoking boots are left there;
