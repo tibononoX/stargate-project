@@ -5,7 +5,7 @@ alien ones. Then what waits for later, and the names for the 2D game. The [S…]
 
 ## Water and salt
 
-### Lakes and rivers, near as from afar (phase 3)
+### Lakes and rivers, near as from afar (phase 4)
 - **Where**: where the planet's map already has them (rules 3.1, 3.10, 3.11): today seen from afar and gone within 210 km of the player.
 - **Drawn**: a lake as the sea is, flat at its own level over its carved bed, its water the sea's own material; frozen where its winter is cold
   enough. A river as wide as the map says, its gravel beside it. Streams under a kilometre or so wait for the land up close's phase 7.
@@ -77,20 +77,20 @@ alien ones. Then what waits for later, and the names for the 2D game. The [S…]
 
 | World | Share | Its land (phase 1), then its own things |
 |---|---|---|
-| Water, no plants | 25.5 % (11 if B1 is yes) | Bare rock, scree, earth and mud under rain: grey, green-grey, dark, no red without oxygen; gullies, braided gravel rivers, dark films of microbes at the water's edge. An early Earth |
-| of which crystal | 9.3 % | The same, in the crystal's own colours; crystals standing in fields, glass plains (phase 8) |
+| Water, no plants | 11 % (25.5 before B1) | Bare rock, scree, earth and mud under rain: grey, green-grey, dark, no red without oxygen; gullies, braided gravel rivers, dark films of microbes at the water's edge. An early Earth |
+| of which crystal | 9.3 % | The same, in the crystal's own colours; crystals standing in fields, glass plains (phase 11) |
 | Rock without water, hot or cold | 5.2 % | Rock, scree and sand of its own rock, darkened by desert varnish; no ice, no snow |
 | A Mars | 2.5 % | Red dust and dark sand, stones everywhere, old channels (there already); ice at its poles alone, where even summer stays under its thin vapour's frost point |
 | Airless | 1.4 % | Grey regolith to the horizon, pale highlands and dark lava seas (rule 2.5), no ripple of wind; its craters wait on rule 2.9 |
-| A Titan | 0.2 % | Dark organic sand, pebbles of water ice, methane lakes by its poles (phase 8) |
-| An Io | 0.6 % | Yellow, white and red sulphur frost, black flows (phases 6 and 8) |
+| A Titan | 0.2 % | Dark organic sand, pebbles of water ice, methane lakes by its poles (phase 11) |
+| An Io | 0.6 % | Yellow, white and red sulphur frost, black flows (phases 9 and 11) |
 
 **Their year**: none has leaves, so the seasons are frost and snow where there is water, dust and caps on a Mars, nothing on an airless one.
 
 ## Alien life
 
 14.5 % of worlds, drawn today as Earth in other colours. Each of the five families exists in the 2D game with its plants (`lib/alien.ts`, `lib/flora.ts`),
-its pigment (`alienPigment`) and its glow at night. On a world of theirs each takes its niche (rule 5.3), the gate's family the widest:
+its pigment (`alienPigment`) and its glow at night. Where a world's own life holds the land, each takes its niche (rule 5.3), the gate's the widest:
 
 | Family | Takes the place of | Its ground and plants | Its year |
 |---|---|---|---|
@@ -100,8 +100,11 @@ its pigment (`alienPigment`) and its glow at night. On a world of theirs each ta
 | Floater groves | Meadows, steppe, heath, where the air is thick enough | Moss and low leaves; gas bladders tied to the ground, some adrift | Tied down in winter, adrift in summer: the 2D game's two looks |
 | Spire reefs | Beaches, flats, salt | Mineral sand; banded spires, stumps of fallen ones | Tips lit as they grow, in the warm season |
 
-Deserts, bare rock and ice stay what they are. Every family of a world leans to the gate's pigment, so that they read as one life. No Earth's tree,
-flower or fern stands on them.
+**How much of a world it holds** (B2: the owner, 2026-12-12, "A mix of both"). Read so, to be confirmed when phase 10 starts: each alien world's seed
+says how much, from groves here and there among Earth-like woods and meadows to every niche held by its own life. Where both grow they keep apart, in
+sharp patches: no tree, flower or fern of Earth's stands in an alien grove, and the gate always stands among its own family.
+
+Deserts, bare rock and ice stay what they are. Every family of a world leans to the gate's pigment, so that they read as one life.
 
 ## Later: named, not built here
 

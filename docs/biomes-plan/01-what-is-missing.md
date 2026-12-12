@@ -8,8 +8,8 @@ code of commit 58d54de).
 Play in 3D paints its planets with ten covers (`cover.ts` COVERS): ice, bare rock, tundra, taiga, woods, meadows, steppe, savanna, jungle, desert.
 Five things are missing, the widest first:
 
-1. **Half of all worlds are painted as another Earth when, by their facts, they are not** (49 in 100; 35 if decision B1 gives plants to the worlds
-   with oxygen and water). Nothing in the covers asks whether the world has life or water.
+1. **Half of all worlds are painted as another Earth when, by their facts today, they are not** (49 in 100; 35 once the owner's decision B1 gives
+   plants to those with oxygen and water). Nothing in the covers asks whether the world has life or water.
 2. **Water near the player.** No lake, river, salt or gravel is drawn within some 210 km of them (faded in from there to 400): no wet biome can be.
 3. **Thirteen of the 2D game's twenty-two surface biomes** are on no planet: mediterranean, heath, swamp, beach, salt flat, volcanic, geothermal,
    crystal, and the five alien ones (fungal, frond, lantern, floaters, spires).
@@ -30,10 +30,10 @@ Counted over seeds 1 to 20,000 (`seededPlanet`, `planetBody`), then their land a
 | Water, but no plants: crystal (9.3 %), volcanic (6.0), desert (4.1), rocky (2.6), salt flat (1.9), ice (1.4) | 25.5 % | 59 % of it savanna, meadow, woods, jungle, steppe, tundra or taiga, with grass and trees |
 | No liquid water: rock under an air without water (4.7 %), a Mars (2.5), airless (1.4), hot and dry (0.5), a Titan (0.2) | 9.2 % | 70 % of it ice and snow: wherever the summer is under -1 °C, water or not |
 
-**A fact to settle** (decision B1, part 06): a world's life is read from its gate's 2D biome (`system.ts` `life`), so a breathable desert world has
-"no life", though two thirds (65 %) of the worlds without complex life have 10 % of oxygen or more in their air, which only something living keeps
-there. 19 % of all worlds have the oxygen and the liquid water, but no plants: crystal (5.2 %), desert (4.1), volcanic (4.1), rocky (2.6), salt flat
-(1.9) and ice (1.4) by their gate.
+**A fact settled since** (the owner's decision B1, part 06: plants wherever there is oxygen and water): a world's life is read from its gate's 2D
+biome (`system.ts` `life`), so a breathable desert world has "no life", though two thirds (65 %) of the worlds without complex life have 10 % of
+oxygen or more in their air, which only something living keeps there. 19 % of all worlds have the oxygen and the liquid water, but no plants:
+crystal (5.2 %), desert (4.1), volcanic (4.1), rocky (2.6), salt flat (1.9) and ice (1.4) by their gate.
 
 **Seen** (Play in 3D in a browser pane, flying 250 to 1,500 m up): world 161, the terrain rules' Mars, all snow under an orange sky; world 17, a
 crystal world of microbes, a green meadow; world 68, a lava world, orange grassland; world 8, a fungal world, red-brown grassland.
@@ -68,10 +68,10 @@ polar land. Summer-dry (mediterranean) 0.7 %, a third of Earth's: its rule, made
 
 | Missing there | Where it is in this plan |
 |---|---|
-| Stony desert `reg`; cold desert and `steppe`; polar desert `drybare`; `monsoon` forest; temperate `rainforest`; mountain forest and alpine meadow `montane` | Part 03, phase 2 |
-| Oasis and river valley; lakeshore, river, floodplain; tidal flats, salt marsh, estuary, delta | Part 04, phases 3 and 4 (deltas and estuaries already have their shapes) |
-| Old lava plains `flows`; shield volcano `shield` | Part 04, phase 6 (the shields stand already: rule 2.12) |
-| Cratered plain `craters`; highlands and seas of an airless world; `martian`; Venus-like `hell`; Titan's dunes and lakes; Io's `sulphur` | Part 04: their ground in phase 1, the rest in phases 6 and 8; craters wait on rule 2.9 |
+| Stony desert `reg`; cold desert and `steppe`; polar desert `drybare`; `monsoon` forest; temperate `rainforest`; mountain forest and alpine meadow `montane` | Part 03, phases 2 to 7 |
+| Oasis and river valley; lakeshore, river, floodplain; tidal flats, salt marsh, estuary, delta | Part 04, phases 4 and 8 (deltas and estuaries already have their shapes) |
+| Old lava plains `flows`; shield volcano `shield` | Part 04, phase 9 (the shields stand already: rule 2.12) |
+| Cratered plain `craters`; highlands and seas of an airless world; `martian`; Venus-like `hell`; Titan's dunes and lakes; Io's `sulphur` | Part 04: their ground in phase 1, the rest in phases 9 and 11; craters wait on rule 2.9 |
 | Ice sheet interior `sheet` | The ice cover as it is; its crevasses with the land up close's phase 7 |
 | Badlands; tower karst `karst`; fjord coast; permafrost polygons; coral atoll; coastal fog desert; a locked world's night side and twilight | Named, for later: each needs a shape or a climate the land has not yet (part 04, "Later") |
 

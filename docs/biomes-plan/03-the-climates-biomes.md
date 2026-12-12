@@ -30,7 +30,7 @@ are counted against today's woods (1), as `cover.ts` WOODED does. Snow comes ove
 
 ### Stony desert and sand seas
 - **Where**: today every desert is sand; on Earth a fifth is (rule 3.4). Sand where it gathers: flat, low ground, a third of such places by a field
-  of its own, then (phase 4) downwind of the dry rivers and lake beds that brought it; stone everywhere else.
+  of its own, then (phase 8) downwind of the dry rivers and lake beds that brought it; stone everywhere else.
 - **Meets**: sand seas end sharply against stone; both fade into thorn scrub or steppe by tufts.
 - **Ground**: stone: a pavement of pebbles (scree laid flat), darkened by desert varnish, bare rock on slopes; gravel in the dry riverbeds. Sand:
   ripples, as now; its dunes wait for their shapes (part 04, "Later").
@@ -110,7 +110,7 @@ are counted against today's woods (1), as `cover.ts` WOODED does. Snow comes ove
   once. Worked out on the spot from its height over the sea and its slope: nothing to store. Some 50 to 200 m wide at most.
 - **Meets**: the sea, at a crisp wet line; behind, dune grass, then the country's own cover.
 - **Ground**: sand of its own rock (pale, black by volcanoes, pink-white by coral: section 7 of the rules), dark where wet; scree for shingle.
-- **Plants**: dune grass; palms on warm shores (trees 0.1, phase 5); driftwood, shells, a line of weed.
+- **Plants**: dune grass; palms on warm shores (trees 0.1); driftwood, shells, a line of weed.
 - **Its year**: the grass's; on cold shores, ice along the water in winter.
 - **2D**: exists (`tropical`, `cliffs`).
 

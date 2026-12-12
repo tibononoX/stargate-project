@@ -19,10 +19,10 @@ Waits on: the owner's listening to phase 1.
 ### The planet's missing biomes (docs/BIOMES_PLAN.md; the owner, 2026-12-12: "start work on biomes")
 Play in 3D paints ten covers; 21 are missing, and what goes with them: worlds that are not Earths (a Mars is all snow, a lava or crystal world a
 meadow, an alien world Earth in other colours), water and salt near the player, the climate's finer biomes, wet ground, lava and hot springs, each
-biome's own trees and plants, and the trees' year. Nine phases, 0 to 8, one at a time. It takes in the terrain plan's phase 9 for what the map
-already has ("The scene" in part 01), what the land up close's phase 4 left of zones, ribbons and unnamed covers, and the names, niches and colours
-of the item below.
-Waits on: the owner's decisions (its part 06) and OK; phase 1 also on the grass's rework of 2026-12-12.
+biome's own trees and plants, and the trees' year. Twelve phases, 0 to 11, a family of biomes each, finished before the next (the owner's choice).
+It takes in the terrain plan's phase 9 for what the map already has ("The scene" in part 01), what the land up close's phase 4 left of zones, ribbons
+and unnamed covers, and the names, niches and colours of the item below.
+Waits on: the owner's OK (their decisions taken, 2026-12-12: nothing to start yet); phase 1 also on the grass's rework of that day.
 
 ### The terrain rules not yet carried out (docs/terrain/14-code-status.md, "Not started"; docs/terrain/10-13-progress.md)
 What the land of every world is to become and the 3D world doesn't do yet:
@@ -32,7 +32,7 @@ What the land of every world is to become and the 3D world doesn't do yet:
   of each province (2.10, also the land up close's phase 8), regolith and weathering (2.11), dunes (3.4), karst (3.5), caves by their province (3.6),
   frost polygons (3.3), fold belts and stretched crust (3.8);
 - **the climate**: a locked world's rings (4.5), the day's swing (4.7 pass 3), the ice line's jump to a frozen world, the clouds for the 3D sky;
-- **biomes and colours**: 5.3's alien niches; section 7's colours by rock, weathering and oxygen (step 10): planned, docs/BIOMES_PLAN.md phases 1 and 7;
+- **biomes and colours**: 5.3's alien niches; section 7's colours by rock, weathering and oxygen (step 10): planned, docs/BIOMES_PLAN.md phases 1 and 10;
 - **the game's own worlds made the same way** (section 0, step 7): `seededPlanet` still draws the biome first, `yearOf` still raises a seasonal
   biome's tilt to 12°, `weather.ts` takes its averages from the biome, not the gate's cell; the rare gates, the hand-set and canon worlds placed on a
   map; the lore seeds searched again; the share tests.

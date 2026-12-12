@@ -74,7 +74,7 @@ What the world can't have is taken out of the chain, and what it has instead tak
 |---|---|
 | Without liquid water | No ice, no snow, no plants: rain is 0, so the chain ends in its desert rows, drawn in the world's own ground (a Mars's dust, an airless world's regolith, a Titan's organic sand, a hot world's dark lava plain) |
 | Water, but no plants | The chain as it is, its plant rows drawn bare: soil and rock in their weathering's colour, mud where it is wet, films of microbes at the water's edge |
-| Alien | Each row's place in nature taken by its alien kin (part 04), in one family of pigments a world (`alienPigment`) |
+| Alien | Over so much of the world as its seed says (B2), each row's place in nature taken by its alien kin (part 04), in one family of pigments (`alienPigment`); Earth-like land between |
 | Living, Earth-like | The chain as it is |
 
 ## What a place knows
@@ -83,7 +83,7 @@ Salt, sand, lava and water come from the planet's own making, not from noise:
 
 - **Already in the tiles**, a water layer beside their land (`globeMap.ts` WET: the lake's or sea's surface, the river's share, salt or loess, gravel).
   Only the far view reads it. The maker of the land's pieces (`terrainGlsl.ts` `landAt`) can read it from the same texture: no new unit.
-- **To add to the tiles**, a third layer (phase 4: how wet it is, and the sand its dry rivers brought; phase 6: its fresh volcanic ground), worked
+- **To add to the tiles**, a third layer (phase 8: how wet it is, and the sand its dry rivers brought; phase 9: its fresh volcanic ground), worked
   out by `tileOf` and `TILE_FS` alike from what they already have in hand: the stream's distance and floor, the lakes, the low coasts, the volcanoes
   that reach the tile. Until then, sand lies where a field of its own and flat, low land meet.
 - **Carried to each vertex** in the four bytes a vertex already has for where it lies: a floor and a ridge exclude each other and share a signed byte, a
@@ -93,7 +93,7 @@ Salt, sand, lava and water come from the planet's own making, not from noise:
 
 Each row has four tones, between which its year goes, the south half a year on (as now); where the year is the rain's and not the warmth's (savanna,
 thorn scrub, monsoon forest, mediterranean), they follow the rain's season (`term`). Evergreen biomes (jungle, cloud forest, rainforest, mangrove) say
-so: the same all year. Snow comes by itself where it is cold. **The trees' year comes too** (phase 5): leaves in their season's colour, bare
+so: the same all year. Snow comes by itself where it is cold. **The trees' year comes too** (phase 2): leaves in their season's colour, bare
 branches in winter or in the dry season, larches gold, by the same season as the paint under them.
 
 ## The ground
@@ -103,10 +103,10 @@ Eight materials are painted today, mud laid by nothing yet. A place keeps readin
 | Material | For | Phase |
 |---|---|---|
 | moss | Tundra, taiga floor, heath, bog, rainforest, cloud forest, the alien forests' floors | 2 |
-| crust | Salt flats (plates with raised rims), sinter round hot springs, dried mud | 3 |
-| lava | Fresh and old flows: ropes, blocks, cracks | 6 |
-| ice | Bare glacier ice, frozen lakes | 3 |
-| shards | Crystal lands | 8 |
+| crust | Salt flats (plates with raised rims), sinter round hot springs, dried mud | 4 |
+| lava | Fresh and old flows: ropes, blocks, cracks | 9 |
+| ice | Bare glacier ice, frozen lakes | 4 |
+| shards | Crystal lands | 11 |
 
 Ash is sand coloured black, a stony desert's pavement is scree laid flat: no material of their own. Which one a cover lays comes from its row.
 
@@ -140,7 +140,8 @@ colours out once a piece was put off by the owner (2026-12-12). So:
 - as many trees, tufts and things as today, of other kinds.
 
 **A ceiling of 32 rows**: one bit each in that mask, and the grass being reworked today packs a blade's two covers in one number, 4 bits each: 16 at
-most. It has room for 5 bits each (22 of the 24 a float keeps whole): to be widened before phase 2's rows, or the grass takes the wrong colours.
+most. It has room for 5 bits each (22 of the 24 a float keeps whole): to be widened before the seventeenth row (in phase 5,
+by part 05's order), or the grass takes the wrong colours.
 
 ## Kept the same on both sides
 
