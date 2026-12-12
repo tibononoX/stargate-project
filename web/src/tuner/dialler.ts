@@ -1,13 +1,14 @@
-// A gate dialled on the two gates' page (GateTool.tsx) by the game's own rules (shared gate.ts), as the server runs them, its sounds the game's:
-// as Earth does, the ring turning to each symbol, or with a DHD. Only here: nothing is sent.
-import { EMPTY_WORLD, GLYPHS, gateOf, glyphByLetter, nextWakeAt, step, type DialMode, type GateEvent, type GateState, type GateWorld, type PlanetInfo } from '@stargate/shared';
+// A gate dialled on the two gates' page (GateTool.tsx) and in Play in 3D (camera/useDialling.ts) by the game's own rules (shared gate.ts), as the server
+// runs them, its sounds the game's: as Earth does, the ring turning to each symbol, or with a DHD, by itself (`dial`) or by hand, a key at a time
+// (`press`, `red`). Only here: nothing is sent.
+import { EMPTY_WORLD, GLYPHS, gateOf, glyphByLetter, nextWakeAt, step, type DialMode, type GateEvent, type GateState, type GateWorld, type GlyphId, type Outcome, type PlanetInfo } from '@stargate/shared';
 import { audio } from '../lib/audio.ts';
 import { heardVolume } from '../lib/settings.ts';
 import { cueSound, loopsFor, ringRoll } from '../lib/sounds.ts';
 import { serverNow, useStore } from '../lib/store.ts';
 
+/** This gate, and the one it dials unless told of others (`among`): Abydos, from Earth. */
 const HERE = 1;
-/** Abydos, dialled from Earth. */
 const ADDRESS = 'aGOfLd';
 /** Between two presses of a DHD's keys; before the red button, ms. */
 const PRESS = 700;
@@ -16,6 +17,7 @@ const RED = 900;
 export class Dialler {
   private world: GateWorld = EMPTY_WORLD;
   private planets: ReadonlyMap<number, PlanetInfo>;
+  private here = HERE;
   private wake: ReturnType<typeof setTimeout> | undefined;
   private hand: ReturnType<typeof setTimeout> | undefined;
   private going = false;
@@ -39,26 +41,53 @@ export class Dialler {
   }
 
   get gate(): GateState {
-    return gateOf(this.world, HERE, this.planets)!;
+    return gateOf(this.world, this.here, this.planets)!;
   }
 
-  /** Dials the whole address and opens the gate. */
-  dial() {
+  /** Which gate it is, and those it reaches: the address book's. At rest from then on. */
+  among(here: PlanetInfo, others: readonly PlanetInfo[]) {
+    this.still();
+    clearTimeout(this.wake);
+    this.world = EMPTY_WORLD;
+    this.here = here.id;
+    this.planets = new Map([here, ...others].map((p) => [p.id, p]));
+    this.onGate(this.gate);
+  }
+
+  /** Dials a whole address by itself (its six symbols and this gate's point of origin) and opens the gate. */
+  dial(address = this.address) {
     if (this.gate.phase !== 'idle') return;
+    this.address = address;
     this.going = true;
-    if (this.mode === 'earth') this.send({ type: 'queueGlyphs', planetId: HERE, glyphs: [...this.address].map((l) => glyphByLetter(l)!.id) });
+    if (this.mode === 'earth') this.send({ type: 'queueGlyphs', planetId: this.here, glyphs: [...this.address].map((l) => glyphByLetter(l)!.id) });
     this.next();
   }
 
   /** Shuts it, or stops a dialling. */
   close() {
-    this.going = false;
-    clearTimeout(this.hand);
-    this.send({ type: 'pressActivate', planetId: HERE });
+    this.red();
+  }
+
+  /** A symbol pressed on its DHD, by hand: what comes of it. */
+  press(glyph: GlyphId): Outcome {
+    this.still();
+    return this.send({ type: 'pressGlyph', planetId: this.here, glyph });
+  }
+
+  /** Its red button, by hand: opens it once its address has locked, gives up the dialling before that, shuts it when it is open. */
+  red(): Outcome {
+    this.still();
+    return this.send({ type: 'pressActivate', planetId: this.here });
   }
 
   iris() {
-    this.send({ type: 'toggleIris', planetId: HERE });
+    this.send({ type: 'toggleIris', planetId: this.here });
+  }
+
+  /** No longer dialled by itself. */
+  private still() {
+    this.going = false;
+    clearTimeout(this.hand);
   }
 
   /** As loud as it is heard from where one is. */
@@ -85,23 +114,23 @@ export class Dialler {
     if (!this.going) return;
     const { phase, dialed, auto } = this.gate;
     if (phase === 'opening' || phase === 'open') this.going = false;
-    else if (phase === 'locked') this.hand = setTimeout(() => this.send({ type: 'pressActivate', planetId: HERE }), RED);
+    else if (phase === 'locked') this.hand = setTimeout(() => this.send({ type: 'pressActivate', planetId: this.here }), RED);
     else if (!auto && (phase === 'idle' || phase === 'dialing')) {
       const key = this.address[dialed.length];
       const keys = this.mode === 'dhd' && key !== undefined;
-      this.hand = setTimeout(() => this.send(keys ? { type: 'pressGlyph', planetId: HERE, glyph: glyphByLetter(key)!.id } : { type: 'pressActivate', planetId: HERE }), keys ? PRESS : RED);
+      this.hand = setTimeout(() => this.send(keys ? { type: 'pressGlyph', planetId: this.here, glyph: glyphByLetter(key)!.id } : { type: 'pressActivate', planetId: this.here }), keys ? PRESS : RED);
     }
   }
 
-  private send(event: GateEvent) {
-    const { world, cues, changed } = step(this.world, event, { now: serverNow(), planets: this.planets });
+  private send(event: GateEvent): Outcome {
+    const { world, cues, changed, outcome } = step(this.world, event, { now: serverNow(), planets: this.planets });
     this.world = world;
     const gate = this.gate;
     if (this.sound) {
       this.hear(this.loud);
-      for (const cue of cues) if (cue.planetId === HERE) audio.play(cueSound(cue.name, cue.n), Math.max(0, cue.at - serverNow()));
+      for (const cue of cues) if (cue.planetId === this.here) audio.play(cueSound(cue.name, cue.n), Math.max(0, cue.at - serverNow()));
     }
-    if (changed.includes(HERE)) {
+    if (changed.includes(this.here)) {
       audio.setLoops(this.sound ? loopsFor(gate, false) : []);
       const roll = this.sound ? ringRoll(gate, serverNow()) : null;
       if (roll) audio.playRoll(roll.id, roll.key, roll.durationMs);
@@ -112,5 +141,6 @@ export class Dialler {
     clearTimeout(this.wake);
     const at = nextWakeAt(this.world);
     if (at !== null) this.wake = setTimeout(() => this.send({ type: 'tick' }), Math.max(0, at - serverNow()));
+    return outcome;
   }
 }

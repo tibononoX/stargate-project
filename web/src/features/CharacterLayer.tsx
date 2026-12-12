@@ -162,7 +162,7 @@ export function CharacterLayer({
   const said = useRef<{ state: CharacterState; at: number; as: string } | null>(null);
   const him = useRef<{ m: Mover; w: Walker; ground: Ground; world: number; trip: Trip | null; held: Input | null; last: number; by: PersonRenderer; drawn: number; key: string } | null>(null);
   useEffect(() => {
-    const c = new Controls();
+    const c = new Controls(useStore.getState().settings.useKey);
     controls.current = c;
     // The page is hidden, so nothing moves him on: the others are told he stands where he is.
     const hidden = () => {

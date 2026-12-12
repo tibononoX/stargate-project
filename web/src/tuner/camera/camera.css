@@ -126,7 +126,7 @@
 }
 .camera-menu-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin: 12px 0 4px;
   border-bottom: 2px solid rgb(231, 89, 26);
@@ -154,6 +154,18 @@
 }
 .camera-menu-page > button {
   justify-self: start;
+}
+/* (The "?" texts of its own rows under them, as wide as they are: features/HelpTip.tsx.) */
+.camera-menu-page > :is(label, .camera-trial-presets, .camera-menu-key) {
+  position: relative;
+}
+.camera-menu-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.camera-menu-page .camera-menu-key > button {
+  min-width: 44px;
 }
 .camera-menu-where:empty {
   display: none;
@@ -381,4 +393,72 @@
 .camera-menu-page button:not(.link, .helpTipButton, .volumeMute):hover,
 .camera-menu-page button:not(.link, .helpTipButton, .volumeMute):focus-visible {
   border-color: rgb(238, 127, 79);
+}
+/* Over the DHD's dial (dhdUse.ts): the address book beside it, as tall as it, all of it (features/addressBook.css, whose drawer it isn't in here); what is
+   said at the top, the dial being at the foot; the debug figures, which would cover both, put away. */
+.camera-trial-book {
+  position: absolute;
+  pointer-events: none;
+}
+.camera-trial-book .addressBook.beside {
+  inset: 0;
+}
+/* (At once, all of it: nothing holds this page's CSS to the frame rate limit, as the game's does.) */
+.camera-trial-book :is(.addressBook, .addressBook *) {
+  transition: none;
+}
+.camera-trial.dial .camera-trial-told {
+  top: 14px;
+  bottom: auto;
+  max-width: 60%;
+}
+.camera-trial.dial .camera-trial-figures {
+  display: none;
+}
+/* The mouse while the DHD is used (cursor.ts): drawn by us only while the view holds the real one (`own`); the name of the symbol it rests on. */
+.camera-trial-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.camera-trial-cursor svg {
+  display: none;
+  position: absolute;
+  overflow: visible;
+  fill: #fff;
+  stroke: rgb(16, 16, 18);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.camera-trial-cursor .lines {
+  fill: none;
+}
+.camera-trial-cursor .arrow {
+  top: -2px;
+  left: -2px;
+}
+.camera-trial-cursor .hand {
+  top: -2px;
+  left: -9px;
+}
+.camera-trial-cursor.own:not(.hand) .arrow,
+.camera-trial-cursor.own.hand .hand {
+  display: block;
+}
+.camera-trial-cursor span {
+  position: absolute;
+  top: 22px;
+  left: 14px;
+  padding: 2px 8px;
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 4px;
+  background: rgba(43, 40, 39, 0.94);
+  color: #f0f0f0;
+  font: 13px 'Exo 2', sans-serif;
+  white-space: nowrap;
+}
+.camera-trial-cursor span:empty {
+  display: none;
 }

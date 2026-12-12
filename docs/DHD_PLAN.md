@@ -85,7 +85,7 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   sun, crisp, fading past 1.6 m (`glDhd.ts` `CAST`), as if the ground were level.
 - **The ground round it is clear** (`lib/mount.ts` `Clear`): what would lie there lies beside it, a tree or a rock nearer than it that would rise
   before it isn't drawn, a lava world's lava keeps off; all the rest of each world stays as it was.
-- **The character** bumps into it, is hidden behind it, and within 1.35 m uses it with E (X or Square on a controller): it opens the
+- **The character** bumps into it, is hidden behind it, and within 1.35 m uses it with F (E until 2026-12-12; X or Square on a controller): it opens the
   panel, or puts it away. He begins across from it, to the right of the steps.
 
 ## The SGC's keyboard (done 2026-12-07, for the owner to try)
@@ -109,9 +109,35 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
   address is smaller over it in a low window (`--sgc-display`), gone on a phone while it is up (the drawer hid it there before).
 - Tests: `web/test/keyboard.test.ts`. Looked at in Edge without a window from 320 × 480 to 2560 × 1300, and in Floorp.
 
+## Used by hand in Play in 3D (2026-12-12, for the owner to try)
+
+The owner's requests: the gate dialled again, entirely by hand, to other gates (the canon ones of the address book for now); the interaction key F by
+default; in third person it moves the camera onto the DHD, to click each symbol as in the 2D game; held, the mouse appears and the camera stays, as in
+Star Citizen, until it is let go; held, the view pans a little after the mouse ("sticky", not rigid). Going to the dialled world waits, the owner's
+word: the gate still sends one back out.
+
+- **Its key** (`web/src/tuner/camera/dhdUse.ts` `used`, pure): let go within 0.22 s beside the DHD, the camera goes over its dial; held longer,
+  anywhere, the mouse comes. Another key can be picked in Options > Game (`lib/character/useKey.ts`, kept in the browser; the 2D game's character uses
+  the same one).
+- **Over its dial** (`DIAL`, `overDial`): seen about as the 2D panel has it, no key smaller, but from a little to its side, so that the gate is beyond it
+  and four of its chevrons are seen to light. The character dissolves if he stands before it (glTrial.ts `there`). The view gives the browser its
+  mouse back, so that the address book (the game's own, its canon worlds alone) is used as ever, and takes it again after. F, Esc, the corner's Back or
+  walking leaves it; come to it running, one stays until the keys have been let go.
+- **Held** (`dhdHand.ts` `follow`, `STICKS`): the mouse is drawn by us (`cursor.ts`: the view keeps the real one, or the browser would say so each
+  time), from the view's middle. The view turns 28 % of the way to what it is on, softly, in half a second, and the mouse stays stuck to that meanwhile,
+  so that a key never slides from under it. Let go, the view stays turned so through his eyes; behind him it comes back on him.
+- **What is under the mouse** (`partAt`): the way through it, met with the dial's rings and its dome; tested against every key, from each view. Nothing
+  lights up under it (the owner's rule); it turns into a hand over what can be pressed, and the symbol's name shows once it rests there.
+- **A controller**: X for F; the right stick moves the mouse, A presses.
+- **The dialling** (`useDialling.ts`, `gates.ts`, `../dialler.ts` `press`, `red`, `among`): the game's own rules, run on the page, among the canon worlds
+  of the server's list of planets; their state goes in the game's store, so that the address book and what is lit are the game's code. A gate that is
+  gone doesn't answer; what came of an address is said in a line.
+- Tests: `web/test/cameraDhd.test.ts`, `dialler.test.ts`. Tried in Edge without a window, in both views, from 600 × 900 to 2560 × 1080, with a
+  controller made up by the page: not with a real one. The 2D game's character tried with F too, on a built copy.
+
 ## Later
 
-The character's hand pressing the symbols; a DHD on Earth, if the owner wants one.
+The character's hand pressing the symbols; a DHD on Earth, if the owner wants one; in Play in 3D, going to the world dialled (docs/backlog/03).
 
 ## Not verified yet
 

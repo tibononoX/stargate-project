@@ -7,6 +7,14 @@ A part of [BACKLOG.md](../BACKLOG.md), its index.
 What the 3D game's plans left unfinished, gathered on 2026-12-11. Play in 3D's land, sky, trees and clouds are in the parts before: "The scene"
 (the ground, the terrain plan's phase 9, render tricks) and "The worlds" (the terrain on the card, walking anywhere, the real sky, the land up close).
 
+### Going to the world dialled, in Play in 3D (docs/DHD_PLAN.md, "Used by hand in Play in 3D")
+Put off by the owner on 2026-12-12 ("don't try to make the travel work just yet"): the gate is dialled by hand to the canon worlds, and whoever steps in
+comes back out of it. Already there: which world it opens to, with its seed, address and point of origin (useDialling.ts, gates.ts `canonGates`: a page
+opened on a canon world's seed is already that world to its address book and its DHD); any world opens by its seed (`?seed=`), the page loaded again:
+25 to 45 s for a world never opened in that browser, its programs compiled, 7 s for one opened before (the same day, in Edge, the machine busy). To settle: another world without a new page
+(its land, its sky and its colours are worked out once as it opens), coming out of its gate where one went in, the far gate's own DHD to dial back, players'
+gates too, and playing together (the server's gates in place of the page's). Waits on: the owner.
+
 ### Play in 3D heard from where things are (docs/sound-plan/06-the-spatial-sound-engine.md, "Next")
 The spatial sound engine's phase 1 is done (2026-12-11): the gate heard from where it stands, the land's echo, the air's thickness. To build on it:
 - every sound of the place from where it is: the DHD and the keyboard, the characters' steps (still heard from the 2D game's ear), each thunder from

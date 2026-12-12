@@ -77,6 +77,8 @@ export type TrialView = {
   /** The eye so close to things that they need a finer depth; through his eyes: he isn't drawn, only his shadow. */
   close: boolean;
   eyes: boolean;
+  /** How much of him is there, dissolving as the eye goes through him to the DHD's dial (dhdUse.ts): 1 all of him (none: the same), 0 none. */
+  there?: number;
   model: Model | null;
   skin: Float32Array | null;
   from: number;
@@ -358,7 +360,7 @@ ${ROUND_GLSL}
 ${kind === KIND.far ? GLOBE_GLSL : HERE_GLSL}
 ${STONE_GLSL}
 ${kind === KIND.person ? '' : GATE_GLSL}
-${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
+${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];\n// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
 ${kind === KIND.far || kind === KIND.ground || kind === KIND.stone || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
 ${kind === KIND.far ? `// Its own place's climate (docs/LAND_UP_CLOSE_PLAN.md phase 1: no country of the gate's): its warmth at the sea's level and its rain, its patch's
@@ -609,7 +611,7 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
 }
 ${once ? FROM_G_GLSL : ''}
 void main() {
-${once ? '  fromG();\n' : ''}  vec3 n = normalize(v_out);
+${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}  vec3 n = normalize(v_out);
   vec3 c = v_color;
   float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
@@ -1345,6 +1347,7 @@ export class TrialRenderer {
     const u = this.use(made, see);
     this.gl.uniform2f(u.u_from!, v.aside, v.from);
     this.gl.uniform4fv(u.u_bones!, v.skin);
+    if (u.u_there) this.gl.uniform1f(u.u_there, v.there ?? 1);
     if (u.u_glow) {
       const glows = this.gate.glows(v.who);
       this.gl.uniform4fv(u.u_glowFrom!, glows.flatMap((l) => [...l.from, l.round]));
@@ -1939,7 +1942,7 @@ export class TrialRenderer {
     /** What may stand before the gate's lights, its depth alone: nothing that is farther off than all of them. */
     const reach = toGate + 1 + SHINES;
     const hide = (grass: boolean) => {
-      if (!v.eyes) this.person(this.depth.person, one, v);
+      if (!v.eyes && (v.there ?? 1) > 0.5) this.person(this.depth.person, one, v);
       this.stones(this.depth.stone, one);
       if (v.plain) return;
       // (The land: the terrain within reach, placed from the eye as it is drawn; or the near land's own ground.)

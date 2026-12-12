@@ -1,6 +1,6 @@
 // Our gate, the DHD, the event horizon and the kawoosh in the free camera's world (glTrial.ts): the game's own drawing of each (lib/gate3d/glGate3d.ts,
 // lib/dhd/glDhd.ts, lib/glHorizon.ts, lib/glVortex.ts), seen from anywhere, under this world's sun, shadows and air; and what they light of it.
-import { GLYPHS, type Glyph } from '@stargate/shared';
+import { GLYPHS } from '@stargate/shared';
 import { DhdLights, dhdSources, dhdSymbols, keyPlaces, uploadDhd } from '../../lib/dhd/glDhd.ts';
 import { dhdKeys } from '../../lib/dhd/layout.ts';
 import type { DhdLook } from '../../lib/dhd/look.ts';
@@ -29,20 +29,22 @@ import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, bendAt, clearAt, hazeAt, inSea,
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { Picture } from './glSky360.ts';
 import { PLATFORM } from '../../lib/mount.ts';
+import { dhdGlyphs } from '../../lib/state.ts';
 import { RAMP } from '../../lib/sgcRamp.ts';
 import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
 import type { LandLight } from './light.ts';
+import { GATE } from './world.ts';
 
 type V3 = readonly [number, number, number];
 export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** What the gate does now: its moving parts, its lamps, its wormhole (the server's time), what touched it; the DHD's keys; how much its own lights show (the eye's adaptation). */
-export type GateNow = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom'> & { /** Where it stands (none: in the ground), whether under the sea. */ footing?: Footing; sea?: boolean; /** The server's time now, ms; how the event horizon and the kawoosh look. */ ms: number; horizon: HorizonParams; look: VortexParams; lit: number; lockLit: boolean; passage: Passage | null; vortex: Vortex | null; ripples: Wave[]; dhd: Pick<DhdLook, 'keys' | 'dome'>; exposure: number };
+export type GateNow = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom'> & { /** Where it stands (none: in the ground), whether under the sea. */ footing?: Footing; sea?: boolean; /** The server's time now, ms; how the event horizon and the kawoosh look. */ ms: number; horizon: HorizonParams; look: VortexParams; lit: number; lockLit: boolean; passage: Passage | null; vortex: Vortex | null; ripples: Wave[]; dhd: Pick<DhdLook, 'keys' | 'dome'> & Partial<Pick<DhdLook, 'domeNext' | 'down'>>; exposure: number };
 
 export const DHD_AT = { x: -4.1, y: heightAt(-4.1, 4.6), z: 4.6, turn: 0.35 };
 export const CENTRE = centreOf('buried', RAISED);
 /** Its keys, the planet's own symbol among them. */
-export const KEYS = dhdKeys(GLYPHS.filter((g: Glyph) => !g.exclusive));
+export const KEYS = dhdKeys(dhdGlyphs(GLYPHS, GATE));
 /** How big the event horizon's picture may be, px: as it is seen, twice over. */
 const SIZES = [256, 384, 512, 768, 1024, 1280, 1536] as const;
 /** How much of their light blooms, as in the game (EventHorizon.tsx, glGate3d.ts, glDhd.ts). */
@@ -402,7 +404,7 @@ export class GateWorld {
     this.now = now;
     const { ms, horizon: params, look } = now;
     this.levels = this.lamps.step(litSectors(now.lit, now.lockLit), beat);
-    this.keys.step({ ...now.dhd, domeNext: false, down: null, over: null } as unknown as DhdLook, beat);
+    this.keys.step({ domeNext: false, down: null, over: null, ...now.dhd } as unknown as DhdLook, beat);
     if (this.warm) this.warmUp(beat);
     const { passage, vortex } = now;
     if (passage && (passage.kind === 'opening' || ms - passage.at < SHUTS.gone)) {

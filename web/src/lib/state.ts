@@ -241,6 +241,11 @@ export function dhdButton(glyph: Glyph, gate: GateState | null, selected: string
   return 'idle';
 }
 
+const OPEN = new Set(['opening', 'open']);
+/** A dialling that is over, its gate open or at rest again: the address picked for it is no longer lit, as in the live app. */
+export const dialEnded = (before: Pick<GateState, 'phase'>, after: Pick<GateState, 'phase'>): boolean =>
+  before.phase !== after.phase && (after.phase === 'idle' || (OPEN.has(after.phase) && !OPEN.has(before.phase)));
+
 /** After pressing a glyph: keep the highlight only if it was the next one; close the galaxy map on a phone. */
 export function afterPress(ui: Ui, letter: string, dialedBefore: number, mobile: boolean): Ui {
   const onTrack = ui.selected !== '' && ui.selected.charAt(dialedBefore) === letter;

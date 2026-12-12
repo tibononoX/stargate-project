@@ -44,6 +44,8 @@ export class CameraHand {
   private el: HTMLElement;
   /** Nothing taken from the player while it is set: the view is still being prepared (CameraTrial.tsx, the owner's request, 2026-12-11). */
   locked = false;
+  /** The mouse is a cursor now (cursor.ts): nothing of it turns the view, nor takes the mouse back. */
+  points = false;
 
   constructor(el: HTMLElement, view: View = 'middle') {
     this.el = el;
@@ -87,7 +89,7 @@ export class CameraHand {
     this.back = false;
   };
   private hold = (e: PointerEvent) => {
-    if (this.locked) return;
+    if (this.locked || this.points) return;
     if (e.button === 1) {
       e.preventDefault();
       this.back = true;
@@ -101,14 +103,14 @@ export class CameraHand {
     if (e.button === 1) this.back = false;
   };
   private slide = (e: PointerEvent) => {
-    if (this.locked) return;
+    if (this.locked || this.points) return;
     if (document.pointerLockElement !== this.el && !(e.buttons & 1)) return;
     this.drag.x += e.movementX;
     this.drag.y += e.movementY;
   };
   private wheel = (e: WheelEvent) => {
     e.preventDefault();
-    if (this.locked) return;
+    if (this.locked || this.points) return;
     this.turns += Math.sign(e.deltaY);
   };
 

@@ -1,6 +1,6 @@
 // Play in 3D's pause menu (pause.ts; the owner's request, 2026-12-11): Esc in the game, or its button in the corner. The menu over a dimmed view:
-// Resume, Options, Quit; the options on the left, the view still drawn beside them so a change shows as it is made, in three pages: Graphics,
-// Sound, Debug (what is tuned while making the game: the character, the camera, the controls, the world). Esc, or Back, goes up a step. In the
+// Resume, Options, Quit; the options on the left, the view still drawn beside them so a change shows as it is made, in four pages: Game (how it
+// plays), Graphics, Sound, Debug (what is tuned while making the game: the character, the camera, the controls, the world). Esc, or Back, goes up a step. In the
 // desktop app's dev build, Server list too: its list of the servers on this machine (pause.ts `inDevApp`).
 import type { ReactNode } from 'react';
 import { SERVER_LIST, TABS, TAB_NAMES, inDevApp, type Menu, type Tab } from './pause.ts';
@@ -58,4 +58,4 @@ export function PauseMenu({ menu, go, resume, quit, help, pages }: { menu: Menu;
 }
 
 /** The options' page last seen: Options opens there again. */
-let last: Tab = 'graphics';
+let last: Tab = 'game';
