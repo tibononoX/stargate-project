@@ -69,14 +69,14 @@
    Mended 2026-12-12, land that never finished loading at some places (world 3000 at −42.533, 57.637 and 39.392, −35.015, both by an edge of the map's
    cube). The cube's cells and nodes are smaller by its edges and corners, up to five where a face's middle has one, so many more are as near; two
    things ran out there. Its map's tiles: at `reachFor`'s reach over a third of the planet wanted more than the 128 slots (to 223; all of it at
-   Ultra's K), asked for from the finest level on: the coarsest had none, the nodes, made from the coarsest on, waited for ever, and the worker went on
-   making tiles that were thrown away. Now the levels reach as far as their slots hold their tiles, all by the same share (lod.ts `fit`), 24 slots kept
-   for the waiting nodes' tiles, which stay till they are made (`also`). Its pieces held: from the ground 790 are needed in a face's middle, 1,700 by an
-   edge and 2,130 at a corner, of 1,024 (Low's 256: too few near the ground anywhere); those left out were the finest, no ground within some 300 m.
-   Now, where they have no room, it is drawn in detail to a share of its distances (quadtree.ts `shareFor`: 71 % at the second place, 63 % at a corner),
-   told in the debug figures; beside a run with room for them all, no difference to be seen. Test terrainLoads.test.ts: the land's pieces chosen,
-   asked for and made beat by beat, with no card, till none waits. Four more places told by other sessions the same day load too, Chulak's own gate (seed
-   1700000203) among them.
+   Ultra's K), asked for from the finest level on: the coarsest had none, the nodes, made from the coarsest on, waited for ever, and the worker went
+   on making tiles that were thrown away. Now the levels reach as far as their slots hold their tiles, all by the same share (lod.ts `fit`), 24 slots
+   kept for the waiting nodes' tiles, which stay till they are made (`also`). Its pieces held: from the ground 790 are needed in a face's middle,
+   1,700 by an edge and 2,130 at a corner, of 1,024 (Low's 256: too few near the ground anywhere, 512 since, the owner's choice: what it costs in
+   docs/BACKLOG.md); those left out were the finest, no ground within some 300 m. Now, where they have no room, it is drawn in detail to a share of
+   its distances (quadtree.ts `shareFor`: 71 % at the second place, 63 % at a corner), told in the debug figures; beside a run with room for them all,
+   no difference to be seen. Test terrainLoads.test.ts: the land's pieces chosen, asked for and made beat by beat, with no card, till none waits. Four
+   more places told by other sessions the same day load too, Chulak's own gate (seed 1700000203) among them.
    With it, the character sunk in the ground to his thighs: set down before his land was all there, by a page opened there or out of a fast flight (5
    landings of 13), the ground rose under him (by 190 m at 37.23, 103.47) and left his body in it. He now waits for it there, and is stood on it anew each
    time it moves under him while it comes (globe.ts `movedUnder`): 14 landings of 14 on his boots.

@@ -2,7 +2,7 @@
 // made beat by beat (src/tuner/camera/glTerrain.ts prepare) on a graphics card that draws nothing, the map's finer levels (lod.ts) fed their tiles a few a beat, as
 // the map's worker makes them (what is in the tiles is not looked at: blank ones).
 import { afterEach, describe, expect, it } from 'vitest';
-import { PRESETS } from '../src/tuner/camera/detail.ts';
+import { DETAIL_RANGES, PRESETS } from '../src/tuner/camera/detail.ts';
 import { chartOfLatLon, follow, landReady, movedUnder, planet, recentre } from '../src/tuner/camera/globe.ts';
 import { CHANNELS, TILE_SIDE, type TileKey } from '../src/tuner/camera/globeMap.ts';
 import type { Sky360 } from '../src/tuner/camera/glSky360.ts';
@@ -94,8 +94,17 @@ describe("the planet terrain's land", { timeout: 60_000 }, () => {
     const [edge, middle] = [[39.392, -35.015], [-23.595, 166.63]] as const;
     expect(settled(terrain, middle, { detail: PRESETS.Ultra }), 'Ultra').toEqual(WHOLE);
     expect(settled(terrain, edge, { detail: PRESETS.Low }), 'Low').toEqual(WHOLE);
+    expect(settled(terrain, edge, { detail: { ...PRESETS.Low, memory: DETAIL_RANGES.memory[0] } }), 'the fewest pieces').toEqual(WHOLE);
     expect(settled(terrain, edge, { fly: 30_000 }), '30 km up').toEqual(WHOLE);
     expect(settled(terrain, edge), 'back down').toEqual(WHOLE);
     expect(settled(terrain, edge, { yaw: Math.PI }), 'turned round').toEqual(WHOLE);
+  });
+
+  it('has pieces enough for what each preset sets, but Ultra, in a face’s middle', () => {
+    for (const name of ['Low', 'Medium', 'High'] as const) {
+      const terrain = new Terrain(card(), program);
+      expect(settled(terrain, [-23.595, 166.63], { detail: PRESETS[name] }), name).toEqual(WHOLE);
+      expect(terrain.share, name).toBe(1);
+    }
   });
 });

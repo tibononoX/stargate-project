@@ -98,7 +98,7 @@ export const nearer = (lod: TerrainLod, share: number): TerrainLod => ({ ...lod,
  * wanting; more again, a hundredth a beat, once all are made and a fifth of the room is free. (The cube's nodes are half as wide by its edges as in a face's
  * middle, less at its corners, so many more are as near: from the ground in a view, at K 4, some 790 in a face's middle, 1,700 by an edge, 2,130 at a corner,
  * of 1,024 held. The ones left without were the finest, the ground at one's feet: holes, 2026-12-12.) Never under a K of 0.9: lower, nodes two levels apart
- * would meet even at a corner (by an edge under 1, in a face's middle under 1.4, where fewer are needed: Low's 256 pieces take it to 1.8 there, 1 at a corner).
+ * would meet even at a corner (by an edge under 1, in a face's middle under 1.4, where fewer are needed: 256 pieces, the fewest held, take Low's to 1.8 there, 1 at a corner).
  */
 export function shareFor(share: number, K: number, { room, used, waiting, full }: { room: number; used: number; waiting: number; full: boolean }): number {
   if (full) return Math.max(Math.min(share, 0.9 / K), share * (room / (1.02 * room + waiting)) ** 0.6);

@@ -67,7 +67,9 @@ it is: whether it should follow the real bodies too is the owner's. Waits on: th
 ### The planet terrain timed on a weak graphics card (docs/PLANET_TERRAIN_PLAN.md phase 8, 2026-12-10)
 Phase 8 timed it on the owner's card (an RTX 4060 Ti) only: this computer has no other. Its presets (Graphics, Low to Ultra) are set for a weak one
 by estimate; Low's numbers and the patches made a beat (each some three times its maker's work since its slopes, phase 7) checked on one, an
-integrated graphics chip or an old card, with the trial's debug figures (Terrain, Frames). Waits on: the owner (a weak card to try it on).
+integrated graphics chip or an old card, with the trial's debug figures (Terrain, Frames). Low holds 512 pieces since 2026-12-12 (the owner's
+choice; 256 before): on their card the land takes 0.1 ms more at the gate, 0.9 in the mountains (2.7 to 3.6), whose outlines 256 cut short. Too slow on a
+weak one, "Pieces held" back to 256 is the first thing to try. Waits on: the owner (a weak card to try it on).
 
 ### Play in 3D's land up close: mountains, and where biomes meet (docs/LAND_UP_CLOSE_PLAN.md, 2026-12-11)
 The terrain rules' sections 3.12 (mountains at the human scale) and 5.4 (where biomes meet, on the ground and from the air) as phased work on Play

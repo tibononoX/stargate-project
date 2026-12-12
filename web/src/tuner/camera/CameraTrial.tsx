@@ -957,7 +957,7 @@ export function CameraTrial() {
                 </button>
               ))}
               <HelpTip label="Presets">
-                The land's detail and the terrain's set at once, quality against speed: Low for a weak graphics card (fewer and coarser pieces, a quarter of the memory, no land shadow, no finest relief pixel by pixel, the land from 3 km up coloured at one sample a pixel, the view drawn at 75 %), High as it comes, Ultra for a strong one. Kept only if saved.
+                The land's detail and the terrain's set at once, quality against speed: Low for a weak graphics card (fewer and coarser pieces, {Math.round((PRESETS.Low.memory * PIECE_BYTES) / 1e6)} MB of them held instead of {Math.round((PRESETS.High.memory * PIECE_BYTES) / 1e6)}, no land shadow, no finest relief pixel by pixel, the land from 3 km up coloured at one sample a pixel, the view drawn at 75 %), High as it comes, Ultra for a strong one. Kept only if saved.
               </HelpTip>
             </div>
             <label>
