@@ -85,6 +85,21 @@ alien ones. Then what waits for later, and the names for the 2D game. The [S…]
 | A Titan | 0.2 % | Dark organic sand, pebbles of water ice, methane lakes by its poles (phase 11) |
 | An Io | 0.6 % | Yellow, white and red sulphur frost, black flows (phases 9 and 11) |
 
+**By their past, not their climate** (part 07): where there is no water, nothing rains and no belt shows; what one sees is how old the ground is and what made
+it. Asked in this order; the lines are ours, to be judged by eye:
+
+| Ground | Where | Its look |
+|---|---|---|
+| Young lava, lava lakes | Within 1.5 radii of a living volcano, 3 on an Io | Black, ropy or blocky; it glows only where the volcano is active |
+| Dried sea bed | Hollows over 150 m deep in the lower half, where there is air and the world had a sea | Pale layered clay, gypsum and salt, old shores in steps |
+| Frozen ground, caps | Where the year's mean stays under the frost point of the air's own vapour [S150]; the caps its coldest 2 % | Cracked polygons, frost in winter; layered ice and dust |
+| Dust, sulphur, organic grains | Smooth ground, in wide patches; most of an Io and of a Titan | A soft cover that hides the stones, ripples where there is wind |
+| Sand seas | Flat low ground, with air; a Titan's, by its equator | The world's own sand: dark basalt on a Mars, nearly black on a Titan |
+| Old high ground | Above the lowest third of the land (an airless world's lowest 12 to 32 %: the Moon's seas are 17 %) [S150], and every range | The palest, broken and bouldery; its craters painted until rule 2.9 |
+| Old lava plain | The rest | Dark flat basalt, each flow a slightly different dark by its age |
+
+A Mars goes from one brown to six grounds so; an airless world has the Moon's two. A world of one lava plain stays nearly one dark colour.
+
 **Their year**: none has leaves, so the seasons are frost and snow where there is water, dust and caps on a Mars, nothing on an airless one.
 
 ## Alien life
@@ -112,7 +127,7 @@ Deserts, bare rock and ice stay what they are. Every family of a world leans to 
 |---|---|
 | Dunes as relief; badlands; canyon mesas; tower karst; frost polygons; fjords | The land's shapes: rules 3.4, 3.8, 3.5, 3.3, 3.9, with the land up close's phases 7 and 8 |
 | Craters on airless and Martian worlds | Rule 2.9 |
-| A locked world's rings: its night side's ice, its twilight lands (8.7 % of worlds) | Rule 4.5's climate |
+| A locked world's twilight lands: plants on the lit side of every slope, low, turned to a sun that never moves (8.6 % of worlds; their rings are made since 2026-12-12) | After the families |
 | Coral atolls; the sea's floor; tides | The sea, after its surface |
 | Caves and ice caves, the rare gates | 3D geometry under the ground |
 | Coastal fog desert; the cloud forest's clouds | Play in 3D's clouds (taken out by the owner, 2026-12-11) |

@@ -319,3 +319,20 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   Arctic 42 (1989), https://pubs.aina.ucalgary.ca/arctic/Arctic42-1-3.pdf.
 - [S143] How steep bare ground is: A. Loye et al. (2009), https://nhess.copernicus.org/articles/9/1643/2009/nhess-9-1643-2009.pdf; C. Wiegand and
   C. Geitner (2013), https://www.erdkunde.uni-bonn.de/article/download/2735/2724/2738.
+- [S144] The Earth's ecosystems by kind: IUCN Global Ecosystem Typology 2.1, https://red-list-ecosystem.github.io/typology-map-info/efg-info/T4_4.html
+  (temperate woodlands); trees in savannas by rain and fire, C. Staver et al. (2011),
+  https://researchspace.csir.co.za/bitstream/handle/10204/4802/Staver_2011.pdf; https://en.wikipedia.org/wiki/Aspen_parkland.
+- [S145] Evergreen broadleaved forests of mild winters: https://red-list-ecosystem.github.io/typology-map-info/efg-info/T2_4.html; their coldest month, 3 to
+  19 °C in the plants' models, through a search, https://gmd.copernicus.org/preprints/gmd-2017-145/gmd-2017-145-supplement.pdf.
+- [S146] Cold lands without a winter: https://en.wikipedia.org/wiki/P%C3%A1ramo; https://en.wikipedia.org/wiki/Megaherb;
+  https://red-list-ecosystem.github.io/typology-map-info/efg-info/T6_5.html.
+- [S147] Bare clay under rain, and rivers before plants: https://en.wikipedia.org/wiki/Badlands; W. McMahon and N. Davies, Science 359 (2018), its abstract,
+  https://doi.org/10.1126/science.aan4660.
+- [S148] The Earth's dry lands: M. Peel, B. Finlayson and T. McMahon (2007), https://hess.copernicus.org/articles/11/1633/2007/hess-11-1633-2007.pdf; forests
+  that stay green through a dry season over some 2 m of rain, K. Guan et al., Nature Geoscience 8 (2015), its abstract,
+  https://www.doi.org/10.1038/NGEO2382.
+- [S149] What the Earth test was run on: the climates of NASA POWER, https://power.larc.nasa.gov/api/temporal/climatology/point; the ecoregions of RESOLVE
+  (2017), https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/Resolve_Ecoregions/FeatureServer/0.
+- [S150] Worlds without water: Mars, K. Tanaka et al. (2014), https://pubs.usgs.gov/sim/3292; the Moon's two grounds,
+  https://openstax.org/books/astronomy-2e/pages/9-2-the-lunar-surface; Titan, R. Lopes et al. (2020), https://pmc.ncbi.nlm.nih.gov/articles/PMC7271969; Io,
+  https://www.usgs.gov/publications/volcanism-io-new-insights-global-geologic-mapping; the frost point, https://cires1.colorado.edu/~voemel/vp.html.

@@ -18,6 +18,11 @@ Left for their phases:
 - **B6** (phase 11): crystal worlds crystal all over, or crystal lands here and there on bare rock. 9 % of worlds.
 - **B7** (the terrain rules' step 7, not this plan): by today's rule a gate in five stands on ice; whether the gate's place should shun it.
 
+- **B8** (phase 1, with the first family): desert planets that live. A dry living world never has under 0.4 km of water, so 30 to 40 % of sea at least: no Abydos.
+  A few worlds drawn with 0.01 to 0.2 km would have salt lakes and oases, no ocean. One line; worlds move.
+- **B9** (phase 6): our Earth-like worlds' land stands 1,240 m high on average, the Earth's 840, so a third of it is too cold for trees (the Earth: a seventh).
+  Their tundra and polar desert will fail the check against the Earth's shares by the land's height, not by the biomes.
+
 Already settled, and kept: worlds may move while this is in development (2026-12-11), so a lake's floor may; a season shown is all of them shown; new
 looks are named in the 2D game and drawn as their nearest (decision 4 of the rules); the 2D game is a reference, not a rule; phones wait.
 
@@ -53,6 +58,7 @@ inland (`climate.ts`), so these worlds' maps change. In 3D and in the planet vie
 ## Not verified
 
 - Every cost and time in part 05 is an estimate. Nothing was timed for this plan.
+- The four biomes added (part 07) are our answer to the owner's question, not yet their decision.
 - The shares were counted on cells of 100 km; wetlands, beaches, height zones are under-counted.
 - Thresholds marked as ours (heath, bog's warmth, shrub steppe, sand's share of flat ground) are judgement, not research.
 - The blanket bog's 160 days and 1,200 mm are known only as another page quotes them: the document itself could not be opened.

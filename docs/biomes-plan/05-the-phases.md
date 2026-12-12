@@ -33,6 +33,10 @@ order the owner likes; whichever brings the seventeenth row widens the grass's c
 (its part 10, phase 3) is better done before 2: else the new trees stand by today's two, and move once with it. The land keeps its heights all
 through, but inside lakes, and on the worlds that get plants in phase 1, whose rain changes.
 
+**Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor and the
+short cold steppe in 6, the evergreen forest and its two trees in 7: some two to three sessions more in all, no new texture. Cold desert and shrub
+steppe are one. **Before phases 3 and 5**: the dry season (part 07), else the monsoon forest and the great deserts hardly exist.
+
 ## Phase 0: a list, and how much of each
 
 Builds: the names for the 2D game (part 04), in a list of their own in `environment.ts`, never in `VARIANTS`; `web/scripts/biomeShares.ts`, from the

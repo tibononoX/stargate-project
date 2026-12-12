@@ -33,38 +33,43 @@ colours the one-ground plan left (its phase 1, "Not done").
 
 ## The chain, with its new rows
 
-Read from the top, the first that holds. S, M, W: the summer's, the year's and the winter's warmth so high (°C); H half the year's swing; R rain (m a
-year); w its rain over Köppen's dry edge; G the growing season's warmth. In bold, what is new. The last column: its share of the land on Earth-like
-worlds, then on all worlds that can have plants (counted, part 01).
+As checked on the Earth and on our worlds (part 07; it replaces this plan's first one). Read from the top, the first that holds. S, M, W: the summer's,
+the year's and the winter's warmth so high (°C); H half the year's swing; R rain (m a year); w its rain over Köppen's dry edge; G the growing season's
+warmth. **Trees' climate**: G ≥ 6.4 and S ≤ 45; *wet* from w 1.88, from 1.5 round a year of 10 °C. In bold, what is new. The last column: its share of the land on
+Earth-like worlds, then on all worlds that can have plants (15 and 190 of 240 worlds, on the climate of 2026-12-12).
 
 | Row | Where | Share, % |
 |---|---|---|
-| Ice | S < -1 | 8.0, 18.6 |
-| **Salt flat and shore** | Where its closed lakes' salt lies, w < 1 | 2.4, 2.6 |
-| **Polar desert** | S < 8, R < 0.15 | 1.6, 1.7 |
-| Bare rock | S < 4; any slope too steep for soil | 7.8, 6.4 |
-| **Sand sea** | w < 0.5, flat and low, where the wind drops its sand | 1.9, 1.5 |
-| **Cold desert** | w < 0.5, M < 12 | 1.1, 0.8 |
-| Desert, now **stony** | w < 0.5 | 5.0, 4.2 |
-| **Marsh, swamp, bog, mangrove** | Where the water table reaches the ground; which one by the warmth | 1.1, 1.1 |
-| Taiga | Trees (G ≥ 6.4, w > 1.88), M < -1 | 5.6, 6.5 |
-| Jungle | Trees, W ≥ 18, its driest month 60 mm or more | 4.1, 4.9 |
-| **Monsoon forest** | Trees, W ≥ 18, R > 1.2, a drier month | 2.3, 1.1 |
-| **Cloud forest** | Trees, H < 5, M 9 to 21, R > 1.2, over 900 m | 1.8, 1.0 |
-| **Heath and moor** | Trees' climate, H < 9, S < 16.5, M > 3, R > 0.9, open to the wind (a ridge, over 250 m, a coast): half of such ground, in patches | 0.5, 0.6 |
-| **Temperate rainforest** | Trees, R > 1.5, S < 23, H < 11 | 0.1, 0.3 |
-| **Mediterranean** | 60 % of its rain or more in winter's half, W -3 to 18, S > 17, w > 0.5 | 1.5, 0.8 |
-| Woods | Trees | 8.4, 8.8 |
-| **Alpine meadow** | S < 8, but 10 or more at the sea's level | 4.8, 3.8 |
-| Tundra | S < 8 | 1.6, 1.5 |
-| **Thorn scrub** | M ≥ 18, w < 0.75 | 2.9, 3.6 |
-| Savanna | M ≥ 18 and w < 1, or W ≥ 18 | 10.6, 9.6 |
-| **Shrub steppe** | M < 12, w < 0.65 | 1.2, 0.9 |
-| Steppe | w < 1 | 5.9, 4.9 |
-| Meadows | The rest | 18.2, 13.5 |
+| Ice | S < -1 (its thawing edge from S -4) | 5.2, 17.4 |
+| **Salt flat and shore** | Where its closed lakes' salt lies, w < 1 | 3.6, 3.3 |
+| **Too hot for leaves** | W ≥ 40: **badlands**, gravel, bare rock, stone | 0, 1.7 |
+| Bare rock | Any slope too steep for soil; mountains with S < 4 | 2.8, 2.7 |
+| **Polar desert** | S < 3, or S < 8 with R < 0.1 | 5.3, 5.2 |
+| **Sand sea** | w < 0.5, flat and low, where the wind drops its sand | 2.2, 1.8 |
+| **Cold desert** (shrub steppe with it) | w < 0.5, M < 12; w < 0.65 from the rows after it | 2.8, 1.5 |
+| Desert, now **stony** | w < 0.5 | 5.4, 5.6 |
+| **Marsh, swamp, bog, mangrove** | Where the water table reaches the ground; which one by the warmth | 1.0, 1.0 |
+| **Tussock moor** | No trees' climate, H < 6, w > 1 | 3.5, 3.2 |
+| Jungle | Trees' climate, W ≥ 18, w > 1.1, its driest month 25 mm or more, or R ≥ 2 | 11.9, 9.6 |
+| Taiga | Trees, wet, M < -1: larch where H ≥ 20.5 or W < -32.5, spruce elsewhere | 6.5, 5.4 |
+| **Monsoon forest** | Trees, wet, W ≥ 18, the rest | 0.3, 0.1 |
+| **Cloud forest** | Trees, wet, H < 5, M 9 to 21, R > 1.2, over 900 m, its driest month 40 mm or more | 2.2, 1.2 |
+| **Heath and moor** | Trees, wet, H < 9, S < 16.5, M > 3, R > 0.9, open to the wind: half of such ground, in patches | 0.7, 0.7 |
+| **Temperate rainforest** | Trees, wet: R > 1.5, S < 23, H < 11; or dry summers, M 3 to 13, R > 0.8 | 0.2, 0.5 |
+| **Mediterranean** | 60 % of its rain or more in winter's half, W -3 to 18, S 17 to 45, w ≥ 0.75 | 1.4, 1.0 |
+| **Evergreen forest** | Trees, wet, W ≥ 4 | 3.1, 3.2 |
+| Woods | Trees, wet | 5.4, 5.2 |
+| **Alpine meadow** | No trees' climate, S 10 or more at the sea's level, M > -8 | 2.6, 1.7 |
+| Tundra | No trees' climate | 7.0, 2.8 |
+| **Thorn scrub** | M ≥ 18, w < 0.75 | 2.6, 3.4 |
+| Savanna | M ≥ 18, w < 1.1 or a dry season | 6.4, 6.3 |
+| **Open woodland** | Trees' climate, w over 1.5 (M ≤ 4) to 1.2 (M ≥ 8): six tenths of such ground, in patches | 3.9, 2.9 |
+| Steppe | w under that; short and cold where S < 12 | 11.5, 8.9 |
+| Meadows | The rest, and the open woodland's glades | 2.6, 3.9 |
 
 Every threshold keeps its tolerance and is moved by the choosing field, as now: borders crisp up close, as wide as the climate changes slowly.
-After it come the place's own rows, too small to count on a map of 100 km cells: beach, gravel, lava, ash and sinter (part 04). 31 rows in all.
+After it come the place's own rows, too small to count on a map of 100 km cells: beach, gravel, lava, ash and sinter (part 04). **34 biomes in all.** The
+monsoon forest waits for a dry season worth the name (part 07): with it, 1 % of an Earth-like world, savanna and deserts half as much again.
 
 ## A world's kit
 
@@ -72,8 +77,8 @@ What the world can't have is taken out of the chain, and what it has instead tak
 
 | World | What changes |
 |---|---|
-| Without liquid water | No ice, no snow, no plants: rain is 0, so the chain ends in its desert rows, drawn in the world's own ground (a Mars's dust, an airless world's regolith, a Titan's organic sand, a hot world's dark lava plain) |
-| Water, but no plants | The chain as it is, its plant rows drawn bare: soil and rock in their weathering's colour, mud where it is wet, films of microbes at the water's edge |
+| Without liquid water | No ice, no snow, no plants, and no chain: its land by its past, province by province (part 04): old high ground, lava plains, dried seas, dust, frozen ground |
+| Water, but no plants | Ice, salt, sand and stone as the chain has them; in place of its plant rows, rock where it is steep, gravel by its rivers, frost-broken stone in the cold, **badlands** the rest; films of microbes at the water's edge |
 | Alien | Over so much of the world as its seed says (B2), each row's place in nature taken by its alien kin (part 04), in one family of pigments (`alienPigment`); Earth-like land between |
 | Living, Earth-like | The chain as it is |
 
@@ -91,8 +96,10 @@ Salt, sand, lava and water come from the planet's own making, not from noise:
 
 ## Seasons
 
-Each row has four tones, between which its year goes, the south half a year on (as now); where the year is the rain's and not the warmth's (savanna,
-thorn scrub, monsoon forest, mediterranean), they follow the rain's season (`term`). Evergreen biomes (jungle, cloud forest, rainforest, mangrove) say
+Each row has four tones, between which its year goes. **By the place's own year, not by its half of the planet** (2026-12-12): the planet viewer's slider
+does it (system/season.ts `LEAVES`), Play in 3D not yet: leaves turn as it cools, fall in its cold, come back as it warms, so the colours run from the poles
+to the equator and back, and no line of them follows the equator; where the year hardly changes (41 % of living land), nothing turns. Where the year is the
+rain's and not the warmth's (savanna, thorn scrub, monsoon forest, mediterranean), they follow the rain's. Evergreen biomes (jungle, cloud forest, rainforest, mangrove) say
 so: the same all year. Snow comes by itself where it is cold. **The trees' year comes too** (phase 2): leaves in their season's colour, bare
 branches in winter or in the dry season, larches gold, by the same season as the paint under them.
 
@@ -139,7 +146,9 @@ colours out once a piece was put off by the owner (2026-12-12). So:
   no longer grows with the number of biomes;
 - as many trees, tufts and things as today, of other kinds.
 
-**A ceiling of 32 rows**: one bit each in that mask, and the grass being reworked today packs a blade's two covers in one number, 4 bits each: 16 at
+**A ceiling of 32 rows a world**: the 34 biomes and the looks with a year of their own (larch, short steppe, thawing ice) are 37 rows; a world has some 22 of
+them, 32 at most before the five its places make (counted, part 07). So each world numbers its own, and leaves to its neighbour any climate under 0.3 %
+of its land: 27 at most, 32 with the five. One bit each in that mask, and the grass being reworked today packs a blade's two covers in one number, 4 bits each: 16 at
 most. It has room for 5 bits each (22 of the 24 a float keeps whole): to be widened before the seventeenth row (in phase 5,
 by part 05's order), or the grass takes the wrong colours.
 
