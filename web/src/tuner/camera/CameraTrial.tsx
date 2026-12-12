@@ -53,7 +53,7 @@ import { GROUND_PX } from './groundPaint.ts';
 import { ONCE_BYTES } from './glLandOnce.ts';
 import { NodesView } from './nodesView.ts';
 import type { Terrain } from './glTerrain.ts';
-import { GRID, LEAF, nodeSide } from './quadtree.ts';
+import { GRID, LEAF, nearer, nodeSide } from './quadtree.ts';
 import { REACH } from './lod.ts';
 import { REACH as GRASS_NEAR } from './turf.ts';
 import { cellKm, LEVELS } from './globeMap.ts';
@@ -545,12 +545,12 @@ export function CameraTrial() {
         }
         [landed, calm] = [false, 0];
       }
-      // (After a jump: set down on its land once all of it round is made, nothing more being made (some may wait for room: Graphics, pieces held);
-      // flying, so high over that land.)
+      // (After a jump: set down on its land once all of it round is made, nothing more being made; flying, so high over that land. Not before the view is
+      // first drawn: till its programs are ready none of the land is asked for, and he was set down on the map's first level, tens of metres off.)
       const t_ = (globalThis as { terrainNow?: Terrain }).terrainNow;
       const waits = tilesWaiting;
       tilesWaiting = t_?.counts.tiles ?? 0;
-      calm = t_ && t_.counts.made === 0 && t_.counts.tiles === waits && (free ? landReady(free.x, free.z) : landReady(chartOf(m).x, chartOf(m).z)) ? calm + 1 : 0;
+      calm = t_ && r.firstDrawn && t_.counts.made === 0 && t_.counts.tiles === waits && (free ? landReady(free.x, free.z) : landReady(chartOf(m).x, chartOf(m).z)) ? calm + 1 : 0;
       if (!landed && (!fly || free) && calm > 20) {
         [landed, calm] = [true, 0];
         if (free) {
@@ -572,7 +572,8 @@ export function CameraTrial() {
       } else if (preparingNow.current && loadingBar.current) loadingBar.current.style.transform = `scaleX(${r.loading.toFixed(3)})`;
       if (SHOT) {
         const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
-        Object.assign(SHOT, { ready: landed && calm > 30, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
+        // (Ready with no piece of the land left out: a hole is not a place loaded.)
+        Object.assign(SHOT, { ready: landed && calm > 30 && t_?.counts.missing === 0, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
       }
       // (Where its year is: its covers' seasons, cover.ts.)
       // (A world without seasons, its axis hardly tilted: held in its summer, as the 2D game shows it, shared seasonAt.)
@@ -786,7 +787,7 @@ export function CameraTrial() {
       if (nodesShown && over) {
         if (over.width !== size.w || over.height !== size.h) Object.assign(over, { width: size.w, height: size.h });
         const ctx = over.getContext('2d');
-        if (ctx) nodes.draw(ctx, eye, size.w, size.h, focal, lodOf(detail));
+        if (ctx) nodes.draw(ctx, eye, size.w, size.h, focal, nearer(lodOf(detail), t_?.share ?? 1));
       }
       // (A program that will never compile: said in the page, once.)
       if (r.broken) setError(r.broken);
@@ -849,7 +850,7 @@ export function CameraTrial() {
           ...(free ? ([['Height', told_(high)], ['Flying at', `${told_(flies)}/s`], ['View', `${n(flyingNow.current)}° wide, rolled ${degrees(free.roll ?? 0)}°`]] as [string, string][]) : []),
           ['Camera', free ? 'flying' : `${ask.view === 'eyes' ? 'first person' : ask.view}, ${n(rig.far)} m back, shoulder ${n(rig.side[0], 2)} m, drift ${n(rig.slack[0], 2)} m`],
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
-          ...((t) => (t ? ([['Terrain', `${t.counts.nodes} nodes, ${t.counts.quarters * 512} triangles, ${t.counts.patches} patches (${t.counts.made} made, ${t.counts.missing} waiting, ${t.counts.tiles} map tiles waiting), ${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms; its shadow ${t.shadowCount} quarters`]] as [string, string][]) : []))((globalThis as { terrainNow?: Terrain }).terrainNow),
+          ...((t) => (t ? ([['Terrain', `${t.counts.nodes} nodes, ${t.counts.quarters * 512} triangles, ${t.counts.patches} patches (${t.counts.made} made, ${t.counts.missing} waiting, ${t.counts.tiles} map tiles waiting), ${t.share < 1 ? `its detail to ${Math.round(100 * t.share)} % of its distances, for room, ` : ''}${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms; its shadow ${t.shadowCount} quarters`]] as [string, string][]) : []))((globalThis as { terrainNow?: Terrain }).terrainNow),
           ...(nodesShown ? ([['Terrain nodes', `${nodes.counts.nodes} nodes, ${nodes.counts.quarters} quarters`]] as [string, string][]) : []),
           ...((h) => (h ? ([['The gate heard', `${told_(h.gate?.direct.distance ?? 0)}, ${n((h.gate?.direct.delay ?? 0) * 1000, 0)} ms late, ${n(20 * Math.log10(Math.max(1e-6, h.gate?.direct.gain ?? 0)))} dB${(h.gate?.direct.over ?? 0) > 0 ? `, behind ${n(h.gate!.direct.over)} m of land` : ''}`], ['The DHD, him', `${told_(h.dhd?.direct.distance ?? 0)}, ${n(20 * Math.log10(Math.max(1e-6, h.dhd?.direct.gain ?? 0)))} dB; ${h.me ? `${told_(h.me.direct.distance)}, ${n(20 * Math.log10(Math.max(1e-6, h.me.direct.gain)))} dB` : 'not walking'}`], ['The land answering', `${h.land.length} slopes, the nearest ${told_(Math.min(Infinity, ...h.land.map((a) => a.distance)))}`], ['The air', `${n(ear.current?.sea ?? 0, 0)} m over the sea, ${n((ear.current?.over ?? 0), 0)} m over the ground`]] as [string, string][]) : []))(audio.heard3d()),
           ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, t, i) => Math.max(most, i ? t - beats[i - 1]! : 0), 0))} ms`],
@@ -983,7 +984,7 @@ export function CameraTrial() {
                 title="The terrain"
                 className="camera-trial-group"
                 closed
-                tip={`Quality against speed, the land drawn in pieces, finer the nearer. How fine far off: a piece splits into four once you are nearer than so many times its side (more, finer farther, more triangles). As fine as can be: how far round you the land is drawn at its finest, a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m. Turning into the coarser: how much of each piece's reach it takes to blend into the next coarser, so that no jump shows. Made a beat: how many new pieces at most (more: the land comes in faster as you fly, longer frames meanwhile). Pieces held: how many the graphics card keeps (some ${Math.round(PIECE_BYTES / 1000)} kB each, both its heights and its slopes, kept at twice its resolution); too few for the view and some wait. The land's shadow: how far round the ground under you the hills cast theirs, from any height (0: none). The finest relief: the hills finer than the pieces lighting the land pixel by pixel, the whole way out; from high up most of the terrain's cost on the graphics card (off: the far land smoother). The land from 3 km up: up there only the land, the sky and the gate are drawn, and as before each pixel of the land is coloured again for each of its triangles and each of the card's four samples; at one sample a pixel, the land is coloured at one sample and laid into the view; once a pixel, its colour is worked out once for each pixel, the squares of four pixels on its edges as at one sample (the most saved; some ${Math.round((1920 * 1088 * ONCE_BYTES.once) / 1e6)} MB more of the graphics card's memory at 1920 by 1080, ${Math.round((1920 * 1088 * ONCE_BYTES.one) / 1e6)} MB at one sample). Its edges: the card's samples keep them as smooth as before, each taking the colour of the nearest pixel of its own land; a smoothing filter blends them after, along their length (a far ridge thinner than a pixel may shimmer). Under 3 km it is drawn as before.`}
+                tip={`Quality against speed, the land drawn in pieces, finer the nearer. How fine far off: a piece splits into four once you are nearer than so many times its side (more, finer farther, more triangles). As fine as can be: how far round you the land is drawn at its finest, a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m. Turning into the coarser: how much of each piece's reach it takes to blend into the next coarser, so that no jump shows. Made a beat: how many new pieces at most (more: the land comes in faster as you fly, longer frames meanwhile). Pieces held: how many the graphics card keeps (some ${Math.round(PIECE_BYTES / 1000)} kB each, both its heights and its slopes, kept at twice its resolution); where the view would take more of them, the detail stops nearer, so that none is left out (the planet is mapped on a cube: by its edges and corners the pieces are smaller, and more are needed). The land's shadow: how far round the ground under you the hills cast theirs, from any height (0: none). The finest relief: the hills finer than the pieces lighting the land pixel by pixel, the whole way out; from high up most of the terrain's cost on the graphics card (off: the far land smoother). The land from 3 km up: up there only the land, the sky and the gate are drawn, and as before each pixel of the land is coloured again for each of its triangles and each of the card's four samples; at one sample a pixel, the land is coloured at one sample and laid into the view; once a pixel, its colour is worked out once for each pixel, the squares of four pixels on its edges as at one sample (the most saved; some ${Math.round((1920 * 1088 * ONCE_BYTES.once) / 1e6)} MB more of the graphics card's memory at 1920 by 1080, ${Math.round((1920 * 1088 * ONCE_BYTES.one) / 1e6)} MB at one sample). Its edges: the card's samples keep them as smooth as before, each taking the colour of the nearest pixel of its own land; a smoothing filter blends them after, along their length (a far ridge thinner than a pixel may shimmer). Under 3 km it is drawn as before.`}
               >
                 {TERRAIN_ROWS.map(({ key, label, unit }) => {
                   const [min, max, step] = DETAIL_RANGES[key];

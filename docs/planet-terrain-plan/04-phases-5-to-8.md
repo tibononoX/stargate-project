@@ -66,6 +66,16 @@
    (3.3: made only as one goes or the sun turns); from 30 km up 7.0 and 1.6, 3.0 without the finest relief pixel by pixel. Low there 2.2 and 1.3
    (64 pieces, 7 MB), over the hills 3.1 and 2.7; Ultra over the hills 3.7 and 5.8 (495 pieces, 960,000 triangles). While every piece is made
    again (a preset changed) the slowest frames 4.8 to 5.5 ms on the card. No weak card on this computer: docs/BACKLOG.md.
+   Mended 2026-12-12, land that never finished loading at some places (world 3000 at −42.533, 57.637 and 39.392, −35.015, both by an edge of the map's
+   cube). The cube's cells and nodes are smaller by its edges and corners, up to five where a face's middle has one, so many more are as near; two
+   things ran out there. Its map's tiles: at `reachFor`'s reach over a third of the planet wanted more than the 128 slots (to 223; all of it at
+   Ultra's K), asked for from the finest level on: the coarsest had none, the nodes, made from the coarsest on, waited for ever, and the worker went on
+   making tiles that were thrown away. Now the levels reach as far as their slots hold their tiles, all by the same share (lod.ts `fit`), 24 slots kept
+   for the waiting nodes' tiles, which stay till they are made (`also`). Its pieces held: from the ground 790 are needed in a face's middle, 1,700 by an
+   edge and 2,130 at a corner, of 1,024 (Low's 256: too few near the ground anywhere); those left out were the finest, no ground within some 300 m.
+   Now, where they have no room, it is drawn in detail to a share of its distances (quadtree.ts `shareFor`: 71 % at the second place, 63 % at a corner),
+   told in the debug figures; beside a run with room for them all, no difference to be seen. Test terrainLoads.test.ts: the land's pieces chosen,
+   asked for and made beat by beat, with no card, till none waits.
 
 ## Decided (the owner, 2026-12-10)
 

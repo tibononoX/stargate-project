@@ -90,6 +90,20 @@ export function rangesOf(radius: number, lod: TerrainLod = TERRAIN_DEFAULTS): { 
   });
   return { range, start };
 }
+/** The same, in detail less far: to a share of its distances (K's and `finest`'s). */
+export const nearer = (lod: TerrainLod, share: number): TerrainLod => ({ ...lod, K: lod.K * share, finest: lod.finest * share });
+/**
+ * To what share of its distances (`nearer`) it is drawn in detail next, so that its pieces have room (glTerrain.ts holds so many): from the share now and how this
+ * beat went, of `room` pieces held `used` gone through, `waiting` more not made, `full` if one was for want of room. Less at once, by about as much as is
+ * wanting; more again, a hundredth a beat, once all are made and a fifth of the room is free. (The cube's nodes are half as wide by its edges as in a face's
+ * middle, less at its corners, so many more are as near: from the ground in a view, at K 4, some 790 in a face's middle, 1,700 by an edge, 2,130 at a corner,
+ * of 1,024 held. The ones left without were the finest, the ground at one's feet: holes, 2026-12-12.) Never under a K of 0.9: lower, nodes two levels apart
+ * would meet even at a corner (by an edge under 1, in a face's middle under 1.4, where fewer are needed: Low's 256 pieces take it to 1.8 there, 1 at a corner).
+ */
+export function shareFor(share: number, K: number, { room, used, waiting, full }: { room: number; used: number; waiting: number; full: boolean }): number {
+  if (full) return Math.max(Math.min(share, 0.9 / K), share * (room / (1.02 * room + waiting)) ** 0.6);
+  return share < 1 && waiting === 0 && used < 0.8 * room ? Math.min(1, share * 1.01) : share;
+}
 /** How far a vertex of a node of this depth has become its parent, 0 to 1, at so far from the eye (the vertex on the sphere at `hRef`). */
 export function morphOf(dist: number, depth: number, ranges: { range: number[]; start: number[] }): number {
   const r = ranges.range[depth]!;

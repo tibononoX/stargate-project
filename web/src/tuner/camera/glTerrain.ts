@@ -2,11 +2,11 @@
 // by the graphics card into an atlas a few a beat, the coarsest first, then the nearest (terrainGlsl.ts MAKER_FS), kept while they are used, and
 // drawn as quarters of a patch, each placed from the eye (terrainGlsl.ts TERRAIN_VS, with the far land's fragment shader: glTrial.ts).
 // The processor only chooses and places: it never works out a height for the drawing.
-import { aside, CHANNELS, facePoint, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
+import { aside, CHANNELS, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
 import { flatAt, frameAt, globeHeight, planetMade, RADIUS, wayTo } from './globe.ts';
 import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
-import { GRID, LEAF, MapBounds, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, type Culling, type Node, type TerrainLod } from './quadtree.ts';
-import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, wayOf, type PatchFrame } from './terrain.ts';
+import { GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
+import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, tilesRead, wayOf, type PatchFrame } from './terrain.ts';
 import { COLS, MAKER_FS, MAKER_VS, PATCHES, SLOPE_ATLAS, quarterCode, slotCode } from './terrainGlsl.ts';
 import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import type { Sky360 } from './glSky360.ts';
@@ -25,10 +25,6 @@ const SHADOW_DEPTH = 12;
 export const FADE = 600;
 /** What the relief may add over the map's first level, m, for the culling (its finer levels, rolling land, hills, ranges, bumps). */
 const LIFT = [-1500, 4000] as const;
-/** How many tiles the nodes waiting for theirs ask for at once, besides the levels' own (lod.ts `also`; its slots are 128). */
-const WAITED = 24;
-/** Where a patch's footprint is sampled to know which tiles it reads (its border to its border, every quarter of a quarter). */
-const EDGE = [-BORDER, 0, 4, 8, 12, 16, 20, 24, 28, GRID, GRID + BORDER];
 /** The most the land rises or falls from a patch's middle on the sphere, m, for how near it may come (LIFT and the map's own: generous). */
 const REACHES = 12_000;
 /** Each quarter drawn: its patch's middle, depth; along, quarter; across, fade; from the eye, slot. */
@@ -63,8 +59,8 @@ export class Terrain {
   private data = new Float32Array(INSTANCE * 2048);
   private count = 0;
   private patches = new Map<number, Patch>();
-  /** Each node waiting, its footprint read aside (its tiles' check), kept while it waits. */
-  private footprints = new Map<number, V3[]>();
+  /** Each node waiting, the map's tiles it is made from (terrain.ts tilesRead), kept while it waits. */
+  private reads = new Map<number, TileKey[]>();
   private free: number[] = Array.from({ length: PATCHES }, (_, i) => PATCHES - 1 - i);
   private beat = 0;
   /** How near each quarter drawn may come, m, in their order. */
@@ -72,6 +68,8 @@ export class Terrain {
   private sent = -1;
   private bounds: { of: unknown; bounds: MapBounds } | null = null;
   private ranges: { key: string; range: number[]; start: number[] } = { key: '', range: [], start: [] };
+  /** To what share of the distances it is set to it is drawn in detail, where the eye is: all of them where its pieces have room (quadtree.ts shareFor). */
+  share = 1;
   /** The eye's frame this beat, for the land's shadow's own choice of pieces (`shadow`). */
   private frameNow: { E: V3; frame: V3[]; toMap: (v: V3) => V3; radius: number; bounds: MapBounds; ground: number; sea: number } | null = null;
   private shadowVao: WebGLVertexArrayObject;
@@ -169,7 +167,7 @@ export class Terrain {
   private forget() {
     const slots = this.rows * COLS;
     this.patches.clear();
-    this.footprints.clear();
+    this.reads.clear();
     this.frozen = null;
     this.free = Array.from({ length: slots }, (_, i) => slots - 1 - i);
   }
@@ -178,7 +176,7 @@ export class Terrain {
     return (this.rows * COLS * PIECE_BYTES) / 2 ** 20;
   }
 
-  /** How far the map's finer levels must reach, times their own (lod.ts setReach), for every node to have its tiles: some K times its side. */
+  /** How far the map's finer levels must reach, times their own (lod.ts setReach), for every node to have its tiles: some K times its side (farther, or past what their slots hold, a node waits for its own: `prepare`). */
   static reachFor(lod: TerrainLod = TERRAIN_DEFAULTS): number {
     return ((lod.K + 0.5) * GRID) / (40 * 0.85);
   }
@@ -210,8 +208,8 @@ export class Terrain {
     cellsOf(pointOf(up, RADIUS), this.eyeCells.cell, this.eyeCells.inside);
     this.seen = { frame, ground, sea: p.sea, lift: [up[0] * eye.y, up[1] * eye.y, up[2] * eye.y], up: [up[0], up[1], up[2]] };
     this.frameNow = { E, frame, toMap, radius, bounds, ground, sea: p.sea };
-    const key = `${radius},${lod.K},${lod.finest},${lod.morph}`;
-    if (this.ranges.key !== key) this.ranges = { key, ...rangesOf(radius, lod) };
+    const key = `${radius},${lod.K},${lod.finest},${lod.morph},${this.share}`;
+    if (this.ranges.key !== key) this.ranges = { key, ...rangesOf(radius, nearer(lod, this.share)) };
     // The view's sides (from its matrix, as the eye has it), in the map's frame.
     const row = (r: number) => [see[r]!, see[4 + r]!, see[8 + r]!, see[12 + r]!];
     const planes = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([axis, sign]) => {
@@ -226,13 +224,14 @@ export class Terrain {
     const cull: Culling = { heights: (n) => [bounds.of(n).low + LIFT[0], bounds.of(n).high + LIFT[1]], lowest: bounds.lowest + LIFT[0], planes };
     const t0 = performance.now();
     const missing: { node: Node; near: number }[] = [];
+    let used = 0;
     // (Frozen, its debug view's: the pieces chosen then, kept; none made.)
     const held = freeze && this.frozen;
     const drawn = held
       ? this.frozen!
       : selected(toMap(E), radius, ground - p.sea, this.ranges, cull, {
           ready: (n) => this.patches.has(keyOf(n)),
-          used: (n) => void (this.patches.get(keyOf(n))!.used = this.beat),
+          used: (n) => ((this.patches.get(keyOf(n))!.used = this.beat), used++),
           missing: (node, near) => missing.push({ node, near }),
         });
     if (held)
@@ -245,7 +244,8 @@ export class Terrain {
     // The patches it lacks, as many as it may a beat.
     missing.sort((a, b) => a.node.depth - b.node.depth || a.near - b.near);
     let made = 0;
-    const lacking: TileKey[] = [];
+    let full = false;
+    const waited: TileKey[] = [];
     if (missing.length) {
       const gl = this.gl;
       const was = { fbo: gl.getParameter(gl.FRAMEBUFFER_BINDING), view: gl.getParameter(gl.VIEWPORT) as Int32Array, depth: gl.isEnabled(gl.DEPTH_TEST), blend: gl.isEnabled(gl.BLEND), cull: gl.isEnabled(gl.CULL_FACE) };
@@ -260,9 +260,16 @@ export class Terrain {
       const levels = p.lod.levels ? LEVELS : 0;
       for (const { node } of missing) {
         if (made >= budget) break;
-        if (!this.tilesOf(node, levels, p, lacking.length < WAITED ? lacking : null)) continue;
+        const reads = this.readsOf(node, levels, p.map.radiusKm);
+        if (!p.lod.holdsAll(reads)) {
+          waited.push(...reads);
+          continue;
+        }
         const slot = this.free.pop() ?? this.evict();
-        if (slot === undefined) break;
+        if (slot === undefined) {
+          full = true;
+          break;
+        }
         const f = patchFrame(node, fromMap);
         const [x0, y0] = [(slot % COLS) * SIDE, Math.floor(slot / COLS) * SIDE];
         gl.viewport(x0, y0, SIDE, SIDE);
@@ -313,8 +320,10 @@ export class Terrain {
       if (was.blend) gl.enable(gl.BLEND);
       if (was.cull) gl.enable(gl.CULL_FACE);
     }
-    // (The tiles the nodes still waiting read, asked for besides the levels' own: the coarsest and nearest nodes' first; none once none waits.)
-    p.lod.also(lacking.slice(0, WAITED), now);
+    // (The tiles the nodes still waiting read, asked for besides the levels' own, and kept for them: the coarsest and nearest nodes' first; none once none waits.)
+    p.lod.also(waited, now);
+    // (No room for one: drawn in detail less far from the next beat on, so that none is left out; further again once there is.)
+    if (!held) this.share = shareFor(this.share, lod.K, { room: this.rows * COLS, used, waiting: missing.length - made, full });
     const t2 = performance.now();
     // Each quarter drawn, placed from the eye; the nearest first, by how near it may come (its middle less its half and the most the land rises
     // or falls), so that a range of the depth that ends short draws those alone (`draw`'s `upTo`).
@@ -338,39 +347,17 @@ export class Terrain {
     const count = quarters.length;
     this.count = count;
     this.ms = { chosen: t1 - t0, made: t2 - t1, placed: performance.now() - t2 };
-    this.counts = { nodes: drawn.length, quarters: count, patches: this.patches.size, made, missing: missing.length - made, tiles: lacking.length };
+    this.counts = { nodes: drawn.length, quarters: count, patches: this.patches.size, made, missing: missing.length - made, tiles: p.lod.lacking(waited).length };
   }
 
-  /** Whether the map's tiles a node's heights are read from are there (its level's, round it, read aside): what it is made from will not change. */
-  private tilesOf(n: Node, levels: number, p: NonNullable<ReturnType<typeof planetMade>>, lacking: TileKey[] | null = null): boolean {
-    // (Its own level's and its parent's, which its targets are read at.)
-    const wanted = [...new Set([levelOf(n.depth, levels), levelOf(Math.max(0, n.depth - 1), levels)])].filter((l) => l > 0);
-    if (!wanted.length) return true;
-    // (Round its edge, its border too, and through its middle, read aside: the box they make on each face.)
-    const key = keyOf(n);
-    let ways = this.footprints.get(key);
-    if (!ways) {
-      ways = [];
-      for (const a of EDGE)
-        for (const b of EDGE) {
-          const q = facePoint(n.face, ...gridAt(n, a, b));
-          const l = Math.hypot(...q);
-          ways.push(aside([q[0] / l, q[1] / l, q[2] / l], p.map.radiusKm));
-        }
-      if (this.footprints.size > 4000) this.footprints.clear();
-      this.footprints.set(key, ways);
+  /** The map's tiles a node waiting is made from (terrain.ts tilesRead), worked out once. */
+  private readsOf(n: Node, levels: number, radiusKm: number): readonly TileKey[] {
+    let reads = this.reads.get(keyOf(n));
+    if (!reads) {
+      if (this.reads.size > 4000) this.reads.clear();
+      this.reads.set(keyOf(n), (reads = tilesRead(n, levels, radiusKm)));
     }
-    if (!lacking) return wanted.every((l) => p.lod.holdsAll(l, ways));
-    // (Those it lacks told, for them to be asked for: at most a few a node.)
-    let ready = true;
-    for (const l of wanted) {
-      const keys = p.lod.lacking(l, ways, 4);
-      if (keys.length) {
-        ready = false;
-        lacking.push(...keys);
-      }
-    }
-    return ready;
+    return reads;
   }
 
   /** A slot given up: the patch used longest ago, if not this beat. */

@@ -9,7 +9,8 @@
 //
 // Precision: nothing near the planet's radius on the graphics card. A patch is placed by its middle (on the cube: straight lines of the face stay
 // straight on it, so a vertex is its middle plus whole steps along and across) and every vertex worked out from it by small numbers alone.
-import { aside, facePoint, faceWay, LEVELS, levelSize, wayFace, type V3 } from './globeMap.ts';
+import { aside, facePoint, faceWay, LEVELS, levelSize, wayFace, type TileKey, type V3 } from './globeMap.ts';
+import { tilesUnder } from './lod.ts';
 import { GRID, LEAF, gridAt, nodeSide, type Node } from './quadtree.ts';
 
 /** A patch's grid: a node's 33 by 33 vertices and one more all round. */
@@ -19,6 +20,19 @@ export const SIDE = GRID + 1 + 2 * BORDER;
 export const levelOf = (depth: number, levels: number) => Math.min(levels, depth >> 1);
 /** How far apart a node's vertices are, m (at its face's middle), what its noises are faded by: none at the finest, which is the land walked on. */
 export const spacingOf = (depth: number, radius: number) => (depth >= LEAF ? 0 : nodeSide(depth, radius) / GRID);
+/** Where a patch's footprint is sampled to know which of the map's tiles it reads (its border to its border, every quarter of a quarter). */
+const EDGE = [-BORDER, 0, 4, 8, 12, 16, 20, 24, 28, GRID, GRID + BORDER];
+/**
+ * The map's tiles a node's patch is made from, `levels` of them finer than the first: its own level's and its parent's, which its targets are read at (round its
+ * edge, its border too, and through its middle, read aside: the box they make on each face). It waits till all are there (glTerrain.ts), so that what it
+ * is made from never changes. 4 nearly everywhere, 14 at most by the cube's edges and corners.
+ */
+export function tilesRead(n: Node, levels: number, radiusKm: number): TileKey[] {
+  const read = [...new Set([levelOf(n.depth, levels), levelOf(Math.max(0, n.depth - 1), levels)])].filter((l) => l > 0);
+  if (!read.length) return [];
+  const ways = EDGE.flatMap((a) => EDGE.map((b) => aside(faceWay(n.face, ...gridAt(n, a, b)), radiusKm)));
+  return read.flatMap((l) => tilesUnder(l, ways));
+}
 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
