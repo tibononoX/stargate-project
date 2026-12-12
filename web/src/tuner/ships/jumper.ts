@@ -108,6 +108,9 @@ const SIDE_PLATES: readonly SidePlate[] = [
   },
   // (Over the hood, where the roof is only so thick, that recess is not so deep.)
   { level: -0.05, poly: [[0.375, 5.07], [0.68, 5.07], [0.68, 4.93], [0.375, 4.93]] },
+  // (At its fore end two small blocks, one a step over from the other: the owner's film of it flying into the gate.)
+  { level: -0.06, poly: [[3.62, 5.03], [3.76, 5.03], [3.76, 5.095], [3.62, 5.095]] },
+  { level: -0.06, poly: [[3.76, 4.965], [3.9, 4.965], [3.9, 5.03], [3.76, 5.03]] },
   { level: 0, poly: [[4.53, 5.45], [9.9, 5.45], [9.9, 4.95], [4.34, 4.95], [4.51, 5.4]] },
   {
     level: -0.02,

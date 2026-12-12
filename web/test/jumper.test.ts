@@ -384,7 +384,7 @@ describe('the puddle jumper', () => {
     for (const side of [1, -1]) {
       const plates: [string, number, number, number][] = [
         ['the six-sided plate', 4.5, 3.1, 0.02], ['the fore plate', 5.9, 2.6, 0], ['the pod’s housing', 2.2, 2.8, 0],
-        ['the aft plate', 2.4, 3.75, 0.045], ['the raised band by the nose', 7.2, 2.16, -0.015], ['the roof', 3, 5.3, 0],
+        ['the aft plate', 2.4, 3.75, 0.045], ['the raised band by the nose', 7.2, 2.16, -0.015], ['the roof', 3, 5.3, 0], ['a block in its recess', 3.69, 5.06, 0.06], ['the one beside it', 3.83, 5, 0.06],
       ];
       for (const [name, u, r, level] of plates) expect(Math.abs(deep(side, u, r) - level), `${name} (${side})`).toBeLessThan(0.006);
       const channels: [string, number, number][] = [

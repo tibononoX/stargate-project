@@ -33,7 +33,8 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
   roof's shoulder, joined by a slanting one; the six-sided plate in a channel all round it; from its aft corner the channel over the
   pod's housing, back to the rear; from its foot the one down the middle of the side and the one that steps down to the nose; aft a
   stepped recess and a smaller one before it; by the nose a recess over the cheek, a raised band, a slot low down that steps up at its end; recesses
-  between the housing's upper and lower parts; a few seams and ledges as lines. Each plate is cut to the hull's ends as deep as it lies, and
+  between the housing's upper and lower parts; a few seams and ledges as lines; at the fore end of the roof's recess two small blocks, a step apart (the film of it
+  flying into the gate, which shows the same pattern as the stills all over). Each plate is cut to the hull's ends as deep as it lies, and
   both ends' edges follow them (`sideEdge`): no channel is closed there, nothing stands over a plate.
 - **The pods' housings run on past the ramp**, their upper part only (the show's stills, its clip from behind): 10 cm past it at their top
   (1.38 m up), 25 cm at their foot (0.63 m up), a shell 10 cm thick.
