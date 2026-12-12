@@ -6,7 +6,7 @@ import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorS
 import { lightOf, shadedBy } from '../src/tuner/camera/light.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf } from '../src/tuner/camera/detail.ts';
 import { heldTo } from '../src/tuner/camera/pieces.ts';
-import { REACH as GRASS_NEAR, ringOf } from '../src/tuner/camera/turf.ts';
+import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
 import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
 import { broadOf, FINE_AT_GATE, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, wood, WOODS, WOODS_COVER } from '../src/tuner/camera/land.ts';
@@ -71,11 +71,11 @@ describe('its grass far off', () => {
       const { inner, outer, cell } = ringOf(r);
       return (Math.PI * (outer ** 2 - inner ** 2)) / cell ** 2;
     };
-    expect(ringOf(0).inner).toBe(GRASS_NEAR);
+    expect(ringOf(0).inner).toBe(CARDS_FROM);
     for (let r = 1; r < 6; r++) {
       expect(ringOf(r).inner).toBe(ringOf(r - 1).outer);
       expect(cells(r)).toBeCloseTo(cells(0), 6);
-      expect(ringOf(r).wider).toBe(2 * ringOf(r - 1).wider);
+      expect(ringOf(r).across).toBe(2 * ringOf(r - 1).across);
     }
     // (To 1 km, the most it may be set to: five rings.)
     expect(ringOf(4).outer).toBeGreaterThanOrEqual(DETAIL_RANGES.grass[1]);

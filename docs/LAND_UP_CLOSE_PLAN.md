@@ -18,7 +18,8 @@ and a half times their share: the cut proposed in phase 3's "Done" waits for the
 2's "Fixed": world 3000's gate moved with the second); the map's folds on steep flanks go to phase 7 (the owner's decision). From 10 km up
 the land is slower than 60 a second: where its time goes, the relief made once, and what is left, part 07; each land pixel shaded once, planned
 in part 08 and built (its phases 1 to 3, part 09): from 10 km up at 1920 by 1080 the land 23 ms a frame, 9.6 so, on by default. Before phase 6, the owner asked for one ground at every distance
-(its colour, light, detail, trees and things): planned in part 10, 2026-12-11; its phase 1 (one colour and one light at every distance) built that evening, its phase 2 (the ground's textures painted in code) the next night; its phases come before phase 6.
+(its colour, light, detail, trees and things): planned in part 10, 2026-12-11; its phase 1 (one colour and one light at every distance) built that evening, its phase 2 (the ground's textures painted in code) the next night; its phases come before phase 6. The grass, reworked whole between them
+(2026-12-12): part 11.
 
 | Part | What it holds | Lines |
 |---|---|---|
@@ -27,8 +28,9 @@ in part 08 and built (its phases 1 to 3, part 09): from 10 km up at 1920 by 1080
 | [03-the-design.md](land-up-close-plan/03-the-design.md) | Where each rule lives, what is made and kept, heights kept pointwise, the ground's choice, the pairs and their checks, the cost, what moves worlds, salts | 140 |
 | [04-the-phases.md](land-up-close-plan/04-the-phases.md) | Phases 0 to 3: the measures and the shots, what the tiles know, relief from water, one ground a spot; each phase's "Done" (2026-12-11) | 197 |
 | [05-decisions-and-risks.md](land-up-close-plan/05-decisions-and-risks.md) | The owner's decisions (D1 to D14: those taken on 2026-12-11, the rest's recommendations); the rules' chores; what is left out for the backlog; risks and what is unknown until built | 63 |
-| [06-phases-4-to-8.md](land-up-close-plan/06-phases-4-to-8.md) | Phases 4 to 8: the land decides where, trees, snow and scree, ice and each climate's forms, rock; 4 and 5's "Done" | 92 |
+| [06-phases-4-to-8.md](land-up-close-plan/06-phases-4-to-8.md) | Phases 4 to 8: the land decides where, trees, snow and scree, ice and each climate's forms, rock; 4 and 5's "Done" | 94 |
 | [07-the-cost-from-high-up.md](land-up-close-plan/07-the-cost-from-high-up.md) | The land's cost from 10 km up: where its 20 ms go, the profile, the relief made once, what is left for 60 a second | 53 |
 | [08-each-pixel-once.md](land-up-close-plan/08-each-pixel-once.md) | Each land pixel shaded once from 3 km up: one sample a pixel, then once a pixel; the edges, px, precision, fallbacks, the setting; phases 0 to 4; the owner's decisions E1 to E9 | 189 |
 | [09-each-pixel-once-built.md](land-up-close-plan/09-each-pixel-once-built.md) | Part 08's phases 1 to 3 built: what it is, measured, what went wrong on the way; the first load cut (the relief compiled once), a loading bar; no clouds in 3D for now; what is not done | 74 |
-| [10-one-ground-at-every-distance.md](land-up-close-plan/10-one-ground-at-every-distance.md) | One ground at every distance, before phase 6 (the owner's request): what is wrong (two colours, two lights, little detail, trees placed twice and gone at 2.1 km, things only near); rules R1 to R6; phases 1 to 5, 1 and 2 built (one colour, one light; painted textures: their Done); the owner's decisions G1 to G4 | 166 |
+| [10-one-ground-at-every-distance.md](land-up-close-plan/10-one-ground-at-every-distance.md) | One ground at every distance, before phase 6 (the owner's request): what is wrong (two colours, two lights, little detail, trees placed twice and gone at 2.1 km, things only near); rules R1 to R6; phases 1 to 5, 1 and 2 built (one colour, one light; painted textures: their Done); the owner's decisions G1 to G4 | 168 |
+| [11-the-grass.md](land-up-close-plan/11-the-grass.md) | The grass (2026-12-12): its ground's colour, blades to 32 m then painted cards to 1 km, as much of it at every distance, its borders the ground's; measured; what it fixed in part 10's phase 2; what was seen on the way | 52 |

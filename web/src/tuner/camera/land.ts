@@ -6,6 +6,7 @@ import { roomiest, VORTEX_DEFAULTS } from '../../lib/vortex.ts';
 import { KINDS, type Kind } from './things.ts';
 import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
+import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt, spaceNoise } from './look.ts';
 import { choiceAt, coverClimate, coverWeights, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, type Cover } from './cover.ts';
 import { cubeSeed, middleOf, spotIn, type Cube } from './cells.ts';
@@ -162,23 +163,68 @@ const SHARES = new Float32Array(N_COVERS);
  * soil, whether it lies in the planet's south (its seasons a half year on).
  */
 export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: -1, cover: null as Cover | null, steep: false, south: false };
-export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
-  if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
-  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: -1, cover: null, steep: false, south: false }).wooded;
-  // (Where it lies and how its slope faces, over 10 m: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
+/** (`slope`: its big forms' there along x and z, where it is known: `bigSlope`.) A place's covers' shares (SHARES: cover.ts coverWeights, COVERS' order), as the planet terrain's land has them (glTrial.ts coversHere): its climate, its choosing field, how its slope lies. */
+function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: readonly [number, number], wide = 0) {
+  // (Where it lies and how its slope faces, by its big forms as the land's colours have it: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
   const shape = planetAt ? planetAt(x, z).shape : ([0, 0, 0] as const);
-  const [dx, dz] = [(heightAt(x + 5, z) - heightAt(x - 5, z)) / 10, (heightAt(x, z + 5) - heightAt(x, z - 5)) / 10];
+  const [dx, dz] = slope ?? bigSlope(x, z);
   const k = 1 / Math.hypot(1, dx, dz);
   const [north, lat] = points.north(x, z);
   const sunny = -Math.sign(lat) * smooth(0.05, 0.3, Math.abs(lat)) * (-dx * k * north[0] - dz * k * north[1]);
   const [summer, rain] = shiftedBy(summerAt(y, c), c.rain, shape[0], shape[1], shape[2], sunny);
   const climate = coverClimate(summer, rain, c.half, c.term, c.driest, 0);
   const field = choiceAt(points.at(x, z));
-  coverWeights(climate, field, 0, SHARES);
+  // (Its borders so wide (`wide`, m) as the field changes across it, as the ground's are a pixel wide: glTrial.ts coversHere.)
+  const soft = wide > 0 ? 0.6 * (Math.abs(choiceAt(points.at(x + wide, z)) - field) + Math.abs(choiceAt(points.at(x, z + wide)) - field)) + 0.002 : 0;
+  coverWeights(climate, field, soft, SHARES);
+  return { climate, field, k, lat };
+}
+/** How far its woods' trees are grown there (fewer, smaller towards their limit: never none within their woods, the field leaving them in islands). */
+const grownAt = (climate: ReturnType<typeof coverClimate>, field: number) => smooth(0, THIN.within, forestMargin(climate, field));
+/** What grass is told of a place's covers (`coversAt`): each one's share, the only one where there is but one (-1: none), how far north it is (1 the north's seasons, 0 the south's), how many of its woods' trees are left (THIN). */
+export type Covered = { shares: Float32Array; only: number; north: number; thin: number };
+/**
+ * A place's covers as the planet terrain's ground has them (glTrial.ts coversHere), for the grass on it: their borders soft over `wide` m (as the
+ * ground's are over a pixel), so that read between places so far apart, a border lies where the ground has it. `slope`: its big forms' (`bigSlope`).
+ */
+export function coversAt(x: number, z: number, y: number, wide: number, slope?: readonly [number, number], c: typeof here = climates.at(x, z, y)): Covered {
+  const { climate, field, lat } = sharesAt(x, z, y, c, slope, wide);
+  return { shares: SHARES.slice(), only: SHARES.findIndex((s) => s > 0.999), north: smooth(-0.05, 0.05, lat), thin: THIN.fewest + (1 - THIN.fewest) * grownAt(climate, field) };
+}
+/** So many covers have room in a place's numbers (packCovers): more than there are (cover.ts COVERS), for those to come (docs/BIOMES_PLAN.md: 31). */
+export const COVER_ROOM = 32;
+/**
+ * A square's covers in two numbers a card keeps whole (under 2^24), read by its tufts (turf.ts TUFT_VS): its two most, how far north it is, how many of
+ * its trees are left, and how much of the first at each corner (x, then z), in 31sts: between them, a tuft stands on the first where that is over a half.
+ * At a place in the square (s, t: a far card's own): the one cover there. The old ring mesh's land, the gate's own grass: -1.
+ */
+export function packCovers([a, b, c, d]: readonly [Covered, Covered, Covered, Covered], place?: readonly [number, number]): [number, number] {
+  if (oldLand.on) return [-1, 0];
+  const four = [a, b, c, d];
+  const [s, t] = place ?? [0.5, 0.5];
+  const by = [(1 - s) * (1 - t), s * (1 - t), (1 - s) * t, s * t];
+  const most = (but: number) => {
+    let [k, of] = [but === 0 ? 1 : 0, -1];
+    for (let i = 0; i < N_COVERS; i++) {
+      const v = i === but ? -1 : by[0]! * a.shares[i]! + by[1]! * b.shares[i]! + by[2]! * c.shares[i]! + by[3]! * d.shares[i]!;
+      if (v > of) [k, of] = [i, v];
+    }
+    return k;
+  };
+  const same = a.only >= 0 && four.every((v) => v.only === a.only);
+  const top = same ? a.only : most(-1);
+  const second = same || place ? top : most(top);
+  const of = four.map((v) => (same || place ? 31 : Math.round(31 * (v.shares[top]! + v.shares[second]! > 0 ? v.shares[top]! / (v.shares[top]! + v.shares[second]!) : 1))));
+  const thin = four.reduce((sum, v) => sum + v.thin, 0) / 4;
+  return [top + 32 * (second + 32 * (Math.round(15 * a.north) + 16 * (of[0]! + 32 * of[1]!))), Math.round(255 * Math.min(1, Math.max(0, thin))) + 256 * (of[2]! + 32 * of[3]!)];
+}
+export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
+  if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
+  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: -1, cover: null, steep: false, south: false }).wooded;
+  const { climate, field, k, lat } = sharesAt(x, z, y, c);
   let w = 0;
   for (let i = 0; i < N_COVERS; i++) w += SHARES[i]! * WOODED[COVERS[i]!];
-  // (Fewer and smaller towards their limit: never none within their woods, the field leaving them in islands.)
-  const grown = smooth(0, THIN.within, forestMargin(climate, field));
+  const grown = grownAt(climate, field);
   // (None on the bare rock of slopes too steep for soil: its height over the sea, globeGlsl.ts steepOver.)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
@@ -209,6 +255,21 @@ function landOf({ over, belts, rugged, q, gate, shape }: Land): number {
   // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
   return over + floored(ownAt(q, belts, rugged, false), shape[0], ownRise()) + FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate);
 }
+/** How finely its big forms are seen, m (terrain.ts BIG_FORMS, faded as the card fades a piece so wide: GEOMETRY), and their slope's parts as they are read. */
+const FORMS = GEOMETRY * BIG_FORMS;
+const BIG = [0, 0, 0, 0, 0];
+/**
+ * Its big forms' height there, m over the gate's ground: as the planet terrain keeps them beside its own (terrainGlsl.ts pass 1's second height). What
+ * grows there is chosen by their slope, on the card (glTrial.ts coversHere) as here (`sharesAt`): by the bumps' under one's feet, some 18° over 47 m,
+ * the grass stood on a desert's bare soil and left green land bare, tens of metres off its own ground's border (2026-12-12).
+ */
+export function bigHeight(x: number, z: number): number {
+  const { over, belts, rugged, q, gate, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
+  const h = over + floored(heldRelief(q, belts, rugged, FORMS, FORMS, BIG), shape[0], BIG[4]!);
+  return h + FINE_AT_GATE + (heldFine(q, FORMS, BIG) - FINE_AT_GATE) * apronAt(gate);
+}
+/** Their slope there along x and z (rise over run). */
+export const bigSlope = (x: number, z: number): [number, number] => [(bigHeight(x + 5, z) - bigHeight(x - 5, z)) / 10, (bigHeight(x, z + 5) - bigHeight(x, z - 5)) / 10];
 /** How thick the wood is, 0 to 1: glades in it. */
 /**
  * The woods (turf.ts `woodsAt`, the same; the owner, 2026-12-10: one pattern from space to the gate): their country, woods where it is over `over`
@@ -396,6 +457,26 @@ function leafHeight(leaf: LeafLand, face: number, i: number, j: number): number 
   if (leafCoarse.has(key)) coarseRead = true;
   return h;
 }
+/**
+ * A square of the ground's heights, `n` by `n` places `step` m apart from (x0, z0), row by row (z), as far grass stands on it (grassCards.ts): the land
+ * itself, some centimetres from its triangles (groundAt) and half their cost; those known already (not NaN) left as they are. Whether all of it was read
+ * at the map's finest level (`groundPatch`'s).
+ */
+export function groundSquare(x0: number, z0: number, step: number, n: number, out: Float32Array): boolean {
+  const leaf = walked.leaf ? leafLand : null;
+  let whole = true;
+  for (let b = 0; b < n; b++)
+    for (let a = 0; a < n; a++) {
+      if (!Number.isNaN(out[b * n + a]!)) continue;
+      const [x, z] = [x0 + a * step, z0 + b * step];
+      if (leaf) {
+        const at = leaf.at(leaf.toMap(x, z));
+        whole &&= at.whole;
+        out[b * n + a] = landOf(at);
+      } else out[b * n + a] = heightAt(x, z);
+    }
+  return whole;
+}
 /** What the ground is read from: its version (-1: the old near land's, which never changes). */
 export const groundVersion = () => (leafLand && walked.leaf ? leafLand.version() : -1);
 
@@ -429,7 +510,7 @@ function chartGroundAt(x: number, z: number): number {
 /** How many corners of the ground's grid a square of it holds, each way (`groundPatch`). */
 export const GROUND_BLOCK = 6;
 /**
- * A square of the ground (its corner x0, z0 and side, m), as the grass stands on it (turf.ts grassVs): exactly on the ground's triangles, each square of
+ * A square of the ground (its corner x0, z0 and side, m), as the grass stands on it (turf.ts TUFT_VS): exactly on the ground's triangles, each square of
  * their grid cut along its main diagonal. Written into `out` from `at`: how its places map onto that grid, from its corner (the grid's place =
  * ab0 + A (x - x0, z - z0): A's columns, then ab0), then the heights of the grid's corners round it, `GROUND_BLOCK` by `GROUND_BLOCK`, row by row
  * from ab0's whole cell. The finest pieces' grid (groundAt), turned over the flat land as it lies there; the old near land's, its 2 m squares along x

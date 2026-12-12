@@ -32,8 +32,8 @@ import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
 import { Terrain } from './glTerrain.ts';
 import { GRID } from './quadtree.ts';
-import { COLS, GEOMETRY, TERRAIN_VS } from './terrainGlsl.ts';
-import { BIG_FORMS, SLOPES } from './terrain.ts';
+import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
+import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
 import { PIECE, THING, groundOfPiece, here, pieceAt, pieceIn, points, type Piece } from './land.ts';
 import { LAG as SEASON_LAG } from '@stargate/shared';
@@ -46,7 +46,8 @@ import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
 import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, FULL_VS, G_INPUTS_GLSL, ONCE_UNITS, OnceBuffers, SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL, onceWay, type OnceWay } from './glLandOnce.ts';
 import { KINDS, TALL, farMesh, thingMesh, type Kind } from './things.ts';
 import { Forest, PLANT, TREE_KINDS, TRUNK, farPlantedOf, nameOf, plantedOf } from './forest.ts';
-import { TURF_GLSL, Turf, grassVs } from './turf.ts';
+import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
+import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -101,9 +102,11 @@ const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
 uniform mat4 u_see;`;
-/** What is drawn, each by a program of its own: the ground, things on it, whoever walks, the gate and the DHD, the far land, its trees, the grass. */
-const KIND = { ground: 0, thing: 1, person: 2, stone: 3, far: 4, farTree: 5, grass: 6 } as const;
+/** What is drawn, each by a program of its own: the ground, things on it, whoever walks, the gate and the DHD, the far land, its trees, the grass, the far grass's cards. */
+const KIND = { ground: 0, thing: 1, person: 2, stone: 3, far: 4, farTree: 5, grass: 6, card: 7 } as const;
 type Drawn = keyof typeof KIND;
+/** Grass, as blades or as cards of them: lit the same. */
+const isGrass = (kind: number) => kind === KIND.grass || kind === KIND.card;
 /**
  * How much of the ground at one's feet its strewn shapes cover (`nearGround`'s three sizes, one over another, three in four drawn): its grass under
  * them is reckoned by it, so that the grass and its blades together are the far land's meadow on the whole (docs/land-up-close-plan/10 R1; the
@@ -286,13 +289,16 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
   vec3 gdy = dFdy(v_at);
   if (u_groundOn > 0.5 && px < ${GROUND_PX.toFixed(2)}) {
     float gNear = off < u_nearGround.y ? 1.0 - smoothstep(u_nearGround.x, u_nearGround.y, off) : 0.0;
-    float gSnow = 1.0 - (1.0 - cw0_) * (1.0 - snowNow_) * (1.0 - lines_.y);
-    float gRock = (1.0 - (1.0 - cw1_) * (1.0 - lines_.x)) * (1.0 - gSnow);
+    // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the
+    // snow. The snow's first, as it was, a plateau of bare rock had the snow's texture, 2026-12-12.)
+    float gSnow = mix((1.0 - (1.0 - cw0_) * (1.0 - snowNow_)) * (1.0 - lines_.x), 1.0, lines_.y);
+    float gRock = mix(cw1_ * (1.0 - cw0_) * (1.0 - snowNow_), 1.0, lines_.x) * (1.0 - lines_.y);
     float gOpen = max(0.0, 1.0 - gSnow - gRock);
     float gCanopy = (1.0 - gNear) * woods_g * gOpen;
     float gGround = gOpen - gCanopy;
     float gSand = soil_ > 0.001 ? clamp(cw9_ / soil_, 0.0, 1.0) : 0.0;
-    float gGrass = mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear);
+    // (No grass's on a desert, as none grows there: its near ground's had ignored it, and a desert was blotched like a meadow, 2026-12-12.)
+    float gGrass = mix(1.0 - soil_, grown_g * (1.0 - under_g), gNear) * (1.0 - cw${COVERS.indexOf('desert')}_);
     float gLitter = gNear * under_g;
     float gBare = max(0.0, 1.0 - gGrass - gLitter);
     float gSteep = smoothstep(0.25, 0.45, 1.0 - mesh.y);
@@ -326,9 +332,9 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
  * once a pixel, its inputs from G (`fromG`), its slopes' normal and its footprint G's, nothing near (from 3 km up), no grid.
  */
 const fs = (kind: number, cover = 0, once = false) => `${HEAD}
-const int v_kind = ${kind};
+${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : kind};
 ${once ? '' : 'in vec3 v_at;\nin vec3 v_out;\nin vec3 v_color;'}
-${kind === KIND.thing || kind === KIND.grass ? 'in float v_thin;' : 'const float v_thin = 0.0;'}
+${kind === KIND.card ? `${CARD_PIXEL_GLSL}\nfloat v_thin;` : kind === KIND.grass ? `in float v_thin;\n${FADED_GLSL}` : kind === KIND.thing ? 'in float v_thin;' : 'const float v_thin = 0.0;'}${isGrass(kind) ? '\n// The ground under a blade: what it is lit by, as its ground (turf.ts bladeVs).\nin vec3 v_ground;' : ''}
 ${kind === KIND.person ? 'in vec4 v_paint;\nin vec2 v_look;' : 'const vec4 v_paint = vec4(0.0);\nconst vec2 v_look = vec2(0.0);'}
 ${kind === KIND.far && once ? `uniform float u_tintLevels;\nuniform float u_gridShown;\nuniform float u_finer;\n// (Its slopes worked out in G: every piece has them.)\nconst ivec4 v_slots = ivec4(0);\nuniform mat3 u_origin;\n${G_INPUTS_GLSL}` : kind === KIND.far ? "in vec3 v_rel;\n// Its piece's depth and how far turned into its parent (terrainGlsl.ts; -1: the old ring mesh), tinted by them or not (the debug view).\nin float v_depth;\nuniform float u_tintLevels;\nuniform float u_gridShown;\n// Whether the relief finer than its pieces lights it pixel by pixel (Graphics, detail.ts relief).\nuniform float u_finer;\n// Its slopes' places and frame (terrainGlsl.ts TERRAIN_VS; the old ring mesh: none), the slopes' atlas.\nflat in ivec4 v_slots;\nin vec3 v_abk;\nflat in vec3 v_along;\n" + SLOPES_AT_GLSL + "\n// Where its own relief is read, from the eye's point (relief.ts: u_cell and u_in the eye's; the old ring mesh: the point itself, none set).\nin vec3 v_q;\nin vec3 v_way;\n// The chart's axes at its origin (globe.ts origin).\nuniform mat3 u_origin;" : 'in vec4 v_air;\nin vec4 v_shine;'}
 ${once ? '// (Nothing near from 3 km up: no sun map read, glsl.ts OPEN_GLSL.)\nuniform float u_shaded;\nfloat openAt(vec3 at, vec3 n) { return 1.0; }' : OPEN_GLSL}
@@ -609,8 +615,8 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
 }
 ${once ? FROM_G_GLSL : ''}
 void main() {
-${once ? '  fromG();\n' : ''}  vec3 n = normalize(v_out);
-  vec3 c = v_color;
+${once ? '  fromG();\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
+  vec3 c = v_color${kind === KIND.card ? ` * mix(${CARD_TONE.toFixed(2)}, ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : ''};
   float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
@@ -640,7 +646,11 @@ ${kind === KIND.ground || kind === KIND.far ? `  // (The ground: its fine colour
     sky *= 1.0 - 0.28 * wood;
   }` : ''}
 ${kind === KIND.far && !once ? GROUND_LAY : ''}
-${kind === KIND.grass ? '  sky = 0.84 + 0.2 * v_thin;' : ''}
+${isGrass(kind) ? `  // (Lit as the ground it stands on, docs/land-up-close-plan/10 R2: the far land's bands by its ground's lie, the blade's own turn softly over them;
+  // a little darker at its foot, lighter at its tip, on the whole as its ground.)
+  float big_ = dot(normalize(v_ground), u_sunTo);
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.015) + 0.3 * tone(big_ - 0.5, 0.015) + ${(SOFT / 2).toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
+  sky = 0.9 + 0.2 * v_thin;` : ''}
   // What stands in the way of the light.
   float open_ = ${kind === KIND.far ? 'ground_ > 0.0 ? mix(1.0, openAt(v_at, n), ground_) : 1.0' : 'openAt(v_at, n)'};
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
@@ -652,7 +662,7 @@ ${kind === KIND.grass ? '  sky = 0.84 + 0.2 * v_thin;' : ''}
   // (The sunlit ground lights what is turned to it.)
   // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
   // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  light += u_direct * ${kind === KIND.far ? 'c' : 'u_grass'} * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  light += u_direct * ${kind === KIND.far || isGrass(kind) ? 'c' : 'u_grass'} * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
   vec3 own_ = c;
 ${kind === KIND.far ? '  if (u_albedo > 0.5) {\n    o = vec4(own_, 1.0);\n    return;\n  }' : ''}
   if (v_kind == 3) c = stone(v_at, u_eyeAt, c, n, open_, 1.0);
@@ -698,7 +708,7 @@ ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
   }` : ''}
 ${kind === KIND.far ? '  if (u_tintLevels > 0.0 && v_depth >= 0.0) c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0), 0.5);' : ''}
 ${kind === KIND.far && !once ? GRID_GLSL : ''}
-  o = vec4(c, 1.0);
+  o = vec4(c, ${kind === KIND.card ? 'faded(pic_.a)' : kind === KIND.grass ? 'faded(1.0)' : '1.0'});
 }`;
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
@@ -903,6 +913,10 @@ export class TrialRenderer {
   private ends = new Map<Many, { from: readonly Held[]; ends: Partial<Record<Kind, number[]>> }>();
   private scratch = new Float32Array(1 << 16);
   private turf: Turf;
+  /** What works out every tuft of the grass (turf.ts TUFT_VS), its blades and cards drawn after by `main.grass` and `main.card`; the cards' depth alone; what the tufts are worked out from. */
+  private tufts: Made;
+  private cardDepth: Made;
+  private tuftsFrom = new Float32Array(2 * N_COVERS * TONES_EACH * 3 + 5);
   /** The near shadows and the far ones, kept until something of them changes; whoever walks. */
   private shadow: Shadow & { key: readonly number[]; see: number[] };
   private shadow2: Shadow & { key: readonly number[]; see: number[] };
@@ -946,8 +960,8 @@ export class TrialRenderer {
   get loading(): number {
     return this.load.total ? this.load.done / this.load.total : 1;
   }
-  private lazy(vertex: string, fragment: string): Made {
-    const ref = requestProgram(this.gl, vertex, fragment);
+  private lazy(vertex: string, fragment: string, feedback: readonly string[] | null = null): Made {
+    const ref = requestProgram(this.gl, vertex, fragment, undefined, feedback);
     const made: Made = { p: null as unknown as WebGLProgram, u: {} };
     const weight = vertex.length + fragment.length;
     this.load.total += weight;
@@ -1041,11 +1055,13 @@ export class TrialRenderer {
       stone: [vs(KIND.stone), fs(KIND.stone)],
       far: [terrain ? TERRAIN_VS(HEAD, true) : farVs, fs(KIND.far)],
       farTree: [vs(KIND.farTree), FS_FAR_TREE],
-      grass: [`${HEAD}${grassVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.grass)],
+      grass: [`${HEAD}${bladeVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.grass)],
+      card: [`${HEAD}${cardVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.card)],
     };
     // (All asked for without waiting: lib/glProgram.ts, the browser compiling them aside, or Firefox in waves; nothing drawn till they are ready.)
     this.main = Object.fromEntries(Object.entries(sources).map(([k, [v, f]]) => [k, this.lazy(v, f)])) as typeof this.main;
-    this.depth = Object.fromEntries(Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true), grass: `${HEAD}${grassVs(null)}` }).map(([k, v]) => [k, this.lazy(v, FS_DEPTH)])) as typeof this.depth;
+    this.depth = Object.fromEntries(Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true), grass: `${HEAD}${bladeVs(null)}` }).map(([k, v]) => [k, this.lazy(v, FS_DEPTH)])) as typeof this.depth;
+    this.cardDepth = this.lazy(`${HEAD}${cardVs(null)}`, CARD_DEPTH_FS);
     if (terrain) this.terrainDepth = this.lazy(TERRAIN_VS(HEAD), FS_DEPTH);
     if (terrain && landTrials) for (const trial of [1, 2, 3, 4, 5, 6, 7, 8, 9]) this.trials.push(this.lazy(TERRAIN_VS(HEAD, true, trial === 1 || trial === 2), trial === 4 ? FS_PLAIN : fs(KIND.far, trial)));
     else this.ground = this.lazy(vs(KIND.ground), fs(KIND.ground));
@@ -1062,6 +1078,7 @@ export class TrialRenderer {
       this.casts2[kind] = this.again(this.rough[kind]!);
     }
     this.turf = new Turf(gl);
+    this.tufts = this.lazy(`${HEAD}${TUFT_VS}`, `${HEAD}void main() {}`, TUFT_FEEDBACK);
     this.farTrees = [6, 4].map((sides) => this.solid(farTree(sides), 9));
     this.far = { land: null, solid: this.solid(new Float32Array(6), 6, farTriangles()), at: null, span: [FROM, TO], version: 0, stale: false };
     gl.bindVertexArray(this.far.solid.vao);
@@ -1421,6 +1438,7 @@ export class TrialRenderer {
     this.forest.draw(see, [eye.x, eye.y, eye.z], shown.map((p) => p.key), []);
     this.use(this.main.grass, see);
     this.turf.draw(within, beyond);
+    this.turf.far.draw({ u: this.use(this.main.card, see) }, within, beyond);
     if (!this.ground) return;
     this.use(this.ground, see);
     for (const { ground } of shown) {
@@ -1807,7 +1825,7 @@ export class TrialRenderer {
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
-    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, ...this.gate.all, ...this.forest.all]) {
+    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
@@ -1854,6 +1872,7 @@ export class TrialRenderer {
       if (u.u_unrolled) gl.uniform2f(u.u_unrolled, ...origin.unrolled);
       if (u.u_landMap) gl.uniform1i(u.u_landMap, LAND_UNIT);
       if (u.u_ground && this.painted) this.painted.bind(u);
+      if (u.u_cards) gl.uniform1i(u.u_cards, CARD_UNIT);
       if (u.u_landDepth) gl.uniform1i(u.u_landDepth, LAND_DEPTH_UNIT);
       if (u.u_landShaded) gl.uniform1f(u.u_landShaded, this.landSee ? 1 : 0);
       if (u.u_landSee && this.landSee) gl.uniformMatrix4fv(u.u_landSee, false, this.landSee);
@@ -1869,7 +1888,15 @@ export class TrialRenderer {
     this.bare = bare;
     const planes = planesOf(see);
     this.turf.unrolled = origin.unrolled;
-    if (!bare) this.turf.prepare(eye, planes, detail.grass);
+    if (!bare) {
+      this.turf.prepare(eye, planes, detail.grass);
+      // (Every tuft's numbers, once: before anything draws its blades, the shadows' maps too.)
+      // (What the cards' are kept till it changes: the season's tones and how much colder it is, the wind's way, whether the ground's textures are painted.)
+      const from = this.tuftsFrom;
+      from.set(this.tones);
+      from.set([seasonDrop() / 20, v.wind[0], v.wind[1], this.painted?.means ? 1 : 0, SEED % 997], this.tones.length);
+      if (this.tufts.p) this.turf.work(this.tufts, from);
+    }
     // (What is so far ahead is farther off at the window's sides.)
     const corner = Math.hypot(1, wx, 2 * wy);
     if (v.close) {
@@ -1960,6 +1987,7 @@ export class TrialRenderer {
       if (!grass) return;
       this.use(this.depth.grass, one);
       this.turf.draw(reach);
+      this.turf.far.draw({ u: this.use(this.cardDepth, one) }, reach);
     };
     if (origin.atGate) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
     // What shines spreads, hidden by what stands before it.

@@ -2,9 +2,10 @@
 // they are laid, and the unit they are read on.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FADES, GROUND_GLSL, GROUND_PX, GROUND_UNIT, LAYERS, MATERIALS, PAINT_FS, PAINT_SIDE, REPEATS, SHOWN, VARIANTS } from '../src/tuner/camera/groundPaint.ts';
+import { FADES, GROUND_GLSL, GROUND_PX, GROUND_UNIT, LAYERS, MATERIALS, PAINT_FS, PAINT_SIDE, REPEATS, SHOWN, variantAt, VARIANTS } from '../src/tuner/camera/groundPaint.ts';
 
-const source = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8');
+// (Its line ends as they are written, though a checkout on Windows ends them in two characters.)
+const source = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 describe("the ground's textures", () => {
   it('hold every material in its variants, in one array a card can have', () => {
@@ -44,11 +45,40 @@ describe("the ground's textures", () => {
   it('never repeat: each size laid in hexagons, each its own part of the texture, ripples shifted along their crests alone', () => {
     expect(GROUND_GLSL).toContain('vec2 gPart(ivec2 corner, int s, int m)');
     // (A ripple's phase over the layer, as PAINT_FS paints it: snow's uv.y × k + uv.x, sand's uv.y × k + 2 uv.x; a shift (1, -a / k) leaves it.)
-    expect(PAINT_FS).toContain('sin(6.283 * (uv.y * float(14 + 4 * u_variant) + 1.6 * w + uv.x))');
-    expect(PAINT_FS).toContain('fract(uv.y * float(18 + 6 * u_variant) + 1.4 * w + uv.x * 2.0)');
-    expect(GROUND_GLSL).toContain('r.x * vec2(1.0, -1.0 / float(14 + 4 * (s & 1)))');
-    expect(GROUND_GLSL).toContain('r.x * vec2(1.0, -2.0 / float(18 + 6 * (s & 1)))');
-    for (const [a, k] of [[1, 14], [1, 18], [2, 18], [2, 24]] as const) expect(a * 1 + k * (-a / k)).toBeCloseTo(0, 12);
+    expect(PAINT_FS).toContain('sin(6.283 * (uv.y * 14.0 + 1.6 * w + uv.x))');
+    expect(PAINT_FS).toContain('fract(uv.y * 18.0 + 1.4 * w + uv.x * 2.0)');
+    expect(GROUND_GLSL).toContain('r.x * vec2(1.0, -1.0 / 14.0)');
+    expect(GROUND_GLSL).toContain('r.x * vec2(1.0, -2.0 / 18.0)');
+    for (const [a, k] of [[1, 14], [2, 18]] as const) expect(a * 1 + k * (-a / k)).toBeCloseTo(0, 12);
+  });
+
+  it('have ripples a hand apart alone, at the smallest size: metres apart, they showed from afar as a weave', () => {
+    const [snow, sand] = [MATERIALS.indexOf('snow'), MATERIALS.indexOf('sand')];
+    for (const [m] of MATERIALS.entries()) expect(REPEATS.map((_, s) => variantAt(m, s)), MATERIALS[m]).toEqual(m === snow || m === sand ? [0, 1, 1] : [0, 1, 0]);
+    expect(GROUND_GLSL).toContain(`(m == ${snow} || m == ${sand} ? min(s, 1) : s & 1)`);
+    // (Painted in the first variant alone, and no farther apart than a hand there.)
+    expect(PAINT_FS).toMatch(/float ripple = u_variant > 0 \? fbm\([^;]+sin\(/);
+    expect(PAINT_FS).toMatch(/float ripple = u_variant > 0 \? fbm\([^;]+x < 0\.7/);
+    expect(REPEATS[0] / 14).toBeLessThan(0.15);
+  });
+
+  it("are shared out as the land's colours are laid, farLand's order (its rock line over the season's snow)", () => {
+    const trial = source('glTrial.ts');
+    const far = trial.slice(trial.indexOf('vec3 farLand('));
+    const order = ['c = mix(c, stone, cw1_);', 'c = mix(c, u_snow, cw0_);', 'c = mix(c, u_snow * 0.97, snowNow_', 'c = mix(c, stone, lines_.x);', 'mix(c, u_snow, lines_.y);'].map((l) => far.indexOf(l));
+    expect(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1]!))).toBe(true);
+    const shares = (cover: { ice: number; rock: number; now: number; bare: number; snowy: number }) => {
+      const { ice, rock, now, bare, snowy } = cover;
+      // (GROUND_LAY's two lines, and the colours' mixes in turn.)
+      const snow = (1 - (1 - ice) * (1 - now)) * (1 - bare) * (1 - snowy) + snowy;
+      const stone = (rock * (1 - ice) * (1 - now) * (1 - bare) + bare) * (1 - snowy);
+      let [s, r] = [0, rock];
+      for (const [k, to] of [[ice, 's'], [now, 's'], [bare, 'r'], [snowy, 's']] as const) [s, r] = [s * (1 - k) + (to === 's' ? k : 0), r * (1 - k) + (to === 'r' ? k : 0)];
+      return [snow - s, stone - r];
+    };
+    for (let k = 0; k < 200; k++) for (const d of shares({ ice: (k % 3) / 2, rock: (k % 5) / 4, now: (k % 7) / 6, bare: (k % 4) / 3, snowy: (k % 11) / 10 })) expect(d).toBeCloseTo(0, 12);
+    expect(trial).toContain('float gSnow = mix((1.0 - (1.0 - cw0_) * (1.0 - snowNow_)) * (1.0 - lines_.x), 1.0, lines_.y);');
+    expect(trial).toContain('float gRock = mix(cw1_ * (1.0 - cw0_) * (1.0 - snowNow_), 1.0, lines_.x) * (1.0 - lines_.y);');
   });
 
   it("are laid on the planet terrain alone, by its materials' shares in their order", () => {

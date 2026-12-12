@@ -161,6 +161,11 @@ export const SLOPES = 2 * GRID + 1;
  * (glTrial.ts finerGlsl): its pieces coarser than this hold no form finer.
  */
 export const BIG_FORMS = 70;
+/**
+ * How much of a piece's spacing its noises are faded by (globeGlsl.ts lost: from 0.22 of a noise's size to 0.8): each kept whole down to some two
+ * spacings, gone by about a half; a pixel's own fading (1) began at four and a half.
+ */
+export const GEOMETRY = 0.44;
 
 /**
  * The frame a patch's slopes are kept in at a way d (unit): its grid's way along laid on the ground there, and across it (d × that); its parent's

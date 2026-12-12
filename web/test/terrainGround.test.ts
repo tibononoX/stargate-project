@@ -52,10 +52,10 @@ describe('the ground at one’s feet', () => {
     expect(Math.abs(groundAt(0, 0))).toBeLessThan(0.01);
   });
 
-  it('stands the grass on it exactly: a patch read as turf.ts grassVs reads it is the ground, the finest grid’s or the old one’s', { timeout: 60_000 }, () => {
+  it('stands the grass on it exactly: a patch read as turf.ts TUFT_VS reads it is the ground, the finest grid’s or the old one’s', { timeout: 60_000 }, () => {
     planet();
     const B = GROUND_BLOCK;
-    /** grassVs's reading of a patch (4 m) at a place in it. */
+    /** TUFT_VS's reading of a patch (4 m) at a place in it. */
     const read = (p: Float32Array, rx: number, rz: number) => {
       // (As the shader: its matrix's columns are a_toGrid.xy and .zw; the grid's place is a_g0.xy, its corners from a_g0.z on.)
       const [gx, gy] = [p[8]! + p[4]! * rx + p[6]! * rz, p[9]! + p[5]! * rx + p[7]! * rz];

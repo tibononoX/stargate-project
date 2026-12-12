@@ -10,18 +10,13 @@ import { FACE, LEVELS, TILE, TILE_SIDE } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
-import { BIG_FORMS, BORDER, EXACT_AT, SIDE, SLOPES } from './terrain.ts';
+import { BIG_FORMS, BORDER, EXACT_AT, GEOMETRY, SIDE, SLOPES } from './terrain.ts';
 import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
 import { LOOK_GLSL } from './look.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
-/**
- * How much of a piece's spacing its noises are faded by (globeGlsl.ts lost: from 0.22 of a noise's size to 0.8): each kept whole down to some two
- * spacings, gone by about a half; a pixel's own fading (1) began at four and a half.
- */
-export const GEOMETRY = 0.44;
 /** Round the gate, so many of a piece's spacings at the gate's own ground, then back to its land (landAt). */
 export const GATE_ON = [1.5, 3] as const;
 /** The atlas: so many patches a row and a column (each SIDE by SIDE heights). */

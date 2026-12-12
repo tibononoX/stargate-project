@@ -160,7 +160,9 @@ web/ (continued)
                       (a place neared from 8 km to 25 m, its colour at each step, bench-results/land/approach-*); test/landNear.test.ts; the shade's light from
                       the real sky (tuner/camera/light.ts `shadedBy`, glSky360.ts `skyLight` from the eye's meter; test/cameraRig.test.ts); phase 2:
                       groundPaint.ts (the ground's textures: 8 materials painted in code by the card from the world's seed, a texture array on unit 13;
-                      GROUND_GLSL their reading, in hexagons each its own part of them, never repeated; glTrial.ts GROUND_LAY their laying; test/groundPaint.test.ts)
+                      GROUND_GLSL their reading, in hexagons each its own part of them, never repeated; glTrial.ts GROUND_LAY their laying; test/groundPaint.test.ts);
+                      the grass (part 11): turf.ts (blades to 32 m; TUFT_VS a tuft's numbers worked out once into a buffer, near and far), grassCards.ts (past them, painted
+                      tufts on cards in rings to 1 km, texture unit 22; test/grassCards.test.ts), land.ts coversAt and packCovers (what grows, its borders), bigSlope
                       src/tuner/ground/ (the ground's textures as painted and as laid, web/ground.html, /tools/ground on the hub: GroundViewer.tsx, groundMain.tsx)
                       src/tuner/system/ (the star system viewer, web/system.html, /tools/system on the hub, the owner's requests, 2026-12-09; docs/PLANET_VIEWER_PLAN.md):
                       a seed's star system alone, the game's StarMap filling the page, the gate's world's card opening it in the 3D planet viewer (StarMap `onCard`);
