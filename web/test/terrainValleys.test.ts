@@ -2,7 +2,7 @@
 // mouths after an ice age, valleys and their tributaries cut in the finer levels, ridges between them.
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CHANNELS, faceWay, globeSteps, levelSize, mapAt, TILE, TILE_SIDE, tileOf } from '../src/tuner/camera/globeMap.ts';
+import { CHANNELS, faceWay, globeSteps, levelSize, mapAt, neighboursOf, TILE, TILE_SIDE, tileOf } from '../src/tuner/camera/globeMap.ts';
 import { CANYONS } from '../src/tuner/camera/marks.ts';
 import { FJORD, floorOf, ksOf, reliefOf, sideOf, sidesFor, widthOf } from '../src/tuner/camera/valleys.ts';
 
@@ -76,9 +76,10 @@ describe("rivers' valleys", () => {
   it('cuts its valleys into its finer levels, the same on both sides of a tile’s edge, its mean that of its first level', () => {
     const { map, plan, steps } = made(ICY);
     const size = map.size;
-    // A high range whose river cuts deep.
+    // A high range whose river cuts deep, land all round it (by a trench, a coast that wanders some km takes its mean kilometres down).
+    const near = neighboursOf(size);
     const c0 = Array.from({ length: map.cells.length / CHANNELS }, (_, c) => c)
-      .filter((c) => map.cells[c * CHANNELS + 3]! > 0.8 && !Number.isNaN(steps.valleys.bed[c]!))
+      .filter((c) => map.cells[c * CHANNELS + 3]! > 0.8 && !Number.isNaN(steps.valleys.bed[c]!) && near.subarray(c * 8, c * 8 + 8).every((b) => b < 0 || map.cells[b * CHANNELS]! > 0))
       .sort((a, b) => map.cells[b * CHANNELS]! - steps.valleys.bed[b]! - (map.cells[a * CHANNELS]! - steps.valleys.bed[a]!))[0]!;
     const [f, j0, i0] = [Math.floor(c0 / size / size), Math.floor(c0 / size) % size, c0 % size];
     const level = 3;

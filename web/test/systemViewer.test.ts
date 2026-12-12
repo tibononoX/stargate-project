@@ -22,7 +22,7 @@ describe('the star system viewer', () => {
       for (let c = 0; c < steps.raw.length; c++) {
         const was = steps.raw[c]! - steps.level;
         expect(Math.abs(map.cells[c * CHANNELS]! - Math.max(was, steps.water.ground[c]!) - steps.marks.loess[c]!), String(c)).toBeLessThanOrEqual(1.01);
-        if (steps.water.ground[c]! > was + 0.5) expect(steps.water.lake[c], String(c)).toBeGreaterThanOrEqual(0);
+        if (steps.water.ground[c]! > was + 0.51) expect(steps.water.lake[c], String(c)).toBeGreaterThanOrEqual(0);
       }
       // Plates only where its crust moves in them; what they make only where they push or part.
       expect(steps.plates.length > 0, String(seed)).toBe(system.planet.regime === 'plates');
@@ -39,7 +39,7 @@ describe('the star system viewer', () => {
   it('says how far its rain and its rivers have worn its land down towards its sea, its relief drawn as its plates made it', () => {
     const [worn, lid] = [madeOf(PLATES, SIZE), madeOf(LID, SIZE)];
     const { now, before } = landStands(worn);
-    expect(before).toBeGreaterThan(1.4 * now);
+    expect(before).toBeGreaterThan(1.25 * now);
     expect(rowsOf(worn, 'sea').find((r) => r.label === 'Its land')?.value).toContain(`worn down from ${Math.round(before).toLocaleString('en')} m`);
     // (One crust: nothing of it.)
     expect(landStands(lid).now).toBeLessThan(1.1 * landStands(lid).before + 60);

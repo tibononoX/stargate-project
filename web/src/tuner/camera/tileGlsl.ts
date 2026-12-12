@@ -9,11 +9,12 @@
 // took 7.4 s): Windows' compiler pastes every function in wherever it is called and copies out every loop it can count, so each big one is called from
 // one place only, in a loop it cannot count (to N + u_zero): the land's noises all in one loop (NOISES), the fans and the mouths in one (two turns
 // of main's), a mouth's ragged edge one noise chosen by its kind.
-import { BENCHES_SHOWN, CHANNELS, LOW_COAST, STANDS, TILE, TURN_MATRICES } from './globeMap.ts';
+import { EDGES, PLAINS, STRAYS } from './coasts.ts';
+import { BENCHES_SHOWN, CHANNELS, CRUST, JUNCTION, LOW_COAST, STANDS, TILE, TURN_MATRICES } from './globeMap.ts';
 import { DOMES, FLOODS, GULLIES, SCABS, TERRACES } from './marks.ts';
 import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, MEANDERING, PLAIN, SHELF } from './shapes.ts';
 import { LAID_TEXELS, PIECE_TEXELS, RECTS, RIVER_LEVELS, VOLCANO_TEXELS } from './tileLists.ts';
-import { SHORE_BANK, SWAY } from './valleys.ts';
+import { SHORE_BANK, SHORE_RISE, SWAY } from './valleys.ts';
 
 /** The lists' texture is so many texels wide. */
 export const LIST_WIDE = 1024;
@@ -52,15 +53,17 @@ uniform float u_step;
 uniform float u_faceSide;
 // How many sizes finer each noise goes (globeMap.ts Finer: warp, crust, interior, floor, worn, swell, rough, rift).
 uniform int u_finer[8];
-// Its land (geology.ts GlobeLand): its peaks, its abyss (m), how fast its air cools (deg C a km), its salt.
+// Its land (geology.ts GlobeLand): its peaks (m), how fast its air cools (deg C a km), its salt, and what its own land noises add to theirs (globeMap.ts ownSalt).
 uniform float u_peak;
-uniform float u_abyss;
 uniform float u_lapse;
 uniform int u_saltN;
-// Its sea's level in its raw height (m); its tropics' edge (degrees); its last jet (degrees, under 0: none), its spin's sign.
+uniform int u_own;
+// The sea its land was worn down to, in its raw height (m); its tropics' edge (degrees); its last jet (degrees, under 0: none), its spin's sign.
 uniform float u_level;
-// How high its continents' insides would stand over that sea, had nothing worn them down (m; globeMap.ts STANDS).
-uniform float u_inside;
+// Its sea against its land (globeMap.ts Standing): how high its continents' insides would stand over that sea, had nothing worn them down, m; how much higher its sea
+// stands now, how much lower, m; how deep its floors are over what its plates' own would be. And how much wider its continents have spread (SPREAD).
+uniform vec4 u_standing;
+uniform float u_spread;
 uniform float u_tropics;
 uniform float u_lastJet;
 uniform float u_spin;
@@ -91,6 +94,9 @@ uniform sampler2DArray u_planeC;
 // scablands (how much), how high its continents' insides stand (m).
 uniform sampler2DArray u_planeD;
 uniform sampler2DArray u_planeE;
+// Its coasts and its sea's floor (globeMap.ts shelvesOf): how far down its crust's edge it is filled, its shelf's brink (m), how much steeper its front; its ocean floor's depth for its
+// age (m).
+uniform sampler2DArray u_planeF;
 // Its warmest season at its sea by latitude, °C, every tenth of a degree from the south pole (globeMap.ts MapPlan summers).
 uniform sampler2D u_summers;
 uniform sampler2D u_lists;
@@ -226,7 +232,6 @@ vec4 plane(sampler2DArray tex, vec3 d) {
 }
 vec4 listed(int at) { return texelFetch(u_lists, ivec2(at % ${LIST_WIDE}, at / ${LIST_WIDE}), 0); }
 
-// Which plate a place is on and the next one; how far each is (globeMap.ts nearest).
 // The noises of a place's land, each worked out once, in one loop (main): its plates' edges' three, its crust, its continents' insides, its ocean
 // floors, its old ranges, its rifts' basins; with one crust, its swells and its rough land. Each: from a radius over so much, so many sizes, its
 // salt, which of the finer counts (u_finer) it goes on by.
@@ -235,67 +240,101 @@ const vec4 NOISES[NOISE_COUNT] = vec4[NOISE_COUNT](
   vec4(2.2, 3.0, 41.0, 0.0), vec4(2.2, 3.0, 42.0, 0.0), vec4(2.2, 3.0, 43.0, 0.0), vec4(2.4, 5.0, 51.0, 1.0), vec4(4.0, 3.0, 52.0, 2.0),
   vec4(6.0, 2.0, 53.0, 3.0), vec4(5.5, 2.0, 54.0, 4.0), vec4(12.0, 2.0, 55.0, 7.0), vec4(1.6, 5.0, 0.0, 5.0), vec4(5.0, 3.0, 31.0, 6.0)
 );
-void nearest(vec3 d, float N[NOISE_COUNT], out int first, out int second, out float nearOff, out float nextOff) {
+// Which plates are round a place (globeMap.ts roundOf): the one it is on, the next two, the nearest of the other kind (-1: none); how far off each is.
+void roundOf(vec3 d, float N[NOISE_COUNT], out ivec4 who, inout vec4 off) {
   vec3 w = unit(d + 0.3 * (vec3(N[0], N[1], N[2]) - 0.5));
-  first = 0;
-  second = 0;
-  nearOff = BIG;
-  nextOff = BIG;
+  who = ivec4(0, 0, 0, -1);
+  off = vec4(BIG);
+  ivec2 kinds = ivec2(-1);
+  vec2 kindsOff = vec2(BIG);
   for (int k = 0; k < u_plates; k++) {
-    float off = angle(w, u_plateAt[k].xyz) - u_plateAt[k].w;
-    if (off < nearOff) {
-      second = first;
-      nextOff = nearOff;
-      first = k;
-      nearOff = off;
-    } else if (off < nextOff) {
-      second = k;
-      nextOff = off;
+    float o = angle(w, u_plateAt[k].xyz) - u_plateAt[k].w;
+    if (o < off.x) {
+      who.xyz = ivec3(k, who.x, who.y);
+      off.xyz = vec3(o, off.x, off.y);
+    } else if (o < off.y) {
+      who.yz = ivec2(k, who.y);
+      off.yz = vec2(o, off.y);
+    } else if (o < off.z) {
+      who.z = k;
+      off.z = o;
+    }
+    int kind = u_plateSpin[k].w > 0.5 ? 0 : 1;
+    if (o < kindsOff[kind]) {
+      kinds[kind] = k;
+      kindsOff[kind] = o;
     }
   }
+  int other = u_plateSpin[who.x].w > 0.5 ? 1 : 0;
+  who.w = kinds[other];
+  off.w = kindsOff[other];
 }
-// A place's land before its sea and its volcanoes: its height (m), how mountainous (globeMap.ts shapeAt).
-void landAt(vec3 d, float N[NOISE_COUNT], int first, int second, float edge, out float raw, out float mount) {
+// How two plates move against each other at a place of the first: over 0 together, under it apart (globeMap.ts pushOf).
+float pushOf(int mine, int other, vec3 d) {
+  vec3 toward = u_plateAt[other].xyz - u_plateAt[mine].xyz;
+  vec3 across = unit(toward - d * dot(d, toward));
+  return clamp(-dot(cross(u_plateSpin[other].xyz, d) - cross(u_plateSpin[mine].xyz, d), across), -1.5, 1.5);
+}
+// How a continent's crust thins out towards an ocean's plate, and a trench (coasts.ts thinned, trench).
+float thinned(float into, float push, float grain) {
+  float parts = smooth_(0.05, 0.35, -push);
+  float dives = smooth_(0.05, 0.35, push);
+  float wide = ${f(EDGES.parts)} * parts + ${f(EDGES.slides)} * (1.0 - parts - dives) + ${f(EDGES.dives)} * dives;
+  float middle = ${f(EDGES.ridge)} * parts + ${f(EDGES.trench)} * dives;
+  return smooth_(middle - wide, middle + wide, into + ${f(STRAYS)} * grain * (1.0 - dives));
+}
+float trench(float over) { return bell(over, over > 0.0 ? 60.0 : 45.0); }
+float brings(int plate, float grain) { return smooth_(0.3, 0.7, (u_plateSpin[plate].w > 0.5 ? ${f(CRUST.land)} : ${f(CRUST.sea)}) + grain); }
+// A place's land before its sea and its volcanoes: its height (m), how mountainous (globeMap.ts shapeAt); deep: its ocean floor's depth for its age there (m).
+void landAt(vec3 d, float N[NOISE_COUNT], ivec4 who, vec4 off, float deep, out float raw, out float mount) {
   if (u_plates == 0) {
     raw = u_peak * 0.7 * (N[8] - 0.5);
     mount = smooth_(0.55, 0.75, N[9]);
     return;
   }
-  vec3 toward = u_plateAt[second].xyz - u_plateAt[first].xyz;
-  vec3 across = unit(toward - d * dot(d, toward));
-  vec3 a = cross(u_plateSpin[second].xyz, d);
-  vec3 b = cross(u_plateSpin[first].xyz, d);
-  float push = clamp(-dot(a - b, across), -1.5, 1.5);
-  bool mine = u_plateSpin[first].w > 0.5;
-  bool other = u_plateSpin[second].w > 0.5;
-  float crust = (mine ? 0.64 : 0.1) + 1.9 * (N[3] - 0.5);
+  float own = 1.9 * (N[3] - 0.5);
+  float grain = own + u_spread;
+  bool mine = u_plateSpin[who.x].w > 0.5;
+  float crust = (mine ? ${f(CRUST.land)} : ${f(CRUST.sea)}) + grain;
+  if (who.w >= 0) {
+    float into = ((off.w - off.x) / 2.0) * u_radiusKm * (mine ? 1.0 : -1.0);
+    crust = ${f(CRUST.sea)} + ${f(CRUST.land - CRUST.sea)} * thinned(into, pushOf(who.x, who.w, d), own) + grain;
+  }
   float continent = smooth_(0.3, 0.7, crust);
   float interior = 300.0 + 800.0 * (N[4] - 0.5);
-  float floor_ = -(u_abyss - 2000.0) - 2000.0 * smooth_(0.0, 1800.0, push < 0.0 ? edge : 3000.0) - 600.0 * (N[5] - 0.5);
+  float floor_ = -deep - 600.0 * (N[5] - 0.5);
   float h = floor_ + (interior - floor_) * continent;
+  float here = brings(who.x, grain);
+  // What its two nearest edges make there, each as much as it is the nearer.
+  vec2 edges = vec2((off.y - off.x) / 2.0, (off.z - off.x) / 2.0) * u_radiusKm;
+  float nearer = 0.5 + 0.5 * smooth_(0.0, ${f(JUNCTION)}, edges.y - edges.x);
   float up = 0.0;
-  if (push > 0.05) {
-    float m = min(1.0, push);
-    if (continent > 0.5 && other) {
-      bool dives = first > second;
-      up = m * (0.62 * bell(edge, dives ? 150.0 : 320.0) + 0.25 * bell(dives ? edge + 360.0 : edge - 360.0, 520.0));
-      h += u_peak * 0.62 * up;
-    } else if (continent > 0.5) {
-      up = m * wedge(edge, 170.0, 110.0, 300.0);
-      h += u_peak * 0.55 * up;
-    } else if (other) {
-      h -= 3500.0 * m * bell(edge - 50.0, 70.0);
-    } else if (first < second) {
-      up = 0.7 * m * bell(edge - 140.0, 80.0);
-      h += (u_abyss + 900.0) * up * 1.3;
-    } else {
-      h -= 3500.0 * m * bell(edge - 40.0, 60.0);
+  for (int k = 0; k < 2 + u_zero; k++) {
+    int with_ = k == 0 ? who.y : who.z;
+    float edge = k == 0 ? edges.x : edges.y;
+    float part = k == 0 ? nearer : 1.0 - nearer;
+    if (part <= 0.0 || (k == 0 ? off.y : off.z) >= BIG) continue;
+    float push = pushOf(who.x, with_, d);
+    float there = brings(with_, grain);
+    if (push > 0.05) {
+      float m = min(1.0, push);
+      float over = who.x < with_ ? edge : -edge;
+      float both = here * there;
+      float landward = here * (1.0 - there);
+      float seaward = (1.0 - here) * there;
+      float seas = (1.0 - here) * (1.0 - there);
+      float range = m * (0.62 * bell(over, over < 0.0 ? 150.0 : 320.0) + 0.25 * bell(over - 360.0, 520.0));
+      float coast = m * (landward * wedge(edge, 170.0, 110.0, 300.0) + seaward * wedge(-edge, 170.0, 110.0, 300.0));
+      float arc = 0.7 * m * bell(over - 140.0, 80.0);
+      up += part * (both * range + coast + seas * arc);
+      h += part * (u_peak * (0.62 * both * range + 0.55 * coast) + (deep + 900.0) * 1.3 * seas * arc - 3500.0 * m * (landward * trench(edge) + seaward * trench(-edge) + seas * trench(over)));
+    } else if (push < -0.05) {
+      float m = min(1.0, -push);
+      float basins = 0.25 + 0.75 * smooth_(0.35, 0.65, N[7]);
+      float shoulder = bell(edge - 170.0, 110.0);
+      h += part * continent * (-1300.0 * basins * bell(edge, 90.0) + 600.0 * shoulder) * m;
+      up += part * continent * 0.3 * m * shoulder;
     }
-  } else if (push < -0.05) {
-    float m = min(1.0, -push);
-    float basins = 0.25 + 0.75 * smooth_(0.35, 0.65, N[7]);
-    h += (2300.0 * (1.0 - continent) * bell(edge, 420.0) + continent * (-1300.0 * basins * bell(edge, 90.0) + 600.0 * bell(edge - 170.0, 110.0))) * m;
-    up = continent * 0.3 * m * bell(edge - 170.0, 110.0);
   }
   float worn = continent * smooth_(0.82, 0.95, 1.0 - abs(2.0 * N[6] - 1.0)) * 0.35;
   raw = h + u_peak * 0.18 * worn;
@@ -311,6 +350,25 @@ float lowered(float h, float inside, float to) {
   float low = e < 0.0 ? r * h * (1.0 + (1.0 - r) * (1.0 - h / inside)) : to + r * r * e;
   float over = e <= -w ? 0.0 : e >= w ? e : ((e + w) * (e + w)) / (4.0 * w);
   return low + (1.0 - r * r) * over + (inside - to) * smooth_(${f(STANDS.ranges[0])}, ${f(STANDS.ranges[1])}, e);
+}
+// How deep its sea is over its coasts' shelves and past them (coasts.ts drowned); shelf: how far down its crust's edge it is filled, its brink, how much steeper its front.
+float drowned(float deep, vec3 shelf) {
+  float scale = u_standing.w;
+  float sunk = scale * deep;
+  if (deep <= 0.0 || shelf.x < 1.0) return sunk;
+  float edge = min((shelf.y * shelf.x) / (shelf.x + 2.0 * shelf.y), scale * shelf.x);
+  if (deep <= shelf.x) return min(sunk, edge * pow(deep / shelf.x, 2.0 / 3.0));
+  return min(max(sunk, edge), edge + max(1.5 * scale, shelf.z) * (deep - shelf.x));
+}
+// Its coasts' own plains (coasts.ts plainAt).
+float plainAt(float h, float fill) {
+  float p = ${f(PLAINS.high)} * min(1.0, fill / ${f(PLAINS.fill)});
+  return p > 0.0 && h > 0.0 ? (h * (h + ${f(PLAINS.kept)} * p)) / (h + p) : h;
+}
+// A place's height over its sea as it stands now (globeMap.ts standsAt): made as its plates made it, lift its volcanoes' over that, to where its insides stand.
+float standsAt(float made, float lift, float to, vec3 shelf) {
+  float h = (made > 0.0 ? lowered(made, u_standing.x, to) : made) + lift - u_standing.y;
+  return (h < 0.0 ? -drowned(-h, shelf) : plainAt(h, shelf.x)) + u_standing.z;
 }
 
 // A volcano (volcanoes.ts riseOf, roughOf; its kinds in KINDS' order: shield, giant, swell, strato, caldera, patera, seamount).
@@ -568,29 +626,24 @@ void main() {
   vec3 d = unit(faceVec(u_tile.y, 2.0 * ((g.x + 0.5) / u_G) - 1.0, 2.0 * ((g.y + 0.5) / u_G) - 1.0));
   float radiusM = u_radiusKm * 1000.0;
   float box = u_box;
-  int first = 0;
-  int second = 0;
-  float edge = 0.0;
+  ivec4 who = ivec4(0, 0, 0, -1);
+  vec4 off = vec4(BIG);
   float N[NOISE_COUNT];
   for (int q = 0; q < NOISE_COUNT; q++) N[q] = 0.5;
-  for (int q = u_plates > 0 ? 0 : 8; q < (u_plates > 0 ? 8 : NOISE_COUNT) + u_zero; q++) N[q] = fbm(d, NOISES[q].x, int(NOISES[q].y), q == 8 ? u_saltN : int(NOISES[q].z), u_finer[int(NOISES[q].w)]);
-  if (u_plates > 0) {
-    float nearOff;
-    float nextOff;
-    nearest(d, N, first, second, nearOff, nextOff);
-    edge = ((nextOff - nearOff) / 2.0) * u_radiusKm;
-  }
+  for (int q = u_plates > 0 ? 0 : 8; q < (u_plates > 0 ? 8 : NOISE_COUNT) + u_zero; q++) N[q] = fbm(d, NOISES[q].x, int(NOISES[q].y), q == 8 ? u_saltN : u_own + int(NOISES[q].z), u_finer[int(NOISES[q].w)]);
+  if (u_plates > 0) roundOf(d, N, who, off);
+  vec4 F = plane(u_planeF, d);
   float raw;
   float mount;
-  landAt(d, N, first, second, edge, raw, mount);
+  landAt(d, N, who, off, F.w, raw, mount);
   // Its volcanoes stand over all the rest.
   float lift = 0.0;
   float rough = 0.0;
   for (int n = 0; n < u_volcanoes.y; n++) volcano(u_volcanoes.x + n * ${VOLCANO_TEXELS}, d, lift, rough);
   float lat = degrees(asinExact(u_sunward.w > 0.5 ? dot(d, u_sunward.xyz) : d.y));
-  // Worn down towards its sea, then by its glaciers, as the first level is (globeMap.ts lowered; iceCap, worn).
+  // Worn down towards its sea, or its sea's floor filled by what came off it; then worn by its glaciers, as the first level is (globeMap.ts standsAt; iceCap, worn).
   vec4 E = plane(u_planeE, d);
-  float h = lowered(raw - u_level, u_inside, E.w);
+  float h = standsAt(raw - u_level, lift, E.w, F.xyz) - lift;
   if (h > 300.0 && u_ice.y > 0.5) {
     float summer = texelFetch(u_summers, ivec2(clamp(int(floor((lat + 90.0) * 10.0 + 0.5)), 0, 1800), 0), 0).r - u_ice.x;
     float cap = max(0.0, (summer / u_lapse) * 1000.0) + 300.0;
@@ -607,7 +660,7 @@ void main() {
     mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
     h += E.x * (1.0 - (box < ${f(GULLIES.shown)} ? ${f(GULLIES.cut)} * net(noise3(d * (radiusM / ${f(GULLIES.size)}), ${GULLIES.salt}), 0.82, 0.95) : 0.0));
   }
-  h += h > 0.0 ? min((300.0 + 2700.0 * min(1.0, mount)) / 2.0, ${f(SHORE_BANK)} + h) : 0.0;
+  h += h > 0.0 ? min((300.0 + 2700.0 * min(1.0, mount)) / 2.0, min(${f(SHORE_BANK)}, ${f(SHORE_RISE)} * h) + h) : 0.0;
   // Its fans, before its rivers cut through them; then its rivers' valleys; then its mouths (two turns of one loop: the compiler pastes a mouth's
   // whole shape in wherever it is called from).
   float river = 0.0;

@@ -30,10 +30,12 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2056 to 2058 | Salts of the places' hashes: mountains' features (2056), plants' patches and disturbances (2057), dry lands' patterns (2058) (the code's volcanoes took them first: the land up close draws 2090 to 2093 instead) |
 | 2090 to 2099 | The land up close (docs/LAND_UP_CLOSE_PLAN.md, 2026-12-11, the owner's D5): mountains' features: cirques, cones, cornices, avalanche paths (2090); plants' patches, ages and tree islands (2091); dry lands' patterns (2092); the ground's choosing field (2093); 2094 to 2099 kept for it |
 | 2022, 2023 | How high its continents' insides stand over its sea: the plateaus' and lowlands' noise, two sizes of it (2.13) |
-| 2024 to 2029, 2040, 2042 to 2049, 2059 to 2089 | Kept for the rest |
+| 2024 | Where reefs grow on its coasts (2.14) |
+| 2025 to 2029, 2040, 2042 to 2049, 2059 to 2089 | Kept for the rest |
 
 **As the code draws them** (2026-12-10; the table above is the rule, this is what is there): 2001, 2004, 2007, 2012, 2013, 2014, 2020, 2030 and 2041
-as the table says. 2002 also gives the land's noise its salt (its first draw) and each big plate its weight. 2003 each plate's pole and how fast it
+as the table says. 2002 also gives the land's noise its salt (its first draw: since 2026-12-12 each world reads its crust's noises in a place of its own
+by it, globeMap.ts `ownSalt`; before, all read them in the same one, and had the same bays) and each big plate its weight. 2003 each plate's pole and how fast it
 turns, one speed a plate (since 2026-12-10, the owner's word: they came from 2002, between its centres, and each of a pole's three numbers had a speed
 of its own, which turned it off its pole; every world with plates moved). 2006 is drawn once a world (its ranges young or worn), not once a belt
 (section 14). 2005, 2008, 2010 and 2011 are not drawn: their rules are not started (section 14). The places' salts. A number used twice is used by a

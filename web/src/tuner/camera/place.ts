@@ -5,8 +5,8 @@ import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { pastNoon } from './climate.ts';
 import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
-import { FLAT, flatAround, OWN, ownAt, steepAround } from './land.ts';
-import { OWN_AT } from './relief.ts';
+import { FLAT, flatAround, OWN, ownAbout, ownAt, steepAround } from './land.ts';
+import { BY_SEA, bumped, fineOf, OWN_AT, rolled, shored } from './relief.ts';
 
 /** Its own stream of draws (TERRAIN_RULES section 8). */
 export const STREAM = 2030;
@@ -301,13 +301,15 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
     const above = at[0]!;
     const [belts, rugged] = [at[3]! * drawn.ridges, drawn.rugged(above)];
     // Dry as it is drawn there (its map, its rolling land, its own hills at the gate), out of a lake's water.
-    const stands = above + drawn.mid + ownAt(OWN_AT, belts, rugged) > DRY && !(wet[0]! > above);
-    // Its region's slope: its own relief, its map's and its rolling land's.
-    let tilt = drawn.tilt;
+    const relief = ownAt(OWN_AT, belts, rugged, false);
+    const stands = above + shored(above, drawn.mid, relief, ownAbout(belts)) + bumped(above) * fineOf(OWN_AT) > DRY && !(wet[0]! > above);
+    // Its region's slope: its own relief, its map's and its rolling land's (the last two growing with the map's height near its sea's level: relief.ts `BY_SEA`).
+    let tilt = drawn.tilt * rolled(above);
+    const grows = 1 + (above < BY_SEA.rolls ? Math.abs(drawn.mid) / BY_SEA.rolls : 0) + (above < BY_SEA.hills ? Math.abs(relief) / BY_SEA.hills : 0);
     for (const k of [0, 1]) {
       const t = tangent(up, k);
       const there = read([up[0] + t[0] * E, up[1] + t[1] * E, up[2] + t[2] * E], near)[0]!;
-      tilt += Math.abs(there - above) / (E * radiusKm * 1000) / Math.SQRT2;
+      tilt += (grows * Math.abs(there - above)) / (E * radiusKm * 1000) / Math.SQRT2;
     }
     const [flat, steep] = [flatAround(belts, rugged, tilt), steepAround(belts, rugged, tilt)];
     const livable = dangers.length === 0 && survival(env, gravity, at[1]!).length === 0;

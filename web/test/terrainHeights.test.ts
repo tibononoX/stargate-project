@@ -3,8 +3,9 @@
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, faceWay, globeSteps, levelSize, lowered, mapAt, standAt, STANDS, TILE, TILE_SIDE, tileOf, tileSetup, type V3 } from '../src/tuner/camera/globeMap.ts';
+import { PLAINS } from '../src/tuner/camera/coasts.ts';
 import { TILE_FS } from '../src/tuner/camera/tileGlsl.ts';
-import { reliefOf, ridgeOver, SHORE_BANK } from '../src/tuner/camera/valleys.ts';
+import { reliefOf, ridgeOver, SHORE_BANK, SHORE_RISE } from '../src/tuner/camera/valleys.ts';
 
 /** Ways all over a sphere, evenly (a spiral). */
 const ways = (n: number): V3[] =>
@@ -15,12 +16,12 @@ const ways = (n: number): V3[] =>
     return [r * Math.cos(a), z, r * Math.sin(a)];
   });
 const made = new Map<string, ReturnType<typeof globeSteps>>();
-const world = (seed: number, size = 32) => {
-  const id = `${seed}/${size}`;
+const world = (seed: number, size = 32, tuning: Parameters<typeof globeSteps>[5] = {}) => {
+  const id = `${seed}/${size}/${JSON.stringify(tuning)}`;
   if (!made.has(id)) {
     const env = seededPlanet(seed);
     const system = starSystem(env, seed);
-    made.set(id, globeSteps(env, seed, system.planet, system.star.age, size));
+    made.set(id, globeSteps(env, seed, system.planet, system.star.age, size, tuning));
   }
   return made.get(id)!;
 };
@@ -120,19 +121,20 @@ describe('how high the land stands', () => {
     expect(share(2)).toBeLessThan(0.1);
   });
 
-  it('moves no coast, and only its continents: not its sea’s floor, its volcanoes, nor a world of one crust', { timeout: 60_000 }, () => {
+  it('moves no coast where its seas stand as they do on the whole, nor its volcanoes, nor a world of one crust', { timeout: 60_000 }, () => {
     for (const seed of [3000, 471, 78, 261]) {
-      const { steps } = world(seed);
+      // (Its seas' long phases flood its low land or bare its shelves; its sea's floor is its coasts' own: 2.14, terrainCoasts.test.ts.)
+      const { steps } = world(seed, 32, { longSea: 'level' });
       let off = 0;
       for (let c = 0; c < steps.raw.length; c++) {
         const [was, now] = [steps.asMade[c]! - steps.level, steps.raw[c]! - steps.level];
-        // (What was over its sea is still, what was under it as deep.)
+        // (What was over its sea is still.)
         expect(now > 0, `${seed} ${c}`).toBe(was > 0);
-        if (was <= 0) expect(now, `${seed} ${c}`).toBe(was);
+        if (was <= 0) continue;
         expect(steps.worn[c]!, `${seed} ${c}`).toBeGreaterThanOrEqual(0);
         expect(Math.abs(was - steps.worn[c]! - steps.cut[c]! - now), `${seed} ${c}`).toBeLessThan(0.01);
-        // (Its volcanoes as high as they were built, over the land they stand on.)
-        if (steps.rose[c]! > 0 && was > 0) expect(now, `${seed} ${c}`).toBeGreaterThanOrEqual(steps.rose[c]! * (was > steps.rose[c]! ? 1 : 0) - 0.01);
+        // (Its volcanoes as high as they were built, over the land they stand on; by its shores, their feet in its coast's own plain.)
+        if (steps.rose[c]! > 0) expect(now, `${seed} ${c}`).toBeGreaterThanOrEqual(steps.rose[c]! * (was > steps.rose[c]! ? 1 : 0) - PLAINS.high);
         off = Math.max(off, steps.worn[c]!);
       }
       // (261's sea stands high on its continents: hardly anything to wear.)
@@ -149,7 +151,9 @@ describe('how high the land stands', () => {
     expect(ridgeOver(0, 900)).toBe(reliefOf(0) / 2);
     expect(ridgeOver(1, 3000)).toBe(reliefOf(1) / 2);
     expect(ridgeOver(0, 40)).toBe(40 + SHORE_BANK);
-    expect(ridgeOver(0, 0.1)).toBeCloseTo(SHORE_BANK, 0);
+    // (Its bank rises with it from its shore, never a step there: its coasts ran along its cells in teeth, 2026-12-12.)
+    expect(ridgeOver(0, 0.1)).toBeCloseTo(0.1 + 0.1 * SHORE_RISE, 9);
+    for (let h = 0; h < 200; h += 0.1) expect(ridgeOver(0, h + 0.1) - ridgeOver(0, h)).toBeLessThan(0.1 * (1 + SHORE_RISE) + 1e-9);
     for (const under of [0, -5, -900]) expect(ridgeOver(1, under)).toBe(0);
     // On a tile's cells where its first level is 30 to 120 m high: some tens of metres more on the whole, not 150.
     const { map, plan } = world(3000, 96);
@@ -204,10 +208,10 @@ describe('how high the land stands', () => {
   });
 
   it('is the same on the graphics card, by the same numbers', () => {
-    expect(TILE_FS).toContain('float h = lowered(raw - u_level, u_inside, E.w);');
+    expect(TILE_FS).toContain('float h = standsAt(raw - u_level, lift, E.w, F.xyz) - lift;');
     expect(TILE_FS).toContain(`smooth_(${STANDS.ranges[0]}.0, ${STANDS.ranges[1]}.0, e)`);
     expect(TILE_FS).toContain(`float w = ${STANDS.round} * inside;`);
-    expect(TILE_FS).toContain(`${SHORE_BANK}.0 + h`);
+    expect(TILE_FS).toContain(`min(${SHORE_BANK}.0, ${SHORE_RISE}.0 * h) + h`);
     // (A cell never under 0 at a cube's corner: one read there was nothing.)
     expect(TILE_FS).toContain('clamp(ivec2(floor(st * float(size))), ivec2(0), ivec2(size - 1))');
   });

@@ -33,6 +33,11 @@ export type Lake = {
 export const HOLLOW = { basin: 0, ice: 1, rift: 2 } as const;
 /** How long since its ice left a hollow it scoured, years (Earth's ice sheets melted between some 20,000 and 8,000 years ago). */
 export const ICE_LEFT = 15_000;
+/** The widest hollow its ice can have dug, km² (the Earth's widest lake it dug, Superior, some 82,000): a wider one under its old ice was there before it, as old as its ranges. */
+export const DUG = 250_000;
+/** A lake with no way out that fills so much of its hollow has spilled over it in wetter ages, and cut its way out since (Lake Bonneville's flood, some 14,500 years ago): its rivers
+ * cross it to the sea, as they do a full one. */
+export const SPILLED = 0.5;
 /** How long a basin between ranges, or a rift, has been one, years: as long as its ranges rise, some tens of millions of years (the Ganges' plain). */
 export const BASIN_AGE = 10_000_000;
 /** How fast a rift's floor sinks, mm a year (Baikal's 7 km of mud over some 30 Myr; Tanganyika's): a lake while its rivers fill it slower. */
@@ -280,13 +285,14 @@ export function waterOf({ over, rain, warmth, summer, pet, kind, wear, areas, ne
   const lakes: Lake[] = [];
   const hollow = (cells: number[], outlet: number, rim: number): Lake => {
     const most = (k: number) => cells.filter((a) => kind[a] === k).length >= cells.length / 2;
+    const full = cells.reduce((s, a) => s + kmOf(a), 0);
     return {
       cells,
       outlet,
-      kind: most(HOLLOW.rift) ? 'rift' : most(HOLLOW.ice) ? 'ice' : 'basin',
+      kind: most(HOLLOW.rift) ? 'rift' : most(HOLLOW.ice) && full <= DUG ? 'ice' : 'basin',
       rim,
       level: rim,
-      full: cells.reduce((s, a) => s + kmOf(a), 0),
+      full,
       area: 0,
       inflow: 0,
       outflow: 0,
@@ -339,7 +345,7 @@ export function waterOf({ over, rain, warmth, summer, pet, kind, wear, areas, ne
       const net = Math.max(0, OPEN * (pet ? mean(pet) : evaporating(mean(warmth))) - mean(rain));
       const loses = (net * l.full * 1e6) / YEAR;
       const lowFirst = [...l.cells].sort((a, b) => over[a]! - over[b]! || a - b);
-      if (l.inflow >= loses && !l.closed) {
+      if (l.inflow >= SPILLED * loses && !l.closed) {
         // Kept full, spilling over, fresh; what its rivers brought since its hollow is there, more than a rift's sinking makes room for, built out
         // from its shallows to its rim (deltas: the lake left in its deepest part); filled whole, a plain they cross.
         const years = l.kind === 'ice' ? ICE_LEFT : BASIN_AGE;
@@ -355,7 +361,8 @@ export function waterOf({ over, rain, warmth, summer, pet, kind, wear, areas, ne
         }
         l.area = l.cells.reduce((s, c) => (ground[c]! < l.rim - 0.5 ? s + kmOf(c) : s), 0);
         l.plain = l.area === 0;
-        lost = (net * l.area * 1e6) / YEAR;
+        // (One that spilled over in a wetter age, and has not filled since: all it gets today goes to the air.)
+        lost = Math.min(l.inflow, (net * l.area * 1e6) / YEAR);
         if (l.plain) kept = 0;
         l.outflow = l.inflow - lost;
       } else {

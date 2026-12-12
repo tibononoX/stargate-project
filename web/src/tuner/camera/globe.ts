@@ -10,9 +10,9 @@ import { levelOf } from './terrain.ts';
 import { DETAIL_DEFAULTS } from './detail.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
-import { climates, FINE_AT_GATE, farHeight, groundAt, heightAt, here, ownAt, ownRise, planetLand, points } from './land.ts';
+import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, ownAt, ownRise, planetLand, points } from './land.ts';
 import { lookPoint } from './look.ts';
-import { floored, OWN_AT, pointOf, ringOf, shapeFrom } from './relief.ts';
+import { bumped, floored, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
 import { BODY, SEED, SEEDED, placeWorld } from './planet.ts';
 
@@ -232,7 +232,7 @@ function settle(p: Planet) {
   const m = mapHere(UP);
   const [belts, rugged] = [m[3]! * p.ridges, ruggedAt(UP, m[0]!)];
   // Its sea under the gate's ground: the gate stands where its land is, as it is drawn there (its map, its rolling land, its own hills), nothing made for it.
-  const ground = m[0]! + midAt(UP) + floored(ownAt(OWN_AT, belts, rugged, false), shapeAt(UP, m[0]!, (w) => mapHere(w)[0]!)[0], ownRise()) + FINE_AT_GATE;
+  const ground = m[0]! + shored(m[0]!, midAt(UP), floored(ownAt(OWN_AT, belts, rugged, false), shapeAt(UP, m[0]!, (w) => mapHere(w)[0]!)[0], ownRise()), ownAbout(belts)) + bumped(m[0]!) * FINE_AT_GATE;
   p.sea = -ground;
   // Its own climate: its map's there, as cool as its ground stands over the map's height; its summer by its seasons' swing there, its dry edge by its
   // warmth and its rain's season (climate.ts).
@@ -264,7 +264,7 @@ function settle(p: Planet) {
     (x, z) => {
       const d = wayTo(x, z);
       const m = mapHere(d);
-      return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape: shapeAt(d, m[0]!, (w) => mapHere(w)[0]!) };
+      return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape: shapeAt(d, m[0]!, (w) => mapHere(w)[0]!) };
     },
     p.sea,
     { summer: p.here[0]!, rain: p.here[1]!, lapse, edge: p.here[3]!, half: p.here[4]!, term: p.here[5]!, driest: p.here[6]! },
@@ -289,7 +289,7 @@ function settle(p: Planet) {
           return v;
         };
         const shape = shapeAt(d, m[0]!, ring);
-        return { over: m[0]! + p.sea + midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole };
+        return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole };
       },
       version: () => p.lod.version,
     },
@@ -356,7 +356,7 @@ export const gateOff = (d: V3) => RADIUS * Math.atan2(Math.hypot(d[0], d[2]), d[
 /** The planet, if it has been worked out already (the event horizon's tool never needs it). */
 export const planetMade = () => made;
 
-/** Its rolling uplands and lowlands over some tens of km, m (as GLSL `midAt`): what makes its coasts ragged between its map's cells. */
+/** Its rolling uplands and lowlands over some tens of km, m (as GLSL `midAt`), less of them near its sea's level (relief.ts `shored`). */
 export { MIDS };
 export const midAt = (d: V3) => midOf(d, RADIUS);
 /** How much the land the way d is cut into hills and valleys, 0 to 1 (globeGlsl.ts ruggedAt): here and there, and the higher it stands over its sea, the more. */

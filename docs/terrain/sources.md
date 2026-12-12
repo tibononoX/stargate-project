@@ -345,3 +345,14 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   https://www2.whoi.edu/staff/jwhitehead/wp-content/uploads/sites/123/2017/11/2009_Whitehead_ContinentElevation_JGR.pdf.
 - [S153] The sea's level as the Earth's commonest height, and the continents that stand higher, D. Rowley (2013), J. Geology 121, its abstract through a
   search, https://www.journals.uchicago.edu/doi/10.1086/671392.
+- [S154] How wide shelves are, 88 km off quiet margins and 31 off active ones: P. Harris, M. Macmillan-Lawler, J. Rupp and E. Baker, "Geomorphology of
+  the oceans", Marine Geology 352 (2014), its abstract through a search; their brink 120 to 140 m down, 75 to 80 km out on the whole, through a search,
+  https://pressbooks.ccconline.org/introduction-to-oceanography/chapter/1-2-continental-margins/.
+- [S155] What builds shelves out: C. Carvajal, R. Steel and A. Petter, "Sediment supply: the main driver of shelf-margin growth", Earth-Science Reviews 96
+  (2009), read whole.
+- [S156] What rivers carry to the sea: J. Syvitski and J. Milliman, "Geology, geography, and humans battle for dominance over the delivery of fluvial
+  sediment to the coastal ocean", J. Geology 115 (2007), read whole,
+  https://website.whoi.edu/gfd/wp-content/uploads/sites/14/2018/10/syvitski__Milliman_2007_75324.pdf.
+- [S157] The ocean's floor by its age (B. Parsons and J. Sclater, 1977): https://en.wikipedia.org/wiki/Seafloor_depth_versus_age; its crust stretched and
+  cooling over some 63 million years, D. McKenzie (1978), through a search,
+  https://edisciplinas.usp.br/pluginfile.php/4959420/mod_resource/content/1/McKenzie1978.pdf.

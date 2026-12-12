@@ -30,7 +30,7 @@ export const INSELBERGS = { inside: 1500, mountains: 0.15, under: 1200 };
  * `over` m high and no more mountainous than `mountains`, for `run` cells in a row at least, where its fall lets it cut `least` m and more under
  * its plateau (`deep` at most); its walls as steep as `side` (their slope), in beds `step` to `step + stepMore` m thick.
  */
-export const CANYONS = { flow: 500, rain: 0.4, over: 800, mountains: 0.25, run: 2, least: 250, deep: 1800, side: 1.2, step: 100, stepMore: 50 };
+export const CANYONS = { flow: 500, rain: 0.4, over: 600, mountains: 0.25, run: 2, least: 250, deep: 1800, side: 1.2, step: 100, stepMore: 50 };
 /** A dried sea: one cut off from its ocean, `least` to `most` of all its seas' cells, the land round it drier than `rain` m a year; its rivers cut `deep` to `deep + deepMore` m under it. */
 export const DRIED = { least: 0.002, most: 0.15, rain: 0.5, deep: 600, deepMore: 1400 };
 /** Megafloods: `rare` of the rivers of `flow` m³/s and more its old ice's edge crossed (either way: its ice dammed them), on a world with strong ice ages; scoured `reach` cells down it, `deep` m at most. */

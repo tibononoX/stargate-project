@@ -25,6 +25,7 @@ import {
   type StarSystem,
 } from '@stargate/shared';
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
+import { EDGES, floorDepth, OLDEST, REEFS } from '../camera/coasts.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
 import { SNOW, type SeasonNow } from './season.ts';
@@ -33,7 +34,7 @@ import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from './surfaceT
 import { ANSWERS, CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HEAT, HIGHS, jetsOf, KOPPEN, LOCKED, MILD_WEST, MOMENTS, MONSOON, OFFSET, RAIN, SEA, SINKS, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
-import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, iceEdge, mapAt, MEETINGS, STANDS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
+import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, iceEdge, mapAt, MEETINGS, neighboursOf, STANDS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
 import { APRON, FLAT, KAWOOSH, REGION } from '../camera/land.ts';
 import { BARE_BANKS, BRAID, COAST_TIDES, DISTRICTS, MOUTH_FLOW, PATTERNS, SINUOUS, TIDAL } from '../camera/shapes.ts';
 import { BEACHES, CANYONS, DOMES, DRIED, FLOODS, INSELBERGS, LOESS, MARKS, SHORES, TERRACES } from '../camera/marks.ts';
@@ -180,22 +181,22 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'crust',
     title: 'Its continents',
-    how: 'Some plates carry continents, taken in a seeded order until they make the share of continental crust its age has grown (geology.ts continentShare). Their coasts are their own: a noise over the plates gives bays, peninsulas and islands of old crust out at sea, so they never follow the plates’ edges. The line: where crust is half continental.',
+    how: `Some plates carry continents, taken in a seeded order until they make the share of continental crust its age has grown (geology.ts continentShare). Rain and rivers wear them down and lay what they take off along their edges, so they spread until its water just fills the basins left between them, its sea at their rim (TERRAIN_RULES 2.14). Their crust never ends in a wall: towards an ocean’s plate it thins out, over some ${2 * EDGES.parts} km where the two part, ${2 * EDGES.slides} where they slide by, ${2 * EDGES.dives} where the ocean’s dives under it. A noise over them, each world’s own, gives bays, peninsulas and islands of old crust out at sea, so their coasts never follow the plates’ edges. The line: where crust is half continental.`,
   },
   {
     id: 'relief',
     title: 'Its relief and volcanoes',
-    how: `Its height before any water: continents some 300 m up, ocean floors deepening as they age away from the ridges where they were made (Parsons and Sclater); ranges where plates meet, as high as its gravity lets rock stand (9 km over its gravity, less once worn); old worn ranges across the continents; its big volcanoes over all (volcanoes.ts, TERRAIN_RULES 2.12): its hot spots, some ${SPOTS.perArea} on a world of Earth’s size and heat, each a chain its plate carried off along its motion, an edifice every ${SPOTS.gap} to ${SPOTS.gap + SPOTS.gapMore} km, each older as far as its plate’s speed took it, worn and sunk (atolls, then flat-topped seamounts); on a continent a caldera after another along its track (Yellowstone’s); on a ridge one great island (Iceland); on a still lid one to ${GIANTS.most} giants in a row over their bulge (Tharsis), on a lid that floods over great low shields (Venus), on a world of lava its paterae, one every ${PATERAE.area.toLocaleString('en')} km² (Io). The rings: its volcanoes, red if active, orange if dormant, grey if extinct; the lines join a chain from its youngest. Its small ones are in its finer levels: a volcano every some ${ARCS.spacing} km along its arcs (strato-volcanoes, a caldera one in ${Math.round(1 / ARCS.calderas)}), along its rifts, seamounts over its sea floors. The line: where its sea will stand.`,
+    how: `Its height before any water: continents some ${STANDS.inside} m up, ocean floors sinking as they cool, away from the ridges that made them, from ${floorDepth(0).toLocaleString('en')} m down to some ${(Math.round(floorDepth(OLDEST) / 100) * 100).toLocaleString('en')} where they are oldest (Parsons and Sclater); ranges where plates meet, as high as its gravity lets rock stand (9 km over its gravity, less once worn); old worn ranges across the continents; its big volcanoes over all (volcanoes.ts, TERRAIN_RULES 2.12): its hot spots, some ${SPOTS.perArea} on a world of Earth’s size and heat, each a chain its plate carried off along its motion, an edifice every ${SPOTS.gap} to ${SPOTS.gap + SPOTS.gapMore} km, each older as far as its plate’s speed took it, worn and sunk (atolls, then flat-topped seamounts); on a continent a caldera after another along its track (Yellowstone’s); on a ridge one great island (Iceland); on a still lid one to ${GIANTS.most} giants in a row over their bulge (Tharsis), on a lid that floods over great low shields (Venus), on a world of lava its paterae, one every ${PATERAE.area.toLocaleString('en')} km² (Io). The rings: its volcanoes, red if active, orange if dormant, grey if extinct; the lines join a chain from its youngest. Its small ones are in its finer levels: a volcano every some ${ARCS.spacing} km along its arcs (strato-volcanoes, a caldera one in ${Math.round(1 / ARCS.calderas)}), along its rifts, seamounts over its sea floors. The line: where its sea will stand.`,
   },
   {
     id: 'history',
     title: 'Its history',
-    how: 'Its land remembers the climates it has lived through, not only today’s (history.ts; TERRAIN_RULES 3.9). An icehouse, with ice caps and ice ages, needs liquid water, a mean warmth of −5 to 20 °C and land for ice to sit on near a pole, or ranges over the snow line; colder it is frozen for good; warmer, or without that land, a greenhouse. Its ice ages are none, mild or strong by its draw, a step stronger without a big moon to steady its axis; at the last its ice reached nearer the equator (the dashed lines) and its sea fell, its ice holding the water. With plates its seas also rise and fall over tens of millions of years: high, shallow seas over its continents’ low middles (bright); low, their old floors bare (pale). Its tides come from its moons and its sun.',
+    how: 'Its land remembers the climates it has lived through, not only today’s (history.ts; TERRAIN_RULES 3.9). An icehouse, with ice caps and ice ages, needs liquid water, a mean warmth of −5 to 20 °C and land for ice to sit on near a pole, or ranges over the snow line; colder it is frozen for good; warmer, or without that land, a greenhouse. Its ice ages are none, mild or strong by its draw, a step stronger without a big moon to steady its axis; at the last its ice reached nearer the equator (the dashed lines) and its sea fell, its ice holding the water. With plates its seas also rise and fall over tens of millions of years: high, shallow seas over its continents’ low middles (bright); low, the inner part of its shelves bare (pale). Its tides come from its moons and its sun.',
   },
   {
     id: 'sea',
     title: 'Its sea',
-    how: `Its water, as one even layer over it (geology.ts waterLayer: Earth’s some 2.6 km), fills the lowest of its land until it covers its share (seaShare), then stands as high or as low as its seas’ long phase has it (its history). Every height from here on is over that sea. Less water leaves it far down its continents’ sides, and they would stand over it like tables; but rain and rivers wear land down towards its sea, as they have the Earth’s (TERRAIN_RULES 2.13): their insides come down to some ${STANDS.most} m over it, to twice that or half of it by place, in plateaus and lowlands of its own. Its hills and ranges stand as high over them as they did, the highest ranges over the sea itself; no coast moves.`,
+    how: `Its water, as one even layer over it (geology.ts waterLayer: Earth’s some 2.6 km), fills the basins between its continents, its ocean floors as deep as that water makes them; its sea then stands as high or as low as its long phase has it (its history). Every height from here on is over that sea. Each coast is what its plates do there (coasts.ts, TERRAIN_RULES 2.14). What its rain and its rivers wear off its land settles on its continent’s thinned edge and builds a shelf: the wider the longer its ocean has been open, the more rock comes down, the gentler that edge; it ends where its sea stood lowest in its ice ages, or where its storms’ waves still stir its floor, deeper where its ice dug it; in warm clear water with life, reefs build it up to some ${REEFS.top} m under the surface. So a coast left alone goes shallow far out, a low plain behind it, and one a plate dives under, which carries all that off, is deep at once. Rain and rivers also wear its land down towards its sea, the faster the warmer and the wetter it is (TERRAIN_RULES 2.13): its insides come down to some ${STANDS.most} m over it on a world like Earth, to twice that or half of it by place, in plateaus and lowlands of its own. Its hills and ranges stand as high over them as they did, the highest ranges over the sea itself.`,
   },
   {
     id: 'mountains',
@@ -277,8 +278,9 @@ const put = (c: Rgb, out: Uint8ClampedArray, o: number, k = 1) => {
 const SEA_RAMP: Ramp = [
   [-7000, [6, 14, 40]],
   [-2500, [16, 44, 92]],
-  [-200, [40, 96, 146]],
-  [-0.01, [70, 132, 170]],
+  [-500, [22, 58, 110]],
+  [-180, [58, 120, 162]],
+  [-0.01, [100, 166, 190]],
   [0, [70, 112, 64]],
   [400, [118, 146, 80]],
   [1200, [168, 152, 100]],
@@ -453,21 +455,21 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
         [lo + (hi - lo) * 0.75, [176, 164, 144]],
         [hi, [252, 250, 246]],
       ];
-      return { colour: (d, out, o) => ramped(ramp, valueAt(steps.asMade, size, d), out, o), line: (d) => valueAt(steps.asMade, size, d) - steps.level };
+      const sea = seaOnTheWhole(steps);
+      return { colour: (d, out, o) => ramped(ramp, valueAt(steps.asMade, size, d), out, o), line: (d) => valueAt(steps.asMade, size, d) - sea };
     }
     case 'history': {
-      // Its seas: as its share fills them, and as its long phase has them now.
-      const now = steps.level;
-      const share = now - map.history.longSea;
+      // Its seas: as they stand on the whole, and as their long phase has them now.
+      const sea = seaOnTheWhole(steps);
+      const now = (d: V3) => valueAt(steps.raw, size, d) - steps.level;
       return {
         colour: (d, out, o) => {
-          const raw = valueAt(steps.asMade, size, d);
-          if (raw <= Math.min(now, share)) return put(HISTORY_COLOURS.sea, out, o);
-          if (raw <= now) return put(HISTORY_COLOURS.flooded, out, o);
-          if (raw <= share) return put(HISTORY_COLOURS.bared, out, o);
-          ramped(HISTORY_LAND, raw - now, out, o);
+          const [was, is] = [valueAt(steps.asMade, size, d) - sea > 0, now(d)];
+          if (is <= 0) return put(was ? HISTORY_COLOURS.flooded : HISTORY_COLOURS.sea, out, o);
+          if (!was) return put(HISTORY_COLOURS.bared, out, o);
+          ramped(HISTORY_LAND, is, out, o);
         },
-        line: (d) => valueAt(steps.asMade, size, d) - now,
+        line: now,
       };
     }
     case 'sea':
@@ -710,6 +712,16 @@ export function biomeShares(made: Made): Record<QuickBiome, number> {
 
 // ------------------------------------------------------------------------------------------ what is under the pointer
 
+/** What its sea's floor is at a cell of it: a shelf its land's mud built, that shelf's front, its ocean's floor and how old. */
+function floorWords(steps: GlobeSteps, c: number): string {
+  // (How deep it lay as its plates made it, under the sea its land was worn to, its long phase's rise aside.)
+  const deep = seaOnTheWhole(steps) + steps.standing.up - steps.asMade[c]!;
+  const [fill, brink] = [steps.shelves[c * 4]!, steps.shelves[c * 4 + 1]!];
+  if (deep <= fill) return `${brink < 60 ? 'a reef’s shelf' : 'a shelf, built of what its land sent down'}; it ends some ${metres(brink)} deep`;
+  if (steps.crust[c]! > 0.3) return 'a continent’s drowned edge, past its shelf';
+  return `ocean crust, some ${Math.round(steps.ages[c]!)} million years old`;
+}
+
 /** What the map holds the way d, in words (its finer levels' where they are there); `now`: at that moment of its year too. */
 export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNow | null = null): { label: string; value: string }[] {
   const { map, steps } = made;
@@ -733,6 +745,7 @@ export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNo
       { label: 'Crust', value: `${percent(steps.crust[c]!)} continental` },
     );
   }
+  if (steps.plates.length && m[0]! <= 0) rows.push({ label: 'Its sea’s floor', value: floorWords(steps, c) });
   if (steps.worn[c]! >= 1) rows.push({ label: 'Its rain and rivers', value: `wore ${metres(steps.worn[c]!)} off` });
   if (steps.cut[c]! > 0) rows.push({ label: 'Its glaciers', value: `wore ${metres(steps.cut[c]!)} off` });
   const water = waterHere(made, c);
@@ -774,29 +787,63 @@ const percent = (v: number) => `${Math.round(v * 100)} %`;
 const cellWords = (km: number) => (km >= 10 ? `${Math.round(km)} km` : km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(km * 100) * 10} m`);
 const rainWords = (v: number) => (v < 0.1 ? `${Math.round(v * 1000)} mm a year` : `${v.toFixed(2)} m a year`);
 
-/** Shares of its surface: over the sea, mountainous. */
-function shares(made: Made): { land: number; mountains: number; highest: number; deepest: number } {
+/** Shares of its surface: over the sea, under 200 m of it and less, mountainous (of its land). */
+function shares(made: Made): { land: number; shallow: number; mountains: number; highest: number; deepest: number } {
   const { cells } = made.map;
-  let [land, mountains, all, highest, deepest] = [0, 0, 0, -Infinity, Infinity];
+  let [land, shallow, mountains, all, highest, deepest] = [0, 0, 0, 0, -Infinity, Infinity];
   for (let c = 0; c < made.ways.length; c++) {
     const [h, a] = [cells[c * CHANNELS]!, made.areas[c]!];
     all += a;
     if (h > 0) land += a;
+    else if (h > -200) shallow += a;
     if (h > 0 && cells[c * CHANNELS + 3]! > 0.3) mountains += a;
     [highest, deepest] = [Math.max(highest, h), Math.min(deepest, h)];
   }
-  return { land: land / all, mountains: mountains / (land || 1), highest, deepest };
+  return { land: land / all, shallow: shallow / all, mountains: mountains / (land || 1), highest, deepest };
+}
+
+/** Where its sea stands on the whole, in its plates' heights, m: what its land was worn down to, before its long phase raised it over its low land or took it off its shelves (globeMap.ts `standsAt`). */
+export const seaOnTheWhole = (steps: GlobeSteps) => steps.level - steps.standing.up + steps.standing.down;
+
+/** What its plates do at a coast, in words. */
+export const COAST_WORDS = { alone: 'Its coasts left alone', dives: 'Where a plate dives under them', parts: 'Where two plates part beside them', slides: 'Where one slides by' } as const;
+/** So near its plate's edge (km on Earth), a coast is made by what happens there. */
+const COAST_NEAR = 250;
+/** Its coasts by what its plates do there (coasts.ts, TERRAIN_RULES 2.14): each kind's share of them, 0 to 1; how deep its sea is a cell out from them, m (half of them less). */
+export function coastsOf(made: Made): { kind: keyof typeof COAST_WORDS; share: number; deep: number }[] {
+  const { steps, map } = made;
+  if (!steps.plates.length) return [];
+  const near = neighboursOf(map.size);
+  const { ocean } = steps.water;
+  const deeps: Record<keyof typeof COAST_WORDS, number[]> = { alone: [], dives: [], parts: [], slides: [] };
+  let all = 0;
+  for (let c = 0; c < made.ways.length; c++) {
+    if (ocean[c]) continue;
+    let [sum, count] = [0, 0];
+    for (let e = 0; e < 8; e++) {
+      const b = near[c * 8 + e]!;
+      if (b >= 0 && ocean[b]) [sum, count] = [sum - map.cells[b * CHANNELS]!, count + 1];
+    }
+    if (!count) continue;
+    const push = steps.push[c]!;
+    deeps[steps.edge[c]! > (COAST_NEAR * map.radiusKm) / 6371 ? 'alone' : push > 0.05 ? 'dives' : push < -0.05 ? 'parts' : 'slides'].push(sum / count);
+    all++;
+  }
+  return (Object.keys(deeps) as (keyof typeof COAST_WORDS)[])
+    .filter((kind) => deeps[kind].length > 0.005 * all)
+    .map((kind) => ({ kind, share: deeps[kind].length / all, deep: deeps[kind].sort((a, b) => a - b)[deeps[kind].length >> 1]! }));
 }
 
 /** How high its land stands over its sea on the whole, m: now, and as its plates made it, before anything wore it. */
 export function landStands(made: Made): { now: number; before: number } {
   const { steps } = made;
+  const sea = seaOnTheWhole(steps);
   let [now, before, all] = [0, 0, 0];
   for (let c = 0; c < made.ways.length; c++) {
     const h = made.map.cells[c * CHANNELS]!;
     if (h <= 0) continue;
     const a = made.areas[c]!;
-    [now, before, all] = [now + a * h, before + a * Math.max(0, steps.asMade[c]! - steps.level), all + a];
+    [now, before, all] = [now + a * h, before + a * Math.max(0, steps.asMade[c]! - sea), all + a];
   }
   return { now: now / Math.max(1e-9, all), before: before / Math.max(1e-9, all) };
 }
@@ -886,7 +933,11 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       return [
         { label: 'Its plates’ edges', value: `${percent(along[1]! / all)} pushing together, ${percent(along[2]! / all)} parting, the rest sliding by` },
         { label: 'Ranges stand', value: `up to ${metres(land.peak)} (${metres(peakHeight(body.gravity) * 1000)} over its gravity, ${land.young ? 'young, still rising' : 'old and worn'})` },
-        { label: 'Its ocean floors', value: `${metres(land.abyss - 2000)} deep at their ridges, ${metres(land.abyss)} where they are oldest` },
+        (() => {
+          const oldest = steps.ages.reduce((most, v, c) => (steps.crust[c]! < 0.5 ? Math.max(most, v) : most), 0);
+          const deep = (age: number) => metres(Math.round((steps.standing.scale * floorDepth(age)) / 100) * 100);
+          return { label: 'Its ocean floors', value: `some ${deep(0)} deep at their ridges, ${deep(oldest)} where they are oldest, some ${Math.round(oldest)} million years` };
+        })(),
       ];
     }
     case 'crust': {
@@ -898,7 +949,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       }
       return [
         { label: 'Continental crust', value: `${percent(steps.continents)} grown in ${age.toFixed(1)} billion years; ${percent(cont / all)} on its map` },
-        { label: 'Its continents stand', value: 'some 300 m over its ocean floors’ shelves, 4 km and more over their depths' },
+        { label: 'Its continents stand', value: `some ${STANDS.inside} m over a sea that fills its basins, ${metres(STANDS.inside + floorDepth(0))} over its ocean’s ridges, as they are made` },
       ];
     }
     case 'relief': {
@@ -920,7 +971,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         land.regime === 'heatpipe'
           ? { label: 'Its paterae', value: `their bowls up to ${metres(vs.reduce((a, v) => Math.max(a, v.deep), 0))} deep, up to ${Math.round((2 * vs.reduce((a, v) => Math.max(a, v.crater), 0) * made.map.radiusKm))} km across` }
           : { label: 'Its volcanoes', value: `up to ${metres(highest)} (${metres(land.shield)} for its gravity)` },
-        { label: 'Its sea will stand', value: `at ${metres(steps.level)} in these heights` },
+        { label: 'Its sea will stand', value: `at ${metres(seaOnTheWhole(steps))} in these heights` },
       ];
     }
     case 'history': {
@@ -938,10 +989,9 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       let flooded = 0;
       let all = 0;
       for (let c = 0; c < made.ways.length; c++) {
-        const raw = steps.asMade[c]!;
-        const [now, share] = [steps.level, steps.level - h.longSea];
-        if (raw > Math.min(now, share)) all += made.areas[c]!;
-        if ((raw > share && raw <= now) || (raw > now && raw <= share)) flooded += made.areas[c]!;
+        const [was, is] = [steps.asMade[c]! > seaOnTheWhole(steps), steps.raw[c]! > steps.level];
+        if (was || is) all += made.areas[c]!;
+        if (was !== is) flooded += made.areas[c]!;
       }
       return [
         { label: 'Its climate’s age', value: `${words[h.climate]} (${why})` },
@@ -950,7 +1000,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
           value: h.iceAges === 'none' ? 'None' : `${h.iceAges === 'strong' ? 'Strong' : 'Mild'}: its ice reached ${h.iceReach}° nearer ${map.sunward ? 'its sun' : 'the equator'}${ice ? `, to some ${Math.round(ice.iceAge)}°${map.sunward ? ' from the place under it' : ''}` : ''}; its sea fell ${h.seaFall} m`,
         },
         { label: 'Its axis', value: steadied ? 'Steadied by a big moon' : 'Free to wander, no big moon: its ice ages a step stronger' },
-        { label: 'Its seas’ long phase', value: h.longSea > 0 ? `High, ${h.longSea} m: shallow seas over ${percent(flooded / all)} of its land` : h.longSea < 0 ? `Low, ${-h.longSea} m: ${percent(flooded / all)} of its land old sea floor` : 'At their mean' },
+        { label: 'Its seas’ long phase', value: h.longSea > 0 ? `High, ${h.longSea} m: shallow seas over ${percent(flooded / all)} of its land` : h.longSea < 0 ? `Low, ${metres(steps.standing.down)}: ${percent(flooded / all)} of its land its shelves’ bare floor` : 'At their mean' },
         ...(h.mayHaveDried ? [{ label: 'A sea that dried', value: 'One of its seas, nearly closed by land, may once have dried' }] : []),
         { label: 'Its tides', value: `× ${tidesOf(body, raisers).toPrecision(2)} Earth’s, from ${raisers.length ? raisers.length + (raisers.length > 1 ? ' bodies' : ' body') : 'nothing'}` },
       ];
@@ -959,7 +1009,8 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       const s = shares(made);
       return [
         { label: 'Its water', value: `${(tuning.water ?? waterLayer(env, seed, body.regime, body.gravity)).toFixed(2)} km deep if spread over it${tuning.water === undefined ? '' : ' (set by hand)'}` },
-        { label: 'Its sea', value: `${percent(land.sea)} of its surface wanted, ${percent(1 - s.land)} on its map` },
+        { label: 'Its sea', value: `${percent(land.sea)} of its surface wanted, ${percent(1 - s.land)} on its map, ${percent(s.shallow / Math.max(1e-9, 1 - s.land))} of that under 200 m deep` },
+        ...coastsOf(made).map((k) => ({ label: COAST_WORDS[k.kind], value: `${percent(k.share)} of them, the sea some ${metres(k.deep)} deep ${cellWords(cellKm(0, map.radiusKm))} out` })),
         (() => {
           const { now, before } = landStands(made);
           return { label: 'Its land', value: `${metres(now)} over it on the whole${before > now + 20 ? `, worn down from ${metres(before)}` : ''} (Earth’s some 660, its ice aside)` };

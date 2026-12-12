@@ -10,7 +10,7 @@ land cells are: median 0.09, one in ten over 0.35; 3,901 glacial cells; its map 
 |---|---|---|---|
 | The map's first level (globeMap.ts `build`) | Data: plates' wedges, continents, volcanoes, the sea, the glaciers' buzzsaw, rivers, valleys, deep time | 96 cells a face, some 119 km | A worker, 1.2 s |
 | Its finer levels 1 to 4 (`tileOf` ⇔ tileGlsl.ts `TILE_FS` ⇔ tileLists.ts) | The same rules at each sample; land raised by `reliefOf(mount)/2`; valleys cut (`valleyAt`), streams only at levels 1 and 2 (some 30 and 7 km cells) | 29.6, 7.4, 1.85, 0.46 km; tiles of 64 cells, 128 held | The card (1 ms a tile and 1.5 to 9 ms of lists) or the processor (55 to 90 ms) |
-| The rolling land (`midAt`) and how cut it is (`ruggedAt`) | Noise: ±650 m at 80 to 8.7 km; a 350 km noise and the height | | place.ts ⇔ globeGlsl.ts |
+| The rolling land (`midAt`) and how cut it is (`ruggedAt`) | Noise: ±650 m at 80 to 8.7 km; a 350 km noise and the height; less of it, and of the hills below, towards the sea's level since 2026-12-12 (relief.ts `shored`) | | place.ts ⇔ globeGlsl.ts |
 | The trial's own relief (relief.ts) | Noise: fine bumps, hills, uplands and massifs (ridged, 2,500 m × belts), on the planet's sphere | Lattices from 3 m to 9 km | land.ts ⇔ `RELIEF_GLSL` |
 | A patch (terrainGlsl.ts `landAt` ⇔ terrain.ts ⇔ land.ts `heightAt` and `groundAt`, the land walked on) | The map read at level min(4, depth/2) + `midAt` + `reliefOf` + bumps; its slopes at twice its resolution | Down to 2.4 m at depth 16 | The card, 16 patches a beat |
 

@@ -5,12 +5,13 @@ import { STEEP_ROCK } from './relief.ts';
 import { ZERO_GLSL } from '../../lib/glProgram.ts';
 import { TABLE } from './air.ts';
 import { BARE_UNDER } from './biomes.ts';
+import { SEA_GLSL } from './coasts.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
 import { HOME, MIDS, RADIUS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
-import { OWN_AT, RELIEF_GLSL } from './relief.ts';
+import { BY_SEA_GLSL, OWN_AT, RELIEF_GLSL } from './relief.ts';
 import { look } from './look.ts';
 import { CUT, midShift, WIDE } from './place.ts';
 
@@ -119,12 +120,17 @@ vec3 wayTo(vec2 p) { float r = length(p); return r < 0.01 ? vec3(0.0, 1.0, 0.0) 
 float lost(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
 float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(same(p / size, n), 0.5, k); }
 float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
+${BY_SEA_GLSL.trim()}
 // Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt); over: how high over the sea the map has it there; px: a pixel there, m.
 ${midGlsl('midAt(vec3 d, float px, float over)', `same3(d * k + vec3(${midShift(RADIUS).map(f).join(', ')}), 60 + i)`)}
 // How much the way d is in the gate's country, 1 to 0 (globe.ts homeAt): by how far it is from the gate on the planet.
 float homeAt(vec3 d) { return 1.0 - smoothstep(${f(HOME[0])}, ${f(HOME[1])}, R_ * angleOf(length(d.xz), d.y)); }
 // How much the land the way d is cut into hills and valleys, 0 to 1 (globe.ts ruggedAt); m: its map there.
-float cutBy(float noise, vec4 m) { return min(1.0, smoothstep(0.42, 0.68, noise) + 0.5 * smoothstep(500.0, 2000.0, m.x)); }
+// (Where its land is read: how much of its relief it has there, by how high it stands over its sea, is kept for what reads its relief's slopes next.)
+float cutBy(float noise, vec4 m) {
+  byShore_ = hilled(m.x);
+  return min(1.0, smoothstep(0.42, 0.68, noise) + 0.5 * smoothstep(500.0, 2000.0, m.x));
+}
 float ruggedAt(vec3 d, vec4 m) { return cutBy(same3(d * ${f(RADIUS / CUT.size)} + ${f(CUT.at)}, ${CUT.salt}), m); }
 // The trial's own relief: its hills, uplands and massifs, of the point under a place (relief.ts: on the planet's sphere since 2026-12-10).
 ${RELIEF_GLSL}
@@ -380,13 +386,16 @@ vec4 mapAt(vec3 d, out vec4 w) {
   }
   return m;
 }
-// How high over the gate's ground its map has it the way d, at the flat place p, m (the rest of land.ts farHeight).
-float overAt(vec3 d, vec2 p, vec4 m, float px) { return m.x + u_land.x + midAt(d, px, m.x); }
+// How high over the gate's ground its land stands the way d, at the flat place p, m, over its relief as it was last read (reliefAt: the sum of the two is land.ts farHeight, less of it
+// near its sea: relief.ts shored).
+float overAt(vec3 d, vec2 p, vec4 m, float px) { return m.x + u_land.x + shored(m.x, midAt(d, px, m.x), whole_, mean_) - byShore_ * whole_; }
 // The light on level ground at that height of the sun: as the 2D scene lights its land, for an eye used to it; from space, with no such eye.
 vec3 dayAt(float sun) {
   float a = clamp((degrees(asin(clamp(sun, -1.0, 1.0))) - ${f(DAY.low)}) / ${f(DAY.high - DAY.low)}, 0.0, 1.0) * ${DAY.wide - 1}.0 + 0.5;
   return mix(textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.25), 0.0).rgb, textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.75), 0.0).rgb, u_globe.w);
 }
+// Its sea's colour where its floor lies so far over it, m (coasts.ts seaAt: the same).
+${SEA_GLSL.trim()}
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
 // sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there, its rain and its climate (Köppen's thresholds, 4.8:
 // its seasons, its rain over its dry edge, its driest month), ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and
@@ -395,10 +404,11 @@ vec3 dayAt(float sun) {
 vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
   float wild = 1.0 - home;
   // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is
-  // drawn; a lake's, or none (its surface far under any ground), as its map has it, under the noise drawn over it.
+  // drawn; a lake's, or none (its surface far under any ground), as its map has it, under the noise drawn over it. (Its shore as sharp as its land rises within a pixel there: hardly on
+  // a plain or over a shelf, where the colours of its land showed kilometres out through the shallows, 2026-12-12.)
   float surface = w.x + u_land.x;
   float lakes = smoothstep(1.0, 3.0, abs(w.x));
-  float sea = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (4.0 + 0.05 * px)), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
+  float sea = mix(1.0 - smoothstep(-1.0, 1.0, (high - surface) / (0.2 + px * mix(0.005, 0.05, min(1.0, 2.0 * m.w)))), 1.0 - smoothstep(-1.0, 1.0, (m.x - w.x) / (1.0 + 0.01 * px)), lakes);
   // Its warmth there over the year: its place's on the map, cooler as it stands higher than the map has it; its rain. The same climate everywhere, the
   // gate's country too, as its trees have it (globe.ts climateAt; docs/LAND_UP_CLOSE_PLAN.md phase 1, the owner's D4: no noise of its own over it).
   float warm = m.y - u_land.z * (high - m.x - u_land.x);
@@ -447,9 +457,9 @@ vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, 
   c = mix(c, vec3(0.88, 0.86, 0.8), 0.85 * salt * smoothstep(0.35, 0.9, salt));
   // Its loess (its water's third number under 0: marks.ts): a pale yellow-brown silt, most where little grows on it.
   c = mix(c, vec3(0.72, 0.64, 0.44), 0.5 * clamp(-w.z, 0.0, 1.0) * (1.0 - 0.6 * woods * (1.0 - dry)) * (1.0 - ice));
-  // The sea and the lakes: paler over their shallows, a salt lake's paler and greener; frozen where it is cold all year.
+  // The sea and the lakes: by how deep they are (seaAt), a salt lake's paler and greener; frozen where it is cold all year.
   float under = mix(high - surface, m.x - w.x, lakes);
-  vec3 water = mix(vec3(0.025, 0.085, 0.17), vec3(0.06, 0.24, 0.29), smoothstep(-600.0, 0.0, under));
+  vec3 water = seaAt(under);
   water = mix(water, vec3(0.2, 0.46, 0.48), 0.7 * salt);
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
@@ -498,12 +508,14 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
     float e = max(70.0, wide);
     vec3 q = pointOf(at);
     float h = reliefAt(q, high_, wide);
+    float whole = whole_;
     // (Its slopes, while they are bigger than a pixel: as steep as they are, never drawn steeper from space; TERRAIN_RULES section 9. Along the flat
     // land's x and z there.)
     vec3 n = vec3(0.0, 1.0, 0.0);
     vec3 ex = carried(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), at);
     vec3 ez = carried(vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), at);
     if (wide < 4000.0) n = normalize(vec3(h - reliefAt(q + e * ex, high_, wide), e, h - reliefAt(q + e * ez, high_, wide)));
+    whole_ = whole;
     h += overAt(at, p, m, wide);
     c = landSeen(litGround(at, q - vec3(${OWN_AT.map((v) => v.toFixed(2)).join(', ')}), h, n, wide, home, m, w, carried(u_sunAt, at, vec3(0.0, 1.0, 0.0)), carried(-d, at, vec3(0.0, 1.0, 0.0))));
   }
