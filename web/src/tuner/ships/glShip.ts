@@ -1,6 +1,7 @@
 // The puddle jumper of jumper.ts drawn for the 3D model viewer (models/ModelViewer.tsx), in the trees' painterly light (the owner's choice for
 // the 3D world, 2026-12-10): soft and wrapped, warm where the sun is, cool and sky-lit in the shade, the ground's own light from under. Its
-// plates are real relief; here each cell's edges are shaded: shade gathered at a wall's foot, a plate's rim worn pale, a seam a thin dark line.
+// plates are real relief; here its paint, after the show's films of the set piece: gone verdigris in places and rusty in others, brushed on, rubbed to a thin
+// pale line along each plate's edge (`rubbed`), over a hammered ground in what is sunk in it (`hammered`); a wall darker to its foot.
 // Its ramp is drawn turned about its hinge (`turn`). Its cabin and the ramp's inner side are lit by its own lamps (`power`: they, the console and
 // the engines' faces glow) and by what reaches them of the day: the sky's and the ground's light as much as they see of it through the doorway over
 // the ramp and through the windshield, or past the hull (each outline's own share of it, Lambert's), the sun where nothing stands in its way (a
@@ -11,7 +12,7 @@ import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../l
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
 import { LAMPS } from './cabin.ts';
 import { WINDSHIELD, type Jumper } from './jumper.ts';
-import { CORNERS, MAT, SPLIT, STRIDE } from './mesh.ts';
+import { CORNERS, MAT, SPLIT, STRIDE, WORN } from './mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ramp.ts';
 import { SHAPE, ends } from './shape.ts';
 
@@ -25,19 +26,6 @@ const GROUND_REACH = 90;
 
 const f = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
 const vec = (v: readonly number[]) => `vec${v.length}(${v.map(f).join(', ')})`;
-/** The windshield's outline, for the tiles set round it: each corner on its plate, m, and how far along the outline it is. */
-const PANE = (() => {
-  const o = WINDSHIELD.outline;
-  let along = 0;
-  const corners = o.map((p, i) => {
-    const was = along;
-    const q = o[(i + 1) % o.length]!;
-    along += Math.hypot(q[0] - p[0], q[1] - p[1]);
-    return [p[0], p[1], was] as const;
-  });
-  return { n: o.length, glsl: `const vec3 PANE[${o.length}] = vec3[${o.length}](${corners.map(vec).join(', ')});` };
-})();
-
 /** The way's corners of an outline with cut upper corners: its foot, its sides, its head, the step in its middle left out. */
 const six = <T,>(o: readonly T[]): T[] => [0, 1, 2, 3, 8, 9].map((i) => o[i]!);
 const REAR = rearSurface();
@@ -98,7 +86,6 @@ uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_eye; uniform float u_powe
 uniform vec3 u_lid[6]; uniform mat4 u_light; uniform sampler2DShadow u_lit; uniform vec4 u_turn;
 uniform highp int u_zero;
 out vec4 o;
-${PANE.glsl}
 ${OPENINGS}
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -149,11 +136,35 @@ vec3 edged(vec3 col) {
   for (int k = 0; k < 4; k++) { col = marked(col, mod(corners, 4.0), slant[k] / span, fine); corners = floor(corners / 4.0); }
   return col;
 }
-// The hull's metal: weathered in broad soft patches, a fine grain, grimier low down.
+// How big a pixel is on the ship here, m.
+float pixel() { return max(length(dFdx(v_at)), length(dFdy(v_at))); }
+// The hull's paint, as the show's films of the set piece have it: an olive brown gone verdigris in places and rusty in others, in broad soft patches,
+// brushed on in smaller ones, a fine grain; grimier low down.
 vec3 worn(vec3 col) {
-  col *= 0.89 + 0.22 * fbm3(v_at * 0.85);
-  col *= 0.97 + 0.06 * vn3(v_at * 15.0);
+  float green = fbm3(v_at * 1.3 + 3.1), rust = fbm3(v_at * 1.7 + 17.3), brush = fbm3(v_at * vec3(6.0, 11.0, 7.0) + 5.0);
+  col *= mix(vec3(1.0), vec3(0.87, 0.97, 0.95), smoothstep(0.44, 0.72, green + 0.4 * (brush - 0.5)));
+  col *= mix(vec3(1.0), vec3(1.09, 1.0, 0.9), smoothstep(0.46, 0.72, rust + 0.5 * (brush - 0.5)));
+  col *= 0.84 + 0.32 * brush;
+  col *= 1.0 + 0.16 * (vn3(v_at * 60.0) - 0.5) * smoothstep(0.012, 0.004, pixel());
   return col * mix(0.86, 1.0, smoothstep(0.0, 1.1, v_at.y));
+}
+// A plate's edge so far in from it (m): its paint rubbed off in a thin pale line, here more, there hardly, and thinner a little way in.
+vec3 rubbed(vec3 paint, float in_) {
+  float px = pixel(), much = vn3(v_at * 5.0), fine = vn3(v_at * 45.0);
+  float wide = mix(0.0015, 0.006, much * much) * (0.6 + 0.8 * fine);
+  float line = smoothstep(wide + 0.5 * px, wide - 0.5 * px - 0.0005, in_) * min(1.0, 1.6 * wide / px);
+  vec3 bare = vec3(0.6, 0.53, 0.39);
+  return mix(paint, bare, clamp(line * (0.45 + 0.5 * much) + 0.16 * smoothstep(${f(WORN)}, 0.0, in_) * (0.3 + much), 0.0, 1.0));
+}
+// The ground of what is sunk in the hull: hammered, bumps of a centimetre or two. How high it is, then the way out of it.
+float beaten(vec3 p) { return 0.65 * vn3(p * 62.0) + 0.35 * vn3(p * 125.0 + 9.0); }
+vec3 hammered(vec3 n) {
+  float there = smoothstep(0.011, 0.003, pixel());
+  if (there <= 0.0) return n;
+  float e = 0.004, at = beaten(v_at);
+  vec3 slope = vec3(beaten(v_at + vec3(e, 0.0, 0.0)), beaten(v_at + vec3(0.0, e, 0.0)), beaten(v_at + vec3(0.0, 0.0, e))) - at;
+  slope -= n * dot(slope, n);
+  return normalize(n - slope * there);
 }
 // The light of an even sky over an outline seen from a place: one edge's part of it, then how much of all that a surface faces that is, 0 to 1
 // (where the outline dips under what it faces, as a ball as big would, cut by its horizon).
@@ -256,29 +267,12 @@ void main() {
   if (mat == ${MAT.lamp}) { o = vec4(col * (0.22 + 0.95 * u_power), 1.0); return; }
   if (mat == ${MAT.beacon}) { o = vec4(col * (0.25 + 0.9 * u_drive), 1.0); return; }
   if (mat != ${MAT.gap}) col = edged(col);
-  if (mat == ${MAT.bezel} && v_how.y > -0.5) {
-    // The window's frame: a row of small tiles set in it all round, each its own length and lean, a few missing. Where it is on the
-    // windshield's plate; how far from the window's edge, and how far along it.
-    vec2 q = vec2(v_at.x, dot(v_at - ${vec(WINDSHIELD.origin)}, ${vec(WINDSHIELD.up)}));
-    float off = 9.0, along = 0.0;
-    for (int k = 0; k < ${PANE.n} + u_zero; k++) {
-      vec3 a = PANE[k], b = PANE[(k + 1) % ${PANE.n}];
-      vec2 e = b.xy - a.xy; float t = clamp(dot(q - a.xy, e) / dot(e, e), 0.0, 1.0);
-      float d = length(q - a.xy - e * t);
-      if (d < off) { off = d; along = a.z + length(e) * t; }
-    }
-    float pitch = 0.075;
-    float nth = floor(along / pitch), s = h(vec2(nth, 3.7));
-    float x = fract(along / pitch) + (h(vec2(nth, 9.1)) - 0.5) * 0.5 * (off - 0.048) / 0.03;
-    float lo = 0.1 + 0.16 * s, hi = 0.92 - 0.2 * h(vec2(nth, 5.3));
-    float inTile = min(min(x - lo, hi - x) * pitch, min(off - 0.018, 0.085 - off));
-    float there = step(0.14, h(vec2(nth, 13.7)));
-    float tile = smoothstep(0.0, 0.006, inTile) * there;
-    // (The set piece's glyph tiles: bronze, a little paler than the frame they are raised on.)
-    col = mix(col * 0.9, vec3(0.56, 0.45, 0.29), tile * 0.85) * (1.0 - 0.3 * there * smoothstep(0.007, 0.0, abs(inTile)));
-  }
-  if (mat == ${MAT.hull} || mat == ${MAT.bezel}) col = worn(col);
-  o = vec4(paint(col, n, mat == ${MAT.hull} || mat == ${MAT.bezel} ? 1.0 : 0.3), 1.0);
+  bool painted = mat == ${MAT.hull} || mat == ${MAT.bezel} || mat == ${MAT.rim} || mat == ${MAT.rough} || mat == ${MAT.tile};
+  if (painted) col = mat == ${MAT.tile} ? mix(col, worn(col), 0.5) : worn(col);
+  if (mat == ${MAT.rim}) col = rubbed(col, v_local.x);
+  if (mat == ${MAT.hull} && v_how.y < -0.5) col = rubbed(col, max(v_local.w - v_local.y, 0.0));
+  if (mat == ${MAT.rough}) n = hammered(n);
+  o = vec4(paint(col, n, painted ? 1.0 : 0.3), 1.0);
 }`;
 
 function groundCorners(): Float32Array {

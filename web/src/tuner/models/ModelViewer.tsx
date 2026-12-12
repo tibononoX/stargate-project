@@ -99,10 +99,12 @@ const MODELS: Record<ModelName, { label: string; views: readonly ReturnType<type
       view('Behind, aslant', 148, 14, 14, [0, 1.4, 0]),
       view('Its ramp', 152, 9, 8, [0, 0.9, -3.6], { flying: false, ramp: 1 }),
       view('Up its ramp', 180, 2, 4.2, [0, 1.3, -1.8], { flying: false, ramp: 1 }),
+      view('Its cockpit', 4, 12, 2.3, [-0.05, 1.05, 0.6]),
       view('From above', 0, 72, 15, [0, 1.5, 0.5]),
       view('The windshield', 20, 38, 5.5, [0, 1.9, 2.6]),
       view('A pod, in', 100, 6, 7, [1.8, 1.2, -1.5]),
       view('From under', 150, -9, 16, [0, 1.5, 0], { flying: true }),
+      view('Its belly', -40, -28, 4.6, [0, -0.1, 1.6], { flying: true }),
     ],
     reach: [0.8, 60],
     low: -1.2,
@@ -256,7 +258,7 @@ function TreeModel({ name, variant, orbit, stage, from, drawnAs, told }: Shown &
 const isTree = (name: ModelName): name is TreeName => (TREE_NAMES as readonly string[]).includes(name);
 
 let madeJumper: Jumper | null = null;
-/** The puddle jumper, made once (a third of a second). */
+/** The puddle jumper, made once (half a second). */
 const jumper = () => (madeJumper ??= makeJumper());
 /** How high it flies when it is shown flying, m: seen from under. */
 const FLYING = 2.4;
