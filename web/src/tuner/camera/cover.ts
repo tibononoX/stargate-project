@@ -4,7 +4,7 @@
 // any height; the tree line where the growing season's warmth is 6.4 °C (Körner and Paulsen 2004), higher on great masses of mountains. Each its
 // own tones in each season, the 2D game's for its biome (shared landCover): a reference, not a rule (the owner, 2026-12-11). The graphics card's
 // the same (COVER_GLSL), but for its edges, a pixel wide (`soft`): so from afar, where a pixel holds both, it shows their mixture. Pure.
-import { landCover, type Biome, type Environment, type Variant } from '@stargate/shared';
+import { landCover, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';
 import type { V3 } from './globeMap.ts';
@@ -129,9 +129,12 @@ const SOURCES: Record<Cover, { biome: Biome; seasons?: readonly [Variant, Varian
   jungle: { biome: 'jungle' },
   desert: { biome: 'desert' },
 };
+/** How much later in its year a planet's south is than its north: half of it; nothing on a world without seasons (its axis hardly tilted, or one face
+ * for ever to its sun: shared seasonAt), whose covers keep their summer everywhere. */
+export const southLater = (env: Environment, seed: number) => (seasonAt(env, seed, 0) === null ? 0 : 0.5);
 /**
  * The 2D game's ground under a cover now (its biome, and its season's look where it has them: what a step there sounds of, lib/character/surfaces.ts
- * `groundKind`); `phase` as tonesNow's season, a half more in the south.
+ * `groundKind`); `phase` as tonesNow's season, `southLater` more in the south.
  */
 export function coverGround(cover: Cover, phase: number): { biome: Biome; variant?: Variant } {
   const { biome, seasons } = SOURCES[cover];
@@ -155,14 +158,15 @@ function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
 const kept = new Map<string, number[][][]>();
 /**
  * Every cover's tones on a world now, for each half of the planet (its north first): its seasons' tones between them, by where its year is (`season`:
- * 0 its north's summer's middle, a quarter its autumn's, a half its winter's...), the south half a year on. 2 × covers × TONES_EACH × 3 numbers.
+ * 0 its north's summer's middle, a quarter its autumn's, a half its winter's...), the south half a year on (`southLater`). 2 × covers × TONES_EACH × 3 numbers.
  */
 export function tonesNow(env: Environment, seed: number, season: number, out = new Float32Array(2 * N_COVERS * TONES_EACH * 3)): Float32Array {
   const key = `${seed} ${env.biome} ${env.star.temperature}`;
   let all = kept.get(key);
   if (!all) kept.set(key, (all = COVERS.map((c) => seasonsOf(env, seed, c))));
+  const later = southLater(env, seed);
   for (let h = 0; h < 2; h++) {
-    const s = ((((season + h * 0.5) % 1) + 1) % 1) * 4;
+    const s = ((((season + h * later) % 1) + 1) % 1) * 4;
     const [a, u] = [Math.floor(s) % 4, s - Math.floor(s)];
     const b = (a + 1) % 4;
     for (let c = 0; c < N_COVERS; c++)

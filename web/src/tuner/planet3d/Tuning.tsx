@@ -152,7 +152,7 @@ export function TuningPanel({ seed, made, tuning, onTuning }: { seed: number; ma
         id={id('spin')}
         title="Its spin and orbit"
         changed={draft.dayHours !== undefined || draft.retrograde !== undefined || draft.tilt !== undefined || draft.eccentricity !== undefined}
-        tip="Its spin sets its winds: a fast spinner has narrower belts and more storm belts (jets) a hemisphere, a slow one a single great cell, its tropics reaching far towards its poles; backwards, its winds and its coasts' climates swap sides. Its tilt sets its seasons and how far its rain belt follows the sun (monsoons). An eccentric orbit makes one hemisphere's summers short and hot, and its year a little warmer."
+        tip="Its spin sets its winds: a fast spinner has narrower belts and more storm belts (jets) a hemisphere, a slow one a single great cell, its tropics reaching far towards its poles; backwards, its winds and its coasts' climates swap sides. Its tilt sets its seasons and how far its rain belt follows the sun (monsoons); how long its year is sets how deep they go: a year of weeks has hardly any. An eccentric orbit makes one hemisphere's summers short and hot, and its year a little warmer."
       >
         {number('dayHours', 'Its day (one turn)', 2, 6000, 0.01, hours, true)}
         {choice('retrograde', 'Its spin', draft.retrograde === undefined ? undefined : draft.retrograde ? 'back' : 'forward', [['forward', 'Forwards'], ['back', 'Backwards']] as const, own.retrograde ? 'backwards' : 'forwards', 'Backwards, its trade winds blow from the west and its westerlies from the east: its deserts and wet coasts change sides.', (v) => v === 'back')}

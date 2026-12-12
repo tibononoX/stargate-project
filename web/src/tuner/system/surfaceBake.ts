@@ -57,7 +57,7 @@ export class SurfaceBake {
           return;
         }
         if (m.kind === 'made') this.tiles.add(idOf(m.key));
-        else this.baked.faces[m.face] = m.mips;
+        else [this.baked.faces[m.face], this.baked.years[m.face]] = [m.mips, m.year];
         this.moved();
       };
       this.workers.push(worker);

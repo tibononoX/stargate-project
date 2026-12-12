@@ -290,3 +290,32 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S130] Plants on new lava: U.S. Geological Survey, Volcano Watch (1999), https://www.usgs.gov/news/volcano-watch-lava-flow-forest-primary-succession.
 - [S131] Hot springs' microbes by warmth: U.S. Geological Survey, Yellowstone Volcano Observatory (2021),
   https://www.usgs.gov/observatories/yvo/news/where-pigment-ends-photosynthetic-fringe-and-upper-temperature-limit.
+- [S132] The seasons by how long the year is: G. North, R. Cahalan and J. Coakley, "Energy balance climate models", Reviews of Geophysics 19 (1981),
+  https://eisenman.ucsd.edu/courses/2024-sioc224/files/north-1981.pdf; A. Stine, P. Huybers and I. Fung, Nature 457 (2009),
+  https://phuybers.sites.fas.harvard.edu/Doc/Stine_Nature2009.pdf; K. McKinnon et al., Journal of Climate 26 (2013),
+  https://phuybers.sites.fas.harvard.edu/Doc/McKinnon_JC2013.pdf; I. Guendelman and Y. Kaspi (2022), https://arxiv.org/abs/2210.11357 (checked
+  against: the rule's swings run between theirs and some 40 % above in the longest years).
+- [S133] How hot leaning worlds' summers get: D. Williams and D. Pollard, International Journal of Astrobiology 2 (2003), its abstract,
+  https://www.cambridge.org/core/journals/international-journal-of-astrobiology/article/extraordinary-climates-of-earthlike-planets-threedimensional-climate-simulations-at-extreme-obliquity/B32892D752CAA18E64A39C99B63621F0;
+  D. Williams and J. Kasting, Icarus 129 (1997), https://wwwuser.oats.inaf.it/exobio/climates/WilliamsKasting97.pdf; Earth's hottest month, 42.5 °C:
+  National Park Service, https://www.nps.gov/deva/learn/news/hottest-month-in-death-valley-history.htm.
+- [S134] Locked worlds with little water, and the twilight ring: A. Lobo et al., The Astrophysical Journal 945 (2023),
+  https://ar5iv.labs.arxiv.org/html/2212.06185; A. Lobo and A. Shields (2024), https://arxiv.org/html/2408.05951.
+- [S135] Four models of the same locked world, dry and wet (THAI): https://arxiv.org/html/2109.11457v2; https://arxiv.org/html/2109.11459v2.
+- [S136] M. Turbet et al. on Proxima b, Astronomy and Astrophysics 596 (2016), https://ar5iv.labs.arxiv.org/html/1608.06827; J. Yang et al. (2013),
+  https://ar5iv.labs.arxiv.org/html/1307.0515.
+- [S137] Locked sea worlds by their warmth, their air and their spin: J. Haqq-Misra et al. (2018), https://ar5iv.labs.arxiv.org/html/1710.00435; Y. Zhang
+  and J. Yang (2020), https://ar5iv.labs.arxiv.org/html/2010.01466; A. Del Genio et al. (2019), https://arxiv.org/pdf/1709.02051.
+- [S138] Land on a locked world's day side: N. Lewis et al. (2018), https://ar5iv.labs.arxiv.org/html/1802.00378; E. Macdonald et al. (2022),
+  https://ar5iv.labs.arxiv.org/html/2110.04310.
+- [S139] Its rain: I. Boutle et al. (2017), https://ar5iv.labs.arxiv.org/html/1702.08463; T. Merlis and T. Schneider (2010),
+  https://ar5iv.labs.arxiv.org/html/1001.5117.
+- [S140] Its water, frozen on its night side or not: K. Menou (2013), https://ar5iv.labs.arxiv.org/html/1304.6472; J. Yang et al. (2014),
+  https://ar5iv.labs.arxiv.org/html/1411.0540.
+- [S141] Its winds: R. Wordsworth (2015), https://ar5iv.labs.arxiv.org/html/1412.5575; J. Leconte et al. (2013), https://ar5iv.labs.arxiv.org/html/1303.7079.
+- [S142] Where tundra begins: D. Walker et al., "The Circumpolar Arctic vegetation map", Journal of Vegetation Science 16 (2005) and its map,
+  https://geobotany.org/cavm/finalcavm/side2_031016.pdf; M. Raynolds et al. (2019), https://par.nsf.gov/servlets/purl/10284673; N. Matveyeva et al., on
+  the polar deserts (2015), https://shipunov.depo.msu.ru/shipunov/school/books/rast_griby_polyarn_pustynj_sev_polush_2015.pdf; S. Edlund and B. Alt,
+  Arctic 42 (1989), https://pubs.aina.ucalgary.ca/arctic/Arctic42-1-3.pdf.
+- [S143] How steep bare ground is: A. Loye et al. (2009), https://nhess.copernicus.org/articles/9/1643/2009/nhess-9-1643-2009.pdf; C. Wiegand and
+  C. Geitner (2013), https://www.erdkunde.uni-bonn.de/article/download/2735/2724/2738.

@@ -17,6 +17,7 @@ import { noise } from '../camera/land.ts';
 import type { Lod } from '../camera/lod.ts';
 import { pointOf, reliefAt } from '../camera/relief.ts';
 import { MIDS, midShift, ridgesOf, ruggedOf } from '../camera/place.ts';
+import { CHANGING, inSeason, KEPT, LEAVES, SAVANNA, SNOW, type SeasonNow } from './season.ts';
 import type { Baked } from './surfaceTexture.ts';
 
 export type C3 = [number, number, number];
@@ -150,8 +151,11 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
 export type Widths = { sea: number; lake: number; steep: number; summer: number };
 const NONE: Widths = { sea: 0, lake: 0, steep: 0, summer: 0 };
 
-/** The ground's colour from what it is (`fieldsAt`'s, from `o`), seen over `px` metres, 0 to 1 into `out`. */
-export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C3, widths: Widths = NONE): C3 {
+/**
+ * The ground's colour from what it is (`fieldsAt`'s, from `o`), seen over `px` metres, 0 to 1 into `out`: in its summer's leaves, white only where its
+ * ice never melts. `kept`: what its other seasons are made from there (season.ts `KEPT`), where they are asked for.
+ */
+export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C3, widths: Widths = NONE, kept: Float32Array | null = null): C3 {
   const [high, surface, lakes, mx] = [f[o + F.high]!, f[o + F.surface]!, f[o + F.lakes]!, f[o + F.mx]!];
   const [warm, rain, summer, winter, wets, kz, country, relief, ny, x, z] = [f[o + F.warm]!, f[o + F.rain]!, f[o + F.summer]!, f[o + F.winter]!, f[o + F.wets]!, f[o + F.kz]!, f[o + F.country]!, f[o + F.relief]!, f[o + F.ny]!, f[o + F.x]!, f[o + F.z]!];
   // Its sea and its lakes: wherever its ground lies under their surface (the sea's as it is drawn, a lake's as its map has it).
@@ -168,7 +172,8 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   const jungle = smooth(14, 20, winter) * smooth(-15, 15, (rain * kz * 1000) / 12 - Math.min(60, 100 - 40 * rain));
   // Meadows; steppe as it dries, savanna's ochre where it is hot and dry for a season, tundra's browns in the cold.
   let grass = times(p.grass, mix3([0.82, 0.95, 0.8], [1.14, 1.02, 0.76], smooth(1.8, 0.7, wets)));
-  grass = mix3(grass, [0.6, 0.53, 0.3], hot * (1 - jungle) * smooth(3, 1.2, wets) * 0.75);
+  const savanna = hot * (1 - jungle) * smooth(3, 1.2, wets) * 0.75;
+  grass = mix3(grass, SAVANNA, savanna);
   grass = mix3(grass, [0.5, 0.47, 0.36], smooth(10, 6, summer));
   const sand = mix3([0.58, 0.54, 0.46], mix3([0.78, 0.64, 0.42], [0.68, 0.45, 0.28], smooth(0.35, 0.7, country)), smooth(2, 16, warm));
   // Woods: the taiga's dark blue-greens in the cold, the jungle's deep ones where it is hot and wet.
@@ -200,6 +205,17 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   c = mix3(c, mix3([0.06, 0.16, 0.24], p.snow, floes), river);
   c = mix3(c, mix3(water, p.snow, floes), sea);
   [out[0], out[1], out[2]] = c;
+  if (kept) {
+    // (Its snow's line as its ice's, steeper ground barer, ragged; its waters', their shallows sooner, its sea's salt later.)
+    const ground = warm + 5 * Math.max(0, 0.78 - ny) - 0.005 * rough;
+    const waters = warm - 1.5 * smooth(-300, 0, under) + 3 * (country - 0.5) + SNOW.sea * (1 - lakes);
+    kept[0] = mixN(ground, waters, sea);
+    // How much of it its changing plants cover (`CHANGING`): its woods that lose their leaves (`LEAVES`; no taiga's), its taiga, its tundra, its savanna.
+    const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea) * (1 - dry);
+    const [canopy, open] = [woods * seen, (1 - woods) * seen];
+    const of = { woods: canopy * (1 - cold) * smooth(LEAVES.keep, LEAVES.fall, winter), taiga: canopy * cold, tundra: open * smooth(10, 6, summer), savanna: open * savanna };
+    CHANGING.forEach((cover, i) => (kept[1 + i] = of[cover]));
+  }
   return out;
 }
 
@@ -208,13 +224,15 @@ export type SurfacePaint = { colour: (d: V3, out: Uint8ClampedArray, o: number, 
 
 /**
  * The surface of a world's 3D planet: its baked texture (surfaceTexture.ts) where it is there; where its finer levels (`lod`) have more than it, those,
- * worked out at each pixel: finer than its texture's level as long as its texels are no bigger than a pixel, any of them once they are.
+ * worked out at each pixel: finer than its texture's level as long as its texels are no bigger than a pixel, any of them once they are. `now`: at
+ * that moment of its year (season.ts); else in its summer's leaves, white only where its ice never melts.
  */
-export function surfaceOf(made: World, lod: Lod | null, baked: Baked | null = null): SurfacePaint {
+export function surfaceOf(made: World, lod: Lod | null, baked: Baked | null = null, now: SeasonNow | null = null): SurfacePaint {
   const { map } = made;
   const p = paletteOf(made);
   const [m, k, w] = [new Float32Array(CHANNELS), new Float32Array(CHANNELS), new Float32Array(WET)];
   const fields = new Float32Array(FIELDS);
+  const kept = new Float32Array(KEPT);
   const c: C3 = [0, 0, 0];
   let radii = 1 / 512;
   return {
@@ -236,7 +254,15 @@ export function surfaceOf(made: World, lod: Lod | null, baked: Baked | null = nu
       if (baked?.has(d)) {
         const magnified = baked ? smooth(0.6, 1.2, baked.texelAt(d) / seen) : 0;
         shown = lod ? 1 - (magnified * lod.finerThan(q, 0) + (1 - magnified) * lod.finerThan(q, baked.level)) : 1;
-        if (shown > 0) baked.sample(d, out, o, seen);
+        if (shown > 0) {
+          baked.sample(d, out, o, seen);
+          if (now) {
+            const spread = baked.yearAt(d, seen, kept);
+            for (let i = 0; i < 3; i++) c[i] = out[o + i]! / 255;
+            inSeason(c, kept, now.place(d), spread, now.year, p.snow);
+            for (let i = 0; i < 3; i++) out[o + i] = Math.round(255 * c[i]!);
+          }
+        }
         if (shown >= 1) return;
       }
       if (lod) {
@@ -248,7 +274,9 @@ export function surfaceOf(made: World, lod: Lod | null, baked: Baked | null = nu
       }
       mapAt(map.climate, map.size, d, k);
       fieldsAt(d, m, w, k, seen * p.radius, p, fields);
-      paint(fields, 0, seen * p.radius, p, c);
+      paint(fields, 0, seen * p.radius, p, c, NONE, now ? kept : null);
+      // (Its snow's line as wide as its ground rises and falls under a pixel: as its ice's in `paint`.)
+      if (now) inSeason(c, kept, now.place(d), 0.004 * fields[F.relief]!, now.year, p.snow);
       for (let i = 0; i < 3; i++) out[o + i] = Math.round(mixN(255 * clamp01(c[i]!), out[o + i]!, shown));
     },
   };

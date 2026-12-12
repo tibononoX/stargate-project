@@ -35,12 +35,12 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 3.9 | [3.9-deep-time.md](terrain/3.9-deep-time.md) | Ice ages, sea level's swings, drowned coasts, dried seas and canyons, megafloods, old shorelines, loess, weathering | 78 |
 | 3.10, 3.11 | [3.10-3.11-rivers-lakes.md](terrain/3.10-3.11-rivers-lakes.md) | Rivers (networks, profiles, sizes, patterns, mouths, the map's five passes); lakes (kinds, sizes, open or closed) | 94 |
 | 3.12 | [3.12-mountains-up-close.md](terrain/3.12-mountains-up-close.md) | Mountains at the human scale: why generated ones look false, a range as one comes closer, snow, aspect, frost pockets, scale | 112 |
-| 4.1 to 4.6 | [4-climate.md](terrain/4-climate.md) | Sunlight by latitude, the real spin, the air's belts, mountains and coasts, locked worlds, a giant's moon | 65 |
-| 4.7, 4.8 | [4.7-4.8-climate-map.md](terrain/4.7-4.8-climate-map.md) | The climate map in eight passes (sunlight, albedo, warmth, winds, currents, rain, evaporation, storms); Köppen's classes into biomes | 184 |
+| 4.1 to 4.6 | [4-climate.md](terrain/4-climate.md) | Sunlight by latitude, the real spin, the air's belts, mountains and coasts, locked worlds in rings round their sun, a giant's moon | 86 |
+| 4.7, 4.8 | [4.7-4.8-climate-map.md](terrain/4.7-4.8-climate-map.md) | The climate map in eight passes (sunlight, albedo, warmth and the year's length, winds, currents, rain, evaporation, storms); Köppen's classes into biomes | 196 |
 | 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 50 |
 | 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 89 |
 | 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks (the plan for them: BIOMES_PLAN.md); colours of rock, weathering and air | 62 |
 | 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 93 |
 | 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 144 |
-| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 57 |
-| S1 to S131 | [sources.md](terrain/sources.md) | Every source cited | 292 |
+| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 62 |
+| S1 to S143 | [sources.md](terrain/sources.md) | Every source cited | 321 |

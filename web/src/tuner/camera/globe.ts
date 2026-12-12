@@ -142,6 +142,11 @@ export const homeAt = (off: number) => 1 - smooth(HOME[0], HOME[1], off);
  * becomes its gate's place's.
  */
 export type Planet = { map: GlobeMap; place: Placed; turn: number[]; sea: number; axis: V3; ridges: number; here: number[]; lod: Lod };
+/** What its climate's latitudes are counted from, in the gate's frame: its pole; on a world locked to its sun, the place under that. */
+const poleOf = ({ map, turn: t }: Pick<Planet, 'map' | 'turn'>): V3 => {
+  const [x, y, z] = map.sunward ?? [0, 1, 0];
+  return [t[0]! * x + t[1]! * y + t[2]! * z, t[3]! * x + t[4]! * y + t[5]! * z, t[6]! * x + t[7]! * y + t[8]! * z];
+};
 /** The gate's own climate before the planet says (`Planet.here`): a 2D forest's. */
 export const HERE: number[] = [20, 1.2, 0.0065, 0.54, 10, 0.14, 0.06];
 let made: Planet | null = null;
@@ -227,16 +232,17 @@ function settle(p: Planet) {
     at: (x: number, z: number) => lookPoint(wayTo(x, z), RADIUS),
     chart: flatAt,
     radius: RADIUS,
-    // (The map's pole, the gate's frame: its north there along the chart's axes, as the far land has it, glTrial.ts sunnyOf.)
+    // (The map's pole, the gate's frame: its north there along the chart's axes, as the far land has it, glTrial.ts sunnyOf. On a world locked to its
+    // sun, the way to that, as its south has the equator's: its sunny slopes face it, most where it is low, none under it nor in its night.)
     north: (x: number, z: number): [[number, number], number] => {
       const d = wayTo(x, z);
-      const pole: V3 = [p.turn[1]!, p.turn[4]!, p.turn[7]!];
+      const pole = poleOf(p);
       const lat = dot(pole, d);
       const t: V3 = [pole[0] - d[0] * lat, pole[1] - d[1] * lat, pole[2] - d[2] * lat];
       const [right, , back] = frameAt(d);
       const [nx, nz] = [dot(t, right!), dot(t, back!)];
       const n = Math.hypot(nx, nz) || 1;
-      return [[nx / n, nz / n], lat];
+      return [[nx / n, nz / n], p.map.sunward ? -Math.sqrt(Math.max(0, 1 - lat * lat)) * smooth(-0.1, 0.05, lat) : lat];
     },
   });
   climates.at = (x, z, y) => {

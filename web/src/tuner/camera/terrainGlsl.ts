@@ -15,6 +15,8 @@ import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
 import { LOOK_GLSL } from './look.ts';
+import { sunwardOf } from './climate.ts';
+import { SEED, SEEDED } from './planet.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /**
@@ -22,6 +24,8 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
  * spacings, gone by about a half; a pixel's own fading (1) began at four and a half.
  */
 export const GEOMETRY = 0.44;
+/** Where its latitudes are counted from, as the map has it: its pole; on a world with one face for ever to its sun, the place under that (globe.ts). */
+const SUNWARD = SEEDED.day.locked === undefined ? null : sunwardOf(SEED);
 /** Round the gate, so many of a piece's spacings at the gate's own ground, then back to its land (landAt). */
 export const GATE_ON = [1.5, 3] as const;
 /** The atlas: so many patches a row and a column (each SIDE by SIDE heights). */
@@ -389,10 +393,10 @@ void main() {
   v_climate = unpackHalf2x16(kept_.b);
   v_shape = vec3(uvec3(kept_.a, kept_.a >> 8, kept_.a >> 16) & 255u) * vec3(1.0 / 255.0, 1.0 / 255.0, 1.0);
 ${climate ? `  v_k = textureLod(u_climate, asideOf(u_toMap * d), 0.0).xyz;
-  vec3 pole_ = vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1]);
+  vec3 pole_ = ${SUNWARD ? `transpose(u_toMap) * vec3(${SUNWARD.map((v) => v.toFixed(9)).join(', ')})` : 'vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1])'};
   float lat_ = dot(pole_, d);
   vec3 north_ = transpose(u_origin) * carried(pole_ - d * lat_, d, u_origin[1]);
-  v_north = vec3(north_.xz / max(length(north_.xz), 1e-6), lat_);` : ''}
+  v_north = vec3(north_.xz / max(length(north_.xz), 1e-6), ${SUNWARD ? '-sqrt(max(0.0, 1.0 - lat_ * lat_)) * smoothstep(-0.1, 0.05, lat_)' : 'lat_'});` : ''}
   v_q = a_from.xyz + R_ * off + u_lift;
 ${field ? `  // (Faded as its piece's maker fades the land, GEOMETRY of its spacing, its parent's as it turns into it.)
   v_choice = choiceAt(v_q, ${f(GEOMETRY)} * R_ * length(a_along.xyz) / length(a_middle.xyz) * (1.0 + k));

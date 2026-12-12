@@ -9,12 +9,12 @@ import { TileMaker } from '../camera/glTiles.ts';
 import type { Tuning } from '../camera/tuning.ts';
 import { worldMap } from '../camera/worldMap.ts';
 import type { Palette } from './surface.ts';
-import { bakeFace, FaceGrids, mipsOf, tilesFor } from './surfaceTexture.ts';
+import { bakeFace, FaceGrids, mipsOf, tilesFor, yearMips, yearTexels, type YearTexels } from './surfaceTexture.ts';
 
 export type ToBake =
   | { kind: 'start'; seed: number; tuning: Tuning; faces: number[]; side: number; level: number; palette: Palette; card: boolean }
   | { kind: 'tile'; key: TileKey; data: Float32Array; water: Float32Array };
-export type FromBake = { kind: 'tile'; key: TileKey; data: Float32Array; water: Float32Array } | { kind: 'made'; key: TileKey } | { kind: 'face'; face: number; mips: Uint8ClampedArray[] };
+export type FromBake = { kind: 'tile'; key: TileKey; data: Float32Array; water: Float32Array } | { kind: 'made'; key: TileKey } | { kind: 'face'; face: number; mips: Uint8ClampedArray[]; year: YearTexels[] };
 
 const post = (m: FromBake, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 const idOf = (k: TileKey) => `${k.face}:${k.i}:${k.j}`;
@@ -72,6 +72,7 @@ function got(key: TileKey, data: Float32Array, water: Float32Array) {
     if (!left.delete(id) || left.size) continue;
     j.waiting.delete(face);
     const { side, palette } = j.start;
+    const year = yearTexels(side);
     const texels = bakeFace(
       face,
       side,
@@ -83,8 +84,9 @@ function got(key: TileKey, data: Float32Array, water: Float32Array) {
         mapAt(j.map.wet, j.map.size, q, w);
       },
       (d, k) => mapAt(j.map.climate, j.map.size, d, k),
+      year,
     );
-    const mips = mipsOf(texels, side);
-    post({ kind: 'face', face, mips }, mips.map((t) => t.buffer));
+    const [mips, years] = [mipsOf(texels, side), yearMips(year, side)];
+    post({ kind: 'face', face, mips, year: years }, [...mips.map((t) => t.buffer), ...years.flatMap((y) => [y.chill.buffer, y.plants.buffer])]);
   }
 }

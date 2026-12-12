@@ -62,6 +62,8 @@ uniform float u_level;
 uniform float u_tropics;
 uniform float u_lastJet;
 uniform float u_spin;
+// The way to its sun, for a world with one face for ever to it (w 1; climate.ts sunwardOf): its latitude is then how high that stands.
+uniform vec4 u_sunward;
 // Its ice ages: how much colder their summers, whether glaciers wore its land at all.
 uniform vec2 u_ice;
 // Its plates: where and how far each reaches; how each turns and whether it carries a continent.
@@ -87,8 +89,8 @@ uniform sampler2DArray u_planeC;
 // scablands (how much).
 uniform sampler2DArray u_planeD;
 uniform sampler2DArray u_planeE;
-// Its warmth by latitude, every tenth of a degree from the south pole.
-uniform sampler2D u_warmths;
+// Its warmest season at its sea by latitude, °C, every tenth of a degree from the south pole (globeMap.ts MapPlan summers).
+uniform sampler2D u_summers;
 uniform sampler2D u_lists;
 
 const float PI = 3.141592653589793;
@@ -571,11 +573,11 @@ void main() {
   float lift = 0.0;
   float rough = 0.0;
   for (int n = 0; n < u_volcanoes.y; n++) volcano(u_volcanoes.x + n * ${VOLCANO_TEXELS}, d, lift, rough);
-  float lat = degrees(asinExact(d.y));
+  float lat = degrees(asinExact(u_sunward.w > 0.5 ? dot(d, u_sunward.xyz) : d.y));
   // Worn by its glaciers as the first level is (globeMap.ts iceCap, worn).
   float h = raw - u_level;
   if (h > 300.0 && u_ice.y > 0.5) {
-    float summer = texelFetch(u_warmths, ivec2(clamp(int(floor((lat + 90.0) * 10.0 + 0.5)), 0, 1800), 0), 0).r + 4.0 + 14.0 * abs(d.y) - u_ice.x;
+    float summer = texelFetch(u_summers, ivec2(clamp(int(floor((lat + 90.0) * 10.0 + 0.5)), 0, 1800), 0), 0).r - u_ice.x;
     float cap = max(0.0, (summer / u_lapse) * 1000.0) + 300.0;
     float cut = h > cap ? 0.75 * (h - cap) : 0.0;
     h -= cut;
@@ -668,7 +670,9 @@ void main() {
   float a = abs(lat);
   float from = a < u_tropics || u_lastJet < 0.0 || a > u_lastJet + 10.0 ? u_spin : -u_spin;
   vec3 east = unit(cross(vec3(0.0, 1.0, 0.0), d));
-  float upwind = max(0.0, plane(u_cells, unit(d + east * from * u_step)).x);
+  // (On a world locked to its sun, the wind from its night: climate.ts windAt.)
+  vec3 windward = u_sunward.w > 0.5 ? unit(d * dot(d, u_sunward.xyz) - u_sunward.xyz) : east * from;
+  float upwind = max(0.0, plane(u_cells, unit(d + windward * u_step)).x);
 #define climb(high) ((high) > 0.0 ? clamp(((high) - upwind) / 1500.0, 0.0, 2.0) : 0.0)
   float rain = (m.z + C.y * 0.3 * (climb(h) - climb(m.x))) * (rainUp(h, lat) / rainUp(m.x, lat));
   // (As the processor rounds them.)

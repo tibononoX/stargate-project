@@ -12,17 +12,71 @@ export const KOPPEN = ['Af', 'Am', 'Aw', 'BWh', 'BWk', 'BSh', 'BSk', 'Cs', 'Cw',
 export type Koppen = (typeof KOPPEN)[number];
 /** A sea cell's class. */
 export const SEA = 255;
-/** What the graphics card reads of it, a cell of its first level (`Climate.cells`): half its year's swing (°C), what its rain's season adds to
- * Köppen's dry edge (m a year), its driest moment's rain over its year's, the rain its belts bring there before its land (m a year). */
+/** What the graphics card reads of it, a cell of its first level (`Climate.cells`): how much warmer its warmest moment is than its year (°C; half its
+ * year's swing, but where its summer is short and hot: a strongly leaning world's, an eccentric orbit's), what its rain's season adds to Köppen's dry
+ * edge (m a year), its driest moment's rain over its year's, the rain its belts bring there before its land (m a year). */
 export const CLIMATE = 4;
 
 /** Earth's sunlight, W/m²; its spin, hours; its share of sea. */
 const SOLAR = 1361;
 const EARTH_DAY = 23.93;
 const EARTH_SEA = 0.71;
-/** How many degrees a cell's seasons swing for each W/m² its sunlight swings, under Earth's air: over the sea, on a coast its wind comes off, and
- * how many times more far inland, so far (km; 4.7 pass 3: some three times the sea's own some 2,000 km inland). */
+const EARTH_YEAR = 365.25;
+/** How many degrees a cell's seasons swing for each W/m² its sunlight swings, in Earth's year under Earth's air: over the sea, on a coast its wind
+ * comes off, and how many times more far inland, so far (km; 4.7 pass 3: some three times the sea's own some 2,000 km inland). */
 export const SWINGS = { sea: 0.02, coast: 0.033, inland: 3, far: 2000 };
+/**
+ * How that goes with the length of its year (4.7 pass 3): `whole`, what a wave of sunlight without end would swing, °C for each W/m², the same
+ * everywhere (the energy-balance models' 0.7 of it over their 3.3 W/m² a degree); how long its land and its sea's mixed layer take to answer their
+ * sun, days; `twice`, how much less the wave twice a year swings (a leaning world's low latitudes, warm at both its equinoxes) and how much sooner it
+ * is answered: the same on both sides of the equator, its air evens it out faster.
+ */
+export const ANSWERS = { whole: 0.21, land: 32, sea: 607, twice: 0.584 } as const;
+/** How far a place's land is from the sea's air, from how much it swings in Earth's year: none at sea, 1 with no sea at all (some 63 on a coast, 4
+ * some 2,000 km inland). */
+function apartFrom(earths: number): number {
+  const [u, v] = [ANSWERS.sea, ANSWERS.land].map((days) => ((2 * Math.PI * days) / EARTH_YEAR) ** 2) as [number, number];
+  const q = (earths / ANSWERS.whole) ** 2 * (1 + u);
+  return q <= 1.0001 ? Infinity : Math.max(1, (u - q * v) / (q - 1));
+}
+/**
+ * How many degrees a place swings for each W/m² its sunlight does, by how long its year is (days), from how many it does in Earth's (`SWINGS`): its
+ * wave once a year, its summer and winter, then its wave twice a year. Its land answers its sun in weeks, its sea in more than a year, its land
+ * giving its warmth to the sea's air and taking it back, as far as it is from the sea: a year of weeks has hardly a season; one of many years has its
+ * seasons whole, at sea too.
+ */
+export function swingsIn(earths: number, year: number): [once: number, twice: number] {
+  const x = apartFrom(earths);
+  const { whole, land, sea, twice } = ANSWERS;
+  const swing = (share: number, apart: number, wave: number) => {
+    const [u, v] = [sea, land].map((days) => ((2 * Math.PI * days * share) / wave) ** 2) as [number, number];
+    return whole * share * (apart === Infinity ? 1 / Math.sqrt(1 + u) : Math.sqrt((apart + u) / ((1 + u) * (apart + v))));
+  };
+  // (As far from the sea's air at either wave: its exchange with it the same, what it loses to the sky and the rest of the planet not.)
+  return [swing(1, x, year), swing(twice, x === Infinity ? x : (1 + twice * (Math.sqrt(x) - 1)) ** 2, year / 2)];
+}
+/** Its hottest seasons held: over `from` °C (or its year's own mean, if that is hotter) each degree more is worth less, never so many more: what the
+ * models of strongly leaning worlds find on their continents, some 80 to 100 °C at most (Earth's hottest month anywhere: 42). */
+export const HEAT = { from: 45, most: 55 } as const;
+export const held = (warmth: number, year: number) => {
+  const from = Math.max(HEAT.from, year);
+  return warmth <= from ? warmth : from + HEAT.most * (1 - Math.exp(-(warmth - from) / HEAT.most));
+};
+/**
+ * A world with one face for ever to its sun (4.5): everything goes by how high its sun stands there, from 90° under it, 0 on its twilight ring, to -90
+ * in the middle of its night, as the models of such worlds have it (some forty of them, sources.md S134 to S141). How much warmer it is under its sun
+ * than in its night, °C: without a sea `dry` in no air, less as its air is thicker (`air` a bar at Earth's gravity: some 140 at 1 bar); with its sun
+ * over a sea, `sea` where its mean is 0 °C, e times less each `vapour` degrees warmer (its vapour keeps its night warm), a little less as its air is
+ * thicker, never over `most` of a dry one's. Its rain: one storm under its sun, narrower over land (`storm`: its cosine's power over the sea, and how
+ * much more over land), next to nothing on the rest of its day and in its night (`day`, `night`, shares of its mean; `nightDry` on a dry world). Its
+ * dry edge, what its sun can evaporate there instead of Köppen's, which counts on a turning world's: so much of it (`edge`: Köppen's own on Earth), at
+ * least `least` m a year, the wind's; where its sun never comes nearer than `dark` degrees under its horizon, no plant grows, whatever its rain.
+ */
+export const LOCKED = { dry: 189, air: 0.35, sea: 37, vapour: 35, seaAir: 0.05, most: 0.65, storm: [7, 50], day: 0.05, night: 0.05, nightDry: 0.3, under: 50, edge: 0.4, least: 0.06, dark: -4 } as const;
+/** The dry edge where no plant grows, m a year: over any rain. */
+const BARREN = 20;
+/** How far such a world goes from a sea's (0) to a dry one's (1), by how much of its day side is sea: a little sea is enough to even it out. */
+const dryness = (daySea: number) => (1 - daySea) ** 3;
 /** How far the rain belt follows the sun over the sea, degrees at most, and over a continent, of the tilt, at most so many degrees (4.7 pass 6
  * puts its rising air at 0.8 of the tilt, Earth's 19°; its rain peaks some 5° nearer the equator, Africa's under its front: 14°, the equator's
  * forests wet all year, the savannas beyond dry half of it). */
@@ -87,6 +141,10 @@ export type ClimateFacts = {
   lapse: number;
   /** Its year's mean warmth at its sea by latitude (`zonalOf`). */
   zonal: (latitude: number) => number;
+  /** The way to its sun, for a world with one face for ever to it (`LOCKED`): its latitudes are then how high its sun stands, degrees (-90 to 90). */
+  sunward?: V3 | null;
+  /** How long its year is, days (its orbit's, not the game's calendar's): none, Earth's. */
+  year?: number;
   /** Its axis's tilt, degrees; its spin, hours a turn, and whether backwards; its size, Earth's radii; its air, bar; its sunlight, Earth's. */
   tilt: number;
   dayHours: number;
@@ -117,6 +175,8 @@ export type Climate = {
   warmth: Float32Array;
   seasons: Float32Array;
   swing: Float32Array;
+  /** How much warmer its warmest moment is than its year, °C (`CLIMATE`'s first). */
+  summer: Float32Array;
   /** Its rain, m a year; at each moment, as a year's rate (`MOMENTS` a cell); the share of it in its summer half; Köppen's dry edge there, m a year. */
   rain: Float32Array;
   rains: Float32Array;
@@ -165,6 +225,30 @@ export function orbitOf(seed: number): { eccentricity: number; perihelion: numbe
   return { eccentricity: Math.round((a < 0.85 ? 0.05 * b : 0.05 + 0.25 * b * b) * 1000) / 1000, perihelion: c * 2 * Math.PI };
 }
 
+/** Where a world with one face for ever to its sun has it overhead (4.5; stream 2021): the way there from its middle, on its equator (its axis
+ * upright: its tides stood it up). Its land is made knowing nothing of it. */
+export function sunwardOf(seed: number): V3 {
+  const a = seededRandom(seed, 2021)() * 2 * Math.PI;
+  return [Math.sin(a), 0, Math.cos(a)];
+}
+/** How far east of there a place is, degrees, -180 to 180: its sun so far past its noon for good (environment.ts `day.locked`). */
+export function pastNoon(d: V3, sunward: V3): number {
+  const a = (Math.atan2(d[0], d[2]) - Math.atan2(sunward[0], sunward[2])) / RAD;
+  return a - 360 * Math.round(a / 360);
+}
+/** The way its wind comes from at a place, along its ground (as long as its east and north shares): by its latitude's belts (`windFrom`), or on a
+ * world locked to its sun, from its night. */
+export function windAt(d: V3, f: { tropics: number; jets: number; retrograde: boolean; sunward: V3 | null }): V3 {
+  if (f.sunward) {
+    const up = d[0] * f.sunward[0] + d[1] * f.sunward[1] + d[2] * f.sunward[2];
+    return unit([d[0] * up - f.sunward[0], d[1] * up - f.sunward[1], d[2] * up - f.sunward[2]]);
+  }
+  const [e, n] = windFrom(Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD, f.tropics, f.jets, f.retrograde);
+  const east = unit([d[2], 0, -d[0]]);
+  const north: V3 = [d[1] * east[2] - d[2] * east[1], d[2] * east[0] - d[0] * east[2], d[0] * east[1] - d[1] * east[0]];
+  return [east[0] * e + north[0] * n, east[1] * e + north[1] * n, east[2] * e + north[2] * n];
+}
+
 /** A day's mean sunlight at a latitude when the sun's declination is so much, of the sunlight at its distance (radians; 4.7 pass 1). */
 export function daylight(latitude: number, declination: number): number {
   const x = -Math.tan(latitude) * Math.tan(declination);
@@ -190,15 +274,16 @@ export function priestleyTaylor(net: number, warmth: number, pressure: number): 
   return (1.26 * (delta / (delta + gamma)) * ((net * 0.0864) / 2.45) * 365) / 1000;
 }
 
-/** Its class from its warmth at each moment (°C), its rain at each moment (m a year), which moment is its summer (4.8). */
-export function koppenOf(seasons: ArrayLike<number>, rains: ArrayLike<number>, summer: number): Koppen {
+/** Its class from its warmth at each moment (°C), its rain at each moment (m a year), which moment is its summer (4.8); `edgeHere`: its dry edge (m a year)
+ * where it is not Köppen's (a world locked to its sun: `LOCKED`). */
+export function koppenOf(seasons: ArrayLike<number>, rains: ArrayLike<number>, summer: number, edgeHere?: number): Koppen {
   const [ts, rs] = [Array.from(seasons), Array.from(rains)];
   const [warmest, coldest] = [Math.max(...ts), Math.min(...ts)];
   const mean = ts.reduce((s, v) => s + v, 0) / ts.length;
   const year = rs.reduce((s, v) => s + v, 0) / rs.length;
   if (warmest < 10) return warmest > 0 ? 'ET' : 'EF';
   const share = year > 0 ? (rs[summer]! + 0.5 * (rs[(summer + 1) % 4]! + rs[(summer + 3) % 4]!)) / (4 * year) : 0.5;
-  const edge = edgeOf(mean, seasonTerm(share));
+  const edge = edgeHere ?? edgeOf(mean, seasonTerm(share));
   if (year < edge) return year < edge / 2 ? (mean >= 18 ? 'BWh' : 'BWk') : mean >= 18 ? 'BSh' : 'BSk';
   // (A moment's rain as a month's, mm.)
   const month = (r: number) => (r * 1000) / 12;
@@ -220,6 +305,45 @@ export function zonalOf(f: { mean: number; warmthAt: (latitude: number) => numbe
   const e = f.eccentricity ?? orbitOf(f.seed).eccentricity;
   const warmer = (f.mean + 273.15) * ((1 - e * e) ** -0.125 - 1);
   return (latitude) => f.mean + warmer + (f.warmthAt(latitude) - f.mean) * scale;
+}
+
+/** Its year's mean warmth at its sea by how high its sun stands, for a world with one face for ever to it (4.5; degrees, -90 to 90), `LOCKED`: its
+ * world's own mean kept; `air`, its air's pressure over its gravity, Earth's 1; `daySea`, how much of its day side is sea. */
+export function lockedOf(f: { mean: number; air: number; daySea: number }): (height: number) => number {
+  const d = dryness(f.daySea);
+  const dry = LOCKED.dry / (1 + LOCKED.air * f.air);
+  const sea = Math.min(LOCKED.most * dry, (LOCKED.sea * Math.exp(-f.mean / LOCKED.vapour)) / (1 + LOCKED.seaAir * f.air));
+  const apart = sea + (dry - sea) * d;
+  // (It rises more slowly than its light, more so over a sea, under its clouds; its sun's disc and its air light it a little past its edge.)
+  const k = 0.8 - 0.3 * d;
+  return (height) => {
+    const m = Math.max(0, (Math.sin(height * RAD) + 0.03) / 1.03);
+    return f.mean + apart * (m * (1 + k * (1 - m)) - (0.2575 + 0.0858 * k));
+  };
+}
+/** And its rain, as shares of its mean: `under`, how much land lies under its sun (within `LOCKED.under` degrees of it). */
+export function lockedRain(under: number, daySea: number): (height: number) => number {
+  const n = LOCKED.storm[0] + LOCKED.storm[1] * under ** 3;
+  const night = LOCKED.night + (LOCKED.nightDry - LOCKED.night) * dryness(daySea);
+  return (height) => {
+    const up = Math.max(0, Math.sin(height * RAD));
+    return (1 - LOCKED.day - night) * 2 * (n + 1) * up ** n + 4 * LOCKED.day * up + night;
+  };
+}
+/** How much of a world's day side is sea, and how much of what lies under its sun is land, 0 to 1. */
+export function daySide(ways: readonly V3[], areas: ArrayLike<number>, sea: (c: number) => boolean, sunward: V3): { daySea: number; under: number } {
+  let [day, wet, near, land] = [0, 0, 0, 0];
+  const close = Math.cos(LOCKED.under * RAD);
+  ways.forEach((d, c) => {
+    const up = d[0] * sunward[0] + d[1] * sunward[1] + d[2] * sunward[2];
+    if (up <= 0) return;
+    day += areas[c]!;
+    if (sea(c)) wet += areas[c]!;
+    if (up < close) return;
+    near += areas[c]!;
+    if (!sea(c)) land += areas[c]!;
+  });
+  return { daySea: wet / Math.max(1e-9, day), under: land / Math.max(1e-9, near) };
 }
 
 /**
@@ -282,7 +406,10 @@ export function climateOf(f: ClimateFacts): Climate {
   const n = f.ways.length;
   const { eccentricity: drawn, perihelion } = orbitOf(f.seed);
   const e = f.eccentricity ?? drawn;
-  const lats = Float32Array.from(f.ways, (d) => Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD);
+  // (Its latitudes: from its spin's poles; on a world locked to its sun, how high that stands: `LOCKED`.)
+  const sunward = f.sunward ?? null;
+  const axis: V3 = sunward ?? [0, 1, 0];
+  const lats = Float32Array.from(f.ways, (d) => Math.asin(Math.max(-1, Math.min(1, d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2]))) / RAD);
   const land = (c: number) => !f.ocean[c];
   let [sea, all] = [0, 0];
   for (let c = 0; c < n; c++) {
@@ -297,12 +424,16 @@ export function climateOf(f: ClimateFacts): Climate {
   const suns = new Float32Array(n * MOMENTS);
   const yearSuns = new Float32Array(n);
   for (let c = 0; c < n; c++) {
-    for (let k = 0; k < MOMENTS; k++) suns[c * MOMENTS + k] = S * daylight(lats[c]! * RAD, declinations[k]!) * nearer[k]!;
+    const still = Math.max(0, Math.sin(lats[c]! * RAD));
+    for (let k = 0; k < MOMENTS; k++) suns[c * MOMENTS + k] = S * (sunward ? still : daylight(lats[c]! * RAD, declinations[k]!)) * nearer[k]!;
     yearSuns[c] = (suns[c * MOMENTS]! + suns[c * MOMENTS + 1]! + suns[c * MOMENTS + 2]! + suns[c * MOMENTS + 3]!) / MOMENTS;
   }
   // Pass 4, winds and belts: the tropical cell's edge; its jets, more on a fast spinner or a big world.
-  const jets = jetCount(f.tropics, f.dayHours, f.radius);
-  const bands = bandsOf(f.tropics, jets);
+  // (A locked world's: no jet, no belt, a storm under its sun.)
+  const jets = sunward ? 0 : jetCount(f.tropics, f.dayHours, f.radius);
+  const facing = sunward && daySide(f.ways, f.areas, (c) => f.ocean[c] === 1, sunward);
+  const storm = facing && lockedRain(facing.under, facing.daySea);
+  const bands = storm ? (_band: number, height: number) => storm(height) : bandsOf(f.tropics, jets);
   let bandMean = 0;
   for (let k = 0; k < 180; k++) {
     const lat = -89.5 + k;
@@ -318,14 +449,18 @@ export function climateOf(f: ClimateFacts): Climate {
     if (land(c)) lats[c]! > 0 ? (landNorth += f.areas[c]!) : (landSouth += f.areas[c]!);
   }
   // (By how much more land one side has, over the whole band: one island moves nothing.)
-  const offset = band > 0 ? Math.max(-OFFSET.most, Math.min(OFFSET.most, (OFFSET.by * (landNorth - landSouth)) / band)) : 0;
+  const offset = band > 0 && !sunward ? Math.max(-OFFSET.most, Math.min(OFFSET.most, (OFFSET.by * (landNorth - landSouth)) / band)) : 0;
   const beltAt = (c: number, k: number) => {
     const s = f.tilt > 0.01 ? Math.sin(declinations[k]!) / Math.sin(f.tilt * RAD) : 0;
     return (offset + s * (land(c) ? follows : Math.min(FOLLOWS.sea, f.tilt))) * (1 - FOLLOWS.beyond * smooth(f.tropics - 10, f.tropics + 10, Math.abs(lats[c]!)));
   };
   // The wind's sweep inland, back the way it comes from: how far its sea is (km; past its reach if none), how much what it crosses rises over the
   // cell's ground (m), how much its first step climbs (m). Each cell's sweeps are kept by their way.
-  const east = f.ways.map((d): V3 => (Math.hypot(d[0], d[2]) < 1e-9 ? [1, 0, 0] : unit([d[2], 0, -d[0]])));
+  // (East and north round its axis: on a locked world, round its sun and towards it.)
+  const east = f.ways.map((d): V3 => {
+    const a: V3 = [axis[1] * d[2] - axis[2] * d[1], axis[2] * d[0] - axis[0] * d[2], axis[0] * d[1] - axis[1] * d[0]];
+    return Math.hypot(a[0], a[1], a[2]) < 1e-9 ? (sunward ? [0, 1, 0] : [1, 0, 0]) : unit(a);
+  });
   const north = f.ways.map((d, c): V3 => {
     const e2 = east[c]!;
     return [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]];
@@ -455,7 +590,7 @@ export function climateOf(f: ClimateFacts): Climate {
     const a = Math.abs(lats[c]!);
     gyres[c] = turning * across[c]! * (GYRES.warm * bell(a - (f.tropics + GYRES.subtropics), GYRES.wide) - GYRES.drift * bell(a - subpolar, GYRES.wide));
     // (Its meanders: away from the equator, where its currents and fronts swirl.)
-    if (f.wander) gyres[c] = gyres[c]! + 2 * GYRES.meander * f.wander(f.ways[c]!, GYRES.meanders) * smooth(15, 35, a);
+    if (f.wander) gyres[c] = gyres[c]! + 2 * GYRES.meander * f.wander(f.ways[c]!, GYRES.meanders) * (sunward ? 1 : smooth(15, 35, a));
   }
   // (A continent's east coast takes a share of its ocean's west beside it: a cold current's chill, a warm one's warmth. Its west coasts have the
   // westerlies' mildness already, MILD_WEST.)
@@ -486,7 +621,9 @@ export function climateOf(f: ClimateFacts): Climate {
   const zonal = Float32Array.from(lats, (lat) => f.zonal(lat));
   for (let c = 0; c < n; c++) meanT += f.areas[c]! * zonal[c]!;
   meanT /= all;
-  const meanRain = f.liquid ? RAIN.mean * Math.exp(RAIN.perDegree * (meanT - 15)) * Math.min(1, seaShare / 0.5) ** 0.5 : 0;
+  // (On a world locked to its sun, what its day side's sea gives its air: land under its sun dries it out, by its square.)
+  const open = facing ? facing.daySea ** 2 : Math.min(1, seaShare / 0.5) ** 0.5;
+  const meanRain = f.liquid ? RAIN.mean * Math.exp(RAIN.perDegree * (meanT - 15)) * open : 0;
   // Pass 3 and 6 at each moment: warmth by its sunlight, its height, its windward sea's distance and its currents; rain by its bands, carried
   // from the sea, lost over the land and its ranges, more where it climbs.
   const seasons = new Float32Array(n * MOMENTS);
@@ -500,8 +637,10 @@ export function climateOf(f: ClimateFacts): Climate {
     const out = { far: 0, rise: 0, climb: 0 };
     const [lat, band] = [lats[c]!, lats[c]! - beltAt(c, k)];
     const monsoon: [number, number, number][] = [[1, -0.85 * side, -0.45 * Math.sign(lat)]];
+    // (On a locked world the air flows along the ground from its night to the storm under its sun.)
+    const still: [number, number, number][] = [[1, 0, -1]];
     if (land(c))
-      for (const [w, de, dn] of lat * band < 0 && Math.abs(lat) > 2 ? monsoon : windsAt(band, f.tropics, jets, f.retrograde)) {
+      for (const [w, de, dn] of sunward ? still : lat * band < 0 && Math.abs(lat) > 2 ? monsoon : windsAt(band, f.tropics, jets, f.retrograde)) {
         const s = sweep(c, de, dn);
         [out.far, out.rise, out.climb] = [out.far + w * s.far, out.rise + w * s.rise, out.climb + w * s.climb];
       }
@@ -519,14 +658,25 @@ export function climateOf(f: ClimateFacts): Climate {
     for (let k = 0; k < MOMENTS; k++) sum += (bands(lats[c]! - beltAt(c, k), lats[c]!) / bandMean) * highs(c, k);
     return sum / MOMENTS;
   });
+  // (How much each place swings, by how long its year is (`swingsIn`): its sunlight's year as two waves, one a year, its summer and its winter, and one
+  // twice a year, a leaning world's low latitudes warm at both equinoxes; each answered by its own length.)
+  const days = f.year ?? EARTH_YEAR;
+  const [once, twice, waves] = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  for (let c = 0; c < n; c++) {
+    const earths = land(c) ? SWINGS.coast * (1 + (SWINGS.inland - 1) * inland[c]!) : SWINGS.sea;
+    const [one, two] = swingsIn(earths, days);
+    [once[c], twice[c]] = [one / thick, two / thick];
+    waves[c] = (suns[c * MOMENTS]! + suns[c * MOMENTS + 2]! - suns[c * MOMENTS + 1]! - suns[c * MOMENTS + 3]!) / 4;
+  }
   for (let k = 0; k < MOMENTS; k++)
     for (let c = 0; c < n; c++) {
       const lat = lats[c]!;
       const band = lat - beltAt(c, k);
       const h = Math.max(0, f.above[c]!);
       const { far, rise, climb } = swept[c * MOMENTS + k]!;
-      const swing = (land(c) ? SWINGS.coast * (1 + (SWINGS.inland - 1) * inland[c]!) : SWINGS.sea) / thick;
-      seasons[c * MOMENTS + k] = zonal[c]! + swing * (suns[c * MOMENTS + k]! - yearSuns[c]!) - (f.lapse * h) / 1000 - UPWELLING.colder * fog[c]! + warmCoast[c]! + mild[c]! + gyres[c]!;
+      const year = zonal[c]! - (f.lapse * h) / 1000 - UPWELLING.colder * fog[c]! + warmCoast[c]! + mild[c]! + gyres[c]!;
+      const wave = k % 2 ? -waves[c]! : waves[c]!;
+      seasons[c * MOMENTS + k] = held(year + once[c]! * (suns[c * MOMENTS + k]! - yearSuns[c]! - wave) + twice[c]! * wave, year);
       const belt = bands(band, lat) / bandMean;
       const hi = highs(c, k);
       const r = meanRain * belt * hi;
@@ -569,6 +719,7 @@ export function climateOf(f: ClimateFacts): Climate {
   // (what its clouds let through, less its albedo) less what it radiates; Köppen's class.
   const warmth = new Float32Array(n);
   const swing = new Float32Array(n);
+  const summerOver = new Float32Array(n);
   const rain = new Float32Array(n);
   const summerShare = new Float32Array(n);
   const edge = new Float32Array(n);
@@ -589,9 +740,10 @@ export function climateOf(f: ClimateFacts): Climate {
     }
     warmth[c] = tSum / MOMENTS;
     swing[c] = (tMax - tMin) / 2;
+    summerOver[c] = tMax - warmth[c]!;
     rain[c] = rSum / MOMENTS;
     summerShare[c] = rain[c]! > 0 ? (r[summer]! + 0.5 * (r[1]! + r[3]!)) / (4 * rain[c]!) : 0.5;
-    const term = seasonTerm(summerShare[c]!);
+    let term = seasonTerm(summerShare[c]!);
     edge[c] = edgeOf(warmth[c]!, term);
     cloud[c] = Math.min(1, Math.max(0, 0.2 + 0.35 * Math.min(2, rain[c]! / Math.max(0.05, meanRain)) - 0.15 * smooth(0.8, 0.3, rain[c]! / edge[c]!) + 0.5 * fog[c]!));
     let sum = 0;
@@ -602,13 +754,18 @@ export function climateOf(f: ClimateFacts): Climate {
     }
     pet[c] = sum / MOMENTS;
     aridity[c] = pet[c]! > 0.005 ? rain[c]! / pet[c]! : rain[c]! > 0 ? 10 : 0;
-    cells[c * CLIMATE] = Math.round(swing[c]! * 10) / 10;
+    if (sunward) {
+      edge[c] = lat < LOCKED.dark ? BARREN : Math.max(LOCKED.least, LOCKED.edge * pet[c]!);
+      // (As its card and its gate read it: over 0.02 m a degree of its year's warmth.)
+      term = edge[c]! - 0.02 * warmth[c]!;
+    }
+    cells[c * CLIMATE] = Math.round(summerOver[c]! * 10) / 10;
     cells[c * CLIMATE + 1] = Math.round(term * 1000) / 1000;
     cells[c * CLIMATE + 2] = rain[c]! > 0 ? Math.round((rMin / rain[c]!) * 1000) / 1000 : 0;
     cells[c * CLIMATE + 3] = Math.round(base[c]! * 1000) / 1000;
-    if (land(c)) koppen[c] = KOPPEN.indexOf(koppenOf(t, r, summer));
+    if (land(c)) koppen[c] = KOPPEN.indexOf(koppenOf(t, r, summer, sunward ? edge[c]! : undefined));
   }
-  const contrast = f.zonal(0) - f.zonal(90);
+  const contrast = sunward ? f.zonal(90) - f.zonal(-90) : f.zonal(0) - f.zonal(90);
   // (Its year over the sea by latitude: the four moments' mean, its belt swinging with them.)
   const bandAt = (lat: number) => {
     let sum = 0;
@@ -618,5 +775,5 @@ export function climateOf(f: ClimateFacts): Climate {
     }
     return (meanRain * sum) / MOMENTS / bandMean;
   };
-  return { warmth, seasons, swing, rain, rains, summerShare, edge, pet, aridity, cloud, fog, cyclones, koppen, cells, meanRain, offset, bandAt, contrast, jets, follows, eccentricity: e, perihelion };
+  return { warmth, seasons, swing, summer: summerOver, rain, rains, summerShare, edge, pet, aridity, cloud, fog, cyclones, koppen, cells, meanRain, offset, bandAt, contrast, jets, follows, eccentricity: e, perihelion };
 }

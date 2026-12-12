@@ -8,7 +8,7 @@ import { sayCue } from '../../lib/character/cues.ts';
 import type { Ground } from '../../lib/character/ground.ts';
 import type { Mover } from '../../lib/character/moves.ts';
 import { groundKind, gripKind } from '../../lib/character/surfaces.ts';
-import { coverGround, season, type Cover } from './cover.ts';
+import { coverGround, season, southLater, type Cover } from './cover.ts';
 import { planetPlace, type Place } from '../../lib/ambience/engine.ts';
 import { landHeard, type Answer } from '../../lib/spatial/land.ts';
 import { serverNow } from '../../lib/store.ts';
@@ -120,7 +120,7 @@ export function hearingAt(eye: { x: number; y: number; z: number; yaw: number },
 /** The planet's 2D sound world for a cover's biome in its season's look (its life, its ground, its plants, what its ground does), kept by its look. */
 const coverWorlds = new Map<string, SoundWorld>();
 function coverWorld(cover: Cover, south: boolean): SoundWorld {
-  const { biome, variant } = coverGround(cover, season.phase - 0.25 - LAG + (south ? 0.5 : 0));
+  const { biome, variant } = coverGround(cover, season.phase - 0.25 - LAG + (south ? southLater(ENV, SEED) : 0));
   const key = `${SEED} ${biome} ${variant ?? ''} ${ENV.atmosphere.pressure}`;
   let world = coverWorlds.get(key);
   if (!world) coverWorlds.set(key, (world = soundWorld({ ...ENV, biome, ...(variant ? { variant } : {}) }, SEED, false)));
@@ -188,7 +188,7 @@ export function underFoot(x: number, z: number): { kind: SurfaceKind; wet: numbe
   woodedAt(x, z, y, climate);
   if (TREE.steep) return { kind: 'rock', wet: 0, brush: 0 };
   if (!TREE.cover) return { kind: groundKind(ENV.biome, soundOfWorld().sound.variant), wet: 0, brush: 0 };
-  const { biome, variant } = coverGround(TREE.cover, season.phase - 0.25 - LAG + (TREE.south ? 0.5 : 0));
+  const { biome, variant } = coverGround(TREE.cover, season.phase - 0.25 - LAG + (TREE.south ? southLater(ENV, SEED) : 0));
   const kind = groundKind(biome, variant);
   // (The grass against his legs, where it grows: under the woods' trees, little.)
   const brush = kind === 'grass' ? (TALL[TREE.cover] ?? 0) * grassyAt(y, climate) * (1 - TREE.wooded) : 0;

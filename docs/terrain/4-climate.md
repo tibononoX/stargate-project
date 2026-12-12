@@ -58,10 +58,27 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - **Says**: one face always to its sun: the warmth peaks under it, falls with the angle from it; the air rises there in a great storm of rain and cloud,
   flows to the night side high up and comes back along the ground; the night side is cold, dry, its water frozen out into ice; the twilight ring between
   is where the climate is mildest [S22]. Clouds over the point under the sun keep it from boiling (a reason such worlds can be habitable farther in).
-- **Rule**: the climate's coordinate is the angle from the point under the sun (`day.locked` gives the gate's), not the latitude: rain at the middle,
-  a ring of drier land round it, the twilight ring's own climates, then ice; seas only on the day side and in the twilight, the night side an ice sheet.
-  Biomes in rings, not belts.
-- **Source**: [S22].
+  **How far apart the day and the night are is the world's own**: some 140 °C at 1 bar without a sea [S134 to S136], 25 to 70 °C with one, less the
+  warmer the world (its vapour keeps its night warm: the world's mean counts more than its air) [S136, S137]; a little sea under the sun is enough to even it
+  out [S138]. The night is as cold all over. So a cold world is an eye of open land and water in a shell of ice, and a warm sea world's night may not
+  freeze at all. **Its rain is one storm**: half of its peak some 25° from the point under the sun, next to nothing past 50° [S138, S139]; land there makes it
+  narrower and dries the whole world out [S138]. Past some 50° hardly any water evaporates either, so the little that falls counts [S140].
+- **Rule** (in the code since 2026-12-12, climate.ts `LOCKED`, `lockedOf`, `lockedRain`): the climate's coordinate is how high the sun stands at a
+  place, `h` (90° under it, 0 on the twilight ring, −90 in the middle of the night), not its latitude; `μ = sin h`; biomes in rings, not belts.
+  - **Where its sun stands**: over its equator, at a longitude by the seed (stream 2021); the gate's `day.locked` follows from its place on the map.
+  - **Warmth**: dry, noon is `189 / (1 + 0.35 p)` °C warmer than night (p in bar over the gravity, Earth's 1); over a sea, `37 × e^(−T / 35) / (1 + 0.05 p)`
+    (T the world's mean, °C), never over 0.65 of the dry; between the two by `d = (1 − s)³`, s the share of the day side that is sea. Then `T(h) = T + C ×
+    (m (1 + k (1 − m)) − 0.2575 − 0.0858 k)`, `m = max(0, (μ + 0.03) / 1.03)`, `k = 0.8 − 0.3 d`: the world's mean kept.
+  - **Rain**, over its mean: `(0.95 − n) × 2 (a + 1) μ^a + 0.2 μ + n`, `a = 7 + 50 L³` (L the share of land within 50° of the point under the sun), `n` 0.05, 0.3
+    on a dry world; the mean itself times `s²`: what its day side's sea gives its air.
+  - **Dry or not** by what its sun can evaporate there (4.7, pass 7), not by Köppen's edge, made for a world that turns: 0.4 of it, at least 60 mm a year.
+    **Nothing grows** where the sun is never nearer than 4° under the horizon, whatever the rain.
+  - **Winds** along the ground from the night to the point under the sun; no jets, no belts, no currents' sides. **No seasons** but its orbit's.
+  - **Its gate** stands four times likelier where there is light (its sun 6° under the horizon at most), as the 2D game's (environment.ts `lockedPlace`).
+- **Left out**: a spin under some 5 days (a good part of ours: they circle small stars near) has a warm belt all round and colder high latitudes, and from 5 to 20
+  days two cold pools in the night [S137, S141]; the night's ice flowing into the twilight and melting there, the ring's likeliest water; a locked
+  world is also 15 to 60 °C colder than a turning one under the same light [S136, S137]: ours keeps the mean its facts say.
+- **Source**: [S22], [S134] to [S141].
 
 ### 4.6 A giant's moon
 

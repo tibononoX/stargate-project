@@ -4,10 +4,11 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
 import { planet } from '../src/tuner/camera/globe.ts';
-import { aside, cellOf, globeMap, globePlan, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { aside, cellOf, globeMap, globePlan, mapAt, onMap, toMap, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { heavensAt } from '../src/tuner/camera/heavens.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
 import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
-import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
+import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, LIGHT, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
 
 const made = new Map<number, { map: GlobeMap; places: ReturnType<typeof placesOf> }>();
@@ -99,6 +100,33 @@ describe("the gate's place on its planet", () => {
       expect(own).toBeGreaterThan(0.18);
       expect(own).toBeLessThanOrEqual(1);
     });
+  }, 30_000);
+
+  it('stands in the light, as a rule, on a world with one face for ever to its sun, its sky’s sun where its climate has it', () => {
+    const heightOf = (sunward: readonly number[], up: readonly number[]) => (Math.asin(up[0]! * sunward[0]! + up[1]! * sunward[1]! + up[2]! * sunward[2]!) * 180) / Math.PI;
+    for (const seed of [15, 66]) {
+      const { env, map, places } = worldOf(seed);
+      expect(env.day.locked, String(seed)).toBeDefined();
+      const sunward = map.sunward!;
+      const total = places.weights.reduce((s, w) => s + w, 0);
+      const dark = places.able.reduce((s, c, k) => s + (heightOf(sunward, places.ups[c]!) < -LIGHT.down ? places.weights[k]! : 0), 0) / total;
+      const area = places.able.filter((c) => heightOf(sunward, places.ups[c]!) < -LIGHT.down).length / places.able.length;
+      expect(dark, String(seed)).toBeLessThan(0.7 * area);
+      const p = drawPlace(places, seed);
+      const there = placedEnvironment(env, p);
+      expect(there.day.locked).toBeCloseTo(p.locked!, 1);
+      // (Its sky's sun, whatever the hour, taken to the map: over the place its climate is made round.)
+      for (const now of [0, 1.7e12]) {
+        const { sun } = heavensAt(there, seed, now, p.latitude, p.facing);
+        const over = onMap(toMap(p, p.latitude), sun);
+        expect(over[0] * sunward[0] + over[1] * sunward[1] + over[2] * sunward[2], `${seed} ${now}`).toBeGreaterThan(Math.cos((0.2 * Math.PI) / 180));
+        expect((Math.asin(sun[1]) * 180) / Math.PI).toBeCloseTo(heightOf(sunward, p.up), 0);
+      }
+    }
+    // A world that turns: no such thing.
+    expect(worldOf(3000).map.sunward).toBeNull();
+    expect(drawPlace(worldOf(3000).places, 3000).locked).toBeNull();
+    expect(placedEnvironment(worldOf(3000).env, drawPlace(worldOf(3000).places, 3000)).day.locked).toBeUndefined();
   }, 30_000);
 
   it('gives the game its biome for the quick one, a salt flat where its salt lies dry', () => {

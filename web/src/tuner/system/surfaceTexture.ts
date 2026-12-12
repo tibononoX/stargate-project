@@ -6,6 +6,7 @@
 // of it (its mips) from the one before, four texels in one, in linear light: what is shown further off. Made apart from the page (surfaceWorker.ts,
 // surfaceBake.ts). Pure.
 import { aside, CHANNELS, cellAround, faceWay, levelSize, TILE, TILE_SIDE, wayFace, WET, type TileKey, type V3 } from '../camera/globeMap.ts';
+import { KEPT } from './season.ts';
 import { F, FIELDS, fieldsAt, paint, type C3, type Palette, type Widths } from './surface.ts';
 
 /** Its texels a face's side (on an Earth some 10 km); the finer level read everywhere (cells of some 26 km on an Earth); its smallest copy's side. */
@@ -93,10 +94,18 @@ export function tilesFor(face: number, level: number): { own: TileKey[]; others:
 
 /**
  * A face's texels (RGBA), each its ground's colour (surface.ts) from `read` (its land and its water the way q, the map's, read aside) and `climate`
- * (the way d), its edges as wide as a texel. Row by row, three rows of what it is kept: each texel's edges by the four next to it.
+ * (the way d), its edges as wide as a texel. Row by row, three rows of what it is kept: each texel's edges by the four next to it. `year`: what its
+ * seasons are made from, filled with it (season.ts `KEPT`).
  */
 type Numbers = Float32Array<ArrayBuffer>;
-export function bakeFace(face: number, side: number, p: Palette, read: (q: V3, m: Numbers, w: Numbers) => void, climate: (d: V3, k: Numbers) => void): Uint8ClampedArray {
+export function bakeFace(
+  face: number,
+  side: number,
+  p: Palette,
+  read: (q: V3, m: Numbers, w: Numbers) => void,
+  climate: (d: V3, k: Numbers) => void,
+  year: YearTexels | null = null,
+): Uint8ClampedArray {
   const W = side + 2;
   const rows = [0, 1, 2].map(() => new Float32Array(W * FIELDS));
   const [m, w, k] = [new Float32Array(CHANNELS), new Float32Array(WET), new Float32Array(CHANNELS)];
@@ -114,6 +123,7 @@ export function bakeFace(face: number, side: number, p: Palette, read: (q: V3, m
   };
   const widths: Widths = { sea: 0, lake: 0, steep: 0, summer: 0 };
   const c: C3 = [0, 0, 0];
+  const kept = year ? new Float32Array(KEPT) : null;
   for (let r = 0; r <= side + 1; r++) {
     fill(rows[r % 3]!, r - 1);
     if (r < 2) continue;
@@ -129,11 +139,36 @@ export function bakeFace(face: number, side: number, p: Palette, read: (q: V3, m
       widths.lake = 0.25 * Math.hypot(here[rt + F.mx]! - here[l + F.mx]!, below[o + F.mx]! - above[o + F.mx]!);
       widths.steep = 0.25 * Math.hypot(0.00012 * hx - nx, 0.00012 * hy - ny);
       widths.summer = 0.25 * Math.hypot(here[rt + F.summer]! - here[l + F.summer]!, below[o + F.summer]! - above[o + F.summer]!);
-      paint(here, o, pxOf(i, j), p, c, widths);
+      paint(here, o, pxOf(i, j), p, c, widths, kept);
       const at = (j * side + i) * 4;
       for (let n = 0; n < 3; n++) out[at + n] = Math.round(255 * Math.min(1, Math.max(0, c[n]!)));
       out[at + 3] = 255;
+      if (!year) continue;
+      year.chill[j * side + i] = kept![0]!;
+      for (let n = 0; n < 4; n++) year.plants[at + n] = Math.round(255 * kept![1 + n]!);
     }
+  }
+  return out;
+}
+
+/** What a face's seasons are made from, a texel (season.ts `KEPT`): how warm its year is there as its snow has it, °C; how much of it each of its four
+ * changing plants covers (0 to 255). */
+export type YearTexels = { chill: Float32Array<ArrayBuffer>; plants: Uint8ClampedArray<ArrayBuffer> };
+export const yearTexels = (side: number): YearTexels => ({ chill: new Float32Array(side * side), plants: new Uint8ClampedArray(side * side * 4) });
+/** It and each smaller copy of it, four texels' mean in one, as `mipsOf`'s. */
+export function yearMips(face: YearTexels, side: number): YearTexels[] {
+  const out = [face];
+  for (let n = side; n > SMALLEST; n >>= 1) {
+    const a = out[out.length - 1]!;
+    const h = n >> 1;
+    const b = yearTexels(h);
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < h; i++) {
+        const [p0, p1, o] = [2 * j * n + 2 * i, (2 * j + 1) * n + 2 * i, j * h + i];
+        b.chill[o] = (a.chill[p0]! + a.chill[p0 + 1]! + a.chill[p1]! + a.chill[p1 + 1]!) / 4;
+        for (let c = 0; c < 4; c++) b.plants[o * 4 + c] = (a.plants[p0 * 4 + c]! + a.plants[p0 * 4 + 4 + c]! + a.plants[p1 * 4 + c]! + a.plants[p1 * 4 + 4 + c]!) / 4;
+      }
+    out.push(b);
   }
   return out;
 }
@@ -164,6 +199,8 @@ export function mipsOf(face: Uint8ClampedArray, side: number): Uint8ClampedArray
 /** A planet's baked ground: each face's texels and their smaller copies, as they come. */
 export class Baked {
   readonly faces: (Uint8ClampedArray[] | null)[] = new Array(6).fill(null);
+  /** What each one's seasons are made from, and its smaller copies. */
+  readonly years: (YearTexels[] | null)[] = new Array(6).fill(null);
   private readonly acc = new Float32Array(3);
   private readonly two = new Float32Array(3);
 
@@ -203,12 +240,36 @@ export class Baked {
     for (let c = 0; c < 3; c++) out[o + c] = this.acc[c]!;
     return true;
   }
+  /** What its season is made from the way d (season.ts `KEPT`), into `out`, seen over `seen` radians (its nearest copy's texels): how much its warmth
+   * changes from one of them to the next there, °C. */
+  yearAt(d: V3, seen: number, out: Float32Array): number {
+    out.fill(0);
+    const [face, s, t] = wayFace(d);
+    const mips = this.years[face];
+    if (!mips) return 0;
+    const level = Math.round(Math.min(mips.length - 1, Math.max(0, Math.log2(seen / texelOf(this.side, 2 * s - 1, 2 * t - 1)))));
+    let [least, most] = [Infinity, -Infinity];
+    this.texelsRound(face, level, s, t, (g, at, k) => {
+      const { chill, plants } = (this.years[g] ?? mips)[level]!;
+      [least, most] = [Math.min(least, chill[at]!), Math.max(most, chill[at]!)];
+      out[0] = out[0]! + chill[at]! * k;
+      for (let c = 0; c < 4; c++) out[1 + c] = out[1 + c]! + (plants[at * 4 + c]! / 255) * k;
+    });
+    return most - least;
+  }
   private bilinear(face: number, level: number, s: number, t: number, out: Float32Array) {
+    out.fill(0);
+    this.texelsRound(face, level, s, t, (g, at, k) => {
+      const texels = this.faces[g]![level]!;
+      for (let c = 0; c < 3; c++) out[c] = out[c]! + texels[at * 4 + c]! * k;
+    });
+  }
+  /** The four texels of a copy round a place of a face: each one's face and number there, its share. */
+  private texelsRound(face: number, level: number, s: number, t: number, each: (face: number, at: number, share: number) => void) {
     const N = this.side >> level;
     const [x, y] = [s * N - 0.5, t * N - 0.5];
     const [i, j] = [Math.floor(x), Math.floor(y)];
     const [u, v] = [x - i, y - j];
-    out.fill(0);
     for (let n = 0; n < 4; n++) {
       const [ii, jj] = [i + (n & 1), j + (n >> 1)];
       const k = (n & 1 ? u : 1 - u) * (n >> 1 ? v : 1 - v);
@@ -222,8 +283,7 @@ export class Baked {
         at = cell - g * N * N;
         if (!this.faces[g]) [g, at] = [face, Math.min(N - 1, Math.max(0, jj)) * N + Math.min(N - 1, Math.max(0, ii))];
       }
-      const texels = this.faces[g]![level]!;
-      for (let c = 0; c < 3; c++) out[c] = out[c]! + texels[at * 4 + c]! * k;
+      each(g, at, k);
     }
   }
 }
