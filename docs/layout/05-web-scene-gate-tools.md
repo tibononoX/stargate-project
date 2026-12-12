@@ -153,6 +153,8 @@ web/ (continued)
                       + web/scripts/landPlaces.ts (the shots' places), gauges.ts + web/scripts/landStats.ts (the land measured; test/landGauges.test.ts), salts.ts (2090 to 2099; test/landSalts.test.ts); scripts/bench/
                       landShots.mjs (the shots, from a built copy: web/vite.land.config.ts, port 5184; bench-results/land/; `covers`: the covers' cost cut tried, Play in 3D's ?landtrials, glTrial.ts LAND_TRIALS, cover.ts CHOICE_GLSL at the vertices, terrainGlsl.ts TERRAIN_VS `field`),
                       landProfile.mjs (where the land's time goes: each part of its pixels' work left out in turn, LAND_TRIALS 4 to 9, `?noaa`, Graphics set from the page; relief.ts `reliefOf2`)
+                      the same shaders whatever the world (2026-12-12, docs/WORMHOLE_PLAN.md): worldGlsl.ts the one block of a world's own numbers (its radius and what follows from it), worldBlock.ts what is in it; never a
+                      world's number written in a shader's source, or every world is compiled anew (25 s in place of 5): test/worldPrograms.test.ts
                       glLandOnce.ts (the land coloured once a pixel from 3 km up, Graphics' `once` and `edges`: its programs, A and G, onceWay; drawn by glTrial.ts landOnce; test/landOnce.test.ts; docs/land-up-close-plan/08-each-pixel-once.md)
                       one ground at every distance (docs/land-up-close-plan/10, phase 1): glTrial.ts nearGround over the far land's own colours (basesAt,
                       STREWN_COVER), the land lit in the bands of its big forms (terrain.ts BIG_FORMS: the patch maker's second height and slope, glTerrain.ts

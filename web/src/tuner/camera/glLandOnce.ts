@@ -10,7 +10,7 @@
 import { GRID } from './quadtree.ts';
 import { COLS } from './terrainGlsl.ts';
 import { SLOPE_READ_GLSL, SLOPES } from './terrain.ts';
-import { RADIUS } from './globe.ts';
+import { WORLD_GLSL } from './worldGlsl.ts';
 
 /** The texture units of A's colour and depth, G's layers and its 1/w: none other uses them (glTrial.ts's land on 15 to 19, the sky's on 20 and 21). */
 export const ONCE_UNITS = { color: 22, depth: 23, g: 24, w: 25 } as const;
@@ -217,7 +217,7 @@ vec3 v_north;
 float g_L;
 vec3 g_n;`;
 /** B's own: its inputs filled from G at its pixel (after the shader's helpers: angleOf, u_eyeAt, u_origin). */
-export const FROM_G_GLSL = `void fromG() {
+export const FROM_G_GLSL = `${WORLD_GLSL}void fromG() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   uvec4 a = texelFetch(u_g, ivec3(p, 0), 0);
   uvec4 b = texelFetch(u_g, ivec3(p, 1), 0);
@@ -234,10 +234,10 @@ export const FROM_G_GLSL = `void fromG() {
   vec2 zs = unpackHalf2x16(d.z);
   v_north = vec3(unpackHalf2x16(d.y), zs.x);
   v_shape = vec3(unpackHalf2x16(d.w), zs.y);
-  v_way = u_up + v_q / ${RADIUS.toFixed(1)};
+  v_way = u_up + v_q / R_;
   vec3 o_ = transpose(u_origin) * v_way;
   float r_ = length(o_.xz);
-  vec2 chart_ = r_ < 1e-9 ? vec2(0.0) : o_.xz / r_ * angleOf(r_, o_.y) * ${RADIUS.toFixed(1)};
+  vec2 chart_ = r_ < 1e-9 ? vec2(0.0) : o_.xz / r_ * angleOf(r_, o_.y) * R_;
   vec2 p_ = mix(u_eyeAt.xz + (v_q * u_eyeFrame).xz, chart_, smoothstep(2000.0, 4000.0, length(v_q)));
   v_at = vec3(p_.x, h, p_.y);
   v_rel = (v_q - u_lift + h * v_way) * u_eyeFrame;
