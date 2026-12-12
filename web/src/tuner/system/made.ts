@@ -33,7 +33,7 @@ import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from './surfaceT
 import { ANSWERS, CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HEAT, HIGHS, jetsOf, KOPPEN, LOCKED, MILD_WEST, MOMENTS, MONSOON, OFFSET, RAIN, SEA, SINKS, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
-import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, iceEdge, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
+import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, iceEdge, mapAt, MEETINGS, STANDS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
 import { APRON, FLAT, KAWOOSH, REGION } from '../camera/land.ts';
 import { BARE_BANKS, BRAID, COAST_TIDES, DISTRICTS, MOUTH_FLOW, PATTERNS, SINUOUS, TIDAL } from '../camera/shapes.ts';
 import { BEACHES, CANYONS, DOMES, DRIED, FLOODS, INSELBERGS, LOESS, MARKS, SHORES, TERRACES } from '../camera/marks.ts';
@@ -195,7 +195,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'sea',
     title: 'Its sea',
-    how: 'Its water, as one even layer over it (geology.ts waterLayer: Earth’s some 2.6 km), fills the lowest of its land until it covers its share (seaShare), then stands as high or as low as its seas’ long phase has it (its history). Every height from here on is over that sea.',
+    how: `Its water, as one even layer over it (geology.ts waterLayer: Earth’s some 2.6 km), fills the lowest of its land until it covers its share (seaShare), then stands as high or as low as its seas’ long phase has it (its history). Every height from here on is over that sea. Less water leaves it far down its continents’ sides, and they would stand over it like tables; but rain and rivers wear land down towards its sea, as they have the Earth’s (TERRAIN_RULES 2.13): their insides come down to some ${STANDS.most} m over it, to twice that or half of it by place, in plateaus and lowlands of its own. Its hills and ranges stand as high over them as they did, the highest ranges over the sea itself; no coast moves.`,
   },
   {
     id: 'mountains',
@@ -446,14 +446,14 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       return { colour: (d, out, o) => ramped(CRUST_RAMP, valueAt(steps.crust, size, d), out, o), line: (d) => valueAt(steps.crust, size, d) - 0.5 };
     case 'relief': {
       let [lo, hi] = [Infinity, -Infinity];
-      for (const v of steps.raw) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
+      for (const v of steps.asMade) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
       const ramp: Ramp = [
         [lo, [14, 14, 18]],
         [lo + (hi - lo) * 0.45, [92, 82, 72]],
         [lo + (hi - lo) * 0.75, [176, 164, 144]],
         [hi, [252, 250, 246]],
       ];
-      return { colour: (d, out, o) => ramped(ramp, valueAt(steps.raw, size, d), out, o), line: (d) => valueAt(steps.raw, size, d) - steps.level };
+      return { colour: (d, out, o) => ramped(ramp, valueAt(steps.asMade, size, d), out, o), line: (d) => valueAt(steps.asMade, size, d) - steps.level };
     }
     case 'history': {
       // Its seas: as its share fills them, and as its long phase has them now.
@@ -461,13 +461,13 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       const share = now - map.history.longSea;
       return {
         colour: (d, out, o) => {
-          const raw = valueAt(steps.raw, size, d);
+          const raw = valueAt(steps.asMade, size, d);
           if (raw <= Math.min(now, share)) return put(HISTORY_COLOURS.sea, out, o);
           if (raw <= now) return put(HISTORY_COLOURS.flooded, out, o);
           if (raw <= share) return put(HISTORY_COLOURS.bared, out, o);
           ramped(HISTORY_LAND, raw - now, out, o);
         },
-        line: (d) => valueAt(steps.raw, size, d) - now,
+        line: (d) => valueAt(steps.asMade, size, d) - now,
       };
     }
     case 'sea':
@@ -617,7 +617,7 @@ export function legendOf(made: Made, step: StepId): Legend | null {
     }
     case 'relief': {
       let [lo, hi] = [Infinity, -Infinity];
-      for (const v of made.steps.raw) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
+      for (const v of made.steps.asMade) [lo, hi] = [Math.min(lo, v), Math.max(hi, v)];
       return { ramp: { stops: [[0, [14, 14, 18]], [0.45, [92, 82, 72]], [0.75, [176, 164, 144]], [1, [252, 250, 246]]], from: metres(lo), to: metres(hi) } };
     }
     case 'sea':
@@ -721,7 +721,7 @@ export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNo
   const rows = [
     { label: 'Where', value: `${Math.abs(lat).toFixed(1)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(1)}° ${lon >= 0 ? 'E' : 'W'}` },
     { label: 'Height', value: m[0]! > 0 ? `${metres(m[0]!)} over the sea` : `${metres(-m[0]!)} under the sea` },
-    { label: 'Before the sea', value: metres(valueAt(steps.raw, map.size, d)) },
+    { label: 'Before the sea', value: metres(valueAt(steps.asMade, map.size, d)) },
   ];
   if (steps.plates.length) {
     const p = steps.plates[steps.plate[c]!]!;
@@ -733,6 +733,7 @@ export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNo
       { label: 'Crust', value: `${percent(steps.crust[c]!)} continental` },
     );
   }
+  if (steps.worn[c]! >= 1) rows.push({ label: 'Its rain and rivers', value: `wore ${metres(steps.worn[c]!)} off` });
   if (steps.cut[c]! > 0) rows.push({ label: 'Its glaciers', value: `wore ${metres(steps.cut[c]!)} off` });
   const water = waterHere(made, c);
   if (water) rows.push({ label: 'Its water', value: water });
@@ -785,6 +786,19 @@ function shares(made: Made): { land: number; mountains: number; highest: number;
     [highest, deepest] = [Math.max(highest, h), Math.min(deepest, h)];
   }
   return { land: land / all, mountains: mountains / (land || 1), highest, deepest };
+}
+
+/** How high its land stands over its sea on the whole, m: now, and as its plates made it, before anything wore it. */
+export function landStands(made: Made): { now: number; before: number } {
+  const { steps } = made;
+  let [now, before, all] = [0, 0, 0];
+  for (let c = 0; c < made.ways.length; c++) {
+    const h = made.map.cells[c * CHANNELS]!;
+    if (h <= 0) continue;
+    const a = made.areas[c]!;
+    [now, before, all] = [now + a * h, before + a * Math.max(0, steps.asMade[c]! - steps.level), all + a];
+  }
+  return { now: now / Math.max(1e-9, all), before: before / Math.max(1e-9, all) };
 }
 
 /** What its climate counts its latitudes by, degrees: its own; on a world locked to its sun, how high that stands (climate.ts `LOCKED`). */
@@ -924,7 +938,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       let flooded = 0;
       let all = 0;
       for (let c = 0; c < made.ways.length; c++) {
-        const raw = steps.raw[c]!;
+        const raw = steps.asMade[c]!;
         const [now, share] = [steps.level, steps.level - h.longSea];
         if (raw > Math.min(now, share)) all += made.areas[c]!;
         if ((raw > share && raw <= now) || (raw > now && raw <= share)) flooded += made.areas[c]!;
@@ -946,6 +960,10 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       return [
         { label: 'Its water', value: `${(tuning.water ?? waterLayer(env, seed, body.regime, body.gravity)).toFixed(2)} km deep if spread over it${tuning.water === undefined ? '' : ' (set by hand)'}` },
         { label: 'Its sea', value: `${percent(land.sea)} of its surface wanted, ${percent(1 - s.land)} on its map` },
+        (() => {
+          const { now, before } = landStands(made);
+          return { label: 'Its land', value: `${metres(now)} over it on the whole${before > now + 20 ? `, worn down from ${metres(before)}` : ''} (Earth’s some 660, its ice aside)` };
+        })(),
         { label: 'Highest', value: `${metres(s.highest)} over the sea` },
         { label: 'Deepest', value: `${metres(-s.deepest)} under it` },
       ];

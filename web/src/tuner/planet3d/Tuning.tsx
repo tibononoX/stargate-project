@@ -173,7 +173,7 @@ export function TuningPanel({ seed, made, tuning, onTuning }: { seed: number; ma
         id={id('water')}
         title="Its water and its age"
         changed={draft.water !== undefined || draft.age !== undefined || draft.iceAges !== undefined || draft.longSea !== undefined}
-        tip="Its water, as one even layer over it (Earth's some 2.6 km), fills its lowest land: how much of it is sea. Its star's age: how much continent its plates have grown, and how hot it still is inside. Its ice ages wear its ranges down and leave lake districts, fjords and drowned river mouths; its seas' long phase floods its continents' low middles, or bares its old sea floors."
+        tip="Its water, as one even layer over it (Earth's some 2.6 km), fills its lowest land: how much of it is sea; with less its land is wider, hardly higher, its rivers wearing it down towards its sea. Its star's age: how much continent its plates have grown, and how hot it still is inside. Its ice ages wear its ranges down and leave lake districts, fjords and drowned river mouths; its seas' long phase floods its continents' low middles, or bares its old sea floors."
       >
         {number('water', 'Its water', 0, 15, 0.05, (v) => `${v.toFixed(2)} km`)}
         {number('age', 'Its star’s age', 0.1, 13, 0.1, (v) => `${v.toFixed(1)} billion years`)}

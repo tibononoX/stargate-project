@@ -5,7 +5,7 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Its gate is placed on it apart (place.ts,
 // section 0). Pure, from the seed.
-import { chordsOf, leaving, piecesNear, reliefOf, riverIn, SWAY, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
+import { chordsOf, leaving, piecesNear, ridgeOver, riverIn, SWAY, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
 import { ANASTOMOSING, BRAIDED, districtLake, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
 import { bigVolcanoes, riseOf, roughOf, smallVolcanoes, type SmallFacts, type Volcano } from './volcanoes.ts';
@@ -218,6 +218,9 @@ export type GlobeSteps = {
   shift: Float32Array;
   crust: Float32Array;
   raw: Float32Array;
+  /** The same as its plates and its volcanoes made it, before anything wore it; how much its rain and its rivers have worn off it since, m (`lowered`). */
+  asMade: Float32Array;
+  worn: Float32Array;
   /** Its water on its land, all of it (water.ts); its rivers' beds and valleys (valleys.ts); their shapes and its lakes' (shapes.ts). */
   water: Water;
   valleys: Valleys;
@@ -258,6 +261,8 @@ export type MapPlan = {
   heat: number;
   gravity: number;
   level: number;
+  /** How high its continents' insides would stand over its sea, m, had nothing worn them down (`lowered`; 0: nothing does). */
+  inside: number;
   tropics: number;
   /** Its jets a hemisphere and whether it spins backwards: which way its wind blows (climate.ts `windFrom`). */
   jets: number;
@@ -279,7 +284,7 @@ export type MapPlan = {
   salt: Float32Array;
   lakes: Float32Array;
   /** Its marks of deep time (marks.ts), and those its finer levels draw as they read them, four numbers a cell: its benches (how much, from which
-   * level, to which, a bench every so many m); its loess (m), its inselbergs and its scablands (how much), nothing. */
+   * level, to which, a bench every so many m); its loess (m), its inselbergs and its scablands (how much), how high its continents' insides stand (m, `standAt`). */
   marks: Marks;
   benches: Float32Array;
   mantle: Float32Array;
@@ -344,6 +349,31 @@ export function iceEdge(summerAt: (latitude: number) => number, locked: boolean)
 }
 /** The land worn down to that: what stands over it kept a quarter as high (only its peaks rise a kilometre or two over), m over its sea. */
 export const worn = (over: number, cap: number) => (over > cap ? cap + 0.25 * (over - cap) : over);
+/**
+ * How high its continents stand over its sea (TERRAIN_RULES 2.13), m. They are made with their insides `inside` over where a sea that fills its basins
+ * stands; with less water their sea is far down their sides, and they would stand like tables over it. But rain and rivers wear land down towards its
+ * sea, the faster the higher it stands, within a few hundred million years: their insides come down to some `most`, two thirds of them between half of
+ * that and twice it (`spread`, over a noise's own 0.137), plateaus and lowlands in swells some `km` across, each world's own; what stands over them
+ * stands as high over them as it did, and the high ranges over the sea itself, from `ranges` over them: what pushes them up still does. Its corner at
+ * their height rounded (`round` of it). `wet`: the share of sea from which its rain wears it wholly (less, on a world set nearly dry by hand).
+ */
+export const STANDS = { inside: 300, most: 400, spread: 6, km: 2000, ranges: [1000, 3500], round: 0.1, wet: 0.15 } as const;
+/** The land `h` m over its sea, on continents whose insides would stand `inside` over it, worn down to where they stand at `to`: never raised, never under its sea. */
+export function lowered(h: number, inside: number, to: number): number {
+  if (h <= 0 || to >= inside) return h;
+  const r = to / inside;
+  const [e, w] = [h - inside, STANDS.round * inside];
+  const low = e < 0 ? r * h * (1 + (1 - r) * (1 - h / inside)) : to + r * r * e;
+  const over = e <= -w ? 0 : e >= w ? e : ((e + w) * (e + w)) / (4 * w);
+  return low + (1 - r * r) * over + (inside - to) * smooth(STANDS.ranges[0], STANDS.ranges[1], e);
+}
+/** How high its continents' insides stand the way d, m over its sea, once worn. */
+export function standAt(d: V3, seed: number, radiusKm: number): number {
+  const [k, o] = [radiusKm / STANDS.km, 7.1 * (Math.abs(seed) % 997)];
+  const swells = noise3(d[0] * k + o, d[1] * k + 7.7, d[2] * k - o, 2022);
+  const finer = noise3(d[0] * 2.1 * k - o, d[1] * 2.1 * k + 1.7, d[2] * 2.1 * k + o, 2023);
+  return STANDS.most * Math.exp(STANDS.spread * ((swells + 0.5 * finer) / 1.5 - 0.5));
+}
 /**
  * Rain on a range against at its foot (TERRAIN_RULES 3.8, Roe 2005): growing with height up to some 2.5 km in the middle latitudes, to some 1.25 km in
  * the tropics, drier above.
@@ -611,7 +641,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
             }
         }
   }
-  if (steps) steps.rose = rose;
+  if (steps) Object.assign(steps, { rose, asMade: raw.slice() });
   // Its sea: the lowest of its land filled until the water covers its share (geology.ts seaShare).
   const order = Array.from(raw.keys()).sort((a, b) => raw[a]! - raw[b]!);
   const total = areas.reduce((s, v) => s + v, 0);
@@ -648,12 +678,26 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const seasons = sunward ? 0 : swingsIn(2 * SWINGS.coast, year)[0] / (2 * SWINGS.coast);
   const summerAt = (latitude: number) => warmthAt(latitude) + summerOver(latitude, seasons);
   const summers = Float32Array.from({ length: 1801 }, (_, k) => summerAt(-90 + k / 10));
+  // How high each place stands over a sea at that level once its rain and its rivers have worn it down towards it (`lowered`): all but its volcanoes,
+  // built faster than that. No coast moves for it, nor its sea's share: what is over its sea stays over it.
+  const wet = plates ? smooth(0, STANDS.wet, land.sea) : 0;
+  const insideAt = (at: number) => (wet > 0 ? STANDS.inside - at : 0);
+  const stands = new Float32Array(n);
+  const standsOn = (at: number) => {
+    const inside = insideAt(at);
+    for (let c = 0; c < n && inside > 0; c++) {
+      const to = standAt(ways[c]!, seed, radiusKm);
+      stands[c] = to + (1 - wet) * Math.max(0, inside - to);
+    }
+  };
+  const standing = (c: number, at: number) => lowered(raw[c]! - rose[c]! - at, insideAt(at), stands[c]!) + rose[c]!;
+  standsOn(level);
   // Its history (shared history.ts, TERRAIN_RULES 3.9): an icehouse needs land for ice to sit on, near a pole (within 30 degrees of it), or ranges over
   // the snow line of a summer some 5 °C colder than today's; its seas' long phase raises or lowers its sea over its land as it is.
   let [polar, polarLand, sea, ranges] = [0, 0, 0, false];
   for (let c = 0; c < n; c++) {
     const lat = latitudeOf(ways[c]!);
-    const over = raw[c]! - level;
+    const over = standing(c, level);
     if (over <= 0) sea += areas[c]!;
     // (Its cold end: within 30 degrees of a pole, or of the middle of a night that never ends.)
     if (sunward ? lat <= -60 : Math.abs(lat) >= 60) {
@@ -675,7 +719,15 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   });
   level += history.longSea;
   for (let c = 0; c < n; c++) if (raw[c]! - level < -1000 && crusts[c]! < 0.5) volcanic[c] = volcanic[c]! | VOLCANIC.deep;
-  if (steps) steps.level = level;
+  if (steps) Object.assign(steps, { level, worn: new Float32Array(n) });
+  // Its land worn down towards its sea as it stands now.
+  if (wet < 1) standsOn(level);
+  for (let c = 0; c < n; c++) {
+    const off = raw[c]! - level - standing(c, level);
+    if (off <= 0) continue;
+    raw[c] = raw[c]! - off;
+    if (steps) steps.worn[c] = off;
+  }
   // Its glaciers wore its ranges down to near their snow line (crests lower too: fewer of their heights stand as mountains).
   for (let c = 0; c < n; c++) {
     const over = raw[c]! - rose[c]! - level;
@@ -881,7 +933,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   return {
     map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward },
-    plan: { land, radiusKm, plates: list, volcanoes, volcanic, seed, heat, gravity: body.gravity, level, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => (k % 4 === 3 ? 0 : [marks.loess, marks.domes, marks.scab][k % 4]![k >> 2]!)) },
+    plan: { land, radiusKm, plates: list, volcanoes, volcanic, seed, heat, gravity: body.gravity, level, inside: insideAt(level), tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) },
   };
 }
 
@@ -1057,8 +1109,10 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       }
       // (Its latitude; on a world locked to its sun, how high that stands.)
       const lat = Math.asin(Math.max(-1, Math.min(1, plan.sunward ? dot(d, plan.sunward) : d[1]))) / RAD;
-      // (Worn by its glaciers as the first level is.)
-      let h = raw - plan.level;
+      // (Worn down towards its sea, then by its glaciers, as the first level is.)
+      mapAt(plan.mantle, base.size, d, marked);
+      const [loess, domes, scab, stand] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
+      let h = lowered(raw - plan.level, plan.inside, stand);
       if (h > 300) {
         const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.summers[Math.round((lat + 90) * 10)]!));
         h -= cut;
@@ -1068,8 +1122,6 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       const raise = oneAt(plan.raised, base.size, d);
       if (raise > 0) h += raise * Math.max(0, oneAt(plan.settled, base.size, d) - h);
       // Its loess (marks.ts): a mantle over its land, smoothing it, cut by steep gullies where its cells show them. Its inselbergs and scablands below.
-      mapAt(plan.mantle, base.size, d, marked);
-      const [loess, domes, scab] = [marked[0]!, marked[1]!, marked[2]!];
       if (loess > 0 && h > 0) {
         mount *= 1 - 0.6 * smooth(0, 150, loess);
         const k = radiusM / GULLIES.size;
@@ -1078,7 +1130,7 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       // (Its rivers' valleys cut into it, never filled up to a river's bed after: a small stream is laid out on its land as it stands before the great valley
       // beside it is cut, and the ground heaped up to its bed, left hanging over it, stood as cones a kilometre high, 2026-12-12.)
       // (Its ridges stand over its mean as far as its valleys go under it: TERRAIN_RULES 3.8.)
-      h += RIDGES[key.level]! * (h > 0 ? reliefOf(mount) / 2 : 0);
+      h += RIDGES[key.level]! * ridgeOver(mount, h);
       // (Its fans laid over the basin floor, before its rivers cut through them.)
       [shaped.h, shaped.river, shaped.gravel, shaped.sea] = [h, 0, 0, false];
       for (const l of fans) shapedAt(l, d, cutter.radiusM, box, shaped);

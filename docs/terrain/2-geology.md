@@ -77,8 +77,8 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   Without water there is no granite, so no continents [S3].
 - **Numbers** (plates): continental crust covers `c = c_max × (1 − exp(−age / 1.5))` of the world, `c_max` 0.25 to 0.5 by seed (Earth 0.4, the land
   only 0.29 because the sea floods the continents' edges, the shelves). Earth's heights are two-peaked: the land at about +0.8 km on average, the sea
-  floor at about −3.7 km [S8]. The sea floor deepens as it ages and cools: about `2.5 km + 0.35 km × √(age in Myr)`, from the ridges' 2.5 km to some
-  6 km [S9].
+  floor at about −3.7 km [S8] (how high the land stands over its sea, whatever its water: 2.13, [its own part](2.13-land-over-the-sea.md)). The sea
+  floor deepens as it ages and cools: about `2.5 km + 0.35 km × √(age in Myr)`, from the ridges' 2.5 km to some 6 km [S9].
 - **Without plates**: one kind of crust, basalt, its heights one-peaked (Venus: most of it within a kilometre of its mean). A small airless world that
   was once molten all through keeps a light, bright crust that floated on its magma ocean (the Moon's highlands), dark lava plains in its great basins
   (its seas, "maria"). Mars has a two-faced crust: high old south, low smoother north.

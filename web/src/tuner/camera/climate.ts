@@ -85,7 +85,7 @@ const dryness = (daySea: number) => (1 - daySea) ** 3;
 export const FOLLOWS = { sea: 7, land: 0.6, whole: 0.8, most: 25, cell: 0.5, beyond: 0.45 };
 /** Over the land, more rain under the belt than over the sea by so much, as wide as it is (a bell, degrees): the sea's air drawn in under it, a
  * monsoon. What the Earth's land gets there, month by month: some 2.3 m a year's worth, 2 in Africa, 3 in Asia. */
-export const MONSOON = { more: 0.5, wide: 12 };
+export const MONSOON = { more: 0.25, wide: 12 };
 /**
  * The dry season (4.7 pass 6). The air that rises in the rain belt comes down again nearer the poles, and where it comes down nothing rains on the
  * land but what the sea's wind leaves on its coasts. It begins so far from the belt (`from`, wholly `whole`: shares of its tropics' cell, Earth's 13 and
@@ -110,7 +110,7 @@ export const RAIN = { mean: 1, perDegree: 0.025, season: 0.03 };
  * also warm (`RAINFOREST`: that rain, its year's warmth, °C). */
 export const CARRIED = { bare: 500, forest: 1500, rainforest: 3000, desert: 0.03, least: 0.2, forests: 0.45, rainforests: 0.6 };
 export const DESERT = [0.95, 0.5] as const;
-export const WOODED = [0.9, 2] as const;
+export const WOODED = [0.7, 1.2] as const;
 export const RAINFOREST = { wet: [0.9, 1.4], warm: [18, 25] } as const;
 /** How deep the dry belt at the tropics' edge cuts its rain, before its oceans' highs make one side drier and the other wetter (Earth's zonal
  * mean there some a third of its equator's). */

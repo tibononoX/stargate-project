@@ -47,13 +47,16 @@ const near = (d: V3, m: number): V3 => {
   const r = unit([random() - 0.5, random() - 0.5, random() - 0.5]);
   return unit([d[0] + (r[0] * m) / R, d[1] + (r[1] * m) / R, d[2] + (r[2] * m) / R]);
 };
-const eyes: { name: string; eye: V3; high: number }[] = [2, 40, 300, 3000, 30_000, 300_000, 4_000_000, 40_000_000].flatMap((high, k) => {
+const eyes: { name: string; eye: V3; high: number; ground: number }[] = [2, 40, 300, 3000, 30_000, 300_000, 4_000_000, 40_000_000].flatMap((high, k) => {
   const d = unit([0.31 + k * 0.17, -0.62 + k * 0.11, 0.45 - k * 0.07]);
-  return [{ name: `${high} m up`, eye: d.map((c) => c * (R + high)) as unknown as V3, high }];
+  return [{ name: `${high} m up`, eye: d.map((c) => c * (R + high)) as unknown as V3, high, ground: 0 }];
 });
-// (And at a cube's corner and on a face's edge, where faces meet.)
-eyes.push({ name: 'over a corner', eye: unit([1, 1, 1]).map((c) => c * (R + 500)) as unknown as V3, high: 500 });
-eyes.push({ name: 'over an edge', eye: unit([1, 0.2, 1]).map((c) => c * (R + 50)) as unknown as V3, high: 50 });
+// (And at a cube's corner and on a face's edge, where faces meet: so high over the ground there.)
+for (const [name, way, high] of [['over a corner', [1, 1, 1], 500], ['over an edge', [1, 0.2, 1], 50]] as const) {
+  const d = unit(way as unknown as V3);
+  const ground = Math.max(0, mapAt(map.cells, map.size, aside(d, map.radiusKm))[0]!);
+  eyes.push({ name, eye: d.map((c) => c * (R + ground + high)) as unknown as V3, high, ground });
+}
 
 const ranges = rangesOf(R, TERRAIN_DEFAULTS);
 const key = (n: Node) => `${n.face},${n.depth},${n.i},${n.j}`;
@@ -283,7 +286,7 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
     const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const count = (x: Drawn[]) => x.reduce((s, y) => s + [1, 2, 4, 8].filter((b) => y.quarters & b).length, 0);
     const tight: Culling = { heights: (n) => [bounds.of(n).low - 50, bounds.of(n).high + 50], lowest: cull.lowest };
-    for (const { name, eye, high } of eyes) {
+    for (const { name, eye, high, ground } of eyes) {
       const d = unit(eye);
       const east = unit(cross([0, 1, 0], d));
       const north = cross(d, east);
@@ -294,11 +297,11 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
       const side = (axis: V3, half: number, sign: number) => unit(ahead.map((c, i) => c * Math.sin(half) + sign * axis[i]! * Math.cos(half)) as unknown as V3);
       // (90 degrees wide, 60 tall: level near the ground, looking down from high up.)
       const planes = [plane(side(east, Math.PI / 4, 1)), plane(side(east, Math.PI / 4, -1)), plane(side(up, Math.PI / 6, 1)), plane(side(up, Math.PI / 6, -1))];
-      // (Up to twice as many near a cube's corner, its nodes smallest there: 2,056 over one.)
-      expect(count(selected(eye, R, 0, ranges, { ...tight, planes })), name).toBeLessThan(2500);
-      expect(count(selected(eye, R, 0, ranges, cull)), name).toBeLessThan(10_000);
+      // (Up to twice as many near a cube's corner, its nodes smallest there: 2,877 over one.)
+      expect(count(selected(eye, R, ground, ranges, { ...tight, planes })), name).toBeLessThan(name === 'over a corner' ? 3000 : 2500);
+      expect(count(selected(eye, R, ground, ranges, cull)), name).toBeLessThan(10_000);
       // (Its finest wherever the eye is within the finest's range of the ground.)
-      if (high < ranges.range[LEAF]!) expect(selected(eye, R, 0, ranges, cull).some((x) => x.node.depth === LEAF), name).toBe(true);
+      if (high < ranges.range[LEAF]!) expect(selected(eye, R, ground, ranges, cull).some((x) => x.node.depth === LEAF), name).toBe(true);
     }
   });
 

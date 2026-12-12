@@ -137,10 +137,10 @@ TERRAIN_RULES 3.9, each where its conditions meet (the owner's decision 11). The
      (the water's third number under 0, `LOESS_SHOWS`: globeGlsl.ts groundAt, system/surface.ts).
   5. **Inselbergs**: a continent's crust 1,500 km and more from its plates' edges, Köppen's A, Cw or Cfa, low and flat: a lattice of domes 50 to
      400 m high, some 12 km apart.
-  6. **Canyons**: a river of 500 m³/s and more across land over 1,500 m high under less than 400 mm of rain, 2 cells in a row at least, **where its
-     fall lets it cut 250 m and more**: its valleys made once with every river that might, then with those alone (valleys.ts `canyon`: its bed down
-     to its fall, 1,800 m at most; walls at 50°, no floodplain), their walls in steps of 100 to 150 m. 0 to 11 rivers a world on 20 seeds, 180 to
-     1,800 m deep.
+  6. **Canyons**: a river of 500 m³/s and more across land over 800 m high (1,500 until the land came down to the Earth's height, 2026-12-12:
+     docs/terrain/2.13-land-over-the-sea.md) under less than 400 mm of rain, 2 cells in a row at least, **where its fall lets it cut 250 m and more**:
+     its valleys made once with every river that might, then with those alone (valleys.ts `canyon`: its bed down to its fall, 1,800 m at most; walls
+     at 50°, no floodplain), their walls in steps of 100 to 150 m. 0 to 11 rivers a world on 20 seeds, 180 to 1,800 m deep.
   7. **A dried sea's gorges**: `History.mayHaveDried`, a sea cut off from the ocean (0.2 to 15 % of all sea cells), its shores under 500 mm of rain:
      its rivers' mouths cut 600 to 2,000 m under it (valleys.ts `dried`). None among the 20 seeds looked at: tested from facts made for it.
   8. **Megafloods**: strong ice ages; three in ten of the rivers of 150 m³/s and more the old ice's edge crossed: 5 cells down them scoured (bare
