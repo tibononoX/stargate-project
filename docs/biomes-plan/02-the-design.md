@@ -36,40 +36,41 @@ colours the one-ground plan left (its phase 1, "Not done").
 As checked on the Earth and on our worlds (part 07; it replaces this plan's first one). Read from the top, the first that holds. S, M, W: the summer's,
 the year's and the winter's warmth so high (°C); H half the year's swing; R rain (m a year); w its rain over Köppen's dry edge; G the growing season's
 warmth. **Trees' climate**: G ≥ 6.4 and S ≤ 45; *wet* from w 1.88, from 1.5 round a year of 10 °C. In bold, what is new. The last column: its share of the land on
-Earth-like worlds, then on all worlds that can have plants (15 and 190 of 240 worlds, on the climate of 2026-12-12).
+Earth-like worlds, then on all worlds that can have plants (15 and 190 of 240 worlds, on the climate of 2026-12-12, its dry season in).
 
 | Row | Where | Share, % |
 |---|---|---|
-| Ice | S < -1 (its thawing edge from S -4) | 5.2, 17.4 |
-| **Salt flat and shore** | Where its closed lakes' salt lies, w < 1 | 3.6, 3.3 |
-| **Too hot for leaves** | W ≥ 40: **badlands**, gravel, bare rock, stone | 0, 1.7 |
+| Ice | S < -1 (its thawing edge from S -4) | 5.2, 17.3 |
+| **Salt flat and shore** | Where its closed lakes' salt lies, w < 1 | 3.7, 3.7 |
+| **Too hot for leaves** | W ≥ 40: **badlands**, gravel, bare rock, stone | 0, 1.4 |
 | Bare rock | Any slope too steep for soil; mountains with S < 4 | 2.8, 2.7 |
-| **Polar desert** | S < 3, or S < 8 with R < 0.1 | 5.3, 5.2 |
-| **Sand sea** | w < 0.5, flat and low, where the wind drops its sand | 2.2, 1.8 |
-| **Cold desert** (shrub steppe with it) | w < 0.5, M < 12; w < 0.65 from the rows after it | 2.8, 1.5 |
-| Desert, now **stony** | w < 0.5 | 5.4, 5.6 |
-| **Marsh, swamp, bog, mangrove** | Where the water table reaches the ground; which one by the warmth | 1.0, 1.0 |
-| **Tussock moor** | No trees' climate, H < 6, w > 1 | 3.5, 3.2 |
-| Jungle | Trees' climate, W ≥ 18, w > 1.1, its driest month 25 mm or more, or R ≥ 2 | 11.9, 9.6 |
-| Taiga | Trees, wet, M < -1: larch where H ≥ 20.5 or W < -32.5, spruce elsewhere | 6.5, 5.4 |
-| **Monsoon forest** | Trees, wet, W ≥ 18, the rest | 0.3, 0.1 |
-| **Cloud forest** | Trees, wet, H < 5, M 9 to 21, R > 1.2, over 900 m, its driest month 40 mm or more | 2.2, 1.2 |
-| **Heath and moor** | Trees, wet, H < 9, S < 16.5, M > 3, R > 0.9, open to the wind: half of such ground, in patches | 0.7, 0.7 |
-| **Temperate rainforest** | Trees, wet: R > 1.5, S < 23, H < 11; or dry summers, M 3 to 13, R > 0.8 | 0.2, 0.5 |
-| **Mediterranean** | 60 % of its rain or more in winter's half, W -3 to 18, S 17 to 45, w ≥ 0.75 | 1.4, 1.0 |
-| **Evergreen forest** | Trees, wet, W ≥ 4 | 3.1, 3.2 |
-| Woods | Trees, wet | 5.4, 5.2 |
-| **Alpine meadow** | No trees' climate, S 10 or more at the sea's level, M > -8 | 2.6, 1.7 |
-| Tundra | No trees' climate | 7.0, 2.8 |
-| **Thorn scrub** | M ≥ 18, w < 0.75 | 2.6, 3.4 |
-| Savanna | M ≥ 18, w < 1.1 or a dry season | 6.4, 6.3 |
-| **Open woodland** | Trees' climate, w over 1.5 (M ≤ 4) to 1.2 (M ≥ 8): six tenths of such ground, in patches | 3.9, 2.9 |
-| Steppe | w under that; short and cold where S < 12 | 11.5, 8.9 |
-| Meadows | The rest, and the open woodland's glades | 2.6, 3.9 |
+| **Polar desert** | S < 3, or S < 8 with R < 0.1 | 6.0, 5.8 |
+| **Sand sea** | w < 0.5, flat and low, where the wind drops its sand | 3.3, 2.8 |
+| **Cold desert** (shrub steppe with it) | w < 0.5, M < 12; w < 0.65 from the rows after it | 5.6, 3.4 |
+| Desert, now **stony** | w < 0.5 | 6.5, 7.4 |
+| **Marsh, swamp, bog, mangrove** | Where the water table reaches the ground; which one by the warmth | 1.7, 1.4 |
+| **Tussock moor** | No trees' climate, H < 6, w > 1 | 3.3, 2.9 |
+| Jungle | Trees' climate, W ≥ 18, w > 1.1, its driest month 25 mm or more, or R ≥ 2 | 10.6, 9.6 |
+| Taiga | Trees, wet, M < -1: larch where H ≥ 20.5 or W < -32.5, spruce elsewhere | 3.5, 4.1 |
+| **Monsoon forest** | Trees, wet, W ≥ 18, the rest | 1.5, 0.5 |
+| **Cloud forest** | Trees, wet, H < 5, M 9 to 21, R > 1.2, over 900 m, its driest month 40 mm or more | 3.5, 1.6 |
+| **Heath and moor** | Trees, wet, H < 9, S < 16.5, M > 3, R > 0.9, open to the wind: half of such ground, in patches | 1.3, 1.0 |
+| **Temperate rainforest** | Trees, wet: R > 1.5, S < 23, H < 11; or dry summers, M 3 to 13, R > 0.8 | 1.2, 1.4 |
+| **Mediterranean** | 60 % of its rain or more in winter's half, W -3 to 18, S 17 to 45, w ≥ 0.75 | 0.8, 0.5 |
+| **Evergreen forest** | Trees, wet, W ≥ 4 | 5.2, 3.3 |
+| Woods | Trees, wet | 4.2, 4.2 |
+| **Alpine meadow** | No trees' climate, S 10 or more at the sea's level, M > -8 | 2.4, 1.4 |
+| Tundra | No trees' climate | 6.2, 2.4 |
+| **Thorn scrub** | M ≥ 18, w < 0.75 | 1.8, 2.6 |
+| Savanna | M ≥ 18, w < 1.1 or a dry season | 5.6, 5.3 |
+| **Open woodland** | Trees' climate, w over 1.5 (M ≤ 4) to 1.2 (M ≥ 8): six tenths of such ground, in patches | 2.8, 2.1 |
+| Steppe | w under that; short and cold where S < 12 | 9.4, 8.0 |
+| Meadows | The rest, and the open woodland's glades | 1.8, 3.0 |
 
-Every threshold keeps its tolerance and is moved by the choosing field, as now: borders crisp up close, as wide as the climate changes slowly.
-After it come the place's own rows, too small to count on a map of 100 km cells: beach, gravel, lava, ash and sinter (part 04). **34 biomes in all.** The
-monsoon forest waits for a dry season worth the name (part 07): with it, 1 % of an Earth-like world, savanna and deserts half as much again.
+Every threshold keeps its tolerance and is moved by the choosing field, as now: borders crisp up close, as wide as the climate changes slowly. After
+it come the place's own rows, too small to count on a map of 100 km cells: beach, gravel, lava, ash and sinter (part 04). **34 biomes in all.** The
+dry season mended that day (part 07) took the monsoon forest from 0.3 % of an Earth-like world to 1.5, its deserts from 10 to 15; savannas wait for
+land no higher than the Earth's (B9).
 
 ## A world's kit
 

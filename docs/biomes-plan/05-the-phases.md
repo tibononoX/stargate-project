@@ -32,9 +32,9 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 placement for the trees, better there before 2, is there (its part 12, 2026-12-12): the new trees stand by it. The land keeps its heights all
 through, but inside lakes, and on the worlds that get plants in phase 1, whose rain changes.
 
-**Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor and the
-short cold steppe in 6, the evergreen forest and its two trees in 7: some two to three sessions more in all, no new texture. Cold desert and shrub
-steppe are one. **Before phases 3 and 5**: the dry season (part 07), else the monsoon forest and the great deserts hardly exist.
+**Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor
+and the short cold steppe in 6, the evergreen forest and its two trees in 7: some two to three sessions more in all, no new texture. Cold desert and
+shrub steppe are one. The dry season phases 3 and 5 waited for is in, the same day (part 07).
 
 ## Phase 0: a list, and how much of each
 

@@ -3,7 +3,7 @@ import { EARTH_HEAT, innerHeat, seededPlanet, starSystem, tidalHeat } from '@sta
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, globeMap, globeSteps } from '../src/tuner/camera/globeMap.ts';
 import { paint, Painter, pixelOf, wayAt, type View } from '../src/tuner/system/draw.ts';
-import { BIOMES, biomeAt, biomeShares, latOf, legendOf, lonOf, madeOf, paintOf, readout, rowsOf, STEPS, viewOf, wayOf } from '../src/tuner/system/made.ts';
+import { BIOMES, biomeAt, biomeShares, dryMonths, latOf, legendOf, lonOf, madeOf, paintOf, readout, rowsOf, STEPS, viewOf, wayOf } from '../src/tuner/system/made.ts';
 
 /** Small maps: what is tested is how they are made, not how fine. */
 const SIZE = 24;
@@ -124,6 +124,10 @@ describe('the star system viewer', () => {
       const shares = biomeShares(made);
       const land = BIOMES.filter((b) => b !== 'sea' && b !== 'sea ice').reduce((s, b) => s + shares[b], 0);
       expect(land).toBeCloseTo(1, 6);
+      // How much of its land has a dry season: some, never all of it (the Earth's, 45 %).
+      expect(dryMonths(made)).toBeGreaterThan(0.1);
+      expect(dryMonths(made)).toBeLessThan(0.9);
+      expect(rowsOf(made, 'rain').find((r) => r.label === 'Its dry seasons')?.value).toContain(`${Math.round(100 * dryMonths(made))} %`);
       // Its gate: where it stands, and why there.
       expect(made.place.above).toBeGreaterThan(0);
       const gate = rowsOf(made, 'gate');

@@ -727,11 +727,11 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     cellAt: (x, y, z) => cellOf(x, y, z, size),
     rainUp: (h, lat) => rainUp(h, lat, tropics),
     neighbours: neighboursOf(size),
-    // (Its currents' meanders, a noise of its own: its swirls, and eddies a third their size on them.)
-    wander: (d, km) => {
-      const [k, e] = [radiusKm / km, (3 * radiusKm) / km];
-      const swirls = noise3(d[0] * k + 5.3, d[1] * k + 1.7, d[2] * k + 9.1, 2052);
-      const eddies = noise3(d[0] * e + 2.9, d[1] * e + 7.3, d[2] * e + 4.1, 2053);
+    // (Its currents' meanders, a noise of its own: its swirls, and eddies a third their size on them; its rain belts' bends, another part of it, by its seed.)
+    wander: (d, km, other = 0) => {
+      const [k, e, o] = [radiusKm / km, (3 * radiusKm) / km, other * (31 + (Math.abs(seed) % 997))];
+      const swirls = noise3(d[0] * k + 5.3 + o, d[1] * k + 1.7, d[2] * k + 9.1 - o, 2052);
+      const eddies = noise3(d[0] * e + 2.9 - o, d[1] * e + 7.3, d[2] * e + 4.1 + o, 2053);
       return (swirls + 0.5 * eddies) / 1.5 - 0.5;
     },
   });

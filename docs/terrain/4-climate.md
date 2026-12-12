@@ -34,9 +34,9 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - **Numbers**: the edge of the tropical cell `φ_H ≈ 30° × √(Ω_E / Ω) × √(1 / R)`, held between 12° and 90° (Earth 30°). Rain over the year by
   latitude, as a share of the world's mean: a peak at the rain belt (±10°), a low at `φ_H` (its desert belt, deserts from `φ_H − 12°` to `φ_H + 5°`),
   a second peak in the storm belt (`φ_H + 10°` to `φ_H + 30°`), dry poles. Savannas where the rain belt comes part of the year only (between its
-  furthest reach and a few degrees from the equator), mediterranean climates on the western coasts just poleward of the desert belt (dry summers, wet
-  winters). The world's mean rain grows with its warmth and water: about 1,000 mm a year on Earth, more on a warm wet world, little on a cold one
-  (`climate` in `weather.ts` already rains by biome; this sets it by place).
+  furthest reach and a few degrees from the equator; their dry season: [4.7-dry-season.md](4.7-dry-season.md)), mediterranean climates on the western
+  coasts just poleward of the desert belt (dry summers, wet winters). The world's mean rain grows with its warmth and water: about 1,000 mm a year on
+  Earth, more on a warm wet world, little on a cold one (`climate` in `weather.ts` already rains by biome; this sets it by place).
 - **Winds**: trade winds from the east in the tropics, westerlies in the middle latitudes, east winds round the poles; a backwards turner's the other
   way.
 - **From**: spin, R, tilt, warmth, water. **Source**: [S21], [S20]. **Seeded**: stream 2020 (spin), nothing else.

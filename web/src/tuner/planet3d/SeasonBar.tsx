@@ -47,7 +47,7 @@ export function SeasonBar({ made, year, now, step, slider, onSlider }: { made: M
       />
       <HelpTip label="Its seasons">
         <span className="helpTipPara">One moment of its year instead of all of it: its warmth and its rain then; from space its snow, its frozen seas and lakes, its plants’ colours. The slider’s middle is its north’s summer.</span>
-        <span className="helpTipPara">Its seasons go deeper the more its axis leans and the longer its year is: in a year of a few weeks, there is hardly time for one.</span>
+        <span className="helpTipPara">Its seasons go deeper the more its axis leans and the longer its year is: in a year of a few weeks, there is hardly time for one. Its rain belt goes with its summer: its land wet under it, hardly a drop where it has left.</span>
       </HelpTip>
       <output>
         {slider === null ? `Its year: ${Math.round(days).toLocaleString('en')} days` : yearWords(year, slider, days)}

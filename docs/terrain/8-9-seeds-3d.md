@@ -31,21 +31,22 @@ The rules' draws come from **new streams of their own**, so nothing anyone has c
 | 2090 to 2099 | The land up close (docs/LAND_UP_CLOSE_PLAN.md, 2026-12-11, the owner's D5): mountains' features: cirques, cones, cornices, avalanche paths (2090); plants' patches, ages and tree islands (2091); dry lands' patterns (2092); the ground's choosing field (2093); 2094 to 2099 kept for it |
 | 2022 to 2029, 2040, 2042 to 2049, 2059 to 2089 | Kept for the rest |
 
-**As the code draws them** (2026-12-10; the table above is the rule, this is what is there): 2001, 2004, 2007, 2012, 2013, 2014, 2020, 2030 and 2041 as the
-table says. 2002 also gives the land's noise its salt (its first draw) and each big plate its weight. 2003 each plate's pole and how fast it turns,
-one speed a plate (since 2026-12-10, the owner's word: they came from 2002, between its centres, and each of a pole's three numbers had a speed of
-its own, which turned it off its pole; every world with plates moved). 2006 is drawn once a world (its ranges young or worn), not once a belt (section 14). 2005, 2008, 2010 and 2011 are not drawn: their rules
-are not started (section 14). The places' salts. A number used twice is used by a hash or a noise of another kind, but for marks.ts's, shapes.ts's
-and the lake districts' cell hashes, which are one formula a number apart (`markHash(c, n + 1)` is `hashOf(c, n)`): there no cell has both uses
-(a canyon's cell flows on, a mouth's does not; a lake's or a sea's cell has no river's shape; the domes' and the districts' cells are other
-lattices'). 2050 the way a place's water runs a little aside of the steepest (water.ts); 2051 the marks of deep time's base (marks.ts
-`markHash`: it draws 2054, 2057 to 2059 and 2071 to 2075); 2052 and the few after it rivers' wandering and their mouths' ragged edges (valleys.ts,
-shapes.ts; shapes.ts `hashOf` up to 2058, 2061 for a fan's size and 2072 to 2076 for a delta's fingers), 2052 and 2053 also the sea's swirls and
-eddies (globeMap.ts); lake districts' lakes on 2053, 2084 and 2115 and the four after each, a scale each (shapes.ts `districtLake`: the last
-past the 2,099 these rules keep); 2053 and after it the map's readings aside (globeMap.ts); 2054 arcs' and rifts' volcanoes, 2056 the arcs' segments,
-2057 seamounts, 2058 a flooding lid's small shields (volcanoes.ts); 2055 and 2063 and after them lake districts' edges and islands, 2064 a tidal
-mouth's islands (shapes.ts); 2070 and after it low coasts (globeMap.ts); 2081 loess's gullies, 2083 scablands' channels (marks.ts). None of 2055's
-own rule (what goes round volcanoes) is started.
+**As the code draws them** (2026-12-10; the table above is the rule, this is what is there): 2001, 2004, 2007, 2012, 2013, 2014, 2020, 2030 and 2041
+as the table says. 2002 also gives the land's noise its salt (its first draw) and each big plate its weight. 2003 each plate's pole and how fast it
+turns, one speed a plate (since 2026-12-10, the owner's word: they came from 2002, between its centres, and each of a pole's three numbers had a speed
+of its own, which turned it off its pole; every world with plates moved). 2006 is drawn once a world (its ranges young or worn), not once a belt
+(section 14). 2005, 2008, 2010 and 2011 are not drawn: their rules are not started (section 14). The places' salts. A number used twice is used by a
+hash or a noise of another kind, but for marks.ts's, shapes.ts's and the lake districts' cell hashes, which are one formula a number apart
+(`markHash(c, n + 1)` is `hashOf(c, n)`): there no cell has both uses (a canyon's cell flows on, a mouth's does not; a lake's or a sea's cell has no
+river's shape; the domes' and the districts' cells are other lattices'). 2050 the way a place's water runs a little aside of the steepest (water.ts);
+2051 the marks of deep time's base (marks.ts `markHash`: it draws 2054, 2057 to 2059 and 2071 to 2075); 2052 and the few after it rivers' wandering
+and their mouths' ragged edges (valleys.ts, shapes.ts; shapes.ts `hashOf` up to 2058, 2061 for a fan's size and 2072 to 2076 for a delta's fingers),
+2052 and 2053 also the sea's swirls and eddies and, further along the same noise by the world's seed, the bends of its rain belts (globeMap.ts); lake
+districts' lakes on 2053, 2084 and 2115 and the four after each, a scale each (shapes.ts `districtLake`: the last past the 2,099 these rules keep);
+2053 and after it the map's readings aside (globeMap.ts); 2054 arcs' and rifts' volcanoes, 2056 the arcs' segments, 2057 seamounts, 2058 a flooding
+lid's small shields (volcanoes.ts); 2055 and 2063 and after them lake districts' edges and islands, 2064 a tidal mouth's islands (shapes.ts); 2070 and
+after it low coasts (globeMap.ts); 2081 loess's gullies, 2083 scablands' channels (marks.ts). None of 2055's own rule (what goes round volcanoes) is
+started.
 
 **What lies at a place** (a crater, a volcano, a dune field's ridges, a boulder) is never drawn in a running sequence, which streaming would make
 depend on where the player went first: it comes from a hash of the planet's seed, a salt and the place's cell (a cube-sphere's face, level, column and

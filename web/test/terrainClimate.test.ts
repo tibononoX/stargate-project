@@ -21,6 +21,8 @@ import {
   lockedOf,
   lockedRain,
   MOMENTS,
+  MONSOON,
+  onLand,
   orbitOf,
   pastNoon,
   priestleyTaylor,
@@ -337,6 +339,113 @@ describe("the planet's climate", () => {
     // (An Earth-like world has most of Köppen's groups.)
     expect(groups.size).toBeGreaterThanOrEqual(4);
   }, 60_000);
+});
+
+describe('its wet and dry seasons', () => {
+  /** A month's worth of rain at each of its moments, mm. */
+  const months = (c: typeof earthLike, k: number) => Array.from(c.rains.subarray(k * MOMENTS, (k + 1) * MOMENTS), (r) => (r * 1000) / 12);
+  const of = (c: typeof earthLike, k: number) => KOPPEN[c.koppen[k]!]!;
+
+  it('rains most under the rain belt, and hardly at all where its air comes down, on the winter side of it, but by the sea', () => {
+    const [summer, between, winter] = [14, 0, -14];
+    // 15° from the equator, 1,500 km from its windward sea: its belt over it, then at the equator, then across it.
+    expect(onLand(14, summer, 1500, 30)).toBeCloseTo(1 + MONSOON.more, 2);
+    expect(onLand(16, winter, 1500, 30)).toBeLessThan(0.1);
+    expect(onLand(16, between, 1500, 30)).toBeGreaterThan(1);
+    // (When the belt is on the equator, each side has half of that air: drier, not dry.)
+    expect(onLand(20, between, 1500, 30)).toBeGreaterThan(0.7);
+    expect(onLand(20, between, 1500, 30)).toBeLessThan(0.95);
+    expect(onLand(20, winter, 1500, 30)).toBeLessThan(0.1);
+    // (Its summer's side of the belt, as far from it: nothing comes down there.)
+    expect(onLand(32, summer - 8, 1500, 30)).toBeGreaterThan(0.95);
+    // A coast the wind comes onto keeps most of its rain all year; a place 500 km behind it a third.
+    expect(onLand(16, winter, 100, 30)).toBeGreaterThan(0.7);
+    expect(onLand(16, winter, 500, 30)).toBeLessThan(0.35);
+    // Past the tropics' edge, no dry season of its making: its storms' belts go on.
+    for (const belt of [summer, between, winter]) expect(onLand(45, belt, 1500, 30)).toBeCloseTo(1, 1);
+    // The same on both sides of the equator; at the equator itself its belt is never far.
+    for (const lat of [2, 9, 16, 23, 30]) expect(onLand(-lat, summer, 900, 30)).toBeCloseTo(onLand(lat, winter, 900, 30), 9);
+    expect(onLand(0, winter, 1500, 30)).toBeGreaterThan(1);
+  });
+
+  it('never steps along a line of latitude, whatever its tropics and wherever its belt', () => {
+    for (const tropics of [12, 20, 30, 60, 90])
+      for (const belt of [-0.5 * tropics, -6, -2, 0, 3, 0.4 * tropics])
+        for (let lat = -90; lat < 90; lat += 0.25) expect(Math.abs(onLand(lat + 0.25, belt, 2000, tropics) - onLand(lat, belt, 2000, tropics)), `${tropics} ${belt} ${lat}`).toBeLessThan(0.12);
+  });
+
+  it('bends its belts along their way: no desert ends along a line of latitude', () => {
+    /** Where the rain of its year first falls under so much, going north from the equator along a longitude of its continent. */
+    const edgeAt = (c: typeof earthLike, lon: number) => {
+      for (let lat = 4; lat < 40; lat += 1) if (c.rain[at(lat, lon)]! < 0.4) return lat;
+      return 40;
+    };
+    const spread = (c: typeof earthLike) => {
+      const edges = [-32, -24, -16, -8, 0, 8, 16, 24, 32].map((lon) => edgeAt(c, lon));
+      return Math.max(...edges) - Math.min(...edges);
+    };
+    // (Without them, the same latitude all along, to a cell or so: this world's are some 4° high.)
+    expect(spread(earthLike)).toBeLessThanOrEqual(5);
+    const bent = climateOf(facts({ wander: (d, _km, other) => (other ? 0.25 * Math.sin(4 * lonOf(d) * RAD) : 0) }));
+    expect(spread(bent)).toBeGreaterThanOrEqual(10);
+    // (Its rain alone bends: its warmth goes by its sun.)
+    for (const c of [at(10, 20), at(30, -20), at(50, 0)]) expect(bent.warmth[c]).toBeCloseTo(earthLike.warmth[c]!, 0);
+  });
+
+  it('leaves its savannas months without rain, its equator none, and its deserts dry all year', () => {
+    const savanna = months(earthLike, at(10, 30));
+    expect(savanna[0]).toBeGreaterThan(150);
+    expect(savanna[2]).toBeLessThan(10);
+    expect(of(earthLike, at(10, 30))).toBe('Aw');
+    // (South of the equator, the other half of the year.)
+    const south = months(earthLike, at(-10, 30));
+    expect(south[2]).toBeGreaterThan(150);
+    expect(south[0]).toBeLessThan(10);
+    // (The equator's east coast, its trades' sea before it: wet all year. Its heart, 6,000 km inland, never without rain.)
+    expect(of(earthLike, at(2, 57))).toBe('Af');
+    expect(Math.min(...months(earthLike, at(2, 0)))).toBeGreaterThan(10);
+    // The heart of the continent under its highs: the Sahara's, not a steppe.
+    const desert = at(26, 0);
+    expect(earthLike.rain[desert]).toBeLessThan(0.12);
+    expect(of(earthLike, desert)).toBe('BWh');
+    // (A far interior under the storms' belts is not one, however far from its sea.)
+    expect(earthLike.rain[at(50, 10)]).toBeGreaterThan(2 * earthLike.rain[desert]!);
+  });
+
+  it('dries the winters of a continent’s heart, its warm season’s air holding more water', () => {
+    const inland = months(earthLike, at(52, 10));
+    expect(inland[0]).toBeGreaterThan(1.3 * inland[2]!);
+    // (A west coast's winters stay its wet season: its rain is its sea's storms', not its own warm ground's. An east coast's are its dry one.)
+    const coast = months(earthLike, at(40, -57));
+    expect(coast[2]).toBeGreaterThan(3 * coast[0]!);
+    const [west, east] = [months(earthLike, at(47, -57)), months(earthLike, at(47, 57))];
+    expect(west[2]).toBeGreaterThan(west[0]!);
+    expect(east[0]).toBeGreaterThan(1.2 * east[2]!);
+  });
+
+  it('follows its seasons: none without a tilt, hardly any in a year of weeks, and by its equator alone on a fast spinner', () => {
+    const savanna = at(10, 30);
+    const range = (c: typeof earthLike) => Math.max(...months(c, savanna)) / Math.max(0.1, Math.min(...months(c, savanna)));
+    const still = climateOf(facts({ tilt: 0, eccentricity: 0 }));
+    expect(range(still)).toBeLessThan(1.05);
+    expect(still.follows).toBe(0);
+    const weeks = climateOf(facts({ year: 20 }));
+    expect(weeks.follows).toBeLessThan(0.3 * earthLike.follows);
+    expect(range(weeks)).toBeLessThan(3);
+    expect(range(earthLike)).toBeGreaterThan(10);
+    // (Earth's year gives back Earth's: some 14° over its land; a longer one a little more, never past its own cell.)
+    expect(earthLike.follows).toBeCloseTo(14, 0);
+    expect(climateOf(facts({ year: 5000 })).follows).toBeLessThanOrEqual(15);
+    expect(climateOf(facts({ dayHours: 4, tropics: 12.25 })).follows).toBeLessThan(6.2);
+  });
+
+  it('takes nothing from its land on the whole: what its dry seasons lose, its rain belt brings', () => {
+    let [land, all] = [0, 0];
+    for (let c = 0; c < ways.length; c++) if (earthLike.koppen[c] !== SEA) [land, all] = [land + earthLike.rain[c]!, all + 1];
+    // (Earth's land some 0.75 to 0.8 m a year; this one continent, from pole to pole, a little less.)
+    expect(land / all).toBeGreaterThan(0.5);
+    expect(land / all).toBeLessThan(0.9);
+  });
 });
 
 describe('its seasons, by how long its year is', () => {
