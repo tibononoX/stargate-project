@@ -25,6 +25,6 @@ seasons by the year's length, worlds locked to their sun, where tundra starts, d
 | [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 160 |
 | [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, its 2D name; what today's ten still lack | 135 |
 | [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 141 |
-| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 129 |
+| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 130 |
 | [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4) and those left for their phases; what is taken over from other plans; risks; what is not verified | 64 |
 | [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 83 |
