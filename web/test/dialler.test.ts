@@ -1,5 +1,5 @@
 // The two gates' page dials by the game's own rules (src/tuner/dialler.ts).
-import { seededAddress, type GateState } from '@stargate/shared';
+import { glyphByLetter, seededAddress, type GateState } from '@stargate/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Dialler } from '../src/tuner/dialler.ts';
 
@@ -33,6 +33,55 @@ describe('the dialler', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(dialler.gate.phase).toBe('open');
     expect(dialler.gate.dialed.at(-1)).toBe(poo);
+    dialler.dispose();
+  });
+
+  it("is dialled by hand, a key at a time, among the address book's gates, by the game's rules (Play in 3D's)", async () => {
+    const here = { id: 0, ...seededAddress(3000), dialMode: 'dhd', hasIris: false } as const;
+    const chulak = { id: 9, address: 'IBWOkT', poo: 7, dialMode: 'dhd', hasIris: false } as const;
+    const seen: GateState[] = [];
+    const dialler = new Dialler('dhd', (g) => seen.push(g), here.poo, here.address);
+    dialler.among(here, [chulak]);
+    expect(dialler.gate).toMatchObject({ planetId: 0, phase: 'idle' });
+    const press = async (letters: string) => {
+      for (const l of letters) {
+        expect(dialler.press(glyphByLetter(l)!.id).kind, l).toBe('done');
+        await vi.advanceTimersByTimeAsync(500);
+      }
+    };
+    expect(dialler.red()).toEqual({ kind: 'ignored', reason: 'nothing_dialed' });
+    await press('IBW');
+    // The same symbol twice, or a second one while the first is taken in: nothing.
+    expect(dialler.press(glyphByLetter('B')!.id)).toEqual({ kind: 'ignored', reason: 'repeated_glyph' });
+    expect(dialler.gate).toMatchObject({ phase: 'dialing', chevrons: 3, peer: 9 });
+    await press('OkT');
+    dialler.press(here.poo);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(dialler.gate).toMatchObject({ phase: 'locked', peer: 9 });
+    expect(dialler.red().kind).toBe('done');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(dialler.gate).toMatchObject({ phase: 'open', peer: 9 });
+    // Its red button shuts it; pressed before it has locked, it gives the dialling up.
+    dialler.red();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(dialler.gate.phase).toBe('idle');
+    await press('IB');
+    dialler.red();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(dialler.gate).toMatchObject({ phase: 'idle', dialed: [] });
+    // No gate there: it answers nobody.
+    await press('aGOfLd');
+    dialler.press(here.poo);
+    expect(dialler.gate).toMatchObject({ phase: 'failed', peer: null });
+    dialler.red();
+    await vi.advanceTimersByTimeAsync(5000);
+    // By itself, to the address it is given; a key pressed takes it from there.
+    dialler.dial(`IBWOkT${'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find((l) => glyphByLetter(l)?.id === here.poo)}`);
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(dialler.gate).toMatchObject({ phase: 'dialing', chevrons: 2 });
+    dialler.press(glyphByLetter('W')!.id);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(dialler.gate.dialed).toHaveLength(3);
     dialler.dispose();
   });
 

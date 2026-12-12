@@ -8,7 +8,7 @@ describe("Play in 3D's pause menu", () => {
     expect(escaped(null)).toBe('main');
     expect(escaped('main')).toBeNull();
     for (const tab of TABS) expect(escaped(tab)).toBe('main');
-    expect(TABS).toEqual(['graphics', 'sound', 'debug']);
+    expect(TABS).toEqual(['game', 'graphics', 'sound', 'debug']);
   });
 
   it('opens when the browser gives the mouse back (its own Esc), never over itself, nor while the view is prepared', () => {

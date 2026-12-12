@@ -78,7 +78,7 @@ everything below works on it, as well as today or better, compared side by side 
 
 ## The gate in the free camera's world (2026-12-08 and 09)
 
-Dialled at its DHD (E, or X), by the game's rules (`web/src/tuner/dialler.ts`) with its sounds, quieter from afar. `web/src/tuner/camera/gateWorld.ts` draws it with the game's own programs for the gate, the DHD, the
+Dialled by hand at its DHD (F, or X; since 2026-12-12, docs/DHD_PLAN.md, "Used by hand in Play in 3D"), by the game's rules (`web/src/tuner/dialler.ts`) with its sounds, quieter from afar. `web/src/tuner/camera/gateWorld.ts` draws it with the game's own programs for the gate, the DHD, the
 event horizon and the kawoosh (their `...Sources(elsewhere)`), under this world's sun, shadows and air; the kawoosh in a picture of its own, its outline blurred as the game's; their light is `lib/glSpill.ts`'s at each place
 (`glsl.ts`), and whoever walks hides some of it. Nothing of it is worked out while the gate is dark. One goes in from the front once it is calm and comes back out of the same gate (the only world made in 3D); the kawoosh
 puts one back at the start. `Kawoosh.tsx`: the same in the event horizon's tool ("In 3D"), with its sliders: one set of numbers for the 2D game and the 3D.

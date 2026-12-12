@@ -1,0 +1,165 @@
+// The player's hand on the DHD in Play in 3D (the owner's request, 2026-12-12; its rules: dhdUse.ts), asked each beat by its page (CameraTrial.tsx): its key
+// tapped beside it, the camera goes over its dial, the mouse free (the view gives it back, for the address book too) until one leaves; held, a mouse
+// appears where one is (cursor.ts), the view following it a little. A press goes to the part of the DHD under it, as it was last drawn.
+import { STILL, type Input } from '../../lib/character/moves.ts';
+import type { DhdKey } from '../../lib/dhd/layout.ts';
+import type { DhdPlace } from '../../lib/dhd/place.ts';
+import type { DhdButton } from '../../lib/state.ts';
+import { Cursor } from './cursor.ts';
+import { DIAL, STICKS, UNUSED, asideOf, between, overDial, partAt, seenAt, used, wayAt, type Eye, type Part, type Size, type Use } from './dhdUse.ts';
+import { sprung, type Ask, type Sprung } from './rig.ts';
+
+/** Its cursor moved by a stick held right over, or by an arrow, px a second. */
+const PACE = 700;
+
+export type DhdBeat = {
+  now: number;
+  dt: number;
+  /** Its key: pressed since the last beat, down now. */
+  key: { pressed: boolean; down: boolean };
+  /** Within reach of it; or near enough to stay over its dial. */
+  near: boolean;
+  beside: boolean;
+  /** Nothing is taken from the player now (the menu, the view being prepared). */
+  held: boolean;
+  /** Asked to leave it, or no longer there: flying, going through the gate. */
+  away: boolean;
+  way: Input;
+  ask: Ask & { free: boolean };
+  /** What is lit on its keys. */
+  keys: readonly DhdButton[];
+  press: (part: Part) => void;
+  say: (text: string, until: number) => void;
+};
+
+export class DhdHand {
+  /** The part held down. */
+  down: Part | null = null;
+  private use: Use = UNUSED;
+  private readonly cursor: Cursor;
+  /** How far the camera is over its dial. */
+  private dial: Sprung = [0, 0];
+  private seen: { eye: Eye; focal: number; size: Size } | null = null;
+  /** How far the view is turned from its own way to follow the mouse, its key held: round, and down. */
+  private turned: [Sprung, Sprung] = [[0, 0], [0, 0]];
+  /** Let go of the walking keys since one came to the dial: till then one stays, come to it still walking. */
+  private rested = false;
+  /** A, or Space, was down. */
+  private fired = false;
+  /** The view held the mouse as one came to the dial: it takes it again after. */
+  private hadMouse = false;
+
+  constructor(
+    private readonly view: HTMLElement,
+    drawn: HTMLElement,
+    /** The DHD: where it stands, its keys (gateWorld.ts). */
+    private readonly dhd: { place: DhdPlace; keys: readonly DhdKey[] },
+    /** Told as the camera goes over the dial, and as it leaves it. */
+    private readonly onDial: (over: boolean) => void,
+  ) {
+    this.cursor = new Cursor(view, drawn);
+  }
+
+  /** The mouse is on the DHD, not on the view. */
+  get points() {
+    return this.use.using !== 'no';
+  }
+
+  /** What is left of the walking asked for: none over the dial. */
+  step(b: DhdBeat): Input {
+    const was = this.use.using;
+    if (b.away || (b.held && was === 'held')) this.use = UNUSED;
+    else if (!b.held) this.use = used(this.use, b.now, b.key, b.near ? 'reach' : b.beside ? 'beside' : null);
+    let { way } = b;
+    if (this.use.using === 'dial') {
+      // (One walks away from it, or asks for the map or to fly.)
+      const walks = way.x !== 0 || way.z !== 0;
+      if (was !== 'dial') this.rested = false;
+      if ((walks && this.rested) || b.ask.map || b.ask.free) this.use = UNUSED;
+      else way = { ...STILL, jump: way.jump };
+      this.rested ||= !walks;
+    }
+    const over = this.use.using === 'dial';
+    if (over && was !== 'dial') {
+      this.onDial(true);
+      this.hadMouse = document.pointerLockElement === this.view;
+    }
+    const points = this.points && !b.held;
+    this.cursor.show(points, over);
+    if (over && was !== 'dial' && this.hadMouse) document.exitPointerLock();
+    if (!over && was === 'dial') {
+      this.onDial(false);
+      // (A browser may refuse: then a click on the view, as after the menu.)
+      if (this.hadMouse) void Promise.resolve(this.view.requestPointerLock()).catch(() => undefined);
+    }
+    if (points) {
+      this.hold(b, way.jump && !this.fired);
+      this.fired = way.jump;
+      return { ...way, jump: false };
+    }
+    this.down = null;
+    this.fired = way.jump;
+    return way;
+  }
+
+  /** The cursor moved and pressed; `fires`: by A or Space, where it is ours (a stick, an arrow or the mouse the view holds moves it). */
+  private hold({ now, dt, ask, near, keys, press, say }: DhdBeat, fires: boolean) {
+    const { cursor } = this;
+    cursor.push(-ask.turn * PACE * dt, -ask.way * PACE * dt);
+    const presses = cursor.taken();
+    if (fires && cursor.ours && cursor.at) presses.push(cursor.at);
+    for (const at of presses) {
+      this.down = this.part(at);
+      if (this.down === null) continue;
+      if (near) press(this.down);
+      else say('Too far to reach its symbols.', now + 2000);
+    }
+    if (!cursor.down) this.down = null;
+    const part = this.part(cursor.at);
+    const state = typeof part === 'number' ? keys[part] : null;
+    cursor.over(near && (part === 'dome' || state === 'idle' || state === 'next'), typeof part === 'number' ? this.dhd.keys[part]!.glyph.label : '', now);
+  }
+  private part(at: { x: number; y: number } | null): Part | null {
+    const { seen } = this;
+    return at && seen ? partAt(seen.eye, seen.focal, seen.size, this.dhd.place, this.dhd.keys, at.x, at.y) : null;
+  }
+
+  /**
+   * The eye and its focal length (px), from the camera's `own`: turned a little after the mouse while its key is held; over the dial, or on its way there
+   * and back; `reaches`, how far it is there (0 to 1); `dial`, where it is wholly there. `own` through his eyes: let go, it stays turned as it was, the
+   * camera's own from then on (`stays`: how far round, and down); behind him, it comes back on him.
+   */
+  see(own: Eye, focal: number, size: Size, dt: number, away: boolean, eyes: boolean): { eye: Eye; focal: number; reaches: number; dial: Eye | null; stays: readonly [number, number] | null } {
+    this.dial = away ? [0, 0] : sprung(this.dial, this.use.using === 'dial' ? 1 : 0, DIAL.takes, dt);
+    const reaches = this.dial[0] < 0.002 ? 0 : this.dial[0];
+    const { turned, stays, way } = this.follow(own, dt, away, eyes);
+    const there = reaches ? overDial(this.dhd.place, size) : null;
+    const eye = there ? between(turned, there.eye, reaches) : turned;
+    const px = there ? focal * (there.focal / focal) ** reaches : focal;
+    // (Away from the gate's country it is nowhere: nothing to press.)
+    this.seen = away ? null : { eye, focal: px, size };
+    // (The mouse stuck to what it is on, as the view turns under it.)
+    if (way) this.cursor.put(...seenAt(eye, px, size, [eye.x + way[0], eye.y + way[1], eye.z + way[2]]));
+    return { eye, focal: px, reaches, dial: there?.eye ?? null, stays };
+  }
+
+  /** The eye turned after the mouse, its key held; `way`: what the mouse is on, its way from the eye. */
+  private follow(own: Eye, dt: number, away: boolean, eyes: boolean) {
+    const { seen, cursor } = this;
+    const at = this.use.using === 'held' && !away && seen ? cursor.at : null;
+    const way = at && seen ? wayAt(seen.eye, seen.focal, seen.size, at.x, at.y) : null;
+    const [round, down] = this.turned.map((t) => t[0]) as [number, number];
+    if (away || (!way && eyes && (round !== 0 || down !== 0))) {
+      this.turned = [[0, 0], [0, 0]];
+      return away ? { turned: own, stays: null, way: null } : { turned: { ...own, yaw: own.yaw + round, pitch: own.pitch + down }, stays: [round, down] as const, way: null };
+    }
+    if (!way && Math.abs(round) + Math.abs(down) < 1e-4) return { turned: own, stays: null, way: null };
+    const goal = way ? asideOf(own, way).map((a) => a * STICKS.share) : [0, 0];
+    this.turned = this.turned.map((t, i) => sprung(t, goal[i]!, STICKS.takes, dt)) as typeof this.turned;
+    return { turned: { ...own, yaw: own.yaw + this.turned[0][0], pitch: own.pitch + this.turned[1][0] }, stays: null, way };
+  }
+
+  dispose() {
+    this.cursor.dispose();
+  }
+}

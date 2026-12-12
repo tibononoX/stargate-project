@@ -1,6 +1,6 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
-import { landCover, seededAddress, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { landCover, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
 import { nightGlow, optics, plainLight, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
@@ -15,8 +15,6 @@ import { lightOf, type LandLight } from './light.ts';
 import { BODY, ENV, SEED, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
-/** Its gate's address and point of origin. */
-export const GATE = seededAddress(SEED);
 let picked = 0;
 const of = (c: Rgb, k = 1): [number, number, number] => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255) * k];
 const STILL_PLANTS = new URLSearchParams(location.search).has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;

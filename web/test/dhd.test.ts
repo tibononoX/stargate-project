@@ -1,9 +1,9 @@
 // The show's DHD (docs/DHD_PLAN.md): where its keys are, its shape, how it is seen, what is lit.
-import { GLYPHS, deriveEnvironment, type Biome, type GateState } from '@stargate/shared';
+import { GLYPHS, deriveEnvironment, glyphByLetter, type Biome, type GateState } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { DhdLights } from '../src/lib/dhd/glDhd.ts';
 import { DIAL_LIP, GAP, HEAD, KEY_HEIGHT, KEY_PRESS, MAX_KEYS, OVAL, dhdKeys, keyOutline, onOval } from '../src/lib/dhd/layout.ts';
-import { domeOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
+import { domeOf, lookOf, panelLight, type DhdLook } from '../src/lib/dhd/look.ts';
 import { ARM_END, DHD_CORNER, DIAL_FOOT, LEAN, PART, STANDS, dhdMesh, feetAt, rimAt, upright } from '../src/lib/dhd/mesh.ts';
 import { inkBox, solid } from '../src/lib/dhd/symbols.ts';
 import { eyeOfPose, poseMatrix, posed } from '../src/lib/dhd/pose.ts';
@@ -271,6 +271,17 @@ describe('what the DHD lights', () => {
     for (const p of ['idle', 'dialing', 'encoding', 'locking', 'failed', 'failing', 'resetting']) expect(domeOf(gate(p)), p).toBe('dark');
     for (const p of ['sealing', 'locked']) expect(domeOf(gate(p)), p).toBe('armed');
     for (const p of ['opening', 'open', 'closing']) expect(domeOf(gate(p)), p).toBe('lit');
+  });
+  it('show what is dialled and, an address picked, its next symbol, then the dome once it has locked', () => {
+    const sequence = 'IBWOkTA';
+    const of = (dialed: string, phase: GateState['phase'] = 'dialing') => lookOf(CHULAK, { ...gate(phase), direction: 'outbound', dialed: [...dialed].map((l) => glyphByLetter(l)!.id), queued: [], auto: false, peer: null } as GateState, null, sequence);
+    const lit = (look: ReturnType<typeof of>, as: string) => CHULAK.filter((_, i) => look.keys[i] === as).map((k) => k.glyph.letter).sort().join('');
+    expect([lit(of('', 'idle'), 'next'), lit(of('', 'idle'), 'active')]).toEqual(['I', '']);
+    expect([lit(of('IBW'), 'next'), lit(of('IBW'), 'active')]).toEqual(['O', 'BIW']);
+    expect(of('IBW').domeNext).toBe(false);
+    expect([of('IBWOkT', 'locked').dome, of('IBWOkT', 'locked').domeNext]).toEqual(['armed', true]);
+    expect(lookOf(CHULAK, { ...gate('locked'), direction: 'outbound', dialed: [], queued: [], auto: false, peer: null } as unknown as GateState, null, '').domeNext).toBe(false);
+    expect(lookOf([], null, null, '')).toEqual({ keys: [], dome: 'dark', domeNext: false });
   });
 
   it("is lit as the gate's stone is, from where the light falls on the one standing, the open gate shining on it more by night", () => {

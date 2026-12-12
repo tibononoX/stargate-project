@@ -3,40 +3,42 @@
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
 import { LAG, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
 import { SaveDefaults } from '../../features/SaveDefaults.tsx';
 import { Section } from '../../features/Section.tsx';
 import { HelpTip } from '../../features/HelpTip.tsx';
+import { AddressBook } from '../../features/AddressBook.tsx';
 import { FpsCounter } from '../../features/FpsCounter.tsx';
 import { VolumeControl } from '../../features/VolumeControl.tsx';
 import { useStore } from '../../lib/store.ts';
 import { saved } from '../../lib/saved.ts';
+import { MAX_HEAD_BOB } from '../../lib/settings.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
-import { driven, walked, walkerAt, type Walker } from '../../lib/character/anim/body.ts';
+import { useKeyName } from '../../features/useKeyName.ts';
+import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/character/anim/body.ts';
 import { motionNow } from '../../lib/character/anim/motion.ts';
-import { Controls } from '../../lib/character/controls.ts';
+import { Controls, takesLetters } from '../../lib/character/controls.ts';
+import { keyName } from '../../lib/character/useKey.ts';
 import type { Ground, Solid } from '../../lib/character/ground.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
+import { BONE } from '../../lib/character/rig/skeleton.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { audio } from '../../lib/audio.ts';
 import { soundWorld } from '../../lib/ambience/world.ts';
 import { hearingAt, placeIn3d, tellSteps } from './hearing.ts';
 import { onPlaced } from './planet.ts';
-import { domeOf } from '../../lib/dhd/look.ts';
 import { atDhd } from '../../lib/dhd/place.ts';
 import { HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, type Wave } from '../../lib/eventHorizon.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
-import { dhdButton } from '../../lib/state.ts';
 import { serverNow } from '../../lib/store.ts';
 import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
-import { Dialler } from '../dialler.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { COLORS, ENV, GATE, SEED, faceTo, globeAt, skyAt } from './world.ts';
+import { COLORS, ENV, SEED, faceTo, globeAt, skyAt } from './world.ts';
 import { DEFAULT_SEED } from './planet.ts';
 import { season } from './cover.ts';
 import type { CardTimer } from './cardTimer.ts';
@@ -46,6 +48,12 @@ import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, fram
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
+import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
+import { CursorShapes } from './CursorShapes.tsx';
+import { DhdHand } from './dhdHand.ts';
+import { KeyChoice } from './KeyChoice.tsx';
+import { bookBeside, inTheWay } from './dhdUse.ts';
+import { useDialling } from './useDialling.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -265,6 +273,10 @@ const ANEW = 0.0025;
 const told_ = (m: number) => (m < 10_000 ? `${Math.round(m).toLocaleString('en')} m` : `${Math.round(m / 1000).toLocaleString('en')} km`);
 /** A notch of the wheel, m/s. */
 const NOTCH = 0.35;
+/** How long what a gate answers is said, ms. */
+const SAID = 6000;
+/** As far from the DHD as one stays over its dial, m. */
+const BESIDE_DHD = 2.5;
 
 export function CameraTrial() {
   const stage = useRef<HTMLDivElement>(null);
@@ -303,6 +315,11 @@ export function CameraTrial() {
   menuNow.current = menu;
   /** When the browser last gave the mouse back. */
   const givenAt = useRef(-Infinity);
+  // The camera is over the DHD's dial (dhdHand.ts): the address book beside it; asked to leave it (Esc, its button in the corner).
+  const [over, setOver] = useState(false);
+  const overNow = useRef(false);
+  const leaving = useRef(false);
+  const pointer = useRef<HTMLDivElement>(null);
   const toMenu = (to: Menu) => {
     // (The mouse given back for the menu, if the view held it.)
     if (to !== null && document.pointerLockElement === canvas.current) document.exitPointerLock();
@@ -311,19 +328,26 @@ export function CameraTrial() {
   /** Back to the game, the mouse held again for looking round (a browser may refuse so soon after Esc: then a click on the view). */
   const resume = () => {
     setMenu(null);
-    void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
+    if (!overNow.current) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
   };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' || preparingNow.current) return;
       e.preventDefault();
+      // (Over the DHD's dial: back from what is being written, else from the dial; no menu.)
+      if (overNow.current && menuNow.current === null) {
+        if (takesLetters(e.target as HTMLElement | null)) (e.target as HTMLElement).blur();
+        else leaving.current = true;
+        return;
+      }
       toMenu(escapedAt(menuNow.current, e.timeStamp, givenAt.current));
     };
     // (Esc while the view held the mouse: the browser takes it back, and the page never hears that Esc.)
     let held = false;
     const lock = (e: Event) => {
       const now = document.pointerLockElement === canvas.current;
-      if (held && !now) {
+      // (Given back by us, for the DHD's dial: no Esc.)
+      if (held && !now && !overNow.current) {
         givenAt.current = e.timeStamp;
         setMenu((m) => mouseGiven(m, preparingNow.current));
       }
@@ -347,7 +371,11 @@ export function CameraTrial() {
   const [ambience, setAmbience] = useState(!asked.has('quiet'));
   // (The planet's sound's volume: the game's own setting, kept in this browser as there, lib/settings.ts.)
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
+  const headBob = useStore((s) => s.settings.headBob);
+  const useKey = useStore((s) => s.settings.useKey);
+  const keyIs = useKeyName(useKey);
   const setGameSettings = useStore((s) => s.setSettings);
+  const pickKey = useCallback((code: string) => setGameSettings({ useKey: code }), [setGameSettings]);
   useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
   /** Where the ear was last heard from (the planet's soundscape reads it), and when (ms). */
   const ear = useRef<ReturnType<typeof hearingAt> | null>(null);
@@ -361,33 +389,26 @@ export function CameraTrial() {
   }, [ambience, weather, placed]);
   useEffect(() => () => audio.hear3d(null), []);
   const dark = useRef<HTMLDivElement>(null);
-  const [dialler, setDialler] = useState<Dialler | null>(null);
-  const [gate, setGate] = useState<Dialler['gate'] | null>(null);
+  // (?dial: it dials by itself.)
+  const dialling = useDialling(asked.has('dial'));
+  const { gate, dialler } = dialling;
   useEffect(() => {
-    const d = new Dialler('dhd', setGate, GATE.poo, GATE.address);
     audio.setGatePlace(soundWorld(ENV, SEED, false));
-    setGate(d.gate);
-    setDialler(d);
-    // (?dial: it dials by itself.)
-    if (asked.has('dial')) d.dial();
-    return () => {
-      d.dispose();
-      audio.setGatePlace(null);
-    };
+    return () => audio.setGatePlace(null);
   }, []);
   if (dialler) dialler.sound = sound;
   const moves = useGateMoves(true, null, gate && { gate, dialMode: 'dhd' });
   const motion = useGateMotion(moves);
-  const keys = useMemo(() => KEYS.map((k) => dhdButton(k.glyph, gate, '')), [gate]);
-  const gateNow = { moves, motion, keys, dome: domeOf(gate), phase: gate?.phase ?? 'idle', dialler };
+  const gateNow = { moves, motion, ...dialling };
+  const book = useMemo(() => room && bookBeside(DHD_AT, room), [room]);
   // (?now=: a fixed moment, ms since 1970, so that two runs of the shots see the same day and season: scripts/bench/landShots.mjs.)
   const time = useMemo(() => timeAt(ENV, hour, days, asked.has('now') ? number('now', Date.now()) : undefined), [hour, days]);
   /** Its year in its days. */
   const yearDays = useMemo(() => Math.max(1, Math.round((yearOf(ENV, SEED).hours * 60) / ENV.day.minutes)), []);
   const sky = useMemo(() => skyAt(time, weather), [time, weather]);
   const globe = useMemo(() => globeAt(time, weather), [time, weather]);
-  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather });
-  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather };
+  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey });
+  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey };
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -411,6 +432,7 @@ export function CameraTrial() {
     }
     const controls = new Controls();
     const height = new CameraHand(canvas.current!, VIEWS.find((v) => v === asked.get('view')) as View | undefined);
+    const dhd = new DhdHand(canvas.current!, pointer.current!, { place: DHD_AT, keys: KEYS }, (is) => setOver((overNow.current = is)));
     // (?at=latitude,longitude: the chart moved there before he is placed, x and z from there: docs/LAND_UP_CLOSE_PLAN.md phase 0.)
     const atAsked = (asked.get('at') ?? '').split(',').map(Number);
     const jumped = NEW_TERRAIN && atAsked.length === 2 && atAsked.every(Number.isFinite);
@@ -426,6 +448,8 @@ export function CameraTrial() {
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
     let m = start(x0, z0);
     let w: Walker | null = null;
+    /** His head about its usual place, through his eyes. */
+    let bob: Bob | null = null;
     let rig: Rig = rigAt({ x: x0, y: m.y, z: z0 }, (number('turn', 0) * Math.PI) / 180);
     let free: (ReturnType<typeof eyeFor> & { roll?: number }) | null = null;
     let flyer: Flyer | null = null;
@@ -484,7 +508,7 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather } = latest.current;
+      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather, headBob, useKey } = latest.current;
       let sky = home_;
       const { slow } = animation;
       if (!size || size.w < 2) return;
@@ -612,8 +636,15 @@ export function CameraTrial() {
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
       const held = preparingNow.current || pausedNow.current;
       height.locked = held;
+      controls.useKey = useKey;
       let way: Input = passes || held ? STILL : controls.read(!free);
       const ask = height.read(s);
+      // The DHD, by hand: its key tapped beside it, the camera over its dial; held, the mouse where one is, the view following it a little.
+      const beside = !free && !passes && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
+      const atKeys = beside && atDhd(DHD_AT, { x: him_.x, y: him_.y - DHD_AT.y, z: him_.z });
+      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, held, away: leaving.current || !!free || !!passes, way, ask, keys: g.look.keys, press: g.press, say });
+      leaving.current = false;
+      height.points = dhd.points;
       const placed = animation.place && !free;
       if (placed && !ask.keys) {
         if (ask.wheel) setAnimation((a) => ({ ...a, speed: Math.round(Math.min(FASTEST, Math.max(0, a.speed - ask.wheel * 0.1)) * 10) / 10 }));
@@ -670,6 +701,7 @@ export function CameraTrial() {
         w = walked(w, m, ground, dt * slow);
         // (What he did, heard: his steps, his landings, his breath; lib/ambience/foley.ts.)
         tellSteps(w, m, ground, WHO, shift);
+        bob = !free && rig.eyes > 0.01 ? bobbed(bob, headFrom(pointOf(w, BONE.head, EYES), m), Math.hypot(m.vx, m.vz) > 0.4 || !m.grounded, dt * slow) : null;
         if (!animation.place) belt = null;
         else {
           const flat = belt?.ground ?? { ...ground, blocks: [], earth: () => m.y };
@@ -682,16 +714,11 @@ export function CameraTrial() {
           belt = { m: on, w: walked(belt.w, on, flat, dt * slow), ground: flat };
         }
       }
-      // The gate: dialled at its DHD, stepped through, its vortex kept clear of.
-      const atKeys = !free && !passes && origin.atGate && atDhd(DHD_AT, { x: m.x - shift.x, y: m.y - DHD_AT.y, z: m.z - shift.z });
-      const used = controls.used() && !preparingNow.current && !pausedNow.current;
-      const busy = g.phase !== 'idle';
-      if (atKeys && used) {
-        if (busy) g.dialler?.close();
-        else g.dialler?.dial();
-      }
+      // The gate: what its dialling came to, its vortex kept clear of, stepped through.
+      if (g.news.current) say(g.news.current, now + SAID);
+      g.news.current = null;
       if (now > said.until) say('');
-      if (said.until === Infinity) say(atKeys ? (busy ? 'E, or X: close the gate' : 'E, or X: dial the gate') : '');
+      if (said.until === Infinity) say(atKeys && !dhd.points ? `${keyName(useKey)}, or X: use the DHD. Hold it: the mouse, from here.` : '');
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -718,7 +745,7 @@ export function CameraTrial() {
       }
       if (passes) {
         passes.for += dt;
-        // (Only this world is made in 3D: he comes back out of the same gate.)
+        // (Nobody goes to another world yet: he comes back out of the same gate.)
         if (passes.lost && !passes.out && passes.for > THROUGH.in) {
           m = start(1.6, 13);
           w = null;
@@ -731,15 +758,16 @@ export function CameraTrial() {
           w = null;
           rig = { ...rigAt(chartOf(m)), yaw: Math.PI, yawTo: Math.PI, far: 1.8 };
           touch();
+          if (g.to) say(`Nobody goes to ${g.to} yet: you come back out of the same gate.`, now + SAID);
           passes.out = true;
         }
         if (passes.for > THROUGH.in + THROUGH.out) passes = null;
       }
       if (dark.current) dark.current.style.opacity = String(!passes ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
-      const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { keys: g.keys, dome: g.dome }, exposure: 0.2 + 0.8 * sky.look.night };
+      const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { ...g.look, down: dhd.down }, exposure: 0.2 + 0.8 * sky.look.night };
       const who = chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
-      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
+      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free || dhd.points ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
         // and the triggers its speed, sprinting five times as fast; its view narrower or wider, rolled, levelled when asked.
@@ -786,7 +814,10 @@ export function CameraTrial() {
         if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
         sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
-      const eye = free ?? eyeFor(rig, s, heightAt, ask.back);
+      const own = free ?? bobEye(eyeFor(rig, s, heightAt, ask.back), bob, m.facing, headBob * rig.eyes);
+      // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
+      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, !!free || !origin.atGate, rig.eyes > 0.5);
+      if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
         heardAt = now;
@@ -797,7 +828,8 @@ export function CameraTrial() {
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       const round = free ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
       const high = free ? free.y - round.y : 0;
-      const focal = Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360);
+      // How much of him is there: none through his own eyes, none over the dial if he stands before it.
+      const shown = ((from: number) => (dial ? from + ((inTheWay(dial, DHD_AT, who) ? 0 : 1) - from) * smooth(0.25, 0.7, reaches) : from))(inside ? 0 : 1);
       const over = nodesCanvas.current;
       if (nodesShown && over) {
         if (over.width !== size.w || over.height !== size.h) Object.assign(over, { width: size.w, height: size.h });
@@ -822,8 +854,9 @@ export function CameraTrial() {
         who: free ? { x: free.x, y: -9999, z: free.z } : who,
         round,
         up: free ? 1 : 0.35,
-        close: !free && rig.far < 3.4 && rig.map < 0.02,
-        eyes: inside,
+        close: !free && (rig.far < 3.4 || reaches > 0) && rig.map < 0.02,
+        eyes: shown <= 0,
+        there: shown,
         map: free ? 0.5 : rig.map,
         model,
         skin: (belt?.w ?? w)?.skin ?? null,
@@ -876,6 +909,7 @@ export function CameraTrial() {
     }, 'camera trial');
     return () => {
       stop();
+      dhd.dispose();
       Object.assign(JOGS, { from: 2.1, above: false });
       MOVES.sprint = MOVES_DEFAULTS.sprint;
       controls.dispose();
@@ -909,7 +943,7 @@ export function CameraTrial() {
     </>
   );
   return (
-    <div className="camera-trial">
+    <div className={over ? 'camera-trial dial' : 'camera-trial'}>
       <div className="camera-trial-stage" ref={stage}>
         <canvas ref={canvas} aria-label="The land" />
         {preparing && !error && (
@@ -929,10 +963,19 @@ export function CameraTrial() {
         {debug && <dl className={menu && menu !== 'main' ? 'camera-trial-figures aside' : 'camera-trial-figures'} ref={figures} />}
         {debug && <FpsCounter />}
         {error && <p className="camera-trial-error">{error}</p>}
+        <div className="camera-trial-cursor" ref={pointer} hidden aria-hidden="true">
+          <CursorShapes />
+          <span />
+        </div>
       </div>
+      {book && (
+        <div className="camera-trial-book" style={book}>
+          <AddressBook place="beside" open={over && !menu} style={{}} canonOnly />
+        </div>
+      )}
       {!menu && !preparing && !asked.has('bare') && (
-        <button type="button" className="camera-menu-open" onClick={() => toMenu('main')} title="The menu (Esc)">
-          Menu <kbd>Esc</kbd>
+        <button type="button" className="camera-menu-open" onClick={() => (over ? (leaving.current = true) : toMenu('main'))} title={over ? `Back (${keyIs}, or Esc)` : 'The menu (Esc)'}>
+          {over ? 'Back' : 'Menu'} <kbd>{over ? keyIs : 'Esc'}</kbd>
         </button>
       )}
       <PauseMenu
@@ -947,10 +990,28 @@ export function CameraTrial() {
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
-            <span className="helpTipPara">At the DHD, E (or X) dials the gate, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate.</span>
+            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. Hold {keyIs} instead, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. The address book, beside the dial, has the canon worlds’ addresses: pick one and its next symbol lights up in blue. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate, whatever you dialled, for now.</span>
           </HelpTip>
         }
         pages={{
+          game: (
+            <>
+              <div className="camera-menu-key">
+                <span>
+                  Interaction key
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial; held, the mouse appears where you are, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                </span>
+                <KeyChoice label="Interaction key" value={useKey} onChange={pickKey} />
+              </div>
+              <label>
+                <span>
+                  Head bob <output>{headBob ? `${Math.round(headBob * 100)} %` : 'none'}</output>
+                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: at 100&nbsp;%, as much as his head does. Kept in this browser.</HelpTip>
+                </span>
+                <input type="range" className="ui-range" min={0} max={MAX_HEAD_BOB} step={0.05} value={headBob} style={rangeFill(headBob, 0, MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber })} />
+              </label>
+            </>
+          ),
           graphics: (
           <>
             <div className="camera-trial-presets">
@@ -1194,7 +1255,7 @@ export function CameraTrial() {
                 </option>
               ))}
             </select>
-            <button type="button" onClick={() => (gate?.phase === 'idle' ? dialler?.dial() : dialler?.close())}>
+            <button type="button" onClick={dialling.byItself}>
               {gate?.phase === 'idle' ? 'Dial the gate' : 'Close the gate'}
             </button>
             <button

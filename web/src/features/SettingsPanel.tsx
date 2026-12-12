@@ -13,6 +13,7 @@ import { AccountsPanel } from './AccountsPanel.tsx';
 import { canSeeAsPlayer, editedPlanet } from '../lib/rights.ts';
 import { PlanetEditor } from './PlanetEditor.tsx';
 import { HelpTip } from './HelpTip.tsx';
+import { useKeyName } from './useKeyName.ts';
 import { VOLUME_STEP, gainOf, sliderPosition, volumeShown } from '../lib/volume.ts';
 import { rangeFill } from './rangeFill.ts';
 import { useMasterVolume, VolumeSlider } from './VolumeControl.tsx';
@@ -199,6 +200,7 @@ function SoundSettings() {
 function ExperimentalSettings() {
   const character = useStore((s) => s.settings.character);
   const figure = useStore((s) => s.settings.figure);
+  const useKey = useKeyName(useStore((s) => s.settings.useKey));
   const graphicsCard = useStore((s) => s.settings.graphicsCard);
   const setSettings = useStore((s) => s.setSettings);
   return (
@@ -219,7 +221,7 @@ function ExperimentalSettings() {
       <p className="settingsNote">
         Keyboard: W, A, S, D to run (by the keys&apos; place: Z, Q, S, D on a French keyboard). Tap Left Alt to walk, and again
         to run. Hold Shift to sprint; it ends the walking too. Space to jump (higher if you hold it, and on lighter worlds), C
-        to crouch. By the DHD, E opens it and puts it away.
+        to crouch. By the DHD, {useKey} opens it and puts it away.
         <br />
         Climbing: jump facing a platform&apos;s side, or the side of Earth&apos;s ramp, to get up on it; on the ramp, jump at the
         rail to vault it. While you hold on to the rail from outside, go sideways along it, towards it or jump to climb over,

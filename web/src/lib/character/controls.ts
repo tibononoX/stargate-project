@@ -2,16 +2,15 @@
 // keyboard), running; Left Alt tapped to walk, and again to run; Shift held to sprint, which ends the walking (the owner's
 // request, 2026-12-07); Space to jump, C to crouch (not Ctrl: Ctrl+W closes the tab); or a controller if one is
 // connected: the left stick (its tilt the speed) or the cross, the left bumper to walk or run, the left stick pressed to sprint until it is let go (the owner's request, 2026-12-08),
-// A (Cross) to jump, B (Circle) to crouch. E or X (Square) uses the DHD he stands at. Not while typing. The readings are pure (tested); `Controls` listens to the page.
+// A (Cross) to jump, B (Circle) to crouch. F, or the key picked (useKey.ts), or X (Square) uses the DHD he stands at. Not while typing. The readings are pure (tested); `Controls` listens to the page.
 import { STILL, type Input } from './moves.ts';
+import { USE_KEY } from './useKey.ts';
 
 const WAYS: Record<string, [number, number]> = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight'];
 const WALK_KEY = 'AltLeft';
 const JUMP_KEY = 'Space';
 const CROUCH_KEY = 'KeyC';
-/** Uses what he stands at (the DHD). */
-const USE_KEY = 'KeyE';
 /** The keys he listens to (`KeyboardEvent.code`: where the key is, whatever the keyboard's letters). */
 export const isHis = (code: string) => Object.hasOwn(WAYS, code) || SPRINT_KEYS.includes(code) || code === JUMP_KEY || code === CROUCH_KEY;
 
@@ -104,11 +103,13 @@ export class Controls {
   private bumper = true;
   /** The left stick was pressed: he sprints until it is let go. */
   private dash = false;
-  /** E pressed since he was last asked; X held last time. */
+  /** Its key pressed since he was last asked, down now; X held last time. */
   private use = false;
+  private useDown = false;
   private x = true;
 
-  constructor() {
+  /** `useKey`: the key that uses what he stands at (the DHD). */
+  constructor(public useKey: string = USE_KEY) {
     window.addEventListener('keydown', this.press);
     window.addEventListener('keyup', this.release);
     window.addEventListener('blur', this.letGo);
@@ -132,7 +133,7 @@ export class Controls {
       if (!e.repeat) this.alt = 'tap';
       return;
     }
-    if (e.code === USE_KEY && !e.repeat && !e.altKey) this.use = true;
+    if (e.code === this.useKey && !e.repeat && !e.altKey) [this.use, this.useDown] = [true, true];
     if (!isHis(e.code)) {
       if (this.alt) this.alt = 'held';
       return;
@@ -146,6 +147,7 @@ export class Controls {
 
   private release = (e: KeyboardEvent) => {
     this.down.delete(e.code);
+    if (e.code === this.useKey) this.useDown = false;
     if (e.code !== WALK_KEY || !this.alt) return;
     // (Let go, not pressed: Alt+Tab leaves the page first, and changes nothing.)
     e.preventDefault();
@@ -157,15 +159,21 @@ export class Controls {
   private letGo = () => {
     this.down.clear();
     this.alt = null;
+    this.useDown = false;
   };
 
   /** Whether the player asked to use what he stands at, since last asked. */
   used(): boolean {
+    return this.using().pressed;
+  }
+
+  /** The same, and whether its key (or X) is down now. */
+  using(): { pressed: boolean; down: boolean } {
     const x = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).some((p) => isGamepad(p) && !!p.buttons[X]?.pressed);
-    const used = this.use || (x && !this.x);
+    const pressed = this.use || (x && !this.x);
     this.x = x;
     this.use = false;
-    return used;
+    return { pressed, down: this.useDown || x };
   }
 
   /** `cross`: whether the controllers' cross moves him (the free camera takes it for its view: src/tuner/camera/hand.ts). */
