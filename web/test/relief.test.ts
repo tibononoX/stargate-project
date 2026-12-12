@@ -1,6 +1,6 @@
 // The relief laid on the jumper's surfaces (src/tuner/ships/relief.ts): outlines' areas, their insets, the strips of grooves.
 import { describe, expect, it } from 'vitest';
-import { area2, inset, keepSide, ribbon, triangles, type P2 } from '../src/tuner/ships/relief.ts';
+import { area2, cells, inset, keepSide, ribbon, triangles, type P2 } from '../src/tuner/ships/relief.ts';
 
 const square: P2[] = [[0, 0], [2, 0], [2, 2], [0, 2]];
 
@@ -42,6 +42,18 @@ describe('relief', () => {
     }
     // (Nothing of it comes nearer the floor than the inset.)
     for (const p of inner) expect(p[1]).toBeGreaterThan(0.22 - 1e-9);
+  });
+
+  it('cuts a polygon into squares on one grid, all of it and nothing more', () => {
+    const tri: P2[] = [[-0.13, 0.02], [0.31, 0.07], [0.05, 0.43]];
+    const cut = cells(tri, 0.1);
+    expect(cut.length).toBeGreaterThan(8);
+    expect(cut.reduce((m, q) => m + Math.abs(area2(q)), 0)).toBeCloseTo(Math.abs(area2(tri)), 9);
+    for (const q of cut)
+      for (const k of [0, 1] as const) {
+        const [lo, hi] = [Math.min(...q.map((p) => p[k])), Math.max(...q.map((p) => p[k]))];
+        expect(Math.floor(lo / 0.1 + 1e-6)).toBe(Math.ceil(hi / 0.1 - 1e-6) - 1);
+      }
   });
 
   it('lays a groove as strips along its line, as wide as asked', () => {

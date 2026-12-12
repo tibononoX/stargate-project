@@ -114,22 +114,69 @@ describe('the puddle jumper', () => {
     expect(lean).toBeLessThan(50);
   });
 
-  it('has a brow over its face, and a cheek either side standing forward of it from its foot up to beside the windshield', () => {
+  it('has a cheek either side of its face and a brow over it, all as far forward of it, the cheeks from their foot up to beside the windshield', () => {
     const e = ends();
     // (How far forward of the face, set back from the nose's plane, the hull reaches at its edge so high up.)
     const reach = (y: number) => {
       let far = -Infinity;
-      for (const c of corners(jumper.solid)) if (Math.abs(c[1]! - y) < 0.03 && Math.abs(c[0]!) > halfAt(y) - 0.03 && c[2]! > 0) far = Math.max(far, c[2]! - e.faceAt(c[1]!) + 0.115 / e.faceOut[2]);
+      for (const c of corners(jumper.solid)) if (Math.abs(c[1]! - y) < 0.03 && Math.abs(c[0]!) > halfAt(y) - 0.05 && c[2]! > 0) far = Math.max(far, c[2]! - e.faceAt(c[1]!) + 0.115 / e.faceOut[2]);
       return far;
     };
-    for (const y of [0.65, 1, 1.3]) expect(Math.abs(reach(y) - 0.352), `at ${y} m`).toBeLessThan(0.02);
+    for (const y of [0.65, 1, 1.3, 2.35, 2.5, 2.6]) expect(Math.abs(reach(y) - 0.352), `at ${y} m`).toBeLessThan(0.02);
     expect(Math.abs(reach(1.95))).toBeLessThan(0.03);
-    expect(reach(2.5)).toBeGreaterThan(0.2);
     // (Under their tip they slope back to the floor at the face's foot.)
     expect(Math.abs(reach(0))).toBeLessThan(0.06);
     expect(reach(0.18)).toBeGreaterThan(0.3);
     // The windshield's lower corners are some 1.1 m up: the cheeks end well over them.
     expect(reach(1.45)).toBeGreaterThan(0.3);
+  });
+
+  it('has a brow as thick all along, its inside straight back along the hull to the face, as the cheeks’ inner sides', () => {
+    const e = ends();
+    const half = section(SHAPE, 0.01);
+    for (const side of [1, -1])
+      for (const r of [4.15, 4.3, 4.6, 4.8, 5.05, 5.3]) {
+        const c = half.find((q) => q.s >= r)!;
+        const n: V3 = [side * c.n[0], c.n[1], 0];
+        const face = e.faceAt(c.p[1]) - 0.115 / e.faceOut[2];
+        // (Its inside and its outside met square to the hull, from under it and from over it, at three places between the face, further forward
+        // so far down, and its front.)
+        const deep = [0.19, 0.25, 0.31].map((z) => {
+          const at: V3 = [side * c.p[0], c.p[1], face + z];
+          const [under, over] = [meet(sub(at, mul(n, 0.16)), n), meet([at[0] + n[0], at[1] + n[1], at[2]], mul(n, -1))];
+          expect(under.back || over.back, `open at ${r}`).toBe(false);
+          return { inside: 0.16 - under.far, thick: 0.16 - under.far - (over.far - 1) };
+        });
+        for (const d of deep) {
+          expect(d.thick, `how thick at ${r}`).toBeGreaterThan(0.062);
+          expect(d.thick, `how thick at ${r}`).toBeLessThan(0.1);
+          expect(Math.abs(d.inside - deep[0]!.inside), `straight back at ${r}`).toBeLessThan(0.003);
+        }
+      }
+  });
+
+  it('is darker on its face the more of the sky its brow and its cheeks hide', () => {
+    const e = ends();
+    const up: V3 = [0, SHAPE.tall / Math.hypot(SHAPE.tall, SHAPE.noseRun), -SHAPE.noseRun / Math.hypot(SHAPE.tall, SHAPE.noseRun)];
+    // (The face's own colour near a place on it: across, up it.)
+    const shade = (x: number, v: number) => {
+      let [best, near] = [0, 0.12];
+      for (const c of corners(jumper.solid)) {
+        const p: V3 = [c[0]!, c[1]!, c[2]! - SHAPE.long / 2];
+        if (Math.abs(dot(p, e.faceOut) + 0.115) > 1e-4 || c[13] !== MAT.hull || dot([c[3]!, c[4]!, c[5]!], e.faceOut) < 0.999) continue;
+        const off = Math.hypot(p[0] - x, dot(p, up) - v);
+        if (off < near) [near, best] = [off, c[7]!];
+      }
+      return best;
+    };
+    const open = shade(0, 1.4);
+    expect(open).toBeGreaterThan(0.2);
+    for (const x of [0, 0.5, -0.5]) {
+      const under = [3.8, 3.6].map((v) => shade(x, v));
+      expect(under[0]!, `close under the brow at ${x}`).toBeLessThan(open * 0.55);
+      expect(under[1]!, `further down at ${x}`).toBeGreaterThan(under[0]!);
+    }
+    for (const side of [1, -1]) expect(shade(side * 1.36, 0.8), 'beside a cheek').toBeLessThan(open * 0.8);
   });
 
   it('has a windshield with two pockets sunk in its face, the steps under it deep, and a deeper slot along their foot', () => {

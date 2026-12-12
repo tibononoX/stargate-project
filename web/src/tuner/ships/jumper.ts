@@ -5,7 +5,7 @@
 // its belly a tray hanging under it. Each corner: place, normal, colour, then where it is in its own frame and how big that is (m, for
 // glShip.ts's shading of walls), its material, its edges, a number of its own. Pure.
 
-import { along, area2, inset, keepSide, pieces, ribbon, triangles, type Surface } from './relief.ts';
+import { along, area2, cells, inset, keepSide, pieces, ribbon, triangles, type Surface } from './relief.ts';
 
 type V3 = [number, number, number];
 type P2 = [number, number];
@@ -148,22 +148,31 @@ export function section(s: Shape = SHAPE, step = 0.04, keep: readonly number[] =
  * plane from its foot at the floor's front edge (m; some 3.96 m to the roof). The face is set back from the plane, out to the hull's edge.
  * On it the windshield's glass, its head and its foot stepped; its bronze frame round it, standing out a little; under it one pocket sunk in
  * the face in steps, a tongue of the face jutting into it from each side, a slot along its foot; over it, under the brow, a smaller pocket
- * with one tongue. The brow stands over its top, forward of the plane. A cheek stands forward of the face either side, from its foot up to
- * beside the windshield's lower third, the line round the face running from it up to the brow's end.
+ * with one tongue. The brow stands forward of it over its top, a cheek either side, from its foot up to beside the windshield's lower third:
+ * all three straight along the hull, their fronts in one plane. The line round the face runs from one cheek up and over, under the brow, to
+ * the other.
  */
-/** How far the face is set back from the plane; how far forward of the plane the brow's front is (17 cm off the face). */
+/** How far the face is set back from the plane. */
 const SUNK = 0.115;
-const BROW_UP = 0.055;
-/** How deep into the brow the walls between the roof's plates run where they pass the face (m; deeper than any plate there lies). */
-const BROW_THICK = -0.06;
+/**
+ * How far forward of the face the brow and the cheeks stand, straight along the hull (m). (So far that the cheeks' tips are the ship's front
+ * end: 9.11 m from them to the roof's rear edge.)
+ */
+const FORWARD = 0.3522;
 /** How high the brow begins at the hull's edge: the upper edge of the sides' channel that runs out there (so far round the side, m). */
 const BROW_FROM = heightAt(SHAPE, 4.06);
 /**
- * The cheeks stand straight forward along the hull, so far off the face (m), from their foot up to the lower edge of the sides' recess that
- * runs out there; their tip is so high up: under it they slope back to the floor at the face's foot. (So far that their tips are the ship's
- * front end: 9.11 m from them to the roof's rear edge.)
+ * The brow is the roof's own plates run on over the face: its inside lies so deep under the hull's surface (m; `r` m round its side), some
+ * 8 cm under the plates themselves, which lie lower towards its ends.
  */
-const CHEEK_RUN = 0.3522;
+function browDeep(r: number): number {
+  const t = Math.max(0, Math.min(1, (5.1 - r) / 0.8));
+  return 0.085 + 0.03 * t * t * (3 - 2 * t);
+}
+/**
+ * The cheeks stand from their foot up to the lower edge of the sides' recess that runs out there; their tip is so high up: under it they slope
+ * back to the floor at the face's foot.
+ */
 const CHEEK_TO = heightAt(SHAPE, 3.12);
 const TIP = 0.18;
 /** How far from the middle the cheeks' inner edge is on the floor, and at their tip. */
@@ -213,12 +222,6 @@ const OVER: readonly P2[] = [
   [-0.13, 3.37], [-0.64, 3.37], [-0.67, 3.345],
 ];
 const OVER_DEEP = 0.05;
-/**
- * The brow, from its port end to the middle (the starboard half the same): the lower edge of its front, and where its underside, sloping
- * down and back from there, meets the face.
- */
-const BROW_LIP: readonly P2[] = smooth([[1.1, 3.18], [1.0, 3.305], [0.85, 3.46], [0.6, 3.64], [0.44, 3.722], [0.28, 3.775], [0.14, 3.808], [0, 3.82]]);
-const BROW_FOOT: readonly P2[] = smooth([[1.06, 3.16], [0.98, 3.235], [0.85, 3.34], [0.6, 3.505], [0.44, 3.585], [0.28, 3.637], [0.14, 3.669], [0, 3.68]]);
 /** A smooth line through points (Catmull and Rom's), each stretch of it in so many pieces. */
 function smooth(pts: readonly P2[], n = 4): P2[] {
   const at = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))]!;
@@ -232,8 +235,13 @@ function smooth(pts: readonly P2[], n = 4): P2[] {
     }
   return out;
 }
-/** The line round the face, from the port cheek's lower ledge up to the brow's end (the starboard one the same). */
-const EDGE_LINE: readonly P2[] = smooth([[1.465, 1.31], [1.465, 1.5], [1.455, 1.8], [1.435, 2.14], [1.395, 2.47], [1.285, 2.83], [1.06, 3.16]], 3);
+/** The line round the face, from the port cheek's lower ledge up and over, under the brow, to the middle (the starboard half the same). */
+const EDGE_LINE: readonly P2[] = smooth(
+  [[1.465, 1.31], [1.465, 1.5], [1.455, 1.8], [1.435, 2.14], [1.395, 2.47], [1.285, 2.83], [1.07, 3.19], [0.86, 3.5], [0.6, 3.71], [0.3, 3.85], [0, 3.895], [-0.3, 3.85]],
+  3,
+).slice(0, -3);
+/** Where a seam crosses the brow's front, a plate's edge running out at it (so far round, m). */
+const BROW_SEAM = 4.405;
 /**
  * Its sides and roof, the same on both: plates standing at their own levels on a base sunk so deep under the hull's surface, wide channels
  * between them where the base shows. Their outlines are drawn from the show's two sunlit stills of its set piece, its port side (63) and its
@@ -426,7 +434,10 @@ function withHoles(outer: readonly P2[], holes: readonly (readonly P2[])[]): P2[
   return [...holes].sort((a, b) => right(b) - right(a)).reduce<P2[]>((o, h) => withHole(o, h), [...outer]);
 }
 
-type Corner = { p: V3; n: V3; l?: P2 };
+/** A corner: its place, its normal, where it is in its own frame, how much of the day's light reaches it (all of it if not said). */
+type Corner = { p: V3; n: V3; l?: P2; lit?: number };
+/** How much of the day's light reaches a place on a surface, 0 to 1. */
+type Light = (a: number, b: number) => number;
 const FAR: P2 = [500, 500];
 class Mesh {
   out: number[] = [];
@@ -447,7 +458,7 @@ class Mesh {
     for (let k = 1; k + 1 < cc.length; k++)
       for (const q of [cc[0]!, cc[k]!, cc[k + 1]!]) {
         const l = q.l ?? FAR;
-        this.out.push(...q.p, ...q.n, ...col, l[0], l[1], su, sv, mat, how.edges ?? 0, 0);
+        this.out.push(...q.p, ...q.n, ...(q.lit === undefined ? col : mul(col, q.lit)), l[0], l[1], su, sv, mat, how.edges ?? 0, 0);
       }
   }
   /** A flat one, facing `n`. */
@@ -463,6 +474,14 @@ class Mesh {
           return { p: surf.at(a, b, h), n: inward ? mul(n, -1) : n };
         });
         this.poly(corners, col, mat, { facing: corners.reduce<V3>((m, c) => add(m, c.n), [0, 0, 0]) });
+      }
+  }
+  /** The same, facing out of the surface, as the day's light falls on it. */
+  shaded(surf: Surface, poly: readonly P2[], h: number, col: V3, mat: number, light: Light) {
+    for (const [i, j, k] of triangles(poly))
+      for (const piece of cells([poly[i]!, poly[j]!, poly[k]!], 0.1)) {
+        const corners = piece.map(([a, b]): Corner => ({ p: surf.at(a, b, h), n: surf.out(a, b), lit: light(a, b) }));
+        this.poly(corners, col, mat, { facing: corners[0]!.n });
       }
   }
   /**
@@ -522,13 +541,11 @@ class Mesh {
         const line = along(ring[i]!, ring[(i + 1) % ring.length]!, surf.bends);
         for (let k = 0; k + 1 < line.length; k++) {
           const part = [line[k]!, line[k + 1]!];
-          const on = under(part);
-          const strip = strips[on];
+          const strip = strips[under(part)];
           if (!strip) continue;
-          // (Over the brow a wall runs on to its front only as deep as the brow is thick, so that nothing of it hangs under it; along the
-          // brow's own end it stops at the face: the brow closes its end itself.)
-          const end = strip.brow && !strips[on - 1]?.brow && Math.max(...part.map((p) => Math.abs(p[1] - strip.lo))) < 1e-3;
-          const tiers: [number, number, boolean][] = !strip.brow ? [[lo, hi, false]] : end ? [[lo, hi, true]] : [[lo, BROW_THICK, true], [BROW_THICK, hi, false]];
+          // (Over the brow a wall runs on to its front only as deep as the brow is thick, so that nothing of it hangs under it.)
+          const thick = -browDeep((part[0]![1] + part[1]![1]) / 2);
+          const tiers: [number, number, boolean][] = strip.brow ? [[lo, thick, true], [thick, hi, false]] : [[lo, hi, false]];
           for (const [from, to, atFace] of tiers) {
             const [[a, b], [c, d]] = [strip.cut(part, from, atFace), strip.cut(part, to, atFace)];
             if (a && b && c && d) this.rise(surf, [a, b], [c, d], from, to, right, mul(col, 0.86), MAT.hull);
@@ -541,7 +558,7 @@ class Mesh {
    * A groove: a dark line on a surface, lying on what is so far off it; along its lower side (its far side if it runs up and down) a pale
    * lip, the groove's wall that faces up catching the light, as on the set piece's sunlit stills.
    */
-  groove(surf: Surface, line: readonly P2[], wide: number, h: number) {
+  groove(surf: Surface, line: readonly P2[], wide: number, h: number, light: Light = () => 1) {
     for (const quad of ribbon(line, wide / 2)) this.laid(surf, quad, h + 0.003, COLOURS[MAT.gap]!, MAT.gap);
     for (let i = 0; i + 1 < line.length; i++) {
       const [a, b] = [line[i]!, line[i + 1]!];
@@ -557,7 +574,7 @@ class Mesh {
         [b[0] + nu * (o + w), b[1] + nv * (o + w)],
         [a[0] + nu * (o + w), a[1] + nv * (o + w)],
       ];
-      this.laid(surf, lip, h + 0.003, mul(COLOURS[MAT.hull]!, 1.45), MAT.hull);
+      this.laid(surf, lip, h + 0.003, mul(COLOURS[MAT.hull]!, 1.45 * light((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), MAT.hull);
     }
   }
 }
@@ -592,15 +609,15 @@ function noseZone(a: P2, b: P2): NoseZone {
   return 'face';
 }
 /**
- * Where the hull ends at the nose so high up (z): at the face, set back from the nose's plane; at the brow's front; at the cheeks', under
- * their tip on the slope back to the floor at the face's foot.
+ * Where the hull ends at the nose so high up (z): at the face, set back from the nose's plane; at the brow's front and the cheeks', straight
+ * forward of it; under the cheeks' tip on the slope back to the floor at the face's foot.
  */
 function noseEnd(s: Shape, y: number, zone: NoseZone): number {
   const e = ends(s);
-  const on = (h: number, at: number) => e.front + (h - (at - s.lip) * e.faceOut[1]) / e.faceOut[2];
-  if (zone !== 'cheek') return on(zone === 'brow' ? BROW_UP : -SUNK, y);
-  if (y >= TIP) return on(-SUNK, y) + CHEEK_RUN;
-  const [foot, tip] = [on(-SUNK, 0), on(-SUNK, TIP) + CHEEK_RUN];
+  const face = (at: number) => e.front - (SUNK + (at - s.lip) * e.faceOut[1]) / e.faceOut[2];
+  if (zone === 'face') return face(y);
+  if (zone === 'brow' || y >= TIP) return face(y) + FORWARD;
+  const [foot, tip] = [face(0), face(TIP) + FORWARD];
   return foot + ((tip - foot) * y) / TIP;
 }
 /** Whether a place is in a polygon. */
@@ -749,6 +766,50 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
 }
 
 /**
+ * How much of the day's light reaches a place on the face past what stands forward of it, straight along the hull (`walls`: lines round the
+ * hull's section, across and up, m): the share of what comes from all round before it, the ground's a third as strong as the sky's, that they
+ * don't hide; a little comes back off them. `place`: where on the hull's section a place on the face is.
+ */
+function daylight(s: Shape, walls: readonly (readonly P2[])[], place: (x: number, v: number) => P2): Light {
+  const out = ends(s).faceOut;
+  const rise = unit(cross([1, 0, 0], out));
+  const WAYS = 64;
+  // (Ways spread evenly as light falls on it, and how far across and up each has gone where it passes the fronts of what stands there.)
+  const ways = Array.from({ length: WAYS }, (_, k) => {
+    const [r, a] = [Math.sqrt((k + 0.5) / WAYS), k * 2.399963];
+    const off = Math.sqrt(1 - r * r);
+    const d = add(add([r * Math.cos(a), 0, 0], mul(rise, r * Math.sin(a))), mul(out, off));
+    const far = (FORWARD * out[2]) / off;
+    return { dx: d[0] * far, dy: d[1] * far, bright: d[1] > 0 ? 1 : 0.35 };
+  });
+  const all = ways.reduce((m, w) => m + w.bright, 0);
+  const parts = walls.flatMap((line) => line.slice(1).map((b, i) => ({ a: line[i]!, b })));
+  const known = new Map<number, number>();
+  return (x, v) => {
+    const key = Math.round(Math.abs(x) * 1e4) * 1e6 + Math.round(v * 1e4);
+    const had = known.get(key);
+    if (had !== undefined) return had;
+    // (From a centimetre in off the walls' own feet.)
+    const [px, py] = place(Math.abs(x), v);
+    const l = Math.hypot(px, py - 1.4) || 1;
+    const [x0, y0] = [px - (0.01 * px) / l, py - (0.01 * (py - 1.4)) / l];
+    let seen = 0;
+    for (const { dx, dy, bright } of ways) {
+      // (Hidden where the way crosses a wall: its ends either side of the wall's line, the wall's either side of the way's.)
+      const hidden = parts.some(({ a, b }) => {
+        if (dx * (a[1] - y0) > dy * (a[0] - x0) === dx * (b[1] - y0) > dy * (b[0] - x0)) return false;
+        const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
+        return ex * (y0 - a[1]) > ey * (x0 - a[0]) !== ex * (y0 + dy - a[1]) > ey * (x0 + dx - a[0]);
+      });
+      if (!hidden) seen += bright;
+    }
+    const lit = 0.14 + (0.86 * seen) / all;
+    known.set(key, lit);
+    return lit;
+  };
+}
+
+/**
  * The nose: the face set back from the nose's plane out to the hull's edge, the windshield and its frame, the pocket under it and its slot,
  * the one over it, the line round the face; the brow over it; the cheeks either side, standing forward of it along the hull. `flank`: the
  * side's corners, from its foot up. Its edge is the sides' own all the way up (`sideEdge`): their channels run out at it, open.
@@ -758,29 +819,37 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
   const up = unit([0, s.tall - s.lip, -s.noseRun]);
   const out = e.faceOut;
   const surf: Surface = { at: (x, v, h) => [x + out[0] * h, s.lip + up[1] * v + out[1] * h, e.front + up[2] * v + out[2] * h], out: () => out, bends: [] };
-  // (On the face and forward along the hull from it: the cheeks.)
+  // (On the face and forward along the hull from it: the cheeks and the brow.)
   const along: Surface = { at: (x, v, h) => add(surf.at(x, v, -SUNK), [0, 0, h]), out: () => out, bends: [] };
   const HULL = COLOURS[MAT.hull]!;
-  // A place of the section on the plane where it is so far off it (across, up).
-  const onPlane = (h: number) => ([x, y]: P2): P2 => [x, (y - s.lip - h * out[1]) / up[1]];
+  // A place of the section on the face (across, up it).
+  const flat = ([x, y]: P2): P2 => [x, (y - s.lip + SUNK * out[1]) / up[1]];
   const mirror = (pts: readonly P2[]): P2[] => pts.map(([x, v]): P2 => [-x, v]);
   const turn = (pts: readonly P2[]): P2[] => [...pts].reverse();
   /** An outline's port half, from the middle round to the middle, closed by the same on the other side. */
   const whole = (port: readonly P2[]): P2[] => [...port, ...turn(mirror(port)).filter(([x]) => x < -1e-9)];
-  const flat = onPlane(-SUNK);
   const floor = flat([0, 0])[1];
   const tip = flat([0, TIP])[1];
   const edge = (lo: number, hi: number) => sideEdge(s, flank, 'nose', lo, hi);
-  const brow = edge(BROW_FROM, s.tall);
+  // The brow's front, its port half from its end to the middle: its outer edge, the roof's own plates'; its inner one, as deep as it is thick.
+  const lid = edge(BROW_FROM, s.tall).map(flat);
+  const inside = flank
+    .filter((c) => c.p[1] >= BROW_FROM - 1e-9)
+    .map(({ p, n, s }) => ({ at: flat([p[0] - n[0] * browDeep(s), p[1] - n[1] * browDeep(s)]), n }));
+  const lip = inside.map((c) => c.at);
   // A cheek's inner edge on the face, from its tip up to its top (that square to the hull's surface, as the recess's wall beside it is).
   const high = flank.find((c) => Math.abs(c.p[1] - CHEEK_TO) < 1e-6)!;
   const inner: P2[] = [[CHEEK_TIP, tip], ...CHEEK_EDGE, flat([high.p[0] - high.n[0] * CHEEK_RIM, high.p[1] - high.n[1] * CHEEK_RIM])];
-  // The face: from the floor's middle out to the port cheek, up its inner edge, up the hull's edge to the brow, under that to the middle; the
-  // same to starboard; the frame's opening, the pocket with its slot and the one over the windshield cut out of it.
-  const poly = whole([[0, floor], [CHEEK_FOOT, floor], ...inner, ...edge(CHEEK_TO, BROW_FROM).map(flat), flat(brow[0]!), ...BROW_FOOT]);
+  // The face: from the floor's middle out to the port cheek, up its inner edge, up the hull's edge to the brow, along its inside to the
+  // middle; the same to starboard; the frame's opening, the pocket with its slot and the one over the windshield cut out of it.
+  const poly = whole([[0, floor], [CHEEK_FOOT, floor], ...inner, ...edge(CHEEK_TO, BROW_FROM).map(flat), ...lip]);
   const slotAt = POCKET.findIndex((p) => p[0] === SLOT.x && p[1] === SLOT.to);
   const hole: P2[] = [...POCKET.slice(0, slotAt + 1), [SLOT.x, SLOT.from], [-SLOT.x, SLOT.from], ...POCKET.slice(slotAt + 1)];
-  solid.laid(surf, withHoles(poly, [FRAME, hole, OVER]), -SUNK, HULL, MAT.hull);
+  // (Darker the more of the sky the brow and the cheeks hide from it.)
+  const place = (x: number, v: number): P2 => [x, surf.at(x, v, -SUNK)[1]];
+  const stands = [lip.filter((_, k) => k % 3 === 0 || k === lip.length - 1), inner].map((line) => line.map(([x, v]) => place(x, v)));
+  const light = daylight(s, [...stands, ...stands.map(mirror)], place);
+  solid.shaded(surf, withHoles(poly, [FRAME, hole, OVER]), -SUNK, HULL, MAT.hull, light);
   // The frame standing on it, the glass behind.
   const BRONZE = COLOURS[MAT.bezel]!;
   solid.laid(surf, withHole(FRAME, GLASS), -SUNK + FRAME_UP, BRONZE, MAT.bezel);
@@ -788,9 +857,12 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
   solid.wall(surf, GLASS, -FACE_IN - 0.03, -SUNK + FRAME_UP, mul(BRONZE, 0.7), MAT.bezel, true);
   glass.laid(surf, GLASS, -SUNK - 0.05, COLOURS[MAT.glass]!, MAT.glass);
   // The pockets, their walls but where the slot opens under the one; the slot, its floor sloping in, dark.
-  solid.laid(surf, OVER, -SUNK - OVER_DEEP, mul(HULL, 0.97), MAT.hull);
-  solid.wall(surf, OVER, -SUNK - OVER_DEEP, -SUNK, mul(HULL, 0.8), MAT.hull, true);
-  solid.laid(surf, POCKET, -SUNK - POCKET_DEEP, mul(HULL, 0.97), MAT.hull);
+  solid.shaded(surf, OVER, -SUNK - OVER_DEEP, mul(HULL, 0.97), MAT.hull, light);
+  OVER.forEach(([x, v], i) => {
+    const [x1, v1] = OVER[(i + 1) % OVER.length]!;
+    solid.wall(surf, OVER, -SUNK - OVER_DEEP, -SUNK, mul(HULL, 0.8 * light((x + x1) / 2, (v + v1) / 2)), MAT.hull, true, (k) => k === i);
+  });
+  solid.shaded(surf, POCKET, -SUNK - POCKET_DEEP, mul(HULL, 0.97), MAT.hull, light);
   solid.wall(surf, POCKET, -SUNK - POCKET_DEEP, -SUNK, mul(HULL, 0.8), MAT.hull, true, (i) => i !== slotAt);
   const P = (x: number, v: number, h: number) => surf.at(x, v, h);
   const [sx, s0, s1] = [SLOT.x, SLOT.from, SLOT.to];
@@ -798,38 +870,30 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
   solid.flat([P(-sx, s0, -SUNK), P(sx, s0, -SUNK), P(sx, s1, -SLOT.deep), P(-sx, s1, -SLOT.deep)], dot(slope, out) > 0 ? slope : mul(slope, -1), COLOURS[MAT.gap]!, MAT.gap);
   solid.flat([P(-sx, s1, -SLOT.deep), P(sx, s1, -SLOT.deep), P(sx, s1, -SUNK - POCKET_DEEP), P(-sx, s1, -SUNK - POCKET_DEEP)], mul(up, -1), mul(HULL, 0.45), MAT.hull);
   for (const side of [-1, 1]) solid.flat([P(side * sx, s0, -SUNK), P(side * sx, s1, -SLOT.deep), P(side * sx, s1, -SUNK)], [-side, 0, 0], mul(HULL, 0.5), MAT.hull);
-  // The brow: its front, from one end over the top to the other; its underside, down and back to the face; its ends.
-  solid.laid(surf, [...brow.map(onPlane(BROW_UP)), ...turn(mirror(brow.map(onPlane(BROW_UP)))).slice(1), ...mirror(BROW_LIP), ...turn(BROW_LIP).slice(1)], BROW_UP, mul(HULL, 1.04), MAT.hull);
-  // (Its underside is dark: hardly any of the sky reaches in under it.)
-  const UNDER = mul(HULL, 0.5);
+  // The brow: its front, from one end over the top to the other, a seam across it where the roof's shoulder begins; its inside, straight back
+  // along the hull to the face, dark: hardly any of the sky reaches in under it. (Its ends are the roof's own walls, run on to its front.)
+  solid.laid(along, [...lid, ...turn(mirror(lid)).slice(1), ...mirror(lip), ...turn(lip).slice(1)], FORWARD, mul(HULL, 1.03), MAT.hull);
   for (const side of [1, -1]) {
-    const [low, lip] = [BROW_FOOT.map(([x, v]) => surf.at(side * x, v, -SUNK)), BROW_LIP.map(([x, v]) => surf.at(side * x, v, BROW_UP))];
-    const last = low.length - 1;
-    const way = low.map((p, k): V3 => {
-      const n = unit(cross(sub(low[Math.min(last, k + 1)]!, low[Math.max(0, k - 1)]!), sub(lip[k]!, p)));
-      return dot(n, up) < 0 ? n : mul(n, -1);
-    });
-    for (let k = 0; k < last; k++)
-      solid.poly([{ p: low[k]!, n: way[k]! }, { p: low[k + 1]!, n: way[k + 1]! }, { p: lip[k + 1]!, n: way[k + 1]! }, { p: lip[k]!, n: way[k]! }], UNDER, MAT.hull);
-    const hull: P2 = [side * brow[0]![0], brow[0]![1]];
-    const [a, b] = [surf.at(...flat(hull), -SUNK), surf.at(...onPlane(BROW_UP)(hull), BROW_UP)];
-    const [c, d] = [lip[0]!, low[0]!];
-    for (const [p, q, r] of [[a, b, c], [a, c, d]] as const) {
-      const n = unit(cross(sub(q, p), sub(r, p)));
-      solid.flat([p, q, r], dot(n, up) < 0 ? n : mul(n, -1), UNDER, MAT.hull);
+    const back = (c: (typeof inside)[number], h: number): Corner => ({ p: along.at(side * c.at[0], c.at[1], h), n: [-side * c.n[0], -c.n[1], 0], l: [0, h] });
+    for (let k = 0; k + 1 < inside.length; k++) {
+      const [a, b] = [inside[k]!, inside[k + 1]!];
+      solid.poly([back(a, 0), back(b, 0), back(b, FORWARD), back(a, FORWARD)], mul(HULL, 0.55), MAT.hull, { size: [1, FORWARD], edges: WALL });
     }
+    const seam = flank.find((c) => c.s > BROW_SEAM - 1e-3)!;
+    const across = [0.006 - SHOULDER, browDeep(seam.s) - 0.004].map((d): P2 => flat([side * (seam.p[0] - seam.n[0] * d), seam.p[1] - seam.n[1] * d]));
+    solid.groove(along, across, 0.012, FORWARD);
   }
   // The cheeks: their front, cut where the sides' channel runs out at it; their inner side, its two panels green, its top; under their tip
-  // the slope back to the floor, and what is left of their inner side over that. The line round the face from each up to the brow.
+  // the slope back to the floor, and what is left of their inner side over that. The line round the face from each up and over.
   const port = edge(TIP, CHEEK_TO).map(flat);
   const under = edge(0, TIP);
   for (const side of [1, -1]) {
     const sided = (pts: readonly P2[]) => (side > 0 ? [...pts] : mirror(pts));
     const cheek = sided([...inner, ...turn(port)]);
-    solid.laid(along, cheek, CHEEK_RUN, mul(HULL, 1.03), MAT.hull);
+    solid.laid(along, cheek, FORWARD, mul(HULL, 1.03), MAT.hull);
     for (let i = 0; i < inner.length; i++) {
       const col = PANELS[i];
-      solid.wall(along, cheek, 0, CHEEK_RUN, col ?? mul(HULL, 0.92), MAT.hull, false, (k) => k === i);
+      solid.wall(along, cheek, 0, FORWARD, col ?? mul(HULL, 0.92), MAT.hull, false, (k) => k === i);
     }
     const z = (y: number) => noseEnd(s, y, 'cheek');
     const [foot, at]: [V3, V3] = [[side * CHEEK_FOOT, 0, z(0)], [side * CHEEK_TIP, TIP, z(TIP)]];
@@ -837,7 +901,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
     const n = unit(cross(sub(at, foot), sub(back, foot)));
     solid.flat([foot, back, at], n[0] * side < 0 ? n : mul(n, -1), mul(HULL, 0.92), MAT.hull);
     solid.flat([foot, ...under.map(([x, y]): V3 => [side * x, y, z(y)]), at], unit([0, z(0) - z(TIP), TIP]), mul(HULL, 0.9), MAT.hull);
-    solid.groove(surf, sided(EDGE_LINE), 0.016, -SUNK);
+    solid.groove(surf, sided(EDGE_LINE), 0.016, -SUNK, light);
   }
 }
 

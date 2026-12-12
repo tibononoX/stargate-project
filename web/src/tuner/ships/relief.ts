@@ -128,6 +128,24 @@ export function keepSide(poly: readonly P2[], side: (p: P2) => number): P2[] {
   return out.length < Math.min(3, n) ? [] : out;
 }
 
+/** A convex polygon cut into squares so big, all on one grid, so that what changes across it has corners to change at. */
+export function cells(poly: readonly P2[], size: number): P2[][] {
+  const out: P2[][] = [];
+  const span = (k: 0 | 1, of: readonly P2[]) => [Math.floor(Math.min(...of.map((p) => p[k])) / size), Math.ceil(Math.max(...of.map((p) => p[k])) / size)] as const;
+  const cut = (k: 0 | 1, of: readonly P2[], i: number) => keepSide(keepSide(of, (p) => p[k] - i * size), (p) => (i + 1) * size - p[k]);
+  const [a0, a1] = span(0, poly);
+  for (let i = a0; i < a1; i++) {
+    const strip = cut(0, poly, i);
+    if (strip.length < 3) continue;
+    const [b0, b1] = span(1, strip);
+    for (let j = b0; j < b1; j++) {
+      const cell = cut(1, strip, j);
+      if (cell.length > 2 && Math.abs(area2(cell)) > 1e-10) out.push(cell);
+    }
+  }
+  return out;
+}
+
 /** A convex polygon cut to `lo <= b <= hi`. */
 function band(poly: readonly P2[], lo: number, hi: number): P2[] {
   let out = [...poly];

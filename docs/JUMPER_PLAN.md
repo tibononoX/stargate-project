@@ -21,6 +21,9 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
   open where the show has a whole six-sided plate, its channel down the side swept aft, its lower plates higher up). **For the nose's
   shapes too** (2026-12-12): "Plates under the windshield needs to be deeper, cheeks longer and the height is fine right now": the show's
   shapes at the print model's height and slope.
+- **The brow as the rest** (2026-12-12): "the 'casquette' should follow the design language of the rest and keep the same angles as the
+  cheeks", with a sketch and lines drawn on a picture of ours: a plate as thick all along, straight forward along the hull, no slope under
+  it, as on the show's stills.
 - **Cameras fitted by hand** (2026-12-11): "Make me a tool so I can fit the model to the reference by moving the camera and adjusting FOV
   myself, I'll do it for you": the camera match (/tools/match, `src/tuner/match/`): a picture opened from their computer, the model over
   it, its camera turned, slid, brought nearer, widened and its lens centre moved by hand; the cameras kept in the browser by picture and
@@ -48,9 +51,9 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
   bottom 37 cm under the floor and 2.33 m wide, its rear in the rear's own plane. 3.12 m tall in all (the card says 3 m); the viewer
   stands it on its tray.
 - **Its nose**: one plane at 44° from the floor's front edge back 2.85 m to the roof (the print model's). The face is set back 11.5 cm from
-  it, out to the hull's edge; the brow stands 5.5 cm forward of it over the top; a cheek stands 35 cm forward of the face along the hull
-  either side, from its tip, 18 cm up, to 1.5 m up. The hull ends where each does, and its edge there is the sides' own: their channels run
-  out at it, open.
+  it, out to the hull's edge; over its top the brow and either side a cheek, from its tip, 18 cm up, to 1.5 m up, stand 35 cm forward of it
+  straight along the hull, their fronts in one plane beside the face's. The hull ends where each does, and its edge there is the sides' own:
+  their channels run out at it, open.
 - **Its rear** leans the other way, the roof 1.54 m further back than the floor: the ramp's face.
 - 9.11 m long from the cheeks' tips to the roof's rear edge (the print model's length, kept over the card's 8.6 m, the owner's choice).
 
@@ -59,7 +62,9 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
 - **The nose**, its shapes read in four stills of the set piece (51, 54, 63, 64) whose cameras and corners were solved together, with 61 for
   its sides: a corner read in two or three of them comes out in one place, most within 3 cm. Still 52 is of another build (its windshield's
   head has other proportions) and was left out.
-  - The brow: its front 17 cm off the face, 9 to 14 cm deep, its underside sloping down and back to the face, dark.
+  - The brow: the roof's own plates run on over the face, some 8 cm thick all along whatever their levels (`browDeep`), its inside straight
+    back along the hull to the face, its ends the roof's own walls; a seam across its front where the roof's shoulder begins. (On the stills
+    it reaches some 40 cm forward of the face, the cheeks 30 to 37.)
   - The cheeks: one wall either side, standing straight forward along the hull, from its foot up to beside the windshield's lower third. Its
     inner side is cut in steps: at its top a green panel, a notch at its foot; a ledge; a second green panel; a ledge; its body, widening to
     its tip; under the tip it slopes back to the floor at the face's foot. (The two fins and the two green blocks of the models before were
@@ -67,7 +72,9 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
   - On the face: the windshield's glass 2.17 m across, its head and its foot stepped; its bronze frame round it, some 13 cm wide, 4.5 cm
     proud, glyph tiles on it (`glShip.ts`); under it one pocket sunk 7.5 cm in the face, in steps, a tongue of the face jutting into it from
     each side; along the pocket's foot a slot, its floor sloping in 8 cm deeper; over the windshield, under the brow, a smaller pocket, 5 cm
-    deep, with one tongue; a line round the face from each cheek's lower ledge up to the brow's end.
+    deep, with one tongue; a line round the face from one cheek's lower ledge up and over, under the brow, to the other's.
+  - The face is darker the more of the sky the brow and the cheeks hide from it (`daylight`: worked out for a place every 10 cm), as on every
+    still: it is what makes the brow stand out.
   - The sides' recess over the cheeks is some 30 cm higher than on the print model: the cheeks' top is its lower edge.
 - **The sides and the roof**, the same on both: plates at their own levels (from 1.5 cm proud to 4.5 cm deep, the print model's) on a
   base sunk 14 cm, channels 9 to 18 cm wide between them down to it. Their outlines are the show's (the stills 63 and 61 laid flat
@@ -102,9 +109,11 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
 
 ## Next
 
-- **The nose's slope, if the owner wants the show's**: the same five stills put the set piece's face at some 37° from the floor, where the print
-  model's, and ours, is at 44°: a longer nose, its windshield lying further back. (Held at 44° their squared errors double or triple.) It would
-  take the roof's front end about 75 cm further aft at the same length.
+- **The nose's slope: the owner's to choose** (asked for side by side on 2026-12-12). The show's is at some 37 to 38° from the floor, read two
+  ways: the same five stills solved together (held at 44° their squared errors double or triple), and the side view of the card of the show's
+  own model, its thumbnail stretched back to the height its caption gives. The print model's, and ours, is at 44°. At 37°, everything on
+  the face as high as it is and the ship as long: a longer nose, its windshield lying further back, the roof's front end 70 cm further aft. (The
+  model set aside on 2026-12-11, which looked too sloped, was at 31°.)
 - What was written here before, that everything low on the show's ship lies 10 to 25 cm lower and its cheeks stand 50 cm forward, was wrong:
   it came from cameras held to the print model's slope and heights, and from still 52.
 - The owner's cameras fitted again on the new hull (the camera match), to check the details against the stills picture by picture.
