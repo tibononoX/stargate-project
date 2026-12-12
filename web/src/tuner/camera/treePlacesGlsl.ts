@@ -185,10 +185,10 @@ void main() {
 }`;
 
 /**
- * The same as it is seen: far off on the land as it is drawn there (drawnLand.ts), whose crests are lower than they are and whose valleys are higher, from
- * SEEN m on, wholly from twice that. After TREE_OF_GLSL; u_level: the eye's own ground, m over the gate's.
+ * The same as it is seen: far off on the land as it is drawn there (drawnLand.ts), whose crests are lower than they are and whose valleys are higher: wholly
+ * from where the pieces looked up begin (1.2 km as it comes, nearer where the land is drawn in detail less far: glTerrain.ts `share`, the presets' K), from half
+ * as far on. After TREE_OF_GLSL; u_level: the eye's own ground, m over the gate's.
  */
-const SEEN = 600;
 export const TREE_SEEN_GLSL = `
 ${drawnGlsl(COLS)}
 uniform float u_level;
@@ -196,11 +196,12 @@ vec3 treeSeen(uvec3 t) {
   vec3 at = treeAt(t);
   vec2 by = at.xz - u_eyeAt.xz;
   float off2 = dot(by, by);
-  if (off2 < ${f(SEEN * SEEN)}) return at;
+  float from = u_range[u_windowDepth];
+  if (off2 < 0.25 * from * from) return at;
   float fall = off2 / ${f(2 * RADIUS)};
   float own = at.y + fall;
   float off = length(vec3(by, u_level - fall - u_eyeAt.y));
-  at.y = mix(own, drawnAt(treeAcross(t), off, own), smoothstep(${f(SEEN)}, ${f(2 * SEEN)}, sqrt(off2))) - fall;
+  at.y = mix(own, drawnAt(treeAcross(t), off, own), smoothstep(0.5 * from, from, sqrt(off2))) - fall;
   return at;
 }`;
 /**

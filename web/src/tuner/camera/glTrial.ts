@@ -32,7 +32,7 @@ import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
 import { Terrain } from './glTerrain.ts';
-import { GRID } from './quadtree.ts';
+import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
@@ -1840,7 +1840,7 @@ export class TrialRenderer {
     this.bare = bare;
     const planes = planesOf(see);
     this.turf.unrolled = origin.unrolled;
-    if (this.treesTo > 0 && !v.plain) this.woods.look(eye, (x, y, z, r) => isSeen(planes, x, y, z, r));
+    if (this.treesTo > 0 && !v.plain) this.woods.look(eye, (x, y, z, r) => isSeen(planes, x, y, z, r), this.terrain?.apart ?? apartOf());
     if (!bare) {
       this.turf.prepare(eye, planes, detail.grass);
       // (Every tuft's numbers, once: before anything draws its blades, the shadows' maps too.)

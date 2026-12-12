@@ -2,13 +2,14 @@
 // grid, whatever the eye's height, over the edges and the corners of the cube too.
 import { describe, expect, it } from 'vitest';
 import { blockOn, drawnGlsl, markPiece, pieceAt, pieceCode, WINDOW, windowAt, windowDepth } from '../src/tuner/camera/drawnLand.ts';
-import { DETAIL_RANGES } from '../src/tuner/camera/detail.ts';
+import { DETAIL_RANGES, PRESETS } from '../src/tuner/camera/detail.ts';
 import { RADIUS } from '../src/tuner/camera/globe.ts';
 import { faceWay, wayFace, type V3 } from '../src/tuner/camera/globeMap.ts';
-import { across, GRID, LEAF, nodeSide, rangesOf, selected, type Drawn } from '../src/tuner/camera/quadtree.ts';
+import { across, apartOf, childOf, GRID, LEAF, nearer, nearest, nodeSide, rangesOf, selected, type Drawn } from '../src/tuner/camera/quadtree.ts';
 import { BORDER, SIDE } from '../src/tuner/camera/terrain.ts';
 import { COLS, PATCHES } from '../src/tuner/camera/terrainGlsl.ts';
 import { BLOCK, latticeOf, wayOfCell } from '../src/tuner/camera/treePlaces.ts';
+import { TREE_SEEN_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
 
 /** The eye so high (m) over a place of a face, what is drawn round it, and its windows. */
 function over(face: number, s: number, t: number, high: number) {
@@ -111,6 +112,30 @@ describe('the land as it is drawn, looked up', () => {
         expect((on[4]! + q * (on[5]! + q * on[6]!) - (v * across(depth) - base[1])) * nodeSide(depth, RADIUS)).toBeCloseTo(0, 1);
       }
     }
+  });
+
+  it('has them begin as far off as its first piece looked up is, whatever the detail the land is drawn in, its points no farther apart than told', () => {
+    const depth = windowDepth(RADIUS);
+    // (In a face's middle, and by a corner of the cube, where its pieces have room for a share of their distances alone: quadtree.ts shareFor.)
+    for (const { K, finest, morph } of Object.values(PRESETS))
+      for (const [share, s, t] of [[1, 0.5, 0.5], [0.66, 0.02, 0.4], [0.43, 0.001, 0.999]] as const) {
+        const lod = nearer({ K, finest, morph }, share);
+        const ranges = rangesOf(RADIUS, lod);
+        const eye = faceWay(2, s, t).map((c) => c * (RADIUS + 20)) as unknown as V3;
+        let first = Infinity;
+        for (const { node, quarters } of selected(eye, RADIUS, 0, ranges))
+          for (let q = 0; q < 4; q++) {
+            if (!(quarters & (1 << q)) || node.depth === LEAF) continue;
+            const off = nearest(childOf(node, q), eye, RADIUS);
+            if (node.depth < depth) first = Math.min(first, off);
+            expect(nodeSide(node.depth, RADIUS) / GRID, `depth ${node.depth}, ${off} m`).toBeLessThanOrEqual(apartOf(lod) * off * (1 + 1e-9));
+          }
+        expect(first).toBeGreaterThanOrEqual(ranges.range[depth]!);
+        expect(first).toBeLessThan(1.5 * ranges.range[depth]!);
+      }
+    // (Where a tree is wholly on the land as it is drawn.)
+    expect(TREE_SEEN_GLSL).toContain('float from = u_range[u_windowDepth];');
+    expect(TREE_SEEN_GLSL).toContain('smoothstep(0.5 * from, from, sqrt(off2))');
   });
 
   it("reads them as the terrain keeps them: its slots, its grid, its border", () => {

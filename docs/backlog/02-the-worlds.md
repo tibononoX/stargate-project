@@ -71,7 +71,9 @@ it is: whether it should follow the real bodies too is the owner's. Waits on: th
 ### The planet terrain timed on a weak graphics card (docs/PLANET_TERRAIN_PLAN.md phase 8, 2026-12-10)
 Phase 8 timed it on the owner's card (an RTX 4060 Ti) only: this computer has no other. Its presets (Graphics, Low to Ultra) are set for a weak one
 by estimate; Low's numbers and the patches made a beat (each some three times its maker's work since its slopes, phase 7) checked on one, an
-integrated graphics chip or an old card, with the trial's debug figures (Terrain, Frames). Waits on: the owner (a weak card to try it on).
+integrated graphics chip or an old card, with the trial's debug figures (Terrain, Frames). Low holds 512 pieces since 2026-12-12 (the owner's
+choice; 256 before): on their card the land takes 0.1 ms more at the gate, 0.9 in the mountains (2.7 to 3.6), whose outlines 256 cut short. Too slow on a
+weak one, "Pieces held" back to 256 is the first thing to try. Waits on: the owner (a weak card to try it on).
 
 ### Play in 3D's land up close: mountains, and where biomes meet (docs/LAND_UP_CLOSE_PLAN.md, 2026-12-11)
 The terrain rules' sections 3.12 (mountains at the human scale) and 5.4 (where biomes meet, on the ground and from the air) as phased work on Play
@@ -103,8 +105,6 @@ from 4 and 20 km up, over land and sea.
 Waits on: the owner.
 
 ### Seen on the way, 2026-12-12 (docs/land-up-close-plan/11-the-grass.md)
-- **Land that never loads at some places**: world 3000 at −42.533, 57.637 (the forest-tundra shot) and at 39.392, −35.015: 7 patches and 26 map tiles waiting for
-  ever, no error, on Direct3D and Vulkan; the same before the grass (58d54de).
 - **A border between two covers steps aside by some metres** where it crosses an edge between two of the map's finest cells (600 m): its heights are read in
   straight lines between them, so the land's slope itself jumps there (world 3000 at −23.5789, 166.6174: by 0.02, its bare rock's edge 2.3 m aside). Left
   by docs/planet-terrain-plan/06-small-steps-alone.md (the borders' teeth and the dotted seams, done 2026-12-12). To try: the map read between its cells by

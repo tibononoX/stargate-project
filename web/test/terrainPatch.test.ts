@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { facePoint, faceWay, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { GRID, LEAF, across, childOf, gridAt, nodeSide, type Node } from '../src/tuner/camera/quadtree.ts';
-import { BORDER, SIDE, SLOPES, chordHeight, inParent, levelOf, patchFrame, patchHeights, patchSlopes, placedOf, slopeFrame, slopeOf, spacingOf, stepOf, wayOf } from '../src/tuner/camera/terrain.ts';
+import { BESIDES } from '../src/tuner/camera/lod.ts';
+import { BORDER, SIDE, SLOPES, chordHeight, inParent, levelOf, patchFrame, patchHeights, patchSlopes, placedOf, slopeFrame, slopeOf, spacingOf, stepOf, tilesRead, wayOf } from '../src/tuner/camera/terrain.ts';
 import { PATCHES, quarterCode, slotCode } from '../src/tuner/camera/terrainGlsl.ts';
 
 const R = 7_589_000;
@@ -41,6 +42,28 @@ describe("the planet terrain's patches", () => {
     expect(spacingOf(LEAF, R)).toBe(0);
     expect(spacingOf(LEAF - 1, R)).toBeCloseTo((2 * nodeSide(LEAF, R)) / GRID, 6);
     expect(SIDE).toBe(GRID + 3);
+  });
+
+  it('is made from a few of the map’s tiles, its own level’s and its parent’s: never more than are kept for those waiting', () => {
+    expect(tilesRead({ face: 2, depth: 1, i: 3, j: 3 }, 4, R / 1000)).toEqual([]);
+    expect(tilesRead({ face: 2, depth: 9, i: 700, j: 700 }, 0, R / 1000)).toEqual([]);
+    // (Of every depth whose vertices are no finer than its level's cells, where it reads the most: in a face's middle, by its edges, at its corners.)
+    let most = 0;
+    const levels = new Set<string>();
+    for (const radiusKm of [3000, R / 1000, 12_000])
+      for (let depth = 2; depth <= 9; depth++) {
+        const N = across(depth);
+        for (const face of [0, 3])
+          for (const i of [0, 1, N >> 1, N - 1])
+            for (const j of [0, 1, N >> 1, N - 1]) {
+              const read = tilesRead({ face, depth, i, j }, 4, radiusKm);
+              most = Math.max(most, read.length);
+              levels.add(`${depth}: ${[...new Set(read.map((k) => k.level))].join(' ')}`);
+            }
+      }
+    expect(most).toBeGreaterThan(8);
+    expect(most).toBeLessThanOrEqual(BESIDES);
+    expect([...levels]).toEqual(['2: 1', '3: 1', '4: 2 1', '5: 2', '6: 3 2', '7: 3', '8: 4 3', '9: 4']);
   });
 
   it('has each way where the cube has it, and its offset from the middle exact', () => {

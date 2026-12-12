@@ -72,11 +72,11 @@ export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, numbe
 };
 /**
  * Its presets, quality against speed (the planet terrain's numbers; High its code's own): Low for a weak graphics card (fewer and coarser pieces, no
- * land shadow, a quarter of the memory, no finer relief pixel by pixel, the land from 3 km up at one sample a pixel, the view drawn at 75 %), Ultra for
- * a strong one.
+ * land shadow, half the memory, no finer relief pixel by pixel, the land from 3 km up at one sample a pixel, the view drawn at 75 %), Ultra for
+ * a strong one. Low held 256 pieces till 2026-12-12 (the owner's choice: 512), too few for its own distances even in a face's middle (quadtree.ts shareFor).
  */
 export const PRESETS = {
-  Low: { near: 200, grass: 150, trees: 3, K: 2.5, finest: 120, morph: 0.3, work: 8, memory: 256, shadow: 0, relief: 0, once: 1, edges: 0, scale: 0.75 },
+  Low: { near: 200, grass: 150, trees: 3, K: 2.5, finest: 120, morph: 0.3, work: 8, memory: 512, shadow: 0, relief: 0, once: 1, edges: 0, scale: 0.75 },
   Medium: { near: 230, grass: 400, trees: 6, K: 3, finest: 160, morph: 0.3, work: 12, memory: 512, shadow: 25, relief: 1, once: 2, edges: 0, scale: 1 },
   High: { near: 270, grass: 1000, trees: 10, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, relief: 1, once: 2, edges: 0, scale: 1 },
   Ultra: { near: 400, grass: 1000, trees: 15, K: 6, finest: 300, morph: 0.3, work: 32, memory: 1024, shadow: 60, relief: 1, once: 2, edges: 0, scale: 1 },

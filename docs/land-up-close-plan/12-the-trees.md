@@ -43,12 +43,15 @@ when it is twice as big, through a glass, or on a screen twice as fine. The mode
 - **The slider**, Graphics > "Trees, how far" (detail.ts `trees`): 10 km by default, where a tree is about a pixel high at 1080p; 3 km in Low, 6 in Medium, 15 in
   Ultra, the most. Held in memory: 64 MB on the card and as much beside it at 10 km.
 - **What hills hide is not drawn** (`skyline.ts`): on foot, half to three in four of the tiles of trees in view are behind a hill or a nearer wood; a third from
-  120 m up, none from 1 km. On the safe side, checked pixel by pixel against everything drawn.
+  120 m up, none from 1 km. On the safe side by as much as a crest may be drawn off, between two of the land's points (quadtree.ts `apartOf`); checked pixel by
+  pixel against everything drawn, at High and at Low.
 - **They fall away with the planet's round**, as the land does: 8 m at 10 km.
 - **They stand on the land as it is drawn** (`drawnLand.ts`), not as it is: 8 km off it has a point every 77 to 154 m, so its crests are drawn tens of metres too
   low and its valleys' floors too high, and their trees hung in the air over the far ridges or lay buried. Each beat the terrain writes which of its pieces is
   drawn where, in a small map round the eye (one for each face of the cube near it, up to three by a corner); a tree reads its ground from that very piece,
-  turned into its parent's as the land is: from 600 m off, wholly from 1.2 km. Nearer, the land drawn is the land as it is. No cost that can be measured.
+  turned into its parent's as the land is: wholly from where the first piece so coarse may be drawn, from half as far on (1.2 km and 0.6; nearer in Low and Medium,
+  and by the edges of the planet's map, where the land is drawn in detail less far: quadtree.ts `nearer`). Nearer, the land drawn is the land as it is. No
+  cost that can be measured.
   What else will stand far off (rocks, phase 5) has only to ask it.
 
 ## The woods past them (R4)

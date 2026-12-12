@@ -2,10 +2,11 @@
 // block at a time (treePlacesGlsl.ts; treePlaces.ts tells the rule), read back a beat or two later without waiting for it, and kept: on the card for what is
 // drawn, here for what asks where they are (the near trees' models, the shadows, the trunks one bumps into, what lies round them). A block is made once the
 // map's finest levels under it are there (or as fine as they will be so far off: made again once finer ones come), the nearest first.
-import { facePoint, aside, LEVELS, onMap, type V3 } from './globeMap.ts';
+import { facePoint, aside, LEVELS, onMap, type TileKey, type V3 } from './globeMap.ts';
 import { planetMade, RADIUS, UP, wayTo } from './globe.ts';
 import { landFrom } from './glTerrain.ts';
 import { points } from './land.ts';
+import { tilesUnder } from './lod.ts';
 import { lookCells, LOOK_COUNT, lookPoint } from './look.ts';
 import { SHAPE } from './relief.ts';
 import { Skyline } from './skyline.ts';
@@ -44,8 +45,8 @@ function solidOf(trees: Trees): Float32Array {
     return least >= SOLID.thick ? SOLID.wood : least >= SOLID.some ? 0 : -1;
   });
 }
-/** How much higher or lower than it is the land may be drawn, a metre from the eye: a crest between its points (one every hundredth of the way, or so). */
-const LOOSE = 0.006;
+/** How much higher or lower than it is the land may be drawn, in shares of how far apart its points are there (glTerrain.ts `apart`): a crest between two of them. */
+const LOOSE = 0.4;
 /** Tiles nearer than this, m, hide what is behind them wherever the eye looks. */
 const HIDES = 1500;
 /** The tallest tree, m, over its foot (trees/make.ts's, at their biggest), and the widest crown round it. */
@@ -68,8 +69,8 @@ export class Woods {
   private from: { x: number; z: number; reach: number; chart: number } | null = null;
   private readonly going: { block: BlockAt & { key: string }; coarse: number | null; buffer: WebGLBuffer; fence: WebGLSync }[] = [];
   private readonly spare: WebGLBuffer[] = [];
-  /** Each block waiting, the places its land is read round it (`readyAt`), kept while it waits. */
-  private readonly footprints = new Map<string, V3[]>();
+  /** Each block waiting, the places its land is read round it and the map's finest tiles it is read from (`readyAt`), kept while it waits. */
+  private readonly footprints = new Map<string, { ways: V3[]; tiles: TileKey[] }>();
   private readonly grows: Made;
   private readonly stands: Made;
   private grown: { tex: WebGLTexture; fbo: WebGLFramebuffer } | null = null;
@@ -166,12 +167,12 @@ export class Woods {
   private readyAt(b: BlockAt & { key: string }): 'whole' | 'coarse' | null {
     const { lod, map } = planetMade()!;
     if (!lod.levels) return 'whole';
-    let ways = this.footprints.get(b.key);
-    if (!ways) {
+    let read = this.footprints.get(b.key);
+    if (!read) {
       // (As far round it as its land is read: relief.ts ringOf, in cells at their narrowest.)
       const round = SHAPE.ring / (0.69 * CELL);
       const at = (i: number, k: number) => (alongOf(i * BLOCK - round + (k / 4) * (BLOCK + 2 * round)) + 1) / 2;
-      ways = [];
+      const ways: V3[] = [];
       for (let a = 0; a <= 4; a++)
         for (let c = 0; c <= 4; c++) {
           const q = facePoint(b.face, at(b.i, a), at(b.j, c));
@@ -179,10 +180,10 @@ export class Woods {
           ways.push(aside([q[0] / n, q[1] / n, q[2] / n], map.radiusKm));
         }
       if (this.footprints.size > 400) this.footprints.clear();
-      this.footprints.set(b.key, ways);
+      this.footprints.set(b.key, (read = { ways, tiles: tilesUnder(LEVELS, ways) }));
     }
-    if (lod.holdsAll(LEVELS, ways)) return 'whole';
-    return ways.every((q) => lod.ready(q)) ? 'coarse' : null;
+    if (lod.holdsAll(read.tiles)) return 'whole';
+    return read.ways.every((q) => lod.ready(q)) ? 'coarse' : null;
   }
   /** What the card's numbers come back in: one not in use, or a new one. */
   private back(): WebGLBuffer {
@@ -328,9 +329,10 @@ export class Woods {
 
   /**
    * This beat: which of their tiles the eye sees, the nearest first (`isSeen`: a ball in the view), but those wholly behind nearer hills and woods (skyline.ts).
-   * Their balls fall away with the planet's round, as their trees do (treePlacesGlsl.ts treeAt).
+   * Their balls fall away with the planet's round, as their trees do (treePlacesGlsl.ts treeAt). `apart`: how far apart the points of the land drawn may be, a
+   * metre off the eye (glTerrain.ts).
    */
-  look(eye: { x: number; y: number; z: number }, isSeen: (x: number, y: number, z: number, r: number) => boolean) {
+  look(eye: { x: number; y: number; z: number }, isSeen: (x: number, y: number, z: number, r: number) => boolean, apart: number) {
     const { tiles, seen, skyline } = this;
     let n = 0;
     for (const b of this.blocks.values()) {
@@ -366,7 +368,7 @@ export class Woods {
       const { block: b, t } = s;
       if (s.shown) inView++;
       // (The land drawn far off is not as high nor as low as it is: drawnLand.ts.)
-      const loose = LOOSE * s.off;
+      const loose = LOOSE * apart * s.off;
       if (s.shown && !skyline.hides(s.dx, s.dz, s.r, b.trees.tiles[2 * t + 1]! + TALL + s.over + loose)) seen.push(s);
       if (b.solid[t]! >= 0) skyline.stands(s.dx, s.dz, b.half, b.trees.tiles[2 * t]! + b.solid[t]! + s.over - loose);
     }

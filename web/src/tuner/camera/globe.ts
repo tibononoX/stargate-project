@@ -10,7 +10,7 @@ import { levelOf } from './terrain.ts';
 import { DETAIL_DEFAULTS } from './detail.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
-import { climates, FINE_AT_GATE, farHeight, gateNear, heightAt, here, ownAt, ownRise, planetLand, points } from './land.ts';
+import { climates, FINE_AT_GATE, farHeight, gateNear, groundAt, heightAt, here, ownAt, ownRise, planetLand, points } from './land.ts';
 import { lookPoint } from './look.ts';
 import { floored, OWN_AT, pointOf, ringOf, shapeFrom } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
@@ -211,6 +211,16 @@ export function follow(x: number, z: number, high: number, now: number, levels =
 /** Whether the land at a place of the flat land is all there: what is made there now will not change (none of the gate's own is from the map). */
 export function landReady(x: number, z: number): boolean {
   return !made || made.lod.ready(mapWayAt(x, z));
+}
+/**
+ * The ground's height there now, where it has moved from under someone who stands at `y`: his land still comes (a page opened there, a fast flight landed), and
+ * from its first level to its last it moves by up to hundreds of metres. Null where it has not, or is all there: it never moves again. He is stood on it
+ * anew (CameraTrial.tsx): lifted by it, his body was left in it to the thighs; gone from under him, he fell to it (2026-12-12).
+ */
+export function movedUnder(x: number, z: number, y: number): number | null {
+  if (landReady(x, z)) return null;
+  const ground = groundAt(x, z);
+  return Math.abs(ground - y) > 0.02 ? ground : null;
 }
 /** Its sea under the gate's ground, as high as the map has the gate over it; the land told what it is. */
 function settle(p: Planet) {

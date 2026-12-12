@@ -47,7 +47,7 @@ Checked by eye: the gate by day, by night and open; from 12 to 250 m up; a dry r
 - **Snow's texture on bare rock**: the materials' shares are now laid in the order of the colours (the rock line over the snow).
 - **Grass's texture on a desert**: now sand's, its ripples seen near.
 
-## Seen on the way, not done (docs/backlog/02-the-worlds.md)
+## Seen on the way
 
-Land that never loads at some places. Fixed the same day: mountains like cones (part 06, phase 7); the borders' teeth underfoot and the dotted seams between the
-land's pieces (docs/planet-terrain-plan/06-small-steps-alone.md).
+All put right the same day: mountains like cones (part 06, phase 7); the borders' teeth underfoot and the dotted seams between the land's pieces
+(docs/planet-terrain-plan/06-small-steps-alone.md); land that never loaded at some places (docs/planet-terrain-plan/04-phases-5-to-8.md, phase 8).

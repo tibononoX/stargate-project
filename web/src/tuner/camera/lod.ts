@@ -9,10 +9,12 @@ export const REACH = 40;
 export const FULL = 0.55;
 export const NONE = 0.85;
 /**
- * How many tiles the graphics card holds at once: as many as are wanted at twice their reach (detail.ts `levels`, the most it may be set to: 87 at a cube's
- * corner on the 3D world, 45 at their own), with room to spare; a multiple of 4 (globeGlsl.ts packs their fades in fours), under 256 (glSky360.ts R8UI).
+ * How many tiles the graphics card holds at once: a multiple of 4 (globeGlsl.ts packs their fades in fours), and no more than half the layers every card has in a
+ * texture, 256 (their water's are SLOTS layers on: glSky360.ts). Where more of them are within its levels' reach, its levels reach less far (`fit`).
  */
 export const SLOTS = 128;
+/** So many of its slots kept for the tiles wanted besides its own (`also`): the planet terrain's pieces', which are made from 14 at most (terrain.ts tilesRead). */
+export const BESIDES = 24;
 /** A tile fades in over so long, ms. */
 export const FADE = 600;
 /** Seen from so many times a level's reach over the ground, it is gone into the coarser one (its cells smaller than a pixel by then). */
@@ -37,11 +39,38 @@ type Held = LodTile;
 
 /** The levels' reach round the focus, in radii of the planet (1 to LEVELS): so many of their cells. */
 export const reachOf = (radiusKm: number, cells = REACH) => Array.from({ length: LEVELS }, (_, l) => (cells * cellKm(l + 1, radiusKm)) / radiusKm);
+/**
+ * Every tile of a level that ways round these (read aside already) may be read from: each face's tiles over the box they make on it, a cell more all round
+ * (between two cells one reads both; a patch's footprint is a little bent). One left out of a few samples, at a corner, and its reading fell to the coarser
+ * level there alone: a spike or a pit of some hundreds of metres (the owner's video, 2026-12-10).
+ */
+export function tilesUnder(level: number, ways: readonly V3[]): TileKey[] {
+  const out: TileKey[] = [];
+  const G = levelSize(level);
+  const T = G / TILE;
+  const boxes = new Map<number, [number, number, number, number]>();
+  for (const q of ways) {
+    const [face, s, t] = wayFace(q);
+    const [x, y] = [s * G - 0.5, t * G - 0.5];
+    const box = boxes.get(face);
+    if (!box) boxes.set(face, [x, x, y, y]);
+    else [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.max(box[1], x), Math.min(box[2], y), Math.max(box[3], y)];
+  }
+  const clamp = (v: number) => Math.max(0, Math.min(T - 1, v));
+  for (const [face, [x0, x1, y0, y1]] of boxes)
+    for (let i = clamp(Math.floor((x0 - 1) / TILE)); i <= clamp(Math.floor((x1 + 1) / TILE)); i++)
+      for (let j = clamp(Math.floor((y0 - 1) / TILE)); j <= clamp(Math.floor((y1 + 1) / TILE)); j++) out.push({ level, face, i, j });
+  return out;
+}
 
 export class Lod {
   readonly base: GlobeMap;
-  /** How far each level reaches now, in radii of the planet (`setReach`); `own`: at their own reach, which sets from how high each is seen. */
+  /**
+   * How far each level reaches now, in radii of the planet: as far as it is set to (`most`: `setReach`), or as far as its slots hold its tiles (`fit`); `own`:
+   * at their own reach, which sets from how high each is seen.
+   */
   readonly reach: number[];
+  private readonly most: number[];
   private readonly own: readonly number[];
   /** The tiles wanted at the last ask, by how much each is needed (its place in it). */
   private need = new Map<number, number>();
@@ -68,6 +97,7 @@ export class Lod {
   constructor(base: GlobeMap, levels = true, { reach = REACH, slots = SLOTS }: { reach?: number; slots?: number } = {}) {
     this.base = base;
     this.reach = reachOf(base.radiusKm, reach);
+    this.most = [...this.reach];
     this.own = reachOf(base.radiusKm, REACH);
     this.levels = levels;
     this.slots = new Array(slots).fill(null);
@@ -98,42 +128,68 @@ export class Lod {
     }
     if (moved) {
       this.askedAt.fill(focus);
+      this.fit();
       this.asked = this.wanted();
       this.ask(now);
     }
     this.tick(now);
   }
 
+  /**
+   * How far its levels reach here: as far as they are set to, where its slots hold all the tiles within that (but those kept for others: `BESIDES`); else as far
+   * as they hold them, every level by the same share less, so that each still gives way to the coarser as softly as ever; never under their own reach (45
+   * tiles at most). The map's cells are half as wide by its cube's edges as in a face's middle, less at its corners: at the planet terrain's reach (four times
+   * their own: glTerrain.ts reachFor) a third of the planet wanted more tiles than there are slots, to 223. The coarsest level's, asked for last, found none,
+   * and the terrain, whose pieces are made from the coarsest to the finest, waited for them for ever (2026-12-12).
+   */
+  private fit(): void {
+    const room = Math.max(0, this.slots.length - BESIDES);
+    const from = this.within(this.most).map((t) => t.from).sort((a, b) => a - b);
+    // (Less far than where the first tile too many comes in, by a hair.)
+    const share = from.length > room ? from[room]! * (1 - 1e-9) : 1;
+    const next = this.most.map((r, l) => Math.min(r, Math.max(this.own[l]!, share * r)));
+    if (next.every((r, l) => r === this.reach[l])) return;
+    next.forEach((r, l) => (this.reach[l] = r));
+    this.version++;
+  }
+
   /** Tiles wanted besides its own, after them: those the planet terrain's nodes wait for (glTerrain.ts), past its reach. */
-  private extra: TileKey[] = [];
+  private extra = new Map<number, TileKey>();
   /**
    * Asked for those tiles too, after its own (docs/PLANET_TERRAIN_PLAN.md phase 3: a node left waiting for its tiles had its parent drawn in its
-   * place, whose edge met its finer neighbours' badly: specks of sky through the land). Nothing changes if they are the same as last time.
+   * place, whose edge met its finer neighbours' badly: specks of sky through the land): all that those waiting read, the first's first, those it holds too,
+   * kept till they are told no more; as many of them past its own as it has slots for (`BESIDES`). Nothing changes if they are the same as last time.
    */
   also(keys: readonly TileKey[], now: number): void {
-    const was = new Set(this.extra.map(tileId));
-    if (keys.length === was.size && keys.every((k) => was.has(tileId(k)))) return;
-    this.extra = [...keys];
+    const own = new Set(this.asked.map(tileId));
+    const next = new Map<number, TileKey>();
+    for (const k of keys) {
+      if (next.size >= BESIDES) break;
+      if (!own.has(tileId(k))) next.set(tileId(k), k);
+    }
+    if (next.size === this.extra.size && [...next.keys()].every((id) => this.extra.has(id))) return;
+    this.extra = next;
     this.ask(now);
   }
-  /** What it wants, by how much (its own first, then the others), asked for: what it lacks of them; what it holds of them kept. */
+  /** What it wants, by how much (its own first, then the others), asked for: what it lacks of them; what it holds of them kept. There is a slot for each. */
   private ask(now: number) {
-    const all = [...this.asked, ...this.extra];
+    const all = [...this.asked, ...this.extra.values()];
     this.need = new Map();
-    all.forEach((k, i) => this.need.has(tileId(k)) || this.need.set(tileId(k), i));
-    this.onWant?.(all.filter((k, i) => !this.held.has(tileId(k)) && this.need.get(tileId(k)) === i));
+    for (const k of all) if (!this.need.has(tileId(k))) this.need.set(tileId(k), this.need.size);
+    this.onWant?.(this.lacking(all));
     // (What is no longer wanted is let go once there are too many.)
     for (const [id, h] of this.held) h.asked = this.need.has(id) ? now : h.asked;
   }
 
   /**
-   * How far its levels reach, times their own (detail.ts `levels`): what is wanted asked for again at once, the far land made again from them. Within
-   * its finest level's full reach (some 10 km at their own, 5 at half) the land is its finest level's alone whatever it is: what stands there never changes.
+   * How far its levels reach, times their own (detail.ts `levels`), where its slots hold their tiles that far (`fit`): what is wanted asked for again at once, the
+   * far land made again from them. Within its finest level's full reach (some 10 km at their own, 5 at half) the land is its finest level's alone whatever it
+   * is: what stands there never changes.
    */
   setReach(times: number): void {
     const next = reachOf(this.base.radiusKm, REACH * times);
-    if (next.every((r, l) => r === this.reach[l])) return;
-    next.forEach((r, l) => (this.reach[l] = r));
+    if (next.every((r, l) => r === this.most[l])) return;
+    next.forEach((r, l) => ([this.most[l], this.reach[l]] = [r, r]));
     this.askedAt.fill(null);
     this.version++;
   }
@@ -155,13 +211,17 @@ export class Lod {
    * edges straight.)
    */
   wanted(): TileKey[] {
-    const out: TileKey[] = [];
+    return this.within(this.reach).map(({ level, face, i, j }) => ({ level, face, i, j }));
+  }
+  /** Those tiles for levels that reach so far, each with how far off it is, and from what share of its level's reach it is wanted (0 or less: the focus in it). */
+  private within(reach: readonly number[]): (TileKey & { off: number; from: number })[] {
+    const out: (TileKey & { off: number; from: number })[] = [];
     const f = this.focus;
     for (let l = LEVELS; l >= 1; l--) {
       if (this.seen[l - 1]! <= 0) continue;
-      const r = NONE * this.reach[l - 1]!;
+      const r = NONE * reach[l - 1]!;
       const T = levelSize(l) / TILE;
-      const near: (TileKey & { off: number })[] = [];
+      const near: typeof out = [];
       for (let face = 0; face < 6; face++) {
         const on = onFace(face, f);
         // (A face turned away from it: none of its tiles within a reach that small.)
@@ -176,11 +236,10 @@ export class Lod {
             const middle = faceWay(face, (i + 0.5) / T, (j + 0.5) / T);
             const half = Math.max(chord(middle, faceWay(face, i / T, j / T)), chord(middle, faceWay(face, (i + 1) / T, (j + 1) / T)), chord(middle, faceWay(face, (i + 1) / T, j / T)), chord(middle, faceWay(face, i / T, (j + 1) / T)));
             const off = chord(middle, f);
-            if (off - half < r) near.push({ level: l, face, i, j, off });
+            if (off - half < r) near.push({ level: l, face, i, j, off, from: (off - half) / r });
           }
       }
-      near.sort((a, b) => a.off - b.off);
-      for (const { level, face, i, j } of near) out.push({ level, face, i, j });
+      out.push(...near.sort((a, b) => a.off - b.off));
     }
     return out;
   }
@@ -344,35 +403,18 @@ export class Lod {
   holds(level: number, q: V3): boolean {
     return this.held.has(tileId(this.keyAt(level, q)));
   }
-  /**
-   * Whether it holds every tile of a level that ways round these (read aside already) may be read from: each face's tiles over the box they make on
-   * it, a cell more all round (between two cells one reads both; a patch's footprint is a little bent). One left out of a few samples, at a corner,
-   * and its reading fell to the coarser level there alone: a spike or a pit of some hundreds of metres (the owner's video, 2026-12-10).
-   */
-  holdsAll(level: number, ways: readonly V3[]): boolean {
-    return this.lacking(level, ways).length === 0;
+  /** Whether it holds all these tiles (faded in or not): those a patch of the planet terrain is made from (`tilesUnder`). */
+  holdsAll(keys: readonly TileKey[]): boolean {
+    return keys.every((k) => this.held.has(tileId(k)));
   }
-  /** The tiles of those it lacks (`holdsAll`'s), at most `most`. */
-  lacking(level: number, ways: readonly V3[], most = Infinity): TileKey[] {
-    const out: TileKey[] = [];
-    const G = levelSize(level);
-    const T = G / TILE;
-    const boxes = new Map<number, [number, number, number, number]>();
-    for (const q of ways) {
-      const [face, s, t] = wayFace(q);
-      const [x, y] = [s * G - 0.5, t * G - 0.5];
-      const box = boxes.get(face);
-      if (!box) boxes.set(face, [x, x, y, y]);
-      else [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.max(box[1], x), Math.min(box[2], y), Math.max(box[3], y)];
-    }
-    const clamp = (v: number) => Math.max(0, Math.min(T - 1, v));
-    for (const [face, [x0, x1, y0, y1]] of boxes)
-      for (let i = clamp(Math.floor((x0 - 1) / TILE)); i <= clamp(Math.floor((x1 + 1) / TILE)); i++)
-        for (let j = clamp(Math.floor((y0 - 1) / TILE)); j <= clamp(Math.floor((y1 + 1) / TILE)); j++) {
-          if (!this.held.has(tileId({ level, face, i, j }))) out.push({ level, face, i, j });
-          if (out.length >= most) return out;
-        }
-    return out;
+  /** Those of these tiles it lacks, each once. */
+  lacking(keys: readonly TileKey[]): TileKey[] {
+    const told = new Set<number>();
+    return keys.filter((k) => {
+      const id = tileId(k);
+      if (this.held.has(id) || told.has(id)) return false;
+      return told.add(id);
+    });
   }
 
   /** Whether all the levels that count the way q have their tile there, wholly faded in: what is made there will not change. */

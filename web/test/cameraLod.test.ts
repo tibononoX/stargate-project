@@ -3,7 +3,7 @@
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, LEVELS, TILE, TILE_SIDE, cellKm, faceWay, globeMap, globePlan, levelSize, mapAt, tileId, tileOf, wayFace, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
-import { FADE, Lod, NONE, reachOf } from '../src/tuner/camera/lod.ts';
+import { BESIDES, FADE, Lod, NONE, reachOf, SLOTS, tilesUnder } from '../src/tuner/camera/lod.ts';
 import { cardsAside, MapClient, prepareMap } from '../src/tuner/camera/mapClient.ts';
 
 /** A small first level, for speed: what is tested is how the levels are made and read. */
@@ -162,10 +162,10 @@ describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
     const near = [way(x0 - 3, y0 - 3), way(x0 - 3, y0 + 2), way(x0 + 2, y0 - 3)];
     expect(near.every((q) => lod.holds(level, q))).toBe(true);
     // (Its box reaches the fourth tile: not yet.)
-    expect(lod.holdsAll(level, near)).toBe(false);
+    expect(lod.holdsAll(tilesUnder(level, near))).toBe(false);
     lod.add({ ...k, i: k.i + 1, j: k.j + 1 }, data, 0);
-    expect(lod.holdsAll(level, near)).toBe(true);
-    expect(lod.holdsAll(level, [way(x0 - 20, y0 - 20)])).toBe(true);
+    expect(lod.holdsAll(tilesUnder(level, near))).toBe(true);
+    expect(lod.holdsAll(tilesUnder(level, [way(x0 - 20, y0 - 20)]))).toBe(true);
   });
 
   it("asks for the tiles the terrain's waiting nodes read besides its own, after them, and keeps them while they are wanted", () => {
@@ -177,13 +177,14 @@ describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
     const far = keyOf(2, unit([-0.5, 0.7, -0.2]));
     lod.also([far], 1);
     expect(asked.at(-1)!.map(tileId)).toEqual([...own.map(tileId), tileId(far)]);
-    // (The same again: nothing asked.)
+    // (The same again, told by one node or by two: nothing asked.)
     lod.also([far], 2);
+    lod.also([far, far, own[0]!], 2);
     expect(asked.length).toBe(2);
     // (Once it holds it, it is kept over one nobody wants, and it is not asked for again.)
     const data = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
     expect(lod.add(far, data, 3)).toBe(true);
-    expect(lod.lacking(2, [unit([-0.5, 0.7, -0.2])])).toEqual([]);
+    expect(lod.lacking(tilesUnder(2, [unit([-0.5, 0.7, -0.2])]))).toEqual([]);
     lod.also([], 4);
     expect(asked.at(-1)!.map(tileId)).toEqual(own.map(tileId));
   });
@@ -206,6 +207,69 @@ describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
     lone.follow(at, 0, 5);
     expect(lone.add(lone.wanted()[0]!, data, 10)).toBe(true);
     expect(tileId(lone.slots[0]!.key)).toBe(tileId(lone.wanted()[0]!));
+  });
+
+  it('never wants more tiles than it has slots for, wherever one is: every level reaches less far there, by the same share', () => {
+    // (The planet terrain's reach, at the detail it comes with and at the most it may be set to, glTerrain.ts reachFor: over the whole planet, its cube's edges and
+    // corners too. Before 2026-12-12 over a third of it wanted more, the coarsest level's the last and without a slot: the land waited for them for ever.)
+    const ways = [...Array.from({ length: 60 }, (_, k): V3 => [Math.cos(k * 2.4) * Math.sqrt(1 - ((k - 29.5) / 30) ** 2), (k - 29.5) / 30, Math.sin(k * 2.4) * Math.sqrt(1 - ((k - 29.5) / 30) ** 2)]), unit([1, 1, 1]), unit([-1, 1, 0.98]), unit([1, 0, 1]), unit([0.02, 1, 0.01])];
+    for (const times of [4.2353, 8]) {
+      let [most, cut, uneven, missed] = [0, 0, 0, 0];
+      for (const q of ways) {
+        const lod = new Lod(map);
+        lod.setReach(times);
+        const full = [...lod.reach];
+        lod.follow(q, 0, 0, true);
+        const own = new Set(lod.wanted().map(tileId));
+        most = Math.max(most, own.size);
+        const share = lod.reach[0]! / full[0]!;
+        if (share < 1) cut++;
+        uneven = Math.max(uneven, ...lod.reach.map((r, l) => Math.abs(r / full[l]! - share)));
+        // (Every way round within its levels' reach is still in a tile asked for.)
+        const side = unit([q[2], 0.01, -q[0]]);
+        const other: V3 = [q[1] * side[2] - q[2] * side[1], q[2] * side[0] - q[0] * side[2], q[0] * side[1] - q[1] * side[0]];
+        for (let l = 1; l <= LEVELS; l++)
+          for (let k = 0; k < 24; k++) {
+            const [a, r] = [(k / 24) * 2 * Math.PI, 0.97 * NONE * lod.reach[l - 1]! * (k % 3 ? 1 : 0.5)];
+            const d = unit([0, 1, 2].map((i) => q[i]! + (side[i]! * Math.cos(a) + other[i]! * Math.sin(a)) * r) as unknown as V3);
+            if (lod.weight(l, d) > 0 && !own.has(tileId(lod.keyAt(l, d)))) missed++;
+          }
+      }
+      expect(most, `${times} times`).toBeLessThanOrEqual(SLOTS - BESIDES);
+      // (And no less far than it must: its slots all but given.)
+      expect(most, `${times} times`).toBeGreaterThan(SLOTS - BESIDES - 4);
+      expect(cut / ways.length, `${times} times`).toBeGreaterThan(times > 5 ? 0.99 : 0.4);
+      expect([uneven < 1e-9, missed], `${times} times`).toEqual([true, 0]);
+    }
+  });
+
+  it('has a slot for each tile it asks for: those waited for come in whatever it holds, and stay till no longer waited for', () => {
+    const lod = new Lod(map);
+    lod.setReach(4.2353);
+    let asked: TileKey[] = [];
+    lod.onWant = (keys) => (asked = keys);
+    const data = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
+    /** What it asks for handed to it: how many it turned away. */
+    const given = (now: number) => asked.filter((k) => !lod.add(k, data, now)).length;
+    const tiles = (face: number, n: number): TileKey[] => Array.from({ length: n }, (_, k) => ({ level: 3, face, i: k % 90, j: Math.floor(k / 90) }));
+    // (Near a corner, its own tiles as many as it has room for; all the rest of its slots taken by some that nobody waits for.)
+    lod.follow(unit([1, 0.95, 0.9]), 0, 0, true);
+    expect(given(1)).toBe(0);
+    for (const k of tiles(1, 40)) lod.add(k, data, 2);
+    expect(lod.count).toBe(SLOTS);
+    // (Other pieces wait, for more than it has kept slots for: the first's come, and they stay, however often it is asked for others.)
+    const waited = tiles(3, BESIDES + 10);
+    lod.also(waited, 5);
+    expect(asked.map(tileId)).toEqual(waited.slice(0, BESIDES).map(tileId));
+    expect(given(6)).toBe(0);
+    for (const k of tiles(5, 40)) lod.add(k, data, 7);
+    expect(lod.holdsAll(waited.slice(0, BESIDES))).toBe(true);
+    expect(lod.lacking(lod.wanted())).toEqual([]);
+    // (The first made, no longer waited for: the next ones'.)
+    lod.also(waited.slice(10), 8);
+    expect(asked.map(tileId)).toEqual(waited.slice(BESIDES).map(tileId));
+    expect(given(9)).toBe(0);
+    expect(lod.holdsAll(waited.slice(10))).toBe(true);
   });
 
   it('reaches as far as it is set, times its own, from as high as its own: the far land made again', () => {
@@ -248,7 +312,7 @@ describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
     client.close();
   });
   it("asks for every tile within each level's reach, and takes new ones once its slots are all given", () => {
-    const lod = new Lod(map, true, { reach: 120, slots: 30 });
+    const lod = new Lod(map, true, { reach: 120 });
     lod.follow(at, 0, 0);
     const asked = new Set(lod.wanted().map(tileId));
     // (Every way round the focus within where its levels count is in a tile asked for.)
@@ -266,10 +330,12 @@ describe("the 3D planet's levels of detail", { timeout: 20_000 }, () => {
     }
     // (Its slots all given, shown at once: the least wanted of late gives its slot up. Given at -Infinity, none came again.)
     const blank = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
-    for (const key of lod.wanted().slice(0, 30)) lod.add(key, blank, -Infinity);
-    lod.tick(1000);
-    lod.follow(unit([at[0] + 0.3, at[1], at[2]]), 0, 2000);
-    expect(lod.add(lod.wanted()[0]!, blank, -Infinity)).toBe(true);
+    const few = new Lod(map, true, { slots: 30 });
+    few.follow(at, 0, 0);
+    for (const key of few.wanted().slice(0, 30)) few.add(key, blank, -Infinity);
+    few.tick(1000);
+    few.follow(unit([at[0] + 0.3, at[1], at[2]]), 0, 2000);
+    expect(few.add(few.wanted()[0]!, blank, -Infinity)).toBe(true);
   });
 
   it("reads its map across its faces' edges as within a face: no step along the cube's edges", () => {
