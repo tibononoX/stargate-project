@@ -15,7 +15,7 @@ cost cut to be seen side by side with what it saves before it is chosen, the aim
 | | Decision | Recommended |
 |---|---|---|
 | D1 | Other worlds and `?at=` in Play in 3D: it is fixed to seed 3000 (planet.ts `SEED`, its radius baked into the shaders as they load), so the test worlds can't be seen in 3D | Yes, for admins, seed 3000 still the default; the seed read from the address before those modules load |
-| D2 | The worlds move: heights in phase 2 (every world's gate placed again: the rolling land judged on the tiles) and phase 7 (and 8 if it goes ahead) | Yes: twice, never in the cover phases; each commit names the worlds that moved |
+| D2 | The worlds move: heights in phase 2 (every world's gate placed again: the rolling land judged on the tiles) and phase 7 (and 8 if it goes ahead) | Yes: twice, never in the cover phases; each commit names the worlds that moved. Since 2026-12-12 as often as it helps (the owner's rule, CLAUDE.md) |
 | D3 | Every season in 3D (the owner's rule; Play in 3D paints only summer today): the tones and the snow by season | Yes, in phase 3 (tones) and phase 6 (snow) |
 | D4 | The gate's country no longer coloured by its own climate (`HOME`), and the colour's own noises (±1.5 °C, ±45 % of rain) dropped or moved into the climate the trees read: the 3D planet viewer's "From space" colours change with phases 2 and 3 (its pair, system/surface.ts) | Yes |
 | D5 | The salts 2090 to 2093, written into the terrain rules (3.12's and 5.4's own 2056 to 2058 are taken by volcanoes.ts) | Yes, with a test that each is used by its one rule only |

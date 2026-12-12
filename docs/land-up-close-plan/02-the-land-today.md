@@ -48,7 +48,7 @@ relief" is 1.5 ms a frame.
 - **Trees**: four species (oak, beech, birch, spruce, three of each), chosen by a 60 m noise, not by climate; density by the woods share × climate,
   thinning at random toward the tree line, never shrinking; no clusters but the woods' own noise; "never on one another" kept within a 40 m piece
   only. Full trees to 30 m, a middle level to 70, impostors to 2.1 km, then painted tops: the near woods' brown floor against the far woods'
-  green tops from the air (GROUND_PLAN).
+  green tops from the air (GROUND_PLAN). (All of it redone on 2026-12-12: part 12.)
 
 ## What 3.12 and 5.4 find wrong with it
 

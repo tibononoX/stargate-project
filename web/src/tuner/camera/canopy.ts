@@ -1,0 +1,179 @@
+// The woods' crowns as one sees them all together (docs/land-up-close-plan/12-the-trees.md, part 10's phase 4, R4): the light on a leaf, shared by the trees and
+// the land painted as woods, so that past where trees are drawn one by one (detail.ts `trees`) their woods go on in the same colour; and the season's leaves.
+// The crowns' own mean colour and lie are read off the impostors' pictures once they are painted (forest.ts): a tree made anew, the paint follows. Pure.
+import { TREE_NAMES } from '../trees/make.ts';
+import { COVERS, FIRS, N_COVERS, TONES_EACH } from './cover.ts';
+import { EVERGREEN, GROVES, KINDS_BY, POOL } from './treePlaces.ts';
+
+const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+/** GLSL: how much of the sun a face turned so to it has (facing: the cosine), a leaf's wrapped softly round, wood's less. */
+export const FACING_GLSL = `float litFacing(float facing, float foliage) { return foliage > 0.5 ? smoothstep(-0.25, 0.75, facing) : smoothstep(-0.05, 0.6, facing); }`;
+/** GLSL: a tree's lit colour a little richer. */
+export const RICHER_GLSL = `vec3 richer(vec3 c) { return max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.1), 0.0); }`;
+/**
+ * GLSL: the light on a colour of a tree: facing, how much it faces the sun; up, the sky; through, how much the sun is behind it; foliage 1 a leaf, 0 wood; ao,
+ * how much light is left in the crown there; open_, how much of the sun reaches it. The sky's in the shade, the sun's wrapped softly round, its leaves
+ * warmer and yellower where it falls, lit through from behind, the sunlit ground's under them. Needs u_direct, u_ambient, u_grass, u_sunTo.
+ */
+export const LIT_BY_GLSL = `
+// (Before its colour is made a little richer: as many times brighter as col is, each of its three numbers apart.)
+// (d: how much of the sun it has by how it faces it, litFacing.)
+${FACING_GLSL}
+vec3 litLight(vec3 col, float d, float up, float foliage, float ao, float through, float open_) {
+  float boost = min(1.5, 0.8 / max(u_sunTo.y, 0.4));
+  vec3 light = u_ambient * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + u_direct * d * open_ * boost * mix(0.75, 1.0, ao);
+  vec3 c = col * light;
+  // (Sunlit leaves glow yellow-green: the Witness's.)
+  c = mix(c, c * vec3(1.12, 1.14, 0.7) + col * u_direct * vec3(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
+  c += col * u_direct * open_ * foliage * 0.45 * through * through * through * vec3(1.05, 1.1, 0.6);
+  return c + col * u_direct * u_grass * 0.5 * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
+}
+${RICHER_GLSL}
+vec3 litBy(vec3 col, float facing, float up, float foliage, float ao, float through, float open_) { return richer(litLight(col, litFacing(facing, foliage), up, foliage, ao, through, open_)); }`;
+
+/**
+ * The shade trees throw on one another, past the sun's shadow maps (some hundreds of metres): the lower the sun over the ground they stand on, the less of each
+ * crown it reaches, its top alone in the end; a hillside turned to it is lighter, one turned away darker, level woods between: a wooded hill keeps its form.
+ * Towards the sun the first tree in the way is `least` m away or more (treePlaces.ts APART), `apart` on the whole in a thick wood, farther in a thin one, each
+ * tree's its own chance. Of the crowns seen together, the sun reaches 1 - exp(-sun √(`above`² + (`along` / eye)²)), both as steep as they come over the
+ * ground (tangents, over how thick the wood is): what those trees add up to, worked out over crowns 9 m deep seen from every height and fitted (2026-12-12;
+ * within 0.05 of it where it matters, test/canopy.test.ts).
+ */
+export const SHADE = { least: 4, apart: 7.7, above: 2.1, along: 1.15 } as const;
+/** How much of what is seen of a thick wood's crowns the sun reaches, it and the eye so steeply over them (tangents). GLSL: crownsLit. */
+export const crownsLit = (sun: number, eye: number) => 1 - Math.exp(-sun * Math.hypot(SHADE.above, SHADE.along / Math.max(0.02, eye)));
+export const SHADE_GLSL = `
+// How steeply a way goes up over ground whose own way up is n (its tangent).
+float steepOn(vec3 n, vec3 to) { float s = clamp(dot(n, to), 0.0, 0.999); return s / sqrt(1.0 - s * s); }
+// A tree: how far under its top its neighbours' shade begins, m (n: its ground's way up; thick: how thick its wood is, 0 to 1; chance: its own, 0 to 1).
+float shadeUnder(vec3 n, float thick, float chance) {
+  return steepOn(n, u_sunTo) * (${f(SHADE.least)} - (${f(SHADE.apart)} / max(thick, 0.02) - ${f(SHADE.least)}) * log(1.0 - 0.999 * chance));
+}
+// A wood's crowns together, seen that way (to the eye): how much of what is seen of them the sun reaches.
+float crownsLit(vec3 n, float thick, vec3 eye) {
+  float k = 1.0 / max(thick, 0.02);
+  return 1.0 - exp(-k * steepOn(n, u_sunTo) * length(vec2(${f(SHADE.above)}, ${f(SHADE.along)} / max(0.02, k * steepOn(n, eye)))));
+}`;
+
+/** The heights of the eye the crowns' means are kept at: so many, even in how high it is over the level (the sine), 0 to 1. */
+export const CROWN_VIEWS = 4;
+/**
+ * The crowns seen together from each of these heights: the firs' first, then the broadleaves' (as many of each as their woods have, treePlaces.ts KINDS_BY):
+ * their mean colour and how much light is left in them (four numbers); how far their faces turn up the picture and to the eye (two).
+ */
+export type Crowns = { tones: Float32Array; ways: Float32Array };
+/** Before the pictures are painted: as they were read on 2026-12-12 (forest.ts), from the level up. */
+export const CROWNS_FIRST: Crowns = {
+  tones: new Float32Array([0.185, 0.254, 0.128, 0.74, 0.187, 0.258, 0.13, 0.74, 0.19, 0.262, 0.132, 0.75, 0.194, 0.268, 0.135, 0.78, 0.295, 0.38, 0.223, 0.66, 0.292, 0.382, 0.217, 0.7, 0.284, 0.381, 0.205, 0.76, 0.278, 0.379, 0.195, 0.81]),
+  ways: new Float32Array([0.17, 0.985, 0.09, 0.996, -0.105, 0.994, -0.21, 0.978, 0.164, 0.987, 0.13, 0.991, 0.08, 0.997, 0.04, 0.999]),
+};
+/**
+ * Those means, from the impostors' pictures small: each tree of the pool's colours and surfaces (forest.ts's two atlases, a side of `frames` pictures of
+ * `px` pixels, four bytes each, as glTrees.ts bakeImpostor leaves them: times their cover), and the height of the eye each picture is seen from (frameAt's
+ * way's y).
+ */
+export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number): Crowns {
+  const sums = Array.from({ length: 2 * CROWN_VIEWS }, () => new Float64Array(8));
+  const often = [1, KINDS_BY.oaks, KINDS_BY.beeches - KINDS_BY.oaks, 1 - KINDS_BY.beeches];
+  POOL.forEach(({ name }, layer) => {
+    const kind = TREE_NAMES.indexOf(name);
+    const group = kind === 0 ? 0 : CROWN_VIEWS;
+    for (let j = 0; j < frames; j++)
+      for (let i = 0; i < frames; i++) {
+        // (Between the two heights round its own.)
+        const at = Math.min(1, Math.max(0, highOf(i, j))) * (CROWN_VIEWS - 1);
+        const low = Math.min(CROWN_VIEWS - 2, Math.floor(at));
+        const big = (often[kind]! * radii[layer]! ** 2) / (px * px);
+        for (let y = j * px; y < (j + 1) * px; y++)
+          for (let x = i * px; x < (i + 1) * px; x++) {
+            const k = (y * frames * px + x) * 4;
+            const cover = colours[layer]![k + 3]! / 255;
+            if (!cover) continue;
+            const [c, s] = [colours[layer]!, surfaces[layer]!];
+            for (const [view, share] of [[low, 1 - (at - low)], [low + 1, at - low]] as const) {
+              const sum = sums[group + view]!;
+              const w = big * share;
+              for (let n = 0; n < 3; n++) sum[n]! += (w * c[k + n]!) / 255;
+              // (Its faces: along its picture's right and up, half over a half each; its shade: leaves' from a quarter up.)
+              sum[3]! += (w * s[k + 3]!) / 255;
+              sum[4]! += w * ((2 * s[k]!) / 255 - cover);
+              sum[5]! += w * ((2 * s[k + 1]!) / 255 - cover);
+              sum[6]! += w * cover;
+            }
+          }
+      }
+  });
+  const out: Crowns = { tones: new Float32Array(8 * CROWN_VIEWS), ways: new Float32Array(4 * CROWN_VIEWS) };
+  sums.forEach((s, k) => {
+    const n = Math.max(1e-9, s[6]!);
+    out.tones.set([s[0]! / n, s[1]! / n, s[2]! / n, Math.min(1, Math.max(0, (s[3]! / n - 0.25) / 0.75))], 4 * k);
+    const [x, y] = [s[4]! / n, s[5]! / n];
+    out.ways.set([y, Math.sqrt(Math.max(0, 1 - x * x - y * y))], 2 * k);
+  });
+  return out;
+}
+
+/**
+ * The canopies' tones the trees' models were painted for: a world's whose star is like the Sun, in summer (cover.ts tonesNow: its woods', its taiga's). On
+ * another world, round a cooler star or a hotter one, or in another season, leaves are theirs times how its tones are over these: every tree of a world its own
+ * plants' colours, as the ground round them has them.
+ */
+export const LEAF_OF = { woods: [0.228, 0.353, 0.173], taiga: [0.197, 0.305, 0.15] } as const;
+/**
+ * Every wood's leaves now, three numbers each (GROVES' order, the north's then the south's; then a fir's, EVERGREEN, its own summer's all year): `tones` the
+ * covers' now (cover.ts tonesNow), `summer` in summer.
+ */
+export function leavesNow(tones: Float32Array, summer: Float32Array, out: Float32Array = new Float32Array((EVERGREEN + 1) * 3)): Float32Array {
+  const canopy = (of: Float32Array, h: number, cover: (typeof GROVES)[number], k: number) => of[((h * N_COVERS + COVERS.indexOf(cover)) * TONES_EACH + 1) * 3 + k]!;
+  for (let k = 0; k < 3; k++) {
+    for (let h = 0; h < 2; h++) GROVES.forEach((g, i) => (out[(h * GROVES.length + i) * 3 + k] = canopy(tones, h, g, k) / LEAF_OF.woods[k]!));
+    out[EVERGREEN * 3 + k] = canopy(summer, 0, 'taiga', k) / LEAF_OF.taiga[k]!;
+  }
+  return out;
+}
+
+const cw = (...names: (typeof GROVES)[number][]) => names.map((n) => `cw${COVERS.indexOf(n)}_`).join(' + ');
+/**
+ * GLSL, the land's (glTrial.ts): its woods painted as their trees are seen (`crownsHere`: how many firs are among them there, then their colour, their light).
+ * After cover.ts COVER_GLSL (its shares), LIT_BY_GLSL.
+ */
+export const CANOPY_GLSL = `
+uniform vec4 u_crowns[${2 * CROWN_VIEWS}];
+uniform vec2 u_crownWays[${2 * CROWN_VIEWS}];
+// Every wood's leaves now (leavesNow): a fir's the last.
+uniform vec3 u_leaves[${EVERGREEN + 1}];
+// The eye's height over the level there (its sine); how many firs among its trees; its crowns' colour; how much of what is painted there is crowns.
+float crownUp_ = 0.0;
+float firs_ = 0.0;
+vec3 crown_ = vec3(0.0);
+float canopy_ = 0.0;
+vec4 crownTone(int g) {
+  float x = crownUp_ * ${f(CROWN_VIEWS - 1)};
+  int i = min(int(x), ${CROWN_VIEWS - 2});
+  return mix(u_crowns[g + i], u_crowns[g + i + 1], x - float(i));
+}
+vec2 crownWay(int g) {
+  float x = crownUp_ * ${f(CROWN_VIEWS - 1)};
+  int i = min(int(x), ${CROWN_VIEWS - 2});
+  return mix(u_crownWays[g + i], u_crownWays[g + i + 1], x - float(i));
+}
+// Its crowns' colour: as many firs as its woods have there (firs: cover.ts firShare), grove by grove (groves: the noise there, as finely as a pixel sees it,
+// fine 1 to 0), firs alone in the taiga, none in the jungle and the savanna (treePlaces.ts kindOf); the others' leaves its covers' canopies' now (leaf: their
+// tone, cover.ts tonesNow).
+vec3 crownsHere(float firs, float groves, float fine, vec3 leaf) {
+  float some = clamp(firs + ${f(FIRS.grove)} * (0.5 - groves) * fine, ${FIRS.few}, ${1 - FIRS.few});
+  firs_ = (${cw('taiga')} + ${cw('woods')} * some) / max(${cw(...GROVES)}, 0.001);
+  crown_ = mix(crownTone(${CROWN_VIEWS}).rgb * leaf / vec3(${LEAF_OF.woods.map(f).join(', ')}), crownTone(0).rgb * u_leaves[${EVERGREEN}], firs_);
+  return crown_;
+}
+// Their light, over their colour: as a far tree is lit (forest.ts dotFs), by its crown's mean face to the eye.
+vec3 crownLight(vec3 way, float open_) {
+  float ao = mix(crownTone(${CROWN_VIEWS}).a, crownTone(0).a, firs_);
+  vec2 n = mix(crownWay(${CROWN_VIEWS}), crownWay(0), firs_);
+  float flat_ = sqrt(max(1e-4, 1.0 - crownUp_ * crownUp_));
+  float to = -dot(way, u_sunTo);
+  float facing = n.x * (u_sunTo.y - crownUp_ * to) / flat_ + n.y * to;
+  // (Their faces round, not one flat: some turned more to the sun than the whole, some less.)
+  float d = (litFacing(0.8 * facing - 0.4, 1.0) + litFacing(0.8 * facing, 1.0) + litFacing(0.8 * facing + 0.4, 1.0)) / 3.0;
+  return richer(litLight(crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_)) / max(crown_, vec3(0.02));
+}`;

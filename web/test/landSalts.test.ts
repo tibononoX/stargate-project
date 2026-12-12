@@ -8,7 +8,7 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSy
 const roots = [new URL('../src/', import.meta.url), new URL('../../packages/shared/src/', import.meta.url)].map((u) => decodeURIComponent(u.pathname.replace(/^\/(\w:)/, '$1')));
 
 describe("the land up close's salts", () => {
-  it('are four, each its own', () => {
+  it('are each its own, within their range', () => {
     const all = Object.values(SALTS);
     expect(new Set(all).size).toBe(all.length);
     for (const s of all) expect(s >= 2090 && s <= 2099, String(s)).toBe(true);

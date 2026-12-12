@@ -79,6 +79,9 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
   each commit): a commit needs none. While working, only the tests the current task needs, when needed. Every rule and route comes with tests.
 - Report honestly what was verified and what wasn't. Commands for the owner are PowerShell (`npm.cmd`).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
+- **The worlds' land may change** (the owner's rule, 2026-12-12: "Change every world land IS NOT AN ISSUE for NOW"): a change that moves every world's land (its heights, its
+  rivers, where its gates stand) is free while the game is in development, until the owner says otherwise. Never hold one back, ask about it or count it as a
+  drawback; only make the stored copies again (`web/test/terrainStored.test.ts`) and say in the commit what moved.
 - **WebGL only for new things** (the owner's rule, 2026-12-05): the SVG and CSS drawing of the scene is being dropped
   (docs/GL_PLAN.md: phases 1, 2 and 3 done (one canvas, the gate, bloom), 4 to come); anything new in the scene is drawn with WebGL2 and
   gets no SVG fallback.

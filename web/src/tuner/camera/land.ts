@@ -8,7 +8,7 @@ import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt, spaceNoise } from './look.ts';
-import { choiceAt, coverClimate, coverWeights, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, type Cover } from './cover.ts';
+import { choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, type Cover } from './cover.ts';
 import { cubeSeed, middleOf, spotIn, type Cube } from './cells.ts';
 import { fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, STEEP_ROCK } from './relief.ts';
 
@@ -158,11 +158,11 @@ const SHARES = new Float32Array(N_COVERS);
  */
 /**
  * The last spot `woodedAt` judged, and what grows there: its trees' share, how big they grow (1 well within their woods, down to THIN.smallest at
- * their limit), which kind its cover holds (1 firs: the taiga; 0 broadleaves: the jungle, the savanna; -1 either: the woods). docs/LAND_UP_CLOSE_PLAN.md
+ * their limit), how many of them are firs (1 in the taiga, 0 in the jungle and the savanna, the woods' cover.ts firShare). docs/LAND_UP_CLOSE_PLAN.md
  * phase 5. And its ground (what a step there sounds of, tuner/camera/hearing.ts `underFoot`): its cover, whether it is bare rock too steep for
  * soil, whether it lies in the planet's south (its seasons a half year on).
  */
-export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: -1, cover: null as Cover | null, steep: false, south: false };
+export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: 0.5, cover: null as Cover | null, steep: false, south: false };
 /** (`slope`: its big forms' there along x and z, where it is known: `bigSlope`.) A place's covers' shares (SHARES: cover.ts coverWeights, COVERS' order), as the planet terrain's land has them (glTrial.ts coversHere): its climate, its choosing field, how its slope lies. */
 function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: readonly [number, number], wide = 0) {
   // (Where it lies and how its slope faces, by its big forms as the land's colours have it: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
@@ -220,7 +220,7 @@ export function packCovers([a, b, c, d]: readonly [Covered, Covered, Covered, Co
 }
 export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
   if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
-  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: -1, cover: null, steep: false, south: false }).wooded;
+  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: 0.5, cover: null, steep: false, south: false }).wooded;
   const { climate, field, k, lat } = sharesAt(x, z, y, c);
   let w = 0;
   for (let i = 0; i < N_COVERS; i++) w += SHARES[i]! * WOODED[COVERS[i]!];
@@ -229,14 +229,14 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
   const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
-  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? 1 : cover === 'jungle' || cover === 'savanna' ? 0 : -1, cover: cover ?? null, steep: rock > 0, south: lat < 0 });
+  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? 1 : cover === 'jungle' || cover === 'savanna' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0 });
   return TREE.wooded;
 }
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */
 export const grassyAt = (y: number, c: typeof here = here) => smooth(0.35, 1.3, c.rain / c.edge) * smooth(3, 7, summerAt(y, c));
 /**
  * The climate at a place of the chart whose ground stands y over the gate's, as here has it (globe.ts sets it: the map's there); with no planet,
- * the gate's. What stands on the planet terrain grows by the climate of its own place (land.ts pieceIn, far.ts treesIn): the same whatever the chart.
+ * the gate's. What stands on the planet terrain grows by the climate of its own place (pieceIn; its trees, treePlaces.ts): the same whatever the chart.
  */
 export const climates = { at: (_x: number, _z: number, _y: number): typeof here => here };
 
@@ -287,16 +287,20 @@ export const points = {
   /** And the place of the chart the way d is at (globe.ts flatAt), on a planet of so great a radius, m. */
   chart: (d: V3): { x: number; z: number } => ({ x: d[0] * 7.5e6, z: d[2] * 7.5e6 }),
   radius: 7.5e6,
+  /** A way of the planet's map in the gate's frame (globeMap.ts offMap: globe.ts tells it): where the planet's own lattices lie (treePlaces.ts). */
+  fromMap: (q: V3): V3 => q,
   /** The way north along the chart where a place is (its x, its z), and its latitude's sine: globe.ts tells it (none: north the chart's -z). */
   north: (_x: number, _z: number): [[number, number], number] => [[0, -1], 0.5],
 };
 /** Wooded country over some hundreds of metres, 0 to 1 (turf.ts `broadAt`). */
-export const broadOf = (x: number, z: number, p: V3 = points.at(x, z)) => lookAt(p, 'broad') * 0.6 + lookAt(p, 'broad2') * 0.4;
-export const wood = (x: number, z: number) => {
-  const p = points.at(x, z);
-  const t = WOODS.at - WOODS.steep * (broadOf(x, z, p) - WOODS.over);
+const broadIn = (p: V3) => lookAt(p, 'broad') * 0.6 + lookAt(p, 'broad2') * 0.4;
+export const broadOf = (x: number, z: number) => broadIn(points.at(x, z));
+/** (At the planet's point there, look.ts lookPoint: what its trees stand by, treePlaces.ts.) */
+export const woodIn = (p: V3) => {
+  const t = WOODS.at - WOODS.steep * (broadIn(p) - WOODS.over);
   return smooth(t - WOODS.soft, t + WOODS.soft, lookAt(p, 'close') * 0.75 + lookAt(p, 'close2') * 0.25);
 };
+export const wood = (x: number, z: number) => woodIn(points.at(x, z));
 /** What stands round the gate and its DHD keeps off them by its reach (lib/mount.ts `reach`: solid things clear of each other), m. */
 const GATE_ROOM = 3.6;
 const DHD_ROOM = 1.5;
@@ -310,14 +314,20 @@ export const KAWOOSH = (() => {
 })();
 /** And 2 m more all round: in front of the gate always clear (the owner's, 2026-12-10). */
 export const KAWOOSH_MARGIN = 2;
-/** Whether something reaching so far round it (m) would stand in front of the gate, where the kawoosh comes out, or within its margin. */
+/** Whether something reaching so far round it (`room`, m) would stand in front of the gate, where the kawoosh comes out, or within its margin (x, z m from the gate). */
+const before = (x: number, z: number, room: number) => Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + room && z > -room && z < KAWOOSH.long + KAWOOSH_MARGIN + room;
+/** Whether it keeps clear of the gate and the DHD too. */
+const off = (x: number, z: number, room: number) => Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !before(x, z, room);
 /** Whether the chart is the gate's own (globe.ts origin): elsewhere its clearing is far off, nothing kept clear for it. */
 export const gateNear = { here: true };
-export const inKawoosh = (x: number, z: number, room: number) => gateNear.here && Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + room && z > -room && z < KAWOOSH.long + KAWOOSH_MARGIN + room;
-/** Whether a thing so wide (its room, m) keeps clear of the gate, the DHD and where the kawoosh comes out. */
-export const clear = (x: number, z: number, room: number) => !gateNear.here || Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !inKawoosh(x, z, room);
+/** Whether a thing so wide (its room, m) at a place of the chart keeps clear of the gate, the DHD and where the kawoosh comes out. */
+export const clear = (x: number, z: number, room: number) => !gateNear.here || off(x, z, room);
+/** The same for a tree whose crown reaches so far (m), x and z m from the gate whatever the chart: half its crown over their edges, none of it in front of the gate. */
+export const clearOfGate = (x: number, z: number, reach: number) => off(x, z, 0.5 * reach) && !before(x, z, reach);
 
-export function pieceAt(px: number, pz: number): Piece {
+/** What stands there already (treePlaces.ts's trees): where, and how much room it takes round it, m. */
+export type Standing = readonly (readonly [x: number, z: number, room: number])[];
+export function pieceAt(px: number, pz: number, trees: Standing = []): Piece {
   const [x0, z0] = [px * PIECE, pz * PIECE];
   // (One more all round, for how it slopes at its edges.)
   const side = CELLS + 3;
@@ -325,13 +335,14 @@ export function pieceAt(px: number, pz: number): Piece {
   const heights = new Float32Array(side * side);
   for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) heights[j * side + i] = heightAt(x0 + (i - 1) * step, z0 + (j - 1) * step);
   const random = seededRandom(Math.floor(hash(px, pz, 9) * 2 ** 31), 1);
-  return { x: x0, z: z0, heights, things: thingsOf(random, () => [x0 + random() * PIECE, z0 + random() * PIECE]) };
+  return { x: x0, z: z0, heights, things: thingsOf(random, () => [x0 + random() * PIECE, z0 + random() * PIECE], trees) };
 }
 /**
  * What stands on the planet's part in a cube of its lattice (cells.ts, the planet terrain's: keyed by the planet, docs/PLANET_TERRAIN_PLAN.md phase
- * 6), where it is on the chart as it is now; its corner so that its middle is the cube's, laid on the land; its heights what stands there.
+ * 6), where it is on the chart as it is now; its corner so that its middle is the cube's, laid on the land; its heights what stands there. `trees`: those
+ * round there, what lies on the ground keeping clear of them.
  */
-export function pieceIn(c: Cube): Piece {
+export function pieceIn(c: Cube, trees: Standing = []): Piece {
   const random = seededRandom(cubeSeed(c, 9), 1);
   const spot = (): [number, number] | null => {
     const d = spotIn(c, PIECE, points.radius, random);
@@ -341,19 +352,19 @@ export function pieceIn(c: Cube): Piece {
   };
   // (It grows by the climate of its own place: the same whatever the chart.)
   const middle = points.chart(middleOf(c, PIECE, points.radius));
-  const things = thingsOf(random, spot, climates.at(middle.x, middle.z, groundAt(middle.x, middle.z)));
+  const things = thingsOf(random, spot, trees, climates.at(middle.x, middle.z, groundAt(middle.x, middle.z)));
   const heights = new Float32Array([groundAt(middle.x, middle.z), ...KINDS.flatMap((k) => Array.from(things[k].filter((_, i) => i % THING === 1)))]);
   return { x: middle.x - PIECE / 2, z: middle.z - PIECE / 2, heights, things };
 }
 /** Its noises (a place of the chart: the planet's point there, look.ts spaceNoise): the same wherever the chart is centred. */
 export const noiseAt = (x: number, z: number, size: number, n: number) => spaceNoise(points.at(x, z), size, n);
 const at = noiseAt;
-/** What stands in a piece, its places drawn by `spot` (none: none there), `random` its own stream. */
-function thingsOf(random: () => number, spot: () => [number, number] | null, climate: typeof here = here): Record<Kind, Float32Array> {
+/** What lies in a piece but its trees (treePlaces.ts), its places drawn by `spot` (none: none there), `random` its own stream, clear of the `trees` round it. */
+function thingsOf(random: () => number, spot: () => [number, number] | null, trees: Standing, climate: typeof here = here): Record<Kind, Float32Array> {
   const woody = (y: number, x: number, z: number) => woodedAt(x, z, y, climate);
   const grassy = (y: number) => grassyAt(y, climate);
   const lists = Object.fromEntries(KINDS.map((k) => [k, [] as number[]])) as Record<Kind, number[]>;
-  const taken: [number, number, number][] = [];
+  const taken: (readonly [number, number, number])[] = [...trees];
   const put = (kind: Kind, x: number, z: number, size: number, room: number, grows: (y: number, x: number, z: number) => number = () => 1) => {
     if (!clear(x, z, room) || (room > 0 && taken.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + room))) return;
     const y = groundAt(x, z);
@@ -363,18 +374,6 @@ function thingsOf(random: () => number, spot: () => [number, number] | null, cli
     if (room > 0) taken.push([x, z, room]);
     lists[kind].push(x, y, z, size, random() * Math.PI * 2, 0.82 + 0.34 * random());
   };
-  for (let i = 0; i < 96; i++) {
-    const s = spot();
-    if (!s) continue;
-    const [x, z] = s;
-    const thick = wood(x, z);
-    if (random() > thick * 0.9) continue;
-    // (Its kind its cover's, its size by how far within its woods it is: woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
-    woodedAt(x, z, groundAt(x, z), climate);
-    const fir = TREE.firs === 1 || (TREE.firs === -1 && at(x, z, 60, 7) + 0.3 * (random() - 0.5) > 0.48);
-    const other = random() < 0.45;
-    put(fir ? (other ? 'fir2' : 'fir') : other ? 'tree2' : 'tree', x, z, (fir ? 8 : 6.5) * (0.55 + 0.8 * random()) * TREE.size, 1.5, woody);
-  }
   for (let i = 0; i < 22; i++) {
     const s = spot();
     if (s && random() < 0.35 + 0.5 * wood(...s)) put('bush', ...s, 0.5 + 0.8 * random(), 0.7, grassy);

@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { flatAt, frameAt, gateOff, origin, planet, RADIUS, recentre, UP, wayTo } from '../src/tuner/camera/globe.ts';
 import { clear, gateNear, groundAt, heightAt, PIECE, pieceIn, points, THING } from '../src/tuner/camera/land.ts';
 import { cubesRound, spotIn } from '../src/tuner/camera/cells.ts';
-import { plantedOf } from '../src/tuner/camera/forest.ts';
 import { lookPoint } from '../src/tuner/camera/look.ts';
 import { seededRandom } from '@stargate/shared';
 
@@ -39,7 +38,7 @@ describe('the chart that moves', () => {
     expect(Math.abs(middle.turn)).toBeLessThan(1e-9);
   });
 
-  it('keeps what stands where it is on the planet: the same things in the same places, whatever the chart, each tree its own kind', { timeout: 60_000 }, () => {
+  it('keeps what lies on the ground where it is on the planet: the same things in the same places, whatever the chart (its trees: treePlaces.test.ts)', { timeout: 60_000 }, () => {
     planet();
     const near = { x: 3600, z: 2200 };
     const cubes = cubesRound(points.at(near.x, near.z), points.radius, PIECE, 90).slice(0, 12);
@@ -56,8 +55,6 @@ describe('the chart that moves', () => {
           expect(Math.abs(now[i + 1]! - list[i + 1]!), 'how high, m').toBeLessThan(1e-3);
         }
       }
-      // (Each tree its own kind: by its own draws, not by where it is on the chart.)
-      expect(Array.from(plantedOf(after.things).filter((_, i) => i % 8 === 6))).toEqual(Array.from(plantedOf(before[k]!.things).filter((_, i) => i % 8 === 6)));
     });
   });
 

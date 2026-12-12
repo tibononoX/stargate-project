@@ -129,13 +129,13 @@ Checked: no tiling from 2 m to 300 m in the shots; phase 1's gauge unchanged (R1
   For the biomes to come: a material is a few lines of paint; a biome's ground is its colours over these, or a new material (another two
   layers, some 2.8 MB with their mips; WebGL2 allows 256 layers); a place still reads two, whatever their number.
 
-**Phase 3, one placement for the trees.** No tree moves, swaps or thins as one walks away.
+**Phase 3, one placement for the trees.** (Done 2026-12-12: part 12.) No tree moves, swaps or thins as one walks away.
 Builds: the near land's trees taken from the lattice's cubes too, one function placing every tree (`treesIn`'s, its density the near
 woods' own); the levels chosen by a tree's size on screen; the far trees' "fewer, bigger clumps the farther" gone. The worlds' trees move
 once (no stored test holds them; the gate's apron kept clear as it is).
 Checked: walking out from the gate and flying out at 500 m, each tree's place the same in every shot; trees a hectare the same near and far.
 
-**Phase 4, trees till under a pixel, and the woods' paint their own.**
+**Phase 4, trees till under a pixel, and the woods' paint their own.** (Done 2026-12-12: part 12.)
 Builds: past the impostors, a tree as one billboard (its impostor's outline and mean colour), drawn from coarser tiles out to the reach;
 the Graphics slider "Trees, how far" (the owner's request), its default till a 20 m tree is under a pixel (some 8 to 10 km at 1080p), its
 "?" from the code; past the reach, the woods' paint the trees' mean as seen from there, so that the reach is not seen. The trees within
@@ -158,11 +158,12 @@ The owner's, 2026-12-11:
 - **G3, the trees' reach**: till a tree is under a pixel, with a slider for how far (R4, phase 4).
 - **G4, the start**: this plan only; each phase on the owner's OK.
 
-Left for their phases: **G5**, which texture unit phase 2 frees; **G6**, the trees' share of a frame from high up (phase 4).
+Left for their phases: **G5**, which texture unit phase 2 frees; **G6**, the trees' share of a frame from high up (phase 4: 1.7 ms from 1 km up, 1.4 from 6; the
+slider is theirs to set it by).
 
 ## Risks
 
 - **Phase 1 changes the ground at the gate**: its means move to the far land's. Shots before and after for the owner.
-- **The trees' count to 10 km** may not fit low cards: the slider is the answer, its default set on the owner's card.
+- **The trees' count to 10 km** may not fit low cards: the slider is the answer, its default set on the owner's card (five million held, 64 MB).
 - **Every world's trees move** in phase 3 (they are placed anew): none is stored, the gate's apron is kept clear.
 - **Texture units**: if none can be freed, phase 2's textures share one array with what is there; found at its start.

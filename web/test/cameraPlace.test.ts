@@ -4,9 +4,10 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
 import { planet } from '../src/tuner/camera/globe.ts';
-import { aside, cellOf, globeMap, globePlan, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { aside, cellOf, globeMap, globePlan, mapAt, onMap, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
-import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
+import { APRON, FLAT, flatAround, heightAt, climates, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, points, steepAround } from '../src/tuner/camera/land.ts';
+import { acrossOf, bigOf, BLOCK, chartFit, CROWN, gateClear, gathered, latticeOf, nameOf, onChart, TILE, treeOf, treesIn, wayOfCell, WORDS } from '../src/tuner/camera/treePlaces.ts';
 import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
 
@@ -169,21 +170,37 @@ describe("the trial's land round its gate", () => {
   });
 
   it("grows only what its gate's climate grows, and keeps clear of the gate, its DHD and its kawoosh", () => {
+    const gate = onMap(planet().turn, [0, 1, 0]);
+    // (Its trees grow by their own places' climate: the one given, everywhere.)
+    const was = climates.at;
+    climates.at = () => here;
     const trees = (climate: { summer: number; rain: number; lapse: number; edge: number }) => {
       // (Its seasons' half swing 8 °C; what its rain's season adds to its dry edge so that its edge at its ground is the one given: climate.ts edgeOf.)
       planetLand(null, -1000, { ...climate, half: 8, term: climate.edge - 0.02 * (climate.summer - 8), driest: 0.06 });
       let [count, small] = [0, 0];
+      // (Its trees round the gate: the four tiles of their lattice there, some 700 m a side.)
+      const [face, i, j] = latticeOf(gate);
+      const stands: [number, number, number][] = [];
+      for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) {
+        const [ti, tj] = [Math.floor(i / TILE) + a, Math.floor(j / TILE) + b];
+        const [bi, bj] = [Math.floor((ti * TILE) / BLOCK), Math.floor((tj * TILE) / BLOCK)];
+        const fit = chartFit(face, bi, bj);
+        const at = (place: number) => points.fromMap(wayOfCell(face, bi * BLOCK + ((place & 65535) + 0.5) / 256, bj * BLOCK + ((place >>> 16) + 0.5) / 256));
+        const { words } = gathered(treesIn(face, ti, tj), (place, tree, size) => gateClear(at(place), tree, size));
+        for (let k = 0; k < words.length; k += WORDS) {
+          const p = onChart(fit, ...acrossOf(words[k]!));
+          stands.push([p.x, p.z, CROWN[nameOf(treeOf(words[k + 1]!))] * bigOf(words[k + 1]!)]);
+        }
+      }
+      count = stands.length;
+      for (const [x, z, reach] of stands) {
+        expect(Math.hypot(x, z)).toBeGreaterThan(3.6 + 0.49 * reach);
+        expect(Math.hypot(x + 4.1, z - 4.6)).toBeGreaterThan(1.5 + 0.49 * reach);
+        expect(Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + reach - 0.01 && z > 0 && z < KAWOOSH.long + KAWOOSH_MARGIN + reach - 0.01, `${x}, ${z}`).toBe(false);
+      }
       for (let px = -3; px < 3; px++)
         for (let pz = -3; pz < 3; pz++) {
           const piece = pieceAt(px, pz);
-          for (const kind of ['tree', 'tree2', 'fir', 'fir2'] as const) {
-            const t = piece.things[kind];
-            count += t.length / 6;
-            for (let i = 0; i < t.length; i += 6) {
-              expect(Math.hypot(t[i]!, t[i + 2]!)).toBeGreaterThan(3.6 + 1.5);
-              expect(Math.hypot(t[i]! + 4.1, t[i + 2]! - 4.6)).toBeGreaterThan(1.5 + 1.5);
-            }
-          }
           // Nothing where its kawoosh comes out, nor within 2 m of it (the owner's, 2026-12-10).
           for (const t of Object.values(piece.things))
             for (let i = 0; i < t.length; i += 6) expect(Math.abs(t[i]!) < KAWOOSH.wide + KAWOOSH_MARGIN && t[i + 2]! > 0 && t[i + 2]! < KAWOOSH.long + KAWOOSH_MARGIN, `${t[i]}, ${t[i + 2]}`).toBe(false);
@@ -198,10 +215,11 @@ describe("the trial's land round its gate", () => {
     const hot = trees({ summer: 32, rain: 0.5, lapse: 0.0065, edge: 0.7 });
     const cool = trees({ summer: 16, rain: 0.5, lapse: 0.0065, edge: 0.15 });
     expect(hot.count).toBeLessThan(cool.count / 2);
-    expect(cool.count).toBeGreaterThan(20);
-    expect(wood.count).toBeGreaterThan(20);
+    expect(cool.count, "cool").toBeGreaterThan(20);
+    expect(wood.count, "wood").toBeGreaterThan(20);
     expect(desert.count).toBe(0);
     expect(cold.count).toBe(0);
     expect(desert.small).toBeLessThan(wood.small / 5);
+    climates.at = was;
   });
 });

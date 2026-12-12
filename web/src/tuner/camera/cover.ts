@@ -13,7 +13,7 @@ import type { V3 } from './globeMap.ts';
 export const COVERS = ['ice', 'bare rock', 'tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'desert'] as const;
 export type Cover = (typeof COVERS)[number];
 export const N_COVERS = COVERS.length;
-/** Which of them are woods (their trees standing: land.ts, far.ts, forest.ts), and how much of them. */
+/** Which of them are woods (their trees standing: treePlaces.ts), and how much of them. */
 export const WOODED: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0 };
 /** How much of their open ground grows grass (its tufts, turf.ts; its texture, glTrial.ts GROUND_LAY): none on ice, bare rock or a desert's sand. */
 export const GRASSY: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 0 };
@@ -176,7 +176,14 @@ export function tonesNow(env: Environment, seed: number, season: number, out = n
 }
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-/** GLSL: coverWeights (the same), and each cover's tones now (u_tones: tonesNow's, the north's then the south's). */
+/**
+ * How many of the woods' trees are firs (the taiga's all are; the jungle's and the savanna's none): all of them where the year's warmth is `cold` °C, none
+ * where it is `warm`, so more as one climbs or goes towards the pole; the choosing field as much as `field` more or fewer, over hundreds of metres; in each
+ * grove (look.ts `groves`, 60 m) as much as `grove` (treePlaces.ts kindOf): stands of both, ever mixed, never one or the other alone (`few`).
+ */
+export const FIRS = { warm: 9, cold: -3, field: 0.35, grove: 1, few: 0.04 } as const;
+/** The same before its groves, at a place whose year is so warm (°C), its choosing field there. GLSL: firShare. */
+export const firShare = (warm: number, field: number) => (FIRS.warm - warm) / (FIRS.warm - FIRS.cold) + FIRS.field * field;
 /**
  * The choosing field (GLSL, needs look.ts LOOK_GLSL; once a shader, guarded): in each pixel of the far land, or at the terrain's vertices where the
  * cost cut is tried (terrainGlsl.ts TERRAIN_VS `field`, Play in 3D's ?landtrials).
@@ -193,6 +200,7 @@ float choiceAt(vec3 q, float px) {
 }
 #endif
 `;
+/** GLSL: coverWeights (the same), and each cover's tones now (u_tones: tonesNow's, the north's then the south's). */
 export const COVER_GLSL = `
 uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
 // Its north's season: 1 the middle of its summer, -1 of its winter.
@@ -248,6 +256,8 @@ float grownIn(float growing, float belts, float wets, float field) {
   float m = min((growing + ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0) - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (log(max(wets, 1e-6)) - ${f(Math.log(1.88))}) / ${f(Math.log(1 + CHOICE.wets))}) + field;
   return smoothstep(0.0, ${f(THIN.within)}, m);
 }
+// How many of its woods' trees are firs, before their groves (cover.ts firShare).
+float firShare(float warm, float field) { return (${f(FIRS.warm)} - warm) / ${f(FIRS.warm - FIRS.cold)} + ${f(FIRS.field)} * field; }
 // The growing season's warmth (cover.ts growingWarmth).
 float growingWarmth(float mean, float half_) {
   float a = max(0.01, abs(half_));

@@ -1,0 +1,303 @@
+// Where every tree stands (src/tuner/camera/treePlaces.ts; docs/land-up-close-plan/10-one-ground-at-every-distance.md phase 3, R3): one place a tree, the
+// same whoever looks and from however far, none on another, as many as its woods grow, on the land, clear of the gate. The processor's way, the graphics card's
+// the same (treePlacesGlsl.ts; glWoods.ts compareTrees measures them against each other in the page).
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { chartOfLatLon, mapWayOf, planet, RADIUS, recentre, wayTo } from '../src/tuner/camera/globe.ts';
+import { bigSlope, climates, heightAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt, woodIn } from '../src/tuner/camera/land.ts';
+import { lookPoint } from '../src/tuner/camera/look.ts';
+import { atGate, blocksRound } from '../src/tuner/camera/glWoods.ts';
+import { GROWN_FS, GROWN_SIDE, READ_AT, STANDS_FS, TREE_OF_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
+import { COVERS, FIRS, firShare } from '../src/tuner/camera/cover.ts';
+import { acrossOf, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL, RAW, ROUND, SHORE, SIZE_STEP, SIZES, stepIn, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
+import { LEAF } from '../src/tuner/camera/quadtree.ts';
+
+// (The planet worked out once: some seconds.)
+beforeAll(() => void planet(), 60_000);
+afterEach(() => void recentre('gate'));
+
+type Stood = { i: number; j: number; x: number; y: number; z: number; size: number; tree: number; reach: number; leaves: number; grove: number; climbs: [number, number]; thick: number };
+/** A block's trees by what is kept of them, where they are on the chart now. */
+function stood(face: number, bi: number, bj: number, t: Trees): Stood[] {
+  const fit = chartFit(face, bi, bj);
+  return Array.from({ length: t.words.length / WORDS }, (_, k) => {
+    const [place, kept, lies] = [t.words[WORDS * k]!, t.words[WORDS * k + 1]!, t.words[WORDS * k + 2]!];
+    const { x, z } = onChart(fit, ...acrossOf(place));
+    const tree = treeOf(kept);
+    return { i: bi * BLOCK + ((place & 65535) + 0.5) / 256, j: bj * BLOCK + ((place >>> 16) + 0.5) / 256, x, y: footOf(t, kept), z, size: bigOf(kept), tree, reach: CROWN[nameOf(tree)] * bigOf(kept), leaves: leavesOf(kept), grove: (kept >>> 28) & 3, climbs: lieOn(fit, lies), thick: ((lies >>> 16) & 255) / 255 };
+  });
+}
+/** The trees of some tiles round a place of the planet, the chart moved there: `n` by `n` tiles, from the one it is in; how many hectares of it are wooded. */
+function round(latitude: number, longitude: number, n = 1): { trees: Stood[]; face: number; ti: number; tj: number; hectares: number } {
+  recentre(chartOfLatLon(latitude, longitude));
+  const [face, i, j] = latticeOf(mapWayOf(latitude, longitude));
+  const [ti, tj] = [Math.floor(i / TILE), Math.floor(j / TILE)];
+  const raws = new Map<string, ReturnType<typeof treesIn>>();
+  for (let b = 0; b < n; b++)
+    for (let a = 0; a < n; a++) {
+      const key = `${Math.floor(((ti + a) * TILE) / BLOCK)},${Math.floor(((tj + b) * TILE) / BLOCK)}`;
+      if (!raws.has(key)) raws.set(key, new Uint32Array(BLOCK * BLOCK * RAW));
+      treesIn(face, ti + a, tj + b, raws.get(key));
+    }
+  const trees = [...raws].flatMap(([key, raw]) => ((b) => stood(face, b[0]!, b[1]!, gathered(raw)))(key.split(',').map(Number)));
+  const [E, F, G] = metricOf(i, j, RADIUS);
+  // (How much of it its woods' pattern has trees on: its glades aside.)
+  const places = Array.from({ length: 1600 }, (_, k) => woodIn(lookPoint(points.fromMap(wayOfCell(face, (ti + (n * ((k % 40) + 0.5)) / 40) * TILE, (tj + (n * (Math.floor(k / 40) + 0.5)) / 40) * TILE)), points.radius)));
+  const wooded = places.reduce((s, v) => s + v, 0) / places.length;
+  return { trees, face, ti, tj, hectares: (wooded * Math.sqrt(E * G - F * F) * (n * TILE) ** 2) / 1e4 };
+}
+/** Fully grown woods of three kinds on the trial's world, and woods near their limits. */
+const WOODS_AT = { woods: [-33.283013, 132.192], taiga: [-47.406596, -87.792], jungle: [-2.655177, -89.916], thin: [-12.191911, -96.628212] } as const;
+
+describe('where each tree stands', () => {
+  it('cuts any planet into cells of one size, 4 to 5.6 m a side, and finds any place again', () => {
+    planet();
+    for (const [u, v] of [[0.5, 0.5], [0, 0.5], [0.5, 1], [0, 0], [1, 1], [0.1, 0.83], [0.71, 0.3]] as const) {
+      const [i, j] = [Math.min(CELLS - 3, Math.max(2, Math.floor(u * CELLS))), Math.min(CELLS - 3, Math.max(2, Math.floor(v * CELLS)))];
+      const [E, F, G] = metricOf(i, j, RADIUS);
+      for (const side of [E, G]) {
+        expect(Math.sqrt(side), `${u}, ${v}`).toBeLessThan(CELL + 1e-6);
+        expect(Math.sqrt(side), `${u}, ${v}`).toBeGreaterThan(0.7 * CELL);
+      }
+      // (Its measure is the planet's: the way between two places, m.)
+      const far = (di: number, dj: number) => Math.hypot(...wayOfCell(3, i + di, j + dj).map((c, k) => c - wayOfCell(3, i, j)[k]!)) * RADIUS;
+      for (const [di, dj] of [[1, 0], [0, 1], [1.4, -0.8], [-2, 1.9]] as const) expect(far(di, dj) / Math.sqrt(E * di * di + 2 * F * di * dj + G * dj * dj), `${u}, ${v}`).toBeCloseTo(1, 4);
+      // (Two trees too near each other are never more than ROUND cells apart: the widest crowns, half into each other.)
+      const least = Math.min(...[[E, F, G], [G, F, E]].map(([a, b, c]) => Math.sqrt(a! - (b! * b!) / c!)));
+      expect(ROUND * least).toBeGreaterThan(APART * 2 * WIDEST);
+    }
+    for (let k = 0; k < 60; k++) {
+      const [face, i, j] = [k % 6, ((k * 0.618) % 1) * CELLS, ((k * 0.414) % 1) * CELLS];
+      const back = latticeOf(wayOfCell(face, i, j));
+      expect(back[0]).toBe(face);
+      expect(Math.hypot(back[1] - i, back[2] - j)).toBeLessThan(1e-6);
+    }
+    expect(BLOCKS * BLOCK).toBe(CELLS);
+    expect(CELL_ANGLE * CELLS).toBeCloseTo(Math.PI / 2, 12);
+  });
+
+  it("places a cell from its tile's middle in small numbers, where its way is (the graphics card's way)", () => {
+    planet();
+    for (const [face, ti, tj] of [[0, 12, 30_000], [2, 16_384, 16_384], [5, 32_000, 400], [4, 9000, 20_111]] as const) {
+      const f = tileFrame(face, ti, tj);
+      for (const [ei, ej] of [[0, 0], [32, -32], [-34, 34], [11.3, 27.9]] as const) {
+        const s = stepIn(f, ei, ej);
+        const q = [f.middle[0] + s[0], f.middle[1] + s[1], f.middle[2] + s[2]];
+        const n = Math.hypot(...q);
+        const way = points.fromMap(wayOfCell(face, (ti + 0.5) * TILE + ei, (tj + 0.5) * TILE + ej));
+        expect(Math.hypot(...way.map((c, k) => c - q[k]! / n)) * RADIUS, 'm off').toBeLessThan(1e-4);
+      }
+    }
+    // (Its border and the cells its slopes are read at lie within the nine places its land is read exactly from.)
+    expect(READ_AT).toBeGreaterThan(TILE / 2 + ROUND);
+    expect(GROWN_SIDE).toBe(BLOCK + 2 * ROUND);
+  });
+
+  it('puts a block on the chart by twelve numbers, to a tenth of a millimetre, wherever the chart is', () => {
+    planet();
+    for (const [latitude, longitude] of Object.values(WOODS_AT)) {
+      recentre(chartOfLatLon(latitude, longitude));
+      for (const b of blocksRound(4000, -2500, 3000).slice(0, 4)) {
+        const fit = chartFit(b.face, b.i, b.j);
+        for (let k = 0; k < 20; k++) {
+          const [s, t] = [((k * 0.618) % 1) * 2 - 1, ((k * 0.414) % 1) * 2 - 1];
+          const is = points.chart(points.fromMap(wayOfCell(b.face, (b.i + (s + 1) / 2) * BLOCK, (b.j + (t + 1) / 2) * BLOCK)));
+          const put = onChart(fit, s, t);
+          // (Kept in 32 bits: half a millimetre some kilometres from the chart's middle.)
+          expect(Math.hypot(put.x - is.x, put.z - is.z)).toBeLessThan(1.5e-3);
+        }
+      }
+    }
+  });
+
+  it('lays blocks over all the land round a place, side by side, over the edges of the cube too', () => {
+    planet();
+    // (By the gate, on an edge and by a corner of the cube: every place within reach is in one of them.)
+    for (const way of [mapWayOf(10, 30), wayOfCell(0, CELLS - 100, CELLS / 3), wayOfCell(4, 90, CELLS - 70)]) {
+      recentre(points.chart(points.fromMap(way)));
+      const blocks = new Set(blocksRound(0, 0, 2100).map((b) => b.key));
+      expect(blocks.size).toBeGreaterThan(9);
+      for (let k = 0; k < 300; k++) {
+        const [r, a] = [2090 * Math.sqrt(k / 300), k * 2.4];
+        const { turn } = planet();
+        const d = wayTo(r * Math.cos(a), r * Math.sin(a));
+        const q = [0, 1, 2].map((c) => turn[c]! * d[0] + turn[3 + c]! * d[1] + turn[6 + c]! * d[2]) as unknown as readonly [number, number, number];
+        const [face, i, j] = latticeOf(q);
+        expect(blocks.has(`${face},${Math.floor(i / BLOCK)},${Math.floor(j / BLOCK)}`), `${r}, ${a}`).toBe(true);
+      }
+    }
+  });
+
+  it('grows as many to the hectare wherever its woods are whole, of their own kinds, none on another, tile to tile', { timeout: 120_000 }, () => {
+    planet();
+    for (const [name, [low, high]] of Object.entries<readonly [number, number]>({ woods: [140, 195], taiga: [165, 235], jungle: [120, 170] })) {
+      const { trees, hectares } = round(WOODS_AT[name as keyof typeof WOODS_AT][0], WOODS_AT[name as keyof typeof WOODS_AT][1], 2);
+      const many = trees.length / hectares;
+      expect(many, name).toBeGreaterThan(low);
+      expect(many, name).toBeLessThan(high);
+      const kinds = new Set(trees.map((t) => nameOf(t.tree)));
+      if (name === 'taiga') expect([...kinds]).toEqual(['spruce']);
+      else expect(kinds.size).toBe(4);
+      // (Each with its own woods' leaves, a fir its own all year, none of them a jungle's; thick, as its wood is all round it.)
+      const cover = GROVES.indexOf(name as (typeof GROVES)[number]);
+      // (The jungle's place among drier woods and colder ones.)
+      expect(trees.filter((t) => t.grove === cover).length / trees.length, name).toBeGreaterThan(name === 'jungle' ? 0.3 : 0.9);
+      if (name === 'jungle') expect(trees.some((t) => t.grove === cover && nameOf(t.tree) === 'spruce')).toBe(false);
+      expect(trees.every((t) => t.leaves === EVERGREEN || t.leaves % GROVES.length === t.grove)).toBe(true);
+      expect(trees.every((t) => (t.leaves === EVERGREEN) === (nameOf(t.tree) === 'spruce'))).toBe(true);
+      expect(trees.reduce((s, t) => s + t.thick, 0) / trees.length, name).toBeGreaterThan(0.85);
+      // (None nearer than half their crowns' reach: from a tile to the next too, its neighbours looked for in squares of 8 m.)
+      const squares = new Map<string, Stood[]>();
+      const at = (x: number, z: number) => `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+      for (const t of trees) squares.set(at(t.x, t.z), [...(squares.get(at(t.x, t.z)) ?? []), t]);
+      let nearest = Infinity;
+      for (const t of trees)
+        for (const [dx, dz] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [8, 8], [-8, 8], [8, -8], [-8, -8]] as const)
+          for (const o of squares.get(at(t.x + dx, t.z + dz)) ?? []) if (o !== t) nearest = Math.min(nearest, Math.hypot(o.x - t.x, o.z - t.z) / (o.reach + t.reach));
+      expect(nearest, name).toBeGreaterThan(APART - 1e-3);
+      expect(nearest, name).toBeLessThan(APART + 0.05);
+    }
+  });
+
+  it('keeps every tree where it is, whatever the chart: the same cells, the same trees, as high', { timeout: 60_000 }, () => {
+    planet();
+    const { trees, face, ti, tj } = round(...WOODS_AT.thin);
+    expect(trees.length).toBeGreaterThan(400);
+    recentre({ x: 2600, z: -1900 });
+    const [bi, bj] = [Math.floor((ti * TILE) / BLOCK), Math.floor((tj * TILE) / BLOCK)];
+    const again = stood(face, bi, bj, gathered(treesIn(face, ti, tj)));
+    expect(again.map((t) => [t.i, t.j, t.tree, t.size])).toEqual(trees.map((t) => [t.i, t.j, t.tree, t.size]));
+    expect(Math.max(...again.map((t, k) => Math.abs(t.y - trees[k]!.y)))).toBeLessThan(1e-3);
+    // (And where it is on the chart now is where its way is.)
+    for (const t of again.filter((_, k) => k % 40 === 0)) {
+      const is = points.chart(points.fromMap(wayOfCell(face, t.i, t.j)));
+      expect(Math.hypot(t.x - is.x, t.z - is.z)).toBeLessThan(2e-3);
+    }
+  });
+
+  it('stands each on its own land, where its cover grows it, as big as it grows there', { timeout: 60_000 }, () => {
+    planet();
+    const thin = round(...WOODS_AT.thin);
+    let [sum, many] = [0, 0];
+    for (const t of thin.trees) {
+      const y = heightAt(t.x, t.z);
+      expect(Math.abs(y - t.y), 'its foot, m').toBeLessThan(0.03);
+      expect(t.y).toBeGreaterThan(limits.sea + SHORE - 0.03);
+      const w = woodedAt(t.x, t.z, y, climates.at(t.x, t.z, y));
+      expect(w).toBeGreaterThan(0);
+      // (From its own size at its least to its most, as much as its woods have grown there.)
+      expect(t.size).toBeGreaterThan(SIZES[0] * TREE.size - SIZE_STEP);
+      expect(t.size).toBeLessThan((SIZES[0] + SIZES[1]) * TREE.size + SIZE_STEP);
+      [sum, many] = [sum + w, many + 1];
+    }
+    // (Woods near their limit: not all of their trees, and so fewer to the hectare than where they are whole.)
+    expect(sum / many).toBeLessThan(0.97);
+    // (Each told how its ground lies, its big forms' slope, to a step either way.)
+    for (const t of thin.trees.filter((_, k) => k % 9 === 0)) {
+      const slope = bigSlope(t.x, t.z);
+      for (const k of [0, 1] as const) expect(Math.abs(t.climbs[k] - slope[k]), `${t.climbs} against ${slope}`).toBeLessThan(1.5 / CLIMB.steps);
+    }
+    expect(Math.max(...thin.trees.map((t) => Math.hypot(...t.climbs)))).toBeGreaterThan(0.05);
+  });
+
+  it('grows more firs the colder it is, all along: stands of both, never a belt of one then of the other', () => {
+    planet();
+    for (let warm = -12; warm < 20; warm++) expect(firShare(warm, 0)).toBeGreaterThan(firShare(warm + 1, 0));
+    // (Where the taiga begins, some -1 °C, most of the woods' trees are its own already; none, but for a few, in the warmest.)
+    expect(firShare(-1, 0)).toBeGreaterThan(0.8);
+    expect(firShare(FIRS.warm, 0)).toBe(0);
+    expect(firShare(4, 0.4)).toBeGreaterThan(firShare(4, -0.4));
+    // (As its trees have it: in warm woods few are firs, some everywhere.)
+    const { trees } = round(...WOODS_AT.woods, 2);
+    const firs = trees.filter((t) => nameOf(t.tree) === 'spruce').length / trees.length;
+    expect(firs).toBeGreaterThan(FIRS.few / 2);
+    expect(firs).toBeLessThan(0.9);
+    expect(COVERS.filter((c) => (GROVES as readonly string[]).includes(c)).length).toBe(GROVES.length);
+  });
+
+  it('leaves the gate, its DHD and where the kawoosh comes out clear, whatever the chart', () => {
+    planet();
+    const gate = latticeOf(mapWayTo([0, 1, 0]));
+    const b = { face: gate[0], i: Math.floor(gate[1] / BLOCK), j: Math.floor(gate[2] / BLOCK) };
+    // (A tree in every cell of its block: those left out are only those round it.)
+    const raw = new Uint32Array(BLOCK * BLOCK * RAW);
+    for (let k = 0; k < BLOCK * BLOCK; k++) raw.set([((k % BLOCK) << 8) | 128 | (Math.floor(k / BLOCK) << 24) | (128 << 16), 0, 200 | (3 << 8), 1], k * RAW);
+    const stands = atGate(b)!;
+    const left = stood(b.face, b.i, b.j, gathered(raw, stands));
+    expect(left.length).toBeGreaterThan(BLOCK * BLOCK - 400);
+    expect(left.length).toBeLessThan(BLOCK * BLOCK - 10);
+    for (const t of left) {
+      expect(Math.hypot(t.x, t.z)).toBeGreaterThan(3.6 + 0.49 * t.reach);
+      expect(Math.hypot(t.x + 4.1, t.z - 4.6)).toBeGreaterThan(1.5 + 0.49 * t.reach);
+      const [wide, long] = [KAWOOSH.wide + KAWOOSH_MARGIN + t.reach, KAWOOSH.long + KAWOOSH_MARGIN + t.reach];
+      expect(Math.abs(t.x) > wide - 0.01 || t.z > long - 0.01 || t.z < -t.reach + 0.01, `${t.x}, ${t.z}`).toBe(true);
+    }
+    // (The same ones with the chart elsewhere; and none asked of a block far from it.)
+    recentre({ x: 900, z: 700 });
+    expect(gathered(raw, atGate(b)).words.length / WORDS).toBe(left.length);
+    expect(atGate({ ...b, i: b.i + 3 })).toBeNull();
+  });
+
+  it('keeps a block in three numbers a tree, patch by patch, as its maker wrote it', () => {
+    const raw = new Uint32Array(BLOCK * BLOCK * RAW);
+    const floats = new Float32Array(raw.buffer);
+    const wrote = new Map<number, { y: number; size: number; tree: number; leaves: number; lies: number }>();
+    for (let k = 0; k < 5000; k++) {
+      const h = drawOf(cellHash(1, k, 7), 5);
+      const [ci, cj] = [h & 255, (h >>> 8) & 255];
+      const at = (cj * BLOCK + ci) * RAW;
+      const place = ((ci << 8) | ((h >>> 16) & 255) | (cj << 24) | ((h >>> 24) << 16)) >>> 0;
+      // (Whose leaves it has and which half's seasons, how its ground lies, how thick its wood is: told as they are.)
+      const [leaves, lies] = [(h >>> 5) % (2 * GROVES.length), (h >>> 7) & 0xffffff];
+      raw.set([place, 0, (h % 241) | ((h % POOL.length) << 8) | (leaves << 12), ((lies << 8) | 1) >>> 0], at);
+      floats[at + 1] = 300 * Math.sin(ci / 40) + cj;
+      for (const was of [...wrote.keys()]) if (((was >>> 8) & 255) === ci && was >>> 24 === cj) wrote.delete(was);
+      wrote.set(place, { y: floats[at + 1]!, size: (h % 241) * SIZE_STEP, tree: h % POOL.length, leaves: nameOf(h % POOL.length) === 'spruce' ? EVERGREEN : leaves, lies });
+    }
+    const t = gathered(raw);
+    expect(t.words.length / WORDS).toBe(wrote.size);
+    for (let p = 0; p < PATCHES; p++) {
+      const [ci, cj] = patchCorner(p);
+      for (let k = t.ends[p]!; k < t.ends[p + 1]!; k++) {
+        const [place, kept] = [t.words[WORDS * k]!, t.words[WORDS * k + 1]!];
+        const is = wrote.get(place)!;
+        expect([leavesOf(kept), t.words[WORDS * k + 2]]).toEqual([is.leaves, is.lies]);
+        expect((place >>> 8) & 255).toBeGreaterThanOrEqual(ci);
+        expect((place >>> 8) & 255).toBeLessThan(ci + PATCH);
+        expect(place >>> 24).toBeGreaterThanOrEqual(cj);
+        expect(place >>> 24).toBeLessThan(cj + PATCH);
+        expect(Math.abs(footOf(t, kept) - is.y)).toBeLessThan(0.01);
+        expect(bigOf(kept)).toBeCloseTo(is.size, 6);
+        expect(treeOf(kept)).toBe(is.tree);
+        // (Its tile holds its foot.)
+        const tile = Math.floor(p / (PATCHES / TILES));
+        expect(is.y).toBeGreaterThanOrEqual(t.tiles[2 * tile]! - 1e-3);
+        expect(is.y).toBeLessThanOrEqual(t.tiles[2 * tile + 1]! + 1e-3);
+      }
+    }
+    expect(t.ends[PATCHES]).toBe(wrote.size);
+    // (Every turn, and as light as dark.)
+    const turns = [...wrote.keys()].map(turnOf);
+    expect(Math.min(...turns.map((a) => a[0]))).toBeLessThan(0.1);
+    expect(Math.max(...turns.map((a) => a[0]))).toBeGreaterThan(6.1);
+    expect(turns.reduce((s, a) => s + a[1], 0) / turns.length).toBeCloseTo(0.99, 1);
+    expect(gathered(new Uint32Array(BLOCK * BLOCK * RAW)).words.length).toBe(0);
+  });
+
+  it("tells the graphics card the processor's own rule: its numbers the same", () => {
+    for (const n of [CELLS, SHORE.toFixed(1), SIZE_STEP, SIZES[0], SIZES[1]]) expect(GROWN_FS, String(n)).toContain(String(n));
+    expect(STANDS_FS).toContain(String(APART));
+    for (const c of Object.values(CROWN)) expect(STANDS_FS).toContain(String(c));
+    expect(TREE_OF_GLSL).toContain(String(SIZE_STEP));
+    for (const of of [GROWN_FS, TREE_OF_GLSL]) for (const n of [CLIMB.steps, CLIMB.level]) expect(of, String(n)).toContain(n.toFixed(1));
+    for (const n of [FIRS.few, FIRS.field, FIRS.warm.toFixed(1)]) expect(GROWN_FS, String(n)).toContain(String(n));
+    // (The finest level its terrain is drawn at is the land it stands on: none of it faded.)
+    expect(LEAF).toBeGreaterThanOrEqual(16);
+    expect(GROWN_FS).toMatch(/i == 0 \? 0\.0 : 70\.0/);
+  });
+});
+
+/** A way of the gate's frame in the map's. */
+function mapWayTo(d: readonly [number, number, number]) {
+  const { turn } = planet();
+  return [0, 1, 2].map((c) => turn[c]! * d[0] + turn[3 + c]! * d[1] + turn[6 + c]! * d[2]) as unknown as readonly [number, number, number];
+}

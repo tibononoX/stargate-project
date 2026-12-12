@@ -9,6 +9,7 @@ import { GRID, LEAF, MapBounds, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rang
 import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, wayOf, type PatchFrame } from './terrain.ts';
 import { COLS, MAKER_FS, MAKER_VS, PATCHES, SLOPE_ATLAS, quarterCode, slotCode } from './terrainGlsl.ts';
 import { cellsOf, LATTICES, pointOf } from './relief.ts';
+import { blockOn, markPiece, pieceCode, WINDOW, windowAt, windowDepth, WINDOWS } from './drawnLand.ts';
 import type { Sky360 } from './glSky360.ts';
 
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
@@ -16,6 +17,8 @@ type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 export const PIECE_BYTES = SIDE * SIDE * 16 + SLOPES * SLOPES * 8;
 /** Its atlas's texture unit (glSky360.ts has 7 to 14, the shadows 3 to 5, the gate's waves 6). */
 export const ATLAS_UNIT = 15;
+/** The unit of the map of which piece is drawn where (drawnLand.ts; the trees' pictures have 26 and 27). */
+const PIECES_UNIT = 28;
 /** The units of the slopes' atlas (the far land's) and of a patch's heights at twice its resolution (its maker's): none other uses them (glTrial.ts LAND_UNIT 16). */
 const SLOPES_UNIT = 18;
 const FINE_UNIT = 17;
@@ -79,6 +82,8 @@ export class Terrain {
   /** Each patch's slopes, in its slot (terrain.ts SLOPES); the heights at twice a patch's resolution they are made from, one patch's at a time. */
   private slopes: { tex: WebGLTexture; fbo: WebGLFramebuffer };
   private fine: { tex: WebGLTexture; fbo: WebGLFramebuffer };
+  /** Which of its pieces is drawn where this beat (drawnLand.ts), a window a face that has some: what stands far off stands on them. */
+  private readonly pieces: { tex: WebGLTexture; maps: Uint32Array[]; faces: number[]; bases: [number, number][]; depth: number };
   /** How many quarters the land's shadow drew last (the debug view's). */
   shadowCount = 0;
   /** What the eye had this beat, for the drawing. */
@@ -108,6 +113,13 @@ export class Terrain {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.slopes = { tex: null as unknown as WebGLTexture, fbo: gl.createFramebuffer()! };
     this.sized(COLS);
+    const pieces = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0 + PIECES_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, pieces);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R32UI, WINDOW, WINDOW, WINDOWS);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
+    gl.activeTexture(gl.TEXTURE0);
+    this.pieces = { tex: pieces, maps: Array.from({ length: WINDOWS }, () => new Uint32Array(WINDOW * WINDOW)), faces: [], bases: [], depth: windowDepth(RADIUS) };
     this.empty = gl.createVertexArray()!;
     // A quarter of a patch: 17 by 17 vertices, each quad cut along its main diagonal (as its parent's are: quadtree.ts vertexAt).
     const H = GRID / 2;
@@ -319,9 +331,12 @@ export class Terrain {
     // Each quarter drawn, placed from the eye; the nearest first, by how near it may come (its middle less its half and the most the land rises
     // or falls), so that a range of the depth that ends short draws those alone (`draw`'s `upTo`).
     const quarters: { near: number; values: number[] }[] = [];
+    this.windows(toMap(E));
     for (const { node, quarters: q } of drawn) {
       const patch = this.patches.get(keyOf(node));
       if (!patch) continue;
+      const window = this.pieces.faces.indexOf(node.face);
+      if (window >= 0) markPiece(this.pieces.maps[window]!, this.pieces.bases[window]!, this.pieces.depth, node, q, pieceCode(patch.slot, node.depth, (now - patch.made) / FADE));
       const { middle, along, across } = patch.frame;
       const L = Math.hypot(...middle);
       const from = [0, 1, 2].map((i) => (middle[i]! / L) * RADIUS - E[i]!);
@@ -331,6 +346,7 @@ export class Terrain {
       const parent = node.depth > 0 ? (this.patches.get(keyOf({ face: node.face, depth: node.depth - 1, i: node.i >> 1, j: node.j >> 1 }))?.slot ?? -1) : -1;
       for (let k = 0; k < 4; k++) if (q & (1 << k)) quarters.push({ near, values: [...middle, node.depth, ...along, quarterCode(k, node), ...across, fade, ...from, slotCode(patch.slot, parent)] });
     }
+    this.tellWindows();
     quarters.sort((a, b) => a.near - b.near);
     if (quarters.length * INSTANCE > this.data.length) this.data = new Float32Array(2 ** Math.ceil(Math.log2(quarters.length * INSTANCE)));
     quarters.forEach((x, i) => this.data.set(x.values, i * INSTANCE));
@@ -339,6 +355,50 @@ export class Terrain {
     this.count = count;
     this.ms = { chosen: t1 - t0, made: t2 - t1, placed: performance.now() - t2 };
     this.counts = { nodes: drawn.length, quarters: count, patches: this.patches.size, made, missing: missing.length - made, tiles: lacking.length };
+  }
+
+  /** This beat's windows (drawnLand.ts): a face's each, the eye over it or near it, emptied. */
+  private windows(eye: V3) {
+    const p = this.pieces;
+    [p.faces, p.bases] = [[], []];
+    for (let face = 0; face < 6 && p.faces.length < WINDOWS; face++) {
+      const base = windowAt(eye, face, p.depth);
+      if (!base) continue;
+      p.maps[p.faces.length]!.fill(0);
+      p.faces.push(face);
+      p.bases.push(base);
+    }
+  }
+  /** And told to the graphics card, once written. */
+  private tellWindows() {
+    const { gl, pieces: p } = this;
+    gl.activeTexture(gl.TEXTURE0 + PIECES_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, p.tex);
+    p.faces.forEach((_, k) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, WINDOW, WINDOW, 1, gl.RED_INTEGER, gl.UNSIGNED_INT, p.maps[k]!));
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  /** What a program that stands things on the land as it is drawn (drawnLand.ts drawnGlsl) is given, the program in use. */
+  stand(u: Made['u']) {
+    const { gl, pieces: p } = this;
+    gl.activeTexture(gl.TEXTURE0 + PIECES_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, p.tex);
+    gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, this.atlas);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.u_pieces!, PIECES_UNIT);
+    gl.uniform1i(u.u_atlas!, ATLAS_UNIT);
+    gl.uniform2iv(u.u_windows!, Array.from({ length: WINDOWS }, (_, k) => p.bases[k] ?? [0, 0]).flat());
+    gl.uniform1i(u.u_windowDepth!, p.depth);
+    gl.uniform1fv(u.u_range!, this.ranges.range.map((r) => (Number.isFinite(r) ? r : 1e30)));
+    gl.uniform1fv(u.u_start!, this.ranges.start);
+    gl.uniform1f(u.u_level!, this.seen?.ground ?? 0);
+  }
+  /** Where a block of the woods lies in its face's window (drawnLand.ts blockOn); in none: its window's number -1. */
+  blockAt(face: number, i: number, j: number, out: Float32Array): Float32Array {
+    const window = this.pieces.faces.indexOf(face);
+    if (window >= 0 && this.seen) return blockOn(i, j, this.pieces.bases[window]!, this.pieces.depth, window, out);
+    out[3] = -1;
+    return out;
   }
 
   /** Whether the map's tiles a node's heights are read from are there (its level's, round it, read aside): what it is made from will not change. */

@@ -49,7 +49,11 @@ Play in 3D walks and lands anywhere on the planet since phase 6, the chart movin
 - The gate seen from afar once the chart has moved (past 3 km from it): not drawn there (a few pixels across), nor its light on the land at night;
   drawing it through its place and turn on the moved chart (gateWorld.ts, whose programs the game shares). Waits on: the owner.
 - Each world's own biomes' look far from the gate: the land's own colours are now its covers' (docs/LAND_UP_CLOSE_PLAN.md phase 3, 2026-12-11);
-  what still is the gate's country's: the grass's blades, the trees' leaves, the rocks and the litter (world.ts COLORS). Waits on: the owner (its look).
+  the grass takes its ground's and the trees their world's and season's since 2026-12-12 (parts 11 and 12 there); what still is the gate's country's: the
+  rocks and the litter (world.ts COLORS). Waits on: the owner (its look).
+- From some 300 km up, the planet's own map colours (globeGlsl.ts groundAt) keep summer all year: away from it, a disc of the season's colours shows round one
+  (seen 2026-12-12, there since the covers). The planet viewer's From space has its seasons on the Biomes branch (system/season.ts): the rules to take. Waits
+  on: that branch's merge.
 - Swimming: the shore is a wall past 0.4 m of water (CameraTrial.tsx WADES); lakes are only painted on the land, walked across. Waits on: the owner.
 - The finest litter (leaves and grit under a quarter of a metre, glTrial.ts strewn) is still laid by the chart: strewn anew each time it moves (every
   1.5 km away from the gate). The grass is keyed by how far the chart has moved (turf.ts unrolled): the same all along one's way, not for whoever

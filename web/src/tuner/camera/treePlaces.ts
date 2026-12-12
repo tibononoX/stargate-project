@@ -1,0 +1,322 @@
+// Where every tree of the planet's woods stands, which it is and how big (docs/land-up-close-plan/10-one-ground-at-every-distance.md phase 3, its R3: one
+// place a tree, whoever looks and from however far). Before, the woods near one were drawn at random in pieces of 40 m, and those past 225 m in tiles of
+// 300 m, an eighth as many, elsewhere: no tree stayed where it was as one came near.
+//
+// The faces of the planet's cube (globeMap.ts faceWay) are cut into cells of equal angles, CELL m a side at their widest, 4 at their narrowest: each may grow
+// one tree, its place in it, its size, its kind and its order drawn from its cell's own numbers, where its woods' pattern has one (land.ts wood), on dry land,
+// where its cover is woods: as many and as big as they grow there (land.ts woodedAt). Of those too near one another (their crowns reaching more than half
+// into each other, APART) the one whose order comes first stands. Nothing of it goes by the chart or by who looks; only across an edge of the cube are two
+// not kept apart.
+//
+// The graphics card works them out, a block of BLOCK by BLOCK cells at a time (treePlacesGlsl.ts), read back once and kept (glWoods.ts): the trees drawn at
+// any distance, their shadows, the trunks one bumps into and what lies round them all read these. Here the processor's way, the same (`treesIn`): for the
+// tests, and to measure the two against each other (glWoods.ts compareTrees). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
+import { TREE_NAMES, VARIANTS, type TreeName } from '../trees/make.ts';
+import { facePoint, faceWay, wayFace, type V3 } from './globeMap.ts';
+import { FIRS, type Cover } from './cover.ts';
+import { bigSlope, clearOfGate, heightAt, limits, points, climates, TREE, woodedAt, woodIn } from './land.ts';
+import { lookAt, lookPoint } from './look.ts';
+import { BODY } from './planet.ts';
+import { SALTS } from './salts.ts';
+
+/** A cell's side at its widest, m; a block's, a tile's, a patch's in cells: 1.4 km, 360 m and 90 m. */
+export const CELL = 5.6;
+export const BLOCK = 256;
+export const TILE = 64;
+export const PATCH = 16;
+/** Blocks a face's side, as the planet is big; cells; tiles and patches a block. */
+export const BLOCKS = Math.ceil(((Math.PI / 2) * BODY.radiusKm * 1000) / (CELL * BLOCK));
+export const CELLS = BLOCKS * BLOCK;
+export const TILES = (BLOCK / TILE) ** 2;
+export const PATCHES = (BLOCK / PATCH) ** 2;
+/** A cell's angle, radians. */
+export const CELL_ANGLE = Math.PI / 2 / CELLS;
+
+/** Every tree there is: each of TREE_NAMES in its shapes (trees/make.ts VARIANTS), in this order (their impostors' layers). */
+export const POOL: readonly { name: TreeName; variant: number }[] = TREE_NAMES.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
+/** Which tree of the pool a number is. */
+export const nameOf = (tree: number): TreeName => POOL[tree]!.name;
+/** How far each tree's crown reaches round its trunk, m (times its size; trees/make.ts's, test/treePlaces.test.ts). */
+export const CROWN: Record<TreeName, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8 };
+/** How wide each tree's trunk is at its foot, m (times its size): what whoever walks bumps into. */
+export const TRUNK: Record<TreeName, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22 };
+/** Two trees stand no nearer than so much of both their crowns' reach. */
+export const APART = 0.5;
+/** A tree's own size: from so much of its model's, to as much more. Where its woods thin out, less (land.ts TREE.size). */
+export const SIZES = [0.75, 0.45] as const;
+/** The widest crown there may be, m; trees that near stand within so many cells of each other at the most (test/treePlaces.test.ts). */
+export const WIDEST = Math.max(...TREE_NAMES.map((n) => CROWN[n])) * (SIZES[0] + SIZES[1]);
+export const ROUND = 2;
+/** Among the trees that are no firs (cover.ts FIRS), so many oaks, then so many beeches, the rest birches. */
+export const KINDS_BY = { oaks: 0.3, beeches: 0.775 } as const;
+/** The covers that are woods (cover.ts WOODED): whose leaves a tree's are (forest.ts leavesNow), by number. */
+export const GROVES = ['taiga', 'woods', 'savanna', 'jungle'] as const satisfies readonly Cover[];
+/** Trees stand so high over their sea, at least, m. */
+export const SHORE = 1;
+
+// ------------------------------------------------------------------------------------------------ a cell's own numbers
+
+/** A cell's number (turf.ts mix_: the same), each of its draws after it (32 bits). */
+export function cellHash(face: number, i: number, j: number): number {
+  let h = Math.imul(i + face * CELLS, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(SALTS.trees, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+export function drawOf(h: number, k: number): number {
+  let v = (h + Math.imul(k, 0x9e3779b9)) | 0;
+  v = Math.imul(v ^ (v >>> 16), 0x85ebca6b);
+  v = Math.imul(v ^ (v >>> 13), 0xc2b2ae35);
+  return (v ^ (v >>> 16)) >>> 0;
+}
+/** Its draws: 0 its place (a byte each way), its size, its shape; 1 its order; 2 its chances to stand, by its woods' pattern and by its cover; 3 its kind (two
+ * bytes), and by the equator which half's seasons it keeps. */
+const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 256, (((h0 >>> 8) & 255) + 0.5) / 256];
+const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
+const shapeOf = (h0: number) => Math.floor(((h0 >>> 24) * VARIANTS) / 256);
+/** A cell's chance to grow a tree by how thick its wood is: two to one where it thins out, at its edges, all of them within. */
+const standing = (wood: number) => wood * (2 - wood);
+/**
+ * Which tree it is (its number in TREE_NAMES), by its cover's (land.ts TREE): in the woods, as many firs as there are there (`firs`), more or fewer grove by
+ * grove (`groves`, the noise there).
+ */
+function kindOf(h3: number, cover: Cover | null, firs: number, groves: number): number {
+  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs + FIRS.grove * (0.5 - groves)));
+  if ((h3 & 255) / 256 < share) return 0;
+  const k = ((h3 >>> 8) & 255) / 256;
+  return k < KINDS_BY.oaks ? 1 : k < KINDS_BY.beeches ? 2 : 3;
+}
+
+// ------------------------------------------------------------------------------------------------ where cells lie
+
+/** How far along its face a place so many cells in is, from -1 to 1 (the cube's own plane). */
+export const alongOf = (i: number) => Math.tan((Math.PI / 4) * ((2 * i) / CELLS - 1));
+/** The way (unit, the map's frame) to a place of a face's cells, i and j whole or not. */
+export const wayOfCell = (face: number, i: number, j: number): V3 => faceWay(face, (alongOf(i) + 1) / 2, (alongOf(j) + 1) / 2);
+/** And back. */
+export function latticeOf(q: V3): [face: number, i: number, j: number] {
+  const [face, s, t] = wayFace(q);
+  const at = (s: number) => ((Math.atan(2 * s - 1) * 4) / Math.PI + 1) * (CELLS / 2);
+  return [face, at(s), at(t)];
+}
+/** How far apart two places so near are, from how many cells apart (di, dj): √(E di² + 2F di dj + G dj²) m, round so many cells in. */
+export function metricOf(i: number, j: number, radius: number): [E: number, F: number, G: number] {
+  const [a, b] = [alongOf(i), alongOf(j)];
+  const [p, q] = [1 + a * a, 1 + b * b];
+  const k = ((radius * CELL_ANGLE) ** 2 * p * q) / (p + b * b) ** 2;
+  return [k * p, -k * a * b, k * q];
+}
+
+/**
+ * A tile as its maker has it (treePlacesGlsl.ts), worked out in doubles: its middle on the cube and its face's two ways there, in the gate's land's frame;
+ * how far along its middle is (`alongOf`); its metric. A place `e` cells from its middle is, on the cube, `stepIn` off it: small numbers alone.
+ */
+export type TileFrame = { middle: V3; a: V3; b: V3; at: [number, number]; metric: [number, number, number] };
+export function tileFrame(face: number, ti: number, tj: number): TileFrame {
+  const [i, j] = [(ti + 0.5) * TILE, (tj + 0.5) * TILE];
+  const at: [number, number] = [alongOf(i), alongOf(j)];
+  const on = (a: number, b: number) => facePoint(face, (a + 1) / 2, (b + 1) / 2);
+  const [zero, one, two] = [on(0, 0), on(1, 0), on(0, 1)];
+  const less = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  return { middle: points.fromMap(on(...at)), a: points.fromMap(less(one, zero)), b: points.fromMap(less(two, zero)), at, metric: metricOf(i, j, points.radius) };
+}
+export function stepIn(f: TileFrame, ei: number, ej: number): V3 {
+  const on = (at: number, e: number) => (CELL_ANGLE * e * (1 + at * at)) / (1 - at * CELL_ANGLE * e);
+  const [u, v] = [on(f.at[0], ei), on(f.at[1], ej)];
+  return [u * f.a[0] + v * f.b[0], u * f.a[1] + v * f.b[1], u * f.a[2] + v * f.b[2]];
+}
+
+// ------------------------------------------------------------------------------------------------ the trees of a tile
+
+/**
+ * What the maker writes of a cell that holds a tree (treePlacesGlsl.ts), four whole numbers: its place in its block, its foot's height (a float's bits), its size
+ * (a byte), which it is (POOL: four bits), whose leaves it has (GROVES: two) and whether it keeps the south's seasons (one); how its ground lies (its big forms'
+ * climb along its face's two ways, `climbOf`: a byte each) and how thick the wood is there (a byte), over a 1.
+ */
+export const RAW = 4;
+/** Sizes are kept in steps of so much. */
+export const SIZE_STEP = 0.005;
+/** A climb (metres a metre) in a byte: so many steps of 1 / 64, level at 128. */
+export const CLIMB = { steps: 64, level: 128 } as const;
+const climbOf = (v: number) => Math.min(255, Math.max(0, Math.round(v * CLIMB.steps) + CLIMB.level));
+const asFloat = new Float32Array(1);
+const asBits = new Uint32Array(asFloat.buffer);
+
+/**
+ * A tile's trees by the rule, into its block's cells as its maker writes them (`raw`: BLOCK by BLOCK cells, RAW numbers each), those the gate keeps off among
+ * them (`gathered` leaves them out).
+ */
+export function treesIn(face: number, ti: number, tj: number, raw: Uint32Array = new Uint32Array(BLOCK * BLOCK * RAW)): Uint32Array {
+  const [i0, j0] = [ti * TILE, tj * TILE];
+  const [E, F, G] = metricOf(i0 + TILE / 2, j0 + TILE / 2, points.radius);
+  const W = TILE + 2 * ROUND;
+  // (Each cell of it and of those round it: its tree, if one grows there, worked out as it is asked for.)
+  const cells = new Map<number, Grown | null>();
+  const grown = (k: number, order: number) => {
+    let g = cells.get(k);
+    if (g === undefined) cells.set(k, (g = grownIn(face, i0 - ROUND + (k % W), j0 - ROUND + Math.floor(k / W), order)));
+    return g;
+  };
+  const orders = Float64Array.from({ length: W * W }, (_, k) => {
+    const [i, j] = [i0 - ROUND + (k % W), j0 - ROUND + Math.floor(k / W)];
+    return i < 0 || j < 0 || i >= CELLS || j >= CELLS ? Infinity : drawOf(cellHash(face, i, j), 1);
+  });
+  for (let b = 0; b < TILE; b++)
+    for (let a = 0; a < TILE; a++) {
+      const k = (b + ROUND) * W + a + ROUND;
+      const c = grown(k, orders[k]!);
+      if (!c) continue;
+      let first = true;
+      for (let n = 0; first && n < 25; n++) {
+        const by = k + (Math.floor(n / 5) - ROUND) * W + (n % 5) - ROUND;
+        // (Only those that come before it: never itself.)
+        if (orders[by]! >= c.order) continue;
+        const g = grown(by, orders[by]!);
+        if (!g) continue;
+        const [di, dj] = [g.i - c.i, g.j - c.j];
+        const least = APART * (c.reach + g.reach);
+        if (E * di * di + 2 * F * di * dj + G * dj * dj < least * least) first = false;
+      }
+      if (first) raw.set(c.raw, ((((j0 + b) & (BLOCK - 1)) * BLOCK) + ((i0 + a) & (BLOCK - 1))) * RAW);
+    }
+  return raw;
+}
+/** The tree that would grow in a cell, all that is near it aside: where (i, j, with its place in its cell), how far its crown reaches, m, its numbers. */
+type Grown = { i: number; j: number; order: number; reach: number; raw: Uint32Array };
+function grownIn(face: number, i: number, j: number, order: number): Grown | null {
+  const h = cellHash(face, i, j);
+  const [h0, h2, h3] = [drawOf(h, 0), drawOf(h, 2), drawOf(h, 3)];
+  const [u, v] = placeIn(h0);
+  const d = points.fromMap(wayOfCell(face, i + u, j + v));
+  const p = lookPoint(d, points.radius);
+  const wood = standing(woodIn(p));
+  if ((h2 & 65535) / 65536 >= wood) return null;
+  const { x, z } = points.chart(d);
+  const y = heightAt(x, z);
+  if (y < limits.sea + SHORE) return null;
+  const share = woodedAt(x, z, y, climates.at(x, z, y));
+  if ((h2 >>> 16) / 65536 >= share) return null;
+  const kind = kindOf(h3, TREE.cover, TREE.firs, lookAt(p, 'groves'));
+  const groves = Math.max(0, GROVES.indexOf(TREE.cover as (typeof GROVES)[number]));
+  const t = Math.min(1, Math.max(0, (points.north(x, z)[1] + 0.05) / 0.1));
+  const south = ((h3 >>> 16) & 255) / 256 >= t * t * (3 - 2 * t) ? 1 : 0;
+  const steps = Math.round((sizeOf(h0) * TREE.size) / SIZE_STEP);
+  // (How its ground lies: its big forms' slope, on the chart, along each of its face's ways.)
+  const slope = bigSlope(x, z);
+  const climb = (di: number, dj: number) => {
+    const [p, q] = [1, -1].map((k) => points.chart(points.fromMap(wayOfCell(face, i + u + k * di, j + v + k * dj)))) as [{ x: number; z: number }, { x: number; z: number }];
+    const [dx, dz] = [p.x - q.x, p.z - q.z];
+    return climbOf((slope[0] * dx + slope[1] * dz) / Math.hypot(dx, dz));
+  };
+  asFloat[0] = y;
+  const [ci, cj] = [i & (BLOCK - 1), j & (BLOCK - 1)];
+  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, steps | ((kind * VARIANTS + shapeOf(h0)) << 8) | (groves << 12) | (south << 14), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
+  return { i: i + u, j: j + v, order, reach: CROWN[TREE_NAMES[kind]!] * steps * SIZE_STEP, raw };
+}
+
+// ------------------------------------------------------------------------------------------------ a block's trees, kept
+
+/**
+ * A block's trees as they are kept and handed to the graphics card, WORDS numbers each: its place in its block (16 bits each way: a cell and a 256th of it);
+ * its foot's height between the block's lowest and its highest (16 bits), its size (in SIZE_STEPs: 8), which it is (POOL: 4), whose leaves it has (GROVES:
+ * 2), whether it keeps the south's seasons (1); how its ground lies (`lieOn`: 16), how thick its wood is (8; the rest free). Its turn and how light it is come from its place (`turnOf`). In order: tile by tile, in each its patches, row by row: `ends` is where each patch's trees begin, and the last's end; `tiles`
+ * each tile's lowest and highest foot, m.
+ */
+export type Trees = { words: Uint32Array; ends: Uint32Array; low: number; range: number; tiles: Float32Array };
+export const WORDS = 3;
+const scratch = new Uint32Array(BLOCK * BLOCK);
+/** Where a patch begins in its block, in cells (patches in their order). */
+export function patchCorner(p: number): [number, number] {
+  const [n, m] = [BLOCK / TILE, TILE / PATCH];
+  const [t, q] = [Math.floor(p / (m * m)), p % (m * m)];
+  return [(t % n) * TILE + (q % m) * PATCH, Math.floor(t / n) * TILE + Math.floor(q / m) * PATCH];
+}
+/** A block's trees from what its maker wrote (`raw`); `stands`: none where this says no (the gate's clearing), from a tree's numbers there. */
+export function gathered(raw: Uint32Array, stands: ((at: number, tree: number, size: number) => boolean) | null = null): Trees {
+  const floats = new Float32Array(raw.buffer, raw.byteOffset, raw.length);
+  const ends = new Uint32Array(PATCHES + 1);
+  const tiles = new Float32Array(TILES * 2);
+  let [n, low, high] = [0, Infinity, -Infinity];
+  for (let p = 0; p < PATCHES; p++) {
+    const [ci, cj] = patchCorner(p);
+    const t = Math.floor(p / (PATCHES / TILES));
+    if (p % (PATCHES / TILES) === 0) tiles.set([Infinity, -Infinity], 2 * t);
+    for (let j = cj; j < cj + PATCH; j++)
+      for (let k = (j * BLOCK + ci) * RAW, to = k + PATCH * RAW; k < to; k += RAW) {
+        if (!raw[k + 3]) continue;
+        if (stands && !stands(raw[k]!, (raw[k + 2]! >>> 8) & 15, (raw[k + 2]! & 255) * SIZE_STEP)) continue;
+        const y = floats[k + 1]!;
+        if (y < tiles[2 * t]!) tiles[2 * t] = y;
+        if (y > tiles[2 * t + 1]!) tiles[2 * t + 1] = y;
+        scratch[n++] = k;
+      }
+    ends[p + 1] = n;
+  }
+  for (let t = 0; t < TILES; t++) [low, high] = [Math.min(low, tiles[2 * t]!), Math.max(high, tiles[2 * t + 1]!)];
+  if (!n) [low, high] = [0, 0];
+  const range = Math.max(0.01, high - low);
+  const words = new Uint32Array(WORDS * n);
+  for (let i = 0; i < n; i++) {
+    const k = scratch[i]!;
+    words[WORDS * i] = raw[k]!;
+    words[WORDS * i + 2] = raw[k + 3]! >>> 8;
+    words[WORDS * i + 1] = (Math.round(((floats[k + 1]! - low) / range) * 65535) | ((raw[k + 2]! & 255) << 16) | ((raw[k + 2]! >>> 8) << 24)) >>> 0;
+  }
+  return { words, ends, low, range, tiles };
+}
+
+/**
+ * Where a block lies on the chart as it is now: x and z as squares of how far across it a place is (s, t from -1 to 1): 1, s, t, s², st, t². The planet bends so
+ * little over it that this is exact to a tenth of a millimetre: a block's trees are kept once, whatever the chart does.
+ */
+export function chartFit(face: number, bi: number, bj: number, out: Float32Array = new Float32Array(12)): Float32Array {
+  const at = (s: number, t: number) => points.chart(points.fromMap(wayOfCell(face, (bi + (s + 1) / 2) * BLOCK, (bj + (t + 1) / 2) * BLOCK)));
+  const [c, w, e, n, s] = [at(0, 0), at(-1, 0), at(1, 0), at(0, -1), at(0, 1)];
+  const [a, b, d, f] = [at(-1, -1), at(1, -1), at(-1, 1), at(1, 1)];
+  for (const [k, of] of (['x', 'z'] as const).entries()) {
+    out[k] = c[of];
+    out[2 + k] = (e[of] - w[of]) / 2;
+    out[4 + k] = (s[of] - n[of]) / 2;
+    out[6 + k] = (e[of] + w[of]) / 2 - c[of];
+    out[8 + k] = (f[of] - b[of] - d[of] + a[of]) / 4;
+    out[10 + k] = (s[of] + n[of]) / 2 - c[of];
+  }
+  return out;
+}
+/** A place of a block on the chart (s, t from -1 to 1). */
+export function onChart(fit: Float32Array, s: number, t: number, out: { x: number; z: number } = { x: 0, z: 0 }): { x: number; z: number } {
+  out.x = fit[0]! + fit[2]! * s + fit[4]! * t + fit[6]! * s * s + fit[8]! * s * t + fit[10]! * t * t;
+  out.z = fit[1]! + fit[3]! * s + fit[5]! * t + fit[7]! * s * s + fit[9]! * s * t + fit[11]! * t * t;
+  return out;
+}
+/** How far across its block a tree is, from its first number. */
+export const acrossOf = (word: number): [number, number] => [((word & 65535) + 0.5) / 32768 - 1, ((word >>> 16) + 0.5) / 32768 - 1];
+/** Its turn, radians, and how light it is, from its first number (GLSL: TREE_OF_GLSL). */
+export function turnOf(word: number): [turn: number, light: number] {
+  const h = drawOf(word, 1);
+  return [((h & 1023) / 1024) * 2 * Math.PI, 0.82 + (0.34 * ((h >>> 10) & 1023)) / 1023];
+}
+/** A kept tree's foot (over the gate's ground, m), its size, which it is, from its second number. */
+export const footOf = (t: Trees, word: number) => t.low + (t.range * (word & 65535)) / 65535;
+export const bigOf = (word: number) => ((word >>> 16) & 255) * SIZE_STEP;
+export const treeOf = (word: number) => (word >>> 24) & 15;
+/** Whose leaves it has and in which half of the planet (GROVES' number, and 4 more in the south); for a fir, which keeps its own all year, EVERGREEN. */
+export const EVERGREEN = 2 * GROVES.length;
+export const leavesOf = (word: number) => (treeOf(word) < VARIANTS ? EVERGREEN : (word >>> 28) & 7);
+
+/**
+ * How a tree's ground lies on the chart, from its third number and where its block is (`chartFit`): what its big forms climb a metre along x and z (GLSL:
+ * TREE_OF_GLSL treeGround).
+ */
+export function lieOn(fit: Float32Array, word: number): [number, number] {
+  const [a, b] = [((word & 255) - CLIMB.level) / CLIMB.steps, (((word >>> 8) & 255) - CLIMB.level) / CLIMB.steps];
+  const [s, t] = [Math.hypot(fit[2]!, fit[3]!), Math.hypot(fit[4]!, fit[5]!)];
+  const [sx, sz, tx, tz] = [fit[2]! / s, fit[3]! / s, fit[4]! / t, fit[5]! / t];
+  const k = 1 / (sx * tz - sz * tx);
+  return [(a * tz - b * sz) * k, (b * sx - a * tx) * k];
+}
+
+/** Whether the gate keeps a tree off (its ring, its DHD, where the kawoosh comes out and 2 m more): the way to it (the gate's land's frame), which it is, its size. */
+export function gateClear(d: V3, tree: number, size: number): boolean {
+  if (d[1] <= 0) return true;
+  return clearOfGate(d[0] * points.radius, d[2] * points.radius, CROWN[nameOf(tree)] * size);
+}

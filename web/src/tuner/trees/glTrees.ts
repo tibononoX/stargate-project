@@ -71,7 +71,7 @@ vec3 paint(vec3 col, vec3 n, float foliage, float ao) {
 }`;
 
 /** The impostor's grid of ways: a way over the ground folded flat onto a square, -1 to 1 (a hemi-octahedron), and back; a picture's own frame. */
-const OCTAHEDRON = `
+export const OCTAHEDRON = `
 vec2 octOf(vec3 d) { d.y = max(d.y, 0.0); d /= abs(d.x) + abs(d.y) + abs(d.z); return vec2(d.x + d.z, d.x - d.z); }
 vec3 wayOf(vec2 uv) { float x = 0.5 * (uv.x + uv.y), z = 0.5 * (uv.x - uv.y); return normalize(vec3(x, 1.0 - abs(x) - abs(z), z)); }
 void frameOf(vec3 d, out vec3 right, out vec3 up) {

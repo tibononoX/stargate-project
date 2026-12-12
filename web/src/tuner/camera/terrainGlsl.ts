@@ -39,13 +39,11 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-export const MAKER_FS = `#version 300 es
-precision highp float;
-precision highp int;
-precision highp usampler2DArray;
-precision highp usampler2D;
-precision highp sampler2DArray;
-precision highp samplerCube;
+/**
+ * The land over the gate's ground at a place near a middle (`landAt`), as land.ts heightAt has it: what the patches' heights are made of (MAKER_FS) and where the
+ * woods' trees stand (treePlacesGlsl.ts), once a shader; its precisions before it, its uniforms' values glSky360.ts setLand's and its user's.
+ */
+export const LAND_AT_GLSL = `
 ${TURF_GLSL}
 ${LAND_GLSL}
 // The map (globeMap.ts) and its finer levels' tiles (lod.ts), the way from the gate's land's frame to its.
@@ -53,26 +51,15 @@ uniform samplerCube u_map;
 uniform sampler2DArray u_tiles;
 uniform usampler2DArray u_where;
 uniform mat3 u_toMap;
-// The patch (terrain.ts PatchFrame): its middle on the cube and a quad's steps along and across, in the gate's land's frame; its square in the atlas.
+// The middle it works from, on the cube, in the gate's land's frame: a patch's (terrain.ts PatchFrame), a tile of the woods' (treePlaces.ts tileFrame).
 uniform vec3 u_middle;
-uniform vec3 u_along;
-uniform vec3 u_across;
-uniform ivec2 u_origin;
-// Its depth; its spacing and its parent's (m, what its noises are faded by), the map's levels they read.
-uniform ivec4 u_depth;
-uniform vec2 u_spacing;
 // The gate's finest bumps' height there (land.ts FINE_AT_GATE).
 uniform float u_fine;
-// Where the map's finest level reads the land at nine of the patch's points, exactly (terrain.ts exactRead): whether it does (1), its face and the
+// Where the map's finest level reads the land at nine places round it, exactly (terrain.ts exactRead): whether it does (1), its face and the
 // whole cell of its middle's, and each one's cells from it; else (0) each point's own way, read aside.
 uniform int u_exact;
-// 0: its heights; 1: its heights at twice its resolution, a border of one round; 2: its slopes from them (terrain.ts patchSlopes), packed in two
-// half floats (any card renders to whole numbers; not all to floats).
-uniform int u_pass;
-uniform usampler2D u_fineHeights;
 uniform ivec3 u_base;
 uniform vec2 u_local[9];
-layout(location = 0) out uvec4 o;
 // The map's numbers the way q (in its frame, read aside already) at a level (lod.ts Lod.at with that level whole): the tile, between its cells, read
 // exactly (as the processor does, not by the card's filtering); the coarser where it has none (never, once the patch is made: glTerrain.ts).
 vec4 mapOf(vec3 q, int level) {
@@ -194,7 +181,28 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)
   if (gatePx > 0.0) h *= smoothstep(${f(GATE_ON[0])} * gatePx, ${f(GATE_ON[1])} * gatePx, gate);
   return max(h, u_land.x);
-}
+}`;
+
+export const MAKER_FS = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp usampler2DArray;
+precision highp usampler2D;
+precision highp sampler2DArray;
+precision highp samplerCube;
+${LAND_AT_GLSL}
+// The patch (terrain.ts PatchFrame, its middle u_middle): a quad's steps along and across, in the gate's land's frame; its square in the atlas.
+uniform vec3 u_along;
+uniform vec3 u_across;
+uniform ivec2 u_origin;
+// Its depth; its spacing and its parent's (m, what its noises are faded by), the map's levels they read.
+uniform ivec4 u_depth;
+uniform vec2 u_spacing;
+// 0: its heights; 1: its heights at twice its resolution, a border of one round; 2: its slopes from them (terrain.ts patchSlopes), packed in two
+// half floats (any card renders to whole numbers; not all to floats).
+uniform int u_pass;
+uniform usampler2D u_fineHeights;
+layout(location = 0) out uvec4 o;
 vec3 stepOf(vec2 ab) { return (ab.x - ${f(GRID / 2)}) * u_along + (ab.y - ${f(GRID / 2)}) * u_across; }
 // The sine and cosine of the angle between the ways to two of the patch's points, from their steps (terrain.ts sineBetween).
 vec2 between(vec3 x, vec3 y) {

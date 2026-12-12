@@ -135,8 +135,11 @@ float shadowAt(sampler2DShadow map, vec3 q, float texel, float bias) {
   for (int i = 0; i < 4; i++) sum += 0.25 * textureLod(map, vec3(q.xy + (vec2(float(i & 1), float(i >> 1)) - 0.5) * texel, q.z - bias), 0.0);
   return sum;
 }
+// How much of the sun's maps' word there is where openAt was last asked: 1 within them, 0 past them.
+float mapped_ = 0.0;
 float openAt(vec3 at, vec3 n) {
   float open_ = 1.0;
+  mapped_ = 0.0;
   if (u_shaded < 0.5) return open_;
   vec3 q = (u_sunsee * vec4(at + n * 0.03, 1.0)).xyz * 0.5 + 0.5;
   float in1 = smoothstep(0.0, 0.06, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y))) * step(q.z, 1.0);
@@ -144,7 +147,9 @@ float openAt(vec3 at, vec3 n) {
     vec3 q2 = (u_sunsee2 * vec4(at + n * 0.15, 1.0)).xyz * 0.5 + 0.5;
     float in2 = smoothstep(0.0, 0.08, min(min(q2.x, q2.y), min(1.0 - q2.x, 1.0 - q2.y))) * step(q2.z, 1.0);
     if (in2 > 0.0) open_ = mix(1.0, shadowAt(u_sunMap2, q2, 1.0 / ${FAR_SHADOWS}.0, 0.0012), in2);
+    mapped_ = in2;
   }
+  mapped_ = max(mapped_, in1);
   if (in1 > 0.0) open_ = mix(open_, shadowAt(u_sunMap, q, 1.0 / ${SHADOWS}.0, 0.00012), in1);
   vec3 q3 = (u_sunsee3 * vec4(at + n * 0.02, 1.0)).xyz * 0.5 + 0.5;
   if (all(greaterThan(q3, vec3(0.01))) && all(lessThan(q3, vec3(0.99)))) open_ = min(open_, shadowAt(u_sunMap3, q3, 1.0 / ${OWN_SHADOWS}.0, 0.0003));

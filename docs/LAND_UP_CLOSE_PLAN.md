@@ -19,7 +19,7 @@ and a half times their share: the cut proposed in phase 3's "Done" waits for the
 the land is slower than 60 a second: where its time goes, the relief made once, and what is left, part 07; each land pixel shaded once, planned
 in part 08 and built (its phases 1 to 3, part 09): from 10 km up at 1920 by 1080 the land 23 ms a frame, 9.6 so, on by default. Before phase 6, the owner asked for one ground at every distance
 (its colour, light, detail, trees and things): planned in part 10, 2026-12-11; its phase 1 (one colour and one light at every distance) built that evening, its phase 2 (the ground's textures painted in code) the next night; its phases come before phase 6. The grass, reworked whole between them
-(2026-12-12): part 11.
+(2026-12-12): part 11. Its phases 3 and 4, the trees (one place each, drawn to 10 km): part 12, the same day. Phase 5 (rocks, bushes and flowers alike) is next.
 
 | Part | What it holds | Lines |
 |---|---|---|
@@ -32,5 +32,6 @@ in part 08 and built (its phases 1 to 3, part 09): from 10 km up at 1920 by 1080
 | [07-the-cost-from-high-up.md](land-up-close-plan/07-the-cost-from-high-up.md) | The land's cost from 10 km up: where its 20 ms go, the profile, the relief made once, what is left for 60 a second | 53 |
 | [08-each-pixel-once.md](land-up-close-plan/08-each-pixel-once.md) | Each land pixel shaded once from 3 km up: one sample a pixel, then once a pixel; the edges, px, precision, fallbacks, the setting; phases 0 to 4; the owner's decisions E1 to E9 | 189 |
 | [09-each-pixel-once-built.md](land-up-close-plan/09-each-pixel-once-built.md) | Part 08's phases 1 to 3 built: what it is, measured, what went wrong on the way; the first load cut (the relief compiled once), a loading bar; no clouds in 3D for now; what is not done | 74 |
-| [10-one-ground-at-every-distance.md](land-up-close-plan/10-one-ground-at-every-distance.md) | One ground at every distance, before phase 6 (the owner's request): what is wrong (two colours, two lights, little detail, trees placed twice and gone at 2.1 km, things only near); rules R1 to R6; phases 1 to 5, 1 and 2 built (one colour, one light; painted textures: their Done); the owner's decisions G1 to G4 | 168 |
+| [10-one-ground-at-every-distance.md](land-up-close-plan/10-one-ground-at-every-distance.md) | One ground at every distance, before phase 6 (the owner's request): what is wrong (two colours, two lights, little detail, trees placed twice and gone at 2.1 km, things only near); rules R1 to R6; phases 1 to 5, 1 to 4 built (one colour, one light; painted textures: their Done; the trees: part 12); the owner's decisions G1 to G4 | 169 |
 | [11-the-grass.md](land-up-close-plan/11-the-grass.md) | The grass (2026-12-12): its ground's colour, blades to 32 m then painted cards to 1 km, as much of it at every distance, its borders the ground's; measured; what it fixed in part 10's phase 2; what was seen on the way | 53 |
+| [12-the-trees.md](land-up-close-plan/12-the-trees.md) | The trees (2026-12-12; part 10's phases 3 and 4): one place each by one rule on the planet's lattice, which kind by how cold it is; each drawn by its size on the screen, to 10 km, standing on the land as it is drawn there; what hills hide left out; the woods past them in their own colour, season and shade; measured; what is not done | 87 |

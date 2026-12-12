@@ -1,11 +1,11 @@
-// What stands and lies on the trial's land (land.ts), made by code: firs with drooping boughs, leafy crowns, bushes, ferns, flowers, mushrooms, stones, logs, as the
-// game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round. A metre big each (trees: a metre tall). `thingMesh`: near; `farMesh`: the trees and rocks further off. Pure.
+// What lies and grows on the trial's land among its trees (land.ts; the trees are ../trees/'s: forest.ts), made by code: bushes, ferns, flowers, mushrooms, stones,
+// logs, as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round. A metre big each. `thingMesh`: near; `farMesh`: bushes and rocks further off. Pure.
 import { seededRandom } from '@stargate/shared';
 
-export const KINDS = ['fir', 'fir2', 'tree', 'tree2', 'bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom'] as const;
+export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Seen from afar: the rest is drawn only near. */
-export const TALL: readonly Kind[] = ['fir', 'fir2', 'tree', 'tree2', 'bush', 'rock', 'rock2'];
+export const TALL: readonly Kind[] = ['bush', 'rock', 'rock2'];
 
 type V3 = readonly [number, number, number];
 /** The world's colours a thing takes (u_tints), by number; under them, how light. */
@@ -76,40 +76,6 @@ function stick(f: Faces, a: V3, b: V3, r0: number, r1: number, sides: number, co
   }
 }
 
-/** A fir: rounds of boughs, each a ridge that droops to its tip, fringed; narrow or broad. */
-function fir(f: Faces, random: () => number, broad: number) {
-  stick(f, [0, -0.04, 0], [0, 0.5, 0], 0.021, 0.011, 6, paint(BARK));
-  const ROUNDS = 15;
-  for (let k = 0; k < ROUNDS; k++) {
-    const t = k / (ROUNDS - 1);
-    const y = 0.1 + 0.85 * t ** 0.95;
-    const long = broad * (0.2 * (1 - t) ** 0.9 + 0.02);
-    const boughs = Math.round(7 - 3 * t);
-    const turned = k * 2.4;
-    for (let i = 0; i < boughs; i++) {
-      const a = turned + ((i + 0.35 * (random() - 0.5)) / boughs) * 2 * Math.PI;
-      const l = long * (0.82 + 0.34 * random());
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      const at = (out: number, aside: number, up: number): V3 => [c * out - s * aside, y + up, s * out + c * aside];
-      const wide = l * 0.36;
-      const [root, ridge, tip] = [at(0, 0, 0.055), at(l * 0.55, 0, 0.004), at(l, 0, -0.36 * l)];
-      // (Lit as the whole tree's side is, a little as the bough itself.)
-      const round = (p: V3) => unit([p[0] * 1.2 + 0.02 * c, 0.1 * long + 0.015, p[2] * 1.2 + 0.02 * s]);
-      const dark = paint(k % 2 ? LEAF : LEAF2, 0.86 + 0.24 * random());
-      for (const side of [-1, 1]) {
-        const edge = at(l * 0.6, side * wide, -0.2 * l - 0.008);
-        const back = at(l * 0.2, side * wide * 0.75, -0.04 * l);
-        f.face(root, back, ridge, dark, [0, y - 1, 0], round);
-        f.face(back, edge, ridge, dark, [0, y - 1, 0], round);
-        f.face(ridge, edge, tip, dark, [0, y - 1, 0], round);
-        // (Its fringe: fingers of needles off its edge, hanging.)
-        for (const [a0, a1, from, to, out, aside, down] of [[back, edge, 0, 0.55, 0.42, 1.25, 0.3], [back, edge, 0.5, 1, 0.68, 1.35, 0.42], [edge, tip, 0, 0.5, 0.88, 0.98, 0.46], [edge, tip, 0.45, 0.95, 1.04, 0.5, 0.5]] as const) f.face(mid(a0, a1, from), mid(a0, a1, to), at(l * out, side * wide * aside, -down * l), paint(dark[0], dark[1] * 0.92), [0, y - 1, 0], round);
-      }
-    }
-  }
-  for (let i = 0; i < 4; i++) f.face([Math.cos(i * 1.571) * 0.014, 0.9, Math.sin(i * 1.571) * 0.014], [Math.cos(i * 1.571 + 1.571) * 0.014, 0.9, Math.sin(i * 1.571 + 1.571) * 0.014], [0, 1.02, 0], paint(LEAF), [0, 0.9, 0]);
-}
-
 /** Heaps of leaves, lit as one, leaves sticking out all over their edges. */
 function leafy(f: Faces, lobes: readonly (readonly [number, number, number, number])[], middle: V3, leaf: number, each: number, random: () => number, fine = true) {
   for (const [x, y, z, r] of lobes) {
@@ -133,8 +99,6 @@ function leafy(f: Faces, lobes: readonly (readonly [number, number, number, numb
     }
   }
 }
-const OAK = [[0.02, 0.8, 0.01, 0.17], [0.2, 0.63, 0.07, 0.16], [-0.19, 0.66, 0.04, 0.17], [0.03, 0.6, -0.21, 0.16], [-0.05, 0.56, 0.2, 0.15], [0.12, 0.78, -0.1, 0.13], [-0.12, 0.8, 0.1, 0.12], [0.15, 0.52, -0.1, 0.11], [0, 0.66, 0, 0.2], [-0.2, 0.52, -0.1, 0.11]] as const;
-const TALLER = [[0.01, 0.87, 0, 0.1], [0.09, 0.71, 0.05, 0.12], [-0.09, 0.75, -0.02, 0.12], [0.03, 0.56, -0.1, 0.13], [-0.06, 0.53, 0.1, 0.13], [0.11, 0.46, 0.05, 0.1], [0, 0.66, 0, 0.14], [-0.1, 0.42, -0.06, 0.09]] as const;
 const BUSH = [[0, 0.3, 0, 0.42], [0.42, 0.2, 0.1, 0.3], [-0.34, 0.22, 0.2, 0.32], [0.06, 0.2, -0.36, 0.28]] as const;
 const stony = (up: number): V3 => (up > 0.72 ? paint(MOSS) : paint(ROCK));
 
@@ -152,18 +116,12 @@ function flower(f: Faces, color: V3, petals: number, size: number, random: () =>
   }
 }
 
+/** Each kind's own draws begin here (four kinds of trees came before them, gone since): their shapes as they were. */
+const OWN = 4;
 export function thingMesh(kind: Kind): Float32Array {
   const f = new Faces();
-  const random = seededRandom(77, KINDS.indexOf(kind));
-  if (kind === 'fir' || kind === 'fir2') fir(f, random, kind === 'fir' ? 1.05 : 0.8);
-  else if (kind === 'tree') {
-    stick(f, [0, -0.04, 0], [0, 0.6, 0], 0.032, 0.017, 7, paint(BARK));
-    for (const [x, y, z] of OAK.slice(1, 5)) stick(f, [0, 0.36, 0], [x * 0.8, y, z * 0.8], 0.014, 0.006, 4, paint(BARK));
-    leafy(f, OAK, [0, 0.6, 0], 0.04, 44, random);
-  } else if (kind === 'tree2') {
-    stick(f, [0, -0.04, 0], [0.01, 0.62, 0], 0.02, 0.011, 6, paint(BARK, 1.5));
-    leafy(f, TALLER, [0, 0.6, 0], 0.034, 40, random);
-  } else if (kind === 'bush') leafy(f, BUSH, [0, 0.05, 0], 0.1, 34, random);
+  const random = seededRandom(77, OWN + KINDS.indexOf(kind));
+  if (kind === 'bush') leafy(f, BUSH, [0, 0.05, 0], 0.1, 34, random);
   else if (kind === 'rock') ball(f, [0, 0.12, 0], [0.62, 0.42, 0.5], stony, 0.42, random);
   else if (kind === 'rock2') {
     ball(f, [0, 0.2, 0], [0.4, 0.5, 0.36], stony, 0.5, random);
@@ -219,23 +177,8 @@ export function thingMesh(kind: Kind): Float32Array {
 /** The same from some way off: their outline, in as few faces as that takes. */
 export function farMesh(kind: Kind): Float32Array {
   const f = new Faces();
-  const random = seededRandom(78, KINDS.indexOf(kind));
-  if (kind === 'fir' || kind === 'fir2') {
-    const broad = kind === 'fir' ? 1.05 : 0.8;
-    stick(f, [0, -0.04, 0], [0, 0.2, 0], 0.021, 0.018, 3, paint(BARK));
-    for (let k = 0; k < 5; k++) {
-      const [y, r] = [0.07 + 0.165 * k, broad * (0.2 * (1 - k / 5.4) ** 0.9 + 0.01)];
-      const at = (i: number): V3 => {
-        const a = (i / 14) * 2 * Math.PI + k;
-        const out = r * (i % 2 ? 1.12 : 0.62);
-        return [Math.cos(a) * out, y - (i % 2 ? 0.02 : -0.02), Math.sin(a) * out];
-      };
-      for (let i = 0; i < 14; i++) f.face(at(i), at((i + 1) % 14), [0, y + 0.29 - 0.018 * k, 0], paint(k % 2 ? LEAF : LEAF2, 0.97), [0, y, 0], (p) => unit([p[0], 0.07, p[2]]));
-    }
-  } else if (kind === 'tree' || kind === 'tree2') {
-    stick(f, [0, -0.04, 0], [0, 0.6, 0], kind === 'tree' ? 0.03 : 0.018, 0.014, 3, paint(BARK));
-    leafy(f, kind === 'tree' ? OAK.slice(0, 6) : TALLER.slice(0, 5), [0, 0.6, 0], 0.06, 8, random, false);
-  } else if (kind === 'bush') leafy(f, BUSH.slice(0, 3), [0, 0.05, 0], 0.16, 5, random, false);
+  const random = seededRandom(78, OWN + KINDS.indexOf(kind));
+  if (kind === 'bush') leafy(f, BUSH.slice(0, 3), [0, 0.05, 0], 0.16, 5, random, false);
   else ball(f, kind === 'rock' ? [0, 0.12, 0] : [0, 0.2, 0], kind === 'rock' ? [0.62, 0.42, 0.5] : [0.4, 0.5, 0.36], stony, 0.4, random, false);
   return new Float32Array(f.out);
 }

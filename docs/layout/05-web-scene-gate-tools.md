@@ -163,6 +163,7 @@ web/ (continued)
                       GROUND_GLSL their reading, in hexagons each its own part of them, never repeated; glTrial.ts GROUND_LAY their laying; test/groundPaint.test.ts);
                       the grass (part 11): turf.ts (blades to 32 m; TUFT_VS a tuft's numbers worked out once into a buffer, near and far), grassCards.ts (past them, painted
                       tufts on cards in rings to 1 km, texture unit 22; test/grassCards.test.ts), land.ts coversAt and packCovers (what grows, its borders), bigSlope
+                      the trees (part 12): treePlaces.ts ⇔ treePlacesGlsl.ts (where each stands: the rule, and the same on the card), glWoods.ts (those round the eye; compareTrees), skyline.ts (what hills hide), drawnLand.ts (the land as it is drawn, for what stands on it far off; unit 28), forest.ts (each by its size on the screen; units 26, 27), canopy.ts (their light, leaves, shade, and the woods painted past them); test/ the same names
                       src/tuner/ground/ (the ground's textures as painted and as laid, web/ground.html, /tools/ground on the hub: GroundViewer.tsx, groundMain.tsx)
                       src/tuner/system/ (the star system viewer, web/system.html, /tools/system on the hub, the owner's requests, 2026-12-09; docs/PLANET_VIEWER_PLAN.md):
                       a seed's star system alone, the game's StarMap filling the page, the gate's world's card opening it in the 3D planet viewer (StarMap `onCard`);
@@ -180,12 +181,11 @@ web/ (continued)
                       keyboard, the characters, each by its own renderer; orbit.ts (the eye going round a model; ?eye= a view of one's own), gateBack.ts + backCarving.ts (the gate's
                       edge and back, which only it shows: two chevrons one behind the other, the back one dark, pairs of shoulder blocks, a collar of plates between, as wide as between their rails; a slanted panel of bars for the symbols; of the front's stone),
                       the forest's trees (src/tuner/trees/, the owner's request, 2026-12-10: the spruce, oak, beech and birch they chose, in the Witness's
-                      painterly way, each in three shapes (the one chosen and two variants, make.ts `VARIANTS`, the owner's request, 2026-12-10): make.ts each from its seed, its wood one smooth surface simplified, its crown clumps of leaf cards; grown in treeWorker.ts;
+                      painterly way, each in three shapes (the one chosen and two variants, make.ts `VARIANTS`, the owner's request, 2026-12-10): make.ts each from its seed, its wood one smooth surface simplified, its crown clumps of leaf cards; grown in treeWorker.ts, four at once;
                       glTrees.ts its shaders, the bark painted in 3D along the wood; each tree at three levels: in full, its middle level (coarser wood,
                       every limb holding leaves kept, three leaf cards in seven, bigger), and an octahedral impostor baked on the graphics card from the full tree (docs/RENDER_TRICKS.md
                       section 9), lit live, the levels fading into each other by a dither (`levelsAt`); the viewer's "Drawn" shows each, the three side by
-                      side, or by distance; Play in 3D's forest, camera/forest.ts: they stand for its firs and leafy trees, thinned for their broad crowns
-                      (`plantedOf`, no crown over the gate or in front of it: land.ts `inKawoosh`, the kawoosh's room and 2 m more, `KAWOOSH_MARGIN`), in its light and shadow maps, the far woods' trees impostors too),
+                      side, or by distance; Play in 3D's forest, camera/forest.ts, is made of them),
                       Textures.tsx (the texture tool, /tools/textures, its changes kept in the browser; "Copy changes" pasted by the owner become texture.ts's), WorldLight.tsx (a real world's light on the gate)
                       lib/keyboard/ + features/KeyboardFace.tsx (the SGC's keyboard, the owner's request, 2026-12-07; docs/DHD_PLAN.md): layout.ts
                       (`boardOf`: the symbols from Q in the ring's order, as on the owner's; Enter is the red button, the last

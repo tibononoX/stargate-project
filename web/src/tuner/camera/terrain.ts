@@ -122,9 +122,12 @@ export const EXACT_FROM = 13;
 export type ExactRead = { face: number; base: [number, number]; local: Float32Array };
 export function exactRead(n: Node, radiusKm: number): ExactRead | null {
   if (n.depth < EXACT_FROM) return null;
+  return exactOf(EXACT_AT.flatMap((b) => EXACT_AT.map((a) => faceWay(n.face, ...gridAt(n, a, b)))), radiusKm);
+}
+/** The same for any nine ways (the map's frame), three rows of three, so near one another (a tile of the woods': treePlaces.ts). */
+export function exactOf(ways: readonly V3[], radiusKm: number): ExactRead | null {
   const size = levelSize(LEVELS);
-  const at: [number, number, number][] = [];
-  for (const b of EXACT_AT) for (const a of EXACT_AT) at.push(mapCellOf(faceWay(n.face, ...gridAt(n, a, b)), radiusKm));
+  const at = ways.map((q) => mapCellOf(q, radiusKm));
   const face = at[4]![0];
   if (at.some(([f, x, y]) => f !== face || x < 1 || y < 1 || x > size - 2 || y > size - 2)) return null;
   const base: [number, number] = [Math.floor(at[4]![1]), Math.floor(at[4]![2])];

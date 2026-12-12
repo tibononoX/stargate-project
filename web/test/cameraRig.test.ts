@@ -4,7 +4,7 @@ import { padAsks } from '../src/tuner/camera/hand.ts';
 import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
 import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees, spanFor } from '../src/tuner/camera/far.ts';
 import { lightOf, shadedBy } from '../src/tuner/camera/light.ts';
-import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf } from '../src/tuner/camera/detail.ts';
+import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, PRESETS } from '../src/tuner/camera/detail.ts';
 import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
 import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
@@ -31,16 +31,13 @@ describe('how far the land is detailed', () => {
       // (The eye some metres behind whom it follows: room for it.)
       expect(n.ground[1], String(near)).toBeLessThanOrEqual(n.sure - 6);
       expect(n.ground[0]).toBeLessThan(n.ground[1]);
-      expect(n.trees[0]).toBeLessThan(n.sure);
-      expect(n.trees[1]).toBeGreaterThan(n.trees[0]);
       // (Its far mesh left out within 80 m of its middle, made again 45 m on.)
       expect(n.hidden + 80).toBeLessThanOrEqual(n.sure);
       expect(n.under).toBeGreaterThanOrEqual(near + PIECE / Math.SQRT2 + 45);
       expect(n.fine).toBeGreaterThan(n.under);
     }
-    // As it was at 270 m: its ground from 130 to 235 m, its far trees from 225 to 262 m.
+    // As it was at 270 m: its ground from 130 to 235 m.
     expect(nearOf(270).ground.map(Math.round)).toEqual([130, 235]);
-    expect(nearOf(270).trees).toEqual([225, 262]);
     expect(heldTo({ x: 0, z: 0 }, 400).length).toBeGreaterThan(heldTo({ x: 0, z: 0 }).length);
   });
   it("keeps its finer levels' reach within what their slots hold and its first view waits for", () => {
@@ -48,6 +45,11 @@ describe('how far the land is detailed', () => {
     expect(lo).toBeGreaterThanOrEqual(0.3);
     expect(hi).toBeLessThanOrEqual(2.5);
     expect(DETAIL_RANGES.grass[0]).toBeGreaterThan(26 - 1);
+    // (Its trees: farther the better its quality, High's own the code's; there a tree 12 m high is a pixel or two, flying, 1,080 of them down the window.)
+    const far = Object.values(PRESETS).map((p) => p.trees);
+    expect(far).toEqual([...far].sort((a, b) => a - b));
+    for (const km of far) expect(km >= DETAIL_RANGES.trees[0] && km <= DETAIL_RANGES.trees[1]).toBe(true);
+    expect((12 / (PRESETS.High.trees * 1000)) * (540 / Math.tan(Math.PI / 6))).toBeCloseTo(1.1, 1);
     expect(Object.keys(DETAIL_DEFAULTS).sort()).toEqual(Object.keys(DETAIL_RANGES).sort());
   });
 });

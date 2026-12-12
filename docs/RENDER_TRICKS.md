@@ -175,7 +175,7 @@ crown's ambient occlusion in the colour's spare channel.
 
 **Where it goes:** the forest's levels become: full tree (near, a few dozen), a lighter tree of fewer bigger leaf
 cards (middle, up to ~60 m), the octahedral impostor (from there out to where `far.ts`'s far woods take over, or
-replacing them). The work: a bake pass (each frame a small camera on the octahedron's direction, the tree drawn by
+replacing them). (Built: to some 400 m, then one picture of it a tree, a point of the card's, to 10 km: docs/land-up-close-plan/12-the-trees.md.) The work: a bake pass (each frame a small camera on the octahedron's direction, the tree drawn by
 glTrees.ts's shader into colour and normal-depth targets), an impostor shader (the octahedral lookup, the three
 frames' blend, the shared lighting), instanced quads tile by tile with the existing culling.
 

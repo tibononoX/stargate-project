@@ -61,7 +61,7 @@ Part of [the land up close plan](../LAND_UP_CLOSE_PLAN.md), after [04-the-phases
    hollows, gullies and couloirs only); by season, gathering and going by the heat it gets (CLAUDE.md's rule); snow cover fed back into `coverAt`;
    scree's look and its rocks placed by cliff and gully, the biggest at a cone's foot; avalanche paths from 30 to 45° slopes holding snow above the
    trees, below cornices and couloirs, each a stripe of shrubs and grass through the forest to a fan of debris (avalanche.ts ⇔ its GLSL, salt 2090),
-   read by `woodsAt`, `treesIn` and `thingsOf`; footsteps on scree and snow.
+   read by `woodsAt`, the trees' rule (treePlaces.ts and its GLSL) and `thingsOf`; footsteps on scree and snow; snow on the trees themselves.
    Checked: at equal heights, the lee's snow some twice the windward's; snow summed over a ridge as much as flat ground's at its height; the snow
    line level along a range, lower on its shaded side; paths counted, only where their rules hold; footsteps; the shots; its 0.2 ms.
    Waits on: D3, D5.

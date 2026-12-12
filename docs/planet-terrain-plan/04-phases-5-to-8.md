@@ -33,7 +33,7 @@
    chartMoves.test.ts: a place's way, land and ground the same across moves to a micrometre, to the far side of the planet and back. Seen: 6.3
    and 304 km from the gate, landed there.
    Done 2026-12-10, what is made round one keyed by the planet (05-phase-6-design.md, as built): look.ts (25 noises in space, the card's from the
-   eye's cells), cells.ts (the lattice of cubes: pieces of 40 m, tiles of 300 m), land.ts pieceIn and climates, far.ts treesIn, forest.ts's kinds by
+   eye's cells), cells.ts (the lattice of cubes: pieces of 40 m, tiles of 300 m), land.ts pieceIn and climates, far.ts treesIn (now treePlaces.ts), forest.ts's kinds by
    each tree's own draws, turf.ts keyed by the chart's move; the shore a wall; the near country round the chart's middle. Tests chartMoves.test.ts:
    the same things in the same places to the millimetre across moves, each tree its own kind, as many places to the square metre (within 10%) at
    the gate, a quarter of the way round and near the far side. Seen: 6 km, 304 km (landed) and 1,000 km from the gate (its own wet woods).

@@ -9,4 +9,6 @@ export const SALTS = {
   dryland: 2092,
   /** The ground's choosing field (cover.ts). */
   choice: 2093,
+  /** Each tree's place, size, kind and order (treePlaces.ts). */
+  trees: 2094,
 } as const;

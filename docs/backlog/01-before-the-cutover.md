@@ -98,15 +98,6 @@ state, so the others could see it too. Waits on: the owner's word.
 
 ## The scene
 
-### Play in 3D's trees: denser near ones, octahedral impostors far off, and their sliders
-Asked by the owner on 2026-12-10 after a video coming down from high up (docs/GROUND_PLAN.md, "The woods, one pattern from space to the
-gate"): from the air the near woods look brown, their trees covering about a third of the floor (up to 96 a 40 m piece, land.ts `pieceAt`),
-while the far woods are painted as solid treetops. Planned: more near trees, so that their crowns cover most of it; the far trees as octahedral
-impostors (each tree kind drawn once from many directions round it, above too, into a picture; one card a tree after that, so they can stand
-densely for kilometres, right from a plane); and sliders in Play in 3D's panel for the land's level-of-detail distances, the trees' quality,
-draw distance and density. Waits on: the trees' own style (the owner, the same day: "the current trees aren't our definitive artstyle"); the
-impostors would bake whatever trees there are then. Already there: the woods' one pattern (turf.ts `woodsAt`, land.ts `wood`).
-
 ### The SVG removed (GL_PLAN phase 4)
 The landscape drawn only by the graphics card: the setting "the graphics card draws the landscape" goes (Settings >
 Display, `lib/settings.ts`, its line on /legal, the performance log's field), with PlanetScene's `gl` prop, its SVG

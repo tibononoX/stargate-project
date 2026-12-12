@@ -1,17 +1,18 @@
 // The graphics card's own time a frame, by its timer queries (`?timing`: docs/LAND_UP_CLOSE_PLAN.md phase 0, as the planet terrain's phase 8 timed
-// it round the renderer's draw): the whole draw on even frames, the land's draws on odd ones (one timer runs at a time, never nested); medians of the
-// last few hundred frames. Nothing timed where the card has no timer (Firefox gives none). And how long its programs took to be ready.
+// it round the renderer's draw): the whole draw one frame, the land's draws the next, the trees' the next (one timer runs at a time, never nested); medians
+// of the last few hundred frames. Nothing timed where the card has no timer (Firefox gives none). And how long its programs took to be ready.
 const KEPT = 240;
 
-type Kind = 'all' | 'land';
+const KINDS = ['all', 'land', 'trees'] as const;
+type Kind = (typeof KINDS)[number];
 
 export class CardTimer {
   private readonly ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
   private frame = 0;
   private open: { q: WebGLQuery; kind: Kind; frame: number } | null = null;
   private readonly pending: { q: WebGLQuery; kind: Kind; frame: number }[] = [];
-  /** A frame's time, ms, by kind: the land's summed over its draws. */
-  private readonly sums: Record<Kind, Map<number, number>> = { all: new Map(), land: new Map() };
+  /** A frame's time, ms, by kind: the land's, the trees' summed over their draws. */
+  private readonly sums: Record<Kind, Map<number, number>> = { all: new Map(), land: new Map(), trees: new Map() };
   /** When it was made, and how long after its programs were all ready (ms); null till then. */
   private readonly born = performance.now();
   readyIn: number | null = null;
@@ -48,7 +49,7 @@ export class CardTimer {
   }
   begin(kind: Kind): void {
     const { gl, ext } = this;
-    if (!ext || this.open || (kind === 'all') !== (this.frame % 2 === 0) || this.pending.length > 64) return;
+    if (!ext || this.open || KINDS[this.frame % KINDS.length] !== kind || this.pending.length > 64) return;
     const q = gl.createQuery()!;
     gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
     this.open = { q, kind, frame: this.frame };
@@ -61,17 +62,16 @@ export class CardTimer {
   }
   /** Every time kept so far forgotten (another program tried: glTrial.ts landTrial); those still out with them. */
   clear(): void {
-    this.sums.all.clear();
-    this.sums.land.clear();
+    for (const kind of KINDS) this.sums[kind].clear();
     for (const { q } of this.pending) this.gl.deleteQuery(q);
     this.pending.length = 0;
   }
   /** The medians, ms, and how many frames each is of. */
-  medians(): { all: number; land: number; frames: number } {
+  medians(): Record<Kind, number> & { frames: number } {
     const median = (m: Map<number, number>) => {
       const v = [...m.values()].sort((a, b) => a - b);
       return v.length ? v[Math.floor(v.length / 2)]! : NaN;
     };
-    return { all: median(this.sums.all), land: median(this.sums.land), frames: this.sums.all.size };
+    return { all: median(this.sums.all), land: median(this.sums.land), trees: median(this.sums.trees), frames: this.sums.all.size };
   }
 }

@@ -1,11 +1,8 @@
-// The rising camera's far land: one mesh round whoever walks, finer near them, out to the mountains; and the far woods' trees, tile by tile. Made
+// The rising camera's far land as it was before the planet terrain (?terrain=old): one mesh round whoever walks, finer near them, out to the mountains. Made
 // a little at a time as one walks. In metres. Pure.
-import { seededRandom } from '@stargate/shared';
 import type { Plane } from './cull.ts';
 import { carried, flatAt, frameAt, globeHeight, horizonAt, planet, wayTo, type V3 } from './globe.ts';
-import { climates, heightAt, limits, noiseAt, points, TREE, wood, woodedAt } from './land.ts';
-import { middleOf } from './cells.ts';
-import { cubeSeed, spotIn, type Cube } from './cells.ts';
+import { heightAt, limits } from './land.ts';
 
 export const FROM = 7;
 export const TO = 46_000;
@@ -107,57 +104,4 @@ export class FarLand {
     }
     return this.ring >= RINGS;
   }
-}
-
-export const TILE = 300;
-/** How far the trees stand one by one, m. */
-export const TREES_TO = 2100;
-/** A tile's far trees: where, how big, their turn (a fir's 100 more), how light (as land.ts THING); fewer, bigger clumps the farther they begin. */
-export function treesOf(tx: number, tz: number): Float32Array {
-  const random = seededRandom(Math.abs(Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) % 2147483647, 2);
-  const out: number[] = [];
-  for (let i = 0; i < 520; i++) {
-    const [x, z] = [(tx + random()) * TILE, (tz + random()) * TILE];
-    const size = random();
-    if (random() > wood(x, z) * 0.95) continue;
-    const y = heightAt(x, z);
-    // (None where its cover is no woods: as the near land has them, land.ts woodedAt; their kind their cover's, their size how far within it.)
-    if (y < limits.sea + 1 || random() > woodedAt(x, z, y)) continue;
-    const fir = TREE.firs === 1 || (TREE.firs === -1 && noiseAt(x, z, 60, 7) > 0.48);
-    // (A fir's turn 100 more: the forest's trees tell them so, forest.ts farPlantedOf.)
-    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size) * TREE.size, random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
-  }
-  return new Float32Array(out);
-}
-
-/** A far tile's trees in a cube of the planet's lattice (cells.ts: the planet terrain's, keyed by the planet), where they are on the chart now. */
-export function treesIn(c: Cube): Float32Array {
-  const random = seededRandom(cubeSeed(c, 2), 2);
-  const out: number[] = [];
-  // (They grow by the climate of their own place: the same whatever the chart.)
-  const middle = points.chart(middleOf(c, TILE, points.radius));
-  const climate = climates.at(middle.x, middle.z, heightAt(middle.x, middle.z));
-  for (let i = 0; i < 520; i++) {
-    const d = spotIn(c, TILE, points.radius, random);
-    const size = random();
-    if (!d) continue;
-    const { x, z } = points.chart(d);
-    if (random() > wood(x, z) * 0.95) continue;
-    const y = heightAt(x, z);
-    if (y < limits.sea + 1 || random() > woodedAt(x, z, y, climate)) continue;
-    const fir = TREE.firs === 1 || (TREE.firs === -1 && noiseAt(x, z, 60, 7) > 0.48);
-    out.push(x, y, z, (fir ? 8.5 : 7) * (0.6 + 0.8 * size) * TREE.size, random() * 6.28 + (fir ? 100 : 0), 0.8 + 0.36 * random());
-  }
-  return new Float32Array(out);
-}
-
-/** The tiles round a place, the nearest first. */
-export function tilesRound(x: number, z: number): [number, number][] {
-  const out: [number, number, number][] = [];
-  for (let tx = Math.floor((x - TREES_TO) / TILE); tx <= (x + TREES_TO) / TILE; tx++)
-    for (let tz = Math.floor((z - TREES_TO) / TILE); tz <= (z + TREES_TO) / TILE; tz++) {
-      const off = Math.hypot((tx + 0.5) * TILE - x, (tz + 0.5) * TILE - z);
-      if (off < TREES_TO) out.push([tx, tz, off]);
-    }
-  return out.sort((a, b) => a[2] - b[2]).map(([tx, tz]) => [tx, tz]);
 }

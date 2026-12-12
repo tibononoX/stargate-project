@@ -227,6 +227,7 @@ function settle(p: Planet) {
     at: (x: number, z: number) => lookPoint(wayTo(x, z), RADIUS),
     chart: flatAt,
     radius: RADIUS,
+    fromMap: (q: V3) => offMap(p.turn, q),
     // (The map's pole, the gate's frame: its north there along the chart's axes, as the far land has it, glTrial.ts sunnyOf.)
     north: (x: number, z: number): [[number, number], number] => {
       const d = wayTo(x, z);
