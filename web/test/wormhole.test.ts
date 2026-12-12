@@ -96,6 +96,15 @@ describe('the trip', () => {
       expect(t.left).toBeGreaterThan(ARRIVAL.from);
     });
     expect(waits.arrivesIn).toBeNull();
+    // (No light at its end meanwhile; then it is seen more and more, and wholly before all is white.)
+    expect(waits.view()).toMatchObject({ light: 0, seen: 0, flood: 0 });
+    const seen: number[] = [];
+    travel(trip(), 5, 60, (t) => {
+      const v = t.view();
+      if (t.state === 'going' && v.light > 0) seen.push(v.light * v.seen);
+    });
+    expect(seen[0]).toBeLessThan(0.1);
+    expect(seen.at(-1)).toBeGreaterThan(0.95);
     // (Nor, told it takes 30 s, does its end come near before that.)
     travel(trip(), 30, 29, (t) => expect(t.left).toBeGreaterThan(ARRIVAL.from));
   });

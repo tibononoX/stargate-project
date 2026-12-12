@@ -56,6 +56,8 @@ out vec3 v_rel;
 out vec3 v_out;
 out vec2 v_round;
 out float v_far;
+// How much this is the light closing its end, not its wall.
+out float v_end;
 void main() {
   // (Nothing of it past its end, closed there.)
   float on = ${f(RINGS.from)} + ${f(RINGS.wide)} * (exp(${f(RINGS.k)} * a_at.x) - 1.0);
@@ -64,7 +66,8 @@ void main() {
   float turn = a_at.y * 6.28318530718;
   v_round = vec2(cos(turn), sin(turn));
   v_out = normalize(ringAt(i, 1) * v_round.x + ringAt(i, 2) * v_round.y);
-  v_rel = ringAt(i, 0) + v_out * u_shell * (1.0 - clamp((on - u_left) / 1.5, 0.0, 1.0));
+  v_end = clamp((on - u_left) / 1.5, 0.0, 1.0);
+  v_rel = ringAt(i, 0) + v_out * u_shell * (1.0 - v_end);
   v_far = far;
   gl_Position = laid(seenAt(v_rel));
 }`;
@@ -85,12 +88,14 @@ in vec3 v_rel;
 in vec3 v_out;
 in vec2 v_round;
 in float v_far;
+in float v_end;
 out vec4 o;
 const int TAPS = 5;
 const vec3 SLANT_X = vec3(0.7290, 0.5560, -0.3993);
 const vec3 SLANT_Y = vec3(-0.6845, 0.5922, -0.4252);
 const vec3 SLANT_Z = vec3(0.0000, 0.5833, 0.8123);
 uniform float u_light;
+uniform float u_seen;
 void main() {
   vec2 round_ = normalize(v_round);
   // What a pixel covers of it, along and round: its clouds are read no finer, and drawn out along it by the speed.
@@ -119,6 +124,9 @@ void main() {
   float body = mix(0.50 * n.r + 0.34 * fine.g + 0.16 * fine.a, 0.46 * n.r + 0.42 * streaks.r + 0.12 * streaks.a, fast);
   // (Hazier near the eye, where it goes by too fast to be seen.)
   float cloud = smoothstep(mix(0.36, 0.24, fast), mix(0.66, 0.84, fast), body);
+  // (No cloud on the light that closes its end: read towards one point, they would cut it in slices.)
+  float closed = smoothstep(0.0, 0.22, v_end);
+  cloud = mix(cloud, 0.8, closed);
   // The bands of light: each has a crisp rim far from the eye, torn as the clouds are, and dies away towards it, whichever way it goes (as in the clip).
   float torn = (n.b - 0.5) * 1.5 + (body - 0.5) * mix(2.4, 5.0, fast);
   float rims = 0.0;
@@ -128,8 +136,10 @@ void main() {
     rims += u_bands[k].z * exp(-x * x * (x > 0.0 ? 16.0 : 9.0));
     tails += u_bands[k].z * (x > 0.0 ? exp(-x * x * 16.0) : exp(1.45 * x));
   }
-  // The light at its end.
-  float end = u_light * exp(-max(0.0, u_left - v_far) / 2.3);
+  // The light at its end: on its wall from inside; little of it through it, where its last stretch is seen from outside, round a bend, and then none of the
+  // end itself: it would be a disc beside the tube.
+  float facing = dot(v_out, normalize(v_rel));
+  float end = u_light * exp(-max(0.0, u_left - v_far) / 2.3) * mix(mix(0.12, 1.0, smoothstep(-0.3, 0.15, facing)) * (0.25 + 0.75 * u_seen), u_seen * u_seen, closed);
   float near = exp(-max(0.0, v_far) / 9.0);
   float e = u_glow * (0.22 + 0.78 * near) * (0.04 + 1.1 * cloud * cloud) + (rims * (0.7 + 3.6 * cloud) + tails * (0.05 + 2.3 * cloud * cloud)) * (1.0 - 0.5 * fast);
   // (Here and there a deeper blue, as in the clip.)
@@ -140,9 +150,8 @@ void main() {
   // Its far part, seen from outside as it winds away: a pale ribbon.
   lit += vec3(0.0, 0.062, 0.088) * (0.5 + cloud) * smoothstep(14.0, 38.0, v_far) * smoothstep(0.0, 55.0, u_left - v_far) * smoothstep(230.0, 80.0, v_far);
   // How much of what is behind it it hides: more where one looks along it.
-  float facing = abs(dot(v_out, normalize(v_rel)));
   float hides = u_thick * (0.22 + 0.78 * cloud) * (1.0 - 0.4 * smoothstep(20.0, 70.0, v_far));
-  hides = 1.0 - pow(1.0 - clamp(hides, 0.0, 0.96), clamp(0.6 / max(facing, 0.05), 0.6, 1.8));
+  hides = mix(1.0 - pow(1.0 - clamp(hides, 0.0, 0.96), clamp(0.6 / max(abs(facing), 0.05), 0.6, 1.8)), 0.96 * u_seen, closed);
   // (None of it right at the eye: it would cut the view.)
   float there = u_much * smoothstep(0.05, 0.4, length(v_rel));
   o = vec4(lit, hides) * there;
@@ -512,6 +521,7 @@ export class WormholeRenderer {
       gl.uniform1f(tube.u.u_left!, view.left);
       gl.uniform1f(tube.u.u_drawn!, view.drawn);
       gl.uniform1f(tube.u.u_light!, view.light);
+      gl.uniform1f(tube.u.u_seen!, view.seen);
       gl.uniform1f(tube.u.u_glow!, p.glow);
       gl.uniform1f(tube.u.u_thick!, p.thick);
       gl.uniform1f(tube.u.u_ribs!, p.ribs);

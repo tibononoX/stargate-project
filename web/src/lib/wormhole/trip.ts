@@ -107,8 +107,9 @@ export type TripView = {
   /** How far one has gone among the stars, which way one goes there (the galaxy's axes). */
   travelled: Float32Array;
   goes: Float32Array;
-  /** How much the light at its end shows; how much of it floods the whole view. */
+  /** How much light comes from its end; how much of that end is seen straight, no bend in the way; how much of its light floods the whole view. */
   light: number;
+  seen: number;
   flood: number;
   /** How long the streaks are on its wall, radii. */
   drawn: number;
@@ -218,6 +219,18 @@ export class Trip {
   get arrivesIn(): number | null {
     return this.readyAt === null ? null : Math.max(0, (this.whiteAt ?? this.arrives()) + ARRIVAL.held - this.time);
   }
+  /** How much of its end is seen straight from the eye: none once the tube's wall, at its farthest aside of the way there, hides its middle. */
+  private get seen(): number {
+    const { where, sway } = this;
+    const far = where.left;
+    const end = unit(aheadOf(this.tunnel, where, sway, this.seed, far));
+    let aside = 0;
+    for (let k = 1; k < 12; k++) {
+      const at = aheadOf(this.tunnel, where, sway, this.seed, (far * k) / 12);
+      aside = Math.max(aside, Math.hypot(...less(at, scaled(end, dot(at, end)))));
+    }
+    return 1 - smooth(0.45, 1.15, aside);
+  }
   private arrives(): number {
     const least = ENTRY.turnsTo + this.params.least;
     if (this.readyAt !== null) return Math.max(least, this.readyAt + ARRIVAL.comes);
@@ -275,6 +288,7 @@ export class Trip {
       goes: this.goes,
       // (Only once it is near: seen from far round the bends, it was a comet beside the tube.)
       light: this.readyAt === null ? 0 : 1 - smooth(14, 30, this.left),
+      seen: this.readyAt === null ? 0 : this.seen,
       flood: this.readyAt === null ? 0 : 5 * (1 - smooth(ARRIVAL.at, ARRIVAL.from, this.left)) ** 2,
       // (A long exposure while the eye looks at its wall.)
       drawn: p.speed * Math.max(p.exposure, 1.15 * frame) + (this.calm ? 0 : 1.5 * (1 - smooth(ENTRY.turnsFrom, turnsTo, time))),
