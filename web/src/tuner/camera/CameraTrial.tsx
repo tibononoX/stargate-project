@@ -603,7 +603,7 @@ export function CameraTrial() {
       const waits = tilesWaiting;
       tilesWaiting = t_?.counts.tiles ?? 0;
       const under = free ?? chartOf(m);
-      calm = t_ && r.firstDrawn && t_.counts.made === 0 && t_.counts.tiles === waits && landReady(under.x, under.z) && r.woods.thereRound(under.x, under.z, 100) && r.things.thereRound(under.x, under.z, 100) ? calm + 1 : 0;
+      calm = t_ && r.firstDrawn && t_.counts.made === 0 && t_.counts.tiles === waits && landReady(under.x, under.z) && r.thereRound(under.x, under.z, 100) ? calm + 1 : 0;
       if (!landed && (!fly || free) && calm > 20) {
         [landed, calm] = [true, 0];
         if (free) {

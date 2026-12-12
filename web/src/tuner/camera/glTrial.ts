@@ -1139,6 +1139,10 @@ export class TrialRenderer {
     });
     return out;
   }
+  /** Whether all that stands round a place is there, its trees and what lies among them, m: what is drawn from as high as the eye is (from higher none is asked for). */
+  thereRound(x: number, z: number, reach: number): boolean {
+    return (!this.treesTo || this.woods.thereRound(x, z, reach)) && this.things.thereRound(x, z, reach);
+  }
   private use({ p, u }: Made, see: readonly number[]): Made['u'] {
     this.gl.useProgram(p);
     this.gl.uniformMatrix4fv(u.u_see!, false, see);
@@ -1502,7 +1506,7 @@ export class TrialRenderer {
     this.treesTo = v.plain ? 0 : detail.trees * 1000;
     const over = aloft?.high ?? 0;
     if (over < this.treesTo) this.woods.prepare(v.eye.x, v.eye.z, Math.sqrt(this.treesTo ** 2 - over ** 2), performance.now(), (made) => this.sky.setLand(made));
-    else this.treesTo = 0;
+    else this.treesTo = this.woods.counts.waiting = 0;
     // (What lies among them, the same way: glThings.ts.)
     this.thingsTo = v.plain ? 0 : detail.things * 1000;
     this.things.prepare(v.eye, { focal: v.focal * v.dpr, reach: this.thingsTo, high: over, now: performance.now(), setLand: (made) => this.sky.setLand(made) });
