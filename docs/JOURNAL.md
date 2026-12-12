@@ -22,4 +22,4 @@ you need. A day is a part: a new day, a new part and its row here.
 | [2026-12-09.md](journal/2026-12-09.md) | Wednesday 9 December 2026: the kawoosh in 3D, after the show | 113 |
 | [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules, and a real sky | 80 |
 | [2026-12-11.md](journal/2026-12-11.md) | Friday 11 December 2026: a plan for the land up close, and its phases 0 to 5; where the land's time goes from 10 km up, and the land coloured once a pixel; a spatial sound engine for Play in 3D, its open air dried, the DHD and the steps placed, the steps on the ground under them, a steady wind, the land round the ear heard | 82 |
-| [2026-12-12.md](journal/2026-12-12.md) | Saturday 12 December 2026: the ground's textures; the gate dialled by hand in Play in 3D | 22 |
+| [2026-12-12.md](journal/2026-12-12.md) | Saturday 12 December 2026: the ground's textures, and the grass to a kilometre; the gate dialled by hand in Play in 3D | 31 |

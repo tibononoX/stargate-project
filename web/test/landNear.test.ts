@@ -8,7 +8,7 @@ import { BLADE_MEAN, GRASS_BLADE, GRASS_UNDER, STREWN_COVER } from '../src/tuner
 import { BIG_FORMS } from '../src/tuner/camera/terrain.ts';
 import { MAKER_FS } from '../src/tuner/camera/terrainGlsl.ts';
 
-const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 // turf.ts's hash (mix_, one), as the card has it: 32-bit unsigned arithmetic.
 function one(x: number, y: number, n: number): number {

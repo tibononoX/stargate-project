@@ -102,4 +102,23 @@ describe("rivers' valleys", () => {
       }
     expect(Math.abs(sum - ref) / (TILE * TILE)).toBeLessThan(reliefOf(1) / 3);
   });
+
+  it('heaps no land up to a small stream left hanging over a great valley: no cones standing alone', () => {
+    // (World 3000 at −22.6, 166.9, the owner's picture of 2026-12-12. With the land filled up to its streams' beds, 84 of this tile's cells stood over 200 m
+    // over all the land three cells round them, one 1,067 m; at the level before, 144.)
+    const { map, plan } = made(ICY);
+    const lone = (key: { level: number; face: number; i: number; j: number }) => {
+      const tile = tileOf(plan, map, key);
+      const h = (x: number, y: number) => tile[(y * TILE_SIDE + x) * CHANNELS]!;
+      let count = 0;
+      for (let y = 3; y < TILE_SIDE - 3; y++)
+        for (let x = 3; x < TILE_SIDE - 3; x++) {
+          const round = [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]].map(([a, b]) => h(x + a!, y + b!));
+          if (h(x, y) - Math.max(...round) > 200) count++;
+        }
+      return count;
+    };
+    expect(lone({ level: 4, face: 1, i: 236, j: 274 })).toBe(0);
+    expect(lone({ level: 3, face: 1, i: 59, j: 68 })).toBe(0);
+  });
 });

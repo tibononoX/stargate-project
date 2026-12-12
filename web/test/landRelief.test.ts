@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ownAt } from '../src/tuner/camera/land.ts';
 import { CREASE, reliefAt } from '../src/tuner/camera/relief.ts';
-import { GEOMETRY } from '../src/tuner/camera/terrainGlsl.ts';
+import { GEOMETRY } from '../src/tuner/camera/terrain.ts';
 
 type V3 = [number, number, number];
 // (Lines across its relief in space, each 20 km from its start at most, the same every run.)

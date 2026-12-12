@@ -627,7 +627,6 @@ void main() {
       h += k * (valley.bed + stepped(rel, s) - h);
     }
   }
-  if (valley.bed > 0.0 && h > -50.0) h += (1.0 - smooth_(valley.floor_, valley.floor_ + box, valley.off)) * max(0.0, valley.bed - h);
   // Under a lake's water, never higher than its floor.
   if (B.z > 0.0) h += B.z * min(0.0, B.y - h);
   }

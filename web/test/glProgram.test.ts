@@ -44,7 +44,13 @@ class FakeGl {
   attachShader(p: FakeProgram, s: { src: string }) {
     p.shaders.push(s.src);
   }
+  readonly INTERLEAVED_ATTRIBS = 10;
   linkProgram() {}
+  /** What each program was asked to give back, before it was linked. */
+  feedbacks = new Map<FakeProgram, readonly string[]>();
+  transformFeedbackVaryings(p: FakeProgram, names: readonly string[]) {
+    this.feedbacks.set(p, names);
+  }
   fenceSync(): FakeSync {
     const s = { signaled: false, deleted: false };
     this.syncs.push(s);
@@ -170,6 +176,17 @@ describe('the scene’s shader programs, compiled aside', () => {
     expect(g.programs).toHaveLength(1);
   });
 
+  it('keeps programs that give their vertices back apart from the same sources that do not, told so before they are linked', () => {
+    const [f, gl] = fake(true);
+    const plain = requestProgram(gl, 'tuft', 'none');
+    const back = requestProgram(gl, 'tuft', 'none', undefined, ['t_root', 't_look']);
+    expect(f.programs.length).toBe(2);
+    expect([...f.feedbacks.values()]).toEqual([['t_root', 't_look']]);
+    // (The same asked for again: the one already made.)
+    requestProgram(gl, 'tuft', 'none', undefined, ['t_root', 't_look']);
+    expect(f.programs.length).toBe(2);
+    expect(plain.failed || back.failed).toBe(false);
+  });
   it('with the browser compiling aside, gives one out only once it is done, never asking before (which would wait)', () => {
     const [f, gl] = fake(true);
     const setup = vi.fn((p: Program) => f.uniform1i(p.u.u_box as unknown as { program: number; name: string }, 3));

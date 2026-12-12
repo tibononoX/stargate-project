@@ -29,7 +29,7 @@ Seen in a copy of the Dev app driven from a session (desktop/ `npm run drive`, V
 5. **Things only near.** Rocks, logs, bushes and flowers (things.ts) are the near land's alone: a 3 m boulder, some 11 px tall at its edge,
    is gone past 270 m.
 
-Seen besides, not this plan's (docs/BACKLOG.md, "Seen on the way, 2026-12-11"): comb-like teeth along the wet range's crests from 8 km; the
+Seen besides, not this plan's (docs/BACKLOG.md, "Seen on the way, 2026-12-11"): comb-like teeth along the wet range's crests from 8 km (fixed 2026-12-12: part 06, phase 7); the
 sun's disc and glare drawn over the mountain that hides it; a row of black dashes along the horizon from 4 km up (Vulkan).
 
 ## The rules it holds to
@@ -124,6 +124,8 @@ Checked: no tiling from 2 m to 300 m in the shots; phase 1's gauge unchanged (R1
   large program); from 1 km up 0.14 ms; all of Play in 3D's programs compiled from nothing in 13.7 s, 12.4 without them. The gauge from 8 km
   to 25 m: snowy peak 1.0 ΔE at most, tree line 1.3, meadow 3.1, dry range 2.1, the largest at 150 m and nearer where it reads a small
   patch (phase 1: 0.6, 1.0, 4.3, 3.4). Not checked: Firefox's compile time; Vulkan; the textures' look judged by the owner.
+- *Fixed* (2026-12-12, with the grass, part 11): ripples at the smallest size alone (a faint weave from afar), the materials' shares in the colours' order
+  (bare rock had snow's texture), a desert's ground sand's (it had grass's).
   For the biomes to come: a material is a few lines of paint; a biome's ground is its colours over these, or a new material (another two
   layers, some 2.8 MB with their mips; WebGL2 allows 256 layers); a place still reads two, whatever their number.
 

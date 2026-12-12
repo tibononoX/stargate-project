@@ -28,7 +28,7 @@ export const GROUND_UNIT = 13;
 /**
  * How each material shows at each of its sizes (REPEATS): how far its brightness swings about its mean (0: none, 1: as painted), and how steep
  * its bumps light it (1: as painted). Flat, crisp, never photographic (CLAUDE.md, "Weather and ground"): a few broad tones, the fine ones soft.
- * Ripples (sand's, snow's) are small: their bigger sizes hardly bumped, else a field of ripples a metre and more apart, as no sand has.
+ * Ripples (sand's, snow's) are a hand apart: painted in their first variant alone, laid at the smallest size alone (`variantAt`).
  */
 export const SHOWN: Record<Material, { tone: readonly [number, number, number]; bump: readonly [number, number, number] }> = {
   grass: { tone: [0.35, 0.55, 0.6], bump: [0.35, 0.3, 0.2] },
@@ -36,10 +36,13 @@ export const SHOWN: Record<Material, { tone: readonly [number, number, number]; 
   litter: { tone: [0.6, 0.45, 0.35], bump: [0.4, 0.3, 0.15] },
   rock: { tone: [0.55, 0.7, 0.6], bump: [1.0, 0.8, 0.45] },
   scree: { tone: [0.7, 0.5, 0.4], bump: [0.8, 0.6, 0.3] },
-  snow: { tone: [0.25, 0.35, 0.4], bump: [0.5, 0.2, 0.05] },
-  sand: { tone: [0.4, 0.25, 0.12], bump: [0.7, 0.2, 0.04] },
+  snow: { tone: [0.25, 0.35, 0.4], bump: [0.5, 0.3, 0.2] },
+  sand: { tone: [0.4, 0.3, 0.25], bump: [0.7, 0.3, 0.2] },
   mud: { tone: [0.5, 0.5, 0.45], bump: [0.4, 0.3, 0.2] },
 };
+const [SNOW, SAND] = [MATERIALS.indexOf('snow'), MATERIALS.indexOf('sand')];
+/** Which variant a size (REPEATS) lays: the two in turn; snow's and sand's second, without ripples, past the smallest (GROUND_GLSL groundRead: the same). */
+export const variantAt = (material: number, size: number) => (material === SNOW || material === SAND ? Math.min(size, 1) : size & 1);
 /** How many pixels a texel may span before its bumps fade (seen so close, a size's slopes are only its texels' blur: no shapes, a zigzag). */
 export const BUMP_MAGNIFIED = [4, 16] as const;
 /** How small a size's repeat may get on screen, pixels: its shapes fade from the first to the second, then it is left unread (their mean). */
@@ -184,18 +187,19 @@ vec2 paint(vec2 uv) {
     return vec2(0.36 + 0.3 * c.z + 0.08 * (g.z - 0.5) - 0.2 * gap, 0.7 * stone + 0.2 * gravel - 0.1 * gap);
   }
   if (u_material == 5) {
-    // Snow: soft drifts, the wind's ripples on them.
+    // Snow: soft drifts, the wind's ripples on them; its second variant smaller drifts in their place (ripples, laid metres apart, had shown from afar
+    // as a faint weave, 2026-12-12).
     float drift = fbm(uv, 8 + 2 * u_variant, 1);
     float w = fbm(uv, 5, 7);
     // (Across it a little, by whole turns over the layer: no seam where it meets itself.)
-    float ripple = 0.5 + 0.5 * sin(6.283 * (uv.y * float(14 + 4 * u_variant) + 1.6 * w + uv.x));
+    float ripple = u_variant > 0 ? fbm(uv, 22, 9) : 0.5 + 0.5 * sin(6.283 * (uv.y * 14.0 + 1.6 * w + uv.x));
     return vec2(0.5 + 0.06 * step_(0.55, drift) + 0.04 * (ripple - 0.5), 0.7 * drift + 0.12 * ripple);
   }
   if (u_material == 6) {
-    // Sand: ripples across it, bent, steeper on their lee side, a fine grain.
+    // Sand: ripples across it, bent, steeper on their lee side, a fine grain; its second variant soft patches in their place (as snow's).
     float w = fbm(uv, 3, 1);
-    float x = fract(uv.y * float(18 + 6 * u_variant) + 1.4 * w + uv.x * 2.0);
-    float ripple = x < 0.7 ? x / 0.7 : (1.0 - x) / 0.3;
+    float x = fract(uv.y * 18.0 + 1.4 * w + uv.x * 2.0);
+    float ripple = u_variant > 0 ? fbm(uv, 12, 5) : x < 0.7 ? x / 0.7 : (1.0 - x) / 0.3;
     float grain = rnd(ivec2(uv * SIDE), int(SIDE), 31);
     return vec2(0.48 + 0.08 * step_(0.5, ripple) + 0.06 * (grain - 0.5), 0.8 * ripple + 0.05 * grain);
   }
@@ -256,8 +260,8 @@ vec2 gPart(ivec2 corner, int s, int m) {
   uint h = gMixed(uvec3(uvec2(corner), uint(s * ${MATERIALS.length} + m)));
   vec2 r = vec2(float(h & 0xffffu), float(h >> 16u)) / 65536.0;
   // (Snow's and sand's ripples along their crests alone: as groundPaint.ts PAINT_FS draws them, so many a layer, slanted so much.)
-  if (m == ${MATERIALS.indexOf('snow')}) return r.x * vec2(1.0, -1.0 / float(14 + 4 * (s & 1)));
-  if (m == ${MATERIALS.indexOf('sand')}) return r.x * vec2(1.0, -2.0 / float(18 + 6 * (s & 1)));
+  if (s == 0 && m == ${SNOW}) return r.x * vec2(1.0, -1.0 / 14.0);
+  if (s == 0 && m == ${SAND}) return r.x * vec2(1.0, -2.0 / 18.0);
   return r;
 }
 // One plane's reading of material m at size s, p its place on that plane (m), dx and dy its steps a pixel: its brightness's step from its mean
@@ -267,7 +271,7 @@ vec3 groundRead(int m, int s, vec2 p, vec2 dx, vec2 dy) {
   float sn = sin(G_TURN[s]);
   mat2 r = mat2(c, sn, -sn, c);
   float k = 1.0 / G_REPEAT[s];
-  int layer = m * ${VARIANTS} + (s & 1);
+  int layer = m * ${VARIANTS} + (m == ${SNOW} || m == ${SAND} ? min(s, 1) : s & 1);
   vec2 uv = r * p * k;
   vec2 gx = r * dx * k;
   vec2 gy = r * dy * k;
