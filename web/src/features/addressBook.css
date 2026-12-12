@@ -237,7 +237,8 @@
   opacity: 0.65;
 }
 
-.addressBook .abEntry:hover,
+/* (`data-pointed`: under the mouse that Play in 3D draws over its view, src/tuner/camera/onPage.ts.) */
+.addressBook .abEntry:is(:hover, [data-pointed]),
 .addressBook .abEntry:focus-visible {
   outline: none;
   border-color: rgb(116, 98, 83);

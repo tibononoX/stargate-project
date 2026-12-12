@@ -163,13 +163,29 @@ export function overDial(place: DhdPlace, size: Size): { eye: Eye; focal: number
 
 /** How far down the view the address book begins, beside the dial and down to its foot. */
 const BOOK = 0.3;
+type Place = { left: number; width: number; top: number; height: number };
 /** Where the address book goes, px: on the DHD's left, clear of its rim where there is room, else of its dial; null: a phone, none. */
-export function bookBeside(place: DhdPlace, size: Size): { left: number; width: number; top: number; height: number } | null {
+export function bookBeside(place: DhdPlace, size: Size): Place | null {
   if (size.w < PHONE) return null;
   const { eye, focal, box } = overDial(place, size);
   const { left, width } = bookIn(Math.max(BESIDE, Math.min(box.x0, boxOf(eye, focal, size, place, HEAD_OUTLINE).x0)));
   const top = Math.round(Math.min(box.y0, BOOK * size.h));
   return { left, width, top, height: Math.round(box.y1) - top };
+}
+/** Where it goes opened by its key, wherever one is: the same place, so that it stays there as the camera goes over the dial; on a phone, over the view. */
+export const bookAside = (place: DhdPlace, size: Size): Place =>
+  bookBeside(place, size) ?? { left: 8, width: Math.min(300, size.w - 16), top: Math.round(BOOK * size.h), height: Math.round(0.6 * size.h) };
+
+/**
+ * The address book: shut; open by its key, anywhere, until that is pressed again (the owner's request, 2026-12-12); or by itself over the dial, until one
+ * leaves it (as the 2D game has it there whenever its DHD is up).
+ */
+export type Book = 'shut' | 'key' | 'dial';
+/** What becomes of it as its key is pressed, as the camera goes over the dial, and as it leaves it. */
+export function bookAfter(was: Book, what: 'key' | 'over' | 'left'): Book {
+  if (what === 'key') return was === 'shut' ? 'key' : 'shut';
+  if (what === 'over') return was === 'shut' ? 'dial' : was;
+  return was === 'dial' ? 'shut' : was;
 }
 
 /** The eye on its way from one place to another (0 the first, 1 the second), turning the short way round. */

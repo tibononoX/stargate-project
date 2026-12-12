@@ -4,6 +4,8 @@
 // Without it, through his eyes, a dot in the middle of the view (`aim`): what its key would press there; a ring round it for the hand.
 /** How long it rests on something before that is named, ms. */
 const NAMED = 350;
+/** Nearer than this to the view's right side, or to its foot, what it is on is named on its other side, px. */
+const ROOM = { right: 370, foot: 130 } as const;
 
 export class Cursor {
   /** Where it is on the view, px from its top left corner; null: off it. */
@@ -12,8 +14,9 @@ export class Cursor {
   down = false;
   private shows = false;
   private aims = false;
-  /** Drawn by us: the view holds the mouse, or a stick moves it. */
+  /** Drawn by us: the view holds the mouse, or a stick moves it; there for a controller. */
   private own = false;
+  private pad = false;
   private presses: { x: number; y: number }[] = [];
   private name: { text: string; since: number } = { text: '', since: 0 };
 
@@ -26,15 +29,20 @@ export class Cursor {
     view.addEventListener('pointerleave', this.leave);
     window.addEventListener('pointerup', this.let);
     window.addEventListener('pointercancel', this.let);
+    document.addEventListener('pointerlockchange', this.freed);
   }
 
-  /** There, or no longer: in the view's middle if the view holds the mouse, unless it `gives` it back now (the browser's own then, wherever it has it). */
-  show(shows: boolean, gives = false) {
+  /**
+   * There, or no longer: in the view's middle if the view holds the mouse, unless it `gives` it back now (the browser's own then, wherever it has it); for
+   * a controller (`pad`), which may have no mouse beside it, there in any case.
+   */
+  show(shows: boolean, gives = false, pad = false) {
     if (shows === this.shows) return;
     this.shows = shows;
     this.presses = [];
     this.down = false;
-    this.own = shows && this.held && !gives;
+    this.own = shows && (pad || (this.held && !gives));
+    this.pad = pad;
     if (this.own) this.at = { x: this.view.clientWidth / 2, y: this.view.clientHeight / 2 };
     else if (this.held) this.at = null;
     if (!shows) this.over(false, '', 0);
@@ -71,12 +79,12 @@ export class Cursor {
     return presses;
   }
 
-  /** What it is over: something to press (a hand), its name ('': none). */
-  over(hand: boolean, name: string, now: number) {
+  /** What it is over: something to press (a hand), its name ('': none), said once it has rested there so long (ms). */
+  over(hand: boolean, name: string, now: number, rests = NAMED) {
     this.drawn.classList.toggle('hand', hand);
     this.view.style.cursor = !this.shows ? '' : hand ? 'pointer' : 'default';
     if (name !== this.name.text) this.name = { text: name, since: now };
-    const text = this.name.text && now - this.name.since >= NAMED ? this.name.text : '';
+    const text = this.name.text && now - this.name.since >= rests ? this.name.text : '';
     const label = this.drawn.lastElementChild!;
     if (label.textContent !== text) label.textContent = text;
   }
@@ -93,6 +101,8 @@ export class Cursor {
     this.drawn.hidden = !aims && (!this.shows || !this.at);
     this.drawn.classList.toggle('own', this.own);
     this.drawn.classList.toggle('aim', aims);
+    this.drawn.classList.toggle('right', !aims && !!this.at && this.at.x > this.view.clientWidth - ROOM.right);
+    this.drawn.classList.toggle('foot', !aims && !!this.at && this.at.y > this.view.clientHeight - ROOM.foot);
     // (The middle: the page's styles keep it there.)
     this.drawn.style.transform = aims || !this.at ? '' : `translate(${this.at.x}px, ${this.at.y}px)`;
   }
@@ -121,6 +131,13 @@ export class Cursor {
     this.at = null;
     if (this.shows) this.place();
   };
+  /** The view no longer holds the mouse, given back to write with (onPage.ts): the browser's own from now on, wherever it has it. */
+  private freed = () => {
+    if (this.held || !this.shows || !this.own || this.pad) return;
+    this.own = false;
+    this.at = null;
+    this.place();
+  };
 
   dispose() {
     this.view.style.cursor = '';
@@ -129,5 +146,6 @@ export class Cursor {
     this.view.removeEventListener('pointerleave', this.leave);
     window.removeEventListener('pointerup', this.let);
     window.removeEventListener('pointercancel', this.let);
+    document.removeEventListener('pointerlockchange', this.freed);
   }
 }

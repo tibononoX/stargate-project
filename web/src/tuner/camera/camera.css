@@ -23,23 +23,28 @@
 
 /* The pause menu (PauseMenu.tsx): Esc, or its button in the corner. The menu in the middle of a dimmed view; the options on the left, the view
    beside them hardly dimmed, so a change shows as it is made. */
-.camera-menu-open {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+.camera-menu-open,
+.camera-trial-book > p > * {
   padding: 4px 10px;
   border: 1px solid rgb(96, 84, 76);
   border-radius: 4px;
   background: rgba(43, 40, 39, 0.82);
   color: #f0f0f0;
   font: 14px 'Exo 2', sans-serif;
+}
+.camera-menu-open {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+/* (`data-pointed`: under the mouse drawn over the view, onPage.ts.) */
+:is(.camera-menu-open, .camera-trial-book > p > button) {
   cursor: pointer;
 }
-.camera-menu-open:hover,
-.camera-menu-open:focus-visible {
+:is(.camera-menu-open, .camera-trial-book > p > button):is(:hover, :focus-visible, [data-pointed]) {
   border-color: rgb(238, 127, 79);
 }
-.camera-menu-open kbd {
+:is(.camera-menu-open, .camera-trial-book > p) kbd {
   margin-left: 6px;
   padding: 0 4px;
   border: 1px solid rgb(120, 110, 102);
@@ -297,12 +302,16 @@
   position: absolute;
   left: 50%;
   bottom: 12%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 80%;
   margin: 0;
   padding: 0.35em 0.9em;
   transform: translateX(-50%);
   border-radius: 4px;
   background: rgb(12 14 18 / 72%);
   color: #f2f2f2;
+  text-align: center;
   pointer-events: none;
 }
 .camera-trial-told:empty {
@@ -394,11 +403,33 @@
 .camera-menu-page button:not(.link, .helpTipButton, .volumeMute):focus-visible {
   border-color: rgb(238, 127, 79);
 }
-/* Over the DHD's dial (dhdUse.ts): the address book beside it, as tall as it, all of it (features/addressBook.css, whose drawer it isn't in here); what is
-   said at the top, the dial being at the foot; the debug figures, which would cover both, put away. */
+/* The address book (features/addressBook.css, whose drawer it isn't in here): where the DHD's dial has it beside it, as tall as it, all of it, opened by its
+   key too (dhdUse.ts `bookAside`), then its keys over it. Over the dial, what is said is at the top, the dial being at the foot; the debug figures, which
+   would cover both, put away. */
 .camera-trial-book {
   position: absolute;
   pointer-events: none;
+}
+.camera-trial-book > p {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+}
+.camera-trial-book > p > * {
+  padding: 2px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.camera-trial-book > p > button {
+  pointer-events: auto;
+}
+.camera-trial-book > p > span kbd {
+  margin-inline: 2px;
 }
 .camera-trial-book .addressBook.beside {
   inset: 0;
@@ -409,7 +440,7 @@
 }
 /* (While the DHD is used, what is said is at the top: clear of its symbols.) */
 .camera-trial.dial .camera-trial-told,
-.camera-trial-stage:has(.camera-trial-cursor:not([hidden])) .camera-trial-told {
+.camera-trial:has(> .camera-trial-cursor:not([hidden])) .camera-trial-told {
   top: 14px;
   bottom: auto;
   max-width: 60%;
@@ -475,13 +506,23 @@
   position: absolute;
   top: 22px;
   left: 14px;
+  width: max-content;
+  max-width: 340px;
   padding: 2px 8px;
   border: 1px solid rgb(96, 84, 76);
   border-radius: 4px;
   background: rgba(43, 40, 39, 0.94);
   color: #f0f0f0;
   font: 13px 'Exo 2', sans-serif;
-  white-space: nowrap;
+}
+/* (Near the view's right side, its foot: on the mouse's other side.) */
+.camera-trial-cursor.right span {
+  right: 10px;
+  left: auto;
+}
+.camera-trial-cursor.foot span {
+  top: auto;
+  bottom: 10px;
 }
 .camera-trial-cursor span:empty {
   display: none;

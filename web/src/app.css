@@ -1047,7 +1047,7 @@ input[type='checkbox']:disabled {
   border: solid 2px var(--kind);
 }
 
-:is(#sm, .addressBook, .star-map) .abChip:hover {
+:is(#sm, .addressBook, .star-map) .abChip:is(:hover, [data-pointed]) {
   color: white;
 }
 
@@ -1076,7 +1076,7 @@ input[type='checkbox']:disabled {
   transition: color 120ms;
 }
 
-:is(#sm, .addressBook, .star-map) .abStar:hover,
+:is(#sm, .addressBook, .star-map) .abStar:is(:hover, [data-pointed]),
 :is(#sm, .addressBook, .star-map) .abStar:focus-visible {
   outline: none;
   color: rgb(255, 200, 90);
