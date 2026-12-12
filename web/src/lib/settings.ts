@@ -1,6 +1,6 @@
 // Player settings kept in the browser, under the old app's keys so existing players keep theirs.
 import { FIGURES, type Figure } from '@stargate/shared';
-import { USE_KEY, canUse } from './character/useKey.ts';
+import { keysKept } from './character/useKey.ts';
 /**
  * `volume`: the master volume, the gain every sound of the game plays under (0 to 1, as the live app kept it); its
  * sliders show it on an audio taper (lib/volume.ts).
@@ -17,8 +17,8 @@ import { USE_KEY, canUse } from './character/useKey.ts';
  * `ambience`: the planets' soundscapes (lib/ambience/, docs/SOUND_PLAN.md), on unless the player turns them off (the
  * owner's choice, 2026-12-05); `ambienceVolume`: theirs, a gain 0 to 1 under the master volume, 0.7 unless chosen.
  * `headBob`: how much the view moves with the character's head through his eyes, in Play in 3D (src/tuner/camera/bob.ts; the owner's request,
- * 2026-12-12): 0 not at all, 1 as much as his head does, `MAX_HEAD_BOB` at most.
- * `useKey`: the key that uses the DHD (lib/character/useKey.ts).
+ * 2026-12-12): 0 not at all, 1 as much as his head does, `MAX_HEAD_BOB` at most, its slider's 100 %.
+ * `useKey`: the key that uses the DHD; `bookKey`: the one that opens the address book in Play in 3D (lib/character/useKey.ts).
  * `character`: the experimental character (docs/CHARACTER_PLAN.md; the owner's request, 2026-12-06), off unless the player
  * turns it on; the players on the planet who have theirs on see him. `figure`: who it is, a man unless the player picks the
  * woman (the owner's request, 2026-12-07).
@@ -38,6 +38,7 @@ export type Settings = {
   ambienceVolume: number;
   headBob: number;
   useKey: string;
+  bookKey: string;
   character: boolean;
   figure: Figure;
 };
@@ -55,13 +56,14 @@ const AMBIENCE_KEY = 'ambience';
 const AMBIENCE_VOLUME_KEY = 'ambienceVolume';
 const HEAD_BOB_KEY = 'headBob';
 const USE_KEY_KEY = 'useKey';
+const BOOK_KEY_KEY = 'bookKey';
 const CHARACTER_KEY = 'character';
 const FIGURE_KEY = 'characterFigure';
 /** The soundscapes' volume until the player picks one, a share of their volume (the owner's choice, 2026-12-05). */
 export const DEFAULT_AMBIENCE_VOLUME = 0.7;
-/** How much the view goes with his head until the player says, and at most. */
-export const DEFAULT_HEAD_BOB = 1;
-export const MAX_HEAD_BOB = 2;
+/** How much the view goes with his head at most, and until the player says: three quarters of what his head does (the owner's choice, 2026-12-12; at first 1, and up to 2). */
+export const MAX_HEAD_BOB = 0.75;
+export const DEFAULT_HEAD_BOB = MAX_HEAD_BOB;
 const BOOKMARKS_KEY = 'bookmarks';
 const ADDRESS_FILTERS_KEY = 'addressFilters';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
@@ -121,7 +123,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
     ambience: storage.getItem(AMBIENCE_KEY) !== 'false',
     ambienceVolume: Number.isFinite(rawAmbience) ? Math.min(1, Math.max(0, rawAmbience)) : DEFAULT_AMBIENCE_VOLUME,
     headBob: Number.isFinite(rawBob) ? Math.min(MAX_HEAD_BOB, Math.max(0, rawBob)) : DEFAULT_HEAD_BOB,
-    useKey: canUse(storage.getItem(USE_KEY_KEY) ?? '') ? storage.getItem(USE_KEY_KEY)! : USE_KEY,
+    ...keysKept(storage.getItem(USE_KEY_KEY), storage.getItem(BOOK_KEY_KEY)),
     character: storage.getItem(CHARACTER_KEY) === 'true',
     figure: FIGURES.find((f) => f === storage.getItem(FIGURE_KEY)) ?? 'man',
   };
@@ -141,6 +143,7 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
   storage.setItem(AMBIENCE_VOLUME_KEY, String(settings.ambienceVolume));
   storage.setItem(HEAD_BOB_KEY, String(settings.headBob));
   storage.setItem(USE_KEY_KEY, settings.useKey);
+  storage.setItem(BOOK_KEY_KEY, settings.bookKey);
   storage.setItem(CHARACTER_KEY, String(settings.character));
   storage.setItem(FIGURE_KEY, settings.figure);
 }

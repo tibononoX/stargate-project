@@ -8,7 +8,7 @@ import { characterGate, comingOut, crossedOf, entryOf, intoItsBack, onDisc, stil
 import { FARTHEST, OPENING, RING_BACK, RING_FRONT, RING_SIDE, THROUGH, boundless, carriedAt, ceilingAt, gradeAt, groundOf, isBehind, onScreen, scaleAt, seen, sidesAt, standAt, steepAt, surfaceAt, RADIUS, TALL, type Ground } from '../src/lib/character/ground.ts';
 import { MOVES, RUN, SPRINT, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover, type Way } from '../src/lib/character/moves.ts';
 import { Controls, fromKeys, fromPad, isGamepad, isHis, stillWalks, strongest, takesLetters, takesSpace, type Pad } from '../src/lib/character/controls.ts';
-import { USE_KEY, canUse, keyName } from '../src/lib/character/useKey.ts';
+import { BOOK_KEY, USE_KEY, canUse, keyName, keysKept } from '../src/lib/character/useKey.ts';
 import { buildMount, GROUND_LINE, PLATFORM, RING_BOTTOM, type GateBox } from '../src/lib/mount.ts';
 import { BASE, RAMP, deckAt } from '../src/lib/sgcRamp.ts';
 import { groundEdge } from '../src/lib/terrain.ts';
@@ -657,20 +657,35 @@ describe('what the player asks', () => {
     try {
       const c = new Controls();
       const key = (type: 'keydown' | 'keyup', code: string, more: object = {}) => on.get(type)!({ code, target: null, ctrlKey: false, altKey: false, metaKey: false, repeat: false, preventDefault: () => undefined, ...more });
-      expect(c.using()).toEqual({ pressed: false, down: false });
+      expect(c.using()).toEqual({ pressed: false, down: false, pad: false });
       key('keydown', 'KeyF');
-      expect(c.using()).toEqual({ pressed: true, down: true });
+      expect(c.using()).toEqual({ pressed: true, down: true, pad: false });
       key('keydown', 'KeyF', { repeat: true });
-      expect(c.using()).toEqual({ pressed: false, down: true });
+      expect(c.using()).toEqual({ pressed: false, down: true, pad: false });
       key('keyup', 'KeyF');
-      expect(c.using()).toEqual({ pressed: false, down: false });
+      expect(c.using()).toEqual({ pressed: false, down: false, pad: false });
       // Pressed and let go before it is asked: pressed all the same.
       key('keydown', 'KeyF');
       key('keyup', 'KeyF');
-      expect(c.using()).toEqual({ pressed: true, down: false });
+      expect(c.using()).toEqual({ pressed: true, down: false, pad: false });
       key('keydown', 'KeyE');
       key('keydown', 'KeyF', { target: { tagName: 'INPUT', type: 'search' } });
       expect(c.used()).toBe(false);
+      // Held as a field is clicked (the address book's search): still held, and not written in it; pressed again there, it is.
+      let kept = 0;
+      const field = { target: { tagName: 'INPUT', type: 'search' }, preventDefault: () => kept++ };
+      key('keydown', 'KeyW');
+      key('keydown', 'KeyF');
+      vi.stubGlobal('document', { activeElement: field.target });
+      expect([c.read(), c.using().down]).toEqual([STILL, true]);
+      key('keydown', 'KeyF', { ...field, repeat: true });
+      expect(kept).toBe(1);
+      key('keyup', 'KeyF', field);
+      expect(c.using().down).toBe(false);
+      key('keydown', 'KeyF', field);
+      key('keydown', 'KeyF', { ...field, repeat: true });
+      expect([kept, c.using()]).toEqual([1, { pressed: false, down: false, pad: false }]);
+      vi.stubGlobal('document', { activeElement: null });
       // The page left with it down: let go.
       key('keydown', 'KeyF');
       on.get('blur')!({});
@@ -683,8 +698,8 @@ describe('what the player asks', () => {
       key('keyup', 'KeyT');
       // (X held already as he comes: not until it is let go.)
       pads.push(pad([0, 0], { 2: 1 }));
-      expect(c.using()).toEqual({ pressed: true, down: true });
-      expect(c.using()).toEqual({ pressed: false, down: true });
+      expect(c.using()).toEqual({ pressed: true, down: true, pad: true });
+      expect(c.using()).toEqual({ pressed: false, down: true, pad: true });
       pads[0] = pad([0, 0]);
       expect(c.using().down).toBe(false);
     } finally {
@@ -692,19 +707,29 @@ describe('what the player asks', () => {
     }
   });
   it('has any letter, digit or sign for that key that nothing else has, called as it is written on the keyboard', () => {
-    expect(['KeyF', 'KeyE', 'KeyT', 'Digit1', 'Comma'].every(canUse)).toBe(true);
-    expect(canUse(USE_KEY)).toBe(true);
-    expect(['KeyW', 'KeyC', 'KeyV', 'KeyM', 'KeyG', 'Space', 'ShiftLeft', 'Escape', 'Enter', 'ArrowUp', 'F5', 'Tab', ''].some(canUse)).toBe(false);
+    expect(['KeyF', 'KeyE', 'KeyT', 'Digit1', 'Comma'].every((code) => canUse(code))).toBe(true);
+    expect(canUse(USE_KEY) && canUse(BOOK_KEY)).toBe(true);
+    expect(['KeyW', 'KeyC', 'KeyV', 'KeyM', 'KeyG', 'Space', 'ShiftLeft', 'Escape', 'Enter', 'ArrowUp', 'F5', 'Tab', ''].some((code) => canUse(code))).toBe(false);
     expect(['KeyF', 'Digit1'].map((c) => keyName(c, null))).toEqual(['F', '1']);
     // On a French keyboard, Q's place has A.
     expect(keyName('KeyQ', new Map([['KeyQ', 'a']]))).toBe('A');
+  });
+  it("is never the address book's, which is H unless another is picked (the owner's requests, 2026-12-12)", () => {
+    expect(keysKept(null, null)).toEqual({ useKey: 'KeyF', bookKey: 'KeyH' });
+    expect([canUse('KeyH', 'KeyH'), canUse('KeyH', 'KeyF')]).toEqual([false, true]);
+    expect(keysKept('KeyT', 'KeyB')).toEqual({ useKey: 'KeyT', bookKey: 'KeyB' });
+    // What can't be it: as it comes; both the same, each other's.
+    expect(keysKept('KeyW', 'Escape')).toEqual({ useKey: 'KeyF', bookKey: 'KeyH' });
+    expect(keysKept('KeyT', 'KeyT')).toEqual({ useKey: 'KeyT', bookKey: 'KeyH' });
+    // (H picked to use the DHD before there was a key for the book.)
+    expect(keysKept('KeyH', null)).toEqual({ useKey: 'KeyH', bookKey: 'KeyF' });
   });
   it('is never written out where the page names it: it would go wrong once another is picked', () => {
     // (The places that name it: the hint at the DHD, Settings > Experimental, Play in 3D.)
     for (const file of ['features/GatePage.tsx', 'features/SettingsPanel.tsx', 'tuner/camera/CameraTrial.tsx']) {
       const text = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
       expect(text, file).toContain('useKeyName(');
-      for (const line of text.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))) expect(line, file).not.toMatch(/(?<!or )\b[A-Z](, or X)?: (use the DHD|step back)|DHD, [A-Z] opens|Beside it, [A-Z]\b|Hold [A-Z] instead/);
+      for (const line of text.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))) expect(line, file).not.toMatch(/(?<!or )\b[A-Z](, or (X|RB))?: (use the DHD|step back|press the symbol|the address book)|DHD, [A-Z] opens|Beside it, [A-Z]\b|[Hh]old [A-Z]\b|\b[A-Z] \(or (X|RB)\)/);
     }
   });
 

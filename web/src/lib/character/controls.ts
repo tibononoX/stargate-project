@@ -126,6 +126,8 @@ export class Controls {
     // (Ctrl, the Windows key or another Alt with it: the browser's shortcuts. Repeated: a key held since before he was
     // here, as he comes out of a gate he was walked into.)
     const target = e.target as HTMLInputElement | null;
+    // (Its key held since before a field was clicked, for the address book's search: not written in it.)
+    if (e.code === this.useKey && e.repeat && this.useDown && takesLetters(target)) e.preventDefault();
     if (e.ctrlKey || e.metaKey || takesLetters(target)) return;
     if (e.code === WALK_KEY) {
       // (It would go to the browser's menu, and take the keyboard from him.)
@@ -167,19 +169,22 @@ export class Controls {
     return this.using().pressed;
   }
 
-  /** The same, and whether its key (or X) is down now. */
-  using(): { pressed: boolean; down: boolean } {
+  /** The same, whether its key (or X) is down now, and whether it is X that is: a controller's. */
+  using(): { pressed: boolean; down: boolean; pad: boolean } {
     const x = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).some((p) => isGamepad(p) && !!p.buttons[X]?.pressed);
     const pressed = this.use || (x && !this.x);
     this.x = x;
     this.use = false;
-    return { pressed, down: this.useDown || x };
+    return { pressed, down: this.useDown || x, pad: x };
   }
 
   /** `cross`: whether the controllers' cross moves him (the free camera takes it for its view: src/tuner/camera/hand.ts). */
   read(cross = true): Input {
-    // (A key still held as a text field takes the keyboard: let go.)
-    if ((this.down.size > 0 || this.alt) && takesLetters(document.activeElement as HTMLElement | null)) this.letGo();
+    // (A key he goes by still held as a text field takes the keyboard: let go.)
+    if ((this.down.size > 0 || this.alt) && takesLetters(document.activeElement as HTMLElement | null)) {
+      this.down.clear();
+      this.alt = null;
+    }
     const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
     const bumper = pads.some((p) => p.buttons[BUMPER]?.pressed);
     if (bumper && !this.bumper) walking = !walking;

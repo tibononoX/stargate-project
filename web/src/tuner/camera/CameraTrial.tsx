@@ -52,7 +52,8 @@ import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
 import { KeyChoice } from './KeyChoice.tsx';
-import { bookBeside, inTheWay } from './dhdUse.ts';
+import { bookAfter, bookAside, bookBeside, inTheWay, type Book } from './dhdUse.ts';
+import { OnPage } from './onPage.ts';
 import { useDialling } from './useDialling.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
@@ -315,11 +316,15 @@ export function CameraTrial() {
   menuNow.current = menu;
   /** When the browser last gave the mouse back. */
   const givenAt = useRef(-Infinity);
-  // The camera is over the DHD's dial (dhdHand.ts): the address book beside it; asked to leave it (Esc, its button in the corner).
+  // The camera is over the DHD's dial (dhdHand.ts); asked to leave it (Esc, its button in the corner).
   const [over, setOver] = useState(false);
   const overNow = useRef(false);
   const leaving = useRef(false);
   const pointer = useRef<HTMLDivElement>(null);
+  // The address book (the owner's requests, 2026-12-12): on the side, opened anywhere by its key, nothing of the camera nor of his going changed by it, used
+  // with the mouse of the interaction key held (onPage.ts); or by itself beside the dial.
+  const [book, setBook] = useState<Book>('shut');
+  const bookShown = book !== 'shut' && !menu;
   const toMenu = (to: Menu) => {
     // (The mouse given back for the menu, if the view held it.)
     if (to !== null && document.pointerLockElement === canvas.current) document.exitPointerLock();
@@ -334,9 +339,10 @@ export function CameraTrial() {
     const key = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' || preparingNow.current) return;
       e.preventDefault();
-      // (Over the DHD's dial: back from what is being written, else from the dial; no menu.)
-      if (overNow.current && menuNow.current === null) {
-        if (takesLetters(e.target as HTMLElement | null)) (e.target as HTMLElement).blur();
+      // (Back from what is being written in the address book, else from the DHD's dial: no menu.)
+      const writes = takesLetters(e.target as HTMLElement | null);
+      if (menuNow.current === null && (writes || overNow.current)) {
+        if (writes) (e.target as HTMLElement).blur();
         else leaving.current = true;
         return;
       }
@@ -346,8 +352,10 @@ export function CameraTrial() {
     let held = false;
     const lock = (e: Event) => {
       const now = document.pointerLockElement === canvas.current;
-      // (Given back by us, for the DHD's dial: no Esc.)
-      if (held && !now && !overNow.current) {
+      // (Taken just as the menu opened: given back.)
+      if (now && menuNow.current !== null) document.exitPointerLock();
+      // (Given back by us, for the DHD's dial, or to write in the address book: no Esc.)
+      if (held && !now && !overNow.current && !takesLetters(document.activeElement as HTMLElement | null)) {
         givenAt.current = e.timeStamp;
         setMenu((m) => mouseGiven(m, preparingNow.current));
       }
@@ -374,8 +382,11 @@ export function CameraTrial() {
   const headBob = useStore((s) => s.settings.headBob);
   const useKey = useStore((s) => s.settings.useKey);
   const keyIs = useKeyName(useKey);
+  const bookKey = useStore((s) => s.settings.bookKey);
+  const bookIs = useKeyName(bookKey);
   const setGameSettings = useStore((s) => s.setSettings);
   const pickKey = useCallback((code: string) => setGameSettings({ useKey: code }), [setGameSettings]);
+  const pickBookKey = useCallback((code: string) => setGameSettings({ bookKey: code }), [setGameSettings]);
   useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
   /** Where the ear was last heard from (the planet's soundscape reads it), and when (ms). */
   const ear = useRef<ReturnType<typeof hearingAt> | null>(null);
@@ -400,15 +411,15 @@ export function CameraTrial() {
   const moves = useGateMoves(true, null, gate && { gate, dialMode: 'dhd' });
   const motion = useGateMotion(moves);
   const gateNow = { moves, motion, ...dialling };
-  const book = useMemo(() => room && bookBeside(DHD_AT, room), [room]);
+  const bookAt = useMemo(() => room && (book === 'key' ? bookAside(DHD_AT, room) : bookBeside(DHD_AT, room)), [room, book]);
   // (?now=: a fixed moment, ms since 1970, so that two runs of the shots see the same day and season: scripts/bench/landShots.mjs.)
   const time = useMemo(() => timeAt(ENV, hour, days, asked.has('now') ? number('now', Date.now()) : undefined), [hour, days]);
   /** Its year in its days. */
   const yearDays = useMemo(() => Math.max(1, Math.round((yearOf(ENV, SEED).hours * 60) / ENV.day.minutes)), []);
   const sky = useMemo(() => skyAt(time, weather), [time, weather]);
   const globe = useMemo(() => globeAt(time, weather), [time, weather]);
-  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey });
-  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey };
+  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown });
+  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown };
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -432,7 +443,15 @@ export function CameraTrial() {
     }
     const controls = new Controls();
     const height = new CameraHand(canvas.current!, VIEWS.find((v) => v === asked.get('view')) as View | undefined);
-    const dhd = new DhdHand(canvas.current!, pointer.current!, { place: DHD_AT, keys: KEYS }, (is) => setOver((overNow.current = is)));
+    // (Taken again once one has written in the address book, unless the menu opened or the camera is over the dial meanwhile.)
+    const page = new OnPage(canvas.current!, stage.current!, () => {
+      if (menuNow.current === null && !overNow.current && document.pointerLockElement !== canvas.current) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
+    });
+    const dhd = new DhdHand(canvas.current!, pointer.current!, { place: DHD_AT, keys: KEYS }, page, (is) => {
+      setOver((overNow.current = is));
+      // (None by itself on a phone: no room beside the dial.)
+      if (!is || (latest.current.room && bookBeside(DHD_AT, latest.current.room))) setBook((b) => bookAfter(b, is ? 'over' : 'left'));
+    });
     // (?at=latitude,longitude: the chart moved there before he is placed, x and z from there: docs/LAND_UP_CLOSE_PLAN.md phase 0.)
     const atAsked = (asked.get('at') ?? '').split(',').map(Number);
     const jumped = NEW_TERRAIN && atAsked.length === 2 && atAsked.every(Number.isFinite);
@@ -508,7 +527,7 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather, headBob, useKey } = latest.current;
+      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather, headBob, useKey, bookKey, bookShown } = latest.current;
       let sky = home_;
       const { slow } = animation;
       if (!size || size.w < 2) return;
@@ -637,14 +656,21 @@ export function CameraTrial() {
       const held = preparingNow.current || pausedNow.current;
       height.locked = held;
       controls.useKey = useKey;
+      height.bookKey = bookKey;
       let way: Input = passes || held ? STILL : controls.read(!free);
-      const ask = height.read(s);
-      // The DHD, by hand: its key tapped beside it, the camera over its dial; held, the mouse where one is, the view following it a little.
-      const beside = !free && !passes && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
+      const asks = height.read(s);
+      if (asks.book) setBook((b) => bookAfter(b, 'key'));
+      // The DHD, by hand: its key tapped beside it, the camera over its dial, or through his eyes the symbol one looks at pressed; held, the mouse where
+      // one is, the view following it a little.
+      const beside = !free && !passes && !asks.map && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
       const atKeys = beside && atDhd(DHD_AT, { x: him_.x, y: him_.y - DHD_AT.y, z: him_.z });
-      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, held, away: leaving.current || !!free || !!passes, way, ask, keys: g.look.keys, press: g.press, say });
+      const eyes = rig.eyes > 0.5;
+      // (Flying, its key brings the mouse for the address book alone.)
+      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, press: g.press, say });
       leaving.current = false;
       height.points = dhd.points;
+      // (The stick, the arrows and the triggers are the mouse's while it is there.)
+      const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0 } : asks;
       const placed = animation.place && !free;
       if (placed && !ask.keys) {
         if (ask.wheel) setAnimation((a) => ({ ...a, speed: Math.round(Math.min(FASTEST, Math.max(0, a.speed - ask.wheel * 0.1)) * 10) / 10 }));
@@ -718,7 +744,7 @@ export function CameraTrial() {
       if (g.news.current) say(g.news.current, now + SAID);
       g.news.current = null;
       if (now > said.until) say('');
-      if (said.until === Infinity) say(atKeys && !dhd.points ? `${keyName(useKey)}, or X: use the DHD. Hold it: the mouse, from here.` : '');
+      if (said.until === Infinity) say(atKeys && !held && !dhd.points ? `${keyName(useKey)}, or X: ${eyes ? 'press the symbol you look at' : 'use the DHD'}. Hold it: the mouse, from here.${bookShown ? '' : ` ${keyName(bookKey)}, or RB: the address book.`}` : '');
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -767,7 +793,7 @@ export function CameraTrial() {
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { ...g.look, down: dhd.down }, exposure: 0.2 + 0.8 * sky.look.night };
       const who = chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
-      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free || dhd.points ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
+      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
         // and the triggers its speed, sprinting five times as fast; its view narrower or wider, rolled, levelled when asked.
@@ -816,7 +842,7 @@ export function CameraTrial() {
       }
       const own = free ?? bobEye(eyeFor(rig, s, heightAt, ask.back), bob, m.facing, headBob * rig.eyes);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
-      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, !!free || !origin.atGate, rig.eyes > 0.5);
+      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
@@ -910,6 +936,7 @@ export function CameraTrial() {
     return () => {
       stop();
       dhd.dispose();
+      page.dispose();
       Object.assign(JOGS, { from: 2.1, above: false });
       MOVES.sprint = MOVES_DEFAULTS.sprint;
       controls.dispose();
@@ -960,17 +987,23 @@ export function CameraTrial() {
           {told}
         </p>
         {showNodes && <canvas className="camera-trial-nodes" ref={nodesCanvas} aria-hidden="true" />}
-        {debug && <dl className={menu && menu !== 'main' ? 'camera-trial-figures aside' : 'camera-trial-figures'} ref={figures} />}
+        {debug && <dl className={bookShown || (menu && menu !== 'main') ? 'camera-trial-figures aside' : 'camera-trial-figures'} ref={figures} />}
         {debug && <FpsCounter />}
         {error && <p className="camera-trial-error">{error}</p>}
-        <div className="camera-trial-cursor" ref={pointer} hidden aria-hidden="true">
-          <CursorShapes />
-          <span />
-        </div>
       </div>
-      {book && (
-        <div className="camera-trial-book" style={book}>
-          <AddressBook place="beside" open={over && !menu} style={{}} canonOnly />
+      {bookAt && (
+        <div className="camera-trial-book" style={bookAt}>
+          {bookShown && !over && (
+            <p>
+              <span>
+                Hold <kbd>{keyIs}</kbd> to use it
+              </span>
+              <button type="button" onClick={() => setBook('shut')} title={`Close the address book (${bookIs})`}>
+                Close <kbd>{bookIs}</kbd>
+              </button>
+            </p>
+          )}
+          <AddressBook place="beside" open={bookShown} style={{}} canonOnly />
         </div>
       )}
       {!menu && !preparing && !asked.has('bare') && (
@@ -978,6 +1011,10 @@ export function CameraTrial() {
           {over ? 'Back' : 'Menu'} <kbd>{over ? keyIs : 'Esc'}</kbd>
         </button>
       )}
+      <div className="camera-trial-cursor" ref={pointer} hidden aria-hidden="true">
+        <CursorShapes />
+        <span />
+      </div>
       <PauseMenu
         menu={menu}
         go={toMenu}
@@ -990,7 +1027,8 @@ export function CameraTrial() {
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
-            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. Hold {keyIs} instead, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. The address book, beside the dial, has the canon worlds’ addresses: pick one and its next symbol lights up in blue. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate, whatever you dialled, for now.</span>
+            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate, whatever you dialled, for now.</span>
+            <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial. Hold {keyIs} (or X) to use it: the mouse appears, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
           </HelpTip>
         }
         pages={{
@@ -999,16 +1037,23 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial; held, the mouse appears where you are, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
-                <KeyChoice label="Interaction key" value={useKey} onChange={pickKey} />
+                <KeyChoice label="Interaction key" value={useKey} other={bookKey} onChange={pickKey} />
+              </div>
+              <div className="camera-menu-key">
+                <span>
+                  Address book key
+                  <HelpTip label="Address book key">What opens the address book on the side, and closes it (RB on a controller), wherever you are: you walk and look round as ever meanwhile. The interaction key held brings the mouse to use it. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                </span>
+                <KeyChoice label="Address book key" value={bookKey} other={useKey} onChange={pickBookKey} />
               </div>
               <label>
                 <span>
-                  Head bob <output>{headBob ? `${Math.round(headBob * 100)} %` : 'none'}</output>
-                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: at 100&nbsp;%, as much as his head does. Kept in this browser.</HelpTip>
+                  Head bob <output>{headBob ? `${Math.round((headBob / MAX_HEAD_BOB) * 100)} %` : 'none'}</output>
+                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: not at all at 0&nbsp;%. Kept in this browser.</HelpTip>
                 </span>
-                <input type="range" className="ui-range" min={0} max={MAX_HEAD_BOB} step={0.05} value={headBob} style={rangeFill(headBob, 0, MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber })} />
+                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={headBob / MAX_HEAD_BOB} style={rangeFill(headBob / MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber * MAX_HEAD_BOB })} />
               </label>
             </>
           ),
