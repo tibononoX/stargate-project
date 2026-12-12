@@ -449,7 +449,9 @@ ${field ? `  // (Faded as its piece's maker fades the land, GEOMETRY of its spac
   float r_ = length(o_.xz);
   vec2 chart_ = r_ < 1e-9 ? vec2(0.0) : o_.xz / r_ * angleOf(r_, o_.y) * R_;
   vec2 p = mix(u_eyeAt.xz + (v_q * u_eyeFrame).xz, chart_, smoothstep(2000.0, 4000.0, length(v_q)));
-  vec3 rel = a_from.xyz + R_ * off + h * d;
+  // (Where it is drawn, its sea's surface: how far under it a coarse piece's points lie (DIPS) is for where its shores run alone, v_at's height. Drawn down
+  // there, the deep sea had more air before it than its coasts, from space: paler, 2026-12-12.)
+  vec3 rel = a_from.xyz + R_ * off + max(h, u_terrain.y) * d;
   // (No slope of its own: each pixel has its patch's, at twice its grid's resolution, glLandOnce.ts SLOPES_NORMAL_GLSL.)
   v_out = vec3(0.0, 1.0, 0.0);
   v_at = vec3(p.x, h, p.y);

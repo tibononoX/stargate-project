@@ -31,7 +31,7 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 2.1 to 2.11 | [2-geology.md](terrain/2-geology.md) | Age, inner heat, the crust's regime, water, continents, plates, heights by gravity, volcanoes in short, craters, bedrock, regolith | 195 |
 | 2.12 | [2.12-volcanoes.md](terrain/2.12-volcanoes.md) | Volcanoes in depth: Earth's counts, where each kind stands and how many, shapes by kind and gravity, ages and wear, placing them | 134 |
 | 2.13 | [2.13-land-over-the-sea.md](terrain/2.13-land-over-the-sea.md) | How high the land stands over its sea: continents worn down towards it as the Earth's are, plateaus and lowlands, ranges kept; its low shores up close; what it gives beside the Earth | 87 |
-| 2.14 | [2.14-coasts.md](terrain/2.14-coasts.md) | Coasts, each from what its plates do there: a continent's thinned edge, the shelf its land's mud builds on it, its brink; the sea's floor by its age, its water held; low plains, beaches, the sea's colours | 94 |
+| 2.14 | [2.14-coasts.md](terrain/2.14-coasts.md) | Coasts, each from what its plates do there: a continent's thinned edge, the shelf its land's mud builds on it, its brink; the sea's floor by its age, its water held; low plains, beaches, the sea's colours | 95 |
 | 3.1 to 3.7 | [3-surface.md](terrain/3-surface.md) | Water, ice, frozen ground, wind and dunes, karst, caves, slopes and hillsides | 72 |
 | 3.8 | [3.8-ranges.md](terrain/3.8-ranges.md) | Mountain ranges as wedges: their steep side, valleys' spacing, threshold slopes, the snow line's cap, kinds, wear | 55 |
 | 3.9 | [3.9-deep-time.md](terrain/3.9-deep-time.md) | Ice ages, sea level's swings, drowned coasts, dried seas and canyons, megafloods, old shorelines, loess, weathering | 82 |

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { BRINK, building, doing, drowned, edgeAt, filled, floorDepth, OLDEST, plainAt, PLAINS, seaAt, SEA_GLSL, SHELVES, STRAYS, thinned, trench, WATERS, wearing } from '../src/tuner/camera/coasts.ts';
 import { CHANNELS, globeSteps, levelSize, neighboursOf, smallFacts, TILE, TILE_SIDE, tileOf, WET, faceWay, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { BEACH, BY_SEA, BY_SEA_GLSL, bumped, hilled, reliefMean, rolled, shored } from '../src/tuner/camera/relief.ts';
-import { DIPS, LAND_AT_GLSL } from '../src/tuner/camera/terrainGlsl.ts';
+import { DIPS, LAND_AT_GLSL, TERRAIN_VS } from '../src/tuner/camera/terrainGlsl.ts';
 import { TILE_FS } from '../src/tuner/camera/tileGlsl.ts';
 
 type Tuning = Parameters<typeof globeSteps>[5];
@@ -284,6 +284,9 @@ describe('their shores as they are drawn', () => {
     expect(LAND_AT_GLSL).toContain('m.x + shored(lastMap.x, midHere(own, g), floored(relief, lastShape.x), mean_)');
     expect(LAND_AT_GLSL).toContain('bumped(lastMap.x) * (u_fine +');
     expect(LAND_AT_GLSL).toContain(`return max(h, -u_high - ${DIPS.by} * max(0.0, px - ${DIPS.from}.0));`);
+    // (But drawn at its sea's surface: under it, the deep sea had more air before it than its coasts, seen from space.)
+    expect(TERRAIN_VS('')).toContain('vec3 rel = a_from.xyz + R_ * off + max(h, u_terrain.y) * d;');
+    expect(TERRAIN_VS('')).toContain('v_at = vec3(p.x, h, p.y);');
     const tile = glsl(TILE_FS, ['drowned', 'plainAt']) as unknown as { drowned: (d: number, s: { x: number; y: number; z: number }) => number; plainAt: (h: number, f: number) => number };
     for (const [x, y, z] of [[0, 130, 4], [300, 130, 2], [2200, 70, 6], [900, 28, 12]] as const)
       for (let d = 0.5; d < 6500; d += 13) {

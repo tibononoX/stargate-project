@@ -2,6 +2,7 @@
 // size, its normals packed, and B filling every input the far land's shader reads. No WebGL here: its sources are read.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { RADIUS } from '../src/tuner/camera/globe.ts';
 import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, G_INPUTS_GLSL, G_LAYERS, ONCE_BYTES, ONCE_ROUND, octOf, octTo, onceSize, onceWay } from '../src/tuner/camera/glLandOnce.ts';
 
 const flying = { once: 2, edges: 0, bare: true, terrain: true, close: false, plain: false, holes: false, grid: false, trial: 0, has1: true, has2: true, hasSmooth: true };
@@ -50,6 +51,25 @@ describe('the land coloured once a pixel', () => {
       expect(G_INPUTS_GLSL, v).toMatch(new RegExp(`^(vec[234]|float) ${v};$`, 'm'));
       expect(FROM_G_GLSL, v).toMatch(new RegExp(`\\b${v}(\\.\\w+)? = `));
     }
+  });
+
+  it("has its air to the ground itself from space: to the sea's surface where a coarse piece's points lie under it, to the sphere, not to its flat triangles (their net showed in the air before the sea, 2026-12-12)", () => {
+    // (The shader's own lines, run here: how far along its way its point is put from its triangle's.)
+    const along = FROM_G_GLSL.match(/v_rel = \(v_q - u_lift \+ \((max\(h, u_land\.x\)[^;]*)\) \* v_way\) \* u_eyeFrame;/)![1]!;
+    const lines = FROM_G_GLSL.slice(FROM_G_GLSL.indexOf('float bent ='), FROM_G_GLSL.indexOf('v_rel =')).replace(/\bfloat /g, 'const ');
+    const added = new Function('dot', 'sqrt', 'max', 'u_up', 'v_q', 'h', 'u_land', `${lines} return ${along};`) as (...a: unknown[]) => number;
+    const dot = (a: number[], b: number[]) => a.reduce((s, v, k) => s + v * b[k]!, 0);
+    const up = [0, 1, 0];
+    // (Two of its points so far apart, m, the middle of their triangle's side between them, all over the half of the planet one sees.)
+    for (const apart of [60, 7_000, 110_000, 400_000])
+      for (const off of [0, 0.02, 0.4, 1.2]) {
+        const [a, b] = [off, off + apart / RADIUS].map((t) => [RADIUS * Math.sin(t), RADIUS * Math.cos(t), 0]);
+        const middle = a!.map((v, k) => (v + b![k]!) / 2);
+        for (const [h, stands] of [[-1400, -320], [-320, -320], [2500, 2500]] as const) {
+          const x = added(dot, Math.sqrt, Math.max, up, middle.map((v, k) => v - RADIUS * up[k]!), h, { x: -320 });
+          expect(Math.hypot(...middle) * (1 + x / RADIUS) - RADIUS, `${apart}, ${off}, ${h}`).toBeCloseTo(stands * (Math.hypot(...middle) / RADIUS), 3);
+        }
+      }
   });
 
   it("writes G's layers and its 1/w, and B reads the same layers", () => {
