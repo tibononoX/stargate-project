@@ -5,7 +5,7 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 
-export const EDITORS = ['camera', 'style', 'moves', 'horizon', 'sun', 'gateLight', 'textures', 'mix'] as const;
+export const EDITORS = ['camera', 'style', 'moves', 'horizon', 'sun', 'gateLight', 'textures', 'mix', 'wormhole'] as const;
 export type Editor = (typeof EDITORS)[number];
 const MOST = 64 * 1024;
 const fileOf = (name: Editor) => fileURLToPath(new URL(`./src/defaults/${name}.ts`, import.meta.url));

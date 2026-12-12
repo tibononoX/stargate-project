@@ -9,12 +9,16 @@ import { afterPress, dialEnded, planetInfo, pressedSoFar } from '../../lib/state
 import { useStore } from '../../lib/store.ts';
 import { Dialler } from '../dialler.ts';
 import type { Part } from './dhdUse.ts';
+import type { Arrival } from './voyage.ts';
 import { KEYS } from './gateWorld.ts';
 import { anyGate, canonGates, saidOf, worldOf } from './gates.ts';
 import { ENV, GATE, SEED } from './planet.ts';
 
-/** `itself`: it dials by itself as it opens (`?dial`). */
-export function useDialling(itself: boolean) {
+/** Whoever comes out of a gate finds it open behind them for so long, ms (voyage.ts). */
+const OPEN_BEHIND = 6000;
+
+/** `itself`: it dials by itself as it opens (`?dial`); `arrival`: the trip one comes out of its gate from. */
+export function useDialling(itself: boolean, arrival: Arrival | null = null) {
   const [dialler, setDialler] = useState<Dialler | null>(null);
   const gate = useStore((s) => s.world.gate);
   const selected = useStore((s) => s.ui.selected);
@@ -37,6 +41,16 @@ export function useDialling(itself: boolean) {
     );
     useStore.setState((s) => ({ world: { ...s.world, gate: d.gate } }));
     setDialler(d);
+    /** Its wormhole open from where one came: by the address book's own planet, if it has it. */
+    const behind = () => {
+      if (!arrival) return;
+      const { address, poo } = arrival.from;
+      const from = planets.find((p) => p !== here && p.address === address);
+      d.openFrom(from ? planetInfo(from) : { id: -1, address, poo, dialMode: 'dhd', hasIris: false });
+    };
+    behind();
+    let shuts: ReturnType<typeof setTimeout> | undefined;
+    arrival?.onOut(() => (shuts = setTimeout(() => d.shutFrom(), OPEN_BEHIND)));
     let left = false;
     api.planets().then(
       (all) => {
@@ -45,6 +59,7 @@ export function useDialling(itself: boolean) {
         useStore.setState((s) => ({ planets, world: { ...s.world, planetId: here.id } }));
         // (A gate that is gone answers nobody, as the server has it. In 3D every world's dials with its DHD, and none has an iris yet.)
         d.among({ ...planetInfo(here), dialMode: 'dhd', hasIris: false }, planets.filter((p) => p !== here && !p.gone).map(planetInfo));
+        behind();
         if (itself) d.dial(anyGate(here, planets) ?? undefined);
       },
       () => {
@@ -56,13 +71,14 @@ export function useDialling(itself: boolean) {
     );
     return () => {
       left = true;
+      clearTimeout(shuts);
       d.dispose();
     };
-  }, [itself]);
+  }, [itself, arrival]);
 
   const look = useMemo(() => lookOf(KEYS, gate, null, selected), [gate, selected]);
-  /** The world its wormhole goes to. */
-  const to = useStore((s) => (gate?.peer == null ? null : (s.planets.find((p) => p.id === gate.peer)?.name ?? null)));
+  /** The world its wormhole goes to, or comes from. */
+  const to = useStore((s) => (gate?.peer == null ? null : (s.planets.find((p) => p.id === gate.peer) ?? null)));
   /** A part of the DHD pressed. */
   const press = (part: Part) => {
     if (!dialler) return;

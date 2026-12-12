@@ -1,0 +1,189 @@
+// The wormhole one travels through (src/lib/wormhole/; docs/WORMHOLE_PLAN.md): its tube follows the way the address draws through the galaxy, as stiff as a
+// tube is; its trip lasts as long as the world there takes to load, never less, hardly more; nothing in it jumps, and its light never flickers.
+import { describe, expect, it } from 'vitest';
+import { chart } from '../src/lib/galaxy/atlas.ts';
+import { fromLetters, wormholeWay, type Vec3 } from '../src/lib/galaxy/system.ts';
+import { ARRIVAL, BANDS, ENTRY, FLASHES, Trip, WORMHOLE_DEFAULTS, bandsOf, seedOf, type TripView, type WormholeParams } from '../src/lib/wormhole/trip.ts';
+import { HEIGHTS, PLACES, RINGS, aheadOf, cross, dot, less, placeAlong, ringFar, ringsOf, swayAt, tunnelOf, type Tunnel } from '../src/lib/wormhole/tunnel.ts';
+
+const { system, worlds } = chart();
+const world = (name: string) => worlds.find((w) => w.name === name)!;
+const wayTo = (from: string, to: string) => wormholeWay(system, world(from).at, fromLetters(world(to).address)).way;
+const DT = 1 / 60;
+/** A trip's steps, the world there after `load` seconds (never: null), told how long it should still take as it goes; `each` at every step. */
+function travel(trip: Trip, load: number | null, until: number, each: (trip: Trip) => void = () => {}) {
+  while (trip.time < until && !trip.over) {
+    if (load !== null) {
+      if (trip.time >= load) trip.ready();
+      else trip.expect(load - trip.time);
+    }
+    trip.step(DT);
+    each(trip);
+  }
+  return trip;
+}
+const column = (of: Float32Array, i: number): Vec3 => [of[3 * i]!, of[3 * i + 1]!, of[3 * i + 2]!];
+const angle = (a: Vec3, b: Vec3) => Math.atan2(Math.hypot(...cross(a, b)), dot(a, b));
+
+describe('the tube', () => {
+  const TIGHTEST = 15 / 90;
+  const tubes: [string, Tunnel, Vec3[]][] = [['Earth', 'Chulak'], ['Chulak', 'Earth'], ['Earth', 'Abydos'], ['Abydos', 'Dakara'], ['Earth', 'Dakara']].map(([a, b]) => [`${a} to ${b}`, tunnelOf(wayTo(a!, b!), TIGHTEST), wayTo(a!, b!)]);
+
+  it.each(tubes)('goes from one gate to the other, %s', (_, tube, way) => {
+    const end = column(tube.at, PLACES);
+    const [a, b] = [way[0]!, way.at(-1)!];
+    const straight: Vec3 = [b[0] - a[0], b[1] - a[1], (b[2] - a[2]) * HEIGHTS];
+    // (Its whole length 1, its two ends where the gates are from one another.)
+    expect(angle(end, straight)).toBeLessThan(0.01);
+    const long = Array.from({ length: PLACES }, (_, i) => Math.hypot(...less(column(tube.at, i + 1), column(tube.at, i)))).reduce((s, d) => s + d, 0);
+    expect(long).toBeCloseTo(1, 3);
+  });
+
+  it.each(tubes)('never bends tighter than a tube bears, %s', (_, tube) => {
+    expect(tube.sharpest).toBeGreaterThanOrEqual(TIGHTEST * 0.999);
+    for (let i = 1; i < PLACES; i++) expect(angle(column(tube.goes, i), column(tube.goes, i + 1)) * PLACES).toBeLessThan((1 / TIGHTEST) * 1.05);
+  });
+
+  it.each(tubes)('has sides square to its way, that never turn round it by themselves, %s', (_, tube) => {
+    for (let i = 0; i <= PLACES; i += 3) {
+      const [goes, side, over] = [column(tube.goes, i), column(tube.side, i), column(tube.over, i)];
+      for (const [a, b] of [[goes, side], [side, over], [goes, over]] as const) expect(Math.abs(dot(a, b))).toBeLessThan(2e-3);
+      for (const v of [goes, side, over]) expect(Math.hypot(...v)).toBeCloseTo(1, 4);
+    }
+    // (Its side turns no more than its way does, from one place to the next.)
+    for (let i = 0; i < PLACES; i++) expect(angle(column(tube.side, i), column(tube.side, i + 1))).toBeLessThanOrEqual(angle(column(tube.goes, i), column(tube.goes, i + 1)) + 2e-3);
+  });
+
+  it('keeps a wide bend as it is, and opens a sharp one', () => {
+    // A quarter of a circle: its radius 2/pi of its length, wider than asked.
+    const wide = Array.from({ length: 200 }, (_, i): Vec3 => [Math.sin((i / 199) * (Math.PI / 2)), 1 - Math.cos((i / 199) * (Math.PI / 2)), 0]);
+    expect(tunnelOf(wide, TIGHTEST).sharpest).toBeCloseTo(2 / Math.PI, 1);
+    // A corner: no tube turns so; this one does, as tightly as it may, the same way.
+    const corner: Vec3[] = [[0, 0, 0], [1, 0, 0], [1, 1, 0]];
+    const tube = tunnelOf(corner, TIGHTEST);
+    expect(tube.sharpest).toBeGreaterThanOrEqual(TIGHTEST * 0.999);
+    expect(tube.sharpest).toBeLessThan(TIGHTEST * 1.2);
+    expect(angle(column(tube.goes, 0), [1, 0, 0])).toBeLessThan(0.25);
+    expect(angle(column(tube.goes, PLACES), [0, 1, 0])).toBeLessThan(0.25);
+  });
+
+  it('goes straight on past its ends, sways no farther than told, and has its rings where its middle is', () => {
+    const tube = tubes[0]![1];
+    const [end, past] = [new Float64Array(12), new Float64Array(12)];
+    placeAlong(tube, 1, end);
+    placeAlong(tube, 1.25, past);
+    for (let j = 0; j < 3; j++) expect(past[j]).toBeCloseTo(end[j]! + 0.25 * end[3 + j]!, 5);
+    for (let along = 0; along < 400; along += 1.7) for (const off of swayAt({ far: 1.2, long: 44 }, along, 12345)) expect(Math.abs(off)).toBeLessThanOrEqual(1.2);
+    const where = { u: 0.3, left: 60, gone: 25 };
+    const rings = new Float32Array(4 * 3 * RINGS.many);
+    ringsOf(tube, where, { far: 1.2, long: 44 }, 7, rings);
+    for (const i of [0, 40, 150, 290]) {
+      const at = aheadOf(tube, where, { far: 1.2, long: 44 }, 7, ringFar(i));
+      for (let j = 0; j < 3; j++) expect(rings[4 * i + j]).toBeCloseTo(at[j]!, 3);
+      expect(rings[4 * i + 3]).toBeCloseTo(ringFar(i), 3);
+    }
+  });
+});
+
+describe('the trip', () => {
+  const way = wayTo('Earth', 'Chulak');
+  const seed = seedOf(world('Earth').address, world('Chulak').address);
+  const trip = (expected = 8, params: WormholeParams = WORMHOLE_DEFAULTS, calm = false) => new Trip(way, seed, expected, params, calm);
+
+  it('never ends before the world is there, however long that takes', () => {
+    const waits = travel(trip(), null, 100, (t) => {
+      expect(t.state).toBe('going');
+      expect(t.left).toBeGreaterThan(ARRIVAL.from);
+    });
+    expect(waits.arrivesIn).toBeNull();
+    // (Nor, told it takes 30 s, does its end come near before that.)
+    travel(trip(), 30, 29, (t) => expect(t.left).toBeGreaterThan(ARRIVAL.from));
+  });
+
+  it.each([0, 3, 8, 20, 45])('ends a few seconds after it is there (%i s)', (load) => {
+    const t = travel(trip(), load, 120);
+    expect(t.over).toBe(true);
+    const least = Math.max(ENTRY.turnsTo + WORMHOLE_DEFAULTS.least, load + ARRIVAL.comes);
+    expect(t.whiteAt).toBeGreaterThan(least - 0.5);
+    expect(t.whiteAt).toBeLessThan(least + 1.5);
+    // (Its end comes all the same when told of nothing: the world that says only that it is there.)
+    const silent = trip();
+    while (!silent.over && silent.time < 120) {
+      if (silent.time >= load) silent.ready();
+      silent.step(DT);
+    }
+    expect(silent.whiteAt).toBeLessThan(least + 3);
+  });
+
+  it('is as long as it is thought to be: the way ahead drawn longer or shorter, all of it gone by at the end', () => {
+    for (const load of [2, 8, 30]) {
+      const t = travel(trip(), load, 120);
+      expect(t.along, `${load} s`).toBeGreaterThan(0.93);
+    }
+  });
+
+  it('jumps nowhere: the eye turns, the tube and its end go by, smoothly', () => {
+    let was: { eye: Vec3; left: number; far: Vec3 } | null = null;
+    travel(trip(), 14, 60, (t) => {
+      const v = t.view();
+      const now = { eye: column(v.eye, 2), left: t.left, far: [v.rings[4 * 200]!, v.rings[4 * 200 + 1]!, v.rings[4 * 200 + 2]!] as Vec3 };
+      if (was) {
+        // (Two radians a second as it turns into the tunnel, one in its bends.)
+        expect(angle(was.eye, now.eye), `the eye at ${t.time}`).toBeLessThan(2.2 * DT);
+        expect(Math.abs(now.left - was.left), `its end at ${t.time}`).toBeLessThan(3);
+        expect(Math.hypot(...less(now.far, was.far)), `the tube at ${t.time}`).toBeLessThan(3);
+      }
+      was = now;
+    });
+  });
+
+  it('shows the world there only once it is all white, then lets it through', () => {
+    let white = false;
+    travel(trip(), 6, 60, (t) => {
+      const v = t.view();
+      if (t.state === 'going') expect(v.there).toBe(1);
+      if (t.state !== 'going') {
+        expect(v.white).toBe(1);
+        white = true;
+      }
+      if (t.state === 'white') expect(v.there).toBe(1);
+    });
+    expect(white).toBe(true);
+    // (As one steps in too: the page under it is hidden from its first white on.)
+    const t = travel(trip(), null, ENTRY.white);
+    expect(t.view().white).toBeGreaterThan(0.99);
+  });
+
+  it('is the same for the same address, another the other way round', () => {
+    const [a, b] = [trip(), trip()].map((t) => travel(t, 9, 8).view()) as [TripView, TripView];
+    expect([...a.bands]).toEqual([...b.bands]);
+    expect([...a.eye]).toEqual([...b.eye]);
+    expect(seedOf('abcdef', 'ghijkl')).not.toBe(seedOf('ghijkl', 'abcdef'));
+    expect(seedOf('abcdef', 'ghijkl')).toBe(seedOf('abcdef', 'ghijkl'));
+  });
+
+  it('never lights the whole view more often than it may, whatever its numbers', () => {
+    expect(FLASHES).toBeLessThanOrEqual(2);
+    for (const params of [WORMHOLE_DEFAULTS, { ...WORMHOLE_DEFAULTS, apartLeast: 0, apartMost: 0 }])
+      for (const s of [1, seed, 4_000_000_000]) {
+        const bands = bandsOf(params, s, 120);
+        expect(bands.length).toBeGreaterThan(50);
+        for (let i = 1; i < bands.length; i++) expect(bands[i]!.at - bands[i - 1]!.at).toBeGreaterThanOrEqual(1 / FLASHES - 1e-9);
+        // (Some come at one, some overtake; never more at once than are drawn.)
+        expect(new Set(bands.map((b) => Math.sign(b.goes))).size).toBe(2);
+      }
+    const t = travel(trip(), 9, 8);
+    expect(t.view().bands).toHaveLength(3 * BANDS);
+  });
+
+  it('is calm for who asks for less motion: no band of light, no streaks, no turn, slower', () => {
+    const [calm, full] = [trip(8, WORMHOLE_DEFAULTS, true), trip()];
+    travel(calm, 8, 60, (t) => {
+      const v = t.view();
+      expect(Math.max(...v.bands)).toBe(0);
+      expect([v.streaks, v.smear, v.turned]).toEqual([0, 0, 0]);
+    });
+    expect(calm.over).toBe(true);
+    expect(travel(trip(8, WORMHOLE_DEFAULTS, true), 8, 8).gone).toBeLessThan(0.5 * travel(full, 8, 8).gone);
+  });
+});

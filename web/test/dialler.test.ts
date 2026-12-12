@@ -85,6 +85,31 @@ describe('the dialler', () => {
     dialler.dispose();
   });
 
+  it('is open from the gate one comes out of, until that gate shuts it; then dials back (Play in 3D: camera/voyage.ts)', async () => {
+    const here = { id: 4, address: 'IBWOkT', poo: 7, dialMode: 'dhd', hasIris: false } as const;
+    const from = { id: 9, ...seededAddress(3000), dialMode: 'earth', hasIris: true } as const;
+    const seen: GateState[] = [];
+    const dialler = new Dialler('dhd', (g) => seen.push(g), here.poo, here.address);
+    dialler.among(here, [from]);
+    dialler.openFrom(from);
+    // (Nothing of its opening is seen: it was dialled a while ago. All its symbols are in.)
+    expect(dialler.gate).toMatchObject({ planetId: 4, phase: 'open', direction: 'inbound', peer: 9, chevrons: 6 });
+    expect(seen.at(-1)).toEqual(dialler.gate);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(dialler.gate).toMatchObject({ phase: 'open', direction: 'inbound' });
+    dialler.shutFrom();
+    expect(dialler.gate.phase).toBe('closing');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(dialler.gate.phase).toBe('idle');
+    // (Nothing is shut that was not open so: not one's own wormhole.)
+    dialler.dial(`${from.address}${'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find((l) => glyphByLetter(l)?.id === here.poo)}`);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(dialler.gate).toMatchObject({ phase: 'open', direction: 'outbound', peer: 9 });
+    dialler.shutFrom();
+    expect(dialler.gate.phase).toBe('open');
+    dialler.dispose();
+  });
+
   it('stops half way, and works the iris', async () => {
     const dialler = new Dialler('dhd', () => undefined);
     dialler.dial();

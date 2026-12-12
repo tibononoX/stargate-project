@@ -7,13 +7,13 @@ A part of [BACKLOG.md](../BACKLOG.md), its index.
 What the 3D game's plans left unfinished, gathered on 2026-12-11. Play in 3D's land, sky, trees and clouds are in the parts before: "The scene"
 (the ground, the terrain plan's phase 9, render tricks) and "The worlds" (the terrain on the card, walking anywhere, the real sky, the land up close).
 
-### Going to the world dialled, in Play in 3D (docs/DHD_PLAN.md, "Used by hand in Play in 3D")
-Put off by the owner on 2026-12-12 ("don't try to make the travel work just yet"): the gate is dialled by hand to the canon worlds, and whoever steps in
-comes back out of it. Already there: which world it opens to, with its seed, address and point of origin (useDialling.ts, gates.ts `canonGates`: a page
-opened on a canon world's seed is already that world to its address book and its DHD); any world opens by its seed (`?seed=`), the page loaded again:
-25 to 45 s for a world never opened in that browser, its programs compiled, 7 s for one opened before (the same day, in Edge, the machine busy). To settle: another world without a new page
-(its land, its sky and its colours are worked out once as it opens), coming out of its gate where one went in, the far gate's own DHD to dial back, players'
-gates too, and playing together (the server's gates in place of the page's). Waits on: the owner.
+### Travelling through the wormhole: what is left (docs/WORMHOLE_PLAN.md, section 9)
+One travels to the canon world dialled since 2026-12-12. Left out of it:
+- **Firefox (Floorp)**: a trip takes over a minute there, each world's page compiling its shader programs again (Firefox keeps none between pages; Edge
+  takes 12 s). The programs are the same for every world now, so the next world could be drawn on the same canvas, its programs kept;
+- **a sound of the tunnel's own**: one hears the gate's as one steps in, then nothing till one is out;
+- **players' gates, and travelling together**: the server's gates in place of the page's.
+Waits on: the owner.
 
 ### Play in 3D heard from where things are (docs/sound-plan/06-the-spatial-sound-engine.md, "Next")
 The spatial sound engine's phase 1 is done (2026-12-11): the gate heard from where it stands, the land's echo, the air's thickness. To build on it:

@@ -1,0 +1,288 @@
+// The wormhole one travels through, on its own (web/wormhole.html, /tools/wormhole on the hub; the owner's request, 2026-12-12; docs/WORMHOLE_PLAN.md): a
+// trip from one canon world to another as Play in 3D makes it (lib/wormhole/), played, held, or moved along by hand; beside it the galaxy from above, with
+// the way its address draws (the galaxy explorer's white line), the tube as it follows it, and where one is on it; a slider for each of its numbers.
+// Nothing is kept but which sections are open, and what "Save as new defaults" writes in the code. ?from=Earth&to=Chulak&load=8&at=6.2 (held there)&bare.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import '../../app.css';
+import { SaveDefaults } from '../../features/SaveDefaults.tsx';
+import { Check, Group, Pick, Slider } from '../../features/world/controls.tsx';
+import { chart } from '../../lib/galaxy/atlas.ts';
+import { GALAXY_RADIUS, apart, fromLetters, wormholeWay, type Vec3 } from '../../lib/galaxy/system.ts';
+import { onBeat } from '../../lib/frameClock.ts';
+import { WormholeRenderer } from '../../lib/wormhole/glWormhole.ts';
+import { ARRIVAL, ENTRY, Trip, WORMHOLE, WORMHOLE_DEFAULTS, seedOf, type WormholeParams } from '../../lib/wormhole/trip.ts';
+import { HEIGHTS, PLACES } from '../../lib/wormhole/tunnel.ts';
+import './wormhole.css';
+
+const { system, worlds: CANON } = chart();
+const asked = new URLSearchParams(location.search);
+const world = (name: string | null, or: string) => (CANON.find((w) => w.name === name) ?? CANON.find((w) => w.name === or))!.name;
+const numberAsked = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
+/** A step of the trip, s: the same trip whatever the screen's rate. */
+const STEP = 1 / 120;
+
+type Row = { key: keyof WormholeParams; label: string; min: number; max: number; step: number; unit: string };
+const row = (key: keyof WormholeParams, label: string, min: number, max: number, step: number, unit = ''): Row => ({ key, label, min, max, step, unit });
+const GROUPS: readonly { title: string; tip?: string; rows: readonly Row[] }[] = [
+  {
+    title: 'The tube',
+    tip: 'Lengths are in the tube’s own radii. The way through the galaxy zigzags where it crosses the arms, tighter than a tube can: its sharpest bends are opened until none is tighter than this, the wide ones kept.',
+    rows: [row('speed', 'Speed', 4, 30, 0.5, ' radii/s'), row('least', 'Shortest time in it', 2, 20, 0.5, ' s'), row('tightest', 'Sharpest bend', 6, 60, 1, ' radii'), row('swayFar', 'Its own sway', 0, 3, 0.05, ' radii'), row('swayLong', 'Its sway, how long', 15, 120, 1, ' radii'), row('turns', 'The eye turns after it', 0.05, 1.5, 0.01, ' s'), row('wide', 'How wide the view is', 35, 100, 1, '°')],
+  },
+  {
+    title: 'The bands of light',
+    tip: 'Light running through the wall, some of it overtaking you, some coming at you. One passing lights the whole view: never more often than one and a half times a second, for players sensitive to flashes; and none for who asks their system for less motion.',
+    rows: [row('apartLeast', 'Between two, at least', 0.67, 4, 0.05, ' s'), row('apartMost', 'Between two, at most', 0.7, 6, 0.05, ' s'), row('bright', 'How bright', 0, 2.5, 0.05), row('long', 'How long', 0.3, 5, 0.05, ' radii'), row('comes', 'Coming at you', 2, 30, 0.5, ' radii/s'), row('overtakes', 'Overtaking you', 2, 30, 0.5, ' radii/s')],
+  },
+  {
+    title: 'The wall',
+    rows: [row('glow', 'Its own glow', 0, 1.5, 0.01), row('thick', 'How thick it is', 0.1, 1, 0.01), row('ribs', 'Its folds across', 0.5, 5, 0.1, ' ×'), row('exposure', 'Drawn out by the speed', 0, 0.12, 0.002, ' s'), row('stars', 'The stars outside', 0, 2.5, 0.05)],
+  },
+];
+
+/** The trip as it is `at` seconds in, its world there after `load`. */
+function tripAt(way: readonly Vec3[], seed: number, load: number, params: WormholeParams, calm: boolean, at: number): Trip {
+  const trip = new Trip(way, seed, load, params, calm);
+  while (trip.time + STEP <= at && !trip.over) onBy(trip, load);
+  return trip;
+}
+function onBy(trip: Trip, load: number): void {
+  if (trip.time >= load) trip.ready();
+  trip.step(STEP);
+}
+/** How long it lasts in all, s. */
+const lasts = (load: number, p: WormholeParams) => Math.max(ENTRY.turnsTo + p.least, load + ARRIVAL.comes) + ARRIVAL.held + ARRIVAL.out + 0.6;
+
+export function WormholeTool() {
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const map = useRef<HTMLCanvasElement>(null);
+  const clock = useRef<HTMLInputElement>(null);
+  const said = useRef<HTMLOutputElement>(null);
+  /** One's last view, as one steps in. */
+  const shows = useRef<(picture: ImageBitmap | HTMLCanvasElement) => void>(() => undefined);
+  const [from, setFrom] = useState(() => world(asked.get('from'), 'Earth'));
+  const [to, setTo] = useState(() => world(asked.get('to'), 'Chulak'));
+  const [params, setParams] = useState<WormholeParams>({ ...WORMHOLE });
+  const [load, setLoad] = useState(() => numberAsked('load', 8));
+  const [plays, setPlays] = useState(!asked.has('at'));
+  const [calm, setCalm] = useState(false);
+  const [error, setError] = useState('');
+  const { way, seed, far } = useMemo(() => {
+    const [a, b] = [from, to].map((name) => CANON.find((w) => w.name === name)!) as [(typeof CANON)[number], (typeof CANON)[number]];
+    return { way: wormholeWay(system, a.at, fromLetters(b.address)).way, seed: seedOf(a.address, b.address), far: apart(a.at, b.at) };
+  }, [from, to]);
+  const long = useMemo(() => way.reduce((sum, p, i) => (i ? sum + apart(p, way[i - 1]!) : 0), 0), [way]);
+  // (Where one is in the trip goes on when a number of it changes.)
+  const at = useRef(numberAsked('at', 0));
+  const trip = useRef<Trip | null>(null);
+  const latest = useRef({ params, load, plays, calm, way, seed });
+  latest.current = { params, load, plays, calm, way, seed };
+  useMemo(() => {
+    trip.current = tripAt(way, seed, load, params, calm, at.current);
+  }, [way, seed, load, params, calm]);
+
+  useEffect(() => {
+    let r: WormholeRenderer;
+    try {
+      r = new WormholeRenderer(canvas.current!);
+    } catch (e) {
+      setError(String(e));
+      return;
+    }
+    shows.current = (picture) => r.setPicture(picture);
+    r.setPicture(standIn());
+    let last = 0;
+    const stop = onBeat((now) => {
+      const { params, load, plays, calm, way, seed } = latest.current;
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+      const box = stage.current!;
+      let t = trip.current!;
+      if (plays && r.ready) {
+        at.current += dt;
+        if (at.current > lasts(load, params)) {
+          at.current = 0;
+          trip.current = t = tripAt(way, seed, load, params, calm, 0);
+        }
+        while (t.time + STEP <= at.current) onBy(t, load);
+        if (clock.current) clock.current.value = String(at.current);
+      }
+      if (said.current) said.current.textContent = `${at.current.toFixed(1)} s`;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      r.draw(t.view(dt), params, Math.round(box.clientWidth * dpr), Math.round(box.clientHeight * dpr), dpr);
+      drawMap(map.current, way, t);
+      (globalThis as { wormholeDrawn?: number }).wormholeDrawn = r.ready ? at.current : -1;
+    }, 'wormhole');
+    return () => {
+      stop();
+      r.dispose();
+    };
+  }, []);
+  // (For the pictures a script takes of it: held at a moment.)
+  useLayoutEffect(() => {
+    Object.assign(globalThis, {
+      wormholeAt: (s: number) => {
+        setPlays(false);
+        go(s);
+      },
+      wormholePicture: (picture: ImageBitmap) => shows.current(picture),
+    });
+  });
+  const go = (s: number) => {
+    at.current = s;
+    trip.current = tripAt(way, seed, load, params, calm, s);
+    if (clock.current) clock.current.value = String(s);
+  };
+  const names = CANON.map((w) => [w.name, w.name] as const);
+  return (
+    <div className="wt">
+      <div
+        className="wt-stage"
+        ref={stage}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const file = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/'));
+          if (file) void createImageBitmap(file).then((picture) => shows.current(picture));
+        }}
+      >
+        <canvas ref={canvas} aria-label="The wormhole, from inside" />
+        {error && <p className="wt-error">{error}</p>}
+      </div>
+      {!asked.has('bare') && (
+        <div className="wt-panel world-panel">
+          <Group id="wt-trip" title="The trip" tip="From one canon world to another, as their addresses place them. White on the map: the way the address draws (the galaxy explorer’s own line). Blue: the tube, as stiff as it is. The end of the tunnel waits for the world to be there.">
+            <Pick label="From" value={from} options={names} onChange={setFrom} />
+            <Pick label="To" value={to} options={names} onChange={setTo} />
+            <button
+              type="button"
+              onClick={() => {
+                setFrom(to);
+                setTo(from);
+              }}
+            >
+              The way back
+            </button>
+            <canvas ref={map} className="wt-map" aria-label="The way through the galaxy, from above" />
+            <p className="vw-note">
+              {Math.round(far).toLocaleString('en')} light years apart, {Math.round(long).toLocaleString('en')} by the way it takes.
+            </p>
+          </Group>
+          <Group id="wt-play" title="Play" tip="Drop a picture on the tunnel (a screenshot of the game): what you see last as you step in.">
+            <label className="wt-clock">
+              <input ref={clock} type="range" min={0} max={lasts(load, params)} step={0.01} defaultValue={at.current} aria-label="Where in the trip" onChange={(e) => { setPlays(false); go(e.target.valueAsNumber); }} />
+              <output ref={said} />
+            </label>
+            <div className="wt-buttons">
+              <button type="button" onClick={() => setPlays(!plays)}>
+                {plays ? 'Hold' : 'Play'}
+              </button>
+              <button type="button" onClick={() => { go(0); setPlays(true); }}>
+                From the start
+              </button>
+            </div>
+            <Slider label="The world takes" value={load} min={0} max={60} step={0.5} shown={`${load} s to load`} onChange={setLoad} />
+            <Check label="Less motion" checked={calm} title="As for who asks their system for less motion: slower, no band of light passing, no sway" onChange={setCalm} />
+          </Group>
+          {GROUPS.map((g) => (
+            <Group key={g.title} id={`wt-${g.title}`} title={g.title} tip={g.tip}>
+              {g.rows.map(({ key, label, min, max, step, unit }) => (
+                <Slider key={key} label={label} value={params[key]} min={min} max={max} step={step} shown={`${params[key]}${unit}`} changed={params[key] !== WORMHOLE[key]} onReset={params[key] === WORMHOLE[key] ? undefined : () => setParams((p) => ({ ...p, [key]: WORMHOLE[key] }))} onChange={(v) => setParams((p) => ({ ...p, [key]: v }))} />
+              ))}
+            </Group>
+          ))}
+          <div className="wt-buttons">
+            <SaveDefaults editors={() => ({ wormhole: params })} onSaved={() => Object.assign(WORMHOLE, params)} />
+            <button type="button" onClick={() => setParams({ ...WORMHOLE })}>As saved</button>
+            <button type="button" onClick={() => setParams({ ...WORMHOLE_DEFAULTS })}>As first made</button>
+            <button type="button" onClick={() => void navigator.clipboard.writeText(JSON.stringify(params))}>Copy</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A last view to step in with: a sky, some land, a gate and its event horizon, roughly. */
+function standIn(): HTMLCanvasElement {
+  const el = Object.assign(document.createElement('canvas'), { width: 960, height: 540 });
+  const c = el.getContext('2d')!;
+  const sky = c.createLinearGradient(0, 0, 0, 330);
+  sky.addColorStop(0, '#4f86c6');
+  sky.addColorStop(1, '#dfe9ee');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, 960, 330);
+  c.fillStyle = '#6c7f3e';
+  c.fillRect(0, 320, 960, 220);
+  c.fillStyle = '#4d5c2c';
+  c.beginPath();
+  c.ellipse(720, 330, 420, 50, 0, Math.PI, 0);
+  c.fill();
+  const water = c.createRadialGradient(480, 270, 10, 480, 270, 190);
+  water.addColorStop(0, '#f2fbff');
+  water.addColorStop(0.5, '#79b4de');
+  water.addColorStop(1, '#2d5f94');
+  c.fillStyle = water;
+  c.strokeStyle = '#4b4a44';
+  c.lineWidth = 46;
+  c.beginPath();
+  c.arc(480, 270, 200, 0, 7);
+  c.fill();
+  c.stroke();
+  return el;
+}
+
+/** The galaxy from above, Earth at its top as in the explorer: every canon world, the way, the tube along it, where one is. */
+function drawMap(el: HTMLCanvasElement | null, way: readonly Vec3[], trip: Trip): void {
+  if (!el?.clientWidth) return;
+  const k = Math.min(2, window.devicePixelRatio || 1);
+  const [w, h] = [el.clientWidth, el.clientHeight];
+  if (el.width !== Math.round(w * k)) Object.assign(el, { width: Math.round(w * k), height: Math.round(h * k) });
+  const c = el.getContext('2d')!;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  c.clearRect(0, 0, w, h);
+  // (As near as the way needs, the whole galaxy at most.)
+  const xs = way.map((p) => p[0]);
+  const ys = way.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const across = Math.min(2.1 * GALAXY_RADIUS, Math.max(x1 - x0, y1 - y0, 2000) * 1.5);
+  const whole = across >= 1.6 * GALAXY_RADIUS;
+  const [cx, cy] = whole ? [0, 0] : [(x0 + x1) / 2, (y0 + y1) / 2];
+  const s = Math.min(w, h) / (whole ? 2.1 * GALAXY_RADIUS : across);
+  const at = (x: number, y: number) => [w / 2 + (y - cy) * s, h / 2 + (x - cx) * s] as const;
+  c.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  for (const r of [26_700, GALAXY_RADIUS]) {
+    c.beginPath();
+    c.arc(...at(0, 0), r * s, 0, 7);
+    c.stroke();
+  }
+  c.fillStyle = 'rgba(255, 224, 138, 0.5)';
+  for (const w of CANON) {
+    const [x, y] = at(w.at[0], w.at[1]);
+    c.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+  }
+  const trace = (n: number, p: (i: number) => readonly [number, number], colour: string, wide: number) => {
+    c.beginPath();
+    for (let i = 0; i < n; i++) c.lineTo(...at(...p(i)));
+    c.strokeStyle = colour;
+    c.lineWidth = wide;
+    c.stroke();
+  };
+  trace(way.length, (i) => [way[i]![0], way[i]![1]], 'rgba(255, 255, 255, 0.75)', 1.2);
+  // (The tube's own line, its length 1: set back on the way's two ends.)
+  const { at: line } = trip.tunnel;
+  const [a, b] = [way[0]!, way.at(-1)!];
+  const big = Math.hypot(b[0] - a[0], b[1] - a[1], (b[2] - a[2]) * HEIGHTS) / Math.hypot(line[3 * PLACES]!, line[3 * PLACES + 1]!, line[3 * PLACES + 2]!);
+  const tube = (u: number) => {
+    const i = Math.min(PLACES, Math.max(0, Math.round(u * PLACES)));
+    return [a[0] + line[3 * i]! * big, a[1] + line[3 * i + 1]! * big] as const;
+  };
+  trace(PLACES + 1, (i) => tube(i / PLACES), '#4cc3ff', 2.2);
+  c.fillStyle = '#ffffff';
+  for (const [p, r] of [[way[0]!, 2.5], [way.at(-1)!, 2.5], [tube(trip.along), 4.5]] as const) {
+    c.beginPath();
+    c.arc(...at(p[0], p[1]), r, 0, 7);
+    c.fill();
+  }
+}

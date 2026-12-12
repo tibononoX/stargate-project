@@ -115,8 +115,8 @@ The owner's requests: the gate dialled again, entirely by hand, to other gates (
 default; in third person it moves the camera onto the DHD, to click each symbol as in the 2D game; held, the mouse appears and the camera stays, as in
 Star Citizen, until it is let go; held, the view pans a little after the mouse ("sticky", not rigid); in first person, pressed, it presses the symbol in
 the middle of the view, and never moves the camera onto the DHD; the address book opened by a key of its own, H by default, anywhere, on the side as beside
-the dial, nothing of the camera nor of one's going changed, and used with the interaction key held. Going to the dialled world waits, the owner's word:
-the gate still sends one back out.
+the dial, nothing of the camera nor of one's going changed, and used with the interaction key held. Going to the dialled world waited, the owner's word,
+till the same evening: one travels there now, through the wormhole (docs/WORMHOLE_PLAN.md).
 
 - **Its key** (`web/src/tuner/camera/dhdUse.ts` `used`, pure): let go within 0.22 s beside the DHD, the camera goes over its dial, or through his eyes
   a symbol is pressed; held longer, anywhere, the mouse comes. Another key can be picked in Options > Game (`lib/character/useKey.ts`, kept in the
@@ -150,7 +150,7 @@ the gate still sends one back out.
 
 ## Later
 
-The character's hand pressing the symbols; a DHD on Earth, if the owner wants one; in Play in 3D, going to the world dialled (docs/backlog/03).
+The character's hand pressing the symbols; a DHD on Earth, if the owner wants one.
 
 ## Not verified yet
 

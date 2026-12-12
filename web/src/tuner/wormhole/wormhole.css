@@ -1,0 +1,82 @@
+/* The wormhole travel (/tools/wormhole): the tunnel, and the scene viewer's panel and controls beside it. */
+.wt {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: rgb(4, 10, 12);
+  color: rgb(214, 214, 214);
+}
+.wt * {
+  box-sizing: border-box;
+}
+.wt-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.wt-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wt-error {
+  position: absolute;
+  inset: auto 0 45%;
+  text-align: center;
+}
+.wt-panel {
+  flex: none;
+  width: 340px;
+  overflow-y: auto;
+  padding: 4px 12px 20px;
+  background: rgb(65, 63, 63);
+  border-left: solid 2px rgb(231, 89, 26);
+}
+.wt-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 8px 0;
+  background: rgb(14, 15, 20);
+  border-radius: 5px;
+}
+.wt-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wt-clock input {
+  flex: 1;
+  min-width: 0;
+  accent-color: rgb(231, 89, 26);
+}
+.wt-clock output {
+  width: 46px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wt-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.wt button:not(.helpTipButton, .link) {
+  width: auto;
+  font: inherit;
+  color: inherit;
+  background: rgb(48, 46, 46);
+  border: solid 1px rgb(96, 92, 90);
+  border-radius: 5px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.wt button:not(.helpTipButton, .link):hover {
+  background: rgb(88, 82, 79);
+}
+.wt button:focus-visible {
+  outline: solid 2px rgb(255, 160, 115);
+  outline-offset: 1px;
+}

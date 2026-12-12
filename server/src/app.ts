@@ -41,11 +41,19 @@ export const CSP = {
   formAction: ["'self'"],
 };
 
+/**
+ * Play in 3D's page opens the world at the end of a wormhole in a frame of itself, hidden by the wormhole while that world loads (web
+ * tuner/camera/voyage.ts): its address alone may be in a frame, and only in a page of this site.
+ */
+const WORLDS_PATH = '/tools/camera';
+const WORLDS_CSP = { ...CSP, frameAncestors: ["'self'"] };
+
 export function createApp(config: Config, deps: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1); // only CapRover's nginx in front
   app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: CSP } }));
+  app.use(WORLDS_PATH, helmet.contentSecurityPolicy({ useDefaults: false, directives: WORLDS_CSP }));
   app.use(express.json({ limit: '16kb' }));
 
   app.use(

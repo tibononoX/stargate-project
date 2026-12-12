@@ -23,7 +23,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     title: 'The game',
     tools: [
       { path: '/play', name: 'Play', about: 'The gate, the DHD and everyone who is there.', glyph: 'A' },
-      { path: '/tools/camera', name: 'Play in 3D', about: 'Walk round a whole planet, dial its gate, fly out into space. A trial.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
+      { path: '/tools/camera', name: 'Play in 3D', about: 'Walk a whole planet, dial its gate, step through to another. A trial.', glyph: 'K', open: () => import('../tuner/cameraMain.tsx') },
       { path: '/planet', name: 'Planet editor', about: 'Your planet, or any of them for the super admin.', glyph: 'n' },
     ],
   },
@@ -52,6 +52,7 @@ export const TOOLS: readonly { title: string; tools: readonly Tool[] }[] = [
     tools: [
       { path: '/tools/gate', name: 'The two gates', about: 'Our own gate and the SVG one, side by side, on real worlds.', glyph: 'W', open: () => import('../tuner/gateMain.tsx') },
       { path: '/tools/horizon', name: 'Event horizon', about: 'How it opens and closes along its sound: kawoosh, ripples, light.', glyph: 'E', open: () => import('../tuner/main.tsx') },
+      { path: '/tools/wormhole', name: 'Wormhole travel', about: 'The tunnel between two gates, along the way its address draws.', glyph: 'O', open: () => import('../tuner/wormhole/wormholeMain.tsx') },
       { path: '/tools/models', name: '3D models', about: 'Our gate, the DHD, the keyboard, people, trees, the jumper: all round.', glyph: 'P', open: () => import('../tuner/models/modelsMain.tsx') },
       { path: '/tools/match', name: 'Camera match', about: 'A 3D model over a picture of the real thing: fit its camera by hand.', glyph: 'c', open: () => import('../tuner/match/matchMain.tsx') },
       { path: '/tools/textures', name: 'Gate textures', about: 'Click a part of our gate to change its colour, patina and wear.', glyph: 'S', open: () => import('../tuner/models/modelsMain.tsx') },

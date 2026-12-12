@@ -7,7 +7,7 @@ import { LEAST_GATES, MOST_GATES, NET, drawGates, makeGalaxy as make, type NetPa
 import { HOME, moved, onScreen, zoomed } from '../src/galaxy/view.ts';
 import { chart, knownPlaces } from '../src/lib/galaxy/atlas.ts';
 import { POWERS, POWER_COLOURS, holderAt, powersIn, territory } from '../src/galaxy/powers.ts';
-import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, subspaceOf, toLetters, type Sheet, type Vec3 } from '../src/lib/galaxy/system.ts';
+import { ABYDOS, ABYDOS_PLACE, ADDRESSES, DIAL, EARTH, GALAXY_RADIUS, JOINS, LINES, SUN, addressFinder, apart, areaWidth, calibrate, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, subspaceOf, toLetters, wormholeWay, type Sheet, type Vec3 } from '../src/lib/galaxy/system.ts';
 
 const system = calibrate();
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;
@@ -99,6 +99,37 @@ describe('an address is a place', () => {
     // A sheet cut upright rises too.
     const rib = sheetRibs(system, sheetsOf(system, fromLetters('IB'))[0]!, 3000, 12).flat();
     expect(Math.max(...rib.map((x) => x[2]))).toBeGreaterThan(2900);
+  });
+
+  it("draws a wormhole's way: from the gate left, on to one of the address's own lines, along it to the place dialled", () => {
+    const random = seededRandom(12);
+    const places = [SUN, placeOf(system, fromLetters('IBWOkT')), placeOf(system, randomAddress(random))];
+    for (const from of places)
+      for (const address of [ABYDOS, fromLetters('damiUP'), randomAddress(random), EARTH]) {
+        const there = placeOf(system, address);
+        if (apart(from, there) < 1) continue;
+        const { line, way } = wormholeWay(system, from, address);
+        expect(apart(way[0]!, from)).toBeLessThan(1);
+        expect(apart(way.at(-1)!, there)).toBeLessThan(1);
+        way.forEach((p, i) => i > 0 && expect(apart(p, way[i - 1]!)).toBeLessThan(250));
+        // (Its line: the one of the three that runs the closest to the way there, in subspace, where all three are straight.)
+        const sheets = sheetsOf(system, address);
+        const [a, b] = [subspaceOf(system, from), subspaceOf(system, there)];
+        const trip = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+        const along = LINES.map(([p, q]) => {
+          const [n, m] = [sheets[p]!.normal, sheets[q]!.normal];
+          const w = [n[1] * m[2] - n[2] * m[1], n[2] * m[0] - n[0] * m[2], n[0] * m[1] - n[1] * m[0]] as const;
+          return Math.abs(w[0] * trip[0] + w[1] * trip[1] + w[2] * trip[2]) / Math.hypot(...w);
+        });
+        expect(along[line]).toBe(Math.max(...along));
+        // (From where it has joined it, it is on both of that line's sheets.)
+        const joined = way.filter((p) => Math.hypot(...subspaceOf(system, p).map((c, j) => c - b[j]!)) < (1 - JOINS) * along[line]! * 0.98);
+        expect(joined.length).toBeGreaterThan(20);
+        for (const p of joined) {
+          if (Math.hypot(p[0], p[1]) > 0.9 * GALAXY_RADIUS || Math.hypot(p[0], p[1]) < 600 || Math.abs(p[2]) > 4000) continue;
+          for (const k of LINES[line]!) expect(offSheet(system, sheets[k]!, p)).toBeLessThan(5);
+        }
+      }
   });
 
   it('finds an address for a place', () => {

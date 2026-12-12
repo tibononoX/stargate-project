@@ -1,0 +1,297 @@
+// A trip through the wormhole, moment by moment (the owner's request, 2026-12-12, after a clip of "The Ark of Truth"; docs/WORMHOLE_PLAN.md): the flash as one
+// steps in, one's last view bleached, then drawn out into streaks; the eye turning into the tunnel; the tunnel, along the tube of the way dialled
+// (tunnel.ts), bands of light running through its wall both ways; the light at its end, all white, then the world one comes out on.
+// It hides that world's loading: how long that takes isn't known when one steps in. What is left of the way is always drawn as long as it should still take
+// (`expect`), every bend of it there, opened or tightened; nobody arrives before that world is there (`ready`), nor later than it takes to see the end come.
+// The same trip for the same address, whoever makes it. Pure: given the same calls it goes the same way.
+import { seededRandom } from '@stargate/shared';
+import kept from '../../defaults/wormhole.ts';
+import { saved } from '../saved.ts';
+import { RINGS, ROWS, aheadOf, cross, dot, less, placeAlong, ringsOf, scaled, tunnelOf, unit, type Along, type Sway, type Tunnel } from './tunnel.ts';
+import type { Vec3 } from '../galaxy/system.ts';
+
+/** The trip's numbers, as the owner has them (the tool's sliders: src/tuner/wormhole). Lengths in the tube's radii. */
+export const WORMHOLE_DEFAULTS = {
+  /** How fast the wall goes by, radii a second. */
+  speed: 13,
+  /** The least time in the tunnel itself, s, however soon the world is there. */
+  least: 7,
+  /** The sharpest the tube bends, its bend's radius. */
+  tightest: 15,
+  /** Its own sway: how far, over how long. */
+  swayFar: 1.2,
+  swayLong: 44,
+  /** How soon the eye turns after a bend, s. */
+  turns: 0.32,
+  /** How wide the view is, degrees, up and down. */
+  wide: 62,
+  /** The bands of light: from one passing the eye to the next, s at least and at most; how bright, how long; how fast they come at the eye, how fast they leave it behind, radii a second. */
+  apartLeast: 0.8,
+  apartMost: 1.7,
+  bright: 1,
+  long: 2,
+  comes: 12,
+  overtakes: 11,
+  /** Its wall at rest: how much it glows, how thick it is, how much finer its clouds are along it than round it. */
+  glow: 0.27,
+  thick: 0.62,
+  ribs: 1.2,
+  /** How much the wall is drawn out by the speed: a camera's exposure, s. */
+  exposure: 0.022,
+  /** The stars outside it, how bright. */
+  stars: 0.9,
+};
+export type WormholeParams = typeof WORMHOLE_DEFAULTS;
+export const WORMHOLE: WormholeParams = saved(WORMHOLE_DEFAULTS, kept);
+
+/** Stepping in, s from then: all white, till when; one's last view back, bleached; it is all streaks; gone; the eye turns into the tunnel, from, to. */
+export const ENTRY = { white: 0.14, held: 0.34, back: 0.95, drawn: 2.25, gone: 3.25, turnsFrom: 2.45, turnsTo: 3.7 } as const;
+/** Where the eye looks at first, off the tunnel's own way, radians: at its wall going by. */
+const ASIDE = 1.36;
+/** Once the world is there: how long the end takes to come, s; the light at the end grows from so far, all white so near, radii; white for so long at least, s; then out of it, s. */
+export const ARRIVAL = { comes: 2.6, from: 11, at: 1.4, held: 0.3, out: 0.85 } as const;
+/** While it isn't: the end stays so far off at least, s. */
+const HOLDS = 3.6;
+/** How soon the way ahead takes another length, s: while waiting, once the world is there. */
+const STRETCHES = [1.6, 0.5] as const;
+/** How far ahead the eye looks for where the tube goes, radii. */
+const LOOKS = 7;
+/** How fast the stars outside go by, of the wall's own pace. */
+const STARS_PACE = 0.7;
+/** Bands of light at a time. */
+export const BANDS = 8;
+/**
+ * The most the whole view may go bright and dark again, times a second, for photosensitive players: a band passing the eye lights all of it. (The guidelines
+ * for web pages allow three; the clip has about one and a half.)
+ */
+export const FLASHES = 1.5;
+
+/** A band of light in the wall: when it passes the eye (s), which way and how fast past it (radii a second, above 0 going ahead of it), how long it is, how bright. */
+export type Band = { at: number; goes: number; long: number; bright: number };
+
+/** The trip's bands of light passing the eye up to a moment, one after the other, by its seed. */
+export function bandsOf(p: WormholeParams, seed: number, until: number): Band[] {
+  const random = seededRandom(seed, 4101);
+  const out: Band[] = [];
+  const least = Math.max(1 / FLASHES, p.apartLeast);
+  // (The first leaves the eye behind as it begins to turn into the tunnel: its ring goes by, then runs ahead of it, as in the clip.)
+  for (let at = ENTRY.turnsFrom + 0.2; at < until; at += least + (Math.max(least, p.apartMost) - least) * random()) {
+    const [which, fast, long, strong] = [random(), random(), random(), random()];
+    const ahead = out.length === 0 || which < 0.42;
+    out.push({
+      at,
+      goes: ahead ? p.overtakes * (0.8 + 0.5 * fast) : -p.comes * (0.7 + 0.6 * fast),
+      // (Now and then a long one: a whole stretch of the tube alight, its folds seen.)
+      long: p.long * (long > 0.78 ? 2.2 + 1.6 * fast : 0.6 + 0.8 * long),
+      bright: p.bright * (0.6 + 0.4 * strong),
+    });
+  }
+  return out;
+}
+
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** What is drawn of it at a moment (glWormhole.ts). */
+export type TripView = {
+  /** The tube's rings round the eye (tunnel.ts ringsOf). */
+  rings: Float32Array;
+  /** The eye's right, up and ahead, in the galaxy's axes as the rings are. */
+  eye: Float32Array;
+  /** Seconds since one stepped in; how much of the tube has gone by; how far its end is, radii. */
+  time: number;
+  gone: number;
+  left: number;
+  /** How far one has gone among the stars, which way one goes there (the galaxy's axes). */
+  travelled: Float32Array;
+  goes: Float32Array;
+  /** How much the light at its end shows; how much of it floods the whole view. */
+  light: number;
+  flood: number;
+  /** How long the streaks are on its wall, radii. */
+  drawn: number;
+  /** The bands of light now: how far ahead, how long, how bright (3 numbers each, BANDS of them). */
+  bands: Float32Array;
+  /** One's last view, bleached: how much of it is left, how far it has broken up into streaks. */
+  picture: number;
+  smear: number;
+  /** How far the eye has turned from it towards the tunnel, radians. */
+  turned: number;
+  /** The light's own streaks, running into the tunnel. */
+  streaks: number;
+  /** All white: 1. */
+  white: number;
+  /** How much of all this is there, over the world one comes out on: 1, then 0 once out. */
+  there: number;
+};
+
+export type TripEnds = 'going' | 'white' | 'out';
+
+export class Trip {
+  readonly tunnel: Tunnel;
+  /** Seconds since one stepped in. */
+  time = 0;
+  /** How much of the way is behind, 0 to 1; how much is left of the tube, as long as it is drawn, and how much has gone by, radii. */
+  along = 0;
+  left: number;
+  gone = 0;
+  /** When the world was there, when all was white at the end (s), if they are. */
+  readyAt: number | null = null;
+  whiteAt: number | null = null;
+  private due: number;
+  private bands: Band[];
+  private ahead: Vec3;
+  private up: Vec3;
+  private readonly travelled = new Float32Array(3);
+  private readonly goes = new Float32Array(3);
+  private readonly rings = new Float32Array(4 * ROWS * RINGS.many);
+  private readonly eye = new Float32Array(9);
+  private readonly lit = new Float32Array(3 * BANDS);
+
+  /**
+   * `way`: the way through the galaxy (system.ts wormholeWay); `seed`: its address's; `expected`: how long the world should take to be there, s; `calm`: for who asks
+   * for less motion: slower, no band of light passing, no sway.
+   */
+  constructor(
+    way: readonly Vec3[],
+    private readonly seed: number,
+    expected: number,
+    private readonly params: WormholeParams = WORMHOLE,
+    private readonly calm = false,
+  ) {
+    const { speed, least, tightest } = this.p;
+    this.due = expected;
+    const lasts = Math.max(least, expected + ARRIVAL.comes - ENTRY.turnsTo);
+    this.left = speed * (lasts + ENTRY.turnsTo - ENTRY.turnsFrom);
+    // (Bent for the shortest it may be drawn: longer, its bends only open.)
+    this.tunnel = tunnelOf(way, tightest / (speed * least));
+    this.bands = calm ? [] : bandsOf(params, seed, 120);
+    // (Its first up by its address: the disc the way lies in across the view at a slant, so that its turns aren't all to the left and right.)
+    const turn = 0.45 + 0.5 * ((seed % 89) / 89);
+    const here = new Float64Array(12);
+    placeAlong(this.tunnel, 0, here);
+    const [side, over] = [6, 9].map((o) => [here[o]!, here[o + 1]!, here[o + 2]!] as Vec3) as [Vec3, Vec3];
+    this.ahead = unit(this.tubeAhead());
+    this.up = [0, 1, 2].map((j) => over[j]! * Math.cos(turn) + side[j]! * Math.sin(turn)) as unknown as Vec3;
+    this.look(0);
+  }
+
+  private get where(): Along {
+    return { u: this.along, left: Math.max(0.5, this.left), gone: this.gone };
+  }
+  private get sway(): Sway {
+    return { far: this.p.swayFar, long: this.p.swayLong };
+  }
+  private tubeAhead(): Vec3 {
+    return aheadOf(this.tunnel, this.where, this.sway, this.seed, LOOKS);
+  }
+  /** The eye turned a little after where the tube goes. */
+  private look(dt: number): void {
+    const to = unit(this.tubeAhead());
+    this.ahead = unit(less(to, scaled(less(to, this.ahead), Math.exp(-dt / this.p.turns))));
+    this.up = unit(less(this.up, scaled(this.ahead, dot(this.up, this.ahead))));
+  }
+
+  private get p(): WormholeParams {
+    return this.calm ? { ...this.params, speed: this.params.speed * 0.4, swayFar: 0 } : this.params;
+  }
+
+  /** The world should still take that long, s: the way ahead is drawn as long. */
+  expect(seconds: number): void {
+    if (this.readyAt === null) this.due = this.time + Math.max(0, seconds);
+  }
+  /** The world is there: the end of the tunnel comes. */
+  ready(): void {
+    this.readyAt ??= this.time;
+  }
+
+  get state(): TripEnds {
+    return this.whiteAt === null ? 'going' : this.time < this.whiteAt + ARRIVAL.held ? 'white' : 'out';
+  }
+  /** Out of it: nothing more to draw. */
+  get over(): boolean {
+    return this.whiteAt !== null && this.time > this.whiteAt + ARRIVAL.held + ARRIVAL.out;
+  }
+  /** When one comes out, s from now (null: the world isn't there yet). */
+  get arrivesIn(): number | null {
+    return this.readyAt === null ? null : Math.max(0, (this.whiteAt ?? this.arrives()) + ARRIVAL.held - this.time);
+  }
+  private arrives(): number {
+    const least = ENTRY.turnsTo + this.params.least;
+    if (this.readyAt !== null) return Math.max(least, this.readyAt + ARRIVAL.comes);
+    return Math.max(least, this.due + ARRIVAL.comes, this.time + HOLDS);
+  }
+
+  /** On by `dt` seconds. */
+  step(dt: number): void {
+    const { speed } = this.p;
+    this.time += dt;
+    this.gone += speed * dt;
+    const here = new Float64Array(12);
+    placeAlong(this.tunnel, this.along, here);
+    for (let j = 0; j < 3; j++) {
+      this.goes[j] = here[3 + j]!;
+      this.travelled[j] = this.travelled[j]! + here[3 + j]! * speed * STARS_PACE * dt;
+    }
+    this.look(dt);
+    if (this.whiteAt !== null || this.time < ENTRY.turnsFrom) return;
+    const should = speed * Math.max(0, this.arrives() - this.time);
+    const was = this.left;
+    this.left = Math.max(0, was - speed * dt + (should - was) * (1 - Math.exp(-dt / STRETCHES[this.readyAt === null ? 0 : 1])));
+    // (So much of the way goes by as it is drawn now.)
+    this.along = Math.min(1, this.along + (1 - this.along) * Math.min(1, (speed * dt) / Math.max(1e-3, was)));
+    if (this.left < ARRIVAL.at && this.readyAt !== null) this.whiteAt = this.time;
+  }
+
+  /** What there is to see now; `frame`: how long a picture shows, s (the wall is drawn out by as much at least, or its folds would seem to stand or go back). */
+  view(frame = 1 / 60): TripView {
+    const { time, p } = this;
+    ringsOf(this.tunnel, this.where, this.sway, this.seed, this.rings);
+    const right = cross(this.ahead, this.up);
+    // (Aside at first, at the wall going by: then into the tunnel.)
+    const aside = (this.calm ? 0 : ASIDE) * (1 - smooth(ENTRY.turnsFrom, ENTRY.turnsTo, time));
+    const [c, s] = [Math.cos(aside), Math.sin(aside)];
+    this.eye.set([0, 1, 2].map((j) => right[j]! * c + this.ahead[j]! * s), 0);
+    this.eye.set(this.up, 3);
+    this.eye.set([0, 1, 2].map((j) => this.ahead[j]! * c - right[j]! * s), 6);
+    this.lit.fill(0);
+    this.bands
+      .map((b) => ({ ...b, far: b.goes * (time - b.at) }))
+      .filter((b) => b.far > -4 && b.far < 70 + 3 * b.long)
+      .sort((a, b) => Math.abs(a.far) - Math.abs(b.far))
+      .slice(0, BANDS)
+      .forEach((b, k) => this.lit.set([b.far, b.long, b.bright * (1 - 0.85 * smooth(11, 26, b.far)) * (1 - smooth(45, 75, b.far))], 3 * k));
+    const { white, held, back, drawn, gone, turnsTo } = ENTRY;
+    const out = this.whiteAt === null ? 0 : smooth(ARRIVAL.held, ARRIVAL.held + ARRIVAL.out, time - this.whiteAt);
+    return {
+      rings: this.rings,
+      eye: this.eye,
+      time,
+      gone: this.gone,
+      left: this.left,
+      travelled: this.travelled,
+      goes: this.goes,
+      // (Only once it is near: seen from far round the bends, it was a comet beside the tube.)
+      light: this.readyAt === null ? 0 : 1 - smooth(14, 30, this.left),
+      flood: this.readyAt === null ? 0 : 5 * (1 - smooth(ARRIVAL.at, ARRIVAL.from, this.left)) ** 2,
+      // (A long exposure while the eye looks at its wall.)
+      drawn: p.speed * Math.max(p.exposure, 1.15 * frame) + (this.calm ? 0 : 1.5 * (1 - smooth(ENTRY.turnsFrom, turnsTo, time))),
+      bands: this.lit,
+      picture: 1 - smooth(drawn, gone, time),
+      smear: this.calm ? 0 : smooth(back - 0.35, drawn, time),
+      turned: this.calm ? 0 : ASIDE - aside,
+      streaks: this.calm ? 0 : smooth(back, drawn, time) * (1 - smooth(turnsTo - 0.4, turnsTo + 0.7, time)),
+      white: this.whiteAt !== null ? 1 : Math.max(smooth(0, white, time) * (1 - smooth(held, back, time)), this.readyAt === null ? 0 : 1 - smooth(ARRIVAL.at, ARRIVAL.at + 2.2, this.left)),
+      there: 1 - out,
+    };
+  }
+}
+
+/** A trip's seed, from the two gates' addresses. */
+export function seedOf(from: string, to: string): number {
+  let h = 2166136261;
+  for (const c of `${from}>${to}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}

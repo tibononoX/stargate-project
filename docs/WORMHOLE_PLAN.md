@@ -1,0 +1,103 @@
+# Travelling through the wormhole, in Play in 3D
+
+The owner's request (2026-12-12), with a clip of "The Ark of Truth": "I want you to start working on this wormhole effect that will exist once you enter
+the gate. It will serve as a hidden loading time to load the destination planet. We current have Paths curves computed in the Galaxy viewer (depending each
+an address, it determines a curved path around the galaxy to the destination), I want the wormhole curve to fit this path". Until then whoever stepped into
+a gate in Play in 3D came back out of it (docs/DHD_PLAN.md).
+
+**State: made (2026-12-12), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel; one walks out of that world's gate, which
+closes behind one six seconds later, and dials on from there. To try the tunnel alone: "Wormhole travel" on the hub, `/tools/wormhole` (`web/wormhole.html`).
+
+## 1. What the clip shows
+
+22.6 seconds, measured picture by picture:
+
+- stepping in, all white for 1.65 s; one's last view comes back bleached (whites, a cyan glow round them, slate blue darks), breaks up into fine dashes from
+  what is ahead, then is all streaks; the eye turns into the tunnel, the dashes turning with it and shrinking to points by its mouth, a ring of light
+  running ahead (some 2 s for both);
+- the tunnel for 12 s: bands of light through its wall, some overtaking, some coming, at 11 to 13 times the tube's radius a second, each with a crisp rim on
+  its far side; its bends some 40 radii wide; the stars seen through its wall, and its own far part outside it;
+- the light at its end, white 0.3 s later, and the world there out of the white in 0.6 s.
+
+All its colours are one light, (0.10, 0.45, 1.00), more or less of it, exposed as film is, over a faint teal haze. The whole view brightens and darkens about
+one and a half times a second.
+
+## 2. From an address to a tube
+
+- **The way through the galaxy** (`web/src/lib/galaxy/system.ts` `wormholeWay`). An address's three sheets meet two by two in three lines, which cross at the place
+  dialled (docs/GATE_SYSTEM.md): straight in subspace, winding with the arms in the galaxy, as the galaxy explorer draws them. **None of them starts at the gate
+  one leaves.** So the wormhole takes the one that runs the closest to the way there, joins it over the first 55 % of the trip, and follows it in. The
+  explorer draws that way in white once six glyphs are dialled, from Earth. From Earth to Chulak: 15,223 light years for 10,867 as the crow flies.
+- **The tube** (`web/src/lib/wormhole/tunnel.ts`, pure). The way zigzags where it crosses the arms, up to 2,900° of turns in all (Dakara), tighter than any tube: it
+  is eased as a stiff hose is, as little as it takes for no bend to be tighter than 15 of its radii, all its wide bends kept, in their order and to their
+  side. Heights count five times as much, as in the explorer: the disc is so thin that a tube would only turn left and right. Its sides are carried along it
+  without a twist. A slow sway of its own is added, a radius or so. A short trip (Abydos, 301 light years) is nearly one gentle bend and that sway.
+- The same trip for the same address, whoever makes it; the way back is another.
+
+## 3. The trip, moment by moment (`web/src/lib/wormhole/trip.ts`, pure)
+
+- **How long isn't known when one steps in.** What is left of the way is always drawn as long as the world there should still take (`expect`), every bend of it there,
+  opened or tightened; the end waits until that world says it is there (`ready`), then comes in 2.6 s. Never less than 7 s in the tunnel.
+- **Bands of light** pass the eye one at a time, 0.8 to 1.7 s apart, never more than 1.5 a second whatever the numbers (`FLASHES`): a band passing lights the whole
+  view, and some players are sensitive to flashes (the guidelines' limit is three). Over a trip it was measured at 0.7 to 0.8 a second.
+- **Less motion** (who asks their system for it): no band, no streaks, no turn, no sway, a slower tunnel.
+- Every number is on the tool's sliders, with "Save as new defaults" (`web/src/defaults/wormhole.ts`).
+
+## 4. How it is drawn (`glWormhole.ts`, `clouds.ts`; WebGL2)
+
+Three walls one in the other, of the tube's own rings; clouds from a cube of noise made once, read round and along it, drawn out along it by its speed as a
+camera's exposure would; near the eye, fine streaks. The bands, the light at the end, a haze with holes, the far part as a pale ribbon. 6,000 stars in a
+box that goes on round the eye, hidden as much as the wall before them hides. Light is added up, then exposed. One's last view, bleached, then dashes, each of the colour of
+where it comes from, in one pass. The wall at 60 % of the view's resolution, at most 1,280 pixels across; the whole never more pixels than a 1440p
+screen.
+
+## 5. Why it stays smooth while a world loads
+
+A world is worked out once, as its page opens: its size, its land, its sky. Another world is another page. So (`web/src/tuner/camera/voyage.ts`):
+
+- the page one first opened stays round everything. As a gate opens, it makes the tunnel ready: a canvas drawn by a worker of its own (`voyageRun.ts`,
+  `voyageWorker.ts`; by the page where a worker can't draw). Nothing the page does holds it up;
+- one steps in: the tunnel covers the window, the last view in it. At its first white the world one leaves is taken down, its graphics memory given back,
+  and the world there opens in a frame of the page, under the tunnel. From then on each trip puts another frame in the place of the last;
+- that world says how far it is, then that it is drawn and its land made (7 s after it was first drawn at most); at two minutes one arrives all the same;
+- what one set in the menus, the view one had and the mouse are handed over; the address bar says which world one is on, so reloading opens that one.
+
+**In production** the server's pages could be in nobody's frame (`frame-ancestors 'none'`): `/tools/camera`, and only it, may now be in a frame of this very site
+(server/src/app.ts).
+
+**One set of shaders for every world** (`worldGlsl.ts`, `worldBlock.ts`). Half of the 3D world's shader programs had the planet's radius written in their text, so
+the browser compiled them all again for each world never opened there: 25 to 40 s. A world's own numbers are in one block now, and the text is the same for
+all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.ts` compares two worlds' programs.
+
+## 6. Stepping in, coming out
+
+- Through one's own eyes one is taken as the surface fills the view, a third of a metre before it.
+- One comes out as far aside as one went in, on the other side of the gate's middle (the owner's rule, 2026-12-07), walks on by oneself for two seconds unless one
+  goes elsewhere, and finds the gate open from where one came (`../dialler.ts` `openFrom`). It closes six seconds later; its DHD then dials any canon world, or home.
+- A wormhole goes one way: walking back into it while it is open is the end of one, as is going in from behind.
+- Nothing of the world there is heard from inside the tunnel (`lib/audio.ts` `hold`); its sounds rise as one is let out.
+
+## 7. Measured (2026-12-12, the owner's machine, 1600 × 900 and 1920 × 1080)
+
+| | Edge | Floorp (Firefox) |
+|---|---|---|
+| A world, first drawn, all its land there | 5 s, 9 s | 67 to 69 s, 72 to 82 s |
+| A whole trip | 11.5 to 12.1 s | 73 s |
+| The tunnel's frames meanwhile | 16.7 ms, the worst 67 ms, once | 16.7 ms; once 1 s |
+
+Firefox keeps no compiled program from one page to the next, so each world compiles them all again. Five trips in a row in Edge: the page holds some 1.6 GB after each,
+the browser's graphics process 1.2 GB, neither growing; some 700 MB of the first is the world one set out from, whose page stays round the others. Made on the built site too, under its
+own headers: 11.8 s a trip.
+
+## 8. Tests and tools
+
+`web/test/wormhole.test.ts` (the tube, the trip), `galaxy.test.ts` (the way), `voyage.test.ts` (the pages), `worldPrograms.test.ts`, `dialler.test.ts`,
+`ambienceEngine.test.ts` (the held sound), server `app.test.ts` (the frame). The tool takes `?from=Earth&to=Chulak&load=8&at=6.2` (held there) and `&bare`; a picture
+dropped on it is the last view.
+
+## 9. Not done, not verified
+
+- **Firefox**: a trip of over a minute. The way out: the next world drawn on the same canvas, its programs kept, now that they are the same for all.
+- **A sound of its own**: there is the gate's, as one steps in; the tunnel itself is silent.
+- Players' gates (the canon ones alone are dialled), and travelling together: the server's gates in place of the page's.
+- Not tried: a real controller, another graphics card than the owner's, a phone.

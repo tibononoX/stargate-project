@@ -1347,6 +1347,26 @@ describe('the audio manager', () => {
     manager.close();
   });
 
+  it('plays without being heard while it is held, without waiting for a click where the browser lets it; let go, it rises (the end of a wormhole)', () => {
+    const { contexts } = page();
+    const manager = new AudioManager();
+    manager.setVolume(0.6);
+    manager.setAmbience(there('a'));
+    manager.hold(true);
+    expect(contexts).toHaveLength(1);
+    expect(manager.ambienceReport()?.place).toBe('a');
+    const master = contexts[0]!.nodes.find((n) => n.kind === 'gain') as FakeNode & { gain: FakeParam };
+    const last = () => master.gain.events.at(-1);
+    // (Its volume changed meanwhile: kept for later, not heard.)
+    manager.setVolume(0.4);
+    expect(master.gain.events.every((e) => e.value === 0)).toBe(true);
+    manager.hold(false);
+    expect(last()).toMatchObject({ kind: 'target', value: 0.4 });
+    manager.setVolume(0.8);
+    expect(last()).toMatchObject({ kind: 'set', value: 0.8 });
+    manager.close();
+  });
+
   it('lets go of a planet left while nothing is heard: the volume at 0, the sound paused by the browser', () => {
     const { contexts, click } = page();
     const manager = new AudioManager();

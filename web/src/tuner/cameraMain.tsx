@@ -2,8 +2,19 @@
 // made first, in a worker (camera/globe.ts planetReady, camera/mapWorker.ts): the trial, which works out its land from it, only once it is there.
 import { createRoot } from 'react-dom/client';
 import { planetReady } from './camera/globe.ts';
+import { endMaps } from './camera/mapClient.ts';
+import { voyages } from './camera/voyage.ts';
 
-const root = createRoot(document.getElementById('root')!);
+const page = document.getElementById('root')!;
+const root = createRoot(page);
+// (As one leaves through the gate: this world taken down, the next one in a frame of the page round them, under the tunnel: camera/voyage.ts.)
+voyages().leave = () => {
+  const canvases = [...page.querySelectorAll('canvas')];
+  root.unmount();
+  endMaps();
+  // (Its graphics card's memory given back at once, for the next.)
+  for (const c of canvases) c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+};
 root.render(<p style={{ margin: 0, padding: '40vh 0', textAlign: 'center', font: "15px 'Exo 2', sans-serif", color: 'rgb(200, 196, 190)', background: 'rgb(12, 12, 14)', minHeight: '100vh', boxSizing: 'border-box' }}>Making the planet…</p>);
 void (async () => {
   // (?levels=0: the planet's map without its finer levels, to compare.)
