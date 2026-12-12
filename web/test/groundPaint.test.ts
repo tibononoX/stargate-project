@@ -65,7 +65,7 @@ describe("the ground's textures", () => {
   it("are shared out as the land's colours are laid, farLand's order (its rock line over the season's snow)", () => {
     const trial = source('glTrial.ts');
     const far = trial.slice(trial.indexOf('vec3 farLand('));
-    const order = ['c = mix(c, stone, cw1_);', 'c = mix(c, u_snow, cw0_);', 'c = mix(c, u_snow * 0.97, snowNow_', 'c = mix(c, stone, lines_.x);', 'mix(c, u_snow, lines_.y);'].map((l) => far.indexOf(l));
+    const order = ['c = mix(c, stone, cw1_);', 'c = mix(c, u_snow, cw0_);', 'float lies_ = snowNow_', 'c = mix(c, u_snow * 0.97, lies_);', 'c = mix(c, stone, lines_.x);', 'mix(c, u_snow, lines_.y);'].map((l) => far.indexOf(l));
     expect(order.every((at, k) => at > 0 && (k === 0 || at > order[k - 1]!))).toBe(true);
     const shares = (cover: { ice: number; rock: number; now: number; bare: number; snowy: number }) => {
       const { ice, rock, now, bare, snowy } = cover;

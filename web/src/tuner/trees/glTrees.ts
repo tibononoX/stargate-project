@@ -628,7 +628,7 @@ export class TreeRenderer {
 }
 
 /** The eye's view and perspective as one matrix (by columns), into clip space; nearest 5 cm, farthest 600 m. */
-function viewMatrix({ eye, right, up, back, focal }: TreeEye, { width, height }: { width: number; height: number }): Float32Array {
+export function viewMatrix({ eye, right, up, back, focal }: TreeEye, { width, height }: { width: number; height: number }): Float32Array {
   const [near, far] = [0.05, 600];
   const [kx, ky] = [(2 * focal) / width, (2 * focal) / height];
   const kz = (far + near) / (near - far);

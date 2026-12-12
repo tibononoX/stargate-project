@@ -21,8 +21,8 @@ year's length, worlds locked to their sun, where tundra starts (part 07).
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-what-is-missing.md](biomes-plan/01-what-is-missing.md) | The lists found against what is drawn; the worlds that are not Earths, counted; the water that goes; the ten covers and what should stand on them | 100 |
-| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 158 |
+| [01-what-is-missing.md](biomes-plan/01-what-is-missing.md) | The lists found against what is drawn; the worlds that are not Earths, counted; the water that goes; the ten covers and what should stand on them | 101 |
+| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 159 |
 | [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, its 2D name; what today's ten still lack | 135 |
 | [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 141 |
 | [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 129 |

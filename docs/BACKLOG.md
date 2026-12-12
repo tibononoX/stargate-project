@@ -9,6 +9,6 @@ you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-before-the-cutover.md](backlog/01-before-the-cutover.md) | Before the cutover · The game · The scene · The weather (WEATHER_PLAN) · The sound (SOUND_PLAN) | 190 |
-| [02-the-worlds.md](backlog/02-the-worlds.md) | The worlds | 108 |
-| [03-the-3d-game.md](backlog/03-the-3d-game.md) | The 3D game: going to the world dialled · Play in 3D heard from where things are · The planet's missing biomes · The terrain rules not yet carried out · Our 3D gate's loose ends · The character's left-outs | 55 |
+| [01-before-the-cutover.md](backlog/01-before-the-cutover.md) | Before the cutover · The game · The scene · The weather (WEATHER_PLAN) · The sound (SOUND_PLAN) | 186 |
+| [02-the-worlds.md](backlog/02-the-worlds.md) | The worlds | 112 |
+| [03-the-3d-game.md](backlog/03-the-3d-game.md) | The 3D game: going to the world dialled · Play in 3D heard from where things are · The planet's missing biomes · The terrain rules not yet carried out · Our 3D gate's loose ends · The character's left-outs | 63 |

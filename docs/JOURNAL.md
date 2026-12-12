@@ -20,6 +20,6 @@ you need. A day is a part: a new day, a new part and its row here.
 | [2026-12-07.md](journal/2026-12-07.md) | Monday 7 December 2026: the DHD, the kawoosh, and light | 18 |
 | [2026-12-08.md](journal/2026-12-08.md) | Tuesday 8 December 2026: no light from nowhere, and a world to walk in | 10 |
 | [2026-12-09.md](journal/2026-12-09.md) | Wednesday 9 December 2026: the kawoosh in 3D, after the show | 113 |
-| [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules, and a real sky | 80 |
-| [2026-12-11.md](journal/2026-12-11.md) | Friday 11 December 2026: a plan for the land up close, and its phases 0 to 5; where the land's time goes from 10 km up, and the land coloured once a pixel; a spatial sound engine for Play in 3D, its open air dried, the DHD and the steps placed, the steps on the ground under them, a steady wind, the land round the ear heard | 82 |
-| [2026-12-12.md](journal/2026-12-12.md) | Saturday 12 December 2026: the ground's textures, the grass to a kilometre, and the trees to ten | 29 |
+| [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules, and a real sky | 85 |
+| [2026-12-11.md](journal/2026-12-11.md) | Friday 11 December 2026: a plan for the land up close, and its phases 0 to 5; where the land's time goes from 10 km up, and the land coloured once a pixel; a spatial sound engine for Play in 3D, its open air dried, the DHD and the steps placed, the steps on the ground under them, a steady wind, the land round the ear heard; the puddle jumper started again, with a camera match tool | 124 |
+| [2026-12-12.md](journal/2026-12-12.md) | Saturday 12 December 2026: the ground's textures, the grass to a kilometre, the trees to ten, the land whole everywhere and its seams closed; the planets' years, a plan for the missing biomes; the gate dialled by hand in Play in 3D; the puddle jumper after the show | 111 |

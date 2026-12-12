@@ -1377,7 +1377,7 @@ input[type='checkbox']:disabled {
 
 /* A setting's description behind a "?" next to its title (features/HelpTip.tsx): shown under its row, as wide as
    it, on hover, keyboard focus or a tap. */
-:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTip button.helpTipButton {
+:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTip button.helpTipButton {
   width: 18px;
   height: 18px;
   margin-left: 7px;
@@ -1393,14 +1393,14 @@ input[type='checkbox']:disabled {
   cursor: help;
 }
 
-:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTip button.helpTipButton:hover,
-:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTip button.helpTipButton:focus-visible,
-:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTip.open button.helpTipButton {
+:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTip button.helpTipButton:hover,
+:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTip button.helpTipButton:focus-visible,
+:is(.auth-card.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTip.open button.helpTipButton {
   border-color: rgb(231, 89, 26);
   color: rgb(238, 127, 79);
 }
 
-:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTipText {
+:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTipText {
   display: none;
   position: absolute;
   z-index: 5;
@@ -1420,9 +1420,9 @@ input[type='checkbox']:disabled {
   pointer-events: none;
 }
 
-:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTip.auto:hover .helpTipText,
-:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTip.auto:focus-within .helpTipText,
-:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season) .helpTip.open .helpTipText {
+:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTip.auto:hover .helpTipText,
+:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTip.auto:focus-within .helpTipText,
+:is(.settingsWindow, .world-panel, .camera-trial-panel, .camera-menu-main, .pv-season, .match-panel) .helpTip.open .helpTipText {
   display: block;
 }
 

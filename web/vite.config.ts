@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { references } from './references.ts';
 import { saveDefaults } from './saveDefaults.ts';
 import { toolsApart } from './toolsApart.ts';
 
@@ -13,7 +14,7 @@ const target = 'http://localhost:8000';
 const api = { target, changeOrigin: false };
 
 export default defineConfig({
-  plugins: [react(), toolsApart(), saveDefaults()],
+  plugins: [react(), toolsApart(), saveDefaults(), references()],
   server: {
     port: 5180,
     strictPort: true,
