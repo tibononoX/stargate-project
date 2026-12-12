@@ -313,7 +313,7 @@ export class Lod {
 
   /**
    * The map's numbers at a place given as the finest level's cells on a face (terrain.ts mapCellOf), as the planet terrain's height maker reads them
-   * (terrainGlsl.ts mapExact): the finest level up to `level` that holds its tile there (faded in or not), whole, between its cells; the first map where
+   * (terrainGlsl.ts mapThere): the finest level up to `level` that holds its tile there (faded in or not), whole, between its cells; the first map where
    * none (`q`: the way, read aside). The land walked on (land.ts groundAt) is read so: the land drawn.
    */
   whole(face: number, x4: number, y4: number, level: number, q: V3, out = new Float32Array(CHANNELS)): Float32Array {

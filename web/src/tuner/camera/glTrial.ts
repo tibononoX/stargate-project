@@ -370,7 +370,7 @@ float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e
 ${kind === KIND.far ? `// Its own place's climate (docs/LAND_UP_CLOSE_PLAN.md phase 1: no country of the gate's): its warmth at the sea's level and its rain, its patch's
 // (terrainGlsl.ts pass 0), its seasons' swing and its rain's season, its first level's: its summer so high (m over the gate's ground), what grows by it
 // (land.ts woodyAt, the trees: their climate the same, globe.ts climateAt). The old ring mesh has none: the gate's.
-// Where it lies (terrainGlsl.ts pass 0): a valley's floor, a ridge, a closed hollow's depth, m (to 255).
+// Where it lies (terrainGlsl.ts pass 0): a valley's floor, a ridge, a closed hollow's depth, m (to 64).
 // Its climate's year and the way north (TERRAIN_VS, at its vertices: read aside as the trees' is, globe.ts climateAt). (B: G's, glLandOnce.ts.)
 ${once ? '' : 'in vec2 v_climate;\nin vec3 v_shape;\nin vec3 v_k;\nin vec3 v_north;'}
 vec4 own_;

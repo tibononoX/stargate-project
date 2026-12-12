@@ -92,7 +92,7 @@ describe('the ground at one’s feet', () => {
         const face = k % 6;
         const N = across(depth);
         const node: Node = { face, depth, i: Math.floor(N * ((k * 0.37 + 0.05) % 1)), j: Math.floor(N * ((k * 0.61 + 0.11) % 1)) };
-        const e = exactRead(node, radiusKm);
+        const e = exactRead(node, radiusKm, p.turn);
         if (!e) {
           none++;
           continue;

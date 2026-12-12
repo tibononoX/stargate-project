@@ -9,8 +9,9 @@
 //
 // Precision: nothing near the planet's radius on the graphics card. A patch is placed by its middle (on the cube: straight lines of the face stay
 // straight on it, so a vertex is its middle plus whole steps along and across) and every vertex worked out from it by small numbers alone.
-import { aside, facePoint, faceWay, LEVELS, levelSize, wayFace, type V3 } from './globeMap.ts';
+import { aside, facePoint, faceWay, LEVELS, levelSize, noise3, offMap, onMap, WARP, wayFace, type V3 } from './globeMap.ts';
 import { GRID, LEAF, gridAt, nodeSide, type Node } from './quadtree.ts';
+import { ringAxis, ringOf } from './relief.ts';
 
 /** A patch's grid: a node's 33 by 33 vertices and one more all round. */
 export const BORDER = 1;
@@ -74,6 +75,24 @@ export function chordHeight(f: PatchFrame, radius: number, x: V3, x1: V3, h1: nu
   return (radius * rest + (a2 * h1) / (1 + u1) + (a1 * h2) / (1 + u2)) / D;
 }
 
+/**
+ * How far past its edges a quarter of a patch is drawn, in its grid's steps: on the land beside it, so that they overlap by a hair. Two pieces' edges meet only
+ * to the graphics card's rounding, and a finer one's every other point lies on a coarser one's longer edge, a 256th of a pixel off it: lines of dots a sample
+ * wide ran along them, the sky seen through (2026-12-12). `most` of a step where the land runs straight on; less the more it bends there, for its points so
+ * moved take the edge with them: by `bent` of a step at most. (Wider, or the same everywhere, two strips each bent its own way open slits of their own:
+ * measured, docs/planet-terrain-plan/06-small-steps-alone.md.)
+ */
+export const OVERLAP = { most: 1 / 32, bent: 1 / 1024 } as const;
+/**
+ * Where a point of a quarter's edge is drawn so (terrainGlsl.ts TERRAIN_VS, the same): how far past it along the grid and across (steps), and its height there.
+ * `out`: which way its edge is (-1, 1; 0 none), both ways; `h` its own height, `near` its neighbours' (one on and one back along, then across), `step` a step, m.
+ */
+export function overlapAt(out: readonly [number, number], h: number, near: readonly [number, number, number, number], step: number): { past: [number, number]; h: number } {
+  const bend = Math.abs(near[0] + near[1] - 2 * h) + Math.abs(near[2] + near[3] - 2 * h);
+  const far = Math.min(OVERLAP.most, (OVERLAP.bent * step) / Math.max(bend, 1e-6));
+  return { past: [out[0] * far, out[1] * far], h: h + Math.abs(out[0]) * far * (near[out[0] > 0 ? 0 : 1] - h) + Math.abs(out[1]) * far * (near[out[1] > 0 ? 2 : 3] - h) };
+}
+
 /** The two of its parent's vertices a vertex lies between (its own place if it is one of them): grid steps from it, along an edge or the main diagonal. */
 export function bracketOf(a: number, b: number): [number, number] | null {
   const [odd_a, odd_b] = [(a & 1) === 1, (b & 1) === 1];
@@ -113,22 +132,103 @@ export function patchHeights(n: Node, f: PatchFrame, radius: number, heightAt: (
  * the unit way turned into the map's frame and read aside, is some half a metre off in its 32-bit numbers (a component near 1 has no finer step on a
  * planet of thousands of km), some centimetres of height on the gate's flat ground and a few decimetres on steep land: the land walked on (land.ts
  * groundAt) would not be the land drawn. So the processor works out, in doubles, the map's place (its finest level's cells, read aside) at nine of
- * the patch's points (its border's corners, its edges' middles, its middle: `EXACT_AT` both ways), each from a whole cell `base` of the middle's,
- * and the card reads between them (terrainGlsl.ts mapExact): a smooth warp, read so to a ten-thousandth of a cell or better over a patch of depth
- * `EXACT_FROM` and finer (tested). None where the nine are not all on one face of the map, or at its very edge: the card's own way there.
+ * the patch's points (its corners, its edges' middles, its middle: `EXACT_AT` both ways), each from a whole cell `base` of the middle's,
+ * and the card reads between them (terrainGlsl.ts localAt): a smooth warp, read so to a ten-thousandth of a cell or better over a patch of depth
+ * `EXACT_FROM` and finer (tested). On its edges, so that two patches side by side read their shared points at the very same places. `ring`: how far from
+ * there its six places round it lie (relief.ts ringOf: a valley's floor), in cells, at its four corners, as the card has them: a vec4 its two along the
+ * first edge, one along the last, way after way. None where they are not all on one face of the map, or at its very edge: in steps (`mapSteps`).
+ * `turn`: from the gate's land's frame (the six ways') to the map's (globe.ts Planet).
  */
-export const EXACT_AT = [-BORDER, GRID / 2, GRID + BORDER] as const;
+export const EXACT_AT = [0, GRID / 2, GRID] as const;
 export const EXACT_FROM = 13;
-export type ExactRead = { face: number; base: [number, number]; local: Float32Array };
-export function exactRead(n: Node, radiusKm: number): ExactRead | null {
+export type ExactRead = { face: number; base: [number, number]; local: Float32Array; ring: Float32Array };
+export function exactRead(n: Node, radiusKm: number, turn: readonly number[]): ExactRead | null {
   if (n.depth < EXACT_FROM) return null;
   const size = levelSize(LEVELS);
   const at: [number, number, number][] = [];
   for (const b of EXACT_AT) for (const a of EXACT_AT) at.push(mapCellOf(faceWay(n.face, ...gridAt(n, a, b)), radiusKm));
   const face = at[4]![0];
-  if (at.some(([f, x, y]) => f !== face || x < 1 || y < 1 || x > size - 2 || y > size - 2)) return null;
   const base: [number, number] = [Math.floor(at[4]![1]), Math.floor(at[4]![2])];
-  return { face, base, local: new Float32Array(at.flatMap(([, x, y]) => [x - base[0], y - base[1]])) };
+  const ring = new Float32Array(6 * 4 * 2);
+  const corners = [0, 1, 2, 3].map((c) => offMap(turn, faceWay(n.face, ...gridAt(n, (c & 1) * GRID, (c >> 1) * GRID))));
+  // (None where its six ways turn at once across it: relief.ts ringAxis.)
+  if (corners.some((d) => ringAxis(d) !== ringAxis(corners[0]!))) return null;
+  corners.forEach((d, c) => {
+    const here = at[[0, 2, 6, 8][c]!]!;
+    ringOf(d, radiusKm * 1000).forEach((w, k) => {
+      const there = mapCellOf(onMap(turn, w), radiusKm);
+      at.push(there);
+      ring.set([there[1] - here[1], there[2] - here[2]], k * 8 + c * 2);
+    });
+  });
+  if (at.some(([f, x, y]) => f !== face || x < 1 || y < 1 || x > size - 2 || y > size - 2)) return null;
+  return { face, base, local: new Float32Array(at.slice(0, 9).flatMap(([, x, y]) => [x - base[0], y - base[1]])), ring };
+}
+/** How far from its own place on the map its k-th place round it lies (GLSL ringAt), in cells, at a point of the patch: between its four corners'. */
+export function ringFrom(e: ExactRead, k: number, a: number, b: number): [number, number] {
+  const [s, t] = [a / GRID, b / GRID];
+  const at = (c: number, i: number) => e.ring[k * 8 + c * 2 + i]!;
+  return [0, 1].map((i) => (at(0, i) * (1 - s) + at(1, i) * s) * (1 - t) + (at(2, i) * (1 - s) + at(3, i) * s) * t) as [number, number];
+}
+/**
+ * What the card reads the map by from a patch's middle, in small steps alone (terrainGlsl.ts placeBy; `steppedTo`, the same): the patches coarser than
+ * `EXACT_FROM`, or by the map's faces' edges. `aside`: the middle's way read aside (globeMap.ts `aside`), not brought back to a unit one (nothing here
+ * needs it); `warpCell`, `warpIn`, `warpAt`: the three noises of that, the whole cell of each the middle is in, its place in it, its value there; by the
+ * axis of the cube (x, y, z) nearest the way, `base`: the face there and the whole cell of its finest level the middle is in, `inBase`: its place in it
+ * (an axis the way is far from: nothing, never asked for).
+ */
+export type MapSteps = { aside: Float32Array; warpCell: Int32Array; warpIn: Float32Array; warpAt: Float32Array; base: Int32Array; inBase: Float32Array };
+/** Where the three noises a map is read aside by are read, from one another (globeMap.ts `aside`), and their salts. */
+export const WARPS = [[0, 72], [7, 73], [15, 74]] as const;
+/** A vector's parts along a face's s, its t and out of it, the face that of an axis (x, y, z) on the side `s` (1 or -1) of it (globeMap.ts wayFace). GLSL onFace. */
+const onFace = (axis: number, s: number, v: V3): V3 => (axis === 0 ? [-s * v[2], -v[1], s * v[0]] : axis === 1 ? [v[0], s * v[2], s * v[1]] : [s * v[0], -v[1], s * v[2]]);
+export function mapSteps(n: Node, radiusKm: number): MapSteps {
+  const q = faceWay(n.face, ...gridAt(n, GRID / 2, GRID / 2));
+  const k = (radiusKm * 1000) / WARP.size;
+  const out: MapSteps = { aside: new Float32Array(3), warpCell: new Int32Array(9), warpIn: new Float32Array(9), warpAt: new Float32Array(3), base: new Int32Array(9), inBase: new Float32Array(6) };
+  const way = WARPS.map(([by, salt], j) => {
+    const p = q.map((c) => c * k + by);
+    p.forEach((c, i) => ((out.warpCell[3 * j + i] = Math.floor(c)), (out.warpIn[3 * j + i] = c - Math.floor(c))));
+    const v = noise3(p[0]!, p[1]!, p[2]!, salt);
+    out.warpAt[j] = v;
+    return q[j]! + WARP.by * (v - 0.5);
+  }) as unknown as V3;
+  out.aside.set(way);
+  const size = levelSize(LEVELS);
+  for (let axis = 0; axis < 3; axis++) {
+    const side = way[axis]! < 0 ? -1 : 1;
+    const [sc, tc, ma] = onFace(axis, side, way);
+    if (ma < 0.3) continue;
+    const at = [((sc / ma + 1) / 2) * size - 0.5, ((tc / ma + 1) / 2) * size - 0.5];
+    out.base.set([2 * axis + (side < 0 ? 1 : 0), Math.floor(at[0]!), Math.floor(at[1]!)], 3 * axis);
+    out.inBase.set([at[0]! - Math.floor(at[0]!), at[1]! - Math.floor(at[1]!)], 2 * axis);
+  }
+  return out;
+}
+/**
+ * The map's finest level's place (`mapCellOf`'s: its face, its cells along and across it) at a step x (m, the map's frame) from a patch's middle's point on
+ * the sphere, as the card works it out (GLSL placeBy: the same), each number rounded as `to` has it: Math.fround, the card's 32 bits.
+ */
+export function steppedTo(s: MapSteps, x: V3, radiusKm: number, to: (v: number) => number = (v) => v): [face: number, x: number, y: number] {
+  const R = to(radiusKm * 1000);
+  const k = to((radiusKm * 1000) / WARP.size);
+  const step = x.map((c) => to(to(c) / R)) as unknown as V3;
+  const moved = WARPS.map(([, salt], j) => {
+    const p = [0, 1, 2].map((i) => to(s.warpIn[3 * j + i]! + to(step[i]! * k)));
+    const [cell, inside] = [p.map(Math.floor), p.map((c) => to(c - Math.floor(c)))];
+    // (Its noise there, as the card's 32 bits leave it: globeGlsl.ts same3In.)
+    const v = to(noise3(s.warpCell[3 * j]! + cell[0]! + inside[0]!, s.warpCell[3 * j + 1]! + cell[1]! + inside[1]!, s.warpCell[3 * j + 2]! + cell[2]! + inside[2]!, salt));
+    return to(step[j]! + to(to(WARP.by) * to(v - s.warpAt[j]!)));
+  }) as unknown as V3;
+  const way = moved.map((c, i) => to(s.aside[i]! + c)) as unknown as V3;
+  const [ax, ay, az] = way.map(Math.abs) as unknown as V3;
+  const axis = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2;
+  const side = way[axis]! < 0 ? -1 : 1;
+  const was = onFace(axis, side, [s.aside[0]!, s.aside[1]!, s.aside[2]!]);
+  const by = onFace(axis, side, moved);
+  const under = to(was[2] * to(was[2] + by[2]));
+  const along = (i: 0 | 1) => to(to((levelSize(LEVELS) / 2) * to(to(to(by[i] * was[2]) - to(was[i] * by[2])) / under)) + s.inBase[2 * axis + i]!);
+  return [s.base[3 * axis]!, s.base[3 * axis + 1]! + along(0), s.base[3 * axis + 2]! + along(1)];
 }
 /** The map's finest level's place the way q (the map's frame, before it is read aside): its face, and its cells along and across it. */
 export function mapCellOf(q: V3, radiusKm: number): [face: number, x: number, y: number] {
@@ -139,7 +239,8 @@ export function mapCellOf(q: V3, radiusKm: number): [face: number, x: number, y:
 /** The map's place between the nine (as terrainGlsl.ts localAt has it), at a point of the patch: a, b grid steps. */
 export function exactAt(e: ExactRead, a: number, b: number): [number, number] {
   const weights = (t: number) => [0.5 * t * (t - 1), 1 - t * t, 0.5 * t * (t + 1)];
-  const [wa, wb] = [weights((a - GRID / 2) / (GRID / 2 + BORDER)), weights((b - GRID / 2) / (GRID / 2 + BORDER))];
+  const weightsAt = (v: number) => weights((v - EXACT_AT[1]) / (EXACT_AT[2] - EXACT_AT[1]));
+  const [wa, wb] = [weightsAt(a), weightsAt(b)];
   let [x, y] = [e.base[0], e.base[1]];
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 3; i++) {
@@ -148,6 +249,54 @@ export function exactAt(e: ExactRead, a: number, b: number): [number, number] {
     }
   return [x, y];
 }
+
+/**
+ * What a patch keeps at each point besides its heights, in two whole numbers of 32 bits (the atlas's third and fourth): its climate, its warmth at the
+ * sea's level (°C) and its rain (m a year), 20 bits each; where it lies (relief.ts shapeFrom), a closed hollow's depth (m) and how much a valley's floor
+ * it is or a ridge (never both: over or under 0), 12 bits each. As fine as the covers' borders need: a step of its warmth is 7 cm of height, of its rain
+ * 0.015 mm. (In half floats its warmth went by 2.4 m of height from 16 °C up, its hollow by whole metres, some 10 m of height each: a tree line or a
+ * bare rock's stepped aside by metres where one gave way to the next, 2026-12-12.)
+ */
+export const KEPT = { warmth: { from: -200, steps: 2048 }, rain: { steps: 65_536 }, hollow: { steps: 64 }, lie: { none: 2048, steps: 2047 } } as const;
+const BITS = { fine: 2 ** 20 - 1, small: 2 ** 12 - 1 } as const;
+/** GLSL: the same, packed (the height maker's) and taken apart (the terrain's vertex shader's). */
+const num = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+export const KEPT_PACK_GLSL = `
+// What a point keeps besides its heights (terrain.ts KEPT): its warmth at the sea's level and its rain; a valley's floor, a ridge, a hollow's depth.
+uvec2 keptOf(float warmth, float rain, vec3 shape) {
+  vec4 v = vec4((warmth - ${num(KEPT.warmth.from)}) * ${num(KEPT.warmth.steps)}, rain * ${num(KEPT.rain.steps)}, shape.z * ${num(KEPT.hollow.steps)}, (shape.x - shape.y) * ${num(KEPT.lie.steps)} + ${num(KEPT.lie.none)});
+  uvec4 i = uvec4(clamp(v + 0.5, vec4(0.0), vec4(${num(BITS.fine)}, ${num(BITS.fine)}, ${num(BITS.small)}, ${num(BITS.small)})));
+  return uvec2(i.x | (i.z << 20), i.y | (i.w << 20));
+}`;
+export const KEPT_READ_GLSL = `
+vec2 climateKept(uvec2 k) { return vec2(float(k.x & ${BITS.fine}u) / ${num(KEPT.warmth.steps)} + ${num(KEPT.warmth.from)}, float(k.y & ${BITS.fine}u) / ${num(KEPT.rain.steps)}); }
+vec3 shapeKept(uvec2 k) {
+  float lie = (float(k.y >> 20) - ${num(KEPT.lie.none)}) / ${num(KEPT.lie.steps)};
+  return vec3(max(lie, 0.0), max(-lie, 0.0), float(k.x >> 20) / ${num(KEPT.hollow.steps)});
+}`;
+/** And on the processor (the tests'): the same two numbers, and back. */
+export function keptOf(warmth: number, rain: number, shape: readonly [number, number, number]): [number, number] {
+  const whole = (v: number, most: number) => Math.floor(Math.min(most, Math.max(0, v + 0.5)));
+  const [w, r] = [whole((warmth - KEPT.warmth.from) * KEPT.warmth.steps, BITS.fine), whole(rain * KEPT.rain.steps, BITS.fine)];
+  const [h, l] = [whole(shape[2] * KEPT.hollow.steps, BITS.small), whole((shape[0] - shape[1]) * KEPT.lie.steps + KEPT.lie.none, BITS.small)];
+  return [(w | (h << 20)) >>> 0, (r | (l << 20)) >>> 0];
+}
+export function keptFrom([x, y]: readonly [number, number]): { warmth: number; rain: number; shape: [number, number, number] } {
+  const lie = ((y >>> 20) - KEPT.lie.none) / KEPT.lie.steps;
+  return { warmth: (x & BITS.fine) / KEPT.warmth.steps + KEPT.warmth.from, rain: (y & BITS.fine) / KEPT.rain.steps, shape: [Math.max(lie, 0), Math.max(-lie, 0), (x >>> 20) / KEPT.hollow.steps] };
+}
+
+/**
+ * A slope's two parts (of a unit way along the ground: -1 to 1) kept in a whole number of 32 bits, in even steps of a 32,767th, level exactly: in half floats
+ * some eight times coarser where the land is steep, the covers' borders by it stepping aside. Each pixel reads sixteen: raw, blended, then brought back once
+ * (SLOPE_READ_GLSL's slopesFrom), as quick as half floats (measured).
+ */
+export const SLOPE_PACK_GLSL = `uint slopeKept(vec2 s) { uvec2 u = uvec2(clamp(s, -1.0, 1.0) * 32767.0 + 32768.5); return u.x | (u.y << 16); }`;
+export const SLOPE_READ_GLSL = `vec4 slopesRaw(uvec2 v) { return vec4(v.x & 65535u, v.x >> 16, v.y & 65535u, v.y >> 16); }
+vec4 slopesFrom(vec4 raw) { return raw * ${1 / 32767} - ${32768 / 32767}; }`;
+/** And on the processor (the tests'): the same number, and back. */
+export const slopeKept = (a: number, b: number) => [a, b].reduce((sum, v, i) => sum + Math.floor(Math.min(1, Math.max(-1, v)) * 32767 + 32768.5) * 65536 ** i, 0);
+export const slopeFrom = (kept: number): [number, number] => [kept % 65536, Math.floor(kept / 65536)].map((raw) => raw / 32767 - 32768 / 32767) as [number, number];
 
 /**
  * Each patch's slopes (docs/PLANET_TERRAIN_PLAN.md phase 7, as Elite's normals): at twice its grid's resolution, so many a side, of the land as finely
