@@ -6,7 +6,10 @@ import { chartOfLatLon, mapWayOf, planet, RADIUS, recentre, wayTo } from '../src
 import { bigSlope, climates, heightAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt, woodIn } from '../src/tuner/camera/land.ts';
 import { lookPoint } from '../src/tuner/camera/look.ts';
 import { atGate, blocksRound } from '../src/tuner/camera/glWoods.ts';
-import { GROWN_FS, GROWN_SIDE, READ_AT, STANDS_FS, TREE_OF_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
+import { GROWN_FS, GROWN_SIDE, READ_AT, readAt, STANDS_FS, TREE_OF_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
+import { offMap, onMap } from '../src/tuner/camera/globeMap.ts';
+import { ringOf } from '../src/tuner/camera/relief.ts';
+import { EXACT_AT, exactAt, exactOf, mapCellOf, ringFrom } from '../src/tuner/camera/terrain.ts';
 import { COVERS, FIRS, firShare } from '../src/tuner/camera/cover.ts';
 import { acrossOf, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL, RAW, ROUND, SHORE, SIZE_STEP, SIZES, stepIn, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { LEAF } from '../src/tuner/camera/quadtree.ts';
@@ -90,6 +93,38 @@ describe('where each tree stands', () => {
     // (Its border and the cells its slopes are read at lie within the nine places its land is read exactly from.)
     expect(READ_AT).toBeGreaterThan(TILE / 2 + ROUND);
     expect(GROWN_SIDE).toBe(BLOCK + 2 * ROUND);
+  });
+
+  it("reads the map where each of a tile's trees is and at the six places round it, as a piece of the land does (terrain.ts exactOf)", () => {
+    const { map, turn } = planet();
+    const most = { here: 0, round: 0 };
+    let read = 0;
+    for (let k = 0; k < 60; k++) {
+      const [face, ti, tj] = [k % 6, Math.floor(((k * 0.618) % 1) * (CELLS / TILE)), Math.floor(((k * 0.414) % 1) * (CELLS / TILE))];
+      const e = exactOf(readAt(face, ti, tj), map.radiusKm, turn);
+      if (!e) continue;
+      read++;
+      // (To a cell past its border: a tree's ground is read a cell either way.)
+      const far = TILE / 2 + ROUND + 1;
+      for (const [u, v] of [[0, 0], [far, far], [-far, 0.3 * far], [0.6 * far, -far], [-0.7 * far, -0.9 * far]] as const) {
+        const way = wayOfCell(face, (ti + 0.5) * TILE + u, (tj + 0.5) * TILE + v);
+        // (Where the card has it on a piece's grid: GROWN_FS.)
+        const [a, b] = [u, v].map((c) => EXACT_AT[1] + (c * (EXACT_AT[2] - EXACT_AT[1])) / READ_AT) as [number, number];
+        const [, x, y] = mapCellOf(way, map.radiusKm);
+        const [x_, y_] = exactAt(e, a, b);
+        most.here = Math.max(most.here, Math.hypot(x_ - x, y_ - y));
+        ringOf(offMap(turn, way), RADIUS).forEach((w, n) => {
+          const [, x2, y2] = mapCellOf(onMap(turn, w), map.radiusKm);
+          const [dx, dy] = ringFrom(e, n, a, b);
+          most.round = Math.max(most.round, Math.hypot(x_ + dx - x2, y_ + dy - y2));
+        });
+      }
+    }
+    // (In cells of its finest level, some 600 m: its own place to a millimetre; those 900 m round it to some millimetres, to decimetres where an edge of the
+    // cells of the noise it is read aside by runs between the two: they only tell a valley's floor.)
+    expect(read).toBeGreaterThan(50);
+    expect(most.here).toBeLessThan(2e-6);
+    expect(most.round).toBeLessThan(1e-3);
   });
 
   it('puts a block on the chart by twelve numbers, to a tenth of a millimetre, wherever the chart is', () => {

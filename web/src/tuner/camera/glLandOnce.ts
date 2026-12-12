@@ -9,7 +9,7 @@
 // Programs and buffers here; glTrial.ts draws them. Nothing changes under 3 km (glTrial.ts BARE).
 import { GRID } from './quadtree.ts';
 import { COLS } from './terrainGlsl.ts';
-import { SLOPES } from './terrain.ts';
+import { SLOPE_READ_GLSL, SLOPES } from './terrain.ts';
 import { RADIUS } from './globe.ts';
 
 /** The texture units of A's colour and depth, G's layers and its 1/w: none other uses them (glTrial.ts's land on 15 to 19, the sky's on 20 and 21). */
@@ -72,6 +72,7 @@ vec3 octTo(uint u) {
 
 /** Its patch's slopes, kept at twice its mesh's resolution (terrain.ts patchSlopes), and its big forms' (terrain.ts BIG_FORMS): read by the far land's shader and by FS_PACK alike. */
 export const SLOPES_AT_GLSL = `uniform highp usampler2D u_slopes;
+${SLOPE_READ_GLSL}
 vec4 slopesAt(int slot, vec2 t) {
   ivec2 base = ivec2(slot % ${COLS}, slot / ${COLS}) * ${SLOPES};
   vec2 f = clamp(t, 0.0, ${(SLOPES - 1).toFixed(1)});
@@ -81,9 +82,7 @@ vec4 slopesAt(int slot, vec2 t) {
   uvec2 b = texelFetch(u_slopes, base + i + ivec2(1, 0), 0).rg;
   uvec2 c = texelFetch(u_slopes, base + i + ivec2(0, 1), 0).rg;
   uvec2 e = texelFetch(u_slopes, base + i + ivec2(1, 1), 0).rg;
-  vec4 ab = mix(vec4(unpackHalf2x16(a.x), unpackHalf2x16(a.y)), vec4(unpackHalf2x16(b.x), unpackHalf2x16(b.y)), w.x);
-  vec4 ce = mix(vec4(unpackHalf2x16(c.x), unpackHalf2x16(c.y)), vec4(unpackHalf2x16(e.x), unpackHalf2x16(e.y)), w.x);
-  return mix(ab, ce, w.y);
+  return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
 }`;
 /**
  * The land's normal by its patch's slopes, `n` its mesh's before (the far land's shader's first step, glTrial.ts finerGlsl, and FS_PACK's); and

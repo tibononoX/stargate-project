@@ -49,5 +49,5 @@ Checked by eye: the gate by day, by night and open; from 12 to 250 m up; a dry r
 
 ## Seen on the way, not done (docs/backlog/02-the-worlds.md)
 
-Land that never loads at some places, the borders' teeth underfoot and the dotted seams between the land's pieces. And mountains like cones, fixed the same
-day (part 06, phase 7).
+Land that never loads at some places. Fixed the same day: mountains like cones (part 06, phase 7); the borders' teeth underfoot and the dotted seams between the
+land's pieces (docs/planet-terrain-plan/06-small-steps-alone.md).

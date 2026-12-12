@@ -76,10 +76,28 @@ export function midShift(radius: number): V3 {
   shifts.set(radius, best!.o);
   return best!.o;
 }
+/** How cut its land is: its noise's size, m, where in it it is read, its salt (`ruggedOf`). */
+export const CUT = { size: 350_000, at: 4.4, salt: 76 } as const;
 /** How much its land the way d is cut into hills and valleys, 0 to 1, so high over its sea (globe.ts ruggedAt, GLSL `ruggedAt`). */
 export function ruggedOf(d: V3, over: number, radius: number): number {
-  const k = radius / 350_000;
-  return Math.min(1, smooth(0.42, 0.68, noise3(d[0] * k + 4.4, d[1] * k + 4.4, d[2] * k + 4.4, 76)) + 0.5 * smooth(500, 2000, over));
+  const k = radius / CUT.size;
+  return Math.min(1, smooth(0.42, 0.68, noise3(d[0] * k + CUT.at, d[1] * k + CUT.at, d[2] * k + CUT.at, CUT.salt)) + 0.5 * smooth(500, 2000, over));
+}
+/** The lattices its wide noises are read on: its rolling land's, each size its own, then how cut it is (`wideCells`). */
+export const WIDE = MIDS + 1;
+/**
+ * Each wide lattice's whole cell at the way d and its place in it (GLSL u_wideCell and u_wideIn, as relief.ts cellsOf has the land's own relief's), 3 numbers
+ * a lattice, into `cell` and `inside`: the graphics card reads both noises from there in small steps (globeGlsl.ts WIDE_GLSL), the same land to the float.
+ */
+export function wideCells(d: V3, radius: number, cell: Int32Array, inside: Float32Array): void {
+  const o = midShift(radius);
+  for (let i = 0, k = radius / 80_000; i < WIDE; i++, k *= 2.1)
+    for (let j = 0; j < 3; j++) {
+      const p = i < MIDS ? d[j]! * k + o[j]! : d[j]! * (radius / CUT.size) + CUT.at;
+      const whole = Math.floor(p);
+      cell[3 * i + j] = whole;
+      inside[3 * i + j] = p - whole;
+    }
 }
 /** How much a share of mountains raises the trial's crests, in shares of its 2,500 m: as high as its rock bears them (geology.ts peakHeight). */
 export const ridgesOf = (map: GlobeMap) => Math.min(2.4, map.land.peak / 5000);

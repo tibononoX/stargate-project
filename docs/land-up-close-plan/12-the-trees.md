@@ -28,7 +28,9 @@ without waiting. Three numbers a tree: its place; its foot, size, kind and whose
 planet: when the chart moves, twelve numbers a block change. The same list is the trees drawn at any distance, their shadows, the trunks one bumps into, and
 what rocks and flowers keep clear of (a piece of what lies on the ground waits for its trees).
 
-Checked in the page (`compareTrees`): of 21,839 of the card's trees in a block, the processor has all and one more; feet 2 mm apart on the whole, 12 at worst.
+Checked in the page (`compareTrees`): of 21,839 of the card's trees in a block, the processor has all and one more; feet a tenth of a millimetre apart on
+the whole, 2 at worst (2 and 12 before: a tile's land is read in small steps from its middle, as a piece's is, by the same function, glTerrain.ts `landFrom`:
+[small steps alone](../planet-terrain-plan/06-small-steps-alone.md)).
 
 ## Each at its size on the screen
 

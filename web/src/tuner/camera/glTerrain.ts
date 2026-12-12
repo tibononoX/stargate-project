@@ -2,12 +2,13 @@
 // by the graphics card into an atlas a few a beat, the coarsest first, then the nearest (terrainGlsl.ts MAKER_FS), kept while they are used, and
 // drawn as quarters of a patch, each placed from the eye (terrainGlsl.ts TERRAIN_VS, with the far land's fragment shader: glTrial.ts).
 // The processor only chooses and places: it never works out a height for the drawing.
-import { aside, CHANNELS, facePoint, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
-import { flatAt, frameAt, globeHeight, planetMade, RADIUS, wayTo } from './globe.ts';
+import { aside, CHANNELS, facePoint, faceWay, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
+import { flatAt, frameAt, globeHeight, mapHere, planetMade, RADIUS, wayTo } from './globe.ts';
 import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
 import { GRID, LEAF, MapBounds, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, type Culling, type Node, type TerrainLod } from './quadtree.ts';
-import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, wayOf, type PatchFrame } from './terrain.ts';
+import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, stepsFrom, wayOf, type ExactRead, type PatchFrame } from './terrain.ts';
 import { COLS, MAKER_FS, MAKER_VS, PATCHES, SLOPE_ATLAS, quarterCode, slotCode } from './terrainGlsl.ts';
+import { WIDE, wideCells } from './place.ts';
 import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import { blockOn, markPiece, pieceCode, WINDOW, windowAt, windowDepth, WINDOWS } from './drawnLand.ts';
 import type { Sky360 } from './glSky360.ts';
@@ -50,6 +51,43 @@ function blank(gl: WebGL2RenderingContext, format: number, w: number, h: number)
   return tex;
 }
 
+/** The cells a middle lies in, of its land's own relief (relief.ts cellsOf) and of its wide noises (place.ts wideCells): written over each time (`landFrom`). */
+const CELLS = { own: new Int32Array(3 * LATTICES.length), ownIn: new Float32Array(3 * LATTICES.length), wide: new Int32Array(3 * WIDE), wideIn: new Float32Array(3 * WIDE) };
+/**
+ * What a program that has the land round a middle (terrainGlsl.ts LAND_AT_GLSL; in use, its map given: glSky360.ts setLand) is told of that middle, worked out
+ * here in doubles so that it goes from there in small steps: a piece's, a tile of the woods' (glWoods.ts). `on`: the middle on the cube, the gate's land's
+ * frame; `way`: the way there, the map's; `exact`: its points' places on the map, worked out here too (terrain.ts exactOf; none: in steps).
+ */
+export function landFrom(gl: WebGL2RenderingContext, u: Made['u'], on: V3, way: V3, exact: ExactRead | null) {
+  const L = Math.hypot(...on);
+  const middle: V3 = [on[0] / L, on[1] / L, on[2] / L];
+  gl.uniform3f(u.u_middle!, ...on);
+  gl.uniform1f(u.u_fine!, FINE_AT_GATE);
+  // (Its own relief read from its middle's point: relief.ts. Its rolling land and how cut it is, the same: globeGlsl.ts WIDE_GLSL.)
+  cellsOf(pointOf(middle, RADIUS), CELLS.own, CELLS.ownIn);
+  gl.uniform3iv(u.u_cell!, CELLS.own);
+  gl.uniform3fv(u.u_in!, CELLS.ownIn);
+  wideCells(middle, RADIUS, CELLS.wide, CELLS.wideIn);
+  gl.uniform3iv(u.u_wideCell!, CELLS.wide);
+  gl.uniform3fv(u.u_wideIn!, CELLS.wideIn);
+  // (Its map read from its middle in small steps, its points' places worked out here where it is fine enough: the land drawn is the land walked
+  // on, land.ts groundAt. Its first level alone is read by the way there, which only the steps have whole.)
+  const steps = stepsFrom(way, planetMade()!.map.radiusKm);
+  gl.uniform2i(u.u_exact!, exact ? 1 : 0, exact ? exact.face >> 1 : 0);
+  if (exact) {
+    steps.base.set([exact.face, ...exact.base], 3 * (exact.face >> 1));
+    gl.uniform2fv(u.u_local!, exact.local);
+    gl.uniform4fv(u.u_ring!, exact.ring);
+  }
+  gl.uniform3fv(u.u_aside!, steps.aside);
+  gl.uniform3iv(u.u_base!, steps.base);
+  gl.uniform2fv(u.u_inBase!, steps.inBase);
+  gl.uniform3iv(u.u_warpCell!, steps.warpCell);
+  gl.uniform3fv(u.u_warpIn!, steps.warpIn);
+  gl.uniform3fv(u.u_warpAt!, steps.warpAt);
+  gl.uniform1f(u.u_high!, Math.round(mapHere(middle)[0]!));
+}
+
 export class Terrain {
   private readonly gl: WebGL2RenderingContext;
   private readonly maker: Made;
@@ -88,8 +126,7 @@ export class Terrain {
   shadowCount = 0;
   /** What the eye had this beat, for the drawing. */
   private seen: { frame: V3[]; ground: number; sea: number; lift: V3; up: V3 } | null = null;
-  /** Its own relief's cells (relief.ts cellsOf): at the patch being made, under the eye. */
-  private cells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
+  /** Its own relief's cells under the eye (relief.ts cellsOf). */
   private eyeCells = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
   /** This beat's figures (the debug view's). */
   counts = { nodes: 0, quarters: 0, patches: 0, made: 0, missing: 0, tiles: 0 };
@@ -266,7 +303,6 @@ export class Terrain {
       const { u } = this.maker;
       gl.useProgram(this.maker.p);
       sky.setLand(this.maker);
-      gl.uniform1f(u.u_fine!, FINE_AT_GATE);
       gl.uniform1i(u.u_fineHeights!, FINE_UNIT);
       gl.bindVertexArray(this.empty);
       const levels = p.lod.levels ? LEVELS : 0;
@@ -278,24 +314,12 @@ export class Terrain {
         const f = patchFrame(node, fromMap);
         const [x0, y0] = [(slot % COLS) * SIDE, Math.floor(slot / COLS) * SIDE];
         gl.viewport(x0, y0, SIDE, SIDE);
-        gl.uniform3f(u.u_middle!, ...f.middle);
-        // (Its own relief read from its middle's point, worked out here in doubles: relief.ts.)
-        const L = Math.hypot(...f.middle);
-        cellsOf(pointOf([f.middle[0] / L, f.middle[1] / L, f.middle[2] / L], RADIUS), this.cells.cell, this.cells.inside);
-        gl.uniform3iv(u.u_cell!, this.cells.cell);
-        gl.uniform3fv(u.u_in!, this.cells.inside);
+        landFrom(gl, u, f.middle, faceWay(node.face, ...gridAt(node, GRID / 2, GRID / 2)), levels ? exactRead(node, p.map.radiusKm, turn) : null);
         gl.uniform3f(u.u_along!, ...f.along);
         gl.uniform3f(u.u_across!, ...f.across);
         gl.uniform2i(u.u_origin!, x0, y0);
         gl.uniform4i(u.u_depth!, node.depth, levelOf(node.depth, levels), levelOf(Math.max(0, node.depth - 1), levels), 0);
         gl.uniform2f(u.u_spacing!, spacingOf(node.depth, RADIUS), spacingOf(Math.max(0, node.depth - 1), RADIUS));
-        // (Its map read exactly where it is fine enough: the land drawn is the land walked on, land.ts groundAt.)
-        const exact = exactRead(node, p.map.radiusKm);
-        gl.uniform1i(u.u_exact!, exact ? 1 : 0);
-        if (exact) {
-          gl.uniform3i(u.u_base!, exact.face, ...exact.base);
-          gl.uniform2fv(u.u_local!, exact.local);
-        }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         // Its slopes at twice its resolution: its heights so (none read meanwhile: they are what is drawn into), then its slopes from them.
         gl.activeTexture(gl.TEXTURE0 + FINE_UNIT);
@@ -622,9 +646,47 @@ export function compareTerrain(depths: readonly number[] = [16, 14, 12, 10]): { 
 (globalThis as { compareTerrain?: typeof compareTerrain }).compareTerrain = compareTerrain;
 
 /**
- * The console's check for holes and sparkles (docs/PLANET_TERRAIN_PLAN.md phase 3), with ?holes (the clear magenta, no sky): the next frame read
- * back whole, and every magenta pixel counted that has land above it (a dozen pixels of it, not a treetop) and below it in its column: a gap in the land, not the sky over it. Where the
- * first few are, in pixels from the top left. From the console: await globalThis.terrainHoles().
+ * The gaps in a picture of the land with what is behind it magenta (RGBA, its first row at the bottom, as WebGL reads it), in pixels from the top left:
+ * every pixel under the skyline (a dozen of land over it in its column, not a treetop) that is magenta with land just under it, or gone some way from
+ * what is round it to magenta. (A gap between two pieces is often one of a pixel's four samples wide: counted by whole pixels alone, none was found in
+ * views that had hundreds, 2026-12-12.)
+ */
+export function gapsIn(px: Uint8Array, w: number, h: number): [number, number][] {
+  const at = (x: number, y: number) => ((h - 1 - y) * w + x) * 4;
+  const magenta = (i: number) => px[i]! > 240 && px[i + 1]! < 15 && px[i + 2]! > 240;
+  const pink = (x: number, y: number) => px[at(x, y)]! + px[at(x, y) + 2]! - 2 * px[at(x, y) + 1]!;
+  const out: [number, number][] = [];
+  for (let x = 2; x < w - 2; x++)
+    for (let y = 0, run = 0, since = h; y < h - 2; y++) {
+      const i = at(x, y);
+      if (since === h) {
+        run = magenta(i) ? 0 : run + 1;
+        if (run === 12) since = y + 2;
+        continue;
+      }
+      if (magenta(i)) {
+        if ([1, 2, 3].some((k) => y + k < h && !magenta(at(x, y + k)))) out.push([x, y]);
+        continue;
+      }
+      // (Pinker than both sides of it, two pixels off, one way or the other: else no gap runs through it.)
+      const over = pink(x, y) - 20;
+      if (y < since || !((over > pink(x, y - 2) && over > pink(x, y + 2)) || (over > pink(x - 2, y) && over > pink(x + 2, y)))) continue;
+      const ring: number[] = [];
+      for (let k = -2; k <= 2; k++) ring.push(at(x + k, y - 2), at(x + k, y + 2), at(x - 2, y + k), at(x + 2, y + k));
+      if (ring.some(magenta)) continue;
+      const round = [0, 1, 2].map((c) => ring.map((j) => px[j + c]!).sort((a, b) => a - b)[10]!);
+      const to = [255 - round[0]!, -round[1]!, 255 - round[2]!];
+      const by = round.map((v, c) => px[i + c]! - v);
+      const share = (to[0]! * by[0]! + to[1]! * by[1]! + to[2]! * by[2]!) / (to[0]! ** 2 + to[1]! ** 2 + to[2]! ** 2);
+      // (Towards magenta alone: a paler or darker stone goes another way.)
+      const aside = Math.hypot(...to.map((v, c) => by[c]! - share * v));
+      if (share > 0.2 && aside < 0.35 * share * Math.hypot(...to)) out.push([x, y]);
+    }
+  return out;
+}
+/**
+ * The console's check for holes and sparkles (docs/PLANET_TERRAIN_PLAN.md phase 3), with ?holes (the clear magenta, no sky): the next frame read back
+ * whole, its gaps counted (`gapsIn`), and where the first few are, in pixels from the top left. From the console: await globalThis.terrainHoles().
  */
 export function terrainHoles(): Promise<{ width: number; height: number; holes: number; at: [number, number][] } | string> {
   const t = (globalThis as { terrainNow?: Terrain }).terrainNow;
@@ -641,19 +703,8 @@ export function terrainHoles(): Promise<{ width: number; height: number; holes: 
         const px = new Uint8Array(w * h * 4);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        const magenta = (x: number, y: number) => px[(y * w + x) * 4]! > 240 && px[(y * w + x) * 4 + 1]! < 15 && px[(y * w + x) * 4 + 2]! > 240;
-        let holes = 0;
-        const at: [number, number][] = [];
-        for (let x = 0; x < w; x++)
-          for (let y = h - 1, run = 0, land = false; y >= 0; y--) {
-            // (Land: a dozen pixels of it in a row, not a treetop against the sky.)
-            if (!magenta(x, y)) land ||= ++run >= 12;
-            else if (((run = 0), land) && [1, 2, 3].some((k) => y - k >= 0 && !magenta(x, y - k))) {
-              holes++;
-              if (at.length < 8) at.push([x, h - 1 - y]);
-            }
-          }
-        done({ width: w, height: h, holes, at });
+        const gaps = gapsIn(px, w, h);
+        done({ width: w, height: h, holes: gaps.length, at: gaps.slice(0, 8) });
       });
       return drawn;
     };

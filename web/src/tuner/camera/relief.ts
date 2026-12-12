@@ -560,10 +560,12 @@ export const reliefMean = (up: number) => {
  * cut, with the finer streams: docs/LAND_UP_CLOSE_PLAN.md phase 7.)
  */
 export const SHAPE = { ring: 900, floor: [30, 230] as const, keep: 0.15 };
+/** The axis (0: x, 2: z) the six ways round d are counted from, laid on the ground there: x, or z where x is too near straight up. */
+export const ringAxis = (d: V3) => (Math.abs(d[0]) < 0.7 ? 0 : 2);
 /** The six ways round d (a unit way, the gate's frame) on a planet of that radius (m). */
 export function ringOf(d: V3, radius: number): V3[] {
   const k = SHAPE.ring / radius;
-  const v: V3 = Math.abs(d[0]) < 0.7 ? [1, 0, 0] : [0, 0, 1];
+  const v: V3 = ringAxis(d) === 0 ? [1, 0, 0] : [0, 0, 1];
   const along = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
   const e = [v[0] - along * d[0], v[1] - along * d[1], v[2] - along * d[2]];
   const n_ = Math.hypot(e[0]!, e[1]!, e[2]!);
@@ -575,7 +577,7 @@ export function ringOf(d: V3, radius: number): V3[] {
     return [w[0] / n, w[1] / n, w[2] / n];
   });
 }
-/** The ring's six ways round a place, a 60° step apart (cos, sin). GLSL shapeOf: the same. */
+/** The ring's six ways round a place, a 60° step apart (cos, sin). GLSL ringStep: the same. */
 const HEX = [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i * Math.PI) / 3), Math.sin((i * Math.PI) / 3)] as const);
 const smooth_ = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -590,28 +592,22 @@ export function shapeFrom(h: number, round: readonly number[]): [floor: number, 
 }
 /** Its relief (h, its sizes under a kilometre rising `fine` about their means: heldRelief's g[4]) as a valley's floor (0 to 1) has it. GLSL floored: the same. */
 export const floored = (h: number, floor: number, fine: number) => h - (1 - SHAPE.keep) * floor * fine;
-/** GLSL: the same (needs mapOf, asideOf, u_toMap, R_). */
+/** GLSL: the same (needs R_). */
 export const SHAPE_GLSL = `
-// Where it lies among its map's own land round it (relief.ts shapeFrom, ringOf): a valley's floor, a ridge (0 to 1), a closed hollow's depth (m).
-vec3 shapeOf(vec3 d, int level) {
-  // (Its own height read as round it, in the card's 32 bits, its way a little off as theirs is: the same offset each, nearly none in their difference.)
-  float h = mapOf(asideOf(u_toMap * d), level).x;
-  float sum = 0.0;
-  float low = 1e9;
-  // (Six ways a true hexagon round it, from a basis that never folds: relief.ts ringOf.)
+// Where a place lies among its map's own land round it (relief.ts shapeFrom), by how far under the mean of the six heights round it its own is, and how far
+// under the lowest of them (m): a valley's floor, a ridge (0 to 1), a closed hollow's depth (m).
+vec3 shapeFrom(float under, float hollow) {
+  return vec3(smoothstep(${SHAPE.floor[0].toFixed(1)}, ${SHAPE.floor[1].toFixed(1)}, under), smoothstep(${SHAPE.floor[0].toFixed(1)}, ${SHAPE.floor[1].toFixed(1)}, -under), max(0.0, hollow));
+}
+// From a place's point on the sphere to the six round it (relief.ts ringOf: a true hexagon, from a basis that never folds), the way d there, m.
+const vec2 HEX_[6] = vec2[6](${HEX.map(([c, s]) => `vec2(${c.toFixed(8)}, ${s.toFixed(8)})`).join(', ')});
+mat3 ringFrame(vec3 d) {
   vec3 v = abs(d.x) < 0.7 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0);
   vec3 a = normalize(v - dot(v, d) * d);
-  vec3 b = cross(d, a);
-  for (int i = 0; i < 6; i++) {
-    float t = float(i) * 1.0471976;
-    vec3 w = normalize(d + ${(SHAPE.ring / 1).toFixed(1)} / R_ * (cos(t) * a + sin(t) * b));
-    float there = mapOf(asideOf(u_toMap * w), level).x;
-    sum += there;
-    low = min(low, there);
-  }
-  float under = sum / 6.0 - h;
-  return vec3(smoothstep(${SHAPE.floor[0].toFixed(1)}, ${SHAPE.floor[1].toFixed(1)}, under), smoothstep(${SHAPE.floor[0].toFixed(1)}, ${SHAPE.floor[1].toFixed(1)}, -under), max(0.0, low - h));
+  return mat3(a, cross(d, a), d);
 }
+// (As far down as the sphere falls away over that far.)
+vec3 ringStep(mat3 frame, int k) { return ${SHAPE.ring.toFixed(1)} * (HEX_[k].x * frame[0] + HEX_[k].y * frame[1]) - ${(SHAPE.ring ** 2 / 2).toFixed(1)} / R_ * frame[2]; }
 float reliefMean(float up) { return (0.45 + 0.55 * smoothstep(0.0, 0.6, up)) * ${RELIEF_MEAN.hills.toFixed(1)} + max(0.0, up) * ${RELIEF_MEAN.massif.toFixed(1)}; }
 float floored(float h, float floor_) { return h - ${(1 - SHAPE.keep).toFixed(3)} * floor_ * fineRise_; }
 `;

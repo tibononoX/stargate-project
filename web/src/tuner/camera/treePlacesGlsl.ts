@@ -12,13 +12,17 @@ import { WOODS } from './land.ts';
 import { drawnGlsl } from './drawnLand.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL } from './terrainGlsl.ts';
-import { APART, BLOCK, CELL_ANGLE, CELLS, CLIMB, CROWN, EVERGREEN, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE } from './treePlaces.ts';
+import { APART, BLOCK, CELL_ANGLE, CELLS, CLIMB, CROWN, EVERGREEN, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
+import type { V3 } from './globeMap.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** A grown block's side in cells, its border round it. */
 export const GROWN_SIDE = BLOCK + 2 * ROUND;
 /** A tile's land is read exactly from nine places, so many cells round its middle (terrain.ts exactOf): its border within them. */
 export const READ_AT = TILE / 2 + ROUND + 2;
+/** The ways to those nine (unit, the map's frame), three rows of three, its middle the fifth. */
+export const readAt = (face: number, ti: number, tj: number): V3[] =>
+  [-1, 0, 1].flatMap((v) => [-1, 0, 1].map((u) => wayOfCell(face, (ti + 0.5) * TILE + u * READ_AT, (tj + 0.5) * TILE + v * READ_AT)));
 
 /** A cell's own numbers (treePlaces.ts cellHash, drawOf), its face `u_face`. */
 const CELL_GLSL = `
@@ -93,18 +97,19 @@ void main() {
   vec3 shape0 = vec3(0.0);
   vec3 da = vec3(0.0);
   vec3 db = vec3(0.0);
+  // (Its heights from its middle's own, level_(), as a piece's are: small numbers.)
   for (int i = 0; i < 5 + u_zero; i++) {
     vec2 by = i == 0 ? vec2(0.0) : i < 3 ? vec2(i == 1 ? 1.0 : -1.0, 0.0) : vec2(0.0, i == 3 ? 1.0 : -1.0);
     vec3 x = stepIn(e + by);
     vec3 d_ = normalize(u_middle + x);
     float y_ = landAt(d_, x, ${f(EXACT_AT[1])} + (e + by) * ${f((EXACT_AT[2] - EXACT_AT[1]) / READ_AT)}, i == 0 ? 0.0 : ${f(BIG_FORMS)}, u_level, 0.0);
     if (i == 0) {
-      y = y_;
+      y = y_ + level_();
       d = d_;
       map0 = lastMap;
       shape0 = lastShape;
     } else {
-      vec3 p = (i == 1 || i == 3 ? 1.0 : -1.0) * (stepTo(x) + y_ * d_);
+      vec3 p = (i == 1 || i == 3 ? 1.0 : -1.0) * (stepTo(x) * (1.0 + level_() / R_) + y_ * d_);
       if (i < 3) da += p;
       else db += p;
     }

@@ -26,7 +26,8 @@ moment. What is drawn is always relative to the eye (below): the graphics card n
 (the trial's x, z) goes with phase 6's walking anywhere.
 
 **Precision.** Nothing near the planet's radius on the graphics card: a node is placed relative to the eye, worked out in doubles. Three ranges
-of depth always (0.08 to 42 m, 40 m to 3 km, 3 km to the horizon), as today's two; no logarithmic depth.
+of depth always (0.08 to 42 m, 40 m to 3 km, 3 km to the horizon), as today's two; no logarithmic depth. (Nor is anything of its heights read from a place's
+way out: 06-small-steps-alone.md.)
 
 **Making and keeping** (Elite's "terrain work"). On the frame clock, at most so many patches a beat, the coarsest first, then the nearest, then
 ahead of where one flies; the least used given up first, never a drawn node's parents; the coarser one drawn meanwhile.

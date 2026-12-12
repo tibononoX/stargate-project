@@ -4,14 +4,15 @@
 // map's finest levels under it are there (or as fine as they will be so far off: made again once finer ones come), the nearest first.
 import { facePoint, aside, LEVELS, onMap, type V3 } from './globeMap.ts';
 import { planetMade, RADIUS, UP, wayTo } from './globe.ts';
-import { FINE_AT_GATE, points } from './land.ts';
+import { landFrom } from './glTerrain.ts';
+import { points } from './land.ts';
 import { lookCells, LOOK_COUNT, lookPoint } from './look.ts';
-import { cellsOf, LATTICES, pointOf, SHAPE } from './relief.ts';
+import { SHAPE } from './relief.ts';
 import { Skyline } from './skyline.ts';
 import { exactOf } from './terrain.ts';
 import { MAKER_VS } from './terrainGlsl.ts';
 import { acrossOf, alongOf, BLOCK, BLOCKS, CELL, CLIMB, latticeOf, chartFit, footOf, gateClear, gathered, onChart, PATCH, patchCorner, PATCHES, RAW, ROUND, TILE, tileFrame, TILES, treesIn, wayOfCell, WORDS, type Trees } from './treePlaces.ts';
-import { GROWN_FS, GROWN_SIDE, READ_AT, STANDS_FS } from './treePlacesGlsl.ts';
+import { GROWN_FS, GROWN_SIDE, readAt, STANDS_FS } from './treePlacesGlsl.ts';
 
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** A block of the planet's lattice (treePlaces.ts): its face, its place among its face's blocks. */
@@ -75,7 +76,7 @@ export class Woods {
   private stood: { tex: WebGLTexture; fbo: WebGLFramebuffer } | null = null;
   private readonly empty: WebGLVertexArrayObject;
   private readonly raw = new Uint32Array(BLOCK * BLOCK * RAW);
-  private readonly cells = { look: new Int32Array(3 * LOOK_COUNT), lookIn: new Float32Array(3 * LOOK_COUNT), own: new Int32Array(3 * LATTICES.length), ownIn: new Float32Array(3 * LATTICES.length) };
+  private readonly cells = { look: new Int32Array(3 * LOOK_COUNT), lookIn: new Float32Array(3 * LOOK_COUNT) };
   /** Goes up as the chart moves; as the trees near enough to throw a shadow round the eye change. */
   private chart = 0;
   changedNear = 0;
@@ -196,7 +197,7 @@ export class Woods {
   /** A block worked out by the card, its numbers on their way back. */
   private ask(b: BlockAt & { key: string }, coarse: number | null, setLand: (made: Made) => void) {
     const gl = this.gl;
-    const { lod, map } = planetMade()!;
+    const { lod, map, turn } = planetMade()!;
     const was = { fbo: gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null, view: gl.getParameter(gl.VIEWPORT) as Int32Array, depth: gl.isEnabled(gl.DEPTH_TEST), blend: gl.isEnabled(gl.BLEND), cull: gl.isEnabled(gl.CULL_FACE) };
     for (const cap of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(cap);
     gl.bindVertexArray(this.empty);
@@ -211,7 +212,6 @@ export class Woods {
     const g = this.grows.u;
     gl.uniform1i(g.u_face!, b.face);
     gl.uniform2i(g.u_first!, b.i * BLOCK - ROUND, b.j * BLOCK - ROUND);
-    gl.uniform1f(g.u_fine!, FINE_AT_GATE);
     gl.uniform1i(g.u_level!, lod.levels ? LEVELS : 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.grown.fbo);
     const last = BLOCK / TILE - 1;
@@ -223,27 +223,18 @@ export class Woods {
       const [x0, y0] = [a ? ROUND + a * TILE : 0, c ? ROUND + c * TILE : 0];
       gl.viewport(x0, y0, TILE + (a ? 0 : ROUND) + (a === last ? ROUND : 0), TILE + (c ? 0 : ROUND) + (c === last ? ROUND : 0));
       gl.uniform2i(g.u_tile!, (ti + 0.5) * TILE, (tj + 0.5) * TILE);
-      gl.uniform3f(g.u_middle!, ...f.middle);
+      // (Its land from its middle, as a piece of it is made: glTerrain.ts landFrom, its map's places over it worked out in doubles, its border within them.)
+      const ways = readAt(b.face, ti, tj);
+      landFrom(gl, g, f.middle, ways[4]!, lod.levels ? exactOf(ways, map.radiusKm, turn) : null);
       gl.uniform3f(g.u_a!, ...f.a);
       gl.uniform3f(g.u_b!, ...f.b);
       gl.uniform2f(g.u_at!, ...f.at);
-      // (Its noises' cells at its middle, worked out in doubles: look.ts, relief.ts.)
+      // (Its looks' noises' cells at its middle: look.ts.)
       const n = Math.hypot(...f.middle);
-      const d: V3 = [f.middle[0] / n, f.middle[1] / n, f.middle[2] / n];
       const kept = this.cells;
-      lookCells(lookPoint(d, points.radius), kept.look, kept.lookIn);
-      cellsOf(pointOf(d, points.radius), kept.own, kept.ownIn);
+      lookCells(lookPoint([f.middle[0] / n, f.middle[1] / n, f.middle[2] / n], points.radius), kept.look, kept.lookIn);
       gl.uniform3iv(g.u_lookCell!, kept.look);
       gl.uniform3fv(g.u_lookIn!, kept.lookIn);
-      gl.uniform3iv(g.u_cell!, kept.own);
-      gl.uniform3fv(g.u_in!, kept.ownIn);
-      const [mi, mj] = [(ti + 0.5) * TILE, (tj + 0.5) * TILE];
-      const exact = lod.levels ? exactOf([-1, 0, 1].flatMap((v) => [-1, 0, 1].map((u) => wayOfCell(b.face, mi + u * READ_AT, mj + v * READ_AT))), map.radiusKm) : null;
-      gl.uniform1i(g.u_exact!, exact ? 1 : 0);
-      if (exact) {
-        gl.uniform3i(g.u_base!, exact.face, ...exact.base);
-        gl.uniform2fv(g.u_local!, exact.local);
-      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     });
     gl.useProgram(this.stands.p);

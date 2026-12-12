@@ -95,15 +95,18 @@ Waits on: the owner (only if frames under 3 km are found over 16.7 ms).
 
 ### Seen on the way, 2026-12-11 (docs/land-up-close-plan/10-one-ground-at-every-distance.md)
 Seen in the driven Dev app (Vulkan) while planning part 10, not that plan's: the sun's disc and glare drawn over a mountain that hides it (the sky's
-glare is laid over all, glSky360.ts); a row of black dashes along the horizon from 4 km up. Each to be looked at and reproduced first.
+glare is laid over all, glSky360.ts), to be reproduced first; a row of dark dashes along the horizon from 4 km up.
+The dashes, found 2026-12-12 (world 3000 at −7.27, −41.64, 4 km up, looking 2° down; 48 pixels, one of their four samples black; Direct3D too): the land coloured once a
+pixel from 3 km up (Graphics' `once`; none with it off). glLandOnce.ts FS_COPY takes a pixel's own colour where its depth is on the triangle's plane; at the horizon the
+land's depth is so near the far end that the empty depth, 1.0, passes for it, its colour black. To do: `best_` 0 only where that depth is under 1.0. Tried: none left
+from 4 and 20 km up, over land and sea.
 Waits on: the owner.
 
 ### Seen on the way, 2026-12-12 (docs/land-up-close-plan/11-the-grass.md)
 - **Land that never loads at some places**: world 3000 at −42.533, 57.637 (the forest-tundra shot) and at 39.392, −35.015: 7 patches and 26 map tiles waiting for
   ever, no error, on Direct3D and Vulkan; the same before the grass (58d54de).
-- **The borders between covers in teeth**, one to two metres, underfoot (a desert's edge at 22.4589, 57.4487), and **dotted seams** a pixel wide between the
-  land's pieces (on snow, sand, the sea). Likely one cause: the card works a place's way out in 32 bits, some 0.45 m a step on a planet this size, and its rolling
-  land (globeGlsl.ts `midAt`) is read from it: a few millimetres' tremble, which the big forms' slope turns into metres at a border. To try: that land
-  laid out in a piece's own small steps (its middle's height and slope from the processor), as its map and relief already are. (Not the climate's half floats:
-  tried, no difference.)
+- **A border between two covers steps aside by some metres** where it crosses an edge between two of the map's finest cells (600 m): its heights are read in
+  straight lines between them, so the land's slope itself jumps there (world 3000 at −23.5789, 166.6174: by 0.02, its bare rock's edge 2.3 m aside). Left
+  by docs/planet-terrain-plan/06-small-steps-alone.md (the borders' teeth and the dotted seams, done 2026-12-12). To try: the map read between its cells by
+  a smooth curve, not a line, by the processor and the card alike; it moves the land drawn and walked on by a little everywhere.
 Waits on: the owner.
