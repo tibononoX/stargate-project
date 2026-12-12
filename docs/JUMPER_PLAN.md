@@ -16,15 +16,17 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
   ("Just measure stuff, don't implement their 3d model into our game"): its printed sections put back together outside the repo, at our
   width; blueprints drawn from it there (side, front, behind, from above, its face and its rear each seen square, its sides laid flat on
   our own hull, its relief's depths); our own outlines drawn over them by hand and set against the show's stills. **It leads for the
-  proportions and the details**; the show's stills check them.
+  proportions and how deep each part lies.** For the sides' plates the show's stills lead (2026-12-12): its two sunlit ones (63 its port
+  side, 61 its starboard) laid flat on our hull show one pattern, the same on both, and the print model's differs from it (the pod's slot
+  open where the show has a whole six-sided plate, its channel down the side swept aft, its lower plates higher up).
 - **Cameras fitted by hand** (2026-12-11): "Make me a tool so I can fit the model to the reference by moving the camera and adjusting FOV
   myself, I'll do it for you": the camera match (/tools/match, `src/tuner/match/`): a picture opened from their computer, the model over
   it, its camera turned, slid, brought nearer, widened and its lens centre moved by hand; the cameras kept in the browser by picture and
   saved as a file for the measuring rig, whose camera it is. Fitted on the hull before the print model's measures: to fit again.
 - **The card of the screen-used model** ("Stargate Now"'s: its renders from above, in front, behind and the side, pods out, and its size):
-  8.6 m long, 3.6 m wide with its pods in (7 m with them out), 3 m tall. The print model, at the card's width, is 9.11 m long and 2.75 m
-  tall: the owner found ours, at the card's proportions, "too short", and kept the print model's length over the card's (2026-12-12:
-  "Keep 9.11 m"; the card's 8.6 m would have made it 3.41 m wide).
+  8.6 m long, 3.6 m wide with its pods in (7 m with them out), 3 m tall. The print model, at the card's width, is 9.11 m long and 3.12 m
+  tall, its belly under it: the owner found ours, at the card's proportions, "too short", and kept the print model's length over the
+  card's (2026-12-12: "Keep 9.11 m"; the card's 8.6 m would have made it 3.41 m wide).
 - **Set aside**: the pictures of another maker's model (renders, then a 3D print of it): "Disregard this 3d model reference, it's not
   accurate" (2026-12-11, of render 26; the others are the same model). The Carter Addon Pack's model was only ever measured.
 - **Nothing of anyone's is in the repo or the game**: the pictures, the clips, the card, the print model, the blueprints drawn from them
@@ -37,7 +39,12 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
 One tube, its numbers (`SHAPE`) measured on the print model put back together at our width (3.61 m), its sections cut by planes:
 
 - **Its section**: an ellipse over its waist (power 2.0) and a squarer curve under it (2.5), cut flat at the floor: widest 1.05 m up,
-  3.16 m wide flat under, its sides nearly upright below the waist. 3.61 m wide, 2.75 m tall.
+  3.16 m wide flat under, its sides nearly upright below the waist. 3.61 m wide, 2.75 m tall from its floor (y = 0).
+- **Under its floor** (the print model's floor plates set under its hull, as its maker's picture from below and the card's views from the
+  side and from behind show them; missed at first, the belly was flush with the floor and the jumper 37 cm too shallow): the sides run on
+  down 13 cm, the same curve, their underside flat; inside them hangs a shallow tray, its sides and its fore end sloping in to a flat
+  bottom 37 cm under the floor and 2.33 m wide, its rear in the rear's own plane. 3.12 m tall in all (the card says 3 m); the viewer
+  stands it on its tray.
 - **Its nose**: one plane at 44° from the floor's front edge back 2.85 m to the roof, the brow's and the cheeks' (the print model's face
   mapped by its depth off that plane, 2026-12-12): the brow over the top stands in it (2 cm behind), the cheeks low down either side stand
   out of it (some 5.5 cm), the face is set back 11.5 cm from it, out to the hull's edge between them; the hull ends where each does.
@@ -56,22 +63,25 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
   2.8 cm in the face, in steps, a tongue of the face jutting into it from each side (stepped plates, as on the set piece); along the
   pocket's foot a dark slot, its floor sloping in; a line round the face some 25 cm in from the hull's edge, under the brow at the top;
   down the starboard edge two fins, on the port edge two green blocks (the show's stills; the print model has none).
-- **The sides**, the same on both (the print model's laid flat on our own hull, set against the stills 63, 61, 51): the long lines under
-  the roof's shoulder and along the waist; a raised plate along the roof's side and a band under it; the pod's housing, its top edge
-  diving aft, its rear end aslant; the six-sided plate over the pod's slot; the chevrons by the nose; the lines low down. Lines are cut
-  where the hull ends.
-- **The pods' housings run on past the rear** low down either side, as on the print model (its side panels measured alone): from the
-  housing's top (1.63 m up) down to 0.9 m some 0.5 to 0.67 m past the rear's cut, under that 0.25 to 0.33 m past it, a shell 10 cm thick.
+- **The sides and the roof**, the same on both: plates at their own levels (from 1.5 cm proud to 4.5 cm deep, the print model's) on a
+  base sunk 14 cm, channels 9 to 18 cm wide between them down to it. Their outlines are the show's (the stills 63 and 61 laid flat
+  through cameras solved together, each corner shared by the two sides; the card from above for the roof): two long channels under the
+  roof's shoulder, joined by a slanting one; the six-sided plate in a channel all round it; from its aft corner the channel over the
+  pod's housing, back to the rear; from its foot the one down the middle of the side and the one that steps down to the nose; aft a
+  stepped recess and a smaller one before it; by the nose a recess, a raised band, a slot low down that steps up at its end; recesses
+  between the housing's upper and lower parts; a few seams and ledges as lines. Each plate is cut to the hull's ends as deep as it lies.
+- **The pods' housings run on past the rear**, their upper part only (the show's stills, its clip from behind): in line with the shell
+  over them at their top (1.38 m up), some 30 cm past the rear at their foot (0.63 m up), a shell 10 cm thick.
 - **The rear**, the ramp's face (the print model's seen square, the card from behind, the show's clip of it flying off): the rim round it
-  in pieces; the rear set back in it; the door 1.68 m wide, from 0.16 to 2.89 m up the rear, its top corners cut and a step in its top
-  edge, standing 14 cm out; on it a plate like a tower, its legs splaying low down, 5 cm more; on that its middle, a notch at its head, a
-  pointed arch cut out between its legs, 4 cm more (the print model's depths); under the door the slot of the ramp's hinge, a post at
-  each end; slots in raised frames and lines each side of the door, not the same on both.
-- **The belly**, as the print model's two floor plates show it (measured alone, set end to end from the floor's rear edge): a frame round a
-  field 2 m wide sunk 13 cm up into the hull, from 0.47 m in front of the rear's cut to some 0.96 m short of the face; down its middle a
-  spine, 4 cm less deep, widening fore to the field's width; either side a channel, a block on its outer edge, slats across it fore, rods
-  along it aft by the spine; on the spine a block, a ringed disc, two discs, and a bottle-shaped outline either side of where the plates
-  meet, standing to the frame's level. Dark, as the clips show it in the shade (`MAT.belly`).
+  in pieces, cut where the sides' channels run out at it; the rear set back in it; the door 1.68 m wide, from 0.16 to 2.89 m up the rear,
+  its top corners cut and a step in its top edge, standing 14 cm out; on it a plate like a tower, its legs splaying low down, 5 cm more;
+  on that its middle, a notch at its head, a pointed arch cut out between its legs, 4 cm more (the print model's depths); under the door
+  the slot of the ramp's hinge, a post at each end; slots in raised frames and lines each side of the door, not the same on both.
+- **The belly**, as the print model's two floor plates show it (measured alone, set end to end from the floor's rear edge): on the tray's
+  bottom a frame round a field 2 m wide sunk 13 cm up into it, from 0.47 m in front of the rear's foot to some 0.96 m short of the face;
+  down its middle a spine, 4 cm less deep, widening fore to the field's width; either side a channel, a block on its outer edge, slats
+  across it fore, rods along it aft by the spine; on the spine a block, a ringed disc, two discs, and a bottle-shaped outline either side
+  of where the plates meet, standing to the frame's level. Dark, as the clips show it in the shade (`MAT.belly`).
 - **The cockpit** behind the glass, as the set's still through the windshield's opening shows it (36): the console under the window with
   its dialling keys lit in rows and small keys either side; two light grey seats; glowing six-sided panels down the walls; a bulkhead
   behind them with a doorway and two screens. Not its ceiling's lights: they are on the face's inside, which nothing outside can see
@@ -79,13 +89,17 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
 - The hull an olive grey, as the clips in the forest show it in plain daylight.
 - Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a
   dark line laid on the surface with a pale lip along its lower side, as the sunlit stills show them. An outline inset past a sharp
-  corner has its loops closed up (`inset`), so that rims and lines keep clear of the floor.
+  corner has its loops closed up (`inset`), so that rims and lines keep clear of the floor. Its skin is whole: from wherever it is seen no
+  ray meets the back of a face first (backs are not drawn: it would be a hole on screen; `test/jumper.test.ts` casts 1,500).
 
 ## Next
 
+- **The nose and the lower half after the show's stills**, if the owner wants them: there the print model and the show part. On three
+  stills (52 in front, 63 and 61 from either side) and the card's side view everything below the windshield and the six-sided plate lies
+  lower on the show's ship than on the print model's, by some 10 to 25 cm (the camera's own place is not sure to better than that); its
+  cheeks stand some 50 cm forward of the face along the hull, not 25; the plates under its windshield are thick steps with deep shadows;
+  the slot is at the face's very foot. Ours has the print model's measures there.
 - The owner's cameras fitted again on the new hull (the camera match), to check the details against the stills picture by picture.
-- The sides' relief: on the print model and the stills the sides are plates at different levels (steps of 2 to 12 cm), the pod's
-  housing tucked in low down; here they are lines on one smooth hull.
 - The pale panels in the cockpit's walls have a lattice drawn on them on the set; here they are plain.
 
 ## What the first model taught (set aside on 2026-12-11)
@@ -97,5 +111,5 @@ too short and its face too sloped: one model measured in 3D beat both.
 
 ## What is not done
 
-- The sides' plates and their levels, the cameras: see Next.
+- The nose after the stills, the cameras: see Next.
 - No levels of detail, no sound, nothing in the game.

@@ -260,7 +260,7 @@ function Ship({ orbit, stage, from, flying, power }: Shown & { flying: boolean; 
     ShipRenderer.create,
     (r) => {
       const o = orbit.current;
-      const lift = flying ? FLYING : 0.03;
+      const lift = flying ? FLYING : JUMPER.hang + 0.03;
       const { eye, right, up, back } = eyeOf({ ...o, at: [o.at[0], o.at[1] + lift, o.at[2]] });
       r.draw(jumper(), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: power ? 1 : 0, drive: flying ? 1 : 0 });
     },

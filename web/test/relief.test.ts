@@ -1,6 +1,6 @@
 // The relief laid on the jumper's surfaces (src/tuner/ships/relief.ts): outlines' areas, their insets, the strips of grooves.
 import { describe, expect, it } from 'vitest';
-import { area2, inset, ribbon, triangles, type P2 } from '../src/tuner/ships/relief.ts';
+import { area2, inset, keepSide, ribbon, triangles, type P2 } from '../src/tuner/ships/relief.ts';
 
 const square: P2[] = [[0, 0], [2, 0], [2, 2], [0, 2]];
 
@@ -12,6 +12,15 @@ describe('relief', () => {
     expect(tris.length).toBe(L.length - 2);
     const covered = tris.reduce((m, [a, b, c]) => m + Math.abs(area2([L[a]!, L[b]!, L[c]!])), 0);
     expect(covered).toBeCloseTo(Math.abs(area2(L)), 9);
+  });
+
+  it('keeps the part of a polygon, or of a line, on one side of a line across it', () => {
+    const corner = keepSide(square, ([x, y]) => 2 - x - y);
+    expect(Math.abs(area2(corner)) / 2).toBeCloseTo(2, 9);
+    expect(corner.every(([x, y]) => x + y <= 2 + 1e-9)).toBe(true);
+    expect(keepSide(square, ([x]) => x - 3)).toEqual([]);
+    expect(keepSide([[0, 0], [4, 0]], ([x]) => 1 - x)).toEqual([[0, 0], [1, 0]]);
+    expect(keepSide([[0, 0], [4, 0]], ([x]) => -1 - x)).toEqual([]);
   });
 
   it('insets an outline by as much on every side, and outsets it the other way', () => {

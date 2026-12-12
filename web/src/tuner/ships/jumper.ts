@@ -5,7 +5,7 @@
 // on past it; its belly sunk in a frame. Each corner: place, normal, colour, then where it is in its own frame and how big that is (m, for
 // glShip.ts's shading of walls), its material, its edges, a number of its own. Pure.
 
-import { area2, inset, pieces, ribbon, triangles, type Surface } from './relief.ts';
+import { along, area2, inset, keepSide, pieces, ribbon, triangles, type Surface } from './relief.ts';
 
 type V3 = [number, number, number];
 type P2 = [number, number];
@@ -55,8 +55,20 @@ export type Shape = { long: number; wide: number; tall: number; waist: number; t
  * it); its rear leaning 1.54 m.
  */
 export const SHAPE: Shape = { long: 9.11, wide: 3.61, tall: 2.75, waist: 1.05, top: 2.0, low: 2.5, keel: 1.58, lip: 0, noseRun: 2.85, chinRun: 0, rearRun: 1.54 };
-/** How big it is, its pods in. */
-export const JUMPER = { long: SHAPE.long, wide: SHAPE.wide, tall: SHAPE.tall } as const;
+/**
+ * What hangs under its floor, measured on the print model's floor plates set under its hull (outside the repo), as its maker's picture from
+ * below shows them, the card's views of the show's own model from the side and from behind, and its caption (3 m tall). Its sides run on
+ * down, the same curve, so far (m); inside them its belly is a shallow tray, its flat bottom so deep under the floor, so wide either side of
+ * the middle, and at its top, level with the sides' feet; its rear is in the rear's own plane. Forward of where the two floor plates meet (m;
+ * that itself so far forward of the floor's rear edge): where its sides' lower part begins to slope back under the nose, and where at its
+ * foot; where the tray's bottom ends, its fore end sloping up and forward from it (so far along for each m up).
+ */
+const SKIRT = 0.13;
+const MEET = 3.257;
+const CHIN = { top: 4.04, foot: 3.85 };
+const TRAY = { deep: 0.37, half: 1.165, top: 1.32, fore: 3.504, slope: 1.08 };
+/** How big it is, its pods in; how far its belly hangs under its floor (y = 0). */
+export const JUMPER = { long: SHAPE.long, wide: SHAPE.wide, tall: Number((SHAPE.tall + TRAY.deep).toFixed(2)), hang: TRAY.deep } as const;
 
 /** Its section, as a superellipse over its waist and another under it, cut flat at the floor: that one's half-height. */
 function lowAxis(s: Shape) {
@@ -119,6 +131,13 @@ export function section(s: Shape = SHAPE, step = 0.04, keep: readonly number[] =
     const l = Math.hypot(dx, dy) || 1;
     out[k]!.n = out[k]!.p[1] < 1e-9 ? [0, -1] : k === out.length - 1 ? [0, 1] : [dy / l, -dx / l];
   }
+  // (The floor's edge, where the side begins: the side's way out there, as its next corner gives it.)
+  const keel = out.findIndex((c, i) => c.p[1] < 1e-9 && (out[i + 1]?.p[1] ?? 1) >= 1e-9);
+  if (keel >= 0 && keel + 1 < out.length) {
+    const [dx, dy] = [out[keel + 1]!.p[0] - out[keel]!.p[0], out[keel + 1]!.p[1] - out[keel]!.p[1]];
+    const l = Math.hypot(dx, dy) || 1;
+    out[keel]!.n = [dy / l, -dx / l];
+  }
   return out;
 }
 
@@ -137,8 +156,11 @@ const SUNK = 0.115;
 const BROW_UP = -0.02;
 /** How far the cheeks stand forward of the face, along the hull (their front some 17 cm off the face). */
 const CHEEK_RUN = 0.245;
-/** How high the brow begins at the hull's edge, and the cheeks end on it; how far from the middle the cheeks' foot is on the floor. */
-const BROW_FROM = 2.265;
+/**
+ * How high the brow begins at the hull's edge (the upper edge of the sides' channel that runs out there), and the cheeks end on it; how far
+ * from the middle the cheeks' foot is on the floor.
+ */
+const BROW_FROM = 2.2803;
 const CHEEK_TO = 1.185;
 const CHEEK_FOOT = 1.225;
 /** The windshield's and its frame's measures start up the plane at the set-back face's own foot (read before the face's depth was). */
@@ -198,41 +220,106 @@ const FINS: readonly { side: -1 | 1; v: readonly [number, number]; deep: number;
 ];
 const GREEN: V3 = [0.22, 0.29, 0.25];
 /**
- * Its sides, the same on both, measured on the print model the owner gave as accurate, laid flat on our own hull (outside the repo), and
- * checked on the show's stills from either side (63, 61, 51): along it from its rear end (m) and round it from the floor's middle (m; the
- * floor's edge some 1.58 m round, the roof's middle 5.42). Grooves (dark lines, so wide): the long lines under the roof's shoulder and along
- * the waist, the pod's housing (its top edge diving aft, its rear end aslant), the chevrons by the nose, the lines low down.
+ * Its sides and roof, the same on both: plates standing at their own levels on a base sunk so deep under the hull's surface, wide channels
+ * between them where the base shows. Their outlines are drawn from the show's two sunlit stills of its set piece, its port side (63) and its
+ * starboard (61), both laid flat on our hull through cameras solved together on the corners they share (outside the repo), with the card's
+ * view from above for the roof; how deep each lies is measured on the print model the owner gave as accurate. Along them from the hull's rear
+ * end at the roof (m) and round them from the floor's middle (m; the floor's edge some 1.58 m round, the roof's middle 5.42), the plates run
+ * on past the hull's ends and its foot, to be cut to it.
  */
-const SIDE_GROOVES: readonly (readonly P2[])[] = [
-  [[4.245, 4.65], [4.245, 4.75], [4.925, 4.75], [5.195, 5.4]],
-  [[4.245, 4.65], [4.975, 4.65], [5.285, 5.4]],
-  [[0.105, 4.47], [6.275, 4.47], [6.335, 4.34], [5.285, 4.34], [5.115, 4.08], [6.715, 4.08]],
-  [[0.145, 4.33], [1.265, 4.33], [1.915, 3.92], [4.845, 3.92], [4.555, 3.58], [4.215, 3.58], [3.955, 3.55], [3.815, 3.34], [3.435, 3.34], [3.365, 3.43]],
-  [[0.795, 3.52], [1.925, 3.52], [1.925, 3.58], [2.515, 3.58], [2.935, 3.3], [4.515, 3.3]],
-  [[0.855, 3.34], [1.925, 3.34], [1.925, 3.46], [2.485, 3.46], [2.815, 3.26]],
-  [[0.135, 3.26], [2.795, 3.26], [3.335, 2.83], [4.505, 2.82], [4.925, 2.42], [4.385, 1.83]],
-  [[4.215, 3.46], [5.115, 3.46], [5.515, 3.13], [5.115, 2.82]],
-  [
-    [4.995, 3.92], [4.715, 3.58], [5.195, 3.58], [5.735, 3.11], [5.315, 2.82], [6.195, 2.82], [6.475, 2.57], [7.545, 2.57], [7.665, 2.44], [6.415, 2.44],
-    [6.145, 2.69], [4.975, 2.69], [5.385, 2.3], [4.795, 1.64],
-  ],
-  [[5.825, 2.99], [6.015, 3.13], [7.405, 3.13]],
-  [[5.825, 2.99], [6.825, 2.99], [7.025, 2.82], [7.715, 2.82]],
-  [[1.715, 2.63], [2.435, 2.63], [2.625, 2.47], [3.435, 2.47], [3.605, 2.33], [4.435, 2.33]],
-  [[1.715, 2.63], [1.875, 2.47], [2.415, 2.47], [2.605, 2.28], [4.435, 2.28]],
-  [[0.915, 2.7], [2.815, 2.7], [2.985, 2.57]],
-  [[3.195, 2.75], [3.985, 2.75]],
-  [[3.365, 2.65], [4.055, 2.65]],
-  [[0.385, 2.51], [1.525, 2.51], [2.575, 1.7]],
-  [[0.815, 2.51], [1.195, 1.7]],
-  [[5.555, 2.25], [5.955, 2.25], [6.035, 2.33], [6.275, 2.33], [6.415, 2.2], [7.835, 2.2], [7.905, 2.12], [6.505, 2.12]],
-  [[5.555, 2.25], [5.645, 2.15], [6.115, 2.15], [6.285, 2.01], [6.525, 2.01], [6.615, 2.12]],
-  [[6.735, 2.03], [8.265, 2.03], [8.335, 2.08], [8.695, 2.08]],
-  [[5.885, 1.7], [6.005, 1.85], [6.715, 1.85], [6.815, 1.97]],
-  [[5.885, 1.7], [8.715, 1.7]],
-  [[2.625, 1.92], [2.715, 1.83], [3.295, 1.83], [3.385, 1.95], [4.265, 1.95]],
+const SIDE_DEEP = 0.14;
+/** How deep the plates along the roof's shoulder lie, the deepest of all. */
+const SHOULDER = -0.045;
+type SidePlate = { level: number; poly: readonly P2[]; holes?: readonly (readonly P2[])[] };
+const SIDE_PLATES: readonly SidePlate[] = [
+  // The roof: a tongue from the rear, a long recess along it, and the roof over the nose round its end; the channel between them comes down
+  // either side of the tongue and, aft, aslant to the long channel under the roof's shoulder.
+  {
+    level: 0,
+    poly: [
+      [-0.2, 5.45], [5.215, 5.45], [5.195, 5.4], [5.008, 4.95], [4.7, 4.95], [4.735, 5.02], [4.735, 5.13], [4.245, 5.13], [4.245, 5.07], [1.455, 5.07],
+      [1.455, 4.99], [0.955, 4.99], [0.955, 5.07], [0.375, 5.07], [0.375, 4.95], [-0.2, 4.95],
+    ],
+  },
+  { level: 0, poly: [[5.305, 5.45], [9.9, 5.45], [9.9, 4.95], [5.099, 4.95], [5.285, 5.4]] },
+  {
+    level: -0.02,
+    poly: [
+      [-0.2, 4.95], [0.375, 4.95], [0.375, 4.93], [4.655, 4.93], [4.7, 4.95], [5.008, 4.95], [4.925, 4.75], [2.55, 4.75], [3.12, 4.47], [-0.2, 4.47],
+    ],
+  },
+  { level: -0.02, poly: [[2.97, 4.65], [4.975, 4.65], [5.099, 4.95], [9.9, 4.95], [9.9, 4.405], [6.305, 4.405], [6.275, 4.47], [3.34, 4.47]] },
+  // Between the two long channels, aft and fore of the slanting one that joins them.
+  { level: SHOULDER, poly: [[1.63, 4.36], [5.33, 4.36], [4.95, 4.06], [2.15, 4.06]] },
+  { level: SHOULDER, poly: [[5.53, 4.36], [6.335, 4.36], [6.305, 4.405], [9.9, 4.405], [9.9, 4.06], [5.15, 4.06]] },
+  // Under them, aft: down to the channel over the pod's housing; in it a recess along its foot, a smaller one before it.
+  {
+    level: SHOULDER,
+    poly: [[-0.2, 4.36], [1.47, 4.36], [2.06, 3.92], [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.03, 3.575], [3.5, 3.17], [-0.2, 3.17]],
+    holes: [
+      [[0.79, 3.47], [2.46, 3.48], [2.6, 3.33], [1.33, 3.3], [1.33, 3.22], [0.91, 3.22]],
+      [[2.66, 3.345], [3.14, 3.345], [3.13, 3.25], [2.98, 3.25]],
+    ],
+  },
+  // The six-sided plate.
+  { level: -0.02, poly: [[3.55, 3.12], [4.05, 3.455], [5.1, 3.455], [5.51, 3.12], [5.1, 2.82], [3.9, 2.82]] },
+  // Fore, by the nose: the upper one, a recess running into it from the nose, its foot stepping down; the lower one, a recess along its
+  // foot, stepping up at the nose; a raised band on it.
+  {
+    level: 0,
+    poly: [
+      [5.14, 3.92], [9.9, 3.92], [9.9, 3.12], [6.25, 3.12], [6.05, 3.01], [6.83, 3.01], [7.05, 2.82], [9.9, 2.82], [9.9, 2.44], [7.82, 2.44], [7.7, 2.54],
+      [6.78, 2.54], [6.38, 2.83], [5.28, 2.83], [5.68, 3.1], [5.14, 3.575], [4.76, 3.575],
+    ],
+  },
+  {
+    level: 0,
+    poly: [
+      [4.75, 2.73], [6.32, 2.73], [6.7, 2.44], [9.9, 2.44], [9.9, 2.11], [8.18, 2.11], [7.86, 1.88], [7.12, 1.87], [7.1, 1.83], [6.32, 1.83], [6.42, 1.76],
+      [9.9, 1.76], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
+    ],
+  },
+  {
+    level: 0.015,
+    poly: [
+      [5.54, 2.12], [5.62, 2.24], [6.19, 2.24], [6.25, 2.33], [6.49, 2.33], [6.7, 2.21], [7.59, 2.21], [7.7, 2.1], [6.91, 2.1], [6.8, 1.99], [6.56, 1.99],
+      [6.38, 2.12],
+    ],
+  },
+  // The pod's housing, its upper part and its lower, recesses between them; a recess at the lower one's rear edge.
+  {
+    level: 0,
+    poly: [
+      [-0.2, 3.0], [3.45, 3.0], [3.83, 2.73], [4.56, 2.73], [5.06, 2.42], [5.07, 2.045], [4.83, 2.045], [4.83, 2.13], [3.88, 2.13], [3.69, 2.225],
+      [2.87, 2.225], [2.68, 2.35], [1.77, 2.35], [1.6, 2.25], [-0.2, 2.25],
+    ],
+  },
+  {
+    level: -0.02,
+    poly: [[-0.2, 2.25], [1.6, 2.25], [1.96, 2.235], [2.56, 2.235], [2.9, 2.045], [5.07, 2.045], [5.1, 1.3], [-0.2, 1.3]],
+    holes: [[[1.35, 2.2], [1.59, 2.2], [1.93, 2.0], [1.64, 2.0]]],
+  },
+  // (Along its foot a ledge, from the rear.)
+  { level: -0.004, poly: [[-0.2, 1.53], [3.09, 1.53], [3.16, 1.3], [-0.2, 1.3]] },
 ];
-const SIDE_GROOVE = 0.065;
+/** Lines drawn on the plates, each on its own level, so wide: seams on the aft plate and the pod's housing, short ledges low on the housing. */
+const SIDE_LINES: readonly { level: number; wide: number; line: readonly P2[] }[] = [
+  { level: SHOULDER, wide: 0.016, line: [[0.5, 3.71], [1.55, 3.73], [1.1, 4.15]] },
+  { level: 0, wide: 0.014, line: [[0.95, 2.56], [1.72, 2.56], [1.86, 2.65]] },
+  { level: 0, wide: 0.014, line: [[3.4, 2.72], [3.57, 2.62]] },
+  { level: 0, wide: 0.014, line: [[4.18, 2.64], [4.46, 2.5], [3.62, 2.49], [3.59, 2.46], [3.03, 2.45]] },
+  { level: -0.02, wide: 0.014, line: [[2.71, 1.75], [3.25, 1.755]] },
+  { level: -0.02, wide: 0.014, line: [[3.38, 1.895], [3.72, 1.9]] },
+  { level: -0.02, wide: 0.014, line: [[4.18, 1.87], [4.46, 1.875]] },
+  { level: -0.02, wide: 0.014, line: [[4.6, 1.8], [4.9, 1.805]] },
+];
+/**
+ * The pods' housings run on past the rear, their upper part only (the show's stills from in front and its clip from behind): its end, along
+ * the hull from its rear end at the roof (m) and how high (m), from the corner of the shell over it to where it stands out furthest; how
+ * thick its shell is (the print model's side panels).
+ */
+const POD_END: readonly P2[] = [[0.66, 1.3798], [0.7, 1.2], [0.77, 0.95], [0.85, 0.72], [0.89, 0.633]];
+const POD_SHELL = 0.1;
 /**
  * Its rear, the ramp's face, measured on the print model the owner gave as accurate seen square to it from behind (outside the repo), with
  * the card's view from behind and the show's clip of it flying off: across (m, its port side +) and up the rear from the floor (m). The rim
@@ -240,12 +327,12 @@ const SIDE_GROOVE = 0.065;
  * splaying low down; on that its middle standing out further, a notch at its head, a pointed arch cut out between its legs; under the door
  * the slot of the ramp's hinge, a post at each end; slots and lines on the rear each side of the door, not the same on both.
  */
-const REAR_RIM = 0.17;
+const REAR_RIM = 0.2;
 const REAR_SUNK = 0.06;
 /** How far out of the rear (set back in its rim) the door stands, the tower on it, and the tower's middle (the print model: some 20, 26, 30 cm). */
 const REAR_UP = { door: 0.14, tower: 0.19, middle: 0.23 };
-/** Where the rear's rim is cut into pieces: across at its top's two ends, and up each side. */
-const REAR_GAPS: readonly ((p: P2) => boolean)[] = [(p) => Math.abs(Math.abs(p[0]) - 0.95) < 0.05 && p[1] > 2.4, (p) => Math.abs(p[1] - 2.02) < 0.05];
+/** Where the rear's rim is cut into pieces: where the sides' channels run out at it (how far round, m, from one plate's edge to the next). */
+const REAR_GAPS: readonly P2[] = [[3.0, 3.17], [4.36, 4.47]];
 const DOOR: readonly P2[] = [
   [-0.84, 0.16], [0.84, 0.16], [0.84, 2.61], [0.585, 2.89], [0.235, 2.89], [0.22, 2.83], [-0.22, 2.83], [-0.235, 2.89], [-0.585, 2.89], [-0.84, 2.61],
 ];
@@ -262,37 +349,19 @@ const HINGE_POSTS: readonly (readonly P2[])[] = [[[-0.84, 0.06], [-0.77, 0.06], 
 /** Slots in the rear beside the door (dark, in a raised frame), and lines. */
 const REAR_SLOTS: readonly (readonly P2[])[] = [[[1.333, 0.967], [1.433, 0.967], [1.433, 1.267], [1.333, 1.267]], [[-1.43, 0.4], [-1.35, 0.4], [-1.35, 0.7], [-1.43, 0.7]]];
 const REAR_LINES: readonly (readonly P2[])[] = [
-  [[1.5, 1.87], [1.267, 1.567], [1.267, 0.6]],
-  [[1.267, 2.2], [1.45, 2.5]],
-  [[-1.14, 1.07], [-1.14, 2.47]],
-  [[-1.367, 1.5], [-1.483, 1.65], [-1.483, 2.1]],
+  [[1.26, 1.645], [1.26, 2.34], [1.49, 1.97], [1.26, 1.645]],
+  [[1.335, 1.525], [1.335, 1.19], [1.466, 1.08], [1.49, 0.94], [1.49, 0.44]],
+  [[-1.15, 2.5], [-1.15, 1.12], [-1.277, 1.25], [-1.277, 2.38]],
+  [[-1.5, 1.73], [-1.383, 1.57], [-1.383, 1.11], [-1.466, 1.08], [-1.49, 0.42]],
 ];
-/** The plates that stand out of its sides (so far): along the roof's side, a band under it, the six-sided plate over the pod's slot. */
-const SIDE_PLATES: readonly { poly: readonly P2[]; up: number }[] = [
-  {
-    poly: [[0.375, 4.93], [4.655, 4.93], [4.735, 5.02], [4.735, 5.13], [4.245, 5.13], [4.245, 5.07], [1.455, 5.07], [1.455, 4.99], [0.955, 4.99], [0.955, 5.07], [0.375, 5.07]],
-    up: 0.025,
-  },
-  { poly: [[1.575, 4.33], [5.145, 4.33], [4.965, 4.06], [1.925, 4.06]], up: 0.025 },
-  { poly: [[2.865, 2.96], [3.115, 3.12], [4.245, 3.12], [4.465, 2.96], [4.245, 2.8], [3.115, 2.8]], up: 0.035 },
-];
-/**
- * The pods' housings run on past the rear, low down either side (the print model: 0.5 to 0.67 m past it from the housing's top down to
- * 0.9 m up, 0.25 to 0.33 m past it under that): their end, along the hull from its rear end at the roof (m) and how high (m), from the
- * housing's top down to the floor's edge; how thick their shell is.
- */
-const POD_END: readonly P2[] = [
-  [0.135, 1.632], [0.141, 1.6], [0.181, 1.4], [0.238, 1.2], [0.317, 1.0], [0.366, 0.9], [0.366, 0.875], [0.831, 0.875], [0.961, 0.6], [1.064, 0.4], [1.208, 0],
-];
-const POD_SHELL = 0.1;
 /**
  * Its belly, measured on the print model's two floor plates (outside the repo): across (m, its port side +) and along from where the plates
- * meet (m: forward on the fore plate, back on the aft one), that so far forward of the floor's rear edge. A frame round a field sunk so deep
- * up into the hull; down the field's middle a spine, not so deep, widening to its full width at its fore end; either side a channel, a
- * block on its outer edge, slats across it fore, rods along it aft; on the spine a block, a ringed disc, two discs, and a bottle-shaped
- * outline either side of where the plates meet, standing to the frame's level.
+ * meet (m: forward on the fore plate, back on the aft one). On the tray's flat bottom a frame round a field sunk so deep up into it; down
+ * the field's middle a spine, not so deep, widening to its full width at its fore end; either side a channel, a block on its outer edge,
+ * slats across it fore, rods along it aft; on the spine a block, a ringed disc, two discs, and a bottle-shaped outline either side of where
+ * the plates meet, standing to the frame's level.
  */
-const BELLY = { meet: 3.257, half: 1.0075, fore: 3.185, aft: 2.785, deep: 0.13, spine: 0.04 };
+const BELLY = { half: 1.0075, fore: 3.185, aft: 2.785, deep: 0.13, spine: 0.04 };
 const FORE_SPINE: readonly P2[] = [
   [-0.3175, 0], [0.3175, 0], [0.3175, 2.505], [0.5275, 2.505], [1.0075, 2.94], [1.0075, 3.185], [-1.0075, 3.185], [-1.0075, 2.94], [-0.5275, 2.505], [-0.3175, 2.505],
 ];
@@ -337,6 +406,11 @@ function withHole(outer: readonly P2[], hole: readonly P2[]): P2[] {
   }
   const ring = [...h.slice(hi), ...h.slice(0, hi + 1)];
   return [...o.slice(0, oi + 1), ...ring, ...o.slice(oi)];
+}
+/** The same with several: from the one reaching furthest right on, so that no cut runs through another hole. */
+function withHoles(outer: readonly P2[], holes: readonly (readonly P2[])[]): P2[] {
+  const right = (h: readonly P2[]) => Math.max(...h.map((p) => p[0]));
+  return [...holes].sort((a, b) => right(b) - right(a)).reduce<P2[]>((o, h) => withHole(o, h), [...outer]);
 }
 
 type Corner = { p: V3; n: V3; l?: P2 };
@@ -383,27 +457,60 @@ class Mesh {
    * along the edges `keep` says (each by its first corner).
    */
   wall(surf: Surface, poly: readonly P2[], lo: number, hi: number, col: V3, mat: number, inward = false, keep: (i: number) => boolean = () => true) {
-    const ccw = area2(poly) > 0;
+    const right = area2(poly) > 0 !== inward;
     for (let i = 0; i < poly.length; i++) {
       if (!keep(i)) continue;
-      const [a, b] = [poly[i]!, poly[(i + 1) % poly.length]!];
-      const quad = [surf.at(a[0], a[1], lo), surf.at(b[0], b[1], lo), surf.at(b[0], b[1], hi), surf.at(a[0], a[1], hi)];
-      // (Out of an anticlockwise outline: to the right of each edge; square to the wall as it stands, which may lean.)
-      const along = sub(surf.at(b[0], b[1], 0), surf.at(a[0], a[1], 0));
-      const rise = sub(surf.at(a[0], a[1], hi), surf.at(a[0], a[1], lo));
-      let out = unit(cross(along, surf.out(a[0], a[1])));
-      if (!ccw) out = mul(out, -1);
-      if (inward) out = mul(out, -1);
-      const square = unit(cross(along, rise));
-      if (Math.hypot(...rise) > 1e-9) out = dot(square, out) >= 0 ? square : mul(square, -1);
-      const tall = Math.abs(hi - lo) || 1;
-      this.poly(quad.map((p, k): Corner => ({ p, n: out, l: [0, k < 2 ? 0 : tall] })), col, mat, { facing: out, size: [1, tall], edges: WALL });
+      const line = along(poly[i]!, poly[(i + 1) % poly.length]!, surf.bends);
+      for (let k = 0; k + 1 < line.length; k++) this.rise(surf, [line[k]!, line[k + 1]!], [line[k]!, line[k + 1]!], lo, hi, right, col, mat);
     }
   }
   /** A slab: an outline standing on a surface from `lo` to `hi`, its top and its walls. */
   slab(surf: Surface, poly: readonly P2[], lo: number, hi: number, col: V3, mat: number) {
     this.laid(surf, poly, hi, col, mat);
     this.wall(surf, poly, lo, hi, mul(col, 0.86), mat);
+  }
+  /**
+   * A wall along a line on a surface, from one height off it to another, facing the line's right (or its left): the line at its foot and at
+   * its top (the same, but where the hull's end cuts it at a slant).
+   */
+  rise(surf: Surface, [a, b]: readonly [P2, P2], [c, d]: readonly [P2, P2], lo: number, hi: number, right: boolean, col: V3, mat: number) {
+    const quad = [surf.at(a[0], a[1], lo), surf.at(b[0], b[1], lo), surf.at(d[0], d[1], hi), surf.at(c[0], c[1], hi)];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 1e-9) return;
+    // (The way it faces, in the surface's own two numbers, then in space.)
+    const o: P2 = right ? [(b[1] - a[1]) / l, -(b[0] - a[0]) / l] : [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    const [u, r] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const out = sub(surf.at(u + o[0] * 1e-3, r + o[1] * 1e-3, 0), surf.at(u - o[0] * 1e-3, r - o[1] * 1e-3, 0));
+    const square = unit(cross(sub(quad[1]!, quad[0]!), sub(quad[3]!, quad[0]!)));
+    const n = dot(square, out) >= 0 ? square : mul(square, -1);
+    const tall = Math.abs(hi - lo) || 1;
+    this.poly(quad.map((p, k): Corner => ({ p, n, l: [0, k < 2 ? 0 : tall] })), col, mat, { facing: n, size: [1, tall], edges: WALL });
+  }
+  /**
+   * A plate on the hull's side between two levels off it, its top and its walls (out of it along its edges, into its holes), all cut strip
+   * by strip to where the hull ends.
+   */
+  plate(surf: Surface, strips: readonly Strip[], poly: readonly P2[], lo: number, hi: number, col: V3, holes: readonly (readonly P2[])[] = []) {
+    const cut = (part: readonly P2[], h: number) => {
+      const r = part.reduce((m, p) => m + p[1], 0) / part.length;
+      return strips.find((q) => r >= q.lo && r < q.hi)?.cut(part, h) ?? [];
+    };
+    const outline = withHoles(poly, holes);
+    for (const [i, j, k] of triangles(outline))
+      for (const piece of pieces([outline[i]!, outline[j]!, outline[k]!], surf.bends)) {
+        const corners = cut(piece, hi).map(([a, b]): Corner => ({ p: surf.at(a, b, hi), n: surf.out(a, b) }));
+        this.poly(corners, col, MAT.hull, { facing: corners.reduce<V3>((m, c) => add(m, c.n), [0, 0, 0]) });
+      }
+    for (const [ring, into] of [[poly, false] as const, ...holes.map((h) => [h, true] as const)]) {
+      const right = area2(ring) > 0 !== into;
+      for (let i = 0; i < ring.length; i++) {
+        const line = along(ring[i]!, ring[(i + 1) % ring.length]!, surf.bends);
+        for (let k = 0; k + 1 < line.length; k++) {
+          const [[a, b], [c, d]] = [cut([line[k]!, line[k + 1]!], lo), cut([line[k]!, line[k + 1]!], hi)];
+          if (a && b && c && d) this.rise(surf, [a, b], [c, d], lo, hi, right, mul(col, 0.86), MAT.hull);
+        }
+      }
+    }
   }
   /**
    * A groove: a dark line on a surface, lying on what is so far off it; along its lower side (its far side if it runs up and down) a pale
@@ -428,6 +535,14 @@ class Mesh {
       this.laid(surf, lip, h + 0.003, mul(COLOURS[MAT.hull]!, 1.45), MAT.hull);
     }
   }
+}
+
+/** How high its side is so far round from its floor's middle (m). */
+function heightAt(s: Shape, r: number): number {
+  const fine = section(s, 0.01);
+  const k = Math.max(1, fine.findIndex((c) => c.s >= r));
+  const [a, b] = [fine[k - 1]!, fine[k]!];
+  return a.p[1] + ((b.p[1] - a.p[1]) * (r - a.s)) / (b.s - a.s);
 }
 
 /** Its ends: where the nose's face, the chin and the rear are so high up (z), and the ways out of them. */
@@ -467,29 +582,91 @@ export type Jumper = {
   radius: number;
 };
 
-/** The puddle jumper, its pods in, on the ground at y = 0, its nose towards +z, its port side +x. */
+/**
+ * Between each two corners of the section round the hull's side (how far round, m), what is kept of a piece of a plate lying so far off the
+ * surface there: from where the hull begins at its rear to where it ends at its nose, as high as that is (lower, the deeper it lies).
+ */
+type Strip = { lo: number; hi: number; cut: (part: readonly P2[], h: number) => P2[] };
+function hullStrips(s: Shape, flank: readonly { p: P2; n: P2; s: number }[]): Strip[] {
+  const e = ends(s);
+  return flank.slice(1).map((b, k) => {
+    const a = flank[k]!;
+    const zone = noseZone(a.p, b.p);
+    // (Over the brow their walls' feet end with the base, at the face: nothing of them hangs under the brow's own foot.)
+    const fore = (y: number, h: number) => (a.p[1] < 0 ? skirtEnd(s, y) : noseEnd(s, y, zone === 'brow' && h <= -SIDE_DEEP ? 'face' : zone)) - e.rear;
+    const aft = (y: number) => e.rearAt(y) - e.rear;
+    const line = (end: (y: number, h: number) => number, h: number, sign: number) => {
+      const [ua, ub] = [end(a.p[1] + a.n[1] * h, h), end(b.p[1] + b.n[1] * h, h)];
+      return (p: P2) => sign * ((p[0] - ua) * (b.s - a.s) - (ub - ua) * (p[1] - a.s));
+    };
+    return { lo: a.s, hi: b.s, cut: (part, h) => keepSide(keepSide(part, line(aft, h, 1)), line(fore, h, -1)) };
+  });
+}
+
+/** Where its sides' lower part, under its floor, ends at the nose so high up (z; `y` under 0): sloping back from the floor to its foot. */
+function skirtEnd(s: Shape, y: number): number {
+  return ends(s).rearAt(0) + MEET + CHIN.top + ((CHIN.top - CHIN.foot) / SKIRT) * y;
+}
+/** Its side alone, as `section`'s corners: from the foot of what runs on under its floor's edge up to the middle of its roof. */
+function flankOf(s: Shape, half: readonly { p: P2; n: P2; s: number }[]): { p: P2; n: P2; s: number }[] {
+  const keel = half.reduce((k, c, i) => (c.p[1] === 0 ? i : k), 0);
+  const under: { p: P2; n: P2; s: number }[] = [];
+  let last = half[keel]!;
+  for (let k = 1; k <= 4; k++) {
+    const y = (-SKIRT * k) / 4;
+    const p: P2 = [halfAt(y, s), y];
+    const n = unit([1, -(halfAt(y + 1e-4, s) - halfAt(y - 1e-4, s)) / 2e-4, 0]);
+    last = { p, n: [n[0], n[1]], s: last.s - Math.hypot(p[0] - last.p[0], p[1] - last.p[1]) };
+    under.push(last);
+  }
+  return [...under.reverse(), ...half.slice(keel)];
+}
+
+/** The puddle jumper, its pods in, its floor at y = 0 (its belly hangs `JUMPER.hang` under it), its nose towards +z, its port side +x. */
 export function makeJumper(s: Shape = SHAPE): Jumper {
   const solid = new Mesh();
   const glass = new Mesh();
   const HULL = COLOURS[MAT.hull]!;
   const e = ends(s);
-  const half = section(s, 0.04, [s.lip, CHEEK_TO, BROW_FROM], [CHEEK_FOOT]);
+  const gaps = REAR_GAPS.map((g) => g.map((r) => heightAt(s, r)) as P2);
+  const half = section(s, 0.04, [s.lip, CHEEK_TO, BROW_FROM, ...gaps.flat()], [CHEEK_FOOT]);
   // Round the whole section: its port half, then its starboard half back down.
   const ring = [...half, ...half.slice(1, -1).reverse().map((c) => ({ p: [-c.p[0], c.p[1]] as P2, n: [-c.n[0], c.n[1]] as P2, s: 0 }))];
   const N = ring.length;
-  // --- The tube, from the rear's cut to the nose's: to the face, forward to the cheeks' front where they are, to the brow's where it is.
+  // --- The tube, from the rear's cut to the nose's: the base its sides' plates stand on, sunk under its surface, dark in the channels
+  // between them. (To the face at the nose, forward to the cheeks' front where they are; under the brow to the face, the plates over it
+  // reaching on to the brow.) The floor is the belly's.
+  const BASE = mul(HULL, 0.62);
+  const sunk = (c: { p: P2; n: P2 }): { p: P2; n: P2 } => ({ p: [c.p[0] - c.n[0] * SIDE_DEEP, c.p[1] - c.n[1] * SIDE_DEEP], n: c.n });
   for (let i = 0; i < N; i++) {
     const [a, b] = [ring[i]!, ring[(i + 1) % N]!];
-    const at = (c: typeof a, z: number): Corner => ({ p: [c.p[0], c.p[1], z], n: [c.n[0], c.n[1], 0] });
-    // (The floor is the belly's.)
     if (a.p[1] === 0 && b.p[1] === 0) continue;
-    const zone = noseZone(a.p, b.p);
-    solid.poly([at(a, e.rearAt(a.p[1])), at(b, e.rearAt(b.p[1])), at(b, noseEnd(s, b.p[1], zone)), at(a, noseEnd(s, a.p[1], zone))], HULL, MAT.hull);
+    // (Higher up the cheeks are thinner than it is sunk, and no channel reaches their front.)
+    const zone = noseZone(a.p, b.p) === 'cheek' && Math.max(a.p[1], b.p[1]) < 0.7 ? 'cheek' : 'face';
+    const [p, q] = [sunk(a), sunk(b)];
+    const at = (c: { p: P2; n: P2 }, z: number): Corner => ({ p: [c.p[0], c.p[1], z], n: [c.n[0], c.n[1], 0] });
+    solid.poly([at(p, e.rearAt(p.p[1])), at(q, e.rearAt(q.p[1])), at(q, noseEnd(s, q.p[1], zone)), at(p, noseEnd(s, p.p[1], zone))], BASE, MAT.hull);
   }
+  // (The same under its floor's edge, down to its side's foot.)
+  const flank = flankOf(s, half);
+  for (const side of [1, -1])
+    for (let i = 0; i + 1 < flank.length && flank[i]!.p[1] < 0; i++) {
+      const [a, b] = [flank[i]!, flank[i + 1]!];
+      const [p, q] = [sunk(a), sunk(b)];
+      const at = (c: { p: P2; n: P2 }, z: number): Corner => ({ p: [side * c.p[0], c.p[1], z], n: [side * c.n[0], c.n[1], 0] });
+      solid.poly([at(p, e.rearAt(p.p[1])), at(q, e.rearAt(q.p[1])), at(q, skirtEnd(s, b.p[1])), at(p, skirtEnd(s, a.p[1]))], BASE, MAT.hull);
+      // (At its foot straight down to the sides' flat underside, whose other face a channel running down to it shows.)
+      if (i > 0) continue;
+      const [x, y0] = a.p;
+      const [za, zb] = [e.rearAt(y0), skirtEnd(s, y0)];
+      const q0 = p.p;
+      solid.flat([[side * q0[0], q0[1], e.rearAt(q0[1])], [side * q0[0], q0[1], zb], [side * q0[0], y0, zb], [side * q0[0], y0, za]], [side, 0, 0], BASE, MAT.hull);
+      solid.flat([[side * q0[0], y0, za], [side * x, y0, za], [side * x, y0, zb], [side * q0[0], y0, zb]], [0, 1, 0], BASE, MAT.hull);
+    }
   face(solid, glass, s, ring.map((c) => c.p));
-  belly(solid, s);
-  sides(solid, s, half);
-  rear(solid, s, ring.map((c) => c.p));
+  belly(solid, s, flank);
+  sides(solid, s, flank);
+  rear(solid, s, ring, ring.map(sunk), gaps, [...flank.filter((c) => c.p[1] <= 0).map((c) => c.p)].reverse());
   cabin(solid, s, half);
 
   const solidF = new Float32Array(solid.out);
@@ -569,6 +746,9 @@ function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
   brow.push(...[...foot].reverse());
   const top = jT - iT + 1;
   solid.laid(surf, brow, BROW_UP, mul(HULL, 1.04), MAT.hull);
+  // (Its back, and the cheeks' and the face's edge's: seen along the channels between the sides' plates where they run out at the nose.)
+  const BACK = mul(HULL, 0.55);
+  solid.laid(surf, brow, BROW_UP, BACK, MAT.hull, true);
   solid.wall(surf, brow, -SUNK, BROW_UP, mul(HULL, 0.8), MAT.hull, false, (i) => i >= top - 1);
   for (const i of [iT, jT]) {
     const q = at(i, BROW_UP);
@@ -582,7 +762,17 @@ function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
     const rim = cheek.length;
     cheek.push(...edge);
     solid.laid(along, cheek, CHEEK_RUN, mul(HULL, 1.03), MAT.hull);
+    solid.laid(along, cheek, CHEEK_RUN, BACK, MAT.hull, true);
     solid.wall(along, cheek, 0, CHEEK_RUN, mul(HULL, 0.86), MAT.hull, false, (i) => i >= rim - 1);
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    if ((ring[i]![1] === 0 && ring[j]![1] === 0) || noseZone(ring[i]!, ring[j]!) !== 'face') continue;
+    const [a, b] = [at(i, -SUNK), at(j, -SUNK)];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    // (Inward: left of the outline, which runs anticlockwise.)
+    const o: P2 = [(-(b[1] - a[1]) / l) * (SIDE_DEEP + 0.02), ((b[0] - a[0]) / l) * (SIDE_DEEP + 0.02)];
+    solid.laid(surf, [a, b, [b[0] + o[0], b[1] + o[1]], [a[0] + o[0], a[1] + o[1]]], -SUNK, BACK, MAT.hull, true);
   }
   // The fins and blocks: the hull's edge between two heights, standing forward along the hull from the face.
   const outline = ring.map((p) => onPlane(p, -SUNK));
@@ -595,8 +785,12 @@ function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
   }
 }
 
-/** The rear: the rim round it in pieces, the ramp's face set in it, the door and the plates on it, the hinge's slot, the slots and lines. */
-function rear(solid: Mesh, s: Shape, ring: readonly P2[]) {
+/**
+ * The rear: the rim round it in pieces, the ramp's face set in it, the door and the plates on it, the hinge's slot, the slots and lines; under
+ * it the sides' and the tray's own ends, in its plane. `ring`: the hull's section all round, `base`: the same sunk to the channels' floors;
+ * `gaps`: how high the channels run out at it, from and to; `under`: its port side from the floor's edge down to its foot.
+ */
+function rear(solid: Mesh, s: Shape, ring: readonly { p: P2 }[], base: readonly { p: P2 }[], gaps: readonly P2[], under: readonly P2[]) {
   const e = ends(s);
   const up = unit([0, s.tall, -s.rearRun]);
   const surf: Surface = {
@@ -605,15 +799,22 @@ function rear(solid: Mesh, s: Shape, ring: readonly P2[]) {
     bends: [],
   };
   const HULL = COLOURS[MAT.hull]!;
-  const outline = ring.map(([x, y]): P2 => [x, y / up[1]]);
+  const flat = (c: { p: P2 }): P2 => [c.p[0], c.p[1] / up[1]];
+  const outline = ring.map(flat);
   const inner = inset(outline, REAR_RIM);
-  // The rim, in pieces: the gaps between them down to the rear.
-  for (let i = 0; i < outline.length; i++) {
-    const k = (i + 1) % outline.length;
-    const quad: P2[] = [outline[i]!, outline[k]!, inner[k]!, inner[i]!];
-    const mid: P2 = [(outline[i]![0] + outline[k]![0]) / 2, (outline[i]![1] + outline[k]![1]) / 2];
-    const gap = REAR_GAPS.some((g) => g(mid)) && mid[1] > 0.3;
-    solid.laid(surf, quad, gap ? -REAR_SUNK : 0, gap ? COLOURS[MAT.gap]! : mul(HULL, 1.04), gap ? MAT.gap : MAT.hull);
+  const down = [...under, [TRAY.top, -SKIRT] as P2, [TRAY.half, -TRAY.deep] as P2].map((p) => flat({ p }));
+  solid.laid(surf, [...down, ...down.map(([x, v]): P2 => [-x, v]).reverse()], 0, mul(HULL, 0.92), MAT.hull);
+  // The rim, in pieces: where a channel runs out at it, only what is left of it behind the channel's floor.
+  const n = outline.length;
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n;
+    const mid = (ring[i]!.p[1] + ring[k]!.p[1]) / 2;
+    const cut = gaps.some(([lo, hi]) => mid > lo && mid < hi);
+    const [a, b] = cut ? [flat(base[i]!), flat(base[k]!)] : [outline[i]!, outline[k]!];
+    const quad: P2[] = [a, b, inner[k]!, inner[i]!];
+    solid.laid(surf, quad, 0, mul(HULL, 1.04), MAT.hull);
+    // (Its back, seen along the channels between the sides' plates where they run out at the rear.)
+    solid.laid(surf, quad, 0, mul(HULL, 0.55), MAT.hull, true);
   }
   solid.wall(surf, inner, -REAR_SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
   solid.groove(surf, [...inner, inner[0]!], 0.03, -REAR_SUNK);
@@ -638,16 +839,39 @@ function rear(solid: Mesh, s: Shape, ring: readonly P2[]) {
   for (const line of REAR_LINES) solid.groove(surf, line, 0.03, -REAR_SUNK);
 }
 
-/** Its floor and the belly's relief in it, from the rear's cut to the face's and, under the cheeks, to theirs. */
-function belly(solid: Mesh, s: Shape) {
+/**
+ * Under its floor: the nose's underside, from the face's and the cheeks' feet back to where the sides' lower part slopes down from it
+ * (`flank`: the side's corners, from its foot up); the tray between the sides' feet, down to its flat bottom; the relief in that.
+ */
+function belly(solid: Mesh, s: Shape, flank: readonly { p: P2 }[]) {
   const e = ends(s);
   const HULL = COLOURS[MAT.hull]!;
   const UNDER = COLOURS[MAT.belly]!;
-  // (Across and along, so far up into the hull: its way out is down.)
-  const floor: Surface = { at: (x, z, h) => [x, -h, z], out: () => [0, -1, 0], bends: [] };
-  const [zr, zf, zc] = [e.rearAt(0), noseEnd(s, 0, 'face'), noseEnd(s, 0, 'cheek')];
-  const outline: P2[] = [[-s.keel, zr], [s.keel, zr], [s.keel, zc], [CHEEK_FOOT, zc], [CHEEK_FOOT, zf], [-CHEEK_FOOT, zf], [-CHEEK_FOOT, zc], [-s.keel, zc]];
-  const meet = zr + BELLY.meet;
+  const meet = e.rearAt(0) + MEET;
+  const [zf, zc, zs] = [noseEnd(s, 0, 'face'), noseEnd(s, 0, 'cheek'), skirtEnd(s, 0)];
+  const DOWN: V3 = [0, -1, 0];
+  const level = (y: number): Surface => ({ at: (x, z, h) => [x, y - h, z], out: () => DOWN, bends: [] });
+  solid.laid(level(0), [[-s.keel, zs], [s.keel, zs], [s.keel, zc], [CHEEK_FOOT, zc], [CHEEK_FOOT, zf], [-CHEEK_FOOT, zf], [-CHEEK_FOOT, zc], [-s.keel, zc]], 0, mul(HULL, 0.9), MAT.hull);
+  // The sides' lower part ends in one slope across, back to its foot; its underside, flat, in to the tray.
+  const low = flank.filter((c) => c.p[1] <= 0).map((c) => c.p);
+  const across = [...low, ...low.map(([x, y]): P2 => [-x, y]).reverse()].map(([x, y]): V3 => [x, y, skirtEnd(s, y)]);
+  solid.flat(across, unit([0, CHIN.foot - CHIN.top, SKIRT]), mul(HULL, 0.95), MAT.hull);
+  const D = TRAY.deep;
+  const tray = (y: number) => meet + TRAY.fore + TRAY.slope * (y + D);
+  const [x0, y0] = low[0]!;
+  const [za, zb] = [e.rearAt(y0), skirtEnd(s, y0)];
+  for (const side of [1, -1])
+    solid.flat([[side * x0, y0, za], [side * x0, y0, zb], [side * TRAY.top, y0, tray(y0)], [side * TRAY.top, y0, za]], DOWN, mul(HULL, 0.8), MAT.hull);
+  solid.flat([[-x0, y0, zb], [x0, y0, zb], [TRAY.top, y0, tray(y0)], [-TRAY.top, y0, tray(y0)]], DOWN, mul(HULL, 0.8), MAT.hull);
+  // The tray: its sides, its fore end (its rear is the rear's), its flat bottom.
+  for (const side of [1, -1]) {
+    const n = unit([side * (y0 + D), TRAY.half - TRAY.top, 0]);
+    solid.flat([[side * TRAY.top, y0, za], [side * TRAY.top, y0, tray(y0)], [side * TRAY.half, -D, tray(-D)], [side * TRAY.half, -D, e.rearAt(-D)]], n, HULL, MAT.hull);
+  }
+  solid.flat([[-TRAY.top, y0, tray(y0)], [TRAY.top, y0, tray(y0)], [TRAY.half, -D, tray(-D)], [-TRAY.half, -D, tray(-D)]], unit([0, -TRAY.slope, 1]), HULL, MAT.hull);
+  const floor = level(-D);
+  const [zr, zt] = [e.rearAt(-D), tray(-D)];
+  const outline: P2[] = [[-TRAY.half, zr], [TRAY.half, zr], [TRAY.half, zt], [-TRAY.half, zt]];
   const field: P2[] = [[-BELLY.half, meet - BELLY.aft], [BELLY.half, meet - BELLY.aft], [BELLY.half, meet + BELLY.fore], [-BELLY.half, meet + BELLY.fore]];
   solid.laid(floor, withHole(outline, field), 0, HULL, MAT.hull);
   solid.wall(floor, field, -BELLY.deep, 0, mul(UNDER, 0.9), MAT.belly, true);
@@ -667,7 +891,7 @@ function belly(solid: Mesh, s: Shape) {
   }
   // On the spine, standing to the frame's level: the block, the ringed disc, the two discs, the bottles with their pockets.
   const onSpine = (poly: readonly P2[], holes: readonly (readonly P2[])[] = []) => {
-    solid.laid(floor, holes.reduce<P2[]>((o, h) => withHole(o, h), [...poly]), 0, mul(UNDER, 1.4), MAT.belly);
+    solid.laid(floor, withHoles(poly, holes), 0, mul(UNDER, 1.4), MAT.belly);
     solid.wall(floor, poly, -BELLY.spine, 0, mul(UNDER, 1.1), MAT.belly);
     for (const h of holes) solid.wall(floor, h, -BELLY.spine, 0, mul(UNDER, 1.0), MAT.belly, true);
   };
@@ -685,7 +909,7 @@ function belly(solid: Mesh, s: Shape) {
     for (const v of AFT_SLATS) solid.groove(floor, aft([[side * 0.4, v], [side * 0.69, v]]), 0.03, -BELLY.deep);
     for (const [a, b] of AFT_RODS.runs) {
       const x = side * AFT_RODS.x;
-      const y = BELLY.deep - AFT_RODS.r;
+      const y = BELLY.deep - AFT_RODS.r - D;
       rod(solid, [x, y, meet - b], [x, y, meet - a], AFT_RODS.r, mul(UNDER, 1.3));
     }
   }
@@ -704,27 +928,30 @@ function rod(solid: Mesh, a: V3, b: V3, r: number, col: V3) {
     solid.flat(Array.from({ length: n }, (_, k): V3 => [a[0] + r * ring(k)[0], a[1] + r * ring(k)[1], z]), [0, 0, dir], mul(col, 0.85), MAT.belly);
 }
 
-/** Its sides' grooves and plates, laid on the tube round its section, both sides the same. */
-function sides(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }[]) {
+/**
+ * Its sides' and roof's plates on their sunk base, both sides the same, cut to the hull's ends and its foot; its pods' housings past its rear.
+ * `flank`: the side's corners from its foot up to the middle of the roof.
+ */
+function sides(solid: Mesh, s: Shape, flank: readonly { p: P2; n: P2; s: number }[]) {
   const e = ends(s);
+  const strips = hullStrips(s, flank);
   const round = (r: number) => {
     let k = 1;
-    while (k < half.length - 1 && half[k]!.s < r) k++;
-    const [a, b] = [half[k - 1]!, half[k]!];
+    while (k < flank.length - 1 && flank[k]!.s < r) k++;
+    const [a, b] = [flank[k - 1]!, flank[k]!];
     const t = Math.max(0, Math.min(1, (r - a.s) / (b.s - a.s || 1)));
     const n = unit([a.n[0] + (b.n[0] - a.n[0]) * t, a.n[1] + (b.n[1] - a.n[1]) * t, 0]);
     return { x: a.p[0] + (b.p[0] - a.p[0]) * t, y: a.p[1] + (b.p[1] - a.p[1]) * t, n };
   };
-  // (How far round the section is the hull's side so high up: from the floor's edge.)
-  const keel = half.reduce((k, c, i) => (c.p[1] === 0 ? i : k), 0);
+  // (How far round the section is the hull's side so high up.)
   const rAt = (y: number) => {
-    if (y <= 0) return half[keel]!.s;
-    let k = keel + 1;
-    while (k < half.length - 1 && half[k]!.p[1] < y) k++;
-    const [a, b] = [half[k - 1]!, half[k]!];
+    let k = 1;
+    while (k < flank.length - 1 && flank[k]!.p[1] < y) k++;
+    const [a, b] = [flank[k - 1]!, flank[k]!];
     return a.s + ((y - a.p[1]) / (b.p[1] - a.p[1] || 1)) * (b.s - a.s);
   };
   const HULL = COLOURS[MAT.hull]!;
+  const foot = flank[0]!.s;
   for (const side of [1, -1]) {
     const surf: Surface = {
       at: (u, r, h) => {
@@ -735,54 +962,31 @@ function sides(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
         const q = round(r);
         return [side * q.n[0], q.n[1], 0];
       },
-      bends: half.map((c) => c.s),
+      bends: flank.map((c) => c.s),
     };
-    // (Only where the hull is: between the rear and the nose's rim at each height, a little in from both; lines cut where they leave it.)
-    const inside = (u: number, r: number) => {
-      const y = round(r).y;
-      return u >= ((s.tall - y) * s.rearRun) / s.tall + 0.08 && u <= s.long - (y * s.noseRun) / s.tall - 0.3;
-    };
-    for (const line of SIDE_GROOVES) {
-      // (Each segment kept whole where both ends are in, cut where it crosses out: the crossing found by halving.)
-      const cross = (p: P2, q: P2) => {
-        let [lo, hi] = [0, 1];
-        for (let k = 0; k < 20; k++) {
-          const m = (lo + hi) / 2;
-          if (inside(p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m) === inside(p[0], p[1])) lo = m;
-          else hi = m;
-        }
-        const t = inside(p[0], p[1]) ? lo : hi;
-        return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] as P2;
-      };
-      let run: P2[] = inside(line[0]![0], line[0]![1]) ? [line[0]!] : [];
-      for (let i = 0; i + 1 < line.length; i++) {
-        const [a, b] = [line[i]!, line[i + 1]!];
-        const [ina, inb] = [inside(a[0], a[1]), inside(b[0], b[1])];
-        if (ina && inb) run.push(b);
-        else if (ina) {
-          run.push(cross(a, b));
-          if (run.length > 1) solid.groove(surf, run, SIDE_GROOVE, 0);
-          run = [];
-        } else if (inb) run = [cross(a, b), b];
-      }
-      if (run.length > 1) solid.groove(surf, run, SIDE_GROOVE, 0);
+    for (const pl of SIDE_PLATES) {
+      const poly = pl.poly.map(([u, r]): P2 => [u, Math.max(r, foot)]);
+      solid.plate(surf, strips, poly, -SIDE_DEEP, pl.level, mul(HULL, pl.level > 0 ? 1.04 : 1), pl.holes);
     }
-    for (const pl of SIDE_PLATES) solid.slab(surf, side > 0 ? pl.poly : [...pl.poly].reverse(), -0.01, pl.up, mul(HULL, 1.05), MAT.hull);
-    // The pod's housing past the rear: from its end to the rear's cut, the outside of its shell running on from the hull's, its inside,
-    // its edges (none along the cut, where it runs into the hull).
-    const steps = 16;
-    const along: { p: P2; cut: boolean }[] = [];
-    for (let k = 0; k <= steps; k++) {
-      const y = POD_END[0]![1] * (1 - k / steps);
-      along.push({ p: [((s.tall - y) * s.rearRun) / s.tall, rAt(y)], cut: true });
+    for (const { level, wide, line } of SIDE_LINES) solid.groove(surf, line, wide, level);
+    // (The brow's end, closed over the plate beside it, which lies deeper.)
+    const brow = rAt(BROW_FROM);
+    const at = (h: number) => (zone: NoseZone): P2 => [noseEnd(s, BROW_FROM + round(brow).n[1] * h, zone) - e.rear, brow];
+    const [low, high] = [at(SHOULDER), at(0)];
+    solid.rise(surf, [low('face'), low('brow')], [high('face'), high('brow')], SHOULDER, 0, false, mul(HULL, 0.86), MAT.hull);
+    // The pod's housing past the rear: from its end to the rear's cut, the outside of its shell, its inside, its edges (none along the cut,
+    // where it runs into the hull).
+    const [top, bottom] = [POD_END[0]![1], POD_END[POD_END.length - 1]![1]];
+    const loop: { p: P2; cut: boolean }[] = [];
+    for (let k = 0; k <= 8; k++) {
+      const y = top + ((bottom - top) * k) / 8;
+      loop.push({ p: [((s.tall - y) * s.rearRun) / s.tall, rAt(y)], cut: true });
     }
-    for (const [u, y] of [...POD_END].reverse()) along.push({ p: [u, rAt(y)], cut: false });
-    if (side < 0) along.reverse();
-    const pod = along.map((c) => c.p);
-    const edge = (i: number) => !(along[i]!.cut && along[(i + 1) % along.length]!.cut);
-    solid.laid(surf, pod, 0, HULL, MAT.hull);
-    solid.laid(surf, pod, -POD_SHELL, mul(HULL, 0.75), MAT.hull, true);
-    solid.wall(surf, pod, -POD_SHELL, 0, mul(HULL, 0.86), MAT.hull, false, edge);
+    for (const [u, y] of [...POD_END].reverse()) loop.push({ p: [u, rAt(y)], cut: false });
+    const part = loop.map((c) => c.p);
+    solid.laid(surf, part, 0, HULL, MAT.hull);
+    solid.laid(surf, part, -POD_SHELL, mul(HULL, 0.75), MAT.hull, true);
+    solid.wall(surf, part, -POD_SHELL, 0, mul(HULL, 0.86), MAT.hull, false, (i) => !(loop[i]!.cut && loop[(i + 1) % loop.length]!.cut));
   }
 }
 
@@ -841,7 +1045,7 @@ function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
   for (let i = 0; i < ring.length; i++) solid.flat([mid, ring[i]!, ring[(i + 1) % ring.length]!], mul(e.rearOut, -1), mul(IN, 0.9), MAT.cabin);
   const up = unit([0, s.tall - s.lip, -s.noseRun]);
   const surf: Surface = { at: (x, v, h) => [x + e.faceOut[0] * h, s.lip + up[1] * v + e.faceOut[1] * h, e.front + up[2] * v + e.faceOut[2] * h], out: () => e.faceOut, bends: [] };
-  const inner = pts.filter(([, y]) => y >= s.lip).map(([x, y]): P2 => [x, (y - s.lip) / up[1]]);
+  const inner = pts.filter(([, y]) => y >= s.lip).map(([x, y]): P2 => [x, (y - s.lip + WALL_IN * e.faceOut[1]) / up[1]]);
   solid.laid(surf, withHole(inner, GLASS), -WALL_IN, mul(IN, 0.9), MAT.cabin, true);
   // The floor.
   const zf = fore(FLOOR);

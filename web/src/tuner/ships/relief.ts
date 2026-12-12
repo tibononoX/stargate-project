@@ -111,6 +111,23 @@ const norm = (v: P2): P2 => {
   return [v[0] / l, v[1] / l];
 };
 
+/** A convex polygon (or a line, two points) cut along a line: the part where `side` is over 0 (a straight line's own sign either side). */
+export function keepSide(poly: readonly P2[], side: (p: P2) => number): P2[] {
+  const out: P2[] = [];
+  const n = poly.length;
+  for (let i = 0; i < (n === 2 ? 1 : n); i++) {
+    const [a, b] = [poly[i]!, poly[(i + 1) % n]!];
+    const [da, db] = [side(a), side(b)];
+    if (da >= 0) out.push(a);
+    if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+      const t = da / (da - db);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+    if (n === 2 && db >= 0) out.push(b);
+  }
+  return out.length < Math.min(3, n) ? [] : out;
+}
+
 /** A convex polygon cut to `lo <= b <= hi`. */
 function band(poly: readonly P2[], lo: number, hi: number): P2[] {
   let out = [...poly];
