@@ -27,7 +27,8 @@ Part of [the land up close plan](../LAND_UP_CLOSE_PLAN.md), after [04-the-phases
    at 30°; none within some 3° of the equator), the same on the card (glTrial.ts `sunnyOf`, from the mesh's own normal) and for the trees
    (land.ts `woodedAt`, the slope over 10 m; globe.ts `points.north`). Dry lands come out woodier on the pole's side, cold lands on the sun's.
    Not done: the wind's exposure and lee sides (phase 6's wind), river ribbons, the coast's and water's zones, the covers no class names (bog,
-   shrubland...), fire's and ages' patches, the dry lands' bands; the aspect's seasons' swap. Checked: compiled and drawn; the land's tests.
+   shrubland...), fire's and ages' patches, the dry lands' bands; the aspect's seasons' swap. (The covers, the zones, the ribbons and fire's patches
+   are planned in docs/BIOMES_PLAN.md, 2026-12-12; its part 06 says what stays here.) Checked: compiled and drawn; the land's tests.
    Reviewed (2026-12-11): the way north worked out at the far land's vertices (terrainGlsl.ts `v_north`), its sine of latitude with it; the
    aspect fades in from some 3° of the equator, wholly from 17°.
 

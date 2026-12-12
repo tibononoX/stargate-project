@@ -49,7 +49,8 @@ woods at 8° S by water to a salt flat at 21° S, 1,225 m up (livable, 15 °C, 2
 - **The climate**: a locked world's rings (4.5); the day's swing (4.7 pass 3); the ice line's jump to a frozen world (pass 2); the clouds for the
   3D sky (pass 6).
 - **Biomes and colours**: section 6's names in the shared lists (step 4); 5.3's alien niches; section 7's colours by rock, weathering and oxygen
-  (step 10).
+  (step 10). Planned: docs/BIOMES_PLAN.md (2026-12-12). And 5.1's "a world without complex life has no forest, grass": the 3D world paints them
+  there all the same (its part 01).
 - **Tools and tests**: the atlas (step 3); the shares against Earth's (5.2, 4.8); section 12's worlds as tests (the airless 531 and 771, the Mars
   161, the Titan 107, the locked 132 and 15, the tilted 99, the heavy 88: of them only 3000, 78, 68, 99, 41, 107 and 161 are made in the tests, and but for
   161's dry seas, test/cameraMap.test.ts, and the regimes of 41, 107 and 161 in the stored copy, none is checked against what the table says it

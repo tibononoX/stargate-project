@@ -273,3 +273,20 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   https://people.cs.uct.ac.za/~Jgain/wp-content/papercite-data/pdf/gain2017.pdf; G. Cordonnier et al., "Authoring landscapes by combining
   ecosystem and terrain erosion simulation", ACM Transactions on Graphics 36 (2017), https://hal.archives-ouvertes.fr/hal-01518967/; W. Palubicki,
   M. Makowski et al., "Ecoclimates: climate-response modeling of vegetation", ACM Transactions on Graphics (2022), https://history.siggraph.org/?p=117929.
+- [S121] Blanket bogs: over 160 days of rain and some 1,200 mm a year, from a Natural England manual after J. Rodwell (1991) as a web search
+  quotes it (the document itself not opened), https://publications.naturalengland.org.uk/file/4771021412368384; JNCC, https://sac.jncc.gov.uk/habitat/H7130.
+- [S122] Temperate rainforests: P. Alaback, Revista Chilena de Historia Natural 64 (1991), through https://en.wikipedia.org/wiki/Temperate_rainforest.
+- [S123] A. Jarvis and M. Mulligan, "The climate of cloud forests", Hydrological Processes 25 (2011),
+  https://www.gov.uk/research-for-development-outputs/the-climate-of-cloud-forests.
+- [S124] Tropical forests with a dry season: P. Murphy and A. Lugo (1986), through https://pmc.ncbi.nlm.nih.gov/articles/PMC8136719;
+  https://iopscience.iop.org/article/10.1088/1748-9326/aa5968.
+- [S125] Alpine lands' share and climate: R. Testolin et al., Ecography 43 (2020), https://research.uniroma1.it/node/29777.
+- [S126] Heaths: JNCC, https://sac.jncc.gov.uk/habitat/H4030.
+- [S127] The Sahel's acacia savanna: WWF, https://ecoregions.worldwildlife.org/ecoregions/at0713.
+- [S128] Mangroves: the winter sea's 20 °C (N. Duke et al., 1998), questioned by K. Quisthoudt et al., Trees 26 (2012),
+  https://link.springer.com/article/10.1007/s00468-012-0760-1; dry coasts, M. Osland et al. (2017),
+  https://www.usgs.gov/publications/climatic-controls-global-distribution-abundance-and-species-richness-mangrove-forests.
+- [S129] Wetlands' share: Ramsar Convention, Global Wetland Outlook, https://www.ramsar.org/sites/default/files/documents/library/gwo_2021_e.pdf.
+- [S130] Plants on new lava: U.S. Geological Survey, Volcano Watch (1999), https://www.usgs.gov/news/volcano-watch-lava-flow-forest-primary-succession.
+- [S131] Hot springs' microbes by warmth: U.S. Geological Survey, Yellowstone Volcano Observatory (2021),
+  https://www.usgs.gov/observatories/yvo/news/where-pigment-ends-photosynthetic-fringe-and-upper-temperature-limit.
