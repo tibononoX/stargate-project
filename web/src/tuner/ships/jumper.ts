@@ -1,8 +1,8 @@
 // The puddle jumper (the owner's request, 2026-12-10), its drive pods in: Atlantis's little ship, made to go through a gate. Redone from
 // scratch on 2026-12-11 on the show's own pictures of the full-size set piece (docs/JUMPER_PLAN.md), then measured on a print model the
 // owner gave as accurate (outside the repo), nothing of anyone's model copied. Its hull is one tube, flat under; its nose cut aslant, a
-// brow over its face, cheeks low either side, the face set back between them; its rear leaning the other way, its pods' housings running
-// on past it; its belly sunk in a frame. Each corner: place, normal, colour, then where it is in its own frame and how big that is (m, for
+// brow over its face, a cheek standing forward of it either side; its rear leaning the other way, its pods' housings running on past it;
+// its belly a tray hanging under it. Each corner: place, normal, colour, then where it is in its own frame and how big that is (m, for
 // glShip.ts's shading of walls), its material, its edges, a number of its own. Pure.
 
 import { along, area2, inset, keepSide, pieces, ribbon, triangles, type Surface } from './relief.ts';
@@ -114,8 +114,8 @@ export function section(s: Shape = SHAPE, step = 0.04, keep: readonly number[] =
       const [p, q] = [fine[i - 1]!, fine[i]!];
       if ((p[1] - y) * (q[1] - y) < 0 || (q[1] === y && p[1] !== y)) marks.add(along[i - 1]! + ((y - p[1]) / (q[1] - p[1])) * (along[i]! - along[i - 1]!));
     }
-  // (On the floor, how far round is how far across.)
-  for (const x of keepAcross) if (x > 0 && x < s.keel) marks.add(x);
+  // (On the floor, how far round is how far across; its edge, where the side begins, always has one.)
+  for (const x of [...keepAcross, s.keel]) if (x > 0 && x <= s.keel) marks.add(x);
   const sorted = [...marks].sort((x, y) => x - y).filter((m, i, l) => i === 0 || m - l[i - 1]! > 1e-4);
   const out: { p: P2; n: P2; s: number }[] = [];
   let i = 1;
@@ -142,30 +142,42 @@ export function section(s: Shape = SHAPE, step = 0.04, keep: readonly number[] =
 }
 
 /**
- * Its nose, measured on the print model the owner gave as accurate, its depths mapped square to the plane of its nose (outside the repo),
- * and on the show's stills of the set piece (54 in front, 52 and 51 aside): across (m, its port side +) and up that plane from its foot at
- * the floor's front edge (m; some 3.96 m to the roof). The plane is its brow's and its cheeks': the brow over the top stands in it, the
- * cheeks low down either side stand out of it; the face is set back from it, out to the hull's edge between them. On the face the
- * windshield's glass, its upper corners rounded, a block hanging from its head left of the middle, its foot stepped; its bronze frame round
- * it, standing out a little; under it one pocket sunk in the face in steps, a tongue of the face jutting into it from each side, a slot
- * along its foot; a line round the face some 25 cm in from the hull's edge; two fins down the starboard edge, two green blocks on the port
- * edge (the show's stills: the print model has none).
+ * Its nose: its size and its place are the print model's (the owner gave it as accurate), its depths mapped square to the plane of its
+ * nose; its shapes are the show's, read in four stills of the full-size set piece (51, 54, 63, 64), their cameras and every corner solved
+ * together (outside the repo), a corner read in two or three of them in one place, most within 3 cm. Across (m, its port side +) and up that
+ * plane from its foot at the floor's front edge (m; some 3.96 m to the roof). The face is set back from the plane, out to the hull's edge.
+ * On it the windshield's glass, its head and its foot stepped; its bronze frame round it, standing out a little; under it one pocket sunk in
+ * the face in steps, a tongue of the face jutting into it from each side, a slot along its foot; over it, under the brow, a smaller pocket
+ * with one tongue. The brow stands over its top, forward of the plane. A cheek stands forward of the face either side, from its foot up to
+ * beside the windshield's lower third, the line round the face running from it up to the brow's end.
  */
-/** How far the face is set back from the plane; how far out of the plane the brow's front is (behind it: under 0). */
+/** How far the face is set back from the plane; how far forward of the plane the brow's front is (17 cm off the face). */
 const SUNK = 0.115;
-const BROW_UP = -0.02;
-/** How far the cheeks stand forward of the face, along the hull (their front some 17 cm off the face). */
-const CHEEK_RUN = 0.245;
+const BROW_UP = 0.055;
+/** How deep into the brow the walls between the roof's plates run where they pass the face (m; deeper than any plate there lies). */
+const BROW_THICK = -0.06;
+/** How high the brow begins at the hull's edge: the upper edge of the sides' channel that runs out there (so far round the side, m). */
+const BROW_FROM = heightAt(SHAPE, 4.06);
 /**
- * How high the brow begins at the hull's edge (the upper edge of the sides' channel that runs out there), and the cheeks end on it; how far
- * from the middle the cheeks' foot is on the floor.
+ * The cheeks stand straight forward along the hull, so far off the face (m), from their foot up to the lower edge of the sides' recess that
+ * runs out there; their tip is so high up: under it they slope back to the floor at the face's foot. (So far that their tips are the ship's
+ * front end: 9.11 m from them to the roof's rear edge.)
  */
-const BROW_FROM = 2.2803;
-const CHEEK_TO = 1.185;
+const CHEEK_RUN = 0.3522;
+const CHEEK_TO = heightAt(SHAPE, 3.12);
+const TIP = 0.18;
+/** How far from the middle the cheeks' inner edge is on the floor, and at their tip. */
 const CHEEK_FOOT = 1.225;
-/** The windshield's and its frame's measures start up the plane at the set-back face's own foot (read before the face's depth was). */
-const FACE_FOOT = (SUNK * SHAPE.noseRun) / (SHAPE.tall - SHAPE.lip);
-const lift = (pts: readonly P2[]): P2[] => pts.map(([x, v]) => [x, v + FACE_FOOT]);
+const CHEEK_TIP = 1.33;
+/**
+ * The port cheek's inner edge on the face (the starboard one the same), from its tip up: its body; a ledge; its lower panel; a ledge; a notch
+ * cut further out; its upper panel, up to its top. Its two panels are green (a patina).
+ */
+const CHEEK_EDGE: readonly P2[] = [[1.39, 0.6], [1.45, 1.0], [1.465, 1.3], [1.545, 1.32], [1.57, 1.7], [1.75, 1.72], [1.74, 1.85], [1.695, 1.85]];
+/** How thick the cheeks are at their top, from the hull's surface in. */
+const CHEEK_RIM = 0.115;
+/** Which of its edges (each by its first corner, its tip's the first) are its lower panel, its notch and its upper panel. */
+const PANELS: Readonly<Record<number, V3>> = { 4: [0.25, 0.28, 0.23], 6: [0.2, 0.25, 0.21], 8: [0.22, 0.29, 0.25] };
 /** A quarter of an ellipse from one corner to another, its middle at (cx, cv): corners in order, the first and last left out. */
 function corner(cx: number, cv: number, rx: number, rv: number, from: number, to: number, n = 7): P2[] {
   return Array.from({ length: n }, (_, k) => {
@@ -173,52 +185,55 @@ function corner(cx: number, cv: number, rx: number, rv: number, from: number, to
     return [cx + rx * Math.cos(t), cv + rv * Math.sin(t)] as P2;
   });
 }
-const GLASS: readonly P2[] = lift([
-  [-1.07, 1.7], [-0.995, 1.55], [-0.66, 1.55], [-0.6, 1.6], [-0.08, 1.6], [0, 1.49], [0.3, 1.49], [0.36, 1.6], [1, 1.6], [1.07, 1.69],
-  [1.07, 2.45], ...corner(0.7, 2.45, 0.37, 0.56, 0, 90), [0.7, 3.01], [-0.08, 3.01], [-0.145, 2.9], [-0.49, 2.9], [-0.54, 3.01], [-0.69, 3.01],
-  ...corner(-0.69, 2.42, 0.38, 0.59, 90, 180), [-1.07, 2.42],
-]);
-const FRAME: readonly P2[] = lift([
-  [-1.195, 1.6], [-1.06, 1.395], [-0.605, 1.395], [-0.545, 1.468], [-0.145, 1.468], [-0.067, 1.318], [0.36, 1.318], [0.42, 1.445], [1.05, 1.445],
-  [1.195, 1.6], [1.195, 2.45], ...corner(0.74, 2.45, 0.455, 0.69, 0, 90), [0.74, 3.14], [-0.15, 3.14], [-0.21, 3.02], [-0.4, 3.02], [-0.46, 3.14],
-  [-0.68, 3.14], ...corner(-0.68, 2.45, 0.515, 0.69, 90, 180), [-1.195, 2.45],
-]);
-const FRAME_UP = 0.025;
+const GLASS: readonly P2[] = [
+  [-1.08, 1.8], [-0.95, 1.655], [-0.735, 1.655], [-0.675, 1.705], [-0.235, 1.705], [-0.035, 1.585], [0.165, 1.585], [0.265, 1.675], [0.96, 1.675],
+  [1.085, 1.8], [1.085, 2.35], ...corner(0.565, 2.35, 0.52, 0.74, 0, 90), [0.565, 3.09], [0.295, 3.09], [0.24, 3.125], [-0.11, 3.125], [-0.235, 3.035],
+  [-0.42, 3.035], [-0.55, 3.11], ...corner(-0.55, 2.35, 0.53, 0.76, 90, 180), [-1.08, 2.35],
+];
+const FRAME: readonly P2[] = [
+  [-1.2, 1.7], [-1.03, 1.505], [-0.7, 1.505], [-0.63, 1.55], [-0.29, 1.55], [-0.06, 1.43], [0.215, 1.43], [0.325, 1.515], [0.98, 1.515], [1.21, 1.7],
+  [1.21, 2.35], ...corner(0.55, 2.35, 0.66, 0.905, 0, 90), [0.55, 3.255], [-0.08, 3.255], [-0.2, 3.17], [-0.46, 3.17], [-0.55, 3.24],
+  ...corner(-0.55, 2.35, 0.65, 0.89, 90, 180), [-1.2, 2.35],
+];
+const FRAME_UP = 0.045;
 /** Under the windshield one pocket sunk so deep in the face, in steps, a tongue of the face jutting into it from each side. */
 const POCKET: readonly P2[] = [
-  [-1.18, 1.44], [-0.145, 1.44], [-0.085, 1.34], [0.365, 1.34], [0.39, 1.24], [0.58, 1.24], [0.62, 1.34], [1.1, 1.34], [1.2, 1.245], [1.2, 1.09],
-  [0.955, 1.09], [0.89, 0.985], [0.44, 0.985], [0.38, 0.895], [-0.125, 0.895], [-0.225, 0.82], [-0.4, 0.82], [-0.33, 0.72], [0.145, 0.72],
-  [0.195, 0.645], [0.6, 0.645], [0.66, 0.555], [1.035, 0.555], [1.035, 0.455], [-1.035, 0.455], [-1.035, 0.505], [-1.12, 0.625], [-1.215, 0.625],
-  [-1.215, 0.93], [-1.03, 0.93], [-0.99, 1.01], [-0.245, 1.01], [-0.15, 1.125], [-0.49, 1.125], [-0.57, 1.245], [-1.24, 1.245], [-1.24, 1.37],
+  [-1.11, 1.435], [-0.275, 1.435], [-0.155, 1.345], [0.235, 1.345], [0.355, 1.245], [0.575, 1.245], [0.68, 1.35], [1.095, 1.35], [1.215, 1.25],
+  [1.215, 1.195], [1.02, 1.195], [0.86, 1.015], [0.5, 1.015], [0.415, 0.92], [-0.155, 0.92], [-0.21, 0.835], [-0.365, 0.835], [-0.33, 0.775], [-0.07, 0.775],
+  [-0.015, 0.735], [0.475, 0.735], [0.56, 0.67], [0.98, 0.67], [0.98, 0.6], [0.93, 0.455], [-0.93, 0.455], [-0.96, 0.68], [-1.12, 0.73], [-1.17, 1.01],
+  [-0.86, 1.01], [-0.78, 1.095], [-0.11, 1.095], [-0.005, 1.205], [-0.535, 1.205], [-0.6, 1.27], [-1.18, 1.27], [-1.18, 1.34],
 ];
-const POCKET_DEEP = 0.028;
+const POCKET_DEEP = 0.075;
 /** Along the pocket's foot a slot, as wide (either side of the middle), from so far up the plane to the pocket, its floor sloping in to so deep. */
-const SLOT = { x: 1.035, from: 0.335, to: 0.455, deep: 0.215 };
-/** The brow's foot across the face, from its port end to the middle (the starboard half the same). */
-const BROW_FOOT: readonly P2[] = [[1.14, 3.18], [1.0, 3.345], [0.85, 3.5], [0.6, 3.685], [0.44, 3.77], [0.28, 3.825], [0.14, 3.858], [0, 3.87]];
+const SLOT = { x: 0.93, from: 0.27, to: 0.455, deep: 0.27 };
+/** Over the windshield, under the brow, a smaller pocket, not so deep, its upper edge stepped, one tongue jutting into it from starboard. */
+const OVER: readonly P2[] = [
+  [-0.7, 3.345], [-0.64, 3.42], [-0.47, 3.42], [-0.28, 3.585], [0.24, 3.585], [0.38, 3.44], [0.55, 3.44], [0.63, 3.335], [0.76, 3.29], [0.72, 3.25],
+  [0.55, 3.285], [-0.07, 3.285], [-0.19, 3.2], [-0.47, 3.2], [-0.56, 3.265], [-0.72, 3.235], [-0.81, 3.21], [-0.83, 3.23], [-0.74, 3.29], [-0.21, 3.3],
+  [-0.13, 3.37], [-0.64, 3.37], [-0.67, 3.345],
+];
+const OVER_DEEP = 0.05;
 /**
- * The port cheek's inner edge on the face (the starboard one the same), from its foot on the floor up to the hull's edge: a slant, a step
- * out, up, a notch where its body ends and its top begins, its top.
+ * The brow, from its port end to the middle (the starboard half the same): the lower edge of its front, and where its underside, sloping
+ * down and back from there, meets the face.
  */
-const CHEEK_EDGE: readonly P2[] = [
-  [1.33, 0.381], [1.41, 0.596], [1.52, 1.021], [1.62, 1.041], [1.635, 1.251], [1.635, 1.501], [1.735, 1.521], [1.73, 1.586], [1.69, 1.586], [1.68, 1.816],
-];
-/** The line round the face, from the port cheek over the top to the middle (the starboard half the same). */
-const EDGE_LINE: readonly P2[] = [
-  [1.515, 1.05], [1.55, 1.3], [1.55, 1.55], [1.52, 1.9], [1.47, 2.2], [1.4, 2.5], [1.335, 2.7], [1.25, 2.9], [1.155, 3.05], [1, 3.255], [0.8, 3.455],
-  [0.6, 3.595], [0.4, 3.7], [0.2, 3.77], [0, 3.795],
-];
-/**
- * Down the starboard edge two fins, on the port edge two green blocks (the show's stills): where up the plane (its edge's, as if the face
- * were not set back), how far in from the edge, how far forward along the hull they stand.
- */
-const FINS: readonly { side: -1 | 1; v: readonly [number, number]; deep: number; out: number }[] = [
-  { side: -1, v: [2.0, 2.53], deep: 0.09, out: 0.16 },
-  { side: -1, v: [1.75, 1.91], deep: 0.09, out: 0.18 },
-  { side: 1, v: [2.04, 2.42], deep: 0.16, out: 0.12 },
-  { side: 1, v: [1.75, 1.98], deep: 0.16, out: 0.1 },
-];
-const GREEN: V3 = [0.22, 0.29, 0.25];
+const BROW_LIP: readonly P2[] = smooth([[1.1, 3.18], [1.0, 3.305], [0.85, 3.46], [0.6, 3.64], [0.44, 3.722], [0.28, 3.775], [0.14, 3.808], [0, 3.82]]);
+const BROW_FOOT: readonly P2[] = smooth([[1.06, 3.16], [0.98, 3.235], [0.85, 3.34], [0.6, 3.505], [0.44, 3.585], [0.28, 3.637], [0.14, 3.669], [0, 3.68]]);
+/** A smooth line through points (Catmull and Rom's), each stretch of it in so many pieces. */
+function smooth(pts: readonly P2[], n = 4): P2[] {
+  const at = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))]!;
+  const out: P2[] = [pts[0]!];
+  for (let i = 0; i + 1 < pts.length; i++)
+    for (let k = 1; k <= n; k++) {
+      const t = k / n;
+      const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+      const on = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t);
+      out.push([on(0), on(1)]);
+    }
+  return out;
+}
+/** The line round the face, from the port cheek's lower ledge up to the brow's end (the starboard one the same). */
+const EDGE_LINE: readonly P2[] = smooth([[1.465, 1.31], [1.465, 1.5], [1.455, 1.8], [1.435, 2.14], [1.395, 2.47], [1.285, 2.83], [1.06, 3.16]], 3);
 /**
  * Its sides and roof, the same on both: plates standing at their own levels on a base sunk so deep under the hull's surface, wide channels
  * between them where the base shows. Their outlines are drawn from the show's two sunlit stills of its set piece, its port side (63) and its
@@ -268,15 +283,15 @@ const SIDE_PLATES: readonly SidePlate[] = [
   {
     level: 0,
     poly: [
-      [5.14, 3.92], [9.9, 3.92], [9.9, 3.12], [6.25, 3.12], [6.05, 3.01], [6.83, 3.01], [7.05, 2.82], [9.9, 2.82], [9.9, 2.44], [7.82, 2.44], [7.7, 2.54],
+      [5.14, 3.92], [9.9, 3.92], [9.9, 3.42], [6.2, 3.42], [6.0, 3.31], [6.65, 3.31], [6.87, 3.12], [9.9, 3.12], [9.9, 2.44], [7.82, 2.44], [7.7, 2.54],
       [6.78, 2.54], [6.38, 2.83], [5.28, 2.83], [5.68, 3.1], [5.14, 3.575], [4.76, 3.575],
     ],
   },
   {
     level: 0,
     poly: [
-      [4.75, 2.73], [6.32, 2.73], [6.7, 2.44], [9.9, 2.44], [9.9, 2.11], [8.18, 2.11], [7.86, 1.88], [7.12, 1.87], [7.1, 1.83], [6.32, 1.83], [6.42, 1.76],
-      [9.9, 1.76], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
+      [4.75, 2.73], [6.32, 2.73], [6.7, 2.44], [9.9, 2.44], [9.9, 2.16], [8.18, 2.16], [7.86, 1.95], [7.12, 1.94], [7.1, 1.9], [6.32, 1.9], [6.42, 1.84],
+      [9.9, 1.84], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
     ],
   },
   {
@@ -300,7 +315,7 @@ const SIDE_PLATES: readonly SidePlate[] = [
     holes: [[[1.35, 2.2], [1.59, 2.2], [1.93, 2.0], [1.64, 2.0]]],
   },
   // (Along its foot a ledge, from the rear.)
-  { level: -0.004, poly: [[-0.2, 1.53], [3.09, 1.53], [3.16, 1.3], [-0.2, 1.3]] },
+  { level: -0.004, poly: [[-0.2, 1.58], [3.07, 1.58], [3.16, 1.3], [-0.2, 1.3]] },
 ];
 /** Lines drawn on the plates, each on its own level, so wide: seams on the aft plate and the pod's housing, short ledges low on the housing. */
 const SIDE_LINES: readonly { level: number; wide: number; line: readonly P2[] }[] = [
@@ -322,8 +337,8 @@ const POD_END: readonly P2[] = [[0.66, 1.3798], [0.7, 1.2], [0.77, 0.95], [0.85,
 const POD_SHELL = 0.1;
 /**
  * Its rear, the ramp's face, measured on the print model the owner gave as accurate seen square to it from behind (outside the repo), with
- * the card's view from behind and the show's clip of it flying off: across (m, its port side +) and up the rear from the floor (m). The rim
- * round it in pieces; the rear set back in it; the door, its top corners cut, a step in its top edge; on it a plate like a tower, its legs
+ * the card's view from behind and the show's clip of it flying off: across (m, its port side +) and up the rear from the floor (m). A rim
+ * round it; the rear set back in it; the door, its top corners cut, a step in its top edge; on it a plate like a tower, its legs
  * splaying low down; on that its middle standing out further, a notch at its head, a pointed arch cut out between its legs; under the door
  * the slot of the ramp's hinge, a post at each end; slots and lines on the rear each side of the door, not the same on both.
  */
@@ -331,8 +346,6 @@ const REAR_RIM = 0.2;
 const REAR_SUNK = 0.06;
 /** How far out of the rear (set back in its rim) the door stands, the tower on it, and the tower's middle (the print model: some 20, 26, 30 cm). */
 const REAR_UP = { door: 0.14, tower: 0.19, middle: 0.23 };
-/** Where the rear's rim is cut into pieces: where the sides' channels run out at it (how far round, m, from one plate's edge to the next). */
-const REAR_GAPS: readonly P2[] = [[3.0, 3.17], [4.36, 4.47]];
 const DOOR: readonly P2[] = [
   [-0.84, 0.16], [0.84, 0.16], [0.84, 2.61], [0.585, 2.89], [0.235, 2.89], [0.22, 2.83], [-0.22, 2.83], [-0.235, 2.89], [-0.585, 2.89], [-0.84, 2.61],
 ];
@@ -491,10 +504,12 @@ class Mesh {
    * by strip to where the hull ends.
    */
   plate(surf: Surface, strips: readonly Strip[], poly: readonly P2[], lo: number, hi: number, col: V3, holes: readonly (readonly P2[])[] = []) {
-    const cut = (part: readonly P2[], h: number) => {
+    // (Which strip a piece of it is on: an edge between two, on the one over it.)
+    const under = (part: readonly P2[]) => {
       const r = part.reduce((m, p) => m + p[1], 0) / part.length;
-      return strips.find((q) => r >= q.lo && r < q.hi)?.cut(part, h) ?? [];
+      return strips.findIndex((q) => r >= q.lo - 1e-4 && r < q.hi - 1e-4);
     };
+    const cut = (part: readonly P2[], h: number) => strips[under(part)]?.cut(part, h) ?? [];
     const outline = withHoles(poly, holes);
     for (const [i, j, k] of triangles(outline))
       for (const piece of pieces([outline[i]!, outline[j]!, outline[k]!], surf.bends)) {
@@ -506,8 +521,18 @@ class Mesh {
       for (let i = 0; i < ring.length; i++) {
         const line = along(ring[i]!, ring[(i + 1) % ring.length]!, surf.bends);
         for (let k = 0; k + 1 < line.length; k++) {
-          const [[a, b], [c, d]] = [cut([line[k]!, line[k + 1]!], lo), cut([line[k]!, line[k + 1]!], hi)];
-          if (a && b && c && d) this.rise(surf, [a, b], [c, d], lo, hi, right, mul(col, 0.86), MAT.hull);
+          const part = [line[k]!, line[k + 1]!];
+          const on = under(part);
+          const strip = strips[on];
+          if (!strip) continue;
+          // (Over the brow a wall runs on to its front only as deep as the brow is thick, so that nothing of it hangs under it; along the
+          // brow's own end it stops at the face: the brow closes its end itself.)
+          const end = strip.brow && !strips[on - 1]?.brow && Math.max(...part.map((p) => Math.abs(p[1] - strip.lo))) < 1e-3;
+          const tiers: [number, number, boolean][] = !strip.brow ? [[lo, hi, false]] : end ? [[lo, hi, true]] : [[lo, BROW_THICK, true], [BROW_THICK, hi, false]];
+          for (const [from, to, atFace] of tiers) {
+            const [[a, b], [c, d]] = [strip.cut(part, from, atFace), strip.cut(part, to, atFace)];
+            if (a && b && c && d) this.rise(surf, [a, b], [c, d], from, to, right, mul(col, 0.86), MAT.hull);
+          }
         }
       }
     }
@@ -559,18 +584,58 @@ export function ends(s: Shape = SHAPE) {
   return { front, rear, faceAt, chinAt, noseAt, rearAt, faceOut, chinOut, rearOut };
 }
 
-/** Which part of the nose a stretch of the hull's section ends in: the brow over the top, the cheeks low down either side, the face. */
+/** Which part of the nose a stretch of the hull's section ends in: the brow over the top, a cheek either side, the face between them. */
 type NoseZone = 'brow' | 'cheek' | 'face';
 function noseZone(a: P2, b: P2): NoseZone {
   if (Math.min(a[1], b[1]) >= BROW_FROM - 1e-6) return 'brow';
   if (Math.max(a[1], b[1]) <= CHEEK_TO + 1e-6 && Math.min(Math.abs(a[0]), Math.abs(b[0])) >= CHEEK_FOOT - 1e-6) return 'cheek';
   return 'face';
 }
-/** Where the hull ends at the nose so high up (z): at the face, set back from the nose's plane; the cheeks forward of it; the brow in it. */
+/**
+ * Where the hull ends at the nose so high up (z): at the face, set back from the nose's plane; at the brow's front; at the cheeks', under
+ * their tip on the slope back to the floor at the face's foot.
+ */
 function noseEnd(s: Shape, y: number, zone: NoseZone): number {
   const e = ends(s);
-  const h = zone === 'brow' ? BROW_UP : -SUNK;
-  return e.front + (h - (y - s.lip) * e.faceOut[1]) / e.faceOut[2] + (zone === 'cheek' ? CHEEK_RUN : 0);
+  const on = (h: number, at: number) => e.front + (h - (at - s.lip) * e.faceOut[1]) / e.faceOut[2];
+  if (zone !== 'cheek') return on(zone === 'brow' ? BROW_UP : -SUNK, y);
+  if (y >= TIP) return on(-SUNK, y) + CHEEK_RUN;
+  const [foot, tip] = [on(-SUNK, 0), on(-SUNK, TIP) + CHEEK_RUN];
+  return foot + ((tip - foot) * y) / TIP;
+}
+/** Whether a place is in a polygon. */
+function within(poly: readonly P2[], [x, y]: P2): boolean {
+  let odd = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [a, b] = [poly[i]!, poly[j]!];
+    if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) odd = !odd;
+  }
+  return odd;
+}
+/** How high the sides' plates begin and end where they run out at the hull's ends: the hull's section has a corner at each. */
+const SIDE_STEPS: readonly number[] = [...new Set(SIDE_PLATES.flatMap((pl) => pl.poly.filter(([u]) => u > SHAPE.long || u < 0).map(([, r]) => r)))]
+  .filter((r) => r > SHAPE.keel + 1e-6 && r < 5.4)
+  .map((r) => heightAt(SHAPE, r));
+/**
+ * The hull's edge at its nose or its rear, its port side, between two heights: the corners of its side there (`flank`, from its foot up), each
+ * stretch as far off the hull's surface as what runs out at it, a plate or the floor of a channel between two, so that nothing of that end
+ * stands over them or closes a channel.
+ */
+function sideEdge(s: Shape, flank: readonly { p: P2; n: P2; s: number }[], end: 'nose' | 'rear', lo: number, hi: number): P2[] {
+  const out: P2[] = [];
+  for (let k = 0; k + 1 < flank.length; k++) {
+    const [a, b] = [flank[k]!, flank[k + 1]!];
+    if (a.p[1] < lo - 1e-9 || b.p[1] > hi + 1e-9) continue;
+    const y = (a.p[1] + b.p[1]) / 2;
+    const at: P2 = [(end === 'nose' ? noseEnd(s, y, noseZone(a.p, b.p)) - 0.01 : ends(s).rearAt(y) + 0.01) - ends(s).rear, (a.s + b.s) / 2];
+    const level = SIDE_PLATES.reduce((m, pl) => (pl.level > m && within(pl.poly, at) ? pl.level : m), -SIDE_DEEP);
+    for (const c of [a, b]) {
+      const q: P2 = [c.p[0] + c.n[0] * level, c.p[1] + c.n[1] * level];
+      const last = out[out.length - 1];
+      if (!last || Math.hypot(q[0] - last[0], q[1] - last[1]) > 1e-9) out.push(q);
+    }
+  }
+  return out;
 }
 
 export type Jumper = {
@@ -584,22 +649,22 @@ export type Jumper = {
 
 /**
  * Between each two corners of the section round the hull's side (how far round, m), what is kept of a piece of a plate lying so far off the
- * surface there: from where the hull begins at its rear to where it ends at its nose, as high as that is (lower, the deeper it lies).
+ * surface there: from where the hull begins at its rear to where it ends at its nose, as high as that is (lower, the deeper it lies): at the
+ * brow's front where it is under the brow, or at the face there if asked.
  */
-type Strip = { lo: number; hi: number; cut: (part: readonly P2[], h: number) => P2[] };
+type Strip = { lo: number; hi: number; brow: boolean; cut: (part: readonly P2[], h: number, atFace?: boolean) => P2[] };
 function hullStrips(s: Shape, flank: readonly { p: P2; n: P2; s: number }[]): Strip[] {
   const e = ends(s);
   return flank.slice(1).map((b, k) => {
     const a = flank[k]!;
     const zone = noseZone(a.p, b.p);
-    // (Over the brow their walls' feet end with the base, at the face: nothing of them hangs under the brow's own foot.)
-    const fore = (y: number, h: number) => (a.p[1] < 0 ? skirtEnd(s, y) : noseEnd(s, y, zone === 'brow' && h <= -SIDE_DEEP ? 'face' : zone)) - e.rear;
+    const fore = (atFace: boolean) => (y: number) => (a.p[1] < 0 ? skirtEnd(s, y) : noseEnd(s, y, zone === 'brow' && atFace ? 'face' : zone)) - e.rear;
     const aft = (y: number) => e.rearAt(y) - e.rear;
-    const line = (end: (y: number, h: number) => number, h: number, sign: number) => {
-      const [ua, ub] = [end(a.p[1] + a.n[1] * h, h), end(b.p[1] + b.n[1] * h, h)];
+    const line = (end: (y: number) => number, h: number, sign: number) => {
+      const [ua, ub] = [end(a.p[1] + a.n[1] * h), end(b.p[1] + b.n[1] * h)];
       return (p: P2) => sign * ((p[0] - ua) * (b.s - a.s) - (ub - ua) * (p[1] - a.s));
     };
-    return { lo: a.s, hi: b.s, cut: (part, h) => keepSide(keepSide(part, line(aft, h, 1)), line(fore, h, -1)) };
+    return { lo: a.s, hi: b.s, brow: zone === 'brow', cut: (part, h, atFace = false) => keepSide(keepSide(part, line(aft, h, 1)), line(fore(atFace), h, -1)) };
   });
 }
 
@@ -628,8 +693,7 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   const glass = new Mesh();
   const HULL = COLOURS[MAT.hull]!;
   const e = ends(s);
-  const gaps = REAR_GAPS.map((g) => g.map((r) => heightAt(s, r)) as P2);
-  const half = section(s, 0.04, [s.lip, CHEEK_TO, BROW_FROM, ...gaps.flat()], [CHEEK_FOOT]);
+  const half = section(s, 0.04, [s.lip, TIP, CHEEK_TO, BROW_FROM, ...SIDE_STEPS], [CHEEK_FOOT]);
   // Round the whole section: its port half, then its starboard half back down.
   const ring = [...half, ...half.slice(1, -1).reverse().map((c) => ({ p: [-c.p[0], c.p[1]] as P2, n: [-c.n[0], c.n[1]] as P2, s: 0 }))];
   const N = ring.length;
@@ -641,7 +705,7 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   for (let i = 0; i < N; i++) {
     const [a, b] = [ring[i]!, ring[(i + 1) % N]!];
     if (a.p[1] === 0 && b.p[1] === 0) continue;
-    // (Higher up the cheeks are thinner than it is sunk, and no channel reaches their front.)
+    // (Higher up the cheeks are thinner than it is sunk, and no channel runs out at their front.)
     const zone = noseZone(a.p, b.p) === 'cheek' && Math.max(a.p[1], b.p[1]) < 0.7 ? 'cheek' : 'face';
     const [p, q] = [sunk(a), sunk(b)];
     const at = (c: { p: P2; n: P2 }, z: number): Corner => ({ p: [c.p[0], c.p[1], z], n: [c.n[0], c.n[1], 0] });
@@ -663,10 +727,10 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
       solid.flat([[side * q0[0], q0[1], e.rearAt(q0[1])], [side * q0[0], q0[1], zb], [side * q0[0], y0, zb], [side * q0[0], y0, za]], [side, 0, 0], BASE, MAT.hull);
       solid.flat([[side * q0[0], y0, za], [side * x, y0, za], [side * x, y0, zb], [side * q0[0], y0, zb]], [0, 1, 0], BASE, MAT.hull);
     }
-  face(solid, glass, s, ring.map((c) => c.p));
+  face(solid, glass, s, flank);
   belly(solid, s, flank);
   sides(solid, s, flank);
-  rear(solid, s, ring, ring.map(sunk), gaps, [...flank.filter((c) => c.p[1] <= 0).map((c) => c.p)].reverse());
+  rear(solid, s, ring, flank);
   cabin(solid, s, half);
 
   const solidF = new Float32Array(solid.out);
@@ -686,111 +750,103 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
 
 /**
  * The nose: the face set back from the nose's plane out to the hull's edge, the windshield and its frame, the pocket under it and its slot,
- * the line round the face; the brow over it; the cheeks low down either side, standing forward of the face along the hull; the fins and
- * blocks. `ring`: the hull's section all round (the tube ends where `noseEnd` says, as these do).
+ * the one over it, the line round the face; the brow over it; the cheeks either side, standing forward of it along the hull. `flank`: the
+ * side's corners, from its foot up. Its edge is the sides' own all the way up (`sideEdge`): their channels run out at it, open.
  */
-function face(solid: Mesh, glass: Mesh, s: Shape, ring: readonly P2[]) {
+function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2; s: number }[]) {
   const e = ends(s);
   const up = unit([0, s.tall - s.lip, -s.noseRun]);
   const out = e.faceOut;
   const surf: Surface = { at: (x, v, h) => [x + out[0] * h, s.lip + up[1] * v + out[1] * h, e.front + up[2] * v + out[2] * h], out: () => out, bends: [] };
-  // (On the face and forward along the hull from it: the cheeks, the fins.)
+  // (On the face and forward along the hull from it: the cheeks.)
   const along: Surface = { at: (x, v, h) => add(surf.at(x, v, -SUNK), [0, 0, h]), out: () => out, bends: [] };
   const HULL = COLOURS[MAT.hull]!;
-  // A corner of the section on the plane where it is so far off it (across, up).
-  const onPlane = ([x, y]: P2, h: number): P2 => [x, (y - s.lip - h * out[1]) / up[1]];
-  const at = (i: number, h: number) => onPlane(ring[i]!, h);
-  const n = ring.length;
-  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-  // (The corners where the face meets the cheeks on the floor and at the hull's edge, and the brow: port, then starboard.)
-  const find = (side: number, y: number, x?: number) =>
-    ring.findIndex((p) => Math.sign(p[0]) === side && (x === undefined ? near(p[1], y) : p[1] === 0 && near(Math.abs(p[0]), x)));
-  const [iF, iC, iT, jT, jC, jF] = [find(1, 0, CHEEK_FOOT), find(1, CHEEK_TO), find(1, BROW_FROM), find(-1, BROW_FROM), find(-1, CHEEK_TO), find(-1, 0, CHEEK_FOOT)];
-  if (Math.min(iF, iC, iT, jT, jC, jF) < 0) throw new Error('the section has no corner where the nose needs one');
+  // A place of the section on the plane where it is so far off it (across, up).
+  const onPlane = (h: number) => ([x, y]: P2): P2 => [x, (y - s.lip - h * out[1]) / up[1]];
   const mirror = (pts: readonly P2[]): P2[] => pts.map(([x, v]): P2 => [-x, v]);
-  const foot: P2[] = [...BROW_FOOT, ...mirror(BROW_FOOT.slice(0, -1)).reverse()];
-  // The face: from the floor's middle round its port side (the cheek's inner edge, the hull's edge up to the brow), under the brow, down
-  // its starboard side; the frame's opening and the pocket with its slot cut out of it.
-  const poly: P2[] = [];
-  for (let i = 0; i <= iF; i++) poly.push(at(i, -SUNK));
-  poly.push(...CHEEK_EDGE);
-  for (let i = iC; i <= iT; i++) poly.push(at(i, -SUNK));
-  poly.push(at(iT, BROW_UP), ...foot, at(jT, BROW_UP));
-  for (let i = jT; i <= jC; i++) poly.push(at(i, -SUNK));
-  poly.push(...mirror(CHEEK_EDGE).reverse());
-  for (let i = jF; i < n; i++) poly.push(at(i, -SUNK));
-  const slotAt = POCKET.findIndex((p) => near(p[0], SLOT.x) && near(p[1], SLOT.to));
+  const turn = (pts: readonly P2[]): P2[] => [...pts].reverse();
+  /** An outline's port half, from the middle round to the middle, closed by the same on the other side. */
+  const whole = (port: readonly P2[]): P2[] => [...port, ...turn(mirror(port)).filter(([x]) => x < -1e-9)];
+  const flat = onPlane(-SUNK);
+  const floor = flat([0, 0])[1];
+  const tip = flat([0, TIP])[1];
+  const edge = (lo: number, hi: number) => sideEdge(s, flank, 'nose', lo, hi);
+  const brow = edge(BROW_FROM, s.tall);
+  // A cheek's inner edge on the face, from its tip up to its top (that square to the hull's surface, as the recess's wall beside it is).
+  const high = flank.find((c) => Math.abs(c.p[1] - CHEEK_TO) < 1e-6)!;
+  const inner: P2[] = [[CHEEK_TIP, tip], ...CHEEK_EDGE, flat([high.p[0] - high.n[0] * CHEEK_RIM, high.p[1] - high.n[1] * CHEEK_RIM])];
+  // The face: from the floor's middle out to the port cheek, up its inner edge, up the hull's edge to the brow, under that to the middle; the
+  // same to starboard; the frame's opening, the pocket with its slot and the one over the windshield cut out of it.
+  const poly = whole([[0, floor], [CHEEK_FOOT, floor], ...inner, ...edge(CHEEK_TO, BROW_FROM).map(flat), flat(brow[0]!), ...BROW_FOOT]);
+  const slotAt = POCKET.findIndex((p) => p[0] === SLOT.x && p[1] === SLOT.to);
   const hole: P2[] = [...POCKET.slice(0, slotAt + 1), [SLOT.x, SLOT.from], [-SLOT.x, SLOT.from], ...POCKET.slice(slotAt + 1)];
-  solid.laid(surf, withHole(withHole(poly, FRAME), hole), -SUNK, HULL, MAT.hull);
+  solid.laid(surf, withHoles(poly, [FRAME, hole, OVER]), -SUNK, HULL, MAT.hull);
   // The frame standing on it, the glass behind.
-  solid.laid(surf, withHole(FRAME, GLASS), -SUNK + FRAME_UP, COLOURS[MAT.bezel]!, MAT.bezel);
-  solid.wall(surf, FRAME, -SUNK, -SUNK + FRAME_UP, mul(COLOURS[MAT.bezel]!, 0.8), MAT.bezel);
-  solid.wall(surf, GLASS, -SUNK - 0.12, -SUNK + FRAME_UP, mul(COLOURS[MAT.bezel]!, 0.7), MAT.bezel, true);
+  const BRONZE = COLOURS[MAT.bezel]!;
+  solid.laid(surf, withHole(FRAME, GLASS), -SUNK + FRAME_UP, BRONZE, MAT.bezel);
+  solid.wall(surf, FRAME, -SUNK, -SUNK + FRAME_UP, mul(BRONZE, 0.8), MAT.bezel);
+  solid.wall(surf, GLASS, -FACE_IN - 0.03, -SUNK + FRAME_UP, mul(BRONZE, 0.7), MAT.bezel, true);
   glass.laid(surf, GLASS, -SUNK - 0.05, COLOURS[MAT.glass]!, MAT.glass);
-  // The pocket, its walls but where the slot opens under it; the slot, its floor sloping in, dark.
+  // The pockets, their walls but where the slot opens under the one; the slot, its floor sloping in, dark.
+  solid.laid(surf, OVER, -SUNK - OVER_DEEP, mul(HULL, 0.97), MAT.hull);
+  solid.wall(surf, OVER, -SUNK - OVER_DEEP, -SUNK, mul(HULL, 0.8), MAT.hull, true);
   solid.laid(surf, POCKET, -SUNK - POCKET_DEEP, mul(HULL, 0.97), MAT.hull);
   solid.wall(surf, POCKET, -SUNK - POCKET_DEEP, -SUNK, mul(HULL, 0.8), MAT.hull, true, (i) => i !== slotAt);
   const P = (x: number, v: number, h: number) => surf.at(x, v, h);
   const [sx, s0, s1] = [SLOT.x, SLOT.from, SLOT.to];
   const slope = unit(cross(sub(P(sx, s0, -SUNK), P(-sx, s0, -SUNK)), sub(P(-sx, s1, -SLOT.deep), P(-sx, s0, -SUNK))));
-  const DARK = COLOURS[MAT.gap]!;
-  solid.flat([P(-sx, s0, -SUNK), P(sx, s0, -SUNK), P(sx, s1, -SLOT.deep), P(-sx, s1, -SLOT.deep)], dot(slope, out) > 0 ? slope : mul(slope, -1), DARK, MAT.gap);
+  solid.flat([P(-sx, s0, -SUNK), P(sx, s0, -SUNK), P(sx, s1, -SLOT.deep), P(-sx, s1, -SLOT.deep)], dot(slope, out) > 0 ? slope : mul(slope, -1), COLOURS[MAT.gap]!, MAT.gap);
   solid.flat([P(-sx, s1, -SLOT.deep), P(sx, s1, -SLOT.deep), P(sx, s1, -SUNK - POCKET_DEEP), P(-sx, s1, -SUNK - POCKET_DEEP)], mul(up, -1), mul(HULL, 0.45), MAT.hull);
   for (const side of [-1, 1]) solid.flat([P(side * sx, s0, -SUNK), P(side * sx, s1, -SLOT.deep), P(side * sx, s1, -SUNK)], [-side, 0, 0], mul(HULL, 0.5), MAT.hull);
-  // The line round the face.
-  solid.groove(surf, [...EDGE_LINE, ...mirror(EDGE_LINE.slice(0, -1)).reverse()], 0.025, -SUNK);
-  // The brow: over the top from one end to the other on the hull's edge, its ends and its foot standing on the face. (At each end, where
-  // the hull steps back from the brow to the face, a facet closing it.)
-  const brow: P2[] = [];
-  for (let i = iT; i <= jT; i++) brow.push(at(i, BROW_UP));
-  brow.push(...[...foot].reverse());
-  const top = jT - iT + 1;
-  solid.laid(surf, brow, BROW_UP, mul(HULL, 1.04), MAT.hull);
-  // (Its back, and the cheeks' and the face's edge's: seen along the channels between the sides' plates where they run out at the nose.)
-  const BACK = mul(HULL, 0.55);
-  solid.laid(surf, brow, BROW_UP, BACK, MAT.hull, true);
-  solid.wall(surf, brow, -SUNK, BROW_UP, mul(HULL, 0.8), MAT.hull, false, (i) => i >= top - 1);
-  for (const i of [iT, jT]) {
-    const q = at(i, BROW_UP);
-    solid.flat([surf.at(q[0], q[1], BROW_UP), surf.at(...at(i, -SUNK), -SUNK), surf.at(q[0], q[1], -SUNK)], [Math.sign(ring[i]![0]), 0, 0], mul(HULL, 0.7), MAT.hull);
+  // The brow: its front, from one end over the top to the other; its underside, down and back to the face; its ends.
+  solid.laid(surf, [...brow.map(onPlane(BROW_UP)), ...turn(mirror(brow.map(onPlane(BROW_UP)))).slice(1), ...mirror(BROW_LIP), ...turn(BROW_LIP).slice(1)], BROW_UP, mul(HULL, 1.04), MAT.hull);
+  // (Its underside is dark: hardly any of the sky reaches in under it.)
+  const UNDER = mul(HULL, 0.5);
+  for (const side of [1, -1]) {
+    const [low, lip] = [BROW_FOOT.map(([x, v]) => surf.at(side * x, v, -SUNK)), BROW_LIP.map(([x, v]) => surf.at(side * x, v, BROW_UP))];
+    const last = low.length - 1;
+    const way = low.map((p, k): V3 => {
+      const n = unit(cross(sub(low[Math.min(last, k + 1)]!, low[Math.max(0, k - 1)]!), sub(lip[k]!, p)));
+      return dot(n, up) < 0 ? n : mul(n, -1);
+    });
+    for (let k = 0; k < last; k++)
+      solid.poly([{ p: low[k]!, n: way[k]! }, { p: low[k + 1]!, n: way[k + 1]! }, { p: lip[k + 1]!, n: way[k + 1]! }, { p: lip[k]!, n: way[k]! }], UNDER, MAT.hull);
+    const hull: P2 = [side * brow[0]![0], brow[0]![1]];
+    const [a, b] = [surf.at(...flat(hull), -SUNK), surf.at(...onPlane(BROW_UP)(hull), BROW_UP)];
+    const [c, d] = [lip[0]!, low[0]!];
+    for (const [p, q, r] of [[a, b, c], [a, c, d]] as const) {
+      const n = unit(cross(sub(q, p), sub(r, p)));
+      solid.flat([p, q, r], dot(n, up) < 0 ? n : mul(n, -1), UNDER, MAT.hull);
+    }
   }
-  // The cheeks: from the hull's edge, low down, to their inner edge, standing forward along the hull; only their inner edge has a wall
-  // (the hull runs on round their outer edge and under them).
-  for (const [from, to, edge] of [[iF, iC, [...CHEEK_EDGE].reverse()], [jC, jF, mirror(CHEEK_EDGE)]] as const) {
-    const cheek: P2[] = [];
-    for (let i = from; i <= to; i++) cheek.push(at(i, -SUNK));
-    const rim = cheek.length;
-    cheek.push(...edge);
+  // The cheeks: their front, cut where the sides' channel runs out at it; their inner side, its two panels green, its top; under their tip
+  // the slope back to the floor, and what is left of their inner side over that. The line round the face from each up to the brow.
+  const port = edge(TIP, CHEEK_TO).map(flat);
+  const under = edge(0, TIP);
+  for (const side of [1, -1]) {
+    const sided = (pts: readonly P2[]) => (side > 0 ? [...pts] : mirror(pts));
+    const cheek = sided([...inner, ...turn(port)]);
     solid.laid(along, cheek, CHEEK_RUN, mul(HULL, 1.03), MAT.hull);
-    solid.laid(along, cheek, CHEEK_RUN, BACK, MAT.hull, true);
-    solid.wall(along, cheek, 0, CHEEK_RUN, mul(HULL, 0.86), MAT.hull, false, (i) => i >= rim - 1);
-  }
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    if ((ring[i]![1] === 0 && ring[j]![1] === 0) || noseZone(ring[i]!, ring[j]!) !== 'face') continue;
-    const [a, b] = [at(i, -SUNK), at(j, -SUNK)];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    // (Inward: left of the outline, which runs anticlockwise.)
-    const o: P2 = [(-(b[1] - a[1]) / l) * (SIDE_DEEP + 0.02), ((b[0] - a[0]) / l) * (SIDE_DEEP + 0.02)];
-    solid.laid(surf, [a, b, [b[0] + o[0], b[1] + o[1]], [a[0] + o[0], a[1] + o[1]]], -SUNK, BACK, MAT.hull, true);
-  }
-  // The fins and blocks: the hull's edge between two heights, standing forward along the hull from the face.
-  const outline = ring.map((p) => onPlane(p, -SUNK));
-  for (const f of FINS) {
-    const keep = ([x, v]: P2) => Math.sign(x) === f.side && v - FACE_FOOT >= f.v[0] && v - FACE_FOOT <= f.v[1];
-    const edge = outline.filter(keep);
-    if (edge.length < 2) continue;
-    const back = inset(outline, f.deep).filter(keep);
-    solid.slab(along, [...edge, ...back.reverse()], 0, f.out, f.side > 0 ? GREEN : mul(HULL, 1.02), MAT.hull);
+    for (let i = 0; i < inner.length; i++) {
+      const col = PANELS[i];
+      solid.wall(along, cheek, 0, CHEEK_RUN, col ?? mul(HULL, 0.92), MAT.hull, false, (k) => k === i);
+    }
+    const z = (y: number) => noseEnd(s, y, 'cheek');
+    const [foot, at]: [V3, V3] = [[side * CHEEK_FOOT, 0, z(0)], [side * CHEEK_TIP, TIP, z(TIP)]];
+    const back = surf.at(side * CHEEK_TIP, tip, -SUNK);
+    const n = unit(cross(sub(at, foot), sub(back, foot)));
+    solid.flat([foot, back, at], n[0] * side < 0 ? n : mul(n, -1), mul(HULL, 0.92), MAT.hull);
+    solid.flat([foot, ...under.map(([x, y]): V3 => [side * x, y, z(y)]), at], unit([0, z(0) - z(TIP), TIP]), mul(HULL, 0.9), MAT.hull);
+    solid.groove(surf, sided(EDGE_LINE), 0.016, -SUNK);
   }
 }
 
 /**
- * The rear: the rim round it in pieces, the ramp's face set in it, the door and the plates on it, the hinge's slot, the slots and lines; under
- * it the sides' and the tray's own ends, in its plane. `ring`: the hull's section all round, `base`: the same sunk to the channels' floors;
- * `gaps`: how high the channels run out at it, from and to; `under`: its port side from the floor's edge down to its foot.
+ * The rear: the rim round it, the ramp's face set in it, the door and the plates on it, the hinge's slot, the slots and lines; under it the
+ * sides' and the tray's own ends, in its plane. `ring`: the hull's section all round; `flank`: its port side, from its foot up. The rim's edge
+ * is the sides' own (`sideEdge`): their channels run out at it, open.
  */
-function rear(solid: Mesh, s: Shape, ring: readonly { p: P2 }[], base: readonly { p: P2 }[], gaps: readonly P2[], under: readonly P2[]) {
+function rear(solid: Mesh, s: Shape, ring: readonly { p: P2 }[], flank: readonly { p: P2; n: P2; s: number }[]) {
   const e = ends(s);
   const up = unit([0, s.tall, -s.rearRun]);
   const surf: Surface = {
@@ -799,23 +855,11 @@ function rear(solid: Mesh, s: Shape, ring: readonly { p: P2 }[], base: readonly 
     bends: [],
   };
   const HULL = COLOURS[MAT.hull]!;
-  const flat = (c: { p: P2 }): P2 => [c.p[0], c.p[1] / up[1]];
-  const outline = ring.map(flat);
-  const inner = inset(outline, REAR_RIM);
-  const down = [...under, [TRAY.top, -SKIRT] as P2, [TRAY.half, -TRAY.deep] as P2].map((p) => flat({ p }));
-  solid.laid(surf, [...down, ...down.map(([x, v]): P2 => [-x, v]).reverse()], 0, mul(HULL, 0.92), MAT.hull);
-  // The rim, in pieces: where a channel runs out at it, only what is left of it behind the channel's floor.
-  const n = outline.length;
-  for (let i = 0; i < n; i++) {
-    const k = (i + 1) % n;
-    const mid = (ring[i]!.p[1] + ring[k]!.p[1]) / 2;
-    const cut = gaps.some(([lo, hi]) => mid > lo && mid < hi);
-    const [a, b] = cut ? [flat(base[i]!), flat(base[k]!)] : [outline[i]!, outline[k]!];
-    const quad: P2[] = [a, b, inner[k]!, inner[i]!];
-    solid.laid(surf, quad, 0, mul(HULL, 1.04), MAT.hull);
-    // (Its back, seen along the channels between the sides' plates where they run out at the rear.)
-    solid.laid(surf, quad, 0, mul(HULL, 0.55), MAT.hull, true);
-  }
+  const flat = ([x, y]: P2): P2 => [x, y / up[1]];
+  const inner = inset(ring.map((c) => flat(c.p)), REAR_RIM);
+  // (From the tray's foot up its port side to the middle of the roof, and down the other.)
+  const port = [[TRAY.half, -TRAY.deep] as P2, [TRAY.top, -SKIRT] as P2, ...sideEdge(s, flank, 'rear', -SKIRT, s.tall)].map(flat);
+  solid.laid(surf, withHole([...port, ...port.map(([x, v]): P2 => [-x, v]).reverse().filter(([x]) => x < -1e-9)], inner), 0, HULL, MAT.hull);
   solid.wall(surf, inner, -REAR_SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
   solid.groove(surf, [...inner, inner[0]!], 0.03, -REAR_SUNK);
   // The rear, set back; the door on it, the tower on the door, its middle on the tower.
@@ -848,10 +892,10 @@ function belly(solid: Mesh, s: Shape, flank: readonly { p: P2 }[]) {
   const HULL = COLOURS[MAT.hull]!;
   const UNDER = COLOURS[MAT.belly]!;
   const meet = e.rearAt(0) + MEET;
-  const [zf, zc, zs] = [noseEnd(s, 0, 'face'), noseEnd(s, 0, 'cheek'), skirtEnd(s, 0)];
+  const [zf, zs] = [noseEnd(s, 0, 'face'), skirtEnd(s, 0)];
   const DOWN: V3 = [0, -1, 0];
   const level = (y: number): Surface => ({ at: (x, z, h) => [x, y - h, z], out: () => DOWN, bends: [] });
-  solid.laid(level(0), [[-s.keel, zs], [s.keel, zs], [s.keel, zc], [CHEEK_FOOT, zc], [CHEEK_FOOT, zf], [-CHEEK_FOOT, zf], [-CHEEK_FOOT, zc], [-s.keel, zc]], 0, mul(HULL, 0.9), MAT.hull);
+  solid.laid(level(0), [[-s.keel, zs], [s.keel, zs], [s.keel, zf], [-s.keel, zf]], 0, mul(HULL, 0.9), MAT.hull);
   // The sides' lower part ends in one slope across, back to its foot; its underside, flat, in to the tray.
   const low = flank.filter((c) => c.p[1] <= 0).map((c) => c.p);
   const across = [...low, ...low.map(([x, y]): P2 => [-x, y]).reverse()].map(([x, y]): V3 => [x, y, skirtEnd(s, y)]);
@@ -969,29 +1013,34 @@ function sides(solid: Mesh, s: Shape, flank: readonly { p: P2; n: P2; s: number 
       solid.plate(surf, strips, poly, -SIDE_DEEP, pl.level, mul(HULL, pl.level > 0 ? 1.04 : 1), pl.holes);
     }
     for (const { level, wide, line } of SIDE_LINES) solid.groove(surf, line, wide, level);
-    // (The brow's end, closed over the plate beside it, which lies deeper.)
-    const brow = rAt(BROW_FROM);
-    const at = (h: number) => (zone: NoseZone): P2 => [noseEnd(s, BROW_FROM + round(brow).n[1] * h, zone) - e.rear, brow];
-    const [low, high] = [at(SHOULDER), at(0)];
-    solid.rise(surf, [low('face'), low('brow')], [high('face'), high('brow')], SHOULDER, 0, false, mul(HULL, 0.86), MAT.hull);
-    // The pod's housing past the rear: from its end to the rear's cut, the outside of its shell, its inside, its edges (none along the cut,
-    // where it runs into the hull).
+    // The pod's housing past the rear: from its end to the rear's cut (where that is at each depth), the outside of its shell, its inside, its
+    // edges (none along the cut, where it runs into the hull).
     const [top, bottom] = [POD_END[0]![1], POD_END[POD_END.length - 1]![1]];
-    const loop: { p: P2; cut: boolean }[] = [];
-    for (let k = 0; k <= 8; k++) {
-      const y = top + ((bottom - top) * k) / 8;
-      loop.push({ p: [((s.tall - y) * s.rearRun) / s.tall, rAt(y)], cut: true });
-    }
-    for (const [u, y] of [...POD_END].reverse()) loop.push({ p: [u, rAt(y)], cut: false });
-    const part = loop.map((c) => c.p);
-    solid.laid(surf, part, 0, HULL, MAT.hull);
-    solid.laid(surf, part, -POD_SHELL, mul(HULL, 0.75), MAT.hull, true);
-    solid.wall(surf, part, -POD_SHELL, 0, mul(HULL, 0.86), MAT.hull, false, (i) => !(loop[i]!.cut && loop[(i + 1) % loop.length]!.cut));
+    const CUT = 8;
+    const shell = (h: number): P2[] => [
+      ...Array.from({ length: CUT + 1 }, (_, k): P2 => {
+        const r = rAt(top + ((bottom - top) * k) / CUT);
+        const q = round(r);
+        return [((s.tall - q.y - q.n[1] * h) * s.rearRun) / s.tall, r];
+      }),
+      ...[...POD_END].reverse().map(([u, y]): P2 => [u, rAt(y)]),
+    ];
+    const [skin, lining] = [shell(0), shell(-POD_SHELL)];
+    solid.laid(surf, skin, 0, HULL, MAT.hull);
+    solid.laid(surf, lining, -POD_SHELL, mul(HULL, 0.75), MAT.hull, true);
+    const last = skin.length - 1;
+    solid.wall(surf, skin, -POD_SHELL, 0, mul(HULL, 0.86), MAT.hull, false, (i) => i > CUT && i < last);
+    for (const [i, j] of [[CUT, CUT + 1], [last, 0]] as const) solid.rise(surf, [lining[i]!, lining[j]!], [skin[i]!, skin[j]!], -POD_SHELL, 0, area2(skin) > 0, mul(HULL, 0.86), MAT.hull);
   }
 }
 
-/** How thick its skin is round the cabin, m; how high the cabin's floor is. */
+/**
+ * How thick its skin is round the cabin, m; how far behind the nose's plane the inside of its face is, and lower down, behind the pocket and
+ * its slot (from so far up the plane); how high the cabin's floor is.
+ */
 const WALL_IN = 0.15;
+const FACE_IN = 0.2;
+const LOW_IN = { to: 1.48, deep: 0.3 };
 const FLOOR = 0.35;
 
 /**
@@ -1031,7 +1080,7 @@ function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
   // (The skin's inside: the section moved in, over the floor; from the rear's inside to the face's.)
   const arch = half.filter((c) => c.p[1] - c.n[1] * WALL_IN >= FLOOR).map((c): P2 => [c.p[0] - c.n[0] * WALL_IN, c.p[1] - c.n[1] * WALL_IN]);
   const pts: P2[] = [[arch[0]![0], FLOOR], ...arch, ...arch.slice(0, -1).reverse().map(([x, y]): P2 => [-x, y]), [-arch[0]![0], FLOOR]];
-  const fore = (y: number) => Math.min(e.front + (-WALL_IN - (y - s.lip) * e.faceOut[1]) / e.faceOut[2], e.chinAt(y) - WALL_IN);
+  const fore = (y: number) => Math.min(e.front + (-FACE_IN - (y - s.lip) * e.faceOut[1]) / e.faceOut[2], e.chinAt(y) - WALL_IN);
   const aft = (y: number) => e.rearAt(y) + WALL_IN * 1.2;
   for (let i = 0; i + 1 < pts.length; i++) {
     const [a, b] = [pts[i]!, pts[i + 1]!];
@@ -1045,8 +1094,13 @@ function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
   for (let i = 0; i < ring.length; i++) solid.flat([mid, ring[i]!, ring[(i + 1) % ring.length]!], mul(e.rearOut, -1), mul(IN, 0.9), MAT.cabin);
   const up = unit([0, s.tall - s.lip, -s.noseRun]);
   const surf: Surface = { at: (x, v, h) => [x + e.faceOut[0] * h, s.lip + up[1] * v + e.faceOut[1] * h, e.front + up[2] * v + e.faceOut[2] * h], out: () => e.faceOut, bends: [] };
-  const inner = pts.filter(([, y]) => y >= s.lip).map(([x, y]): P2 => [x, (y - s.lip + WALL_IN * e.faceOut[1]) / up[1]]);
-  solid.laid(surf, withHole(inner, GLASS), -WALL_IN, mul(IN, 0.9), MAT.cabin, true);
+  const inner = (deep: number) => pts.filter(([, y]) => y >= s.lip).map(([x, y]): P2 => [x, (y - s.lip + deep * e.faceOut[1]) / up[1]]);
+  const high = keepSide(inner(FACE_IN), ([, v]) => v - LOW_IN.to);
+  const low = keepSide(inner(LOW_IN.deep), ([, v]) => LOW_IN.to - v);
+  solid.laid(surf, withHole(high, GLASS), -FACE_IN, mul(IN, 0.9), MAT.cabin, true);
+  solid.laid(surf, low, -LOW_IN.deep, mul(IN, 0.9), MAT.cabin, true);
+  const wide = Math.max(...low.map(([x]) => x));
+  solid.flat([surf.at(-wide, LOW_IN.to, -LOW_IN.deep), surf.at(wide, LOW_IN.to, -LOW_IN.deep), surf.at(wide, LOW_IN.to, -FACE_IN), surf.at(-wide, LOW_IN.to, -FACE_IN)], up, mul(IN, 0.9), MAT.cabin);
   // The floor.
   const zf = fore(FLOOR);
   const za = aft(FLOOR);

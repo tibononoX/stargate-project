@@ -18,7 +18,9 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
   our own hull, its relief's depths); our own outlines drawn over them by hand and set against the show's stills. **It leads for the
   proportions and how deep each part lies.** For the sides' plates the show's stills lead (2026-12-12): its two sunlit ones (63 its port
   side, 61 its starboard) laid flat on our hull show one pattern, the same on both, and the print model's differs from it (the pod's slot
-  open where the show has a whole six-sided plate, its channel down the side swept aft, its lower plates higher up).
+  open where the show has a whole six-sided plate, its channel down the side swept aft, its lower plates higher up). **For the nose's
+  shapes too** (2026-12-12): "Plates under the windshield needs to be deeper, cheeks longer and the height is fine right now": the show's
+  shapes at the print model's height and slope.
 - **Cameras fitted by hand** (2026-12-11): "Make me a tool so I can fit the model to the reference by moving the camera and adjusting FOV
   myself, I'll do it for you": the camera match (/tools/match, `src/tuner/match/`): a picture opened from their computer, the model over
   it, its camera turned, slid, brought nearer, widened and its lens centre moved by hand; the cameras kept in the browser by picture and
@@ -45,35 +47,40 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
   down 13 cm, the same curve, their underside flat; inside them hangs a shallow tray, its sides and its fore end sloping in to a flat
   bottom 37 cm under the floor and 2.33 m wide, its rear in the rear's own plane. 3.12 m tall in all (the card says 3 m); the viewer
   stands it on its tray.
-- **Its nose**: one plane at 44° from the floor's front edge back 2.85 m to the roof, the brow's and the cheeks' (the print model's face
-  mapped by its depth off that plane, 2026-12-12): the brow over the top stands in it (2 cm behind), the cheeks low down either side stand
-  out of it (some 5.5 cm), the face is set back 11.5 cm from it, out to the hull's edge between them; the hull ends where each does.
+- **Its nose**: one plane at 44° from the floor's front edge back 2.85 m to the roof (the print model's). The face is set back 11.5 cm from
+  it, out to the hull's edge; the brow stands 5.5 cm forward of it over the top; a cheek stands 35 cm forward of the face along the hull
+  either side, from its tip, 18 cm up, to 1.5 m up. The hull ends where each does, and its edge there is the sides' own: their channels run
+  out at it, open.
 - **Its rear** leans the other way, the roof 1.54 m further back than the floor: the ramp's face.
-- 9.11 m long from the nose's plane to the roof's rear edge (the print model: the same both ends to the centimetre; kept over the card's
-  8.6 m, the owner's choice).
+- 9.11 m long from the cheeks' tips to the roof's rear edge (the print model's length, kept over the card's 8.6 m, the owner's choice).
 
 ## What is on it, so far
 
-- **The nose** (the print model's face mapped by its depth, set against the stills 54 in front and 52, 51 from either side): the brow, a
-  band 11 to 20 cm deep over the top, from one end at the hull's edge to the other, its foot an arch over the windshield, standing 9.5 cm
-  out of the face; the cheeks, from the floor's edge up the hull's edge to some 1.2 m up, standing forward of the face along the hull (17
-  cm off it), their inner edge a slant, a step out, a notch where their body ends; between them the face, out to the hull's edge. On the
-  face: the windshield's glass 2.14 m across, its upper corners rounded, a block hanging from its head left of the middle, its foot
-  stepped three times; its bronze frame round it, 0.13 m wide, 2.5 cm proud, glyph tiles on it (`glShip.ts`); under it one pocket sunk
-  2.8 cm in the face, in steps, a tongue of the face jutting into it from each side (stepped plates, as on the set piece); along the
-  pocket's foot a dark slot, its floor sloping in; a line round the face some 25 cm in from the hull's edge, under the brow at the top;
-  down the starboard edge two fins, on the port edge two green blocks (the show's stills; the print model has none).
+- **The nose**, its shapes read in four stills of the set piece (51, 54, 63, 64) whose cameras and corners were solved together, with 61 for
+  its sides: a corner read in two or three of them comes out in one place, most within 3 cm. Still 52 is of another build (its windshield's
+  head has other proportions) and was left out.
+  - The brow: its front 17 cm off the face, 9 to 14 cm deep, its underside sloping down and back to the face, dark.
+  - The cheeks: one wall either side, standing straight forward along the hull, from its foot up to beside the windshield's lower third. Its
+    inner side is cut in steps: at its top a green panel, a notch at its foot; a ledge; a second green panel; a ledge; its body, widening to
+    its tip; under the tip it slopes back to the floor at the face's foot. (The two fins and the two green blocks of the models before were
+    these panels, misread.)
+  - On the face: the windshield's glass 2.17 m across, its head and its foot stepped; its bronze frame round it, some 13 cm wide, 4.5 cm
+    proud, glyph tiles on it (`glShip.ts`); under it one pocket sunk 7.5 cm in the face, in steps, a tongue of the face jutting into it from
+    each side; along the pocket's foot a slot, its floor sloping in 8 cm deeper; over the windshield, under the brow, a smaller pocket, 5 cm
+    deep, with one tongue; a line round the face from each cheek's lower ledge up to the brow's end.
+  - The sides' recess over the cheeks is some 30 cm higher than on the print model: the cheeks' top is its lower edge.
 - **The sides and the roof**, the same on both: plates at their own levels (from 1.5 cm proud to 4.5 cm deep, the print model's) on a
   base sunk 14 cm, channels 9 to 18 cm wide between them down to it. Their outlines are the show's (the stills 63 and 61 laid flat
   through cameras solved together, each corner shared by the two sides; the card from above for the roof): two long channels under the
   roof's shoulder, joined by a slanting one; the six-sided plate in a channel all round it; from its aft corner the channel over the
   pod's housing, back to the rear; from its foot the one down the middle of the side and the one that steps down to the nose; aft a
-  stepped recess and a smaller one before it; by the nose a recess, a raised band, a slot low down that steps up at its end; recesses
-  between the housing's upper and lower parts; a few seams and ledges as lines. Each plate is cut to the hull's ends as deep as it lies.
+  stepped recess and a smaller one before it; by the nose a recess over the cheek, a raised band, a slot low down that steps up at its end; recesses
+  between the housing's upper and lower parts; a few seams and ledges as lines. Each plate is cut to the hull's ends as deep as it lies, and
+  both ends' edges follow them (`sideEdge`): no channel is closed there, nothing stands over a plate.
 - **The pods' housings run on past the rear**, their upper part only (the show's stills, its clip from behind): in line with the shell
   over them at their top (1.38 m up), some 30 cm past the rear at their foot (0.63 m up), a shell 10 cm thick.
-- **The rear**, the ramp's face (the print model's seen square, the card from behind, the show's clip of it flying off): the rim round it
-  in pieces, cut where the sides' channels run out at it; the rear set back in it; the door 1.68 m wide, from 0.16 to 2.89 m up the rear,
+- **The rear**, the ramp's face (the print model's seen square, the card from behind, the show's clip of it flying off): a rim round
+  it, its edge the sides' own; the rear set back in it; the door 1.68 m wide, from 0.16 to 2.89 m up the rear,
   its top corners cut and a step in its top edge, standing 14 cm out; on it a plate like a tower, its legs splaying low down, 5 cm more;
   on that its middle, a notch at its head, a pointed arch cut out between its legs, 4 cm more (the print model's depths); under the door
   the slot of the ramp's hinge, a post at each end; slots in raised frames and lines each side of the door, not the same on both.
@@ -90,15 +97,16 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
 - Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a
   dark line laid on the surface with a pale lip along its lower side, as the sunlit stills show them. An outline inset past a sharp
   corner has its loops closed up (`inset`), so that rims and lines keep clear of the floor. Its skin is whole: from wherever it is seen no
-  ray meets the back of a face first (backs are not drawn: it would be a hole on screen; `test/jumper.test.ts` casts 1,500).
+  ray meets the back of a face first (backs are not drawn: it would be a hole on screen; `test/jumper.test.ts` casts 1,500, and some at
+  slivers that were open once, 2 cm across, which so few rays miss: they were found by drawing it from all round, 4 mm a pixel).
 
 ## Next
 
-- **The nose and the lower half after the show's stills**, if the owner wants them: there the print model and the show part. On three
-  stills (52 in front, 63 and 61 from either side) and the card's side view everything below the windshield and the six-sided plate lies
-  lower on the show's ship than on the print model's, by some 10 to 25 cm (the camera's own place is not sure to better than that); its
-  cheeks stand some 50 cm forward of the face along the hull, not 25; the plates under its windshield are thick steps with deep shadows;
-  the slot is at the face's very foot. Ours has the print model's measures there.
+- **The nose's slope, if the owner wants the show's**: the same five stills put the set piece's face at some 37° from the floor, where the print
+  model's, and ours, is at 44°: a longer nose, its windshield lying further back. (Held at 44° their squared errors double or triple.) It would
+  take the roof's front end about 75 cm further aft at the same length.
+- What was written here before, that everything low on the show's ship lies 10 to 25 cm lower and its cheeks stand 50 cm forward, was wrong:
+  it came from cameras held to the print model's slope and heights, and from still 52.
 - The owner's cameras fitted again on the new hull (the camera match), to check the details against the stills picture by picture.
 - The pale panels in the cockpit's walls have a lattice drawn on them on the set; here they are plain.
 
@@ -111,5 +119,5 @@ too short and its face too sloped: one model measured in 3D beat both.
 
 ## What is not done
 
-- The nose after the stills, the cameras: see Next.
+- The nose's slope, the cameras: see Next.
 - No levels of detail, no sound, nothing in the game.

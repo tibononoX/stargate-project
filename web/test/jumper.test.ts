@@ -1,6 +1,7 @@
 // The puddle jumper (src/tuner/ships/jumper.ts), redone from scratch on 2026-12-11: its size and shape (one tube, flat under, its nose cut
-// aslant with a brow over its face and cheeks low either side, its rear leaning the other way, its pods' housings running past it, its
-// sides plates on a sunk base, its belly a tray hanging under them, made to go through a gate) and its mesh, whole all round.
+// aslant with a brow over its face and a cheek standing forward either side, its rear leaning the other way, its pods' housings running past
+// it, its sides plates on a sunk base, the channels between them open at the nose, its belly a tray hanging under them, made to go through a
+// gate) and its mesh, whole all round.
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
 import { CORNERS, JUMPER, LAMPS, MAT, SHAPE, STRIDE, WALL, ends, halfAt, makeJumper, section } from '../src/tuner/ships/jumper.ts';
@@ -12,6 +13,7 @@ type V3 = [number, number, number];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const faces = Array.from({ length: jumper.solid.length / STRIDE / 3 }, (_, k) => {
   const p = [0, 1, 2].map((c): V3 => [0, 1, 2].map((a) => jumper.solid[(k * 3 + c) * STRIDE + a]!) as V3);
   const [e1, e2] = [sub(p[1]!, p[0]!), sub(p[2]!, p[0]!)];
@@ -55,9 +57,10 @@ describe('the puddle jumper', () => {
     expect(hi[1]!).toBeLessThan(SHAPE.tall + 0.06);
     expect(hi[0]! - lo[0]!).toBeGreaterThan(JUMPER.wide - 1e-3);
     expect(hi[0]! - lo[0]!).toBeLessThan(JUMPER.wide + 0.1);
-    expect(hi[2]! - lo[2]!).toBeGreaterThan(JUMPER.long - 1e-3);
-    expect(hi[2]! - lo[2]!).toBeLessThan(JUMPER.long + 0.3);
-    // (As wide either side; its face is not the same on both, as the set piece's is not: fins down one edge, blocks on the other.)
+    // (From its cheeks' tips to its roof's rear edge, the owner's 9.11 m.)
+    expect(hi[2]! - lo[2]!).toBeCloseTo(JUMPER.long, 2);
+    expect(hi[2]!).toBeCloseTo(SHAPE.long / 2, 2);
+    // (As wide either side; its windshield and the plates round it are not the same on both, as the set piece's are not.)
     expect(lo[0]! + hi[0]!).toBeCloseTo(0, 3);
   });
 
@@ -111,18 +114,51 @@ describe('the puddle jumper', () => {
     expect(lean).toBeLessThan(50);
   });
 
-  it('has a brow over its face and cheeks low down either side, its face set back between them out to the hull’s edge', () => {
+  it('has a brow over its face, and a cheek either side standing forward of it from its foot up to beside the windshield', () => {
     const e = ends();
-    // (How far forward the hull reaches at its edge so high up.)
+    // (How far forward of the face, set back from the nose's plane, the hull reaches at its edge so high up.)
     const reach = (y: number) => {
       let far = -Infinity;
-      for (const c of corners(jumper.solid)) if (Math.abs(c[1]! - y) < 0.03 && Math.abs(c[0]!) > halfAt(y) - 0.03 && c[2]! > 0) far = Math.max(far, c[2]!);
+      for (const c of corners(jumper.solid)) if (Math.abs(c[1]! - y) < 0.03 && Math.abs(c[0]!) > halfAt(y) - 0.03 && c[2]! > 0) far = Math.max(far, c[2]! - e.faceAt(c[1]!) + 0.115 / e.faceOut[2]);
       return far;
     };
-    // (The nose's plane is the brow's and the cheeks': the cheeks stand forward of it, the brow is in it, the face is well behind it.)
-    expect(reach(0.5)).toBeGreaterThan(e.faceAt(0.5) + 0.03);
-    expect(reach(1.95)).toBeLessThan(e.faceAt(1.95) - 0.1);
-    expect(Math.abs(reach(2.5) - e.faceAt(2.5))).toBeLessThan(0.06);
+    for (const y of [0.65, 1, 1.3]) expect(Math.abs(reach(y) - 0.352), `at ${y} m`).toBeLessThan(0.02);
+    expect(Math.abs(reach(1.95))).toBeLessThan(0.03);
+    expect(reach(2.5)).toBeGreaterThan(0.2);
+    // (Under their tip they slope back to the floor at the face's foot.)
+    expect(Math.abs(reach(0))).toBeLessThan(0.06);
+    expect(reach(0.18)).toBeGreaterThan(0.3);
+    // The windshield's lower corners are some 1.1 m up: the cheeks end well over them.
+    expect(reach(1.45)).toBeGreaterThan(0.3);
+  });
+
+  it('has a windshield with two pockets sunk in its face, the steps under it deep, and a deeper slot along their foot', () => {
+    const e = ends();
+    const up: V3 = [0, SHAPE.tall / Math.hypot(SHAPE.tall, SHAPE.noseRun), -SHAPE.noseRun / Math.hypot(SHAPE.tall, SHAPE.noseRun)];
+    // (How far behind the nose's plane its skin is, square to it: so far across, so far up the plane.)
+    const sunk = (x: number, v: number) => meet([x, up[1] * v + e.faceOut[1], SHAPE.long / 2 + up[2] * v + e.faceOut[2]], mul(e.faceOut, -1)).far - 1;
+    const face = sunk(1.3, 1.6);
+    expect(face).toBeCloseTo(0.115, 2);
+    for (const [name, x, v] of [['under the windshield', 0.8, 1.28], ['over the second step', -0.6, 1.0], ['over the slot', 0.3, 0.55]] as const) expect(sunk(x, v) - face, name).toBeGreaterThan(0.06);
+    for (const [name, x, v] of [['the tongue from starboard', -0.8, 1.18], ['the tongue from port', 0.9, 0.85]] as const) expect(Math.abs(sunk(x, v) - face), name).toBeLessThan(0.005);
+    expect(sunk(0, 3.5) - face).toBeGreaterThan(0.04);
+    expect(sunk(0, 0.44) - face).toBeGreaterThan(0.13);
+  });
+
+  it('has its sides’ channels run out open at both its ends, nothing of them standing over the plates beside them', () => {
+    const e = ends();
+    const half = section(SHAPE, 0.01);
+    // (Forward or back along the hull from a place on its side: so far along from its rear, round from its floor's middle, off its surface.)
+    const along = (side: number, u: number, r: number, h: number, way: 1 | -1) => {
+      const c = half.find((q) => q.s >= r)!;
+      return meet([side * (c.p[0] + c.n[0] * h), c.p[1] + c.n[1] * h, e.rear + u], [0, 0, way]).far;
+    };
+    const open: [string, number, number, number, 1 | -1][] = [
+      ['the recess over the cheek', 7, 3.27, -0.07, 1], ['the channel under the brow’s end', 6.2, 3.99, -0.07, 1], ['the one low down by the nose', 8.4, 2, -0.07, 1],
+      ['the roof by the brow', 5.9, 5.2, 0.004, 1], ['its lower plate', 5.9, 4.7, -0.016, 1], ['its shoulder', 6, 4.2, -0.041, 1], ['the fore plate', 6, 3.7, 0.004, 1],
+      ['the channel over the pod’s housing', 1.2, 3.08, -0.07, -1], ['the one under the roof’s shoulder', 1.2, 4.41, -0.07, -1], ['the aft plate', 1, 3.6, -0.041, -1], ['the roof aft', 0.5, 4.7, -0.016, -1],
+    ];
+    for (const side of [1, -1]) for (const [name, u, r, h, way] of open) expect(along(side, u, r, h, way), `${name} (${side})`).toBe(Infinity);
   });
 
   it('has its sides and its roof as plates at their own levels, channels between them down to a sunk base, the same on both sides', () => {
@@ -144,7 +180,7 @@ describe('the puddle jumper', () => {
       for (const [name, u, r, level] of plates) expect(Math.abs(deep(side, u, r) - level), `${name} (${side})`).toBeLessThan(0.006);
       const channels: [string, number, number][] = [
         ['over the six-sided plate', 4.6, 3.515], ['behind it, over the pod’s housing', 1.9, 3.08], ['under the roof’s shoulder', 3, 4.41], ['the next one down', 3.4, 3.99],
-        ['down the middle of the side', 5.14, 2.0], ['by the nose', 7.2, 2.49], ['low down by the nose', 7.6, 1.82], ['the recess aft', 1.1, 3.38],
+        ['down the middle of the side', 5.14, 2.0], ['by the nose', 7.2, 2.49], ['low down by the nose', 7.6, 1.89], ['the recess aft', 1.1, 3.38], ['the recess over the cheek', 7.05, 3.27],
       ];
       for (const [name, u, r] of channels) {
         expect(deep(side, u, r), `${name} (${side})`).toBeGreaterThan(0.12);
@@ -194,6 +230,16 @@ describe('the puddle jumper', () => {
     }
     expect(met).toBeGreaterThan(1000);
     expect(through).toEqual([]);
+    // (Slivers those rays are too few to find, each open once: by the brow where the roof's plates step, between a cheek's top and the recess
+    // beside it, along the floor's edge under the nose, where a pod's shell runs into the rear.)
+    const slivers: [string, V3, V3][] = [
+      ['the roof’s step', [0.447, 2.678, 1.858], [-0.9565, 0.1908, 0.2208]],
+      ['the cheek’s top', [1.643, 1.441, 2.912], [-0.6133, -0.4695, 0.6351]],
+      ['the floor’s edge', [1.557, 0, 4.31], [-0.438, -0.035, 0.898]],
+      ['the pod’s shell', [1.676, 1.344, -3.814], [-0.2434, -0.4695, -0.8487]],
+    ];
+    for (const side of [1, -1])
+      for (const [name, at, way] of slivers) expect(meet([side * (at[0] - 5 * way[0]), at[1] - 5 * way[1], at[2] - 5 * way[2]], [side * way[0], way[1], way[2]]).back, `${name} (${side})`).toBe(false);
   });
 
   it('is made of whole triangles, each corner with a way it faces and a material', () => {
