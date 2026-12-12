@@ -59,7 +59,7 @@ Part of [the land up close plan](../LAND_UP_CLOSE_PLAN.md), after [04-the-phases
 6. **Snow, scree and avalanche paths.** The mountains' covers where wind, sun and falling rock put them.
    Builds: snow by the wind (lee slopes some twice the snow of the windward ones beside them, windward crests bare, the ridge as a whole no more
    than flat ground; cornices on lee edges steeper than some 25°) and by the sun (shaded faces keeping it longer and lower; in summer patches in
-   hollows, gullies and couloirs only); by season, gathering and going by the heat it gets (CLAUDE.md's rule); snow cover fed back into `coverAt`;
+   hollows, gullies and couloirs only); by season, gathering and going by the heat it gets (docs/LOOK_RULES.md); snow cover fed back into `coverAt`;
    scree's look and its rocks placed by cliff and gully, the biggest at a cone's foot; avalanche paths from 30 to 45° slopes holding snow above the
    trees, below cornices and couloirs, each a stripe of shrubs and grass through the forest to a fan of debris (avalanche.ts ⇔ its GLSL, salt 2090),
    read by `woodsAt`, the trees' rule (treePlaces.ts and its GLSL) and `thingsOf`; footsteps on scree and snow; snow on the trees themselves.

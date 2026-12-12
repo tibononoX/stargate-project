@@ -27,7 +27,7 @@ export const HEX = 2 * Math.sqrt(3);
 export const GROUND_UNIT = 13;
 /**
  * How each material shows at each of its sizes (REPEATS): how far its brightness swings about its mean (0: none, 1: as painted), and how steep
- * its bumps light it (1: as painted). Flat, crisp, never photographic (CLAUDE.md, "Weather and ground"): a few broad tones, the fine ones soft.
+ * its bumps light it (1: as painted). Flat, crisp, never photographic (docs/LOOK_RULES.md): a few broad tones, the fine ones soft.
  * Ripples (sand's, snow's) are a hand apart: painted in their first variant alone, laid at the smallest size alone (`variantAt`).
  */
 export const SHOWN: Record<Material, { tone: readonly [number, number, number]; bump: readonly [number, number, number] }> = {

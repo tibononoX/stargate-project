@@ -1,7 +1,7 @@
 # 08. Each land pixel shaded once
 
 Part of [the land up close plan](../LAND_UP_CLOSE_PLAN.md), after part 07. A plan, 2026-12-11. One phase at a time, each with the owner's OK;
-`npm run check` before each commit.
+`npm run check` before each push.
 
 ## Why
 

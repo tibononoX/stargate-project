@@ -16,4 +16,4 @@ you need.
 |---|---|---|
 | [01-what-there-is-now-and-what-it-lacks.md](weather-plan/01-what-there-is-now-and-what-it-lacks.md) | What there is now, and what it lacks · The model (pure, in packages/shared, the same for every player) · The look (web) · Phases | 137 |
 | [02-0-the-boxed-cloud-of-the-screenshot.md](weather-plan/02-0-the-boxed-cloud-of-the-screenshot.md) | Phases: 0. The boxed cloud of the screenshot | 329 |
-| [03-the-clouds-as-the-time-is-moved-by-hand.md](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) | Phases: The clouds as the time is moved by hand · The owner's decisions (2026-12-05) · The gusts seen in what falls (done 2026-12-07, for the owner to look at) · Squalls (done 2026-12-07, for the owner to look at) | 65 |
+| [03-the-clouds-as-the-time-is-moved-by-hand.md](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) | Phases: The clouds as the time is moved by hand · The owner's decisions (2026-12-05) · The gusts seen in what falls (done 2026-12-07, for the owner to look at) · Squalls (done 2026-12-07, for the owner to look at) | 56 |
