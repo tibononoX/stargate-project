@@ -1,16 +1,19 @@
 // The player's hand on the DHD in Play in 3D (the owner's request, 2026-12-12; its rules: dhdUse.ts), asked each beat by its page (CameraTrial.tsx): its key
-// tapped beside it, the camera goes over its dial, the mouse free (the view gives it back, for the address book too) until one leaves; held, a mouse
-// appears where one is (cursor.ts), the view following it a little. A press goes to the part of the DHD under it, as it was last drawn.
+// tapped beside it, the camera goes over its dial, the mouse free (the view gives it back, for the address book too) until one leaves; through his eyes,
+// what is in the middle of the view is pressed instead, that middle marked within reach; held, a mouse appears where one is (cursor.ts), the view following
+// it a little. A press goes to the part of the DHD under it, as it was last drawn.
 import { STILL, type Input } from '../../lib/character/moves.ts';
 import type { DhdKey } from '../../lib/dhd/layout.ts';
 import type { DhdPlace } from '../../lib/dhd/place.ts';
 import type { DhdButton } from '../../lib/state.ts';
 import { Cursor } from './cursor.ts';
 import { DIAL, STICKS, UNUSED, asideOf, between, overDial, partAt, seenAt, used, wayAt, type Eye, type Part, type Size, type Use } from './dhdUse.ts';
-import { sprung, type Ask, type Sprung } from './rig.ts';
+import { sprung, type Ask, type Sprung, type View } from './rig.ts';
 
 /** Its cursor moved by a stick held right over, or by an arrow, px a second. */
 const PACE = 700;
+/** A part pressed by a tap of its key is seen down for so long, ms. */
+const TAPPED = 130;
 
 export type DhdBeat = {
   now: number;
@@ -20,6 +23,8 @@ export type DhdBeat = {
   /** Within reach of it; or near enough to stay over its dial. */
   near: boolean;
   beside: boolean;
+  /** One sees through his eyes. */
+  eyes: boolean;
   /** Nothing is taken from the player now (the menu, the view being prepared). */
   held: boolean;
   /** Asked to leave it, or no longer there: flying, going through the gate. */
@@ -44,6 +49,11 @@ export class DhdHand {
   private turned: [Sprung, Sprung] = [[0, 0], [0, 0]];
   /** Let go of the walking keys since one came to the dial: till then one stays, come to it still walking. */
   private rested = false;
+  /** The way of seeing one came to the dial with: another asked for, one leaves it. */
+  private sees: View | null = null;
+  /** What was in the middle of the view as its key went down; what a tap of it last pressed, and until when it is seen down. */
+  private meant: Part | null = null;
+  private tapped: { part: Part; until: number } | null = null;
   /** A, or Space, was down. */
   private fired = false;
   /** The view held the mouse as one came to the dial: it takes it again after. */
@@ -68,14 +78,15 @@ export class DhdHand {
   /** What is left of the walking asked for: none over the dial. */
   step(b: DhdBeat): Input {
     const was = this.use.using;
-    if (b.away || (b.held && was === 'held')) this.use = UNUSED;
-    else if (!b.held) this.use = used(this.use, b.now, b.key, b.near ? 'reach' : b.beside ? 'beside' : null);
+    if (b.key.pressed) this.meant = this.part(this.middle);
+    if (b.away || (b.held && was !== 'dial')) this.use = UNUSED;
+    else if (!b.held) this.use = used(this.use, b.now, b.key, b.near ? 'reach' : b.beside ? 'beside' : null, b.eyes);
     let { way } = b;
     if (this.use.using === 'dial') {
-      // (One walks away from it, or asks for the map or to fly.)
+      // (One walks away from it, or asks for the map, to fly or to see otherwise.)
       const walks = way.x !== 0 || way.z !== 0;
-      if (was !== 'dial') this.rested = false;
-      if ((walks && this.rested) || b.ask.map || b.ask.free) this.use = UNUSED;
+      if (was !== 'dial') [this.rested, this.sees] = [false, b.ask.view];
+      if ((walks && this.rested) || b.ask.map || b.ask.free || b.ask.view !== this.sees) this.use = UNUSED;
       else way = { ...STILL, jump: way.jump };
       this.rested ||= !walks;
     }
@@ -97,27 +108,49 @@ export class DhdHand {
       this.fired = way.jump;
       return { ...way, jump: false };
     }
-    this.down = null;
     this.fired = way.jump;
+    this.look(b);
     return way;
   }
 
   /** The cursor moved and pressed; `fires`: by A or Space, where it is ours (a stick, an arrow or the mouse the view holds moves it). */
-  private hold({ now, dt, ask, near, keys, press, say }: DhdBeat, fires: boolean) {
+  private hold(b: DhdBeat, fires: boolean) {
     const { cursor } = this;
-    cursor.push(-ask.turn * PACE * dt, -ask.way * PACE * dt);
+    cursor.push(-b.ask.turn * PACE * b.dt, -b.ask.way * PACE * b.dt);
     const presses = cursor.taken();
     if (fires && cursor.ours && cursor.at) presses.push(cursor.at);
     for (const at of presses) {
       this.down = this.part(at);
-      if (this.down === null) continue;
-      if (near) press(this.down);
-      else say('Too far to reach its symbols.', now + 2000);
+      if (this.down !== null) this.press(this.down, b.near, b);
     }
     if (!cursor.down) this.down = null;
-    const part = this.part(cursor.at);
+    this.over(this.part(cursor.at), b);
+  }
+  /** No mouse there. Through his eyes, the middle of the view marked within reach, and its part pressed as its key is tapped. */
+  private look(b: DhdBeat) {
+    const part = this.part(this.middle);
+    const aims = b.eyes && b.near && !b.held && !b.away;
+    this.cursor.aim(aims);
+    if (aims) this.over(part, b);
+    // (What was there as its key went down: one often looks on to the next symbol before it is let go.)
+    const taps = this.use.taps ? (this.meant ?? part) : null;
+    if (taps !== null && this.press(taps, b.near || this.use.there, b)) this.tapped = { part: taps, until: b.now + TAPPED };
+    this.down = this.tapped && b.now < this.tapped.until ? this.tapped.part : null;
+  }
+  /** A part pressed, if it is in reach. */
+  private press(part: Part, reached: boolean, { now, press, say }: DhdBeat): boolean {
+    if (reached) press(part);
+    else say('Too far to reach its symbols.', now + 2000);
+    return reached;
+  }
+  /** What the mouse, or the middle of the view, is on: whether it can be pressed, its name. */
+  private over(part: Part | null, { now, near, keys }: DhdBeat) {
     const state = typeof part === 'number' ? keys[part] : null;
-    cursor.over(near && (part === 'dome' || state === 'idle' || state === 'next'), typeof part === 'number' ? this.dhd.keys[part]!.glyph.label : '', now);
+    this.cursor.over(near && (part === 'dome' || state === 'idle' || state === 'next'), typeof part === 'number' ? this.dhd.keys[part]!.glyph.label : '', now);
+  }
+  private get middle() {
+    const { seen } = this;
+    return seen && { x: seen.size.w / 2, y: seen.size.h / 2 };
   }
   private part(at: { x: number; y: number } | null): Part | null {
     const { seen } = this;

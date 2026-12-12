@@ -1,7 +1,8 @@
 // The DHD used by hand in Play in 3D (the owner's request, 2026-12-12; docs/DHD_PLAN.md, "Used by hand in Play in 3D"). Its key (F) tapped beside it: the camera goes over its
-// dial, as the 2D game's panel has it (lib/dhd/view.ts), the mouse free to press its symbols one by one. Held, as in Star Citizen: the mouse appears and
-// the view only follows it a little, to press them from where one is; let go, the mouse turns the view again. What the key asks, where the camera goes, which of its
-// keys is under the mouse. In metres, y up, z towards the viewer from the gate's plane, as rig.ts. Pure, tested (test/cameraDhd.test.ts).
+// dial, as the 2D game's panel has it (lib/dhd/view.ts), the mouse free to press its symbols one by one; but through his eyes, the symbol in the middle of
+// the view is pressed, the camera where it is. Held, as in Star Citizen: the mouse appears and the view only follows it a little, to press them from where
+// one is; let go, the mouse turns the view again. What the key asks, where the camera goes, which of its keys is under the mouse. In metres, y up, z
+// towards the viewer from the gate's plane, as rig.ts. Pure, tested (test/cameraDhd.test.ts).
 import { HEAD, KEY_HEIGHT, around, dialHeight, type DhdKey } from '../../lib/dhd/layout.ts';
 import { DIAL_FOOT, DOME, STANDS } from '../../lib/dhd/mesh.ts';
 import { toHead, toWorld, type DhdPlace } from '../../lib/dhd/place.ts';
@@ -16,24 +17,26 @@ export type Part = number | 'dome';
 
 // ------------------------------------------------------------------------------------------------ its key
 
-/** Held longer than this, it asks for the mouse where one is; let go sooner, for the camera over the dial, ms. */
+/** Held longer than this, it asks for the mouse where one is; let go sooner, it is tapped: for the camera over the dial, or through his eyes for the symbol one looks at, ms. */
 export const HOLD = 220;
 /** How the DHD is used: not; the mouse there while its key is held; the camera over its dial, until one leaves it. */
 export type Using = 'no' | 'held' | 'dial';
-/** `since`: when its key went down (ms), null: it isn't, or that press is spent; `there`: the DHD was within reach as it did. */
-export type Use = { using: Using; since: number | null; there: boolean };
-export const UNUSED: Use = { using: 'no', since: null, there: false };
+/** `since`: when its key went down (ms), null: it isn't, or that press is spent; `there`: the DHD was within reach as it did; `taps`: tapped this very beat through his eyes, to press what is in the middle of the view. */
+export type Use = { using: Using; since: number | null; there: boolean; taps: boolean };
+export const UNUSED: Use = { using: 'no', since: null, there: false, taps: false };
 /** How far from it one is, beside it: within reach, or near enough to stay over its dial (come to it running, one stops a little past it). */
 export type Near = 'reach' | 'beside' | null;
 
-/** Its key, each beat: `pressed` since the last one, `down` now; how near the DHD is. */
-export function used(u: Use, now: number, key: { pressed: boolean; down: boolean }, near: Near): Use {
+/** Its key, each beat: `pressed` since the last one, `down` now; how near the DHD is; `eyes`: one sees through his eyes, and the camera never goes over the dial (the owner's request, 2026-12-12). */
+export function used(u: Use, now: number, key: { pressed: boolean; down: boolean }, near: Near, eyes: boolean): Use {
   // Over the dial, its key takes the camera back at once.
   if (u.using === 'dial') return near && !key.pressed ? u : UNUSED;
   const { since, there } = key.pressed ? { since: now, there: near === 'reach' } : u;
   if (since === null) return UNUSED;
-  if (!key.down) return u.using === 'held' || !there ? UNUSED : { using: 'dial', since: null, there };
-  return { using: u.using === 'held' || now - since >= HOLD ? 'held' : 'no', since, there };
+  if (key.down) return { using: u.using === 'held' || now - since >= HOLD ? 'held' : 'no', since, there, taps: false };
+  if (u.using === 'held') return UNUSED;
+  if (eyes) return near || there ? { ...UNUSED, there, taps: true } : UNUSED;
+  return there ? { ...UNUSED, using: 'dial' } : UNUSED;
 }
 
 // ------------------------------------------------------------------------------------------------ what is under the mouse

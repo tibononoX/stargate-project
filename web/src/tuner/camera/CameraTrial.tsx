@@ -639,10 +639,12 @@ export function CameraTrial() {
       controls.useKey = useKey;
       let way: Input = passes || held ? STILL : controls.read(!free);
       const ask = height.read(s);
-      // The DHD, by hand: its key tapped beside it, the camera over its dial; held, the mouse where one is, the view following it a little.
-      const beside = !free && !passes && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
+      // The DHD, by hand: its key tapped beside it, the camera over its dial, or through his eyes the symbol one looks at pressed; held, the mouse where
+      // one is, the view following it a little.
+      const beside = !free && !passes && !ask.map && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
       const atKeys = beside && atDhd(DHD_AT, { x: him_.x, y: him_.y - DHD_AT.y, z: him_.z });
-      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, held, away: leaving.current || !!free || !!passes, way, ask, keys: g.look.keys, press: g.press, say });
+      const eyes = rig.eyes > 0.5;
+      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, eyes, held, away: leaving.current || !!free || !!passes, way, ask, keys: g.look.keys, press: g.press, say });
       leaving.current = false;
       height.points = dhd.points;
       const placed = animation.place && !free;
@@ -718,7 +720,7 @@ export function CameraTrial() {
       if (g.news.current) say(g.news.current, now + SAID);
       g.news.current = null;
       if (now > said.until) say('');
-      if (said.until === Infinity) say(atKeys && !dhd.points ? `${keyName(useKey)}, or X: use the DHD. Hold it: the mouse, from here.` : '');
+      if (said.until === Infinity) say(atKeys && !held && !dhd.points ? `${keyName(useKey)}, or X: ${eyes ? 'press the symbol you look at' : 'use the DHD'}. Hold it: the mouse, from here.` : '');
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -990,7 +992,7 @@ export function CameraTrial() {
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
-            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. Hold {keyIs} instead, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. The address book, beside the dial, has the canon worlds’ addresses: pick one and its next symbol lights up in blue. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate, whatever you dialled, for now.</span>
+            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. The address book, beside the dial, has the canon worlds’ addresses: pick one and its next symbol lights up in blue. Stay out of the kawoosh’s way; once it is calm, walk in: you come back out of the same gate, whatever you dialled, for now.</span>
           </HelpTip>
         }
         pages={{
@@ -999,16 +1001,16 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial; held, the mouse appears where you are, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; held, the mouse appears where you are, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} onChange={pickKey} />
               </div>
               <label>
                 <span>
-                  Head bob <output>{headBob ? `${Math.round(headBob * 100)} %` : 'none'}</output>
-                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: at 100&nbsp;%, as much as his head does. Kept in this browser.</HelpTip>
+                  Head bob <output>{headBob ? `${Math.round((headBob / MAX_HEAD_BOB) * 100)} %` : 'none'}</output>
+                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: not at all at 0&nbsp;%. Kept in this browser.</HelpTip>
                 </span>
-                <input type="range" className="ui-range" min={0} max={MAX_HEAD_BOB} step={0.05} value={headBob} style={rangeFill(headBob, 0, MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber })} />
+                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={headBob / MAX_HEAD_BOB} style={rangeFill(headBob / MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber * MAX_HEAD_BOB })} />
               </label>
             </>
           ),

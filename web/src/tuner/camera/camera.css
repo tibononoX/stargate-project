@@ -407,7 +407,9 @@
 .camera-trial-book :is(.addressBook, .addressBook *) {
   transition: none;
 }
-.camera-trial.dial .camera-trial-told {
+/* (While the DHD is used, what is said is at the top: clear of its symbols.) */
+.camera-trial.dial .camera-trial-told,
+.camera-trial-stage:has(.camera-trial-cursor:not([hidden])) .camera-trial-told {
   top: 14px;
   bottom: auto;
   max-width: 60%;
@@ -444,7 +446,29 @@
   left: -9px;
 }
 .camera-trial-cursor.own:not(.hand) .arrow,
-.camera-trial-cursor.own.hand .hand {
+.camera-trial-cursor.own.hand .hand,
+.camera-trial-cursor.aim .mark {
+  display: block;
+}
+/* Through his eyes, at the DHD: the middle of the view, whose symbol its key presses; a ring round it over what can be pressed. */
+.camera-trial-cursor.aim {
+  top: 50%;
+  left: 50%;
+}
+.camera-trial-cursor .mark {
+  top: -12px;
+  left: -12px;
+}
+.camera-trial-cursor .mark :is(.edge, .ring) {
+  display: none;
+  fill: none;
+  stroke-width: 4.6;
+}
+.camera-trial-cursor .mark .ring {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.camera-trial-cursor.hand .mark :is(.edge, .ring) {
   display: block;
 }
 .camera-trial-cursor span {

@@ -17,7 +17,7 @@ import { USE_KEY, canUse } from './character/useKey.ts';
  * `ambience`: the planets' soundscapes (lib/ambience/, docs/SOUND_PLAN.md), on unless the player turns them off (the
  * owner's choice, 2026-12-05); `ambienceVolume`: theirs, a gain 0 to 1 under the master volume, 0.7 unless chosen.
  * `headBob`: how much the view moves with the character's head through his eyes, in Play in 3D (src/tuner/camera/bob.ts; the owner's request,
- * 2026-12-12): 0 not at all, 1 as much as his head does, `MAX_HEAD_BOB` at most.
+ * 2026-12-12): 0 not at all, 1 as much as his head does, `MAX_HEAD_BOB` at most, its slider's 100 %.
  * `useKey`: the key that uses the DHD (lib/character/useKey.ts).
  * `character`: the experimental character (docs/CHARACTER_PLAN.md; the owner's request, 2026-12-06), off unless the player
  * turns it on; the players on the planet who have theirs on see him. `figure`: who it is, a man unless the player picks the
@@ -59,9 +59,9 @@ const CHARACTER_KEY = 'character';
 const FIGURE_KEY = 'characterFigure';
 /** The soundscapes' volume until the player picks one, a share of their volume (the owner's choice, 2026-12-05). */
 export const DEFAULT_AMBIENCE_VOLUME = 0.7;
-/** How much the view goes with his head until the player says, and at most. */
-export const DEFAULT_HEAD_BOB = 1;
-export const MAX_HEAD_BOB = 2;
+/** How much the view goes with his head at most, and until the player says: three quarters of what his head does (the owner's choice, 2026-12-12; at first 1, and up to 2). */
+export const MAX_HEAD_BOB = 0.75;
+export const DEFAULT_HEAD_BOB = MAX_HEAD_BOB;
 const BOOKMARKS_KEY = 'bookmarks';
 const ADDRESS_FILTERS_KEY = 'addressFilters';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */

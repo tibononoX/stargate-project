@@ -113,16 +113,20 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 
 The owner's requests: the gate dialled again, entirely by hand, to other gates (the canon ones of the address book for now); the interaction key F by
 default; in third person it moves the camera onto the DHD, to click each symbol as in the 2D game; held, the mouse appears and the camera stays, as in
-Star Citizen, until it is let go; held, the view pans a little after the mouse ("sticky", not rigid). Going to the dialled world waits, the owner's
-word: the gate still sends one back out.
+Star Citizen, until it is let go; held, the view pans a little after the mouse ("sticky", not rigid); in first person, pressed, it presses the symbol in
+the middle of the view, and never moves the camera onto the DHD. Going to the dialled world waits, the owner's word: the gate still sends one back out.
 
-- **Its key** (`web/src/tuner/camera/dhdUse.ts` `used`, pure): let go within 0.22 s beside the DHD, the camera goes over its dial; held longer,
-  anywhere, the mouse comes. Another key can be picked in Options > Game (`lib/character/useKey.ts`, kept in the browser; the 2D game's character uses
-  the same one).
+- **Its key** (`web/src/tuner/camera/dhdUse.ts` `used`, pure): let go within 0.22 s beside the DHD, the camera goes over its dial, or through his eyes
+  a symbol is pressed; held longer, anywhere, the mouse comes. Another key can be picked in Options > Game (`lib/character/useKey.ts`, kept in the
+  browser; the 2D game's character uses the same one).
+- **Through his eyes** (`dhdHand.ts` `look`): within reach, a dot marks the middle of the view, a ring round it where that can be pressed, the symbol's
+  name beside it once it rests there. A tap presses it as the key is let go (held, it is the mouse that is asked for), and what is pressed is what was
+  there as the key went down, for one often looks on to the next symbol by then. The address book is only beside the dial: an address picked there
+  from behind him lights its next symbol in blue through his eyes as well.
 - **Over its dial** (`DIAL`, `overDial`): seen about as the 2D panel has it, no key smaller, but from a little to its side, so that the gate is beyond it
   and four of its chevrons are seen to light. The character dissolves if he stands before it (glTrial.ts `there`). The view gives the browser its
-  mouse back, so that the address book (the game's own, its canon worlds alone) is used as ever, and takes it again after. F, Esc, the corner's Back or
-  walking leaves it; come to it running, one stays until the keys have been let go.
+  mouse back, so that the address book (the game's own, its canon worlds alone) is used as ever, and takes it again after. F, Esc, the corner's Back,
+  walking or another view (V) leaves it; come to it running, one stays until the keys have been let go.
 - **Held** (`dhdHand.ts` `follow`, `STICKS`): the mouse is drawn by us (`cursor.ts`: the view keeps the real one, or the browser would say so each
   time), from the view's middle. The view turns 28 % of the way to what it is on, softly, in half a second, and the mouse stays stuck to that meanwhile,
   so that a key never slides from under it. Let go, the view stays turned so through his eyes; behind him it comes back on him.
@@ -131,7 +135,7 @@ word: the gate still sends one back out.
 - **A controller**: X for F; the right stick moves the mouse, A presses.
 - **The dialling** (`useDialling.ts`, `gates.ts`, `../dialler.ts` `press`, `red`, `among`): the game's own rules, run on the page, among the canon worlds
   of the server's list of planets; their state goes in the game's store, so that the address book and what is lit are the game's code. A gate that is
-  gone doesn't answer; what came of an address is said in a line.
+  gone doesn't answer; what came of an address is said in a line, at the top of the view while the DHD is used, clear of its symbols.
 - Tests: `web/test/cameraDhd.test.ts`, `dialler.test.ts`. Tried in Edge without a window, in both views, from 600 × 900 to 2560 × 1080, with a
   controller made up by the page: not with a real one. The 2D game's character tried with F too, on a built copy.
 

@@ -24,10 +24,10 @@ const middleOf = (k: (typeof KEYS)[number]) => {
 const DOME_TOP = toWorld(PLACE, [0, DOME.base + DOME.rise, 0]);
 
 describe('its key', () => {
-  /** What it comes to: each beat, whether it is down; `near`, how near one is. */
-  const press = (beats: readonly boolean[], near: Near | ((beat: number) => Near) = 'reach', from: Use = UNUSED) => {
+  /** What it comes to: each beat, whether it is down; `near`, how near one is; `eyes`, through his eyes. */
+  const press = (beats: readonly boolean[], near: Near | ((beat: number) => Near) = 'reach', from: Use = UNUSED, eyes = false) => {
     let u = from;
-    beats.forEach((down, i) => (u = used(u, i * 20, { pressed: down && !beats[i - 1], down }, typeof near === 'function' ? near(i) : near)));
+    beats.forEach((down, i) => (u = used(u, i * 20, { pressed: down && !beats[i - 1], down }, typeof near === 'function' ? near(i) : near, eyes)));
     return u;
   };
   const held = (ms: number) => Array.from({ length: Math.ceil(ms / 20) + 1 }, () => true);
@@ -40,15 +40,28 @@ describe('its key', () => {
     expect(press([true, true, false], 'beside')).toEqual(UNUSED);
     expect(press([true, true, false], null)).toEqual(UNUSED);
     // Pressed and let go between two beats: a tap too.
-    expect(used(UNUSED, 5, { pressed: true, down: false }, 'reach').using).toBe('dial');
+    expect(used(UNUSED, 5, { pressed: true, down: false }, 'reach', false).using).toBe('dial');
+  });
+  it("tapped through his eyes presses what one looks at, once, and the camera never goes over the dial (the owner's request)", () => {
+    for (const near of ['reach', 'beside'] as const) {
+      expect(press([true, true, false], near, UNUSED, true)).toMatchObject({ using: 'no', taps: true });
+      expect(press([true, true, false, false], near, UNUSED, true)).toEqual(UNUSED);
+    }
+    expect(press([true, true, false], null, UNUSED, true)).toEqual(UNUSED);
+    expect(press([true, true], 'reach', UNUSED, true).taps).toBe(false);
+    expect(used(UNUSED, 5, { pressed: true, down: false }, 'reach', true).taps).toBe(true);
+    // Running past it, within reach as its key goes down.
+    expect(press([true, true, false], (beat) => (beat === 0 ? 'reach' : null), UNUSED, true)).toMatchObject({ there: true, taps: true });
+    expect(press([true, true, false]).taps).toBe(false);
   });
   it('held brings the mouse, anywhere, until it is let go; the camera stays where it is', () => {
-    for (const near of ['reach', null] as const) {
-      expect(press(held(HOLD - 20), near).using).toBe('no');
-      expect(press(held(HOLD), near).using).toBe('held');
-      expect(press([...held(HOLD), true, true], near).using).toBe('held');
-      expect(press([...held(HOLD), false], near)).toEqual(UNUSED);
-    }
+    for (const near of ['reach', null] as const)
+      for (const eyes of [true, false]) {
+        expect(press(held(HOLD - 20), near, UNUSED, eyes).using).toBe('no');
+        expect(press(held(HOLD), near, UNUSED, eyes).using).toBe('held');
+        expect(press([...held(HOLD), true, true], near, UNUSED, eyes).using).toBe('held');
+        expect(press([...held(HOLD), false], near, UNUSED, eyes)).toEqual(UNUSED);
+      }
   });
   it('tapped within reach by someone running past still counts, and one stays over the dial till one is away from it', () => {
     expect(press([true, true, false], (beat) => (beat === 0 ? 'reach' : 'beside')).using).toBe('dial');
@@ -191,12 +204,13 @@ describe("the player's hand on it", () => {
     const focal = eyes ? 864 : 1427;
     let [now, was] = [0, false];
     const pressed: Part[] = [];
+    const said: string[] = [];
     let seen = h.see(own, focal, { w: 1600, h: 900 }, 1 / 60, false, eyes);
     const beat = (down: boolean, more: Partial<DhdBeat> = {}, times = 1) => {
       let way = STILL;
       for (let i = 0; i < times; i++) {
         now += 1000 / 60;
-        way = h.step({ now, dt: 1 / 60, key: { pressed: down && !was, down }, near: true, beside: true, held: false, away: false, way: STILL, ask: { turn: 0, way: 0, drag: { x: 0, y: 0 }, view: 'middle', map: false, free: false }, keys: KEYS.map(() => 'idle'), press: (p) => void pressed.push(p), say: () => undefined, ...more });
+        way = h.step({ now, dt: 1 / 60, key: { pressed: down && !was, down }, near: true, beside: true, eyes, held: false, away: false, way: STILL, ask: ASKS, keys: KEYS.map(() => 'idle'), press: (p) => void pressed.push(p), say: (text) => void said.push(text), ...more });
         was = down;
         seen = h.see(own, focal, { w: 1600, h: 900 }, 1 / 60, false, eyes);
         if (seen.stays) own = { ...own, yaw: own.yaw + seen.stays[0], pitch: own.pitch + seen.stays[1] };
@@ -205,9 +219,16 @@ describe("the player's hand on it", () => {
     };
     /** Where the drawn mouse is, px. */
     const at = () => drawn.style.transform.match(/[\d.]+/g)!.map(Number) as [number, number];
-    return { h, beat, at, page, view, drawn, classes, dials, pressed, fire: (k: string, e: object) => on.get(k)!(e), eye: () => seen.eye, own: () => own, focal };
+    /** The view turned so that a place of the DHD's is in its middle. */
+    const lookAt = ([x, y, z]: readonly [number, number, number]) => {
+      const [dx, dy, dz] = [x - own.x, y - own.y, z - own.z];
+      own = { ...own, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(-dy, Math.hypot(dx, dz)) };
+      seen = h.see(own, focal, { w: 1600, h: 900 }, 1 / 60, false, eyes);
+    };
+    return { h, beat, at, page, view, drawn, classes, dials, pressed, said, lookAt, fire: (k: string, e: object) => on.get(k)!(e), eye: () => seen.eye, own: () => own, focal };
   }
   const WALKS = { ...STILL, z: -1 };
+  const ASKS: DhdBeat['ask'] = { turn: 0, way: 0, drag: { x: 0, y: 0 }, view: 'middle', map: false, free: false };
 
   it('gives the mouse back over the dial and takes it again after, if the view held it', () => {
     const t = hand(false);
@@ -237,6 +258,88 @@ describe("the player's hand on it", () => {
     expect(t.beat(false, { way: WALKS })).toEqual(WALKS);
     expect(t.h.points).toBe(false);
   });
+  it('lets one leave it by asking to see otherwise', () => {
+    const t = hand(false);
+    t.beat(true);
+    t.beat(false, {}, 3);
+    expect(t.h.points).toBe(true);
+    t.beat(false, { ask: { ...ASKS, view: 'far' } });
+    expect([t.h.points, t.dials]).toEqual([false, [true, false]]);
+  });
+  it('through his eyes, presses the key in the middle of the view at a tap, the camera where it is, the mouse still turning the view', () => {
+    const t = hand(true);
+    t.page.pointerLockElement = t.view;
+    for (const i of [3, 30]) {
+      t.lookAt(middleOf(KEYS[i]!));
+      t.beat(false, {}, 40);
+      // Marked: a dot, a ring round it, the symbol's name once it has rested there.
+      expect([t.drawn.hidden, t.drawn.style.transform, t.classes.has('aim'), t.classes.has('own'), t.classes.has('hand'), t.drawn.lastElementChild.textContent]).toEqual([false, '', true, false, true, KEYS[i]!.glyph.label]);
+      t.beat(true, {}, 5);
+      expect(t.pressed).toEqual([]);
+      // Walking on as he presses it.
+      expect(t.beat(false, { way: WALKS })).toEqual(WALKS);
+      expect([t.pressed.splice(0), t.h.down, t.h.points, t.dials, t.page.pointerLockElement === t.view]).toEqual([[i], i, false, [], true]);
+      expect(t.eye()).toEqual(t.own());
+      // Seen down a moment, pressed once.
+      t.beat(false, {}, 12);
+      expect([t.pressed, t.h.down]).toEqual([[], null]);
+    }
+    // The dome, its red button, as well.
+    t.lookAt(DOME_TOP);
+    t.beat(true, {}, 3);
+    t.beat(false);
+    expect(t.pressed).toEqual(['dome']);
+  });
+  it('presses what one looked at as its key went down, though one looks on before it is let go; what one comes to, if there was nothing', () => {
+    const t = hand(true);
+    t.lookAt(middleOf(KEYS[5]!));
+    t.beat(true);
+    t.lookAt(middleOf(KEYS[6]!));
+    t.beat(true, {}, 4);
+    t.beat(false);
+    expect(t.pressed.splice(0)).toEqual([5]);
+    t.lookAt([0, 2, 0]);
+    t.beat(false, {}, 2);
+    expect([t.classes.has('aim'), t.classes.has('hand')]).toEqual([true, false]);
+    t.beat(true, {}, 2);
+    t.lookAt(middleOf(KEYS[7]!));
+    t.beat(false);
+    expect(t.pressed.splice(0)).toEqual([7]);
+    // Nothing there at all: nothing.
+    t.lookAt([0, 2, 0]);
+    t.beat(true, {}, 3);
+    t.beat(false);
+    expect([t.pressed, t.said]).toEqual([[], []]);
+  });
+  it('marks the middle of the view through his eyes alone, in reach; out of it a tap presses nothing, and says so', () => {
+    const t = hand(true);
+    t.lookAt(middleOf(KEYS[5]!));
+    t.beat(false, { near: false });
+    expect(t.drawn.hidden).toBe(true);
+    t.beat(true, { near: false }, 3);
+    t.beat(false, { near: false });
+    expect([t.pressed, t.said, t.h.down]).toEqual([[], ['Too far to reach its symbols.'], null]);
+    // The menu over the view: no mark, and a press begun before it comes to nothing.
+    t.beat(true, {}, 2);
+    expect(t.drawn.hidden).toBe(false);
+    t.beat(false, { held: true }, 2);
+    expect(t.drawn.hidden).toBe(true);
+    t.beat(false, {}, 3);
+    expect([t.pressed, t.drawn.hidden]).toEqual([[], false]);
+    // Its key held: the mouse in its place, from the same middle; nothing pressed as it is let go.
+    t.page.pointerLockElement = t.view;
+    t.beat(true, {}, 20);
+    expect([t.classes.has('aim'), t.classes.has('own'), t.at().map(Math.round)]).toEqual([false, true, [800, 450]]);
+    t.beat(false);
+    expect([t.classes.has('aim'), t.classes.has('own'), t.drawn.style.transform, t.pressed]).toEqual([true, false, '', []]);
+    // From behind him: the camera over the dial, as ever, and no mark.
+    const b = hand(false);
+    b.beat(false, {}, 3);
+    expect(b.drawn.hidden).toBe(true);
+    b.beat(true, {}, 3);
+    b.beat(false);
+    expect([b.dials, b.pressed]).toEqual([[true], []]);
+  });
   it('presses the key the drawn mouse is on, its key held; one goes on walking meanwhile', () => {
     const t = hand(true);
     t.page.pointerLockElement = t.view;
@@ -259,8 +362,8 @@ describe("the player's hand on it", () => {
     // Out of reach, nothing is pressed.
     t.fire('pointerdown', { button: 0 });
     t.beat(true, { near: false });
-    expect(t.pressed).toEqual([i]);
-    t.beat(false);
+    expect([t.pressed, t.said]).toEqual([[i], ['Too far to reach its symbols.']]);
+    t.beat(false, { near: false });
     expect([t.h.points, t.drawn.hidden]).toEqual([false, true]);
   });
   it('has the view follow the mouse a little and softly, the mouse stuck to what it is on', () => {

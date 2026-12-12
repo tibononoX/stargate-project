@@ -1,6 +1,7 @@
 // The mouse of Play in 3D while the DHD is used (dhdUse.ts): the browser's own where the view doesn't hold it, else one drawn over the view, moved as the
 // mouse is (held by the view, the browser shows none, and says so each time it takes it: it is kept, not given back and taken again). Also moved by a
 // controller's stick, or the arrows. Where it is, whether it is pressed; over what it is, told by whoever asks (`over`): a hand, and its name beside it.
+// Without it, through his eyes, a dot in the middle of the view (`aim`): what its key would press there; a ring round it for the hand.
 /** How long it rests on something before that is named, ms. */
 const NAMED = 350;
 
@@ -10,6 +11,7 @@ export class Cursor {
   /** Its button is down. */
   down = false;
   private shows = false;
+  private aims = false;
   /** Drawn by us: the view holds the mouse, or a stick moves it. */
   private own = false;
   private presses: { x: number; y: number }[] = [];
@@ -36,6 +38,13 @@ export class Cursor {
     if (this.own) this.at = { x: this.view.clientWidth / 2, y: this.view.clientHeight / 2 };
     else if (this.held) this.at = null;
     if (!shows) this.over(false, '', 0);
+    this.place();
+  }
+  /** The middle of the view marked, or no longer; not while the mouse is there. */
+  aim(aims: boolean) {
+    if (aims === this.aims) return;
+    this.aims = aims;
+    if (!aims && !this.shows) this.over(false, '', 0);
     this.place();
   }
   /** Drawn by us, not the browser's own. */
@@ -80,9 +89,12 @@ export class Cursor {
     this.place();
   }
   private place() {
-    this.drawn.hidden = !this.shows || !this.at;
+    const aims = this.aims && !this.shows;
+    this.drawn.hidden = !aims && (!this.shows || !this.at);
     this.drawn.classList.toggle('own', this.own);
-    if (this.at) this.drawn.style.transform = `translate(${this.at.x}px, ${this.at.y}px)`;
+    this.drawn.classList.toggle('aim', aims);
+    // (The middle: the page's styles keep it there.)
+    this.drawn.style.transform = aims || !this.at ? '' : `translate(${this.at.x}px, ${this.at.y}px)`;
   }
   private move = (e: PointerEvent) => {
     if (this.held) {
