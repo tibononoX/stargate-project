@@ -3,7 +3,7 @@
 // of the last few hundred frames. Nothing timed where the card has no timer (Firefox gives none). And how long its programs took to be ready.
 const KEPT = 240;
 
-const KINDS = ['all', 'land', 'trees'] as const;
+const KINDS = ['all', 'land', 'trees', 'things'] as const;
 type Kind = (typeof KINDS)[number];
 
 export class CardTimer {
@@ -11,8 +11,8 @@ export class CardTimer {
   private frame = 0;
   private open: { q: WebGLQuery; kind: Kind; frame: number } | null = null;
   private readonly pending: { q: WebGLQuery; kind: Kind; frame: number }[] = [];
-  /** A frame's time, ms, by kind: the land's, the trees' summed over their draws. */
-  private readonly sums: Record<Kind, Map<number, number>> = { all: new Map(), land: new Map(), trees: new Map() };
+  /** A frame's time, ms, by kind: the land's, the trees', what lies among them (glThings.ts), summed over their draws. */
+  private readonly sums: Record<Kind, Map<number, number>> = { all: new Map(), land: new Map(), trees: new Map(), things: new Map() };
   /** When it was made, and how long after its programs were all ready (ms); null till then. */
   private readonly born = performance.now();
   readyIn: number | null = null;
@@ -72,6 +72,6 @@ export class CardTimer {
       const v = [...m.values()].sort((a, b) => a - b);
       return v.length ? v[Math.floor(v.length / 2)]! : NaN;
     };
-    return { all: median(this.sums.all), land: median(this.sums.land), trees: median(this.sums.trees), frames: this.sums.all.size };
+    return { all: median(this.sums.all), land: median(this.sums.land), trees: median(this.sums.trees), things: median(this.sums.things), frames: this.sums.all.size };
   }
 }

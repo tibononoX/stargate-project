@@ -41,9 +41,9 @@ describe('the land coloured once a pixel', () => {
 
   it("fills in B every input the far land's shader reads (glTrial.ts fs), from G's layers or as its vertex shader works it out", () => {
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-    // (Its declarations in JavaScript strings too: their line ends written out. Not those the other kinds alone read: v_ground the grass's.)
+    // (Its declarations in JavaScript strings too: their line ends written out. Not those the other kinds alone read: v_ground the grass's, v_snow and v_shown the rocks' and plants'.)
     const far = trial.slice(trial.indexOf('const fs = (kind: number'), trial.indexOf('const BARE =')).replace(/\\n/g, '\n');
-    const inputs = [...far.matchAll(/\bin (?:vec[234]|float|ivec4) (v_\w+);/g)].map((m) => m[1]!).filter((v) => !['v_paint', 'v_look', 'v_thin', 'v_air', 'v_shine', 'v_blue', 'v_orange', 'v_choice', 'v_ground'].includes(v));
+    const inputs = [...far.matchAll(/\bin (?:vec[234]|float|ivec4) (v_\w+);/g)].map((m) => m[1]!).filter((v) => !['v_paint', 'v_look', 'v_thin', 'v_air', 'v_shine', 'v_blue', 'v_orange', 'v_choice', 'v_ground', 'v_snow', 'v_shown'].includes(v));
     expect(inputs.length).toBeGreaterThan(12);
     // (Its slopes worked out in G, from its patch's: v_slots a constant, v_abk and v_along read nowhere else; the grid not drawn by B.)
     for (const v of inputs.filter((v) => !['v_slots', 'v_abk', 'v_along'].includes(v))) {

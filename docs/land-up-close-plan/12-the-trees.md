@@ -23,10 +23,10 @@ processor: a change to one is a change to the other.
 - **Measured** (trees a wooded hectare): woods 163 to 182, taiga 216, jungle 150, 55 to 82 % of the ground under crowns; none nearer than half their crowns'
   reach, from tile to tile and block to block. Only across an edge of the cube are two not kept apart.
 
-`glWoods.ts` has the card work out a block at a time (256 by 256 cells, 1.4 km): what grows in each cell, then which stay; the result read back two beats later
+`glWoods.ts` (over `glLattice.ts` since part 13) has the card work out a block at a time (256 by 256 cells, 1.4 km): what grows in each cell, then which stay; the result read back two beats later
 without waiting. Three numbers a tree: its place; its foot, size, kind and whose leaves it has; how its ground lies and how thick its wood is. Keyed by the
 planet: when the chart moves, twelve numbers a block change. The same list is the trees drawn at any distance, their shadows, the trunks one bumps into, and
-what rocks and flowers keep clear of (a piece of what lies on the ground waits for its trees).
+what rocks and bushes keep clear of (part 13).
 
 Checked in the page (`compareTrees`): of 21,839 of the card's trees in a block, the processor has all and one more; feet a tenth of a millimetre apart on
 the whole, 2 at worst (2 and 12 before: a tile's land is read in small steps from its middle, as a piece's is, by the same function, glTerrain.ts `landFrom`:

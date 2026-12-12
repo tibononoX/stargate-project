@@ -68,9 +68,10 @@ export function drawOf(h: number, k: number): number {
   v = Math.imul(v ^ (v >>> 13), 0xc2b2ae35);
   return (v ^ (v >>> 16)) >>> 0;
 }
+
 /** Its draws: 0 its place (a byte each way), its size, its shape; 1 its order; 2 its chances to stand, by its woods' pattern and by its cover; 3 its kind (two
  * bytes), and by the equator which half's seasons it keeps. */
-const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 256, (((h0 >>> 8) & 255) + 0.5) / 256];
+export const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 256, (((h0 >>> 8) & 255) + 0.5) / 256];
 const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
 const shapeOf = (h0: number) => Math.floor(((h0 >>> 24) * VARIANTS) / 256);
 /** A cell's chance to grow a tree by how thick its wood is: two to one where it thins out, at its edges, all of them within. */
@@ -111,8 +112,9 @@ export function metricOf(i: number, j: number, radius: number): [E: number, F: n
  * how far along its middle is (`alongOf`); its metric. A place `e` cells from its middle is, on the cube, `stepIn` off it: small numbers alone.
  */
 export type TileFrame = { middle: V3; a: V3; b: V3; at: [number, number]; metric: [number, number, number] };
-export function tileFrame(face: number, ti: number, tj: number): TileFrame {
-  const [i, j] = [(ti + 0.5) * TILE, (tj + 0.5) * TILE];
+/** (`fine`: the same of cells so many times narrower, thingPlaces.ts's small things'; its metric and its places in the trees' cells all the same.) */
+export function tileFrame(face: number, ti: number, tj: number, fine = 1): TileFrame {
+  const [i, j] = [((ti + 0.5) * TILE) / fine, ((tj + 0.5) * TILE) / fine];
   const at: [number, number] = [alongOf(i), alongOf(j)];
   const on = (a: number, b: number) => facePoint(face, (a + 1) / 2, (b + 1) / 2);
   const [zero, one, two] = [on(0, 0), on(1, 0), on(0, 1)];
@@ -137,7 +139,7 @@ export const RAW = 4;
 export const SIZE_STEP = 0.005;
 /** A climb (metres a metre) in a byte: so many steps of 1 / 64, level at 128. */
 export const CLIMB = { steps: 64, level: 128 } as const;
-const climbOf = (v: number) => Math.min(255, Math.max(0, Math.round(v * CLIMB.steps) + CLIMB.level));
+export const climbOf = (v: number) => Math.min(255, Math.max(0, Math.round(v * CLIMB.steps) + CLIMB.level));
 const asFloat = new Float32Array(1);
 const asBits = new Uint32Array(asFloat.buffer);
 
@@ -182,7 +184,7 @@ export function treesIn(face: number, ti: number, tj: number, raw: Uint32Array =
 }
 /** The tree that would grow in a cell, all that is near it aside: where (i, j, with its place in its cell), how far its crown reaches, m, its numbers. */
 type Grown = { i: number; j: number; order: number; reach: number; raw: Uint32Array };
-function grownIn(face: number, i: number, j: number, order: number): Grown | null {
+export function grownIn(face: number, i: number, j: number, order: number): Grown | null {
   const h = cellHash(face, i, j);
   const [h0, h2, h3] = [drawOf(h, 0), drawOf(h, 2), drawOf(h, 3)];
   const [u, v] = placeIn(h0);
@@ -231,7 +233,17 @@ export function patchCorner(p: number): [number, number] {
   return [(t % n) * TILE + (q % m) * PATCH, Math.floor(t / n) * TILE + Math.floor(q / m) * PATCH];
 }
 /** A block's trees from what its maker wrote (`raw`); `stands`: none where this says no (the gate's clearing), from a tree's numbers there. */
-export function gathered(raw: Uint32Array, stands: ((at: number, tree: number, size: number) => boolean) | null = null): Trees {
+export const gathered = (raw: Uint32Array, stands: ((at: number, tree: number, size: number) => boolean) | null = null): Trees =>
+  gatheredBy(raw, WORDS, stands && ((k) => stands(raw[k]!, (raw[k + 2]! >>> 8) & 15, (raw[k + 2]! & 255) * SIZE_STEP)), (words, i, k, foot) => {
+    words[i] = raw[k]!;
+    words[i + 1] = (foot | ((raw[k + 2]! & 255) << 16) | ((raw[k + 2]! >>> 8) << 24)) >>> 0;
+    words[i + 2] = raw[k + 3]! >>> 8;
+  });
+/**
+ * What a block's maker wrote, gathered in its order (`Trees`): `many` numbers each, written by `pack` (into its numbers from `i`, from what was written at `k`; its
+ * foot between the block's lowest and highest, 16 bits); those `stands` says no to left out.
+ */
+export function gatheredBy(raw: Uint32Array, many: number, stands: ((k: number) => boolean) | null, pack: (words: Uint32Array, i: number, k: number, foot: number) => void): Trees {
   const floats = new Float32Array(raw.buffer, raw.byteOffset, raw.length);
   const ends = new Uint32Array(PATCHES + 1);
   const tiles = new Float32Array(TILES * 2);
@@ -243,7 +255,7 @@ export function gathered(raw: Uint32Array, stands: ((at: number, tree: number, s
     for (let j = cj; j < cj + PATCH; j++)
       for (let k = (j * BLOCK + ci) * RAW, to = k + PATCH * RAW; k < to; k += RAW) {
         if (!raw[k + 3]) continue;
-        if (stands && !stands(raw[k]!, (raw[k + 2]! >>> 8) & 15, (raw[k + 2]! & 255) * SIZE_STEP)) continue;
+        if (stands && !stands(k)) continue;
         const y = floats[k + 1]!;
         if (y < tiles[2 * t]!) tiles[2 * t] = y;
         if (y > tiles[2 * t + 1]!) tiles[2 * t + 1] = y;
@@ -254,22 +266,20 @@ export function gathered(raw: Uint32Array, stands: ((at: number, tree: number, s
   for (let t = 0; t < TILES; t++) [low, high] = [Math.min(low, tiles[2 * t]!), Math.max(high, tiles[2 * t + 1]!)];
   if (!n) [low, high] = [0, 0];
   const range = Math.max(0.01, high - low);
-  const words = new Uint32Array(WORDS * n);
+  const words = new Uint32Array(many * n);
   for (let i = 0; i < n; i++) {
     const k = scratch[i]!;
-    words[WORDS * i] = raw[k]!;
-    words[WORDS * i + 2] = raw[k + 3]! >>> 8;
-    words[WORDS * i + 1] = (Math.round(((floats[k + 1]! - low) / range) * 65535) | ((raw[k + 2]! & 255) << 16) | ((raw[k + 2]! >>> 8) << 24)) >>> 0;
+    pack(words, many * i, k, Math.round(((floats[k + 1]! - low) / range) * 65535));
   }
   return { words, ends, low, range, tiles };
 }
 
 /**
  * Where a block lies on the chart as it is now: x and z as squares of how far across it a place is (s, t from -1 to 1): 1, s, t, s², st, t². The planet bends so
- * little over it that this is exact to a tenth of a millimetre: a block's trees are kept once, whatever the chart does.
+ * little over it that this is exact to a tenth of a millimetre: a block's trees are kept once, whatever the chart does. (`fine`: as tileFrame's.)
  */
-export function chartFit(face: number, bi: number, bj: number, out: Float32Array = new Float32Array(12)): Float32Array {
-  const at = (s: number, t: number) => points.chart(points.fromMap(wayOfCell(face, (bi + (s + 1) / 2) * BLOCK, (bj + (t + 1) / 2) * BLOCK)));
+export function chartFit(face: number, bi: number, bj: number, out: Float32Array = new Float32Array(12), fine = 1): Float32Array {
+  const at = (s: number, t: number) => points.chart(points.fromMap(wayOfCell(face, ((bi + (s + 1) / 2) * BLOCK) / fine, ((bj + (t + 1) / 2) * BLOCK) / fine)));
   const [c, w, e, n, s] = [at(0, 0), at(-1, 0), at(1, 0), at(0, -1), at(0, 1)];
   const [a, b, d, f] = [at(-1, -1), at(1, -1), at(-1, 1), at(1, 1)];
   for (const [k, of] of (['x', 'z'] as const).entries()) {

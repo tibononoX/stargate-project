@@ -84,6 +84,27 @@ export function landFrom(gl: WebGL2RenderingContext, u: Made['u'], on: V3, way: 
   gl.uniform1f(u.u_high!, Math.round(mapHere(middle)[0]!));
 }
 
+/** With no planet terrain (?terrain=old), the units its heights are looked up on (`Terrain.stand`), and textures of its kinds with nothing in them, each context's. */
+const NO_LAND_UNITS = [28, 29] as const;
+const nothing = new WeakMap<WebGL2RenderingContext, [WebGLTexture, WebGLTexture]>();
+/** The land as it is drawn (drawnLand.ts) given to a program in use, for what stands on it far off: `land`'s, or none's. */
+export function drawnGround(gl: WebGL2RenderingContext, u: Made['u'], land: Terrain | null) {
+  if (land) return void land.stand(u);
+  let made = nothing.get(gl);
+  if (!made) nothing.set(gl, (made = [gl.createTexture()!, gl.createTexture()!]));
+  for (const [k, tex, target] of [[0, made[0], gl.TEXTURE_2D_ARRAY], [1, made[1], gl.TEXTURE_2D]] as const) {
+    gl.activeTexture(gl.TEXTURE0 + NO_LAND_UNITS[k]);
+    gl.bindTexture(target, tex);
+    if (k) gl.texImage2D(target, 0, gl.RGBA32UI, 1, 1, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(4));
+    else gl.texImage3D(target, 0, gl.R32UI, 1, 1, 1, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, new Uint32Array(1));
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(u.u_pieces!, NO_LAND_UNITS[0]);
+  gl.uniform1i(u.u_atlas!, NO_LAND_UNITS[1]);
+}
+
 export class Terrain {
   private readonly gl: WebGL2RenderingContext;
   private readonly maker: Made;

@@ -37,16 +37,17 @@ import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
-import { PIECE, THING, groundOfPiece, here, pieceAt, pieceIn, points, type Piece, type Standing } from './land.ts';
+import { PIECE, groundOfPiece, here, pieceAt, points } from './land.ts';
 import { LAG as SEASON_LAG } from '@stargate/shared';
-import { cubeKey, cubesRound, middleOf } from './cells.ts';
 import { shadedBy, type LandLight } from './light.ts';
 import { GROUND_GLSL, GROUND_PX, GroundPaint } from './groundPaint.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
 import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, FULL_VS, G_INPUTS_GLSL, ONCE_UNITS, OnceBuffers, SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL, onceWay, type OnceWay } from './glLandOnce.ts';
-import { KINDS, TALL, farMesh, thingMesh, type Kind } from './things.ts';
+import { Things } from './glThings.ts';
+import { SPECK_PIXEL_GLSL, SPECK_READ_GLSL, speckVs, thingVs } from './thingsGlsl.ts';
+import { SHOWN_GLSL } from '../trees/glTrees.ts';
 import { Forest } from './forest.ts';
 import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
@@ -108,11 +109,13 @@ const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
 uniform mat4 u_see;`;
-/** What is drawn, each by a program of its own: the ground, things on it, whoever walks, the gate and the DHD, the far land, the grass, the far grass's cards. */
-const KIND = { ground: 0, thing: 1, person: 2, stone: 3, far: 4, grass: 6, card: 7 } as const;
+/** What is drawn, each by a program of its own: the ground, things on it, whoever walks, the gate and the DHD, the far land, the grass, the far grass's cards, things from afar. */
+const KIND = { ground: 0, thing: 1, person: 2, stone: 3, far: 4, grass: 6, card: 7, speck: 8 } as const;
 type Drawn = keyof typeof KIND;
 /** Grass, as blades or as cards of them: lit the same. */
 const isGrass = (kind: number) => kind === KIND.grass || kind === KIND.card;
+/** Things, as their models or their pictures (thingsGlsl.ts): lit the same. */
+const isThing = (kind: number) => kind === KIND.thing || kind === KIND.speck;
 /**
  * How much of the ground at one's feet its strewn shapes cover (`nearGround`'s three sizes, one over another, three in four drawn): its grass under
  * them is reckoned by it, so that the grass and its blades together are the far land's meadow on the whole (docs/land-up-close-plan/10 R1; the
@@ -125,52 +128,23 @@ export const GRASS_UNDER = 1 / (1 - STREWN_COVER + (STREWN_COVER * BLADE_MEAN) /
 export const GRASS_BLADE = GRASS_UNDER / 0.86;
 /** How steeply what is finer than the land's big forms lights it, over their bands: the bands' own steepness on the whole (R2). */
 export const SOFT = 1.1;
-/** `depth`: for the shadows, only where it is. */
-const vs = (kind: number, depth = false) => `${HEAD}
-const int u_kind = ${kind};
+/** The ground and the gate (`depth`: for the shadows, only where it is); things are thingsGlsl.ts's. */
+const vs = (depth = false) => `${HEAD}
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_out;
 layout(location = 2) in vec3 a_color;
-// A thing: where, how big; its turn, how light.
-layout(location = 3) in vec4 a_place;
-layout(location = 4) in vec2 a_how;
-uniform vec3 u_tints[6];
-// Small things are gone this far off, m (0: never).
-uniform float u_small;
-// Where the eye is, and whom it follows.
+// Where the eye is.
 uniform vec3 u_eyeAt;
-uniform vec3 u_whoAt;
-// How tall things are: seen from higher and higher they go into the land.
-uniform float u_tall;
 out vec3 v_at;
 out vec3 v_out;
 out vec3 v_color;
-out float v_thin;
 ${depth ? '' : TURF_GLSL + ROUND_GLSL + CORNER_GLSL}
-${depth || kind !== KIND.thing ? '' : GATE_CORNER_GLSL}
 void main() {
-  vec3 at = a_at;
-  vec3 n = a_out;
-  vec3 c = a_color;
-  v_thin = 0.0;
-  if (u_kind == 1) {
-    vec2 t = vec2(cos(a_how.x), sin(a_how.x));
-    float big = u_small > 0.0 ? 1.0 - smoothstep(u_small * 0.75, u_small, length(a_place.xyz - u_eyeAt)) : 1.0;
-    at = vec3(at.x * t.x - at.z * t.y, at.y, at.x * t.y + at.z * t.x) * a_place.w * big${depth ? '' : ' * u_tall'} + a_place.xyz;
-    n = vec3(n.x * t.x - n.z * t.y, n.y, n.x * t.y + n.z * t.x);
-    if (c.x < 0.0) {
-      v_thin = c.x > -2.5 || abs(c.x + 4.0) < 0.5 ? 0.6 : 0.0;
-      c = u_tints[int(-c.x - 0.5)] * c.y * a_how.y;
-    }
-  }
-  v_at = at;
-  v_out = n;
-  v_color = c;
-${depth ? '' : '  round_(at);'}${!depth && kind === KIND.thing ? '  gateOn(at, n, v_blue, v_orange);' : ''}
-  // (The planet's curve.)
-  vec2 away = at.xz - u_eyeAt.xz;
-  vec3 seen = at - vec3(0.0, u_kind == 4 ? dot(away, away) / 12742000.0 : 0.0, 0.0);
-  gl_Position = u_see * vec4(seen, 1.0);
+  v_at = a_at;
+  v_out = a_out;
+  v_color = a_color;
+${depth ? '' : '  round_(a_at);'}
+  gl_Position = u_see * vec4(a_at, 1.0);
 }`;
 /** The far land, round the eye on the planet as it curves (globe.ts): `u_from` from the eye to the mesh's middle, `u_flat` how flat it gets (from high up the sky's shader goes on from it, which has no heights). */
 const farVs = `${HEAD}
@@ -315,9 +289,10 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
  * once a pixel, its inputs from G (`fromG`), its slopes' normal and its footprint G's, nothing near (from 3 km up), no grid.
  */
 const fs = (kind: number, cover = 0, once = false) => `${HEAD}
-${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : kind};
-${once ? '' : 'in vec3 v_at;\nin vec3 v_out;\nin vec3 v_color;'}
-${kind === KIND.card ? `${CARD_PIXEL_GLSL}\nfloat v_thin;` : kind === KIND.grass ? `in float v_thin;\n${FADED_GLSL}` : kind === KIND.thing ? 'in float v_thin;' : 'const float v_thin = 0.0;'}${isGrass(kind) ? '\n// The ground under a blade: what it is lit by, as its ground (turf.ts bladeVs).\nin vec3 v_ground;' : ''}
+${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : isThing(kind) ? KIND.thing : kind};
+${once || kind === KIND.speck ? '' : 'in vec3 v_at;\nin vec3 v_out;\nin vec3 v_color;'}
+${kind === KIND.speck ? SPECK_PIXEL_GLSL : kind === KIND.thing ? `flat in float v_snow;\nflat in vec2 v_shown;\n${SHOWN_GLSL}` : ''}
+${kind === KIND.card ? `${CARD_PIXEL_GLSL}\nfloat v_thin;` : kind === KIND.grass ? `in float v_thin;\n${FADED_GLSL}` : kind === KIND.thing ? 'in float v_thin;' : kind === KIND.speck ? '' : 'const float v_thin = 0.0;'}${isGrass(kind) ? '\n// The ground under a blade: what it is lit by, as its ground (turf.ts bladeVs).\nin vec3 v_ground;' : ''}
 ${kind === KIND.person ? 'in vec4 v_paint;\nin vec2 v_look;' : 'const vec4 v_paint = vec4(0.0);\nconst vec2 v_look = vec2(0.0);'}
 ${kind === KIND.far && once ? `uniform float u_tintLevels;\nuniform float u_gridShown;\nuniform float u_finer;\n// (Its slopes worked out in G: every piece has them.)\nconst ivec4 v_slots = ivec4(0);\nuniform mat3 u_origin;\n${G_INPUTS_GLSL}` : kind === KIND.far ? "in vec3 v_rel;\n// Its piece's depth and how far turned into its parent (terrainGlsl.ts; -1: the old ring mesh), tinted by them or not (the debug view).\nin float v_depth;\nuniform float u_tintLevels;\nuniform float u_gridShown;\n// Whether the relief finer than its pieces lights it pixel by pixel (Graphics, detail.ts relief).\nuniform float u_finer;\n// Its slopes' places and frame (terrainGlsl.ts TERRAIN_VS; the old ring mesh: none), the slopes' atlas.\nflat in ivec4 v_slots;\nin vec3 v_abk;\nflat in vec3 v_along;\n" + SLOPES_AT_GLSL + "\n// Where its own relief is read, from the eye's point (relief.ts: u_cell and u_in the eye's; the old ring mesh: the point itself, none set).\nin vec3 v_q;\nin vec3 v_way;\n// The chart's axes at its origin (globe.ts origin).\nuniform mat3 u_origin;" : 'in vec4 v_air;\nin vec4 v_shine;'}
 ${once ? '// (Nothing near from 3 km up: no sun map read, glsl.ts OPEN_GLSL.)\nuniform float u_shaded;\nconst float mapped_ = 0.0;\nfloat openAt(vec3 at, vec3 n) { return 1.0; }' : OPEN_GLSL}
@@ -463,7 +438,7 @@ vec2 linesAt(vec3 q, float high, vec3 n) {
   float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE), tone(steepOver(n.y, high), 0.01));
   return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE));
 }
-${kind === KIND.far ? `// Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).${LIT_BY_GLSL}${SHADE_GLSL}${CANOPY_GLSL}` : ''}
+${kind === KIND.far ? `// Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).${LIT_BY_GLSL}${SHADE_GLSL}${CANOPY_GLSL}` : isThing(kind) ? LIT_BY_GLSL : ''}
 // The colours the far land and the ground at one's feet share (docs/land-up-close-plan/10 R1): its trees' tops' lumps (and its soil's patches), its
 // meadow's grass, its rock in bands by height (its bare rock's, its cover's too).
 // (Worked out once a pixel, before either is drawn and out of their branches (basesAt): their derivatives taken where every pixel takes them, each
@@ -607,9 +582,9 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
 }
 ${once ? FROM_G_GLSL : ''}
 void main() {
-${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
+${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}${kind === KIND.speck ? `${SPECK_READ_GLSL}\n` : kind === KIND.thing ? '  if (!shownBy(v_shown)) discard;\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
   vec3 c = v_color${kind === KIND.card ? ` * mix(${CARD_TONE.toFixed(2)}, ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : ''};
-  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
+${isThing(kind) ? '  // (The season\'s snow on it, as on the ground round it.)\n  c = mix(c, u_snow, v_snow * smoothstep(0.2, 0.65, n.y));\n' : ''}  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
@@ -618,7 +593,7 @@ ${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(c
   float facing = dot(n, u_sunTo);
   // Level ground has the light as it is; what is turned to a low sun more of it.
   float level = max(u_sunTo.y, 0.3);
-  float lit = v_kind == 0 || v_kind == 6 ? min(1.7, max(0.0, facing) / level) : v_kind == 4 ? (0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * tone(facing - 0.18, 0.015) + 0.3 * tone(facing - 0.5, 0.015)) * min(1.5, 0.75 / max(level, 0.45)) : (0.55 * tone(facing - 0.02, 0.012) + 0.45 * tone(facing - 0.42, 0.012)) * min(1.6, 0.85 / max(level, 0.4));
+  float lit = v_kind == 0 || v_kind == 6 ? min(1.7, max(0.0, facing) / level) : v_kind == 4 ? (0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * tone(facing - 0.18, 0.015) + 0.3 * tone(facing - 0.5, 0.015)) * min(1.5, 0.75 / max(level, 0.45)) : ${kind === KIND.speck ? '(0.55 * smoothstep(-v_ball.y, v_ball.y, facing - 0.02) + 0.45 * smoothstep(-v_ball.y, v_ball.y, facing - 0.42))' : '(0.55 * tone(facing - 0.02, 0.012) + 0.45 * tone(facing - 0.42, 0.012))'} * min(1.6, 0.85 / max(level, 0.4));
 ${kind === KIND.far ? `  // (One light at every distance, docs/land-up-close-plan/10-one-ground-at-every-distance.md R2: its big forms (mesh, terrain.ts BIG_FORMS) in the far
   // land's bands, what is finer (its slopes near, the relief a pixel sees far) softly over them, as steep as the bands are on the whole: nothing
   // switches as one nears it. Before, the ground within some 300 m had a light of its own, plain, crossfaded into the bands. Its shadows the
@@ -647,10 +622,12 @@ ${isGrass(kind) ? `  // (Lit as the ground it stands on, docs/land-up-close-plan
   lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.015) + 0.3 * tone(big_ - 0.5, 0.015) + ${(SOFT / 2).toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
   sky = 0.9 + 0.2 * v_thin;` : ''}
   // What stands in the way of the light.
-  float open_ = ${kind === KIND.far ? 'ground_ > 0.0 ? mix(1.0, openAt(v_at, n), ground_) : 1.0' : 'openAt(v_at, n)'};
-  // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
+  float open_ = ${kind === KIND.far ? 'ground_ > 0.0 ? mix(1.0, openAt(v_at, n), ground_) : 1.0' : kind === KIND.speck ? 'openAt(v_at + 1.1 * v_ball.x * u_sunTo, n)' : 'openAt(v_at, n)'};${kind === KIND.speck ? '\n  // (From outside it: its picture stands in its middle, in its own shadow.)' : ''}
+${kind === KIND.speck ? '  // (Past the sun\'s maps, among trees: their shade.)\n  open_ *= mix(1.0 - 0.75 * v_ball.w, 1.0, mapped_);\n' : ''}  // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   open_ *= ${kind === KIND.far ? 'landOpen(v_rel, n)' : 'v_shine.w'};
-  vec3 light = u_ambient * sky + u_direct * lit * open_;
+${isThing(kind) ? `  // (Bushes and ferns in the trees' light, canopy.ts; the rest in the land's, its tufts as the grass round them.)
+  vec3 grown_ = v_thin > 0.5 ? litBy(c, facing, n.y, 1.0, 1.0, max(dot(way, u_sunTo), 0.0), open_) : vec3(0.0);
+` : ''}  vec3 light = u_ambient * sky + u_direct * lit * open_;
   // A leaf or a blade between the eye and the light lets it through.
   float through = max(dot(way, u_sunTo), 0.0);
   light += u_direct * open_ * v_thin * 0.75 * through * through * through * vec3(1.05, 1.1, 0.6);
@@ -664,7 +641,7 @@ ${kind === KIND.far ? `  // (Its woods their trees' light, what they shade of on
 ${kind === KIND.far ? '  if (u_albedo > 0.5) {\n    o = vec4(own_, 1.0);\n    return;\n  }' : ''}
   if (v_kind == 3) c = stone(v_at, u_eyeAt, c, n, open_, 1.0);
   else if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
-  else c *= light;
+  else c ${isThing(kind) ? '= v_thin > 0.5 ? grown_ : c * light' : '*= light'};
   // (The low sun's wash: the land's the same near and far, the ground's at one's feet as it was (before, the far land took all of it, R2).)
   c = mix(c, u_wash.rgb, u_wash.a * (v_kind == 0 || v_kind == 6 ? 0.45 : v_kind == 4 ? ${kind === KIND.far ? 'mix(0.45, 0.6, canopy_)' : '1.0'} : 0.6));
 ${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
@@ -705,7 +682,7 @@ ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
   }` : ''}
 ${kind === KIND.far ? '  if (u_tintLevels > 0.0 && v_depth >= 0.0) c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0), 0.5);' : ''}
 ${kind === KIND.far && !once ? GRID_GLSL : ''}
-  o = vec4(c, ${kind === KIND.card ? 'faded(pic_.a)' : kind === KIND.grass ? 'faded(1.0)' : '1.0'});
+  o = vec4(c, ${kind === KIND.card ? 'faded(pic_.a)' : kind === KIND.grass ? 'faded(1.0)' : kind === KIND.speck ? 'partly(filled_)' : '1.0'});
 }`;
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
@@ -777,21 +754,13 @@ precision lowp float;
 void main() {}`;
 
 
-/** Drawn in full this near, m (to a piece's middle). */
-const NEAR = 80;
 /** All that shines of the gate, the DHD and the kawoosh at its longest are this near the gate's middle, m. */
 const SHINES = 16;
 /** How long its first view waits for its trees to be grown, at most, ms. */
 const GROWN_BY = 20_000;
-/** What lies on the ground keeps so far from a tree's middle, beside its own room, m. */
-const TREE_ROOM = 1.5;
-/** Small things are gone this far off, m. */
-const SMALL = 50;
 
 type Shadow = { tex: WebGLTexture; fbo: WebGLFramebuffer };
 type Solid = { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number };
-type Things = Solid & { places: WebGLBuffer; many: number };
-type Many = Partial<Record<Kind, Things>>;
 
 const DHD_COLORS: Record<number, V3> = { [DHD.key]: [0.27, 0.25, 0.225], [DHD.bevel]: [0.4, 0.36, 0.32], [DHD.dome]: [0.36, 0.07, 0.05], [DHD.rim]: [0.3, 0.28, 0.26] };
 /** Our gate and the DHD where they stand: place, way out, colour. */
@@ -832,33 +801,13 @@ function built(): { mesh: Float32Array; gate: number } {
 /** Two matrices as one, by columns: `b` first. */
 const times = (a: readonly number[], b: readonly number[]) => Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((t, k) => t + a[k * 4 + (i % 4)]! * b[(i >> 2) * 4 + k]!, 0));
 
-/** Corners told once, however many faces share them. */
-function shared(mesh: Float32Array): { corners: Float32Array; triangles: Uint16Array } {
-  const seen = new Map<string, number>();
-  const corners: number[] = [];
-  const triangles = new Uint16Array(mesh.length / 9);
-  for (let i = 0; i < triangles.length; i++) {
-    const v = mesh.subarray(i * 9, i * 9 + 9);
-    const key = v.join();
-    let at = seen.get(key);
-    if (at === undefined) {
-      seen.set(key, (at = corners.length / 9));
-      corners.push(...v);
-    }
-    triangles[i] = at;
-  }
-  return { corners: new Float32Array(corners), triangles };
-}
-
 type Ball = { x: number; y: number; z: number; r: number };
-/** A piece of land, and the ball that holds its ground and its trees. */
-type Held = Ball & { key: string; piece: Piece; ground: Solid | null };
+/** A piece of the old near land (?terrain=old), and the ball that holds its ground. */
+type Held = Ball & { ground: Solid };
 /** When the eye is close to things, the depth is in two halves: what is within this, m, and what is beyond that. */
 const HALVES = [42, 40] as const;
 /** Where the middle third of the depth ends and the last begins, m (the terrain's: 3 km to the horizon). */
 const MIDDLE = 3000;
-const SMALLS: readonly Kind[] = KINDS.filter((k) => !TALL.includes(k) && k !== 'log' && k !== 'stump');
-const CASTS: readonly Kind[] = KINDS.filter((k) => !SMALLS.includes(k) || k === 'fern');
 /** Where the gate and the DHD are. */
 const STONES: Ball = { x: -1, y: 3, z: 1.5, r: 9.5 };
 
@@ -877,6 +826,9 @@ export class TrialRenderer {
   /** The near land's own ground's (?terrain=old's): with the planet terrain, it draws the ground at one's feet (docs/PLANET_TERRAIN_PLAN.md phase 5). */
   private ground: Made | null = null;
   private depth: Record<'thing' | 'stone' | 'person' | 'grass', Made>;
+  /** What lies and grows among the trees, near and far (glThings.ts); how far what is big of it is drawn, m (0: none). */
+  readonly things: Things;
+  private thingsTo = 0;
   /** The terrain's depth alone: what of it stands before the gate's lights. */
   private terrainDepth: Made | null = null;
   private built: Solid;
@@ -885,22 +837,8 @@ export class TrialRenderer {
   /** What it may stand on. */
   private stands: Partial<Record<Footing, Solid>> = {};
   private backdrop: Made;
+  /** The old near land's ground round whom it is made (?terrain=old alone: the planet terrain is the ground at one's feet). */
   private pieces = new Map<string, Held>();
-  /** The same, the nearest first. */
-  private sorted: Held[] = [];
-  /** What stands near, in full; further off, roughly; what the near and the far shadows are made of. */
-  private things: Many = {};
-  private rough: Many = {};
-  /** The same for the depth's second half: handed over anew each beat, one for the two would be. */
-  private things2: Many = {};
-  private rough2: Many = {};
-  private casts: Many = {};
-  private casts2: Many = {};
-  /** Which pieces' things those hold now. */
-  private holds = new Map<Many, string>();
-  /** The pieces each has things of, in their order, and where each piece's end. */
-  private ends = new Map<Many, { from: readonly Held[]; ends: Partial<Record<Kind, number[]>> }>();
-  private scratch = new Float32Array(1 << 16);
   private turf: Turf;
   /** What works out every tuft of the grass (turf.ts TUFT_VS), its blades and cards drawn after by `main.grass` and `main.card`; the cards' depth alone; what the tufts are worked out from. */
   private tufts: Made;
@@ -910,22 +848,16 @@ export class TrialRenderer {
   private shadow: Shadow & { key: readonly number[]; see: number[] };
   private shadow2: Shadow & { key: readonly number[]; see: number[] };
   private shadow3: Shadow & { see: number[] };
-  /** Goes up as the land held changes. */
-  private changes = 0;
   private begun = false;
   private footing: Footing = 'buried';
   /** Its DHD is there. */
   private dialled = true;
-  /** All the near land there should be is made. */
+  /** All the old near land there should be is made. */
   private whole = false;
-  /** And all that may cast a near shadow (put down somewhere else, it takes a few beats). */
-  private close = false;
   private sky: Sky360;
   /** The ground's textures (groundPaint.ts), painted once their program is ready; none on the old ring mesh's land. */
   private painted: GroundPaint | null = null;
   private gate: GateWorld;
-  /** The pieces the eye saw last. */
-  private shown: readonly Held[] = [];
   /** The far land: being made, as it is drawn, where round, how far; the map's levels it was made from (lod.ts `version`), whether they have changed since. */
   private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null; span: Span; version: number; stale: boolean };
   /** The planet's trees (treePlaces.ts): those round the eye, kept (glWoods.ts), and what draws them (forest.ts). */
@@ -1044,32 +976,25 @@ export class TrialRenderer {
     this.gl = gl;
     this.timer = timing ? new CardTimer(gl) : null;
     const sources: Record<Exclude<Drawn, 'ground'>, readonly [string, string]> = {
-      thing: [vs(KIND.thing), fs(KIND.thing)],
+      thing: [thingVs(HEAD, false), fs(KIND.thing)],
+      speck: [speckVs(HEAD), fs(KIND.speck)],
       person: [person(), fs(KIND.person)],
-      stone: [vs(KIND.stone), fs(KIND.stone)],
+      stone: [vs(), fs(KIND.stone)],
       far: [terrain ? TERRAIN_VS(HEAD, true) : farVs, fs(KIND.far)],
       grass: [`${HEAD}${bladeVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.grass)],
       card: [`${HEAD}${cardVs(`${ROUND_GLSL}${CORNER_GLSL}${GATE_CORNER_GLSL}`)}`, fs(KIND.card)],
     };
     // (All asked for without waiting: lib/glProgram.ts, the browser compiling them aside, or Firefox in waves; nothing drawn till they are ready.)
     this.main = Object.fromEntries(Object.entries(sources).map(([k, [v, f]]) => [k, this.lazy(v, f)])) as typeof this.main;
-    this.depth = Object.fromEntries(Object.entries({ thing: vs(KIND.thing, true), stone: vs(KIND.stone, true), person: person(true), grass: `${HEAD}${bladeVs(null)}` }).map(([k, v]) => [k, this.lazy(v, FS_DEPTH)])) as typeof this.depth;
+    this.depth = Object.fromEntries(Object.entries({ thing: thingVs(HEAD, true), stone: vs(true), person: person(true), grass: `${HEAD}${bladeVs(null)}` }).map(([k, v]) => [k, this.lazy(v, FS_DEPTH)])) as typeof this.depth;
     this.cardDepth = this.lazy(`${HEAD}${cardVs(null)}`, CARD_DEPTH_FS);
     if (terrain) this.terrainDepth = this.lazy(TERRAIN_VS(HEAD), FS_DEPTH);
     if (terrain && landTrials) for (const trial of [1, 2, 3, 4, 5, 6, 7, 8, 9]) this.trials.push(this.lazy(TERRAIN_VS(HEAD, true, trial === 1 || trial === 2), trial === 4 ? FS_PLAIN : fs(KIND.far, trial)));
-    else this.ground = this.lazy(vs(KIND.ground), fs(KIND.ground));
+    else this.ground = this.lazy(vs(), fs(KIND.ground));
     const { mesh, gate } = built();
     this.built = this.solid(mesh, 9);
     this.ofGate = gate;
     this.backdrop = this.lazy(...STAND_GLSL);
-    for (const kind of KINDS) this.things[kind] = this.instanced(thingMesh(kind));
-    for (const kind of KINDS) this.things2[kind] = this.again(this.things[kind]!);
-    for (const kind of CASTS) this.casts[kind] = this.again(this.things[kind]!);
-    for (const kind of TALL) {
-      this.rough[kind] = this.instanced(farMesh(kind));
-      this.rough2[kind] = this.again(this.rough[kind]!);
-      this.casts2[kind] = this.again(this.rough[kind]!);
-    }
     this.turf = new Turf(gl);
     this.tufts = this.lazy(`${HEAD}${TUFT_VS}`, `${HEAD}void main() {}`, TUFT_FEEDBACK);
     this.far = { land: null, solid: this.solid(new Float32Array(6), 6, farTriangles()), at: null, span: [FROM, TO], version: 0, stale: false };
@@ -1094,7 +1019,9 @@ export class TrialRenderer {
     this.terrain = terrain ? new Terrain(gl, (v, f) => this.lazy(v, f)) : null;
     this.holes = holes;
     this.forest = new Forest(gl, (v, f) => this.lazy(v, f));
-    this.woods = new Woods(gl, (v, f) => this.lazy(v, f));
+    const maker = Woods.maker((v, f) => this.lazy(v, f));
+    this.woods = new Woods(gl, (v, f) => this.lazy(v, f), maker);
+    this.things = new Things(gl, (v, f) => this.lazy(v, f), { thing: this.main.thing, speck: this.main.speck, depth: this.depth.thing }, maker);
     if (terrain) {
       this.onceMade = {
         copy: this.optional(TERRAIN_VS(HEAD), FS_COPY),
@@ -1127,14 +1054,6 @@ export class TrialRenderer {
       gl.vertexAttribPointer(i, 3, gl.FLOAT, false, size * 4, i * 12);
     }
   }
-  private places() {
-    const gl = this.gl;
-    for (const [at, n, from] of [[3, 4, 0], [4, 2, 4]] as const) {
-      gl.enableVertexAttribArray(at);
-      gl.vertexAttribPointer(at, n, gl.FLOAT, false, THING * 4, from * 4);
-      gl.vertexAttribDivisor(at, 1);
-    }
-  }
   private solid(data: Float32Array, size: 6 | 9, triangles?: Uint16Array | Uint32Array): Solid {
     const gl = this.gl;
     const vao = gl.createVertexArray()!;
@@ -1150,30 +1069,6 @@ export class TrialRenderer {
     }
     gl.bindVertexArray(null);
     return { vao, buffers, count: triangles?.length ?? data.length / size };
-  }
-  /** A mesh drawn in many places at once. */
-  private instanced(mesh: Float32Array): Things {
-    const { corners, triangles } = shared(mesh);
-    return this.placed(this.solid(corners, 9, triangles));
-  }
-  /** The same mesh, in places of its own. */
-  private again({ buffers, count }: Things): Things {
-    const gl = this.gl;
-    const vao = gl.createVertexArray()!;
-    gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]!);
-    this.corners(9);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]!);
-    return this.placed({ vao, buffers, count });
-  }
-  private placed(s: Solid): Things {
-    const gl = this.gl;
-    const places = gl.createBuffer()!;
-    gl.bindVertexArray(s.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, places);
-    this.places();
-    gl.bindVertexArray(null);
-    return { ...s, places, many: 0 };
   }
 
   /** The old ring mesh's far land made again round whoever walks once they have gone far enough, a few rings a beat. */
@@ -1199,21 +1094,18 @@ export class TrialRenderer {
     }
   }
 
-  /** The land round whoever walks made ahead of them, a piece or two a beat, the nearest first; what is far behind let go. */
+  /** The old near land's ground (?terrain=old) round whoever walks made ahead of them, a piece or two a beat, the nearest first; what is far behind let go. */
   private prepare(v: TrialView) {
     const gl = this.gl;
-    // (The planet terrain's keyed by the planet, cubes of its lattice: cells.ts; the old ring mesh's by the gate's chart.)
-    const wanted: { key: string; at: { x: number; z: number }; make: (trees: Standing) => Piece }[] = this.terrain
-      ? cubesRound(points.at(v.round.x, v.round.z), points.radius, PIECE, this.detail.near).map((c) => ({ key: cubeKey(c), at: points.chart(middleOf(c, PIECE, points.radius)), make: (trees) => pieceIn(c, trees) }))
-      : heldTo(v.round, this.detail.near).map(([px, pz]) => ({ key: `${px},${pz}`, at: { x: (px + 0.5) * PIECE, z: (pz + 0.5) * PIECE }, make: (trees) => pieceAt(px, pz, trees) }));
+    if (this.terrain) return;
+    const wanted = heldTo(v.round, this.detail.near).map(([px, pz]) => ({ key: `${px},${pz}`, px, pz }));
     const until = performance.now() + 2;
     let made = 0;
     this.whole = true;
-    for (const w of wanted) {
-      const key = w.key;
+    for (const { key, px, pz } of wanted) {
       if (this.pieces.has(key)) continue;
-      // (Each piece once the map's levels there are all there, and its trees: what lies on the ground keeps clear of them.)
-      if (!landReady(w.at.x, w.at.z) || !this.woods.thereRound(w.at.x, w.at.z, PIECE)) {
+      // (Each piece once the map's levels there are all there.)
+      if (!landReady((px + 0.5) * PIECE, (pz + 0.5) * PIECE)) {
         this.whole = false;
         continue;
       }
@@ -1222,92 +1114,30 @@ export class TrialRenderer {
         break;
       }
       made++;
-      const trees: [number, number, number][] = [];
-      this.woods.near(w.at.x, w.at.z, PIECE, (x, _, z) => trees.push([x, z, TREE_ROOM]));
-      const piece = w.make(trees);
-      // (With the planet terrain, no ground of its own: the terrain draws it. Its ball from its heights; its cube's part of the land up to some 70 m
-      // across.)
-      if (this.terrain) this.pieces.set(key, { ...ballOf(piece.heights, 1, piece.x + PIECE / 2, piece.z + PIECE / 2, PIECE * 1.8), key, piece, ground: null });
-      else {
-        const { corners, triangles } = groundOfPiece(piece);
-        this.pieces.set(key, { ...ballOf(corners, 6, piece.x + PIECE / 2, piece.z + PIECE / 2, PIECE), key, piece, ground: this.solid(corners, 6, triangles) });
-      }
+      const piece = pieceAt(px, pz);
+      const { corners, triangles } = groundOfPiece(piece);
+      this.pieces.set(key, { ...ballOf(corners, 6, piece.x + PIECE / 2, piece.z + PIECE / 2, PIECE), ground: this.solid(corners, 6, triangles) });
     }
     this.begun = true;
-    this.close = wanted.slice(0, this.terrain ? 120 : 60).every((w) => this.pieces.has(w.key));
     if (this.pieces.size > wanted.length + 60) {
       const keep = new Set(wanted.map((w) => w.key));
       for (const [key, { ground }] of this.pieces) {
         if (keep.has(key)) continue;
-        if (ground) {
-          gl.deleteVertexArray(ground.vao);
-          ground.buffers.forEach((b) => gl.deleteBuffer(b));
-        }
+        gl.deleteVertexArray(ground.vao);
+        ground.buffers.forEach((b) => gl.deleteBuffer(b));
         this.pieces.delete(key);
-        made++;
       }
-    }
-    if (made) this.changes++;
-    const off = (p: Held) => Math.hypot(p.x - v.eye.x, p.z - v.eye.z);
-    this.sorted = [...this.pieces.values()].map((p) => [off(p), p] as const).sort((a, b) => a[0] - b[0]).map(([, p]) => p);
-  }
-
-  /** What these pieces hold of these kinds, handed to the card: only when they aren't the ones it has. */
-  private fill(into: Many, kinds: readonly Kind[], from: readonly Held[]) {
-    const key = from.map((p) => `${p.piece.x},${p.piece.z}`).join(' ');
-    if (this.holds.get(into) === key) return;
-    this.holds.set(into, key);
-    const ends: Partial<Record<Kind, number[]>> = {};
-    this.ends.set(into, { from, ends });
-    const gl = this.gl;
-    for (const kind of kinds) {
-      const t = into[kind]!;
-      const long = from.reduce((n, p) => n + p.piece.things[kind].length, 0);
-      t.many = long / THING;
-      let end = 0;
-      ends[kind] = from.map((p) => (end += p.piece.things[kind].length / THING));
-      if (long === 0) continue;
-      if (long > this.scratch.length) this.scratch = new Float32Array(long * 2);
-      let at = 0;
-      for (const { piece } of from) {
-        this.scratch.set(piece.things[kind], at);
-        at += piece.things[kind].length;
-      }
-      gl.bindBuffer(gl.ARRAY_BUFFER, t.places);
-      gl.bufferData(gl.ARRAY_BUFFER, this.scratch, gl.DYNAMIC_DRAW, 0, long);
     }
   }
 
   /** The trunks and rocks near a place, to bump into: where, how wide. */
   near(x: number, z: number): { x: number; z: number; r: number }[] {
-    const out: { x: number; z: number; r: number }[] = [];
-    for (const { piece } of this.pieces.values()) {
-      if (Math.abs(piece.x + PIECE / 2 - x) > PIECE / 2 + 3 || Math.abs(piece.z + PIECE / 2 - z) > PIECE / 2 + 3) continue;
-      for (const kind of ['rock', 'rock2', 'stump'] as const) {
-        const l = piece.things[kind];
-        for (let i = 0; i < l.length; i += THING)
-          if (Math.hypot(l[i]! - x, l[i + 2]! - z) < 3 && (!kind.startsWith('rock') || l[i + 3]! > 0.5)) out.push({ x: l[i]!, z: l[i + 2]!, r: (kind === 'rock' ? 0.5 : kind === 'rock2' ? 0.36 : 0.4) * l[i + 3]! });
-      }
-    }
-    this.woods.near(x, z, 3, (x, _, z, __, kept) => out.push({ x, z, r: TRUNK[nameOf(treeOf(kept))] * bigOf(kept) }));
+    const out = this.things.near(x, z);
+    this.woods.near(x, z, 3, (x, z, k, b) => {
+      const kept = b.trees.words[k + 1]!;
+      out.push({ x, z, r: TRUNK[nameOf(treeOf(kept))] * bigOf(kept) });
+    });
     return out;
-  }
-
-  /** How many of the pieces it has things of, the nearest first, to have all that is within `reach` of the eye, m. */
-  private upTo(of: Many, eye: { x: number; y: number; z: number }, reach: number): number {
-    return (this.ends.get(of)?.from ?? []).reduce((last, p, i) => (Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) - p.r < reach ? i + 1 : last), 0);
-  }
-  /** The things of a kind; of its first `pieces` alone. */
-  private some(of: Many, kind: Kind, pieces: number) {
-    const [t, many] = [of[kind], pieces > 0 ? (this.ends.get(of)?.ends[kind]?.[pieces - 1] ?? 0) : 0];
-    if (!t || many === 0) return;
-    this.gl.bindVertexArray(t.vao);
-    this.gl.drawElementsInstanced(this.gl.TRIANGLES, t.count, this.gl.UNSIGNED_SHORT, 0, many);
-  }
-  private many(t: Things | undefined) {
-    if (!t?.many) return;
-    this.gl.bindVertexArray(t.vao);
-    this.gl.drawElementsInstanced(this.gl.TRIANGLES, t.count, this.gl.UNSIGNED_SHORT, 0, t.many);
   }
   private use({ p, u }: Made, see: readonly number[]): Made['u'] {
     this.gl.useProgram(p);
@@ -1355,14 +1185,17 @@ export class TrialRenderer {
     const { eye } = v;
     const off = (p: Ball) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
     const isIn = (p: Ball) => off(p) - p.r < within && off(p) + p.r > beyond && isSeen(planes, p.x, p.y, p.z, p.r);
-    const shown = this.sorted.filter(isIn);
-    if (beyond === 0) this.shown = shown;
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
     if (!this.bare && origin.atGate && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
     if (!this.bare && origin.atGate && isIn(STONES)) this.stand(this.main.stone, see);
     if (v.plain) return;
-    if (!this.bare) this.nearLand(see, v, shown, within, beyond);
-    // (The woods' trees, each once, whatever its level; in each range of the depth that has some.)
+    // (What lies and grows among the trees, then the grass; the trees: each once, whatever its level, in each range of the depth that has some.)
+    if (beyond < this.thingsTo) {
+      this.timer?.begin('things');
+      this.things.draw(see, this.terrain, { now: performance.now(), within, beyond });
+      this.timer?.end('things');
+    }
+    if (!this.bare) this.nearLand(see, isIn, within, beyond);
     if (beyond < this.treesTo) {
       const runs = this.woods.inView(within, beyond);
       this.timer?.begin('trees');
@@ -1381,31 +1214,17 @@ export class TrialRenderer {
   /** Nothing of the land but its shape is drawn. */
   private bare = false;
 
-  /** The ground near by, what stands and grows on it. */
-  private nearLand(see: readonly number[], v: TrialView, shown: readonly Held[], within: number, beyond: number) {
+  /** The grass near by; with ?terrain=old the ground under it. */
+  private nearLand(see: readonly number[], isIn: (p: Ball) => boolean, within: number, beyond: number) {
     const gl = this.gl;
-    const { eye } = v;
-    const isNear = (p: Held) => Math.hypot(p.x - v.round.x, p.z - v.round.z) < NEAR;
-    const things = this.use(this.main.thing, see);
-    const [full, rough] = beyond > 0 ? [this.things2, this.rough2] : [this.things, this.rough];
-    this.fill(full, KINDS, shown.filter(isNear));
-    // (The small ones that are gone by there: not drawn at all.)
-    const small = this.upTo(full, eye, SMALL);
-    for (const kind of KINDS) {
-      gl.uniform1f(things.u_small!, SMALLS.includes(kind) ? SMALL : 0);
-      if (SMALLS.includes(kind)) this.some(full, kind, small);
-      else this.many(full[kind]);
-    }
-    gl.uniform1f(things.u_small!, 0);
-    this.fill(rough, TALL, shown.filter((p) => !isNear(p)));
-    for (const kind of TALL) this.many(rough[kind]);
     this.use(this.main.grass, see);
     this.turf.draw(within, beyond);
     this.turf.far.draw({ u: this.use(this.main.card, see) }, within, beyond);
     if (!this.ground) return;
     this.use(this.ground, see);
-    for (const { ground } of shown) {
-      if (!ground) continue;
+    for (const p of this.pieces.values()) {
+      if (!isIn(p)) continue;
+      const { ground } = p;
       gl.bindVertexArray(ground.vao);
       gl.drawElements(gl.TRIANGLES, ground.count, gl.UNSIGNED_SHORT, 0);
     }
@@ -1540,7 +1359,7 @@ export class TrialRenderer {
       gl.viewport(0, 0, size, size);
       gl.clear(gl.DEPTH_BUFFER_BIT);
     };
-    /** Whether a piece may cast a shadow on what is so far round a place, or stand there. */
+    /** Whether what is in a ball may cast a shadow on what is so far round a place, or stand there. */
     const casts = (p: Ball, at: readonly number[], to: number, deep: number) => {
       const d = [p.x - at[0]!, p.y - at[1]!, p.z - at[2]!];
       return Math.abs(dot(d, right)) < to + p.r && Math.abs(dot(d, top)) < to + p.r && Math.abs(dot(d, back)) < deep + p.r;
@@ -1558,39 +1377,28 @@ export class TrialRenderer {
     const [s1, s2, s3] = [this.shadow, this.shadow2, this.shadow3];
     // (The far ones wait until all the land is made.)
     const stage = (v.plain ? 10 : 0) + ['buried', 'ramp', 'sgc', 'floor'].indexOf(this.footing);
-    const rest = [...back, reach, shines, this.close ? 1 : 0, stage, this.forest.ready ? this.woods.changedNear : -1];
+    const rest = [...back, reach, shines, stage, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear];
     const drawn = isOld(s1.key, near, spare, rest);
     if (drawn) {
       s1.key = [...near, ...rest];
       s1.see = seenBy(near, reach + spare, SHADOWS, 150);
       into(s1, SHADOWS);
       if (shines) {
-        const casting = this.sorted.filter((p) => casts(p, near, reach + spare, 150));
-        this.fill(this.casts, CASTS, casting);
-        const u = this.use(this.depth.thing, s1.see);
-        gl.uniform3f(u.u_eyeAt!, v.round.x, v.round.y, v.round.z);
-        for (const kind of CASTS) {
-          gl.uniform1f(u.u_small!, SMALLS.includes(kind) ? SMALL : 0);
-          this.many(this.casts[kind]);
-        }
+        if (!v.plain) this.things.cast(s1.see, [near[0]!, near[1]!, near[2]!], reach + spare + 8, false);
         this.stones(this.depth.stone, s1.see);
         this.forest.shade(s1.see, this.woods, performance.now(), { at: [near[0]!, near[1]!, near[2]!], reach: reach + spare + 8 });
       }
     }
     const far = Math.max(FAR_REACH, reach * 1.5);
     const round = [v.round.x, v.round.y, v.round.z];
-    const rest2 = [...back, far, shines, v.plain ? 1 : 0, this.forest.ready ? this.woods.changedNear : -1];
+    const rest2 = [...back, far, shines, v.plain ? 1 : 0, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear];
     // (Never both at one beat, but at first.)
-    if (s2.key.length === 0 || (!drawn && this.whole && isOld(s2.key, round, 9, rest2))) {
+    if (s2.key.length === 0 || (!drawn && isOld(s2.key, round, 9, rest2))) {
       s2.key = [...round, ...rest2];
       s2.see = seenBy(round, far, FAR_SHADOWS, 420);
       into(s2, FAR_SHADOWS);
       if (shines) {
-        const casting = this.sorted.filter((p) => casts(p, round, far, 420));
-        this.fill(this.casts2, TALL, casting);
-        const u = this.use(this.depth.thing, s2.see);
-        gl.uniform1f(u.u_small!, 0);
-        for (const kind of TALL) this.many(this.casts2[kind]);
+        if (!v.plain) this.things.cast(s2.see, [round[0]!, round[1]!, round[2]!], far, true);
         this.forest.shade(s2.see, this.woods, performance.now(), { runs: this.woods.patches((x, y, z, r) => casts({ x, y, z, r }, round, far, 420)) });
       }
     }
@@ -1695,9 +1503,11 @@ export class TrialRenderer {
     const over = aloft?.high ?? 0;
     if (over < this.treesTo) this.woods.prepare(v.eye.x, v.eye.z, Math.sqrt(this.treesTo ** 2 - over ** 2), performance.now(), (made) => this.sky.setLand(made));
     else this.treesTo = 0;
-    if (!bare) this.prepare(v);
-    else this.sorted = [];
-    if (v.plain) this.sorted = [];
+    // (What lies among them, the same way: glThings.ts.)
+    this.thingsTo = v.plain ? 0 : detail.things * 1000;
+    this.things.prepare(v.eye, { focal: v.focal * v.dpr, reach: this.thingsTo, high: over, now: performance.now(), setLand: (made) => this.sky.setLand(made) });
+    if (over >= this.thingsTo) this.thingsTo = 0;
+    if (!bare && !v.plain) this.prepare(v);
     this.prepareFar(v.round, aloft?.high ?? 0, bare);
     const level = aloft ? 1 - smoothly(30_000, 70_000, aloft.high) : 1;
     const reach_ = this.far.span[1] * 1.6;
@@ -1753,7 +1563,7 @@ export class TrialRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.landMap.tex);
     gl.bindSampler(LAND_DEPTH_UNIT, this.landDepths);
     gl.activeTexture(gl.TEXTURE0);
-    const { leaf, leaf2, rock, tuft, moss, bark, grass, soil, floor } = v.colors;
+    const { leaf, rock, grass, soil, floor } = v.colors;
     // (Where the land's look and relief are read from: the eye's point on the planet, its cells worked out in doubles; its frame there. look.ts,
     // relief.ts: the same land whatever the chart.)
     const eyeWay = wayTo(eye.x, eye.z);
@@ -1764,7 +1574,6 @@ export class TrialRenderer {
       u_direct: v.light.direct,
       u_ambient: v.light.ambient,
       u_sunTo: back,
-      u_tints: [...leaf, ...leaf2, ...rock, ...tuft, ...moss, ...bark],
       u_leaf: leaf,
       u_rock: rock,
       u_snow: [0.93, 0.95, 0.97],
@@ -1778,7 +1587,7 @@ export class TrialRenderer {
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
-    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all]) {
+    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
@@ -1811,7 +1620,6 @@ export class TrialRenderer {
       this.sky.setGlobe(made, aloft ?? null);
       // (G's program reads no air: its vertex shader's map and climate given as the patch maker's are, glLandOnce.ts.)
       if (made === this.onceMade?.pack) this.sky.setLand(made);
-      if (u.u_tall) gl.uniform1f(u.u_tall, aloft ? 1 - smoothly(BARE * 0.5, BARE * 0.95, aloft.high) : 1);
       if (u.u_nearGround) gl.uniform2f(u.u_nearGround, ...this.reaches.ground);
       if (u.u_albedo) gl.uniform1f(u.u_albedo, this.albedo ? 1 : 0);
       if (u.u_grassReach) gl.uniform1f(u.u_grassReach, detail.grass);
@@ -1844,6 +1652,7 @@ export class TrialRenderer {
     this.bare = bare;
     const planes = planesOf(see);
     this.turf.unrolled = origin.unrolled;
+    this.things.view(eye, (x, y, z, r) => isSeen(planes, x, y, z, r));
     if (this.treesTo > 0 && !v.plain) this.woods.look(eye, (x, y, z, r) => isSeen(planes, x, y, z, r), this.terrain?.apart ?? apartOf());
     if (!bare) {
       this.turf.prepare(eye, planes, detail.grass);
@@ -1931,16 +1740,12 @@ export class TrialRenderer {
         const u = this.use(this.terrainDepth, times(v.close ? shape(0.08, 900) : seeLens, this.farSeen!.turn));
         this.terrain.drawWithin(u, reach);
       }
-      for (const p of this.shown) {
-        if (!p.ground || Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) - p.r > reach) continue;
+      for (const p of this.pieces.values()) {
+        if (Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) - p.r > reach) continue;
         gl.bindVertexArray(p.ground.vao);
         gl.drawElements(gl.TRIANGLES, p.ground.count, gl.UNSIGNED_SHORT, 0);
       }
-      const u = this.use(this.depth.thing, one);
-      gl.uniform1f(u.u_small!, 0);
-      const [full, rough] = [this.things, this.rough].map((of) => this.upTo(of, eye, reach)) as [number, number];
-      for (const kind of CASTS) this.some(this.things, kind, full);
-      for (const kind of TALL) this.some(this.rough, kind, rough);
+      this.things.hide(one, reach);
       if (!grass) return;
       this.use(this.depth.grass, one);
       this.turf.draw(reach);
@@ -1958,20 +1763,12 @@ export class TrialRenderer {
    * by the chart's own places (the grass, keyed by how far it moved) made again: it went back to the gate's own.
    */
   moved(by: { x: number; z: number }, fresh: boolean) {
-    const gl = this.gl;
     const [dx, dz] = [-by.x, -by.z];
-    const shiftThings = (l: Float32Array) => {
-      for (let i = 0; i < l.length; i += THING) [l[i], l[i + 2]] = [l[i]! + dx, l[i + 2]! + dz];
-    };
-    for (const held of this.pieces.values()) {
-      [held.x, held.z, held.piece.x, held.piece.z] = [held.x + dx, held.z + dz, held.piece.x + dx, held.piece.z + dz];
-      Object.values(held.piece.things).forEach(shiftThings);
-    }
     this.woods.moved();
+    this.things.moved();
     this.turf.moved(dx, dz, fresh);
     this.shadow.key = [];
     this.landMap.key = [];
-    this.changes++;
   }
   /** The eye's cells of the land's look and relief (look.ts, relief.ts), each beat. */
   private eyeLook = { cell: new Int32Array(3 * LOOK_COUNT), inside: new Float32Array(3 * LOOK_COUNT) };
@@ -1981,8 +1778,8 @@ export class TrialRenderer {
     this.gate.dispose();
     this.forest.dispose();
     this.woods.dispose();
+    this.things.dispose();
     for (const { ground } of this.pieces.values()) {
-      if (!ground) continue;
       this.gl.deleteVertexArray(ground.vao);
       ground.buffers.forEach((b) => this.gl.deleteBuffer(b));
     }

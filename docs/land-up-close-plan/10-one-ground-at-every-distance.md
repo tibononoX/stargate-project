@@ -40,8 +40,8 @@ sun's disc and glare drawn over the mountain that hides it; a row of black dashe
   average by its making, not by tuning.
 - **R2, one light** (G1). The land's big forms (the mesh's normal) lit in the far land's bands everywhere; its fine bumps (the finer relief's
   and the textures' own) add soft light on top, and fade with distance as their detail does: nothing switches.
-- **R3, one place a thing.** Every tree, rock, log, bush and flower is placed once, on the planet's lattice (cells.ts cubes, as `treesIn`'s
-  far tiles already are), the same whoever draws it and wherever the chart's middle is. How it is drawn changes with its size on screen
+- **R3, one place a thing.** Every tree, rock, log, bush and flower is placed once, on the planet's lattice (its faces' cells: parts 12
+  and 13), the same whoever draws it and wherever the chart's middle is. How it is drawn changes with its size on screen
   (full, middle level, impostor, a billboard), never where it stands, nor how many stand.
 - **R4, nothing seen vanishes** (G3). A thing is drawn till it is under a pixel; then its average is in the paint under it: the woods'
   paint is their trees' own colour seen from that far (the impostors' mean, their canopy's cover over the floor's), the ground's grit its
@@ -143,7 +143,7 @@ the Graphics slider "Trees, how far" (the owner's request), its default till a 2
 Checked: flying out and up from the gate, no woods appearing or going; the woods' colour the same either side of the reach (phase 1's
 gauge); its cost at 10 km up against the land's 9.6 ms there (share: set with the owner before the phase, G6).
 
-**Phase 5, rocks and the other things alike.**
+**Phase 5, rocks and the other things alike.** (Done 2026-12-12: part 13; what they add to the ground's mean colour 1.6 parts in 255 at most: none of them in its paint.)
 Builds: rocks, boulders, logs, bushes and flowers placed on the lattice by kind and size (R3), each drawn till under a pixel (a boulder
 some kilometres, a flower some tens of metres), then its share in the ground's paint (scree and grit, flowers' specks: phase 2's layers).
 Checked: walking and flying out, nothing seen going; the ground's mean unchanged (R1); its cost (share: 0.3 ms).

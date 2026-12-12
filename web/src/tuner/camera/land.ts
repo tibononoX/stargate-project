@@ -1,22 +1,18 @@
 // The rising camera's trial land: rough, only to walk about in (the real one is docs/GROUND_PLAN.md's, not started). Its planet's land with hills of its
-// own, woods with glades and rocks as its gate's climate grows them, made piece by piece from a seed as one walks, endless. In metres, the gate at its
-// middle. Pure.
-import { seededRandom } from '@stargate/shared';
+// own, the pattern of its woods, what its climate lets grow there, the room its gate keeps; what stands on it is treePlaces.ts's and thingPlaces.ts's. In
+// metres, the gate at its middle. Pure.
 import { roomiest, VORTEX_DEFAULTS } from '../../lib/vortex.ts';
-import { KINDS, type Kind } from './things.ts';
 import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
-import { lookAt, spaceNoise } from './look.ts';
+import { lookAt } from './look.ts';
 import { choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, type Cover } from './cover.ts';
-import { cubeSeed, middleOf, spotIn, type Cube } from './cells.ts';
 import { fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, STEEP_ROCK } from './relief.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
-/** Each thing: where it is, how big, which way it is turned, how light it is. */
-export const THING = 6;
-export type Piece = { x: number; z: number; heights: Float32Array; things: Record<Kind, Float32Array> };
+/** A piece of the old near land (?terrain=old): its corner, its heights. */
+export type Piece = { x: number; z: number; heights: Float32Array };
 
 const hash = (x: number, y: number, n: number) => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(n, 1274126177);
@@ -160,9 +156,10 @@ const SHARES = new Float32Array(N_COVERS);
  * The last spot `woodedAt` judged, and what grows there: its trees' share, how big they grow (1 well within their woods, down to THIN.smallest at
  * their limit), how many of them are firs (1 in the taiga, 0 in the jungle and the savanna, the woods' cover.ts firShare). docs/LAND_UP_CLOSE_PLAN.md
  * phase 5. And its ground (what a step there sounds of, tuner/camera/hearing.ts `underFoot`): its cover, whether it is bare rock too steep for
- * soil, whether it lies in the planet's south (its seasons a half year on).
+ * soil, whether it lies in the planet's south (its seasons a half year on). And its climate as its cover was chosen by it (its rain over its dry edge, its summer's
+ * warmth and its year's, °C, the choosing field): what else lies there goes by it (thingPlaces.ts).
  */
-export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: 0.5, cover: null as Cover | null, steep: false, south: false };
+export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: 0.5, cover: null as Cover | null, steep: false, south: false, wets: 1, summer: 20, warm: 10, field: 0 };
 /** (`slope`: its big forms' there along x and z, where it is known: `bigSlope`.) A place's covers' shares (SHARES: cover.ts coverWeights, COVERS' order), as the planet terrain's land has them (glTrial.ts coversHere): its climate, its choosing field, how its slope lies. */
 function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: readonly [number, number], wide = 0) {
   // (Where it lies and how its slope faces, by its big forms as the land's colours have it: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
@@ -220,7 +217,7 @@ export function packCovers([a, b, c, d]: readonly [Covered, Covered, Covered, Co
 }
 export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
   if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
-  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: 0.5, cover: null, steep: false, south: false }).wooded;
+  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: 0.5, cover: null, steep: false, south: false, wets: c.rain / c.edge, summer: summerAt(y, c), warm: summerAt(y, c) - c.half, field: 0 }).wooded;
   const { climate, field, k, lat } = sharesAt(x, z, y, c);
   let w = 0;
   for (let i = 0; i < N_COVERS; i++) w += SHARES[i]! * WOODED[COVERS[i]!];
@@ -229,14 +226,14 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
   const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
-  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? 1 : cover === 'jungle' || cover === 'savanna' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0 });
+  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? 1 : cover === 'jungle' || cover === 'savanna' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field });
   return TREE.wooded;
 }
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */
 export const grassyAt = (y: number, c: typeof here = here) => smooth(0.35, 1.3, c.rain / c.edge) * smooth(3, 7, summerAt(y, c));
 /**
  * The climate at a place of the chart whose ground stands y over the gate's, as here has it (globe.ts sets it: the map's there); with no planet,
- * the gate's. What stands on the planet terrain grows by the climate of its own place (pieceIn; its trees, treePlaces.ts): the same whatever the chart.
+ * the gate's. What stands on the planet terrain grows by the climate of its own place (treePlaces.ts, thingPlaces.ts): the same whatever the chart.
  */
 export const climates = { at: (_x: number, _z: number, _y: number): typeof here => here };
 
@@ -316,94 +313,19 @@ export const KAWOOSH = (() => {
 export const KAWOOSH_MARGIN = 2;
 /** Whether something reaching so far round it (`room`, m) would stand in front of the gate, where the kawoosh comes out, or within its margin (x, z m from the gate). */
 const before = (x: number, z: number, room: number) => Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + room && z > -room && z < KAWOOSH.long + KAWOOSH_MARGIN + room;
-/** Whether it keeps clear of the gate and the DHD too. */
-const off = (x: number, z: number, room: number) => Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !before(x, z, room);
-/** Whether the chart is the gate's own (globe.ts origin): elsewhere its clearing is far off, nothing kept clear for it. */
-export const gateNear = { here: true };
-/** Whether a thing so wide (its room, m) at a place of the chart keeps clear of the gate, the DHD and where the kawoosh comes out. */
-export const clear = (x: number, z: number, room: number) => !gateNear.here || off(x, z, room);
+/** Whether something so wide (its room, m) x and z m from the gate, whatever the chart, keeps clear of it, of the DHD and of where the kawoosh comes out (what lies among the trees: glThings.ts). */
+export const clearBy = (x: number, z: number, room: number) => Math.hypot(x, z) > GATE_ROOM + room && Math.hypot(x + 4.1, z - 4.6) > DHD_ROOM + room && !before(x, z, room);
 /** The same for a tree whose crown reaches so far (m), x and z m from the gate whatever the chart: half its crown over their edges, none of it in front of the gate. */
-export const clearOfGate = (x: number, z: number, reach: number) => off(x, z, 0.5 * reach) && !before(x, z, reach);
+export const clearOfGate = (x: number, z: number, reach: number) => clearBy(x, z, 0.5 * reach) && !before(x, z, reach);
 
-/** What stands there already (treePlaces.ts's trees): where, and how much room it takes round it, m. */
-export type Standing = readonly (readonly [x: number, z: number, room: number])[];
-export function pieceAt(px: number, pz: number, trees: Standing = []): Piece {
+export function pieceAt(px: number, pz: number): Piece {
   const [x0, z0] = [px * PIECE, pz * PIECE];
   // (One more all round, for how it slopes at its edges.)
   const side = CELLS + 3;
   const step = PIECE / CELLS;
   const heights = new Float32Array(side * side);
   for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) heights[j * side + i] = heightAt(x0 + (i - 1) * step, z0 + (j - 1) * step);
-  const random = seededRandom(Math.floor(hash(px, pz, 9) * 2 ** 31), 1);
-  return { x: x0, z: z0, heights, things: thingsOf(random, () => [x0 + random() * PIECE, z0 + random() * PIECE], trees) };
-}
-/**
- * What stands on the planet's part in a cube of its lattice (cells.ts, the planet terrain's: keyed by the planet, docs/PLANET_TERRAIN_PLAN.md phase
- * 6), where it is on the chart as it is now; its corner so that its middle is the cube's, laid on the land; its heights what stands there. `trees`: those
- * round there, what lies on the ground keeping clear of them.
- */
-export function pieceIn(c: Cube, trees: Standing = []): Piece {
-  const random = seededRandom(cubeSeed(c, 9), 1);
-  const spot = (): [number, number] | null => {
-    const d = spotIn(c, PIECE, points.radius, random);
-    if (!d) return null;
-    const { x, z } = points.chart(d);
-    return [x, z];
-  };
-  // (It grows by the climate of its own place: the same whatever the chart.)
-  const middle = points.chart(middleOf(c, PIECE, points.radius));
-  const things = thingsOf(random, spot, trees, climates.at(middle.x, middle.z, groundAt(middle.x, middle.z)));
-  const heights = new Float32Array([groundAt(middle.x, middle.z), ...KINDS.flatMap((k) => Array.from(things[k].filter((_, i) => i % THING === 1)))]);
-  return { x: middle.x - PIECE / 2, z: middle.z - PIECE / 2, heights, things };
-}
-/** Its noises (a place of the chart: the planet's point there, look.ts spaceNoise): the same wherever the chart is centred. */
-export const noiseAt = (x: number, z: number, size: number, n: number) => spaceNoise(points.at(x, z), size, n);
-const at = noiseAt;
-/** What lies in a piece but its trees (treePlaces.ts), its places drawn by `spot` (none: none there), `random` its own stream, clear of the `trees` round it. */
-function thingsOf(random: () => number, spot: () => [number, number] | null, trees: Standing, climate: typeof here = here): Record<Kind, Float32Array> {
-  const woody = (y: number, x: number, z: number) => woodedAt(x, z, y, climate);
-  const grassy = (y: number) => grassyAt(y, climate);
-  const lists = Object.fromEntries(KINDS.map((k) => [k, [] as number[]])) as Record<Kind, number[]>;
-  const taken: (readonly [number, number, number])[] = [...trees];
-  const put = (kind: Kind, x: number, z: number, size: number, room: number, grows: (y: number, x: number, z: number) => number = () => 1) => {
-    if (!clear(x, z, room) || (room > 0 && taken.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + room))) return;
-    const y = groundAt(x, z);
-    // (Nothing under its sea; nothing where its climate grows none.)
-    const g = grows(y, x, z);
-    if (y < limits.sea + 0.5 || (g < 1 && random() > g)) return;
-    if (room > 0) taken.push([x, z, room]);
-    lists[kind].push(x, y, z, size, random() * Math.PI * 2, 0.82 + 0.34 * random());
-  };
-  for (let i = 0; i < 22; i++) {
-    const s = spot();
-    if (s && random() < 0.35 + 0.5 * wood(...s)) put('bush', ...s, 0.5 + 0.8 * random(), 0.7, grassy);
-  }
-  for (let i = 0; i < 14; i++) {
-    const s = spot();
-    if (!s) continue;
-    const stony = at(...s, 26, 8);
-    if (stony * stony > random() * 0.9) put(random() < 0.5 ? 'rock' : 'rock2', ...s, 0.25 + 1.9 * random() ** 3, 0.8);
-  }
-  for (let i = 0; i < 5; i++) {
-    const s = spot();
-    if (s && random() < wood(...s) * 0.9) put(random() < 0.7 ? 'log' : 'stump', ...s, random() < 0.5 ? 1.2 + 1.8 * random() : 0.8 + 0.7 * random(), 1.2, woody);
-  }
-  // Small things, each where it would be: ferns and mushrooms under the trees, flowers in drifts in the open, stones where it is stony.
-  const small = (n: number, kind: Kind, size: number, more: number, odds: (x: number, z: number) => number, grows: (y: number, x: number, z: number) => number) => {
-    for (let i = 0; i < n; i++) {
-      const s = spot();
-      if (s && random() < odds(...s)) put(kind, ...s, size + more * random(), 0, grows);
-    }
-  };
-  small(150, 'fern', 0.35, 0.4, (x, z) => wood(x, z) * smooth(0.42, 0.62, at(x, z, 9, 41)), woody);
-  small(40, 'mushroom', 0.08, 0.09, (x, z) => 0.12 + 0.6 * wood(x, z) * smooth(0.5, 0.7, at(x, z, 5, 42)), woody);
-  small(120, 'stone', 0.1, 0.4, (x, z) => 0.16 + 0.8 * smooth(0.5, 0.75, at(x, z, 26, 8)), () => 1);
-  small(260, 'tuft', 0.24, 0.24, (x, z) => (1 - 0.6 * wood(x, z)) * smooth(0.42, 0.66, at(x, z, 7, 10)), grassy);
-  const drift = (n: number) => (x: number, z: number) => (1 - 0.85 * wood(x, z)) * (0.04 + smooth(0.52, 0.74, at(x, z, 11, n) * 0.7 + at(x, z, 3, n + 9) * 0.3));
-  small(420, 'yellow', 0.2, 0.14, drift(43), grassy);
-  small(220, 'orange', 0.2, 0.14, drift(44), grassy);
-  small(260, 'white', 0.18, 0.12, drift(45), grassy);
-  return Object.fromEntries(KINDS.map((k) => [k, new Float32Array(lists[k])])) as Record<Kind, Float32Array>;
+  return { x: x0, z: z0, heights };
 }
 
 /**

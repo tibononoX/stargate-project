@@ -49,15 +49,17 @@ Play in 3D walks and lands anywhere on the planet since phase 6, the chart movin
 - The gate seen from afar once the chart has moved (past 3 km from it): not drawn there (a few pixels across), nor its light on the land at night;
   drawing it through its place and turn on the moved chart (gateWorld.ts, whose programs the game shares). Waits on: the owner.
 - Each world's own biomes' look far from the gate: the land's own colours are now its covers' (docs/LAND_UP_CLOSE_PLAN.md phase 3, 2026-12-11);
-  the grass takes its ground's and the trees their world's and season's since 2026-12-12 (parts 11 and 12 there); what still is the gate's country's: the
-  rocks and the litter (world.ts COLORS). Waits on: the owner (its look).
+  the grass takes its ground's, the trees, bushes and flowers their world's and season's since 2026-12-12 (parts 11 to 13 there); what still is the gate's
+  country's: the rock's own grey and the litter (world.ts COLORS). Waits on: the owner (its look).
+- Rocks, bushes, ferns and flowers redrawn in the trees' style (things.ts, docs/land-up-close-plan/13): seen to 3 km since 2026-12-12, they are still the first,
+  flat-faced models, a rock's moss whole triangles, plain beside the trees. Their pictures are painted from the models, so nothing else changes. Waits on: the owner.
 - From some 300 km up, the planet's own map colours (globeGlsl.ts groundAt) keep summer all year: away from it, a disc of the season's colours shows round one
   (seen 2026-12-12, there since the covers). The planet viewer's From space has its seasons (system/season.ts): the rules to take, with "The planet's missing
   biomes" (part 03). Waits on: the owner.
 - Swimming: the shore is a wall past 0.4 m of water (CameraTrial.tsx WADES); lakes are only painted on the land, walked across. Waits on: the owner.
 - The finest litter (leaves and grit under a quarter of a metre, glTrial.ts strewn) is still laid by the chart: strewn anew each time it moves (every
   1.5 km away from the gate). The grass is keyed by how far the chart has moved (turf.ts unrolled): the same all along one's way, not for whoever
-  comes another way, as what stands is (cells.ts). Both keyed by the planet with the litter in space (look.ts), if it is ever seen. Waits on: the owner.
+  comes another way, as what stands is (treePlaces.ts, thingPlaces.ts). Both keyed by the planet with the litter in space (look.ts), if it is ever seen. Waits on: the owner.
 - Seed 3000's gate moved with the relief on the sphere (from a forest at 11.7°S to a salt flat at 11.9°S); its old spot kept, if the owner wants
   it, by choosing among the equally gentle spots of web/scripts/ownSearch.ts one that keeps it. Waits on: the owner.
 

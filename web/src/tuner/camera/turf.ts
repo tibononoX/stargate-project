@@ -321,7 +321,7 @@ export class Turf {
   /**
    * How far the chart has moved along its own axes since it was the gate's (globe.ts origin.unrolled), m: its patches and cells are keyed by the
    * chart's places plus this, so that, as it moves, the grass stays where it is (the same grass all along one's way; anonymous, not the same for
-   * whoever comes another way, as what stands is: cells.ts).
+   * whoever comes another way, as what stands is: treePlaces.ts, thingPlaces.ts).
    */
   unrolled: readonly [number, number] = [0, 0];
   /** The chart moved (globe.ts recentre): what it holds moved as far (dx, dz, m), or, `fresh`, all of it made again (it went back to the gate's own). */

@@ -7,7 +7,8 @@ import { planet } from '../src/tuner/camera/globe.ts';
 import { aside, cellOf, globeMap, globePlan, mapAt, onMap, toMap, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
 import { heavensAt } from '../src/tuner/camera/heavens.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
-import { APRON, FLAT, flatAround, heightAt, climates, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, points, steepAround } from '../src/tuner/camera/land.ts';
+import { APRON, FLAT, flatAround, heightAt, climates, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, planetLand, points, steepAround } from '../src/tuner/camera/land.ts';
+import { FINE as FINER, gatheredThings, kindOf, LAIN, thingsIn } from '../src/tuner/camera/thingPlaces.ts';
 import { acrossOf, bigOf, BLOCK, chartFit, CROWN, gateClear, gathered, latticeOf, nameOf, onChart, TILE, treeOf, treesIn, wayOfCell, WORDS } from '../src/tuner/camera/treePlaces.ts';
 import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, LIGHT, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
@@ -226,14 +227,11 @@ describe("the trial's land round its gate", () => {
         expect(Math.hypot(x + 4.1, z - 4.6)).toBeGreaterThan(1.5 + 0.49 * reach);
         expect(Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + reach - 0.01 && z > 0 && z < KAWOOSH.long + KAWOOSH_MARGIN + reach - 0.01, `${x}, ${z}`).toBe(false);
       }
-      for (let px = -3; px < 3; px++)
-        for (let pz = -3; pz < 3; pz++) {
-          const piece = pieceAt(px, pz);
-          // Nothing where its kawoosh comes out, nor within 2 m of it (the owner's, 2026-12-10).
-          for (const t of Object.values(piece.things))
-            for (let i = 0; i < t.length; i += 6) expect(Math.abs(t[i]!) < KAWOOSH.wide + KAWOOSH_MARGIN && t[i + 2]! > 0 && t[i + 2]! < KAWOOSH.long + KAWOOSH_MARGIN, `${t[i]}, ${t[i + 2]}`).toBe(false);
-          for (const kind of ['fern', 'yellow', 'tuft'] as const) small += piece.things[kind].length / 6;
-        }
+      // (What is small round it: the four tiles of its lattice there, some 180 m a side.)
+      for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) {
+        const { words } = gatheredThings(thingsIn('small', face, Math.floor((i * FINER) / TILE) + a, Math.floor((j * FINER) / TILE) + b));
+        for (let k = 0; k < words.length; k += LAIN) if (['fern', 'yellow', 'tuft'].includes(kindOf(words[k + 1]!))) small++;
+      }
       return { count, small };
     };
     const wood = trees({ summer: 20, rain: 1.4, lapse: 0.0065, edge: 0.4 });

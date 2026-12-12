@@ -44,6 +44,17 @@ export const LOOKS = {
   choice: [3000, SALTS.choice],
   choice2: [800, SALTS.choice],
   choice3: [190, SALTS.choice],
+  // What lies and grows among the trees (thingPlaces.ts): stony ground, beds of ferns, tall tufts; drifts of each of three flowers, ragged at their edges. (The last:
+  // only what places them reads them.)
+  stony: [26, 8],
+  ferns: [9, 41],
+  tufts: [7, 10],
+  drift: [11, 43],
+  drift2: [11, 44],
+  drift3: [11, 45],
+  ragged2: [3, 52],
+  ragged3: [3, 53],
+  ragged4: [3, 54],
 } as const;
 export type Look = keyof typeof LOOKS;
 const NAMES = Object.keys(LOOKS) as Look[];

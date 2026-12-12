@@ -10,7 +10,7 @@ import { levelOf } from './terrain.ts';
 import { DETAIL_DEFAULTS } from './detail.ts';
 import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
-import { climates, FINE_AT_GATE, farHeight, gateNear, groundAt, heightAt, here, ownAt, ownRise, planetLand, points } from './land.ts';
+import { climates, FINE_AT_GATE, farHeight, groundAt, heightAt, here, ownAt, ownRise, planetLand, points } from './land.ts';
 import { lookPoint } from './look.ts';
 import { floored, OWN_AT, pointOf, ringOf, shapeFrom } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
@@ -319,7 +319,6 @@ export function recentre(to: { x: number; z: number } | 'gate'): { carry: (x: nu
     Object.assign(origin, { turn: [...ex!, ...o, ...ez!], at: o, atGate: false, unrolled: [origin.unrolled[0] + to.x, origin.unrolled[1] + to.z] });
   }
   const now = { ...origin, turn: [...origin.turn] };
-  gateNear.here = origin.atGate;
   // (What grows round one by its own climate there: docs/PLANET_TERRAIN_PLAN.md phase 6.)
   if (made) {
     made.here = climateAt(made, origin.at, origin.atGate ? 0 : heightAt(0, 0));

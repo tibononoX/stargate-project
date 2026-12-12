@@ -5,7 +5,8 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { chartOfLatLon, mapWayOf, planet, RADIUS, recentre, wayTo } from '../src/tuner/camera/globe.ts';
 import { bigSlope, climates, heightAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt, woodIn } from '../src/tuner/camera/land.ts';
 import { lookPoint } from '../src/tuner/camera/look.ts';
-import { atGate, blocksRound } from '../src/tuner/camera/glWoods.ts';
+import { atGate } from '../src/tuner/camera/glWoods.ts';
+import { blocksRound } from '../src/tuner/camera/glLattice.ts';
 import { GROWN_FS, GROWN_SIDE, READ_AT, readAt, STANDS_FS, TREE_OF_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { offMap, onMap } from '../src/tuner/camera/globeMap.ts';
 import { ringOf } from '../src/tuner/camera/relief.ts';
@@ -326,7 +327,8 @@ describe('where each tree stands', () => {
     for (const n of [FIRS.few, FIRS.field, FIRS.warm.toFixed(1)]) expect(GROWN_FS, String(n)).toContain(String(n));
     // (The finest level its terrain is drawn at is the land it stands on: none of it faded.)
     expect(LEAF).toBeGreaterThanOrEqual(16);
-    expect(GROWN_FS).toMatch(/i == 0 \? 0\.0 : 70\.0/);
+    expect(GROWN_FS).toMatch(/bool own_ = i == 0 \|\| i > 4;/);
+    expect(GROWN_FS).toMatch(/own_ \? 0\.0 : 70\.0/);
   });
 });
 

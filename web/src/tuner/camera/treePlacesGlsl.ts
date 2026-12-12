@@ -2,14 +2,21 @@
 // A CHANGE TO THE OTHER; glWoods.ts compareTrees measures the two against each other). A block of the woods' cells in two goes, each writing four whole numbers
 // a cell (treePlaces.ts RAW): which cells grow a tree, as their woods' pattern, the land and their cover there have it, and how big (GROWN_FS), a tile at a
 // time, its border round it too; then, of those too near one another, the first in their order alone (STANDS_FS).
+// What lies and grows among them too (thingPlaces.ts, the same: glThings.ts compareThings): GROWN_FS's other two ways, `u_what` (one program: the land's rule in it
+// is most of what it takes to compile), then LIES_FS for the big ones, clear of the trees and of one another.
 import { TREE_NAMES, VARIANTS } from '../trees/make.ts';
 import { COVER_GLSL, COVERS, FIRS, THIN, WOODED } from './cover.ts';
+import { BARE_UNDER } from './biomes.ts';
+import { ofCoverGlsl } from './cover.ts';
 import { RADIUS } from './globe.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
 import { LOOK_GLSL, look } from './look.ts';
 import { SALTS } from './salts.ts';
 import { WOODS } from './land.ts';
 import { drawnGlsl } from './drawnLand.ts';
+import { across, GRID, LEAF } from './quadtree.ts';
+import { BIG, DRY, FIELDS, FINE, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
+import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
 import { APART, BLOCK, CELL_ANGLE, CELLS, CLIMB, CROWN, EVERGREEN, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
@@ -20,9 +27,13 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 export const GROWN_SIDE = BLOCK + 2 * ROUND;
 /** A tile's land is read exactly from nine places, so many cells round its middle (terrain.ts exactOf): its border within them. */
 export const READ_AT = TILE / 2 + ROUND + 2;
-/** The ways to those nine (unit, the map's frame), three rows of three, its middle the fifth. */
-export const readAt = (face: number, ti: number, tj: number): V3[] =>
-  [-1, 0, 1].flatMap((v) => [-1, 0, 1].map((u) => wayOfCell(face, (ti + 0.5) * TILE + u * READ_AT, (tj + 0.5) * TILE + v * READ_AT)));
+/** The ways to those nine (unit, the map's frame), three rows of three, its middle the fifth (`fine`: a tile of cells so many times narrower, read as far round it). */
+export const readAt = (face: number, ti: number, tj: number, fine = 1): V3[] =>
+  [-1, 0, 1].flatMap((v) => [-1, 0, 1].map((u) => wayOfCell(face, ((ti + 0.5) * TILE) / fine + u * READ_AT, ((tj + 0.5) * TILE) / fine + v * READ_AT)));
+/** How many squares of the finest land a face's side has (land.ts groundAt): what lies on it stands on their triangles. */
+export const LEAF_WHOLE = GRID * across(LEAF);
+/** Where a tile's middle is among them, along its face's two ways: how far into its square (treePlaces.ts TileFrame `at`). */
+export const inLeaf = (at: readonly [number, number]): [number, number] => at.map((a) => (((a + 1) / 2) * LEAF_WHOLE) % 1) as [number, number];
 
 /** A cell's own numbers (treePlaces.ts cellHash, drawOf), its face `u_face`. */
 const CELL_GLSL = `
@@ -37,6 +48,57 @@ uint drawOf(uint h, uint k) {
   h = (h ^ (h >> 16)) * 2246822507u;
   h = (h ^ (h >> 13)) * 3266489909u;
   return h ^ (h >> 16);
+}`;
+
+/** Which kinds are which, by their numbers (things.ts KINDS). */
+const is = (...kinds: Kind[]) => kinds.map((k) => `kind == ${KINDS.indexOf(k)}`).join(' || ');
+const kn = (k: Kind) => KINDS.indexOf(k);
+/**
+ * GLSL: what lies and grows among the trees (thingPlaces.ts mayBe, keptAt, sizeIn: the same, its numbers from there), for GROWN_FS. A cell's own number there; a
+ * kind's, -1 none.
+ */
+const THINGS_GLSL = `
+uint thingHash(ivec2 c) {
+  uint h = (uint(c.x + u_face * ${CELLS * FINE}) * 374761393u) ^ (uint(c.y) * 668265263u) ^ ((u_what == 1 ? ${SALTS.things}u : ${SALTS.smalls}u) * 1274126177u);
+  h = (h ^ (h >> 13)) * 1103515245u;
+  return h ^ (h >> 16);
+}
+${ofCoverGlsl('rockyOf', ROCKY)}
+${ofCoverGlsl('soilOf_', SOIL)}
+// Taken off a chance as often as a kind may lie there: whether it is that one's.
+bool takes(inout float u, float often) { u -= often * u_area; return u < 0.0; }
+float drift_(float a, float b) { return 0.04 + smoothstep(0.52, 0.74, 0.7 * a + 0.3 * b); }
+int mayBe(vec3 q, float wood, float u, float shape) {
+  float stony = ${look('stony', 'q')};
+  if (u_what == 1) {
+    float field = ${f(FIELDS.few)} + ${f(FIELDS.many)} * smoothstep(${f(FIELDS.from)}, ${f(FIELDS.to)}, 0.5 * ${look('rough', 'q')} + 0.5 * ${look('rough2', 'q')});
+    float s = max(0.0, stony);
+    if (takes(u, ${f(OFTEN.rock * SLOPES.steep)} * min(1.0, s * s / 0.9) * field)) return shape < 0.5 ? ${kn('rock')} : ${kn('rock2')};
+    if (takes(u, ${f(OFTEN.log)} * wood)) return shape < 0.7 ? ${kn('log')} : ${kn('stump')};
+    return takes(u, ${f(OFTEN.bush)}) ? ${kn('bush')} : -1;
+  }
+  if (takes(u, ${f(OFTEN.stone)} * (0.16 + 0.8 * smoothstep(0.5, 0.75, stony)))) return ${kn('stone')};
+  if (takes(u, ${f(OFTEN.fern)} * wood * smoothstep(0.42, 0.62, ${look('ferns', 'q')}))) return ${kn('fern')};
+  if (takes(u, ${f(OFTEN.mushroom)} * (0.12 + 0.6 * wood * smoothstep(0.5, 0.7, ${look('floor', 'q')})))) return ${kn('mushroom')};
+  if (takes(u, ${f(OFTEN.yellow)} * drift_(${look('drift', 'q')}, ${look('ragged2', 'q')}))) return ${kn('yellow')};
+  if (takes(u, ${f(OFTEN.orange)} * drift_(${look('drift2', 'q')}, ${look('ragged3', 'q')}))) return ${kn('orange')};
+  if (takes(u, ${f(OFTEN.white)} * drift_(${look('drift3', 'q')}, ${look('ragged4', 'q')}))) return ${kn('white')};
+  return takes(u, ${f(OFTEN.tuft)} * smoothstep(0.42, 0.66, ${look('tufts', 'q')})) ? ${kn('tuft')} : -1;
+}
+float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover) {
+  if (${is('rock', 'rock2', 'stone')}) {
+    float held = rockyOf(cover) * (1.0 - smoothstep(${f(SLOPES.none[0])}, ${f(SLOPES.none[1])}, steep));
+    return ${is('stone')} ? min(1.0, held) : min(1.0, held * mix(${f(SLOPES.flat)}, ${f(SLOPES.steep)}, smoothstep(${f(SLOPES.from)}, ${f(SLOPES.to)}, big)) / ${f(SLOPES.steep)});
+  }
+  if (${is('log', 'stump', 'fern', 'mushroom')}) return trees;
+  float soil = grows * soilOf_(cover);
+  if (${is('bush')}) return soil * mix(${f(PATCHES_OF.few)}, ${f(PATCHES_OF.many)}, smoothstep(${f(PATCHES_OF.from)}, ${f(PATCHES_OF.to)}, ${look('groves', 'q')})) * (${f(PATCHES_OF.open)} + ${f(PATCHES_OF.wooded)} * wooded);
+  return cover == ${COVERS.indexOf('desert')} ? 0.0 : soil * (1.0 - (${is('tuft')} ? ${f(SHADED.tuft)} : ${f(SHADED.flower)}) * wooded);
+}
+float sizeIn(int kind, float r, float grows) {
+  if (${is('rock', 'rock2')}) return (1.9 * r * r * r + 2.2 * pow(r, 16.0)) / ${f(SIZED.rock[1])};
+  if (${is('log')}) return (r < 0.5 ? 0.4 + 3.6 * r : 1.4 * (r - 0.5)) / ${f(SIZED.log[1])};
+  return ${is('bush')} ? (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - ${f(SIZED.bush[0])} : r;
 }`;
 
 const cw = (of: (c: (typeof COVERS)[number]) => number) => COVERS.map((c, i) => (of(c) ? `${f(of(c))} * cw${i}_` : '')).filter(Boolean).join(' + ');
@@ -63,13 +125,25 @@ uniform vec3 u_b;
 uniform vec2 u_at;
 uniform int u_level;
 uniform samplerCube u_climate;
+// What is worked out: 0 the trees; 1 what lies big among them, in their own cells; 2 what is small, in cells ${FINE} times narrower (thingPlaces.ts). A cell's side in
+// the trees' cells; how many a face's side has; its area there, m²; where the tile's middle is in its square of the finest land (inLeaf).
+uniform int u_what;
+uniform float u_side;
+uniform int u_cells;
+uniform float u_area;
+uniform vec2 u_inLeaf;
 layout(location = 0) out uvec4 o;
-// A place e cells from the tile's middle, on the cube, off its middle (treePlaces.ts stepIn).
-vec3 stepIn(vec2 e) {
+// A place e cells from the tile's middle, on the cube's plane, off its middle (treePlaces.ts stepIn); and back.
+vec2 onPlane(vec2 e) {
   vec2 t = ${CELL_ANGLE.toPrecision(12)} * e;
-  vec2 on = t * (1.0 + u_at * u_at) / (1.0 - u_at * t);
+  return t * (1.0 + u_at * u_at) / (1.0 - u_at * t);
+}
+vec2 offPlane(vec2 on) { return on / (1.0 + u_at * u_at + u_at * on) * ${(1 / CELL_ANGLE).toPrecision(12)}; }
+vec3 stepIn(vec2 e) {
+  vec2 on = onPlane(e);
   return on.x * u_a + on.y * u_b;
 }
+${THINGS_GLSL}
 // How much the ground climbs a metre from one place to another (step_: over its way up, d), in a byte (treePlaces.ts climbOf).
 uint climbOf(vec3 step_, vec3 d) {
   float up = dot(step_, d);
@@ -78,44 +152,70 @@ uint climbOf(vec3 step_, vec3 d) {
 void main() {
   o = uvec4(0u);
   ivec2 c = u_first + ivec2(gl_FragCoord.xy);
-  if (min(c.x, c.y) < 0 || max(c.x, c.y) >= ${CELLS}) return;
-  uint h = cellHash(c);
+  if (min(c.x, c.y) < 0 || max(c.x, c.y) >= u_cells) return;
+  uint h = u_what == 0 ? cellHash(c) : thingHash(c);
   uint h0 = drawOf(h, 0u);
   uint h2 = drawOf(h, 2u);
   uint h3 = drawOf(h, 3u);
   uvec2 in_ = uvec2(h0, h0 >> 8) & 255u;
-  vec2 e = vec2(c - u_tile) + (vec2(in_) + 0.5) / 256.0;
+  vec2 e = (vec2(c - u_tile) + (vec2(in_) + 0.5) / 256.0) * u_side;
   // Its woods' pattern there (land.ts woodIn; treePlaces.ts standing).
   vec3 q = stepTo(stepIn(e));
   float wood = woodsAt(q, 0.0, ${WOODS.soft});
-  wood *= 2.0 - wood;
-  if (float(h2 & 65535u) / 65536.0 >= wood) return;
+  int kind_ = -1;
+  if (u_what == 0) {
+    wood *= 2.0 - wood;
+    if (float(h2 & 65535u) / 65536.0 >= wood) return;
+  } else {
+    kind_ = mayBe(q, wood, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0);
+    if (kind_ < 0) return;
+  }
+  // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
+  vec2 in3[3];
+  in3[0] = in3[1] = in3[2] = e;
+  vec3 share3 = vec3(1.0, 0.0, 0.0);
+  if (u_what > 0) {
+    vec2 g = u_inLeaf + onPlane(e) * ${f(LEAF_WHOLE / 2)};
+    vec2 low = floor(g);
+    vec2 w = g - low;
+    bool under = w.x >= w.y;
+    share3 = under ? vec3(1.0 - w.x, w.x - w.y, w.y) : vec3(1.0 - w.y, w.y - w.x, w.x);
+    in3[0] = offPlane((low - u_inLeaf) * ${f(2 / LEAF_WHOLE)});
+    in3[1] = offPlane((low + (under ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) - u_inLeaf) * ${f(2 / LEAF_WHOLE)});
+    in3[2] = offPlane((low + 1.0 - u_inLeaf) * ${f(2 / LEAF_WHOLE)});
+  }
   // Its foot's height (land.ts heightAt), then its big forms' a cell either way along each of its face's ways (land.ts bigHeight): how the land lies there.
   // (At one call of landAt, in a loop the compiler keeps: terrainGlsl.ts MAKER_FS.)
   float y = 0.0;
-  vec3 d = vec3(0.0);
+  vec3 d = normalize(u_middle + stepIn(e));
+  vec3 own3[3];
+  own3[0] = own3[1] = own3[2] = vec3(0.0);
   vec4 map0 = vec4(0.0);
   vec3 shape0 = vec3(0.0);
   vec3 da = vec3(0.0);
   vec3 db = vec3(0.0);
   // (Its heights from its middle's own, level_(), as a piece's are: small numbers.)
-  for (int i = 0; i < 5 + u_zero; i++) {
-    vec2 by = i == 0 ? vec2(0.0) : i < 3 ? vec2(i == 1 ? 1.0 : -1.0, 0.0) : vec2(0.0, i == 3 ? 1.0 : -1.0);
-    vec3 x = stepIn(e + by);
+  for (int i = 0; i < (u_what > 0 ? 7 : 5) + u_zero; i++) {
+    // (The first, and for what lies there the last two, on its own ground; the other four its big forms'.)
+    int at3 = i == 0 ? 0 : i - 4;
+    bool own_ = i == 0 || i > 4;
+    vec2 by = own_ ? in3[at3] : e + (i < 3 ? vec2(i == 1 ? 1.0 : -1.0, 0.0) : vec2(0.0, i == 3 ? 1.0 : -1.0));
+    vec3 x = stepIn(by);
     vec3 d_ = normalize(u_middle + x);
-    float y_ = landAt(d_, x, ${f(EXACT_AT[1])} + (e + by) * ${f((EXACT_AT[2] - EXACT_AT[1]) / READ_AT)}, i == 0 ? 0.0 : ${f(BIG_FORMS)}, u_level, 0.0);
-    if (i == 0) {
-      y = y_ + level_();
-      d = d_;
-      map0 = lastMap;
-      shape0 = lastShape;
-    } else {
-      vec3 p = (i == 1 || i == 3 ? 1.0 : -1.0) * (stepTo(x) * (1.0 + level_() / R_) + y_ * d_);
-      if (i < 3) da += p;
-      else db += p;
-    }
+    float y_ = landAt(d_, x, ${f(EXACT_AT[1])} + by * ${f((EXACT_AT[2] - EXACT_AT[1]) / READ_AT)}, own_ ? 0.0 : ${f(BIG_FORMS)}, u_level, 0.0);
+    vec3 p = stepTo(x) * (1.0 + level_() / R_) + y_ * d_;
+    if (own_) {
+      y += share3[at3] * y_;
+      own3[at3] = p;
+      if (i == 0) {
+        map0 = lastMap;
+        shape0 = lastShape;
+      }
+    } else if (i < 3) da += i == 1 ? p : -p;
+    else db += i == 3 ? p : -p;
   }
-  if (y < u_land.x + ${f(SHORE)}) return;
+  y += level_();
+  if (y < u_land.x + (u_what > 0 ? ${f(DRY)} : ${f(SHORE)})) return;
   vec3 n = normalize(cross(da, db));
   n *= sign(dot(n, d));
   // Its cover there (land.ts sharesAt, glTrial.ts coversHere): its climate so high, moved by where it lies and how its slope faces.
@@ -125,7 +225,8 @@ void main() {
   float sunny = -sign(north) * smoothstep(0.05, 0.3, abs(north)) * dot(n, normalize(pole - d * lat));
   vec3 k = textureLod(u_climate, asideOf(u_toMap * d), 0.0).xyz;
   float lapse = u_land.z;
-  vec2 sr = shiftedBy(map0.y + lapse * (map0.x + u_land.x) + k.x - lapse * y, map0.z, shape0.x, shape0.y, shape0.z, sunny);
+  float summer_ = map0.y + lapse * (map0.x + u_land.x) + k.x - lapse * y;
+  vec2 sr = shiftedBy(summer_, map0.z, shape0.x, shape0.y, shape0.z, sunny);
   float warm = sr.x - k.x;
   float wets = sr.y / max(0.02, 0.02 * warm + k.y);
   float growing = growingWarmth(warm, k.x);
@@ -133,20 +234,40 @@ void main() {
   coverWeights(sr.x, warm, warm - k.x, wets, growing, dryOf(sr.y, k.z), 0.0, field, 0.0);
   // How many of its trees grow there, how big (land.ts woodedAt): none on rock too steep for soil.
   float grown = grownIn(growing, 0.0, wets, field);
-  float share = (${cw((c) => WOODED[c])}) * (1.0 - smoothstep(-0.01, 0.01, steepOver(dot(n, d), y))) * mix(${f(THIN.fewest)}, 1.0, grown);
-  if (float(h2 >> 16) / 65536.0 >= share) return;
+  float over = steepOver(dot(n, d), y);
+  float share = (${cw((c) => WOODED[c])}) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(${f(THIN.fewest)}, 1.0, grown);
+  if (u_what == 0 && float(h2 >> 16) / 65536.0 >= share) return;
   int top = 0;
   float most = cw0_;
 ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_; top = ${j + 1}; }`).join('\n')}
+  uvec2 at = (uvec2(c & ${BLOCK - 1}) << 8) | in_;
+  uint south = float((h3 >> 16) & 255u) / 256.0 >= smoothstep(-0.05, 0.05, north) ? 1u : 0u;
+  if (u_what > 0) {
+    // What lies there (thingPlaces.ts lainIn): none on the bare rock over the trees, ragged as the land is painted (glTrial.ts linesAt), but stones.
+    float rough = 260.0 * (${look('rough', 'q')} - 0.5) + 120.0 * (${look('rough2', 'q')} - 0.5);
+    float rock = over > 0.0 ? 1.0 : smoothstep(-12.0 * lapse, 12.0 * lapse, ${f(BARE_UNDER)} - summer_ + lapse * rough);
+    float grows = smoothstep(0.35, 1.3, wets) * smoothstep(3.0, 7.0, sr.x) * (1.0 - rock);
+    float wooded = wood * share;
+    vec3 n3 = normalize(cross(own3[1] - own3[0], own3[2] - own3[0]));
+    n3 *= sign(dot(n3, d));
+    vec2 up = vec2(dot(n3, d), dot(n, d));
+    vec2 steep = sqrt(max(vec2(0.0), 1.0 - up * up)) / up;
+    if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top)) return;
+    float size_ = clamp(sizeIn(kind_, float((h0 >> 16) & 255u) / 255.0, grows), 0.0, 1.0);
+    uint mean = uint(clamp(floor((warm + 1.5 * field - ${f(WARMTH.from)}) * ${f(WARMTH.of)} + 0.5), 0.0, 1023.0));
+    uint half_ = uint(clamp(floor(k.x * ${f(WARMTH.of)} + 0.5), 0.0, 255.0));
+    uint lies = -1.0 - summer_ + lapse * (0.7 * rough - 900.0 * max(0.0, 0.78 - up.y)) > 0.0 ? ${LIES.always}u : rock > 0.5 ? ${LIES.never}u : ${LIES.season}u;
+    o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), uint(floor(255.0 * size_ + 0.5)) | (uint(kind_) << 8) | (uint(top) << 13) | (south << 18) | (mean << 19) | ((half_ & 7u) << 29),
+      1u | ((half_ >> 3) << 1) | (lies << 6) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16) | (uint(255.0 * min(1.0, wooded) + 0.5) << 24));
+    return;
+  }
   float some = ${indexes('taiga')} ? 1.0 : ${indexes('jungle', 'savanna')} ? 0.0 : clamp(firShare(warm, field) + ${f(FIRS.grove)} * (0.5 - ${look('groves', 'q')}), ${FIRS.few}, ${1 - FIRS.few});
   bool firs = float(h3 & 255u) / 256.0 < some;
   float other = float((h3 >> 8) & 255u) / 256.0;
   uint kind = firs ? 0u : other < ${KINDS_BY.oaks} ? 1u : other < ${KINDS_BY.beeches} ? 2u : 3u;
   float size = (${SIZES[0]} + ${SIZES[1]} * float((h0 >> 16) & 255u) / 255.0) * mix(${f(THIN.smallest)}, 1.0, grown);
-  uvec2 at = (uvec2(c & ${BLOCK - 1}) << 8) | in_;
   // (Whose leaves it has; by the equator, either half's seasons by its own chance.)
   uint groves = ${GROVES.slice(1).map((c, i) => `top == ${COVERS.indexOf(c)} ? ${i + 1}u : `).join('')}0u;
-  uint south = float((h3 >> 16) & 255u) / 256.0 >= smoothstep(-0.05, 0.05, north) ? 1u : 0u;
   o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), uint(floor(size / ${SIZE_STEP} + 0.5)) | ((kind * ${VARIANTS}u + (((h0 >> 24) * ${VARIANTS}u) >> 8)) << 8) | (groves << 12) | (south << 14), 1u | (climbOf(da, d) << 8) | (climbOf(db, d) << 16) | (uint(255.0 * wood * share + 0.5) << 24));
 }`;
 
@@ -180,6 +301,59 @@ void main() {
     vec2 e = vec2(by) + placeIn(n.x) - at;
     float least = ${APART} * (reach + reachOf(n.z));
     if (dot(e * e, u_metric.xz) + 2.0 * u_metric.y * e.x * e.y < least * least) {
+      o = uvec4(0u);
+      break;
+    }
+  }
+}`;
+
+/**
+ * Which of what may lie big in a block's cells does (thingPlaces.ts thingsIn): clear of every place a tree may grow at, and of its like that come before it, each
+ * by how much room it takes round it.
+ */
+export const LIES_FS = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp usampler2D;
+// What may lie there, and the trees that may grow there (GROWN_FS), their border round them; its first cell; how far apart two places so many cells apart are.
+uniform usampler2D u_grown;
+uniform usampler2D u_trees;
+uniform ivec2 u_first;
+uniform vec3 u_metric;
+uniform highp int u_zero;
+uniform int u_face;
+uniform int u_what;
+layout(location = 0) out uvec4 o;
+const float ROOMS[${BIG.length}] = float[${BIG.length}](${BIG.map((k) => f(ROOMS[k])).join(', ')});
+const vec2 SIZED[${BIG.length}] = vec2[${BIG.length}](${BIG.map((k) => `vec2(${f(SIZED[k][0])}, ${f(SIZED[k][1])})`).join(', ')});
+uint orderAt(ivec2 c) {
+  uint h = (uint(c.x + u_face * ${CELLS * FINE}) * 374761393u) ^ (uint(c.y) * 668265263u) ^ (${SALTS.things}u * 1274126177u);
+  h = (h ^ (h >> 13)) * 1103515245u;
+  h = (h ^ (h >> 16)) + 2654435769u;
+  h = (h ^ (h >> 16)) * 2246822507u;
+  h = (h ^ (h >> 13)) * 3266489909u;
+  return h ^ (h >> 16);
+}
+float roomOf(uint t) { int kind = int((t >> 8) & 31u); vec2 s = SIZED[kind]; return ROOMS[kind] * (s.x + s.y * float(t & 255u) / 255.0); }
+vec2 placeIn(uint t) { return vec2(t & 255u, (t >> 16) & 255u) / 256.0; }
+void main() {
+  ivec2 t = ivec2(gl_FragCoord.xy) + ${ROUND};
+  uvec4 c = texelFetch(u_grown, t, 0);
+  o = c;
+  if (c.w == 0u) return;
+  uint order = orderAt(u_first + t);
+  float room = roomOf(c.z);
+  vec2 at = placeIn(c.x);
+  for (int k = 0; k < ${(2 * ROUND + 1) ** 2} + u_zero; k++) {
+    ivec2 by = ivec2(k % ${2 * ROUND + 1}, k / ${2 * ROUND + 1}) - ${ROUND};
+    uvec4 tree = texelFetch(u_trees, t + by, 0);
+    uvec4 n = texelFetch(u_grown, t + by, 0);
+    vec2 e = vec2(by) + placeIn(tree.x) - at;
+    vec2 a = vec2(by) + placeIn(n.x) - at;
+    float least = room + ${f(TREE_ROOM)};
+    float apart = room + (n.w == 0u ? 0.0 : roomOf(n.z));
+    if ((tree.w != 0u && dot(e * e, u_metric.xz) + 2.0 * u_metric.y * e.x * e.y < least * least)
+      || (n.w != 0u && orderAt(u_first + t + by) < order && dot(a * a, u_metric.xz) + 2.0 * u_metric.y * a.x * a.y < apart * apart)) {
       o = uvec4(0u);
       break;
     }

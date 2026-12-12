@@ -1,10 +1,11 @@
-// What lies and grows on the trial's land among its trees (land.ts; the trees are ../trees/'s: forest.ts), made by code: bushes, ferns, flowers, mushrooms, stones,
-// logs, as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round. A metre big each. `thingMesh`: near; `farMesh`: bushes and rocks further off. Pure.
+// What lies and grows on the trial's land among its trees (thingPlaces.ts; the trees are ../trees/'s: forest.ts), made by code: bushes, ferns, flowers, mushrooms, stones,
+// logs, as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round. A metre big each. `thingMesh`: the model; `farMesh`: bushes and rocks in fewer
+// faces, for the sun's far shadows. Drawn by glThings.ts. Pure.
 import { seededRandom } from '@stargate/shared';
 
 export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom'] as const;
 export type Kind = (typeof KINDS)[number];
-/** Seen from afar: the rest is drawn only near. */
+/** What throws a shadow far off too. */
 export const TALL: readonly Kind[] = ['bush', 'rock', 'rock2'];
 
 type V3 = readonly [number, number, number];
@@ -174,7 +175,30 @@ export function thingMesh(kind: Kind): Float32Array {
   return new Float32Array(f.out);
 }
 
-/** The same from some way off: their outline, in as few faces as that takes. */
+/**
+ * A model, its corners nine numbers each, kept once made; and the ball that holds what of it is over its ground: its middle, its radius (what it is seen as from
+ * afar is as wide: thingsGlsl.ts).
+ */
+export type Model = { corners: Float32Array; centre: readonly [number, number, number]; radius: number };
+const models = new Map<Kind, Model>();
+export function modelOf(kind: Kind): Model {
+  const kept = models.get(kind);
+  if (kept) return kept;
+  const corners = thingMesh(kind);
+  const [low, high] = [[Infinity, 0, Infinity], [-Infinity, 0, -Infinity]] as [number[], number[]];
+  const each = (visit: (p: V3) => void) => {
+    for (let i = 0; i < corners.length; i += 9) visit([corners[i]!, Math.max(0, corners[i + 1]!), corners[i + 2]!]);
+  };
+  each((p) => p.forEach((v, k) => ((low[k] = Math.min(low[k]!, v)), (high[k] = Math.max(high[k]!, v)))));
+  const centre = mid(low as unknown as V3, high as unknown as V3);
+  let radius = 0;
+  each((p) => (radius = Math.max(radius, Math.hypot(...less(p, centre)))));
+  const made = { corners, centre, radius };
+  models.set(kind, made);
+  return made;
+}
+
+/** The same in as few faces as its outline takes. */
 export function farMesh(kind: Kind): Float32Array {
   const f = new Faces();
   const random = seededRandom(78, OWN + KINDS.indexOf(kind));

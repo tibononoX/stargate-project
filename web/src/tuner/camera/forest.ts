@@ -12,8 +12,8 @@ import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
 import { THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
-import { bigOf, EVERGREEN, leavesOf, POOL, SIZES, treeOf, turnOf, WORDS } from './treePlaces.ts';
-import type { Terrain } from './glTerrain.ts';
+import { bigOf, EVERGREEN, footOf, leavesOf, POOL, SIZES, treeOf, turnOf, WORDS } from './treePlaces.ts';
+import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 
@@ -27,8 +27,6 @@ const MIPS = 7;
 const SMALL = 3;
 /** Their texture units: no other's (glLandOnce.ts has up to 25; a far tree reads the sky's tables too). */
 const ATLAS_UNITS = [26, 27] as const;
-/** With no planet terrain (?terrain=old), the units its heights are looked up on (glTerrain.ts stand). */
-const NO_LAND_UNITS = [28, 29] as const;
 /**
  * Each tree drawn in full or at its middle level: where its foot is, how big (times its own size), its turn, how light, its share of the dither (from, to);
  * whose leaves it has (treePlaces.ts leavesOf), and three spare.
@@ -373,7 +371,6 @@ export class Forest {
   private readonly points: WebGLVertexArrayObject;
   /** How much of a pixel a far tree's picture covers to show in it (`dotFs`). */
   private readonly cut: number;
-  private noLand: [WebGLTexture, WebGLTexture] | null = null;
   /** How high each of its trees is, m. */
   private tops: number[] | null = null;
   /** Its crowns on the whole (canopy.ts), read off its impostors' pictures once they are painted. */
@@ -522,7 +519,9 @@ export class Forest {
     const most = ((LEVEL_AT.mid + FADE_OVER.mid / 2) * (SIZES[0] + SIZES[1])) / zoom;
     if (!only && beyond > most) return lists;
     const at = only?.at ?? eye;
-    woods.near(at[0], at[2], only ? only.reach : most + 2, (x, y, z, place, kept, block) => {
+    woods.near(at[0], at[2], only ? only.reach : most + 2, (x, z, k, block) => {
+      const [place, kept] = [block.trees.words[k]!, block.trees.words[k + 1]!];
+      const y = footOf(block.trees, kept);
       const tree = treeOf(kept);
       const size = bigOf(kept);
       const [turn, light] = turnOf(place);
@@ -559,23 +558,6 @@ export class Forest {
     gl.bindVertexArray(null);
   }
 
-  /** The land as it is drawn (drawnLand.ts), for what stands on it far off; with none (?terrain=old), textures of its kind with nothing in them. */
-  private landOf(made: Made, land: Terrain | null) {
-    if (land) return void land.stand(made.u);
-    const gl = this.gl;
-    const [a, b] = (this.noLand ??= [gl.createTexture()!, gl.createTexture()!]);
-    for (const [k, tex, target] of [[0, a, gl.TEXTURE_2D_ARRAY], [1, b, gl.TEXTURE_2D]] as const) {
-      gl.activeTexture(gl.TEXTURE0 + NO_LAND_UNITS[k]);
-      gl.bindTexture(target, tex);
-      if (k) gl.texImage2D(target, 0, gl.RGBA32UI, 1, 1, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, new Uint32Array(4));
-      else gl.texImage3D(target, 0, gl.R32UI, 1, 1, 1, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, new Uint32Array(1));
-      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    }
-    gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(made.u.u_pieces!, NO_LAND_UNITS[0]);
-    gl.uniform1i(made.u.u_atlas!, NO_LAND_UNITS[1]);
-  }
   private spheres(made: Made) {
     this.gl.uniform4fv(made.u.u_spheres!, this.trees.flatMap((t) => [...t!.centre, t!.radius]));
     if (made.u.u_tops) this.gl.uniform1fv(made.u.u_tops, (this.tops ??= this.trees.map((t) => highest(t!.mid))));
@@ -595,7 +577,7 @@ export class Forest {
   private impostors(made: Made, runs: readonly Run[], now: number, dots = false, land: Terrain | null = null) {
     const gl = this.gl;
     const u = made.u;
-    if (u.u_pieces) this.landOf(made, land);
+    if (u.u_pieces) drawnGround(gl, u, land);
     this.spheres(made);
     this.bindAtlas(made);
     gl.bindVertexArray(dots ? this.points : this.square.vao);
@@ -678,6 +660,6 @@ export class Forest {
     }
     for (const b of Object.values(this.lists)) gl.deleteBuffer(b);
     gl.deleteVertexArray(this.points);
-    for (const t of [...(this.atlas ? [this.atlas.colours, this.atlas.surfaces] : []), ...(this.noLand ?? [])]) gl.deleteTexture(t);
+    for (const t of this.atlas ? [this.atlas.colours, this.atlas.surfaces] : []) gl.deleteTexture(t);
   }
 }

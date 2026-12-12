@@ -59,6 +59,9 @@ import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
 import { GROUND_PX } from './groundPaint.ts';
+import { LEAST_PX, SMALL_REACH } from './glThings.ts';
+import { modelOf } from './things.ts';
+import { SIZED } from './thingPlaces.ts';
 import { ONCE_BYTES } from './glLandOnce.ts';
 import { NodesView } from './nodesView.ts';
 import type { Terrain } from './glTerrain.ts';
@@ -226,11 +229,14 @@ const degrees = (radians: number) => Math.round((radians * 180) / Math.PI);
 const round360 = (d: number) => ((d % 360) + 360) % 360;
 /** How far the land is detailed: its sliders (detail.ts). */
 const DETAIL_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
-  { key: 'near', label: 'Near land, how far', unit: ' m' },
+  { key: 'near', label: "The ground's fine look, how far", unit: ' m' },
   { key: 'grass', label: 'Grass, how far', unit: ' m' },
   { key: 'trees', label: 'Trees, how far', unit: ' km' },
+  { key: 'things', label: 'Rocks and plants, how far', unit: ' km' },
   { key: 'levels', label: 'Terrain detail, how far', unit: ' ×' },
 ];
+/** How far off a big bush is as small as any is drawn, m, on a screen that shows a metre a metre away as some 900 pixels (the settings' "?"). */
+const BUSH_TO = (900 * 2 * modelOf('bush').radius * (SIZED.bush[0] + SIZED.bush[1])) / LEAST_PX;
 const DETAIL_SHOWN = DETAIL_ROWS.filter((r) => !(NEW_TERRAIN && r.key === 'levels'));
 /** The planet terrain's own (detail.ts; docs/PLANET_TERRAIN_PLAN.md phase 8). */
 const TERRAIN_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
@@ -500,7 +506,7 @@ export function CameraTrial() {
     if (SHOT) SHOT.detail = (d) => setDetail((was) => ({ ...was, ...d }));
     // (How the land is coloured from high up now: glLandOnce.ts.)
     if (SHOT) SHOT.once = () => r.onceState;
-    if (SHOT) SHOT.woods = () => r.woods.counts;
+    if (SHOT) SHOT.woods = () => ({ ...r.woods.counts, things: r.things.counts, big: r.things.big.counts, small: r.things.small.counts });
     if (SHOT) SHOT.probe = (x, y) => r.onceProbe(x, y);
     if (SHOT) SHOT.sources = () => r.sources();
     if (fly) height.fly();
@@ -597,7 +603,7 @@ export function CameraTrial() {
       const waits = tilesWaiting;
       tilesWaiting = t_?.counts.tiles ?? 0;
       const under = free ?? chartOf(m);
-      calm = t_ && r.firstDrawn && t_.counts.made === 0 && t_.counts.tiles === waits && landReady(under.x, under.z) && r.woods.thereRound(under.x, under.z, 100) ? calm + 1 : 0;
+      calm = t_ && r.firstDrawn && t_.counts.made === 0 && t_.counts.tiles === waits && landReady(under.x, under.z) && r.woods.thereRound(under.x, under.z, 100) && r.things.thereRound(under.x, under.z, 100) ? calm + 1 : 0;
       if (!landed && (!fly || free) && calm > 20) {
         [landed, calm] = [true, 0];
         if (free) {
@@ -631,7 +637,7 @@ export function CameraTrial() {
       if (SHOT) {
         const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
         // (Ready with no piece of the land left out, nor any of its trees to come: a hole is not a place loaded.)
-        Object.assign(SHOT, { ready: landed && calm > 30 && t_?.counts.missing === 0 && r.woods.counts.waiting === 0, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
+        Object.assign(SHOT, { ready: landed && calm > 30 && t_?.counts.missing === 0 && r.woods.counts.waiting === 0 && r.things.counts.waiting === 0, beats: (SHOT.beats ?? 0) + 1, at: here, timing: r.timer?.medians() ?? null, programs: r.timer?.readyIn ?? null });
       }
       // (Where its year is: its covers' seasons, cover.ts.)
       // (A world without seasons, its axis hardly tilted: held in its summer, as the 2D game shows it, shared seasonAt.)
@@ -920,7 +926,7 @@ export function CameraTrial() {
           ['Place', `${n(who.x)}, ${n(who.z)}, ${n(who.y)} m high`],
           ['From the gate', origin.atGate && !free ? `${n(Math.hypot(who.x, who.z))} m` : told_(gateOff(wayTo(round.x, round.z)))],
           ...((p) => [['On the planet', `${n(Math.abs(p.latitude), 3)}° ${p.latitude < 0 ? 'S' : 'N'}, ${n(p.longitude, 3)}°, world ${SEED}`]] as [string, string][])(latLonAt(round.x, round.z)),
-          ...((t) => (t ? ([['Graphics card', t.ok ? ((m) => `${n(m.all, 2)} ms a frame, the land ${n(m.land, 2)}, the trees ${n(m.trees, 2)} ms (medians of ${m.frames}); ready ${n((t.readyIn ?? 0) / 1000, 1)} s after it began`)(t.medians()) : 'no timer in this browser']] as [string, string][]) : []))(r.timer),
+          ...((t) => (t ? ([['Graphics card', t.ok ? ((m) => `${n(m.all, 2)} ms a frame, the land ${n(m.land, 2)}, the trees ${n(m.trees, 2)}, rocks and plants ${n(m.things, 2)} ms (medians of ${m.frames}); ready ${n((t.readyIn ?? 0) / 1000, 1)} s after it began`)(t.medians()) : 'no timer in this browser']] as [string, string][]) : []))(r.timer),
           ...(free ? ([['Height', told_(high)], ['Flying at', `${told_(flies)}/s`], ['View', `${n(flyingNow.current)}° wide, rolled ${degrees(free.roll ?? 0)}°`]] as [string, string][]) : []),
           ['Camera', free ? 'flying' : `${ask.view === 'eyes' ? 'first person' : ask.view}, ${n(rig.far)} m back, shoulder ${n(rig.side[0], 2)} m, drift ${n(rig.slack[0], 2)} m`],
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
@@ -1085,7 +1091,7 @@ export function CameraTrial() {
               title="How far the land is detailed"
               className="camera-trial-group"
               closed
-              tip={`Quality against speed. Near land: ${NEW_TERRAIN ? 'how far round you what lies on the land is made (rocks, bushes, flowers), and the ground shows its fine look (its colours and light the same as from afar: only its detail fades); its textures (grass, earth, rock, snow...), painted for each world, are laid on it, fading out to where a pixel is some ' + GROUND_PX.toFixed(1) + ' m wide' : 'how far round you the land is made in full detail, with what stands on it'}. Grass: how far it is drawn, each blade to ${GRASS_NEAR} m, then flat pictures of whole tufts, bigger the farther, melting into the ground's colour towards the end. Trees: how far each one is drawn, in the same place from any distance: models near you, then pictures of them, smaller and simpler the farther; at ${DETAIL_DEFAULTS.trees} km one is about a pixel high, and beyond, their woods are painted in their colour.${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+              tip={`Quality against speed. The ground's fine look: ${NEW_TERRAIN ? 'how far round you it is (its colours and light the same as from afar: only its detail fades); its textures (grass, earth, rock, snow...), painted for each world, are laid on it, fading out to where a pixel is some ' + GROUND_PX.toFixed(1) + ' m wide' : 'how far round you the land is made in full detail'}. Grass: how far it is drawn, each blade to ${GRASS_NEAR} m, then flat pictures of whole tufts, bigger the farther, melting into the ground's colour towards the end. Trees: how far each one is drawn, in the same place from any distance: models near you, then pictures of them, smaller and simpler the farther; at ${DETAIL_DEFAULTS.trees} km one is about a pixel high, and beyond, their woods are painted in their colour. Rocks and plants: the same for each rock, bush and log, no farther than where it is about a pixel wide (a big bush some ${(BUSH_TO / 1000).toFixed(1)} km away, a big boulder farther); ferns, stones and flowers go to ${SMALL_REACH} m, whatever this says.${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
             >
               {DETAIL_SHOWN.map(({ key, label, unit }) => {
                 const [min, max, step] = DETAIL_RANGES[key];
