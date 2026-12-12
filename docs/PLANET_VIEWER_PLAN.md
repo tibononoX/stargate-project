@@ -145,8 +145,8 @@ the middle of the north's winter to the next, "All year" for the maps as they we
   warms, so the colours run towards the equator and back; kept all year where winters are mild (over 8 °C) or the year hardly changes; savannas green with
   their rains. Play in 3D turns a whole half of the planet at once (docs/BIOMES_PLAN.md, part 02, has its mending).
 - **At once**: its ground stays baked once, in its summer's leaves; each texel also keeps how warm its year is and how much of it its changing plants
-  cover (surfaceTexture.ts `YearTexels`), and the card lays the season over it (globeGl.ts, season.ts `SEASON_GLSL`) in 2 to 3 ms, so it follows the
-  slider. Against the processor's picture: under 1.1 of 255 apart on average, in every season.
+  cover (surfaceTexture.ts `YearTexels`), and the card lays the season over it (globeGl.ts, season.ts `SEASON_GLSL`) in well under a millisecond, so it
+  follows the slider. Against the processor's picture (some 0.6 s): under 1 of 255 apart on average, in every season, on three worlds.
 - **A world with one face for ever to its sun** has no seasons (the slider says so, where its orbit is round); its maps show where its sun stands and
   its twilight ring, its chart goes by how high its sun stands (docs/terrain/4-climate.md 4.5).
 - **Not yet**: no deeper than what falls, so cold deserts go white too; Play in 3D's planet seen from space keeps its summer.

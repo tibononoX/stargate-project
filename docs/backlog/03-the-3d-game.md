@@ -24,7 +24,7 @@ It takes in the terrain plan's phase 9 for what the map already has ("The scene"
 and unnamed covers, and the names, niches and colours of the item below. With them: plants turning by each place's own year, as in the planet viewer's
 slider (Play in 3D turns a whole half of the planet at once), and its planet from space in its season (it keeps its summer). Before its phases 3 and 5: a
 dry season that is dry (its part 07).
-Waits on: the owner's OK (their decisions taken, 2026-12-12: nothing to start yet); phase 1 also on the grass's rework of that day.
+Waits on: the owner's OK (their decisions taken, 2026-12-12: nothing to start yet).
 
 ### The terrain rules not yet carried out (docs/terrain/14-code-status.md, "Not started"; docs/terrain/10-13-progress.md)
 What the land of every world is to become and the 3D world doesn't do yet:

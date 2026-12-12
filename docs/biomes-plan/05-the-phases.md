@@ -28,9 +28,8 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 | 10 | Alien life, one kind at a time | One world in seven | As now | 3 to 4 |
 | 11 | Crystal lands, Titan, Io | One world in ten | As now | 1 to 2 |
 
-**What waits on what**: everything on 1, and 1 on the grass's rework of 2026-12-12; 8 on 4 (its water), 9 on 8 (what the tiles know). The rest in any
-order the owner likes; whichever brings the seventeenth row widens the grass's covers first (part 02). The land up close's one placement for the trees
-(its part 10, phase 3) is better done before 2: else the new trees stand by today's two, and move once with it. The land keeps its heights all
+**What waits on what**: everything on 1; 8 on 4 (its water), 9 on 8 (what the tiles know). The rest in any order the owner likes. The land up close's one
+placement for the trees (its part 10, phase 3) is better done before 2: else the new trees stand by today's two, and move once with it. The land keeps its heights all
 through, but inside lakes, and on the worlds that get plants in phase 1, whose rain changes.
 
 **Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor and the

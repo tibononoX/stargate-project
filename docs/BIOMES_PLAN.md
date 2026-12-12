@@ -14,16 +14,17 @@ water, salt, sand and fire make of it; one table then says, a row a biome, its c
 
 **Where it stands** (2026-12-12): planned and decided, nothing built, nothing to start yet (the owner). Their decisions that day (part 06): plants on
 every world with oxygen and liquid water; alien worlds a mix, their own life and Earth-like land; one family of biomes at a time, each finished with its
-trees before the next. Phase 1 also waits on the grass's rework, in the same files (`turf.ts`, `glTrial.ts`, `groundPaint.ts`).
+trees before the next. The grass's rework phase 1 waited on is in (the same day). Three of the climate's rules were mended first, on their word: seasons by the
+year's length, worlds locked to their sun, where tundra starts (part 07).
 
 **The index.** Its text is in [docs/biomes-plan/](biomes-plan/), one file per part (the owner's rule, CLAUDE.md): read only the part you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
 | [01-what-is-missing.md](biomes-plan/01-what-is-missing.md) | The lists found against what is drawn; the worlds that are not Earths, counted; the water that goes; the ten covers and what should stand on them | 100 |
-| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 159 |
+| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 158 |
 | [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, its 2D name; what today's ten still lack | 135 |
 | [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 141 |
-| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 130 |
-| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4) and those left for their phases; what is taken over from other plans; risks; what is not verified | 65 |
+| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 129 |
+| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4) and those left for their phases; what is taken over from other plans; risks; what is not verified | 63 |
 | [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 82 |

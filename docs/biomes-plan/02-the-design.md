@@ -148,9 +148,8 @@ colours out once a piece was put off by the owner (2026-12-12). So:
 
 **A ceiling of 32 rows a world**: the 34 biomes and the looks with a year of their own (larch, short steppe, thawing ice) are 37 rows; a world has some 22 of
 them, 32 at most before the five its places make (counted, part 07). So each world numbers its own, and leaves to its neighbour any climate under 0.3 %
-of its land: 27 at most, 32 with the five. One bit each in that mask, and the grass being reworked today packs a blade's two covers in one number, 4 bits each: 16 at
-most. It has room for 5 bits each (22 of the 24 a float keeps whole): to be widened before the seventeenth row (in phase 5,
-by part 05's order), or the grass takes the wrong colours.
+of its land: 27 at most, 32 with the five. One bit each in that mask; the grass, reworked the same day, has room for as many
+(land.ts `COVER_ROOM`).
 
 ## Kept the same on both sides
 

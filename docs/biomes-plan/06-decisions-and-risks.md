@@ -46,8 +46,6 @@ inland (`climate.ts`), so these worlds' maps change. In 3D and in the planet vie
 - **The land is already most of a frame.** Twenty-one more rows, a few a phase, may cost more than the 0.15 ms estimated for them all: each phase is
   timed, and a fallback is ready (part 02).
 - **Both sides must agree.** Each rule is written twice, for the processor and the card; each is compared at the shots' places.
-- **The grass takes two covers in one number, 4 bits each** in its rework of 2026-12-12: sixteen at most. Widened before the seventeenth row, or its
-  colours go wrong.
 - **A longer shader takes longer to compile** (13.7 s for all the programs from nothing, at the last measure; more in Firefox on Windows): timed at
   each phase.
 - **Finished beside unfinished.** One family at a time, a savanna with its acacias will meet a jungle still of oaks for a while.
