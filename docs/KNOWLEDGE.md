@@ -7,13 +7,14 @@ The way in to all our information: the science, the show, how others do it, what
 2. **Not here? Search the docs** for the word (`docs/`, then `docs/terrain/sources.md` for a paper), then research it.
 3. **Keep what you find**, in the same change: where it goes is in [Adding to it](#adding-to-it).
 
-When two disagree: the owner's rules (CLAUDE.md) first, then what the code does, then the doc changed last. A plan says what was meant; its "Done" says what was made.
+When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) first, then what the code does, then the doc changed last. A plan says what was meant; its "Done" says what was made.
 
 | You need | Section |
 |---|---|
 | A world of the show, an address, a power, how its stories work, ideas for missions | [The show](#the-show) |
 | Why land, air, seas, climate, plants or stars are as they are, with figures | [The science](#the-science) |
 | How other games and papers do it: terrain, rendering, sound, motion | [How others do it](#how-others-do-it) |
+| How anything drawn must look | [LOOK_RULES](LOOK_RULES.md), the owner's rules |
 | How a part of our game works, and why it is so | [Our game, part by part](#our-game-part-by-part) |
 | What is to do, what waits, what the owner decided | [Plans and decisions](#plans-and-decisions) |
 | Where a file is, how to measure, the old app, the data | [Code, measures, history](#code-measures-history) |
@@ -35,7 +36,7 @@ When two disagree: the owner's rules (CLAUDE.md) first, then what the code does,
 | The team, clocks, endings, what fails; **fifteen rules and a blank for our missions** | [story-study/02](story-study/02-the-team-endings-and-the-game.md) |
 | The 68 standalone episodes, a note on each | [story-study/03](story-study/03-the-68-one-by-one.md) |
 | **How its things look**: the gate's proportions and details; the DHD and the SGC's keyboard | [GATE_PLAN](GATE_PLAN.md), [DHD_PLAN](DHD_PLAN.md) |
-| The open event horizon, the kawoosh, the closing, the gate's light, as in the clips | [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md), CLAUDE.md |
+| The open event horizon, the kawoosh, the closing, the gate's light, as in the clips | [LOOK_RULES](LOOK_RULES.md) (what holds now), [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) (how it was made) |
 
 ## The science
 
@@ -114,7 +115,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | **What waits**, not started or put off, and why | [BACKLOG](BACKLOG.md): [before the cutover](backlog/01-before-the-cutover.md), [the worlds](backlog/02-the-worlds.md), [the 3D game](backlog/03-the-3d-game.md) |
 | The rebuild's phases, what must match the old app | [rebuild-plan/02](rebuild-plan/02-3-phases.md) |
 | Where a plan stands | its own index (`docs/NAME_PLAN.md`), then its phases' "Done" |
-| **The owner's standing rules** | CLAUDE.md |
+| **The owner's standing rules** | CLAUDE.md (how to work, what must hold), [LOOK_RULES](LOOK_RULES.md) (how it must look) |
 | Their decisions, by subject: terrain | [terrain/10-13](terrain/10-13-progress.md) (section 13) |
 | planets and seeds · weather · sound | [planet-plan/01](planet-plan/01-what-there-was.md) · [weather-plan/03](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) · [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
 | the land up close (D, E and G) | [05](land-up-close-plan/05-decisions-and-risks.md), [08](land-up-close-plan/08-each-pixel-once.md), [10](land-up-close-plan/10-one-ground-at-every-distance.md) |
@@ -163,5 +164,10 @@ A new doc or part gets its row here in the same change, and one renamed or remov
 | A technique seen in a game or a paper | [RENDER_TRICKS](RENDER_TRICKS.md), or the plan it serves |
 | A fact of the show | the lore docs and their data, saying what is the show's and what is ours |
 | Work to do later | [BACKLOG](BACKLOG.md), in its part |
-| What the owner chose | the plan it concerns, dated; a rule for everything, CLAUDE.md |
+| What the owner chose | the plan it concerns, dated; a rule on how things look, [LOOK_RULES](LOOK_RULES.md); a rule every session needs, CLAUDE.md |
 | A subject with no place | a new doc, and its row here |
+
+**How a long doc is cut** (the owner's rule, 2026-12-10, to spare context). A doc over some 200 lines becomes a short index, `docs/NAME.md` (its title, a short opening, a table of its
+parts: what each holds and its length), and parts, `docs/name/NN-part.md`, some 100 to 200 lines each, so that one reads the index and then only the part one needs. A shorter doc stays
+one file: cutting it costs more than it saves. Change a part in place, and its row if what it holds changed; a new section or new research is a new part and a new row. Section
+numbers are kept when a doc is cut: the code cites them. In markdown, never HTML (tried: 10 to 45 % more to read).

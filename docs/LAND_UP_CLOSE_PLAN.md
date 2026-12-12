@@ -9,7 +9,7 @@ How it was planned: the two sections (docs/terrain/3.12-mountains-up-close.md, 5
 readers (how its heights are made at every scale, how its ground and plants are chosen, the rules and tools that bind the work); three designs made
 independently (the data first, what is seen first, cost and safety first) and judged; this plan is the second, the judge's winner, with the best of
 the other two grafted on and what all three missed mended; then checked by two readers, one rule by rule against the research, one name by name
-against the code, and corrected. One phase at a time, each with the owner's OK; `npm run check` before each commit.
+against the code, and corrected. One phase at a time, each with the owner's OK; `npm run check` before each push.
 
 **The index.** Its text is in [docs/land-up-close-plan/](land-up-close-plan/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read
 only the part you need. Where it stands: drafted 2026-12-11; phases 0 to 5 OK'd by the owner that day (their decisions in part 05) and built that day, 1 to 5 in

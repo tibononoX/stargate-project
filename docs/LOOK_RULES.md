@@ -1,0 +1,124 @@
+# How the game must look
+
+The owner's rules for anything that is drawn: what holds now. Read "Everything", then the part you are about to change. How each thing was made, with its
+figures, is in the plan named beside it. Out of CLAUDE.md since 2026-12-12 (the owner's choice), where every session loaded them all.
+
+A rule the owner replaced is taken out of here, not left beside the new one.
+
+| You are about to change | Read |
+|---|---|
+| Anything drawn | [Everything](#everything) |
+| Something the live app has too | [Redone since the live app](#redone-since-the-live-app) |
+| The event horizon, the kawoosh, the gate's light | [The open event horizon](#the-open-event-horizon), [The kawoosh](#the-kawoosh), [The gate's light](#the-gates-light) |
+| A cave, a gate under the sea | [Rare gates and caves](#rare-gates-and-caves) |
+| Clouds, wind, rain, snow, puddles, plants in the wind | [Weather and ground](#weather-and-ground) |
+| The sky in Play in 3D | [The sky in 3D](#the-sky-in-3d) |
+
+## Everything
+
+- **The game as it is now is the reference** (2026-12-12). Never change or simplify how it looks unless the owner asked, not even with a stand-in for a while. What was
+  never redone (the page's layout, its menus, the SVG gate) still matches the live app: `git show origin/dev:frontend/...`, or the site itself. Play in 3D is not held to
+  the 2D game's look.
+- Flat, crisp, one coherent art style: never photographic, never marbled (no wavy contour lines).
+- **No light comes from nowhere** (2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns,
+  the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
+  and the weather keep their look.
+- **Nothing makes the whole view flicker** (photosensitive players). A light rises once and falls once; a warning changes hue, never brightness; two flashes of lightning are
+  never within 900 ms.
+- A biome shown in one season is shown in all of its seasons.
+- What stands on the ground never has a ruled flat bottom, its foot curves down (shapes.ts `footBack`, `grounded`), and never stands on something else (mount.ts and scene.ts
+  keep solid things clear of each other: `reach`). No flat ovals on the ground.
+- No text stays over the gate. The planet's name and time are small in the window's bottom right corner (features/Dhd.tsx `whereabouts`); what the player must know (a gate
+  dialling in, a wormhole open, an abort, the connection lost, a planet to make) comes in a slim strip, then stays in that corner (lib/gateAlert.ts, features/GateAlert.tsx).
+- No buildings or ruins in the land: they will be a layer of their own, later ([BACKLOG](BACKLOG.md)).
+
+## Redone since the live app
+
+At the owner's request, so never put back as they were.
+
+| What | Since | Its plan |
+|---|---|---|
+| The land behind the gate: its biomes, air, day and night; then its ranges and hills, the old seeded hills and colours gone | 2026-12-03, 12-04 | [rebuild-plan/03](rebuild-plan/03-planet-environments-the-owner-s-request.md), [05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) |
+| The event horizon; the wormhole opening and closing | 12-03, 12-07, 12-09 | below, and [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) |
+| The SGC's ramp in front of Earth's gate, with the clamps that hold it | 12-06 | [character-plan/01](character-plan/01-what-was-chosen.md) |
+| The DHD: the show's, its proportions the owner's pictures'. Earth, and the planets that dial as it does, have the SGC's keyboard: an old PC's with the symbols on its keys, as in the owner's photographs | 12-07 | [DHD_PLAN](DHD_PLAN.md) |
+| The gate: our own, in 3D | 12-08 | [GATE_PLAN](GATE_PLAN.md) |
+| A red warning light turning in the SGC while a gate dials Earth, in step with the alarm: only its hue moves (lib/glWarning.ts, features/SgcWarning.tsx) | 12-08 | [DHD_PLAN](DHD_PLAN.md) |
+
+Players whose graphics card doesn't draw the scene keep the SVG gate and its flat event horizon, unchanged, for now.
+
+## The open event horizon
+
+(lib/eventHorizon.ts; how it was made: [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md))
+
+- Water lit from behind its middle, as in the show: solid white glints scattered over it, merging in the middle, small and close along the ring, where it curves away; soft
+  steel blues measured in the clips. Calm, no rings: only what touches it makes some.
+- Its back kills, in the 2D game and in 3D. In 3D it is a little see-through from behind once calm, never while it is deep water (`seeThrough`, vortex.ts `clearAt`).
+- **In 3D it is a real sheet held by the ring** (gateWorld.ts `SHEET`, vortex.ts `bendAt`): drawn out to the kawoosh, then swinging back, its ripples and its wave standing on
+  it, and its calm water's waves, the very ones its picture draws: one function for both (`CALM_WATER`, `TOUCHED`), as high as the editor's "Waves in 3D" (`relief`). Where its
+  waves fold over, one layer of it shows at each pixel: its depth is drawn first, then its colour where it is nearest.
+
+## The kawoosh
+
+(lib/vortex.ts, lib/glVortex.ts; how it was made: [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md); in 3D, [GROUND_PLAN](GROUND_PLAN.md))
+
+- **Keep its two passes** (glVortex.ts `u_pass`: first which of its hundreds of layers shows, then the colours of that one alone). With all its layers in colour it froze the
+  owner's graphics card, and the PC had to be restarted (2026-12-09).
+- Its numbers and its moments are the owner's, set by hand along the sound: `web/src/defaults/horizon.ts`, over vortex.ts's own.
+- **First the flecks**, in clusters, a little before the gate's sound (`TIMINGS.openSound`): at the ring, then further and further in, up to the middle; the white after them.
+- **It is the event horizon stretching out**, never a shape that appears on it: the white disc fades from the rim to the middle, and what is left of it there is the kawoosh.
+- It comes as a flux of bubbles over one another, never one shape pushed along. No splash, no turning. Streaks on its sides only: nothing on its front runs to its tip.
+- Its bubbles are merged into one mass, one pattern running over them all (`merge`), of the open surface's own fine water catching the light inside it (`SLOPED`). Its outline
+  is a little blurred, its inside crisp (lib/glBlur.ts).
+- It gives off its own light, as the event horizon does: never see-through, never lit from outside. One rise of light, never a flicker.
+- It goes back looking reversed, sucked inward, but by other movements than those of its way out (each puff its own), its form kept (in the 2D game never spiky), with a wave
+  over the surface, out to the rim and back. The surface at rest never changes for it.
+- **Behind it, deep blue water churning with torn foam**, in the 2D game too (2026-12-09; `behindAt`, eventHorizon.ts `DEEP_WATER`): never still, never rays, no flecks, no
+  stretched fabric; one pattern in space with the kawoosh's foot. It is there from the moment the disc is all white, under that white, which tears into its foam from the ring
+  to the middle, until it calms into the open surface, the last flakes thinning out into that surface's own glints. Its moments are offsets from the opening's
+  (`DEEP`), on the tool's timeline too.
+- No two alike, each the same for every player (`ownOf`).
+- **In 3D it is the same from every side**, after the owner's picture and clip of the show (2026-12-09): an even column that boils all along, a steel grey-blue cloud, pale on
+  top and at its front, soft and dark below, its edges frayed into tufts that never leave it; its foot the disc's own water drawn out, solid, lying down on it; going back,
+  drawn out into streaks. Crests of foam on its sides (`crests`), a torn front (`spiky`): the owner's numbers are the most, each kawoosh anywhere from none to that
+  (`spikyVaries`). The 2D game's, seen from in front alone, keeps its own look ("In the 2D game too" is at 0).
+- **Closing**, as in the owner's clip (`whitenAt`): its glints gather, in arcs round the middle, the light there overexposes, and its white runs out to the ring, its edge
+  uneven, its light spilling over a paling, crinkling blue; all white, then it tears. No flecks, no turbulence before the white (tried, refused).
+- It kills the character it catches, and only their smoking boots are left there. Nobody steps through until it is back in (4 s).
+- Its sound stays in step with its picture, both by the server's clock (`CueMessage.due`, web lib/soundDelay.ts). All of it starts 150 ms after the button, so that every page
+  has the sound ready.
+- Its tool (/tools/horizon) keeps a few sliders a phase, folded, the opening's and the closing's (`PHASES`), and the moments as keys dragged along the spectrum of the sound
+  (src/tuner/SoundTimeline.tsx).
+- Off, kept for later: the movie's whirlpool out of the back of the gate (`whirlAt`, `spiral` at 0; `spiralWater`: the movie's flecks, or the black hole episode's smooth cone
+  and misty tail). No longer a rule: the disc as it was before the deep water, its flakes, flecks and fabric; the tool's "Deep water" at 0 still shows it.
+
+## The gate's light
+
+(2026-12-08, after a clip and pictures of the show; lib/gateSpill.ts; how it was made: [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md))
+
+It lights what is round it: the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit; the kawoosh floods the place blue, once
+up and once down; the chevrons warm what is by them. Violet-blue, strong at night, faint by day.
+
+## Rare gates and caves
+
+- Under the sea (`undersea`: coral, kelp, abyss) and underground (`cavern`; `icecave` where the ground is frozen where the gate stands, shared `gateTemperature`) are very rare:
+  about 1 world in 500 each (`UNDERSEA_ODDS`, `CAVERN_ODDS`). About half the caves are tight chambers (realms.ts `caveCloseness`).
+- A cave's shaft of daylight fills its hole and follows the sun, fading (never stopping) as the sun gets too low for the shaft's depth, and dimmed to the sky's diffuse light when
+  the clouds over the cave hide the sun (realms.ts `shaftBeam`, `sunShows`; drawn by lib/glBeam.ts).
+
+## Weather and ground
+
+(2026-12-06; [WEATHER_PLAN](WEATHER_PLAN.md))
+
+- Water is a mirror only in a dead calm: the least wind ruffles it. A hurricane blows the puddles away as a faint, low mist, and none fills until it calms down.
+- The wind strikes plants in sudden fronts and lets go slowly, never springy.
+- Clouds move only with the wind and change gently, never in steps. Towers as in photographs: a broad heaped skirt, a waist, a swelling leaning head, one side white and the
+  other blue-grey, flat tops flaring into anvils; their bases uneven and soft, never a straight cut.
+- Every real sky must be believable, not a scene set by hand: judge clouds on the hub's Skies (/tools/skies), dozens of worlds each with its own weather.
+- A wide sun's glow fits the sky's colours. At dawn and dusk the sky lights the land in its colours.
+- What lies on the ground (hail, snow, ice, puddles) gathers and goes gradually, by the heat it gets.
+
+## The sky in 3D
+
+Real, nothing in it set by hand (2026-12-10; [REAL_SKY_PLAN](REAL_SKY_PLAN.md)): the planet turns on its axis as it goes round its sun, its moons go round it on their own orbits,
+all at their real sizes; its sky from the ground is its own air, the same as from space. The 2D game keeps its own sky.
