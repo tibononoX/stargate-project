@@ -10,7 +10,7 @@ import { FACE, LEVELS, TILE, TILE_SIDE } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
 import { GRID, LEAF } from './quadtree.ts';
-import { BIG_FORMS, BORDER, EXACT_AT, SIDE, SLOPES } from './terrain.ts';
+import { BIG_FORMS, BORDER, EXACT_AT, GEOMETRY, SIDE, SLOPES } from './terrain.ts';
 import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
@@ -19,11 +19,6 @@ import { sunwardOf } from './climate.ts';
 import { SEED, SEEDED } from './planet.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
-/**
- * How much of a piece's spacing its noises are faded by (globeGlsl.ts lost: from 0.22 of a noise's size to 0.8): each kept whole down to some two
- * spacings, gone by about a half; a pixel's own fading (1) began at four and a half.
- */
-export const GEOMETRY = 0.44;
 /** Where its latitudes are counted from, as the map has it: its pole; on a world with one face for ever to its sun, the place under that (globe.ts). */
 const SUNWARD = SEEDED.day.locked === undefined ? null : sunwardOf(SEED);
 /** Round the gate, so many of a piece's spacings at the gate's own ground, then back to its land (landAt). */

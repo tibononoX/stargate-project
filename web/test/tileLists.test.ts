@@ -65,6 +65,8 @@ describe('a tile’s lists for the graphics card', () => {
   it('has a shader whose text is whole, every number of it given by the maker', () => {
     expect(TILE_FS.startsWith('#version 300 es')).toBe(true);
     expect(TILE_FS).not.toMatch(/undefined|NaN|\[object/);
+    // (Its land never filled up to a river's bed after its valleys are cut, as the processor's: globeMap.ts tileOf, terrainValleys.test.ts.)
+    expect(TILE_FS).not.toMatch(/valley\.bed - h/);
     expect(TILE_FS.split('{').length).toBe(TILE_FS.split('}').length);
     expect(TILE_FS.match(/mat3\(/g)).toHaveLength(TURN_MATRICES.length);
     // Each uniform it names is set by glTiles.ts, and each one set is named.

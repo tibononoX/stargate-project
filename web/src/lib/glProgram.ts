@@ -39,6 +39,8 @@ type Entry = {
   value: Program | null;
   /** Run once when it is ready (its samplers' units, its constant uniforms). */
   setups: ((p: Program) => void)[];
+  /** What its vertex shader gives back into a buffer, in their order (transform feedback), if anything. */
+  feedback: readonly string[] | null;
 };
 
 /** Without the extension: programs compiled together, and the fence behind them. */
@@ -108,14 +110,15 @@ export class ProgramRef {
 /**
  * The program of `vs` and `fs` in `gl`, on its way (compiled without waiting, at once or in the next wave), or the
  * one already made for the same sources. `setup` runs once when it is ready, with it in use (the samplers' units and
- * other uniforms that never change): the same for whoever asks for the same sources.
+ * other uniforms that never change): the same for whoever asks for the same sources. `feedback`: what its vertex shader
+ * gives back into a buffer, interleaved in that order (transform feedback: Play in 3D's grass tufts, tuner/camera/turf.ts).
  */
-export function requestProgram(gl: WebGL2RenderingContext, vs: string, fs: string, setup?: (p: Program) => void): ProgramRef {
+export function requestProgram(gl: WebGL2RenderingContext, vs: string, fs: string, setup?: (p: Program) => void, feedback: readonly string[] | null = null): ProgramRef {
   const c = contextOf(gl);
-  const key = `${vs}\u0000${fs}`;
+  const key = `${vs}\u0000${fs}${feedback ? `\u0000${feedback.join(',')}` : ''}`;
   let e = c.entries.get(key);
   if (!e) {
-    e = { vs, fs, program: null, shaders: [], state: 'waiting', value: null, setups: [] };
+    e = { vs, fs, program: null, shaders: [], state: 'waiting', value: null, setups: [], feedback };
     c.entries.set(key, e);
     if (c.parallel) compile(gl, e);
     else {
@@ -143,6 +146,7 @@ function compile(gl: WebGL2RenderingContext, e: Entry) {
     gl.attachShader(program, shader);
     return shader;
   });
+  if (e.feedback) gl.transformFeedbackVaryings(program, [...e.feedback], gl.INTERLEAVED_ATTRIBS);
   gl.linkProgram(program);
   e.program = program;
   e.state = 'compiling';

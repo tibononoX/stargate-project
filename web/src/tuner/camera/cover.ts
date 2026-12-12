@@ -15,6 +15,10 @@ export type Cover = (typeof COVERS)[number];
 export const N_COVERS = COVERS.length;
 /** Which of them are woods (their trees standing: land.ts, far.ts, forest.ts), and how much of them. */
 export const WOODED: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0 };
+/** How much of their open ground grows grass (its tufts, turf.ts; its texture, glTrial.ts GROUND_LAY): none on ice, bare rock or a desert's sand. */
+export const GRASSY: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 0 };
+/** GLSL: a number a cover (WOODED, GRASSY), by its place in COVERS. */
+export const ofCoverGlsl = (name: string, of: Record<Cover, number>) => `float ${name}(int i) { return ${COVERS.map((c, i) => (of[c] ? `i == ${i} ? ${f(of[c])} : ` : '')).join('')}0.0; }`;
 /**
  * How far its thresholds move (the field at its most, either way): so many °C of warmth, so much of its rain over its dry edge (as a share); how
  * much higher trees grow on a great mass of mountains (m, by how mountainous: Körner's mass effect); the growing season's warmth at the tree line

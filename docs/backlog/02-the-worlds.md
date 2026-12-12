@@ -90,7 +90,16 @@ the sun's maps: 17 samplers). And part 08's phase 0, the bench that would settle
 Waits on: the owner (only if frames under 3 km are found over 16.7 ms).
 
 ### Seen on the way, 2026-12-11 (docs/land-up-close-plan/10-one-ground-at-every-distance.md)
-Seen in the driven Dev app (Vulkan) while planning part 10, not that plan's: comb-like teeth along world 3000's wet range crests from 8 km up
-(−7.27, −41.64; the ridges' teeth of phase 2 were fixed nearer); the sun's disc and glare drawn over a mountain that hides it (the sky's
+Seen in the driven Dev app (Vulkan) while planning part 10, not that plan's: the sun's disc and glare drawn over a mountain that hides it (the sky's
 glare is laid over all, glSky360.ts); a row of black dashes along the horizon from 4 km up. Each to be looked at and reproduced first.
+Waits on: the owner.
+
+### Seen on the way, 2026-12-12 (docs/land-up-close-plan/11-the-grass.md)
+- **Land that never loads at some places**: world 3000 at −42.533, 57.637 (the forest-tundra shot) and at 39.392, −35.015: 7 patches and 26 map tiles waiting for
+  ever, no error, on Direct3D and Vulkan; the same before the grass (58d54de).
+- **The borders between covers in teeth**, one to two metres, underfoot (a desert's edge at 22.4589, 57.4487), and **dotted seams** a pixel wide between the
+  land's pieces (on snow, sand, the sea). Likely one cause: the card works a place's way out in 32 bits, some 0.45 m a step on a planet this size, and its rolling
+  land (globeGlsl.ts `midAt`) is read from it: a few millimetres' tremble, which the big forms' slope turns into metres at a border. To try: that land
+  laid out in a piece's own small steps (its middle's height and slope from the processor), as its map and relief already are. (Not the climate's half floats:
+  tried, no difference.)
 Waits on: the owner.
