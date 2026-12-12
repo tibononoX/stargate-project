@@ -29,7 +29,7 @@ Seen in a copy of the Dev app driven from a session (desktop/ `npm run drive`, V
 5. **Things only near.** Rocks, logs, bushes and flowers (things.ts) are the near land's alone: a 3 m boulder, some 11 px tall at its edge,
    is gone past 270 m.
 
-Seen besides, not this plan's (docs/BACKLOG.md, "Seen on the way, 2026-12-11"): comb-like teeth along the wet range's crests from 8 km; the
+Seen besides, not this plan's (docs/BACKLOG.md, "Seen on the way, 2026-12-11"): comb-like teeth along the wet range's crests from 8 km (fixed 2026-12-12: part 06, phase 7); the
 sun's disc and glare drawn over the mountain that hides it; a row of black dashes along the horizon from 4 km up (Vulkan).
 
 ## The rules it holds to

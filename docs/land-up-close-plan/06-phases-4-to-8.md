@@ -75,8 +75,13 @@ Part of [the land up close plan](../LAND_UP_CLOSE_PLAN.md), after [04-the-phases
    cold dry slopes above the trees; couloirs between rock ribs; scree cones under cliffs at gullies' mouths and fans where side valleys open onto
    wider floors, as heights (salt 2090); the ice history on the card; SHAPE refined from the chords, so phases 3 to 6 need no change; D14 looked at
    again (a per-tile pass for valley fill and fans).
-   (The ranges' cones, the owner's question of 2026-12-12, are a fault of the map, not this phase's missing forms: docs/backlog/02-the-worlds.md, "Mountains
-   like cones". Without them the ranges are broad and plain: their peaks are what this phase brings.)
+   *Fixed before it* (2026-12-12, the owner's picture of smooth cones a kilometre high: "Are those kind of mountain peaks realistic?"): a small stream's bed
+   is laid out on the land as it stands before the great valley beside it is cut (2,826 m where that valley leaves 2,100), and the land was then filled up
+   to any river's bed, meant for floodplains: it only ever heaped cones, in rows, under streams left hanging so, and the comb-like teeth of part 10's wet range.
+   No filling any more (globeMap.ts `tileOf`, tileGlsl.ts). landStats, before and after: the wet range's steepest 71° to 53°, its land over 45° 11.4 % to 3.9 %;
+   peaks of 300 m and more a 1,000 km² 50 to 12 there, 55 to 18 in the dry range, 43 to 16 at the tree line, 23 to 7 where ice was; the gate's land, the wet tropics'
+   and the volcanoes' as they were. On 60 worlds 53 gates stay, 7 move by 5 to 18 km. What is left is broad and rounded: those small streams, hanging, cut
+   nothing. Laid out on the land the great valleys leave, they would cut its sides into spurs: the first thing to build here.
    And the map read smoothly between its points (the owner's decision, 2026-12-11): its heights bicubic in terrainGlsl.ts `mapOf` and
    `mapExact` and on the processor (lod.ts), so that no valley's side folds along its cells' edges into stairs (phase 2's **Open**); every
    valley a little softer, four times the reads where pieces are made.

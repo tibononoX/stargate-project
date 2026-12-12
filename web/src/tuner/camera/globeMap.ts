@@ -1047,7 +1047,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         const k = radiusM / GULLIES.size;
         h += loess * (1 - (box < GULLIES.shown ? GULLIES.cut * netAt(noise3(d[0] * k, d[1] * k, d[2] * k, GULLIES.salt), 0.82, 0.95) : 0));
       }
-      // (Its rivers' valleys cut into it; its floodplains filled level where its rivers left their rock.)
+      // (Its rivers' valleys cut into it, never filled up to a river's bed after: a small stream is laid out on its land as it stands before the great valley
+      // beside it is cut, and the ground heaped up to its bed, left hanging over it, stood as cones a kilometre high, 2026-12-12.)
       // (Its ridges stand over its mean as far as its valleys go under it: TERRAIN_RULES 3.8.)
       h += RIDGES[key.level]! * (h > 0 ? reliefOf(mount) / 2 : 0);
       // (Its fans laid over the basin floor, before its rivers cut through them.)
@@ -1071,7 +1072,6 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
           h += k * (valley.bed + stepped(rel, s) - h);
         }
       }
-      if (valley.bed > 0 && h > -50) h += (1 - smooth(valley.floor, valley.floor + box, valley.off)) * Math.max(0, valley.bed - h);
       // (Under a lake's water, never higher than its floor: its finer land's ridges and noise stay under its surface.)
       const lake = oneAt(plan.lakes, base.size, d);
       if (lake > 0) h += lake * Math.min(0, oneAt(plan.settled, base.size, d) - h);

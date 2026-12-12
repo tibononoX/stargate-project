@@ -140,7 +140,7 @@ the owner's (D10).
    as it did the crests. A smooth read of the map's heights (bicubic, on both: four times the reads where pieces are made, every valley a
    little softer) is the owner's call, with phase 7's height cutover.
 
-   The wet range's 76° are the tiles' own valley walls, not the relief. Card against processor: 16 cm at depth 14 (4 cm without the floors),
+   The wet range's 76° are the tiles' own valley walls, not the relief (most of them heaps under hanging streams, gone since 2026-12-12: part 06, phase 7). Card against processor: 16 cm at depth 14 (4 cm without the floors),
    the coarser depths as before (what their spacing fades). Not done, to phase 7 with the height cutover: the rolling land and the massifs'
    swells into the tiles before their valleys are cut (rivers still ride over them), ridges sharpened by ridge-ness, roughness rising with
    height (its spread is still the same on gentle and steep ground), every place draining.
