@@ -273,3 +273,66 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   https://people.cs.uct.ac.za/~Jgain/wp-content/papercite-data/pdf/gain2017.pdf; G. Cordonnier et al., "Authoring landscapes by combining
   ecosystem and terrain erosion simulation", ACM Transactions on Graphics 36 (2017), https://hal.archives-ouvertes.fr/hal-01518967/; W. Palubicki,
   M. Makowski et al., "Ecoclimates: climate-response modeling of vegetation", ACM Transactions on Graphics (2022), https://history.siggraph.org/?p=117929.
+- [S121] Blanket bogs: over 160 days of rain and some 1,200 mm a year, from a Natural England manual after J. Rodwell (1991) as a web search
+  quotes it (the document itself not opened), https://publications.naturalengland.org.uk/file/4771021412368384; JNCC, https://sac.jncc.gov.uk/habitat/H7130.
+- [S122] Temperate rainforests: P. Alaback, Revista Chilena de Historia Natural 64 (1991), through https://en.wikipedia.org/wiki/Temperate_rainforest.
+- [S123] A. Jarvis and M. Mulligan, "The climate of cloud forests", Hydrological Processes 25 (2011),
+  https://www.gov.uk/research-for-development-outputs/the-climate-of-cloud-forests.
+- [S124] Tropical forests with a dry season: P. Murphy and A. Lugo (1986), through https://pmc.ncbi.nlm.nih.gov/articles/PMC8136719;
+  https://iopscience.iop.org/article/10.1088/1748-9326/aa5968.
+- [S125] Alpine lands' share and climate: R. Testolin et al., Ecography 43 (2020), https://research.uniroma1.it/node/29777.
+- [S126] Heaths: JNCC, https://sac.jncc.gov.uk/habitat/H4030.
+- [S127] The Sahel's acacia savanna: WWF, https://ecoregions.worldwildlife.org/ecoregions/at0713.
+- [S128] Mangroves: the winter sea's 20 °C (N. Duke et al., 1998), questioned by K. Quisthoudt et al., Trees 26 (2012),
+  https://link.springer.com/article/10.1007/s00468-012-0760-1; dry coasts, M. Osland et al. (2017),
+  https://www.usgs.gov/publications/climatic-controls-global-distribution-abundance-and-species-richness-mangrove-forests.
+- [S129] Wetlands' share: Ramsar Convention, Global Wetland Outlook, https://www.ramsar.org/sites/default/files/documents/library/gwo_2021_e.pdf.
+- [S130] Plants on new lava: U.S. Geological Survey, Volcano Watch (1999), https://www.usgs.gov/news/volcano-watch-lava-flow-forest-primary-succession.
+- [S131] Hot springs' microbes by warmth: U.S. Geological Survey, Yellowstone Volcano Observatory (2021),
+  https://www.usgs.gov/observatories/yvo/news/where-pigment-ends-photosynthetic-fringe-and-upper-temperature-limit.
+- [S132] The seasons by how long the year is: G. North, R. Cahalan and J. Coakley, "Energy balance climate models", Reviews of Geophysics 19 (1981),
+  https://eisenman.ucsd.edu/courses/2024-sioc224/files/north-1981.pdf; A. Stine, P. Huybers and I. Fung, Nature 457 (2009),
+  https://phuybers.sites.fas.harvard.edu/Doc/Stine_Nature2009.pdf; K. McKinnon et al., Journal of Climate 26 (2013),
+  https://phuybers.sites.fas.harvard.edu/Doc/McKinnon_JC2013.pdf; I. Guendelman and Y. Kaspi (2022), https://arxiv.org/abs/2210.11357 (checked
+  against: the rule's swings run between theirs and some 40 % above in the longest years).
+- [S133] How hot leaning worlds' summers get: D. Williams and D. Pollard, International Journal of Astrobiology 2 (2003), its abstract,
+  https://www.cambridge.org/core/journals/international-journal-of-astrobiology/article/extraordinary-climates-of-earthlike-planets-threedimensional-climate-simulations-at-extreme-obliquity/B32892D752CAA18E64A39C99B63621F0;
+  D. Williams and J. Kasting, Icarus 129 (1997), https://wwwuser.oats.inaf.it/exobio/climates/WilliamsKasting97.pdf; Earth's hottest month, 42.5 °C:
+  National Park Service, https://www.nps.gov/deva/learn/news/hottest-month-in-death-valley-history.htm.
+- [S134] Locked worlds with little water, and the twilight ring: A. Lobo et al., The Astrophysical Journal 945 (2023),
+  https://ar5iv.labs.arxiv.org/html/2212.06185; A. Lobo and A. Shields (2024), https://arxiv.org/html/2408.05951.
+- [S135] Four models of the same locked world, dry and wet (THAI): https://arxiv.org/html/2109.11457v2; https://arxiv.org/html/2109.11459v2.
+- [S136] M. Turbet et al. on Proxima b, Astronomy and Astrophysics 596 (2016), https://ar5iv.labs.arxiv.org/html/1608.06827; J. Yang et al. (2013),
+  https://ar5iv.labs.arxiv.org/html/1307.0515.
+- [S137] Locked sea worlds by their warmth, their air and their spin: J. Haqq-Misra et al. (2018), https://ar5iv.labs.arxiv.org/html/1710.00435; Y. Zhang
+  and J. Yang (2020), https://ar5iv.labs.arxiv.org/html/2010.01466; A. Del Genio et al. (2019), https://arxiv.org/pdf/1709.02051.
+- [S138] Land on a locked world's day side: N. Lewis et al. (2018), https://ar5iv.labs.arxiv.org/html/1802.00378; E. Macdonald et al. (2022),
+  https://ar5iv.labs.arxiv.org/html/2110.04310.
+- [S139] Its rain: I. Boutle et al. (2017), https://ar5iv.labs.arxiv.org/html/1702.08463; T. Merlis and T. Schneider (2010),
+  https://ar5iv.labs.arxiv.org/html/1001.5117.
+- [S140] Its water, frozen on its night side or not: K. Menou (2013), https://ar5iv.labs.arxiv.org/html/1304.6472; J. Yang et al. (2014),
+  https://ar5iv.labs.arxiv.org/html/1411.0540.
+- [S141] Its winds: R. Wordsworth (2015), https://ar5iv.labs.arxiv.org/html/1412.5575; J. Leconte et al. (2013), https://ar5iv.labs.arxiv.org/html/1303.7079.
+- [S142] Where tundra begins: D. Walker et al., "The Circumpolar Arctic vegetation map", Journal of Vegetation Science 16 (2005) and its map,
+  https://geobotany.org/cavm/finalcavm/side2_031016.pdf; M. Raynolds et al. (2019), https://par.nsf.gov/servlets/purl/10284673; N. Matveyeva et al., on
+  the polar deserts (2015), https://shipunov.depo.msu.ru/shipunov/school/books/rast_griby_polyarn_pustynj_sev_polush_2015.pdf; S. Edlund and B. Alt,
+  Arctic 42 (1989), https://pubs.aina.ucalgary.ca/arctic/Arctic42-1-3.pdf.
+- [S143] How steep bare ground is: A. Loye et al. (2009), https://nhess.copernicus.org/articles/9/1643/2009/nhess-9-1643-2009.pdf; C. Wiegand and
+  C. Geitner (2013), https://www.erdkunde.uni-bonn.de/article/download/2735/2724/2738.
+- [S144] The Earth's ecosystems by kind: IUCN Global Ecosystem Typology 2.1, https://red-list-ecosystem.github.io/typology-map-info/efg-info/T4_4.html
+  (temperate woodlands); trees in savannas by rain and fire, C. Staver et al. (2011),
+  https://researchspace.csir.co.za/bitstream/handle/10204/4802/Staver_2011.pdf; https://en.wikipedia.org/wiki/Aspen_parkland.
+- [S145] Evergreen broadleaved forests of mild winters: https://red-list-ecosystem.github.io/typology-map-info/efg-info/T2_4.html; their coldest month, 3 to
+  19 °C in the plants' models, through a search, https://gmd.copernicus.org/preprints/gmd-2017-145/gmd-2017-145-supplement.pdf.
+- [S146] Cold lands without a winter: https://en.wikipedia.org/wiki/P%C3%A1ramo; https://en.wikipedia.org/wiki/Megaherb;
+  https://red-list-ecosystem.github.io/typology-map-info/efg-info/T6_5.html.
+- [S147] Bare clay under rain, and rivers before plants: https://en.wikipedia.org/wiki/Badlands; W. McMahon and N. Davies, Science 359 (2018), its abstract,
+  https://doi.org/10.1126/science.aan4660.
+- [S148] The Earth's dry lands: M. Peel, B. Finlayson and T. McMahon (2007), https://hess.copernicus.org/articles/11/1633/2007/hess-11-1633-2007.pdf; forests
+  that stay green through a dry season over some 2 m of rain, K. Guan et al., Nature Geoscience 8 (2015), its abstract,
+  https://www.doi.org/10.1038/NGEO2382.
+- [S149] What the Earth test was run on: the climates of NASA POWER, https://power.larc.nasa.gov/api/temporal/climatology/point; the ecoregions of RESOLVE
+  (2017), https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/Resolve_Ecoregions/FeatureServer/0.
+- [S150] Worlds without water: Mars, K. Tanaka et al. (2014), https://pubs.usgs.gov/sim/3292; the Moon's two grounds,
+  https://openstax.org/books/astronomy-2e/pages/9-2-the-lunar-surface; Titan, R. Lopes et al. (2020), https://pmc.ncbi.nlm.nih.gov/articles/PMC7271969; Io,
+  https://www.usgs.gov/publications/volcanism-io-new-insights-global-geologic-mapping; the frost point, https://cires1.colorado.edu/~voemel/vp.html.

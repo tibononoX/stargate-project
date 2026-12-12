@@ -107,9 +107,11 @@ describe("the far grass's cells", () => {
   type Cell = { i: number; j: number; cards: Float32Array; round: number[] } | null;
   const held = (far: FarGrass) => (far as unknown as { rings: { cells: Cell[] }[] }).rings.map((r) => r.cells.filter((c) => c !== null));
   const settle = (far: FarGrass, sent: { cells: number }, eye: { x: number; z: number }, unrolled: [number, number] = [0, 0]) => {
-    for (let k = 0, was = -1; k < 4000 && was !== sent.cells; k++) {
-      was = sent.cells;
+    // (Till a good many beats made none: on a busy machine one's time may be up before its first.)
+    for (let k = 0, none = 0; k < 8000 && none < 40; k++) {
+      const was = sent.cells;
       far.prepare(eye, [], 1000, true, unrolled);
+      none = sent.cells === was ? none + 1 : 0;
     }
   };
 

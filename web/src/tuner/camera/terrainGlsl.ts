@@ -15,8 +15,19 @@ import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
 import { LOOK_GLSL } from './look.ts';
+import { sunwardOf } from './climate.ts';
+import { SEED, SEEDED } from './planet.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+/** Where its latitudes are counted from, as the map has it: its pole; on a world with one face for ever to its sun, the place under that (globe.ts). */
+const SUNWARD = SEEDED.day.locked === undefined ? null : sunwardOf(SEED);
+/**
+ * GLSL: the way there, in the gate's land's frame (after u_toMap), and how far north a place is by it (its sine; `lat`: the two ways' dot): what the covers
+ * have of a slope in the sun and of which half's season it is (globe.ts `points.north`, the same). The land's (TERRAIN_VS), the trees' (treePlacesGlsl.ts).
+ */
+export const NORTH_GLSL = `
+vec3 poleOf() { return ${SUNWARD ? `transpose(u_toMap) * vec3(${SUNWARD.map((v) => v.toFixed(9)).join(', ')})` : 'vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1])'}; }
+float northBy(float lat) { return ${SUNWARD ? '-sqrt(max(0.0, 1.0 - lat * lat)) * smoothstep(-0.1, 0.05, lat)' : 'lat'}; }`;
 /** Round the gate, so many of a piece's spacings at the gate's own ground, then back to its land (landAt). */
 export const GATE_ON = [1.5, 3] as const;
 /** The atlas: so many patches a row and a column (each SIDE by SIDE heights). */
@@ -360,7 +371,7 @@ uniform mat3 u_toMap;
 uniform samplerCube u_climate;
 out vec3 v_k;
 out vec3 v_north;
-${ASIDE_GLSL}` : ''}
+${ASIDE_GLSL}${NORTH_GLSL}` : ''}
 ${field ? `// The covers' choosing field at this vertex (cover.ts choiceAt), as its piece's spacing fades it.
 ${LOOK_GLSL}
 ${CHOICE_GLSL}
@@ -420,10 +431,10 @@ void main() {
   v_climate = climateKept(kept_.ba);
   v_shape = shapeKept(kept_.ba);
 ${climate ? `  v_k = textureLod(u_climate, asideOf(u_toMap * d), 0.0).xyz;
-  vec3 pole_ = vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1]);
+  vec3 pole_ = poleOf();
   float lat_ = dot(pole_, d);
   vec3 north_ = transpose(u_origin) * carried(pole_ - d * lat_, d, u_origin[1]);
-  v_north = vec3(north_.xz / max(length(north_.xz), 1e-6), lat_);` : ''}
+  v_north = vec3(north_.xz / max(length(north_.xz), 1e-6), northBy(lat_));` : ''}
   v_q = a_from.xyz + R_ * off + u_lift;
 ${field ? `  // (Faded as its piece's maker fades the land, GEOMETRY of its spacing, its parent's as it turns into it.)
   v_choice = choiceAt(v_q, ${f(GEOMETRY)} * R_ * length(a_along.xyz) / length(a_middle.xyz) * (1.0 + k));

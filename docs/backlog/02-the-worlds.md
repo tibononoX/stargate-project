@@ -52,8 +52,8 @@ Play in 3D walks and lands anywhere on the planet since phase 6, the chart movin
   the grass takes its ground's and the trees their world's and season's since 2026-12-12 (parts 11 and 12 there); what still is the gate's country's: the
   rocks and the litter (world.ts COLORS). Waits on: the owner (its look).
 - From some 300 km up, the planet's own map colours (globeGlsl.ts groundAt) keep summer all year: away from it, a disc of the season's colours shows round one
-  (seen 2026-12-12, there since the covers). The planet viewer's From space has its seasons on the Biomes branch (system/season.ts): the rules to take. Waits
-  on: that branch's merge.
+  (seen 2026-12-12, there since the covers). The planet viewer's From space has its seasons (system/season.ts): the rules to take, with "The planet's missing
+  biomes" (part 03). Waits on: the owner.
 - Swimming: the shore is a wall past 0.4 m of water (CameraTrial.tsx WADES); lakes are only painted on the land, walked across. Waits on: the owner.
 - The finest litter (leaves and grit under a quarter of a metre, glTrial.ts strewn) is still laid by the chart: strewn anew each time it moves (every
   1.5 km away from the gate). The grass is keyed by how far the chart has moved (turf.ts unrolled): the same all along one's way, not for whoever
@@ -82,7 +82,7 @@ season, biomes meeting by suitability and the land's shape; trees that thin, shr
 rock's grain. Phases 0 to 5 built in part on 2026-12-11 (what each left: its "Done", parts 04 and 06). Waits on: the owner (phase 6's OK).
 Left out of it, for later (its part 05): krummholz, until the trees' style; the dry lands' gaps and labyrinths; waterfalls from hanging valleys
 and at knickpoints; morning fog in frost hollows; clouds caught on ranges' windward sides and on wet slopes; volcanoes up close; the terrain
-rules' finer looks (heath, rainforest, reg, badlands) until their step 4 names them. Waits on: the plan's phases, then the owner.
+rules' finer looks (heath, rainforest, reg; badlands later still): now docs/BIOMES_PLAN.md. Waits on: the plan's phases, then the owner.
 
 ### Clouds in Play in 3D (taken out by the owner, 2026-12-11)
 The 2D game's clouds drawn into the 3D sky, the deck seen from above, and their shadows were taken out of Play in 3D (docs/land-up-close-plan/

@@ -10,6 +10,11 @@ const smooth = (a: number, b: number, v: number) => {
 export const BIOMES = ['sea', 'sea ice', 'ice', 'bare rock', 'tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'desert'] as const;
 export type QuickBiome = (typeof BIOMES)[number];
 /**
+ * Its warmest season under so many °C, its ground is bare: the Earth's polar deserts, stones and earth over most of them even where it is flat, their
+ * plants too few to see (docs/terrain/sources.md S142); tundra over it. One number for the land on foot, its grass, from space and on the maps.
+ */
+export const BARE_UNDER = 3;
+/**
  * Which of them a place is, by its map (height over the sea, m; yearly warmth, °C; rain, m a year) and its climate there (globeMap.ts
  * `GlobeMap.climate`: half its year's swing, its rain's season, its driest moment): Köppen's thresholds (docs/TERRAIN_RULES.md 4.8, climate.ts), as
  * globeGlsl.ts groundAt blends by them, without the noise that breaks their borders there (a change to one is a change to the other).
@@ -19,7 +24,7 @@ export function biomeAt(above: number, warm: number, rain: number, climate: Arra
   const [summer, winter] = [warm + climate[0]!, warm - climate[0]!];
   if (above <= 0) return summer < 0.5 ? 'sea ice' : 'sea';
   if (summer < -1) return 'ice';
-  if (summer < 4) return 'bare rock';
+  if (summer < BARE_UNDER) return 'bare rock';
   // Its rain over Köppen's dry edge: under half of it a desert, under it a steppe.
   const wets = rain / edgeOf(warm, climate[1]!);
   if (wets < 0.5) return 'desert';

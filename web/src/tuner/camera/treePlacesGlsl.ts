@@ -11,7 +11,7 @@ import { SALTS } from './salts.ts';
 import { WOODS } from './land.ts';
 import { drawnGlsl } from './drawnLand.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
-import { COLS, LAND_AT_GLSL } from './terrainGlsl.ts';
+import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
 import { APART, BLOCK, CELL_ANGLE, CELLS, CLIMB, CROWN, EVERGREEN, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
 import type { V3 } from './globeMap.ts';
 
@@ -50,6 +50,7 @@ precision highp sampler2DArray;
 precision highp samplerCube;
 ${HERE_GLSL}
 ${LAND_AT_GLSL}
+${NORTH_GLSL}
 ${LOOK_GLSL}
 ${COVER_GLSL}
 ${CELL_GLSL}
@@ -118,9 +119,10 @@ void main() {
   vec3 n = normalize(cross(da, db));
   n *= sign(dot(n, d));
   // Its cover there (land.ts sharesAt, glTrial.ts coversHere): its climate so high, moved by where it lies and how its slope faces.
-  vec3 pole = vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1]);
+  vec3 pole = poleOf();
   float lat = dot(pole, d);
-  float sunny = -sign(lat) * smoothstep(0.05, 0.3, abs(lat)) * dot(n, normalize(pole - d * lat));
+  float north = northBy(lat);
+  float sunny = -sign(north) * smoothstep(0.05, 0.3, abs(north)) * dot(n, normalize(pole - d * lat));
   vec3 k = textureLod(u_climate, asideOf(u_toMap * d), 0.0).xyz;
   float lapse = u_land.z;
   vec2 sr = shiftedBy(map0.y + lapse * (map0.x + u_land.x) + k.x - lapse * y, map0.z, shape0.x, shape0.y, shape0.z, sunny);
@@ -144,7 +146,7 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
   uvec2 at = (uvec2(c & ${BLOCK - 1}) << 8) | in_;
   // (Whose leaves it has; by the equator, either half's seasons by its own chance.)
   uint groves = ${GROVES.slice(1).map((c, i) => `top == ${COVERS.indexOf(c)} ? ${i + 1}u : `).join('')}0u;
-  uint south = float((h3 >> 16) & 255u) / 256.0 >= smoothstep(-0.05, 0.05, lat) ? 1u : 0u;
+  uint south = float((h3 >> 16) & 255u) / 256.0 >= smoothstep(-0.05, 0.05, north) ? 1u : 0u;
   o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), uint(floor(size / ${SIZE_STEP} + 0.5)) | ((kind * ${VARIANTS}u + (((h0 >> 24) * ${VARIANTS}u) >> 8)) << 8) | (groves << 12) | (south << 14), 1u | (climbOf(da, d) << 8) | (climbOf(db, d) << 16) | (uint(255.0 * wood * share + 0.5) << 24));
 }`;
 

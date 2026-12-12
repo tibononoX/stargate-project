@@ -27,12 +27,13 @@ import {
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
+import { SNOW, type SeasonNow } from './season.ts';
 import { surfaceOf } from './surface.ts';
 import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from './surfaceTexture.ts';
-import { CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HIGHS, jetsOf, KOPPEN, MILD_WEST, OFFSET, RAIN, SEA, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
+import { ANSWERS, CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HEAT, HIGHS, jetsOf, KOPPEN, LOCKED, MILD_WEST, OFFSET, RAIN, SEA, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
-import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
+import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, iceEdge, mapAt, MEETINGS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
 import { APRON, FLAT, KAWOOSH, REGION } from '../camera/land.ts';
 import { BARE_BANKS, BRAID, COAST_TIDES, DISTRICTS, MOUTH_FLOW, PATTERNS, SINUOUS, TIDAL } from '../camera/shapes.ts';
 import { BEACHES, CANYONS, DOMES, DRIED, FLOODS, INSELBERGS, LOESS, MARKS, SHORES, TERRACES } from '../camera/marks.ts';
@@ -204,12 +205,12 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'warmth',
     title: 'Its warmth',
-    how: `Its climate cell by cell, at four moments of its year, nothing iterated (climate.ts, TERRAIN_RULES 4.7). Its yearly mean by latitude and its axis’s tilt as its gate’s is worked out (environment.ts gateTemperature), its contrast pole to equator larger as it spins faster, smaller the more sea carries heat, a little warmer on an eccentric orbit; cooler with height at its air’s lapse rate (geology.ts lapseRate). Its seasons by its sunlight at each moment: ${SWINGS.sea * 100} hundredths of a degree a W/m² over the sea, ${(SWINGS.coast * 100).toFixed(1)} on a coast its wind comes off, up to ${SWINGS.inland} times that some ${SWINGS.far.toLocaleString('en')} km from its windward sea (continental), less under thick air; its subtropical west coasts ${UPWELLING.colder} °C colder over their cold currents (east coasts on a world spinning backwards), its west coasts under its storm belts up to ${MILD_WEST.by} °C milder, its westerlies bringing the ocean’s warmth (Europe’s); its oceans’ gyres warm on their west in the subtropics (up to ${GYRES.warm} °C), and nearer the pole warm on their east and cold on their west (up to ${GYRES.drift} °C: Norway’s sea open, Labrador’s frozen), their currents meandering by up to ${GYRES.meander} °C, so its sea ice never ends along a line of latitude; colder still under ice. The chart: by latitude alone (the line), and over its land (the dots).`,
+    how: `Its climate cell by cell, at four moments of its year, nothing iterated (climate.ts, TERRAIN_RULES 4.7). Its yearly mean by latitude and its axis’s tilt as its gate’s is worked out (environment.ts gateTemperature), its contrast pole to equator larger as it spins faster, smaller the more sea carries heat, a little warmer on an eccentric orbit; cooler with height at its air’s lapse rate (geology.ts lapseRate). Its seasons by its sunlight at each moment: ${SWINGS.sea * 100} hundredths of a degree a W/m² over the sea, ${(SWINGS.coast * 100).toFixed(1)} on a coast its wind comes off, up to ${SWINGS.inland} times that some ${SWINGS.far.toLocaleString('en')} km from its windward sea (continental), in Earth’s year: less in a shorter one, its land answering its sun in some ${ANSWERS.land} days and its sea in some ${ANSWERS.sea}, more in a longer one; less under thick air; over ${HEAT.from} °C each degree more worth less; its subtropical west coasts ${UPWELLING.colder} °C colder over their cold currents (east coasts on a world spinning backwards), its west coasts under its storm belts up to ${MILD_WEST.by} °C milder, its westerlies bringing the ocean’s warmth (Europe’s); its oceans’ gyres warm on their west in the subtropics (up to ${GYRES.warm} °C), and nearer the pole warm on their east and cold on their west (up to ${GYRES.drift} °C: Norway’s sea open, Labrador’s frozen), their currents meandering by up to ${GYRES.meander} °C, so its sea ice never ends along a line of latitude; colder still under ice. A world locked to its sun goes by how high that stands there: warmest under it, the same all through its night, the drier it is the further apart. The chart: by latitude alone (the line; on a locked world, by its sun’s height, its night on the left), and over its land (the dots).`,
   },
   {
     id: 'rain',
     title: 'Its rain',
-    how: `Rain in belts by its spin and its size (climate.ts, TERRAIN_RULES 4.7): wet where the air rises, under its rain belt and under each jet’s storms (one a hemisphere on Earth, more on a fast spinner: the faint dashed lines); dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines), its belt cut by ${Math.round(DRY_BELT * 100)} % there (Earth’s mean there some a third of its equator’s), and between its jets; little at its poles; one great cell and no jets on a very slow spinner. Its rain belt follows the sun, a little over the sea, up to ${FOLLOWS.land} of its tilt over land (monsoons: wet summers, dry winters, the other hemisphere’s trades crossing the equator turned from the west, as India’s and West Africa’s), its storm belts ${Math.round((1 - FOLLOWS.beyond) * 100)} % as far; over the year it lies towards the hemisphere with more land in its tropics, by how much more land one side has, up to ${OFFSET.most}° (Earth’s some 1.5° north). Over each ocean a subtropical high (none on a slow spinner, one great cell): its east and the coasts and islands beside it drier, its west and the coasts beside it wetter, each by where it lies across its ocean along its latitude, by up to ${Math.round(HIGHS.by * 100)} %, the high ${HIGHS.follows}° nearer its pole in summer (a west coast’s dry summers and wet winters: mediterranean). Its mean ${RAIN.mean} m a year at 15 °C, ${RAIN.perDegree * 100} % more a degree, less with little open sea, none without liquid water. Over land it comes on the wind from its windward sea (the trades from the east, the westerlies from the west, all reversed on a world spinning backwards), half of it lost in some ${CARRIED.bare} km over dry land (${Math.round(CARRIED.least * 100)} % of it left at least), ${CARRIED.forest.toLocaleString('en')} km under forest where its belts make it wet over the year (${Math.round(CARRIED.forests * 100)} %), ${CARRIED.rainforest.toLocaleString('en')} km under a warm rainforest in its wet season, its own rain falling again (${Math.round(CARRIED.rainforests * 100)} %: the Amazon’s and the Congo’s interiors rain as their seas do); the storms that pass draw water from any sea near, whichever way the wind blows, less over what rises between (${Math.round(STORMS.share * 100)} % of the sea’s rain on its coast, half of it lost in ${STORMS.half} km: Boston and Beijing wetter than inland, their winds off the land); less again behind what rises upwind, more up a range (to some 2.5 km in the middle latitudes, 1.25 km in the tropics, drier above) and on the slopes the wind climbs; little on a cold current’s coast; more on warm coasts that take tropical cyclones (seas over ${CYCLONES.sea} °C, ${CYCLONES.from}° or more from the equator); then smoothed a little.`,
+    how: `Rain in belts by its spin and its size (climate.ts, TERRAIN_RULES 4.7): wet where the air rises, under its rain belt and under each jet’s storms (one a hemisphere on Earth, more on a fast spinner: the faint dashed lines); dry where it sinks, at the tropics’ edge (Earth’s 30°, further out on a slow or small world: the dashed lines), its belt cut by ${Math.round(DRY_BELT * 100)} % there (Earth’s mean there some a third of its equator’s), and between its jets; little at its poles; one great cell and no jets on a very slow spinner; on a world locked to its sun, one storm under it and hardly a drop in its night. Its rain belt follows the sun, a little over the sea, up to ${FOLLOWS.land} of its tilt over land (monsoons: wet summers, dry winters, the other hemisphere’s trades crossing the equator turned from the west, as India’s and West Africa’s), its storm belts ${Math.round((1 - FOLLOWS.beyond) * 100)} % as far; over the year it lies towards the hemisphere with more land in its tropics, by how much more land one side has, up to ${OFFSET.most}° (Earth’s some 1.5° north). Over each ocean a subtropical high (none on a slow spinner, one great cell): its east and the coasts and islands beside it drier, its west and the coasts beside it wetter, each by where it lies across its ocean along its latitude, by up to ${Math.round(HIGHS.by * 100)} %, the high ${HIGHS.follows}° nearer its pole in summer (a west coast’s dry summers and wet winters: mediterranean). Its mean ${RAIN.mean} m a year at 15 °C, ${RAIN.perDegree * 100} % more a degree, less with little open sea, none without liquid water. Over land it comes on the wind from its windward sea (the trades from the east, the westerlies from the west, all reversed on a world spinning backwards), half of it lost in some ${CARRIED.bare} km over dry land (${Math.round(CARRIED.least * 100)} % of it left at least), ${CARRIED.forest.toLocaleString('en')} km under forest where its belts make it wet over the year (${Math.round(CARRIED.forests * 100)} %), ${CARRIED.rainforest.toLocaleString('en')} km under a warm rainforest in its wet season, its own rain falling again (${Math.round(CARRIED.rainforests * 100)} %: the Amazon’s and the Congo’s interiors rain as their seas do); the storms that pass draw water from any sea near, whichever way the wind blows, less over what rises between (${Math.round(STORMS.share * 100)} % of the sea’s rain on its coast, half of it lost in ${STORMS.half} km: Boston and Beijing wetter than inland, their winds off the land); less again behind what rises upwind, more up a range (to some 2.5 km in the middle latitudes, 1.25 km in the tropics, drier above) and on the slopes the wind climbs; little on a cold current’s coast; more on warm coasts that take tropical cyclones (seas over ${CYCLONES.sea} °C, ${CYCLONES.from}° or more from the equator); then smoothed a little.`,
   },
   {
     id: 'climate',
@@ -249,7 +250,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'space',
     title: 'From space',
-    how: `Its ground as the 3D world paints it from space, all of it (surface.ts, by the same rules as globeGlsl.ts globeOver and groundAt: a change to one is a change to the other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its biomes in their flat tones from its map and its climate, meadows and woods where it rains enough and is warm enough for trees, steppe and savanna’s ochre as it dries, sand where it is desert, the taiga’s blue-greens in the cold and the jungle’s deep ones in the wet tropics, bare rock over the trees and snow over the snow line; its plants, its rock and its snow its world’s own (its plants by its star’s light), in their summer; its sea paler over its shallows and frozen where it is cold, its lakes, rivers, salt and gravel. No light, no air, no clouds: the planet’s own colours. Baked once a world, as it is made (surfaceTexture.ts): ${BAKED_SIDE.toLocaleString('en')} texels a face of its cube, from its level ${BAKED_LEVEL} everywhere (each of its tiles, made in workers apart from the page), what lies under a texel mixed by how much its ground rises and falls there, its edges a texel wide; each smaller copy of it from the one before, for further off. Nearer, where its finer levels have more, those, worked out at each pixel.`,
+    how: `Its ground as the 3D world paints it from space, all of it (surface.ts, by the same rules as globeGlsl.ts globeOver and groundAt: a change to one is a change to the other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its biomes in their flat tones from its map and its climate, meadows and woods where it rains enough and is warm enough for trees, steppe and savanna’s ochre as it dries, sand where it is desert, the taiga’s blue-greens in the cold and the jungle’s deep ones in the wet tropics, bare rock over the trees and snow over the snow line; its plants, its rock and its snow its world’s own (its plants by its star’s light), in their summer; its sea paler over its shallows and frozen where it is cold, its lakes, rivers, salt and gravel. No light, no air, no clouds: the planet’s own colours. Baked once a world, as it is made (surfaceTexture.ts): ${BAKED_SIDE.toLocaleString('en')} texels a face of its cube, from its level ${BAKED_LEVEL} everywhere (each of its tiles, made in workers apart from the page), what lies under a texel mixed by how much its ground rises and falls there, its edges a texel wide; each smaller copy of it from the one before, for further off. Nearer, where its finer levels have more, those, worked out at each pixel. With the slider, at one moment of its year (season.ts): snow where it is under ${SNOW.at} °C then, its sea frozen under ${(SNOW.at - SNOW.sea).toFixed(1)}, its woods, its taiga, its tundra and its savanna in that season’s colours, as Play in 3D’s land has them.`,
   },
 ];
 
@@ -410,8 +411,9 @@ export function plateColour(made: Made, k: number): Rgb {
 /** A step's map: each way's colour, its line where a value changes sign, and how big a pixel is, told before it is painted (in radii). */
 export type Paint = { colour: (d: V3, out: Uint8ClampedArray, o: number, stretch?: number) => void; line?: (d: V3) => number; look?: (radiiPerPixel: number) => void };
 
-/** `lod`: the map's finer levels where they are there (camera/lod.ts), for the steps from the sea on. */
-export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked: Baked | null = null): Paint {
+/** `lod`: the map's finer levels where they are there (camera/lod.ts), for the steps from the sea on. `now`: at that moment of its year (season.ts), for
+ * the steps that change with it (`SEASONAL`); none, over its whole year. */
+export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked: Baked | null = null, now: SeasonNow | null = null): Paint {
   const { map, steps } = made;
   const size = map.size;
   const m = new Float32Array(CHANNELS);
@@ -482,9 +484,9 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
         line: coast,
       };
     case 'warmth':
-      return { colour: (d, out, o) => ramped(WARMTH_RAMP, read(d)[1]!, out, o), line: coast };
+      return { colour: (d, out, o) => ramped(WARMTH_RAMP, read(d)[1]! + (now?.warmer(d) ?? 0), out, o), line: coast };
     case 'rain':
-      return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, read(d)[2]!)), out, o), line: coast };
+      return { colour: (d, out, o) => ramped(RAIN_RAMP, Math.log10(Math.max(0.01, read(d)[2]! * (now?.wetter(d) ?? 1))), out, o), line: coast };
     case 'climate': {
       const classes = steps.climate.koppen;
       return {
@@ -543,7 +545,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       };
     }
     case 'space': {
-      const s = surfaceOf(made, lod, baked);
+      const s = surfaceOf(made, lod, baked, now);
       return { colour: s.colour, look: s.look };
     }
     case 'marks': {
@@ -696,8 +698,8 @@ export function biomeShares(made: Made): Record<QuickBiome, number> {
 
 // ------------------------------------------------------------------------------------------ what is under the pointer
 
-/** What the map holds the way d, in words (its finer levels' where they are there). */
-export function readout(made: Made, d: V3, lod: Lod | null = null): { label: string; value: string }[] {
+/** What the map holds the way d, in words (its finer levels' where they are there); `now`: at that moment of its year too. */
+export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNow | null = null): { label: string; value: string }[] {
   const { map, steps } = made;
   const m = lod ? lod.at(d) : mapAt(map.cells, map.size, d);
   const k = mapAt(map.climate, map.size, d);
@@ -731,6 +733,13 @@ export function readout(made: Made, d: V3, lod: Lod | null = null): { label: str
     { label: 'Warmth', value: `${m[1]!.toFixed(1)} °C over the year` },
     { label: 'Rain', value: rainWords(m[2]!) },
     { label: 'Its seasons', value: `${(m[1]! + k[0]!).toFixed(1)} °C at its warmest, ${(m[1]! - k[0]!).toFixed(1)} °C at its coldest` },
+    ...(now
+      ? (() => {
+          const [sea, then] = [steps.water.ocean[c] === 1, m[1]! + now.warmer(d)];
+          const white = then < SNOW.at - (sea ? SNOW.sea : 0) ? (sea ? ', frozen over' : ', under snow') : '';
+          return [{ label: 'At that moment', value: `${then.toFixed(1)} °C, rain at ${rainWords(m[2]! * now.wetter(d))}${white}` }];
+        })()
+      : []),
     { label: 'Its rain’s season', value: `${percent(steps.climate.summerShare[c]!)} of it in its summer half` },
     ...(steps.climate.koppen[c] !== SEA
       ? [
@@ -766,14 +775,21 @@ function shares(made: Made): { land: number; mountains: number; highest: number;
   return { land: land / all, mountains: mountains / (land || 1), highest, deepest };
 }
 
-/** Its land's mean of a channel by latitude: bands of so many degrees, from the south pole; NaN where it has no land. */
-export function overLand(made: Made, channel: number, band = 5): number[] {
+/** What its climate counts its latitudes by, degrees: its own; on a world locked to its sun, how high that stands (climate.ts `LOCKED`). */
+export const climateLat = (made: Made, d: V3) => {
+  const s = made.map.sunward;
+  return s ? Math.asin(clamp(d[0] * s[0] + d[1] * s[1] + d[2] * s[2], -1, 1)) / RAD : latOf(d);
+};
+/** Its land's mean of its warmth or its rain by latitude (`climateLat`): bands of so many degrees, from the south pole; NaN where it has no land. `now`:
+ * at that moment of its year. */
+export function overLand(made: Made, of: 'warmth' | 'rain', now: SeasonNow | null = null, band = 5): number[] {
   const [sums, weights] = [new Float64Array(180 / band), new Float64Array(180 / band)];
   const { cells } = made.map;
   for (let c = 0; c < made.ways.length; c++) {
     if (cells[c * CHANNELS]! <= 0) continue;
-    const k = Math.min(sums.length - 1, Math.floor((latOf(made.ways[c]!) + 90) / band));
-    sums[k] = sums[k]! + cells[c * CHANNELS + channel]! * made.areas[c]!;
+    const k = Math.min(sums.length - 1, Math.floor((climateLat(made, made.ways[c]!) + 90) / band));
+    const here = of === 'warmth' ? cells[c * CHANNELS + 1]! + (now?.warmer(made.ways[c]!) ?? 0) : cells[c * CHANNELS + 2]! * (now?.wetter(made.ways[c]!) ?? 1);
+    sums[k] = sums[k]! + here * made.areas[c]!;
     weights[k] = weights[k]! + made.areas[c]!;
   }
   return Array.from(sums, (s, k) => (weights[k]! > 0 ? s / weights[k]! : NaN));
@@ -905,7 +921,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         { label: 'Its climate’s age', value: `${words[h.climate]} (${why})` },
         {
           label: 'Its ice ages',
-          value: h.iceAges === 'none' ? 'None' : `${h.iceAges === 'strong' ? 'Strong' : 'Mild'}: its ice reached ${h.iceReach}° nearer the equator${ice ? `, to some ${Math.round(ice.iceAge)}°` : ''}; its sea fell ${h.seaFall} m`,
+          value: h.iceAges === 'none' ? 'None' : `${h.iceAges === 'strong' ? 'Strong' : 'Mild'}: its ice reached ${h.iceReach}° nearer ${map.sunward ? 'its sun' : 'the equator'}${ice ? `, to some ${Math.round(ice.iceAge)}°${map.sunward ? ' from the place under it' : ''}` : ''}; its sea fell ${h.seaFall} m`,
         },
         { label: 'Its axis', value: steadied ? 'Steadied by a big moon' : 'Free to wander, no big moon: its ice ages a step stronger' },
         { label: 'Its seas’ long phase', value: h.longSea > 0 ? `High, ${h.longSea} m: shallow seas over ${percent(flooded / all)} of its land` : h.longSea < 0 ? `Low, ${-h.longSea} m: ${percent(flooded / all)} of its land old sea floor` : 'At their mean' },
@@ -925,7 +941,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
     case 'mountains': {
       const s = shares(made);
       const h = map.history;
-      const snow = (lat: number) => iceCap(h, land.lapse, steps.warmthAt(lat), lat) - 300;
+      const snow = (lat: number) => iceCap(h, land.lapse, steps.summerAt(lat)) - 300;
       let [cut, most, all] = [0, 0, 0];
       for (let c = 0; c < made.ways.length; c++) {
         if (map.cells[c * CHANNELS]! <= 0) continue;
@@ -938,7 +954,12 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         { label: 'Its ranges', value: `${land.young ? 'young and sharp' : 'old and worn'}; steep towards their trench or the plate that dives, gentle behind` },
         ...(Number.isFinite(snow(0))
           ? [
-              { label: 'Its glaciers’ snow line', value: `at its last ice age: ${metres(snow(0))} at the equator, ${metres(snow(45))} at 45°, ${metres(snow(70))} at 70°` },
+              {
+                label: 'Its glaciers’ snow line',
+                value: map.sunward
+                  ? `at its last ice age: ${metres(snow(90))} under its sun, ${metres(snow(45))} half way to its night, ${metres(snow(0))} on its twilight ring`
+                  : `at its last ice age: ${metres(snow(0))} at the equator, ${metres(snow(45))} at 45°, ${metres(snow(70))} at 70°`,
+              },
               { label: 'Worn down by them', value: cut ? `${percent(cut / all)} of its land, up to ${metres(most)} taken off` : 'none of its land: none stood over it' },
             ]
           : [{ label: 'Its glaciers', value: 'None ever wore its ranges: no ice ages' }]),
@@ -949,18 +970,36 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       const cl = steps.climate;
       let [swing, inland] = [0, 0];
       for (let c = 0; c < made.ways.length; c++) if (map.cells[c * CHANNELS]! > 0) [swing, inland] = [swing + cl.swing[c]! * made.areas[c]!, inland + made.areas[c]!];
+      const year = `${steps.year < 100 ? steps.year.toFixed(1) : Math.round(steps.year).toLocaleString('en')} days`;
       return [
-        { label: 'At its equator', value: `${steps.warmthAt(0).toFixed(1)} °C` },
-        { label: 'Pole to equator', value: `${cl.contrast.toFixed(0)} °C` },
+        ...(map.sunward
+          ? [
+              { label: 'Under its sun', value: `${steps.warmthAt(90).toFixed(1)} °C` },
+              { label: 'On its twilight ring', value: `${steps.warmthAt(0).toFixed(1)} °C, the same all through its night` },
+              { label: 'Its sun', value: 'never moves: one face for ever to it (its tides stopped its spin)' },
+            ]
+          : [
+              { label: 'At its equator', value: `${steps.warmthAt(0).toFixed(1)} °C` },
+              { label: 'Pole to equator', value: `${cl.contrast.toFixed(0)} °C` },
+            ]),
         { label: 'Its seasons on its land', value: `± ${(swing / Math.max(1e-9, inland)).toFixed(1)} °C on the whole` },
+        { label: 'Its year', value: map.sunward ? year : `${year}: its inland seasons × ${steps.seasons.toFixed(2)} Earth’s, its sunlight the same` },
         { label: 'Its orbit', value: cl.eccentricity < 0.01 ? 'nearly round' : `eccentric ${cl.eccentricity.toFixed(3)}: its sunlight ${percent(((1 + cl.eccentricity) / (1 - cl.eccentricity)) ** 2 - 1)} stronger at its nearest` },
-        { label: 'At its poles', value: `${steps.warmthAt(90).toFixed(1)} °C (north), ${steps.warmthAt(-90).toFixed(1)} °C (south)` },
+        ...(map.sunward ? [] : [{ label: 'At its poles', value: `${steps.warmthAt(90).toFixed(1)} °C (north), ${steps.warmthAt(-90).toFixed(1)} °C (south)` }]),
         { label: 'Its axis', value: `tilted ${Math.round(tilt)}°` },
         { label: 'Cooler with height', value: `${land.lapse.toFixed(1)} °C a km up` },
-        { label: 'On its highest', value: `${(steps.warmthAt(0) - (land.lapse * s.highest) / 1000).toFixed(0)} °C, were it at the equator` },
+        { label: 'On its highest', value: `${(steps.warmthAt(map.sunward ? 90 : 0) - (land.lapse * s.highest) / 1000).toFixed(0)} °C, were it ${map.sunward ? 'under its sun' : 'at the equator'}` },
       ];
     }
     case 'rain':
+      if (map.sunward)
+        return [
+          { label: 'Its storm', value: 'one, under its sun; the air along the ground flows to it from its night' },
+          { label: 'Its mean', value: rainWords(steps.climate.meanRain) },
+          { label: 'Under its sun', value: rainWords(steps.rainAt(90)) },
+          { label: 'On its twilight ring', value: rainWords(steps.rainAt(0)) },
+          { label: 'In its night', value: rainWords(steps.rainAt(-60)) },
+        ];
       return [
         { label: 'Its tropics end', value: `${steps.tropics.toFixed(0)}° from the equator (its day ${body.dayHours.toFixed(1)} h, its size × ${body.radius.toFixed(2)} Earth)` },
         {
@@ -1034,6 +1073,12 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         { label: 'Warmth', value: `${p.warmth.toFixed(1)} °C` },
         { label: 'Rain', value: rainWords(p.rain) },
         { label: 'Biome', value: `${p.quick} (the game’s ${BIOME_LABELS[p.biome].toLowerCase()}); its 2D scene’s today: ${BIOME_LABELS[env.biome].toLowerCase()}` },
+        ...(map.sunward
+          ? (() => {
+              const height = climateLat(made, up);
+              return [{ label: 'Its sun', value: `never moves: ${Math.abs(height).toFixed(0)}° ${height < 0 ? 'under its horizon' : 'up'}` }];
+            })()
+          : []),
         { label: 'Its land round it', value: `${p.flat.toFixed(1)}° at its steepest within ${APRON[0]} m, ${p.steep.toFixed(1)}° within ${REGION[1]} m` },
         { label: 'People there', value: p.livable ? 'could live unprotected' : 'could not live unprotected' },
         { label: 'Water', value: p.byWater ? 'by a coast, a lake or a river' : 'none near' },
@@ -1049,16 +1094,12 @@ export function rowsOf(made: Made, step: StepId): Row[] {
   }
 }
 
-/** How far from the equator its ice reaches today (summer at sea level under −1 °C), and at its last ice age, degrees; none without ice ages. */
+/** How far from the equator (or from the place under a sun that never moves) its ice reaches today (summer at sea level under −1 °C), and at its
+ * last ice age, degrees; none without ice ages. */
 export function iceEdges(made: Made): { today: number; iceAge: number } | null {
   const h = made.map.history;
   if (h.iceAges === 'none') return null;
-  let today = 90;
-  for (let lat = 0; lat <= 90; lat += 0.5)
-    if (made.steps.warmthAt(lat) + 4 + 14 * Math.sin(lat * RAD) < -1) {
-      today = lat;
-      break;
-    }
+  const today = iceEdge(made.steps.summerAt, made.map.sunward !== null);
   return { today, iceAge: Math.max(0, today - h.iceReach) };
 }
 

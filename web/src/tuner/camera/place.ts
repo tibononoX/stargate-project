@@ -3,6 +3,7 @@
 // it can stand, and what it is there read off the place. Nothing of the land is changed for it. Pure.
 import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type Environment, type StarSystem, type SurvivalProblem } from '@stargate/shared';
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
+import { pastNoon } from './climate.ts';
 import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
 import { FLAT, flatAround, OWN, ownAt, steepAround } from './land.ts';
 import { OWN_AT } from './relief.ts';
@@ -14,6 +15,9 @@ export const STEEPEST = 10;
 /** How much likelier a place is where people could live unprotected (where the world has any: the builders chose kind places), and one by water. */
 export const KIND = 4;
 export const BY_WATER = 2;
+/** On a world with one face for ever to its sun, so many times likelier where there is light: its sun no lower than `down` degrees under its horizon
+ * (a dusk one still sees by: as the 2D game's, environment.ts lockedPlace, mostly its twilight or its day, now and then its night). */
+export const LIGHT = { times: 4, down: 6 } as const;
 /** A river the map shows, m³/s (the star system viewer draws them from there). */
 export const RIVER = 1000;
 /** So high over its sea at least, as it is drawn there, m. */
@@ -123,6 +127,8 @@ export function dangersOf(env: Environment, system: Pick<StarSystem, 'planet' | 
 export type Placed = GatePlace & {
   /** Its latitude, degrees. */
   latitude: number;
+  /** On a world with one face for ever to its sun, how far east of the place under it, degrees, -180 to 180 (environment.ts `day.locked`); else none. */
+  locked: number | null;
   /** Its yearly warmth, °C, and its rain, m a year, as its map has them there. */
   warmth: number;
   rain: number;
@@ -173,12 +179,13 @@ export function gameBiome(quick: QuickBiome, salt: boolean, dry = false): Biome 
 }
 
 /** What a place is to the gate: its map there, whether it can stand there, how steep, whether kind, by water. */
-export type Spot = { at: Float32Array; climate: Float32Array; wet: Float32Array; stands: boolean; flat: number; steep: number; livable: boolean; byWater: boolean; belts: number; rugged: number };
+export type Spot = { at: Float32Array; climate: Float32Array; wet: Float32Array; stands: boolean; flat: number; steep: number; livable: boolean; byWater: boolean; lit: boolean; belts: number; rugged: number };
 
 /**
  * The gate placed on its planet: drawn on stream 2030 among the places it can stand (dry land as it is drawn, out of its lakes, its own ground under
  * land.ts `FLAT`, its region under `STEEPEST`), each as likely as its share of the planet, `KIND` times where people could live unprotected (the air, the warmth there, and the
- * dangers from its sky, `dangers`, none) where the world has any, `BY_WATER` times by a coast, a lake or a river; then a place within its cell, and
+ * dangers from its sky, `dangers`, none) where the world has any, `BY_WATER` times by a coast, a lake or a river, and on a world locked to its sun
+ * `LIGHT` times where there is light; then a place within its cell, and
  * which way it faces, on the same stream. With no such place, the flattest dry land; with no land, its highest ground.
  */
 export function placeGate(map: GlobeMap, env: Environment, seed: number, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn, plan: MapPlan | null = null): Placed {
@@ -271,7 +278,7 @@ const norm = (v: readonly number[]): V3 => {
 };
 
 /** Where on a planet its gate could stand: each cell's middle and what it is there, which it can stand on (`able`), how likely each is. */
-export type Places = { size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean; tilt: number; radiusKm: number };
+export type Places = { size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean; tilt: number; radiusKm: number; sunward: V3 | null };
 
 export function placesOf(map: GlobeMap, env: Environment, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn): Places {
   const { size, cells, radiusKm } = map;
@@ -307,7 +314,8 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
     // By water: its sea or a lake next to it (its surface read there over its ground's far under), or a river through it.
     const flow = 10 ** (mapAt(map.water, size, aside(up, radiusKm), near)[2] ?? 0) - 1;
     const byWater = wet[0]! > -1000 || flow >= RIVER;
-    return { at, climate, wet, stands, flat, steep, livable, byWater, belts, rugged };
+    const lit = !map.sunward || up[0] * map.sunward[0] + up[1] * map.sunward[1] + up[2] * map.sunward[2] >= -Math.sin(LIGHT.down * RAD);
+    return { at, climate, wet, stands, flat, steep, livable, byWater, lit, belts, rugged };
   };
   // Every cell's middle, as the map reads it there.
   const ups: V3[] = [];
@@ -331,8 +339,8 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
     able = dry.length ? [dry.reduce((best, c) => (spots[c]!.flat < spots[best]!.flat ? c : best))] : [spots.reduce((best, s, c) => (s.at[0]! > spots[best]!.at[0]! ? c : best), 0)];
   }
   const anyKind = able.some((c) => spots[c]!.livable);
-  const weights = able.map((c) => areas[c]! * (anyKind && spots[c]!.livable ? KIND : 1) * (spots[c]!.byWater ? BY_WATER : 1));
-  return { size, ups, spots, able, weights, makeDo, spot, ok, tilt: drawn.tilt, radiusKm };
+  const weights = able.map((c) => areas[c]! * (anyKind && spots[c]!.livable ? KIND : 1) * (spots[c]!.byWater ? BY_WATER : 1) * (spots[c]!.lit ? 1 : 1 / LIGHT.times));
+  return { size, ups, spots, able, weights, makeDo, spot, ok, tilt: drawn.tilt, radiusKm, sunward: map.sunward };
 }
 
 /**
@@ -340,7 +348,7 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
  * places tried round one drawn in its cell, then in another cell, till one is within `FLAT` (none in `FINE.tiles` tiles: the gentlest found).
  */
 export function drawPlace(places: Places, seed: number, finest: Finest | null = null): Placed {
-  const { size, ups, spots, able, weights, makeDo, spot, ok, tilt, radiusKm } = places;
+  const { size, ups, spots, able, weights, makeDo, spot, ok, tilt, radiusKm, sunward } = places;
   const random = seededRandom(seed, STREAM);
   const total = weights.reduce((s, w) => s + w, 0);
   const drawCell = () => {
@@ -402,10 +410,12 @@ export function drawPlace(places: Places, seed: number, finest: Finest | null = 
     facing,
     above,
     latitude,
+    locked: sunward ? pastNoon(up, sunward) : null,
     warmth,
     rain,
     quick,
-    biome: gameBiome(quick, here.wet[2]! > 0.5, summerDry(warmth, here.climate)),
+    // (A world locked to its sun has no dry summers: its dry edge is its sun's, climate.ts `LOCKED`.)
+    biome: gameBiome(quick, here.wet[2]! > 0.5, !sunward && summerDry(warmth, here.climate)),
     flat,
     steep: here.steep,
     livable: here.livable,
@@ -418,9 +428,11 @@ export function drawPlace(places: Places, seed: number, finest: Finest | null = 
   };
 }
 
-/** Its world as the gate there has it: its latitude and its biome the place's (its look by seed, as the environment picks one). */
+/** Its world as the gate there has it: its latitude and its biome the place's (its look by seed, as the environment picks one); on a world locked to
+ * its sun, where that stands over it for good. */
 export function placedEnvironment(env: Environment, placed: Placed): Environment {
-  const out: Environment = { ...env, biome: placed.biome, day: { ...env.day, latitude: Math.round(placed.latitude * 10) / 10 } };
+  const still = placed.locked === null ? {} : { locked: Math.round(placed.locked * 10) / 10 };
+  const out: Environment = { ...env, biome: placed.biome, day: { ...env.day, latitude: Math.round(placed.latitude * 10) / 10, ...still } };
   delete out.variant;
   return out;
 }

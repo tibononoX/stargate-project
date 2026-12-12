@@ -81,8 +81,8 @@ export type MarkFacts = {
   glacial: Uint8Array;
   iceLay: Uint8Array;
   history: History;
-  /** Where its wind comes from at a latitude (degrees), as an east and a north share (climate.ts windFrom). */
-  windFrom: (latitude: number) => readonly [number, number];
+  /** The way its wind comes from at a place, along its ground (climate.ts windAt). */
+  windAt: (d: V3) => V3;
   cellAt: (x: number, y: number, z: number) => number;
   /** A first-level cell's side, radians. */
   cellRad: number;
@@ -212,11 +212,9 @@ export function marksOf(f: MarkFacts): Marks {
     if (!from) continue;
     let d = f.ways[c]!;
     for (let k = 1; k <= LOESS.reach; k++) {
-      const [e, nn] = f.windFrom((Math.asin(Math.max(-1, Math.min(1, d[1]))) * 180) / Math.PI);
-      const east = unit(cross([0, 1, 0], d));
-      const north = cross(d, east);
       // (Downwind: away from where it comes.)
-      d = unit([d[0] - (east[0] * e + north[0] * nn) * f.cellRad, d[1] - (east[1] * e + north[1] * nn) * f.cellRad, d[2] - (east[2] * e + north[2] * nn) * f.cellRad]);
+      const wind = f.windAt(d);
+      d = unit([d[0] - wind[0] * f.cellRad, d[1] - wind[1] * f.cellRad, d[2] - wind[2] * f.cellRad]);
       const to = f.cellAt(d[0], d[1], d[2]);
       if (!holds(to)) continue;
       dust[to] = dust[to]! + from * LOESS.kept ** k;

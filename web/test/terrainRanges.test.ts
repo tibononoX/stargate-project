@@ -2,7 +2,7 @@
 // its rain growing with height.
 import { seededPlanet, starSystem, type History } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { faceWay, globeSteps, iceCap, rainUp, worn, wedge } from '../src/tuner/camera/globeMap.ts';
+import { faceWay, globeSteps, iceCap, iceEdge, rainUp, summerOver, worn, wedge } from '../src/tuner/camera/globeMap.ts';
 
 const RAD = Math.PI / 180;
 const icehouse = (iceAges: History['iceAges']): History => ({ climate: 'icehouse', iceAges, iceReach: 15, seaFall: 100, longSea: 0, mayHaveDried: false, steadied: true });
@@ -16,17 +16,28 @@ describe("mountain ranges' look", () => {
   });
 
   it("is worn down to some 300 m over its last ice age's snow line, only its peaks a quarter as high again over it", () => {
-    expect(iceCap(icehouse('none'), 6.5, 10, 45)).toBe(Infinity);
+    const summer = 10 + summerOver(45, 1);
+    expect(iceCap(icehouse('none'), 6.5, summer)).toBe(Infinity);
     // (Frozen for good: glaciers all the same, at today's snow line.)
-    expect(iceCap({ ...icehouse('none'), climate: 'frozen' }, 6.5, -10, 45)).toBeLessThan(Infinity);
-    const [mild, strong] = [iceCap(icehouse('mild'), 6.5, 10, 45), iceCap(icehouse('strong'), 6.5, 10, 45)];
+    expect(iceCap({ ...icehouse('none'), climate: 'frozen' }, 6.5, -10 + summerOver(45, 1))).toBeLessThan(Infinity);
+    const [mild, strong] = [iceCap(icehouse('mild'), 6.5, summer), iceCap(icehouse('strong'), 6.5, summer)];
     expect(strong).toBeLessThan(mild);
     // (The summer some 4 °C colder at a mild one's height: its snow line 4 / 6.5 km lower than today's.)
     expect(mild).toBeCloseTo(((10 + 4 + 14 * Math.sin(45 * RAD) - 4) / 6.5) * 1000 + 300, 6);
-    // Nearer the poles, lower.
-    expect(iceCap(icehouse('mild'), 6.5, -5, 70)).toBeLessThan(mild);
+    // Nearer the poles, lower; and lower where its year is too short for a summer (none of one: its year's own snow line).
+    expect(iceCap(icehouse('mild'), 6.5, -5 + summerOver(70, 1))).toBeLessThan(mild);
+    expect(iceCap(icehouse('mild'), 6.5, 10 + summerOver(45, 0.2))).toBeLessThan(mild - 1000);
+    expect(summerOver(45, 0)).toBe(0);
     expect(worn(1000, 2000)).toBe(1000);
     expect(worn(6000, 2000)).toBe(3000);
+  });
+
+  it('lies at its sea from where its summer stays under −1 °C: so far from its equator, or from under a sun that never moves', () => {
+    expect(iceEdge((lat) => 30 - 0.5 * lat, false)).toBe(62.5);
+    expect(iceEdge(() => 5, false)).toBe(90);
+    // (By how high its sun stands: 20 °C under it, 0 on its twilight ring, colder in its night.)
+    expect(iceEdge((height) => (20 * height) / 90, true)).toBe(95);
+    expect(iceEdge(() => 5, true)).toBe(180);
   });
 
   it('has more rain up its slopes, to some 2.5 km in the middle latitudes and some 1.25 km in the tropics, drier above', () => {
@@ -51,7 +62,7 @@ describe("mountain ranges' look", () => {
       const over = steps.raw[c]! - steps.rose[c]! - steps.level;
       const [f, j, i] = [Math.floor(c / size / size), Math.floor(c / size) % size, c % size];
       const lat = Math.asin(faceWay(f, (i + 0.5) / size, (j + 0.5) / size)[1]) / RAD;
-      const cap = iceCap(map.history, plan.land.lapse, plan.warmths[Math.round((lat + 90) * 10)]!, lat);
+      const cap = iceCap(map.history, plan.land.lapse, plan.summers[Math.round((lat + 90) * 10)]!);
       if (steps.cut[c]! > 0) {
         worn++;
         // (What stands over its cap, a quarter of what stood: three times as much was worn off.)

@@ -73,3 +73,36 @@
   background: rgba(0, 0, 0, 0.6);
   z-index: 2;
 }
+/* Its season's slider, over the map's own bar (SeasonBar.tsx): its track marked at each quarter of its year. */
+.pv-season {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  width: min(640px, 100%);
+  margin: 0 auto;
+  font-size: 12px;
+}
+.pv-season input[type='range'] {
+  width: 100%;
+  accent-color: rgb(231, 89, 26);
+}
+.pv-season input[data-off] {
+  opacity: 0.55;
+}
+.pv-season output {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: rgb(170, 166, 160);
+  font-variant-numeric: tabular-nums;
+}
+.pv-season.pv-season .helpTipText {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.pv-seasonless {
+  display: block;
+  text-align: center;
+  color: rgb(170, 166, 160);
+}

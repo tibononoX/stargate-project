@@ -6,19 +6,31 @@ import { describe, expect, it } from 'vitest';
 import {
   bandsOf,
   climateOf,
+  CLIMATE,
   daylight,
+  daySide,
   edgeOf,
   GYRES,
+  HEAT,
+  held,
   jetCount,
   jetsOf,
   KOPPEN,
   koppenOf,
+  LOCKED,
+  lockedOf,
+  lockedRain,
   MOMENTS,
   orbitOf,
+  pastNoon,
   priestleyTaylor,
   SEA,
   seasonTerm,
+  sunwardOf,
+  SWINGS,
+  swingsIn,
   tropicsOf,
+  windAt,
   windFrom,
   zonalOf,
   type ClimateFacts,
@@ -317,12 +329,156 @@ describe("the planet's climate", () => {
       if (!isLand) continue;
       land++;
       groups.add(KOPPEN[c.koppen[k]!]![0]!);
-      // (The map's warmth is the climate's, but where its rivers' rock raised its ground.)
-      if (!a.plan.raised[k]) expect(a.map.cells[k * 4 + 1]).toBeCloseTo(c.warmth[k]!, 0);
-      expect(a.map.climate[k * 4]).toBeCloseTo(c.swing[k]!, 0);
+      // (The map's warmth is the climate's, but where its rivers' rock or its loess raised its ground.)
+      if (!a.plan.raised[k] && !a.steps.marks.loess[k]) expect(a.map.cells[k * 4 + 1]).toBeCloseTo(c.warmth[k]!, 0);
+      expect(a.map.climate[k * 4]).toBeCloseTo(c.summer[k]!, 0);
     }
     expect(land).toBeGreaterThan(1000);
     // (An Earth-like world has most of Köppen's groups.)
     expect(groups.size).toBeGreaterThanOrEqual(4);
   }, 60_000);
+});
+
+describe('its seasons, by how long its year is', () => {
+  const EARTH = 365.25;
+
+  it('keep Earth’s in Earth’s year, hardly any in a year of weeks, whole in a year of many years, at sea too', () => {
+    const inland = SWINGS.coast * SWINGS.inland;
+    for (const swing of [SWINGS.sea, SWINGS.coast, 0.06, inland]) expect(swingsIn(swing, EARTH)[0]).toBeCloseTo(swing, 3);
+    const years = [15, 45, 100, 200, EARTH, 700, 1500, 5000, 20_000];
+    for (const swing of [SWINGS.sea, SWINGS.coast, inland]) {
+      const once = years.map((y) => swingsIn(swing, y)[0]);
+      once.slice(1).forEach((v, k) => expect(v).toBeGreaterThan(once[k]!));
+      // (Its wave twice a year, answered at twice the speed: always less.)
+      for (const y of years) expect(swingsIn(swing, y)[1]).toBeLessThan(swingsIn(swing, y)[0]);
+    }
+    // (The figures worked out apart, from the sources: docs/terrain/sources.md S132.)
+    expect(swingsIn(inland, 45)[0]).toBeCloseTo(0.0426, 3);
+    expect(swingsIn(SWINGS.coast, 20)[0]).toBeCloseTo(0.0164, 3);
+    expect(swingsIn(SWINGS.sea, 1500)[0]).toBeCloseTo(0.0769, 3);
+    expect(swingsIn(inland, 5000)[0]).toBeCloseTo(0.178, 2);
+    // The sea and the inland far apart on Earth, nearly the same where each year lasts an age.
+    expect(swingsIn(inland, 45)[0] / swingsIn(SWINGS.sea, 45)[0]).toBeGreaterThan(10);
+    expect(swingsIn(inland, 20_000)[0] / swingsIn(SWINGS.sea, 20_000)[0]).toBeLessThan(1.1);
+  });
+
+  it('reach its map: the same world, its year alone longer', () => {
+    const inland = at(47, 20);
+    const sea = at(47, -120);
+    const of = (year: number) => climateOf(facts({ year }));
+    const [short, long] = [of(44), of(4000)];
+    expect(of(EARTH).swing[inland]).toBeCloseTo(earthLike.swing[inland]!, 4);
+    expect(short.swing[inland]).toBeLessThan(0.6 * earthLike.swing[inland]!);
+    expect(long.swing[inland]).toBeGreaterThan(1.3 * earthLike.swing[inland]!);
+    expect(long.swing[sea]).toBeGreaterThan(4 * earthLike.swing[sea]!);
+    // (Its yearly mean the same, but for its ice.)
+    const warm = at(10, 20);
+    expect(short.warmth[warm]).toBeCloseTo(earthLike.warmth[warm]!, 0);
+  });
+
+  it('never burn past what the models of leaning worlds find, and say how warm their summer is, not half their swing', () => {
+    expect(held(30, 10)).toBe(30);
+    expect(held(HEAT.from, 10)).toBe(HEAT.from);
+    expect(held(60, 10)).toBeGreaterThan(55);
+    expect(held(60, 10)).toBeLessThan(60);
+    expect(held(300, 10)).toBeLessThanOrEqual(HEAT.from + HEAT.most);
+    // (A world whose year is hotter than that: held from its own mean on.)
+    expect(held(80, 80)).toBe(80);
+    const leaning = climateOf(facts({ tilt: 80, year: 2000, zonal: () => 30 }));
+    expect(Math.max(...leaning.seasons)).toBeGreaterThan(60);
+    expect(Math.max(...leaning.seasons)).toBeLessThanOrEqual(HEAT.from + HEAT.most);
+    // (What the card reads, at the equator warm twice a year and on an eccentric orbit: its warmest moment, to its tenth of a degree.)
+    const uneven = climateOf(facts({ tilt: 80, eccentricity: 0.3 }));
+    for (const c of [at(0, 20), at(5, -10), at(50, 20), at(-50, 20)]) {
+      const warmest = Math.max(...uneven.seasons.subarray(c * MOMENTS, (c + 1) * MOMENTS));
+      expect(uneven.warmth[c]! + uneven.cells[c * CLIMATE]!).toBeCloseTo(warmest, 0.9);
+    }
+  });
+});
+
+describe('a world with one face for ever to its sun', () => {
+  const meanOf = (f: (height: number) => number) => {
+    let [sum, all] = [0, 0];
+    for (let h = -89.9; h < 90; h += 0.2) [sum, all] = [sum + f(h) * Math.cos(h * RAD), all + Math.cos(h * RAD)];
+    return sum / all;
+  };
+
+  it('is warmest under it and the same all through its night, its mean kept: a dry world far apart, a sea evening it out', () => {
+    const dry = lockedOf({ mean: 10, air: 1, daySea: 0 });
+    const sea = lockedOf({ mean: 10, air: 1, daySea: 1 });
+    // (The models' own figures: docs/terrain/sources.md S134 to S141.)
+    expect(dry(90)).toBeCloseTo(107.9, 0);
+    expect(dry(30)).toBeCloseTo(57.5, 0);
+    expect(dry(-30)).toBeCloseTo(-32.1, 0);
+    expect(sea(90)).toBeCloseTo(27.8, 0);
+    expect(sea(-30)).toBeCloseTo(1.4, 0);
+    for (const t of [dry, sea]) {
+      expect(meanOf(t)).toBeCloseTo(10, 1);
+      expect(t(-10)).toBe(t(-80));
+      for (let h = 0; h < 90; h += 10) expect(t(h + 10)).toBeGreaterThan(t(h));
+    }
+    // A little sea is enough; a colder sea world is further apart, a thicker air nearer.
+    const apart = (f: Parameters<typeof lockedOf>[0]) => lockedOf(f)(90) - lockedOf(f)(-90);
+    expect(apart({ mean: 10, air: 1, daySea: 0.5 })).toBeLessThan(0.4 * apart({ mean: 10, air: 1, daySea: 0 }));
+    expect(apart({ mean: -15, air: 1, daySea: 1 })).toBeGreaterThan(1.5 * apart({ mean: 10, air: 1, daySea: 1 }));
+    expect(apart({ mean: 10, air: 5, daySea: 0 })).toBeLessThan(0.6 * apart({ mean: 10, air: 1, daySea: 0 }));
+  });
+
+  it('has one storm under its sun, narrower over land, next to nothing elsewhere', () => {
+    const [sea, land] = [lockedRain(0, 1), lockedRain(1, 0)];
+    expect(meanOf(sea)).toBeCloseTo(1, 1);
+    expect(sea(90)).toBeCloseTo(14.65, 1);
+    expect(sea(50)).toBeLessThan(3);
+    expect(sea(5)).toBeLessThan(0.2);
+    expect(land(70)).toBeLessThan(sea(70));
+    expect(land(90)).toBeGreaterThan(sea(90));
+  });
+
+  it('has its sun over its equator by its seed, and its wind from its night', () => {
+    const s = sunwardOf(15);
+    expect(sunwardOf(15)).toEqual(s);
+    expect(s[1]).toBe(0);
+    expect(Math.hypot(...s)).toBeCloseTo(1, 9);
+    expect(sunwardOf(16)).not.toEqual(s);
+    // (East of the place under it: its sun past its noon.)
+    expect(pastNoon([1, 0, 0], [0, 0, 1])).toBeCloseTo(90, 6);
+    expect(pastNoon([-1, 0, 0], [0, 0, 1])).toBeCloseTo(-90, 6);
+    for (const d of ways.filter((_, c) => c % 97 === 0)) {
+      const up = d[0] * s[0] + d[2] * s[2];
+      const w = windAt(d, { tropics: 90, jets: 0, retrograde: false, sunward: s });
+      expect(Math.hypot(...w)).toBeCloseTo(1, 6);
+      expect(w[0] * d[0] + w[1] * d[1] + w[2] * d[2]).toBeCloseTo(0, 6);
+      if (Math.abs(up) < 0.99) expect(w[0] * s[0] + w[1] * s[1] + w[2] * s[2]).toBeLessThan(0);
+    }
+    // (On a world that turns: its latitude's own belts, as the map's rain has them.)
+    const trades = windAt([0, Math.sin(15 * RAD), Math.cos(15 * RAD)], { tropics: 30, jets: 1, retrograde: false, sunward: null });
+    expect(Math.sign(trades[0])).toBe(Math.sign(windFrom(15, 30, 1, false)[0]));
+  });
+
+  it('is made in rings round it: warm and wet under it, dry further, nothing growing in its night, no season', () => {
+    // (Its sun over the middle of the continent; round orbit.)
+    const sunward: V3 = [0, 0, 1];
+    const f = facts({ sunward, tropics: 90, eccentricity: 0 });
+    const { daySea, under } = daySide(f.ways, f.areas as Float32Array, (c) => f.ocean[c] === 1, sunward);
+    expect(daySea).toBeGreaterThan(0.3);
+    expect(under).toBeGreaterThan(0.8);
+    const zonal = lockedOf({ mean: 22, air: 1, daySea });
+    const c = climateOf({ ...f, zonal });
+    const height = (k: number) => Math.asin(ways[k]![2]) / RAD;
+    for (let k = 0; k < ways.length; k++) {
+      expect(c.swing[k]).toBeLessThan(0.01);
+      // (Its sea's warmth by how high its sun stands, wherever it lies.)
+      if (f.ocean[k] && height(k) < -20) expect(Math.abs(c.warmth[k]! - zonal(-90))).toBeLessThan(3);
+      // Its night: whatever its rain, far under its dry edge.
+      if (!f.ocean[k] && height(k) < LOCKED.dark) expect(c.rain[k]! / c.edge[k]!).toBeLessThan(0.1);
+    }
+    expect(c.jets).toBe(0);
+    expect(c.warmth[at(0, 0)]).toBeGreaterThan(c.warmth[at(0, 55)]! + 5);
+    expect(c.warmth[at(50, 0)]).toBeCloseTo(c.warmth[at(0, 50)]!, -1);
+    expect(c.rain[at(0, 0)]).toBeGreaterThan(5 * c.rain[at(0, 55)]!);
+    // (The card reads its own dry edge: what its sun can evaporate there.)
+    const k = at(0, 50);
+    expect(Math.max(0.02, 0.02 * c.warmth[k]! + c.cells[k * CLIMATE + 1]!)).toBeCloseTo(c.edge[k]!, 2);
+    expect(c.edge[at(0, 0)]).toBeGreaterThan(c.edge[k]!);
+  });
 });

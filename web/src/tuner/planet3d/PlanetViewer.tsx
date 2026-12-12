@@ -20,9 +20,12 @@ import { SurfaceBake } from '../system/surfaceBake.ts';
 import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from '../system/surfaceTexture.ts';
 import { Back } from '../system/Back.tsx';
 import { BodyCut } from '../system/Body.tsx';
-import { meridian, parallel, Painter, pieces, pixelOf, wayAt, globeRadius, type View } from '../system/draw.ts';
+import { meridian, parallel, Painter, pieces, pixelOf, ringRound, wayAt, globeRadius, type View } from '../system/draw.ts';
 import { cellOf, iceEdges, latOf, legendOf, lonOf, madeOf, overLand, paintOf, readout, rowsOf, STEPS, viewOf, wayOf, WATER_COLOURS, SHAPE_COLOURS, type Legend, type Made, type StepId } from '../system/made.ts';
 import { FACE } from '../camera/globeMap.ts';
+import { paletteOf } from '../system/surface.ts';
+import { seasonNow, yearOfMade, type SeasonNow } from '../system/season.ts';
+import { momentOf, SeasonBar, SEASONAL, sliderFrom } from './SeasonBar.tsx';
 import { tuningFrom, tuningQuery, TuningPanel } from './Tuning.tsx';
 import type { Tuning } from '../camera/tuning.ts';
 import '../../features/world/world.css';
@@ -40,6 +43,8 @@ const VIEW_ARROW = 400;
 const MAPS = new Set<StepId>(['plates', 'meet', 'crust', 'relief', 'history', 'sea', 'mountains', 'warmth', 'rain', 'climate', 'shapes', 'marks', 'biomes', 'gate', 'space']);
 /** The steps whose maps are the planet's map itself, finer as it is zoomed in. */
 const MAPPED = new Set<StepId>(['sea', 'mountains', 'warmth', 'rain', 'biomes', 'gate', 'space']);
+/** The steps whose maps a world locked to its sun has in rings round it: where that stands overhead and its twilight are drawn over them. */
+const ROUND_ITS_SUN = new Set<StepId>(['warmth', 'rain', 'climate', 'biomes', 'gate', 'space']);
 /** How far round the globe's middle its finer levels reach, in their cells; how many tiles it keeps. */
 const LOD_REACH = 120;
 const LOD_SLOTS = 200;
@@ -82,6 +87,10 @@ export function PlanetViewer() {
   const [step, setStep] = useState<StepId>(firstStep);
   const [view, setView] = useState<View>(asked.get('view') === 'globe' ? { kind: 'globe', lat: 0, lon: 0 } : { kind: 'flat', lon: 0 });
   const [under, setUnder] = useState<{ label: string; value: string }[] | null>(null);
+  // The moment of its year its maps show (SeasonBar.tsx): none, its whole year.
+  const [slider, setSlider] = useState<number | null>(() => sliderFrom(asked.get('season')));
+  const year = useMemo(() => (made ? yearOfMade(made) : null), [made]);
+  const season = useMemo(() => (made && year && slider !== null && SEASONAL.has(step) ? seasonNow(year, momentOf(slider)) : null), [made, year, slider, step]);
   // The map's finer levels, round the globe's middle, as fine as its pixels; how many tiles have come.
   const [lod, setLod] = useState<Lod | null>(null);
   const [tiles, setTiles] = useState(0);
@@ -152,9 +161,11 @@ export function PlanetViewer() {
     // (Made again only for a new seed or new numbers.)
   }, [seed, tuning]);
   useEffect(() => {
-    const q = new URLSearchParams({ seed: String(seed), step, ...(view.kind === 'globe' ? { view: 'globe' } : {}), ...tuningQuery(tuning) });
-    history.replaceState(null, '', `${location.pathname}?${q}`);
-  }, [seed, step, view.kind, tuning]);
+    const q = new URLSearchParams({ seed: String(seed), step, ...(view.kind === 'globe' ? { view: 'globe' } : {}), ...(slider === null ? {} : { season: String(slider) }), ...tuningQuery(tuning) });
+    // (A moment after the last change: a browser lets a page change its address only so many times a minute, and the slider runs.)
+    const t = setTimeout(() => history.replaceState(null, '', `${location.pathname}?${q}`), 200);
+    return () => clearTimeout(t);
+  }, [seed, step, view.kind, slider, tuning]);
 
   const go = (next: number) => {
     const s = Math.max(1, Math.min(2 ** 31 - 1, Math.round(next) || 1));
@@ -220,7 +231,8 @@ export function PlanetViewer() {
           <BodyCut body={made.body} pressure={made.env.atmosphere.pressure} />
         ) : (
           <>
-            <MapCanvas made={made} step={step} view={view} lod={lod} tiles={tiles} baked={bake?.baked ?? null} faces={baking.faces} onView={setView} onUnder={setUnder} onSize={setPx} />
+            <MapCanvas made={made} step={step} view={view} lod={lod} tiles={tiles} baked={bake?.baked ?? null} faces={baking.faces} season={season} onView={setView} onUnder={setUnder} onSize={setPx} />
+            {year && SEASONAL.has(step) && <SeasonBar made={made} year={year} now={season} step={step} slider={slider} onSlider={setSlider} />}
             <div className="sv-bar">
               <div className="sv-views" role="group" aria-label="How the map is laid out">
                 <button type="button" aria-pressed={view.kind === 'flat'} onClick={() => setView({ kind: 'flat', lon: view.lon })}>
@@ -280,8 +292,8 @@ export function PlanetViewer() {
         {made && (
           <>
             <Rows rows={rows} />
-            {step === 'warmth' && <LatChart made={made} line={made.steps.warmthAt} dots={overLand(made, 1)} unit="°C" />}
-            {step === 'rain' && <LatChart made={made} line={made.steps.rainAt} dots={overLand(made, 2)} unit="m a year" floor={0} />}
+            {step === 'warmth' && <LatChart made={made} line={made.steps.warmthAt} dots={overLand(made, 'warmth', season)} unit="°C" />}
+            {step === 'rain' && <LatChart made={made} line={made.steps.rainAt} dots={overLand(made, 'rain', season)} unit="m a year" floor={0} />}
             {sections.map((s) => (
               <section key={s.title}>
                 <h3>{s.title === 'About' ? 'The planet in words' : s.title}</h3>
@@ -347,7 +359,8 @@ function Key({ legend }: { legend: Legend | null }) {
   );
 }
 
-/** A value by latitude, from the south pole to the north: the line by latitude alone, the dots over its land. */
+/** A value by latitude, from the south pole to the north: the line by latitude alone, the dots over its land. On a world locked to its sun, by how
+ * high that stands: from the middle of its night to the place under it. */
 function LatChart({ made, line, dots, unit, floor }: { made: Made; line: (lat: number) => number; dots: number[]; unit: string; floor?: number }) {
   const [w, h, pad] = [300, 150, 26];
   const values = [...Array.from({ length: 91 }, (_, i) => line(-90 + i * 2)), ...dots.filter((v) => !Number.isNaN(v))];
@@ -356,10 +369,11 @@ function LatChart({ made, line, dots, unit, floor }: { made: Made; line: (lat: n
   const x = (lat: number) => pad + ((lat + 90) / 180) * (w - pad - 6);
   const y = (v: number) => h - 18 - ((v - lo) / (hi - lo)) * (h - 30);
   const band = 180 / dots.length;
-  const tropics = made.steps.tropics;
+  const { tropics } = made.steps;
+  const { sunward } = made.map;
   return (
-    <svg className="sv-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`By latitude, ${unit}`}>
-      {[-tropics, tropics].map((t) => (
+    <svg className="sv-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`By ${sunward ? 'its sun’s height' : 'latitude'}, ${unit}`}>
+      {(sunward ? [0] : [-tropics, tropics]).map((t) => (
         <line key={t} x1={x(t)} x2={x(t)} y1={8} y2={h - 18} stroke="rgba(255,255,255,0.25)" strokeDasharray="3 3" />
       ))}
       <line x1={pad} x2={w - 6} y1={h - 18} y2={h - 18} stroke="rgba(255,255,255,0.3)" />
@@ -367,7 +381,7 @@ function LatChart({ made, line, dots, unit, floor }: { made: Made; line: (lat: n
       {dots.map((v, k) => (Number.isNaN(v) ? null : <circle key={k} cx={x(-90 + (k + 0.5) * band)} cy={y(v)} r="2.2" fill="rgb(140, 200, 255)" />))}
       {[-90, -45, 0, 45, 90].map((lat) => (
         <text key={lat} x={x(lat)} y={h - 4} fill="rgb(150,150,150)" fontSize="10" textAnchor="middle">
-          {lat === 0 ? '0°' : `${Math.abs(lat)}° ${lat > 0 ? 'N' : 'S'}`}
+          {sunward ? { '-90': 'midnight', 0: 'twilight', 90: 'noon' }[lat] : lat === 0 ? '0°' : `${Math.abs(lat)}° ${lat > 0 ? 'N' : 'S'}`}
         </text>
       ))}
       <text x={2} y={y(hi) + 4} fill="rgb(150,150,150)" fontSize="10">
@@ -392,7 +406,7 @@ const ZOOM_MOST = 400;
 const SLICE = 8;
 const AGAIN = 400;
 
-function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder, onSize }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; baked: Baked | null; faces: number; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void; onSize: (px: number) => void }) {
+function MapCanvas({ made, step, view, lod, tiles, baked, faces, season, onView, onUnder, onSize }: { made: Made; step: StepId; view: View; lod: Lod | null; tiles: number; baked: Baked | null; faces: number; season: SeasonNow | null; onView: (v: View) => void; onUnder: (rows: { label: string; value: string }[] | null) => void; onSize: (px: number) => void }) {
   const base = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   // (From space, its baked ground drawn by the graphics card at once, turned or still: system/globeGl.ts.)
@@ -408,14 +422,17 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder
     };
   }, []);
   // (Again as its finer levels' tiles and its baked ground's faces come.)
-  const colours = useMemo(() => paintOf(made, step, MAPPED.has(step) ? lod : null, baked), [made, step, lod, tiles, baked, faces]);
+  const colours = useMemo(() => paintOf(made, step, MAPPED.has(step) ? lod : null, baked, season), [made, step, lod, tiles, baked, faces, season]);
   // (While it is turned: its first level alone, or its baked ground, quick.)
-  const quick = useMemo(() => paintOf(made, step, null, baked), [made, step, baked, faces]);
-  const live = useRef({ made, step, view, colours, quick, baked, lod, dirty: true, turning: false, painted: -Infinity, drawn: '' });
+  const quick = useMemo(() => paintOf(made, step, null, baked, season), [made, step, baked, faces, season]);
+  const snow = useMemo(() => paletteOf(made).snow, [made]);
+  const live = useRef({ made, step, view, colours, quick, baked, lod, season, snow, dirty: true, turning: false, painted: -Infinity, drawn: '' });
   // (Drawn again only when what it shows changes: not as the pointer moves over it.)
   const l = live.current;
   if (l.made !== made || l.step !== step || l.view !== view || l.colours !== colours) live.current = { ...l, made, step, view, colours, quick, dirty: true };
-  Object.assign(live.current, { baked, lod });
+  // (As its season's slider moves: quick too, as when it is turned.)
+  if (l.season !== season) live.current.turning = true;
+  Object.assign(live.current, { baked, lod, season, snow });
   // Its own pixels across, told as its box changes.
   useEffect(() => {
     const o = over.current;
@@ -436,6 +453,8 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder
       live.current.dirty = true;
     }, 150);
   };
+
+  useEffect(settled, [season]);
 
   useEffect(
     () =>
@@ -459,9 +478,9 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder
         // From space, once its ground is baked: the graphics card's picture at once, turned or still, the box's pixels (system/globeGl.ts).
         const g = globe.current;
         if (l.step === 'space' && g?.ready(l.baked)) {
-          const key = `${JSON.stringify(l.view)} ${w} ${h}`;
+          const key = `${JSON.stringify(l.view)} ${w} ${h} ${l.season?.at ?? ''}`;
           if (l.drawn !== key) {
-            g.draw(l.view, w, h);
+            g.draw(l.view, w, h, l.season && { now: l.season, snow: l.snow });
             l.drawn = key;
             shown(card.current, true);
             shown(b, false);
@@ -536,7 +555,7 @@ function MapCanvas({ made, step, view, lod, tiles, baked, faces, onView, onUnder
             return;
           }
           const at = pointAt(e);
-          onUnder(at ? readout(made, at, lod) : null);
+          onUnder(at ? readout(made, at, lod, season) : null);
         }}
         onPointerUp={() => {
           drag.current = null;
@@ -699,8 +718,11 @@ function overlay(canvas: HTMLCanvasElement, made: Made, step: StepId, view: View
   }
   // Its last ice age's reach.
   const ice = step === 'history' ? iceEdges(made) : null;
-  if (ice) for (const lat of [ice.iceAge, -ice.iceAge]) stroke(parallel(lat), 'rgba(230, 245, 255, 0.85)', [8, 5]);
-  if (step === 'warmth' || step === 'rain')
+  const { sunward } = made.map;
+  if (ice) for (const line of sunward ? [ringRound(sunward, 90 - ice.iceAge)] : [parallel(ice.iceAge), parallel(-ice.iceAge)]) stroke(line, 'rgba(230, 245, 255, 0.85)', [8, 5]);
+  // (A world locked to its sun: where that stands overhead, its twilight ring.)
+  if (sunward && ROUND_ITS_SUN.has(step)) for (const height of [85, 0]) stroke(ringRound(sunward, height), 'rgba(255,255,255,0.6)', [4, 4]);
+  else if (step === 'warmth' || step === 'rain')
     for (const lat of [steps.tropics, ...jetsOf(steps.tropics, steps.climate.jets)].flatMap((l) => [l, -l])) stroke(parallel(lat), Math.abs(lat) === steps.tropics ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.35)', [6, 4]);
   // The gate: where it stands on every map; in its own step, which way its view looks.
   const { up, ahead } = viewOf(made);

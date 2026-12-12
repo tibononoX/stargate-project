@@ -11,7 +11,8 @@ The owner's decision 4: the work on biomes themselves is for later; **now the ma
 what it is and the art can be built on them one by one. So: every name below joins the shared list of looks (`VARIANTS`, environment.ts) or of
 biomes as a name and a rule of where it lies (section 5), each drawn for now as the nearest look the game has (a `reg` as the desert's own, a
 `steppe` as the plains', a `craters` as the rocky `barren`), its own art later. Titans are looks of ice. The places that are not looks (an
-oasis, a river, a lakeshore, polygons, the twilight ring) are features on the map, not names in the list.
+oasis, a river, a lakeshore, polygons, the twilight ring) are features on the map, not names in the list. How each of them is made and drawn in
+Play in 3D, and in what order: docs/BIOMES_PLAN.md (planned 2026-12-12, not started).
 
 | Missing | Where it comes from | Proposed |
 |---|---|---|

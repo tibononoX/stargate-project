@@ -9,10 +9,10 @@ import { chordsOf, leaving, piecesNear, reliefOf, riverIn, SWAY, widthOf, stream
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
 import { ANASTOMOSING, BRAIDED, districtLake, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
 import { bigVolcanoes, riseOf, roughOf, smallVolcanoes, type SmallFacts, type Volcano } from './volcanoes.ts';
-import { climateOf, KOPPEN, tropicsOf, windFrom, zonalOf, type Climate } from './climate.ts';
+import { climateOf, daySide, KOPPEN, lockedOf, sunwardOf, swingsIn, SWINGS, tropicsOf, windAt, windFrom, zonalOf, type Climate } from './climate.ts';
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
-import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, surfaceTemperature, tidalHeat, tidesOf, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
+import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
@@ -35,6 +35,8 @@ export type GlobeMap = {
   wet: Float32Array;
   /** Its climate as the graphics card reads it (climate.ts `CLIMATE` a cell): its seasons' swing, its rain's season, its driest moment. */
   climate: Float32Array;
+  /** The way to its sun, for a world with one face for ever to it (climate.ts `sunwardOf`, TERRAIN_RULES 4.5); none for one that turns. */
+  sunward: V3 | null;
 };
 /**
  * Its water as the graphics card draws it (docs/TERRAIN_PLAN.md phase 5), a cell: the surface of its sea or its lake there (m over the sea; its ground
@@ -203,7 +205,8 @@ export const MEETINGS = ['', 'two continents pushed together', 'an ocean going u
  * whether it is one of the big ones); per cell its plate, the next, how far their edge is (km), how they move there (over 0 together, under apart), what
  * that makes there (`MEETINGS`) and by how much it raised or lowered it (m), its continental crust (0 to 1); its height before the sea (m, its
  * volcanoes in) and those volcanoes; its sea's level in that height; the share of continental crust it was given; the tropics' edge (degrees), its
- * warmth (°C) and rain (m a year) by latitude alone, before its land changes them; its climate cell by cell (climate.ts).
+ * warmth, its warmest season's (°C) and its rain (m a year) by latitude alone, before its land changes them (a world locked to its sun: by how high
+ * that stands, degrees, -90 to 90); its climate cell by cell (climate.ts).
  */
 export type GlobeSteps = {
   plates: { at: V3; spin: V3; continent: boolean; major: boolean }[];
@@ -230,13 +233,17 @@ export type GlobeSteps = {
   continents: number;
   tropics: number;
   warmthAt: (latitude: number) => number;
+  summerAt: (latitude: number) => number;
   rainAt: (latitude: number) => number;
+  /** How long its year is, days (its orbit's), and how much of Earth's seasons its land has for it (climate.ts `swingsIn`). */
+  year: number;
+  seasons: number;
   climate: Climate;
 };
 
 /**
  * What a world's map is made from, for the whole of it, worked out with its first level (`globeMap`): its plates and which carry continents, its hot spots'
- * volcanoes, its sea's level, its tropics and its rain's measure, its warmth by latitude (every tenth of a degree from the south pole). Any place's own
+ * volcanoes, its sea's level, its tropics and its rain's measure, its summers by latitude (every tenth of a degree from the south pole). Any place's own
  * numbers come from it alone, at any level of detail (`tileOf`).
  */
 export type MapPlan = {
@@ -257,7 +264,9 @@ export type MapPlan = {
   retrograde: boolean;
   /** The rain its belts bring each cell before its land changes it, m a year (climate.ts `CLIMATE`'s fourth). */
   baseRain: Float32Array;
-  warmths: Float32Array;
+  /** Its warmest season at its sea, °C, by latitude (or by how high its sun stands, where it never moves: `sunward`): its glaciers' snow line. */
+  summers: Float32Array;
+  sunward: V3 | null;
   history: History;
   water: Water;
   valleys: Valleys;
@@ -315,14 +324,23 @@ export function neighboursOf(size: number): Int32Array {
 
 /** How much colder its ice ages' summers were than today's, °C (none: no glaciers wore its ranges, but on a world frozen for good). */
 export const COOLING: Record<History['iceAges'], number> = { none: 0, mild: 4, strong: 6 };
+/** How much warmer its warmest season is than its year by latitude, °C, for its glaciers' snow line: some 4 at Earth's equator, 18 at its poles; as its
+ * year is long (climate.ts `swingsIn`); none where its sun never moves. */
+export const summerOver = (latitude: number, seasons: number) => seasons * (4 + 14 * Math.abs(Math.sin(latitude * RAD)));
 /**
- * How high glaciers let its land stand at a latitude, m over its sea (TERRAIN_RULES 3.8, the glacial buzzsaw): some 300 m over the snow line of its last
- * ice age (where its summer was under 0 °C); none where it never had glaciers.
+ * How high glaciers let its land stand where its warmest season is `summer` °C at its sea, m over it (TERRAIN_RULES 3.8, the glacial buzzsaw): some
+ * 300 m over the snow line of its last ice age (where its summer was under 0 °C); none where it never had glaciers.
  */
-export function iceCap(history: History, lapse: number, warmth: number, latitude: number): number {
+export function iceCap(history: History, lapse: number, summer: number): number {
   if (history.iceAges === 'none' && history.climate !== 'frozen') return Infinity;
-  const summer = warmth + 4 + 14 * Math.abs(Math.sin(latitude * RAD)) - COOLING[history.iceAges];
-  return Math.max(0, (summer / lapse) * 1000) + 300;
+  return Math.max(0, ((summer - COOLING[history.iceAges]) / lapse) * 1000) + 300;
+}
+/** Where its ice lies today at its sea, its warmest season under −1 °C: so many degrees from its equator, or past the place under a sun that never
+ * moves (`locked`: 90 its twilight ring, 180 the middle of its night); as far as there is, where it has none. */
+export function iceEdge(summerAt: (latitude: number) => number, locked: boolean): number {
+  const most = locked ? 180 : 90;
+  for (let a = 0; a <= most; a += 0.5) if (summerAt(locked ? 90 - a : a) < -1) return a;
+  return most;
 }
 /** The land worn down to that: what stands over it kept a quarter as high (only its peaks rise a kilometre or two over), m over its sea. */
 export const worn = (over: number, cap: number) => (over > cap ? cap + 0.25 * (over - cap) : over);
@@ -611,27 +629,38 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const tilt = yearOf(env, seed).tilt;
   // (Its mean warmth by hand: every latitude as much warmer or colder.)
   const shift = tuning.warmth === undefined ? 0 : tuning.warmth - surfaceTemperature(env);
-  const warmthAt = zonalOf({
-    mean: surfaceTemperature(env) + shift,
-    warmthAt: (latitude) => gateTemperature({ ...env, day: { ...env.day, latitude, locked: undefined } }, tilt) + shift,
-    dayHours: body.dayHours,
-    seaShare: land.sea,
-    seed,
-    ...(tuning.eccentricity !== undefined && { eccentricity: tuning.eccentricity }),
-  });
+  // (A world with one face for ever to its sun, TERRAIN_RULES 4.5: what follows counts its latitudes from there, how high its sun stands, degrees.)
+  const sunward = env.day.locked === undefined ? null : sunwardOf(seed);
+  const warmthAt = sunward
+    ? lockedOf({ mean: surfaceTemperature(env) + shift, air: env.atmosphere.pressure / body.gravity, daySea: daySide(ways, areas, (c) => raw[c]! <= level, sunward).daySea })
+    : zonalOf({
+        mean: surfaceTemperature(env) + shift,
+        warmthAt: (latitude) => gateTemperature({ ...env, day: { ...env.day, latitude, locked: undefined } }, tilt) + shift,
+        dayHours: body.dayHours,
+        seaShare: land.sea,
+        seed,
+        ...(tuning.eccentricity !== undefined && { eccentricity: tuning.eccentricity }),
+      });
+  const latitudeOf = (d: V3) => Math.asin(Math.max(-1, Math.min(1, sunward ? dot(d, sunward) : d[1]))) / RAD;
   const warmths = Float32Array.from({ length: 1801 }, (_, k) => warmthAt(-90 + k / 10));
+  // Its seasons as its year is long (its orbit's, days; climate.ts swingsIn), half way from its coasts to its inland: its glaciers' summers.
+  const year = starSystem(env, seed).orbit.periodDays;
+  const seasons = sunward ? 0 : swingsIn(2 * SWINGS.coast, year)[0] / (2 * SWINGS.coast);
+  const summerAt = (latitude: number) => warmthAt(latitude) + summerOver(latitude, seasons);
+  const summers = Float32Array.from({ length: 1801 }, (_, k) => summerAt(-90 + k / 10));
   // Its history (shared history.ts, TERRAIN_RULES 3.9): an icehouse needs land for ice to sit on, near a pole (within 30 degrees of it), or ranges over
   // the snow line of a summer some 5 °C colder than today's; its seas' long phase raises or lowers its sea over its land as it is.
   let [polar, polarLand, sea, ranges] = [0, 0, 0, false];
   for (let c = 0; c < n; c++) {
-    const lat = Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
+    const lat = latitudeOf(ways[c]!);
     const over = raw[c]! - level;
     if (over <= 0) sea += areas[c]!;
-    if (Math.abs(lat) >= 60) {
+    // (Its cold end: within 30 degrees of a pole, or of the middle of a night that never ends.)
+    if (sunward ? lat <= -60 : Math.abs(lat) >= 60) {
       polar += areas[c]!;
       if (over > 0) polarLand += areas[c]!;
     }
-    if (over > 0 && !ranges) ranges = over > ((warmths[Math.round((lat + 90) * 10)]! + 4 + 14 * Math.abs(Math.sin(lat * RAD)) - 5) / land.lapse) * 1000;
+    if (over > 0 && !ranges) ranges = over > ((summers[Math.round((lat + 90) * 10)]! - 5) / land.lapse) * 1000;
   }
   const history = historyOf(env, seed, {
     regime: body.regime,
@@ -651,8 +680,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   for (let c = 0; c < n; c++) {
     const over = raw[c]! - rose[c]! - level;
     if (over <= 300) continue;
-    const lat = Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
-    const cap = iceCap(history, land.lapse, warmths[Math.round((lat + 90) * 10)]!, lat);
+    const cap = iceCap(history, land.lapse, summers[Math.round((latitudeOf(ways[c]!) + 90) * 10)]!);
     const cut = over - worn(over, cap);
     if (cut <= 0) continue;
     raw[c] = raw[c]! - cut;
@@ -664,7 +692,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   // Its climate cell by cell (climate.ts, TERRAIN_RULES 4.7): the edge of the tropics' cell by its spin and its size (Earth's 30 degrees); its seasons
   // by its sunlight, its windward sea and its currents; its rain in belts by its jets, following the sun, carried from its windward sea, lost over its
   // land and its ranges, more up the slopes its wind climbs.
-  const tropics = tropicsOf(body.dayHours, body.radius);
+  const tropics = sunward ? 90 : tropicsOf(body.dayHours, body.radius);
   const above = Float32Array.from(raw, (v) => v - level);
   const heights = new Float32Array(n * CHANNELS);
   for (let c = 0; c < n; c++) heights[c * CHANNELS] = above[c]!;
@@ -680,6 +708,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       const i = Math.floor(k);
       return warmths[i]! + (warmths[i + 1]! - warmths[i]!) * (k - i);
     },
+    sunward,
+    year,
     tilt,
     dayHours: body.dayHours,
     retrograde: body.retrograde,
@@ -705,7 +735,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       return (swirls + 0.5 * eddies) / 1.5 - 0.5;
     },
   });
-  if (steps) Object.assign(steps, { tropics, warmthAt, climate, rainAt: climate.bandAt });
+  if (steps) Object.assign(steps, { tropics, warmthAt, summerAt, climate, rainAt: climate.bandAt, year, seasons });
   const cells = new Float32Array(n * CHANNELS);
   for (let c = 0; c < n; c++) {
     cells[c * CHANNELS] = Math.round(above[c]!);
@@ -728,22 +758,19 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
         cells[((f * size + j) * size + i) * CHANNELS + 2] = Math.round((sum / all) * 1000) / 1000;
       }
   // Its water on its land (water.ts): its runoff, its rivers, its lakes, the land that drains to no sea. Its last ice age's ice lay from where its summer
-  // at the sea stays under −1 °C today, so many degrees nearer the equator (history.ts `iceReach`).
+  // at the sea stays under −1 °C today, so many degrees nearer the equator (history.ts `iceReach`), or nearer its sun.
   const channel = (k: number) => Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + k]!);
-  const latOf = (c: number) => Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
-  let iceToday = 90;
-  for (let lat = 0; lat <= 90; lat += 0.5)
-    if (warmthAt(lat) + 4 + 14 * Math.sin(lat * RAD) < -1) {
-      iceToday = lat;
-      break;
-    }
-  const iceLay = history.iceAges === 'none' ? 91 : iceToday - history.iceReach;
-  for (let c = 0; c < n; c++) if (Math.abs(latOf(c)) >= iceLay && kind[c] !== HOLLOW.rift) kind[c] = HOLLOW.ice;
+  const iceLine = iceEdge(summerAt, sunward !== null);
+  const iceLay = history.iceAges === 'none' ? null : iceLine - history.iceReach;
+  // (How far into its cold a place is, degrees: its latitude, either way; on a world locked to its sun, how far past its noon.)
+  const coldOf = (c: number) => (sunward ? 90 - latitudeOf(ways[c]!) : Math.abs(latitudeOf(ways[c]!)));
+  const iced = (c: number) => iceLay !== null && coldOf(c) >= iceLay;
+  for (let c = 0; c < n; c++) if (iced(c) && kind[c] !== HOLLOW.rift) kind[c] = HOLLOW.ice;
   const water = waterOf({
     over: channel(0),
     rain: channel(2),
     warmth: channel(1),
-    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.swing[c]!),
+    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
     pet: climate.pet,
     kind,
     wear: Float32Array.from({ length: n }, (_, c) => wearOf(cells[c * CHANNELS + 3]!, land.young)),
@@ -767,7 +794,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   // What its past climates left on it (marks.ts, TERRAIN_RULES 3.9): each where its conditions meet.
   const perArea = (4 * Math.PI * (radiusKm * 1000) ** 2) / areas.reduce((s, v) => s + v, 0);
   const glacial = Uint8Array.from({ length: n }, (_, c) => (kind[c] === HOLLOW.ice && cells[c * CHANNELS + 3]! > 0.1 ? 1 : 0));
-  const iceLain = Uint8Array.from({ length: n }, (_, c) => (Math.abs(latOf(c)) >= iceLay ? 1 : 0));
+  const iceLain = Uint8Array.from({ length: n }, (_, c) => (iced(c) ? 1 : 0));
   const classOf = (names: readonly string[]) => (k: number) => names.includes(KOPPEN[k] ?? '');
   const markFacts: MarkFacts = {
     ways,
@@ -776,7 +803,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     ground: channel(0),
     mountains: channel(3),
     rain: channel(2),
-    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.swing[c]!),
+    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
     koppen: climate.koppen,
     desert: classOf(['BWh', 'BWk']),
     dry: classOf(['BWh', 'BWk', 'BSh', 'BSk']),
@@ -787,7 +814,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     glacial,
     iceLay: iceLain,
     history,
-    windFrom: (lat) => windFrom(lat, tropics, climate.jets, body.retrograde),
+    windAt: (d) => windAt(d, { tropics, jets: climate.jets, retrograde: body.retrograde, sunward }),
     cellAt: (x, y, z) => cellOf(x, y, z, size),
     cellRad: Math.PI / 2 / size,
   };
@@ -818,7 +845,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     mountains: channel(3),
     rain: channel(2),
     warmth: channel(1),
-    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.swing[c]!),
+    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
     plants: body.life === 'complex',
     tides: tidesOf(body, raisersOf(env, seed).raisers),
     iceLay: iceLain,
@@ -853,8 +880,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   }
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   return {
-    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells },
-    plan: { land, radiusKm, plates: list, volcanoes, volcanic, seed, heat, gravity: body.gravity, level, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), warmths, history, water, valleys, shapes, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => (k % 4 === 3 ? 0 : [marks.loess, marks.domes, marks.scab][k % 4]![k >> 2]!)) },
+    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward },
+    plan: { land, radiusKm, plates: list, volcanoes, volcanic, seed, heat, gravity: body.gravity, level, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => (k % 4 === 3 ? 0 : [marks.loess, marks.domes, marks.scab][k % 4]![k >> 2]!)) },
   };
 }
 
@@ -1028,11 +1055,12 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         rise += riseOf(v, off, cellRad);
         rough = Math.max(rough, roughOf(v, off, cellRad));
       }
-      const lat = Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD;
+      // (Its latitude; on a world locked to its sun, how high that stands.)
+      const lat = Math.asin(Math.max(-1, Math.min(1, plan.sunward ? dot(d, plan.sunward) : d[1]))) / RAD;
       // (Worn by its glaciers as the first level is.)
       let h = raw - plan.level;
       if (h > 300) {
-        const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.warmths[Math.round((lat + 90) * 10)]!, lat));
+        const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.summers[Math.round((lat + 90) * 10)]!));
         h -= cut;
         mount *= 1 - 0.6 * smooth(0, 1500, cut);
       }
@@ -1118,9 +1146,10 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       const [rain0, h0] = [m[2]!, m[0]!];
       const warmth = m[1]! + (land.lapse * (Math.max(0, h0) - Math.max(0, h))) / 1000;
       // Its rain: the first level's, but for its own height on a slope the wind climbs (climate.ts's `climb`).
+      // (Its wind east or west along its latitude; on a world locked to its sun, from its night.)
       const from = Math.sign(windFrom(lat, tropics, plan.jets, plan.retrograde)[0]);
-      const east = unit(cross([0, 1, 0], d));
-      const upwind = mapAt(base.cells, base.size, unit(d.map((v, i) => v + east[i]! * from * step) as unknown as V3), m)[0]!;
+      const way = plan.sunward ? windAt(d, plan) : (unit(cross([0, 1, 0], d)).map((v) => v * from) as unknown as V3);
+      const upwind = mapAt(base.cells, base.size, unit(d.map((v, i) => v + way[i]! * step) as unknown as V3), m)[0]!;
       const climb = (high: number) => (high > 0 ? Math.max(0, Math.min(2, (high - Math.max(0, upwind)) / 1500)) : 0);
       // (And as much more or less as its own height makes on a range.)
       const rain = (rain0 + oneAt(plan.baseRain, base.size, d) * 0.3 * (climb(h) - climb(h0))) * (rainUp(h, lat, tropics) / rainUp(h0, lat, tropics));

@@ -1,6 +1,7 @@
 // The rising camera's trial, drawn (CameraTrial.tsx): the land, what stands on it, our gate, the DHD and the character under one camera, with one
 // depth and one sun's shadows, in flat tones as the game's 3D things. The land (glTerrain.ts; far.ts with ?terrain=old), its trees (forest.ts) and the
 // whole sky (glSky360.ts) round them. Rough: a trial.
+import { BARE_UNDER } from './biomes.ts';
 import { CANOPY_GLSL, leavesNow, LIT_BY_GLSL, SHADE_GLSL } from './canopy.ts';
 import { CHOICE, COVER_GLSL, COVERS, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
 import { ENV, SEED } from './planet.ts';
@@ -457,7 +458,7 @@ float wetOwn(float high) {
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 vec2 linesAt(vec3 q, float high, vec3 n) {
   float rough = 260.0 * (${look('rough', 'q')} - 0.5) + 120.0 * (${look('rough2', 'q')} - 0.5);
-  float bare = max(tone(4.0 - summerOwn(high + rough), 12.0 * LAPSE), tone(steepOver(n.y, high), 0.01));
+  float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE), tone(steepOver(n.y, high), 0.01));
   return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE));
 }
 ${kind === KIND.far ? `// Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).${LIT_BY_GLSL}${SHADE_GLSL}${CANOPY_GLSL}` : ''}

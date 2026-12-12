@@ -87,7 +87,7 @@ describe('the marks of deep time', () => {
       glacial: new Uint8Array(n),
       iceLay: new Uint8Array(n),
       history: { climate: 'greenhouse', iceAges: 'none', iceReach: 0, seaFall: 0, longSea: 0, mayHaveDried, steadied: true } as MarkFacts['history'],
-      windFrom: () => [1, 0],
+      windAt: () => [0, 0, 1],
       cellAt: () => 0,
       cellRad: 0.01,
     });
