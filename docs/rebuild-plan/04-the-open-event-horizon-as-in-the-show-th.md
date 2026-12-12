@@ -2,6 +2,9 @@
 
 A part of [REBUILD_PLAN.md](../REBUILD_PLAN.md), its index.
 
+**What holds now is in [LOOK_RULES.md](../LOOK_RULES.md)**; this is how it was made. Since 2026-12-09 the disc behind the kawoosh is deep water, in the 2D game too: what is said below of
+flakes, flecks and a fabric behind it is the look before. The owner has moved some of the moments since: `web/src/defaults/horizon.ts` has them.
+
 ## 3. Phases (continued)
 
 ### The open event horizon, as in the show (the owner's request of 2026-12-07)

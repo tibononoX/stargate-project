@@ -93,6 +93,9 @@ faster, or done once in the background, never at a start of the small server.
 - **A galaxy map**, showing only the gates the player has found: a precise place gives its address away. **Made** (2026-12-07;
   `web/src/features/GalaxyMap.tsx`, `lib/galaxyMap.ts`, `glGalaxy.ts`, `galaxy/places.ts`): the address book's systems and no others; pick one,
   set it as the destination, zoom into its star system. Should the calibration change, the systems move on it; their addresses don't.
+- **The wormhole's way** (the owner's request, 2026-12-12: the tunnel one travels through "to fit this path"). **Made**, in Play in 3D
+  (docs/WORMHOLE_PLAN.md): it follows one of the address's three lines in to the place dialled. None of the three starts at the gate one
+  leaves, so it takes the one that runs the closest to the way there and joins it on the way (`wormholeWay`); the explorer draws it in white.
 - **Clues by roads**: a world's ruins name the next gate on its road; hubs know many, lone gates none.
 - **Clues by sheets**: a signal, a star chart or a tablet gives one sheet, so two glyphs; three sheets, the whole address.
 - **Twin gates** (the owner's idea): two gates with one address, one of them asleep. A net has some ten pairs by chance (7 to 14

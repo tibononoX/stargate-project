@@ -13,6 +13,8 @@ const ADDRESS = 'aGOfLd';
 /** Between two presses of a DHD's keys; before the red button, ms. */
 const PRESS = 700;
 const RED = 900;
+/** How long ago another gate dialled this one, for whoever comes out of it (`openFrom`), ms: its vortex is long gone. */
+const AGO = 30_000;
 
 export class Dialler {
   private world: GateWorld = EMPTY_WORLD;
@@ -52,6 +54,37 @@ export class Dialler {
     this.here = here.id;
     this.planets = new Map([here, ...others].map((p) => [p.id, p]));
     this.onGate(this.gate);
+  }
+
+  /**
+   * Its wormhole open from another gate, dialled a while ago, as one finds it coming out of it (Play in 3D: camera/voyage.ts), until that gate shuts it
+   * (`shutFrom`).
+   */
+  openFrom(from: PlanetInfo) {
+    this.still();
+    clearTimeout(this.wake);
+    const here = this.planets.get(this.here)!;
+    this.planets = new Map([...this.planets, [from.id, { ...from, dialMode: 'dhd', hasIris: false }]]);
+    let at = serverNow() - AGO;
+    const go = (event: GateEvent) => {
+      this.world = step(this.world, event, { now: at, planets: this.planets }).world;
+    };
+    this.world = EMPTY_WORLD;
+    for (const glyph of [...[...here.address].map((l) => glyphByLetter(l)!.id), from.poo]) {
+      go({ type: 'pressGlyph', planetId: from.id, glyph });
+      at += PRESS;
+    }
+    at += 2 * RED;
+    go({ type: 'pressActivate', planetId: from.id });
+    at = serverNow();
+    go({ type: 'tick' });
+    audio.setLoops(this.sound ? loopsFor(this.gate, false) : []);
+    this.onGate(this.gate);
+  }
+  /** The gate that dialled this one shuts it. */
+  shutFrom() {
+    const { direction, peer } = this.gate;
+    if (direction === 'inbound' && peer !== null) this.send({ type: 'pressActivate', planetId: peer });
   }
 
   /** Dials a whole address by itself (its six symbols and this gate's point of origin) and opens the gate. */

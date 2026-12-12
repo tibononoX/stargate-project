@@ -4,7 +4,7 @@ import { SPILL_GLSL } from '../../lib/glSpill.ts';
 import { SKY_GLSL } from './glSky360.ts';
 import { TURF_GLSL } from './turf.ts';
 import { look } from './look.ts';
-import { RADIUS } from './globe.ts';
+import { WORLD_GLSL } from './worldGlsl.ts';
 
 export const SHADOWS = 4096;
 export const FAR_SHADOWS = 2048;
@@ -49,7 +49,7 @@ export const LAND_SHADOW_GLSL = landShadow('LAND_SHADOW_GLSL_', 'uniform highp s
 export const LAND_SHADOW_VS_GLSL = landShadow('LAND_SHADOW_VS_GLSL_', 'uniform highp sampler2D u_landDepth;', (at) => `step(q.z - 0.0002, textureLod(u_landDepth, ${at}, 0.0).r)`);
 
 /** The air before a place, the sun's glare in it (no clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11). After TURF_GLSL. */
-export const ROUND_GLSL = `
+export const ROUND_GLSL = `${WORLD_GLSL}
 uniform vec3 u_sunTo;
 ${SKY_GLSL}
 // The planet's air between the eye and a place (docs/REAL_SKY_PLAN.md phases 3 and 4; glSky360.ts setSky): its gas (its ozone with it), its dust and its haze,
@@ -64,7 +64,7 @@ uniform float u_hazeEye;
 vec4 airAt(vec3 at, vec3 way, float off, float mist) {
   vec3 behind = skyAlong(normalize(vec3(way.x, max(0.015, way.y * 0.5), -way.z)));
   float h0 = max(-2000.0, u_hazeEye);
-  float h1 = max(-2000.0, at.y + off * off / ${(2 * RADIUS).toFixed(1)});
+  float h1 = max(-2000.0, at.y + off * off / twiceR_);
   vec3 e0 = exp(-h0 / u_hazeHigh);
   vec3 thick = abs(h1 - h0) < 1.0 ? e0 : u_hazeHigh * (e0 - exp(-h1 / u_hazeHigh)) / (h1 - h0);
   vec3 through = exp(-(u_hazeGas * thick.x + u_hazeDust * thick.y + u_hazeHaze * thick.z) * off);

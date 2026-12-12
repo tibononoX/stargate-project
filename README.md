@@ -35,7 +35,7 @@ npm.cmd run import:legacy -w @stargate/server -- --dump <stargate.sql.gz> --forc
 
 ## Scripts
 
-- `npm run check`: typecheck and tests for every workspace (run it before every commit)
+- `npm run check`: typecheck and tests for every workspace (run it before every push)
 - `npm run build`: builds `packages/shared`, `web` and `server`
 - `npm start`: runs the built server, which also serves the built page
 

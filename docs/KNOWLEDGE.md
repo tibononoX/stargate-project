@@ -1,0 +1,181 @@
+# Knowledge: where everything we gathered is
+
+The way in to all our information: the science, the show, how others do it, what we built and decided, what is planned. Asked for by the owner on
+2026-12-12. It holds no facts of its own, only where each is: **find your row, open that one file, read only the part you need.**
+
+1. **Look here before researching anything.** Much is already read, sourced and turned into rules.
+2. **Not here? Search the docs** for the word (`docs/`, then `docs/terrain/sources.md` for a paper), then research it.
+3. **Keep what you find**, in the same change: where it goes is in [Adding to it](#adding-to-it).
+
+When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) first, then what the code does, then the doc changed last. A plan says what was meant; its "Done" says what was made.
+
+| You need | Section |
+|---|---|
+| A world of the show, an address, a power, how its stories work, ideas for missions | [The show](#the-show) |
+| Why land, air, seas, climate, plants or stars are as they are, with figures | [The science](#the-science) |
+| How other games and papers do it: terrain, rendering, sound, motion | [How others do it](#how-others-do-it) |
+| How anything drawn must look | [LOOK_RULES](LOOK_RULES.md), the owner's rules |
+| How a part of our game works, and why it is so | [Our game, part by part](#our-game-part-by-part) |
+| What is to do, what waits, what the owner decided | [Plans and decisions](#plans-and-decisions) |
+| Where a file is, how to measure, the old app, the data | [Code, measures, history](#code-measures-history) |
+| A page to read again, or one that can't be | [Sources outside](#sources-outside) |
+
+## The show
+
+| What | Where |
+|---|---|
+| **Canon planets**: 236 worlds with a gate; counts, sources, glyph names, addresses that clash | [lore-planets/01](lore-planets/01-in-short.md) |
+| The Milky Way's 183, world by world (address, land, sky, air) | [lore-planets/02](lore-planets/02-milky-way-183.md) |
+| Pegasus, Ida, Destiny's galaxies; other canon addresses; what was left out; what the game uses | [lore-planets/03](lore-planets/03-pegasus-47.md) |
+| [LORE_PLANETS](LORE_PLANETS.md), as data | [lore.ts](../packages/shared/src/lore.ts), [loreWorlds.ts](../packages/shared/src/loreWorlds.ts) |
+| **Who ruled what**: the powers, their worlds, seven eras (as data: [loreFactions.ts](../packages/shared/src/loreFactions.ts)) | [LORE_FACTIONS](LORE_FACTIONS.md) |
+| **How an address gives a place**, drift, two gates at one address, where the Ancients put the gates: the show's and ours | [GATE_SYSTEM](GATE_SYSTEM.md) (a draft) |
+| [SCENARIOS](SCENARIOS.md): **patterns of the side stories**, the strongest ideas, the soonest to make | [scenarios/01](scenarios/01-the-patterns.md) |
+| Every SG-1 episode with a scenario idea: seasons 1 to 3, 4 to 6, 7 to 10 | [scenarios/02](scenarios/02-seasons-1-to-3.md), [03](scenarios/03-seasons-4-to-6.md), [04](scenarios/04-seasons-7-to-10.md) |
+| [STORY_STUDY](STORY_STUDY.md): **how such a story is written**: its engine, shape, openings, clues, wrong explanations, blame | [story-study/01](story-study/01-the-engine-clues-and-blame.md) |
+| The team, clocks, endings, what fails; **fifteen rules and a blank for our missions** | [story-study/02](story-study/02-the-team-endings-and-the-game.md) |
+| The 68 standalone episodes, a note on each | [story-study/03](story-study/03-the-68-one-by-one.md) |
+| **How its things look**: the gate's proportions and details; the DHD and the SGC's keyboard; the puddle jumper | [GATE_PLAN](GATE_PLAN.md), [DHD_PLAN](DHD_PLAN.md), [JUMPER_PLAN](JUMPER_PLAN.md) |
+| The open event horizon, the kawoosh, the closing, the gate's light, as in the clips | [LOOK_RULES](LOOK_RULES.md) (what holds now), [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) (how it was made) |
+
+## The science
+
+The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written to be used: a rule, its figures, what it depends on, its source `[S…]`. Section numbers never change: the code cites them.
+
+| Subject | Where |
+|---|---|
+| What a world's facts are, and the first rule: the planet is made, then the gate is placed on it | [terrain/0-1](terrain/0-1-gate-and-inputs.md) |
+| **The planet's body**: its age, inner heat, plates or not, water, continents, heights by gravity, craters, bedrock, regolith | [terrain/2](terrain/2-geology.md) |
+| Volcanoes: where, how many, shapes, ages | [terrain/2.12](terrain/2.12-volcanoes.md) |
+| How high the land stands over its sea, and why | [terrain/2.13](terrain/2.13-land-over-the-sea.md) |
+| Each coast from what its plates do there: deep at once or shallow for 100 km, shelves, the ocean's floor, reefs, beaches, the sea's colour by its depth | [terrain/2.14](terrain/2.14-coasts.md) |
+| Mountain ranges from afar: their shape, valleys, height limits, wear | [terrain/3.8](terrain/3.8-ranges.md) |
+| Mountains as a person sees them; why generated ones look false | [terrain/3.12](terrain/3.12-mountains-up-close.md) |
+| Rivers and lakes | [terrain/3.10-3.11](terrain/3.10-3.11-rivers-lakes.md) |
+| Coasts, glaciers, frozen ground, dunes, karst, caves, hillsides | [terrain/3](terrain/3-surface.md) |
+| What past climates left: ice ages, sea levels, dried seas, megafloods, loess | [terrain/3.9](terrain/3.9-deep-time.md) |
+| **Climate**: sunlight, spin, the air's belts, coasts, locked worlds, a giant's moon | [terrain/4](terrain/4-climate.md) |
+| The climate map in eight passes (winds, currents, rain, evaporation, storms); Köppen's classes into biomes | [terrain/4.7-4.8](terrain/4.7-4.8-climate-map.md) |
+| Wet and dry seasons: what the Earth's land gets month by month, measured, and the rule | [terrain/4.7, dry season](terrain/4.7-dry-season.md) |
+| **Biomes**: where each lies, Earth's shares, alien worlds | [terrain/5](terrain/5-biomes.md) |
+| Each biome a climate, water, salt or fire makes, its ground, plants and year; the list checked against the Earth and the show | [biomes-plan/03](biomes-plan/03-the-climates-biomes.md), [04](biomes-plan/04-places-worlds-and-alien-life.md), [07](biomes-plan/07-the-list-checked.md) |
+| Where two biomes meet: widths, mosaics, from the ground and from the air | [terrain/5.4](terrain/5.4-transitions.md) |
+| Looks a whole planet still lacks; colours of rock, weathering and air | [terrain/6-7](terrain/6-7-looks-colours.md) |
+| **Stars, orbits, the planet's air, gravity, magnetic field, auroras, habitability** | [planet-plan/01](planet-plan/01-what-there-was.md) (the model), [02](planet-plan/02-phases.md) (stars of every kind, several suns, odd skies) |
+| What can kill at a gate, and what shields from it | `limits.ts` in [layout/01](layout/01-root-and-shared.md) |
+| **The sky's optics**: scattering, ozone, twilight, refraction, eclipses, airglow, the eye at night | [REAL_SKY_PLAN](REAL_SKY_PLAN.md) |
+| **Weather**: calendar, seasons, fronts, storms, the kinds of clouds and how they are lit | [weather-plan/01](weather-plan/01-what-there-is-now-and-what-it-lacks.md) (the model), [02](weather-plan/02-0-the-boxed-cloud-of-the-screenshot.md) (each phase) |
+| **Sound outdoors**: distance, the air's absorption, hills, the ground, echoes, thin air | [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) ("What it rests on") |
+| Thunder as it is made; wind, rain, sea; animals | [sound-plan/03](sound-plan/03-1-the-engine-and-the-open-air.md) (long: search the word) |
+| Bubbles and drops, birds and insects, wind in fifteen plants, caves, under the sea, footsteps | [sound-plan/04](sound-plan/04-after-phase-6-the-sound-tester.md) |
+| Violent storms, squalls, real strikes measured | [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
+| **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](GROUNDS.md) |
+
+**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S157 with their links; search it for `[S41]`, or by subject:
+plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
+ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
+volcanoes S76 to S96 · mountains up close S99 to S105 · where biomes meet S107 to S119 · the rarer biomes S121 to S131, S142 to S148 · seasons and the rain belt S132, S133, S151 ·
+the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157.
+
+## How others do it
+
+| What | Where |
+|---|---|
+| How Elite Dangerous makes its planets | [planet-terrain-plan/01](planet-terrain-plan/01-elite-and-the-jump.md) |
+| **What big 3D games do to draw a frame** (GTA VI): shadows, anti-aliasing, reflections, bounced light, upscaling, far trees as impostors; what suits WebGL2 | [RENDER_TRICKS](RENDER_TRICKS.md) |
+| Terrain in papers: erosion, rivers, realism, plants spread over it | S49, S50, S97, S98, S106, S120 in [sources.md](terrain/sources.md) |
+| Walks and runs recorded on real people, and how ours are made from them | [character-plan/02](character-plan/02-phase-4-better-people-done-2026-12-07-fo.md) |
+| Spatial sound in games (Steam Audio, Resonance Audio, Wwise) | [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) |
+
+## Our game, part by part
+
+What each part is, why it is so, what was tried. Where its files are: [LAYOUT](LAYOUT.md).
+
+| Part | Where |
+|---|---|
+| **The gate**: its 3D model; the event horizon and the kawoosh | [GATE_PLAN](GATE_PLAN.md); [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) |
+| Dialling, the server's rules, the socket protocol, the database | [rebuild-plan/01](rebuild-plan/01-1-target-architecture.md), [02](rebuild-plan/02-3-phases.md) |
+| **Travelling to the world dialled**, in Play in 3D: the tunnel, its way from the address, how a world loads behind it | [WORMHOLE_PLAN](WORMHOLE_PLAN.md) |
+| The DHD and the SGC's keyboard | [DHD_PLAN](DHD_PLAN.md) |
+| **The character** | [CHARACTER_PLAN](CHARACTER_PLAN.md) |
+| **Sound**: all of it; Play in 3D's | [SOUND_PLAN](SOUND_PLAN.md); [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) |
+| **A planet from its seed**: star system, body, who may edit what | [PLANET_PLAN](PLANET_PLAN.md), [rebuild-plan/05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) (seeds, admins) |
+| Biomes, looks, day and night, light, puddles in the 2D game | [rebuild-plan/03](rebuild-plan/03-planet-environments-the-owner-s-request.md) (long: search the word) |
+| The 2D land behind the gate, lava; the sea, hidden worlds, the hub | [rebuild-plan/05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md); [06](rebuild-plan/06-the-land-on-the-graphics-card-webgl2-the.md) |
+| Weather and clouds | [WEATHER_PLAN](WEATHER_PLAN.md) |
+| The 2D scene on the graphics card | [GL_PLAN](GL_PLAN.md) |
+| **Play in 3D**: what the 3D world is and is to become | [GROUND_PLAN](GROUND_PLAN.md) |
+| Its planet made from the rules, phase by phase; each rule against the code | [TERRAIN_PLAN](TERRAIN_PLAN.md); [terrain/14](terrain/14-code-status.md) |
+| Its land as one surface from orbit to the ground; why places are read in small steps on the card | [PLANET_TERRAIN_PLAN](PLANET_TERRAIN_PLAN.md); [its part 06](planet-terrain-plan/06-small-steps-alone.md) |
+| Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
+| What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md) |
+| Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
+| Its sky; its finer levels on the graphics card; seeds and their streams | [REAL_SKY_PLAN](REAL_SKY_PLAN.md); [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md); [terrain/8-9](terrain/8-9-seeds-3d.md) |
+| The star system viewer and the 3D planet viewer | [PLANET_VIEWER_PLAN](PLANET_VIEWER_PLAN.md) |
+| The Android app, password recovery; the performance log | [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md); [05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) |
+
+**To see rather than read**: every tool we made is on the hub, listed in [tools.ts](../web/src/hub/tools.ts) (the galaxy, a star system, a planet step by step, skies, seas, biomes, models, every sound).
+
+## Plans and decisions
+
+| What | Where |
+|---|---|
+| **What waits**, not started or put off, and why | [BACKLOG](BACKLOG.md): [before the cutover](backlog/01-before-the-cutover.md), [the worlds](backlog/02-the-worlds.md), [the 3D game](backlog/03-the-3d-game.md) |
+| The rebuild's phases, what must match the old app | [rebuild-plan/02](rebuild-plan/02-3-phases.md) |
+| Where a plan stands | its own index (`docs/NAME_PLAN.md`), then its phases' "Done" |
+| **The owner's standing rules** | CLAUDE.md (how to work, what must hold), [LOOK_RULES](LOOK_RULES.md) (how it must look) |
+| Their decisions, by subject: terrain | [terrain/10-13](terrain/10-13-progress.md) (section 13) |
+| planets and seeds · weather · sound | [planet-plan/01](planet-plan/01-what-there-was.md) · [weather-plan/03](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) · [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
+| the land up close (D, E and G) | [05](land-up-close-plan/05-decisions-and-risks.md), [08](land-up-close-plan/08-each-pixel-once.md), [10](land-up-close-plan/10-one-ground-at-every-distance.md) |
+| the biomes (B) | [biomes-plan/06](biomes-plan/06-decisions-and-risks.md) |
+| the land from orbit · frame rate (F) | [planet-terrain-plan/04](planet-terrain-plan/04-phases-5-to-8.md) · [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md) |
+| the gate · the DHD · the character ("What was chosen") | [GATE_PLAN](GATE_PLAN.md) · [DHD_PLAN](DHD_PLAN.md) · [character-plan/01](character-plan/01-what-was-chosen.md) |
+
+**Written, but on branches not merged yet** (read with `git show <branch>:<file>`; once merged, its row goes in the tables above and its line here goes):
+- `claude/forest-trees`: the newer `docs/JUMPER_PLAN.md`, cut into parts: the puddle jumper's ramp that opens, its belly, its cockpit.
+
+## Code, measures, history
+
+| What | Where |
+|---|---|
+| **Where a file is and what it does** | [LAYOUT](LAYOUT.md): [root and shared](layout/01-root-and-shared.md), [server, mobile, desktop, CI](layout/02-server-mobile-ci.md), [web core and sound](layout/03-web-core-and-sound.md), [maps, land, sky, graphics](layout/04-web-maps-land-sky-gl.md), [scene, gate, tools](layout/05-web-scene-gate-tools.md) |
+| Running the project, its API and realtime | [README](../README.md) |
+| **Where a frame's time goes** in Play in 3D, and how to measure it | [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md); from high up, [land 07](land-up-close-plan/07-the-cost-from-high-up.md) and [09](land-up-close-plan/09-each-pixel-once-built.md) |
+| What slowed the 2D game, browser by browser | [rebuild-plan/05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) ("What the first logs found"), [GL_PLAN](GL_PLAN.md) |
+| Firefox and Floorp on the graphics card | [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md) |
+| The old database: what its data looks like (counts only) | [rebuild-plan/01](rebuild-plan/01-1-target-architecture.md) (section 2) |
+| The old app | [LEGACY](LEGACY.md); how the live one looks: `git show origin/dev:frontend/...` |
+| **What was done each day** | [JOURNAL](JOURNAL.md), then `git log` |
+
+## Sources outside
+
+| Source | Good for | To know |
+|---|---|---|
+| [Stargate Wiki](https://stargate.fandom.com), its [SG-1 transcripts](https://stargate.fandom.com/wiki/Category:SG-1_episode_transcripts) | What is said in an episode; addresses by glyph | Copyrighted: our own words only, never a passage. The 68 side stories are read in full; the arc and Earth episodes only in extracts |
+| [GateWorld's Omnipedia](https://www.gateworld.net/wiki/Category:Planets) | Planets, races, who held what | No addresses. It refuses the web-fetch agent: open it in the app's browser |
+| [RD Anderson's glyphs](https://www.rdanderson.com/stargate/glyphs/index.htm), [the French wiki's addresses](https://stargate.fandom.com/fr/wiki/Adresse) | Addresses read off the screen | They disagree here and there: the flags in [lore-planets/01](lore-planets/01-in-short.md) |
+| The papers on planets | The science | [terrain/sources.md](terrain/sources.md), with links |
+| [Carnegie Mellon's motion capture](http://mocap.cs.cmu.edu) | Real walks, runs, jumps | Free for all uses; credited on /legal, with the Open Motion Project's |
+
+**Kept out of this repository, which is public**: pictures and clips of the show, other people's models, the transcripts, the old database's dump, the hidden gates' addresses. The sessions started from the owner's main
+one share a notes folder (its path is in their first instructions) with the reference pictures of the gate, its signs and the jumper (`gate-refs`, `gate-signs`, `jumper-refs`), the
+scripts and raw tables behind the canon planets (`lore-build`) and the biomes' counts (`biomes-plan`), and hand-over notes (`loading-time-findings.md`, `star-map.md`, `sound-ambience-handover.md`...).
+
+## Adding to it
+
+A new doc or part gets its row here in the same change, and one renamed or removed has its row mended. One row a subject, saying what one would look for, not how the doc is built. Keep this page under 200 lines.
+
+| You found | It goes in |
+|---|---|
+| Science of land, climate or biomes | the right file of [terrain/](TERRAIN_RULES.md), as a rule with its figures; its source in [sources.md](terrain/sources.md) under the next `[S…]` |
+| Science of sky, sound, weather, motion | the plan of that part, its source named beside it |
+| A technique seen in a game or a paper | [RENDER_TRICKS](RENDER_TRICKS.md), or the plan it serves |
+| A fact of the show | the lore docs and their data, saying what is the show's and what is ours |
+| Work to do later | [BACKLOG](BACKLOG.md), in its part |
+| What the owner chose | the plan it concerns, dated; a rule on how things look, [LOOK_RULES](LOOK_RULES.md); a rule every session needs, CLAUDE.md |
+| A subject with no place | a new doc, and its row here |
+
+**How a long doc is cut** (the owner's rule, 2026-12-10, to spare context). A doc over some 200 lines becomes a short index, `docs/NAME.md` (its title, a short opening, a table of its
+parts: what each holds and its length), and parts, `docs/name/NN-part.md`, some 100 to 200 lines each, so that one reads the index and then only the part one needs. A shorter doc stays
+one file: cutting it costs more than it saves. Change a part in place, and its row if what it holds changed; a new section or new research is a new part and a new row. Section
+numbers are kept when a doc is cut: the code cites them. In markdown, never HTML (tried: 10 to 45 % more to read).

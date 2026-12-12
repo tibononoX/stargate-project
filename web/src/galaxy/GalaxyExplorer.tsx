@@ -10,7 +10,7 @@ import { HOMES, chart } from '../lib/galaxy/atlas.ts';
 import './galaxy.css';
 import { hops, nearest, nextGates, sharedAreas } from './measure.ts';
 import { LEAST_GATES, MOST_GATES, NET, drawGates, makeGalaxy, type Gate, type Kind, type NetParams } from './net.ts';
-import { ADDRESSES, DIAL, GALAXY_RADIUS, STARS, SUN, addressFinder, apart, areaWidth, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, toLetters, type Vec3 } from '../lib/galaxy/system.ts';
+import { ADDRESSES, DIAL, GALAXY_RADIUS, LINES, STARS, SUN, addressFinder, apart, areaWidth, fromLetters, lastsFor, meetingLine, offSheet, placeOf, randomAddress, sheetLines, sheetRibs, sheetsOf, toLetters, wormholeWay, type Vec3 } from '../lib/galaxy/system.ts';
 import { POWERS, POWER_COLOURS, holderAt, powersIn, territory } from './powers.ts';
 import { HOME, moved, onScreen, pixels, zoomed, type View } from './view.ts';
 
@@ -153,7 +153,9 @@ export function GalaxyExplorer() {
     return sheets.map((s) => (aside ? [...STOREYS.flatMap((z) => sheetLines(system, s, z)), ...sheetRibs(system, s, STOREYS.at(-1)!, 48)] : sheetLines(system, s, target?.[2] ?? 0)));
   }, [sheets, target, aside, show.sheets]);
   /** The lines where they meet two by two, as high as they need to go. */
-  const meetings = useMemo(() => [[0, 1], [1, 2], [0, 2]].flatMap(([a, b]) => (sheets[a!] && sheets[b!] ? [{ a: a!, b: b!, pieces: meetingLine(system, sheets[a!]!, sheets[b!]!, Math.max(6000, Math.abs(target?.[2] ?? 0) + 2000)) }] : [])), [sheets, target]);
+  const meetings = useMemo(() => LINES.flatMap(([a, b]) => (sheets[a] && sheets[b] ? [{ a, b, pieces: meetingLine(system, sheets[a], sheets[b], Math.max(6000, Math.abs(target?.[2] ?? 0) + 2000)) }] : [])), [sheets, target]);
+  /** The wormhole's way there from Earth. */
+  const way = useMemo(() => (target ? wormholeWay(system, SUN, dialled).way : null), [target, dialled]);
   /** The gates on every sheet dialled so far. */
   const along = useMemo(() => (sheets.length === 0 || target ? null : new Set(places.flatMap((p, i) => (sheets.every((s) => offSheet(system, s, p) < ON_SHEET) ? [i] : [])))), [sheets, places, target]);
   const pick = picked === null ? undefined : galaxy.gates[picked];
@@ -299,6 +301,11 @@ export function GalaxyExplorer() {
       c.setLineDash([9, 9]);
       pieces.forEach(trace);
       c.setLineDash([]);
+    }
+    if (way) {
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 4;
+      trace(way);
     }
     if (target && aside) {
       c.strokeStyle = 'rgba(255, 255, 255, 0.7)';
@@ -472,7 +479,7 @@ export function GalaxyExplorer() {
           </div>
         </Group>
 
-        <Group id="gx-dial" title="Dial" tip="Two glyphs draw a sheet, and the gates on every sheet so far stay lit. Where two sheets meet is a line through space, up and down too. All six glyphs give three lines, which cross at the gate: see them from the side.">
+        <Group id="gx-dial" title="Dial" tip="Two glyphs draw a sheet, and the gates on every sheet so far stay lit. Where two sheets meet is a line through space, up and down too. All six glyphs give three lines, which cross at the gate: see them from the side. In white, the wormhole’s way there from Earth: it joins the line that runs the closest to it, and follows it in. Play in 3D’s tunnel bends as it does.">
           <div className="gx-dialled" role="img" aria-label={`Dialled: ${dialled.map((g) => DIAL[g]!.label).join(', ') || 'nothing'}`}>
             {Array.from({ length: 6 }, (_, i) => {
               const glyph = dialled[i] === undefined ? undefined : DIAL[dialled[i]];

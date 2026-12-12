@@ -37,6 +37,8 @@ the whole, 2 at worst (2 and 12 before: a tile's land is read in small steps fro
 `forest.ts`: in full, at its middle level, as its impostor (pictures of it from every side), then as a **dot** (one picture, one point of the card's), by how
 big it is seen: 30, 70 and 400 m for a tree of its own size seen at 900 pixels a metre a metre away, each giving way to the next by a dither; twice as far
 when it is twice as big, through a glass, or on a screen twice as fine. The models grow in four workers (2 s, 7 before) and the loading screen waits for them.
+After a jump the page waits for what stands within 100 m of it; from higher than the trees are drawn none is asked for, so none is waited for (`thereRound`,
+glTrial.ts): until 2026-12-12 a jump from above 10 km never ended.
 
 - **The dots** (phase 4) carry the trees to 10 km: five million held, up to a million drawn. Their light and the air before them worked out once a tree, then
   eight whole numbers handed to their pixels: what a point hands over is most of its cost (28 numbers: 3.0 ms; eight: 1.4).

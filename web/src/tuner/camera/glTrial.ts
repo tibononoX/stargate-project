@@ -53,6 +53,8 @@ import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
+import { bindWorld } from './worldBlock.ts';
+import { WORLD_GLSL } from './worldGlsl.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -148,7 +150,7 @@ ${depth ? '' : '  round_(a_at);'}
 }`;
 /** The far land, round the eye on the planet as it curves (globe.ts): `u_from` from the eye to the mesh's middle, `u_flat` how flat it gets (from high up the sky's shader goes on from it, which has no heights). */
 const farVs = `${HEAD}
-layout(location = 0) in vec3 a_at;
+${WORLD_GLSL}layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_out;
 layout(location = 2) in vec2 a_flat;
 uniform vec2 u_from;
@@ -173,8 +175,8 @@ uniform vec3 u_eyeAt;
 // (The planet's point under a place of the gate's chart, relief.ts and look.ts: as exact as the old ring mesh needs.)
 vec3 pointAt_(vec2 p) {
   float r = max(length(p), 1e-3);
-  float t = r / ${GLOBE.toFixed(1)};
-  return vec3(p.x / r * sin(t), -2.0 * pow(sin(0.5 * t), 2.0), p.y / r * sin(t)) * ${GLOBE.toFixed(1)};
+  float t = r / R_;
+  return vec3(p.x / r * sin(t), -2.0 * pow(sin(0.5 * t), 2.0), p.y / r * sin(t)) * R_;
 }
 void main() {
   v_climate = vec2(-1000.0, 0.0);
@@ -189,7 +191,7 @@ void main() {
   v_at = vec3(a_flat.x, a_at.y, a_flat.y);
   // (Where its own relief is read: the point under it, relief.ts pointOf.)
   float r_ = max(length(a_flat), 1e-3);
-  float t_ = r_ / ${GLOBE.toFixed(1)};
+  float t_ = r_ / R_;
   v_way = vec3(a_flat.x / r_ * sin(t_), cos(t_), a_flat.y / r_ * sin(t_));
   // (From the eye's: its relief's and look's cells are the eye's, glTrial.ts each beat.)
   v_q = pointAt_(a_flat) - pointAt_(u_eyeAt.xz);
@@ -197,9 +199,9 @@ void main() {
   v_color = vec3(0.0);
   vec2 off = a_at.xz + u_from;
   float far = max(length(off), 0.001);
-  float a = far / ${GLOBE.toFixed(1)};
+  float a = far / R_;
   float s = sin(0.5 * a);
-  v_rel = vec3(off / far * sin(a) * (${GLOBE.toFixed(1)} + y), y - u_level.x - 2.0 * s * s * (${GLOBE.toFixed(1)} + y)).xzy;
+  v_rel = vec3(off / far * sin(a) * (R_ + y), y - u_level.x - 2.0 * s * s * (R_ + y)).xzy;
   gl_Position = u_see * vec4(v_rel, 1.0);
 }`;
 const person = (depth = false) => `${HEAD}
@@ -653,7 +655,7 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
   // (By where it is, never by how high the eye is: docs/PLANET_TERRAIN_PLAN.md phase 4. Its sea, wherever it is.)
   // (The near land's country round where the chart is centred, the gate's near it: one walks in it wherever one is, docs/PLANET_TERRAIN_PLAN.md phase 6.)
   vec3 middle_ = u_origin[1];
-  float home = 1.0 - smoothstep(${HOME[0].toFixed(1)}, ${HOME[1].toFixed(1)}, ${GLOBE.toFixed(1)} * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
+  float home = 1.0 - smoothstep(${HOME[0].toFixed(1)}, ${HOME[1].toFixed(1)}, R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
   // (From high up, where a pixel is some hundreds of metres, the planet's own colours and light: no disc of the gate's country seen from space.)
   float planet = max(max(1.0 - home, 1.0 - step(u_land.x + 0.5, v_at.y)), smoothstep(300.0, 3000.0, px));
   if (${cover === 8 ? 'false' : 'planet > 0.0'}) {
@@ -710,7 +712,7 @@ ${once ? '  // (Its slopes\' normal, G\'s.)\n  n = g_n;' : SLOPES_NORMAL_GLSL}
   {
     // (How finely its slopes are kept here, m: its mesh's spacing by its depth, less as far as it has turned into its parent, and half that, its
     // slopes at twice its resolution; the old ring mesh: as fine as can be near the ground, all of its slopes added from high up, as it had them.)
-    float spacing = v_depth >= 0.0 ? ${((2 * GLOBE) / 3 / 32).toFixed(1)} / exp2(v_depth) * (v_slots.x >= 0 ? 0.5 : 1.0) : 1e7 * u_globe.x;
+    float spacing = v_depth >= 0.0 ? spacing_ / exp2(v_depth) * (v_slots.x >= 0 ? 0.5 : 1.0) : 1e7 * u_globe.x;
     float e = max(${BIG_FORMS.toFixed(1)}, px);
 ${was ? `    float fade = smoothstep(e, 2.0 * e, spacing);
     if (spacing > e && u_finer > 0.5) {` : `    // (Faded in as its mesh is coarser than e, from a twentieth: under it, too faint to be seen, its reads not made at all. From 10 km up the
@@ -974,6 +976,7 @@ export class TrialRenderer {
     const gl = canvas.getContext('webgl2', { antialias: smooth, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This browser has no WebGL2.');
     this.gl = gl;
+    bindWorld(gl);
     this.timer = timing ? new CardTimer(gl) : null;
     const sources: Record<Exclude<Drawn, 'ground'>, readonly [string, string]> = {
       thing: [thingVs(HEAD, false), fs(KIND.thing)],
@@ -1138,6 +1141,10 @@ export class TrialRenderer {
       out.push({ x, z, r: TRUNK[nameOf(treeOf(kept))] * bigOf(kept) });
     });
     return out;
+  }
+  /** Whether all that stands round a place is there, its trees and what lies among them, m: what is drawn from as high as the eye is (from higher none is asked for). */
+  thereRound(x: number, z: number, reach: number): boolean {
+    return (!this.treesTo || this.woods.thereRound(x, z, reach)) && this.things.thereRound(x, z, reach);
   }
   private use({ p, u }: Made, see: readonly number[]): Made['u'] {
     this.gl.useProgram(p);
@@ -1502,7 +1509,7 @@ export class TrialRenderer {
     this.treesTo = v.plain ? 0 : detail.trees * 1000;
     const over = aloft?.high ?? 0;
     if (over < this.treesTo) this.woods.prepare(v.eye.x, v.eye.z, Math.sqrt(this.treesTo ** 2 - over ** 2), performance.now(), (made) => this.sky.setLand(made));
-    else this.treesTo = 0;
+    else this.treesTo = this.woods.counts.waiting = 0;
     // (What lies among them, the same way: glThings.ts.)
     this.thingsTo = v.plain ? 0 : detail.things * 1000;
     this.things.prepare(v.eye, { focal: v.focal * v.dpr, reach: this.thingsTo, high: over, now: performance.now(), setLand: (made) => this.sky.setLand(made) });

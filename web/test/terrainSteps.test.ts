@@ -13,6 +13,7 @@ import { across, GRID, gridAt, LEAF, nodeSide, type Node } from '../src/tuner/ca
 import { ringAxis, ringOf, SHAPE, SHAPE_GLSL } from '../src/tuner/camera/relief.ts';
 import { exactAt, exactRead, EXACT_FROM, KEPT, keptFrom, keptOf, mapCellOf, mapSteps, OVERLAP, overlapAt, patchFrame, ringFrom, slopeFrom, slopeKept, steppedTo, wayOf } from '../src/tuner/camera/terrain.ts';
 import { MAKER_FS, TERRAIN_VS } from '../src/tuner/camera/terrainGlsl.ts';
+import { worldNumbers } from '../src/tuner/camera/worldBlock.ts';
 
 const R = 7_589_000;
 const F = Math.fround;
@@ -249,7 +250,8 @@ describe('two pieces drawn a hair over each other', () => {
       expect(Math.abs(crosses - h)).toBeLessThanOrEqual(OVERLAP.bent * step + 1e-9);
     }
     const vs = TERRAIN_VS('');
-    expect(vs).toContain(`past *= min(${OVERLAP.most}, ${(OVERLAP.bent * nodeSide(0, RADIUS)) / GRID} * exp2(-float(depth)) / max(bend.x + bend.y, 1e-6));`);
+    expect(vs).toContain(`past *= min(${OVERLAP.most}, bentBy_ * exp2(-float(depth)) / max(bend.x + bend.y, 1e-6));`);
+    expect(worldNumbers().bentBy_).toBeCloseTo((OVERLAP.bent * nodeSide(0, RADIUS)) / GRID, 9);
   });
 
   it('closes the cracks their rounding leaves: of the rays from over the land that pass between two bare edges, hardly any is left', () => {

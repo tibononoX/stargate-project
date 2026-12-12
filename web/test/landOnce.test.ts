@@ -57,7 +57,7 @@ describe('the land coloured once a pixel', () => {
     // (The shader's own lines, run here: how far along its way its point is put from its triangle's.)
     const along = FROM_G_GLSL.match(/v_rel = \(v_q - u_lift \+ \((max\(h, u_land\.x\)[^;]*)\) \* v_way\) \* u_eyeFrame;/)![1]!;
     const lines = FROM_G_GLSL.slice(FROM_G_GLSL.indexOf('float bent ='), FROM_G_GLSL.indexOf('v_rel =')).replace(/\bfloat /g, 'const ');
-    const added = new Function('dot', 'sqrt', 'max', 'u_up', 'v_q', 'h', 'u_land', `${lines} return ${along};`) as (...a: unknown[]) => number;
+    const added = new Function('dot', 'sqrt', 'max', 'R_', 'u_up', 'v_q', 'h', 'u_land', `${lines} return ${along};`) as (...a: unknown[]) => number;
     const dot = (a: number[], b: number[]) => a.reduce((s, v, k) => s + v * b[k]!, 0);
     const up = [0, 1, 0];
     // (Two of its points so far apart, m, the middle of their triangle's side between them, all over the half of the planet one sees.)
@@ -66,7 +66,7 @@ describe('the land coloured once a pixel', () => {
         const [a, b] = [off, off + apart / RADIUS].map((t) => [RADIUS * Math.sin(t), RADIUS * Math.cos(t), 0]);
         const middle = a!.map((v, k) => (v + b![k]!) / 2);
         for (const [h, stands] of [[-1400, -320], [-320, -320], [2500, 2500]] as const) {
-          const x = added(dot, Math.sqrt, Math.max, up, middle.map((v, k) => v - RADIUS * up[k]!), h, { x: -320 });
+          const x = added(dot, Math.sqrt, Math.max, RADIUS, up, middle.map((v, k) => v - RADIUS * up[k]!), h, { x: -320 });
           expect(Math.hypot(...middle) * (1 + x / RADIUS) - RADIUS, `${apart}, ${off}, ${h}`).toBeCloseTo(stands * (Math.hypot(...middle) / RADIUS), 3);
         }
       }

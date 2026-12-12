@@ -28,16 +28,7 @@ along. The viewer's faster paces move them so too.
 6. **The low sun's shimmer** (the owner's request, 2026-12-05): the sun near the horizon flattened by refraction,
    its edges rippling and slicing in the turbulent air (as photographed at sea).
 7. **Aurorae** (the owner's request, 2026-12-05): made more realistic and better looking, in phase 3 (the sky).
-8. **The look of it** (2026-12-06, seeing phases 4 and 5):
-   - Flat, crisp, one coherent art style: nothing photographic ("don't make it too realistic"), no flat ovals on the
-     ground.
-   - Water is a mirror only in a dead calm; the least wind ruffles it. A hurricane blows the puddles away, as a faint
-     low mist, and none fills again until the wind has calmed down.
-   - The wind on plants has attack: sudden fronts, a slow release, not springy.
-   - A wide sun's glow fits the sky's colours.
-   - Clouds move only with the wind and change gently. Towers as in the owner's photographs: a broad heaped skirt, a
-     waist, a swelling leaning head, one side white and the other blue-grey, flat tops flaring into anvils. Bases
-     uneven and soft, never straight cuts.
+8. **The look of it** (2026-12-06, seeing phases 4 and 5; "don't make it too realistic"): [LOOK_RULES.md](../LOOK_RULES.md), "Weather and ground".
 
 
 ## The gusts seen in what falls (done 2026-12-07, for the owner to look at)

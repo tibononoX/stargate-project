@@ -22,7 +22,7 @@ export function PauseMenu({ menu, go, resume, quit, help, pages }: { menu: Menu;
             Options
           </button>
           {inDevApp(navigator.userAgent) && (
-            <button type="button" onClick={() => location.assign(SERVER_LIST)} title="The servers on this machine, to switch to another (F2)">
+            <button type="button" onClick={() => (window.top ?? window).location.assign(SERVER_LIST)} title="The servers on this machine, to switch to another (F2)">
               Server list
             </button>
           )}

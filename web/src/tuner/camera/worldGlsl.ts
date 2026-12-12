@@ -1,0 +1,44 @@
+// What one world's shaders have that another's don't: its planet's radius, and what follows from it (worldBlock.ts works it out). Handed over in one block
+// that every program reads, never written into their sources: so the sources are the same whatever the world, and the browser, which keeps the programs it has
+// compiled by their sources, has any world's ready once it has had one (2026-12-12: a world never opened before took 25 to 40 s, most of it spent compiling
+// 24 of its 45 programs again for one number; docs/WORMHOLE_PLAN.md). ANY NUMBER OF A WORLD'S OWN GOES THROUGH HERE or through a uniform, never `${...}`
+// in a shader (test/worldPrograms.test.ts).
+// No set-up: a uniform block is at binding 0 unless told otherwise, and the block's numbers are bound there for the whole context. This file imports
+// nothing, so that every shader's part may take it.
+
+/** The block's numbers, in their order in it (GLSL's std140: a vec3 begins a row of four); `int`: whole ones. */
+export const WORLD_NUMBERS = [
+  /** Its radius, m; twice it. */
+  ['R_', 'float'],
+  ['twiceR_', 'float'],
+  /** The cells a radius of the noise its map is read aside by (globeMap.ts WARP); of its rolling land's widest (place.ts midOf). */
+  ['warpK_', 'float'],
+  ['midK_', 'float'],
+  /** Where in its noise its rolling land is read (place.ts midShift). */
+  ['midAt_', 'vec3'],
+  /** The cells a radius of how cut its land is (place.ts CUT). */
+  ['cutK_', 'float'],
+  /** On a world with one face for ever to its sun, the place under it (climate.ts sunwardOf), and 1; else 0. */
+  ['sunward_', 'vec3'],
+  ['locked_', 'float'],
+  /** 100 m under its ground, the radius 1 (the way through its air ends there). */
+  ['globeUnder_', 'float'],
+  /** How far past its edge a quarter's points are, by its bend (terrain.ts OVERLAP), at the cube's whole face. */
+  ['bentBy_', 'float'],
+  /** How far apart its pieces' points are, at the whole face, m. */
+  ['spacing_', 'float'],
+  /** The trees' cells (treePlaces.ts): one's angle, how many a radian; how many a face's side has, and of the small things' (thingPlaces.ts). */
+  ['cellAngle_', 'float'],
+  ['perAngle_', 'float'],
+  ['cells_', 'int'],
+  ['fineCells_', 'int'],
+] as const;
+
+export const WORLD_GLSL = `
+#ifndef WORLD_ONCE
+#define WORLD_ONCE
+layout(std140) uniform World_ {
+${WORLD_NUMBERS.map(([name, kind]) => `  highp ${kind} ${name};`).join('\n')}
+};
+#endif
+`;

@@ -8,12 +8,13 @@ import { BARE_UNDER } from './biomes.ts';
 import { SEA_GLSL } from './coasts.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
-import { HOME, MIDS, RADIUS } from './globe.ts';
+import { HOME, MIDS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
 import { BY_SEA_GLSL, OWN_AT, RELIEF_GLSL } from './relief.ts';
 import { look } from './look.ts';
-import { CUT, midShift, WIDE } from './place.ts';
+import { CUT, WIDE } from './place.ts';
+import { WORLD_GLSL } from './worldGlsl.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 /** The rows of the day's table (world.ts `dayTable`): the sun from 20 degrees down to overhead. */
@@ -63,7 +64,7 @@ float cosOf(float x) {
   return x < 0.5 ? 1.0 - x2 / 2.0 * (1.0 - x2 / 12.0 * (1.0 - x2 / 30.0 * (1.0 - x2 / 56.0 * (1.0 - x2 / 90.0)))) : cos(x);
 }`;
 /** Its noise of whole cells and its map read a little aside (globeMap.ts aside): LAND_GLSL's, and the far land's vertices' (terrainGlsl.ts TERRAIN_VS). */
-export const ASIDE_GLSL = `
+export const ASIDE_GLSL = `${WORLD_GLSL}
 float one3(ivec3 i, int n) {
   uint h = (uint(i.x) * 374761393u) ^ (uint(i.y) * 668265263u) ^ (uint(i.z) * 2246822519u) ^ (uint(n) * 1274126177u);
   h = (h ^ (h >> 13)) * 1103515245u;
@@ -85,7 +86,7 @@ float same3In(ivec3 c, vec3 p, int n) {
 float same3(vec3 p, int n) { return same3In(ivec3(0), p, n); }
 // Its map read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight (globeMap.ts aside); q in the map's frame.
 vec3 asideOf(vec3 q) {
-  vec3 k = q * ${f(RADIUS / WARP.size)};
+  vec3 k = q * warpK_;
   vec3 aside = vec3(same3(k, 72), same3(k + 7.0, 73), same3(k + 15.0, 74)) - 0.5;
   return normalize(q + ${f(WARP.by)} * aside);
 }
@@ -93,7 +94,7 @@ vec3 asideOf(vec3 q) {
 /** GLSL: its rolling land's sizes summed (globe.ts midAt), each read as `noise` has it: its number i, its cells a radius k. */
 const midGlsl = (head: string, noise: string) => `float ${head} {
   float sum = 0.0;
-  float k = ${f(RADIUS / 80_000)};
+  float k = midK_;
   float a = 700.0;
   // (Its loops to so many + u_zero: kept loops, their bodies compiled once, lib/glProgram.ts ZERO_GLSL; copied out, the land's shader took a minute.)
   for (int i = 0; i < ${MIDS} + u_zero; i++) {
@@ -108,8 +109,7 @@ const midGlsl = (head: string, noise: string) => `float ${head} {
 export const LAND_GLSL = `${ZERO_GLSL}
 // Its sea, m over the gate's ground (under it: less than 0); its ranges' crests against the trial's; how fast its air cools with height, °C a m.
 uniform vec3 u_land;
-const float R_ = ${f(RADIUS)};
-${ASIDE_GLSL}
+${WORLD_GLSL}${ASIDE_GLSL}
 // Turned as little as takes the way a to the way b.
 vec3 carried(vec3 v, vec3 a, vec3 b) { return v - (a + b) * dot(a + b, v) / max(1e-5, 1.0 + dot(a, b)) + 2.0 * b * dot(a, v); }
 // The flat land's place (m) the way d, and back.
@@ -122,7 +122,7 @@ float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); retur
 float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
 ${BY_SEA_GLSL.trim()}
 // Its rolling uplands and lowlands over some tens of km, m (globe.ts midAt); over: how high over the sea the map has it there; px: a pixel there, m.
-${midGlsl('midAt(vec3 d, float px, float over)', `same3(d * k + vec3(${midShift(RADIUS).map(f).join(', ')}), 60 + i)`)}
+${midGlsl('midAt(vec3 d, float px, float over)', 'same3(d * k + midAt_, 60 + i)')}
 // How much the way d is in the gate's country, 1 to 0 (globe.ts homeAt): by how far it is from the gate on the planet.
 float homeAt(vec3 d) { return 1.0 - smoothstep(${f(HOME[0])}, ${f(HOME[1])}, R_ * angleOf(length(d.xz), d.y)); }
 // How much the land the way d is cut into hills and valleys, 0 to 1 (globe.ts ruggedAt); m: its map there.
@@ -131,7 +131,7 @@ float cutBy(float noise, vec4 m) {
   byShore_ = hilled(m.x);
   return min(1.0, smoothstep(0.42, 0.68, noise) + 0.5 * smoothstep(500.0, 2000.0, m.x));
 }
-float ruggedAt(vec3 d, vec4 m) { return cutBy(same3(d * ${f(RADIUS / CUT.size)} + ${f(CUT.at)}, ${CUT.salt}), m); }
+float ruggedAt(vec3 d, vec4 m) { return cutBy(same3(d * cutK_ + ${f(CUT.at)}, ${CUT.salt}), m); }
 // The trial's own relief: its hills, uplands and massifs, of the point under a place (relief.ts: on the planet's sphere since 2026-12-10).
 ${RELIEF_GLSL}
 `;
@@ -493,7 +493,7 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
   vec2 air = meets(up, d, u_airs.z);
   if (air.x > air.y || air.y <= 0.0) return behind;
   air.x = max(air.x, 0.0);
-  vec2 land = meets(up, d, ${f(-100 / RADIUS)});
+  vec2 land = meets(up, d, globeUnder_);
   bool hits = land.x <= land.y && land.x > 0.0;
   vec3 c = behind;
   if (hits && u_flatLand > 0.5) {

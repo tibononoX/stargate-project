@@ -187,6 +187,7 @@ export class AudioManager {
   private readonly renderer = pageRenderer();
   private silence: ReturnType<typeof setTimeout> | null = null;
   private volume = 0.5;
+  private held = false;
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private readonly wanted = new Set<string>();
   private readonly loops = new Map<string, Playing | 'loading'>();
@@ -235,7 +236,7 @@ export class AudioManager {
       // (One the browser paused and starts again by itself: what is wanted may have changed meanwhile.)
       this.ctx.addEventListener('statechange', () => this.running && this.synced());
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.volume;
+      this.master.gain.value = this.held ? 0 : this.volume;
       this.master.connect(this.ctx.destination);
       this.gateBus = this.ctx.createGain();
       this.gateBus.gain.value = this.gateLevel;
@@ -457,8 +458,19 @@ export class AudioManager {
 
   setVolume(volume: number) {
     this.volume = volume;
-    if (this.master && this.ctx) this.master.gain.setValueAtTime(volume, this.ctx.currentTime);
+    if (this.master && this.ctx && !this.held) this.master.gain.setValueAtTime(volume, this.ctx.currentTime);
     this.heard();
+  }
+
+  /**
+   * Held: all of it plays, none of it is heard; let go, it rises over a second. The world at the end of a wormhole, still hidden by it (Play in 3D:
+   * tuner/camera/voyage.ts): its page is opened by one that already sounds, so it starts at once where the browser lets it, else at the next click or key.
+   */
+  hold(on: boolean) {
+    if (on === this.held) return;
+    this.held = on;
+    if (on) this.unlock();
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(on ? 0 : this.volume, this.ctx.currentTime, on ? 0.01 : 0.3);
   }
 
   private load(key: string): Promise<AudioBuffer | null> {

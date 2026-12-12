@@ -5,29 +5,26 @@
 //   its finest bumps, evened out round the gate (land.ts fineOf, APRON); the gate's own ground under it, as far as a piece is coarse (GATE_ON).
 // A layer added (craters, dunes, ruins) is one more line in landAt, and in land.ts heightAt.
 import { SHAPE_GLSL } from './relief.ts';
-import { RADIUS } from './globe.ts';
 import { FACE, LEVELS, TILE, WARP } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
-import { GRID, LEAF, nodeSide } from './quadtree.ts';
+import { GRID, LEAF } from './quadtree.ts';
 import { BIG_FORMS, BORDER, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS } from './terrain.ts';
 import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
 import { CHOICE_GLSL } from './cover.ts';
 import { LOOK_GLSL } from './look.ts';
-import { sunwardOf } from './climate.ts';
-import { SEED, SEEDED } from './planet.ts';
+import { WORLD_GLSL } from './worldGlsl.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
-/** Where its latitudes are counted from, as the map has it: its pole; on a world with one face for ever to its sun, the place under that (globe.ts). */
-const SUNWARD = SEEDED.day.locked === undefined ? null : sunwardOf(SEED);
 /**
  * GLSL: the way there, in the gate's land's frame (after u_toMap), and how far north a place is by it (its sine; `lat`: the two ways' dot): what the covers
  * have of a slope in the sun and of which half's season it is (globe.ts `points.north`, the same). The land's (TERRAIN_VS), the trees' (treePlacesGlsl.ts).
+ * Its latitudes are counted from its pole; on a world with one face for ever to its sun (`locked_`), from the place under that (globe.ts).
  */
-export const NORTH_GLSL = `
-vec3 poleOf() { return ${SUNWARD ? `transpose(u_toMap) * vec3(${SUNWARD.map((v) => v.toFixed(9)).join(', ')})` : 'vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1])'}; }
-float northBy(float lat) { return ${SUNWARD ? '-sqrt(max(0.0, 1.0 - lat * lat)) * smoothstep(-0.1, 0.05, lat)' : 'lat'}; }`;
+export const NORTH_GLSL = `${WORLD_GLSL}
+vec3 poleOf() { return locked_ > 0.5 ? transpose(u_toMap) * sunward_ : vec3(u_toMap[0][1], u_toMap[1][1], u_toMap[2][1]); }
+float northBy(float lat) { return locked_ > 0.5 ? -sqrt(max(0.0, 1.0 - lat * lat)) * smoothstep(-0.1, 0.05, lat) : lat; }`;
 /** Round the gate, so many of a piece's spacings at the gate's own ground, then back to its land (landAt). */
 export const GATE_ON = [1.5, 3] as const;
 /** The atlas: so many patches a row and a column (each SIDE by SIDE heights). */
@@ -114,7 +111,7 @@ vec3 onFace(vec3 v) {
 void placeBy(vec3 x) {
   vec3 step_ = u_toMap * (x / R_);
   vec3 v = vec3(0.0);
-  for (int j = 0; j < 3 + u_zero; j++) v[j] = same3In(u_warpCell[j], u_warpIn[j] + step_ * ${f(RADIUS / WARP.size)}, ${WARPS[0][1]} + j);
+  for (int j = 0; j < 3 + u_zero; j++) v[j] = same3In(u_warpCell[j], u_warpIn[j] + step_ * warpK_, ${WARPS[0][1]} + j);
   vec3 by = step_ + ${f(WARP.by)} * (v - u_warpAt);
   way_ = u_aside + by;
   vec3 a = abs(way_);
@@ -368,8 +365,7 @@ flat out vec3 v_along;
 out vec2 v_climate;
 out vec3 v_shape;
 ${KEPT_READ_GLSL}
-const float R_ = ${f(RADIUS)};
-${ANGLE_GLSL}
+${WORLD_GLSL}${ANGLE_GLSL}
 ${climate ? `// Its climate's year (globeMap.ts climate: half its year's swing, °C, what its rain's season adds to its dry edge, m, its driest moment's rain over
 // its year's), read aside as its map is (globe.ts climateAt); the way north on the chart at its origin and its latitude's sine (land.ts points.north):
 // at its vertices, slow enough (cover.ts, docs/LAND_UP_CLOSE_PLAN.md phases 3 and 4).
@@ -425,7 +421,7 @@ void main() {
   // its way there is a straight step.)
   vec2 past = step(${f(GRID / 2 - 0.5)}, a_grid) - step(a_grid, vec2(0.5));
   vec2 bend = abs(vec2(near.x + near.y, near.z + near.w) - 2.0 * h);
-  past *= min(${f(OVERLAP.most)}, ${f(OVERLAP.bent * (nodeSide(0, RADIUS) / GRID))} * exp2(-float(depth)) / max(bend.x + bend.y, 1e-6));
+  past *= min(${f(OVERLAP.most)}, bentBy_ * exp2(-float(depth)) / max(bend.x + bend.y, 1e-6));
   h += abs(past.x) * ((past.x > 0.0 ? near.x : near.y) - h) + abs(past.y) * ((past.y > 0.0 ? near.z : near.w) - h);
   ab += past;
   vec3 by = (past.x * a_along.xyz + past.y * a_across.xyz) / length(a_middle.xyz);

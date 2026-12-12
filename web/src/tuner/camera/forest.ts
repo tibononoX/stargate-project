@@ -7,7 +7,6 @@ import { growTree } from '../trees/grow.ts';
 import { FADE_OVER, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, TREE_SOURCES, bakeImpostor, frameAt, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
 import { STRIDE, type Tree } from '../trees/make.ts';
 import { AIR_GLSL } from './globeGlsl.ts';
-import { RADIUS } from './globe.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
 import { THIN } from './cover.ts';
@@ -287,7 +286,7 @@ void main() {
   float g = u_globe.x;
   if (g > 0.0) {
     vec3 through, shines;
-    airAlong(u_frame[1] * (1.0 + u_globe.y), u_frame * -toward, 0.0, off / ${RADIUS.toFixed(1)}, 8, through, shines);
+    airAlong(u_frame[1] * (1.0 + u_globe.y), u_frame * -toward, 0.0, off / R_, 8, through, shines);
     // (What the eye has adapted to of it, over a bright planet from high up: the land's landSeen, at about a tree's own colour.)
     vec3 seen = vec3(1.0);
     if (u_adapted.x > 0.0 && u_adapted.x < 0.5) {

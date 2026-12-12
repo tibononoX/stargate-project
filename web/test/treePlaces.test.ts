@@ -8,6 +8,8 @@ import { lookPoint } from '../src/tuner/camera/look.ts';
 import { atGate } from '../src/tuner/camera/glWoods.ts';
 import { blocksRound } from '../src/tuner/camera/glLattice.ts';
 import { GROWN_FS, GROWN_SIDE, READ_AT, readAt, STANDS_FS, TREE_OF_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
+import { FINE } from '../src/tuner/camera/thingPlaces.ts';
+import { worldNumbers } from '../src/tuner/camera/worldBlock.ts';
 import { offMap, onMap } from '../src/tuner/camera/globeMap.ts';
 import { ringOf } from '../src/tuner/camera/relief.ts';
 import { EXACT_AT, exactAt, exactOf, mapCellOf, ringFrom } from '../src/tuner/camera/terrain.ts';
@@ -319,7 +321,10 @@ describe('where each tree stands', () => {
   });
 
   it("tells the graphics card the processor's own rule: its numbers the same", () => {
-    for (const n of [CELLS, SHORE.toFixed(1), SIZE_STEP, SIZES[0], SIZES[1]]) expect(GROWN_FS, String(n)).toContain(String(n));
+    for (const n of [SHORE.toFixed(1), SIZE_STEP, SIZES[0], SIZES[1]]) expect(GROWN_FS, String(n)).toContain(String(n));
+    // (Its cells, as many as its world has: worldGlsl.ts.)
+    expect(GROWN_FS).toContain('u_face * cells_');
+    expect(worldNumbers()).toMatchObject({ cells_: CELLS, fineCells_: CELLS * FINE, cellAngle_: CELL_ANGLE, perAngle_: 1 / CELL_ANGLE });
     expect(STANDS_FS).toContain(String(APART));
     for (const c of Object.values(CROWN)) expect(STANDS_FS).toContain(String(c));
     expect(TREE_OF_GLSL).toContain(String(SIZE_STEP));

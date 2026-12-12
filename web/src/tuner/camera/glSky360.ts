@@ -8,6 +8,7 @@ import { AIR_GLSL, DAY, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
+import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
 
@@ -105,6 +106,7 @@ precision highp float;
 precision highp int;
 out vec4 o;
 uniform vec2 u_view;
+${WORLD_GLSL}
 ${AIR_GLSL}
 void main() {
   vec2 at = gl_FragCoord.xy / vec2(${SKY_VIEW.wide}.0, ${SKY_VIEW.high}.0);
@@ -119,7 +121,7 @@ void main() {
   vec3 light = vec3(0.0);
   if (air.x <= air.y && air.y > 0.0) {
     // (Down to the ground under it, a little under the gate's: the far land covers what is beyond.)
-    vec2 land = meets(up, way, ${(-100 / RADIUS).toExponential(6)});
+    vec2 land = meets(up, way, globeUnder_);
     bool hits = land.x <= land.y && land.x > 0.0;
     airLight(up * (1.0 + u_globe.y), way, max(air.x, 0.0), hits ? land.x : air.y, 40, 1.7, through, light);
   }

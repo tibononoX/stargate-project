@@ -19,10 +19,12 @@ export type FromMap =
 
 type Tile = (key: TileKey, data: Float32Array, water: Float32Array) => void;
 let workers = 0;
+const all = new Set<Worker>();
 let aside = false;
 const newWorker = () => {
   workers++;
   const worker = new Worker(new URL('./mapWorker.ts', import.meta.url), { type: 'module' });
+  all.add(worker);
   worker.addEventListener('message', (e: MessageEvent<FromMap>) => {
     if (e.data.kind === 'card') aside = e.data.aside;
   });
@@ -33,6 +35,12 @@ const newWorker = () => {
  * Elsewhere (Firefox) even asking for a canvas would wait for that worker's program to compile: they are sent its tiles instead (`bake`).
  */
 export const cardsAside = (): boolean => aside;
+
+/** Every map of the page let go for good, their workers ended: the page's own world left for another, in a page of its own (voyage.ts). */
+export function endMaps(): void {
+  for (const w of all) w.terminate();
+  all.clear();
+}
 
 /** The last world's worker, kept for the next; how many worlds have been asked for. */
 let spare: Worker | null = null;
