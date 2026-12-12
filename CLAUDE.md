@@ -64,6 +64,9 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
 - One phase of `docs/REBUILD_PLAN.md` at a time; don't start the next one without an OK. Mark a phase done in the plan when it is.
   Work planned but not started, or put off by the owner, is in `docs/BACKLOG.md` (what it is, where it was planned,
   why it waits); an item leaves it when its work starts.
+- **Knowledge first** (the owner's request, 2026-12-12): whenever you need information (science, the show and its lore, how other games do it, how a
+  part of ours works, a plan, a decision) or are asked to research something, open `docs/KNOWLEDGE.md` first: it says which file holds it. Open
+  only that one, and research only what isn't there. What you find goes in the docs, and a new doc or part gets its row in KNOWLEDGE.md, in the same change.
 - **Long docs are an index and parts** (the owner's rule, 2026-12-10, to spare context): a doc over some 200 lines is a short index,
   `docs/NAME.md` (its title, a short opening, a table of its parts: what each holds and its length), its text in markdown parts,
   `docs/name/NN-part.md`, some 100 to 200 lines each, so a session reads the index and then only the part it needs. A shorter doc stays one
@@ -127,6 +130,6 @@ ice, puddles) gathers and goes gradually, by the heat it gets.
 ## Rebuild layout (npm workspaces, Node >= 22, ESM)
 
 In short: `packages/shared/` (@stargate/shared: the pure rules, no IO), `server/` (Express 5, socket.io, SQLite), `web/` (React 19 + Vite 8: the
-game, its WebGL scene, its sound, the hub's tools), `mobile/` (the Android app), `desktop/` (Play in 3D in Electron windows: the site, or the dev servers), `scripts/`, `docs/` (the plans). **The full layout, file by file,
+game, its WebGL scene, its sound, the hub's tools), `mobile/` (the Android app), `desktop/` (Play in 3D in Electron windows: the site, or the dev servers), `scripts/`, `docs/` (the plans and the research; the way in is docs/KNOWLEDGE.md). **The full layout, file by file,
 is docs/LAYOUT.md** (an index; its parts in docs/layout/): read the part you work in, and keep it current in the same change (a new file or
 folder gets its line there). The old app's notes (`legacy/`) are docs/LEGACY.md.
