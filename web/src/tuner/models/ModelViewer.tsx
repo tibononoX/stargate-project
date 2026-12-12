@@ -99,7 +99,7 @@ const MODELS: Record<ModelName, { label: string; views: readonly ReturnType<type
       view('Behind, aslant', 148, 14, 14, [0, 1.4, 0]),
       view('Its ramp', 152, 9, 8, [0, 0.9, -3.6], { flying: false, ramp: 1 }),
       view('Up its ramp', 180, 2, 4.2, [0, 1.3, -1.8], { flying: false, ramp: 1 }),
-      view('Its cockpit', 4, 12, 2.3, [-0.05, 1.05, 0.6]),
+      view('Its cockpit', 14, 30, 2.6, [-0.1, 0.85, 1]),
       view('From above', 0, 72, 15, [0, 1.5, 0.5]),
       view('The windshield', 20, 38, 5.5, [0, 1.9, 2.6]),
       view('A pod, in', 100, 6, 7, [1.8, 1.2, -1.5]),

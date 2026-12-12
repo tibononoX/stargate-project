@@ -11,8 +11,8 @@ import { area2, inset, triangles, type P2, type Surface, type V3 } from './relie
  */
 export type Room = { floor: number; bulkhead: number; fore: (y: number) => number; across: (y: number) => number; bends: readonly number[] };
 
-const PALE: V3 = [0.46, 0.45, 0.41];
-const HIDE: V3 = [0.27, 0.245, 0.22];
+const PALE: V3 = [0.46, 0.455, 0.435];
+const HIDE: V3 = [0.27, 0.25, 0.235];
 const BLACK: V3 = [0.06, 0.06, 0.065];
 const STEEL: V3 = [0.3, 0.315, 0.32];
 const CREAM: V3 = [0.95, 0.92, 0.78];
