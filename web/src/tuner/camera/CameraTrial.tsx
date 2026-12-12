@@ -42,7 +42,7 @@ import { season } from './cover.ts';
 import type { CardTimer } from './cardTimer.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
-import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateOff, globeHeight, homeAt, origin, outOf, planet, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
+import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateOff, globeHeight, homeAt, movedUnder, origin, outOf, planet, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -92,6 +92,8 @@ const RECENTRE = 1500;
 const post = (x: number, z: number, r: number): Solid => ({ x0: x + shift.x - r, x1: x + shift.x + r, z0: z + shift.z - r, z1: z + shift.z + r, top0: 99, top1: 99 });
 /** The ring where it goes into the ground, the DHD. */
 const BUILT: readonly Solid[] = [...[-2.75, 2.75].map((x) => ({ ...post(x, 0, 0.3), x0: x - 0.75, x1: x + 0.75 })), post(DHD_AT.x, DHD_AT.z, 0.5)];
+/** He stands so far over the ground, m: on a slope it came up through his soles. */
+const OVER_GROUND = 0.008;
 const ground: Ground = {
   eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 },
   footing: 'buried',
@@ -101,8 +103,7 @@ const ground: Ground = {
   solids: [],
   blocks: BUILT,
   cover: null,
-  // (A little over it: on a slope the ground came up through his soles.)
-  earth: (x, z) => groundAt(x - shift.x, z - shift.z) + 0.008,
+  earth: (x, z) => groundAt(x - shift.x, z - shift.z) + OVER_GROUND,
   back: () => 1,
   line: 0,
   drawn: () => -4,
@@ -419,7 +420,7 @@ export function CameraTrial() {
     let calm = 0;
     let tilesWaiting = -1;
     const [x0, z0] = [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
-    const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + 0.008, z: z + shift.z }, facing);
+    const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
     /** Where he is on the chart. */
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
     let m = start(x0, z0);
@@ -563,6 +564,17 @@ export function CameraTrial() {
         } else {
           const him = chartOf(m);
           m = start(him.x, him.z, m.facing);
+          w = null;
+        }
+      }
+      // (On foot where his land still comes: stood on its ground anew each time it moves under him, the view with him.)
+      if (NEW_TERRAIN && !free && m.grounded) {
+        const him = chartOf(m);
+        const there = movedUnder(him.x, him.z, m.y - OVER_GROUND);
+        if (there !== null) {
+          const y = there + OVER_GROUND;
+          rig = { ...rig, at: { ...rig.at, y: rig.at.y + y - m.y } };
+          m = { ...m, y };
           w = null;
         }
       }

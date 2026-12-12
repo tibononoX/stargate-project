@@ -75,7 +75,11 @@
    edge and 2,130 at a corner, of 1,024 (Low's 256: too few near the ground anywhere); those left out were the finest, no ground within some 300 m.
    Now, where they have no room, it is drawn in detail to a share of its distances (quadtree.ts `shareFor`: 71 % at the second place, 63 % at a corner),
    told in the debug figures; beside a run with room for them all, no difference to be seen. Test terrainLoads.test.ts: the land's pieces chosen,
-   asked for and made beat by beat, with no card, till none waits.
+   asked for and made beat by beat, with no card, till none waits. Four more places told by other sessions the same day load too, Chulak's own gate (seed
+   1700000203) among them.
+   With it, the character sunk in the ground to his thighs: set down before his land was all there, by a page opened there or out of a fast flight (5
+   landings of 13), the ground rose under him (by 190 m at 37.23, 103.47) and left his body in it. He now waits for it there, and is stood on it anew each
+   time it moves under him while it comes (globe.ts `movedUnder`): 14 landings of 14 on his boots.
 
 ## Decided (the owner, 2026-12-10)
 

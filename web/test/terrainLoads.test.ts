@@ -3,11 +3,11 @@
 // the map's worker makes them (what is in the tiles is not looked at: blank ones).
 import { afterEach, describe, expect, it } from 'vitest';
 import { PRESETS } from '../src/tuner/camera/detail.ts';
-import { chartOfLatLon, follow, landReady, planet, recentre } from '../src/tuner/camera/globe.ts';
+import { chartOfLatLon, follow, landReady, movedUnder, planet, recentre } from '../src/tuner/camera/globe.ts';
 import { CHANNELS, TILE_SIDE, type TileKey } from '../src/tuner/camera/globeMap.ts';
 import type { Sky360 } from '../src/tuner/camera/glSky360.ts';
 import { Terrain } from '../src/tuner/camera/glTerrain.ts';
-import { heightAt } from '../src/tuner/camera/land.ts';
+import { groundAt, heightAt } from '../src/tuner/camera/land.ts';
 
 /** A graphics card that answers everything and draws nothing. */
 const card = () =>
@@ -32,17 +32,24 @@ function seen(yaw: number): number[] {
 const blank = new Float32Array(TILE_SIDE * TILE_SIDE * CHANNELS);
 let now = 0;
 type Look = { detail?: { K: number; finest: number; morph: number; memory: number }; fly?: number; yaw?: number };
-/** Play in 3D's land there, so high over it, beat by beat till it is settled: nothing made, waiting or asked for any more, its detail as far as it was. */
+/**
+ * Play in 3D's land there, so high over it, beat by beat till it is settled: nothing made, waiting or asked for any more, its detail as far as it was. Someone
+ * stands there meanwhile, stood on it anew each time it moves under them (CameraTrial.tsx).
+ */
 function settled(terrain: Terrain, at: readonly [number, number], { detail = PRESETS.High, fly = 40, yaw = 0 }: Look = {}) {
   const p = planet();
   recentre('gate');
   recentre(chartOfLatLon(...at));
   let queue: TileKey[] = [];
   let [asks, lost, calm, beats] = [0, 0, 0, 0];
+  let [stands, moves, off] = [groundAt(0, 0), 0, 0];
   p.lod.onWant = (keys) => ([queue, asks] = [[...keys], asks + 1]);
   // (More pieces and tiles a beat than the page makes, so that it takes fewer: some 60.)
   for (; calm < 30 && beats < 300; beats++) {
     const was = [asks, terrain.share];
+    const there = movedUnder(0, 0, stands);
+    if (there !== null) [stands, moves] = [there, moves + 1];
+    off = Math.max(off, Math.abs(groundAt(0, 0) - stands));
     now += 1000 / 60;
     follow(0, 0, fly, now, Terrain.reachFor(detail), true);
     // (So high over the land as it stands at that beat: it moves as its finer levels come, flat ones here.)
@@ -52,9 +59,12 @@ function settled(terrain: Terrain, at: readonly [number, number], { detail = PRE
     const { made, missing } = terrain.counts;
     calm = !made && !missing && !queue.length && asks === was[0] && terrain.share === was[1] ? calm + 1 : 0;
   }
-  return { settled: calm >= 30, waiting: terrain.counts.missing, 'tiles waiting': terrain.counts.tiles, 'tiles made for nothing': lost, 'the land under one': landReady(0, 0) };
+  told.moves = moves;
+  return { settled: calm >= 30, waiting: terrain.counts.missing, 'tiles waiting': terrain.counts.tiles, 'tiles made for nothing': lost, 'the land under one': landReady(0, 0), 'off the ground': off > 0.02 };
 }
-const WHOLE = { settled: true, waiting: 0, 'tiles waiting': 0, 'tiles made for nothing': 0, 'the land under one': true };
+const WHOLE = { settled: true, waiting: 0, 'tiles waiting': 0, 'tiles made for nothing': 0, 'the land under one': true, 'off the ground': false };
+/** How many times the ground moved under them at the last place. */
+const told = { moves: 0 };
 
 describe("the planet terrain's land", { timeout: 60_000 }, () => {
   afterEach(() => {
@@ -69,7 +79,11 @@ describe("the planet terrain's land", { timeout: 60_000 }, () => {
     for (const at of [[-42.533, 57.637], [39.392, -35.015], [35.264, 45]] as const) {
       expect(settled(terrain, at), String(at)).toEqual(WHOLE);
       expect(terrain.share, String(at)).toBeLessThan(0.9);
+      expect(told.moves, String(at)).toBeGreaterThan(0);
     }
+    // (Two more where it never came, told by other sessions: on foot, and from 3 km up.)
+    expect(settled(terrain, [42.82, 88.21], { fly: 2 })).toEqual(WHOLE);
+    expect(settled(terrain, [-33.283, 132.192], { fly: 3000 })).toEqual(WHOLE);
     // (In a face's middle all have room: in detail as far as it is set to again.)
     expect(settled(terrain, [0, 0])).toEqual(WHOLE);
     expect(terrain.share).toBe(1);
