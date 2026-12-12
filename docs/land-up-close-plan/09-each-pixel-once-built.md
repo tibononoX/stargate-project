@@ -22,7 +22,7 @@ not started (docs/BACKLOG.md).
   before till they are ready. One that fails drops its step, never the whole. Its buffers rounded up to 64 pixels and kept as the window shrinks.
 - On by default (the owner's choice, 2026-12-11): once a pixel in Medium, High and Ultra and by default, one sample a pixel in Low; the
   card's edges. Tests: test/landOnce.test.ts (when each way is drawn, the buffers' size, the normals packed within 8e-5 rad, every input of
-  the far shader filled in B, no skipping loop, the presets).
+  the far shader filled in B, no skipping loop, no colour taken where no land is, the presets).
 
 ## Measured (headless Edge, 1920 by 1080, the owner's RTX 4060 Ti; the card's timer, about 40 frames each)
 
@@ -46,6 +46,10 @@ land only a few pixels along ridge outlines; 1 km up 0.02. Zoomed on a ridge's s
   year and the way north came out 0). It is given them as the patch maker is (glSky360.ts `setLand`).
 - In a fresh browser with no shader cache, the programs took 83 s to be ready; with the new ones compiled aside, the first frame no longer
   waits for them in Edge and Chrome. How long it was before them was not measured.
+- Dark dashes a pixel high along the horizon, from 3 km up (seen the same day, put right 2026-12-12): there the land is seen so flat that its depth changes
+  a great deal from one pixel to the next, and A's empty depth (1) passed for being on its triangle's plane: where the land covers a corner of a pixel and not
+  its middle, `FS_COPY` took A's black. A pixel's own colour is now taken only where A holds land, as its neighbours' were already: 661 such pixels in 28 views
+  from 3 to 490 km up, none now, no other pixel changed, the same time within 0.02 ms (step 2 on Direct3D and on Vulkan, step 1 on Direct3D).
 
 ## The first load, then (the owner: "In floorps I get a black screen for a looong time")
 

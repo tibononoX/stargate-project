@@ -66,6 +66,20 @@ describe('the land coloured once a pixel', () => {
     expect(main.indexOf('dFdx(z_)')).toBeLessThan(main.indexOf('for ('));
     for (const glsl of [FS_COPY, FS_SMOOTH]) expect(glsl).not.toMatch(/\bcontinue\b|for \([^;]*;[^;]*&&/);
   });
+
+  it("takes no colour from where no land was drawn, however flat the land is seen: at the horizon the empty depth, 1, is on its triangle's plane too (dark dashes there, 2026-12-12)", () => {
+    // (The shader's own lines, run here: what it makes of its own pixel, then of one round it. 0: on its plane; 1e9: never taken.)
+    const lines = FS_COPY.slice(FS_COPY.indexOf('at_ = p_;') + 9, FS_COPY.indexOf('if (best_ > 0.0)')).replace(/\/\/.*/g, '').replace(/\bfloat (?=\w+ =)/g, 'let ');
+    const own = new Function('depth', 'z_', 'tol', `const abs = Math.abs, texelFetch = () => ({ r: depth }); let u_onceDepth, p_, best_; ${lines} return best_;`) as (depth: number, z: number, tol: number) => number;
+    const beside = new Function('d', 'z_', 'dz', `const abs = Math.abs, float = Number, o = { x: 0, y: 1 }, dz_ = { x: 0, y: dz }; return ${FS_COPY.match(/float e = ([^;]*);/)![1]};`) as (depth: number, z: number, dz: number) => number;
+    // (The land near the far end, its depth changing by so much from one pixel to the next.)
+    for (const change of [1e-4, 0.01, 0.1]) {
+      const z = 1 - change / 4;
+      expect([own(1, z, change / 2), beside(1, z, change / 4)], `empty, ${change}`).toEqual([1e9, 1e9]);
+      expect([own(z - change / 4, z, change / 2), own(z - change, z, change / 2)], `land, ${change}`).toEqual([0, 1e9]);
+      expect(beside(z - change, z, -change), `land beside it, ${change}`).toBeLessThan(1e-12);
+    }
+  });
 });
 
 describe("the land coloured once a pixel, Graphics' presets", () => {
