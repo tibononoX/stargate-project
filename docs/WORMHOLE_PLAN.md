@@ -36,11 +36,17 @@ one and a half times a second.
 
 ## 3. The trip, moment by moment (`web/src/lib/wormhole/trip.ts`, pure)
 
+- **It begins the moment one touches the surface, and nothing of it ever stands still** (the owner, the same evening: "When entering the gate, the effect should appear
+  immediately, right now we can see the screen freeze then the effect kicks in"). The very picture in which one touches it is half white already, the next few all
+  white (`voyage.ts` `whiten`), and one goes on moving into it meanwhile. Out of the white, half a second long, one's last view comes rushing up and breaking up already
+  (`ENTRY`); the tunnel is there two seconds in. What was wrong: that view came back as a still picture for 0.7 s, as the film has it but a game can't, the one walking stood
+  still till the tunnel's first picture, and the tube was worked out only then: 0.3 to 0.8 s the first time. It takes some 5 ms now (its easing is done on its waves,
+  `tunnel.ts` `wavesOf`), as the gate opens; the shader programs are asked for with the first world's. One's last view is taken one picture later, under the white: it holds Firefox up for 25 ms.
 - **How long isn't known when one steps in.** What is left of the way is always drawn as long as the world there should still take (`expect`), every bend of it there,
   opened or tightened; the end waits until that world says it is there (`ready`), then comes in 2.6 s. Never less than 7 s in the tunnel.
 - **Bands of light** pass the eye one at a time, 0.8 to 1.7 s apart, never more than 1.5 a second whatever the numbers (`FLASHES`): a band passing lights the whole
   view, and some players are sensitive to flashes (the guidelines' limit is three). Over a trip it was measured at 0.7 to 0.8 a second.
-- **Less motion** (who asks their system for it): no band, no streaks, no turn, no sway, a slower tunnel.
+- **Less motion** (who asks their system for it): no last view, no band, no streaks, no turn, no sway, a slower tunnel.
 - Every number is on the tool's sliders, with "Save as new defaults" (`web/src/defaults/wormhole.ts`).
 
 ## 4. How it is drawn (`glWormhole.ts`, `clouds.ts`; WebGL2)
@@ -55,11 +61,12 @@ screen.
 
 A world is worked out once, as its page opens: its size, its land, its sky. Another world is another page. So (`web/src/tuner/camera/voyage.ts`):
 
-- the page one first opened stays round everything. As a gate opens, it makes the tunnel ready: a canvas drawn by a worker of its own (`voyageRun.ts`,
+- the page one first opened stays round everything. With its own world it makes the tunnel ready: a canvas drawn by a worker of its own (`voyageRun.ts`,
   `voyageWorker.ts`; by the page where a worker can't draw). Nothing the page does holds it up;
-- one steps in: the tunnel covers the window, the last view in it. At its first white the world one leaves is taken down, its graphics memory given back,
+- one steps in: the page turns white at once, then the tunnel is over it, white too till it has one's last view. The world one leaves is then taken down, its graphics memory given back,
   and the world there opens in a frame of the page, under the tunnel. From then on each trip puts another frame in the place of the last;
-- that world says how far it is, then that it is drawn and its land made (7 s after it was first drawn at most); at two minutes one arrives all the same;
+- that world says how far it is, then that it is drawn and its land made (7 s after it was first drawn at most): it is waited for as long as it says so; a minute without a word from it, or a world that
+  can't be drawn, and one arrives all the same;
 - what one set in the menus, the view one had and the mouse are handed over; the address bar says which world one is on, so reloading opens that one.
 
 **In production** the server's pages could be in nobody's frame (`frame-ancestors 'none'`): `/tools/camera`, and only it, may now be in a frame of this very site
@@ -82,12 +89,13 @@ all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.
 | | Edge | Floorp (Firefox) |
 |---|---|---|
 | A world, first drawn, all its land there | 5 s, 9 s | 67 to 69 s, 72 to 82 s |
-| A whole trip | 11.5 to 12.1 s | 73 s |
+| From touching the surface to the first whitening picture, to all white | the same picture; 8 to 75 ms | the same picture; 40 to 66 ms |
+| A whole trip | 10.3 to 11.5 s | 74 s |
 | The tunnel's frames meanwhile | 16.7 ms, the worst 67 ms, once | 16.7 ms; once 1 s |
 
 Firefox keeps no compiled program from one page to the next, so each world compiles them all again. Five trips in a row in Edge: the page holds some 1.6 GB after each,
 the browser's graphics process 1.2 GB, neither growing; some 700 MB of the first is the world one set out from, whose page stays round the others. Made on the built site too, under its
-own headers: 11.8 s a trip.
+own headers: 11.8 s a trip (before its first seconds were made shorter).
 
 ## 8. Tests and tools
 

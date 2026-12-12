@@ -4,14 +4,19 @@ import { chart } from '../../lib/galaxy/atlas.ts';
 import { fromLetters, placeOf, wormholeWay, type System } from '../../lib/galaxy/system.ts';
 import { onBeat, setFrameLimit } from '../../lib/frameClock.ts';
 import { WormholeRenderer } from '../../lib/wormhole/glWormhole.ts';
-import { ENTRY, Trip, WORMHOLE, seedOf, type TripEnds } from '../../lib/wormhole/trip.ts';
+import { Trip, WORMHOLE, seedOf, type TripEnds } from '../../lib/wormhole/trip.ts';
 
 export type Size = { width: number; height: number; dpr: number };
+export type Aim = { from: string; to: string; expected: number; calm: boolean };
 export type ToVoyage =
   /** Where it draws: its programs compile from then on. */
   | { kind: 'canvas'; canvas: OffscreenCanvas | HTMLCanvasElement }
-  /** Stepping in: from a gate's address to another's, one's last view; how long the world there should take, s; the player's frame rate; less motion. */
-  | { kind: 'go'; from: string; to: string; picture: ImageBitmap | null; expected: number; size: Size; fps: number | null; calm: boolean }
+  /** A gate opens from an address to another: the trip worked out, before one steps in. How long the world there should take, s; less motion. */
+  | ({ kind: 'aim' } & Aim)
+  /** Stepping in: all white from that moment; the player's frame rate. */
+  | ({ kind: 'go'; size: Size; fps: number | null } & Aim)
+  /** One's last view, as soon as it is taken (none: null): it goes from there. */
+  | { kind: 'picture'; picture: ImageBitmap | null }
   | { kind: 'size'; size: Size }
   /** The world there should still take that long, s; is there. */
   | { kind: 'expect'; seconds: number }
@@ -19,16 +24,21 @@ export type ToVoyage =
 export type FromVoyage =
   /** It can draw, or never will. */
   | { kind: 'can'; draws: boolean }
-  /** All of the view is hidden now; the tunnel's end is all white; the world there shows through it, more and more; nothing of it is left. */
+  /** All of the view is hidden, by white; the tunnel's end is all white; the world there shows through it, more and more; nothing of it is left. */
   | { kind: 'hidden' | 'white' | 'out' | 'over'; frames?: number[] };
 
 /** Never more than that between two steps of the trip, s. */
 const STEP = 1 / 60;
+/** One's last view is waited for, all white, so long at most, ms. */
+const WAITS = 400;
 
 export class VoyageRun {
   private renderer: WormholeRenderer | null = null;
   private system: System | null = null;
   private trip: Trip | null = null;
+  private aimed: { at: string; trip: Trip } | null = null;
+  /** One's last view is there, or none will come. */
+  private pictured = false;
   private size: Size = { width: 2, height: 2, dpr: 1 };
   private stop: (() => void) | null = null;
   private told: TripEnds | 'entering' | 'hidden' = 'entering';
@@ -46,20 +56,29 @@ export class VoyageRun {
         }
         this.system = chart().system;
         return this.waits();
+      case 'aim':
+        this.aimed = this.aimAt(m);
+        return;
       case 'go': {
         if (!this.renderer) return;
         setFrameLimit(m.fps);
         this.size = m.size;
-        this.renderer.setPicture(m.picture);
-        m.picture?.close();
-        const system = (this.system ??= chart().system);
-        const { way } = wormholeWay(system, placeOf(system, fromLetters(m.from)), fromLetters(m.to));
-        this.trip = new Trip(way, seedOf(m.from, m.to), m.expected, WORMHOLE, m.calm);
+        // (White before anything else: then what wasn't ready.)
+        this.renderer.white(m.size.width, m.size.height);
+        this.renderer.setPicture(null);
+        this.pictured = false;
         this.told = 'entering';
         this.frames = [];
+        this.trip = this.aimAt(m).trip;
+        this.aimed = null;
         this.run();
         return;
       }
+      case 'picture':
+        if (this.trip) this.renderer?.setPicture(m.picture);
+        m.picture?.close();
+        this.pictured = true;
+        return;
       case 'size':
         this.size = m.size;
         return;
@@ -68,6 +87,15 @@ export class VoyageRun {
       case 'ready':
         return this.trip?.ready();
     }
+  }
+
+  /** The trip between two gates, the one worked out already if it is that one. */
+  private aimAt({ from, to, expected, calm }: Aim): { at: string; trip: Trip } {
+    const at = `${from}>${to}>${calm}`;
+    if (this.aimed?.at === at) return this.aimed;
+    const system = (this.system ??= chart().system);
+    const { way } = wormholeWay(system, placeOf(system, fromLetters(from)), fromLetters(to));
+    return { at, trip: new Trip(way, seedOf(from, to), expected, WORMHOLE, calm) };
   }
 
   /** Its programs on their way: said once they are there. */
@@ -80,16 +108,22 @@ export class VoyageRun {
   private run(): void {
     this.stop?.();
     let last = 0;
+    let first = 0;
     this.stop = onBeat((now) => {
       const { trip, renderer } = this;
-      // (Asked for before its programs are there: it starts once they are, one's last view still on the page.)
-      if (!trip || !renderer?.ready) return;
+      if (!trip || !renderer) return;
+      first ||= now;
+      if (!last && (!renderer.ready || (!this.pictured && now - first < WAITS))) {
+        renderer.white(this.size.width, this.size.height);
+        if (this.told === 'entering') this.tell('hidden');
+        return;
+      }
       const dt = last ? Math.min(0.25, (now - last) / 1000) : 0;
       if (last) this.frames.push(Math.round((now - last) * 10) / 10);
       last = now;
       for (let left = dt; left > 1e-6; left -= STEP) trip.step(Math.min(STEP, left));
       renderer.draw(trip.view(Math.min(0.05, dt)), WORMHOLE, this.size.width, this.size.height, this.size.dpr);
-      if (this.told === 'entering' && trip.time >= ENTRY.white) this.tell('hidden');
+      if (this.told === 'entering') this.tell('hidden');
       else if (this.told === 'hidden' && trip.state !== 'going') this.tell('white');
       else if (this.told === 'white' && trip.state === 'out') this.tell('out');
       else if (this.told === 'out' && trip.over) {

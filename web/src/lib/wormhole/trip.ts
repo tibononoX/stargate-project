@@ -1,5 +1,5 @@
 // A trip through the wormhole, moment by moment (the owner's request, 2026-12-12, after a clip of "The Ark of Truth"; docs/WORMHOLE_PLAN.md): the flash as one
-// steps in, one's last view bleached, then drawn out into streaks; the eye turning into the tunnel; the tunnel, along the tube of the way dialled
+// steps in, one's last view bleached, breaking up into streaks; the eye turning into the tunnel; the tunnel, along the tube of the way dialled
 // (tunnel.ts), bands of light running through its wall both ways; the light at its end, all white, then the world one comes out on.
 // It hides that world's loading: how long that takes isn't known when one steps in. What is left of the way is always drawn as long as it should still take
 // (`expect`), every bend of it there, opened or tightened; nobody arrives before that world is there (`ready`), nor later than it takes to see the end come.
@@ -44,8 +44,16 @@ export const WORMHOLE_DEFAULTS = {
 export type WormholeParams = typeof WORMHOLE_DEFAULTS;
 export const WORMHOLE: WormholeParams = saved(WORMHOLE_DEFAULTS, kept);
 
-/** Stepping in, s from then: all white, till when; one's last view back, bleached; it is all streaks; gone; the eye turns into the tunnel, from, to. */
-export const ENTRY = { white: 0.14, held: 0.34, back: 0.95, drawn: 2.25, gone: 3.25, turnsFrom: 2.45, turnsTo: 3.7 } as const;
+/**
+ * Stepping in, s from its first picture, all white (the page itself turned white the moment one touched the surface: tuner/camera/voyage.ts): white till when; wholly out of
+ * it; one's last view all streaks, gone; the eye turns into the tunnel, from, to. **Nothing of it ever stands still** (the owner, 2026-12-12: "the effect should appear
+ * immediately, right now we can see the screen freeze then the effect kicks in"): as the white goes, that view is rushing up and half broken up already.
+ */
+export const ENTRY = { held: 0.05, back: 0.5, drawn: 0.95, gone: 1.75, turnsFrom: 0.8, turnsTo: 2.05 } as const;
+/** When one's last view began to break up, s: before anything of it is seen. */
+const BREAKS = -0.35;
+/** How fast it comes up at one, times bigger a second (to that power). */
+const RUSHES = 0.9;
 /** Where the eye looks at first, off the tunnel's own way, radians: at its wall going by. */
 const ASIDE = 1.36;
 /** Once the world is there: how long the end takes to come, s; the light at the end grows from so far, all white so near, radii; white for so long at least, s; then out of it, s. */
@@ -115,9 +123,10 @@ export type TripView = {
   drawn: number;
   /** The bands of light now: how far ahead, how long, how bright (3 numbers each, BANDS of them). */
   bands: Float32Array;
-  /** One's last view, bleached: how much of it is left, how far it has broken up into streaks. */
+  /** One's last view, bleached: how much of it is left, how far it has broken up into streaks, how many times bigger it has come. */
   picture: number;
   smear: number;
+  closer: number;
   /** How far the eye has turned from it towards the tunnel, radians. */
   turned: number;
   /** The light's own streaks, running into the tunnel. */
@@ -276,7 +285,7 @@ export class Trip {
       .sort((a, b) => Math.abs(a.far) - Math.abs(b.far))
       .slice(0, BANDS)
       .forEach((b, k) => this.lit.set([b.far, b.long, b.bright * (1 - 0.85 * smooth(11, 26, b.far)) * (1 - smooth(45, 75, b.far))], 3 * k));
-    const { white, held, back, drawn, gone, turnsTo } = ENTRY;
+    const { held, back, drawn, gone, turnsTo } = ENTRY;
     const out = this.whiteAt === null ? 0 : smooth(ARRIVAL.held, ARRIVAL.held + ARRIVAL.out, time - this.whiteAt);
     return {
       rings: this.rings,
@@ -293,11 +302,13 @@ export class Trip {
       // (A long exposure while the eye looks at its wall.)
       drawn: p.speed * Math.max(p.exposure, 1.15 * frame) + (this.calm ? 0 : 1.5 * (1 - smooth(ENTRY.turnsFrom, turnsTo, time))),
       bands: this.lit,
-      picture: 1 - smooth(drawn, gone, time),
-      smear: this.calm ? 0 : smooth(back - 0.35, drawn, time),
+      // (For who asks for less motion, none of it: the white goes straight to the tunnel.)
+      picture: this.calm ? 0 : 1 - smooth(drawn, gone, time),
+      smear: this.calm ? 0 : smooth(BREAKS, drawn, time),
+      closer: Math.exp(RUSHES * Math.min(time, gone)),
       turned: this.calm ? 0 : ASIDE - aside,
       streaks: this.calm ? 0 : smooth(back, drawn, time) * (1 - smooth(turnsTo - 0.4, turnsTo + 0.7, time)),
-      white: this.whiteAt !== null ? 1 : Math.max(smooth(0, white, time) * (1 - smooth(held, back, time)), this.readyAt === null ? 0 : 1 - smooth(ARRIVAL.at, ARRIVAL.at + 2.2, this.left)),
+      white: this.whiteAt !== null ? 1 : Math.max(1 - smooth(held, back, time), this.readyAt === null ? 0 : 1 - smooth(ARRIVAL.at, ARRIVAL.at + 2.2, this.left)),
       there: 1 - out,
     };
   }

@@ -294,14 +294,18 @@ uniform sampler2D u_was;
 uniform float u_has;
 uniform float u_picture;
 uniform float u_smear;
+uniform float u_closer;
 uniform float u_slid;
 uniform float u_white;
 uniform float u_time;
 in vec2 v_uv;
 out vec4 o;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-// (Its rows from the top, as a picture's are.)
-vec3 wasAt(vec2 at, float lod) { return mix(vec3(0.16, 0.36, 0.52), textureLod(u_was, vec2(at.x, 1.0 - at.y), lod).rgb, u_has); }
+// (Its rows from the top, as a picture's are; coming up at one.)
+vec3 wasAt(vec2 at, float lod) {
+  vec2 p = 0.5 + (at - 0.5) / u_closer;
+  return mix(vec3(0.16, 0.36, 0.52), textureLod(u_was, vec2(p.x, 1.0 - p.y), lod).rgb, u_has);
+}
 // Dashes of light, in so many lines over the view: how long (of its width), how fast they run; how bright it is here, and where this one comes from.
 vec2 dashIn(float x, float row, float lines, float long_, float fast) {
   float own = hash(vec2(row, lines));
@@ -437,6 +441,15 @@ export class WormholeRenderer {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     return { vao, count: index.length };
+  }
+
+  /** All white, whatever is ready of it: what the page shows till one's last view is there. */
+  white(width: number, height: number): void {
+    const { gl } = this;
+    if (gl.canvas.width !== width || gl.canvas.height !== height) Object.assign(gl.canvas, { width, height });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
   /** One's last view, to be broken up into streaks (none: a plain blue). */
@@ -579,6 +592,7 @@ export class WormholeRenderer {
       gl.uniform1f(picture.u.u_has!, this.was ? 1 : 0);
       gl.uniform1f(picture.u.u_picture!, view.picture);
       gl.uniform1f(picture.u.u_smear!, view.smear);
+      gl.uniform1f(picture.u.u_closer!, view.closer);
       gl.uniform1f(picture.u.u_slid!, view.turned / (2 * Math.atan(wide[0])));
       gl.uniform1f(picture.u.u_white!, view.white);
       gl.uniform1f(picture.u.u_time!, view.time);

@@ -90,6 +90,8 @@ type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: n
 const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
 /** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate: where one begins, m before its middle; how long one walks out by oneself, s; the world is shown so long after it was first drawn at most, s, be all its land made or not. */
 const COMES = { eyes: 0.35, at: 0.3, walks: 2.2, waits: 7 } as const;
+/** One's last view is given to the tunnel at most so many pixels across. */
+const SEEN = 1600;
 /** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
 const pastDisc = (side: number) => (x: number, z: number) => (Math.abs(x) < 2.6 && z * Math.sign(side) < 0.12 ? 99 : heightAt(x, z));
 /** Nobody goes into the event horizon before it is calm. */
@@ -424,10 +426,18 @@ export function CameraTrial() {
   // (?dial: it dials by itself.)
   const dialling = useDialling(asked.has('dial'), ARRIVAL);
   const { gate, dialler } = dialling;
-  // (The tunnel one travels through made ready as the gate opens: some seconds before anyone may step in.)
+  // (The tunnel one travels through made ready as the first world is, its bar filling; the trip itself worked out as the gate opens: nothing is left to do as one steps in.)
   useEffect(() => {
-    if (gate?.phase === 'opening' && gate.direction === 'outbound') voyages().prepare();
-  }, [gate?.phase, gate?.direction]);
+    if (!asked.has('bare')) voyages().prepare();
+  }, []);
+  // (A world that can't be drawn says why: the tunnel doesn't wait for it.)
+  useEffect(() => {
+    if (error) ARRIVAL?.ready();
+  }, [error]);
+  const toAddress = gate?.phase === 'opening' && gate.direction === 'outbound' ? (dialling.to?.address ?? null) : null;
+  useEffect(() => {
+    if (toAddress) voyages().aim(gateOfSeed(SEED).address, toAddress);
+  }, [toAddress]);
   useEffect(() => {
     audio.setGatePlace(soundWorld(ENV, SEED, false));
     return () => audio.setGatePlace(null);
@@ -550,6 +560,10 @@ export function CameraTrial() {
     let passes: { for: number; out: boolean; lost: boolean; leaves?: boolean } | null = null;
     /** The world he leaves for, till the next picture is drawn: his last view here. */
     let leavesFor: { to: NonNullable<typeof dialling.to>; aside: number } | null = null;
+    /** And then that last view is taken. */
+    let takes = false;
+    /** How he was going as he stepped in: he goes on so, into the surface, while the view turns white. */
+    let goesIn: Input = STILL;
     /** Coming out of the gate: let out, and since when, s; whether the tunnel knows this world is there; how long it has been drawn, when it was last told, s. */
     const comes = { out: !ARRIVAL, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
     ARRIVAL?.onOut(() => {
@@ -694,7 +708,7 @@ export function CameraTrial() {
       height.locked = held;
       controls.useKey = useKey;
       height.bookKey = bookKey;
-      let way: Input = passes || held ? STILL : controls.read(!free);
+      let way: Input = passes?.leaves ? goesIn : passes || held ? STILL : controls.read(!free);
       // (Out of the gate on his own feet, unless one takes him elsewhere.)
       if (ARRIVAL && comes.out && comes.for < COMES.walks) {
         comes.for += dt;
@@ -805,7 +819,7 @@ export function CameraTrial() {
         // (A wormhole goes one way: into one that came from elsewhere, nobody is put back together. To another world: the tunnel, voyage.ts.)
         const lost = g.gate?.direction === 'inbound';
         const leaves = !lost && !!g.to && g.to.seed !== SEED;
-        if (leaves) leavesFor = { to: g.to!, aside: Math.max(-1.4, Math.min(1.4, m.x - shift.x)) };
+        if (leaves) [leavesFor, goesIn] = [{ to: g.to!, aside: Math.max(-1.4, Math.min(1.4, m.x - shift.x)) }, way];
         else g.dialler?.say('travelWormhole');
         if (lost) say('A wormhole only goes one way. Nobody comes back from the wrong end of it.', now + 5000);
         passes = { for: 0, out: false, lost, leaves };
@@ -943,15 +957,20 @@ export function CameraTrial() {
         now,
         colors: COLORS,
       });
-      // (His last view here, as it was just drawn, goes into the tunnel; this page's world is gone a moment later.)
+      // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
+      // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
+      if (takes) {
+        takes = false;
+        const c = canvas.current!;
+        const trips = voyages();
+        const small = Math.min(1, SEEN / Math.max(1, c.width));
+        createImageBitmap(c, small < 1 ? { resizeWidth: Math.round(c.width * small), resizeHeight: Math.round(c.height * small) } : {}).then((p) => trips.picture(p), () => trips.picture(null));
+      }
       if (leavesFor) {
         const { to, aside } = leavesFor;
-        leavesFor = null;
-        const go = (picture: ImageBitmap | null) => {
-          const { settings } = useStore.getState();
-          voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, picture, aside, handed: { ...latest.current.kept, view: ask.view }, volume: heardVolume(settings), fps: settings.fpsLimit });
-        };
-        createImageBitmap(canvas.current!).then(go, () => go(null));
+        [leavesFor, takes] = [null, true];
+        const { settings } = useStore.getState();
+        voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, aside, handed: { ...latest.current.kept, view: ask.view }, volume: heardVolume(settings), fps: settings.fpsLimit });
       }
       // (At the end of a trip: how long this world should still take, then that it is there.)
       if (ARRIVAL && !comes.told && now - comes.saidAt > 250) {

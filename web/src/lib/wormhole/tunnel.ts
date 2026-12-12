@@ -39,26 +39,45 @@ function even(points: Float64Array, n: number): { line: Float64Array; long: numb
   return { line, long };
 }
 
-/** The line eased over so many of its places each way, its two ends where they are. */
-function eased(line: Float64Array, wide: number): Float64Array {
-  const n = line.length / 3 - 1;
-  const reach = Math.ceil(3 * wide);
-  const bell = Array.from({ length: reach + 1 }, (_, k) => Math.exp(-0.5 * (k / wide) ** 2));
-  const all = bell.reduce((sum, b, k) => sum + (k ? 2 * b : b), 0);
-  // (What is eased is how far it is from the straight way between its ends, which goes on past each of them turned over: nothing moves there.)
-  const off = (i: number, j: number): number => {
-    const over = ((i % (2 * n)) + 2 * n) % (2 * n);
-    const k = over > n ? 2 * n - over : over;
-    const d = line[3 * k + j]! - (line[j]! + (line[3 * n + j]! - line[j]!) * (k / n));
-    return over > n ? -d : d;
-  };
-  const out = new Float64Array(line.length);
-  for (let i = 0; i <= n; i++)
-    for (let j = 0; j < 3; j++) {
-      let sum = bell[0]! * off(i, j);
-      for (let k = 1; k <= reach; k++) sum += bell[k]! * (off(i - k, j) + off(i + k, j));
-      out[3 * i + j] = line[j]! + (line[3 * n + j]! - line[j]!) * (i / n) + sum / all;
+/** Half a turn's sines, `PLACES` of them, and the other half's: a wave's at each place. */
+const SINES = Float64Array.from({ length: 2 * PLACES }, (_, i) => Math.sin((Math.PI * i) / PLACES));
+/**
+ * What an even line is off from the straight way between its two ends, as waves that are nothing at either (its sine transform): one wave over its whole
+ * length, then two, and so on; 3 numbers each.
+ */
+function wavesOf(line: Float64Array): Float64Array {
+  const n = PLACES;
+  const off = new Float64Array(3 * n);
+  for (let i = 1; i < n; i++) for (let j = 0; j < 3; j++) off[3 * i + j] = line[3 * i + j]! - (line[j]! + (line[3 * n + j]! - line[j]!) * (i / n));
+  const out = new Float64Array(3 * n);
+  for (let k = 1; k < n; k++) {
+    let [x, y, z] = [0, 0, 0];
+    for (let i = 1; i < n; i++) {
+      const s = SINES[(i * k) % (2 * n)]!;
+      x += s * off[3 * i]!;
+      y += s * off[3 * i + 1]!;
+      z += s * off[3 * i + 2]!;
     }
+    out.set([(2 * x) / n, (2 * y) / n, (2 * z) / n], 3 * k);
+  }
+  return out;
+}
+/** The line eased over so many of its places each way, its two ends where they are: its long waves stay, the shorter ones go (as a bell's easing has them). */
+function eased(line: Float64Array, waves: Float64Array, wide: number): Float64Array {
+  const n = PLACES;
+  const out = new Float64Array(line.length);
+  for (let i = 0; i <= n; i++) for (let j = 0; j < 3; j++) out[3 * i + j] = line[j]! + (line[3 * n + j]! - line[j]!) * (i / n);
+  for (let k = 1; k < n; k++) {
+    const stays = Math.exp(-0.5 * ((Math.PI * k * wide) / n) ** 2);
+    if (stays < 1e-5) break;
+    const [x, y, z] = [stays * waves[3 * k]!, stays * waves[3 * k + 1]!, stays * waves[3 * k + 2]!];
+    for (let i = 1; i < n; i++) {
+      const s = SINES[(i * k) % (2 * n)]!;
+      out[3 * i] = out[3 * i]! + s * x;
+      out[3 * i + 1] = out[3 * i + 1]! + s * y;
+      out[3 * i + 2] = out[3 * i + 2]! + s * z;
+    }
+  }
   return out;
 }
 
@@ -90,7 +109,8 @@ export function tunnelOf(way: readonly Vec3[], tightest: number): Tunnel {
   way.forEach((p, i) => points.set([p[0], p[1], p[2] * HEIGHTS], 3 * i));
   const { line } = even(points, PLACES);
   const bears = (l: Float64Array) => bends(l).sharpest <= 1 / tightest;
-  const asTube = (wide: number) => even(eased(line, wide), PLACES).line;
+  const waves = wavesOf(line);
+  const asTube = (wide: number) => even(eased(line, waves, wide), PLACES).line;
   let tube = asTube(CORNERS);
   if (!bears(tube)) {
     let [lo, hi] = [CORNERS, 2 * CORNERS];

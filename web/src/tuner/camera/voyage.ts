@@ -6,6 +6,7 @@
 import type { GlyphId } from '@stargate/shared';
 import { audio } from '../../lib/audio.ts';
 import { cueSound } from '../../lib/sounds.ts';
+import { onBeat } from '../../lib/frameClock.ts';
 import type { FromVoyage, Size, ToVoyage } from './voyageRun.ts';
 import { VoyageRun } from './voyageRun.ts';
 
@@ -16,8 +17,6 @@ export type Departure = {
   from: { address: string; poo: GlyphId };
   to: string;
   seed: number;
-  /** One's last view. */
-  picture: ImageBitmap | null;
   /** How far aside of the gate's middle one went in, m, to one's right: one comes out as far (the owner's rule, 2026-12-07). */
   aside: number;
   handed: Handed;
@@ -36,10 +35,12 @@ export type Arrival = Pick<Departure, 'from' | 'aside' | 'handed'> & {
 
 /** How long a world is expected to take before it says, s: one whose programs the browser has (worldBlock.ts: any, once it has had one). */
 const EXPECTED = 8;
-/** However slow a world is, one arrives after so long, ms: at whatever it shows (why it can't be drawn, said there). */
-const PATIENCE = 120_000;
+/** However slow a world is, it is waited for while it says how far it is (several times a second): with no word of it for so long, ms, one arrives at whatever it shows. */
+const PATIENCE = 60_000;
 /** As many real pixels as the tunnel is drawn with at most. */
 const PIXELS = 2560 * 1440;
+/** The page turns white as one touches the surface: so much at once, all of it so long after, ms. */
+const WHITE = { at: 0.45, all: 60 } as const;
 
 /** What of an address is about a place on a world: not for the next one. */
 const PLACES = ['at', 'x', 'z', 'turn', 'fly', 'tilt', 'moon', 'hour', 'day', 'dial', 'view', 'fov', 'shot'];
@@ -62,16 +63,22 @@ class Voyages {
   leave: (() => void) | null = null;
   arrival: Arrival | null = null;
   private canvas: HTMLCanvasElement | null = null;
+  private white: HTMLElement | null = null;
   private post: ((m: ToVoyage, transfer?: Transferable[]) => void) | null = null;
   /** Whether it can draw: not known yet, or never will. */
   private draws: boolean | null = null;
   private frame: HTMLIFrameElement | null = null;
   private heard: ((m: FromVoyage) => void) | null = null;
+  private leaves: (() => void) | null = null;
   private going = false;
 
-  /** The tunnel made ready, its programs compiled, before one steps in: as a gate opens. */
+  /** The tunnel made ready, its programs compiled, long before one steps in: as the first world is. */
   prepare(): void {
     if (this.canvas) return;
+    this.white = document.createElement('div');
+    this.white.className = 'voyage-white';
+    this.white.hidden = true;
+    document.body.append(this.white);
     const canvas = document.createElement('canvas');
     canvas.className = 'voyage';
     canvas.hidden = true;
@@ -102,7 +109,32 @@ class Voyages {
     return tunnelSize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
   }
 
-  /** Through a gate to another world. */
+  /** Where the gate that opens leads, from this one: its trip worked out meanwhile. */
+  aim(from: string, to: string): void {
+    this.prepare();
+    if (!this.going) this.post!({ kind: 'aim', ...this.aimed(from, to) });
+  }
+  private aimed(from: string, to: string) {
+    return { from, to, expected: EXPECTED, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  }
+
+  /**
+   * The page turned white from this very moment, over the world one is still moving in, till the tunnel is over it, white too at first: whatever that one
+   * waits for is never seen.
+   */
+  private whiten(): void {
+    const { style } = this.white!;
+    this.white!.hidden = false;
+    style.opacity = String(WHITE.at);
+    const since = performance.now();
+    const stop = onBeat(() => {
+      const t = Math.min(1, (performance.now() - since) / WHITE.all);
+      style.opacity = String(WHITE.at + (1 - WHITE.at) * t);
+      if (t === 1) stop();
+    }, 'voyage');
+  }
+
+  /** Through a gate to another world, at the very moment one touches its surface; `picture` next: one's last view, as soon as it is taken. */
   depart(d: Departure): void {
     if (this.going) return;
     this.prepare();
@@ -110,12 +142,18 @@ class Voyages {
     // (No tunnel where it can't be drawn: that world's page, as it loads.)
     if (this.draws === false) return location.assign(url);
     this.going = true;
+    this.whiten();
     const canvas = this.canvas!;
     canvas.hidden = false;
     audio.setVolume(d.volume);
     audio.play(cueSound('travelWormhole'));
     const post = this.post!;
-    const patience = setTimeout(() => post({ kind: 'ready' }), PATIENCE);
+    let patience: ReturnType<typeof setTimeout> | undefined;
+    const waits = () => {
+      clearTimeout(patience);
+      patience = setTimeout(() => post({ kind: 'ready' }), PATIENCE);
+    };
+    waits();
     let out = false;
     const outs: (() => void)[] = [];
     const arrival: Arrival = {
@@ -123,15 +161,28 @@ class Voyages {
       from: { address: d.from.address, poo: d.from.poo },
       aside: d.aside,
       handed: JSON.parse(JSON.stringify(d.handed)) as Handed,
-      expect: (seconds) => post({ kind: 'expect', seconds }),
-      ready: () => post({ kind: 'ready' }),
+      expect: (seconds) => {
+        waits();
+        post({ kind: 'expect', seconds });
+      },
+      ready: () => {
+        clearTimeout(patience);
+        post({ kind: 'ready' });
+      },
       onOut: (f) => void (out ? f() : outs.push(f)),
     };
+    // (The world one leaves goes once the tunnel hides it and one's last view of it is taken.)
+    let left = 2;
+    this.leaves = () => {
+      if (--left > 0) return;
+      this.leaves = null;
+      this.world(url);
+      this.arrival = arrival;
+    };
     this.heard = (m) => {
-      if (m.kind === 'hidden') {
-        this.world(url);
-        this.arrival = arrival;
-      } else if (m.kind === 'out') {
+      if (m.kind === 'hidden') this.leaves?.();
+      else if (m.kind === 'white') this.white!.hidden = true;
+      else if (m.kind === 'out') {
         // (A page opened again opens the world one is on.)
         history.replaceState(null, '', url);
         this.frame?.contentWindow?.focus();
@@ -144,8 +195,14 @@ class Voyages {
         this.going = false;
       }
     };
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    post({ kind: 'go', from: d.from.address, to: d.to, picture: d.picture, expected: EXPECTED, size: this.size, fps: d.fps, calm }, d.picture ? [d.picture] : []);
+    post({ kind: 'go', ...this.aimed(d.from.address, d.to), size: this.size, fps: d.fps });
+  }
+
+  /** One's last view of the world one leaves (none could be taken: null). */
+  picture(picture: ImageBitmap | null): void {
+    if (!this.leaves) return picture?.close();
+    this.post!({ kind: 'picture', picture }, picture ? [picture] : []);
+    this.leaves();
   }
 
   /** The world one leaves taken down, the one there opened in its place. */

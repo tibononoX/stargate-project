@@ -6,6 +6,9 @@ import { tunnelSize, worldUrl, type Departure } from '../src/tuner/camera/voyage
 
 vi.mock('../src/lib/audio.ts', () => ({ audio: { setVolume: vi.fn(), play: vi.fn() } }));
 vi.mock('../src/tuner/camera/voyageRun.ts', () => ({ VoyageRun: class {} }));
+/** The page's beats, run by hand. */
+const beats = vi.hoisted(() => new Set<() => void>());
+vi.mock('../src/lib/frameClock.ts', () => ({ onBeat: (f: () => void) => (beats.add(f), () => void beats.delete(f)) }));
 
 describe("a world's address", () => {
   it('keeps how the page was opened, not where one was on the world before', () => {
@@ -29,7 +32,7 @@ describe("the tunnel's size", () => {
 
 /** What a trip does to the page: elements put in it and taken out of it, its worker's messages. */
 function page({ worker = true } = {}) {
-  type El = { tag: string; className: string; hidden: boolean; src: string; removed: boolean; listeners: Record<string, () => void>; focused: number };
+  type El = { tag: string; className: string; hidden: boolean; src: string; removed: boolean; listeners: Record<string, () => void>; focused: number; style: Record<string, string> };
   const made: El[] = [];
   const workers: { sent: ToVoyage[]; say: (m: FromVoyage) => void }[] = [];
   const address = { href: 'http://localhost:5196/camera.html?seed=3000&z=14', assign: vi.fn() };
@@ -37,7 +40,7 @@ function page({ worker = true } = {}) {
   vi.stubGlobal('document', {
     body: { append: () => undefined },
     createElement: (tag: string) => {
-      const el: El & Record<string, unknown> = { tag, className: '', hidden: false, src: '', removed: false, listeners: {}, focused: 0 };
+      const el: El & Record<string, unknown> = { tag, className: '', hidden: false, src: '', removed: false, listeners: {}, focused: 0, style: {} };
       el.setAttribute = () => undefined;
       el.remove = () => void (el.removed = true);
       el.addEventListener = (k: string, f: () => void) => void (el.listeners[k] = f);
@@ -61,13 +64,14 @@ function page({ worker = true } = {}) {
   const window = { innerWidth: 1600, innerHeight: 900, devicePixelRatio: 1, addEventListener: () => undefined } as Record<string, unknown>;
   window.parent = window;
   vi.stubGlobal('window', window);
-  return { made, workers, address, replaced, window, frames: () => made.filter((e) => e.tag === 'iframe' && !e.removed), canvas: () => made.find((e) => e.tag === 'canvas')! };
+  return { made, workers, address, replaced, window, frames: () => made.filter((e) => e.tag === 'iframe' && !e.removed), canvas: () => made.find((e) => e.tag === 'canvas')!, white: () => made.find((e) => e.className === 'voyage-white')! };
 }
-const departure = (seed: number): Departure => ({ from: { address: 'IBWOkT', poo: 7 }, to: 'aGOfLd', seed, picture: null, aside: 0.8, handed: { wide: 35, gone: undefined }, volume: 0.5, fps: 60 });
+const departure = (seed: number): Departure => ({ from: { address: 'IBWOkT', poo: 7 }, to: 'aGOfLd', seed, aside: 0.8, handed: { wide: 35, gone: undefined }, volume: 0.5, fps: 60 });
 
 describe('a trip', () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => {
+    beats.clear();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.resetModules();
@@ -84,7 +88,18 @@ describe('a trip', () => {
     const { sent, say } = p.workers[0]!;
     expect(p.canvas().hidden).toBe(true);
     say({ kind: 'can', draws: true });
+    // (Worked out before one steps in, as the gate opens.)
+    host.aim('IBWOkT', 'aGOfLd');
+    expect(sent.at(-1)).toMatchObject({ kind: 'aim', from: 'IBWOkT', to: 'aGOfLd', calm: false });
+    expect(p.white().hidden).toBe(true);
     host.depart(departure(1700000107));
+    // (White at once, all of it within a few pictures: one is still moving in the world under it.)
+    expect(p.white().hidden).toBe(false);
+    expect(Number(p.white().style.opacity)).toBeGreaterThan(0.3);
+    vi.advanceTimersByTime(100);
+    for (const beat of [...beats]) beat();
+    expect(p.white().style.opacity).toBe('1');
+    expect(beats.size).toBe(0);
     // (Over the page at once; asked for twice, one trip.)
     host.depart(departure(5));
     expect(p.canvas().hidden).toBe(false);
@@ -92,9 +107,17 @@ describe('a trip', () => {
     expect(left).not.toHaveBeenCalled();
     expect([p.frames().length, host.arrival]).toEqual([0, null]);
 
+    // (Hidden, but one's last view of it is still being taken: that world stays till then.)
     say({ kind: 'hidden' });
+    expect(left).not.toHaveBeenCalled();
+    const seen = { close: vi.fn() } as unknown as ImageBitmap;
+    host.picture(seen);
+    expect(sent.at(-1)).toEqual({ kind: 'picture', picture: seen });
     expect(left).toHaveBeenCalledTimes(1);
     expect(p.frames().map((f) => f.src)).toEqual(['http://localhost:5196/camera.html?seed=1700000107']);
+    // (One that comes when none is waited for is let go.)
+    host.picture(seen);
+    expect((seen as unknown as { close: () => void }).close).toHaveBeenCalledTimes(1);
     // The world there, as its page opens: where one comes from, how far aside, what one keeps. It says how far it is.
     const arrival = host.arrival!;
     expect(arrival).toMatchObject({ from: { address: 'IBWOkT', poo: 7 }, aside: 0.8, handed: { wide: 35 } });
@@ -103,7 +126,10 @@ describe('a trip', () => {
     arrival.expect(4);
     arrival.ready();
     expect(sent.slice(-2)).toEqual([{ kind: 'expect', seconds: 4 }, { kind: 'ready' }]);
+    expect(p.white().hidden).toBe(false);
     say({ kind: 'white' });
+    // (The page's own white gone while the tunnel's is over it, or it would hide the world there.)
+    expect(p.white().hidden).toBe(true);
     expect([out.mock.calls.length, p.replaced.length]).toEqual([0, 0]);
 
     say({ kind: 'out' });
@@ -120,6 +146,8 @@ describe('a trip', () => {
 
     // On from there: the same tunnel, another frame in place of that one, nothing more of the first page to take down.
     host.depart(departure(1700000335));
+    host.picture(null);
+    expect(p.frames()).toHaveLength(1);
     say({ kind: 'hidden' });
     expect(p.frames().map((f) => f.src)).toEqual(['http://localhost:5196/camera.html?seed=1700000335']);
     expect(left).toHaveBeenCalledTimes(1);
@@ -127,15 +155,23 @@ describe('a trip', () => {
     expect(host.arrival).not.toBe(arrival);
   });
 
-  it('ends after two minutes whatever the world there says', async () => {
+  it('waits for a world as long as it says how far it is, however slow; not for one that says nothing', async () => {
     const p = page();
     const { voyages } = await import('../src/tuner/camera/voyage.ts');
-    voyages().depart(departure(1));
-    const { sent } = p.workers[0]!;
-    vi.advanceTimersByTime(119_000);
-    expect(sent.some((m) => m.kind === 'ready')).toBe(false);
-    vi.advanceTimersByTime(2000);
-    expect(sent.at(-1)).toEqual({ kind: 'ready' });
+    const host = voyages();
+    host.depart(departure(1));
+    const { sent, say } = p.workers[0]!;
+    host.picture(null);
+    say({ kind: 'hidden' });
+    const ended = () => sent.filter((m) => m.kind === 'ready').length;
+    // (Floorp: over two minutes, in a large window.)
+    for (let s = 0; s < 200; s += 50) {
+      vi.advanceTimersByTime(50_000);
+      host.arrival!.expect(10);
+    }
+    expect(ended()).toBe(0);
+    vi.advanceTimersByTime(61_000);
+    expect(ended()).toBe(1);
   });
 
   it("goes without its tunnel where that can't be drawn: the world's own page", async () => {

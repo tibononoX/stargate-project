@@ -158,9 +158,31 @@ describe('the trip', () => {
       if (t.state === 'white') expect(v.there).toBe(1);
     });
     expect(white).toBe(true);
-    // (As one steps in too: the page under it is hidden from its first white on.)
-    const t = travel(trip(), null, ENTRY.white);
-    expect(t.view().white).toBeGreaterThan(0.99);
+  });
+
+  it('is all white from its first picture, and shows nothing that stands still: as the white goes, the last view is coming up and breaking up already', () => {
+    // (The owner, 2026-12-12: "the effect should appear immediately, right now we can see the screen freeze then the effect kicks in".)
+    const t = trip();
+    expect(t.view().white).toBe(1);
+    let was = { smear: 0, closer: 0 };
+    travel(t, null, ENTRY.gone, (t) => {
+      const v = t.view();
+      if (v.white > 0.98) return;
+      expect(v.smear, `at ${t.time}`).toBeGreaterThan(0.15);
+      expect(v.closer, `at ${t.time}`).toBeGreaterThan(was.closer);
+      if (t.time < ENTRY.drawn) expect(v.smear, `at ${t.time}`).toBeGreaterThan(was.smear);
+      was = v;
+    });
+    expect(ENTRY.back).toBeLessThanOrEqual(0.5);
+    // (All broken up by the time nothing of the white is left but a second: the tunnel is there two seconds in.)
+    expect(ENTRY.turnsTo).toBeLessThanOrEqual(2.1);
+  });
+
+  it('is worked out in a few milliseconds, or the step into the gate would be held up', () => {
+    const before = performance.now();
+    for (const [a, b] of [['Earth', 'Abydos'], ['Abydos', 'Dakara'], ['Chulak', 'Earth'], ['Earth', 'Chulak']] as const) new Trip(wayTo(a, b), 1, 8);
+    // (Some 5 ms each; 300 to 800 before its tube was eased by its waves.)
+    expect((performance.now() - before) / 4).toBeLessThan(80);
   });
 
   it('is the same for the same address, another the other way round', () => {
@@ -190,7 +212,7 @@ describe('the trip', () => {
     travel(calm, 8, 60, (t) => {
       const v = t.view();
       expect(Math.max(...v.bands)).toBe(0);
-      expect([v.streaks, v.smear, v.turned]).toEqual([0, 0, 0]);
+      expect([v.streaks, v.picture, v.smear, v.turned]).toEqual([0, 0, 0, 0]);
     });
     expect(calm.over).toBe(true);
     expect(travel(trip(8, WORMHOLE_DEFAULTS, true), 8, 8).gone).toBeLessThan(0.5 * travel(full, 8, 8).gone);
