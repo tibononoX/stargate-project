@@ -3,7 +3,7 @@ import { EARTH_HEAT, innerHeat, seededPlanet, starSystem, tidalHeat } from '@sta
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, globeMap, globeSteps } from '../src/tuner/camera/globeMap.ts';
 import { paint, Painter, pixelOf, wayAt, type View } from '../src/tuner/system/draw.ts';
-import { BIOMES, biomeAt, biomeShares, latOf, legendOf, lonOf, madeOf, paintOf, readout, rowsOf, STEPS, viewOf, wayOf } from '../src/tuner/system/made.ts';
+import { BIOMES, biomeAt, biomeShares, dryMonths, landStands, latOf, legendOf, lonOf, madeOf, paintOf, readout, rowsOf, STEPS, viewOf, wayOf } from '../src/tuner/system/made.ts';
 
 /** Small maps: what is tested is how they are made, not how fine. */
 const SIZE = 24;
@@ -34,6 +34,22 @@ describe('the star system viewer', () => {
     expect(seededPlanet(PLATES).biome).toBeDefined();
     expect(starSystem(seededPlanet(PLATES), PLATES).planet.regime).toBe('plates');
     expect(starSystem(seededPlanet(LID), LID).planet.regime).not.toBe('plates');
+  });
+
+  it('says how far its rain and its rivers have worn its land down towards its sea, its relief drawn as its plates made it', () => {
+    const [worn, lid] = [madeOf(PLATES, SIZE), madeOf(LID, SIZE)];
+    const { now, before } = landStands(worn);
+    expect(before).toBeGreaterThan(1.4 * now);
+    expect(rowsOf(worn, 'sea').find((r) => r.label === 'Its land')?.value).toContain(`worn down from ${Math.round(before).toLocaleString('en')} m`);
+    // (One crust: nothing of it.)
+    expect(landStands(lid).now).toBeLessThan(1.1 * landStands(lid).before + 60);
+    expect(lid.steps.worn.some((v) => v > 0)).toBe(false);
+    // A place: how high it stood before its sea, how much was worn off it.
+    let most = 0;
+    for (let c = 0; c < worn.steps.worn.length; c++) if (worn.steps.worn[c]! > worn.steps.worn[most]!) most = c;
+    const rows = readout(worn, worn.ways[most]!);
+    expect(rows.find((r) => r.label === 'Its rain and rivers')?.value).toBe(`wore ${Math.round(worn.steps.worn[most]!).toLocaleString('en')} m off`);
+    expect(rows.find((r) => r.label === 'Before the sea')?.value).toBe(`${Math.round(worn.steps.asMade[most]!).toLocaleString('en')} m`);
   });
 
   it("lays its map flat or on a globe, and finds each pixel's way back", () => {
@@ -124,6 +140,10 @@ describe('the star system viewer', () => {
       const shares = biomeShares(made);
       const land = BIOMES.filter((b) => b !== 'sea' && b !== 'sea ice').reduce((s, b) => s + shares[b], 0);
       expect(land).toBeCloseTo(1, 6);
+      // How much of its land has a dry season: some, never all of it (the Earth's, 45 %).
+      expect(dryMonths(made)).toBeGreaterThan(0.1);
+      expect(dryMonths(made)).toBeLessThan(0.9);
+      expect(rowsOf(made, 'rain').find((r) => r.label === 'Its dry seasons')?.value).toContain(`${Math.round(100 * dryMonths(made))} %`);
       // Its gate: where it stands, and why there.
       expect(made.place.above).toBeGreaterThan(0);
       const gate = rowsOf(made, 'gate');

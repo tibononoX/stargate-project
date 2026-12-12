@@ -336,3 +336,12 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S150] Worlds without water: Mars, K. Tanaka et al. (2014), https://pubs.usgs.gov/sim/3292; the Moon's two grounds,
   https://openstax.org/books/astronomy-2e/pages/9-2-the-lunar-surface; Titan, R. Lopes et al. (2020), https://pmc.ncbi.nlm.nih.gov/articles/PMC7271969; Io,
   https://www.usgs.gov/publications/volcanism-io-new-insights-global-geologic-mapping; the frost point, https://cires1.colorado.edu/~voemel/vp.html.
+- [S151] The rain belt's two cells: the winter's stronger and the summer's weaker once the belt is off the equator, C. Walker and T. Schneider (2005),
+  their abstract, https://authors.library.caltech.edu/records/d3x1g-a1892; by a few degrees, after R. Lindzen and A. Hou (1988), through a search,
+  https://boos.berkeley.edu/pdf/BoosEmanuel2008a.pdf; how far the belt goes by the spin, S. Faulk, J. Mitchell and S. Bordoni (2017), their abstract,
+  https://authors.library.caltech.edu/75353.
+- [S152] Why continents stand a few hundred metres over the sea: their crust thickened where plates gather it, worn down by rain and rivers, J. Whitehead
+  and P. Clift (2009), J. Geophys. Res. 114, B05410,
+  https://www2.whoi.edu/staff/jwhitehead/wp-content/uploads/sites/123/2017/11/2009_Whitehead_ContinentElevation_JGR.pdf.
+- [S153] The sea's level as the Earth's commonest height, and the continents that stand higher, D. Rowley (2013), J. Geology 121, its abstract through a
+  search, https://www.journals.uchicago.edu/doi/10.1086/671392.

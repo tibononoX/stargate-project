@@ -20,8 +20,9 @@ Left for their phases:
 
 - **B8** (phase 1, with the first family): desert planets that live. A dry living world never has under 0.4 km of water, so 30 to 40 % of sea at least: no Abydos.
   A few worlds drawn with 0.01 to 0.2 km would have salt lakes and oases, no ocean. One line; worlds move.
-- **B9** (phase 6): our Earth-like worlds' land stands 1,240 m high on average, the Earth's 840, so a third of it is too cold for trees (the Earth: a seventh).
-  Their tundra and polar desert will fail the check against the Earth's shares by the land's height, not by the biomes.
+- **B9, decided** (the owner, 2026-12-12: "Yes, lower it") and done the same day: our Earth-like worlds' land stood 1,280 m high on the whole, so a
+  third of it was too cold for trees. It is worn down towards its sea as the Earth's is, 570 m now, the Earth's 660 without its ice
+  (docs/terrain/2.13-land-over-the-sea.md): hot lands on 22 % of it as on the Earth, its tundra and polar desert halved.
 
 Already settled, and kept: worlds may move while this is in development (2026-12-11), so a lake's floor may; a season shown is all of them shown; new
 looks are named in the 2D game and drawn as their nearest (decision 4 of the rules); the 2D game is a reference, not a rule; phones wait.

@@ -229,12 +229,15 @@ describe("what a tuft is told of its place's covers (land.ts packCovers)", () =>
       }
   });
   it("finds borders where the land's own are: within a fraction of a metre, whatever the square", () => {
-    planetLand(null, -1000, { summer: 24, rain: 0.2, lapse: 0.0065, edge: 0.4, half: 8, term: 0.1, driest: 0.2 });
-    const crisp = (x: number, z: number) => coversAt(x, z, 0, 0, [0, 0]).only;
+    // (A climate on the steppe's and the desert's border, said at each place: once the planet is made, its own is read there, the gate's.)
+    const climate = { summer: 24, rain: 0.2, lapse: 0.0065, edge: 0.4, half: 8, term: 0.1, driest: 0.2 };
+    planetLand(null, -1000, climate);
+    const crisp = (x: number, z: number) => coversAt(x, z, 0, 0, [0, 0], climate).only;
     let [seen, off] = [0, 0];
-    for (let k = 0; k < 4000 && seen < 40; k++) {
-      const [x, z] = [(k % 63) * 61, Math.floor(k / 63) * 67];
-      const four = ([[0, 0], [4, 0], [0, 4], [4, 4]] as const).map(([a, b]) => coversAt(x + a, z + b, 0, 4, [0, 0])) as [Covered, Covered, Covered, Covered];
+    // (Over some 16 km each way, wherever the gate stands: a border or so in a hundred squares.)
+    for (let k = 0; k < 8000 && seen < 40; k++) {
+      const [x, z] = [(k % 63) * 251, Math.floor(k / 63) * 263];
+      const four = ([[0, 0], [4, 0], [0, 4], [4, 4]] as const).map(([a, b]) => coversAt(x + a, z + b, 0, 4, [0, 0], climate)) as [Covered, Covered, Covered, Covered];
       if (four.every((c) => c.only === four[0].only && c.only >= 0)) continue;
       seen++;
       for (let i = 0; i < 25; i++) {

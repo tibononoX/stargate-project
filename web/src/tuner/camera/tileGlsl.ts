@@ -9,11 +9,11 @@
 // took 7.4 s): Windows' compiler pastes every function in wherever it is called and copies out every loop it can count, so each big one is called from
 // one place only, in a loop it cannot count (to N + u_zero): the land's noises all in one loop (NOISES), the fans and the mouths in one (two turns
 // of main's), a mouth's ragged edge one noise chosen by its kind.
-import { BENCHES_SHOWN, CHANNELS, LOW_COAST, TILE, TURN_MATRICES } from './globeMap.ts';
+import { BENCHES_SHOWN, CHANNELS, LOW_COAST, STANDS, TILE, TURN_MATRICES } from './globeMap.ts';
 import { DOMES, FLOODS, GULLIES, SCABS, TERRACES } from './marks.ts';
 import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, MEANDERING, PLAIN, SHELF } from './shapes.ts';
 import { LAID_TEXELS, PIECE_TEXELS, RECTS, RIVER_LEVELS, VOLCANO_TEXELS } from './tileLists.ts';
-import { SWAY } from './valleys.ts';
+import { SHORE_BANK, SWAY } from './valleys.ts';
 
 /** The lists' texture is so many texels wide. */
 export const LIST_WIDE = 1024;
@@ -59,6 +59,8 @@ uniform float u_lapse;
 uniform int u_saltN;
 // Its sea's level in its raw height (m); its tropics' edge (degrees); its last jet (degrees, under 0: none), its spin's sign.
 uniform float u_level;
+// How high its continents' insides would stand over that sea, had nothing worn them down (m; globeMap.ts STANDS).
+uniform float u_inside;
 uniform float u_tropics;
 uniform float u_lastJet;
 uniform float u_spin;
@@ -86,7 +88,7 @@ uniform sampler2DArray u_cells;
 uniform sampler2DArray u_planeB;
 uniform sampler2DArray u_planeC;
 // Its marks of deep time (marks.ts): its benches (how much, from which level, to which, a bench every so many m); its loess (m), its inselbergs, its
-// scablands (how much).
+// scablands (how much), how high its continents' insides stand (m).
 uniform sampler2DArray u_planeD;
 uniform sampler2DArray u_planeE;
 // Its warmest season at its sea by latitude, °C, every tenth of a degree from the south pole (globeMap.ts MapPlan summers).
@@ -201,7 +203,8 @@ ivec3 cellIn(vec3 d, int size) {
   int face;
   vec2 st;
   wayFace(d, face, st);
-  return ivec3(min(ivec2(size - 1), ivec2(floor(st * float(size)))), face);
+  // (Never under 0: at a cube's corner a number over itself may come out a hair over 1 here, and a cell numbered -1 reads as nothing.)
+  return ivec3(clamp(ivec2(floor(st * float(size))), ivec2(0), ivec2(size - 1)), face);
 }
 ivec3 around(int face, int i, int j, int size) {
   if (i >= 0 && j >= 0 && i < size && j < size) return ivec3(i, j, face);
@@ -297,6 +300,17 @@ void landAt(vec3 d, float N[NOISE_COUNT], int first, int second, float edge, out
   float worn = continent * smooth_(0.82, 0.95, 1.0 - abs(2.0 * N[6] - 1.0)) * 0.35;
   raw = h + u_peak * 0.18 * worn;
   mount = min(1.0, up + worn);
+}
+
+// The land worn down towards its sea (globeMap.ts lowered).
+float lowered(float h, float inside, float to) {
+  if (h <= 0.0 || to >= inside) return h;
+  float r = to / inside;
+  float e = h - inside;
+  float w = ${f(STANDS.round)} * inside;
+  float low = e < 0.0 ? r * h * (1.0 + (1.0 - r) * (1.0 - h / inside)) : to + r * r * e;
+  float over = e <= -w ? 0.0 : e >= w ? e : ((e + w) * (e + w)) / (4.0 * w);
+  return low + (1.0 - r * r) * over + (inside - to) * smooth_(${f(STANDS.ranges[0])}, ${f(STANDS.ranges[1])}, e);
 }
 
 // A volcano (volcanoes.ts riseOf, roughOf; its kinds in KINDS' order: shield, giant, swell, strato, caldera, patera, seamount).
@@ -574,8 +588,9 @@ void main() {
   float rough = 0.0;
   for (int n = 0; n < u_volcanoes.y; n++) volcano(u_volcanoes.x + n * ${VOLCANO_TEXELS}, d, lift, rough);
   float lat = degrees(asinExact(u_sunward.w > 0.5 ? dot(d, u_sunward.xyz) : d.y));
-  // Worn by its glaciers as the first level is (globeMap.ts iceCap, worn).
-  float h = raw - u_level;
+  // Worn down towards its sea, then by its glaciers, as the first level is (globeMap.ts lowered; iceCap, worn).
+  vec4 E = plane(u_planeE, d);
+  float h = lowered(raw - u_level, u_inside, E.w);
   if (h > 300.0 && u_ice.y > 0.5) {
     float summer = texelFetch(u_summers, ivec2(clamp(int(floor((lat + 90.0) * 10.0 + 0.5)), 0, 1800), 0), 0).r - u_ice.x;
     float cap = max(0.0, (summer / u_lapse) * 1000.0) + 300.0;
@@ -583,17 +598,16 @@ void main() {
     h -= cut;
     mount *= 1.0 - 0.6 * smooth_(0.0, 1500.0, cut);
   }
-  // Its hollows filled by its rivers' rock; its ridges over its mean as far as its valleys go under it (valleys.ts reliefOf).
+  // Its hollows filled by its rivers' rock; its ridges over its mean as far as its valleys go under it (valleys.ts ridgeOver).
   vec4 B = plane(u_planeB, d);
   vec4 C = plane(u_planeC, d);
   if (B.x > 0.0) h += B.x * max(0.0, B.y - h);
   // Its loess: a mantle over its land, smoothing it, cut by steep gullies where its cells show them.
-  vec4 E = plane(u_planeE, d);
   if (E.x > 0.0 && h > 0.0) {
     mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
     h += E.x * (1.0 - (box < ${f(GULLIES.shown)} ? ${f(GULLIES.cut)} * net(noise3(d * (radiusM / ${f(GULLIES.size)}), ${GULLIES.salt}), 0.82, 0.95) : 0.0));
   }
-  h += h > 0.0 ? (300.0 + 2700.0 * min(1.0, mount)) / 2.0 : 0.0;
+  h += h > 0.0 ? min((300.0 + 2700.0 * min(1.0, mount)) / 2.0, ${f(SHORE_BANK)} + h) : 0.0;
   // Its fans, before its rivers cut through them; then its rivers' valleys; then its mouths (two turns of one loop: the compiler pastes a mouth's
   // whole shape in wherever it is called from).
   float river = 0.0;

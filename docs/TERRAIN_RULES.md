@@ -30,17 +30,19 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 0, 1 | [0-1-gate-and-inputs.md](terrain/0-1-gate-and-inputs.md) | The planet made first and the gate placed on it; what a world already has (inputs and results) | 58 |
 | 2.1 to 2.11 | [2-geology.md](terrain/2-geology.md) | Age, inner heat, the crust's regime, water, continents, plates, heights by gravity, volcanoes in short, craters, bedrock, regolith | 189 |
 | 2.12 | [2.12-volcanoes.md](terrain/2.12-volcanoes.md) | Volcanoes in depth: Earth's counts, where each kind stands and how many, shapes by kind and gravity, ages and wear, placing them | 130 |
+| 2.13 | [2.13-land-over-the-sea.md](terrain/2.13-land-over-the-sea.md) | How high the land stands over its sea: continents worn down towards it as the Earth's are, plateaus and lowlands, ranges kept; its low shores up close; what it gives beside the Earth | 86 |
 | 3.1 to 3.7 | [3-surface.md](terrain/3-surface.md) | Water, ice, frozen ground, wind and dunes, karst, caves, slopes and hillsides | 68 |
 | 3.8 | [3.8-ranges.md](terrain/3.8-ranges.md) | Mountain ranges as wedges: their steep side, valleys' spacing, threshold slopes, the snow line's cap, kinds, wear | 51 |
 | 3.9 | [3.9-deep-time.md](terrain/3.9-deep-time.md) | Ice ages, sea level's swings, drowned coasts, dried seas and canyons, megafloods, old shorelines, loess, weathering | 78 |
 | 3.10, 3.11 | [3.10-3.11-rivers-lakes.md](terrain/3.10-3.11-rivers-lakes.md) | Rivers (networks, profiles, sizes, patterns, mouths, the map's five passes); lakes (kinds, sizes, open or closed) | 94 |
 | 3.12 | [3.12-mountains-up-close.md](terrain/3.12-mountains-up-close.md) | Mountains at the human scale: why generated ones look false, a range as one comes closer, snow, aspect, frost pockets, scale | 112 |
 | 4.1 to 4.6 | [4-climate.md](terrain/4-climate.md) | Sunlight by latitude, the real spin, the air's belts, mountains and coasts, locked worlds in rings round their sun, a giant's moon | 86 |
-| 4.7, 4.8 | [4.7-4.8-climate-map.md](terrain/4.7-4.8-climate-map.md) | The climate map in eight passes (sunlight, albedo, warmth and the year's length, winds, currents, rain, evaporation, storms); Köppen's classes into biomes | 196 |
+| 4.7, 4.8 | [4.7-4.8-climate-map.md](terrain/4.7-4.8-climate-map.md) | The climate map in eight passes (sunlight, albedo, warmth and the year's length, winds, currents, rain, evaporation, storms); Köppen's classes into biomes | 197 |
+| 4.7, pass 6 in depth | [4.7-dry-season.md](terrain/4.7-dry-season.md) | Wet and dry seasons: what the Earth's land gets month by month, measured; the rule; what it gives beside the Earth; what is left out | 99 |
 | 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 54 |
 | 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 89 |
 | 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks (the plan for them: BIOMES_PLAN.md); colours of rock, weathering and air | 62 |
-| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 98 |
+| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 100 |
 | 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 144 |
-| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 63 |
-| S1 to S150 | [sources.md](terrain/sources.md) | Every source cited | 338 |
+| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 66 |
+| S1 to S153 | [sources.md](terrain/sources.md) | Every source cited | 347 |

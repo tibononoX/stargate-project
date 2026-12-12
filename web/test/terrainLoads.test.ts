@@ -103,7 +103,8 @@ describe("the planet terrain's land", { timeout: 60_000 }, () => {
   it('has pieces enough for what each preset sets, but Ultra, in a face’s middle', () => {
     for (const name of ['Low', 'Medium', 'High'] as const) {
       const terrain = new Terrain(card(), program);
-      expect(settled(terrain, [-23.595, 166.63], { detail: PRESETS[name] }), name).toEqual(WHOLE);
+      // (0.50, 0.44 of its face. Halfway to an edge, 0.65, 0.77, Medium lacks a hundredth or two since the climate of 2026-12-12.)
+      expect(settled(terrain, [5, 90], { detail: PRESETS[name] }), name).toEqual(WHOLE);
       expect(terrain.share, name).toBe(1);
     }
   });

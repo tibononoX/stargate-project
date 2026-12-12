@@ -17,13 +17,13 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 |---|---|---|---|---|
 | 0 | The list, and how much of each | None | 0 | Half |
 | 1 | The bare worlds, and plants where air and water allow | One world in five, and another one in seven | 0 | 1 to 2 |
-| 2 | Woods, meadows and mountains: the trees' year | 37 | 0.03 | 2 |
-| 3 | Savanna, thorn scrub, deserts | 20 | 0.03 | 2 |
-| 4 | Water and salt that stay | 2, and the lakes | 0.1 | 2 |
-| 5 | Jungles and warm shores | 8, and the beaches | 0.03 | 2 |
-| 6 | The cold and dry lands | 27 | 0.03 | 1 to 2 |
-| 7 | The mild coasts: mediterranean, heath, rainforest | 2 | 0.03 | 2 |
-| 8 | Wet ground: marshes, swamps, bogs, mangroves, oases | 1 counted, some 8 on Earth | 0.1, and 4.5 MB | 2 to 3 |
+| 2 | Woods, meadows and mountains: the trees' year | 16 | 0.03 | 2 |
+| 3 | Savanna, thorn scrub, deserts | 27 | 0.03 | 2 |
+| 4 | Water and salt that stay | 4, and the lakes | 0.1 | 2 |
+| 5 | Jungles and warm shores | 16, and the beaches | 0.03 | 2 |
+| 6 | The cold and dry lands | 28, its ice and bare rock in | 0.03 | 1 to 2 |
+| 7 | The mild coasts: mediterranean, heath, rainforest | 6, the evergreen forest in | 0.03 | 2 |
+| 8 | Wet ground: marshes, swamps, bogs, mangroves, oases | 3 counted, some 8 on Earth | 0.1, and 4.5 MB | 2 to 3 |
 | 9 | Fire: lava, ash, hot springs | Round volcanoes | 0.1 near one | 1 to 2 |
 | 10 | Alien life, one kind at a time | One world in seven | As now | 3 to 4 |
 | 11 | Crystal lands, Titan, Io | One world in ten | As now | 1 to 2 |
@@ -32,9 +32,10 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 placement for the trees, better there before 2, is there (its part 12, 2026-12-12): the new trees stand by it. The land keeps its heights all
 through, but inside lakes, and on the worlds that get plants in phase 1, whose rain changes.
 
-**Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor and the
-short cold steppe in 6, the evergreen forest and its two trees in 7: some two to three sessions more in all, no new texture. Cold desert and shrub
-steppe are one. **Before phases 3 and 5**: the dry season (part 07), else the monsoon forest and the great deserts hardly exist.
+**Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor
+and the short cold steppe in 6, the evergreen forest and its two trees in 7: some two to three sessions more in all, no new texture. Cold desert and
+shrub steppe are one. The dry season phases 3 and 5 waited for is in, the same day (part 07); so is land no higher than the Earth's, and the table's
+shares are counted again with both (part 02's).
 
 ## Phase 0: a list, and how much of each
 

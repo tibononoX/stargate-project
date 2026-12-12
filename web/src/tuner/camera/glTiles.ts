@@ -212,6 +212,7 @@ export class TileMaker {
     gl.uniform1f(at(c, 'u_lapse'), land.lapse);
     gl.uniform1i(at(c, 'u_saltN'), land.salt % 997);
     gl.uniform1f(at(c, 'u_level'), plan.level);
+    gl.uniform1f(at(c, 'u_inside'), plan.inside);
     gl.uniform1f(at(c, 'u_tropics'), plan.tropics);
     gl.uniform1f(at(c, 'u_lastJet'), plan.jets === 0 ? -1 : jetsOf(plan.tropics, plan.jets).at(-1)!);
     gl.uniform1f(at(c, 'u_spin'), plan.retrograde ? -1 : 1);
