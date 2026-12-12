@@ -10,14 +10,11 @@ import { airLayers } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, heavensAt, litShare, sunOnMoon, type Heavens } from './heavens.ts';
 import { DAY } from './globeGlsl.ts';
-import { gateOfSeed } from './gates.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, type LandLight } from './light.ts';
 import { BODY, ENV, SEED, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
-/** Its gate's address and point of origin. */
-export const GATE = gateOfSeed(SEED);
 let picked = 0;
 const of = (c: Rgb, k = 1): [number, number, number] => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255) * k];
 const STILL_PLANTS = new URLSearchParams(location.search).has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;

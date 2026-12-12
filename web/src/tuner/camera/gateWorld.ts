@@ -34,7 +34,7 @@ import { RAMP } from '../../lib/sgcRamp.ts';
 import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
 import type { LandLight } from './light.ts';
-import { GATE } from './world.ts';
+import { GATE } from './planet.ts';
 
 type V3 = readonly [number, number, number];
 export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };

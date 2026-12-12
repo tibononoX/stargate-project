@@ -11,7 +11,7 @@ import { Dialler } from '../dialler.ts';
 import type { Part } from './dhdUse.ts';
 import { KEYS } from './gateWorld.ts';
 import { anyGate, canonGates, saidOf, worldOf } from './gates.ts';
-import { ENV, GATE, SEED } from './world.ts';
+import { ENV, GATE, SEED } from './planet.ts';
 
 /** `itself`: it dials by itself as it opens (`?dial`). */
 export function useDialling(itself: boolean) {
