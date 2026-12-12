@@ -27,7 +27,7 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 
 | Sections | File | What it holds | Lines |
 |---|---|---|---|
-| 0, 1 | [0-1-gate-and-inputs.md](terrain/0-1-gate-and-inputs.md) | The planet made first and the gate placed on it; what a world already has (inputs and results) | 53 |
+| 0, 1 | [0-1-gate-and-inputs.md](terrain/0-1-gate-and-inputs.md) | The planet made first and the gate placed on it; what a world already has (inputs and results) | 58 |
 | 2.1 to 2.11 | [2-geology.md](terrain/2-geology.md) | Age, inner heat, the crust's regime, water, continents, plates, heights by gravity, volcanoes in short, craters, bedrock, regolith | 189 |
 | 2.12 | [2.12-volcanoes.md](terrain/2.12-volcanoes.md) | Volcanoes in depth: Earth's counts, where each kind stands and how many, shapes by kind and gravity, ages and wear, placing them | 130 |
 | 3.1 to 3.7 | [3-surface.md](terrain/3-surface.md) | Water, ice, frozen ground, wind and dunes, karst, caves, slopes and hillsides | 68 |
@@ -37,10 +37,10 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 3.12 | [3.12-mountains-up-close.md](terrain/3.12-mountains-up-close.md) | Mountains at the human scale: why generated ones look false, a range as one comes closer, snow, aspect, frost pockets, scale | 112 |
 | 4.1 to 4.6 | [4-climate.md](terrain/4-climate.md) | Sunlight by latitude, the real spin, the air's belts, mountains and coasts, locked worlds in rings round their sun, a giant's moon | 86 |
 | 4.7, 4.8 | [4.7-4.8-climate-map.md](terrain/4.7-4.8-climate-map.md) | The climate map in eight passes (sunlight, albedo, warmth and the year's length, winds, currents, rain, evaporation, storms); Köppen's classes into biomes | 196 |
-| 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 50 |
+| 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 54 |
 | 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 89 |
 | 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks (the plan for them: BIOMES_PLAN.md); colours of rock, weathering and air | 62 |
-| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 93 |
+| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 98 |
 | 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 144 |
-| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 62 |
-| S1 to S150 | [sources.md](terrain/sources.md) | Every source cited | 343 |
+| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 63 |
+| S1 to S150 | [sources.md](terrain/sources.md) | Every source cited | 338 |
