@@ -128,22 +128,34 @@ export function keepSide(poly: readonly P2[], side: (p: P2) => number): P2[] {
   return out.length < Math.min(3, n) ? [] : out;
 }
 
-/** A convex polygon cut into squares so big, all on one grid, so that what changes across it has corners to change at. */
-export function cells(poly: readonly P2[], size: number): P2[][] {
-  const out: P2[][] = [];
+/**
+ * Convex polygons side by side cut into squares so big, all on one grid, so that what changes across them has corners to change at: each
+ * square they fill, whole; what they hold of the others, in pieces.
+ */
+export function cells(polys: readonly (readonly P2[])[], size: number): P2[][] {
+  const found = new Map<string, { i: number; j: number; area: number; pieces: P2[][] }>();
   const span = (k: 0 | 1, of: readonly P2[]) => [Math.floor(Math.min(...of.map((p) => p[k])) / size), Math.ceil(Math.max(...of.map((p) => p[k])) / size)] as const;
   const cut = (k: 0 | 1, of: readonly P2[], i: number) => keepSide(keepSide(of, (p) => p[k] - i * size), (p) => (i + 1) * size - p[k]);
-  const [a0, a1] = span(0, poly);
-  for (let i = a0; i < a1; i++) {
-    const strip = cut(0, poly, i);
-    if (strip.length < 3) continue;
-    const [b0, b1] = span(1, strip);
-    for (let j = b0; j < b1; j++) {
-      const cell = cut(1, strip, j);
-      if (cell.length > 2 && Math.abs(area2(cell)) > 1e-10) out.push(cell);
+  for (const poly of polys) {
+    const [a0, a1] = span(0, poly);
+    for (let i = a0; i < a1; i++) {
+      const strip = cut(0, poly, i);
+      if (strip.length < 3) continue;
+      const [b0, b1] = span(1, strip);
+      for (let j = b0; j < b1; j++) {
+        const piece = cut(1, strip, j);
+        const area = Math.abs(area2(piece)) / 2;
+        if (piece.length < 3 || area < 1e-11) continue;
+        const cell = found.get(`${i},${j}`) ?? { i, j, area: 0, pieces: [] };
+        cell.area += area;
+        cell.pieces.push(piece);
+        found.set(`${i},${j}`, cell);
+      }
     }
   }
-  return out;
+  return [...found.values()].flatMap(({ i, j, area, pieces }) =>
+    area > size * size * (1 - 1e-6) ? [[[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]): P2 => [a! * size, b! * size])] : pieces,
+  );
 }
 
 /** A convex polygon cut to `lo <= b <= hi`. */

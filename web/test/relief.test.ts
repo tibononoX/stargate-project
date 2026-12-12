@@ -44,16 +44,19 @@ describe('relief', () => {
     for (const p of inner) expect(p[1]).toBeGreaterThan(0.22 - 1e-9);
   });
 
-  it('cuts a polygon into squares on one grid, all of it and nothing more', () => {
-    const tri: P2[] = [[-0.13, 0.02], [0.31, 0.07], [0.05, 0.43]];
-    const cut = cells(tri, 0.1);
-    expect(cut.length).toBeGreaterThan(8);
-    expect(cut.reduce((m, q) => m + Math.abs(area2(q)), 0)).toBeCloseTo(Math.abs(area2(tri)), 9);
+  it('cuts polygons side by side into squares on one grid, all of them and nothing more, the squares they fill whole', () => {
+    const outline: P2[] = [[-0.13, 0.02], [0.31, 0.07], [0.35, 0.5], [0.05, 0.43]];
+    const cut = cells(triangles(outline).map((t) => t.map((i) => outline[i]!)), 0.1);
+    expect(cut.reduce((m, q) => m + Math.abs(area2(q)), 0)).toBeCloseTo(Math.abs(area2(outline)), 9);
     for (const q of cut)
       for (const k of [0, 1] as const) {
         const [lo, hi] = [Math.min(...q.map((p) => p[k])), Math.max(...q.map((p) => p[k]))];
         expect(Math.floor(lo / 0.1 + 1e-6)).toBe(Math.ceil(hi / 0.1 - 1e-6) - 1);
       }
+    // (The line the two triangles share runs through this square: one piece all the same.)
+    const within = cut.filter((q) => q.every(([a, b]) => a > 0.1 - 1e-9 && a < 0.2 + 1e-9 && b > 0.2 - 1e-9 && b < 0.3 + 1e-9));
+    expect(within.length).toBe(1);
+    expect(within[0]!.length).toBe(4);
   });
 
   it('lays a groove as strips along its line, as wide as asked', () => {

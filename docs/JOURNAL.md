@@ -22,4 +22,4 @@ you need. A day is a part: a new day, a new part and its row here.
 | [2026-12-09.md](journal/2026-12-09.md) | Wednesday 9 December 2026: the kawoosh in 3D, after the show | 104 |
 | [2026-12-10.md](journal/2026-12-10.md) | Thursday 10 December 2026: the land checked against its rules | 58 |
 | [2026-12-11.md](journal/2026-12-11.md) | Friday 11 December 2026: the puddle jumper's sides, then the jumper started again, with a camera match tool | 38 |
-| [2026-12-12.md](journal/2026-12-12.md) | Saturday 12 December 2026: the puddle jumper's belly and pods after the print model, its sides and its nose after the show | 38 |
+| [2026-12-12.md](journal/2026-12-12.md) | Saturday 12 December 2026: the puddle jumper's belly and pods after the print model, its sides, its nose and its back after the show | 48 |

@@ -1,9 +1,9 @@
 // The puddle jumper (the owner's request, 2026-12-10), its drive pods in: Atlantis's little ship, made to go through a gate. Redone from
 // scratch on 2026-12-11 on the show's own pictures of the full-size set piece (docs/JUMPER_PLAN.md), then measured on a print model the
 // owner gave as accurate (outside the repo), nothing of anyone's model copied. Its hull is one tube, flat under; its nose cut aslant, a
-// brow over its face, a cheek standing forward of it either side; its rear leaning the other way, its pods' housings running on past it;
-// its belly a tray hanging under it. Each corner: place, normal, colour, then where it is in its own frame and how big that is (m, for
-// glShip.ts's shading of walls), its material, its edges, a number of its own. Pure.
+// brow over its face, a cheek standing forward of it either side; its ramp leaning the other way, its roof and the plates beside it running
+// on past that as a hood, its pods' housings lower down; its belly a tray hanging under it. Each corner: place, normal, colour, then where it
+// is in its own frame and how big that is (m, for glShip.ts's shading of walls), its material, its edges, a number of its own. Pure.
 
 import { along, area2, cells, inset, keepSide, pieces, ribbon, triangles, type Surface } from './relief.ts';
 
@@ -44,17 +44,19 @@ export const WALL = -1;
 /**
  * Its shape, m: its length from its nose's lip to its roof's rear edge, its width and height (its pods in); how high it is widest; how round
  * its section is over that and under it (a superellipse's power each), how wide it is flat under; its nose's face from its lip (so high) up
- * and back to the roof (so far back), the chin under the lip back to the floor (so far back); its rear leaning out from the floor to the
- * roof (so far).
+ * and back to the roof (so far back), the chin under the lip back to the floor (so far back); its rear, the ramp's plane, leaning out from
+ * the floor to the roof (so far); how far the roof runs on past that plane, at the roof's own height.
  */
-export type Shape = { long: number; wide: number; tall: number; waist: number; top: number; low: number; keel: number; lip: number; noseRun: number; chinRun: number; rearRun: number };
+export type Shape = { long: number; wide: number; tall: number; waist: number; top: number; low: number; keel: number; lip: number; noseRun: number; chinRun: number; rearRun: number; tail: number };
 /**
  * Measured on the 3D print model the owner gave as accurate (Thingiverse 1938202, a remix of James Robbins's: its sections put back together
  * outside the repo, at our width): 9.11 m from its nose's rim to its roof's end; its section an ellipse over a waist 1.05 m up and a squarer
- * curve under it, down to a floor 3.16 m wide; its nose's rim one plane at 44° from the floor's front edge to the roof (the face set back in
- * it); its rear leaning 1.54 m.
+ * curve under it, down to a floor 3.16 m wide; its ramp's plane at 61° from the floor. The slope of its nose, one plane at 37° from the
+ * floor's front edge to the roof (the face set back in it), is the show's (that model's is 44°; the owner's choice, 2026-12-12), and so is
+ * how its roof runs on past the ramp: the set piece's back solved from two frames of the show's clip in the forest (outside the repo), with
+ * no shape assumed, has its ramp's plane at 60°, as here, and its roof half a metre past it.
  */
-export const SHAPE: Shape = { long: 9.11, wide: 3.61, tall: 2.75, waist: 1.05, top: 2.0, low: 2.5, keel: 1.58, lip: 0, noseRun: 2.85, chinRun: 0, rearRun: 1.54 };
+export const SHAPE: Shape = { long: 9.11, wide: 3.61, tall: 2.75, waist: 1.05, top: 2.0, low: 2.5, keel: 1.58, lip: 0, noseRun: 3.6, chinRun: 0, rearRun: 1.54, tail: 0.418 };
 /**
  * What hangs under its floor, measured on the print model's floor plates set under its hull (outside the repo), as its maker's picture from
  * below shows them, the card's views of the show's own model from the side and from behind, and its caption (3 m tall). Its sides run on
@@ -64,7 +66,7 @@ export const SHAPE: Shape = { long: 9.11, wide: 3.61, tall: 2.75, waist: 1.05, t
  * foot; where the tray's bottom ends, its fore end sloping up and forward from it (so far along for each m up).
  */
 const SKIRT = 0.13;
-const MEET = 3.257;
+const MEET = 2.839;
 const CHIN = { top: 4.04, foot: 3.85 };
 const TRAY = { deep: 0.37, half: 1.165, top: 1.32, fore: 3.504, slope: 1.08 };
 /** How big it is, its pods in; how far its belly hangs under its floor (y = 0). */
@@ -142,10 +144,11 @@ export function section(s: Shape = SHAPE, step = 0.04, keep: readonly number[] =
 }
 
 /**
- * Its nose: its size and its place are the print model's (the owner gave it as accurate), its depths mapped square to the plane of its
- * nose; its shapes are the show's, read in four stills of the full-size set piece (51, 54, 63, 64), their cameras and every corner solved
- * together (outside the repo), a corner read in two or three of them in one place, most within 3 cm. Across (m, its port side +) and up that
- * plane from its foot at the floor's front edge (m; some 3.96 m to the roof). The face is set back from the plane, out to the hull's edge.
+ * Its nose: how high and how wide each part of it is are the print model's (the owner gave it as accurate), its depths mapped square to the
+ * plane of its nose; its slope and its shapes are the show's, read in four stills of the full-size set piece (51, 54, 63, 64), their cameras
+ * and every corner solved together (outside the repo), a corner read in two or three of them in one place, most within 3 cm. Across (m, its
+ * port side +) and up that plane from its foot at the floor's front edge (m; some 4.53 m to the roof). The face is set back from the plane,
+ * out to the hull's edge.
  * On it the windshield's glass, its head and its foot stepped; its bronze frame round it, standing out a little; under it one pocket sunk in
  * the face in steps, a tongue of the face jutting into it from each side, a slot along its foot; over it, under the brow, a smaller pocket
  * with one tongue. The brow stands forward of it over its top, a cheek either side, from its foot up to beside the windshield's lower third:
@@ -158,14 +161,14 @@ const SUNK = 0.115;
  * How far forward of the face the brow and the cheeks stand, straight along the hull (m). (So far that the cheeks' tips are the ship's front
  * end: 9.11 m from them to the roof's rear edge.)
  */
-const FORWARD = 0.3522;
+const FORWARD = 0.4251;
 /** How high the brow begins at the hull's edge: the upper edge of the sides' channel that runs out there (so far round the side, m). */
 const BROW_FROM = heightAt(SHAPE, 4.06);
 /**
- * The brow is the roof's own plates run on over the face: its inside lies so deep under the hull's surface (m; `r` m round its side), some
- * 8 cm under the plates themselves, which lie lower towards its ends.
+ * The brow is the roof's own plates run on over the face, and the hood at the rear the same past the ramp: their inside lies so deep under the
+ * hull's surface (m; `r` m round its side), some 8 cm under the plates themselves, which lie lower towards the sides.
  */
-function browDeep(r: number): number {
+function shellDeep(r: number): number {
   const t = Math.max(0, Math.min(1, (5.1 - r) / 0.8));
   return 0.085 + 0.03 * t * t * (3 - 2 * t);
 }
@@ -182,7 +185,7 @@ const CHEEK_TIP = 1.33;
  * The port cheek's inner edge on the face (the starboard one the same), from its tip up: its body; a ledge; its lower panel; a ledge; a notch
  * cut further out; its upper panel, up to its top. Its two panels are green (a patina).
  */
-const CHEEK_EDGE: readonly P2[] = [[1.39, 0.6], [1.45, 1.0], [1.465, 1.3], [1.545, 1.32], [1.57, 1.7], [1.75, 1.72], [1.74, 1.85], [1.695, 1.85]];
+const CHEEK_EDGE: readonly P2[] = [[1.39, 0.7], [1.45, 1.16], [1.465, 1.5], [1.545, 1.525], [1.57, 1.96], [1.75, 1.98], [1.74, 2.13], [1.695, 2.13]];
 /** How thick the cheeks are at their top, from the hull's surface in. */
 const CHEEK_RIM = 0.115;
 /** Which of its edges (each by its first corner, its tip's the first) are its lower panel, its notch and its upper panel. */
@@ -195,31 +198,31 @@ function corner(cx: number, cv: number, rx: number, rv: number, from: number, to
   });
 }
 const GLASS: readonly P2[] = [
-  [-1.08, 1.8], [-0.95, 1.655], [-0.735, 1.655], [-0.675, 1.705], [-0.235, 1.705], [-0.035, 1.585], [0.165, 1.585], [0.265, 1.675], [0.96, 1.675],
-  [1.085, 1.8], [1.085, 2.35], ...corner(0.565, 2.35, 0.52, 0.74, 0, 90), [0.565, 3.09], [0.295, 3.09], [0.24, 3.125], [-0.11, 3.125], [-0.235, 3.035],
-  [-0.42, 3.035], [-0.55, 3.11], ...corner(-0.55, 2.35, 0.53, 0.76, 90, 180), [-1.08, 2.35],
+  [-1.08, 2.075], [-0.95, 1.905], [-0.735, 1.905], [-0.675, 1.965], [-0.235, 1.965], [-0.035, 1.825], [0.165, 1.825], [0.265, 1.93], [0.96, 1.93],
+  [1.085, 2.075], [1.085, 2.7], ...corner(0.565, 2.7, 0.52, 0.85, 0, 90), [0.565, 3.55], [0.295, 3.55], [0.24, 3.59], [-0.11, 3.59], [-0.235, 3.485],
+  [-0.42, 3.485], [-0.55, 3.57], ...corner(-0.55, 2.7, 0.53, 0.87, 90, 180), [-1.08, 2.7],
 ];
 const FRAME: readonly P2[] = [
-  [-1.2, 1.7], [-1.03, 1.505], [-0.7, 1.505], [-0.63, 1.55], [-0.29, 1.55], [-0.06, 1.43], [0.215, 1.43], [0.325, 1.515], [0.98, 1.515], [1.21, 1.7],
-  [1.21, 2.35], ...corner(0.55, 2.35, 0.66, 0.905, 0, 90), [0.55, 3.255], [-0.08, 3.255], [-0.2, 3.17], [-0.46, 3.17], [-0.55, 3.24],
-  ...corner(-0.55, 2.35, 0.65, 0.89, 90, 180), [-1.2, 2.35],
+  [-1.2, 1.96], [-1.03, 1.735], [-0.7, 1.735], [-0.63, 1.785], [-0.29, 1.785], [-0.06, 1.65], [0.215, 1.65], [0.325, 1.745], [0.98, 1.745], [1.21, 1.96],
+  [1.21, 2.7], ...corner(0.55, 2.7, 0.66, 1.035, 0, 90), [0.55, 3.735], [-0.08, 3.735], [-0.2, 3.64], [-0.46, 3.64], [-0.55, 3.72],
+  ...corner(-0.55, 2.7, 0.65, 1.02, 90, 180), [-1.2, 2.7],
 ];
 const FRAME_UP = 0.045;
 /** Under the windshield one pocket sunk so deep in the face, in steps, a tongue of the face jutting into it from each side. */
 const POCKET: readonly P2[] = [
-  [-1.11, 1.435], [-0.275, 1.435], [-0.155, 1.345], [0.235, 1.345], [0.355, 1.245], [0.575, 1.245], [0.68, 1.35], [1.095, 1.35], [1.215, 1.25],
-  [1.215, 1.195], [1.02, 1.195], [0.86, 1.015], [0.5, 1.015], [0.415, 0.92], [-0.155, 0.92], [-0.21, 0.835], [-0.365, 0.835], [-0.33, 0.775], [-0.07, 0.775],
-  [-0.015, 0.735], [0.475, 0.735], [0.56, 0.67], [0.98, 0.67], [0.98, 0.6], [0.93, 0.455], [-0.93, 0.455], [-0.96, 0.68], [-1.12, 0.73], [-1.17, 1.01],
-  [-0.86, 1.01], [-0.78, 1.095], [-0.11, 1.095], [-0.005, 1.205], [-0.535, 1.205], [-0.6, 1.27], [-1.18, 1.27], [-1.18, 1.34],
+  [-1.11, 1.655], [-0.275, 1.655], [-0.155, 1.555], [0.235, 1.555], [0.355, 1.44], [0.575, 1.44], [0.68, 1.56], [1.095, 1.56], [1.215, 1.445],
+  [1.215, 1.38], [1.02, 1.38], [0.86, 1.175], [0.5, 1.175], [0.415, 1.065], [-0.155, 1.065], [-0.21, 0.97], [-0.365, 0.97], [-0.33, 0.9], [-0.07, 0.9],
+  [-0.015, 0.855], [0.475, 0.855], [0.56, 0.78], [0.98, 0.78], [0.98, 0.7], [0.93, 0.535], [-0.93, 0.535], [-0.96, 0.79], [-1.12, 0.85], [-1.17, 1.17],
+  [-0.86, 1.17], [-0.78, 1.265], [-0.11, 1.265], [-0.005, 1.395], [-0.535, 1.395], [-0.6, 1.465], [-1.18, 1.465], [-1.18, 1.545],
 ];
 const POCKET_DEEP = 0.075;
 /** Along the pocket's foot a slot, as wide (either side of the middle), from so far up the plane to the pocket, its floor sloping in to so deep. */
-const SLOT = { x: 0.93, from: 0.27, to: 0.455, deep: 0.27 };
+const SLOT = { x: 0.93, from: 0.325, to: 0.535, deep: 0.27 };
 /** Over the windshield, under the brow, a smaller pocket, not so deep, its upper edge stepped, one tongue jutting into it from starboard. */
 const OVER: readonly P2[] = [
-  [-0.7, 3.345], [-0.64, 3.42], [-0.47, 3.42], [-0.28, 3.585], [0.24, 3.585], [0.38, 3.44], [0.55, 3.44], [0.63, 3.335], [0.76, 3.29], [0.72, 3.25],
-  [0.55, 3.285], [-0.07, 3.285], [-0.19, 3.2], [-0.47, 3.2], [-0.56, 3.265], [-0.72, 3.235], [-0.81, 3.21], [-0.83, 3.23], [-0.74, 3.29], [-0.21, 3.3],
-  [-0.13, 3.37], [-0.64, 3.37], [-0.67, 3.345],
+  [-0.7, 3.84], [-0.64, 3.925], [-0.47, 3.925], [-0.28, 4.115], [0.24, 4.115], [0.38, 3.95], [0.55, 3.95], [0.63, 3.83], [0.76, 3.78], [0.72, 3.73],
+  [0.55, 3.77], [-0.07, 3.77], [-0.19, 3.675], [-0.47, 3.675], [-0.56, 3.75], [-0.72, 3.715], [-0.81, 3.685], [-0.83, 3.71], [-0.74, 3.78], [-0.21, 3.79],
+  [-0.13, 3.87], [-0.64, 3.87], [-0.67, 3.84],
 ];
 const OVER_DEEP = 0.05;
 /** A smooth line through points (Catmull and Rom's), each stretch of it in so many pieces. */
@@ -237,7 +240,7 @@ function smooth(pts: readonly P2[], n = 4): P2[] {
 }
 /** The line round the face, from the port cheek's lower ledge up and over, under the brow, to the middle (the starboard half the same). */
 const EDGE_LINE: readonly P2[] = smooth(
-  [[1.465, 1.31], [1.465, 1.5], [1.455, 1.8], [1.435, 2.14], [1.395, 2.47], [1.285, 2.83], [1.07, 3.19], [0.86, 3.5], [0.6, 3.71], [0.3, 3.85], [0, 3.895], [-0.3, 3.85]],
+  [[1.465, 1.515], [1.465, 1.73], [1.455, 2.075], [1.435, 2.46], [1.395, 2.84], [1.285, 3.25], [1.07, 3.665], [0.86, 4.02], [0.6, 4.26], [0.3, 4.42], [0, 4.47], [-0.3, 4.42]],
   3,
 ).slice(0, -3);
 /** Where a seam crosses the brow's front, a plate's edge running out at it (so far round, m). */
@@ -260,80 +263,82 @@ const SIDE_PLATES: readonly SidePlate[] = [
   {
     level: 0,
     poly: [
-      [-0.2, 5.45], [5.215, 5.45], [5.195, 5.4], [5.008, 4.95], [4.7, 4.95], [4.735, 5.02], [4.735, 5.13], [4.245, 5.13], [4.245, 5.07], [1.455, 5.07],
+      [-0.2, 5.45], [4.44, 5.45], [4.42, 5.4], [4.25, 4.95], [3.94, 4.95], [3.975, 5.02], [3.965, 5.13], [3.575, 5.13], [3.575, 5.07], [1.455, 5.07],
       [1.455, 4.99], [0.955, 4.99], [0.955, 5.07], [0.375, 5.07], [0.375, 4.95], [-0.2, 4.95],
     ],
   },
-  { level: 0, poly: [[5.305, 5.45], [9.9, 5.45], [9.9, 4.95], [5.099, 4.95], [5.285, 5.4]] },
+  // (Over the hood, where the roof is only so thick, that recess is not so deep.)
+  { level: -0.05, poly: [[0.375, 5.07], [0.68, 5.07], [0.68, 4.93], [0.375, 4.93]] },
+  { level: 0, poly: [[4.53, 5.45], [9.9, 5.45], [9.9, 4.95], [4.34, 4.95], [4.51, 5.4]] },
   {
     level: -0.02,
     poly: [
-      [-0.2, 4.95], [0.375, 4.95], [0.375, 4.93], [4.655, 4.93], [4.7, 4.95], [5.008, 4.95], [4.925, 4.75], [2.55, 4.75], [3.12, 4.47], [-0.2, 4.47],
+      [-0.2, 4.95], [0.375, 4.95], [0.375, 4.93], [3.9, 4.93], [3.94, 4.95], [4.25, 4.95], [4.185, 4.75], [2.55, 4.75], [3.11, 4.47], [-0.2, 4.47],
     ],
   },
-  { level: -0.02, poly: [[2.97, 4.65], [4.975, 4.65], [5.099, 4.95], [9.9, 4.95], [9.9, 4.405], [6.305, 4.405], [6.275, 4.47], [3.34, 4.47]] },
+  { level: -0.02, poly: [[2.97, 4.65], [4.245, 4.65], [4.34, 4.95], [9.9, 4.95], [9.9, 4.405], [5.605, 4.405], [5.565, 4.47], [3.255, 4.47]] },
   // Between the two long channels, aft and fore of the slanting one that joins them.
-  { level: SHOULDER, poly: [[1.63, 4.36], [5.33, 4.36], [4.95, 4.06], [2.15, 4.06]] },
-  { level: SHOULDER, poly: [[5.53, 4.36], [6.335, 4.36], [6.305, 4.405], [9.9, 4.405], [9.9, 4.06], [5.15, 4.06]] },
+  { level: SHOULDER, poly: [[1.47, 4.36], [4.965, 4.36], [4.79, 4.06], [2.105, 4.06]] },
+  { level: SHOULDER, poly: [[5.065, 4.36], [5.64, 4.36], [5.605, 4.405], [9.9, 4.405], [9.9, 4.06], [4.9, 4.06]] },
   // Under them, aft: down to the channel over the pod's housing; in it a recess along its foot, a smaller one before it.
   {
     level: SHOULDER,
-    poly: [[-0.2, 4.36], [1.47, 4.36], [2.06, 3.92], [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.03, 3.575], [3.5, 3.17], [-0.2, 3.17]],
+    poly: [[-0.2, 4.36], [1.31, 4.36], [2.075, 3.92], [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.045, 3.575], [3.64, 3.17], [-0.2, 3.17]],
     holes: [
-      [[0.79, 3.47], [2.46, 3.48], [2.6, 3.33], [1.33, 3.3], [1.33, 3.22], [0.91, 3.22]],
-      [[2.66, 3.345], [3.14, 3.345], [3.13, 3.25], [2.98, 3.25]],
+      [[1.09, 3.47], [2.67, 3.48], [2.84, 3.33], [1.69, 3.3], [1.69, 3.22], [1.36, 3.22]],
+      [[2.92, 3.345], [3.34, 3.345], [3.33, 3.25], [3.2, 3.25]],
     ],
   },
   // The six-sided plate.
-  { level: -0.02, poly: [[3.55, 3.12], [4.05, 3.455], [5.1, 3.455], [5.51, 3.12], [5.1, 2.82], [3.9, 2.82]] },
+  { level: -0.02, poly: [[3.675, 3.12], [4.07, 3.455], [5.1, 3.455], [5.44, 3.12], [5.1, 2.82], [3.955, 2.82]] },
   // Fore, by the nose: the upper one, a recess running into it from the nose, its foot stepping down; the lower one, a recess along its
   // foot, stepping up at the nose; a raised band on it.
   {
     level: 0,
     poly: [
-      [5.14, 3.92], [9.9, 3.92], [9.9, 3.42], [6.2, 3.42], [6.0, 3.31], [6.65, 3.31], [6.87, 3.12], [9.9, 3.12], [9.9, 2.44], [7.82, 2.44], [7.7, 2.54],
-      [6.78, 2.54], [6.38, 2.83], [5.28, 2.83], [5.68, 3.1], [5.14, 3.575], [4.76, 3.575],
+      [5.14, 3.92], [9.9, 3.92], [9.9, 3.42], [5.73, 3.42], [5.645, 3.31], [6.17, 3.31], [6.44, 3.12], [9.9, 3.12], [9.9, 2.44], [7.57, 2.44], [7.425, 2.54],
+      [6.505, 2.54], [6.025, 2.83], [5.28, 2.83], [5.57, 3.1], [5.14, 3.575], [4.76, 3.575],
     ],
   },
   {
     level: 0,
     poly: [
-      [4.75, 2.73], [6.32, 2.73], [6.7, 2.44], [9.9, 2.44], [9.9, 2.16], [8.18, 2.16], [7.86, 1.95], [7.12, 1.94], [7.1, 1.9], [6.32, 1.9], [6.42, 1.84],
+      [4.75, 2.73], [5.995, 2.73], [6.45, 2.44], [9.9, 2.44], [9.9, 2.16], [8.01, 2.16], [7.745, 1.95], [7.005, 1.94], [6.995, 1.9], [6.22, 1.9], [6.33, 1.84],
       [9.9, 1.84], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
     ],
   },
   {
     level: 0.015,
     poly: [
-      [5.54, 2.12], [5.62, 2.24], [6.19, 2.24], [6.25, 2.33], [6.49, 2.33], [6.7, 2.21], [7.59, 2.21], [7.7, 2.1], [6.91, 2.1], [6.8, 1.99], [6.56, 1.99],
-      [6.38, 2.12],
+      [5.51, 2.12], [5.565, 2.24], [6.01, 2.24], [6.04, 2.33], [6.27, 2.33], [6.515, 2.21], [7.405, 2.21], [7.545, 2.1], [6.755, 2.1], [6.675, 1.99], [6.435, 1.99],
+      [6.22, 2.12],
     ],
   },
   // The pod's housing, its upper part and its lower, recesses between them; a recess at the lower one's rear edge.
   {
     level: 0,
     poly: [
-      [-0.2, 3.0], [3.45, 3.0], [3.83, 2.73], [4.56, 2.73], [5.06, 2.42], [5.07, 2.045], [4.83, 2.045], [4.83, 2.13], [3.88, 2.13], [3.69, 2.225],
-      [2.87, 2.225], [2.68, 2.35], [1.77, 2.35], [1.6, 2.25], [-0.2, 2.25],
+      [-0.2, 3.0], [3.6, 3.0], [3.9, 2.73], [4.56, 2.73], [5.06, 2.42], [5.07, 2.045], [4.83, 2.045], [4.83, 2.13], [3.94, 2.13], [3.785, 2.225],
+      [3.155, 2.225], [3.01, 2.35], [2.19, 2.35], [2.02, 2.25], [-0.2, 2.25],
     ],
   },
   {
     level: -0.02,
-    poly: [[-0.2, 2.25], [1.6, 2.25], [1.96, 2.235], [2.56, 2.235], [2.9, 2.045], [5.07, 2.045], [5.1, 1.3], [-0.2, 1.3]],
-    holes: [[[1.35, 2.2], [1.59, 2.2], [1.93, 2.0], [1.64, 2.0]]],
+    poly: [[-0.2, 2.25], [2.02, 2.25], [2.375, 2.235], [2.91, 2.235], [3.18, 2.045], [5.07, 2.045], [5.1, 1.3], [-0.2, 1.3]],
+    holes: [[[1.77, 2.2], [2.01, 2.2], [2.35, 2.0], [2.06, 2.0]]],
   },
   // (Along its foot a ledge, from the rear.)
-  { level: -0.004, poly: [[-0.2, 1.58], [3.07, 1.58], [3.16, 1.3], [-0.2, 1.3]] },
+  { level: -0.004, poly: [[-0.2, 1.58], [3.31, 1.58], [3.38, 1.3], [-0.2, 1.3]] },
 ];
 /** Lines drawn on the plates, each on its own level, so wide: seams on the aft plate and the pod's housing, short ledges low on the housing. */
 const SIDE_LINES: readonly { level: number; wide: number; line: readonly P2[] }[] = [
-  { level: SHOULDER, wide: 0.016, line: [[0.5, 3.71], [1.55, 3.73], [1.1, 4.15]] },
-  { level: 0, wide: 0.014, line: [[0.95, 2.56], [1.72, 2.56], [1.86, 2.65]] },
-  { level: 0, wide: 0.014, line: [[3.4, 2.72], [3.57, 2.62]] },
-  { level: 0, wide: 0.014, line: [[4.18, 2.64], [4.46, 2.5], [3.62, 2.49], [3.59, 2.46], [3.03, 2.45]] },
-  { level: -0.02, wide: 0.014, line: [[2.71, 1.75], [3.25, 1.755]] },
-  { level: -0.02, wide: 0.014, line: [[3.38, 1.895], [3.72, 1.9]] },
-  { level: -0.02, wide: 0.014, line: [[4.18, 1.87], [4.46, 1.875]] },
+  { level: SHOULDER, wide: 0.016, line: [[0.66, 3.71], [1.655, 3.73], [1.1, 4.15]] },
+  { level: 0, wide: 0.014, line: [[1.37, 2.56], [2.14, 2.56], [2.28, 2.65]] },
+  { level: 0, wide: 0.014, line: [[3.56, 2.72], [3.69, 2.62]] },
+  { level: 0, wide: 0.014, line: [[4.195, 2.64], [4.46, 2.5], [3.73, 2.49], [3.71, 2.46], [3.28, 2.45]] },
+  { level: -0.02, wide: 0.014, line: [[3.03, 1.75], [3.445, 1.755]] },
+  { level: -0.02, wide: 0.014, line: [[3.545, 1.895], [3.81, 1.9]] },
+  { level: -0.02, wide: 0.014, line: [[4.195, 1.87], [4.46, 1.875]] },
   { level: -0.02, wide: 0.014, line: [[4.6, 1.8], [4.9, 1.805]] },
 ];
 /**
@@ -341,7 +346,7 @@ const SIDE_LINES: readonly { level: number; wide: number; line: readonly P2[] }[
  * the hull from its rear end at the roof (m) and how high (m), from the corner of the shell over it to where it stands out furthest; how
  * thick its shell is (the print model's side panels).
  */
-const POD_END: readonly P2[] = [[0.66, 1.3798], [0.7, 1.2], [0.77, 0.95], [0.85, 0.72], [0.89, 0.633]];
+const POD_END: readonly P2[] = [[1.09, 1.3798], [1.135, 1.2], [1.225, 0.95], [1.315, 0.72], [1.35, 0.633]];
 const POD_SHELL = 0.1;
 /**
  * Its rear, the ramp's face, measured on the print model the owner gave as accurate seen square to it from behind (outside the repo), with
@@ -382,7 +387,7 @@ const REAR_LINES: readonly (readonly P2[])[] = [
  * slats across it fore, rods along it aft; on the spine a block, a ringed disc, two discs, and a bottle-shaped outline either side of where
  * the plates meet, standing to the frame's level.
  */
-const BELLY = { half: 1.0075, fore: 3.185, aft: 2.785, deep: 0.13, spine: 0.04 };
+const BELLY = { half: 1.0075, fore: 3.185, aft: 2.365, deep: 0.13, spine: 0.04 };
 const FORE_SPINE: readonly P2[] = [
   [-0.3175, 0], [0.3175, 0], [0.3175, 2.505], [0.5275, 2.505], [1.0075, 2.94], [1.0075, 3.185], [-1.0075, 3.185], [-1.0075, 2.94], [-0.5275, 2.505], [-0.3175, 2.505],
 ];
@@ -399,12 +404,12 @@ const FORE_BOTTLE_HOLES: readonly (readonly P2[])[] = [
 ];
 const FORE_BOX: readonly P2[] = [[-0.1725, 2.17], [0.1425, 2.17], [0.1425, 2.375], [-0.1725, 2.375]];
 const FORE_DISC = { at: [0, 1.7475] as P2, r: 0.1635, ring: [0.195, 0.2225] as const };
-const AFT_SPINE: readonly P2[] = [[-0.3175, 0], [0.3175, 0], [0.3175, 2.69], [-0.3175, 2.69]];
-const AFT_SPINE_END: readonly P2[] = [[-0.2425, 2.69], [0.2425, 2.69], [0.2425, 2.785], [-0.2425, 2.785]];
-const AFT_BLOCK: readonly P2[] = [[-1.0075, 2.335], [-0.8175, 2.25], [-0.8175, 0.725], [-1.0025, 0.655]];
-const AFT_RODS = { x: 0.3925, r: 0.04, runs: [[0.54, 1.07], [1.2, 1.76], [1.88, 2.325]] as const };
-const AFT_DISCS: readonly P2[] = [[0.1225, 1.44], [0.1175, 1.16]];
-const AFT_SLATS = [0.29, 0.4];
+const AFT_SPINE: readonly P2[] = [[-0.3175, 0], [0.3175, 0], [0.3175, 2.285], [-0.3175, 2.285]];
+const AFT_SPINE_END: readonly P2[] = [[-0.2425, 2.285], [0.2425, 2.285], [0.2425, 2.365], [-0.2425, 2.365]];
+const AFT_BLOCK: readonly P2[] = [[-1.0075, 1.985], [-0.8175, 1.91], [-0.8175, 0.615], [-1.0025, 0.555]];
+const AFT_RODS = { x: 0.3925, r: 0.04, runs: [[0.46, 0.91], [1.02, 1.495], [1.6, 1.975]] as const };
+const AFT_DISCS: readonly P2[] = [[0.1225, 1.225], [0.1175, 0.985]];
+const AFT_SLATS = [0.245, 0.34];
 const AFT_BOTTLE: readonly P2[] = [
   [-0.1725, 0.77], [0.1375, 0.77], [0.1275, 0.425], [0.0675, 0.275], [0.0675, 0.175], [0.1975, 0.085], [0.1975, 0], [0.1725, 0], [0.1725, 0.07], [0.0425, 0.165],
   [-0.0425, 0.165], [-0.0675, 0.15], [-0.1775, 0.07], [-0.1775, 0], [-0.2025, 0], [-0.2025, 0.08], [-0.0675, 0.175], [-0.0675, 0.27], [-0.1275, 0.42],
@@ -476,13 +481,12 @@ class Mesh {
         this.poly(corners, col, mat, { facing: corners.reduce<V3>((m, c) => add(m, c.n), [0, 0, 0]) });
       }
   }
-  /** The same, facing out of the surface, as the day's light falls on it. */
-  shaded(surf: Surface, poly: readonly P2[], h: number, col: V3, mat: number, light: Light) {
-    for (const [i, j, k] of triangles(poly))
-      for (const piece of cells([poly[i]!, poly[j]!, poly[k]!], 0.1)) {
-        const corners = piece.map(([a, b]): Corner => ({ p: surf.at(a, b, h), n: surf.out(a, b), lit: light(a, b) }));
-        this.poly(corners, col, mat, { facing: corners[0]!.n });
-      }
+  /** The same, facing out of the surface, as the day's light falls on it (worked out every so far, m). */
+  shaded(surf: Surface, poly: readonly P2[], h: number, col: V3, mat: number, light: Light, every = 0.1) {
+    for (const piece of cells(triangles(poly).map((t) => t.map((i) => poly[i]!)), every)) {
+      const corners = piece.map(([a, b]): Corner => ({ p: surf.at(a, b, h), n: surf.out(a, b), lit: light(a, b) }));
+      this.poly(corners, col, mat, { facing: corners[0]!.n });
+    }
   }
   /**
    * A wall along an outline on a surface, from one height off it to another, facing away from the outline's inside (or into it); only
@@ -496,9 +500,10 @@ class Mesh {
       for (let k = 0; k + 1 < line.length; k++) this.rise(surf, [line[k]!, line[k + 1]!], [line[k]!, line[k + 1]!], lo, hi, right, col, mat);
     }
   }
-  /** A slab: an outline standing on a surface from `lo` to `hi`, its top and its walls. */
-  slab(surf: Surface, poly: readonly P2[], lo: number, hi: number, col: V3, mat: number) {
-    this.laid(surf, poly, hi, col, mat);
+  /** A slab: an outline standing on a surface from `lo` to `hi`, its top (as the day's light falls on it, if said) and its walls. */
+  slab(surf: Surface, poly: readonly P2[], lo: number, hi: number, col: V3, mat: number, light?: Light) {
+    if (light) this.shaded(surf, poly, hi, col, mat, light, 0.16);
+    else this.laid(surf, poly, hi, col, mat);
     this.wall(surf, poly, lo, hi, mul(col, 0.86), mat);
   }
   /**
@@ -524,15 +529,13 @@ class Mesh {
    */
   plate(surf: Surface, strips: readonly Strip[], poly: readonly P2[], lo: number, hi: number, col: V3, holes: readonly (readonly P2[])[] = []) {
     // (Which strip a piece of it is on: an edge between two, on the one over it.)
-    const under = (part: readonly P2[]) => {
-      const r = part.reduce((m, p) => m + p[1], 0) / part.length;
-      return strips.findIndex((q) => r >= q.lo - 1e-4 && r < q.hi - 1e-4);
-    };
-    const cut = (part: readonly P2[], h: number) => strips[under(part)]?.cut(part, h) ?? [];
+    const strip = (r: number) => strips.find((q) => r >= q.lo - 1e-4 && r < q.hi - 1e-4);
+    const middle = (part: readonly P2[]) => part.reduce((m, p) => m + p[1], 0) / part.length;
     const outline = withHoles(poly, holes);
     for (const [i, j, k] of triangles(outline))
       for (const piece of pieces([outline[i]!, outline[j]!, outline[k]!], surf.bends)) {
-        const corners = cut(piece, hi).map(([a, b]): Corner => ({ p: surf.at(a, b, hi), n: surf.out(a, b) }));
+        const on = strip(middle(piece));
+        const corners = on ? on.aft(on.fore(piece, hi, false), hi, false).map(([a, b]): Corner => ({ p: surf.at(a, b, hi), n: surf.out(a, b) })) : [];
         this.poly(corners, col, MAT.hull, { facing: corners.reduce<V3>((m, c) => add(m, c.n), [0, 0, 0]) });
       }
     for (const [ring, into] of [[poly, false] as const, ...holes.map((h) => [h, true] as const)]) {
@@ -541,13 +544,15 @@ class Mesh {
         const line = along(ring[i]!, ring[(i + 1) % ring.length]!, surf.bends);
         for (let k = 0; k + 1 < line.length; k++) {
           const part = [line[k]!, line[k + 1]!];
-          const strip = strips[under(part)];
-          if (!strip) continue;
-          // (Over the brow a wall runs on to its front only as deep as the brow is thick, so that nothing of it hangs under it.)
-          const thick = -browDeep((part[0]![1] + part[1]![1]) / 2);
-          const tiers: [number, number, boolean][] = strip.brow ? [[lo, thick, true], [thick, hi, false]] : [[lo, hi, false]];
-          for (const [from, to, atFace] of tiers) {
-            const [[a, b], [c, d]] = [strip.cut(part, from, atFace), strip.cut(part, to, atFace)];
+          // (At its rear a wall ends where the plate it bounds does: that strip is on the plate's own side of it.)
+          const inward = (right ? 1 : -1) * Math.sign(part[1]![0] - part[0]![0]) * 1e-3;
+          const [on, own] = [strip(middle(part)), strip(middle(part) + inward)];
+          if (!on || !own) continue;
+          // (Over the brow and past the ramp a wall runs on to the end only as deep as the shell is thick, so that nothing of it hangs under it.)
+          const thick = -shellDeep(middle(part));
+          const tiers: [number, number, boolean][] = on.brow || own.tail ? [[lo, thick, true], [thick, hi, false]] : [[lo, hi, false]];
+          for (const [from, to, short] of tiers) {
+            const [[a, b], [c, d]] = [from, to].map((h) => own.aft(on.fore(part, h, short), h, short)) as [P2[], P2[]];
             if (a && b && c && d) this.rise(surf, [a, b], [c, d], from, to, right, mul(col, 0.86), MAT.hull);
           }
         }
@@ -587,14 +592,22 @@ function heightAt(s: Shape, r: number): number {
   return a.p[1] + ((b.p[1] - a.p[1]) * (r - a.s)) / (b.s - a.s);
 }
 
-/** Its ends: where the nose's face, the chin and the rear are so high up (z), and the ways out of them. */
+/** Its ends: where the nose's face, the chin and the ramp's plane are so high up (z), and the ways out of them; `rear`: the roof's own end. */
 export function ends(s: Shape = SHAPE) {
+  const had = known.get(s);
+  if (had) return had;
+  const made = endsOf(s);
+  known.set(s, made);
+  return made;
+}
+const known = new WeakMap<Shape, ReturnType<typeof endsOf>>();
+function endsOf(s: Shape) {
   const front = s.long / 2;
   const rear = -s.long / 2;
   const faceAt = (y: number) => front - ((y - s.lip) * s.noseRun) / (s.tall - s.lip);
   const chinAt = (y: number) => front - ((s.lip - y) * s.chinRun) / Math.max(s.lip, 1e-6);
   const noseAt = (y: number) => (y >= s.lip ? faceAt(y) : chinAt(y));
-  const rearAt = (y: number) => rear + ((s.tall - y) * s.rearRun) / s.tall;
+  const rearAt = (y: number) => rear + s.tail + ((s.tall - y) * s.rearRun) / s.tall;
   const faceOut = unit([0, s.noseRun, s.tall - s.lip]);
   const chinOut = unit([0, -s.chinRun, s.lip]);
   const rearOut = unit([0, -s.rearRun, -s.tall]);
@@ -620,6 +633,22 @@ function noseEnd(s: Shape, y: number, zone: NoseZone): number {
   const [foot, tip] = [face(0), face(TIP) + FORWARD];
   return foot + ((tip - foot) * y) / TIP;
 }
+/**
+ * Its tail: past the ramp's plane run on the roof, from so far round (m), to an upright end, and either side the plates under its shoulder,
+ * from so far round to so far, to an end sloping forward so far for each metre down (40° from the floor: 36 to 42° on the show's clip, its stills
+ * and a blueprint), until it meets the ramp's plane over the pods' housings. Between them the channel runs out open: the sky shows through it.
+ */
+const ROOF_FROM = 4.47;
+const WING = { from: 3.17, to: 4.36, lean: 1.192 };
+const WING_TOP = heightAt(SHAPE, WING.to);
+/** Which part of its rear a stretch of the hull's side ends in (its middle so far round): the roof, the plates beside it, the ramp's plane. */
+type TailZone = 'roof' | 'wing' | 'ramp';
+const tailZone = (r: number): TailZone => (r > ROOF_FROM ? 'roof' : r > WING.from && r < WING.to ? 'wing' : 'ramp');
+/** Where the hull ends at its rear so high up (z). */
+function tailEnd(s: Shape, y: number, zone: TailZone): number {
+  const e = ends(s);
+  return Math.min(e.rearAt(y), zone === 'ramp' ? Infinity : zone === 'roof' ? e.rear : e.rear + (WING_TOP - y) * WING.lean);
+}
 /** Whether a place is in a polygon. */
 function within(poly: readonly P2[], [x, y]: P2): boolean {
   let odd = false;
@@ -633,10 +662,12 @@ function within(poly: readonly P2[], [x, y]: P2): boolean {
 const SIDE_STEPS: readonly number[] = [...new Set(SIDE_PLATES.flatMap((pl) => pl.poly.filter(([u]) => u > SHAPE.long || u < 0).map(([, r]) => r)))]
   .filter((r) => r > SHAPE.keel + 1e-6 && r < 5.4)
   .map((r) => heightAt(SHAPE, r));
+/** How far off the hull's surface what lies there is (so far along from the roof's rear end, so far round): a plate, or the channels' floor. */
+const levelAt = (at: P2) => SIDE_PLATES.reduce((m, pl) => (pl.level > m && within(pl.poly, at) ? pl.level : m), -SIDE_DEEP);
 /**
- * The hull's edge at its nose or its rear, its port side, between two heights: the corners of its side there (`flank`, from its foot up), each
- * stretch as far off the hull's surface as what runs out at it, a plate or the floor of a channel between two, so that nothing of that end
- * stands over them or closes a channel.
+ * The hull's edge at its nose or at the ramp's plane, its port side, between two heights: the corners of its side there (`flank`, from its foot
+ * up), each stretch as far off the hull's surface as what runs out at it, a plate, the floor of a channel between two, or the inside of what
+ * runs on past the ramp, so that nothing of that end stands over them or closes a channel.
  */
 function sideEdge(s: Shape, flank: readonly { p: P2; n: P2; s: number }[], end: 'nose' | 'rear', lo: number, hi: number): P2[] {
   const out: P2[] = [];
@@ -644,10 +675,11 @@ function sideEdge(s: Shape, flank: readonly { p: P2; n: P2; s: number }[], end: 
     const [a, b] = [flank[k]!, flank[k + 1]!];
     if (a.p[1] < lo - 1e-9 || b.p[1] > hi + 1e-9) continue;
     const y = (a.p[1] + b.p[1]) / 2;
-    const at: P2 = [(end === 'nose' ? noseEnd(s, y, noseZone(a.p, b.p)) - 0.01 : ends(s).rearAt(y) + 0.01) - ends(s).rear, (a.s + b.s) / 2];
-    const level = SIDE_PLATES.reduce((m, pl) => (pl.level > m && within(pl.poly, at) ? pl.level : m), -SIDE_DEEP);
+    const r = (a.s + b.s) / 2;
+    const level = levelAt([(end === 'nose' ? noseEnd(s, y, noseZone(a.p, b.p)) - 0.01 : ends(s).rearAt(y) + 0.01) - ends(s).rear, r]);
     for (const c of [a, b]) {
-      const q: P2 = [c.p[0] + c.n[0] * level, c.p[1] + c.n[1] * level];
+      const h = end === 'rear' && tailZone(r) !== 'ramp' ? -shellDeep(c.s) : level;
+      const q: P2 = [c.p[0] + c.n[0] * h, c.p[1] + c.n[1] * h];
       const last = out[out.length - 1];
       if (!last || Math.hypot(q[0] - last[0], q[1] - last[1]) > 1e-9) out.push(q);
     }
@@ -666,22 +698,29 @@ export type Jumper = {
 
 /**
  * Between each two corners of the section round the hull's side (how far round, m), what is kept of a piece of a plate lying so far off the
- * surface there: from where the hull begins at its rear to where it ends at its nose, as high as that is (lower, the deeper it lies): at the
- * brow's front where it is under the brow, or at the face there if asked.
+ * surface there: up to where the hull ends at its nose (`fore`), from where it ends at its rear (`aft`), as high as that is (lower, the deeper
+ * it lies): at the brow's front where it is under the brow (`brow`), at the tail's end where that is (`tail`), or if asked no further than
+ * the face and the ramp's plane.
  */
-type Strip = { lo: number; hi: number; brow: boolean; cut: (part: readonly P2[], h: number, atFace?: boolean) => P2[] };
+type Strip = { lo: number; hi: number; brow: boolean; tail: boolean; fore: Kept; aft: Kept };
+type Kept = (part: readonly P2[], h: number, short: boolean) => P2[];
 function hullStrips(s: Shape, flank: readonly { p: P2; n: P2; s: number }[]): Strip[] {
   const e = ends(s);
   return flank.slice(1).map((b, k) => {
     const a = flank[k]!;
-    const zone = noseZone(a.p, b.p);
-    const fore = (atFace: boolean) => (y: number) => (a.p[1] < 0 ? skirtEnd(s, y) : noseEnd(s, y, zone === 'brow' && atFace ? 'face' : zone)) - e.rear;
-    const aft = (y: number) => e.rearAt(y) - e.rear;
-    const line = (end: (y: number) => number, h: number, sign: number) => {
-      const [ua, ub] = [end(a.p[1] + a.n[1] * h), end(b.p[1] + b.n[1] * h)];
-      return (p: P2) => sign * ((p[0] - ua) * (b.s - a.s) - (ub - ua) * (p[1] - a.s));
+    const [nose, tail] = [noseZone(a.p, b.p), tailZone((a.s + b.s) / 2)];
+    const keep = (part: readonly P2[], h: number, end: (y: number) => number, sign: number) => {
+      const [ua, ub] = [end(a.p[1] + a.n[1] * h) - e.rear, end(b.p[1] + b.n[1] * h) - e.rear];
+      return keepSide(part, (p) => sign * ((p[0] - ua) * (b.s - a.s) - (ub - ua) * (p[1] - a.s)));
     };
-    return { lo: a.s, hi: b.s, brow: zone === 'brow', cut: (part, h, atFace = false) => keepSide(keepSide(part, line(aft, h, 1)), line(fore(atFace), h, -1)) };
+    return {
+      lo: a.s,
+      hi: b.s,
+      brow: nose === 'brow',
+      tail: tail !== 'ramp',
+      fore: (part, h, short) => keep(part, h, (y) => (a.p[1] < 0 ? skirtEnd(s, y) : noseEnd(s, y, nose === 'brow' && short ? 'face' : nose)), -1),
+      aft: (part, h, short) => keep(part, h, (y) => tailEnd(s, y, short ? 'ramp' : tail), 1),
+    };
   });
 }
 
@@ -743,6 +782,8 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
       const q0 = p.p;
       solid.flat([[side * q0[0], q0[1], e.rearAt(q0[1])], [side * q0[0], q0[1], zb], [side * q0[0], y0, zb], [side * q0[0], y0, za]], [side, 0, 0], BASE, MAT.hull);
       solid.flat([[side * q0[0], y0, za], [side * x, y0, za], [side * x, y0, zb], [side * q0[0], y0, zb]], [0, 1, 0], BASE, MAT.hull);
+      // (And at its rear end the rear's other face, which shows over that underside's edge from low down in front.)
+      solid.flat([[side * q0[0], q0[1], e.rearAt(q0[1])], [side * q0[0], y0, za], [side * x, y0, za]], mul(e.rearOut, -1), BASE, MAT.hull);
     }
   face(solid, glass, s, flank);
   belly(solid, s, flank);
@@ -766,24 +807,24 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
 }
 
 /**
- * How much of the day's light reaches a place on the face past what stands forward of it, straight along the hull (`walls`: lines round the
- * hull's section, across and up, m): the share of what comes from all round before it, the ground's a third as strong as the sky's, that they
- * don't hide; a little comes back off them. `place`: where on the hull's section a place on the face is.
+ * How much of the day's light reaches a place on one of its flat ends (its way out `out`; `place`: where a place on it is across and up, `at`
+ * how far along the hull it is so high up) past what runs on beyond it, straight along the hull (`walls`: lines round the hull's section,
+ * across and up, m, each with where it ends so high up, z): the share of what comes from all round before it, the ground's a third as strong
+ * as the sky's, that they don't hide; a little comes back off them.
  */
-function daylight(s: Shape, walls: readonly (readonly P2[])[], place: (x: number, v: number) => P2): Light {
-  const out = ends(s).faceOut;
+type Screen = { line: readonly P2[]; end: (y: number) => number };
+function daylight(out: V3, place: (a: number, b: number) => P2, at: (y: number) => number, walls: readonly Screen[]): Light {
   const rise = unit(cross([1, 0, 0], out));
   const WAYS = 64;
-  // (Ways spread evenly as light falls on it, and how far across and up each has gone where it passes the fronts of what stands there.)
+  // (Ways spread evenly as light falls on it.)
   const ways = Array.from({ length: WAYS }, (_, k) => {
     const [r, a] = [Math.sqrt((k + 0.5) / WAYS), k * 2.399963];
-    const off = Math.sqrt(1 - r * r);
-    const d = add(add([r * Math.cos(a), 0, 0], mul(rise, r * Math.sin(a))), mul(out, off));
-    const far = (FORWARD * out[2]) / off;
-    return { dx: d[0] * far, dy: d[1] * far, bright: d[1] > 0 ? 1 : 0.35 };
+    const d = add(add([r * Math.cos(a), 0, 0], mul(rise, r * Math.sin(a))), mul(out, Math.sqrt(1 - r * r)));
+    return { d, bright: d[1] > 0 ? 1 : 0.35 };
   });
   const all = ways.reduce((m, w) => m + w.bright, 0);
-  const parts = walls.flatMap((line) => line.slice(1).map((b, i) => ({ a: line[i]!, b })));
+  const sign = Math.sign(out[2]);
+  const parts = walls.flatMap(({ line, end }) => line.slice(1).map((b, i) => ({ a: line[i]!, b, end })));
   const known = new Map<number, number>();
   return (x, v) => {
     const key = Math.round(Math.abs(x) * 1e4) * 1e6 + Math.round(v * 1e4);
@@ -793,13 +834,17 @@ function daylight(s: Shape, walls: readonly (readonly P2[])[], place: (x: number
     const [px, py] = place(Math.abs(x), v);
     const l = Math.hypot(px, py - 1.4) || 1;
     const [x0, y0] = [px - (0.01 * px) / l, py - (0.01 * (py - 1.4)) / l];
+    const z0 = at(y0);
     let seen = 0;
-    for (const { dx, dy, bright } of ways) {
-      // (Hidden where the way crosses a wall: its ends either side of the wall's line, the wall's either side of the way's.)
-      const hidden = parts.some(({ a, b }) => {
-        if (dx * (a[1] - y0) > dy * (a[0] - x0) === dx * (b[1] - y0) > dy * (b[0] - x0)) return false;
-        const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
-        return ex * (y0 - a[1]) > ey * (x0 - a[0]) !== ex * (y0 + dy - a[1]) > ey * (x0 + dx - a[0]);
+    for (const { d, bright } of ways) {
+      const hidden = parts.some(({ a, b, end }) => {
+        // (Hidden where the way crosses a wall before that ends: the wall's ends either side of the way, and the crossing ahead on it.)
+        const [pa, pb] = [d[0] * (a[1] - y0) - d[1] * (a[0] - x0), d[0] * (b[1] - y0) - d[1] * (b[0] - x0)];
+        if (pa > 0 === pb > 0) return false;
+        const k = pa / (pa - pb);
+        const [cx, cy] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+        const t = Math.abs(d[0]) > Math.abs(d[1]) ? (cx - x0) / d[0] : (cy - y0) / d[1];
+        return t > 0 && sign * (end(cy) - z0 - t * d[2]) > 0;
       });
       if (!hidden) seen += bright;
     }
@@ -835,7 +880,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
   const lid = edge(BROW_FROM, s.tall).map(flat);
   const inside = flank
     .filter((c) => c.p[1] >= BROW_FROM - 1e-9)
-    .map(({ p, n, s }) => ({ at: flat([p[0] - n[0] * browDeep(s), p[1] - n[1] * browDeep(s)]), n }));
+    .map(({ p, n, s }) => ({ at: flat([p[0] - n[0] * shellDeep(s), p[1] - n[1] * shellDeep(s)]), n }));
   const lip = inside.map((c) => c.at);
   // A cheek's inner edge on the face, from its tip up to its top (that square to the hull's surface, as the recess's wall beside it is).
   const high = flank.find((c) => Math.abs(c.p[1] - CHEEK_TO) < 1e-6)!;
@@ -848,7 +893,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
   // (Darker the more of the sky the brow and the cheeks hide from it.)
   const place = (x: number, v: number): P2 => [x, surf.at(x, v, -SUNK)[1]];
   const stands = [lip.filter((_, k) => k % 3 === 0 || k === lip.length - 1), inner].map((line) => line.map(([x, v]) => place(x, v)));
-  const light = daylight(s, [...stands, ...stands.map(mirror)], place);
+  const light = daylight(out, place, (y) => noseEnd(s, y, 'face'), [...stands, ...stands.map(mirror)].map((line) => ({ line, end: (y) => noseEnd(s, y, 'brow') })));
   solid.shaded(surf, withHoles(poly, [FRAME, hole, OVER]), -SUNK, HULL, MAT.hull, light);
   // The frame standing on it, the glass behind.
   const BRONZE = COLOURS[MAT.bezel]!;
@@ -880,7 +925,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
       solid.poly([back(a, 0), back(b, 0), back(b, FORWARD), back(a, FORWARD)], mul(HULL, 0.55), MAT.hull, { size: [1, FORWARD], edges: WALL });
     }
     const seam = flank.find((c) => c.s > BROW_SEAM - 1e-3)!;
-    const across = [0.006 - SHOULDER, browDeep(seam.s) - 0.004].map((d): P2 => flat([side * (seam.p[0] - seam.n[0] * d), seam.p[1] - seam.n[1] * d]));
+    const across = [0.006 - SHOULDER, shellDeep(seam.s) - 0.004].map((d): P2 => flat([side * (seam.p[0] - seam.n[0] * d), seam.p[1] - seam.n[1] * d]));
     solid.groove(along, across, 0.012, FORWARD);
   }
   // The cheeks: their front, cut where the sides' channel runs out at it; their inner side, its two panels green, its top; under their tip
@@ -906,9 +951,9 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
 }
 
 /**
- * The rear: the rim round it, the ramp's face set in it, the door and the plates on it, the hinge's slot, the slots and lines; under it the
- * sides' and the tray's own ends, in its plane. `ring`: the hull's section all round; `flank`: its port side, from its foot up. The rim's edge
- * is the sides' own (`sideEdge`): their channels run out at it, open.
+ * The rear: in the ramp's plane the rim round it, the ramp's face set in it, the door and the plates on it, the hinge's slot, the slots and
+ * lines; under it the sides' and the tray's own ends, in its plane too; past it the tail. `ring`: the hull's section all round; `flank`: its
+ * port side, from its foot up. The rim's edge is the sides' own (`sideEdge`): their channels run out at it, open.
  */
 function rear(solid: Mesh, s: Shape, ring: readonly { p: P2 }[], flank: readonly { p: P2; n: P2; s: number }[]) {
   const e = ends(s);
@@ -919,22 +964,46 @@ function rear(solid: Mesh, s: Shape, ring: readonly { p: P2 }[], flank: readonly
     bends: [],
   };
   const HULL = COLOURS[MAT.hull]!;
+  // The tail: the roof's and the side plates' own ends, between what they lie at and their inside; that inside, straight back along the hull from
+  // the ramp's plane, dark as the brow's.
+  const screens: Screen[] = [];
+  const lean = unit([0, -WING.lean, -1]);
+  for (const [zone, lo, hi] of [['roof', ROOF_FROM, Infinity], ['wing', WING.from, WING.to]] as const) {
+    const run = flank.filter((c) => c.s > lo - 1e-3 && c.s < hi + 1e-3);
+    const end = (y: number) => tailEnd(s, y, zone);
+    for (const side of [1, -1]) {
+      const place = (c: (typeof run)[number], h: number): P2 => [side * (c.p[0] + c.n[0] * h), c.p[1] + c.n[1] * h];
+      for (let k = 0; k + 1 < run.length; k++) {
+        const [a, b] = [run[k]!, run[k + 1]!];
+        const level = levelAt([end((a.p[1] + b.p[1]) / 2) + 0.01 - e.rear, (a.s + b.s) / 2]);
+        const far = (c: (typeof run)[number], h: number): V3 => [...place(c, h), end(place(c, h)[1])];
+        solid.flat([far(a, level), far(b, level), far(b, -shellDeep(b.s)), far(a, -shellDeep(a.s))], zone === 'roof' ? [0, 0, -1] : lean, mul(HULL, 1.03), MAT.hull);
+        const inside = (c: (typeof run)[number], t: 0 | 1): Corner => {
+          const [x, y] = place(c, -shellDeep(c.s));
+          return { p: [x, y, t ? end(y) : e.rearAt(y)], n: [-side * c.n[0], -c.n[1], 0], l: [0, t] };
+        };
+        solid.poly([inside(a, 0), inside(b, 0), inside(b, 1), inside(a, 1)], mul(HULL, 0.55), MAT.hull, { size: [1, 1], edges: WALL });
+      }
+      screens.push({ line: run.filter((_, k) => k % 3 === 0 || k === run.length - 1).map((c) => place(c, -shellDeep(c.s))), end });
+    }
+  }
+  const light = daylight(e.rearOut, (x, v) => [x, up[1] * v], e.rearAt, screens);
   const flat = ([x, y]: P2): P2 => [x, y / up[1]];
   const inner = inset(ring.map((c) => flat(c.p)), REAR_RIM);
   // (From the tray's foot up its port side to the middle of the roof, and down the other.)
-  const port = [[TRAY.half, -TRAY.deep] as P2, [TRAY.top, -SKIRT] as P2, ...sideEdge(s, flank, 'rear', -SKIRT, s.tall)].map(flat);
-  solid.laid(surf, withHole([...port, ...port.map(([x, v]): P2 => [-x, v]).reverse().filter(([x]) => x < -1e-9)], inner), 0, HULL, MAT.hull);
+  const port = [[TRAY.half, -TRAY.deep] as P2, [TRAY.top, -SKIRT] as P2, flank[0]!.p, ...sideEdge(s, flank, 'rear', -SKIRT, s.tall)].map(flat);
+  solid.shaded(surf, withHole([...port, ...port.map(([x, v]): P2 => [-x, v]).reverse().filter(([x]) => x < -1e-9)], inner), 0, HULL, MAT.hull, light, 0.16);
   solid.wall(surf, inner, -REAR_SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
-  solid.groove(surf, [...inner, inner[0]!], 0.03, -REAR_SUNK);
+  solid.groove(surf, [...inner, inner[0]!], 0.03, -REAR_SUNK, light);
   // The rear, set back; the door on it, the tower on the door, its middle on the tower.
-  solid.laid(surf, inner, -REAR_SUNK, mul(HULL, 0.97), MAT.hull);
-  solid.slab(surf, DOOR, -REAR_SUNK, -REAR_SUNK + REAR_UP.door, mul(HULL, 1.02), MAT.hull);
-  solid.groove(surf, [...DOOR, DOOR[0]!], 0.025, -REAR_SUNK);
-  solid.slab(surf, TOWER, -REAR_SUNK + REAR_UP.door, -REAR_SUNK + REAR_UP.tower, mul(HULL, 1.05), MAT.hull);
-  solid.slab(surf, TOWER_MIDDLE, -REAR_SUNK + REAR_UP.tower, -REAR_SUNK + REAR_UP.middle, mul(HULL, 1.08), MAT.hull);
+  solid.shaded(surf, inner, -REAR_SUNK, mul(HULL, 0.97), MAT.hull, light, 0.16);
+  solid.slab(surf, DOOR, -REAR_SUNK, -REAR_SUNK + REAR_UP.door, mul(HULL, 1.02), MAT.hull, light);
+  solid.groove(surf, [...DOOR, DOOR[0]!], 0.025, -REAR_SUNK, light);
+  solid.slab(surf, TOWER, -REAR_SUNK + REAR_UP.door, -REAR_SUNK + REAR_UP.tower, mul(HULL, 1.05), MAT.hull, light);
+  solid.slab(surf, TOWER_MIDDLE, -REAR_SUNK + REAR_UP.tower, -REAR_SUNK + REAR_UP.middle, mul(HULL, 1.08), MAT.hull, light);
   // (A dark line round the foot of each, as round the face's plates.)
-  solid.groove(surf, [...TOWER, TOWER[0]!], 0.02, -REAR_SUNK + REAR_UP.door);
-  solid.groove(surf, [...TOWER_MIDDLE, TOWER_MIDDLE[0]!], 0.02, -REAR_SUNK + REAR_UP.tower);
+  solid.groove(surf, [...TOWER, TOWER[0]!], 0.02, -REAR_SUNK + REAR_UP.door, light);
+  solid.groove(surf, [...TOWER_MIDDLE, TOWER_MIDDLE[0]!], 0.02, -REAR_SUNK + REAR_UP.tower, light);
   // The hinge's slot under the door, dark, a post at each end.
   solid.laid(surf, HINGE, -REAR_SUNK + 0.002, COLOURS[MAT.gap]!, MAT.gap);
   for (const post of HINGE_POSTS) solid.slab(surf, post, -REAR_SUNK, -REAR_SUNK + REAR_UP.door, mul(HULL, 0.9), MAT.hull);
@@ -1085,7 +1154,7 @@ function sides(solid: Mesh, s: Shape, flank: readonly { p: P2; n: P2; s: number 
       ...Array.from({ length: CUT + 1 }, (_, k): P2 => {
         const r = rAt(top + ((bottom - top) * k) / CUT);
         const q = round(r);
-        return [((s.tall - q.y - q.n[1] * h) * s.rearRun) / s.tall, r];
+        return [e.rearAt(q.y + q.n[1] * h) - e.rear, r];
       }),
       ...[...POD_END].reverse().map(([u, y]): P2 => [u, rAt(y)]),
     ];
@@ -1104,7 +1173,7 @@ function sides(solid: Mesh, s: Shape, flank: readonly { p: P2; n: P2; s: number 
  */
 const WALL_IN = 0.15;
 const FACE_IN = 0.2;
-const LOW_IN = { to: 1.48, deep: 0.3 };
+const LOW_IN = { to: 1.705, deep: 0.3 };
 const FLOOR = 0.35;
 
 /**
@@ -1237,6 +1306,6 @@ function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }
 }
 
 /** Where its cabin's lamps are overhead, fore and aft, for glShip.ts's light in it. */
-export const LAMPS: readonly V3[] = [[0, SHAPE.tall - 0.45, 1.0], [0, SHAPE.tall - 0.45, -1.8]];
+export const LAMPS: readonly V3[] = [[0, SHAPE.tall - 0.45, 0.7], [0, SHAPE.tall - 0.45, -1.5]];
 /** The windshield for glShip.ts's tiles round it: the face's foot (the lip's middle), the way up the face, the glass's outline on it. */
 export const WINDSHIELD = { origin: [0, SHAPE.lip, SHAPE.long / 2] as V3, up: unit([0, SHAPE.tall - SHAPE.lip, -SHAPE.noseRun]), outline: GLASS as P2[] } as const;
