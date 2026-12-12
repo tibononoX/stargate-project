@@ -1,12 +1,14 @@
 // The puddle jumper (src/tuner/ships/jumper.ts), redone from scratch on 2026-12-11: its size and shape (one tube, flat under, its nose cut
 // aslant with a brow over its face and a cheek standing forward either side, its rear leaning the other way, its roof and the plates beside it
 // running on past that as a hood, its pods' housings lower down, its sides plates on a sunk base, the channels between them open at both ends,
-// its belly a tray hanging under them, made to go through a gate), its ramp (ramp.ts), which turns down to the ground, its cabin (cabin.ts), and its
-// mesh, whole all round, its ramp up or down.
+// its belly a tray hanging under them, made to go through a gate), its ramp (ramp.ts), which turns down to the ground, its inside (cabin.ts: its two
+// rooms, the wall that leans between them, what stands in each), and its mesh, whole all round, its ramp up or down.
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
-import { FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
+import { PASSAGE, aftFace } from '../src/tuner/ships/bulkhead.ts';
+import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
+import { DASH } from '../src/tuner/ships/dash.ts';
 import { inOne, makeJumper } from '../src/tuner/ships/jumper.ts';
 import { CORNERS, MAT, STRIDE, WALL, WORN } from '../src/tuner/ships/mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
@@ -672,10 +674,10 @@ describe('its ramp', () => {
     }
   });
 
-  it('opens on a cabin that keeps inside its skin, a bench down either side of its aisle', () => {
+  it('opens on an inside that keeps within its skin', () => {
     const fine = section(SHAPE, 0.01);
     const e = ends();
-    const inside = new Set<number>([MAT.cabin, MAT.seat, MAT.lamp, MAT.floor]);
+    const inside = new Set<number>([MAT.cabin, MAT.seat, MAT.lamp, MAT.floor, MAT.grille]);
     for (const c of corners(jumper.solid)) {
       if (!inside.has(c[13]!)) continue;
       const [x, y, z] = [Math.abs(c[0]!), c[1]!, c[2]!];
@@ -686,41 +688,103 @@ describe('its ramp', () => {
       expect(z - e.rearAt(y), at).toBeGreaterThan(0.05);
       expect(e.faceAt(y) - z, at).toBeGreaterThan(0.2);
     }
-    for (const side of [1, -1]) {
-      const seat = meet([side * 0.7, FLOOR + 1.2, -1], [0, -1, 0]);
-      expect(seat.mat).toBe(MAT.seat);
-      expect(Math.abs(1.2 - seat.far - 0.49)).toBeLessThan(0.02);
-    }
-    expect(meet([0, FLOOR + 1.2, -1], [0, -1, 0])).toEqual({ far: expect.closeTo(1.2, 3), back: false, mat: MAT.floor });
   });
 
-  it('has a cockpit of four seats, two before lit panels with the dialling board between them, two behind, a desk by each', () => {
-    const over = (x: number, z: number) => {
-      const { far, back, mat } = meet([x, FLOOR + 1.3, z], [0, -1, 0]);
-      expect(back).toBe(false);
-      return { h: 1.3 - far, mat };
+  /** What is met going straight down inside it, from so high over its floor: how high that is, and of what. */
+  const under = (x: number, z: number, from = 1.3) => {
+    const { far, back, mat } = meet([x, FLOOR + from, z], [0, -1, 0]);
+    expect(back, `${x} across, ${z} along`).toBe(false);
+    return { h: from - far, mat };
+  };
+
+  it('is parted by a wall that leans as the films of the set have it, its head further aft, its doorway as wide all the way up', () => {
+    // (Where it is so far out and so high, as met from the aft cabin and from the cockpit.)
+    const at = (x: number, h: number, way: 1 | -1) => {
+      const from = BULKHEAD - way * (way > 0 ? 1.2 : 0.85);
+      const { far, back, mat } = meet([x, FLOOR + h, from], [0, 0, way]);
+      expect({ back, mat }, `${x} across, ${h} up`).toEqual({ back: false, mat: MAT.cabin });
+      return from + way * far;
     };
-    expect(SEATS.length).toBe(4);
-    for (const { x, z } of SEATS) {
-      const cushion = over(x, z + 0.3);
-      expect(cushion.mat).toBe(MAT.seat);
-      expect(Math.abs(cushion.h - 0.44)).toBeLessThan(0.05);
-      // (Its back over half a metre higher than that, its head over it.)
-      const back = meet([x, FLOOR + 0.95, z + 0.6], [0, 0, -1]);
-      expect(back.mat).toBe(MAT.seat);
-      expect(back.far).toBeLessThan(0.75);
-      // (Shut behind too, its head between its brackets as its back: as seen coming up from the ramp.)
-      for (const dx of [-0.18, -0.1, 0, 0.1, 0.18])
-        for (const h of [0.6, 0.9, 1.16, 1.22]) expect(meet([x + dx, FLOOR + h, z - 0.225], [0, 0, 1]), `behind a seat, ${dx} across, ${h} up`).toEqual({ far: expect.any(Number), back: false, mat: MAT.seat });
-    }
-    // (The board's keys; the console's top, higher the further fore; the lit panels either side; a desk by each seat aft; the aisle clear.)
-    expect(over(0.2, 1.8)).toEqual({ h: expect.closeTo(0.66, 1), mat: MAT.lamp });
-    expect(over(0.24, 2.45).h).toBeGreaterThan(over(0.24, 2.15).h + 0.15);
+    for (const side of [1, -1])
+      for (const way of [1, -1] as const) {
+        // (17 to 19.5° from upright, through four cameras.)
+        const [low, high] = [at(side * 0.39, 0.6, way), at(side * 0.39, 1.7, way)];
+        const lean = (Math.atan2(low - high, 1.1) * 180) / Math.PI;
+        expect(lean).toBeGreaterThan(17);
+        expect(lean).toBeLessThan(19.5);
+        // (The stepped shape beside its doorway is sunk in it, not raised.)
+        const cut = (way * (at(side * 0.56, 1.3, way) - at(side * 0.39, 1.3, way))) / Math.cos((lean * Math.PI) / 180);
+        expect(cut).toBeGreaterThan(0.005);
+        expect(cut).toBeLessThan(0.03);
+      }
+    expect(at(0.39, 1, -1) - at(0.39, 1, 1)).toBeCloseTo(0.105, 2);
+    for (const h of [0.1, 1, PASSAGE.high - 0.02])
+      for (const x of [-PASSAGE.half + 0.01, 0, PASSAGE.half - 0.01]) expect(meet([x, FLOOR + h, BULKHEAD - 1.2], [0, 0, 1]).far, `${x} across, ${h} up`).toBeGreaterThan(2);
+    expect(meet([0, FLOOR + PASSAGE.high + 0.02, BULKHEAD - 0.6], [0, 0, 1]).far).toBeLessThan(0.7);
+    // (Lined with metal, grooves in that for the doors.)
+    const lining = [0.1, 0.3, 0.5, 0.65, 0.8].map((t) => meet([0, FLOOR + 1, aftFace(BULKHEAD, 1) + 0.105 * t], [1, 0, 0]).far);
+    expect(lining.map((far) => far > PASSAGE.half + 0.01)).toEqual([false, true, false, true, false]);
+  });
+
+  it('has an aft cabin with benches down either side on to that wall, parted before it, mats between them, handles overhead', () => {
     for (const side of [1, -1]) {
-      expect(over(side * 0.6, 2.4).mat).toBe(MAT.lamp);
-      expect(Math.abs(over(side * 1.25, 0.7).h - 0.68)).toBeLessThan(0.03);
+      for (const z of [-1.9, -1.35, -1, BULKHEAD - 0.3, BULKHEAD + 0.15]) expect(under(side * 0.7, z, 0.9), `the bench at ${z}`).toEqual({ h: expect.closeTo(0.49, 1), mat: MAT.seat });
+      // (What it stands on, either side of where it is parted; its back, three rows of blocks one over another.)
+      for (const z of [-1, BULKHEAD - 0.3, BULKHEAD + 0.1]) expect(meet([side * 0.3, FLOOR + 0.25, z], [side, 0, 0]), `its base at ${z}`).toEqual({ far: expect.closeTo(0.25, 2), back: false, mat: MAT.cabin });
+      for (const h of [0.57, 0.72, 0.88]) expect(meet([side * 0.5, FLOOR + h, BULKHEAD - 0.25], [side, 0, 0]), `its back, ${h} up`).toEqual({ far: expect.closeTo(0.38, 1), back: false, mat: MAT.seat });
+      expect(under(side * 0.55, BULKHEAD - 0.5, 0.9).h).toBeLessThan(0.42);
+      for (const z of [-1.43, -2.14, BULKHEAD - 0.978]) expect(meet([side * 0.31, FLOOR + 1.7, z], [0, 1, 0]).far, `a handle at ${z}`).toBeCloseTo(0.32, 1);
     }
-    expect(over(0, 1)).toEqual({ h: expect.closeTo(0, 3), mat: MAT.floor });
+    for (const z of [-2.3, -1, BULKHEAD + 0.4]) expect(under(0, z), `the floor at ${z}`).toEqual({ h: expect.closeTo(0.012, 3), mat: MAT.rubber });
+  });
+
+  it('has a cockpit of four seats, two before lit desks with the dialling board between them, two behind, a desk by each', () => {
+    expect(SEATS.length).toBe(4);
+    for (const { x, d } of SEATS) {
+      const z = BULKHEAD + d;
+      const cushion = under(x, z + 0.3);
+      expect(cushion.mat).toBe(MAT.seat);
+      expect(Math.abs(cushion.h - 0.49)).toBeLessThan(0.05);
+      // (Its back 40 cm higher than that, shut behind too: as seen coming up from the ramp.)
+      for (const dx of [-0.12, 0, 0.12])
+        for (const h of [0.6, 0.75, 0.9]) {
+          expect(meet([x + dx, FLOOR + h, z + 0.34], [0, 0, -1]), `before a seat's back, ${dx} across, ${h} up`).toEqual({ far: expect.any(Number), back: false, mat: MAT.seat });
+          expect(meet([x + dx, FLOOR + h, z - 0.3], [0, 0, 1]), `behind a seat, ${dx} across, ${h} up`).toEqual({ far: expect.any(Number), back: false, mat: MAT.seat });
+        }
+      expect(under(x, z - 0.1).h).toBeGreaterThan(0.85);
+    }
+    // (The board's keys; the console's cream top, higher the further fore; the lit desks; a desk by each seat aft, its top lit too.)
+    const board = Array.from({ length: 49 }, (_, k) => under(-0.09 + (k % 7) * 0.03, BULKHEAD + DASH.board + 0.05 + Math.floor(k / 7) * 0.035));
+    expect(board.filter((b) => b.mat === MAT.lamp && Math.abs(b.h - DASH.keys - 0.016) < 0.003).length).toBeGreaterThan(30);
+    expect(under(0.17, BULKHEAD + DASH.crest - 0.03).h).toBeGreaterThan(under(0.17, BULKHEAD + DASH.cream + 0.03).h + 0.04);
+    for (const side of [1, -1]) {
+      expect(under(side * 0.6, BULKHEAD + 2.4).h).toBeGreaterThan(0.85);
+      expect(Math.abs(under(side * 0.9, BULKHEAD + 0.78).h - 0.77)).toBeLessThan(0.03);
+    }
+    expect(under(0, BULKHEAD + 1)).toEqual({ h: expect.closeTo(0, 3), mat: MAT.floor });
+  });
+
+  it('has lit panels cut like a sheet on either wall by the seats in front, and a rim round its window standing out of the wall', () => {
+    for (const side of [1, -1]) {
+      // (Its light in shapes, the sheet round them dark; what is met there is the panel, whole.)
+      const near = corners(jumper.solid).filter((c) => c[13] === MAT.lamp && c[0]! * side > 0.95 && c[1]! > FLOOR + 1.2 && c[1]! < FLOOR + 1.45 && c[2]! > BULKHEAD + 1.25 && c[2]! < BULKHEAD + 1.6);
+      expect(near.filter((c) => c[6]! > 0.8).length).toBeGreaterThan(60);
+      expect(near.filter((c) => c[6]! < 0.4).length).toBeGreaterThan(5);
+      for (const z of [1.33, 1.38, 1.43]) for (const h of [1.28, 1.34, 1.4]) expect(meet([side * 0.5, FLOOR + h, BULKHEAD + z], [side, 0, 0]), `${z} along, ${h} up`).toEqual({ far: expect.closeTo(0.497, 2), back: false, mat: MAT.lamp });
+    }
+    // (Over its head, just outside its glass and further out: how far behind the nose's plane what is met there is.)
+    const e = ends();
+    const up = Math.sqrt(1 - e.faceOut[1] ** 2);
+    const deep = (w: number) => {
+      const y = SHAPE.lip + up * w + e.faceOut[1] * -0.25;
+      const from: V3 = [0.05, y, e.faceAt(y) - 0.9];
+      const { far, back, mat } = meet(from, [0, 0, 1]);
+      expect({ back, mat }).toEqual({ back: false, mat: MAT.cabin });
+      return (0.9 - far) * e.faceOut[2];
+    };
+    const head = Math.max(...GLASS.map((p) => p[1]));
+    expect(deep(head + 0.06)).toBeGreaterThan(0.235);
+    expect(deep(head + 0.15)).toBeLessThan(0.21);
   });
 
   it('leaves it whole, down: from outside, and from inside its cabin', () => {
@@ -743,7 +807,7 @@ describe('its ramp', () => {
     for (let k = 0; k < 900; k++) {
       // (From where one can stand or sit in it, any way, its ramp up or down.)
       const aft = next() < 0.6;
-      const from: V3 = [(next() * 2 - 1) * (aft ? 0.42 : 0.24), FLOOR + 0.1 + next() * 1.7, aft ? RAMP.hinge[1] + 0.25 + next() * 2.7 : 0.7 + next() * 0.8];
+      const from: V3 = [(next() * 2 - 1) * (aft ? 0.35 : 0.24), FLOOR + 0.1 + next() * 1.7, aft ? RAMP.hinge[1] + 0.25 + next() * 2.7 : 0.6 + next() * 0.8];
       const [y, a] = [next() * 2 - 1, next() * 2 * Math.PI];
       const r = Math.sqrt(1 - y * y);
       if (cast(from, [r * Math.cos(a), y, r * Math.sin(a)], k % 2 ? SHUT : DOWN)) met++;
@@ -756,8 +820,8 @@ describe('its ramp', () => {
     const places: [string, number, number, number, number, number, number][] = [
       ['the doorway’s foot', 0.6, 1, -0.05, 0.4, RAMP.hinge[1] - 0.25, RAMP.hinge[1] + 0.15], ['its head', 0.15, 0.9, 2.1, 2.65, -4.1, -3.6],
       ['the end of a bench', 0.4, 1.1, FLOOR - 0.02, 0.75, RAMP.hinge[1] + 0.4, RAMP.hinge[1] + 0.8], ['the ramp’s end', 0.5, 0.9, -0.4, -0.1, -5.4, -5],
-      // (The benches end at the bulkhead, open: its doorway is not to show that, from in front through the windshield.)
-      ['a bench’s other end, through the bulkhead’s doorway', 0.4, 0.75, FLOOR - 0.02, 0.8, 0.4, 0.65],
+      ['a bench where it is parted', 0.45, 1.05, FLOOR - 0.02, 1.2, BULKHEAD - 0.65, BULKHEAD - 0.4], ['its end at the leaning wall, through the doorway', 0.3, 0.75, FLOOR - 0.02, 0.8, BULKHEAD, BULKHEAD + 0.65],
+      ['the doorway’s head, its grooves', 0.2, 0.5, FLOOR + 1.7, FLOOR + 2.0, BULKHEAD - 0.2, BULKHEAD + 0.12],
     ];
     const boxes = [1, -1].flatMap((side) => places.map(([name, x0, x1, ...rest]) => ({ name: `${name} (${side})`, box: [Math.min(side * x0, side * x1), Math.max(side * x0, side * x1), ...rest] as const })));
     const found = holesIn(boxes.map((b) => b.box), DOWN);

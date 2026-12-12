@@ -15,10 +15,11 @@ export const STRIDE = 16;
 /**
  * Materials, as glShip.ts paints them: `deck` the ramp's inner side (the hull's paint, shut in or out in the day), `leaf` its edge (the hull's while it is
  * shut, as the deck once it opens), `rubber` a mat full of holes; `rim` a plate's edge, its paint rubbed off along it (`worn`), `rough` the hull's paint over
- * a hammered ground (the floors of what is sunk in it), `tile` the windshield's glyphs.
+ * a hammered ground (the floors of what is sunk in it), `tile` the windshield's glyphs; `grille` a lamp behind a sheet full of holes. (What is lit by the
+ * cabin's lamps, its walls, its seats, its floor, keeps where others are in their own frame how much of the light of those near by reaches it: room.ts.)
  */
 export const MAT = {
-  hull: 0, gap: 1, bezel: 2, glass: 3, cabin: 4, lamp: 5, seat: 6, engine: 7, belly: 8, beacon: 9, floor: 10, deck: 11, rubber: 12, leaf: 13, rim: 14, rough: 15, tile: 16,
+  hull: 0, gap: 1, bezel: 2, glass: 3, cabin: 4, lamp: 5, seat: 6, engine: 7, belly: 8, beacon: 9, floor: 10, deck: 11, rubber: 12, leaf: 13, rim: 14, rough: 15, tile: 16, grille: 17,
 } as const;
 export const COLOURS: Record<number, V3> = {
   // (The set piece's olive grey, a little brown, as the clips in the forest show it in a plain daylight.)
@@ -28,8 +29,8 @@ export const COLOURS: Record<number, V3> = {
   [MAT.bezel]: [0.315, 0.295, 0.245],
   [MAT.tile]: [0.47, 0.41, 0.3],
   [MAT.glass]: [0.1, 0.11, 0.08],
-  // (A dull olive gold, as the film of the set's inside has it under its warm lamps.)
-  [MAT.cabin]: [0.32, 0.308, 0.26],
+  // (A grey a little brown, as the owner's video of the set's inside has it: its warm lamps make it gold.)
+  [MAT.cabin]: [0.32, 0.3, 0.276],
   [MAT.lamp]: [1, 0.93, 0.62],
   [MAT.seat]: [0.4, 0.4, 0.39],
   [MAT.engine]: [0.86, 0.94, 1],
@@ -181,6 +182,22 @@ export class Mesh {
     const n = dot(square, out) >= 0 ? square : mul(square, -1);
     const tall = Math.abs(hi - lo) || 1;
     this.poly(quad.map((p, k): Corner => ({ p, n, l: [0, k < 2 ? 0 : tall] })), col, mat, { facing: n, size: [1, tall], edges: WALL });
+  }
+  /** A box from one corner to the other. */
+  box(a: V3, b: V3, col: V3, mat: number) {
+    const [lo, hi] = [a.map((v, i) => Math.min(v, b[i]!)), a.map((v, i) => Math.max(v, b[i]!))] as [V3, V3];
+    for (const axis of [0, 1, 2])
+      for (const way of [-1, 1]) {
+        const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+        const n: V3 = [0, 0, 0];
+        n[axis] = way;
+        const at = (p: number, q: number): V3 => {
+          const c: V3 = [0, 0, 0];
+          [c[axis], c[u], c[v]] = [way > 0 ? hi[axis]! : lo[axis]!, p ? hi[u]! : lo[u]!, q ? hi[v]! : lo[v]!];
+          return c;
+        };
+        this.flat([at(0, 0), at(1, 0), at(1, 1), at(0, 1)], n, col, mat);
+      }
   }
   /** A rod from one end to the other (neither over the other), so thick: eight faces round it, its ends closed. */
   rod(a: V3, b: V3, r: number, col: V3, mat: number) {

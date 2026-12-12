@@ -3,14 +3,15 @@
 // plates are real relief; here its paint, after the show's films of the set piece: gone verdigris in places and rusty in others, brushed on, rubbed to a thin
 // pale line along each plate's edge (`rubbed`), over a hammered ground in what is sunk in it (`hammered`); a wall darker to its foot.
 // Its ramp is drawn turned about its hinge (`turn`). Its cabin and the ramp's inner side are lit by its own lamps (`power`: they, the console and
-// the engines' faces glow) and by what reaches them of the day: the sky's and the ground's light as much as they see of it through the doorway over
+// the engines' faces glow; those on its walls light what is by them, room.ts) and by what reaches them of the day: the sky's and the ground's light as much as they see of it through the doorway over
 // the ramp and through the windshield, or past the hull (each outline's own share of it, Lambert's), the sun where nothing stands in its way (a
 // picture of the ship drawn from the sun, its depths). The glass mirrors the sky more the flatter one looks along it. On the trees' grass, its
 // shadow laid on it (planar, by the stencil).
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
-import { LAMPS } from './cabin.ts';
+import { LEAN, PASSAGE, THICK } from './bulkhead.ts';
+import { BULKHEAD, FLOOR, LAMPS, SPOTS } from './cabin.ts';
 import { WINDSHIELD, type Jumper } from './jumper.ts';
 import { CORNERS, MAT, SPLIT, STRIDE, WORN } from './mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ramp.ts';
@@ -38,8 +39,10 @@ const OPENINGS = (() => {
   const side = [[1.55, 0, e.rearAt(0)], [1.8, 0.63, e.rearAt(0.63) - 0.3], [1.72, 1.4, e.rearAt(1.4) - 0.1], [0.98, 2.46, e.rear]] as const;
   const back = [...side, [0, SHAPE.tall, e.rear] as const, ...[...side].reverse().map(([x, y, z]) => [-x, y, z] as const)];
   const list = (name: string, pts: readonly (readonly number[])[]) => `const vec3 ${name}[${pts.length}] = vec3[${pts.length}](${pts.map((p) => vec(p.map((c) => Number(c.toFixed(4))))).join(', ')});`;
-  return [list('WAY', way), list('GLASS', pane), list('BACK', back)].join('\n');
+  return [list('WAY', way), list('GLASS', pane), list('BACK', back), list('SPOT', SPOTS)].join('\n');
 })();
+/** How wide the small lamps' beams are: 26° either side of straight down, dying out by 30. */
+const BEAM = [30, 26].map((a) => Number(Math.cos((a * Math.PI) / 180).toFixed(4)));
 /** The doorway's frame in the rear's own numbers: half its width, its foot, its head. */
 const FRAME = (() => {
   const w = doorway();
@@ -148,6 +151,13 @@ vec3 worn(vec3 col) {
   col *= 1.0 + 0.16 * (vn3(v_at * 60.0) - 0.5) * smoothstep(0.012, 0.004, pixel());
   return col * mix(0.86, 1.0, smoothstep(0.0, 1.1, v_at.y));
 }
+// The inside's metal, as the films of the set have it: a dull bronze gone green in soft patches and golden in others, brushed on.
+vec3 patina(vec3 col) {
+  float brush = fbm3(v_at * vec3(9.0, 15.0, 9.0) + 5.0), green = fbm3(v_at * 2.3 + 11.0) + 0.35 * (brush - 0.5), gold = fbm3(v_at * 2.9 + 23.0) + 0.4 * (brush - 0.5);
+  col *= mix(vec3(1.0), vec3(0.89, 0.97, 0.94), smoothstep(0.42, 0.7, green));
+  col *= mix(vec3(1.0), vec3(1.08, 1.0, 0.87), smoothstep(0.45, 0.72, gold));
+  return col * (0.84 + 0.32 * brush);
+}
 // A plate's edge so far in from it (m): its paint rubbed off in a thin pale line, here more, there hardly, and thinner a little way in.
 vec3 rubbed(vec3 paint, float in_) {
   float px = pixel(), much = vn3(v_at * 5.0), fine = vn3(v_at * 45.0);
@@ -180,32 +190,53 @@ vec3 through(int which, vec3 p) {
   return dot(sum, mid) < 0.0 ? -sum : sum;
 }
 // How much of the sun reaches a place inside or on the ramp, past the ship itself: soft over a centimetre or two, and none by the half of it that is
-// in a corner, where what it is seen beside can't be told from what is over it.
+// in a corner, where what it is seen beside can't be told from what is over it. (What touches it, or is 2 mm behind it, is over it too: else a thin
+// bright line runs down each corner.)
 float sunny(vec3 p, vec3 n) {
   vec3 q = (u_light * vec4(p + n * 0.004, 1.0)).xyz * 0.5 + 0.5;
   float sum = 0.0;
-  for (int k = 0; k < 9; k++) sum += texture(u_lit, vec3(q.xy + vec2(k % 3 - 1, k / 3 - 1) * ${f(1.6 / SUN_PX)}, q.z - 0.0002));
+  for (int k = 0; k < 9; k++) sum += texture(u_lit, vec3(q.xy + vec2(k % 3 - 1, k / 3 - 1) * ${f(1.6 / SUN_PX)}, q.z + 0.0002));
   return clamp(sum / 3.6 - 1.5, 0.0, 1.0);
 }
 // Its place in the rear's own numbers: across, up it, out of it.
 vec3 onRear(vec3 p) { vec3 d = p - ${vec(REAR.at(0, 0, 0))}; return vec3(p.x, dot(d, ${vec(REAR.at(0, 1, 0).map((c, i) => c - REAR.at(0, 0, 0)[i]!))}), dot(d, ${vec(REAR.out(0, 0))})); }
+// How much of a lamp in its aft cabin a place sees: all inside, outside only through the doorway.
+float seen(vec3 lamp) {
+  vec3 at = onRear(v_hull), to = onRear(lamp), by = mix(at, to, clamp(at.z / (at.z - to.z), 0.0, 1.0));
+  float way = smoothstep(0.08, -0.08, abs(by.x) - ${f(FRAME.half)}) * smoothstep(-0.08, 0.08, by.y - ${f(FRAME.foot)}) * smoothstep(0.08, -0.08, by.y - ${f(FRAME.head)});
+  return mix(way, 1.0, smoothstep(0.03, ${f(-REAR_SUNK + 0.01)}, at.z));
+}
 // Its lamps overhead, fore and aft, as far as a place inside sees them, or one outside through the doorway.
 float lamps(vec3 n, float inside) {
   float l = 0.0;
-  vec3 at = onRear(v_hull);
   for (int k = 0; k < 2; k++) {
     vec3 lamp = k == 0 ? ${vec(LAMPS[0]!)} : ${vec(LAMPS[1]!)};
-    vec3 d = lamp - v_hull; float far = dot(d, d);
-    vec3 to = onRear(lamp); vec3 by = mix(at, to, clamp(at.z / (at.z - to.z), 0.0, 1.0));
-    float seen = smoothstep(0.08, -0.08, abs(by.x) - ${f(FRAME.half)}) * smoothstep(-0.08, 0.08, by.y - ${f(FRAME.foot)}) * smoothstep(0.08, -0.08, by.y - ${f(FRAME.head)});
-    seen = mix(seen, 1.0, smoothstep(0.03, ${f(-REAR_SUNK + 0.01)}, at.z));
-    l += seen * (0.25 * inside + 0.75 * max(dot(n, normalize(d)), 0.0)) / (0.7 + 0.3 * far);
+    vec3 d = lamp - v_hull;
+    l += seen(lamp) * (0.25 * inside + 0.75 * max(dot(n, normalize(d)), 0.0)) / (0.7 + 0.3 * dot(d, d));
   }
   return l;
 }
-// What can be shut in, the cabin and the ramp's inner side: the day as far as it reaches, and the lamps. On the ramp, the open sky but for what the
-// hull's back hides of it, and none once it is shut.
-vec3 within(vec3 col, vec3 n, bool ramp, float sheen) {
+// How far fore of the middle of the wall between its two rooms a place is.
+float fore(vec3 p) { return (p.z + ${f(LEAN)} * (p.y - ${f(FLOOR)}) - ${f(Number((BULKHEAD + PASSAGE.high * LEAN - THICK / 2).toFixed(4)))}) * ${f(Number((1 / Math.hypot(1, LEAN)).toFixed(4)))}; }
+// The small lamps hung overhead, each a beam straight down: the cockpit's two, aft of the wall only through its doorway; the two by the ramp.
+float beams(vec3 n) {
+  float l = 0.0, here = fore(v_hull);
+  for (int k = 0; k < 4; k++) {
+    vec3 d = SPOT[k] - v_hull; float far = dot(d, d), down = d.y / sqrt(far);
+    if (down < ${f(BEAM[0]!)}) continue;
+    float see = 1.0;
+    if (k > 1) see = seen(SPOT[k]);
+    else if (here < 0.0) {
+      vec3 by = mix(v_hull, SPOT[k], here / (here - fore(SPOT[k])));
+      see = smoothstep(0.02, -0.02, abs(by.x) - ${f(PASSAGE.half)}) * smoothstep(0.02, -0.02, by.y - ${f(Number((FLOOR + PASSAGE.high).toFixed(4)))});
+    }
+    l += (k > 1 ? 1.3 : 0.6) * see * smoothstep(${f(BEAM[0]!)}, ${f(BEAM[1]!)}, down) * max(dot(n, d), 0.0) / sqrt(far) / (0.1 + far);
+  }
+  return l;
+}
+// What can be shut in, the cabin and the ramp's inner side: the day as far as it reaches, and the lamps, those overhead and those near by. On the ramp, the
+// open sky but for what the hull's back hides of it, and none once it is shut.
+vec3 within(vec3 col, vec3 n, bool ramp, float sheen, vec2 near) {
   vec3 around = mix(vec3(0.33, 0.33, 0.25), vec3(0.38, 0.47, 0.66), smoothstep(-0.7, 0.5, n.y));
   float outside = ramp ? smoothstep(${f(-REAR_SUNK)}, 0.12, onRear(v_hull).z) : 0.0;
   float day = 0.8 * faced(through(1, v_hull), n);
@@ -216,8 +247,22 @@ vec3 within(vec3 col, vec3 n, bool ramp, float sheen) {
   vec3 lit = mix(col * around * min(day, 1.0), col * vec3(1.27, 1.2, 0.98), sun);
   vec3 v = normalize(u_eye - v_world);
   lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun * 0.2 + sky(reflect(-v, n)) * 0.09 * day * pow(1.0 - max(dot(n, v), 0.0), 3.0));
-  lit += col * vec3(1.0, 0.86, 0.56) * (1.5 * lamps(n, 1.0 - outside)) * u_power;
+  lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + vec3(1.0, 0.85, 0.65) * (1.5 * near.x) + vec3(0.72, 0.95, 1.1) * near.y) * u_power;
   return pow(max(lit, 0.0), vec3(0.9));
+}
+// How much of a pixel so wide lies on the bars of a grid, one unit apart, so wide themselves.
+float bars(float x, float wide, float px) {
+  float w = max(px, 1e-4);
+  vec2 e = vec2(x - 0.5 * w, x + 0.5 * w), on = floor(e) * wide + min(fract(e), vec2(wide));
+  return (on.y - on.x) / w;
+}
+// A lamp behind a sheet full of holes, row over row; at: along it from its post and round it, m; how long it is. White hot in its middle, dying out aft.
+vec3 grille(vec3 col, vec2 at, float span) {
+  vec2 q = at / vec2(0.0037, 0.0043), px = fwidth(q);
+  float u = clamp(at.x / span, 0.0, 1.0);
+  float glow = mix(0.34, 1.0, smoothstep(1.0, 0.6, u)) * mix(0.8, 1.0, smoothstep(0.0, 0.3, u));
+  vec3 light = mix(col * 0.75, vec3(1.0, 0.92, 0.74), glow * glow) * (0.3 + 0.82 * glow);
+  return light * (1.0 - vec3(0.5, 0.58, 0.68) * bars(q.y, 0.17, px.y)) * (1.0 - vec3(0.16, 0.22, 0.3) * bars(q.x, 0.3, px.x));
 }
 // A rubber mat in tiles, full of holes set in fives; at: across it and along it, m. (Its holes run into one grey where they are too small to see.)
 vec3 holed(vec3 col, vec2 at) {
@@ -255,16 +300,19 @@ void main() {
     float px = fwidth(v_at.x) / 0.042;
     col *= 1.0 - 0.22 * (0.5 + 0.5 * cos(v_at.x * ${f(Number(((2 * Math.PI) / 0.042).toFixed(4)))})) * smoothstep(0.7, 0.25, px);
   }
-  if (mat == ${MAT.cabin} || mat == ${MAT.seat} || mat == ${MAT.floor}) { o = vec4(within(col, n, false, 0.0), 1.0); return; }
-  if (mat == ${MAT.deck}) { o = vec4(within(worn(col), n, true, 1.0), 1.0); return; }
+  // (Its dashboard's paint, a grey rather blue, is plain.)
+  if (mat == ${MAT.cabin} && col.r > col.b) col = patina(col);
+  if (mat == ${MAT.cabin} || mat == ${MAT.seat} || mat == ${MAT.floor}) { o = vec4(within(col, n, false, 0.0, v_local.x < 400.0 ? v_local.xy : vec2(0.0)), 1.0); return; }
+  if (mat == ${MAT.deck}) { o = vec4(within(worn(col), n, true, 1.0, vec2(0.0)), 1.0); return; }
   if (mat == ${MAT.leaf}) {
     // (Shut, an edge of the hull like the others; as it opens, the ramp's own light.)
     float open = smoothstep(0.02, 0.3, u_turn.w);
-    vec3 shut = open < 1.0 ? paint(worn(edged(col)), n, 1.0) : vec3(0.0), down = open > 0.0 ? within(worn(col), n, true, 1.0) : vec3(0.0);
+    vec3 shut = open < 1.0 ? paint(worn(edged(col)), n, 1.0) : vec3(0.0), down = open > 0.0 ? within(worn(col), n, true, 1.0, vec2(0.0)) : vec3(0.0);
     o = vec4(mix(shut, down, open), 1.0); return;
   }
-  if (mat == ${MAT.rubber}) { o = vec4(within(holed(col, v_local.xy), n, v_hull.z < ${f(RAMP.hinge[1])}, 2.0), 1.0); return; }
-  if (mat == ${MAT.lamp}) { o = vec4(col * (0.22 + 0.95 * u_power), 1.0); return; }
+  if (mat == ${MAT.rubber}) { o = vec4(within(holed(col, v_local.xy), n, v_hull.z < ${f(RAMP.hinge[1])}, 2.0, vec2(0.0)), 1.0); return; }
+  if (mat == ${MAT.grille}) col = grille(col, v_local.xy, v_local.z);
+  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { o = vec4(col * (0.22 + 0.95 * u_power), 1.0); return; }
   if (mat == ${MAT.beacon}) { o = vec4(col * (0.25 + 0.9 * u_drive), 1.0); return; }
   if (mat != ${MAT.gap}) col = edged(col);
   bool painted = mat == ${MAT.hull} || mat == ${MAT.bezel} || mat == ${MAT.rim} || mat == ${MAT.rough} || mat == ${MAT.tile};
@@ -285,17 +333,30 @@ function groundCorners(): Float32Array {
   return new Float32Array(out);
 }
 
-/** What puts a place of the hull on the picture drawn from the sun: straight along its light, the sphere that holds the ship filling it. */
-function sunView(sun: V3, ship: Jumper | null): Float32Array {
+/** What the sun can light of it but its skin, from one corner to the other: its cabin, and its ramp's inner side once that is turned down so far. */
+function lightable(turn: number): readonly [V3, V3] {
+  const up = REAR.at(0, RAMP.long, 0).map((v, i) => v - REAR.at(0, 0, 0)[i]!);
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  const end = [RAMP.hinge[0] + up[1]! * c + up[2]! * s, RAMP.hinge[1] + up[2]! * c - up[1]! * s] as const;
+  return turn > 0 ? [[-1.3, Math.min(0.1, end[0] - 0.15), Math.min(-3.8, end[1] - 0.2)], [1.3, 2.5, 3.4]] : [[-1.3, 0.1, -3.8], [1.3, 2.5, 3.4]];
+}
+/**
+ * What puts a place of the hull on the picture drawn from the sun: straight along its light, as wide and as high as what it can light inside, as deep as the
+ * sphere that holds the ship.
+ */
+function sunView(sun: V3, ship: Jumper | null, turn: number): Float32Array {
   const [c, r] = [ship?.centre ?? [0, 0, 0], (ship?.radius ?? 1) * 1.01];
   const flat = Math.hypot(sun[0], sun[2]);
   const right: V3 = flat > 1e-3 ? [sun[2] / flat, 0, -sun[0] / flat] : [1, 0, 0];
   const up: V3 = [sun[1] * right[2] - sun[2] * right[1], sun[2] * right[0] - sun[0] * right[2], sun[0] * right[1] - sun[1] * right[0]];
   const rows = [right, up, [-sun[0], -sun[1], -sun[2]] as const];
+  const box = lightable(turn);
   const m = new Float32Array(16);
   for (const [i, row] of rows.entries()) {
-    for (let k = 0; k < 3; k++) m[k * 4 + i] = row[k]! / r;
-    m[12 + i] = -(row[0] * c[0]! + row[1] * c[1]! + row[2] * c[2]!) / r;
+    const [lo, hi] = [0, 1].map((e) => row.reduce((s, v, k) => s + v * box[v > 0 === (e > 0) ? 1 : 0][k]!, 0)) as [number, number];
+    const [mid, half] = i < 2 ? [(lo + hi) / 2, (hi - lo) / 2] : [row.reduce((s, v, k) => s + v * c[k]!, 0), r];
+    for (let k = 0; k < 3; k++) m[k * 4 + i] = row[k]! / half;
+    m[12 + i] = -mid / half;
   }
   m[15] = 1;
   return m;
@@ -386,7 +447,7 @@ export class ShipRenderer {
     };
     const still = () => gl.uniform4f(u.u_turn!, 0, 0, 1, 0);
     const turned = () => gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
-    const light = sunView(way, ship);
+    const light = sunView(way, ship, look.turn);
     gl.useProgram(program.program);
     gl.uniform1i(u.u_zero!, 0);
     gl.uniform1i(u.u_lit!, 0);

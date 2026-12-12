@@ -13,6 +13,6 @@ too short and its face too sloped: one model measured in 3D beat both.
 
 ## What is not done
 
-- The cockpit's two-leaf door; its seats turning; the perforations of its lamps.
+- The cockpit's two-leaf door, in the leaning wall's doorway; its seats turning.
 - The cheeks stand 43 cm forward of the face here (the owner's "cheeks longer"), some 20 on the film's set piece, as far as one shot tells.
 - No levels of detail, no sound, nothing in the game.

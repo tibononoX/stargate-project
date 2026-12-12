@@ -5,7 +5,7 @@
 // plates beside it running on past that as a hood, its pods' housings lower down; its belly a tray hanging under it. Its measures are in
 // shape.ts, its ramp in ramp.ts, its cabin in cabin.ts, what a corner of the mesh holds in mesh.ts. Pure.
 
-import { FACE_IN, cabin } from './cabin.ts';
+import { cabin } from './cabin.ts';
 import { COLOURS, MAT, Mesh, STRIDE, WALL, add, cross, dot, mul, sub, unit, withHole, withHoles, type Corner, type Light } from './mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, ramp, rampAt, rampDown, rearSurface } from './ramp.ts';
 import { along, area2, inset, keepSide, pieces, plain, triangles, type P2, type Surface, type V3 } from './relief.ts';
@@ -612,7 +612,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
   // (The edges of what is cut in it, and its foot, rubbed.)
   for (const cut of [hole, OVER]) solid.worn(surf, cut, -SUNK, HULL, { light, hole: true });
   solid.worn(surf, poly, -SUNK, HULL, { light, keep: (i) => i === 0 || i === poly.length - 1 });
-  windshield(solid, glass, surf, SUNK, FACE_IN);
+  windshield(solid, glass, surf, SUNK);
   // The pockets, their walls but where the slot opens under the one; the slot, its floor sloping in, dark.
   solid.shaded(surf, OVER, -SUNK - OVER_DEEP, mul(HULL, 0.97), MAT.rough, light);
   OVER.forEach(([x, v], i) => {

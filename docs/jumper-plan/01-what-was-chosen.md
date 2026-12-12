@@ -40,5 +40,8 @@
   little bit of its underside, details UP CLOSE around the windshield (ours need rework), the back ramp again (our version is good but there's little
   details on the back side of the jumper that needs work) and some other side shots you can use. It also shows the texture/details of the paint itself at
   some moments. Please use those thoroughly to identify the details". What was read in them is in the parts below.
+- **Its inside from two videos of the set's** (2026-12-12, the night): "Neww reference for the inside only (don't use any of the outside from this video, just for
+  insider of the jumper)", then "More interior shots, you can see the separation wall inside the jumper itself is ANGLED, not straight". Nothing of the outside
+  was changed after them. See 04-inside.md.
 - **Pods in, for now.** The pods out come later (docs/BACKLOG.md).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).

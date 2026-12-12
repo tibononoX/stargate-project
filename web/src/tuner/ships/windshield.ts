@@ -82,8 +82,11 @@ const RING_WIDE = 0.013;
 const STEM: readonly (readonly P2[])[] = [[[-1.194, 2.4], [-1.194, 2.52], [-1.182, 2.53], [-1.182, 2.407]], [[-1.142, 2.407], [-1.142, 2.48], [-1.13, 2.47], [-1.13, 2.4]]];
 const SCREWS: readonly P2[] = [[-1.02, 1.762], [-1.19, 1.915], [0.12, 1.66], [0.972, 1.775], [1.205, 1.992], [-1.215, 2.87], [1.222, 2.49]];
 
-/** The windshield on the face, set back `sunk` from the nose's plane; its glass `pane` under that; its opening goes back to `deep`. */
-export function windshield(solid: Mesh, glass: Mesh, surf: Surface, sunk: number, deep: number) {
+/** How far behind the plate its pane is; how far back its opening goes in the plate, inside of which it is the cabin's (cabin.ts). */
+const PANE = 0.05;
+export const BEHIND = PANE + 0.012;
+/** The windshield on the face, set back `sunk` from the nose's plane. */
+export function windshield(solid: Mesh, glass: Mesh, surf: Surface, sunk: number) {
   const PLATE = COLOURS[MAT.bezel]!;
   const GOLD = COLOURS[MAT.tile]!;
   const top = UP - sunk;
@@ -91,8 +94,8 @@ export function windshield(solid: Mesh, glass: Mesh, surf: Surface, sunk: number
   solid.worn(surf, FRAME, top, PLATE);
   solid.worn(surf, GLASS, top, PLATE, { hole: true });
   solid.wall(surf, FRAME, -sunk, top, mul(PLATE, 0.86), MAT.bezel);
-  solid.wall(surf, GLASS, -deep, top, mul(PLATE, 0.7), MAT.bezel, true);
-  glass.laid(surf, GLASS, -sunk - 0.05, COLOURS[MAT.glass]!, MAT.glass);
+  solid.wall(surf, GLASS, -sunk - BEHIND, top, mul(PLATE, 0.7), MAT.bezel, true);
+  glass.laid(surf, GLASS, -sunk - PANE, COLOURS[MAT.glass]!, MAT.glass);
   const raise = (poly: readonly P2[], hole?: readonly P2[]) => {
     solid.laid(surf, hole ? withHoles(poly, [hole]) : poly, top + GLYPH_UP, GOLD, MAT.tile);
     solid.wall(surf, poly, top, top + GLYPH_UP, mul(GOLD, 0.5), MAT.tile);
