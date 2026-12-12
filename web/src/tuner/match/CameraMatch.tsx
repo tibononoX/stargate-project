@@ -7,7 +7,9 @@ import '../../app.css';
 import { HelpTip } from '../../features/HelpTip.tsx';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { onBeat } from '../../lib/frameClock.ts';
-import { SHAPE, STRIDE, makeJumper } from '../ships/jumper.ts';
+import { inOne, makeJumper } from '../ships/jumper.ts';
+import { STRIDE } from '../ships/mesh.ts';
+import { SHAPE } from '../ships/shape.ts';
 import { dollied, fovOf, looking, orbited, pivotOf, slid, widened, type MatchCamera } from './camera.ts';
 import { MatchRenderer, type Look, type Placed } from './glMatch.ts';
 import './match.css';
@@ -72,7 +74,7 @@ export function CameraMatch() {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<MatchRenderer | null>(null);
-  const jumper = useMemo(() => makeJumper(), []);
+  const jumper = useMemo(() => inOne(makeJumper()), []);
   const pic = pics.find((p) => p.name === current && p.w > 0) ?? null;
   const cam: Kept | null = pic ? (cams[pic.name] ?? first(pic.w, pic.h)) : null;
 
@@ -127,7 +129,7 @@ export function CameraMatch() {
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
-    const r = MatchRenderer.create(c, jumper.solid, STRIDE);
+    const r = MatchRenderer.create(c, jumper, STRIDE);
     renderer.current = r;
     paint();
     return () => {

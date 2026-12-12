@@ -39,10 +39,11 @@ jumper"); not in the game or in Play in 3D yet. No new dependency.
   accurate" (2026-12-11, of render 26; the others are the same model). The Carter Addon Pack's model was only ever measured.
 - **Nothing of anyone's is in the repo or the game**: the pictures, the clips, the card, the print model, the blueprints drawn from them
   and the tools that measure them are kept outside it. What is here is measures, and our own mesh.
-- **Pods in, for now.** The pods out, the hatch open and its ramp come later (docs/BACKLOG.md).
+- **Its ramp opens** (2026-12-12): "Make the ramp openable". See "The ramp, down".
+- **Pods in, for now.** The pods out come later (docs/BACKLOG.md).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).
 
-## Its shape (`src/tuner/ships/jumper.ts`)
+## Its shape (`src/tuner/ships/`: shape.ts its measures, jumper.ts its hull, ramp.ts, cabin.ts, mesh.ts what they are built up with)
 
 One tube, its numbers (`SHAPE`) measured on the print model put back together at our width (3.61 m), its sections cut by planes:
 
@@ -83,6 +84,34 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
   the roof, ours 2.9 m): that 37° alone would prove little. The blueprint and the card, put at our height, give it too. The clip's fit is also
   better on a flatter section (its squared errors triple when held to ours), the blueprint's front view and the card's sizes have ours: left
   as it is. Its angles are the same either way.
+
+### The ramp, down (2026-12-12)
+
+- **Measured on the owner's clip of the set piece open in a forest**: four frames whose cameras were already solved for the back (24.5, 29.4, 30 s,
+  and the close-up of it coming down), 110 readings for 56 unknowns, most within 2 pixels of 2560: its hinge, its slope, its plates, its mat and
+  its rails; the aft cabin through the same cameras (how far out its benches' backs and its lamps are is not seen there: taken from our section).
+
+| | The set piece | Ours |
+|---|---|---|
+| Its slope once down | 7.6° | 9.1°, on level ground 40 cm under the floor |
+| How wide, how long | 2.0 m, 2.31 m | 1.68 m, 2.73 m: the print model's door, as shut |
+| Its two plates | 4.4 and 4 cm | 9 and 5 cm (the door stands 14 cm out of the rear) |
+| Its mat | three tiles of 31 cm, 1.15 m | three of 30.5 cm, 0.92 m |
+| Its time down | some 12 s (6° a second) | 5 s |
+
+- **A mesh of its own, made shut, turned about its hinge** (`RAMP`, `rampAt`; in glShip.ts `u_turn`): the hinge is level with the cabin's floor, its
+  root turns in a slot cut in the rear's rim under the doorway; it stops where its end rests on the ground (`rampDown`). It gets under way and
+  comes to rest gently; called back on its way, it slows down before it turns round (`rampOn`).
+- **Its inner side**: the outer plate's edge, an inner plate 2.5 cm smaller on it, a rubber mat full of holes, as wide as the rails by the hinge, a
+  low rail either side with two handles raised on it.
+- **The aft cabin**: a padded bench down either side on its base, three rolls in its back, the side's lining leaning out over it to a ledge, a vault
+  on ribs, a lamp at each rib's foot, light bars overhead, the same mat by the doorway; its floor and the cockpit's 17 cm up now, not 35, level with
+  the hinge.
+- **Its light**: the cabin's own lamps, and the day only as far as it gets in (the owner's "no light comes from nowhere"): how much of the sky each place
+  sees through the doorway over the ramp and through the windshield, and the sun where nothing of the ship stands in its way (a picture of the
+  ship's depths drawn from the sun, 2048 pixels square).
+- **What changed a little with it shut**: the slot under the door shows as a dark line (the print model has one), the hinge's posts are 9 cm further
+  out, the door's edge stands 9 cm out on a narrower foot, not 14 straight down; the cockpit, lower, is lit by the sun through the windshield.
 
 ## What is on it, so far
 
@@ -128,8 +157,8 @@ One tube, its numbers (`SHAPE`) measured on the print model put back together at
   of where the plates meet, standing to the frame's level. Dark, as the clips show it in the shade (`MAT.belly`).
 - **The cockpit** behind the glass, as the set's still through the windshield's opening shows it (36): the console under the window with
   its dialling keys lit in rows and small keys either side; two light grey seats; glowing six-sided panels down the walls; a bulkhead
-  behind them with a doorway and two screens. Not its ceiling's lights: they are on the face's inside, which nothing outside can see
-  through the glass.
+  behind them with a doorway and two screens, the aft cabin behind it (see "The ramp, down"). Not its ceiling's lights: they are on the
+  face's inside, which nothing outside can see through the glass.
 - The hull an olive grey, as the clips in the forest show it in plain daylight.
 - Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a
   dark line laid on the surface with a pale lip along its lower side, as the sunlit stills show them. An outline inset past a sharp

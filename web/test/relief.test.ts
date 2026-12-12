@@ -1,6 +1,6 @@
 // The relief laid on the jumper's surfaces (src/tuner/ships/relief.ts): outlines' areas, their insets, the strips of grooves.
 import { describe, expect, it } from 'vitest';
-import { area2, cells, inset, keepSide, ribbon, triangles, type P2 } from '../src/tuner/ships/relief.ts';
+import { area2, cells, inset, keepSide, plain, ribbon, triangles, type P2 } from '../src/tuner/ships/relief.ts';
 
 const square: P2[] = [[0, 0], [2, 0], [2, 2], [0, 2]];
 
@@ -12,6 +12,20 @@ describe('relief', () => {
     expect(tris.length).toBe(L.length - 2);
     const covered = tris.reduce((m, [a, b, c]) => m + Math.abs(area2([L[a]!, L[b]!, L[c]!])), 0);
     expect(covered).toBeCloseTo(Math.abs(area2(L)), 9);
+  });
+
+  it('drops the corners that change nothing of an outline, so that it can be cut into triangles', () => {
+    // (Each corner twice, and one in the middle of each side, as an outline put together out of several has them.)
+    const L: P2[] = [[0, 0], [3, 0], [3, 1], [1, 1], [1, 3], [0, 3]];
+    const all = L.flatMap((p, i): P2[] => {
+      const q = L[(i + 1) % L.length]!;
+      return [p, [...p], [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]];
+    });
+    expect(plain(all)).toEqual(L);
+    expect(plain(L)).toEqual(L);
+    expect(plain([...L].reverse())).toEqual([...L].reverse());
+    // (A corner a hair off a straight side is one all the same.)
+    expect(plain([[0, 0], [1, -0.001], [2, 0], [2, 2], [0, 2]]).length).toBe(5);
   });
 
   it('keeps the part of a polygon, or of a line, on one side of a line across it', () => {
