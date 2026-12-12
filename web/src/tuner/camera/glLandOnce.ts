@@ -112,8 +112,8 @@ void main() {
 }`;
 
 /**
- * C: the land's pieces laid into the view, its colour A's. A's pixel's own where A's depth there is on this triangle's plane (its depth's change
- * across a pixel, from its derivatives taken before any branch), else that of the one round it, land, whose depth is nearest its plane; none in
+ * C: the land's pieces laid into the view, its colour A's. A's pixel's own where A holds land there, its depth on this triangle's plane (its depth's
+ * change across a pixel, from its derivatives taken before any branch), else that of the one round it, land, whose depth is nearest its plane; none in
  * the 3 by 3 round it, in the 5 by 5. (Its neighbours from fixed lists, in loops of fixed length with no `continue`: nested loops that skipped
  * with it hung the card through Windows' compiler, 2026-12-11.)
  */
@@ -145,7 +145,9 @@ void main() {
   dz_ = vec2(dFdx(z_), dFdy(z_));
   float tol = 0.5 * (abs(dz_.x) + abs(dz_.y)) + ${(4 / 2 ** 24).toExponential(4)};
   at_ = p_;
-  best_ = abs(texelFetch(u_onceDepth, p_, 0).r - z_) <= tol ? 0.0 : 1e9;
+  // (Land only: at the horizon its depth changes so much from one pixel to the next that the empty depth, 1, is on its plane too.)
+  float own_ = texelFetch(u_onceDepth, p_, 0).r;
+  best_ = own_ < 1.0 && abs(own_ - z_) <= tol ? 0.0 : 1e9;
   if (best_ > 0.0) for (int k = 0; k < 8; k++) tryAt(RING1[k]);
   if (best_ > 1e8) for (int k = 0; k < 16; k++) tryAt(RING2[k]);
   o = vec4(texelFetch(u_onceColor, at_, 0).rgb, 1.0);
