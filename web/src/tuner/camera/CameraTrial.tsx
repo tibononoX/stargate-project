@@ -374,6 +374,9 @@ export function CameraTrial() {
   const lookNow = useRef<{ yaw: number; pitch: number; far: number; focal: number } | null>(null);
   const pannedNow = useRef(false);
   const [panned, setPanned] = useState(false);
+  /** A controller used last, not the keyboard or the mouse (hand.ts): the map's hint shows its Back button, not Esc. */
+  const padNow = useRef(false);
+  const [pad, setPad] = useState(false);
   /** Dragged so many pixels: the land held under the mouse, as far as it is under the view's middle. */
   const panBy = (dx: number, dy: number) => {
     const l = lookNow.current;
@@ -853,6 +856,7 @@ export function CameraTrial() {
         if (!held && !way.x && !way.z) way = { ...way, z: -1, pace: 'walk' };
       }
       const read = height.read(s);
+      if (height.pad !== padNow.current) setPad((padNow.current = height.pad));
       if (read.map !== mapWas) mapShown((mapWas = read.map));
       const asks = mapHolds ? { ...read, way: 0, turn: 0, drag: { x: 0, y: 0 }, wheel: 0, zoom: 0, roll: 0, faster: 0, here: false, level: false } : read;
       if (asks.book) setBook((b) => bookAfter(b, 'key'));
@@ -1379,6 +1383,7 @@ export function CameraTrial() {
           pan={panBy}
           recenter={recenter}
           panned={panned}
+          pad={pad}
           onShot={(shot) => (shotNow.current = { shot, at: performance.now() })}
           moment={time}
         />
@@ -1400,7 +1405,7 @@ export function CameraTrial() {
         help={
           <HelpTip label="How to play">
             <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
-            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (a planet picked there: down to it), the galaxy, each a tab; the icons are in its legend; a place picked on it shows on the compass at the top of the view, on foot.</span>
+            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (a planet picked there: down to it), the galaxy, each an icon at its top; the marks are in its legend, at the bottom right; Esc or Back (the View button) shuts it; a place picked on it shows on the compass at the top of the view, on foot.</span>
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>

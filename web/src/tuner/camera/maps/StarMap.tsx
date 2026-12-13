@@ -730,9 +730,12 @@ export function StarMap({
           <button type="button" className="sm-extra" aria-pressed={truth} title="Distances and sizes as they really are (a body is never drawn smaller than a dot)" onClick={() => setTruth((v) => !v)}>
             True scale
           </button>
-          <button type="button" onClick={full ? close : open} title={full ? 'Back to the page (Esc)' : 'Open it over the whole window'}>
-            {full ? 'Close' : 'Enlarge'}
-          </button>
+          {/* (Not in Play in 3D, its map shut by Esc or Back, the hint in its corner: the owner's request, 2026-12-13.) */}
+          {!stage && (
+            <button type="button" onClick={full ? close : open} title={full ? 'Back to the page (Esc)' : 'Open it over the whole window'}>
+              {full ? 'Close' : 'Enlarge'}
+            </button>
+          )}
         </div>
         <div className="sm-time" role="group" aria-label="The map's clock">
           <button type="button" onClick={() => step(-1)} disabled={speed === speeds[0]} title="Slower, then backwards" aria-label="Slower, then backwards">

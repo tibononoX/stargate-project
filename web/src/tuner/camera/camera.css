@@ -574,54 +574,63 @@
 .camera-map-catch:active {
   cursor: grabbing;
 }
-/* (In the star system map's own look: maps/StarMap.tsx, features/starMap.css.) */
+/* The levels' bar: floating over the top of the view with nothing behind it (the owner's request, 2026-12-13), an icon a level in the star system
+   map's colours (maps/StarMap.tsx, features/starMap.css), the one shown orange and named under its own; shadowed to stay clear over any ground. */
 .camera-map-levels {
   position: absolute;
-  top: 8px;
+  top: 10px;
   left: 50%;
   z-index: 3;
   display: flex;
-  gap: 4px;
-  padding: 3px;
+  align-items: flex-start;
+  gap: 10px;
   transform: translateX(-50%);
-  border: solid 1px rgba(150, 140, 134, 0.28);
-  border-radius: 4px;
-  background: rgba(26, 26, 30, 0.9);
 }
 .camera-map-levels button {
   position: relative;
-  padding: 4px 13px;
-  border: solid 1px transparent;
-  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 68px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 5px;
   background: none;
-  color: rgb(196, 204, 220);
-  font: 14px 'Exo 2', sans-serif;
+  color: rgb(214, 220, 232);
+  font: 600 12px 'Exo 2', sans-serif;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.8);
   cursor: pointer;
 }
-.camera-map-levels button:hover,
-.camera-map-levels button:focus-visible {
-  border-color: rgb(238, 127, 79);
+.camera-map-levels button:hover {
   color: white;
-  outline: none;
+}
+.camera-map-levels button:focus-visible {
+  color: white;
+  outline: solid 1px rgba(238, 127, 79, 0.8);
 }
 .camera-map-levels button[aria-current='true'] {
-  border-color: rgba(150, 140, 134, 0.4);
-  background: rgba(34, 33, 36, 0.86);
   color: rgb(238, 127, 79);
 }
-.camera-map-levels .camera-map-close {
-  margin-left: 4px;
-  padding: 4px 9px;
+.camera-map-level-icon {
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
 }
-/* (The level where the player is.) */
+.camera-map-level-name {
+  line-height: 14px;
+  white-space: nowrap;
+}
+/* (The level where the player is: a dot by its icon.) */
 .camera-map-here {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
+  position: absolute;
+  top: 3px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: rgb(150, 210, 160);
-  vertical-align: 2px;
+  box-shadow: 0 0 0 2px rgba(26, 26, 30, 0.9);
 }
 .camera-map-panel {
   position: absolute;
@@ -746,24 +755,55 @@
   width: 14px;
   height: 14px;
 }
-/* The legend: what each icon is, from a button by the tabs. */
+/* The bottom right corner: the legend (what each icon is: where there are marks), and over it the button back over the player once the ground's
+   view has been moved; both in the star map's look. */
+.camera-map-corner {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+/* (Over the scale the map shown draws in that corner: the galaxy's.) */
+.camera-map:has(.camera-map-deep[data-shown] .sm-scale) .camera-map-corner {
+  bottom: 34px;
+}
 .camera-map-legend {
   position: relative;
   display: flex;
 }
-.camera-map-legend > button {
+.camera-map-legend > button,
+.camera-map-recenter {
   display: flex;
-  align-items: center;
-  padding: 4px 8px !important;
+  padding: 7px;
+  border: solid 1px rgba(150, 140, 134, 0.4);
+  border-radius: 5px;
+  background: rgba(26, 26, 30, 0.9);
+  color: rgb(222, 218, 214);
+  cursor: pointer;
 }
-.camera-map-legend .poi-icon {
-  width: 15px;
-  height: 15px;
+.camera-map-legend > button:hover,
+.camera-map-legend > button:focus-visible,
+.camera-map-legend > button[aria-expanded='true'],
+.camera-map-recenter:hover,
+.camera-map-recenter:focus-visible {
+  border-color: rgb(238, 127, 79);
+  color: white;
+  outline: none;
 }
+.camera-map-legend > button .poi-icon,
+.camera-map-recenter svg {
+  width: 22px;
+  height: 22px;
+}
+/* (Opened to its left: the button over it stays free.) */
 .camera-map-legend ul {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  right: calc(100% + 8px);
+  bottom: 0;
   display: grid;
   gap: 6px;
   margin: 0;
@@ -782,7 +822,50 @@
   align-items: center;
   gap: 8px;
 }
-/* (The game's maps under the tabs, below them: their own buttons in their top corner stay clear; their layer faded as the view dives through it.) */
+.camera-map-legend li .poi-icon {
+  width: 15px;
+  height: 15px;
+}
+/* How to shut the map, under the legend: plain words over the view, the key or the controller's button drawn. */
+.camera-map-exit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: rgb(222, 218, 214);
+  font: 600 13px 'Exo 2', sans-serif;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+}
+.camera-map-exit:hover,
+.camera-map-exit:focus-visible {
+  color: white;
+}
+.camera-map-exit:focus-visible {
+  outline: solid 1px rgba(238, 127, 79, 0.8);
+  outline-offset: 3px;
+}
+.camera-map-exit kbd {
+  padding: 1px 6px;
+  border: solid 1px rgba(222, 218, 214, 0.55);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgba(26, 26, 30, 0.75);
+  font: 600 12px 'Exo 2', sans-serif;
+  text-shadow: none;
+}
+.camera-map-pad {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+/* (The galaxy's map is the 2D game's own, left as it is: its Close hidden here, the map shut by Esc or Back.) */
+.camera-map .sm-tools > button[title='Back to the page (Esc)'] {
+  display: none;
+}
+/* (The game's maps, their layer faded as the view dives through it.) */
 .camera-map-deep {
   position: absolute;
   inset: 0;
@@ -791,35 +874,15 @@
 .camera-map-deep:not([data-shown]) {
   pointer-events: none;
 }
-/* The button back over the player, once the ground's view has been moved: bottom right, in the star map's look. */
-.camera-map-recenter {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  z-index: 2;
-  display: flex;
-  padding: 6px;
-  border: solid 1px rgba(150, 140, 134, 0.4);
-  border-radius: 4px;
-  background: rgba(26, 26, 30, 0.9);
-  color: rgb(222, 218, 214);
-  cursor: pointer;
-}
-.camera-map-recenter:hover,
-.camera-map-recenter:focus-visible {
-  border-color: rgb(238, 127, 79);
-  color: white;
-  outline: none;
-}
-.camera-map-recenter svg {
-  width: 22px;
-  height: 22px;
-}
-.camera-map .sm-window[data-full],
-.camera-map .star-map[data-full] {
-  top: 54px;
-  height: auto;
-  bottom: 0;
+/* (Under the levels' bar, the whole window theirs: where it is narrow, their buttons and their card down below the bar.) */
+@media (max-width: 1150px) {
+  .camera-map .star-map .sm-tools {
+    top: 76px;
+  }
+  .camera-map .star-map .sm-card {
+    top: 114px;
+    max-height: calc(100% - 114px - 62px);
+  }
 }
 .camera-map .sm-window[data-full] {
   z-index: 1;

@@ -1,5 +1,7 @@
 // Play in 3D's map and compass (src/tuner/camera/mapLevels.ts; the owner's request, 2026-12-13).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { CameraHand } from '../src/tuner/camera/hand.ts';
+import { RIG_DEFAULTS } from '../src/tuner/camera/rig.ts';
 import type { V3 } from '../src/tuner/camera/globe.ts';
 import { gateBasis } from '../src/tuner/camera/heavens.ts';
 import {
@@ -105,5 +107,50 @@ describe("Play in 3D's compass", () => {
     expect(farWords(2350)).toBe('2.4 km');
     expect(farWords(123_456)).toBe('123 km');
     expect(POIS.map((p) => p.id)).toEqual(['gate']);
+  });
+});
+
+describe("shutting the map (the owner's request, 2026-12-13)", () => {
+  it("by a controller's Back (View) while it is open, else the next way of seeing; the hint shows a controller's button once one is used, Esc after a key or a click", () => {
+    const on = new Map<string, (e: object) => void>();
+    const listens = { addEventListener: (k: string, f: (e: object) => void) => on.set(k, f), removeEventListener: () => undefined };
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+    const axes = [0, 0, 0, 0];
+    vi.stubGlobal('window', listens);
+    vi.stubGlobal('document', { pointerLockElement: null });
+    vi.stubGlobal('navigator', { getGamepads: () => [{ connected: true, mapping: 'standard', axes, buttons }] });
+    try {
+      const hand = new CameraHand(listens as unknown as HTMLElement);
+      const read = () => hand.read(RIG_DEFAULTS);
+      const tap = (button: number) => {
+        buttons[button]!.pressed = true;
+        const asked = read();
+        buttons[button]!.pressed = false;
+        read();
+        return asked;
+      };
+      expect(read()).toMatchObject({ map: false, view: 'middle' });
+      expect(hand.pad).toBe(false);
+      // Menu opens it, a controller then what is used; Back shuts it, the view left as it was.
+      expect(tap(9).map).toBe(true);
+      expect(hand.pad).toBe(true);
+      expect(tap(8)).toMatchObject({ map: false, view: 'middle' });
+      // Shut, Back is the next way of seeing.
+      expect(tap(8)).toMatchObject({ map: false, view: 'far' });
+      // A key: Esc again. A stick a little off its rest (it never quite rests there): still; well off: the controller. A click: Esc.
+      on.get('keydown')!({ code: 'KeyW', target: null, ctrlKey: false, altKey: false, metaKey: false, repeat: false, preventDefault: () => undefined });
+      expect(hand.pad).toBe(false);
+      axes[2] = 0.2;
+      read();
+      expect(hand.pad).toBe(false);
+      axes[2] = 0.8;
+      read();
+      expect(hand.pad).toBe(true);
+      axes[2] = 0;
+      on.get('pointerup')!({ button: 0 });
+      expect(hand.pad).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
