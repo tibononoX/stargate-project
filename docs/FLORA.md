@@ -17,7 +17,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | Part | What it holds | Lines |
 |---|---|---|
 | [01](flora/01-how-to-read-it.md) | How to read it: the marks, how much grows, what an entry says, the style, in what order to model a family | 72 |
-| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; **what stands in the way** | 148 |
+| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; the first family as made; **what stands in the way** | 169 |
 | [03](flora/03-why-plants-look-so.md) | Why plants look as they do (water, gravity, cold, beasts, fire, wind); what a world's seed may change, and what it never may | 77 |
 | [04](flora/04-the-one-list.md) | **The one list**: the 98 models in the order of the phases, counted, with their biomes, rank, maker and triangles | 177 |
 | [05](flora/05-woods-the-places.md) | Phase 2's places: woods, open woodland, meadows, taiga, alpine meadow | 118 |
@@ -51,6 +51,9 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 
 They also had the biomes plan take a list of trees of its own: [its part 08](biomes-plan/08-what-grows-in-each.md), a row a biome, which, how many,
 how high. What this list had found wrong or missing in the plan's parts was mended there at the same time.
+
+**The first family's eight trees are modelled** (2026-12-13; `web/src/tuner/trees/kinds.ts`), each in three ages and through its year, on the 3D
+models page only ("Trees: the flora's", `?model=flora`); none stands in Play in 3D yet. What they came to: [02](flora/02-the-makers.md), "Made".
 
 ## Still open
 

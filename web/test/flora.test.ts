@@ -1,0 +1,83 @@
+// The flora's trees (src/tuner/trees/kinds.ts, docs/FLORA.md): each kind in three ages at its real height, within its triangles, through its year;
+// drawn by a program of their own, Play in 3D's left as it is.
+import { describe, expect, it } from 'vitest';
+import { FLORA_SOURCES, TREE_SOURCES } from '../src/tuner/trees/glTrees.ts';
+import { AGES, KIND_NAMES, KINDS, makeKind, SEASONS, type Look } from '../src/tuner/trees/kinds.ts';
+import { LEAVES, MAT, STRIDE, type Tree } from '../src/tuner/trees/make.ts';
+
+/** How high it stands and how wide its crown is, m. */
+function measure(t: Tree) {
+  let [high, reach] = [0, 0];
+  for (let i = 0; i < t.full.length; i += STRIDE) {
+    high = Math.max(high, t.full[i + 1]!);
+    reach = Math.max(reach, Math.hypot(t.full[i]!, t.full[i + 2]!));
+  }
+  return { high, wide: 2 * reach };
+}
+const triangles = (data: Float32Array) => data.length / STRIDE / 3;
+/** What the flora's docs aim at (docs/flora/02-the-makers.md, "Their sizes in triangles"), in full and at the middle level: young, grown, old. */
+const MOST = [
+  [4500, 2500],
+  [20000, 6000],
+  [25000, 8000],
+] as const;
+
+describe("the flora's trees", () => {
+  for (const name of KIND_NAMES)
+    it(`${name}: its three ages stand at their heights, taller with the years, within their triangles; its leaves each with its own number`, { timeout: 30000 }, () => {
+      const kind = KINDS[name];
+      const ages = AGES.map((_, age) => makeKind(name, age));
+      const sizes = ages.map(measure);
+      sizes.forEach(({ high }, age) => expect(Math.abs(high / kind.high[age]! - 1), `${name} ${AGES[age]}: ${high.toFixed(1)} m`).toBeLessThan(0.16));
+      expect(sizes[1]!.high).toBeGreaterThan(sizes[0]!.high);
+      expect(sizes[2]!.high).toBeGreaterThan(sizes[1]!.high);
+      expect(Math.abs(sizes[1]!.wide / kind.wide - 1), `${name} grown: ${sizes[1]!.wide.toFixed(1)} m wide`).toBeLessThan(0.25);
+      ages.forEach((t, age) => {
+        expect(triangles(t.full), `${name} ${AGES[age]} in full`).toBeLessThanOrEqual(MOST[age]![0]);
+        expect(triangles(t.mid), `${name} ${AGES[age]} at its middle level`).toBeLessThanOrEqual(MOST[age]![1]);
+      });
+      // A leaf's material, and its own number (0 to 1) over it as 0.449 times it: the season's (glTrees.ts FLORA_GLSL `yearOf`).
+      const known = new Set<number>(Object.values(MAT));
+      const numbers: number[] = [];
+      for (let i = 0; i < ages[1]!.full.length; i += STRIDE) {
+        const mat = ages[1]!.full[i + 9]!;
+        const m = Math.round(mat);
+                expect(known.has(m), `material ${mat}`).toBe(true);
+        if (LEAVES.includes(m)) numbers.push((mat - m) / 0.449);
+        else expect(mat).toBe(m);
+      }
+      expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...numbers)).toBeLessThan(1 + 1e-4);
+      // (Spread out evenly: a season that keeps a share of its leaves keeps about that share.)
+      expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeGreaterThan(0.4);
+      expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeLessThan(0.6);
+    });
+
+  it('have a year of four looks: leaves a share of them, flowers and fruit together never more than all; the evergreens keep all theirs', () => {
+    for (const name of KIND_NAMES) {
+      const { year, calendar } = KINDS[name];
+      expect(year).toHaveLength(SEASONS[calendar].length);
+            for (const look of year as readonly Look[]) {
+        expect(look.leaves).toBeGreaterThanOrEqual(0);
+        expect(look.leaves).toBeLessThanOrEqual(1);
+        expect((look.bloom?.share ?? 0) + (look.fruit?.share ?? 0)).toBeLessThanOrEqual(1);
+      }
+    }
+    for (const name of ['spruce', 'pine', 'dwarfPine'] as const) expect(KINDS[name].year.every((l) => l.leaves === 1)).toBe(true);
+    // Bare in winter, or nearly: oaks and beeches keep a few dead leaves.
+    for (const name of ['oak', 'beech', 'birch', 'larch', 'blossom'] as const) expect(KINDS[name].year[3].leaves).toBeLessThanOrEqual(0.05);
+  });
+
+  it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {
+    const [vs, fs] = FLORA_SOURCES();
+    const [vs0, fs0] = TREE_SOURCES();
+    expect(fs).toContain('yearOf');
+    expect(fs).toContain('cutFlora(v_mat, v_uv, is_)');
+    expect(vs).toContain('u_turn');
+    for (const s of [vs0, fs0]) {
+      expect(s).not.toContain('yearOf');
+      expect(s).not.toContain('u_toneA');
+      expect(s).not.toContain('u_turn');
+    }
+  });
+});

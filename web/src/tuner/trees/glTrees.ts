@@ -8,6 +8,7 @@
 // (camera/forest.ts) is drawn from the same materials and impostors, in its own light.
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
+import { EVEN, type Look } from './kinds.ts';
 import { MAT, STRIDE, type Tree } from './make.ts';
 
 type V3 = readonly [number, number, number];
@@ -20,7 +21,7 @@ export type TreeLevel = 'full' | 'mid' | 'impostor';
  * A tree to draw: which, how, where its foot is (x, z, m), turned so far round its trunk (radians); `shown`: the share of its pixels drawn, by a
  * dither fixed on the screen (from, to: 0 to 1; all of them if left out). Two levels of one tree fading into each other share them out.
  */
-export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number; shown?: readonly [number, number] };
+export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number; shown?: readonly [number, number]; look?: Look; size?: number };
 
 /** Where the levels change, m from the eye to the tree's middle, and over how many metres one fades into the next. */
 export const LEVEL_AT = { full: 30, mid: 70 } as const;
@@ -220,6 +221,121 @@ void main() {
   o = vec4(paint(col, n, foliage, ao), 1.0);
 }`;
 
+/**
+ * The flora's trees (kinds.ts), drawn by a program of their own: Play in 3D's forest (camera/forest.ts) keeps TREE_GLSL and its sources as they are
+ * until they stand in it. Their year: each leaf's own number (make.ts `treeOf` `loose`: 0.449 times it over its material's) says when it falls, whether
+ * it is a flower or a fruit, and how far its colour goes from the season's first tone to its second (`Look`, kinds.ts). Their new leaves, twigs and barks.
+ */
+export const FLORA_GLSL = `
+uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4 u_bloom; uniform vec4 u_fruit;
+bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts}; }
+// What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
+int yearOf(int m, float k) {
+  if (!leafy(m)) return 0;
+  if (k < u_fruit.a) return 2;
+  if (k < u_fruit.a + u_bloom.a) return 1;
+  return k < u_leaves ? 0 : -1;
+}
+// Round heads of flowers, or of berries, in cells along the card.
+bool heads(vec2 uv, vec2 cells, float r) {
+  vec2 g = vec2(uv.x, uv.y * 0.5 + 0.5) * cells; vec2 i = floor(g); vec2 f = fract(g) - 0.5;
+  vec2 c = (vec2(h(i + 1.3), h(i + 7.9)) - 0.5) * 0.35;
+  return length(f - c) > r * (0.8 + 0.4 * h(i + 3.1));
+}
+// The distance from a point to a segment, in the card's own measure (its length along u, so many times less across v).
+float toSegment(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+bool cutFlora(int m, vec2 uv, int is) {
+  if (is < 0) return true;
+  if (is == 1) return uv.x < 0.05 || heads(uv, vec2(5.0, 2.0), 0.4);
+  if (is == 2) return uv.x < 0.12 || heads(uv, vec2(7.0, 2.5), 0.22);
+  float u = uv.x, v = abs(uv.y);
+  // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
+  if (m == ${MAT.needles}) { float w = 0.96 * smoothstep(0.0, 0.42, u) * (1.0 - 0.28 * u); float s = fract(u * 6.5 - v * 1.3); return v > w || (v > 0.06 && s > 0.42) || u > 0.985; }
+  // Larch: soft tufts of needles in a row along a thin twig.
+  if (m == ${MAT.tufts}) { if (v < 0.045 && u < 0.97) return false; float c = (floor(u * 5.0) + 0.5) / 5.0; vec2 p = vec2((u - c) * 4.6, uv.y * 0.55); return length(p) > 0.4 + 0.11 * sin(atan(p.y, p.x) * 13.0); }
+      // A bare twig: its stem, and four side twigs forking off it, fine, never thinner than half a pixel: far off, a haze. (Their shadow as fine as they
+  // are: laid flat on the ground, a card's pixels are no measure.)
+  if (m == ${MAT.twig}) {
+    vec2 p = vec2(u, uv.y * 0.34);
+    float aa = u_pass == 1 ? 0.0 : 0.45 * fwidth(p.y);
+    if (abs(p.y) < max(mix(0.014, 0.004, u), aa) && u < 0.97) return false;
+    for (int i = 0; i < 4 + u_zero; i++) {
+      float u0 = 0.16 + 0.19 * float(i);
+      vec2 a = vec2(u0, 0.0), b = vec2(min(u0 + 0.32, 0.98), (i % 2 == 0 ? 0.26 : -0.26) * (0.8 + 0.4 * h(vec2(float(i), 2.0))));
+            if (toSegment(p, a, b) < max(mix(0.008, 0.0025, (u - u0) / 0.32), aa)) return false;
+    }
+    return true;
+  }
+  return cut(m, uv);
+}
+// A leaf's colour at this moment of its year: a flower's, a fruit's, or its own times the season's tone.
+vec3 year(vec3 col, vec2 uv, float k, int is) {
+  if (is == 1) return u_bloom.rgb * (0.86 + 0.2 * uv.x);
+  if (is == 2) return u_fruit.rgb * (0.82 + 0.36 * h(floor(uv * vec2(7.0, 2.5))));
+  return col * mix(u_toneA, u_toneB, k);
+}
+// As painted(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year.
+vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n, out float foliage, float k, int is) {
+  foliage = 0.0;
+  if (mat == ${MAT.scales} || mat == ${MAT.pine}) {
+    vec3 n0 = n; vec3 A = normalize(colour); vec3 s1 = normalize(cross(A, normalize(vec3(0.31, 0.52, 0.79)))); vec3 s2 = cross(A, s1);
+    vec3 q = vec3(dot(at, s1), dot(at, s2), dot(at, A));
+    float upper = mat == ${MAT.pine} ? smoothstep(0.3, 0.55, at.y / max(1.0, u_crown.y + u_crownSize.y)) : 0.0;
+    vec2 pl = vor3(q * mix(mat == ${MAT.pine} ? vec3(5.0, 5.0, 1.7) : vec3(11.0, 11.0, 6.0), vec3(13.0, 13.0, 5.0), upper));
+    float H = smoothstep(0.0, mat == ${MAT.pine} ? 0.12 : 0.18, pl.x);
+    vec3 dpx = dFdx(at), dpy = dFdy(at); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
+    n = normalize(abs(det) * n - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) * mix(mat == ${MAT.pine} ? 0.003 : 0.0012, 0.0005, upper));
+    vec3 grey = mat == ${MAT.pine} ? vec3(0.37, 0.32, 0.28) : u_bark;
+    vec3 col = mix(grey * 0.72, grey * (0.96 + 0.14 * pl.y), H);
+    col = mix(col, u_bark * (0.9 + 0.2 * pl.y) * (0.9 + 0.15 * vn3(q * vec3(22.0, 22.0, 5.0))), upper);
+    float moss = smoothstep(1.3, 0.1, at.y) * smoothstep(0.5, 0.72, fbm3(q * vec3(5.0, 5.0, 2.0))) * smoothstep(0.2, -0.4, dot(n0, sun));
+    return mix(col, vec3(0.3, 0.42, 0.16), moss * 0.55);
+  }
+  if (mat == ${MAT.twig}) return colour * (0.82 + 0.3 * uv.x);
+  if (mat == ${MAT.needles} || mat == ${MAT.tufts}) {
+    foliage = 1.0;
+    return year(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
+  }
+  vec3 col = painted(mat, uv, at, colour, sun, n, foliage);
+  return foliage > 0.5 ? year(col, uv, k, is) : col;
+}`;
+// (As VS, each tree turned round its trunk and of its own size: its light worked out in its own frame, the sun turned into it, its shadow by the world's.)
+const FLORA_VS = `#version 300 es
+precision highp float; precision highp int;
+layout(location = 0) in vec3 a_at;
+layout(location = 1) in vec3 a_normal;
+layout(location = 2) in vec3 a_colour;
+layout(location = 3) in vec3 a_mat;
+uniform mat4 u_view;
+uniform int u_pass;
+uniform vec3 u_sunWorld;
+uniform vec3 u_offset;
+uniform float u_turn; uniform float u_size;
+flat out float v_k; out vec3 v_normal; out vec3 v_colour; out vec3 v_at; flat out int v_mat; out vec2 v_uv;
+vec3 turnedBy(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }
+void main() {
+  v_normal = a_normal; v_colour = a_colour; v_at = a_at; v_mat = int(a_mat.x + 0.5); v_uv = a_mat.yz;
+  v_k = clamp((a_mat.x - floor(a_mat.x + 0.5)) / 0.449, 0.0, 1.0);
+  vec3 q = u_offset + turnedBy(a_at * u_size, u_turn);
+  if (u_pass == 1) q = vec3(q.x - u_sunWorld.x / u_sunWorld.y * q.y, 0.002, q.z - u_sunWorld.z / u_sunWorld.y * q.y);
+  gl_Position = u_view * vec4(q, 1.0);
+}`;
+const FLORA_FS = FS.replace('in vec3 v_normal;', 'flat in float v_k; in vec3 v_normal;')
+  .replace('void main() {', `${FLORA_GLSL}\nvoid main() {`)
+  .replace('if (cut(v_mat, v_uv)) discard;', 'int is_ = yearOf(v_mat, v_k);\n  if (cutFlora(v_mat, v_uv, is_)) discard;')
+  .replace('painted(v_mat, v_uv, v_at, v_colour, u_sun, n, foliage)', 'paintedFlora(v_mat, v_uv, v_at, v_colour, u_sun, n, foliage, v_k, is_)');
+/** The flora's trees' shaders, drawn and baked as TREE_SOURCES' are. */
+export const FLORA_SOURCES = (): readonly [string, string] => [FLORA_VS, FLORA_FS];
+/** A look's uniforms, where the program has them (the flora's). */
+function setLook(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, look: Look = EVEN) {
+  if (!u.u_toneA) return;
+  gl.uniform3fv(u.u_toneA, look.tone[0]);
+  gl.uniform3fv(u.u_toneB!, look.tone[1]);
+  gl.uniform1f(u.u_leaves!, look.leaves);
+  gl.uniform4fv(u.u_bloom!, look.bloom ? [...look.bloom.colour, look.bloom.share] : [1, 1, 1, 0]);
+  gl.uniform4fv(u.u_fruit!, look.fruit ? [...look.fruit.colour, look.fruit.share] : [1, 1, 1, 0]);
+}
+
 const IMPOSTOR_VS = `#version 300 es
 precision highp float; precision highp int;
 layout(location = 0) in vec2 a_corner;
@@ -336,6 +452,8 @@ const unit = (a: V3): V3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** Turned round the up way, radians: as the shaders' `turnedBy` and the impostor's `turned`. */
+const turnedBy = (v: V3, a: number): V3 => [Math.cos(a) * v[0] + Math.sin(a) * v[2], v[1], -Math.sin(a) * v[0] + Math.cos(a) * v[2]];
 /** The way a picture of the grid was baked from (as the shader's `wayOf`), and its frame (`frameOf`). */
 export function frameAt(i: number, j: number): { way: V3; right: V3; up: V3 } {
   const [u, v] = [-1 + (2 * i) / (FRAMES - 1), -1 + (2 * j) / (FRAMES - 1)];
@@ -355,7 +473,7 @@ export const TREE_SOURCES = (): readonly [string, string] => [VS, FS];
  * A tree's impostor baked (the owner's request, 2026-12-10): the full tree drawn from each way of the grid, flat (no perspective), by `program`
  * (TREE_SOURCES' shaders) from `full` (its corners, as glTrees.ts lays them out), its pictures `px` square. Leaves the target the canvas's own.
  */
-export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX): Atlas {
+export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX, look?: Look): Atlas {
   const side = FRAMES * px;
   const texture = () => {
     const t = gl.createTexture()!;
@@ -394,7 +512,11 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
   gl.uniform3fv(u.u_offset!, [0, 0, 0]);
   gl.uniform3fv(u.u_sun!, unit(BAKE_SUN));
   gl.uniform3fv(u.u_centre!, tree.centre);
-  gl.uniform1f(u.u_radius!, tree.radius);
+    gl.uniform1f(u.u_radius!, tree.radius);
+  // (The flora's program: baked in the tree's own frame, its own size.)
+  gl.uniform1f(u.u_turn ?? null, 0);
+  gl.uniform1f(u.u_size ?? null, 1);
+  setLook(gl, u, look);
   gl.bindVertexArray(full.vao);
   const [c, R] = [tree.centre, tree.radius];
   for (let j = 0; j < FRAMES; j++)
@@ -439,18 +561,20 @@ export class TreeRenderer {
   private readonly ground: Part;
   private readonly square: Part;
   private readonly parts = new Map<Float32Array, Part>();
-  private readonly atlases = new Map<Tree, Atlas>();
+  /** Its impostors' pictures, a tree's for each look of its year it is shown in. */
+  private readonly atlases = new Map<Tree, Map<string, Atlas>>();
 
-  static create(target: HTMLCanvasElement | Surface): TreeRenderer | null {
+  /** `flora`: by the flora's program (FLORA_SOURCES: their materials and their year), which draws the forest's four as their own does. */
+  static create(target: HTMLCanvasElement | Surface, flora = false): TreeRenderer | null {
     // (Its own depth and stencil: the trees in depth, their shadows laid once on the grass.)
     const surface = surfaceFor(target, { ...GL_ATTRIBUTES, alpha: false, antialias: true, depth: true, stencil: true });
-    return surface && new TreeRenderer(surface);
+    return surface && new TreeRenderer(surface, flora);
   }
 
-  private constructor(surface: Surface) {
+  private constructor(surface: Surface, flora: boolean) {
     this.surface = surface;
     this.gl = surface.gl;
-    this.ref = requestProgram(this.gl, VS, FS);
+    this.ref = flora ? requestProgram(this.gl, FLORA_VS, FLORA_FS) : requestProgram(this.gl, VS, FS);
     this.impostorRef = requestProgram(this.gl, IMPOSTOR_VS, IMPOSTOR_FS);
     this.ground = this.upload(groundCorners());
     this.square = this.uploadSquare();
@@ -507,10 +631,13 @@ export class TreeRenderer {
     gl.uniform3fv(u.u_crownSize!, tree.crownSize.map((v) => Math.max(0.3, v)));
   }
 
-  /** Its impostor's pictures, baked the first time it is asked for. */
-  private atlasOf(tree: Tree, program: { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> }): Atlas {
-    let atlas = this.atlases.get(tree);
-    if (!atlas) this.atlases.set(tree, (atlas = bakeImpostor(this.gl, program.program, program.u, tree, this.part(tree.full))));
+  /** Its impostor's pictures in that look, baked the first time they are asked for. */
+  private atlasOf(tree: Tree, program: { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> }, look?: Look): Atlas {
+    const key = JSON.stringify(look ?? EVEN);
+    let looks = this.atlases.get(tree);
+    if (!looks) this.atlases.set(tree, (looks = new Map()));
+    let atlas = looks.get(key);
+    if (!atlas) looks.set(key, (atlas = bakeImpostor(this.gl, program.program, program.u, tree, this.part(tree.full), FRAME_PX, look)));
     return atlas;
   }
 
@@ -520,8 +647,18 @@ export class TreeRenderer {
     const program = this.ref.get();
     const impostor = this.impostorRef.get();
     if (!program || !impostor || gl.isContextLost()) return;
-    // (Baked first: it has a target of its own.)
-    for (const t of trees) if (t.level === 'impostor') this.atlasOf(t.tree, program);
+        // (Baked first: it has a target of its own. Those no longer shown let go: each look of a tree's year is a picture of its own, 25 MB.)
+    const used = new Set<Atlas>();
+    for (const t of trees) if (t.level === 'impostor') used.add(this.atlasOf(t.tree, program, t.look));
+    for (const [tree, looks] of this.atlases) {
+      for (const [key, a] of looks)
+        if (!used.has(a)) {
+          gl.deleteTexture(a.colour);
+          gl.deleteTexture(a.surface);
+          looks.delete(key);
+        }
+      if (!looks.size) this.atlases.delete(tree);
+    }
     const [w, h] = [Math.round(stage.width * dpr), Math.round(stage.height * dpr)];
     this.surface.place(w, h, { x: 0, y: 0, w: stage.width, h: stage.height });
     this.surface.bind();
@@ -546,6 +683,10 @@ export class TreeRenderer {
       gl.uniform3fv(u.u_sun!, way);
       gl.uniform1i(u.u_zero!, 0);
       gl.uniform1i(u.u_pass!, pass);
+      // (The flora's program: turned and sized tree by tree, untouched and its own size till then; the game's has none of these.)
+      gl.uniform1f(u.u_turn ?? null, 0);
+      gl.uniform1f(u.u_size ?? null, 1);
+      gl.uniform3fv(u.u_sunWorld ?? null, way);
       return u;
     };
     const useImpostor = (pass: number) => {
@@ -563,7 +704,13 @@ export class TreeRenderer {
       if (t.level !== 'impostor') {
         const u = useMesh(pass);
         this.treeUniforms(u, t.tree);
+                setLook(gl, u, t.look);
         gl.uniform3fv(u.u_offset!, offset);
+        if (u.u_turn) {
+          gl.uniform1f(u.u_turn, t.turn ?? 0);
+          gl.uniform1f(u.u_size!, t.size ?? 1);
+          gl.uniform3fv(u.u_sun!, turnedBy(way, -(t.turn ?? 0)));
+        }
         gl.uniform2fv(u.u_shown!, t.shown ?? [0, 1]);
         const p = this.part(t.level === 'full' ? t.tree.full : t.tree.mid);
         gl.bindVertexArray(p.vao);
@@ -571,14 +718,16 @@ export class TreeRenderer {
         return;
       }
       const u = useImpostor(pass);
-      const atlas = this.atlases.get(t.tree)!;
+      const atlas = this.atlasOf(t.tree, program, t.look);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, atlas.colour);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, atlas.surface);
-      const centre: V3 = [t.tree.centre[0] + offset[0], t.tree.centre[1], t.tree.centre[2] + offset[2]];
+      const size = t.size ?? 1;
+      const middle = turnedBy([t.tree.centre[0] * size, t.tree.centre[1] * size, t.tree.centre[2] * size], t.turn ?? 0);
+      const centre: V3 = [middle[0] + offset[0], middle[1], middle[2] + offset[2]];
       gl.uniform3fv(u.u_centre!, centre);
-      gl.uniform1f(u.u_radius!, t.tree.radius);
+      gl.uniform1f(u.u_radius!, t.tree.radius * size);
       gl.uniform1f(u.u_turn!, t.turn ?? 0);
       gl.uniform2fv(u.u_shown!, t.shown ?? [0, 1]);
       gl.uniform3fv(u.u_toward!, pass === 1 ? way : unit(sub(eye.eye, centre)));
@@ -616,10 +765,11 @@ export class TreeRenderer {
   dispose() {
     for (const p of this.parts.values()) this.free(p);
     this.parts.clear();
-    for (const a of this.atlases.values()) {
-      this.gl.deleteTexture(a.colour);
-      this.gl.deleteTexture(a.surface);
-    }
+    for (const looks of this.atlases.values())
+      for (const a of looks.values()) {
+        this.gl.deleteTexture(a.colour);
+        this.gl.deleteTexture(a.surface);
+      }
     this.atlases.clear();
     this.free(this.ground);
     this.free(this.square);

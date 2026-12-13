@@ -69,12 +69,33 @@ Heights to model, m: young, grown, old; in brackets how wide the grown one's cro
 
 | Family | Heights |
 |---|---|
-| Woods, mountains | `oak` 11, 22, 27 (13; in the open 13 high, 18 wide) · `beech` 12, 24, 30 (12) · `birch` 9, 18, 21 (8) · `spruce` 8, 24, 29 (10) · `larch` 7, 20, 25 (9) · `pine` 7, 19, 22 (11) · `dwarfPine` 1, 1.8, 2.5 (6) · `blossom` 3, 6, 8 (6) |
+| Woods, mountains | `oak` 11, 22, 27 (13; in the open 13 high, 18 wide) · `beech` 12, 24, 30 (12) · `birch` 9, 18, 21 (8) · `spruce` 8, 24, 29 (12: half as wide as high, after the owner's photograph) · `larch` 7, 20, 25 (9) · `pine` 7, 19, 22 (11) · `dwarfPine` 1, 1.8, 2.5 (6) · `blossom` 3, 6, 8 (6) |
 | Savanna, deserts | `acacia` 3, 8, 10 (14) · `baobab` 7, 13, 16 (14) · `bushTree` 4, 8, 11 (6) · `saxaul` 2, 4, 6 (4) |
 | Jungles, warm shores | `giant` none young, 48, 55 (36) · `canopyTree` 16, 36, 40 (12) · `palm` 5, 14, 20 (7) · `fanPalm` 5, 13, 20 (4) · `treeFern` 1.5, 4, 7 (5) · `mossyTree` 3, 8, 11 (9) · `bamboo` 6, 12, 16 (8) · `umbrellaLeaf` 4, 10, 13 (8) · `screwPine` 3, 6, 9 (6) |
 | Cold lands | `giantRosette` 1, 3, 5 (1.2) |
 | Mild coasts | `olive` 3, 6, 8 (7) · `stonePine` 5, 16, 20 (14) · `cypress` 6, 15, 20 (3) · `laurel` 7, 17, 22 (12) · `gum` 12, 32, 42 (14) · `giantFir` 22, 55, 68 (13) · `mossMaple` 8, 16, 19 (17) · `araucaria` 10, 26, 32 (12) |
 | Wet ground | `willow` 6, 14, 17 (13) · `poplar` 9, 23, 28 (5 as a column, 14 broad) · `swampCypress` 10, 26, 30 (10) · `mangrove` 2.5, 6, 9 (7) · `tamarisk` 2, 4, 6 (5) |
+
+### Made: the first family (2026-12-13)
+
+In `web/src/tuner/trees/kinds.ts`, shown on the 3D models page (`?model=flora`): each kind young, grown and old, how high (m) and its triangles in
+full; every one within the sizes below (`web/test/flora.test.ts`). Young broadleaves, the larch and the young pine come from the conifer's maker; the
+grown and old broadleaves from the broadleaf's, their crowns filled along their limbs (`fill`), their wood on a wider grid (`grid`).
+
+| Kind | Young | Grown | Old |
+|---|---|---|---|
+| `oak` | 11.1, 2,900 | 21.3, 15,800 | 26.3, 23,700 |
+| `beech` | 11.5, 3,500 | 24.0, 15,000 | 28.4, 20,200 |
+| `birch` | 8.9, 2,300 | 18.2, 13,000 | 20.4, 18,700 |
+| `spruce` | 8.4, 3,300 | 23.5, 14,300 | 28.8, 16,500 |
+| `larch` | 8.0, 1,500 | 21.4, 7,500 | 25.5, 8,400 |
+| `pine` | 8.0, 1,800 | 18.6, 13,400 | 21.4, 21,900 |
+| `dwarfPine` | 1.0, 3,000 | 1.9, 4,800 | 2.5, 7,700 |
+| `blossom` | 3.4, 4,000 | 6.0, 9,100 | 7.4, 14,900 |
+
+Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
+fall, oaks and beeches keeping a few dead ones; bare twigs show through in winter; the blossoming tree flowers in spring and bears red berries in
+autumn. Seen near and far: in full, at the middle level, and as impostors baked for each season.
 
 - **Raising today's four is not scaling them**: twice as high, they keep the crowns they have, 8 to 13 m wide, and gain trunk. Tried, with their
   numbers: [06](06-woods-the-trees.md).

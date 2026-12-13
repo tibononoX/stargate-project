@@ -1,0 +1,188 @@
+// The flora's trees (docs/FLORA.md; which stand where: docs/biomes-plan/08-what-grows-in-each.md), each in three ages, young, grown and old, at its
+// real height (the owner, 2026-12-13: "you can also vary the model's height or size to make some more or less tall"), and its year. Grown by make.ts's
+// makers. None of them stands in Play in 3D's forest yet: each is shown on the 3D model viewer first (the biomes plan's B5). The first family, woods,
+// meadows and mountains (the plan's phase 2), is here; the others follow it. Pure.
+import { BARK, conifer, LEAF, LEAF2, MAT, treeOf, TUFT, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
+
+type V3 = [number, number, number];
+const times = (c: V3, s: number): V3 => [c[0] * s, c[1] * s, c[2] * s];
+const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/**
+ * A tree's look at one moment of its year: its leaves' colours, as so many times those it is painted in (`tone`: the first for a leaf whose own number
+ * is 0, the second for 1, mixed between), how many of its leaves are on it (0 to 1: those whose number is under it), and its flowers or its fruit on so
+ * many of its cards (a share of them, from the first numbers up: fruit first, then flowers), with their colour.
+ */
+export type Look = { tone: readonly [V3, V3]; leaves: number; bloom?: { colour: V3; share: number }; fruit?: { colour: V3; share: number } };
+/** The four moments of its year, as its climate makes them (docs/flora/03-why-plants-look-so.md, "The year"). */
+export type Calendar = 'cold' | 'rain';
+export const SEASONS: Record<Calendar, readonly [string, string, string, string]> = { cold: ['Spring', 'Summer', 'Autumn', 'Winter'], rain: ['The first rain', 'The rains', 'Drying', 'The dry season'] };
+/** The same all year: leaves as painted. */
+export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
+
+/** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
+export const AGES = ['Young', 'Grown', 'Old'] as const;
+/** The families of biomes, in the order of the plan's phases, as far as they are made. */
+export const FAMILIES = ['Woods, meadows, mountains'] as const;
+
+export type Kind = {
+  label: string;
+  family: number;
+  /** How high each age is to stand, m, and how wide the grown one's crown is (the flora's part 02): what its models are held to. */
+  high: readonly [number, number, number];
+  wide: number;
+  calendar: Calendar;
+  year: readonly [Look, Look, Look, Look];
+  ages: readonly [() => ReturnType<typeof conifer>, () => ReturnType<typeof conifer>, () => ReturnType<typeof conifer>];
+};
+
+// ------------------------------------------------------------------------------------------------ how each looks through its year
+
+/** A broadleaf's year that turns `autumn` (its two tones), keeping `kept` of its leaves in winter, dead and brown (oaks and beeches do, young ones most). */
+const turning = (spring: readonly [V3, V3], autumn: readonly [V3, V3], kept = 0, fall = 0.9): Kind['year'] => [
+  { tone: spring, leaves: 1 },
+  EVEN,
+  { tone: autumn, leaves: fall },
+    { tone: [[1.75, 0.82, 0.95], [1.55, 0.72, 0.85]], leaves: kept },
+];
+/** An evergreen's: pale new tips in spring, a little bluer and darker in winter. */
+const evergreen = (tips: V3 = [1.22, 1.3, 1]): Kind['year'] => [{ tone: [[1, 1, 1], tips], leaves: 1 }, EVEN, { tone: [[1, 1, 1], [0.96, 0.97, 0.97]], leaves: 1 }, { tone: [[0.9, 0.93, 1], [0.86, 0.9, 0.98]], leaves: 1 }];
+
+// ------------------------------------------------------------------------------------------------ the first family's trees
+
+// (Each kind's twigs, bare in winter: the oak's grey-brown, the beech's grey, the birch's purplish brown, the larch's buff, the hawthorn's dark.)
+const OAK = { bark: times(BARK, 0.95), barkMat: MAT.oak, leafMat: MAT.oakLeaf, cols: [LEAF, LEAF2] as [V3, V3], twigCol: [0.42, 0.37, 0.31] as V3 };
+const BEECH = { bark: [0.5, 0.53, 0.58] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [times(LEAF, 1.12), LEAF] as [V3, V3], twigCol: [0.47, 0.43, 0.39] as V3 };
+const BIRCH = { bark: [0.88, 0.86, 0.8] as V3, barkMat: MAT.birch, leafMat: MAT.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF] as [V3, V3], twigCol: [0.4, 0.28, 0.26] as V3 };
+// (A spruce after the owner's photograph of one, 2026-12-13: a broad cone, dense, leafy to the ground, its sprigs hanging below its boughs, their ends
+// turned up; some their own way.)
+const SPRUCE = { bark: [0.36, 0.3, 0.26] as V3, barkMat: MAT.scales, cols: [LEAF2, [0.18, 0.25, 0.13]] as [V3, V3], wide: 0.36, level: 0.85 };
+const LARCH = { level: 0.75, bark: [0.42, 0.3, 0.24] as V3, barkMat: MAT.oak, mat: MAT.tufts, cols: [[0.36, 0.48, 0.2], [0.29, 0.4, 0.17]] as [V3, V3], twigCol: [0.55, 0.45, 0.33] as V3 };
+const PINE = { bark: [0.52, 0.33, 0.2] as V3, barkMat: MAT.pine, leafMat: MAT.needles, cols: [[0.2, 0.31, 0.2], [0.15, 0.24, 0.15]] as [V3, V3] };
+const DWARF_PINE = { bark: [0.3, 0.28, 0.26] as V3, barkMat: MAT.scales, leafMat: MAT.needles, cols: [[0.17, 0.26, 0.13], [0.12, 0.19, 0.1]] as [V3, V3] };
+const THORN = { bark: [0.38, 0.33, 0.28] as V3, barkMat: MAT.oak, leafMat: MAT.oakLeaf, cols: [[0.33, 0.43, 0.2], [0.26, 0.34, 0.16]] as [V3, V3], twigCol: [0.33, 0.28, 0.25] as V3 };
+/** A young broadleaf: one stem, its boughs rising, leafy nearly to the ground (the conifer's maker, the kind's own leaves). */
+type Of = { bark: V3; barkMat: number; leafMat?: number; cols: [V3, V3]; twigCol?: V3 };
+const young = (seed: number, of: Of, o: Partial<Conifer> & Pick<Conifer, 'tall' | 'r0'>) =>
+    conifer(seed, { from: 0.18, top: 0.94, per: 0.8, n: [4, 3], long: 0.18, pow: 0.65, add: 0.45, rise: 0.38, fat: [0.6, 0.38, 0.48], cards: [15, 13], sprig: [0.38, 0.02], wide: 0.42, twigs: 4, egg: 1, ...o, bark: of.bark, barkMat: of.barkMat, mat: of.leafMat, cols: of.cols, twigCol: of.twigCol });
+const broad = (seed: number, of: Of, o: Omit<Broadleaf, 'bark' | 'barkMat' | 'cols'>) => witnessBroadleaf(seed, { twigs: 6, ...o, ...of, leafMat: o.leafMat ?? of.leafMat });
+
+export const KINDS = {
+  oak: {
+    label: 'Oak',
+    family: 0,
+    high: [11, 22, 27],
+    wide: 13,
+    calendar: 'cold',
+    year: turning([[1.35, 1.22, 0.78], [1.2, 1.3, 0.88]], [[1.9, 1.05, 0.62], [1.75, 0.8, 0.6]], 0.04),
+    ages: [
+      () => young(224, OAK, { tall: 9.5, r0: 0.16, from: 0.2, per: 0.75, long: 0.19, pow: 0.6, add: 0.5, rise: 0.4, fat: [0.6, 0.42, 0.5], cards: [16, 14], sprig: [0.4, 0.02] }),
+      () => broad(324, OAK, { low: 0.5, fill: 2, grid: 1.5, trunk: 9.5, limbs: 4, reach: 3.5, rise: 6.6, r0: 0.46, clump: 2.4, leafLong: 0.62, cards: 280, flat: 0.88 }),
+      () => broad(424, OAK, { low: 0.5, fill: 2, grid: 1.8, trunk: 10.5, limbs: 7, reach: 3.4, rise: 9.5, r0: 0.8, clump: 2.6, leafLong: 0.87, cards: 140, flat: 0.9, tier: 0.6 }),
+    ],
+  },
+  beech: {
+    label: 'Beech',
+    family: 0,
+    high: [12, 24, 30],
+    wide: 12,
+    calendar: 'cold',
+    year: turning([[1.5, 1.6, 1], [1.35, 1.45, 0.95]], [[2.3, 1.1, 0.5], [1.95, 0.72, 0.45]], 0.05, 0.95),
+    ages: [
+      () => young(225, BEECH, { tall: 10, r0: 0.14, from: 0.16, per: 0.85, n: [5, 3], long: 0.17, pow: 0.75, add: 0.4, rise: 0.3, fat: [0.6, 0.22, 0.45], cards: [14, 13], sprig: [0.36, 0.02] }),
+      () => broad(25, BEECH, { low: 0.55, fill: 2, grid: 1.5, trunk: 11, limbs: 5, reach: 3.1, rise: 8, r0: 0.38, clump: 2.2, leafLong: 0.6, cards: 210, flat: 0.95 }),
+      () => broad(725, BEECH, { low: 0.55, fill: 2, grid: 1.8, trunk: 9.5, limbs: 7, reach: 3.3, rise: 11.5, r0: 0.6, clump: 2.4, leafLong: 0.78, cards: 150, flat: 0.95, tier: 0.6 }),
+    ],
+  },
+  birch: {
+    label: 'Birch',
+    family: 0,
+    high: [9, 18, 21],
+    wide: 8,
+    calendar: 'cold',
+    year: turning([[1.3, 1.45, 0.9], [1.2, 1.35, 0.85]], [[2.15, 1.55, 0.6], [2.05, 1.3, 0.5]], 0, 0.85),
+    ages: [
+      () => young(226, BIRCH, { tall: 7.5, r0: 0.08, from: 0.2, per: 1.15, long: 0.16, pow: 0.8, add: 0.4, rise: 0.4, fat: [0.6, 0.32, 0.47], cards: [15, 15], sprig: [0.28, 0.02] }),
+      () => broad(526, BIRCH, { low: 0.45, fill: 2, grid: 1.3, trunk: 6.8, limbs: 5, reach: 2.2, rise: 7, r0: 0.18, clump: 1.35, leafLong: 0.38, cards: 200, flat: 1.15, weep: 0.5 }),
+      () => broad(126, BIRCH, { low: 0.45, fill: 2, grid: 1.4, trunk: 8, limbs: 6, reach: 3, rise: 8, r0: 0.27, clump: 1.6, leafLong: 0.43, cards: 190, flat: 1.1, weep: 0.8 }),
+    ],
+  },
+  spruce: {
+    label: 'Spruce',
+    family: 0,
+    high: [8, 24, 29],
+    wide: 12,
+    calendar: 'cold',
+    year: evergreen(),
+    ages: [
+            () => conifer(41, { ...SPRUCE, tall: 7, from: 0.03, top: 0.94, per: 1.2, n: [6, 4], long: 0.21, pow: 0.85, add: 0.5, rise: -0.1, ragged: 0.3, fat: [0.6, 0.28, 0.4], cards: [14, 12], sprig: [0.55, 0.08], r0: 0.12, tip: 0.45 }),
+      () => conifer(69, { ...SPRUCE, tall: 22, from: 0.04, top: 0.95, per: 0.8, n: [7, 4], long: 0.15, pow: 0.9, add: 0.55, rise: -0.2, ragged: 0.32, fat: [0.6, 0.26, 0.4], cards: [16, 13], sprig: [0.8, 0.1], r0: 0.32, tip: 0.5 }),
+      () => conifer(57, { ...SPRUCE, tall: 27, from: 0.12, top: 0.96, per: 0.65, n: [7, 4], long: 0.135, pow: 0.85, add: 0.6, rise: -0.28, ragged: 0.32, fat: [0.6, 0.25, 0.38], cards: [17, 14], sprig: [0.9, 0.12], r0: 0.45, tip: 0.6 }),
+    ],
+  },
+  larch: {
+    label: 'Larch',
+    family: 0,
+    high: [7, 20, 25],
+    wide: 9,
+    calendar: 'cold',
+    year: [{ tone: [[1.55, 1.6, 1], [1.4, 1.5, 0.95]], leaves: 1 }, EVEN, { tone: [[2.55, 1.85, 0.5], [2.3, 1.5, 0.42]], leaves: 1 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      () => conifer(163, { ...LARCH, tall: 6.5, from: 0.12, top: 0.95, per: 0.95, n: [5, 3], long: 0.2, pow: 0.8, add: 0.35, rise: 0, fat: [0.6, 0.14, 0.28], cards: [9, 9], sprig: [0.42, 0.04], wide: 0.3, r0: 0.1, twigs: 3 }),
+      () => conifer(63, { ...LARCH, tall: 20, from: 0.16, top: 0.95, per: 0.62, n: [5, 3], long: 0.15, pow: 0.6, add: 0.85, rise: -0.06, fat: [0.6, 0.14, 0.3], cards: [9, 10], sprig: [0.5, 0.04], wide: 0.3, r0: 0.3, twigs: 3 }),
+      () => conifer(263, { ...LARCH, tall: 24, from: 0.34, top: 0.94, per: 0.45, n: [5, 3], long: 0.14, pow: 0.4, add: 0.9, rise: -0.04, fat: [0.6, 0.14, 0.3], cards: [9, 10], sprig: [0.55, 0.04], wide: 0.3, r0: 0.42, twigs: 3, tip: 0.6 }),
+    ],
+  },
+  pine: {
+    label: 'Pine',
+    family: 0,
+    high: [7, 19, 22],
+    wide: 11,
+    calendar: 'cold',
+    year: evergreen([1.25, 1.3, 1.05]),
+    ages: [
+      () => conifer(151, { ...PINE, mat: PINE.leafMat, level: 0.7, tall: 6.5, from: 0.06, top: 0.94, per: 0.8, n: [5, 4], long: 0.22, pow: 0.7, add: 0.45, rise: 0.12, fat: [0.6, 0.3, 0.4], cards: [11, 10], sprig: [0.45, 0.04], wide: 0.4, r0: 0.11 }),
+      () => broad(51, PINE, { trunk: 11, limbs: 6, reach: 3.2, rise: 3.6, r0: 0.3, clump: 1.5, leafLong: 0.5, cards: 190, flat: 0.5, twigs: 0 }),
+      () => broad(251, PINE, { trunk: 15.5, limbs: 7, reach: 4.2, rise: 3.2, r0: 0.42, clump: 1.75, leafLong: 0.55, cards: 165, flat: 0.45, tier: 0.35, twigs: 0 }),
+    ],
+  },
+  dwarfPine: {
+    label: 'Dwarf pine',
+    family: 0,
+    high: [1, 1.8, 2.5],
+    wide: 6,
+    calendar: 'cold',
+    year: evergreen([1.25, 1.3, 1.05]),
+    ages: [
+      () => broad(181, DWARF_PINE, { trunk: 0.1, limbs: 4, reach: 0.7, rise: 0.22, r0: 0.11, clump: 0.36, leafLong: 0.28, cards: 70, flat: 0.75, tier: 0.5, twigs: 0 }),
+      () => broad(81, DWARF_PINE, { trunk: 0.25, limbs: 6, reach: 1.5, rise: 0.62, r0: 0.11, clump: 0.58, leafLong: 0.32, cards: 80, flat: 0.7, tier: 0.5, twigs: 0 }),
+      () => broad(281, DWARF_PINE, { trunk: 0.3, limbs: 8, reach: 2.3, rise: 0.8, r0: 0.15, clump: 0.7, leafLong: 0.34, cards: 70, flat: 0.65, tier: 0.5, twigs: 0 }),
+    ],
+  },
+  blossom: {
+    label: 'Small blossoming tree',
+    family: 0,
+    high: [3, 6, 8],
+    wide: 6,
+    calendar: 'cold',
+    year: [
+      { tone: [[1.3, 1.4, 0.9], [1.2, 1.3, 0.88]], leaves: 1, bloom: { colour: [0.93, 0.91, 0.86], share: 0.72 } },
+      EVEN,
+      { tone: [[2.1, 0.95, 0.6], [1.7, 0.7, 0.5]], leaves: 0.9, fruit: { colour: [0.62, 0.09, 0.07], share: 0.3 } },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0, fruit: { colour: [0.45, 0.07, 0.06], share: 0.16 } },
+    ],
+    ages: [
+      () => broad(183, THORN, { trunk: 0.8, limbs: 4, reach: 0.85, rise: 1.05, r0: 0.11, clump: 0.62, leafLong: 0.21, cards: 100, flat: 0.85, twigs: 6 }),
+      () => broad(83, THORN, { trunk: 1.5, limbs: 5, reach: 1.6, rise: 1.8, r0: 0.16, clump: 1, leafLong: 0.22, cards: 210, flat: 0.85 }),
+      () => broad(283, THORN, { trunk: 1.9, limbs: 6, reach: 2.1, rise: 2.3, r0: 0.26, clump: 1.25, leafLong: 0.24, cards: 200, flat: 0.85 }),
+    ],
+  },
+} as const satisfies Record<string, Kind>;
+export type KindName = keyof typeof KINDS;
+export const KIND_NAMES = Object.keys(KINDS) as KindName[];
+
+/** A kind in one of its ages (0 young, 1 grown, 2 old), in full and at its middle level, each leaf with its own number for the year. */
+export function makeKind(name: KindName, age: number): Tree {
+  const kind: Kind = KINDS[name];
+  return treeOf(kind.ages[Math.min(2, Math.max(0, age))]!, true);
+}

@@ -138,6 +138,8 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 - Trees stand at their real height, and no two the same: young, grown and old, each a little more or less tall.
 - Where one walks, grass comes to the thigh at most, lower round the gate; over one's head only in reeds, which one goes round.
 - Two worlds of one biome need not have the same plants: cacti on some, hummock grass on others, never both.
+- A spruce, after the owner's photograph of one: a broad cone, about half as wide as high, dense and leafy to the ground, its sprigs hanging below
+  its boughs, their ends turned up; a little variety, none pointing at random.
 
 ## The sky in 3D
 
