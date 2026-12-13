@@ -82,7 +82,8 @@ Builds: acacia, baobab, the crooked trees of its wet half; grass to the thigh (B
 green for a few weeks; stone for most deserts, sand for its seas (salt 2094); cacti on some worlds, hummock grass on others (B12), dry shrubs; the
 patches fire keeps between grass and trees (salt 2091).
 Checked: a fifth of the deserts sand; tree cover falling with the rain; the dry and the rainy season.
-**Started** (2026-12-13): its three trees modelled in three ages, through the rains and the dry season, on the 3D models page only ([FLORA](../FLORA.md)).
+**Started** (2026-12-13): its three trees and its eleven small plants modelled in three ages, through the rains and the dry season, on the 3D
+models page only ([FLORA](../FLORA.md)).
 
 ## Phase 4: water and salt that stay
 

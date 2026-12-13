@@ -15,7 +15,8 @@ Part of [the flora](../FLORA.md). Phase 3's low plants. Where each stands: [08](
 - **Its year**: small green leaves for ~6 weeks, cream flowers before them; bare grey the rest.
 - **Young, old, dead**: a spiny tuft; old, its middle hollow, animals' lairs in it; dead, the same, whiter, for years.
 - **By the seed**: bark grey, red-brown, yellow or green; thorns long and white or short and hooked. Never thick with leaves in the dry.
-- **Wind**: hardly moves, it whistles. **Make**: stems 6, four forks deep, then a card of fine twigs at each end.
+- **Wind**: hardly moves, it whistles. **Make**: stems 6, four forks deep, then a card of fine twigs at each end. Made (`kinds.ts`, 2026-12-13;
+  make.ts `twiggy`): 7 zigzag stems three forks deep, four twig cards and seven of leaves at each end: 3,700.
 
 ### `greyShrub` Grey desert shrub, and the sagebrush with other numbers
 **Must** (phase 3; the cold dry lands stand on it in phase 6) · the same maker, with tufts of small leaves · 2,000 as tried; ~400 on cards
@@ -28,7 +29,8 @@ Part of [the flora](../FLORA.md). Phase 3's low plants. Where each stands: [08](
 - **Its year**: grey all year; greener and full of yellow flowers after rain; the sage silver all year, straw-yellow spikes in late summer.
 - **Young, old, dead**: very old ones become rings of stems metres wide, their middle gone [F39]; dead, a black or silver claw.
 - **By the seed**: olive, silver or blue-grey; flowers yellow, white or pink. Never two touching in the desert; in the steppe nearly so.
-- **Wind**: shivers stiffly. **Make**: stems 9, three forks, a tuft of six leaves at each end.
+- **Wind**: shivers stiffly. **Make**: stems 9, three forks, a tuft of six leaves at each end. Made (2026-12-13): 9 straight stems, two forks, a
+  twig card and six of leaves at each end: 1,600.
 
 ### `tussock` Tussock, the grass that stands in clumps
 **Must** · `tuft` grown up · 52 today; ~150
@@ -50,7 +52,8 @@ Part of [the flora](../FLORA.md). Phase 3's low plants. Where each stands: [08](
 - **Its year**: green at the base, straw at the tips; gold to grey in the dry or the cold; moor tussocks bronze, red or tawny all year [F87].
 - **By the seed**: which colour when dry (gold, red, silver), how arching. Never in an even row.
 - **Wind**: the best of all to show it: each bows whole, a wave runs over the field. **Dead**: a grey thatch, then a black stump.
-- **Make**: blades bent in two or three pieces, in a size and a spread by kind; far off, the far grass's cards with gaps between.
+- **Make**: blades bent in two or three pieces, in a size and a spread by kind; far off, the far grass's cards with gaps between. Made (2026-12-13;
+  make.ts `tuft`): the bunch grass, 26 cards of three blades, a fifth of them a dead skirt the season leaves alone, 6 seed stems with heads: 250.
 
 ### `savannaGrass` The turf grown tall
 **Must** · the turf taught height and heads ([02](02-the-makers.md)) · as today's grass
@@ -60,6 +63,8 @@ Part of [the flora](../FLORA.md). Phase 3's low plants. Where each stands: [08](
   waves running over it.
 - **Its year**: bright green after the rain; heads red or silver; gold, then pale straw, beaten down; black after fire, green a week later.
 - **By the seed**: gold, red or silver when ripe.
+- **Make**: on the 3D models page, a patch 5 m across (the tussock's maker spread out, `patch`): 360 cards of blades, 60 seed stems: 3,100. Play
+  in 3D's turf is still to be taught it.
 
 ### `columnCactus` Column cactus, and the candelabra tree
 **Must** on worlds with cacti · a new maker: ribbed stems · 800 (tried, counted)
@@ -74,6 +79,7 @@ Part of [the flora](../FLORA.md). Phase 3's low plants. Where each stands: [08](
 - **Young, old, dead**: a single post to 75 years or more, arms only then [F38]; dead, a cage of pale rods to ~2 m, or a fallen bundle.
 - **By the seed**: arms or none, ribs, green or blue; one kind a world. Never leaves, never a bend without a reason, never in frost that lasts.
 - **Wind**: still. **Make**: a tube of star-shaped section; its tip rounded (the tried one was pointed). The ribs' light is what says cactus.
+  Made (2026-12-13; make.ts `cactus`): 16 ribs, each flank lit flat, pale spines along the crests, three arms: 2,300; flowers and fruit on buds.
 
 ### `barrelCactus`, `padCactus` Barrel and prickly pear
 Good · the same maker; pads are flat discs · ~300 each
@@ -81,7 +87,7 @@ Good · the same maker; pads are flat discs · ~300 each
   flowers on top. Alone on gravel. *100 m*: a green dot. *By the seed*: round or tall, spines red, yellow or white.
 - **Prickly pear**, after [F43]: a heap of oval pads, 15 to 30 cm long and 12 to 20 wide, each growing from the last one's rim, turned any way; 0.5 to
   3.5 m high, wider than high. Yellow flowers along the rims in spring, purple fruit. *100 m*: a lumpy blue-green bush with no leaves. *Make*: 20 to
-  60 pads of 12 triangles.
+  60 pads of 12 triangles. Made (2026-12-13): the barrel, the cactus's maker, 20 ribs: 740; the prickly pear (make.ts `pads`), 40 pads: 540.
 - **Wind**: still, both. **Dead**: pads grey and papery; a barrel, a fallen black shell.
 
 ### `spikyRosette` Agave, aloe, yucca
@@ -94,11 +100,14 @@ Good · leaves round a point, the strap cut · 264 (tried, counted)
 - **Its year**: blue-grey always, redder when dry; orange or red spikes in winter (aloe), yellow plates on the mast (agave).
 - **Young, old, dead**: pups round the old one's foot; after it flowers, a brown collapsed star and a standing dry mast.
 - **By the seed**: blue, green, banded with yellow or red; trunk or none. Never soft leaves.
-- **Wind**: still; the mast sways. **Make**: n 26, up 1.45, low 0.12, 2 steps a leaf, thick in the middle.
+- **Wind**: still; the mast sways. **Make**: n 26, up 1.45, low 0.12, 2 steps a leaf, thick in the middle. Made (2026-12-13): the agave, its
+  swords facing their own way (`stiff`): 260; old, a mast of 5.6 m, nine arms of yellow buds: 430.
 
 ### Later, and not plants
 - **`wandShrub`** (later), after the ocotillo [F41]: 40 to 75 straight thorny rods 3 to 4.6 m high from one foot, red flower tips; the twigs' maker.
+  Made (2026-12-13): 45 rods, leaves along them after rain, red buds at their tips: 2,600.
 - **`saxaul`** (later), after [F50]: a twisted grey tree of 2 to 8 m with green thread-like twigs, on cold deserts' sand; the thorn bush on a trunk.
+  Made (2026-12-13): the twigs on a trunk, green threads hanging from them: 1,000.
 - **`termiteMound`** (**must** for the savanna; a thing, not a plant): a red earth cone with buttresses, 1 to 4.6 m [F134], [F36], or a low dome 10 m
-  wide with trees on it; ~100 triangles: the rocks' maker.
+  wide with trees on it; ~100 triangles: the rocks' maker. Made (2026-12-13; make.ts `mound`): a cone with five buttresses and a spire: 610.
 - **Crust**: the dark skin of still desert soil, black-green after rain: paint.

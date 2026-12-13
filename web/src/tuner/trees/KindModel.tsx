@@ -34,17 +34,19 @@ export function floraAsked(asked: URLSearchParams): FloraShow {
  * said: a wood; a savanna's few, far apart), so many times their size (thorn scrub's a third as tall), and the kinds it is shown for (else the first
  * that holds them).
  */
-const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number])[]; count?: number; scale?: number; shows?: readonly KindName[] }[] = [
+const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number, number?])[]; count?: number; scale?: number; shows?: readonly KindName[] }[] = [
   { label: 'Woods, mild', mix: [['oak', 3], ['beech', 5], ['birch', 2]] },
   { label: 'Woods, cold', mix: [['spruce', 5], ['pine', 2], ['beech', 2], ['birch', 1]] },
   { label: 'Taiga', mix: [['spruce', 8], ['pine', 1], ['birch', 1]] },
   { label: 'Taiga, larch', mix: [['larch', 8], ['pine', 1], ['birch', 1]] },
   { label: 'The tree line', mix: [['dwarfPine', 7], ['larch', 2], ['pine', 1]] },
   { label: "A wood's edge", mix: [['blossom', 4], ['oak', 3], ['birch', 3]] },
-  { label: 'Savanna, its dry half', mix: [['acacia', 9], ['bushTree', 1]], count: 14, shows: ['acacia'] },
-  { label: 'Savanna, its wet half', mix: [['bushTree', 7], ['acacia', 3]], count: 34, shows: ['bushTree'] },
+  { label: 'Savanna, its dry half', mix: [['acacia', 9], ['bushTree', 1], ['thornBush', 4], ['termiteMound', 1], ['savannaGrass', 14]], count: 40, shows: ['acacia', 'termiteMound', 'savannaGrass'] },
+  { label: 'Savanna, its wet half', mix: [['bushTree', 7], ['acacia', 3], ['thornBush', 2], ['savannaGrass', 8]], count: 50, shows: ['bushTree'] },
   { label: 'Savanna, a baobab in it', mix: [['acacia', 8], ['baobab', 2]], count: 10, shows: ['baobab'] },
-  { label: 'Thorn scrub', mix: [['acacia', 10]], count: 40, scale: 0.45 },
+  { label: 'Thorn scrub', mix: [['thornBush', 10], ['tussock', 16], ['acacia', 4, 0.45]], count: 90, shows: ['thornBush', 'tussock'] },
+  { label: 'Stony desert', mix: [['greyShrub', 14], ['columnCactus', 3], ['barrelCactus', 2], ['padCactus', 2], ['spikyRosette', 2], ['wandShrub', 2]], count: 50, shows: ['greyShrub', 'columnCactus', 'barrelCactus', 'padCactus', 'spikyRosette', 'wandShrub'] },
+  { label: 'Cold desert, its sand', mix: [['saxaul', 5], ['greyShrub', 4], ['tussock', 6]], count: 40, shows: ['saxaul'] },
   { label: 'Jungle', mix: [['canopyTree', 12], ['palm', 6], ['treeFern', 2], ['giant', 1]], count: 70, shows: ['canopyTree', 'giant'] },
   { label: 'Jungle, a gap in it', mix: [['umbrellaLeaf', 6], ['palm', 2], ['treeFern', 2]], count: 24, shows: ['umbrellaLeaf'] },
   { label: 'Monsoon forest', mix: [['canopyTree', 9], ['fanPalm', 1], ['bamboo', 4]], count: 60, shows: ['bamboo', 'fanPalm'] },
@@ -106,11 +108,11 @@ function plant(mix: (typeof WOODS)[number]['mix'], count: number, scale: number)
   for (let tries = 0; tries < 6000 && out.length < count; tries++) {
     const a = r() * 2 * Math.PI, d = 34 * Math.sqrt(r());
     const at: [number, number] = [Math.cos(a) * d, Math.sin(a) * d];
-    let pick = r() * all, which = mix[0]![0];
-    for (const [k, n] of mix) if ((pick -= n) < 0) { which = k; break; }
+    let pick = r() * all, which = mix[0]![0], kindScale = mix[0]![2] ?? 1;
+    for (const [k, n, s] of mix) if ((pick -= n) < 0) { which = k; kindScale = s ?? 1; break; }
     const roll = r();
     const age = roll < 0.3 ? 0 : roll < 0.82 ? 1 : 2;
-    const size = (0.75 + 0.45 * r()) * scale;
+    const size = (0.75 + 0.45 * r()) * scale * kindScale;
     const reach = (KINDS[which].wide / 2) * size * (age === 0 ? 0.45 : 1);
     if (out.every((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) > 0.5 * (reach + (KINDS[o.kind].wide / 2) * o.size * (o.age === 0 ? 0.45 : 1)))) out.push({ kind: which, age, at, size, turn: r() * 6.28 });
   }

@@ -25,12 +25,13 @@ function rng(seed: number) {
  * Materials, as glTrees.ts paints them: the wood (its colour the tree's `bark`), the leaves (each a card cut to its shape). Those after `birch` are the
  * flora's (docs/FLORA.md: kinds.ts), none of them in Play in 3D's forest yet: pine needles in brushes, larch tufts, bare twigs, scaly bark, pine bark,
  * an acacia's feathery leaves; the jungle's: a palm's feather frond, a fan leaf, a fern's lacy frond, bamboo's narrow leaves, cecropia's hands, a ringed
- * trunk (palms, bamboo), a mossy bark.
+ * trunk (palms, bamboo), a mossy bark; the deserts': a bud (a flower or a fruit, never a leaf), a cactus's ribbed skin, a prickly pear's pad, red earth
+ * (a termite mound), an agave's sword, grass blades.
  */
-export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33 } as const;
+export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39 } as const;
 const M = { smoothBark: MAT.spruceBark, sprig: MAT.sprig, bigLeaf: MAT.beechLeaf, oakLeaf: MAT.oakLeaf, birchLeaf: MAT.birchLeaf, oakBark: MAT.oak, beechBark: MAT.beech, birch: MAT.birch, needles: MAT.needles, tufts: MAT.tufts, twig: MAT.twig, scales: MAT.scales, pineBark: MAT.pine, lance: MAT.lance, rings: MAT.rings } as const;
 /** The materials that are leaves (a crown's, darker inside it). */
-export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand];
+export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade];
 type UV = [number, number];
 /** Floats a corner. */
 export const STRIDE = 12;
@@ -840,14 +841,15 @@ function planks(m: Mesh, r: () => number, o: Broadleaf) {
 /**
  * Leaves or fronds round a point (the flora's palms and tree ferns): `n` of them, along an arc from `up` (radians over the level: the youngest) to
  * `low` (the oldest), each bending down by `bend` along its length; `stalk`, a share of each a bare stalk (the fan palm's), `thick` its width; the
- * card faced up, a little twisted. At the middle level, half as many bends.
+ * card faced up, a little twisted (`stiff`: faced its own way, an agave's swords, upright or level). At the middle level, half as many bends.
  */
-export type Rosette = { n: number; up: number; low: number; bend: number; long: number; wide: number; segs: number; mat: number; cols: [V3, V3]; stalk?: number; thick?: number };
+export type Rosette = { n: number; up: number; low: number; bend: number; long: number; wide: number; segs: number; mat: number; cols: [V3, V3]; stalk?: number; thick?: number; stiff?: boolean };
 function rosette(m: Mesh, r: () => number, at: V3, o: Rosette, bark: V3) {
   const segs = MID ? Math.max(2, Math.ceil(o.segs / 2)) : o.segs;
   for (let i = 0; i < o.n; i++) {
     const t = i / Math.max(1, o.n - 1), az = i * 2.4 + r() * 0.3, L = o.long * (0.85 + 0.3 * r());
     let e = o.up + (o.low - o.up) * t + (r() - 0.5) * 0.12;
+    const e0 = e;
     const out: V3 = [Math.cos(az), 0, Math.sin(az)];
     const pts: V3[] = [];
     let p = at;
@@ -857,7 +859,8 @@ function rosette(m: Mesh, r: () => number, at: V3, o: Rosette, bark: V3) {
       p = add(p, mul(add(mul(out, Math.cos(e)), [0, Math.sin(e), 0]), L / segs));
     }
     const col = mix(o.cols[1], o.cols[0], r());
-    const face = unit(add([0, 1, 0], mul([-out[2], 0, out[0]], (r() - 0.5) * 0.5)));
+    const tilt = (r() - 0.5) * 0.5;
+    const face = o.stiff ? unit(add(mul(out, -Math.sin(e0)), [0, Math.cos(e0), 0])) : unit(add([0, 1, 0], mul([-out[2], 0, out[0]], tilt)));
     const look = () => unit(add(mul(out, 0.5), [0, 1.2, 0]));
     const mat = LOOSE ? o.mat + 0.449 * LOOSE() : o.mat;
     if (o.stalk) {
@@ -872,7 +875,7 @@ function rosette(m: Mesh, r: () => number, at: V3, o: Rosette, bark: V3) {
  * A palm, or a tree fern (the flora's): one trunk, `tall`, from `r0` at its foot to `r1` at its top, leaning so far over at its top (`lean`, m, swelling
  * at its foot by `swell`), ringed; its crown a rosette, a skirt of dead fronds under it on some.
  */
-export type Palm = { tall: number; r0: number; r1: number; bark: V3; barkMat?: number; lean?: number; crown: Rosette; skirt?: Partial<Rosette> & { cols: [V3, V3] } };
+export type Palm = { tall: number; r0: number; r1: number; bark: V3; barkMat?: number; lean?: number; crown: Rosette; skirt?: Partial<Rosette> & { cols: [V3, V3] }; mast?: { high: number; arms: number } };
 export function palm(seed: number, o: Palm): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.bark;
@@ -882,6 +885,18 @@ export function palm(seed: number, o: Palm): Mesh {
   const top = pts[10]!;
   if (o.skirt) rosette(m, r, [top[0], top[1] - 0.15, top[2]], { ...o.crown, ...o.skirt }, o.bark);
   rosette(m, r, top, o.crown, o.bark);
+  // (An agave's mast, once in its life: a pole from its heart, short arms near its top, a cluster of buds at each end.)
+  if (o.mast) {
+    const head: V3 = add(top, [0, o.mast.high, 0]);
+    limb(m, [top, add(top, [0.05, o.mast.high * 0.5, 0]), head], 0.07, 0.025, MID ? 4 : 5, o.bark, M.smoothBark);
+    for (let i = 0; i < o.mast.arms; i++) {
+      const a = i * 2.4, out: V3 = [Math.cos(a), 0, Math.sin(a)];
+      const at = mix(top, head, 0.6 + (0.38 * i) / o.mast.arms);
+      const end = add(at, add(mul(out, 0.38 * (1 - (0.5 * i) / o.mast.arms)), [0, 0.12, 0]));
+      limb(m, [at, end], 0.018, 0.01, 3, o.bark, M.smoothBark);
+      buds(m, r, end, [0, 1, 0], MID ? 2 : 4, 0.16);
+    }
+  }
   return m;
 }
 
@@ -908,6 +923,289 @@ export function bamboo(seed: number, o: Bamboo): Mesh {
       const p = mix(pts[j]!, pts[j + 1]!, f - j);
       clump(m, r, { at: p, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [0.7, 0.45, 0.7], crown: [0, tall * 0.65, 0], cards: o.cards, long: o.leafLong, wide: 0.42, cols: o.cols, mat: M.lance, down: 0.6 });
     }
+  }
+  return m;
+}
+
+/** Buds (the flora's): `n` small cards round a point, leaning out from `up`, `long` each: flowers or fruit when the year says, else nothing. */
+function buds(m: Mesh, r: () => number, at: V3, up: V3, n: number, long: number) {
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + r() * 0.5;
+    const side = unit(cross(up, Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+    const way = unit(add(up, mul(add(mul(side, Math.cos(a)), mul(cross(up, side), Math.sin(a))), 0.7)));
+    const face = unit(cross(way, side));
+    card(m, [at, add(at, mul(way, long))], () => long * 0.45, () => face, [1, 1, 1], LOOSE ? MAT.bud + 0.449 * LOOSE() : MAT.bud, () => way);
+  }
+}
+
+/**
+ * A shrub of forking twigs (the flora's thorn bush, grey shrub, wand shrub, saxaul): `stems` from one foot, or from the top of a short twisted trunk
+ * (`trunk`, m, `trunkR` thick), leaning out `open` (radians from upright), each `long`, kinked once (unless `straight`), forking `depth` times in twos
+ * and threes, `spread` apart, shorter and thinner each time; at the last forks `twigs` cards of fine twigs `twigLong`, a clump of `leaves` small
+ * leaf cards, `tips` buds; `along`, clumps of leaves spaced along the last stems (the wand shrub's rods).
+ */
+export type Twiggy = { stems: number; open: number; long: number; thick: number; depth: number; spread: number; bark: V3; barkMat?: number; twigs: number; twigLong: number; twigCol: V3; leaves?: number; leafLong?: number; leafMat?: number; cols: [V3, V3]; trunk?: number; trunkR?: number; tips?: number; along?: number; straight?: boolean; droop?: number };
+export function twiggy(seed: number, o: Twiggy): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.bark;
+  const barkMat = o.barkMat ?? M.smoothBark;
+  let foot: V3 = [0, -0.05, 0];
+  if (o.trunk) {
+    const pts = path([0, -0.2, 0], [0, o.trunk, 0], 0, 5, r, 0.14);
+    limb(m, pts, o.trunkR ?? 0.1, (o.trunkR ?? 0.1) * 0.7, MID ? 4 : 6, o.bark, barkMat);
+    foot = pts[5]!;
+  }
+  const centre: V3 = [0, foot[1] + o.long * 0.7, 0];
+  const leafy = (at: V3, size: number, n: number) =>
+    clump(m, r, { at, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [size, size * 0.75, size], crown: centre, cards: n, long: o.leafLong ?? 0.1, wide: 0.5, cols: o.cols, mat: o.leafMat ?? M.birchLeaf, down: o.droop ?? 0.15 });
+  const grow = (p: V3, way: V3, L: number, rad: number, d: number) => {
+    const side = unit(cross(way, unit([r() - 0.5, r() - 0.5, r() - 0.5])));
+    const e = add(p, mul(way, L));
+    const kink = add(add(p, mul(way, L * 0.5)), mul(side, o.straight ? 0 : L * 0.14));
+    limb(m, [p, kink, e], rad, rad * 0.62, d === o.depth && !MID ? 4 : 3, o.bark, barkMat);
+    const along = MID ? Math.ceil((o.along ?? 0) / 2) : o.along ?? 0;
+    for (let i = 1; i <= along; i++) leafy(mix(p, e, i / (along + 1)), 0.1, 4);
+    if (d > 0) {
+      const n = 2 + (r() < 0.4 ? 1 : 0);
+      for (let i = 0; i < n; i++) grow(e, unit(add(way, [(r() - 0.5) * o.spread, (r() - 0.25) * o.spread * 0.6, (r() - 0.5) * o.spread])), L * (0.62 + 0.25 * r()), rad * 0.62, d - 1);
+      return;
+    }
+    for (let i = 0; i < (MID ? Math.ceil(o.twigs / 2) : o.twigs); i++) {
+      const w = unit(add(way, [(r() - 0.5) * 1.3, (r() - 0.4) * 0.9, (r() - 0.5) * 1.3]));
+      const up = unit(cross(w, unit([r() - 0.5, r() - 0.5, r() - 0.5])));
+      card(m, [e, add(e, mul(w, o.twigLong))], () => o.twigLong * (MID ? 0.42 : 0.34), () => up, o.twigCol, M.twig, () => unit(add(w, [0, 0.5, 0])));
+    }
+    if (o.leaves) leafy(add(e, mul(way, o.twigLong * 0.35)), o.twigLong * 0.7, o.leaves);
+    if (o.tips) buds(m, r, e, way, MID ? Math.ceil(o.tips / 2) : o.tips, 0.08);
+  };
+  for (let i = 0; i < o.stems; i++) {
+    const a = i * 2.4 + r() * 0.5, out: V3 = [Math.cos(a), 0, Math.sin(a)];
+    const lean = o.open * (0.7 + 0.6 * r());
+    grow(foot, unit(add(mul(out, Math.sin(lean)), [0, Math.cos(lean), 0])), o.long * (0.8 + 0.4 * r()), o.thick, o.depth);
+  }
+  return m;
+}
+
+/**
+ * A ribbed stem along points (the flora's cacti): `ribs` crests round it, the furrows between them `depth` of the radius deep, its radius `rad(t)`
+ * (t 0..1 along), closed at its end by a dome `dome` radii high; u the rib (a crest at each whole number), v metres along. Each flank lit flat, the
+ * ribs' light saying cactus.
+ */
+function ribbed(m: Mesh, pts: V3[], rad: (t: number) => number, ribs: number, depth: number, dome: number) {
+  const sides = ribs * 2;
+  const lens = [0];
+  for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1]! + Math.hypot(...sub(pts[i]!, pts[i - 1]!)));
+  const total = lens[lens.length - 1]!;
+  let T = unit(sub(pts[1]!, pts[0]!));
+  let N = unit(cross(T, Math.abs(T[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+  const rings: { c: V3; at: V3[]; v: number }[] = [];
+  const ring = (c: V3, T: V3, N: V3, R: number, v: number) => {
+    const B = cross(T, N);
+    const at: V3[] = [];
+    for (let k = 0; k <= sides; k++) {
+      const a = (k / sides) * 2 * Math.PI, rr = R * (k % 2 === 0 ? 1 : 1 - depth);
+      at.push(add(c, add(mul(N, Math.cos(a) * rr), mul(B, Math.sin(a) * rr))));
+    }
+    rings.push({ c, at, v });
+  };
+  for (let i = 0; i < pts.length; i++) {
+    const nextT = i < pts.length - 1 ? unit(sub(pts[i + 1]!, pts[i]!)) : T;
+    const along = i === 0 ? nextT : unit(add(T, nextT));
+    // (Carried along without a twist.)
+    N = unit(sub(N, mul(along, dot(N, along))));
+    ring(pts[i]!, along, N, rad(lens[i]! / total), lens[i]!);
+    T = nextT;
+  }
+  const end = pts[pts.length - 1]!, R1 = rad(1);
+  const steps = MID ? 2 : 3;
+  for (let j = 1; j <= steps; j++) {
+    const a = (j / steps) * (Math.PI / 2);
+    ring(add(end, mul(T, Math.sin(a) * R1 * dome)), T, N, Math.max(0.03, Math.cos(a)) * R1, total + Math.sin(a) * R1 * dome);
+  }
+  for (let i = 0; i + 1 < rings.length; i++) {
+    const [p, q] = [rings[i]!, rings[i + 1]!];
+    for (let k = 0; k < sides; k++) {
+      const [a, b, c, d] = [p.at[k]!, p.at[k + 1]!, q.at[k + 1]!, q.at[k]!];
+      let n = unit(cross(sub(b, a), sub(d, a)));
+      const out = unit(sub(mix(a, c, 0.5), mix(p.c, q.c, 0.5)));
+      if (dot(n, out) < 0) n = mul(n, -1);
+      // (Each flank its own light, a little rounded towards the stem's.)
+      const nn = unit(add(mul(n, 0.75), mul(out, 0.25)));
+      m.quad(a, b, c, d, [k / 2, p.v], [(k + 1) / 2, p.v], [(k + 1) / 2, q.v], [k / 2, q.v], wayOf(sub(q.c, p.c)), MAT.cactus, [nn, nn, nn, nn]);
+    }
+  }
+}
+
+/**
+ * A cactus (the flora's column and barrel): a ribbed column `tall` and `r` thick, leaning so far at its top (`lean`), its top a dome; `arms` leaving
+ * it between `armAt` of its height, out a hand's breadth, curving up, `armUp` high; `tips` buds on every top.
+ */
+export type Cactus = { tall: number; r: number; ribs: number; depth: number; skin: V3; arms?: number; armAt?: [number, number]; armR?: number; armUp?: number; lean?: number; dome?: number; tips?: number };
+export function cactus(seed: number, o: Cactus): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.skin;
+  const ribs = MID ? Math.max(6, Math.round(o.ribs * 0.6)) : o.ribs;
+  const segs = MID ? 3 : 6, dome = o.dome ?? 0.8;
+  const pts: V3[] = [];
+  const high = o.tall - o.r * dome;
+  for (let i = 0; i <= segs; i++) pts.push([(o.lean ?? 0) * (i / segs) ** 2, -0.1 + (high + 0.1) * (i / segs), 0]);
+  ribbed(m, pts, (t) => o.r * (1 + 0.08 * Math.max(0, 1 - t * 6)), ribs, o.depth, dome);
+  const tops: V3[] = [add(pts[segs]!, [0, o.r * dome, 0])];
+  for (let i = 0; i < (o.arms ?? 0); i++) {
+    const a = i * 2.4 + r() * 0.6, out: V3 = [Math.cos(a), 0, Math.sin(a)];
+    const [lo, hi] = o.armAt ?? [0.4, 0.6];
+    const y = o.tall * (lo + (hi - lo) * r());
+    const R = (o.armR ?? o.r * 0.7) * (0.85 + 0.3 * r());
+    const up = (o.armUp ?? 1) * (0.6 + 0.5 * r());
+    const s: V3 = [out[0] * o.r * 0.4, y, out[2] * o.r * 0.4];
+    const h = add(s, mul(out, o.r * 0.6 + R * 0.8));
+    const bend = R * 1.6;
+    const arc = (th: number): V3 => add(add(h, mul(out, bend * Math.sin(th))), [0, bend * (1 - Math.cos(th)), 0]);
+    const armPts = [s, h, arc(Math.PI / 6), arc(Math.PI / 3), arc(Math.PI / 2)];
+    const top = arc(Math.PI / 2);
+    for (let k = 1; k <= (MID ? 1 : 2); k++) armPts.push(add(top, [0, (up * k) / (MID ? 1 : 2), 0]));
+    ribbed(m, armPts, () => R, ribs, o.depth, dome);
+    tops.push(add(armPts[armPts.length - 1]!, [0, R * dome, 0]));
+  }
+  if (o.tips) for (const at of tops) buds(m, r, at, [0, 1, 0], MID ? Math.ceil(o.tips / 2) : o.tips, Math.min(0.12, o.r * 0.35));
+  return m;
+}
+
+/**
+ * A prickly pear (the flora's): `pads` oval pads `long` by `wide`, the first from the ground, each next from an earlier one's upper rim, turned any
+ * way (`spread`); each a lens of twelve triangles, both faces swelling from its rim; `tips` buds on the outermost rims.
+ */
+export type Pads = { pads: number; long: number; wide: number; skin: V3; spread: number; tips?: number };
+export function pads(seed: number, o: Pads): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.skin;
+  type Pad = { foot: V3; up: V3; side: V3; L: number; W: number; kids: number };
+  const all: Pad[] = [];
+  const target = MID ? Math.ceil(o.pads * 0.5) : o.pads;
+  const make = (foot: V3, up: V3) => {
+    const side = unit(cross(up, unit([r() - 0.5, r() - 0.5, r() - 0.5])));
+    all.push({ foot, up, side, L: o.long * (0.8 + 0.4 * r()), W: o.wide * (0.8 + 0.4 * r()), kids: 0 });
+  };
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1 + r();
+    make([Math.cos(a) * 0.06, -0.04, Math.sin(a) * 0.06], unit([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]));
+  }
+  for (let i = 0; all.length < target && i < all.length; i++) {
+    const q = all[i]!;
+    const kids = 1 + (r() < 0.45 ? 1 : 0);
+    for (let k = 0; k < kids && all.length < target; k++) {
+      const a = (r() - 0.5) * 2.4;
+      const rim = add(q.foot, add(mul(q.up, q.L * (0.5 + 0.5 * Math.cos(a))), mul(q.side, q.W * 0.5 * Math.sin(a))));
+      const way = add(add(mul(q.up, Math.cos(a)), mul(q.side, Math.sin(a))), [(r() - 0.5) * o.spread, 0.3, (r() - 0.5) * o.spread]);
+      make(rim, unit(way));
+      q.kids++;
+    }
+  }
+  // (Lit as one heap: each pad's light leaning to the way out from the plant's middle.)
+  const middle: V3 = mul(all.reduce((s, p) => add(s, p.foot), [0, 0, 0] as V3), 1 / all.length);
+  for (const p of all) {
+    const face = unit(cross(p.up, p.side));
+    const c = add(p.foot, mul(p.up, p.L * 0.5));
+    const away = unit(add(sub(c, middle), [0, 0.15, 0]));
+    const rim: V3[] = [];
+    const uvs: UV[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 2 * Math.PI;
+      rim.push(add(c, add(mul(p.up, -Math.cos(a) * p.L * 0.5), mul(p.side, Math.sin(a) * p.W * 0.5))));
+      uvs.push([0.5 - 0.5 * Math.cos(a) * p.L, Math.sin(a) * p.W * 0.5]);
+    }
+    for (const s of [1, -1]) {
+      const mid = add(c, mul(face, s * p.W * 0.09));
+      const nm = unit(add(mul(face, s), mul(away, 0.8)));
+      for (let i = 0; i < 6; i++) {
+        const [a, b] = [rim[i]!, rim[(i + 1) % 6]!];
+        const [na, nb] = [unit(add(nm, mul(unit(sub(a, c)), 0.8))), unit(add(nm, mul(unit(sub(b, c)), 0.8)))];
+        if (s > 0) m.tri([mid, a, b], [[0.5 * p.L, 0], uvs[i]!, uvs[(i + 1) % 6]!], wayOf(p.up), MAT.pad, [nm, na, nb]);
+        else m.tri([mid, b, a], [[0.5 * p.L, 0], uvs[(i + 1) % 6]!, uvs[i]!], wayOf(p.up), MAT.pad, [nm, nb, na]);
+      }
+    }
+    if (o.tips && !p.kids) buds(m, r, add(p.foot, mul(p.up, p.L)), p.up, MID ? 1 : o.tips, 0.07);
+  }
+  return m;
+}
+
+/**
+ * A tuft of grass (the flora's tussock), or a patch of it (`patch`, its radius, m: the savanna's tall grass): `blades` cards of three blades from
+ * a foot `foot` wide, the middle's upright, the rim's leaning out `spread` and arching over `arch`; `dead` of them a skirt hanging round it in
+ * `deadCol`; `stems` seed stems `stemHigh` high, a head of buds on each.
+ */
+export type Tuft = { blades: number; high: number; foot: number; spread: number; arch: number; wide: number; cols: [V3, V3]; dead?: number; deadCol?: V3; stems?: number; stemHigh?: number; patch?: number };
+export function tuft(seed: number, o: Tuft): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.deadCol ?? o.cols[1];
+  const at = (): [V3, number, V3] => {
+    const a = r() * 2 * Math.PI, d = Math.sqrt(r()), R = o.patch ?? o.foot;
+    const out: V3 = o.patch ? [Math.cos(r() * 6.28), 0, 0] : [Math.cos(a), 0, Math.sin(a)];
+    if (o.patch) out[2] = Math.sqrt(1 - out[0] * out[0]) * (r() < 0.5 ? -1 : 1);
+    return [[Math.cos(a) * d * R, -0.02, Math.sin(a) * d * R], o.patch ? 0.3 + 0.5 * r() : d, out];
+  };
+  const n = MID ? Math.ceil(o.blades * 0.45) : o.blades;
+  for (let i = 0; i < n; i++) {
+    const [foot, rim, out] = at();
+    const dead = r() < (o.dead ?? 0);
+    const lean = dead ? 1.2 + 0.3 * r() : o.spread * (0.15 + 0.85 * rim) * (0.8 + 0.4 * r());
+    const L = (o.high * (dead ? 0.55 : 0.8 + 0.35 * r())) / Math.max(0.5, Math.cos(lean * 0.6));
+    const pts: V3[] = [foot];
+    let e = Math.PI / 2 - lean * 0.55;
+    for (let k = 0; k < 3; k++) {
+      pts.push(add(pts[k]!, mul(add(mul(out, Math.cos(e)), [0, Math.sin(e), 0]), L / 3)));
+      e -= ((o.arch * (0.4 + rim) * (dead ? 1.5 : 1)) / 3) * (0.7 + 0.6 * r());
+    }
+    const col = dead ? (o.deadCol ?? o.cols[1]) : mix(o.cols[1], o.cols[0], r());
+    const face = unit(add(out, [0, 0.35, 0]));
+    card(m, pts, (t) => o.wide * (1 - 0.55 * t), () => face, col, LOOSE ? MAT.blade + 0.449 * LOOSE() : MAT.blade, () => unit(add(mul(out, 0.6), [0, 1, 0])));
+  }
+  for (let i = 0; i < (MID ? Math.ceil((o.stems ?? 0) / 2) : o.stems ?? 0); i++) {
+    const [foot, , out] = at();
+    const H = (o.stemHigh ?? o.high * 1.4) * (0.85 + 0.15 * r());
+    const top = add(foot, [out[0] * H * 0.15, H, out[2] * H * 0.15]);
+    limb(m, [foot, mix(foot, top, 0.5), top], 0.004, 0.003, 3, m.bark, M.smoothBark);
+    buds(m, r, top, unit(add(out, [0, -0.3, 0])), MID ? 1 : 2, 0.13);
+  }
+  return m;
+}
+
+/**
+ * A termite mound (the flora's; not a plant): red earth `high` and `wide` at its foot, `lobes` buttresses jutting from its foot and fading up, its top
+ * rounded; `spires` smaller ones leaning off its shoulders. Its earth painted (glTrees.ts FLORA_GLSL, `earth`).
+ */
+export type Mound = { high: number; wide: number; lobes: number; spires: number; earth: V3 };
+export function mound(seed: number, o: Mound): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.earth;
+  const cone = (base: V3, high: number, wide: number, lobes: number, lean: V3) => {
+    const rings = MID ? 5 : 9, sides = MID ? 10 : 18, phase = r() * 6.28;
+    const pos = (i: number, k: number): V3 => {
+      const t = i / rings, a = (k / sides) * 2 * Math.PI;
+      const lobe = 1 + 0.38 * Math.max(0, Math.cos(lobes * a + phase)) ** 3 * (1 - t) ** 1.5;
+      const R = (wide / 2) * ((1 - t) ** 0.85 * (1 - 0.15 * t) + 0.05) * lobe * (0.94 + 0.12 * Math.sin(a * 3 + i));
+      return add(add(base, mul(lean, high * t * t)), [Math.cos(a) * R, high * (t < 1 ? t : 1) - 0.15 * (1 - t) ** 8, Math.sin(a) * R]);
+    };
+    const top = add(add(base, mul(lean, high)), [0, high + wide * 0.04, 0]);
+    // (Smooth: each corner's light from its neighbours round and up, not each face's own.)
+    const nrm = (i: number, k: number): V3 => {
+      if (i >= rings) return [0, 1, 0];
+      let n = unit(cross(sub(pos(i + 1, k), pos(Math.max(0, i - 1), k)), sub(pos(i, k + 1), pos(i, k - 1))));
+      if (dot(n, sub(pos(i, k), add(base, [0, (high * i) / rings, 0]))) < 0) n = mul(n, -1);
+      return n;
+    };
+    for (let i = 0; i < rings; i++)
+      for (let k = 0; k < sides; k++) {
+        const [a, b, c, d] = [pos(i, k), pos(i, k + 1), pos(i + 1, k + 1), pos(i + 1, k)];
+        const lastRing = i === rings - 1;
+        m.tri([a, b, lastRing ? top : c], [[k / sides, a[1]], [(k + 1) / sides, b[1]], [(k + 1) / sides, c[1]]], [0, 1, 0], MAT.earth, [nrm(i, k), nrm(i, k + 1), nrm(i + 1, k + 1)]);
+        if (!lastRing) m.tri([a, c, d], [[k / sides, a[1]], [(k + 1) / sides, c[1]], [k / sides, d[1]]], [0, 1, 0], MAT.earth, [nrm(i, k), nrm(i + 1, k + 1), nrm(i + 1, k)]);
+      }
+  };
+  cone([0, 0, 0], o.high, o.wide, o.lobes, [0.04, 0, 0.02]);
+  for (let i = 0; i < o.spires; i++) {
+    const a = i * 2.6 + r(), out: V3 = [Math.cos(a), 0, Math.sin(a)];
+    cone([out[0] * o.wide * 0.18, o.high * (0.3 + 0.15 * i), out[2] * o.wide * 0.18], o.high * (0.45 - 0.1 * i), o.wide * 0.3, 0, mul(out, 0.18));
   }
   return m;
 }

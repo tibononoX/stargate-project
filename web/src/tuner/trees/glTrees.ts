@@ -227,15 +227,19 @@ void main() {
  * it is a flower or a fruit, and how far its colour goes from the season's first tone to its second (`Look`, kinds.ts). Their new leaves, twigs and barks.
  */
 export const FLORA_GLSL = `
-uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4 u_bloom; uniform vec4 u_fruit;
+uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4 u_bloom; uniform vec4 u_fruit; uniform float u_buds;
 bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}
-  || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand}; }
+  || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand} || m == ${MAT.bud} || m == ${MAT.strap} || m == ${MAT.blade}; }
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
 int yearOf(int m, float k) {
   if (!leafy(m)) return 0;
+  // (A bud is a flower or a fruit, else nothing. Grass blades and an agave's swords never flower themselves, nor any leaf of a look whose flowers
+  // are its buds, u_buds: their flowers are their buds.)
+  bool bud = m == ${MAT.bud};
+  if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
   if (k < u_fruit.a) return 2;
   if (k < u_fruit.a + u_bloom.a) return 1;
-  return k < u_leaves ? 0 : -1;
+  return !bud && k < u_leaves ? 0 : -1;
 }
 // Round heads of flowers, or of berries, in cells along the card.
 bool heads(vec2 uv, vec2 cells, float r) {
@@ -306,12 +310,22 @@ bool offBigLeaf(int m, vec2 uv) {
   return false;
 }
 bool bigLeaf(int m) { return m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.hand}; }
+// An agave's or aloe's sword: thick, tapering to a dark point, toothed along its edges. Grass: three blades a card, tapering, spreading a little.
+bool offBlade(int m, vec2 uv) {
+  float u = uv.x, v = abs(uv.y);
+  if (m == ${MAT.strap}) return v > 0.95 * pow(1.0 - u, 0.7) * (0.93 + 0.07 * abs(sin(u * 70.0))) || u > 0.99;
+  float c = (abs(uv.y) < 0.33 ? 0.0 : sign(uv.y) * 0.62) * (0.45 + 0.55 * u);
+  return abs(uv.y - c) > 0.3 * (1.0 - 0.9 * u) || u > 0.985;
+}
 bool cutFlora(int m, vec2 uv, int is) {
   if (is < 0) return true;
+  // (A bud card's flowers or fruit fewer and bigger: three along it, a cactus's flower, an agave's plate, a grass head's tuft.)
+  if (m == ${MAT.bud} && is > 0) return heads(uv, vec2(3.0, 1.0), is == 1 ? 0.44 : 0.32);
   if (is == 1) return uv.x < 0.05 || heads(uv, vec2(5.0, 2.0), 0.4);
   if (is == 2) return uv.x < 0.12 || heads(uv, vec2(7.0, 2.5), 0.22);
   if (smallLeaves(m)) return leafOf(m, uv) < 0;
   if (bigLeaf(m)) return offBigLeaf(m, uv);
+  if (m == ${MAT.strap} || m == ${MAT.blade}) return offBlade(m, uv);
   float u = uv.x, v = abs(uv.y);
   // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
   // (Three brushes along a twig, to one side and the other: each a pine's shoot, its needles a few centimetres, not one brush the card's size.)
@@ -369,6 +383,25 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
   // A palm's or bamboo's ringed trunk (v, metres along it): a darker ring every 22 cm. A mossy bark: moss over most of it, all round.
   if (mat == ${MAT.rings}) { float d = abs(fract(uv.y / 0.22) - 0.5); return u_bark * (0.92 + 0.14 * fbm(vec2(uv.x * 3.0, uv.y * 0.6))) * (1.0 - 0.35 * smoothstep(0.43, 0.5, d)); }
   if (mat == ${MAT.moss}) { vec3 q = at * 4.0; float f = fbm3(q); return mix(u_bark * 0.85, vec3(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3(q * 3.0)), smoothstep(0.3, 0.55, f) * 0.8 + 0.12); }
+  // A cactus's skin: ribs (u: a crest at each whole number), pale stars of spines along their crests every few centimetres; a pad's, dotted
+  // all over with them (uv: metres on the pad). Red earth: crumbly, streaked by the rain running down, damp at its foot.
+  if (mat == ${MAT.cactus} || mat == ${MAT.pad}) {
+    vec3 skin = u_bark * (0.88 + 0.2 * fbm(uv * vec2(3.0, 1.2)));
+    float spine;
+    if (mat == ${MAT.cactus}) { float crest = 1.0 - smoothstep(0.03, 0.12, abs(fract(uv.x + 0.5) - 0.5)); spine = crest * smoothstep(0.22, 0.08, abs(fract(uv.y / 0.04) - 0.5)); skin *= 0.86 + 0.14 * crest; }
+    else { vec2 g = fract(uv / 0.035) - 0.5; spine = smoothstep(0.16, 0.06, length(g)); }
+    return mix(skin, vec3(0.86, 0.82, 0.66), spine * 0.6);
+  }
+  if (mat == ${MAT.earth}) {
+    float streak = fbm(vec2(atan(at.z, at.x) * 4.0, at.y * 0.4));
+    return u_bark * (0.78 + 0.3 * fbm3(at * 3.0)) * (0.9 + 0.18 * streak) * (0.82 + 0.18 * smoothstep(0.0, 0.5, at.y));
+  }
+  // Its buds: as the year says, flowers or fruit. An agave's swords paler down their middle, dark at their points; grass green at its foot, straw
+  // at its tips.
+  if (mat == ${MAT.bud}) { foliage = 1.0; return year(colour, uv, k, is); }
+  if (mat == ${MAT.strap}) { foliage = 1.0; return year(mix(colour * (0.9 + 0.16 * (1.0 - abs(uv.y))), colour * 0.45, smoothstep(0.88, 0.99, uv.x)), uv, k, is); }
+  // (A blade redder than green is a dead one: the season does not turn it.)
+  if (mat == ${MAT.blade}) { foliage = 1.0; vec3 c = mix(colour, colour * vec3(1.35, 1.25, 0.75), 0.6 * uv.x * uv.x); return colour.r > colour.g ? c : year(c, uv, k, is); }
   // The big leaves: paler towards their tips, a fan's pleats in light and shade.
   if (bigLeaf(mat)) {
     foliage = 1.0;
@@ -423,6 +456,7 @@ function setLook(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocat
   gl.uniform1f(u.u_leaves!, look.leaves);
   gl.uniform4fv(u.u_bloom!, look.bloom ? [...look.bloom.colour, look.bloom.share] : [1, 1, 1, 0]);
   gl.uniform4fv(u.u_fruit!, look.fruit ? [...look.fruit.colour, look.fruit.share] : [1, 1, 1, 0]);
+  gl.uniform1f(u.u_buds!, look.onBuds ? 1 : 0);
 }
 
 const IMPOSTOR_VS = `#version 300 es

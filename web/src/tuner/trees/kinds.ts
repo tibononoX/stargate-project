@@ -2,7 +2,7 @@
 // real height (the owner, 2026-12-13: "you can also vary the model's height or size to make some more or less tall"), and its year. Grown by make.ts's
 // makers. None of them stands in Play in 3D's forest yet: each is shown on the 3D model viewer first (the biomes plan's B5). The first family, woods,
 // meadows and mountains (the plan's phase 2), is here; the others follow it. Pure.
-import { bamboo, BARK, conifer, LEAF, LEAF2, MAT, palm, treeOf, TUFT, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
+import { bamboo, BARK, cactus, conifer, LEAF, LEAF2, MAT, mound, palm, pads, treeOf, TUFT, tuft, twiggy, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
 
 type V3 = [number, number, number];
 const times = (c: V3, s: number): V3 => [c[0] * s, c[1] * s, c[2] * s];
@@ -13,7 +13,8 @@ const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (
  * is 0, the second for 1, mixed between), how many of its leaves are on it (0 to 1: those whose number is under it), and its flowers or its fruit on so
  * many of its cards (a share of them, from the first numbers up: fruit first, then flowers), with their colour.
  */
-export type Look = { tone: readonly [V3, V3]; leaves: number; bloom?: { colour: V3; share: number }; fruit?: { colour: V3; share: number } };
+/** `onBuds`: its flowers and fruit on its buds alone (make.ts `buds`), its leaves leaves. */
+export type Look = { tone: readonly [V3, V3]; leaves: number; bloom?: { colour: V3; share: number }; fruit?: { colour: V3; share: number }; onBuds?: boolean };
 /** The four moments of its year, as its climate makes them (docs/flora/03-why-plants-look-so.md, "The year"). */
 export type Calendar = 'cold' | 'rain';
 export const SEASONS: Record<Calendar, readonly [string, string, string, string]> = { cold: ['Spring', 'Summer', 'Autumn', 'Winter'], rain: ['The first rain', 'The rains', 'Drying', 'The dry season'] };
@@ -65,6 +66,23 @@ const DWARF_PINE = { bark: [0.3, 0.28, 0.26] as V3, barkMat: MAT.scales, leafMat
 const ACACIA = { bark: [0.25, 0.21, 0.18] as V3, barkMat: MAT.oak, leafMat: MAT.feather, cols: [[0.37, 0.45, 0.27], [0.3, 0.37, 0.22]] as [V3, V3], twigCol: [0.3, 0.25, 0.21] as V3 };
 const BAOBAB = { bark: [0.56, 0.52, 0.51] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [[0.33, 0.44, 0.22], [0.27, 0.36, 0.18]] as [V3, V3], twigCol: [0.52, 0.46, 0.43] as V3 };
 const BUSH = { bark: [0.36, 0.32, 0.28] as V3, barkMat: MAT.scales, leafMat: MAT.beechLeaf, cols: [[0.34, 0.43, 0.32], [0.27, 0.35, 0.26]] as [V3, V3], twigCol: [0.34, 0.29, 0.26] as V3 };
+// The deserts' (docs/flora/09): thorn bushes grey with fine leaves for a few weeks, grey-green shrubs, the wand shrub's rods, saxaul's green threads;
+// cacti green or blue-green; an agave blue-grey; grass green at its foot, straw at its tips; red earth.
+const THORNY = { bark: [0.45, 0.42, 0.38] as V3, twigCol: [0.43, 0.4, 0.36] as V3, cols: [[0.36, 0.45, 0.2], [0.28, 0.36, 0.16]] as [V3, V3], leafMat: MAT.feather };
+const GREY = { bark: [0.4, 0.37, 0.33] as V3, twigCol: [0.38, 0.35, 0.31] as V3, cols: [[0.47, 0.52, 0.4], [0.37, 0.42, 0.32]] as [V3, V3], leafMat: MAT.birchLeaf };
+const WAND = { bark: [0.42, 0.4, 0.36] as V3, twigCol: [0.4, 0.38, 0.34] as V3, cols: [[0.36, 0.46, 0.2], [0.28, 0.38, 0.16]] as [V3, V3], leafMat: MAT.birchLeaf };
+const SAXAUL = { bark: [0.5, 0.47, 0.42] as V3, twigCol: [0.45, 0.42, 0.37] as V3, cols: [[0.4, 0.5, 0.25], [0.32, 0.42, 0.2]] as [V3, V3], leafMat: MAT.needles };
+const [SAGUARO, BARREL, PEAR, EARTH]: [V3, V3, V3, V3] = [[0.3, 0.42, 0.24], [0.36, 0.44, 0.27], [0.48, 0.58, 0.4], [0.62, 0.36, 0.22]];
+const AGAVE: [V3, V3] = [[0.5, 0.6, 0.55], [0.4, 0.5, 0.46]];
+const [TUSSOCK, GRASS]: [[V3, V3], [V3, V3]] = [[[0.38, 0.46, 0.2], [0.3, 0.38, 0.16]], [[0.36, 0.48, 0.18], [0.28, 0.4, 0.15]]];
+const STRAW: V3 = [0.6, 0.55, 0.38];
+// (Grass: bright green with the first rain, red heads in the rains, gold with silver heads drying, pale straw in the dry.)
+const GRASS_YEAR: readonly [Look, Look, Look, Look] = [
+  { tone: [[0.92, 1.12, 0.85], [0.95, 1.15, 0.85]], leaves: 1 },
+  { tone: [[1, 1, 1], [1.05, 1.04, 0.95]], leaves: 1, bloom: { colour: [0.55, 0.26, 0.2], share: 1 }, onBuds: true },
+  { tone: [[1.95, 1.25, 1.5], [2.1, 1.32, 1.6]], leaves: 1, fruit: { colour: [0.82, 0.77, 0.62], share: 1 }, onBuds: true },
+  { tone: [[2.05, 1.45, 2.5], [2.15, 1.5, 2.7]], leaves: 1 },
+];
 // The jungle's (docs/flora/11): the giant's pale smooth column, the canopy tree's paler brown, the mossy tree's fur of moss, cecropia's white bark and
 // silver hands; the palms' ringed grey trunks, the tree fern's shaggy dark one; bamboo's green poles.
 const JUNGLE: [V3, V3] = [[0.27, 0.41, 0.16], [0.2, 0.31, 0.12]];
@@ -253,6 +271,203 @@ export const KINDS = {
       () => broad(150, BUSH, { trunk: 1.2, limbs: 3, reach: 1.2, rise: 1.2, r0: 0.09, clump: 0.8, leafLong: 0.28, cards: 85, flat: 0.75, crook: 0.14, low: 0.6, twigs: 4 }),
       () => broad(50, BUSH, { trunk: 2.6, limbs: 4, reach: 2, rise: 2.9, r0: 0.2, clump: 1.05, leafLong: 0.32, cards: 130, flat: 0.75, crook: 0.16, low: 0.6, twigs: 5 }),
       () => broad(250, BUSH, { trunk: 3.4, limbs: 5, reach: 2.6, rise: 3.7, r0: 0.3, clump: 1.2, leafLong: 0.34, cards: 125, flat: 0.75, crook: 0.18, low: 0.55, twigs: 5, grid: 1.2 }),
+    ],
+  },
+  thornBush: {
+    label: 'Thorn bush',
+    family: 1,
+    high: [0.9, 2.6, 4],
+    wide: 4,
+    calendar: 'rain',
+    // (Cream flowers before its leaves; small leaves some six weeks; bare and grey the rest.)
+    year: [
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0, bloom: { colour: [0.93, 0.88, 0.7], share: 0.45 } },
+      { tone: [[1.05, 1.08, 0.9], [1, 1.04, 0.9]], leaves: 1 },
+      { tone: [[1.3, 1.2, 0.75], [1.2, 1.12, 0.75]], leaves: 0.25 },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 },
+    ],
+    ages: [
+      // A spiny tuft; a grey dome of crossing zigzag twigs, seen through; old, wider, its middle hollow.
+      () => twiggy(310, { ...THORNY, stems: 5, open: 0.55, long: 0.22, thick: 0.02, depth: 3, spread: 1.7, twigs: 3, twigLong: 0.18, leaves: 6, leafLong: 0.13 }),
+      () => twiggy(311, { ...THORNY, stems: 7, open: 0.5, long: 0.72, thick: 0.045, depth: 3, spread: 1.7, twigs: 4, twigLong: 0.4, leaves: 7, leafLong: 0.18 }),
+      () => twiggy(312, { ...THORNY, stems: 9, open: 0.7, long: 1.25, thick: 0.07, depth: 3, spread: 1.7, twigs: 4, twigLong: 0.5, leaves: 7, leafLong: 0.2 }),
+    ],
+  },
+  greyShrub: {
+    label: 'Grey desert shrub',
+    family: 1,
+    high: [0.6, 1.4, 2.4],
+    wide: 1.8,
+    calendar: 'rain',
+    // (Grey all year; greener, full of yellow flowers after the rain.)
+    year: [
+      { tone: [[0.95, 1.12, 0.85], [0.92, 1.1, 0.85]], leaves: 1, bloom: { colour: [0.92, 0.78, 0.2], share: 0.25 } },
+      { tone: [[0.97, 1.06, 0.9], [0.95, 1.04, 0.9]], leaves: 1 },
+      EVEN,
+      { tone: [[1.06, 1.04, 1], [1.04, 1.02, 1]], leaves: 0.85 },
+    ],
+    ages: [
+      // An open vase of thin straight stems, a dusting of small leaves at their ends.
+      () => twiggy(320, { ...GREY, stems: 7, open: 0.4, long: 0.18, thick: 0.01, depth: 2, spread: 0.9, twigs: 1, twigLong: 0.1, leaves: 5, leafLong: 0.09, straight: true }),
+      () => twiggy(321, { ...GREY, stems: 9, open: 0.5, long: 0.46, thick: 0.018, depth: 2, spread: 1, twigs: 1, twigLong: 0.16, leaves: 6, leafLong: 0.12, straight: true }),
+      () => twiggy(322, { ...GREY, stems: 12, open: 0.65, long: 0.8, thick: 0.03, depth: 2, spread: 1, twigs: 2, twigLong: 0.22, leaves: 6, leafLong: 0.14, straight: true }),
+    ],
+  },
+  wandShrub: {
+    label: 'Wand shrub',
+    family: 1,
+    high: [1.6, 3.8, 4.6],
+    wide: 3,
+    calendar: 'rain',
+    // (Bare grey rods most of the year; red flowers at their tips, then leaves all along them within days of a rain.)
+    year: [
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.86, 0.18, 0.12], share: 1 }, onBuds: true },
+      EVEN,
+      { tone: [[1.3, 1.15, 0.7], [1.2, 1.1, 0.7]], leaves: 0.3 },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 },
+    ],
+    ages: [
+      // Straight thorny rods from one foot, fanning out a little.
+      () => twiggy(330, { ...WAND, stems: 14, open: 0.3, long: 1.4, thick: 0.015, depth: 0, spread: 0, twigs: 0, twigLong: 0.1, along: 4, tips: 2, straight: true }),
+      () => twiggy(331, { ...WAND, stems: 45, open: 0.4, long: 3.3, thick: 0.025, depth: 0, spread: 0, twigs: 0, twigLong: 0.1, along: 6, tips: 3, straight: true }),
+      () => twiggy(332, { ...WAND, stems: 60, open: 0.45, long: 4, thick: 0.03, depth: 0, spread: 0, twigs: 0, twigLong: 0.1, along: 7, tips: 3, straight: true }),
+    ],
+  },
+  saxaul: {
+    label: 'Saxaul',
+    family: 1,
+    high: [2, 4, 6],
+    wide: 4,
+    calendar: 'cold',
+    // (Green thread-like twigs, some of them shed in autumn and winter.)
+    year: [EVEN, EVEN, { tone: [[1.15, 1.1, 0.8], [1.1, 1.05, 0.8]], leaves: 0.8 }, { tone: [[1.05, 1, 0.9], [1, 0.98, 0.9]], leaves: 0.55 }],
+    ages: [
+      // A twisted grey trunk, forking twigs, green threads hanging from them: the thorn bush on a trunk.
+      () => twiggy(340, { ...SAXAUL, trunk: 0.4, trunkR: 0.05, stems: 4, open: 0.55, long: 0.45, thick: 0.03, depth: 2, spread: 1.3, twigs: 2, twigLong: 0.3, leaves: 6, leafLong: 0.3, droop: 0.6 }),
+      () => twiggy(341, { ...SAXAUL, trunk: 1.2, trunkR: 0.12, stems: 5, open: 0.65, long: 1.1, thick: 0.07, depth: 2, spread: 1.4, twigs: 2, twigLong: 0.4, leaves: 7, leafLong: 0.4, droop: 0.6 }),
+      () => twiggy(342, { ...SAXAUL, trunk: 1.8, trunkR: 0.2, stems: 6, open: 0.7, long: 1.6, thick: 0.1, depth: 2, spread: 1.4, twigs: 2, twigLong: 0.5, leaves: 7, leafLong: 0.45, droop: 0.6 }),
+    ],
+  },
+  columnCactus: {
+    label: 'Column cactus',
+    family: 1,
+    high: [2, 8, 13],
+    wide: 2,
+    calendar: 'rain',
+    // (Green always; white flowers at its tips, then red fruit.)
+    year: [
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.94, 0.93, 0.86], share: 1 }, onBuds: true },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, fruit: { colour: [0.75, 0.15, 0.15], share: 1 }, onBuds: true },
+      EVEN,
+      EVEN,
+    ],
+    ages: [
+      // A single post for decades; arms only then, out a hand's breadth and raised; old, more of them.
+      () => cactus(350, { tall: 2, r: 0.18, ribs: 14, depth: 0.12, skin: SAGUARO, tips: 3 }),
+      () => cactus(351, { tall: 8, r: 0.3, ribs: 16, depth: 0.1, skin: SAGUARO, arms: 3, armAt: [0.4, 0.6], armR: 0.2, armUp: 2.2, tips: 4 }),
+      () => cactus(352, { tall: 13, r: 0.36, ribs: 18, depth: 0.1, skin: SAGUARO, arms: 6, armAt: [0.35, 0.6], armR: 0.24, armUp: 3.4, tips: 4 }),
+    ],
+  },
+  barrelCactus: {
+    label: 'Barrel cactus',
+    family: 1,
+    high: [0.35, 1, 1.6],
+    wide: 0.7,
+    calendar: 'rain',
+    // (A crown of yellow flowers on its top, then yellow fruit.)
+    year: [
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.95, 0.75, 0.2], share: 1 }, onBuds: true },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, fruit: { colour: [0.88, 0.8, 0.3], share: 1 }, onBuds: true },
+      EVEN,
+      EVEN,
+    ],
+    ages: [
+      // A ribbed drum, leaning to the sun's side when old.
+      () => cactus(360, { tall: 0.3, r: 0.18, ribs: 14, depth: 0.16, skin: BARREL, dome: 0.55, tips: 6 }),
+      () => cactus(361, { tall: 1, r: 0.33, ribs: 20, depth: 0.14, skin: BARREL, dome: 0.5, tips: 10 }),
+      () => cactus(362, { tall: 1.6, r: 0.36, ribs: 24, depth: 0.14, skin: BARREL, dome: 0.5, lean: 0.25, tips: 10 }),
+    ],
+  },
+  padCactus: {
+    label: 'Prickly pear',
+    family: 1,
+    high: [0.6, 1.2, 2],
+    wide: 1.4,
+    calendar: 'rain',
+    // (Yellow flowers along its rims, then purple fruit.)
+    year: [
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.95, 0.82, 0.25], share: 1 }, onBuds: true },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, fruit: { colour: [0.5, 0.15, 0.32], share: 1 }, onBuds: true },
+      EVEN,
+      EVEN,
+    ],
+    ages: [
+      // A heap of oval pads, each from the last one's rim, turned any way; wider than high.
+      () => pads(370, { pads: 8, long: 0.2, wide: 0.15, skin: PEAR, spread: 1.2, tips: 1 }),
+      () => pads(371, { pads: 40, long: 0.26, wide: 0.18, skin: PEAR, spread: 1.2, tips: 2 }),
+      () => pads(372, { pads: 80, long: 0.3, wide: 0.2, skin: PEAR, spread: 1.2, tips: 2 }),
+    ],
+  },
+  spikyRosette: {
+    label: 'Agave',
+    family: 1,
+    high: [0.5, 1.2, 6],
+    wide: 2.2,
+    calendar: 'rain',
+    // (Blue-grey always, redder when dry; once in its life a mast, yellow plates on it.)
+    year: [
+      EVEN,
+      EVEN,
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.95, 0.8, 0.25], share: 1 }, onBuds: true },
+      { tone: [[1.12, 0.98, 0.95], [1.08, 0.96, 0.94]], leaves: 1 },
+    ],
+    ages: [
+      // A burst of stiff swords from one point, upright to level; old, its mast.
+      () => palm(380, { tall: 0.05, r0: 0.08, r1: 0.08, bark: [0.45, 0.42, 0.33], crown: { n: 16, up: 1.4, low: 0.2, bend: -0.1, long: 0.38, wide: 0.07, segs: 2, mat: MAT.strap, cols: AGAVE, stiff: true } }),
+      () => palm(381, { tall: 0.08, r0: 0.12, r1: 0.12, bark: [0.45, 0.42, 0.33], crown: { n: 26, up: 1.45, low: 0.12, bend: -0.15, long: 1.15, wide: 0.11, segs: 2, mat: MAT.strap, cols: AGAVE, stiff: true } }),
+      () => palm(382, { tall: 0.08, r0: 0.13, r1: 0.13, bark: [0.45, 0.42, 0.33], crown: { n: 30, up: 1.45, low: 0.1, bend: -0.15, long: 1.25, wide: 0.12, segs: 2, mat: MAT.strap, cols: AGAVE, stiff: true }, mast: { high: 5.6, arms: 9 } }),
+    ],
+  },
+  tussock: {
+    label: 'Tussock',
+    family: 1,
+    high: [0.35, 0.65, 0.85],
+    wide: 0.8,
+    calendar: 'rain',
+    year: GRASS_YEAR,
+    ages: [
+      // A fountain of blades, upright in the middle, arching over at its rim, dead ones a skirt; its seed stems half as high again.
+      () => tuft(390, { blades: 14, high: 0.3, foot: 0.06, spread: 0.7, arch: 0.6, wide: 0.06, cols: TUSSOCK, dead: 0.1, deadCol: STRAW }),
+      () => tuft(391, { blades: 26, high: 0.45, foot: 0.1, spread: 0.85, arch: 0.8, wide: 0.08, cols: TUSSOCK, dead: 0.2, deadCol: STRAW, stems: 6, stemHigh: 0.62 }),
+      () => tuft(392, { blades: 34, high: 0.58, foot: 0.14, spread: 0.9, arch: 0.85, wide: 0.09, cols: TUSSOCK, dead: 0.3, deadCol: STRAW, stems: 9, stemHigh: 0.82 }),
+    ],
+  },
+  savannaGrass: {
+    label: 'Savanna grass, a patch',
+    family: 1,
+    high: [0.35, 0.75, 0.9],
+    wide: 5,
+    calendar: 'rain',
+    year: GRASS_YEAR,
+    ages: [
+      // Canes and long blades to the thigh at most, heads drooping: a patch of it, 5 m across.
+      () => tuft(400, { patch: 2.5, blades: 260, high: 0.33, foot: 0, spread: 0.3, arch: 0.5, wide: 0.07, cols: GRASS, dead: 0.05, deadCol: STRAW }),
+      () => tuft(401, { patch: 2.5, blades: 360, high: 0.5, foot: 0, spread: 0.35, arch: 0.6, wide: 0.08, cols: GRASS, dead: 0.1, deadCol: STRAW, stems: 60, stemHigh: 0.74 }),
+      () => tuft(402, { patch: 2.5, blades: 420, high: 0.62, foot: 0, spread: 0.4, arch: 0.7, wide: 0.09, cols: GRASS, dead: 0.15, deadCol: STRAW, stems: 90, stemHigh: 0.88 }),
+    ],
+  },
+  termiteMound: {
+    label: 'Termite mound',
+    family: 1,
+    high: [1, 2.6, 4.5],
+    wide: 3,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // Red earth: a low cone; a tall one with buttresses at its foot, a spire off its shoulder; old, taller, two spires.
+      () => mound(410, { high: 1, wide: 1.3, lobes: 3, spires: 0, earth: EARTH }),
+      () => mound(411, { high: 2.6, wide: 2.2, lobes: 5, spires: 1, earth: EARTH }),
+      () => mound(412, { high: 4.5, wide: 3, lobes: 6, spires: 2, earth: EARTH }),
     ],
   },
   giant: {

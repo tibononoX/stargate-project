@@ -46,11 +46,16 @@ describe("the flora's trees", () => {
         if (LEAVES.includes(m)) numbers.push((mat - m) / 0.449);
         else expect(mat).toBe(m);
       }
-      expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0);
-      expect(Math.max(...numbers)).toBeLessThan(1 + 1e-4);
+      // (A termite mound has none; a cactus only its buds.)
+      if (numbers.length) {
+        expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0);
+        expect(Math.max(...numbers)).toBeLessThan(1 + 1e-4);
+      }
       // (Spread out evenly: a season that keeps a share of its leaves keeps about that share.)
-      expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeGreaterThan(0.4);
-      expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeLessThan(0.6);
+      if (numbers.length >= 100) {
+        expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeGreaterThan(0.4);
+        expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeLessThan(0.6);
+      }
     });
 
   it('have a year of four looks: leaves a share of them, flowers and fruit together never more than all; the evergreens keep all theirs', () => {
@@ -72,6 +77,11 @@ describe("the flora's trees", () => {
     // The jungle's evergreen: its palms and tree ferns keep all their fronds every season; bamboo yellows and drops some in the long dry.
     for (const name of ['palm', 'fanPalm', 'treeFern', 'canopyTree', 'mossyTree'] as const) for (const look of KINDS[name].year) expect(look.leaves).toBe(1);
     expect(KINDS.bamboo.year[3].leaves).toBeLessThan(1);
+    // The deserts': the cacti's flowers and fruit on their buds alone; the thorn bush and the wand shrub bare in the dry; grass keeps its blades,
+    // straw in the dry.
+    for (const name of ['columnCactus', 'barrelCactus', 'padCactus', 'wandShrub'] as const) expect((KINDS[name].year as readonly Look[]).some((l) => l.onBuds)).toBe(true);
+    for (const name of ['thornBush', 'wandShrub'] as const) expect(KINDS[name].year[3].leaves).toBe(0);
+    for (const name of ['tussock', 'savannaGrass'] as const) expect((KINDS[name].year as readonly Look[]).every((l) => l.leaves === 1)).toBe(true);
   });
 
   it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {

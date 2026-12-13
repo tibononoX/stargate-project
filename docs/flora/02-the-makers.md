@@ -12,7 +12,7 @@ picture sheets are in the notes folder shared with the session that asked for th
 | **Broadleaf** (`make.ts` `witnessBroadleaf`) | Oak, beech, birch | Five small things: its two upper tiers' height following how flat the crown is; its wood's grid following the trunk's width; plank roots or stilts in place of root flares; hanging strands; several trunks | 20 of the 35 trees; 14 new ones tried |
 | **Conifer** (`make.ts` `witnessSpruce`) | Spruce | Its numbers, today written inside it, taken out: where its boughs start, storeys a metre, boughs a storey, their length, rise and thickness, its sprigs; a swollen foot | 7 trees; 6 tried, the candelabra conifer not right yet |
 | **Leaves round a point** (new) | — | — | Palms, screw pine, tree fern, giant rosette, banana, elephant ear, agave, ferns, iris, sundew, the alien fronds: 13; 8 tried, ~60 lines of code for all |
-| **Twigs** (new) | — | — | Thorn bush, grey shrub, wand shrub, tamarisk, saxaul, tumbleweed, the alien fan and lichen: 8; 2 tried |
+| **Twigs** (new) | — | — | Thorn bush, grey shrub, wand shrub, tamarisk, saxaul, tumbleweed, the alien fan and lichen: 8; 4 made (`twiggy`) |
 | **Leafy heap** (`things.ts` `leafy`) | Bush | The trees' leaf cards in place of balls with points; stems under them | Bush, gorse, big-flowered bush |
 | **Dome** (new, small) | — | — | Heather, lavender, cushion, pale puffs |
 | **Tuft** (`things.ts`) | Tuft | Sizes to 2 m, an arch, a skirt, heads | Tussock (five kinds), cotton grass, feather grass |
@@ -104,18 +104,28 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `fanPalm` | 5.0, 300 | 13.0, 460 | 19.8, 480 |
 | `treeFern` | 1.4, 350 | 4.0, 610 | 6.8, 660 |
 | `bamboo` | 6.0, 2,000 | 11.8, 4,800 | 15.4, 6,400 |
+| `thornBush` | 0.9, 2,400 | 2.5, 3,700 | 4.1, 4,600 |
+| `greyShrub` | 0.6, 1,300 | 1.3, 1,600 | 2.3, 2,300 |
+| `wandShrub` | 1.6, 600 | 3.8, 2,600 | 4.6, 3,800 |
+| `saxaul` | 1.9, 700 | 4.4, 1,000 | 5.7, 1,200 |
+| `columnCactus` | 2.1, 500 | 8.2, 2,300 | 13.2, 4,600 |
+| `barrelCactus` | 0.4, 500 | 1.1, 740 | 1.7, 880 |
+| `padCactus` | 0.6, 100 | 1.2, 540 | 2.0, 1,100 |
+| `spikyRosette` | 0.5, 220 | 1.2, 260 | 5.7, 430 |
+| `tussock` | 0.3, 80 | 0.6, 250 | 0.8, 350 |
+| `savannaGrass`, a patch | 0.3, 1,600 | 0.7, 3,100 | 0.9, 4,000 |
+| `termiteMound` | 1.1, 310 | 2.7, 610 | 4.6, 920 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
-fall, oaks and beeches keeping a few dead ones; bare twigs show through in winter; the blossoming tree flowers in spring and bears red berries in
-autumn. The savanna's go by the rains: the umbrella thorn flowers with the first rain and is nearly bare at the end of the dry season, the baobab
-bare some eight months, the bush tree's new leaves red before the rain; the jungle's evergreen, the canopy tree's new leaves red, the giant bare a few
-weeks in flower, bamboo yellowing in the long dry. Seen near and far: in full, at the middle level, and as impostors baked
-for each season.
+fall, oaks and beeches keeping a few dead ones; bare twigs in winter; the blossoming tree flowers in spring, red berries in autumn. The savanna's
+go by the rains: the umbrella thorn flowers with the first rain, nearly bare at the end of the dry, the baobab bare some eight months, the bush
+tree's new leaves red; the jungle's evergreen, the giant bare a few weeks in flower, bamboo yellowing in the long dry; the deserts' flowers and
+fruit on buds of their own (a cactus's, an agave's mast, grass heads), grass gold then straw, its dead blades the same all year. Seen near and
+far: in full, at the middle level, and as impostors baked for each season.
 
 **Nine leaves a card** (the owner, 2026-12-13: one big leaf a card looked too big beside a man; leaves of their real size then too small, the crown
-too thin, and dear to draw): a broadleaf's card is a twig with four pairs of leaves and one at its end, each a third of the card long (an oak's some
-25 cm on a grown tree), the card as full as one big leaf was; a pixel tests the five leaves near it, whatever the card. The larch's tufts are ten
-to a twig, the pine's needles three brushes; the spruce keeps Play in 3D's frond.
+too thin, and dear): a broadleaf's card is a twig with four pairs of leaves and one at its end, each a third of the card long (an oak's ~25 cm),
+as full as one big leaf was; a pixel tests five leaves. The larch's tufts are ten to a twig, the pine's needles three brushes.
 
 - **Raising today's four is not scaling them**: twice as high, they keep the crowns they have, 8 to 13 m wide, and gain trunk. Tried, with their
   numbers: [06](06-woods-the-trees.md).
