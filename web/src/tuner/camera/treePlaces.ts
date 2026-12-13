@@ -15,7 +15,10 @@ import { VARIANTS } from '../trees/make.ts';
 import type { KindName } from '../trees/kinds.ts';
 import { facePoint, faceWay, wayFace, type V3 } from './globeMap.ts';
 import { FIRS, THIN, type Cover } from './cover.ts';
-import { ALL_FORMS, has } from './forms.ts';
+import { ALL_FORMS, has, type FORM_BITS } from './forms.ts';
+import { BIOME_ROWS } from './biomeKit.ts';
+/** The covers' order (cover.ts COVERS: read here from the table, as cover.ts is too late for this module's own constants). */
+const COVERS_ORDER: readonly string[] = BIOME_ROWS.map((r) => r.name);
 import { worldForms } from './worldBlock.ts';
 export { TAIGA_FIRS } from './cover.ts';
 import { bigSlope, clearOfGate, heightAt, limits, points, climates, TREE, woodedAt, woodIn } from './land.ts';
@@ -53,6 +56,20 @@ export const OWN_TINT: readonly ForestKind[] = [...CONIFERS, 'acacia', 'bushTree
 export const POOL: readonly { name: ForestKind; variant: number }[] = FOREST_KINDS.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
 /** Which tree of the pool a number is. */
 export const nameOf = (tree: number): ForestKind => POOL[tree]!.name;
+/**
+ * The covers each kind stands in (kindOf), and the form a world must have for it (forms.ts): a world grows a kind, and paints its pictures, only where it has
+ * one of its covers (the biomes plan's B12: a world's pool only its own trees; 39 trees' pictures were some 245 MB).
+ */
+export const KIND_COVERS: Record<ForestKind, readonly Cover[]> = {
+  spruce: ['woods', 'taiga'], oak: ['woods', 'jungle'], beech: ['woods', 'jungle'], birch: ['woods', 'taiga', 'jungle'], larch: ['woods', 'taiga'],
+  pine: ['woods', 'taiga'], dwarfPine: ['woods', 'taiga'], snag: ['woods', 'taiga'], blossom: ['woods', 'jungle'],
+  acacia: ['savanna'], bushTree: ['savanna'], baobab: ['savanna'], columnCactus: ['desert'],
+};
+const FORM_OF: Partial<Record<ForestKind, keyof typeof FORM_BITS>> = { beech: 'beech', larch: 'larch', pine: 'pine', blossom: 'blossom', baobab: 'baobab', columnCactus: 'cactus' };
+/** Whether each of the pool's trees can stand on a world of these covers' shares (COVERS' order; none: any) and these forms. */
+export function poolOn(shares: ArrayLike<number> | null, forms: number): boolean[] {
+  return POOL.map(({ name }) => (FORM_OF[name] === undefined || has(forms, FORM_OF[name]!)) && (!shares || KIND_COVERS[name].some((c) => shares[COVERS_ORDER.indexOf(c)]! > 0)));
+}
 /** How far each tree's crown reaches round its trunk, m (times its size), as they stand apart: 0.78 to 0.96 of the flora's grown age's (trees/kinds.ts;
  * test/forest.test.ts), their crowns interlocking a little as a wood's do. */
 export const CROWN: Record<ForestKind, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8, larch: 4.4, pine: 4.6, dwarfPine: 2.2, snag: 3.2, blossom: 2.7, acacia: 6.5, bushTree: 3.2, baobab: 6.4, columnCactus: 0.9 };

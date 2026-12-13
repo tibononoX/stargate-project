@@ -71,12 +71,15 @@ export const CROWNS_FIRST: Crowns = {
  * `px` pixels, four bytes each, as glTrees.ts bakeImpostor leaves them: times their cover), and the height of the eye each picture is seen from (frameAt's
  * way's y).
  */
-export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number): Crowns {
+export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number, layerOf: ArrayLike<number> = POOL.map((_, i) => i)): Crowns {
   const sums = Array.from({ length: 2 * CROWN_VIEWS }, () => new Float64Array(8));
   // (The firs' crowns the spruce's, the broadleaves' by their shares; the other conifers, where they stand, as the spruce is seen.)
   const shares: Partial<Record<string, number>> = { spruce: 1, oak: KINDS_BY.oaks, beech: KINDS_BY.beeches - KINDS_BY.oaks, birch: 1 - KINDS_BY.beeches };
   const often = FOREST_KINDS.map((n) => shares[n] ?? 0);
-  POOL.forEach(({ name }, layer) => {
+  // (Each of the pool's trees its world grows, its pictures at its layer: forest.ts.)
+  POOL.forEach(({ name }, tree) => {
+    const layer = layerOf[tree]!;
+    if (layer < 0) return;
     const kind = FOREST_KINDS.indexOf(name);
     const group = CONIFERS.includes(name) ? 0 : CROWN_VIEWS;
     for (let j = 0; j < frames; j++)
@@ -84,7 +87,7 @@ export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint
         // (Between the two heights round its own.)
         const at = Math.min(1, Math.max(0, highOf(i, j))) * (CROWN_VIEWS - 1);
         const low = Math.min(CROWN_VIEWS - 2, Math.floor(at));
-        const big = (often[kind]! * radii[layer]! ** 2) / (px * px);
+        const big = (often[kind]! * radii[tree]! ** 2) / (px * px);
         for (let y = j * px; y < (j + 1) * px; y++)
           for (let x = i * px; x < (i + 1) * px; x++) {
             const k = (y * frames * px + x) * 4;

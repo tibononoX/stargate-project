@@ -15,7 +15,9 @@ import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
 import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
-import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
+import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
+import { planetMade } from './globe.ts';
+import { coverShares } from './coverMap.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -159,6 +161,8 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 4) in uvec3 a_tree;
 // Each tree's sphere in its own frame: its middle, its radius, m.
 uniform vec4 u_spheres[${POOL.length}];
+// Each of the pool's trees' layer of the pictures (-1: its world grows none).
+uniform int u_layerOf[${POOL.length}];
 // Each tree's look now, its north's and its south's (treeYear.ts impostorLooks): its tint against its woods', how many of its leaves are on it.
 uniform vec4 u_looks[${2 * POOL.length}];
 flat out vec4 v_look;
@@ -176,6 +180,8 @@ flat out vec4 v_own;
 ${SPIN}
 void main() {
   int kind = treeKind(a_tree);
+  int layer_ = u_layerOf[kind];
+  if (layer_ < 0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec4 sphere = u_spheres[kind];
   vec3 own = treeTurn(a_tree);
   float size = treeSize(a_tree);
@@ -194,7 +200,7 @@ void main() {
   if (u_toSun > 0.5) { k = 1.0; gone = 0.0; }
   v_gone = gone;
   if (k <= gone) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  v_how = vec4(own.x, own.y, float(kind), k);
+  v_how = vec4(own.x, own.y, float(layer_), k);
   v_look = u_looks[kind * 2 + int(a_tree.y >> 31)];
   v_p = (right * a_corner.x + up * a_corner.y) * r;
   v_centre = centre;
@@ -250,6 +256,8 @@ vec3 from30(uint v) { vec3 k = vec3(uvec3(v, v >> 10, v >> 20) & 1023u) / 1023.0
 const dotVs = `${HEAD}
 layout(location = 4) in uvec3 a_tree;
 uniform vec4 u_spheres[${POOL.length}];
+// Each of the pool's trees' layer of the pictures (-1: its world grows none).
+uniform int u_layerOf[${POOL.length}];
 // Each tree's look now (treeYear.ts impostorLooks): how many of its leaves are on it, its tint against its woods'.
 uniform vec4 u_looks[${2 * POOL.length}];
 uniform vec3 u_eyeAt;
@@ -277,6 +285,8 @@ void main() {
   v_its = uvec4(0u);
   v_light = uvec4(0u);
   int kind = treeKind(a_tree);
+  int layer_ = u_layerOf[kind];
+  if (layer_ < 0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec4 sphere = u_spheres[kind];
   vec3 own = treeTurn(a_tree);
   float size = treeSize(a_tree);
@@ -310,7 +320,7 @@ void main() {
   vec3 sun = spin(u_sunTo, -own.x);
   sun = vec3(dot(sun, right), dot(sun, up), dot(sun, d));
   vec3 leaf = treeLeaves(a_tree);
-  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(kind) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 14) | (uint(min(from, to) * 255.0 + 0.5) << 21) | (sun.z < 0.0 ? 1u << 29 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
+  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 14) | (uint(min(from, to) * 255.0 + 0.5) << 21) | (sun.z < 0.0 ? 1u << 29 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
   round_(centre);
   float behind = max(-dot(toward, u_sunTo), 0.0);
@@ -406,6 +416,10 @@ export class Forest {
   private readonly baker: Made;
   private trees: (Tree | undefined)[] = [];
   private parts: (Levels | undefined)[] = [];
+  /** Which of the pool's trees its world can grow (treePlaces.ts poolOn); each one's layer of the pictures (-1: none); how many layers. */
+  private readonly present: boolean[];
+  private readonly layerOf: Int32Array;
+  private readonly layers: number;
   private atlas: { colours: WebGLTexture; surfaces: WebGLTexture } | null = null;
   private square: Part;
   private readonly points: WebGLVertexArrayObject;
@@ -432,8 +446,14 @@ export class Forest {
     gl.enableVertexAttribArray(4);
     gl.bindVertexArray(null);
     this.cut = (gl.getParameter(gl.SAMPLES) as number) > 0 ? 0.12 : 0.4;
-    // (The flora's trees, each kind in its three ages at its real height: trees/kinds.ts, the biomes plan's phase 2.)
-    POOL.forEach(({ name, variant }, i) => void growKind(name, variant).then((t) => (this.trees[i] = t)));
+    // (The flora's trees, each kind in its three ages at its real height: trees/kinds.ts, the biomes plan's phase 2; those of its own world alone, their
+    // pictures each a layer: treePlaces.ts poolOn.)
+    const made = planetMade();
+    this.present = poolOn(made ? coverShares(made.map) : null, worldForms().bits);
+    let n = 0;
+    this.layerOf = Int32Array.from(this.present, (p) => (p ? n++ : -1));
+    this.layers = Math.max(1, n);
+    POOL.forEach(({ name, variant }, i) => this.present[i] && void growKind(name, variant).then((t) => (this.trees[i] = t)));
   }
 
   /** The programs whose uniforms the trial sets with its own. */
@@ -447,7 +467,7 @@ export class Forest {
   }
   /** All its trees grown: all it needs but the pictures of their impostors, baked the next beat. */
   get grown(): boolean {
-    return POOL.every((_, i) => this.trees[i]);
+    return POOL.every((_, i) => !this.present[i] || this.trees[i]);
   }
   /** Bakes the impostors once the trees are grown (at the start of a beat: it takes the card's target for a moment). */
   prepare() {
@@ -505,7 +525,7 @@ export class Forest {
     const array = () => {
       const t = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, MIPS, gl.RGBA8, side, side, POOL.length);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, MIPS, gl.RGBA8, side, side, this.layers);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -515,11 +535,13 @@ export class Forest {
     const atlas = { colours: array(), surfaces: array() };
     const baker = this.baker;
     const read = gl.createFramebuffer()!;
-    POOL.forEach((_, layer) => {
-      const tree = this.trees[layer]!;
+    POOL.forEach((_, i) => {
+      const layer = this.layerOf[i]!;
+      if (layer < 0) return;
+      const tree = this.trees[i]!;
       const full = this.meshOf(tree.full);
       const mid = this.meshOf(tree.mid);
-      this.parts[layer] = { full, mid };
+      this.parts[i] = { full, mid };
       // (In its world's own bark: forms.ts.)
       const bark = worldForms().bark;
       const baked = bakeImpostor(gl, baker.p, baker.u, { ...tree, bark: [0, 1, 2].map((c) => tree.bark[c]! * bark[c]!) as typeof tree.bark }, full, FRAME_PX);
@@ -537,7 +559,7 @@ export class Forest {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
       gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
       gl.bindFramebuffer(gl.FRAMEBUFFER, read);
-      return POOL.map((_, layer) => {
+      return Array.from({ length: this.layers }, (_, layer) => {
         const out = new Uint8Array((side >> SMALL) ** 2 * 4);
         gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, SMALL, layer);
         gl.readPixels(0, 0, side >> SMALL, side >> SMALL, gl.RGBA, gl.UNSIGNED_BYTE, out);
@@ -547,7 +569,7 @@ export class Forest {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(read);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
-    this.crowns = crownsOf(small[0]!, small[1]!, this.trees.map((t) => t!.radius), FRAMES, FRAME_PX >> SMALL, (i, j) => frameAt(i, j).way[1]);
+    this.crowns = crownsOf(small[0]!, small[1]!, POOL.map((_, i) => this.trees[i]?.radius ?? 0), FRAMES, FRAME_PX >> SMALL, (i, j) => frameAt(i, j).way[1], this.layerOf);
     this.atlas = atlas;
   }
 
@@ -572,6 +594,8 @@ export class Forest {
       const [turn, light] = turnOf(place);
       if (only) return void (lists[`${tree} mid`] ??= []).push(x, y, z, size, turn, light, 0, 1, 0, 0, 0, 0);
       // (From its middle, as its impostor has it.)
+      // (A tree its world cannot grow: none drawn, treePlaces.ts poolOn.)
+      if (!this.trees[tree]) return;
       const { centre, radius } = this.trees[tree]!;
       const [c, s] = [Math.cos(turn), Math.sin(turn)];
       const off = Math.hypot(x + (centre[0] * c - centre[2] * s) * size - eye[0], y + centre[1] * size - eye[1], z + (centre[0] * s + centre[2] * c) * size - eye[2]);
@@ -588,8 +612,10 @@ export class Forest {
     const gl = this.gl;
     for (const [key, list] of Object.entries(lists)) {
       const [which, level] = key.split(' ') as [string, 'full' | 'mid'];
-      const tree = this.trees[Number(which)]!;
-      const part = this.parts[Number(which)]![level];
+      const tree = this.trees[Number(which)];
+      const parts = this.parts[Number(which)];
+      if (!tree || !parts) continue;
+      const part = parts[level];
       const buffer = (this.lists[`${tag} ${key}`] ??= gl.createBuffer()!);
       const data = new Float32Array(list);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -629,9 +655,10 @@ export class Forest {
     gl.uniform1fv(made.u.u_budsOf!, [n.buds, s.buds]);
   }
   private spheres(made: Made) {
-    this.gl.uniform4fv(made.u.u_spheres!, this.trees.flatMap((t) => [...t!.centre, t!.radius]));
+    this.gl.uniform4fv(made.u.u_spheres!, POOL.flatMap((_, i) => (this.trees[i] ? [...this.trees[i]!.centre, this.trees[i]!.radius] : [0, 0, 0, 0])));
+    if (made.u.u_layerOf) this.gl.uniform1iv(made.u.u_layerOf, this.layerOf);
     if (made.u.u_looks) this.gl.uniform4fv(made.u.u_looks, this.yearNow().impostors);
-    if (made.u.u_tops) this.gl.uniform1fv(made.u.u_tops, (this.tops ??= this.trees.map((t) => highest(t!.mid))));
+    if (made.u.u_tops) this.gl.uniform1fv(made.u.u_tops, (this.tops ??= POOL.map((_, i) => (this.trees[i] ? highest(this.trees[i]!.mid) : 0))));
   }
   private bindAtlas(made: Made) {
     const gl = this.gl;
