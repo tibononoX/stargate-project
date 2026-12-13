@@ -41,7 +41,8 @@ Some 4 by 12 more pieces near the eye, 2,000 triangles each (about 100,000 more 
 
 ## Phases
 
-1. The finer depths and the gate's and the DHD's bulges.
+1. The finer depths and the gate's and the DHD's bulges. **Done** 2026-12-13 (1df633e): five depths, only round the bulges; the walked ground, the
+   grass and the gate's dirt line follow them; tested (bulges.test.ts, terrainGround.test.ts). Not yet timed on the owner's card, nor seen up close in a picture.
 2. The ground's own relief by its material.
 3. The rocks' mounds.
 4. Parallax in the ground's textures.
