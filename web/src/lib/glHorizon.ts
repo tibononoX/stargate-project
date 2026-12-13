@@ -8,7 +8,7 @@ import { MAX_WAVES, WAVE_SECONDS, FOAM_SHADER, FOAM_VERTEX, FRAGMENT_SHADER, HOR
 import { requestProgram, resolveAll, type Program, type Sources } from './glProgram.ts';
 import { Blur } from './glBlur.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from './glSurface.ts';
-import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishClock, publishGlow } from './horizonGlow.ts';
+import { DEFAULT_GLOW_COLOR, GlowMeter, currentFlash, discAverage, publishClock, publishGlow, type HorizonGlow } from './horizonGlow.ts';
 import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, discAt, discSmear, flecksAt, glowOf, hazeAt, ownOf, pulledAt, sided, stirAt, swellAt, whitenAt, type DiscLook, type Own, type Passage, type VortexParams } from './vortex.ts';
 
 /** The waves the vortex makes as it sinks back into the surface's middle: from when (ms from when it is back in), how strong. */
@@ -157,20 +157,28 @@ export class HorizonRenderer {
   private shown: { at: number; open: boolean } | null = null;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private done = false;
+  /** Says nothing of its light where the land listens (horizonGlow.ts): one drawn only to have its programs ready, the gate's light left to the real one. */
+  private readonly quiet: boolean;
 
-  /** A renderer on `target` (`measure`: its light measured for the ground), or null without WebGL2. */
-  static create(target: HTMLCanvasElement | Surface, measure = true, power?: WebGLPowerPreference): HorizonRenderer | null {
+  /** A renderer on `target` (`measure`: its light measured for the ground; `quiet`: its light never published), or null without WebGL2. */
+  static create(target: HTMLCanvasElement | Surface, measure = true, power?: WebGLPowerPreference, quiet = false): HorizonRenderer | null {
     const surface = surfaceFor(target, power ? { ...GL_ATTRIBUTES, powerPreference: power } : GL_ATTRIBUTES);
     if (!surface) return null;
     try {
-      return new HorizonRenderer(surface, measure);
+      return new HorizonRenderer(surface, measure, quiet);
     } catch (e) {
       console.warn(e);
       return null;
     }
   }
 
-  private constructor(surface: Surface, measure: boolean) {
+  /** Its light told to the land, unless it is a quiet one. */
+  private say(glow: HorizonGlow | null) {
+    if (!this.quiet) publishGlow(glow);
+  }
+
+  private constructor(surface: Surface, measure: boolean, quiet: boolean) {
+    this.quiet = quiet;
     this.surface = surface;
     const gl = (this.gl = surface.gl);
     this.refs = horizonPrograms(gl);
@@ -184,7 +192,7 @@ export class HorizonRenderer {
     gl.bindVertexArray(null);
     this.meter = measure ? lightMeter(gl) : null;
     // (No light on the land until it shines.)
-    publishGlow({ color: DEFAULT_GLOW_COLOR, level: 0 });
+    this.say({ color: DEFAULT_GLOW_COLOR, level: 0 });
   }
 
   /** Its clock as last drawn, the time its calm water was drawn at (CALM_WATER's t). */
@@ -241,7 +249,7 @@ export class HorizonRenderer {
     this.meter?.collect((at, avg) => {
       const g = this.glow.add(avg, this.measuredAt > -Infinity ? (at - this.measuredAt) / 1000 : 0);
       this.measuredAt = at;
-      if (settled && !this.still) publishGlow({ color: g.color, level: g.level * this.alpha });
+      if (settled && !this.still) this.say({ color: g.color, level: g.level * this.alpha });
     });
     // With reduced motion, still once it has faded in (and the fade out while closing).
     if (this.done && settled) return;
@@ -276,10 +284,10 @@ export class HorizonRenderer {
     gl.bindVertexArray(null);
     if (blurred) this.blur.lay(this.surface, smear!);
     // Nothing measured (reduced motion): the default light, steady, faded with the surface.
-    if (this.still || (settled && !this.meter)) publishGlow({ ...calm, level: this.alpha });
+    if (this.still || (settled && !this.meter)) this.say({ ...calm, level: this.alpha });
     else if (look && !settled) {
       const g = glowOf(look, calm.color);
-      publishGlow({ color: g.color, level: g.level * this.alpha });
+      this.say({ color: g.color, level: g.level * this.alpha });
     }
     if (this.still && this.alpha >= 1 && settled) this.done = true;
   }
@@ -369,7 +377,7 @@ export class HorizonRenderer {
   }
 
   dispose() {
-    publishGlow(null);
+    this.say(null);
     const gl = this.gl;
     if (!gl.isContextLost()) {
       this.meter?.release();

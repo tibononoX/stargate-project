@@ -371,7 +371,8 @@ export class GateWorld {
     this.dhd = uploadDhd(gl, KEYS);
     void dhdSymbols(gl, KEYS, () => !this.gone).then((s) => (this.symbols = s));
     this.picture = new DiscPicture(gl);
-    this.warm = HorizonRenderer.create(new DiscPicture(gl), false);
+    // (Quiet: it would tell the land of a gate that is not there, or speak over the real one, found open at the end of a trip.)
+    this.warm = HorizonRenderer.create(new DiscPicture(gl), false, undefined, true);
     this.waves = new Waves(gl);
     this.body = new VortexBody(gl, true);
     this.samples = new Samples(gl, true);
@@ -450,7 +451,6 @@ export class GateWorld {
   private warmUp(beat: number) {
     const state = { params: HORIZON_DEFAULTS, vortex: VORTEX_DEFAULTS, waves: [], passage: { kind: 'opening' as const, at: 1 }, ms: WHEN.full, veil: null, px: 32, size: 16 };
     this.warm!.draw(beat, state);
-    publishGlow(null);
     if (++this.warmed < 240) return;
     this.warm!.dispose();
     this.warm = null;
