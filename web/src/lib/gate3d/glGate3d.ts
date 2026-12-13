@@ -29,9 +29,10 @@ const f = (v: number, d = 5) => v.toFixed(d);
 /**
  * Its sources seen and lit another way: in a world walked all round (src/tuner/camera/gateWorld.ts). `eye`: GLSL that has `seen(vec3)` in place of the
  * game's eye; what the corners (`vs`, `round`: run once `v_out` is known, `world` its place, m) and the pixels have more; `light`: GLSL that gives `o` from its own colour `c`,
- * the way `n` it faces in the world, what it gives off (`glow`) and how much of the open sky it has (`sky`).
+ * the way `n` it faces in the world, what it gives off (`glow`) and how much of the open sky it has (`sky`); its lines': `lineVs`, GLSL that has `lined(vec3)`, run
+ * with each end's place in the world, m; `lineFs`, what their pixels have more; `line`, run once `o` is known.
  */
-export type Elsewhere = { eye: string; vs: string; round: string; fs: string; light: string; line: string };
+export type Elsewhere = { eye: string; vs: string; round: string; fs: string; light: string; line: string; lineVs?: string; lineFs?: string };
 const placeGlsl = (w?: Elsewhere) => `
 ${w?.eye ?? EYE_GLSL}
 // Where it is put (m: its middle's height; the model viewer's: turned before the eye); how far this part is turned, clockwise.
@@ -263,6 +264,7 @@ layout(location = 0) in vec4 a_ends;
 layout(location = 1) in vec4 a_how;
 layout(location = 2) in float a_far;
 ${placeGlsl(w)}
+${w?.lineVs ?? ''}
 uniform vec2 u_size;
 // Device px a radius, a metre off.
 uniform float u_px;
@@ -289,7 +291,7 @@ void main() {
   } else light = 1.0 + (light - 1.0) * (light > 1.0 ? u_cut.w : u_cut.x);
   vec4 a = placed(vec3(from, a_how.x + 0.0005));
   vec4 b = placed(vec3(to, a_far + 0.0005));
-${w ? '  if (min(a.w, b.w) < 0.05) {\n    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n    return;\n  }' : ''}
+${w?.lineVs ? `  lined(u_place * vec4((gl_VertexID > 1 ? vec3(to, a_far) : vec3(from, a_how.x)) * ${f(RADIUS, 3)}, 1.0));\n` : ''}${w ? '  if (min(a.w, b.w) < 0.05) {\n    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n    return;\n  }' : ''}
   vec2 pa = a.xy / a.w * u_size * 0.5;
   vec2 pb = b.xy / b.w * u_size * 0.5;
   vec2 along = normalize(pb - pa + vec2(1e-5, 0.0));
@@ -317,6 +319,7 @@ in float v_half;
 uniform vec3 u_light;
 uniform vec4 u_veil;
 uniform vec3 u_worn;
+${w?.lineFs ?? ''}
 out vec4 o;
 void main() {
   // Engraved: the stone under it darker; a worn edge: paler.
