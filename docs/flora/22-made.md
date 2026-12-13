@@ -87,6 +87,18 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `iris` | 0.51, 60 | 1.0, 250 | 1.4, 520 |
 | `pencilRoots`, a ring | 0.12, 180 | 0.18, 900 | 0.23, 2,100 |
 | `matStone`, a group | 0.24, 480 | 0.48, 670 | 1.1, 1,100 |
+| `meadowGrass`, a patch 3 m across | 0.17, 1,100 | 0.47, 4,100 | 0.69, 4,600 |
+| `woodGrass`, a patch | 0.12, 180 | 0.21, 420 | 0.26, 540 |
+| `woodlandGrass`, a patch | 0.35, 1,200 | 0.65, 4,000 | 1.0, 4,500 |
+| `alpineTurf`, a patch 1.5 m across | 0.06, 2,300 | 0.12, 7,800 | 0.18, 8,600 |
+| `steppeGrass`, a patch | 0.25, 760 | 0.55, 1,900 | 0.8, 2,200 |
+| `coldSteppeGrass`, a patch | 0.06, 420 | 0.1, 900 | 0.14, 1,000 |
+| `gladeGrass`, a patch | 0.45, 1,400 | 0.75, 3,200 | 1.0, 3,600 |
+| `dryGrass`, a patch | 0.12, 610 | 0.22, 2,100 | 0.32, 2,400 |
+| `heathGrass`, a patch | 0.16, 420 | 0.25, 900 | 0.34, 1,000 |
+| `cliffTurf`, a patch 1.5 m across | 0.04, 2,500 | 0.06, 6,600 | 0.08, 7,200 |
+| `wetGrass`, a patch | 0.4, 1,900 | 0.7, 6,000 | 0.92, 6,700 |
+| `saltGrass`, a patch | 0.3, 1,800 | 0.55, 4,100 | 0.8, 4,400 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs in winter; the blossoming tree flowers in spring, red berries in autumn. The savanna's
