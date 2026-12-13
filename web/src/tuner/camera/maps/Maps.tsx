@@ -46,7 +46,7 @@ export function Maps({
   /** How the world one is on is drawn, each time it is. */
   onShot?: (shot: PlanetShot) => void;
   /** The moment the 3D world shows (ms, server time: its hour and day, not the game's clock): the maps show it too, its planet lit as the view is. */
-  moment?: number;
+  moment?: number | (() => number);
 }) {
   const planets = useStore((s) => s.planets);
   const bookmarks = useStore((s) => s.bookmarks);

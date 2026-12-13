@@ -95,8 +95,21 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
 }
+/**
+ * How far the moment may go before the light's table is worked out again, ms of its time: it changes only with the weather and the air (the sun's height is
+ * its column), and working it out takes some 4 ms, too much for every beat as Play in 3D's clock runs (dayClock.ts).
+ */
+const DAY_TABLE_EVERY = 30_000;
+let lastDay: { kind: WeatherKind; time: number; placed: number; table: Float32Array } | null = null;
+let placedCount = 0;
 /** The light on level ground by the sun's height (globeGlsl.ts `dayAt`), in two rows: as the 2D scene has it, without its moons; as it is from space, for an eye that isn't used to the dark. */
 function dayTable(kind: WeatherKind, time: number): Float32Array {
+  if (lastDay?.kind === kind && lastDay.placed === placedCount && Math.abs(time - lastDay.time) < DAY_TABLE_EVERY) return lastDay.table;
+  const table = dayTableAt(kind, time);
+  lastDay = { kind, time, placed: placedCount, table };
+  return table;
+}
+function dayTableAt(kind: WeatherKind, time: number): Float32Array {
   const w = weatherAt(ENV, SEED, time, kind);
   const [air, clock] = [weatherAir(ENV, w), { ...clockFrom(time, UP), moons: [] }];
   // (From space its clouds are drawn over it.)
@@ -176,4 +189,5 @@ export const COLORS: Colors = coloursOf();
 onPlaced(() => {
   Object.assign(COLORS, coloursOf());
   lastHeavens = null;
+  placedCount++;
 });

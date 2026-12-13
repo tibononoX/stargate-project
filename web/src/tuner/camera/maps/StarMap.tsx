@@ -85,8 +85,8 @@ export function StarMap({
 }: MapWorld & {
   /** The gate's world's name. */
   name?: string | undefined;
-  /** The moment shown instead of now (server time, ms: the scene viewer's hour picked). */
-  at?: number | undefined;
+  /** The moment shown instead of now (server time, ms: the scene viewer's hour picked), or a clock read as it draws (Play in 3D's, dayClock.ts: its pace 1 follows it). */
+  at?: number | (() => number) | undefined;
   /** In the game's column, its card under it; or over a stage, its card over it. */
   place: 'panel' | 'stage';
   /** Opened over the whole window at once, gone when it is closed. */
@@ -120,7 +120,7 @@ export function StarMap({
   onShot?: (shot: PlanetShot) => void;
 }) {
   const map = useSystemBodies({ env, seed, system: given, giant });
-  const model = useMemo(() => modelOf(map, at ?? serverNow()), [map]);
+  const model = useMemo(() => modelOf(map, (typeof at === 'function' ? at() : at) ?? serverNow()), [map]);
   const { layout } = model;
   const dialog = useRef<HTMLDialogElement>(null);
   const view = useRef<HTMLDivElement>(null);
@@ -188,7 +188,7 @@ export function StarMap({
   live.current.model = model;
 
   /** The map's moment: now (or the one picked), and how far its clock has been run from there. */
-  const moment = () => (now.current.at ?? serverNow()) + live.current.offset;
+  const moment = () => ((a) => (typeof a === 'function' ? a() : a) ?? serverNow())(now.current.at) + live.current.offset;
   const insets = () => {
     const l = live.current;
     return insetsOf(now.current.size, now.current.place, now.current.full, now.current.picked >= 0, l.height > l.width * 1.1);
@@ -362,8 +362,8 @@ export function StarMap({
         return;
       }
       const { at: held, speed: pace } = now.current;
-      // Live, its clock is the server's; else it runs at its own pace (from a moment held: from there).
-      l.offset += held === undefined ? (pace - 1) * dt : pace === 1 ? 0 : pace * dt;
+      // Live, its clock is the server's (or the one it is given, going on); else it runs at its own pace (from a moment held: from there).
+      l.offset += held === undefined || typeof held === 'function' ? (pace - 1) * dt : pace === 1 ? 0 : pace * dt;
       const t = moment();
       let moving = false;
       if (l.flight) {
