@@ -50,7 +50,7 @@ type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
 type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
 /**
  * The jumper flying or on the grass, its cabin's lamps lit, how far down its ramp is to go (0 shut, 1 down), how far out its pods (0 in, 1 out: only flying,
- * as they reach lower than its belly).
+ * as the show opens them).
  */
 type ShipShow = { flying: boolean; power: boolean; ramp: number; pods: number };
 

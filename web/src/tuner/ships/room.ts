@@ -33,9 +33,10 @@ const RECESS = { low: 1.55, high: 1.625, deep: 0.04 };
 export const TRAY = { high: 1.99, half: 0.575, over: GROOVE[GROOVE.length - 1]![1] };
 /**
  * A bay along it: its post's fore face (with a strut, if so, its two steps' feet so high), how far aft of that its shell (and its lamp) goes, how far aft its
- * groove; or, where the window or the bulkhead cuts it short, its groove alone and its wall, that so far fore.
+ * groove; or, where the window or the bulkhead cuts it short, its groove alone and its wall, that so far fore; where its wall is open at its foot, from where to
+ * where along the ship and up to how high in the hull (behind a bench, where a pod's piston goes through: pods.ts `WELL`).
  */
-export type Bay = { post: number; shell: number; to: number; strut?: P2; wall?: number };
+export type Bay = { post: number; shell: number; to: number; strut?: P2; wall?: number; open?: { z: readonly [number, number]; up: number } };
 
 const IN = COLOURS[MAT.cabin]!;
 const STEEL: V3 = [0.36, 0.365, 0.345];
@@ -146,9 +147,9 @@ export const tubesOf = (s: Side, { post, shell, to, wall }: Bay): Tube[] => [
 ];
 
 /** One side of a bay. */
-export function bay(mesh: Mesh, s: Side, { post, shell, to, strut, wall }: Bay) {
+export function bay(mesh: Mesh, s: Side, { post, shell, to, strut, wall, open }: Bay) {
   const aft = post - shell;
-  if (wall === undefined) shellOf(mesh, s, post, shell, strut);
+  if (wall === undefined) shellOf(mesh, s, post, shell, strut, open);
   // Its groove up the vault; the recess under that, black, a ledge at its foot; its wall.
   const foot: P2 = [outAt(GROOVE, RECESS.high), RECESS.high];
   run(mesh, s, [foot, ...GROOVE.filter((p) => p[1] > RECESS.high)], to, aft, mul(IN, 1.02), MAT.cabin, { smooth: true, every: 0.07 });
@@ -158,15 +159,26 @@ export function bay(mesh: Mesh, s: Side, { post, shell, to, strut, wall }: Bay) 
   run(mesh, s, [[back, RECESS.high], foot], to, aft, BLACK, MAT.gap);
   // (Its ends clear of the posts' and the shells' own faces there.)
   for (const [z, way] of [[to + 0.001, 1], [aft - 0.001, -1]] as const) slice(mesh, s, [[foot[0] - 0.004, RECESS.low], [back, RECESS.low], [back, RECESS.high], [foot[0] - 0.004, RECESS.high]], z, way, BLACK, MAT.gap);
-  run(mesh, s, WALL, to, wall ?? post - WIDE, mul(IN, 0.98), MAT.cabin);
+  const end = wall ?? post - WIDE;
+  if (!open || open.z[0] >= end || open.z[1] <= to) run(mesh, s, WALL, to, end, mul(IN, 0.98), MAT.cabin);
+  else {
+    // (Over the opening all along; beside it, down to the floor.)
+    const [foot, head] = [WALL[0]!, WALL[WALL.length - 1]!];
+    const top: P2 = [outAt(WALL, open.up - s.floor), open.up - s.floor];
+    run(mesh, s, [top, head], to, end, mul(IN, 0.98), MAT.cabin);
+    if (open.z[0] > to) run(mesh, s, [foot, top], to, open.z[0], mul(IN, 0.98), MAT.cabin);
+    if (open.z[1] < end) run(mesh, s, [foot, top], open.z[1], end, mul(IN, 0.98), MAT.cabin);
+  }
 }
 /** Its post, the shell of the vault over it, its lamp under that. */
-function shellOf(mesh: Mesh, s: Side, post: number, shell: number, strut?: P2) {
+function shellOf(mesh: Mesh, s: Side, post: number, shell: number, strut?: P2, open?: Bay['open']) {
   const aft = post - shell;
-  // Their faces fore and aft, their inner sides; a strut's back, the post behind it.
-  const { inner, gap } = strut ? strutOf(strut) : { inner: POST, gap: undefined };
+  // Their faces fore and aft, their inner sides; a strut's back, the post behind it. (Their feet cut off where the wall is open behind the bench.)
+  const foot = open && open.z[0] < post && open.z[1] > post - WIDE ? open.up - s.floor : 0;
+  const raise = (line: Line): Line => line.map(([x, h]): P2 => [x, Math.max(h, foot)]);
+  const { inner, gap } = strut ? (({ inner, gap }) => ({ inner: raise(inner), gap: raise(gap) }))(strutOf(strut)) : { inner: raise(POST), gap: undefined };
   const deep = WALL[0]![0] + 0.015;
-  for (const [z, way] of [[post, 1], [post - WIDE, -1]] as const) slice(mesh, s, [...inner, [deep, 1.566], [deep, 0], ...(gap ? [...gap].reverse() : [])], z, way, mul(STEEL, way > 0 ? 1 : 0.8), MAT.cabin);
+  for (const [z, way] of [[post, 1], [post - WIDE, -1]] as const) slice(mesh, s, [...inner, [deep, 1.566], [deep, foot], ...(gap ? [...gap].reverse() : [])], z, way, mul(STEEL, way > 0 ? 1 : 0.8), MAT.cabin);
   run(mesh, s, inner, post - WIDE, post, mul(STEEL, 1.15), MAT.cabin);
   if (gap) {
     run(mesh, s, gap.slice(0, 5), post - WIDE, post, mul(STEEL, 0.6), MAT.cabin, { back: true });
