@@ -55,8 +55,8 @@ export const LOOKS = {
   ragged2: [3, 52],
   ragged3: [3, 53],
   ragged4: [3, 54],
-  // The patches fire keeps open between a savanna's grass and its trees (salt 2091: docs/biomes-plan/05, phase 3).
-  fire: [700, 2091],
+  // The patches fire keeps open between a savanna's grass and its trees (the plants' patches' salt: docs/biomes-plan/05, phase 3).
+  fire: [700, SALTS.patches],
 } as const;
 export type Look = keyof typeof LOOKS;
 /**

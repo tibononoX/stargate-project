@@ -16,8 +16,11 @@ import { SpatialScene, type Emitter, type Hearing } from './spatial/scene.ts';
 import { AS_AT_HAND, type At } from './spatial/paths.ts';
 import { onCue } from './character/cues.ts';
 import { KEY_SPAN, strokeOf, type KeyStroke } from './keyboard/clicks.ts';
-import { LOOPS } from './sounds.ts';
+import { LOOPS, cueSound } from './sounds.ts';
 import { startsSooner } from './soundDelay.ts';
+import { TunnelSound } from './wormhole/tunnelSound.ts';
+import { WORMHOLE_SOUND } from './wormhole/sound.ts';
+import { seededRandom } from '@stargate/shared/random';
 
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
@@ -226,6 +229,7 @@ export class AudioManager {
     this.setLoops([]);
     this.stopRoll();
     this.stopOnce();
+    this.tunnelSound?.stop();
     this.setAmbience(null);
     if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close();
   }
@@ -405,6 +409,24 @@ export class AudioManager {
       this.master.connect(this.output);
     }
     return this.output;
+  }
+
+  /**
+   * What the wormhole one travels through sounds like from inside (lib/wormhole/tunnelSound.ts): under the master alone, the tunnel being a place of its own, whatever
+   * world one leaves. None while the page has no sound yet.
+   */
+  tunnel(): TunnelSound | null {
+    if (!this.ctx || !this.master) return null;
+    // (Out through the arrival gate at its end, as it flashes white, the gate's own sound as one steps in: one of them for each trip.)
+    const surface = (seed: number) => this.load(cueSound('travelWormhole', undefined, seededRandom(seed, 3)));
+    return (this.tunnelSound ??= new TunnelSound(this.ctx, this.master, this.renderer, WORMHOLE_SOUND, { surface, gateTrim: () => this.gateLevel / GATE_LEVEL }));
+  }
+  private tunnelSound: TunnelSound | null = null;
+
+  /** The audio clock's time for what is drawn at `when` (ms, on the computer's clock: performance.timeOrigin + a beat's), the sound heard with it as it is seen. */
+  clockAt(when: number): number {
+    const { ctx } = this;
+    return ctx ? ctx.currentTime + (when - performance.timeOrigin - performance.now()) / 1000 - startsSooner(ctx) : 0;
   }
 
   setAmbienceMuted(ids: Iterable<string>) {

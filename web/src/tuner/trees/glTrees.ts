@@ -58,7 +58,7 @@ export const FRAME_PX = 128;
 const BAKE_SUN: V3 = [-0.45, 0.72, 0.53];
 
 /** The light, the same for the tree and its impostor: soft and wrapped, warm in the sun, cool and sky-lit in the shade. */
-const PAINT = `
+export const PAINT = `
 vec3 paint(vec3 col, vec3 n, float foliage, float ao) {
   float nl = dot(n, u_sun);
   float d = foliage > 0.5 ? smoothstep(-0.25, 0.75, nl) : smoothstep(-0.05, 0.6, nl);
@@ -231,7 +231,7 @@ uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4
 bool head(int m);
 bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}
   || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand} || m == ${MAT.bud} || m == ${MAT.strap} || m == ${MAT.blade}
-  || head(m) || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.paddle} || m == ${MAT.heart} || m == ${MAT.beard}; }
+  || head(m) || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.paddle} || m == ${MAT.heart} || m == ${MAT.beard} || m == ${MAT.lily}; }
 // A flower's head: a cup, a spike, an umbel, a globe (make.ts, flower), a bud of its form.
 bool head(int m) { return m == ${MAT.cup} || m == ${MAT.spike} || m == ${MAT.umbel} || m == ${MAT.globe}; }
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -240,6 +240,8 @@ int yearOf(int m, float k) {
   // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
   // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
   bool bud = m == ${MAT.bud} || head(m);
+  // (Beards of moss stay all year, on a bare tree too.)
+  if (m == ${MAT.beard}) return 0;
   if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.beard} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
   if (k < u_fruit.a) return 2;
   if (k < u_fruit.a + u_bloom.a) return 1;
@@ -357,6 +359,8 @@ bool cutFlora(int m, vec2 uv, int is) {
   if (is == 2) return uv.x < 0.12 || heads(uv, vec2(7.0, 2.5), 0.22);
   if (smallLeaves(m)) return leafOf(m, uv) < 0;
   if (m == ${MAT.beard} || m == ${MAT.wrack}) return offStrips(m, uv);
+  // (A lily's pad: round, a notch cut into it from its edge to its middle.)
+  if (m == ${MAT.lily}) { vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y); return length(p) > 0.96 || (p.x > 0.0 && abs(p.y) < 0.12 * p.x + 0.01); }
   if (bigLeaf(m)) return offBigLeaf(m, uv);
   if (m == ${MAT.strap} || m == ${MAT.blade}) return offBlade(m, uv);
   float u = uv.x, v = abs(uv.y);
@@ -460,6 +464,17 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
   if (mat == ${MAT.blade}) { foliage = 1.0; vec3 c = mix(colour, colour * vec3(1.35, 1.25, 0.75), 0.6 * uv.x * uv.x); return colour.r > colour.g ? c : year(c, uv, k, is); }
   // Beards of moss grey-green, paler at their ends; cast-up weed dark and wet-shining, its card's own colour.
   if (mat == ${MAT.beard}) { foliage = 1.0; return year(colour * (0.85 + 0.3 * uv.x), uv, k, is); }
+  // The mats' own stone, banded like an onion (its bands straight and faint, uneven: never a marbled swirl, the owner's rule); the living mat on
+  // what faces the sky, its share the season's (u_leaves): thick and bright in the warm season, grey and cracked in the dry; its colour the
+  // corner's times the season's tone.
+  if (mat == ${MAT.matStone}) {
+    float band = 0.5 + 0.3 * sin(at.y * 170.0) + 0.2 * sin(at.y * 61.0 + 1.3);
+    vec3 stone = u_bark * (0.9 + 0.1 * band) * (0.9 + 0.12 * fbm3(at * 4.0));
+    float top = smoothstep(0.25, 0.75, n.y) * smoothstep(1.0 - u_leaves, 1.25 - u_leaves, 0.55 + 0.45 * fbm3(at * 5.0));
+    float crack = u_leaves < 0.6 ? smoothstep(0.05, 0.0, abs(fract(fbm3(at * 9.0) * 4.0) - 0.5)) : 0.0;
+    return mix(stone, colour * mix(u_toneA, u_toneB, 0.5) * (0.8 + 0.3 * vn3(at * 30.0)), top * (1.0 - 0.7 * crack));
+  }
+  if (mat == ${MAT.lily}) { foliage = 1.0; vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y); return year(colour * (0.85 + 0.15 * length(p) + 0.08 * sin(atan(p.y, p.x) * 14.0)), uv, k, is); }
   if (mat == ${MAT.wrack}) return colour * (0.8 + 0.3 * vn3(at * 20.0));
   // A banana's midrib pale; an elephant ear's veins.
   if (mat == ${MAT.paddle} || mat == ${MAT.heart}) {

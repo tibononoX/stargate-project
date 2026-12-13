@@ -25,12 +25,19 @@ export type FromVoyage =
   /** It can draw, or never will. */
   | { kind: 'can'; draws: boolean }
   /** All of the view is hidden, by white; the tunnel's end is all white; the world there shows through it, more and more; nothing of it is left. */
-  | { kind: 'hidden' | 'white' | 'out' | 'over'; frames?: number[] };
+  | { kind: 'hidden' | 'white' | 'out' | 'over'; frames?: number[] }
+  /**
+   * For its sound (lib/wormhole/tunnelSound.ts), several times a second: the trip's moment `at`, s, drawn at `when` (ms, on the computer's clock), how far to a side its tunnel goes off,
+   * when all turns white at its end once that is known.
+   */
+  | { kind: 'heard'; at: number; when: number; leans: number; white: number | null; first: number | null; closes: number | null };
 
 /** Never more than that between two steps of the trip, s. */
 const STEP = 1 / 60;
 /** One's last view is waited for, all white, so long at most, ms. */
 const WAITS = 400;
+/** Where it is in the trip is said so often for its sound, ms. */
+const SAYS = 150;
 
 export class VoyageRun {
   private renderer: WormholeRenderer | null = null;
@@ -109,6 +116,8 @@ export class VoyageRun {
     this.stop?.();
     let last = 0;
     let first = 0;
+    let said = -Infinity;
+    let ends = false;
     this.stop = onBeat((now) => {
       const { trip, renderer } = this;
       if (!trip || !renderer) return;
@@ -123,6 +132,11 @@ export class VoyageRun {
       last = now;
       for (let left = dt; left > 1e-6; left -= STEP) trip.step(Math.min(STEP, left));
       renderer.draw(trip.view(Math.min(0.05, dt)), WORMHOLE, this.size.width, this.size.height, this.size.dpr);
+      // (At once as the world is there: its end is to be heard from then on.)
+      if (now - said > SAYS || (!ends && trip.readyAt !== null)) {
+        [said, ends] = [now, trip.readyAt !== null];
+        this.say({ kind: 'heard', at: trip.time, when: performance.timeOrigin + now, leans: trip.leans, white: trip.whiteFrom, ...trip.slitHeard });
+      }
       if (this.told === 'entering') this.tell('hidden');
       else if (this.told === 'hidden' && trip.state !== 'going') this.tell('white');
       else if (this.told === 'white' && trip.state === 'out') this.tell('out');

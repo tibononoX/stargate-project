@@ -7,11 +7,10 @@ A part of [BACKLOG.md](../BACKLOG.md), its index.
 What the 3D game's plans left unfinished, gathered on 2026-12-11. Play in 3D's land, sky, trees and clouds are in the parts before: "The scene"
 (the ground, the terrain plan's phase 9, render tricks) and "The worlds" (the terrain on the card, walking anywhere, the real sky, the land up close).
 
-### Travelling through the wormhole: what is left (docs/WORMHOLE_PLAN.md, section 9)
+### Travelling through the wormhole: what is left (docs/WORMHOLE_PLAN.md, section 10)
 One travels to the canon world dialled since 2026-12-12. Left out of it:
 - **Firefox (Floorp)**: a trip takes over a minute there, each world's page compiling its shader programs again (Firefox keeps none between pages; Edge
   takes 12 s). The programs are the same for every world now, so the next world could be drawn on the same canvas, its programs kept;
-- **a sound of the tunnel's own**: one hears the gate's as one steps in, then nothing till one is out;
 - **players' gates, and travelling together**: the server's gates in place of the page's.
 Waits on: the owner.
 
@@ -75,4 +74,12 @@ Waits on: its turn (the shadow), the owner (the rest).
 Touch controls; bumping into one another; suits for airless worlds and under the sea; bumping into plants and stones (once they are redone,
 docs/GROUND_PLAN.md); climbing the gate itself and its posts. And a DHD on Earth, if the owner wants one (docs/DHD_PLAN.md, "Later"; his hand on its
 keys is in "The game"). Not verified yet: a real controller's presses, a real phone, Firefox's smoothness, many real players on one planet.
+Waits on: the owner.
+
+### Play in 3D's map: the other bodies' own ground (the owner's choice, 2026-12-13)
+The star system map in Play in 3D (web/src/tuner/camera/maps/) shows the gate's world's real ground, baked from its seed as the 3D world makes it
+(maps/ground.ts). The other planets and the moons keep the map's own looks: none of them has a ground of its own yet (gas and ice giants have none at
+all). Giving every rocky planet and moon a real ground means a generator for worlds without a gate, a phase of its own. Also left: the planet level's
+ground is baked from the map's cells alone (some 15 km a texel), not its finer tiles; more places to mark than the gate (`POIS`); a ship to open the
+star system level from (mapLevels.ts `situationOf`, `inShip`).
 Waits on: the owner.

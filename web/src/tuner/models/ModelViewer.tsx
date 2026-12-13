@@ -1,5 +1,5 @@
 // The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
-// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the puddle jumper (ships/; &flying, &unlit, &ramp: its ramp down, &ramp=0.5: half way). One finger or the left
+// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the rocks (rocks/), the puddle jumper (ships/; &flying, &unlit, &ramp: its ramp down, &ramp=0.5: half way; &pods: its drive pods out, the same). One finger or the left
 // button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
 // &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). At /tools/textures (here: ?textures) it opens on the gate's textures
 // (Textures.tsx), the only thing it keeps. A tree: &variant=0 to 2, &drawn=full, mid, impostor, three (side by side) or distance (each level as far as the eye is). The flora's
@@ -38,16 +38,21 @@ import { KindModel, KindPanel, floraAsked, floraView } from '../trees/KindModel.
 import { ShipRenderer } from '../ships/glShip.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
 import { STRIDE as SHIP_STRIDE } from '../ships/mesh.ts';
+import { podsOn } from '../ships/pods.ts';
 import { rampDown, rampOn } from '../ships/ramp.ts';
 import { JUMPER } from '../ships/shape.ts';
+import { rockAsked, RockModel, RockPanel } from '../rocks/RockModel.tsx';
 import './models.css';
 
 type V3 = [number, number, number];
-type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName | 'flora' | 'jumper';
+type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName | 'flora' | 'rocks' | 'jumper';
 type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
 type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
-/** The jumper flying or on the grass, its cabin's lamps lit, how far down its ramp is to go (0 shut, 1 down). */
-type ShipShow = { flying: boolean; power: boolean; ramp: number };
+/**
+ * The jumper flying or on the grass, its cabin's lamps lit, how far down its ramp is to go (0 shut, 1 down), how far out its pods (0 in, 1 out: only flying,
+ * as they reach lower than its belly).
+ */
+type ShipShow = { flying: boolean; power: boolean; ramp: number; pods: number };
 
 const DEG = Math.PI / 180;
 /** `ship`: how the jumper is to be shown, seen from there. */
@@ -90,8 +95,14 @@ const MODELS: Record<ModelName, { label: string; views: readonly ReturnType<type
   },
   oak: { label: 'Tree: the oak', views: treeViews(10.5, 3.4), reach: [0.6, 60], low: -0.9 },
   beech: { label: 'Tree: the beech', views: treeViews(11, 4.4), reach: [0.6, 60], low: -0.9 },
-    birch: { label: 'Tree: the birch', views: treeViews(12, 6.2), reach: [0.6, 60], low: -0.9 },
+  birch: { label: 'Tree: the birch', views: treeViews(12, 6.2), reach: [0.6, 60], low: -0.9 },
   flora: { label: "Trees: the flora's, by age and season", views: [view('Aslant', 32, 6, 42, [0, 10.5, 0]), view('Its foot', 24, 4, 4.5, [0, 1.3, 0]), view('Under its crown', 20, -42, 4, [0, 6, 0]), view('Far off', 32, 3, 160, [0, 10, 0])], reach: [0.6, 400], low: -0.9 },
+  rocks: {
+    label: 'The rocks',
+    views: [view('All of them', 0, 30, 8.8, [0, 0, 0.1]), view('One, aslant', 30, 14, 2.6, [0, 0.3, 0]), view('One, close up', 30, 24, 1.1, [0, 0.4, 0]), view('Standing by it', 20, 30, 4.2, [0, 0.2, 0]), view('From above', 0, 70, 3.6, [0, 0.2, 0])],
+    reach: [0.5, 30],
+    low: 0.02,
+  },
   jumper: {
     label: 'The puddle jumper',
     views: [
@@ -100,15 +111,18 @@ const MODELS: Record<ModelName, { label: string; views: readonly ReturnType<type
       view('Its side', 90, 3, 14, [0, 1.5, 0]),
       view('Behind', 180, 8, 10, [0, 1.5, -2.5]),
       view('Behind, aslant', 148, 14, 14, [0, 1.4, 0]),
-      view('Its ramp', 152, 9, 8, [0, 0.9, -3.6], { flying: false, ramp: 1 }),
-      view('Up its ramp', 180, 2, 4.2, [0, 1.3, -1.8], { flying: false, ramp: 1 }),
+      view('Its ramp', 152, 9, 8, [0, 0.9, -3.6], { flying: false, pods: 0, ramp: 1 }),
+      view('Up its ramp', 180, 2, 4.2, [0, 1.3, -1.8], { flying: false, pods: 0, ramp: 1 }),
       view('Its cockpit', 14, 30, 2.6, [-0.1, 0.85, 1]),
       view('Inside, to its window', 179, -1.5, 3, [0.03, 1.5, 2.85]),
       view('Inside, the wall that leans', -29, 16, 2.5, [0.55, 1, -0.2]),
       view('Inside, its aft cabin', -140, 10, 2.3, [0.75, 0.95, 0]),
       view('From above', 0, 72, 15, [0, 1.5, 0.5]),
       view('The windshield', 20, 38, 5.5, [0, 1.9, 2.6]),
-      view('A pod, in', 100, 6, 7, [1.8, 1.2, -1.5]),
+      view('A pod, in', 100, 6, 7, [1.8, 1.2, -1.5], { pods: 0 }),
+      view('A pod, out', 122, 17, 8.5, [2.1, 0.6, -1.5], { flying: true, pods: 1 }),
+      view('How a pod is held', 58, 38, 6.5, [2.4, 0.4, -1.3], { flying: true, pods: 1 }),
+      view('Its engines, from behind', 168, 7, 10.5, [0, 0.9, -2.2], { flying: true, pods: 1 }),
       view('From under', 150, -9, 16, [0, 1.5, 0], { flying: true }),
       view('Its belly', -40, -28, 4.6, [0, -0.1, 1.6], { flying: true }),
     ],
@@ -266,24 +280,28 @@ const isTree = (name: ModelName): name is TreeName => (TREE_NAMES as readonly st
 let madeJumper: Jumper | null = null;
 /** The puddle jumper, made once (half a second). */
 const jumper = () => (madeJumper ??= makeJumper());
+/** How many triangles it is. */
+const trianglesOf = ({ solid, ramp, pods }: Jumper) => [solid, ramp, ...pods.map((p) => p.data)].reduce((m, part) => m + part.length, 0) / SHIP_STRIDE / 3;
 /** How high it flies when it is shown flying, m: seen from under. */
 const FLYING = 2.4;
 /** How high it stands on the grass, its floor over it, m: its belly just off it. */
 const STANDS = JUMPER.hang + 0.03;
-/** The puddle jumper on the grass, in the sun, or flying over it; its ramp goes where it is asked to in its own time. */
-function Ship({ orbit, stage, from, flying, power, ramp }: Shown & ShipShow) {
+/** The puddle jumper on the grass, in the sun, or flying over it (until its pods are in); its ramp and its pods go where they are asked to in their own time. */
+function Ship({ orbit, stage, from, flying, power, ramp, pods }: Shown & ShipShow) {
   const holder = useRef<HTMLDivElement>(null);
-  const way = useRef({ at: ramp, speed: 0, last: 0 });
+  const way = useRef({ ramp: { at: ramp, speed: 0 }, pods: { at: pods, speed: 0 }, last: 0 });
   useGlCanvas(
     holder,
     ShipRenderer.create,
     (r, now) => {
       const o = orbit.current;
-      const { last } = way.current;
-      way.current = { ...rampOn(way.current, ramp, last ? Math.min(100, now - last) / 1000 : 0), last: now };
-      const lift = flying ? FLYING : STANDS;
+      const was = way.current;
+      const later = was.last ? Math.min(100, now - was.last) / 1000 : 0;
+      const on = (way.current = { ramp: rampOn(was.ramp, ramp, later), pods: podsOn(was.pods, pods, later), last: now });
+      const flies = flying || on.pods.at > 0;
+      const lift = flies ? FLYING : STANDS;
       const { eye, right, up, back } = eyeOf({ ...o, at: [o.at[0], o.at[1] + lift, o.at[2]] });
-      r.draw(jumper(), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: power ? 1 : 0, drive: flying ? 1 : 0, turn: rampDown(STANDS) * way.current.at });
+      r.draw(jumper(), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: power ? 1 : 0, drive: flies ? 1 : 0, turn: rampDown(STANDS) * on.ramp.at, pods: on.pods.at });
     },
     'model viewer',
   );
@@ -312,7 +330,12 @@ export function ModelViewer() {
   const [drawnAs, setDrawnAs] = useState<DrawnAs>(((asked.get('drawn') ?? '') in DRAWN_AS ? asked.get('drawn') : 'full') as DrawnAs);
   const [treeFacts, setTreeFacts] = useState<{ full: number; mid: number; now: string | null } | null>(null);
   const tell = useCallback((t: TreeMesh | null, now: string | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, now }), []);
-  const [ship, setShip] = useState<ShipShow>({ flying: asked.has('flying'), power: !asked.has('unlit'), ramp: asked.has('ramp') ? Math.min(1, Math.max(0, Number(asked.get('ramp') || 1) || 0)) : 0 });
+  const [ship, setShip] = useState<ShipShow>(() => {
+    const part = (name: string) => (asked.has(name) ? Math.min(1, Math.max(0, Number(asked.get(name) || 1) || 0)) : 0);
+    return { flying: asked.has('flying') || part('pods') > 0, power: !asked.has('unlit'), ramp: part('ramp'), pods: part('pods') };
+  });
+  const [rocks, setRocks] = useState(() => rockAsked(asked));
+  const [rockTriangles, setRockTriangles] = useState<readonly number[]>([]);
   const [pale, setPale] = useState(asked.has('pale'));
   const textures = useTextures();
   const [texturing, setTexturing] = useState(TEXTURES);
@@ -425,6 +448,7 @@ export function ModelViewer() {
                 {shown && isTree(name) && <TreeModel {...shown} name={name} variant={variant} drawnAs={drawnAs} told={tell} />}
         {shown && name === 'flora' && <KindModel {...shown} show={flora} told={setFloraFacts} />}
         {shown && name === 'jumper' && <Ship {...shown} {...ship} />}
+        {shown && name === 'rocks' && <RockModel {...shown} show={rocks} told={setRockTriangles} />}
       </div>
       <form className="models-panel" onSubmit={(e) => e.preventDefault()}>
         <h1>3D models</h1>
@@ -532,15 +556,17 @@ export function ModelViewer() {
             )}
           </fieldset>
         )}
-                {name === 'flora' && <KindPanel show={flora} set={setFlora} orbit={orbit} facts={floraFacts} />}
+        {name === 'rocks' && <RockPanel show={rocks} set={setRocks} triangles={rockTriangles} />}
+        {name === 'flora' && <KindPanel show={flora} set={setFlora} orbit={orbit} facts={floraFacts} />}
         {name === 'jumper' && (
           <fieldset>
             <legend>The jumper</legend>
             {box_('Its ramp down', ship.ramp > 0, (v) => setShip({ ...ship, ramp: v ? 1 : 0 }))}
-            {box_('Flying', ship.flying, (v) => setShip({ ...ship, flying: v }))}
+            {box_('Its pods out', ship.pods > 0, (v) => setShip({ ...ship, pods: v ? 1 : 0, flying: v || ship.flying }))}
+            {box_('Flying', ship.flying, (v) => setShip({ ...ship, flying: v, pods: v ? ship.pods : 0 }))}
             {box_('Its lamps lit', ship.power, (v) => setShip({ ...ship, power: v }))}
             <p className="models-facts">
-              {JUMPER.long} m long, {JUMPER.wide} m wide, {JUMPER.tall} m tall, its pods in: {((jumper().solid.length + jumper().ramp.length) / SHIP_STRIDE / 3).toLocaleString('en')} triangles.
+              {JUMPER.long} m long, {JUMPER.wide} m wide, {JUMPER.tall} m tall, its pods in: {trianglesOf(jumper()).toLocaleString('en')} triangles.
             </p>
           </fieldset>
         )}

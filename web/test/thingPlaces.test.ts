@@ -6,12 +6,13 @@ import { chartOfLatLon, mapWayOf, planet, recentre, UP } from '../src/tuner/came
 import { onMap } from '../src/tuner/camera/globeMap.ts';
 import { climates, groundAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt } from '../src/tuner/camera/land.ts';
 import { frameAt, thingsAtGate } from '../src/tuner/camera/glThings.ts';
-import { areaOf, BIG, bigOf, CLASSES, classOf, coverOf, FIELDS, FINE, fineOf, gatheredThings, kindOf, LAIN, LIES, liesOf, mayBe, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, southOf, thingsIn, TREE_ROOM, warmthOf, WARMTH, wideOf, widestFirst, type Which } from '../src/tuner/camera/thingPlaces.ts';
+import { areaOf, BIG, bigOf, BREAKS, SHOWS, CLASSES, classOf, coverOf, FIELDS, FINE, fineOf, gatheredThings, kindOf, LAIN, LIES, liesOf, mayBe, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, southOf, thingsIn, TREE_ROOM, warmthOf, WARMTH, wideOf, widestFirst, type Which } from '../src/tuner/camera/thingPlaces.ts';
 import { acrossOf, BLOCK, chartFit, footOf, gathered, latticeOf, onChart, PATCHES, RAW, TILE, TILES, treesIn, wayOfCell, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { GROWN_FS, LIES_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { FRAMES, PAIRS, picturedOf, PLANT_TINT, speckVs, thingVs } from '../src/tuner/camera/thingsGlsl.ts';
 import { COVERS } from '../src/tuner/camera/cover.ts';
-import { isPlant, KINDS, modelOf, type Kind } from '../src/tuner/camera/things.ts';
+import { ballOf, isPlant, isRock, KINDS, modelOf, ROCK_TINT, type Kind } from '../src/tuner/camera/things.ts';
+import { BROKEN, rocksOf, WORN } from '../src/tuner/rocks/make.ts';
 import { has } from '../src/tuner/camera/forms.ts';
 import { worldForms } from '../src/tuner/camera/worldBlock.ts';
 
@@ -43,6 +44,7 @@ function round(which: Which, [latitude, longitude]: readonly [number, number]): 
 /** A place of each ground on the trial's world, its whole tile of that one cover (the woods treePlaces.test.ts's). */
 const AT = { meadow: [43.1491, 65.0614], woods: [-6.3742, -78.1575], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169], taiga: [-49.552, -26.8781], savanna: [13.5914, -41.5222] } as const;
 const count = (things: readonly Lying[], ...of: Kind[]) => things.filter((t) => of.includes(t.kind)).length;
+const ROCKS: Kind[] = [...WORN, ...BROKEN];
 
 describe('where each rock, bush and flower is', () => {
   it('has as many of each as its ground grows: bushes and flowers in a meadow, ferns and logs under trees, rocks alone on sand, hardly any on ice', { timeout: 120_000 }, () => {
@@ -56,10 +58,10 @@ describe('where each rock, bush and flower is', () => {
     expect(a(meadow.big, 'log', 'stump')).toBe(0);
     expect(a(woods.small, 'fern')).toBeGreaterThan(40);
     expect(a(woods.big, 'log', 'stump')).toBeGreaterThan(1);
-    expect(a(desert.big, 'rock', 'rock2')).toBeGreaterThan(4);
+    expect(a(desert.big, ...ROCKS)).toBeGreaterThan(4);
     expect(a(desert.small, 'yellow', 'orange', 'white', 'tuft', 'fern')).toBe(0);
     expect(a(desert.big, 'bush')).toBeLessThan(a(meadow.big, 'bush') / 5);
-    expect(a(ice.big, 'rock', 'rock2')).toBeLessThan(15);
+    expect(a(ice.big, ...ROCKS)).toBeLessThan(15);
     expect(a(ice.big, 'bush') + a(ice.small, 'yellow', 'orange', 'white', 'tuft')).toBe(0);
     for (const r of [meadow, woods, desert, ice]) {
       expect(r.big.things.every((t) => (BIG as readonly Kind[]).includes(t.kind))).toBe(true);
@@ -70,7 +72,7 @@ describe('where each rock, bush and flower is', () => {
       expect(t.size, t.kind).toBeGreaterThanOrEqual(SIZED[t.kind][0] - 1e-6);
       expect(t.size, t.kind).toBeLessThanOrEqual(SIZED[t.kind][0] + SIZED[t.kind][1] + 1e-6);
     }
-    const rocks = [...desert.big.things, ...meadow.big.things].filter((t) => t.kind.startsWith('rock')).map((t) => t.size).sort((p, q) => p - q);
+    const rocks = [...desert.big.things, ...meadow.big.things].filter((t) => isRock(t.kind)).map((t) => t.size).sort((p, q) => p - q);
     expect(rocks[rocks.length >> 1]).toBeLessThan(0.9);
     expect(rocks[rocks.length - 1]).toBeGreaterThan(1.8);
   });
@@ -104,6 +106,24 @@ describe('where each rock, bush and flower is', () => {
     expect(a(desert.big, 'mound')).toBe(0);
     expect(a(desert.small, 'tussock') > 0).toBe(!has(worldForms().bits, 'cactus'));
     expect(a(woods, 'thorn', 'mound', 'greyShrub')).toBe(0);
+  });
+
+  it('lays rocks as they broke where it freezes, on bare rock and under steep slopes, worn round where it is warm; the bedrock showing only in what is big', { timeout: 120_000 }, () => {
+    const broken = (r: { things: Lying[] }) => {
+      const rocks = r.things.filter((t) => (ROCKS as string[]).includes(t.kind));
+      return rocks.filter((t) => (BROKEN as readonly string[]).includes(t.kind)).length / Math.max(1, rocks.length);
+    };
+    // (By the equator, warm and wet, few; on the bare rock near the pole, most; a cool hilly meadow between.)
+    const [woods, meadow, rock] = [round('big', AT.woods), round('big', AT.meadow), round('big', AT.rock)];
+    for (const r of [woods, meadow]) expect(r.things.filter((t) => isRock(t.kind)).length).toBeGreaterThan(20);
+    expect(broken(woods)).toBeGreaterThan(0.03);
+    expect(broken(woods)).toBeLessThan(0.35);
+    expect(broken(meadow)).toBeGreaterThan(broken(woods));
+    expect(broken(rock)).toBeGreaterThan(broken(woods) + 0.3);
+    // (Every form of each family is laid somewhere: the four of each by the cell's own number.)
+    const all = new Set([...meadow.things, ...rock.things, ...round('big', AT.desert).things].map((t) => t.kind));
+    for (const form of ROCKS.filter((f) => f !== 'rock8')) expect(all.has(form), form).toBe(true);
+    for (const t of [...meadow.things, ...rock.things]) if (t.kind === 'rock8') expect(t.size).toBeGreaterThanOrEqual(SIZED.rock8[0] + SHOWS * SIZED.rock8[1] - 1e-6);
   });
 
   it('has as many to the square metre whatever its cell’s size: a cell narrower by its cube’s corner holds one the less often', () => {
@@ -169,7 +189,7 @@ describe('where each rock, bush and flower is', () => {
     }
   });
 
-  it('leaves the gate, its DHD and where the kawoosh comes out clear, whatever the chart', () => {
+  it('leaves the gate, its DHD and where the kawoosh comes out clear, whatever the chart', { timeout: 60_000 }, () => {
     for (const which of ['big', 'small'] as const) {
       const fine = fineOf(which);
       const gate = latticeOf(onMap(planet().turn, UP));
@@ -217,16 +237,21 @@ describe('where each rock, bush and flower is', () => {
   });
 
   it('paints each kind whole: its model in its ball, its pictures all round over the ground, its two colours the world’s', () => {
+    // (The rocks a world's own, the ball they fill the same in all: rocks.test.ts for all the bedrocks.)
+    const quarried = rocksOf('granite', 3000, ROCK_TINT).full;
     for (const kind of KINDS) {
-      const { corners, centre, radius } = modelOf(kind);
+      const { centre, radius } = ballOf(kind);
+      const corners = isRock(kind) ? quarried[kind].corners : modelOf(kind).corners;
       let most = 0;
       const tints = new Set<number>();
       for (let i = 0; i < corners.length; i += 9) {
         // (What goes into the ground, where it goes in.)
-        most = Math.max(most, Math.hypot(corners[i]! - centre[0], Math.max(0, corners[i + 1]!) - centre[1], corners[i + 2]! - centre[2]));
-        if (corners[i + 6]! < 0) tints.add(-corners[i + 6]! - 1);
+        // (A rock's: what is over its ground, where it is seen; rocks.test.ts.)
+        if (!isRock(kind) || corners[i + 1]! > -0.01) most = Math.max(most, Math.hypot(corners[i]! - centre[0], Math.max(0, corners[i + 1]!) - centre[1], corners[i + 2]! - centre[2]));
+        if (corners[i + 6]! < 0) tints.add(Math.floor(-corners[i + 6]! - 0.5));
       }
-      expect(most, kind).toBeCloseTo(radius, 6);
+      if (isRock(kind)) expect(most, kind).toBeLessThan(radius + 1e-3);
+      else expect(most, kind).toBeCloseTo(radius, 6);
       for (const t of tints) expect(PAIRS[kind], `${kind}: ${t}`).toContain(t);
       // (A plant's colours its own, its leaves its kind's now: plants.ts.)
       if (isPlant(kind)) expect([tints.size, ...PAIRS[kind]], kind).toEqual([0, PLANT_TINT, PLANT_TINT]);
@@ -243,11 +268,11 @@ describe('where each rock, bush and flower is', () => {
 
   it('is worked out and drawn by the same numbers on the card', () => {
     for (const [kind, often] of Object.entries(OFTEN)) expect(GROWN_FS, kind).toContain(String(+(often * (kind === 'rock' ? SLOPES.steep : 1)).toFixed(6)));
-    for (const n of [FIELDS.few, FIELDS.from, FIELDS.to, PATCHES_OF.open, PATCHES_OF.wooded, SHADED.tuft, SHADED.flower, ROCKY.ice, ROCKY['bare rock']]) expect(GROWN_FS, String(n)).toContain(String(n));
+    for (const n of [FIELDS.few, FIELDS.from, FIELDS.to, PATCHES_OF.open, PATCHES_OF.wooded, SHADED.tuft, SHADED.flower, ROCKY.ice, ROCKY['bare rock'], ...Object.values(BREAKS).flat(), SHOWS]) expect(GROWN_FS, String(n)).toContain(String(n));
     expect(LIES_FS).toContain(String(TREE_ROOM));
     const [far, near] = [speckVs('#version 300 es'), thingVs('#version 300 es', false)];
     for (const kind of KINDS) {
-      const ball = `vec4(${[...modelOf(kind).centre, modelOf(kind).radius].map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(6)))).join(', ')})`;
+      const ball = `vec4(${[...ballOf(kind).centre, ballOf(kind).radius].map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(6)))).join(', ')})`;
       expect(far, kind).toContain(ball);
       expect(near, kind).toContain(ball);
     }

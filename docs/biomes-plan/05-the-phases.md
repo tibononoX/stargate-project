@@ -57,6 +57,7 @@ Builds:
 - the table (`biomeKit.ts`) with today's ten rows moved in unchanged, everything that names a cover reading it (part 02); one rule on foot, at the
   gate, on the viewer's map and from space;
 - plants wherever there is oxygen and liquid water, crystal worlds apart (B1: `planetBody`'s `life`), and what follows (part 06);
+- the stromatolites of worlds with microbes alone: modelled (2026-12-13) in three ages, on the 3D models page only ([FLORA](../FLORA.md));
 - the kits: no ice or snow without water; no plant, grass or tree where none can live, soil and rock in their weathering's colour (the rules'
   section 7, with oxygen's); a Mars's poles; no rustling leaves where there are none.
 
@@ -129,6 +130,8 @@ Builds: olive, stone pine, cypress, lavender; laurel (the holm oak too) and gum,
 bracken; the rainforest's giant firs, mossy maples and great fallen trunks; the mediterranean's year, green in winter; heath and woods in sharp
 patches.
 Checked: each on the coasts part 03 says, and nowhere else; purple heath at summer's end.
+**Started** (2026-12-13): its seven trees and four low plants modelled in three ages, through the year, on the 3D models page only
+([FLORA](../FLORA.md)); the araucaria (later) not yet.
 
 ## Phase 8: wet ground
 
@@ -136,6 +139,8 @@ Builds: how wet each place is, in the tiles and at each vertex; marsh by its zon
 cypress, willow, poplar, mangrove; the two bogs; salt marsh; ribbons and oases; sand where dry rivers left it; mud laid.
 Checked: the zones in order out of the water; a ribbon as wide as its valley's floor; wetlands a few % of the land (Earth 8); half a millisecond more
 a tile at most.
+**Started** (2026-12-13): its four trees and seven low plants modelled in three ages, through the year, on the 3D models page only
+([FLORA](../FLORA.md)); the sundew and the pitcher plant (later) not yet.
 
 ## Phase 9: fire
 

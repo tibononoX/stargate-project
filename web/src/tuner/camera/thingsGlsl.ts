@@ -4,8 +4,10 @@
 import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, TONES_EACH } from './cover.ts';
 import { CORNER_GLSL, GATE_CORNER_GLSL, ROUND_GLSL } from './glsl.ts';
 import { SIZED, WARMTH } from './thingPlaces.ts';
-import { isPlant, KINDS, modelOf, type Kind, type Plant } from './things.ts';
+import { ballOf, isPlant, KINDS, modelOf, ROCK_TINT, type Kind, type Plant } from './things.ts';
 import { EVERGREEN } from './treePlaces.ts';
+import { BED, BROKEN, FORMS, STONES, WORN, type Form } from '../rocks/make.ts';
+import { GROWS, MOSS_GLSL, ROCK_GLSL } from '../rocks/paint.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import { look } from './look.ts';
@@ -35,22 +37,28 @@ export const LEAST = { from: 1.4, to: 0.9 } as const;
 export const FRAMES = 8;
 export const FRAME_PX = 32;
 export const MIPS = 5;
+/** How ready a rock's place is for moss (rocks/paint.ts rockMoss_), in its pictures: from so far under 0, over so much. */
+const READY = [0.6, 2.4] as const;
 /**
  * The two of the world's colours a kind is painted in, by number (things.ts, its corners' colours); the rest of it its own colours. A plant's (things.ts PLANTS)
  * are its own, its leaves its kind's now (PLANT_TINT: plants.ts plantLooks).
  */
 export const PLANT_TINT = 6;
+const OF_ROCK = Object.fromEntries(FORMS.map((form) => [form, [2, 4]])) as unknown as Record<Form, readonly [number, number]>;
 export const PAIRS: Record<Kind, readonly [number, number]> = {
-  rock: [2, 4], rock2: [2, 4], stone: [2, 4], tuft: [3, 1],
+  ...OF_ROCK, tuft: [3, 1],
   ...(Object.fromEntries(KINDS.filter(isPlant).map((k) => [k, [PLANT_TINT, PLANT_TINT]])) as unknown as Record<Plant, readonly [number, number]>),
 };
 /** Those that lie as their ground does; the others stand upright. */
-const LIES: readonly Kind[] = ['rock', 'rock2', 'stone', 'log'];
+const LIES: readonly Kind[] = [...FORMS, 'log'];
 /** Those the season's snow covers, as it does the grass; those that only flower while it is warm (°C). */
-const LOW: readonly Kind[] = ['fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'tussock'];
+const LOW: readonly Kind[] = ['fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'tussock'];
 const FLOWERS: readonly Kind[] = ['yellow', 'orange', 'white', 'spike'];
 const BLOOMS = [4, 9] as const;
 const any = (of: readonly Kind[]) => of.map((k) => `kind == ${KINDS.indexOf(k)}`).join(' || ');
+/** Whether a kind is one of some that stand side by side in KINDS. */
+const among = (of: readonly Kind[]) => `(kind >= ${KINDS.indexOf(of[0]!)} && kind <= ${KINDS.indexOf(of[of.length - 1]!)})`;
+const THE_ROCKS = among([...WORN, ...BROKEN]);
 
 /**
  * A thing's own: its ball (its model's middle, its radius); which way it lies; its colours now; whether it is there at this season. After u_tones (cover.ts
@@ -60,8 +68,14 @@ export const OWN_GLSL = `
 uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
 uniform float u_season;
 uniform vec3 u_rock;
-const vec4 BALLS[${KINDS.length}] = vec4[${KINDS.length}](${KINDS.map((k) => `vec4(${[...modelOf(k).centre, modelOf(k).radius].map(f).join(', ')})`).join(', ')});
+// Whether anything lives in that world: moss and lichens on its rocks (0: none).
+uniform float u_life;
+const vec4 BALLS[${KINDS.length}] = vec4[${KINDS.length}](${KINDS.map((k) => `vec4(${[...ballOf(k).centre, ballOf(k).radius].map(f).join(', ')})`).join(', ')});
 ${ofCoverGlsl('grassyOf', GRASSY)}
+bool rocky(int kind) { return ${THE_ROCKS} || ${among(STONES)}; }
+// What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS).
+const vec3 GROWS[${N_COVERS}] = vec3[${N_COVERS}](${COVERS.map((c) => `vec3(${[GROWS[c].moss, GROWS[c].lichen, GROWS[c].varnish].map(f).join(', ')})`).join(', ')});
+vec3 growsOn(int cover) { return GROWS[cover] * vec3(u_life, u_life, 1.0); }
 vec3 toneAt(int cover, float south, int t) { return u_tones[((south > 0.5 ? ${N_COVERS} : 0) + cover) * ${TONES_EACH} + t]; }
 // The grass's own colour at a place of the chart (turf.ts TUFT_VS): its cover's plants', its meadow's tint, its dry patches.
 vec3 grassThere(int cover, float south, vec2 p) {
@@ -92,8 +106,14 @@ bool thereNow(int kind, float snow, float now, float chance) {
   }
   return true;
 }
-// From its own frame to the world's: turned, then laid as its ground lies (g: its way up), if it lies.
+// From its own frame to the world's: turned, then laid as its ground lies (g: its way up), if it lies (laidOf: the same for whoever walks; A CHANGE TO ONE IS A
+// CHANGE TO THE OTHER). A rock came to rest a little aslant, each its own way; where
+// the bedrock itself shows, its beds lie the same way all round there, and lean with the slope by half.
 mat3 laid(int kind, float turn, vec3 g) {
+  if (kind == ${KINDS.indexOf('rock8')}) {
+    g = normalize(g + vec3(0.0, 1.0, 0.0));
+    turn *= 0.05;
+  } else if (${THE_ROCKS}) g = normalize(g + 0.16 * vec3(sin(7.0 * turn), 0.0, cos(7.0 * turn)));
   float c = cos(turn);
   float s = sin(turn);
   mat3 spin = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
@@ -107,8 +127,36 @@ float givenWay(int kind, float px) {
   return clamp((at.x - px) / (at.x - at.y), 0.0, 1.0);
 }`;
 
+/**
+ * From a thing's own frame to the world's, as the shaders' `laid` has it (OWN_GLSL): nine numbers, by columns. `g`: its ground's way up there (thingPlaces.ts
+ * lieOn: its two climbs, as (-x, 1, -z)), `turn` its own (treePlaces.ts turnOf).
+ */
+export function laidOf(kind: Kind, turn: number, ground: readonly [number, number, number]): number[] {
+  const unit = (v: readonly number[]) => ((l) => v.map((c) => c / l))(Math.hypot(...v));
+  let g = unit(ground);
+  if (kind === 'rock8') {
+    g = unit([g[0]!, g[1]! + 1, g[2]!]);
+    turn *= 0.05;
+  } else if ((WORN as readonly Kind[]).includes(kind) || (BROKEN as readonly Kind[]).includes(kind)) g = unit([g[0]! + 0.16 * Math.sin(7 * turn), g[1]!, g[2]! + 0.16 * Math.cos(7 * turn)]);
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  if (!LIES.includes(kind)) return [c, 0, s, 0, 1, 0, -s, 0, c];
+  const x = unit([g[1]!, -g[0]!, 0]);
+  const z = [x[1]! * g[2]! - x[2]! * g[1]!, x[2]! * g[0]! - x[0]! * g[2]!, x[0]! * g[1]! - x[1]! * g[0]!];
+  return [...[0, 1, 2].map((k) => c * x[k]! + s * z[k]!), ...g, ...[0, 1, 2].map((k) => -s * x[k]! + c * z[k]!)];
+}
+
 /** How much light a kind lets through: leaves (lit as the trees' are: over a half), blades, the rest none. */
 const THIN_GLSL = `${any(['bush', 'fern', 'berry'])} ? 0.6 : ${any(['tuft'])} ? 0.4 : 0.0`;
+/**
+ * What a rock's pixels are told to paint it by (rocks/paint.ts rockPaint), beside its stone's colour: where on it, m, in its own frame, its foot at y 0; where across
+ * its beds, m, how light it is there, how much of an edge; what lies on it there (GROWS) and its own number (0: no rock); its moss's colour and its size; its frame
+ * in the world.
+ */
+export const ROCK_OWN_GLSL = (way: 'in' | 'out') => `${way} vec3 v_spot;
+${way} vec3 v_rocky;
+flat ${way} vec4 v_grows;
+flat ${way} vec4 v_moss;
+flat ${way} mat3 v_to;`;
 /** A thing's model, many at once: its corners (things.ts), then where each is and what is its own (glThings.ts NEAR). `depth`: for the shadows, only where it is. */
 export const thingVs = (head: string, depth: boolean) => `${head}
 layout(location = 0) in vec3 a_at;
@@ -128,6 +176,7 @@ out vec3 v_color;
 out float v_thin;
 flat out float v_snow;
 flat out vec2 v_shown;
+${depth ? '' : ROCK_OWN_GLSL('out')}
 ${TURF_GLSL}${depth ? '' : ROUND_GLSL + CORNER_GLSL + GATE_CORNER_GLSL}
 ${OWN_GLSL}
 void main() {
@@ -144,7 +193,17 @@ void main() {
   v_shown = vec2(u_focal > 0.0 ? givenWay(kind, px) : 0.0, 1.0);
   vec3 c = a_color;
   v_thin = 0.0;
-  if (c.x < 0.0) {
+${depth ? '' : `  v_spot = a_at * a_place.w;
+  v_to = to;
+  v_rocky = vec3(0.0);
+  v_grows = vec4(0.0);
+  v_moss = vec4(0.0, 0.0, 0.0, 1.0);
+`}  if (rocky(kind)) {
+${depth ? '' : `    v_rocky = vec3((a_color.x - ${f(ROCK_TINT)}) / ${f(BED)} * a_place.w, a_color.yz);
+    v_grows = vec4(growsOn(cover), clamp((a_how.y - 0.82) / 0.34, 0.001, 0.999));
+    v_moss = vec4(tintOf(4, cover, south, a_place.xz), a_place.w);
+`}    c = u_rock * a_how.y;
+  } else if (c.x < 0.0) {
     v_thin = ${THIN_GLSL};
     c = tintOf(int(-c.x - 0.5), cover, south, a_place.xz) * c.y * a_how.y * inBush(kind, a_at.y);
   }
@@ -190,6 +249,7 @@ flat out vec4 v_cell;
 flat out vec2 v_lies;
 flat out vec3 v_tintA;
 flat out vec3 v_tintB;
+flat out vec2 v_much;
 flat out float v_snow;
 flat out vec2 v_shown;
 void main() {
@@ -200,6 +260,7 @@ void main() {
   v_to = mat3(1.0);
   v_lies = vec2(0.0, 1.0);
   v_snow = 0.0;
+  v_much = vec2(0.0);
   v_shown = vec2(0.0);
   v_air = v_shine = vec4(0.0);
   v_blue = v_orange = vec3(0.0);
@@ -255,6 +316,12 @@ void main() {
   v_ball = vec4(r, ${any(FLOWERS)} ? 0.03 : mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), treeThick(a_thing.xyz));
   v_tintA = (plant ? look_.rgb * u_leaves[${EVERGREEN}] : tintOf(PAIRS[kind].x, cover, south, foot.xz)) * own.y;
   v_tintB = plant ? vec3(0.0) : tintOf(PAIRS[kind].y, cover, south, foot.xz) * own.y;
+  if (rocky(kind)) {
+    // (A rock: its lichens on the whole, as its model has them one by one; how much moss and dark skin its cover has.)
+    vec3 grows = growsOn(cover);
+    v_tintA = mix(v_tintA, vec3(0.63, 0.63, 0.5) * (0.45 + 0.6 * dot(v_tintA, vec3(0.34))), 0.12 * grows.y);
+    v_much = grows.xz;
+  }
   // (A plant's model wears no snow, as the trees' don't.)
   v_snow = plant ? 0.0 : snow;
   v_shown = vec2(0.0, shown);
@@ -281,7 +348,10 @@ flat in vec4 v_cell;
 flat in vec2 v_lies;
 flat in vec3 v_tintA;
 flat in vec3 v_tintB;
+flat in vec2 v_much;
 flat in float v_snow;
+${MOSS_GLSL}
+bool rocky(int kind) { return ${THE_ROCKS} || ${among(STONES)}; }
 flat in vec2 v_shown;
 precision highp sampler2DArray;
 uniform sampler2DArray u_pictures;
@@ -344,6 +414,16 @@ export const SPECK_READ_GLSL = `  if (!shownBy(v_shown)) discard;
   v_out = v_to * (${any(FLOWERS)} ? vec3(0.0, 1.0, 0.0) : n_);
   v_at = v_centre + v_to * spot_ * v_ball.x;
   v_color = (c_.rgb + 2.0 * (t_.x * v_tintA + t_.y * v_tintB)) / c_.a;
+  if (rocky(kind)) {
+    // (A rock: its stone painted, times its colour here; how much light is left; how ready it is for moss there, its place in the world moved by how it lies.)
+    rock_ = true;
+    left_ = 2.0 * t_.x / c_.a;
+    vec3 up_ = normalize(v_out);
+    float ready_ = ${f(READY[1])} * t_.y / c_.a - ${f(READY[0])} + 0.82 * (up_.y - normalize(n_).y);
+    // (Its dark skin on what sees the sky, as on its model: rocks/paint.ts.)
+    vec3 skin_ = mix(vec3(1.0), vec3(0.62, 0.52, 0.45), v_much.y * smoothstep(-0.2, 0.5, up_.y));
+    v_color = mix(2.0 * c_.rgb / c_.a * v_tintA * skin_, 0.86 * v_tintB, 0.95 * mossOn(ready_, v_much.x));
+  }
   v_thin = ${THIN_GLSL};`;
 
 /** What paints the pictures: a model seen flat along a way, over its ground alone. */
@@ -355,34 +435,48 @@ layout(location = 2) in vec3 a_color;
 uniform mat4 u_view;
 out vec3 v_out;
 out vec3 v_color;
-out float v_high;
+out vec3 v_spot;
 void main() {
   v_out = a_out;
   v_color = a_color;
-  v_high = a_at.y;
+  v_spot = a_at;
   gl_Position = u_view * vec4(a_at, 1.0);
 }`;
-/** Its own colours and how much of it is there; its way in the picture's frame, how much of each of its kind's two of the world's colours (PAIRS, over 2). */
+/**
+ * Its own colours and how much of it is there; its way in the picture's frame, how much of each of its kind's two of the world's colours (PAIRS, over 2). A rock's:
+ * its stone as it is painted (rocks/paint.ts), a grey stone's, over it; how much light is left in its hollows, how ready it is for moss (READY).
+ */
 export const PICTURE_FS = `#version 300 es
 precision highp float;
 precision highp int;
 in vec3 v_out;
 in vec3 v_color;
-in float v_high;
+in vec3 v_spot;
 uniform vec3 u_right;
 uniform vec3 u_up;
 uniform ivec2 u_pair;
 // Whether it is a bush (darker low down: thingsGlsl.ts inBush).
 uniform float u_bush;
+// Whether it is a rock; how wide a pixel of its picture is, m.
+uniform float u_rocky;
+uniform float u_wide;
+${ROCK_GLSL}
 layout(location = 0) out vec4 o;
 layout(location = 1) out vec4 o1;
 void main() {
   // (What is under its ground is never seen.)
-  if (v_high < -0.01) discard;
+  float cut_ = rockCut(v_color.x, v_spot);
+  if (v_spot.y < -0.01) discard;
   vec3 n = normalize(v_out);
   bool own = v_color.x >= 0.0;
   int which = int(-v_color.x - 0.5);
-  float left = u_bush > 0.5 ? mix(0.55, 1.08, smoothstep(0.0, 0.55, v_high)) : 1.0;
+  float left = u_bush > 0.5 ? mix(0.55, 1.08, smoothstep(0.0, 0.55, v_spot.y)) : 1.0;
+  if (u_rocky > 0.5) {
+    vec3 bent_ = n;
+    o = vec4(rockPaint(v_spot, bent_, (v_color.x - ${f(ROCK_TINT)}) / ${f(BED)}, vec3(0.5), vec3(0.0), vec4(0.0, 0.0, 0.0, v_color.z), v_color.y, 0.37, u_wide, n.y, 0.0, v_spot.y, cut_), 1.0);
+    o1 = vec4(0.5 + 0.5 * dot(n, u_right), 0.5 + 0.5 * dot(n, u_up), 0.5 * v_color.y, (rockMoss_ + ${f(READY[0])}) / ${f(READY[1])});
+    return;
+  }
   o = vec4(own ? v_color : vec3(0.0), 1.0);
   o1 = vec4(0.5 + 0.5 * dot(n, u_right), 0.5 + 0.5 * dot(n, u_up), !own && which == u_pair.x ? 0.5 * left * v_color.y : 0.0, !own && which == u_pair.y ? 0.5 * left * v_color.y : 0.0);
 }`;

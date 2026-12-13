@@ -12,7 +12,7 @@ import { HelpTip } from '../../features/HelpTip.tsx';
 import { AddressBook } from '../../features/AddressBook.tsx';
 import { FpsCounter } from '../../features/FpsCounter.tsx';
 import { VolumeControl } from '../../features/VolumeControl.tsx';
-import { useStore } from '../../lib/store.ts';
+import { currentPlanet, useStore } from '../../lib/store.ts';
 import { saved } from '../../lib/saved.ts';
 import { MAX_HEAD_BOB, heardVolume } from '../../lib/settings.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
@@ -22,6 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { Controls, takesLetters } from '../../lib/character/controls.ts';
 import { keyName } from '../../lib/character/useKey.ts';
 import type { Ground, Solid } from '../../lib/character/ground.ts';
+import { rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
 import { BONE } from '../../lib/character/rig/skeleton.ts';
@@ -48,6 +49,13 @@ import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, fram
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
+import { Compass, type CompassDrive } from './Compass.tsx';
+import { MapScreen, type MapHooks } from './MapScreen.tsx';
+import { GROUND_HIGH, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lookAt, onBall, onScreen, situationOf, wayTowards, zoomed, type Level, type Situation } from './mapLevels.ts';
+import { gateBasis } from './heavens.ts';
+import type { SurfaceMark } from './maps/StarMap.tsx';
+import { prepareMapFor } from './maps/renderers.ts';
+import { CLIMB_MS, CLIMB_TURN, DIVE_MS, DIVE_TURN, FADE_MS, RISE_FADE_MS, between, eased, handoff, overhead, type PlanetShot } from './dive.ts';
 import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
@@ -56,7 +64,7 @@ import { bookAfter, bookAside, bookBeside, inTheWay, type Book } from './dhdUse.
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
 import { useDialling } from './useDialling.ts';
-import { arrivalHere, voyages } from './voyage.ts';
+import { STEPS_OUT, arrivalHere, stepsOut, voyages } from './voyage.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -90,8 +98,8 @@ const THROUGH = { in: 0.28, out: 0.6 };
 const ARRIVAL = arrivalHere();
 type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View };
 const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
-/** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate: where one begins, m before its middle; how long one walks out by oneself, s; the world is shown so long after it was first drawn at most, s, be all its land made or not. */
-const COMES = { eyes: 0.35, at: 0.3, walks: 2.2, waits: 7 } as const;
+/** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate there (voyage.ts `STEPS_OUT`): the world is shown so long after it was first drawn at most, s, be all its land made or not. */
+const COMES = { eyes: 0.35, waits: 7 } as const;
 /** One's last view is given to the tunnel at most so many pixels across. */
 const SEEN = 1600;
 /** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
@@ -114,6 +122,8 @@ const inWalker = (b: Solid): Solid => ({ ...b, x0: b.x0 + shift.x, x1: b.x1 + sh
 const GATE_HOME = [2500, 3000] as const;
 const RECENTRE = 1500;
 const post = (x: number, z: number, r: number): Solid => ({ x0: x + shift.x - r, x1: x + shift.x + r, z0: z + shift.z - r, z1: z + shift.z + r, top0: 99, top1: 99 });
+/** The rocks round him, as they lie (rockSolids.ts): what he bumps into and stands on. */
+let rocksRound: readonly RockHere[] = [];
 /** The ring where it goes into the ground, the DHD. */
 const BUILT: readonly Solid[] = [...[-2.75, 2.75].map((x) => ({ ...post(x, 0, 0.3), x0: x - 0.75, x1: x + 0.75 })), post(DHD_AT.x, DHD_AT.z, 0.5)];
 /** He stands so far over the ground, m: on a slope it came up through his soles. */
@@ -127,7 +137,8 @@ const ground: Ground = {
   solids: [],
   blocks: BUILT,
   cover: null,
-  earth: (x, z) => groundAt(x - shift.x, z - shift.z) + OVER_GROUND,
+  // (The rocks round him a ground too, where he stands on them: rockSolids.ts.)
+  earth: (x, z) => Math.max(groundAt(x - shift.x, z - shift.z) + OVER_GROUND, rocksTopAt(rocksRound, x - shift.x, z - shift.z) + OVER_GROUND),
   back: () => 1,
   line: 0,
   drawn: () => -4,
@@ -284,6 +295,12 @@ const OF_HEIGHT = 1.3;
 const LIGHT = 299_792_458;
 /** As far as it goes, m; as low as it goes far from the gate, where no land is made yet but its shape. */
 const OUT = 2_000_000_000;
+/** Where the dive starts or ends when the map has not drawn the planet: so many of its radii over the player. */
+const ORBIT_HIGH = 2.4;
+/** The ground's view moved by hand at most so far from him, m. */
+const PAN_MOST = 40_000;
+/** The map is made ready in the background at the latest so long after the view is first drawn, ms, the land round still coming or not. */
+const MAP_AHEAD = 20_000;
 const LOW_AFAR = 400;
 /** He lands and walks where the water is no deeper than this, m: the shore a wall past it (swimming: docs/BACKLOG.md). */
 const WADES = -0.4;
@@ -330,6 +347,90 @@ export function CameraTrial() {
   const paceNow = useRef(60);
   // The pause menu (pause.ts, PauseMenu.tsx; the owner's request, 2026-12-11): closed as it opens; nothing taken from the player while it shows.
   const [menu, setMenu] = useState<Menu>(null);
+  // The map (mapLevels.ts, MapScreen.tsx; the owner's request, 2026-12-13): its level, or none; where the player was as it opened; whether the places
+  // are marked on it; the place on the compass (Compass.tsx). None of it kept.
+  const [mapLevel, setMapLevel] = useState<Level | null>(null);
+  const mapNow = useRef<Level | null>(null);
+  mapNow.current = mapLevel;
+  const [situation, setSituation] = useState<Situation>('walking');
+  const [marked, setMarked] = useState(true);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedNow = useRef(picked);
+  pickedNow.current = picked;
+  const handNow = useRef<CameraHand | null>(null);
+  /** The ground's view, how high (m): asked, and where it is on its way there (from the camera's own "How high", till the wheel changes it). */
+  const groundHigh = useRef<{ to: number; now: number; from: number } | null>(null);
+  /** Where the player is on the planet, the way to them from its middle. */
+  const whereNow = useRef<V3>([0, 1, 0]);
+  const mapHooks = useRef<MapHooks>({ marks: new Map(), far: new Map(), facts: { current: null }, layer: { current: null } }).current;
+  const compassDrive = useRef<CompassDrive | null>(null);
+  /**
+   * From the planet down to the ground round the player, or back up (dive.ts; the owner's request, 2026-12-13): which way, since when (ms), from what
+   * camera; the map kept while it fades out, the ground's own panel and marks hidden till the camera is there.
+   */
+  const diveNow = useRef<{ dir: 'down' | 'up'; start: number; from: Craft | null; gone?: boolean } | null>(null);
+  const [keepMaps, setKeepMaps] = useState(false);
+  const [diving, setDiving] = useState<'down' | 'up' | null>(null);
+  /** How the map last drew the planet, and when (ms); the dive's camera the last beat. */
+  const shotNow = useRef<{ shot: PlanetShot; at: number } | null>(null);
+  const diveCraft = useRef<Craft | null>(null);
+  /**
+   * The ground's view moved by hand (MapScreen.tsx: dragged; the owner's request, 2026-12-13), chart m from where it looks at him, and whether it is
+   * going back to him; how it looked the last beat, to turn a drag's pixels into metres; whether it has been moved (the button back to him shows).
+   */
+  const panNow = useRef({ x: 0, z: 0, homing: false });
+  const lookNow = useRef<{ yaw: number; pitch: number; far: number; focal: number } | null>(null);
+  const pannedNow = useRef(false);
+  const [panned, setPanned] = useState(false);
+  /** A controller used last, not the keyboard or the mouse (hand.ts): the map's hint shows its Back button, not Esc. */
+  const padNow = useRef(false);
+  const [pad, setPad] = useState(false);
+  /** Dragged so many pixels: the land held under the mouse, as far as it is under the view's middle. */
+  const panBy = (dx: number, dy: number) => {
+    const l = lookNow.current;
+    if (!l) return;
+    const k = l.far / l.focal;
+    const [sy, cy] = [Math.sin(l.yaw), Math.cos(l.yaw)];
+    // (Its right, and ahead along the ground: up the screen, stretched by the slant.)
+    const up = 1 / Math.max(0.3, Math.sin(l.pitch));
+    const p = panNow.current;
+    p.homing = false;
+    p.x += (-cy * dx - sy * dy * up) * k;
+    p.z += (sy * dx - cy * dy * up) * k;
+    const off = Math.hypot(p.x, p.z);
+    if (off > PAN_MOST) [p.x, p.z] = [(p.x * PAN_MOST) / off, (p.z * PAN_MOST) / off];
+  };
+  const recenter = () => void (panNow.current.homing = true);
+  const stopDive = () => {
+    diveNow.current = null;
+    setKeepMaps(false);
+    setDiving(null);
+  };
+  const toLevel = (l: Level) => {
+    const was = mapNow.current;
+    const going = was === 'orbit' && l === 'ground' ? 'down' : was === 'ground' && l === 'orbit' ? 'up' : null;
+    if (going) {
+      // (Climbing, the ground's view goes back to him meanwhile: coming down again, it is over him.)
+      if (going === 'up') panNow.current.homing = true;
+      // (Turned back halfway: from where its camera is now, the map not shown again.)
+      const from = diveNow.current ? diveCraft.current : null;
+      diveNow.current = { dir: going, start: performance.now(), from };
+      setKeepMaps(going === 'down' && !from);
+      setDiving(going);
+    } else if (diveNow.current) stopDive();
+    mapNow.current = l;
+    setMapLevel(l);
+  };
+  /** The places on the planet's ball for its map (maps/StarMap.tsx): the gate and the others, and the player. */
+  const surfaceMarks = (): SurfaceMark[] => {
+    const basis = gateBasis(planet().place.latitude, planet().place.facing);
+    return [
+      ...POIS.map((p) => ({ id: p.id, name: p.name, kind: p.kind, at: onBall(p.way, basis), picked: pickedNow.current === p.id, title: pickedNow.current === p.id ? `${p.name}: off the compass` : `${p.name}: on the compass` })),
+      { id: 'you', name: 'You', kind: 'you', at: onBall(whereNow.current, basis) },
+    ];
+  };
+  /** Shut by the page (its button, Esc): as M does. */
+  const shutMap = () => void (handNow.current && (handNow.current.map = false));
   const pausedNow = useRef(false);
   pausedNow.current = menu !== null;
   const menuNow = useRef(menu);
@@ -359,6 +460,8 @@ export function CameraTrial() {
     const key = (e: KeyboardEvent) => {
       if (e.code !== 'Escape' || preparingNow.current) return;
       e.preventDefault();
+      // (The map open: shut, no menu.)
+      if (mapNow.current !== null && menuNow.current === null) return shutMap();
       // (Back from what is being written in the address book, else from the DHD's dial: no menu.)
       const writes = takesLetters(e.target as HTMLElement | null);
       if (menuNow.current === null && (writes || overNow.current)) {
@@ -375,7 +478,7 @@ export function CameraTrial() {
       // (Taken just as the menu opened: given back.)
       if (now && menuNow.current !== null) document.exitPointerLock();
       // (Given back by us, for the DHD's dial, or to write in the address book: no Esc.)
-      if (held && !now && !overNow.current && !takesLetters(document.activeElement as HTMLElement | null)) {
+      if (held && !now && !overNow.current && mapNow.current === null && !takesLetters(document.activeElement as HTMLElement | null)) {
         givenAt.current = e.timeStamp;
         setMenu((m) => mouseGiven(m, preparingNow.current));
       }
@@ -483,6 +586,9 @@ export function CameraTrial() {
     }
     const controls = new Controls();
     const height = new CameraHand(canvas.current!, KEPT?.view ?? (VIEWS.find((v) => v === asked.get('view')) as View | undefined));
+    handNow.current = height;
+    // (Made again with the map open, the page reloaded in place while it is worked on: it knows.)
+    height.map = mapNow.current !== null;
     // (Taken again once one has written in the address book, unless the menu opened or the camera is over the dial meanwhile.)
     const page = new OnPage(canvas.current!, stage.current!, () => {
       if (menuNow.current === null && !overNow.current && document.pointerLockElement !== canvas.current) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
@@ -502,7 +608,7 @@ export function CameraTrial() {
     let calm = 0;
     let tilesWaiting = -1;
     // (Out of the gate as far aside of its middle as one went in, on the same hand.)
-    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, COMES.at] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
+    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
     const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
     /** Where he is on the chart. */
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
@@ -516,6 +622,33 @@ export function CameraTrial() {
     /** The free camera in space (flight.ts): where it is, which way it looks, its own up; until when it goes back to level. */
     let craft: Craft | null = null;
     let levelUntil = 0;
+    /** The free camera as it was, while the map's view stands in for it for a beat (its orbit, or the ground from over the free camera). */
+    let seenAs: [(ReturnType<typeof eyeFor> & { roll?: number }) | null, Flyer | null, Craft | null] | null = null;
+    let mapWas = mapNow.current !== null;
+    let factsAt = 0;
+    let pinShown = 0;
+    /** When the view was first drawn; whether the map has been made ready (its renderer, the planet's ground) in the background. */
+    let drawnAt = -1;
+    let mapReady = false;
+    /** The planet's axis, in space. */
+    let axis: V3 | null = null;
+    /** The map opened, or shut: the level that fits where one is, the mouse given back for it; taken again after. */
+    const mapShown = (open: boolean) => {
+      if (!open) {
+        mapNow.current = null;
+        setMapLevel(null);
+        stopDive();
+        panNow.current.homing = true;
+        if (!overNow.current && menuNow.current === null) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
+        return;
+      }
+      const at = situationOf({ flying: !!free, high: free ? free.y - groundUnder(free.x, free.z) : 0 });
+      const l = levelFor(at);
+      mapNow.current = l;
+      setSituation(at);
+      setMapLevel(l);
+      if (document.pointerLockElement === canvas.current) document.exitPointerLock();
+    };
     /** The sky where it has flown to. */
     let there: { up: V3; of: typeof sky; sky: typeof sky } | null = null;
     let fly = asked.has('fly') || asked.has('moon') ? { y: number('fly', 1000), pitch: (number('tilt', 20) * Math.PI) / 180 } : null;
@@ -577,8 +710,8 @@ export function CameraTrial() {
     let takes = false;
     /** How he was going as he stepped in: he goes on so, into the surface, while the view turns white. */
     let goesIn: Input = STILL;
-    /** Coming out of the gate: let out, and since when, s; whether the tunnel knows this world is there; how long it has been drawn, when it was last told, s. */
-    const comes = { out: !ARRIVAL, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
+    /** Coming out of the gate: let out; still stepping out of it, and since when, s; whether the tunnel knows this world is there; how long it has been drawn, when it was last told, s. */
+    const comes = { out: !ARRIVAL, steps: !!ARRIVAL, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
     ARRIVAL?.onOut(() => {
       comes.out = true;
       // (The mouse held again for looking round, where the browser lets it: else at the next click.)
@@ -597,6 +730,8 @@ export function CameraTrial() {
       if (!size || size.w < 2) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
+      if (seenAs) [free, flyer, craft] = seenAs;
+      seenAs = null;
       if (home.current) {
         home.current = false;
         if (!origin.atGate) recentre('gate');
@@ -691,7 +826,15 @@ export function CameraTrial() {
       if (preparingNow.current && r.firstDrawn) {
         preparingNow.current = false;
         setPreparing(false);
+        drawnAt = now;
       } else if (preparingNow.current && loadingBar.current) loadingBar.current.style.transform = `scaleX(${r.loading.toFixed(3)})`;
+      // The map made ready in the background once the land round is loaded, nothing more being made for a second (or after a while, if it keeps
+      // coming): its renderer and its programs, and the planet's real ground baked and sent to it, so that it opens with it (maps/renderers.ts).
+      if (!mapReady && drawnAt >= 0 && (calm > 60 || now - drawnAt > MAP_AHEAD)) {
+        mapReady = true;
+        const world = currentPlanet(useStore.getState());
+        prepareMapFor(world && !world.alarm ? world.seed : null, world?.seed === SEED ? { map: planet().map, placed: planet().place } : null);
+      }
       if (SHOT) {
         const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
         // (Ready with no piece of the land left out, nor any of its trees to come: a hole is not a place loaded.)
@@ -713,7 +856,10 @@ export function CameraTrial() {
             const [x, z] = [Math.floor(him_.x) + i + 0.5, Math.floor(him_.z) + j + 0.5];
             if (groundAt(x, z) < planet().sea + WADES) shore.push(post(x, z, 0.5));
           }
-      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...r.near(him_.x, him_.z).map((t) => post(t.x, t.z, t.r)), ...shore];
+      // (The stumps and trunks round him round posts; the rocks as they lie, their sides as they are, their tops where he meets them.)
+      const nearHim = r.near(him_.x, him_.z);
+      rocksRound = nearHim.rocks;
+      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
@@ -721,13 +867,19 @@ export function CameraTrial() {
       height.locked = held;
       controls.useKey = useKey;
       height.bookKey = bookKey;
-      let way: Input = passes?.leaves ? goesIn : passes || held ? STILL : controls.read(!free);
-      // (Out of the gate on his own feet, unless one takes him elsewhere.)
-      if (ARRIVAL && comes.out && comes.for < COMES.walks) {
+      // (Nor while the map shows anything but the ground under him: on foot one may walk on over it.)
+      const mapHolds = mapNow.current !== null && (mapNow.current !== 'ground' || !!free || !!diveNow.current);
+      let way: Input = passes?.leaves ? goesIn : passes || held || mapHolds ? STILL : controls.read(!free);
+      // (One step out of the event horizon on his own feet, and he stops right in front of it; anything the player asks for ends it at once.)
+      if (comes.out && comes.steps && !held) {
         comes.for += dt;
-        if (!held && !way.x && !way.z) way = { ...way, z: -1, pace: 'walk' };
+        comes.steps = stepsOut(m.z - shift.z, comes.for, !!(way.x || way.z));
+        if (comes.steps) way = { ...way, z: -1, pace: 'walk' };
       }
-      const asks = height.read(s);
+      const read = height.read(s);
+      if (height.pad !== padNow.current) setPad((padNow.current = height.pad));
+      if (read.map !== mapWas) mapShown((mapWas = read.map));
+      const asks = mapHolds ? { ...read, way: 0, turn: 0, drag: { x: 0, y: 0 }, wheel: 0, zoom: 0, roll: 0, faster: 0, here: false, level: false } : read;
       if (asks.book) setBook((b) => bookAfter(b, 'key'));
       // The DHD, by hand: its key tapped beside it, the camera over its dial, or through his eyes the symbol one looks at pressed; held, the mouse where
       // one is, the view following it a little.
@@ -795,7 +947,7 @@ export function CameraTrial() {
         m = moved(driven(m, w), placed ? STILL : input, ground, dt * slow, 1, 'empty');
         w = walked(w, m, ground, dt * slow);
         // (What he did, heard: his steps, his landings, his breath; lib/ambience/foley.ts.)
-        tellSteps(w, m, ground, WHO, shift);
+        tellSteps(w, m, ground, WHO, shift, rocksRound);
         bob = !free && rig.eyes > 0.01 ? bobbed(bob, headFrom(pointOf(w, BONE.head, EYES), m), Math.hypot(m.vx, m.vz) > 0.4 || !m.grounded, dt * slow) : null;
         if (!animation.place) belt = null;
         else {
@@ -867,7 +1019,19 @@ export function CameraTrial() {
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { ...g.look, down: dhd.down }, exposure: 0.2 + 0.8 * sky.look.night };
       const who = chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
-      rig = rigged(rig, s, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
+      // (The map's ground as high as its wheel asks, eased there.)
+      if (!groundHigh.current || groundHigh.current.from !== s.mapFar) groundHigh.current = { to: s.mapFar, now: s.mapFar, from: s.mapFar };
+      groundHigh.current.now = easedHigh(groundHigh.current.now, groundHigh.current.to, dt);
+      const sMap = { ...s, mapFar: groundHigh.current.now };
+      // The ground's view moved by hand, going back to him when asked (and as the map shuts); as far as the rig is up at its map.
+      const pan = panNow.current;
+      if (pan.homing) {
+        const k = Math.exp(-dt * 7);
+        [pan.x, pan.z] = [pan.x * k, pan.z * k];
+        if (Math.hypot(pan.x, pan.z) < 0.5) [pan.x, pan.z, pan.homing] = [0, 0, false];
+      }
+      if (Math.hypot(pan.x, pan.z) > 5 !== pannedNow.current) setPanned((pannedNow.current = !pannedNow.current));
+      rig = rigged(rig, sMap, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
         // and the triggers its speed, sprinting five times as fast; its view narrower or wider, rolled, levelled when asked.
@@ -909,14 +1073,83 @@ export function CameraTrial() {
         free = { x, z, yaw: f.yaw, pitch: f.pitch, level: 0.5, y: f.y, roll: f.roll };
       }
       // Elsewhere on the planet it is another hour: the sun is higher there, or it is night. (Walking there too, the planet terrain's.)
+      whereNow.current = free && flyer ? flyer.up : wayTo(him_.x, him_.z);
+      // The map's own views (MapScreen.tsx), drawn as the free camera's for this beat: from the planet down to the ground or back up (dive.ts), first
+      // where it sees the planet as the map draws it, the map fading over it; or the ground from over the free camera.
+      const level = mapNow.current;
+      const realFree = free;
+      /** The ground's view: over the free camera when flying, else the rig's own at its map; and how wide it sees, degrees. */
+      const [px, pz] = [pan.x * rig.map, pan.z * rig.map];
+      /** His view at the map moved by hand, as high over the land it looks at as over his. */
+      const withPan = <E extends { x: number; y: number; z: number }>(e: E): E =>
+        px || pz ? { ...e, x: e.x + px, z: e.z + pz, y: Math.max(groundUnder(e.x + px, e.z + pz) + 10, e.y + groundUnder(who.x + px, who.z + pz) - groundUnder(who.x, who.z)) } : e;
+      const groundView = (): Craft => {
+        if (!free || !flyer) return craftOf(flyerAt(withPan(eyeFor(rig, sMap, heightAt))), 0);
+        const [x, z] = [free.x + pan.x, free.z + pan.z];
+        return craftOf({ ...flyer, up: wayTo(x, z), y: groundUnder(x, z) + groundHigh.current!.now, pitch: (s.mapTilt * Math.PI) / 180 }, 0);
+      };
+      const groundWide = free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes;
+      const fadeMaps = (k: number) => void (mapHooks.layer.current && (mapHooks.layer.current.style.opacity = k.toFixed(3)));
+      let dived: Craft | null = null;
+      const d = diveNow.current;
+      if (d) {
+        const basis = gateBasis(planet().place.latitude, planet().place.facing);
+        // (The map's last picture of the planet; none where it drew it too small to go by.)
+        const shot = shotNow.current && shotNow.current.shot.r > 20 ? shotNow.current.shot : null;
+        const top = shot ? handoff(shot, basis, groundWide, size.w, size.h, RADIUS) : overhead(whereNow.current, basis.axis, ORBIT_HIGH * RADIUS, RADIUS);
+        const t = performance.now() - d.start;
+        if (d.dir === 'down') {
+          const fade = d.from ? 0 : FADE_MS;
+          if (t < fade) {
+            dived = top;
+            fadeMaps(1 - eased(t / fade));
+          } else {
+            d.from ??= top;
+            if (!d.gone) {
+              d.gone = true;
+              setKeepMaps(false);
+            }
+            const u = (t - fade) / DIVE_MS;
+            if (u < 1) dived = between(d.from, groundView(), u, RADIUS, DIVE_TURN);
+            else stopDive();
+          }
+        } else {
+          d.from ??= groundView();
+          if (t < CLIMB_MS) {
+            dived = between(d.from, top, t / CLIMB_MS, RADIUS, CLIMB_TURN);
+            fadeMaps(0);
+          } else if (t < CLIMB_MS + RISE_FADE_MS) {
+            dived = top;
+            fadeMaps(eased((t - CLIMB_MS) / RISE_FADE_MS));
+          } else {
+            fadeMaps(1);
+            stopDive();
+          }
+        }
+      }
+      diveCraft.current = dived;
+      if (dived) {
+        seenAs = [free, flyer, craft];
+        const f = flyerOf(dived);
+        flyer = { up: f.up, y: f.y, yaw: f.yaw, pitch: f.pitch };
+        free = { ...flatAt(f.up), y: f.y, yaw: f.yaw, pitch: f.pitch, level: 0.5, roll: f.roll };
+      } else if (level === 'ground' && free && flyer) {
+        seenAs = [free, flyer, craft];
+        const [x, z] = [free.x + pan.x, free.z + pan.z];
+        const y = groundUnder(x, z) + groundHigh.current.now;
+        const pitch = (s.mapTilt * Math.PI) / 180;
+        flyer = { ...flyer, up: wayTo(x, z), y, pitch };
+        free = { ...free, x, z, y, pitch, roll: 0 };
+      }
       const away = free && flyer ? { up: flyer.up, y: flyer.y, x: free.x, z: free.z } : !origin.atGate ? { up: wayTo(him_.x, him_.z), y: m.y, x: him_.x, z: him_.z } : null;
       if (away && gateOff(away.up) > 5000) {
         if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
         sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
-      const own = free ?? bobEye(eyeFor(rig, s, heightAt, ask.back), bob, m.facing, headBob * rig.eyes);
+      const own = free ?? bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back)), bob, m.facing, headBob * rig.eyes);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
-      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
+      // (Diving, as wide as the ground's view it goes to or comes from.)
+      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
@@ -926,7 +1159,9 @@ export function CameraTrial() {
         audio.hear3d(h);
       }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
-      const round = free ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
+      // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)
+      // (The ground's view moved by hand: the land made round where it looks.)
+      const round = free && !(dived && !realFree) ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : (px || pz) && !dived ? { x: who.x + px, y: groundUnder(who.x + px, who.z + pz), z: who.z + pz } : who;
       const high = free ? free.y - round.y : 0;
       // How much of him is there: none through his own eyes, none over the dial if he stands before it.
       const shown = ((from: number) => (dial ? from + ((inTheWay(dial, DHD_AT, who) ? 0 : 1) - from) * smooth(0.25, 0.7, reaches) : from))(inside ? 0 : 1);
@@ -983,6 +1218,8 @@ export function CameraTrial() {
         const { to, aside } = leavesFor;
         [leavesFor, takes] = [null, true];
         const { settings } = useStore.getState();
+        // (A world one came to by a trip is a frame with a sound of its own, gone in a moment: let go of first, or it would end in a click.)
+        if (ARRIVAL) audio.hold(true);
         voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, aside, handed: { ...latest.current.kept, view: ask.view }, volume: heardVolume(settings), fps: settings.fpsLimit });
       }
       // (At the end of a trip: how long this world should still take, then that it is there.)
@@ -995,7 +1232,52 @@ export function CameraTrial() {
           ARRIVAL.ready();
         } else ARRIVAL.expect(comes.drawn ? Math.max(0.5, 3.5 - drawnFor) : 3.5 + Math.min(40, (performance.now() / 1000) * (1 / Math.max(0.05, r.loading) - 1)));
       }
-      if (pin.current) pin.current.style.opacity = String(free ? 0 : smooth(0.3, 0.8, rig.map));
+      // (Where he is on the map, coming in softly once the view is his own again.)
+      pinShown += ((free ? 0 : smooth(0.3, 0.8, rig.map)) - pinShown) * (1 - Math.exp(-dt * 10));
+      if (pin.current) {
+        pin.current.style.opacity = pinShown.toFixed(3);
+        // (Where he is in the view, wherever it has been moved to.)
+        const at = pinShown > 0.01 ? onScreen(eye, { x: who.x, y: who.y + 1.5, z: who.z }, focal, size.w, size.h) : null;
+        pin.current.style.transform = at ? `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)` : 'translate(-99px, -99px)';
+      }
+      if (level === 'ground' && !dived) lookNow.current = { yaw: eye.yaw, pitch: eye.pitch, far: Math.max(30, (eye.y - groundUnder(eye.x, eye.z)) / Math.max(0.2, Math.sin(eye.pitch))), focal };
+      // The compass on foot (Compass.tsx): where the view looks, the place picked on the map; the map's marks and figures.
+      {
+        axis ??= gateBasis(planet().place.latitude, planet().place.facing).axis;
+        const here = whereNow.current;
+        const real = seenAs ? seenAs[0] : free;
+        const target = POIS.find((p) => p.id === pickedNow.current);
+        if (!real && !level) {
+          const looks = wayTo(eye.x, eye.z);
+          compassDrive.current?.(bearingOf(looks, lookAt(looks, eye.yaw, eye.pitch), axis), target ? { name: target.name, ...wayTowards(here, target.way, axis) } : null);
+        } else compassDrive.current?.(null, null);
+        const often = now - factsAt >= 250;
+        if (level && often) for (const p of POIS) {
+          const far = mapHooks.far.get(p.id);
+          if (far) far.textContent = farWords(wayTowards(here, p.way, axis).distance);
+        }
+        if (level === 'ground') {
+          const place = (el: HTMLElement | undefined, at: { x: number; y: number } | null) => {
+            if (!el) return;
+            const kept = keptOn(at, size.w, size.h, 28);
+            el.hidden = !kept;
+            if (!kept) return;
+            el.style.transform = `translate(${kept.x.toFixed(1)}px, ${kept.y.toFixed(1)}px)`;
+            el.dataset.off = kept.off ? 'yes' : '';
+          };
+          for (const p of POIS) {
+            const c = flatAt(p.way);
+            place(mapHooks.marks.get(p.id), onScreen(eye, { x: c.x, y: groundUnder(c.x, c.z) + 4, z: c.z }, focal, size.w, size.h));
+          }
+          const facts = mapHooks.facts.current;
+          if (facts && often) {
+            factsAt = now;
+            const words = (way: V3) => ((p) => `${Math.abs(p.latitude).toFixed(2)}° ${p.latitude < 0 ? 'S' : 'N'}, ${Math.abs(p.longitude).toFixed(2)}° ${p.longitude < 0 ? 'W' : 'E'}`)(((c) => latLonAt(c.x, c.z))(flatAt(way)));
+            const rows: [string, string][] = [['You', words(here)], ['Over the sea', `${farWords(Math.max(0, (real ? real.y : who.y) - planet().sea))}`], ['The view from', `${farWords(groundHigh.current.now)} up`]];
+            facts.replaceChildren(...rows.flatMap(([name, value]) => ([['dt', name], ['dd', value]] as const).map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
+          }
+        }
+      }
       if (where.current) where.current.textContent = `${told_(gateOff(wayTo(round.x, round.z)))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up, a view ${Math.round(flyingNow.current)}° wide${Math.abs(free.roll ?? 0) > 0.01 ? `, rolled ${degrees(free.roll ?? 0)}°` : ''}` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
       const real = { m, w };
       beats = [...beats.filter((t) => t > now - 1000), now];
@@ -1105,7 +1387,31 @@ export function CameraTrial() {
           <AddressBook place="beside" open={bookShown} style={{}} canonOnly />
         </div>
       )}
-      {!menu && !preparing && !asked.has('bare') && (
+      <Compass drive={compassDrive} />
+      {mapLevel && (
+        <MapScreen
+          level={mapLevel}
+          go={toLevel}
+          close={shutMap}
+          situation={situation}
+          shown={marked}
+          show={setMarked}
+          picked={picked}
+          pick={setPicked}
+          hooks={mapHooks}
+          zoom={(n) => void (groundHigh.current && (groundHigh.current.to = zoomed(groundHigh.current.to, n, GROUND_HIGH)))}
+          marks={surfaceMarks}
+          keepMaps={keepMaps}
+          diving={diving}
+          pan={panBy}
+          recenter={recenter}
+          panned={panned}
+          pad={pad}
+          onShot={(shot) => (shotNow.current = { shot, at: performance.now() })}
+          moment={time}
+        />
+      )}
+      {!menu && !mapLevel && !preparing && !asked.has('bare') && (
         <button type="button" className="camera-menu-open" onClick={() => (over ? (leaving.current = true) : toMenu('main'))} title={over ? `Back (${keyIs}, or Esc)` : 'The menu (Esc)'}>
           {over ? 'Back' : 'Menu'} <kbd>{over ? keyIs : 'Esc'}</kbd>
         </button>
@@ -1122,12 +1428,12 @@ export function CameraTrial() {
         help={
           <HelpTip label="How to play">
             <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
-            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map.</span>
+            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (a planet picked there: down to it), the galaxy, each an icon at its top; the marks are in its legend, at the bottom right; Esc or Back (the View button) shuts it; a place picked on it shows on the compass at the top of the view, on foot.</span>
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
-            <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You come out of the gate there, on the side you went in by; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
+            <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial. Hold {keyIs} (or X) to use it: the mouse appears, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
           </HelpTip>
         }

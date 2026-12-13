@@ -5,7 +5,7 @@
 // A new act is an entry of `ACTS` here and its keys there; the other players' pages run it by the same rules
 // (lib/character/others.ts), and what can be climbed comes from the ground's solids alone (lib/character/ground.ts). Pure.
 import { ACTS as ACT_KINDS } from '@stargate/shared';
-import { RADIUS, STEP, TALL, inWay, surfaceAt, topOf, type Ground, type Place, type Solid } from './ground.ts';
+import { RADIUS, STEP, TALL, edgeOf, inWay, inWayAt, surfaceAt, topOf, type Ground, type Place, type Solid } from './ground.ts';
 
 export type ActKind = (typeof ACT_KINDS)[number];
 
@@ -79,7 +79,8 @@ function sideAhead(s: Solid, at: Place, way: { x: number; z: number }, near: num
 }
 
 /** What stands in the way at a place, higher than he steps over and lower than his head, for someone whose feet are at `y`. */
-const blocked = (g: Ground, x: number, z: number, y: number) => g.blocks.some((b) => inside(b, x, z, RADIUS - 0.01) && inWay(b, z, y, TALL));
+const blocked = (g: Ground, x: number, z: number, y: number) =>
+  g.blocks.some((b) => (b.poly ? ((e) => e.within || Math.hypot(x - e.x, z - e.z) < RADIUS - 0.01)(edgeOf(b, x, z)) && inWayAt(b, x, z, y, TALL) : inside(b, x, z, RADIUS - 0.01) && inWay(b, z, y, TALL)));
 
 /** The edge he can get up on from `at`, going `way` (a unit way): the highest he reaches, a railing on it or not. */
 export function edgeAhead(g: Ground, at: Place, way: { x: number; z: number }, near = NEAR): Edge | null {
@@ -111,7 +112,8 @@ export function edgeAhead(g: Ground, at: Place, way: { x: number; z: number }, n
 /** A railing ahead he can vault from inside: something thin he can't stand on, with ground past it. */
 export function railAhead(g: Ground, at: Place, way: { x: number; z: number }, near = NEAR): Edge | null {
   for (const b of g.blocks) {
-    if (g.solids.includes(b)) continue;
+    // (What has an outline of its own, a rock, is no railing.)
+    if (g.solids.includes(b) || b.poly) continue;
     const side = sideAhead(b, at, way, near);
     if (!side) continue;
     const rail = topOf(b, side.z) - at.y;

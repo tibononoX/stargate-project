@@ -1,5 +1,5 @@
 // The trial's camera by hand (rig.ts). Looking round: the mouse once the view is clicked (Esc gives it back, and opens the pause menu: pause.ts), a drag, a finger, the arrows or the right stick.
-// V or the View button (Select): the next way of seeing. M or Menu (Start): the map. The middle button or the right stick held: looking back. H, or the key
+// V or the View button (Select): the next way of seeing; the map open, View (Back) shuts it. M or Menu (Start): the map. The middle button or the right stick held: looking back. H, or the key
 // picked (lib/character/useKey.ts), or the right bumper: the address book.
 // G or Y (Triangle): flying, the wheel its speed (walking, the character's), Enter puts the character where it is. Flying (flight.ts): the triggers its
 // speed too, the cross up and down (+ and −) its view narrower and wider, across (Q and E) its roll, the right stick pressed (R) back to level. Not
@@ -37,7 +37,13 @@ export class CameraHand {
   private down = new Set<string>();
   private held = new Set<number>([SELECT, START, Y, BUMPER]);
   private view: View;
-  private map = false;
+  /** The map open (M, Start); shut by View (Back), and from the page too (CameraTrial.tsx: Esc, its hint in the map's corner). */
+  map = false;
+  /**
+   * Whether the player last used a controller (a button pressed, a stick moved well off its rest), or a key, a click or the wheel: the hints show its
+   * buttons (MapScreen.tsx: how to shut the map).
+   */
+  pad = false;
   private free = false;
   private here = false;
   private back = false;
@@ -74,6 +80,8 @@ export class CameraHand {
     this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]!;
   };
   private press = (e: KeyboardEvent) => {
+    // (A key, a click anywhere or the wheel on the view: the keyboard and the mouse are what is used, `pad`.)
+    this.pad = false;
     if (this.locked) return;
     if (e.ctrlKey || e.metaKey || e.altKey || takesLetters(e.target as HTMLInputElement | null)) return;
     // (A slider keeps its arrows.)
@@ -107,6 +115,7 @@ export class CameraHand {
     else if (document.pointerLockElement !== this.el) void Promise.resolve(this.el.requestPointerLock()).catch(() => undefined);
   };
   private up = (e: PointerEvent) => {
+    this.pad = false;
     if (e.button === 1) this.back = false;
   };
   private slide = (e: PointerEvent) => {
@@ -116,6 +125,7 @@ export class CameraHand {
     this.drag.y += e.movementY;
   };
   private wheel = (e: WheelEvent) => {
+    this.pad = false;
     e.preventDefault();
     if (this.locked || this.points) return;
     this.turns += Math.sign(e.deltaY);
@@ -139,7 +149,12 @@ export class CameraHand {
       else this.held.delete(button);
       return is && !was;
     };
-    if (pressed(SELECT)) this.next();
+    if (pads.some((p) => p.buttons.some((b) => b.pressed) || p.axes.some((a) => Math.abs(a) > 0.5))) this.pad = true;
+    // (View, the controller's Back: the map open, shut; else the next way of seeing.)
+    if (pressed(SELECT)) {
+      if (this.map) this.map = false;
+      else this.next();
+    }
     if (pressed(START)) this.map = !this.map;
     if (pressed(Y)) this.free = !this.free;
     const book = pressed(BUMPER) || this.book;

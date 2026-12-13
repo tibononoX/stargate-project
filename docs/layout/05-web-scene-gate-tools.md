@@ -89,7 +89,7 @@ web/ (continued)
                       lib/character/ + features/CharacterLayer.tsx (the experimental character, docs/CHARACTER_PLAN.md, the owner's
                       request, 2026-12-06; Settings > Experimental, off by default; a man or a woman, settings `figure`): ground.ts (the
                       ground in front of the gate in metres, the ring the ruler, seen as lib/mount.ts VIEW sees it: `eyeOf`,
-                      `seen`; what he stands on, `solids`, bumps into, `blocks`, and what hides him, `cover`; `groundFor` someone of
+                      `seen`; what he stands on, `solids`, bumps into, `blocks` (boxes, or outlines of their own: `poly`, a rock's, its top `surface`; `edgeOf`, `topNear`), and what hides him, `cover`; `groundFor` someone of
                       another size; 4 m behind the gate, `farAt`, `isBehind`, up to it by steps not drawn, `stepsBehind`), moves.ts (pure: walk, run, sprint, jump, crouch; the ring,
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
                       web/character.html, src/tuner/CharacterTuner.tsx, on the hub, its first world the test planet: an obstacle

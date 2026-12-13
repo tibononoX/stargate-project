@@ -43,5 +43,7 @@
 - **Its inside from two videos of the set's** (2026-12-12, the night): "Neww reference for the inside only (don't use any of the outside from this video, just for
   insider of the jumper)", then "More interior shots, you can see the separation wall inside the jumper itself is ANGLED, not straight". Nothing of the outside
   was changed after them. See 04-inside.md.
-- **Pods in, for now.** The pods out come later (docs/BACKLOG.md).
+- **Its pods open** (2026-12-13): "Now I want you to make the retractable pods on the side, here's a video showing it clearly", a recording of theirs of the show
+  folding them; with it, the cheeks' tips "way too wide", and "the panels on the pods and just above, that are current just lines ending nowhere"; then, of the
+  tongs that held them first, "more like a hydraulic thing with pistons, or a big flat bit wide piston with stuff on it". See 06-pods.md.
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).

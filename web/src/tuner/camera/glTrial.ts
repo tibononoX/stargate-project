@@ -46,7 +46,8 @@ import { heldTo } from './pieces.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
 import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, FULL_VS, G_INPUTS_GLSL, ONCE_UNITS, OnceBuffers, SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL, onceWay, type OnceWay } from './glLandOnce.ts';
 import { Things } from './glThings.ts';
-import { SPECK_PIXEL_GLSL, SPECK_READ_GLSL, speckVs, thingVs } from './thingsGlsl.ts';
+import { ROCK_OWN_GLSL, SPECK_PIXEL_GLSL, SPECK_READ_GLSL, speckVs, thingVs } from './thingsGlsl.ts';
+import { ROCK_GLSL } from '../rocks/paint.ts';
 import { SHOWN_GLSL } from '../trees/glTrees.ts';
 import { Forest } from './forest.ts';
 import { Woods } from './glWoods.ts';
@@ -286,6 +287,19 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     float gFacing = dot(normalize(n - gT.yzw), u_sunTo);
     lit = max(0.0, lit + ${SOFT.toFixed(2)} * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
   }`;
+/** A rock among the things, painted where it is on it (rocks/paint.ts): its colour, its way out bent by its relief; the edge of what snow lies on it ragged. */
+const ROCK_HERE = `  float spotPx_ = length(fwidth(v_spot)) * 0.7;
+  float cut_ = rockCut(v_rocky.x, v_spot);
+  float ragged_ = 0.0;
+  if (v_grows.w > 0.0) {
+    rock_ = true;
+    left_ = v_rocky.y;
+    vec3 bent_ = n * v_to;
+    c = rockPaint(v_spot, bent_, v_rocky.x, c, v_moss.rgb, vec4(v_grows.xyz, v_rocky.z), left_, v_grows.w, spotPx_, n.y, dot(n, u_shady), v_spot.y / v_moss.w, cut_);
+    n = normalize(v_to * bent_);
+    ragged_ = 0.5 * (rockRelief(v_spot, 6.0).x - 0.5);
+  }
+`;
 /**
  * The fragment shaders, each kind's; the far land's covers tried (`cover`, LAND_TRIALS); `once`: the far land's as B (glLandOnce.ts), over the window
  * once a pixel, its inputs from G (`fromG`), its slopes' normal and its footprint G's, nothing near (from 3 km up), no grid.
@@ -293,7 +307,7 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
 const fs = (kind: number, cover = 0, once = false) => `${HEAD}
 ${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : isThing(kind) ? KIND.thing : kind};
 ${once || kind === KIND.speck ? '' : 'in vec3 v_at;\nin vec3 v_out;\nin vec3 v_color;'}
-${kind === KIND.speck ? SPECK_PIXEL_GLSL : kind === KIND.thing ? `flat in float v_snow;\nflat in vec2 v_shown;\n${SHOWN_GLSL}` : ''}
+${kind === KIND.speck ? SPECK_PIXEL_GLSL : kind === KIND.thing ? `flat in float v_snow;\nflat in vec2 v_shown;\n${ROCK_OWN_GLSL('in')}\n// The way its shaded side faces, level (nothing by the equator).\nuniform vec3 u_shady;\n${SHOWN_GLSL}\n${ROCK_GLSL}` : ''}
 ${kind === KIND.card ? `${CARD_PIXEL_GLSL}\nfloat v_thin;` : kind === KIND.grass ? `in float v_thin;\n${FADED_GLSL}` : kind === KIND.thing ? 'in float v_thin;' : kind === KIND.speck ? '' : 'const float v_thin = 0.0;'}${isGrass(kind) ? '\n// The ground under a blade: what it is lit by, as its ground (turf.ts bladeVs).\nin vec3 v_ground;' : ''}
 ${kind === KIND.person ? 'in vec4 v_paint;\nin vec2 v_look;' : 'const vec4 v_paint = vec4(0.0);\nconst vec2 v_look = vec2(0.0);'}
 ${kind === KIND.far && once ? `uniform float u_tintLevels;\nuniform float u_gridShown;\nuniform float u_finer;\n// (Its slopes worked out in G: every piece has them.)\nconst ivec4 v_slots = ivec4(0);\nuniform mat3 u_origin;\n${G_INPUTS_GLSL}` : kind === KIND.far ? "in vec3 v_rel;\n// Its piece's depth and how far turned into its parent (terrainGlsl.ts; -1: the old ring mesh), tinted by them or not (the debug view).\nin float v_depth;\nuniform float u_tintLevels;\nuniform float u_gridShown;\n// Whether the relief finer than its pieces lights it pixel by pixel (Graphics, detail.ts relief).\nuniform float u_finer;\n// Its slopes' places and frame (terrainGlsl.ts TERRAIN_VS; the old ring mesh: none), the slopes' atlas.\nflat in ivec4 v_slots;\nin vec3 v_abk;\nflat in vec3 v_along;\n" + SLOPES_AT_GLSL + "\n// Where its own relief is read, from the eye's point (relief.ts: u_cell and u_in the eye's; the old ring mesh: the point itself, none set).\nin vec3 v_q;\nin vec3 v_way;\n// The chart's axes at its origin (globe.ts origin).\nuniform mat3 u_origin;" : 'in vec4 v_air;\nin vec4 v_shine;'}
@@ -587,9 +601,9 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
 }
 ${once ? FROM_G_GLSL : ''}
 void main() {
-${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}${kind === KIND.speck ? `${SPECK_READ_GLSL}\n` : kind === KIND.thing ? '  if (!shownBy(v_shown)) discard;\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
+${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}${isThing(kind) ? '  // (Whether it is a rock; how much light is left in its hollows.)\n  bool rock_ = false;\n  float left_ = 1.0;\n' : ''}${kind === KIND.speck ? `${SPECK_READ_GLSL}\n` : kind === KIND.thing ? '  if (!shownBy(v_shown)) discard;\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
   vec3 c = v_color${kind === KIND.card ? ` * mix(${CARD_TONE.toFixed(2)}, ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : ''};
-${isThing(kind) ? '  // (The season\'s snow on it, as on the ground round it.)\n  c = mix(c, u_snow, v_snow * smoothstep(0.2, 0.65, n.y));\n' : ''}  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
+${kind === KIND.thing ? ROCK_HERE : ''}${isThing(kind) ? `  // (The season's snow on it, as on the ground round it.)\n  c = mix(c, u_snow, v_snow * smoothstep(0.2, 0.65, n.y${kind === KIND.thing ? ' + ragged_' : ''}));\n` : ''}  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
@@ -630,8 +644,9 @@ ${isGrass(kind) ? `  // (Lit as the ground it stands on, docs/land-up-close-plan
   float open_ = ${kind === KIND.far ? 'ground_ > 0.0 ? mix(1.0, openAt(v_at, n), ground_) : 1.0' : kind === KIND.speck ? 'openAt(v_at + 1.1 * v_ball.x * u_sunTo, n)' : 'openAt(v_at, n)'};${kind === KIND.speck ? '\n  // (From outside it: its picture stands in its middle, in its own shadow.)' : ''}
 ${kind === KIND.speck ? '  // (Past the sun\'s maps, among trees: their shade.)\n  open_ *= mix(1.0 - 0.75 * v_ball.w, 1.0, mapped_);\n' : ''}  // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   open_ *= ${kind === KIND.far ? 'landOpen(v_rel, n)' : 'v_shine.w'};
-${isThing(kind) ? `  // (Bushes and ferns in the trees' light, canopy.ts; the rest in the land's, its tufts as the grass round them.)
-  vec3 grown_ = v_thin > 0.5 ? litBy(c, facing, n.y, 1.0, 1.0, max(dot(way, u_sunTo), 0.0), open_) : vec3(0.0);
+${isThing(kind) ? `  // (Bushes, ferns and rocks in the trees' light, canopy.ts, a rock as their wood; the rest in the land's, its tufts as the grass round them.)
+  bool as_ = v_thin > 0.5 || rock_;
+  vec3 grown_ = as_ ? litBy(c, facing, n.y, rock_ ? 0.0 : 1.0, left_, max(dot(way, u_sunTo), 0.0), open_) : vec3(0.0);
 ` : ''}  vec3 light = u_ambient * sky + u_direct * lit * open_;
   // A leaf or a blade between the eye and the light lets it through.
   float through = max(dot(way, u_sunTo), 0.0);
@@ -646,7 +661,7 @@ ${kind === KIND.far ? `  // (Its woods their trees' light, what they shade of on
 ${kind === KIND.far ? '  if (u_albedo > 0.5) {\n    o = vec4(own_, 1.0);\n    return;\n  }' : ''}
   if (v_kind == 3) c = stone(v_at, u_eyeAt, c, n, open_, 1.0);
   else if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
-  else c ${isThing(kind) ? '= v_thin > 0.5 ? grown_ : c * light' : '*= light'};
+  else c ${isThing(kind) ? '= as_ ? grown_ : c * light' : '*= light'};
   // (The low sun's wash: the land's the same near and far, the ground's at one's feet as it was (before, the far land took all of it, R2).)
   c = mix(c, u_wash.rgb, u_wash.a * (v_kind == 0 || v_kind == 6 ? 0.45 : v_kind == 4 ? ${kind === KIND.far ? 'mix(0.45, 0.6, canopy_)' : '1.0'} : 0.6));
 ${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
@@ -1137,11 +1152,11 @@ export class TrialRenderer {
   }
 
   /** The trunks and rocks near a place, to bump into: where, how wide. */
-  near(x: number, z: number): { x: number; z: number; r: number }[] {
+  near(x: number, z: number): ReturnType<Things['near']> {
     const out = this.things.near(x, z);
     this.woods.near(x, z, 3, (x, z, k, b) => {
       const kept = b.trees.words[k + 1]!;
-      out.push({ x, z, r: TRUNK[nameOf(treeOf(kept))] * bigOf(kept) });
+      out.posts.push({ x, z, r: TRUNK[nameOf(treeOf(kept))] * bigOf(kept) });
     });
     return out;
   }

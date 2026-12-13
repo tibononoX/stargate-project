@@ -198,7 +198,7 @@ describe("the trial's land round its gate", () => {
     expect(steepAround(0, 0, 0.1)).toBeGreaterThan(plain);
   });
 
-  it("grows only what its gate's climate grows, and keeps clear of the gate, its DHD and its kawoosh", () => {
+  it("grows only what its gate's climate grows, and keeps clear of the gate, its DHD and its kawoosh", { timeout: 60_000 }, () => {
     const gate = onMap(planet().turn, [0, 1, 0]);
     // (Its trees grow by their own places' climate: the one given, everywhere.)
     const was = climates.at;

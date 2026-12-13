@@ -21,6 +21,7 @@ counted); ~120 a clump is enough
 - **Wind**: hardly moves: its bells tremble. **Dead**: grey antlers.
 - **Make**: over a hillside it is paint (two or three browns and purples in patches of one age) and a kind of turf: a twig in place of a blade, its
   tip in flower. The domes stand out of it near one, ~1 in 4 m². For lavender the domes alone.
+- **Made** (2026-12-13; the tussock's maker): a dome of wiry twigs (the needles' cut), purple bells late in summer kept rust-brown: 1,900.
 
 ### `gorse` Gorse; broom
 **Must**, phase 7 · the leafy bush with spines for leaves and flower cards · ~700
@@ -34,6 +35,7 @@ counted); ~120 a clump is enough
 - **Young, old, dead**: a soft tuft; leggy and open after ~20 years; it burns like oil, and comes back from the foot.
 - **By the seed**: yellow to orange flowers, blue- or yellow-green. Never in shade, never in hard frost. **Wind**: shorn by it, stiff in it.
 - **Make**: `bush` with the needle sprig's cut, short; one card in three turned yellow in spring.
+- **Made** (2026-12-13): `bush` with the sprig's cut, a third of its cards yellow in spring, black pods in summer: 660.
 
 ### `bracken` Bracken
 **Must**, phase 7 (burns, gum woods and savanna edges use it) · one stalk with flat tiers of feathers · ~60 a frond
@@ -47,6 +49,7 @@ counted); ~120 a clump is enough
   green through them.
 - **By the seed**: how tall; autumn from gold to blood red. Never with a trunk, never in a ring: that is `fern`. **Wind**: the whole table ripples.
 - **Make**: a stalk and 7 feather cards, three sizes; placed as dense as the small things' cells allow, its floor painted as its litter.
+- **Made** (2026-12-13; make.ts `bracken`): each frond a stalk and 7 pairs of lace wings held level, smaller up it: 560 for a patch of 14.
 
 ### `flowerBush` Big-flowered evergreen bush
 Good, phase 7 · the leafy bush, large dark leaves in whorls, flowers a hand wide · ~900
@@ -56,6 +59,7 @@ Good, phase 7 · the leafy bush, large dark leaves in whorls, flowers a hand wid
 - **Outline**: a dark mound with lamps on it. *10 m*: whorls of long leaves like fingers. *100 m*: a black-green bank, or a pink one for three weeks.
 - **Its year**: evergreen; flowers in late spring, petals on the ground; leaves roll and hang in frost.
 - **By the seed**: violet, pink, red, white or yellow. Never in sun that bakes, never on lime-white soil. **Wind**: still, it is sheltered.
+- **Made** (2026-12-13): `bush` with long narrow leaves, a third of its cards pink in late spring: 740.
 
 ### `nurseLog` Nurse log
 **Must**, phase 7 · a great log, its moss, young trees on it · ~700 with its saplings

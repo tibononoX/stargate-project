@@ -2,7 +2,7 @@
 // real height (the owner, 2026-12-13: "you can also vary the model's height or size to make some more or less tall"), and its year. Grown by make.ts's
 // makers. None of them stands in Play in 3D's forest yet: each is shown on the 3D model viewer first (the biomes plan's B5). The first family, woods,
 // meadows and mountains (the plan's phase 2), is here; the others follow it. Pure.
-import { bamboo, BARK, beads, bush, cactus, conifer, domes, flower, LEAF, LEAF2, log, MAT, mound, mushrooms, palm, pads, runners, stump, treeOf, TUFT, tuft, twiggy, wrack, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
+import { bamboo, BARK, beads, bracken, bush, cactus, conifer, domes, flower, LEAF, LEAF2, lilies, log, MAT, matStone, mound, mushrooms, palm, pads, pencils, runners, stalks, stump, treeOf, TUFT, tuft, twiggy, wrack, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
 
 type V3 = [number, number, number];
 const times = (c: V3, s: number): V3 => [c[0] * s, c[1] * s, c[2] * s];
@@ -24,7 +24,7 @@ export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
 /** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
 export const AGES = ['Young', 'Grown', 'Old'] as const;
 /** The families of biomes, in the order of the plan's phases, as far as they are made. */
-export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt', 'Cold and dry lands'] as const;
+export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt', 'Cold and dry lands', 'Mild coasts', 'Wet ground', 'Bare worlds'] as const;
 
 export type Kind = {
   label: string;
@@ -85,6 +85,23 @@ const BUSH_YEAR: readonly [Look, Look, Look, Look] = [
 /** A flower's year: in flower, then gone to seed, then its rosette fading, gone in winter; `at` the season it flowers in. */
 const flowering = (at: number, bloom: V3, seed: V3): readonly [Look, Look, Look, Look] =>
   [0, 1, 2, 3].map((s) => (s === at ? { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: bloom, share: 1 }, onBuds: true } : s === at + 1 ? { tone: [[1.1, 1.05, 0.85], [1.1, 1.02, 0.85]], leaves: 1, fruit: { colour: seed, share: 1 }, onBuds: true } : s < at ? EVEN : { tone: [[1.3, 1.1, 0.7], [1.2, 1, 0.7]], leaves: s === 3 ? 0 : 0.4 })) as unknown as readonly [Look, Look, Look, Look];
+// The mild coasts' (docs/flora/14, 15): an olive's silver, a stone pine's dark needles on red plates, a cypress's black scales, a laurel's dark
+// gloss, a gum's grey hanging leaves on white bark, a giant fir's dark brushes on red stringy bark, a moss maple's big hands.
+const OLIVE = { bark: [0.48, 0.46, 0.42] as V3, barkMat: MAT.oak, leafMat: MAT.lance, cols: [[0.46, 0.52, 0.4], [0.36, 0.42, 0.32]] as [V3, V3], twigCol: [0.42, 0.4, 0.36] as V3 };
+const STONE = { bark: [0.48, 0.3, 0.2] as V3, barkMat: MAT.pine, leafMat: MAT.needles, cols: [[0.24, 0.36, 0.15], [0.18, 0.28, 0.12]] as [V3, V3], twigCol: [0.4, 0.3, 0.22] as V3 };
+const CYPRESS = { bark: [0.4, 0.32, 0.26] as V3, barkMat: MAT.scales, mat: MAT.sprig, cols: [[0.15, 0.25, 0.11], [0.11, 0.19, 0.08]] as [V3, V3] };
+const LAUREL = { bark: [0.42, 0.37, 0.32] as V3, barkMat: MAT.oak, leafMat: MAT.beechLeaf, cols: [[0.17, 0.28, 0.11], [0.12, 0.21, 0.08]] as [V3, V3], twigCol: [0.36, 0.32, 0.28] as V3 };
+const GUM = { bark: [0.84, 0.81, 0.75] as V3, barkMat: MAT.beech, leafMat: MAT.lance, cols: [[0.42, 0.5, 0.38], [0.33, 0.41, 0.3]] as [V3, V3], twigCol: [0.7, 0.66, 0.6] as V3 };
+const FIR = { bark: [0.44, 0.28, 0.2] as V3, barkMat: MAT.oak, mat: MAT.sprig, cols: [[0.16, 0.27, 0.12], [0.12, 0.21, 0.09]] as [V3, V3] };
+const MAPLE = { bark: [0.36, 0.3, 0.24] as V3, barkMat: MAT.moss, leafMat: MAT.hand, cols: [[0.34, 0.5, 0.18], [0.26, 0.41, 0.14]] as [V3, V3] };
+// The wet ground's (docs/flora/16, 17): a willow's narrow leaves silver below, a poplar's, a swamp cypress's soft feathers, a mangrove's thick dark
+// leaves; lily pads, reeds blue-green, cattails, papyrus.
+const WILLOW = { bark: [0.4, 0.35, 0.28] as V3, barkMat: MAT.oak, leafMat: MAT.lance, cols: [[0.42, 0.54, 0.27], [0.33, 0.44, 0.21]] as [V3, V3], twigCol: [0.55, 0.45, 0.28] as V3 };
+const POPLAR = { bark: [0.45, 0.42, 0.38] as V3, barkMat: MAT.oak, mat: MAT.beechLeaf, cols: [[0.3, 0.46, 0.18], [0.24, 0.38, 0.15]] as [V3, V3], twigCol: [0.4, 0.36, 0.3] as V3 };
+const SWAMP = { level: 0.75, bark: [0.45, 0.38, 0.32] as V3, barkMat: MAT.oak, mat: MAT.tufts, cols: [[0.36, 0.5, 0.22], [0.28, 0.42, 0.18]] as [V3, V3], twigCol: [0.5, 0.42, 0.32] as V3 };
+const MANGROVE = { bark: [0.38, 0.33, 0.28] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [[0.18, 0.3, 0.12], [0.14, 0.24, 0.1]] as [V3, V3], twigCol: [0.34, 0.3, 0.26] as V3 };
+const [LILY, REED, CATTAIL, PAPYRUS, IRIS]: [[V3, V3], [V3, V3], [V3, V3], [V3, V3], [V3, V3]] = [[[0.28, 0.46, 0.18], [0.22, 0.38, 0.14]], [[0.34, 0.47, 0.3], [0.27, 0.39, 0.24]], [[0.32, 0.46, 0.2], [0.25, 0.38, 0.16]], [[0.38, 0.56, 0.2], [0.3, 0.47, 0.16]], [[0.3, 0.46, 0.22], [0.24, 0.38, 0.18]]];
+const REED_STRAW: V3 = [0.6, 0.55, 0.38];
 // The deserts' (docs/flora/09): thorn bushes grey with fine leaves for a few weeks, grey-green shrubs, the wand shrub's rods, saxaul's green threads;
 // cacti green or blue-green; an agave blue-grey; grass green at its foot, straw at its tips; red earth.
 const THORNY = { bark: [0.45, 0.42, 0.38] as V3, twigCol: [0.43, 0.4, 0.36] as V3, cols: [[0.36, 0.45, 0.2], [0.28, 0.36, 0.16]] as [V3, V3], leafMat: MAT.feather };
@@ -857,6 +874,256 @@ export const KINDS = {
       () => twiggy(650, { ball: true, stems: 10, open: 0, long: 0.07, thick: 0.006, depth: 1, spread: 1.6, bark: [0.6, 0.5, 0.36], twigs: 3, twigLong: 0.05, twigCol: [0.62, 0.52, 0.38], leaves: 3, leafLong: 0.05, leafMat: MAT.needles, cols: [[0.36, 0.48, 0.22], [0.3, 0.4, 0.18]] }),
       () => twiggy(651, { ball: true, stems: 12, open: 0, long: 0.13, thick: 0.008, depth: 1, spread: 1.6, bark: [0.6, 0.5, 0.36], twigs: 3, twigLong: 0.09, twigCol: [0.62, 0.52, 0.38], leaves: 3, leafLong: 0.07, leafMat: MAT.needles, cols: [[0.36, 0.48, 0.22], [0.3, 0.4, 0.18]] }),
       () => twiggy(652, { ball: true, stems: 14, open: 0, long: 0.2, thick: 0.01, depth: 1, spread: 1.6, bark: [0.6, 0.5, 0.36], twigs: 3, twigLong: 0.12, twigCol: [0.62, 0.52, 0.38], leaves: 3, leafLong: 0.08, leafMat: MAT.needles, cols: [[0.36, 0.48, 0.22], [0.3, 0.4, 0.18]] }),
+    ],
+  },
+  olive: {
+    label: 'Olive', family: 5, high: [3.2, 6.5, 7.5], wide: 7, calendar: 'cold',
+    // (The same all year, grey-green over, white under; cream flowers in spring; black fruit in winter.)
+    year: [{ tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.9, 0.88, 0.75], share: 0.15 } }, EVEN, EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, fruit: { colour: [0.15, 0.12, 0.15], share: 0.12 } }],
+    ages: [
+      // A silver cloud on a twisted stump: a short bulging trunk splitting low, limbs at 40 to 60°, leaves in loose round heaps.
+      () => broad(660, OLIVE, { trunk: 0.8, limbs: 4, reach: 1, rise: 0.9, r0: 0.12, clump: 0.7, leafLong: 0.26, cards: 90, flat: 0.75, crook: 0.2, twigs: 3 }),
+      () => broad(661, OLIVE, { trunk: 1.3, limbs: 5, reach: 2.3, rise: 1.9, r0: 0.45, clump: 1.15, leafLong: 0.3, cards: 160, flat: 0.75, crook: 0.25, twigs: 4 }),
+      () => broad(662, OLIVE, { trunk: 1.6, limbs: 6, reach: 2.8, rise: 2.4, r0: 0.7, clump: 1.3, leafLong: 0.32, cards: 160, flat: 0.75, crook: 0.3, twigs: 4, grid: 1.3 }),
+    ],
+  },
+  stonePine: {
+    label: 'Stone pine', family: 5, high: [4.5, 14, 20], wide: 14, calendar: 'cold',
+    year: evergreen([1.15, 1.2, 1]),
+    ages: [
+      // A blue-green ball on the ground; then a dark parasol on a red mast, all its limbs from one height, flat below, domed above.
+      () => broad(670, STONE, { trunk: 0.8, limbs: 5, reach: 1.2, rise: 1.2, r0: 0.12, clump: 1, leafLong: 0.38, cards: 70, flat: 0.8, twigs: 3 }),
+      () => broad(671, STONE, { trunk: 8, low: 0.92, limbs: 6, reach: 4.4, rise: 3, r0: 0.36, clump: 2.6, leafLong: 0.45, cards: 120, flat: 0.42, tier: 0.45, twigs: 4, grid: 1.4 }),
+      () => broad(672, STONE, { trunk: 12, low: 0.92, limbs: 7, reach: 5.5, rise: 3.4, r0: 0.5, clump: 3, leafLong: 0.5, cards: 120, flat: 0.4, tier: 0.4, twigs: 4, grid: 1.8 }),
+    ],
+  },
+  cypress: {
+    label: 'Cypress', family: 5, high: [5.5, 19, 25], wide: 3.2, calendar: 'cold',
+    year: evergreen([1.1, 1.15, 1]),
+    ages: [
+      // A black flame: one hidden stem, all its twigs rising steeply against it, green to the ground.
+      () => conifer(680, { ...CYPRESS, tall: 4, from: 0.02, top: 0.97, per: 2.4, n: [4, 3], long: 0.06, pow: 0.5, add: 0.25, rise: 0.9, fat: [1, 0.8, 0.9], cards: [9, 5], sprig: [0.26, 0.02], wide: 0.45, r0: 0.08 }),
+      () => conifer(681, { ...CYPRESS, tall: 18, from: 0.02, top: 0.97, per: 1.1, n: [4, 3], long: 0.04, pow: 0.5, add: 0.25, rise: 0.9, fat: [1, 0.8, 0.9], cards: [10, 5], sprig: [0.38, 0.02], wide: 0.45, r0: 0.25 }),
+      () => conifer(682, { ...CYPRESS, tall: 24, from: 0.03, top: 0.97, per: 0.9, n: [4, 3], long: 0.045, pow: 0.5, add: 0.25, rise: 0.85, fat: [1, 0.8, 0.9], cards: [10, 5], sprig: [0.42, 0.02], wide: 0.45, r0: 0.35 }),
+    ],
+  },
+  laurel: {
+    label: 'Laurel', family: 5, high: [5.2, 13, 18], wide: 11, calendar: 'cold',
+    // (The same; lime new leaves in spring.)
+    year: [{ tone: [[1, 1, 1], [1.5, 1.6, 0.9]], leaves: 1 }, EVEN, EVEN, EVEN],
+    ages: [
+      // A dense round head, nearly black, shining: leaves thick on the outside only.
+      () => broad(690, LAUREL, { trunk: 1.4, limbs: 4, reach: 1.2, rise: 1.6, r0: 0.1, clump: 1, leafLong: 0.3, cards: 110, flat: 0.9, twigs: 3 }),
+      () => broad(691, LAUREL, { trunk: 3.5, limbs: 5, reach: 3.2, rise: 4, r0: 0.32, clump: 2.1, leafLong: 0.42, cards: 230, flat: 0.9, twigs: 4, grid: 1.3 }),
+      () => broad(692, LAUREL, { trunk: 5, limbs: 6, reach: 4, rise: 6, r0: 0.45, clump: 2.4, leafLong: 0.45, cards: 220, flat: 0.9, twigs: 4, grid: 1.6 }),
+    ],
+  },
+  gum: {
+    label: 'Gum tree', family: 5, high: [8, 30, 45], wide: 14, calendar: 'cold',
+    year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.92, 0.9, 0.78], share: 0.08 } }, EVEN, EVEN],
+    ages: [
+      // A pale column, few limbs forking far out, bundles of hanging leaves at the ends of long white arms.
+      () => broad(700, GUM, { trunk: 4, limbs: 3, reach: 1.6, rise: 2.4, r0: 0.14, clump: 1, leafLong: 0.34, cards: 80, flat: 0.62, weep: 0.4, twigs: 3 }),
+      () => broad(701, GUM, { trunk: 15, limbs: 4, reach: 5, rise: 7.5, r0: 0.6, clump: 2, leafLong: 0.45, cards: 140, flat: 0.62, weep: 0.5, twigs: 4, grid: 1.8 }),
+      () => broad(702, GUM, { trunk: 24, limbs: 5, reach: 6, rise: 10, r0: 0.9, clump: 2.4, leafLong: 0.5, cards: 140, flat: 0.62, weep: 0.5, twigs: 4, grid: 2.4 }),
+    ],
+  },
+  giantFir: {
+    label: 'Giant fir', family: 5, high: [10, 52, 70], wide: 17, calendar: 'cold',
+    year: evergreen([1.15, 1.25, 1]),
+    ages: [
+      // A spruce among ferns; then a column going up out of sight, no green for its first 20 m, boughs level or drooping in uneven storeys.
+      () => conifer(710, { ...FIR, tall: 10, from: 0.12, top: 0.95, per: 0.9, n: [5, 3], long: 0.18, pow: 0.7, add: 0.4, rise: -0.05, fat: [0.6, 0.2, 0.35], cards: [8, 5], sprig: [0.6, 0.03], wide: 0.3, r0: 0.18 }),
+      () => conifer(711, { ...FIR, tall: 52, from: 0.38, top: 0.96, per: 0.24, n: [5, 3], long: 0.1, pow: 0.6, add: 0.6, rise: -0.08, fat: [0.8, 0.3, 0.45], cards: [3, 1.4], sprig: [1.7, 0.02], wide: 0.3, r0: 1.15, ragged: 0.4 }),
+      () => conifer(712, { ...FIR, tall: 70, from: 0.42, top: 0.96, per: 0.2, n: [5, 3], long: 0.09, pow: 0.6, add: 0.6, rise: -0.1, fat: [0.8, 0.3, 0.45], cards: [3, 1.4], sprig: [1.8, 0.02], wide: 0.3, r0: 1.6, ragged: 0.5 }),
+    ],
+  },
+  mossMaple: {
+    label: 'Moss maple', family: 5, high: [5.5, 17, 22], wide: 16, calendar: 'cold',
+    // (Lime in spring; green; clear gold in autumn; bare in winter, all moss.)
+    year: [{ tone: [[1.3, 1.4, 0.9], [1.25, 1.35, 0.9]], leaves: 0.9 }, EVEN, { tone: [[2.1, 1.7, 0.5], [2.3, 1.6, 0.45]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      // A many-armed tree in green fleece: long limbs arching over, moss on them as thick as an arm, beards, ferns standing on its limbs.
+      () => broad(720, MAPLE, { trunk: 1.6, limbs: 4, reach: 1.8, rise: 1.8, r0: 0.15, clump: 1, leafLong: 0.45, cards: 40, flat: 0.6, twigs: 3, beards: 8 }),
+      () => broad(721, MAPLE, { trunk: 5, limbs: 5, reach: 5, rise: 6.2, r0: 0.42, clump: 2, leafLong: 0.55, cards: 90, flat: 0.6, twigs: 4, grid: 1.4, beards: 40, perched: 6 }),
+      () => broad(722, MAPLE, { trunk: 6.5, limbs: 6, reach: 6, rise: 8, r0: 0.6, clump: 2.3, leafLong: 0.6, cards: 90, flat: 0.6, twigs: 4, grid: 1.8, beards: 55, perched: 8 }),
+    ],
+  },
+  heather: {
+    label: 'Heather', family: 5, high: [0.15, 0.35, 0.5], wide: 1.4, calendar: 'cold',
+    // (Dark olive; purple-pink in late summer; its rust-brown flowers kept all winter.)
+    year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.72, 0.38, 0.62], share: 1 }, onBuds: true }, { tone: [[1.1, 1, 0.9], [1.1, 1, 0.9]], leaves: 1, fruit: { colour: [0.5, 0.3, 0.22], share: 1 }, onBuds: true }, { tone: [[1.15, 0.95, 0.85], [1.1, 0.9, 0.8]], leaves: 1, fruit: { colour: [0.42, 0.27, 0.2], share: 1 }, onBuds: true }],
+    ages: [
+      // A lumpy springy blanket: wiry twigs set with scales, tiny bells along their ends.
+      () => tuft(730, { patch: 0.18, blades: 50, high: 0.13, foot: 0, spread: 0.5, arch: 0.3, wide: 0.03, cols: [[0.25, 0.32, 0.15], [0.19, 0.25, 0.12]], mat: MAT.needles, stems: 16, stemHigh: 0.14, head: MAT.spike, headLong: 0.05, headWide: 0.25 }),
+      () => tuft(731, { patch: 0.45, blades: 160, high: 0.3, foot: 0, spread: 0.5, arch: 0.3, wide: 0.04, cols: [[0.25, 0.32, 0.15], [0.19, 0.25, 0.12]], mat: MAT.needles, stems: 60, stemHigh: 0.33, head: MAT.spike, headLong: 0.07, headWide: 0.25 }),
+      () => tuft(732, { patch: 0.65, blades: 260, high: 0.42, foot: 0, spread: 0.5, arch: 0.3, wide: 0.045, cols: [[0.25, 0.32, 0.15], [0.19, 0.25, 0.12]], mat: MAT.needles, stems: 100, stemHigh: 0.47, head: MAT.spike, headLong: 0.08, headWide: 0.25 }),
+    ],
+  },
+  gorse: {
+    label: 'Gorse', family: 5, high: [0.75, 1.45, 2.3], wide: 2.6, calendar: 'cold',
+    // (Green always; a blaze of yellow in spring; black pods in summer.)
+    year: [{ tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.96, 0.82, 0.15], share: 0.35 } }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, fruit: { colour: [0.15, 0.13, 0.12], share: 0.1 } }, EVEN, EVEN],
+    ages: [
+      // A dark green bristling hump: stout stems forking close, every twig a brush of thorns.
+      () => bush(740, { stems: 7, open: 0.6, long: 0.55, thick: 0.015, heaps: 4, heap: 0.25, cards: 30, leafLong: 0.18, leafMat: MAT.sprig, cols: [[0.2, 0.32, 0.12], [0.15, 0.25, 0.1]], bark: [0.36, 0.3, 0.24] }),
+      () => bush(741, { stems: 12, open: 0.7, long: 1.4, thick: 0.03, heaps: 6, heap: 0.5, cards: 50, leafLong: 0.24, leafMat: MAT.sprig, cols: [[0.2, 0.32, 0.12], [0.15, 0.25, 0.1]], bark: [0.36, 0.3, 0.24] }),
+      () => bush(742, { stems: 16, open: 0.75, long: 2.1, thick: 0.04, heaps: 7, heap: 0.65, cards: 56, leafLong: 0.28, leafMat: MAT.sprig, cols: [[0.2, 0.32, 0.12], [0.15, 0.25, 0.1]], bark: [0.36, 0.3, 0.24] }),
+    ],
+  },
+  bracken: {
+    label: 'Bracken', family: 5, high: [0.6, 1.2, 1.6], wide: 3, calendar: 'cold',
+    // (Bright, then dark green; yellow, then russet in autumn; fallen brown sheets in winter.)
+    year: [{ tone: [[1.15, 1.25, 0.9], [1.1, 1.2, 0.9]], leaves: 0.8 }, EVEN, { tone: [[1.9, 1.3, 0.6], [1.7, 0.95, 0.5]], leaves: 1 }, { tone: [[1.55, 0.95, 0.6], [1.45, 0.85, 0.55]], leaves: 0.25 }],
+    ages: [
+      // Each frond by itself from the ground, its blade bent level at the top: a flat green table at one's hip.
+      () => bracken(750, { fronds: 5, high: 0.5, wide: 0.45, wings: 6, patch: 0.8, cols: [[0.34, 0.52, 0.18], [0.26, 0.42, 0.14]] }),
+      () => bracken(751, { fronds: 14, high: 1.05, wide: 0.8, wings: 7, patch: 2, cols: [[0.34, 0.52, 0.18], [0.26, 0.42, 0.14]] }),
+      () => bracken(752, { fronds: 22, high: 1.4, wide: 1, wings: 8, patch: 2.6, cols: [[0.34, 0.52, 0.18], [0.26, 0.42, 0.14]] }),
+    ],
+  },
+  flowerBush: {
+    label: 'Flowering bush', family: 5, high: [1.3, 3, 4], wide: 4, calendar: 'cold',
+    // (Evergreen; pink heads in late spring.)
+    year: [{ tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.88, 0.45, 0.62], share: 0.3 } }, EVEN, EVEN, { tone: [[0.92, 0.95, 1], [0.9, 0.93, 1]], leaves: 1 }],
+    ages: [
+      // A dark mound with lamps on it: whorls of long leaves like fingers, flower heads at the ends.
+      () => bush(760, { stems: 7, open: 0.5, long: 0.9, thick: 0.025, heaps: 5, heap: 0.35, cards: 30, leafLong: 0.3, leafMat: MAT.lance, cols: [[0.18, 0.3, 0.12], [0.14, 0.23, 0.09]], bark: [0.4, 0.34, 0.28] }),
+      () => bush(761, { stems: 12, open: 0.55, long: 2.6, thick: 0.05, heaps: 7, heap: 0.7, cards: 50, leafLong: 0.38, leafMat: MAT.lance, cols: [[0.18, 0.3, 0.12], [0.14, 0.23, 0.09]], bark: [0.4, 0.34, 0.28] }),
+      () => bush(762, { stems: 15, open: 0.6, long: 3.8, thick: 0.07, heaps: 8, heap: 0.9, cards: 56, leafLong: 0.42, leafMat: MAT.lance, cols: [[0.18, 0.3, 0.12], [0.14, 0.23, 0.09]], bark: [0.4, 0.34, 0.28] }),
+    ],
+  },
+  willow: {
+    label: 'Weeping willow', family: 6, high: [4.6, 15, 20], wide: 14, calendar: 'cold',
+    // (First green of all; silver; yellow; bare, its twigs a gold haze.)
+    year: [{ tone: [[1.3, 1.45, 0.85], [1.25, 1.4, 0.85]], leaves: 0.9 }, { tone: [[1, 1, 1], [1.15, 1.2, 1.15]], leaves: 1 }, { tone: [[1.9, 1.6, 0.6], [1.8, 1.5, 0.55]], leaves: 0.7 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      // A thick cracked leaning trunk, limbs at 30 to 45°, curtains of thin twigs falling from them.
+      () => broad(770, WILLOW, { trunk: 1.6, limbs: 3, reach: 1, rise: 1.8, r0: 0.1, clump: 0.8, leafLong: 0.3, cards: 50, flat: 0.75, weep: 0.4, twigs: 3, strands: 3 }),
+      () => broad(771, WILLOW, { trunk: 3.5, limbs: 5, reach: 3.2, rise: 7.5, r0: 0.5, clump: 1.6, leafLong: 0.36, cards: 110, flat: 0.7, weep: 0.6, twigs: 4, strands: 11, crook: 0.12, grid: 1.4 }),
+      () => broad(772, WILLOW, { trunk: 4.6, limbs: 6, reach: 4.2, rise: 10, r0: 0.7, clump: 1.8, leafLong: 0.4, cards: 110, flat: 0.7, weep: 0.7, twigs: 4, strands: 12, crook: 0.15, grid: 1.8 }),
+    ],
+  },
+  poplar: {
+    label: 'Poplar', family: 6, high: [7.5, 25, 31], wide: 5, calendar: 'cold',
+    // (Sticky bronze leaves; shining green, white fluff in early summer; clear yellow; bare.)
+    year: [{ tone: [[1.25, 1.05, 0.7], [1.2, 1.1, 0.8]], leaves: 0.9 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.95, 0.95, 0.92], share: 0.08 } }, { tone: [[2.1, 1.8, 0.5], [2.2, 1.7, 0.45]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      // A column: every bough rising at 15 to 25° from its stem.
+      () => conifer(780, { ...POPLAR, tall: 6, from: 0.08, top: 0.96, per: 1.4, n: [4, 3], long: 0.07, pow: 0.6, add: 0.3, rise: 0.8, fat: [0.9, 0.7, 0.8], cards: [6, 4], sprig: [0.35, 0.02], wide: 0.45, r0: 0.1, twigs: 3 }),
+      () => conifer(781, { ...POPLAR, tall: 24, from: 0.06, top: 0.96, per: 0.75, n: [4, 3], long: 0.05, pow: 0.6, add: 0.3, rise: 0.8, fat: [0.9, 0.7, 0.8], cards: [8, 4], sprig: [0.5, 0.02], wide: 0.45, r0: 0.4, twigs: 3 }),
+      () => conifer(782, { ...POPLAR, tall: 30, from: 0.07, top: 0.96, per: 0.6, n: [4, 3], long: 0.05, pow: 0.6, add: 0.3, rise: 0.75, fat: [0.9, 0.7, 0.8], cards: [8, 4], sprig: [0.55, 0.02], wide: 0.45, r0: 0.6, twigs: 3 }),
+    ],
+  },
+  swampCypress: {
+    label: 'Swamp cypress', family: 6, high: [7.5, 27, 33], wide: 13, calendar: 'cold',
+    // (Lime feathers; green; orange-brown to fox-red; bare half the year.)
+    year: [{ tone: [[1.35, 1.45, 0.85], [1.3, 1.4, 0.85]], leaves: 0.9 }, EVEN, { tone: [[2.3, 1.2, 0.5], [2.1, 1, 0.45]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      // A cone when young, flat and broken when old; boughs level, few, feathery.
+      () => conifer(790, { ...SWAMP, tall: 6, from: 0.1, top: 0.95, per: 1.2, n: [5, 3], long: 0.18, pow: 0.8, add: 0.35, rise: 0, fat: [0.6, 0.15, 0.3], cards: [9, 8], sprig: [0.45, 0.04], wide: 0.3, r0: 0.12, twigs: 3 }),
+      () => conifer(791, { ...SWAMP, tall: 26, from: 0.3, top: 0.95, per: 0.5, n: [5, 3], long: 0.16, pow: 0.6, add: 0.7, rise: -0.04, fat: [0.6, 0.15, 0.3], cards: [9, 9], sprig: [0.55, 0.04], wide: 0.3, r0: 0.5, twigs: 3 }),
+      () => conifer(792, { ...SWAMP, tall: 32, from: 0.38, top: 0.94, per: 0.4, n: [5, 3], long: 0.17, pow: 0.4, add: 0.9, rise: -0.04, fat: [0.6, 0.15, 0.3], cards: [9, 9], sprig: [0.6, 0.04], wide: 0.3, r0: 0.8, twigs: 3, tip: 0.6 }),
+    ],
+  },
+  mangrove: {
+    label: 'Mangrove', family: 6, high: [2.3, 9, 11], wide: 9, calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // Arching roots from its trunk to the mud, forking once; a short leaning trunk; leaves in shining tufts.
+      () => broad(800, MANGROVE, { trunk: 0.6, limbs: 3, reach: 0.6, rise: 0.6, r0: 0.05, clump: 0.5, leafLong: 0.3, cards: 30, flat: 0.7, twigs: 2, stilts: { n: 4, from: 0.4, out: 0.5 } }),
+      () => broad(801, MANGROVE, { trunk: 3.6, limbs: 5, reach: 2.4, rise: 2.2, r0: 0.17, clump: 1.4, leafLong: 0.36, cards: 110, flat: 0.7, tier: 0.8, twigs: 3, stilts: { n: 14, from: 2.2, out: 2.6 } }),
+      () => broad(802, MANGROVE, { trunk: 4.6, limbs: 6, reach: 3, rise: 3, r0: 0.25, clump: 1.6, leafLong: 0.4, cards: 110, flat: 0.7, tier: 0.8, twigs: 3, stilts: { n: 18, from: 2.8, out: 3.2 } }),
+    ],
+  },
+  lilyPad: {
+    label: 'Lily pads', family: 6, high: [0.06, 0.075, 0.08], wide: 2, calendar: 'cold',
+    // (Red-bronze leaves in late spring; green, flowers all summer; yellow; gone in winter.)
+    year: [{ tone: [[1.5, 0.95, 0.8], [1.4, 0.9, 0.75]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.96, 0.92, 0.94], share: 1 }, onBuds: true }, { tone: [[1.7, 1.5, 0.6], [1.6, 1.4, 0.55]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      // Round notched pads on the water, overlapping, flowers among them.
+      () => lilies(810, { pads: 8, size: 0.2, spread: 0.3, flowers: 1, cols: LILY }),
+      () => lilies(811, { pads: 30, size: 0.3, spread: 0.8, flowers: 3, cols: LILY }),
+      () => lilies(812, { pads: 60, size: 0.34, spread: 1.4, flowers: 5, cols: LILY }),
+    ],
+  },
+  reed: {
+    label: 'Reeds', family: 6, high: [1.2, 2.6, 3.4], wide: 1.6, calendar: 'cold',
+    // (New green spears among last year's straw; blue-green; plumes purple; pale gold all winter, the plumes silver.)
+    year: [{ tone: [[1.1, 1.2, 0.9], [1.6, 1.45, 1.1]], leaves: 1 }, EVEN, { tone: [[1.3, 1.2, 0.85], [1.4, 1.25, 0.8]], leaves: 1, bloom: { colour: [0.5, 0.32, 0.42], share: 1 }, onBuds: true }, { tone: [[1.9, 1.7, 1.1], [2, 1.75, 1.15]], leaves: 1, fruit: { colour: [0.82, 0.8, 0.74], share: 1 }, onBuds: true }],
+    ages: [
+      // Single upright stems, a leaf every 15 cm on alternate sides, a plume on each.
+      () => stalks(820, { stalks: 12, high: 1.1, patch: 0.4, leaves: 5, leafLong: 0.3, head: MAT.spike, headLong: 0.18, headWide: 0.25, cols: REED, straw: REED_STRAW }),
+      () => stalks(821, { stalks: 28, high: 2.4, patch: 0.9, leaves: 8, leafLong: 0.45, head: MAT.spike, headLong: 0.3, headWide: 0.25, cols: REED, straw: REED_STRAW }),
+      () => stalks(822, { stalks: 40, high: 3.1, patch: 1.3, leaves: 9, leafLong: 0.5, head: MAT.spike, headLong: 0.38, headWide: 0.25, cols: REED, straw: REED_STRAW }),
+    ],
+  },
+  cattail: {
+    label: 'Cattails', family: 6, high: [1, 2, 2.6], wide: 1.4, calendar: 'cold',
+    // (Green; chocolate clubs from June; straw in winter, the clubs bursting into white fluff.)
+    year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.32, 0.2, 0.12], share: 1 }, onBuds: true }, { tone: [[1.3, 1.15, 0.8], [1.3, 1.1, 0.8]], leaves: 1, fruit: { colour: [0.35, 0.22, 0.14], share: 1 }, onBuds: true }, { tone: [[1.9, 1.7, 1.1], [2, 1.75, 1.15]], leaves: 1, fruit: { colour: [0.92, 0.9, 0.86], share: 1 }, onBuds: true }],
+    ages: [
+      // Long blades from the foot, one stalk in three bearing a club.
+      () => stalks(830, { stalks: 6, high: 0.9, patch: 0.4, leaves: 0, leafLong: 0, blades: 12, every: 3, head: MAT.spike, headLong: 0.14, headWide: 0.14, cols: CATTAIL, straw: REED_STRAW }),
+      () => stalks(831, { stalks: 15, high: 1.85, patch: 0.8, leaves: 0, leafLong: 0, blades: 30, every: 3, head: MAT.spike, headLong: 0.2, headWide: 0.14, cols: CATTAIL, straw: REED_STRAW }),
+      () => stalks(832, { stalks: 24, high: 2.4, patch: 1.1, leaves: 0, leafLong: 0, blades: 45, every: 3, head: MAT.spike, headLong: 0.24, headWide: 0.14, cols: CATTAIL, straw: REED_STRAW }),
+    ],
+  },
+  papyrus: {
+    label: 'Papyrus', family: 6, high: [1.5, 4, 5], wide: 1.6, calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, { tone: [[1, 1, 1], [1.5, 1.25, 0.8]], leaves: 1 }],
+    ages: [
+      // Green fireworks on sticks: bare stalks, a mop of threads on each.
+      () => stalks(840, { stalks: 6, high: 1.3, patch: 0.4, leaves: 0, leafLong: 0, mop: 12, cols: PAPYRUS }),
+      () => stalks(841, { stalks: 14, high: 3.7, patch: 0.8, leaves: 0, leafLong: 0, mop: 16, cols: PAPYRUS }),
+      () => stalks(842, { stalks: 20, high: 4.6, patch: 1.1, leaves: 0, leafLong: 0, mop: 18, cols: PAPYRUS }),
+    ],
+  },
+  tamarisk: {
+    label: 'Tamarisk', family: 6, high: [1.5, 4, 6.5], wide: 4, calendar: 'cold',
+    // (A pink haze from spring on; rust in autumn; bare in winter.)
+    year: [{ tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.88, 0.6, 0.7], share: 0.5 } }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.88, 0.6, 0.7], share: 0.3 } }, { tone: [[1.6, 1.1, 0.7], [1.5, 1, 0.65]], leaves: 0.8 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      // Red-brown rods with grey-green plumes of scales.
+      () => twiggy(850, { stems: 6, open: 0.4, long: 0.45, thick: 0.02, depth: 2, spread: 1, bark: [0.48, 0.3, 0.24], twigs: 2, twigLong: 0.2, twigCol: [0.5, 0.32, 0.26], leaves: 6, leafLong: 0.22, leafMat: MAT.sprig, cols: [[0.48, 0.55, 0.42], [0.38, 0.45, 0.34]] }),
+      () => twiggy(851, { stems: 9, open: 0.45, long: 1.2, thick: 0.05, depth: 2, spread: 1, bark: [0.48, 0.3, 0.24], twigs: 2, twigLong: 0.4, twigCol: [0.5, 0.32, 0.26], leaves: 7, leafLong: 0.35, leafMat: MAT.sprig, cols: [[0.48, 0.55, 0.42], [0.38, 0.45, 0.34]] }),
+      () => twiggy(852, { stems: 12, open: 0.5, long: 1.9, thick: 0.08, depth: 2, spread: 1, bark: [0.48, 0.3, 0.24], twigs: 2, twigLong: 0.5, twigCol: [0.5, 0.32, 0.26], leaves: 7, leafLong: 0.4, leafMat: MAT.sprig, cols: [[0.48, 0.55, 0.42], [0.38, 0.45, 0.34]] }),
+    ],
+  },
+  iris: {
+    label: 'Flag iris', family: 6, high: [0.6, 1.1, 1.4], wide: 1, calendar: 'cold',
+    year: flowering(1, [0.96, 0.85, 0.2], [0.35, 0.4, 0.22]),
+    ages: [
+      // Upright swords from one point, yellow flowers on stems among them.
+      () => flower(860, { form: 'cup', clumps: 1, drift: 0, stems: 2, high: 0.55, head: 0.07, leaves: 8, leafLong: 0.55, cols: IRIS, upright: 1 }),
+      () => flower(861, { form: 'cup', clumps: 3, drift: 0.5, stems: 3, high: 1, head: 0.09, leaves: 10, leafLong: 0.9, cols: IRIS, upright: 1 }),
+      () => flower(862, { form: 'cup', clumps: 5, drift: 0.8, stems: 4, high: 1.3, head: 0.1, leaves: 12, leafLong: 1.1, cols: IRIS, upright: 1 }),
+    ],
+  },
+  pencilRoots: {
+    label: 'Breathing roots', family: 6, high: [0.13, 0.19, 0.24], wide: 4, calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // Grey pencils standing straight out of the mud in rings round a mangrove: a nail board.
+      () => pencils(870, { n: 60, high: 0.12, inner: 0.3, outer: 1, bark: [0.5, 0.48, 0.44] }),
+      () => pencils(871, { n: 300, high: 0.17, inner: 0.6, outer: 2, bark: [0.5, 0.48, 0.44] }),
+      () => pencils(872, { n: 700, high: 0.21, inner: 1, outer: 3, bark: [0.5, 0.48, 0.44] }),
+    ],
+  },
+  matStone: {
+    label: 'Stromatolites', family: 7, high: [0.24, 0.5, 1.15], wide: 2.4, calendar: 'rain',
+    // (Not plants: the mats' own stone. Their living mat thicker and brighter in the warm wet season, grey and cracked in the dry.)
+    year: [
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0.7 },
+      { tone: [[1.2, 1.2, 1.15], [1.15, 1.2, 1.1]], leaves: 1 },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0.7 },
+      { tone: [[1.25, 1.2, 1.15], [1.2, 1.15, 1.1]], leaves: 0.3 },
+    ],
+    ages: [
+      // Pillows in salty shallows; then domes, banded like an onion; old, columns swelling to round tops, clustered, a metre and more high.
+      () => matStone(880, { heads: 5, high: 0.25, wide: 0.5, spread: 0.6, form: 'pillow', stone: [0.6, 0.55, 0.48], film: [0.22, 0.26, 0.14] }),
+      () => matStone(881, { heads: 7, high: 0.5, wide: 0.55, spread: 0.9, form: 'dome', stone: [0.6, 0.55, 0.48], film: [0.22, 0.26, 0.14] }),
+      () => matStone(882, { heads: 9, high: 1.05, wide: 0.5, spread: 1, form: 'column', stone: [0.62, 0.57, 0.5], film: [0.22, 0.26, 0.14] }),
     ],
   },
   giant: {

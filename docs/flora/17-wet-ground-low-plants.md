@@ -16,6 +16,7 @@ Part of [the flora](../FLORA.md). Phases 4 and 8. Where each stands: [16](16-wat
 - **By the seed**: size (palm to 3 m), rim flat or up, green over wine-red, flowers white, pink, yellow, blue. Never on moving or rough water.
 - **Wind**: the pads' edges lift and fall back; they ride the ripples. **Make**: a fan of 10 triangles with a notch; drawn by the water, over its
   surface by a hair.
+- **Made** (2026-12-13; make.ts `lilies`): round notched pads lying on the water, overlapping, white cups among them in summer: 70 for 30.
 
 ### `reed` Reed; cane, bulrush
 **Must**, phase 8 · stalks with leaves and a plume; far off, a kind of tall turf · 670 a clump of 24 (tried, counted)
@@ -29,6 +30,7 @@ Part of [the flora](../FLORA.md). Phases 4 and 8. Where each stands: [16](16-wat
 - **By the seed**: plume purple, silver or red-brown; how tall. Never alone, never on dry ground.
 - **Wind**: the whole bed leans, hisses, swings back slowly. **Make**: the near 30 m as clumps, then cards as the far grass's, 3 m high. A walker must
   part them or be stopped.
+- **Made** (2026-12-13; make.ts `stalks`): upright stems, a blade every 15 cm, a plume on each, purple then silver; straw all winter: 1,300.
 
 ### `cattail` Cattail
 **Must**, phase 8 · the same maker: flat blades and a club · 360 a clump of 12 (tried, counted)
@@ -37,6 +39,7 @@ Part of [the flora](../FLORA.md). Phases 4 and 8. Where each stands: [16](16-wat
 - **Outline**: green swords round a brown sausage on a stick: nothing else looks so. *100 m*: a paler, coarser patch in the reeds, brown ticks on it.
 - **Its year**: green; clubs from June, chocolate; in winter straw, the clubs bursting into white fluff.
 - **By the seed**: clubs brown, black or rust, fat or thin. **Wind**: blades bend, clubs knock. **Make**: one stalk in three bears a club.
+- **Made** (2026-12-13): long blades from the foot, one stalk in three with a chocolate club, white fluff in winter: 320.
 
 ### `papyrus` Papyrus
 Good, phase 8, hot belt · the same maker: a mop on a bare stem · 450 a clump of 14 (tried, counted)
@@ -44,6 +47,7 @@ Good, phase 8, hot belt · the same maker: a mop on a bare stem · 450 a clump o
   drooping.
 - **Outline**: green fireworks on sticks. *100 m*: a soft-topped bank, rounder than reeds. **Its year**: green all year, brown heads among the green.
 - **By the seed**: threads green or gold. **Wind**: the mops nod, each by itself.
+- **Made** (2026-12-13): bare stalks of 4 m, a mop of threads on each: 1,100.
 
 ### `glasswort` Glasswort, the red rim of salt
 **Must**, phase 4 · a new kind of turf: jointed candles, and clumps of it · ~40 a clump
@@ -64,11 +68,13 @@ Good, phase 8 · leaves round a point, the strap cut, upright, with a flower · 
 - **Outline**: a fan of green blades, yellow flags over it in early summer. *By the seed*: yellow, blue, violet, white. Rushes: the same, thin, dark,
   round, no flag.
 - **Wind**: blades sway stiffly.
+- **Made** (2026-12-13): the flowers' maker, its leaves upright swords (`upright`), yellow cups in early summer: 250.
 
 ### `pencilRoots` Breathing roots
 Good, phase 8 · a spike of 4 triangles, sown · ~4 each
 - **After**: the grey mangrove [F117]: pencils ~20 cm tall and 1 cm thick, standing straight out of the mud in rings round the tree, to ~10 m from it,
   ~50 to 200 a m². Grey, a green band below the tide's line. *10 m*: a nail board. Drawn only within ~30 m; farther, a grain in the mud's paint.
+- **Made** (2026-12-13; make.ts `pencils`): grey pencils of 3 triangles in a ring round a tree's foot: 900 for 300.
 
 ### `bogHunter` Sundew and pitcher plant
 Later, phase 8 · leaves round a point, very small · ~80

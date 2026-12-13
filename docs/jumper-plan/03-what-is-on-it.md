@@ -9,8 +9,8 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
     back along the hull to the face, its ends the roof's own walls; a seam across its front where the roof's shoulder begins. (On the stills
     it reaches some 40 cm forward of the face, the cheeks 30 to 37; here both 43, so that the cheeks' tips are the ship's front end.)
   - The cheeks: one wall either side, standing straight forward along the hull, from its foot up to beside the windshield's lower third. Its
-    inner side is cut in steps: at its top a green panel, a notch at its foot; a ledge; a second green panel; a ledge; its body, coming in round as the hull
-    does to its tip, 0.95 m from the middle (the film; ours came down almost straight before, to 1.33).
+    inner side is cut in steps: at its top a green panel, a notch at its foot; a ledge; a second green panel; a ledge; its body, as wide down to its tip,
+    1.33 m from the middle: 34 cm wide, as on the owner's film of the ship folding its pods (2026-12-13; it was 72 cm, read wrong on the first film).
   - **The windshield's surroundings, after the films** (2026-12-12). Seven frames of the set piece lit by torches and from inside, ninety corners: their
     cameras and the nose's corners solved together, then the frames and the SGC's hall still (54) laid flat on the face in metres (outside the repo), and
     ours drawn through the same cameras beside them:
@@ -22,7 +22,7 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
     - Along the pocket's foot a slot, 1.6 m wide, its floor sloping in 14 cm deep: some 11 cm higher up than it was.
     - The face ends there, at the height of the cheeks' tip (18 cm up), not at the floor: under it, 4 cm back between the cheeks, an upright chin down to the
       sides' foot.
-    - Over the windshield, under the brow, a smaller pocket, 5 cm deep, with one tongue; a line round the face from one cheek's lower ledge up and over,
+    - Over the windshield, under the brow, a smaller pocket, 5 cm deep, with one tongue; a line round the face from one cheek's ledge up and over,
       under the brow, to the other's.
   - The face is darker the more of the sky the brow and the cheeks hide from it (`daylight`: worked out for a place every 10 cm), as on every
     still: it is what makes the brow stand out.
@@ -31,13 +31,13 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
   base sunk 14 cm, channels 9 to 18 cm wide between them down to it; those near either end moved along the hull with it when its slope changed. Their outlines are the show's (the stills 63 and 61 laid flat
   through cameras solved together, each corner shared by the two sides; the card from above for the roof): two long channels under the
   roof's shoulder, joined by a slanting one; the six-sided plate in a channel all round it; from its aft corner the channel over the
-  pod's housing, back to the rear; from its foot the one down the middle of the side and the one that steps down to the nose; aft a
-  stepped recess and a smaller one before it; by the nose a recess over the cheek, a raised band, a slot low down that steps up at its end; recesses
-  between the housing's upper and lower parts; a few seams and ledges as lines; at the fore end of the roof's recess two small blocks, a step apart (the film of it
-  flying into the gate, which shows the same pattern as the stills all over). Each plate is cut to the hull's ends as deep as it lies, and
-  both ends' edges follow them (`sideEdge`): no channel is closed there, nothing stands over a plate.
-- **The pods' housings run on past the ramp**, their upper part only (the show's stills, its clip from behind): 10 cm past it at their top
-  (1.38 m up), 25 cm at their foot (0.63 m up), a shell 10 cm thick.
+  pod's panel, back to the rear; from its foot the one down the middle of the side and the one that steps down to the nose; by the nose a recess over the
+  cheek, a slot low down that steps up at its end; at the fore end of the roof's recess two small blocks, a step apart (the film of it flying into the gate,
+  which shows the same pattern as the stills all over). Over the pod and beside it, and on the pod's panel, faces that stand out of their plates along stepped
+  lines and recesses cut in them, after the owner's film of the pods (06-pods.md); the lines that were drawn there are gone. Each plate is cut to the hull's
+  ends as deep as it lies, and both ends' edges follow them (`sideEdge`): no channel is closed there, nothing stands over a plate.
+- **The pods' panels run on past the ramp** (the show's stills, its clip from behind): 10 cm past it at their top (1.38 m up), 25 cm at their foot
+  (0.63 m up), 13 cm thick; under them a corner of the hull stays, and its foot. They open: 06-pods.md.
 - **The hood** (see the back, above): the roof's recess runs on over it, 5 cm deep there and not 14, as the roof is only a shell. The ramp under it
   is darker the more of the sky it hides (`daylight`, as on the face under the brow).
 - **The rear**, the ramp's face (the print model's seen square, the card from behind, the show's clip of it flying off): a rim round
@@ -62,4 +62,5 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
   corner has its loops closed up (`inset`), so that rims and lines keep clear of the floor. Its skin is whole: from wherever it is seen no
   ray meets the back of a face first (backs are not drawn: it would be a hole on screen; but the rubbed edges', paint 2 mm off their plates). `test/jumper.test.ts` casts 1,500, and draws the
   eight places either side where plates, ends and shells meet from all round, 4 mm a pixel: slivers open there once are too small for the
-  rays. Faults put back on a copy one at a time (seven for the hull, eleven for the ramp, eight for what the films gave) each fail it.
+  rays. Faults put back on a copy one at a time (seven for the hull, eleven for the ramp, eight for what the films gave, twenty-four for the pods, their
+  piston and the cheeks) each fail it.

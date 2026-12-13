@@ -103,10 +103,18 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 
 ## The tunnel one travels through
 
-(Play in 3D, 2026-12-12, after a clip of "The Ark of Truth"; lib/wormhole/; how it was made: [WORMHOLE_PLAN](WORMHOLE_PLAN.md))
+(Play in 3D, 2026-12-12 and 13, after clips of the show; lib/wormhole/; how it was made: [WORMHOLE_PLAN](WORMHOLE_PLAN.md))
 
-- One travels to the world dialled through the wormhole, and its bends are that address's own way through the galaxy, as the galaxy explorer draws it (`wormholeWay`).
+- One travels to the world dialled through the wormhole, and its bends are that address's own way through the galaxy, as the galaxy explorer draws it (`wormholeWay`): **every turn
+  of it, in order and to its side** (the owner, 2026-12-13: "make it follow the curve better, even if the trip takes longer"), each as a bend no sharper than the tube bears; a
+  winding way makes a longer trip, up to 15 s of tunnel, past which its smallest zigzags are eased first. The eye leans into the bends as a flier does.
 - It begins the very moment one touches the surface, and nothing of it ever stands still: no pause, no frozen last view.
+- The tunnel keeps the modern look, "The Ark of Truth"'s and "Continuum"'s: blue cloud, crisp rings of light, the stars through its wall. **It feels fast** (the owner, the same
+  day: "make it feel faster overall"): 25 radii a second, specks of light rushing past one, a slight tremble.
+- **Half way, the stars close in to a slit**, as in the 1994 movie and season 1 (slit.ts): a black hole ringed with stars, squeezed flat (its width stays, its height goes), then a band of
+  bluish cloud above and one below, a paler steel blue than the tunnel but as crisp as it; the light at the end comes between them, or the tunnel closes round one again.
+  **All of it follows the way's bends** (the owner: "The star effect needs movement too, it should continue after the stars are gone and curve to follow the path"), and
+  stars go on streaming out of the slit between the bands: never a straight stretch drawn where the way turns, never a still moment.
 - It hides that world's loading: its end never comes before that world is there, and nothing holds its drawing up (a thread of its own).
 - Its bands of light, each lighting the whole view, pass one at a time, never more than 1.5 a second whatever the sliders say (trip.ts `FLASHES`).
 

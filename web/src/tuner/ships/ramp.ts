@@ -72,7 +72,7 @@ const HINGE = rearSurface().at(0, FOOT, -REAR_SUNK);
  * Its hinge, a line across the hull so high and so far along it (y, z), level with the cabin's floor; how long it is from there to its end, and how
  * thick under its inner side there; how long it takes to go down or up, s (the set piece's goes slower: some 6° a second, 12 s in all).
  */
-export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: 2.89 - FOOT, thick: UP.door, seconds: 5 } as const;
+export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: 2.89 - FOOT, thick: UP.door, seconds: 5, ease: 1.2 } as const;
 /** How far it is turned from shut (radians) once its end rests on level ground so far under the hull's floor (m). */
 export function rampDown(under: number): number {
   const lean = Math.atan2(SHAPE.tall, SHAPE.rearRun);
@@ -81,15 +81,16 @@ export function rampDown(under: number): number {
 }
 /** On its way: how much of it is done (0 shut, 1 down), how fast it goes (so much of it a second). */
 export type RampWay = { at: number; speed: number };
-/** How long it takes to get under way, and as long to come to rest, s; how fast it goes between the two. */
-const EASE = 1.2;
-const TOP = 1 / (RAMP.seconds - EASE);
-/** The same so long after (s), going to a place: gently away, gently to rest; called back on its way, it slows down before it turns round. */
-export function rampOn({ at, speed }: RampWay, to: number, after: number): RampWay {
-  const [left, pull] = [to - at, TOP / EASE];
+/**
+ * The same so long after (s), going to a place: gently away, gently to rest; called back on its way, it slows down before it turns round. It takes so many
+ * seconds in all, `ease` of them to get under way and as many to come to rest (the pods go the same way in their own time).
+ */
+export function rampOn({ at, speed }: RampWay, to: number, after: number, { seconds, ease }: { seconds: number; ease: number } = RAMP): RampWay {
+  const top = 1 / (seconds - ease);
+  const [left, pull] = [to - at, top / ease];
   // (No faster than it can still come to rest from in what will be left.)
   const ahead = Math.max(0, Math.abs(left) - Math.max(0, speed * Math.sign(left)) * after);
-  const most = Math.sign(left) * Math.min(TOP, Math.sqrt(2 * pull * ahead));
+  const most = Math.sign(left) * Math.min(top, Math.sqrt(2 * pull * ahead));
   const next = speed + Math.max(-pull * after, Math.min(pull * after, most - speed));
   const on = at + ((speed + next) / 2) * after;
   if ((to - on) * left <= 0) return { at: to, speed: 0 };

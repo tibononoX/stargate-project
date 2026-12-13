@@ -20,7 +20,8 @@ A fifth of all worlds. Nothing stands, and nothing must: no tuft, no bush, no lo
 - **Mats in the shallows**: a wrinkled skin like a carpet, gas bubbles under it, torn pieces rolled up on the shore after a storm.
 - **`matStone`**, stromatolites, the one thing with a shape: the mats' own stone pillows, domes or columns, banded like an onion, to a metre and more
   high, in salty shallows [F134]. They are the only landmark life makes there for billions of years. A round rock with painted bands: the rocks'
-  maker. Good, phase 1.
+  maker. Good, phase 1. Made (2026-12-13; make.ts `matStone`): pillows, domes, then columns swelling to round tops, turned round, their bands
+  straight and faint, the living mat on their tops, thick in the warm wet season, grey and cracked in the dry: 1,100 for nine columns.
 - **Black crust** on rock that is often wet: streaks under seeps.
 - **Colours**: where the air has no free oxygen, purple, green, black and ochre; never a leaf's green over the land.
 - **By the seed**: purple or green films (one a world). **Its year**: thicker and brighter in the warm season, grey and cracked in the dry.
