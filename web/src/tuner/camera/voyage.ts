@@ -52,6 +52,17 @@ export function worldUrl(here: string, seed: number): string {
   return url.href;
 }
 
+/**
+ * Coming out of the gate there (the owner, 2026-12-13: "remove the autowalk when getting out of the arrival gate. just make it move forward through the event horizon and
+ * stop it right in front, the player needs to gain back control as soon as possible after exiting the gate"; one walked on for 2.2 s): one begins so far before its
+ * middle, m, half in its event horizon, and steps on out of it by oneself, stopping right in front of it, so far, m, or after so long at most, s (something in the way).
+ */
+export const STEPS_OUT = { from: 0.3, stops: 1.1, most: 1.2 } as const;
+/** Whether one still steps out by oneself: `out`, how far before the gate's middle one is, m; `since`, since when, s; `asks`, whether the player asks to go anywhere (it ends it at once). */
+export function stepsOut(out: number, since: number, asks: boolean): boolean {
+  return !asks && out < STEPS_OUT.stops && since <= STEPS_OUT.most;
+}
+
 /** The tunnel's size on a window: no more real pixels than PIXELS. */
 export function tunnelSize(width: number, height: number, ratio: number): Size {
   const dpr = Math.min(2, ratio || 1, Math.sqrt(PIXELS / Math.max(1, width * height)));

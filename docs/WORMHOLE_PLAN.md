@@ -8,7 +8,7 @@ a gate in Play in 3D came back out of it (docs/DHD_PLAN.md).
 Then (2026-12-13), with five more clips: "I want to have the all star shrinking horizontally effect present in 2nd and 3rd example (images attached), that comes with top
 and bottom "bluish bands" as in season 1 (3rd example), but keep the modern look of the 1st and 4th one tunnel" (section 5).
 
-**State: made (2026-12-12 and 13), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel, the stars that close in half way; one walks out of that
+**State: made (2026-12-12 and 13), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel, the stars that close in half way; one steps out of that
 world's gate, which closes behind one six seconds later, and dials on from there. To try the tunnel alone: "Wormhole travel" on the hub, `/tools/wormhole` (`web/wormhole.html`).
 
 ## 1. What the clips show
@@ -126,8 +126,11 @@ all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.
 ## 7. Stepping in, coming out
 
 - Through one's own eyes one is taken as the surface fills the view, a third of a metre before it.
-- One comes out as far aside as one went in, on the other side of the gate's middle (the owner's rule, 2026-12-07), walks on by oneself for two seconds unless one
-  goes elsewhere, and finds the gate open from where one came (`../dialler.ts` `openFrom`). It closes six seconds later; its DHD then dials any canon world, or home.
+- One comes out as far aside as one went in, on the other side of the gate's middle (the owner's rule, 2026-12-07), steps on out of the event horizon by oneself and stops
+  right in front of it, 1.1 m from its middle (the owner, 2026-12-13: "remove the autowalk [...] the player needs to gain back control as soon as possible"; it walked on for
+  two seconds): all that while the white fades, anything pressed taking over at once. In the third person the camera stays between one and the open horizon, a metre
+  back, till one walks off or the gate closes. The gate is open from where one came (`../dialler.ts` `openFrom`); it closes six seconds later; its DHD then dials any canon
+  world, or home.
 - A wormhole goes one way: walking back into it while it is open is the end of one, as is going in from behind.
 - Nothing of the world there is heard from inside the tunnel (`lib/audio.ts` `hold`); its sounds rise as one is let out.
 
