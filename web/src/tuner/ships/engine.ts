@@ -47,8 +47,13 @@ const SHELL = { aft: -2.15, low: 0.42, high: 1.1 };
 const COLLAR = { aft: -2.28, low: 0.5, high: 1.05 };
 const NOZZLE = { aft: -2.4, low: 0.545, high: 1.08 };
 const NECK = { fore: -0.5, low: 0.35, high: 0.96 };
+/**
+ * How much higher than it is made it lies folded, and as much further aft (m): high enough over the white rams on the piston under it (`stage`; the owner's
+ * choice, 2026-12-13: "Raise the folded engine"), its bars as much shorter and pinned as much higher on the panel (pods.ts `BAR`), so that out it is where it was.
+ */
+export const FOLDED = 0.055;
 /** Where the light of each half's nozzle is, shut, for the glow round it (glShip.ts). */
-export const LIGHTS = Object.fromEntries(([['engine', OUTER], ['half', INNER]] as const).map(([part, h]) => [part, [(h.nozzle[0] + h.nozzle[1]) / 2, (NOZZLE.low + NOZZLE.high) / 2, NOZZLE.aft - 0.02]])) as Record<'engine' | 'half', V3>;
+export const LIGHTS = Object.fromEntries(([['engine', OUTER], ['half', INNER]] as const).map(([part, h]) => [part, [(h.nozzle[0] + h.nozzle[1]) / 2, (NOZZLE.low + NOZZLE.high) / 2 + FOLDED, NOZZLE.aft - 0.02 - FOLDED]])) as Record<'engine' | 'half', V3>;
 const INTAKE = { low: 0.42, high: 0.9, lips: [-0.04, 0.1] as P2, thick: 0.022, deep: 0.3 };
 
 function part(mesh: Mesh, h: Half) {
@@ -163,13 +168,23 @@ export function strut(mesh: Mesh, long: number) {
 /**
  * What holds the panel to the hull, a broad flat piston (the owner's word and pictures, 2026-12-13): rails pinned under the cabin's bench, turning on the hull's
  * pin, and so many lengths, one in another, each a little thinner and narrower than the one before, so that drawn out they step down from the hull to the
- * panel, a collar round each one's outer end. The first slides along the rails, open over it, so that what is by its outer end comes out to the hull's edge:
- * the show's two white cylinders side by side along it (the film sees them end on from the ship's side), a box between them; on the last the eye of the
- * carriage's pin. Each made
- * along its own x from the hull's pin (y square to it, z along the ship), as long as the way between the pins is shut (`long`), its middle so far along
- * (`z`); `k` from 1, by the hull.
+ * panel, a collar round each one's outer end. The first slides along the rails, open over it, so that its end comes out past the hull's edge, a box round it
+ * there; the second, past it, carries the show's two white rams, one by each edge (the card's view of its model from behind, the film's end on from the
+ * ship's side), which shut lie in two slots along the first's top; on the last the eye of the carriage's pin. Each made along its own x from the hull's pin (y
+ * square to it, z along the ship), as long as the way between the pins is shut (`long`), its middle so far along (`z`); `k` from 1, by the hull.
  */
 export const STAGES = 3;
+/**
+ * The rams (the owner's word, 2026-12-13: "their arms have stuff on top"): so far either way of the second length's middle, how thick, along it from where to
+ * where (out, mid-way between the hull and the panel, as on the card: pods.ts `SHARES`), a dark band round the middle of each, a white clamp in that; the
+ * slots in the first length's top they lie in shut, so wide either way of them, from so far along it.
+ */
+export const RAMS = { at: 0.36, r: 0.028, from: 0.365, to: 0.705, band: 0.055, clamp: 0.01 } as const;
+const SLOT = { wide: 0.035, from: 0.345 } as const;
+/** The box round the first length's end, by the hull's edge once out ("the root of the arm ... looks bigger"): from where to where along it, how far beyond its sides and under its foot. */
+export const HEAD = { from: 0.5, to: 0.715, side: 0.032, under: 0.03 } as const;
+/** Across the first length's top, from one side to the other: what is left of it either side of its slots (across the ship from its middle). */
+const slotted = (w: number): P2[] => [[-w, -RAMS.at - SLOT.wide], [SLOT.wide - RAMS.at, RAMS.at - SLOT.wide], [RAMS.at + SLOT.wide, w]];
 /**
  * The first length's half thickness and half width (thick and broad enough to look as if it could hold an engine: the owner's word, 2026-12-13); how much
  * less each next one's are; where its body starts and stops short of either pin (the last's further, its web alone going on to its eye, between the
@@ -188,23 +203,37 @@ const rib = (mesh: Mesh, side: number, x: number, high: number, way: 1 | -1, c: 
 export function stage(mesh: Mesh, k: number, { z, long }: { z: number; long: number }) {
   const { thick: t, wide: w, from, to } = plateOf(k, long);
   const col = mul(HULL, 1.12 - 0.025 * k);
-  // (A beam: its top and its foot full width, its sides sunk between them, a rib across each every so far; a band round its outer end.)
-  block(mesh, z, from, to, -t, t, PLATE.sunk - w, w - PLATE.sunk, col);
-  for (const y of [-1, 1]) block(mesh, z, from, to, y > 0 ? t - PLATE.lip : -t, y > 0 ? t : PLATE.lip - t, -w, w, col);
-  for (let x = from + 0.07; x < to - PLATE.collar - 0.03; x += 0.14) for (const way of [-1, 1] as const) rib(mesh, z + way * w, x, t - PLATE.lip, way, mul(col, 0.9));
-  block(mesh, z, to - PLATE.collar, to, -t - 0.006, t + 0.006, -w - 0.01, w + 0.01, mul(HULL, 1.3 - 0.025 * k));
-  if (k === 1) {
-    // (The two cylinders sunk a little in it by its outer end, their ends rounded off, the rods out of them pinned to it, their pipes; a box between them.)
-    const e = to - 0.336;
+  // (A beam: its top and its foot full width, its sides sunk between them, a rib across each every so far; a band round its outer end. The first's top and
+  // band open over the rams' slots from so far along; the box round its end hides its ribs there.)
+  const [first, band] = [k === 1, mul(HULL, 1.3 - 0.025 * k)];
+  const open = first ? SLOT.from : to;
+  block(mesh, z, from, to, -t, t - PLATE.lip, PLATE.sunk - w, w - PLATE.sunk, col);
+  block(mesh, z, from, to, -t, PLATE.lip - t, -w, w, col);
+  block(mesh, z, from, open, t - PLATE.lip, t, -w, w, col);
+  for (let x = from + 0.07; x < to - PLATE.collar - 0.03; x += 0.14) {
+    if (first && x + 0.016 > HEAD.from) continue;
+    for (const way of [-1, 1] as const) rib(mesh, z + way * w, x, t - PLATE.lip, way, mul(col, 0.9));
+  }
+  if (!first) block(mesh, z, to - PLATE.collar, to, -t - 0.006, t + 0.006, -w - 0.01, w + 0.01, band);
+  else {
+    for (const [z0, z1] of slotted(w)) block(mesh, z, open, to, t - PLATE.lip, t, z0, z1, col);
+    for (const [z0, z1] of slotted(w + 0.01)) block(mesh, z, to - PLATE.collar, to, -t - 0.006, t + 0.006, z0, z1, band);
+    for (const way of [-1, 1]) block(mesh, z, to - PLATE.collar, to, -t - 0.006, t - PLATE.lip, way * RAMS.at - SLOT.wide, way * RAMS.at + SLOT.wide, band);
+    // (The box round its end: a cheek beyond each side, a plate under its foot, paler.)
+    const pale = mul(HULL, 1.45);
+    for (const way of [-1, 1]) block(mesh, z, HEAD.from, HEAD.to, -t - HEAD.under, t + 0.004, way > 0 ? w + 0.002 : -w - HEAD.side, way > 0 ? w + HEAD.side : -w - 0.002, pale);
+    block(mesh, z, HEAD.from, HEAD.to, -t - HEAD.under, -t - 0.002, -w - 0.002, w + 0.002, pale);
+  }
+  if (k === 2) {
+    // (The rams lying on it, sunk a little in it, each a dark band round its middle and a white clamp in that, the clamp's foot on it.)
+    const middle = (RAMS.from + RAMS.to) / 2;
     for (const way of [-1, 1]) {
-      const [at, y] = [z + way * 0.13, t + 0.008];
-      mesh.rod([e + 0.205, y, at], [e + 0.295, y, at], 0.03, WHITE, METAL);
-      for (const [a, b] of [[0.193, 0.205], [0.295, 0.307]] as const) mesh.rod([e + a, y, at], [e + b, y, at], 0.023, mul(WHITE, 0.92), METAL);
-      mesh.rod([e + 0.307, y, at], [to - 0.012, y, at], 0.009, mul(PALE, 1.25), METAL);
-      block(mesh, z, to - 0.022, to - 0.004, t, t + 0.03, way * 0.13 - 0.02, way * 0.13 + 0.02, mul(STEEL, 0.9), METAL);
-      mesh.rod([e + 0.1, t + 0.006, at - way * 0.035], [e + 0.2, t + 0.006, at - way * 0.035], 0.006, mul(DARK, 2), METAL);
+      const [at, y] = [z + way * RAMS.at, t + RAMS.r - 0.003];
+      mesh.rod([RAMS.from, y, at], [RAMS.to, y, at], RAMS.r, WHITE, METAL);
+      mesh.rod([middle - RAMS.band, y, at], [middle + RAMS.band, y, at], RAMS.r + 0.0015, mul(DARK, 1.6), METAL);
+      mesh.rod([middle - RAMS.clamp, y, at], [middle + RAMS.clamp, y, at], RAMS.r + 0.003, WHITE, METAL);
+      block(mesh, z, middle - RAMS.clamp, middle + RAMS.clamp, t - 0.002, y, way * RAMS.at - RAMS.r - 0.003, way * RAMS.at + RAMS.r + 0.003, mul(WHITE, 0.9), METAL);
     }
-    block(mesh, z, e + 0.215, e + 0.29, t, t + 0.016, -0.06, 0.06, mul(DARK, 1.4), METAL);
   }
   // (The last one's eye round the panel's pin, a web to it.)
   if (k === STAGES) {
@@ -213,8 +242,11 @@ export function stage(mesh: Mesh, k: number, { z, long }: { z: number; long: num
   }
 }
 /** Its rails: a wall either side of the first length, a flange under each of its edges, their eye round the hull's pin. */
-/** How far short of the panel's pin the rails stop: shorter than the first length, so that, the piston sloping its most while the panel goes out, they pass over the bay's floor. */
-export const RAILS_SHORT = 0.23;
+/**
+ * How far short of the panel's pin the rails stop: shorter than the first length, so that, the piston sloping its most while the panel goes out, they pass
+ * over the bay's floor, and shut short of the box round its end.
+ */
+export const RAILS_SHORT = 0.3;
 export function rails(mesh: Mesh, { z, long }: { z: number; long: number }) {
   const { thick: t, wide: w } = plateOf(1, long);
   const to = long - RAILS_SHORT;

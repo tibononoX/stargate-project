@@ -6,6 +6,7 @@
 // its ramp in ramp.ts, its drive pods in pods.ts (and engine.ts), its cabin in cabin.ts, its side as a surface in side.ts, what a corner
 // of the mesh holds in mesh.ts. Pure.
 
+import { LEAF } from './bulkhead.ts';
 import { cabin } from './cabin.ts';
 import { COLOURS, MAT, Mesh, STRIDE, WALL, add, cross, dot, mul, sub, unit, withHole, withHoles, type Corner, type Light } from './mesh.ts';
 import { BAY, CORNER, FOOT, SIDE_DEEP, across, bay, facing, mirrored, openAt, podPlaces, pods, put, type Place, type Pod } from './pods.ts';
@@ -74,6 +75,23 @@ const POCKET: readonly P2[] = [
 const POCKET_DEEP = 0.075;
 /** Along the pocket's foot a slot, as wide (either side of the middle), from so far up the plane to the pocket, its floor sloping in to so deep. */
 const SLOT = { x: 0.8, from: 0.505, to: 0.735, deep: 0.26 };
+/** The face's plane: across, up it from its foot, off it (out of it). */
+function faceSurface(s: Shape): Surface {
+  const [e, up] = [ends(s), unit([0, s.tall - s.lip, -s.noseRun])];
+  const out = e.faceOut;
+  return { at: (x, v, h) => [x + out[0] * h, s.lip + up[1] * v + out[1] * h, e.front + up[2] * v + out[2] * h], out: () => out, bends: [] };
+}
+/**
+ * The headlight in that slot (the owner's request, 2026-12-13: "make that lower part on the nose a toggleable headlight"): a strip of light on its back wall,
+ * facing forward ("The headlight should be facing forward"), so wide either side of the middle, from so deep in to so deep (m, off the face); where its
+ * middle is; the way its beam goes, ahead and a little down; the cosines of how far off that way it is full and where it dies out.
+ */
+const DEG = Math.PI / 180;
+export const HEADLIGHT = (() => {
+  const strip = { half: 0.62, deep: -SLOT.deep + 0.012, shallow: -SUNK - POCKET_DEEP - 0.012 };
+  const at = faceSurface(SHAPE).at(0, SLOT.to - 0.004, (strip.deep + strip.shallow) / 2);
+  return { ...strip, at, way: unit([0, -0.22, 1]), cone: [Math.cos(30 * DEG), Math.cos(14 * DEG)] as P2 };
+})();
 /** Over the windshield, under the brow, a smaller pocket, not so deep, its upper edge stepped, one tongue jutting into it from starboard. */
 const OVER: readonly P2[] = [
   [-0.7, 3.84], [-0.64, 3.925], [-0.47, 3.925], [-0.28, 4.115], [0.24, 4.115], [0.38, 3.95], [0.55, 3.95], [0.63, 3.83], [0.76, 3.78], [0.72, 3.73],
@@ -104,13 +122,45 @@ type SidePlate = { level: number; poly: readonly P2[]; holes?: readonly (readonl
  * On the aft plate, over the pod, as the last frames of the show's film of the ship folding its pods have it (laid flat on our hull like the pods' own
  * panels, outside the repo): along its foot a long recess, narrow at its fore end, so deep; over that a face like a flag standing out of it, flat on it,
  * its foot straight along the hull as the lines of the face on the pod's panel under it are (the owner, 2026-12-13: "isn't parallel to the one below";
- * the film's had it turned 2.5°, its fore end higher).
+ * the film's had it turned 2.5°, its fore end higher); what else of it runs along the hull, its head and the edge across its notch, straight along it too, its
+ * long slant parallel to the plate's own fore of it, turned about its middle, and the recess's long edges straight along it ("Same for this panel"); its aft
+ * end a point, the slant under its head running straight up to it ("the back panel pointy instead").
  */
-const AFT_RECESS: readonly P2[] = [[0.86, 3.47], [1.14, 3.235], [3.34, 3.245], [3.34, 3.36], [2.84, 3.36], [2.67, 3.49]];
+export const AFT_RECESS: readonly P2[] = [[0.848, 3.48], [1.134, 3.24], [3.34, 3.24], [3.34, 3.36], [2.84, 3.36], [2.683, 3.48]];
 const AFT_RECESS_DEEP = -0.1;
-const AFT_FLAG: readonly P2[] = [[1.257, 3.991], [0.938, 4.005], [0.934, 3.92], [1.099, 3.798], [0.617, 3.779], [0.732, 3.654], [1.763, 3.654]];
-/** On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do. */
-const FORE_FACE: readonly P2[] = [[5.47, 1.97], [5.51, 2.12], [5.565, 2.24], [6.01, 2.24], [6.04, 2.33], [6.27, 2.33], [6.515, 2.21], [7.405, 2.21], [7.545, 2.1], [7.64, 1.97]];
+/** That plate's head, where it slants down to run on lower, fore of the flag. */
+export const AFT_SLANT: readonly [P2, P2] = [[1.31, 4.36], [2.075, 3.92]];
+export const AFT_FLAG: readonly P2[] = [[1.205, 3.998], [0.8316, 3.998], [1.112, 3.7885], [0.608, 3.7885], [0.732, 3.654], [1.803, 3.654]];
+/**
+ * On the fore plate by the nose, the slants that lean as the face there does at its fore end, all parallel to it (the owner, 2026-12-13: "the front side panel
+ * needs to be trimmed and its lines adjusted too"): how far aft one goes for each metre up. The slant the lower plate's top makes, up to the channel round
+ * the six-sided plate, and the face's step up under it, parallel to that.
+ */
+const NOSE_LEAN = 0.235 / 0.24;
+export const NOSE_CHANNEL: readonly [P2, P2] = [[5.995, 2.73], [6.45, 2.44]];
+const CHANNEL_LEAN = (NOSE_CHANNEL[1][0] - NOSE_CHANNEL[0][0]) / (NOSE_CHANNEL[0][1] - NOSE_CHANNEL[1][1]);
+/** The foot of the face's step down aft: its aft end, trimmed, and the end of the slot under it are one line from there; how far along that line is so high. */
+const TRIM: P2 = [6.00917, 2.24];
+const trimAt = (r: number): P2 => [TRIM[0] + (TRIM[1] - r) * NOSE_LEAN, r];
+/** The end of the slot low down, on that line; the step where the upper plate's foot comes down to the nose, its top kept. */
+export const NOSE_SLOT_END: readonly [P2, P2] = [trimAt(1.9), trimAt(1.84)];
+export const NOSE_STEP: readonly [P2, P2] = [[7.425 + 0.1 * NOSE_LEAN, 2.44], [7.425, 2.54]];
+/**
+ * Along the top of the face's aft part a strip of what was trimmed, put back ("Re-add that part", 2026-12-13): how high its foot is, where the middle of its end
+ * is; that end as steep as the face's step down (how far aft it goes for each metre down), its top the foot of that step's.
+ */
+const STRIP = { foot: 2.11, end: 5.3767 };
+const DROP_LEAN = (6.04083 - TRIM[0]) / (2.33 - TRIM[1]);
+const stripEnd = (r: number): P2 => [STRIP.end + (r - (TRIM[1] + STRIP.foot) / 2) * DROP_LEAN, r];
+/**
+ * On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do: its fore end one slant where it was two
+ * ("Make those straighter too"); its step up parallel to the channel's slant over it, its top kept; aft, its step down, then the strip along its top, then its
+ * end, trimmed (it ran on 0.8 m further aft at that height, its end there two slants), in line with the slot's end under it.
+ */
+export const FORE_FACE: readonly P2[] = [
+  [7.64, 1.97], [7.405, 2.21], [6.33375 + 0.12 * CHANNEL_LEAN, 2.21], [6.33375, 2.33], [6.04083, 2.33], TRIM, stripEnd(TRIM[1]), stripEnd(STRIP.foot), trimAt(STRIP.foot),
+  trimAt(1.97),
+];
 const SIDE_PLATES: readonly SidePlate[] = [
   // The roof: a tongue from the rear, a long recess along it, and the roof over the nose round its end; the channel between them comes down
   // either side of the tongue and, aft, aslant to the long channel under the roof's shoulder.
@@ -140,24 +190,25 @@ const SIDE_PLATES: readonly SidePlate[] = [
   // Under them, aft: down to the channel over the pod.
   {
     level: SHOULDER,
-    poly: [[-0.2, 4.36], [1.31, 4.36], [2.075, 3.92], [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.045, 3.575], [3.64, 3.17], [-0.2, 3.17]],
+    poly: [[-0.2, 4.36], ...AFT_SLANT, [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.045, 3.575], [3.64, 3.17], [-0.2, 3.17]],
     holes: [AFT_RECESS],
   },
-  // The six-sided plate.
-  { level: -0.02, poly: [[3.675, 3.12], [4.07, 3.455], [5.1, 3.455], [5.44, 3.12], [5.1, 2.82], [3.955, 2.82]] },
+  // The six-sided plate, each of its slanting edges parallel to the one across the channel from it (the owner, 2026-12-13: "These solid lines needs to be
+  // parallel to the dashed ones"), turned about its middle: aft the plate over it and the pod's panel under it, fore the fore plate.
+  { level: -0.02, poly: [[3.678, 3.093], [4.04, 3.455], [5.118, 3.455], [5.426, 3.115], [5.109, 2.82], [3.982, 2.82]] },
   // Fore, by the nose: the upper one, a recess running into it from the nose, its foot stepping down; the lower one, a recess along its
   // foot, stepping up at the nose.
   {
     level: 0,
     poly: [
-      [5.14, 3.92], [9.9, 3.92], [9.9, 3.42], [5.73, 3.42], [5.645, 3.31], [6.17, 3.31], [6.44, 3.12], [9.9, 3.12], [9.9, 2.44], [7.57, 2.44], [7.425, 2.54],
+      [5.14, 3.92], [9.9, 3.92], [9.9, 3.42], [5.73, 3.42], [5.645, 3.31], [6.17, 3.31], [6.44, 3.12], [9.9, 3.12], [9.9, 2.44], ...NOSE_STEP,
       [6.505, 2.54], [6.025, 2.83], [5.28, 2.83], [5.57, 3.1], [5.14, 3.575], [4.76, 3.575],
     ],
   },
   {
     level: 0,
     poly: [
-      [4.75, 2.73], [5.995, 2.73], [6.45, 2.44], [9.9, 2.44], [9.9, 2.16], [8.01, 2.16], [7.745, 1.95], [7.005, 1.94], [6.995, 1.9], [6.22, 1.9], [6.33, 1.84],
+      [4.75, 2.73], ...NOSE_CHANNEL, [9.9, 2.44], [9.9, 2.16], [8.01, 2.16], [7.745, 1.95], [7.005, 1.94], [6.995, 1.9], ...NOSE_SLOT_END,
       [9.9, 1.84], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
     ],
   },
@@ -309,6 +360,8 @@ export type Jumper = {
   solid: Float32Array;
   ramp: Float32Array;
   pods: readonly Pod[];
+  /** The two leaves of the door in the wall between its rooms, port and starboard, shut, to be slid apart (`leafAt`). */
+  leaves: readonly Leaf[];
   glass: Float32Array;
   /** A sphere that holds it, its ramp up or down, its pods in or out. */
   centre: V3;
@@ -345,6 +398,11 @@ function hullStrips(s: Shape, flank: Flank): Strip[] {
 
 /** Where the chin stands (z), an upright plate under the face's foot, some 4 cm back from it, between the cheeks: straight up from the sides' foot. */
 const chinAt = (s: Shape) => skirtEnd(s, -SKIRT);
+
+/** One of the door's leaves: on which side (1 port, -1 starboard), its triangles, shut. */
+export type Leaf = { side: 1 | -1; data: Float32Array };
+/** How far one of them is from where it is shut, the door so far open (0 shut, 1 open): slid into the wall on its side. */
+export const leafAt = (side: 1 | -1, open: number): V3 => [side * LEAF.slide * Math.max(0, Math.min(1, open)), 0, 0];
 
 /** Where its sides' lower part, under its floor, ends at the nose so high up (z; `y` under 0): sloping back from the floor to its foot. */
 function skirtEnd(s: Shape, y: number): number {
@@ -407,7 +465,8 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   sides(solid, s, flank);
   rear(solid, door, s, ring, flank);
   for (const to of [solid, mirrored(solid)]) bay(to, s, flank);
-  cabin(solid, s, half, GLASS);
+  const leaves: [Mesh, Mesh] = [new Mesh(), new Mesh()];
+  cabin(solid, s, half, GLASS, leaves);
 
   const solidF = new Float32Array(solid.out);
   const rampF = new Float32Array(door.out);
@@ -425,7 +484,7 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   }
   const centre = mul(add(lo, hi), 0.5);
   const radius = all.reduce((r, p) => Math.max(r, Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2])), 0);
-  return { solid: solidF, ramp: rampF, pods: podsF, glass: glassF, centre, radius };
+  return { solid: solidF, ramp: rampF, pods: podsF, leaves: leaves.map((m, k): Leaf => ({ side: k ? -1 : 1, data: new Float32Array(m.out) })), glass: glassF, centre, radius };
 }
 
 /** A part somewhere else: its triangles with each corner's place, and the way it faces, put there. */
@@ -446,10 +505,13 @@ function inA(parts: readonly Float32Array[]): Float32Array {
   parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
   return out;
 }
-/** Its hull, its cabin, its ramp and its pods in one, the ramp turned down so far (radians; shut if not said), the pods so much of the way out (in if not). */
-export function inOne(j: Jumper, turn = 0, out = 0): Float32Array {
+/**
+ * Its hull, its cabin, its ramp, its pods and its door in one, the ramp turned down so far (radians; shut if not said), the pods so much of the way out (in if
+ * not), the door between its rooms so far open (open if not).
+ */
+export function inOne(j: Jumper, turn = 0, out = 0, door = 1): Float32Array {
   const ramp = turn === 0 ? j.ramp : moved(j.ramp, (p) => rampAt(p, turn), (n) => sub(rampAt([n[0], RAMP.hinge[0] + n[1], RAMP.hinge[1] + n[2]], turn), [0, ...RAMP.hinge]));
-  return inA([j.solid, ramp, podsAt(j.pods, out)]);
+  return inA([j.solid, ramp, podsAt(j.pods, out), ...j.leaves.map(({ side, data }) => moved(data, (p) => add(p, leafAt(side, door)), (n) => n))]);
 }
 
 /**
@@ -562,7 +624,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: Flank) {
   const e = ends(s);
   const up = unit([0, s.tall - s.lip, -s.noseRun]);
   const out = e.faceOut;
-  const surf: Surface = { at: (x, v, h) => [x + out[0] * h, s.lip + up[1] * v + out[1] * h, e.front + up[2] * v + out[2] * h], out: () => out, bends: [] };
+  const surf = faceSurface(s);
   // (On the face and forward along the hull from it: the cheeks and the brow.)
   const along: Surface = { at: (x, v, h) => add(surf.at(x, v, -SUNK), [0, 0, h]), out: () => out, bends: [] };
   const HULL = COLOURS[MAT.hull]!;
@@ -611,6 +673,9 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: Flank) {
   solid.flat([P(-sx, s0, -SUNK), P(sx, s0, -SUNK), P(sx, s1, -SLOT.deep), P(-sx, s1, -SLOT.deep)], dot(slope, out) > 0 ? slope : mul(slope, -1), mul(HULL, 0.75), MAT.hull);
   solid.flat([P(-sx, s1, -SLOT.deep), P(sx, s1, -SLOT.deep), P(sx, s1, -SUNK - POCKET_DEEP), P(-sx, s1, -SUNK - POCKET_DEEP)], mul(up, -1), mul(HULL, 0.45), MAT.hull);
   for (const side of [-1, 1]) solid.flat([P(side * sx, s0, -SUNK), P(side * sx, s1, -SLOT.deep), P(side * sx, s1, -SUNK)], [-side, 0, 0], mul(HULL, 0.5), MAT.hull);
+  // (The headlight, on its back wall, facing forward.)
+  const { half: hx, deep: d0, shallow: d1 } = HEADLIGHT;
+  solid.flat([P(-hx, s1 - 0.004, d0), P(hx, s1 - 0.004, d0), P(hx, s1 - 0.004, d1), P(-hx, s1 - 0.004, d1)], mul(up, -1), COLOURS[MAT.head]!, MAT.head);
   // The brow: its front, from one end over the top to the other, a seam across it where the roof's shoulder begins; its inside, straight back
   // along the hull to the face, dark: hardly any of the sky reaches in under it. (Its ends are the roof's own walls, run on to its front.)
   const front = [...lid, ...turn(mirror(lid)).slice(1), ...mirror(lip), ...turn(lip).slice(1)];

@@ -3,18 +3,20 @@
 // running on past that as a hood, its pods lower down (jumperPods.test.ts), its sides plates on a sunk base, the channels between them open at both ends,
 // its belly a tray hanging under them, made to go through a gate), its ramp (ramp.ts), which turns down to the ground, its inside (cabin.ts: its two
 // rooms, the wall that leans between them, what stands in each), and its mesh, whole all round, its ramp up or down.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
-import { PASSAGE, aftFace } from '../src/tuner/ships/bulkhead.ts';
+import { LEAF, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
-import { inOne, makeJumper } from '../src/tuner/ships/jumper.ts';
+import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper, NOSE_CHANNEL, NOSE_SLOT_END, NOSE_STEP } from '../src/tuner/ships/jumper.ts';
 import { CORNERS, MAT, STRIDE, WALL, WORN } from '../src/tuner/ships/mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
 import { FRAME, GLASS, GLYPHS } from '../src/tuner/ships/windshield.ts';
 import { STAND } from '../src/tuner/ships/side.ts';
+import type { P2 } from '../src/tuner/ships/relief.ts';
 import { corners, dot, facesOf, holesIn as holesOf, meet as meetOf, mul, skin, sub, type Box, type V3 } from './shipRays.ts';
 
 const jumper = makeJumper();
@@ -201,6 +203,32 @@ describe('the puddle jumper', { timeout: 60_000 }, () => {
     for (const side of [1, -1]) expect(ahead(side * 1.45, 0.15), 'a cheek over it').toBeGreaterThan(foot + 0.2);
   });
 
+  it('has a headlight on the back wall of the slot along its face’s foot, facing forward, seen from ahead, that lights the ground before it when it is on', () => {
+    const e = ends();
+    const lit = corners(jumper.solid).filter((c) => c[13] === MAT.head);
+    expect(lit.length).toBeGreaterThanOrEqual(6);
+    for (const c of lit) {
+      expect(Math.abs(c[0]!)).toBeLessThan(0.8);
+      // (Facing forward, on the slot's back wall: the owner's word, 2026-12-13.)
+      expect(c[5]!).toBeGreaterThan(0.7);
+      // (Deep in the slot, behind the face's foot.)
+      expect(c[2]!).toBeLessThan(e.faceAt(c[1]!) - 0.1);
+    }
+    // (From ahead and a little below or above, its light is what is met there.)
+    for (const eye of [[0, 0.3, 9], [1.2, 0.9, 8], [-0.8, 0.2, 7]] as V3[])
+      for (const x of [-0.5, 0, 0.5]) {
+        const to: V3 = [x, HEADLIGHT.at[1], HEADLIGHT.at[2]];
+        expect(meet(eye, mul(sub(to, eye), 1 / Math.hypot(...sub(to, eye)))).mat, `${x} from ${eye}`).toBe(MAT.head);
+      }
+    expect(HEADLIGHT.way[2]).toBeGreaterThan(0.95);
+    expect(HEADLIGHT.way[1]).toBeLessThan(0);
+    // (Its glow, the pool it throws on the ground, its own switch: the renderer's.)
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(shader).toContain('float pool(vec3 g)');
+    expect(shader).toContain('pool(v_at)');
+    expect(shader).toContain('gl.uniform1f(u.u_head!, look.head)');
+  });
+
   it('has cheeks whose tips are narrow, a third of a metre, no wider further up, a notch cut further out over that', () => {
     const e = ends();
     // (How far out from the middle what is met coming straight at the nose, so high up, begins to be a cheek's front: well forward of the face.)
@@ -290,7 +318,7 @@ describe('the puddle jumper', { timeout: 60_000 }, () => {
         ['the aft plate', 2.4, 3.75, 0.045], ['the roof', 3, 5.3, 0], ['a block in its recess', 3.69, 5.06, 0.06], ['the one beside it', 3.83, 5, 0.06],
         // (Faces that stand out of their plates flat, as high all round: under their top, and at their foot; the one like a flag on its own, its foot straight
         // along the hull, as the face on the pod's panel under it, just over and under it at both its ends.)
-        ['the face by the nose', 6.2, 2.32, -STAND], ['its foot', 6.2, 1.985, -STAND], ['the flag aft, at its foot', 1, 3.67, 0.045 - STAND], ['at its head', 1.1, 3.98, 0.045 - STAND],
+        ['the face by the nose', 6.2, 2.32, -STAND], ['its foot', 6.6, 1.985, -STAND], ['the plate where it was trimmed', 5.8, 2.03, 0], ['the strip put back along its top', 5.6, 2.18, -STAND], ['the flag aft, at its foot', 1, 3.67, 0.045 - STAND], ['at its head', 1.1, 3.98, 0.045 - STAND],
         ['the flag just over its foot aft', 0.8, 3.665, 0.045 - STAND], ['and fore', 1.7, 3.665, 0.045 - STAND], ['just under it aft', 0.8, 3.643, 0.045], ['and fore', 1.7, 3.643, 0.045],
       ];
       for (const [name, u, r, level] of plates) expect(Math.abs(deep(side, u, r) - level), `${name} (${side})`).toBeLessThan(0.006);
@@ -303,7 +331,44 @@ describe('the puddle jumper', { timeout: 60_000 }, () => {
         expect(deep(side, u, r), `${name} (${side})`).toBeLessThan(0.15);
       }
       expect(deep(side, 1.6, 3.38), `the recess in the aft plate (${side})`).toBeCloseTo(0.1, 2);
+      // (The channels round the six-sided plate's slanting edges as wide at two heights: each edge parallel to the one across from it (the owner, 2026-12-13).
+      // How wide one is along the hull, so far round, between two places along it.)
+      const across = (r: number, from: number, to: number) => {
+        const deepIn = Array.from({ length: Math.round((to - from) / 0.002) + 1 }, (_, k) => from + k * 0.002).filter((u) => deep(side, u, r) > 0.08);
+        return deepIn.at(-1)! - deepIn[0]!;
+      };
+      for (const [name, [r0, r1], from, to] of [['aft, over', [3.2, 3.4], 3.6, 4.1], ['aft, under', [2.86, 2.97], 3.55, 4.05], ['fore, over', [3.17, 3.4], 5.05, 5.6], ['fore, under', [2.88, 3.06], 5.05, 5.6]] as const)
+        expect(Math.abs(across(r0, from, to) - across(r1, from, to)), `${name} (${side})`).toBeLessThan(0.006);
     }
+    // (On the aft plate the flag's head and the edge across its notch run straight along the hull, as its foot does and as the plate's own head, its edge up
+    // the notch upright, its long slant parallel to the plate's fore of it; the recess's long edges straight along it too: the owner, 2026-12-13.)
+    const slope = ([a, b]: readonly [P2, P2]) => (b[1] - a[1]) / (b[0] - a[0]);
+    const flag = AFT_FLAG.map((a, k): [P2, P2] => [a, AFT_FLAG[(k + 1) % AFT_FLAG.length]!]);
+    for (const k of [0, 2, 4]) expect(flag[k]![1][1], `the flag's edge ${k}`).toBe(flag[k]![0][1]);
+    expect(Math.abs(slope(flag.at(-1)!) - slope(AFT_SLANT))).toBeLessThan(0.005);
+    // (Its aft end a point: its head and the slant under it meeting there under 45°, no edge upright.)
+    expect(Math.atan(Math.abs(slope(flag[1]!))) / (Math.PI / 180)).toBeLessThan(45);
+    for (const [a, b] of flag) expect(b[0], `${a} to ${b}`).not.toBe(a[0]);
+    // (The face on the fore plate by the nose, after the owner's words, 2026-12-13: along the hull level; its ends, trimmed aft, parallel, and the end of the
+    // slot under it and the step where the upper plate comes down to the nose with them, that slot's end in line with its aft end; its step up parallel to the
+    // channel's slant over it; along its top aft a strip put back, its end as steep as its step down. Its edges in order: its fore end, its top fore, its step
+    // up, its top, its step down, the strip's top, its end, its foot, its aft end, its foot.)
+    const fore = FORE_FACE.map((a, k): [P2, P2] => [a, FORE_FACE[(k + 1) % FORE_FACE.length]!]);
+    for (const e of fore) if (Math.abs(slope(e)) < 0.3) expect(e[1][1], `${e[0]} to ${e[1]}`).toBe(e[0][1]);
+    const lean = slope(fore[0]!);
+    for (const [name, e] of [['its aft end', fore[8]!], ['the slot’s end', NOSE_SLOT_END], ['the step', NOSE_STEP]] as const) expect(Math.abs(slope(e) - lean), name).toBeLessThan(0.002);
+    const [u0, r0] = fore[5]![0];
+    for (const [u, r] of NOSE_SLOT_END) expect(u - (u0 + (r - r0) / lean)).toBeCloseTo(0, 4);
+    expect(Math.abs(slope(fore[2]!) - slope(NOSE_CHANNEL))).toBeLessThan(0.002);
+    // (Trimmed, but for the strip along its top: that strip 13 cm high, from the foot of its step down to 0.6 m aft of it, short of the channel down the side.)
+    expect(fore.length).toBe(10);
+    expect(fore[5]![0]).toEqual(fore[4]![1]);
+    expect(fore[5]![0][1] - fore[7]![0][1]).toBeCloseTo(0.13, 3);
+    expect(Math.abs(slope(fore[6]!) - slope(fore[4]!))).toBeLessThan(0.002);
+    const [aftmost] = [...FORE_FACE].sort((a, b) => a[0] - b[0]);
+    expect(fore[4]![1][0] - aftmost![0]).toBeGreaterThan(0.6);
+    expect(aftmost![0]).toBeGreaterThan(5.3);
+    for (const k of [1, 5]) expect(AFT_RECESS[(k + 1) % AFT_RECESS.length]![1], `the recess's edge ${k}`).toBe(AFT_RECESS[k]![1]);
   });
 
   it('has its roof and the plates beside it run on past its ramp as a hood, cut upright over the top and 40° aslant down to the pods, the sky showing between them', () => {
@@ -504,8 +569,8 @@ describe('its ramp', { timeout: 60_000 }, () => {
       for (const w of run({ at: 0.02, speed: -0.2 }, 1, 2)) expect(w.at).toBeGreaterThanOrEqual(0);
     }
     expect(rampOn({ at: 0.5, speed: 0 }, 0.5, 0.02)).toEqual({ at: 0.5, speed: 0 });
-    // (Shut, the whole is the hull and the ramp as made, then the pods.)
-    expect(shut.length).toBe(jumper.solid.length + jumper.ramp.length + jumper.pods.reduce((m, p) => m + p.data.length, 0));
+    // (Shut, the whole is the hull and the ramp as made, then the pods, then the door's leaves.)
+    expect(shut.length).toBe(jumper.solid.length + jumper.ramp.length + jumper.pods.reduce((m, p) => m + p.data.length, 0) + jumper.leaves.reduce((m, l) => m + l.data.length, 0));
     expect(shut.subarray(jumper.solid.length, jumper.solid.length + jumper.ramp.length)).toEqual(jumper.ramp);
   });
 
@@ -626,6 +691,86 @@ describe('its ramp', { timeout: 60_000 }, () => {
     // (Lined with metal, grooves in that for the doors.)
     const lining = [0.1, 0.3, 0.5, 0.65, 0.8].map((t) => meet([0, FLOOR + 1, aftFace(BULKHEAD, 1) + 0.105 * t], [1, 0, 0]).far);
     expect(lining.map((far) => far > PASSAGE.half + 0.01)).toEqual([false, true, false, true, false]);
+  });
+
+  it('has a door of two leaves in that doorway, as the show’s film of the cockpit has it shut, which slide apart into the wall, hidden there once open', () => {
+    const [closed, ajar] = [skin(inOne(jumper, 0, 0, 0)), skin(inOne(jumper, 0, 0, 0.5))];
+    // (Shut, it closes the doorway all over, met from its front from either room, within the wall; each leaf in a groove of its own, the port one fore.)
+    for (const h of [0.05, 0.5, 1, 1.5, PASSAGE.high - 0.02])
+      for (const x of [-PASSAGE.half + 0.004, -0.2, -0.004, 0.004, 0.2, PASSAGE.half - 0.004])
+        for (const way of [1, -1] as const) {
+          const from = way > 0 ? aftFace(BULKHEAD, h) - 0.5 : foreFace(BULKHEAD, h) + 0.5;
+          const { far, back, mat } = meet([x, FLOOR + h, from], [0, 0, way], closed);
+          const at = from + way * far;
+          expect({ back, mat: mat === MAT.gap ? MAT.cabin : mat }, `${x} across, ${h} up, from ${way > 0 ? 'aft' : 'fore'}`).toEqual({ back: false, mat: MAT.cabin });
+          expect(at).toBeGreaterThan(aftFace(BULKHEAD, h) + 0.02);
+          expect(at).toBeLessThan(foreFace(BULKHEAD, h) - 0.02);
+        }
+    const plane = (x: number, way: 1 | -1) => aftFace(BULKHEAD, 1) - 0.5 + meet([x, FLOOR + 1, aftFace(BULKHEAD, 1) - 0.5], [0, 0, 1], closed).far;
+    expect(plane(0.1, 1) - plane(-0.1, 1)).toBeGreaterThan(0.02);
+    // (The shapes sunk in each, from both rooms: the long one high up, the narrow one low down, the other leaf's the same the other way round.)
+    for (const side of [1, -1])
+      for (const way of [1, -1] as const) {
+        const depth = (x: number, h: number) => {
+          const from = way > 0 ? aftFace(BULKHEAD, h) - 0.5 : foreFace(BULKHEAD, h) + 0.5;
+          return meet([side * x, FLOOR + h, from], [0, 0, way], closed).far;
+        };
+        // (So deep square to the leaf, a little more along the ship, which it leans across.)
+        for (const [x, h] of [[0.19, 1.45], [0.2, 0.4]] as const) {
+          const sunk = depth(x, h) - depth(0.06, h);
+          expect(sunk, `${side * x}, ${h}, ${way}`).toBeGreaterThan(LEAF.deep * 0.9);
+          expect(sunk).toBeLessThan(LEAF.deep * 1.2);
+        }
+      }
+    // (Half open, its middle clear as far as they have gone; at the side a leaf still.)
+    expect(meet([0, FLOOR + 1, aftFace(BULKHEAD, 1) - 0.5], [0, 0, 1], ajar).far).toBeGreaterThan(1);
+    expect(meet([0.3, FLOOR + 1, aftFace(BULKHEAD, 1) - 0.5], [0, 0, 1], ajar).far).toBeLessThan(0.6);
+    // (However far open, each keeps within the wall, in its groove's plane, never meeting the other; open, it is out of the doorway.)
+    for (const open of [0, 0.3, 0.7, 1])
+      for (const { side, data } of jumper.leaves) {
+        for (const c of corners(data)) {
+          const [x, y, z] = [c[0]! + leafAt(side, open)[0], c[1]!, c[2]!];
+          const h = y - FLOOR;
+          expect(z, `${side}, ${open} open`).toBeGreaterThan(aftFace(BULKHEAD, h) + 0.02);
+          expect(z).toBeLessThan(foreFace(BULKHEAD, h) - 0.02);
+          expect(h).toBeGreaterThan(0.008);
+          expect(h).toBeLessThan(PASSAGE.high + 0.02);
+          expect(side * x).toBeGreaterThan(-LEAF.seam - 1e-6);
+          expect(side * x).toBeLessThan(0.95);
+          if (open === 1) expect(side * x).toBeGreaterThan(PASSAGE.half);
+        }
+      }
+    // (Open, nothing of them shows from either room: the wall's faces are met first.)
+    for (const eye of [[0, 1.6, BULKHEAD + 1.4], [0.5, 1.2, BULKHEAD + 0.9], [0, 1.6, BULKHEAD - 1.2], [-0.6, 1, BULKHEAD - 0.6]] as V3[])
+      for (const { side, data } of jumper.leaves)
+        for (const c of corners(data).filter((_, k) => k % 17 === 0)) {
+          const p: V3 = [c[0]! + leafAt(side, 1)[0], c[1]!, c[2]!];
+          const span = Math.hypot(...sub(p, eye));
+          expect(meet(eye, mul(sub(p, eye), 1 / span)).far, `${p.map((v) => v.toFixed(2)).join(' ')} from ${eye.map((v) => v.toFixed(2)).join(' ')}`).toBeLessThan(span - 0.005);
+        }
+  });
+
+  it('keeps each room’s light in it, its lamps switched apart: the lamps of the one, and the day by its windshield or its doorway, reach the other only through the door between them, as far as it is open', () => {
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    const body = (name: string) => shader.slice(shader.indexOf(`float ${name}(`), shader.indexOf('\n}', shader.indexOf(`float ${name}(`)));
+    expect(body('lamps')).toContain('across(v_hull, n, lamp)');
+    expect(body('beams')).toContain('across(v_hull, n, SPOT[k])');
+    expect(body('across')).toContain('u_door');
+    const day = shader.slice(shader.indexOf('float day ='), shader.indexOf('float sun ='));
+    expect(day.match(/across\(v_hull, n, /g)?.length).toBe(2);
+    expect(shader).toContain('gl.uniform1f(u.u_door!, look.door)');
+    // (The cockpit's lamps and the aft cabin's each on their own switch (the owner's word, 2026-12-13: "Can I control the lights of the aft and the cockpit
+    // individually"): each lamp overhead and each hung one by its room's, and what each corner keeps of the lamps by it, and a lamp's own face, by the room
+    // it is in.)
+    expect(shader).toContain('uniform vec2 u_power;');
+    expect(body('lamps')).toContain('(k == 0 ? u_power.x : u_power.y)');
+    expect(body('beams')).toContain('(k > 1 ? u_power.y * seen(SPOT[k]) : u_power.x)');
+    expect(body('mine')).toContain('side(p, n) >= 0.0 ? u_power.x : u_power.y');
+    expect(shader).toContain('near.y) * mine(v_hull, n)');
+    expect(shader).toContain('col * (0.22 + 0.95 * mine(v_hull, n))');
+    expect(shader.match(/u_power[^.xy;!]/g) ?? []).toEqual([]);
+    expect(LAMPS[0]![2]).toBeGreaterThan(BULKHEAD);
+    expect(LAMPS[1]![2]).toBeLessThan(BULKHEAD - 0.3);
   });
 
   it('has an aft cabin with benches down either side on to that wall, parted before it, mats between them, handles overhead', () => {

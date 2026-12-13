@@ -52,5 +52,18 @@
   the card's view from behind confirms), "I'm not sure about those two black rectangles on each sides" (the slots beside the door: gone), "those panels have
   the right shape but should lay flat on the hull's shape, right now they're sinking inside of it. And the top on near the back isn't parallel to the one
   below" (the faces on the sides: flat, the flag turned), "their arms have stuff on top, and the root of the arm is different, looks bigger" (the card's view
-  from behind: see 05-what-is-left.md).
+  from behind).
+- **The arm as the card has it** (2026-12-13, noon): asked whether to raise the folded engine to make room for the card's rams and box, or draw them small for
+  now: "Raise the folded engine" (5.5 cm; the rams on the arm's second length, mid-way out, a box round its first one's end); then "The new pods are great!!
+  Can you just make the animation more synched so the arms don't have to bend downwards initially?", drawn over a view from behind half way (the arm now
+  straightens as the panel goes out). See 06-pods.md.
+- **Its door, its rooms' light, its headlight** (2026-12-13, afternoon): "Separate the back of the ship's lights form the cockpit", "Add a double sliding door to
+  the middle wall separating the two (you see it in one of the references I sent you)" (their film, the cockpit with its door shut), "make that lower part on
+  the nose a toggleable headlight", drawn over a view of the nose; then "Can I control the lights of the aft and the cockpit individually, that's what I meant
+  by separate", "The headlight should be facing forward". See 04-inside.md and 03-what-is-on-it.md.
+- **Edges made parallel** (2026-12-13, evening): "These solid lines needs to be parallel to the dashed ones" (the six-sided plate's slanting edges and those
+  across the channel from them), "Same for these" (the upper face on the pods' panels), "And right under it" (the recess under it), "Same for this panel" (the
+  flag on the aft plate over the pod), "Make those straighter too. and the back panel pointy instead" (the face on the fore plate by the pod; the flag's aft
+  end), "the front side panel needs to be trimmed and its lines adjusted too" (that face, the slot under it, the recess over it), "Re-add that part" (a strip
+  of what was trimmed, along its top).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).

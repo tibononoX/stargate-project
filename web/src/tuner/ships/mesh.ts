@@ -15,11 +15,13 @@ export const STRIDE = 16;
 /**
  * Materials, as glShip.ts paints them: `deck` the ramp's inner side (the hull's paint, shut in or out in the day), `leaf` its edge (the hull's while it is
  * shut, as the deck once it opens), `rubber` a mat full of holes; `rim` a plate's edge, its paint rubbed off along it (`worn`), `rough` the hull's paint over
- * a hammered ground (the floors of what is sunk in it), `tile` the windshield's glyphs; `grille` a lamp behind a sheet full of holes. (What is lit by the
+ * a hammered ground (the floors of what is sunk in it), `tile` the windshield's glyphs; `grille` a lamp behind a sheet full of holes; `head` the headlight in
+ * the nose's slot, which glows when it is on. (What is lit by the
  * cabin's lamps, its walls, its seats, its floor, keeps where others are in their own frame how much of the light of those near by reaches it: room.ts.)
  */
 export const MAT = {
   hull: 0, gap: 1, bezel: 2, glass: 3, cabin: 4, lamp: 5, seat: 6, engine: 7, belly: 8, beacon: 9, floor: 10, deck: 11, rubber: 12, leaf: 13, rim: 14, rough: 15, tile: 16, grille: 17,
+  head: 18,
 } as const;
 export const COLOURS: Record<number, V3> = {
   // (The set piece's olive grey, a little brown, as the clips in the forest show it in a plain daylight.)
@@ -34,6 +36,7 @@ export const COLOURS: Record<number, V3> = {
   [MAT.lamp]: [1, 0.93, 0.62],
   [MAT.seat]: [0.4, 0.4, 0.39],
   [MAT.engine]: [0.86, 0.94, 1],
+  [MAT.head]: [1, 0.97, 0.88],
   [MAT.belly]: [0.14, 0.15, 0.15],
   [MAT.beacon]: [1, 0.16, 0.1],
   [MAT.floor]: [0.2, 0.2, 0.19],

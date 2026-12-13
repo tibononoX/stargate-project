@@ -19,7 +19,11 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
       (`windshield.ts` `GLYPHS`), a dull gold. (They were an even row of tiles in the shader before.)
     - Under it one pocket sunk 7.5 cm in the face, in steps, a tongue of the face jutting into it from each side, its corners now within a centimetre or
       two of the film's; its floor is hammered, the tongues smooth.
-    - Along the pocket's foot a slot, 1.6 m wide, its floor sloping in 14 cm deep: some 11 cm higher up than it was.
+    - Along the pocket's foot a slot, 1.6 m wide, its floor sloping in 14 cm deep: some 11 cm higher up than it was. A headlight in it (the owner's
+      request, 2026-12-13: "make that lower part on the nose a toggleable headlight"; jumper.ts `HEADLIGHT`): a strip on its back wall, facing forward
+      ("The headlight should be facing forward": it first lay on the slot's floor), 1.24 m wide, a dim lens while it is off; on (the viewer's "Its
+      headlight on", `&headlight`), it glows white, a soft glow round it seen from ahead, and throws a pool of light on the ground ahead and a little down
+      (glShip.ts `pool`).
     - The face ends there, at the height of the cheeks' tip (18 cm up), not at the floor: under it, 4 cm back between the cheeks, an upright chin down to the
       sides' foot.
     - Over the windshield, under the brow, a smaller pocket, 5 cm deep, with one tongue; a line round the face from one cheek's ledge up and over,
@@ -30,7 +34,8 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
 - **The sides and the roof**, the same on both: plates at their own levels (from 1.5 cm proud to 4.5 cm deep, the print model's) on a
   base sunk 14 cm, channels 9 to 18 cm wide between them down to it; those near either end moved along the hull with it when its slope changed. Their outlines are the show's (the stills 63 and 61 laid flat
   through cameras solved together, each corner shared by the two sides; the card from above for the roof): two long channels under the
-  roof's shoulder, joined by a slanting one; the six-sided plate in a channel all round it; from its aft corner the channel over the
+  roof's shoulder, joined by a slanting one; the six-sided plate in a channel all round it, each of its slanting edges parallel to the one across the
+  channel (the owner, 2026-12-13: "These solid lines needs to be parallel to the dashed ones"); from its aft corner the channel over the
   pod's panel, back to the rear; from its foot the one down the middle of the side and the one that steps down to the nose; by the nose a recess over the
   cheek, a slot low down that steps up at its end; at the fore end of the roof's recess two small blocks, a step apart (the film of it flying into the gate,
   which shows the same pattern as the stills all over). Over the pod and beside it, and on the pod's panel, faces that stand out of their plates, flat, 3 cm

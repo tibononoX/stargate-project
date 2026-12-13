@@ -54,6 +54,12 @@
   it; by the rear doorway a blue-grey post either side, its foot jogging aft twice. Behind the benches, unseen, the floor, its mats and the wall are cut back
   round the pods' wells, and the foot of a post and of a strut over them (06-pods.md).
 - **Its window's rim**: round the windshield a broad rim flares out into the cockpit to a crisp edge, the wall round it dark.
+- **The door in the leaning wall** (`bulkhead.ts` `leaf`; the owner's request, 2026-12-13: "Add a double sliding door to the middle wall separating the two",
+  after their film of the show, the cockpit with its door shut, 16 to 19 s): two leaves meeting in the middle, each running in one of the lining's two grooves
+  (the port one fore), a centimetre past the middle so that they overlap there, a dark line down the seam; on each a long shape sunk high up, its foot slanting
+  down to the middle, and a narrow one low down, its head slanting up to it, the other leaf's the same the other way round. They slide 0.4 m apart into the
+  hollow wall, unseen there once open; in the viewer "Its door open" (`&door=0` shut), 1.1 s, eased as the ramp is (`DOORS`). Each face is lit by the lamps
+  of the room it faces.
 
 ## What stands in the cockpit (`cockpit.ts`, `seat.ts`, `dash.ts`, `controls.ts`, `sheet.ts`)
 
@@ -73,11 +79,20 @@
 - **Four small lamps hung overhead throw beams straight down** (`SPOTS`; glShip.ts `beams`), 26 to 30° either side: two by the ramp, whose edges fall on it, while
   it is shut, as two arches, from which where they hang was solved, and two in the cockpit, on the leaning wall.
 - **The sun's edge at the corners**: what touches a place from the sun's side counts as over it; a thin bright line ran down the corners before.
+- **Each room keeps its own light** (the owner's "Separate the back of the ship's lights from the cockpit", 2026-12-13; glShip.ts `across`): the lamps overhead
+  and the small ones hung there, and the day that comes in by the windshield or by the doorway over the ramp, reach the other room only through the door
+  between them, as far as it is open; in the wall itself (its lining, its leaves) a place is in the room it faces. Before, the aft cabin's lamp lit the
+  cockpit through the wall, and the cockpit's the aft cabin.
+- **Each room's lamps on a switch of their own** (the owner's "Can I control the lights of the aft and the cockpit individually, that's what I meant by
+  separate"): in the viewer "Its cockpit's lamps lit" and "Its aft cabin's lamps lit" (`&unlit=cockpit`, `&unlit=aft`; `&unlit` both); each lamp
+  overhead and each hung one by its room's switch, what each corner keeps of the lamps by it, and a lamp's own face, by the room it is in (glShip.ts
+  `mine`); the ramp's inner side, down, is the aft cabin's.
 
 ## What is not as in the set
 
 - All along it a fifth closer together, the ship being shorter than its own set; the dashboard and the desks 24 to 29 cm lower and the seats some 35, at a
   chair's height, to clear our windshield's foot, which is lower than the set's.
-- No door in the doorway (the show has one, in two leaves); none of the mission's gear: nets, tanks, crates, packs.
+- The door's sunk shapes are read from one shot of its cockpit side; its aft side is taken to be the same. None of the mission's gear: nets, tanks, crates,
+  packs.
 - The fore end of the foremost lit panel is a guess: no shot shows it. In the second video's episode, an early one, dull plaques of a honeycomb are where these
   lit panels are; the lit ones are kept, from the video the owner gave for the cockpit itself.
