@@ -267,7 +267,7 @@ function settle(p: Planet) {
     (x, z) => {
       const d = wayTo(x, z);
       const m = mapHere(d);
-      return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape: shapeAt(d, m[0]!, (w) => mapHere(w)[0]!) };
+      return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape: shapeAt(d, m[0]!, (w) => mapHere(w)[0]!), ...yearOf(p, d, m) };
     },
     p.sea,
     { summer: p.here[0]!, rain: p.here[1]!, lapse, edge: p.here[3]!, half: p.here[4]!, term: p.here[5]!, driest: p.here[6]! },
@@ -292,7 +292,7 @@ function settle(p: Planet) {
           return v;
         };
         const shape = shapeAt(d, m[0]!, ring);
-        return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole };
+        return { over: m[0]! + p.sea, high: m[0]!, mid: midAt(d), belts: m[3]! * p.ridges, rugged: ruggedAt(d, m[0]!), q: pointOf(d, RADIUS), gate: gateOff(d), shape, whole, ...yearOf(p, d, m) };
       },
       version: () => p.lod.version,
     },
@@ -352,6 +352,11 @@ function climateAt(p: Planet, d: V3, y: number): Planet['here'] {
   const warm = m[1]! - lapse * (y - p.sea - m[0]!);
   return [warm + k[0]! + lapse * y, m[2]!, lapse, edgeOf(warm, k[1]!), k[0]!, k[1]!, k[2]!];
 }
+/** Its year's mean and its summer at its map's height the way d (the gate's frame), °C, its map's numbers there m (relief.ts frostAt; GLSL landAt: the same). */
+const yearOf = (p: Planet, d: V3, m: Float32Array) => {
+  const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, d), p.map.radiusKm));
+  return { mean: m[1]!, summer: m[1]! + k[0]! };
+};
 /** Where the way d (the gate's frame) lies among its map's land round it (relief.ts shapeFrom), its map's height there h, read round it by `read`. */
 const shapeAt = (d: V3, h: number, read: (w: V3) => number) => shapeFrom(h, ringOf(d, RADIUS).map(read));
 /** How far the way d (the gate's frame) is from the gate, m on the planet. */

@@ -11,8 +11,13 @@ type V3 = readonly [number, number, number];
  * cacti on some worlds, hummock grass on others, never both). Its bit in `bits`.
  */
 export const FORMS = { beech: 0.67, larch: 0.5, pine: 0.75, blossom: 0.5, baobab: 0.4, cactus: 0.5 } as const;
-export const FORM_BITS = { beech: 1, larch: 2, pine: 4, blossom: 8, baobab: 16, cactus: 32 } as const;
-export const ALL_FORMS = 63;
+export const FORM_BITS = { beech: 1, larch: 2, pine: 4, blossom: 8, baobab: 16, cactus: 32, thickets: 64 } as const;
+export const ALL_FORMS = 127;
+/**
+ * How many worlds have thickets on their savanna's termite mounds (Uganda's, S238), the others' mounds bare of trees (Kenya's, S237): drawn on a stream of
+ * its own, so that the forms before it stay each world's (docs/biomes-plan/10).
+ */
+export const THICKETS = 0.5;
 /**
  * A world's autumn between its yellowest and its reddest (times the woods' autumn canopy); its bark as warm as it is or warmer, lighter or darker (never
  * cooler: grey bark in the game's cool shade already shows blue).
@@ -45,6 +50,7 @@ export function formsOf(seed: number, gravity = 1): Forms {
   const random = seededRandom(seed, 4219);
   let bits = 0;
   for (const [form, often] of Object.entries(FORMS) as [keyof typeof FORMS, number][]) if (random() < often) bits |= FORM_BITS[form];
+  if (seededRandom(seed, 4220)() < THICKETS) bits |= FORM_BITS.thickets;
   const pick = <T>(of: readonly T[]) => of[Math.min(of.length - 1, Math.floor(random() * of.length))]!;
   const autumn = mix(AUTUMNS[0], AUTUMNS[1], random());
   const [b, l] = [BARK.warm * random(), BARK.light * (2 * random() - 1)];

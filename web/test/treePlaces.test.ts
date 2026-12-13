@@ -9,12 +9,13 @@ import { atGate } from '../src/tuner/camera/glWoods.ts';
 import { blocksRound } from '../src/tuner/camera/glLattice.ts';
 import { GROWN_FS, GROWN_SIDE, READ_AT, readAt, STANDS_FS, TREE_OF_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { FINE } from '../src/tuner/camera/thingPlaces.ts';
-import { worldNumbers } from '../src/tuner/camera/worldBlock.ts';
+import { worldForms, worldNumbers } from '../src/tuner/camera/worldBlock.ts';
+import { has } from '../src/tuner/camera/forms.ts';
 import { offMap, onMap } from '../src/tuner/camera/globeMap.ts';
 import { ringOf } from '../src/tuner/camera/relief.ts';
 import { EXACT_AT, exactAt, exactOf, mapCellOf, ringFrom } from '../src/tuner/camera/terrain.ts';
 import { COVERS, FIRS, firShare } from '../src/tuner/camera/cover.ts';
-import { acrossOf, AGES, burnOf, BURNS, CONIFER_POOL, CONIFERS, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, LEAVES_AT, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL_BITS, RAW, ROUND, SHORE, SIZE_STEP, SIZES, southOf, stepIn, tallOf, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
+import { acrossOf, AGES, burnOf, BURNS, clumpOf, CONIFER_POOL, moundNear, MOUNDS, CONIFERS, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, LEAVES_AT, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL_BITS, RAW, ROUND, SHORE, SIZE_STEP, SIZES, southOf, stepIn, tallOf, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { LEAF } from '../src/tuner/camera/quadtree.ts';
 import { VARIANTS } from '../src/tuner/trees/make.ts';
 
@@ -333,6 +334,19 @@ describe('where each tree stands', () => {
     const birch = (of: typeof burnt) => of.filter((b) => nameOf(b.t.tree) === 'birch').length / of.length;
     expect(birch(youngs)).toBeGreaterThan(2 * birch(others));
     expect(youngs.filter((b) => b.t.tree % VARIANTS === 0).length / youngs.length).toBeGreaterThan(0.8);
+  });
+
+  it("crowds a savanna's trees on its mounds' thickets where its world has them, off their bare tops where not; on their small clumps (part 10)", { timeout: 120_000 }, () => {
+    planet();
+    const { trees, face } = round(...WOODS_AT.savanna, 2);
+    const near = trees.map((t) => moundNear(face, Math.floor(t.i), Math.floor(t.j), t.i - Math.floor(t.i), t.j - Math.floor(t.j)));
+    const by = near.filter((d) => d < MOUNDS.thicket).length / near.length;
+    const cells = (MOUNDS.thicket ** 2 * Math.PI) / MOUNDS.every ** 2;
+    if (has(worldForms().bits, 'thickets')) expect(by).toBeGreaterThan(2 * cells);
+    else expect(Math.min(...near)).toBeGreaterThanOrEqual(MOUNDS.bare);
+    // (Its clumps as many trees on the whole as before: clumpOf's mean 1 over the noise's spread.)
+    const mean = Array.from({ length: 1001 }, (_, k) => clumpOf(k / 1000)).reduce((a, b) => a + b, 0) / 1001;
+    expect(mean).toBeCloseTo(1, 1);
   });
 
   it('grows more firs the colder it is, all along: stands of both, never a belt of one then of the other', { timeout: 60_000 }, () => {

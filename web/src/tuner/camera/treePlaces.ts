@@ -145,6 +145,36 @@ export const tallOf = (floor: number, ridge: number, burn: number) => (1 + HEIGH
 export const BURNS = { young: 0.649, old: 0.423, size: [0.5, 1, 1.08], firs: 0.5, ages: [[0.9, 0], [0.15, 0.05], [0.25, 0.35]] } as const;
 export const burnOf = (fire: number) => (fire > BURNS.young ? 0 : fire < BURNS.old ? 2 : 1);
 /**
+ * A savanna's termite mounds (docs/biomes-plan/10; S237 to S239, F36): one in each square of `every` cells (some 55 m), set in it by its own draw no
+ * nearer its edges than `edge` 256ths of a cell, over `span` more: evenly spaced, some 3 a hectare, their places whole 256ths of a cell on both sides. On
+ * a world with thickets (forms.ts) its trees crowd within `thicket` cells of each, `more` times as many, its thorns with them; on the others its top
+ * stays bare of trees within `bare` cells. GLSL treePlacesGlsl.ts moundOf_, moundNear_: the same.
+ */
+export const MOUNDS = { every: 11, edge: 563, span: 1690, thicket: 2, more: 4, bare: 1.5 } as const;
+/** The mound of a square (I, J: whole squares of a face's cells), where it is, in 256ths of a cell. */
+export function moundOf(face: number, I: number, J: number): [number, number] {
+  const d = drawOf(cellHash(face, I, J), 7);
+  return [I * MOUNDS.every * 256 + MOUNDS.edge + (((d & 255) * MOUNDS.span) >> 8), J * MOUNDS.every * 256 + MOUNDS.edge + ((((d >>> 8) & 255) * MOUNDS.span) >> 8)];
+}
+/** How far the nearest mound is from a place in cell (i, j) so far in it (u, v), in cells. */
+export function moundNear(face: number, i: number, j: number, u: number, v: number): number {
+  const [I, J] = [Math.floor(i / MOUNDS.every), Math.floor(j / MOUNDS.every)];
+  let near = Infinity;
+  for (let b = -1; b <= 1; b++)
+    for (let a = -1; a <= 1; a++) {
+      const [x, y] = moundOf(face, I + a, J + b);
+      near = Math.min(near, Math.hypot((x - 256 * i) / 256 - u, (y - 256 * j) / 256 - v));
+    }
+  return near;
+}
+/** The mound in cell (i, j), if its square's is there: its place in the cell, in 256ths (thingPlaces.ts: a termite mound stands there). */
+export function moundIn(face: number, i: number, j: number): [number, number] | null {
+  const [x, y] = moundOf(face, Math.floor(i / MOUNDS.every), Math.floor(j / MOUNDS.every));
+  return x >> 8 === i && y >> 8 === j ? [x & 255, y & 255] : null;
+}
+/** A savanna's trees and shrubs on the same small clumps, 1 to 5 m (S236): so many times as many, by the `earth` noise there (4.3 m), their mean 1. */
+export const clumpOf = (earth: number) => 0.3 + 1.4 * smoothOf(0.4, 0.6, earth);
+/**
  * Stands of one kind (part 08: over 30 to 150 m one kind rules, the others one in four; part 10): of four trees, three take their stand's kind and one
  * (`mixed`) its own; a place's stand is the groves' noise there (look.ts, 60 m), its spread made even (smoothstep between `even`: measured on the planet,
  * within 0.013), so that each kind keeps its share. A jungle's trees each their own: a lowland rainforest is mixed, its palms and tree ferns among and
@@ -370,7 +400,15 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   // (Standing as its covers' trees stand there, where it lies: under one roof and its gaps, or in groves and glades: biomeKit.ts stand.)
   const wood = standing(woodBy(p, TREE.stand));
   if ((h2 & 65535) / 65536 >= wood) return null;
-  if ((h2 >>> 16) / 65536 >= share) return null;
+  // (A savanna's on its clumps, crowding its mounds' thickets or off their bare tops: MOUNDS.)
+  let kept = share;
+  if (TREE.cover === 'savanna') {
+    const near = moundNear(face, i, j, u, v);
+    const thickets = has(worldForms().bits, 'thickets');
+    if (!thickets && near < MOUNDS.bare) return null;
+    kept *= clumpOf(lookAt(p, 'earth')) * (thickets && near < MOUNDS.thicket ? MOUNDS.more : 1);
+  }
+  if ((h2 >>> 16) / 65536 >= kept) return null;
   // (A taiga's patch of one age, by its last fire: BURNS.)
   const burn = TREE.cover === 'taiga' ? burnOf(lookAt(p, 'fire')) : -1;
   const kind = kindOf(h3, TREE.cover, burn === 0 ? BURNS.firs : TREE.firs, lookAt(p, 'groves'), TREE.warm, TREE.wets, Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest))), TREE.wooded, TREE.summer, y - limits.sea);

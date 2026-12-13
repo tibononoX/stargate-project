@@ -7,7 +7,7 @@ import { onMap } from '../src/tuner/camera/globeMap.ts';
 import { climates, groundAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt } from '../src/tuner/camera/land.ts';
 import { frameAt, thingsAtGate } from '../src/tuner/camera/glThings.ts';
 import { areaOf, BIG, bigOf, BREAKS, SHOWS, CLASSES, classOf, coverOf, FIELDS, FINE, fineOf, gatheredThings, kindOf, LAIN, LIES, liesOf, mayBe, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, southOf, thingsIn, TREE_ROOM, warmthOf, WARMTH, wideOf, widestFirst, type Which } from '../src/tuner/camera/thingPlaces.ts';
-import { acrossOf, BLOCK, chartFit, footOf, gathered, latticeOf, onChart, PATCHES, RAW, TILE, TILES, treesIn, wayOfCell, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
+import { acrossOf, BLOCK, chartFit, footOf, gathered, latticeOf, moundIn, moundNear, MOUNDS, onChart, PATCHES, RAW, TILE, TILES, treesIn, wayOfCell, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { GROWN_FS, LIES_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { FRAMES, PAIRS, picturedOf, PLANT_TINT, speckVs, thingVs } from '../src/tuner/camera/thingsGlsl.ts';
 import { COVERS } from '../src/tuner/camera/cover.ts';
@@ -107,6 +107,31 @@ describe('where each rock, bush and flower is', () => {
     expect(a(desert.big, 'mound')).toBe(0);
     expect(a(desert.small, 'tussock') > 0).toBe(!has(worldForms().bits, 'cactus'));
     expect(a(woods, 'thorn', 'mound', 'greyShrub')).toBe(0);
+  });
+
+  it("stands a savanna's termite mounds evenly spaced where their squares have them, its thorns crowding them where its world has thickets (part 10)", { timeout: 120_000 }, () => {
+    const r = round('big', AT.savanna);
+    const mounds = r.things.filter((t) => t.kind === 'mound');
+    // (Each where its square's is, to a 256th of a cell; some 3 a hectare, 0.5 to 6 in the sources: F36, S237, S239.)
+    for (const m of mounds) {
+      const at = moundIn(r.face, Math.floor(m.i), Math.floor(m.j));
+      expect(at).not.toBeNull();
+      expect(Math.abs(m.i - Math.floor(m.i) - (at![0] + 0.5) / 256)).toBeLessThan(1e-6);
+      expect(Math.abs(m.j - Math.floor(m.j) - (at![1] + 0.5) / 256)).toBeLessThan(1e-6);
+    }
+    expect(mounds.length / r.hectares).toBeGreaterThan(1);
+    expect(mounds.length / r.hectares).toBeLessThan(5);
+    // (Evenly spaced: Clark and Evans's R well over 1, S247.)
+    const [xs, zs] = [mounds.map((m) => m.x), mounds.map((m) => m.z)];
+    const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs));
+    const nearest = mounds.map((m) => Math.min(...mounds.filter((o) => o !== m).map((o) => Math.hypot(o.x - m.x, o.z - m.z))));
+    expect(nearest.reduce((a, b) => a + b, 0) / nearest.length / (0.5 / Math.sqrt(mounds.length / area))).toBeGreaterThan(1.3);
+    // (Its thorns: so many more round its mounds where its world has thickets (S238), as many as elsewhere where they are bare (S237).)
+    const thorns = r.things.filter((t) => t.kind === 'thorn');
+    const by = thorns.filter((t) => moundNear(r.face, Math.floor(t.i), Math.floor(t.j), t.i - Math.floor(t.i), t.j - Math.floor(t.j)) < MOUNDS.thicket).length / thorns.length;
+    const cells = (MOUNDS.thicket ** 2 * Math.PI) / MOUNDS.every ** 2;
+    if (has(worldForms().bits, 'thickets')) expect(by).toBeGreaterThan(2 * cells);
+    else expect(by).toBeLessThan(1.5 * cells);
   });
 
   it('lays rocks as they broke where it freezes, on bare rock and under steep slopes, worn round where it is warm; the bedrock showing only in what is big', { timeout: 120_000 }, () => {
