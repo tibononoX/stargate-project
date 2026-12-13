@@ -88,6 +88,6 @@ describe('one ground at every distance', () => {
   it('reads every height of its patch maker at one call of landAt, its relief compiled once', () => {
     // (Five calls had been five copies of the relief on Windows' compiler, 11 s; one, under 2 s: 2026-12-11.)
     expect(MAKER_FS.split('landAt(').length - 1).toBe(2);
-    expect(MAKER_FS).toContain('for (int i = 0; i < 3 + u_zero; i++)');
+    expect(MAKER_FS).toContain('for (int i = 0; i < 4 + u_zero; i++)');
   });
 });

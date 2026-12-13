@@ -41,6 +41,11 @@ export const WORLD_NUMBERS = [
   /** Which of its plants' forms it has (forms.ts FORM_BITS); how much taller its trees stand than on the Earth. */
   ['forms_', 'int'],
   ['tall_', 'float'],
+  /** The ground pushed up round the gate's legs and the DHD (bulges.ts Bulges): how high and wide at the gate, at the DHD; how ragged, its shapes, how much
+   * narrower inside the ring, how much higher on one face; where its noise is read. */
+  ['bulge_', 'vec4'],
+  ['bulgeLook_', 'vec4'],
+  ['bulgeShift_', 'float'],
 ] as const;
 
 export const WORLD_GLSL = `

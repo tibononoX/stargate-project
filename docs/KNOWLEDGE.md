@@ -118,6 +118,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Its land as one surface from orbit to the ground; why places are read in small steps on the card | [PLANET_TERRAIN_PLAN](PLANET_TERRAIN_PLAN.md); [its part 06](planet-terrain-plan/06-small-steps-alone.md) |
 | Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
 | Its snow as designed for phase 6: one year worked out a pixel, the wind's share, avalanche paths, cornices, scree, footprints | [land 15](land-up-close-plan/15-the-snow.md) |
+| The ground in relief near: finer pieces near the eye (LEAF's triangles plus the ground's own relief), the bulges round the gate and the DHD, parallax | [land 16](land-up-close-plan/16-the-ground-in-relief.md) |
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md); the rocks themselves [14](land-up-close-plan/14-the-rocks.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
 | **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |

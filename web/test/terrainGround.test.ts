@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { flatAt, planet, wayTo } from '../src/tuner/camera/globe.ts';
 import { faceWay, offMap, onMap } from '../src/tuner/camera/globeMap.ts';
 import { GROUND_BLOCK, groundAt, groundPatch, heightAt, walked } from '../src/tuner/camera/land.ts';
+import { bulgeAt } from '../src/tuner/camera/bulges.ts';
 import { GRID, LEAF, across, nodeAt, type Node } from '../src/tuner/camera/quadtree.ts';
 import { BORDER, EXACT_FROM, exactAt, exactRead, mapCellOf } from '../src/tuner/camera/terrain.ts';
 
@@ -30,7 +31,8 @@ describe('the ground at one’s feet', () => {
           return heightAt(c.x, c.z);
         };
         const want = u >= v ? h(0, 0) + (h(1, 0) - h(0, 0)) * u + (h(1, 1) - h(1, 0)) * v : h(0, 0) + (h(1, 1) - h(0, 1)) * u + (h(0, 1) - h(0, 0)) * v;
-        worst = Math.max(worst, Math.abs(groundAt(x, z) - want));
+        // (And the ground pushed up round the gate's legs and the DHD over them: bulges.ts.)
+        worst = Math.max(worst, Math.abs(groundAt(x, z) - bulgeAt(x, z) - want));
         n++;
       }
     // (Without the map's finer levels, as here, heightAt reads the first map as the terrain does: the same, to the float.)
@@ -73,7 +75,8 @@ describe('the ground at one’s feet', () => {
         groundPatch(x0, z0, 4, p, 4);
         for (let r = 0; r < 25; r++) {
           const [rx, rz] = [((r * 0.37) % 1) * 4, ((r * 0.61) % 1) * 4];
-          worst = Math.max(worst, Math.abs(read(p, rx, rz) - groundAt(x0 + rx, z0 + rz)));
+          // (The bulges added as the shader adds them.)
+          worst = Math.max(worst, Math.abs(read(p, rx, rz) + bulgeAt(x0 + rx, z0 + rz) - groundAt(x0 + rx, z0 + rz)));
         }
       }
       // (Its grid a straight map of the flat land over 4 m: a hundredth of a millimetre.)

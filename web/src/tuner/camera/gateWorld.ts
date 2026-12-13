@@ -35,6 +35,7 @@ import { RAMP } from '../../lib/sgcRamp.ts';
 import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
 import { FOOT_PLAIN_GLSL } from './foot.ts';
+import { DHD_SPOT } from './bulges.ts';
 import type { LandLight } from './light.ts';
 import { GATE } from './planet.ts';
 import { TORCH_GLSL } from './torch.ts';
@@ -44,7 +45,7 @@ export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 /** What the gate does now: its moving parts, its lamps, its wormhole (the server's time), what touched it; the DHD's keys; how much its own lights show (the eye's adaptation). */
 export type GateNow = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom'> & { /** Where it stands (none: in the ground), whether under the sea. */ footing?: Footing; sea?: boolean; /** The server's time now, ms; how the event horizon and the kawoosh look. */ ms: number; horizon: HorizonParams; look: VortexParams; lit: number; lockLit: boolean; passage: Passage | null; vortex: Vortex | null; ripples: Wave[]; dhd: Pick<DhdLook, 'keys' | 'dome'> & Partial<Pick<DhdLook, 'domeNext' | 'down'>>; exposure: number };
 
-export const DHD_AT = { x: -4.1, y: heightAt(-4.1, 4.6), z: 4.6, turn: 0.35 };
+export const DHD_AT = { ...DHD_SPOT, y: heightAt(DHD_SPOT.x, DHD_SPOT.z) };
 /** How high their ground climbs the gate and the DHD, m (foot.ts FOOT_PLAIN_GLSL footed): only at their very base (the owner, 2026-12-13: "just at its base"). */
 const GATE_FOOT = '0.45';
 const DHD_FOOT = '0.25';

@@ -10,6 +10,11 @@ import { CHANNELS, FACE, faceWay, wayFace, type GlobeMap, type V3 } from './glob
 export const ROOTS = 3;
 export const GRID = 32;
 export const LEAF = 16;
+/**
+ * The finest depth drawn, near the eye alone (docs/land-up-close-plan/16, phase 1): five more than LEAF, its points some 7.5 cm apart, within some 10 m.
+ * Past LEAF a piece's heights are LEAF's triangles' and the ground's own relief over them (terrainGlsl.ts MAKER_FS, land.ts groundAt), never the land again.
+ */
+export const FINE = LEAF + 5;
 /** A node: its face, its depth, its place among the `across(depth)` of its face's side (i along the face's s, j along its t). */
 export type Node = { readonly face: number; readonly depth: number; readonly i: number; readonly j: number };
 /** Nodes a face's side at a depth. */
@@ -81,9 +86,10 @@ export function nearest(n: Node, eye: V3, r: number): number {
  * (`spread`), whatever `morph` asks.
  */
 export function rangesOf(radius: number, lod: TerrainLod = TERRAIN_DEFAULTS): { range: number[]; start: number[] } {
-  const range = Array.from({ length: LEAF + 1 }, (_, d) => (d === 0 ? Infinity : Math.max(lod.K * nodeSide(d, radius), lod.finest * 2 ** (LEAF - d))));
+  // (Past LEAF by K alone: `finest` asks for LEAF's within so far, no finer.)
+  const range = Array.from({ length: FINE + 1 }, (_, d) => (d === 0 ? Infinity : d > LEAF ? lod.K * nodeSide(d, radius) : Math.max(lod.K * nodeSide(d, radius), lod.finest * 2 ** (LEAF - d))));
   const start = range.map((r, d) => {
-    if (d === LEAF || !Number.isFinite(r)) return 1 - lod.morph;
+    if (d === FINE || !Number.isFinite(r)) return 1 - lod.morph;
     // (The widest node of the next depth, at its face's middle.)
     const next = sphereOf({ face: 0, depth: d + 1, i: Math.floor(across(d + 1) / 2), j: Math.floor(across(d + 1) / 2) }, radius).r;
     return Math.min(0.98, Math.max(1 - lod.morph, 0.5 + (1.05 * next) / range[d + 1]!));
@@ -155,7 +161,8 @@ export function hidden(n: Node, eye: V3, radius: number, cull: Culling): boolean
  * how near it is), and each node gone through, its patch kept.
  */
 export type Care = { ready(n: Node): boolean; used(n: Node): void; missing(n: Node, near: number): void };
-export function selected(eye: V3, radius: number, hRef: number, ranges: { range: number[]; start: number[] }, cull: Culling | null = null, care: Care | null = null): Drawn[] {
+/** `finer`: whether a node of LEAF's depth or deeper splits further (FINE), where the ground has relief of its own; none if not given. */
+export function selected(eye: V3, radius: number, hRef: number, ranges: { range: number[]; start: number[] }, cull: Culling | null = null, care: Care | null = null, finer: ((n: Node) => boolean) | null = null): Drawn[] {
   const out: Drawn[] = [];
   const at = radius + hRef;
   // (True: drawn by it or its children; false: past its range, its parent draws it; null: not made yet, and too fine for its parent to stand in for
@@ -167,10 +174,11 @@ export function selected(eye: V3, radius: number, hRef: number, ranges: { range:
     if (cull && hidden(n, eye, radius, cull)) return true;
     if (care && !care.ready(n)) {
       care.missing(n, near);
+      // (Past LEAF its parent stands in, even for two levels: they all lie on LEAF's triangles but for the ground's own relief.)
       return n.depth < LEAF && near <= ranges.range[n.depth + 1]! ? null : false;
     }
     care?.used(n);
-    if (n.depth === LEAF || near > ranges.range[n.depth + 1]!) {
+    if (n.depth === FINE || near > ranges.range[n.depth + 1]! || (n.depth >= LEAF && !finer?.(n))) {
       out.push({ node: n, quarters: 15 });
       return true;
     }

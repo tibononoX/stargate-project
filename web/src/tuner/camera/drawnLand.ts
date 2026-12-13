@@ -4,7 +4,7 @@
 // a vertex shader reads its piece there, and its height from that piece's own points, between them as its triangles are, turned into its parent's as it is.
 // Finer pieces than these (points under FINER m) hold the land as it is: what stands on them keeps its own height. Pure; its GLSL's twin here for the tests.
 import { facePoint, type V3 } from './globeMap.ts';
-import { across, GRID, LEAF, nodeSide, type Node } from './quadtree.ts';
+import { across, FINE, GRID, LEAF, nodeSide, type Node } from './quadtree.ts';
 import { BORDER, SIDE } from './terrain.ts';
 import { alongOf, BLOCK } from './treePlaces.ts';
 
@@ -73,8 +73,8 @@ uniform highp usampler2DArray u_pieces;
 uniform highp usampler2D u_atlas;
 uniform ivec2 u_windows[${WINDOWS}];
 uniform int u_windowDepth;
-uniform float u_range[${LEAF + 1}];
-uniform float u_start[${LEAF + 1}];
+uniform float u_range[${FINE + 1}];
+uniform float u_start[${FINE + 1}];
 uniform vec4 u_on[2];
 float drawnAt(vec2 p, float off, float own) {
   int layer = int(u_on[0].w);

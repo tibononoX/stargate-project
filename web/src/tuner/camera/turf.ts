@@ -8,6 +8,7 @@ import { isSeen, type Plane } from './cull.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
 import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, GRASSES, GRASSES_GLSL, GRASS_NAMES, HEAD_TONE, STRAW_TONE, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn, type Grass } from './grassCards.ts';
 import { GROUND_GLSL, MATERIALS } from './groundPaint.ts';
+import { BULGES_GLSL } from './bulges.ts';
 import { LOOK_GLSL, look } from './look.ts';
 import { coversAt, EDGE, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, WOODS, WOODS_COVER, type Covered } from './land.ts';
 
@@ -114,6 +115,7 @@ layout(location = 3) in vec4 a_toGrid;
 ${Array.from({ length: 10 }, (_, k) => `layout(location = ${4 + k}) in vec4 a_g${k};`).join('\n')}
 layout(location = 14) in vec4 a_far0;
 layout(location = 15) in vec4 a_far1;
+${BULGES_GLSL}
 // Whether they are far tufts, each its own.
 uniform float u_far;
 uniform vec3 u_grass;
@@ -184,6 +186,14 @@ void main() {
     vec2 slope = transpose(toGrid) * rise;
     n = normalize(vec3(-slope.x, 1.0, -slope.y));
     p = a_patch.xy + a_tuft.xy;
+    // (The ground pushed up round the gate's legs and the DHD over its triangles, as land.ts groundAt has it: bulges.ts.)
+    vec2 gp = p - u_gateAt;
+    float b0 = bulgeAt(gp);
+    if (b0 > 0.0) {
+      y += b0;
+      vec2 db = vec2(bulgeAt(gp + vec2(0.02, 0.0)) - b0, bulgeAt(gp + vec2(0.0, 0.02)) - b0) / 0.02;
+      n = normalize(vec3(-slope.x - db.x, 1.0, -slope.y - db.y));
+    }
     wider = a_patch.z;
     cover = a_g9.zw;
     in_ = a_tuft.xy / ${PATCH.toFixed(1)};

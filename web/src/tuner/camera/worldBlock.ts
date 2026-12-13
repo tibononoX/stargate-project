@@ -11,6 +11,7 @@ import { FINE } from './thingPlaces.ts';
 import { CELL_ANGLE, CELLS } from './treePlaces.ts';
 import { WORLD_NUMBERS } from './worldGlsl.ts';
 import { formsKept } from './forms.ts';
+import { bulgeNumbers } from './bulges.ts';
 
 type Name = (typeof WORLD_NUMBERS)[number][0];
 const locked = SEEDED.day.locked !== undefined;
@@ -37,6 +38,7 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   oldSea_: (planetMade()?.map.kit ?? EARTHLIKE).oldSea,
   forms_: worldForms().bits,
   tall_: worldForms().tall,
+  ...bulgeNumbers(),
 });
 /** This world's own forms of its plants (forms.ts). */
 export const worldForms = () => formsKept(SEED, BODY.gravity);
