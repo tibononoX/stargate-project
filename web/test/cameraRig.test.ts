@@ -9,7 +9,8 @@ import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
 import { KINDS, farMesh, isRock, thingMesh, type Grown } from '../src/tuner/camera/things.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
-import { broadOf, FINE_AT_GATE, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, wood, WOODS, WOODS_COVER } from '../src/tuner/camera/land.ts';
+import { broadOf, FINE_AT_GATE, GROVES, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, points, wood, woodBy, WOODS, WOODS_COVER, woodsMean, type Stood } from '../src/tuner/camera/land.ts';
+import { COVERS, STANDS, standOf, type Cover } from '../src/tuner/camera/cover.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, eyeFor, rigAt, rigged, shifted, speedFor, wheeled, widened, type Ask, type Rig, type Sprung, type Who } from '../src/tuner/camera/rig.ts';
 
 const WHO: Who = { x: 0, y: 0, z: 0, vx: 0, vz: 0, facing: Math.PI, sprints: false, crouches: false };
@@ -110,6 +111,75 @@ describe("the trial's woods", () => {
     expect(share(WOODS.over - 0.01, WOODS.over + 0.01)).toBeCloseTo(0.5, 1);
     expect(share(0.6, 1)).toBeGreaterThan(0.95);
     expect(share(0, 0.25)).toBeLessThan(0.05);
+  });
+  // (docs/biomes-plan/10, phase 6b: each cover's trees standing their own way, the owner's B15.)
+  const alone = (c: Cover): Stood => [STANDS[c].closed, STANDS[c].fine, STANDS[c].over];
+  /** Its gaps on a 2 m grid over four squares of 500 m: how much of the land, how many a hectare, how big in the middle and on average, m². */
+  const gapsOf = (m: Stood) => {
+    const areas: number[] = [];
+    let [open, cells] = [0, 0];
+    for (const [x0, z0] of [[1000, 2000], [-30000, 5000], [52000, -41000], [7000, 66000]] as const) {
+      const N = 250;
+      const g = Uint8Array.from({ length: N * N }, (_, k) => (woodBy(points.at(x0 + 2 * (k % N), z0 + 2 * Math.floor(k / N)), m) < 0.5 ? 1 : 0));
+      const seen = new Uint8Array(N * N);
+      for (let k = 0; k < N * N; k++) {
+        cells++;
+        open += g[k]!;
+        if (!g[k] || seen[k]) continue;
+        let n = 0;
+        const stack = [k];
+        seen[k] = 1;
+        while (stack.length) {
+          const c = stack.pop()!;
+          n++;
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+            const [i, j] = [(c % N) + di, Math.floor(c / N) + dj];
+            if (i >= 0 && j >= 0 && i < N && j < N && g[j * N + i] && !seen[j * N + i]) {
+              seen[j * N + i] = 1;
+              stack.push(j * N + i);
+            }
+          }
+        }
+        areas.push(4 * n);
+      }
+    }
+    areas.sort((a, b) => a - b);
+    return { share: open / cells, perHectare: areas.length / (cells * 4e-4), middle: areas[areas.length >> 1]!, mean: areas.reduce((s, a) => s + a, 0) / areas.length };
+  };
+  it("stands each cover's trees its own way: the same share close or from afar", () => {
+    for (const c of COVERS) {
+      const m = alone(c);
+      const close = places.reduce((s, [x, z]) => s + woodBy(points.at(x, z), m), 0) / places.length;
+      expect(close, c).toBeCloseTo(woodsMean(m), 1);
+    }
+    // (The groves of old as they were; a savanna's trees standing apart, on no wood's groves.)
+    expect(places.every(([x, z]) => woodBy(points.at(x, z), GROVES) === wood(x, z))).toBe(true);
+    expect(places.every(([x, z]) => woodBy(points.at(x, z), alone('savanna')) === 1)).toBe(true);
+  });
+  it("opens a closed roof in gaps of fallen trees, as many and as big as the sources' (S227, S228, S230)", () => {
+    const woods = gapsOf(alone('woods'));
+    // (Old broadleaf woods: 3 to 10 % of them, 2.7 to 3.6 gaps a hectare, 118 to 317 m² on average.)
+    expect(woods.share).toBeGreaterThan(0.03);
+    expect(woods.share).toBeLessThan(0.1);
+    expect(woods.perHectare).toBeGreaterThan(2);
+    expect(woods.perHectare).toBeLessThan(4.5);
+    expect(woods.mean).toBeGreaterThan(100);
+    expect(woods.mean).toBeLessThan(320);
+    // (A jungle's smaller, a taiga's fewer: its burns make its openings, phase 6b's next.)
+    const [jungle, taiga] = [gapsOf(alone('jungle')), gapsOf(alone('taiga'))];
+    expect(jungle.middle).toBeLessThan(woods.middle);
+    expect(taiga.share).toBeLessThan(woods.share);
+  });
+  it('opens more of them on ridges and sunny slopes, fewer on a valley floor, the cold woods the other way to the sun (5.4)', () => {
+    const one = (c: Cover) => Float32Array.from(COVERS, (o) => (o === c ? 1 : 0));
+    const over = (c: Cover, floor: number, ridge: number, sunny: number) => standOf(one(c), floor, ridge, sunny)[2];
+    expect(over('woods', 0, 1, 0)).toBeLessThan(over('woods', 0, 0, 0));
+    expect(over('woods', 1, 0, 0)).toBeGreaterThan(over('woods', 0, 0, 0));
+    expect(over('woods', 0, 0, 1)).toBeLessThan(over('woods', 0, 0, 0));
+    expect(over('taiga', 0, 0, 1)).toBeGreaterThan(over('taiga', 0, 0, 0));
+    // (A wood on a ridge some four times as open as on the flat; on a valley's floor hardly open at all.)
+    expect(gapsOf([1, 0, over('woods', 0, 1, 0)]).share).toBeGreaterThan(3 * gapsOf(alone('woods')).share);
+    expect(gapsOf([1, 0, over('woods', 1, 0, 0)]).share).toBeLessThan(0.01);
   });
   it('measures how much its groves cover by their threshold', () => {
     const [a, b] = WOODS_COVER.map(Number) as [number, number];

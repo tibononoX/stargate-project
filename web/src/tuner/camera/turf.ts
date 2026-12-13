@@ -3,13 +3,13 @@
 // ground it stands on, each tuft's numbers worked out once by the graphics card (TUFT_VS). As land.ts has its woods. In metres.
 import { seededRandom } from '@stargate/shared';
 import { BARE_UNDER } from './biomes.ts';
-import { GRASSY, N_COVERS, ofCoverGlsl, TONES_EACH, WOODED } from './cover.ts';
+import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, STANDS, TONES_EACH, WOODED } from './cover.ts';
 import { isSeen, type Plane } from './cull.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
 import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn } from './grassCards.ts';
 import { GROUND_GLSL, MATERIALS } from './groundPaint.ts';
 import { LOOK_GLSL, look } from './look.ts';
-import { coversAt, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, WOODS, WOODS_COVER, type Covered } from './land.ts';
+import { coversAt, EDGE, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, WOODS, WOODS_COVER, type Covered } from './land.ts';
 
 export const TURF_GLSL = `
 ${LOOK_GLSL}
@@ -27,20 +27,47 @@ float same(vec2 p, int n) {
 // and the planet's were three patterns, swapped one for the next as one came down): wooded country over some hundreds of metres (broadAt: woods
 // where it is over 0.4, as the far land had them), groves and glades in it (38 and 15 m, as the near land had them), each lost, as it grows too small
 // to see, into how much of the land it covers (WOODS_COVER, measured). px: a pixel's width there, m; soft: how gradual a wood's edge is. land.ts
-// wood: the same, nothing lost.
+// wood: the same, nothing lost. Where a cover's trees stand under one roof (biomeKit.ts stand, docs/biomes-plan/10), its gaps in place of all that:
+// where their noise is over m.z (cover.ts standHere), of the groves' two noises or, m.y, the finer jungle's, lost into how much of the land they leave
+// (GAPS, measured) as they grow too small to see. land.ts woodBy: the same.
 float fades(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
 // (Of q, the planet's point there as a step from the eye's: look.ts, the same wherever the chart is centred.)
 float broadAt(vec3 q, float px) { return mix(${look('broad', 'q')}, 0.5, fades(px, 420.0)) * 0.6 + mix(${look('broad2', 'q')}, 0.5, fades(px, 150.0)) * 0.4; }
-float woodsAt(vec3 q, float px, float soft) {
-  float t = ${WOODS.at.toFixed(2)} - ${WOODS.steep.toFixed(1)} * (broadAt(q, px) - ${WOODS.over.toFixed(2)});
-  float close = ${look('close', 'q')} * 0.75 + mix(${look('close2', 'q')}, 0.5, fades(px, 15.0)) * 0.25;
-  float share = mix(smoothstep(t - soft, t + soft, close), 1.0 - smoothstep(${WOODS_COVER[0]}, ${WOODS_COVER[1]}, t), fades(px, 38.0));
-  // (Its country lost too, from very high: the share of all of it.)
-  return mix(share, ${WOODS.mean.toFixed(2)}, fades(px, 420.0));
+float woodsBy(vec3 q, float px, float soft, vec3 m) {
+  float groves = 0.0;
+  if (m.x < 1.0) {
+    float t = ${WOODS.at.toFixed(2)} - ${WOODS.steep.toFixed(1)} * (broadAt(q, px) - ${WOODS.over.toFixed(2)});
+    float close = ${look('close', 'q')} * 0.75 + mix(${look('close2', 'q')}, 0.5, fades(px, 15.0)) * 0.25;
+    float share = mix(smoothstep(t - soft, t + soft, close), 1.0 - smoothstep(${WOODS_COVER[0]}, ${WOODS_COVER[1]}, t), fades(px, 38.0));
+    // (Its country lost too, from very high: the share of all of it.)
+    groves = mix(share, ${WOODS.mean.toFixed(2)}, fades(px, 420.0));
+  }
+  float closed = 0.0;
+  if (m.x > 0.0) {
+    float g = mix(0.5 * ${look('close', 'q')} + 0.5 * ${look('close2', 'q')}, 0.6 * ${look('close2', 'q')} + 0.4 * ${look('tops', 'q')}, m.y);
+    closed = mix(1.0 - smoothstep(m.z - ${GAPS.soft.toFixed(2)}, m.z + ${GAPS.soft.toFixed(2)}, g), smoothstep(${GAPS.cover[0]}, ${GAPS.cover[1]}, m.z), fades(px, 20.0));
+  }
+  return mix(groves, closed, m.x);
 }
+// How near a gap's or a wood's edge a place is where its trees stand so (land.ts edgeBy: the same): where its young grow.
+float edgesBy(vec3 q, vec3 m) {
+  float groves = 0.0;
+  if (m.x < 1.0) {
+    float t = ${WOODS.at.toFixed(2)} - ${WOODS.steep.toFixed(1)} * (broadAt(q, 0.0) - ${WOODS.over.toFixed(2)});
+    groves = 1.0 - smoothstep(t, t + ${(WOODS.soft + EDGE).toFixed(2)}, ${look('close', 'q')} * 0.75 + ${look('close2', 'q')} * 0.25);
+  }
+  float closed = 0.0;
+  if (m.x > 0.0) closed = smoothstep(m.z - ${EDGE.toFixed(2)}, m.z, mix(0.5 * ${look('close', 'q')} + 0.5 * ${look('close2', 'q')}, 0.6 * ${look('close2', 'q')} + 0.4 * ${look('tops', 'q')}, m.y));
+  return mix(groves, closed, m.x);
+}
+// The woods' groves and glades of old (land.ts GROVES).
+float woodsAt(vec3 q, float px, float soft) { return woodsBy(q, px, soft, vec3(0.0, 0.0, 1.0)); }
+// How each cover's trees stand, alone (cover.ts STANDS; standHere has them by their shares, and where a place lies).
+vec3 standOf_(int i) { return ${COVERS.map((c, i) => (STANDS[c].closed ? `i == ${i} ? vec3(${STANDS[c].closed.toFixed(2)}, ${STANDS[c].fine.toFixed(2)}, ${STANDS[c].over.toFixed(2)}) : ` : '')).join('')}vec3(0.0, 0.0, 1.0); }
 // Where the gate is on the chart (globe.ts origin: its middle while the chart is the gate's; far off else).
 uniform vec2 u_gateAt;
-float woodAt(vec3 q, vec2 p) { return smoothstep(24.0, 62.0, length(p - u_gateAt - vec2(0.0, 4.0))) * woodsAt(q, 0.0, ${WOODS.soft}); }
+float woodAt(vec3 q, vec2 p, vec3 m) { return smoothstep(24.0, 62.0, length(p - u_gateAt - vec2(0.0, 4.0))) * woodsBy(q, 0.0, ${WOODS.soft}, m); }
+float woodAt(vec3 q, vec2 p) { return woodAt(q, p, vec3(0.0, 0.0, 1.0)); }
 // How much grass grows there, how much of it is a wood's floor, how tall the grass is, how dry (q the planet's point, p the chart's).
 vec4 turfAt(vec3 q, vec2 p) {
   vec2 g = p - u_gateAt;
@@ -169,9 +196,9 @@ void main() {
     int is_ = first > 0.5 ? c_.x & 31 : (c_.x >> 5) & 31;
     tone_ = plantsOf(is_, float((c_.x >> 10) & 15) / 15.0);
     grassy = grassyOf(is_);
-    // (Its woods where its cover is woods, as nearGround has them: its grass grown back elsewhere.)
+    // (Its woods where its cover is woods, standing as its trees do (biomeKit.ts stand), as nearGround has them: its grass grown back elsewhere.)
     float wild = turf.y;
-    turf.y *= woodedOf(is_) * float(c_.y & 255) / 255.0;
+    turf.y = woodAt(q_, p, standOf_(is_)) * woodedOf(is_) * float(c_.y & 255) / 255.0;
     turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
   }
   float shown = smoothstep(0.0, 0.25, turf.x * grassy * 1.2 - 0.12 - 0.85 * chance);

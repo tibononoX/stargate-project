@@ -447,7 +447,8 @@ ${COVERS.map((_, i) => `  float was${i}_ = cw${i}_;`).join('\n')}
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
   // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
   float wooded = (${COVERS.map((c, i) => (WOODED[c] ? `${f(WOODED[c])} * cw${i}_` : '')).filter(Boolean).join(' + ')}) * (${f(THIN.fewest)} + ${f(Number((1 - THIN.fewest).toFixed(4)))} * grownIn(growing, 0.0, wets, field));
-  float woods = woodsAt(q, px, 0.03) * wooded;
+  // (Standing as its covers' trees stand, under one roof or in groves (biomeKit.ts stand); where it lies is too small to see from here.)
+  float woods = woodsBy(q, px, 0.03, standHere(0.0, 0.0, 0.0)) * wooded;
   float bareSoil = ${COVERS.map((c, i) => (!GRASSY[c] && c !== 'ice' && c !== 'bare rock' ? `cw${i}_` : '')).filter(Boolean).join(' + ')} + 0.07 * cw${COVERS.indexOf('tundra')}_;
   float dry = cw${COVERS.indexOf('desert')}_;
   vec3 sand = mix(vec3(0.58, 0.54, 0.46), mix(vec3(0.78, 0.64, 0.42), vec3(0.68, 0.45, 0.28), smoothstep(0.35, 0.7, country)), smoothstep(2.0, 16.0, warm));

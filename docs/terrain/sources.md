@@ -478,3 +478,52 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S226] The sea ice through its year: the Arctic's in September 6.22 million km² on average, https://science.nasa.gov/earth/earth-observatory/a-tale-of-two-poles-84418;
   its March 15.64, the Antarctic's 2.8 at its least and 18.6 at its most, through a search of NASA's pages,
   https://science.nasa.gov/earth/earth-observatory/world-of-change/antarctic-sea-ice.
+- [S227] Gaps in old-growth broadleaf woods of the eastern United States: 9.5 % of the land, about 1 % opening a year, up to 2,009 m², its abstract:
+  J. Runkle, Ecology 63 (1982), https://agris.fao.org/search/es/records/65df4287b766d82b1800ebac.
+- [S228] Gaps in two old beech woods of Slovenia, 32 to 34 m high: 3.2 to 10.6 % of them, 118 to 317 m² on average, 2.7 to 3.6 a hectare, none over
+  some 1,200 m², read whole: T. Rugani, J. Diaci and D. Hladnik, PLoS ONE 8 (2013), https://pmc.ncbi.nlm.nih.gov/articles/PMC3538742.
+- [S229] Barro Colorado's 50 hectares: over 1,200 gaps of 25 to 1,150 m² in 13 years, 28 % of it never opened, read whole: S. Hubbell et al.,
+  Science 283 (1999), https://faculty.lsu.edu/kharms/files/hubbell_etal_1999.pdf.
+- [S230] Its roof opened month by month, seen from drones over five years: openings 36 m² in the middle (2 to 487), 11 % of it in five years, two
+  thirds by falling trees, their sizes a power law of -2.16 over 25 m², read whole: R. Araujo et al., Biogeosciences 18 (2021),
+  https://bg.copernicus.org/articles/18/6517/2021/.
+- [S231] Canada's large fires, 1959 to 1997: the 3 % over 200 ha burnt 97 % of the area, those over 50,000 ha 44 %; the boreal forest 0.7 % of it a
+  year, read whole: B. Stocks et al., Journal of Geophysical Research 107 (2002),
+  https://sites.ualberta.ca/~flanniga/publications/2003%20Stocks%20et%20al.%20J%20Geophys%20Res%20-%20Large%20forest%20fires.pdf.
+- [S232] The boreal forest a mosaic of stands of one age after fire, burnt every 69 to 132 years before 1850; uneven after some 100 years, small gaps
+  past 225, read whole: Y. Bergeron et al., Canadian Journal of Forest Research 31 (2001),
+  https://chaireafd.uqat.ca/publication/articlePDF/CanJForRes2001_31(3)_384-391.pdf.
+- [S233] What fires leave in western boreal Canada: 41 % of each fire's area unburnt or partly, whatever its size; of 23,000 islands, 81 % under a
+  hectare holding 5 % of their area, those over 10 ha 0.4 % holding 68 %, read whole: D. Andison, Foothills Research Institute (2013),
+  https://friresearch.ca/data/null/HLP_2013_01_Rpt_WildfirePatternsWesternBorealCanada.pdf.
+- [S234] A lowland rainforest's layers: its roof 30 to 45 m, Pasoh's some 35, emergents 45 to 55, a few to 70 or 80, read:
+  https://asiaflux.nies.go.jp/site-info/PSO.html; https://en.wikipedia.org/wiki/Rainforest.
+- [S235] The Amazon's trees of 60 m and more: 0.14 a hectare on average, to 1.4 in the Guiana Shield, the tallest 88.5 m, read whole: D. de Lima et
+  al., New Phytologist 249, https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1183335/1/Mapping-the-density.pdf.
+- [S236] A dry savanna's woody plants clumped at 1 to 5 m though they compete there, read whole: J. Dohn et al., Ecology 98 (2017),
+  https://www.ars.usda.gov/ARSUserFiles/40259/56.%20Dohn_et_al-2017-Ecology.pdf.
+- [S237] Termite mounds of Kenya's Mpala: 10 to 20 m across, under 0.5 m high, evenly spaced 20 to 120 m apart, some 1.7 a hectare, bare of trees
+  on top, read whole: R. Pringle et al., PLoS Biology 8 (2010), https://pmc.ncbi.nlm.nih.gov/articles/PMC2876046.
+- [S238] Thickets on termite mounds in Uganda: the mounds' number 89 % of the thickets', four times the open savanna's woody kinds, its abstract:
+  S. Moe et al., Plant Ecology 202 (2009), https://agris.fao.org/search/en/records/65dec4bf0f3e94b9e5d117e9.
+- [S239] Mounds in Zimbabwe, 5.5 to 6.1 a hectare, 6 % of the land on granite and 0.4 % on basalt, evenly spaced on the one, by chance on the
+  other, its abstract: J. Muvengwi et al., Ecosphere 9 (2018), https://wiredspace.wits.ac.za/handle/10539/28731.
+- [S240] Brazil's earth mounds (murundus): 0.3 to 20 m across, 0.2 to 2 m high, 26 to 61 a hectare, their making disputed, read: R. de Lima and
+  A. Corrêa, Sociedade & Natureza 37 (2025), https://www.scielo.br/j/sn/a/dVbk9kyRdT7MvKCWSWCsTCH/?lang=en.
+- [S241] Iceland's earth hummocks (thufur): 0.2 to 2.5 m, those studied 0.5 m across and 20 cm high at least, their sides often over 35°, read whole:
+  Thompson et al., Boreas (2021), https://research-repository.st-andrews.ac.uk/bitstream/10023/24038/1/Thompson_2021_Boreas_Variations_tephra_CC.pdf.
+- [S242] Pits and mounds where trees fell: 7 to 12 % of an uneven spruce wood's floor, 15 to 25 % after a great windthrow, over 40 % in some; their
+  wood gone in 50 to 200 years, the pits and earth till the next, read whole: N. Ulanova, Forest Ecology and Management 135 (2000),
+  https://istina.msu.ru/media/publications/articles/914/45d/2702314/Ulanova2000.pdf.
+- [S243] Harvard Forest's trees pulled down in 1990, measured to 2025: mounds 0.63 m high in the middle (to 2.9), 1.9 m wide, pits 0.24 m deep (to
+  1.6); some still over 2 m fifty years after a hurricane, read: https://harvardforest1.fas.harvard.edu/data/plots/hf002-05.pdf;
+  https://harvardforest.fas.harvard.edu/notes/pits-and-mounds-diminished-elements-in-a-second-growth-landscape/.
+- [S244] Blanket peat's hags and gullies: a net of them in peat 1.5 to 2 m deep on gentle slopes, gullies side by side on steeper ones; 74 % of the
+  Peak District's peat worn so, read whole: S. Clement, Durham University (2005), https://etheses.durham.ac.uk/id/eprint/2962/.
+- [S245] Hilltops rounded by creeping soil, sharper the faster the land wears: their curvature 0.02 to 0.08 a metre (a radius of some 50 to 12 m) as
+  wear goes from 10 to 250 mm in a thousand years, read whole: M. Hurst et al., Journal of Geophysical Research 117 (2012),
+  https://www.pure.ed.ac.uk/ws/files/8252430/PDF_Using_Hilltop_Curvature...2012.pdf.
+- [S246] Dry lands' pediments: 0.5 to 7°, under a slope of 15° to nearly sheer, the break between them sharp, read:
+  https://en.wikipedia.org/wiki/Pediment_(geology).
+- [S247] How evenly things stand: the mean distance to the nearest neighbour over what chance gives, 0.5 / √density; 1 by chance, over 1 evenly
+  spaced, under 1 in clumps: P. Clark and F. Evans, Ecology 35 (1954), https://doi.org/10.2307/1931034. The measure's own paper, cited, not read.

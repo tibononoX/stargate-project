@@ -21,6 +21,7 @@ by its geology (part 07).
 **What grows makes a biome look as it does, for the most part** (the owner, 2026-12-13). Part 08 says, a row a biome, which trees stand there, how many and
 how high, and what must stand under them; [FLORA](FLORA.md) describes each of those 98 models, so that one can make it. Decided that day (B10 to B12):
 trees at their real height and no two of a size, grass to the thigh at most where one walks, and worlds that need not have the same plants.
+**How each biome stands** as well as what grows there (B15, the same day): part 10, a phase of its own before phase 7.
 
 **The index.** Its text is in [docs/biomes-plan/](biomes-plan/), one file per part (the owner's rule, CLAUDE.md): read only the part you need.
 
@@ -30,8 +31,9 @@ trees at their real height and no two of a size, grass to the thigh at most wher
 | [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 166 |
 | [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, the 2D game's nearest; what today's ten still lack | 142 |
 | [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 142 |
-| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 165 |
-| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4, B9 to B13) and those left for their phases; what is taken over from other plans; risks; what is not verified | 80 |
+| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each, and 6b: what it builds, checks, costs and waits on | 196 |
+| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4, B9 to B15) and those left for their phases; what is taken over from other plans; risks; what is not verified | 83 |
 | [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 87 |
 | [08-what-grows-in-each.md](biomes-plan/08-what-grows-in-each.md) | **What grows in each, a row a biome**: its trees, the mix, how many, how high and how their sizes vary; what must stand under them; which kind stands where; what it asks of the code | 151 |
 | [09-what-each-phase-did.md](biomes-plan/09-what-each-phase-did.md) | Each phase's account once done: what it built, what was checked, what it left (phases 0 to 3, 5 and 6) | 102 |
+| [10-each-biome-its-structure.md](biomes-plan/10-each-biome-its-structure.md) | **How each biome stands**: its country by the land's shape, its make-up (gaps, burns, groves, clumps, ribbons), its trees' ages and heights by the place, its ground's own shapes; measured today | 96 |

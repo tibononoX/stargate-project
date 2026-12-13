@@ -13,7 +13,7 @@ import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { COVERS, GRASSY, WOODED, worldKit, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
-import { bigSlope, climates, groundAt, limits, points, summerAt, TREE, woodedAt, woodIn } from './land.ts';
+import { bigSlope, climates, groundAt, limits, points, summerAt, TREE, woodBy, woodedAt } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { SALTS } from './salts.ts';
 import { BROKEN, WORN } from '../rocks/make.ts';
@@ -230,14 +230,16 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const [u, v] = placeIn(h0);
   const d = points.fromMap(wayOfCell(face, (i + u) / fine, (j + v) / fine));
   const p = lookPoint(d, points.radius);
-  const pattern = woodIn(p);
-  const may = mayBe(which, p, pattern, area, (h2 & 65535) / 65536, (h3 & 255) / 256);
-  if (!may) return null;
+  // (None where none would be in full woods, before its land is read; which, once it is known how its trees stand there: biomeKit.ts stand.)
+  if (!mayBe(which, p, 1, area, (h2 & 65535) / 65536, (h3 & 255) / 256)) return null;
   const { x, z } = points.chart(d);
   const y = groundAt(x, z);
   if (y < limits.sea + DRY) return null;
   const climate = climates.at(x, z, y);
   const trees = woodedAt(x, z, y, climate);
+  const pattern = woodBy(p, TREE.stand);
+  const may = mayBe(which, p, pattern, area, (h2 & 65535) / 65536, (h3 & 255) / 256);
+  if (!may) return null;
   const { wets, summer, warm, field } = TREE;
   // (None on the bare rock over the trees, ragged as the land is painted: glTrial.ts linesAt.)
   const rough = 260 * (lookAt(p, 'rough') - 0.5) + 120 * (lookAt(p, 'rough2') - 0.5);

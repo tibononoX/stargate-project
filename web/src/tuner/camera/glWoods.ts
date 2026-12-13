@@ -4,7 +4,7 @@
 import { COMES, EACH, atGateBy, fallen, GROWN_SIDE, Lattice, WHAT, type BlockAt, type Kept, type Made, type Run as RunOf } from './glLattice.ts';
 import { Skyline } from './skyline.ts';
 import { MAKER_VS } from './terrainGlsl.ts';
-import { BLOCK, CLIMB, footOf, gateClear, gathered, PATCHES, RAW, ROUND, TILE, TILES, treesIn, WORDS, type Trees } from './treePlaces.ts';
+import { BLOCK, CLIMB, footOf, gateClear, gathered, PATCHES, RAW, ROUND, TILE, TILES, treeOf, treesIn, WORDS, type Trees } from './treePlaces.ts';
 import { GROWN_FS, STANDS_FS } from './treePlacesGlsl.ts';
 
 export { COMES };
@@ -208,7 +208,7 @@ export function compareTrees(most = 1): { block: string; card: number; processor
       else {
         both++;
         // (A step of size either way: rounded; of how its ground lies, too: the processor has its slope over 10 m, the card over two cells.)
-        if (mine >>> 23 !== kept >>> 23 || Math.abs(((mine >>> 16) & 127) - ((kept >>> 16) & 127)) > 1) other++;
+        if (treeOf(mine) !== treeOf(kept) || myLies >>> 24 !== lies >>> 24 || Math.abs(((mine >>> 16) & 127) - ((kept >>> 16) & 127)) > 1) other++;
         steepest = Math.max(steepest, Math.abs((lies & 255) - (myLies & 255)), Math.abs(((lies >>> 8) & 255) - ((myLies >>> 8) & 255)));
         const d = Math.abs(footOf(own, mine) - footOf(b.trees, kept));
         worst = Math.max(worst, d);

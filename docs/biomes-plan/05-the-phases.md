@@ -25,15 +25,16 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 | 4 | Water and salt that stay | 4, and the lakes | 1 (1) | 0.1 | 2 |
 | 5 | Jungles and warm shores | 16, and the beaches | 18 (12) | 0.03 | 2 |
 | 6 | The cold and dry lands | 28, its ice and bare rock in | 4 (3) | 0.03 | 1 to 2 |
+| 6b | Each biome its own structure: how its trees stand, how its ground lies (part 10) | All the land with plants | None | 0 | 2 to 3 |
 | 7 | The mild coasts: mediterranean, heath, rainforest | 6, the evergreen forest in | 12 (10) | 0.03 | 2 |
 | 8 | Wet ground: marshes, swamps, bogs, mangroves, oases | 3 counted, some 8 on Earth | 12 (7) | 0.1, and 4.5 MB | 2 to 3 |
 | 9 | Fire: lava, ash, hot springs | Round volcanoes | None of its own | 0.1 near one | 1 to 2 |
 | 10 | Alien life, one kind at a time | One world in seven | 14 (10) | As now | 3 to 4 |
 | 11 | Crystal lands, Titan, Io | One world in ten | None | As now | 1 to 2 |
 
-**What waits on what**: everything on 1; 8 on 4 (its water), 9 on 8 (what the tiles know). The rest in any order the owner likes. The land up close's one
-placement for the trees, better there before 2, is there (its part 12, 2026-12-12): the new trees stand by it. The land keeps its heights all
-through, but inside lakes, and on the worlds that get plants in phase 1, whose rain changes.
+**What waits on what**: everything on 1; 8 on 4 (its water), 9 on 8 (what the tiles know); 6b before 7 (the owner, B15). The rest in any order the
+owner likes. The land up close's one placement for the trees, better there before 2, is there (its part 12, 2026-12-12): the new trees stand by it.
+The land keeps its heights all through, but inside lakes, on the worlds that get plants in phase 1, whose rain changes, and under phase 6b's shapes.
 
 **Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor
 and the short cold steppe in 6, the evergreen forest and its two trees in 7: some two to three sessions more in all, no new texture. Cold desert and
@@ -129,6 +130,25 @@ page only ([FLORA](../FLORA.md)).
 
 **Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
 
+## Phase 6b: each biome its own structure
+
+Builds ([part 10](10-each-biome-its-structure.md)): each biome's woods by the land's shape, not by a noise that ignores it, and by its own make-up:
+a closed roof and its gaps, patches of one age after fire, groves on grass, trees apart in small clumps, shrubs evenly spaced, a ribbon of trees
+along the dry lands' water; stands of one kind, ages and heights by the place; the ground's own shapes: pits and mounds in old woods, hummocks and
+polygons on frozen ground, peat hags, a savanna's mounds, hills rounded where it is wet and sharp where it is dry.
+Checked: the same shots before and after from 2, 45 and 300 m in six biomes on three worlds; how evenly the trees stand (Clark and Evans's R), gaps
+and patches by size, against part 10; no frame time, the tiles' making measured.
+**Planned** (2026-12-13, the owner: B15); turf.ts theirs to change too ("Yes, turf.ts too").
+**Started** (2026-12-13), its first slice, each cover's make-up (biomeKit.ts `stand`, cover.ts standOf, standHere, land.ts woodBy, turf.ts woodsBy):
+woods, taiga and jungle under one roof with the gaps of fallen trees, 5.9, 3.1 and 4.6 % of the land (the woods' 2.8 a hectare, 230 m² on average,
+within [S227] and [S228]; the jungle's smaller), more open on ridges and sunny slopes and closed on valleys' floors, the taiga's sunny sides the other
+way; a savanna's trees standing apart, on no wood's groves. The far land, the planet from space, the ground underfoot, the grass and what lies there
+stand the same; the card and the processor tree for tree. Their old meadows gone, a wood's blocks hold a third more trees. Its second slice
+(treePlaces.ts ONE_KIND, AGES, HEIGHTS, BURNS; canopy.ts firsBy): stands of one kind, three trees in four their stand's (a jungle's each its own: a
+lowland rainforest is mixed), painted so from afar; young trees at gaps' and woods' edges, old ones where the trees stand apart; taller on valleys'
+floors, lower on ridges; a taiga's patches of one age by its last fire, a quarter young, small and thick with birches, over a third old and taller
+(S231 to S233). Next: the savanna's clumps, thickets and termite mounds; then the ground's own shapes.
+
 ## Phase 7: the mild coasts
 
 Builds: olive, stone pine, cypress, lavender; laurel (the holm oak too) and gum, for the evergreen forest and the warm woodland; heather, gorse,
@@ -137,9 +157,10 @@ patches.
 Checked: each on the coasts part 03 says, and nowhere else; purple heath at summer's end.
 **Started** (2026-12-13): its seven trees and four low plants modelled in three ages, through the year, on the 3D models page only
 ([FLORA](../FLORA.md)); the araucaria (later) not yet.
-**Waits on** (2026-12-13): a tree's word holds 64 of the pool's trees (21 kinds of 3 ages), phase 7 makes 81; and every tree's pictures on a world
-of every cover, as world 3000 is, would be some 500 MB (360 now). The owner's choice: two ages for the rarer kinds, smaller pictures, or sizes in
-2 % steps (B10 asked for 1 %).
+**Waits on** (2026-12-13): every tree's pictures on a world of every cover, as world 3000 is, would be some 500 MB (360 now; 6.3 MB a tree). To
+measure once its trees are in, then if need be fewer views (10 by 10: some 355 MB), smaller pictures (56 px: 390) or pictures packed four times
+smaller. A tree's word held 64 of the pool's trees, phase 7 makes 81: it holds 512 now, the far trees' pictures 256 layers (2026-12-13, the
+owner's choice: its leaves moved to its third number, treePlaces.ts POOL_BITS, forest.ts LAYERS).
 
 ## Phase 8: wet ground
 

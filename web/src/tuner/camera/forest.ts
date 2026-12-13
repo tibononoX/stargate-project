@@ -29,6 +29,8 @@ type V3 = readonly [number, number, number];
 /** The impostors' pictures, px square: smaller than the model viewer's, for twelve trees' room on the card; their sizes, each half the last, down to a pixel and a half. */
 // (64 px a frame: the pool's 39 trees' pictures some 245 MB, as its 12 took 170 at 96.)
 const FRAME_PX = 64;
+/** The pictures' layers a far tree can name, 8 bits: as many as WebGL2 promises an array of them (MAX_ARRAY_TEXTURE_LAYERS, 256 at least). */
+export const LAYERS = 256;
 const MIPS = 7;
 /** Their copy the crowns' means are read from, so many times halved: 12 px. */
 const SMALL = 3;
@@ -203,7 +205,7 @@ void main() {
   v_gone = gone;
   if (k <= gone) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   v_how = vec4(own.x, own.y, float(layer_), k);
-  v_look = u_looks[kind * 2 + int(a_tree.y >> 31)];
+  v_look = u_looks[kind * 2 + treeSouth(a_tree)];
   v_p = (right * a_corner.x + up * a_corner.y) * r;
   v_centre = centre;
   v_radius = r;
@@ -269,8 +271,8 @@ uniform float u_reach;
 // The window, px.
 uniform vec2 u_window;
 ${TREE_OF_GLSL}${TREE_SEEN_GLSL}
-// Its picture (4 bits each way), which tree it is (4), how small its copy is (7), its share of the dither (8), whether the sun is behind the picture (1); how
-// it lies on the screen; the sun's way in its frame; its leaves' tint.
+// Its picture (4 bits each way), its layer of the pictures (8: LAYERS), how small its copy is (7), its share of the dither (8), whether the sun is behind the
+// picture (1); how it lies on the screen; the sun's way in its frame; its leaves' tint.
 flat out uvec4 v_its;
 // Its light in the shade; how much more in the sun; the air's own; how high in it its neighbours' shade begins (8 bits, of its ball: -1.5 to 1), how much of the
 // sun's light it has wherever it faces, the light let through its leaves (8, to 2).
@@ -323,7 +325,7 @@ void main() {
   vec3 sun = spin(u_sunTo, -own.x);
   sun = vec3(dot(sun, right), dot(sun, up), dot(sun, d));
   vec3 leaf = treeLeaves(a_tree);
-  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 14) | (uint(min(from, to) * 255.0 + 0.5) << 21) | (sun.z < 0.0 ? 1u << 29 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
+  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 16) | (uint(min(from, to) * 255.0 + 0.5) << 23) | (sun.z < 0.0 ? 1u << 31 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
   round_(centre);
   float behind = max(-dot(toward, u_sunTo), 0.0);
@@ -343,7 +345,7 @@ void main() {
     vec3 seen = vec3(1.0);
     if (u_adapted.x > 0.0 && u_adapted.x < 0.5) {
       // (A crown, or as many of its leaves as are on it now, its bare branches seen through the rest: its year, treeYear.ts.)
-      vec4 look_ = u_looks[kind * 2 + int(a_tree.y >> 31)];
+      vec4 look_ = u_looks[kind * 2 + treeSouth(a_tree)];
       vec3 its = clamp(mix(vec3(${BARE_CROWN.join(', ')}), vec3(0.16, 0.22, 0.1) * leaf * look_.rgb, look_.a) * (shade + 0.5 * more), 0.001, 0.999);
       seen = (1.0 - pow(1.0 - its, vec3(2.0 * u_adapted.x))) / its;
     }
@@ -369,21 +371,21 @@ ${FACING_GLSL}
 out vec4 o;
 void main() {
   uint its = v_its.x;
-  if (!shownBy(vec2(0.0, float((its >> 21) & 255u) / 255.0))) discard;
+  if (!shownBy(vec2(0.0, float((its >> 23) & 255u) / 255.0))) discard;
   vec2 lies = unpackSnorm2x16(v_its.y);
   vec2 p = vec2(2.0 * gl_PointCoord.x - 1.0, 1.0 - 2.0 * gl_PointCoord.y);
   vec2 f = vec2(p.x * lies.y - p.y * lies.x, dot(p, lies));
   if (max(abs(f.x), abs(f.y)) > 0.995) discard;
   vec2 cell = vec2(its & 15u, (its >> 4) & 15u);
-  vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 63u));
-  float small = float((its >> 14) & 127u) / ${f(127 / (MIPS - 1))};
+  vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 255u));
+  float small = float((its >> 16) & 127u) / ${f(127 / (MIPS - 1))};
   vec4 c = textureLod(u_colours, at, small);
   if (c.a < u_cut) discard;
   vec4 s = textureLod(u_surfaces, at, small) / c.a;
   vec2 xy = s.xy * 2.0 - 1.0;
   float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
   vec2 to = unpackSnorm2x16(v_its.z);
-  vec3 sun = vec3(to, sqrt(max(0.0, 1.0 - dot(to, to))) * ((its >> 29) > 0u ? -1.0 : 1.0));
+  vec3 sun = vec3(to, sqrt(max(0.0, 1.0 - dot(to, to))) * ((its >> 31) > 0u ? -1.0 : 1.0));
   // (As glTrees.ts impostorAt has it: leaf or wood, how much light is left in the crown; then as canopy.ts litBy has its light.)
   bool leaf = s.w > 0.3;
   float ao = leaf ? clamp((s.w - 0.25) / 0.75, 0.0, 1.0) : 1.0;
@@ -592,7 +594,7 @@ export class Forest {
     if (!only && beyond > most) return lists;
     const at = only?.at ?? eye;
     woods.near(at[0], at[2], only ? only.reach : most + 2, (x, z, k, block) => {
-      const [place, kept] = [block.trees.words[k]!, block.trees.words[k + 1]!];
+      const [place, kept, lies] = [block.trees.words[k]!, block.trees.words[k + 1]!, block.trees.words[k + 2]!];
       const y = footOf(block.trees, kept);
       const tree = treeOf(kept);
       // (Taller where its world pulls less: forms.ts, as the card's treeSize.)
@@ -607,7 +609,7 @@ export class Forest {
       const off = Math.hypot(x + (centre[0] * c - centre[2] * s) * size - eye[0], y + centre[1] * size - eye[1], z + (centre[0] * s + centre[2] * c) * size - eye[2]);
       if (off > most || off - radius * size > within || off + radius * size < beyond) return;
       const come = Math.min(1, (now - block.since) / COMES);
-      const own = [leavesOf(kept), southOf(kept), 0, 0];
+      const own = [leavesOf(kept, lies), southOf(lies), 0, 0];
       for (const { level, shown } of levelsAt((off * zoom) / size)) if (level !== 'impostor' && shown[0] < come) (lists[`${tree} ${level}`] ??= []).push(x, y, z, size, turn, light, shown[0], Math.min(shown[1], come), ...own);
     });
     return lists;

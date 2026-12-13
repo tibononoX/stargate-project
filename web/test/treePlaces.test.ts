@@ -3,8 +3,8 @@
 // the same (treePlacesGlsl.ts; glWoods.ts compareTrees measures them against each other in the page).
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { chartOfLatLon, mapWayOf, planet, RADIUS, recentre, wayTo } from '../src/tuner/camera/globe.ts';
-import { bigSlope, climates, heightAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt, woodIn } from '../src/tuner/camera/land.ts';
-import { lookPoint } from '../src/tuner/camera/look.ts';
+import { bigSlope, climates, edgeBy, heightAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodBy, woodedAt } from '../src/tuner/camera/land.ts';
+import { lookAt, lookPoint } from '../src/tuner/camera/look.ts';
 import { atGate } from '../src/tuner/camera/glWoods.ts';
 import { blocksRound } from '../src/tuner/camera/glLattice.ts';
 import { GROWN_FS, GROWN_SIDE, READ_AT, readAt, STANDS_FS, TREE_OF_GLSL } from '../src/tuner/camera/treePlacesGlsl.ts';
@@ -14,8 +14,9 @@ import { offMap, onMap } from '../src/tuner/camera/globeMap.ts';
 import { ringOf } from '../src/tuner/camera/relief.ts';
 import { EXACT_AT, exactAt, exactOf, mapCellOf, ringFrom } from '../src/tuner/camera/terrain.ts';
 import { COVERS, FIRS, firShare } from '../src/tuner/camera/cover.ts';
-import { acrossOf, CONIFERS, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL, RAW, ROUND, SHORE, SIZE_STEP, SIZES, stepIn, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
+import { acrossOf, AGES, burnOf, BURNS, CONIFER_POOL, CONIFERS, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, LEAVES_AT, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL_BITS, RAW, ROUND, SHORE, SIZE_STEP, SIZES, southOf, stepIn, tallOf, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { LEAF } from '../src/tuner/camera/quadtree.ts';
+import { VARIANTS } from '../src/tuner/trees/make.ts';
 
 // (The planet worked out once: some seconds.)
 beforeAll(() => void planet(), 60_000);
@@ -29,7 +30,7 @@ function stood(face: number, bi: number, bj: number, t: Trees): Stood[] {
     const [place, kept, lies] = [t.words[WORDS * k]!, t.words[WORDS * k + 1]!, t.words[WORDS * k + 2]!];
     const { x, z } = onChart(fit, ...acrossOf(place));
     const tree = treeOf(kept);
-    return { i: bi * BLOCK + ((place & 65535) + 0.5) / 256, j: bj * BLOCK + ((place >>> 16) + 0.5) / 256, x, y: footOf(t, kept), z, size: bigOf(kept), tree, reach: CROWN[nameOf(tree)] * bigOf(kept), leaves: leavesOf(kept), grove: (kept >>> 29) & 3, climbs: lieOn(fit, lies), thick: ((lies >>> 16) & 255) / 255 };
+    return { i: bi * BLOCK + ((place & 65535) + 0.5) / 256, j: bj * BLOCK + ((place >>> 16) + 0.5) / 256, x, y: footOf(t, kept), z, size: bigOf(kept), tree, reach: CROWN[nameOf(tree)] * bigOf(kept), leaves: leavesOf(kept, lies), grove: (lies >>> 24) & 3, climbs: lieOn(fit, lies), thick: ((lies >>> 16) & 255) / 255 };
   });
 }
 /** The trees of some tiles round a place of the planet, the chart moved there: `n` by `n` tiles, from the one it is in; how many hectares of it are wooded. */
@@ -46,13 +47,19 @@ function round(latitude: number, longitude: number, n = 1): { trees: Stood[]; fa
     }
   const trees = [...raws].flatMap(([key, raw]) => ((b) => stood(face, b[0]!, b[1]!, gathered(raw)))(key.split(',').map(Number)));
   const [E, F, G] = metricOf(i, j, RADIUS);
-  // (How much of it its woods' pattern has trees on: its glades aside.)
-  const places = Array.from({ length: 1600 }, (_, k) => woodIn(lookPoint(points.fromMap(wayOfCell(face, (ti + (n * ((k % 40) + 0.5)) / 40) * TILE, (tj + (n * (Math.floor(k / 40) + 0.5)) / 40) * TILE)), points.radius)));
+  // (How much of it its woods' pattern has trees on, standing as its covers' do there (biomeKit.ts stand): its glades and gaps aside.)
+  const places = Array.from({ length: 1600 }, (_, k) => {
+    const d = points.fromMap(wayOfCell(face, (ti + (n * ((k % 40) + 0.5)) / 40) * TILE, (tj + (n * (Math.floor(k / 40) + 0.5)) / 40) * TILE));
+    const { x, z } = points.chart(d);
+    const y = heightAt(x, z);
+    woodedAt(x, z, y, climates.at(x, z, y));
+    return woodBy(lookPoint(d, points.radius), TREE.stand);
+  });
   const wooded = places.reduce((s, v) => s + v, 0) / places.length;
   return { trees, face, ti, tj, hectares: (wooded * Math.sqrt(E * G - F * F) * (n * TILE) ** 2) / 1e4 };
 }
 /** Fully grown woods of three kinds on the trial's world, and woods near their limits. */
-const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-49.552, -26.8781], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064] } as const;
+const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-49.552, -26.8781], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064], savanna: [13.1299, -39.4515] } as const;
 
 describe('where each tree stands', () => {
   it('cuts any planet into cells of one size, 4 to 5.6 m a side, and finds any place again', () => {
@@ -255,7 +262,80 @@ describe('where each tree stands', () => {
     expect(Math.max(...thin.trees.map((t) => Math.hypot(...t.climbs)))).toBeGreaterThan(0.05);
   });
 
-  it('grows more firs the colder it is, all along: stands of both, never a belt of one then of the other', () => {
+  it("stands a savanna's trees apart and a wood's under one roof, not both in the old groves (docs/biomes-plan/10, phase 6b)", { timeout: 120_000 }, () => {
+    planet();
+    // (How evenly they stand: Clark and Evans's R, the mean distance to the nearest tree over chance's, 0.5 / √density, those 20 m in from the edges;
+    // 1 by chance, over it evenly spaced, under it in clumps (S247). In the old groves: the woods 0.96, the savanna 0.72 (2026-12-13); its patches of
+    // fire and its covers' edges make the rest of its clumps over a square this wide, its own clumps the next of phase 6b.)
+    const evenness = (trees: Stood[]) => {
+      const [xs, zs] = [trees.map((t) => t.x), trees.map((t) => t.z)];
+      const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      const grid = new Map<string, Stood[]>();
+      const key = (x: number, z: number) => `${Math.floor(x / 10)},${Math.floor(z / 10)}`;
+      for (const t of trees) (grid.get(key(t.x, t.z)) ?? grid.set(key(t.x, t.z), []).get(key(t.x, t.z))!).push(t);
+      let [sum, n] = [0, 0];
+      for (const t of trees) {
+        if (t.x < x0 + 20 || t.x > x1 - 20 || t.z < z0 + 20 || t.z > z1 - 20) continue;
+        let best = Infinity;
+        for (let r = 1; r <= 3 && best === Infinity; r++)
+          for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (const o of grid.get(key(t.x + 10 * a, t.z + 10 * b)) ?? []) if (o !== t) best = Math.min(best, Math.hypot(o.x - t.x, o.z - t.z));
+        if (best < Infinity) [sum, n] = [sum + best, n + 1];
+      }
+      return sum / n / (0.5 / Math.sqrt(trees.length / ((x1 - x0) * (z1 - z0))));
+    };
+    expect(evenness(round(...WOODS_AT.savanna, 2).trees)).toBeGreaterThan(0.76);
+    expect(evenness(round(...WOODS_AT.woods, 2).trees)).toBeGreaterThan(1);
+  });
+
+  it('stands its trees by kind, by age and by height as the land has them (docs/biomes-plan/10, phase 6b)', { timeout: 300_000 }, () => {
+    planet();
+    // (Each tree's spot as the land judges it: how its trees stand there, where it lies, how near an edge.)
+    const judged = (face: number, t: Stood) => {
+      const d = points.fromMap(wayOfCell(face, t.i, t.j));
+      woodedAt(t.x, t.z, t.y, climates.at(t.x, t.z, t.y));
+      return { edge: edgeBy(lookPoint(d, points.radius), TREE.stand), floor: TREE.lies[0], ridge: TREE.lies[1], fire: lookAt(lookPoint(d, points.radius), 'fire'), age: t.tree % VARIANTS };
+    };
+    // (Stands of one kind, three trees in four their stand's: in a window of 30 m most of a wood's trees one kind, as no mix tree by tree would have it.)
+    const woods = round(...WOODS_AT.woods, 2);
+    const windows = new Map<string, number[]>();
+    for (const t of woods.trees) {
+      const key = `${Math.floor(t.x / 30)},${Math.floor(t.z / 30)}`;
+      (windows.get(key) ?? windows.set(key, []).get(key)!).push(t.tree);
+    }
+    const most = [...windows.values()].filter((w) => w.length >= 8).map((w) => {
+      const n = new Map<string, number>();
+      for (const tree of w) n.set(nameOf(tree), (n.get(nameOf(tree)) ?? 0) + 1);
+      return Math.max(...n.values()) / w.length;
+    });
+    expect(most.reduce((a, b) => a + b, 0) / most.length).toBeGreaterThan(0.65);
+    // (Young at a gap's edge, as many as part 08 says within: AGES.)
+    const seen = woods.trees.map((t) => judged(woods.face, t));
+    const young = (of: typeof seen) => of.filter((j) => j.age === 0).length / of.length;
+    const [edges, within] = [seen.filter((j) => j.edge > 0.6), seen.filter((j) => j.edge < 0.05)];
+    expect(edges.length).toBeGreaterThan(100);
+    expect(young(edges)).toBeGreaterThan(0.5);
+    expect(young(within)).toBeCloseTo(AGES.young, 1);
+    // (Taller on a valley's floor than on a ridge, part 08: HEIGHTS. Where a place lies needs the map's finer levels, which this planet has not: the card
+    // and the processor's trees measured against each other in the page, glWoods.ts compareTrees, show it is told.)
+    expect(tallOf(1, 0, -1)).toBeGreaterThan(1.1);
+    expect(tallOf(0, 1, -1)).toBeLessThan(0.9);
+    expect(tallOf(0, 0, 0)).toBe(BURNS.size[0]);
+    // (A taiga's burns: a quarter of it young, its trees half as big, birches thick among them; the old ones' past a third: BURNS, S231 to S233.)
+    const taiga = round(...WOODS_AT.taiga, 2);
+    const burnt = taiga.trees.map((t) => ({ t, burn: burnOf(judged(taiga.face, t).fire) }));
+    const [youngs, others] = [burnt.filter((b) => b.burn === 0), burnt.filter((b) => b.burn > 0)];
+    // (Its patches some 700 m wide, so many a square this size holds few: their shares over the whole planet.)
+    const fires = Array.from({ length: 20_000 }, (_, k) => burnOf(lookAt(lookPoint(points.fromMap(wayOfCell(k % 6, ((k * 0.6180339) % 1) * CELLS, ((k * 0.4142135) % 1) * CELLS)), points.radius), 'fire')));
+    expect(fires.filter((b) => b === 0).length / fires.length).toBeCloseTo(0.26, 1);
+    expect(fires.filter((b) => b === 2).length / fires.length).toBeCloseTo(0.37, 1);
+    expect(youngs.length).toBeGreaterThan(100);
+    expect(youngs.reduce((s, b) => s + b.t.size, 0) / youngs.length).toBeLessThan(0.7 * (others.reduce((s, b) => s + b.t.size, 0) / others.length));
+    const birch = (of: typeof burnt) => of.filter((b) => nameOf(b.t.tree) === 'birch').length / of.length;
+    expect(birch(youngs)).toBeGreaterThan(2 * birch(others));
+    expect(youngs.filter((b) => b.t.tree % VARIANTS === 0).length / youngs.length).toBeGreaterThan(0.8);
+  });
+
+  it('grows more firs the colder it is, all along: stands of both, never a belt of one then of the other', { timeout: 60_000 }, () => {
     planet();
     for (let warm = -12; warm < 20; warm++) expect(firShare(warm, 0)).toBeGreaterThan(firShare(warm + 1, 0));
     // (Where the taiga begins, some -1 °C, most of the woods' trees are its own already; none, but for a few, in the warmest.)
@@ -296,18 +376,19 @@ describe('where each tree stands', () => {
   it('keeps a block in three numbers a tree, patch by patch, as its maker wrote it', () => {
     const raw = new Uint32Array(BLOCK * BLOCK * RAW);
     const floats = new Float32Array(raw.buffer);
-    const wrote = new Map<number, { y: number; size: number; tree: number; leaves: number; lies: number }>();
+    const wrote = new Map<number, { y: number; size: number; tree: number; leaves: number; south: number; lies: number }>();
     for (let k = 0; k < 5000; k++) {
       const h = drawOf(cellHash(1, k, 7), 5);
       const [ci, cj] = [h & 255, (h >>> 8) & 255];
       const at = (cj * BLOCK + ci) * RAW;
       const place = ((ci << 8) | ((h >>> 16) & 255) | (cj << 24) | ((h >>> 24) << 16)) >>> 0;
       // (Whose leaves it has and which half's seasons, how its ground lies, how thick its wood is: told as they are.)
-      const [leaves, lies] = [(h >>> 5) % (2 * GROVES.length), (h >>> 7) & 0xffffff];
-      raw.set([place, 0, ((h % 121) | ((h % POOL.length) << 7) | (leaves << 13)) >>> 0, ((lies << 8) | 1) >>> 0], at);
+      // (Which of the pool it is: any its bits can say, more than there are now.)
+      const [leaves, lies, tree] = [(h >>> 5) % (2 * GROVES.length), (h >>> 7) & 0xffffff, drawOf(h, 1) % (1 << POOL_BITS)];
+      raw.set([place, 0, ((h % 121) | (tree << 7) | (leaves << LEAVES_AT)) >>> 0, ((lies << 8) | 1) >>> 0], at);
       floats[at + 1] = 300 * Math.sin(ci / 40) + cj;
       for (const was of [...wrote.keys()]) if (((was >>> 8) & 255) === ci && was >>> 24 === cj) wrote.delete(was);
-      wrote.set(place, { y: floats[at + 1]!, size: (h % 121) * SIZE_STEP, tree: h % POOL.length, leaves: CONIFERS.includes(nameOf(h % POOL.length)) ? EVERGREEN : leaves, lies });
+      wrote.set(place, { y: floats[at + 1]!, size: (h % 121) * SIZE_STEP, tree, leaves: CONIFER_POOL[tree] ? EVERGREEN : leaves, south: leaves >>> 2, lies });
     }
     const t = gathered(raw);
     expect(t.words.length / WORDS).toBe(wrote.size);
@@ -316,7 +397,8 @@ describe('where each tree stands', () => {
       for (let k = t.ends[p]!; k < t.ends[p + 1]!; k++) {
         const [place, kept] = [t.words[WORDS * k]!, t.words[WORDS * k + 1]!];
         const is = wrote.get(place)!;
-        expect([leavesOf(kept), t.words[WORDS * k + 2]]).toEqual([is.leaves, is.lies]);
+        const lies = t.words[WORDS * k + 2]!;
+        expect([leavesOf(kept, lies), southOf(lies), lies & 0xffffff]).toEqual([is.leaves, is.south, is.lies]);
         expect((place >>> 8) & 255).toBeGreaterThanOrEqual(ci);
         expect((place >>> 8) & 255).toBeLessThan(ci + PATCH);
         expect(place >>> 24).toBeGreaterThanOrEqual(cj);

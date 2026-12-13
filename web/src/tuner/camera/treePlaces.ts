@@ -21,7 +21,7 @@ import { BIOME_ROWS } from './biomeKit.ts';
 const COVERS_ORDER: readonly string[] = BIOME_ROWS.map((r) => r.name);
 import { worldForms } from './worldBlock.ts';
 export { TAIGA_FIRS } from './cover.ts';
-import { bigSlope, clearOfGate, heightAt, limits, points, climates, TREE, woodedAt, woodIn } from './land.ts';
+import { bigSlope, clearOfGate, edgeBy, heightAt, limits, points, climates, TREE, woodBy, woodedAt } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { BODY } from './planet.ts';
 import { SALTS } from './salts.ts';
@@ -59,6 +59,8 @@ export const LEAFLESS: readonly ForestKind[] = ['snag'];
 export const OWN_TINT: readonly ForestKind[] = [...CONIFERS, 'acacia', 'bushTree', 'baobab', 'columnCactus', 'canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo', 'giantRosette'];
 /** Every tree there is: each of FOREST_KINDS in its shapes, its three ages (trees/make.ts VARIANTS), in this order (their impostors' layers). */
 export const POOL: readonly { name: ForestKind; variant: number }[] = FOREST_KINDS.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
+/** Which of the pool a tree is, in so many bits (`RAW`, `Trees`): room for 512. */
+export const POOL_BITS = 9;
 /** Which tree of the pool a number is. */
 export const nameOf = (tree: number): ForestKind => POOL[tree]!.name;
 /**
@@ -121,11 +123,39 @@ export function drawOf(h: number, k: number): number {
 export const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 256, (((h0 >>> 8) & 255) + 0.5) / 256];
 const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
 /**
- * Its shape, one of its kind's three ages (trees/kinds.ts AGES: young, grown, old), by its hash: of ten, 3 young, 5 grown, 2 old (docs/biomes-plan/08,
- * "Real heights"). GLSL treePlacesGlsl.ts: the same.
+ * Its shape, one of its kind's three ages (trees/kinds.ts AGES: young, grown, old), by its hash and where it stands (docs/biomes-plan/08, "Real
+ * heights"; part 10): of ten, 3 young, 5 grown, 2 old inside a wood; up to 7 young at a gap's or a wood's edge (`edge`, land.ts edgeBy), the old twice as
+ * many where the trees stand apart (`open`: a savanna's, its stand's roof with no gaps); in a taiga, by its last fire (BURNS). GLSL treePlacesGlsl.ts: the same.
  */
-export const AGED = [77, 205] as const;
-const shapeOf = (h0: number) => ((h0 >>> 24) < AGED[0] ? 0 : (h0 >>> 24) < AGED[1] ? 1 : 2);
+export const AGES = { young: 0.3, old: 0.2, edge: 0.4, open: 0.2 } as const;
+const shapeOf = (h0: number, young: number, old: number) => ((h0 >>> 24) / 256 < young ? 0 : (h0 >>> 24) / 256 < 1 - old ? 1 : 2);
+/**
+ * How tall its trees grow by where they stand (part 08: tallest on the valleys' floors, lower on ridges; relief.ts shapeFrom, 0 to 1 each): so much more,
+ * so much less.
+ */
+export const HEIGHTS = { floor: 0.12, ridge: 0.15 } as const;
+/** How much taller than its own size a tree grows where it lies (its valley's floor, its ridge) and in a taiga's patch of one age (`burn`, -1: none). */
+export const tallOf = (floor: number, ridge: number, burn: number) => (1 + HEIGHTS.floor * floor - HEIGHTS.ridge * ridge) * (burn >= 0 ? BURNS.size[burn as 0 | 1 | 2] : 1);
+/**
+ * A taiga's patches of one age, its fires' (docs/biomes-plan/10; S231 to S233): by the fire noise there (look.ts `fire`, SALTS.patches, some 700 m), a fire
+ * some 100 years apart leaving a quarter of it under 30 years old (young: the noise over `young`) and over a third past 100 (old: under `old`). The young
+ * small and dense with birches (`firs` of its trees), nearly all of one age; the middle's grown, of one age; the old taller, of every age. Their edges
+ * sharp, tree by tree. `ages`: of each, how many young and how many old.
+ */
+export const BURNS = { young: 0.649, old: 0.423, size: [0.5, 1, 1.08], firs: 0.5, ages: [[0.9, 0], [0.15, 0.05], [0.25, 0.35]] } as const;
+export const burnOf = (fire: number) => (fire > BURNS.young ? 0 : fire < BURNS.old ? 2 : 1);
+/**
+ * Stands of one kind (part 08: over 30 to 150 m one kind rules, the others one in four; part 10): of four trees, three take their stand's kind and one
+ * (`mixed`) its own; a place's stand is the groves' noise there (look.ts, 60 m), its spread made even (smoothstep between `even`: measured on the planet,
+ * within 0.013), so that each kind keeps its share. A jungle's trees each their own: a lowland rainforest is mixed, its palms and tree ferns among and
+ * under its roof. GLSL treePlacesGlsl.ts: the same; canopy.ts crownsHere paints it from afar.
+ */
+export const ONE_KIND = { mixed: 0.25, even: [0.03, 0.97] } as const;
+export const evenOf = (groves: number) => smoothOf(ONE_KIND.even[0], ONE_KIND.even[1], groves);
+function smoothOf(a: number, b: number, v: number) {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 /** A cell's chance to grow a tree by how thick its wood is: two to one where it thins out, at its edges, all of them within. */
 const standing = (wood: number) => wood * (2 - wood);
 /**
@@ -191,33 +221,41 @@ export const JUNGLE_BY = { cloud: [16, 21], monsoon: [1.6, 2.6], giants: 0.016 }
  */
 export const CLOUD_BY = { swing: [2, 3], warm: [8, 10], high: [700, 1100], palms: [17, 20] } as const;
 export const cloudOf = (warm: number, summer: number, above: number) => below(CLOUD_BY.swing, summer - warm) * rise(CLOUD_BY.warm, warm) * rise(CLOUD_BY.high, above);
-export function jungleOf(zone: number, k: number, giant: number, warm: number, wets: number): number {
+export function jungleOf(u: number, giant: number, warm: number, wets: number): number {
   const cloud = below(JUNGLE_BY.cloud, warm);
   const monsoon = below(JUNGLE_BY.monsoon, wets) * (1 - cloud);
   if (giant < JUNGLE_BY.giants * (1 - cloud)) return 14;
-  if (zone < cloud) return k < 0.8 ? 17 : 16;
-  if (zone < cloud + monsoon) return k < 0.7 ? 13 : k < 0.8 ? 15 : 18;
+  // (Its zone and its kind in it from one number, each part of it spread over 0 to 1 again: its stand's.)
+  if (u < cloud) return u / cloud < 0.8 ? 17 : 16;
+  if (u < cloud + monsoon) {
+    const k = (u - cloud) / monsoon;
+    return k < 0.7 ? 13 : k < 0.8 ? 15 : 18;
+  }
+  const k = (u - cloud - monsoon) / Math.max(1e-6, 1 - cloud - monsoon);
   return k < 0.6 ? 13 : k < 0.9 ? 15 : 16;
 }
 /** So many of a wood's or a taiga's trees stand dead (a natural wood's some 5 to 10 % of its stems; fewer seen standing). */
 export const SNAGS = 0.04;
 /**
- * Which tree it is (its number in FOREST_KINDS), by its cover's (land.ts TREE): in the woods, as many firs as there are there (`firs`), more or fewer grove by
- * grove (`groves`, the noise there); which conifer, by its climate (`coniferOf`); which broadleaf, by its climate and its wood (`broadleafOf`); some standing
- * dead in a wood or a taiga (SNAGS).
+ * Which tree it is (its number in FOREST_KINDS), by its cover's (land.ts TREE) and its stand's (`groves`, the noise there: ONE_KIND): in the woods, as many
+ * firs as there are there (`firs`); which conifer, by its climate (`coniferOf`); which broadleaf, by its climate and its wood (`broadleafOf`); some standing
+ * dead in a wood or a taiga (SNAGS), each by its own chance. Each choice takes its part of one number, its stand's or, one in four, its own, spread over 0
+ * to 1 again for the next.
  */
 function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, warm: number, wets: number, grown: number, wooded: number, summer: number, above: number): number {
   if ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')) return 7;
-  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs + FIRS.grove * (0.5 - groves)));
-  const k = ((h3 >>> 8) & 255) / 256;
+  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs));
+  const u = (h3 & 255) / 256 < (cover === 'jungle' ? 1 : ONE_KIND.mixed) ? ((h3 >>> 8) & 255) / 256 : evenOf(groves);
   const forms = worldForms().bits;
-  if (cover === 'savanna') return savannaOf(k, wets, forms);
+  if (cover === 'savanna') return savannaOf(u, wets, forms);
   if (cover === 'desert') return 12;
-  if (cover === 'jungle') return jungleOf((h3 & 255) / 256, k, (h3 >>> 24) / 256, warm, wets);
-  if (cover === 'beach') return k < rise(CLOUD_BY.palms, warm) ? 15 : 5;
+  if (cover === 'jungle') return jungleOf(u, (h3 >>> 24) / 256, warm, wets);
+  if (cover === 'beach') return u < rise(CLOUD_BY.palms, warm) ? 15 : 5;
   if (cover === 'tussock moor') return 19;
-  if (cover === 'woods' && (h3 & 255) / 256 < cloudOf(warm, summer, above)) return k < 0.8 ? 17 : 16;
-  return (h3 & 255) / 256 < share ? coniferOf(k, warm, wets, grown, forms) : broadleafOf(k, warm, wooded, forms);
+  const cloud = cover === 'woods' ? cloudOf(warm, summer, above) : 0;
+  if (u < cloud) return u / cloud < 0.8 ? 17 : 16;
+  const r = (u - cloud) / (1 - cloud);
+  return r < share ? coniferOf(r / share, warm, wets, grown, forms) : broadleafOf((r - share) / (1 - share), warm, wooded, forms);
 }
 
 // ------------------------------------------------------------------------------------------------ where cells lie
@@ -264,10 +302,12 @@ export function stepIn(f: TileFrame, ei: number, ej: number): V3 {
 
 /**
  * What the maker writes of a cell that holds a tree (treePlacesGlsl.ts), four whole numbers: its place in its block, its foot's height (a float's bits), its size
- * (a byte), which it is (POOL: four bits), whose leaves it has (GROVES: two) and whether it keeps the south's seasons (one); how its ground lies (its big forms'
+ * (7 bits), which it is (POOL: POOL_BITS), whose leaves it has (GROVES: two) and whether it keeps the south's seasons (one); how its ground lies (its big forms'
  * climb along its face's two ways, `climbOf`: a byte each) and how thick the wood is there (a byte), over a 1.
  */
 export const RAW = 4;
+/** Where its leaves begin in the third of those: after its size and which it is. */
+export const LEAVES_AT = 7 + POOL_BITS;
 /** Sizes are kept in steps of so much. */
 export const SIZE_STEP = 0.01;
 /** A climb (metres a metre) in a byte: so many steps of 1 / 64, level at 128. */
@@ -323,19 +363,27 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   const [u, v] = placeIn(h0);
   const d = points.fromMap(wayOfCell(face, i + u, j + v));
   const p = lookPoint(d, points.radius);
-  const wood = standing(woodIn(p));
-  if ((h2 & 65535) / 65536 >= wood) return null;
   const { x, z } = points.chart(d);
   const y = heightAt(x, z);
   if (y < limits.sea + SHORE) return null;
   const share = woodedAt(x, z, y, climates.at(x, z, y));
+  // (Standing as its covers' trees stand there, where it lies: under one roof and its gaps, or in groves and glades: biomeKit.ts stand.)
+  const wood = standing(woodBy(p, TREE.stand));
+  if ((h2 & 65535) / 65536 >= wood) return null;
   if ((h2 >>> 16) / 65536 >= share) return null;
-  const kind = kindOf(h3, TREE.cover, TREE.firs, lookAt(p, 'groves'), TREE.warm, TREE.wets, Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest))), TREE.wooded, TREE.summer, y - limits.sea);
+  // (A taiga's patch of one age, by its last fire: BURNS.)
+  const burn = TREE.cover === 'taiga' ? burnOf(lookAt(p, 'fire')) : -1;
+  const kind = kindOf(h3, TREE.cover, burn === 0 ? BURNS.firs : TREE.firs, lookAt(p, 'groves'), TREE.warm, TREE.wets, Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest))), TREE.wooded, TREE.summer, y - limits.sea);
+  // (Its age by where it stands: young at the edges, old where the trees stand apart, a taiga's by its fire; its height by where it lies: AGES, HEIGHTS.)
+  const edge = edgeBy(p, TREE.stand);
+  const open = smoothOf(1, 1.2, TREE.stand[2]) * TREE.stand[0];
+  const [young, old] = burn >= 0 ? BURNS.ages[burn as 0 | 1 | 2] : [AGES.young + AGES.edge * edge, (AGES.old + AGES.open * open) * (1 - edge)];
+  const tall = tallOf(TREE.lies[0], TREE.lies[1], burn);
   // (The hot belt's trees keep the jungle's year wherever they stand, a cloud forest's in woods, a beach's palms: TROPICAL.)
   const groves = kind >= TROPICAL ? GROVES.indexOf('jungle') : Math.max(0, GROVES.indexOf(TREE.cover as (typeof GROVES)[number]));
   const t = Math.min(1, Math.max(0, (points.north(x, z)[1] + 0.05) / 0.1));
   const south = ((h3 >>> 16) & 255) / 256 >= t * t * (3 - 2 * t) ? 1 : 0;
-  const steps = Math.round((sizeOf(h0) * TREE.size) / SIZE_STEP);
+  const steps = Math.round((sizeOf(h0) * TREE.size * tall) / SIZE_STEP);
   // (How its ground lies: its big forms' slope, on the chart, along each of its face's ways.)
   const slope = bigSlope(x, z);
   const climb = (di: number, dj: number) => {
@@ -345,7 +393,7 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   };
   asFloat[0] = y;
   const [ci, cj] = [i & (BLOCK - 1), j & (BLOCK - 1)];
-  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * VARIANTS + shapeOf(h0)) << 7) | (groves << 13) | (south << 15), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
+  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * VARIANTS + shapeOf(h0, young!, old!)) << 7) | (groves << LEAVES_AT) | (south << (LEAVES_AT + 2)), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
   return { i: i + u, j: j + v, order, reach: CROWN[FOREST_KINDS[kind]!] * steps * SIZE_STEP, raw };
 }
 
@@ -353,9 +401,10 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
 
 /**
  * A block's trees as they are kept and handed to the graphics card, WORDS numbers each: its place in its block (16 bits each way: a cell and a 256th of it);
- * its foot's height between the block's lowest and its highest (16 bits), its size (in SIZE_STEPs: 8), which it is (POOL: 4), whose leaves it has (GROVES:
- * 2), whether it keeps the south's seasons (1); how its ground lies (`lieOn`: 16), how thick its wood is (8; the rest free). Its turn and how light it is come from its place (`turnOf`). In order: tile by tile, in each its patches, row by row: `ends` is where each patch's trees begin, and the last's end; `tiles`
- * each tile's lowest and highest foot, m.
+ * its foot's height between the block's lowest and its highest (16 bits), its size (in SIZE_STEPs: 7), which it is (POOL: POOL_BITS); how its ground lies
+ * (`lieOn`: 16), how thick its wood is (8), whose leaves it has (GROVES: 2), whether it keeps the south's seasons (1; the rest free). Its turn and how light it
+ * is come from its place (`turnOf`). In order: tile by tile, in each its patches, row by row: `ends` is where each patch's trees begin, and the last's end;
+ * `tiles` each tile's lowest and highest foot, m.
  */
 export type Trees = { words: Uint32Array; ends: Uint32Array; low: number; range: number; tiles: Float32Array };
 export const WORDS = 3;
@@ -368,10 +417,10 @@ export function patchCorner(p: number): [number, number] {
 }
 /** A block's trees from what its maker wrote (`raw`); `stands`: none where this says no (the gate's clearing), from a tree's numbers there. */
 export const gathered = (raw: Uint32Array, stands: ((at: number, tree: number, size: number) => boolean) | null = null): Trees =>
-  gatheredBy(raw, WORDS, stands && ((k) => stands(raw[k]!, (raw[k + 2]! >>> 7) & 63, (raw[k + 2]! & 127) * SIZE_STEP)), (words, i, k, foot) => {
+  gatheredBy(raw, WORDS, stands && ((k) => stands(raw[k]!, (raw[k + 2]! >>> 7) & ((1 << POOL_BITS) - 1), (raw[k + 2]! & 127) * SIZE_STEP)), (words, i, k, foot) => {
     words[i] = raw[k]!;
     words[i + 1] = (foot | ((raw[k + 2]! & 65535) << 16)) >>> 0;
-    words[i + 2] = raw[k + 3]! >>> 8;
+    words[i + 2] = ((raw[k + 3]! >>> 8) | (((raw[k + 2]! >>> LEAVES_AT) & 7) << 24)) >>> 0;
   });
 /**
  * What a block's maker wrote, gathered in its order (`Trees`): `many` numbers each, written by `pack` (into its numbers from `i`, from what was written at `k`; its
@@ -442,14 +491,17 @@ export function turnOf(word: number): [turn: number, light: number] {
 /** A kept tree's foot (over the gate's ground, m), its size, which it is, from its second number. */
 export const footOf = (t: Trees, word: number) => t.low + (t.range * (word & 65535)) / 65535;
 export const bigOf = (word: number) => ((word >>> 16) & 127) * SIZE_STEP;
-export const treeOf = (word: number) => (word >>> 23) & 63;
-/** Which half of the planet's year it has: 1 the south's. */
-export const southOf = (word: number) => word >>> 31;
+export const treeOf = (word: number) => word >>> (32 - POOL_BITS);
+/** Which half of the planet's year it has, from its third number: 1 the south's. */
+export const southOf = (lies: number) => (lies >>> 26) & 1;
 /** Whether each of the pool's trees is a conifer (CONIFERS). */
 export const CONIFER_POOL: readonly boolean[] = POOL.map(({ name }) => CONIFERS.includes(name));
-/** Whose leaves it has and in which half of the planet (GROVES' number, and 4 more in the south); for a fir, which keeps its own all year, EVERGREEN. */
+/**
+ * Whose leaves it has and in which half of the planet (GROVES' number, and 4 more in the south), from its second and third numbers; for a fir, which keeps its
+ * own all year, EVERGREEN.
+ */
 export const EVERGREEN = 2 * GROVES.length;
-export const leavesOf = (word: number) => (CONIFER_POOL[treeOf(word)] ? EVERGREEN : (word >>> 29) & 7);
+export const leavesOf = (kept: number, lies: number) => (CONIFER_POOL[treeOf(kept)] ? EVERGREEN : (lies >>> 24) & 7);
 
 /**
  * How a tree's ground lies on the chart, from its third number and where its block is (`chartFit`): what its big forms climb a metre along x and z (GLSL:

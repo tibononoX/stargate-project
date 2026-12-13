@@ -115,7 +115,7 @@ describe('the jungles and the warm shores (phase 5)', () => {
       for (let a = 0; a < 40; a++)
         for (let k = 0; k < 40; k++)
           for (const giant of [0.005, 0.5]) {
-            const name = FOREST_KINDS[jungleOf((a + 0.5) / 40, (k + 0.5) / 40, giant, warm, wets)]!;
+            const name = FOREST_KINDS[jungleOf((40 * a + k + 0.5) / 1600, giant, warm, wets)]!;
             n[name] = (n[name] ?? 0) + 1 / 3200;
           }
       return n;

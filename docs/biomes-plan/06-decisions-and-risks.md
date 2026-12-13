@@ -40,6 +40,9 @@ looks are Play in 3D's own; phones wait.
 - **B14, decided** (2026-12-13: "Drop them, and mark that 2D world is a separate game from now on, if we need anything from it we just duplicate it for
   the 3D version"): the 2D game is a separate game. Nothing of this plan goes into it or into the lists of `packages/shared` it reads; the names
   planned for it are dropped, a biome's names are its table's; what the 3D world needs of it is copied (CLAUDE.md, part 02).
+- **B15, decided** (2026-12-13, asked "How can we make each biome have an identity and look unique?", then "Yes, plan it"): a biome stands its own way
+  as well as with its own trees: its country by the land's shape, its own make-up, its trees' kinds, ages and heights by the place, its ground's own
+  shapes. Part 10; phase 6b, before phase 7.
 
 ## What B1 changes
 

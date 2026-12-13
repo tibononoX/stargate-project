@@ -10,7 +10,7 @@
 // not by the pixel's size alone, which from far off spread every snow line over tens of degrees and every coast over a kilometre of height: its
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
-import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, N_COVERS, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
+import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, N_COVERS, standOf, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
 import { wetEnough } from '../camera/climate.ts';
 import { coverShares } from '../camera/coverMap.ts';
 import type { KitNumbers } from '../camera/kit.ts';
@@ -19,7 +19,7 @@ import { seaAt } from '../camera/coasts.ts';
 import { STEEP_ROCK } from '../camera/relief.ts';
 import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@stargate/shared';
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
-import { noise, WOODS } from '../camera/land.ts';
+import { noise, woodsMean } from '../camera/land.ts';
 import { COUNTRY_GOES } from '../camera/look.ts';
 import type { Lod } from '../camera/lod.ts';
 import { BY_SEA, hilled, pointOf, reliefAt, seenAbout, shored } from '../camera/relief.ts';
@@ -214,7 +214,9 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   // How much of it is wooded, its woods thinning towards their limit, its trees standing as the near land's do from afar (land.ts WOODS); how much of its
   // open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
   const grown = THIN.fewest + (1 - THIN.fewest) * smooth(0, THIN.within, forestMargin(climate, 0));
-  const woods = WOODS.mean * grown * COVERS.reduce((sum, c, i) => sum + WOODED[c] * w[i]!, 0);
+  // (Standing as its covers' trees stand, under one roof or in groves: globeGlsl.ts, biomeKit.ts stand.)
+  const stood = woodsMean(standOf(w, 0, 0, 0));
+  const woods = stood * grown * COVERS.reduce((sum, c, i) => sum + WOODED[c] * w[i]!, 0);
   const bareSoil = BARE_SOIL.reduce((sum, i) => sum + w[i]!, 0) + 0.07 * w[AT('tundra')]!;
   const dry = w[AT('desert')]!;
   // (No red without oxygen to rust it.)
@@ -262,7 +264,7 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
     // its tundra, its savanna's open ground.
     const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea);
     const share = (cover: Cover) => w[AT(cover)]! * seen;
-    const canopy = WOODS.mean * grown;
+    const canopy = stood * grown;
     const of = { woods: share('woods') * canopy * smooth(LEAVES.keep, LEAVES.fall, winter), taiga: share('taiga') * canopy, tundra: share('tundra'), savanna: share('savanna') * (1 - WOODED.savanna * canopy) };
     CHANGING.forEach((cover, i) => (kept[1 + i] = of[cover]));
   }
