@@ -1,22 +1,30 @@
 // The wormhole's tube as one travels in it (the owner's request, 2026-12-12; docs/WORMHOLE_PLAN.md): its middle line is the way the address draws through
-// the galaxy (lib/galaxy/system.ts `wormholeWay`, the white line of the galaxy explorer), as a tube can follow it. The way zigzags where it crosses the
-// arms, tighter than any tube: it is fitted as a stiff hose would be, its sharpest bends opened until none is tighter than the tube bears, the wide ones
-// kept, all in their order and to their side. Then a small sway of its own, as in the show's. Lengths here are in the tube's own radii. Pure.
+// the galaxy (lib/galaxy/system.ts `wormholeWay`, the white line of the galaxy explorer). **It makes every turn of that way**, in their order and to their side, each as wide
+// as the tube bears, and what runs straight between them is drawn shorter (2026-12-13, the owner: "make it follow the curve better, even if the trip takes longer". Before, the
+// whole way was eased until its sharpest corner was wide enough: of Dakara's 2,754 degrees of turns, 112 were left). So the more a way winds, the longer its tube; the longest
+// are eased, as little as it takes, their small zigzags first. Then a small sway of its own, as in the show's. Lengths here are in the tube's own radii. Pure.
 import type { Vec3 } from '../galaxy/system.ts';
 
 /** Heights over the galaxy's disc drawn that many times as high, as the explorer does at first (view.ts `stretch`): the disc is so thin that a way would only turn left and right. */
 export const HEIGHTS = 5;
-/** Places kept along it. */
-export const PLACES = 512;
+/** Places the way is read at, evenly along it; places kept along the tube. */
+const READ = 512;
+export const PLACES = 1024;
 /** The way is told by its points, straight from one to the next: their corners eased away over so many places, whatever the tube bears (they are no bends of its). */
 const CORNERS = 3;
 
+/** What the tube bears, its own radii: its tightest bend's radius; how long what runs straight is, in all; how long it may be. */
+export type Bears = { tightest: number; runs: number; most: number };
 /** The tube's middle line, evenly from the gate left to the one dialled, its whole length 1: where it is, which way it goes, its two sides (no twist between them). */
 export type Tunnel = {
   readonly at: Float32Array;
   readonly goes: Float32Array;
   readonly side: Float32Array;
   readonly over: Float32Array;
+  /** Where on the way through the galaxy each of its places is (heights as drawn). */
+  readonly on: Float32Array;
+  /** How long it is, radii, for no bend of it to be tighter than it bears. */
+  readonly long: number;
   /** The sharpest bend's radius, as a share of its length (Infinity: straight). */
   readonly sharpest: number;
   /** How much it turns in all, radians. */
@@ -39,14 +47,14 @@ function even(points: Float64Array, n: number): { line: Float64Array; long: numb
   return { line, long };
 }
 
-/** Half a turn's sines, `PLACES` of them, and the other half's: a wave's at each place. */
-const SINES = Float64Array.from({ length: 2 * PLACES }, (_, i) => Math.sin((Math.PI * i) / PLACES));
+/** Half a turn's sines, `READ` of them, and the other half's: a wave's at each place. */
+const SINES = Float64Array.from({ length: 2 * READ }, (_, i) => Math.sin((Math.PI * i) / READ));
 /**
  * What an even line is off from the straight way between its two ends, as waves that are nothing at either (its sine transform): one wave over its whole
  * length, then two, and so on; 3 numbers each.
  */
 function wavesOf(line: Float64Array): Float64Array {
-  const n = PLACES;
+  const n = READ;
   const off = new Float64Array(3 * n);
   for (let i = 1; i < n; i++) for (let j = 0; j < 3; j++) off[3 * i + j] = line[3 * i + j]! - (line[j]! + (line[3 * n + j]! - line[j]!) * (i / n));
   const out = new Float64Array(3 * n);
@@ -64,7 +72,7 @@ function wavesOf(line: Float64Array): Float64Array {
 }
 /** The line eased over so many of its places each way, its two ends where they are: its long waves stay, the shorter ones go (as a bell's easing has them). */
 function eased(line: Float64Array, waves: Float64Array, wide: number): Float64Array {
-  const n = PLACES;
+  const n = READ;
   const out = new Float64Array(line.length);
   for (let i = 0; i <= n; i++) for (let j = 0; j < 3; j++) out[3 * i + j] = line[j]! + (line[3 * n + j]! - line[j]!) * (i / n);
   for (let k = 1; k < n; k++) {
@@ -82,16 +90,14 @@ function eased(line: Float64Array, waves: Float64Array, wide: number): Float64Ar
 }
 
 /** How sharply an even line bends at its sharpest (radians over its whole length), and how much it turns in all. */
-function bends(line: Float64Array): { sharpest: number; turns: number } {
+function bends(line: Float64Array | Float32Array): { sharpest: number; turns: number } {
   const n = line.length / 3 - 1;
   let [sharpest, turns] = [0, 0];
   let was: Vec3 | null = null;
   for (let i = 1; i <= n; i++) {
-    const d = [line[3 * i]! - line[3 * i - 3]!, line[3 * i + 1]! - line[3 * i - 2]!, line[3 * i + 2]! - line[3 * i - 1]!] as const;
-    const long = Math.hypot(...d) || 1;
-    const way: Vec3 = [d[0] / long, d[1] / long, d[2] / long];
+    const way = unit([line[3 * i]! - line[3 * i - 3]!, line[3 * i + 1]! - line[3 * i - 2]!, line[3 * i + 2]! - line[3 * i - 1]!]);
     if (was) {
-      const turn = 2 * Math.asin(Math.min(1, Math.hypot(way[0] - was[0], way[1] - was[1], way[2] - was[2]) / 2));
+      const turn = between(way, was);
       sharpest = Math.max(sharpest, turn * n);
       turns += turn;
     }
@@ -99,40 +105,63 @@ function bends(line: Float64Array): { sharpest: number; turns: number } {
   }
   return { sharpest, turns };
 }
+const between = (a: Vec3, b: Vec3) => 2 * Math.asin(Math.min(1, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2));
 
-/**
- * The tube along that way through the galaxy: eased as little as it takes for no bend to be tighter than `tightest` of its whole length (a tube so many
- * radii long, bending no tighter than so many: their ratio).
- */
-export function tunnelOf(way: readonly Vec3[], tightest: number): Tunnel {
+/** The tube along that way through the galaxy, every turn of it made; a way that would take too long eased first, as little as it takes. */
+export function tunnelOf(way: readonly Vec3[], { tightest, runs, most }: Bears): Tunnel {
   const points = new Float64Array(3 * way.length);
   way.forEach((p, i) => points.set([p[0], p[1], p[2] * HEIGHTS], 3 * i));
-  const { line } = even(points, PLACES);
-  const bears = (l: Float64Array) => bends(l).sharpest <= 1 / tightest;
+  const { line } = even(points, READ);
   const waves = wavesOf(line);
-  const asTube = (wide: number) => even(eased(line, waves, wide), PLACES).line;
-  let tube = asTube(CORNERS);
-  if (!bears(tube)) {
+  const asLine = (wide: number) => even(eased(line, waves, wide), READ).line;
+  const straight = Math.min(runs, most);
+  const fits = (l: Float64Array) => straight + tightest * bends(l).turns <= most;
+  let on = asLine(CORNERS);
+  if (!fits(on)) {
     let [lo, hi] = [CORNERS, 2 * CORNERS];
-    while (hi < PLACES && !bears(asTube(hi))) [lo, hi] = [hi, hi * 2];
-    for (let i = 0; i < 9; i++) {
+    while (hi < READ && !fits(asLine(hi))) [lo, hi] = [hi, hi * 2];
+    for (let i = 0; i < 8; i++) {
       const mid = (lo + hi) / 2;
-      if (bears(asTube(mid))) hi = mid;
+      if (fits(asLine(mid))) hi = mid;
       else lo = mid;
     }
-    tube = asTube(hi);
+    on = asLine(hi);
   }
-  const { sharpest, turns } = bends(tube);
-  const long = even(tube, PLACES).long || 1;
-  const [at, goes, side, over] = [0, 1, 2, 3].map(() => new Float32Array(3 * (PLACES + 1))) as [Float32Array, Float32Array, Float32Array, Float32Array];
-  for (let i = 0; i <= PLACES; i++) for (let j = 0; j < 3; j++) at[3 * i + j] = (tube[3 * i + j]! - tube[j]!) / long;
-  // Which way it goes, then its sides carried along it without a twist (by two mirrors, Wang and others' double reflection).
-  for (let i = 0; i <= PLACES; i++) {
-    const [a, b] = [Math.max(0, i - 1), Math.min(PLACES, i + 1)];
-    const d = [0, 1, 2].map((j) => tube[3 * b + j]! - tube[3 * a + j]!);
-    const l = Math.hypot(...d) || 1;
-    goes.set(d.map((c) => c / l), 3 * i);
+  return laid(on, tightest, straight);
+}
+
+/** The tube that makes each turn of an even line no tighter than that, in their order and to their side: so much of it for each, the more the more it turns; `runs` shared out along it all. */
+function laid(line: Float64Array, tightest: number, runs: number): Tunnel {
+  const n = line.length / 3 - 1;
+  const ways = Array.from({ length: n }, (_, i) => unit([line[3 * i + 3]! - line[3 * i]!, line[3 * i + 4]! - line[3 * i + 1]!, line[3 * i + 5]! - line[3 * i + 2]!]));
+  // How far along the tube each of those ways is taken, radii.
+  const taken = new Float64Array(n);
+  for (let i = 1; i < n; i++) taken[i] = taken[i - 1]! + runs / (n - 1) + tightest * between(ways[i]!, ways[i - 1]!);
+  const long = taken[n - 1]!;
+  const [at, goes, side, over, on] = [0, 1, 2, 3, 4].map(() => new Float32Array(3 * (PLACES + 1))) as [Float32Array, Float32Array, Float32Array, Float32Array, Float32Array];
+  const place = [0, 0, 0];
+  let was: Vec3 | null = null;
+  for (let k = 0, i = 1; k <= PLACES; k++) {
+    const far = (k / PLACES) * long;
+    while (i < n - 1 && taken[i]! < far) i++;
+    const f = Math.min(1, (far - taken[i - 1]!) / (taken[i]! - taken[i - 1]! || 1));
+    const [a, b] = [ways[i - 1]!, ways[i]!];
+    // (Evenly round from one way to the next.)
+    const turn = between(a, b);
+    const now = turn < 1e-6 ? a : unit([0, 1, 2].map((j) => a[j]! * Math.sin((1 - f) * turn) + b[j]! * Math.sin(f * turn)) as unknown as Vec3);
+    if (was) {
+      const mid = unit([0, 1, 2].map((j) => was![j]! + now[j]!) as unknown as Vec3);
+      for (let j = 0; j < 3; j++) place[j] = place[j]! + mid[j]! / PLACES;
+    }
+    at.set(place, 3 * k);
+    goes.set(now, 3 * k);
+    // (Where on the line it is: round the corner it turns at, from half way along the stretch before to half way along the one after; its ends at the line's.)
+    const x = k === 0 ? 0 : k === PLACES ? n : Math.min(n, Math.max(0, i - 0.5 + f));
+    const p = Math.min(n - 1, Math.floor(x));
+    for (let j = 0; j < 3; j++) on[3 * k + j] = line[3 * p + j]! + (line[3 * p + 3 + j]! - line[3 * p + j]!) * (x - p);
+    was = now;
   }
+  // Its sides, carried along it without a twist (by two mirrors, Wang and others' double reflection).
   const t0: Vec3 = [goes[0]!, goes[1]!, goes[2]!];
   // (Over it at first: the galaxy's north, or the way out of its centre where it goes straight up.)
   const up: Vec3 = Math.abs(t0[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
@@ -149,7 +178,8 @@ export function tunnelOf(way: readonly Vec3[], tightest: number): Tunnel {
     side.set(r, 3 * i);
     over.set(cross(r, next), 3 * i);
   }
-  return { at, goes, side, over, sharpest: sharpest > 0 ? 1 / sharpest : Infinity, turns };
+  const { sharpest, turns } = bends(at);
+  return { at, goes, side, over, on, long, sharpest: sharpest > 0 ? 1 / sharpest : Infinity, turns };
 }
 
 export const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -192,6 +222,8 @@ export function swayAt({ far, long }: Sway, along: number, seed: number): [side:
 export const RINGS = { many: 300, from: -3, wide: 26.7, k: 0.0075 } as const;
 /** How far ahead that ring is, in radii. */
 export const ringFar = (i: number) => RINGS.from + RINGS.wide * (Math.exp(RINGS.k * i) - 1);
+/** The number of the ring so far ahead (between two: a fraction). */
+export const ringAt = (far: number) => Math.min(RINGS.many - 1.001, Math.max(0, Math.log((far - RINGS.from) / RINGS.wide + 1) / RINGS.k));
 /** Numbers kept a ring: its middle and how far along, its side, its over (glWormhole.ts reads them from a picture of that many rows of 4). */
 export const ROWS = 3;
 

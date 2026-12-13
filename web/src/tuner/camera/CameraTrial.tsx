@@ -57,7 +57,7 @@ import { bookAfter, bookAside, bookBeside, inTheWay, type Book } from './dhdUse.
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
 import { useDialling } from './useDialling.ts';
-import { arrivalHere, voyages } from './voyage.ts';
+import { STEPS_OUT, arrivalHere, stepsOut, voyages } from './voyage.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, PRESETS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -89,8 +89,8 @@ const THROUGH = { in: 0.28, out: 0.6 };
 const ARRIVAL = arrivalHere();
 type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View };
 const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
-/** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate: where one begins, m before its middle; how long one walks out by oneself, s; the world is shown so long after it was first drawn at most, s, be all its land made or not. */
-const COMES = { eyes: 0.35, at: 0.3, walks: 2.2, waits: 7 } as const;
+/** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate there (voyage.ts `STEPS_OUT`): the world is shown so long after it was first drawn at most, s, be all its land made or not. */
+const COMES = { eyes: 0.35, waits: 7 } as const;
 /** One's last view is given to the tunnel at most so many pixels across. */
 const SEEN = 1600;
 /** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
@@ -502,7 +502,7 @@ export function CameraTrial() {
     let calm = 0;
     let tilesWaiting = -1;
     // (Out of the gate as far aside of its middle as one went in, on the same hand.)
-    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, COMES.at] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
+    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
     const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
     /** Where he is on the chart. */
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
@@ -568,8 +568,8 @@ export function CameraTrial() {
     let takes = false;
     /** How he was going as he stepped in: he goes on so, into the surface, while the view turns white. */
     let goesIn: Input = STILL;
-    /** Coming out of the gate: let out, and since when, s; whether the tunnel knows this world is there; how long it has been drawn, when it was last told, s. */
-    const comes = { out: !ARRIVAL, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
+    /** Coming out of the gate: let out; still stepping out of it, and since when, s; whether the tunnel knows this world is there; how long it has been drawn, when it was last told, s. */
+    const comes = { out: !ARRIVAL, steps: !!ARRIVAL, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
     ARRIVAL?.onOut(() => {
       comes.out = true;
       // (The mouse held again for looking round, where the browser lets it: else at the next click.)
@@ -716,10 +716,11 @@ export function CameraTrial() {
       controls.useKey = useKey;
       height.bookKey = bookKey;
       let way: Input = passes?.leaves ? goesIn : passes || held ? STILL : controls.read(!free);
-      // (Out of the gate on his own feet, unless one takes him elsewhere.)
-      if (ARRIVAL && comes.out && comes.for < COMES.walks) {
+      // (One step out of the event horizon on his own feet, and he stops right in front of it; anything the player asks for ends it at once.)
+      if (comes.out && comes.steps && !held) {
         comes.for += dt;
-        if (!held && !way.x && !way.z) way = { ...way, z: -1, pace: 'walk' };
+        comes.steps = stepsOut(m.z - shift.z, comes.for, !!(way.x || way.z));
+        if (comes.steps) way = { ...way, z: -1, pace: 'walk' };
       }
       const asks = height.read(s);
       if (asks.book) setBook((b) => bookAfter(b, 'key'));
@@ -977,6 +978,8 @@ export function CameraTrial() {
         const { to, aside } = leavesFor;
         [leavesFor, takes] = [null, true];
         const { settings } = useStore.getState();
+        // (A world one came to by a trip is a frame with a sound of its own, gone in a moment: let go of first, or it would end in a click.)
+        if (ARRIVAL) audio.hold(true);
         voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, aside, handed: { ...latest.current.kept, view: ask.view }, volume: heardVolume(settings), fps: settings.fpsLimit });
       }
       // (At the end of a trip: how long this world should still take, then that it is there.)
@@ -1121,7 +1124,7 @@ export function CameraTrial() {
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
-            <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You come out of the gate there, on the side you went in by; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
+            <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial. Hold {keyIs} (or X) to use it: the mouse appears, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
           </HelpTip>
         }
