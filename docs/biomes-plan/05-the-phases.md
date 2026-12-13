@@ -77,17 +77,18 @@ Checked: on an Earth-like world the same picture as before, pixel for pixel but 
 same colours at each: worlds 161 (a Mars), 126 (airless), 13 (rock, no water), 107 (a Titan), 33 (lava, no oxygen), 17 (crystal), 21 (a desert world
 that gets plants); over 360 worlds, no plant on a world without life, no snow on one without water. Alien worlds stay as they are till phase 10.
 
-**Under way** (2026-12-13, the owner: "continue onto phase 1 if all goes right"): each world's kit, Play in 3D's own (web `camera/kit.ts`: plants by
-its air and its water, B1; the map reads it), and the table (`camera/biomeKit.ts`: today's ten rows, read by the covers, their steps, the gate and the
-viewer's colours; nothing drawn or heard moved). Then the bare worlds' grounds, on foot, from afar and on the viewer's globe at once: five rows
-(badlands where nothing grows by water, frost-broken stone where it is cold; a dry world's old high ground over the lowest third of its land, an
-airless one's 12 to 32 %, its old lava plains, and where it has air its old seas' floors in its lowest tenth), coloured by their own rock and their
-rust (cover.ts `bareTone`), a Mars's caps only under its frost and its frost in winter, no snow nor snow line without water, no red soil or sand
-without oxygen. Then one rule for the names: the viewer's map, its shares and the gate's biome are the covers' chain, its field
-even (`biomes.ts` biomeAt; a Mars was all ice there). Then the planet from afar, in Play in 3D and the viewer, painted by the covers and their own
-tones (globeGlsl.ts groundAt, its twin system/surface.ts), their borders as wide as the field's ragged ones average to so far off. Left for later
-(their shapes and inputs are other phases'): young lava round living volcanoes (phase 9, which draws their flows), sand seas on dry worlds (with
-phase 3's), the badlands' gullies and frozen ground's polygons (the land up close's phases 7 and 8), dust's ripples.
+**Done 2026-12-13** (the owner: "continue onto phase 1 if all goes right", then "go on with phase 1"; web/src/tuner/camera, commits on
+`claude/biomes-0046f7`): each world's kit (`kit.ts`: liquid water, plants by its air and its water, B1, its rust, its caps, its old high ground and seas),
+carried by its map and handed to every shader (worldGlsl.ts `kit_`, `rust_`, `oldSea_`); the table (`biomeKit.ts`, fifteen rows: today's ten, then
+badlands and frost-broken stone where water grows nothing, a dry world's old high ground, lava plains and old sea floors), read by everything that
+names a cover; one rule on foot, at the gate, on the viewer's map and from space (biomes.ts biomeAt and the far planet, globeGlsl.ts groundAt and
+system/surface.ts, read the covers' chain and their tones; from afar their borders the band the field's ragged ones average to); colours of the
+bare grounds by their own rock and rust (cover.ts `bareTone`: no red without oxygen, a Mars's dust red); no ice nor snow without water but a Mars's
+caps and frost; no leaves heard where none grow. Checked: on an Earth-like world the same picture on foot and 1 km up (its kit mixes by 0), from
+afar a little changed (the deserts even, woods where the land near one has them); 161, 13, 33, 107, 17, 21 near, 1 km up and from space or 300 km,
+the same colours at each, and the viewer's maps and globes; over 360 worlds none of what a kit forbids (web/scripts/biomeShares.ts). Not checked:
+126 (airless) from Play in 3D, black at every hour on foot and white from space, before as after (a fault of its light, in the backlog). Left to
+other phases: young lava (9), sand seas on dry worlds (3), the badlands' gullies and frozen ground's polygons (the land up close's 7 and 8).
 
 ## Phase 2: woods, meadows and mountains
 
