@@ -97,7 +97,9 @@ export const worldKit: KitNumbers = { ...EARTHLIKE };
  * `soft` times as wide as the covers' own. GLSL: COVER_GLSL's coverWeights, the same.
  */
 export const ERG = { wets: 0.085, soft: 3 } as const;
-export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = 0): Float32Array {
+/** A beach: the land so high over its sea at most, m, its edge so soft (part 03: the first metres over the sea), on a world with water. */
+export const BEACH = { top: 1, soft: 0.4 } as const;
+export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity): Float32Array {
   out.fill(0);
   const s = Math.max(1e-6, soft);
   // (Over 0, its first way: a margin in its tolerance's own units, moved by the field.)
@@ -115,6 +117,8 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
   };
   take(0, side((-1 - c.summer) / T));
   take(1, side((BARE_UNDER - c.summer) / T));
+  // (The first metres over the sea: its beach.)
+  take(AT.beach, ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (BEACH.top - above) / (2 * BEACH.soft) + 0.5))));
   // (A desert, and in its driest its sand seas: ERG.)
   const desert = side((Math.log(0.5) - lw) / W);
   const sand = ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, ((Math.log(ERG.wets) - lw) / W + ERG.soft * s) / (2 * ERG.soft * s))));
@@ -208,6 +212,8 @@ export function bareTone(env: Environment, seed: number, paint: NonNullable<Biom
     return unrusted(blend(blend(rock, [0.42, 0.4, 0.37], 0.45), RUSTED.earth, 0.3 * rust).map((v) => v * 0.88), rust);
   }
   if (paint === 'stone') return unrusted(blend(rock, [0.62, 0.62, 0.6], 0.3).map((v) => Math.min(1, v * 1.05)), rust);
+  // (A beach's sand: its rock ground pale, the paler the older; rusted a little where there is oxygen.)
+  if (paint === 'shore') return unrusted(blend(blend(rock, [0.88, 0.83, 0.72], 0.6), RUSTED.dust, 0.15 * rust), rust);
   // (A stony desert's gravel: its rock, browned and darkened by its varnish, redder the more it has rusted.)
   if (paint === 'reg') return unrusted(blend(blend(rock, [0.52, 0.45, 0.36], 0.45), RUSTED.earth, 0.35 * rust).map((v) => v * 0.92), rust);
   if (paint === 'seabed') return unrusted(blend(blend(rock, [0.86, 0.83, 0.77], 0.65), RUSTED.dust, 0.25 * rust), rust);
@@ -356,6 +362,9 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   rest *= 1.0 - k;
   k = side_((${f(BARE_UNDER)} - summer) / ${f(CHOICE.warmth)}, field, s);
   cw1_ = rest * k;
+  rest *= 1.0 - k;
+  k = smoothstep(${f(-BEACH.soft)}, ${f(BEACH.soft)}, ${f(BEACH.top)} - above);
+  cw${AT.beach}_ = rest * k;
   rest *= 1.0 - k;
   k = side_((${f(Math.log(0.5))} - lw) / W, field, s);
   float sand_ = side_((${f(Math.log(ERG.wets))} - lw) / W, 0.0, ${f(ERG.soft)} * s);

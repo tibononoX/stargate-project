@@ -113,6 +113,8 @@ Checked: a mountain of the hot belt from beach to cloud forest; the monsoon's ye
 **Started** (2026-12-13): its eight trees, its big leaves, what hangs on its trees and its shore's plants modelled in three ages, through the year,
 on the 3D models page only ([FLORA](../FLORA.md)); ivy and the screw pine (later) not yet.
 
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
+
 ## Phase 6: the cold and dry lands
 
 Builds: tundra's dwarf shrubs, cotton grass, erratics; polar desert; cold desert and shrub steppe; the steppe's year; lichen and cushions on bare

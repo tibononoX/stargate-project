@@ -19,7 +19,7 @@ import { BIG, CUSHIONS, DRY, FIELDS, FINE, IN_PLACE, LICHEN, LIES, OFTEN, PATCHE
 import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
-import { AGED, APART, BLOCK, BROAD_BY, CLIMB, CONIFER_BY, CONIFER_POOL, CROWN, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, POOL, ROUND, SAVANNA_BY, SHORE, SIZE_STEP, SIZES, SNAGS, TAIGA_FIRS, TILE, wayOfCell } from './treePlaces.ts';
+import { AGED, APART, BLOCK, BROAD_BY, CLIMB, CONIFER_BY, CONIFER_POOL, CROWN, EVERGREEN, CLOUD_BY, FOREST_KINDS, GROVES, JUNGLE_BY, TROPICAL, KINDS_BY, POOL, ROUND, SAVANNA_BY, SHORE, SIZE_STEP, SIZES, SNAGS, TAIGA_FIRS, TILE, wayOfCell } from './treePlaces.ts';
 import type { V3 } from './globeMap.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
@@ -98,7 +98,9 @@ int mayBe(vec3 q, float wood, float u, float shape) {
 int ofCover(int kind, int cover, float k) {
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('savanna')}) return k < ${f(IN_PLACE.mound)} ? ${kn('mound')} : k < ${f(IN_PLACE.mound + IN_PLACE.thorn)} ? ${kn('thorn')} : kind;
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('desert')}) return ${kn('greyShrub')};
-  if (kind == ${kn('tuft')} && (cover == ${COVERS.indexOf('desert')} || (cover == ${COVERS.indexOf('savanna')} && k < ${f(IN_PLACE.tussock)}))) return ${kn('tussock')};
+  if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('jungle')}) return k < 0.5 ? ${kn('paddle')} : ${kn('heart')};
+  if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('beach')}) return ${kn('drift')};
+  if (kind == ${kn('tuft')} && (cover == ${COVERS.indexOf('desert')} || cover == ${COVERS.indexOf('beach')} || (cover == ${COVERS.indexOf('savanna')} && k < ${f(IN_PLACE.tussock)}))) return ${kn('tussock')};
   return kind;
 }
 float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover, float summer, float rock, float wets) {
@@ -113,8 +115,10 @@ float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float ste
   bool savanna_ = cover == ${COVERS.indexOf('savanna')}, desert_ = cover == ${COVERS.indexOf('desert')};
   if (${is('thorn')}) return (savanna_ ? 0.4 * (1.0 - 0.6 * smoothstep(${SAVANNA_BY.wet.map(f).join(', ')}, wets)) : 0.0) * (1.0 - rock);
   if (${is('mound')}) return savanna_ ? 1.0 - rock : 0.0;
+  if (${is('paddle', 'heart')}) return cover == ${COVERS.indexOf('jungle')} ? (1.0 - wooded) * (1.0 - wooded) * (1.0 - rock) : 0.0;
   if (${is('greyShrub')}) return desert_ ? 0.4 * (0.3 + 0.7 * smoothstep(0.02, 0.3, wets)) * (1.0 - rock) : 0.0;
-  if (${is('tussock')}) return (savanna_ ? 1.0 : desert_ && (forms_ & ${FORM_BITS.cactus}) == 0 ? 0.6 : 0.0) * (1.0 - rock);
+  if (${is('tussock')}) return (savanna_ ? 1.0 : cover == ${COVERS.indexOf('beach')} ? 0.5 * (1.0 - kit_.y) : desert_ && (forms_ & ${FORM_BITS.cactus}) == 0 ? 0.6 : 0.0) * (1.0 - rock);
+  if (${is('drift')}) return cover == ${COVERS.indexOf('beach')} ? 0.15 * (1.0 - kit_.y) : 0.0;
   float soil = grows * soilOf_(cover);
   if (${is('bush')}) return soil * mix(${f(PATCHES_OF.few)}, ${f(PATCHES_OF.many)}, smoothstep(${f(PATCHES_OF.from)}, ${f(PATCHES_OF.to)}, ${look('groves', 'q')})) * (${f(PATCHES_OF.open)} + ${f(PATCHES_OF.wooded)} * wooded);
   return grassOf_(cover) * soil * (1.0 - (${is('tuft')} ? ${f(SHADED.tuft)} : ${f(SHADED.flower)}) * wooded);
@@ -186,6 +190,15 @@ uint savannaOf(float k, float wets) {
   float baobab = (forms_ & ${FORM_BITS.baobab}) != 0 ? ${f(SAVANNA_BY.baobab)} * (1.0 - wet) : 0.0;
   if (k < baobab) return 11u;
   return (k - baobab) / (1.0 - baobab) < ${f(SAVANNA_BY.dry)} + ${f(SAVANNA_BY.wetter - SAVANNA_BY.dry)} * wet ? 9u : 10u;
+}
+// Which of a jungle's trees (treePlaces.ts jungleOf: the same): a cloud forest's, a monsoon forest's, the lowland's; a giant now and then.
+uint jungleOf(float zone, float k, float giant, float warm, float wets) {
+  float cloud = below_(vec2(${JUNGLE_BY.cloud.map(f).join(', ')}), warm);
+  float monsoon = below_(vec2(${JUNGLE_BY.monsoon.map(f).join(', ')}), wets) * (1.0 - cloud);
+  if (giant < ${f(JUNGLE_BY.giants)} * (1.0 - cloud)) return 14u;
+  if (zone < cloud) return k < 0.8 ? 17u : 16u;
+  if (zone < cloud + monsoon) return k < 0.7 ? 13u : k < 0.8 ? 15u : 18u;
+  return k < 0.6 ? 13u : k < 0.9 ? 15u : 16u;
 }
 // How many of a savanna's trees stand by its fires' pattern (cover.ts unburnt: the same).
 float unburnt_(float fire) { return ${f(FIRE.fewest)} + ${f(1 - FIRE.fewest)} * smoothstep(${f(FIRE.open)}, ${f(FIRE.shut)}, fire); }
@@ -293,7 +306,7 @@ void main() {
   float over = steepOver(dot(n, d), y);
   // (A savanna's trees off its fires' patches; a desert's cacti where its world has them: cover.ts CACTI, FIRE, forms.ts. land.ts woodedAt: the same.)
   float share = (${cw((c) => WOODED[c])} - cw${COVERS.indexOf('savanna')}_ * ${f(WOODED.savanna)} * (1.0 - unburnt_(${look('fire', 'q')}))
-    + ((forms_ & ${FORM_BITS.cactus}) != 0 ? ${f(CACTI)} * cw${COVERS.indexOf('desert')}_ : 0.0)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(${f(THIN.fewest)}, 1.0, grown);
+    + ((forms_ & ${FORM_BITS.cactus}) != 0 ? ${f(CACTI)} * cw${COVERS.indexOf('desert')}_ : 0.0) - cw${COVERS.indexOf('beach')}_ * ${f(WOODED.beach)} * kit_.y) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(${f(THIN.fewest)}, 1.0, grown);
   if (u_what == 0 && float(h2 >> 16) / 65536.0 >= share) return;
   int top = 0;
   float most = cw0_;
@@ -324,10 +337,14 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
   bool firs = float(h3 & 255u) / 256.0 < some;
   float other = float((h3 >> 8) & 255u) / 256.0;
   uint kind = float(h3 >> 24) / 256.0 < ${f(SNAGS)} && (${indexes('woods', 'taiga')}) ? 7u : ${indexes('savanna')} ? savannaOf(other, wets) : ${indexes('desert')} ? 12u
+    : ${indexes('jungle')} ? jungleOf(float(h3 & 255u) / 256.0, other, float(h3 >> 24) / 256.0, warm, wets)
+    : ${indexes('beach')} ? (other < smoothstep(${CLOUD_BY.palms.map(f).join(', ')}, warm) ? 15u : 5u)
+    : ${indexes('woods')} && float(h3 & 255u) / 256.0 < below_(vec2(${CLOUD_BY.swing.map(f).join(', ')}), sr.x - warm) * smoothstep(${CLOUD_BY.warm.map(f).join(', ')}, warm)
+      * smoothstep(${CLOUD_BY.high.map(f).join(', ')}, y - u_land.x) ? (other < 0.8 ? 17u : 16u)
     : firs ? coniferOf(other, warm, wets, grown) : broadleafOf(other, warm, share);
   float size = (${SIZES[0]} + ${SIZES[1]} * float((h0 >> 16) & 255u) / 255.0) * mix(${f(THIN.smallest)}, 1.0, grown);
   // (Whose leaves it has; by the equator, either half's seasons by its own chance.)
-  uint groves = ${GROVES.slice(1).map((c, i) => `top == ${COVERS.indexOf(c)} ? ${i + 1}u : `).join('')}0u;
+  uint groves = kind >= ${TROPICAL}u ? ${GROVES.indexOf('jungle')}u : ${GROVES.slice(1).map((c, i) => `top == ${COVERS.indexOf(c)} ? ${i + 1}u : `).join('')}0u;
   o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), min(127u, uint(floor(size / ${SIZE_STEP} + 0.5))) | ((kind * ${VARIANTS}u + ((h0 >> 24) < ${AGED[0]}u ? 0u : (h0 >> 24) < ${AGED[1]}u ? 1u : 2u)) << 7) | (groves << 13) | (south << 15), 1u | (climbOf(da, d) << 8) | (climbOf(db, d) << 16) | (uint(255.0 * wood * share + 0.5) << 24));
 }`;
 
@@ -384,8 +401,9 @@ uniform highp int u_zero;
 uniform int u_face;
 uniform int u_what;
 layout(location = 0) out uvec4 o;
-const float ROOMS[${BIG.length}] = float[${BIG.length}](${BIG.map((k) => f(ROOMS[k])).join(', ')});
-const vec2 SIZED[${BIG.length}] = vec2[${BIG.length}](${BIG.map((k) => `vec2(${f(SIZED[k][0])}, ${f(SIZED[k][1])})`).join(', ')});
+// (By a thing's number in KINDS, as it is packed: none but the big ones take room.)
+const float ROOMS[${KINDS.length}] = float[${KINDS.length}](${KINDS.map((k) => f((ROOMS as Partial<Record<string, number>>)[k] ?? 0)).join(', ')});
+const vec2 SIZED[${KINDS.length}] = vec2[${KINDS.length}](${KINDS.map((k) => `vec2(${f(SIZED[k][0])}, ${f(SIZED[k][1])})`).join(', ')});
 ${WORLD_GLSL}
 uint orderAt(ivec2 c) {
   uint h = (uint(c.x + u_face * fineCells_) * 374761393u) ^ (uint(c.y) * 668265263u) ^ (${SALTS.things}u * 1274126177u);

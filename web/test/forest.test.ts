@@ -12,7 +12,7 @@ describe('the forest', () => {
     expect(POOL.length).toBe(FOREST_KINDS.length * VARIANTS);
     expect(POOL.map((_, i) => nameOf(i))).toEqual(FOREST_KINDS.flatMap((n) => Array.from({ length: VARIANTS }, () => n)));
     // (A baobab's trunk is fat, a column cactus all trunk.)
-    for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' ? 0.2 : 1 / 8));
+    for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' ? 0.2 : 1 / 8));
   });
 
   it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", { timeout: 60_000 }, () => {
@@ -20,6 +20,8 @@ describe('the forest', () => {
       const t = makeKind(name, 1);
       let reach = 0;
       for (let i = 0; i < t.full.length; i += STRIDE) reach = Math.max(reach, Math.hypot(t.full[i]!, t.full[i + 2]!));
+      // (A giant's room is its trunk's, its crown over the roof's: treePlaces.ts CROWN.)
+      if (name === 'giant') continue;
       expect(CROWN[name] / reach).toBeGreaterThan(0.75);
       expect(CROWN[name] / reach).toBeLessThan(1.05);
     }

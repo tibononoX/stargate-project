@@ -17,7 +17,7 @@ import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
 import { planetMade } from './globe.ts';
-import { coverShares } from './coverMap.ts';
+import { COVERS, coverShares, NOT_ON_MAPS } from './coverMap.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -449,7 +449,10 @@ export class Forest {
     // (The flora's trees, each kind in its three ages at its real height: trees/kinds.ts, the biomes plan's phase 2; those of its own world alone, their
     // pictures each a layer: treePlaces.ts poolOn.)
     const made = planetMade();
-    this.present = poolOn(made ? coverShares(made.map) : null, worldForms().bits);
+    // (A beach is on no map but along every coast of a world with water and plants: coverMap.ts NOT_ON_MAPS.)
+    const shares = made ? Float32Array.from(coverShares(made.map)) : null;
+    if (shares && made!.map.kit.noWater < 0.5 && made!.map.kit.noPlants < 0.5) for (const c of NOT_ON_MAPS) shares[COVERS.indexOf(c)] = 1;
+    this.present = poolOn(shares, worldForms().bits);
     let n = 0;
     this.layerOf = Int32Array.from(this.present, (p) => (p ? n++ : -1));
     this.layers = Math.max(1, n);

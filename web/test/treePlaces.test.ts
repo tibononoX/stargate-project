@@ -174,7 +174,7 @@ describe('where each tree stands', () => {
       expect(many, name).toBeLessThan(high);
       const kinds = new Set(trees.map((t) => nameOf(t.tree)));
       // (The taiga's conifers as its climate has them, spruces and larches where winters are coldest (coniferOf), a birch in ten among them; in the woods
-      // spruces among oaks, beeches and birches; none in the jungle; standing dead trees in a wood or a taiga alone, a few in a hundred: part 08.)
+      // spruces among oaks, beeches and birches; no conifer in the jungle; standing dead trees in a wood or a taiga alone, a few in a hundred: part 08.)
       const conifers = [...kinds].filter((k) => CONIFERS.includes(k));
       const share = (...of: string[]) => trees.filter((t) => of.includes(nameOf(t.tree))).length / trees.length;
       const broad = [...kinds].filter((k) => !CONIFERS.includes(k) && k !== 'snag' && k !== 'blossom').sort();
@@ -182,6 +182,12 @@ describe('where each tree stands', () => {
         expect(broad).toEqual(['birch']);
         expect(share('birch')).toBeGreaterThan(0.05);
         expect(share('birch')).toBeLessThan(0.15);
+      } else if (name === 'jungle') {
+        // (Its own: trees of the roof, palms, tree ferns, now and then a giant: phase 5.)
+        expect(broad.filter((k) => !['canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo'].includes(k))).toEqual([]);
+        expect(share('canopyTree')).toBeGreaterThan(0.4);
+        expect(share('palm')).toBeGreaterThan(0.15);
+        expect(share('giant')).toBeLessThan(0.05);
       } else expect(broad, name).toEqual(['beech', 'birch', 'oak']);
       expect(conifers.includes('spruce'), name).toBe(name !== 'jungle');
       if (name === 'jungle') expect(share('snag')).toBe(0);

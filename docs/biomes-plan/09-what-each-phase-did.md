@@ -66,3 +66,21 @@ its dry season, its thorn bushes flowering at the first rain), its deserts on fo
 (it falls by the woods' own rule, cover.ts grownIn). Not as planned: the sand seas chosen by the driest climate, not by a noise of salt 2094 (a
 noise left them streaks). Left: grass to the thigh (B11: the grass is the other session's), small thorns in dry riverbeds (the rivers: phase 4),
 sand seas on worlds without water, a stony desert's own ground texture (its ground's ripples are the sand's: groundPaint.ts, the other session's).
+
+## Phase 5: jungles and warm shores
+
+**Done 2026-12-13**, before phase 4 (web/src/tuner/camera: treePlaces.ts and its card's twin, thingPlaces.ts, cover.ts, biomeKit.ts, forest.ts).
+A jungle's trees the flora's: 6 trees of the roof to 3 palms and a tree fern, a giant over them one in 60 (`JUNGLE_BY`); where it has a dry season,
+7 to a palm and 2 clumps of bamboo (monsoon forest). Its floor open and brown (no grass), big paddle and heart leaves in its gaps alone. Cloud
+forest: in woods of the hot belt over 900 m, its year's swing under 5 °C, 9 to 21 °C (part 02's row), 8 mossy trees to 2 tree ferns (`CLOUD_BY`).
+The hot belt's trees keep the jungle's year wherever they stand (`TROPICAL`). A new cover, the beach (cover.ts `BEACH`): the first metre over
+the sea of a world with water, sand of its own rock (`shore`), palms where its year is over 17 to 20 °C, pines behind colder ones, a tree to ten
+of the woods', dune grass and driftwood; on a world where nothing grows its sand alone. On no map, narrower than a cell (coverMap.ts
+`NOT_ON_MAPS`). Each world's forest grows, and pictures, only the trees of its covers (B12, `KIND_COVERS`, `poolOn`): world 3000, which has them
+all, 57 trees' pictures, some 360 MB. Mended with it: the card's things took the room of the big ones by their place in the big ones' list, not by
+their kind's, so a savanna's thorns and mounds took none (4 % more than the processor's); now the same. Checked: the card's trees and things the
+processor's in jungle, savanna and on a beach (a few of 15,000 at a beach's edge); world 3000's jungle on foot and 45 m up, a warm beach on
+foot and 40 m up, a cold shore's thin beach; the frame at the gate 3.15 ms. Not checked: a mountain of the hot belt from beach to cloud forest
+(none walked: world 3000 has 85 map cells of cloud forest), the monsoon's year, lianas (not built: what hangs on trees waits). Left: beaches as
+wide as their shore is flat (500 m on a 0.4 % shore: the plan's 50 to 200 m wants each spot's distance to its sea), palms in groves, the
+pictures' memory on a world of every cover.

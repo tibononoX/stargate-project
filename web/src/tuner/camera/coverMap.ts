@@ -2,7 +2,7 @@
 // how much of its land each covers beside the Earth's (the terrain rules' 5.2), the nearest cell of each, and what kind of world it is. Read by the
 // planet viewer (system/made.ts), Play in 3D's Debug tab and web/scripts/biomeShares.ts. Pure.
 import { surfaceTemperature, type Environment, type PlanetBody } from '@stargate/shared';
-import { COVERS, coverClimate, coverWeights, N_COVERS, type Cover } from './cover.ts';
+import { BEACH, COVERS, coverClimate, coverWeights, N_COVERS, type Cover } from './cover.ts';
 import { groundKind, kitOf } from './kit.ts';
 import { CHANNELS, faceWay, neighboursOf, type GlobeMap, type V3 } from './globeMap.ts';
 
@@ -27,13 +27,17 @@ export function cellAreas(size: number): Float32Array {
 /** A cell's way from the planet's middle, in its map's frame. */
 export const cellWay = (size: number, c: number): V3 => faceWay(Math.floor(c / (size * size)), ((c % size) + 0.5) / size, ((Math.floor(c / size) % size) + 0.5) / size);
 
+/** Covers narrower than a map's cell, never on its maps: a beach (cover.ts BEACH), along every coast of a world with water. */
+export const NOT_ON_MAPS: readonly Cover[] = ['beach'];
 /** The cover the 3D world paints a cell with, its share there the most (cover.ts `coverWeights`, its choosing field even), as an index of `COVERS`; -1 under the sea. */
 export function coverOfCell(map: GlobeMap, c: number, weights: Float32Array = new Float32Array(N_COVERS)): number {
   const o = c * CHANNELS;
   // (Under its sea, none; a world without water has no sea, its lowest land under its datum too.)
   if (map.cells[o]! <= 0 && map.kit.noWater < 0.5) return -1;
   const half = map.climate[o]!;
-  coverWeights(coverClimate(map.cells[o + 1]! + half, map.cells[o + 2]!, half, map.climate[o + 1]!, map.climate[o + 2]!, map.cells[o + 3]!), 0, 0, weights, map.kit, map.cells[o]!);
+  // (A beach is narrower than a cell: none on the maps, cover.ts BEACH; its height counts only for a world without water, its kit.)
+  const above = map.kit.noWater > 0.5 ? map.cells[o]! : Math.max(map.cells[o]!, BEACH.top + 2 * BEACH.soft);
+  coverWeights(coverClimate(map.cells[o + 1]! + half, map.cells[o + 2]!, half, map.climate[o + 1]!, map.climate[o + 2]!, map.cells[o + 3]!), 0, 0, weights, map.kit, above);
   let most = 0;
   for (let k = 1; k < N_COVERS; k++) if (weights[k]! > weights[most]!) most = k;
   return most;
@@ -97,7 +101,7 @@ export function nearestCover(map: GlobeMap, cover: number, from: V3): number {
  * temperate; deserts and dry scrub 19, a fifth of them sand seas; savannas 14; ice 10; tundra 8; temperate grasslands 7, its meadows and steppes together (`TOGETHER`). Its
  * bare rock is counted in the others; mediterranean scrub (2 %) and wet land (a few %) are not covers yet.
  */
-export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04 };
+export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04, beach: null };
 export const TOGETHER: readonly Cover[] = ['meadows', 'steppe'];
 /** The Earth's share of a cover in words, or nothing. */
 export function earthWords(cover: Cover): string {

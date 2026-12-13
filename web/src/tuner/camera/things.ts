@@ -5,7 +5,7 @@ import { seededRandom } from '@stargate/shared';
 import { KINDS as FLORA, makeKind, type KindName } from '../trees/kinds.ts';
 import { STRIDE, type Tree } from '../trees/make.ts';
 
-export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock'] as const;
+export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift'] as const;
 export type Kind = (typeof KINDS)[number];
 /**
  * The plants among them, the flora's kinds (trees/kinds.ts; the biomes plan's phase 2): drawn with the flora's models, their materials and their year, as the
@@ -17,9 +17,13 @@ export const PLANTS = {
   berry: 'dwarfShrub', lichen: 'palePuff', cushion: 'cushion', spike: 'flowerSpike',
   // (The savanna's thorn bushes and termite mounds, a desert's grey shrubs, the tussocks of a savanna and of a desert without cacti: phase 3.)
   thorn: 'thornBush', mound: 'termiteMound', greyShrub: 'greyShrub', tussock: 'tussock',
+  // (A jungle's big leaves, in its gaps and on its banks: phase 5.)
+  paddle: 'bigPaddle', heart: 'bigHeart',
+  // (A beach's driftwood.)
+  drift: 'driftwood',
 } as const satisfies Partial<Record<Kind, KindName>>;
 /** The plants new with the flora, none of today's in their place: their models a metre to their grown height (scaleOf). */
-export const NEW_PLANTS: readonly Kind[] = ['berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock'];
+export const NEW_PLANTS: readonly Kind[] = ['berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock', 'paddle', 'heart', 'drift'];
 export type Plant = keyof typeof PLANTS;
 export const isPlant = (kind: Kind): kind is Plant => kind in PLANTS;
 const plants = new Map<Plant, Tree>();

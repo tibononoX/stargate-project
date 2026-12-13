@@ -106,3 +106,82 @@ describe('the savanna’s trees (phase 3)', () => {
     expect(unburnt(1)).toBe(1);
   });
 });
+
+describe('the jungles and the warm shores (phase 5)', () => {
+  it('stands 6 trees of the roof to 3 palms and a tree fern in a jungle, bamboo where it has a dry season, a giant now and then; mossy trees in its cool highlands', async () => {
+    const { FOREST_KINDS, jungleOf, JUNGLE_BY, TROPICAL } = await import('../src/tuner/camera/treePlaces.ts');
+    const share = (warm: number, wets: number) => {
+      const n: Record<string, number> = {};
+      for (let a = 0; a < 40; a++)
+        for (let k = 0; k < 40; k++)
+          for (const giant of [0.005, 0.5]) {
+            const name = FOREST_KINDS[jungleOf((a + 0.5) / 40, (k + 0.5) / 40, giant, warm, wets)]!;
+            n[name] = (n[name] ?? 0) + 1 / 3200;
+          }
+      return n;
+    };
+    const [low, monsoon, cloud] = [share(26, 4), share(26, 1), share(12, 4)];
+    expect(low.canopyTree! / (1 - low.giant!)).toBeCloseTo(0.6, 1);
+    expect(low.palm! / (1 - low.giant!)).toBeCloseTo(0.3, 1);
+    expect(low.giant).toBeGreaterThan(0.4);
+    expect(low.bamboo ?? 0).toBe(0);
+    expect(monsoon.bamboo).toBeGreaterThan(0.05);
+    expect(Object.keys(cloud).sort()).toEqual(['mossyTree', 'treeFern']);
+    // (A giant one in 60 or so: the 0.005 above stands for the few.)
+    expect(JUNGLE_BY.giants).toBeLessThan(1 / 40);
+    expect(FOREST_KINDS.slice(TROPICAL)).toEqual(['canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo']);
+  });
+
+  it('makes a hot belt’s highland woods a cloud forest (its year’s swing under 5 °C, 9 to 21 °C, over 900 m), never the temperate woods nor a mild lowland’s', async () => {
+    const { cloudOf } = await import('../src/tuner/camera/treePlaces.ts');
+    expect(cloudOf(15, 16, 1500)).toBe(1);
+    expect(cloudOf(15, 22, 1500)).toBe(0);
+    expect(cloudOf(5, 6, 1500)).toBe(0);
+    // (World 3000’s woods at 35° to 40°, hardly a year there, 30 to 300 m up: woods.)
+    expect(cloudOf(15, 16.5, 300)).toBe(0);
+  });
+
+  it('gives the card each big thing its own room, by its number among the kinds (its table was in the big ones’ order: thorns took none)', async () => {
+    const { LIES_FS } = await import('../src/tuner/camera/treePlacesGlsl.ts');
+    const { BIG, ROOMS } = await import('../src/tuner/camera/thingPlaces.ts');
+    const { KINDS } = await import('../src/tuner/camera/things.ts');
+    const table = /const float ROOMS\[\d+\] = float\[\d+\]\(([^)]*)\)/.exec(LIES_FS)![1]!.split(',').map(Number);
+    expect(table.length).toBe(KINDS.length);
+    for (const k of BIG) expect(table[KINDS.indexOf(k)], k).toBeCloseTo(ROOMS[k], 5);
+  });
+
+  it('puts a beach on the first metre over the sea of a world with water, sand of its rock, palms where it is warm, pines behind cold ones', async () => {
+    const { BEACH, COVERS, coverClimate, coverWeights, N_COVERS } = await import('../src/tuner/camera/cover.ts');
+    const { EARTHLIKE } = await import('../src/tuner/camera/kit.ts');
+    const at = (above: number, kit = EARTHLIKE) => coverWeights(coverClimate(18, 1, 6, 0, 0, 0), 0, 0.3, new Float32Array(N_COVERS), kit, above)[COVERS.indexOf('beach')]!;
+    expect(at(0.2)).toBeGreaterThan(0.95);
+    expect(at(BEACH.top + 2 * BEACH.soft)).toBe(0);
+    // (None where nothing says how high it is over its sea, as on the maps; none on a world without water.)
+    expect(at(Infinity)).toBe(0);
+    expect(at(0.2, { ...EARTHLIKE, noWater: 1 })).toBe(0);
+    const { CLOUD_BY } = await import('../src/tuner/camera/treePlaces.ts');
+    expect(CLOUD_BY.palms[0]).toBeGreaterThan(15);
+  });
+
+  it('gives a jungle big leaves in its gaps alone, a beach dune grass and driftwood, none on a world where nothing grows', async () => {
+    const { ofCover } = await import('../src/tuner/camera/thingPlaces.ts');
+    expect(new Set(Array.from({ length: 10 }, (_, k) => ofCover('bush', 'jungle', (k + 0.5) / 10)))).toEqual(new Set(['paddle', 'heart']));
+    expect(ofCover('bush', 'beach', 0.5)).toBe('drift');
+    expect(ofCover('tuft', 'beach', 0.5)).toBe('tussock');
+    expect(ofCover('bush', 'woods', 0.5)).toBe('bush');
+  });
+
+  it('grows on each world, and pictures, only the trees of the covers it has (B12)', async () => {
+    const { FOREST_KINDS, KIND_COVERS, POOL, poolOn } = await import('../src/tuner/camera/treePlaces.ts');
+    const { COVERS } = await import('../src/tuner/camera/cover.ts');
+    const { ALL_FORMS, FORM_BITS } = await import('../src/tuner/camera/forms.ts');
+    expect(Object.keys(KIND_COVERS)).toEqual([...FOREST_KINDS]);
+    const only = (...covers: string[]) => COVERS.map((c) => (covers.includes(c) ? 0.1 : 0));
+    const names = (p: boolean[]) => [...new Set(POOL.filter((_, i) => p[i]).map((t) => t.name))].sort();
+    expect(names(poolOn(only('savanna'), ALL_FORMS))).toEqual(['acacia', 'baobab', 'bushTree']);
+    expect(names(poolOn(only('savanna'), ALL_FORMS & ~FORM_BITS.baobab))).toEqual(['acacia', 'bushTree']);
+    expect(names(poolOn(only('desert'), ALL_FORMS & ~FORM_BITS.cactus))).toEqual([]);
+    expect(names(poolOn(only(), ALL_FORMS))).toEqual([]);
+    expect(poolOn(null, ALL_FORMS).every(Boolean)).toBe(true);
+  });
+});

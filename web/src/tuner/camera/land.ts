@@ -229,6 +229,8 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const savanna = COVERS.indexOf('savanna');
   if (SHARES[savanna]!) w -= SHARES[savanna]! * WOODED.savanna * (1 - unburnt(lookAt(points.at(x, z), 'fire')));
   if (has(worldForms().bits, 'cactus')) w += SHARES[COVERS.indexOf('desert')]! * CACTI;
+  // (A lifeless world's beach grows no palm: its kit.)
+  w -= SHARES[COVERS.indexOf('beach')]! * WOODED.beach * worldKit.noPlants;
   const grown = grownAt(climate, field);
   // (None on the bare rock of slopes too steep for soil: its height over the sea, globeGlsl.ts steepOver.)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
