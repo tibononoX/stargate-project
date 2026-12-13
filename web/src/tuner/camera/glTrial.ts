@@ -1597,7 +1597,7 @@ export class TrialRenderer {
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
-    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all]) {
+    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {

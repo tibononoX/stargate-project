@@ -5,7 +5,7 @@
 // What lies and grows among them too (thingPlaces.ts, the same: glThings.ts compareThings): GROWN_FS's other two ways, `u_what` (one program: the land's rule in it
 // is most of what it takes to compile), then LIES_FS for the big ones, clear of the trees and of one another.
 import { VARIANTS } from '../trees/make.ts';
-import { COVER_GLSL, COVERS, FIRS, THIN, WOODED } from './cover.ts';
+import { COVER_GLSL, COVERS, FIRS, GRASSY, THIN, WOODED } from './cover.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { ofCoverGlsl } from './cover.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
@@ -14,7 +14,7 @@ import { SALTS } from './salts.ts';
 import { WOODS } from './land.ts';
 import { drawnGlsl } from './drawnLand.ts';
 import { across, GRID, LEAF } from './quadtree.ts';
-import { BIG, DRY, FIELDS, FINE, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
+import { BIG, CUSHIONS, DRY, FIELDS, FINE, LICHEN, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SHRUBS, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
 import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
@@ -65,6 +65,9 @@ uint thingHash(ivec2 c) {
 }
 ${ofCoverGlsl('rockyOf', ROCKY)}
 ${ofCoverGlsl('soilOf_', SOIL)}
+${ofCoverGlsl('grassOf_', GRASSY)}
+${ofCoverGlsl('shrubsOf_', SHRUBS)}
+${ofCoverGlsl('lichenOf_', LICHEN)}
 // Taken off a chance as often as a kind may lie there: whether it is that one's.
 bool takes(inout float u, float often) { u -= often * u_area; return u < 0.0; }
 float drift_(float a, float b) { return 0.04 + smoothstep(0.52, 0.74, 0.7 * a + 0.3 * b); }
@@ -78,22 +81,29 @@ int mayBe(vec3 q, float wood, float u, float shape) {
     return takes(u, ${f(OFTEN.bush)}) ? ${kn('bush')} : -1;
   }
   if (takes(u, ${f(OFTEN.stone)} * (0.16 + 0.8 * smoothstep(0.5, 0.75, stony)))) return ${kn('stone')};
+  if (takes(u, ${f(OFTEN.berry)} * smoothstep(0.7, 0.3, ${look('tufts', 'q')}))) return ${kn('berry')};
+  if (takes(u, ${f(OFTEN.lichen)} * smoothstep(0.45, 0.65, ${look('dry', 'q')}))) return ${kn('lichen')};
+  if (takes(u, ${f(OFTEN.cushion)} * (0.2 + 0.8 * smoothstep(0.5, 0.75, stony)))) return ${kn('cushion')};
   if (takes(u, ${f(OFTEN.fern)} * wood * smoothstep(0.42, 0.62, ${look('ferns', 'q')}))) return ${kn('fern')};
   if (takes(u, ${f(OFTEN.mushroom)} * (0.12 + 0.6 * wood * smoothstep(0.5, 0.7, ${look('floor', 'q')})))) return ${kn('mushroom')};
   if (takes(u, ${f(OFTEN.yellow)} * drift_(${look('drift', 'q')}, ${look('ragged2', 'q')}))) return ${kn('yellow')};
   if (takes(u, ${f(OFTEN.orange)} * drift_(${look('drift2', 'q')}, ${look('ragged3', 'q')}))) return ${kn('orange')};
   if (takes(u, ${f(OFTEN.white)} * drift_(${look('drift3', 'q')}, ${look('ragged4', 'q')}))) return ${kn('white')};
+  if (takes(u, ${f(OFTEN.spike)} * drift_(${look('drift2', 'q')}, ${look('ragged4', 'q')}))) return ${kn('spike')};
   return takes(u, ${f(OFTEN.tuft)} * smoothstep(0.42, 0.66, ${look('tufts', 'q')})) ? ${kn('tuft')} : -1;
 }
-float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover) {
+float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover, float summer, float rock) {
   if (${is('rock', 'rock2', 'stone')}) {
     float held = rockyOf(cover) * (1.0 - smoothstep(${f(SLOPES.none[0])}, ${f(SLOPES.none[1])}, steep));
     return ${is('stone')} ? min(1.0, held) : min(1.0, held * mix(${f(SLOPES.flat)}, ${f(SLOPES.steep)}, smoothstep(${f(SLOPES.from)}, ${f(SLOPES.to)}, big)) / ${f(SLOPES.steep)});
   }
   if (${is('log', 'stump', 'fern', 'mushroom')}) return trees;
+  if (${is('berry')}) return shrubsOf_(cover) * grows;
+  if (${is('lichen')}) return lichenOf_(cover) * (1.0 - rock) * (1.0 - wooded) * (1.0 - wooded);
+  if (${is('cushion')}) return grassOf_(cover) * (1.0 - rock) * smoothstep(${f(CUSHIONS[0])}, ${f(CUSHIONS[1])}, summer);
   float soil = grows * soilOf_(cover);
   if (${is('bush')}) return soil * mix(${f(PATCHES_OF.few)}, ${f(PATCHES_OF.many)}, smoothstep(${f(PATCHES_OF.from)}, ${f(PATCHES_OF.to)}, ${look('groves', 'q')})) * (${f(PATCHES_OF.open)} + ${f(PATCHES_OF.wooded)} * wooded);
-  return cover == ${COVERS.indexOf('desert')} ? 0.0 : soil * (1.0 - (${is('tuft')} ? ${f(SHADED.tuft)} : ${f(SHADED.flower)}) * wooded);
+  return grassOf_(cover) * soil * (1.0 - (${is('tuft')} ? ${f(SHADED.tuft)} : ${f(SHADED.flower)}) * wooded);
 }
 float sizeIn(int kind, float r, float grows) {
   if (${is('rock', 'rock2')}) return (1.9 * r * r * r + 2.2 * pow(r, 16.0)) / ${f(SIZED.rock[1])};
@@ -264,7 +274,7 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
     n3 *= sign(dot(n3, d));
     vec2 up = vec2(dot(n3, d), dot(n, d));
     vec2 steep = sqrt(max(vec2(0.0), 1.0 - up * up)) / up;
-    if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top)) return;
+    if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock)) return;
     float size_ = clamp(sizeIn(kind_, float((h0 >> 16) & 255u) / 255.0, grows), 0.0, 1.0);
     uint mean = uint(clamp(floor((warm + 1.5 * field - ${f(WARMTH.from)}) * ${f(WARMTH.of)} + 0.5), 0.0, 1023.0));
     uint half_ = uint(clamp(floor(k.x * ${f(WARMTH.of)} + 0.5), 0.0, 255.0));

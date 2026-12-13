@@ -109,14 +109,15 @@ describe("the biomes' table (biomeKit.ts: a row a biome)", () => {
     const { gameBiome } = await import('../src/tuner/camera/place.ts');
     const { BIOME_COLOURS } = await import('../src/tuner/system/made.ts');
     for (const r of BIOME_ROWS) {
-      for (const k of ['name', 'after', 'wooded', 'grassy', 'damp', 'tall', 'colour', 'game', 'rough', 'rocky', 'soil'] as const) expect(r[k], `${r.name} ${k}`).toBeDefined();
+      for (const k of ['name', 'after', 'wooded', 'grassy', 'damp', 'tall', 'colour', 'game', 'rough', 'rocky', 'soil', 'shrubs', 'lichen'] as const) expect(r[k], `${r.name} ${k}`).toBeDefined();
       expect(r.colour).toHaveLength(3);
     }
     expect(covers).toEqual(BIOME_ROWS.map((r) => r.name));
-    // (As they were before it, 2026-12-13: nothing drawn or heard moved; then the kits' bare grounds, none wooded nor grassy.)
+    // (As they were before it, 2026-12-13: nothing drawn or heard moved; then the kits' bare grounds, none wooded nor grassy; then no grass on the taiga's
+    // floor, its berry shrubs and lichen in its place: the plan's phase 2.)
     const bare = { badlands: 0, 'high ground': 0, 'lava plain': 0, 'frost-broken stone': 0, 'dried sea bed': 0 };
     expect(WOODED).toEqual({ ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0, ...bare });
-    expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 0, ...bare });
+    expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 0, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 0, ...bare });
     expect(coverGround('woods', 0.26)).toEqual({ biome: 'forest', variant: 'autumn' });
     expect(coverGround('steppe', 0)).toEqual({ biome: 'plains' });
     expect(['ice', 'sea ice', 'bare rock', 'woods', 'meadows', 'steppe', 'desert', 'sea'].map((q) => gameBiome(q as never, false))).toEqual(['ice', 'ice', 'rocky', 'forest', 'plains', 'plains', 'desert', 'beach']);

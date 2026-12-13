@@ -2,9 +2,51 @@
 // logs, as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round. A metre big each. `thingMesh`: the model; `farMesh`: bushes and rocks in fewer
 // faces, for the sun's far shadows. Drawn by glThings.ts. Pure.
 import { seededRandom } from '@stargate/shared';
+import { KINDS as FLORA, makeKind, type KindName } from '../trees/kinds.ts';
+import { STRIDE, type Tree } from '../trees/make.ts';
 
-export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom'] as const;
+export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike'] as const;
 export type Kind = (typeof KINDS)[number];
+/**
+ * The plants among them, the flora's kinds (trees/kinds.ts; the biomes plan's phase 2): drawn with the flora's models, their materials and their year, as the
+ * forest's trees are (plantsGlsl.ts), each its grown one at the size today's was (SCALES); the berry shrub, the pale lichen, the cushion plant and the spike
+ * of flowers new with them. Today's own models (thingMesh) stay for the rest.
+ */
+export const PLANTS = {
+  bush: 'bush', log: 'log', stump: 'stump', fern: 'fern', yellow: 'flowerCup', orange: 'flowerGlobe', white: 'flowerUmbel', mushroom: 'mushroom',
+  berry: 'dwarfShrub', lichen: 'palePuff', cushion: 'cushion', spike: 'flowerSpike',
+} as const satisfies Partial<Record<Kind, KindName>>;
+export type Plant = keyof typeof PLANTS;
+export const isPlant = (kind: Kind): kind is Plant => kind in PLANTS;
+const plants = new Map<Plant, Tree>();
+/** A plant's model, the flora's grown one, in metres (made once: the twelve take some 30 ms). */
+export function plantOf(kind: Plant): Tree {
+  let tree = plants.get(kind);
+  if (!tree) plants.set(kind, (tree = makeKind(PLANTS[kind], 1)));
+  return tree;
+}
+/** How far up a model reaches (a log: how long it is), its corners so many numbers each. */
+const reachOf = (corners: Float32Array, stride: number, along: boolean) => {
+  let [low, high] = [Infinity, -Infinity];
+  for (let i = 0; i < corners.length; i += stride) [low, high] = [Math.min(low, corners[i + (along ? 0 : 1)]!), Math.max(high, corners[i + (along ? 0 : 1)]!)];
+  return along ? high - low : high;
+};
+const scales = new Map<Plant, number>();
+/**
+ * How many times smaller a plant's model is drawn than the flora makes it, as a thing's model is (some metre big, its size SIZED's): as high as today's was
+ * (a log as long), a new one its grown height a metre; a bush a third higher, as broad then as today's round one (`FULLER`).
+ */
+const FULLER: Partial<Record<Plant, number>> = { bush: 1.3 };
+export function scaleOf(kind: Plant): number {
+  let s = scales.get(kind);
+  if (s === undefined) {
+    const own = plantOf(kind).full;
+    const along = kind === 'log';
+    const was = (['berry', 'lichen', 'cushion', 'spike'] as Kind[]).includes(kind) ? 1 : reachOf(thingMesh(kind), 9, along);
+    scales.set(kind, (s = ((FULLER[kind] ?? 1) * was) / (along ? reachOf(own, STRIDE, true) : FLORA[PLANTS[kind]].high[1])));
+  }
+  return s;
+}
 /** What throws a shadow far off too. */
 export const TALL: readonly Kind[] = ['bush', 'rock', 'rock2'];
 
@@ -184,7 +226,7 @@ const models = new Map<Kind, Model>();
 export function modelOf(kind: Kind): Model {
   const kept = models.get(kind);
   if (kept) return kept;
-  const corners = thingMesh(kind);
+  const corners = isPlant(kind) ? plantCorners(kind) : thingMesh(kind);
   const [low, high] = [[Infinity, 0, Infinity], [-Infinity, 0, -Infinity]] as [number[], number[]];
   const each = (visit: (p: V3) => void) => {
     for (let i = 0; i < corners.length; i += 9) visit([corners[i]!, Math.max(0, corners[i + 1]!), corners[i + 2]!]);
@@ -196,6 +238,16 @@ export function modelOf(kind: Kind): Model {
   const made = { corners, centre, radius };
   models.set(kind, made);
   return made;
+}
+
+/** A plant's model as a thing's is kept (place, way out, colour: its own, none of the world's), at its size: what its ball is reckoned from. */
+function plantCorners(kind: Plant): Float32Array {
+  const [own, s] = [plantOf(kind).full, scaleOf(kind)];
+  const out = new Float32Array((own.length / STRIDE) * 9);
+  for (let i = 0, o = 0; i < own.length; i += STRIDE, o += 9) {
+    for (let k = 0; k < 3; k++) [out[o + k], out[o + 3 + k], out[o + 6 + k]] = [own[i + k]! * s, own[i + 3 + k]!, 1];
+  }
+  return out;
 }
 
 /** The same in as few faces as its outline takes. */

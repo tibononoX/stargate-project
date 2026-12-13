@@ -31,6 +31,12 @@ export type BiomeRow = {
   /** How many rocks lie on it, 1 the most covers' (thingPlaces.ts); whether flowers, tufts and bushes grow on it, whatever its climate (its soil). */
   rocky: number;
   soil: number;
+  /**
+   * How much of its floor its dwarf shrubs (berry shrubs) and its pale lichen take where its climate lets them (thingPlaces.ts; the biomes plan's part 08: the
+   * taiga's floor of moss and berry shrubs, lichen where its trees stand apart, no grass).
+   */
+  shrubs: number;
+  lichen: number;
   /** A bare ground's one tone, from its own world's rock (cover.ts `bareTone`): `clay`, the soil its rain wears its rock to; `stone`, its rock broken by the
    * frost; `seabed`, an old sea's pale clay, gypsum and salt; `dust`, its old high ground's fine ground; `basalt`, its lava plains. None for a cover
    * painted after the 2D game's biome. */
@@ -38,27 +44,28 @@ export type BiomeRow = {
 };
 
 export const BIOME_ROWS = [
-  { name: 'ice', after: { biome: 'ice' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [236, 240, 244], game: 'ice', rough: 0.001, rocky: 0.12, soil: 0 },
-  { name: 'bare rock', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [124, 116, 104], game: 'rocky', rough: 0.05, rocky: 1.5, soil: 0 },
-  // (Their winters without the 2D game's snow on them, 'polar' and 'snowbound': snow lies where it is cold enough then, glTrial.ts coversHere.)
-  { name: 'tundra', after: { biome: 'tundra', seasons: ['summer', 'fall', 'lakes', 'lakes'] }, wooded: 0, grassy: 1, damp: 0.25, tall: 0, colour: [128, 120, 92], game: 'tundra', rough: 0.03, rocky: 1.2, soil: 1 },
-  { name: 'taiga', after: { biome: 'taiga', seasons: ['spruce', 'larch', 'thaw', 'thaw'] }, wooded: 1, grassy: 1, damp: 0.15, tall: 0, colour: [38, 74, 64], game: 'taiga', rough: 1, rocky: 1, soil: 1 },
-  { name: 'woods', after: { biome: 'forest', seasons: ['mixed', 'autumn', 'winter', 'spring'] }, wooded: 1, grassy: 1, damp: 0, tall: 0, colour: [44, 92, 44], game: 'forest', rough: 1, rocky: 1, soil: 1 },
-  { name: 'meadows', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.6, colour: [104, 144, 72], game: 'plains', rough: 0.03, rocky: 1, soil: 1 },
+  { name: 'ice', after: { biome: 'ice' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [236, 240, 244], game: 'ice', rough: 0.001, rocky: 0.12, soil: 0, shrubs: 0, lichen: 0 },
+  { name: 'bare rock', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [124, 116, 104], game: 'rocky', rough: 0.05, rocky: 1.5, soil: 0, shrubs: 0, lichen: 0 },
+  // (Their winters without the 2D game's snow on them, 'polar' and 'snowbound': snow lies where it is cold enough then, glTrial.ts coversHere. The taiga's floor
+  // moss, berry shrubs and lichen, no grass: part 08.)
+  { name: 'tundra', after: { biome: 'tundra', seasons: ['summer', 'fall', 'lakes', 'lakes'] }, wooded: 0, grassy: 1, damp: 0.25, tall: 0, colour: [128, 120, 92], game: 'tundra', rough: 0.03, rocky: 1.2, soil: 1, shrubs: 0.6, lichen: 0.5 },
+  { name: 'taiga', after: { biome: 'taiga', seasons: ['spruce', 'larch', 'thaw', 'thaw'] }, wooded: 1, grassy: 0, damp: 0.15, tall: 0, colour: [38, 74, 64], game: 'taiga', rough: 1, rocky: 1, soil: 1, shrubs: 1, lichen: 1 },
+  { name: 'woods', after: { biome: 'forest', seasons: ['mixed', 'autumn', 'winter', 'spring'] }, wooded: 1, grassy: 1, damp: 0, tall: 0, colour: [44, 92, 44], game: 'forest', rough: 1, rocky: 1, soil: 1, shrubs: 0.15, lichen: 0 },
+  { name: 'meadows', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.6, colour: [104, 144, 72], game: 'plains', rough: 0.03, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
   // (The plains' grass dried towards its soil: cover.ts `seasonsOf`.)
-  { name: 'steppe', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.35, colour: [158, 156, 92], game: 'plains', rough: 0.02, rocky: 1, soil: 1 },
-  { name: 'savanna', after: { biome: 'savanna', seasons: ['green', 'dry', 'dry', 'green'] }, wooded: 0.25, grassy: 1, damp: 0, tall: 0.6, colour: [170, 144, 80], game: 'savanna', rough: 0.1, rocky: 1, soil: 1 },
-  { name: 'jungle', after: { biome: 'jungle' }, wooded: 1, grassy: 1, damp: 0.55, tall: 0, colour: [24, 84, 34], game: 'jungle', rough: 1.5, rocky: 1, soil: 1 },
-  { name: 'desert', after: { biome: 'desert' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [206, 172, 112], game: 'desert', rough: 0.005, rocky: 1, soil: 1 },
+  { name: 'steppe', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.35, colour: [158, 156, 92], game: 'plains', rough: 0.02, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  { name: 'savanna', after: { biome: 'savanna', seasons: ['green', 'dry', 'dry', 'green'] }, wooded: 0.25, grassy: 1, damp: 0, tall: 0.6, colour: [170, 144, 80], game: 'savanna', rough: 0.1, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  { name: 'jungle', after: { biome: 'jungle' }, wooded: 1, grassy: 1, damp: 0.55, tall: 0, colour: [24, 84, 34], game: 'jungle', rough: 1.5, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  { name: 'desert', after: { biome: 'desert' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [206, 172, 112], game: 'desert', rough: 0.005, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
   // The kits' grounds (docs/biomes-plan/02, "A world's kit"; 04, "Worlds that are not Earths"): where nothing grows on a world with water, its plants'
   // place, badlands (bare clay its rain cuts into gullies: their shape waits on the land up close), frost-broken stone where it is cold; on a world
   // without water, its ground by its past, not its climate: its old high ground over the lowest third of its land, the palest; its old lava plains,
   // dark, under it; the floors of its old seas, where it has air, in its lowest tenth.
-  { name: 'badlands', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [150, 128, 104], game: 'desert', rough: 0.02, rocky: 1, soil: 0, paint: 'clay' },
-  { name: 'high ground', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [162, 150, 134], game: 'rocky', rough: 0.01, rocky: 1.4, soil: 0, paint: 'dust' },
-  { name: 'lava plain', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [74, 70, 66], game: 'rocky', rough: 0.03, rocky: 1, soil: 0, paint: 'basalt' },
-  { name: 'frost-broken stone', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [138, 136, 132], game: 'rocky', rough: 0.03, rocky: 1.8, soil: 0, paint: 'stone' },
-  { name: 'dried sea bed', after: { biome: 'saltflat' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [204, 196, 178], game: 'saltflat', rough: 0.002, rocky: 0.3, soil: 0, paint: 'seabed' },
+  { name: 'badlands', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [150, 128, 104], game: 'desert', rough: 0.02, rocky: 1, soil: 0, shrubs: 0, lichen: 0, paint: 'clay' },
+  { name: 'high ground', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [162, 150, 134], game: 'rocky', rough: 0.01, rocky: 1.4, soil: 0, shrubs: 0, lichen: 0, paint: 'dust' },
+  { name: 'lava plain', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [74, 70, 66], game: 'rocky', rough: 0.03, rocky: 1, soil: 0, shrubs: 0, lichen: 0, paint: 'basalt' },
+  { name: 'frost-broken stone', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [138, 136, 132], game: 'rocky', rough: 0.03, rocky: 1.8, soil: 0, shrubs: 0, lichen: 0, paint: 'stone' },
+  { name: 'dried sea bed', after: { biome: 'saltflat' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [204, 196, 178], game: 'saltflat', rough: 0.002, rocky: 0.3, soil: 0, shrubs: 0, lichen: 0, paint: 'seabed' },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

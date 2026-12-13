@@ -79,7 +79,7 @@ const BARE_CROWN = [0.17, 0.15, 0.13] as const;
  * Its kind's year (the biomes plan's phase 2): the flora's (trees/glTrees.ts FLORA_GLSL) read from its kind's look now, its north's and its south's
  * (treeYear.ts, set a draw a kind): its leaves fallen, its flowers and its fruit, its own tint against its woods'. Its shadows (`depth`) as its pass 1.
  */
-const yearGlsl = (depth: boolean) => `
+export const yearGlsl = (depth: boolean) => `
 uniform vec3 u_toneAs[2]; uniform vec3 u_toneBs[2]; uniform float u_shares[2]; uniform vec4 u_blooms[2]; uniform vec4 u_fruits[2]; uniform float u_budsOf[2];
 #define u_toneA u_toneAs[v_h]
 #define u_toneB u_toneBs[v_h]
@@ -119,7 +119,8 @@ void main() {
 ${depth ? '' : '  round_(at);\n  v_leaf = u_leaves[int(a_how2.x + 0.5)];'}
   gl_Position = u_see * vec4(at, 1.0);
 }`;
-const meshFs = (depth: boolean) => `${HEAD}
+/** (The plants' too, plantsGlsl.ts: their models are the flora's.) */
+export const meshFs = (depth: boolean) => `${HEAD}
 in vec3 v_local; in vec3 v_normal; in vec3 v_colour; flat in int v_mat; in vec2 v_uv; flat in vec4 v_how; in vec3 v_at;
 flat in float v_k; flat in int v_h;
 ${depth ? '' : 'flat in vec3 v_leaf;\nin vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;'}

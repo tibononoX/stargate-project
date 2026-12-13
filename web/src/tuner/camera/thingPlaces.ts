@@ -11,7 +11,7 @@
 // the same: for the tests, and to measure the two against each other (glThings.ts compareThings). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
 import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
-import { COVERS, type Cover } from './cover.ts';
+import { COVERS, GRASSY, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
 import { bigSlope, climates, groundAt, limits, points, summerAt, TREE, woodedAt, woodIn } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
@@ -31,7 +31,12 @@ const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number
  * How many there may be to a square metre, where its ground is all of what it lies on (its pattern's, its climate's and its cover's shares of it after): as many on
  * the whole as there were of each on each ground (a hectare of meadow: some 95 bushes, 27 rocks, 290 stones, 400 tufts, 560 flowers).
  */
-export const OFTEN = { rock: 0.00875, log: 0.0034, bush: 0.03, stone: 0.075, fern: 0.094, mushroom: 0.025, yellow: 0.094, orange: 0.06, white: 0.073, tuft: 0.1 } as const;
+export const OFTEN = {
+  rock: 0.00875, log: 0.0034, bush: 0.03, stone: 0.075, fern: 0.094, tuft: 0.1,
+  // (The flora's flowers and mushrooms come in clumps of a few: fewer clumps, as many flowers. Its berry shrubs carpet a taiga's floor in patches, its lichen
+  // the dry patches where its trees stand apart, its cushion plants the gravel under the bare rock: the biomes plan's part 08.)
+  mushroom: 0.015, yellow: 0.04, orange: 0.025, white: 0.05, spike: 0.03, berry: 0.35, lichen: 0.1, cushion: 0.08,
+} as const;
 /** Two rocks in so many are of the second shape; so many of its fallen trees are logs, the rest stumps. */
 const LOGS = 0.7;
 /**
@@ -48,10 +53,17 @@ export const SHADED = { tuft: 0.3, flower: 0.4 } as const;
 export const ROCKY: Record<Cover, number> = fieldOf('rocky');
 /** The covers flowers, tufts and bushes keep off whatever their climate: no soil. */
 export const SOIL: Record<Cover, number> = fieldOf('soil');
+/** How much of each cover's floor its berry shrubs and its lichen take (biomeKit.ts); how much of its open ground grows grass, its tufts and flowers with it. */
+export const SHRUBS: Record<Cover, number> = fieldOf('shrubs');
+export const LICHEN: Record<Cover, number> = fieldOf('lichen');
+/** Cushion plants keep to the gravel under the bare rock: where summers are so warm, °C, from none to all. */
+export const CUSHIONS = [BARE_UNDER + 4, BARE_UNDER + 0.5] as const;
 
 /** How big each kind is, m (its model some metre big): its least, how much more at its most; kept in a byte. */
 export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   bush: [0.3, 1], rock: [0.25, 4.1], rock2: [0.25, 4.1], log: [0.8, 2.2], stump: [0.55, 0.8], fern: [0.35, 0.4], stone: [0.1, 0.4], tuft: [0.24, 0.24], yellow: [0.2, 0.14], orange: [0.2, 0.14], white: [0.18, 0.12], mushroom: [0.08, 0.09],
+  // (The flora's own heights: things.ts scaleOf.)
+  berry: [0.15, 0.25], lichen: [0.05, 0.08], cushion: [0.04, 0.1], spike: [0.4, 0.8],
 };
 /** How far round its middle each big one takes room, m (times its size), and a tree's place: none there stands in another. */
 export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, log: 0.5, stump: 0.8 };
@@ -89,16 +101,21 @@ export function mayBe(which: Which, p: V3, wood: number, area: number, chance: n
     return is(OFTEN.bush) ? 'bush' : null;
   }
   if (is(OFTEN.stone * (0.16 + 0.8 * smooth(0.5, 0.75, stony)))) return 'stone';
+  if (is(OFTEN.berry * smooth(0.7, 0.3, lookAt(p, 'tufts')))) return 'berry';
+  if (is(OFTEN.lichen * smooth(0.45, 0.65, lookAt(p, 'dry')))) return 'lichen';
+  if (is(OFTEN.cushion * (0.2 + 0.8 * smooth(0.5, 0.75, stony)))) return 'cushion';
   if (is(OFTEN.fern * wood * smooth(0.42, 0.62, lookAt(p, 'ferns')))) return 'fern';
   if (is(OFTEN.mushroom * (0.12 + 0.6 * wood * smooth(0.5, 0.7, lookAt(p, 'floor'))))) return 'mushroom';
   const drift = (a: 'drift' | 'drift2' | 'drift3', b: 'ragged2' | 'ragged3' | 'ragged4') => 0.04 + smooth(0.52, 0.74, 0.7 * lookAt(p, a) + 0.3 * lookAt(p, b));
   if (is(OFTEN.yellow * drift('drift', 'ragged2'))) return 'yellow';
   if (is(OFTEN.orange * drift('drift2', 'ragged3'))) return 'orange';
   if (is(OFTEN.white * drift('drift3', 'ragged4'))) return 'white';
+  // (Spikes in the globe flowers' drifts, of their colour: drifts of one colour, two forms.)
+  if (is(OFTEN.spike * drift('drift2', 'ragged4'))) return 'spike';
   return is(OFTEN.tuft * smooth(0.42, 0.66, lookAt(p, 'tufts'))) ? 'tuft' : null;
 }
 /** What a place is like, for what lies there: how wooded it is (its pattern times its cover's trees), how much its climate grows there but trees (0 to 1), how steep its ground and its big forms are (tangents), its cover. */
-export type Place = { wooded: number; trees: number; grows: number; steep: number; big: number; cover: Cover };
+export type Place = { wooded: number; trees: number; grows: number; steep: number; big: number; cover: Cover; summer: number; rock: number };
 /** How likely a kind is there once its patterns have it: by its climate, its cover, its slope; and how well it has grown (0 to 1). */
 export function keptAt(kind: Kind, p: V3, at: Place): number {
   const { wooded, trees, grows, cover } = at;
@@ -108,10 +125,14 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
     return Math.min(1, (ROCKY[cover] * held * (kind === 'stone' ? 1 : mix(SLOPES.flat, SLOPES.steep, smooth(SLOPES.from, SLOPES.to, at.big)))) / (kind === 'stone' ? 1 : SLOPES.steep));
   }
   if (kind === 'log' || kind === 'stump' || kind === 'fern' || kind === 'mushroom') return trees;
+  if (kind === 'berry') return SHRUBS[cover] * grows;
+  // (Where its trees stand apart.)
+  if (kind === 'lichen') return LICHEN[cover] * (1 - at.rock) * (1 - wooded) ** 2;
+  if (kind === 'cushion') return GRASSY[cover] * (1 - at.rock) * smooth(CUSHIONS[0], CUSHIONS[1], at.summer);
   const soil = grows * SOIL[cover];
   if (kind === 'bush') return soil * (PATCHES_OF.few + (PATCHES_OF.many - PATCHES_OF.few) * smooth(PATCHES_OF.from, PATCHES_OF.to, lookAt(p, 'groves'))) * (PATCHES_OF.open + PATCHES_OF.wooded * wooded);
-  // (No flowers nor tufts on a desert's sand, where no grass grows.)
-  return cover === 'desert' ? 0 : soil * (1 - (kind === 'tuft' ? SHADED.tuft : SHADED.flower) * wooded);
+  // (No flowers nor tufts where no grass grows: a desert's sand, a taiga's floor.)
+  return GRASSY[cover] * soil * (1 - (kind === 'tuft' ? SHADED.tuft : SHADED.flower) * wooded);
 }
 /** How big one is of its kind, 0 to 1 of SIZED, by its own number (0 to 1) and how well its like grow there: a few great boulders among many small rocks. */
 export function sizeIn(kind: Kind, r: number, grows: number): number {
@@ -166,7 +187,7 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const e = 0.02;
   const slope = [(groundAt(x + e, z) - groundAt(x - e, z)) / (2 * e), (groundAt(x, z + e) - groundAt(x, z - e)) / (2 * e)] as const;
   const cover = TREE.cover ?? 'meadows';
-  const place: Place = { wooded: pattern * trees, trees, grows, steep: Math.hypot(...slope), big: Math.hypot(...bigSlope(x, z)), cover };
+  const place: Place = { wooded: pattern * trees, trees, grows, steep: Math.hypot(...slope), big: Math.hypot(...bigSlope(x, z)), cover, summer, rock };
   if ((h2 >>> 16) / 65536 >= keptAt(kind, p, place)) return null;
   const size = Math.min(255, Math.max(0, Math.round(255 * sizeIn(kind, ((h0 >>> 16) & 255) / 255, grows))));
   const lies = -1 - summerAt(y + 0.7 * rough - 900 * Math.max(0, 0.78 - 1 / Math.hypot(1, place.big)), climate) > 0 ? LIES.always : rock > 0.5 ? LIES.never : LIES.season;
