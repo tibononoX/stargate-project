@@ -105,6 +105,21 @@ Checked: every cover of the family in its four seasons, on foot and from 1 km, t
 woods to rock; a wood at real height for what it costs (part 08); six kinds where woods meet taiga, four in memory today: settled here; no tree seen
 swapping.
 
+**Done 2026-12-13** (the owner: "continue your work up to phase 3", then "up to phase 9"; web/src/tuner/camera: forest.ts, treePlaces.ts and its
+card's twin, treeYear.ts, plants.ts, plantsGlsl.ts, forms.ts). The forest's pool is nine of the flora's kinds in three ages (3 young, 5 grown, 2 old to
+ten): spruce, oak, beech, birch, larch, pine, dwarf pine, a standing dead tree, a small blossoming tree, at their real height. Their year as the
+flora's: leaves turning, then fallen in winter, the larch gold then bare, the woods' painted canopy with them. Conifers take over as it gets colder,
+larches where winters are coldest, pines on dry ground, dwarf pines where the woods give out in the cold; a birch in ten among the taiga's conifers;
+no beech under a year's 4 °C nor oak under 5; four dead trees in a hundred; blossoming trees where a wood thins. Under them the flora's bush, fern,
+flowers in clumps (cup, globe, umbel, and spikes drifting with the globes, one colour), mushrooms, fallen trunk and stump, at today's sizes; new, the
+berry shrub, the pale lichen, the cushion plant. The taiga's floor is berry shrubs and no grass; lichen on open cold ground; cushions on the gravel
+under the bare rock. Each world has only some of these forms (B12), its own autumn, bark and flowers, its trees one over the cube root of g as high.
+Checked: world 3000's woods and taiga on foot and 20 to 30 m up in four seasons (autumn orange, winter bare with dark spruces, spring and summer
+green); the card's things the processor's (none apart); a frame at the gate 3.22 ms for 3.11 before (1600 by 900, D3D11, 0.03 asked: the low plants'
+faces); 27 trees' pictures some 265 MB (80 px a frame). Not checked: a walk up a mountain; no tree seen swapping, walked. Left: the taiga's moss (its
+floor the soil's olive), the meadows' grass through its year (the grass is the other session's), an alpine meadow of its own, each world's pool
+holding only its own trees' pictures, the wind (proposed).
+
 ## Phase 3: savanna, thorn scrub and deserts
 
 Builds: acacia, baobab, the crooked trees of its wet half; grass to the thigh (B11), tufts that stand apart; termite mounds; thorn scrub, its shrubs

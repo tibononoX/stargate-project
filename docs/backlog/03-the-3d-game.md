@@ -25,15 +25,15 @@ The spatial sound engine's phase 1 is done (2026-12-11): the gate heard from whe
 Waits on: the owner's listening to phase 1.
 
 ### The planet's missing biomes (docs/BIOMES_PLAN.md; the owner, 2026-12-12: "start work on biomes")
-Under way since 2026-12-13 (phases 0 and 1 done: the bare worlds, one rule on foot, on the maps and from space; phases 2 and 3 next, the owner: "continue
-your work up to phase 3"). Before them Play in 3D painted ten covers, 24 missing (the plan's part 07), and what goes with them: worlds that are not Earths
+Under way since 2026-12-13 (phases 0 to 2 done: the bare worlds, one rule on foot, on the maps and from space; the woods', taiga's and mountains' plants
+the flora's; phases 3 to 9 next, the owner: "continue your work up to phase 9"). Before them Play in 3D painted ten covers, 24 missing (the plan's part 07), and what goes with them: worlds that are not Earths
 (a Mars all snow, a lava or crystal world a meadow, an alien world Earth in other colours), water and salt near the player, the climate's finer
 biomes, wet ground, lava and hot springs, each biome's own trees and plants, and the trees' year. Twelve phases, 0 to 11, a family of biomes each,
 finished before the next (the owner's choice). It takes in the terrain plan's phase 9 for what the map already has ("The scene" in part 01), what the
 land up close's phase 4 left of zones, ribbons and unnamed covers, and the names, niches and colours of the item below. With them: plants turning by
 each place's own year, as in the planet viewer's slider (Play in 3D turns a whole half of the planet at once, its planet seen from afar too since
 2026-12-13).
-Waits on: nothing; phases 4 to 11 on the owner's OK.
+Waits on: nothing; phases 10 and 11 on the owner's OK.
 
 ### Procedural flora and fauna, with things to discover (the owner, 2026-12-13: "like No Man's Sky", "keep it realistic but with stuff to discover too")
 Look into making each world's plants and animals by its seed, as No Man's Sky does, so that whoever goes through a gate finds kinds no other world has:
