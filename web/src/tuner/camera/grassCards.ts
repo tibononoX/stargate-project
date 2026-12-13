@@ -138,7 +138,7 @@ function cardTexture(gl: WebGL2RenderingContext) {
  */
 export const TUFT_FEEDBACK = ['t_root', 't_form', 't_tone', 't_lie'] as const;
 /** Each one's floats, and all of a tuft's. */
-export const TUFT_SIZES = [4, 4, 4, 3] as const;
+export const TUFT_SIZES = [4, 4, 4, 4] as const;
 export const TUFT = TUFT_SIZES.reduce((a, b) => a + b, 0);
 /** A tuft's numbers as the attributes of what is drawn of it, one an instance, from its first: locations 2 on (`bladeVs`, `cardVs`). */
 export function tuftsFrom(gl: WebGL2RenderingContext, first: number) {
@@ -173,6 +173,31 @@ float faded(float cover) {
   return v_fade >= 1.0 ? cover : cover * v_fade * 1.25 - 0.25 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 }`;
 
+/**
+ * Each grassy cover's grass (docs/flora/02, the flora's "Grass, place by place", as it stands most of the year: kinds.ts): how tall its blades stand,
+ * m (a meadow's as they were; to the thigh at most, its heads with them: LOOK_RULES); how thick it grows, a meadow's 1; how much of it stands in bunches
+ * with bare ground between, 0 to 1; its blades' width and how far they lean, a meadow's 1; a share of its blades seed stems, taller and thin, a head at
+ * their tip; a share dead, straw. A meadow's where its summer is cool its alpine turf; a wood's under its trees its floor's thin grass, in its glades
+ * the open woodland's (`grassOf_`).
+ */
+export const GRASSES = {
+  meadow: { tall: 0.32, thick: 1, clumps: 0, wide: 1, lean: 1, heads: 0.08, dead: 0 },
+  alpine: { tall: 0.09, thick: 1.5, clumps: 0, wide: 0.6, lean: 0.7, heads: 0.05, dead: 0 },
+  floor: { tall: 0.22, thick: 0.3, clumps: 0.5, wide: 0.9, lean: 1.8, heads: 0, dead: 0 },
+  woodland: { tall: 0.4, thick: 0.85, clumps: 0, wide: 1.4, lean: 1.2, heads: 0.12, dead: 0.06 },
+  steppe: { tall: 0.3, thick: 0.55, clumps: 0.8, wide: 1.1, lean: 1.2, heads: 0.15, dead: 0.15 },
+  savanna: { tall: 0.42, thick: 0.9, clumps: 0.2, wide: 2, lean: 1.1, heads: 0.12, dead: 0.1 },
+  tundra: { tall: 0.12, thick: 0.6, clumps: 0.4, wide: 0.7, lean: 0.7, heads: 0.04, dead: 0.2 },
+} as const;
+export type Grass = keyof typeof GRASSES;
+export const GRASS_NAMES = Object.keys(GRASSES) as Grass[];
+/** Straw, and a seed head (the flora's STRAW and its heads, kinds.ts). */
+export const STRAW_TONE = [0.6, 0.55, 0.38] as const;
+export const HEAD_TONE = [0.78, 0.74, 0.6] as const;
+const column = (name: string, of: (g: (typeof GRASSES)[Grass]) => number) => `const float ${name}[${GRASS_NAMES.length}] = float[${GRASS_NAMES.length}](${GRASS_NAMES.map((g) => of(GRASSES[g]).toFixed(3)).join(', ')});`;
+/** GLSL: the grasses' numbers, by their place in GRASSES. */
+export const GRASSES_GLSL = [column('G_TALL', (g) => g.tall), column('G_THICK', (g) => g.thick), column('G_CLUMPS', (g) => g.clumps), column('G_WIDE', (g) => g.wide), column('G_LEAN', (g) => g.lean), column('G_HEADS', (g) => g.heads), column('G_DEAD', (g) => g.dead)].join('\n');
+
 /** A card's corner, its tuft's numbers one an instance, as a tuft's blades read them. `round`: as turf.ts bladeVs's (null: only where it is). */
 export const cardVs = (round: string | null) => `
 // Its corner: its side (-1 to 1), how far up.
@@ -181,9 +206,10 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 2) in vec4 a_tuftRoot;
 layout(location = 3) in vec4 a_form;
 layout(location = 4) in vec4 a_tone;
-layout(location = 5) in vec3 a_lie;
+layout(location = 5) in vec4 a_lie;
 uniform vec3 u_eyeAt;
 uniform vec4 u_wind;
+${GRASSES_GLSL}
 // Where its ring's cards come (x to y, m) and go, the next's there (z to w), and how far any is drawn.
 uniform vec4 u_ring;
 uniform float u_grassReach;
@@ -225,7 +251,9 @@ void main() {
   vec2 lean = u_wind.xy * u_wind.z * (0.25 + gust + 0.08 * sin(u_wind.w * 5.0 + a_form.z * 40.0));
   v_at = foot + a_corner.y * tall * vec3(lean.x, 1.0 - 0.22 * min(1.6, dot(lean, lean)), lean.y);
   v_out = normalize(v_ground + 0.25 * vec3(cos(a_form.y), 0.0, sin(a_form.y)));
-  v_color = a_tone.rgb;
+  // (Its grass's straw and seed heads, as its blades have them on the whole: GRASSES.)
+  int type_ = int(a_lie.w + 0.5);
+  v_color = mix(mix(a_tone.rgb, vec3(${STRAW_TONE.join(', ')}), 0.7 * G_DEAD[type_]), vec3(${HEAD_TONE.join(', ')}), 0.2 * G_HEADS[type_]);
   // (Melting into its ground's own colour over the last half of how far they are drawn: no line where they end.)
   v_grain = 1.0 - smoothstep(0.5, 0.95, off / u_grassReach);
   v_card = vec3(0.5 + 0.5 * a_corner.x * (fract(a_form.z * 29.3) < 0.5 ? -1.0 : 1.0), a_corner.y, u_picture + floor(fract(a_form.z * 13.7) * ${CARDS.each.toFixed(1)}));

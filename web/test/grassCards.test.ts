@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { planet } from '../src/tuner/camera/globe.ts';
 import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, WOODED } from '../src/tuner/camera/cover.ts';
-import { CARD_TONE, CARDS, CARDS_FROM, cardPictures, cardsOf, COMES, FarGrass, GOES, ringOf, TONE_MOST, TUFT, TUFT_FEEDBACK, TUFT_SIZES } from '../src/tuner/camera/grassCards.ts';
+import { CARD_TONE, CARDS, CARDS_FROM, cardPictures, cardsOf, COMES, FarGrass, GOES, GRASSES, ringOf, TONE_MOST, TUFT, TUFT_FEEDBACK, TUFT_SIZES } from '../src/tuner/camera/grassCards.ts';
 import { COVER_ROOM, coversAt, groundAt, groundSquare, packCovers, planetLand, type Covered } from '../src/tuner/camera/land.ts';
 import { BLADES, PATCH, REACH, share, THIN_FROM, TUFT_VS, TUFTS } from '../src/tuner/camera/turf.ts';
 
@@ -54,6 +54,17 @@ describe("the far grass's pictures", () => {
   });
 });
 
+describe('each grassy cover its own grass (docs/flora/02, the flora\'s grass place by place)', () => {
+  it('stands to the thigh at most, its seed stems with it; a meadow as it was; every grassy cover its own; its blades and its cards told which', () => {
+    // (Its tallest blade: its height at its tallest place, the most a blade stands over it, a seed stem's more: turf.ts TUFT_VS, bladeVs; LOOK_RULES.)
+    for (const [name, g] of Object.entries(GRASSES)) expect(g.tall * (0.34 / GRASSES.meadow.tall) * 1.35 * (g.heads > 0 ? 1.4 : 1), name).toBeLessThanOrEqual(0.85);
+    expect(GRASSES.meadow).toMatchObject({ tall: 0.32, thick: 1, clumps: 0, wide: 1, lean: 1, dead: 0 });
+    for (const cover of COVERS.filter((c) => GRASSY[c] > 0)) expect(TUFT_VS, cover).toContain(`if (cover == ${COVERS.indexOf(cover)})`);
+    expect(TUFT_VS).toContain('t_lie = vec4(n.xz, fade, float(type_));');
+    for (const file of ['turf.ts', 'grassCards.ts']) expect(source(file), file).toContain('int type_ = int(a_lie.w + 0.5);');
+  });
+});
+
 describe('as much grass at any distance (the owner, 2026-12-12: it thinned out on the hills)', () => {
   it('stands on each m²: the near blades wider as they thin out, the cards of each ring as many blades as wide', () => {
     /** A near blade's width at its foot, turned to the eye, m (turf.ts). */
@@ -82,7 +93,7 @@ describe('as much grass at any distance (the owner, 2026-12-12: it thinned out o
       expect(old + next, `${off} m`).toBeGreaterThan(0.97);
     }
     // (Faded, never grown or shrunk: how far off they are is in how much of a pixel they cover alone.)
-    expect(TUFT_VS).toContain('t_form = vec4((0.09 + 0.25 * turf.z) * shown, turn, chance, gust);');
+    expect(TUFT_VS).toContain('t_form = vec4((0.09 + 0.25 * turf.z) * G_TALL[type_] / 0.32 * shown, turn, chance, gust);');
     expect(TUFT_VS.slice(TUFT_VS.indexOf('if (u_far < 0.5) {'))).not.toMatch(/shown \*= [^;]*\boff\b/);
   });
 });

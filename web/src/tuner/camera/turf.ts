@@ -6,7 +6,7 @@ import { BARE_UNDER } from './biomes.ts';
 import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, STANDS, TONES_EACH, WOODED } from './cover.ts';
 import { isSeen, type Plane } from './cull.ts';
 import { HERE_GLSL } from './globeGlsl.ts';
-import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn } from './grassCards.ts';
+import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, GRASSES, GRASSES_GLSL, GRASS_NAMES, HEAD_TONE, STRAW_TONE, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn, type Grass } from './grassCards.ts';
 import { GROUND_GLSL, MATERIALS } from './groundPaint.ts';
 import { LOOK_GLSL, look } from './look.ts';
 import { coversAt, EDGE, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, WOODS, WOODS_COVER, type Covered } from './land.ts';
@@ -85,6 +85,7 @@ vec4 turfAt(vec3 q, vec2 p) {
 }
 vec3 grassAt(vec3 grass, float dry) { return grass * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, dry)); }`;
 
+const gi = (g: Grass) => GRASS_NAMES.indexOf(g);
 /** A patch's side, m: two of the ground's triangles' (land.ts). */
 export const PATCH = 4;
 /** How far blades are drawn, patch by patch, m, at most: farther, cards (grassCards.ts). */
@@ -130,7 +131,17 @@ ${GROUND_GLSL}
 out vec4 t_root;
 out vec4 t_form;
 out vec4 t_tone;
-out vec3 t_lie;
+out vec4 t_lie;
+${GRASSES_GLSL}
+// Which grass a tuft is of its cover's (GRASSES): a meadow's alpine turf where its summer is cool, a wood's floor's under its trees, by its chance.
+int grassOf_(int cover, float wood, float summer, float chance) {
+  if (cover == ${COVERS.indexOf('meadows')}) return fract(chance * 31.7) < smoothstep(11.0, 8.0, summer) ? ${gi('alpine')} : ${gi('meadow')};
+  if (cover == ${COVERS.indexOf('woods')}) return fract(chance * 23.3) < wood ? ${gi('floor')} : ${gi('woodland')};
+  if (cover == ${COVERS.indexOf('steppe')}) return ${gi('steppe')};
+  if (cover == ${COVERS.indexOf('savanna')}) return ${gi('savanna')};
+  if (cover == ${COVERS.indexOf('tundra')}) return ${gi('tundra')};
+  return ${gi('meadow')};
+}
 ${COMES_GLSL}
 ${ofCoverGlsl('woodedOf', WOODED)}
 ${ofCoverGlsl('grassyOf', GRASSY)}
@@ -188,6 +199,7 @@ void main() {
   // ground has it, a tuft here and there over it; none: the old ring mesh's land, the gate's own grass, its climate's.)
   bool old_ = cover.x < 0.0;
   vec3 tone_ = u_grass;
+  int type_ = ${gi('meadow')};
   float grassy = grassyHere(y);
   if (!old_) {
     ivec2 c_ = ivec2(cover);
@@ -200,8 +212,11 @@ void main() {
     float wild = turf.y;
     turf.y = woodAt(q_, p, standOf_(is_)) * woodedOf(is_) * float(c_.y & 255) / 255.0;
     turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
+    type_ = grassOf_(is_, turf.y, summerHere(y), chance);
   }
-  float shown = smoothstep(0.0, 0.25, turf.x * grassy * 1.2 - 0.12 - 0.85 * chance);
+  // (As thick as its grass grows, in its bunches: GRASSES.)
+  float shown = smoothstep(0.0, 0.25, turf.x * grassy * 1.2 * G_THICK[type_] - 0.12 - 0.85 * chance);
+  shown *= mix(1.0, smoothstep(0.4, 0.6, same((p + u_unrolled) * 3.3, 79)), G_CLUMPS[type_]);
   float there = 1.0;
   float fade = 1.0;
   if (u_far < 0.5) {
@@ -230,9 +245,9 @@ void main() {
   float gust = dot(p + u_unrolled, u_wind.xy) * 0.045 + 0.35 * ${look('gust', 'q_')};
   // (As dense to the eye the farther, their blades wider; a card's scale, its own.)
   t_root = vec4(p.x, y, p.y, wider / there);
-  t_form = vec4((0.09 + 0.25 * turf.z) * shown, turn, chance, gust);
+  t_form = vec4((0.09 + 0.25 * turf.z) * G_TALL[type_] / ${GRASSES.meadow.tall.toFixed(2)} * shown, turn, chance, gust);
   t_tone = vec4(own, shown);
-  t_lie = vec3(n.xz, fade);
+  t_lie = vec4(n.xz, fade, float(type_));
   gl_Position = vec4(0.0);
   gl_PointSize = 1.0;
 }`;
@@ -249,9 +264,10 @@ layout(location = 1) in vec4 a_blade;
 layout(location = 2) in vec4 a_tuftRoot;
 layout(location = 3) in vec4 a_form;
 layout(location = 4) in vec4 a_tone;
-layout(location = 5) in vec3 a_lie;
+layout(location = 5) in vec4 a_lie;
 uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
+${GRASSES_GLSL}
 uniform vec4 u_wind;
 out vec3 v_at;
 out vec3 v_out;
@@ -270,23 +286,32 @@ void main() {
   float turn = a_form.y + a_root.z;
   vec2 to = vec2(cos(turn), sin(turn));
   float up = a_blade.y;
-  float tall = a_form.x * (0.65 + 0.7 * fract(w_ * 7.3));
-  float wide = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w;
+  // (Its grass's (GRASSES): so many of its blades seed stems, taller and thin, so many dead.)
+  int type_ = int(a_lie.w + 0.5);
+  bool stem = fract(w_ * 13.37) < G_HEADS[type_];
+  bool dead = fract(w_ * 17.71) < G_DEAD[type_];
+  float tall = a_form.x * (0.65 + 0.7 * fract(w_ * 7.3)) * (stem ? 1.4 : 1.0);
+  float wide = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w * G_WIDE[type_];
   // (Gusts cross it: quick to bend, slow to let go.)
   float front = fract(a_form.w - u_wind.w * 0.16);
   float gust = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
-  vec2 lean = to * (0.25 + 0.5 * fract(w_ * 11.7)) + u_wind.xy * u_wind.z * (0.25 + gust + 0.08 * sin(u_wind.w * 5.0 + w_ * 40.0));
+  vec2 lean = to * (0.25 + 0.5 * fract(w_ * 11.7)) * G_LEAN[type_] + u_wind.xy * u_wind.z * (0.25 + gust + 0.08 * sin(u_wind.w * 5.0 + w_ * 40.0));
   // (Trodden down where someone stands.)
   vec2 from = p - u_whoAt.xz;
   float near = (1.0 - smoothstep(0.12, 0.5, length(from))) * step(abs(y - u_whoAt.y), 0.4);
   lean += normalize(from + 1e-3) * near * 1.6;
   float bend = up * up * tall;
-  v_at = vec3(p.x, y - 0.01, p.y) + vec3(-to.y, 0.0, to.x) * a_blade.x * wide * (1.0 - up * 0.45) + vec3(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
+  // (A stem thin, its head a spindle on its last quarter.)
+  float shape = stem ? mix(0.3, 1.8, smoothstep(0.7, 0.85, up)) : 1.0;
+  v_at = vec3(p.x, y - 0.01, p.y) + vec3(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 0.45) + vec3(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
   v_ground = normalize(vec3(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   v_fade = a_lie.z;
   v_out = normalize(v_ground + 0.25 * vec3(to.x, 0.0, to.y));
   // (Darker at its foot, lighter at its tip, a field of them its ground's colour.)
   v_color = a_tone.rgb * mix(${BLADE_TONE[0].toFixed(2)}, ${BLADE_TONE[1].toFixed(2)}, up) * (0.94 + 0.12 * fract(w_ * 5.7));
+  // (Straw where it is dead; a stem's head at its tip.)
+  if (dead) v_color = mix(v_color, vec3(${STRAW_TONE.join(', ')}) * mix(0.85, 1.1, up), 0.7);
+  if (stem) v_color = mix(v_color, vec3(${HEAD_TONE.join(', ')}), smoothstep(0.72, 0.95, up));
   v_thin = up;
 ${round === null ? '' : `  round_(v_at);
   // (Blades stand: they turn a side to the gate.)
