@@ -77,7 +77,7 @@ bare).
 | Mosses | Moss paint, deep and even, with `cushion` as moss hummocks | Nearly all of the floor of closed spruce [F16] | **must** |
 | Lichens | Pale lichen paint with `palePuff` on it, where trees stand apart | Nearly all of the floor of open woods [F16] | **must** |
 | Mushrooms | `mushroom` | ~60 clumps a hectare, late summer | there |
-| Dead wood | `snag` (grey poles), `log` under moss | ~20 snags, ~40 logs a hectare; a burn is nothing but snags | good |
+| Dead wood | `snag` (grey poles), `log` under moss | ~20 snags, ~45 logs a hectare, fallen trunks 1.3 to 7 m long (the owner, 2026-12-13: "bigger stuff in forests like fallen trunks, logs"); a burn is nothing but snags | good |
 
 - **Its year**: spruce dark all year, snow on it; larch pale green in spring, gold for some weeks, bare from then on; berry shrubs russet in autumn.
 - **Where**: spruce in the wet and the shade, pine on the dry and the rock, larch on frozen ground [F2]; birch first after a fire. Trees in rows of

@@ -35,8 +35,9 @@ to the world" (docs/LOOK_RULES.md).
    - Wetness: wetter ground darker, its hollows first, by its climate's rain, near its water; a soft sun glint on the wettest.
    - Colour variation at several sizes (some 2 to 30 m): its tone and warmth, damper and drier patches, broad and soft (no marbling).
    - More materials: dark organic soil under woods and in wet places, gravel on steppes and badlands, a dry crust on deserts, each painted its own way.
-4. **Later**: debris lying on the ground (twigs, leaves, pebbles, small plants) within some 10 to 20 m; a fourth, finer size of the textures near; relief
-   at two sizes at once. To be timed on the owner's card first.
+4. **Later**: a fourth, finer size of the textures near; relief at two sizes at once. To be timed on the owner's card first. No small debris scattered
+   near (twigs, pebbles, sprigs as things: tried in phase 5 and taken out, the owner: "keep bigger stuff in forests like fallen trunks, logs etc, not
+   individual branches"); the woods' fallen trunks bigger instead.
 
 ## Texture units
 
@@ -58,4 +59,7 @@ colour variation: a few operations a pixel. New materials: 2 layers each in the 
    patches some metres wide (`PATCHES`), mud on wet flat ground; the higher of two showing where they meet (`BLEND`), their colours so, the near ground's
    own detail kept; wetter ground darker, hollows first, a soft sun glint (`WET`); tone and warmth over 2.6, 11 and 29 m (`VARY`). Tested
    (groundMaterials.test.ts). Not yet timed, nor seen on a desert or a steppe.
-5. Debris on the ground, a finer size near, relief at two sizes (with the owner's OK, after timing).
+5. Debris on the ground: built 2026-12-13 (the scene's small things at their smallest, by patch and cover) and **taken out** the same day at the owner's
+   word. Kept: the woods' fallen trunks some 1.3 to 7 m long, some 45 a hectare (thingPlaces.ts; 0.9 to 3.3 m and 34 before); a small stone's foot
+   no higher than a third of it (foot.ts FOOT.pebble: the ground's colour had covered pebbles whole).
+6. A finer size near, relief at two sizes (with the owner's OK, after timing).

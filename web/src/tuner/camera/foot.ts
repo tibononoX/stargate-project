@@ -6,10 +6,11 @@ import { COVERS, GRASSY, WOODED, type Cover } from './cover.ts';
 import { MATERIALS, type Material } from './groundPaint.ts';
 
 /**
- * How high its ground climbs it: a share of its radius, no less nor more than so many metres; how much higher where it faces straight up; how ragged its
+ * How high its ground climbs it: a share of its radius, no less nor more than so many metres (no more than so much of a pebble's radius, FOOT.pebble, or it
+ * covers it whole); how much higher where it faces straight up; how ragged its
  * edge, a share of that height; how much of its own colour it keeps there at the most (none would hide its shape at its foot).
  */
-export const FOOT = { share: 0.25, least: 0.04, most: 0.45, up: 0.5, ragged: 0.45, much: 0.8 } as const;
+export const FOOT = { share: 0.25, least: 0.04, most: 0.45, up: 0.5, ragged: 0.45, much: 0.8, pebble: 0.33 } as const;
 
 /**
  * How deep a rock lies sunk in its ground, of its size, from the least to the most (the owner's request, 2026-12-13: "sunk in as well, to give the feeling it's
@@ -59,13 +60,14 @@ const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 export const FOOT_GLSL = `
 int footMaterial(int cover) { ${COVERS.map((c, i) => `if (cover == ${i}) return ${MATERIALS.indexOf(footMaterial(c))};`).join(' ')} return ${MATERIALS.indexOf('earth')}; }
 float footShare(float over, float radius, float up, float ragged) {
-  float high = clamp(${f(FOOT.share)} * radius, ${f(FOOT.least)}, ${f(FOOT.most)}) * (1.0 + ${f(FOOT.up)} * max(up, 0.0));
+  // (A pebble's no higher than a third of it: at FOOT.least the ground had covered all of one, 2026-12-13.)
+  float high = clamp(${f(FOOT.share)} * radius, min(${f(FOOT.least)}, ${f(FOOT.pebble)} * radius), ${f(FOOT.most)}) * (1.0 + ${f(FOOT.up)} * max(up, 0.0));
   return ${f(FOOT.much)} * (1.0 - smoothstep(0.25 * high, high, over + ${f(FOOT.ragged)} * high * ragged));
 }`;
 
 /** footShare, in TypeScript (its tests). */
 export function footShare(over: number, radius: number, up: number, ragged: number): number {
-  const high = Math.min(FOOT.most, Math.max(FOOT.least, FOOT.share * radius)) * (1 + FOOT.up * Math.max(up, 0));
+  const high = Math.min(FOOT.most, Math.max(Math.min(FOOT.least, FOOT.pebble * radius), FOOT.share * radius)) * (1 + FOOT.up * Math.max(up, 0));
   const x = over + FOOT.ragged * high * ragged;
   const t = Math.min(1, Math.max(0, (x - 0.25 * high) / (0.75 * high)));
   return FOOT.much * (1 - t * t * (3 - 2 * t));

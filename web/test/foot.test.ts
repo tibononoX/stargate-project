@@ -17,7 +17,10 @@ describe("a thing's foot in its ground", () => {
 
   it('climbing higher on a bigger thing, within its least and most, and where it faces up', () => {
     expect(footShare(0.1, 2, 0, 0)).toBeGreaterThan(footShare(0.1, 0.4, 0, 0));
-    expect(footShare(0.035, 0.01, 0, 0)).toBeGreaterThan(0);
+    expect(footShare(0.035, 0.2, 0, 0)).toBeGreaterThan(0);
+    // (A pebble's no higher than a third of it, or it would be its ground's colour whole: FOOT.pebble.)
+    expect(footShare(0.02, 0.04, 0, 0)).toBe(0);
+    expect(footShare(0.002, 0.04, 0, 0)).toBeGreaterThan(0);
     expect(footShare(0.3, 1, 1, 0)).toBeGreaterThan(footShare(0.3, 1, 0, 0));
   });
 

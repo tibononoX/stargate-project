@@ -35,7 +35,9 @@ const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number
  * the whole as there were of each on each ground (a hectare of meadow: some 95 bushes, 27 rocks, 290 stones, 400 tufts, 560 flowers).
  */
 export const OFTEN = {
-  rock: 0.00875, log: 0.0034, bush: 0.03, stone: 0.075, fern: 0.094, tuft: 0.1,
+  // (A wood's fallen trunks and logs, some 45 a hectare under full trees, and big (SIZED, sizeIn; the owner, 2026-12-13: "keep bigger stuff in forests like fallen
+  // trunks, logs"): 34 before, the cells' room for no more beside the bushes.)
+  rock: 0.00875, log: 0.0045, bush: 0.03, stone: 0.075, fern: 0.094, tuft: 0.1,
   // (An old wood's windthrow mounds, where its trees fell over the centuries, under full trees: docs/biomes-plan/10, S242.)
   tipMound: 0.006,
   // (The flora's flowers and mushrooms come in clumps of a few: fewer clumps, as many flowers. Its berry shrubs carpet a taiga's floor in patches, its lichen
@@ -108,7 +110,7 @@ const ROCKS = [0.25, 4.1] as const;
 const PEBBLES = [0.1, 0.4] as const;
 export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   rock: ROCKS, rock2: ROCKS, rock3: ROCKS, rock4: ROCKS, rock5: ROCKS, rock6: ROCKS, rock7: ROCKS, rock8: ROCKS, stone: PEBBLES, stone2: PEBBLES,
-  bush: [0.3, 1], log: [0.8, 2.2], stump: [0.55, 0.8], fern: [0.35, 0.4], tuft: [0.24, 0.24], yellow: [0.2, 0.14], orange: [0.2, 0.14], white: [0.18, 0.12], mushroom: [0.08, 0.09],
+  bush: [0.3, 1], log: [1.2, 5], stump: [0.55, 0.8], fern: [0.35, 0.4], tuft: [0.24, 0.24], yellow: [0.2, 0.14], orange: [0.2, 0.14], white: [0.18, 0.12], mushroom: [0.08, 0.09],
   // (The flora's own heights: things.ts scaleOf.)
   berry: [0.15, 0.25], lichen: [0.05, 0.08], cushion: [0.04, 0.1], spike: [0.4, 0.8],
   thorn: [0.9, 2.5], mound: [1, 2.5], greyShrub: [0.6, 1.4], tussock: [0.35, 0.5], paddle: [1.5, 3.9], heart: [0.6, 1.4], drift: [0.4, 0.8], cotton: [0.3, 0.3], feather: [0.3, 0.4],
@@ -209,7 +211,8 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
 /** How big one is of its kind, 0 to 1 of SIZED, by its own number (0 to 1) and how well its like grow there: a few great boulders among many small rocks. */
 export function sizeIn(kind: Kind, r: number, grows: number): number {
   if (kind === 'rock') return (1.9 * r ** 3 + 2.2 * r ** 16) / SIZED.rock[1];
-  if (kind === 'log') return (r < 0.5 ? 0.4 + 3.6 * r : 1.4 * (r - 0.5)) / SIZED.log[1];
+  // (Fallen trunks some 1.3 to 7 m long, many of them middling: 0.9 to 3.3 m before.)
+  if (kind === 'log') return r ** 1.4;
   return kind === 'bush' ? (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - SIZED.bush[0] : r;
 }
 

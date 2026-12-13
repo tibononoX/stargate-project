@@ -35,6 +35,8 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   the ground and the stone. Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement ... tanks framerate"): seen in depth.
 - The ground's relief is seen in depth near (the owner, 2026-12-13; glTrial.ts GROUND_LAY, detail.ts parallax): its painted stones, grit and ripples stand out,
   hide what lies behind them as one moves and shade themselves from the sun, a decimetre or so deep at most (groundPaint.ts DEPTHS), where they are painted.
+- No small debris scattered as things on the ground near (twigs, branches, pebbles, sprigs): the owner's no, 2026-12-13 ("not individual branches"). In
+  woods, bigger things instead: fallen trunks and logs (thingPlaces.ts).
 - The ground near: painterly and procedural, every world its own, with controlled layers of detail that make it believable (the owner, 2026-12-13: "I'm not
   aiming for photorealism, but controlled layers of detail that adds to the world"): sizes, materials, how they meet, wetness, colour; never photographic.
 - What stands on the ground never has a ruled flat bottom, its foot curves down (shapes.ts `footBack`, `grounded`), and never stands on something else (mount.ts and scene.ts
