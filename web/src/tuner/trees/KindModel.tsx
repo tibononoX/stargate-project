@@ -45,6 +45,11 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
   { label: 'Savanna, its wet half', mix: [['bushTree', 7], ['acacia', 3]], count: 34, shows: ['bushTree'] },
   { label: 'Savanna, a baobab in it', mix: [['acacia', 8], ['baobab', 2]], count: 10, shows: ['baobab'] },
   { label: 'Thorn scrub', mix: [['acacia', 10]], count: 40, scale: 0.45 },
+  { label: 'Jungle', mix: [['canopyTree', 12], ['palm', 6], ['treeFern', 2], ['giant', 1]], count: 70, shows: ['canopyTree', 'giant'] },
+  { label: 'Jungle, a gap in it', mix: [['umbrellaLeaf', 6], ['palm', 2], ['treeFern', 2]], count: 24, shows: ['umbrellaLeaf'] },
+  { label: 'Monsoon forest', mix: [['canopyTree', 9], ['fanPalm', 1], ['bamboo', 4]], count: 60, shows: ['bamboo', 'fanPalm'] },
+  { label: 'Cloud forest', mix: [['mossyTree', 8], ['treeFern', 3]], count: 60, shows: ['mossyTree', 'treeFern'] },
+  { label: 'Beach, warm', mix: [['palm', 10]], count: 18, shows: ['palm'] },
 ];
 const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
 

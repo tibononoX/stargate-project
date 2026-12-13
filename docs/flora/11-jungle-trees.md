@@ -21,7 +21,9 @@ in the game.
   land.
 - **Wind**: hardly any at its foot; its crown leans once in ~5 s.
 - **Make**: tried: trunk 28, limbs 6, reach 11, rise 7, r0 1, clump 4.8, flat 0.4, cards 420 of 0.85, planks 7 m up and 4.5 out. With today's wood
-  grid it costs 63,000. Its crown is wider than the trees' cells can keep apart ([02](02-the-makers.md), "What stands in the way").
+  grid it costs 63,000. Its crown is wider than the trees' cells can keep apart ([02](02-the-makers.md), "What stands in the way"). Made (`kinds.ts`,
+  2026-12-13): trunk 34, limbs 5, reach 11, cards 150 of 0.75, its grid three times as wide, six plank roots 7 m up and 7 out (make.ts `planks`):
+  12,600; young a pole of 15 m with a tuft.
 
 ### `canopyTree` Tall forest tree, the roof of the jungle; the monsoon's teak with other numbers
 **Must**, phase 5 · the broadleaf maker, numbers alone · 25,000 and 6,900 (tried, counted); to bring to ~14,000 with bigger cards
@@ -38,6 +40,8 @@ in the game.
 - **By the seed**: leaf big or small, five or six greens side by side in one roof (this matters more than any detail); bark; which colour flowers.
 - **Wind**: the roof heaves like water; below, still air.
 - **Make**: tried: trunk 18, limbs 4, reach 5.5, rise 7, r0 0.5, clump 3.2, flat 0.75, cards 400 of 0.6. Monsoon: cards 260, the same wood bare.
+  Made (`kinds.ts`, 2026-12-13): trunk 22 bare to 3/4 of it, limbs 4, reach 3.4, cards 230 of 0.7, five small fins: 11,900; new leaves red before
+  the rains.
 
 ### `palm` Feather palm: the jungle's, the shore's, the oasis's
 **Must**, phase 5 · a new maker: leaves round a point, on a trunk · 440 to 500 (tried, counted)
@@ -56,7 +60,7 @@ in the game.
   lasting frost.
 - **Wind**: every frond streams to one side, the trunk bows; in a gale the crown is a flag. With grass, the first to show the wind.
 - **Make**: tried: 20 fronds of 3.4 m, from up 1.35 to low -0.35, bend 1.15, 7 steps each, the feather cut; coconut: 24 fronds of 4.2 m, trunk leaning
-  3.6 m over 12.
+  3.6 m over 12. Made (make.ts `palm`, 2026-12-13): 18 fronds of 3.6 m on a ringed trunk of 12, 410 triangles; old, 12 fronds, leaning 1.6 m.
 
 ### `fanPalm` Fan palm
 Good, phase 5 · the same maker, the fan cut on a stalk · 370 (tried, counted)
@@ -68,7 +72,7 @@ Good, phase 5 · the same maker, the fan cut on a stalk · 370 (tried, counted)
 - **Built**: 25 to 50 leaves all round the top, pleated, cut to the half into points; the dead ones a brown skirt. **Its year**: evergreen,
   grey-green.
 - **By the seed**: blue, grey or green; skirt or none. **Wind**: it rattles; leaves twist, the pole is still. **Make**: tried: 26 leaves, up 1.4, low
-  -0.7.
+  -0.7. Made (2026-12-13): 26 fans on stalks, a grey-brown petticoat of 12 dead ones hanging round the trunk: 460.
 
 ### `treeFern` Tree fern
 **Must**, phase 5 · the palm's maker, lower and finer · 610 (tried, counted)
@@ -83,7 +87,7 @@ Good, phase 5 · the same maker, the fan cut on a stalk · 370 (tried, counted)
 - **Young, old, dead**: a big fern on the ground; old, leaning, other ferns on its trunk; dead fronds a brown skirt, or cleanly dropped.
 - **By the seed**: trunk black, brown or rust, underside green or silver. Never in dry air or full wind.
 - **Wind**: the whole disc dips and lifts. **Make**: tried: 22 fronds, up 1, low 0.05, bend 1, the feather cut finer than the palm's; 10 dead ones
-  hanging.
+  hanging. Made (2026-12-13): 22 fronds of 2.5 m cut into lace, a shaggy trunk, 10 dead ones: 610.
 
 ### `mossyTree` Bent mossy tree
 **Must**, phase 5 · the broadleaf maker, numbers alone, with moss over its bark · 16,000 and 5,600 (tried, counted)
@@ -97,7 +101,8 @@ Good, phase 5 · the same maker, the fan cut on a stalk · 370 (tried, counted)
 - **By the seed**: how bent, moss green, gold or red-brown, leaves nearly black or bronze. Never a clean bark, never tall on a crest.
 - **Wind**: on the crest shorn to the lee for good; else still, dripping.
 - **Make**: tried: trunk 2.2, limbs 5, reach 3.2, rise 2.4, r0 0.34, clump 1.4, flat 0.55, cards 380 of 0.2; the moss as a coat in the bark's paint
-  (all sides, not the shaded one alone), `hangingMoss` as a part.
+  (all sides, not the shaded one alone), `hangingMoss` as a part. Made (2026-12-13): cards 280 of 0.3, bent once its own way (`crook` 0.2), the
+  moss all round its bark: 14,500. `hangingMoss` not yet.
 
 ### `bamboo` Bamboo clump
 **Must**, phase 5 · a new maker: poles from one foot, sprays of leaves · 4,400 and 2,700 (tried, counted); ~1,500 on cards
@@ -111,6 +116,7 @@ Good, phase 5 · the same maker, the fan cut on a stalk · 370 (tried, counted)
   [F65]: one world in some may be caught so.
 - **By the seed**: poles green, yellow, blue-white, black or striped. Never a trunk, never alone as one pole.
 - **Wind**: bows deepest of all, creaks and knocks; comes back slowly. **Make**: tried: 24 poles of 12 m, arching 3.2 m, six sprays a pole.
+  Made (make.ts `bamboo`, 2026-12-13): 24 ringed poles of 12 m arching 2.6 m, six sprays of narrow leaves a pole: 4,800.
 
 ### `umbrellaLeaf` Gap tree
 Good, phase 5 · the broadleaf maker with big hand-shaped cards, few · ~3,000
@@ -120,6 +126,7 @@ Good, phase 5 · the broadleaf maker with big hand-shaped cards, few · ~3,000
   its leaves at 100 m.
 - **Built**: a thin ringed pole, props at its foot, 3 to 8 boughs leaving at wide angles, each with one bunch of 6 to 12 leaves at its end.
 - **Its year**: evergreen. **By the seed**: leaves silver below or green; hands or whole. **Wind**: leaves flip, showing pale undersides.
+- **Make**: made (2026-12-13): a white pole, 4 limbs, 22 cards of 0.7, each one hand of nine lobes: 4,300.
 
 ### `screwPine` Screw pine
 Later · the palm's maker at each end of a forked trunk, on props · ~1,200 · after [F69]

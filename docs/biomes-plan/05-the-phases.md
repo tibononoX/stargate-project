@@ -99,6 +99,7 @@ Builds: giants with buttresses, the tall trees of the roof, palms, tree ferns, b
 perched plants; jungle, its floor open and dark, monsoon forest with its bare season, cloud forest; the beach, its dune grass, palms, driftwood and
 weed, on every shore.
 Checked: a mountain of the hot belt from beach to cloud forest; the monsoon's year; beaches as wide as part 03 says.
+**Started** (2026-12-13): its eight trees modelled in three ages, through the year, on the 3D models page only ([FLORA](../FLORA.md)).
 
 ## Phase 6: the cold and dry lands
 

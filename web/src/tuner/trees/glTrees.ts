@@ -228,7 +228,8 @@ void main() {
  */
 export const FLORA_GLSL = `
 uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4 u_bloom; uniform vec4 u_fruit;
-bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}; }
+bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}
+  || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand}; }
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
 int yearOf(int m, float k) {
   if (!leafy(m)) return 0;
@@ -251,6 +252,7 @@ float toSegment(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return le
 float leafWidth(int m, float x) {
   if (x < 0.1) return 0.04;
   if (m == ${MAT.feather}) return 0.2 * pow(sin(3.1416 * x), 0.5) * (0.6 + 0.4 * abs(sin(x * 48.0)));
+  if (m == ${MAT.lance}) return 0.14 * pow(sin(3.1416 * x), 0.6) * (1.0 - 0.2 * x);
   if (m == ${MAT.oakLeaf}) return 0.36 * pow(sin(3.1416 * x), 0.7) * (0.6 + 0.4 * abs(sin(x * 11.0)));
   if (m == ${MAT.birchLeaf}) return 0.44 * min(x * 2.3, (1.0 - x) * 1.4) * (0.88 + 0.12 * abs(sin(x * 30.0)));
   return 0.34 * pow(sin(3.1416 * x), 0.8) * (1.0 - 0.3 * x);
@@ -279,12 +281,37 @@ int leafOf(int m, vec2 uv) {
   }
   return inLeaf(m, p, vec2(0.62, 0.0), vec2(1.0, 0.0), 0.38) ? 8 : -1;
 }
-bool smallLeaves(int m) { return m == ${MAT.oakLeaf} || m == ${MAT.beechLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.feather}; }
+bool smallLeaves(int m) { return m == ${MAT.oakLeaf} || m == ${MAT.beechLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.feather} || m == ${MAT.lance}; }
+// The jungle's big leaves, one a card (the flora's): a feather palm's frond, its leaflets combed forwards from a bare stalk; a fan palm's fan, pleated,
+// cut into points to half way; a tree fern's frond, cut three times over into lace; cecropia's hand of deep lobes. Whether a point is off it.
+bool offBigLeaf(int m, vec2 uv) {
+  float u = uv.x, v = abs(uv.y);
+  if (m == ${MAT.frond}) {
+    if (v < 0.05) return false;
+    float w = 0.95 * pow(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.5);
+    return u < 0.08 || v > w || fract(u * 34.0 - v * 2.2) > 0.5;
+  }
+  if (m == ${MAT.fern}) {
+    if (v < 0.035) return false;
+    float w = 0.9 * pow(sin(3.1416 * clamp((u - 0.05) / 0.95, 0.0, 1.0)), 0.7) * (1.0 - 0.3 * u);
+    return u < 0.05 || v > w || fract(u * 26.0 - v * 0.8) > 0.46 || fract(v * 17.0 + u * 9.0) > 0.68;
+  }
+  vec2 p = vec2(u, uv.y * 0.8);
+  float r = length(p), a = atan(p.y, p.x);
+  if (m == ${MAT.fan}) return r > 0.95 || abs(a) > 1.4 || (r > 0.5 && fract(a * 5.2 + 0.5) < 0.12);
+  // (Cecropia's hand round the card's middle, its stalk under it: nine lobes cut nearly to the centre.)
+  vec2 c = vec2((u - 0.5) * 2.0, uv.y);
+  float rc = length(c), ac = atan(c.y, c.x);
+  if (m == ${MAT.hand}) return rc > 0.95 * (0.3 + 0.7 * pow(abs(cos(ac * 4.5)), 0.5));
+  return false;
+}
+bool bigLeaf(int m) { return m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.hand}; }
 bool cutFlora(int m, vec2 uv, int is) {
   if (is < 0) return true;
   if (is == 1) return uv.x < 0.05 || heads(uv, vec2(5.0, 2.0), 0.4);
   if (is == 2) return uv.x < 0.12 || heads(uv, vec2(7.0, 2.5), 0.22);
   if (smallLeaves(m)) return leafOf(m, uv) < 0;
+  if (bigLeaf(m)) return offBigLeaf(m, uv);
   float u = uv.x, v = abs(uv.y);
   // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
   // (Three brushes along a twig, to one side and the other: each a pine's shoot, its needles a few centimetres, not one brush the card's size.)
@@ -339,6 +366,15 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
     return mix(col, vec3(0.3, 0.42, 0.16), moss * 0.55);
   }
   if (mat == ${MAT.twig}) return colour * (0.82 + 0.3 * uv.x);
+  // A palm's or bamboo's ringed trunk (v, metres along it): a darker ring every 22 cm. A mossy bark: moss over most of it, all round.
+  if (mat == ${MAT.rings}) { float d = abs(fract(uv.y / 0.22) - 0.5); return u_bark * (0.92 + 0.14 * fbm(vec2(uv.x * 3.0, uv.y * 0.6))) * (1.0 - 0.35 * smoothstep(0.43, 0.5, d)); }
+  if (mat == ${MAT.moss}) { vec3 q = at * 4.0; float f = fbm3(q); return mix(u_bark * 0.85, vec3(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3(q * 3.0)), smoothstep(0.3, 0.55, f) * 0.8 + 0.12); }
+  // The big leaves: paler towards their tips, a fan's pleats in light and shade.
+  if (bigLeaf(mat)) {
+    foliage = 1.0;
+    float pleat = mat == ${MAT.fan} ? 0.9 + 0.2 * abs(sin(atan(uv.y * 0.8, uv.x) * 26.0)) : 1.0;
+    return year(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+  }
   if (mat == ${MAT.needles} || mat == ${MAT.tufts}) {
     foliage = 1.0;
     return year(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);

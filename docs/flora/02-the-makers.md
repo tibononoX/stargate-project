@@ -76,7 +76,7 @@ Heights to model, m: young, grown, old; in brackets how wide the grown one's cro
 | Mild coasts | `olive` 3, 6, 8 (7) · `stonePine` 5, 16, 20 (14) · `cypress` 6, 15, 20 (3) · `laurel` 7, 17, 22 (12) · `gum` 12, 32, 42 (14) · `giantFir` 22, 55, 68 (13) · `mossMaple` 8, 16, 19 (17) · `araucaria` 10, 26, 32 (12) |
 | Wet ground | `willow` 6, 14, 17 (13) · `poplar` 9, 23, 28 (5 as a column, 14 broad) · `swampCypress` 10, 26, 30 (10) · `mangrove` 2.5, 6, 9 (7) · `tamarisk` 2, 4, 6 (5) |
 
-### Made: the first two families (2026-12-13)
+### Made: the first three families (2026-12-13)
 
 In `web/src/tuner/trees/kinds.ts`, shown on the 3D models page (`?model=flora`): each kind young, grown and old, how high (m) and its triangles in
 full; every one within the sizes below (`web/test/flora.test.ts`). Young broadleaves, the larch and the young pine come from the conifer's maker; the
@@ -96,11 +96,20 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `acacia` | 3.1, 3,900 | 7.1, 16,500 | 9.4, 10,700 |
 | `baobab` | 7.7, 4,300 | 13.8, 12,400 | 15.2, 14,500 |
 | `bushTree` | 4.3, 2,900 | 8.1, 8,100 | 10.4, 8,700 |
+| `giant` | 15.2, 4,500 | 46.4, 12,600 | 51.6, 13,900 |
+| `canopyTree` | 16.9, 3,900 | 34.9, 11,900 | 41.4, 14,000 |
+| `mossyTree` | 3.0, 4,200 | 8.8, 14,500 | 11.0, 19,100 |
+| `umbrellaLeaf` | 4.2, 1,200 | 11.0, 4,300 | 13.3, 8,200 |
+| `palm` | 4.9, 330 | 14.2, 410 | 19.6, 330 |
+| `fanPalm` | 5.0, 300 | 13.0, 460 | 19.8, 480 |
+| `treeFern` | 1.4, 350 | 4.0, 610 | 6.8, 660 |
+| `bamboo` | 6.0, 2,000 | 11.8, 4,800 | 15.4, 6,400 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs show through in winter; the blossoming tree flowers in spring and bears red berries in
 autumn. The savanna's go by the rains: the umbrella thorn flowers with the first rain and is nearly bare at the end of the dry season, the baobab
-bare some eight months, the bush tree's new leaves red before the rain. Seen near and far: in full, at the middle level, and as impostors baked
+bare some eight months, the bush tree's new leaves red before the rain; the jungle's evergreen, the canopy tree's new leaves red, the giant bare a few
+weeks in flower, bamboo yellowing in the long dry. Seen near and far: in full, at the middle level, and as impostors baked
 for each season.
 
 **Nine leaves a card** (the owner, 2026-12-13: one big leaf a card looked too big beside a man; leaves of their real size then too small, the crown

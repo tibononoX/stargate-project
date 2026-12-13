@@ -17,7 +17,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | Part | What it holds | Lines |
 |---|---|---|
 | [01](flora/01-how-to-read-it.md) | How to read it: the marks, how much grows, what an entry says, the style, in what order to model a family | 72 |
-| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; the first family as made; **what stands in the way** | 180 |
+| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; the first family as made; **what stands in the way** | 189 |
 | [03](flora/03-why-plants-look-so.md) | Why plants look as they do (water, gravity, cold, beasts, fire, wind); what a world's seed may change, and what it never may | 77 |
 | [04](flora/04-the-one-list.md) | **The one list**: the 98 models in the order of the phases, counted, with their biomes, rank, maker and triangles | 177 |
 | [05](flora/05-woods-the-places.md) | Phase 2's places: woods, open woodland, meadows, taiga, alpine meadow | 118 |
@@ -26,7 +26,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [08](flora/08-savanna-and-deserts.md) | Phase 3's places and trees: savanna, thorn scrub, stony desert, sand sea; acacia, baobab, crooked tree | 129 |
 | [09](flora/09-desert-plants.md) | Its low plants: thorn bush, grey shrub, tussocks, tall grass, cacti, agaves; termite mounds | 104 |
 | [10](flora/10-jungles-and-warm-shores.md) | Phase 5's places: jungle, monsoon forest, cloud forest, beach, shingle and cliffs | 96 |
-| [11](flora/11-jungle-trees.md) | Its trees: giant, forest tree, palms, tree fern, mossy tree, bamboo | 127 |
+| [11](flora/11-jungle-trees.md) | Its trees: giant, forest tree, palms, tree fern, mossy tree, bamboo | 134 |
 | [12](flora/12-jungle-low-plants.md) | Banana, elephant ear; lianas, hanging moss and perched plants; the shore's creepers, driftwood, weed | 83 |
 | [13](flora/13-cold-and-dry-lands.md) | Phase 6, places and plants: tundra, polar desert, shrub steppe, steppe, tussock moor, bare rock, ice | 118 |
 | [14](flora/14-mild-coasts.md) | Phase 7's places and trees: mediterranean, heath, temperate rainforest, evergreen forest | 174 |
@@ -52,9 +52,10 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 They also had the biomes plan take a list of trees of its own: [its part 08](biomes-plan/08-what-grows-in-each.md), a row a biome, which, how many,
 how high. What this list had found wrong or missing in the plan's parts was mended there at the same time.
 
-**The first two families' trees are modelled** (2026-12-13; `web/src/tuner/trees/kinds.ts`): the woods' eight, the savanna's three (umbrella
-thorn, baobab, crooked bush tree), each in three ages and through its year, nine leaves to a twig, on the 3D models page only ("Trees:
-the flora's", `?model=flora`); none stands in Play in 3D yet. What they came to: [02](flora/02-the-makers.md), "Made".
+**The first three families' trees are modelled** (2026-12-13; `web/src/tuner/trees/kinds.ts`): the woods' eight, the savanna's three (umbrella
+thorn, baobab, crooked bush tree), the jungle's eight (giant, canopy tree, mossy tree, gap tree, feather and fan palms, tree fern, bamboo), each
+in three ages and through its year, nine leaves to a twig, on the 3D models page only ("Trees: the flora's", `?model=flora`); none stands in Play
+in 3D yet. What they came to: [02](flora/02-the-makers.md), "Made".
 
 ## Still open
 

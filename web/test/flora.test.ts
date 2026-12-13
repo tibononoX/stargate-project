@@ -69,6 +69,9 @@ describe("the flora's trees", () => {
     // The savanna's: the baobab bare in the dry season, the bush tree nearly; the umbrella thorn keeps a little, its pods.
     for (const name of ['baobab', 'bushTree'] as const) expect(KINDS[name].year[3].leaves).toBeLessThanOrEqual(0.1);
     for (const name of ['acacia', 'baobab', 'bushTree'] as const) expect(KINDS[name].calendar).toBe('rain');
+    // The jungle's evergreen: its palms and tree ferns keep all their fronds every season; bamboo yellows and drops some in the long dry.
+    for (const name of ['palm', 'fanPalm', 'treeFern', 'canopyTree', 'mossyTree'] as const) for (const look of KINDS[name].year) expect(look.leaves).toBe(1);
+    expect(KINDS.bamboo.year[3].leaves).toBeLessThan(1);
   });
 
   it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {

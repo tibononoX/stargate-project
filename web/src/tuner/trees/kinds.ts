@@ -2,7 +2,7 @@
 // real height (the owner, 2026-12-13: "you can also vary the model's height or size to make some more or less tall"), and its year. Grown by make.ts's
 // makers. None of them stands in Play in 3D's forest yet: each is shown on the 3D model viewer first (the biomes plan's B5). The first family, woods,
 // meadows and mountains (the plan's phase 2), is here; the others follow it. Pure.
-import { BARK, conifer, LEAF, LEAF2, MAT, treeOf, TUFT, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
+import { bamboo, BARK, conifer, LEAF, LEAF2, MAT, palm, treeOf, TUFT, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
 
 type V3 = [number, number, number];
 const times = (c: V3, s: number): V3 => [c[0] * s, c[1] * s, c[2] * s];
@@ -23,7 +23,7 @@ export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
 /** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
 export const AGES = ['Young', 'Grown', 'Old'] as const;
 /** The families of biomes, in the order of the plan's phases, as far as they are made. */
-export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts'] as const;
+export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores'] as const;
 
 export type Kind = {
   label: string;
@@ -65,6 +65,18 @@ const DWARF_PINE = { bark: [0.3, 0.28, 0.26] as V3, barkMat: MAT.scales, leafMat
 const ACACIA = { bark: [0.25, 0.21, 0.18] as V3, barkMat: MAT.oak, leafMat: MAT.feather, cols: [[0.37, 0.45, 0.27], [0.3, 0.37, 0.22]] as [V3, V3], twigCol: [0.3, 0.25, 0.21] as V3 };
 const BAOBAB = { bark: [0.56, 0.52, 0.51] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [[0.33, 0.44, 0.22], [0.27, 0.36, 0.18]] as [V3, V3], twigCol: [0.52, 0.46, 0.43] as V3 };
 const BUSH = { bark: [0.36, 0.32, 0.28] as V3, barkMat: MAT.scales, leafMat: MAT.beechLeaf, cols: [[0.34, 0.43, 0.32], [0.27, 0.35, 0.26]] as [V3, V3], twigCol: [0.34, 0.29, 0.26] as V3 };
+// The jungle's (docs/flora/11): the giant's pale smooth column, the canopy tree's paler brown, the mossy tree's fur of moss, cecropia's white bark and
+// silver hands; the palms' ringed grey trunks, the tree fern's shaggy dark one; bamboo's green poles.
+const JUNGLE: [V3, V3] = [[0.27, 0.41, 0.16], [0.2, 0.31, 0.12]];
+const GIANT = { bark: [0.68, 0.66, 0.6] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: JUNGLE, twigCol: [0.5, 0.48, 0.44] as V3 };
+const CANOPY = { bark: [0.56, 0.5, 0.42] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [[0.31, 0.45, 0.17], [0.23, 0.34, 0.13]] as [V3, V3], twigCol: [0.45, 0.4, 0.34] as V3 };
+const MOSSY = { bark: [0.36, 0.3, 0.24] as V3, barkMat: MAT.moss, leafMat: MAT.birchLeaf, cols: [[0.21, 0.31, 0.13], [0.15, 0.23, 0.1]] as [V3, V3], twigCol: [0.3, 0.32, 0.18] as V3 };
+const CECROPIA = { bark: [0.75, 0.74, 0.68] as V3, barkMat: MAT.beech, leafMat: MAT.hand, cols: [[0.44, 0.52, 0.38], [0.34, 0.42, 0.29]] as [V3, V3] };
+const FRONDS: [V3, V3] = [[0.31, 0.46, 0.18], [0.22, 0.34, 0.13]];
+const DEAD: [V3, V3] = [[0.44, 0.33, 0.2], [0.33, 0.24, 0.15]];
+// (A fan palm's grey-green fans; its dead ones a grey-brown petticoat hanging close round its trunk.)
+const FANS: [V3, V3] = [[0.35, 0.43, 0.33], [0.27, 0.35, 0.26]];
+const PETTICOAT = { up: -1.35, low: -1.52, bend: 0.05, stalk: 0.15, wide: 0.42, cols: [[0.42, 0.36, 0.27], [0.32, 0.27, 0.2]] as [V3, V3] };
 const THORN = { bark: [0.38, 0.33, 0.28] as V3, barkMat: MAT.oak, leafMat: MAT.oakLeaf, cols: [[0.33, 0.43, 0.2], [0.26, 0.34, 0.16]] as [V3, V3], twigCol: [0.33, 0.28, 0.25] as V3 };
 /** A young broadleaf: one stem, its boughs rising, leafy nearly to the ground (the conifer's maker, the kind's own leaves). */
 type Of = { bark: V3; barkMat: number; leafMat?: number; cols: [V3, V3]; twigCol?: V3 };
@@ -241,6 +253,133 @@ export const KINDS = {
       () => broad(150, BUSH, { trunk: 1.2, limbs: 3, reach: 1.2, rise: 1.2, r0: 0.09, clump: 0.8, leafLong: 0.28, cards: 85, flat: 0.75, crook: 0.14, low: 0.6, twigs: 4 }),
       () => broad(50, BUSH, { trunk: 2.6, limbs: 4, reach: 2, rise: 2.9, r0: 0.2, clump: 1.05, leafLong: 0.32, cards: 130, flat: 0.75, crook: 0.16, low: 0.6, twigs: 5 }),
       () => broad(250, BUSH, { trunk: 3.4, limbs: 5, reach: 2.6, rise: 3.7, r0: 0.3, clump: 1.2, leafLong: 0.34, cards: 125, flat: 0.75, crook: 0.18, low: 0.55, twigs: 5, grid: 1.2 }),
+    ],
+  },
+  giant: {
+    label: 'Jungle giant',
+    family: 2,
+    high: [14, 48, 55],
+    wide: 36,
+    calendar: 'rain',
+    // (Green; bare a few weeks at a time of its own, in flower then: here with the first rain.)
+    year: [
+      { tone: [[1.1, 1.15, 0.95], [1.05, 1.1, 0.92]], leaves: 0.25, bloom: { colour: [0.95, 0.86, 0.82], share: 0.25 } },
+      EVEN,
+      EVEN,
+      { tone: [[1.08, 1.05, 0.9], [1.04, 1.02, 0.9]], leaves: 1 },
+    ],
+    ages: [
+      // A thin pole with leaves at its tip, waiting for light; an umbrella on a pale mast, walls of root at its foot, its leaves in level layers.
+      () => broad(160, GIANT, { trunk: 11, low: 0.85, limbs: 3, reach: 1.6, rise: 1.6, r0: 0.16, clump: 1.3, leafLong: 0.48, cards: 80, flat: 0.6, twigs: 0 }),
+      () => broad(60, GIANT, { trunk: 34, low: 0.93, limbs: 5, reach: 11, rise: 7, r0: 1.3, clump: 4.2, leafLong: 0.75, cards: 150, flat: 0.32, tier: 0.35, grid: 3, limbR: 0.7, twigs: 0, planks: { n: 6, high: 7, out: 7 } }),
+      () => broad(260, GIANT, { trunk: 38, low: 0.93, limbs: 6, reach: 13, rise: 8, r0: 1.6, clump: 4.6, leafLong: 0.8, cards: 140, flat: 0.3, tier: 0.3, grid: 3.5, limbR: 0.65, twigs: 0, planks: { n: 7, high: 10, out: 10 } }),
+    ],
+  },
+  canopyTree: {
+    label: 'Canopy tree',
+    family: 2,
+    high: [16, 36, 40],
+    wide: 12,
+    calendar: 'rain',
+    // (Always green; new leaves pink or red on some branches before the rains, a little yellow at the end of the dry.)
+    year: [
+      { tone: [[1, 1, 1], [1.7, 0.95, 0.95]], leaves: 1 },
+      EVEN,
+      EVEN,
+      { tone: [[1.12, 1.08, 0.85], [1.08, 1.04, 0.85]], leaves: 1 },
+    ],
+    ages: [
+      // A pole with one tuft; a round head on a long mast, small fins at its foot; old, its head wider.
+      () => broad(170, CANOPY, { trunk: 11, low: 0.8, limbs: 3, reach: 1.8, rise: 2.4, r0: 0.18, clump: 1.6, leafLong: 0.62, cards: 75, flat: 0.75, grid: 1.4, twigs: 0 }),
+      () => broad(70, CANOPY, { trunk: 22, low: 0.75, limbs: 4, reach: 3.4, rise: 7, r0: 0.5, clump: 2.8, leafLong: 0.7, cards: 230, flat: 0.75, fill: 1, grid: 1.6, twigs: 0, planks: { n: 5, high: 1.6, out: 1.6 } }),
+      () => broad(270, CANOPY, { trunk: 25, low: 0.75, limbs: 5, reach: 4, rise: 8, r0: 0.75, clump: 3, leafLong: 0.75, cards: 200, flat: 0.75, fill: 1, grid: 2.2, twigs: 0, planks: { n: 6, high: 2.4, out: 2.5 } }),
+    ],
+  },
+  mossyTree: {
+    label: 'Mossy cloud-forest tree',
+    family: 2,
+    high: [3, 8, 11],
+    wide: 9,
+    calendar: 'rain',
+    // (The same all year; small red flowers in the rains.)
+    year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.78, 0.2, 0.18], share: 0.035 } }, EVEN, EVEN],
+    ages: [
+      // All look old: a gnarled candelabrum in a green fur coat, its leaves in small flat heaps.
+      () => broad(180, MOSSY, { trunk: 0.75, limbs: 4, reach: 1.2, rise: 0.8, r0: 0.12, clump: 0.65, leafLong: 0.25, cards: 100, flat: 0.55, crook: 0.18, twigs: 0 }),
+      () => broad(80, MOSSY, { trunk: 2.2, low: 0.6, limbs: 5, reach: 3.2, rise: 2.8, r0: 0.34, clump: 1.4, leafLong: 0.3, cards: 280, flat: 0.55, crook: 0.2, twigs: 0 }),
+      () => broad(280, MOSSY, { trunk: 3, low: 0.6, limbs: 6, reach: 4, rise: 3.6, r0: 0.5, clump: 1.7, leafLong: 0.34, cards: 250, flat: 0.55, crook: 0.22, grid: 1.3, twigs: 0 }),
+    ],
+  },
+  umbrellaLeaf: {
+    label: 'Umbrella-leaf tree',
+    family: 2,
+    high: [4, 10, 13],
+    wide: 8,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, { tone: [[1.1, 1.06, 0.88], [1.05, 1.02, 0.88]], leaves: 0.85 }],
+    ages: [
+      // The first tree in a gap: a pale pole, a few limbs like a candelabrum, big silver hands at their ends.
+      () => broad(190, CECROPIA, { trunk: 1.7, limbs: 2, reach: 0.8, rise: 0.7, r0: 0.07, clump: 0.7, leafLong: 0.55, cards: 14, flat: 0.5, twigs: 0 }),
+      () => broad(90, CECROPIA, { trunk: 6, limbs: 4, reach: 2.6, rise: 2.2, r0: 0.14, clump: 1.4, leafLong: 0.7, cards: 22, flat: 0.5, twigs: 0 }),
+      () => broad(290, CECROPIA, { trunk: 8, limbs: 5, reach: 3.2, rise: 2.6, r0: 0.2, clump: 1.5, leafLong: 0.75, cards: 22, flat: 0.5, twigs: 0 }),
+    ],
+  },
+  palm: {
+    label: 'Feather palm',
+    family: 2,
+    high: [5, 14, 20],
+    wide: 7,
+    calendar: 'rain',
+    // (Evergreen.)
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // A short trunk, a fountain on it; a burst on a line; old, tall and thin at the top, few fronds, leaning.
+      () => palm(185, { tall: 3, r0: 0.16, r1: 0.15, bark: [0.5, 0.46, 0.4], crown: { n: 14, up: 1.3, low: 0.15, bend: 1, long: 3, wide: 0.45, segs: 6, mat: MAT.frond, cols: FRONDS } }),
+      () => palm(85, { tall: 12, r0: 0.2, r1: 0.15, bark: [0.5, 0.46, 0.4], crown: { n: 18, up: 1.3, low: -0.4, bend: 1.15, long: 3.6, wide: 0.5, segs: 7, mat: MAT.frond, cols: FRONDS } }),
+      () => palm(285, { tall: 18, r0: 0.22, r1: 0.13, lean: 1.6, bark: [0.52, 0.48, 0.42], crown: { n: 12, up: 1.25, low: -0.5, bend: 1.2, long: 3.4, wide: 0.48, segs: 7, mat: MAT.frond, cols: FRONDS } }),
+    ],
+  },
+  fanPalm: {
+    label: 'Fan palm',
+    family: 2,
+    high: [5, 13, 20],
+    wide: 4,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // A ball of stiff grey-green hands on a pole, a brown skirt of dead ones under it.
+      () => palm(189, { tall: 3.6, r0: 0.24, r1: 0.22, bark: [0.4, 0.37, 0.33], crown: { n: 18, up: 1.4, low: -0.5, bend: 0.2, long: 1.7, wide: 0.75, segs: 2, mat: MAT.fan, stalk: 0.5, thick: 0.03, cols: FANS } }),
+      () => palm(89, { tall: 11, r0: 0.26, r1: 0.22, bark: [0.4, 0.37, 0.33], crown: { n: 26, up: 1.4, low: -0.7, bend: 0.2, long: 2, wide: 0.8, segs: 2, mat: MAT.fan, stalk: 0.5, thick: 0.03, cols: FANS }, skirt: { ...PETTICOAT, n: 12, long: 1.7 } }),
+      () => palm(289, { tall: 18, r0: 0.3, r1: 0.24, bark: [0.42, 0.38, 0.34], crown: { n: 24, up: 1.4, low: -0.7, bend: 0.2, long: 2, wide: 0.8, segs: 2, mat: MAT.fan, stalk: 0.5, thick: 0.03, cols: FANS }, skirt: { ...PETTICOAT, n: 16, long: 1.9 } }),
+    ],
+  },
+  treeFern: {
+    label: 'Tree fern',
+    family: 2,
+    high: [1.5, 4, 7],
+    wide: 5,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // A big fern on the ground; a green parasol of lace on a shaggy trunk, dead fronds a brown skirt; old, taller, leaning.
+      () => palm(191, { tall: 0.3, r0: 0.16, r1: 0.14, bark: [0.24, 0.17, 0.12], barkMat: MAT.scales, crown: { n: 16, up: 1.05, low: 0.15, bend: 0.9, long: 1.7, wide: 0.42, segs: 6, mat: MAT.fern, cols: FRONDS } }),
+      () => palm(91, { tall: 3, r0: 0.2, r1: 0.14, bark: [0.24, 0.17, 0.12], barkMat: MAT.scales, crown: { n: 22, up: 1, low: 0.05, bend: 1, long: 2.5, wide: 0.42, segs: 7, mat: MAT.fern, cols: FRONDS }, skirt: { n: 10, up: -0.7, low: -1.2, bend: 0.2, long: 1.5, cols: DEAD } }),
+      () => palm(291, { tall: 5.6, r0: 0.24, r1: 0.15, lean: 0.8, bark: [0.24, 0.17, 0.12], barkMat: MAT.scales, crown: { n: 24, up: 1, low: 0.05, bend: 1, long: 3.2, wide: 0.42, segs: 7, mat: MAT.fern, cols: FRONDS }, skirt: { n: 12, up: -0.7, low: -1.25, bend: 0.2, long: 1.8, cols: DEAD } }),
+    ],
+  },
+  bamboo: {
+    label: 'Bamboo clump',
+    family: 2,
+    high: [6, 12, 16],
+    wide: 8,
+    calendar: 'rain',
+    // (Green; yellows and drops many leaves in the long dry.)
+    year: [EVEN, EVEN, { tone: [[1.12, 1.1, 0.85], [1.08, 1.05, 0.85]], leaves: 0.85 }, { tone: [[1.35, 1.25, 0.7], [1.25, 1.15, 0.68]], leaves: 0.6 }],
+    ages: [
+      // A green fountain: jointed poles close at the foot, arching over in their top third, plumes of paper-strip leaves.
+      () => bamboo(201, { culms: 12, foot: 0.6, tall: 6, arch: 1.6, r: 0.03, bark: [0.44, 0.52, 0.22], cols: [[0.45, 0.56, 0.22], [0.36, 0.46, 0.18]], sprays: 5, leafLong: 0.45, cards: 12 }),
+      () => bamboo(101, { culms: 24, foot: 1.1, tall: 12.4, arch: 2.6, r: 0.05, bark: [0.44, 0.52, 0.22], cols: [[0.45, 0.56, 0.22], [0.36, 0.46, 0.18]], sprays: 6, leafLong: 0.55, cards: 14 }),
+      () => bamboo(301, { culms: 32, foot: 1.5, tall: 16.2, arch: 3.2, r: 0.07, bark: [0.46, 0.53, 0.24], cols: [[0.45, 0.56, 0.22], [0.36, 0.46, 0.18]], sprays: 6, leafLong: 0.6, cards: 14 }),
     ],
   },
 } as const satisfies Record<string, Kind>;
