@@ -12,6 +12,8 @@ import { GROWN_FS, LIES_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { FRAMES, PAIRS, picturedOf, PLANT_TINT, speckVs, thingVs } from '../src/tuner/camera/thingsGlsl.ts';
 import { COVERS } from '../src/tuner/camera/cover.ts';
 import { isPlant, KINDS, modelOf, type Kind } from '../src/tuner/camera/things.ts';
+import { has } from '../src/tuner/camera/forms.ts';
+import { worldForms } from '../src/tuner/camera/worldBlock.ts';
 
 // (The planet worked out once: some seconds.)
 beforeAll(() => void planet(), 60_000);
@@ -39,7 +41,7 @@ function round(which: Which, [latitude, longitude]: readonly [number, number]): 
   return { things: lying(which, face, Math.floor(ti / n), Math.floor(tj / n), gatheredThings(thingsIn(which, face, ti, tj))), face, ti, tj, hectares: (areaOf(which, ti, tj) * TILE * TILE) / 1e4 };
 }
 /** A place of each ground on the trial's world, its whole tile of that one cover (the woods treePlaces.test.ts's). */
-const AT = { meadow: [43.1491, 65.0614], woods: [-6.3742, -78.1575], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169], taiga: [-49.552, -26.8781] } as const;
+const AT = { meadow: [43.1491, 65.0614], woods: [-6.3742, -78.1575], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169], taiga: [-49.552, -26.8781], savanna: [13.5914, -41.5222] } as const;
 const count = (things: readonly Lying[], ...of: Kind[]) => things.filter((t) => of.includes(t.kind)).length;
 
 describe('where each rock, bush and flower is', () => {
@@ -89,6 +91,19 @@ describe('where each rock, bush and flower is', () => {
     expect(a(woods, 'tuft')).toBeGreaterThan(100);
     expect(a(woods, 'spike')).toBeGreaterThan(10);
     for (const t of [...taiga.things, ...cold.things]) expect(t.size, t.kind).toBeLessThanOrEqual(SIZED[t.kind][0] + SIZED[t.kind][1] + 1e-6);
+  });
+
+  it('strews a savanna with thorn bushes, termite mounds and tussocks, a desert with grey shrubs and (without cacti) hummock grass (phase 3)', { timeout: 120_000 }, () => {
+    const a = (r: { things: Lying[]; hectares: number }, ...of: Kind[]) => count(r.things, ...of) / r.hectares;
+    const [savanna, desert, woods] = [{ big: round('big', AT.savanna), small: round('small', AT.savanna) }, { big: round('big', AT.desert), small: round('small', AT.desert) }, round('big', AT.woods)];
+    expect([...new Set(savanna.big.things.map((t) => t.cover))]).toEqual(['savanna']);
+    expect(a(savanna.big, 'thorn')).toBeGreaterThan(5);
+    expect(a(savanna.big, 'mound')).toBeGreaterThan(0);
+    expect(a(savanna.small, 'tussock')).toBeGreaterThan(50);
+    expect(a(desert.big, 'greyShrub')).toBeGreaterThan(3);
+    expect(a(desert.big, 'mound')).toBe(0);
+    expect(a(desert.small, 'tussock') > 0).toBe(!has(worldForms().bits, 'cactus'));
+    expect(a(woods, 'thorn', 'mound', 'greyShrub')).toBe(0);
   });
 
   it('has as many to the square metre whatever its cell’s size: a cell narrower by its cube’s corner holds one the less often', () => {

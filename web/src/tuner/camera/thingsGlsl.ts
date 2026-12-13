@@ -26,7 +26,7 @@ const PICTURED_SLIGHT = { from: 13, to: 10 } as const;
  */
 export const HEAVY: readonly Kind[] = ['berry', 'lichen'];
 /** The small plants drawn in their fewer faces (the flora's middle level): all but the bushes and the dead wood. */
-export const FEWER: readonly Kind[] = ['berry', 'lichen', 'cushion', 'fern', 'yellow', 'orange', 'white', 'spike', 'mushroom'];
+export const FEWER: readonly Kind[] = ['berry', 'lichen', 'cushion', 'fern', 'yellow', 'orange', 'white', 'spike', 'mushroom', 'tussock'];
 const PICTURED_HEAVY = { from: 60, to: 48 } as const;
 export const picturedOf = (kind: Kind) => (SLIGHT.includes(kind) ? PICTURED_SLIGHT : HEAVY.includes(kind) ? PICTURED_HEAVY : PICTURED);
 /** It is gone under so many pixels across, from these on. */
@@ -47,7 +47,7 @@ export const PAIRS: Record<Kind, readonly [number, number]> = {
 /** Those that lie as their ground does; the others stand upright. */
 const LIES: readonly Kind[] = ['rock', 'rock2', 'stone', 'log'];
 /** Those the season's snow covers, as it does the grass; those that only flower while it is warm (°C). */
-const LOW: readonly Kind[] = ['fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike'];
+const LOW: readonly Kind[] = ['fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'tussock'];
 const FLOWERS: readonly Kind[] = ['yellow', 'orange', 'white', 'spike'];
 const BLOOMS = [4, 9] as const;
 const any = (of: readonly Kind[]) => of.map((k) => `kind == ${KINDS.indexOf(k)}`).join(' || ');

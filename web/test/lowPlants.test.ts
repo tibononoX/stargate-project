@@ -1,7 +1,7 @@
 // The plants among what lies round the eye (src/tuner/camera/plants.ts, things.ts PLANTS): the flora's models at today's sizes, their year near and far off.
 import { describe, expect, it } from 'vitest';
 import { BARE_TWIGS, FLOWERING, meanLeafOf, pictureLook, plantLooks, speckLooks } from '../src/tuner/camera/plants.ts';
-import { isPlant, KINDS, PLANTS, plantOf, scaleOf, thingMesh, type Plant } from '../src/tuner/camera/things.ts';
+import { isPlant, KINDS, NEW_PLANTS, PLANTS, plantOf, scaleOf, thingMesh, type Plant } from '../src/tuner/camera/things.ts';
 import { STRIDE } from '../src/tuner/trees/make.ts';
 
 const highest = (m: Float32Array, stride: number, s = 1) => {
@@ -18,7 +18,7 @@ describe('the plants (the biomes plan, phase 2)', () => {
       const own = plantOf(k).full;
       expect(own.length % STRIDE, k).toBe(0);
       const now = highest(own, STRIDE, scaleOf(k));
-      if (k === 'berry' || k === 'lichen' || k === 'cushion' || k === 'spike') expect(now, k).toBeLessThan(1.05);
+      if (NEW_PLANTS.includes(k)) expect(now, k).toBeLessThan(1.05);
       else if (k !== 'log') {
         // (Within some 15 %: the flora's models stand near the height they are given, kinds.ts `high`.)
         const ratio = now / ((k === 'bush' ? 1.3 : 1) * highest(thingMesh(k), 9));

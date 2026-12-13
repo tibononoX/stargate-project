@@ -15,7 +15,7 @@ import { SALTS } from './salts.ts';
 import { WOODS } from './land.ts';
 import { drawnGlsl } from './drawnLand.ts';
 import { across, GRID, LEAF } from './quadtree.ts';
-import { BIG, CUSHIONS, DRY, FIELDS, FINE, LICHEN, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SHRUBS, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
+import { BIG, CUSHIONS, DRY, FIELDS, FINE, IN_PLACE, LICHEN, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SHRUBS, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
 import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
@@ -94,7 +94,14 @@ int mayBe(vec3 q, float wood, float u, float shape) {
   if (takes(u, ${f(OFTEN.spike)} * drift_(${look('drift2', 'q')}, ${look('ragged4', 'q')}))) return ${kn('spike')};
   return takes(u, ${f(OFTEN.tuft)} * smoothstep(0.42, 0.66, ${look('tufts', 'q')})) ? ${kn('tuft')} : -1;
 }
-float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover, float summer, float rock) {
+// A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same).
+int ofCover(int kind, int cover, float k) {
+  if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('savanna')}) return k < ${f(IN_PLACE.mound)} ? ${kn('mound')} : k < ${f(IN_PLACE.mound + IN_PLACE.thorn)} ? ${kn('thorn')} : kind;
+  if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('desert')}) return ${kn('greyShrub')};
+  if (kind == ${kn('tuft')} && (cover == ${COVERS.indexOf('desert')} || (cover == ${COVERS.indexOf('savanna')} && k < ${f(IN_PLACE.tussock)}))) return ${kn('tussock')};
+  return kind;
+}
+float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover, float summer, float rock, float wets) {
   if (${is('rock', 'rock2', 'stone')}) {
     float held = rockyOf(cover) * (1.0 - smoothstep(${f(SLOPES.none[0])}, ${f(SLOPES.none[1])}, steep));
     return ${is('stone')} ? min(1.0, held) : min(1.0, held * mix(${f(SLOPES.flat)}, ${f(SLOPES.steep)}, smoothstep(${f(SLOPES.from)}, ${f(SLOPES.to)}, big)) / ${f(SLOPES.steep)});
@@ -103,6 +110,11 @@ float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float ste
   if (${is('berry')}) return shrubsOf_(cover) * grows;
   if (${is('lichen')}) return lichenOf_(cover) * (1.0 - rock) * (1.0 - wooded) * (1.0 - wooded);
   if (${is('cushion')}) return grassOf_(cover) * (1.0 - rock) * smoothstep(${f(CUSHIONS[0])}, ${f(CUSHIONS[1])}, summer);
+  bool savanna_ = cover == ${COVERS.indexOf('savanna')}, desert_ = cover == ${COVERS.indexOf('desert')};
+  if (${is('thorn')}) return (savanna_ ? 0.4 * (1.0 - 0.6 * smoothstep(${SAVANNA_BY.wet.map(f).join(', ')}, wets)) : 0.0) * (1.0 - rock);
+  if (${is('mound')}) return savanna_ ? 1.0 - rock : 0.0;
+  if (${is('greyShrub')}) return desert_ ? 0.4 * (0.3 + 0.7 * smoothstep(0.02, 0.3, wets)) * (1.0 - rock) : 0.0;
+  if (${is('tussock')}) return (savanna_ ? 1.0 : desert_ && (forms_ & ${FORM_BITS.cactus}) == 0 ? 0.6 : 0.0) * (1.0 - rock);
   float soil = grows * soilOf_(cover);
   if (${is('bush')}) return soil * mix(${f(PATCHES_OF.few)}, ${f(PATCHES_OF.many)}, smoothstep(${f(PATCHES_OF.from)}, ${f(PATCHES_OF.to)}, ${look('groves', 'q')})) * (${f(PATCHES_OF.open)} + ${f(PATCHES_OF.wooded)} * wooded);
   return grassOf_(cover) * soil * (1.0 - (${is('tuft')} ? ${f(SHADED.tuft)} : ${f(SHADED.flower)}) * wooded);
@@ -298,7 +310,8 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
     n3 *= sign(dot(n3, d));
     vec2 up = vec2(dot(n3, d), dot(n, d));
     vec2 steep = sqrt(max(vec2(0.0), 1.0 - up * up)) / up;
-    if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock)) return;
+    kind_ = ofCover(kind_, top, float((h3 >> 8) & 255u) / 256.0);
+    if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets)) return;
     float size_ = clamp(sizeIn(kind_, float((h0 >> 16) & 255u) / 255.0, grows), 0.0, 1.0);
     uint mean = uint(clamp(floor((warm + 1.5 * field - ${f(WARMTH.from)}) * ${f(WARMTH.of)} + 0.5), 0.0, 1023.0));
     uint half_ = uint(clamp(floor(k.x * ${f(WARMTH.of)} + 0.5), 0.0, 255.0));

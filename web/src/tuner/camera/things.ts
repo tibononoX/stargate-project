@@ -5,7 +5,7 @@ import { seededRandom } from '@stargate/shared';
 import { KINDS as FLORA, makeKind, type KindName } from '../trees/kinds.ts';
 import { STRIDE, type Tree } from '../trees/make.ts';
 
-export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike'] as const;
+export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock'] as const;
 export type Kind = (typeof KINDS)[number];
 /**
  * The plants among them, the flora's kinds (trees/kinds.ts; the biomes plan's phase 2): drawn with the flora's models, their materials and their year, as the
@@ -15,7 +15,11 @@ export type Kind = (typeof KINDS)[number];
 export const PLANTS = {
   bush: 'bush', log: 'log', stump: 'stump', fern: 'fern', yellow: 'flowerCup', orange: 'flowerGlobe', white: 'flowerUmbel', mushroom: 'mushroom',
   berry: 'dwarfShrub', lichen: 'palePuff', cushion: 'cushion', spike: 'flowerSpike',
+  // (The savanna's thorn bushes and termite mounds, a desert's grey shrubs, the tussocks of a savanna and of a desert without cacti: phase 3.)
+  thorn: 'thornBush', mound: 'termiteMound', greyShrub: 'greyShrub', tussock: 'tussock',
 } as const satisfies Partial<Record<Kind, KindName>>;
+/** The plants new with the flora, none of today's in their place: their models a metre to their grown height (scaleOf). */
+export const NEW_PLANTS: readonly Kind[] = ['berry', 'lichen', 'cushion', 'spike', 'thorn', 'mound', 'greyShrub', 'tussock'];
 export type Plant = keyof typeof PLANTS;
 export const isPlant = (kind: Kind): kind is Plant => kind in PLANTS;
 const plants = new Map<Plant, Tree>();
@@ -42,7 +46,7 @@ export function scaleOf(kind: Plant): number {
   if (s === undefined) {
     const own = plantOf(kind).full;
     const along = kind === 'log';
-    const was = (['berry', 'lichen', 'cushion', 'spike'] as Kind[]).includes(kind) ? 1 : reachOf(thingMesh(kind), 9, along);
+    const was = NEW_PLANTS.includes(kind) ? 1 : reachOf(thingMesh(kind), 9, along);
     scales.set(kind, (s = ((FULLER[kind] ?? 1) * was) / (along ? reachOf(own, STRIDE, true) : FLORA[PLANTS[kind]].high[1])));
   }
   return s;
