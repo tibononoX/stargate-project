@@ -25,7 +25,7 @@ const [W, H] = size.split('x').map(Number);
 if (!(W > 0 && H > 0)) throw new Error(`a size as 1600x900: ${size}`);
 if (!/^[\w&=.-]*$/.test(more)) throw new Error(`more of the address, as noaa: ${more}`);
 // (landShots.mjs's moment, hour and views.)
-const FIXED = `bare&nodebug&shot&timing&landtrials&now=1797292800000&day=0&weather=clear${more ? `&${more}` : ''}`;
+const FIXED = `bare&nodebug&shot&timing&landtrials&now=1797292800000&day=0&weather=clear&view=middle${more ? `&${more}` : ''}`;
 const MORNING = 10;
 const VIEWS = { '1 km up': { fly: 1000, tilt: 14 }, '10 km up': { fly: 10_000, tilt: 32 }, '50 km off': { back: 50_000, fly: 3000, tilt: 2 } };
 /** What is changed, one at a time, and put back. */

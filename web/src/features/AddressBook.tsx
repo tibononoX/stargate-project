@@ -37,8 +37,8 @@ export function setDestination(entry: AddressEntry): void {
   void send('gate:queue', { glyphs });
 }
 
-/** `place`: beside the DHD, or on a phone over it; there (`open`) whenever the DHD is up. `canonOnly`: the canon worlds alone are in it (Play in 3D, for now), none of what shows or hides the others. */
-export function AddressBook({ place, open, style, canonOnly = false }: { place: 'beside' | 'above'; open: boolean; style: CSSProperties; canonOnly?: boolean }) {
+/** `place`: beside the DHD, or on a phone over it; there (`open`) whenever the DHD is up. `canonOnly`: the canon worlds alone are in it (Play in 3D, for now), none of what shows or hides the others. `onPick`: told once an address is picked (Play in 3D closes its book then). */
+export function AddressBook({ place, open, style, canonOnly = false, onPick }: { place: 'beside' | 'above'; open: boolean; style: CSSProperties; canonOnly?: boolean; onPick?: () => void }) {
   const planets = useStore((s) => s.planets);
   const planet = useStore(currentPlanet);
   const ui = useStore((s) => s.ui);
@@ -96,7 +96,10 @@ export function AddressBook({ place, open, style, canonOnly = false }: { place: 
                   className={className}
                   aria-pressed={selected}
                   title={[entry.planet.name, selected ? 'Lit on the DHD: click again to clear it' : gone ? `${GONE_TIP} ${kind.tip}` : kind.tip, gone && entry.planet.goneWhy, entry.planet.about].filter(Boolean).join(' — ')}
-                  onClick={() => setDestination(entry)}
+                  onClick={() => {
+                    setDestination(entry);
+                    onPick?.();
+                  }}
                 >
                   <span className="abEntryTop">
                     <span className="abName">{entry.planet.name}</span>

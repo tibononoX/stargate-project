@@ -24,7 +24,7 @@ const FRAMES = Number(framesAsked);
 const out = join(root, 'bench-results', 'frame', name);
 mkdirSync(out, { recursive: true });
 // (landShots.mjs's moment and hour; the gate as Play in 3D starts.)
-const FIXED = 'seed=3000&bare&nodebug&shot&quiet&now=1797292800000&day=0&weather=clear&hour=10';
+const FIXED = 'seed=3000&bare&nodebug&shot&quiet&now=1797292800000&day=0&weather=clear&hour=10&view=middle';
 const VIEWS = { gate: '', '1 km up': '&fly=1000&tilt=14', '10 km up': '&fly=10000&tilt=32' };
 
 /** Laid into the page before its scripts. */
