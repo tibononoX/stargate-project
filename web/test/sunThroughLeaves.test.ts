@@ -45,7 +45,7 @@ describe('how much of the sun is seen', () => {
     expect(read('glSky360.ts')).toMatch(/\(1 - look\.overcast\.opacity\) \* \(1 - 0\.98 \* eclipsed\) \* this\.sunSeen\);/);
     const trial = read('glTrial.ts');
     expect(trial).toContain('this.sky.sunSeen = this.sunSeen.seen;');
-    const [far, measured, bare] = ['this.all(far!', 'this.sunSeen.measure(seeSun', '    if (bare) return;'].map((s) => trial.indexOf(s));
+    const [far, measured, bare] = ['this.all(far!', 'this.sunSeen.measure(seeSun', '    if (bare) return;'].map((s) => trial.indexOf(s)) as [number, number, number];
     expect(far).toBeGreaterThan(0);
     expect(measured).toBeGreaterThan(far);
     expect(bare).toBeGreaterThan(measured);
@@ -77,5 +77,7 @@ describe('its light through the gaps of the crowns', () => {
     expect(shafts).toContain('if (!this.checked) while (gl.getError() !== gl.NO_ERROR);');
     expect(shafts.match(/gl\.getError\(\)/g)).toHaveLength(2);
     expect(shafts).toContain('this.samples ??= gl.getParameter(gl.SAMPLES)');
+    // (The format tried first by the canvas's own settings: no error logged where the canvas has no alpha, as in Chrome and Edge.)
+    expect(shafts).toContain('this.rgb ??= gl.getContextAttributes()?.alpha === false;');
   });
 });

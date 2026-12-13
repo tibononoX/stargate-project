@@ -73,8 +73,8 @@ export class SunShafts {
   private full: Target | null = null;
   private half: Target | null = null;
   private quarter: Target | null = null;
-  /** Whether the canvas's samples resolve into RGB8 alone (no alpha). */
-  private rgb = false;
+  /** Whether the canvas's samples resolve into RGB8 (a canvas without alpha: Chrome's and Edge's), not RGBA8; tried first by the canvas's own settings. */
+  private rgb: boolean | null = null;
   private checked = false;
   private samples: number | null = null;
   constructor(gl: WebGL2RenderingContext, program: (vs: string, fs: string) => Made) {
@@ -97,17 +97,18 @@ export class SunShafts {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     this.samples ??= gl.getParameter(gl.SAMPLES) as number;
     if (this.samples > 0) {
-      // (Its samples resolved into a picture of the same format alone: RGBA8, or RGB8 where the canvas has no alpha and the card says so.)
+      // (Its samples resolved into a picture of the same format alone: RGB8 where the canvas has no alpha, RGBA8 where it has; the other if the card refuses.)
+      this.rgb ??= gl.getContextAttributes()?.alpha === false;
       const full = (this.full = this.fit(this.full, w, h, this.rgb ? gl.RGB8 : gl.RGBA8));
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, full.fbo);
-      // (Whether the card takes RGBA8 asked once: asking it each frame would wait for it.)
+      // (Whether the card takes it asked once: asking it each frame would wait for it.)
       if (!this.checked) while (gl.getError() !== gl.NO_ERROR);
       gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       const refused = !this.checked && gl.getError() !== gl.NO_ERROR;
       this.checked = true;
-      if (refused && !this.rgb) {
-        this.rgb = true;
-        this.full = this.fit(this.full, w, h, gl.RGB8);
+      if (refused) {
+        this.rgb = !this.rgb;
+        this.full = this.fit(this.full, w, h, this.rgb ? gl.RGB8 : gl.RGBA8);
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.full.fbo);
         gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       }
