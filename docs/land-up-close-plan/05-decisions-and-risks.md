@@ -34,8 +34,8 @@ cost cut to be seen side by side with what it saves before it is chosen, the aim
 - New tunables (`ANGLE`, `TONES`, the cover's widths) get "Save as new defaults" in the `camera` editor (web/src/defaults/camera.ts).
 - Play in 3D's "?" texts read again by hand (tips.test does not reach them): its Graphics and World sections, the flying tip, the pieces' size
   (from the code, not typed); the 3D planet viewer's texts about the land (made.ts `how`).
-- New tools (the contact sheet, the bench's page) in the hub (web/src/hub/tools.ts); new files in docs/layout/05-web-scene-gate-tools.md, cut
-  into two parts when it passes 200 lines (183 today).
+- New tools (the contact sheet, the bench's page) in the hub (web/src/hub/tools.ts); new files in
+  docs/layout/06-web-play-in-3d-and-viewers.md.
 - The terrain rules' section 14 kept true as rules are carried out (and D12's and D14's departures written there); their order of work's step 11
   points here.
 - "Never on one another", and feet never flat on the ground, for every new thing that stands (tree islands, boulders on cones, rocks by cliffs).

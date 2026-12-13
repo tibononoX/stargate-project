@@ -35,7 +35,7 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | [STORY_STUDY](STORY_STUDY.md): **how such a story is written**: its engine, shape, openings, clues, wrong explanations, blame | [story-study/01](story-study/01-the-engine-clues-and-blame.md) |
 | The team, clocks, endings, what fails; **fifteen rules and a blank for our missions** | [story-study/02](story-study/02-the-team-endings-and-the-game.md) |
 | The 68 standalone episodes, a note on each | [story-study/03](story-study/03-the-68-one-by-one.md) |
-| **How its things look**: the gate's proportions and details; the DHD and the SGC's keyboard; the puddle jumper | [GATE_PLAN](GATE_PLAN.md), [DHD_PLAN](DHD_PLAN.md), [JUMPER_PLAN](JUMPER_PLAN.md) |
+| **How its things look**: the gate's proportions and details; the DHD and the SGC's keyboard; the puddle jumper, its ramp, its inside | [GATE_PLAN](GATE_PLAN.md), [DHD_PLAN](DHD_PLAN.md), [JUMPER_PLAN](JUMPER_PLAN.md) |
 | The open event horizon, the kawoosh, the closing, the gate's light, as in the clips | [LOOK_RULES](LOOK_RULES.md) (what holds now), [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) (how it was made) |
 
 ## The science
@@ -131,14 +131,13 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | the land from orbit · frame rate (F) | [planet-terrain-plan/04](planet-terrain-plan/04-phases-5-to-8.md) · [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md) |
 | the gate · the DHD · the character ("What was chosen") | [GATE_PLAN](GATE_PLAN.md) · [DHD_PLAN](DHD_PLAN.md) · [character-plan/01](character-plan/01-what-was-chosen.md) |
 
-**Written, but on branches not merged yet** (read with `git show <branch>:<file>`; once merged, its row goes in the tables above and its line here goes):
-- `claude/forest-trees`: the newer `docs/JUMPER_PLAN.md`, cut into parts: the puddle jumper's ramp that opens, its belly, its cockpit.
+**Written, but on branches not merged yet**: nothing now (2026-12-13). A line a branch here (read with `git show <branch>:<file>`); once merged, its row goes in the tables above and its line here goes.
 
 ## Code, measures, history
 
 | What | Where |
 |---|---|
-| **Where a file is and what it does** | [LAYOUT](LAYOUT.md): [root and shared](layout/01-root-and-shared.md), [server, mobile, desktop, CI](layout/02-server-mobile-ci.md), [web core and sound](layout/03-web-core-and-sound.md), [maps, land, sky, graphics](layout/04-web-maps-land-sky-gl.md), [scene, gate, tools](layout/05-web-scene-gate-tools.md) |
+| **Where a file is and what it does** | [LAYOUT](LAYOUT.md): [root and shared](layout/01-root-and-shared.md), [server, mobile, desktop, CI](layout/02-server-mobile-ci.md), [web core and sound](layout/03-web-core-and-sound.md), [maps, land, sky, graphics](layout/04-web-maps-land-sky-gl.md), [scene, gate, character, DHD](layout/05-web-scene-gate-tools.md), [Play in 3D, the viewers](layout/06-web-play-in-3d-and-viewers.md) |
 | Running the project, its API and realtime | [README](../README.md) |
 | **Where a frame's time goes** in Play in 3D, and how to measure it | [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md); from high up, [land 07](land-up-close-plan/07-the-cost-from-high-up.md) and [09](land-up-close-plan/09-each-pixel-once-built.md) |
 | What slowed the 2D game, browser by browser | [rebuild-plan/05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) ("What the first logs found"), [GL_PLAN](GL_PLAN.md) |
