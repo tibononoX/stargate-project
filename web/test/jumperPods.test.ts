@@ -1,0 +1,317 @@
+// The puddle jumper's drive pods (src/tuner/ships/pods.ts, engine.ts): shut, each a panel of its side, its plates those of the show's film, the bay and what
+// is in it hidden; out, where that film has its panel and its engine; on their way gentle, held by their bars and their piston all along, running through nothing,
+// whole from wherever they are seen.
+import { describe, expect, it } from 'vitest';
+import { inOne, makeJumper, podAt } from '../src/tuner/ships/jumper.ts';
+import { COLOURS, MAT, STRIDE } from '../src/tuner/ships/mesh.ts';
+import { STAGES, plateOf } from '../src/tuner/ships/engine.ts';
+import { BAY, FOOT, HINGE, PODS, POD_PARTS, ROOT, SIDE_DEEP, SLIDE, facing, openAt, podPlaces, podsOn, put, type PodPart } from '../src/tuner/ships/pods.ts';
+import type { RampWay } from '../src/tuner/ships/ramp.ts';
+import { JUMPER, SHAPE, ends, section } from '../src/tuner/ships/shape.ts';
+import { flankOf, sideSurface } from '../src/tuner/ships/side.ts';
+import { corners, dot, holesIn, meet, mul, skin, sub, type Faces, type V3 } from './shipRays.ts';
+
+const jumper = makeJumper();
+const flank = flankOf(SHAPE, section(SHAPE, 0.02));
+const e = ends();
+/** (Without the dark lines along its plates' steps either: paint, a hair off what it is on.) */
+const bare = (data: Float32Array): Faces => skin(data).filter((f) => f.mat !== MAT.gap);
+const SHUT = bare(inOne(jumper));
+const OUT = bare(inOne(jumper, 0, 1));
+const places = (c: Float32Array): V3 => [c[0]!, c[1]!, c[2]!];
+/** A part of one of its pods, shut; its faces so much of the way out. */
+const partOf = (part: PodPart, side: 1 | -1 = 1) => jumper.pods.find((p) => p.part === part && p.side === side)!;
+function facesAt(part: PodPart, out: number): Faces {
+  const pod = partOf(part);
+  const place = podAt(pod, podPlaces(out));
+  return skin(pod.data).map((f) => {
+    const [p, a, b] = [f.p, [0, 1, 2].map((i) => f.p[i]! + f.e1[i]!) as V3, [0, 1, 2].map((i) => f.p[i]! + f.e2[i]!) as V3].map((q) => put(place, q)) as [V3, V3, V3];
+    const [e1, e2] = [sub(a, p), sub(b, p)];
+    return { ...f, p, e1, e2, n: [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]] };
+  });
+}
+/** Only those that reach into a box. */
+const near = (faces: Faces, lo: V3, hi: V3) =>
+  faces.filter((f) => [0, 1, 2].every((i) => Math.max(f.p[i]!, f.p[i]! + f.e1[i]!, f.p[i]! + f.e2[i]!) >= lo[i]! && Math.min(f.p[i]!, f.p[i]! + f.e1[i]!, f.p[i]! + f.e2[i]!) <= hi[i]!));
+/** How far under the hull's surface what is met is, coming straight at a place on its side (along from the roof's rear end, round from the floor's middle). */
+const deep = (side: 1 | -1, u: number, r: number, faces = SHUT) => {
+  const surf = sideSurface(SHAPE, flank, side);
+  const { far, back, mat } = meet(surf.at(u, r, 1), mul(surf.out(u, r), -1), faces);
+  expect(back, `${u}, ${r}`).toBe(false);
+  return { deep: far - 1, mat };
+};
+
+describe('the puddle jumper’s pods', () => {
+  it('are, shut, panels of its sides: plates that stand out along stepped lines, a wedge and a long recess cut in, its slot deepest, on both sides alike', () => {
+    for (const side of [1, -1] as const) {
+      const on = (u: number, r: number) => deep(side, u, r).deep;
+      // (Just under each stretch of the upper one's line, and just over it; at its foot, where it has run down flush.)
+      for (const [u, r, high] of [[3.95, 2.59, 0.024], [3.25, 2.78, 0.044], [2.6, 2.64, 0.029], [1.8, 2.64, 0.029], [3.6, 1.785, 0.033], [4.1, 1.745, 0.026], [4.6, 1.68, 0.015], [3.1, 1.645, 0.009]] as const)
+        expect(Math.abs(on(u, r) + high), `under the line at ${u}, ${r} (${side})`).toBeLessThan(0.005);
+      for (const [u, r] of [[3.95, 2.64], [3.25, 2.83], [2.6, 2.69], [1.8, 2.69], [2.24, 2.6], [3.6, 1.83], [4.6, 1.73]] as const) expect(Math.abs(on(u, r)), `over the line at ${u}, ${r} (${side})`).toBeLessThan(0.004);
+      for (const [u, r] of [[4, 2.42], [2.5, 2.42], [1.6, 2.42], [3.6, 1.62]] as const) expect(Math.abs(on(u, r) + 0.006), `its foot at ${u}, ${r} (${side})`).toBeLessThan(0.005);
+      expect(on(3.09, 2.5), `the wedge (${side})`).toBeGreaterThan(0.02);
+      expect(on(2.5, 2.22), `the recess (${side})`).toBeGreaterThan(0.028);
+      expect(on(3.4, 2.1), `the recess, by its slot (${side})`).toBeGreaterThan(0.035);
+      expect(on(4.6, 2), `its slot (${side})`).toBeGreaterThan(0.08);
+      expect(on(3.3, 2)).toBeLessThan(on(4.6, 2) - 0.02);
+    }
+  });
+
+  it('hide, shut, their bay, their engine and their piston, channels round them but at the hull’s foot, which runs on under them', () => {
+    const inside = new Set<number>([MAT.belly, MAT.engine]);
+    let seed = 3;
+    const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const side of [1, -1] as const) {
+      // (Straight at them, and from all over that side.)
+      const beside = near(SHUT, side > 0 ? [0.9, -0.5, -4.6] : [-2.2, -0.5, -4.6], side > 0 ? [2.2, 2, 1] : [-0.9, 2, 1]);
+      for (let u = 1.2; u < 5.1; u += 0.13) for (let r = 1.48; r < 3.1; r += 0.07) expect(inside.has(deep(side, u, r, beside).mat), `${u}, ${r} (${side})`).toBe(false);
+      for (let k = 0; k < 160; k++) {
+        const to: V3 = [side * 1.6, 0.1 + next() * 1.3, e.rear + 1.2 + next() * 3.9];
+        const [turn, lift] = [(next() - 0.5) * 2.8, (next() - 0.4) * 1.8];
+        const way: V3 = [-side * Math.cos(turn) * Math.cos(lift), -Math.sin(lift), Math.sin(turn) * Math.cos(lift)];
+        const { back, mat } = meet(sub(to, mul(way, 8)), way, SHUT);
+        expect(back || inside.has(mat), `to ${to.map((v) => v.toFixed(2)).join(' ')} (${side})`).toBe(false);
+      }
+      expect(deep(side, 3.5, 3.08).deep).toBeCloseTo(SIDE_DEEP, 2);
+      expect(Math.abs(deep(side, 3.5, FOOT - 0.06).deep)).toBeLessThan(0.004);
+      expect(Math.abs(deep(side, 5.12, FOOT - 0.06).deep)).toBeLessThan(0.004);
+      expect(deep(side, 5.14, 2).deep).toBeCloseTo(SIDE_DEEP, 2);
+      // (Their panels run on past the rear, in line with it at their top.)
+      const last = (y: number) => corners(partOf('panel', side).data).reduce((m, c) => (Math.abs(c[1]! - y) < 0.04 ? Math.min(m, c[2]!) : m), Infinity);
+      expect(last(0.7)).toBeLessThan(e.rearAt(0.7) - 0.25);
+      expect(last(1.36)).toBeGreaterThan(e.rearAt(1.36) - 0.15);
+    }
+  });
+
+  it('fold in beside the cabin’s walls, what is behind their panels within the bay’s own edges', () => {
+    for (const part of POD_PARTS)
+      for (const c of corners(partOf(part).data)) {
+        const [x, y, z] = places(c);
+        const at = `${part} at ${x.toFixed(3)} ${y.toFixed(3)} ${z.toFixed(3)}`;
+        expect(x, at).toBeGreaterThan(BAY.back + 0.008);
+        // (Within the hull's surface, but for what stands out of its panel.)
+        const off = Math.min(...flank.map((q) => Math.hypot(q.p[0] - x, q.p[1] - y)));
+        const outside = flank.reduce((m, q) => (Math.hypot(q.p[0] - x, q.p[1] - y) < Math.hypot(m.p[0] - x, m.p[1] - y) ? q : m));
+        if ((x - outside.p[0]) * outside.n[0] + (y - outside.p[1]) * outside.n[1] > 0.004) expect(off, at).toBeLessThan(0.051);
+        // (Deeper than the base: straight out of it, the bay is open there, a centimetre round it.)
+        if (off < SIDE_DEEP + 0.005) continue;
+        for (const [dy, dz] of [[0.01, 0], [-0.01, 0], [0, 0.01], [0, -0.01]] as const) {
+          const k = flank.findIndex((q, i) => i > 0 && q.p[1] - q.n[1] * SIDE_DEEP > y + dy);
+          const [a, b] = [flank[k - 1]!, flank[k]!];
+          const open = openAt(a.s, b.s);
+          expect(open, at).not.toBeNull();
+          expect(z + dz - e.rear, at).toBeGreaterThan(Math.min(...open!.aft) - 0.025);
+          expect(z + dz - e.rear, at).toBeLessThan(Math.max(...open!.fore) + 0.025);
+        }
+      }
+  });
+
+  it('are, out, where the show’s film has them: the panel out and down, its top leaning out, the engine upright over its edge, its nozzle to its rear end', () => {
+    const now = podPlaces(1);
+    const on = (u: number, r: number) => put(now.panel, sideSurface(SHAPE, flank).at(u, r, 0));
+    const [top, foot] = [on(3, 3), on(3.5, FOOT)];
+    // (The panel's corners, followed through the film's frames: its top edge, its foot; how far round it has turned.)
+    for (const [p, [x, y]] of [[top, [3.69, 0.65]], [foot, [3.0, -0.56]]] as const) expect(Math.hypot(p[0] - x, p[1] - y), `${p}`).toBeLessThan(0.05);
+    expect((Math.asin(-now.panel.x[1]) * 180) / Math.PI).toBeCloseTo(21.5, 1);
+    // (Its engine's outer corners, high and low, on the film's lines of sight and the card's view from behind; upright, its top leaning in.)
+    const box = (part: PodPart) => corners(partOf(part).data).filter((c) => c[2]! > -1.6 && c[2]! < -0.82 && c[0]! < 1.53).map((c) => put(now[part], places(c)));
+    const outer = box('engine');
+    const [high, low] = [1, -1].map((way) => outer.reduce((m, p) => (way * p[1] + 0.3 * p[0] > way * m[1] + 0.3 * m[0] ? p : m)));
+    expect(Math.hypot(high![0] - 3.1, high![1] - 1.52), `${high}`).toBeLessThan(0.13);
+    expect(Math.hypot(low![0] - 3.35, low![1] - 0.64), `${low}`).toBeLessThan(0.13);
+    expect((Math.asin(-now.engine.y[0]) * 180) / Math.PI).toBeCloseTo(16, 5);
+    // (As wide as the film's once its two halves are apart, some 60 cm.)
+    const across = [...outer, ...box('half')].map((p) => dot(p, now.engine.x));
+    expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(0.56);
+    expect(Math.max(...across) - Math.min(...across)).toBeLessThan(0.64);
+    const end = (part: PodPart) => Math.min(...corners(partOf(part).data).map((c) => put(now[part], places(c))[2]));
+    expect(Math.abs(end('engine') - end('panel'))).toBeLessThan(0.15);
+  });
+
+  it('go out as that film shows them come in: the panel first, down as it goes, then the engine, swinging up and back', () => {
+    const at = Array.from({ length: 201 }, (_, k) => ({ out: k / 200, now: podPlaces(k / 200) }));
+    const middle = (k: number) => put(at[k]!.now.panel, [1.75, 1, 0]);
+    // (Out so far, the film's panel is so far down and has turned so many degrees.)
+    for (const [x, y, turned] of [[0.464, -0.28, 7], [0.745, -0.37, 9.3], [1.045, -0.43, 11], [1.33, -0.52, 13.5], [1.58, -0.61, 15], [1.76, -0.72, 16.9]] as const) {
+      const k = at.findIndex((_, i) => middle(i)[0] - 1.75 >= x);
+      expect(Math.abs(middle(k)[1] - 1 - y), `down at ${x} out`).toBeLessThan(0.13);
+      expect(Math.abs((Math.asin(-at[k]!.now.panel.x[1]) * 180) / Math.PI - turned), `turned at ${x} out`).toBeLessThan(3);
+    }
+    // (The engine stays level behind it while either is by the hull; up and back once the panel is most of the way.)
+    for (const { out, now } of at) {
+      const [was, is] = [[1.3, 0.7, -1.2] as V3, put(now.engine, [1.3, 0.7, -1.2])];
+      if (is[0] - was[0] < 0.45) expect(Math.abs(is[1] - was[1]), `${out}`).toBeLessThan(0.02);
+      if (out < 0.44) expect(now.engine.x).toEqual([1, 0, 0].map((v) => expect.closeTo(v, 9)));
+    }
+    expect(put(at[200]!.now.engine, [1.3, 0.7, -1.2])[2]).toBeCloseTo(-2.2, 2);
+    for (let k = 1; k < at.length; k++) expect(middle(k)[0]).toBeGreaterThanOrEqual(middle(k - 1)[0] - 1e-9);
+  });
+
+  it('take their time, gently, and come back when called half way', () => {
+    const run = (from: RampWay, to: number, s: number) => {
+      const ways = [from];
+      for (let k = 0; k < s * 60; k++) ways.push(podsOn(ways.at(-1)!, to, 1 / 60));
+      return ways;
+    };
+    for (const [from, to] of [[0, 1], [1, 0]] as const) {
+      const ways = run({ at: from, speed: 0 }, to, PODS.seconds + 0.5);
+      expect(Math.abs(ways.findIndex((w) => w.at === to) / 60 - PODS.seconds)).toBeLessThan(0.1);
+      // (No part of it ever jumps: nowhere faster than six metres a second, and no sudden start.)
+      const spots = POD_PARTS.map((part) => ({ part, p: places(corners(partOf(part).data)[0]!) }));
+      for (const { part, p } of spots) {
+        const way = ways.map((w) => put(podPlaces(w.at)[part], p));
+        const steps = way.slice(1).map((q, k) => Math.hypot(...sub(q, way[k]!)) * 60);
+        expect(Math.max(...steps), part).toBeLessThan(6);
+        for (let k = 1; k < steps.length; k++) expect(Math.abs(steps[k]! - steps[k - 1]!), `${part}, step ${k}`).toBeLessThan(0.7);
+      }
+    }
+    const there = run({ at: 0, speed: 0 }, 1, PODS.seconds / 2);
+    const back = run(there.at(-1)!, 0, PODS.seconds);
+    expect(Math.max(...back.map((w) => w.at))).toBeLessThan(0.75);
+    expect(back.at(-1)).toEqual({ at: 0, speed: 0 });
+  });
+
+  it('are held all along: both bars pinned to the panel and to the engine; the piston turning on the hull’s pin, its last length on the panel’s, in one line, each length a hand’s breadth in the one before', () => {
+    const joint = (a: PodPart, b: PodPart, p: V3, out: number) => {
+      const now = podPlaces(out);
+      expect(Math.hypot(...sub(put(now[a], p), put(now[b], p))), `${a} and ${b}, ${out} out`).toBeLessThan(1e-9);
+    };
+    const root: V3 = [ROOT[0], ROOT[1], SLIDE.z];
+    const pin: V3 = [HINGE[0], HINGE[1], SLIDE.z];
+    const shutWay = mul(sub(pin, root), 1 / Math.hypot(...sub(pin, root)));
+    const lengths = ['rails', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7'] as const;
+    expect(lengths.length).toBe(STAGES + 1);
+    expect(POD_PARTS.filter((p) => p === 'rails' || p.startsWith('stage'))).toEqual([...lengths]);
+    for (let out = 0; out <= 1; out += 0.05) {
+      const now = podPlaces(out);
+      for (const [bar, z] of [['aftBar', -1.91], ['foreBar', -1.51]] as const) {
+        joint(bar, 'panel', [1.56, 0.335, z], out);
+        joint(bar, 'engine', [1.56, 0.335, z + 1], out);
+      }
+      expect(Math.hypot(...sub(put(now.rails, root), root)), `the rails on the hull’s pin, ${out} out`).toBeLessThan(1e-9);
+      joint('stage7', 'panel', pin, out);
+      // (Each length so far out of the one before: never back past where it was shut, always 6 cm of it still in that one; the rails as long as the first.)
+      const way = facing(now.rails, shutWay);
+      for (const [k, part] of lengths.entries()) {
+        if (!k) continue;
+        const at = `${part}, ${out.toFixed(2)} out`;
+        expect(Math.hypot(...sub(facing(now[part], shutWay), way)), at).toBeLessThan(1e-9);
+        const ahead = sub(put(now[part], root), put(now[lengths[k - 1]!], root));
+        const along = dot(ahead, way);
+        expect(Math.hypot(...sub(ahead, mul(way, along))), at).toBeLessThan(1e-9);
+        expect(along, at).toBeGreaterThan(-1e-9);
+        expect(plateOf(Math.max(1, k - 1), SLIDE.long).to - plateOf(k, SLIDE.long).from - along, at).toBeGreaterThan(0.06);
+      }
+    }
+  });
+
+  it('run through nothing on their way: not the hull, nor each other, but for the piston’s lengths one in another', () => {
+    // (Any way from a place inside something, the first face met is seen from behind.)
+    const WAYS = [[0.83, 0.39, 0.31], [-0.81, 0.41, -0.33]].map((d) => mul(d as V3, 1 / Math.hypot(...d)));
+    const within = (p: V3, faces: Faces) => WAYS.every((way) => {
+      const { far, back } = meet(p, way, faces);
+      return back && far > 0.004;
+    });
+    const hull = near(skin(jumper.solid), [1.09, -0.5, -4.6], [2.2, 2, 1.2]);
+    const spots = new Map(POD_PARTS.map((part) => [part, [...new Map(skin(partOf(part).data).filter((f) => f.mat !== MAT.gap).map((f) => [f.p.map((v) => v.toFixed(2)).join(), f.p])).values()]]));
+    const piston = POD_PARTS.filter((p) => p === 'rails' || p.startsWith('stage'));
+    for (const out of [0, 0.08, 0.16, 0.24, 0.32, 0.45, 0.55, 0.65, 0.8, 1]) {
+      const now = podPlaces(out);
+      const faces = new Map(POD_PARTS.map((part) => [part, facesAt(part, out)]));
+      const clear = (part: PodPart, others: readonly PodPart[], every: number) => {
+        for (const [k, spot] of spots.get(part)!.entries()) {
+          if (k % every) continue;
+          const p = put(now[part], spot);
+          const at = `${part} at ${p.map((v) => v.toFixed(2)).join(' ')}, ${out} out`;
+          if (p[0] < 2.2) expect(within(p, hull), `${at}, in the hull`).toBe(false);
+          for (const other of others) expect(within(p, near(faces.get(other)!, sub(p, [0.6, 0.6, 0.6]), [p[0] + 0.6, p[1] + 0.6, p[2] + 0.6])), `${at}, in its ${other}`).toBe(false);
+        }
+      };
+      clear('engine', ['panel', ...piston], 4);
+      clear('half', ['panel', ...piston], 4);
+      clear('panel', ['engine', 'half'], 12);
+      for (const bar of ['aftBar', 'foreBar'] as const) clear(bar, ['engine', 'half', ...piston], 1);
+      for (const part of piston) clear(part, ['engine', 'half', 'aftBar', 'foreBar', 'panel'], 1);
+    }
+  });
+
+  it('are whole, in, half way and out: from wherever they are seen, the first face met is seen from its front', () => {
+    let seed = 21;
+    const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const out of [0.2, 0.5, 1]) {
+      const faces = out === 1 ? OUT : bare(inOne(jumper, 0, out));
+      const through: string[] = [];
+      let met = 0;
+      for (let k = 0; k < 500; k++) {
+        const side = k % 2 ? 1 : -1;
+        const at: V3 = [side * (1.1 + next() * 2.4 * Math.min(1, out + 0.2)), -0.5 + next() * 2, e.rear + 0.9 + next() * 4.3];
+        const [yaw, lift] = [next() * 2 * Math.PI, (next() * 2.4 - 1.2)];
+        const way: V3 = [-Math.sin(yaw) * Math.cos(lift), -Math.sin(lift), -Math.cos(yaw) * Math.cos(lift)];
+        const { far, back } = meet(sub(at, mul(way, 12)), way, faces);
+        if (far === Infinity) continue;
+        met++;
+        if (back) through.push(`${at.map((v, a) => (v + (far - 12) * way[a]!).toFixed(2)).join(' ')} at ${out}`);
+      }
+      expect(met).toBeGreaterThan(250);
+      expect(through).toEqual([]);
+    }
+  });
+
+  // (Close up on the port side: the starboard one is the same, below.)
+  const wholeIn = (faces: Faces, spots: readonly (readonly [string, number, number, number, number, number, number])[]) => {
+    const found = holesIn(spots.map(([, ...box]) => box), faces);
+    for (const [k, [name]] of spots.entries()) expect(found[k]!.length, `${name}: ${found[k]![0]}`).toBe(0);
+  };
+
+  it('leave their bay whole once they are out, close up too', () => {
+    wholeIn(OUT, [
+      ['its foot and its aft edge', 1.1, 1.75, -0.05, 0.75, -2.7, -1.9], ['its head, aft', 1.1, 1.75, 0.9, 1.5, -3.3, -2.5], ['its fore end', 1.1, 1.75, 0, 1.1, -0.2, 0.6],
+      ['the corner that stays', 1.4, 1.8, -0.15, 0.65, -3.2, -2.3], ['the fork by the hull', 1.1, 1.9, 0, 0.45, -1.5, -0.8],
+    ]);
+  }, 20_000);
+
+  it('are each a closed body, close up too: nothing of what is behind them hides a hole', () => {
+    const now = podPlaces(1);
+    const pod = POD_PARTS.flatMap((part) => facesAt(part, 1)).filter((f) => f.mat !== MAT.gap);
+    expect(now.panel.x[1]).toBeLessThan(0);
+    wholeIn(pod, [
+      ['the nozzle', 2.3, 3.5, 0.6, 1.6, -3.6, -3], ['the intakes', 2.3, 3.5, 0.6, 1.6, -1.6, -0.8], ['the engine’s body', 2.3, 3.5, 0.6, 1.6, -3, -2.2], ['the panel’s rear corner', 2.6, 3.8, -0.6, 0.8, -3.6, -2.4],
+      ['the panel’s fore end', 2.5, 3.8, -0.7, 0.6, -0.5, 0.6], ['the bars and the arms', 1.2, 3.4, -0.6, 0.6, -1.6, -0.8],
+    ]);
+  });
+
+  it('are the same on both sides, hold in the ship’s sphere all the way, and are lit where their engines are', () => {
+    for (const part of POD_PARTS) {
+      const [port, starboard] = [corners(partOf(part).data), corners(partOf(part, -1).data)];
+      expect(starboard.length).toBe(port.length);
+      const key = ([x, y, z]: V3, side: 1 | -1) => [x * side, y, z].map((v) => Math.round(v * 2000)).join(' ');
+      const there = new Set(starboard.map((c) => key(places(c), -1)));
+      expect(port.filter((c) => !there.has(key(places(c), 1))).length, part).toBeLessThan(port.length / 200);
+      for (const out of [0, 0.4, 1]) {
+        const now = podPlaces(out);
+        for (const c of port.slice(0, 30)) {
+          const [x, y, z] = places(c);
+          const [here, other] = [put(podAt(partOf(part), now), [x, y, z]), put(podAt(partOf(part, -1), now), [-x, y, z])];
+          expect(Math.hypot(here[0] + other[0], here[1] - other[1], here[2] - other[2]), `${part}, ${out} out`).toBeLessThan(1e-9);
+        }
+      }
+    }
+    for (const out of [0, 0.3, 0.5, 0.7, 1]) {
+      const now = podPlaces(out);
+      const far = jumper.pods.map((pod) => corners(pod.data).reduce((m, c, k) => (k % 5 ? m : Math.max(m, Math.hypot(...sub(put(podAt(pod, now), places(c)), jumper.centre)))), 0));
+      expect(Math.max(...far)).toBeLessThanOrEqual(jumper.radius + 0.02);
+    }
+    // (Two lights a pod, facing aft, as far as the nozzle's end.)
+    const lights = OUT.filter((f) => f.mat === MAT.engine);
+    for (const side of [1, -1]) {
+      const mine = lights.filter((f) => Math.sign(f.p[0]) === side);
+      expect(mine.reduce((m, f) => m + Math.hypot(...f.n) / 2, 0)).toBeGreaterThan(0.14);
+      for (const f of mine) expect(f.n[2] / Math.hypot(...f.n)).toBeLessThan(-0.99);
+    }
+    expect(COLOURS[MAT.engine]).toBeDefined();
+    expect(jumper.pods.reduce((m, p) => m + p.data.length, 0) / STRIDE / 3).toBeLessThan(20_000);
+    // (Out they reach lower than the ship stands on the grass: only flying.)
+    expect(OUT.reduce((m, f) => Math.min(m, f.p[1]), 0)).toBeLessThan(-JUMPER.hang - 0.1);
+  });
+});

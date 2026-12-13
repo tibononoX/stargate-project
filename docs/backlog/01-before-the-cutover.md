@@ -91,9 +91,9 @@ planet editor. Waits on: the parity shipping, and what the owner wants in it.
 The old gate ships as JSX (470 kB of JavaScript, 38 kB gzipped), only to players whose graphics card doesn't draw the scene since
 2026-12-08 (docs/GATE_PLAN.md); SVGO would shrink it. A new dependency: needs the owner's OK. Pointless once the SVG goes (GL_PLAN phase 4).
 
-### The puddle jumper's pods out, and a place in the game (docs/JUMPER_PLAN.md; the owner, 2026-12-10: "pods closed for now")
-The jumper is a model in the 3D viewer, its drive pods in, its ramp opening since 2026-12-12. Not made: the pods swung out on their struts
-(their covers, the engines), levels of detail; nor any use of it (flying it in Play in 3D, through a gate). Waits on: the owner's word on
+### The puddle jumper in the game (docs/JUMPER_PLAN.md)
+The jumper is a model in the 3D viewer, its ramp opening since 2026-12-12, its drive pods since 2026-12-13 (their work started at the owner's
+request: 06-pods.md). Not made: levels of detail; nor any use of it (flying it in Play in 3D, through a gate). Waits on: the owner's word on
 its shape, then on each.
 
 ### The character's hand on the DHD's keys (docs/DHD_PLAN.md, "Later")

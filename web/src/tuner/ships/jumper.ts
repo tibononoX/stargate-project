@@ -1,15 +1,18 @@
-// The puddle jumper (the owner's request, 2026-12-10), its drive pods in: Atlantis's little ship, made to go through a gate. Redone from
-// scratch on 2026-12-11 on the show's own pictures of the full-size set piece (docs/JUMPER_PLAN.md), then measured on a print model the
-// owner gave as accurate (outside the repo), nothing of anyone's model copied. Here its hull and the whole put together: one tube, flat under;
-// its nose cut aslant, a brow over its face, a cheek standing forward of it either side; its rear leaning the other way, its roof and the
-// plates beside it running on past that as a hood, its pods' housings lower down; its belly a tray hanging under it. Its measures are in
-// shape.ts, its ramp in ramp.ts, its cabin in cabin.ts, what a corner of the mesh holds in mesh.ts. Pure.
+// The puddle jumper (the owner's request, 2026-12-10): Atlantis's little ship, made to go through a gate. Redone from scratch on
+// 2026-12-11 on the show's own pictures of the full-size set piece (docs/JUMPER_PLAN.md), then measured on a print model the owner gave
+// as accurate (outside the repo), nothing of anyone's model copied. Here its hull and the whole put together: one tube, flat under; its
+// nose cut aslant, a brow over its face, a cheek standing forward of it either side; its rear leaning the other way, its roof and the
+// plates beside it running on past that as a hood, its pods lower down; its belly a tray hanging under it. Its measures are in shape.ts,
+// its ramp in ramp.ts, its drive pods in pods.ts (and engine.ts), its cabin in cabin.ts, its side as a surface in side.ts, what a corner
+// of the mesh holds in mesh.ts. Pure.
 
 import { cabin } from './cabin.ts';
 import { COLOURS, MAT, Mesh, STRIDE, WALL, add, cross, dot, mul, sub, unit, withHole, withHoles, type Corner, type Light } from './mesh.ts';
+import { BAY, CORNER, FOOT, SIDE_DEEP, across, bay, facing, mirrored, openAt, podPlaces, pods, put, type Place, type Pod } from './pods.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, ramp, rampAt, rampDown, rearSurface } from './ramp.ts';
 import { along, area2, inset, keepSide, pieces, plain, triangles, type P2, type Surface, type V3 } from './relief.ts';
-import { CHIN, JUMPER, MEET, SHAPE, SKIRT, TRAY, ends, heightAt, halfAt, section, type Shape } from './shape.ts';
+import { CHIN, JUMPER, MEET, SHAPE, SKIRT, TRAY, ends, heightAt, section, type Shape } from './shape.ts';
+import { cutIn, flankOf, sideSurface, slant, standing, tilted, type Flank } from './side.ts';
 import { FRAME, GLASS, smooth, windshield } from './windshield.ts';
 
 /**
@@ -47,19 +50,20 @@ function shellDeep(r: number): number {
  */
 const CHEEK_TO = heightAt(SHAPE, 3.12);
 const TIP = 0.18;
-/** How far from the middle the cheeks' inner edge is at their tip and under it: there the face ends, as high up, over a chin set back under it. */
-const CHEEK_TIP = 0.95;
 /**
- * The port cheek's inner edge on the face (the starboard one the same), from its tip up: its body, round as the hull is; a ledge; its lower panel; a
- * ledge; a notch cut further out; its upper panel, up to its top. Its two panels are green (a patina).
+ * How far from the middle the cheeks' inner edge is at their tip and under it: there the face ends, as high up, over a chin set back under it. (Their tips
+ * some 34 cm wide, as on the show's film of the ship folding its pods, its nose solved over six seconds of it; the owner found them far too wide before.)
  */
-const CHEEK_EDGE: readonly P2[] = [
-  [1.02, 0.56], [1.095, 0.69], [1.163, 0.825], [1.227, 0.97], [1.283, 1.12], [1.337, 1.29], [1.39, 1.475], [1.53, 1.5], [1.57, 1.96], [1.75, 1.98], [1.74, 2.13], [1.695, 2.13],
-];
+const CHEEK_TIP = 1.33;
+/**
+ * The port cheek's inner edge on the face (the starboard one the same), from its tip up, as wide all the way as on that film: its body, round as the
+ * hull is; a ledge; its lower panel; a ledge; a notch cut further out; its upper panel, up to its top. Its two panels are green (a patina).
+ */
+const CHEEK_EDGE: readonly P2[] = [[1.351, 0.56], [1.377, 0.69], [1.405, 0.825], [1.431, 0.97], [1.455, 1.105], [1.545, 1.16], [1.555, 1.5], [1.58, 1.96], [1.75, 1.98], [1.74, 2.13], [1.695, 2.13]];
 /** How thick the cheeks are at their top, from the hull's surface in. */
 const CHEEK_RIM = 0.115;
 /** Which of its edges (each by its first corner, its tip's the first) are its lower panel, its notch and its upper panel. */
-const PANELS: Readonly<Record<number, V3>> = { 8: [0.25, 0.28, 0.23], 10: [0.2, 0.25, 0.21], 12: [0.22, 0.29, 0.25] };
+const PANELS: Readonly<Record<number, V3>> = { 6: [0.25, 0.28, 0.23], 7: [0.25, 0.28, 0.23], 9: [0.2, 0.25, 0.21], 11: [0.22, 0.29, 0.25] };
 /** Under the windshield one pocket sunk so deep in the face, in steps, a tongue of the face jutting into it from each side. */
 const POCKET: readonly P2[] = [
   [-1.165, 1.68], [-0.28, 1.68], [-0.147, 1.552], [0.26, 1.552], [0.362, 1.428], [0.585, 1.428], [0.693, 1.562], [1.105, 1.562], [1.207, 1.435],
@@ -79,7 +83,7 @@ const OVER: readonly P2[] = [
 const OVER_DEEP = 0.05;
 /** The line round the face, from the port cheek's lower ledge up and over, under the brow, to the middle (the starboard half the same). */
 const EDGE_LINE: readonly P2[] = smooth(
-  [[1.392, 1.49], [1.435, 1.7], [1.465, 1.95], [1.47, 2.2], [1.45, 2.5], [1.395, 2.84], [1.285, 3.25], [1.07, 3.665], [0.86, 4.02], [0.6, 4.26], [0.3, 4.42], [0, 4.47], [-0.3, 4.42]],
+  [[1.498, 1.131], [1.48, 1.3], [1.465, 1.5], [1.467, 1.7], [1.472, 1.95], [1.47, 2.2], [1.45, 2.5], [1.395, 2.84], [1.285, 3.25], [1.07, 3.665], [0.86, 4.02], [0.6, 4.26], [0.3, 4.42], [0, 4.47], [-0.3, 4.42]],
   3,
 ).slice(0, -3);
 /** Where a seam crosses the brow's front, a plate's edge running out at it (so far round, m). */
@@ -92,10 +96,22 @@ const BROW_SEAM = 4.405;
  * end at the roof (m) and round them from the floor's middle (m; the floor's edge some 1.58 m round, the roof's middle 5.42), the plates run
  * on past the hull's ends and its foot, to be cut to it.
  */
-const SIDE_DEEP = 0.14;
 /** How deep the plates along the roof's shoulder lie, the deepest of all. */
 const SHOULDER = -0.045;
-type SidePlate = { level: number; poly: readonly P2[]; holes?: readonly (readonly P2[])[] };
+/** (`seam`: its edges come against another's, a dark line between them, its paint not rubbed there.) */
+type SidePlate = { level: number; poly: readonly P2[]; holes?: readonly (readonly P2[])[]; seam?: boolean };
+/**
+ * On the aft plate, over the pod, as the last frames of the show's film of the ship folding its pods have it (laid flat on our hull like the pods' own
+ * panels, outside the repo): along its foot a long recess, narrow at its fore end, so deep; over that a face like a flag, more upright than the hull, so that
+ * it stands out along its foot.
+ */
+const AFT_RECESS: readonly P2[] = [[0.86, 3.47], [1.14, 3.235], [3.34, 3.245], [3.34, 3.36], [2.84, 3.36], [2.67, 3.49]];
+const AFT_RECESS_DEEP = -0.1;
+const AFT_FLAG: readonly P2[] = [[1.25, 4.0], [0.93, 4.0], [0.93, 3.915], [1.1, 3.8], [0.62, 3.76], [0.74, 3.64], [1.77, 3.685]];
+/** On the fore plate beside the pod's panel a face that stands out along a stepped line and runs down flush, as those on the panel do. */
+const FORE_FACE: readonly P2[] = [[5.47, 1.97], [5.51, 2.12], [5.565, 2.24], [6.01, 2.24], [6.04, 2.33], [6.27, 2.33], [6.515, 2.21], [7.405, 2.21], [7.545, 2.1], [7.64, 1.97]];
+const foreFace = slant([5.47, 1.97, 0.004], [7.64, 1.97, 0.004], [6.27, 2.33, 0.044]);
+const flag = slant([1.25, 4.0, SHOULDER + 0.004], [0.93, 4.0, SHOULDER + 0.004], [0.74, 3.64, SHOULDER + 0.07]);
 const SIDE_PLATES: readonly SidePlate[] = [
   // The roof: a tongue from the rear, a long recess along it, and the roof over the nose round its end; the channel between them comes down
   // either side of the tongue and, aft, aslant to the long channel under the roof's shoulder.
@@ -122,19 +138,16 @@ const SIDE_PLATES: readonly SidePlate[] = [
   // Between the two long channels, aft and fore of the slanting one that joins them.
   { level: SHOULDER, poly: [[1.47, 4.36], [4.965, 4.36], [4.79, 4.06], [2.105, 4.06]] },
   { level: SHOULDER, poly: [[5.065, 4.36], [5.64, 4.36], [5.605, 4.405], [9.9, 4.405], [9.9, 4.06], [4.9, 4.06]] },
-  // Under them, aft: down to the channel over the pod's housing; in it a recess along its foot, a smaller one before it.
+  // Under them, aft: down to the channel over the pod.
   {
     level: SHOULDER,
     poly: [[-0.2, 4.36], [1.31, 4.36], [2.075, 3.92], [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.045, 3.575], [3.64, 3.17], [-0.2, 3.17]],
-    holes: [
-      [[1.09, 3.47], [2.67, 3.48], [2.84, 3.33], [1.69, 3.3], [1.69, 3.22], [1.36, 3.22]],
-      [[2.92, 3.345], [3.34, 3.345], [3.33, 3.25], [3.2, 3.25]],
-    ],
+    holes: [AFT_RECESS],
   },
   // The six-sided plate.
   { level: -0.02, poly: [[3.675, 3.12], [4.07, 3.455], [5.1, 3.455], [5.44, 3.12], [5.1, 2.82], [3.955, 2.82]] },
   // Fore, by the nose: the upper one, a recess running into it from the nose, its foot stepping down; the lower one, a recess along its
-  // foot, stepping up at the nose; a raised band on it.
+  // foot, stepping up at the nose.
   {
     level: 0,
     poly: [
@@ -149,47 +162,10 @@ const SIDE_PLATES: readonly SidePlate[] = [
       [9.9, 1.84], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
     ],
   },
-  {
-    level: 0.015,
-    poly: [
-      [5.51, 2.12], [5.565, 2.24], [6.01, 2.24], [6.04, 2.33], [6.27, 2.33], [6.515, 2.21], [7.405, 2.21], [7.545, 2.1], [6.755, 2.1], [6.675, 1.99], [6.435, 1.99],
-      [6.22, 2.12],
-    ],
-  },
-  // The pod's housing, its upper part and its lower, recesses between them; a recess at the lower one's rear edge.
-  {
-    level: 0,
-    poly: [
-      [-0.2, 3.0], [3.6, 3.0], [3.9, 2.73], [4.56, 2.73], [5.06, 2.42], [5.07, 2.045], [4.83, 2.045], [4.83, 2.13], [3.94, 2.13], [3.785, 2.225],
-      [3.155, 2.225], [3.01, 2.35], [2.19, 2.35], [2.02, 2.25], [-0.2, 2.25],
-    ],
-  },
-  {
-    level: -0.02,
-    poly: [[-0.2, 2.25], [2.02, 2.25], [2.375, 2.235], [2.91, 2.235], [3.18, 2.045], [5.07, 2.045], [5.1, 1.3], [-0.2, 1.3]],
-    holes: [[[1.77, 2.2], [2.01, 2.2], [2.35, 2.0], [2.06, 2.0]]],
-  },
-  // (Along its foot a ledge, from the rear.)
-  { level: -0.004, poly: [[-0.2, 1.58], [3.31, 1.58], [3.38, 1.3], [-0.2, 1.3]] },
+  // Under the pod (pods.ts): the corner its panel leaves; the hull's own foot, which runs on from the fore plate to the rear.
+  { level: -0.012, poly: CORNER, seam: true },
+  { level: 0, poly: [[-0.2, FOOT], [5.23, FOOT], [5.225, 1.3], [-0.2, 1.3]] },
 ];
-/** Lines drawn on the plates, each on its own level, so wide: seams on the aft plate and the pod's housing, short ledges low on the housing. */
-const SIDE_LINES: readonly { level: number; wide: number; line: readonly P2[] }[] = [
-  { level: SHOULDER, wide: 0.016, line: [[0.66, 3.71], [1.655, 3.73], [1.1, 4.15]] },
-  { level: 0, wide: 0.014, line: [[1.37, 2.56], [2.14, 2.56], [2.28, 2.65]] },
-  { level: 0, wide: 0.014, line: [[3.56, 2.72], [3.69, 2.62]] },
-  { level: 0, wide: 0.014, line: [[4.195, 2.64], [4.46, 2.5], [3.73, 2.49], [3.71, 2.46], [3.28, 2.45]] },
-  { level: -0.02, wide: 0.014, line: [[3.03, 1.75], [3.445, 1.755]] },
-  { level: -0.02, wide: 0.014, line: [[3.545, 1.895], [3.81, 1.9]] },
-  { level: -0.02, wide: 0.014, line: [[4.195, 1.87], [4.46, 1.875]] },
-  { level: -0.02, wide: 0.014, line: [[4.6, 1.8], [4.9, 1.805]] },
-];
-/**
- * The pods' housings run on past the rear, their upper part only (the show's stills from in front and its clip from behind): its end, along
- * the hull from its rear end at the roof (m) and how high (m), from the corner of the shell over it to where it stands out furthest; how
- * thick its shell is (the print model's side panels).
- */
-const POD_END: readonly P2[] = [[1.09, 1.3798], [1.135, 1.2], [1.225, 0.95], [1.315, 0.72], [1.35, 0.633]];
-const POD_SHELL = 0.1;
 /**
  * Its rear, the ramp's face, measured on the print model the owner gave as accurate seen square to it from behind (outside the repo), with
  * the card's view from behind and the show's clip of it flying off: across (m, its port side +) and up the rear from the floor (m). A rim
@@ -296,8 +272,9 @@ function within(poly: readonly P2[], [x, y]: P2): boolean {
   }
   return odd;
 }
-/** How high the sides' plates begin and end where they run out at the hull's ends: the hull's section has a corner at each. */
+/** How high the sides' plates begin and end where they run out at the hull's ends, and the corners of the pods' bays: the hull's section has a corner at each. */
 const SIDE_STEPS: readonly number[] = [...new Set(SIDE_PLATES.flatMap((pl) => pl.poly.filter(([u]) => u > SHAPE.long || u < 0).map(([, r]) => r)))]
+  .concat(BAY.steps)
   .filter((r) => r > SHAPE.keel + 1e-6 && r < 5.4)
   .map((r) => heightAt(SHAPE, r));
 /** How far off the hull's surface what lies there is (so far along from the roof's rear end, so far round): a plate, or the channels' floor. */
@@ -307,7 +284,7 @@ const levelAt = (at: P2) => SIDE_PLATES.reduce((m, pl) => (pl.level > m && withi
  * up), each stretch as far off the hull's surface as what runs out at it, a plate, the floor of a channel between two, or the inside of what
  * runs on past the ramp, so that nothing of that end stands over them or closes a channel.
  */
-function sideEdge(s: Shape, flank: readonly { p: P2; n: P2; s: number }[], end: 'nose' | 'rear', lo: number, hi: number): P2[] {
+function sideEdge(s: Shape, flank: Flank, end: 'nose' | 'rear', lo: number, hi: number): P2[] {
   const out: P2[] = [];
   for (let k = 0; k + 1 < flank.length; k++) {
     const [a, b] = [flank[k]!, flank[k + 1]!];
@@ -327,13 +304,14 @@ function sideEdge(s: Shape, flank: readonly { p: P2; n: P2; s: number }[], end: 
 
 export type Jumper = {
   /**
-   * Its hull and cabin; its ramp, shut, to be turned down about its hinge (ramp.ts `RAMP`, `rampDown`); its panes of glass (drawn after, see-through):
-   * triangles, STRIDE floats a corner.
+   * Its hull and cabin; its ramp, shut, to be turned down about its hinge (ramp.ts `RAMP`, `rampDown`); its pods' moving parts, shut, to be put where they
+   * are on their way (pods.ts `podPlaces`); its panes of glass (drawn after, see-through): triangles, STRIDE floats a corner.
    */
   solid: Float32Array;
   ramp: Float32Array;
+  pods: readonly Pod[];
   glass: Float32Array;
-  /** A sphere that holds it, its ramp up or down. */
+  /** A sphere that holds it, its ramp up or down, its pods in or out. */
   centre: V3;
   radius: number;
 };
@@ -346,7 +324,7 @@ export type Jumper = {
  */
 type Strip = { lo: number; hi: number; brow: boolean; tail: boolean; fore: Kept; aft: Kept };
 type Kept = (part: readonly P2[], h: number, short: boolean) => P2[];
-function hullStrips(s: Shape, flank: readonly { p: P2; n: P2; s: number }[]): Strip[] {
+function hullStrips(s: Shape, flank: Flank): Strip[] {
   const e = ends(s);
   return flank.slice(1).map((b, k) => {
     const a = flank[k]!;
@@ -373,22 +351,7 @@ const chinAt = (s: Shape) => skirtEnd(s, -SKIRT);
 function skirtEnd(s: Shape, y: number): number {
   return ends(s).rearAt(0) + MEET + CHIN.top + ((CHIN.top - CHIN.foot) / SKIRT) * y;
 }
-/** Its side alone, as `section`'s corners: from the foot of what runs on under its floor's edge up to the middle of its roof. */
-function flankOf(s: Shape, half: readonly { p: P2; n: P2; s: number }[]): { p: P2; n: P2; s: number }[] {
-  const keel = half.reduce((k, c, i) => (c.p[1] === 0 ? i : k), 0);
-  const under: { p: P2; n: P2; s: number }[] = [];
-  let last = half[keel]!;
-  for (let k = 1; k <= 4; k++) {
-    const y = (-SKIRT * k) / 4;
-    const p: P2 = [halfAt(y, s), y];
-    const n = unit([1, -(halfAt(y + 1e-4, s) - halfAt(y - 1e-4, s)) / 2e-4, 0]);
-    last = { p, n: [n[0], n[1]], s: last.s - Math.hypot(p[0] - last.p[0], p[1] - last.p[1]) };
-    under.push(last);
-  }
-  return [...under.reverse(), ...half.slice(keel)];
-}
-
-/** The puddle jumper, its pods in, its floor at y = 0 (its belly hangs `JUMPER.hang` under it), its nose towards +z, its port side +x. */
+/** The puddle jumper, its floor at y = 0 (its belly hangs `JUMPER.hang` under it), its nose towards +z, its port side +x. */
 export function makeJumper(s: Shape = SHAPE): Jumper {
   const solid = new Mesh();
   const door = new Mesh();
@@ -397,11 +360,11 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   const e = ends(s);
   const half = section(s, 0.04, [s.lip, TIP, CHEEK_TO, BROW_FROM, ...SIDE_STEPS], [CHEEK_TIP]);
   // Round the whole section: its port half, then its starboard half back down.
-  const ring = [...half, ...half.slice(1, -1).reverse().map((c) => ({ p: [-c.p[0], c.p[1]] as P2, n: [-c.n[0], c.n[1]] as P2, s: 0 }))];
+  const ring = [...half, ...half.slice(1, -1).reverse().map((c) => ({ p: [-c.p[0], c.p[1]] as P2, n: [-c.n[0], c.n[1]] as P2, s: c.s }))];
   const N = ring.length;
   // --- The tube, from the rear's cut to the nose's: the base its sides' plates stand on, sunk under its surface, dark in the channels
-  // between them. (To the face at the nose, forward to the cheeks' front where they are; under the brow to the face, the plates over it
-  // reaching on to the brow.) The floor is the belly's.
+  // between them, the pods' bays cut in it. (To the face at the nose, forward to the cheeks' front where they are; under the brow to the face,
+  // the plates over it reaching on to the brow.) The floor is the belly's.
   const BASE = mul(HULL, 0.62);
   const sunk = (c: { p: P2; n: P2 }): { p: P2; n: P2 } => ({ p: [c.p[0] - c.n[0] * SIDE_DEEP, c.p[1] - c.n[1] * SIDE_DEEP], n: c.n });
   for (let i = 0; i < N; i++) {
@@ -411,7 +374,16 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
     const zone = noseZone(a.p, b.p) === 'cheek' && Math.max(a.p[1], b.p[1]) < 0.7 ? 'cheek' : 'face';
     const [p, q] = [sunk(a), sunk(b)];
     const at = (c: { p: P2; n: P2 }, z: number): Corner => ({ p: [c.p[0], c.p[1], z], n: [c.n[0], c.n[1], 0] });
-    solid.poly([at(p, e.rearAt(p.p[1])), at(q, e.rearAt(q.p[1])), at(q, noseEnd(s, q.p[1], zone)), at(p, noseEnd(s, p.p[1], zone))], BASE, MAT.rough);
+    const strip = (from: P2, to: P2) => solid.poly([at(p, from[0]), at(q, from[1]), at(q, to[1]), at(p, to[0])], BASE, MAT.rough);
+    const [rear, nose]: [P2, P2] = [[e.rearAt(p.p[1]), e.rearAt(q.p[1])], [noseEnd(s, p.p[1], zone), noseEnd(s, q.p[1], zone)]];
+    const open = openAt(Math.min(a.s, b.s), Math.max(a.s, b.s));
+    if (!open) {
+      strip(rear, nose);
+      continue;
+    }
+    const edge = (u: P2): P2 => (a.s < b.s ? [e.rear + u[0], e.rear + u[1]] : [e.rear + u[1], e.rear + u[0]]);
+    strip(rear, edge(open.aft));
+    strip(edge(open.fore), nose);
   }
   // (The same under its floor's edge, down to its side's foot.)
   const flank = flankOf(s, half);
@@ -435,15 +407,17 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   belly(solid, s, flank);
   sides(solid, s, flank);
   rear(solid, door, s, ring, flank);
+  for (const to of [solid, mirrored(solid)]) bay(to, s, flank);
   cabin(solid, s, half, GLASS);
 
   const solidF = new Float32Array(solid.out);
   const rampF = new Float32Array(door.out);
   const glassF = new Float32Array(glass.out);
-  // (A sphere round it all, its ramp shut or on its way down, to level with the ground it stands on.)
+  const podsF = pods(s, flank);
+  // (A sphere round it all, its ramp shut or on its way down, to level with the ground it stands on, its pods in or on their way out.)
   const places = (data: Float32Array, turn: number) => Array.from({ length: data.length / STRIDE }, (_, k) => rampAt([data[k * STRIDE]!, data[k * STRIDE + 1]!, data[k * STRIDE + 2]!], turn));
   const down = rampDown(JUMPER.hang);
-  const all = [places(solidF, 0), ...[0, 0.25, 0.5, 0.75, 1].map((k) => places(rampF, down * k))].flat();
+  const all = [places(solidF, 0), ...[0, 0.25, 0.5, 0.75, 1].flatMap((k) => [places(rampF, down * k), places(podsAt(podsF, k), 0)])].flat();
   let lo: V3 = [Infinity, Infinity, Infinity];
   let hi: V3 = [-Infinity, -Infinity, -Infinity];
   for (const p of all) {
@@ -452,20 +426,31 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   }
   const centre = mul(add(lo, hi), 0.5);
   const radius = all.reduce((r, p) => Math.max(r, Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2])), 0);
-  return { solid: solidF, ramp: rampF, glass: glassF, centre, radius };
+  return { solid: solidF, ramp: rampF, pods: podsF, glass: glassF, centre, radius };
 }
 
-/** Its hull, its cabin and its ramp in one, the ramp turned down so far (radians; shut if not said). */
-export function inOne(j: Jumper, turn = 0): Float32Array {
-  const out = new Float32Array(j.solid.length + j.ramp.length);
-  out.set(j.solid);
-  out.set(j.ramp, j.solid.length);
-  for (let k = j.solid.length; turn !== 0 && k < out.length; k += STRIDE) {
-    const at = rampAt([out[k]!, out[k + 1]!, out[k + 2]!], turn);
-    const n = sub(rampAt([out[k + 3]!, RAMP.hinge[0] + out[k + 4]!, RAMP.hinge[1] + out[k + 5]!], turn), [0, ...RAMP.hinge]);
-    out.set([...at, ...n], k);
-  }
+/** A part somewhere else: its triangles with each corner's place, and the way it faces, put there. */
+function moved(data: Float32Array, at: (p: V3) => V3, way: (n: V3) => V3): Float32Array {
+  const out = new Float32Array(data);
+  for (let k = 0; k < out.length; k += STRIDE) out.set([...at([out[k]!, out[k + 1]!, out[k + 2]!]), ...way([out[k + 3]!, out[k + 4]!, out[k + 5]!])], k);
   return out;
+}
+/** Where one of its pods' parts is, so much of the way out (0 in, 1 out). */
+export const podAt = ({ part, side }: Pod, places: ReturnType<typeof podPlaces>): Place => (side > 0 ? places[part] : across(places[part]));
+/** Its pods' parts in one, so much of the way out. */
+function podsAt(parts: readonly Pod[], out: number): Float32Array {
+  const places = podPlaces(out);
+  return inA(parts.map((pod) => moved(pod.data, (p) => put(podAt(pod, places), p), (n) => facing(podAt(pod, places), n))));
+}
+function inA(parts: readonly Float32Array[]): Float32Array {
+  const out = new Float32Array(parts.reduce((m, p) => m + p.length, 0));
+  parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
+  return out;
+}
+/** Its hull, its cabin, its ramp and its pods in one, the ramp turned down so far (radians; shut if not said), the pods so much of the way out (in if not). */
+export function inOne(j: Jumper, turn = 0, out = 0): Float32Array {
+  const ramp = turn === 0 ? j.ramp : moved(j.ramp, (p) => rampAt(p, turn), (n) => sub(rampAt([n[0], RAMP.hinge[0] + n[1], RAMP.hinge[1] + n[2]], turn), [0, ...RAMP.hinge]));
+  return inA([j.solid, ramp, podsAt(j.pods, out)]);
 }
 
 /**
@@ -529,7 +514,7 @@ function shared(ring: readonly P2[], i: number, level: number): boolean {
  * A plate on the hull's side between two levels off it, its top and its walls (out of it along its edges, into its holes), all cut strip
  * by strip to where the hull ends.
  */
-function plate(mesh: Mesh, surf: Surface, strips: readonly Strip[], poly: readonly P2[], lo: number, hi: number, col: V3, holes: readonly (readonly P2[])[] = []) {
+function plate(mesh: Mesh, surf: Surface, strips: readonly Strip[], poly: readonly P2[], lo: number, hi: number, col: V3, { holes = [], seam = false }: Partial<SidePlate> = {}) {
   // (Which strip a piece of it is on: an edge between two, on the one over it.)
   const strip = (r: number) => strips.find((q) => r >= q.lo - 1e-4 && r < q.hi - 1e-4);
   const middle = (part: readonly P2[]) => part.reduce((m, p) => m + p[1], 0) / part.length;
@@ -547,7 +532,7 @@ function plate(mesh: Mesh, surf: Surface, strips: readonly Strip[], poly: readon
     return on ? on.aft(on.fore(piece, hi, false), hi, false) : [];
   };
   for (const [ring, into] of [[poly, false] as const, ...holes.map((h) => [h, true] as const)]) {
-    mesh.worn(surf, ring, hi, col, { hole: into, cut, keep: (i) => !shared(ring, i, hi) });
+    if (!seam) mesh.worn(surf, ring, hi, col, { hole: into, cut, keep: (i) => !shared(ring, i, hi) });
     const right = area2(ring) > 0 !== into;
     for (let i = 0; i < ring.length; i++) {
       const line = along(ring[i]!, ring[(i + 1) % ring.length]!, surf.bends);
@@ -574,7 +559,7 @@ function plate(mesh: Mesh, surf: Surface, strips: readonly Strip[], poly: readon
  * the one over it, the line round the face; the brow over it; the cheeks either side, standing forward of it along the hull. `flank`: the
  * side's corners, from its foot up. Its edge is the sides' own all the way up (`sideEdge`): their channels run out at it, open.
  */
-function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2; s: number }[]) {
+function face(solid: Mesh, glass: Mesh, s: Shape, flank: Flank) {
   const e = ends(s);
   const up = unit([0, s.tall - s.lip, -s.noseRun]);
   const out = e.faceOut;
@@ -670,7 +655,7 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: readonly { p: P2; n: P2
  * its port side, from its foot up. The rim's edge is the sides' own (`sideEdge`): their channels run out at it, open. `door`: the ramp, a mesh of its
  * own (ramp.ts), shut.
  */
-function rear(solid: Mesh, door: Mesh, s: Shape, ring: readonly { p: P2 }[], flank: readonly { p: P2; n: P2; s: number }[]) {
+function rear(solid: Mesh, door: Mesh, s: Shape, ring: readonly { p: P2 }[], flank: Flank) {
   const e = ends(s);
   const up = unit([0, s.tall, -s.rearRun]);
   const surf = rearSurface(s);
@@ -817,64 +802,24 @@ function belly(solid: Mesh, s: Shape, flank: readonly { p: P2 }[]) {
 }
 
 /**
- * Its sides' and roof's plates on their sunk base, both sides the same, cut to the hull's ends and its foot; its pods' housings past its rear.
+ * Its sides' and roof's plates on their sunk base, both sides the same, cut to the hull's ends and its foot; the faces that stand out of two of them, the
+ * recess cut in one.
  * `flank`: the side's corners from its foot up to the middle of the roof.
  */
-function sides(solid: Mesh, s: Shape, flank: readonly { p: P2; n: P2; s: number }[]) {
-  const e = ends(s);
+function sides(solid: Mesh, s: Shape, flank: Flank) {
   const strips = hullStrips(s, flank);
-  const round = (r: number) => {
-    let k = 1;
-    while (k < flank.length - 1 && flank[k]!.s < r) k++;
-    const [a, b] = [flank[k - 1]!, flank[k]!];
-    const t = Math.max(0, Math.min(1, (r - a.s) / (b.s - a.s || 1)));
-    const n = unit([a.n[0] + (b.n[0] - a.n[0]) * t, a.n[1] + (b.n[1] - a.n[1]) * t, 0]);
-    return { x: a.p[0] + (b.p[0] - a.p[0]) * t, y: a.p[1] + (b.p[1] - a.p[1]) * t, n };
-  };
-  // (How far round the section is the hull's side so high up.)
-  const rAt = (y: number) => {
-    let k = 1;
-    while (k < flank.length - 1 && flank[k]!.p[1] < y) k++;
-    const [a, b] = [flank[k - 1]!, flank[k]!];
-    return a.s + ((y - a.p[1]) / (b.p[1] - a.p[1] || 1)) * (b.s - a.s);
-  };
   const HULL = COLOURS[MAT.hull]!;
   const foot = flank[0]!.s;
-  for (const side of [1, -1]) {
-    const surf: Surface = {
-      at: (u, r, h) => {
-        const q = round(r);
-        return [side * (q.x + q.n[0] * h), q.y + q.n[1] * h, e.rear + u];
-      },
-      out: (_u, r) => {
-        const q = round(r);
-        return [side * q.n[0], q.n[1], 0];
-      },
-      bends: flank.map((c) => c.s),
-    };
+  for (const side of [1, -1] as const) {
+    const surf = sideSurface(s, flank, side);
     for (const pl of SIDE_PLATES) {
       const poly = pl.poly.map(([u, r]): P2 => [u, Math.max(r, foot)]);
-      plate(solid, surf, strips, poly, -SIDE_DEEP, pl.level, mul(HULL, pl.level > 0 ? 1.04 : 1), pl.holes);
+      plate(solid, surf, strips, poly, -SIDE_DEEP, pl.level, HULL, pl);
     }
-    for (const { level, wide, line } of SIDE_LINES) solid.groove(surf, line, wide, level);
-    // The pod's housing past the rear: from its end to the rear's cut (where that is at each depth), the outside of its shell, its inside, its
-    // edges (none along the cut, where it runs into the hull).
-    const [top, bottom] = [POD_END[0]![1], POD_END[POD_END.length - 1]![1]];
-    const CUT = 8;
-    const shell = (h: number): P2[] => [
-      ...Array.from({ length: CUT + 1 }, (_, k): P2 => {
-        const r = rAt(top + ((bottom - top) * k) / CUT);
-        const q = round(r);
-        return [e.rearAt(q.y + q.n[1] * h) - e.rear, r];
-      }),
-      ...[...POD_END].reverse().map(([u, y]): P2 => [u, rAt(y)]),
-    ];
-    const [skin, lining] = [shell(0), shell(-POD_SHELL)];
-    solid.laid(surf, skin, 0, HULL, MAT.hull);
-    solid.laid(surf, lining, -POD_SHELL, mul(HULL, 0.75), MAT.hull, true);
-    const last = skin.length - 1;
-    solid.wall(surf, skin, -POD_SHELL, 0, mul(HULL, 0.86), MAT.hull, false, (i) => i > CUT && i < last);
-    for (const [i, j] of [[CUT, CUT + 1], [last, 0]] as const) solid.rise(surf, [lining[i]!, lining[j]!], [skin[i]!, skin[j]!], -POD_SHELL, 0, area2(skin) > 0, mul(HULL, 0.86), MAT.hull);
+    const on = tilted(surf, () => SHOULDER);
+    cutIn(solid, on, tilted(surf, () => AFT_RECESS_DEEP), AFT_RECESS, mul(HULL, 0.8), 0.3, [], false);
+    standing(solid, on, tilted(surf, flag), AFT_FLAG, mul(HULL, 0.88));
+    standing(solid, surf, tilted(surf, foreFace), FORE_FACE, HULL);
   }
 }
 
