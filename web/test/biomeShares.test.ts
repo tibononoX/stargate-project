@@ -192,3 +192,22 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
     expect(grey[0] - grey[1]).toBeLessThan(0.02);
   });
 });
+
+describe('what is heard where nothing grows (phase 1: no rustling leaves where there are none)', () => {
+  it('gives every cover a world without plants can have a sound of no leaves, no grass and no singers', async () => {
+    const { seededPlanet, planetBody } = await import('@stargate/shared');
+    const { soundWorld } = await import('../src/lib/ambience/world.ts');
+    const { kitOf } = await import('../src/tuner/camera/kit.ts');
+    const { BIOME_ROWS } = await import('../src/tuner/camera/biomeKit.ts');
+    const { PLANT_COVERS } = await import('../src/tuner/camera/cover.ts');
+    // (World 33 has water and grows nothing; 161 is a Mars, 13 dry rock, 17 a crystal world, 126 airless.)
+    for (const seed of [33, 161, 13, 17, 126]) {
+      const env = seededPlanet(seed);
+      expect(kitOf(env, planetBody(env, seed)).plants, `${seed}`).toBe(false);
+      for (const row of BIOME_ROWS.filter((r) => !PLANT_COVERS.includes(r.name))) {
+        const { cover, life } = soundWorld({ ...env, biome: row.after.biome }, seed, false);
+        expect([cover.leaves, cover.needles, cover.grass, cover.plants.length, life.singers.length, life.choruses.length], `${seed} ${row.name}`).toEqual([0, 0, 0, 0, 0, 0]);
+      }
+    }
+  });
+});
