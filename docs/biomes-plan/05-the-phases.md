@@ -77,6 +77,11 @@ Checked: on an Earth-like world the same picture as before, pixel for pixel but 
 same colours at each: worlds 161 (a Mars), 126 (airless), 13 (rock, no water), 107 (a Titan), 33 (lava, no oxygen), 17 (crystal), 21 (a desert world
 that gets plants); over 360 worlds, no plant on a world without life, no snow on one without water. Alien worlds stay as they are till phase 10.
 
+**Under way** (2026-12-13, the owner: "continue onto phase 1 if all goes right"): each world's kit, Play in 3D's own (web `camera/kit.ts`: plants by
+its air and its water, B1; the map reads it), and the table (`camera/biomeKit.ts`: today's ten rows, read by the covers, their steps, the gate and the
+viewer's colours; nothing drawn or heard moved). Next: the bare worlds' grounds (the kits' rows, on foot and from space at once, or a disc of the
+old ones shows), then one rule from space.
+
 ## Phase 2: woods, meadows and mountains
 
 First among the families: it mends what is wrong today (green oaks over orange woods), and its trees' year is every later family's.

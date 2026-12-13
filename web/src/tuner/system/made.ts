@@ -27,6 +27,7 @@ import {
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 import { cellWay, COVERS, coverShares, earthWords, KIND_NAMES, kindOf, nearestCover } from '../camera/coverMap.ts';
 import { kitOf } from '../camera/kit.ts';
+import { fieldOf } from '../camera/biomeKit.ts';
 import { EDGES, floorDepth, OLDEST, REEFS } from '../camera/coasts.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
@@ -140,20 +141,7 @@ export const compass = (bearing: number) => COMPASS[Math.round(bearing / 45) % 8
 
 export { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 /** Their colours on the map, the 3D planet's tones. */
-export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]> = {
-  sea: [14, 44, 70],
-  'sea ice': [196, 214, 226],
-  ice: [236, 240, 244],
-  'bare rock': [124, 116, 104],
-  tundra: [128, 120, 92],
-  taiga: [38, 74, 64],
-  woods: [44, 92, 44],
-  meadows: [104, 144, 72],
-  steppe: [158, 156, 92],
-  savanna: [170, 144, 80],
-  jungle: [24, 84, 34],
-  desert: [206, 172, 112],
-};
+export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]> = { sea: [14, 44, 70], 'sea ice': [196, 214, 226], ...fieldOf('colour') };
 
 // ------------------------------------------------------------------------------------------ its steps
 

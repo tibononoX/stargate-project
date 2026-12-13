@@ -1,6 +1,7 @@
 // Where the gate stands on its planet (docs/TERRAIN_RULES.md section 0, docs/TERRAIN_PLAN.md phase 6; the owner's decision, 2026-12-09: "don't bend
 // anything, just let the generation do its work and place the gate without altering the terrain"): the planet made, then its gate drawn among the places
 // it can stand, and what it is there read off the place. Nothing of the land is changed for it. Pure.
+import { rowOf } from './biomeKit.ts';
 import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type Environment, type StarSystem, type SurvivalProblem } from '@stargate/shared';
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { pastNoon } from './climate.ts';
@@ -151,31 +152,12 @@ export type Placed = GatePlace & {
 
 /** The game's biome for a quick one: its climate's (a salt flat where its salt lies dry). */
 export function gameBiome(quick: QuickBiome, salt: boolean, dry = false): Biome {
-  switch (quick) {
-    case 'ice':
-    case 'sea ice':
-      return 'ice';
-    case 'bare rock':
-      return 'rocky';
-    case 'tundra':
-      return 'tundra';
-    case 'taiga':
-      return 'taiga';
-    case 'woods':
-      return dry ? 'mediterranean' : 'forest';
-    case 'meadows':
-      return salt ? 'saltflat' : dry ? 'mediterranean' : 'plains';
-    case 'steppe':
-      return salt ? 'saltflat' : 'plains';
-    case 'savanna':
-      return 'savanna';
-    case 'jungle':
-      return 'jungle';
-    case 'desert':
-      return salt ? 'saltflat' : 'desert';
-    case 'sea':
-      return 'beach';
-  }
+  if (quick === 'sea') return 'beach';
+  if (quick === 'sea ice') return 'ice';
+  if (salt && (quick === 'meadows' || quick === 'steppe' || quick === 'desert')) return 'saltflat';
+  if (dry && (quick === 'woods' || quick === 'meadows')) return 'mediterranean';
+  // (The rest by its row in the biomes' table, biomeKit.ts.)
+  return rowOf(quick)!.game;
 }
 
 /** What a place is to the gate: its map there, whether it can stand there, how steep, whether kind, by water. */

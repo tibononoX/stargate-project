@@ -101,3 +101,26 @@ describe('what a world can have (its kit: docs/biomes-plan/02)', () => {
   });
 });
 
+
+describe("the biomes' table (biomeKit.ts: a row a biome)", () => {
+  it('gives every row every field, and the covers, their steps, the gate and the viewer read it from there', async () => {
+    const { BIOME_ROWS } = await import('../src/tuner/camera/biomeKit.ts');
+    const { COVERS: covers, GRASSY, WOODED, coverGround } = await import('../src/tuner/camera/cover.ts');
+    const { gameBiome } = await import('../src/tuner/camera/place.ts');
+    const { BIOME_COLOURS } = await import('../src/tuner/system/made.ts');
+    for (const r of BIOME_ROWS) {
+      for (const k of ['name', 'after', 'wooded', 'grassy', 'damp', 'tall', 'colour', 'game'] as const) expect(r[k], `${r.name} ${k}`).toBeDefined();
+      expect(r.colour).toHaveLength(3);
+    }
+    expect(covers).toEqual(BIOME_ROWS.map((r) => r.name));
+    // (As they were before it, 2026-12-13: nothing drawn or heard moved.)
+    expect(WOODED).toEqual({ ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0 });
+    expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 0 });
+    expect(coverGround('woods', 0.26)).toEqual({ biome: 'forest', variant: 'autumn' });
+    expect(coverGround('steppe', 0)).toEqual({ biome: 'plains' });
+    expect(['ice', 'sea ice', 'bare rock', 'woods', 'meadows', 'steppe', 'desert', 'sea'].map((q) => gameBiome(q as never, false))).toEqual(['ice', 'ice', 'rocky', 'forest', 'plains', 'plains', 'desert', 'beach']);
+    expect([gameBiome('meadows', true), gameBiome('woods', false, true), gameBiome('meadows', false, true)]).toEqual(['saltflat', 'mediterranean', 'mediterranean']);
+    expect(BIOME_COLOURS.taiga).toEqual([38, 74, 64]);
+    expect(BIOME_COLOURS.sea).toEqual([14, 44, 70]);
+  });
+});

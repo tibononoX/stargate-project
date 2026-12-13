@@ -6,18 +6,20 @@
 // the same (COVER_GLSL), but for its edges, a pixel wide (`soft`): so from afar, where a pixel holds both, it shows their mixture. Pure.
 import { landCover, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
 import { BARE_UNDER } from './biomes.ts';
+import { BIOME_ROWS, fieldOf, type BiomeName } from './biomeKit.ts';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';
 import type { V3 } from './globeMap.ts';
 
 /** The land's covers, the quick biomes' (biomes.ts) but the sea's. */
-export const COVERS = ['ice', 'bare rock', 'tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'desert'] as const;
-export type Cover = (typeof COVERS)[number];
+/** The covers, by the biomes' table (biomeKit.ts: their rows, in their order). */
+export const COVERS: readonly BiomeName[] = BIOME_ROWS.map((r) => r.name);
+export type Cover = BiomeName;
 export const N_COVERS = COVERS.length;
-/** Which of them are woods (their trees standing: treePlaces.ts), and how much of them. */
-export const WOODED: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0 };
+/** Which of them are woods (their trees standing: treePlaces.ts), and how much of them: their rows'. */
+export const WOODED: Record<Cover, number> = fieldOf('wooded');
 /** How much of their open ground grows grass (its tufts, turf.ts; its texture, glTrial.ts GROUND_LAY): none on ice, bare rock or a desert's sand. */
-export const GRASSY: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 0 };
+export const GRASSY: Record<Cover, number> = fieldOf('grassy');
 /** GLSL: a number a cover (WOODED, GRASSY), by its place in COVERS. */
 export const ofCoverGlsl = (name: string, of: Record<Cover, number>) => `float ${name}(int i) { return ${COVERS.map((c, i) => (of[c] ? `i == ${i} ? ${f(of[c])} : ` : '')).join('')}0.0; }`;
 /**
@@ -120,20 +122,8 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
 
 /** Where its year is now (shared calendar.ts yearPhase: 0 its northern spring's equinox, 0.25 its summer's solstice): Play in 3D sets it each beat. */
 export const season = { phase: 0.25 };
-/** Each cover's biome in the 2D game and its seasons' variants (summer, autumn, winter, spring), where it has them. */
-const SOURCES: Record<Cover, { biome: Biome; seasons?: readonly [Variant, Variant, Variant, Variant] }> = {
-  ice: { biome: 'ice' },
-  'bare rock': { biome: 'rocky' },
-  // (Their winters without the 2D game's snow on them, 'polar' and 'snowbound': snow lies where it is cold enough then, coversHere.)
-  tundra: { biome: 'tundra', seasons: ['summer', 'fall', 'lakes', 'lakes'] },
-  taiga: { biome: 'taiga', seasons: ['spruce', 'larch', 'thaw', 'thaw'] },
-  woods: { biome: 'forest', seasons: ['mixed', 'autumn', 'winter', 'spring'] },
-  meadows: { biome: 'plains' },
-  steppe: { biome: 'plains' },
-  savanna: { biome: 'savanna', seasons: ['green', 'dry', 'dry', 'green'] },
-  jungle: { biome: 'jungle' },
-  desert: { biome: 'desert' },
-};
+/** Each cover's biome in the 2D game and its seasons' variants (summer, autumn, winter, spring), where it has them: its row's `after`. */
+const SOURCES: Record<Cover, { biome: Biome; seasons?: readonly [Variant, Variant, Variant, Variant] }> = fieldOf('after');
 /** How much later in its year a planet's south is than its north: half of it; nothing on a world without seasons (its axis hardly tilted, or one face
  * for ever to its sun: shared seasonAt), whose covers keep their summer everywhere. */
 export const southLater = (env: Environment, seed: number) => (seasonAt(env, seed, 0) === null ? 0 : 0.5);
