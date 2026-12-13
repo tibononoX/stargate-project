@@ -63,8 +63,10 @@ Free unless said: a number in a row that exists already.
 | No tree past 45 °C summers, no leaf at all where even winter stays over 40 °C | In part 02's chain; guesses, for nothing on the Earth is so hot |
 | A row's four seasons fade where the year hardly changes: 41 % of our living land | With phase 1's table. The planet viewer's slider does it already (docs/PLANET_VIEWER_PLAN.md, phase 7): each place by its own year |
 | An alien world shows its own family on 1 to 24 % of its land by part 04's niches | Phase 10: its family given its whole kind, 28 to 41 % |
-| Worlds without plates have their mountains in the same places (one noise for all): **done** with the coasts (globeMap.ts `ownSalt`). An Io gets lakes; valleys are cut on worlds where nothing ever ran | Phase 1 (the lakes: docs/backlog/02, "Seen on 48 worlds at once") |
+| Worlds without plates have their mountains in the same places (one noise for all): **done** with the coasts (globeMap.ts `ownSalt`). An Io gets lakes: **done** 2026-12-13 (none, its water steam). Valleys are cut on worlds where nothing ever ran | Phase 1 |
 | A basin lower than the sea is drawn flat at the sea's level | Phase 4 |
+| **The polar caps**: 10 % of the sea frozen all year at the Earth's warmth (the Earth's 2.5), caps on warm worlds too | **Done** 2026-12-13 (docs/terrain/4.9-sea-ice.md): 2.8 %, none on warm worlds |
+| **The salt flats**: 6 % of the land, each closed hollow salt up to its rim | **Done** 2026-12-13 (3.11): on their hollows' floors alone, under 1 % |
 
 ## What no biome will answer
 

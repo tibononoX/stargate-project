@@ -356,3 +356,14 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S157] The ocean's floor by its age (B. Parsons and J. Sclater, 1977): https://en.wikipedia.org/wiki/Seafloor_depth_versus_age; its crust stretched and
   cooling over some 63 million years, D. McKenzie (1978), through a search,
   https://edisciplinas.usp.br/pluginfile.php/4959420/mod_resource/content/1/McKenzie1978.pdf.
+- [S158] The Earth's sea month by month: NASA's POWER climatology, its air at 2 m over the sea, 816 places from the equator to 85° each way, read
+  2026-12-13, https://power.larc.nasa.gov.
+- [S159] The early Eocene's fall of warmth from the tropics to the poles "reduced by at least 32 ± 10%", its tropical sea 32.5 ± 2.5 °C: D. Evans et
+  al., PNAS 115 (2018), read whole, https://pmc.ncbi.nlm.nih.gov/articles/PMC5819407.
+- [S160] The last ice age some 6 °C colder than now: https://en.wikipedia.org/wiki/Last_Glacial_Maximum.
+- [S161] Polar amplification: the poles warming and cooling some twice as fast as the world, the Arctic 3 to 4 times now:
+  https://en.wikipedia.org/wiki/Polar_amplification.
+- [S162] Sea water freezes at -1.8 °C: the NSIDC, https://nsidc.org/learn/parts-cryosphere/sea-ice/science-sea-ice.
+- [S163] The sea ice through its year: the Arctic's in September 6.22 million km² on average, https://science.nasa.gov/earth/earth-observatory/a-tale-of-two-poles-84418;
+  its March 15.64, the Antarctic's 2.8 at its least and 18.6 at its most, through a search of NASA's pages,
+  https://science.nasa.gov/earth/earth-observatory/world-of-change/antarctic-sea-ice.

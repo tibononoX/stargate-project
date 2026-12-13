@@ -6,13 +6,14 @@ import { ZERO_GLSL } from '../../lib/glProgram.ts';
 import { TABLE } from './air.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { SEA_GLSL } from './coasts.ts';
+import { CHANGING, SAVANNA, SNOW } from './cover.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
 import { HOME, MIDS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
 import { BY_SEA_GLSL, OWN_AT, RELIEF_GLSL } from './relief.ts';
-import { look } from './look.ts';
+import { COUNTRY_GOES, look } from './look.ts';
 import { CUT, WIDE } from './place.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
@@ -118,6 +119,8 @@ vec2 flatAt(vec3 d) { float r = length(d.xz); return r < 1e-7 ? vec2(0.0) : d.xz
 vec3 wayTo(vec2 p) { float r = length(p); return r < 0.01 ? vec3(0.0, 1.0, 0.0) : vec3(p.x / r * sinOf(r / R_), cosOf(r / R_), p.y / r * sinOf(r / R_)); }
 // How much a noise of that size is smaller than a pixel.
 float lost(float px, float size) { return smoothstep(0.22, 0.8, px / size); }
+// The same for what tints a whole country, sooner (look.ts COUNTRY_GOES): never specks.
+float blurred(float px, float size) { return smoothstep(${COUNTRY_GOES[0]}, ${COUNTRY_GOES[1]}, px / size); }
 float lod(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.5 : mix(same(p / size, n), 0.5, k); }
 float ridged(vec2 p, float size, int n, float px) { float k = lost(px, size); return k >= 1.0 ? 0.64 : mix(1.0 - abs(2.0 * same(p / size, n) - 1.0), 0.64, k); }
 ${BY_SEA_GLSL.trim()}
@@ -333,6 +336,12 @@ uniform mat3 u_toMap;
 uniform samplerCube u_water;
 // Its climate (globeMap.ts GlobeMap.climate, climate.ts CLIMATE): its seasons' swing, its rain's season, its driest moment; the first level's only.
 uniform samplerCube u_climate;
+// Its season now (cover.ts turnedNow): what each of its changing plants (woods, taiga, tundra, savanna: in its north, then in its south) is now over what it is painted
+// in; w: that half's season, 1 the middle of its summer, -1 of its winter.
+uniform vec4 u_turned[${CHANGING.length * 2}];
+// The chart's axes at its middle (globe.ts origin) and the eye's where it is (its right, its up, its back), as the planet has them, by columns.
+uniform mat3 u_chart;
+uniform mat3 u_eyeTurn;
 // Its finer levels round where one is (lod.ts): their tiles, then their water's (its layers ${SLOTS} on: one texture for both, glSky360.ts TILE_UNITS); which is where in each level (0: none; else its slot and one), how far each has faded in;
 // where they are finest, as the map has it; each level's reach there (radii; 0: none) and how much of it shows from so high.
 uniform highp sampler2DArray u_tiles;
@@ -420,7 +429,7 @@ vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, 
   float winter = warm - k.x;
   float wets = rain / max(0.02, 0.02 * warm + k.y);
   float broad = broadAt(q, px);
-  float country = 0.6 * mix(${look('country', 'q')}, 0.5, lost(px, 26000.0)) + 0.4 * mix(${look('country2', 'q')}, 0.5, lost(px, 7300.0));
+  float country = 0.6 * mix(${look('country', 'q')}, 0.5, blurred(px, 26000.0)) + 0.4 * mix(${look('country2', 'q')}, 0.5, blurred(px, 7300.0));
   // Woods where it rains enough, none where it is too cold for trees.
   float wet = smoothstep(1.0, 2.6, wets + 0.4 * (country - 0.5)) * smoothstep(7.0, 10.0, summer);
   // (The gate's country's: the near land's own, turf.ts woodsAt.)
@@ -434,7 +443,8 @@ vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, 
   float jungle = smoothstep(14.0, 20.0, winter) * smoothstep(-15.0, 15.0, rain * k.z * 1000.0 / 12.0 - min(60.0, 100.0 - 40.0 * rain));
   // Meadows; steppe as it dries, savanna's ochre where it is hot and dry for a season, tundra's browns in the cold.
   vec3 grass = mix(mix(u_grass * vec3(0.8, 0.9, 0.78), u_grass, 0.5), u_grass * mix(vec3(0.82, 0.95, 0.8), vec3(1.14, 1.02, 0.76), smoothstep(1.8, 0.7, wets)), wild);
-  grass = mix(grass, vec3(0.6, 0.53, 0.3), hot * (1.0 - jungle) * smoothstep(3.0, 1.2, wets) * 0.75);
+  float savanna = hot * (1.0 - jungle) * smoothstep(3.0, 1.2, wets) * 0.75;
+  grass = mix(grass, vec3(${SAVANNA.join(', ')}), savanna);
   grass = mix(grass, vec3(0.5, 0.47, 0.36), wild * smoothstep(10.0, 6.0, summer));
   vec3 sand = mix(vec3(0.58, 0.54, 0.46), mix(vec3(0.78, 0.64, 0.42), vec3(0.68, 0.45, 0.28), smoothstep(0.35, 0.7, country)), smoothstep(2.0, 16.0, warm));
   // Woods: the taiga's dark blue-greens in the cold, the jungle's deep ones where it is hot and wet.
@@ -450,6 +460,16 @@ vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, 
   c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry), bare);
   float ice = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
   c = mix(c, u_snow, ice);
+  // Its plants in the season it is now, as its covers have them near one (cover.ts): its woods and its taiga turned or bare, its tundra russet, its savanna dry or green.
+  float north = smoothstep(-0.05, 0.05, (u_toMap * d).y);
+  vec2 lush = vec2(woods, 1.0 - woods) * (1.0 - dry) * (1.0 - bare) * (1.0 - ice);
+  vec4 grown = vec4(lush.x * (1.0 - cold), lush.x * cold, lush.y * wild * smoothstep(10.0, 6.0, summer), lush.y * savanna);
+  for (int i = 0; i < ${CHANGING.length}; i++) c += grown[i] * mix(u_turned[2 * i + 1].rgb, u_turned[2 * i].rgb, north);
+  // And its snow, where its warmth now is under freezing: ragged, less of it on its steep ground, less of it seen on its woods.
+  float now = warm + k.x * mix(u_turned[1].w, u_turned[0].w, north);
+  float edge = ${f(SNOW.soft)} + 0.004 * soft;
+  float lies = smoothstep(-1.0, 1.0, (${f(SNOW.at)} - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge);
+  c = mix(clamp(c, 0.0, 1.0), u_snow * ${f(SNOW.white)}, lies * (1.0 - ${f(Number((1 - SNOW.canopy).toFixed(4)))} * min(1.0, lush.x)));
   // Bare gravel: a braided river's bed, a dry fan (docs/TERRAIN_PLAN.md phase 7).
   c = mix(c, mix(vec3(0.6, 0.57, 0.5), sand, 0.35 * dry), clamp(w.w, 0.0, 1.0));
   // A salt lake's white shores and its flats, where the water has gone.
@@ -464,13 +484,20 @@ vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, 
   // Its rivers, as wide as they are: over a pixel wider than them, so much of it. Its ice where its water's summer stays under freezing (the map's
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
   float river = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
-  float floes = smoothstep(2.0, -1.0, summer - 1.5 * smoothstep(-300.0, 0.0, under) + 3.0 * (country - 0.5));
+  float sooner = 1.5 * smoothstep(-300.0, 0.0, under) - 3.0 * (country - 0.5);
+  float floes = smoothstep(2.0, -1.0, summer - sooner);
+  // (And its winter's, where it is cold enough now: the sea's salt water later than a lake's.)
+  floes = max(floes, ${f(SNOW.white)} * smoothstep(-1.0, 1.0, (${f(SNOW.at)} - now + sooner - ${f(SNOW.sea)} * (1.0 - lakes)) / edge));
   vec3 still = mix(water, u_snow, floes);
   c = mix(c, mix(vec3(0.06, 0.16, 0.24), u_snow, floes), river);
   return vec4(mix(c, still, sea), (sea + river) * (1.0 - floes));
 }
-// The ground or the sea the way d as it is lit: n as the land lies there, sun the sun as that has it; look: the way to the eye from there.
-vec3 litGround(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w, vec3 sun, vec3 look) {
+// The ground or the sea the way d as it is lit: n as the land lies there, in the chart's axes carried there; look: the way to the eye from there, as the eye has it (u_eyeTurn).
+// (The sun and that way in the chart's axes too, as n: by the gate's carried there and the eye's own, they turned apart the further from the gate, and the sun in the sea was a
+// star and a streak on the planet's other side: 2026-12-13. Nothing one sees lies opposite the chart's middle, where its axes have no way.)
+vec3 litGround(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w, vec3 look) {
+  vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;
+  look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;
   vec4 g = groundAt(d, q, high, n, px, home, m, w);
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), g.a));
   // (Level ground has the light as it is; a low sun brings out every slope.)
@@ -509,15 +536,15 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
     vec3 q = pointOf(at);
     float h = reliefAt(q, high_, wide);
     float whole = whole_;
-    // (Its slopes, while they are bigger than a pixel: as steep as they are, never drawn steeper from space; TERRAIN_RULES section 9. Along the flat
-    // land's x and z there.)
+    // (Its slopes, while they are bigger than a pixel: as steep as they are, never drawn steeper from space; TERRAIN_RULES section 9. Along the chart's
+    // x and z there.)
     vec3 n = vec3(0.0, 1.0, 0.0);
-    vec3 ex = carried(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), at);
-    vec3 ez = carried(vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), at);
+    vec3 ex = carried(u_chart[0], u_chart[1], at);
+    vec3 ez = carried(u_chart[2], u_chart[1], at);
     if (wide < 4000.0) n = normalize(vec3(h - reliefAt(q + e * ex, high_, wide), e, h - reliefAt(q + e * ez, high_, wide)));
     whole_ = whole;
     h += overAt(at, p, m, wide);
-    c = landSeen(litGround(at, q - vec3(${OWN_AT.map((v) => v.toFixed(2)).join(', ')}), h, n, wide, home, m, w, carried(u_sunAt, at, vec3(0.0, 1.0, 0.0)), carried(-d, at, vec3(0.0, 1.0, 0.0))));
+    c = landSeen(litGround(at, q - vec3(${OWN_AT.map((v) => v.toFixed(2)).join(', ')}), h, n, wide, home, m, w, -d * u_eyeTurn));
   }
   vec3 through;
   vec3 light;

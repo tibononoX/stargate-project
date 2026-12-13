@@ -57,6 +57,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | **Climate**: sunlight, spin, the air's belts, coasts, locked worlds, a giant's moon | [terrain/4](terrain/4-climate.md) |
 | The climate map in eight passes (winds, currents, rain, evaporation, storms); Köppen's classes into biomes | [terrain/4.7-4.8](terrain/4.7-4.8-climate-map.md) |
 | Wet and dry seasons: what the Earth's land gets month by month, measured, and the rule | [terrain/4.7, dry season](terrain/4.7-dry-season.md) |
+| The sea's year and its ice, measured on the Earth's sea; warm worlds' poles; the rule | [terrain/4.9](terrain/4.9-sea-ice.md) |
 | **Biomes**: where each lies, Earth's shares, alien worlds | [terrain/5](terrain/5-biomes.md) |
 | Each biome a climate, water, salt or fire makes, its ground, plants and year; the list checked against the Earth and the show | [biomes-plan/03](biomes-plan/03-the-climates-biomes.md), [04](biomes-plan/04-places-worlds-and-alien-life.md), [07](biomes-plan/07-the-list-checked.md) |
 | Where two biomes meet: widths, mosaics, from the ground and from the air | [terrain/5.4](terrain/5.4-transitions.md) |

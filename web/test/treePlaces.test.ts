@@ -52,7 +52,7 @@ function round(latitude: number, longitude: number, n = 1): { trees: Stood[]; fa
   return { trees, face, ti, tj, hectares: (wooded * Math.sqrt(E * G - F * F) * (n * TILE) ** 2) / 1e4 };
 }
 /** Fully grown woods of three kinds on the trial's world, and woods near their limits. */
-const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-50.0398, 55.7724], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064] } as const;
+const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-49.552, -26.8781], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064] } as const;
 
 describe('where each tree stands', () => {
   it('cuts any planet into cells of one size, 4 to 5.6 m a side, and finds any place again', () => {

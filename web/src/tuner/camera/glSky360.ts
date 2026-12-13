@@ -1,13 +1,16 @@
 // The whole sky round the rising camera (CameraTrial.tsx): the hour's colours by height, the glow on the sun's side, the sun, the moons lit by it,
 // the stars, and the game's own clouds (lib/glDecks.ts) drawn twice, ahead and behind, each half of the sky into a picture. Rough: a trial.
+import { LAG } from '@stargate/shared';
 import type { SkyLook } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft } from './air.ts';
+import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, DAY, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
-import { HERE, RADIUS, frameAt, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
+import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
+import { ENV, SEED } from './planet.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
@@ -443,6 +446,18 @@ export class Sky360 {
    */
   skyLight: [number, number, number] | null = null;
 
+  /**
+   * The planet from afar in the season it is now (cover.ts turnedNow), as the land near one has it (glTrial.ts: the same moment of its year): no disc of another season's
+   * colours under whoever flies. Worked out again as its year goes on.
+   */
+  private turned: { at: number; of: typeof ENV; now: Float32Array } | null = null;
+  private turnedNow(): Float32Array {
+    const at = season.phase - 0.25 - LAG;
+    if (!this.turned || this.turned.at !== at || this.turned.of !== ENV)
+      this.turned = { at, of: ENV, now: turnedNow(tonesNow(ENV, SEED, at), tonesNow(ENV, SEED, 0), Math.cos(2 * Math.PI * at), this.turned?.now) };
+    return this.turned.now;
+  }
+
   /** The map's heights to the float (the planet terrain is made from them: terrain.ts), where the card can read them so between their cells. */
   private readonly exact: boolean;
   constructor(gl: WebGL2RenderingContext, program: (gl: WebGL2RenderingContext, vs: string, fs: string) => Made) {
@@ -766,6 +781,10 @@ export class Sky360 {
       if (u.u_levelSeen) gl.uniform4fv(u.u_levelSeen, lod ? lod.seen : [0, 0, 0, 0]);
     }
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    if (u.u_turned) gl.uniform4fv(u.u_turned, this.turnedNow());
+    if (u.u_chart) gl.uniformMatrix3fv(u.u_chart, false, origin.turn);
+    // (The eye's, on foot too, where its sky is seen from: `see`.)
+    if (u.u_eyeTurn) gl.uniformMatrix3fv(u.u_eyeTurn, false, frameAt((aloft ?? this.view.air)?.up ?? [0, 1, 0]).flat());
     if (u.u_land) gl.uniform3f(u.u_land, planet?.sea ?? -320, planet?.ridges ?? 1, (planet?.map.land.lapse ?? 6.5) / 1000);
     if (u.u_sea) gl.uniform1f(u.u_sea, planet?.sea ?? -320);
     if (u.u_flatLand) gl.uniform1f(u.u_flatLand, this.flatLand ? 1 : 0);

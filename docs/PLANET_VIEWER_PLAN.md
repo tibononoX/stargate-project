@@ -153,7 +153,8 @@ the middle of the north's winter to the next, "All year" for the maps as they we
   follows the slider. Against the processor's picture (some 0.6 s): under 1 of 255 apart on average, in every season, on three worlds.
 - **A world with one face for ever to its sun** has no seasons (the slider says so, where its orbit is round); its maps show where its sun stands and
   its twilight ring, its chart goes by how high its sun stands (docs/terrain/4-climate.md 4.5).
-- **Not yet**: no deeper than what falls, so cold deserts go white too; Play in 3D's planet seen from space keeps its summer.
+- **Not yet**: no deeper than what falls, so cold deserts go white too. (Play in 3D's planet seen from space has its season since 2026-12-13, by its own
+  rules: docs/terrain/4.9-sea-ice.md, rule 7.)
 
 ## Later: the other planets
 

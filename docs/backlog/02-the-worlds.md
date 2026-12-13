@@ -53,9 +53,6 @@ Play in 3D walks and lands anywhere on the planet since phase 6, the chart movin
   country's: the rock's own grey and the litter (world.ts COLORS). Waits on: the owner (its look).
 - Rocks, bushes, ferns and flowers redrawn in the trees' style (things.ts, docs/land-up-close-plan/13): seen to 3 km since 2026-12-12, they are still the first,
   flat-faced models, a rock's moss whole triangles, plain beside the trees. Their pictures are painted from the models, so nothing else changes. Waits on: the owner.
-- From some 300 km up, the planet's own map colours (globeGlsl.ts groundAt) keep summer all year: away from it, a disc of the season's colours shows round one
-  (seen 2026-12-12, there since the covers). The planet viewer's From space has its seasons (system/season.ts): the rules to take, with "The planet's missing
-  biomes" (part 03). Waits on: the owner.
 - Swimming: the shore is a wall past 0.4 m of water (CameraTrial.tsx WADES); lakes are only painted on the land, walked across. Waits on: the owner.
 - The finest litter (leaves and grit under a quarter of a metre, glTrial.ts strewn) is still laid by the chart: strewn anew each time it moves (every
   1.5 km away from the gate). The grass is keyed by how far the chart has moved (turf.ts unrolled): the same all along one's way, not for whoever
@@ -107,21 +104,4 @@ Waits on: the owner.
   straight lines between them, so the land's slope itself jumps there (world 3000 at −23.5789, 166.6174: by 0.02, its bare rock's edge 2.3 m aside). Left
   by docs/planet-terrain-plan/06-small-steps-alone.md (the borders' teeth and the dotted seams, done 2026-12-12). To try: the map read between its cells by
   a smooth curve, not a line, by the processor and the card alike; it moves the land drawn and walked on by a little everywhere.
-Waits on: the owner.
-
-### Seen on 48 worlds at once, 2026-12-13
-The owner asked what small things of the planets to mend before the next big task: worlds painted from space side by side, 360 counted.
-- **The polar caps reach too far**, on nearly every world with a sea. At the Earth's warmth (14 to 16 °C) 10 % of the sea is frozen all year, the Earth's 2.5
-  (NASA's means of 1981 to 2010: 6.2 million km² at the Arctic's least, 2.8 at the Antarctic's); at 20 to 25 °C still 5 %. Of 73 worlds whose own history says a
-  warm age, no ice at their poles (3.9), 22 have some. Two causes, both in climate.ts: a frozen sea still swings as open water does (its summers -7 °C at 75°, the
-  Arctic's 0: "frozen seas answering their sun as land does", terrain/14, not started); and the warmth's fall from the equator to the poles is as steep on a
-  warm world as on a cold one, where the Earth's had it gentler in its warm ages (by a third at least in the early Eocene, says one abstract: its paper to be
-  read before it is a rule). 54 of the 360 gates stand on ice: fewer, then.
-- **The salt flats are far too big**: 6 % of all land, a seventh of the dry land; the middle one is 38,000 km², the Earth's biggest (Uyuni) 10,600. A closed
-  hollow is salt up to its rim (globeMap.ts `drawn`); to be its floor alone, some metres over its lake (docs/biomes-plan/04 has the rule, for its phase 4).
-- **The sun's glint on the sea is a star and a streak** on the side of the planet away from the gate (world 339 at 5 N, 10 W, from 6,000 km): glTrial.ts hands
-  `litGround` the way to the eye as the eye has it, where the sun's is carried to the place's own frame; globeGlsl.ts globeOver carries both.
-- **Deserts are full of specks from space**: their sand's two tones (globeGlsl.ts `country`, 26 km) are drawn down to three pixels each.
-- **Lakes on a lava world** (41, a third of it): its sea is steam (geology.ts `seaShare`), its hollows still fill. Some five worlds in 1,000.
-- And the disc of another season's colours under whoever flies over 300 km up ("Walking anywhere", above): seen again, plain in autumn and winter.
 Waits on: the owner.

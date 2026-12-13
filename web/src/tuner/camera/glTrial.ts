@@ -666,7 +666,7 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     float h = reliefAt(v_q, vec2(m_.w * u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
     h += overAt(d_, v_at.xz, m_, px);
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, carried(u_sunAt, d_, vec3(0.0, 1.0, 0.0)), -way), planet);
+    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way), planet);
   }` : ''}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(v_at, way, off, home);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}

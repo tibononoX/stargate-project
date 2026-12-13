@@ -49,22 +49,17 @@ export type GlobeMap = {
 export const WET = 4;
 /** Where there is no water, its surface, m. */
 export const DRY = -30_000;
+/** A salt flat is the lowest of its hollow: on the finer levels its salt lies where their ground stands no higher than that over the first level's, m (all of it, none of it). */
+export const SALT_LIES = [2, 20] as const;
 /** Next to a lake, its surface so far under its own ground, m. */
 const SHORE = 50;
 /** How far inland its finer levels' sea may come past where the first has its coast, its cells: their coasts wander, and what lies under its sea there is its sea (cut square along its first
- * level's cells otherwise: 2026-12-12). Not near a lake, nor in a hollow of its own under its sea's level, which stays dry. */
+ * level's cells otherwise: 2026-12-12), by a lake too (a bay some 100 km deep was left out by one: 2026-12-13). Not in a hollow of its own under its sea's level, which stays dry. */
 const INLETS = 4;
 /** Its water's surface as its finer levels read it: the first level's (`drawn`, `WET` a cell), its sea's level so much further in. */
 function inletsOf(drawn: Float32Array, cells: Float32Array, neighbours: Int32Array): Float32Array {
   const n = drawn.length / WET;
   const out = Float32Array.from({ length: n }, (_, c) => drawn[c * WET]!);
-  const byLake = (c: number) => {
-    for (let e = 0; e < 8; e++) {
-      const b = neighbours[c * 8 + e]!;
-      if (b >= 0 && out[b] !== 0 && out[b] !== DRY) return true;
-    }
-    return false;
-  };
   // (Cell by cell from its sea's own, each step's from the last's.)
   const seen = new Uint8Array(n);
   let from: number[] = [];
@@ -76,7 +71,7 @@ function inletsOf(drawn: Float32Array, cells: Float32Array, neighbours: Int32Arr
         const b = neighbours[c * 8 + e]!;
         if (b < 0 || seen[b] || out[b] !== DRY) continue;
         seen[b] = 1;
-        if (cells[b * CHANNELS]! >= 0 && !byLake(b)) reached.push(b);
+        if (cells[b * CHANNELS]! >= 0) reached.push(b);
       }
     for (const c of reached) out[c] = 0;
     from = reached;
@@ -706,6 +701,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const land = globeLand(env, seed, body, age, tuning.water);
   const radiusKm = body.radiusKm;
   const plates = body.regime === 'plates';
+  // (On a world of lava from pole to pole its water is steam, geology.ts seaShare: no sea, no rain, no lakes in its hollows.)
+  const liquid = hasWater(env) && body.regime !== 'heatpipe';
   const random = seededRandom(seed, 2002);
   random();
   const sphere = (r: () => number): V3 => {
@@ -900,6 +897,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
         dayHours: body.dayHours,
         seaShare: land.sea,
         seed,
+        wet: liquid,
         ...(tuning.eccentricity !== undefined && { eccentricity: tuning.eccentricity }),
       });
   const latitudeOf = (d: V3) => Math.asin(Math.max(-1, Math.min(1, sunward ? dot(d, sunward) : d[1]))) / RAD;
@@ -1032,7 +1030,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     radius: body.radius,
     pressure: env.atmosphere.pressure,
     insolation: env.star.insolation,
-    liquid: hasWater(env),
+    liquid,
     plants: body.life === 'complex',
     tropics,
     radiusKm,
@@ -1088,7 +1086,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     wear: Float32Array.from({ length: n }, (_, c) => wearOf(cells[c * CHANNELS + 3]!, land.young)),
     areas,
     neighbours: neighboursOf(size),
-    liquid: hasWater(env),
+    liquid,
     km: radiusKm,
     length: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm,
   });
@@ -1187,8 +1185,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     else if (next.some((b) => water.channels[b * 4]! > 0)) surface = cells[c * CHANNELS]! - SHORE;
     drawn[c * WET] = surface;
     drawn[c * WET + 1] = water.ocean[c] ? 0 : Math.min(1, widthOf(water.flow[c]!) / cellM);
-    // (Its salt; under 0, its loess: how much of its ground is that pale silt.)
-    drawn[c * WET + 2] = l?.closed ? 1 : marks.loess[c]! > 0 ? -Math.min(1, marks.loess[c]! / LOESS_SHOWS) : 0;
+    // (Its salt, where its closed lakes stand or stood last, their hollows' lowest ground, not up to their rims: 2026-12-13; under 0, its loess: how much of its ground is that pale silt.)
+    drawn[c * WET + 2] = water.channels[c * 4 + 1]! > 0 ? 1 : marks.loess[c]! > 0 ? -Math.min(1, marks.loess[c]! / LOESS_SHOWS) : 0;
   }
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   const inlets = inletsOf(drawn, cells, neighbours);
@@ -1470,7 +1468,9 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       if (water) {
         // Its water: the surface of its sea or lake between the first level's cells, the river that covers so much of it, its salt.
         const w = (b * TILE_SIDE + a) * WET;
-        water[w] = shaped.sea ? 0 : Math.round(oneAt(plan.surface, base.size, d));
+        // (Away from its lakes' own cells, no water but its sea's, whatever it is between a lake's level and the sea's.)
+        const surface = oneAt(plan.surface, base.size, d);
+        water[w] = shaped.sea ? 0 : Math.round(lake > 0 ? surface : Math.min(0, surface));
         // Its river by its pattern (shapes.ts): meanders wandering over its floodplain, braids across a wide bed of bare gravel, several channels
         // round long islands, or one straight.
         const W = valley.wide;
@@ -1491,7 +1491,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         const deep = share > 0 && h > 2 && !shaped.sea ? districtLake(d, share, kind, box, faceSide, wayFace, faceWay, cutter.radiusM) : 0;
         if (deep > 0) [water[w], river] = [Math.max(water[w]!, Math.round(h + deep)), 0];
         water[w + 1] = Math.round(Math.max(river, shaped.river) * 1000) / 1000;
-        water[w + 2] = Math.round(oneAt(plan.salt, base.size, d) * 1000) / 1000;
+        const salt = oneAt(plan.salt, base.size, d);
+        water[w + 2] = Math.round((salt > 0 ? salt * (1 - smooth(SALT_LIES[0], SALT_LIES[1], h - h0)) : salt) * 1000) / 1000;
         water[w + 3] = Math.round(gravel * 1000) / 1000;
       }
     }

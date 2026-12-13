@@ -30,8 +30,8 @@ Play in 3D paints ten covers; 24 are missing (the list checked the same day: the
 biomes, wet ground, lava and hot springs, each biome's own trees and plants, and the trees' year. Twelve phases, 0 to 11, a family of biomes each,
 finished before the next (the owner's choice). It takes in the terrain plan's phase 9 for what the map already has ("The scene" in part 01), what the
 land up close's phase 4 left of zones, ribbons and unnamed covers, and the names, niches and colours of the item below. With them: plants turning by
-each place's own year, as in the planet viewer's slider (Play in 3D turns a whole half of the planet at once), and its planet from space in its
-season (it keeps its summer).
+each place's own year, as in the planet viewer's slider (Play in 3D turns a whole half of the planet at once, its planet seen from afar too since
+2026-12-13).
 Waits on: the owner's OK (their decisions taken, 2026-12-12: nothing to start yet).
 
 ### The terrain rules not yet carried out (docs/terrain/14-code-status.md, "Not started"; docs/terrain/10-13-progress.md)

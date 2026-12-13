@@ -180,6 +180,32 @@ export function tonesNow(env: Environment, seed: number, season: number, out = n
   return out;
 }
 
+/**
+ * Snow lies where it is colder than that (°C: the near land's, glTrial.ts coversHere's); the sea lies under ice so much later: where its air's month is under -3.2 °C on the Earth
+ * [S158]; how crisp its edge is at least, °C; how much of it shows through a wood's canopy; its white, a little under the ice's that never melts.
+ */
+export const SNOW = { at: -1, sea: 2.2, soft: 0.3, canopy: 0.55, white: 0.97 } as const;
+/** The covers whose plants change with the season; whether it is a wood's canopy that does, or an open land's plants (`TONES_EACH`). */
+export const CHANGING = ['woods', 'taiga', 'tundra', 'savanna'] as const satisfies readonly Cover[];
+export const CANOPY: readonly boolean[] = [true, true, false, false];
+/** What the savanna is painted in from afar (globeGlsl.ts groundAt, system/surface.ts `paint`), between its green and its dry; the others in their own summer's tones. */
+export const SAVANNA: [number, number, number] = [0.6, 0.53, 0.3];
+/**
+ * How the planet seen from afar, painted in its summer (globeGlsl.ts groundAt), turns with the season as its covers near one do: for each of `CHANGING`, in its north then
+ * in its south, how its tone now differs from what it is painted in, then that half's season (1 the middle of its summer, -1 of its winter). `now`, `summer`: tonesNow's,
+ * now and in the middle of its north's summer (whose north's half is every cover's summer); `season`: its north's. Four numbers each.
+ */
+export function turnedNow(now: Float32Array, summer: Float32Array, season: number, out: Float32Array = new Float32Array(CHANGING.length * 8)): Float32Array {
+  CHANGING.forEach((cover, i) => {
+    const tone = (COVERS.indexOf(cover) * TONES_EACH + (CANOPY[i] ? 1 : 0)) * 3;
+    for (let h = 0; h < 2; h++) {
+      for (let c = 0; c < 3; c++) out[(i * 2 + h) * 4 + c] = now[h * N_COVERS * TONES_EACH * 3 + tone + c]! - (cover === 'savanna' ? SAVANNA[c]! : summer[tone + c]!);
+      out[(i * 2 + h) * 4 + 3] = h ? -season : season;
+    }
+  });
+  return out;
+}
+
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 /**
  * How many of the woods' trees are firs (the taiga's all are; the jungle's and the savanna's none): all of them where the year's warmth is `cold` °C, none

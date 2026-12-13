@@ -16,6 +16,7 @@ import { STEEP_ROCK } from '../camera/relief.ts';
 import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@stargate/shared';
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
 import { noise } from '../camera/land.ts';
+import { COUNTRY_GOES } from '../camera/look.ts';
 import type { Lod } from '../camera/lod.ts';
 import { BY_SEA, hilled, pointOf, reliefAt, seenAbout, shored } from '../camera/relief.ts';
 import { MIDS, midShift, ridgesOf, ruggedOf } from '../camera/place.ts';
@@ -67,6 +68,11 @@ export function paletteOf(made: World): Palette {
 /** A noise in the flat land round the gate (camera/land.ts `noise`, the shaders' `same`), its mean where a pixel hides it (globeGlsl.ts `lod`). */
 const lod2 = (x: number, z: number, size: number, n: number, px: number) => {
   const k = lost(px, size);
+  return k >= 1 ? 0.5 : mixN(noise(x / size, z / size, n), 0.5, k);
+};
+/** The same for what tints a whole country, gone sooner (camera/look.ts COUNTRY_GOES; globeGlsl.ts `blurred`): never specks. */
+const tint2 = (x: number, z: number, size: number, n: number, px: number) => {
+  const k = smooth(COUNTRY_GOES[0], COUNTRY_GOES[1], px / size);
   return k >= 1 ? 0.5 : mixN(noise(x / size, z / size, n), 0.5, k);
 };
 /** Along the flat land round the gate's x and z at the way d (globe.ts frameAt's first and last, carried from the gate), m a metre. */
@@ -144,7 +150,7 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
   out[o + F.winter] = warm - k[0]!;
   out[o + F.wets] = rain / Math.max(0.02, 0.02 * warm + k[1]!);
   out[o + F.kz] = k[2]!;
-  out[o + F.country] = 0.6 * lod2(x, z, 26_000, 97, px) + 0.4 * lod2(x, z, 7300, 98, px);
+  out[o + F.country] = 0.6 * tint2(x, z, 26_000, 97, px) + 0.4 * tint2(x, z, 7300, 98, px);
   out[o + F.relief] = Math.min(0.5 * px, RELIEF.flat + RELIEF.ranges * Math.min(1, up));
   out[o + F.ny] = ny;
   out[o + F.x] = x;

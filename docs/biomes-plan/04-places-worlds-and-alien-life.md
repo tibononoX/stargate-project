@@ -12,8 +12,8 @@ alien ones. Then what waits for later, and the names for the 2D game. The [S…]
 - **Meets**: a crisp waterline; its banks zoned by height (below).
 
 ### Salt flat
-- **Where**: the floor of a closed basin in a dry land, up to some 5 m over its lake's level: the map's salt, narrowed (as it stands, it marks the
-  whole hollow). A ring of red salt-loving plants round it, then the country's own cover.
+- **Where**: the floor of a closed basin in a dry land, up to some 5 m over its lake's level: the map's salt, narrowed (since 2026-12-13 its floor
+  alone, to some 2 to 20 m over the first level's ground: globeMap.ts `SALT_LIES`). A ring of red salt-loving plants round it, then the country's own cover.
 - **Ground**: white crust in plates with raised rims; nothing grows, a few stones blown out on it.
 - **Its year**: the 2D game's two looks are its two seasons: a dry crust, then, after the rains, a hand's depth of still water: a mirror only in a
   dead calm (the owner's rule).
