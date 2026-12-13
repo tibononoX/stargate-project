@@ -63,5 +63,6 @@
   by separate", "The headlight should be facing forward". See 04-inside.md and 03-what-is-on-it.md.
 - **Edges made parallel** (2026-12-13, evening): "These solid lines needs to be parallel to the dashed ones" (the six-sided plate's slanting edges and those
   across the channel from them), "Same for these" (the upper face on the pods' panels), "And right under it" (the recess under it), "Same for this panel" (the
-  flag on the aft plate over the pod).
+  flag on the aft plate over the pod), "Make those straighter too. and the back panel pointy instead" (the face on the fore plate by the pod; the flag's aft
+  end).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).

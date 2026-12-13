@@ -10,7 +10,7 @@ import { LEAF, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts
 import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
-import { AFT_FLAG, AFT_RECESS, AFT_SLANT, HEADLIGHT, inOne, leafAt, makeJumper } from '../src/tuner/ships/jumper.ts';
+import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper } from '../src/tuner/ships/jumper.ts';
 import { CORNERS, MAT, STRIDE, WALL, WORN } from '../src/tuner/ships/mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
@@ -344,9 +344,20 @@ describe('the puddle jumper', () => {
     // the notch upright, its long slant parallel to the plate's fore of it; the recess's long edges straight along it too: the owner, 2026-12-13.)
     const slope = ([a, b]: readonly [P2, P2]) => (b[1] - a[1]) / (b[0] - a[0]);
     const flag = AFT_FLAG.map((a, k): [P2, P2] => [a, AFT_FLAG[(k + 1) % AFT_FLAG.length]!]);
-    for (const k of [0, 3, 5]) expect(flag[k]![1][1], `the flag's edge ${k}`).toBe(flag[k]![0][1]);
-    expect(flag[1]![1][0]).toBe(flag[1]![0][0]);
-    expect(Math.abs(slope(flag[6]!) - slope(AFT_SLANT))).toBeLessThan(0.005);
+    for (const k of [0, 2, 4]) expect(flag[k]![1][1], `the flag's edge ${k}`).toBe(flag[k]![0][1]);
+    expect(Math.abs(slope(flag.at(-1)!) - slope(AFT_SLANT))).toBeLessThan(0.005);
+    // (Its aft end a point: its head and the slant under it meeting there under 45°, no edge upright.)
+    expect(Math.atan(Math.abs(slope(flag[1]!))) / (Math.PI / 180)).toBeLessThan(45);
+    for (const [a, b] of flag) expect(b[0], `${a} to ${b}`).not.toBe(a[0]);
+    // (The face on the fore plate by the pod: along the hull level, each slant as steep as the other that leans its way: the owner, 2026-12-13.)
+    const fore = FORE_FACE.map((a, k): [P2, P2] => [a, FORE_FACE[(k + 1) % FORE_FACE.length]!]);
+    const slants = fore.filter((e) => Math.abs(slope(e)) >= 0.3).map(slope);
+    for (const e of fore) if (Math.abs(slope(e)) < 0.3) expect(e[1][1], `${e[0]} to ${e[1]}`).toBe(e[0][1]);
+    for (const way of [1, -1]) {
+      const these = slants.filter((m) => Math.sign(m) === way);
+      expect(these.length, `leaning ${way}`).toBe(2);
+      expect(Math.abs(these[0]! - these[1]!), `leaning ${way}`).toBeLessThan(0.01);
+    }
     for (const k of [1, 5]) expect(AFT_RECESS[(k + 1) % AFT_RECESS.length]![1], `the recess's edge ${k}`).toBe(AFT_RECESS[k]![1]);
   });
 
