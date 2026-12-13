@@ -752,6 +752,8 @@ ${was ? `    float fade = smoothstep(e, 2.0 * e, spacing);
       d_ = normalize(v_way);
       m_ = mapAt(d_, w_);
       vec2 up = vec2(m_.w * u_land.y, ruggedAt(d_, m_));
+      // (Its crests as its climate rounds them, as its mesh has them: relief.ts FORMED.)
+      formBy(m_.y, m_.z, k_.y);
       // (Along the chart's x and z there.)
       vec3 ex = carried(u_origin[0], u_origin[1], d_) * e;
       vec3 ez = carried(u_origin[2], u_origin[1], d_) * e;

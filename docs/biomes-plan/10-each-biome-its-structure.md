@@ -86,7 +86,30 @@ mounds are.
    Part 5.4 named 2057 and 2058, which volcanoes.ts took since: put right there the same day.
 5. **Cost**: the trees are placed once a tile, no frame time; a tile some percent longer to make, measured. The ground's shapes in the land's maker:
    measured as the own hills were.
-6. **The things' 32 kinds are full** (things.ts): a hummock to step on needs their word widened, as the trees' was (2026-12-13).
+6. **The things' 32 kinds were full** (things.ts): widened to 64 for the hummocks and windthrow mounds (thingPlaces.ts KIND_BITS, 2026-12-13).
+
+## What is done (2026-12-13)
+
+Its first slice, each cover's make-up (biomeKit.ts `stand`, cover.ts standOf, standHere, land.ts woodBy, turf.ts woodsBy):
+woods, taiga and jungle under one roof with the gaps of fallen trees, 5.9, 3.1 and 4.6 % of the land (the woods' 2.8 a hectare, 230 m² on average,
+within [S227] and [S228]; the jungle's smaller), more open on ridges and sunny slopes and closed on valleys' floors, the taiga's sunny sides the other
+way; a savanna's trees standing apart, on no wood's groves. The far land, the planet from space, the ground underfoot, the grass and what lies there
+stand the same; the card and the processor tree for tree. Their old meadows gone, a wood's blocks hold a third more trees. Its second slice
+(treePlaces.ts ONE_KIND, AGES, HEIGHTS, BURNS; canopy.ts firsBy): stands of one kind, three trees in four their stand's (a jungle's each its own: a
+lowland rainforest is mixed), painted so from afar; young trees at gaps' and woods' edges, old ones where the trees stand apart; taller on valleys'
+floors, lower on ridges; a taiga's patches of one age by its last fire, a quarter young, small and thick with birches, over a third old and taller
+(S231 to S233). Its third slice's first half (treePlaces.ts MOUNDS, clumpOf; forms.ts THICKETS): a savanna's termite mounds evenly spaced, one a
+square of some 55 m, 3 a hectare; on half the worlds trees and thorns crowd them in thickets (S238), on the others their tops bare of trees (S237);
+its trees and thorns on the same small clumps (S236). Its last, the ground's own shapes: frozen ground (relief.ts FROST) cracked into polygons 18 m
+across, their troughs 0.5 m deep and 3 m wide, where the year's mean at the map's height is under -3 °C, whole under -6 (S248), none on lasting ice.
+Hills by climate (relief.ts FORMED): where it is wet and thaws, crests rounded over 15 m either side, a top's radius some 15 to 50 m (S245); where
+it is dry, the relief under what it rises about falling a fifth as steeply, pediments of some 1 to 4° below a sharp break (S246); the land maker, the
+processor, the gate's ground, where gates stand and the near ground's shading the same; the far land and the system viewer as they were. A wet, cool
+land's peat cut into hags (relief.ts PEAT): gullies 1.6 m deep and 4 m wide round bent blocks some 32 m across, on gentle ground (S244). Earth
+hummocks, a third of a tundra's and a tussock moor's tufts' places, some 80 a hectare; windthrow mounds under an old wood's full trees (woods, taiga,
+jungle), up to 60 a hectare (things.ts hummock, tipMound; the flora's earthHummock, tipMound). Things now come in 64 kinds, their size in 7 bits
+(thingPlaces.ts KIND_BITS, SIZE_STEPS). Left: a mound's pit beside it (under the land's 2.4 m spacing); hummocks in the ground's pixel relief
+(groundPaint.ts, the grass work's).
 
 ## Checked by
 

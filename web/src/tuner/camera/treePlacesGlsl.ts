@@ -16,7 +16,7 @@ import { WOODS } from './land.ts';
 import { drawnGlsl } from './drawnLand.ts';
 import { across, GRID, LEAF } from './quadtree.ts';
 import { WORN } from '../rocks/make.ts';
-import { BIG, BREAKS, CUSHIONS, DRY, FIELDS, FINE, IN_PLACE, LICHEN, LIES, OFTEN, ON_STONE, PATCHES_OF, ROCKY, ROOMS, SHADED, SHOWS, SHRUBS, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
+import { BIG, BREAKS, CUSHIONS, DRY, FIELDS, FINE, IN_PLACE, LICHEN, LIES, OFTEN, ON_STONE, PATCHES_OF, ROCKY, ROOMS, SHADED, SHOWS, SHRUBS, SIZE_STEPS, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
 import { isPlant, KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
@@ -82,6 +82,7 @@ int mayBe(vec3 q, float wood, float u, float shape) {
     float s = max(0.0, stony);
     if (takes(u, ${f(OFTEN.rock * SLOPES.steep)} * min(1.0, s * s / 0.9) * field)) return ${kn('rock')};
     if (takes(u, ${f(OFTEN.log)} * wood)) return shape < 0.7 ? ${kn('log')} : ${kn('stump')};
+    if (takes(u, ${f(OFTEN.tipMound)} * wood)) return ${kn('tipMound')};
     return takes(u, ${f(OFTEN.bush)}) ? ${kn('bush')} : -1;
   }
   if (takes(u, ${f(OFTEN.stone)} * (0.16 + 0.8 * smoothstep(0.5, 0.75, stony)))) return ${kn('stone')};
@@ -98,6 +99,7 @@ int mayBe(vec3 q, float wood, float u, float shape) {
 }
 // A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same).
 int ofCover(int kind, int cover, float k) {
+  if (kind == ${kn('tuft')} && (cover == ${COVERS.indexOf('tundra')} || cover == ${COVERS.indexOf('tussock moor')}) && k >= ${f(1 - IN_PLACE.hummock)}) return ${kn('hummock')};
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('savanna')}) return k < ${f(IN_PLACE.thorn)} ? ${kn('thorn')} : kind;
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('desert')}) return ${kn('greyShrub')};
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('jungle')}) return k < 0.5 ? ${kn('paddle')} : ${kn('heart')};
@@ -115,6 +117,8 @@ float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float ste
     return ${is('stone')} ? min(1.0, held) : min(1.0, held * mix(${f(SLOPES.flat)}, ${f(SLOPES.steep)}, smoothstep(${f(SLOPES.from)}, ${f(SLOPES.to)}, big)) / ${f(SLOPES.steep)});
   }
   if (${is('log', 'stump', 'fern', 'mushroom')}) return woodedOf_(cover) > 0.0 ? trees : 0.0;
+  if (${is('tipMound')}) return cover == ${COVERS.indexOf('woods')} || cover == ${COVERS.indexOf('taiga')} || cover == ${COVERS.indexOf('jungle')} ? trees : 0.0;
+  if (${is('hummock')}) return cover == ${COVERS.indexOf('tundra')} || cover == ${COVERS.indexOf('tussock moor')} ? 1.0 - rock : 0.0;
   if (${is('berry')}) return shrubsOf_(cover) * grows;
   float stone_ = stoneOf_(cover);
   if (${is('lichen')}) return lichenOf_(cover) * (stone_ > 0.0 ? 1.0 - kit_.y : 1.0 - rock) * (1.0 - wooded) * (1.0 - wooded);
@@ -389,7 +393,7 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
     uint mean = uint(clamp(floor((warm + 1.5 * field - ${f(WARMTH.from)}) * ${f(WARMTH.of)} + 0.5), 0.0, 1023.0));
     uint half_ = uint(clamp(floor(k.x * ${f(WARMTH.of)} + 0.5), 0.0, 255.0));
     uint lies = -1.0 - summer_ + lapse * (0.7 * rough - 900.0 * max(0.0, 0.78 - up.y)) > 0.0 ? ${LIES.always}u : rock > 0.5 ? ${LIES.never}u : ${LIES.season}u;
-    o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), uint(floor(255.0 * size_ + 0.5)) | (uint(kind_) << 8) | (uint(top) << 13) | (south << 18) | (mean << 19) | ((half_ & 7u) << 29),
+    o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), uint(floor(${f(SIZE_STEPS)} * size_ + 0.5)) | (uint(kind_) << 7) | (uint(top) << 13) | (south << 18) | (mean << 19) | ((half_ & 7u) << 29),
       1u | ((half_ >> 3) << 1) | (lies << 6) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16) | (uint(255.0 * min(1.0, wooded) + 0.5) << 24));
     return;
   }
@@ -486,7 +490,7 @@ uint orderAt(ivec2 c) {
   h = (h ^ (h >> 13)) * 3266489909u;
   return h ^ (h >> 16);
 }
-float roomOf(uint t) { int kind = int((t >> 8) & 31u); vec2 s = SIZED[kind]; return ROOMS[kind] * (s.x + s.y * float(t & 255u) / 255.0); }
+float roomOf(uint t) { int kind = int((t >> 7) & 63u); vec2 s = SIZED[kind]; return ROOMS[kind] * (s.x + s.y * float(t & ${SIZE_STEPS}u) / ${f(SIZE_STEPS)}); }
 vec2 placeIn(uint t) { return vec2(t & 255u, (t >> 16) & 255u) / 256.0; }
 void main() {
   ivec2 t = ivec2(gl_FragCoord.xy) + ${ROUND};

@@ -26,7 +26,7 @@ import { worldForms } from './worldBlock.ts';
 export type Which = 'big' | 'small';
 export const FINE = 4;
 export const fineOf = (which: Which) => (which === 'small' ? FINE : 1);
-export const BIG = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'thorn', 'mound', 'greyShrub', 'paddle', 'heart', 'drift'] as const satisfies readonly Kind[];
+export const BIG = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'thorn', 'mound', 'greyShrub', 'paddle', 'heart', 'drift', 'tipMound'] as const satisfies readonly Kind[];
 /** What a kind is told by: its place in KINDS. */
 const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number>;
 
@@ -36,6 +36,8 @@ const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number
  */
 export const OFTEN = {
   rock: 0.00875, log: 0.0034, bush: 0.03, stone: 0.075, fern: 0.094, tuft: 0.1,
+  // (An old wood's windthrow mounds, where its trees fell over the centuries, under full trees: docs/biomes-plan/10, S242.)
+  tipMound: 0.006,
   // (The flora's flowers and mushrooms come in clumps of a few: fewer clumps, as many flowers. Its berry shrubs carpet a taiga's floor in patches, its lichen
   // the dry patches where its trees stand apart, its cushion plants the gravel under the bare rock: the biomes plan's part 08.)
   mushroom: 0.015, yellow: 0.04, orange: 0.025, white: 0.05, spike: 0.03, berry: 0.35, lichen: 0.1, cushion: 0.08,
@@ -43,11 +45,12 @@ export const OFTEN = {
 /**
  * A cover's own in a bush's or a tuft's place (`ofCover`): in a savanna so many of its bushes thorn bushes (its termite mounds stand where their squares
  * have them: treePlaces.ts MOUNDS); a desert's bushes its grey shrubs; so many of a savanna's tufts tussocks, all of a desert's (its hummock grass, on a
- * world without cacti). Their numbers keptAt's.
+ * world without cacti); so many of a tundra's and a tussock moor's tufts earth hummocks (part 10). Their numbers keptAt's.
  */
-export const IN_PLACE = { thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5 } as const;
+export const IN_PLACE = { thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5, hummock: 0.35 } as const;
 /** The kind there by its cover (`k`: its own, 0 to 1). GLSL treePlacesGlsl.ts ofCover: the same. */
 export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
+  if (kind === 'tuft' && (cover === 'tundra' || cover === 'tussock moor') && k >= 1 - IN_PLACE.hummock) return 'hummock';
   if (kind === 'bush' && cover === 'savanna') return k < IN_PLACE.thorn ? 'thorn' : 'bush';
   if (kind === 'bush' && cover === 'desert') return 'greyShrub';
   if (kind === 'bush' && cover === 'jungle') return k < 0.5 ? 'paddle' : 'heart';
@@ -109,10 +112,11 @@ export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
   // (The flora's own heights: things.ts scaleOf.)
   berry: [0.15, 0.25], lichen: [0.05, 0.08], cushion: [0.04, 0.1], spike: [0.4, 0.8],
   thorn: [0.9, 2.5], mound: [1, 2.5], greyShrub: [0.6, 1.4], tussock: [0.35, 0.5], paddle: [1.5, 3.9], heart: [0.6, 1.4], drift: [0.4, 0.8], cotton: [0.3, 0.3], feather: [0.3, 0.4],
+  hummock: [0.15, 0.3], tipMound: [0.5, 0.7],
 };
 /** How far round its middle each big one takes room, m (times its size), and a tree's place: none there stands in another. */
 export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, rock3: 0.72, rock4: 0.68, rock5: 0.56, rock6: 0.67, rock7: 0.69, rock8: 0.68, log: 0.5, stump: 0.8,
-  thorn: 0.6, mound: 0.45, greyShrub: 0.5, paddle: 0.45, heart: 0.7, drift: 0.5 };
+  thorn: 0.6, mound: 0.45, greyShrub: 0.5, paddle: 0.45, heart: 0.7, drift: 0.5, tipMound: 1.6 };
 export const TREE_ROOM = 1.5;
 /** None lies lower over the sea, m. */
 export const DRY = 0.5;
@@ -144,6 +148,7 @@ export function mayBe(which: Which, p: V3, wood: number, area: number, chance: n
     const field = FIELDS.few + FIELDS.many * smooth(FIELDS.from, FIELDS.to, 0.5 * lookAt(p, 'rough') + 0.5 * lookAt(p, 'rough2'));
     if (is(OFTEN.rock * SLOPES.steep * Math.min(1, (Math.max(0, stony) ** 2) / 0.9) * field)) return 'rock';
     if (is(OFTEN.log * wood)) return shape < LOGS ? 'log' : 'stump';
+    if (is(OFTEN.tipMound * wood)) return 'tipMound';
     return is(OFTEN.bush) ? 'bush' : null;
   }
   if (is(OFTEN.stone * (0.16 + 0.8 * smooth(0.5, 0.75, stony)))) return 'stone';
@@ -174,6 +179,10 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
   }
   // (Under a wood's trees, not under a desert's cacti.)
   if (kind === 'log' || kind === 'stump' || kind === 'fern' || kind === 'mushroom') return WOODED[cover] > 0 ? trees : 0;
+  // (Its windthrow mounds where trees stand close and fall in storms, not a savanna's apart; its earth hummocks, frost heaved, a tundra's and a moor's:
+  // part 10.)
+  if (kind === 'tipMound') return cover === 'woods' || cover === 'taiga' || cover === 'jungle' ? trees : 0;
+  if (kind === 'hummock') return cover === 'tundra' || cover === 'tussock moor' ? 1 - at.rock : 0;
   if (kind === 'berry') return SHRUBS[cover] * grows;
   // (Where its trees stand apart.)
   // (On stone too where the cover is stone, polar desert's and bare rock's, lichen and moss cushions: none where nothing grows, its kit. Phase 6.)
@@ -259,7 +268,7 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const place: Place = { wooded: pattern * trees, trees, grows, steep: Math.hypot(...slope), big: Math.hypot(...bigSlope(x, z)), cover, summer, rock, wets, near: savanna ? moundNear(face, i, j, u, v) : Infinity, clump: savanna ? clumpOf(lookAt(p, 'earth')) : 1 };
   if ((h2 >>> 16) / 65536 >= keptAt(kind, p, place)) return null;
   const big = Math.min(1, Math.max(0, sizeIn(kind, ((h0 >>> 16) & 255) / 255, grows)));
-  const size = Math.round(255 * big);
+  const size = Math.round(SIZE_STEPS * big);
   const own = kind === 'rock' || kind === 'stone' ? formOf(kind, ((h3 >>> 8) & 255) / 256, (h3 & 255) >>> 6, brokenAt(warm, wets, rock, place.big), big) : kind;
   const lies = -1 - summerAt(y + 0.7 * rough - 900 * Math.max(0, 0.78 - 1 / Math.hypot(1, place.big)), climate) > 0 ? LIES.always : rock > 0.5 ? LIES.never : LIES.season;
   const north = smooth(-0.05, 0.05, points.north(x, z)[1]);
@@ -276,10 +285,10 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const raw = new Uint32Array([
     (ci << 8) | (site ? site[0] : h0 & 255) | (cj << 24) | ((site ? site[1] : (h0 >>> 8) & 255) << 16),
     asBits[0]!,
-    (size | (N[own] << 8) | (COVERS.indexOf(cover) << 13) | (south << 18) | (mean << 19) | ((half & 7) << 29)) >>> 0,
+    (size | (N[own] << 7) | (COVERS.indexOf(cover) << 13) | (south << 18) | (mean << 19) | ((half & 7) << 29)) >>> 0,
     (1 | ((half >>> 3) << 1) | (lies << 6) | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * Math.min(1, place.wooded)) << 24)) >>> 0,
   ]);
-  return { i: (i + u) / fine, j: (j + v) / fine, kind: own, order: h1, room: which === 'big' ? ROOMS[own as (typeof BIG)[number]] * (SIZED[own][0] + (SIZED[own][1] * size) / 255) : 0, raw };
+  return { i: (i + u) / fine, j: (j + v) / fine, kind: own, order: h1, room: which === 'big' ? ROOMS[own as (typeof BIG)[number]] * (SIZED[own][0] + (SIZED[own][1] * size) / SIZE_STEPS) : 0, raw };
 }
 
 /** A tile's things by the rule, into its block's cells as their maker writes them (`raw`: BLOCK by BLOCK cells, RAW numbers each), those the gate keeps off among them. */
@@ -330,15 +339,22 @@ export function thingsIn(which: Which, face: number, ti: number, tj: number, raw
 
 /**
  * A block's things as they are kept and handed to the graphics card (treePlaces.ts Trees, gathered as theirs are), LAIN numbers each: its place in its block, as
- * a tree's; its foot's height (16 bits), its size (8: SIZED), its kind (8: KINDS); how its ground lies (16: lieOn), how wooded it is there (8), its cover (5) and
+ * a tree's; its foot's height (16 bits), its size (8: SIZED), its kind (8: KINDS, SIZE_STEPS); how its ground lies (16: lieOn), how wooded it is there (8), its cover (5) and
  * whether it keeps the south's seasons (1); its year's mean warmth (10) and half its swing (8: WARMTH), how snow lies there (2: LIES). Its turn and how light it is, from its place (turnOf).
  */
 export const LAIN = 4;
+/**
+ * As its maker writes it, its size in 7 bits and its kind in 6 (KINDS: 64 at most, the ground's own shapes past 32, part 10); kept, in a byte each.
+ */
+export const SIZE_STEPS = 127;
+export const KIND_BITS = 6;
+const rawKind = (own: number) => (own >>> 7) & 63;
+const rawSize = (own: number) => Math.round(((own & SIZE_STEPS) * 255) / SIZE_STEPS);
 export const gatheredThings = (raw: Uint32Array, stands: ((place: number, kind: Kind, size: number) => boolean) | null = null): Trees =>
-  gatheredBy(raw, LAIN, stands && ((k) => stands(raw[k]!, KINDS[(raw[k + 2]! >>> 8) & 31]!, sizeOf(KINDS[(raw[k + 2]! >>> 8) & 31]!, raw[k + 2]! & 255))), (words, i, k, foot) => {
+  gatheredBy(raw, LAIN, stands && ((k) => stands(raw[k]!, KINDS[rawKind(raw[k + 2]!)]!, sizeOf(KINDS[rawKind(raw[k + 2]!)]!, rawSize(raw[k + 2]!)))), (words, i, k, foot) => {
     const own = raw[k + 2]!;
     words[i] = raw[k]!;
-    words[i + 1] = (foot | ((own & 255) << 16) | (((own >>> 8) & 31) << 24)) >>> 0;
+    words[i + 1] = (foot | (rawSize(own) << 16) | (rawKind(own) << 24)) >>> 0;
     words[i + 2] = ((raw[k + 3]! >>> 8) | (((own >>> 13) & 63) << 24)) >>> 0;
     words[i + 3] = (own >>> 19) | (((raw[k + 3]! >>> 1) & 127) << 13);
   });

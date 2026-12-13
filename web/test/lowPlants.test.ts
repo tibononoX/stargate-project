@@ -229,7 +229,10 @@ describe('the cold and dry lands (phase 6)', () => {
   it('gives the tundra cotton grass and sedge tussocks, half the steppe feather grass, a cold desert grey shrubs and tufts apart; lichen and moss cushions on stone', async () => {
     const { ofCover, keptAt, ON_STONE } = await import('../src/tuner/camera/thingPlaces.ts');
     expect(ofCover('tuft', 'tundra', 0.2)).toBe('cotton');
-    expect(ofCover('tuft', 'tundra', 0.8)).toBe('tussock');
+    expect(ofCover('tuft', 'tundra', 0.6)).toBe('tussock');
+    // (A third of its tufts' places, and of a tussock moor's, its earth hummocks: part 10.)
+    expect(ofCover('tuft', 'tundra', 0.8)).toBe('hummock');
+    expect(ofCover('tuft', 'tussock moor', 0.8)).toBe('hummock');
     expect(ofCover('tuft', 'steppe', 0.2)).toBe('feather');
     expect(ofCover('tuft', 'steppe', 0.8)).toBe('tuft');
     expect(ofCover('bush', 'cold desert', 0.5)).toBe('greyShrub');
