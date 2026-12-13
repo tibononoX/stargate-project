@@ -25,15 +25,16 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 | 4 | Water and salt that stay | 4, and the lakes | 1 (1) | 0.1 | 2 |
 | 5 | Jungles and warm shores | 16, and the beaches | 18 (12) | 0.03 | 2 |
 | 6 | The cold and dry lands | 28, its ice and bare rock in | 4 (3) | 0.03 | 1 to 2 |
+| 6b | Each biome its own structure: how its trees stand, how its ground lies (part 10) | All the land with plants | None | 0 | 2 to 3 |
 | 7 | The mild coasts: mediterranean, heath, rainforest | 6, the evergreen forest in | 12 (10) | 0.03 | 2 |
 | 8 | Wet ground: marshes, swamps, bogs, mangroves, oases | 3 counted, some 8 on Earth | 12 (7) | 0.1, and 4.5 MB | 2 to 3 |
 | 9 | Fire: lava, ash, hot springs | Round volcanoes | None of its own | 0.1 near one | 1 to 2 |
 | 10 | Alien life, one kind at a time | One world in seven | 14 (10) | As now | 3 to 4 |
 | 11 | Crystal lands, Titan, Io | One world in ten | None | As now | 1 to 2 |
 
-**What waits on what**: everything on 1; 8 on 4 (its water), 9 on 8 (what the tiles know). The rest in any order the owner likes. The land up close's one
-placement for the trees, better there before 2, is there (its part 12, 2026-12-12): the new trees stand by it. The land keeps its heights all
-through, but inside lakes, and on the worlds that get plants in phase 1, whose rain changes.
+**What waits on what**: everything on 1; 8 on 4 (its water), 9 on 8 (what the tiles know); 6b before 7 (the owner, B15). The rest in any order the
+owner likes. The land up close's one placement for the trees, better there before 2, is there (its part 12, 2026-12-12): the new trees stand by it.
+The land keeps its heights all through, but inside lakes, on the worlds that get plants in phase 1, whose rain changes, and under phase 6b's shapes.
 
 **Added on 2026-12-12**, the list checked (part 07): badlands and the old worlds' grounds in phase 1, open woodland and the larch in 2, tussock moor
 and the short cold steppe in 6, the evergreen forest and its two trees in 7: some two to three sessions more in all, no new texture. Cold desert and
@@ -128,6 +129,17 @@ Checked: tundra against alpine meadow, steppe against shrubs; shares against Ear
 page only ([FLORA](../FLORA.md)).
 
 **Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
+
+## Phase 6b: each biome its own structure
+
+Builds ([part 10](10-each-biome-its-structure.md)): each biome's woods by the land's shape, not by a noise that ignores it, and by its own make-up:
+a closed roof and its gaps, patches of one age after fire, groves on grass, trees apart in small clumps, shrubs evenly spaced, a ribbon of trees
+along the dry lands' water; stands of one kind, ages and heights by the place; the ground's own shapes: pits and mounds in old woods, hummocks and
+polygons on frozen ground, peat hags, a savanna's mounds, hills rounded where it is wet and sharp where it is dry.
+Checked: the same shots before and after from 2, 45 and 300 m in six biomes on three worlds; how evenly the trees stand (Clark and Evans's R), gaps
+and patches by size, against part 10; no frame time, the tiles' making measured.
+**Planned** (2026-12-13, the owner: B15). Its country and its burns change turf.ts `woodsAt`, the grass work's file: that half waits on it, or on the
+owner's word; the make-up, each tree and the ground's shapes do not.
 
 ## Phase 7: the mild coasts
 
