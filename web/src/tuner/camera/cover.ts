@@ -82,6 +82,9 @@ export function forestMargin(c: CoverClimate, field: number): number {
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
 /** The covers of plants: on a world that has none, their place is its bare earth's (kit.ts). */
 export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle'];
+/** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
+ * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
+export const FAR_SOFT = 0.4;
 /** How sharp the border between a dry world's old high ground and its plains is, m (moved by the field). */
 export const HIGH_EDGE = 150;
 /** This world's kit, as its land reads it (land.ts): set once its planet is made (globe.ts). */
@@ -284,6 +287,8 @@ float choiceAt(vec3 q, float px) {
 `;
 /** GLSL: coverWeights (the same), and each cover's tones now (u_tones: tonesNow's, the north's then the south's). */
 export const COVER_GLSL = `
+#ifndef COVER_GLSL_
+#define COVER_GLSL_
 uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
 // Its north's season: 1 the middle of its summer, -1 of its winter.
 uniform float u_season;
@@ -370,4 +375,5 @@ float dryOf(float rain, float driest) { return min(60.0, 100.0 - rain * 40.0) - 
 // Every cover's tone t (0 its plants, 1 its canopy, 2 its soil) summed by its share, the hemisphere h's (0 the north's, N_COVERS the south's).
 vec3 tonesOf(int h, int t) { return ${COVERS.map((_, i) => `cw${i}_ * u_tones[(h + ${i}) * ${TONES_EACH} + t]`).join(' + ')}; }
 vec3 toneOf(float north, int cover, int tone) { return mix(u_tones[(${N_COVERS} + cover) * ${TONES_EACH} + tone], u_tones[cover * ${TONES_EACH} + tone], north); }
+#endif
 `;

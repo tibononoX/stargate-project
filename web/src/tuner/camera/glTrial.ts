@@ -3,7 +3,7 @@
 // whole sky (glSky360.ts) round them. Rough: a trial.
 import { BARE_UNDER } from './biomes.ts';
 import { CANOPY_GLSL, leavesNow, LIT_BY_GLSL, SHADE_GLSL } from './canopy.ts';
-import { CHOICE, COVER_GLSL, COVERS, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
+import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
 import { ENV, SEED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
@@ -425,8 +425,9 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
 #define COVER_ROCK cw1_
 #define WOODED_ woodedC_
 #define SNOW_NOW snowNow_
-// Its bare soil among its plants: a desert's, a tundra's patches by its trees' tops' noise (the far land's and the ground's at one's feet alike).
-float soilOf(float tops) { return cw9_ + 0.35 * cw2_ * tone(tops - 0.62, 0.03); }
+// Its bare soil among its plants: a desert's and every cover's without grass (biomeKit.ts), a tundra's patches by its trees' tops' noise (the far land's
+// and the ground's at one's feet alike).
+float soilOf(float tops) { return ${COVERS.map((c, i) => (!GRASSY[c] && c !== 'ice' && c !== 'bare rock' ? `cw${i}_` : '')).filter(Boolean).join(' + ')} + 0.35 * cw${COVERS.indexOf('tundra')}_ * tone(tops - 0.62, 0.03); }
 float summerOwn(float high) { return own_.x - u_land.z * high; }
 float wetOwn(float high) {
   float s = summerOwn(high);

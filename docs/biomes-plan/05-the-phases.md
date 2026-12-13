@@ -83,9 +83,9 @@ viewer's colours; nothing drawn or heard moved). Then the bare worlds' grounds, 
 earth where nothing grows by water; a dry world's old high ground over the lowest third of its land, an airless one's 12 to 32 %, and its old lava
 plains), coloured by their own rock and their rust (cover.ts `bareTone`), a Mars's caps only under its frost, no snow nor snow line without water, no
 red soil or sand without oxygen. Then one rule for the names: the viewer's map, its shares and the gate's biome are the covers' chain, its field
-even (`biomes.ts` biomeAt; a Mars was all ice there). Next: the planet from afar painted by the covers' own tones (globeGlsl.ts groundAt and its twin
-system/surface.ts still blend by their own thresholds), then the old worlds' other grounds (dried sea beds, frozen ground, dust, sand seas, young
-lava) and the badlands, then the checks.
+even (`biomes.ts` biomeAt; a Mars was all ice there). Then the planet from afar, in Play in 3D and the viewer, painted by the covers and their own
+tones (globeGlsl.ts groundAt, its twin system/surface.ts), their borders as wide as the field's ragged ones average to so far off. Next: the old
+worlds' other grounds (dried sea beds, frozen ground, dust, sand seas, young lava) and the badlands, then the checks.
 
 ## Phase 2: woods, meadows and mountains
 

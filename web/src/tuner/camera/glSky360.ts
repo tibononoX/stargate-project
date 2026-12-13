@@ -5,7 +5,7 @@ import type { SkyLook } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft } from './air.ts';
-import { COVERS, season, tonesNow, TONES_EACH, turnedNow } from './cover.ts';
+import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, DAY, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
@@ -451,14 +451,12 @@ export class Sky360 {
    * colours under whoever flies. Worked out again as its year goes on.
    */
   private turned: { at: number; of: typeof ENV; now: Float32Array } | null = null;
-  /** Its bare grounds' tones (cover.ts tonesNow: the soil of its bare earth, its high ground and its lava plains), once a world. */
-  private bare: { of: typeof ENV; tones: Float32Array } | null = null;
-  private bareTones(): Float32Array {
-    if (this.bare?.of === ENV) return this.bare.tones;
-    const all = tonesNow(ENV, SEED, 0);
-    const tones = Float32Array.from((['bare earth', 'high ground', 'lava plain'] as const).flatMap((name) => [0, 1, 2].map((c) => all[(COVERS.indexOf(name) * TONES_EACH + 2) * 3 + c]!)));
-    this.bare = { of: ENV, tones };
-    return tones;
+  /** Every cover's tones now, each half of the planet's (cover.ts tonesNow, as the near land's: glTrial.ts), for its land from afar: once a season's step. */
+  private tones: { at: number; of: typeof ENV; now: Float32Array<ArrayBuffer> } | null = null;
+  private tonesNow(): Float32Array {
+    const at = season.phase - 0.25 - LAG;
+    if (!this.tones || this.tones.at !== at || this.tones.of !== ENV) this.tones = { at, of: ENV, now: tonesNow(ENV, SEED, at, this.tones?.now) as Float32Array<ArrayBuffer> };
+    return this.tones.now;
   }
   private turnedNow(): Float32Array {
     const at = season.phase - 0.25 - LAG;
@@ -791,7 +789,7 @@ export class Sky360 {
     }
     if (u.u_toMap) gl.uniformMatrix3fv(u.u_toMap, false, planet ? planet.turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
     if (u.u_turned) gl.uniform4fv(u.u_turned, this.turnedNow());
-    if (u.u_bare) gl.uniform3fv(u.u_bare, this.bareTones());
+    if (u.u_tones) gl.uniform3fv(u.u_tones, this.tonesNow());
     if (u.u_chart) gl.uniformMatrix3fv(u.u_chart, false, origin.turn);
     // (The eye's, on foot too, where its sky is seen from: `see`.)
     if (u.u_eyeTurn) gl.uniformMatrix3fv(u.u_eyeTurn, false, frameAt((aloft ?? this.view.air)?.up ?? [0, 1, 0]).flat());
