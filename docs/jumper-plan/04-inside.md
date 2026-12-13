@@ -8,8 +8,8 @@
 
 | | The set piece | Ours |
 |---|---|---|
-| Its slope once down | 7.6° | 9.1°, on level ground 40 cm under the floor |
-| How wide, how long | 2.0 m, 2.31 m | 1.68 m, 2.73 m: the print model's door, as shut |
+| Its slope once down | 7.6° | 10.8°, on level ground 40 cm under the floor |
+| How wide, how long | 2.0 m, 2.31 m | 1.68 m, 2.31 m: the print model's door as wide, as long as the set piece's (its 2.73 m the owner found too tall) |
 | Its two plates | 4.4 and 4 cm | 9 and 5 cm (the door stands 14 cm out of the rear) |
 | Its mat | three tiles of 31 cm, 1.15 m | three of 30.5 cm, 0.92 m |
 | Its time down | some 12 s (6° a second) | 5 s |
@@ -51,7 +51,8 @@
 - **The aft cabin**: padded benches down both sides, three rows of blocks in their backs, from the first post to the second strut; there they are parted, 13 cm,
   dark, then go on to the leaning wall, the last blocks ending upright under it. Rubber mats full of holes all along its floor, as on the ramp. A handle either
   side between two trays. At the head of the rear doorway a panel down to the ceiling. On each bench's end a bracket with a dark shape like an hourglass cut in
-  it; by the rear doorway a blue-grey post either side, its foot jogging aft twice.
+  it; by the rear doorway a blue-grey post either side, its foot jogging aft twice. Behind the benches, unseen, the floor, its mats and the wall are cut back
+  round the pods' wells, and the foot of a post and of a strut over them (06-pods.md).
 - **Its window's rim**: round the windshield a broad rim flares out into the cockpit to a crisp edge, the wall round it dark.
 
 ## What stands in the cockpit (`cockpit.ts`, `seat.ts`, `dash.ts`, `controls.ts`, `sheet.ts`)

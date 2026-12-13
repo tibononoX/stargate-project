@@ -14,6 +14,7 @@ import { CORNERS, MAT, STRIDE, WALL, WORN } from '../src/tuner/ships/mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
 import { FRAME, GLASS, GLYPHS } from '../src/tuner/ships/windshield.ts';
+import { STAND } from '../src/tuner/ships/side.ts';
 import { corners, dot, facesOf, holesIn as holesOf, meet as meetOf, mul, skin, sub, type Box, type V3 } from './shipRays.ts';
 
 const jumper = makeJumper();
@@ -287,8 +288,10 @@ describe('the puddle jumper', { timeout: 60_000 }, () => {
       const plates: [string, number, number, number][] = [
         ['the six-sided plate', 4.5, 3.1, 0.02], ['the fore plate', 5.9, 2.6, 0], ['the pod’s panel', 2.2, 2.9, 0], ['the corner it leaves', 2, 1.9, 0.012],
         ['the aft plate', 2.4, 3.75, 0.045], ['the roof', 3, 5.3, 0], ['a block in its recess', 3.69, 5.06, 0.06], ['the one beside it', 3.83, 5, 0.06],
-        // (Faces that stand out along a line, running down flush: just under that line, and at their foot; the one like a flag over its own.)
-        ['the face by the nose', 6.2, 2.32, -0.043], ['its foot', 6.2, 1.985, -0.006], ['the flag aft, at its foot', 1, 3.67, -0.019], ['at its head', 1.1, 3.98, 0.039],
+        // (Faces that stand out of their plates flat, as high all round: under their top, and at their foot; the one like a flag on its own, its foot straight
+        // along the hull, as the face on the pod's panel under it, just over and under it at both its ends.)
+        ['the face by the nose', 6.2, 2.32, -STAND], ['its foot', 6.2, 1.985, -STAND], ['the flag aft, at its foot', 1, 3.67, 0.045 - STAND], ['at its head', 1.1, 3.98, 0.045 - STAND],
+        ['the flag just over its foot aft', 0.8, 3.665, 0.045 - STAND], ['and fore', 1.7, 3.665, 0.045 - STAND], ['just under it aft', 0.8, 3.643, 0.045], ['and fore', 1.7, 3.643, 0.045],
       ];
       for (const [name, u, r, level] of plates) expect(Math.abs(deep(side, u, r) - level), `${name} (${side})`).toBeLessThan(0.006);
       const channels: [string, number, number][] = [
@@ -337,9 +340,11 @@ describe('the puddle jumper', { timeout: 60_000 }, () => {
     expect(deepest((c) => c[1]! > 1.6 && c[2]! < e.rearAt(c[1]!) - 0.21)).toBeLessThan(0.12);
   });
 
-  it('has shapes cut in its rear beside the door, not the same on both sides, one along the rim on each', () => {
+  it('has shapes cut in its rear beside the door, not the same on both sides, one along the rim on each, nothing on their floors', () => {
     const rear = rearSurface();
     const deep = (x: number, v: number) => meet(rear.at(x, v, 1), mul(rear.out(0, 0), -1)).far - 1;
+    // (No block with a dark slot on the floors of those along the rim, as the print model has: the show has none.)
+    for (const [x, v] of [[1.455, 1.32], [-1.41, 0.64]] as const) expect(meet(rear.at(x, v, 1), mul(rear.out(0, 0), -1)).mat, `${x}, ${v}`).toBe(MAT.rough);
     const flat = deep(1.05, 1);
     expect(flat).toBeCloseTo(REAR_SUNK, 3);
     for (const [name, x, v] of [['the wedge', 1.32, 1.9], ['along the port rim', 1.52, 1], ['the tall one', -1.21, 1.6], ['along the starboard rim', -1.52, 1.2], ['its wide foot', -1.31, 0.7]] as const) expect(deep(x, v) - flat, name).toBeCloseTo(0.05, 3);
@@ -504,7 +509,11 @@ describe('its ramp', { timeout: 60_000 }, () => {
     expect(shut.subarray(jumper.solid.length, jumper.solid.length + jumper.ramp.length)).toEqual(jumper.ramp);
   });
 
-  it('shuts its doorway whole: from behind nothing of the cabin shows', () => {
+  it('shuts its doorway whole: from behind nothing of the cabin shows; its door 2.31 m long, as the set piece’s ramp and the show’s own model have it', () => {
+    // (Its door's outer face, then over its top edge the rear, set back; the print model's door went on 42 cm further up, which the owner found too tall.)
+    const out = (v: number) => 1 - meet(rear.at(0.4, v, 1), mul(rear.out(0, 0), -1)).far;
+    expect(out(DOOR[0]![1] + 2.29)).toBeCloseTo(RAMP.thick - REAR_SUNK, 3);
+    expect(out(DOOR[0]![1] + 2.36)).toBeCloseTo(-REAR_SUNK, 3);
     const way = doorway();
     const [half, side, head] = [way[1]![0], way[2]!, way[3]!];
     for (let x = -half; x <= half; x += half / 6)
@@ -527,8 +536,8 @@ describe('its ramp', { timeout: 60_000 }, () => {
         const [inside, root] = [Math.abs(x) < half && q[1] > FLOOR - 1e-3, Math.abs(x) < SLOT_UNDER.half && v > SLOT_UNDER.from];
         if (inside) continue;
         expect(h, `at ${q.map((c) => c.toFixed(3)).join(' ')}, ${(k * 100).toFixed(0)} % down`).toBeGreaterThan(-REAR_SUNK - 1e-3);
-        // (In the slot it is inside the rim; anywhere else it keeps off it, but at the door's upper corners, which lap over it by a centimetre.)
-        if (!root && v < 2.7) expect(h, `by the rim at ${q.map((c) => c.toFixed(3)).join(' ')}, ${(k * 100).toFixed(0)} % down`).toBeGreaterThan(v > 0.2 && Math.abs(x) < 1 ? -REAR_SUNK - 1e-3 : -1e-3);
+        // (In the slot it is inside the rim; anywhere else it keeps off it.)
+        if (!root) expect(h, `by the rim at ${q.map((c) => c.toFixed(3)).join(' ')}, ${(k * 100).toFixed(0)} % down`).toBeGreaterThan(v > 0.2 && Math.abs(x) < 1 ? -REAR_SUNK - 1e-3 : -1e-3);
       }
   });
 
@@ -556,8 +565,8 @@ describe('its ramp', { timeout: 60_000 }, () => {
       expect(back).toBe(false);
       return { h: 0.5 - far, mat };
     };
-    for (const [x, d] of [[0, 0.1], [0, 1.5], [0.4, 2.5], [-0.65, 0.2]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0.012, 3), mat: MAT.rubber });
-    for (const [x, d] of [[0.6, 0.6], [-0.6, 1.5], [0, 2.63]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0, 3), mat: MAT.deck });
+    for (const [x, d] of [[0, 0.1], [0, 1.5], [0.4, 2.1], [-0.65, 0.2]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0.012, 3), mat: MAT.rubber });
+    for (const [x, d] of [[0.6, 0.6], [-0.6, 1.5], [0, 2.2]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0, 3), mat: MAT.deck });
     for (const side of [1, -1])
       for (const [d, h] of [[0.2, 0.175], [0.5, 0.12], [0.76, 0.025], [1.15, 0.12], [1.7, 0.025]] as const) expect(at(side * 0.75, d).h, `the rail at ${d}`).toBeCloseTo(h, 2);
     // (One can see through both handles.)

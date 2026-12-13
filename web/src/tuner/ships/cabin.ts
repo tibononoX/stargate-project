@@ -9,6 +9,7 @@ import { COLOURS, MAT, Mesh, add, cross, dot, mul, sub, unit, withHole, type Cor
 import { RAMP, REAR_SUNK, TILE, doorway, rearSurface } from './ramp.ts';
 import { inset, keepSide, triangles, type P2, type Surface, type V3 } from './relief.ts';
 import { Inside, TRAY, VAULT, bay, ceiling, hung, tubesOf, type Bay, type Half, type Side } from './room.ts';
+import { WELL } from './pods.ts';
 import { ends, type Shape } from './shape.ts';
 
 /**
@@ -94,9 +95,15 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   const level: Surface = { at: (x, z, h) => [x, FLOOR + h, z], out: () => [0, 1, 0], bends: [] };
   const [za, xw, xf] = [e.rearAt(FLOOR) - REAR_IN / e.rearOut[2], way[1]![0], Math.abs(pts[0]![0])];
   const zf = Math.min(e.front + (-LOW_IN.deep - (FLOOR - s.lip) * e.faceOut[1]) / e.faceOut[2], e.chinAt(FLOOR) - WALL_IN);
-  const port: P2[] = [[xw, hinge], [xw, za], [BAYS.out, za], [BAYS.out, BAYS.to], [xf, BAYS.to], [xf, zf]];
+  // (Cut back under the bench where a pod's piston goes down into its well: pods.ts `WELL`.)
+  const port: P2[] = [[xw, hinge], [xw, za], [BAYS.out, za], [BAYS.out, WELL.aft], [WELL.back, WELL.aft], [WELL.back, WELL.fore], [BAYS.out, WELL.fore], [BAYS.out, BAYS.to], [xf, BAYS.to], [xf, zf]];
   solid.laid(level, [...port, ...[...port].reverse().map(([x, z]): P2 => [-x, z])], 0, COLOURS[MAT.floor]!, MAT.floor);
-  const mat: P2[] = [[-2.5 * TILE, za + 0.02], [2.5 * TILE, za + 0.02], [2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002], [-2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002]];
+  // (They run on under the benches, but for the wells there.)
+  const [mx, mz] = [2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002];
+  const mat: P2[] = [
+    [-mx, za + 0.02], [mx, za + 0.02], [mx, WELL.aft], [WELL.back, WELL.aft], [WELL.back, WELL.fore], [mx, WELL.fore], [mx, mz],
+    [-mx, mz], [-mx, WELL.fore], [-WELL.back, WELL.fore], [-WELL.back, WELL.aft], [-mx, WELL.aft],
+  ];
   solid.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + 2.5 * TILE, z - za - 0.02]);
   solid.wall(level, mat, 0, 0.012, mul(COLOURS[MAT.rubber]!, 0.5), MAT.cabin);
   // The cockpit, up to the bulkhead; aft of that the cabin's bays, the last one cut short by it as it leans.
@@ -104,8 +111,9 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   const ahead = cockpit(solid, FLOOR, BULKHEAD, { fore: behindFace, aft: inside.fore });
   rim(new Inside(solid, [], ahead.tubes), surf, flare);
   const sides = ([1, -1] as const).map((side): Side => ({ side, floor: FLOOR, wider: () => 0 }));
-  const bays = POSTS.map((post, i): Bay => ({ post: at(post), shell: SHELL, to: i ? at(POSTS[i - 1]!) : at(-1.3), ...(i % 2 === 0 && { strut: STRUT }) }));
-  const last: Bay = { post: at(POSTS[2]) + 0.8, shell: 0.2, to: at(POSTS[2]), wall: at(POSTS[2]) + 1.2 };
+  const open = { z: [WELL.aft, WELL.fore] as const, up: WELL.high };
+  const bays = POSTS.map((post, i): Bay => ({ post: at(post), shell: SHELL, to: i ? at(POSTS[i - 1]!) : at(-1.3), ...(i % 2 === 0 && { strut: STRUT }), open }));
+  const last: Bay = { post: at(POSTS[2]) + 0.8, shell: 0.2, to: at(POSTS[2]), wall: at(POSTS[2]) + 1.2, open };
   const mesh = new Inside(solid, [behindRear, inside.aft], sides.flatMap((q) => [...bays.flatMap((b) => tubesOf(q, b)), ...tubesOf(q, { ...last, post: BULKHEAD + 0.1 })]));
   for (const q of sides) for (const b of [...bays, last]) bay(mesh, q, b);
   ceiling(mesh, FLOOR, at(-1.4), BULKHEAD + 0.2, bays);
@@ -159,7 +167,9 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
       strip(side, base, z0, z1, mul(IN, 0.95), MAT.cabin);
       strip(side, rest, z0, z1, mul(IN, 0.8), MAT.cabin);
       for (const [z, way] of [[z0, -1], [z1, 1]] as const) {
-        cap(put([...base, [1.07, 0]]), z, way, mul(IN, 0.8), MAT.cabin);
+        // (Where a pod's piston goes down into its well behind the dark between its halves, their ends stop at that dark: pods.ts `WELL`.)
+        const well = z > WELL.aft && z < WELL.fore ? [[1.07, WELL.high - FLOOR], [0.64, WELL.high - FLOOR], [0.64, 0]] as P2[] : [[1.07, 0]] as P2[];
+        cap(put([...base, ...well]), z, way, mul(IN, 0.8), MAT.cabin);
         cap(put([...rest, [1.08, 0.41]]), z, way, mul(IN, 0.75), MAT.cabin);
       }
     }

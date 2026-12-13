@@ -12,7 +12,7 @@ import { BAY, CORNER, FOOT, SIDE_DEEP, across, bay, facing, mirrored, openAt, po
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, ramp, rampAt, rampDown, rearSurface } from './ramp.ts';
 import { along, area2, inset, keepSide, pieces, plain, triangles, type P2, type Surface, type V3 } from './relief.ts';
 import { CHIN, JUMPER, MEET, SHAPE, SKIRT, TRAY, ends, heightAt, section, type Shape } from './shape.ts';
-import { cutIn, flankOf, sideSurface, slant, standing, tilted, type Flank } from './side.ts';
+import { STAND, cutIn, flankOf, sideSurface, standing, tilted, type Flank } from './side.ts';
 import { FRAME, GLASS, smooth, windshield } from './windshield.ts';
 
 /**
@@ -102,16 +102,15 @@ const SHOULDER = -0.045;
 type SidePlate = { level: number; poly: readonly P2[]; holes?: readonly (readonly P2[])[]; seam?: boolean };
 /**
  * On the aft plate, over the pod, as the last frames of the show's film of the ship folding its pods have it (laid flat on our hull like the pods' own
- * panels, outside the repo): along its foot a long recess, narrow at its fore end, so deep; over that a face like a flag, more upright than the hull, so that
- * it stands out along its foot.
+ * panels, outside the repo): along its foot a long recess, narrow at its fore end, so deep; over that a face like a flag standing out of it, flat on it,
+ * its foot straight along the hull as the lines of the face on the pod's panel under it are (the owner, 2026-12-13: "isn't parallel to the one below";
+ * the film's had it turned 2.5°, its fore end higher).
  */
 const AFT_RECESS: readonly P2[] = [[0.86, 3.47], [1.14, 3.235], [3.34, 3.245], [3.34, 3.36], [2.84, 3.36], [2.67, 3.49]];
 const AFT_RECESS_DEEP = -0.1;
-const AFT_FLAG: readonly P2[] = [[1.25, 4.0], [0.93, 4.0], [0.93, 3.915], [1.1, 3.8], [0.62, 3.76], [0.74, 3.64], [1.77, 3.685]];
-/** On the fore plate beside the pod's panel a face that stands out along a stepped line and runs down flush, as those on the panel do. */
+const AFT_FLAG: readonly P2[] = [[1.257, 3.991], [0.938, 4.005], [0.934, 3.92], [1.099, 3.798], [0.617, 3.779], [0.732, 3.654], [1.763, 3.654]];
+/** On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do. */
 const FORE_FACE: readonly P2[] = [[5.47, 1.97], [5.51, 2.12], [5.565, 2.24], [6.01, 2.24], [6.04, 2.33], [6.27, 2.33], [6.515, 2.21], [7.405, 2.21], [7.545, 2.1], [7.64, 1.97]];
-const foreFace = slant([5.47, 1.97, 0.004], [7.64, 1.97, 0.004], [6.27, 2.33, 0.044]);
-const flag = slant([1.25, 4.0, SHOULDER + 0.004], [0.93, 4.0, SHOULDER + 0.004], [0.74, 3.64, SHOULDER + 0.07]);
 const SIDE_PLATES: readonly SidePlate[] = [
   // The roof: a tongue from the rear, a long recess along it, and the roof over the nose round its end; the channel between them comes down
   // either side of the tongue and, aft, aslant to the long channel under the roof's shoulder.
@@ -177,7 +176,8 @@ const HINGE_POSTS: readonly (readonly P2[])[] = [[[-0.93, 0.05], [-0.87, 0.05], 
 /**
  * Cut in the rear beside the door, so deep, as the show's film of the set piece open at dusk has them (where they are, the print model too): to port
  * one like a wedge high up, one along the rim, narrow low down; to starboard a tall narrow one, its foot aslant, and one along the rim, wide low down.
- * In each of those along the rim a block on its floor, a dark slot in it.
+ * (The print model has a block with a dark slot on the floor of each of those along the rim: the card's view from behind and the show's clips have none,
+ * and the owner doubted them, 2026-12-13.)
  */
 const REAR_CUTS: readonly (readonly P2[])[] = [
   [[1.26, 2.24], [1.26, 1.645], [1.455, 1.9], [1.43, 1.955]],
@@ -186,7 +186,6 @@ const REAR_CUTS: readonly (readonly P2[])[] = [
   [[-1.47, 1.5], [-1.52, 1.6], [-1.55, 1.52], [-1.575, 1.2], [-1.565, 0.9], [-1.53, 0.6], [-1.47, 0.42], [-1.42, 0.35], [-1.3, 0.43], [-1.25, 0.79], [-1.47, 1.05]],
 ];
 const REAR_CUT_DEEP = 0.05;
-const REAR_BLOCKS: readonly (readonly P2[])[] = [[[1.405, 1.2], [1.505, 1.2], [1.505, 1.44], [1.405, 1.44]], [[-1.46, 0.5], [-1.36, 0.5], [-1.36, 0.78], [-1.46, 0.78]]];
 /**
  * Its belly, its frame and its spine measured on the print model's two floor plates (outside the repo), what is on them after the show's film of it flying
  * over the camera: across (m, its port side +) and along from where the plates meet (m: forward on the fore plate, back on the aft one). On the tray's flat
@@ -709,11 +708,6 @@ function rear(solid: Mesh, door: Mesh, s: Shape, ring: readonly { p: P2 }[], fla
   solid.laid(surf, [[-wide, from], [wide, from], [wide, DOOR[0]![1]], [-wide, DOOR[0]![1]]], -REAR_SUNK + 0.002, COLOURS[MAT.gap]!, MAT.gap);
   solid.rod([-wide - 0.01, ...RAMP.hinge], [wide + 0.01, ...RAMP.hinge], 0.014, mul(HULL, 1.15), MAT.deck);
   for (const post of HINGE_POSTS) solid.slab(surf, post, 0, 0.05, mul(HULL, 0.9), MAT.hull);
-  for (const block of REAR_BLOCKS) {
-    const top = -REAR_SUNK - REAR_CUT_DEEP + 0.03;
-    solid.slab(surf, block, -REAR_SUNK - REAR_CUT_DEEP, top, mul(HULL, 1.03), MAT.hull);
-    solid.laid(surf, inset(block, 0.022), top + 0.003, COLOURS[MAT.gap]!, MAT.gap);
-  }
 }
 
 /**
@@ -818,8 +812,8 @@ function sides(solid: Mesh, s: Shape, flank: Flank) {
     }
     const on = tilted(surf, () => SHOULDER);
     cutIn(solid, on, tilted(surf, () => AFT_RECESS_DEEP), AFT_RECESS, mul(HULL, 0.8), 0.3, [], false);
-    standing(solid, on, tilted(surf, flag), AFT_FLAG, mul(HULL, 0.88));
-    standing(solid, surf, tilted(surf, foreFace), FORE_FACE, HULL);
+    standing(solid, on, tilted(surf, () => SHOULDER + STAND), AFT_FLAG, mul(HULL, 0.88));
+    standing(solid, surf, tilted(surf, () => STAND), FORE_FACE, HULL);
   }
 }
 

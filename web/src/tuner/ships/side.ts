@@ -123,6 +123,11 @@ function walls(mesh: Mesh, low: Surface, high: Surface, poly: readonly P2[], col
 /** Which of an outline's edges two faces part along (each by its first corner): the others have no edge to rub. */
 const parted = (low: Surface, high: Surface, poly: readonly P2[]) => (i: number) => [poly[i]!, poly[(i + 1) % poly.length]!].some((p) => apart(low, high, p) > 6 * PART);
 
+/**
+ * How far the faces that stand out of the sides' plates stand out of them (m): flat on them, as high all round (the owner, 2026-12-13: "should lay flat on
+ * the hull's shape, right now they're sinking inside of it"; they were planes standing out along one line and running down flush).
+ */
+export const STAND = 0.03;
 /** How wide the shadow along a step's foot is (m), where the step is at least as high. */
 const SHADE = 0.02;
 /**

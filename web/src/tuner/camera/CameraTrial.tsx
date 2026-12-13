@@ -1,7 +1,7 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
 import { LAG, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
@@ -37,9 +37,9 @@ import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { serverNow } from '../../lib/store.ts';
 import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
-import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { COLORS, ENV, SEED, faceTo, globeAt, skyAt } from './world.ts';
+import { COLORS, ENV, SEED, faceTo, globeAt, skyAt, type GlobeNow } from './world.ts';
+import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED } from './planet.ts';
 import { season } from './cover.ts';
 import type { CardTimer } from './cardTimer.ts';
@@ -96,7 +96,7 @@ let heardAt = -Infinity;
 const THROUGH = { in: 0.28, out: 0.6 };
 /** The trip through the wormhole this page is the end of, if any (voyage.ts), and what one keeps from the world before. */
 const ARRIVAL = arrivalHere();
-type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View };
+type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View; clock?: DayClock };
 const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
 /** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate there (voyage.ts `STEPS_OUT`): the world is shown so long after it was first drawn at most, s, be all its land made or not. */
 const COMES = { eyes: 0.35, waits: 7 } as const;
@@ -313,6 +313,9 @@ const NOTCH = 0.35;
 const SAID = 6000;
 /** As far from the DHD as one stays over its dial, m. */
 const BESIDE_DHD = 2.5;
+/** The panel's hour and day are read again so often as the clock goes, ms. */
+const SHOWN_EVERY = 500;
+type Sky = ReturnType<typeof skyAt>;
 
 export function CameraTrial() {
   const stage = useRef<HTMLDivElement>(null);
@@ -326,9 +329,11 @@ export function CameraTrial() {
   const [debug, setDebug] = useState(KEPT?.debug ?? !asked.has('nodebug'));
   const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
   const [settings, setSettings] = useState<RigSettings>(KEPT?.settings ?? RIG_DEFAULTS);
-  const [hour, setHour] = useState(number('hour', 10));
-  // (How many of its days from today: the planet round its sun, its moons round it, heavens.ts.)
-  const [days, setDays] = useState(number('day', 0));
+  // Its clock (dayClock.ts): live, the server's moment, the planet turning as the star map has it; held by the address (?hour=, ?day=, ?now=, the
+  // shots); handed through the gate. What the panel shows of it (its hour, its day from today), read again every so often as it goes.
+  const [clock, setClock] = useState<DayClock>(() => openingClock(ENV, serverNow(), asked, KEPT?.clock));
+  const [shown, setShown] = useState(() => hourDayOf(clock, ENV, serverNow()));
+  const { hour, days } = shown;
   const [weather, setWeather] = useState<WeatherKind>((asked.get('weather') as WeatherKind | null) ?? 'scattered');
   const [wide, setWide] = useState(KEPT?.wide ?? number('wide', WIDE.wide));
   const [flyingWide, setFlyingWide] = useState(KEPT?.flyingWide ?? number('fov', WIDE.flying));
@@ -554,15 +559,25 @@ export function CameraTrial() {
   const motion = useGateMotion(moves);
   const gateNow = { moves, motion, ...dialling };
   const bookAt = useMemo(() => room && (book === 'key' ? bookAside(DHD_AT, room) : bookBeside(DHD_AT, room)), [room, book]);
-  // (?now=: a fixed moment, ms since 1970, so that two runs of the shots see the same day and season: scripts/bench/landShots.mjs.)
-  const time = useMemo(() => timeAt(ENV, hour, days, asked.has('now') ? number('now', Date.now()) : undefined), [hour, days]);
   /** Its year in its days. */
   const yearDays = useMemo(() => Math.max(1, Math.round((yearOf(ENV, SEED).hours * 60) / ENV.day.minutes)), []);
-  const sky = useMemo(() => skyAt(time, weather), [time, weather]);
-  const globe = useMemo(() => globeAt(time, weather), [time, weather]);
-  const kept: Kept = { settings, detail, wide, flyingWide, eyesWider, animation, sound, ambience, debug, view: 'middle' };
-  const latest = useRef({ settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown, kept });
-  latest.current = { settings, room, sky, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, globe, time, weather, headBob, useKey, bookKey, bookShown, kept };
+  // (The panel's hour and day, read again twice a second as the clock goes; at once when it is set.)
+  useEffect(() => {
+    const read = () => setShown(hourDayOf(clock, ENV, serverNow()));
+    read();
+    if (clock.speed === 0) return;
+    let at = 0;
+    return onBeat((now) => {
+      if (now - at < SHOWN_EVERY) return;
+      at = now;
+      read();
+    }, 'camera clock shown');
+  }, [clock]);
+  const kept: Kept = { settings, detail, wide, flyingWide, eyesWider, animation, sound, ambience, debug, view: 'middle', clock };
+  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, bookShown, kept });
+  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, bookShown, kept };
+  /** The moment the maps show: the clock's own, read as they draw (maps/StarMap.tsx). */
+  const moment = useCallback(() => momentOf(latest.current.clock, serverNow()), []);
 
   useLayoutEffect(() => {
     const el = stage.current!;
@@ -650,7 +665,9 @@ export function CameraTrial() {
       if (document.pointerLockElement === canvas.current) document.exitPointerLock();
     };
     /** The sky where it has flown to. */
-    let there: { up: V3; of: typeof sky; sky: typeof sky } | null = null;
+    let there: { up: V3; of: Sky; sky: Sky } | null = null;
+    /** The sky and the planet seen from above at the clock's moment: worked out again as it goes (dayClock.ts `skyEvery`), set, or the weather changed. */
+    let skies: { clock: DayClock; weather: WeatherKind; placed: number; at: number; time: number; sky: Sky; globe: GlobeNow } | null = null;
     let fly = asked.has('fly') || asked.has('moon') ? { y: number('fly', 1000), pitch: (number('tilt', 20) * Math.PI) / 180 } : null;
     /** Where `landShot.go` asked to go, till the next beat. */
     let goTo: ShotTo | null = null;
@@ -660,7 +677,7 @@ export function CameraTrial() {
       SHOT.go = (to) => {
         goTo = to;
         SHOT.ready = false;
-        if (to.hour !== undefined) setHour(((to.hour % 24) + 24) % 24);
+        if (to.hour !== undefined) setClock((c) => setHourDay(c, ENV, serverNow(), { hour: ((to.hour! % 24) + 24) % 24 }));
       };
     // (The Debug tab's biomes: to the middle of the nearest cell of the map's first level painted so, from where one stands or flies.)
     toBiome.current = (cover) => {
@@ -724,7 +741,12 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, sky: home_, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, globe, time, weather, headBob, useKey, bookKey, bookShown, kept } = latest.current;
+      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, bookShown, kept } = latest.current;
+      if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
+        const at = momentOf(clock, serverNow());
+        skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
+      }
+      const { sky: home_, globe, time } = skies;
       let sky = home_;
       const { slow } = animation;
       if (!size || size.w < 2) return;
@@ -919,7 +941,7 @@ export function CameraTrial() {
         if (fly && !flyer) free = { ...free, ...fly };
         flyer = flyerAt(free);
         // (?moon=2: before the third of its moons, as near as four of its radii.)
-        const moon = asked.has('moon') && !there ? latest.current.globe.moons[number('moon', 0)] : null;
+        const moon = asked.has('moon') && !there ? globe.moons[number('moon', 0)] : null;
         if (moon) {
           const far = Math.hypot(...moon.at);
           const at = moon.at.map((c) => c * (1 - (4 * moon.radius) / far)) as unknown as V3;
@@ -1408,7 +1430,7 @@ export function CameraTrial() {
           panned={panned}
           pad={pad}
           onShot={(shot) => (shotNow.current = { shot, at: performance.now() })}
-          moment={time}
+          moment={moment}
         />
       )}
       {!menu && !mapLevel && !preparing && !asked.has('bare') && (
@@ -1694,18 +1716,36 @@ export function CameraTrial() {
             </label>
             <label>
               <span>
-                Hour <output>{`${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`}</output>
+                Time <output>{`${isLive(clock) ? 'live' : clock.speed === 0 ? 'held' : clock.speed === 1 ? 'set by hand' : 'faster'}${clock.speed > 0 ? `, a day in ${dayWords(clock.speed, dayMsOf(ENV))}` : ''}`}</output>
+                <HelpTip label="Time">
+                  Its time runs by itself: the planet turns on its leaning axis once a day ({dayWords(1, dayMsOf(ENV))} of ours here, as the star map says) and goes round its sun in its year, so the sun, its moons and the stars rise, cross the sky and set as they would where you stand, the seasons going by. Live, its own pace from now, it is the same moment for every player, the 2D game's and the star map's. Held, it stays; faster, 10, 60 or 300 times, but a day never passes in under {DAY_LEAST / 1000} s. A world locked to its sun keeps its sun where it stands, its moons and stars still going round. An hour or a day set by hand goes on from there at the pace picked; Now goes back to the live moment. Through the gate the moment goes on: the world you come to shows its own hour then. Not kept.
+                </HelpTip>
               </span>
-              <input type="range" className="ui-range" min={0} max={23.75} step={0.25} value={hour} style={rangeFill(hour, 0, 23.75)} onChange={(e) => setHour(e.target.valueAsNumber)} />
+              <select aria-label="Its time's pace" value={clock.asked} onChange={(e) => setClock((c) => paced(c, Number(e.target.value), dayMsOf(ENV), serverNow()))}>
+                {PACES.map((p) => (
+                  <option key={p} value={p}>
+                    {p === 0 ? 'Held' : p === 1 ? 'Its own pace' : `${p} times faster`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" disabled={isLive(clock)} onClick={() => setClock(liveClock(serverNow()))}>
+              Now
+            </button>
+            <label>
+              <span>
+                Hour <output>{ENV.day.locked !== undefined ? 'its sun stands still' : `${Math.floor(hour)}:${String(Math.floor((hour % 1) * 60)).padStart(2, '0')}`}</output>
+              </span>
+              <input type="range" className="ui-range" min={0} max={23.75} step={0.25} value={hour} disabled={ENV.day.locked !== undefined} style={rangeFill(hour, 0, 23.75)} onChange={(e) => setClock((c) => setHourDay(c, ENV, serverNow(), { hour: e.target.valueAsNumber }))} />
             </label>
             <label>
               <span>
                 Day <output>{days === 0 ? 'today' : `today + ${days} of its ${yearDays}`}</output>
                 <HelpTip label="Day">
-                  How many of its days from today: the planet going round its sun in its year, turning on its leaning axis, its moons going round it on their own orbits. The sun's path through the seasons, the moons' phases and eclipses, the stars: all where they really are then; the land in its season's colours, its south half a year from its north, snow lying wherever it is cold enough then (a world whose axis is hardly tilted has no seasons: it stays as it is). Not kept.
+                  How many of its days from today: the planet going round its sun in its year, turning on its leaning axis, its moons going round it on their own orbits. The sun's path through the seasons, the moons' phases and eclipses, the stars: all where they really are then; the land in its season's colours, its south half a year from its north, snow lying wherever it is cold enough then (a world whose axis is hardly tilted has no seasons: it stays as it is). Its time goes on from there. Not kept.
                 </HelpTip>
               </span>
-              <input type="range" className="ui-range" min={0} max={yearDays} step={1} value={days} style={rangeFill(days, 0, yearDays)} onChange={(e) => setDays(e.target.valueAsNumber)} />
+              <input type="range" className="ui-range" min={0} max={yearDays} step={1} value={Math.min(yearDays, Math.max(0, days))} style={rangeFill(Math.min(yearDays, Math.max(0, days)), 0, yearDays)} onChange={(e) => setClock((c) => setHourDay(c, ENV, serverNow(), { days: e.target.valueAsNumber }))} />
             </label>
             <select aria-label="Weather" value={weather} onChange={(e) => setWeather(e.target.value as WeatherKind)}>
               {WEATHERS.map(([kind, label]) => (

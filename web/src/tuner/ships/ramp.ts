@@ -12,20 +12,28 @@ export const REAR_SUNK = 0.06;
 /** How high up the rear the door's foot is, the hinge along its inner edge. */
 const FOOT = 0.16;
 /**
+ * How long the door is, up the rear from its foot (m): the set piece's ramp as its clip in the forest solved it, and as long as the card's view from behind of
+ * the show's own model has it, our hull drawn through that view's camera (outside the repo). The print model's is 2.73 m: the owner found it too tall
+ * (2026-12-13). Its width is the print model's, the card's within 5 %.
+ */
+const LONG = 2.31;
+/** The print model's drawing of the door, made for one 2.73 m long, brought down to ours: so far up the rear. */
+const drawn = (pts: readonly P2[]): P2[] => pts.map(([x, v]): P2 => [x, FOOT + ((v - FOOT) * LONG) / 2.73]);
+/**
  * The door: a thick outer plate, its top corners cut, a step in its top edge; on it a plate like a tower, its legs splaying low down; on that its
  * middle standing out further, a notch at its head, a pointed arch cut out between its legs.
  */
-export const DOOR: readonly P2[] = [
+export const DOOR: readonly P2[] = drawn([
   [-0.84, FOOT], [0.84, FOOT], [0.84, 2.61], [0.585, 2.89], [0.235, 2.89], [0.22, 2.83], [-0.22, 2.83], [-0.235, 2.89], [-0.585, 2.89], [-0.84, 2.61],
-];
-const TOWER: readonly P2[] = [
+]);
+const TOWER: readonly P2[] = drawn([
   [-0.617, 0.18], [0.617, 0.18], [0.617, 0.55], [0.533, 0.7], [0.533, 2.43], [0.367, 2.65], [-0.367, 2.65], [-0.533, 2.43], [-0.533, 0.7], [-0.617, 0.55],
-];
-const TOWER_MIDDLE: readonly P2[] = [
+]);
+const TOWER_MIDDLE: readonly P2[] = drawn([
   [-0.493, 0.407], [-0.41, 0.407], [-0.41, 0.317], [-0.16, 0.317], [-0.16, 0.867], [0, 1.067], [0.16, 0.867], [0.16, 0.317], [0.41, 0.317],
   [0.41, 0.407], [0.493, 0.407], [0.493, 0.95], [0.317, 1.133], [0.317, 2.35], [0.16, 2.517], [0.16, 2.367], [-0.16, 2.367], [-0.16, 2.517],
   [-0.323, 2.35], [-0.323, 1.133], [-0.493, 0.95],
-];
+]);
 /**
  * How far out of the set-back rear each stands (the print model: some 20, 26, 30 cm from its inner side), and where in the door's thickness its inner
  * plate, a little smaller, stands on the outer one (the set piece's two are some 4 cm each).
@@ -43,9 +51,9 @@ export const doorway = (foot = FOOT): P2[] => smaller(0.06, foot).map(([x, v], k
 export const SLOT_UNDER = { half: 0.86, from: 0.02 };
 
 /**
- * On its inner side, along it from the hinge and off it (m), as on the set piece (its ramp 2.31 m long, ours 2.73): a rail either side (so far out, so
- * thick), low, two handles raised on it, stepping up by the hinge; a rubber mat down its middle, three tiles of a foot wide, as wide as the rails by
- * the hinge.
+ * On its inner side, along it from the hinge and off it (m), as on the set piece, as long as ours: a rail either side (so far out, so thick), low, two
+ * handles raised on it, stepping up by the hinge, ending before its corners are cut; a rubber mat down its middle, three tiles of a foot wide, as wide as
+ * the rails by the hinge, ending 7.5 cm short of the inner plate's end.
  */
 const RAIL = { x: 0.75, thick: 0.03 };
 const RAIL_LINE: readonly P2[] = [
@@ -54,7 +62,7 @@ const RAIL_LINE: readonly P2[] = [
 ];
 const RAIL_HOLES: readonly (readonly P2[])[] = [[[0.1, 0.015], [0.1, 0.062], [0.505, 0.062], [0.59, 0.015]], [[0.947, 0.013], [1.018, 0.059], [1.312, 0.059], [1.361, 0.013]]];
 export const TILE = 0.305;
-const RUBBER = { half: 1.5 * TILE, to: 2.57, wide: 0.72, wideTo: 0.36, thick: 0.012 };
+const RUBBER = { half: 1.5 * TILE, to: 2.16, wide: 0.72, wideTo: 0.36, thick: 0.012 };
 
 /** The rear as a surface: across, up it from the floor, out of it. */
 export function rearSurface(s: Shape = SHAPE): Surface {
@@ -72,7 +80,7 @@ const HINGE = rearSurface().at(0, FOOT, -REAR_SUNK);
  * Its hinge, a line across the hull so high and so far along it (y, z), level with the cabin's floor; how long it is from there to its end, and how
  * thick under its inner side there; how long it takes to go down or up, s (the set piece's goes slower: some 6° a second, 12 s in all).
  */
-export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: 2.89 - FOOT, thick: UP.door, seconds: 5, ease: 1.2 } as const;
+export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: LONG, thick: UP.door, seconds: 5, ease: 1.2 } as const;
 /** How far it is turned from shut (radians) once its end rests on level ground so far under the hull's floor (m). */
 export function rampDown(under: number): number {
   const lean = Math.atan2(SHAPE.tall, SHAPE.rearRun);

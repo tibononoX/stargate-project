@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { FLICKER_MAX, FLICKER_MIN, GLOW_PEAK, GlowMeter, currentFlash, discAverage, lightColor, publishFlash, publishGlow, subscribeGlow } from '../src/lib/horizonGlow.ts';
 
 /** A square image of a disc of one premultiplied colour, transparent outside. */
@@ -65,5 +66,23 @@ describe('the lightning flash the event horizon catches', () => {
     expect(currentFlash()).toEqual({ brightness: 0.8, side: -0.5 });
     publishFlash({ brightness: 0, side: 0 });
     expect(currentFlash().brightness).toBe(0);
+  });
+});
+
+describe('one voice for the gate’s light', () => {
+  const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+
+  it('is the real horizon’s: one drawn only to warm up never speaks, nor clears it, so a gate found open at the end of a trip lights the land', () => {
+    const world = read('tuner/camera/gateWorld.ts');
+    expect(world).toMatch(/this\.warm = HorizonRenderer\.create\([^;]*, true\);/);
+    const warmUp = world.slice(world.indexOf('private warmUp('), world.indexOf('this.warm = null;', world.indexOf('private warmUp(')));
+    expect(warmUp).toContain('this.warm!.draw(');
+    expect(warmUp).not.toContain('publishGlow');
+  });
+
+  it('goes through the renderer’s own check, everywhere it is told', () => {
+    const renderer = read('lib/glHorizon.ts');
+    expect(renderer.match(/publishGlow\(/g)).toHaveLength(1);
+    expect(renderer).toContain('if (!this.quiet) publishGlow(glow);');
   });
 });
