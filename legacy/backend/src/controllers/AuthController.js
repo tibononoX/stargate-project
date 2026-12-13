@@ -49,13 +49,22 @@ class AuthController {
       return res.sendStatus(204);
     }
 
+    // An expired token, one signed with an older secret, or one whose account is gone: forget the
+    // cookie and answer like a guest (204). An error here would leave the page blank, because the
+    // frontend only opens its socket once this call succeeds.
+    let decoded;
     try {
-      const decoded = jwt.verify(token, process.env.ACCESS_JWT_SECRET);
+      decoded = jwt.verify(token, process.env.ACCESS_JWT_SECRET);
+    } catch (err) {
+      return res.clearCookie("accessToken").sendStatus(204);
+    }
+
+    try {
       const { id } = decoded;
 
       const user = await models.user.findById(id);
       if (!user[0]) {
-        return res.status(404).send(`Aucun utilisateur avec l'ID "${id}"`);
+        return res.clearCookie("accessToken").sendStatus(204);
       }
       const refreshedToken = jwt.sign(
         {
