@@ -14,8 +14,9 @@ water, salt, sand and fire make of it; one table then says, a row a biome, its c
 
 **Where it stands** (2026-12-12): planned and decided, nothing built, nothing to start yet (the owner). Their decisions that day (part 06): plants on
 every world with oxygen and liquid water; alien worlds a mix, their own life and Earth-like land; one family of biomes at a time, each finished with
-its trees before the next. The grass's rework phase 1 waited on is in (the same day). Five of the worlds' rules were mended first, on their word:
-seasons by the year's length, worlds locked to their sun, where tundra starts, dry seasons that are dry, land no higher than the Earth's (part 07).
+its trees before the next. The grass's rework phase 1 waited on is in (the same day). Six of the worlds' rules were mended first, on their word:
+seasons by the year's length, worlds locked to their sun, where tundra starts, dry seasons that are dry, land no higher than the Earth's, coasts each
+by its geology (part 07).
 
 **The index.** Its text is in [docs/biomes-plan/](biomes-plan/), one file per part (the owner's rule, CLAUDE.md): read only the part you need.
 
@@ -27,4 +28,4 @@ seasons by the year's length, worlds locked to their sun, where tundra starts, d
 | [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 141 |
 | [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 130 |
 | [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4) and those left for their phases; what is taken over from other plans; risks; what is not verified | 64 |
-| [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 83 |
+| [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 84 |

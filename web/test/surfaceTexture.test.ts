@@ -1,13 +1,13 @@
 // The 3D planet viewer's baked ground (src/tuner/system/surfaceTexture.ts; the owner's requests, 2026-12-09): its faces, made from a finer level's tiles
 // and the faces next to them, continuous across the cube's edges; its smaller copies; read between its texels and its copies. And Apply (Tuning.tsx).
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { faceWay, levelSize, mapAt, TILE, TILE_SIDE, tileId, wayFace, WET, type TileKey, type V3 } from '../src/tuner/camera/globeMap.ts';
 import { Lod } from '../src/tuner/camera/lod.ts';
 import { changesOf } from '../src/tuner/planet3d/Tuning.tsx';
 import { madeOf } from '../src/tuner/system/made.ts';
 import { paletteOf } from '../src/tuner/system/surface.ts';
 import { SurfaceBake } from '../src/tuner/system/surfaceBake.ts';
-import type { ToBake } from '../src/tuner/system/surfaceWorker.ts';
+import type { FromBake, ToBake } from '../src/tuner/system/surfaceWorker.ts';
 import { Baked, bakeFace, FaceGrids, mipsOf, SIDE as BAKED_SIDE, tilesFor } from '../src/tuner/system/surfaceTexture.ts';
 import { finerThanBaked } from '../src/tuner/system/globeGl.ts';
 
@@ -170,6 +170,95 @@ describe('its baked ground', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  describe('its workers', () => {
+    /** Workers that only keep what they are sent and whether they have been ended; what the page is told (`say`: left, come back to). */
+    class Kept {
+      static all: Kept[] = [];
+      readonly sent: ToBake[] = [];
+      ended = false;
+      onmessage: ((e: { data: FromBake }) => void) | null = null;
+      constructor() {
+        Kept.all.push(this);
+      }
+      postMessage(m: ToBake) {
+        this.sent.push(m);
+      }
+      terminate() {
+        this.ended = true;
+      }
+    }
+    const living = () => Kept.all.filter((w) => !w.ended);
+    const heard = new Map<string, Set<(e: unknown) => void>>();
+    const say = (type: string, e: object = {}) => [...(heard.get(type) ?? [])].forEach((f) => f(e));
+    /** Each of them, of those living, says its faces are made (`but`: not these). */
+    const faces = (but: number[] = []) => {
+      for (const w of living())
+        for (const m of w.sent) if (m.kind === 'start') for (const face of m.faces) if (!but.includes(face)) w.onmessage?.({ data: { kind: 'face', face, mips: [], year: [] } });
+    };
+    beforeEach(() => {
+      Kept.all = [];
+      heard.clear();
+      vi.stubGlobal('Worker', Kept);
+      vi.stubGlobal('addEventListener', (type: string, f: (e: unknown) => void) => heard.set(type, (heard.get(type) ?? new Set()).add(f)));
+      vi.stubGlobal('removeEventListener', (type: string, f: (e: unknown) => void) => heard.get(type)?.delete(f));
+    });
+    afterEach(() => void vi.unstubAllGlobals());
+
+    it('end once its ground is made, not before: each holds a world, and the browser keeps the pages one has left (their tab died at the sixth planet, 2026-12-12)', () => {
+      const asked: number[] = [];
+      let each: (key: TileKey, data: Float32Array, water: Float32Array) => void = () => {};
+      const bake = new SurfaceBake(made, { bake: (keys, e) => (asked.push(keys.length), void (each = e)) }, SIDE, 1);
+      const late = each;
+      const told: number[] = [];
+      bake.onChange = () => told.push(bake.progress);
+      const many = living().length;
+      expect(many).toBeGreaterThan(0);
+      faces([4]);
+      expect([living().length, bake.done]).toEqual([many, false]);
+      const last = living().find((w) => w.sent.some((m) => m.kind === 'start' && m.faces.includes(4)))!;
+      const speaks = last.onmessage!;
+      faces([0, 1, 2, 3, 5]);
+      expect([living().length, bake.done, bake.progress, told.at(-1)]).toEqual([0, true, 1, 1]);
+      // (The card asked for no more. What was still on its way, from it or from them, changes nothing.)
+      expect(asked).toEqual([bake.total, 0]);
+      const [key, data, water] = [tilesFor(0, 1).own[0]!, new Float32Array(4), new Float32Array(4)];
+      const sent = Kept.all.map((w) => w.sent.length);
+      late(key, data, water);
+      speaks({ data: { kind: 'tile', key, data, water } });
+      speaks({ data: { kind: 'made', key } });
+      expect([bake.progress, Kept.all.map((w) => w.sent.length)]).toEqual([1, sent]);
+      // Left and come back to, or closed: no other is made.
+      say('pagehide', { persisted: true });
+      say('pageshow', { persisted: true });
+      bake.close();
+      expect([Kept.all.length, asked.length]).toEqual([many, 2]);
+    });
+
+    it('end with a page left before its ground is made, and start again if one comes back to it', () => {
+      const asked: number[] = [];
+      const bake = new SurfaceBake(made, { bake: (keys) => void asked.push(keys.length) }, SIDE, 1);
+      const many = living().length;
+      // (As the page first shows: nothing more.)
+      say('pageshow', { persisted: false });
+      expect(Kept.all).toHaveLength(many);
+      faces([1, 4]);
+      say('pagehide', { persisted: true });
+      expect([living().length, asked]).toEqual([0, [bake.total, 0]]);
+      say('pageshow', { persisted: true });
+      expect([living().length, Kept.all.length, asked]).toEqual([many, 2 * many, [bake.total, 0, bake.total]]);
+      expect(living().flatMap((w) => w.sent.flatMap((m) => (m.kind === 'start' ? m.faces : []))).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+      faces();
+      expect([living().length, bake.done, bake.progress]).toEqual([0, true, 1]);
+      // Closed (another planet, or Apply) while it is made: ended, and never started again.
+      const next = new SurfaceBake(made, null, SIDE, 1);
+      expect(living()).toHaveLength(many);
+      next.close();
+      say('pageshow', { persisted: true });
+      expect(living()).toHaveLength(0);
+      expect([...heard.values()].map((f) => f.size)).toEqual([1, 1]);
+    });
   });
 
   it('is drawn by the graphics card alone where its texels are no bigger than the pixels, the processor adding its finer levels where they are', () => {

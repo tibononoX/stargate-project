@@ -47,6 +47,8 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
+/** How far under its sea's surface a piece's point may lie where its ground does, of its spacing over so many m (landAt): its shores run between its points, not from one to the next. */
+export const DIPS = { by: 0.01, from: 20 } as const;
 /**
  * The land over the gate's ground at a place near a middle (`landAt`), as land.ts heightAt has it: what the patches' heights are made of (MAKER_FS) and where the
  * woods' trees stand (treePlacesGlsl.ts), once a shader; its precisions before it, its uniforms' values glSky360.ts setLand's and glTerrain.ts landFrom's.
@@ -203,14 +205,18 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   // its hills from fourteen, the far land lost much of its height and grew back as one came near: the owner's "pumping", 2026-12-10.)
   float g = ${f(GEOMETRY)} * px;
   // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2, relief.ts floored.)
-  float h = m.x + midHere(own, g) + floored(reliefOf(own, up, g, g), lastShape.x);
-  // (Its finest bumps evened out round the gate.)
-  h += u_fine + (fineOf(own, g) - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
+  // (Both less near its sea: relief.ts shored.)
+  float relief = reliefOf(own, up, g, g);
+  float h = m.x + shored(lastMap.x, midHere(own, g), floored(relief, lastShape.x), mean_);
+  // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
+  h += bumped(lastMap.x) * (u_fine + (fineOf(own, g) - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate));
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
   // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)
   if (gatePx > 0.0) h = mix(-level_(), h, smoothstep(${f(GATE_ON[0])} * gatePx, ${f(GATE_ON[1])} * gatePx, gate));
-  return max(h, -u_high);
+  // (Its sea's surface, but for a point of a coarse piece whose ground is under it: so much under it as that ground is, no more than DIPS of its spacing,
+  // a tenth of a pixel from where such a piece is drawn. Level, its shore was drawn from one of its points to the next, in steps.)
+  return max(h, -u_high - ${f(DIPS.by)} * max(0.0, px - ${f(DIPS.from)}));
 }`;
 
 export const MAKER_FS = `#version 300 es
@@ -439,7 +445,9 @@ ${field ? `  // (Faded as its piece's maker fades the land, GEOMETRY of its spac
   float r_ = length(o_.xz);
   vec2 chart_ = r_ < 1e-9 ? vec2(0.0) : o_.xz / r_ * angleOf(r_, o_.y) * R_;
   vec2 p = mix(u_eyeAt.xz + (v_q * u_eyeFrame).xz, chart_, smoothstep(2000.0, 4000.0, length(v_q)));
-  vec3 rel = a_from.xyz + R_ * off + h * d;
+  // (Where it is drawn, its sea's surface: how far under it a coarse piece's points lie (DIPS) is for where its shores run alone, v_at's height. Drawn down
+  // there, the deep sea had more air before it than its coasts, from space: paler, 2026-12-12.)
+  vec3 rel = a_from.xyz + R_ * off + max(h, u_terrain.y) * d;
   // (No slope of its own: each pixel has its patch's, at twice its grid's resolution, glLandOnce.ts SLOPES_NORMAL_GLSL.)
   v_out = vec3(0.0, 1.0, 0.0);
   v_at = vec3(p.x, h, p.y);

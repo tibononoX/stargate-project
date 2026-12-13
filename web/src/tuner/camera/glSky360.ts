@@ -773,6 +773,12 @@ export class Sky360 {
     if (u.u_here) gl.uniform4fv(u.u_here, (planet?.here ?? HERE).slice(0, 4));
     if (!aloft) {
       if (u.u_globe) gl.uniform4f(u.u_globe, 0, 0, 0, 0);
+      // (Its sun and level ground's light by how high that stands, on foot too: its sea and its shores had none, lit as by a sun on the horizon at any hour, 2026-12-12.)
+      const now = this.view.air?.globe;
+      if (now && u.u_sunAt) {
+        this.setTables(now);
+        gl.uniform3fv(u.u_sunAt, now.sun);
+      }
       return;
     }
     const { globe, high, y } = aloft;

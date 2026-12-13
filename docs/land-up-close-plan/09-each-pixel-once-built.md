@@ -71,6 +71,14 @@ sky (glSky360.ts, the two pictures ahead and behind), the deck seen from above (
 and on what stands on it (glsl.ts cloudsAt; and the far land's average shade under them, 0.75 past a pixel of 1.5 km: the far land a little
 brighter for it), their shade on the planet from space. The weather's cover still dims the light as before. docs/BACKLOG.md says what waits.
 
+## Its air to the round planet (2026-12-12)
+
+B worked out how far each pixel is from its triangle, flat: from space its points are some 100 km apart, and between them it sags some hundreds of metres
+under the sphere, so that the air before it was a little thicker there. A net showed over the sea, and an arc where a coarser depth begins. `fromG` puts it
+back on the sphere (`bent`), and at the sea's surface where a coarse piece's points lie under it (TERRAIN_RULES 2.14). Left as it was: the edge pixels drawn on
+their own triangles (E), one here and there; the land under 3 km, its points too near one another for it to show; and step 1 (Graphics' Low), where the
+net still shows from space: its colours are the land's own program's (glTrial.ts).
+
 ## Not done
 
 - Phase 0's bench (the numbers that swung, part 07) and the comparison sheets: skipped (the owner's request).

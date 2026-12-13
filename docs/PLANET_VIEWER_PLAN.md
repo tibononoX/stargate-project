@@ -101,8 +101,12 @@ Apply. Once we have the best LOD we can extrapolate the smallest ones."
   pixels towards the globe's edge counted as big as they are there. Made on loading a world and again on Apply.
 - **Made apart from the page** (system/surfaceWorker.ts, surfaceBake.ts): its six faces shared among up to six workers, each making its map, then its
   faces' tiles, those along their edges first, sent on through the page to the workers of the faces next to them (its map is read aside, a few cells
-  across a face's edge), then its faces' texels. Some 7.5 s for seed 3000 on 16 cores, the page free all along (4.5 s since its tiles are made on the graphics card, docs/GPU_TERRAIN_PLAN.md); each face shown as it comes. The same
-  texture as one made all in one place (checked pixel for pixel in the browser).
+  across a face's edge), then its faces' texels. Some 7.5 s for seed 3000 on 16 cores, the page free all along (4.5 s since its tiles are made on the graphics
+  card, docs/GPU_TERRAIN_PLAN.md); each face shown as it comes. The same texture as one made all in one place (checked pixel for pixel in the browser).
+- **Its workers end with it** (2026-12-12): each held the world's map and its tiles for as long as the page lived, 1.2 GB for the six, and a browser keeps the last
+  few pages one has left, for its Back button, with all they hold: at the sixth planet opened in one tab, near 8 GB, the tab died. Ended once the last face is made,
+  a page takes some 0.5 GB, not 1.75; twelve planets one after the other, and twenty left after 3 s each, stay under 5 GB. A page left before its ground is made ends
+  them too, and starts again if one comes back to it.
 - **As the 3D world draws it from space** (system/surface.ts, globeGlsl.ts globeOver, highAt, midAt, groundAt: a change to one is a change to the
   other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its noises the 3D world's
   where they show from space (in the gate's land's ways: the map's turned by toMap). What it is (`fieldsAt`) apart from its colour (`paint`).

@@ -54,13 +54,19 @@ describe('a planet’s map', () => {
     expect(again.cells).toEqual(maps.get(3000)!.cells);
   });
 
-  it('has as much sea as its water fills, and none on a dry world', () => {
-    for (const seed of [3000, 78, 68]) {
+  it('has as much sea as its water fills, more where its seas stand high for now, less where they stand low, and none on a dry world', () => {
+    const phases = [3000, 78, 68, 261].map((seed) => {
       const { map } = mapOf(seed);
       const all = cells(map);
-      const sea = all.filter((c) => c[0]! <= 0).length / all.length;
-      expect(Math.abs(sea - map.land.sea)).toBeLessThan(0.08);
-    }
+      // (Its continents' low middles flooded, or the inner part of its shelves laid bare: TERRAIN_RULES 2.14.)
+      const more = all.filter((c) => c[0]! <= 0).length / all.length - map.land.sea;
+      const { longSea } = map.history;
+      if (longSea === 0) expect(Math.abs(more), String(seed)).toBeLessThan(0.03);
+      else expect(more * Math.sign(longSea), String(seed)).toBeGreaterThan(0.01);
+      expect(Math.abs(more), String(seed)).toBeLessThan(0.16);
+      return Math.sign(longSea);
+    });
+    expect(new Set(phases).size).toBe(3);
     // (A dead, dry world: land all over.)
     const { map } = mapOf(161);
     expect(cells(map).every((c) => c[0]! >= 0)).toBe(true);

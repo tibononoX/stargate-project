@@ -11,12 +11,13 @@
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
 import { BARE_UNDER } from '../camera/biomes.ts';
+import { seaAt } from '../camera/coasts.ts';
 import { STEEP_ROCK } from '../camera/relief.ts';
 import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@stargate/shared';
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
 import { noise } from '../camera/land.ts';
 import type { Lod } from '../camera/lod.ts';
-import { pointOf, reliefAt } from '../camera/relief.ts';
+import { BY_SEA, hilled, pointOf, reliefAt, seenAbout, shored } from '../camera/relief.ts';
 import { MIDS, midShift, ridgesOf, ruggedOf } from '../camera/place.ts';
 import { CHANGING, inSeason, KEPT, LEAVES, SAVANNA, SNOW, type SeasonNow } from './season.ts';
 import type { Baked } from './surfaceTexture.ts';
@@ -78,8 +79,9 @@ const sideways = (d: V3): [V3, V3] => {
   };
   return [along([1, 0, 0]), along([0, 0, 1])];
 };
-/** Its rolling uplands and lowlands over some tens of km, m (globeGlsl.ts midAt: the same, in full since 2026-12-10, the owner's: no shortcut far from the coasts), the way d of the gate's land; `over` kept for its callers. */
-export function midAt(d: V3, px: number, over: number, radius: number): number {
+/** Its rolling uplands and lowlands over some tens of km, m (globeGlsl.ts midAt: the same, in full since 2026-12-10, the owner's: no shortcut far from the coasts; less of them near its sea's level since
+ * 2026-12-12, camera/relief.ts `shored`), the way d of the gate's land. */
+export function midAt(d: V3, px: number, radius: number): number {
   let [sum, k, a] = [0, radius / 80_000, 700];
   const o = midShift(radius);
   for (let i = 0; i < MIDS; i++) {
@@ -114,14 +116,15 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
   const cut = ruggedOf(at, m[0]!, R);
   const q = pointOf(at, R);
   const hills = reliefAt(q, up, cut, px);
-  const high = m[0]! + midAt(at, px, m[0]!, R) + hills;
+  const high = m[0]! + shored(m[0]!, midAt(at, px, R), hills, seenAbout(up));
   // (Its slopes, while they are bigger than a pixel, never drawn steeper from space: globeGlsl.ts globeOver.)
   let ny = 1;
   if (px < 4000) {
     const e = Math.max(70, px);
     const [ex, ez] = sideways(at);
     const step = (v: V3): V3 => [q[0] + e * v[0], q[1] + e * v[1], q[2] + e * v[2]];
-    const [dx, dz] = [hills - reliefAt(step(ex), up, cut, px), hills - reliefAt(step(ez), up, cut, px)];
+    const has = hilled(m[0]!);
+    const [dx, dz] = [has * (hills - reliefAt(step(ex), up, cut, px)), has * (hills - reliefAt(step(ez), up, cut, px))];
     ny = e / Math.hypot(dx, e, dz);
   }
   // Its warmth over the year, cooler as it stands higher than its map has it, and its rain: as its trees have it, no noise of its own over it
@@ -159,8 +162,10 @@ const NONE: Widths = { sea: 0, lake: 0, steep: 0, summer: 0 };
 export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C3, widths: Widths = NONE, kept: Float32Array | null = null): C3 {
   const [high, surface, lakes, mx] = [f[o + F.high]!, f[o + F.surface]!, f[o + F.lakes]!, f[o + F.mx]!];
   const [warm, rain, summer, winter, wets, kz, country, relief, ny, x, z] = [f[o + F.warm]!, f[o + F.rain]!, f[o + F.summer]!, f[o + F.winter]!, f[o + F.wets]!, f[o + F.kz]!, f[o + F.country]!, f[o + F.relief]!, f[o + F.ny]!, f[o + F.x]!, f[o + F.z]!];
-  // Its sea and its lakes: wherever its ground lies under their surface (the sea's as it is drawn, a lake's as its map has it).
-  const sea = mixN(1 - smooth(-1, 1, (high - surface) / Math.hypot(4 + 0.5 * relief, widths.sea)), 1 - smooth(-1, 1, (mx - surface) / Math.hypot(1 + 0.5 * relief, widths.lake)), lakes);
+  // Its sea and its lakes: wherever its ground lies under their surface (the sea's as it is drawn, a lake's as its map has it). (Its shores mixed by what little its land rises and falls
+  // there: camera/relief.ts `shored`.)
+  const shore = relief * Math.max(BY_SEA.shore, hilled(mx));
+  const sea = mixN(1 - smooth(-1, 1, (high - surface) / Math.hypot(0.2 + 0.5 * shore, widths.sea)), 1 - smooth(-1, 1, (mx - surface) / Math.hypot(1 + 0.5 * relief, widths.lake)), lakes);
   // Its climate there: woods where it rains enough, none where it is too cold for trees.
   const broad = lod2(x, z, 420, 90, px) * 0.6 + lod2(x + 9 * 150, z + 9 * 150, 150, 91, px) * 0.4;
   const wet = smooth(1, 2.6, wets + 0.4 * (country - 0.5)) * smooth(7, 10, summer);
@@ -199,7 +204,7 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   // The sea and the lakes: paler over their shallows, a salt lake's paler and greener; frozen where their summer stays under freezing (the map's warmth
   // over water is its surface's: never colder for its depth), their shallows a little sooner. Its rivers, as wide as they are.
   const under = mixN(high - surface, mx - surface, lakes);
-  let water = mix3([0.025, 0.085, 0.17], [0.06, 0.24, 0.29], smooth(-600, 0, under));
+  let water = seaAt(under);
   water = mix3(water, [0.2, 0.46, 0.48], 0.7 * salt);
   const river = clamp01(f[o + F.river]!) * (1 - sea);
   const floes = smooth(2, -1, summer - 1.5 * smooth(-300, 0, under) + 3 * (country - 0.5));

@@ -32,9 +32,11 @@ export const floorOf = (flow: number, slope: number, glacial: boolean) =>
 export const reliefOf = (mountains: number) => 300 + 2700 * Math.min(1, mountains);
 /** How far its ridges stand over its land's mean there, m: that half; on low land hardly further than its mean is over its sea, under which no river
  * cuts (its plains low and gentle down to their shores, not a bank 150 m high all along them), over a shore's own low bank (`SHORE_BANK`: its dunes, its
- * beach ridges: without it a flat coast came apart in dots of islets). None where its mean is under its sea. */
+ * beach ridges: without it a flat coast came apart in dots of islets), which rises with its land, `SHORE_RISE` times as fast (all at once at its shore, it cut its coasts along its
+ * cells, in teeth: 2026-12-12). None where its mean is under its sea. */
 export const SHORE_BANK = 12;
-export const ridgeOver = (mountains: number, mean: number) => (mean > 0 ? Math.min(reliefOf(mountains) / 2, SHORE_BANK + mean) : 0);
+export const SHORE_RISE = 3;
+export const ridgeOver = (mountains: number, mean: number) => (mean > 0 ? Math.min(reliefOf(mountains) / 2, Math.min(SHORE_BANK, SHORE_RISE * mean) + mean) : 0);
 /** Half a glacier's floor, m. */
 const GLACIAL_FLOOR = 700;
 /** How much deeper than its low sea its glaciers cut where they met it, m (fjords: hundreds of m). */

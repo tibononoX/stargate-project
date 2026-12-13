@@ -29,7 +29,10 @@ world without seasons no longer shows its south in its winter's colours (cover.t
 years of weeks or ages a lot. Then, on their word ("fix it now"), **the dry season** (4.7-dry-season.md): hardly a drop on the land the rain belt has
 left, a quarter more under it, dry winters in the continents' hearts, deserts' hearts dry all year, belts that bend along their way. And **the land's
 height** (2.13; the owner: "Yes, lower it"): continents that stood like tables over a low sea worn down towards it as the Earth's are, 1,760 m high on
-the whole before, 680 now, the Earth's 660; no coast moved. Every world with water moved.
+the whole before, 680 now, the Earth's 660; no coast moved. Every world with water moved. The same evening **the coasts** (2.14; the owner: some go deep at
+once, others go shallow for kilometres, "we need both to be computed properly"): each from what its plates do there, its continents spread until its
+water fills the basins between them, its ocean floors by their age, its shelves built of what its land sends down. It mended 2.5's sea floor and most of
+2.4's sea level (below), the ocean ridges' height added twice, and one noise read in the same place by every world. Every world with plates moved.
 
 **Departures, each waiting for the owner's word:**
 
@@ -38,9 +41,8 @@ the whole before, 680 now, the Earth's 660; no coast moved. Every world with wat
 | 9, the same for everyone | Decisions on rounded values, the same in every browser | Nearly: the seven stored worlds' small maps (32 cells a face) and their processor's tiles are the same in Node, Chrome and Floorp; at the game's 96 cells seed 3000 differs in Chrome by one cell of 55,296, a tenth of a degree (section 9's note): the engines' own sines and powers are a last digit apart, and a value on a rounding's edge tips. The finer tiles made on the graphics card (docs/GPU_TERRAIN_PLAN.md) agree with the processor's to millimetres on average, but not to the last cell: single cells tens of metres to some kilometres apart where a rule jumps (a plate's edge, a stream's cell, a shore). |
 | 9 and decision 9, the map's size | Some 128 cells a face; 128 to 512 to choose from; open | 96 cells a face (some 104 km on an Earth). |
 | 9, its budget | Under a second in a worker | Some 1.2 s on the owner's machine (its valleys made twice, for the canyons). |
-| 2.4, the sea's level | The lowest land filled until its volume is the world's water; its share a result | Its share from a formula (`seaShare`), its level set to give that share. |
+| 2.4, the sea's level | The lowest land filled until its volume is the world's water; its share a result | Its share from a formula (`seaShare`), its level set to give that share; then its ocean floors made as deep as hold that water (2.14). |
 | 4.1 and 4.7 pass 3, the warmth by latitude | `T_mean + ΔT × (s − 1) / 0.48`: 1.5 × ΔT from equator to pole; ΔT × (1 − 0.2 × sea share), held to 2 to 90 °C | `gateTemperature`: `ΔT × (1/3 − sin² φ)` by the tilt, 1 × ΔT from equator to pole (two thirds of the rule's); `zonalOf`: the sea's share as Earth's is to Earth's, held to 0.1 to 1.5 times. |
-| 2.5, the sea floor | `2.5 km + 0.35 km × √(age in Myr)` | By its distance from a parting edge, no age kept: from its ridges' 2.5 km to its abyss over 1,800 km (`globeMap.ts` `floor`). |
 | 2.3, the regime | The first rule that holds: Io, dead, plates, Venus, a still lid, ice; water between −30 and 60 °C | Ice is asked before dead; water counts from −50 to 80 °C and from 0.05 bar. |
 | 2.7, a range's age | Each belt its own (stream 2006), worn by its rain's `τ` | One draw a world: young or worn. |
 | 2.8, hot spots | `45 × R² × Q` | Held to 80. |

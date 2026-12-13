@@ -66,7 +66,8 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 
   On a world with plates, `W` is shared out as Cowan and Abbot say: divided by about √g (heavier, more down below).
 - **Sea level** is then where the seas' volume fills the land's lowest parts: the heights of the global map (section 9) sorted, filled from the bottom
-  until their volume is `W` × the world's area. The sea's share is a result, never drawn.
+  until their volume is `W` × the world's area. The sea's share is a result, never drawn. (In the code with plates: the share first, then the
+  continents spread and the ocean floors made as deep as hold that water, [2.14](2.14-coasts.md).)
 - **From**: the biome's humidity, the air, g, the regime. **Source**: [S7], [S8]. **Seeded**: stream 2001.
 
 ### 2.5 Crust: continents and ocean floors
@@ -78,7 +79,8 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - **Numbers** (plates): continental crust covers `c = c_max × (1 − exp(−age / 1.5))` of the world, `c_max` 0.25 to 0.5 by seed (Earth 0.4, the land
   only 0.29 because the sea floods the continents' edges, the shelves). Earth's heights are two-peaked: the land at about +0.8 km on average, the sea
   floor at about −3.7 km [S8] (how high the land stands over its sea, whatever its water: 2.13, [its own part](2.13-land-over-the-sea.md)). The sea
-  floor deepens as it ages and cools: about `2.5 km + 0.35 km × √(age in Myr)`, from the ridges' 2.5 km to some 6 km [S9].
+  floor deepens as it ages and cools: about `2.5 km + 0.35 km × √(age in Myr)`, from the ridges' 2.5 km to some 6 km [S9]. How a continent's crust
+  ends, and what its rivers build on that edge, is each coast's own: [2.14](2.14-coasts.md).
 - **Without plates**: one kind of crust, basalt, its heights one-peaked (Venus: most of it within a kilometre of its mean). A small airless world that
   was once molten all through keeps a light, bright crust that floated on its magma ocean (the Moon's highlands), dark lava plains in its great basins
   (its seas, "maria"). Mars has a two-faced crust: high old south, low smoother north.

@@ -129,8 +129,8 @@ trial's world), half a second in a worker as the page opens (`mapWorker.ts`). No
   the storms of the middle latitudes, dry poles), less inland, more on the slopes the wind climbs, little behind them. Snow, sea ice and the tree line by the summer's warmth (the further from
   the equator, the more the seasons swing).
 - **Its biomes, quickly**: a few flat tones by warmth and rain: ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and snow up its mountains.
-- **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`: its
-  coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
+- **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`; less of
+  them and of its hills towards its sea's level since 2026-12-12: its coasts are its map's, TERRAIN_RULES 2.14), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
   its land as it is, its own ground flat within 1° (TERRAIN_PLAN phase 6; 3.5° until 2026-12-10). The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground,
   none under its sea, as its gate's climate grows them.
 - **The woods, one pattern from space to the gate** (the owner, 2026-12-10, a video coming down from high up: "improving the LOD transitions"). The near

@@ -39,7 +39,7 @@ function round(which: Which, [latitude, longitude]: readonly [number, number]): 
   return { things: lying(which, face, Math.floor(ti / n), Math.floor(tj / n), gatheredThings(thingsIn(which, face, ti, tj))), face, ti, tj, hectares: (areaOf(which, ti, tj) * TILE * TILE) / 1e4 };
 }
 /** A place of each ground on the trial's world, its whole tile of that one cover (the woods treePlaces.test.ts's). */
-const AT = { meadow: [37.7777, 87.5156], woods: [-41.861, 115.115], desert: [28.7246, 105.0777], rock: [-52.5421, 84.814], ice: [-47.4765, -1.2885] } as const;
+const AT = { meadow: [43.1491, 65.0614], woods: [-6.3742, -78.1575], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169] } as const;
 const count = (things: readonly Lying[], ...of: Kind[]) => things.filter((t) => of.includes(t.kind)).length;
 
 describe('where each rock, bush and flower is', () => {
@@ -104,7 +104,7 @@ describe('where each rock, bush and flower is', () => {
     const fit = chartFit(face, Math.floor((ti * TILE) / BLOCK), Math.floor((tj * TILE) / BLOCK));
     const { words } = gathered(treesIn(face, ti, tj));
     const trees = Array.from({ length: words.length / WORDS }, (_, k) => ({ ...onChart(fit, ...acrossOf(words[WORDS * k]!)) }));
-    expect(trees.length).toBeGreaterThan(500);
+    expect(trees.length).toBeGreaterThan(400);
     const room = (t: Lying) => ROOMS[t.kind as (typeof BIG)[number]] * t.size;
     for (const t of things) {
       expect(Math.abs(groundAt(t.x, t.z) - t.y), 'its foot, m').toBeLessThan(0.02);

@@ -25,6 +25,66 @@ export const HOLD = { damp: 10 };
  * higher it stands, by `perM` a metre over `from` (thinner soils): docs/LAND_UP_CLOSE_PLAN.md phase 2 (before, any slope 2.5 km up was bare).
  */
 export const STEEP_ROCK = { ny: 0.81, perM: 0.00003, from: 1000 } as const;
+/** The held relief's mean height, m (measured over 200,000 places, 2026-12-11): its hills' (at their full) and a massif's: its hold keeps them. */
+export const RELIEF_MEAN = { hills: 64, massif: 1444 } as const;
+export const reliefMean = (up: number) => {
+  const t = Math.min(1, Math.max(0, up / 0.6));
+  return (0.45 + 0.55 * t * t * (3 - 2 * t)) * RELIEF_MEAN.hills + Math.max(0, up) * RELIEF_MEAN.massif;
+};
+/** What a relief just read rises about, m, as mountainous as `up` (`heldRelief`'s g): its mean, and its uplands as their valleys cut them. */
+export const reliefAbout = (up: number, g: readonly number[]) => reliefMean(up) + g[5]!;
+/**
+ * What the land drawn over its map adds to it, by how high that map has it over its sea (TERRAIN_RULES 2.14): its rolling land (`rolled`), its own hills and ranges (`hilled`) and its finest
+ * bumps (`bumped`), all of them from so high (m), or from so deep under its sea, less and less down to its level, none there. So its coasts lie where its map has them, its low plains are no
+ * archipelago of pools, its shelves no sea of islands (both were once its coasts no longer fell off at once to deep water, 2026-12-12). But its hills shift its coast a little (`shore` of their
+ * rise about their mean, to so many m over its sea and under it, `fades`): coves and heads smaller than its map's cells, skerries off its mountains.
+ */
+export const BY_SEA = { rolls: 600, hills: 150, bumps: 40, under: 1000, deep: 3000, shore: 0.04, fades: [40, 12] } as const;
+const eased = (v: number) => {
+  const t = Math.min(1, Math.max(0, v));
+  return t * t * (3 - 2 * t);
+};
+export const rolled = (over: number) => (over > 0 ? Math.min(1, over / BY_SEA.rolls) : eased(-over / BY_SEA.under));
+export const hilled = (over: number) => (over > 0 ? Math.min(1, over / BY_SEA.hills) : eased(-over / BY_SEA.deep));
+export const bumped = (over: number) => (over > 0 ? Math.min(1, over / BY_SEA.bumps) : eased(-over / BY_SEA.under));
+/**
+ * Its beaches, finer than its map: what its waves heap up along its shores, `high` m, as soon as its land is so much over its sea (`within`, m), less and less as it rises behind them (none
+ * `inland` m up); and what they dig before them, down to `face` m more, half of it where its floor is `by` m under. So even its flattest coasts come out of the water in some tens of metres,
+ * and are over one's head some hundreds of metres out.
+ */
+export const BEACH = { high: 0.8, within: 0.06, inland: 40, face: 4, by: 1 } as const;
+const beached = (h: number) => (h > 0 ? BEACH.high * Math.min(1, h / BEACH.within) * Math.max(0, 1 - h / BEACH.inland) : (BEACH.face * h) / (BEACH.by - h));
+/**
+ * How much its rolling land `mid` and its own `relief` (m) add to its map's height `over` its sea there, m, its beaches with them (`BEACH`). Never down to its sea: no valley is cut under it, so where they would take the land
+ * under half its map's height, less and less. Under its sea its relief is what it rises about its `mean` (`reliefAbout`: its mean, or its ranges' foot heaped land up out of the deep, and its
+ * uplands' valleys, which no river cut there). GLSL `shored`: the same.
+ */
+export function shored(over: number, mid: number, relief: number, mean: number): number {
+  const own = relief - mean;
+  const off = BY_SEA.shore * Math.max(0, 1 - Math.abs(over) / BY_SEA.fades[over > 0 ? 0 : 1]) * own;
+  const o = over + off;
+  const x = rolled(o) * mid + hilled(o) * (o > 0 ? relief : own);
+  const adds = off + (o > 0 && x < -0.5 * o ? -o - (o * o) / (4 * x) : x);
+  return adds + beached(over + adds);
+}
+/** GLSL: the same. `byShore_`: `hilled` where its land was last read (`cutBy`), what its relief's slopes are drawn by; `whole_` and `mean_`: its relief there (`reliefOf`), and what it rises about. */
+export const BY_SEA_GLSL = `
+float byShore_ = 1.0;
+float whole_ = 0.0;
+float mean_ = 0.0;
+float bySea_(float over, float whole, float deep) { return over > 0.0 ? min(1.0, over / whole) : smoothstep(0.0, deep, -over); }
+float rolled(float over) { return bySea_(over, ${BY_SEA.rolls}.0, ${BY_SEA.under}.0); }
+float hilled(float over) { return bySea_(over, ${BY_SEA.hills}.0, ${BY_SEA.deep}.0); }
+float bumped(float over) { return bySea_(over, ${BY_SEA.bumps}.0, ${BY_SEA.under}.0); }
+float shored(float over, float mid, float relief, float mean) {
+  float own = relief - mean;
+  float off = ${BY_SEA.shore} * max(0.0, 1.0 - abs(over) / (over > 0.0 ? ${BY_SEA.fades[0]}.0 : ${BY_SEA.fades[1]}.0)) * own;
+  float o = over + off;
+  float x = rolled(o) * mid + hilled(o) * (o > 0.0 ? relief : own);
+  float adds = off + (o > 0.0 && x < -0.5 * o ? -o - o * o / (4.0 * x) : x);
+  float h = over + adds;
+  return adds + (h > 0.0 ? ${BEACH.high} * min(1.0, h / ${BEACH.within}) * max(0.0, 1.0 - h / ${BEACH.inland}.0) : (${BEACH.face}.0 * h) / (${BEACH.by}.0 - h));
+}`;
 /** Its noises' sizes, m, each its own lattice: its finest bumps (4), hills (3), the warp its uplands and massifs are read through, uplands (2), massifs (4). */
 export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340] as const;
 /** Which of the map's turns its first lattice takes, each the next (globeMap.ts TURN_MATRICES: any will do, each its own). */
@@ -76,7 +136,9 @@ const roundedAbs = (a: number, e: number) => (a >= e ? a : (a * a + e * e) / (2 
 export function reliefAt(q: V3, up: number, cut: number, px: number): number {
   return heldRelief(q, up, cut, px, 3 * px, G_);
 }
-const G_ = [0, 0, 0, 0, 0];
+const G_ = [0, 0, 0, 0, 0, 0];
+/** What the relief read last by `reliefAt` rises about (`shored`'s mean), as mountainous as that. */
+export const seenAbout = (up: number) => reliefAbout(up, G_);
 
 /** Each lattice's whole cell at a point and its place in it (for the graphics card: u_cell, u_in), into `cell` and `inside`, 3 numbers a lattice. */
 export function cellsOf(q: V3, cell: Int32Array, inside: Float32Array): void {
@@ -197,6 +259,7 @@ float reliefOf(vec3 q, vec2 land, float px, float hills) {
   vec4 Q[7];
   readsQ_(q, land, px, hills, Q);
   float hk = 0.45 + 0.55 * smoothstep(0.0, 0.6, land.x);
+  mean_ = 0.0;
   vec4 A = softFrom_(Q[0], ${f(LATTICES[4]!)}, hills);
   float h = hk * 400.0 * (A.x - 0.34);
   float sq = sq_(hk * 400.0, A.yzw);
@@ -220,7 +283,8 @@ float reliefOf(vec3 q, vec2 land, float px, float hills) {
     if (land.y > 0.0) {
       vec4 a = crestFrom_(W[0], ${f(LATTICES[8]!)}, px, J);
       vec4 b = crestFrom_(W[1], ${f(LATTICES[9]!)}, px, J);
-      h += land.y * 420.0 * (0.6 * a.x + 0.4 * b.x - ${f(RIDGED)});
+      mean_ = land.y * 420.0 * (0.6 * a.x + 0.4 * b.x - ${f(RIDGED)});
+      h += mean_;
       // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
       sq += sq_(land.y * 420.0 * 0.6, transpose(J) * a.yzw) + sq_(land.y * 420.0 * 0.4, transpose(J) * b.yzw);
     }
@@ -267,18 +331,22 @@ float reliefOf(vec3 q, vec2 land, float px, float hills) {
   fineRise_ += hk * 34.0 * k * (B.x - 0.5);
   sq += sq_(hk * 34.0 * k, B.yzw);
   slopes_ = sq;
+  // (What it adds to its map's height, less near its sea: shored, which needs what it rises about: reliefAbout.)
+  whole_ = h;
+  mean_ += hk * ${f(RELIEF_MEAN.hills)} + max(0.0, land.x) * ${f(RELIEF_MEAN.massif)};
   return h;
 }
-float reliefAt(vec3 q, vec2 land, float px) { return reliefOf(q, land, px, 3.0 * px); }
+// (As its slopes are drawn: less of it near its sea.)
+float reliefAt(vec3 q, vec2 land, float px) { return byShore_ * reliefOf(q, land, px, 3.0 * px); }
 // The same seen two ways at once (px and hills a, and b: the pixel's and its mesh's, glTrial.ts finerGlsl), each lattice read once for both: its
-// heights (a, b) as reliefOf has them, the same arithmetic but the shared reads. Its warp the same for both, or each read on its own. (Neither
+// heights (a, b) as reliefOf has them, the same arithmetic but the shared reads, times byShore_ (reliefAt's). Its warp the same for both, or each read on its own. (Neither
 // slopes_ nor fineRise_ set: nothing reads them after it.)
 vec2 reliefOf2(vec3 q, vec2 land, float pa, float ha, float pb, float hb) {
   // (Each way its own warp: reliefOf for each, in a loop the compiler can't unroll, its body compiled once: ZERO_ONCE.)
   if (lost(max(pa, pb), ${f(LATTICES[7]!)}) > 0.0) {
     vec2 both = vec2(0.0);
     for (int j = 0; j < 2 + u_zero; j++) both[j] = reliefOf(q, land, j == 0 ? pa : pb, j == 0 ? ha : hb);
-    return both;
+    return both * byShore_;
   }
   float pm = min(pa, pb);
   float hm = min(ha, hb);
@@ -373,7 +441,7 @@ vec2 reliefOf2(vec3 q, vec2 land, float pa, float ha, float pb, float hb) {
   Bb = softFrom_(Rg, ${f(LATTICES[6]!)}, hb);
   k = vec2(held_(sq.x), held_(sq.y));
   h += hk * 34.0 * k * (vec2(Ba.x, Bb.x) - 0.5);
-  return h;
+  return h * byShore_;
 }
 // Its finest bumps, held by the slopes of the relief read last (reliefOf: relief.ts heldFine).
 float fineOf(vec3 q, float px) {
@@ -459,12 +527,12 @@ const add = (g: number[], k: number, v: readonly number[]) => {
 /**
  * Its hills, uplands and massifs, as mountainous (up) and as cut (cut), seen over px m (its hills over hillsPx), each size held by the slope of
  * those coarser than it (`HOLD`); its slope (rise over run, in the point's frame) into g, its parts' slopes² summed as g[3], the rise of its sizes
- * under a kilometre about their means as g[4] (what a valley's floor smooths: `floored`). GLSL reliefOf: the same.
+ * under a kilometre about their means as g[4] (what a valley's floor smooths: `floored`), its uplands' valleys as g[5]. GLSL reliefOf: the same.
  */
 export function heldRelief(q: V3, up: number, cut: number, px: number, hillsPx: number, g: number[]): number {
   const t = Math.min(1, Math.max(0, up / 0.6));
   const hk = 0.45 + 0.55 * t * t * (3 - 2 * t);
-  g[0] = g[1] = g[2] = g[3] = g[4] = 0;
+  g[0] = g[1] = g[2] = g[3] = g[4] = g[5] = 0;
   softD(q, 4, 11, hillsPx, A);
   let h = hk * 400 * (A[0]! - 0.34);
   add(g, hk * 400, [A[1]!, A[2]!, A[3]!]);
@@ -479,7 +547,7 @@ export function heldRelief(q: V3, up: number, cut: number, px: number, hillsPx: 
     if (cut > 0) {
       crestD(w, 8, 23, px, A, true);
       crestD(w, 9, 24, px, B, true);
-      h += cut * 420 * (0.6 * A[0]! + 0.4 * B[0]! - RIDGED);
+      h += g[5] = cut * 420 * (0.6 * A[0]! + 0.4 * B[0]! - RIDGED);
       // (Each crest's own slope², never their sum's: its way turns at one's crest and not the other's, and the hold stepped there.)
       add(g, cut * 420 * 0.6, unwarp(A, 1));
       add(g, cut * 420 * 0.4, unwarp(B, 1));
@@ -545,12 +613,6 @@ export function heldFine(q: V3, px: number, g: number[]): number {
 
 // ------------------------------------------------------------------------------------- where it lies (docs/LAND_UP_CLOSE_PLAN.md phase 2)
 
-/** The held relief's mean height, m (measured over 200,000 places, 2026-12-11): its hills' (at their full) and a massif's: its hold keeps them. */
-export const RELIEF_MEAN = { hills: 64, massif: 1444 } as const;
-export const reliefMean = (up: number) => {
-  const t = Math.min(1, Math.max(0, up / 0.6));
-  return (0.45 + 0.55 * t * t * (3 - 2 * t)) * RELIEF_MEAN.hills + Math.max(0, up) * RELIEF_MEAN.massif;
-};
 /**
  * Where a place lies among its map's own land round it (its finer levels' valleys: valleys.ts), read `RING` m off it six ways (the planet's axes
  * laid on its ground there, each as long as it lies across it: never a way that turns at once): how far under their mean it is (a valley's floor

@@ -58,6 +58,7 @@ Free unless said: a number in a row that exists already.
 | Tundra starts at summers of 3 °C, not 4 [S142]; under that, polar desert: 70 to 100 % stones and earth, brown. Bare rock only on steep ground and mountains | 4 to 3 **done** 2026-12-12 (biomes.ts `BARE_UNDER`); the polar desert with phase 6. Its plants thicken evenly with the summer's warmth, S / 10; green from 3 °C |
 | **The dry season**: our hot belt hardly had one (under 10 mm in its driest moment on 1 % of it; the Earth's 24 to 45 %), and hardly any true desert (1 % of an Earth-like world's land; the Earth 9) [S148] | **Done** 2026-12-12 (docs/terrain/4.7-dry-season.md): as the Earth's land has it, latitude by latitude. True deserts 10 %; the hot belt 17 %, and 46 on the Earth's own spin and year |
 | **The land's height**: our Earth-like worlds' land stood twice as high as the Earth's over its sea, 3 to 6 °C colder for it, its hot lands and savannas too few [S152] | **Done** 2026-12-12 (docs/terrain/2.13-land-over-the-sea.md), B9: worn down towards its sea as the Earth's is; no coast moved |
+| **The coasts**: the sea deep right off most of them, hardly a shelf, the same bays on every world | **Done** 2026-12-12 (docs/terrain/2.14-coasts.md): each from what its plates do there, steep or shallow |
 | The wettest forests never bare: jungle where the driest month has 25 mm or the year 2 m, not 60 mm a month (the Amazon would stand bare) [S148] | In part 02's chain |
 | No tree past 45 °C summers, no leaf at all where even winter stays over 40 °C | In part 02's chain; guesses, for nothing on the Earth is so hot |
 | A row's four seasons fade where the year hardly changes: 41 % of our living land | With phase 1's table. The planet viewer's slider does it already (docs/PLANET_VIEWER_PLAN.md, phase 7): each place by its own year |
@@ -69,8 +70,8 @@ Free unless said: a number in a row that exists already.
 
 In the order in which they would change what one sees:
 
-1. **The sea**: over half of a living world's surface, in the same two blues everywhere. Warm shallows and reefs, weed, river mud, its colour by its depth and
-   its world: planned nowhere yet.
+1. **The sea**: over half of a living world's surface. Its shelves, its reefs' shape and its colour by its depth are there since 2026-12-12 (2.14); weed, river
+   mud, corals to be seen and each world's own colours are planned nowhere yet.
 2. **Craters** on airless and Martian worlds (rule 2.9): a moon without them is no moon.
 3. **The colour of rock**: one a world, pole to pole. Red sandstone, white limestone, dark basalt on the same world (rule 2.10).
 4. **The land's shapes**: dunes, canyon walls, towers, fjords: what a third of the 84 landscapes are famous for.

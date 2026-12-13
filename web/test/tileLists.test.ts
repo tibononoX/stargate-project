@@ -84,7 +84,8 @@ describe('a tile’s lists for the graphics card', () => {
     const calls = (name: string) => TILE_FS.split(name + '(').length - 2;
     for (const once of ['fbm', 'shaped', 'valleys', 'districtLake', 'domesAt', 'volcano', 'listOf']) expect(calls(once), once).toBe(1);
     expect(calls('noise3')).toBeLessThanOrEqual(10);
-    expect(calls('plane')).toBeLessThanOrEqual(6);
+    // (Seven planes of the first level, each read once: the seventh its coasts', 2.14.)
+    expect(calls('plane')).toBeLessThanOrEqual(7);
     // Its loops' ends the compiler cannot count: none of the lattices' copied out.
     expect(TILE_FS).toContain('uniform int u_zero;');
     expect(TILE_FS.match(/\+ u_zero/g)!.length).toBeGreaterThanOrEqual(4);

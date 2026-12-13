@@ -158,7 +158,8 @@ describe('the finer levels drawing them', () => {
       return low.some((h) => h > 0.3 && h < 3) && low.some((h) => h < -1);
     });
     expect(both).toBe(true);
-    const district = cells.find((c) => plan.shapes.district[c] === 1 && plan.shapes.lakeShare[c]! > 0.1)!;
+    // (Well inland: at its finer levels its coast wanders by some of its first level's cell.)
+    const district = cells.find((c) => plan.shapes.district[c] === 1 && plan.shapes.lakeShare[c]! > 0.1 && map.cells[c * CHANNELS]! > 300)!;
     const { land: l4, water } = tileAt(district, 4);
     const lakes = Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, k) => water[k * WET]! > l4[k * CHANNELS]! && l4[k * CHANNELS]! > 2).filter(Boolean).length;
     expect(lakes / (TILE_SIDE * TILE_SIDE)).toBeGreaterThan(plan.shapes.lakeShare[district]! / 4);

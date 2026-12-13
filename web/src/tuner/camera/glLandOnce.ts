@@ -240,7 +240,11 @@ export const FROM_G_GLSL = `${WORLD_GLSL}void fromG() {
   vec2 chart_ = r_ < 1e-9 ? vec2(0.0) : o_.xz / r_ * angleOf(r_, o_.y) * R_;
   vec2 p_ = mix(u_eyeAt.xz + (v_q * u_eyeFrame).xz, chart_, smoothstep(2000.0, 4000.0, length(v_q)));
   v_at = vec3(p_.x, h, p_.y);
-  v_rel = (v_q - u_lift + h * v_way) * u_eyeFrame;
+  // (From the eye to the ground itself: its sea's surface, not how far under it a coarse piece's points lie (terrainGlsl.ts DIPS); and on the sphere, not on
+  // its triangle, which sags under it between its points, by some hundreds of metres from space: their grid showed in the air before the sea.)
+  float bent = (2.0 * dot(u_up, v_q) + dot(v_q, v_q) / R_) / R_;
+  float long_ = sqrt(1.0 + bent);
+  v_rel = (v_q - u_lift + (max(h, u_land.x) - R_ * bent / (long_ * (1.0 + long_))) * v_way) * u_eyeFrame;
   v_color = vec3(0.0);
 }`;
 

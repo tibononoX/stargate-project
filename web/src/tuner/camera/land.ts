@@ -7,7 +7,7 @@ import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
 import { choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, type Cover } from './cover.ts';
-import { fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, STEEP_ROCK } from './relief.ts';
+import { bumped, fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
@@ -51,7 +51,7 @@ export const FINE_AT_GATE = fineOf(OWN_AT);
 const reliefOf = (belts: number) => 0.45 + 0.55 * smooth(0, 0.6, belts);
 /** The trial's own relief at its point q (relief.ts `pointOf`), as mountainous and as cut as that (`belts`, `rugged`); its finest too, or not (the far land's), m. */
 /** Its relief's slope where it was last read (relief.ts heldRelief), and its parts' slopes²: what holds its finest bumps (`ownFine`). */
-const SLOPE = [0, 0, 0, 0, 0];
+const SLOPE = [0, 0, 0, 0, 0, 0];
 export function ownAt(q: V3, belts: number, rugged: number, fine = true): number {
   // (Each size held by the slope of the larger ones: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
   const h = heldRelief(q, belts, rugged, 0, 0, SLOPE);
@@ -61,6 +61,8 @@ export function ownAt(q: V3, belts: number, rugged: number, fine = true): number
 export const ownFine = (q: V3) => heldFine(q, 0, SLOPE);
 /** Its sizes under a kilometre's rise where `ownAt` was last read: what a valley's floor smooths (relief.ts floored). */
 export const ownRise = () => SLOPE[4]!;
+/** And what that relief rises about, as mountainous as that (relief.ts `shored`). */
+export const ownAbout = (belts: number) => reliefAbout(belts, SLOPE);
 
 /** How far round the gate its region is, where its slope is judged, m; and its own ground, within its apron. */
 export const REGION = [100, 300] as const;
@@ -109,12 +111,12 @@ export const steepAround = (belts: number, rugged: number, tilt = 0) => steepest
  */
 let planetAt: ((x: number, z: number) => Land) | null = null;
 /**
- * The planet's numbers at a place (`planetAt`'s), with where its own relief is read there (relief.ts `pointOf`) and how far it is from the gate, m;
+ * The planet's numbers at a place (`planetAt`'s), `over` the gate's ground and as `high` over its sea, m, with its rolling land there (`mid`, m), where its own relief is read there (relief.ts `pointOf`) and how far it is from the gate, m;
  * where it lies among its map's land round it (relief.ts shapeFrom: a valley's floor, a ridge, a closed hollow's depth).
  */
-export type Land = { over: number; belts: number; rugged: number; q: V3; gate: number; shape: [number, number, number] };
+export type Land = { over: number; high: number; mid: number; belts: number; rugged: number; q: V3; gate: number; shape: [number, number, number] };
 /** As much with no planet: the land flat, round the gate. */
-const flatLand = (x: number, z: number): Land => ({ over: 0, belts: 0, rugged: 0, q: flatPoint(x, z), gate: Math.hypot(x, z), shape: [0, 0, 0] });
+const flatLand = (x: number, z: number): Land => ({ over: 0, high: Infinity, mid: 0, belts: 0, rugged: 0, q: flatPoint(x, z), gate: Math.hypot(x, z), shape: [0, 0, 0] });
 /**
  * The planet as its finest terrain reads it (globe.ts, docs/PLANET_TERRAIN_PLAN.md phase 5): the map's frame's way to a place of the flat land, and
  * back; the land's numbers the way q (its map's level read whole, exactly, as the graphics card's height maker reads it: lod.ts whole); its map's
@@ -239,31 +241,32 @@ export const climates = { at: (_x: number, _z: number, _y: number): typeof here 
 
 /** The land, m over the gate's ground: the planet's (globe.ts), its hills and its ranges (globeGlsl.ts highAt and overAt: the same). */
 export function farHeight(x: number, z: number): number {
-  const { over, belts, rugged, q, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
-  return over + floored(ownAt(q, belts, rugged, false), shape[0], ownRise());
+  const { over, high, mid, belts, rugged, q, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
+  return over + shored(high, mid, floored(ownAt(q, belts, rugged, false), shape[0], ownRise()), ownAbout(belts));
 }
 
 export function heightAt(x: number, z: number): number {
   return landOf(planetAt ? planetAt(x, z) : flatLand(x, z));
 }
 /** The land where the planet's numbers are these (`planetAt`'s, or `LeafLand`'s at): its own relief over them. */
-function landOf({ over, belts, rugged, q, gate, shape }: Land): number {
+function landOf({ over, high, mid, belts, rugged, q, gate, shape }: Land): number {
   // (Its finest bumps evened out towards their height at the gate, never down to nothing: the gate on the land's own height, in no pit.)
   // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
-  return over + floored(ownAt(q, belts, rugged, false), shape[0], ownRise()) + FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate);
+  // (Less of all three near its sea's level: relief.ts `BY_SEA`.)
+  return over + shored(high, mid, floored(ownAt(q, belts, rugged, false), shape[0], ownRise()), ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate));
 }
 /** How finely its big forms are seen, m (terrain.ts BIG_FORMS, faded as the card fades a piece so wide: GEOMETRY), and their slope's parts as they are read. */
 const FORMS = GEOMETRY * BIG_FORMS;
-const BIG = [0, 0, 0, 0, 0];
+const BIG = [0, 0, 0, 0, 0, 0];
 /**
  * Its big forms' height there, m over the gate's ground: as the planet terrain keeps them beside its own (terrainGlsl.ts pass 1's second height). What
  * grows there is chosen by their slope, on the card (glTrial.ts coversHere) as here (`sharesAt`): by the bumps' under one's feet, some 18° over 47 m,
  * the grass stood on a desert's bare soil and left green land bare, tens of metres off its own ground's border (2026-12-12).
  */
 export function bigHeight(x: number, z: number): number {
-  const { over, belts, rugged, q, gate, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
-  const h = over + floored(heldRelief(q, belts, rugged, FORMS, FORMS, BIG), shape[0], BIG[4]!);
-  return h + FINE_AT_GATE + (heldFine(q, FORMS, BIG) - FINE_AT_GATE) * apronAt(gate);
+  const { over, high, mid, belts, rugged, q, gate, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
+  const h = over + shored(high, mid, floored(heldRelief(q, belts, rugged, FORMS, FORMS, BIG), shape[0], BIG[4]!), reliefAbout(belts, BIG));
+  return h + bumped(high) * (FINE_AT_GATE + (heldFine(q, FORMS, BIG) - FINE_AT_GATE) * apronAt(gate));
 }
 /** Their slope there along x and z (rise over run). */
 export const bigSlope = (x: number, z: number): [number, number] => [(bigHeight(x + 5, z) - bigHeight(x - 5, z)) / 10, (bigHeight(x, z + 5) - bigHeight(x, z - 5)) / 10];

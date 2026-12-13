@@ -48,6 +48,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | **The planet's body**: its age, inner heat, plates or not, water, continents, heights by gravity, craters, bedrock, regolith | [terrain/2](terrain/2-geology.md) |
 | Volcanoes: where, how many, shapes, ages | [terrain/2.12](terrain/2.12-volcanoes.md) |
 | How high the land stands over its sea, and why | [terrain/2.13](terrain/2.13-land-over-the-sea.md) |
+| Each coast from what its plates do there: deep at once or shallow for 100 km, shelves, the ocean's floor, reefs, beaches, the sea's colour by its depth | [terrain/2.14](terrain/2.14-coasts.md) |
 | Mountain ranges from afar: their shape, valleys, height limits, wear | [terrain/3.8](terrain/3.8-ranges.md) |
 | Mountains as a person sees them; why generated ones look false | [terrain/3.12](terrain/3.12-mountains-up-close.md) |
 | Rivers and lakes | [terrain/3.10-3.11](terrain/3.10-3.11-rivers-lakes.md) |
@@ -70,11 +71,11 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | Violent storms, squalls, real strikes measured | [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](GROUNDS.md) |
 
-**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S153 with their links; search it for `[S41]`, or by subject:
+**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S157 with their links; search it for `[S41]`, or by subject:
 plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
 ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
 volcanoes S76 to S96 · mountains up close S99 to S105 · where biomes meet S107 to S119 · the rarer biomes S121 to S131, S142 to S148 · seasons and the rain belt S132, S133, S151 ·
-the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153.
+the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157.
 
 ## How others do it
 
