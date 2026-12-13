@@ -9,6 +9,7 @@ import { CHANNELS, TILE_SIDE, type TileKey } from '../src/tuner/camera/globeMap.
 import type { Sky360 } from '../src/tuner/camera/glSky360.ts';
 import { Terrain } from '../src/tuner/camera/glTerrain.ts';
 import { groundAt, heightAt } from '../src/tuner/camera/land.ts';
+import { LandWatch, SHOWN, landShown } from '../src/tuner/camera/landShown.ts';
 
 /** A graphics card that answers everything and draws nothing. */
 const card = () =>
@@ -112,17 +113,32 @@ describe("the planet terrain's land", { timeout: 60_000 }, () => {
 });
 
 describe('Play in 3D shown', () => {
-  it('once its land round him is there, as at the end of a trip, or so long after it was first drawn at most: its land is asked for only then, and the sky showed through where its ground was still to come', () => {
+  it('once its land round him is all there, never while it is still coming; a land that has stopped coming not waited for, nor anything past a while', () => {
+    // Calm, none of it missing: at once.
+    expect(landShown({ calm: SHOWN.calm + 1, missing: 0, drawnFor: 1, stillFor: 0 })).toBe(true);
+    // Still coming, steadily, past the old 7 s: waited for (opened a little way from the gate, the sky showed through at 7 s).
+    expect(landShown({ calm: 0, missing: 37, drawnFor: 7.5, stillFor: 0.1 })).toBe(false);
+    expect(landShown({ calm: SHOWN.calm + 1, missing: 3, drawnFor: 20, stillFor: 1 })).toBe(false);
+    // Stopped coming: given up once it has been drawn long enough, not before.
+    expect(landShown({ calm: 0, missing: 9, drawnFor: SHOWN.waits + 0.1, stillFor: SHOWN.stalls + 0.1 })).toBe(true);
+    expect(landShown({ calm: 0, missing: 9, drawnFor: 2, stillFor: SHOWN.stalls + 0.1 })).toBe(false);
+    // Past a while, whatever it does.
+    expect(landShown({ calm: 0, missing: 9, drawnFor: SHOWN.most + 0.1, stillFor: 0 })).toBe(true);
+  });
+
+  it('knows how long its land has been still: nothing more made, asked for or held', () => {
+    const watch = new LandWatch();
+    expect(watch.step({ made: 16, missing: 37, nodes: 100 }, 1000)).toBe(0);
+    expect(watch.step({ made: 16, missing: 37, nodes: 100 }, 3500)).toBe(2.5);
+    expect(watch.step({ made: 16, missing: 30, nodes: 140 }, 4000)).toBe(0);
+    expect(watch.step({ made: 0, missing: 0, nodes: 449 }, 4100)).toBe(0);
+    expect(watch.step({ made: 0, missing: 0, nodes: 449 }, 9100)).toBe(5);
+  });
+
+  it('as a page opens and at the end of a trip alike', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    const shown = page.split('\n').find((l) => l.includes('if (preparingNow.current && r.firstDrawn && ('));
-    expect(shown).toBeDefined();
-    expect(shown).toContain('calm > 6');
-    expect(shown).toContain('!t_?.counts.missing');
-    expect(shown).toContain('COMES.waits');
-    // (And at the end of a trip, the same.)
-    const comes = page.split('\n').find((l) => l.includes('if (comes.drawn && ('));
-    expect(comes).toContain('calm > 6');
-    expect(comes).toContain('terrainNow?.counts.missing');
-    expect(comes).toContain('COMES.waits');
+    const lines = page.split('\n');
+    expect(lines.find((l) => l.includes('if (preparingNow.current && r.firstDrawn && '))).toContain('landShown({');
+    expect(lines.find((l) => l.includes('if (comes.drawn && '))).toContain('landShown({');
   });
 });

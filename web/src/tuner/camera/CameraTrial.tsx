@@ -34,6 +34,7 @@ import { hearingAt, placeIn3d, tellSteps } from './hearing.ts';
 import { onPlaced } from './planet.ts';
 import { atDhd } from '../../lib/dhd/place.ts';
 import { pressedSoFar } from '../../lib/state.ts';
+import { LandWatch, landShown } from './landShown.ts';
 import { HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, type Wave } from '../../lib/eventHorizon.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { serverNow } from '../../lib/store.ts';
@@ -105,8 +106,8 @@ const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
 let torchLit = KEPT?.torch ?? false;
 let beam: V3 | null = null;
 let clicks = 0;
-/** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate there (voyage.ts `STEPS_OUT`): the world is shown so long after it was first drawn at most, s, be all its land made or not. */
-const COMES = { eyes: 0.35, waits: 7 } as const;
+/** Through one's own eyes, how far before its surface a wormhole takes one, m. (Coming out of the gate there, voyage.ts `STEPS_OUT`, the world is shown once its land is: landShown.ts.) */
+const COMES = { eyes: 0.35 } as const;
 /** One's last view is given to the tunnel at most so many pixels across. */
 const SEEN = 1600;
 /** The land as the camera has it while the event horizon is there: it never goes to the other side of it from him. */
@@ -660,6 +661,8 @@ export function CameraTrial() {
     let drawnAt = -1;
     /** When it was first drawn behind the preparing view (0: not yet), waiting for its land round him. */
     let firstDrawnAt = 0;
+    /** How long its land has been still (landShown.ts). */
+    const landWatch = new LandWatch();
     let mapReady = false;
     /** The planet's axis, in space. */
     let axis: V3 | null = null;
@@ -861,10 +864,10 @@ export function CameraTrial() {
           w = null;
         }
       }
-      // (Shown once its land round him is there too, as at the end of a trip, or so long after it was first drawn at most: its land is only asked for
-      // then, and shown at once the sky showed through where its ground was still to come, pale as snow.)
+      // (Shown once its land round him is all there, as at the end of a trip, never while it is still coming: landShown.ts.)
+      const still = landWatch.step(t_?.counts, now);
       if (preparingNow.current && r.firstDrawn) firstDrawnAt ||= now;
-      if (preparingNow.current && r.firstDrawn && ((calm > 6 && !t_?.counts.missing) || (now - firstDrawnAt) / 1000 > COMES.waits)) {
+      if (preparingNow.current && r.firstDrawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor: (now - firstDrawnAt) / 1000, stillFor: still })) {
         preparingNow.current = false;
         setPreparing(false);
         drawnAt = now;
@@ -1282,7 +1285,7 @@ export function CameraTrial() {
         comes.saidAt = now;
         if (r.firstDrawn) comes.drawn ||= now;
         const drawnFor = comes.drawn ? (now - comes.drawn) / 1000 : 0;
-        if (comes.drawn && ((calm > 6 && !(globalThis as { terrainNow?: Terrain }).terrainNow?.counts.missing) || drawnFor > COMES.waits)) {
+        if (comes.drawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor, stillFor: still })) {
           comes.told = true;
           ARRIVAL.ready();
         } else ARRIVAL.expect(comes.drawn ? Math.max(0.5, 3.5 - drawnFor) : 3.5 + Math.min(40, (performance.now() / 1000) * (1 / Math.max(0.05, r.loading) - 1)));
