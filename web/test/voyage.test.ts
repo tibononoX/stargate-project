@@ -7,7 +7,7 @@ import { tunnelSize, worldUrl, type Departure } from '../src/tuner/camera/voyage
 /** What is heard of the tunnel (lib/wormhole/tunnelSound.ts): what it is told, in order. */
 const heard = vi.hoisted(() => {
   const told: unknown[][] = [];
-  const tunnel = { playing: false, aim: (a: object) => void told.push(['aim', a]), play: (...a: number[]) => void (told.push(['play', ...a]), (tunnel.playing = true)), at: (...a: number[]) => void told.push(['at', ...a]), comes: (white: number) => void told.push(['comes', white]), over: () => void (told.push(['over']), (tunnel.playing = false)) };
+  const tunnel = { playing: false, aim: (a: object) => void told.push(['aim', a]), play: (...a: number[]) => void (told.push(['play', ...a]), (tunnel.playing = true)), at: (...a: number[]) => void told.push(['at', ...a]), comes: (white: number) => void told.push(['comes', white]), closingIn: (first: number | null, closes: number | null) => void ((first !== null || closes !== null) && told.push(['closingIn', first, closes])), over: () => void (told.push(['over']), (tunnel.playing = false)) };
   return { told, tunnel, there: true };
 });
 vi.mock('../src/lib/audio.ts', () => ({ audio: { setVolume: vi.fn(), play: vi.fn(), tunnel: () => (heard.there ? heard.tunnel : null), clockAt: (when: number) => when / 1000 } }));
@@ -181,14 +181,17 @@ describe('a trip', () => {
     host.picture(null);
     expect(told()).toEqual(['aim', 'aim', 'play', 'left']);
     expect(heard.told[2]![1]).toBe(0);
-    say({ kind: 'heard', at: 1.2, when: 5000, leans: 0.4, white: null });
+    say({ kind: 'heard', at: 1.2, when: 5000, leans: 0.4, white: null, first: null, closes: null });
     expect(heard.told.at(-1)).toEqual(['at', 1.2, 5, 0.4]);
-    say({ kind: 'heard', at: 6, when: 9800, leans: 0, white: 8.5 });
-    expect(heard.told.slice(-2)).toEqual([['at', 6, 9.8, 0], ['comes', 8.5]]);
+    // (The stars closing in, as soon as their coming is sure; the tube closing round one again after them.)
+    say({ kind: 'heard', at: 2.2, when: 6000, leans: 0, white: null, first: 5.6, closes: null });
+    expect(heard.told.slice(-2)).toEqual([['at', 2.2, 6, 0], ['closingIn', 5.6, null]]);
+    say({ kind: 'heard', at: 6, when: 9800, leans: 0, white: 8.5, first: 5.6, closes: null });
+    expect(heard.told.slice(-3)).toEqual([['at', 6, 9.8, 0], ['closingIn', 5.6, null], ['comes', 8.5]]);
     for (const kind of ['white', 'out', 'over'] as const) say({ kind });
     expect(heard.told.at(-1)).toEqual(['over']);
     // (Its last heard out; told once more as it is: nothing begins again.)
-    say({ kind: 'heard', at: 9, when: 12800, leans: 0, white: 8.5 });
+    say({ kind: 'heard', at: 9, when: 12800, leans: 0, white: 8.5, first: null, closes: null });
     expect(told().filter((what) => what === 'play')).toHaveLength(1);
   });
 
@@ -202,10 +205,10 @@ describe('a trip', () => {
     const { say } = p.workers[0]!;
     host.picture(null);
     say({ kind: 'hidden' });
-    say({ kind: 'heard', at: 1, when: 1000, leans: 0, white: null });
+    say({ kind: 'heard', at: 1, when: 1000, leans: 0, white: null, first: null, closes: null });
     expect([heard.told.length, p.frames().length]).toEqual([0, 1]);
     heard.there = true;
-    say({ kind: 'heard', at: 2, when: 2000, leans: 0, white: null });
+    say({ kind: 'heard', at: 2, when: 2000, leans: 0, white: null, first: null, closes: null });
     expect(heard.told).toEqual([['play', 2, 2]]);
   });
 

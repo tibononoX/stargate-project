@@ -275,6 +275,10 @@ export class Trip {
   get whiteFrom(): number | null {
     return this.whiteAt ?? (this.readyAt === null ? null : this.arrives() - ARRIVAL.at / this.p.speed);
   }
+  /** The stars closing in, as their sound needs it (tunnelSound.ts): when the first comes, once that is sure (s; null: none to come), and when the tube began to close round one again after them (null: not). */
+  get slitHeard(): { first: number | null; closes: number | null } {
+    return { first: this.slit !== null && this.comes ? this.slit : null, closes: this.closes };
+  }
   /** How far to a side the tunnel goes off ahead, as one sees it: -1 to 1, the view's right. */
   get leans(): number {
     return dot(unit(aheadOf(this.tunnel, this.where, this.sway, this.seed, 2 * LOOKS)), [this.eye[0]!, this.eye[1]!, this.eye[2]!]);

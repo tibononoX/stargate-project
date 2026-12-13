@@ -30,7 +30,7 @@ export type FromVoyage =
    * For its sound (lib/wormhole/tunnelSound.ts), several times a second: the trip's moment `at`, s, drawn at `when` (ms, on the computer's clock), how far to a side its tunnel goes off,
    * when all turns white at its end once that is known.
    */
-  | { kind: 'heard'; at: number; when: number; leans: number; white: number | null };
+  | { kind: 'heard'; at: number; when: number; leans: number; white: number | null; first: number | null; closes: number | null };
 
 /** Never more than that between two steps of the trip, s. */
 const STEP = 1 / 60;
@@ -135,7 +135,7 @@ export class VoyageRun {
       // (At once as the world is there: its end is to be heard from then on.)
       if (now - said > SAYS || (!ends && trip.readyAt !== null)) {
         [said, ends] = [now, trip.readyAt !== null];
-        this.say({ kind: 'heard', at: trip.time, when: performance.timeOrigin + now, leans: trip.leans, white: trip.whiteFrom });
+        this.say({ kind: 'heard', at: trip.time, when: performance.timeOrigin + now, leans: trip.leans, white: trip.whiteFrom, ...trip.slitHeard });
       }
       if (this.told === 'entering') this.tell('hidden');
       else if (this.told === 'hidden' && trip.state !== 'going') this.tell('white');

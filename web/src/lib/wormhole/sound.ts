@@ -6,13 +6,16 @@
 // - its glints: thin glassy streaks, as the film, the first episode and Continuum have;
 // - a whoosh for each band of light as it passes one, made for that very band (trip.ts bandsOf): in Atlantis' clip each comes 0.2 s after its light, up some 10 dB
 //   in a fifth of a second and down as fast, its highs 20 dB, its pitch falling;
-// - stepping in: what one saw torn into streaks, the pull round into the tunnel, a low swell;
+// - stepping in: what one saw torn into streaks, a zip, a whoom of low notes going by from left to right, the pull round into the tunnel, a deep swell;
+// - half way, the stars closing in (slit.ts): into the dark as the tunnel's mouth goes by, their metallic swell, their sizzle; the bands rushing in, the swish of the last
+//   star; between the bands their clouds, ringing and sweeping; the tube closing round one again (the 1994 film's, heard closely: docs/sound-plan/07);
 // - the end: the rise as its light comes, the blow as all turns white, its tail over the world one comes out on.
 import { seededRandom } from '@stargate/shared/random';
 import kept from '../../defaults/wormholeSound.ts';
 import { fourier } from '../ambience/convolve.ts';
 import { saved } from '../saved.ts';
-import { ARRIVAL, ENTRY, type Band } from './trip.ts';
+import { SLIT } from './slit.ts';
+import { ARRIVAL, ENTRY, MOUTH, type Band } from './trip.ts';
 
 /** The sound's numbers, as the owner has them (the tool's sliders: src/tuner/wormhole): dB over what they are as made, and how much a whoosh's pitch falls. */
 export const WORMHOLE_SOUND_DEFAULTS = {
@@ -23,6 +26,9 @@ export const WORMHOLE_SOUND_DEFAULTS = {
   glints: 0,
   bands: 0,
   entry: 0,
+  /** The stars closing in half way (into the dark, their swell and sizzle, the bands rushing in, the tube closing again); the clouds between the bands. */
+  stars: 0,
+  clouds: 0,
   arrival: 0,
   /** How much higher a band's whoosh is as it comes than as it passes, and lower as it goes, %. */
   falls: 13,
@@ -33,10 +39,26 @@ export const WORMHOLE_SOUND: WormholeSound = saved(WORMHOLE_SOUND_DEFAULTS, kept
 export const OFF_DB = -40;
 export const gainOfDb = (db: number) => (db <= OFF_DB ? 0 : 10 ** (db / 20));
 
-/** The loops: their own rates (nothing in them near half of it) and lengths (powers of two: made by one transform each): 16.4, 10.1, 5.9 and 9.7 s, so never round together. */
-export const TUNNEL_LOOPS = { rumble: { rate: 8000, length: 1 << 17 }, body: { rate: 13000, length: 1 << 17 }, air: { rate: 44100, length: 1 << 18 }, glints: { rate: 27000, length: 1 << 18 } } as const;
+/**
+ * The loops: their own rates (nothing in them near half of it) and lengths (powers of two: made by one transform each): 16.4, 10.1, 5.9 and 9.7 s, so never round together;
+ * the clouds between the bands, 8.7 s.
+ */
+export const TUNNEL_LOOPS = {
+  rumble: { rate: 8000, length: 1 << 17 },
+  body: { rate: 13000, length: 1 << 17 },
+  air: { rate: 44100, length: 1 << 18 },
+  glints: { rate: 27000, length: 1 << 18 },
+  clouds: { rate: 30000, length: 1 << 18 },
+} as const;
 export type TunnelLoop = keyof typeof TUNNEL_LOOPS;
-export type TunnelPart = { of: TunnelLoop } | { of: 'band'; band: Band; seed: number; falls: number } | { of: 'entry' } | { of: 'arrival' };
+type RoarLoop = Exclude<TunnelLoop, 'glints' | 'clouds'>;
+export type TunnelPart =
+  | { of: TunnelLoop }
+  | { of: 'band'; band: Band; seed: number; falls: number }
+  | { of: 'entry' }
+  | { of: 'arrival' }
+  | { of: 'slit'; pace: number; seed: number }
+  | { of: 'close' };
 
 type Stereo = [Float32Array, Float32Array];
 type Random = () => number;
@@ -64,7 +86,7 @@ const roarAt = (f: number) => {
 const NOTES: readonly (readonly [hz: number, db: number])[] = [[60, 6], [114, 9], [126, 10], [252, 7], [416, 8], [589, 6], [1116, 6], [1186, 7], [1586, 8]];
 
 /** The bands each loop is made of (Hz), each swelling and sinking by its own: how many times a second, how deep (a share of it). */
-const LOOP_BANDS: Record<Exclude<TunnelLoop, 'glints'>, readonly { from: number; to: number; swells: number; deep: number }[]> = {
+const LOOP_BANDS: Record<RoarLoop, readonly { from: number; to: number; swells: number; deep: number }[]> = {
   rumble: [{ from: 28, to: 70, swells: 0.9, deep: 0.6 }, { from: 70, to: 200, swells: 1.7, deep: 0.5 }],
   body: [{ from: 200, to: 560, swells: 1.3, deep: 0.35 }, { from: 560, to: 1250, swells: 2.6, deep: 0.4 }, { from: 1250, to: 2500, swells: 4.5, deep: 0.4 }],
   air: [{ from: 2500, to: 5200, swells: 7, deep: 0.35 }, { from: 5200, to: 18000, swells: 9, deep: 0.4 }],
@@ -120,7 +142,7 @@ function swellsOf(size: number, rate: number, perSecond: number, deep: number, r
   };
 }
 
-function roarLoop(name: Exclude<TunnelLoop, 'glints'>): Stereo {
+function roarLoop(name: RoarLoop): Stereo {
   const { rate, length } = TUNNEL_LOOPS[name];
   const random = seededRandom(0x3a7e, { rumble: 1, body: 2, air: 3 }[name]);
   const out: Stereo = [new Float32Array(length), new Float32Array(length)];
@@ -138,7 +160,29 @@ function roarLoop(name: Exclude<TunnelLoop, 'glints'>): Stereo {
       for (let i = 0; i < length; i++) out[c]![i]! += side[i]! * both(i) * own(i);
     });
   }
+  // The air's jet: given again a tenth to half a millisecond later, that delay sliding slowly down and back, each side its own way (the film's comb, its teeth 0.1 to 0.6 ms apart).
+  if (name === 'air') jet(out, rate, (u, side) => 0.00008 * 7 ** (1 - Math.abs(2 * ((u + 0.31 * side) % 1) - 1)), 0.45);
   return out;
+}
+
+/** A jet's sweep through a loop: each side given again so late (s) at each moment of it (`u`, 0 to 1), round its end; as loud after as before. */
+function jet(out: Stereo, rate: number, late: (u: number, side: number) => number, much: number) {
+  const n = out[0].length;
+  out.forEach((side, c) => {
+    const was = Float32Array.from(side);
+    let [before, after] = [0, 0];
+    for (let i = 0; i < n; i++) {
+      const x = i - late(i / n, c) * rate;
+      const k = Math.floor(x);
+      const a = was[((k % n) + n) % n]!;
+      const b = was[(((k + 1) % n) + n) % n]!;
+      side[i] = was[i]! + much * (a + (b - a) * (x - k));
+      before += was[i]! ** 2;
+      after += side[i]! ** 2;
+    }
+    const g = Math.sqrt(before / (after || 1));
+    for (let i = 0; i < n; i++) side[i]! *= g;
+  });
 }
 
 /** The glints: each a thin streak of two or three close high notes, sliding down a little, or a quick one down and up again, from anywhere round one. */
@@ -271,6 +315,37 @@ function setLoud(out: Stereo, rate: number, rms: number, around?: number) {
   const g = rms / Math.sqrt(most || 1);
   for (const side of out) for (let i = 0; i < side.length; i++) side[i]! *= g;
 }
+/** A part made apart, at its own loudness (`rms` at its loudest), then added to the rest. */
+function apart(out: Stereo, rate: number, rms: number, make: (into: Stereo) => void) {
+  const own: Stereo = [new Float32Array(out[0].length), new Float32Array(out[0].length)];
+  make(own);
+  setLoud(own, rate, rms);
+  for (let c = 0; c < 2; c++) for (let i = 0; i < own[c]!.length; i++) out[c]![i]! += own[c]![i]!;
+}
+
+/**
+ * A zip: a buzz on `f0` Hz, its harmonics `lowest` to `highest`, each plunging from `from` times its pitch to it in `plunge` s, then held; the high ones first and gone
+ * first, the lowest a little later and lasting `lasts` s (the film's, as one is through: on 780 Hz, 12 % in 50 ms); from `pan` (-1 left, 1 right).
+ */
+function zip(out: Stereo, rate: number, random: Random, at: number, z: { f0: number; lowest: number; highest: number; from: number; plunge: number; lasts: number; pan: number }) {
+  const [left, right] = [Math.cos(((z.pan + 1) * Math.PI) / 4), Math.sin(((z.pan + 1) * Math.PI) / 4)];
+  const start = Math.round(at * rate);
+  for (let h = z.lowest; h <= z.highest; h++) {
+    const f = h * z.f0 * (1 + 0.004 * (random() - 0.5));
+    if (f * z.from > 0.45 * rate) break;
+    const high = (h - z.lowest) / Math.max(1, z.highest - z.lowest);
+    const [late, life, g] = [0.03 * (1 - high), z.lasts * (1 - 0.6 * high), (0.6 + 0.8 * random()) * (1 - 0.35 * high)];
+    let phase = random() * 2 * Math.PI;
+    const n = Math.min(out[0].length - start, Math.ceil((late + life) * rate));
+    for (let i = Math.ceil(late * rate); i < n; i++) {
+      const t = i / rate - late;
+      phase += (2 * Math.PI * f * (1 + (z.from - 1) * Math.exp((-3 * t) / z.plunge))) / rate;
+      const v = g * Math.sin(phase) * smooth(0, 0.004, t) * smooth(life, 0.45 * life, t);
+      out[0][start + i]! += v * left;
+      out[1][start + i]! += v * right;
+    }
+  }
+}
 
 // ------------------------------------------------------------------------------------------ a band of light passing
 
@@ -366,6 +441,9 @@ export const ENTRY_SECONDS = 3.6;
 export const ARRIVAL_LANDS = ARRIVAL.comes;
 export const ARRIVAL_SECONDS = ARRIVAL.comes + 2.8;
 
+/** What the film has as one is through, each at its loudest: stepping in's own being 0.1. */
+const ENTRY_LOUD = { zip: 0.045, whoom: 0.065, deep: 0.075 };
+
 /**
  * Stepping in, in step with its picture (trip.ts ENTRY): what one saw bursts into streaks under the white, dashes rushing past, thinning out as they go; then the pull
  * into the tunnel as the eye turns to it, from the side it is on; a swell under it all, deepest as the tunnel opens (the film's comes 1.6 s in).
@@ -381,7 +459,7 @@ function entrySound(rate: number): Stereo {
   layer(out, rate, random, { takes: 'high', hz: (t) => 5200 - 1400 * smooth(0, 1.2, t), gain: (t) => 0.1 * smooth(0, 0.03, t) * Math.exp(-t / 0.36), shared: 0.3, to: 2.4 });
   layer(out, rate, random, { takes: 'band', q: 0.8, hz: (t) => 3300 * Math.exp(-0.42 * t), gain: (t) => 0.16 * smooth(0, 0.02, t) * Math.exp(-t / 0.55), to: 3 });
   // The streaks, torn finely.
-  layer(out, rate, random, { takes: 'band', q: 2.2, hz: (t) => 4600 - 2100 * smooth(0, gone, t), gain: (t) => 0.17 * smooth(0.05, back, t) * (1 - smooth(drawn, gone + 0.3, t)) * tear(t), shared: 0.2, to: 2.4 });
+  layer(out, rate, random, { takes: 'band', q: 2.2, hz: (t) => 4600 - 2100 * smooth(0, gone, t), gain: (t) => 0.12 * smooth(0.05, back, t) * (1 - smooth(drawn, gone + 0.3, t)) * tear(t), shared: 0.2, to: 2.4 });
   // The pull, from the tunnel's side (the eye looks off it, at its wall, then turns).
   const side = (t: number) => 0.9 * (1 - smooth(turnsFrom, turnsTo, t));
   const pull = (t: number) => Math.exp(-(((t - 1.32) / (t < 1.32 ? 0.5 : 0.62)) ** 2));
@@ -392,6 +470,23 @@ function entrySound(rate: number): Stereo {
   layer(out, rate, random, { takes: 'low', hz: () => 95, gain: (t) => 1.5 * swell(t), shared: 0.9 });
   layer(out, rate, random, { takes: 'band', q: 1.1, hz: (t) => 230 + 90 * swell(t), gain: (t) => 0.22 * swell(t), shared: 0.7 });
   setLoud(out, rate, 0.1);
+  // What the film has as one is through (docs/sound-plan/07), each at its own loudness. The zip.
+  apart(out, rate, ENTRY_LOUD.zip, (s) => zip(s, rate, random, 0.01, { f0: 780, lowest: 3, highest: 13, from: 1.12, plunge: 0.055, lasts: 0.22, pan: -0.1 }));
+  // The whoom: low notes wavering, two drawing together, going by from left to right, highest 0.85 s in.
+  apart(out, rate, ENTRY_LOUD.whoom, (s) => {
+    const whoom = (t: number) => smooth(0.15, 0.75, t) ** 1.2 * smooth(1.42, 1.12, t);
+    const across = (t: number) => -0.9 + 1.65 * smooth(0.3, 1.15, t);
+    const waver = (t: number, k: number) => 1 + 0.012 * Math.sin(2 * Math.PI * (4.2 + 1.3 * k) * t + k);
+    const notes: readonly (readonly [from: number, to: number, q: number, gain: number])[] = [[410, 305, 10, 1], [255, 288, 10, 0.9], [330, 330, 1.4, 0.8], [820, 765, 7, 0.22]];
+    notes.forEach(([from, to, q, gain], k) => {
+      layer(s, rate, random, { takes: 'band', q, hz: (t) => (from + (to - from) * smooth(0.25, 0.8, t)) * waver(t, k), gain: (t) => gain * Math.sqrt(q / 6) * whoom(t), pan: across, shared: 0.5, to: 2.3 });
+    });
+  });
+  // The deep swell as the tunnel opens, under the first one (the film's: 30 to 90 Hz, 1.5 to 2.1 s in).
+  apart(out, rate, ENTRY_LOUD.deep, (s) => {
+    const deep = (t: number) => smooth(1.05, 1.7, t) * Math.exp(-Math.max(0, t - 1.9) / 0.45) * smooth(ENTRY_SECONDS, ENTRY_SECONDS - 0.4, t);
+    layer(s, rate, random, { takes: 'low', hz: () => 62, gain: deep, shared: 0.95, from: 0.9 });
+  });
   return out;
 }
 
@@ -422,6 +517,227 @@ function arrivalSound(rate: number): Stereo {
   return out;
 }
 
+
+// ------------------------------------------------------------------------------------------ half way: the stars closing in, the bands, their clouds
+
+/** The stars' part begins so long before the first of them, s of the trip; it lasts so long after it, s at the show's pace (slit.ts SLIT: the last is gone at 4.9). */
+export const SLIT_LEAD = 0.4;
+const SLIT_TAIL = 5.6;
+export const slitSeconds = (pace: number) => SLIT_LEAD + SLIT_TAIL / pace;
+/** Their loudness, each at its loudest: the tunnel's roar is at about 0.05 (against the film's, docs/sound-plan/07). */
+const SLIT_LOUD = { dark: 0.08, swell: 0.05, sizzle: 0.024, hum: 0.018, rush: 0.055, swish: 0.03 };
+
+/**
+ * A tone of `f` Hz from `at` s, `lasts` long, swelling as a cymbal played backwards and cut short, gliding up by `glides` (a share of it), never quite steady (the film's are
+ * blurred, some 50 Hz wide, and flutter); from `pan`.
+ */
+function tone(out: Stereo, rate: number, random: Random, at: number, lasts: number, f: number, glides: number, gain: number, pan: number) {
+  const [left, right] = [Math.cos(((pan + 1) * Math.PI) / 4), Math.sin(((pan + 1) * Math.PI) / 4)];
+  const start = Math.round(at * rate);
+  const n = Math.min(out[0].length - start, Math.ceil(lasts * rate));
+  const [flutter, deep] = [9 + 12 * random(), 0.2 + 0.25 * random()];
+  let [phase, wander, beat] = [random() * 2 * Math.PI, 0, random() * 2 * Math.PI];
+  for (let i = 0; i < n; i++) {
+    const u = i / n;
+    wander += 0.004 * (random() * 2 - 1 - wander);
+    phase += (2 * Math.PI * f * (1 + glides * u + 0.05 * wander)) / rate;
+    beat += (2 * Math.PI * flutter) / rate;
+    const v = gain * (u < 0.72 ? (u / 0.72) ** 2.2 : smooth(1, 0.72, u)) * (1 - deep + deep * Math.sin(beat)) * Math.sin(phase);
+    out[0][start + i]! += v * left;
+    out[1][start + i]! += v * right;
+  }
+}
+
+/**
+ * The stars closing in, from just before the first of them (`SLIT_LEAD`) to the last gone, at their pace (`pace`, of the show's): into the dark as the tunnel's mouth goes by,
+ * the lows up for half a second (its walls' sound goes meanwhile: `slitLevels`); their metallic swell, some twenty tones that make no chord, as a cymbal played backwards, the
+ * higher the later; their sizzle, as long as there are stars, a hum under it; the bands rushing in over the last of them, the swish as the last goes. `seed`: other tones each time.
+ */
+function slitSound(pace: number, seed: number, rate: number): Stereo {
+  const random = seededRandom(seed, 4127);
+  const n = Math.ceil(slitSeconds(pace) * rate);
+  const out: Stereo = [new Float32Array(n), new Float32Array(n)];
+  // (Its moments, in the show's seconds from the first star.)
+  const show = (t: number) => (t - SLIT_LEAD) * pace;
+  const rim = SLIT_LEAD + MOUTH.goes;
+  apart(out, rate, SLIT_LOUD.dark, (s) => {
+    const dark = (t: number) => smooth(rim - 0.14, rim + 0.05, t) * Math.exp(-Math.max(0, t - rim - 0.1) / 0.3);
+    layer(s, rate, random, { takes: 'low', hz: (t) => 150 - 70 * smooth(rim, rim + 0.6, t), gain: dark, shared: 0.85, to: rim + 2.2 });
+    layer(s, rate, random, { takes: 'band', q: 1.1, hz: () => 200, gain: (t) => 0.3 * dark(t), shared: 0.7, to: rim + 2.2 });
+  });
+  apart(out, rate, SLIT_LOUD.swell, (s) => {
+    const many = 40 + Math.floor(15 * random());
+    for (let k = 0; k < many; k++) {
+      // (More of them low: the film's are thickest from 3 to 5 kHz.)
+      const up = random() ** 1.2;
+      const f = 2450 * 4.4 ** up;
+      const on = 0.1 + 0.6 * up ** 1.2 * (0.45 + 0.55 * random()) + 0.12 * random();
+      const lasts = (0.2 + 0.38 * random()) * (1.15 - 0.45 * up);
+      const glides = random() < 0.3 ? 0.005 + 0.015 * random() : 0;
+      const pan = random() < 0.8 ? 0.7 * (random() - 0.5) : 1.4 * (random() - 0.5);
+      tone(s, rate, random, SLIT_LEAD + on / pace, lasts / pace, f, glides, 0.5 + 0.5 * random(), pan);
+    }
+    // (A breath of hiss under them, as bright.)
+    const swell = (t: number) => smooth(0.1, 0.75, show(t)) * smooth(1.05, 0.7, show(t));
+    layer(s, rate, random, { takes: 'band', q: 0.9, hz: (t) => 3600 + 2400 * smooth(0.1, 1, show(t)), gain: (t) => 0.16 * swell(t), shared: 0.4 });
+  });
+  apart(out, rate, SLIT_LOUD.sizzle, (s) => {
+    const sizzle = (t: number) => smooth(0.6, 1.4, show(t)) * (0.85 + 0.15 * smooth(1.4, SLIT.lit, show(t))) * smooth(SLIT.gone + 0.2, SLIT.gone - 0.45, show(t));
+    layer(s, rate, random, { takes: 'band', q: 0.9, hz: () => 5000, gain: sizzle, shared: 0.4 });
+    layer(s, rate, random, { takes: 'band', q: 1.3, hz: () => 10500, gain: (t) => 0.15 * sizzle(t) * smooth(0.7, 1.3, show(t)), shared: 0.3 });
+  });
+  apart(out, rate, SLIT_LOUD.hum, (s) => {
+    const hum = (t: number) => smooth(0.2, 0.9, show(t)) * smooth(SLIT.gone + 0.3, SLIT.gone - 0.5, show(t));
+    layer(s, rate, random, { takes: 'band', q: 2.2, hz: () => 118, gain: hum, shared: 0.85 });
+    layer(s, rate, random, { takes: 'band', q: 3, hz: () => 92, gain: (t) => 0.7 * hum(t), shared: 0.85 });
+  });
+  apart(out, rate, SLIT_LOUD.rush, (s) => {
+    const rush = (t: number) => smooth(3.7, 4.75, show(t)) ** 2 * smooth(4.98, 4.82, show(t));
+    layer(s, rate, random, { takes: 'band', q: 0.9, hz: (t) => 1000 * 3.5 ** smooth(3.7, 4.85, show(t)), gain: rush, shared: 0.45 });
+    layer(s, rate, random, { takes: 'band', q: 2.5, hz: (t) => 1600 * 2.6 ** smooth(3.8, 4.85, show(t)), gain: (t) => 0.5 * rush(t), shared: 0.35 });
+  });
+  apart(out, rate, SLIT_LOUD.swish, (s) => {
+    const at = SLIT.gone - 0.02;
+    const swish = (t: number) => smooth(at, at + 0.03, show(t)) * smooth(at + 0.26, at + 0.08, show(t));
+    layer(s, rate, random, { takes: 'band', q: 3, hz: (t) => 9500 * (6500 / 9500) ** smooth(at, at + 0.22, show(t)), gain: swish, shared: 0.4 });
+    layer(s, rate, random, { takes: 'band', q: 4, hz: () => 4100, gain: (t) => 0.5 * swish(t), shared: 0.4 });
+  });
+  return out;
+}
+
+/** A sound made apart, `seconds` long, at its own loudness (`rms` at its loudest), added into a loop from `at` s on, round its end. */
+function wrapped(loop: Stereo, rate: number, at: number, seconds: number, rms: number, make: (into: Stereo) => void) {
+  const m = Math.ceil(seconds * rate);
+  const own: Stereo = [new Float32Array(m), new Float32Array(m)];
+  make(own);
+  setLoud(own, rate, rms);
+  const n = loop[0].length;
+  const from = Math.round(at * rate);
+  for (let c = 0; c < 2; c++) for (let i = 0; i < m; i++) loop[c]![(from + i) % n]! += own[c]![i]!;
+}
+/** Where the clouds ring, Hz, and how often each (the film's, held a second at most; those from 5.9 to 8 kHz the most, and the strongest). */
+const GLASS: readonly (readonly [hz: number, often: number])[] = [[5920, 3], [6470, 3], [6680, 3], [7250, 2], [7900, 2], [10200, 1], [10700, 1], [11300, 1], [13100, 0.5], [14400, 0.5]];
+const OFTEN = GLASS.reduce((all, [, often]) => all + often, 0);
+const glassOf = (u: number) => {
+  let left = u * OFTEN;
+  for (const [hz, often] of GLASS) if ((left -= often) < 0) return hz;
+  return GLASS[0]![0];
+};
+const CLOUDS_LOUD = { bed: 0.03, whoosh: 0.06, glass: 0.018, buzz: 0.012 };
+
+/**
+ * The clouds between the bands (TUNNEL_LOOPS.clouds), each thing in it wrapped round its end: their bed, the tunnel's roar brighter (the stars still streaming past),
+ * swelling and sinking two or three times slower than its own; their big whooshes, every half second to second, from about 1 kHz up to 4 to 9 kHz and back, some sharp;
+ * their glassy ringing, narrow bands that slide into place and hold, two or three at a time, now and then from the right; once, a buzz like the zip as one stepped in.
+ */
+function cloudLoop(): Stereo {
+  const { rate, length: n } = TUNNEL_LOOPS.clouds;
+  const random = seededRandom(0x3a7e, 8);
+  const seconds = n / rate;
+  const out: Stereo = [new Float32Array(n), new Float32Array(n)];
+  apart(out, rate, CLOUDS_LOUD.bed, (s) => {
+    const [l, r] = tunnelNoise(n, rate, 150, 13000, random, (f) => roarAt(f) + 1.5 * smooth(3500, 7000, f));
+    const both = swellsOf(n, rate, 0.75, 0.55, random);
+    const [ownL, ownR] = [swellsOf(n, rate, 0.5, 0.3, random), swellsOf(n, rate, 0.5, 0.3, random)];
+    for (let i = 0; i < n; i++) [s[0][i], s[1][i]] = [l[i]! * both(i) * ownL(i), r[i]! * both(i) * ownR(i)];
+  });
+  for (let at = 0.5 * random(); at < seconds - 0.25; at += 0.5 + 0.7 * random()) {
+    const sharp = random() < 0.2;
+    const [lo, hi] = [900 + 600 * random(), sharp ? 9000 + 4000 * random() : 4000 + 5000 * random()];
+    const [up, down] = [0.18 + 0.15 * random(), 0.25 + 0.25 * random()];
+    const [p0, p1, q] = [1.2 * (random() - 0.5), 1.2 * (random() - 0.5), 1.3 + 1.2 * random()];
+    wrapped(out, rate, at, up + down + 0.1, CLOUDS_LOUD.whoosh * (0.55 + 0.45 * random()), (s) => {
+      const hz = (t: number) => (t < up ? lo * (hi / lo) ** smooth(0, up, t) : hi * ((1.3 * lo) / hi) ** smooth(up, up + down, t));
+      const gain = (t: number) => smooth(0, 0.8 * up, t) * smooth(up + down, up + 0.04, t);
+      const pan = (t: number) => p0 + (p1 - p0) * smooth(0, up + down, t);
+      layer(s, rate, random, { takes: 'band', q, hz, gain, pan, shared: 0.4 });
+      if (sharp) layer(s, rate, random, { takes: 'high', hz: () => 6500, gain: (t) => 0.5 * gain(t) * smooth(0.5 * up, up, t), pan, shared: 0.3 });
+    });
+  }
+  for (let at = 0.6 * random(); at < seconds - 0.3; at += 0.6 + 0.6 * random()) {
+    const right = random() < 0.2;
+    for (let k = 2 + Math.floor(3 * random()); k > 0; k--) {
+      const f = glassOf(random()) * (1 + 0.012 * (random() - 0.5));
+      const loud = (f < 9000 ? 1 : 0.55) * (0.5 + 0.5 * random());
+      const [slide, hold, fade] = [0.2 + 0.1 * random(), 0.35 + 0.65 * random(), 0.25 + 0.15 * random()];
+      const off = (random() < 0.5 ? -1 : 1) * (0.02 + 0.02 * random());
+      const p = right ? 0.8 : random() - 0.5;
+      wrapped(out, rate, at + 0.15 * random(), slide + hold + fade, CLOUDS_LOUD.glass * loud, (s) => {
+        layer(s, rate, random, {
+          takes: 'band',
+          q: 12,
+          hz: (t) => f * (1 + off * (1 - smooth(0, slide, t))),
+          gain: (t) => smooth(0, 0.7 * slide, t) * smooth(slide + hold + fade, slide + hold, t),
+          pan: (t) => (right ? p * (1 - smooth(0, slide + hold, t)) : p),
+          shared: 0.5,
+        });
+      });
+    }
+  }
+  wrapped(out, rate, seconds * random(), 0.4, CLOUDS_LOUD.buzz, (s) => zip(s, rate, random, 0.02, { f0: 837, lowest: 5, highest: 14, from: 1.03, plunge: 0.06, lasts: 0.27, pan: 0.15 }));
+  return out;
+}
+
+/** The tube closing round one again after the bands (trip.ts MOUTH.closes): their clouds swept together, high to low; a soft blow as it is round. */
+export const CLOSE_SECONDS = MOUTH.closes + 1.15;
+function closeSound(rate: number): Stereo {
+  const random = seededRandom(0x3a7e, 9);
+  const n = Math.ceil(CLOSE_SECONDS * rate);
+  const out: Stereo = [new Float32Array(n), new Float32Array(n)];
+  const { closes } = MOUTH;
+  apart(out, rate, 0.06, (s) => {
+    const sweep = (t: number) => smooth(0, 0.85 * closes, t) ** 1.6 * Math.exp(-Math.max(0, t - 0.9 * closes) / 0.22);
+    layer(s, rate, random, { takes: 'band', q: 1, hz: (t) => 5200 * (1300 / 5200) ** smooth(0, closes, t), gain: sweep, shared: 0.4 });
+    layer(s, rate, random, { takes: 'band', q: 3, hz: (t) => 7000 * (2000 / 7000) ** smooth(0.1, closes, t), gain: (t) => 0.35 * sweep(t), shared: 0.3 });
+  });
+  apart(out, rate, 0.05, (s) => {
+    const blow = (t: number) => smooth(closes - 0.12, closes + 0.02, t) * Math.exp(-Math.max(0, t - closes) / 0.3);
+    layer(s, rate, random, { takes: 'low', hz: () => 120, gain: blow, shared: 0.85, from: closes - 0.2 });
+  });
+  return out;
+}
+
+/**
+ * How loud the walls' sound (body, air, glints), the whooshes, the clouds and the rumble are round the stars closing in: at these moments (the trip's s), and in a straight line
+ * between.
+ */
+export type SlitLevel = readonly [at: number, walls: number, whooshes: number, clouds: number, rumble: number];
+/** The walls' sound where the tunnel has none, and between the bands; its rumble meanwhile (the film's lows are 5 to 10 dB under its tunnel's then). */
+const WALLS = { gone: 0.4, bands: 0.8, deep: 0.55 };
+/** Its levels, the first star at `first` (null: none to come), the tube closing round one again from `closes` (null: not), at their `pace`: nothing of its walls once its mouth goes by, they come back with the bands, the clouds between them. */
+export function slitLevels(first: number | null, closes: number | null, pace: number): SlitLevel[] {
+  if (first === null) return [[0, 1, 1, 0, 1]];
+  const show = (s: number) => first + s / pace;
+  const { gone, bands, deep } = WALLS;
+  const all: SlitLevel[] = [
+    [first + MOUTH.goes - 0.3, 1, 1, 0, 1],
+    [first + MOUTH.goes + 0.1, gone, 0, 0, deep],
+    [show(SLIT.bands + 0.05), gone, 0, 0, deep],
+    [show(SLIT.bands + 0.4), 0.5, 1, 0, deep],
+    [show(SLIT.bands + 1.2), bands, 1, 0, deep],
+    [show(4.4), bands, 1, 0, deep],
+    [show(5), bands, 1, 1, deep],
+  ];
+  if (closes === null) return all;
+  const [walls, whooshes, clouds, rumble] = levelAt(all, closes);
+  const back = Math.min(1, 1.2 / MOUTH.closes);
+  return [
+    ...all.filter(([at]) => at < closes),
+    [closes, walls, whooshes, clouds, rumble],
+    [closes + 1.2, walls + (1 - walls) * back, 1, 0, rumble + (1 - rumble) * back],
+    [closes + MOUTH.closes, 1, 1, 0, 1],
+  ];
+}
+/** What they are at the trip's moment `t`. */
+export function levelAt(levels: readonly SlitLevel[], t: number): [walls: number, whooshes: number, clouds: number, rumble: number] {
+  const k = levels.findIndex(([at]) => at > t);
+  const [a, b] = k < 0 ? [levels.at(-1)!, levels.at(-1)!] : k === 0 ? [levels[0]!, levels[0]!] : [levels[k - 1]!, levels[k]!];
+  const u = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0;
+  return [1, 2, 3, 4].map((j) => a[j]! + (b[j]! - a[j]!) * u) as [number, number, number, number];
+}
+/** Whether a band of light passes the eye (at the trip's `at`) where the tunnel has no wall, round the stars closing in: not drawn, so not heard. */
+export const wallless = (at: number, first: number | null, pace: number) => first !== null && at > first + MOUTH.goes - 0.3 && at < first + (SLIT.bands + 0.25) / pace;
+
 // ------------------------------------------------------------------------------------------
 
 /** One of the tunnel's sounds: a loop at its own rate, the others at the context's. */
@@ -433,6 +749,12 @@ export function tunnelPart(part: TunnelPart, rate: number): { channels: Stereo; 
       return { channels: roarLoop(part.of), rate: TUNNEL_LOOPS[part.of].rate };
     case 'glints':
       return { channels: glintLoop(), rate: TUNNEL_LOOPS.glints.rate };
+    case 'clouds':
+      return { channels: cloudLoop(), rate: TUNNEL_LOOPS.clouds.rate };
+    case 'slit':
+      return { channels: slitSound(part.pace, part.seed, rate), rate };
+    case 'close':
+      return { channels: closeSound(rate), rate };
     case 'band':
       return { channels: bandSound(part.band, part.seed, part.falls, rate), rate };
     case 'entry':

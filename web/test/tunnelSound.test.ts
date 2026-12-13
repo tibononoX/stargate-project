@@ -2,9 +2,28 @@
 // moment of the trip, however busy the page is and whatever it is told late.
 import { describe, expect, it } from 'vitest';
 import { fourier } from '../src/lib/ambience/convolve.ts';
-import { ARRIVAL_LANDS, ARRIVAL_SECONDS, BAND_LANDS, OFF_DB, TUNNEL_LOOPS, WORMHOLE_SOUND_DEFAULTS, bandHeard, bandSeconds, gainOfDb, tunnelPart, type TunnelLoop } from '../src/lib/wormhole/sound.ts';
+import {
+  ARRIVAL_LANDS,
+  ARRIVAL_SECONDS,
+  BAND_LANDS,
+  CLOSE_SECONDS,
+  OFF_DB,
+  SLIT_LEAD,
+  TUNNEL_LOOPS,
+  WORMHOLE_SOUND_DEFAULTS,
+  bandHeard,
+  bandSeconds,
+  gainOfDb,
+  levelAt,
+  slitLevels,
+  slitSeconds,
+  tunnelPart,
+  wallless,
+  type TunnelLoop,
+} from '../src/lib/wormhole/sound.ts';
 import { AHEAD, TUNNEL_LEVEL, TunnelSound } from '../src/lib/wormhole/tunnelSound.ts';
-import { ARRIVAL, ENTRY, WORMHOLE_DEFAULTS, bandsOf, type Band } from '../src/lib/wormhole/trip.ts';
+import { SLIT } from '../src/lib/wormhole/slit.ts';
+import { ARRIVAL, ENTRY, MOUTH, Trip, WORMHOLE_DEFAULTS, bandsOf, type Band } from '../src/lib/wormhole/trip.ts';
 import type { Job, Rendered } from '../src/lib/ambience/render.ts';
 
 const RATE = 32000;
@@ -146,6 +165,21 @@ describe('stepping in and coming out', () => {
     for (const side of x) expect(Math.max(...[...side.subarray(0, 20), ...side.subarray(-40)].map(Math.abs))).toBeLessThan(1e-3);
   });
 
+  it("zips as one is through, a buzz on 780 Hz; then a whoom of low notes goes by from left to right (the 1994 movie's)", () => {
+    const { channels: x, rate } = tunnelPart({ of: 'entry' }, RATE);
+    // (Its harmonics, held, far over what is between them.)
+    const step = rate / SIZE;
+    const e = pitches(x[0]!, rate, 0.07, 0.17).map((v, k) => v + pitches(x[1]!, rate, 0.07, 0.17)[k]!);
+    const near = (f: number) => Math.max(...[-1, 0, 1].map((d) => e[Math.round(f / step) + d]!));
+    const [on, off] = [4, 5, 6, 7, 8].reduce(([a, b], h) => [a + dB(near(780 * h)), b + dB(near(780 * (h + 0.5)))], [0, 0]);
+    expect((on - off) / 5).toBeGreaterThan(6);
+    // (The whoom: from the left, then the right; well over what follows.)
+    const side = (c: 0 | 1, a: number, b: number) => dB(power(x[c]!, rate, a, b, 220, 450));
+    expect(side(0, 0.3, 0.5) - side(1, 0.3, 0.5)).toBeGreaterThan(3);
+    expect(side(1, 1, 1.25) - side(0, 1, 1.25)).toBeGreaterThan(3);
+    expect(loud(x, rate, 0.6, 1.1, 220, 450)).toBeGreaterThan(loud(x, rate, 2.5, 3, 220, 450) + 10);
+  });
+
   it('rises to the white, strikes low as it comes, and is gone under the world there in a couple of seconds', () => {
     const { channels: x, rate } = tunnelPart({ of: 'arrival' }, RATE);
     expect(x[0]!.length / rate).toBeCloseTo(ARRIVAL_SECONDS, 3);
@@ -214,7 +248,7 @@ function setup({ waits = false } = {}) {
     run: (job: Job, done: (out: Rendered) => void) => {
       if (job.kind !== 'tunnel') throw new Error(job.kind);
       const { part } = job;
-      const seconds = part.of === 'band' ? bandSeconds(part.band) : part.of === 'arrival' ? ARRIVAL_SECONDS : part.of === 'entry' ? 3.6 : 10;
+      const seconds = part.of === 'band' ? bandSeconds(part.band) : part.of === 'arrival' ? ARRIVAL_SECONDS : part.of === 'entry' ? 3.6 : part.of === 'slit' ? slitSeconds(part.pace) : part.of === 'close' ? CLOSE_SECONDS : 10;
       const go = () => done({ channels: [new Float32Array(Math.round(seconds * 100)), new Float32Array(Math.round(seconds * 100))], rate: 100 });
       jobs.push({ part, done: go });
       if (!waits) go();
@@ -224,7 +258,19 @@ function setup({ waits = false } = {}) {
   const sources = () => clock.sources;
   // (Each source known by how long it is.)
   const lasts = (s: number) => (x: Source) => !x.loop && Math.abs(x.buffer.duration - s) < 0.011;
-  return { clock, jobs, sound, sources, entries: () => sources().filter(lasts(3.6)), arrivals: () => sources().filter(lasts(ARRIVAL_SECONDS)), loops: () => sources().filter((s) => s.loop), whooshes: () => sources().filter((s) => !s.loop && !lasts(3.6)(s) && !lasts(ARRIVAL_SECONDS)(s)) };
+  const others = [3.6, ARRIVAL_SECONDS, slitSeconds(WORMHOLE_DEFAULTS.slitPace), CLOSE_SECONDS];
+  return {
+    clock,
+    jobs,
+    sound,
+    sources,
+    entries: () => sources().filter(lasts(3.6)),
+    arrivals: () => sources().filter(lasts(ARRIVAL_SECONDS)),
+    slits: () => sources().filter(lasts(slitSeconds(WORMHOLE_DEFAULTS.slitPace))),
+    closings: () => sources().filter(lasts(CLOSE_SECONDS)),
+    loops: () => sources().filter((s) => s.loop),
+    whooshes: () => sources().filter((s) => !s.loop && !others.some((o) => lasts(o)(s))),
+  };
 }
 const SEED = 77;
 const BANDS = bandsOf(WORMHOLE_DEFAULTS, SEED, 120);
@@ -234,7 +280,7 @@ describe("the tunnel's sound, in step with its picture", () => {
   it('is made ready as the gate opens, once: the same trip asked for again is nothing more', () => {
     const t = setup();
     t.sound.aim({ seed: SEED });
-    expect(t.jobs.map((j) => j.part.of).filter((of) => of !== 'band').sort()).toEqual(['air', 'arrival', 'body', 'entry', 'glints', 'rumble']);
+    expect(t.jobs.map((j) => j.part.of).filter((of) => of !== 'band').sort()).toEqual(['air', 'arrival', 'body', 'close', 'clouds', 'entry', 'glints', 'rumble', 'slit']);
     const first = bandJobs(t);
     expect(first).toBeGreaterThan(5);
     expect(first).toBeLessThan(20);
@@ -243,10 +289,10 @@ describe("the tunnel's sound, in step with its picture", () => {
     // (Nor for what isn't heard of its numbers: how its wall glows.)
     t.sound.aim({ seed: SEED, params: { ...WORMHOLE_DEFAULTS, glow: 1 } });
     expect(bandJobs(t)).toBe(first);
-    // Another trip: its own whooshes, the same roar.
+    // Another trip: its own whooshes and stars, the same roar.
     t.sound.aim({ seed: SEED + 1 });
     expect(bandJobs(t)).toBeGreaterThan(first);
-    expect(t.jobs.filter((j) => j.part.of !== 'band')).toHaveLength(6);
+    expect(t.jobs.filter((j) => j.part.of !== 'band')).toHaveLength(10);
   });
 
   it('sets each whoosh on the clock for the moment its light passes, long before it is heard', () => {
@@ -256,7 +302,7 @@ describe("the tunnel's sound, in step with its picture", () => {
     const until = BANDS.filter((b) => b.at <= AHEAD);
     expect(t.whooshes().map((s) => s.began + BAND_LANDS - s.offset).sort((a, b) => a - b)).toEqual(until.map((b) => expect.closeTo(12 + b.at, 5)));
     expect(t.entries().map((s) => [s.began, s.offset])).toEqual([[12, 0]]);
-    expect(t.loops()).toHaveLength(4);
+    expect(t.loops()).toHaveLength(5);
     // On from there, more of them as they near; none twice.
     t.clock.currentTime = 22;
     t.sound.at(10, 22);
@@ -384,5 +430,178 @@ describe("the tunnel's sound, in step with its picture", () => {
     expect(t.clock.gains[0]!.events.at(-1)!.value).toBeCloseTo(TUNNEL_LEVEL, 6);
     t.sound.mix({ ...WORMHOLE_SOUND_DEFAULTS, whole: OFF_DB });
     expect(t.clock.gains[0]!.events.at(-1)!.value).toBe(0);
+  });
+});
+
+describe('half way: the stars closing in, the bands, their clouds', () => {
+  const PACE = WORMHOLE_DEFAULTS.slitPace;
+  const stars = (seed = 3) => tunnelPart({ of: 'slit', pace: PACE, seed }, RATE).channels;
+  /** A moment of the stars' part, in the show's seconds from the first star. */
+  const show = (s: number) => SLIT_LEAD + s / PACE;
+  /** The middle of its pitches between two, weighed by their loudness, in octaves. */
+  const middle = (x: Float32Array[], from: number, to: number, low: number, high: number) => {
+    let [sum, all] = [0, 0];
+    for (const side of x)
+      pitches(side, RATE, from, to).forEach((e, k) => {
+        const f = (k * RATE) / SIZE;
+        if (f < low || f > high) return;
+        sum += e * Math.log2(f);
+        all += e;
+      });
+    return sum / all;
+  };
+
+  it("goes dark as the tunnel's mouth goes by: its lows up for half a second", () => {
+    const x = stars();
+    expect(x[0]!.length / RATE).toBeCloseTo(slitSeconds(PACE), 2);
+    const rim = SLIT_LEAD + MOUTH.goes;
+    const low = (a: number, b: number) => loud(x, RATE, a, b, 30, 220);
+    expect(low(rim - 0.05, rim + 0.3)).toBeGreaterThan(low(0, 0.15) + 12);
+    expect(low(rim - 0.05, rim + 0.3)).toBeGreaterThan(low(rim + 1.2, rim + 1.5) + 8);
+    for (const side of x) expect(Math.max(...[...side.subarray(0, 40), ...side.subarray(-40)].map(Math.abs))).toBeLessThan(1e-3);
+  });
+
+  it('swells as a cymbal played backwards as the first stars come, in tones that make no chord; then sizzles as long as there are stars', () => {
+    const x = stars();
+    const high = (a: number, b: number) => loud(x, RATE, show(a), show(b), 2400, 11000);
+    expect(high(0.25, 0.75)).toBeGreaterThan(high(-0.3, -0.05) + 12);
+    // (Tones: narrow peaks far over what is between them.)
+    const step = RATE / SIZE;
+    const band = [...pitches(x[0]!, RATE, show(0.3), show(0.7)).slice(Math.round(2500 / step), Math.round(10000 / step))].sort((a, b) => a - b);
+    expect(dB(band.at(-1)!) - dB(band[band.length >> 1]!)).toBeGreaterThan(15);
+    // The sizzle: high, and gone with the last star.
+    const sizzle = (a: number, b: number) => loud(x, RATE, show(a), show(b), 4000, 11000);
+    expect(sizzle(2, 3.5)).toBeGreaterThan(loud(x, RATE, show(2), show(3.5), 500, 1500) + 6);
+    expect(sizzle(2, 3.5)).toBeGreaterThan(sizzle(SLIT.gone + 0.3, SLIT.gone + 0.6) + 10);
+  });
+
+  it('rushes in, rising, as the bands close in over the last stars, and swishes as the last goes', () => {
+    const x = stars();
+    expect(loud(x, RATE, show(4.5), show(4.8), 1000, 5000)).toBeGreaterThan(loud(x, RATE, show(3.85), show(4.15), 1000, 5000) + 8);
+    expect(middle(x, show(4.6), show(4.8), 900, 5000)).toBeGreaterThan(middle(x, show(4.35), show(4.55), 900, 5000) + 0.12);
+    expect(loud(x, RATE, show(SLIT.gone), show(SLIT.gone + 0.15), 6000, 11000)).toBeGreaterThan(loud(x, RATE, show(5.3), show(5.5), 6000, 11000) + 10);
+  });
+
+  it('has other tones each time they come, the same for every player', () => {
+    const [a, b, c] = [stars(1), stars(1), stars(2)];
+    expect(a[0]).toEqual(b[0]);
+    expect(a[0]).not.toEqual(c[0]);
+  });
+
+  it('rings and sweeps between the bands: wide glassy bands from 5.9 to 8 kHz, big whooshes', () => {
+    const { channels: x, rate } = tunnelPart({ of: 'clouds' }, RATE);
+    const seconds = x[0]!.length / rate;
+    expect(loud(x, rate, 0, seconds, 5800, 8000)).toBeGreaterThan(loud(x, rate, 0, seconds, 8500, 9800) + 3);
+    const each = Array.from({ length: Math.floor(seconds / 0.1) }, (_, k) => loud(x, rate, k * 0.1, k * 0.1 + 0.1, 1500, 6000));
+    expect(Math.max(...each) - Math.min(...each)).toBeGreaterThan(9);
+  });
+
+  it('closes round one again from high to low, with a soft blow as it is round', () => {
+    const { channels: x, rate } = tunnelPart({ of: 'close' }, RATE);
+    expect(x[0]!.length / rate).toBeCloseTo(CLOSE_SECONDS, 2);
+    expect(middle(x, 0.5, 0.8, 700, 9000)).toBeGreaterThan(middle(x, 1.25, 1.5, 700, 9000) + 0.5);
+    const low = (a: number, b: number) => loud(x, rate, a, b, 30, 200);
+    expect(low(MOUTH.closes, MOUTH.closes + 0.3)).toBeGreaterThan(low(0.2, 0.5) + 10);
+  });
+
+  it("takes the walls' sound and their whooshes away once the mouth goes by, gives them back with the bands, the clouds between; all of it again as the tube closes", () => {
+    const first = 6;
+    const at = (t: number) => levelAt(slitLevels(first, null, PACE), t);
+    expect(at(first)).toEqual([1, 1, 0, 1]);
+    const [walls, whooshes, clouds, rumble] = at(first + MOUTH.goes + 0.5);
+    expect([whooshes, clouds]).toEqual([0, 0]);
+    expect(walls).toBeLessThan(0.5);
+    expect(rumble).toBeLessThan(0.7);
+    expect(at(first + (SLIT.bands + 2) / PACE)[1]).toBe(1);
+    expect(at(first + 6 / PACE)[2]).toBe(1);
+    const closes = first + 8;
+    const closing = slitLevels(first, closes, PACE);
+    expect(levelAt(closing, closes - 0.01)[2]).toBeCloseTo(1, 1);
+    expect(levelAt(closing, closes + MOUTH.closes + 0.01)).toEqual([1, 1, 0, 1]);
+    for (let t = closes; t < closes + MOUTH.closes; t += 0.1) expect(levelAt(closing, t + 0.1)[0]).toBeGreaterThanOrEqual(levelAt(closing, t)[0]);
+    expect(slitLevels(null, null, PACE)).toEqual([[0, 1, 1, 0, 1]]);
+    expect([wallless(first - 1, first, PACE), wallless(first + 1, first, PACE), wallless(first + 4 / PACE, first, PACE), wallless(first + 1, null, PACE)]).toEqual([false, true, false, false]);
+  });
+
+  it('is told by the trip when the stars come, and when the tube closes again while the world is not there', () => {
+    const way = Array.from({ length: 40 }, (_, i) => [i * 40, 200 * Math.sin(i / 7), 0] as [number, number, number]);
+    const told = (trip: Trip, ready: number, until: number) => {
+      const heard: { at: number; first: number | null; closes: number | null }[] = [];
+      while (!trip.over && trip.time < until) {
+        if (trip.time > ready) trip.ready();
+        trip.step(1 / 30);
+        heard.push({ at: trip.time, ...trip.slitHeard });
+      }
+      return heard;
+    };
+    // The world there soon: they come once, sure before they are seen, and the end comes between the bands.
+    const soon = told(new Trip(way, SEED, 1), 1, 40);
+    const firsts = [...new Set(soon.map((h) => h.first).filter((f) => f !== null))];
+    expect(firsts).toHaveLength(1);
+    expect(soon.find((h) => h.first !== null)!.at).toBeLessThan(firsts[0]! - 2);
+    expect(soon.every((h) => h.closes === null)).toBe(true);
+    // A world that keeps one waiting: the tube closes round one again, then none are sure to come for a while.
+    const slow = told(new Trip(way, SEED, 60), 60, 30);
+    const closed = slow.find((h) => h.closes !== null)!;
+    expect(closed.closes).toBeGreaterThan(firsts[0]! + SLIT.bands / PACE);
+    expect(slow.find((h) => h.at > closed.closes! + MOUTH.closes + 0.1)).toMatchObject({ first: null, closes: null });
+  });
+});
+
+describe("the stars closing in, in step with their picture", () => {
+  const PACE = WORMHOLE_DEFAULTS.slitPace;
+  const FIRST = 5.6;
+
+  it("sets their part on the clock as soon as their coming is sure, the walls' sound and whooshes away meanwhile; the tube's closing after; other stars the next time", () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 10);
+    t.clock.currentTime = 11;
+    t.sound.at(1, 11);
+    t.sound.closingIn(FIRST, null);
+    expect(t.slits().map((s) => s.began)).toEqual([expect.closeTo(10 + FIRST - SLIT_LEAD, 5)]);
+    // (None where the tunnel has no wall: there are some.)
+    expect(BANDS.some((b) => b.at < AHEAD && wallless(b.at, FIRST, PACE))).toBe(true);
+    for (const s of t.whooshes().filter((s) => s.stopped === undefined)) expect(wallless(s.began + BAND_LANDS - s.offset - 10, FIRST, PACE)).toBe(false);
+    // (The whooshes' own level: none from just after the mouth goes by, back with the bands.)
+    const [gone, back] = [10 + FIRST + MOUTH.goes + 0.1, 10 + FIRST + (SLIT.bands + 0.4) / PACE];
+    const ramps = (g: Param, at: number, value: number) => g.events.some((e) => e.kind === 'ramp' && Math.abs(e.at - at) < 1e-6 && e.value === value);
+    expect(t.clock.gains.filter((g) => ramps(g, gone, 0) && ramps(g, back, 1))).toHaveLength(1);
+    // (Told again: nothing more.)
+    t.sound.closingIn(FIRST, null);
+    expect(t.slits()).toHaveLength(1);
+    // The tube closes round one again.
+    const closes = FIRST + 7;
+    t.clock.currentTime = 10 + closes - 0.5;
+    t.sound.at(closes - 0.5, 10 + closes - 0.5);
+    t.sound.closingIn(FIRST, closes);
+    expect(t.closings().map((s) => s.began)).toEqual([expect.closeTo(10 + closes, 5)]);
+    // Over, the tube round again; the next time they come, other stars.
+    t.clock.currentTime = 10 + closes + 2;
+    t.sound.at(closes + 2, 10 + closes + 2);
+    t.sound.closingIn(null, null);
+    t.sound.closingIn(closes + 16, null);
+    expect(new Set(t.jobs.filter((j) => j.part.of === 'slit').map((j) => JSON.stringify(j.part))).size).toBe(2);
+    expect(t.slits()).toHaveLength(2);
+  });
+
+  it('sets them again where they should be when the trip is not where it was thought', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 10);
+    t.clock.currentTime = 11;
+    t.sound.closingIn(FIRST, null);
+    t.clock.currentTime = 12;
+    t.sound.at(2, 12.5);
+    expect(t.slits().filter((s) => s.stopped === undefined).map((s) => s.began)).toEqual([expect.closeTo(10.5 + FIRST - SLIT_LEAD, 5)]);
+  });
+
+  it('hears nothing of them for who asks for less motion', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED, calm: true });
+    t.sound.play(0, 10);
+    t.sound.closingIn(FIRST, null);
+    expect(t.slits()).toHaveLength(0);
+    expect(t.jobs.some((j) => ['slit', 'clouds', 'close'].includes(j.part.of))).toBe(false);
   });
 });

@@ -197,6 +197,7 @@ class Voyages {
         // (Begun by the page as one's last view was given, unless none came.)
         if (tunnel?.playing) tunnel.at(m.at, at, m.leans);
         else if (m.white === null) tunnel?.play(m.at, at);
+        tunnel?.closingIn(m.first, m.closes);
         if (m.white !== null) tunnel?.comes(m.white);
       } else if (m.kind === 'white') this.white!.hidden = true;
       else if (m.kind === 'out') {

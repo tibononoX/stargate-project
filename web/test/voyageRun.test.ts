@@ -34,6 +34,8 @@ describe('a trip drawn', () => {
     for (const m of first) {
       expect(m.when - performance.timeOrigin - began).toBeCloseTo(m.at * 1000, 3);
       expect(m.white).toBeNull();
+      // (And the stars closing in, for their sound: when the first comes once it is sure, when the tube closes again after them.)
+      expect([typeof m.first === 'number' || m.first === null, m.closes]).toEqual([true, null]);
     }
     run.take({ kind: 'ready' });
     on(0.02);

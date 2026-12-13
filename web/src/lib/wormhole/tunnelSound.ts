@@ -1,10 +1,11 @@
 // Plays what the wormhole sounds like from inside (sound.ts) in step with a trip through it (trip.ts): its roar rising as one is drawn in, a whoosh for each band of
-// light as it passes, leaning as the tunnel bends, the rise and the blow of its end (docs/WORMHOLE_PLAN.md, section 11).
+// light as it passes, leaning as the tunnel bends; half way, the stars closing in, the bands and their clouds, the tube closing round one again; the rise and the blow of
+// its end (docs/WORMHOLE_PLAN.md, section 11; docs/sound-plan/07).
 // The page is busy while the world there is made, for seconds at a time: so whatever is known ahead is asked for and set on the audio clock long before it is heard
 // (each trip's bands are known from its first moment), and what is told late only puts right what hasn't begun.
 import { bufferOf } from '../ambience/kit.ts';
 import { inPlace, type Renderer } from '../ambience/renderer.ts';
-import { ARRIVAL_LANDS, BAND_LANDS, TUNNEL_LOOPS, WORMHOLE_SOUND, gainOfDb, type TunnelLoop, type WormholeSound } from './sound.ts';
+import { ARRIVAL_LANDS, BAND_LANDS, SLIT_LEAD, TUNNEL_LOOPS, WORMHOLE_SOUND, gainOfDb, levelAt, slitLevels, slitSeconds, wallless, type TunnelLoop, type TunnelPart, type WormholeSound } from './sound.ts';
 import { ARRIVAL, ENTRY, WORMHOLE, WORMHOLE_DEFAULTS, bandsOf, type Band, type WormholeParams } from './trip.ts';
 
 /** The tunnel's level against the parts as made (at about their clips' own): its roar about as loud as the gate's sounds are (audio.ts GATE_LEVEL). */
@@ -30,7 +31,7 @@ const LEANS = 0.55;
 type Aim = { seed: number; calm: boolean; params: WormholeParams };
 /** A sound set on the audio clock, beginning at `at`; its own level, to let it go without a click. */
 type Sounding = { source: AudioBufferSourceNode; level: GainNode; at: number };
-type Whole = TunnelLoop | 'entry' | 'arrival';
+type Whole = TunnelLoop | 'entry' | 'arrival' | 'close';
 type Whoosh = { band: Band; buffer: AudioBuffer | null; asked: boolean; sounding: Sounding | null; done: boolean };
 
 const LOOP_NAMES = Object.keys(TUNNEL_LOOPS) as TunnelLoop[];
@@ -38,10 +39,16 @@ const LOOP_NAMES = Object.keys(TUNNEL_LOOPS) as TunnelLoop[];
 export class TunnelSound {
   private readonly out: GainNode;
   private readonly lean: StereoPannerNode;
-  private readonly gains: Record<TunnelLoop | 'roar' | 'bands' | 'entry' | 'arrival', GainNode>;
-  private readonly buffers = new Map<Whole, AudioBuffer>();
+  private readonly gains: Record<TunnelLoop | 'roar' | 'bands' | 'stars' | 'entry' | 'arrival', GainNode>;
+  /** Round the stars closing in: the walls' sound (body, air, glints), the whooshes, the clouds between the bands, the rumble (sound.ts slitLevels). */
+  private readonly walls: GainNode;
+  private readonly hush: GainNode;
+  private readonly between: GainNode;
+  private readonly deep: GainNode;
+  /** The parts made, by what they are. */
+  private readonly buffers = new Map<string, AudioBuffer>();
   /** Who waits for the parts being made. */
-  private readonly waiting = new Map<Whole, ((buffer: AudioBuffer) => void)[]>();
+  private readonly waiting = new Map<string, ((buffer: AudioBuffer) => void)[]>();
   private aimed: Aim | null = null;
   private key = '';
   private whooshes: Whoosh[] = [];
@@ -52,6 +59,12 @@ export class TunnelSound {
   private zero: number | null = null;
   /** When all is white at the end, the trip's time, once known. */
   private white: number | null = null;
+  /** The stars closing in, as last told: when the first comes (the trip's s), when the tube began to close round one again after them; how many times they came before. */
+  private first: number | null = null;
+  private closes: number | null = null;
+  private times = 0;
+  private slit: Sounding | null = null;
+  private closing: Sounding | null = null;
   private numbers: WormholeSound;
   /** Which trip is heard: what was asked for one that was stopped since is nobody's. */
   private trip = 0;
@@ -73,7 +86,21 @@ export class TunnelSound {
     this.lean.connect(this.out);
     const roar = gain(this.lean);
     roar.gain.value = 0;
-    this.gains = { roar, rumble: gain(roar), body: gain(roar), air: gain(roar), glints: gain(roar), bands: gain(this.lean), entry: gain(this.out), arrival: gain(this.out) };
+    [this.walls, this.hush, this.between, this.deep] = [gain(roar), gain(this.lean), gain(roar), gain(roar)];
+    this.between.gain.value = 0;
+    const { walls, hush, between, deep } = this;
+    this.gains = {
+      roar,
+      rumble: gain(deep),
+      body: gain(walls),
+      air: gain(walls),
+      glints: gain(walls),
+      clouds: gain(between),
+      bands: gain(hush),
+      stars: gain(this.lean),
+      entry: gain(this.out),
+      arrival: gain(this.out),
+    };
     this.mix(this.numbers);
   }
 
@@ -87,7 +114,7 @@ export class TunnelSound {
     this.numbers = { ...numbers };
     const at = this.ctx.currentTime;
     this.out.gain.setTargetAtTime(TUNNEL_LEVEL * gainOfDb(numbers.whole), at, 0.02);
-    for (const name of ['rumble', 'body', 'air', 'glints', 'bands', 'entry', 'arrival'] as const) this.gains[name].gain.setTargetAtTime(gainOfDb(numbers[name]), at, 0.02);
+    for (const name of ['rumble', 'body', 'air', 'glints', 'clouds', 'bands', 'stars', 'entry', 'arrival'] as const) this.gains[name].gain.setTargetAtTime(gainOfDb(numbers[name]), at, 0.02);
   }
 
   /** The trip one may take: its sounds made ready meanwhile. The same again: nothing more. */
@@ -100,7 +127,11 @@ export class TunnelSound {
     this.stop();
     [this.key, this.aimed] = [key, { seed, calm, params: { ...params } }];
     this.whooshes = bands.map((band) => ({ band, buffer: null, asked: false, sounding: null, done: false }));
-    for (const name of [...LOOP_NAMES, 'entry', 'arrival'] as const) this.made(name);
+    const wholes: Whole[] = [...LOOP_NAMES.filter((name) => !calm || name !== 'clouds'), 'entry', 'arrival', ...(calm ? [] : (['close'] as const))];
+    for (const name of wholes) this.made(name);
+    // (Each trip's own stars' part is kept no longer than it is heard.)
+    for (const key of this.buffers.keys()) if (key.includes('"slit"')) this.buffers.delete(key);
+    if (!calm) this.part(this.slitPart());
     this.ask(FIRST);
   }
 
@@ -128,9 +159,10 @@ export class TunnelSound {
     const { calm, params, seed } = this.aimed;
     // (Slower, as for who asks for less motion: lower too.)
     const pace = (((calm ? 0.4 : 1) * params.speed) / WORMHOLE_DEFAULTS.speed) ** 0.3;
-    for (const name of LOOP_NAMES) this.made(name, (buffer) => this.loops.push(this.start(buffer, this.gains[name], this.ctx.currentTime, { loops: ((seed % 97) / 97) * buffer.duration, pace })!));
+    for (const name of LOOP_NAMES) if (!calm || name !== 'clouds') this.made(name, (buffer) => this.loops.push(this.start(buffer, this.gains[name], this.ctx.currentTime, { loops: ((seed % 97) / 97) * buffer.duration, pace })!));
     if (!calm) this.made('entry', (buffer) => (this.entry = this.start(buffer, this.gains.entry, this.zero!)));
     this.ask(from + AHEAD);
+    this.follow();
     this.set();
   }
 
@@ -145,6 +177,9 @@ export class TunnelSound {
       const soon = this.ctx.currentTime + 0.01;
       for (const w of this.whooshes) if (w.sounding && w.sounding.at > soon) w.sounding = end(w.sounding);
       if (this.arrival && this.arrival.at > soon) this.arrival = end(this.arrival);
+      if (this.slit && this.slit.at > soon) this.slit = end(this.slit);
+      if (this.closing && this.closing.at > soon) this.closing = end(this.closing);
+      this.follow();
     }
     if (now > ENTRY.turnsTo) this.lean.pan.setTargetAtTime(LEANS * Math.max(-1, Math.min(1, leans)), this.ctx.currentTime, 0.12);
     this.ask(now + AHEAD);
@@ -169,12 +204,40 @@ export class TunnelSound {
     this.set();
   }
 
+  /**
+   * The stars close in, the first at the trip's moment `first` (s; null: none sure to come), and the tube began to close round one again after them at `closes` (null: not):
+   * heard from just before the first, the walls' sound and the whooshes gone once the tunnel's mouth goes by, back with the bands, the clouds between them.
+   */
+  closingIn(first: number | null, closes: number | null): void {
+    if (this.zero === null || !this.aimed || this.aimed.calm) return;
+    const same = (a: number | null, b: number | null) => (a === null ? b === null : b !== null && Math.abs(a - b) < OFF);
+    if (same(first, this.first) && same(closes, this.closes)) return;
+    const soon = this.ctx.currentTime + 0.01;
+    if (!same(first, this.first)) {
+      // (Moved, or no longer to come, before it was heard: what was set for it goes. Over, the tube round again: what is heard of it is heard out.)
+      if (this.slit && this.slit.at > soon) this.slit = end(this.slit);
+      if (this.first !== null && first === null) this.times++;
+      [this.first, this.slit] = [first, null];
+      if (first !== null) this.part(this.slitPart());
+    }
+    if (!same(closes, this.closes)) {
+      if (this.closing && this.closing.at > soon) this.closing = end(this.closing);
+      [this.closes, this.closing] = [closes, null];
+    }
+    // (No band passes where the tunnel has no wall.)
+    for (const w of this.whooshes) if (w.sounding && w.sounding.at > soon && this.wallless(w.band.at)) w.sounding = end(w.sounding);
+    this.follow();
+    this.set();
+  }
+
   /** Nothing of it is heard any more (a trip that is over, or held). */
   stop(): void {
     this.trip++;
-    for (const s of [this.entry, this.arrival, ...this.loops, ...this.whooshes.map((w) => w.sounding)]) if (s) end(s);
+    for (const s of [this.entry, this.arrival, this.slit, this.closing, ...this.loops, ...this.whooshes.map((w) => w.sounding)]) if (s) end(s);
     [this.entry, this.arrival, this.loops, this.zero, this.white] = [null, null, [], null, null];
+    [this.first, this.closes, this.times, this.slit, this.closing] = [null, null, 0, null, null];
     for (const w of this.whooshes) [w.sounding, w.done] = [null, false];
+    this.follow();
   }
 
   /** The trip is over: its end's last is heard out, then no more. */
@@ -189,7 +252,7 @@ export class TunnelSound {
     const now = this.ctx.currentTime;
     for (const w of this.whooshes) {
       if (!w.buffer || w.sounding || w.done) continue;
-      if (white !== null && w.band.at > white) continue;
+      if ((white !== null && w.band.at > white) || this.wallless(w.band.at)) continue;
       // (One that has passed before its sound was there is let go by.)
       if (zero + w.band.at < now) {
         w.done = true;
@@ -200,6 +263,37 @@ export class TunnelSound {
     if (white !== null && !this.arrival) {
       this.made('arrival', (buffer) => (this.arrival ??= this.start(buffer, this.gains.arrival, this.zero! + this.white! - ARRIVAL_LANDS, { ended: () => this.stop() })));
     }
+    // The stars closing in, once sure (none heard after the end has begun); the tube closing round one again.
+    const { first, closes } = this;
+    const pace = this.aimed!.params.slitPace;
+    if (first !== null && !this.slit && zero + first - SLIT_LEAD + slitSeconds(pace) > now && (white === null || first < white)) {
+      this.part(this.slitPart(), (buffer) => (this.slit ??= this.first === first ? this.start(buffer, this.gains.stars, this.zero! + first - SLIT_LEAD) : null));
+    }
+    if (closes !== null && !this.closing && (white === null || closes < white)) {
+      this.made('close', (buffer) => (this.closing ??= this.closes === closes ? this.start(buffer, this.gains.stars, this.zero! + closes) : null));
+    }
+  }
+
+  /** The stars' part for this trip, the `times`-th time they come. */
+  private slitPart(): TunnelPart {
+    const { seed, params } = this.aimed!;
+    return { of: 'slit', pace: params.slitPace, seed: (seed + 7919 * this.times) >>> 0 };
+  }
+  /** Whether the band passing at `at` passes where the tunnel has no wall. */
+  private wallless(at: number): boolean {
+    return wallless(at, this.first, this.aimed?.params.slitPace ?? 1);
+  }
+  /** Round the stars closing in, the walls' sound, the whooshes and the clouds set on the audio clock as they are told now. */
+  private follow(): void {
+    const now = this.ctx.currentTime;
+    const { zero } = this;
+    const levels = slitLevels(zero === null ? null : this.first, this.closes, this.aimed?.params.slitPace ?? 1);
+    const at = levelAt(levels, zero === null ? 0 : now - zero);
+    [this.walls, this.hush, this.between, this.deep].forEach(({ gain }, k) => {
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(at[k]!, now);
+      if (zero !== null) for (const l of levels) if (zero + l[0] > now) gain.linearRampToValueAtTime(l[k + 1]!, zero + l[0]);
+    });
   }
 
   /** The whooshes of the bands that pass before the trip's moment `until`, made if they aren't. */
@@ -219,18 +313,23 @@ export class TunnelSound {
 
   /** A part that is the same for every trip, made once and kept; given to `use` as it is there, if this trip is still the one heard. */
   private made(of: Whole, use?: (buffer: AudioBuffer) => void): void {
+    this.part({ of } as TunnelPart, use);
+  }
+  /** Any part, made once and kept. */
+  private part(part: TunnelPart, use?: (buffer: AudioBuffer) => void): void {
     const { trip } = this;
+    const key = JSON.stringify(part);
     const mine = (buffer: AudioBuffer) => void (trip === this.trip && use?.(buffer));
-    const buffer = this.buffers.get(of);
+    const buffer = this.buffers.get(key);
     if (buffer) return mine(buffer);
-    const waiting = this.waiting.get(of);
+    const waiting = this.waiting.get(key);
     if (waiting) return void waiting.push(mine);
     const all = [mine];
-    this.waiting.set(of, all);
-    this.renderer.run({ kind: 'tunnel', part: { of }, rate: this.ctx.sampleRate }, (out) => {
+    this.waiting.set(key, all);
+    this.renderer.run({ kind: 'tunnel', part, rate: this.ctx.sampleRate }, (out) => {
       const made = bufferOf(this.ctx, out);
-      this.buffers.set(of, made);
-      this.waiting.delete(of);
+      this.buffers.set(key, made);
+      this.waiting.delete(key);
       for (const each of all) each(made);
     });
   }
