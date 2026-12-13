@@ -35,6 +35,15 @@ each place's own year, as in the planet viewer's slider (Play in 3D turns a whol
 2026-12-13).
 Waits on: nothing; phases 4 to 11 on the owner's OK.
 
+### Procedural flora and fauna, with things to discover (the owner, 2026-12-13: "like No Man's Sky", "keep it realistic but with stuff to discover too")
+Look into making each world's plants and animals by its seed, as No Man's Sky does, so that whoever goes through a gate finds kinds no other world has:
+plants made of parts (trunks, crowns, leaves, flowers) within what its light, air, gravity and climate allow, and animals at last (Play in 3D shows none;
+they are only heard, lib/ambience life.ts). Kept plausible (the owner's rule: things that could exist, life only where it can live, the Earth a
+blueprint for rules, never a copy), on what is there: the flora's makers and three ages (docs/FLORA.md), a world's own forms (the biomes plan's B12),
+the alien families (its phase 10). To find out: how No Man's Sky, Spore and others do it and where it fails (worlds alike, creatures that could not
+live); what our makers can vary and what it costs; what discovering gives the player (kinds seen and named, a record). Waits on: the owner's OK,
+after the biomes plan's phases 2 and 3.
+
 ### An airless world unlit in Play in 3D (seen 2026-12-13, during the biomes' phase 1)
 World 126 (airless) is black on foot and 1 km up at every hour tried (9, 12, 15) and a white disc from space, before the biomes' changes as after; the
 planet viewer paints it (its pale highlands, its dark seas). Its light, or its exposure without air, wants looking at. Waits on: nothing.
