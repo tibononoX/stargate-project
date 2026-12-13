@@ -53,8 +53,15 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/**
+ * The scale height an airless world's layers are shaped by, m: a world with no air (a black hole's planets, the disc's X-rays took it; a moon) has none,
+ * and each layer's share of what it takes was 0 / 0: NaN in its tables, its meter, its eye and its glare, the whole view black (world 126, P3W-451,
+ * 2026-12-13). Its optics are nothing there: it takes and scatters nothing, whatever the shape.
+ */
+export const EMPTY_AIR_HEIGHT = 1000;
 export function airLayers(env: Environment, scaleHeight: number, radius: number): AirLayers {
   const o = optics(env.atmosphere);
+  scaleHeight = Math.max(scaleHeight, EMPTY_AIR_HEIGHT);
   const gas = scaleHeight / radius;
   // (A dusty world's dust as high as its gas; a thin dust low. A haze high, more so the thicker it is: Titan's.)
   const dust = (DUST_HIGH + (scaleHeight - DUST_HIGH) * smooth(0.1, 0.6, env.atmosphere.dust)) / radius;

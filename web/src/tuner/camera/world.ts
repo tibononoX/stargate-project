@@ -156,6 +156,13 @@ function moonLightOf(h: Heavens): { at: V3; light: V3 } {
   }
   return { at: best.at, light: best.light };
 }
+/**
+ * How far the eye opens by day (the 2D's curve, lib/atmosphere.ts skyExposure); with no air, as for the same sunlit ground under Earth's: the 2D's curve,
+ * with no sky to read, opened it all the way (200 times: 250 times world 3000's), its sun's glare, its stars and its moons blown white and the black of an
+ * airless sky a dark blue (P3W-451, 2026-12-13).
+ */
+const EARTH_AIR = { pressure: 1, gases: { n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0, h2o: 0.01, so2: 0 }, dust: 0.05, haze: 0, clouds: 0 };
+export const EXPOSED = ENV.atmosphere.pressure > 0 ? skyExposure(ENV) : skyExposure({ ...ENV, atmosphere: EARTH_AIR });
 /** What the planet is seen with from above (glSky360.ts): its air, its light, where the sun and the moons are, as the gate's land has them (from its ground, m), as big as they are. */
 export function globeAt(time: number, kind: WeatherKind) {
   const h = heavensNow(time);
@@ -169,7 +176,7 @@ export function globeAt(time: number, kind: WeatherKind) {
     day: dayTable(kind, time),
     star: starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation) as unknown as V3,
     // (Less than the 2D's: its curve whitens a bright blue sky, this one keeps it blue, so the same exposure ran it into its shoulder, the sun's aureole a white blot.)
-    exposure: skyExposure(ENV) * EYE,
+    exposure: EXPOSED * EYE,
     sun: h.sun,
     sunRadius: h.sunRadius,
     moons: h.moons.map((m) => ({ at: [m.at[0], m.at[1] - RADIUS, m.at[2]] as V3, radius: m.radius, lit: sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS) })),

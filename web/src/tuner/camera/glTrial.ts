@@ -43,7 +43,7 @@ import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from 
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
-import { shadedBy, type LandLight } from './light.ts';
+import { shadedBy, withoutSky, type LandLight } from './light.ts';
 import { BLEND, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround } from './foot.ts';
 import type { GlobeNow } from './world.ts';
@@ -1707,7 +1707,8 @@ export class TrialRenderer {
 
   draw(view: TrialView) {
     // (Its shade lit by the real sky's own colour, as its meter last read it: light.ts shadedBy, the owner's request, 2026-12-11.)
-    const v: TrialView = { ...view, light: shadedBy(view.light, this.sky.skyLight) };
+    // (With no air, no sky to light it: light.ts withoutSky.)
+    const v: TrialView = { ...view, light: ENV.atmosphere.pressure > 0 ? shadedBy(view.light, this.sky.skyLight) : withoutSky(view.light) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)

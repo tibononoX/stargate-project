@@ -1,9 +1,10 @@
 // The free camera's trial (src/tuner/camera/rig.ts, land.ts).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { padAsks } from '../src/tuner/camera/hand.ts';
 import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
 import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees, spanFor } from '../src/tuner/camera/far.ts';
-import { lightOf, SHADE_HUE, shadedBy } from '../src/tuner/camera/light.ts';
+import { BOUNCE, lightOf, SHADE_HUE, shadedBy, withoutSky } from '../src/tuner/camera/light.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, PRESETS } from '../src/tuner/camera/detail.ts';
 import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
@@ -354,6 +355,14 @@ describe('the free camera', () => {
     // (With no sky measured, or a black one, as it was.)
     expect(shadedBy(land, null)).toEqual(land);
     expect(shadedBy(land, [0, 0, 0])).toEqual(land);
+    // (With no air, no sky: the shade the ground's bounce alone, the light all as it was.)
+    const none = withoutSky(land);
+    none.ambient.forEach((a, i) => {
+      expect(a).toBeCloseTo(BOUNCE * (land.ambient[i]! + land.direct[i]!), 9);
+      expect(a + none.direct[i]!).toBeCloseTo(land.ambient[i]! + land.direct[i]!, 9);
+    });
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(trial).toContain('ENV.atmosphere.pressure > 0 ? shadedBy(view.light, this.sky.skyLight) : withoutSky(view.light)');
     // (A grey sky: the shade grey, as bright as before.)
     expect(lum(shadedBy(land, [0.4, 0.4, 0.4]).ambient)).toBeCloseTo(lum(land.ambient), 6);
   });

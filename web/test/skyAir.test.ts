@@ -1,8 +1,10 @@
 // The real sky's air (docs/REAL_SKY_PLAN.md phase 4; src/tuner/camera/air.ts): its layers where they are on Earth, its ozone, its haze of the colour of what
 // makes it, its own glow's layer, and none of it without air.
 import { ATMOSPHERE_PRESETS, seededPlanet, type Environment } from '@stargate/shared';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { airLayers, densities, sunLeft } from '../src/tuner/camera/air.ts';
+import { skyExposure } from '../src/lib/atmosphere.ts';
+import { airLayers, densities, EMPTY_AIR_HEIGHT, sunLeft } from '../src/tuner/camera/air.ts';
 
 const R = 6_371_000;
 const H = 8000;
@@ -66,5 +68,26 @@ describe('the real sky’s air', () => {
     const a = airLayers(world('airless'), H, R);
     expect(a.gasScatters).toEqual([0, 0, 0]);
     expect(sunLeft(a, 0, 0.01)).toEqual([1, 1, 1]);
+  });
+
+  it('stays finite with no scale height, as an airless world has (P3W-451, world 126: NaN had blacked out the whole view, 2026-12-13)', () => {
+    const a = airLayers(world('airless'), 0, R);
+    for (const [k, v] of Object.entries(a)) for (const n of [v].flat()) expect(Number.isFinite(n), k).toBe(true);
+    expect(a.gas).toBe(EMPTY_AIR_HEIGHT / R);
+    expect([...a.gasTakes, ...a.ozoneTakes, ...a.hazeTakes, ...a.dustTakes]).toEqual(Array(12).fill(0));
+    expect(densities(a, 0).every(Number.isFinite)).toBe(true);
+    expect(sunLeft(a, 0, 0.3)).toEqual([1, 1, 1]);
+  });
+});
+
+describe("an airless world's eye in Play in 3D", () => {
+  it('opens as for the same sunlit ground under Earth’s air, not all the way as the 2D’s curve does with no sky to read', () => {
+    const world = readFileSync(new URL('../src/tuner/camera/world.ts', import.meta.url), 'utf8');
+    expect(world).toContain('ENV.atmosphere.pressure > 0 ? skyExposure(ENV) : skyExposure({ ...ENV, atmosphere: EARTH_AIR })');
+    expect(world).toContain('exposure: EXPOSED * EYE,');
+    const airless = seededPlanet(1700000141);
+    expect(airless.atmosphere.pressure).toBe(0);
+    const earthAir = { pressure: 1, gases: { n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0, h2o: 0.01, so2: 0 }, dust: 0.05, haze: 0, clouds: 0 };
+    expect(skyExposure({ ...airless, atmosphere: earthAir })).toBeLessThan(skyExposure(airless) / 50);
   });
 });

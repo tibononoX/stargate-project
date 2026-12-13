@@ -66,3 +66,14 @@ export function shadedBy(land: LandLight, sky: V3 | null): LandLight {
   const direct = all.map((c, i) => Math.min(c, c * takes[i]! * k)) as unknown as V3;
   return { ...land, ambient: all.map((c, i) => c - direct[i]!) as unknown as V3, direct };
 }
+
+/**
+ * With no air (an airless world: a black hole's planets, a moon), no sky to light the shade: what the ground round it throws back alone, BOUNCE of all the
+ * light, the sun the rest (no light comes from nowhere, docs/LOOK_RULES.md). The 2D's light had kept its own shade there, brighter than its sun (P3W-451,
+ * 2026-12-13: a cyan shade over a black sky, the shadows hardly darker than the sunlit ground).
+ */
+export const BOUNCE = 0.08;
+export function withoutSky(land: LandLight): LandLight {
+  const all = land.ambient.map((a, i) => a + land.direct[i]!) as unknown as V3;
+  return { ...land, ambient: all.map((c) => c * BOUNCE) as unknown as V3, direct: all.map((c) => c * (1 - BOUNCE)) as unknown as V3 };
+}
