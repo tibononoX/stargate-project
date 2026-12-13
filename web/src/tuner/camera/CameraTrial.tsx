@@ -1028,7 +1028,7 @@ export function CameraTrial() {
       g.news.current = null;
       if (now > said.until) say('');
       // (What the keys do beside the DHD: in the view's bottom right corner, as the map has it; what happens is said in its middle.)
-      hint(atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, book: bookShown, use: keyName(useKey), bookKey: keyName(bookKey) }) : []);
+      hint(atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, aimed: dhd.aimed, use: keyName(useKey) }) : []);
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');

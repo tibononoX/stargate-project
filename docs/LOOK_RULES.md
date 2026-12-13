@@ -40,6 +40,9 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   F to use the DHD", "Hold F for the mouse", in plain light text with a dark shadow and no box, the key in a key cap, the controller's button in its place when one is
   used (CameraTrial.tsx `camera-trial-hints`, dhdUse.ts `dhdHints`). Never in the middle of the view: there only what happens is said, a moment (the gate opening, a
   wormhole one way: `camera-trial-told`). A new hint anywhere in Play in 3D goes in that corner, in that form.
+- **A hint shows only as its key is ready** (the owner, the same day): what that key would do now, not all a place allows at once. Through his eyes at the DHD, "Press
+  F to press the symbol" while one that can be pressed is in the middle of the view, "Press F for the address book" on its red button while it is idle, "Hold F for
+  the mouse" on nothing; a key that works anywhere (the address book's) is not hinted.
 
 ## Redone since the live app
 

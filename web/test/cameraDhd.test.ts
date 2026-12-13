@@ -28,15 +28,14 @@ const middleOf = (k: (typeof KEYS)[number]) => {
 const DOME_TOP = toWorld(PLACE, [0, DOME.base + DOME.rise, 0]);
 
 describe('its control hints', () => {
-  it('say what each key does beside it, a row each, in the view’s bottom right corner as the map’s, never in its middle', () => {
-    const text = (rows: ReturnType<typeof dhdHints>) => rows.map((h) => `${h.how} ${h.key}/${h.pad} ${h.what}`);
-    expect(text(dhdHints({ eyes: true, idle: true, book: false, use: 'F', bookKey: 'H' }))).toEqual([
-      'Press F/X on a symbol to press it',
-      'Press F/X on the red button for the address book',
-      'Hold F/X for the mouse',
-      'Press H/RB for the address book',
-    ]);
-    expect(text(dhdHints({ eyes: false, idle: false, book: true, use: 'E', bookKey: 'B' }))).toEqual(['Press E/X to use the DHD', 'Hold E/X for the mouse']);
+  it('say only what its key would do now, as it is ready, in the view’s bottom right corner as the map’s, never in its middle', () => {
+    const text = (a: Parameters<typeof dhdHints>[0]) => dhdHints(a).map((h) => `${h.how} ${h.key}/${h.pad} ${h.what}`);
+    const at = { eyes: true, idle: true, use: 'F' };
+    expect(text({ ...at, aimed: 3 })).toEqual(['Press F/X to press the symbol']);
+    expect(text({ ...at, aimed: 'dome' })).toEqual(['Press F/X for the address book']);
+    expect(text({ ...at, idle: false, aimed: 'dome' })).toEqual(['Press F/X to press the red button']);
+    expect(text({ ...at, aimed: null })).toEqual(['Hold F/X for the mouse']);
+    expect(text({ eyes: false, idle: false, aimed: null, use: 'E' })).toEqual(['Press E/X to use the DHD']);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('hint(atKeys && !held && !dhd.points ? dhdHints(');
     expect(page).not.toMatch(/say\([^)]*, or X:/);
@@ -443,6 +442,24 @@ describe("the player's hand on it", () => {
     expect(t.eye()).toEqual(t.own());
     t.beat(false, {}, 2);
     expect(t.h.points).toBe(false);
+  });
+  it('knows what in the middle of the view its key would press now, through his eyes and within reach: a symbol that can be, or the red button', () => {
+    const t = hand(true);
+    t.page.pointerLockElement = t.view;
+    t.lookAt(middleOf(KEYS[3]!));
+    t.beat(false, {}, 3);
+    expect(t.h.aimed).toBe(3);
+    // Already pressed, or lit as it can't be: nothing.
+    t.beat(false, { keys: KEYS.map((_, i) => (i === 3 ? 'active' : 'idle')) }, 2);
+    expect(t.h.aimed).toBe(null);
+    t.lookAt(DOME_TOP);
+    t.beat(false, {}, 2);
+    expect(t.h.aimed).toBe('dome');
+    // Out of reach, or the mouse there: nothing.
+    t.beat(false, { near: false, beside: false }, 2);
+    expect(t.h.aimed).toBe(null);
+    t.beat(false, { menu: true, mouse: true }, 2);
+    expect(t.h.aimed).toBe(null);
   });
   it('presses what one looked at as its key went down, though one looks on before it is let go; what one comes to, if there was nothing', () => {
     const t = hand(true);

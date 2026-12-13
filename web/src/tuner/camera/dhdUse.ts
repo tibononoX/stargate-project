@@ -52,13 +52,17 @@ export const follows = (u: Use, menu: boolean): boolean => u.using === 'held' &&
 
 /** A control hint: how its key is used, the key (as the keyboard names it; on a controller, its button), what it does. Shown in the view's bottom right corner. */
 export type Hint = { how: 'Press' | 'Hold'; key: string; pad: string; what: string };
-/** What the keys do beside the DHD: its key (`use`), the address book's (`bookKey`), through his eyes or not, the DHD wholly idle, the address book open. */
-export function dhdHints({ eyes, idle, book, use, bookKey }: { eyes: boolean; idle: boolean; book: boolean; use: string; bookKey: string }): Hint[] {
+/**
+ * What its key (`use`) would do beside the DHD now, and only that (the owner's rule, 2026-12-13: a hint shows as its key is ready, not all at once): from behind
+ * him, the DHD used; through his eyes, what is `aimed` at (a symbol that can be pressed, or the red button: the address book while the DHD is wholly idle), else
+ * the mouse, its key held.
+ */
+export function dhdHints({ eyes, idle, aimed, use }: { eyes: boolean; idle: boolean; aimed: Part | null; use: string }): Hint[] {
   const press = (what: string): Hint => ({ how: 'Press', key: use, pad: 'X', what });
-  const rows = eyes ? [press('on a symbol to press it'), ...(idle ? [press('on the red button for the address book')] : [])] : [press('to use the DHD')];
-  rows.push({ how: 'Hold', key: use, pad: 'X', what: 'for the mouse' });
-  if (!book) rows.push({ how: 'Press', key: bookKey, pad: 'RB', what: 'for the address book' });
-  return rows;
+  if (!eyes) return [press('to use the DHD')];
+  if (aimed === 'dome') return [press(idle ? 'for the address book' : 'to press the red button')];
+  if (aimed !== null) return [press('to press the symbol')];
+  return [{ how: 'Hold', key: use, pad: 'X', what: 'for the mouse' }];
 }
 
 // ------------------------------------------------------------------------------------------------ what is under the mouse

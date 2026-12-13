@@ -52,6 +52,8 @@ export type DhdBeat = {
 export class DhdHand {
   /** The part held down. */
   down: Part | null = null;
+  /** Through his eyes, within reach, what in the middle of the view its key would press now: a symbol that can be pressed, or its red button. */
+  aimed: Part | null = null;
   private use: Use = UNUSED;
   private readonly cursor: Cursor;
   /** How far the camera is over its dial. */
@@ -100,6 +102,7 @@ export class DhdHand {
   /** What is left of the walking asked for: none over the dial. */
   step(b: DhdBeat): Input {
     const was = this.use.using;
+    this.aimed = null;
     this.menu = b.menu;
     this.mouse = b.mouse && !b.held && !b.away;
     if (b.key.pressed) [this.meant, this.pad] = [this.part(this.middle), b.key.pad];
@@ -160,6 +163,7 @@ export class DhdHand {
     const aims = b.eyes && b.near && !b.held && !b.away;
     this.cursor.aim(aims);
     if (aims) this.over(part, b);
+    this.aimed = aims && part !== null && (part === 'dome' || b.keys[part] === 'idle' || b.keys[part] === 'next') ? part : null;
     // (What was there as its key went down: one often looks on to the next symbol before it is let go.)
     const taps = this.use.taps ? (this.meant ?? part) : null;
     // (Its red button, the DHD wholly idle: the address book, the mouse there.)
