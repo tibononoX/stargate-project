@@ -218,10 +218,11 @@
   touch-action: none;
 }
 
+/* (Placed where he is in the view each beat: CameraTrial.tsx.) */
 .camera-trial-pin {
   position: absolute;
-  top: 52%;
-  left: 50%;
+  top: 0;
+  left: 0;
   width: 14px;
   height: 14px;
   margin: -9px 0 0 -9px;
@@ -570,9 +571,6 @@
   inset: 0;
   cursor: grab;
 }
-.camera-map[data-level='ground'] .camera-map-catch {
-  cursor: default;
-}
 .camera-map-catch:active {
   cursor: grabbing;
 }
@@ -789,6 +787,33 @@
   position: absolute;
   inset: 0;
   background: rgb(8, 10, 16);
+}
+.camera-map-deep:not([data-shown]) {
+  pointer-events: none;
+}
+/* The button back over the player, once the ground's view has been moved: bottom right, in the star map's look. */
+.camera-map-recenter {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+  display: flex;
+  padding: 6px;
+  border: solid 1px rgba(150, 140, 134, 0.4);
+  border-radius: 4px;
+  background: rgba(26, 26, 30, 0.9);
+  color: rgb(222, 218, 214);
+  cursor: pointer;
+}
+.camera-map-recenter:hover,
+.camera-map-recenter:focus-visible {
+  border-color: rgb(238, 127, 79);
+  color: white;
+  outline: none;
+}
+.camera-map-recenter svg {
+  width: 22px;
+  height: 22px;
 }
 .camera-map .sm-window[data-full],
 .camera-map .star-map[data-full] {

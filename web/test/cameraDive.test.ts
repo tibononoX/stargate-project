@@ -1,6 +1,6 @@
 // Play in 3D's map, from the planet down to the ground and back (src/tuner/camera/dive.ts; the owner's request, 2026-12-13).
 import { describe, expect, it } from 'vitest';
-import { DIVE_MS, FADE_MS, between, eased, handoff, overhead, type Basis, type PlanetShot } from '../src/tuner/camera/dive.ts';
+import { CLIMB_MS, CLIMB_TURN, DIVE_MS, DIVE_TURN, FADE_MS, RISE_FADE_MS, between, eased, handoff, overhead, type Basis, type PlanetShot } from '../src/tuner/camera/dive.ts';
 import type { V3 } from '../src/tuner/camera/globe.ts';
 
 const R = 7_000_000;
@@ -53,6 +53,20 @@ describe("Play in 3D's map: from the planet down to the ground", () => {
     expect(Math.hypot(...mid.at) - R).toBeCloseTo(Math.sqrt(2 * R * 900), -2);
     expect(eased(0.5)).toBe(0.5);
     expect(FADE_MS).toBeLessThan(DIVE_MS);
+    expect(CLIMB_MS).toBeGreaterThan(DIVE_MS);
+    expect(RISE_FADE_MS).toBeGreaterThan(FADE_MS);
+  });
+
+  it('turns its view near the ground: climbing within its first part, going down within its last, exactly there at both ends', () => {
+    const top = overhead([0, 1, 0], [-1, 0, 0], 2 * R, R);
+    // (Low, looking down at a slant the other way round: a view turned.)
+    const low = { at: [0, R + 900, 0] as V3, ahead: unit([0.3, -0.95, 0]), up: unit([0.95, 0.3, 0]) };
+    const climbing = (u: number) => between(low, top, u, R, CLIMB_TURN);
+    for (let i = 0; i < 3; i++) expect(climbing(CLIMB_TURN[1]).ahead[i]).toBeCloseTo(top.ahead[i]!, 6);
+    for (let i = 0; i < 3; i++) expect(climbing(1).up[i]).toBeCloseTo(top.up[i]!, 6);
+    const diving = (u: number) => between(top, low, u, R, DIVE_TURN);
+    for (let i = 0; i < 3; i++) expect(diving(DIVE_TURN[0]).ahead[i]).toBeCloseTo(top.ahead[i]!, 6);
+    for (let i = 0; i < 3; i++) expect(diving(1).ahead[i]).toBeCloseTo(low.ahead[i]!, 6);
   });
 
   it('looks straight down at the place it is over, its north up the view', () => {

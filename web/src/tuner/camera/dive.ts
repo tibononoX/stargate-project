@@ -6,9 +6,17 @@
 import type { Craft } from './flight.ts';
 import type { V3 } from './globe.ts';
 
-/** How long the map fades into the view, or out of it, and the movement down or up, ms. */
+/**
+ * How long the map fades out over the view going down, the movement down, the climb back up (slower: the planet comes out of the air, the owner's
+ * request, "smoother"), and the map fading in at its top, ms.
+ */
 export const FADE_MS = 300;
 export const DIVE_MS = 1700;
+export const CLIMB_MS = 2400;
+export const RISE_FADE_MS = 600;
+/** When the view turns, as shares of the way: near the ground, going down at its end, climbing at its start; the rest a straight pull back or drop. */
+export const DIVE_TURN: readonly [number, number] = [0.45, 1];
+export const CLIMB_TURN: readonly [number, number] = [0, 0.55];
 
 /** The planet as the star system map draws it: its middle and its radius (px, in the window), its axes as seen (prime meridian, east, north: right, up, back). */
 export type PlanetShot = { x: number; y: number; r: number; X: V3; Y: V3; Z: V3 };
@@ -103,12 +111,13 @@ function towards(a: V3, b: V3, k: number): V3 {
 
 /**
  * The camera `u` of the way (0 to 1) from `a` to `b`: its height over the planet's radius by its logarithm (as fast in what one sees at every height),
- * the way round the planet and the turn of its view as far along, eased at both ends.
+ * the way round the planet as far along, eased at both ends; its view turned within `turn` of the way (its share), eased too.
  */
-export function between(a: Craft, b: Craft, u: number, radius: number): Craft {
+export function between(a: Craft, b: Craft, u: number, radius: number, turn: readonly [number, number] = [0, 1]): Craft {
   const k = eased(u);
+  const kTurn = eased((u - turn[0]) / Math.max(1e-6, turn[1] - turn[0]));
   const [ha, hb] = [Math.max(1, Math.hypot(...a.at) - radius), Math.max(1, Math.hypot(...b.at) - radius)];
   const high = Math.exp(Math.log(ha) + (Math.log(hb) - Math.log(ha)) * k);
   const way = towards(unit(a.at), unit(b.at), k);
-  return { at: [way[0] * (radius + high), way[1] * (radius + high), way[2] * (radius + high)], ...turnOf(slerp(quatOf(a), quatOf(b), k)) };
+  return { at: [way[0] * (radius + high), way[1] * (radius + high), way[2] * (radius + high)], ...turnOf(slerp(quatOf(a), quatOf(b), kTurn)) };
 }

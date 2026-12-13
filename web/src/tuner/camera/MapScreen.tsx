@@ -2,7 +2,7 @@
 // marked. The ground drawn by the 3D view itself (CameraTrial.tsx: the camera over the player), with the places worth going to marked on it and a
 // panel of what is known there; the planet, its star system and the galaxy in the star system map (maps/Maps.tsx: the planet level that map framed
 // close on one body, its real ground on the gate's world, the places marked on it). A place picked shows on the compass (Compass.tsx).
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HelpTip } from '../../features/HelpTip.tsx';
 import { currentPlanet, useStore } from '../../lib/store.ts';
 import { Maps } from './maps/Maps.tsx';
@@ -10,6 +10,9 @@ import { LEGEND, PoiIcon } from './PoiIcon.tsx';
 import type { SurfaceMark } from './maps/StarMap.tsx';
 import type { PlanetShot } from './dive.ts';
 import { LEVELS, LEVEL_NAMES, POIS, levelFor, type Level, type Situation } from './mapLevels.ts';
+
+/** The planet's map made ready, hidden, so long after the map opens on the ground, ms. */
+const WARM_AFTER = 1200;
 
 /** What the 3D view fills in, a beat at a time: the places' marks on the screen and their distances, the panel's live figures. */
 export type MapHooks = {
@@ -37,6 +40,9 @@ export function MapScreen({
   diving,
   onShot,
   moment,
+  pan,
+  recenter,
+  panned,
 }: {
   level: Level;
   go: (level: Level) => void;
@@ -59,10 +65,24 @@ export function MapScreen({
   onShot: (shot: PlanetShot) => void;
   /** The 3D world's moment, which its maps show. */
   moment: number;
+  /** The ground's view dragged so many pixels; back over the player; whether it has been moved. */
+  pan: (dx: number, dy: number) => void;
+  recenter: () => void;
+  panned: boolean;
 }) {
   const here = useStore(currentPlanet);
   const toggle = (id: string) => pick(picked === id ? null : id);
   const [legend, setLegend] = useState(false);
+  const held = useRef<{ x: number; y: number } | null>(null);
+  // The planet's map made ready, hidden, a moment after the ground's opens (once its view has risen): so that climbing to it starts at once, the 3D
+  // view knowing from the first beat where the map draws the planet.
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    if (warm) return;
+    const t = setTimeout(() => setWarm(true), WARM_AFTER);
+    return () => clearTimeout(t);
+  }, [warm]);
+  const deep = level !== 'ground' || keepMaps || diving === 'up';
   const tabs = (
     <nav className="camera-map-levels" aria-label="The map's levels">
       {LEVELS.map((l) => (
@@ -93,9 +113,9 @@ export function MapScreen({
   );
   return (
     <div className="camera-map" data-level={level} role="dialog" aria-label="Map">
-      {(level !== 'ground' || keepMaps) && here && (
-        // (Climbing up to it, hidden till the view is where it draws the planet; the 3D view fades it in, or out going down.)
-        <div className="camera-map-deep" ref={(el) => void (hooks.layer.current = el)} style={diving === 'up' ? { opacity: 0 } : undefined}>
+      {(deep || warm) && here && (
+        // (Climbing up to it, hidden till the view is where it draws the planet; the 3D view fades it in, or out going down. Over the ground, hidden.)
+        <div className="camera-map-deep" data-shown={deep || undefined} inert={!deep} ref={(el) => void (hooks.layer.current = el)} style={!deep || diving === 'up' ? { opacity: 0 } : undefined}>
           <Maps
             level={level === 'ground' ? 'orbit' : level}
             onLevel={go}
@@ -111,8 +131,32 @@ export function MapScreen({
       )}
       {level === 'ground' && !diving && (
         <>
-          {/* (The view under it: the wheel brings it nearer or takes it farther.) */}
-          <div className="camera-map-catch" onWheel={(e) => zoom(Math.sign(e.deltaY))} />
+          {/* (The view under it: dragged, it moves, the land held under the mouse; the wheel brings it nearer or takes it farther.) */}
+          <div
+            className="camera-map-catch"
+            onWheel={(e) => zoom(Math.sign(e.deltaY))}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              held.current = { x: e.clientX, y: e.clientY };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!held.current) return;
+              pan(e.clientX - held.current.x, e.clientY - held.current.y);
+              held.current = { x: e.clientX, y: e.clientY };
+            }}
+            onPointerUp={() => (held.current = null)}
+            onPointerCancel={() => (held.current = null)}
+          />
+          {panned && (
+            <button type="button" className="camera-map-recenter" onClick={recenter} title="Back over you" aria-label="Back over you">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <circle cx="10" cy="10" r="2" fill="rgb(238, 127, 79)" />
+                <path d="M10 1v4M10 15v4M1 10h4M15 10h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
           {shown &&
             POIS.map((p) => (
               <button
@@ -128,11 +172,11 @@ export function MapScreen({
                 <PoiIcon kind={p.kind} />
               </button>
             ))}
-          <aside className="camera-map-panel">
+          <aside className="camera-trial-panel camera-map-panel">
             <h2>
               Round you
               <HelpTip label="The ground">
-                The land round you from above, turned as you look. The wheel brings it nearer or takes it farther. The places worth going to are marked: pick one to see it on the compass at the top of the view. On foot you may walk on while it is open. The planet, its star system and the galaxy are the next levels out.
+                The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The places worth going to are marked: pick one to see it on the compass at the top of the view. On foot you may walk on while it is open. The planet, its star system and the galaxy are the next levels out.
               </HelpTip>
             </h2>
             <dl className="camera-map-facts" ref={(el) => void (hooks.facts.current = el)} />

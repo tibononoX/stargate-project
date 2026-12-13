@@ -54,7 +54,7 @@ import { GROUND_HIGH, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lo
 import { gateBasis } from './heavens.ts';
 import type { SurfaceMark } from './maps/StarMap.tsx';
 import { prepareMapFor } from './maps/renderers.ts';
-import { DIVE_MS, FADE_MS, between, handoff, overhead, type PlanetShot } from './dive.ts';
+import { CLIMB_MS, CLIMB_TURN, DIVE_MS, DIVE_TURN, FADE_MS, RISE_FADE_MS, between, eased, handoff, overhead, type PlanetShot } from './dive.ts';
 import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
@@ -291,6 +291,8 @@ const LIGHT = 299_792_458;
 const OUT = 2_000_000_000;
 /** Where the dive starts or ends when the map has not drawn the planet: so many of its radii over the player. */
 const ORBIT_HIGH = 2.4;
+/** The ground's view moved by hand at most so far from him, m. */
+const PAN_MOST = 40_000;
 /** The map is made ready in the background at the latest so long after the view is first drawn, ms, the land round still coming or not. */
 const MAP_AHEAD = 20_000;
 const LOW_AFAR = 400;
@@ -364,6 +366,30 @@ export function CameraTrial() {
   /** How the map last drew the planet, and when (ms); the dive's camera the last beat. */
   const shotNow = useRef<{ shot: PlanetShot; at: number } | null>(null);
   const diveCraft = useRef<Craft | null>(null);
+  /**
+   * The ground's view moved by hand (MapScreen.tsx: dragged; the owner's request, 2026-12-13), chart m from where it looks at him, and whether it is
+   * going back to him; how it looked the last beat, to turn a drag's pixels into metres; whether it has been moved (the button back to him shows).
+   */
+  const panNow = useRef({ x: 0, z: 0, homing: false });
+  const lookNow = useRef<{ yaw: number; pitch: number; far: number; focal: number } | null>(null);
+  const pannedNow = useRef(false);
+  const [panned, setPanned] = useState(false);
+  /** Dragged so many pixels: the land held under the mouse, as far as it is under the view's middle. */
+  const panBy = (dx: number, dy: number) => {
+    const l = lookNow.current;
+    if (!l) return;
+    const k = l.far / l.focal;
+    const [sy, cy] = [Math.sin(l.yaw), Math.cos(l.yaw)];
+    // (Its right, and ahead along the ground: up the screen, stretched by the slant.)
+    const up = 1 / Math.max(0.3, Math.sin(l.pitch));
+    const p = panNow.current;
+    p.homing = false;
+    p.x += (-cy * dx - sy * dy * up) * k;
+    p.z += (sy * dx - cy * dy * up) * k;
+    const off = Math.hypot(p.x, p.z);
+    if (off > PAN_MOST) [p.x, p.z] = [(p.x * PAN_MOST) / off, (p.z * PAN_MOST) / off];
+  };
+  const recenter = () => void (panNow.current.homing = true);
   const stopDive = () => {
     diveNow.current = null;
     setKeepMaps(false);
@@ -373,6 +399,8 @@ export function CameraTrial() {
     const was = mapNow.current;
     const going = was === 'orbit' && l === 'ground' ? 'down' : was === 'ground' && l === 'orbit' ? 'up' : null;
     if (going) {
+      // (Climbing, the ground's view goes back to him meanwhile: coming down again, it is over him.)
+      if (going === 'up') panNow.current.homing = true;
       // (Turned back halfway: from where its camera is now, the map not shown again.)
       const from = diveNow.current ? diveCraft.current : null;
       diveNow.current = { dir: going, start: performance.now(), from };
@@ -599,6 +627,7 @@ export function CameraTrial() {
         mapNow.current = null;
         setMapLevel(null);
         stopDive();
+        panNow.current.homing = true;
         if (!overNow.current && menuNow.current === null) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
         return;
       }
@@ -969,6 +998,14 @@ export function CameraTrial() {
       if (!groundHigh.current || groundHigh.current.from !== s.mapFar) groundHigh.current = { to: s.mapFar, now: s.mapFar, from: s.mapFar };
       groundHigh.current.now = easedHigh(groundHigh.current.now, groundHigh.current.to, dt);
       const sMap = { ...s, mapFar: groundHigh.current.now };
+      // The ground's view moved by hand, going back to him when asked (and as the map shuts); as far as the rig is up at its map.
+      const pan = panNow.current;
+      if (pan.homing) {
+        const k = Math.exp(-dt * 7);
+        [pan.x, pan.z] = [pan.x * k, pan.z * k];
+        if (Math.hypot(pan.x, pan.z) < 0.5) [pan.x, pan.z, pan.homing] = [0, 0, false];
+      }
+      if (Math.hypot(pan.x, pan.z) > 5 !== pannedNow.current) setPanned((pannedNow.current = !pannedNow.current));
       rig = rigged(rig, sMap, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
@@ -1017,8 +1054,15 @@ export function CameraTrial() {
       const level = mapNow.current;
       const realFree = free;
       /** The ground's view: over the free camera when flying, else the rig's own at its map; and how wide it sees, degrees. */
-      const groundView = (): Craft =>
-        free && flyer ? craftOf({ ...flyer, y: groundUnder(free.x, free.z) + groundHigh.current!.now, pitch: (s.mapTilt * Math.PI) / 180 }, 0) : craftOf(flyerAt(eyeFor(rig, sMap, heightAt)), 0);
+      const [px, pz] = [pan.x * rig.map, pan.z * rig.map];
+      /** His view at the map moved by hand, as high over the land it looks at as over his. */
+      const withPan = <E extends { x: number; y: number; z: number }>(e: E): E =>
+        px || pz ? { ...e, x: e.x + px, z: e.z + pz, y: Math.max(groundUnder(e.x + px, e.z + pz) + 10, e.y + groundUnder(who.x + px, who.z + pz) - groundUnder(who.x, who.z)) } : e;
+      const groundView = (): Craft => {
+        if (!free || !flyer) return craftOf(flyerAt(withPan(eyeFor(rig, sMap, heightAt))), 0);
+        const [x, z] = [free.x + pan.x, free.z + pan.z];
+        return craftOf({ ...flyer, up: wayTo(x, z), y: groundUnder(x, z) + groundHigh.current!.now, pitch: (s.mapTilt * Math.PI) / 180 }, 0);
+      };
       const groundWide = free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes;
       const fadeMaps = (k: number) => void (mapHooks.layer.current && (mapHooks.layer.current.style.opacity = k.toFixed(3)));
       let dived: Craft | null = null;
@@ -1033,7 +1077,7 @@ export function CameraTrial() {
           const fade = d.from ? 0 : FADE_MS;
           if (t < fade) {
             dived = top;
-            fadeMaps(1 - t / fade);
+            fadeMaps(1 - eased(t / fade));
           } else {
             d.from ??= top;
             if (!d.gone) {
@@ -1041,17 +1085,17 @@ export function CameraTrial() {
               setKeepMaps(false);
             }
             const u = (t - fade) / DIVE_MS;
-            if (u < 1) dived = between(d.from, groundView(), u, RADIUS);
+            if (u < 1) dived = between(d.from, groundView(), u, RADIUS, DIVE_TURN);
             else stopDive();
           }
         } else {
           d.from ??= groundView();
-          if (t < DIVE_MS) {
-            dived = between(d.from, top, t / DIVE_MS, RADIUS);
+          if (t < CLIMB_MS) {
+            dived = between(d.from, top, t / CLIMB_MS, RADIUS, CLIMB_TURN);
             fadeMaps(0);
-          } else if (t < DIVE_MS + FADE_MS) {
+          } else if (t < CLIMB_MS + RISE_FADE_MS) {
             dived = top;
-            fadeMaps((t - DIVE_MS) / FADE_MS);
+            fadeMaps(eased((t - CLIMB_MS) / RISE_FADE_MS));
           } else {
             fadeMaps(1);
             stopDive();
@@ -1066,17 +1110,18 @@ export function CameraTrial() {
         free = { ...flatAt(f.up), y: f.y, yaw: f.yaw, pitch: f.pitch, level: 0.5, roll: f.roll };
       } else if (level === 'ground' && free && flyer) {
         seenAs = [free, flyer, craft];
-        const y = groundUnder(free.x, free.z) + groundHigh.current.now;
+        const [x, z] = [free.x + pan.x, free.z + pan.z];
+        const y = groundUnder(x, z) + groundHigh.current.now;
         const pitch = (s.mapTilt * Math.PI) / 180;
-        flyer = { ...flyer, y, pitch };
-        free = { ...free, y, pitch, roll: 0 };
+        flyer = { ...flyer, up: wayTo(x, z), y, pitch };
+        free = { ...free, x, z, y, pitch, roll: 0 };
       }
       const away = free && flyer ? { up: flyer.up, y: flyer.y, x: free.x, z: free.z } : !origin.atGate ? { up: wayTo(him_.x, him_.z), y: m.y, x: him_.x, z: him_.z } : null;
       if (away && gateOff(away.up) > 5000) {
         if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
         sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
-      const own = free ?? bobEye(eyeFor(rig, sMap, heightAt, ask.back), bob, m.facing, headBob * rig.eyes);
+      const own = free ?? bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back)), bob, m.facing, headBob * rig.eyes);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
       // (Diving, as wide as the ground's view it goes to or comes from.)
       const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
@@ -1090,7 +1135,8 @@ export function CameraTrial() {
       }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)
-      const round = free && !(dived && !realFree) ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
+      // (The ground's view moved by hand: the land made round where it looks.)
+      const round = free && !(dived && !realFree) ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : (px || pz) && !dived ? { x: who.x + px, y: groundUnder(who.x + px, who.z + pz), z: who.z + pz } : who;
       const high = free ? free.y - round.y : 0;
       // How much of him is there: none through his own eyes, none over the dial if he stands before it.
       const shown = ((from: number) => (dial ? from + ((inTheWay(dial, DHD_AT, who) ? 0 : 1) - from) * smooth(0.25, 0.7, reaches) : from))(inside ? 0 : 1);
@@ -1161,7 +1207,13 @@ export function CameraTrial() {
       }
       // (Where he is on the map, coming in softly once the view is his own again.)
       pinShown += ((free ? 0 : smooth(0.3, 0.8, rig.map)) - pinShown) * (1 - Math.exp(-dt * 10));
-      if (pin.current) pin.current.style.opacity = pinShown.toFixed(3);
+      if (pin.current) {
+        pin.current.style.opacity = pinShown.toFixed(3);
+        // (Where he is in the view, wherever it has been moved to.)
+        const at = pinShown > 0.01 ? onScreen(eye, { x: who.x, y: who.y + 1.5, z: who.z }, focal, size.w, size.h) : null;
+        pin.current.style.transform = at ? `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)` : 'translate(-99px, -99px)';
+      }
+      if (level === 'ground' && !dived) lookNow.current = { yaw: eye.yaw, pitch: eye.pitch, far: Math.max(30, (eye.y - groundUnder(eye.x, eye.z)) / Math.max(0.2, Math.sin(eye.pitch))), focal };
       // The compass on foot (Compass.tsx): where the view looks, the place picked on the map; the map's marks and figures.
       {
         axis ??= gateBasis(planet().place.latitude, planet().place.facing).axis;
@@ -1324,6 +1376,9 @@ export function CameraTrial() {
           marks={surfaceMarks}
           keepMaps={keepMaps}
           diving={diving}
+          pan={panBy}
+          recenter={recenter}
+          panned={panned}
           onShot={(shot) => (shotNow.current = { shot, at: performance.now() })}
           moment={time}
         />
