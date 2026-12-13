@@ -132,10 +132,25 @@ const AFT_RECESS_DEEP = -0.1;
 export const AFT_SLANT: readonly [P2, P2] = [[1.31, 4.36], [2.075, 3.92]];
 export const AFT_FLAG: readonly P2[] = [[1.205, 3.998], [0.8316, 3.998], [1.112, 3.7885], [0.608, 3.7885], [0.732, 3.654], [1.803, 3.654]];
 /**
- * On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do: its ends each one slant where they were two, and
- * each slant as steep as the other that leans its way, turned about its middle (the owner, 2026-12-13: "Make those straighter too").
+ * On the fore plate by the nose, the slants that lean as the face there does at its fore end, all parallel to it (the owner, 2026-12-13: "the front side panel
+ * needs to be trimmed and its lines adjusted too"): how far aft one goes for each metre up. The slant the lower plate's top makes, up to the channel round
+ * the six-sided plate, and the face's step up under it, parallel to that.
  */
-export const FORE_FACE: readonly P2[] = [[5.47, 1.97], [5.565, 2.24], [6.00917, 2.24], [6.04083, 2.33], [6.33375, 2.33], [6.45125, 2.21], [7.405, 2.21], [7.64, 1.97]];
+const NOSE_LEAN = 0.235 / 0.24;
+export const NOSE_CHANNEL: readonly [P2, P2] = [[5.995, 2.73], [6.45, 2.44]];
+const CHANNEL_LEAN = (NOSE_CHANNEL[1][0] - NOSE_CHANNEL[0][0]) / (NOSE_CHANNEL[0][1] - NOSE_CHANNEL[1][1]);
+/** The foot of the face's step down aft: its aft end, trimmed, and the end of the slot under it are one line from there; how far along that line is so high. */
+const TRIM: P2 = [6.00917, 2.24];
+const trimAt = (r: number): P2 => [TRIM[0] + (TRIM[1] - r) * NOSE_LEAN, r];
+/** The end of the slot low down, on that line; the step where the upper plate's foot comes down to the nose, its top kept. */
+export const NOSE_SLOT_END: readonly [P2, P2] = [trimAt(1.9), trimAt(1.84)];
+export const NOSE_STEP: readonly [P2, P2] = [[7.425 + 0.1 * NOSE_LEAN, 2.44], [7.425, 2.54]];
+/**
+ * On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do: its fore end one slant where it was two
+ * ("Make those straighter too"); its step up parallel to the channel's slant over it, its top kept; aft, its step down, then its end, trimmed (it ran on
+ * 0.8 m further aft at that height, its end there two slants), in line with the slot's end under it.
+ */
+export const FORE_FACE: readonly P2[] = [[7.64, 1.97], [7.405, 2.21], [6.33375 + 0.12 * CHANNEL_LEAN, 2.21], [6.33375, 2.33], [6.04083, 2.33], TRIM, trimAt(1.97)];
 const SIDE_PLATES: readonly SidePlate[] = [
   // The roof: a tongue from the rear, a long recess along it, and the roof over the nose round its end; the channel between them comes down
   // either side of the tongue and, aft, aslant to the long channel under the roof's shoulder.
@@ -176,14 +191,14 @@ const SIDE_PLATES: readonly SidePlate[] = [
   {
     level: 0,
     poly: [
-      [5.14, 3.92], [9.9, 3.92], [9.9, 3.42], [5.73, 3.42], [5.645, 3.31], [6.17, 3.31], [6.44, 3.12], [9.9, 3.12], [9.9, 2.44], [7.57, 2.44], [7.425, 2.54],
+      [5.14, 3.92], [9.9, 3.92], [9.9, 3.42], [5.73, 3.42], [5.645, 3.31], [6.17, 3.31], [6.44, 3.12], [9.9, 3.12], [9.9, 2.44], ...NOSE_STEP,
       [6.505, 2.54], [6.025, 2.83], [5.28, 2.83], [5.57, 3.1], [5.14, 3.575], [4.76, 3.575],
     ],
   },
   {
     level: 0,
     poly: [
-      [4.75, 2.73], [5.995, 2.73], [6.45, 2.44], [9.9, 2.44], [9.9, 2.16], [8.01, 2.16], [7.745, 1.95], [7.005, 1.94], [6.995, 1.9], [6.22, 1.9], [6.33, 1.84],
+      [4.75, 2.73], ...NOSE_CHANNEL, [9.9, 2.44], [9.9, 2.16], [8.01, 2.16], [7.745, 1.95], [7.005, 1.94], [6.995, 1.9], ...NOSE_SLOT_END,
       [9.9, 1.84], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
     ],
   },

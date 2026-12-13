@@ -10,7 +10,7 @@ import { LEAF, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts
 import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
-import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper } from '../src/tuner/ships/jumper.ts';
+import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper, NOSE_CHANNEL, NOSE_SLOT_END, NOSE_STEP } from '../src/tuner/ships/jumper.ts';
 import { CORNERS, MAT, STRIDE, WALL, WORN } from '../src/tuner/ships/mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
@@ -318,7 +318,7 @@ describe('the puddle jumper', () => {
         ['the aft plate', 2.4, 3.75, 0.045], ['the roof', 3, 5.3, 0], ['a block in its recess', 3.69, 5.06, 0.06], ['the one beside it', 3.83, 5, 0.06],
         // (Faces that stand out of their plates flat, as high all round: under their top, and at their foot; the one like a flag on its own, its foot straight
         // along the hull, as the face on the pod's panel under it, just over and under it at both its ends.)
-        ['the face by the nose', 6.2, 2.32, -STAND], ['its foot', 6.2, 1.985, -STAND], ['the flag aft, at its foot', 1, 3.67, 0.045 - STAND], ['at its head', 1.1, 3.98, 0.045 - STAND],
+        ['the face by the nose', 6.2, 2.32, -STAND], ['its foot', 6.6, 1.985, -STAND], ['the plate where it was trimmed', 5.8, 2.1, 0], ['the flag aft, at its foot', 1, 3.67, 0.045 - STAND], ['at its head', 1.1, 3.98, 0.045 - STAND],
         ['the flag just over its foot aft', 0.8, 3.665, 0.045 - STAND], ['and fore', 1.7, 3.665, 0.045 - STAND], ['just under it aft', 0.8, 3.643, 0.045], ['and fore', 1.7, 3.643, 0.045],
       ];
       for (const [name, u, r, level] of plates) expect(Math.abs(deep(side, u, r) - level), `${name} (${side})`).toBeLessThan(0.006);
@@ -349,15 +349,19 @@ describe('the puddle jumper', () => {
     // (Its aft end a point: its head and the slant under it meeting there under 45°, no edge upright.)
     expect(Math.atan(Math.abs(slope(flag[1]!))) / (Math.PI / 180)).toBeLessThan(45);
     for (const [a, b] of flag) expect(b[0], `${a} to ${b}`).not.toBe(a[0]);
-    // (The face on the fore plate by the pod: along the hull level, each slant as steep as the other that leans its way: the owner, 2026-12-13.)
+    // (The face on the fore plate by the nose, after the owner's words, 2026-12-13: along the hull level; its ends, trimmed aft, parallel, and the end of the
+    // slot under it and the step where the upper plate comes down to the nose with them, that slot's end in line with its aft end; its step up parallel to the
+    // channel's slant over it. Its edges in order: its fore end, its top fore, its step up, its top, its step down, its aft end, its foot.)
     const fore = FORE_FACE.map((a, k): [P2, P2] => [a, FORE_FACE[(k + 1) % FORE_FACE.length]!]);
-    const slants = fore.filter((e) => Math.abs(slope(e)) >= 0.3).map(slope);
     for (const e of fore) if (Math.abs(slope(e)) < 0.3) expect(e[1][1], `${e[0]} to ${e[1]}`).toBe(e[0][1]);
-    for (const way of [1, -1]) {
-      const these = slants.filter((m) => Math.sign(m) === way);
-      expect(these.length, `leaning ${way}`).toBe(2);
-      expect(Math.abs(these[0]! - these[1]!), `leaning ${way}`).toBeLessThan(0.01);
-    }
+    const lean = slope(fore[0]!);
+    for (const [name, e] of [['its aft end', fore[5]!], ['the slot’s end', NOSE_SLOT_END], ['the step', NOSE_STEP]] as const) expect(Math.abs(slope(e) - lean), name).toBeLessThan(0.002);
+    const [u0, r0] = fore[5]![0];
+    for (const [u, r] of NOSE_SLOT_END) expect(u - (u0 + (r - r0) / lean)).toBeCloseTo(0, 4);
+    expect(Math.abs(slope(fore[2]!) - slope(NOSE_CHANNEL))).toBeLessThan(0.002);
+    // (Trimmed: nothing of it aft of its step down; its foot from its aft end to its fore end.)
+    expect(Math.min(...FORE_FACE.map(([u]) => u))).toBe(fore[4]![1][0]);
+    expect(fore.length).toBe(7);
     for (const k of [1, 5]) expect(AFT_RECESS[(k + 1) % AFT_RECESS.length]![1], `the recess's edge ${k}`).toBe(AFT_RECESS[k]![1]);
   });
 
