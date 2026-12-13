@@ -37,7 +37,9 @@ import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
-import { PIECE, coversAt, groundOfPiece, here, pieceAt, points } from './land.ts';
+import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from './land.ts';
+/** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
+const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { shadedBy, type LandLight } from './light.ts';
 import { GROUND_GLSL, GROUND_PX, GroundPaint } from './groundPaint.ts';
@@ -1674,6 +1676,8 @@ export class TrialRenderer {
     };
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
     this.gate.foot = this.groundAtGate(floor, rock, grass);
+    // (Where its legs stand in it: the land as it is drawn there, a little off the gate's own ground: land.ts groundAt.)
+    this.gate.footHigh = (groundAt(-GATE_LEGS, 0) + groundAt(GATE_LEGS, 0)) / 2;
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
     for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all]) {

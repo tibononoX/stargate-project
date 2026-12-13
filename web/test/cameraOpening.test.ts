@@ -12,6 +12,11 @@ describe('Play in 3D', () => {
     expect(trial).toMatch(/new CameraHand\(canvas\.current!, KEPT\?\.view \?\? \(VIEWS\.find\(\(v\) => v === asked\.get\('view'\)\) as View \| undefined\) \?\? 'eyes'\)/);
   });
 
+  it('lets its free camera down to the ground, kept over it when told so, no lower than its view cuts the ground', () => {
+    expect(trial).toMatch(/const FLY_LEAST = 0\.1;/);
+    expect(trial).toMatch(/const least = groundUnder\(x, z\) \+ FLY_LEAST/);
+  });
+
   it('closes its address book once an address is picked in it', () => {
     expect(trial).toMatch(/<AddressBook [^>]*onPick=\{\(\) => setBook\('shut'\)\}/);
     // (The book tells it after the address is lit; the 2D game's, given nothing, as before.)

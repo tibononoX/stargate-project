@@ -41,8 +41,8 @@ describe("a thing's foot in its ground", () => {
     expect(read('tuner/camera/thingsGlsl.ts')).toMatch(/v_over = vec2\(at\.y - a_place\.y/);
     const gate = read('tuner/camera/gateWorld.ts');
     expect(gate.match(/c = footed\(aged\(c, v_world,/g)).toHaveLength(2);
-    // (The gate's weathering follows its hollows: how open to the sky each place of it is.)
-    expect(gate).toMatch(/float hollow_ = clamp\(\(1\.0 - sky\)/);
+    // (The gate's weathering follows its corners: the feet of its walls, its steps (gateWorld.ts gateHollow).)
+    expect(gate).toMatch(/float hollow_ = gateHollow\(v_at, n\);/);
     expect(gate).toMatch(/if \(u\.u_foot\) gl\.uniform4f\(u\.u_foot, \.\.\.this\.foot, high\);/);
     expect(gate.match(/this\.footOn\(u, /g)).toHaveLength(2);
     expect(FOOT_PLAIN_GLSL).toContain('vec3 aged(');

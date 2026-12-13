@@ -287,6 +287,8 @@ const TERRAIN_CHOICES: { key: keyof Detail; label: string; values: readonly stri
 ];
 /** The box of figures is written this often, ms. */
 const FIGURES = 100;
+/** How low the free camera goes over the ground when it stays over it, m: down to it, a hair over the view's nearest depth (glTrial.ts, 8 cm) so the ground isn't cut. */
+const FLY_LEAST = 0.1;
 /** How wide the view is, degrees; flying; through their eyes, so much wider (the owner's request, 2026-12-10: "a dedicated +xx FOV slider for 1st person"). */
 const WIDE = saved({ wide: 35, flying: 60, eyesWide: 20 }, kept);
 /** Through their eyes, how much wider the view may be, degrees. */
@@ -1125,10 +1127,10 @@ export function CameraTrial() {
         flies = Math.min(top, paceNow.current * (way.pace === 'sprint' ? 5 : way.pace === 'walk' ? 0.3 : 1));
         const go = flies * dt;
         craft = flown(craft, [way.x * go, ((way.jump ? 1 : 0) - (way.crouch ? 1 : 0)) * go, -way.z * go]);
-        // (Never under the ground if told so, nor further than it goes.)
+        // (Never under the ground if told so, nor further than it goes. Down to it, a hair over it (FLY_LEAST): 1.2 m over it till the owner's request, 2026-12-13.)
         let f = flyerOf(craft);
         const { x, z } = flatAt(f.up);
-        const least = groundUnder(x, z) + 1.2 + (NEW_TERRAIN ? 0 : LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z)));
+        const least = groundUnder(x, z) + FLY_LEAST + (NEW_TERRAIN ? 0 : LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z)));
         if ((s.over && f.y < least) || f.y > OUT) {
           craft = atHeight(craft, Math.min(OUT, s.over ? Math.max(least, f.y) : f.y));
           f = flyerOf(craft);

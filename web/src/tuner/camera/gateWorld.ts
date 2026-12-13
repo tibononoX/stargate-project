@@ -3,6 +3,7 @@
 import { GLYPHS } from '@stargate/shared';
 import { DhdLights, dhdSources, dhdSymbols, keyPlaces, uploadDhd } from '../../lib/dhd/glDhd.ts';
 import { dhdKeys } from '../../lib/dhd/layout.ts';
+import { PART as DHD_PART } from '../../lib/dhd/mesh.ts';
 import type { DhdLook } from '../../lib/dhd/look.ts';
 import { dhdMesh } from '../../lib/dhd/mesh.ts';
 import { toHead, toWorld } from '../../lib/dhd/place.ts';
@@ -11,7 +12,7 @@ import { BENT, CALM_WATER, HORIZON_DEFAULTS, NOISE, PHASE_AT, SLOPED, TOUCHED, w
 import { Bloom } from '../../lib/glBloom.ts';
 import { Samples, freeMesh, uploadMesh, type Buffers } from '../../lib/gl3d.ts';
 import { gateMeshes, gateSources, slidOf, uploadGate, type GatePiece } from '../../lib/gate3d/glGate3d.ts';
-import { CHEVRONS, DEG, RADIUS, RAISED, RISE } from '../../lib/gate3d/layout.ts';
+import { BAND, CHEVRONS, DEG, RADIUS, RAISED, RISE, frameAt, rimAt, ringAt, slopeAt, tileAt } from '../../lib/gate3d/layout.ts';
 import { Lamps, litSectors } from '../../lib/gate3d/look.ts';
 import { PART } from '../../lib/gate3d/mesh.ts';
 import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
@@ -44,9 +45,42 @@ export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 export type GateNow = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom'> & { /** Where it stands (none: in the ground), whether under the sea. */ footing?: Footing; sea?: boolean; /** The server's time now, ms; how the event horizon and the kawoosh look. */ ms: number; horizon: HorizonParams; look: VortexParams; lit: number; lockLit: boolean; passage: Passage | null; vortex: Vortex | null; ripples: Wave[]; dhd: Pick<DhdLook, 'keys' | 'dome'> & Partial<Pick<DhdLook, 'domeNext' | 'down'>>; exposure: number };
 
 export const DHD_AT = { x: -4.1, y: heightAt(-4.1, 4.6), z: 4.6, turn: 0.35 };
-/** How high their ground climbs the gate and the DHD, m (foot.ts FOOT_PLAIN_GLSL footed): a metre up the gate's ring, half that up the DHD's pedestal. */
-const GATE_FOOT = '1.0';
-const DHD_FOOT = '0.45';
+/** How high their ground climbs the gate and the DHD, m (foot.ts FOOT_PLAIN_GLSL footed): only at their very base (the owner, 2026-12-13: "just at its base"). */
+const GATE_FOOT = '0.45';
+const DHD_FOOT = '0.25';
+/** How wide a corner's dirt is along the face, gate sizes (some 2 cm); how far out a wall looks for the face it stands on; how high its foot's dirt climbs it (some 1.3 cm). */
+const HOLLOW = { along: '0.006', out: '0.004', foot: '0.004' } as const;
+/** A piece of the gate's face, its height (gate sizes) from r0 to r1 of the middle by one of layout.ts's slopes. */
+const faceOf = (at: (r: number) => number, r0: number, r1: number) => `if (r < ${r1.toFixed(4)}) return mix(${at(r0).toFixed(4)}, ${at(r1).toFixed(4)}, (r - ${r0.toFixed(4)}) / ${(r1 - r0).toFixed(4)});`;
+/**
+ * GLSL: how shut in a place of the gate is (0 to 1), where what the wind and the rain bring stays (foot.ts aged's `hollow`; the owner, 2026-12-13: "dirt
+ * accumulates in corners"): at the foot of every wall that rises from its face (its steps, its chevrons', its symbols': a wall's foot is where the face it
+ * looks onto is as high as it), and on the face along the two steps up from its symbol ring, the inner rim's and the slope's. Of its face (layout.ts):
+ * `gateFace`, how high it is so far from the middle, gate sizes; none past its edges.
+ */
+const GATE_HOLLOW_GLSL = `
+float gateFace(float r) {
+  if (r < ${BAND.opening}) return -1.0;
+  ${faceOf(rimAt, BAND.opening, BAND.tiles[0])}
+  ${faceOf(tileAt, BAND.tiles[0], BAND.rim)}
+  ${faceOf(ringAt, BAND.rim, BAND.lip)}
+  ${faceOf(slopeAt, BAND.lip, BAND.scales[1])}
+  ${faceOf(frameAt, BAND.scales[1], BAND.outer)}
+  return -1.0;
+}
+float gateHollow(vec3 p, vec3 n) {
+  float r = length(p.xy);
+  // (Along its two steps up, on the face below them.)
+  float k = (1.0 - smoothstep(0.0, ${HOLLOW.along}, abs(r - ${BAND.rim}))) * (1.0 - smoothstep(0.0, 0.002, abs(p.z - ${ringAt(BAND.rim).toFixed(4)})));
+  k = max(k, (1.0 - smoothstep(0.0, ${HOLLOW.along}, abs(r - ${BAND.lip}))) * (1.0 - smoothstep(0.0, 0.002, abs(p.z - ${ringAt(BAND.lip).toFixed(4)}))));
+  // (A wall's foot: the face it looks onto, a little way out, as high as it is there.)
+  if (abs(n.z) < 0.6) {
+    float out_ = r + dot(p.xy / max(r, 1e-4), n.xy) * ${HOLLOW.out};
+    float face = gateFace(out_);
+    if (face > 0.0) k = max(k, 1.0 - smoothstep(0.0, ${HOLLOW.foot}, abs(p.z - face)));
+  }
+  return k;
+}`;
 export const CENTRE = centreOf('buried', RAISED);
 /** Its keys, the planet's own symbol among them. */
 export const KEYS = dhdKeys(dhdGlyphs(GLYPHS, GATE));
@@ -84,9 +118,10 @@ ${OPEN_GLSL}
 ${STONE_GLSL}
 ${TORCH_GLSL}
 uniform mat4x3 u_place;
-${FOOT_PLAIN_GLSL}`,
+${FOOT_PLAIN_GLSL}
+${GATE_HOLLOW_GLSL}`,
   // (What its years there laid on it, then its foot taken by its ground, as a rock's: foot.ts; the owner's requests, 2026-12-13.)
-  light: `  float hollow_ = clamp((1.0 - sky) * 2.5, 0.0, 1.0);
+  light: `  float hollow_ = gateHollow(v_at, n);
   c = footed(aged(c, v_world, normalize(mat3(u_place) * vec3(n.xy, n.z * u_side)).y, ${GATE_FOOT}, hollow_), v_world, 0.0, ${GATE_FOOT}, hollow_);
   vec3 out_ = vec3(n.xy, n.z * u_side);
   vec3 lit = stone(v_world, u_eyeAt, c, out_, openAt(v_world, out_) * v_shine.w, sky);
@@ -110,7 +145,9 @@ const DHD = dhdSources({
   round: '  v_world = u_put * vec4(at, 1.0);\n  round_(v_world);',
   fs: `${AIR_FS}\nuniform mat4x3 u_put;\nuniform vec4 u_wash;\n${OPEN_GLSL}\n${TORCH_GLSL}\n${FOOT_PLAIN_GLSL}`,
   // (Its foot taken by its ground, as a rock's: foot.ts.)
-  tone: `  c = footed(aged(c, v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, 0.0), v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, 0.0);
+  // (Its hollows its parts': the gaps between its keys deepest, the dish they sit in, what is under its rim.)
+  tone: `  float hollow_ = v_part == ${DHD_PART.bevel} ? 0.75 : v_part == ${DHD_PART.dish} ? 0.45 : v_part == ${DHD_PART.under} ? 0.35 : 0.0;
+  c = footed(aged(c, v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, hollow_), v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, hollow_);
   tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;`,
   last: `  seen += c * torchOn(v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
   o = ${THROUGH('mix(seen, u_wash.rgb, u_wash.a * 0.6)', 'glow')};`,
@@ -352,8 +389,9 @@ const sum = (c: V3) => c[0] + c[1] + c[2];
 type Lit = { world: Shine; own: Shine; vortex: Vortex | null; level: number; ms: number };
 
 export class GateWorld {
-  /** Its ground's colour at its foot and the DHD's (foot.ts): the scene's, each beat (glTrial.ts). */
+  /** Its ground's colour at its foot and the DHD's (foot.ts): the scene's, each beat (glTrial.ts); how high the land is drawn under its legs, m. */
   foot: V3 = [0.36, 0.33, 0.24];
+  footHigh = 0;
   /** What its years laid on it and on the DHD, by their ground's covers: moss, lichens, a desert's dark skin; its moss's colour (foot.ts aged). */
   aged: V3 = [0, 0, 0];
   moss: V3 = [0.3, 0.36, 0.18];
@@ -558,7 +596,7 @@ export class GateWorld {
     const side = (way: 1 | -1) => {
       gl.uniformMatrix4x3fv(u.u_place!, false, placed(way, this.centre));
       // (Its ground, at its foot: the gate's own, 0 m high.)
-      this.footOn(u, 0);
+      this.footOn(u, this.footHigh);
       gl.uniform1f(u.u_side!, way);
       gl.uniform1i(u.u_first!, way > 0 ? 0 : STONE_NAMES.length);
       gl.uniform3fv(u.u_patch!, way > 0 ? front.patches : back.patches);
