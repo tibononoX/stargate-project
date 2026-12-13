@@ -65,6 +65,11 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
   { label: 'Evergreen forest', mix: [['laurel', 6], ['gum', 3], ['flowerBush', 3], ['bracken', 3]], count: 50, shows: ['laurel', 'gum', 'flowerBush'] },
   { label: 'Heath', mix: [['heather', 12], ['gorse', 3], ['bracken', 3], ['birch', 1, 0.6]], count: 80, shows: ['heather', 'gorse', 'bracken'] },
   { label: 'Temperate rainforest', mix: [['giantFir', 5], ['mossMaple', 3], ['fern', 6], ['log', 2]], count: 50, shows: ['giantFir', 'mossMaple'] },
+  { label: 'Marsh', mix: [['reed', 10], ['cattail', 6], ['iris', 3], ['willow', 1]], count: 70, shows: ['reed', 'cattail', 'iris'] },
+  { label: 'Swamp forest', mix: [['swampCypress', 6], ['lilyPad', 4], ['iris', 2]], count: 40, shows: ['swampCypress', 'lilyPad'] },
+  { label: 'Mangrove', mix: [['mangrove', 8], ['pencilRoots', 4]], count: 40, shows: ['mangrove', 'pencilRoots'] },
+  { label: "A river's ribbon", mix: [['poplar', 4], ['willow', 3], ['tamarisk', 3]], count: 40, shows: ['poplar', 'willow', 'tamarisk'] },
+  { label: 'Hot marsh', mix: [['papyrus', 8], ['lilyPad', 3]], count: 50, shows: ['papyrus'] },
 ];
 const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
 

@@ -98,6 +98,7 @@ Zones, each a step of wetness; the order matters more than any plant.
 - **By the seed**: how it hangs, from stiff to weeping to the ground; twigs yellow, orange, red. Never on a dry slope.
 - **Wind**: its curtains swing together, show silver, come back slowly. **Make**: tried: trunk 2.6, limbs 5, reach 3.2, rise 5, r0 0.5, 26 strands of
   ~4 m at each limb's end.
+- **Made** (2026-12-13): trunk 3.5, 5 limbs, curtains of narrow-leaf cards hanging 1 to 4 m from each limb's end (`strands`): 14,200.
 
 ### `poplar` Poplar
 **Must**, phase 8 · as a column, the conifer maker; as a broad tree, the broadleaf one · 11,100 and 4,800 (column, tried, counted)
@@ -111,6 +112,7 @@ Zones, each a step of wetness; the order matters more than any plant.
 - **By the seed**: column or broad (one a world); gold or orange. Never away from water under the ground. **Wind**: all its leaves clap at once; the
   column bows.
 - **Make**: tried: 24 m, 0.75 storeys a metre, boughs 0.05 of its height, rising.
+- **Made** (2026-12-13): the conifer's maker with the beech's leaf cards, every bough rising: a column of 25 m, 5,500; bare in winter.
 
 ### `swampCypress` Swamp cypress
 **Must**, phase 8 · the conifer maker, a swollen fluted foot, knees · 8,000 and 3,500 (tried without them); ~9,500
@@ -124,6 +126,7 @@ Zones, each a step of wetness; the order matters more than any plant.
 - **By the seed**: how swollen, how many knees, how bearded. Never with low boughs in deep shade. **Wind**: the beards swing, the tree is still.
 - **Make**: tried: 26 m, boughs from 0.3 of its height, 0.5 storeys a metre, 0.16 long; add the foot (its trunk's width ×3 at the water) through the
   wood's mesh.
+- **Made** (2026-12-13): the larch's numbers, soft feathery tufts, fox-red in autumn, bare in winter: 9,900. Its swollen foot and knees not yet.
 
 ### `mangrove` Mangrove
 **Must**, phase 8 · the broadleaf maker on arching stilts · 12,900 and 5,500 (tried, counted); ~7,000
@@ -136,8 +139,10 @@ Zones, each a step of wetness; the order matters more than any plant.
 - **By the seed**: stilts or pencils (one kind a world, or zones of both); leaves dark or silver below. Never in waves, never in cold.
 - **Wind**: hardly: it is what stops it. **Make**: tried: trunk 3.6, limbs 5, reach 2.4, rise 2.2, r0 0.17, clump 1.4, flat 0.7, 14 stilts from 2.2 m
   up.
+- **Made** (2026-12-13): trunk 3.6, 14 arching roots from 2.2 m up to the mud, each forking once (`stilts`), dark shining leaves: 8,700.
 
 ### `tamarisk` Tamarisk
 Good, phase 8 · the thorn bush's maker, feathery cards, pink · ~900 · after [F122]
 - 2 to 8 m, 18 at most; a bush of red-brown rods with grey-green plumes of scales; pink flower haze from spring on [F122]; rust in autumn. Behind the
   poplars, on salty ground. *100 m*: a soft pink-grey smoke. **Wind**: streams like hair.
+- **Made** (2026-12-13): the twigs' maker, red-brown rods, plumes of scale sprigs, half of them pink in spring, rust in autumn: 1,900.

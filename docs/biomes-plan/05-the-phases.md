@@ -128,6 +128,8 @@ Builds: how wet each place is, in the tiles and at each vertex; marsh by its zon
 cypress, willow, poplar, mangrove; the two bogs; salt marsh; ribbons and oases; sand where dry rivers left it; mud laid.
 Checked: the zones in order out of the water; a ribbon as wide as its valley's floor; wetlands a few % of the land (Earth 8); half a millisecond more
 a tile at most.
+**Started** (2026-12-13): its four trees and seven low plants modelled in three ages, through the year, on the 3D models page only
+([FLORA](../FLORA.md)); the sundew and the pitcher plant (later) not yet.
 
 ## Phase 9: fire
 

@@ -231,7 +231,7 @@ uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4
 bool head(int m);
 bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}
   || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand} || m == ${MAT.bud} || m == ${MAT.strap} || m == ${MAT.blade}
-  || head(m) || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.paddle} || m == ${MAT.heart} || m == ${MAT.beard}; }
+  || head(m) || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.paddle} || m == ${MAT.heart} || m == ${MAT.beard} || m == ${MAT.lily}; }
 // A flower's head: a cup, a spike, an umbel, a globe (make.ts, flower), a bud of its form.
 bool head(int m) { return m == ${MAT.cup} || m == ${MAT.spike} || m == ${MAT.umbel} || m == ${MAT.globe}; }
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -359,6 +359,8 @@ bool cutFlora(int m, vec2 uv, int is) {
   if (is == 2) return uv.x < 0.12 || heads(uv, vec2(7.0, 2.5), 0.22);
   if (smallLeaves(m)) return leafOf(m, uv) < 0;
   if (m == ${MAT.beard} || m == ${MAT.wrack}) return offStrips(m, uv);
+  // (A lily's pad: round, a notch cut into it from its edge to its middle.)
+  if (m == ${MAT.lily}) { vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y); return length(p) > 0.96 || (p.x > 0.0 && abs(p.y) < 0.12 * p.x + 0.01); }
   if (bigLeaf(m)) return offBigLeaf(m, uv);
   if (m == ${MAT.strap} || m == ${MAT.blade}) return offBlade(m, uv);
   float u = uv.x, v = abs(uv.y);
@@ -462,6 +464,7 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
   if (mat == ${MAT.blade}) { foliage = 1.0; vec3 c = mix(colour, colour * vec3(1.35, 1.25, 0.75), 0.6 * uv.x * uv.x); return colour.r > colour.g ? c : year(c, uv, k, is); }
   // Beards of moss grey-green, paler at their ends; cast-up weed dark and wet-shining, its card's own colour.
   if (mat == ${MAT.beard}) { foliage = 1.0; return year(colour * (0.85 + 0.3 * uv.x), uv, k, is); }
+  if (mat == ${MAT.lily}) { foliage = 1.0; vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y); return year(colour * (0.85 + 0.15 * length(p) + 0.08 * sin(atan(p.y, p.x) * 14.0)), uv, k, is); }
   if (mat == ${MAT.wrack}) return colour * (0.8 + 0.3 * vn3(at * 20.0));
   // A banana's midrib pale; an elephant ear's veins.
   if (mat == ${MAT.paddle} || mat == ${MAT.heart}) {

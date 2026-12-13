@@ -75,6 +75,17 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `gorse` | 0.75, 310 | 1.3, 660 | 2.3, 860 |
 | `bracken`, a patch | 0.53, 180 | 1.1, 560 | 1.5, 970 |
 | `flowerBush` | 1.3, 360 | 2.9, 740 | 3.7, 930 |
+| `willow` | 4.7, 2,500 | 15.9, 14,200 | 21.0, 19,000 |
+| `poplar` | 7.5, 590 | 25.5, 5,500 | 31.5, 8,200 |
+| `swampCypress` | 7.6, 1,900 | 27.4, 9,900 | 33.2, 13,700 |
+| `mangrove` | 2.4, 1,700 | 9.0, 8,700 | 11.1, 15,700 |
+| `lilyPad`, a raft | 0.06, 20 | 0.08, 70 | 0.08, 130 |
+| `reed`, a clump | 1.3, 430 | 2.8, 1,300 | 3.6, 2,100 |
+| `cattail`, a clump | 0.96, 130 | 2.1, 320 | 2.7, 500 |
+| `papyrus`, a clump | 1.5, 360 | 3.9, 1,100 | 4.9, 1,700 |
+| `tamarisk` | 1.5, 1,100 | 3.7, 1,900 | 5.6, 2,000 |
+| `iris` | 0.51, 60 | 1.0, 250 | 1.4, 520 |
+| `pencilRoots`, a ring | 0.12, 180 | 0.18, 900 | 0.23, 2,100 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs in winter; the blossoming tree flowers in spring, red berries in autumn. The savanna's
