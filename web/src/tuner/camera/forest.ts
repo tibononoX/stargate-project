@@ -23,7 +23,8 @@ type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 type V3 = readonly [number, number, number];
 
 /** The impostors' pictures, px square: smaller than the model viewer's, for twelve trees' room on the card; their sizes, each half the last, down to a pixel and a half. */
-const FRAME_PX = 96;
+// (80 px a frame: the pool's 27 trees' pictures some 265 MB, as its 12 took 170 at 96.)
+const FRAME_PX = 80;
 const MIPS = 7;
 /** Their copy the crowns' means are read from, so many times halved: 12 px. */
 const SMALL = 3;

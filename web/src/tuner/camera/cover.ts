@@ -285,6 +285,8 @@ const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
  * grove (look.ts `groves`, 60 m) as much as `grove` (treePlaces.ts kindOf): stands of both, ever mixed, never one or the other alone (`few`).
  */
 export const FIRS = { warm: 9, cold: -3, field: 0.35, grove: 1, few: 0.04 } as const;
+/** In a taiga, so many of its trees are conifers, the rest birches (docs/biomes-plan/08: 8 spruce or larch, 1 pine, 1 birch). */
+export const TAIGA_FIRS = 0.9;
 /** The same before its groves, at a place whose year is so warm (°C), its choosing field there. GLSL: firShare. */
 export const firShare = (warm: number, field: number) => (FIRS.warm - warm) / (FIRS.warm - FIRS.cold) + FIRS.field * field;
 /**

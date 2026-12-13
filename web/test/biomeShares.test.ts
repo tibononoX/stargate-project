@@ -292,3 +292,21 @@ describe('the conifers by their climate (phase 2: larch, pine, dwarf pine)', () 
     void CONIFER_BY;
   });
 });
+
+describe('the broadleaves by their climate (phase 2: no beech under 4 °C, blossoming trees at the woods’ edges)', () => {
+  it('chooses oaks, beeches and birches where it is warm enough for each, birches alone in the cold, blossoming trees only where the wood thins', async () => {
+    const { broadleafOf, FOREST_KINDS } = await import('../src/tuner/camera/treePlaces.ts');
+    const share = (warm: number, wooded: number) => {
+      const n = Object.fromEntries(FOREST_KINDS.map((k) => [k, 0])) as Record<string, number>;
+      for (let k = 0; k < 1000; k++) n[FOREST_KINDS[broadleafOf((k + 0.5) / 1000, warm, wooded)]!]! += 1 / 1000;
+      return n;
+    };
+    const mild = share(10, 1);
+    [0.3, 0.475, 0.225].forEach((v, i) => expect([mild.oak, mild.beech, mild.birch][i]).toBeCloseTo(v, 2));
+    expect(mild.blossom).toBe(0);
+    expect(share(0, 1).birch).toBeCloseTo(1, 9);
+    expect(share(4, 1).beech).toBeGreaterThan(0);
+    expect(share(4, 1).oak).toBe(0);
+    expect(share(10, 0.2).blossom).toBeGreaterThan(0.25);
+  });
+});

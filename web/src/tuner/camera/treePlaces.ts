@@ -15,6 +15,7 @@ import { VARIANTS } from '../trees/make.ts';
 import type { KindName } from '../trees/kinds.ts';
 import { facePoint, faceWay, wayFace, type V3 } from './globeMap.ts';
 import { FIRS, THIN, type Cover } from './cover.ts';
+export { TAIGA_FIRS } from './cover.ts';
 import { bigSlope, clearOfGate, heightAt, limits, points, climates, TREE, woodedAt, woodIn } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { BODY } from './planet.ts';
@@ -35,21 +36,24 @@ export const CELL_ANGLE = Math.PI / 2 / CELLS;
 
 /**
  * The forest's trees, the flora's kinds (trees/kinds.ts), in their pool's order: the woods' spruce, oak, beech and birch; the taiga's and the cold woods'
- * larch and pine; the dwarf pine where the woods end at their cold limit (the biomes plan's phase 2).
+ * larch and pine; the dwarf pine where the woods end at their cold limit; standing dead trees; small blossoming trees along the woods' edges (the biomes
+ * plan's phase 2, its part 08).
  */
-export const FOREST_KINDS = ['spruce', 'oak', 'beech', 'birch', 'larch', 'pine', 'dwarfPine'] as const satisfies readonly KindName[];
+export const FOREST_KINDS = ['spruce', 'oak', 'beech', 'birch', 'larch', 'pine', 'dwarfPine', 'snag', 'blossom'] as const satisfies readonly KindName[];
 export type ForestKind = (typeof FOREST_KINDS)[number];
 /** The conifers: tinted by the taiga's own (EVERGREEN), each with its year (the larch's needles turn and fall: treeYear.ts). */
 export const CONIFERS: readonly ForestKind[] = ['spruce', 'larch', 'pine', 'dwarfPine'];
+/** What has no leaves at all, a standing dead tree: none of the woods' tints. */
+export const LEAFLESS: readonly ForestKind[] = ['snag'];
 /** Every tree there is: each of FOREST_KINDS in its shapes, its three ages (trees/make.ts VARIANTS), in this order (their impostors' layers). */
 export const POOL: readonly { name: ForestKind; variant: number }[] = FOREST_KINDS.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
 /** Which tree of the pool a number is. */
 export const nameOf = (tree: number): ForestKind => POOL[tree]!.name;
 /** How far each tree's crown reaches round its trunk, m (times its size), as they stand apart: 0.78 to 0.96 of the flora's grown age's (trees/kinds.ts;
  * test/forest.test.ts), their crowns interlocking a little as a wood's do. */
-export const CROWN: Record<ForestKind, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8, larch: 4.4, pine: 4.6, dwarfPine: 2.2 };
+export const CROWN: Record<ForestKind, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8, larch: 4.4, pine: 4.6, dwarfPine: 2.2, snag: 3.2, blossom: 2.7 };
 /** How wide each tree's trunk is at its foot, m (times its size): what whoever walks bumps into. */
-export const TRUNK: Record<ForestKind, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22, larch: 0.3, pine: 0.32, dwarfPine: 0.15 };
+export const TRUNK: Record<ForestKind, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22, larch: 0.3, pine: 0.32, dwarfPine: 0.15, snag: 0.28, blossom: 0.18 };
 /** Two trees stand no nearer than so much of both their crowns' reach. */
 export const APART = 0.5;
 /** A tree's own size: from so much of its model's, to as much more. Where its woods thin out, less (land.ts TREE.size). */
@@ -111,14 +115,32 @@ export function coniferOf(k: number, warm: number, wets: number, grown: number):
   return 0;
 }
 /**
- * Which tree it is (its number in FOREST_KINDS), by its cover's (land.ts TREE): in the woods, as many firs as there are there (`firs`), more or fewer grove by
- * grove (`groves`, the noise there); which conifer, by its climate (`coniferOf`).
+ * Which broadleaf (its number in FOREST_KINDS), by `k` (0 to 1, its own), the year's warmth there, °C, and how whole its wood is there (`wooded`, 0 to 1):
+ * oaks, beeches and birches by KINDS_BY where it is warm enough for each (no beech under a year's 4 °C nor oak under 5, birches in their place: a taiga's
+ * broadleaves are birches); small blossoming trees among them where the wood thins to its edge (docs/biomes-plan/08). GLSL treePlacesGlsl.ts: the same.
  */
-function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, warm: number, wets: number, grown: number): number {
+export const BROAD_BY = { oak: [4, 6], beech: [3, 5], blossom: 0.3, edge: [0.35, 0.75] } as const;
+const rise = (edge: readonly [number, number], v: number) => 1 - below(edge, v);
+export function broadleafOf(k: number, warm: number, wooded: number): number {
+  const oaks = KINDS_BY.oaks * rise(BROAD_BY.oak, warm);
+  const beeches = (KINDS_BY.beeches - KINDS_BY.oaks) * rise(BROAD_BY.beech, warm);
+  const blossom = BROAD_BY.blossom * below(BROAD_BY.edge, wooded) * rise(BROAD_BY.oak, warm);
+  if (k < blossom) return 8;
+  const r = (k - blossom) / (1 - blossom);
+  return r < oaks ? 1 : r < oaks + beeches ? 2 : 3;
+}
+/** So many of a wood's or a taiga's trees stand dead (a natural wood's some 5 to 10 % of its stems; fewer seen standing). */
+export const SNAGS = 0.04;
+/**
+ * Which tree it is (its number in FOREST_KINDS), by its cover's (land.ts TREE): in the woods, as many firs as there are there (`firs`), more or fewer grove by
+ * grove (`groves`, the noise there); which conifer, by its climate (`coniferOf`); which broadleaf, by its climate and its wood (`broadleafOf`); some standing
+ * dead in a wood or a taiga (SNAGS).
+ */
+function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, warm: number, wets: number, grown: number, wooded: number): number {
+  if ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')) return 7;
   const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs + FIRS.grove * (0.5 - groves)));
-  if ((h3 & 255) / 256 < share) return coniferOf(((h3 >>> 8) & 255) / 256, warm, wets, grown);
   const k = ((h3 >>> 8) & 255) / 256;
-  return k < KINDS_BY.oaks ? 1 : k < KINDS_BY.beeches ? 2 : 3;
+  return (h3 & 255) / 256 < share ? coniferOf(k, warm, wets, grown) : broadleafOf(k, warm, wooded);
 }
 
 // ------------------------------------------------------------------------------------------------ where cells lie
@@ -231,7 +253,7 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   if (y < limits.sea + SHORE) return null;
   const share = woodedAt(x, z, y, climates.at(x, z, y));
   if ((h2 >>> 16) / 65536 >= share) return null;
-  const kind = kindOf(h3, TREE.cover, TREE.firs, lookAt(p, 'groves'), TREE.warm, TREE.wets, Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest))));
+  const kind = kindOf(h3, TREE.cover, TREE.firs, lookAt(p, 'groves'), TREE.warm, TREE.wets, Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest))), TREE.wooded);
   const groves = Math.max(0, GROVES.indexOf(TREE.cover as (typeof GROVES)[number]));
   const t = Math.min(1, Math.max(0, (points.north(x, z)[1] + 0.05) / 0.1));
   const south = ((h3 >>> 16) & 255) / 256 >= t * t * (3 - 2 * t) ? 1 : 0;

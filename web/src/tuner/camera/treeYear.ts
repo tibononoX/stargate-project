@@ -5,7 +5,7 @@
 // impostors, a tree at a time (camera/forest.ts). Pure.
 import { KINDS, type Look } from '../trees/kinds.ts';
 import { VARIANTS } from '../trees/make.ts';
-import { CONIFERS, FOREST_KINDS, type ForestKind } from './treePlaces.ts';
+import { CONIFERS, FOREST_KINDS, LEAFLESS, type ForestKind } from './treePlaces.ts';
 
 type V3 = [number, number, number];
 /** A look as the shaders read it: its two tones, how many of its leaves are on it, its flowers and its fruit (colour and share), whether they are its buds. */
@@ -37,8 +37,8 @@ export function lookNow(year: readonly Look[], phase: number): LookNow {
   };
 }
 
-/** The forest's broadleaves: whose mean tint the woods' paint stands for. */
-export const BROADLEAVES: readonly ForestKind[] = FOREST_KINDS.filter((n) => !CONIFERS.includes(n));
+/** The woods' broadleaves: whose mean tint the woods' paint stands for (the blossoming trees at their edges are too few). */
+export const BROADLEAVES: readonly ForestKind[] = ['oak', 'beech', 'birch'];
 const meanTone = (l: LookNow): V3 => mix3(l.toneA, l.toneB, 0.5);
 
 /**
@@ -50,7 +50,7 @@ export function forestLooks(phase: number): Record<ForestKind, LookNow> {
   const tones = BROADLEAVES.map((n) => meanTone(looks[n]));
   const mean = [0, 1, 2].map((c) => tones.reduce((s, t) => s + t[c]!, 0) / tones.length);
   for (const n of FOREST_KINDS) {
-    const by = n === 'larch' ? [1, 1, 1] : CONIFERS.includes(n) ? meanTone(looks[n]) : mean;
+    const by = n === 'larch' || LEAFLESS.includes(n) ? [1, 1, 1] : CONIFERS.includes(n) ? meanTone(looks[n]) : mean;
     const l = looks[n];
     l.toneA = [0, 1, 2].map((c) => l.toneA[c]! / Math.max(0.05, by[c]!)) as V3;
     l.toneB = [0, 1, 2].map((c) => l.toneB[c]! / Math.max(0.05, by[c]!)) as V3;

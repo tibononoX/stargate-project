@@ -173,12 +173,22 @@ describe('where each tree stands', () => {
       expect(many, name).toBeGreaterThan(low);
       expect(many, name).toBeLessThan(high);
       const kinds = new Set(trees.map((t) => nameOf(t.tree)));
-      // (Conifers alone in the taiga, as its climate has them, spruces and larches where winters are coldest (coniferOf); in the woods spruces among the
-      // broadleaves; none in the jungle.)
+      // (The taiga's conifers as its climate has them, spruces and larches where winters are coldest (coniferOf), a birch in ten among them; in the woods
+      // spruces among oaks, beeches and birches; none in the jungle; standing dead trees in a wood or a taiga alone, a few in a hundred: part 08.)
       const conifers = [...kinds].filter((k) => CONIFERS.includes(k));
-      if (name === 'taiga') expect([conifers.length === kinds.size, kinds.has('spruce')]).toEqual([true, true]);
-      else expect([...kinds].filter((k) => !CONIFERS.includes(k)).sort(), name).toEqual(['beech', 'birch', 'oak']);
+      const share = (...of: string[]) => trees.filter((t) => of.includes(nameOf(t.tree))).length / trees.length;
+      const broad = [...kinds].filter((k) => !CONIFERS.includes(k) && k !== 'snag' && k !== 'blossom').sort();
+      if (name === 'taiga') {
+        expect(broad).toEqual(['birch']);
+        expect(share('birch')).toBeGreaterThan(0.05);
+        expect(share('birch')).toBeLessThan(0.15);
+      } else expect(broad, name).toEqual(['beech', 'birch', 'oak']);
       expect(conifers.includes('spruce'), name).toBe(name !== 'jungle');
+      if (name === 'jungle') expect(share('snag')).toBe(0);
+      else {
+        expect(share('snag'), name).toBeGreaterThan(0.01);
+        expect(share('snag'), name).toBeLessThan(0.08);
+      }
       // (Each with its own woods' leaves, a fir its own all year; thick, as its wood is all round it.)
       const cover = GROVES.indexOf(name as (typeof GROVES)[number]);
       expect(trees.filter((t) => t.grove === cover).length / trees.length, name).toBeGreaterThan(0.9);

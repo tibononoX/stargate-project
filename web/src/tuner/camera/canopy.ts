@@ -74,7 +74,8 @@ export const CROWNS_FIRST: Crowns = {
 export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number): Crowns {
   const sums = Array.from({ length: 2 * CROWN_VIEWS }, () => new Float64Array(8));
   // (The firs' crowns the spruce's, the broadleaves' by their shares; the other conifers, where they stand, as the spruce is seen.)
-  const often = [1, KINDS_BY.oaks, KINDS_BY.beeches - KINDS_BY.oaks, 1 - KINDS_BY.beeches, 0, 0, 0];
+  const shares: Partial<Record<string, number>> = { spruce: 1, oak: KINDS_BY.oaks, beech: KINDS_BY.beeches - KINDS_BY.oaks, birch: 1 - KINDS_BY.beeches };
+  const often = FOREST_KINDS.map((n) => shares[n] ?? 0);
   POOL.forEach(({ name }, layer) => {
     const kind = FOREST_KINDS.indexOf(name);
     const group = CONIFERS.includes(name) ? 0 : CROWN_VIEWS;

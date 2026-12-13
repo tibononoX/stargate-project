@@ -18,7 +18,7 @@ import { BIG, CUSHIONS, DRY, FIELDS, FINE, LICHEN, LIES, OFTEN, PATCHES_OF, ROCK
 import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
-import { AGED, APART, BLOCK, CLIMB, CONIFER_BY, CONIFER_POOL, CROWN, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
+import { AGED, APART, BLOCK, BROAD_BY, CLIMB, CONIFER_BY, CONIFER_POOL, CROWN, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, SNAGS, TAIGA_FIRS, TILE, wayOfCell } from './treePlaces.ts';
 import type { V3 } from './globeMap.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
@@ -166,6 +166,16 @@ uint coniferOf(float k, float warm, float wets, float grown) {
   if (k < dwarf + (1.0 - dwarf) * (larch + (1.0 - larch) * pine)) return 5u;
   return 0u;
 }
+// Which broadleaf (treePlaces.ts broadleafOf: the same): oaks, beeches and birches where it is warm enough for each, small blossoming trees where the wood
+// thins to its edge.
+uint broadleafOf(float k, float warm, float wooded) {
+  float oaks = ${f(KINDS_BY.oaks)} * smoothstep(${BROAD_BY.oak.map(f).join(', ')}, warm);
+  float beeches = ${f(KINDS_BY.beeches - KINDS_BY.oaks)} * smoothstep(${BROAD_BY.beech.map(f).join(', ')}, warm);
+  float blossom = ${f(BROAD_BY.blossom)} * below_(vec2(${BROAD_BY.edge.map(f).join(', ')}), wooded) * smoothstep(${BROAD_BY.oak.map(f).join(', ')}, warm);
+  if (k < blossom) return 8u;
+  float r = (k - blossom) / (1.0 - blossom);
+  return r < oaks ? 1u : r < oaks + beeches ? 2u : 3u;
+}
 // How much the ground climbs a metre from one place to another (step_: over its way up, d), in a byte (treePlaces.ts climbOf).
 uint climbOf(vec3 step_, vec3 d) {
   float up = dot(step_, d);
@@ -283,10 +293,10 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
       1u | ((half_ >> 3) << 1) | (lies << 6) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16) | (uint(255.0 * min(1.0, wooded) + 0.5) << 24));
     return;
   }
-  float some = ${indexes('taiga')} ? 1.0 : ${indexes('jungle', 'savanna')} ? 0.0 : clamp(firShare(warm, field) + ${f(FIRS.grove)} * (0.5 - ${look('groves', 'q')}), ${FIRS.few}, ${1 - FIRS.few});
+  float some = ${indexes('taiga')} ? ${f(TAIGA_FIRS)} : ${indexes('jungle', 'savanna')} ? 0.0 : clamp(firShare(warm, field) + ${f(FIRS.grove)} * (0.5 - ${look('groves', 'q')}), ${FIRS.few}, ${1 - FIRS.few});
   bool firs = float(h3 & 255u) / 256.0 < some;
   float other = float((h3 >> 8) & 255u) / 256.0;
-  uint kind = firs ? coniferOf(other, warm, wets, grown) : other < ${KINDS_BY.oaks} ? 1u : other < ${KINDS_BY.beeches} ? 2u : 3u;
+  uint kind = float(h3 >> 24) / 256.0 < ${f(SNAGS)} && (${indexes('woods', 'taiga')}) ? 7u : firs ? coniferOf(other, warm, wets, grown) : broadleafOf(other, warm, share);
   float size = (${SIZES[0]} + ${SIZES[1]} * float((h0 >> 16) & 255u) / 255.0) * mix(${f(THIN.smallest)}, 1.0, grown);
   // (Whose leaves it has; by the equator, either half's seasons by its own chance.)
   uint groves = ${GROVES.slice(1).map((c, i) => `top == ${COVERS.indexOf(c)} ? ${i + 1}u : `).join('')}0u;
