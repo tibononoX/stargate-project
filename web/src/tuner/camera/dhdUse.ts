@@ -40,10 +40,10 @@ export function used(u: Use, now: number, key: { pressed: boolean; down: boolean
 }
 
 /**
- * Its key tapped through his eyes, within reach: the DHD wholly idle (the gate shut, nothing pressed on it), the address book opens, the mouse there to pick an
- * address or press its symbols (the owner's request, 2026-12-13); else the symbol looked at is pressed.
+ * Its key tapped through his eyes, within reach, on its red button: the DHD wholly idle (the gate shut, nothing pressed on it), the address book opens, the
+ * mouse there to pick an address or press its symbols (the owner's request, 2026-12-13); else what is looked at is pressed.
  */
-export const opensBook = (u: Use, idle: boolean, reached: boolean): boolean => u.taps && idle && reached;
+export const opensBook = (u: Use, part: Part | null, idle: boolean, reached: boolean): boolean => u.taps && part === 'dome' && idle && reached;
 /**
  * Whether the view turns a little after the mouse, as in Star Citizen: only while its key is held with nothing open over the view; a menu open (the address
  * book), the mouse its key brings moves alone, the camera held as it is (the owner's rule, 2026-12-13).

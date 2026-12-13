@@ -364,23 +364,32 @@ describe("the player's hand on it", () => {
     t.beat(false);
     expect(t.pressed).toEqual(['dome']);
   });
-  it('through his eyes, at a DHD wholly idle (the gate shut, nothing pressed), opens the address book at a tap within reach, pressing nothing', () => {
-    expect(opensBook({ ...UNUSED, taps: true }, true, true)).toBe(true);
-    expect([opensBook({ ...UNUSED, taps: true }, false, true), opensBook({ ...UNUSED, taps: true }, true, false), opensBook(UNUSED, true, true)]).toEqual([false, false, false]);
+  it('through his eyes, at a DHD wholly idle (the gate shut, nothing pressed), opens the address book at a tap of its red button within reach, pressing nothing', () => {
+    const tap = { ...UNUSED, taps: true };
+    expect(opensBook(tap, 'dome', true, true)).toBe(true);
+    expect([opensBook(tap, 3, true, true), opensBook(tap, null, true, true), opensBook(tap, 'dome', false, true), opensBook(tap, 'dome', true, false), opensBook(UNUSED, 'dome', true, true)]).toEqual([false, false, false, false, false]);
     const t = hand(true);
     t.page.pointerLockElement = t.view;
+    // A symbol: pressed, as ever.
     t.lookAt(middleOf(KEYS[3]!));
     t.beat(false, { idle: true }, 10);
     t.beat(true, { idle: true }, 5);
     t.beat(false, { idle: true });
+    expect([t.opened(), t.pressed.splice(0)]).toEqual([0, [3]]);
+    t.beat(false, { idle: true }, 12);
+    // Its red button: the address book.
+    t.lookAt(DOME_TOP);
+    t.beat(false, { idle: true }, 10);
+    t.beat(true, { idle: true }, 3);
+    t.beat(false, { idle: true });
     expect([t.opened(), t.pressed]).toEqual([1, []]);
-    // Something pressed already, or the gate going: the symbol looked at, as ever.
-    t.beat(true, {}, 5);
+    // Something pressed already, or the gate going: the red button, as ever.
+    t.beat(true, {}, 3);
     t.beat(false);
-    expect([t.opened(), t.pressed.splice(0)]).toEqual([1, [3]]);
+    expect([t.opened(), t.pressed.splice(0)]).toEqual([1, ['dome']]);
     // Out of reach: neither.
     const away = { idle: true, near: false, beside: false };
-    t.beat(true, away, 5);
+    t.beat(true, away, 3);
     t.beat(false, away);
     expect([t.opened(), t.pressed]).toEqual([1, []]);
   });

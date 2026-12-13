@@ -161,9 +161,9 @@ export class DhdHand {
     this.cursor.aim(aims);
     if (aims) this.over(part, b);
     // (What was there as its key went down: one often looks on to the next symbol before it is let go.)
-    // (The DHD wholly idle: the address book, the mouse there.)
-    if (opensBook(this.use, b.idle, b.near || this.use.there)) return void b.open();
     const taps = this.use.taps ? (this.meant ?? part) : null;
+    // (Its red button, the DHD wholly idle: the address book, the mouse there.)
+    if (opensBook(this.use, taps, b.idle, b.near || this.use.there)) return void b.open();
     if (taps !== null && this.press(taps, b.near || this.use.there, b)) this.tapped = { part: taps, until: b.now + TAPPED };
     this.down = this.tapped && b.now < this.tapped.until ? this.tapped.part : null;
   }
