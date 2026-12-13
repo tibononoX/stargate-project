@@ -17,7 +17,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | Part | What it holds | Lines |
 |---|---|---|
 | [01](flora/01-how-to-read-it.md) | How to read it: the marks, how much grows, what an entry says, the style, in what order to model a family | 72 |
-| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; the first family as made; **what stands in the way** | 169 |
+| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; the first family as made; **what stands in the way** | 170 |
 | [03](flora/03-why-plants-look-so.md) | Why plants look as they do (water, gravity, cold, beasts, fire, wind); what a world's seed may change, and what it never may | 77 |
 | [04](flora/04-the-one-list.md) | **The one list**: the 98 models in the order of the phases, counted, with their biomes, rank, maker and triangles | 177 |
 | [05](flora/05-woods-the-places.md) | Phase 2's places: woods, open woodland, meadows, taiga, alpine meadow | 118 |

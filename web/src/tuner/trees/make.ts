@@ -126,7 +126,7 @@ function clump(m: Mesh, r: () => number, o: { at: V3; ax: [V3, V3, V3]; size: V3
     const tangent = unit(cross(out, unit([r() - 0.5, r() - 0.5, r() - 0.5])));
     const way = unit(add(add(mul(tangent, 0.8), mul(out, 0.55)), add([0, -(o.down ?? 0.25), 0], mul(o.along ?? [0, 0, 0], 0.7))));
             const L = o.long * (0.8 + 0.4 * r()) * (inner ? 1.2 : 1);
-        // (A conifer's sprigs, the flora's: `level` of them hung as a spruce's are, after the owner's photograph of one (2026-12-13). From the draws
+    // (A conifer's sprigs, the flora's: `level` of them hung along their boughs, the larch's and the young pine's. From the draws
     // already made: the crown keeps its shape.)
     const flat = o.level && o.along ? held(way, tangent, d[0], o.along, ax[2], o.down ?? 0.25, o.level) : null;
     const a = add(p, mul(flat?.way ?? way, -L * 0.35));
@@ -157,7 +157,7 @@ function clump(m: Mesh, r: () => number, o: { at: V3; ax: [V3, V3, V3]; size: V3
 }
 
 /**
- * A conifer's sprig hung as a spruce's are (clump `level`), after the owner's photograph of one (2026-12-13): along its bough they hang below it,
+  * A conifer's sprig hung along its bough (clump `level`: the larch's, the young pine's; the spruce has boughs of its own, `arm`): they hang below it,
  * out and down (by `down`, more or less as its random `tangent` rises), a curtain seen face on from the side, spread a little across the bough as
  * far as the tangent lies along its `side`; at the bough's end (`at`, -1 at its foot to 1 there) they turn out and up, lying flat. So much (`level`)
  * of each, the rest as it was: some sprigs still go their own way.
@@ -654,11 +654,12 @@ export function treeOf(grow: () => Mesh, loose = false): Tree {
  * that power, and so much more, m); how they rise (their clump over or under the bough); their clump's shape, its cards, its sprigs' length (m, and so
  * much more a metre of bough) and width; its leaves' colours and its bark; its trunk's radius at its foot; `barkMat` and `mat`, its bark's and its
  * leaves' materials (the spruce's if not said); `down`, how its sprigs hang; `tip`, its leader's length; `minBough`, the shortest bough drawn as wood;
-    * `twigs`, bare twigs a clump, and `twigCol` their colour (its bark's, darker, if not said); `level`, how far its sprigs are held level along their
-  * boughs (clump `level`: 0, each its own way, as Play in 3D's spruce); `ragged`, how much its boughs' lengths differ (0.2 if not said: a ragged
+     * `twigs`, bare twigs a clump, and `twigCol` their colour (its bark's, darker, if not said); `level`, how far its sprigs are held along their boughs,
+ * hanging (clump `level`: 0, each its own way, as Play in 3D's spruce); `arms`, its boughs drawn as a spruce's are, in place of clumps (`arm`: how far
+ * their ends turn up, and how many sprigs a metre of bough; `fat` and `cards` then unused); `ragged`, how much its boughs' lengths differ (0.2 if not said: a ragged
  * edge, some boughs standing out); `egg`, its boughs longest a third of the way up, not at its foot (0 a cone; 1 an egg: a young broadleaf's crown).
  */
-export type Conifer = { tall: number; from: number; top: number; per: number; n: [number, number]; long: number; pow: number; add: number; rise: number; fat: [number, number, number]; cards: [number, number]; sprig: [number, number]; wide: number; cols: [V3, V3]; bark: V3; r0: number; barkMat?: number; mat?: number; down?: number; tip?: number; minBough?: number; twigs?: number; twigCol?: V3; egg?: number; level?: number; ragged?: number };
+export type Conifer = { tall: number; from: number; top: number; per: number; n: [number, number]; long: number; pow: number; add: number; rise: number; fat: [number, number, number]; cards: [number, number]; sprig: [number, number]; wide: number; cols: [V3, V3]; bark: V3; r0: number; barkMat?: number; mat?: number; down?: number; tip?: number; minBough?: number; twigs?: number; twigCol?: V3; egg?: number; level?: number; ragged?: number; arms?: { turn: number; perMetre: number } };
 /** A conifer, or a young broadleaf: one straight stem, storeys of boughs up it, each bough a flattened clump of its sprigs or leaves. */
 export function conifer(seed: number, o: Conifer): Mesh {
   const m = new Mesh(), r = rng(seed);
@@ -680,18 +681,22 @@ export function conifer(seed: number, o: Conifer): Mesh {
   } else bough(m, r, [0, -0.3, 0], [0, o.tall, 0], o.r0, 0.05, o.bark, barkMat, 0);
   const crown: V3 = [0, o.tall * 0.45, 0];
   const storeys = Math.round(o.tall * o.per);
-    const twigCol = o.twigCol ?? mul(o.bark, 0.8);
+  const twigCol = o.twigCol ?? mul(o.bark, 0.8);
   for (let k = 0; k < storeys; k++) {
     const t = k / (storeys - 1);
     const y = o.tall * (o.from + (o.top - o.from) * t);
-        const egg = 1 - (o.egg ?? 0) * 0.5 * (1 - Math.min(1, t / 0.35)) ** 2;
+    const egg = 1 - (o.egg ?? 0) * 0.5 * (1 - Math.min(1, t / 0.35)) ** 2;
     const long = o.tall * o.long * (1 - t) ** o.pow * egg + o.add;
     const n = Math.round(o.n[0] + (o.n[1] - o.n[0]) * t);
     for (let i = 0; i < n; i++) {
       const az = k * 2.4 + ((i + (r() - 0.5) * 0.6) / n) * 6.28;
       const out: V3 = [Math.cos(az), 0, Math.sin(az)];
       const side: V3 = [-out[2], 0, out[0]];
-            const L = long * (1 - (o.ragged ?? 0.2) + 2 * (o.ragged ?? 0.2) * r());
+      const L = long * (1 - (o.ragged ?? 0.2) + 2 * (o.ragged ?? 0.2) * r());
+            if (o.arms) {
+        arm(m, r, o, [0, y, 0], out, L, t, crown, barkMat);
+        continue;
+      }
       const at = add([0, y, 0], add(mul(out, L * 0.5), [0, L * o.rise, 0]));
       if (L > (o.minBough ?? 1.2)) bough(m, r, [0, y, 0], add(at, mul(out, L * 0.2)), Math.max(0.05, o.r0 * 0.16), 0.02, o.bark, barkMat, -0.1);
       const down = unit(add([0, 1, 0], mul(out, 0.35)));
@@ -700,6 +705,46 @@ export function conifer(seed: number, o: Conifer): Mesh {
   }
   clump(m, r, { at: [0, o.tall + 0.2, 0], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [0.35, 0.9, 0.35], crown, cards: 16, long: o.tip ?? 0.8, wide: 0.3, cols: o.cols, mat: o.mat ?? M.sprig, down: -0.6 });
   return m;
+}
+
+/**
+ * A spruce's bough, after the owner's photographs of one with its boughs drawn over it (2026-12-13): out from the trunk, the lower ones drooping and
+ * turning up towards their ends, the higher ones rising, the highest steeply (`o.arms.turn`, how far their ends turn up); its sprigs all along it, to
+ * either side and now and then on top, pointing out and up, each seen face on from the bough's side; fewer and bigger at the middle level. `t`: how
+ * high up the crown it stands, 0 to 1.
+ */
+function arm(m: Mesh, r: () => number, o: Conifer, foot: V3, out: V3, L: number, t: number, crown: V3, barkMat: number) {
+  const { turn, perMetre } = o.arms!;
+  const a0 = -0.45 + 1.05 * t + (r() - 0.5) * 0.16;
+  const a1 = a0 + turn * (1 - 0.6 * t);
+  const dir = (a: number): V3 => add(mul(out, Math.cos(a)), [0, Math.sin(a), 0]);
+  const p1 = add(foot, mul(dir(a0), L * 0.55));
+  const p2 = add(p1, mul(dir(a1), L * 0.5));
+  const at = (s: number): V3 => add(add(mul(foot, (1 - s) ** 2), mul(p1, 2 * s * (1 - s))), mul(p2, s * s));
+  const along = (s: number): V3 => unit(add(mul(sub(p1, foot), 1 - s), mul(sub(p2, p1), s)));
+    // Its wood, thin, under its sprigs (at the middle level, the longer boughs' only).
+  const pts = [0, 0.25, 0.5, 0.75, 1].map(at);
+  if (!MID || L > 2.5) limb(m, pts, Math.max(0.025, o.r0 * 0.14 * Math.min(1, L / 3)), 0.01, MID ? 3 : 4, o.bark, barkMat, 0, 0, r);
+  const mat = o.mat ?? M.sprig;
+    const count = Math.max(2, Math.round(L * perMetre * (MID ? 0.36 : 1)));
+  for (let k = 0; k < count; k++) {
+    const s = 0.1 + (0.9 * (k + 0.3 + 0.4 * r())) / count;
+    const p = at(s), tan = along(s);
+    const up = unit(sub([0, 1, 0], mul(tan, tan[1])));
+    const side = unit(cross(tan, up));
+    for (const way0 of [-1, 1, 0]) {
+      // (Now and then a sprig on top.)
+      if (way0 === 0 && r() > 0.45) continue;
+      const e = (way0 === 0 ? 0.95 : 0.6) + (r() - 0.5) * 0.5;
+      const way = unit(add(add(mul(tan, Math.cos(e)), mul(up, Math.sin(e))), mul(side, way0 * (0.55 + 0.35 * r()))));
+            const long = o.sprig[0] * (0.65 + 0.35 * (1 - s) + 0.25 * r()) * (MID ? 1.55 : 1);
+      const a = add(p, mul(way, -long * 0.1));
+      const face = unit(cross(way, unit(add(up, mul(side, (r() - 0.5) * 0.8)))));
+      const col = mul(mix(o.cols[1], o.cols[0], r()), 0.72 + 0.3 * s);
+      const look = (q: V3) => unit(add(add(mul(unit([q[0] + 1e-4, 0, q[2]]), 0.75), mul(unit(sub(q, crown)), 0.3)), [0, 0.2, 0]));
+      card(m, [a, add(a, mul(way, long))], () => o.wide * long, () => face, col, LOOSE ? mat + 0.449 * LOOSE() : mat, look);
+    }
+  }
 }
 
 export { witnessBroadleaf, Mesh, LEAF, LEAF2, BARK, TUFT, M as MATS };
