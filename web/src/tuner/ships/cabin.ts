@@ -3,7 +3,7 @@
 // show's clip of the set piece open in a forest shows it through the camera that filmed it, and the films of the set's inside: padded benches down both sides
 // between the posts and on to the bulkhead, three rows of blocks in their backs, over them a raised band, a lamp, the vault; its rear wall with the doorway
 // in it. In the hull's own frame, m; heights over its floor, which is level with the ramp's hinge. Pure.
-import { aftFace, bulkhead, sidesOf } from './bulkhead.ts';
+import { aftFace, bulkhead, leaf, sidesOf } from './bulkhead.ts';
 import { HUNG, LONG, cockpit, zigzag } from './cockpit.ts';
 import { COLOURS, MAT, Mesh, add, cross, dot, mul, sub, unit, withHole, type Corner } from './mesh.ts';
 import { RAMP, REAR_SUNK, TILE, doorway, rearSurface } from './ramp.ts';
@@ -60,9 +60,10 @@ const PALE: V3 = [0.5, 0.47, 0.41];
 
 /**
  * The cabin: the face's inside, its floor, the cockpit, the bulkhead, the aft cabin, its rear wall with the doorway in it. `half`: the hull's section, its
- * port half from the middle of its floor; `glass`: the windshield's outline on the face.
+ * port half from the middle of its floor; `glass`: the windshield's outline on the face; `leaves`: what the bulkhead's two doors are made in, port and
+ * starboard, shut.
  */
-export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }[], glass: readonly P2[]) {
+export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }[], glass: readonly P2[], leaves?: readonly [Mesh, Mesh]) {
   const e = ends(s);
   const IN = COLOURS[MAT.cabin]!;
   // (The skin's inside: the section moved in, over the floor.)
@@ -129,6 +130,8 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   }
   for (const [x, y, z] of SPOTS.slice(2)) hung(mesh, [x, y, z], up(TRAY.over) - y);
   bulkhead({ fore: ahead, aft: mesh, lining: new Inside(solid, [], [...ahead.tubes, ...mesh.tubes]) }, FLOOR, BULKHEAD);
+  // (Its doors, each face lit by the lamps of the room it faces.)
+  if (leaves) ([1, -1] as const).forEach((side, k) => leaf({ fore: new Inside(leaves[k]!, [], ahead.tubes), aft: new Inside(leaves[k]!, [], mesh.tubes) }, side, FLOOR, BULKHEAD));
   // At the head of the doorway in the rear a face across it, a centimetre wider than that, down to the ceiling and the vault, which hang lower.
   const head = inset(way, -0.01).slice(2);
   const reach = head[0]![0];

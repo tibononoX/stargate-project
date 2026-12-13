@@ -57,4 +57,8 @@
   now: "Raise the folded engine" (5.5 cm; the rams on the arm's second length, mid-way out, a box round its first one's end); then "The new pods are great!!
   Can you just make the animation more synched so the arms don't have to bend downwards initially?", drawn over a view from behind half way (the arm now
   straightens as the panel goes out). See 06-pods.md.
+- **Its door, its rooms' light, its headlight** (2026-12-13, afternoon): "Separate the back of the ship's lights form the cockpit", "Add a double sliding door to
+  the middle wall separating the two (you see it in one of the references I sent you)" (their film, the cockpit with its door shut), "make that lower part on
+  the nose a toggleable headlight", drawn over a view of the nose; then "Can I control the lights of the aft and the cockpit individually, that's what I meant
+  by separate", "The headlight should be facing forward". See 04-inside.md and 03-what-is-on-it.md.
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).

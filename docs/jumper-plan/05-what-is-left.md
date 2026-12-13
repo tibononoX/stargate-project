@@ -13,12 +13,12 @@ too short and its face too sloped: one model measured in 3D beat both.
 
 ## What is not done
 
-- The cockpit's two-leaf door, in the leaning wall's doorway; its seats turning.
+- Its seats turning.
 - Its pods: the show's bay open aft, the engine folded as wide as the show's (where our cabin is), the engine where the silhouette has it, beside a panel
   whose top corner is lower (06-pods.md).
 - The pods' arm is some 0.2 m lower on the hull than the card's (where the owner drew it); on its way out it slopes down 6° while the panel passes the bay
   floor's edge, the bars still lying over the carriage (06-pods.md).
 - The door: the card's looks 5 to 15 % wider than ours (1.68 m, the print model's), the set piece's ramp is 2.0 m wide.
-- The whole ship is 556 triangles short of the 95,000 its test allows: anything added to it needs as many taken off elsewhere, or that limit raised.
+- The whole ship is 68 triangles short of the 95,000 its test allows: anything added to it needs as many taken off elsewhere, or that limit raised.
 - The cheeks stand 43 cm forward of the face here (the owner's "cheeks longer"), some 20 on the film's set piece, as far as one shot tells.
 - No levels of detail, no sound, nothing in the game.

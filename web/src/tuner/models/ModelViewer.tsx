@@ -1,5 +1,5 @@
 // The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
-// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the puddle jumper (ships/; &flying, &unlit, &ramp: its ramp down, &ramp=0.5: half way; &pods: its drive pods out, the same). One finger or the left
+// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the puddle jumper (ships/; &flying, &unlit (&unlit=cockpit, &unlit=aft: only that room's lamps out), &ramp: its ramp down, &ramp=0.5: half way; &pods: its drive pods out, the same; &door=0: the door between its rooms shut, &door=0.5 half open; &headlight: its headlight on). One finger or the left
 // button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
 // &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). At /tools/textures (here: ?textures) it opens on the gate's textures
 // (Textures.tsx), the only thing it keeps. A tree: &variant=0 to 2, &drawn=full, mid, impostor, three (side by side) or distance (each level as far as the eye is). The gate can be lit as on a real world (WorldLight.tsx): &world=1&hour=18&weather=storm.
@@ -33,6 +33,7 @@ import { WorldLight, firstHour, type WorldLook } from './WorldLight.tsx';
 import { FRAMES, FRAME_PX, TreeRenderer, levelsAt, type Planted, type TreeLevel } from '../trees/glTrees.ts';
 import { growTree } from '../trees/grow.ts';
 import { TREE_NAMES, VARIANTS, type Tree as TreeMesh, type TreeName } from '../trees/make.ts';
+import { DOORS } from '../ships/bulkhead.ts';
 import { ShipRenderer } from '../ships/glShip.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
 import { STRIDE as SHIP_STRIDE } from '../ships/mesh.ts';
@@ -46,10 +47,10 @@ type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName | 'jumper';
 type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
 type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
 /**
- * The jumper flying or on the grass, its cabin's lamps lit, how far down its ramp is to go (0 shut, 1 down), how far out its pods (0 in, 1 out: only flying,
- * as the show opens them).
+ * The jumper flying or on the grass, its cockpit's lamps lit and its aft cabin's (each apart), how far down its ramp is to go (0 shut, 1 down), how far out its pods (0 in, 1 out: only flying,
+ * as the show opens them), how far open the door between its rooms (0 shut, 1 open), its headlight lit.
  */
-type ShipShow = { flying: boolean; power: boolean; ramp: number; pods: number };
+type ShipShow = { flying: boolean; power: { cockpit: boolean; aft: boolean }; ramp: number; pods: number; door: number; head: boolean };
 
 const DEG = Math.PI / 180;
 /** `ship`: how the jumper is to be shown, seen from there. */
@@ -271,15 +272,15 @@ let madeJumper: Jumper | null = null;
 /** The puddle jumper, made once (half a second). */
 const jumper = () => (madeJumper ??= makeJumper());
 /** How many triangles it is. */
-const trianglesOf = ({ solid, ramp, pods }: Jumper) => [solid, ramp, ...pods.map((p) => p.data)].reduce((m, part) => m + part.length, 0) / SHIP_STRIDE / 3;
+const trianglesOf = ({ solid, ramp, pods, leaves }: Jumper) => [solid, ramp, ...pods.map((p) => p.data), ...leaves.map((l) => l.data)].reduce((m, part) => m + part.length, 0) / SHIP_STRIDE / 3;
 /** How high it flies when it is shown flying, m: seen from under. */
 const FLYING = 2.4;
 /** How high it stands on the grass, its floor over it, m: its belly just off it. */
 const STANDS = JUMPER.hang + 0.03;
-/** The puddle jumper on the grass, in the sun, or flying over it (until its pods are in); its ramp and its pods go where they are asked to in their own time. */
-function Ship({ orbit, stage, from, flying, power, ramp, pods }: Shown & ShipShow) {
+/** The puddle jumper on the grass, in the sun, or flying over it (until its pods are in); its ramp, its pods and its door go where they are asked to in their own time. */
+function Ship({ orbit, stage, from, flying, power, ramp, pods, door, head }: Shown & ShipShow) {
   const holder = useRef<HTMLDivElement>(null);
-  const way = useRef({ ramp: { at: ramp, speed: 0 }, pods: { at: pods, speed: 0 }, last: 0 });
+  const way = useRef({ ramp: { at: ramp, speed: 0 }, pods: { at: pods, speed: 0 }, door: { at: door, speed: 0 }, last: 0 });
   useGlCanvas(
     holder,
     ShipRenderer.create,
@@ -287,11 +288,11 @@ function Ship({ orbit, stage, from, flying, power, ramp, pods }: Shown & ShipSho
       const o = orbit.current;
       const was = way.current;
       const later = was.last ? Math.min(100, now - was.last) / 1000 : 0;
-      const on = (way.current = { ramp: rampOn(was.ramp, ramp, later), pods: podsOn(was.pods, pods, later), last: now });
+      const on = (way.current = { ramp: rampOn(was.ramp, ramp, later), pods: podsOn(was.pods, pods, later), door: rampOn(was.door, door, later, DOORS), last: now });
       const flies = flying || on.pods.at > 0;
       const lift = flies ? FLYING : STANDS;
       const { eye, right, up, back } = eyeOf({ ...o, at: [o.at[0], o.at[1] + lift, o.at[2]] });
-      r.draw(jumper(), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: power ? 1 : 0, drive: flies ? 1 : 0, turn: rampDown(STANDS) * on.ramp.at, pods: on.pods.at });
+      r.draw(jumper(), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: { cockpit: power.cockpit ? 1 : 0, aft: power.aft ? 1 : 0 }, drive: flies ? 1 : 0, turn: rampDown(STANDS) * on.ramp.at, pods: on.pods.at, door: on.door.at, head: head ? 1 : 0 });
     },
     'model viewer',
   );
@@ -320,7 +321,7 @@ export function ModelViewer() {
   const tell = useCallback((t: TreeMesh | null, now: string | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, now }), []);
   const [ship, setShip] = useState<ShipShow>(() => {
     const part = (name: string) => (asked.has(name) ? Math.min(1, Math.max(0, Number(asked.get(name) || 1) || 0)) : 0);
-    return { flying: asked.has('flying') || part('pods') > 0, power: !asked.has('unlit'), ramp: part('ramp'), pods: part('pods') };
+    return { flying: asked.has('flying') || part('pods') > 0, power: { cockpit: !['', 'cockpit'].includes(asked.get('unlit') ?? 'lit'), aft: !['', 'aft'].includes(asked.get('unlit') ?? 'lit') }, ramp: part('ramp'), pods: part('pods'), door: asked.has('door') ? part('door') : 1, head: asked.has('headlight') };
   });
   const [pale, setPale] = useState(asked.has('pale'));
   const textures = useTextures();
@@ -546,7 +547,10 @@ export function ModelViewer() {
             {box_('Its ramp down', ship.ramp > 0, (v) => setShip({ ...ship, ramp: v ? 1 : 0 }))}
             {box_('Its pods out', ship.pods > 0, (v) => setShip({ ...ship, pods: v ? 1 : 0, flying: v || ship.flying }))}
             {box_('Flying', ship.flying, (v) => setShip({ ...ship, flying: v, pods: v ? ship.pods : 0 }))}
-            {box_('Its lamps lit', ship.power, (v) => setShip({ ...ship, power: v }))}
+            {box_('Its door open', ship.door > 0, (v) => setShip({ ...ship, door: v ? 1 : 0 }))}
+            {box_('Its headlight on', ship.head, (v) => setShip({ ...ship, head: v }))}
+            {box_('Its cockpit’s lamps lit', ship.power.cockpit, (v) => setShip({ ...ship, power: { ...ship.power, cockpit: v } }))}
+            {box_('Its aft cabin’s lamps lit', ship.power.aft, (v) => setShip({ ...ship, power: { ...ship.power, aft: v } }))}
             <p className="models-facts">
               {JUMPER.long} m long, {JUMPER.wide} m wide, {JUMPER.tall} m tall, its pods in: {trianglesOf(jumper()).toLocaleString('en')} triangles.
             </p>
