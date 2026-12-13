@@ -345,10 +345,10 @@ export function turnedNow(now: Float32Array, summer: Float32Array, season: numbe
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 /**
  * How many of the woods' trees are firs (the taiga's all are; the jungle's and the savanna's none): all of them where the year's warmth is `cold` °C, none
- * where it is `warm`, so more as one climbs or goes towards the pole; the choosing field as much as `field` more or fewer, over hundreds of metres; in each
- * grove (look.ts `groves`, 60 m) as much as `grove` (treePlaces.ts kindOf): stands of both, ever mixed, never one or the other alone (`few`).
+ * where it is `warm`, so more as one climbs or goes towards the pole; the choosing field as much as `field` more or fewer, over hundreds of metres; stand
+ * by stand (treePlaces.ts ONE_KIND, kindOf): stands of either, ever mixed, never one or the other alone (`few`).
  */
-export const FIRS = { warm: 9, cold: -3, field: 0.35, grove: 1, few: 0.04 } as const;
+export const FIRS = { warm: 9, cold: -3, field: 0.35, few: 0.04 } as const;
 /** In a taiga, so many of its trees are conifers, the rest birches (docs/biomes-plan/08: 8 spruce or larch, 1 pine, 1 birch). */
 export const TAIGA_FIRS = 0.9;
 /**

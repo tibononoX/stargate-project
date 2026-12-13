@@ -9,7 +9,7 @@ import { HERE_GLSL } from './globeGlsl.ts';
 import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn } from './grassCards.ts';
 import { GROUND_GLSL, MATERIALS } from './groundPaint.ts';
 import { LOOK_GLSL, look } from './look.ts';
-import { coversAt, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, WOODS, WOODS_COVER, type Covered } from './land.ts';
+import { coversAt, EDGE, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, WOODS, WOODS_COVER, type Covered } from './land.ts';
 
 export const TURF_GLSL = `
 ${LOOK_GLSL}
@@ -47,6 +47,17 @@ float woodsBy(vec3 q, float px, float soft, vec3 m) {
     float g = mix(0.5 * ${look('close', 'q')} + 0.5 * ${look('close2', 'q')}, 0.6 * ${look('close2', 'q')} + 0.4 * ${look('tops', 'q')}, m.y);
     closed = mix(1.0 - smoothstep(m.z - ${GAPS.soft.toFixed(2)}, m.z + ${GAPS.soft.toFixed(2)}, g), smoothstep(${GAPS.cover[0]}, ${GAPS.cover[1]}, m.z), fades(px, 20.0));
   }
+  return mix(groves, closed, m.x);
+}
+// How near a gap's or a wood's edge a place is where its trees stand so (land.ts edgeBy: the same): where its young grow.
+float edgesBy(vec3 q, vec3 m) {
+  float groves = 0.0;
+  if (m.x < 1.0) {
+    float t = ${WOODS.at.toFixed(2)} - ${WOODS.steep.toFixed(1)} * (broadAt(q, 0.0) - ${WOODS.over.toFixed(2)});
+    groves = 1.0 - smoothstep(t, t + ${(WOODS.soft + EDGE).toFixed(2)}, ${look('close', 'q')} * 0.75 + ${look('close2', 'q')} * 0.25);
+  }
+  float closed = 0.0;
+  if (m.x > 0.0) closed = smoothstep(m.z - ${EDGE.toFixed(2)}, m.z, mix(0.5 * ${look('close', 'q')} + 0.5 * ${look('close2', 'q')}, 0.6 * ${look('close2', 'q')} + 0.4 * ${look('tops', 'q')}, m.y));
   return mix(groves, closed, m.x);
 }
 // The woods' groves and glades of old (land.ts GROVES).

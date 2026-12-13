@@ -143,8 +143,11 @@ and patches by size, against part 10; no frame time, the tiles' making measured.
 woods, taiga and jungle under one roof with the gaps of fallen trees, 5.9, 3.1 and 4.6 % of the land (the woods' 2.8 a hectare, 230 m² on average,
 within [S227] and [S228]; the jungle's smaller), more open on ridges and sunny slopes and closed on valleys' floors, the taiga's sunny sides the other
 way; a savanna's trees standing apart, on no wood's groves. The far land, the planet from space, the ground underfoot, the grass and what lies there
-stand the same; the card and the processor tree for tree. Their old meadows gone, a wood's blocks hold a third more trees. Next: stands of one kind,
-ages and heights by the place, the taiga's burns, the savanna's clumps and mounds; then the ground's own shapes.
+stand the same; the card and the processor tree for tree. Their old meadows gone, a wood's blocks hold a third more trees. Its second slice
+(treePlaces.ts ONE_KIND, AGES, HEIGHTS, BURNS; canopy.ts firsBy): stands of one kind, three trees in four their stand's (a jungle's each its own: a
+lowland rainforest is mixed), painted so from afar; young trees at gaps' and woods' edges, old ones where the trees stand apart; taller on valleys'
+floors, lower on ridges; a taiga's patches of one age by its last fire, a quarter young, small and thick with birches, over a third old and taller
+(S231 to S233). Next: the savanna's clumps, thickets and termite mounds; then the ground's own shapes.
 
 ## Phase 7: the mild coasts
 

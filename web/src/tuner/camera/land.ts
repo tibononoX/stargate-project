@@ -163,7 +163,7 @@ const SHARES = new Float32Array(N_COVERS);
  * soil, whether it lies in the planet's south (its seasons a half year on). And its climate as its cover was chosen by it (its rain over its dry edge, its summer's
  * warmth and its year's, °C, the choosing field): what else lies there goes by it (thingPlaces.ts).
  */
-export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: 0.5, cover: null as Cover | null, steep: false, south: false, wets: 1, summer: 20, warm: 10, field: 0, stand: [0, 0, 1] as Stood };
+export const TREE = { x: NaN, z: NaN, y: NaN, c: null as typeof here | null, wooded: 0, size: 1, firs: 0.5, cover: null as Cover | null, steep: false, south: false, wets: 1, summer: 20, warm: 10, field: 0, stand: [0, 0, 1] as Stood, lies: [0, 0, 0] as [floor: number, ridge: number, sunny: number] };
 /** (`slope`: its big forms' there along x and z, where it is known: `bigSlope`.) A place's covers' shares (SHARES: cover.ts coverWeights, COVERS' order), as the planet terrain's land has them (glTrial.ts coversHere): its climate, its choosing field, how its slope lies. */
 function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: readonly [number, number], wide = 0) {
   // (Where it lies and how its slope faces, by its big forms as the land's colours have it: cover.ts shiftedBy, docs/LAND_UP_CLOSE_PLAN.md phase 4.)
@@ -226,7 +226,7 @@ export function packCovers([a, b, c, d]: readonly [Covered, Covered, Covered, Co
 }
 export function woodedAt(x: number, z: number, y: number, c: typeof here = here): number {
   if (x === TREE.x && z === TREE.z && y === TREE.y && c === TREE.c) return TREE.wooded;
-  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: 0.5, cover: null, steep: false, south: false, wets: c.rain / c.edge, summer: summerAt(y, c), warm: summerAt(y, c) - c.half, field: 0, stand: GROVES }).wooded;
+  if (oldLand.on) return Object.assign(TREE, { x, z, y, c, wooded: woodyAt(y, c), size: 1, firs: 0.5, cover: null, steep: false, south: false, wets: c.rain / c.edge, summer: summerAt(y, c), warm: summerAt(y, c) - c.half, field: 0, stand: GROVES, lies: [0, 0, 0] }).wooded;
   const { climate, field, k, lat } = sharesAt(x, z, y, c);
   let w = 0;
   for (let i = 0; i < N_COVERS; i++) w += SHARES[i]! * WOODED[COVERS[i]!];
@@ -242,7 +242,7 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
   const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
-  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!) });
+  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!), lies: [LIES[0]!, LIES[1]!, LIES[2]!] });
   return TREE.wooded;
 }
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */
@@ -331,6 +331,20 @@ export const woodBy = (p: V3, m: Stood) => {
     groves = smooth(t - WOODS.soft, t + WOODS.soft, lookAt(p, 'close') * 0.75 + lookAt(p, 'close2') * 0.25);
   }
   const closed = m[0] > 0 ? 1 - smooth(m[2] - GAPS.soft, m[2] + GAPS.soft, gapNoise(p, m[1])) : 0;
+  return groves + (closed - groves) * m[0];
+};
+/**
+ * How near a gap's or a wood's edge a place is where its trees stand so (`m`): 0 within, 1 at it, so far into the gap's noise (`EDGE`) or past the groves'
+ * soft edge: where the young grow (treePlaces.ts AGES). turf.ts edgesBy: the same.
+ */
+export const EDGE = 0.08;
+export const edgeBy = (p: V3, m: Stood) => {
+  let groves = 0;
+  if (m[0] < 1) {
+    const t = WOODS.at - WOODS.steep * (broadIn(p) - WOODS.over);
+    groves = 1 - smooth(t, t + WOODS.soft + EDGE, lookAt(p, 'close') * 0.75 + lookAt(p, 'close2') * 0.25);
+  }
+  const closed = m[0] > 0 ? smooth(m[2] - EDGE, m[2], gapNoise(p, m[1])) : 0;
   return groves + (closed - groves) * m[0];
 };
 /** How much of the land the trees stand on where they stand so (`m`), on the whole: as woodBy's mean, close or from afar. turf.ts woodsMean: the same. */

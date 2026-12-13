@@ -1,8 +1,8 @@
 // The woods' crowns as one sees them all together (docs/land-up-close-plan/12-the-trees.md, part 10's phase 4, R4): the light on a leaf, shared by the trees and
 // the land painted as woods, so that past where trees are drawn one by one (detail.ts `trees`) their woods go on in the same colour; and the season's leaves.
 // The crowns' own mean colour and lie are read off the impostors' pictures once they are painted (forest.ts): a tree made anew, the paint follows. Pure.
-import { COVERS, FIRS, N_COVERS, TONES_EACH } from './cover.ts';
-import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, POOL } from './treePlaces.ts';
+import { COVERS, FIRS, N_COVERS, TAIGA_FIRS, TONES_EACH } from './cover.ts';
+import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, ONE_KIND, POOL } from './treePlaces.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 /** GLSL: how much of the sun a face turned so to it has (facing: the cosine), a leaf's wrapped softly round, wood's less. */
@@ -161,12 +161,16 @@ vec2 crownWay(int g) {
   int i = min(int(x), ${CROWN_VIEWS - 2});
   return mix(u_crownWays[g + i], u_crownWays[g + i + 1], x - float(i));
 }
-// Its crowns' colour: as many firs as its woods have there (firs: cover.ts firShare), grove by grove (groves: the noise there, as finely as a pixel sees it,
-// fine 1 to 0), firs alone in the taiga, none in the jungle and the savanna (treePlaces.ts kindOf); the others' leaves its covers' canopies' now (leaf: their
-// tone, cover.ts tonesNow).
+// Its crowns' colour: as many firs as its woods have there (firs: cover.ts firShare; the taiga's TAIGA_FIRS), stand by stand (groves: the noise there; three
+// trees in four their stand's kind, treePlaces.ts ONE_KIND), lost into their share as a pixel grows too big to see them (fine 1 to 0); none in the jungle
+// and the savanna (treePlaces.ts kindOf); the others' leaves its covers' canopies' now (leaf: their tone, cover.ts tonesNow).
+float firsBy(float share, float groves, float fine) {
+  float stood = 1.0 - smoothstep(share - 0.02, share + 0.02, smoothstep(${ONE_KIND.even.map(f).join(', ')}, groves));
+  return mix(share, ${f(1 - ONE_KIND.mixed)} * stood + ${f(ONE_KIND.mixed)} * share, fine);
+}
 vec3 crownsHere(float firs, float groves, float fine, vec3 leaf) {
-  float some = clamp(firs + ${f(FIRS.grove)} * (0.5 - groves) * fine, ${FIRS.few}, ${1 - FIRS.few});
-  firs_ = (${cw('taiga')} + ${cw('woods')} * some) / max(${cw(...GROVES)}, 0.001);
+  float some = firsBy(clamp(firs, ${FIRS.few}, ${1 - FIRS.few}), groves, fine);
+  firs_ = (${cw('taiga')} * firsBy(${f(TAIGA_FIRS)}, groves, fine) + ${cw('woods')} * some) / max(${cw(...GROVES)}, 0.001);
   crown_ = mix(crownTone(${CROWN_VIEWS}).rgb * leaf / vec3(${LEAF_OF.woods.map(f).join(', ')}), crownTone(0).rgb * u_leaves[${EVERGREEN}], firs_);
   return crown_;
 }
