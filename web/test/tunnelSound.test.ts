@@ -203,16 +203,12 @@ describe('stepping in and coming out', () => {
     expect(loud(x, rate, 0.6, 1.1, 220, 450)).toBeGreaterThan(loud(x, rate, 2.5, 3, 220, 450) + 10);
   });
 
-  it('thumps deep as all is white, then throws one out through the surface, its water let go of behind', () => {
+  it('thumps deep as all is white, then falls away: nothing of its own as one comes out through the surface (the gate\'s sound is played there)', () => {
     const { channels: x, rate } = tunnelPart({ of: 'arrival' }, RATE);
     const at = ARRIVAL_LANDS;
     expect(loud(x, rate, at + 0.02, at + 0.3, 25, 100)).toBeGreaterThan(loud(x, rate, at - 0.5, at - 0.1, 25, 100) + 10);
-    const through = at + ARRIVAL.held + 0.1;
-    expect(loud(x, rate, through - 0.05, through + 0.3, 400, 8000)).toBeGreaterThan(loud(x, rate, at + 0.2, at + 0.32, 400, 8000) + 3);
-    // (Its bubbles: notes from 650 Hz to 2.7 kHz over what is round them.)
-    const step = rate / SIZE;
-    const band = [...pitches(x[0]!, rate, through + 0.15, through + 0.9).slice(Math.round(650 / step), Math.round(2700 / step))].sort((a, b) => a - b);
-    expect(dB(band.at(-1)!) - dB(band[band.length >> 1]!)).toBeGreaterThan(5);
+    const through = at + ARRIVAL.held;
+    expect(loud(x, rate, through + 0.2, through + 0.9, 400, 8000)).toBeLessThan(loud(x, rate, at + 0.02, at + 0.2, 400, 8000) - 10);
   });
 
   it('rises to the white, strikes low as it comes, and is gone under the world there in a couple of seconds', () => {
@@ -277,8 +273,11 @@ class Clock {
 }
 
 /** A tunnel's sound on a pretended clock, its parts silences of their own lengths; `waits`: made only when told. */
+/** How long the stand-in for the gate's recorded sound is, s. */
+const SURFACE = 1.37;
 function setup({ waits = false } = {}) {
   const clock = new Clock();
+  const surfaces: number[] = [];
   const jobs: { part: Extract<Job, { kind: 'tunnel' }>['part']; done: () => void }[] = [];
   const renderer = {
     run: (job: Job, done: (out: Rendered) => void) => {
@@ -290,15 +289,18 @@ function setup({ waits = false } = {}) {
       if (!waits) go();
     },
   };
-  const sound = new TunnelSound(clock as unknown as BaseAudioContext, {} as AudioNode, renderer);
+  const surface = (seed: number) => (surfaces.push(seed), Promise.resolve(clock.createBuffer(2, Math.round(SURFACE * 100), 100) as unknown as AudioBuffer));
+  const sound = new TunnelSound(clock as unknown as BaseAudioContext, {} as AudioNode, renderer, WORMHOLE_SOUND_DEFAULTS, { surface });
   const sources = () => clock.sources;
   // (Each source known by how long it is.)
   const lasts = (s: number) => (x: Source) => !x.loop && Math.abs(x.buffer.duration - s) < 0.011;
-  const others = [3.6, ARRIVAL_SECONDS, slitSeconds(WORMHOLE_DEFAULTS.slitPace), CLOSE_SECONDS];
+  const others = [3.6, ARRIVAL_SECONDS, slitSeconds(WORMHOLE_DEFAULTS.slitPace), CLOSE_SECONDS, SURFACE];
   return {
     clock,
     jobs,
+    surfaces,
     sound,
+    surfacings: () => sources().filter(lasts(SURFACE)),
     sources,
     entries: () => sources().filter(lasts(3.6)),
     arrivals: () => sources().filter(lasts(ARRIVAL_SECONDS)),
@@ -408,6 +410,24 @@ describe("the tunnel's sound, in step with its picture", () => {
     t.arrivals()[0]!.onended();
     expect(t.sound.playing).toBe(false);
     for (const s of t.loops()) expect(s.stopped).toBeDefined();
+  });
+
+  it("comes out through the surface with the gate's own sound as one steps in, as the world shows; moved if the white is; taken back if it is stopped first", async () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    await Promise.resolve();
+    expect(t.surfaces).toEqual([SEED]);
+    t.sound.play(0, 10);
+    t.clock.currentTime = 16;
+    t.sound.at(6, 16);
+    expect(t.surfacings()).toHaveLength(0);
+    t.sound.comes(9.5);
+    expect(t.surfacings().map((s) => s.began)).toEqual([expect.closeTo(10 + 9.5 + ARRIVAL.held, 5)]);
+    // (The white later: set again, the first let go.)
+    t.sound.comes(9.8);
+    expect(t.surfacings().filter((s) => s.stopped === undefined).map((s) => s.began)).toEqual([expect.closeTo(10 + 9.8 + ARRIVAL.held, 5)]);
+    t.sound.stop();
+    expect(t.surfacings().every((s) => s.stopped !== undefined)).toBe(true);
   });
 
   it('lets by what was made too late, and joins in where a sound should be by then', () => {

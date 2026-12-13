@@ -170,11 +170,8 @@ show's first episode, Continuum, its fourth season. **Made, for the owner to hea
   down as fast, 20 dB above 9 kHz; a throat at 1.5, 2 and 3.6 kHz; torn some fifteen times a second; its pitch falling as it goes by;
 - thin glassy streaks at 5 to 9 kHz (the film, the first episode, Continuum): short ones that dive and climb, long hissing ones;
 - stepping in, a burst, then a low swell 1.6 s later (the film); at the end a rise, and a low blow as all turns white;
-- **the 1994 film, heard closely** after the owner listened to the first one ("there's a lot of details missing for us"; docs/sound-plan/07): a zip and a whoom going by from left to right as
-  one is through, a jet in the tunnel's highs, and for the stars half way a low blow, a metallic swell, a sizzle, a rush as the bands close in, glassy ringing and big whooshes between them.
-  The show's first episode uses the film's very effect, so what the two share is the effect;
-- **then the voices too** (the owner, after a second listen: "eerie voices far away but still loud ... it gives presence"): tones that waver as a singer's, moans, whistles falling,
-  given back by a great space; and more punch: a deep blow stepping in, a thump, a crack and the surface's water coming out, the whole some 9 dB louder (docs/sound-plan/07).
+- **the 1994 film, heard closely**, then again at the owner's word (docs/sound-plan/07): a zip and a whoom stepping in, a jet in the tunnel's highs; for the stars a low blow, a metallic
+  swell, a sizzle, a rush as the bands close in, glassy ringing between them; far voices that waver as a singer's; more punch, the whole louder; coming out, the gate's own sound.
 
 **How it is made.** The roar is three loops of unlike lengths (rumble, body, air), each from its spectrum, so with no seam; the streaks a fourth. A band's whoosh is made for that very band: how it is
 heard follows from how it is drawn, every part of its length the fainter the farther, so what comes at one swells then stops, what overtakes bursts then dies away. Stepping in and the end

@@ -16,9 +16,11 @@ import { SpatialScene, type Emitter, type Hearing } from './spatial/scene.ts';
 import { AS_AT_HAND, type At } from './spatial/paths.ts';
 import { onCue } from './character/cues.ts';
 import { KEY_SPAN, strokeOf, type KeyStroke } from './keyboard/clicks.ts';
-import { LOOPS } from './sounds.ts';
+import { LOOPS, cueSound } from './sounds.ts';
 import { startsSooner } from './soundDelay.ts';
 import { TunnelSound } from './wormhole/tunnelSound.ts';
+import { WORMHOLE_SOUND } from './wormhole/sound.ts';
+import { seededRandom } from '@stargate/shared/random';
 
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
@@ -415,7 +417,9 @@ export class AudioManager {
    */
   tunnel(): TunnelSound | null {
     if (!this.ctx || !this.master) return null;
-    return (this.tunnelSound ??= new TunnelSound(this.ctx, this.master, this.renderer));
+    // (Out through the surface at its end, the gate's own sound as one steps in: one of them for each trip.)
+    const surface = (seed: number) => this.load(cueSound('travelWormhole', undefined, seededRandom(seed, 3)));
+    return (this.tunnelSound ??= new TunnelSound(this.ctx, this.master, this.renderer, WORMHOLE_SOUND, { surface, surfaceLevel: () => this.gateLevel }));
   }
   private tunnelSound: TunnelSound | null = null;
 

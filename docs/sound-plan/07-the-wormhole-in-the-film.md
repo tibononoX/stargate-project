@@ -74,9 +74,14 @@ peaks. Voices as a singer's are: a tone, its vibrato, now and then its octave, c
   4 dB louder than what comes straight: far, but loud. In the tunnel at 55 %, round the stars and between the bands whole (`slitLevels`);
 - the tunnel's body swoops about once a second, 1.4 to 2.3 kHz and back;
 - stepping in: a deep blow at once (the gate's hum stops then: nothing low was left), a rush pulling one in from 200 Hz to 3.5 kHz, the whoom 2 dB stronger; the roar there at 75 % at once;
-- coming out: a rush climbing into the light, a deep thump and a crack as all is white, then thrown out through the surface as the world shows: a rush falling away behind,
-  its water's splash and bubbles;
+- coming out: a rush climbing into the light, a deep thump and a crack as all is white; then, as the world shows, the gate's own recorded sound as one steps in (below);
 - all of it about 9 dB louder, held in by a compressor (16 dB down, 3 to 1).
 
 **Measured walking through two gates**: stepping in 14.5 dB over the world one leaves, the tunnel 9, the stars 6, the rise to the white 11, the white and out 14; its loudest
 sample 10 dB under the most (the game's volume at half); in step, no fault. Against the film's tunnel, ours is now 5 to 9 dB under its level in the recording (it was 12 to 14).
+
+**Then the owner, in the tool:** "Save as new defaults" with the rumble 11 dB up, stepping in 10, the stars 9, the clouds and the voices 8, the body and the whooshes 6, the air and the
+streaks 4 (`web/src/defaults/wormholeSound.ts`, with the trip's own numbers): louder still, as they want it. And: "The water drop sound at the end needs to go and be replaced by
+the sound made when entering the gate (we have it in 2d I think)". So the splash and the bubbles are gone; as the world shows (`ARRIVAL.held` after the white) the tunnel plays
+the gate's own recording as one steps in (`sounds.ts` travelWormhole, one of seven for each trip), set on the audio clock ahead, at the gate's sounds' own level, around the
+tunnel's level and its compressor, so that it is as loud coming out as going in (the "Coming out" slider over it).

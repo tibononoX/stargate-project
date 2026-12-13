@@ -10,12 +10,11 @@
 // - half way, the stars closing in (slit.ts): into the dark as the tunnel's mouth goes by, their metallic swell, their sizzle; the bands rushing in, the swish of the last
 //   star; between the bands their clouds, ringing and sweeping; the tube closing round one again (the 1994 film's, heard closely: docs/sound-plan/07);
 // - all through it, voices far off but loud, as the film's: tones that waver, moans, a whistle falling, given back by a great space;
-// - the end: the rush as its light comes, the thump and the crack as all turns white; thrown out through the surface, its water let go of behind one.
+// - the end: the rush as its light comes, the thump and the crack as all turns white; out through the surface, the gate's own sound as one steps in (tunnelSound.ts).
 import { seededRandom } from '@stargate/shared/random';
 import kept from '../../defaults/wormholeSound.ts';
 import { fourier } from '../ambience/convolve.ts';
 import { impulseResponse } from '../ambience/textures.ts';
-import { Field, scaled } from '../ambience/waterDrops.ts';
 import { saved } from '../saved.ts';
 import { SLIT } from './slit.ts';
 import { ARRIVAL, ENTRY, MOUTH, type Band } from './trip.ts';
@@ -459,8 +458,8 @@ export const ENTRY_SECONDS = 3.6;
 /** The end: so long before all is white, s, and after. */
 export const ARRIVAL_LANDS = ARRIVAL.comes;
 export const ARRIVAL_SECONDS = ARRIVAL.comes + 3.8;
-/** Its parts, each at its loudest: the rush into the light, the thump and the crack as all is white, out through the surface, its water. */
-const ARRIVAL_LOUD = { rise: 0.07, thump: 0.17, crack: 0.06, out: 0.1, water: 0.07, bubbles: 0.045 };
+/** Its parts, each at its loudest: the rush into the light, the thump and the crack as all is white. */
+const ARRIVAL_LOUD = { rise: 0.07, thump: 0.17, crack: 0.06 };
 
 /** What the film has as one is through, each at its loudest: stepping in's own being 0.1. */
 const ENTRY_LOUD = { zip: 0.045, whoom: 0.08, deep: 0.09, blow: 0.13, rush: 0.06 };
@@ -524,8 +523,8 @@ function entrySound(rate: number): Stereo {
 
 /**
  * The end: the roar drawn up and up as its light nears, a rush climbing as it floods the view, the deep swelling under it; as all is white a deep thump and a crack, then the
- * low blow spread over half a second as the clips' are; then thrown out through the surface as the world shows, the tunnel falling away behind, its water splashing and
- * bubbling.
+ * low blow spread over half a second as the clips' are, its air falling away. Out through the surface as the world shows: the gate's own recorded sound, as one steps in
+ * (the owner, 2026-12-13: "The water drop sound at the end needs to go and be replaced by the sound made when entering the gate"; tunnelSound.ts).
  */
 function arrivalSound(rate: number): Stereo {
   const random = seededRandom(0x3a7e, 6);
@@ -542,7 +541,7 @@ function arrivalSound(rate: number): Stereo {
   const blow = (t: number, up: number, down: number) => (t < at ? 0 : smooth(0, up, t - at) * Math.exp(-Math.max(0, t - at - up) / down) * ends(t));
   layer(out, rate, random, { takes: 'low', hz: (t) => 130 - 45 * smooth(at, at + 1.2, t), gain: (t) => 3.6 * blow(t, 0.09, 0.62), shared: 0.9, from: at });
   layer(out, rate, random, { takes: 'band', q: 0.9, hz: (t) => 420 - 170 * smooth(at, at + 1, t), gain: (t) => 0.95 * blow(t, 0.03, 0.42), shared: 0.6, from: at });
-  // The surface let go of: water and air, falling away.
+  // Its air, falling away.
   layer(out, rate, random, { takes: 'band', q: 0.7, hz: (t) => 2600 * Math.exp(-0.8 * (t - at)), gain: (t) => 0.23 * blow(t, 0.02, 0.36), shared: 0.35, from: at });
   layer(out, rate, random, { takes: 'high', hz: () => 5200, gain: (t) => 0.038 * blow(t, 0.02, 0.2), shared: 0.25, from: at });
   // (Some 5 dB over the tunnel: the clips' are 2 to 5.)
@@ -562,24 +561,6 @@ function arrivalSound(rate: number): Stereo {
     const crack = (t: number) => (t < at ? 0 : smooth(0, 0.004, t - at) * Math.exp(-(t - at) / 0.22));
     layer(s, rate, random, { takes: 'high', hz: () => 1800, gain: crack, shared: 0.3, from: at - 0.05 });
   });
-  // Out through the surface as the world shows: thrown out with a rush, the tunnel falling away behind; its water let go of, splashing and bubbling.
-  const through = at + ARRIVAL.held + 0.1;
-  apart(out, rate, ARRIVAL_LOUD.out, (s) => {
-    const rush = (t: number) => smooth(through - 0.25, through, t) * Math.exp(-Math.max(0, t - through) / 0.45);
-    const hz = (t: number) => (t < through ? 500 * 6.4 ** smooth(through - 0.25, through, t) : 3200 * (400 / 3200) ** smooth(through, through + 1.2, t));
-    layer(s, rate, random, { takes: 'band', q: 0.9, hz, gain: rush, shared: 0.45, from: through - 0.3 });
-  });
-  const [water, bubbles] = [new Field(rate, ARRIVAL_SECONDS, random), new Field(rate, ARRIVAL_SECONDS, random)];
-  water.burst(through + 0.02, 1, 0, 0.11, 350, 7500, 0.004);
-  water.burst(through + 0.12, 0.5, -0.4, 0.07, 500, 8000, 0.003);
-  water.burst(through + 0.2, 0.4, 0.45, 0.06, 500, 8000, 0.003);
-  for (let k = 0; k < 18; k++) bubbles.bubble(through + 0.12 + 0.8 * random() ** 1.5, 0.3 + 0.7 * random(), 1.6 * (random() - 0.5), scaled(random, 0.0012, 0.005), 0.1 * random());
-  for (const [field, loud] of [[water, ARRIVAL_LOUD.water], [bubbles, ARRIVAL_LOUD.bubbles]] as const) {
-    apart(out, rate, loud, (s) => {
-      s[0].set(field.left.subarray(0, n));
-      s[1].set(field.right.subarray(0, n));
-    });
-  }
   return out;
 }
 
