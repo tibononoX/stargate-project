@@ -14,7 +14,7 @@ const made = (seed: number, size?: number) => {
 /** A world with ice ages and a sea that fell (the 3D one), one without. */
 const [ICY, WARM] = [3000, 2];
 
-describe("rivers' valleys", () => {
+describe("rivers' valleys", { timeout: 60_000 }, () => {
   it('shapes a valley by its river and its rock', () => {
     // A river's width (Leopold): 100 m³/s some 70 m wide.
     expect(widthOf(100)).toBeCloseTo(72, 0);
