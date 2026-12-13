@@ -34,6 +34,13 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   dialling in, a wormhole open, an abort, the connection lost, a planet to make) comes in a slim strip, then stays in that corner (lib/gateAlert.ts, features/GateAlert.tsx).
 - No buildings or ruins in the land: they will be a layer of their own, later ([BACKLOG](BACKLOG.md)).
 
+## Control hints
+
+- **What the keys do sits in the view's bottom right corner** (the owner's rule, 2026-12-13, after the star map's "Press Esc to exit", MapScreen.tsx): a row each, "Press
+  F to use the DHD", "Hold F for the mouse", in plain light text with a dark shadow and no box, the key in a key cap, the controller's button in its place when one is
+  used (CameraTrial.tsx `camera-trial-hints`, dhdUse.ts `dhdHints`). Never in the middle of the view: there only what happens is said, a moment (the gate opening, a
+  wormhole one way: `camera-trial-told`). A new hint anywhere in Play in 3D goes in that corner, in that form.
+
 ## Redone since the live app
 
 At the owner's request, so never put back as they were.

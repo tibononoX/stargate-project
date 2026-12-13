@@ -50,6 +50,17 @@ export const opensBook = (u: Use, part: Part | null, idle: boolean, reached: boo
  */
 export const follows = (u: Use, menu: boolean): boolean => u.using === 'held' && !menu;
 
+/** A control hint: how its key is used, the key (as the keyboard names it; on a controller, its button), what it does. Shown in the view's bottom right corner. */
+export type Hint = { how: 'Press' | 'Hold'; key: string; pad: string; what: string };
+/** What the keys do beside the DHD: its key (`use`), the address book's (`bookKey`), through his eyes or not, the DHD wholly idle, the address book open. */
+export function dhdHints({ eyes, idle, book, use, bookKey }: { eyes: boolean; idle: boolean; book: boolean; use: string; bookKey: string }): Hint[] {
+  const press = (what: string): Hint => ({ how: 'Press', key: use, pad: 'X', what });
+  const rows = eyes ? [press('on a symbol to press it'), ...(idle ? [press('on the red button for the address book')] : [])] : [press('to use the DHD')];
+  rows.push({ how: 'Hold', key: use, pad: 'X', what: 'for the mouse' });
+  if (!book) rows.push({ how: 'Press', key: bookKey, pad: 'RB', what: 'for the address book' });
+  return rows;
+}
+
 // ------------------------------------------------------------------------------------------------ what is under the mouse
 
 /** The way seen at a point of the view (px from its top left corner), one metre ahead; `focal`: px a metre, a metre off. */

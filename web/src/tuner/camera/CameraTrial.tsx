@@ -63,7 +63,7 @@ import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
 import { KeyChoice } from './KeyChoice.tsx';
-import { bookAfter, bookAside, bookBeside, inTheWay, type Book } from './dhdUse.ts';
+import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
 import { useDialling } from './useDialling.ts';
@@ -511,6 +511,7 @@ export function CameraTrial() {
   const loadingBar = useRef<HTMLDivElement>(null);
   const home = useRef(false);
   const [told, setTold] = useState('');
+  const [hints, setHints] = useState<readonly Hint[]>([]);
   const [sound, setSound] = useState(KEPT?.sound ?? true);
   const [ambience, setAmbience] = useState(KEPT?.ambience ?? !asked.has('quiet'));
   // (The planet's sound's volume: the game's own setting, kept in this browser as there, lib/settings.ts.)
@@ -758,6 +759,14 @@ export function CameraTrial() {
     const say = (text: string, until = Infinity) => {
       if (said.text !== text) setTold(text);
       said = { text, until };
+    };
+    /** The control hints shown (the view's bottom right corner), set again only as they change. */
+    let hinted = '';
+    const hint = (rows: Hint[]) => {
+      const now = JSON.stringify(rows);
+      if (now === hinted) return;
+      hinted = now;
+      setHints(rows);
     };
     const stop = onBeat((now) => {
       const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
@@ -1018,7 +1027,8 @@ export function CameraTrial() {
       if (g.news.current) say(g.news.current, now + SAID);
       g.news.current = null;
       if (now > said.until) say('');
-      if (said.until === Infinity) say(atKeys && !held && !dhd.points ? `${keyName(useKey)}, or X: ${eyes ? (idle ? 'press the symbol you look at; on the red button, the address book' : 'press the symbol you look at') : 'use the DHD'}. Hold it: the mouse, from here.${bookShown ? '' : ` ${keyName(bookKey)}, or RB: the address book.`}` : '');
+      // (What the keys do beside the DHD: in the view's bottom right corner, as the map has it; what happens is said in its middle.)
+      hint(atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, book: bookShown, use: keyName(useKey), bookKey: keyName(bookKey) }) : []);
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -1425,6 +1435,16 @@ export function CameraTrial() {
         <p className="camera-trial-told" role="status">
           {told}
         </p>
+        {/* What the keys do here: the view's bottom right corner, as the map's (docs/LOOK_RULES.md, "Control hints"). */}
+        {hints.length > 0 && (
+          <ul className="camera-trial-hints" aria-label="Controls">
+            {hints.map((h) => (
+              <li key={`${h.how} ${h.what}`}>
+                {h.how} <kbd>{pad ? h.pad : h.key}</kbd> {h.what}
+              </li>
+            ))}
+          </ul>
+        )}
         {showNodes && <canvas className="camera-trial-nodes" ref={nodesCanvas} aria-hidden="true" />}
         {debug && <dl className={bookShown || (menu && menu !== 'main') ? 'camera-trial-figures aside' : 'camera-trial-figures'} ref={figures} />}
         {debug && <FpsCounter />}

@@ -1,4 +1,5 @@
 // The DHD used by hand in Play in 3D, and the address book (src/tuner/camera/dhdUse.ts, dhdHand.ts, onPage.ts, gates.ts; the owner's requests, 2026-12-12).
+import { readFileSync } from 'node:fs';
 import { GLYPHS, LORE_GONE, LORE_SEEDS, LORE_WORLDS, gateOf, glyphById, glyphByLetter, seededAddress, seededPlanet, type GateState, type PlanetInfo } from '@stargate/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Planet } from '../src/lib/api.ts';
@@ -11,7 +12,7 @@ import { dhdGlyphs } from '../src/lib/state.ts';
 import { DhdHand, type DhdBeat } from '../src/tuner/camera/dhdHand.ts';
 import { CameraHand } from '../src/tuner/camera/hand.ts';
 import { RIG_DEFAULTS } from '../src/tuner/camera/rig.ts';
-import { HOLD, STICKS, UNUSED, asideOf, between, bookAfter, bookAside, bookBeside, follows, inTheWay, opensBook, overDial, partAt, seenAt, used, wayAt, type Book, type Eye, type Near, type Part, type Use } from '../src/tuner/camera/dhdUse.ts';
+import { HOLD, STICKS, UNUSED, asideOf, between, bookAfter, bookAside, bookBeside, dhdHints, follows, inTheWay, opensBook, overDial, partAt, seenAt, used, wayAt, type Book, type Eye, type Near, type Part, type Use } from '../src/tuner/camera/dhdUse.ts';
 import { OnPage } from '../src/tuner/camera/onPage.ts';
 import { NOWHERE, anyGate, canonGates, gateOfSeed, saidOf, worldOf } from '../src/tuner/camera/gates.ts';
 
@@ -25,6 +26,26 @@ const middleOf = (k: (typeof KEYS)[number]) => {
   return toWorld(PLACE, [x, dialHeight(k.ring, r) + KEY_HEIGHT, z]);
 };
 const DOME_TOP = toWorld(PLACE, [0, DOME.base + DOME.rise, 0]);
+
+describe('its control hints', () => {
+  it('say what each key does beside it, a row each, in the view’s bottom right corner as the map’s, never in its middle', () => {
+    const text = (rows: ReturnType<typeof dhdHints>) => rows.map((h) => `${h.how} ${h.key}/${h.pad} ${h.what}`);
+    expect(text(dhdHints({ eyes: true, idle: true, book: false, use: 'F', bookKey: 'H' }))).toEqual([
+      'Press F/X on a symbol to press it',
+      'Press F/X on the red button for the address book',
+      'Hold F/X for the mouse',
+      'Press H/RB for the address book',
+    ]);
+    expect(text(dhdHints({ eyes: false, idle: false, book: true, use: 'E', bookKey: 'B' }))).toEqual(['Press E/X to use the DHD', 'Hold E/X for the mouse']);
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('hint(atKeys && !held && !dhd.points ? dhdHints(');
+    expect(page).not.toMatch(/say\([^)]*, or X:/);
+    const css = readFileSync(new URL('../src/tuner/camera/camera.css', import.meta.url), 'utf8');
+    const corner = css.slice(css.indexOf('.camera-trial-hints {'), css.indexOf('}', css.indexOf('.camera-trial-hints {')));
+    expect(corner).toContain('right: 16px');
+    expect(corner).toContain('bottom: 14px');
+  });
+});
 
 describe('its key', () => {
   /** What it comes to: each beat, whether it is down; `near`, how near one is; `eyes`, through his eyes. */
