@@ -235,6 +235,8 @@ export function compiling(gl: WebGL2RenderingContext): boolean {
 }
 
 /** How it went (asked once it is done: no wait), its uniforms, its setups. */
+/** The uniform blocks bound elsewhere than 0, and where (tuner/camera/torch.ts TORCH_BINDING: this file imports none of the scene's). */
+const BLOCKS: readonly (readonly [string, number])[] = [['Torch_', 1]];
 function read(gl: WebGL2RenderingContext, e: Entry) {
   const program = e.program!;
   if (!(gl.getProgramParameter(program, gl.LINK_STATUS) as boolean)) {
@@ -242,6 +244,11 @@ function read(gl: WebGL2RenderingContext, e: Entry) {
     const logs = [...e.shaders.map((s) => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(program)].filter((l) => l && l.trim());
     console.error(`A shader program did not compile: ${logs.join('\n') || 'no log'}`);
     return;
+  }
+  // (The uniform blocks read at a binding of their own: Play in 3D's flashlight, tuner/camera/torch.ts. A block left alone is at 0: the world's numbers.)
+  for (const [name, binding] of BLOCKS) {
+    const index = gl.getUniformBlockIndex(program, name);
+    if (index !== gl.INVALID_INDEX) gl.uniformBlockBinding(program, index, binding);
   }
   const u: Program['u'] = {};
   const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;

@@ -101,8 +101,8 @@ export function CharacterTab({ world, c, mix, set }: { world: SoundWorld; c: Con
         })}
       </div>
       <h3>The rest of him</h3>
-      {['foley:cloth', 'foley:gear', 'foley:breath', 'foley:effort'].map((key) => (
-        <Slider key={key} label={{ 'foley:cloth': 'Cloth', 'foley:gear': 'Gear', 'foley:breath': 'Breath', 'foley:effort': 'Efforts' }[key]} value={mix.trims[key] ?? 0} min={-18} max={18} step={1} shown={(v) => (v === 0 ? '0 dB' : dB(v))} set={(v) => set({ trims: { ...mix.trims, [key]: v } })} />
+      {['foley:cloth', 'foley:gear', 'foley:breath', 'foley:effort', 'foley:switch'].map((key) => (
+        <Slider key={key} label={{ 'foley:cloth': 'Cloth', 'foley:gear': 'Gear', 'foley:breath': 'Breath', 'foley:effort': 'Efforts', 'foley:switch': 'Flashlight' }[key]} value={mix.trims[key] ?? 0} min={-18} max={18} step={1} shown={(v) => (v === 0 ? '0 dB' : dB(v))} set={(v) => set({ trims: { ...mix.trims, [key]: v } })} />
       ))}
       <div className="st-row">
         <button type="button" className={going?.crowd ? 'on' : ''} aria-pressed={going?.crowd ?? false} onClick={() => toggle('gravel', 'walk', true)}>

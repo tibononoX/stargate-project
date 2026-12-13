@@ -23,7 +23,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   the 2D game's look.
 - Flat, crisp, one coherent art style: never photographic, never marbled (no wavy contour lines).
 - **No light comes from nowhere** (2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns,
-  the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
+  the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps, his flashlight in Play in 3D): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
   and the weather keep their look.
 - **Nothing makes the whole view flicker** (photosensitive players). A light rises once and falls once; a warning changes hue, never brightness; two flashes of lightning are
   never within 900 ms.

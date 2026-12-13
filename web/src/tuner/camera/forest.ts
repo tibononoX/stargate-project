@@ -20,6 +20,7 @@ import { planetMade } from './globe.ts';
 import { COVERS, coverShares, NOT_ON_MAPS } from './coverMap.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
+import { TORCH_GLSL } from './torch.ts';
 import { TURF_GLSL } from './turf.ts';
 
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
@@ -133,7 +134,7 @@ ${SHOWN_GLSL}
 ${TREE_GLSL}
 ${yearGlsl(depth)}
 ${SPIN}
-${depth ? '' : LIT}
+${depth ? '' : LIT + TORCH_GLSL}
 out vec4 o;
 void main() {
   int is_ = yearOf(v_mat, v_k);
@@ -150,7 +151,8 @@ ${
   vec3 world = normalize(spin(n, v_how.x));
   vec3 way = normalize(v_at - u_eyeAt);
   float open_ = openAt(v_at, world) * v_shine.w;
-  o = vec4(aired(litTree(col, world, foliage, ao, way, open_), v_air, v_shine), 1.0);
+  // (His flashlight's light, torch.ts: through the leaves a little, less of it inside the crown.)
+  o = vec4(aired(litTree(col, world, foliage, ao, way, open_) + col * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -220,7 +222,7 @@ ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
 ${impostorGlsl(true)}
 ${SPIN}
-${depth ? '' : LIT}
+${depth ? '' : LIT + TORCH_GLSL}
 out vec4 o;
 void main() {
   if (!shownBy(vec2(v_gone, v_how.w))) discard;
@@ -239,7 +241,8 @@ ${
   float open_ = openAt(at, world) * v_shine.w;
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
-  o = vec4(aired(litTree(col * mix(vec3(1.0), v_own.rgb, foliage) * v_how.y, world, foliage, ao, normalize(at - u_eyeAt), open_), v_air, v_shine), 1.0);
+  vec3 own_ = col * mix(vec3(1.0), v_own.rgb, foliage) * v_how.y;
+  o = vec4(aired(litTree(own_, world, foliage, ao, normalize(at - u_eyeAt), open_) + own_ * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 

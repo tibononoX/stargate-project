@@ -1,5 +1,5 @@
 // The characters' sounds, made by code (docs/SOUND_PLAN.md, "The characters"; the owner, 2026-12-07: "bring it to a really
-// nice and immersive level"): boots on every ground, hands and knees on what is climbed, cloth, gear, breath. Nothing
+// nice and immersive level"): boots on every ground, hands and knees on what is climbed, cloth, gear, breath, a flashlight's switch. Nothing
 // recorded. Pure: each a strip of several takes made from a seeded random (render.ts, in the worker); what plays when is
 // foley.ts.
 //
@@ -25,7 +25,7 @@ export const BREATHS = [0.3, 0.45, 0.7, 1.1, 1.7] as const;
 /** A strip of takes of one sound. */
 export type FoleyStrip =
   | { of: 'step'; on: Material; act: Act }
-  | { of: 'cloth' | 'gear' | 'bubbles' | 'brush' }
+  | { of: 'cloth' | 'gear' | 'bubbles' | 'brush' | 'switch' }
   /** A breath, `seconds` long: through the nose, or (hard) the mouth. */
   | { of: 'breath'; who: Sex; way: 'in' | 'out'; hard: boolean; seconds: (typeof BREATHS)[number] }
   /** An effort: the breath held, then let go. */
@@ -42,7 +42,7 @@ const LASTS: Partial<Record<Material, number>> = { grating: 1.7, steel: 1.7, gat
 export function stripOf(strip: FoleyStrip): { takes: number; seconds: number } {
   if (strip.of === 'step') return { takes: STRIP[strip.act][0], seconds: STRIP[strip.act][1] * (LASTS[strip.on] ?? 1) };
   if (strip.of === 'breath') return { takes: 3, seconds: strip.seconds + 0.05 };
-  return { cloth: { takes: 10, seconds: 0.3 }, gear: { takes: 10, seconds: 0.34 }, bubbles: { takes: 4, seconds: 1.1 }, brush: { takes: 8, seconds: 0.5 }, effort: { takes: 4, seconds: 0.5 } }[strip.of];
+  return { cloth: { takes: 10, seconds: 0.3 }, gear: { takes: 10, seconds: 0.34 }, bubbles: { takes: 4, seconds: 1.1 }, brush: { takes: 8, seconds: 0.5 }, switch: { takes: 4, seconds: 0.16 }, effort: { takes: 4, seconds: 0.5 } }[strip.of];
 }
 
 type Random = () => number;
@@ -466,6 +466,23 @@ function gearTake(field: Field) {
   }
 }
 
+/**
+ * A flashlight's tail switch pressed home and let go (the owner's request, 2026-12-13): two hard little clicks of plastic over a spring, a few hundredths of
+ * a second apart, the second lighter and higher; a dull knock of the body in the hand under the first.
+ */
+function switchTake(field: Field) {
+  const { random } = field;
+  const pan = between(random, -0.15, 0.15);
+  let at = 0.004;
+  for (const [a, up] of [[1, 1], [0.55, 1.15]] as const) {
+    const note = scaled(random, 2600, 3800) * up;
+    field.knock(at, 0.5 * a, pan, [[note, between(random, 3, 6), 1], [note * 1.71, 4, 0.6], [note * 2.6, 5, 0.25]]);
+    field.burst(at, 0.9 * a, pan, 0.0007, 2500, 12000);
+    if (up === 1) field.knock(at, 0.15, pan, [[scaled(random, 320, 520), 1.2, 1]]);
+    at += between(random, 0.035, 0.06);
+  }
+}
+
 /** A breath's resonances (Hz, width, share), a man's: the nose's, the open mouth's, each way. */
 const TRACT = {
   nose: { in: [[980, 420, 0.5], [2300, 800, 0.8], [4100, 1300, 0.55]], out: [[420, 260, 0.9], [1050, 380, 0.5], [2250, 700, 0.3]] },
@@ -567,7 +584,7 @@ export function renderStrip(strip: FoleyStrip): [Float32Array, Float32Array] {
     // (Longer than a take, so nothing wraps round to its start.)
     const field = new Field(rate, seconds + 0.5, random);
     if (strip.of === 'step') stepTake(field, strip.on, strip.act);
-    else if (!('who' in strip)) ({ cloth: clothTake, gear: gearTake, bubbles: bubblesTake, brush: brushTake })[strip.of](field);
+    else if (!('who' in strip)) ({ cloth: clothTake, gear: gearTake, bubbles: bubblesTake, brush: brushTake, switch: switchTake })[strip.of](field);
     else {
       if (strip.of === 'breath') breathe(field.left, rate, random, 0.002, strip.seconds * between(random, 0.9, 1), 1, strip.who, strip.way, strip.hard);
       else effortTake(field.left, rate, random, strip.who);

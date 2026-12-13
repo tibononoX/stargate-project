@@ -75,6 +75,9 @@ const roomOf = (world: SoundWorld) => (world.kind === 'gateRoom' ? 2.2 : world.k
 /** A walk's force (cues.ts): the level above is at it. */
 const WALK_FORCE = 0.3;
 
+/** A flashlight's switch, against a walk's step (`CharacterCue` 'switch'). */
+const SWITCH_LEVEL = 0.3;
+
 /** A leg swinging through grass to the knees at a walk, against the step's level (`CharacterCue.brush`). */
 const BRUSH_LEVEL = 0.55;
 
@@ -138,7 +141,7 @@ function actOf(cue: CharacterCue): Act | null {
 }
 
 /** What only its own player hears, or another close by (m): too faint to reach further. */
-const FAINT: Partial<Record<CharacterCue['kind'], number>> = { push: 3, scuff: 8, release: 3, cloth: 2.5, gear: 5, inhale: 2.5, exhale: 3.5 };
+const FAINT: Partial<Record<CharacterCue['kind'], number>> = { push: 3, scuff: 8, release: 3, cloth: 2.5, gear: 5, switch: 4, inhale: 2.5, exhale: 3.5 };
 /** A walk's ball of the foot is lost in its heel further than this (m). */
 const ONE_STEP = 6;
 
@@ -181,6 +184,10 @@ export function foleyOf(cue: CharacterCue, world: SoundWorld, moment: FoleyMomen
       break;
     case 'gear':
       gear(0.32 * (force / WALK_FORCE) ** 0.8);
+      break;
+    case 'switch':
+      // (A tail switch at his chest: sharp, but well under a step.)
+      add({ of: 'switch' }, WALK_LEVEL * SWITCH_LEVEL, { salt: 9 });
       break;
     case 'jump':
       cloth(0.5);

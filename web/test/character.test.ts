@@ -8,7 +8,7 @@ import { characterGate, comingOut, crossedOf, entryOf, intoItsBack, onDisc, stil
 import { FARTHEST, OPENING, RING_BACK, RING_FRONT, RING_SIDE, THROUGH, boundless, carriedAt, ceilingAt, gradeAt, groundOf, isBehind, onScreen, scaleAt, seen, sidesAt, standAt, steepAt, surfaceAt, RADIUS, TALL, type Ground } from '../src/lib/character/ground.ts';
 import { MOVES, RUN, SPRINT, STILL, WALK, moved, settled, standing, turnTo, type Input, type Mover, type Way } from '../src/lib/character/moves.ts';
 import { Controls, fromKeys, fromPad, isGamepad, isHis, stillWalks, strongest, takesLetters, takesSpace, type Pad } from '../src/lib/character/controls.ts';
-import { BOOK_KEY, USE_KEY, canUse, keyName, keysKept } from '../src/lib/character/useKey.ts';
+import { BOOK_KEY, TORCH_KEY, USE_KEY, canUse, keyName, keysKept } from '../src/lib/character/useKey.ts';
 import { buildMount, GROUND_LINE, PLATFORM, RING_BOTTOM, type GateBox } from '../src/lib/mount.ts';
 import { BASE, RAMP, deckAt } from '../src/lib/sgcRamp.ts';
 import { groundEdge } from '../src/lib/terrain.ts';
@@ -708,21 +708,24 @@ describe('what the player asks', () => {
   });
   it('has any letter, digit or sign for that key that nothing else has, called as it is written on the keyboard', () => {
     expect(['KeyF', 'KeyE', 'KeyT', 'Digit1', 'Comma'].every((code) => canUse(code))).toBe(true);
-    expect(canUse(USE_KEY) && canUse(BOOK_KEY)).toBe(true);
+    expect(canUse(USE_KEY) && canUse(BOOK_KEY) && canUse(TORCH_KEY)).toBe(true);
     expect(['KeyW', 'KeyC', 'KeyV', 'KeyM', 'KeyG', 'Space', 'ShiftLeft', 'Escape', 'Enter', 'ArrowUp', 'F5', 'Tab', ''].some((code) => canUse(code))).toBe(false);
     expect(['KeyF', 'Digit1'].map((c) => keyName(c, null))).toEqual(['F', '1']);
     // On a French keyboard, Q's place has A.
     expect(keyName('KeyQ', new Map([['KeyQ', 'a']]))).toBe('A');
   });
-  it("is never the address book's, which is H unless another is picked (the owner's requests, 2026-12-12)", () => {
-    expect(keysKept(null, null)).toEqual({ useKey: 'KeyF', bookKey: 'KeyH' });
-    expect([canUse('KeyH', 'KeyH'), canUse('KeyH', 'KeyF')]).toEqual([false, true]);
-    expect(keysKept('KeyT', 'KeyB')).toEqual({ useKey: 'KeyT', bookKey: 'KeyB' });
-    // What can't be it: as it comes; both the same, each other's.
-    expect(keysKept('KeyW', 'Escape')).toEqual({ useKey: 'KeyF', bookKey: 'KeyH' });
-    expect(keysKept('KeyT', 'KeyT')).toEqual({ useKey: 'KeyT', bookKey: 'KeyH' });
-    // (H picked to use the DHD before there was a key for the book.)
-    expect(keysKept('KeyH', null)).toEqual({ useKey: 'KeyH', bookKey: 'KeyF' });
+  it("is never the address book's, which is H unless another is picked, nor the flashlight's, T unless another is (the owner's requests, 2026-12-12 and 13)", () => {
+    expect(keysKept(null, null)).toEqual({ useKey: 'KeyF', bookKey: 'KeyH', torchKey: 'KeyT' });
+    expect([canUse('KeyH', 'KeyH'), canUse('KeyH', 'KeyF'), canUse('KeyT', ['KeyF', 'KeyT']), canUse('KeyT', ['KeyF', 'KeyH'])]).toEqual([false, true, false, true]);
+    expect(keysKept('KeyE', 'KeyB', 'KeyL')).toEqual({ useKey: 'KeyE', bookKey: 'KeyB', torchKey: 'KeyL' });
+    // What can't be it: as it comes; two the same, the first default none has.
+    expect(keysKept('KeyW', 'Escape', 'Space')).toEqual({ useKey: 'KeyF', bookKey: 'KeyH', torchKey: 'KeyT' });
+    expect(keysKept('KeyE', 'KeyE')).toEqual({ useKey: 'KeyE', bookKey: 'KeyH', torchKey: 'KeyT' });
+    expect(keysKept('KeyE', 'KeyB', 'KeyB')).toEqual({ useKey: 'KeyE', bookKey: 'KeyB', torchKey: 'KeyT' });
+    // (H picked to use the DHD before there was a key for the book; T for either before there was one for the flashlight.)
+    expect(keysKept('KeyH', null)).toEqual({ useKey: 'KeyH', bookKey: 'KeyF', torchKey: 'KeyT' });
+    expect(keysKept('KeyT', 'KeyB', null)).toEqual({ useKey: 'KeyT', bookKey: 'KeyB', torchKey: 'KeyF' });
+    expect(keysKept('KeyF', 'KeyT', null)).toEqual({ useKey: 'KeyF', bookKey: 'KeyT', torchKey: 'KeyH' });
   });
   it('is never written out where the page names it: it would go wrong once another is picked', () => {
     // (The places that name it: the hint at the DHD, Settings > Experimental, Play in 3D.)

@@ -94,7 +94,7 @@ web/ (continued)
                       `atRing`: round it, or through it while empty; its numbers `MOVES`, tuned live on the dev page
                       web/character.html, src/tuner/CharacterTuner.tsx, on the hub, its first world the test planet: an obstacle
                       course, src/tuner/character/, anything new he does gets something there, test/characterCourse.test.ts), controls.ts (keys by their place, `standard` gamepads
-                      only, never while typing), useKey.ts (the two keys one picks: the interaction key, F, and Play in 3D's address book's, H; features/useKeyName.ts what a key is called on this keyboard), surfaces.ts (what is under a boot or a hand), cues.ts (`sayCue`, `onCue`: every step, landing, grab and
+                      only, never while typing), useKey.ts (the three keys one picks: the interaction key, F, Play in 3D's address book's, H, and its flashlight's, T; features/useKeyName.ts what a key is called on this keyboard), surfaces.ts (what is under a boot or a hand), cues.ts (`sayCue`, `onCue`: every step, landing, grab and
                       breath told to whoever plays or draws it), acts.ts (mantle, over a rail, vault, holding on: the rules),
                       models.ts (assets/characters/man.pack, woman.pack: glTF files on a standard humanoid skeleton, packed (pack.ts: differences,
                       then gzip; a plain .glb is read too), made by our own code: scripts/people.ts, src/tuner/people/; never edited by hand; kept light, the owner's request), rig/ (math, skeleton.ts `BONES`, glb.ts, model.ts:
