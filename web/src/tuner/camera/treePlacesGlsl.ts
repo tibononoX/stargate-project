@@ -14,7 +14,8 @@ import { SALTS } from './salts.ts';
 import { WOODS } from './land.ts';
 import { drawnGlsl } from './drawnLand.ts';
 import { across, GRID, LEAF } from './quadtree.ts';
-import { BIG, DRY, FIELDS, FINE, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
+import { WORN } from '../rocks/make.ts';
+import { BIG, BREAKS, DRY, FIELDS, FINE, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SHOWS, SIZED, SLOPES, SOIL, TREE_ROOM, WARMTH } from './thingPlaces.ts';
 import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
@@ -73,7 +74,7 @@ int mayBe(vec3 q, float wood, float u, float shape) {
   if (u_what == 1) {
     float field = ${f(FIELDS.few)} + ${f(FIELDS.many)} * smoothstep(${f(FIELDS.from)}, ${f(FIELDS.to)}, 0.5 * ${look('rough', 'q')} + 0.5 * ${look('rough2', 'q')});
     float s = max(0.0, stony);
-    if (takes(u, ${f(OFTEN.rock * SLOPES.steep)} * min(1.0, s * s / 0.9) * field)) return shape < 0.5 ? ${kn('rock')} : ${kn('rock2')};
+    if (takes(u, ${f(OFTEN.rock * SLOPES.steep)} * min(1.0, s * s / 0.9) * field)) return ${kn('rock')};
     if (takes(u, ${f(OFTEN.log)} * wood)) return shape < 0.7 ? ${kn('log')} : ${kn('stump')};
     return takes(u, ${f(OFTEN.bush)}) ? ${kn('bush')} : -1;
   }
@@ -86,7 +87,7 @@ int mayBe(vec3 q, float wood, float u, float shape) {
   return takes(u, ${f(OFTEN.tuft)} * smoothstep(0.42, 0.66, ${look('tufts', 'q')})) ? ${kn('tuft')} : -1;
 }
 float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover) {
-  if (${is('rock', 'rock2', 'stone')}) {
+  if (${is('rock', 'stone')}) {
     float held = rockyOf(cover) * (1.0 - smoothstep(${f(SLOPES.none[0])}, ${f(SLOPES.none[1])}, steep));
     return ${is('stone')} ? min(1.0, held) : min(1.0, held * mix(${f(SLOPES.flat)}, ${f(SLOPES.steep)}, smoothstep(${f(SLOPES.from)}, ${f(SLOPES.to)}, big)) / ${f(SLOPES.steep)});
   }
@@ -96,7 +97,7 @@ float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float ste
   return cover == ${COVERS.indexOf('desert')} ? 0.0 : soil * (1.0 - (${is('tuft')} ? ${f(SHADED.tuft)} : ${f(SHADED.flower)}) * wooded);
 }
 float sizeIn(int kind, float r, float grows) {
-  if (${is('rock', 'rock2')}) return (1.9 * r * r * r + 2.2 * pow(r, 16.0)) / ${f(SIZED.rock[1])};
+  if (${is('rock')}) return (1.9 * r * r * r + 2.2 * pow(r, 16.0)) / ${f(SIZED.rock[1])};
   if (${is('log')}) return (r < 0.5 ? 0.4 + 3.6 * r : 1.4 * (r - 0.5)) / ${f(SIZED.log[1])};
   return ${is('bush')} ? (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - ${f(SIZED.bush[0])} : r;
 }`;
@@ -254,6 +255,16 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
     vec2 steep = sqrt(max(vec2(0.0), 1.0 - up * up)) / up;
     if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top)) return;
     float size_ = clamp(sizeIn(kind_, float((h0 >> 16) & 255u) / 255.0, grows), 0.0, 1.0);
+    // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
+    if (kind_ == ${kn('rock')} || kind_ == ${kn('stone')}) {
+      float broken = min(${f(BREAKS.most)}, ${f(BREAKS.some)} + ${f(BREAKS.frost)} * (1.0 - smoothstep(0.0, ${f(BREAKS.warm)}, warm)) + ${f(BREAKS.dry)} * (1.0 - smoothstep(${f(BREAKS.wets[0])}, ${f(BREAKS.wets[1])}, wets)) + ${f(BREAKS.bare)} * rock + ${f(BREAKS.steep)} * smoothstep(${f(BREAKS.slopes[0])}, ${f(BREAKS.slopes[1])}, steep.y));
+      bool fresh = float((h3 >> 8) & 255u) / 256.0 < broken;
+      if (kind_ == ${kn('stone')}) kind_ = fresh ? ${kn('stone2')} : kind_;
+      else {
+        kind_ += (fresh ? ${WORN.length} : 0) + int((h3 & 255u) >> 6);
+        if (kind_ == ${kn('rock8')} && size_ < ${f(SHOWS)}) kind_ = ${kn('rock5')};
+      }
+    }
     uint mean = uint(clamp(floor((warm + 1.5 * field - ${f(WARMTH.from)}) * ${f(WARMTH.of)} + 0.5), 0.0, 1023.0));
     uint half_ = uint(clamp(floor(k.x * ${f(WARMTH.of)} + 0.5), 0.0, 255.0));
     uint lies = -1.0 - summer_ + lapse * (0.7 * rough - 900.0 * max(0.0, 0.78 - up.y)) > 0.0 ? ${LIES.always}u : rock > 0.5 ? ${LIES.never}u : ${LIES.season}u;

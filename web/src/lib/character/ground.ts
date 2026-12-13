@@ -13,8 +13,12 @@ import { BASE, FOOTPRINT, RAMP, deckAt, rampMesh } from '../sgcRamp.ts';
 export type Eye = { cx: number; horizon: number; focal: number; eye: number; distance: number };
 export type Place = { x: number; y: number; z: number };
 
-/** Something he can stand on or bump into, its top level or sloping along z. `low`: its underside, when he can go under it (a beam, a pipe). */
-export type Solid = { x0: number; x1: number; z0: number; z1: number; top0: number; top1: number; low?: number };
+/**
+ * Something he can stand on or bump into, its top level or sloping along z. `low`: its underside, when he can go under it (a beam, a pipe). `poly`: its outline
+ * when it is no box (x, z by twos, going one way round; x0 to z1 then the box that holds it), as a rock's (tuner/camera/rockSolids.ts); `surface`: its top over
+ * a place of it, when that is neither level nor sloping along z (top0 its highest then).
+ */
+export type Solid = { x0: number; x1: number; z0: number; z1: number; top0: number; top1: number; low?: number; poly?: readonly number[]; surface?: (x: number, z: number) => number };
 
 /** What can stand in front of him, and take his shade: its corners (x, y, z, how much shade each takes). */
 export type Cover = { corners: Float32Array; triangles: Uint16Array };
@@ -290,6 +294,54 @@ export function farAt(g: Ground, x: number, y: number): number {
 }
 
 export const topOf = (s: Solid, z: number) => s.top0 + ((s.top1 - s.top0) * Math.min(1, Math.max(0, (z - s.z0) / (s.z1 - s.z0))));
+
+/**
+ * Where a place is against a solid's outline (its box, or its `poly`): whether it is within it; the nearest point of its edge; the way out of it there, a unit
+ * way (from within: through its nearest side).
+ */
+export function edgeOf(s: Solid, x: number, z: number): { within: boolean; x: number; z: number; nx: number; nz: number } {
+  const p = s.poly;
+  if (!p) {
+    const within = x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1;
+    if (within) {
+      const [d, nx, nz] = [[x - s.x0, -1, 0], [s.x1 - x, 1, 0], [z - s.z0, 0, -1], [s.z1 - z, 0, 1]].sort((a, b) => a[0]! - b[0]!)[0]!;
+      return { within, x: x + nx! * d!, z: z + nz! * d!, nx: nx!, nz: nz! };
+    }
+    const [ex, ez] = [Math.min(s.x1, Math.max(s.x0, x)), Math.min(s.z1, Math.max(s.z0, z))];
+    const off = Math.hypot(x - ex, z - ez) || 1;
+    return { within, x: ex, z: ez, nx: (x - ex) / off, nz: (z - ez) / off };
+  }
+  // (Which way round it goes: its area's sign.)
+  let area = 0;
+  for (let i = 0; i < p.length; i += 2) area += p[i]! * p[(i + 3) % p.length]! - p[(i + 2) % p.length]! * p[i + 1]!;
+  const turn = area < 0 ? -1 : 1;
+  let [within, best, bx, bz, bnx, bnz] = [true, Infinity, x, z, 0, 0];
+  for (let i = 0; i < p.length; i += 2) {
+    const [ax, az, cx, cz] = [p[i]!, p[i + 1]!, p[(i + 2) % p.length]!, p[(i + 3) % p.length]!];
+    const [ex, ez] = [cx - ax, cz - az];
+    const long = ex * ex + ez * ez || 1e-12;
+    if (turn * (ex * (z - az) - ez * (x - ax)) < 0) within = false;
+    const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / long));
+    const [qx, qz] = [ax + ex * t, az + ez * t];
+    const d = Math.hypot(x - qx, z - qz);
+    if (d < best) {
+      const k = 1 / Math.sqrt(long);
+      [best, bx, bz, bnx, bnz] = [d, qx, qz, turn * ez * k, -turn * ex * k];
+    }
+  }
+  if (within) return { within, x: bx, z: bz, nx: bnx, nz: bnz };
+  return { within, x: bx, z: bz, nx: (x - bx) / (best || 1), nz: (z - bz) / (best || 1) };
+}
+/** So far within a rock's edge its top is what stands in his way from outside it, m: a steep side stops him, a low slab is stepped onto. */
+const WITHIN_EDGE = 0.12;
+/** A solid's top near a place, as he meets it there: over it, where he is; from outside, a little within its edge; a box's as before. */
+export function topNear(s: Solid, x: number, z: number): number {
+  if (!s.poly) return topOf(s, Math.min(s.z1, Math.max(s.z0, z)));
+  if (!s.surface) return s.top0;
+  const e = edgeOf(s, x, z);
+  const top = e.within ? s.surface(x, z) : s.surface(e.x - e.nx * WITHIN_EDGE, e.z - e.nz * WITHIN_EDGE);
+  return Number.isFinite(top) ? top : s.top0;
+}
 const over = (s: Solid, x: number, z: number) => x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1;
 
 /** What is under a place: the highest surface there no higher than `reach` (the ground, at least). */
@@ -329,6 +381,8 @@ export function ceilingAt(g: Ground, x: number, z: number, y: number, room = RAD
 
 /** Whether a solid stands in the way of someone whose feet are at `y`, `tall` m: higher than he steps on, lower than his head. */
 export const inWay = (s: Solid, z: number, y: number, tall: number) => topOf(s, Math.min(s.z1, Math.max(s.z0, z))) > y + STEP && (s.low === undefined || s.low < y + tall);
+/** The same at a place, whatever its outline (topNear). */
+export const inWayAt = (s: Solid, x: number, z: number, y: number, tall: number) => topNear(s, x, z) > y + STEP && (s.low === undefined || s.low < y + tall);
 
 /** How far to each side of him the ground he goes over counts, m. */
 const AROUND = 0.3;
@@ -373,7 +427,10 @@ export function groundFor(g: Ground, size: number): Ground {
   const had = sized.get(g);
   if (had?.size === size) return had.ground;
   const k = 1 / size;
-  const solid = (s: Solid): Solid => ({ x0: s.x0 * k, x1: s.x1 * k, z0: s.z0 * k, z1: s.z1 * k, top0: s.top0 * k, top1: s.top1 * k, ...(s.low === undefined ? {} : { low: s.low * k }) });
+  const solid = (s: Solid): Solid => ({
+    x0: s.x0 * k, x1: s.x1 * k, z0: s.z0 * k, z1: s.z1 * k, top0: s.top0 * k, top1: s.top1 * k, ...(s.low === undefined ? {} : { low: s.low * k }),
+    ...(s.poly ? { poly: s.poly.map((v) => v * k) } : {}), ...(s.surface ? { surface: (x: number, z: number) => s.surface!(x * size, z * size) * k } : {}),
+  });
   const ground: Ground = { ...g, solids: g.solids.map(solid), blocks: g.blocks.map(solid), earth: (x, z) => g.earth(x * size, z * size) * k, back: (x) => g.back(x * size) * k, line: g.line * k, drawn: (x) => g.drawn(x * size) * k };
   sized.set(g, { size, ground });
   return ground;

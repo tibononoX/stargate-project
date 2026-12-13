@@ -6,7 +6,7 @@
 // Any model with a person's skeleton moves by it (rig/model.ts), by how long its legs are. Pure: the same moves give the
 // same poses.
 import type { CueKind } from '../cues.ts';
-import { carriedAt, groundFor, steepAt, surfaceAt, topOf, type Ground } from '../ground.ts';
+import { carriedAt, edgeOf, groundFor, steepAt, surfaceAt, topNear, topOf, type Ground } from '../ground.ts';
 import { JUMP, RUN, WALK, type Mover } from '../moves.ts';
 import { RAD, add, between, chase, clamp, ease, eased, length, mix, scale, sub, toward, turn, turnTo, type Eased, type V3 } from '../rig/math.ts';
 import { skinOf, type Model } from '../rig/model.ts';
@@ -152,13 +152,22 @@ const stanceOn = (onto: -1 | 1): Stance => (onto > 0 ? [[0.088, -0.02, 8 * RAD],
 
 /** What a place of a hand must move by to be clear of what stands round him: out of it on his side of it. */
 function clearOfWalls(g: Ground, m: { x: number; y: number; z: number }): ((p: V3) => V3) | undefined {
-  const near = g.blocks.filter((b) => m.x > b.x0 - 0.9 && m.x < b.x1 + 0.9 && m.z > b.z0 - 0.9 && m.z < b.z1 + 0.9 && (b.low ?? -9) < m.y + 2 && !(m.x > b.x0 && m.x < b.x1 && m.z > b.z0 && m.z < b.z1));
+  const near = g.blocks.filter((b) => m.x > b.x0 - 0.9 && m.x < b.x1 + 0.9 && m.z > b.z0 - 0.9 && m.z < b.z1 + 0.9 && (b.low ?? -9) < m.y + 2 && !(b.poly ? edgeOf(b, m.x, m.z).within : m.x > b.x0 && m.x < b.x1 && m.z > b.z0 && m.z < b.z1));
   if (!near.length) return undefined;
   const off = 0.05;
   return (p) => {
     let by: V3 = [0, 0, 0];
     for (const b of near) {
       const [x, z] = [p[0] + by[0], p[2] + by[2]];
+      if (b.poly) {
+        // (A rock: out through its side nearest the hand, as far as its top there.)
+        const e = edgeOf(b, x, z);
+        const under = topNear(b, x, z) + off - p[1];
+        if ((!e.within && Math.hypot(x - e.x, z - e.z) >= off) || under <= 0) continue;
+        const way: V3 = [e.x + e.nx * off - x, 0, e.z + e.nz * off - z];
+        by = add(by, way, ease(under / 0.12) * Math.min(1, 0.3 / Math.max(0.3, length(way))));
+        continue;
+      }
       const under = topOf(b, z) + off - p[1];
       if (x <= b.x0 - off || x >= b.x1 + off || z <= b.z0 - off || z >= b.z1 + off || under <= 0 || p[1] < (b.low ?? -9) - off) continue;
       // (The side he is on: it doesn't change as his hand swings.)

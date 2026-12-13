@@ -21,6 +21,7 @@ import { origin, planetMade } from './globe.ts';
 import { CENTRE, DHD_AT } from './gateWorld.ts';
 import { TREE, climates, grassyAt, heightAt, limits, woodedAt } from './land.ts';
 import { BODY, ENV, SEED } from './planet.ts';
+import { onRockAt, type RockHere } from './rockSolids.ts';
 
 /** Where the gate is heard from when it is not on the chart: beyond any sound's way. */
 const AWAY: At = { x: 1e7, y: 0, z: 0 };
@@ -198,15 +199,15 @@ export function underFoot(x: number, z: number): { kind: SurfaceKind; wet: numbe
 /**
  * What the player's character did since the last beat (anim/body.ts `Walker.did`: a foot coming down, a landing, a breath), told as the 2D game
  * tells it (lib/character/cues.ts; features/CharacterLayer.tsx `tellCues`), where it was on the chart (`off`: the walker's frame's shift from
- * it), on the ground under it there (`underFoot`).
+ * it), on the ground under it there (`underFoot`), or on a rock lying there (`rocks`: those round him, rockSolids.ts).
  */
-export function tellSteps(w: Walker, m: Mover, ground: Ground, figure: Figure, off: { x: number; z: number }) {
+export function tellSteps(w: Walker, m: Mover, ground: Ground, figure: Figure, off: { x: number; z: number }, rocks: readonly RockHere[] = []) {
   if (!w.did.length) return;
   for (const { at, ...d } of w.did) {
     const [x, y, z] = at;
     const [cx, cz] = [x - off.x, z - off.z];
     // (What the hands hold: the DHD's stone; what the feet and the rest are on: the ground under him.)
-    const on = d.kind === 'grab' || d.kind === 'release' || d.kind === 'bump' ? { kind: gripKind(ground), wet: 0, brush: 0 } : underFoot(cx, cz);
+    const on = d.kind === 'grab' || d.kind === 'release' || d.kind === 'bump' ? { kind: gripKind(ground), wet: 0, brush: 0 } : onRockAt(rocks, cx, cz, heightAt(cx, cz)) ? { kind: 'rock' as const, wet: 0, brush: 0 } : underFoot(cx, cz);
     sayCue({ ...d, who: '', figure, x: cx, y, z: cz, behind: cz < 0, surface: on.kind, wet: on.wet, vx: m.vx, vz: m.vz, n: ++told, ...(on.brush > 0 ? { brush: on.brush } : {}) });
   }
 }

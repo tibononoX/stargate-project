@@ -22,6 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { Controls, takesLetters } from '../../lib/character/controls.ts';
 import { keyName } from '../../lib/character/useKey.ts';
 import type { Ground, Solid } from '../../lib/character/ground.ts';
+import { rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
 import { BONE } from '../../lib/character/rig/skeleton.ts';
@@ -112,6 +113,8 @@ const inWalker = (b: Solid): Solid => ({ ...b, x0: b.x0 + shift.x, x1: b.x1 + sh
 const GATE_HOME = [2500, 3000] as const;
 const RECENTRE = 1500;
 const post = (x: number, z: number, r: number): Solid => ({ x0: x + shift.x - r, x1: x + shift.x + r, z0: z + shift.z - r, z1: z + shift.z + r, top0: 99, top1: 99 });
+/** The rocks round him, as they lie (rockSolids.ts): what he bumps into and stands on. */
+let rocksRound: readonly RockHere[] = [];
 /** The ring where it goes into the ground, the DHD. */
 const BUILT: readonly Solid[] = [...[-2.75, 2.75].map((x) => ({ ...post(x, 0, 0.3), x0: x - 0.75, x1: x + 0.75 })), post(DHD_AT.x, DHD_AT.z, 0.5)];
 /** He stands so far over the ground, m: on a slope it came up through his soles. */
@@ -125,7 +128,8 @@ const ground: Ground = {
   solids: [],
   blocks: BUILT,
   cover: null,
-  earth: (x, z) => groundAt(x - shift.x, z - shift.z) + OVER_GROUND,
+  // (The rocks round him a ground too, where he stands on them: rockSolids.ts.)
+  earth: (x, z) => Math.max(groundAt(x - shift.x, z - shift.z) + OVER_GROUND, rocksTopAt(rocksRound, x - shift.x, z - shift.z) + OVER_GROUND),
   back: () => 1,
   line: 0,
   drawn: () => -4,
@@ -700,7 +704,10 @@ export function CameraTrial() {
             const [x, z] = [Math.floor(him_.x) + i + 0.5, Math.floor(him_.z) + j + 0.5];
             if (groundAt(x, z) < planet().sea + WADES) shore.push(post(x, z, 0.5));
           }
-      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...r.near(him_.x, him_.z).map((t) => post(t.x, t.z, t.r)), ...shore];
+      // (The stumps and trunks round him round posts; the rocks as they lie, their sides as they are, their tops where he meets them.)
+      const nearHim = r.near(him_.x, him_.z);
+      rocksRound = nearHim.rocks;
+      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
@@ -782,7 +789,7 @@ export function CameraTrial() {
         m = moved(driven(m, w), placed ? STILL : input, ground, dt * slow, 1, 'empty');
         w = walked(w, m, ground, dt * slow);
         // (What he did, heard: his steps, his landings, his breath; lib/ambience/foley.ts.)
-        tellSteps(w, m, ground, WHO, shift);
+        tellSteps(w, m, ground, WHO, shift, rocksRound);
         bob = !free && rig.eyes > 0.01 ? bobbed(bob, headFrom(pointOf(w, BONE.head, EYES), m), Math.hypot(m.vx, m.vz) > 0.4 || !m.grounded, dt * slow) : null;
         if (!animation.place) belt = null;
         else {

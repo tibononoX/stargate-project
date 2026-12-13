@@ -2,19 +2,27 @@
 // tufts and flowers, every one where the planet's lattices have it (thingPlaces.ts), worked out by the graphics card and kept as the trees are (glLattice.ts),
 // and drawn at every distance (thingsGlsl.ts): as its model while it is seen some 25 pixels across, then as one small picture of itself, one point of the card's,
 // down to about a pixel: never elsewhere, never gone because one went farther. Its pictures painted once by the card, from its model.
+import { rockOf, type Environment, type Rock } from '@stargate/shared';
+import { FORMS, type Form, type Mesh as Cut, type RockShape } from '../rocks/make.ts';
+import { grainTextures } from '../rocks/grain.ts';
+import { BEDS, GRAINS } from '../rocks/paint.ts';
+import { quarry, type Quarry } from '../rocks/quarry.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { atGateBy, COMES, EACH, GROWN_SIDE, Lattice, WHAT, type BlockAt, type Kept, type Made, type Run } from './glLattice.ts';
+import { planetMade } from './globe.ts';
 import { clearBy, points } from './land.ts';
+import { BODY, ENV, SEED } from './planet.ts';
 import { MAKER_VS } from './terrainGlsl.ts';
 import { BLOCK, footOf, lieOn, RAW, ROUND, TILE, TILES, turnOf, type Trees } from './treePlaces.ts';
 import { LIES_FS } from './treePlacesGlsl.ts';
 import { BIG, bigOf, CLASSES, classOf, coverOf, FINE, gatheredThings, kindOf, LAIN, liesOf, ROOMS, SIZED, southOf, thingsIn, warmthOf, widestFirst, wideOf, type Which } from './thingPlaces.ts';
 import { COVERS } from './cover.ts';
-import { farMesh, KINDS, modelOf, TALL, type Kind } from './things.ts';
-import { FRAME_PX, FRAMES, LEAST, MIPS, PAIRS, PICTURE_FS, PICTURE_VS, picturedOf } from './thingsGlsl.ts';
+import { ballOf, farMesh, isRock, KINDS, modelOf, ROCK_TINT, type Kind } from './things.ts';
+import { FRAME_PX, FRAMES, laidOf, LEAST, MIPS, PAIRS, PICTURE_FS, PICTURE_VS, picturedOf } from './thingsGlsl.ts';
+import type { RockHere } from './rockSolids.ts';
 
 type V3 = readonly [number, number, number];
-/** Its pictures' texture units: no other's. */
+/** Its pictures' texture units, and (3D ones) its rocks' grain's: no other's. */
 const UNITS = [30, 31] as const;
 /** How far what is small is drawn, m: a flower is a faint speck there. */
 export const SMALL_REACH = 250;
@@ -134,6 +142,12 @@ type Near = { of: Which; as: 'full' | 'rough'; key: number[]; lists: Partial<Rec
 const BINS = 16;
 const some = (of: Which, as: Near['as'] = 'full'): Near => ({ of, as, key: [], lists: {}, step: 1 });
 
+/** How far from one a rock's middle may be and it be in their way, m (the biggest's ball some 3.2 m); how wide a stump is to bump into, times its size. */
+const NEAR_ROCKS = 5;
+const STUMP = 0.4;
+/** From how much its planet can bear to how much (shared habitability), moss and lichens come to grow on its rocks. */
+const LIVES = 0.1;
+
 export class Things {
   readonly big: Strewn;
   readonly small: Strewn;
@@ -152,6 +166,13 @@ export class Things {
   private readonly points: WebGLVertexArrayObject;
   private readonly painter: Made;
   private pictures: { colours: WebGLTexture; ways: WebGLTexture } | null = null;
+  /** Its world's rocks (rocks/quarry.ts): asked for once its planet is made, by its bedrock (which goes by where its gate stands); come, and not yet told the card; their grain, there once they are. */
+  private env: Environment | null = null;
+  private bedrock: Rock | null = null;
+  private come: Quarry | null = null;
+  private grain: readonly WebGLTexture[] | null = null;
+  /** Their shapes as whoever walks meets them (rocks/make.ts RockShape). */
+  private shapes: Partial<Record<Form, RockShape>> = {};
   private readonly smooth: boolean;
   /** How far what is big is drawn this beat, m (0: none), and what is small; how many pixels a metre is, a metre away. */
   private reach = 0;
@@ -175,30 +196,72 @@ export class Things {
     gl.bindVertexArray(this.points);
     gl.enableVertexAttribArray(4);
     gl.bindVertexArray(null);
-    for (const kind of KINDS) this.full[kind] = this.meshOf(modelOf(kind).corners);
-    for (const kind of TALL) this.rough[kind] = this.meshOf(farMesh(kind));
+    for (const kind of KINDS) if (!isRock(kind)) this.full[kind] = this.meshOf(shared(modelOf(kind).corners));
+    this.rough.bush = this.meshOf(shared(farMesh()));
   }
 
-  /** A model's corners told once, however many faces share them. */
-  private meshOf(mesh: Float32Array): Mesh {
-    const gl = this.gl;
-    const seen = new Map<string, number>();
-    const corners: number[] = [];
-    const triangles = new Uint16Array(mesh.length / 9);
-    for (let i = 0; i < triangles.length; i++) {
-      const v = mesh.subarray(i * 9, i * 9 + 9);
-      const key = v.join();
-      let at = seen.get(key);
-      if (at === undefined) {
-        seen.set(key, (at = corners.length / 9));
-        corners.push(...v);
+  /** Its world's rocks asked for, once for its bedrock; told the card once they are there, in place of any other world's. */
+  private dig() {
+    if (planetMade() && this.env !== ENV) {
+      this.env = ENV;
+      const rock = rockOf(ENV, SEED);
+      if (rock !== this.bedrock) {
+        this.bedrock = rock;
+        void quarry(rock, SEED, ROCK_TINT).then((made) => {
+          if (this.bedrock === rock) this.come = made;
+        });
       }
-      triangles[i] = at;
     }
+    if (!this.come) return;
+    const { full, rough, grain } = this.come;
+    this.come = null;
+    const gl = this.gl;
+    for (const set of Object.values(this.sets)) {
+      set.key = [];
+      for (const form of FORMS) {
+        const list = set.lists[form];
+        if (list) [gl.deleteVertexArray(list.vao), gl.deleteBuffer(list.places)];
+        delete set.lists[form];
+      }
+    }
+    for (const [to, made] of [[this.full, full], [this.rough, rough]] as const)
+      for (const [form, mesh] of Object.entries(made) as [Form, Cut][]) {
+        const was = to[form];
+        if (was) [gl.deleteBuffer(was.corners), gl.deleteBuffer(was.triangles)];
+        to[form] = this.meshOf(mesh);
+      }
+    this.shapes = Object.fromEntries(Object.entries(full).map(([form, mesh]) => [form, (mesh as Cut).shape])) as Partial<Record<Form, RockShape>>;
+    this.grain?.forEach((t) => gl.deleteTexture(t));
+    this.grain = grainTextures(gl, grain);
+    this.unpaint();
+  }
+  private unpaint() {
+    if (this.pictures) [this.gl.deleteTexture(this.pictures.colours), this.gl.deleteTexture(this.pictures.ways)];
+    this.pictures = null;
+  }
+  /** What its rocks are painted by, told a program that paints them (in use): their grain's blocks, their bedrock's grain and beds, which side of them is shaded where the eye is. */
+  private paintsRocks(u: Made['u']) {
+    const gl = this.gl;
+    this.grain?.forEach((t, k) => {
+      gl.activeTexture(gl.TEXTURE0 + UNITS[k]!);
+      gl.bindTexture(gl.TEXTURE_3D, t);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.u_relief!, UNITS[0]);
+    gl.uniform1i(u.u_marks!, UNITS[1]);
+    gl.uniform4fv(u.u_grain!, GRAINS[this.bedrock ?? 'granite']);
+    gl.uniform3fv(u.u_beds!, BEDS[this.bedrock ?? 'granite']);
+    const [north, lat] = points.north(this.eye[0], this.eye[2]);
+    const much = Math.sign(lat) * Math.min(1, Math.max(0, (Math.abs(lat) - 0.05) / 0.25));
+    gl.uniform3f(u.u_shady!, much * north[0], 0, much * north[1]);
+  }
+
+  private meshOf({ corners, triangles }: Cut): Mesh {
+    const gl = this.gl;
     const made = { corners: gl.createBuffer()!, triangles: gl.createBuffer()!, count: triangles.length };
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, made.corners);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(corners), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, made.triangles);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, triangles, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
@@ -339,7 +402,8 @@ export class Things {
     this.focal = focal;
     this.reach = high < reach ? reach : 0;
     this.smallReach = high < SMALL_REACH && reach > 0 ? SMALL_REACH : 0;
-    if (!this.pictures && this.painter.p) this.paint();
+    this.dig();
+    if (!this.pictures && this.grain && this.painter.p) this.paint();
     if (this.reach) this.big.prepare(eye.x, eye.z, Math.sqrt(reach ** 2 - high ** 2), now, setLand);
     if (this.smallReach) this.small.prepare(eye.x, eye.z, Math.sqrt(SMALL_REACH ** 2 - high ** 2), now, setLand);
     this.counts.waiting = (this.reach ? this.big.counts.waiting : 0) + (this.smallReach ? this.small.counts.waiting : 0);
@@ -360,15 +424,19 @@ export class Things {
     const gl = this.gl;
     if (!this.reach || !this.pictures || !this.seenBy || beyond >= this.reach) return;
     const { thing, speck } = this.programs;
+    const lives = Math.min(1, BODY.habitability / LIVES);
     gl.useProgram(thing.p);
     gl.uniformMatrix4fv(thing.u.u_see!, false, see);
     gl.uniform1f(thing.u.u_focal!, this.focal);
+    gl.uniform1f(thing.u.u_life!, lives);
+    this.paintsRocks(thing.u);
     this.counts.models += this.models(this.sets.big, within, beyond) + this.models(this.sets.small, within, beyond);
     const { eye, isSeen } = this.seenBy;
     gl.useProgram(speck.p);
     const u = speck.u;
     gl.uniformMatrix4fv(u.u_see!, false, see);
     gl.uniform1f(u.u_focal!, this.focal);
+    gl.uniform1f(u.u_life!, lives);
     gl.uniform2f(u.u_window!, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.uniform1f(u.u_smooth!, this.smooth ? 1 : 0);
     [this.pictures.colours, this.pictures.ways].forEach((tex, k) => {
@@ -440,15 +508,20 @@ export class Things {
     gl.uniform1f(depth.u.u_focal!, 0);
   }
 
-  /** The rocks and stumps near a place, to bump into: where, how wide. */
-  near(x: number, z: number): { x: number; z: number; r: number }[] {
-    const out: { x: number; z: number; r: number }[] = [];
-    this.big.near(x, z, 4, (tx, tz, k, b) => {
-      const word = b.trees.words[k + 1]!;
+  /** What whoever walks may meet near a place: its stumps, round posts; its rocks as they lie, their shapes with them (rockSolids.ts). */
+  near(x: number, z: number): { posts: { x: number; z: number; r: number }[]; rocks: RockHere[] } {
+    const [posts, rocks]: [{ x: number; z: number; r: number }[], RockHere[]] = [[], []];
+    this.big.near(x, z, NEAR_ROCKS, (tx, tz, k, b) => {
+      const w = b.trees.words;
+      const word = w[k + 1]!;
       const [kind, size] = [kindOf(word), bigOf(word)];
-      if (kind === 'stump' || (kind.startsWith('rock') && size > 0.5)) out.push({ x: tx, z: tz, r: (kind === 'rock' ? 0.5 : kind === 'rock2' ? 0.36 : 0.4) * size });
+      if (kind === 'stump') posts.push({ x: tx, z: tz, r: STUMP * size });
+      const shape = isRock(kind) ? this.shapes[kind] : undefined;
+      if (!shape) return;
+      const [lx, lz] = lieOn(b.fit, w[k + 2]!);
+      rocks.push({ x: tx, y: footOf(b.trees, word), z: tz, size, to: laidOf(kind, turnOf(w[k]!)[0], [-lx, 1, -lz]), shape });
     });
-    return out;
+    return { posts, rocks };
   }
   /** Goes up as what is near enough to throw a shadow changes. */
   get changedNear() {
@@ -456,7 +529,7 @@ export class Things {
   }
   /** Whether all that is drawn round a place is there. */
   thereRound(x: number, z: number, reach: number): boolean {
-    return !this.reach || (this.big.thereRound(x, z, reach) && (!this.smallReach || this.small.thereRound(x, z, reach)));
+    return !this.reach || (!!this.pictures && this.big.thereRound(x, z, reach) && (!this.smallReach || this.small.thereRound(x, z, reach)));
   }
   moved() {
     this.big.moved();
@@ -488,8 +561,10 @@ export class Things {
     gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, side * FINER, side * FINER);
     const { p, u } = this.painter;
+    gl.useProgram(p);
+    this.paintsRocks(u);
     for (const [layer, kind] of KINDS.entries()) {
-      const { centre: c, radius: R } = modelOf(kind);
+      const { centre: c, radius: R } = ballOf(kind);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       fine.forEach((t, k) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, t, 0));
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
@@ -503,6 +578,8 @@ export class Things {
       gl.useProgram(p);
       gl.uniform2i(u.u_pair!, ...(PAIRS[kind] as [number, number]));
       gl.uniform1f(u.u_bush!, kind === 'bush' ? 1 : 0);
+      gl.uniform1f(u.u_rocky!, isRock(kind) ? 1 : 0);
+      gl.uniform1f(u.u_wide!, (2 * R) / FRAME_PX);
       const list = this.listOf(this.sets[(BIG as readonly Kind[]).includes(kind) ? 'big' : 'small'], kind)!;
       gl.bindVertexArray(list.vao);
       for (let i = 3; i < 6; i++) gl.disableVertexAttribArray(i);
@@ -552,8 +629,28 @@ export class Things {
     for (const set of Object.values(this.sets)) for (const l of Object.values(set.lists)) [gl.deleteVertexArray(l.vao), gl.deleteBuffer(l.places)];
     for (const m of [...Object.values(this.full), ...Object.values(this.rough)]) [gl.deleteBuffer(m.corners), gl.deleteBuffer(m.triangles)];
     gl.deleteVertexArray(this.points);
-    if (this.pictures) [gl.deleteTexture(this.pictures.colours), gl.deleteTexture(this.pictures.ways)];
+    this.unpaint();
+    this.bedrock = null;
+    this.come = null;
+    this.grain?.forEach((t) => gl.deleteTexture(t));
   }
+}
+/** A model's corners told once each, however many faces share them. */
+function shared(mesh: Float32Array): Cut {
+  const seen = new Map<string, number>();
+  const corners: number[] = [];
+  const triangles = new Uint16Array(mesh.length / 9);
+  for (let i = 0; i < triangles.length; i++) {
+    const v = mesh.subarray(i * 9, i * 9 + 9);
+    const key = v.join();
+    let at = seen.get(key);
+    if (at === undefined) {
+      seen.set(key, (at = corners.length / 9));
+      corners.push(...v);
+    }
+    triangles[i] = at;
+  }
+  return { corners: new Float32Array(corners), triangles };
 }
 
 /** A picture's way over the ground (i, j of FRAMES each way) and its frame: thingsGlsl.ts wayOf, frameOf (glTrees.ts OCTAHEDRON). */
