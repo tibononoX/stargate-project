@@ -2,7 +2,7 @@
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
-import { LAG, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
+import { LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -84,7 +84,8 @@ import { REACH as GRASS_NEAR } from './turf.ts';
 import { cellKm, LEVELS, onMap } from './globeMap.ts';
 import { BiomesHere } from './BiomesHere.tsx';
 import { cellWay, nearestCover } from './coverMap.ts';
-import { groundAt, heightAt, oldLand } from './land.ts';
+import { coversAt, groundAt, heightAt, oldLand } from './land.ts';
+import { COVERS } from './cover.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import { TORCH, beamOf, easedBeam, seenIn } from './torch.ts';
 import './camera.css';
@@ -250,6 +251,10 @@ type Shot = { ready: boolean; go?: (to: ShotTo) => void; trial?: (which: number)
  * once it is set down, to look at the place itself, in the view's middle (scripts/bench/landApproach.mjs).
  */
 type ShotTo = { latitude: number; longitude: number; back?: number; fly?: number; turn?: number; tilt?: number; hour?: number; aim?: boolean };
+/** The debug panel's world: its name (a canon world's, or as the address book names a seed's: gates.ts worldOf); how high space begins, m; how near the gate is at it, m. */
+const WORLD_NAME = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SEED)?.name ?? `World ${SEED}`;
+const SPACE_FROM = 100_000;
+const AT_GATE = 30;
 const SHOT: Shot | null = asked.has('shot') ? ((globalThis as { landShot?: Shot }).landShot = { ready: false }) : null;
 // The planet and the gate's place on it, worked out once (globe.ts): its sky turned as the gate faces there.
 faceTo(planet().place.facing);
@@ -1363,29 +1368,74 @@ export function CameraTrial() {
         const speed = Math.hypot(m.vx, m.vz);
         const [fx, fz] = [Math.sin(m.facing) / 2, Math.cos(m.facing) / 2];
         const n = (v: number, d = 1) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
-        const rows: [string, string][] = [
-          ['Doing', doing(m, w, dashes)],
-          ['Speed', `${n(speed, 2)} m/s, ${n(speed * 3.6)} km/h`],
-          ['Asked for', `${n(Math.hypot(m.goX, m.goZ), 2)} m/s`],
-          ['Legs', w?.recorded ? `${n(Math.hypot(w.recorded.goes.x, w.recorded.goes.z) * w.model.size, 2)} m/s, played × ${n(w.recorded.rate, 2)}` : 'not recorded'],
-          ['Speeding up', `${n((speed - Math.hypot(told.vx, told.vz)) / gone)} m/s²`],
-          ['Up and down', `${n(m.grounded ? 0 : m.vy)} m/s`],
-          ['Keys, stick', `${n(speedFor(s, 1, stride), 2)} m/s, ${Math.round(Math.min(1, tilt) * 100)} %`],
-          ['Heading', `${round360(180 - degrees(m.facing))}°`],
-          ['Slope', `${degrees(Math.atan(heightAt(who.x + fx, who.z + fz) - heightAt(who.x - fx, who.z - fz)))}°`],
-          ['Place', `${n(who.x)}, ${n(who.z)}, ${n(who.y)} m high`],
+        // (In groups, each under its heading (a string alone): the world and where one is in it; him on foot, or the flight; the camera; the card; the
+        // sound. Each value a line or two at most: the panel's width is clamped, camera.css.)
+        const p = latLonAt(round.x, round.z);
+        const under = groundAt(round.x, round.z);
+        const shares = coversAt(round.x, round.z, under, 8).shares;
+        const biome = COVERS[shares.reduce((best, s, k) => (s > shares[best]! ? k : best), 0)]!;
+        const where =
+          free && high > SPACE_FROM
+            ? 'in space'
+            : free
+              ? `in the air, ${told_(high)} over ${biome}`
+              : under < planet().sea && who.y < planet().sea
+                ? `under the sea, over ${biome}`
+                : origin.atGate && Math.hypot(who.x, who.z) < AT_GATE
+                  ? `at the gate, ${biome}`
+                  : biome;
+        const t = (globalThis as { terrainNow?: Terrain }).terrainNow;
+        const h = audio.heard3d();
+        const dB = (gain: number) => `${n(20 * Math.log10(Math.max(1e-6, gain)))} dB`;
+        const rows: (string | [string, string])[] = [
+          'The world',
+          ['Planet', `${WORLD_NAME}, seed ${SEED}`],
+          ['Where', where],
+          ['On the planet', `${n(Math.abs(p.latitude), 3)}° ${p.latitude < 0 ? 'S' : 'N'}, ${n(Math.abs(p.longitude), 3)}° ${p.longitude < 0 ? 'W' : 'E'}`],
           ['From the gate', origin.atGate && !free ? `${n(Math.hypot(who.x, who.z))} m` : told_(gateOff(wayTo(round.x, round.z)))],
-          ...((p) => [['On the planet', `${n(Math.abs(p.latitude), 3)}° ${p.latitude < 0 ? 'S' : 'N'}, ${n(p.longitude, 3)}°, world ${SEED}`]] as [string, string][])(latLonAt(round.x, round.z)),
-          ...((t) => (t ? ([['Graphics card', t.ok ? ((m) => `${n(m.all, 2)} ms a frame, the land ${n(m.land, 2)}, the trees ${n(m.trees, 2)}, rocks and plants ${n(m.things, 2)} ms (medians of ${m.frames}); ready ${n((t.readyIn ?? 0) / 1000, 1)} s after it began`)(t.medians()) : 'no timer in this browser']] as [string, string][]) : []))(r.timer),
-          ...(free ? ([['Height', told_(high)], ['Flying at', `${told_(flies)}/s`], ['View', `${n(flyingNow.current)}° wide, rolled ${degrees(free.roll ?? 0)}°`]] as [string, string][]) : []),
+          ...(free
+            ? (['The flight', ['Height', told_(high)], ['Flying at', `${told_(flies)}/s`], ['View', `${n(flyingNow.current)}° wide, rolled ${degrees(free.roll ?? 0)}°`]] as (string | [string, string])[])
+            : ([
+                'Him',
+                ['Doing', doing(m, w, dashes)],
+                ['Speed', `${n(speed, 2)} m/s (${n(speed * 3.6)} km/h), asked ${n(Math.hypot(m.goX, m.goZ), 2)}`],
+                ['Legs', w?.recorded ? `${n(Math.hypot(w.recorded.goes.x, w.recorded.goes.z) * w.model.size, 2)} m/s, played × ${n(w.recorded.rate, 2)}` : 'not recorded'],
+                ['Speeding up', `${n((speed - Math.hypot(told.vx, told.vz)) / gone)} m/s², up and down ${n(m.grounded ? 0 : m.vy)} m/s`],
+                ['Keys, stick', `${n(speedFor(s, 1, stride), 2)} m/s, ${Math.round(Math.min(1, tilt) * 100)} %`],
+                ['Heading', `${round360(180 - degrees(m.facing))}°, on a slope of ${degrees(Math.atan(heightAt(who.x + fx, who.z + fz) - heightAt(who.x - fx, who.z - fz)))}°`],
+                ['Place', `${n(who.x)}, ${n(who.z)}, ${n(who.y)} m high`],
+              ] as (string | [string, string])[])),
+          'The camera',
           ['Camera', free ? 'flying' : `${ask.view === 'eyes' ? 'first person' : ask.view}, ${n(rig.far)} m back, shoulder ${n(rig.side[0], 2)} m, drift ${n(rig.slack[0], 2)} m`],
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
-          ...((t) => (t ? ([['Terrain', `${t.counts.nodes} nodes, ${t.counts.quarters * 512} triangles, ${t.counts.patches} patches (${t.counts.made} made, ${t.counts.missing} waiting, ${t.counts.tiles} map tiles waiting), ${t.share < 1 ? `its detail to ${Math.round(100 * t.share)} % of its distances, for room, ` : ''}${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms; its shadow ${t.shadowCount} quarters`]] as [string, string][]) : []))((globalThis as { terrainNow?: Terrain }).terrainNow),
+          'The card',
+          ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, b, i) => Math.max(most, i ? b - beats[i - 1]! : 0), 0))} ms`],
+          ...((c) => (c ? ([['Its time', c.ok ? ((k) => `${n(k.all, 2)} ms a frame: land ${n(k.land, 2)}, trees ${n(k.trees, 2)}, things ${n(k.things, 2)} (${k.frames} frames)`)(c.medians()) : 'no timer in this browser'], ['Ready after', `${n((c.readyIn ?? 0) / 1000, 1)} s`]] as [string, string][]) : []))(r.timer),
+          ...(t
+            ? ([
+                ['Terrain', `${t.counts.nodes} nodes, ${t.counts.patches} patches, ${Math.round((t.counts.quarters * 512) / 1000)}k triangles, ${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms`],
+                ['Its making', `${t.counts.made} made, ${t.counts.missing} waiting, ${t.counts.tiles} map tiles waiting${t.share < 1 ? `; detail to ${Math.round(100 * t.share)} % of its distances` : ''}; shadow ${t.shadowCount} quarters`],
+              ] as [string, string][])
+            : []),
           ...(nodesShown ? ([['Terrain nodes', `${nodes.counts.nodes} nodes, ${nodes.counts.quarters} quarters`]] as [string, string][]) : []),
-          ...((h) => (h ? ([['The gate heard', `${told_(h.gate?.direct.distance ?? 0)}, ${n((h.gate?.direct.delay ?? 0) * 1000, 0)} ms late, ${n(20 * Math.log10(Math.max(1e-6, h.gate?.direct.gain ?? 0)))} dB${(h.gate?.direct.over ?? 0) > 0 ? `, behind ${n(h.gate!.direct.over)} m of land` : ''}`], ['The DHD, him', `${told_(h.dhd?.direct.distance ?? 0)}, ${n(20 * Math.log10(Math.max(1e-6, h.dhd?.direct.gain ?? 0)))} dB; ${h.me ? `${told_(h.me.direct.distance)}, ${n(20 * Math.log10(Math.max(1e-6, h.me.direct.gain)))} dB` : 'not walking'}`], ['The land answering', `${h.land.length} slopes, the nearest ${told_(Math.min(Infinity, ...h.land.map((a) => a.distance)))}`], ['The air', `${n(ear.current?.sea ?? 0, 0)} m over the sea, ${n((ear.current?.over ?? 0), 0)} m over the ground`]] as [string, string][]) : []))(audio.heard3d()),
-          ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, t, i) => Math.max(most, i ? t - beats[i - 1]! : 0), 0))} ms`],
+          ...(h
+            ? ([
+                'The sound',
+                ['The gate', `${told_(h.gate?.direct.distance ?? 0)}, ${n((h.gate?.direct.delay ?? 0) * 1000, 0)} ms late, ${dB(h.gate?.direct.gain ?? 0)}${(h.gate?.direct.over ?? 0) > 0 ? `, behind ${n(h.gate!.direct.over)} m of land` : ''}`],
+                ['The DHD', `${told_(h.dhd?.direct.distance ?? 0)}, ${dB(h.dhd?.direct.gain ?? 0)}`],
+                ['His steps', h.me ? `${told_(h.me.direct.distance)}, ${dB(h.me.direct.gain)}` : 'not walking'],
+                ['The land answering', `${h.land.length} slopes, the nearest ${told_(Math.min(Infinity, ...h.land.map((a) => a.distance)))}`],
+                ['The air', `${n(ear.current?.sea ?? 0, 0)} m over the sea, ${n(ear.current?.over ?? 0, 0)} m over the ground`],
+              ] as (string | [string, string])[])
+            : []),
         ];
-        figures.current.replaceChildren(...rows.flatMap(([name, value]) => ([['dt', name], ['dd', value]] as const).map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
+        figures.current.replaceChildren(
+          ...rows.flatMap((row) =>
+            typeof row === 'string'
+              ? [Object.assign(document.createElement('dt'), { textContent: row, className: 'head' })]
+              : ([['dt', row[0]], ['dd', row[1]]] as const).map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text })),
+          ),
+        );
         told = { at: now, vx: m.vx, vz: m.vz };
       }
     }, 'camera trial');

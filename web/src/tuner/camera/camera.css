@@ -265,15 +265,19 @@
   stroke-width: 2;
 }
 
+/* (The debug figures: clamped, a long value wrapping in its column, never as wide as half the screen (the owner, 2026-12-14); kept inside the view.) */
 .camera-trial-figures {
   position: absolute;
   bottom: 10px;
   left: 10px;
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 2px 14px;
   box-sizing: border-box;
   min-width: 290px;
+  max-width: min(440px, calc(100% - 20px));
+  max-height: calc(100% - 120px);
+  overflow: hidden;
   margin: 0;
   padding: 8px 12px;
   border-radius: 6px;
@@ -290,6 +294,20 @@
 
 .camera-trial-figures dd {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.camera-trial-figures dt.head {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  color: rgb(238, 127, 79);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.camera-trial-figures dt.head:first-child {
+  margin-top: 0;
 }
 /* Stepping through the gate. */
 .camera-trial-dark {
