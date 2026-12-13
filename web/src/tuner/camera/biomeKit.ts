@@ -31,9 +31,10 @@ export type BiomeRow = {
   /** How many rocks lie on it, 1 the most covers' (thingPlaces.ts); whether flowers, tufts and bushes grow on it, whatever its climate (its soil). */
   rocky: number;
   soil: number;
-  /** A bare ground's one tone, from its own world (cover.ts `seasonsOf`): `earth`, its rock's soil, grey where its air has no oxygen to redden it; `dust`, its
-   * own fine ground; `basalt`, its own rock, dark. None for a cover painted after the 2D game's biome. */
-  paint?: 'earth' | 'dust' | 'basalt';
+  /** A bare ground's one tone, from its own world's rock (cover.ts `bareTone`): `clay`, the soil its rain wears its rock to; `stone`, its rock broken by the
+   * frost; `seabed`, an old sea's pale clay, gypsum and salt; `dust`, its old high ground's fine ground; `basalt`, its lava plains. None for a cover
+   * painted after the 2D game's biome. */
+  paint?: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt';
 };
 
 export const BIOME_ROWS = [
@@ -49,12 +50,15 @@ export const BIOME_ROWS = [
   { name: 'savanna', after: { biome: 'savanna', seasons: ['green', 'dry', 'dry', 'green'] }, wooded: 0.25, grassy: 1, damp: 0, tall: 0.6, colour: [170, 144, 80], game: 'savanna', rough: 0.1, rocky: 1, soil: 1 },
   { name: 'jungle', after: { biome: 'jungle' }, wooded: 1, grassy: 1, damp: 0.55, tall: 0, colour: [24, 84, 34], game: 'jungle', rough: 1.5, rocky: 1, soil: 1 },
   { name: 'desert', after: { biome: 'desert' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [206, 172, 112], game: 'desert', rough: 0.005, rocky: 1, soil: 1 },
-  // The kits' grounds (docs/biomes-plan/02, "A world's kit"; 04, "Worlds that are not Earths"): where nothing grows on a world with water, its plants' place
-  // (an early Earth: earth, scree and mud under its rain); on a world without water, its ground by its past, not its climate: its old high ground over
-  // the lowest third of its land, the palest; its old lava plains, dark, under it.
-  { name: 'bare earth', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [112, 106, 96], game: 'rocky', rough: 0.02, rocky: 1.3, soil: 0, paint: 'earth' },
+  // The kits' grounds (docs/biomes-plan/02, "A world's kit"; 04, "Worlds that are not Earths"): where nothing grows on a world with water, its plants'
+  // place, badlands (bare clay its rain cuts into gullies: their shape waits on the land up close), frost-broken stone where it is cold; on a world
+  // without water, its ground by its past, not its climate: its old high ground over the lowest third of its land, the palest; its old lava plains,
+  // dark, under it; the floors of its old seas, where it has air, in its lowest tenth.
+  { name: 'badlands', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [150, 128, 104], game: 'desert', rough: 0.02, rocky: 1, soil: 0, paint: 'clay' },
   { name: 'high ground', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [162, 150, 134], game: 'rocky', rough: 0.01, rocky: 1.4, soil: 0, paint: 'dust' },
   { name: 'lava plain', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [74, 70, 66], game: 'rocky', rough: 0.03, rocky: 1, soil: 0, paint: 'basalt' },
+  { name: 'frost-broken stone', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [138, 136, 132], game: 'rocky', rough: 0.03, rocky: 1.8, soil: 0, paint: 'stone' },
+  { name: 'dried sea bed', after: { biome: 'saltflat' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [204, 196, 178], game: 'saltflat', rough: 0.002, rocky: 0.3, soil: 0, paint: 'seabed' },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

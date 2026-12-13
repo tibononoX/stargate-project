@@ -37,13 +37,16 @@ export function rustOf(env: Environment): number {
  * Its kit as the chain and the shaders read it (cover.ts `coverWeights`, worldGlsl.ts `kit_` and `rust_`): 1 where it has no liquid water, 1 where it
  * has no plants; on a world without water, the summer under which its ice lies (a Mars's caps, water ice and its air's own frost: its coldest `CAPS` of
  * land, and only where even its summer stays under `FROST`; none on any other: no vapour of their air freezes, a Titan's lakes wait on phase 11) and the height over which its old high ground lies (the lowest `LOW` of its land under it, an
- * airless world's 12 to 32 %, the Moon's seas 17 %: rule 2.5), m over its sea's level; how red its ground is (`rustOf`).
+ * airless world's 12 to 32 %, the Moon's seas 17 %: rule 2.5), m over its sea's level; how red its ground is (`rustOf`); under what height its old
+ * seas' floors lie, where it has air (its lowest `OLD_SEA` of land; the biomes plan's part 04: hollows in its lower half), none else.
  */
-export type KitNumbers = { noWater: number; noPlants: number; caps: number; high: number; rust: number };
-export const EARTHLIKE: KitNumbers = { noWater: 0, noPlants: 0, caps: -999, high: 0, rust: 1 };
+export type KitNumbers = { noWater: number; noPlants: number; caps: number; high: number; rust: number; oldSea: number };
+export const NO_SEA = -99_999;
+export const EARTHLIKE: KitNumbers = { noWater: 0, noPlants: 0, caps: -999, high: 0, rust: 1, oldSea: NO_SEA };
 export const CAPS = 0.02;
 export const FROST = -40;
 export const LOW = 1 / 3;
+export const OLD_SEA = 0.1;
 /** Its numbers, from its map's first level (its heights and its summers: four numbers a cell each). */
 export function kitNumbers(kit: Kit, cells: Float32Array, climate: Float32Array, env: Environment, seed: number): KitNumbers {
   const rust = rustOf(env);
@@ -53,7 +56,8 @@ export function kitNumbers(kit: Kit, cells: Float32Array, climate: Float32Array,
   const summers = Float32Array.from({ length: n }, (_, c) => cells[c * 4 + 1]! + climate[c * 4]!).sort();
   const kind = groundKind(env);
   const low = kind === 'airless' ? 0.12 + 0.2 * seededRandom(seed, 61)() : LOW;
-  return { noWater: 1, noPlants: 1, caps: kind === 'mars' ? Math.min(FROST, summers[Math.floor(CAPS * (n - 1))]!) : -999, high: heights[Math.floor(low * (n - 1))]!, rust };
+  const sea = kind !== 'airless' && kind !== 'titan' ? heights[Math.floor(OLD_SEA * (n - 1))]! : NO_SEA;
+  return { noWater: 1, noPlants: 1, caps: kind === 'mars' ? Math.min(FROST, summers[Math.floor(CAPS * (n - 1))]!) : -999, high: heights[Math.floor(low * (n - 1))]!, rust, oldSea: sea };
 }
 /** Its kit; `life`: its life as set by hand (the planet viewer's numbers), over what its facts say. */
 export function kitOf(env: Environment, body: Pick<PlanetBody, 'life' | 'regime'>, life?: PlanetBody['life']): Kit {

@@ -114,7 +114,7 @@ describe("the biomes' table (biomeKit.ts: a row a biome)", () => {
     }
     expect(covers).toEqual(BIOME_ROWS.map((r) => r.name));
     // (As they were before it, 2026-12-13: nothing drawn or heard moved; then the kits' bare grounds, none wooded nor grassy.)
-    const bare = { 'bare earth': 0, 'high ground': 0, 'lava plain': 0 };
+    const bare = { badlands: 0, 'high ground': 0, 'lava plain': 0, 'frost-broken stone': 0, 'dried sea bed': 0 };
     expect(WOODED).toEqual({ ice: 0, 'bare rock': 0, tundra: 0, taiga: 1, woods: 1, meadows: 0, steppe: 0, savanna: 0.25, jungle: 1, desert: 0, ...bare });
     expect(GRASSY).toEqual({ ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 0, ...bare });
     expect(coverGround('woods', 0.26)).toEqual({ biome: 'forest', variant: 'autumn' });
@@ -152,7 +152,7 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
     expect(numbers(107).caps).toBe(-999);
   });
 
-  it('put bare earth in the plants’ place where none grow, and on a world without water its caps and its ground by its past alone', async () => {
+  it('put badlands in the plants’ place where none grow, frost-broken stone in the cold, and without water its caps and its ground by its past alone', async () => {
     const { coverWeights, COVERS: covers, PLANT_COVERS } = await import('../src/tuner/camera/cover.ts');
     const { EARTHLIKE } = await import('../src/tuner/camera/kit.ts');
     const climate = { summer: 18, warm: 12, winter: 5, wets: 1.6, growing: 14, dry: 0, belts: 0 } as never;
@@ -161,7 +161,13 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
     const bare = coverWeights(climate, 0, 0.1, new Float32Array(covers.length), { ...EARTHLIKE, noPlants: 1 });
     expect(PLANT_COVERS.reduce((s, p) => s + earth[at(p)]!, 0)).toBeGreaterThan(0.5);
     for (const p of PLANT_COVERS) expect(bare[at(p)]).toBe(0);
-    expect(bare[at('bare earth')]).toBeCloseTo(PLANT_COVERS.reduce((s, p) => s + earth[at(p)]!, 0), 6);
+    expect(bare[at('badlands')]).toBeCloseTo(PLANT_COVERS.reduce((s, p) => s + earth[at(p)]!, 0), 6);
+    // (Where tundra or taiga would grow, frost-broken stone.)
+    const chill = { summer: 6, warm: -4, winter: -14, wets: 1.4, growing: 4, dry: 0, belts: 0 } as never;
+    const tundra = coverWeights(chill, 0, 0.1, new Float32Array(covers.length));
+    const stone = coverWeights(chill, 0, 0.1, new Float32Array(covers.length), { ...EARTHLIKE, noPlants: 1 });
+    expect(tundra[at('tundra')]! + tundra[at('taiga')]!).toBeGreaterThan(0.5);
+    expect(stone[at('frost-broken stone')]).toBeCloseTo(tundra[at('tundra')]! + tundra[at('taiga')]!, 6);
     for (const k of ['ice', 'bare rock', 'desert']) expect(bare[at(k)]).toBeCloseTo(earth[at(k)]!, 6);
     const dry = { ...EARTHLIKE, noWater: 1, noPlants: 1, caps: -60, high: 500 };
     const low = coverWeights(climate, 0, 0.1, new Float32Array(covers.length), dry, 0);
@@ -172,12 +178,15 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
       covers.forEach((k, i) => !['ice', 'high ground', 'lava plain'].includes(k) && expect(w[i], k).toBe(0));
     }
     expect([low[at('lava plain')], up[at('high ground')], cold[at('ice')]]).toEqual([1, 1, 1]);
+    // (Its old seas' floors under their height, where it has air.)
+    const seabed = coverWeights(climate, 0, 0.1, new Float32Array(covers.length), { ...dry, oldSea: 200 }, 0);
+    expect(seabed[at('dried sea bed')]).toBe(1);
   });
 
   it('colour them by their rock and their rust: no red without oxygen, a Mars red, an airless world grey, its high ground paler than its plains', async () => {
     const { bareTone } = await import('../src/tuner/camera/cover.ts');
     const { seededPlanet } = await import('@stargate/shared');
-    const tone = (seed: number, paint: 'earth' | 'dust' | 'basalt') => bareTone(seededPlanet(seed), seed, paint);
+    const tone = (seed: number, paint: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt') => bareTone(seededPlanet(seed), seed, paint);
     const light = (c: readonly number[]) => c[0]! + c[1]! + c[2]!;
     const [mars, airless, rock] = [tone(161, 'dust'), tone(126, 'dust'), tone(13, 'dust')];
     expect(mars[0] - mars[2]).toBeGreaterThan(0.25);
@@ -188,7 +197,7 @@ describe("the kits' bare grounds (phase 1: kit.ts, cover.ts coverWeights and bar
     for (const seed of [161, 126, 13, 107]) expect(light(tone(seed, 'dust')), `${seed}`).toBeGreaterThan(light(tone(seed, 'basalt')) * 1.5);
     expect(rock[0]).toBeGreaterThan(rock[2]);
     const noOxygen = { ...seededPlanet(33), atmosphere: { ...seededPlanet(33).atmosphere, gases: { ...seededPlanet(33).atmosphere.gases, o2: 0 } } };
-    const grey = bareTone(noOxygen as never, 33, 'earth');
+    const grey = bareTone(noOxygen as never, 33, 'clay');
     expect(grey[0] - grey[1]).toBeLessThan(0.02);
   });
 });
@@ -217,8 +226,8 @@ describe('the planet from afar (phase 1: painted by its covers, as near one)', (
     const { madeOf, legendOf } = await import('../src/tuner/system/made.ts');
     const labels = (seed: number) => (legendOf(madeOf(seed, 16), 'space')?.swatches ?? []).map((s) => s.label);
     expect(labels(3000)).toEqual(['its grass', 'its woods', 'its rock', 'its snow']);
-    expect(labels(33)).toEqual(['its bare earth', 'its rock', 'its snow']);
-    expect(labels(161)).toEqual(['its old high ground', 'its old lava plains', 'its rock', 'its caps']);
+    expect(labels(33)).toEqual(['its badlands', 'its rock', 'its snow']);
+    expect(labels(161)).toEqual(['its old seas’ floors', 'its old high ground', 'its old lava plains', 'its rock', 'its caps']);
     expect(labels(126)).toEqual(['its old high ground', 'its old lava plains', 'its rock']);
   });
 

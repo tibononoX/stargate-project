@@ -25,8 +25,8 @@ for (let seed = first; seed < first + count; seed++) {
   const plants = PLANT_COVERS.reduce((s, p) => s + shares[at(p)]!, 0);
   if (!kit.plants && plants > 0) faults.push(`${seed}: plants ${(plants * 100).toFixed(2)} % without any`);
   if (!kit.water && shares[at('ice')]! > (kind === 'mars' ? 0.05 : 0)) faults.push(`${seed}: ice ${(shares[at('ice')]! * 100).toFixed(2)} % without water`);
-  if (kit.water && shares[at('high ground')]! + shares[at('lava plain')]! > 0) faults.push(`${seed}: a dry world's grounds on one with water`);
-  if (kit.plants && shares[at('bare earth')]! > 0) faults.push(`${seed}: bare earth where plants grow`);
+  if (kit.water && shares[at('high ground')]! + shares[at('lava plain')]! + shares[at('dried sea bed')]! > 0) faults.push(`${seed}: a dry world's grounds on one with water`);
+  if (kit.plants && shares[at('badlands')]! + shares[at('frost-broken stone')]! > 0) faults.push(`${seed}: badlands or frost-broken stone where plants grow`);
   sum.worlds++;
   sums.set(kind, sum);
 }

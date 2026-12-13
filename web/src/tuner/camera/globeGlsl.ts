@@ -476,7 +476,8 @@ ${COVERS.map((_, i) => `  cw${i}_ = was${i}_;`).join('\n')}
   // And its snow, where its warmth now is under freezing: ragged, less of it on its steep ground, less of it seen on its woods.
   float now = warm + k.x * mix(u_turned[1].w, u_turned[0].w, north);
   float edge = ${f(SNOW.soft)} + 0.004 * soft;
-  float lies = smoothstep(-1.0, 1.0, (${f(SNOW.at)} - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge) * (1.0 - kit_.x);
+  // (Without water, a Mars's frost alone, where it is as cold now as its caps are all summer: its year, kit.ts.)
+  float lies = smoothstep(-1.0, 1.0, (mix(${f(SNOW.at)}, kit_.z, kit_.x) - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge);
   c = mix(clamp(c, 0.0, 1.0), u_snow * ${f(SNOW.white)}, lies * (1.0 - ${f(Number((1 - SNOW.canopy).toFixed(4)))} * min(1.0, lushWoods)));
   // Bare gravel: a braided river's bed, a dry fan (docs/TERRAIN_PLAN.md phase 7).
   c = mix(c, mix(vec3(0.6, 0.57, 0.5), sand, 0.35 * dry), clamp(w.w, 0.0, 1.0));

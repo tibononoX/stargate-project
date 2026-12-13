@@ -12,6 +12,7 @@
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
 import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, N_COVERS, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
 import { wetEnough } from '../camera/climate.ts';
+import { coverShares } from '../camera/coverMap.ts';
 import type { KitNumbers } from '../camera/kit.ts';
 import { BARE_UNDER } from '../camera/biomes.ts';
 import { seaAt } from '../camera/coasts.ts';
@@ -64,6 +65,8 @@ function summerTones(env: World['env'], seed: number): Float32Array {
 const BARE_SOIL = COVERS.flatMap((c, i) => (!GRASSY[c] && c !== 'ice' && c !== 'bare rock' ? [i] : []));
 const AT = (c: Cover) => COVERS.indexOf(c);
 const SHARES = new Float32Array(N_COVERS);
+/** The bare grounds, as its legend names them. */
+const BARE_NAMES = { badlands: 'badlands', 'frost-broken stone': 'frost-broken stone', 'dried sea bed': 'old seas’ floors', 'high ground': 'old high ground', 'lava plain': 'old lava plains' } as const;
 /** A cover's soil in its summer, as the palette has it. */
 const soilTone = (p: Palette, cover: Cover): C3 => {
   const o = (AT(cover) * TONES_EACH + 2) * 3;
@@ -253,7 +256,8 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
     const ground = warm + 5 * Math.max(0, 0.78 - ny) - 0.005 * rough;
     const waters = warm - 1.5 * smooth(-300, 0, under) + 3 * (country - 0.5) + SNOW.sea * (1 - lakes);
     // (No snow lies where there is no water.)
-    kept[0] = p.kit.noWater > 0.5 ? 99 : mixN(ground, waters, sea);
+    // (A Mars's frost, where it is as cold then as its caps are all summer: its year, as near one.)
+    kept[0] = p.kit.noWater > 0.5 ? (p.kit.caps > -900 ? ground + SNOW.at - p.kit.caps : 99) : mixN(ground, waters, sea);
     // How much of it its changing plants cover (`CHANGING`), by its covers' shares: its woods' canopy where they lose their leaves (`LEAVES`), its taiga's,
     // its tundra, its savanna's open ground.
     const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea);
@@ -282,11 +286,10 @@ export function surfaceOf(made: World, lod: Lod | null, baked: Baked | null = nu
   const c: C3 = [0, 0, 0];
   let radii = 1 / 512;
   return {
-    // (What it has: no grass nor woods where nothing grows, its bare grounds in their place; no snow without water but a Mars's caps.)
+    // (What it has: no grass nor woods where nothing grows, its bare grounds as far as it has them; no snow without water but a Mars's caps.)
     swatches: [
       ...(p.kit.noPlants > 0.5 ? [] : [{ colour: p.grass, label: 'its grass' }, { colour: p.leaf, label: 'its woods' }]),
-      ...(p.kit.noPlants > 0.5 && p.kit.noWater < 0.5 ? [{ colour: soilTone(p, 'bare earth'), label: 'its bare earth' }] : []),
-      ...(p.kit.noWater > 0.5 ? [{ colour: soilTone(p, 'high ground'), label: 'its old high ground' }, { colour: soilTone(p, 'lava plain'), label: 'its old lava plains' }] : []),
+      ...(Object.keys(BARE_NAMES) as (keyof typeof BARE_NAMES)[]).filter((c) => coverShares(map)[AT(c)]! > 0).map((c) => ({ colour: soilTone(p, c), label: `its ${BARE_NAMES[c]}` })),
       { colour: p.rock, label: 'its rock' },
       ...(p.kit.noWater > 0.5 && p.kit.caps < -900 ? [] : [{ colour: p.snow, label: p.kit.noWater > 0.5 ? 'its caps' : 'its snow' }]),
     ],

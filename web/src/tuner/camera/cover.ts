@@ -5,7 +5,7 @@
 // own tones in each season, the 2D game's for its biome (shared landCover): a reference, not a rule (the owner, 2026-12-11). The graphics card's
 // the same (COVER_GLSL), but for its edges, a pixel wide (`soft`): so from afar, where a pixel holds both, it shows their mixture. Pure.
 import { landCover, rockOf, ROCK_COLORS, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
-import { BARE_UNDER, BIOME_ROWS, fieldOf, rowOf, type BiomeName } from './biomeKit.ts';
+import { BARE_UNDER, BIOME_ROWS, fieldOf, rowOf, type BiomeName, type BiomeRow } from './biomeKit.ts';
 import { EARTHLIKE, groundKind, rustOf, type KitNumbers } from './kit.ts';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';
@@ -80,8 +80,9 @@ export function forestMargin(c: CoverClimate, field: number): number {
 /** Each cover's share of the spot, into out (crisp: 0 or 1, but within `soft` of a border); field from -1 to 1. GLSL coverWeights: the same. */
 /** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
-/** The covers of plants: on a world that has none, their place is its bare earth's (kit.ts). */
+/** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
 export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle'];
+export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga'];
 /** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
  * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
 export const FAR_SOFT = 0.4;
@@ -128,20 +129,23 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
   out[7]! += rest * dry * hot;
   out[6]! += rest * dry * (1 - hot);
   out[5]! += rest * (1 - dry);
-  // (What the world can have, kit.ts: no plants, their place its bare earth's; no water, no ice but its caps, and its ground by its past, its old high ground
-  // over the lowest of its land, its lava plains under it.)
+  // (What the world can have, kit.ts: no plants, their place badlands, frost-broken stone where it is cold; no water, no ice but its caps, and its ground
+  // by its past: its old seas' floors in its lowest, its old high ground over the lowest third of its land, its lava plains between.)
   if (kit.noPlants > 0.5)
     for (const p of PLANT_COVERS) {
-      out[AT['bare earth']]! += out[AT[p]]!;
+      const to = AT[COLD_PLANTS.includes(p) ? 'frost-broken stone' : 'badlands'];
+      out[to]! += out[AT[p]]!;
       out[AT[p]] = 0;
     }
   if (kit.noWater > 0.5) {
     const caps = side((kit.caps - c.summer) / T);
+    const sea = side((kit.oldSea - above) / HIGH_EDGE);
     const high = side((above - kit.high) / HIGH_EDGE);
     out.fill(0);
     out[AT.ice] = caps;
-    out[AT['high ground']] = (1 - caps) * high;
-    out[AT['lava plain']] = (1 - caps) * (1 - high);
+    out[AT['dried sea bed']] = (1 - caps) * sea;
+    out[AT['high ground']] = (1 - caps) * (1 - sea) * high;
+    out[AT['lava plain']] = (1 - caps) * (1 - sea) * (1 - high);
   }
   return out;
 }
@@ -178,18 +182,21 @@ export const unrusted = (c: readonly number[], rust: number): C3 => {
 const RUSTED = { earth: [0.45, 0.3, 0.2], dust: [0.76, 0.48, 0.3], basalt: [0.36, 0.25, 0.19] } as const;
 /**
  * A bare ground's tone (the biomes' table's `paint`), from its world's own rock weathered as the rules' section 7 has it, red only by its rust (kit.ts
- * `rustOf`): `earth`, earth, scree and mud under rain, darker for the wet (an early Earth; a crystal world's in its own colours); `dust`, its old high
- * ground, the palest (an airless world's anorthosite, a Titan's ice under its dust, a Mars's red); `basalt`, its old lava plains, dark (a Titan's
- * organic sand, dark brown). Read by its covers' tones (`seasonsOf`), by the planet from afar (glSky360.ts) and by the planet viewer (surface.ts).
+ * `rustOf`): `clay`, what its rain wears its rock to, darker for the wet (badlands; an early Earth's; a crystal world's in its own colours); `stone`, its
+ * rock broken by the frost, a little paler; `seabed`, an old sea's floor, pale clay, gypsum and salt; `dust`, its old high ground, the palest (an
+ * airless world's anorthosite, a Titan's ice under its dust, a Mars's red); `basalt`, its old lava plains, dark (a Titan's organic sand, dark brown).
+ * Read by its covers' tones (`seasonsOf`), and so by the planet from afar and by the planet viewer.
  */
-export function bareTone(env: Environment, seed: number, paint: 'earth' | 'dust' | 'basalt'): C3 {
+export function bareTone(env: Environment, seed: number, paint: NonNullable<BiomeRow['paint']>): C3 {
   const kind = groundKind(env);
   const rust = rustOf(env);
   const rock = hexOf(ROCK_COLORS[rockOf(env, seed)]);
-  if (paint === 'earth') {
+  if (paint === 'clay') {
     if (env.biome === 'crystal') return rgb(landCover(env, seed).soil);
     return unrusted(blend(blend(rock, [0.42, 0.4, 0.37], 0.45), RUSTED.earth, 0.3 * rust).map((v) => v * 0.88), rust);
   }
+  if (paint === 'stone') return unrusted(blend(rock, [0.62, 0.62, 0.6], 0.3).map((v) => Math.min(1, v * 1.05)), rust);
+  if (paint === 'seabed') return unrusted(blend(blend(rock, [0.86, 0.83, 0.77], 0.65), RUSTED.dust, 0.25 * rust), rust);
   if (kind === 'titan') return paint === 'dust' ? [0.5, 0.46, 0.4] : [0.22, 0.18, 0.14];
   if (paint === 'dust') {
     const pale = kind === 'airless' ? blend(hexOf('#bdbab3'), rock, 0.2).map((v) => v * 0.86) : blend(rock, [0.8, 0.76, 0.7], 0.35);
@@ -334,17 +341,20 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   cw7_ += rest * dry_ * hot;
   cw6_ += rest * dry_ * (1.0 - hot);
   cw5_ += rest * (1.0 - dry_);
-  // (What the world can have, kit.ts, worldGlsl.ts kit_: no plants, their place its bare earth's; no water, no ice but its caps, its ground by its past.)
+  // (What the world can have, kit.ts, worldGlsl.ts kit_ and oldSea_: no plants, their place badlands, frost-broken stone where cold; no water, no ice
+  // but its caps, its ground by its past.)
   if (kit_.y > 0.5) {
-${PLANT_COVERS.map((p) => `    cw${AT['bare earth']}_ += cw${AT[p]}_;\n    cw${AT[p]}_ = 0.0;`).join('\n')}
+${PLANT_COVERS.map((p) => `    cw${AT[COLD_PLANTS.includes(p) ? 'frost-broken stone' : 'badlands']}_ += cw${AT[p]}_;\n    cw${AT[p]}_ = 0.0;`).join('\n')}
   }
   if (kit_.x > 0.5) {
     float caps = side_((kit_.z - summer) / ${f(CHOICE.warmth)}, field, s);
+    float sea = side_((oldSea_ - above) / ${f(HIGH_EDGE)}, field, s);
     float high = side_((above - kit_.w) / ${f(HIGH_EDGE)}, field, s);
 ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
     cw${AT.ice}_ = caps;
-    cw${AT['high ground']}_ = (1.0 - caps) * high;
-    cw${AT['lava plain']}_ = (1.0 - caps) * (1.0 - high);
+    cw${AT['dried sea bed']}_ = (1.0 - caps) * sea;
+    cw${AT['high ground']}_ = (1.0 - caps) * (1.0 - sea) * high;
+    cw${AT['lava plain']}_ = (1.0 - caps) * (1.0 - sea) * (1.0 - high);
   }
 }
 // A spot's summer warmth and rain, shifted by where it lies and how sunny its slope is (cover.ts shiftedBy).

@@ -33,6 +33,7 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   // (Its planet is made before its view: cameraMain.tsx.)
   kit_: ((k) => [k.noWater, k.noPlants, k.caps, k.high])(planetMade()?.map.kit ?? EARTHLIKE),
   rust_: (planetMade()?.map.kit ?? EARTHLIKE).rust,
+  oldSea_: (planetMade()?.map.kit ?? EARTHLIKE).oldSea,
 });
 
 /** The numbers laid out as the card reads them (std140): each at its place, a vec3 at the start of a row of four. */

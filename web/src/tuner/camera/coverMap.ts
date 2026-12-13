@@ -97,7 +97,7 @@ export function nearestCover(map: GlobeMap, cover: number, from: V3): number {
  * temperate; deserts and dry scrub 19; savannas 14; ice 10; tundra 8; temperate grasslands 7, its meadows and steppes together (`TOGETHER`). Its
  * bare rock is counted in the others; mediterranean scrub (2 %) and wet land (a few %) are not covers yet.
  */
-export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.19, 'bare earth': null, 'high ground': null, 'lava plain': null };
+export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.19, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null };
 export const TOGETHER: readonly Cover[] = ['meadows', 'steppe'];
 /** The Earth's share of a cover in words, or nothing. */
 export function earthWords(cover: Cover): string {

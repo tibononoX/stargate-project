@@ -414,8 +414,8 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
   firsC_ = firShare(warm, field);
   // (Its season now: its winter's warmth at its year's coldest, the field making its snow's edge ragged.)
   seasonC_ = warm + half_ * mix(-u_season, u_season, north) + 1.5 * field;
-  // (None on a world without water: kit.ts, worldGlsl.ts kit_.)
-  snowNow_ = tone(-1.0 - seasonC_, 0.3) * (1.0 - kit_.x);
+  // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
+  snowNow_ = tone(mix(-1.0, kit_.z, kit_.x) - seasonC_, 0.3);
 }
 #define GRASS_ grassC_
 #define SOIL_ soilC_

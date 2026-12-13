@@ -79,13 +79,15 @@ that gets plants); over 360 worlds, no plant on a world without life, no snow on
 
 **Under way** (2026-12-13, the owner: "continue onto phase 1 if all goes right"): each world's kit, Play in 3D's own (web `camera/kit.ts`: plants by
 its air and its water, B1; the map reads it), and the table (`camera/biomeKit.ts`: today's ten rows, read by the covers, their steps, the gate and the
-viewer's colours; nothing drawn or heard moved). Then the bare worlds' grounds, on foot, from afar and on the viewer's globe at once: three rows (bare
-earth where nothing grows by water; a dry world's old high ground over the lowest third of its land, an airless one's 12 to 32 %, and its old lava
-plains), coloured by their own rock and their rust (cover.ts `bareTone`), a Mars's caps only under its frost, no snow nor snow line without water, no
-red soil or sand without oxygen. Then one rule for the names: the viewer's map, its shares and the gate's biome are the covers' chain, its field
+viewer's colours; nothing drawn or heard moved). Then the bare worlds' grounds, on foot, from afar and on the viewer's globe at once: five rows
+(badlands where nothing grows by water, frost-broken stone where it is cold; a dry world's old high ground over the lowest third of its land, an
+airless one's 12 to 32 %, its old lava plains, and where it has air its old seas' floors in its lowest tenth), coloured by their own rock and their
+rust (cover.ts `bareTone`), a Mars's caps only under its frost and its frost in winter, no snow nor snow line without water, no red soil or sand
+without oxygen. Then one rule for the names: the viewer's map, its shares and the gate's biome are the covers' chain, its field
 even (`biomes.ts` biomeAt; a Mars was all ice there). Then the planet from afar, in Play in 3D and the viewer, painted by the covers and their own
-tones (globeGlsl.ts groundAt, its twin system/surface.ts), their borders as wide as the field's ragged ones average to so far off. Next: the old
-worlds' other grounds (dried sea beds, frozen ground, dust, sand seas, young lava) and the badlands, then the checks.
+tones (globeGlsl.ts groundAt, its twin system/surface.ts), their borders as wide as the field's ragged ones average to so far off. Left for later
+(their shapes and inputs are other phases'): young lava round living volcanoes (phase 9, which draws their flows), sand seas on dry worlds (with
+phase 3's), the badlands' gullies and frozen ground's polygons (the land up close's phases 7 and 8), dust's ripples.
 
 ## Phase 2: woods, meadows and mountains
 
