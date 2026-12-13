@@ -204,6 +204,13 @@ export function bareTone(env: Environment, seed: number, paint: NonNullable<Biom
   }
   return unrusted(blend(blend(hexOf(ROCK_COLORS.basalt), rock, 0.2), RUSTED.basalt, 0.3 * rust), rust);
 }
+/**
+ * How many of their leaves its woods' trees have in each season (summer, autumn, winter, spring): the mean of the flora's broadleaves' year (trees/kinds.ts
+ * oak, beech, birch; test/biomeShares.test.ts holds them to it), and the colour of their bare branches, seen from afar over their floor (the biomes plan's
+ * phase 2: "bare branches in winter", "with the paint under them").
+ */
+export const WOODS_LEAVES = [1, 0.9, 0.03, 1] as const;
+export const BARE_BRANCHES = [0.36, 0.32, 0.28] as const;
 /** A cover's tones in each of its seasons (summer, autumn, winter, spring), as the 2D game paints its biome there: a world's own. */
 function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
   const { biome, seasons } = SOURCES[cover];
@@ -218,7 +225,11 @@ function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
     // (A steppe: the plains' grass dried towards its soil.)
     const grass = cover === 'steppe' ? rgb(lc.grass).map((v, i) => v * 0.6 + rgb(lc.soil)[i]! * 0.4) : rgb(lc.grass);
     // (Its soil without the red of rust where there is no oxygen to rust it: unrusted.)
-    return [...grass, ...rgb(lc.forest, 1.3), ...unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env))];
+    const soil = unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env));
+    // (Its woods' canopy as many of their leaves as are on them then, their bare branches over their floor seen through the rest: WOODS_LEAVES.)
+    const leaves = cover === 'woods' ? WOODS_LEAVES[k]! : 1;
+    const canopy = rgb(lc.forest, 1.3).map((v, i) => v * leaves + (soil[i]! * 0.5 + BARE_BRANCHES[i]! * 0.5) * (1 - leaves));
+    return [...grass, ...canopy, ...soil];
   });
 }
 const kept = new Map<string, number[][][]>();

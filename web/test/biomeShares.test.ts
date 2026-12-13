@@ -246,3 +246,26 @@ describe('the planet from afar (phase 1: painted by its covers, as near one)', (
     expect(ground).not.toContain('grown[i]');
   });
 });
+
+describe('the woods through their year (phase 2: bare branches in winter, with the paint under them)', () => {
+  it('holds the woods’ leaves, season by season, to the flora’s broadleaves’ year, and paints them so from afar', async () => {
+    const { KINDS } = await import('../src/tuner/trees/kinds.ts');
+    const { WOODS_LEAVES, tonesNow, COVERS: covers, TONES_EACH } = await import('../src/tuner/camera/cover.ts');
+    const { forestLooks } = await import('../src/tuner/camera/treeYear.ts');
+    const { seededPlanet } = await import('@stargate/shared');
+    // (Their order summer, autumn, winter, spring; the kinds' spring, summer, autumn, winter.)
+    WOODS_LEAVES.forEach((share, k) => {
+      const mean = (['oak', 'beech', 'birch'] as const).reduce((s, n) => s + KINDS[n].year[(k + 1) % 4]!.leaves, 0) / 3;
+      expect(share, `season ${k}`).toBeCloseTo(mean, 2);
+    });
+    // (In the woods' winter their trees all but bare, the spruce as green; their canopy from afar their branches over their floor, not their leaves.)
+    const winter = forestLooks(0.75);
+    expect(winter.oak.leaves).toBeLessThan(0.1);
+    expect(winter.spruce.leaves).toBe(1);
+    const env = seededPlanet(3000);
+    const canopy = (season: number) => Array.from(tonesNow(env, 3000, season).slice(((covers.indexOf('woods') * TONES_EACH + 1) * 3), ((covers.indexOf('woods') * TONES_EACH + 1) * 3) + 3));
+    const [summer, bare] = [canopy(0), canopy(0.5)];
+    const grey = (c: number[]) => Math.max(...c) - Math.min(...c);
+    expect(grey(bare)).toBeLessThan(grey(summer));
+  });
+});
