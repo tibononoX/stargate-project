@@ -8,7 +8,7 @@ import { RADIUS, frameAt, type V3 } from './globe.ts';
 /** The map's levels, from the nearest out. */
 export const LEVELS = ['ground', 'orbit', 'system', 'galaxy'] as const;
 export type Level = (typeof LEVELS)[number];
-export const LEVEL_NAMES: Record<Level, string> = { ground: 'Ground', orbit: 'Orbit', system: 'Star system', galaxy: 'Galaxy' };
+export const LEVEL_NAMES: Record<Level, string> = { ground: 'Ground', orbit: 'Planet', system: 'Star system', galaxy: 'Galaxy' };
 
 /** Where the player is: on foot, flying under orbit, over the planet, out in space, or in a ship (none yet: kept for when there are). */
 export type Situation = 'walking' | 'low' | 'orbit' | 'space' | 'ship';
@@ -37,15 +37,6 @@ export const zoomed = (high: number, notches: number, range: readonly [number, n
 /** The ground's view eases to the height asked for, by so much of the way a second. */
 export const easedHigh = (now: number, to: number, dt: number) => to + (now - to) * Math.exp(-dt * 6);
 
-// The planet from its orbit: the camera over a point of it, looking straight down at its middle, so far from it (in its radii); dragged, the planet
-// turns under it as if held, the wheel nearer or farther.
-export type Orbit = { up: V3; far: number };
-/** How far from the planet's middle, in its radii. */
-export const ORBIT_FAR = [1.25, 12] as const;
-export const ORBIT_FIRST = 3;
-/** Looking down, radians (never quite straight down, where its yaw would be its roll). */
-const DOWN = Math.PI / 2 - 1e-3;
-
 const unit = (v: V3): V3 => {
   const n = Math.hypot(...v) || 1;
   return [v[0] / n, v[1] / n, v[2] / n];
@@ -53,32 +44,11 @@ const unit = (v: V3): V3 => {
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-/** The screen's right and up in space, the camera over `up` looking down (yaw 0: its up the land's forward there, its right the land's right). */
-export function orbitAxes(up: V3): { right: V3; top: V3 } {
-  const f = frameAt(up);
-  const back = f[2]!;
-  return { right: f[0]!, top: [-back[0], -back[1], -back[2]] };
-}
-/** Dragged so many pixels across a view `height` px high and `fov` degrees wide (its height): the point held under the mouse goes with it. */
-export function orbitDragged(o: Orbit, dx: number, dy: number, height: number, fov: number): Orbit {
-  const k = ((o.far - 1) * 2 * Math.tan((fov * Math.PI) / 360)) / Math.max(1, height);
-  const { right, top } = orbitAxes(o.up);
-  return { ...o, up: unit([0, 1, 2].map((i) => o.up[i]! - right[i]! * dx * k + top[i]! * dy * k) as unknown as V3) };
-}
-/** The wheel: nearer or farther, the height over the ground by so many notches. */
-export const orbitZoomed = (o: Orbit, notches: number): Orbit => ({ ...o, far: 1 + zoomed(o.far - 1, notches, [ORBIT_FAR[0] - 1, ORBIT_FAR[1] - 1]) });
-/** As the free camera takes it (globe.ts Flyer): over that point, so high (m), looking down. */
-export const orbitFlyer = (o: Orbit, radius = RADIUS) => ({ up: o.up, y: (o.far - 1) * radius, yaw: 0, pitch: DOWN });
-/** A place on the planet's surface (the way to it from the middle) on the orbit's screen, px; null behind the planet or the camera. */
-export function orbitOnScreen(o: Orbit, way: V3, focal: number, width: number, height: number): { x: number; y: number } | null {
-  // (Over the horizon seen from there: the planet hides it.)
-  if (dot(way, o.up) < 1 / o.far) return null;
-  const d: V3 = [way[0] - o.up[0] * o.far, way[1] - o.up[1] * o.far, way[2] - o.up[2] * o.far];
-  const z = -dot(d, o.up);
-  if (z <= 0) return null;
-  const { right, top } = orbitAxes(o.up);
-  return { x: width / 2 + (focal * dot(d, right)) / z, y: height / 2 - (focal * dot(d, top)) / z };
-}
+/**
+ * Where a place of the planet (the way to it from its middle, in the gate's land's frame) lies on its ball as the star system map draws it: along its
+ * prime meridian (the gate's), its east and its north (heavens.ts `gateBasis`, in that same frame): the planet level's marks (maps/StarMap.tsx).
+ */
+export const onBall = (way: V3, basis: { meridian: V3; east: V3; axis: V3 }): V3 => [dot(way, basis.meridian), dot(way, basis.east), dot(way, basis.axis)];
 
 /** A point of the chart (m: x, height, z) on the screen of an eye there (its yaw and pitch as CameraTrial's: round, and down), px; null behind it. */
 export function onScreen(eye: { x: number; y: number; z: number; yaw: number; pitch: number }, p: { x: number; y: number; z: number }, focal: number, width: number, height: number): { x: number; y: number } | null {
@@ -103,10 +73,10 @@ export function northAt(way: V3, axis: V3): V3 {
   // (At a pole every way is south, or north: one picked.)
   return Math.hypot(...n) < 1e-9 ? unit(cross(way, [1, 0, 0])) : unit(n);
 }
-/** How far round from the north a direction goes along the ground at `way`, degrees, 0 to 360 (90 the east: where the longitude grows). */
+/** How far round from the north a direction goes along the ground at `way`, degrees, 0 to 360 (90 the east: the way the planet turns, about `axis`). */
 export function bearingOf(way: V3, dir: V3, axis: V3): number {
   const n = northAt(way, axis);
-  const e = cross(way, n);
+  const e = cross(n, way);
   const deg = (Math.atan2(dot(dir, e), dot(dir, n)) * 180) / Math.PI;
   return (deg + 360) % 360;
 }

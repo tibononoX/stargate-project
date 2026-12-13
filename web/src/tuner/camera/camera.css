@@ -576,71 +576,73 @@
 .camera-map-catch:active {
   cursor: grabbing;
 }
+/* (In the star system map's own look: maps/StarMap.tsx, features/starMap.css.) */
 .camera-map-levels {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 50%;
   z-index: 3;
   display: flex;
   gap: 4px;
-  padding: 4px;
+  padding: 3px;
   transform: translateX(-50%);
-  border: 1px solid rgb(96, 84, 76);
-  border-radius: 6px;
-  background: rgba(43, 40, 39, 0.92);
+  border: solid 1px rgba(150, 140, 134, 0.28);
+  border-radius: 4px;
+  background: rgba(26, 26, 30, 0.9);
 }
 .camera-map-levels button {
   position: relative;
-  padding: 6px 14px;
-  border: 1px solid transparent;
+  padding: 4px 13px;
+  border: solid 1px transparent;
   border-radius: 4px;
   background: none;
-  color: #f0f0f0;
-  font: 15px 'Exo 2', sans-serif;
+  color: rgb(196, 204, 220);
+  font: 14px 'Exo 2', sans-serif;
   cursor: pointer;
 }
 .camera-map-levels button:hover,
 .camera-map-levels button:focus-visible {
   border-color: rgb(238, 127, 79);
+  color: white;
   outline: none;
 }
 .camera-map-levels button[aria-current='true'] {
-  background: rgb(231, 89, 26);
-  color: #fff;
+  border-color: rgba(150, 140, 134, 0.4);
+  background: rgba(34, 33, 36, 0.86);
+  color: rgb(238, 127, 79);
 }
 .camera-map-levels .camera-map-close {
-  margin-left: 6px;
-  padding: 6px 10px;
-  color: rgb(200, 194, 188);
+  margin-left: 4px;
+  padding: 4px 9px;
 }
 /* (The level where the player is.) */
 .camera-map-here {
   display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 7px;
-  border: 1px solid #fff;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
   border-radius: 50%;
-  background: rgb(120, 200, 140);
-  vertical-align: 1px;
+  background: rgb(150, 210, 160);
+  vertical-align: 2px;
 }
 .camera-map-panel {
   position: absolute;
-  top: 60px;
+  top: 46px;
   left: 10px;
   z-index: 2;
   display: grid;
   gap: 8px;
   box-sizing: border-box;
   width: 270px;
-  max-height: calc(100vh - 80px);
-  overflow: auto;
-  padding: 10px 12px;
-  border: 1px solid rgb(96, 84, 76);
-  border-radius: 6px;
-  background: rgba(43, 40, 39, 0.92);
-  color: #f0f0f0;
-  font-size: 14px;
+  max-height: calc(100vh - 62px);
+  overflow-y: auto;
+  padding: 10px 12px 11px;
+  border: solid 1px rgba(150, 140, 134, 0.28);
+  border-left: solid 2px rgb(231, 89, 26);
+  border-radius: 4px;
+  background: rgba(26, 26, 30, 0.9);
+  color: rgb(222, 218, 214);
+  font-size: 13px;
 }
 .camera-map-panel h2 {
   position: relative;
@@ -695,76 +697,95 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
-  border: 1px solid rgb(96, 84, 76);
+  padding: 3px 9px;
+  border: solid 1px rgba(150, 140, 134, 0.4);
   border-radius: 4px;
-  background: rgb(58, 54, 52);
-  color: #f0f0f0;
-  font: 14px 'Exo 2', sans-serif;
+  background: rgba(34, 33, 36, 0.86);
+  color: rgb(222, 218, 214);
+  font: 13px 'Exo 2', sans-serif;
   cursor: pointer;
 }
-.camera-map-pois button[aria-pressed='true'] {
-  border-color: rgb(231, 89, 26);
+.camera-map-pois button:hover {
+  border-color: rgb(238, 127, 79);
+  color: white;
 }
-/* A place marked on the view: its dot where it is (kept at the edge, faded, when it is off the view), its name beside it. */
+.camera-map-pois button[aria-pressed='true'] {
+  border-color: rgb(238, 127, 79);
+}
+/* (In the gate's world's card, under its figures.) */
+.sm-card .camera-map-pois {
+  margin-top: 8px;
+}
+/* A place marked on the view: its icon where it is (PoiIcon.tsx; kept at the edge, faded, when it is off the view). No names on the map: the legend
+   says what each icon is (the owner's request, 2026-12-13). */
 .camera-map-mark {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: -9px 0 0 -9px;
+  margin: -11px 0 0 -11px;
   padding: 0;
   border: none;
   background: none;
-  color: #fff;
-  font: 13px 'Exo 2', sans-serif;
-  text-shadow: 0 0 3px #000, 0 0 2px #000;
   cursor: pointer;
+}
+.camera-map-mark .poi-icon {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
 }
 .camera-map-mark[data-off='yes'] {
   opacity: 0.6;
 }
-.camera-map-mark-dot {
-  display: inline-block;
-  box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  border: 2px solid #fff;
+.camera-map-mark[data-picked] .poi-icon,
+.sm-surface button[data-picked] .poi-icon {
+  outline: 2px solid rgb(238, 127, 79);
+  outline-offset: 1px;
   border-radius: 50%;
-  background: rgb(80, 140, 230);
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
 }
-.camera-map-pois .camera-map-mark-dot {
-  width: 12px;
-  height: 12px;
+.camera-map-pois .poi-icon {
+  width: 14px;
+  height: 14px;
 }
-.camera-map-mark[data-picked] .camera-map-mark-dot {
-  outline: 2px solid rgb(231, 89, 26);
-  outline-offset: 2px;
+/* The legend: what each icon is, from a button by the tabs. */
+.camera-map-legend {
+  position: relative;
+  display: flex;
 }
-.camera-map-mark[data-you] .camera-map-mark-dot {
-  background: rgb(238, 127, 79);
+.camera-map-legend > button {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px !important;
 }
-.camera-map-down {
-  margin: 8px 0 0;
+.camera-map-legend .poi-icon {
+  width: 15px;
+  height: 15px;
 }
-.camera-map-down button {
-  padding: 5px 12px;
-  border: 1px solid rgb(96, 84, 76);
+.camera-map-legend ul {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  white-space: nowrap;
+  border: solid 1px rgba(150, 140, 134, 0.28);
+  border-left: solid 2px rgb(231, 89, 26);
   border-radius: 4px;
-  background: rgb(58, 54, 52);
-  color: #f0f0f0;
-  font: 14px 'Exo 2', sans-serif;
-  cursor: pointer;
+  background: rgba(26, 26, 30, 0.95);
+  color: rgb(222, 218, 214);
+  font-size: 13px;
 }
-.camera-map-down button:hover {
-  border-color: rgb(238, 127, 79);
+.camera-map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 /* (The game's maps under the tabs, below them: their own buttons in their top corner stay clear.) */
-.camera-map:is([data-level='system'], [data-level='galaxy']) {
+.camera-map:not([data-level='ground']) {
   background: rgb(8, 10, 16);
 }
 .camera-map .sm-window[data-full],
@@ -864,23 +885,53 @@
 .camera-compass-poi[hidden] {
   display: none;
 }
-.camera-compass-poi i {
-  width: 9px;
-  height: 9px;
-  margin-top: 5px;
-  box-sizing: border-box;
-  border: 1.5px solid #fff;
-  border-radius: 50%;
-  background: rgb(80, 140, 230);
+.camera-compass-poi .poi-icon {
+  width: 11px;
+  height: 11px;
+  margin-top: 4px;
 }
-.camera-compass-poi[data-off='left'] i,
-.camera-compass-poi[data-off='right'] i {
-  border-radius: 2px;
-  transform: rotate(45deg);
+.camera-compass-poi:not([data-off='']) .poi-icon {
+  opacity: 0.6;
 }
 .camera-compass-poi span {
   margin-top: 13px;
   white-space: nowrap;
   font-size: 10px;
   color: rgb(200, 220, 255);
+}
+
+/* The places on the gate's world, on the planet level (maps/StarMap.tsx `marks`): each a dot where it is on the ball, its name beside it. */
+.sm-surface {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+:is(#sm, .star-map) .sm-surface button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  margin: -10px 0 0 -10px;
+  padding: 0;
+  border: none;
+  background: none;
+  pointer-events: auto;
+}
+:is(#sm, .star-map) .sm-surface button[hidden] {
+  display: none;
+}
+.sm-surface .poi-icon {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+.sm-surface button[data-kind='you'] {
+  margin: -7px 0 0 -7px;
+}
+.sm-surface button[data-kind='you'] .poi-icon {
+  width: 14px;
+  height: 14px;
+}
+.star-map .sm-surface button[data-kind='you'] {
+  cursor: default;
 }

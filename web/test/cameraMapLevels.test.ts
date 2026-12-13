@@ -1,9 +1,10 @@
 // Play in 3D's map and compass (src/tuner/camera/mapLevels.ts; the owner's request, 2026-12-13).
 import { describe, expect, it } from 'vitest';
 import type { V3 } from '../src/tuner/camera/globe.ts';
+import { gateBasis } from '../src/tuner/camera/heavens.ts';
 import {
-  BAND, GROUND_HIGH, LEVELS, ORBIT_FAR, ORBIT_FROM, POIS, SPACE_FROM, bearingOf, farWords, inFrom, keptOn, levelFor, marks, northAt, offHeading, onScreen,
-  orbitDragged, orbitOnScreen, orbitZoomed, outFrom, situationOf, wayTowards, zoomed,
+  BAND, GROUND_HIGH, LEVELS, ORBIT_FROM, POIS, SPACE_FROM, bearingOf, farWords, inFrom, keptOn, levelFor, marks, northAt, offHeading, onBall, onScreen, outFrom,
+  situationOf, wayTowards, zoomed,
 } from '../src/tuner/camera/mapLevels.ts';
 
 const R = 6_000_000;
@@ -11,10 +12,10 @@ const unit = (v: V3): V3 => {
   const n = Math.hypot(...v);
   return [v[0] / n, v[1] / n, v[2] / n];
 };
-/** A latitude and longitude, the planet turning about y, its longitude from x towards z. */
+/** A latitude and longitude, the planet turning about y (right-handed: x towards -z), its longitude growing to the east as it turns. */
 const at = (lat: number, lon: number): V3 => {
   const [a, o] = [(lat * Math.PI) / 180, (lon * Math.PI) / 180];
-  return [Math.cos(a) * Math.cos(o), Math.sin(a), Math.cos(a) * Math.sin(o)];
+  return [Math.cos(a) * Math.cos(o), Math.sin(a), -Math.cos(a) * Math.sin(o)];
 };
 const AXIS: V3 = [0, 1, 0];
 
@@ -36,24 +37,27 @@ describe("Play in 3D's map levels", () => {
     expect(inFrom('ground')).toBeNull();
   });
 
-  it('zooms the ground within its heights, and the orbit within its distances', () => {
+  it('zooms the ground within its heights', () => {
     expect(zoomed(900, 1, GROUND_HIGH)).toBeCloseTo(1125);
     expect(zoomed(900, -40, GROUND_HIGH)).toBe(GROUND_HIGH[0]);
     expect(zoomed(900, 40, GROUND_HIGH)).toBe(GROUND_HIGH[1]);
-    expect(orbitZoomed({ up: [0, 1, 0], far: 3 }, 99).far).toBeCloseTo(ORBIT_FAR[1]);
-    expect(orbitZoomed({ up: [0, 1, 0], far: 3 }, -99).far).toBeCloseTo(ORBIT_FAR[0]);
   });
 
-  it('turns the planet under the orbit with the mouse, and shows the point under it in the middle', () => {
-    const o = { up: [0, 1, 0] as V3, far: 3 };
-    const centre = orbitOnScreen(o, o.up, 800, 1600, 900)!;
-    expect(centre.x).toBeCloseTo(800);
-    expect(centre.y).toBeCloseTo(450);
-    // (Dragged right, the point that was in the middle goes right with the mouse.)
-    const moved = orbitDragged(o, 100, 0, 900, 60);
-    expect(orbitOnScreen(moved, o.up, 800, 1600, 900)!.x).toBeGreaterThan(820);
-    // (The far side is hidden behind the planet.)
-    expect(orbitOnScreen(o, [0, -1, 0], 800, 1600, 900)).toBeNull();
+  it("puts the gate on its world's ball at its own meridian and latitude, and a place east of it to its east", () => {
+    for (const [latitude, facing] of [[23, 0.4], [-41, 2.9]] as const) {
+      const basis = gateBasis(latitude, facing);
+      const gate = onBall([0, 1, 0], basis);
+      const phi = (latitude * Math.PI) / 180;
+      expect(gate[0]).toBeCloseTo(Math.cos(phi));
+      expect(gate[1]).toBeCloseTo(0);
+      expect(gate[2]).toBeCloseTo(Math.sin(phi));
+      // (A step east of the gate, along the ground: east on the ball, as the system map turns it.)
+      const step = 0.01;
+      const east = onBall([basis.east[0] * step, Math.sqrt(1 - step * step), basis.east[2] * step], basis);
+      expect(east[1]).toBeGreaterThan(0.009);
+      // (And the compass, at the gate, reads that way as the east.)
+      expect(bearingOf([0, 1, 0], basis.east, basis.axis)).toBeCloseTo(90);
+    }
   });
 
   it('puts a point of the chart on the screen, and keeps one off it at its edge', () => {
@@ -69,7 +73,7 @@ describe("Play in 3D's map levels", () => {
 });
 
 describe("Play in 3D's compass", () => {
-  it('reads north, east, south and west where the longitude grows to the east', () => {
+  it('reads north, east, south and west, the east the way the planet turns', () => {
     const here = at(10, 30);
     const north = northAt(here, AXIS);
     expect(bearingOf(here, north, AXIS)).toBeCloseTo(0);

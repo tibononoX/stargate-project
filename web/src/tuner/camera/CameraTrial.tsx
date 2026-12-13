@@ -50,7 +50,9 @@ import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type A
 import { CameraHand } from './hand.ts';
 import { Compass, type CompassDrive } from './Compass.tsx';
 import { MapScreen, type MapHooks } from './MapScreen.tsx';
-import { GROUND_HIGH, ORBIT_FIRST, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lookAt, onScreen, orbitDragged, orbitFlyer, orbitOnScreen, orbitZoomed, situationOf, wayTowards, zoomed, type Level, type Orbit, type Situation } from './mapLevels.ts';
+import { GROUND_HIGH, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lookAt, onBall, onScreen, situationOf, wayTowards, zoomed, type Level, type Situation } from './mapLevels.ts';
+import { gateBasis } from './heavens.ts';
+import type { SurfaceMark } from './maps/StarMap.tsx';
 import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
@@ -73,7 +75,7 @@ import type { Terrain } from './glTerrain.ts';
 import { GRID, LEAF, nearer, nodeSide } from './quadtree.ts';
 import { REACH } from './lod.ts';
 import { REACH as GRASS_NEAR } from './turf.ts';
-import { cellKm, LEVELS, offMap } from './globeMap.ts';
+import { cellKm, LEVELS } from './globeMap.ts';
 import { groundAt, heightAt, oldLand } from './land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import './camera.css';
@@ -342,15 +344,21 @@ export function CameraTrial() {
   const handNow = useRef<CameraHand | null>(null);
   /** The ground's view, how high (m): asked, and where it is on its way there (from the camera's own "How high", till the wheel changes it). */
   const groundHigh = useRef<{ to: number; now: number; from: number } | null>(null);
-  /** The orbit's camera; where the player is on the planet, the way to them from its middle. */
-  const orbitNow = useRef<Orbit>({ up: [0, 1, 0], far: ORBIT_FIRST });
+  /** Where the player is on the planet, the way to them from its middle. */
   const whereNow = useRef<V3>([0, 1, 0]);
   const mapHooks = useRef<MapHooks>({ marks: new Map(), far: new Map(), facts: { current: null } }).current;
   const compassDrive = useRef<CompassDrive | null>(null);
   const toLevel = (l: Level) => {
-    if (l === 'orbit' && mapNow.current !== 'orbit') orbitNow.current = { up: whereNow.current, far: ORBIT_FIRST };
     mapNow.current = l;
     setMapLevel(l);
+  };
+  /** The places on the planet's ball for its map (maps/StarMap.tsx): the gate and the others, and the player. */
+  const surfaceMarks = (): SurfaceMark[] => {
+    const basis = gateBasis(planet().place.latitude, planet().place.facing);
+    return [
+      ...POIS.map((p) => ({ id: p.id, name: p.name, kind: p.kind, at: onBall(p.way, basis), picked: pickedNow.current === p.id, title: pickedNow.current === p.id ? `${p.name}: off the compass` : `${p.name}: on the compass` })),
+      { id: 'you', name: 'You', kind: 'you', at: onBall(whereNow.current, basis) },
+    ];
   };
   /** Shut by the page (its button, Esc): as M does. */
   const shutMap = () => void (handNow.current && (handNow.current.map = false));
@@ -559,7 +567,6 @@ export function CameraTrial() {
       }
       const at = situationOf({ flying: !!free, high: free ? free.y - groundUnder(free.x, free.z) : 0 });
       const l = levelFor(at);
-      if (l === 'orbit') orbitNow.current = { up: whereNow.current, far: ORBIT_FIRST };
       mapNow.current = l;
       setSituation(at);
       setMapLevel(l);
@@ -959,19 +966,14 @@ export function CameraTrial() {
       }
       // Elsewhere on the planet it is another hour: the sun is higher there, or it is night. (Walking there too, the planet terrain's.)
       whereNow.current = free && flyer ? flyer.up : wayTo(him_.x, him_.z);
-      // The map's own views (MapScreen.tsx), drawn as the free camera's for this beat: the planet from its orbit, or the ground from over the free camera.
+      // The map's ground over the free camera (MapScreen.tsx), drawn as the free camera's for this beat.
       const level = mapNow.current;
-      if (level === 'orbit' || (level === 'ground' && free && flyer)) {
+      if (level === 'ground' && free && flyer) {
         seenAs = [free, flyer, craft];
-        if (level === 'orbit') {
-          flyer = orbitFlyer(orbitNow.current);
-          free = { ...flatAt(flyer.up), y: flyer.y, yaw: flyer.yaw, pitch: flyer.pitch, level: 0.5, roll: 0 };
-        } else {
-          const y = groundUnder(free!.x, free!.z) + groundHigh.current.now;
-          const pitch = (s.mapTilt * Math.PI) / 180;
-          flyer = { ...flyer!, y, pitch };
-          free = { ...free!, y, pitch, roll: 0 };
-        }
+        const y = groundUnder(free.x, free.z) + groundHigh.current.now;
+        const pitch = (s.mapTilt * Math.PI) / 180;
+        flyer = { ...flyer, y, pitch };
+        free = { ...free, y, pitch, roll: 0 };
       }
       const away = free && flyer ? { up: flyer.up, y: flyer.y, x: free.x, z: free.z } : !origin.atGate ? { up: wayTo(him_.x, him_.z), y: m.y, x: him_.x, z: him_.z } : null;
       if (away && gateOff(away.up) > 5000) {
@@ -1062,7 +1064,7 @@ export function CameraTrial() {
       if (pin.current) pin.current.style.opacity = String(free ? 0 : smooth(0.3, 0.8, rig.map));
       // The compass on foot (Compass.tsx): where the view looks, the place picked on the map; the map's marks and figures.
       {
-        axis ??= offMap(planet().turn, [0, 1, 0]);
+        axis ??= gateBasis(planet().place.latitude, planet().place.facing).axis;
         const here = whereNow.current;
         const real = seenAs ? seenAs[0] : free;
         const target = POIS.find((p) => p.id === pickedNow.current);
@@ -1070,8 +1072,12 @@ export function CameraTrial() {
           const looks = wayTo(eye.x, eye.z);
           compassDrive.current?.(bearingOf(looks, lookAt(looks, eye.yaw, eye.pitch), axis), target ? { name: target.name, ...wayTowards(here, target.way, axis) } : null);
         } else compassDrive.current?.(null, null);
-        if (level === 'ground' || level === 'orbit') {
-          const often = now - factsAt >= 250;
+        const often = now - factsAt >= 250;
+        if (level && often) for (const p of POIS) {
+          const far = mapHooks.far.get(p.id);
+          if (far) far.textContent = farWords(wayTowards(here, p.way, axis).distance);
+        }
+        if (level === 'ground') {
           const place = (el: HTMLElement | undefined, at: { x: number; y: number } | null) => {
             if (!el) return;
             const kept = keptOn(at, size.w, size.h, 28);
@@ -1082,19 +1088,13 @@ export function CameraTrial() {
           };
           for (const p of POIS) {
             const c = flatAt(p.way);
-            place(mapHooks.marks.get(p.id), level === 'orbit' ? orbitOnScreen(orbitNow.current, p.way, focal, size.w, size.h) : onScreen(eye, { x: c.x, y: groundUnder(c.x, c.z) + 4, z: c.z }, focal, size.w, size.h));
-            const far = mapHooks.far.get(p.id);
-            if (far && often) far.textContent = farWords(wayTowards(here, p.way, axis).distance);
+            place(mapHooks.marks.get(p.id), onScreen(eye, { x: c.x, y: groundUnder(c.x, c.z) + 4, z: c.z }, focal, size.w, size.h));
           }
-          place(mapHooks.marks.get('you'), level === 'orbit' ? orbitOnScreen(orbitNow.current, here, focal, size.w, size.h) : null);
           const facts = mapHooks.facts.current;
           if (facts && often) {
             factsAt = now;
             const words = (way: V3) => ((p) => `${Math.abs(p.latitude).toFixed(2)}° ${p.latitude < 0 ? 'S' : 'N'}, ${Math.abs(p.longitude).toFixed(2)}° ${p.longitude < 0 ? 'W' : 'E'}`)(((c) => latLonAt(c.x, c.z))(flatAt(way)));
-            const rows: [string, string][] =
-              level === 'orbit'
-                ? [['You', words(here)], ['Under the view', words(orbitNow.current.up)], ['The view from', `${farWords((orbitNow.current.far - 1) * RADIUS)} up`]]
-                : [['You', words(here)], ['Over the sea', `${farWords(Math.max(0, (real ? real.y : who.y) - planet().sea))}`], ['The view from', `${farWords(groundHigh.current.now)} up`]];
+            const rows: [string, string][] = [['You', words(here)], ['Over the sea', `${farWords(Math.max(0, (real ? real.y : who.y) - planet().sea))}`], ['The view from', `${farWords(groundHigh.current.now)} up`]];
             facts.replaceChildren(...rows.flatMap(([name, value]) => ([['dt', name], ['dd', value]] as const).map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
           }
         }
@@ -1220,11 +1220,8 @@ export function CameraTrial() {
           picked={picked}
           pick={setPicked}
           hooks={mapHooks}
-          drag={(dx, dy) => void (mapNow.current === 'orbit' && (orbitNow.current = orbitDragged(orbitNow.current, dx, dy, canvas.current?.clientHeight ?? innerHeight, flyingWide)))}
-          zoom={(n) => {
-            if (mapNow.current === 'orbit') orbitNow.current = orbitZoomed(orbitNow.current, n);
-            else if (groundHigh.current) groundHigh.current.to = zoomed(groundHigh.current.to, n, GROUND_HIGH);
-          }}
+          zoom={(n) => void (groundHigh.current && (groundHigh.current.to = zoomed(groundHigh.current.to, n, GROUND_HIGH)))}
+          marks={surfaceMarks}
         />
       )}
       {!menu && !mapLevel && !preparing && !asked.has('bare') && (
@@ -1244,7 +1241,7 @@ export function CameraTrial() {
         help={
           <HelpTip label="How to play">
             <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
-            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet from its orbit, its star system, the galaxy, each a tab; a place picked on it shows on the compass at the top of the view, on foot.</span>
+            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (a planet picked there: down to it), the galaxy, each a tab; the icons are in its legend; a place picked on it shows on the compass at the top of the view, on foot.</span>
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>

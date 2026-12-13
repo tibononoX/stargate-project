@@ -2,7 +2,8 @@
 // sliding as one turns, where one looks in the middle; the place picked on the map on it, how far it is under it, at its edge when it is behind.
 // The 3D view moves it a beat at a time (`drive`), so nothing here renders again as one turns.
 import { useEffect, useRef } from 'react';
-import { BAND, farWords, marks, offHeading } from './mapLevels.ts';
+import { BAND, POIS, farWords, marks, offHeading } from './mapLevels.ts';
+import { PoiIcon } from './PoiIcon.tsx';
 
 /** The band's width, px: so many for each of its degrees. */
 const WIDE = 360;
@@ -34,7 +35,7 @@ export function Compass({ drive }: { drive: { current: CompassDrive | null } }) 
       const edge = Math.abs(off) > BAND / 2;
       p.style.transform = `translateX(${(WIDE / 2 + Math.max(-BAND / 2, Math.min(BAND / 2, off)) * PER).toFixed(1)}px)`;
       p.dataset.off = edge ? (off < 0 ? 'left' : 'right') : '';
-      const label = `${to.name}, ${farWords(to.distance)}`;
+      const label = farWords(to.distance);
       if (label !== was.label && poiFar.current) poiFar.current.textContent = label;
       was = { heading: deg, label };
     };
@@ -54,7 +55,7 @@ export function Compass({ drive }: { drive: { current: CompassDrive | null } }) 
         </div>
       </div>
       <div className="camera-compass-poi" ref={poi} hidden>
-        <i />
+        <PoiIcon kind={POIS[0]!.kind} />
         <span ref={poiFar} />
       </div>
       <output className="camera-compass-at" ref={at} />
