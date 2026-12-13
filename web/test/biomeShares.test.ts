@@ -215,7 +215,7 @@ describe('what is heard where nothing grows (phase 1: no rustling leaves where t
 describe('the planet from afar (phase 1: painted by its covers, as near one)', () => {
   it('names in the viewer’s legend what a world has: no grass nor woods where nothing grows, a dry world’s grounds, a Mars’s caps', async () => {
     const { madeOf, legendOf } = await import('../src/tuner/system/made.ts');
-    const labels = (seed: number) => legendOf(madeOf(seed, 16), 'space')!.swatches.map((s) => s.label);
+    const labels = (seed: number) => (legendOf(madeOf(seed, 16), 'space')?.swatches ?? []).map((s) => s.label);
     expect(labels(3000)).toEqual(['its grass', 'its woods', 'its rock', 'its snow']);
     expect(labels(33)).toEqual(['its bare earth', 'its rock', 'its snow']);
     expect(labels(161)).toEqual(['its old high ground', 'its old lava plains', 'its rock', 'its caps']);
