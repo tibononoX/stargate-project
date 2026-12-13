@@ -60,6 +60,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | The sea's year and its ice, measured on the Earth's sea; warm worlds' poles; the rule | [terrain/4.9](terrain/4.9-sea-ice.md) |
 | **Biomes**: where each lies, Earth's shares, alien worlds | [terrain/5](terrain/5-biomes.md) |
 | Each biome a climate, water, salt or fire makes, its ground, plants and year; the list checked against the Earth and the show | [biomes-plan/03](biomes-plan/03-the-climates-biomes.md), [04](biomes-plan/04-places-worlds-and-alien-life.md), [07](biomes-plan/07-the-list-checked.md) |
+| **Plants**: what grows in each biome, layer by layer, and how much; each plant's size, outline, build, year, how the wind moves it; why plants look as they do, by climate and gravity | [FLORA](FLORA.md), its index; [flora/03](flora/03-why-plants-look-so.md) |
 | Where two biomes meet: widths, mosaics, from the ground and from the air | [terrain/5.4](terrain/5.4-transitions.md) |
 | Looks a whole planet still lacks; colours of rock, weathering and air | [terrain/6-7](terrain/6-7-looks-colours.md) |
 | **Stars, orbits, the planet's air, gravity, magnetic field, auroras, habitability** | [planet-plan/01](planet-plan/01-what-there-was.md) (the model), [02](planet-plan/02-phases.md) (stars of every kind, several suns, odd skies) |
@@ -76,7 +77,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
 ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
 volcanoes S76 to S96 · mountains up close S99 to S105 · where biomes meet S107 to S119 · the rarer biomes S121 to S131, S142 to S148 · seasons and the rain belt S132, S133, S151 ·
-the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157.
+the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
 
 ## How others do it
 
@@ -111,6 +112,8 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
+| **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |
+| **The trees and plants to model**: one counted list in the order of the biomes' phases, the makers that grow them, what stands in the way | [flora/04](flora/04-the-one-list.md), [02](flora/02-the-makers.md) |
 | Its sky; its finer levels on the graphics card; seeds and their streams | [REAL_SKY_PLAN](REAL_SKY_PLAN.md); [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md); [terrain/8-9](terrain/8-9-seeds-3d.md) |
 | The star system viewer and the 3D planet viewer | [PLANET_VIEWER_PLAN](PLANET_VIEWER_PLAN.md) |
 | The Android app, password recovery; the performance log | [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md); [05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) |
@@ -129,6 +132,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | planets and seeds · weather · sound | [planet-plan/01](planet-plan/01-what-there-was.md) · [weather-plan/03](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) · [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
 | the land up close (D, E and G) | [05](land-up-close-plan/05-decisions-and-risks.md), [08](land-up-close-plan/08-each-pixel-once.md), [10](land-up-close-plan/10-one-ground-at-every-distance.md) |
 | the biomes (B) | [biomes-plan/06](biomes-plan/06-decisions-and-risks.md) |
+| the plants: how high, how thick, how they differ from world to world (B10 to B13) | [biomes-plan/06](biomes-plan/06-decisions-and-risks.md) |
 | the land from orbit · frame rate (F) | [planet-terrain-plan/04](planet-terrain-plan/04-phases-5-to-8.md) · [frame-rate-plan/04](frame-rate-plan/04-decisions-and-rules.md) |
 | the gate · the DHD · the character ("What was chosen") | [GATE_PLAN](GATE_PLAN.md) · [DHD_PLAN](DHD_PLAN.md) · [character-plan/01](character-plan/01-what-was-chosen.md) |
 
@@ -168,6 +172,7 @@ A new doc or part gets its row here in the same change, and one renamed or remov
 | You found | It goes in |
 |---|---|
 | Science of land, climate or biomes | the right file of [terrain/](TERRAIN_RULES.md), as a rule with its figures; its source in [sources.md](terrain/sources.md) under the next `[S…]` |
+| A plant, or a figure about one | the right file of [flora/](FLORA.md); its source in [flora/21](flora/21-sources.md) under the next `[F…]` |
 | Science of sky, sound, weather, motion | the plan of that part, its source named beside it |
 | A technique seen in a game or a paper | [RENDER_TRICKS](RENDER_TRICKS.md), or the plan it serves |
 | A fact of the show | the lore docs and their data, saying what is the show's and what is ours |

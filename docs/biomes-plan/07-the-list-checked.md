@@ -77,7 +77,8 @@ In the order in which they would change what one sees:
 2. **Craters** on airless and Martian worlds (rule 2.9): a moon without them is no moon.
 3. **The colour of rock**: one a world, pole to pole. Red sandstone, white limestone, dark basalt on the same world (rule 2.10).
 4. **The land's shapes**: dunes, canyon walls, towers, fjords: what a third of the 84 landscapes are famous for.
-5. **The same trees on every living world**: a second set a world, after phase 10.
+5. **The same trees on every living world**: from phase 2 each world bends them its own way (B12, [flora/03](../flora/03-why-plants-look-so.md): its
+   autumn, its bark, how wide, which forms it has); a second set of models a world, after phase 10.
 
 ## What these figures are worth
 

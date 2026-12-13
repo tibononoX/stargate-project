@@ -1,4 +1,4 @@
-// The flora of the alien worlds (the fungal forest, the frond forest, the lantern marsh), as SVG path data
+// The flora of the alien worlds (the column forest, `fungal`; the frond forest, the lantern marsh), as SVG path data
 // in px, like shapes.ts. Each returns its parts by what they are painted with: the body in the light of
 // the day, its darker side, and what glows of its own (drawn again over the body, brighter at night).
 // Things that could be (the owner's rule: no giant mushrooms): columns of Prototaxites, the fungus that

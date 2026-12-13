@@ -13,6 +13,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 | The tunnel between two worlds, in Play in 3D | [The tunnel one travels through](#the-tunnel-one-travels-through) |
 | A cave, a gate under the sea | [Rare gates and caves](#rare-gates-and-caves) |
 | Clouds, wind, rain, snow, puddles, plants in the wind | [Weather and ground](#weather-and-ground) |
+| Trees, grass, any plant in Play in 3D | [What grows, in 3D](#what-grows-in-3d) |
 | The sky in Play in 3D | [The sky in 3D](#the-sky-in-3d) |
 
 ## Everything
@@ -127,6 +128,16 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 - Every real sky must be believable, not a scene set by hand: judge clouds on the hub's Skies (/tools/skies), dozens of worlds each with its own weather.
 - A wide sun's glow fits the sky's colours. At dawn and dusk the sky lights the land in its colours.
 - What lies on the ground (hail, snow, ice, puddles) gathers and goes gradually, by the heat it gets.
+
+## What grows, in 3D
+
+(Play in 3D; the owner, 2026-12-13; decided, drawn from the biomes plan's phase 2 on; which plant in which biome:
+[biomes-plan/08](biomes-plan/08-what-grows-in-each.md); each plant: [FLORA](FLORA.md))
+
+- What grows makes a biome look as it does, for the most part: each biome has its own trees and plants.
+- Trees stand at their real height, and no two the same: young, grown and old, each a little more or less tall.
+- Where one walks, grass comes to the thigh at most, lower round the gate; over one's head only in reeds, which one goes round.
+- Two worlds of one biome need not have the same plants: cacti on some, hummock grass on others, never both.
 
 ## The sky in 3D
 

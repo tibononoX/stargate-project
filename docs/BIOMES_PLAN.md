@@ -18,14 +18,19 @@ its trees before the next. The grass's rework phase 1 waited on is in (the same 
 seasons by the year's length, worlds locked to their sun, where tundra starts, dry seasons that are dry, land no higher than the Earth's, coasts each
 by its geology (part 07).
 
+**What grows makes a biome look as it does, for the most part** (the owner, 2026-12-13). Part 08 says, a row a biome, which trees stand there, how many and
+how high, and what must stand under them; [FLORA](FLORA.md) describes each of those 98 models, so that one can make it. Decided that day (B10 to B12):
+trees at their real height and no two of a size, grass to the thigh at most where one walks, and worlds that need not have the same plants.
+
 **The index.** Its text is in [docs/biomes-plan/](biomes-plan/), one file per part (the owner's rule, CLAUDE.md): read only the part you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
 | [01-what-is-missing.md](biomes-plan/01-what-is-missing.md) | The lists found against what is drawn; the worlds that are not Earths, counted; the water that goes; the ten covers and what should stand on them | 101 |
-| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 160 |
-| [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, its 2D name; what today's ten still lack | 135 |
+| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 164 |
+| [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, its 2D name; what today's ten still lack | 142 |
 | [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 141 |
-| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 130 |
-| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4) and those left for their phases; what is taken over from other plans; risks; what is not verified | 64 |
-| [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 84 |
+| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 141 |
+| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4, B9 to B13) and those left for their phases; what is taken over from other plans; risks; what is not verified | 77 |
+| [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 85 |
+| [08-what-grows-in-each.md](biomes-plan/08-what-grows-in-each.md) | **What grows in each, a row a biome**: its trees, the mix, how many, how high and how their sizes vary; what must stand under them; which kind stands where; what it asks of the code | 151 |

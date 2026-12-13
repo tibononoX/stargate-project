@@ -7,26 +7,29 @@ Cut as the owner chose that day: **one family of biomes at a time, each finished
 keeps the cover it has today. A family is finished when each of its biomes has, the same on both sides (processor and card):
 
 - its row in the chain and its borders with its neighbours; its ground and its colours in its four seasons;
-- its own trees, with their year; its small plants and what lies there; no tree that isn't its own;
+- its own trees at their real height, in three ages, with their year; its small plants and what lies there; no tree that isn't its own (part 08, a row
+  a biome): what grows makes a biome look as it does for the most part (the owner, 2026-12-13);
 - its sound and steps; its name at the gate, in the viewer and the explorer, and for the 2D game.
 
 Times and costs are **estimates**: a session is about an evening of work, some 20 to 25 of them in all; milliseconds are the owner's card's at 1600 by
-900, measured when the phase is built and held to the share given.
+900, measured when the phase is built and held to the share given. **Models**: the trees and plants to make, the musts in brackets, counted on
+2026-12-13 ([FLORA](../FLORA.md), its part 04). The sessions were estimated before that count: with the owner looking at each model (B5), phases 2, 5,
+7, 8 and 10 are likely to take one or two more each (a guess).
 
-| Phase | The family | Land it finishes, % of an Earth-like world's | Card, ms | Time, sessions |
-|---|---|---|---|---|
-| 0 | The list, and how much of each | None | 0 | Half |
-| 1 | The bare worlds, and plants where air and water allow | One world in five, and another one in seven | 0 | 1 to 2 |
-| 2 | Woods, meadows and mountains: the trees' year | 16 | 0.03 | 2 |
-| 3 | Savanna, thorn scrub, deserts | 27 | 0.03 | 2 |
-| 4 | Water and salt that stay | 4, and the lakes | 0.1 | 2 |
-| 5 | Jungles and warm shores | 16, and the beaches | 0.03 | 2 |
-| 6 | The cold and dry lands | 28, its ice and bare rock in | 0.03 | 1 to 2 |
-| 7 | The mild coasts: mediterranean, heath, rainforest | 6, the evergreen forest in | 0.03 | 2 |
-| 8 | Wet ground: marshes, swamps, bogs, mangroves, oases | 3 counted, some 8 on Earth | 0.1, and 4.5 MB | 2 to 3 |
-| 9 | Fire: lava, ash, hot springs | Round volcanoes | 0.1 near one | 1 to 2 |
-| 10 | Alien life, one kind at a time | One world in seven | As now | 3 to 4 |
-| 11 | Crystal lands, Titan, Io | One world in ten | As now | 1 to 2 |
+| Phase | The family | Land it finishes, % of an Earth-like world's | Models (musts) | Card, ms | Time, sessions |
+|---|---|---|---|---|---|
+| 0 | The list, and how much of each | None | | 0 | Half |
+| 1 | The bare worlds, and plants where air and water allow | One world in five, and another one in seven | 1 (0) | 0 | 1 to 2 |
+| 2 | Woods, meadows and mountains: the trees' year | 16 | 22 (16), 10 of them there to finish | 0.03 | 2 |
+| 3 | Savanna, thorn scrub, deserts | 27 | 14 (8) | 0.03 | 2 |
+| 4 | Water and salt that stay | 4, and the lakes | 1 (1) | 0.1 | 2 |
+| 5 | Jungles and warm shores | 16, and the beaches | 18 (12) | 0.03 | 2 |
+| 6 | The cold and dry lands | 28, its ice and bare rock in | 4 (3) | 0.03 | 1 to 2 |
+| 7 | The mild coasts: mediterranean, heath, rainforest | 6, the evergreen forest in | 12 (10) | 0.03 | 2 |
+| 8 | Wet ground: marshes, swamps, bogs, mangroves, oases | 3 counted, some 8 on Earth | 12 (7) | 0.1, and 4.5 MB | 2 to 3 |
+| 9 | Fire: lava, ash, hot springs | Round volcanoes | None of its own | 0.1 near one | 1 to 2 |
+| 10 | Alien life, one kind at a time | One world in seven | 14 (10) | As now | 3 to 4 |
+| 11 | Crystal lands, Titan, Io | One world in ten | None | As now | 1 to 2 |
 
 **What waits on what**: everything on 1; 8 on 4 (its water), 9 on 8 (what the tiles know). The rest in any order the owner likes. The land up close's one
 placement for the trees, better there before 2, is there (its part 12, 2026-12-12): the new trees stand by it. The land keeps its heights all
@@ -62,50 +65,58 @@ that gets plants); over 360 worlds, no plant on a world without life, no snow on
 ## Phase 2: woods, meadows and mountains
 
 First among the families: it mends what is wrong today (green oaks over orange woods), and its trees' year is every later family's.
-Builds: leaves in their season's colour with the paint under them, bare branches in winter (tried first with the same pictures, their leaves thinned
-by the season: nothing more in memory); conifers taking over as it gets colder; larch and pine in the taiga, its floor of moss, of pale lichen where
-its trees thin; alpine meadow, its flowers and cushion plants; meadows with a year of their own; the moss.
+Builds: today's oak, beech, birch and spruce at their real height, in three ages, no two of a size (B10: first side by side with today's, for the
+owner); leaves in their own colour each season with the paint under them, bare branches in winter (tried first with the same pictures, their leaves
+thinned by the season: nothing more in memory); conifers taking over as it gets colder; larch, and pine on dry rock and sand, in the taiga and the
+cold woods, its floor of moss and berry shrubs, of pale lichen where its trees thin, no grass; dwarf pines at the alpine meadow's foot, its flowers
+and cushion plants; meadows with a year of their own, their flowers in drifts; leafy bushes, ferns, fallen and standing dead trees redrawn; the moss.
+Each world's own dials for its trees (B12). **Proposed**: the wind in the trees, bushes and flowers, none of which moves today.
 Checked: every cover of the family in its four seasons, on foot and from 1 km, the trees and the paint the same colour; a walk up a mountain from
-woods to rock; four species in memory at most, no tree seen swapping.
+woods to rock; a wood at real height for what it costs (part 08); six kinds where woods meet taiga, four in memory today: settled here; no tree seen
+swapping.
 
 ## Phase 3: savanna, thorn scrub and deserts
 
-Builds: acacia and baobab, termite mounds; thorn scrub, its shrubs green for a few weeks; stone for most deserts, sand for its seas (salt 2094); cacti on
-some worlds, dry shrubs; the patches fire keeps between grass and trees (salt 2091).
+Builds: acacia, baobab, the crooked trees of its wet half; grass to the thigh (B11), tufts that stand apart; termite mounds; thorn scrub, its shrubs
+green for a few weeks; stone for most deserts, sand for its seas (salt 2094); cacti on some worlds, hummock grass on others (B12), dry shrubs; the
+patches fire keeps between grass and trees (salt 2091).
 Checked: a fifth of the deserts sand; tree cover falling with the rain; the dry and the rainy season.
 
 ## Phase 4: water and salt that stay
 
 The terrain plan's phase 9, "water at one's feet", for what the map already has.
-Builds: the land's maker reading the tiles' water: lakes flat at their level over their beds, rivers wide enough for the map, their gravel, ice on them
-in winter; salt flats and their wet season; the shore where one wades in, as at the sea's; steps in water and on the crust; the crust and the ice.
+Builds: the land's maker reading the tiles' water: lakes flat at their level over their beds, rivers wide enough for the map, their gravel, ice on
+them in winter; salt flats and their wet season; the shore where one wades in, as at the sea's; steps in water and on the crust; the crust and the
+ice; glasswort round the salt.
 Checked: world 3000's salt lake from 600 km to a man's height, no disc round the player at any; the heights the same on both sides, nothing moved
 outside the lakes; the pieces' time to make. Streams under a kilometre or so wait for the land up close's phase 7.
 
 ## Phase 5: jungles and warm shores
 
-Builds: tall buttressed trees, palms, tree ferns, bamboo, big leaves; jungle, monsoon forest with its bare season, cloud forest; the beach, its dune grass,
-palms and driftwood, on every shore.
+Builds: giants with buttresses, the tall trees of the roof, palms, tree ferns, bent mossy trees, bamboo, big leaves; what hangs on them, lianas, moss,
+perched plants; jungle, its floor open and dark, monsoon forest with its bare season, cloud forest; the beach, its dune grass, palms, driftwood and
+weed, on every shore.
 Checked: a mountain of the hot belt from beach to cloud forest; the monsoon's year; beaches as wide as part 03 says.
 
 ## Phase 6: the cold and dry lands
 
-Builds: tundra's dwarf shrubs, cotton grass, erratics; polar desert; cold desert and shrub steppe; the steppe's year; lichen and cushions on bare rock;
-blue ice where the wind sweeps it. No new tree.
+Builds: tundra's dwarf shrubs, cotton grass, erratics; polar desert; cold desert and shrub steppe; the steppe's year; lichen and cushions on bare
+rock; blue ice where the wind sweeps it. One new tree, a cheap one: the giant rosettes of the hot belt's high moors, by phase 5's palm maker.
 Checked: tundra against alpine meadow, steppe against shrubs; shares against Earth's on 30 Earth-like worlds, within half to twice.
 
 ## Phase 7: the mild coasts
 
-Builds: olive, stone pine, cypress, lavender; heather, gorse, bracken; the rainforest's giant firs and mossy maples; the mediterranean's year, green in
-winter; heath and woods in sharp patches.
+Builds: olive, stone pine, cypress, lavender; laurel (the holm oak too) and gum, for the evergreen forest and the warm woodland; heather, gorse,
+bracken; the rainforest's giant firs, mossy maples and great fallen trunks; the mediterranean's year, green in winter; heath and woods in sharp
+patches.
 Checked: each on the coasts part 03 says, and nowhere else; purple heath at summer's end.
 
 ## Phase 8: wet ground
 
-Builds: how wet each place is, in the tiles and at each vertex; marsh by its zones, its reeds and cattails drawn as the grass is; swamp cypress, willow,
-poplar, mangrove; the two bogs; salt marsh; ribbons and oases; sand where dry rivers left it; mud laid.
-Checked: the zones in order out of the water; a ribbon as wide as its valley's floor; wetlands a few % of the land (Earth 8); half a millisecond more a
-tile at most.
+Builds: how wet each place is, in the tiles and at each vertex; marsh by its zones, its lilies, its reeds and cattails drawn as the grass is; swamp
+cypress, willow, poplar, mangrove; the two bogs; salt marsh; ribbons and oases; sand where dry rivers left it; mud laid.
+Checked: the zones in order out of the water; a ribbon as wide as its valley's floor; wetlands a few % of the land (Earth 8); half a millisecond more
+a tile at most.
 
 ## Phase 9: fire
 
@@ -115,7 +126,7 @@ Checked: only round volcanoes that are there; old flows green in the wet tropics
 
 ## Phase 10: alien life
 
-One kind at a time: fungal, frond, lantern, floaters, spires (part 04). Builds: its ground, its plants in 3D from the 2D game's shapes, its glow at night
+One kind at a time: column forest, fronds, lanterns, floaters, spires (part 04). Builds: its ground, its plants in 3D from the 2D game's shapes, its glow at night
 that lights the ground by it, its year, its sound; how much of its world it holds (B2).
 Checked: each on three worlds, day and night, in its seasons, among Earth-like land and where it holds it all.
 
