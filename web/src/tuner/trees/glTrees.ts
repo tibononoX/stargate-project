@@ -464,6 +464,16 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
   if (mat == ${MAT.blade}) { foliage = 1.0; vec3 c = mix(colour, colour * vec3(1.35, 1.25, 0.75), 0.6 * uv.x * uv.x); return colour.r > colour.g ? c : year(c, uv, k, is); }
   // Beards of moss grey-green, paler at their ends; cast-up weed dark and wet-shining, its card's own colour.
   if (mat == ${MAT.beard}) { foliage = 1.0; return year(colour * (0.85 + 0.3 * uv.x), uv, k, is); }
+  // The mats' own stone, banded like an onion (its bands straight and faint, uneven: never a marbled swirl, the owner's rule); the living mat on
+  // what faces the sky, its share the season's (u_leaves): thick and bright in the warm season, grey and cracked in the dry; its colour the
+  // corner's times the season's tone.
+  if (mat == ${MAT.matStone}) {
+    float band = 0.5 + 0.3 * sin(at.y * 170.0) + 0.2 * sin(at.y * 61.0 + 1.3);
+    vec3 stone = u_bark * (0.9 + 0.1 * band) * (0.9 + 0.12 * fbm3(at * 4.0));
+    float top = smoothstep(0.25, 0.75, n.y) * smoothstep(1.0 - u_leaves, 1.25 - u_leaves, 0.55 + 0.45 * fbm3(at * 5.0));
+    float crack = u_leaves < 0.6 ? smoothstep(0.05, 0.0, abs(fract(fbm3(at * 9.0) * 4.0) - 0.5)) : 0.0;
+    return mix(stone, colour * mix(u_toneA, u_toneB, 0.5) * (0.8 + 0.3 * vn3(at * 30.0)), top * (1.0 - 0.7 * crack));
+  }
   if (mat == ${MAT.lily}) { foliage = 1.0; vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y); return year(colour * (0.85 + 0.15 * length(p) + 0.08 * sin(atan(p.y, p.x) * 14.0)), uv, k, is); }
   if (mat == ${MAT.wrack}) return colour * (0.8 + 0.3 * vn3(at * 20.0));
   // A banana's midrib pale; an elephant ear's veins.

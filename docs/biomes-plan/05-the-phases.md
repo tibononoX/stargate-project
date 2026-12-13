@@ -55,6 +55,7 @@ Builds:
 - the table (`biomeKit.ts`) with today's ten rows moved in unchanged, everything that names a cover reading it (part 02); one rule on foot, at the
   gate, on the viewer's map and from space;
 - plants wherever there is oxygen and liquid water, crystal worlds apart (B1: `planetBody`'s `life`), and what follows (part 06);
+- the stromatolites of worlds with microbes alone: modelled (2026-12-13) in three ages, on the 3D models page only ([FLORA](../FLORA.md));
 - the kits: no ice or snow without water; no plant, grass or tree where none can live, soil and rock in their weathering's colour (the rules'
   section 7, with oxygen's); a Mars's poles; no rustling leaves where there are none.
 

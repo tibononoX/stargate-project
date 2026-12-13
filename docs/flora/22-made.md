@@ -86,6 +86,7 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `tamarisk` | 1.5, 1,100 | 3.7, 1,900 | 5.6, 2,000 |
 | `iris` | 0.51, 60 | 1.0, 250 | 1.4, 520 |
 | `pencilRoots`, a ring | 0.12, 180 | 0.18, 900 | 0.23, 2,100 |
+| `matStone`, a group | 0.24, 480 | 0.48, 670 | 1.1, 1,100 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs in winter; the blossoming tree flowers in spring, red berries in autumn. The savanna's

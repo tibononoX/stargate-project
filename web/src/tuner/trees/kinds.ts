@@ -2,7 +2,7 @@
 // real height (the owner, 2026-12-13: "you can also vary the model's height or size to make some more or less tall"), and its year. Grown by make.ts's
 // makers. None of them stands in Play in 3D's forest yet: each is shown on the 3D model viewer first (the biomes plan's B5). The first family, woods,
 // meadows and mountains (the plan's phase 2), is here; the others follow it. Pure.
-import { bamboo, BARK, beads, bracken, bush, cactus, conifer, domes, flower, LEAF, LEAF2, lilies, log, MAT, mound, mushrooms, palm, pads, pencils, runners, stalks, stump, treeOf, TUFT, tuft, twiggy, wrack, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
+import { bamboo, BARK, beads, bracken, bush, cactus, conifer, domes, flower, LEAF, LEAF2, lilies, log, MAT, matStone, mound, mushrooms, palm, pads, pencils, runners, stalks, stump, treeOf, TUFT, tuft, twiggy, wrack, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
 
 type V3 = [number, number, number];
 const times = (c: V3, s: number): V3 => [c[0] * s, c[1] * s, c[2] * s];
@@ -24,7 +24,7 @@ export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
 /** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
 export const AGES = ['Young', 'Grown', 'Old'] as const;
 /** The families of biomes, in the order of the plan's phases, as far as they are made. */
-export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt', 'Cold and dry lands', 'Mild coasts', 'Wet ground'] as const;
+export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt', 'Cold and dry lands', 'Mild coasts', 'Wet ground', 'Bare worlds'] as const;
 
 export type Kind = {
   label: string;
@@ -1108,6 +1108,22 @@ export const KINDS = {
       () => pencils(870, { n: 60, high: 0.12, inner: 0.3, outer: 1, bark: [0.5, 0.48, 0.44] }),
       () => pencils(871, { n: 300, high: 0.17, inner: 0.6, outer: 2, bark: [0.5, 0.48, 0.44] }),
       () => pencils(872, { n: 700, high: 0.21, inner: 1, outer: 3, bark: [0.5, 0.48, 0.44] }),
+    ],
+  },
+  matStone: {
+    label: 'Stromatolites', family: 7, high: [0.24, 0.5, 1.15], wide: 2.4, calendar: 'rain',
+    // (Not plants: the mats' own stone. Their living mat thicker and brighter in the warm wet season, grey and cracked in the dry.)
+    year: [
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0.7 },
+      { tone: [[1.2, 1.2, 1.15], [1.15, 1.2, 1.1]], leaves: 1 },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0.7 },
+      { tone: [[1.25, 1.2, 1.15], [1.2, 1.15, 1.1]], leaves: 0.3 },
+    ],
+    ages: [
+      // Pillows in salty shallows; then domes, banded like an onion; old, columns swelling to round tops, clustered, a metre and more high.
+      () => matStone(880, { heads: 5, high: 0.25, wide: 0.5, spread: 0.6, form: 'pillow', stone: [0.6, 0.55, 0.48], film: [0.22, 0.26, 0.14] }),
+      () => matStone(881, { heads: 7, high: 0.5, wide: 0.55, spread: 0.9, form: 'dome', stone: [0.6, 0.55, 0.48], film: [0.22, 0.26, 0.14] }),
+      () => matStone(882, { heads: 9, high: 1.05, wide: 0.5, spread: 1, form: 'column', stone: [0.62, 0.57, 0.5], film: [0.22, 0.26, 0.14] }),
     ],
   },
   giant: {

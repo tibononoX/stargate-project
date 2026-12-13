@@ -28,9 +28,10 @@ function rng(seed: number) {
  * trunk (palms, bamboo), a mossy bark; the deserts': a bud (a flower or a fruit, never a leaf), a cactus's ribbed skin, a prickly pear's pad, red earth
  * (a termite mound), an agave's sword, grass blades; the woods' and meadows': flower heads of four forms (cup, spike, umbel, globe: buds), a cushion's
  * skin, pale lichen, a mushroom (there only in autumn), a fallen trunk's bark, mossy on top; the salt's: a glasswort's fleshy beads; the jungle's
- * and the shore's: a banana's torn paddle, an elephant ear's heart, beards of moss, cast-up weed; the wet ground's: a lily's notched pad.
+ * and the shore's: a banana's torn paddle, an elephant ear's heart, beards of moss, cast-up weed; the wet ground's: a lily's notched pad; the bare
+ * worlds': the microbial mats' own stone.
  */
-export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47, bead: 48, paddle: 49, heart: 50, beard: 51, wrack: 52, lily: 53 } as const;
+export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47, bead: 48, paddle: 49, heart: 50, beard: 51, wrack: 52, lily: 53, matStone: 54 } as const;
 const M = { smoothBark: MAT.spruceBark, sprig: MAT.sprig, bigLeaf: MAT.beechLeaf, oakLeaf: MAT.oakLeaf, birchLeaf: MAT.birchLeaf, oakBark: MAT.oak, beechBark: MAT.beech, birch: MAT.birch, needles: MAT.needles, tufts: MAT.tufts, twig: MAT.twig, scales: MAT.scales, pineBark: MAT.pine, lance: MAT.lance, rings: MAT.rings } as const;
 /** The materials that are leaves (a crown's, darker inside it). */
 export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade, MAT.cup, MAT.spike, MAT.umbel, MAT.globe, MAT.fungus, MAT.bead, MAT.paddle, MAT.heart, MAT.beard, MAT.lily];
@@ -1688,6 +1689,26 @@ export function pencils(seed: number, o: Pencils): Mesh {
     const c: V3 = [Math.cos(a) * d, -0.02, Math.sin(a) * d], tip = add(c, [(r() - 0.5) * 0.03, o.high * (0.6 + 0.6 * r()), (r() - 0.5) * 0.03]);
     const base = [0, 1, 2].map((k) => add(c, [Math.cos(k * 2.09) * w, 0, Math.sin(k * 2.09) * w]));
     for (let k = 0; k < 3; k++) m.tri([base[k]!, base[(k + 1) % 3]!, tip], [[0, 0], [1, 0], [0.5, 1]], [0, 1, 0], M.smoothBark, undefined, c);
+  }
+  return m;
+}
+
+/**
+ * Stromatolites (the flora's; not plants: the microbial mats' own stone): `heads` of them within `spread`, `high`, pillows wider than high, domes, or
+ * columns swelling a little towards their round tops, clustered; their stone `stone`, the living mat on their tops `film` (glTrees.ts, `matStone`).
+ */
+export type MatStone = { heads: number; high: number; wide: number; spread: number; form: 'pillow' | 'dome' | 'column'; stone: V3; film: V3 };
+export function matStone(seed: number, o: MatStone): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.stone;
+  for (let i = 0; i < o.heads; i++) {
+    const a = r() * 6.28, d = i ? Math.sqrt(r()) * o.spread : 0;
+    const [H, R] = [o.high * (0.6 + 0.5 * r()), (o.wide / 2) * (0.7 + 0.5 * r())];
+    const profile: [number, number][] =
+      o.form === 'column' ? [[R * 0.9, -0.05], [R, H * 0.3], [R * 1.12, H * 0.72], [R * 0.95, H * 0.9], [R * 0.5, H * 0.99], [0.002, H]]
+      : o.form === 'dome' ? [[R, -0.05], [R * 0.95, H * 0.35], [R * 0.75, H * 0.7], [R * 0.4, H * 0.93], [0.002, H]]
+      : [[R, -0.05], [R * 1.04, H * 0.3], [R * 0.88, H * 0.75], [R * 0.45, H * 0.97], [0.002, H]];
+    turned(m, [Math.cos(a) * d, 0, Math.sin(a) * d], profile, MID ? 7 : 12, o.film, MAT.matStone, 0.06, i + seed);
   }
   return m;
 }
