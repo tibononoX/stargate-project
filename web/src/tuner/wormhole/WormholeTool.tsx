@@ -10,9 +10,8 @@ import { chart } from '../../lib/galaxy/atlas.ts';
 import { GALAXY_RADIUS, apart, fromLetters, wormholeWay, type Vec3 } from '../../lib/galaxy/system.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { WormholeRenderer } from '../../lib/wormhole/glWormhole.ts';
-import { SLIT } from '../../lib/wormhole/slit.ts';
-import { ARRIVAL, ENTRY, Trip, WORMHOLE, WORMHOLE_DEFAULTS, seedOf, type WormholeParams } from '../../lib/wormhole/trip.ts';
-import { HEIGHTS, PLACES } from '../../lib/wormhole/tunnel.ts';
+import { ARRIVAL, Trip, WORMHOLE, WORMHOLE_DEFAULTS, seedOf, type WormholeParams } from '../../lib/wormhole/trip.ts';
+import { PLACES } from '../../lib/wormhole/tunnel.ts';
 import './wormhole.css';
 
 const { system, worlds: CANON } = chart();
@@ -27,8 +26,20 @@ const row = (key: keyof WormholeParams, label: string, min: number, max: number,
 const GROUPS: readonly { title: string; tip?: string; rows: readonly Row[] }[] = [
   {
     title: 'The tube',
-    tip: 'Lengths are in the tube’s own radii. The way through the galaxy zigzags where it crosses the arms, tighter than a tube can: its sharpest bends are opened until none is tighter than this, the wide ones kept.',
-    rows: [row('speed', 'Speed', 4, 30, 0.5, ' radii/s'), row('least', 'Shortest time in it', 2, 20, 0.5, ' s'), row('tightest', 'Sharpest bend', 6, 60, 1, ' radii'), row('swayFar', 'Its own sway', 0, 3, 0.05, ' radii'), row('swayLong', 'Its sway, how long', 15, 120, 1, ' radii'), row('turns', 'The eye turns after it', 0.05, 1.5, 0.01, ' s'), row('wide', 'How wide the view is', 35, 100, 1, '°')],
+    tip: 'Lengths are in the tube’s own radii. It makes every turn of the way the address draws, in order, each a bend no sharper than this, with its straight stretches between them: the more the way winds, the longer the trip. Past the longest it may last, the way’s smallest zigzags are eased first. The eye leans into the bends as a flier does; none of that, and no trembling, for who asks their system for less motion.',
+    rows: [
+      row('speed', 'Speed', 4, 40, 0.5, ' radii/s'),
+      row('least', 'Shortest time in it', 2, 20, 0.5, ' s'),
+      row('most', 'Longest its turns make it', 4, 40, 0.5, ' s'),
+      row('tightest', 'Sharpest bend', 6, 60, 1, ' radii'),
+      row('straights', 'Straight between its bends', 0, 400, 5, ' radii in all'),
+      row('swayFar', 'Its own sway', 0, 3, 0.05, ' radii'),
+      row('swayLong', 'Its sway, how long', 15, 120, 1, ' radii'),
+      row('turns', 'The eye turns after it', 0.05, 1.5, 0.01, ' s'),
+      row('leans', 'Leans into the sharpest bend', 0, 45, 1, '°'),
+      row('trembles', 'Trembles', 0, 1, 0.05, '°'),
+      row('wide', 'How wide the view is', 35, 100, 1, '°'),
+    ],
   },
   {
     title: 'The bands of light',
@@ -37,13 +48,15 @@ const GROUPS: readonly { title: string; tip?: string; rows: readonly Row[] }[] =
   },
   {
     title: 'The stars and the blue bands',
-    tip: 'As in the 1994 movie and in season 1: the tunnel opens on the dark, stars close in round a hole, which is squeezed flat into a slit, then a band of blue cloud comes above you and one below. The tunnel closes round you again, and they come back after a while; or the world is there, and the light at the end comes between the bands. None of it for who asks their system for less motion.',
+    tip: 'As in the 1994 movie and in season 1: the tunnel opens on the dark, stars close in round a hole, which is squeezed flat into a slit, then a band of blue cloud comes above you and one below, more stars streaming out of the slit between them. All of it follows the way, its bends wider meanwhile. The tunnel closes round you again, and they come back after a while; or the world is there, and the light at the end comes between the bands. None of it for who asks their system for less motion.',
     rows: [
-      row('slitAt', 'The first star', 0, 20, 0.1, ' s after stepping in', 'never'),
+      row('slitAt', 'The first star, soonest', 0, 20, 0.1, ' s after stepping in', 'never'),
       row('slitPace', 'How fast they close in', 0.5, 2, 0.05, ' × the show'),
       row('slitBright', 'How bright the stars are', 0, 2, 0.05),
       row('slitThick', 'How thick', 0.4, 2.5, 0.05, ' ×'),
+      row('stream', 'Streaming on', 0, 2, 0.05, ' ×', 'none'),
       row('bandsLast', 'The bands last', 1, 15, 0.5, ' s'),
+      row('bandsBends', 'The way’s bends meanwhile', 1, 4, 0.05, ' × wider'),
       row('bandsWide', 'How wide they are', 0.2, 2.5, 0.05, ' ×'),
       row('bandsGlow', 'How bright they are', 0, 2.5, 0.05),
       row('bandsPale', 'How pale a blue', 0, 1, 0.05, ' (1: season 1)'),
@@ -52,7 +65,7 @@ const GROUPS: readonly { title: string; tip?: string; rows: readonly Row[] }[] =
   },
   {
     title: 'The wall',
-    rows: [row('glow', 'Its own glow', 0, 1.5, 0.01), row('thick', 'How thick it is', 0.1, 1, 0.01), row('ribs', 'Its folds across', 0.5, 5, 0.1, ' ×'), row('exposure', 'Drawn out by the speed', 0, 0.12, 0.002, ' s'), row('stars', 'The stars outside', 0, 2.5, 0.05)],
+    rows: [row('glow', 'Its own glow', 0, 1.5, 0.01), row('thick', 'How thick it is', 0.1, 1, 0.01), row('ribs', 'Its folds across', 0.5, 5, 0.1, ' ×'), row('exposure', 'Drawn out by the speed', 0, 0.12, 0.002, ' s'), row('stars', 'The stars outside', 0, 2.5, 0.05), row('specks', 'Specks rushing past', 0, 2, 0.05, '', 'none')],
   },
 ];
 
@@ -68,8 +81,8 @@ function onBy(trip: Trip, load: number, dt: number): void {
 }
 /** Then so long before it starts again, s. */
 const REST = 0.6;
-/** How long it lasts in all, s (a little more where its world is there as the stars close in once more). */
-const lasts = (load: number, p: WormholeParams) => Math.max(ENTRY.turnsTo + p.least, load + ARRIVAL.comes, p.slitAt ? p.slitAt + SLIT.ends / p.slitPace : 0) + ARRIVAL.held + ARRIVAL.out + REST;
+/** How long it lasts in all, s, as its trip has it as it begins (a little more where its world is there as the stars close in once more). */
+const lasts = (trip: Trip) => trip.endsAt + ARRIVAL.held + ARRIVAL.out + REST;
 
 export function WormholeTool() {
   const stage = useRef<HTMLDivElement>(null);
@@ -98,6 +111,11 @@ export function WormholeTool() {
   latest.current = { params, load, plays, calm, way, seed };
   useMemo(() => {
     trip.current = tripAt(way, seed, load, params, calm, at.current);
+  }, [way, seed, load, params, calm]);
+  // (How long it lasts, when its stars come: as its trip has them as it begins.)
+  const { span, starsAt } = useMemo(() => {
+    const t = new Trip(way, seed, load, params, calm);
+    return { span: lasts(t), starsAt: t.starsAt };
   }, [way, seed, load, params, calm]);
 
   useEffect(() => {
@@ -171,7 +189,7 @@ export function WormholeTool() {
       </div>
       {!asked.has('bare') && (
         <div className="wt-panel world-panel">
-          <Group id="wt-trip" title="The trip" tip="From one canon world to another, as their addresses place them. White on the map: the way the address draws (the galaxy explorer’s own line). Blue: the tube, as stiff as it is. The end of the tunnel waits for the world to be there.">
+          <Group id="wt-trip" title="The trip" tip="From one canon world to another, as their addresses place them. White on the map: the way the address draws (the galaxy explorer’s own line). Blue: the tube, every turn of it, its sharpest corners rounded. The end of the tunnel waits for the world to be there.">
             <Pick label="From" value={from} options={names} onChange={setFrom} />
             <Pick label="To" value={to} options={names} onChange={setTo} />
             <button
@@ -190,7 +208,7 @@ export function WormholeTool() {
           </Group>
           <Group id="wt-play" title="Play" tip="Drop a picture on the tunnel (a screenshot of the game): what you see last as you step in.">
             <label className="wt-clock">
-              <input ref={clock} type="range" min={0} max={lasts(load, params)} step={0.01} defaultValue={at.current} aria-label="Where in the trip" onChange={(e) => { setPlays(false); go(e.target.valueAsNumber); }} />
+              <input ref={clock} type="range" min={0} max={span} step={0.01} defaultValue={at.current} aria-label="Where in the trip" onChange={(e) => { setPlays(false); go(e.target.valueAsNumber); }} />
               <output ref={said} />
             </label>
             <div className="wt-buttons">
@@ -200,12 +218,12 @@ export function WormholeTool() {
               <button type="button" onClick={() => { go(0); setPlays(true); }}>
                 From the start
               </button>
-              <button type="button" disabled={!params.slitAt || calm} onClick={() => { go(Math.max(0, params.slitAt - 1.5)); setPlays(true); }}>
+              <button type="button" disabled={starsAt === null} onClick={() => { go(Math.max(0, (starsAt ?? 0) - 1.5)); setPlays(true); }}>
                 From the stars
               </button>
             </div>
             <Slider label="The world takes" value={load} min={0} max={60} step={0.5} shown={`${load} s to load`} onChange={setLoad} />
-            <Check label="Less motion" checked={calm} title="As for who asks their system for less motion: slower, no band of light passing, no stars closing in, no sway" onChange={setCalm} />
+            <Check label="Less motion" checked={calm} title="As for who asks their system for less motion: slower, no band of light passing, no stars closing in, no sway, no leaning, no specks" onChange={setCalm} />
           </Group>
           {GROUPS.map((g) => (
             <Group key={g.title} id={`wt-${g.title}`} title={g.title} tip={g.tip}>
@@ -292,13 +310,11 @@ function drawMap(el: HTMLCanvasElement | null, way: readonly Vec3[], trip: Trip)
     c.stroke();
   };
   trace(way.length, (i) => [way[i]![0], way[i]![1]], 'rgba(255, 255, 255, 0.75)', 1.2);
-  // (The tube's own line, its length 1: set back on the way's two ends.)
-  const { at: line } = trip.tunnel;
-  const [a, b] = [way[0]!, way.at(-1)!];
-  const big = Math.hypot(b[0] - a[0], b[1] - a[1], (b[2] - a[2]) * HEIGHTS) / Math.hypot(line[3 * PLACES]!, line[3 * PLACES + 1]!, line[3 * PLACES + 2]!);
+  // (Where on the way each place of the tube is: the way, its sharpest corners eased, the longest eased more.)
+  const { on } = trip.tunnel;
   const tube = (u: number) => {
     const i = Math.min(PLACES, Math.max(0, Math.round(u * PLACES)));
-    return [a[0] + line[3 * i]! * big, a[1] + line[3 * i + 1]! * big] as const;
+    return [on[3 * i]!, on[3 * i + 1]!] as const;
   };
   trace(PLACES + 1, (i) => tube(i / PLACES), '#4cc3ff', 2.2);
   c.fillStyle = '#ffffff';
