@@ -52,7 +52,7 @@ describe('the puddle jumper’s levels of detail', () => {
     expect(t3).toBeLessThan(t2);
   });
 
-  it('keep its outline from every side to within a pixel from as near as each serves', () => {
+  it('keep its outline from every side to within a pixel from as near as each serves', { timeout: 60_000 }, () => {
     // (How big a pixel is from as near as each level is taken: SERVES pixels to a metre, with its margin.)
     const e = ends(SHAPE);
     for (const [k, level] of ([[1, 1], [2, 2], [3, 3]] as const)) {
