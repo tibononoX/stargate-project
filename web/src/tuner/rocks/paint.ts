@@ -34,6 +34,8 @@ export const GROWS: Record<Cover, { moss: number; lichen: number; varnish: numbe
   'polar desert': { moss: 0.1, lichen: 0.9, varnish: 0 },
   'cold desert': { moss: 0, lichen: 0.2, varnish: 0.4 },
   'tussock moor': { moss: 0.6, lichen: 0.5, varnish: 0 },
+  // (Phase 7: the evergreen forest's mild, damp shade, moss as a wood's.)
+  'evergreen forest': { moss: 0.6, lichen: 0.3, varnish: 0 },
 };
 /** Each bedrock's own grain: how flecked with crystals (granite's), how pitted (a lava's bubbles, limestone's hollows), how uneven its broad patches are, how much it rusts. */
 export const GRAINS: Record<Rock, readonly [flecked: number, pitted: number, patchy: number, rusty: number]> = {

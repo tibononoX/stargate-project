@@ -98,10 +98,10 @@ export function nearestCover(map: GlobeMap, cover: number, from: V3): number {
 
 /**
  * The Earth's land by these covers, roughly (rule 5.2: WWF's ecoregions [S24], FAO's forests): forests 31 %, tropical 14, boreal 9, the rest
- * temperate; deserts and dry scrub 19, a fifth of them sand seas; savannas 14; ice 10; tundra 8; temperate grasslands 7, its meadows and steppes together (`TOGETHER`). Its
- * bare rock is counted in the others; mediterranean scrub (2 %) and wet land (a few %) are not covers yet.
+ * temperate (the woods', its evergreen forest with them); deserts and dry scrub 19, a fifth of them sand seas; savannas 14; ice 10; tundra 8; temperate grasslands 7,
+ * its meadows and steppes together (`TOGETHER`). Its bare rock is counted in the others; mediterranean scrub (2 %) and wet land (a few %) are not covers yet.
  */
-export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04, beach: null, 'polar desert': null, 'cold desert': null, 'tussock moor': null };
+export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.15, badlands: null, 'high ground': null, 'lava plain': null, 'frost-broken stone': null, 'dried sea bed': null, 'sand sea': 0.04, beach: null, 'polar desert': null, 'cold desert': null, 'tussock moor': null, 'evergreen forest': null };
 export const TOGETHER: readonly Cover[] = ['meadows', 'steppe'];
 /** The Earth's share of a cover in words, or nothing. */
 export function earthWords(cover: Cover): string {

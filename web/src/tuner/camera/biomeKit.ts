@@ -48,7 +48,10 @@ export type BiomeRow = {
    * frost; `seabed`, an old sea's pale clay, gypsum and salt; `dust`, its old high ground's fine ground; `basalt`, its lava plains; `reg`, a stony desert's
    * gravel, dark with its varnish; `shore`, a beach's sand of its own rock. None for a cover painted after the 2D game's biome. */
   paint?: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt' | 'reg' | 'shore';
+  /** Its own tones where no 2D look has them (part 02's `tones`): its `after`'s, its plants', its canopy's and its soil's each times these, all year. */
+  tint?: readonly [plants: V3, canopy: V3, soil: V3];
 };
+type V3 = readonly [number, number, number];
 
 /** How a cover's trees stand (`stand`). */
 export type Stand = { closed: number; fine: number; over: number; byLand: number; bySun: number };
@@ -91,6 +94,10 @@ export const BIOME_ROWS = [
   { name: 'polar desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [112, 104, 92], game: 'tundra', rough: 0.03, rocky: 1.8, soil: 0, shrubs: 0, lichen: 0.6, paint: 'stone' },
   { name: 'cold desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [150, 140, 120], game: 'desert', rough: 0.006, rocky: 0.8, soil: 1, shrubs: 0, lichen: 0.1, paint: 'reg' },
   { name: 'tussock moor', after: { biome: 'heath' }, wooded: 0, grassy: 0, damp: 0.6, tall: 0, colour: [118, 110, 70], game: 'heath', rough: 0.02, rocky: 0.8, soil: 1, shrubs: 0.2, lichen: 0.1 },
+  // The mild coasts (phase 7; parts 03, 07, 08). The evergreen forest, closed woods whose winters stay over 4 °C (cover.ts EVERGREEN_WOODS): the summer woods'
+  // tones all year, its crowns the darkest round ones there are, glossy; laurels on its wet side over ferns, gums on its dry side, more sky than leaf, over
+  // bracken and tussocks; tree ferns in its gullies (treePlaces.ts EVERGREEN_BY). No 2D biome of its own: a gate there stands in the game's forest.
+  { name: 'evergreen forest', after: { biome: 'forest', seasons: ['mixed', 'mixed', 'mixed', 'mixed'] }, wooded: 1, grassy: 0.5, damp: 0.2, tall: 0, colour: [30, 72, 42], game: 'forest', rough: 1.2, rocky: 1, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.74, byLand: 0.12, bySun: 0.2 }, tint: [[0.92, 0.96, 0.92], [0.74, 0.84, 0.8], [0.9, 0.88, 0.86]] },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

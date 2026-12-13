@@ -35,7 +35,7 @@ describe('what covers the land at a spot', () => {
 
   it("chooses as the quick biomes do, where the field is even and the summer warm enough for trees anyway", () => {
     let [same, n] = [0, 0];
-    const names: Record<string, string> = { ice: 'ice', 'bare rock': 'bare rock', tundra: 'tundra', taiga: 'taiga', woods: 'woods', meadows: 'meadows', steppe: 'steppe', savanna: 'savanna', jungle: 'jungle', desert: 'desert' };
+    const names: Record<string, string> = { ice: 'ice', 'bare rock': 'bare rock', tundra: 'tundra', taiga: 'taiga', woods: 'woods', meadows: 'meadows', steppe: 'steppe', savanna: 'savanna', jungle: 'jungle', desert: 'desert', 'evergreen forest': 'evergreen forest' };
     for (let k = 0; k < 4000; k++) {
       const [warm, rain, half, term, driest] = [-8 + (k % 41), 0.05 + ((k * 7) % 53) * 0.06, 1 + (k % 9), 0.02 + ((k * 3) % 11) * 0.02, ((k * 13) % 17) / 20];
       const summer = warm + half;
@@ -88,7 +88,7 @@ describe('what covers the land at a spot', () => {
       for (let y = 0; y < 5000; y += 5) {
         const summer = 18 - 0.0065 * y;
         const c = coverClimate(summer, 2, 6, 0.1, 0.1, belts);
-        if (pick(c) !== 'woods' && pick(c) !== 'taiga') return y;
+        if (!['woods', 'taiga', 'evergreen forest'].includes(pick(c)!)) return y;
       }
       return Infinity;
     };

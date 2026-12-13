@@ -156,7 +156,7 @@ export function gameBiome(quick: QuickBiome, salt: boolean, dry = false): Biome 
   if (quick === 'sea') return 'beach';
   if (quick === 'sea ice') return 'ice';
   if (salt && (quick === 'meadows' || quick === 'steppe' || quick === 'desert')) return 'saltflat';
-  if (dry && (quick === 'woods' || quick === 'meadows')) return 'mediterranean';
+  if (dry && (quick === 'woods' || quick === 'meadows' || quick === 'evergreen forest')) return 'mediterranean';
   // (The rest by its row in the biomes' table, biomeKit.ts.)
   return rowOf(quick)!.game;
 }

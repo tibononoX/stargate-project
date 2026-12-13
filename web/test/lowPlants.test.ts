@@ -120,7 +120,7 @@ describe('the savanna’s trees (phase 3)', () => {
 
 describe('the jungles and the warm shores (phase 5)', () => {
   it('stands 6 trees of the roof to 3 palms and a tree fern in a jungle, bamboo where it has a dry season, a giant now and then; mossy trees in its cool highlands', async () => {
-    const { FOREST_KINDS, jungleOf, JUNGLE_BY, TROPICAL } = await import('../src/tuner/camera/treePlaces.ts');
+    const { FOREST_KINDS, jungleOf, JUNGLE_BY, MILD, TROPICAL } = await import('../src/tuner/camera/treePlaces.ts');
     const share = (warm: number, wets: number) => {
       const n: Record<string, number> = {};
       for (let a = 0; a < 40; a++)
@@ -141,7 +141,7 @@ describe('the jungles and the warm shores (phase 5)', () => {
     // (A giant one in 60 or so: the 0.005 above stands for the few.)
     expect(JUNGLE_BY.giants).toBeLessThan(1 / 40);
     // (The high moors' giant rosettes too, phase 6: they keep the jungle's year as well.)
-    expect(FOREST_KINDS.slice(TROPICAL)).toEqual(['canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo', 'giantRosette']);
+    expect(FOREST_KINDS.slice(TROPICAL, MILD)).toEqual(['canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo', 'giantRosette']);
   });
 
   it('makes a hot belt’s highland woods a cloud forest (its year’s swing under 5 °C, 9 to 21 °C, over 900 m), never the temperate woods nor a mild lowland’s', async () => {
@@ -251,5 +251,63 @@ describe('the cold and dry lands (phase 6)', () => {
     expect(KIND_COVERS.giantRosette).toEqual(['tussock moor']);
     expect(ROSETTES).toBeLessThan(0.2);
     expect(MOOR.hot[0]).toBeGreaterThan(0);
+  });
+});
+
+describe('the mild coasts (phase 7)', () => {
+  it('makes woods whose winters stay over 4 °C evergreen forest, on foot, on the maps and on the card alike', async () => {
+    const { COVER_GLSL, COVERS, coverClimate, coverWeights, EVERGREEN_WOODS, N_COVERS } = await import('../src/tuner/camera/cover.ts');
+    // (Its summer, its rain, half its year's swing: a wet wood's, its winter at summer - 2 × half.)
+    const top = (summer: number, half: number) => COVERS[coverWeights(coverClimate(summer, 1.4, half, 0.1, 0.3, 0), 0, 0, new Float32Array(N_COVERS), undefined, 300).indexOf(1)];
+    expect(EVERGREEN_WOODS.winter).toBe(4);
+    expect(top(22, 8)).toBe('evergreen forest');
+    expect(top(22, 10)).toBe('woods');
+    expect(top(30, 5)).not.toBe('evergreen forest');
+    expect(COVER_GLSL).toContain(`(winter - ${EVERGREEN_WOODS.winter.toFixed(1)})`);
+  });
+
+  it('stands gums on its dry side, fewer, laurels on its wet side, tree ferns in its wet gullies; no conifer, its own leaves green all year', async () => {
+    const { evergreenOf, FOREST_KINDS, GROVE_BITS, GROVES, KIND_COVERS, leavesOf, LEAVES_AT, POOL, POOL_BITS } = await import('../src/tuner/camera/treePlaces.ts');
+    const { EVERGREEN_BY, gumsBy, tonesNow, COVERS, TONES_EACH } = await import('../src/tuner/camera/cover.ts');
+    const { seededPlanet } = await import('@stargate/shared');
+    const name = (k: number) => FOREST_KINDS[k];
+    expect(name(evergreenOf(0.5, EVERGREEN_BY.dry[0] - 0.1, 0))).toBe('gum');
+    expect(name(evergreenOf(0.5, EVERGREEN_BY.dry[1] + 0.5, 0))).toBe('laurel');
+    expect(name(evergreenOf(0.1, EVERGREEN_BY.dry[1] + 0.5, 1))).toBe('treeFern');
+    expect(name(evergreenOf(0.1, EVERGREEN_BY.dry[1] + 0.5, 0))).toBe('laurel');
+    expect([gumsBy(1.9), gumsBy(4)]).toEqual([1, 0]);
+    expect(EVERGREEN_BY.sparse).toBe(0.5);
+    expect(KIND_COVERS.laurel).toEqual(['evergreen forest']);
+    expect(KIND_COVERS.gum).toEqual(['evergreen forest']);
+    expect(KIND_COVERS.treeFern).toContain('evergreen forest');
+    // (Its own leaves, a grove of its own, told by GROVE_BITS: a tree's numbers keep which, and in which half of the planet.)
+    expect(GROVES.length).toBeLessThanOrEqual(2 ** GROVE_BITS);
+    const laurel = POOL.findIndex((t) => t.name === 'laurel');
+    const at = GROVES.indexOf('evergreen forest');
+    expect(leavesOf(laurel << (32 - POOL_BITS), (at | (1 << GROVE_BITS)) << 24)).toBe(at + GROVES.length);
+    expect(leavesOf(laurel << (32 - POOL_BITS), at << 24)).toBe(at);
+    expect(LEAVES_AT + GROVE_BITS + 1).toBeLessThanOrEqual(32);
+    // (Its canopy the same all year, darker than the woods' in their summer.)
+    const env = seededPlanet(3000);
+    const canopy = (cover: string, season: number) => Array.from(tonesNow(env, 3000, season).slice((COVERS.indexOf(cover as never) * TONES_EACH + 1) * 3, (COVERS.indexOf(cover as never) * TONES_EACH + 1) * 3 + 3));
+    expect(canopy('evergreen forest', 0.5)).toEqual(canopy('evergreen forest', 0));
+    const sum = (c: number[]) => c.reduce((s, v) => s + v, 0);
+    expect(sum(canopy('evergreen forest', 0))).toBeLessThan(0.9 * sum(canopy('woods', 0)));
+  });
+
+  it('lays ferns under its laurels, bracken and tussocks among its gums', async () => {
+    const { keptAt, ofCover } = await import('../src/tuner/camera/thingPlaces.ts');
+    const { EVERGREEN_BY } = await import('../src/tuner/camera/cover.ts');
+    expect(ofCover('bush', 'evergreen forest', 0.2)).toBe('bracken');
+    expect(ofCover('bush', 'evergreen forest', 0.8)).toBe('bush');
+    expect(ofCover('tuft', 'evergreen forest', 0.2)).toBe('tussock');
+    const at = (wets: number) => ({ wooded: 0.5, trees: 0.8, grows: 1, steep: 0, big: 0, cover: 'evergreen forest' as const, summer: 20, rock: 0, wets });
+    const [dry, wet] = [at(EVERGREEN_BY.dry[0] - 0.1), at(EVERGREEN_BY.dry[1] + 0.5)];
+    expect(keptAt('bracken', [0, 1, 0], dry)).toBeGreaterThan(0.2);
+    expect(keptAt('bracken', [0, 1, 0], wet)).toBe(0);
+    expect(keptAt('tussock', [0, 1, 0], dry)).toBeGreaterThan(0.5);
+    expect(keptAt('fern', [0, 1, 0], dry)).toBe(0);
+    expect(keptAt('fern', [0, 1, 0], wet)).toBeGreaterThan(0.5);
+    expect(keptAt('bracken', [0, 1, 0], { ...dry, cover: 'woods' })).toBe(0);
   });
 });
