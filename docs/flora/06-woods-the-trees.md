@@ -21,8 +21,11 @@ There already (`OAK`); its own colours and its bare boughs to come · 19,400 tri
 - **By the seed**: how wide, how gnarled; autumn from yellow-brown to dark red; bark paler or darker. Never a straight clean mast, never a fine
   feathery leaf.
 - **Wind**: leaves ruffle, boughs' ends nod, the trunk is still but in a gale.
-- **Make**: as it is; bare = the same wood, no cards, its twigs drawn finer. The open form: trunk 2.4, limbs 6, reach 5.4, rise 4.2, clump 2.9 (tried:
-  13 by 18 m, 27,400; cards a size bigger bring it under 20,000).
+- **Make**: at its real height, tried: young, the conifer's maker with oak leaves (9.5 m, boughs from 0.2 of it, 0.75 storeys a metre, 0.19 of it
+  long, rising): 11 m, 2,800 triangles. Grown: trunk 9.5, limbs 4, reach 3.5, rise 6.6, r0 0.46, clump 2.4, cards 360 of 0.55, flat 0.88: 22 m by 13,
+  19,600 and 5,800. Old: trunk 8, limbs 6, reach 3.6, rise 9, r0 0.8, clump 2.6, cards 250 of 0.7, flat 0.9: 27 m by 14, 24,500 and 6,900. Bare = the
+  same wood, no cards, its twigs drawn finer. The open form: trunk 2.4, limbs 6, reach 5.4, rise 4.2, clump 2.9 (tried: 13 by 18 m, 27,400; cards a
+  size bigger bring it under 20,000).
 
 ### `beech` Beech, the smooth tall dome
 There already (`BEECH`); its own colours and its bare boughs to come · 12,800 and 4,300 (counted)
@@ -38,7 +41,10 @@ There already (`BEECH`); its own colours and its bare boughs to come · 12,800 a
 - **By the seed**: autumn gold, orange or crimson (a whole world leans one way: part [03](03-why-plants-look-so.md)); leaves green or, on one world in
   ten, dark purple.
 - **Wind**: the sprays lift and drop as plates do; the trunk still.
-- **Make**: as it is. Its floor matters as much: deep litter, hardly a plant.
+- **Make**: tried: young, the conifer's maker with its leaves (10 m, boughs from 0.16 of it, 0.85 storeys a metre, 0.17 of it long): 12 m, 3,600.
+  Grown: trunk 11, limbs 5, reach 3.1, rise 8, r0 0.38, clump 2.2, cards 270 of 0.52, flat 0.95: 24 m by 12, 19,100 and 5,400. Old: trunk 9.5, limbs
+  6, reach 3.5, rise 11.5, r0 0.6, clump 2.5, cards 250 of 0.66, flat 0.95: 30 m by 15, 33,900 and 8,400, to bring down. Its floor matters as much:
+  deep litter, hardly a plant.
 
 ### `birch` Birch, and the aspen with other numbers
 There already (`BIRCH`); its own colours, its bare boughs and the aspen's to come · 9,200 and 3,400 (counted); as an aspen 11,700
@@ -54,8 +60,10 @@ There already (`BIRCH`); its own colours, its bare boughs and the aspen's to com
   in lengths.
 - **By the seed**: bark white, cream, pink or copper; how much it hangs. Never a heavy crown or a thick trunk.
 - **Wind**: the whole tree streams, its threads blown one way. Aspen: every leaf trembles in the least air, on a flat stalk [F12]: a glitter, no sway.
-- **Make**: as it is. Aspen tried: trunk 9, limbs 4, reach 1.9, rise 4.5, r0 0.2, clump 1.25, flat 1.05, no `weep`; beech's bark material in
-  grey-green.
+- **Make**: tried: young, the conifer's maker with its leaves (7.5 m, boughs from 0.2 of it, 1 storey a metre, 0.15 of it long): 9 m, 1,900. Grown:
+  trunk 6.8, limbs 5, reach 2.2, rise 7, r0 0.18, clump 1.35, cards 220 of 0.36, flat 1.15, weep 0.5: 18 m by 8, 12,200 and 3,900. Old: trunk 8, limbs
+  6, reach 3, rise 8, r0 0.27, clump 1.6, cards 220 of 0.4, flat 1.1, weep 0.8: 21 m by 10, 22,200 and 6,700. Aspen: trunk 9, limbs 4, reach 1.9, rise
+  4.5, r0 0.2, clump 1.25, flat 1.05, no `weep`; beech's bark material in grey-green.
 
 ### `spruce` Spruce, the dark cone
 There already (`witnessSpruce`); good as it is, a narrower form to add · 4,850 and 2,100 (counted); 24 m high, 8,100
@@ -73,7 +81,9 @@ There already (`witnessSpruce`); good as it is, a narrower form to add · 4,850 
 - **By the seed**: from blue-green to nearly black; how narrow (narrower where snow is heavy and the soil poor). Never round, never bare in winter
   alive.
 - **Wind**: leans as one piece and comes back slowly; the top bends most.
-- **Make**: as it is; the maker's numbers opened (part [02](02-the-makers.md)) give the narrow northern form: each bough two thirds as long.
+- **Make**: the conifer's maker, its numbers opened (part [02](02-the-makers.md)), tried: young, 7 m, boughs from 0.04 of it, 1.1 storeys a metre, 0.2
+  of it long: 8 m, 3,200 and 1,400. Grown: 22 m, from 0.12, 0.62, 0.125: 24 m by 10, 7,800 and 3,400. Old: 27 m, from 0.3, 0.5, 0.125, its boughs
+  hanging more: 29 m, 7,900 and 3,400. The narrow northern form: each bough two thirds as long.
 
 ### `larch` Larch, the conifer that turns gold
 **Must**, phase 2 · the conifer maker with other numbers · 5,000 and 2,200 (tried, counted)

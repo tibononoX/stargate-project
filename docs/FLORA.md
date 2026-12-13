@@ -16,15 +16,15 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01](flora/01-how-to-read-it.md) | How to read it: the marks, how much grows, what an entry says, the style, in what order to model a family | 70 |
-| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; **what stands in the way** | 118 |
+| [01](flora/01-how-to-read-it.md) | How to read it: the marks, how much grows, what an entry says, the style, in what order to model a family | 72 |
+| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; **what stands in the way** | 148 |
 | [03](flora/03-why-plants-look-so.md) | Why plants look as they do (water, gravity, cold, beasts, fire, wind); what a world's seed may change, and what it never may | 77 |
 | [04](flora/04-the-one-list.md) | **The one list**: the 98 models in the order of the phases, counted, with their biomes, rank, maker and triangles | 177 |
 | [05](flora/05-woods-the-places.md) | Phase 2's places: woods, open woodland, meadows, taiga, alpine meadow | 118 |
-| [06](flora/06-woods-the-trees.md) | Its trees: oak, beech, birch, spruce, larch, pine, dwarf pine, blossom | 143 |
+| [06](flora/06-woods-the-trees.md) | Its trees: oak, beech, birch, spruce, larch, pine, dwarf pine, blossom | 153 |
 | [07](flora/07-woods-low-plants.md) | Its low plants: bush, berry shrub, fern, flowers, cushion, lichen, mushrooms, dead wood; moss and litter painted | 129 |
 | [08](flora/08-savanna-and-deserts.md) | Phase 3's places and trees: savanna, thorn scrub, stony desert, sand sea; acacia, baobab, crooked tree | 127 |
-| [09](flora/09-desert-plants.md) | Its low plants: thorn bush, grey shrub, tussocks, tall grass, cacti, agaves; termite mounds | 103 |
+| [09](flora/09-desert-plants.md) | Its low plants: thorn bush, grey shrub, tussocks, tall grass, cacti, agaves; termite mounds | 104 |
 | [10](flora/10-jungles-and-warm-shores.md) | Phase 5's places: jungle, monsoon forest, cloud forest, beach, shingle and cliffs | 96 |
 | [11](flora/11-jungle-trees.md) | Its trees: giant, forest tree, palms, tree fern, mossy tree, bamboo | 127 |
 | [12](flora/12-jungle-low-plants.md) | Banana, elephant ear; lianas, hanging moss and perched plants; the shore's creepers, driftwood, weed | 83 |
@@ -38,36 +38,31 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [20](flora/20-alien-plants.md) | Their plants: columns, lit bells, fronds, fans, lanterns, pitchers, floaters, spires | 106 |
 | [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search | 115 |
 
-## The owner's to choose
+## What the owner chose (2026-12-13)
 
-1. **How high do trees stand?** Today's are 8 to 16 m, about half a real wood's 20 to 35. A jungle's roof is 30 to 45 m, its giants 50, a rainforest's
-   firs 60 and more. Drawn true beside today's woods, those look twice too high. **Proposed**: real heights for the new trees, and today's four grown
-   to some 20 to 25 m in phase 2, shown side by side first.
-2. **How high does grass stand where one walks?** A real savanna's reaches the waist or goes over one's head. **Proposed**: 0.6 to 1.2 m, to the
-   thigh, lower round the gate; over one's head only in reeds, which one goes round.
-3. **May a world have only some of the forms?** **Proposed**: yes. Cacti on some, hummock grass on others, never both; column poplars or broad ones;
-   giant firs on one world in five. It is what makes two deserts two worlds.
-4. **Fungal columns**: by the newest study, what they are drawn from was no fungus but a kind of life of its own that died out [F127]. **Proposed**:
-   nothing changes but the words, if the family's name is to be exact.
+1. **Trees at their real height**, today's four raised to 20 to 25 m in phase 2, shown side by side first. "You can also vary the model's height or
+   size to make some more or less tall": so each kind in three ages, and each tree of its own size ([02](flora/02-the-makers.md), "One model, three
+   ages").
+2. **Grass to the thigh at most** where one walks (0.5 to 0.9 m), lower round the gate; over one's head only in reeds, which one goes round.
+3. **Worlds that differ**: cacti on some, hummock grass on others, never both; column poplars or broad ones; giant firs on one world in five. "This is
+   why we'll need variety."
+4. **The fungal family's name** waits: they asked for a suggestion, and it is **"Column forest"** (why:
+   [the plan's part 06](biomes-plan/06-decisions-and-risks.md), B13).
 
-## Where the plan's parts could be mended
+They also had the biomes plan take a list of trees of its own: [its part 08](biomes-plan/08-what-grows-in-each.md), a row a biome, which, how many,
+how high. What this list had found wrong or missing in the plan's parts was mended there at the same time.
 
-Seen while listing. Those parts were left as they are, for another session may be at work on them.
+## Still open
 
-| Where | What |
+| What | Where it is settled |
 |---|---|
-| [03](biomes-plan/03-the-climates-biomes.md), jungle; [05](biomes-plan/05-the-phases.md), phase 5 | **Missing: lianas, and plants perched on the boughs**: without them it is only a tall wood. Its ferns and big leaves belong to gaps and banks: the deep jungle's floor is dark, open and brown |
-| 05, phase 3 | **Missing from what it builds: tall grass, and tufts** that stand apart (thorn scrub, deserts; later dunes, steppe, moor, marsh): two musts |
-| 03, alpine meadow; 05, phase 2 | Its dwarf pines are a must of phase 2, which doesn't name them |
-| 05, phase 2 | "Four species in memory at most": its own woods and taiga need six where they meet ([02](flora/02-the-makers.md)). Pine belongs to dry woods too, not to the taiga alone |
-| 05, phase 6 | "No new tree", yet the giant rosettes of [07](biomes-plan/07-the-list-checked.md) stand 1 to 5 m high: a cheap one, by phase 5's palm maker |
-| [04](biomes-plan/04-places-worlds-and-alien-life.md), salt flat | Its ring of plants is green most of the year, red in autumn or at the dry season's end. It is also the first plant of the salt marsh (phase 8): made once, in phase 4 |
-| 04, marsh and ribbons; 03, beach | Not named: papyrus (hot marshes), tamarisk (ribbons), the creeper of warm sands, living weed on the rocks between the tides |
-| In no phase | **The wind**: only the grass near one moves. [GROUND_PLAN](GROUND_PLAN.md) wants "every plant bending by its own build": best with phase 2 |
-| The code, not the plan | `cover.ts` `GRASSY` gives the open ground of tundra, taiga and jungle as much grass as a meadow's: theirs is moss, shrubs, lichen or bare litter |
+| **The wind** in the trees, bushes and flowers: only the grass near one moves | Proposed in the plan's phase 2 |
+| **Kinds of trees at a time**: four in memory, six where woods meet taiga | Phase 2: [02](flora/02-the-makers.md), "What stands in the way" |
+| **What twice the height costs** on the card | Phase 2, measured |
+| `cover.ts` `GRASSY` gives the open ground of taiga, jungle and tundra as much grass as a meadow's: theirs is moss, shrubs, lichen or bare litter | Each with its family: phases 2, 5 and 6 |
 
 ## What it is worth
 
 Sizes and forms come from some 200 pages and papers, most opened, some only quoted by a search: [21](flora/21-sources.md) says which. **How much of
-each** is nearly all judgement (marked ~), to be looked at on real worlds. The trees were tried on a scratch copy, from the side, never in the game,
-its light or its seasons. No cost was timed.
+each** is nearly all judgement (marked ~), to be looked at on real worlds. The trees were tried on a scratch copy, from the side (today's four at
+their real height too), never in the game, its light or its seasons. No cost was timed.

@@ -23,6 +23,17 @@ Left for their phases:
 - **B9, decided** (the owner, 2026-12-12: "Yes, lower it") and done the same day: our Earth-like worlds' land stood 1,280 m high on the whole, so a
   third of it was too cold for trees. It is worn down towards its sea as the Earth's is, 570 m now, the Earth's 660 without its ice
   (docs/terrain/2.13-land-over-the-sea.md): hot lands on 22 % of it as on the Earth, its tundra and polar desert halved.
+- **B10, decided** (the owner, 2026-12-13, asked with [FLORA](../FLORA.md)): trees stand at their real height, today's four raised to 20 to 25 m in
+  phase 2. "You can also vary the model's height or size to make some more or less tall": so each kind in three ages, each tree of its own size (part
+  08).
+- **B11, decided** (the same day): where one walks, grass comes to the thigh at most (0.5 to 0.9 m), lower round the gate; over one's head only in
+  reeds, which one goes round.
+- **B12, decided** (the same day: "Agreed, this is why we'll need variety"): a world has only some of the forms its climate allows, by its seed: cacti
+  or hummock grass, never both; column poplars or broad ones; giant firs on one world in five; its own autumn, bark and flowers (flora/03).
+- **B13** (asked the same day, "What do you suggest?"): the fungal family's name. **Proposed: "Column forest"**, its look "Fungal columns" becoming
+  "Living columns", "Lichen barrens" kept. It says what one sees, as its four sisters do (frond, lantern, floater, spire); "fungal" calls for the
+  giant mushrooms the owner ruled out; and what the columns are drawn from was no fungus, says a 2026 study. Three texts that players read change; in
+  the code and in saved planets it stays `fungal`.
 
 Already settled, and kept: worlds may move while this is in development (2026-12-11), so a lake's floor may; a season shown is all of them shown; new
 looks are named in the 2D game and drawn as their nearest (decision 4 of the rules); the 2D game is a reference, not a rule; phones wait.
@@ -49,6 +60,8 @@ inland (`climate.ts`), so these worlds' maps change. In 3D and in the planet vie
 - **Both sides must agree.** Each rule is written twice, for the processor and the card; each is compared at the shots' places.
 - **A longer shader takes longer to compile** (13.7 s for all the programs from nothing, at the last measure; more in Firefox on Windows): timed at
   each phase.
+- **Trees twice as high** are seen as big from twice as far: if their finer levels went twice as far out, four times as many would be drawn in full
+  (70 of them are 2.2 ms today). Today's distances first, then measured (part 08).
 - **Finished beside unfinished.** One family at a time, a savanna with its acacias will meet a jungle still of oaks for a while.
 - **Colours from space move** (phase 1): the planet takes its covers' tones. Shots before and after for the owner.
 - **Lakes near** (phase 4) are the first water drawn on a level of its own: the sea's code supposes one level a world.

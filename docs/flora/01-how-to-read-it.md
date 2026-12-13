@@ -55,15 +55,17 @@ even, nothing in rows, no flat foot, no ball on a stick.
 
 ## Sizes: real ones
 
-Every size is the Earth's own. Today's trees are half as high as real ones ([02](02-the-makers.md), last point); until the owner settles it, model at
-the real size: the game can scale a model, it can't give a small one the proportions of a big one (a trunk thickens faster than it grows:
-[03](03-why-plants-look-so.md)).
+Every size is the Earth's own, and so it stands in the game (the owner, 2026-12-13): trees at their real height, today's four raised to 20 to 25 m,
+and no two of a size. Each tree kind is made in **three ages**, and each tree of it drawn a little more or less tall: the heights to model are in
+[02](02-the-makers.md), "One model, three ages"; those of each biome in [the plan's part 08](../biomes-plan/08-what-grows-in-each.md). Grass where one
+walks comes to the thigh at most. A scaled model keeps its proportions from 0.75 to 1.2 of its size; past that it looks like a toy or a bonsai, for a
+trunk thickens faster than it grows ([03](03-why-plants-look-so.md)): that is what the ages are for.
 
 ## To model a family, in this order
 
-1. Its places' tables: what is a must, how much of it.
+1. Its places' tables: what is a must, how much of it; its trees, a row a biome, in [the plan's part 08](../biomes-plan/08-what-grows-in-each.md).
 2. The trees first, one at a time, on the 3D models page for the owner's eye (the plan's B5): outline from the side at 100 m, then at 10 m, then its
-   four seasons, then its two other shapes.
+   four seasons, then its two other ages.
 3. The low plants that cover most ground, then those that stand out, then the rest.
 4. The place itself: a hectare of it at eye height, from 120 m and from 1 km up, in each season: is it known at a glance, with the sound off and no
    name shown?

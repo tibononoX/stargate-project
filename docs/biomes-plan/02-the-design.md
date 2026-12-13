@@ -22,7 +22,7 @@ colour on the viewer's map (`made.ts` BIOME_COLOURS). They become one table, `bi
 | tones | Its own where no 2D look has them: plants, canopy, soil, in summer, autumn, winter and spring |
 | open, bare | The material of its ground where plants cover it, and where they don't |
 | grass, trees | How much of it grows grass, how much of it is wooded |
-| species, low, things | Which trees and how much of each; its shrubs and small plants; what lies there |
+| species, low, things | Which trees, how much of each and how high; its shrubs and small plants; what lies there: part 08, a row a biome |
 
 A new biome is then one row, one line in the chain and its plants. A test: every row has every field, and everything above reads it from there.
 
@@ -124,9 +124,13 @@ temperate, black under grass, pale and crusted where it is dry, grey under conif
 
 ## Trees and plants
 
-Four species stand in memory at a time, as today (a species is three shapes and their far pictures: 42 MB; the four, 170 MB): those of the covers round
-the player, grown in their worker and swapped as one travels, never piled up. Each species is first shown on the 3D models page for the owner's eye.
-They stand by one placement, the one-ground plan's (its phase 3), never a second one.
+**Which stand where, how many and how high: part 08**, a row a biome; each one described in [FLORA](../FLORA.md). What grows makes a biome look as it
+does for the most part (the owner, 2026-12-13). Trees stand at their real height, in three ages, no two of a size (B10).
+
+Four species stand in memory at a time, as today (a species is three shapes and their far pictures: 42 MB; the four, 170 MB): those of the covers
+round the player, grown in their worker and swapped as one travels, never piled up. Six meet where woods meet taiga: to settle in phase 2 (part 08,
+"What it asks of the code"). Each species is first shown on the 3D models page for the owner's eye. They stand by one placement, the one-ground plan's
+(its phase 3), never a second one.
 
 ## The gate, the tools, the 2D game
 

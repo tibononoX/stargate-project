@@ -13,7 +13,7 @@ alien ones. Then what waits for later, and the names for the 2D game. The [S…]
 
 ### Salt flat
 - **Where**: the floor of a closed basin in a dry land, up to some 5 m over its lake's level: the map's salt, narrowed (as it stands, it marks the
-  whole hollow). A ring of red salt-loving plants round it, then the country's own cover.
+  whole hollow). A ring of salt-loving plants round it, green, then red in autumn or at the dry season's end, then the country's own cover.
 - **Ground**: white crust in plates with raised rims; nothing grows, a few stones blown out on it.
 - **Its year**: the 2D game's two looks are its two seasons: a dry crust, then, after the rains, a hand's depth of still water: a mirror only in a
   dead calm (the owner's rule).
@@ -21,8 +21,8 @@ alien ones. Then what waits for later, and the names for the 2D game. The [S…]
 
 ### Marsh, by its water
 - **Where**: flat ground within a couple of metres of its stream's, its lake's or its coast's level, in a climate not too dry: the tiles' wetness.
-- **Zones**, a step of wetness each, as one walks out of the water: lilies; reeds and cattails to the shoulder; sedges in tussocks; wet meadow;
-  willows or alders; the country's own. Black mud and puddles between.
+- **Zones**, a step of wetness each, as one walks out of the water: lilies; reeds and cattails over one's head (papyrus in the hot belt); sedges in
+  tussocks; wet meadow; willows or alders; the country's own. Black mud and puddles between.
 - **Its year**: flooded in spring, deep green, straw in autumn, frozen in winter.
 - **2D**: new swamp look `reeds`. Wetlands cover 12.1 million km² of Earth, some 8 % of its land [S129].
 
@@ -50,7 +50,7 @@ alien ones. Then what waits for later, and the names for the 2D game. The [S…]
 ### Green ribbons and oases
 - **Where**: dry lands, along a river that flows or under its dry bed: its valley's floor up to some metres over it (the land already knows its floors);
   an oasis where such water comes up in a desert.
-- **Ground and plants**: earth and grass; poplars and willows in the cool deserts, palms in the hot ones (trees 0.6).
+- **Ground and plants**: earth and grass; poplars and willows in the cool deserts, tamarisk behind them, palms in the hot ones (trees 0.6).
 - **Meets**: the desert at once: the edge of the water in the ground, the sharpest border of all.
 - **Its year**: the poplars' gold in autumn. **2D**: a place on the desert, not a look (as the rules say).
 

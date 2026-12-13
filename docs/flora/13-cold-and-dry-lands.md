@@ -59,7 +59,7 @@ Open grass without end, sparser than a meadow, silver with plumes in early summe
 
 ## Tussock moor
 
-Cold all year, never frozen long: mountains of the hot belt, islands in cold seas. Tussocks to the knee or the chest over black peat.
+Cold all year, never frozen long: mountains of the hot belt, islands in cold seas. Tussocks to the knee or the thigh over black peat.
 
 | Layer | What grows | How much | Rank |
 |---|---|---|---|

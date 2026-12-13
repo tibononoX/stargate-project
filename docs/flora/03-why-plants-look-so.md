@@ -10,7 +10,7 @@ worked out, is mine.
 |---|---|---|
 | **Water** | The wetter, the taller the trees | Mean height of a forest, roughly: 19.3 m + 0.077 × (rain less what the air could dry up, mm a year); the tallest level off at ~45 m, however wet [F137]: hold it there. Less in the cold |
 | **Gravity** | Caps the tallest: water can't be pulled higher | 122 to 130 m on Earth [F136]. Worked out: that limit goes as 1 / g: ~90 m at 1.4 g, ~180 m at 0.7 g |
-| | Sets how thick a trunk must be | Height goes as thickness to the power 2/3 [F142]: twice as tall, 2.8 times as thick. Worked out: thickness also goes as √g: only 18 % more at 1.4 g, 16 % less at 0.7 |
+| | Sets how thick a trunk must be | Height goes as thickness to the power 2/3 [F142]: twice as tall, 2.8 times as thick. Worked out: thickness also goes as √g: only 18 % more at 1.4 g, 16 % less at 0.7. Or, on the same trunk, a tree 11 % lower at 1.4 g, 13 % higher at 0.7 |
 | **Cold and wind** | Shrink everything: cushions, mats, crouched trees | The mean tallest plant is 7.8 m within 15° of the equator, 0.27 m at 60 to 75° north [F138] |
 | **Heat, sun, water together** | Set the leaf's size | Big leaves where it is wet, hot and sunny; small ones where it is hot and dry, and where it is cold, far north or high [F139] |
 | | Set the leaf's edge | Cold lands: many big teeth, deep cuts; wet warm ones: large, smooth-edged [F140], often with a drip tip |
@@ -58,7 +58,7 @@ Drawn once for the world, so that all its plants lean the same way and read as o
 | How crooked | Straight, or every stem with a bend | |
 | What hangs on it | Nothing, some, or every bough loaded, where it is wet enough | |
 | How armed | Thorns or none, where its climate allows them | |
-| Which forms it has | Cacti **or** hummock grass; stilts or pencils; column or broad poplars; one kind of palm or two; giant conifers in its evergreen forest | One world in five, or so, each |
+| Which forms it has (the owner, 2026-12-13: yes, "this is why we'll need variety") | Cacti **or** hummock grass; stilts or pencils; column or broad poplars; one kind of palm or two; giant conifers in its evergreen forest | One world in five, or so, each |
 | Its sizes | By its gravity and rain, from the rules above, not at random | |
 
 ## What no seed may change

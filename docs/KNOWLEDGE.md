@@ -111,6 +111,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
+| **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |
 | **The trees and plants to model**: one counted list in the order of the biomes' phases, the makers that grow them, what stands in the way | [flora/04](flora/04-the-one-list.md), [02](flora/02-the-makers.md) |
 | Its sky; its finer levels on the graphics card; seeds and their streams | [REAL_SKY_PLAN](REAL_SKY_PLAN.md); [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md); [terrain/8-9](terrain/8-9-seeds-3d.md) |
 | The star system viewer and the 3D planet viewer | [PLANET_VIEWER_PLAN](PLANET_VIEWER_PLAN.md) |
@@ -130,7 +131,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | planets and seeds · weather · sound | [planet-plan/01](planet-plan/01-what-there-was.md) · [weather-plan/03](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) · [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
 | the land up close (D, E and G) | [05](land-up-close-plan/05-decisions-and-risks.md), [08](land-up-close-plan/08-each-pixel-once.md), [10](land-up-close-plan/10-one-ground-at-every-distance.md) |
 | the biomes (B) | [biomes-plan/06](biomes-plan/06-decisions-and-risks.md) |
-| the plants: four choices that wait for the owner | [FLORA](FLORA.md) |
+| the plants: how high, how thick, how they differ from world to world (B10 to B13) | [biomes-plan/06](biomes-plan/06-decisions-and-risks.md) |
 | the land from orbit · frame rate (F) | [planet-terrain-plan/04](planet-terrain-plan/04-phases-5-to-8.md) · [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md) |
 | the gate · the DHD · the character ("What was chosen") | [GATE_PLAN](GATE_PLAN.md) · [DHD_PLAN](DHD_PLAN.md) · [character-plan/01](character-plan/01-what-was-chosen.md) |
 

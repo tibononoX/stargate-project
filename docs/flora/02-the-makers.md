@@ -53,6 +53,34 @@ These need no model of their own: the same one, with other numbers or colours. E
 | `lilyPad`, `reed`, `iris` | Giant pads, lotus; cane, the lantern marsh's reeds; rushes |
 | `mushroom`, `pen`, `lantern`, `spire` | Alien domes and parasols; whips and tufts; the lantern tree; stumps |
 
+## One model, three ages
+
+The owner, 2026-12-13: real heights, and "you can also vary the model's height or size to make some more or less tall". The game holds three shapes of
+each tree and draws each tree at 0.75 to 1.2 of its shape's size: make the three shapes three ages, and a wood has every height from a sapling to a
+veteran, for no more memory.
+
+| | Young | Grown | Old |
+|---|---|---|---|
+| Shape | Narrow, leafy nearly to the ground, one stem | The entry's own | A fifth higher, its trunk half as thick again, fewer and heavier boughs, its top broken |
+| Of ten in a wood | 3 | 5 | 2 |
+| Maker | For a broadleaf, **the conifer's**, with the kind's own leaves on rising boughs (tried: oak, beech, birch: 1,900 to 3,600 triangles) | The kind's | The kind's |
+
+Heights to model, m: young, grown, old; in brackets how wide the grown one's crown is. Judgement, from the real sizes in the entries.
+
+| Family | Heights |
+|---|---|
+| Woods, mountains | `oak` 11, 22, 27 (13; in the open 13 high, 18 wide) · `beech` 12, 24, 30 (12) · `birch` 9, 18, 21 (8) · `spruce` 8, 24, 29 (10) · `larch` 7, 20, 25 (9) · `pine` 7, 19, 22 (11) · `dwarfPine` 1, 1.8, 2.5 (6) · `blossom` 3, 6, 8 (6) |
+| Savanna, deserts | `acacia` 3, 8, 10 (14) · `baobab` 7, 13, 16 (14) · `bushTree` 4, 8, 11 (6) · `saxaul` 2, 4, 6 (4) |
+| Jungles, warm shores | `giant` none young, 48, 55 (36) · `canopyTree` 16, 36, 40 (12) · `palm` 5, 14, 20 (7) · `fanPalm` 5, 13, 20 (4) · `treeFern` 1.5, 4, 7 (5) · `mossyTree` 3, 8, 11 (9) · `bamboo` 6, 12, 16 (8) · `umbrellaLeaf` 4, 10, 13 (8) · `screwPine` 3, 6, 9 (6) |
+| Cold lands | `giantRosette` 1, 3, 5 (1.2) |
+| Mild coasts | `olive` 3, 6, 8 (7) · `stonePine` 5, 16, 20 (14) · `cypress` 6, 15, 20 (3) · `laurel` 7, 17, 22 (12) · `gum` 12, 32, 42 (14) · `giantFir` 22, 55, 68 (13) · `mossMaple` 8, 16, 19 (17) · `araucaria` 10, 26, 32 (12) |
+| Wet ground | `willow` 6, 14, 17 (13) · `poplar` 9, 23, 28 (5 as a column, 14 broad) · `swampCypress` 10, 26, 30 (10) · `mangrove` 2.5, 6, 9 (7) · `tamarisk` 2, 4, 6 (5) |
+
+- **Raising today's four is not scaling them**: twice as high, they keep the crowns they have, 8 to 13 m wide, and gain trunk. Tried, with their
+  numbers: [06](06-woods-the-trees.md).
+- Their crowns still sit too high: the maker's limbs leave the trunk from 0.7 of its height up; let them from half, for a deep crown.
+- Low plants vary the same way, 0.7 to 1.3 of their size, in drifts of one age.
+
 ## What covers the ground whole
 
 Heather, berry shrubs, pale lichen, moss, salt grass cover more than half of some lands. They can't be things: the small things' cells hold 5,100 to
@@ -71,16 +99,16 @@ Today one grass grows everywhere, 6 to 46 cm high, in its ground's colour. It wa
 | Open woodland | 0.3 to 0.9 | 0.8 | ~1 in 8 | Green, straw-gold, straw, grey-brown |
 | Taiga | None (today it has as much as a meadow) | 0 | | Moss, shrubs, needles |
 | Alpine meadow | 0.05 to 0.15 | 1.3, fine | ~1 in 20 | Straw then green, green, gold, snow |
-| Savanna | 0.6 to 2 | 0.9 | Red-brown or silver, ~1 in 5 | Wet: green; dry: gold, straw, black and green after fire |
+| Savanna | 0.5 to 0.9, its heads a hand higher (the owner: to the thigh at most where one walks; real ones to 2 and more); lower round the gate | 0.9 | Red-brown or silver, ~1 in 5 | Wet: green; dry: gold, straw, black and green after fire |
 | Thorn scrub, deserts | None: tussocks alone | 0 | | |
 | Steppe | 0.2 to 0.5, plumes to 0.8 | 0.5, bare ground between | Plumes, for a month | Green, silver then straw, grey, brown |
 | Short cold steppe | 0.05 to 0.15 | 0.3, on gravel | None | Yellow-green, yellow, straw, snow-blown |
 | Tundra | None but sedge tussocks | 0.1 | | |
-| Monsoon glades | 0.8 to 2 | 0.8 | Silver | Wet: green; dry: straw |
+| Monsoon glades | 0.5 to 0.9 | 0.8 | Silver | Wet: green; dry: straw |
 | Mediterranean | 0.1 to 0.3 | 0.3 | ~1 in 6 | Green from the autumn's rain to spring; straw all summer |
 | Heath | 0.2 to 0.4, tough | 0.3 | None | Green, tawny, russet, bleached |
 | Cliff tops | 0.03 to 0.08 | 1.5 | None | Green all year |
-| Wet meadow | 0.4 to 1 | 1.2 | ~1 in 8 | Deep green, straw in winter |
+| Wet meadow | 0.4 to 0.9 | 1.2 | ~1 in 8 | Deep green, straw in winter |
 | Salt marsh | 0.3 to 0.8, one level | 1.4, stiff | One-sided, ~1 in 15 | Grey-green, green, red-brown, straw |
 
 ## Their sizes in triangles
@@ -90,7 +118,8 @@ a dot: **times its size**.
 
 | | Today | To aim at |
 |---|---|---|
-| A tree of 8 to 20 m | 4,900 to 19,400 in full, 2,100 to 6,200 at its middle level | The same: 5,000 to 15,000; 2,000 to 5,000 |
+| A grown tree of 8 to 30 m | 4,900 to 19,400 in full, 2,100 to 6,200 at its middle level | The same: 5,000 to 20,000; 2,000 to 6,000 |
+| A young one | None | 2,000 to 4,000; 800 to 1,600 |
 | A giant of 45 to 60 m | — | No more than 25,000 and 8,000: its leaf cards as much bigger as it is (0.6 to 1 m), its wood on a wider grid |
 | A palm, a tree fern, a giant rosette | — | 300 to 800, no middle level needed |
 | A bush, a heather, a tussock | 456, —, 52 | ~700 to 900, ~120, ~150 |
@@ -106,13 +135,14 @@ Seen while reading the code; none of it is this list's to change.
    kinds of three.
 2. **Thirty-two kinds of low things** in all: a thing's number has five bits (`thingPlaces.ts`). This list has some sixty over every world; no world
    holds more than ~30 of them: each world would number its own, as the plan says of its covers.
-3. **Crowns wider than some 16 m** can't be kept off each other: trees look two cells round them (`ROUND`), 8 to 11 m. Giants (30 to 40 m) need cells
-   of their own, some 40 m wide.
-4. **A tree four times as tall stays in full four times as far**: 120 m, sixteen times as many of them at once. In a wood of giants the levels must go
-   by how many are in view, or a frame pays for some 500 in full.
+3. **Crowns wider than some 16 m** can't be kept off each other: trees look two cells round them (`ROUND`), 8 to 11 m; so a shape's crown stays under
+   13 m before its size, in a closed wood. Giants (30 to 40 m) need cells of their own, some 40 m wide.
+4. **A taller tree is seen as big from farther.** If its levels went as much farther out, a wood twice as high would hold four times as many trees in
+   full, a wood of giants sixteen times. So today's 30, 70 and 400 m first, whatever the height, then by how many are in view; looked at, then
+   measured.
 5. **Nothing but the near grass moves in the wind** (`turf.ts`). Trees, bushes, ferns and flowers stand still in a gale: every "Wind" line of this
    list waits on it.
 6. **Only the spruce keeps its leaves** (`treePlaces.ts` `leavesOf`): evergreens with broad leaves, and each tree's own weeks of gold, need a word a
    kind.
-7. **Today's trees are half as tall as real ones**: oaks, beeches and birches stand 8 to 16 m high, a real wood 20 to 35. A jungle drawn true beside
-   them looks four times as high, not twice. The owner's to settle ([FLORA](../FLORA.md)).
+7. **Today's trees are half as tall as real ones**: oaks, beeches and birches stand 8 to 16 m high, a real wood 20 to 35. Settled (the owner,
+   2026-12-13): raised in phase 2, "One model, three ages" above.

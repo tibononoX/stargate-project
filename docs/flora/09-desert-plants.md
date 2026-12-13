@@ -42,6 +42,7 @@ Part of [the flora](../FLORA.md). Phase 3's low plants. Where each stands: [08](
 | Moor tussock | Red tussock, tussac [F87] | 0.9 to 2 m high, 0.5 to 1 wide | A mop on a stump of its own dead leaves | Tussock moor, islands by the sea |
 | Sedge tussock | Tussock sedge [F111] | 0.6 to 1.5 m | A green fountain on a black pillar of peat | Marsh, swamp, tundra, bog |
 
+- **As drawn**: where one walks, none over the thigh (0.9 m), as the grass (the owner, 2026-12-13); the sizes above are the real ones.
 - **Outline**: *10 m*: one fountain each, bare ground or water between. *100 m*: a stipple with shadows, never a lawn. *1 km*: a rough nap on the
   land.
 - **Built**: 30 to 60 blades from one foot, upright in the middle, arching over at the rim, the dead ones hanging as a skirt; seed stems half as high
@@ -53,12 +54,12 @@ Part of [the flora](../FLORA.md). Phase 3's low plants. Where each stands: [08](
 
 ### `savannaGrass` The turf grown tall
 **Must** · the turf taught height and heads ([02](02-the-makers.md)) · as today's grass
-- **After**: red grass [F33], thatching grass [F34], elephant grass by rivers [F35]. **Size**: 0.6 to 1.5 m; thatching grass 0.3 to 3.5; by water over
-  a person's head.
-- **Outline**: *1 m*: canes and long blades, red-brown drooping heads. *10 m*: a wall to the waist. *100 m and more*: a pelt, gold with a red bloom,
+- **After**: red grass [F33], thatching grass [F34], elephant grass by rivers [F35]. **Size**: as drawn 0.5 to 0.9 m, to the thigh at most, lower
+  round the gate (the owner, 2026-12-13); the real ones 0.6 to 1.5 m, thatching grass to 3.5.
+- **Outline**: *1 m*: canes and long blades, red-brown drooping heads. *10 m*: a hedge to the thigh. *100 m and more*: a pelt, gold with a red bloom,
   waves running over it.
 - **Its year**: bright green after the rain; heads red or silver; gold, then pale straw, beaten down; black after fire, green a week later.
-- **By the seed**: gold, red or silver when ripe. **To settle**: how tall where one walks (the owner's choice, [FLORA](../FLORA.md)).
+- **By the seed**: gold, red or silver when ripe.
 
 ### `columnCactus` Column cactus, and the candelabra tree
 **Must** on worlds with cacti · a new maker: ribbed stems · 800 (tried, counted)
