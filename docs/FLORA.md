@@ -21,7 +21,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [03](flora/03-why-plants-look-so.md) | Why plants look as they do (water, gravity, cold, beasts, fire, wind); what a world's seed may change, and what it never may | 77 |
 | [04](flora/04-the-one-list.md) | **The one list**: the 98 models in the order of the phases, counted, with their biomes, rank, maker and triangles | 177 |
 | [05](flora/05-woods-the-places.md) | Phase 2's places: woods, open woodland, meadows, taiga, alpine meadow | 118 |
-| [06](flora/06-woods-the-trees.md) | Its trees: oak, beech, birch, spruce, larch, pine, dwarf pine, blossom | 153 |
+| [06](flora/06-woods-the-trees.md) | Its trees: oak, beech, birch, spruce, larch, pine, dwarf pine, blossom | 163 |
 | [07](flora/07-woods-low-plants.md) | Its low plants: bush, berry shrub, fern, flowers, cushion, lichen, mushrooms, dead wood; moss and litter painted | 129 |
 | [08](flora/08-savanna-and-deserts.md) | Phase 3's places and trees: savanna, thorn scrub, stony desert, sand sea; acacia, baobab, crooked tree | 127 |
 | [09](flora/09-desert-plants.md) | Its low plants: thorn bush, grey shrub, tussocks, tall grass, cacti, agaves; termite mounds | 104 |
@@ -36,7 +36,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [18](flora/18-bare-fire-and-strange-worlds.md) | Phases 1, 9, 11: what stands on worlds with microbes alone; badlands, lava, ash, hot springs; where nothing grows | 80 |
 | [19](flora/19-alien-life.md) | Phase 10's places: the five alien families, layer by layer, and how much of each | 104 |
 | [20](flora/20-alien-plants.md) | Their plants: columns, lit bells, fronds, fans, lanterns, pitchers, floaters, spires | 106 |
-| [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search | 115 |
+| [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search | 116 |
 
 ## What the owner chose (2026-12-13)
 

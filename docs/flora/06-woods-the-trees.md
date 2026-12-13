@@ -71,19 +71,29 @@ There already (`witnessSpruce`); good as it is, a narrower form to add · 4,850 
   line, sheltered bog edges.
 - **Size**: 40 to 50 m in the mountains of mild lands, 12 to 20 m on good northern ground, 8 to 12 on poor, 3 to 6 at its limit [F16]; crown ~a third
   of its height wide in the open, ~a sixth in the far north. Trunk to 1 to 1.5 m. Needles 1 to 2.5 cm.
-- **Outline**: a dense pointed cone, dark to the ground. *10 m*: drooping boughs, needles all round the twig, long hanging cones. *100 m*: solid, no
-  sky through it, its boughs in storeys. *1 km*: a dark spire; a wood of them a saw's edge.
-- **Built**: one straight stem; a whorl of 4 to 6 boughs each year, rising near the top, level half way, drooping low down [F5], side twigs hanging
-  like a fringe.
+- **Outline**: a dense pointed cone, dark to the ground. *10 m*: drooping boughs, needles all round the twig, long hanging cones. *100 m*: its boughs
+  in storeys, each a lit upper edge over a dark fringe; no sky through a young one grown in the open, some through an old one or one from a wood.
+  *1 km*: a dark spire; a wood of them a saw's edge.
+- **Built** (seen in some twenty photographs [F147], the owner: "look at many spruces"): one straight stem; a whorl of 4 to 6 boughs each year
+  [F5]. Near the top the boughs rise at 30 to 50 degrees; half way they reach out level; low down they leave the stem level or a little down and
+  sag along their length. At every height a bough's last metre turns up, so the outline is a saw of upturned tips. Along each bough side twigs
+  leave it to both sides every few centimetres: on most grown trees (the comb form, the commonest) they **hang straight down from it like the
+  teeth of a comb**, 20 cm to 1 m long, longest along its middle, short near its tip, so that from the side a bough is a level stalk with a
+  tidy curtain under it; on young trees, in the high mountains and in the far north (the plate form) they spread flat to either side and a little
+  up, the bough a flat spray. Its end, a short leading shoot and the last side shoots, points out and up, paler in late spring. Every twig is a
+  bottle-brush, needles all round it pointing forwards. In a crowded or old tree the inner third of each bough is bare grey twigs; grown in the
+  open, it is leafy to the stem.
 - **Its year**: dark green always; pale green tips in late spring; snow lies on each bough.
 - **Young, old, dead**: a child's drawing of a fir; old, the lower third bare with grey snags; dead, a grey pole bristling with short spikes, 20 years
   or more.
 - **By the seed**: from blue-green to nearly black; how narrow (narrower where snow is heavy and the soil poor). Never round, never bare in winter
   alive.
 - **Wind**: leans as one piece and comes back slowly; the top bends most.
-- **Make**: the conifer's maker, its numbers opened (part [02](02-the-makers.md)), tried: young, 7 m, boughs from 0.04 of it, 1.1 storeys a metre, 0.2
-  of it long: 8 m, 3,200 and 1,400. Grown: 22 m, from 0.12, 0.62, 0.125: 24 m by 10, 7,800 and 3,400. Old: 27 m, from 0.3, 0.5, 0.125, its boughs
-  hanging more: 29 m, 7,900 and 3,400. The narrow northern form: each bough two thirds as long.
+- **Make**: each bough drawn one by one as above (`kinds.ts`, the conifer's maker with `arms`): its stalk a curve, its fringe of hanging twigs
+  under it (how far they hang, from the plate form to the comb: young 0.2, grown 0.75, old 0.9), its end's shoots out and up, a few on top; the
+  inner part of the bough bare on the old one. Tried first and set aside: clumps of sprigs (all over the place, the owner), sprigs hanging in
+  curtains without stalks (messy), sprigs all pointing up along stiff stalks (not a spruce). The narrow northern form: each bough two thirds as
+  long.
 
 ### `larch` Larch, the conifer that turns gold
 **Must**, phase 2 · the conifer maker with other numbers · 5,000 and 2,200 (tried, counted)

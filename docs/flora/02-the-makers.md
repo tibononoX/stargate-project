@@ -69,7 +69,7 @@ Heights to model, m: young, grown, old; in brackets how wide the grown one's cro
 
 | Family | Heights |
 |---|---|
-| Woods, mountains | `oak` 11, 22, 27 (13; in the open 13 high, 18 wide) · `beech` 12, 24, 30 (12) · `birch` 9, 18, 21 (8) · `spruce` 8, 24, 29 (13: about half as wide as high, after the owner's photographs) · `larch` 7, 20, 25 (9) · `pine` 7, 19, 22 (11) · `dwarfPine` 1, 1.8, 2.5 (6) · `blossom` 3, 6, 8 (6) |
+| Woods, mountains | `oak` 11, 22, 27 (13; in the open 13 high, 18 wide) · `beech` 12, 24, 30 (12) · `birch` 9, 18, 21 (8) · `spruce` 8, 24, 29 (11) · `larch` 7, 20, 25 (9) · `pine` 7, 19, 22 (11) · `dwarfPine` 1, 1.8, 2.5 (6) · `blossom` 3, 6, 8 (6) |
 | Savanna, deserts | `acacia` 3, 8, 10 (14) · `baobab` 7, 13, 16 (14) · `bushTree` 4, 8, 11 (6) · `saxaul` 2, 4, 6 (4) |
 | Jungles, warm shores | `giant` none young, 48, 55 (36) · `canopyTree` 16, 36, 40 (12) · `palm` 5, 14, 20 (7) · `fanPalm` 5, 13, 20 (4) · `treeFern` 1.5, 4, 7 (5) · `mossyTree` 3, 8, 11 (9) · `bamboo` 6, 12, 16 (8) · `umbrellaLeaf` 4, 10, 13 (8) · `screwPine` 3, 6, 9 (6) |
 | Cold lands | `giantRosette` 1, 3, 5 (1.2) |
@@ -81,14 +81,14 @@ Heights to model, m: young, grown, old; in brackets how wide the grown one's cro
 In `web/src/tuner/trees/kinds.ts`, shown on the 3D models page (`?model=flora`): each kind young, grown and old, how high (m) and its triangles in
 full; every one within the sizes below (`web/test/flora.test.ts`). Young broadleaves, the larch and the young pine come from the conifer's maker; the
 grown and old broadleaves from the broadleaf's, their crowns filled along their limbs (`fill`), their wood on a wider grid (`grid`); the spruce's
-boughs are drawn one by one with their sprigs (`arms`), after the owner's photographs.
+boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`), as photographs of many show them.
 
 | Kind | Young | Grown | Old |
 |---|---|---|---|
 | `oak` | 11.1, 2,900 | 21.3, 15,800 | 26.3, 23,700 |
 | `beech` | 11.5, 3,500 | 24.0, 15,000 | 28.4, 20,200 |
 | `birch` | 8.9, 2,300 | 18.2, 13,000 | 20.4, 18,700 |
-| `spruce` | 8.2, 3,600 | 23.3, 16,100 | 28.3, 17,300 |
+| `spruce` | 8.0, 4,500 | 23.2, 14,900 | 28.5, 15,200 |
 | `larch` | 8.0, 1,500 | 21.4, 7,500 | 25.5, 8,400 |
 | `pine` | 8.0, 1,800 | 18.6, 13,400 | 21.4, 21,900 |
 | `dwarfPine` | 1.0, 3,000 | 1.9, 4,800 | 2.5, 7,700 |

@@ -54,9 +54,9 @@ const evergreen = (tips: V3 = [1.22, 1.3, 1]): Kind['year'] => [{ tone: [[1, 1, 
 const OAK = { bark: times(BARK, 0.95), barkMat: MAT.oak, leafMat: MAT.oakLeaf, cols: [LEAF, LEAF2] as [V3, V3], twigCol: [0.42, 0.37, 0.31] as V3 };
 const BEECH = { bark: [0.5, 0.53, 0.58] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [times(LEAF, 1.12), LEAF] as [V3, V3], twigCol: [0.47, 0.43, 0.39] as V3 };
 const BIRCH = { bark: [0.88, 0.86, 0.8] as V3, barkMat: MAT.birch, leafMat: MAT.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF] as [V3, V3], twigCol: [0.4, 0.28, 0.26] as V3 };
-// (A spruce after the owner's photographs of one, its boughs drawn over it, 2026-12-13: a broad cone, its boughs rising near the top, level in the
-// middle, drooping lower down and turning up at their ends, every sprig pointing out and up along them; `fat` and `cards` unused.)
-const SPRUCE = { bark: [0.36, 0.3, 0.26] as V3, barkMat: MAT.scales, cols: [LEAF2, [0.18, 0.25, 0.13]] as [V3, V3], wide: 0.46, fat: [0.6, 0.26, 0.4] as [number, number, number], cards: [0, 0] as [number, number] };
+// (A spruce as photographs of many show it, docs/flora/06: its boughs level half way, rising near the top, sagging low down, their ends turned up,
+// a comb of twigs hanging under each; the young one's spread flat; `fat` and `cards` unused.)
+const SPRUCE = { bark: [0.36, 0.3, 0.26] as V3, barkMat: MAT.scales, cols: [LEAF2, [0.18, 0.25, 0.13]] as [V3, V3], wide: 0.3, fat: [0.6, 0.26, 0.4] as [number, number, number], cards: [0, 0] as [number, number] };
 const LARCH = { level: 0.75, bark: [0.42, 0.3, 0.24] as V3, barkMat: MAT.oak, mat: MAT.tufts, cols: [[0.36, 0.48, 0.2], [0.29, 0.4, 0.17]] as [V3, V3], twigCol: [0.55, 0.45, 0.33] as V3 };
 const PINE = { bark: [0.52, 0.33, 0.2] as V3, barkMat: MAT.pine, leafMat: MAT.needles, cols: [[0.2, 0.31, 0.2], [0.15, 0.24, 0.15]] as [V3, V3] };
 const DWARF_PINE = { bark: [0.3, 0.28, 0.26] as V3, barkMat: MAT.scales, leafMat: MAT.needles, cols: [[0.17, 0.26, 0.13], [0.12, 0.19, 0.1]] as [V3, V3] };
@@ -111,13 +111,13 @@ export const KINDS = {
     label: 'Spruce',
     family: 0,
     high: [8, 24, 29],
-    wide: 13,
+    wide: 11,
     calendar: 'cold',
     year: evergreen(),
     ages: [
-            () => conifer(41, { ...SPRUCE, tall: 7, from: 0.03, top: 0.94, per: 1.4, n: [6, 4], long: 0.25, pow: 0.85, add: 0.4, rise: 0, ragged: 0.3, sprig: [0.48, 0], r0: 0.12, tip: 0.4, arms: { turn: 0.6, perMetre: 5.5 } }),
-      () => conifer(69, { ...SPRUCE, tall: 22, from: 0.04, top: 0.95, per: 0.95, n: [7, 5], long: 0.2, pow: 0.9, add: 0.5, rise: 0, ragged: 0.4, sprig: [0.85, 0], r0: 0.32, tip: 0.5, arms: { turn: 0.75, perMetre: 5.5 } }),
-      () => conifer(57, { ...SPRUCE, tall: 27, from: 0.12, top: 0.96, per: 0.8, n: [7, 5], long: 0.175, pow: 0.85, add: 0.55, rise: 0, ragged: 0.4, sprig: [0.95, 0], r0: 0.45, tip: 0.6, arms: { turn: 0.8, perMetre: 5 } }),
+      () => conifer(41, { ...SPRUCE, tall: 7, from: 0.03, top: 0.94, per: 1.5, n: [7, 5], long: 0.22, pow: 0.85, add: 0.4, rise: 0, ragged: 0.25, sprig: [0.5, 0], r0: 0.12, tip: 0.4, arms: { turn: 0.55, perMetre: 5.2, comb: 0.2 } }),
+      () => conifer(69, { ...SPRUCE, tall: 22, from: 0.04, top: 0.95, per: 0.95, n: [7, 4], long: 0.17, pow: 0.9, add: 0.5, rise: 0, ragged: 0.3, sprig: [0.95, 0], r0: 0.32, tip: 0.5, arms: { turn: 0.8, perMetre: 6.6, comb: 0.75 } }),
+      () => conifer(57, { ...SPRUCE, tall: 27, from: 0.12, top: 0.96, per: 0.8, n: [7, 4], long: 0.17, pow: 0.85, add: 0.55, rise: 0, ragged: 0.3, sprig: [1.1, 0], r0: 0.45, tip: 0.6, arms: { turn: 0.85, perMetre: 6.5, comb: 0.9, bare: 0.25 } }),
     ],
   },
   larch: {
