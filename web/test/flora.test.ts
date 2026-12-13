@@ -103,6 +103,8 @@ describe("the flora's trees", () => {
     // The wet ground's: the willow and the swamp cypress bare in winter, lily pads gone; reeds stand straw all winter.
     for (const name of ['willow', 'swampCypress', 'lilyPad'] as const) expect(KINDS[name].year[3].leaves).toBe(0);
     expect(KINDS.reed.year[3].leaves).toBe(1);
+    // Stromatolites: their living mat thinnest in the dry season.
+    expect(Math.min(...(KINDS.matStone.year as readonly Look[]).map((l) => l.leaves))).toBe(KINDS.matStone.year[3].leaves);
   });
 
   it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {

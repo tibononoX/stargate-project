@@ -33,11 +33,11 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [15](flora/15-mild-coasts-low-plants.md) | Heather and lavender, gorse, bracken, big-flowered bush, nurse log | 85 |
 | [16](flora/16-water-and-wet-ground.md) | Phases 4 and 8, places and trees: lakes, salt, marsh, swamp, bog, mangrove, oases; willow, poplar, swamp cypress | 148 |
 | [17](flora/17-wet-ground-low-plants.md) | Lilies, reeds, cattails, papyrus, glasswort, iris, breathing roots | 90 |
-| [18](flora/18-bare-fire-and-strange-worlds.md) | Phases 1, 9, 11: what stands on worlds with microbes alone; badlands, lava, ash, hot springs; where nothing grows | 80 |
+| [18](flora/18-bare-fire-and-strange-worlds.md) | Phases 1, 9, 11: what stands on worlds with microbes alone; badlands, lava, ash, hot springs; where nothing grows | 81 |
 | [19](flora/19-alien-life.md) | Phase 10's places: the five alien families, layer by layer, and how much of each | 104 |
 | [20](flora/20-alien-plants.md) | Their plants: columns, lit bells, fronds, fans, lanterns, pitchers, floaters, spires | 106 |
 | [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search | 116 |
-| [22](flora/22-made.md) | What was made, kind by kind: heights and triangles at three ages, the year, how they are drawn | 112 |
+| [22](flora/22-made.md) | What was made, kind by kind: heights and triangles at three ages, the year, how they are drawn | 113 |
 
 ## What the owner chose (2026-12-13)
 
@@ -57,7 +57,8 @@ how high. What this list had found wrong or missing in the plan's parts was mend
 thorn, baobab, crooked bush tree), the jungle's eight (giant, canopy tree, mossy tree, gap tree, feather and fan palms, tree fern, bamboo), each
 in three ages and through its year, nine leaves to a twig, on the 3D models page only ("Trees: the flora's", `?model=flora`); none stands in Play
 in 3D yet. With them the savanna's and deserts' small plants: thorn bush, grey and wand shrubs, saxaul, column and barrel cacti, prickly pear,
-agave, tussock, tall grass, termite mounds; and the woods' and meadows' low plants. What they came to: [22](flora/22-made.md).
+agave, tussock, tall grass, termite mounds; the woods' and meadows' low plants; every plant of phases 4 to 8; phase 1's stromatolites. What they
+came to: [22](flora/22-made.md).
 
 ## Still open
 
