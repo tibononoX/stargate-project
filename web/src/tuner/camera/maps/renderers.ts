@@ -6,6 +6,7 @@
 import { GALAXY_PROGRAMS } from '../../../lib/glGalaxy.ts';
 import { MapRenderer, MAP_PROGRAMS } from './glMap.ts';
 import { compiling, requestProgram } from '../../../lib/glProgram.ts';
+import { groundIf, groundOf, onGround, type Given, type Ground } from './ground.ts';
 
 /** The one waiting for a map, and how many maps are open. */
 let free: MapRenderer | null = null;
@@ -41,6 +42,32 @@ export function giveMapRenderer(r: MapRenderer) {
   // (Its last picture gone: the next map may be another system's.)
   r.canvas.width = r.canvas.height = 1;
   free = r;
+  if (ahead) free.warmGround(ahead);
+}
+
+/** The ground the next map opened will show first (the gate's world's one is on), sent to the renderer waiting for it before it is opened. */
+let ahead: Ground | null = null;
+const groundAhead = (g: Ground) => {
+  ahead = g;
+  free?.warmGround(g);
+};
+
+/**
+ * All the next map opened needs, made ready in the background (Play in 3D, once its land has loaded: the owner's request, 2026-12-13): a renderer, its
+ * programs and the galaxy's compiled one by one, and the gate's world's ground (`seed`; none for Earth, which has its own) baked from its map (`given`:
+ * the page's) and sent to it.
+ */
+export function prepareMapFor(seed: number | null, given: Given | null = null): void {
+  prepareMap(true);
+  if (seed === null) return;
+  const g = groundOf(seed, given);
+  if (g) return groundAhead(g);
+  const stop = onGround(() => {
+    const made = groundIf(seed);
+    if (!made) return;
+    stop();
+    groundAhead(made);
+  });
 }
 
 let still: MapRenderer | null | undefined;
@@ -53,8 +80,8 @@ export function stillRenderer(): MapRenderer | null {
   return still;
 }
 
-/** How long after it is asked for, and between two programs, ms. */
-const FIRST = 3000;
+/** How long after it is asked for, and between two programs, ms (Play in 3D asks once its land has loaded: no need to wait longer). */
+const FIRST = 300;
 const BETWEEN = 350;
 
 /** A renderer made ready in the background for the next map opened, unless one is, or a map is open (it gives its own back); `withGalaxy`: the galaxy map's too. */
@@ -81,6 +108,7 @@ export function prepareMap(withGalaxy = false): void {
     if (next === programs.length) {
       coming = null;
       const made = (free = MapRenderer.create(canvas));
+      if (ahead) made?.warmGround(ahead);
       // (Its stars and its glow, a tenth of a second later.)
       if (galaxy) setTimeout(() => made?.warmGalaxy(), 100);
       return end();

@@ -289,6 +289,8 @@ void main() {
 
 const MAX_BANDS = 14;
 const MAX_RINGLETS = 8;
+/** A gate's world's ground come while it is seen fades in over so long, ms: never a jump. */
+const GROUND_FADE = 800;
 
 const FS_WORLD = `${HEAD}${NOISE}
 in vec2 v_q;
@@ -319,6 +321,7 @@ uniform vec3 u_pole;
 uniform vec4 u_shadow;
 uniform float u_mapped;
 uniform sampler2D u_map;
+/** How much of a gate's world's real ground shows, over its own look: 1 once it is there, from 0 as it comes while it is seen. */
 uniform float u_cubed;
 uniform samplerCube u_cube;
 uniform mat3 u_groundFrame;
@@ -391,15 +394,15 @@ vec3 ground(vec3 s, float w, out float molten) {
     vec3 cut = smoothstep(vec3(0.5 - 12.0 * w), vec3(0.5 + 12.0 * w), m);
     c = mix(u_sea, mix(mix(u_ground, u_second, cut.g), u_cap, cut.b), cut.r);
   }
-  // A gate's world: its real ground (ground.ts), its caps and its clouds its own.
-  if (u_cubed > 0.5) return texture(u_cube, u_groundFrame * s).rgb;
+  // A gate's world: its real ground (ground.ts), its caps and its clouds its own (over its own look while it fades in).
+  if (u_cubed >= 1.0) return texture(u_cube, u_groundFrame * s).rgb;
   float lat = s.z + 0.07 * (n - 0.5);
   c = mix(c, u_cap, max(inside(lat - u_grain.y, w), inside(-lat - u_grain.z, w)));
   if (u_over.z < 1.0) {
     // Clouds in streaks along its turn.
     c = mix(c, u_cloud, 0.92 * smoothstep(u_over.z - e * 2.0, u_over.z + e * 2.0, f.w));
   }
-  return c;
+  return u_cubed > 0.0 ? mix(c, texture(u_cube, u_groundFrame * s).rgb, u_cubed) : c;
 }
 
 void main() {
@@ -850,9 +853,11 @@ export class MapRenderer {
   private marks = new Ribbons();
   /** Earth's land, made the first time it is drawn; nothing till then (a world's own patches need none). */
   private earth: { texture: WebGLTexture; made: boolean } | null = null;
-  /** The gate's world's ground, when its map shows a world whose ground has been made (`setGround`), on the graphics card. */
-  private ground: { of: Ground; texture: WebGLTexture } | null = null;
+  /** The gate's world's ground, when its map shows a world whose ground has been made (`setGround`), on the graphics card; since when it shows. */
+  private ground: { of: Ground; texture: WebGLTexture; from: number | null } | null = null;
   private wanted: Ground | null = null;
+  /** When the gate's world was last drawn in its own look (its ground not there yet). */
+  private without = -Infinity;
   /** The galaxy, made the first time it is drawn (or ahead: `prepareGalaxy`). */
   private galaxy: GalaxyLayer | null = null;
   private lost = false;
@@ -942,6 +947,24 @@ export class MapRenderer {
   setGround(g: Ground | null) {
     this.wanted = g;
   }
+  /** That ground sent to the graphics card now, before it is drawn (renderers.ts: the next map's, made ready ahead). */
+  warmGround(g: Ground) {
+    if (this.lost) return;
+    this.wanted = g;
+    this.groundTexture();
+  }
+  /** Its ground still fading in (`GROUND_FADE`): to be drawn again. */
+  get fading(): boolean {
+    const from = this.ground?.from;
+    return from != null && performance.now() - from < GROUND_FADE;
+  }
+  /** How much of its ground shows: all of it if it was there before it was seen; else from nothing as it came, while it was seen in its own look. */
+  private groundShown(): number {
+    const g = this.ground!;
+    if (g.from === null) g.from = performance.now() - this.without < 500 ? performance.now() : -Infinity;
+    const k = Math.min(1, Math.max(0, (performance.now() - g.from) / GROUND_FADE));
+    return k * k * (3 - 2 * k);
+  }
   /** That ground on the graphics card, sent once. */
   private groundTexture(): WebGLTexture | null {
     const g = this.wanted;
@@ -961,7 +984,7 @@ export class MapRenderer {
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.activeTexture(gl.TEXTURE0);
-    this.ground = { of: g, texture };
+    this.ground = { of: g, texture, from: null };
     return texture;
   }
 
@@ -1188,7 +1211,8 @@ export class MapRenderer {
     // (How far round from Greenwich it faces, in turns; far below: not Earth.)
     gl.uniform1f(p.u.u_mapped!, look.earth === null ? -10 : look.earth / 360);
     const cube = i === frame.gate ? this.groundTexture() : null;
-    gl.uniform1f(p.u.u_cubed!, cube ? 1 : 0);
+    if (i === frame.gate && !cube) this.without = performance.now();
+    gl.uniform1f(p.u.u_cubed!, cube ? this.groundShown() : 0);
     if (cube) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);

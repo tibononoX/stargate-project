@@ -12,7 +12,7 @@ import { HelpTip } from '../../features/HelpTip.tsx';
 import { AddressBook } from '../../features/AddressBook.tsx';
 import { FpsCounter } from '../../features/FpsCounter.tsx';
 import { VolumeControl } from '../../features/VolumeControl.tsx';
-import { useStore } from '../../lib/store.ts';
+import { currentPlanet, useStore } from '../../lib/store.ts';
 import { saved } from '../../lib/saved.ts';
 import { MAX_HEAD_BOB, heardVolume } from '../../lib/settings.ts';
 import { rangeFill } from '../../features/rangeFill.ts';
@@ -53,6 +53,7 @@ import { MapScreen, type MapHooks } from './MapScreen.tsx';
 import { GROUND_HIGH, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lookAt, onBall, onScreen, situationOf, wayTowards, zoomed, type Level, type Situation } from './mapLevels.ts';
 import { gateBasis } from './heavens.ts';
 import type { SurfaceMark } from './maps/StarMap.tsx';
+import { prepareMapFor } from './maps/renderers.ts';
 import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
@@ -287,6 +288,8 @@ const OF_HEIGHT = 1.3;
 const LIGHT = 299_792_458;
 /** As far as it goes, m; as low as it goes far from the gate, where no land is made yet but its shape. */
 const OUT = 2_000_000_000;
+/** The map is made ready in the background at the latest so long after the view is first drawn, ms, the land round still coming or not. */
+const MAP_AHEAD = 20_000;
 const LOW_AFAR = 400;
 /** He lands and walks where the water is no deeper than this, m: the shore a wall past it (swimming: docs/BACKLOG.md). */
 const WADES = -0.4;
@@ -555,6 +558,9 @@ export function CameraTrial() {
     let seenAs: [(ReturnType<typeof eyeFor> & { roll?: number }) | null, Flyer | null, Craft | null] | null = null;
     let mapWas = false;
     let factsAt = 0;
+    /** When the view was first drawn; whether the map has been made ready (its renderer, the planet's ground) in the background. */
+    let drawnAt = -1;
+    let mapReady = false;
     /** The planet's axis, in space. */
     let axis: V3 | null = null;
     /** The map opened, or shut: the level that fits where one is, the mouse given back for it; taken again after. */
@@ -740,7 +746,15 @@ export function CameraTrial() {
       if (preparingNow.current && r.firstDrawn) {
         preparingNow.current = false;
         setPreparing(false);
+        drawnAt = now;
       } else if (preparingNow.current && loadingBar.current) loadingBar.current.style.transform = `scaleX(${r.loading.toFixed(3)})`;
+      // The map made ready in the background once the land round is loaded, nothing more being made for a second (or after a while, if it keeps
+      // coming): its renderer and its programs, and the planet's real ground baked and sent to it, so that it opens with it (maps/renderers.ts).
+      if (!mapReady && drawnAt >= 0 && (calm > 60 || now - drawnAt > MAP_AHEAD)) {
+        mapReady = true;
+        const world = currentPlanet(useStore.getState());
+        prepareMapFor(world && !world.alarm ? world.seed : null, world?.seed === SEED ? { map: planet().map, placed: planet().place } : null);
+      }
       if (SHOT) {
         const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
         // (Ready with no piece of the land left out, nor any of its trees to come: a hole is not a place loaded.)

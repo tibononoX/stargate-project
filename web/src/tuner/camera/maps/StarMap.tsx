@@ -124,6 +124,8 @@ export function StarMap({
   const labels = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const closeNow = useRef(closeUp);
+  /** Whether it has been told what to show from outside since it opened. */
+  const opened = useRef(false);
   closeNow.current = closeUp;
   const marksNow = useRef(marks);
   marksNow.current = marks;
@@ -313,6 +315,9 @@ export function StarMap({
     const index = pickId === null ? -1 : (layout.byId.get(pickId === 'gate' ? map.gate.id : pickId) ?? -1);
     if (index !== now.current.picked) pick(index);
     else fly(index);
+    // (Opened there: there at once, no flight down from the whole system.)
+    if (!opened.current) fly(index, 1);
+    opened.current = true;
   }, [pickId, closeUp]);
   // (Told only when it changes: not as it opens, with nothing picked yet.)
   const told = useRef<string | null>(null);
@@ -383,13 +388,15 @@ export function StarMap({
       if (l.mouse && l.pointers.size === 0) hoverAt(bodyUnder(l.shown, l.mouse.x, l.mouse.y, 11));
       // Drawn again only when something moved enough to see (a pulsar's beams, 25 times a second).
       if (moving || l.dirty || !l.drawn || !still(frame.shown, frame.facings, l.drawn, l.width, l.height) || (beat - l.painted > 39 && sweeps(frame))) {
-        if ('setGround' in renderer) renderer.setGround(grounded ? groundOf(seed) : null);
+        renderer.setGround(grounded ? groundOf(seed) : null);
         l.dirty = !renderer.draw(frame);
         if (l.dirty) return;
         l.painted = beat;
         l.drawn = { shown: frame.shown, facings: frame.facings };
         names();
         placed(frame, camera);
+        // (Its ground fading in: drawn again next beat.)
+        if (renderer.fading) l.dirty = true;
       }
       // The card's and the clock's figures: each second, oftener as the map's time runs.
       if (beat - l.ticked < (pace === 1 || pace === 0 ? 1000 : 200)) return;
