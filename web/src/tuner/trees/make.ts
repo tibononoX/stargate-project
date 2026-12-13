@@ -94,11 +94,8 @@ function path(a: V3, b: V3, bend: number, n: number, random: () => number, wande
   return out;
 }
 
-/**
- * A card along a curve: u 0..1 along it, v -1..1 across; facing `up` round the curve. `look` the normals it is lit by. `lane` (the flora's leaf cards):
- * v from lane - 1 to lane + 1, lane 20 times the card's length in decimetres, so that its leaves are drawn at their real size (glTrees.ts `laneOf`).
- */
-function card(m: Mesh, pts: V3[], width: (t: number) => number, upOf: (t: number, way: V3) => V3, col: V3, mat: number, look: (p: V3) => V3, lane = 0) {
+/** A card along a curve: u 0..1 along it, v -1..1 across; facing `up` round the curve. `look` the normals it is lit by. */
+function card(m: Mesh, pts: V3[], width: (t: number) => number, upOf: (t: number, way: V3) => V3, col: V3, mat: number, look: (p: V3) => V3) {
   const n = pts.length - 1;
   const edges = pts.map((p, i) => {
     const way = unit(sub(pts[Math.min(i + 1, n)]!, pts[Math.max(i - 1, 0)]!));
@@ -109,7 +106,7 @@ function card(m: Mesh, pts: V3[], width: (t: number) => number, upOf: (t: number
   for (let i = 0; i < n; i++) {
     const [a, b] = edges[i]!, [c, d] = edges[i + 1]!;
     const [t0, t1] = [i / n, (i + 1) / n];
-    m.quad(a, b, d, c, [t0, lane - 1], [t0, lane + 1], [t1, lane + 1], [t1, lane - 1], col, mat, [look(a), look(b), look(d), look(c)]);
+    m.quad(a, b, d, c, [t0, -1], [t0, 1], [t1, 1], [t1, -1], col, mat, [look(a), look(b), look(d), look(c)]);
   }
 }
 
@@ -145,7 +142,7 @@ function clump(m: Mesh, r: () => number, o: { at: V3; ax: [V3, V3, V3]; size: V3
     if (MID && i % 10 !== 0 && i % 10 !== 4 && i % 10 !== 7) continue;
     const grow = LEAF_GROW * (MID ? MID_GROW : 1);
         const big = path(a, add(a, mul(flat?.way ?? way, L * grow)), 0, 1, rng(0));
-    card(m, big, (t) => o.wide * L * grow, () => face, col, LOOSE ? o.mat + 0.449 * LOOSE() : o.mat, look, LOOSE ? laneOf(L * grow) : 0);
+    card(m, big, (t) => o.wide * L * grow, () => face, col, LOOSE ? o.mat + 0.449 * LOOSE() : o.mat, look);
   }
   if (!o.twigs) return;
   // Its twigs (the flora's trees): bare in winter, seen through its gaps the rest of the year. A stream of their own: its leaves stay where they were.
@@ -459,8 +456,6 @@ const LEAF_GROW = 1.18;
  */
 let MID = false;
 const MID_GROW = 1.5;
-/** A flora leaf card's lane (`card`): 20 times its length in decimetres, the shader's measure of its leaves' real size. */
-const laneOf = (long: number) => 20 * Math.max(1, Math.round(long * 10));
 /** The leaves' own numbers, as they are laid (treeOf `loose`): a stream apart from the tree's, so its shape is the same with them or without. */
 let LOOSE: (() => number) | null = null;
 /** Where the middle level's left-out parts go (made all the same, so the random streams stay as they are). */
@@ -776,7 +771,7 @@ function arm(m: Mesh, r: () => number, o: Conifer, foot: V3, out: V3, L: number,
   const look = (q: V3) => unit(add(add(mul(unit([q[0] + 1e-4, 0, q[2]]), 0.75), mul(unit(sub(q, crown)), 0.3)), [0, 0.2, 0]));
   const lay = (a: V3, way: V3, face: V3, long: number, light: number) => {
     const col = mul(mix(o.cols[1], o.cols[0], r()), light);
-    card(m, [a, add(a, mul(way, long))], () => o.wide * long, () => face, col, LOOSE ? mat + 0.449 * LOOSE() : mat, look, laneOf(long));
+    card(m, [a, add(a, mul(way, long))], () => o.wide * long, () => face, col, LOOSE ? mat + 0.449 * LOOSE() : mat, look);
   };
   const frame = (s: number) => {
     const tan = along(s);

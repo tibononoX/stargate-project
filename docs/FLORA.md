@@ -53,7 +53,7 @@ They also had the biomes plan take a list of trees of its own: [its part 08](bio
 how high. What this list had found wrong or missing in the plan's parts was mended there at the same time.
 
 **The first two families' trees are modelled** (2026-12-13; `web/src/tuner/trees/kinds.ts`): the woods' eight, the savanna's three (umbrella
-thorn, baobab, crooked bush tree), each in three ages and through its year, their leaves at their real size, on the 3D models page only ("Trees:
+thorn, baobab, crooked bush tree), each in three ages and through its year, nine leaves to a twig, on the 3D models page only ("Trees:
 the flora's", `?model=flora`); none stands in Play in 3D yet. What they came to: [02](flora/02-the-makers.md), "Made".
 
 ## Still open

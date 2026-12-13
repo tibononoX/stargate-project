@@ -103,10 +103,10 @@ autumn. The savanna's go by the rains: the umbrella thorn flowers with the first
 bare some eight months, the bush tree's new leaves red before the rain. Seen near and far: in full, at the middle level, and as impostors baked
 for each season.
 
-**Leaves at their real size** (the owner: single leaves looked too big beside a man, then the crowns too thin): a leaf card is a spray, a twig and
-side twigs to its edge, every one leafy, its leaves 11 cm on an oak, 8 on a beech, 6 on a birch, as many as the card holds; each card carries its
-real length to the shader (make.ts `card`, its lane), so a big card has many leaves and a small one few, for no more triangles. The spruce's sprig
-is a twig with side shoots of needles 2 to 3 cm long, the larch's tufts a few centimetres across, the pine's needles in brushes along a twig.
+**Nine leaves a card** (the owner, 2026-12-13: one big leaf a card looked too big beside a man; leaves of their real size then too small, the crown
+too thin, and dear to draw): a broadleaf's card is a twig with four pairs of leaves and one at its end, each a third of the card long (an oak's some
+25 cm on a grown tree), the card as full as one big leaf was; a pixel tests the five leaves near it, whatever the card. The larch's tufts are ten
+to a twig, the pine's needles three brushes; the spruce keeps Play in 3D's frond.
 
 - **Raising today's four is not scaling them**: twice as high, they keep the crowns they have, 8 to 13 m wide, and gain trunk. Tried, with their
   numbers: [06](06-woods-the-trees.md).

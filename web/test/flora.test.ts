@@ -76,8 +76,8 @@ describe("the flora's trees", () => {
     const [vs0, fs0] = TREE_SOURCES();
     expect(fs).toContain('yearOf');
     expect(fs).toContain('cutFlora(v_mat, v_uv, is_)');
-    // (Leaves at their real size, each card's length read from its lane: make.ts `card`.)
-    expect(fs).toContain('float laneOf(inout vec2 uv)');
+    // (Nine leaves a card, a pixel testing five: no loop that grows with the card.)
+    expect(fs).toContain('int leafOf(int m, vec2 uv)');
     expect(vs).toContain('u_turn');
     for (const s of [vs0, fs0]) {
       expect(s).not.toContain('yearOf');

@@ -244,106 +244,60 @@ bool heads(vec2 uv, vec2 cells, float r) {
 }
 // The distance from a point to a segment, in the card's own measure (its length along u, so many times less across v).
 float toSegment(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
-// A flora leaf card's real length, m, from its lane (make.ts, card), and its v back to -1..1; 0.6 m if it says none.
-float laneOf(inout vec2 uv) { float lane = floor(uv.y / 20.0 + 0.5) * 20.0; uv.y -= lane; return lane > 0.5 ? lane / 200.0 : 0.6; }
-// A card of leaves (the flora's broadleaves), each leaf its real size whatever the card's (the owner, 2026-12-13: single leaves looked too big beside
-// a man), and the card as full of them as Play in 3D's one big leaf (the crowns as dense): a spray, a twig along the card and side twigs from it to
-// the card's edge, leaning forwards, each with leaves either side and one at its end; an oak's lobed, crowded at its twigs' ends; a beech's oval, a
-// birch's toothed, in two rows; an acacia's narrow feathers. Which leaf a point is on (999: a twig), or -1. len: the card's length, m.
+// A card of leaves (the flora's broadleaves): a twig along it with four pairs of leaves and one at its end, each about a third of the card long, a
+// little wider than life: smaller than Play in 3D's one leaf a card, bigger than real ones, the card as full (the owner, 2026-12-13: one big leaf
+// too big beside a man; real-size ones too small, the crown too thin, and dear). An oak's lobed, a beech's oval, a birch's toothed, an acacia's
+// narrow feathers, combed. A point's pair found from where it is: five leaves tested a pixel, whatever the card. Which leaf (9: the twig), or -1.
 float leafWidth(int m, float x) {
-  if (x < 0.1) return 0.035;
-  if (m == ${MAT.feather}) return 0.17 * pow(sin(3.1416 * x), 0.5) * (0.6 + 0.4 * abs(sin(x * 70.0)));
-  if (m == ${MAT.oakLeaf}) return 0.3 * pow(sin(3.1416 * x), 0.7) * (0.58 + 0.42 * abs(sin(x * 11.0)));
-  if (m == ${MAT.birchLeaf}) return 0.38 * min(x * 2.3, (1.0 - x) * 1.4) * (0.88 + 0.12 * abs(sin(x * 40.0)));
-  return 0.27 * pow(sin(3.1416 * x), 0.8) * (1.0 - 0.3 * x);
+  if (x < 0.1) return 0.04;
+  if (m == ${MAT.feather}) return 0.2 * pow(sin(3.1416 * x), 0.5) * (0.6 + 0.4 * abs(sin(x * 48.0)));
+  if (m == ${MAT.oakLeaf}) return 0.36 * pow(sin(3.1416 * x), 0.7) * (0.6 + 0.4 * abs(sin(x * 11.0)));
+  if (m == ${MAT.birchLeaf}) return 0.44 * min(x * 2.3, (1.0 - x) * 1.4) * (0.88 + 0.12 * abs(sin(x * 30.0)));
+  return 0.34 * pow(sin(3.1416 * x), 0.8) * (1.0 - 0.3 * x);
 }
-int leafOf(int m, vec2 uv, float len) {
+bool inLeaf(int m, vec2 p, vec2 base, vec2 d, float l) {
+  vec2 q = p - base;
+  float x = dot(q, d) / l;
+  return x >= 0.0 && x <= 1.0 && abs(dot(q, vec2(-d.y, d.x))) / l < leafWidth(m, x);
+}
+int leafOf(int m, vec2 uv) {
   vec2 p = vec2(uv.x, uv.y * 0.42);
-  float twig = clamp(0.005 / len, 0.004, 0.02);
-  if (abs(p.y) < twig * (1.3 - uv.x) && uv.x > 0.02 && uv.x < 0.9) return 999;
+  if (abs(p.y) < 0.012 * (1.3 - uv.x) && uv.x > 0.02 && uv.x < 0.8) return 9;
   bool oak = m == ${MAT.oakLeaf};
-  float real = oak ? 0.11 : m == ${MAT.beechLeaf} ? 0.085 : m == ${MAT.feather} ? 0.075 : 0.06;
-  float l0 = clamp(real / len, 0.06, 0.3);
-  int twigs = int(clamp(floor(0.8 / (l0 * 1.5)), 1.0, 8.0));
-  float here = p.y >= 0.0 ? 1.0 : -1.0;
-  for (int j = 0; j < twigs; j++) {
-    float sj = j % 2 == 0 ? 1.0 : -1.0;
-    // (Only those on this side: a leaf over the middle is drawn by its own twig's side.)
-    if (twigs > 1 && sj != here) continue;
-    float u0 = 0.06 + 0.74 * (float(j) + 0.5) / float(twigs);
-    vec2 a = vec2(u0, 0.0);
-    vec2 D = normalize(vec2(0.62, sj * 0.78)), N = vec2(-D.y, D.x);
-    float T = (0.4 - 0.1 * u0) / 0.78;
-    vec2 pa = p - a;
-    float s = clamp(dot(pa, D) / T, 0.0, 1.0);
-    if (length(pa - D * T * s) < twig * 0.7 * (1.0 - 0.5 * s)) return 999;
-    int k2 = 2 * int(clamp(floor(T / (l0 * 0.85)), 1.0, 6.0)) + 1;
-    for (int k = 0; k < k2; k++) {
-      bool end = k == k2 - 1;
-      float f = float(k / 2) / float(k2 / 2);
-      float h1 = h(vec2(float(j * 13 + k), 4.1)), h2 = h(vec2(float(j * 13 + k), 9.3));
-      vec2 base = a + D * T * (end ? 1.0 : oak ? 0.3 + 0.65 * pow(f, 0.5) : 0.12 + 0.82 * f);
-      vec2 d = end ? D : normalize(D * (0.62 + (oak ? 0.5 : 0.25) * (h1 - 0.5)) + N * (k % 2 == 0 ? 1.0 : -1.0) * (0.78 + 0.25 * (h2 - 0.5)));
-      float l = l0 * (0.85 + 0.3 * h2) * (end ? 0.9 : 1.0);
-      vec2 q = p - base;
-      float x = dot(q, d) / l;
-      if (x < 0.0 || x > 1.0) continue;
-      if (abs(dot(q, vec2(-d.y, d.x))) / l < leafWidth(m, x)) return j * 16 + k;
+  // (The pairs' feet along the twig at 0.06, 0.22, 0.38, 0.54; a leaf reaches some 0.22 further along: this pair and the one before.)
+  float last = clamp(floor((uv.x - 0.06) / 0.16), 0.0, 3.0);
+  for (int dj = 0; dj < 2; dj++) {
+    float j = last - float(dj);
+    if (j < 0.0) break;
+    for (int s = 0; s < 2; s++) {
+      int i = int(j) * 2 + s;
+      float h1 = h(vec2(float(i), 4.1)), h2 = h(vec2(float(i), 9.3));
+      vec2 d = normalize(vec2(0.62 + 0.3 * (h1 - 0.5), (s == 0 ? 1.0 : -1.0) * (0.72 + 0.2 * (h2 - 0.5))));
+      float l = 0.36 * (0.88 + 0.24 * h2) * (oak ? 0.9 + 0.2 * j / 3.0 : 1.0 - 0.15 * j / 3.0);
+      if (inLeaf(m, p, vec2(0.06 + 0.16 * j + 0.05 * float(s), 0.0), d, l)) return i;
     }
   }
-  // (And its own twig's end: a leaf or two.)
-  for (int k = 0; k < 3; k++) {
-    vec2 d = normalize(vec2(1.0, (float(k) - 1.0) * 0.6));
-    vec2 q = p - vec2(0.84, 0.0);
-    float l = l0 * (k == 1 ? 0.95 : 0.8);
-    float x = dot(q, d) / l;
-    if (x < 0.0 || x > 1.0) continue;
-    if (abs(dot(q, vec2(-d.y, d.x))) / l < leafWidth(m, x)) return 200 + k;
-  }
-  return -1;
+  return inLeaf(m, p, vec2(0.62, 0.0), vec2(1.0, 0.0), 0.38) ? 8 : -1;
 }
 bool smallLeaves(int m) { return m == ${MAT.oakLeaf} || m == ${MAT.beechLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.feather}; }
-// A spruce's sprig (the flora's), a twig of its real size: its stem and side shoots leaning forwards, some 20 cm long and 12 cm apart, each a
-// bottle-brush of needles 2 cm long; in place of Play in 3D's coarse frond. Whether a point is on it. len: the card's length, m.
-bool onSprig(vec2 uv, float len) {
-  vec2 p = vec2(uv.x, uv.y * 0.3);
-  float needle = clamp(0.028 / len, 0.008, 0.05);
-  float fuzz = needle * (0.65 + 0.35 * abs(sin(uv.x * len * 140.0 + uv.y * 40.0)));
-  if (abs(p.y) < fuzz * (1.1 - 0.5 * uv.x) && uv.x < 0.97) return true;
-  int pairs = int(clamp(floor(len / 0.12), 2.0, 9.0));
-  float shoot = clamp(0.2 / len, 0.12, 0.42);
-  for (int i = 0; i < 2 * pairs + u_zero; i++) {
-    float f = float(i / 2) / float(pairs);
-    vec2 a = vec2(0.06 + 0.82 * f + (i % 2 == 0 ? 0.0 : 0.4 / float(pairs)), 0.0);
-    vec2 b = a + vec2(0.72, i % 2 == 0 ? 0.62 : -0.62) * shoot * (1.0 - 0.5 * f);
-    vec2 pa = p - a, ba = b - a;
-    float s = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-    float r = needle * 1.1 * (1.0 - 0.6 * s) * (0.6 + 0.4 * abs(sin(s * 60.0 + float(i) * 1.7)));
-    if (length(pa - ba * s) < r) return true;
-  }
-  return false;
-}
 bool cutFlora(int m, vec2 uv, int is) {
-  float len = laneOf(uv);
   if (is < 0) return true;
   if (is == 1) return uv.x < 0.05 || heads(uv, vec2(5.0, 2.0), 0.4);
   if (is == 2) return uv.x < 0.12 || heads(uv, vec2(7.0, 2.5), 0.22);
-  if (smallLeaves(m)) return leafOf(m, uv, len) < 0;
-  if (m == ${MAT.sprig}) return !onSprig(uv, len);
+  if (smallLeaves(m)) return leafOf(m, uv) < 0;
   float u = uv.x, v = abs(uv.y);
   // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
   // (Three brushes along a twig, to one side and the other: each a pine's shoot, its needles a few centimetres, not one brush the card's size.)
   if (m == ${MAT.needles}) {
     if (abs(uv.y) < 0.035 * (1.0 - 0.5 * u) && u < 0.95) return false;
-    float n = clamp(floor(len / 0.18), 2.0, 6.0);
-    float tile = floor(u * n); float uu = fract(u * n); float side = mod(tile, 2.0) < 0.5 ? 1.0 : -1.0;
+    float tile = floor(u * 3.0); float uu = fract(u * 3.0); float side = mod(tile, 2.0) < 0.5 ? 1.0 : -1.0;
     float vv = abs((uv.y - side * 0.38) * 1.9);
     float w = 0.96 * smoothstep(0.0, 0.42, uu) * (1.0 - 0.28 * uu); float s = fract(uu * 6.5 - vv * 1.3);
     return vv > w || (vv > 0.06 && s > 0.42) || uu > 0.985;
   }
   // Larch: soft tufts of needles in a row along a thin twig.
   // (Twelve small tufts on short spurs either side of a thin twig: a larch's, a few centimetres across, not five the card's width.)
-  if (m == ${MAT.tufts}) { if (v < 0.03 && u < 0.97) return false; float n = clamp(floor(len / 0.045), 6.0, 24.0); float i = floor(u * n); float c = (i + 0.5) / n; float side = mod(i, 2.0) < 0.5 ? 1.0 : -1.0; vec2 p = vec2((u - c) * n * 0.8, (uv.y - side * 0.24) * 1.05); return length(p) > 0.5 + 0.12 * sin(atan(p.y, p.x) * 13.0); }
+  if (m == ${MAT.tufts}) { if (v < 0.03 && u < 0.97) return false; float n = 10.0; float i = floor(u * n); float c = (i + 0.5) / n; float side = mod(i, 2.0) < 0.5 ? 1.0 : -1.0; vec2 p = vec2((u - c) * n * 0.8, (uv.y - side * 0.24) * 1.05); return length(p) > 0.5 + 0.12 * sin(atan(p.y, p.x) * 13.0); }
       // A bare twig: its stem, and four side twigs forking off it, fine, never thinner than half a pixel: far off, a haze. (Their shadow as fine as they
   // are: laid flat on the ground, a card's pixels are no measure.)
   if (m == ${MAT.twig}) {
@@ -370,7 +324,6 @@ vec3 year(vec3 col, vec2 uv, float k, int is) {
 // As painted(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year.
 vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n, out float foliage, float k, int is) {
   foliage = 0.0;
-  float len = laneOf(uv);
   if (mat == ${MAT.scales} || mat == ${MAT.pine}) {
     vec3 n0 = n; vec3 A = normalize(colour); vec3 s1 = normalize(cross(A, normalize(vec3(0.31, 0.52, 0.79)))); vec3 s2 = cross(A, s1);
     vec3 q = vec3(dot(at, s1), dot(at, s2), dot(at, A));
@@ -390,15 +343,11 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
     foliage = 1.0;
     return year(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
   }
-  // (Its small leaves each a little lighter or darker, its twig darker; its sprig's shoots paler at their ends.)
+  // (Its leaves each a little lighter or darker, its twig darker.)
   if (smallLeaves(mat)) {
     foliage = 1.0;
-    int i = leafOf(mat, uv, len);
-    return year(i == 999 ? colour * 0.62 : colour * (0.84 + 0.3 * h(vec2(float(i), 1.7))), uv, k, is);
-  }
-  if (mat == ${MAT.sprig}) {
-    foliage = 1.0;
-    return year(colour * (0.86 + 0.24 * uv.x), uv, k, is);
+    int i = leafOf(mat, uv);
+    return year(i == 9 ? colour * 0.62 : colour * (0.86 + 0.26 * h(vec2(float(i), 1.7))), uv, k, is);
   }
   vec3 col = painted(mat, uv, at, colour, sun, n, foliage);
   return foliage > 0.5 ? year(col, uv, k, is) : col;

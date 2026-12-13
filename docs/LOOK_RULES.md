@@ -140,7 +140,7 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 - Two worlds of one biome need not have the same plants: cacti on some, hummock grass on others, never both.
 - A spruce as photographs of many show it (the owner: "look at many spruces"; [flora/06](flora/06-woods-the-trees.md)): its boughs level half way,
   rising near the top, sagging low down, every bough's end turned up; under each a tidy comb of twigs hanging down; never a mess of sprigs.
-- Leaves at their real size beside a man (an oak's some 11 cm), and the crowns as dense as ever: many small leaves, never a few big ones.
+- Leaves smaller than one a card, bigger than life (nine to a twig: an oak's some 25 cm), the crowns as full as ever; cheap to draw.
 
 ## The sky in 3D
 
