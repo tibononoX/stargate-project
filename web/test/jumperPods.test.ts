@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { inOne, makeJumper, podAt } from '../src/tuner/ships/jumper.ts';
 import { COLOURS, MAT, STRIDE } from '../src/tuner/ships/mesh.ts';
-import { STAGES, plateOf } from '../src/tuner/ships/engine.ts';
-import { BAR, BAY, FOOT, HINGE, PODS, POD_PARTS, ROOT, SIDE_DEEP, SLIDE, facing, openAt, podPlaces, podsOn, put, type PodPart } from '../src/tuner/ships/pods.ts';
+import { RAILS_SHORT, STAGES, plateOf } from '../src/tuner/ships/engine.ts';
+import { BAR, BAY, CARRIAGE, FOOT, HINGE, PODS, POD_PARTS, ROOT, SIDE_DEEP, SINK, SLIDE, WELL, facing, openAt, podPlaces, podsOn, put, type PodPart } from '../src/tuner/ships/pods.ts';
 import type { RampWay } from '../src/tuner/ships/ramp.ts';
 import { SHAPE, ends, section } from '../src/tuner/ships/shape.ts';
 import { flankOf, sideSurface } from '../src/tuner/ships/side.ts';
@@ -84,12 +84,15 @@ describe('the puddle jumper’s pods', () => {
     }
   });
 
-  it('fold in beside the cabin’s walls, what is behind their panels within the bay’s own edges', () => {
+  it('fold in beside the cabin’s walls, what is behind their panels within the bay’s own edges, but for the piston’s root, in its well under the bench', () => {
     for (const part of POD_PARTS)
       for (const c of corners(partOf(part).data)) {
         const [x, y, z] = places(c);
         const at = `${part} at ${x.toFixed(3)} ${y.toFixed(3)} ${z.toFixed(3)}`;
-        expect(x, at).toBeGreaterThan(BAY.back + 0.008);
+        if (x <= BAY.back + 0.008) {
+          expect(x >= WELL.back && y >= WELL.low && y <= WELL.high && z >= WELL.aft && z <= WELL.fore, `${at}, in the well`).toBe(true);
+          continue;
+        }
         // (Within the hull's surface, but for what stands out of its panel.)
         const off = Math.min(...flank.map((q) => Math.hypot(q.p[0] - x, q.p[1] - y)));
         const outside = flank.reduce((m, q) => (Math.hypot(q.p[0] - x, q.p[1] - y) < Math.hypot(m.p[0] - x, m.p[1] - y) ? q : m));
@@ -177,7 +180,7 @@ describe('the puddle jumper’s pods', () => {
     expect(back.at(-1)).toEqual({ at: 0, speed: 0 });
   });
 
-  it('are held all along: both bars pinned to the panel and to the engine; the piston turning on the hull’s pin, its last length on the panel’s, in one line, each length a hand’s breadth in the one before', () => {
+  it('are held all along: both bars pinned to the panel and to the engine; the piston turning on its root’s pin, its last length on the carriage’s, in one line, each length a hand’s breadth in the one before; the carriage straight up the panel, the root straight down its well, once the engine is up', () => {
     const joint = (a: PodPart, b: PodPart, p: V3, out: number) => {
       const now = podPlaces(out);
       expect(Math.hypot(...sub(put(now[a], p), put(now[b], p))), `${a} and ${b}, ${out} out`).toBeLessThan(1e-9);
@@ -193,8 +196,23 @@ describe('the puddle jumper’s pods', () => {
         joint(bar, 'panel', [1.56, 0.335, z], out);
         joint(bar, 'engine', [1.56, 0.335, z + BAR.long], out);
       }
-      expect(Math.hypot(...sub(put(now.rails, root), root)), `the rails on the hull’s pin, ${out} out`).toBeLessThan(1e-9);
-      joint(lengths.at(-1)!, 'panel', pin, out);
+      joint('rails', 'socket', root, out);
+      joint(lengths.at(-1)!, 'carriage', pin, out);
+      // (The carriage turned as the panel is, up its way from where it is shut, no further than its top; the root's socket straight down, no further than it sinks;
+      // neither before the engine is up.)
+      for (const axis of ['x', 'y', 'z'] as const) {
+        expect(Math.hypot(...sub(now.carriage[axis], now.panel[axis])), `the carriage, ${out} out`).toBeLessThan(1e-9);
+        expect(Math.hypot(...sub(now.socket[axis], podPlaces(0).socket[axis])), `the socket, ${out} out`).toBeLessThan(1e-9);
+      }
+      const [up, climb] = [sub(put(now.carriage, pin), put(now.panel, pin)), facing(now.panel, [CARRIAGE.way[0], CARRIAGE.way[1], 0])];
+      expect(Math.hypot(...sub(up, mul(climb, dot(up, climb)))), `the carriage on its way, ${out} out`).toBeLessThan(1e-9);
+      expect(dot(up, climb)).toBeGreaterThan(-1e-9);
+      expect(dot(up, climb)).toBeLessThan(CARRIAGE.long + 1e-9);
+      const down = sub(put(now.socket, root), root);
+      expect(Math.hypot(down[0], down[2]), `the socket in its well, ${out} out`).toBeLessThan(1e-9);
+      expect(down[1]).toBeLessThan(1e-9);
+      expect(down[1]).toBeGreaterThan(-SINK - 1e-9);
+      if (out <= 0.7) expect(Math.abs(dot(up, climb)) + Math.abs(down[1]), `still, ${out} out`).toBeLessThan(1e-9);
       // (Each length so far out of the one before: never back past where it was shut, always 6 cm of it still in that one; the rails as long as the first.)
       const way = facing(now.rails, shutWay);
       for (const [k, part] of lengths.entries()) {
@@ -205,8 +223,47 @@ describe('the puddle jumper’s pods', () => {
         const along = dot(ahead, way);
         expect(Math.hypot(...sub(ahead, mul(way, along))), at).toBeLessThan(1e-9);
         expect(along, at).toBeGreaterThan(-1e-9);
-        expect(plateOf(Math.max(1, k - 1), SLIDE.long).to - plateOf(k, SLIDE.long).from - along, at).toBeGreaterThan(0.06);
+        expect((k === 1 ? SLIDE.long - RAILS_SHORT : plateOf(k - 1, SLIDE.long).to) - plateOf(k, SLIDE.long).from - along, at).toBeGreaterThan(0.06);
       }
+    }
+    const out = podPlaces(1);
+    expect(dot(sub(put(out.carriage, pin), put(out.panel, pin)), facing(out.panel, [CARRIAGE.way[0], CARRIAGE.way[1], 0]))).toBeCloseTo(CARRIAGE.long, 9);
+    // (Its shoes ride in two grooves open in the panel's inner face, deeper than 2 cm than the face between them.)
+    const [side, shut] = [sideSurface(SHAPE, flank), facesAt('panel', 0)];
+    const into = (way: number) => {
+      const u = SLIDE.z - e.rear + way * CARRIAGE.groove.at;
+      return meet(side.at(u, 1.9, -0.4), side.out(u, 1.9), shut).far;
+    };
+    for (const way of [-1, 1]) expect(into(way) - into(0), `the groove ${way}`).toBeGreaterThan(0.02);
+    expect(put(out.socket, root)[1]).toBeCloseTo(ROOT[1] - SINK, 9);
+  });
+
+  it('hold the panel out on a level piston, low on it where the owner drew it, its root sunk in a well under the cabin’s bench that nothing in the cabin sees', () => {
+    const now = podPlaces(1);
+    const [root, tip] = [put(now.socket, [ROOT[0], ROOT[1], SLIDE.z]), put(now.carriage, [HINGE[0], HINGE[1], SLIDE.z])];
+    expect((Math.abs(Math.atan2(tip[1] - root[1], tip[0] - root[0])) * 180) / Math.PI).toBeLessThan(0.3);
+    // (A third of the way up the panel, as the owner drew it over the view from behind, 2026-12-13.)
+    const on = (u: number, r: number) => put(now.panel, sideSurface(SHAPE, flank).at(u, r, 0));
+    const [top, foot] = [on(3, 3), on(3.5, FOOT)];
+    const up = (tip[1] - foot[1]) / (top[1] - foot[1]);
+    expect(up).toBeGreaterThan(0.32);
+    expect(up).toBeLessThan(0.4);
+    // (Thick and broad enough to look as if it could hold an engine, the owner's word: its first length 9 cm thick and 88 wide at least, its last 7 and 66.)
+    for (const [k, thick, wide] of [[1, 0.09, 0.88], [STAGES, 0.07, 0.66]] as const) {
+      expect(2 * plateOf(k, SLIDE.long).thick, `length ${k}`).toBeGreaterThanOrEqual(thick);
+      expect(2 * plateOf(k, SLIDE.long).wide, `length ${k}`).toBeGreaterThanOrEqual(wide);
+    }
+    // (Wherever one stands or sits in the cabin, shut, half way or out: the bench, the floor or the dark between the bench's halves is met before the well, the
+    // root or the piston under it.)
+    const cabin = new Set<number>([MAT.cabin, MAT.seat, MAT.floor, MAT.rubber]);
+    for (const out of [0, 0.5, 1]) {
+      const faces = bare(inOne(jumper, 0, out));
+      for (const eye of [[0, 1.6, -1.1], [-0.6, 0.95, -0.7], [0.15, 0.45, -1.5], [0, 0.3, -0.4], [0.05, 0.28, -0.81]] as V3[])
+        for (const to of [[0.72, 0.2, -1.06], [0.9, 0.3, -0.6], [1.0, 0.15, -1.5], [0.7, 0.35, -1.2], [1.09, 0.25, -1.06], [0.85, 0.25, -0.82]] as V3[]) {
+          const span = Math.hypot(...sub(to, eye));
+          const { far, mat } = meet(eye, mul(sub(to, eye), 1 / span), faces);
+          expect(far < span - 0.02 && cabin.has(mat), `from ${eye} to ${to}, ${out} out: ${mat} at ${far.toFixed(3)} of ${span.toFixed(3)}`).toBe(true);
+        }
     }
   });
 
@@ -217,7 +274,7 @@ describe('the puddle jumper’s pods', () => {
       const { far, back } = meet(p, way, faces);
       return back && far > 0.004;
     });
-    const hull = near(skin(jumper.solid), [1.09, -0.5, -4.6], [2.2, 2, 1.2]);
+    const hull = near(skin(jumper.solid), [0.6, -0.5, -4.6], [2.2, 2, 1.2]);
     const spots = new Map(POD_PARTS.map((part) => [part, [...new Map(skin(partOf(part).data).filter((f) => f.mat !== MAT.gap).map((f) => [f.p.map((v) => v.toFixed(2)).join(), f.p])).values()]]));
     const piston = POD_PARTS.filter((p) => p === 'rails' || p.startsWith('stage'));
     // (Closer together early on, while the piston swings up under the folded engine.)
@@ -233,11 +290,14 @@ describe('the puddle jumper’s pods', () => {
           for (const other of others) expect(within(p, near(faces.get(other)!, sub(p, [0.6, 0.6, 0.6]), [p[0] + 0.6, p[1] + 0.6, p[2] + 0.6])), `${at}, in its ${other}`).toBe(false);
         }
       };
-      clear('engine', ['panel', ...piston], 4);
-      clear('half', ['panel', ...piston], 4);
-      clear('panel', ['engine', 'half'], 12);
-      for (const bar of ['aftBar', 'foreBar'] as const) clear(bar, ['engine', 'half', ...piston], 1);
-      for (const part of piston) clear(part, ['engine', 'half', 'aftBar', 'foreBar', 'panel'], 1);
+      clear('engine', ['panel', 'carriage', ...piston], 4);
+      clear('half', ['panel', 'carriage', ...piston], 4);
+      clear('panel', ['engine', 'half', 'carriage'], 12);
+      // (The carriage's pin and the socket's go through the piston's eyes: those two not checked against it.)
+      clear('carriage', ['engine', 'half', 'aftBar', 'foreBar', 'panel'], 1);
+      clear('socket', ['engine', 'half', ...piston.filter((p) => p !== 'rails')], 1);
+      for (const bar of ['aftBar', 'foreBar'] as const) clear(bar, ['engine', 'half', 'carriage', ...piston], 1);
+      for (const part of piston) clear(part, ['engine', 'half', 'aftBar', 'foreBar', 'panel', 'carriage', 'socket'], 1);
     }
   });
 
@@ -273,6 +333,7 @@ describe('the puddle jumper’s pods', () => {
     wholeIn(OUT, [
       ['its foot and its aft edge', 1.1, 1.75, -0.05, 0.75, -2.7, -1.9], ['its head, aft', 1.1, 1.75, 0.9, 1.5, -3.3, -2.5], ['its fore end', 1.1, 1.75, 0, 1.1, -0.2, 0.6],
       ['the corner that stays', 1.4, 1.8, -0.15, 0.65, -3.2, -2.3], ['the fork by the hull', 1.1, 1.9, 0, 0.45, -1.5, -0.8],
+      ['the well under the bench', 0.62, 1.16, 0.08, 0.43, -1.63, -0.49],
     ]);
   }, 20_000);
 

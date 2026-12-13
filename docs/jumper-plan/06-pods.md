@@ -5,8 +5,11 @@ retractable pods on the side, here's a video showing it clearly"; then "make the
 the last few frames, you have great detail showing the panels on the pods and just above, that are current just lines ending nowhere". Shown the pods held by
 tongs, with seven pictures of the show and two others' renders: "The pod's retracting arms would be more like a hydraulic thing with pistons, or a big flat bit
 wide piston with stuff on it, your current rendition isn't good (dimensions on my photos isn't great, just for reference)". Then, with two more clips of the
-episodes: "The pods opens a bit too wide I think, and they're not quite right yet", "Some more references to add, not sure it'll help much". In the viewer:
-"Its pods out" (&pods, &pods=0.5 half way), the views "A pod, out", "How a pod is held", "Its engines, from behind".
+episodes: "The pods opens a bit too wide I think, and they're not quite right yet", "Some more references to add, not sure it'll help much". Asked whether to
+make the piston level and higher on the panel, as the show's arm: "Yes, level it"; then "What about this whole space under the seats? Could be used for the arm?
+We can't see it from inside anyway"; "Make the arm look wider and a bit thicker, or add visual reinforcement to it, it looks too weak to hold an engine pod
+right now"; "And I also think it should be attached lower", drawing it over the view from behind. In the viewer: "Its pods out" (&pods, &pods=0.5 half way),
+the views "A pod, out", "How a pod is held", "Its engines, from behind".
 
 ## How the film was read (outside the repo)
 
@@ -42,38 +45,47 @@ episodes: "The pods opens a bit too wide I think, and they're not quite right ye
   it aslant low aft. Its plates are the film's: its upper half a face flatter than the hull's curve, standing out up to 4.5 cm along a stepped line and running
   down flush (`side.ts` `standing`), a wedge cut in it, deep at its fore corner; its foot the same, lower; between them a long recess in steps (`cutIn`), deeper
   to its foot, a slot along that deepest at its fore end. Along a step's foot a dark line, as narrow as the step is low, but where it faces the nose: there its
-  edge is worn pale; a recess is darker near the walls over it. Inside, a cradle: ribs, rails, boxes, the bars' pins, the piston's lugs and pin low down, a fin
-  pointing in fore of the engine.
+  edge is worn pale; a recess is darker near the walls over it. Inside, a cradle: ribs, rails, boxes, the bars' pins, two grooves the piston's carriage rides
+  up, a fin pointing in fore of the engine.
 - **Over it and beside it**: on the aft plate a long recess along its foot, narrow at its fore end, and over that a face like a flag standing out along its foot;
   on the fore plate the raised band, now a face of the same kind. The lines that were drawn on the housing and the aft plate are gone.
 - **What stays on the hull**: the corner its panel's diagonal leaves, a seam round it, a channel under it; the hull's own foot, which runs on unbroken from the
   fore plate to the rear, under the panel.
 - **Its bay**: cut in the base behind the panel, a ledge left all round that the panel covers, straight in to 1.115 m from the middle, just outside the cabin's
-  walls; dark, two rows of cylinders under its head, a strut aft, the lugs and the pin the piston turns on, low at its back. The cabin's floor and the wall
+  walls; dark, two rows of cylinders under its head, a strut aft, a hole low in its back to the well where the piston's root is. The cabin's floor and the wall
   between its rooms no longer run on behind the cabin's walls there (nothing of them showed).
+- **The well under the bench**: dark, 0.45 m in from the bay's back, 1.05 m along, 0.12 to 0.385 m up, two tracks down its back for the root's socket. Round it,
+  all behind the bench, where nothing of the cabin sees (the owner's "We can't see it from inside anyway"): the cabin's floor and its mats cut back, its wall
+  open, the foot of a post and of a strut cut off over it, the bench's two ends at its gap stopped at the dark between its halves.
 - **Its engine** (`engine.ts`): a dark body between white uprights, a pale cage on its head (two frames joined by a narrow waist), a light metal shell round its
   aft end, a collar, the nozzle: a light ring round a face that glows, white in its middle, blue to its edge; forward a ribbed neck and the intakes, square,
   cut aslant, dark inside. It is made of two halves, one in the other: folded, it is 0.4 m wide, to fit beside the cabin; out, the half by the hull slides out,
   0.585 m in all, two lights side by side, as the film's two upright halves. Out and flying, its nozzles glow, seen from behind (glShip.ts pass 4).
 - **How it is held**: two bars 0.86 m long pinned on the panel's inner side and at the engine's foot, swinging up almost in the panel's own plane, along its
   inner side: the engine goes up and back 0.86 m, leaning in 16°, and comes to sit on the panel's top edge, 13 cm further in than the silhouette has it so as to
-  clear the panel's top corner. While the engine is still by the hull they hold it level, whatever the panel does. A broad flat piston holds the panel (the
-  owner's word and pictures): rails pinned low at the bay's back, and four lengths of the hull's paint, one in another, from 0.86 m wide and 7 cm thick by the hull
-  to 0.68 m and 4 cm at the panel, where the last one's eye turns on the panel's pin. Drawn out, from 0.37 m to 1.36 m, they step down like stairs from the hull
-  to the panel, a collar round each one's end, as on the owner's close-up of it; it slopes down 13° shut and out. The first length slides along the rails, open
-  over it, so that what is on it comes out to the hull's edge: the show's two white cylinders side by side along it, 26 cm apart (the film sees them end on from
-  the ship's side, the stills from behind by the hull), their rods, a box between them. Shut it lies in the 20 cm between the bay's floor and the folded engine.
+  clear the panel's top corner. While the engine is still by the hull they hold it level, whatever the panel does.
+- **The piston**: broad and flat (the owner's word and pictures): rails pinned on a socket in the well under the bench, and three lengths of the hull's paint,
+  one in another, each a beam ("it looks too weak to hold an engine pod"): its top and its foot full width, its sides sunk 12 mm between them with a rib across
+  every 14 cm, a band round its end; from 0.90 m wide and 9.2 cm thick by the hull to 0.68 m and 7.2 cm at the panel, where the last one's broad body stops
+  8.5 cm short of its eye, its web alone going on between the carriage's lugs to the carriage's pin. Drawn out, from 0.79 m to 1.95 m, they step down from the
+  hull to the panel. The first slides along the rails (20 cm shorter than it, so that they pass over the bay's floor while the piston slopes its most), open
+  over it, so that what is by its outer end comes out to the hull's edge: the show's two white cylinders side by side along it, 26 cm apart (the film sees
+  them end on from the ship's side, the stills from behind by the hull), their rods, a box between them. Shut it slopes down 11° from its root, 32 cm up,
+  under the folded engine to the carriage low on the panel; it slopes down to it while the panel goes out. Once the engine is up, the carriage rides 31 cm up
+  the panel's inner face, its shoes sunk in the grooves, and the socket slides 14 cm down its well: out, the piston is level, 18 cm up, a third of the way up
+  the panel, where the owner drew it ("it should be attached lower"). A pin fixed on the panel could not end so: where the piston meets the panel, the panel
+  drops a quarter of a metre on its way, and shut the folded engine and its bars, which lie a centimetre off the panel's inner face, fill the bay over it.
 - **Its way**: 2.4 s, eased at both ends as the ramp's (ramp.ts `rampOn`, now in a time of its own); the panel's way the first 56 % of it, the engine's from 44 %
   on. The panel goes as the film has it (out, down, its top leaning out, quicker at first), its first 6 cm straight out off the hull's foot, to 1.33 m out, 0.45 m
-  down and 32° round. Called back half way, it slows down before it turns round.
+  down and 32° round. The carriage and the root move in its last 28 %, behind the bars as they rise. Called back half way, it slows down before it turns round.
 - **Only flying**, as the show opens them: in the viewer, ticking them makes it fly, and it lands once they are in.
 
 ## What is not as on the show
 
 - The engine is narrower folded (two halves), 0.8 m tall and not 0.92, its body 1.37 m long and not 1.5: the show's folded engine lies where our cabin is.
 - The show's bay is open aft, a notch in the rear's outline; ours is closed by its aft wall (the rear's rim has the notch, the base's depth).
-- The piston is ours, after the owner's pictures; the clips show the white cylinders and little of what is between. Its stages are as many as our bay needs, its
-  slope the panel's way's; the show's arm looks level, higher on the panel.
+- The piston is ours, after the owner's pictures and words; the clips show the white cylinders and little of what is between, nor how it folds: its root under
+  the bench, its carriage and its socket are ours, for it to end level where the owner drew it.
 - The engine sits 13 cm further in than the silhouette has it, beside the panel's top corner, which would run into it.
 - The panel's first 6 cm go straight out; the film has it going down from the start, which would run it into the hull's foot here.
 
@@ -85,9 +97,12 @@ wide across, 33 square to their slant (the card: 33): 34 cm here, as wide up to 
 ## How it is kept true
 
 `test/jumperPods.test.ts`: the plates' depths on both sides; shut, nothing of the bay or the engine shows from outside, the foot and the channels; what folds is
-outside the cabin's walls and within the bay's edges; out, the panel's top and foot within 5 cm of where the silhouette has them, its turn, the engine's middle
-within 15 cm, its width, its nozzle by the panel's end; the way against the film's frames scaled so, the engine level while by the hull; gentle, called back;
-every pin holding at every moment; no part running through the hull or another but the piston's lengths one in another (a place inside something sees backs
-first); the piston on its two pins, in one line, each length 6 cm in the one before at least; whole from all round in, half way and out, and close up; the
-starboard pod the port one turned round; the ship's sphere holding them; lit. `test/shipRays.ts` holds what both test files look with. Twenty-eight faults put
-back on a copy each fail it (`faults2.py`, outside the repo).
+outside the cabin's walls and within the bay's edges, but for the piston's root, in its well; out, the panel's top and foot within 5 cm of where the silhouette
+has them, its turn, the engine's middle within 15 cm, its width, its nozzle by the panel's end; the way against the film's frames scaled so, the engine level
+while by the hull; gentle, called back; every pin holding at every moment; the piston on the socket's pin and the carriage's, in one line, each length 6 cm in
+the one before at least, the carriage straight up the panel and the socket straight down, neither before the engine is up; out, the piston level, a third of
+the way up the panel, as thick and broad as the owner asked; from wherever one stands or sits in the cabin, the bench met before the well; no part running
+through the hull or another but the piston's lengths one in another (a place inside something sees backs first); whole from all round in, half way and out,
+and close up, the well too; the starboard pod the port one turned round; the ship's sphere holding them; lit. `test/shipRays.ts` holds what both test files
+look with. Forty faults put back on a copy each fail it (`faults2.py`, outside the repo). The whole ship, shut, is 94,964 triangles of the 95,000 its test
+allows (`jumper.test.ts`): the ribs and the well's tracks are drawn with the faces that show only.

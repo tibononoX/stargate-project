@@ -46,5 +46,6 @@
 - **Its pods open** (2026-12-13): "Now I want you to make the retractable pods on the side, here's a video showing it clearly", a recording of theirs of the show
   folding them; with it, the cheeks' tips "way too wide", and "the panels on the pods and just above, that are current just lines ending nowhere"; then, of the
   tongs that held them first, "more like a hydraulic thing with pistons, or a big flat bit wide piston with stuff on it"; then, with two clips of the
-  episodes, "The pods opens a bit too wide I think, and they're not quite right yet". See 06-pods.md.
+  episodes, "The pods opens a bit too wide I think, and they're not quite right yet"; then the piston: "Yes, level it", "this whole space under the seats?
+  Could be used for the arm?", "wider and a bit thicker, or add visual reinforcement to it", "it should be attached lower". See 06-pods.md.
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).
