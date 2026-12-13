@@ -14,6 +14,7 @@ import { inPlace, pageRenderer, type Renderer } from './ambience/renderer.ts';
 import type { SoundWorld } from './ambience/world.ts';
 import { SpatialScene, type Emitter, type Hearing } from './spatial/scene.ts';
 import { AS_AT_HAND, type At } from './spatial/paths.ts';
+import { AROUND, AROUND_ECHOES, RING, SIDES, sideWay } from './spatial/around.ts';
 import { onCue } from './character/cues.ts';
 import { KEY_SPAN, strokeOf, type KeyStroke } from './keyboard/clicks.ts';
 import { LOOPS, cueSound } from './sounds.ts';
@@ -262,7 +263,7 @@ export class AudioManager {
   };
 
   /** A 3D world's sounds (spatial/scene.ts), its gate's among them: made the first time it is heard in 3D. */
-  private spatial: { scene: SpatialScene; gate: Emitter; dhd: { emitter: Emitter; input: GainNode; path: GatePath }; me: Emitter } | null = null;
+  private spatial: { scene: SpatialScene; gate: Emitter; dhd: { emitter: Emitter; input: GainNode; path: GatePath }; me: Emitter; around: Emitter[] } | null = null;
 
   /**
    * Where the ear is in a 3D world (Play in 3D), where its gate and its DHD stand, where the player's character is (`me`: his steps, his breath);
@@ -279,6 +280,7 @@ export class AudioManager {
       dhdBus.connect(gateBus);
       this.spatial.dhd.input.disconnect();
       this.ambience?.placeFoley(null);
+      this.ambience?.placeAround(null);
       this.spatial.scene.close();
       this.spatial = null;
       return;
@@ -299,8 +301,13 @@ export class AudioManager {
       // His steps and breath from where he is (the soundscape's: engine.ts placeFoley).
       const me = scene.emitter(AS_AT_HAND);
       this.ambience?.placeFoley(me.input);
-      this.spatial = { scene, gate, dhd: { emitter, input, path }, me };
+      // What lives and grows round him from where it is (the soundscape's: spatial/around.ts), through a ring of sounds round the ear.
+      const around = Array.from({ length: SIDES }, () => scene.emitter(AROUND, AROUND_ECHOES));
+      this.ambience?.placeAround(around.map((e) => e.input));
+      this.spatial = { scene, gate, dhd: { emitter, input, path }, me, around };
     }
+    const { ear } = h;
+    this.spatial.around.forEach((e, k) => (e.at = { x: ear.x + RING * Math.cos(sideWay(k)), y: ear.y, z: ear.z + RING * Math.sin(sideWay(k)) }));
     this.spatial.gate.at = h.gate;
     this.spatial.dhd.emitter.at = h.dhd ?? NOWHERE;
     this.spatial.me.at = h.me ?? NOWHERE;
@@ -460,6 +467,7 @@ export class AudioManager {
       this.ambience.setGate(this.gate, false);
       this.ambience.setByHand(this.byHand);
       if (this.spatial) this.ambience.placeFoley(this.spatial.me.input);
+      if (this.spatial) this.ambience.placeAround(this.spatial.around.map((e) => e.input));
     }
     this.ambience.setVolume(this.ambienceVolume);
     this.ambience.setPlace(this.place);

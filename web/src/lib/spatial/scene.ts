@@ -103,11 +103,11 @@ export class Emitter {
   private readonly direct: Tap;
   private readonly echoes: Tap[];
   private readonly late: GainNode;
-  /** How its recording is heard (paths.ts `Heard`): as it is from so far. */
-  constructor(ctx: BaseAudioContext, to: AudioNode, late: AudioNode, private readonly heardAs: Heard = AS_THE_GATE) {
+  /** How its recording is heard (paths.ts `Heard`): as it is from so far; off how many of the land's slopes (`ECHOES`). */
+  constructor(ctx: BaseAudioContext, to: AudioNode, late: AudioNode, private readonly heardAs: Heard = AS_THE_GATE, echoes = ECHOES) {
     this.input = new GainNode(ctx);
     this.direct = new Tap(ctx, to, true);
-    this.echoes = Array.from({ length: ECHOES }, () => new Tap(ctx, to, false));
+    this.echoes = Array.from({ length: echoes }, () => new Tap(ctx, to, false));
     for (const t of [this.direct, ...this.echoes]) this.input.connect(t.in);
     // (Into the late echo as heard from where it is: after its own way.)
     this.late = new GainNode(ctx, { gain: 0 });
@@ -116,7 +116,7 @@ export class Emitter {
 
   hear(h: Hearing, answers: readonly Answer[], send: number, at: number, nyquist: number) {
     const d = direct(this.at, h.ear, h.ground, h.medium, h.soft, this.heardAs);
-    const e = echoesOf(this.at, h.ear, answers, h.medium, ECHOES, h.ground, this.heardAs);
+    const e = this.echoes.length > 0 ? echoesOf(this.at, h.ear, answers, h.medium, this.echoes.length, h.ground, this.heardAs) : [];
     this.heard = { direct: d, echoes: e };
     this.direct.set(d, at, nyquist);
     this.echoes.forEach((t, i) => t.set(e[i] ?? null, at, nyquist));
@@ -162,9 +162,9 @@ export class SpatialScene {
     });
   }
 
-  /** A new sound in the scene, played into its `input`, its recording heard as it is from `heard.reference` m (the gate's by default). */
-  emitter(heard: Heard = AS_THE_GATE): Emitter {
-    const e = new Emitter(this.ctx, this.air, this.lateStart, heard);
+  /** A new sound in the scene, played into its `input`, its recording heard as it is from `heard.reference` m (the gate's by default), off `echoes` of the land's slopes. */
+  emitter(heard: Heard = AS_THE_GATE, echoes = ECHOES): Emitter {
+    const e = new Emitter(this.ctx, this.air, this.lateStart, heard, echoes);
     this.emitters.add(e);
     return e;
   }

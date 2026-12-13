@@ -31,7 +31,16 @@ export type Place = {
   prompt?: boolean;
   /** The sound tester's: only these layers, and no sound of the place's own but those played by hand (`play`, the gate's). */
   beds?(): Bed[];
+  /**
+   * In a 3D world (spatial/around.ts): what lives and grows round the ear, each from where it is: its beds, each spread over the sides round the
+   * ear (amplitudes), and its hits due in [from, to), each from its way; none of it in `at`'s world. Heard through the sounds round the ear
+   * (`placeAround`); without them, all of it here, as the 2D game would have it.
+   */
+  around?(c: Conditions, from: number, to: number): { beds: Around<Bed>[]; hits: Around<Hit>[] };
 };
+
+/** A bed or a hit heard round the ear in a 3D world: its amplitude on each side (spatial/around.ts `Placed`). */
+export type Around<T> = { of: T; sides: number[] };
 
 /** The mix by hand (mix.ts): the one saved for the game, or the sound tester's. */
 export type MixByHand = {
@@ -63,12 +72,12 @@ export function farStormAt(env: Environment, seed: number, moment: number, weath
 /**
  * A planet's place, from its environment through the year (as stored) and its seed: in its season's look as the scene
  * shows it (PlanetScene: shared seasonNow, seasonVariant), its ground (snow, wetness, puddles) and far storms taken
- * every 15 s. `earth`: the SGC's gate room. `weather`, `time`: the scene viewer's forced weather and frozen moment
+ * every 15 s. `earth`: the SGC's gate room. `weather`, `time`: the scene viewer's forced weather and frozen moment (or Play in 3D's moment, as its clock goes)
  * (the wind's gusts and the hits keep the real time); `tweaks`: its weather set by hand (lib/weatherTweaks.ts, the
  * viewer's weather editor), heard as the scene shows it: the rain, the wind, the lightning and its thunder, the far
  * storms (the ground stays the weather's own, as the scene's does).
  */
-export function planetPlace(options: { key: string; now: () => number; env: Environment; seed: number; earth?: boolean; weather?: WeatherKind; time?: number; tweaks?: WeatherTweaks; prompt?: boolean }): Place {
+export function planetPlace(options: { key: string; now: () => number; env: Environment; seed: number; earth?: boolean; weather?: WeatherKind; time?: number | (() => number); tweaks?: WeatherTweaks; prompt?: boolean }): Place {
   const { env: yearRound, seed, earth = false, weather, time } = options;
   const tweaks = options.tweaks && Object.keys(options.tweaks).length > 0 ? options.tweaks : undefined;
   let look: { variant: string | undefined; env: Environment; world: SoundWorld } | null = null;
@@ -78,7 +87,7 @@ export function planetPlace(options: { key: string; now: () => number; env: Envi
     now: options.now,
     ...(options.prompt ? { prompt: true } : {}),
     at(now) {
-      const moment = time ?? now;
+      const moment = typeof time === 'function' ? time() : (time ?? now);
       const variant = isSeasonal(yearRound.biome) ? seasonVariant(yearRound.biome, seasonNow(yearRound, seed, moment)) : yearRound.variant;
       if (!look || look.variant !== variant) {
         const env = variant && variant !== yearRound.variant ? { ...yearRound, variant } : yearRound;
@@ -221,6 +230,17 @@ class Chain {
   private foleyPlaying: { end: number; loud: number; own: boolean; gain: AudioParam; stop(at: number): void }[] = [];
   /** The soundscape dipped under the gate's alarms and its kawoosh (gate.ts DUCK). */
   private readonly duck: GainNode;
+  /**
+   * In a 3D world, the sounds round the ear (spatial/around.ts): each side's way through the air (as the mix's), under the gate (as `duck`), at the
+   * volume (as `volume`), into its sound; built as they are first given.
+   */
+  private lanes: { in: GainNode; through: ReturnType<Chain['throughAir']>; duck: GainNode; volume: GainNode }[] | null = null;
+  /** The beds round the ear playing, each into its share of each side (`spread`). */
+  readonly around = new Map<string, Playing & { in: GainNode; spread: GainNode[] }>();
+  /** What carried a hit or a bed round the ear, taken down once it is over. */
+  private aroundDone: { end: number; nodes: AudioNode[] }[] = [];
+  /** What the volume was last sent to. */
+  private volumeTo = 0;
   private readonly echo: ConvolverNode;
   private readonly echoIn: GainNode;
   private readonly nodes: AudioNode[];
@@ -650,7 +670,112 @@ class Chain {
     }
     to(this.mix.level.gain, level * LIMITER_GAIN, at, 1.5);
     to(this.loud.level.gain, level, at, 1.5);
-    for (const { air } of [this.mix, this.loud]) to(air.frequency, Math.min(20000, cutoff), at, 1.5);
+    for (const { air } of [this.mix, this.loud, ...(this.lanes ?? []).map((l) => l.through)]) to(air.frequency, Math.min(20000, cutoff), at, 1.5);
+    for (const lane of this.lanes ?? []) to(lane.through.level.gain, level * LIMITER_GAIN, at, 1.5);
+  }
+
+  /** The soundscape's volume, sent to `volume` from `at` (audio time), so fast (s): its way out's and its sides'. */
+  fadeTo(volume: number, at: number, seconds: number) {
+    this.volumeTo = volume;
+    for (const node of [this.volume, ...(this.lanes ?? []).map((l) => l.volume)]) node.gain.setTargetAtTime(volume, at, seconds);
+  }
+
+  /** Its level under the gate: its way out's and its sides'. */
+  private get ducks(): AudioParam[] {
+    return [this.duck.gain, ...(this.lanes ?? []).map((l) => l.duck.gain)];
+  }
+
+  /**
+   * Where what is round the ear goes out in a 3D world (spatial/around.ts): into the sounds round it (spatial/scene.ts emitters, side by side as
+   * around.ts `sideWay` has them), each through the air as the rest; none: nowhere (the engine plays it all here).
+   */
+  placeAround(to: readonly AudioNode[] | null) {
+    const { ctx } = this;
+    if (this.lanes) for (const lane of this.lanes) lane.volume.disconnect();
+    if (!to) return;
+    if (!this.lanes || this.lanes.length !== to.length) {
+      const at = ctx.currentTime;
+      this.lanes = to.map(() => {
+        const lane = { in: ctx.createGain(), through: this.throughAir(LIMITER_GAIN), duck: ctx.createGain(), volume: ctx.createGain() };
+        lane.through.level.gain.value = this.mix.level.gain.value;
+        lane.through.air.frequency.value = this.mix.air.frequency.value;
+        lane.duck.gain.value = this.duck.gain.value;
+        lane.duck.gain.setTargetAtTime(this.duckedTo, at, 0.1);
+        lane.volume.gain.value = this.volume.gain.value;
+        lane.volume.gain.setTargetAtTime(this.volumeTo, at, 0.1);
+        chain(lane.in, lane.through.air);
+        chain(lane.through.level, lane.duck, lane.volume);
+        this.nodes.push(lane.in, lane.through.air, lane.through.level, lane.duck, lane.volume, ...(lane.through.water ? [lane.through.water] : []));
+        return lane;
+      });
+    }
+    this.lanes.forEach((lane, k) => lane.volume.connect(to[k]!));
+  }
+
+  /** Whether what is round the ear has its sounds. */
+  get placing(): boolean {
+    return this.lanes !== null;
+  }
+
+  /** The beds round the ear now (`Place.around`), each into its share of each side: built as they are heard, taken down once silent a while. */
+  playAround(beds: readonly Around<Bed>[], now: number, at: number) {
+    this.aroundDone = this.aroundDone.filter((d) => {
+      if (d.end > at) return true;
+      for (const node of d.nodes) node.disconnect();
+      return false;
+    });
+    const lanes = this.lanes;
+    const wanted = new Set<string>();
+    if (lanes)
+      for (const { of: bed, sides } of beds) {
+        wanted.add(bed.id);
+        let playing = this.around.get(bed.id);
+        if (!playing) {
+          const input = this.ctx.createGain();
+          const spread = lanes.map((lane) => {
+            const g = this.ctx.createGain();
+            g.gain.value = 0;
+            chain(input, g, lane.in);
+            return g;
+          });
+          playing = { player: startBed(this.kit, bed.voice, { dry: input, echo: this.echoIn }, at, bed), level: 0, quietSince: null, in: input, spread };
+          this.around.set(bed.id, playing);
+        }
+        playing.player.set(bed.level, bed.params, at);
+        playing.spread.forEach((g, k) => to(g.gain, sides[k] ?? 0, at, 0.6));
+        playing.level = bed.level;
+        playing.quietSince = null;
+      }
+    for (const [id, playing] of this.around) {
+      if (wanted.has(id)) continue;
+      if (playing.quietSince === null) {
+        playing.quietSince = now;
+        playing.player.set(0, {}, at);
+        playing.level = 0;
+      } else if (now - playing.quietSince >= LINGER) {
+        playing.player.stop(at);
+        this.around.delete(id);
+        this.aroundDone.push({ end: at + 1, nodes: [playing.in, ...playing.spread] });
+      }
+    }
+  }
+
+  /** A hit round the ear (`Place.around`) at `at` (audio time), into its share of each side. */
+  playPlaced(hit: Hit, sides: readonly number[], at: number) {
+    const lanes = this.lanes;
+    if (!lanes || hit.voice === 'thunder') return;
+    const input = this.ctx.createGain();
+    const nodes: AudioNode[] = [input];
+    sides.forEach((share, k) => {
+      if (share < 0.001) return;
+      const g = this.ctx.createGain();
+      g.gain.value = share;
+      chain(input, g, lanes[k]!.in);
+      nodes.push(g);
+    });
+    const played = playHit(this.kit, hit, { dry: input, echo: this.trackEchoes[trackOf(hit)] ?? this.echoIn }, at);
+    this.hitsPlaying.push(played);
+    this.aroundDone.push({ end: played.end + 0.5, nodes });
   }
 
   /**
@@ -660,13 +785,15 @@ class Chain {
   setDuck(level: number, at: number) {
     if (this.dipUntil > at || level === this.duckedTo) return;
     this.duckedTo = level;
-    this.duck.gain.setTargetAtTime(level, at, 0.4);
+    for (const duck of this.ducks) duck.setTargetAtTime(level, at, 0.4);
   }
 
   dip(level: number, seconds: number, at: number, back: number) {
-    this.duck.gain.cancelScheduledValues(at);
-    this.duck.gain.setTargetAtTime(level, at, 0.08);
-    this.duck.gain.setTargetAtTime(back, at + seconds, 0.6);
+    for (const duck of this.ducks) {
+      duck.cancelScheduledValues(at);
+      duck.setTargetAtTime(level, at, 0.08);
+      duck.setTargetAtTime(back, at + seconds, 0.6);
+    }
     this.dipUntil = at + seconds;
     this.duckedTo = back;
   }
@@ -678,12 +805,16 @@ class Chain {
 
   /** Fades out and takes everything down. */
   close(at: number, after: (fn: () => void, ms: number) => void) {
-    this.volume.gain.cancelScheduledValues(at);
-    this.volume.gain.setTargetAtTime(0, at, FADE_OUT / 3);
+    for (const volume of [this.volume, ...(this.lanes ?? []).map((l) => l.volume)]) {
+      volume.gain.cancelScheduledValues(at);
+      volume.gain.setTargetAtTime(0, at, FADE_OUT / 3);
+    }
     for (const node of [this.foley?.volume, this.foley?.placed]) node?.gain.setTargetAtTime(0, at, FADE_OUT / 6);
     for (const step of this.foleyPlaying) if (step.end > at + FADE_OUT) step.stop(at + FADE_OUT);
-    for (const bed of this.beds.values()) bed.player.stop(at + FADE_OUT + 0.1);
+    for (const bed of [...this.beds.values(), ...this.around.values()]) bed.player.stop(at + FADE_OUT + 0.1);
     this.beds.clear();
+    for (const bed of this.around.values()) this.aroundDone.push({ end: 0, nodes: [bed.in, ...bed.spread] });
+    this.around.clear();
     // What is still sounding too (a thunder rolls on for most of a minute: its buffer let go).
     for (const hit of this.hitsPlaying) if (hit.end > at) hit.stop?.(at + FADE_OUT + 0.1);
     for (const tap of this.landTaps) {
@@ -693,7 +824,7 @@ class Chain {
     this.replies = [];
     this.closed = true;
     after(() => {
-      for (const node of this.nodes) node.disconnect();
+      for (const node of [...this.nodes, ...this.aroundDone.flatMap((d) => d.nodes)]) node.disconnect();
     }, (FADE_OUT + 0.3) * 1000);
   }
 }
@@ -806,7 +937,7 @@ export class AmbienceEngine {
 
   setVolume(volume: number) {
     this.volume = volume;
-    this.chain?.volume.gain.setTargetAtTime(volume, this.ctx.currentTime, FADE_IN / 3);
+    this.chain?.fadeTo(volume, this.ctx.currentTime, FADE_IN / 3);
     this.chain?.setFoleyVolume(volume);
   }
 
@@ -873,11 +1004,12 @@ export class AmbienceEngine {
     if (!this.chain) {
       this.chain = new Chain(this.ctx, this.kit, this.out, world);
       // Arriving through the gate: the new world fades in after the wormhole's whoosh, over a few seconds.
-      if (this.arriving) this.chain.volume.gain.setTargetAtTime(this.volume, at + ARRIVAL_DELAY, ARRIVAL_FADE);
-      else this.chain.volume.gain.setTargetAtTime(this.volume, at, place.prompt ? PROMPT_FADE : FADE_IN);
+      if (this.arriving) this.chain.fadeTo(this.volume, at + ARRIVAL_DELAY, ARRIVAL_FADE);
+      else this.chain.fadeTo(this.volume, at, place.prompt ? PROMPT_FADE : FADE_IN);
       this.arriving = false;
       this.chain.setFoleyVolume(this.volume);
       this.chain.placeFoley(this.foleyTo);
+      this.chain.placeAround(this.aroundTo);
       this.chain.hitsUntil = now;
       this.applyMutes();
     }
@@ -891,12 +1023,22 @@ export class AmbienceEngine {
     this.foleyNow = { celsius: conditions.weather.temperature, breath: world.air.level > 0 ? Math.min(1.35, Math.max(0.75, speedOfSound(env.atmosphere, 37) / 353)) : 1 };
     chain.setLand(conditions, at);
     const byHand = this.byHand;
-    const beds = place.beds?.() ?? bedsOf(world, conditions);
-    this.playBeds(chain, byHand ? beds.map((bed) => ({ ...bed, level: bed.level * 10 ** (byHand.bed(bed) / 20) })) : beds, now, at, world.air.level);
+    const handed = (bed: Bed) => (byHand ? { ...bed, level: bed.level * 10 ** (byHand.bed(bed) / 20) } : bed);
     // A timer come late (a busy page) skips past the hits it missed rather than play them all at once.
     const from = Math.max(chain.hitsUntil, now);
     const to = now + LOOKAHEAD;
-    const hits = place.beds ? [] : hitsBetween(env, world, conditions, from, to);
+    // What is round the ear in a 3D world: from where it is, through the sounds round the ear; without them, here (each as loud as all its sides).
+    const round = place.around && !place.beds ? place.around(conditions, from, to) : null;
+    const placed = round && chain.placing ? round : null;
+    const whole = (p: Around<Bed>): Bed => ({ ...p.of, level: p.of.level * Math.hypot(...p.sides) });
+    const wholeHit = (p: Around<Hit>): Hit => (p.of.voice === 'thunder' ? p.of : { ...p.of, level: p.of.level * Math.hypot(...p.sides) });
+    const beds = [...(place.beds?.() ?? bedsOf(world, conditions)), ...(round && !placed ? round.beds.map(whole) : [])];
+    const heard = beds.map(handed);
+    this.playBeds(chain, heard, now, at, world.air.level);
+    const aroundBeds = (placed?.beds ?? []).map((p) => ({ ...p, of: handed(p.of) })).filter((p) => p.of.level * Math.hypot(...p.sides) * world.air.level >= AUDIBLE && !this.muted.has(p.of.id));
+    chain.playAround(aroundBeds, now, at);
+    this.lastBeds = [...heard, ...aroundBeds.map((p) => p.of)];
+    const hits = place.beds ? [] : [...hitsBetween(env, world, conditions, from, to), ...(round && !placed ? round.hits.map(wholeHit) : [])].sort((a, b) => a.at - b.at);
     chain.hitsUntil = to;
     chain.playReplies(at);
     chain.hitsPlaying = chain.hitsPlaying.filter((hit) => hit.end > at);
@@ -904,6 +1046,12 @@ export class AmbienceEngine {
       if (chain.hitsPlaying.length >= MAX_HITS) break;
       const when = at + (hit.at - now) / 1000;
       chain.playHit(this.mixed(hit), when);
+      this.hitCount++;
+      this.lastHits = [...this.lastHits.slice(-9), hit];
+    }
+    for (const { of: hit, sides } of placed?.hits ?? []) {
+      if (chain.hitsPlaying.length >= MAX_HITS) break;
+      chain.playPlaced(this.mixed(hit), sides, at + (hit.at - now) / 1000);
       this.hitCount++;
       this.lastHits = [...this.lastHits.slice(-9), hit];
     }
@@ -971,6 +1119,13 @@ export class AmbienceEngine {
     this.chain?.placeFoley(to);
   }
 
+  /** Where what is round the ear goes out in a 3D world (Chain `placeAround`), or none. */
+  private aroundTo: readonly AudioNode[] | null = null;
+  placeAround(to: readonly AudioNode[] | null) {
+    this.aroundTo = to;
+    this.chain?.placeAround(to);
+  }
+
   /** What a character does (lib/character/cues.ts), heard now. */
   cue(cue: CharacterCue) {
     const { chain, lastWorld: world } = this;
@@ -1009,7 +1164,7 @@ export class AmbienceEngine {
       on: this.place !== null,
       place: this.place?.key ?? null,
       kind: this.place ? this.lastKind : null,
-      beds: this.lastBeds.map((b) => ({ id: b.id, voice: b.voice, level: Math.round(b.level * 1000) / 1000, playing: Boolean(playing?.get(b.id) && playing.get(b.id)!.level > 0) })),
+      beds: this.lastBeds.map((b) => ({ id: b.id, voice: b.voice, level: Math.round(b.level * 1000) / 1000, playing: Boolean(((p) => p && p.level > 0)(playing?.get(b.id) ?? this.chain?.around.get(b.id))) })),
       tracks: ([...(this.lastKind === 'gateRoom' ? (['base'] as const) : this.lastKind === null ? [] : (['thunder', 'life', 'ground'] as const)), ...(this.chain?.tracks.character ? (['character'] as const) : [])]).map((id) => ({
         id,
         level: this.chain && metered ? Math.round(10 * this.chain.trackLevel(id)) / 10 : -Infinity,
