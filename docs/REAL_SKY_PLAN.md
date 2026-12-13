@@ -46,6 +46,20 @@ airAlong, the one seen from space) take over. The 2D game keeps its own sky: not
    exposure is 0.55 of the 2D's (world.ts `EYE`): its curve keeps a bright blue blue where the 2D's whitens it, and the same exposure had run it
    into its shoulder.
 
+8. **Its clock running** (done, 2026-12-13; the owner's request: "Make the day/night cycle active, by planet rotation (physically accurate with
+   the star map)"; web/src/tuner/camera/dayClock.ts, test/dayClock.test.ts). The moment Play in 3D shows runs by itself; everything above follows
+   from it. Live (as it opens) it is the server's moment: every player's, the 2D game's sky's and the star map's "Live", the planet turning once in
+   its day as the map's card says ("Its day: 16 min in the game": `env.day.minutes`, the game's own pace, 12 to 60 minutes of ours for a seed's
+   world, Earth's 24, `EARTH_PACE`), its seasons going by in its year; one arrives at a world at its own hour, by night too. The panel's World:
+   Time held, its own pace, or 10, 60 or 300 times faster, a day never in under 4 s (`DAY_LEAST`, as the scene viewer's: on a world of
+   2-minute days 300 becomes 30); Now back to the live moment; the Hour and the Day set by hand go on from there at the pace picked. Held by the
+   address (`?hour=`, `?day=`, `?now=`, `?shot`: the bench's pictures see the same sky each time; `&pace=` runs it from there). Through the gate
+   the same moment goes on, at the pace picked as the days of the world come to allow it (Kept `clock`). A world locked to its sun keeps it where
+   it stands (skyClock's phase is fixed: its hour too), its moons and stars going round. Play in 3D's maps read the same clock as they draw
+   (maps/StarMap.tsx `at` a function: its pace 1 follows it). The sky is worked out again each time the sun has moved a quarter of a pixel
+   (`skyEvery`, a twelve-thousandth of a day, every beat at most); the light's table by the sun's height only every 30 s of its time
+   (world.ts `DAY_TABLE_EVERY`: it takes 4 ms, the rest 0.3).
+
 The panel's World has a Day slider (so many of its days from today, `&day=` in the address): the year's sun, the moons' month, the eclipses.
 
 ## To come

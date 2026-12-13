@@ -64,8 +64,8 @@ export function MapScreen({
   keepMaps: boolean;
   diving: 'down' | 'up' | null;
   onShot: (shot: PlanetShot) => void;
-  /** The 3D world's moment, which its maps show. */
-  moment: number;
+  /** The 3D world's moment, which its maps show: its clock, read as they draw (dayClock.ts). */
+  moment: () => number;
   /** The ground's view dragged so many pixels; back over the player; whether it has been moved. */
   pan: (dx: number, dy: number) => void;
   recenter: () => void;

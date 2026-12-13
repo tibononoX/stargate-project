@@ -651,7 +651,7 @@ export class Sky360 {
     };
     const { of } = this.tables;
     put(GLOBE_UNITS[0], this.tables.through, TABLE.sun, TABLE.high, of ? null : airMassTable(globe.air));
-    put(GLOBE_UNITS[1], this.tables.day, DAY.wide, 2, of === globe ? null : globe.day);
+    put(GLOBE_UNITS[1], this.tables.day, DAY.wide, 2, of?.day === globe.day ? null : globe.day);
     this.tables.of = globe;
     gl.activeTexture(gl.TEXTURE0);
   }
