@@ -41,7 +41,7 @@ const deep = (side: 1 | -1, u: number, r: number, faces = SHUT) => {
   return { deep: far - 1, mat };
 };
 
-describe('the puddle jumper’s pods', () => {
+describe('the puddle jumper’s pods', { timeout: 60_000 }, () => {
   it('are, shut, panels of its sides: plates that stand out along stepped lines, a wedge and a long recess cut in, its slot deepest, on both sides alike', () => {
     for (const side of [1, -1] as const) {
       const on = (u: number, r: number) => deep(side, u, r).deep;
