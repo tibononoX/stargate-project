@@ -13,9 +13,11 @@ import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
 import { LEAF, LEAN, PASSAGE, THICK } from './bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS, SPOTS } from './cabin.ts';
 import { HEADLIGHT, WINDSHIELD, leafAt, podAt, type Jumper } from './jumper.ts';
-import { CORNERS, MAT, SPLIT, STRIDE, WORN } from './mesh.ts';
+import { COLOURS, CORNERS, MAT, SPLIT, STRIDE, WORN } from './mesh.ts';
+import { GLYPH_UP, glyphOutlines } from './windshield.ts';
 import { LIGHTS } from './engine.ts';
 import { across, podPlaces, type Place } from './pods.ts';
+import { weaponAt } from './weapons.ts';
 import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ramp.ts';
 import { SHAPE, ends } from './shape.ts';
 
@@ -28,6 +30,27 @@ const GROUND = 20;
 const GROUND_REACH = 90;
 
 const f = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
+/**
+ * The picture of the glyphs raised on the windshield's frame (windshield.ts `glyphOutlines`), white where one is: the part of the face's plane it covers
+ * (across, its port side +, and up it from the lip: m) and how many pixels across and up (some 1.2 mm each).
+ */
+const GLYPH_BOX = { x0: -1.26, v0: 1.6, wide: 2.52, high: 2.16, px: [2048, 1756] } as const;
+function glyphPicture(): Uint8Array {
+  const [w, h] = GLYPH_BOX.px;
+  const canvas = new OffscreenCanvas(w, h);
+  const c = canvas.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#fff';
+  const at = ([x, v]: readonly [number, number]): [number, number] => [((x - GLYPH_BOX.x0) / GLYPH_BOX.wide) * w, ((v - GLYPH_BOX.v0) / GLYPH_BOX.high) * h];
+  for (const { outline, hole } of glyphOutlines()) {
+    c.beginPath();
+    for (const ring of hole ? [outline, hole] : [outline]) ring.forEach((p, k) => (k ? c.lineTo(...at(p)) : c.moveTo(...at(p))));
+    c.fill('evenodd');
+  }
+  const rgba = c.getImageData(0, 0, w, h).data;
+  return Uint8Array.from({ length: w * h }, (_, k) => rgba[k * 4]!);
+}
 const vec = (v: readonly number[]) => `vec${v.length}(${v.map(f).join(', ')})`;
 /** The way's corners of an outline with cut upper corners: its foot, its sides, its head, the step in its middle left out. */
 const six = <T,>(o: readonly T[]): T[] => [0, 1, 2, 3, 8, 9].map((i) => o[i]!);
@@ -102,6 +125,8 @@ in vec3 v_normal; in vec3 v_colour; in vec3 v_at; in vec3 v_hull; in vec3 v_worl
 uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_eye; uniform vec2 u_power; uniform float u_drive; uniform float u_glow; uniform float u_door; uniform float u_head; uniform float u_lift;
 // The ramp's outline where it is now; what the sun sees of the ship (its depths), and how a place of the hull is put on that.
 uniform vec3 u_lid[6]; uniform mat4 u_light; uniform sampler2DShadow u_lit; uniform vec4 u_turn;
+// The picture of the windshield frame's glyphs.
+uniform sampler2D u_glyphs;
 uniform highp int u_zero;
 out vec4 o;
 ${OPENINGS}
@@ -360,6 +385,31 @@ void main() {
     float middle = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.55, 1.05, off.y));
     o = vec4(mix(col * 0.1, mix(vec3(0.36, 0.6, 1.0), vec3(1.0), middle) * (0.85 + 0.3 * middle), u_glow), 1.0); return;
   }
+  if (mat == ${MAT.bezel} && v_local.x < 400.0 && abs(v_how.y) < 0.5) {
+    // The windshield's frame, its glyphs raised on it from their picture (the owner's word, 2026-12-13: "These can be just a texture, with the depth illusion
+    // with parallax or something"): the way one looks at it, through as high as they stand, the top of one, its side where the look goes down past its edge,
+    // or the frame between them. (Its place on the face's plane is what it was laid with; its walls are not it.)
+    vec3 v = normalize(u_eye - v_world);
+    vec3 up = ${vec(WINDSHIELD.up.map((c) => Number(c.toFixed(5))))}, face = ${vec(ends().faceOut.map((c) => Number(c.toFixed(5))))};
+    vec2 shift = vec2(v.x, dot(v, up)) / max(dot(v, face), 0.25) * ${f(GLYPH_UP)};
+    vec2 size = ${vec([GLYPH_BOX.wide, GLYPH_BOX.high])}, corner = ${vec([GLYPH_BOX.x0, GLYPH_BOX.v0])};
+    vec2 texel = fwidth(v_local.xy) / size * ${vec([...GLYPH_BOX.px])};
+    float lod = log2(max(max(texel.x, texel.y), 1.0));
+    #define GLYPH(q) textureLod(u_glyphs, ((q) - corner) / size, lod).r
+    float top = smoothstep(0.35, 0.65, GLYPH(v_local.xy + shift));
+    float side = 0.0; vec2 at = v_local.xy;
+    for (int k = 1; k <= 6; k++) {
+      vec2 q = v_local.xy + shift * (1.0 - float(k) / 6.0);
+      if (GLYPH(q) > 0.5) { side = 1.0; at = q; break; }
+    }
+    vec2 e = vec2(0.0025, 0.0);
+    vec2 g = vec2(GLYPH(at + e.xy) - GLYPH(at - e.xy), GLYPH(at + e.yx) - GLYPH(at - e.yx));
+    #undef GLYPH
+    vec3 gold = ${vec(COLOURS[MAT.tile]!)};
+    vec3 wall = normalize(-(g.x * vec3(1.0, 0.0, 0.0) + g.y * up) * 4.0 + face * 0.3);
+    vec3 under = side > 0.5 ? paint(mix(gold, worn(gold), 0.5) * 0.5, length(g) > 1e-3 ? wall : n, 1.0) : paint(worn(col), n, 1.0);
+    o = vec4(mix(under, paint(mix(gold, worn(gold), 0.5), n, 1.0), top), 1.0); return;
+  }
   if (mat != ${MAT.gap}) col = edged(col);
   bool painted = mat == ${MAT.hull} || mat == ${MAT.bezel} || mat == ${MAT.rim} || mat == ${MAT.rough} || mat == ${MAT.tile};
   if (painted) col = mat == ${MAT.tile} ? mix(col, worn(col), 0.5) : worn(col);
@@ -411,9 +461,9 @@ function sunView(sun: V3, ship: Jumper | null, turn: number): Float32Array {
 /**
  * How it is shown: so far over the ground, m; its cockpit's lamps lit and its aft cabin's, each apart (0 to 1), its engines' faces and the lamps under it lit; its ramp turned down so
  * far (radians; 0: shut; ramp.ts `rampDown`); its pods so much of the way out (0 in, 1 out; pods.ts); the door between its rooms so far open (0 shut, 1 open;
- * bulkhead.ts `leaf`); its headlight lit (0 to 1; jumper.ts `HEADLIGHT`).
+ * bulkhead.ts `leaf`); its headlight lit (0 to 1; jumper.ts `HEADLIGHT`); its weapon bays so much of the way out (0 in, 1 out; weapons.ts).
  */
-export type ShipLook = { lift: number; power: { cockpit: number; aft: number }; drive: number; turn: number; pods: number; door: number; head: number };
+export type ShipLook = { lift: number; power: { cockpit: number; aft: number }; drive: number; turn: number; pods: number; door: number; head: number; weapons: number };
 /** A nozzle's glow, round its light: a picture so wide and so high either way (m), facing aft. */
 const GLOW: readonly [number, number] = [0.5, 0.72];
 const glowAt = (at: V3, way: V3 = [0, 0, -1], size: readonly [number, number] = GLOW, mat: number = MAT.engine) => new Float32Array([[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([x, y]) => [...at, ...way, 1, 1, 1, x!, y!, ...size, mat, 0, 0]));
@@ -433,6 +483,7 @@ export class ShipRenderer {
   private readonly headGlow: Part;
   /** The ship's depths seen from the sun, and what they are drawn into. */
   private readonly depths: WebGLTexture;
+  private readonly glyphs: WebGLTexture;
   private readonly sunward: WebGLFramebuffer;
 
   static create(target: HTMLCanvasElement | Surface): ShipRenderer | null {
@@ -457,6 +508,15 @@ export class ShipRenderer {
       [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
       [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL],
     ] as const) gl.texParameteri(gl.TEXTURE_2D, key, value);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    this.glyphs = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, GLYPH_BOX.px[0], GLYPH_BOX.px[1], 0, gl.RED, gl.UNSIGNED_BYTE, glyphPicture());
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const)
+      gl.texParameteri(gl.TEXTURE_2D, key, value);
     gl.bindTexture(gl.TEXTURE_2D, null);
     this.sunward = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sunward);
@@ -509,8 +569,8 @@ export class ShipRenderer {
     const turned = () => gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
     const here = () => gl.uniformMatrix4fv(u.u_place!, false, HERE);
     const places = podPlaces(look.pods);
-    /** All of it but its glass: its hull and cabin, its ramp turned down, its pods' parts where they are, its door's leaves. */
-    const whole = (n: number, { solid, ramp, pods, leaves }: Jumper) => {
+    /** All of it but its glass: its hull and cabin, its ramp turned down, its pods' parts where they are, its weapon bays', its door's leaves. */
+    const whole = (n: number, { solid, ramp, pods, weapons, leaves }: Jumper) => {
       still();
       here();
       pass(n, this.part(solid));
@@ -525,12 +585,19 @@ export class ShipRenderer {
         gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: leafAt(side, look.door) }));
         pass(n, this.part(data));
       }
+      for (const { part, side, data } of weapons) {
+        gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: weaponAt(part, side, look.weapons) }));
+        pass(n, this.part(data));
+      }
       here();
     };
     const light = sunView(way, ship, look.turn);
     gl.useProgram(program.program);
     gl.uniform1i(u.u_zero!, 0);
     gl.uniform1i(u.u_lit!, 0);
+    gl.uniform1i(u.u_glyphs!, 1);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
     gl.uniformMatrix4fv(u.u_light!, false, light);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -616,11 +683,15 @@ export class ShipRenderer {
     }
     gl.bindVertexArray(null);
     gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   dispose() {
     this.gl.deleteFramebuffer(this.sunward);
     this.gl.deleteTexture(this.depths);
+    this.gl.deleteTexture(this.glyphs);
     for (const p of [...this.parts.values(), this.ground, this.headGlow, ...this.glows.map((g) => g.mesh)]) {
       this.gl.deleteVertexArray(p.vao);
       this.gl.deleteBuffer(p.buffer);

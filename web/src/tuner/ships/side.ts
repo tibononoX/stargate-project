@@ -149,6 +149,8 @@ export function standing(mesh: Mesh, on: Surface, face: Surface, poly: readonly 
     for (const tri of [[a, poly[j]!, foot[j]!], [a, foot[j]!, foot[i]!]]) mesh.laid(on, tri, 0.0025, COLOURS[MAT.gap]!, MAT.gap);
   });
 }
+/** How far apart the day's light on such a floor is worked out, m: half the way it darkens over towards a wall (7 cm since the weapon bays came: 5 before). */
+const FLOOR_CELL = 0.07;
 /**
  * A face cut in a surface: its floor (holes cut in it), hammered, the less of the day on it the nearer it is to a wall that stands over it (`dark`: how much
  * is left of it there); its walls; the edge it is cut in rubbed.
@@ -164,7 +166,7 @@ export function cutIn(mesh: Mesh, from: Surface, floor: Surface, poly: readonly 
     }, 1);
     return dark + (0.95 - dark) * Math.min(1, near / 0.14);
   };
-  mesh.shaded(floor, withHoles(poly, holes), 0, col, MAT.rough, light, 0.05);
+  mesh.shaded(floor, withHoles(poly, holes), 0, col, MAT.rough, light, FLOOR_CELL);
   if (rub) mesh.worn(from, poly, 0, col, { hole: true, keep: parted(floor, from, poly) });
   // (Their foot a hair under the floor, which is cut in squares, not where the surface bends.)
   walls(mesh, tilted(floor, () => -0.002), from, poly, col, true);

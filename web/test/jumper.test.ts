@@ -569,8 +569,8 @@ describe('its ramp', () => {
       for (const w of run({ at: 0.02, speed: -0.2 }, 1, 2)) expect(w.at).toBeGreaterThanOrEqual(0);
     }
     expect(rampOn({ at: 0.5, speed: 0 }, 0.5, 0.02)).toEqual({ at: 0.5, speed: 0 });
-    // (Shut, the whole is the hull and the ramp as made, then the pods, then the door's leaves.)
-    expect(shut.length).toBe(jumper.solid.length + jumper.ramp.length + jumper.pods.reduce((m, p) => m + p.data.length, 0) + jumper.leaves.reduce((m, l) => m + l.data.length, 0));
+    // (Shut, the whole is the hull and the ramp as made, then the pods, then the weapon bays, then the door's leaves.)
+    expect(shut.length).toBe(jumper.solid.length + jumper.ramp.length + jumper.pods.reduce((m, p) => m + p.data.length, 0) + jumper.weapons.reduce((m, w) => m + w.data.length, 0) + jumper.leaves.reduce((m, l) => m + l.data.length, 0));
     expect(shut.subarray(jumper.solid.length, jumper.solid.length + jumper.ramp.length)).toEqual(jumper.ramp);
   });
 
