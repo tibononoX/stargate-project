@@ -37,10 +37,11 @@ import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
-import { PIECE, groundOfPiece, here, pieceAt, points } from './land.ts';
+import { PIECE, coversAt, groundOfPiece, here, pieceAt, points } from './land.ts';
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { shadedBy, type LandLight } from './light.ts';
 import { GROUND_GLSL, GROUND_PX, GroundPaint } from './groundPaint.ts';
+import { FOOT_GLSL } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -304,13 +305,26 @@ const ROCK_HERE = `  float spotPx_ = length(fwidth(v_spot)) * 0.7;
   }
 `;
 /**
+ * A thing's foot in its ground's colour and grain (foot.ts; the owner's request, 2026-12-13: terrain blending): as high as its ground climbs it, higher where
+ * it faces up, its edge ragged in short folds; the grain its ground's own texture (groundPaint.ts) where it is painted, in the same place as on the ground.
+ */
+const FOOT_HERE = `  vec3 footDx_ = dFdx(v_at);
+  vec3 footDy_ = dFdy(v_at);
+  float footPx_ = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
+  float foot_ = footShare(v_over.x, v_over.y, n.y, (noise(v_at.xz * 9.0) + 0.5 * noise(v_at.xz * 23.0)) / 1.5 - 0.5);
+  if (foot_ > 0.001) {
+    float grain_ = u_groundOn > 0.5 ? groundOf(ivec2(int(v_ground.a + 0.5), 0), vec2(1.0, 0.0), 0.0, vec3(v_at.x, 0.0, v_at.z), footDx_, footDy_, vec3(1.0, 0.0, 0.0), footPx_).x : 1.0;
+    c = mix(c, v_ground.rgb * grain_, foot_);
+  }
+`;
+/**
  * The fragment shaders, each kind's; the far land's covers tried (`cover`, LAND_TRIALS); `once`: the far land's as B (glLandOnce.ts), over the window
  * once a pixel, its inputs from G (`fromG`), its slopes' normal and its footprint G's, nothing near (from 3 km up), no grid.
  */
 const fs = (kind: number, cover = 0, once = false) => `${HEAD}
 ${kind === KIND.card ? '// (A card: its tuft lit as blades are.)\n' : ''}const int v_kind = ${kind === KIND.card ? KIND.grass : isThing(kind) ? KIND.thing : kind};
 ${once || kind === KIND.speck ? '' : 'in vec3 v_at;\nin vec3 v_out;\nin vec3 v_color;'}
-${kind === KIND.speck ? SPECK_PIXEL_GLSL : kind === KIND.thing ? `flat in float v_snow;\nflat in vec2 v_shown;\n${ROCK_OWN_GLSL('in')}\n// The way its shaded side faces, level (nothing by the equator).\nuniform vec3 u_shady;\n${SHOWN_GLSL}\n${ROCK_GLSL}` : ''}
+${kind === KIND.speck ? SPECK_PIXEL_GLSL : kind === KIND.thing ? `flat in float v_snow;\nflat in vec2 v_shown;\n${ROCK_OWN_GLSL('in')}\n${FOOT_GLSL}\n// The way its shaded side faces, level (nothing by the equator).\nuniform vec3 u_shady;\n${SHOWN_GLSL}\n${ROCK_GLSL}` : ''}
 ${kind === KIND.card ? `${CARD_PIXEL_GLSL}\nfloat v_thin;` : kind === KIND.grass ? `in float v_thin;\n${FADED_GLSL}` : kind === KIND.thing ? 'in float v_thin;' : kind === KIND.speck ? '' : 'const float v_thin = 0.0;'}${isGrass(kind) ? '\n// The ground under a blade: what it is lit by, as its ground (turf.ts bladeVs).\nin vec3 v_ground;' : ''}
 ${kind === KIND.person ? 'in vec4 v_paint;\nin vec2 v_look;' : 'const vec4 v_paint = vec4(0.0);\nconst vec2 v_look = vec2(0.0);'}
 ${kind === KIND.far && once ? `uniform float u_tintLevels;\nuniform float u_gridShown;\nuniform float u_finer;\n// (Its slopes worked out in G: every piece has them.)\nconst ivec4 v_slots = ivec4(0);\nuniform mat3 u_origin;\n${G_INPUTS_GLSL}` : kind === KIND.far ? "in vec3 v_rel;\n// Its piece's depth and how far turned into its parent (terrainGlsl.ts; -1: the old ring mesh), tinted by them or not (the debug view).\nin float v_depth;\nuniform float u_tintLevels;\nuniform float u_gridShown;\n// Whether the relief finer than its pieces lights it pixel by pixel (Graphics, detail.ts relief).\nuniform float u_finer;\n// Its slopes' places and frame (terrainGlsl.ts TERRAIN_VS; the old ring mesh: none), the slopes' atlas.\nflat in ivec4 v_slots;\nin vec3 v_abk;\nflat in vec3 v_along;\n" + SLOPES_AT_GLSL + "\n// Where its own relief is read, from the eye's point (relief.ts: u_cell and u_in the eye's; the old ring mesh: the point itself, none set).\nin vec3 v_q;\nin vec3 v_way;\n// The chart's axes at its origin (globe.ts origin).\nuniform mat3 u_origin;" : 'in vec4 v_air;\nin vec4 v_shine;'}
@@ -321,7 +335,7 @@ uniform vec3 u_floor;
 // Where the ground's fine detail gives way to the far land's colours, from the eye, m (detail.ts nearOf).
 uniform vec2 u_nearGround;
 ${kind === KIND.far ? '// The land\'s own colour alone, unlit and without its air (?show=albedo: what scripts/bench/landApproach.mjs reads).\nuniform float u_albedo;' : ''}
-${kind === KIND.far && !once ? `// Its ground's textures (groundPaint.ts, docs/land-up-close-plan/10 phase 2).\n${GROUND_GLSL}` : ''}
+${(kind === KIND.far && !once) || kind === KIND.thing ? `// Its ground's textures (groundPaint.ts, docs/land-up-close-plan/10 phase 2); a thing's at its foot (foot.ts).\n${GROUND_GLSL}` : ''}
 uniform vec3 u_leaf;
 uniform vec3 u_rock;
 uniform vec3 u_snow;
@@ -612,7 +626,7 @@ ${once ? FROM_G_GLSL : ''}
 void main() {
 ${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}${isThing(kind) ? '  // (Whether it is a rock; how much light is left in its hollows.)\n  bool rock_ = false;\n  float left_ = 1.0;\n' : ''}${kind === KIND.speck ? `${SPECK_READ_GLSL}\n` : kind === KIND.thing ? '  if (!shownBy(v_shown)) discard;\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
   vec3 c = v_color${kind === KIND.card ? ` * mix(${CARD_TONE.toFixed(2)}, ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : ''};
-${kind === KIND.thing ? ROCK_HERE : ''}${isThing(kind) ? `  // (The season's snow on it, as on the ground round it.)\n  c = mix(c, u_snow, v_snow * smoothstep(0.2, 0.65, n.y${kind === KIND.thing ? ' + ragged_' : ''}));\n` : ''}  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
+${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The season's snow on it, as on the ground round it.)\n  c = mix(c, u_snow, v_snow * smoothstep(0.2, 0.65, n.y${kind === KIND.thing ? ' + ragged_' : ''}));\n` : ''}  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
@@ -1249,6 +1263,21 @@ export class TrialRenderer {
   private farSeen: { turn: readonly number[]; level: number; eye: TrialView['eye'] } | null = null;
   /** How far the land is drawn in detail, this beat, and what follows from it. */
   private detail: Detail = DETAIL_DEFAULTS;
+  /**
+   * The ground's colour at the gate's foot and the DHD's, as the land draws it there (glTrial.ts nearGround: its earth, some of its grass; cover.ts tones
+   * now, mixed by its covers' shares, its north's and its south's): what their feet take (foot.ts; the owner, 2026-12-13: "it must match the ground's colors").
+   */
+  private groundAtGate(): readonly [number, number, number] {
+    // (Its covers there, land.ts coversAt: asked each beat, a few reads of the land; kept, they might be the world's before it was made.)
+    const { shares, north } = coversAt(0, 0, 0, 0);
+    const out: [number, number, number] = [0, 0, 0];
+    const tone = (cover: number, t: number, c: number) => north * this.tones[(cover * TONES_EACH + t) * 3 + c]! + (1 - north) * this.tones[((N_COVERS + cover) * TONES_EACH + t) * 3 + c]!;
+    for (let i = 0; i < N_COVERS; i++) {
+      if (!(shares[i]! > 0)) continue;
+      for (let c = 0; c < 3; c++) out[c]! += shares[i]! * (0.8 * tone(i, 2, c) + 0.2 * 0.88 * tone(i, 0, c));
+    }
+    return out;
+  }
   private reaches = nearOf(DETAIL_DEFAULTS.near);
   /** Nothing of the land but its shape is drawn. */
   private bare = false;
@@ -1628,6 +1657,7 @@ export class TrialRenderer {
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
+    this.gate.foot = this.groundAtGate();
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
     for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all]) {

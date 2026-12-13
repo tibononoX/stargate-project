@@ -33,6 +33,7 @@ import { dhdGlyphs } from '../../lib/state.ts';
 import { RAMP } from '../../lib/sgcRamp.ts';
 import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
+import { FOOT_PLAIN_GLSL } from './foot.ts';
 import type { LandLight } from './light.ts';
 import { GATE } from './planet.ts';
 import { TORCH_GLSL } from './torch.ts';
@@ -43,6 +44,9 @@ export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 export type GateNow = Pick<GatePose, 'ring' | 'lockTop' | 'lockBottom'> & { /** Where it stands (none: in the ground), whether under the sea. */ footing?: Footing; sea?: boolean; /** The server's time now, ms; how the event horizon and the kawoosh look. */ ms: number; horizon: HorizonParams; look: VortexParams; lit: number; lockLit: boolean; passage: Passage | null; vortex: Vortex | null; ripples: Wave[]; dhd: Pick<DhdLook, 'keys' | 'dome'> & Partial<Pick<DhdLook, 'domeNext' | 'down'>>; exposure: number };
 
 export const DHD_AT = { x: -4.1, y: heightAt(-4.1, 4.6), z: 4.6, turn: 0.35 };
+/** How high their ground climbs the gate and the DHD, m (foot.ts FOOT_PLAIN_GLSL footed): a metre up the gate's ring, half that up the DHD's pedestal. */
+const GATE_FOOT = '1.0';
+const DHD_FOOT = '0.45';
 export const CENTRE = centreOf('buried', RAISED);
 /** Its keys, the planet's own symbol among them. */
 export const KEYS = dhdKeys(dhdGlyphs(GLYPHS, GATE));
@@ -78,8 +82,11 @@ uniform float u_side;
 uniform vec3 u_sunTo;
 ${OPEN_GLSL}
 ${STONE_GLSL}
-${TORCH_GLSL}`,
-  light: `  vec3 out_ = vec3(n.xy, n.z * u_side);
+${TORCH_GLSL}
+${FOOT_PLAIN_GLSL}`,
+  // (Its foot taken by its ground, as a rock's: foot.ts; the owner's request, 2026-12-13.)
+  light: `  c = footed(c, v_world, 0.0, ${GATE_FOOT});
+  vec3 out_ = vec3(n.xy, n.z * u_side);
   vec3 lit = stone(v_world, u_eyeAt, c, out_, openAt(v_world, out_) * v_shine.w, sky);
   // (His flashlight's light: torch.ts.)
   lit += c * torchOn(v_world - u_eyeAt, out_, 0.0);
@@ -99,8 +106,10 @@ ${TORCH_GLSL}`,
 const DHD = dhdSources({
   vs: `uniform mat4x3 u_put;${FACING}`,
   round: '  v_world = u_put * vec4(at, 1.0);\n  round_(v_world);',
-  fs: `${AIR_FS}\nuniform mat4x3 u_put;\nuniform vec4 u_wash;\n${OPEN_GLSL}\n${TORCH_GLSL}`,
-  tone: '  tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;',
+  fs: `${AIR_FS}\nuniform mat4x3 u_put;\nuniform vec4 u_wash;\n${OPEN_GLSL}\n${TORCH_GLSL}\n${FOOT_PLAIN_GLSL}`,
+  // (Its foot taken by its ground, as a rock's: foot.ts.)
+  tone: `  c = footed(c, v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT});
+  tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;`,
   last: `  seen += c * torchOn(v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
   o = ${THROUGH('mix(seen, u_wash.rgb, u_wash.a * 0.6)', 'glow')};`,
 });
@@ -341,6 +350,8 @@ const sum = (c: V3) => c[0] + c[1] + c[2];
 type Lit = { world: Shine; own: Shine; vortex: Vortex | null; level: number; ms: number };
 
 export class GateWorld {
+  /** Its ground's colour at its foot and the DHD's (foot.ts): the scene's, each beat (glTrial.ts). */
+  foot: V3 = [0.36, 0.33, 0.24];
   private gl: WebGL2RenderingContext;
   private programs: Record<'faces' | 'cuts' | 'dhd' | 'vortex' | 'disc' | 'lay' | 'bubbles', Made>;
   private pieces: Record<'sector' | 'ring' | 'side' | 'back', GatePiece>;
@@ -534,6 +545,8 @@ export class GateWorld {
     gl.uniform1f(u.u_back!, -(RISE.inside + 0.001));
     const side = (way: 1 | -1) => {
       gl.uniformMatrix4x3fv(u.u_place!, false, placed(way, this.centre));
+      // (Its ground, at its foot: the gate's own, 0 m high.)
+      if (u.u_foot) gl.uniform4f(u.u_foot, ...this.foot, 0);
       gl.uniform1f(u.u_side!, way);
       gl.uniform1i(u.u_first!, way > 0 ? 0 : STONE_NAMES.length);
       gl.uniform3fv(u.u_patch!, way > 0 ? front.patches : back.patches);
@@ -692,6 +705,7 @@ export class GateWorld {
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.u_view!, false, Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + see[k * 4 + (i % 4)]! * put[(i >> 2) * 4 + k]!, 0)));
     gl.uniformMatrix4x3fv(u.u_put!, false, PUT);
+    if (u.u_foot) gl.uniform4f(u.u_foot, ...this.foot, DHD_AT.y);
     gl.uniform3fv(u.u_eye!, toHead(DHD_AT, [eye[0] - at[0]!, eye[1] - at[1]!, eye[2] - at[2]!]));
     gl.uniform4fv(u.u_keys!, this.keys.keys);
     gl.uniform4fv(u.u_place!, this.places);

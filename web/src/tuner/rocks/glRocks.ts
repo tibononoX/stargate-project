@@ -6,12 +6,21 @@ import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../l
 import type { Cover } from '../camera/cover.ts';
 import { PAINT, viewMatrix, type TreeEye } from '../trees/glTrees.ts';
 import { grainBlocks, grainTextures } from './grain.ts';
-import { BED, CORNER, FORMS, rockMesh, type Form, type Mesh } from './make.ts';
+import { BALLS, BED, BROKEN, CORNER, FORMS, rockMesh, WORN, type Form, type Mesh } from './make.ts';
 import { BEDS, GRAINS, GROWS, ROCK_GLSL } from './paint.ts';
+import { FOOT_GLSL, sunkOf } from '../camera/foot.ts';
+
+/** How far round a rock is, m, of its size (the viewer's `u_place.w`): its forms' balls' mean (make.ts BALLS, as Play in 3D's have them). */
+const FOOT_RADIUS = (Object.values(BALLS).reduce((s, b) => s + b.radius, 0) / Object.values(BALLS).length).toFixed(3);
 
 type V3 = readonly [number, number, number];
 /** A rock to draw: which form, where its foot is (x, z, m), how big, turned so far (radians). */
 export type Laid = { form: Form; at: readonly [number, number]; size: number; turn: number };
+/** How deep one lies sunk, of its size (foot.ts sunkOf): its own by where it lies. */
+const sunkHere = (r: Laid) => {
+  const own = (((Math.sin(r.at[0] * 12.9898 + r.at[1] * 78.233) * 43758.5453) % 1) + 1) % 1;
+  return sunkOf((WORN as readonly Form[]).includes(r.form) ? 'worn' : (BROKEN as readonly Form[]).includes(r.form) ? 'broken' : 'stone', BALLS[r.form].high, own);
+};
 /** The rocks' world and ground: its bedrock, its seed, the ground they lie on, whether snow lies. */
 export type RockWorld = { rock: Rock; seed: number; on: Cover; snow: boolean };
 
@@ -55,11 +64,19 @@ uniform int u_pass; uniform vec3 u_sun; uniform vec4 u_place; uniform float u_tu
 out vec4 o;
 ${PAINT}
 ${ROCK_GLSL}
+${FOOT_GLSL}
+// The ground here at a place of it (m): as the ground is painted (u_pass 2).
+vec3 groundHere(vec3 p) { return mix(u_ground, vec3(0.92, 0.94, 0.96), u_snow) * (0.86 + 0.18 * rockRelief(p, 1.4).x + 0.1 * rockRelief(p, 6.0).x); }
 void main() {
-  if (u_pass == 1) { o = vec4(0, 0, 0, 1); return; }
+  // (Its shadow: what is over its ground alone casts one, what lies sunk under it none.)
+  if (u_pass == 1) {
+    if (v_world.y < 0.0) discard;
+    o = vec4(0, 0, 0, 1);
+    return;
+  }
   if (u_pass == 2) {
     rockPx_ = length(fwidth(v_world)) * 0.7;
-    vec3 g = mix(u_ground, vec3(0.92, 0.94, 0.96), u_snow) * (0.86 + 0.18 * rockRelief(v_world, 1.4).x + 0.1 * rockRelief(v_world, 6.0).x);
+    vec3 g = groundHere(v_world);
     o = vec4(paint(g, vec3(0, 1, 0), 0.0, 1.0), 1.0);
     return;
   }
@@ -69,6 +86,11 @@ void main() {
   vec3 up = spin * n;
   vec3 col = rockPaint(v_at, n, v_own.x, u_stone, u_moss, vec4(u_grows, v_own.z), v_own.y, u_own, length(fwidth(v_at)) * 0.7, up.y, -up.z, v_at.y / u_place.w, rockCut(v_own.x, v_at));
   col = mix(col, vec3(0.93, 0.95, 0.97), u_snow * smoothstep(0.34, 0.6, up.y + 0.3 * (rockRelief(v_at, 7.0).x - 0.5)));
+  // Its foot in its ground, as Play in 3D's (foot.ts): the ground's grain read where it is on the ground, under that place of it.
+  rockPx_ = length(fwidth(v_world)) * 0.7;
+  vec3 flat_ = vec3(v_world.x, 0.0, v_world.z);
+  float foot = footShare(v_world.y, ${FOOT_RADIUS} * u_place.w, up.y, 0.6 * rockRelief(flat_, 9.0).x + 0.4 * rockRelief(flat_, 23.0).x - 0.5);
+  col = mix(col, groundHere(flat_) / max(v_own.y, 0.4), foot);
   o = vec4(paint(col * v_own.y, spin * n, 0.0, v_own.y), 1.0);
 }`;
 
@@ -166,7 +188,8 @@ export class RockRenderer {
     gl.uniform1f(u.u_snow!, world.snow || world.on === 'ice' ? 1 : 0);
     const one = (part: Part, pass: number, r: Laid | null, own: number) => {
       gl.uniform1i(u.u_pass!, pass);
-      gl.uniform4f(u.u_place!, r ? r.at[0] : 0, 0, r ? r.at[1] : 0, r ? r.size : 1);
+      // (Sunk in its ground as long lain there, as in Play in 3D: foot.ts SINK.)
+      gl.uniform4f(u.u_place!, r ? r.at[0] : 0, r ? -sunkHere(r) * r.size : 0, r ? r.at[1] : 0, r ? r.size : 1);
       gl.uniform1f(u.u_turn!, r ? r.turn : 0);
       gl.uniform1f(u.u_own!, own);
       gl.bindVertexArray(part.vao);

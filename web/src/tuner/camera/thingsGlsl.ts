@@ -10,6 +10,8 @@ import { BED, BROKEN, FORMS, STONES, WORN, type Form } from '../rocks/make.ts';
 import { GROWS, MOSS_GLSL, ROCK_GLSL } from '../rocks/paint.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
+import { FOOT_GLSL, SINK } from './foot.ts';
+import { MATERIALS } from './groundPaint.ts';
 import { look } from './look.ts';
 import { OCTAHEDRON, SHOWN_GLSL } from '../trees/glTrees.ts';
 
@@ -73,6 +75,13 @@ uniform float u_life;
 const vec4 BALLS[${KINDS.length}] = vec4[${KINDS.length}](${KINDS.map((k) => `vec4(${[...ballOf(k).centre, ballOf(k).radius].map(f).join(', ')})`).join(', ')});
 ${ofCoverGlsl('grassyOf', GRASSY)}
 bool rocky(int kind) { return ${THE_ROCKS} || ${among(STONES)}; }
+// How deep a rock lies sunk in its ground, of its size (foot.ts SINK): its own by where its foot is.
+float sunkOf(int kind, vec2 foot) {
+  float own = fract(sin(dot(foot, vec2(12.9898, 78.233))) * 43758.5453);
+  vec2 s = ${among(WORN)} ? vec2(${f(SINK.worn[0])}, ${f(SINK.worn[1])}) : ${among(BROKEN)} ? vec2(${f(SINK.broken[0])}, ${f(SINK.broken[1])}) : ${among(STONES)} ? vec2(${f(SINK.stone[0])}, ${f(SINK.stone[1])}) : vec2(0.0);
+  // (A low one less: of how high its middle is, BALLS's.)
+  return mix(s.x, s.y, own) * BALLS[kind].y / ${f(SINK.high)};
+}
 // What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS).
 const vec3 GROWS[${N_COVERS}] = vec3[${N_COVERS}](${COVERS.map((c) => `vec3(${[GROWS[c].moss, GROWS[c].lichen, GROWS[c].varnish].map(f).join(', ')})`).join(', ')});
 vec3 growsOn(int cover) { return GROWS[cover] * vec3(u_life, u_life, 1.0); }
@@ -152,7 +161,10 @@ const THIN_GLSL = `${any(['bush', 'fern', 'berry'])} ? 0.6 : ${any(['tuft'])} ? 
  * its beds, m, how light it is there, how much of an edge; what lies on it there (GROWS) and its own number (0: no rock); its moss's colour and its size; its frame
  * in the world.
  */
-export const ROCK_OWN_GLSL = (way: 'in' | 'out') => `${way} vec3 v_spot;
+export const ROCK_OWN_GLSL = (way: 'in' | 'out') => `// Its ground at its foot (foot.ts): its colour, which of groundPaint.ts's materials; how high over its ground a place of it is, how big round it is, m.
+flat ${way} vec4 v_ground;
+${way} vec2 v_over;
+${way} vec3 v_spot;
 ${way} vec3 v_rocky;
 flat ${way} vec4 v_grows;
 flat ${way} vec4 v_moss;
@@ -176,7 +188,7 @@ out vec3 v_color;
 out float v_thin;
 flat out float v_snow;
 flat out vec2 v_shown;
-${depth ? '' : ROCK_OWN_GLSL('out')}
+${depth ? '' : `${ROCK_OWN_GLSL('out')}\nuniform vec3 u_floor;\nuniform vec3 u_snow;\n${FOOT_GLSL}`}
 ${TURF_GLSL}${depth ? '' : ROUND_GLSL + CORNER_GLSL + GATE_CORNER_GLSL}
 ${OWN_GLSL}
 void main() {
@@ -188,6 +200,8 @@ void main() {
   v_snow = snowOn(cover, now, where >> 6);
   mat3 to = laid(kind, a_how.x, normalize(vec3(-a_how.z, 1.0, -a_how.w)));
   vec3 at = to * a_at * a_place.w + a_place.xyz;
+  // (Sunk in its ground, a rock, as long lain there: foot.ts SINK; its shadow the same.)
+  at.y -= sunkOf(kind, a_place.xz) * a_place.w;
   vec3 n = to * a_out;
   float px = 2.0 * BALLS[kind].w * a_place.w * u_focal / max(length(a_place.xyz + to * BALLS[kind].xyz * a_place.w - u_eyeAt), 0.01);
   v_shown = vec2(u_focal > 0.0 ? givenWay(kind, px) : 0.0, 1.0);
@@ -198,6 +212,14 @@ ${depth ? '' : `  v_spot = a_at * a_place.w;
   v_rocky = vec3(0.0);
   v_grows = vec4(0.0);
   v_moss = vec4(0.0, 0.0, 0.0, 1.0);
+  // (Its ground at its foot, as the ground at one's feet has it there (glTrial.ts nearGround): its soil under its grass, its woods' floor, its soil, its stones,
+  // its snow.)
+  int mat_ = v_snow > 0.5 ? ${MATERIALS.indexOf('snow')} : footMaterial(cover);
+  vec3 soil_ = toneAt(cover, south, 2);
+  vec3 ground_ = mat_ == ${MATERIALS.indexOf('grass')} ? mix(soil_, grassThere(cover, south, a_place.xz), 0.4) : mat_ == ${MATERIALS.indexOf('litter')} ? u_floor : mat_ == ${MATERIALS.indexOf('snow')} ? u_snow : mat_ == ${MATERIALS.indexOf('scree')} ? mix(soil_, u_rock, 0.5) : soil_;
+  v_ground = vec4(ground_, float(mat_));
+  // (Its ground's plane through its foot, as laid() lays it.)
+  v_over = vec2(at.y - a_place.y - a_how.z * (at.x - a_place.x) - a_how.w * (at.z - a_place.z), BALLS[kind].w * a_place.w);
 `}  if (rocky(kind)) {
 ${depth ? '' : `    v_rocky = vec3((a_color.x - ${f(ROCK_TINT)}) / ${f(BED)} * a_place.w, a_color.yz);
     v_grows = vec4(growsOn(cover), clamp((a_how.y - 0.82) / 0.34, 0.001, 0.999));
