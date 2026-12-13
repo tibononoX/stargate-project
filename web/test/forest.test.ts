@@ -6,6 +6,11 @@ import { CROWN, FOREST_KINDS, GROVE_BITS, LEAVES_AT, nameOf, POOL, POOL_BITS, SI
 import { FADE_OVER, LEVEL_AT, levelsAt } from '../src/tuner/trees/glTrees.ts';
 import { STRIDE, VARIANTS } from '../src/tuner/trees/make.ts';
 import { makeKind } from '../src/tuner/trees/kinds.ts';
+import { readFileSync } from 'node:fs';
+import { forestLooks, kindYears, YEAR_PIXEL_GLSL } from '../src/tuner/camera/treeYear.ts';
+
+// (Its line ends as they are written, though a checkout on Windows ends them in two characters.)
+const source = (f: string) => readFileSync(new URL(`../src/tuner/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the forest', () => {
   it('has every tree in each of its shapes, told by a number', () => {
@@ -24,6 +29,25 @@ describe('the forest', () => {
     expect(picturesMb(75, true)).toBeCloseTo(472, -1);
     expect(picturesMb(75)).toBeLessThan(330);
     expect(NEAR_LAYERS).toBeLessThan(POOL.length);
+  });
+
+  it("keeps each kind's year at every distance: its flowers, its fruit, its leaves fallen and its own tint on its impostors and its dots as on its models (terrain rule 9)", () => {
+    // (Each kind's flowers and fruit now, its north's then its south's, as its models have them.)
+    const [north, south] = [forestLooks(0.03), forestLooks(0.53)];
+    const years = kindYears(north, south);
+    FOREST_KINDS.forEach((name, i) => {
+      expect(Array.from(years.subarray(i * 16, i * 16 + 8)).map((v) => +v.toFixed(5)), name).toEqual([...north[name].bloom, ...north[name].fruit].map((v) => +v.toFixed(5)));
+      expect(Array.from(years.subarray(i * 16 + 8, i * 16 + 16)).map((v) => +v.toFixed(5)), name).toEqual([...south[name].bloom, ...south[name].fruit].map((v) => +v.toFixed(5)));
+    });
+    expect(north.blossom.bloom[3]).toBeGreaterThan(0.5);
+    // (A leaf's pixel by its own number: a fruit first, then a flower, then a leaf while it has them, as the models' yearOf.)
+    const models = source('trees/glTrees.ts');
+    expect(models).toContain('if (k < u_fruit.a) return 2;\n  if (k < u_fruit.a + u_bloom.a) return 1;');
+    expect(YEAR_PIXEL_GLSL).toContain('if (k < fruit.a) return 2;\n  if (k < fruit.a + bloom.a) return 1;\n  return k < leaves ? 0 : -1;');
+    // (Both the impostors' and the dots' pixels go through it, their leaves' colour their own kind's tint.)
+    const forest = source('camera/forest.ts');
+    expect(forest.match(/yearPixel\(/g)?.length).toBe(2);
+    expect(forest).toContain('in30(leaf * look_.rgb)');
   });
 
   it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", { timeout: 60_000 }, () => {

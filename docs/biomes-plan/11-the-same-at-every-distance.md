@@ -24,7 +24,8 @@ flowers, fruit, autumn colours) through every level, in their season.
    its pictures' own straw on the whole (grassCards.ts `dryMean`). Painted a grass type a beat as the world loads (66 ms each; 460 all at once).
 2. **Trees' colours through every level**: an impostor and a dot their kind's own tint, its leaves' share, its flowers and its fruit (their colour and
    share, sprinkled over its leaves' pixels as its models have them), its autumn's colour; the land's painted woods each cover's own trees, not the
-   woods' four.
+   woods' four. *Impostors and dots done 2026-12-14* (treeYear.ts `kindYears`, `YEAR_PIXEL_GLSL`: a leaf's pixel a fruit, a flower, a leaf or fallen
+   by the models' own rule, in cells of 35 cm, a dot's in sixteenths of it; a dot's leaves its kind's tint): the painted woods still to do.
 3. **Trees gathered farther off**: past the dots' nearest, a patch of trees on one card, its picture baked from its stand's own impostors (each cover's
    make-up, a few of each, as the grass cards are), its leaves' colours its trees'; the dots fewer, the cost lower.
 

@@ -61,6 +61,26 @@ export function forestLooks(phase: number, blossom?: readonly [number, number, n
 }
 
 /**
+ * Each kind's flowers and its fruit now (FOREST_KINDS' order), its north's then its south's: their colour and their share, for its impostors and its dots
+ * (YEAR_PIXEL_GLSL: so many of its leaves' pixels flowers, so many fruit, as its models have them, the same moment). 2 × kinds × 8 numbers.
+ */
+export function kindYears(north: Record<ForestKind, LookNow>, south: Record<ForestKind, LookNow>, out: Float32Array = new Float32Array(FOREST_KINDS.length * 16)): Float32Array {
+  FOREST_KINDS.forEach((name, i) => [north, south].forEach((looks, h) => out.set([...looks[name].bloom, ...looks[name].fruit], (i * 2 + h) * 8)));
+  return out;
+}
+/** GLSL: what a kind's year (kindYears, `u_kindYears`, set a draw) makes of one of its leaves' pixels, by its own number `k` (0 to 1): 2 a fruit, 1 a
+ * flower, 0 a leaf, -1 fallen; as its models' leaves (trees/glTrees.ts yearOf); `at` its kind's place by its half of the planet, `leaves` how many of
+ * its leaves are on it. And the colour of a flower or a fruit, as the models paint them. */
+export const YEAR_PIXEL_GLSL = `uniform vec4 u_kindYears[${FOREST_KINDS.length * 4}];
+int yearPixel(int at, float k, float leaves) {
+  vec4 bloom = u_kindYears[at * 2], fruit = u_kindYears[at * 2 + 1];
+  if (k < fruit.a) return 2;
+  if (k < fruit.a + bloom.a) return 1;
+  return k < leaves ? 0 : -1;
+}
+vec3 yearColour(int at, int is, float k) { return is == 2 ? u_kindYears[at * 2 + 1].rgb * (0.82 + 0.36 * fract(k * 97.3)) : u_kindYears[at * 2].rgb * (0.86 + 0.2 * fract(k * 61.7)); }`;
+
+/**
  * The impostors' looks: for each tree of the forest's pool (treePlaces.ts POOL: its names, each in VARIANTS shapes), its north's then its south's,
  * its mean tone (against its woods') and how many of its leaves are on it. 2 × pool × 4 numbers.
  */
