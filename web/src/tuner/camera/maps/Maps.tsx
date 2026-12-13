@@ -16,6 +16,7 @@ import { useStore } from '../../../lib/store.ts';
 import type { MapRenderer } from './glMap.ts';
 import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
 import { StarMap, type MapStage, type SurfaceMark } from './StarMap.tsx';
+import type { PlanetShot } from '../dive.ts';
 
 /** Everything the book could show. */
 const ALL = { oneWay: true, unreachable: true, players: true, canon: true, found: true };
@@ -30,6 +31,8 @@ export function Maps({
   marks,
   onMark,
   extra,
+  onShot,
+  moment,
 }: {
   level: DeepLevel;
   onLevel: (level: DeepLevel) => void;
@@ -40,6 +43,10 @@ export function Maps({
   onMark: (id: string) => void;
   /** What the gate's world's card adds, here. */
   extra?: ReactNode;
+  /** How the world one is on is drawn, each time it is. */
+  onShot?: (shot: PlanetShot) => void;
+  /** The moment the 3D world shows (ms, server time: its hour and day, not the game's clock): the maps show it too, its planet lit as the view is. */
+  moment?: number;
 }) {
   const planets = useStore((s) => s.planets);
   const bookmarks = useStore((s) => s.bookmarks);
@@ -89,6 +96,7 @@ export function Maps({
           seed={shown.seed}
           system={world.system}
           name={shown.name}
+          at={moment}
           place="panel"
           stage={stage}
           away={level === 'galaxy' || visited !== null}
@@ -107,6 +115,7 @@ export function Maps({
             } else if (!id && level === 'orbit') onLevel('system');
           }}
           marks={away ? () => [] : marks}
+          onShot={away ? undefined : onShot}
           onMark={onMark}
           onCard={(gate) => (gate && !away ? extra : null)}
         >

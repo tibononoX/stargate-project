@@ -784,8 +784,10 @@
   align-items: center;
   gap: 8px;
 }
-/* (The game's maps under the tabs, below them: their own buttons in their top corner stay clear.) */
-.camera-map:not([data-level='ground']) {
+/* (The game's maps under the tabs, below them: their own buttons in their top corner stay clear; their layer faded as the view dives through it.) */
+.camera-map-deep {
+  position: absolute;
+  inset: 0;
   background: rgb(8, 10, 16);
 }
 .camera-map .sm-window[data-full],

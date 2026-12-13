@@ -54,6 +54,7 @@ import { GROUND_HIGH, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lo
 import { gateBasis } from './heavens.ts';
 import type { SurfaceMark } from './maps/StarMap.tsx';
 import { prepareMapFor } from './maps/renderers.ts';
+import { DIVE_MS, FADE_MS, between, handoff, overhead, type PlanetShot } from './dive.ts';
 import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
@@ -288,6 +289,8 @@ const OF_HEIGHT = 1.3;
 const LIGHT = 299_792_458;
 /** As far as it goes, m; as low as it goes far from the gate, where no land is made yet but its shape. */
 const OUT = 2_000_000_000;
+/** Where the dive starts or ends when the map has not drawn the planet: so many of its radii over the player. */
+const ORBIT_HIGH = 2.4;
 /** The map is made ready in the background at the latest so long after the view is first drawn, ms, the land round still coming or not. */
 const MAP_AHEAD = 20_000;
 const LOW_AFAR = 400;
@@ -349,9 +352,33 @@ export function CameraTrial() {
   const groundHigh = useRef<{ to: number; now: number; from: number } | null>(null);
   /** Where the player is on the planet, the way to them from its middle. */
   const whereNow = useRef<V3>([0, 1, 0]);
-  const mapHooks = useRef<MapHooks>({ marks: new Map(), far: new Map(), facts: { current: null } }).current;
+  const mapHooks = useRef<MapHooks>({ marks: new Map(), far: new Map(), facts: { current: null }, layer: { current: null } }).current;
   const compassDrive = useRef<CompassDrive | null>(null);
+  /**
+   * From the planet down to the ground round the player, or back up (dive.ts; the owner's request, 2026-12-13): which way, since when (ms), from what
+   * camera; the map kept while it fades out, the ground's own panel and marks hidden till the camera is there.
+   */
+  const diveNow = useRef<{ dir: 'down' | 'up'; start: number; from: Craft | null; gone?: boolean } | null>(null);
+  const [keepMaps, setKeepMaps] = useState(false);
+  const [diving, setDiving] = useState<'down' | 'up' | null>(null);
+  /** How the map last drew the planet, and when (ms); the dive's camera the last beat. */
+  const shotNow = useRef<{ shot: PlanetShot; at: number } | null>(null);
+  const diveCraft = useRef<Craft | null>(null);
+  const stopDive = () => {
+    diveNow.current = null;
+    setKeepMaps(false);
+    setDiving(null);
+  };
   const toLevel = (l: Level) => {
+    const was = mapNow.current;
+    const going = was === 'orbit' && l === 'ground' ? 'down' : was === 'ground' && l === 'orbit' ? 'up' : null;
+    if (going) {
+      // (Turned back halfway: from where its camera is now, the map not shown again.)
+      const from = diveNow.current ? diveCraft.current : null;
+      diveNow.current = { dir: going, start: performance.now(), from };
+      setKeepMaps(going === 'down' && !from);
+      setDiving(going);
+    } else if (diveNow.current) stopDive();
     mapNow.current = l;
     setMapLevel(l);
   };
@@ -521,6 +548,8 @@ export function CameraTrial() {
     const controls = new Controls();
     const height = new CameraHand(canvas.current!, KEPT?.view ?? (VIEWS.find((v) => v === asked.get('view')) as View | undefined));
     handNow.current = height;
+    // (Made again with the map open, the page reloaded in place while it is worked on: it knows.)
+    height.map = mapNow.current !== null;
     // (Taken again once one has written in the address book, unless the menu opened or the camera is over the dial meanwhile.)
     const page = new OnPage(canvas.current!, stage.current!, () => {
       if (menuNow.current === null && !overNow.current && document.pointerLockElement !== canvas.current) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
@@ -556,8 +585,9 @@ export function CameraTrial() {
     let levelUntil = 0;
     /** The free camera as it was, while the map's view stands in for it for a beat (its orbit, or the ground from over the free camera). */
     let seenAs: [(ReturnType<typeof eyeFor> & { roll?: number }) | null, Flyer | null, Craft | null] | null = null;
-    let mapWas = false;
+    let mapWas = mapNow.current !== null;
     let factsAt = 0;
+    let pinShown = 0;
     /** When the view was first drawn; whether the map has been made ready (its renderer, the planet's ground) in the background. */
     let drawnAt = -1;
     let mapReady = false;
@@ -568,6 +598,7 @@ export function CameraTrial() {
       if (!open) {
         mapNow.current = null;
         setMapLevel(null);
+        stopDive();
         if (!overNow.current && menuNow.current === null) void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
         return;
       }
@@ -785,7 +816,7 @@ export function CameraTrial() {
       controls.useKey = useKey;
       height.bookKey = bookKey;
       // (Nor while the map shows anything but the ground under him: on foot one may walk on over it.)
-      const mapHolds = mapNow.current !== null && (mapNow.current !== 'ground' || !!free);
+      const mapHolds = mapNow.current !== null && (mapNow.current !== 'ground' || !!free || !!diveNow.current);
       let way: Input = passes?.leaves ? goesIn : passes || held || mapHolds ? STILL : controls.read(!free);
       // (Out of the gate on his own feet, unless one takes him elsewhere.)
       if (ARRIVAL && comes.out && comes.for < COMES.walks) {
@@ -937,7 +968,8 @@ export function CameraTrial() {
       // (The map's ground as high as its wheel asks, eased there.)
       if (!groundHigh.current || groundHigh.current.from !== s.mapFar) groundHigh.current = { to: s.mapFar, now: s.mapFar, from: s.mapFar };
       groundHigh.current.now = easedHigh(groundHigh.current.now, groundHigh.current.to, dt);
-      rig = rigged(rig, { ...s, mapFar: groundHigh.current.now }, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
+      const sMap = { ...s, mapFar: groundHigh.current.now };
+      rig = rigged(rig, sMap, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
         // and the triggers its speed, sprinting five times as fast; its view narrower or wider, rolled, levelled when asked.
@@ -980,9 +1012,59 @@ export function CameraTrial() {
       }
       // Elsewhere on the planet it is another hour: the sun is higher there, or it is night. (Walking there too, the planet terrain's.)
       whereNow.current = free && flyer ? flyer.up : wayTo(him_.x, him_.z);
-      // The map's ground over the free camera (MapScreen.tsx), drawn as the free camera's for this beat.
+      // The map's own views (MapScreen.tsx), drawn as the free camera's for this beat: from the planet down to the ground or back up (dive.ts), first
+      // where it sees the planet as the map draws it, the map fading over it; or the ground from over the free camera.
       const level = mapNow.current;
-      if (level === 'ground' && free && flyer) {
+      const realFree = free;
+      /** The ground's view: over the free camera when flying, else the rig's own at its map; and how wide it sees, degrees. */
+      const groundView = (): Craft =>
+        free && flyer ? craftOf({ ...flyer, y: groundUnder(free.x, free.z) + groundHigh.current!.now, pitch: (s.mapTilt * Math.PI) / 180 }, 0) : craftOf(flyerAt(eyeFor(rig, sMap, heightAt)), 0);
+      const groundWide = free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes;
+      const fadeMaps = (k: number) => void (mapHooks.layer.current && (mapHooks.layer.current.style.opacity = k.toFixed(3)));
+      let dived: Craft | null = null;
+      const d = diveNow.current;
+      if (d) {
+        const basis = gateBasis(planet().place.latitude, planet().place.facing);
+        // (The map's last picture of the planet; none where it drew it too small to go by.)
+        const shot = shotNow.current && shotNow.current.shot.r > 20 ? shotNow.current.shot : null;
+        const top = shot ? handoff(shot, basis, groundWide, size.w, size.h, RADIUS) : overhead(whereNow.current, basis.axis, ORBIT_HIGH * RADIUS, RADIUS);
+        const t = performance.now() - d.start;
+        if (d.dir === 'down') {
+          const fade = d.from ? 0 : FADE_MS;
+          if (t < fade) {
+            dived = top;
+            fadeMaps(1 - t / fade);
+          } else {
+            d.from ??= top;
+            if (!d.gone) {
+              d.gone = true;
+              setKeepMaps(false);
+            }
+            const u = (t - fade) / DIVE_MS;
+            if (u < 1) dived = between(d.from, groundView(), u, RADIUS);
+            else stopDive();
+          }
+        } else {
+          d.from ??= groundView();
+          if (t < DIVE_MS) {
+            dived = between(d.from, top, t / DIVE_MS, RADIUS);
+            fadeMaps(0);
+          } else if (t < DIVE_MS + FADE_MS) {
+            dived = top;
+            fadeMaps((t - DIVE_MS) / FADE_MS);
+          } else {
+            fadeMaps(1);
+            stopDive();
+          }
+        }
+      }
+      diveCraft.current = dived;
+      if (dived) {
+        seenAs = [free, flyer, craft];
+        const f = flyerOf(dived);
+        flyer = { up: f.up, y: f.y, yaw: f.yaw, pitch: f.pitch };
+        free = { ...flatAt(f.up), y: f.y, yaw: f.yaw, pitch: f.pitch, level: 0.5, roll: f.roll };
+      } else if (level === 'ground' && free && flyer) {
         seenAs = [free, flyer, craft];
         const y = groundUnder(free.x, free.z) + groundHigh.current.now;
         const pitch = (s.mapTilt * Math.PI) / 180;
@@ -994,9 +1076,10 @@ export function CameraTrial() {
         if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
         sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
-      const own = free ?? bobEye(eyeFor(rig, s, heightAt, ask.back), bob, m.facing, headBob * rig.eyes);
+      const own = free ?? bobEye(eyeFor(rig, sMap, heightAt, ask.back), bob, m.facing, headBob * rig.eyes);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
-      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
+      // (Diving, as wide as the ground's view it goes to or comes from.)
+      const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
@@ -1006,7 +1089,8 @@ export function CameraTrial() {
         audio.hear3d(h);
       }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
-      const round = free ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
+      // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)
+      const round = free && !(dived && !realFree) ? { x: free.x, y: groundUnder(free.x, free.z), z: free.z } : who;
       const high = free ? free.y - round.y : 0;
       // How much of him is there: none through his own eyes, none over the dial if he stands before it.
       const shown = ((from: number) => (dial ? from + ((inTheWay(dial, DHD_AT, who) ? 0 : 1) - from) * smooth(0.25, 0.7, reaches) : from))(inside ? 0 : 1);
@@ -1075,7 +1159,9 @@ export function CameraTrial() {
           ARRIVAL.ready();
         } else ARRIVAL.expect(comes.drawn ? Math.max(0.5, 3.5 - drawnFor) : 3.5 + Math.min(40, (performance.now() / 1000) * (1 / Math.max(0.05, r.loading) - 1)));
       }
-      if (pin.current) pin.current.style.opacity = String(free ? 0 : smooth(0.3, 0.8, rig.map));
+      // (Where he is on the map, coming in softly once the view is his own again.)
+      pinShown += ((free ? 0 : smooth(0.3, 0.8, rig.map)) - pinShown) * (1 - Math.exp(-dt * 10));
+      if (pin.current) pin.current.style.opacity = pinShown.toFixed(3);
       // The compass on foot (Compass.tsx): where the view looks, the place picked on the map; the map's marks and figures.
       {
         axis ??= gateBasis(planet().place.latitude, planet().place.facing).axis;
@@ -1236,6 +1322,10 @@ export function CameraTrial() {
           hooks={mapHooks}
           zoom={(n) => void (groundHigh.current && (groundHigh.current.to = zoomed(groundHigh.current.to, n, GROUND_HIGH)))}
           marks={surfaceMarks}
+          keepMaps={keepMaps}
+          diving={diving}
+          onShot={(shot) => (shotNow.current = { shot, at: performance.now() })}
+          moment={time}
         />
       )}
       {!menu && !mapLevel && !preparing && !asked.has('bare') && (

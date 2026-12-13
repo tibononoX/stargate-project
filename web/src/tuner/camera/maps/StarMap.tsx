@@ -20,6 +20,7 @@ import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
 import { focal, viewOf } from '../../../lib/starMap.ts';
 import { groundOf, onGround } from './ground.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
+import type { PlanetShot } from '../dive.ts';
 import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, insetsOf, isHidden, momentWords, PITCH, placeLabels, siblings, sizeOf, speedsOf, speedWords, type Flight, type MapSize, type Shown } from '../../../lib/starMap.ts';
 import { bodyCard, bodyKind, bodyName, shortKind } from '../../../lib/starMapCards.ts';
 import { bodyShot, frameAt, homeShot, homeYaw, modelOf, placesAt, type MapModel } from '../../../lib/starMapScene.ts';
@@ -80,6 +81,7 @@ export function StarMap({
   onPicked,
   marks,
   onMark,
+  onShot,
 }: MapWorld & {
   /** The gate's world's name. */
   name?: string | undefined;
@@ -114,6 +116,8 @@ export function StarMap({
   /** Places on the gate's world's ground, read each time it is drawn: each where it is on its ball (its prime meridian the gate's, its east, its north). */
   marks?: () => readonly SurfaceMark[];
   onMark?: (id: string) => void;
+  /** Told how the gate's world is drawn, each time it is (dive.ts: the 3D view put where it sees it so, to go down to its ground). */
+  onShot?: (shot: PlanetShot) => void;
 }) {
   const map = useSystemBodies({ env, seed, system: given, giant });
   const model = useMemo(() => modelOf(map, at ?? serverNow()), [map]);
@@ -126,9 +130,12 @@ export function StarMap({
   const closeNow = useRef(closeUp);
   /** Whether it has been told what to show from outside since it opened. */
   const opened = useRef(false);
+  const framed = useRef(closeUp);
   closeNow.current = closeUp;
   const marksNow = useRef(marks);
   marksNow.current = marks;
+  const shotTo = useRef(onShot);
+  shotTo.current = onShot;
   const surface = useRef<HTMLDivElement>(null);
   const [ownFull, setFull] = useState(false);
   const full = stage ? stage.full : ownFull;
@@ -313,10 +320,16 @@ export function StarMap({
   useEffect(() => {
     if (pickId === undefined) return;
     const index = pickId === null ? -1 : (layout.byId.get(pickId === 'gate' ? map.gate.id : pickId) ?? -1);
+    // (The same body named otherwise, the gate's world by its id: nothing to do; framed close or not: there again.)
     if (index !== now.current.picked) pick(index);
-    else fly(index);
-    // (Opened there: there at once, no flight down from the whole system.)
-    if (!opened.current) fly(index, 1);
+    else if (framed.current !== closeUp) fly(index);
+    framed.current = closeUp;
+    // (Opened there: there at once, its first picture too, no flight down from the whole system.)
+    if (!opened.current) {
+      live.current.camera = null;
+      live.current.flight = null;
+      fly(index);
+    }
     opened.current = true;
   }, [pickId, closeUp]);
   // (Told only when it changes: not as it opens, with nothing picked yet.)
@@ -415,6 +428,10 @@ export function StarMap({
       const axis = frame.axes[g]!;
       const x = frame.facings[g]!;
       const [X, Y, Z] = [inView(x), inView([axis[1] * x[2] - axis[2] * x[1], axis[2] * x[0] - axis[0] * x[2], axis[0] * x[1] - axis[1] * x[0]]), inView(axis)];
+      if (s && s.show > 0.5 && shotTo.current) {
+        const at = box.getBoundingClientRect();
+        shotTo.current({ x: s.x + at.left, y: s.y + at.top, r: s.r, X, Y, Z });
+      }
       for (const el of box.children as HTMLCollectionOf<HTMLElement>) {
         const m = all.find((k) => k.id === el.dataset.id);
         if (!m || !s || s.r < 14 || s.show < 0.5) {

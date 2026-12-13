@@ -8,6 +8,7 @@ import { currentPlanet, useStore } from '../../lib/store.ts';
 import { Maps } from './maps/Maps.tsx';
 import { LEGEND, PoiIcon } from './PoiIcon.tsx';
 import type { SurfaceMark } from './maps/StarMap.tsx';
+import type { PlanetShot } from './dive.ts';
 import { LEVELS, LEVEL_NAMES, POIS, levelFor, type Level, type Situation } from './mapLevels.ts';
 
 /** What the 3D view fills in, a beat at a time: the places' marks on the screen and their distances, the panel's live figures. */
@@ -16,6 +17,8 @@ export type MapHooks = {
   marks: Map<string, HTMLElement>;
   far: Map<string, HTMLElement>;
   facts: { current: HTMLDListElement | null };
+  /** The star system map's layer, faded by the 3D view as it dives down to the ground or comes back up (dive.ts). */
+  layer: { current: HTMLDivElement | null };
 };
 
 export function MapScreen({
@@ -30,6 +33,10 @@ export function MapScreen({
   hooks,
   zoom,
   marks,
+  keepMaps,
+  diving,
+  onShot,
+  moment,
 }: {
   level: Level;
   go: (level: Level) => void;
@@ -46,6 +53,12 @@ export function MapScreen({
   zoom: (notches: number) => void;
   /** The places on the gate's world's ground, where they are on its ball (the planet level's marks). */
   marks: () => readonly SurfaceMark[];
+  /** The planet's map kept over the ground's view while it fades out, going down; diving, which way (the ground's own hidden meanwhile). */
+  keepMaps: boolean;
+  diving: 'down' | 'up' | null;
+  onShot: (shot: PlanetShot) => void;
+  /** The 3D world's moment, which its maps show. */
+  moment: number;
 }) {
   const here = useStore(currentPlanet);
   const toggle = (id: string) => pick(picked === id ? null : id);
@@ -80,17 +93,23 @@ export function MapScreen({
   );
   return (
     <div className="camera-map" data-level={level} role="dialog" aria-label="Map">
-      {level !== 'ground' && here ? (
-        <Maps
-          level={level}
-          onLevel={go}
-          here={here}
-          onShut={close}
-          marks={marks}
-          onMark={(id) => id !== 'you' && toggle(id)}
-          extra={<Places picked={picked} toggle={toggle} hooks={hooks} />}
-        />
-      ) : (
+      {(level !== 'ground' || keepMaps) && here && (
+        // (Climbing up to it, hidden till the view is where it draws the planet; the 3D view fades it in, or out going down.)
+        <div className="camera-map-deep" ref={(el) => void (hooks.layer.current = el)} style={diving === 'up' ? { opacity: 0 } : undefined}>
+          <Maps
+            level={level === 'ground' ? 'orbit' : level}
+            onLevel={go}
+            here={here}
+            onShut={close}
+            marks={marks}
+            onMark={(id) => (id === 'you' ? go('ground') : toggle(id))}
+            extra={<Places picked={picked} toggle={toggle} hooks={hooks} />}
+            onShot={onShot}
+            moment={moment}
+          />
+        </div>
+      )}
+      {level === 'ground' && !diving && (
         <>
           {/* (The view under it: the wheel brings it nearer or takes it farther.) */}
           <div className="camera-map-catch" onWheel={(e) => zoom(Math.sign(e.deltaY))} />
