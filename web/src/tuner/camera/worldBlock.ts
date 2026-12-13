@@ -1,6 +1,7 @@
 // This world's numbers for its shaders (worldGlsl.ts), worked out once, and the block they are read from.
 import { sunwardOf } from './climate.ts';
-import { RADIUS } from './globe.ts';
+import { planetMade, RADIUS } from './globe.ts';
+import { EARTHLIKE } from './kit.ts';
 import { WARP } from './globeMap.ts';
 import { CUT, midShift } from './place.ts';
 import { SEED, SEEDED } from './planet.ts';
@@ -29,6 +30,9 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   perAngle_: 1 / CELL_ANGLE,
   cells_: CELLS,
   fineCells_: CELLS * FINE,
+  // (Its planet is made before its view: cameraMain.tsx.)
+  kit_: ((k) => [k.noWater, k.noPlants, k.caps, k.high])(planetMade()?.map.kit ?? EARTHLIKE),
+  rust_: (planetMade()?.map.kit ?? EARTHLIKE).rust,
 });
 
 /** The numbers laid out as the card reads them (std140): each at its place, a vec3 at the start of a row of four. */
@@ -36,9 +40,9 @@ export function laidOut(numbers: Record<Name, number | readonly number[]>): Arra
   const places: { at: number; kind: string; of: number | readonly number[] }[] = [];
   let at = 0;
   for (const [name, kind] of WORLD_NUMBERS) {
-    if (kind === 'vec3') at = Math.ceil(at / 4) * 4;
+    if (kind === 'vec3' || kind === 'vec4') at = Math.ceil(at / 4) * 4;
     places.push({ at, kind, of: numbers[name] });
-    at += kind === 'vec3' ? 3 : 1;
+    at += kind === 'vec3' ? 3 : kind === 'vec4' ? 4 : 1;
   }
   const out = new ArrayBuffer(16 * Math.ceil(at / 4));
   const [floats, ints] = [new Float32Array(out), new Int32Array(out)];

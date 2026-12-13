@@ -9,6 +9,7 @@
 //
 // The graphics card works them out a block at a time, as it does the trees (treePlacesGlsl.ts GROWN_FS, LIES_FS; kept by glThings.ts); here the processor's way,
 // the same: for the tests, and to measure the two against each other (glThings.ts compareThings). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
+import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { COVERS, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
@@ -44,9 +45,9 @@ export const PATCHES_OF = { few: 0.4, many: 1.6, from: 0.3, to: 0.7, open: 0.36,
 /** How much fewer tufts and flowers there are in a thick wood. */
 export const SHADED = { tuft: 0.3, flower: 0.4 } as const;
 /** How much each cover has of some (1 but these): on ice few rocks show; bare rock breaks into more. */
-export const ROCKY: Record<Cover, number> = { ice: 0.12, 'bare rock': 1.5, tundra: 1.2, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 1 };
+export const ROCKY: Record<Cover, number> = fieldOf('rocky');
 /** The covers flowers, tufts and bushes keep off whatever their climate: no soil. */
-export const SOIL: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 1 };
+export const SOIL: Record<Cover, number> = fieldOf('soil');
 
 /** How big each kind is, m (its model some metre big): its least, how much more at its most; kept in a byte. */
 export const SIZED: Record<Kind, readonly [least: number, more: number]> = {

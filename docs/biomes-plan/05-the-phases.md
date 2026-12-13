@@ -79,8 +79,11 @@ that gets plants); over 360 worlds, no plant on a world without life, no snow on
 
 **Under way** (2026-12-13, the owner: "continue onto phase 1 if all goes right"): each world's kit, Play in 3D's own (web `camera/kit.ts`: plants by
 its air and its water, B1; the map reads it), and the table (`camera/biomeKit.ts`: today's ten rows, read by the covers, their steps, the gate and the
-viewer's colours; nothing drawn or heard moved). Next: the bare worlds' grounds (the kits' rows, on foot and from space at once, or a disc of the
-old ones shows), then one rule from space.
+viewer's colours; nothing drawn or heard moved). Then the bare worlds' grounds, on foot, from afar and on the viewer's globe at once: three rows (bare
+earth where nothing grows by water; a dry world's old high ground over the lowest third of its land, an airless one's 12 to 32 %, and its old lava
+plains), coloured by their own rock and their rust (cover.ts `bareTone`), a Mars's caps only under its frost, no snow nor snow line without water, no
+red soil or sand without oxygen. Next: one rule from space (the viewer's map, the gate and the explorer still read the quick biomes: a Mars all ice
+there), then the old worlds' other grounds (dried sea beds, frozen ground, dust, sand seas, young lava) and the badlands, then the checks.
 
 ## Phase 2: woods, meadows and mountains
 

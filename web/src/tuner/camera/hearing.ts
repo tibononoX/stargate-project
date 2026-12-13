@@ -37,7 +37,7 @@ export function soundOfWorld() {
 export const landHeights: Heights = (x, z) => heightAt(x, z);
 
 /** How rough each cover is to the wind: its roughness length z0 (m), as wind engineering tables have them (ice, sand, short and tall grass, scrub, woods). */
-const ROUGH: Record<Cover, number> = { ice: 0.001, desert: 0.005, steppe: 0.02, meadows: 0.03, tundra: 0.03, 'bare rock': 0.05, savanna: 0.1, taiga: 1, woods: 1, jungle: 1.5 };
+const ROUGH: Record<Cover, number> = fieldOf('rough');
 /** How far round the ear the land is weighed for its shelter (m). */
 const SHELTER = 250;
 

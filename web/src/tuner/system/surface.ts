@@ -10,6 +10,8 @@
 // not by the pixel's size alone, which from far off spread every snow line over tens of degrees and every coast over a kilometre of height: its
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
+import { CHOICE, COVERS, HIGH_EDGE, tonesNow, TONES_EACH, unrusted } from '../camera/cover.ts';
+import type { KitNumbers } from '../camera/kit.ts';
 import { BARE_UNDER } from '../camera/biomes.ts';
 import { seaAt } from '../camera/coasts.ts';
 import { STEEP_ROCK } from '../camera/relief.ts';
@@ -48,7 +50,8 @@ const SUMMER: Partial<Record<Biome, Variant>> = { forest: 'mixed', taiga: 'spruc
 export const RELIEF = { flat: 40, ranges: 1500 };
 
 /** A world's own colours, how fast its air cools with height (°C a metre), its radius (m), how high its ranges stand (its crests' share of 2,500 m), and its turn: from the gate's land's ways to its map's (globeMap.ts toMap). */
-export type Palette = { grass: C3; leaf: C3; rock: C3; snow: C3; lapse: number; radius: number; ridges: number; turn: number[] };
+/** `kit`: what the world can have (camera/kit.ts); `bare`: its bare grounds' tones, its bare earth, its old high ground, its lava plains (camera/cover.ts tonesNow). */
+export type Palette = { grass: C3; leaf: C3; rock: C3; snow: C3; lapse: number; radius: number; ridges: number; turn: number[]; kit: KitNumbers; bare: [C3, C3, C3] };
 export function paletteOf(made: World): Palette {
   const { env, seed } = made;
   const cover = landCover({ ...env, variant: SUMMER[env.biome] ?? env.variant }, seed);
@@ -62,6 +65,8 @@ export function paletteOf(made: World): Palette {
     radius: made.map.radiusKm * 1000,
     ridges: ridgesOf(made.map),
     turn: toMap(made.place, made.place.latitude),
+    kit: made.map.kit,
+    bare: ((all) => (['bare earth', 'high ground', 'lava plain'] as const).map((name) => [0, 1, 2].map((c) => all[(COVERS.indexOf(name) * TONES_EACH + 2) * 3 + c]!) as C3) as [C3, C3, C3])(tonesNow(env, seed, 0)),
   };
 }
 
@@ -187,19 +192,24 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   const savanna = hot * (1 - jungle) * smooth(3, 1.2, wets) * 0.75;
   grass = mix3(grass, SAVANNA, savanna);
   grass = mix3(grass, [0.5, 0.47, 0.36], smooth(10, 6, summer));
-  const sand = mix3([0.58, 0.54, 0.46], mix3([0.78, 0.64, 0.42], [0.68, 0.45, 0.28], smooth(0.35, 0.7, country)), smooth(2, 16, warm));
+  // (No red without oxygen to rust it.)
+  const sand = unrusted(mix3([0.58, 0.54, 0.46], mix3([0.78, 0.64, 0.42], [0.68, 0.45, 0.28], smooth(0.35, 0.7, country)), smooth(2, 16, warm)), p.kit.rust);
   // Woods: the taiga's dark blue-greens in the cold, the jungle's deep ones where it is hot and wet.
   const leaf = times(times(scaled(p.leaf, 0.94 + 0.14 * smooth(0.4, 0.6, tops)), mix3([1, 1, 1], [0.72, 0.86, 0.84], cold)), mix3([1, 1, 1], [0.7, 0.95, 0.62], hot * jungle));
   // (From high up the meadows are hardly paler than the woods.)
   grass = mix3(grass, scaled(leaf, 1.25), 0.45 * (1 - dry));
   let c = mix3(mix3(grass, leaf, woods * (1 - dry)), sand, dry);
+  // (What the world can have, camera/kit.ts, as globeGlsl.ts groundAt has it: no plants, its bare earth in their place; no water, its ground by its past.)
+  c = mix3(c, mix3(p.bare[0], sand, dry), p.kit.noPlants);
+  c = mix3(c, mix3(p.bare[2], p.bare[1], smooth(-1, 1, (high - p.kit.high) / HIGH_EDGE)), p.kit.noWater);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line.
   const rough = 260 * (lod2(x, z, 900, 93, px) - 0.5) + 120 * (lod2(x + 5 * 230, z + 5 * 230, 230, 94, px) - 0.5);
   const soft = Math.hypot(0.1 + 0.004 * (14 + relief), widths.summer);
   const steep = smooth(-1, 1, (STEEP_ROCK.ny - ny + STEEP_ROCK.perM * (high - STEEP_ROCK.from)) / Math.hypot(0.02, widths.steep));
-  const bare = Math.max(smooth(-1, 1, (BARE_UNDER - summer + 0.006 * rough) / soft), steep);
-  c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry), bare);
-  const ice = smooth(-1, 1, (-1 - summer - 5 * Math.max(0, 0.78 - ny) + 0.005 * rough) / soft);
+  const bare = Math.max(smooth(-1, 1, (BARE_UNDER - summer + 0.006 * rough) / soft) * (1 - p.kit.noWater), steep);
+  c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry * (1 - p.kit.noWater)), bare);
+  // (Without water, its caps alone.)
+  const ice = mixN(smooth(-1, 1, (-1 - summer - 5 * Math.max(0, 0.78 - ny) + 0.005 * rough) / soft), smooth(-1, 1, (p.kit.caps - summer) / CHOICE.warmth), p.kit.noWater);
   c = mix3(c, p.snow, ice);
   // Bare gravel: a braided river's bed, a dry fan; a salt lake's white shores and its flats.
   c = mix3(c, mix3([0.6, 0.57, 0.5], sand, 0.35 * dry), clamp01(f[o + F.gravel]!));
@@ -221,9 +231,10 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
     // (Its snow's line as its ice's, steeper ground barer, ragged; its waters', their shallows sooner, its sea's salt later.)
     const ground = warm + 5 * Math.max(0, 0.78 - ny) - 0.005 * rough;
     const waters = warm - 1.5 * smooth(-300, 0, under) + 3 * (country - 0.5) + SNOW.sea * (1 - lakes);
-    kept[0] = mixN(ground, waters, sea);
+    // (No snow lies where there is no water.)
+    kept[0] = p.kit.noWater > 0.5 ? 99 : mixN(ground, waters, sea);
     // How much of it its changing plants cover (`CHANGING`): its woods that lose their leaves (`LEAVES`; no taiga's), its taiga, its tundra, its savanna.
-    const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea) * (1 - dry);
+    const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea) * (1 - dry) * (1 - p.kit.noPlants);
     const [canopy, open] = [woods * seen, (1 - woods) * seen];
     const of = { woods: canopy * (1 - cold) * smooth(LEAVES.keep, LEAVES.fall, winter), taiga: canopy * cold, tundra: open * smooth(10, 6, summer), savanna: open * savanna };
     CHANGING.forEach((cover, i) => (kept[1 + i] = of[cover]));

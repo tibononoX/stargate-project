@@ -6,7 +6,7 @@ import { ZERO_GLSL } from '../../lib/glProgram.ts';
 import { TABLE } from './air.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { SEA_GLSL } from './coasts.ts';
-import { CHANGING, SAVANNA, SNOW } from './cover.ts';
+import { CHANGING, CHOICE, HIGH_EDGE, SAVANNA, SNOW } from './cover.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
 import { HOME, MIDS } from './globe.ts';
@@ -339,6 +339,8 @@ uniform samplerCube u_climate;
 // Its season now (cover.ts turnedNow): what each of its changing plants (woods, taiga, tundra, savanna: in its north, then in its south) is now over what it is painted
 // in; w: that half's season, 1 the middle of its summer, -1 of its winter.
 uniform vec4 u_turned[${CHANGING.length * 2}];
+// Its bare grounds' tones (cover.ts tonesNow, the biomes' table's last rows): its bare earth (no plants), its old high ground and its lava plains (no water).
+uniform vec3 u_bare[3];
 // The chart's axes at its middle (globe.ts origin) and the eye's where it is (its right, its up, its back), as the planet has them, by columns.
 uniform mat3 u_chart;
 uniform mat3 u_eyeTurn;
@@ -447,28 +449,36 @@ vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, 
   grass = mix(grass, vec3(${SAVANNA.join(', ')}), savanna);
   grass = mix(grass, vec3(0.5, 0.47, 0.36), wild * smoothstep(10.0, 6.0, summer));
   vec3 sand = mix(vec3(0.58, 0.54, 0.46), mix(vec3(0.78, 0.64, 0.42), vec3(0.68, 0.45, 0.28), smoothstep(0.35, 0.7, country)), smoothstep(2.0, 16.0, warm));
+  // (No red without oxygen to rust it: cover.ts unrusted.)
+  sand = mix(sand, vec3(dot(sand, vec3(1.0 / 3.0))) * vec3(0.96, 1.02, 0.95), 0.65 * (1.0 - rust_));
   // Woods: the taiga's dark blue-greens in the cold, the jungle's deep ones where it is hot and wet.
   vec3 leaf = u_leaf * (0.94 + 0.14 * smoothstep(0.4, 0.6, tops)) * mix(vec3(1.0), vec3(0.72, 0.86, 0.84), cold) * mix(vec3(1.0), vec3(0.7, 0.95, 0.62), hot * jungle);
   // (Seen from afar the meadows are hardly paler than the woods: where a pixel is some hundreds of metres, by what it is, not by the eye's height.)
   grass = mix(grass, leaf * 1.25, 0.45 * smoothstep(30.0, 300.0, px) * (1.0 - dry));
   vec3 c = mix(mix(grass, leaf, woods * (1.0 - dry)), sand, dry);
+  // (What the world can have, kit.ts, worldGlsl.ts kit_, as its covers near one have it: no plants, its bare earth in their place; no water, its ground by
+  // its past, its old high ground over the lowest of its land, its lava plains under it.)
+  c = mix(c, mix(u_bare[0], sand, dry), kit_.y);
+  c = mix(c, mix(u_bare[2], u_bare[1], smoothstep(-1.0, 1.0, (high - u_land.x - kit_.w) / ${f(HIGH_EDGE)})), kit_.x);
   float rough = 260.0 * (mix(${look('rough', 'q')}, 0.5, lost(px, 900.0)) - 0.5) + 120.0 * (mix(${look('rough2', 'q')}, 0.5, lost(px, 230.0)) - 0.5);
   float soft = 14.0 + 0.5 * px;
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   float steep = smoothstep(-0.02, 0.02, steepOver(n.y, high));
-  float bare = max(smoothstep(-1.0, 1.0, (${f(BARE_UNDER)} - summer + 0.006 * rough) / (0.1 + 0.004 * soft)), steep);
-  c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry), bare);
+  float bare = max(smoothstep(-1.0, 1.0, (${f(BARE_UNDER)} - summer + 0.006 * rough) / (0.1 + 0.004 * soft)) * (1.0 - kit_.x), steep);
+  c = mix(c, mix(u_rock, sand * 0.8, 0.6 * dry * (1.0 - kit_.x)), bare);
   float ice = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / (0.1 + 0.004 * soft));
+  // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
+  ice = mix(ice, smoothstep(-1.0, 1.0, (kit_.z - summer) / ${f(CHOICE.warmth)}), kit_.x);
   c = mix(c, u_snow, ice);
   // Its plants in the season it is now, as its covers have them near one (cover.ts): its woods and its taiga turned or bare, its tundra russet, its savanna dry or green.
   float north = smoothstep(-0.05, 0.05, (u_toMap * d).y);
-  vec2 lush = vec2(woods, 1.0 - woods) * (1.0 - dry) * (1.0 - bare) * (1.0 - ice);
+  vec2 lush = vec2(woods, 1.0 - woods) * (1.0 - dry) * (1.0 - bare) * (1.0 - ice) * (1.0 - kit_.y);
   vec4 grown = vec4(lush.x * (1.0 - cold), lush.x * cold, lush.y * wild * smoothstep(10.0, 6.0, summer), lush.y * savanna);
   for (int i = 0; i < ${CHANGING.length}; i++) c += grown[i] * mix(u_turned[2 * i + 1].rgb, u_turned[2 * i].rgb, north);
   // And its snow, where its warmth now is under freezing: ragged, less of it on its steep ground, less of it seen on its woods.
   float now = warm + k.x * mix(u_turned[1].w, u_turned[0].w, north);
   float edge = ${f(SNOW.soft)} + 0.004 * soft;
-  float lies = smoothstep(-1.0, 1.0, (${f(SNOW.at)} - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge);
+  float lies = smoothstep(-1.0, 1.0, (${f(SNOW.at)} - now - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / edge) * (1.0 - kit_.x);
   c = mix(clamp(c, 0.0, 1.0), u_snow * ${f(SNOW.white)}, lies * (1.0 - ${f(Number((1 - SNOW.canopy).toFixed(4)))} * min(1.0, lush.x)));
   // Bare gravel: a braided river's bed, a dry fan (docs/TERRAIN_PLAN.md phase 7).
   c = mix(c, mix(vec3(0.6, 0.57, 0.5), sand, 0.35 * dry), clamp(w.w, 0.0, 1.0));

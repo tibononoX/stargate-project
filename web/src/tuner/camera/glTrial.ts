@@ -376,7 +376,7 @@ ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
   // (Its borders a pixel wide: how much its margins change across one.)
   float s = 0.6 * (fwidth(field) + fwidth(summer) / ${CHOICE.warmth.toFixed(1)}) + 0.002;
   float growing = growingWarmth(warm, half_);
-  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), 0.0, field, s);
+  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), 0.0, field, s, high - u_land.x);
   float north = smoothstep(-0.05, 0.05, v_north.z);
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   int top = 0;
@@ -414,7 +414,8 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
   firsC_ = firShare(warm, field);
   // (Its season now: its winter's warmth at its year's coldest, the field making its snow's edge ragged.)
   seasonC_ = warm + half_ * mix(-u_season, u_season, north) + 1.5 * field;
-  snowNow_ = tone(-1.0 - seasonC_, 0.3);
+  // (None on a world without water: kit.ts, worldGlsl.ts kit_.)
+  snowNow_ = tone(-1.0 - seasonC_, 0.3) * (1.0 - kit_.x);
 }
 #define GRASS_ grassC_
 #define SOIL_ soilC_
@@ -437,8 +438,9 @@ float wetOwn(float high) {
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 vec2 linesAt(vec3 q, float high, vec3 n) {
   float rough = 260.0 * (${look('rough', 'q')} - 0.5) + 120.0 * (${look('rough2', 'q')} - 0.5);
-  float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE), tone(steepOver(n.y, high), 0.01));
-  return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE));
+  // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
+  float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE) * (1.0 - kit_.x), tone(steepOver(n.y, high), 0.01));
+  return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE) * (1.0 - kit_.x));
 }
 ${kind === KIND.far ? `// Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).${LIT_BY_GLSL}${SHADE_GLSL}${CANOPY_GLSL}` : isThing(kind) ? LIT_BY_GLSL : ''}
 // The colours the far land and the ground at one's feet share (docs/land-up-close-plan/10 R1): its trees' tops' lumps (and its soil's patches), its

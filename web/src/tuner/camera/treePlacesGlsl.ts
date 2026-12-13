@@ -231,7 +231,7 @@ void main() {
   float wets = sr.y / max(0.02, 0.02 * warm + k.y);
   float growing = growingWarmth(warm, k.x);
   float field = choiceAt(q, 0.0);
-  coverWeights(sr.x, warm, warm - k.x, wets, growing, dryOf(sr.y, k.z), 0.0, field, 0.0);
+  coverWeights(sr.x, warm, warm - k.x, wets, growing, dryOf(sr.y, k.z), 0.0, field, 0.0, y - u_land.x);
   // How many of its trees grow there, how big (land.ts woodedAt): none on rock too steep for soil.
   float grown = grownIn(growing, 0.0, wets, field);
   float over = steepOver(dot(n, d), y);

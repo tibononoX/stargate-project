@@ -6,7 +6,7 @@ import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
-import { choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, type Cover } from './cover.ts';
+import { choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, THIN, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
 import { bumped, fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 
 export const PIECE = 40;
@@ -175,7 +175,7 @@ function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: reado
   const field = choiceAt(points.at(x, z));
   // (Its borders so wide (`wide`, m) as the field changes across it, as the ground's are a pixel wide: glTrial.ts coversHere.)
   const soft = wide > 0 ? 0.6 * (Math.abs(choiceAt(points.at(x + wide, z)) - field) + Math.abs(choiceAt(points.at(x, z + wide)) - field)) + 0.002 : 0;
-  coverWeights(climate, field, soft, SHARES);
+  coverWeights(climate, field, soft, SHARES, worldKit, y - (Number.isFinite(limits.sea) ? limits.sea : 0));
   return { climate, field, k, lat };
 }
 /** How far its woods' trees are grown there (fewer, smaller towards their limit: never none within their woods, the field leaving them in islands). */

@@ -13,7 +13,7 @@ import { climateOf, daySide, KOPPEN, lockedOf, RAIN, sunwardOf, swingsIn, SWINGS
 import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, plainAt, REEFS, RIDGE_REACH, SHELVES, SPREADING, thinned, trench, wearing } from './coasts.ts';
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
-import { kitOf } from './kit.ts';
+import { kitNumbers, kitOf, type KitNumbers } from './kit.ts';
 import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
@@ -39,6 +39,8 @@ export type GlobeMap = {
   climate: Float32Array;
   /** The way to its sun, for a world with one face for ever to it (climate.ts `sunwardOf`, TERRAIN_RULES 4.5); none for one that turns. */
   sunward: V3 | null;
+  /** What it can have, as the chain and the shaders read it (kit.ts). */
+  kit: KitNumbers;
 };
 /**
  * Its water as the graphics card draws it (docs/TERRAIN_PLAN.md phase 5), a cell: the surface of its sea or its lake there (m over the sea; its ground
@@ -1194,7 +1196,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   const inlets = inletsOf(drawn, cells, neighbours);
   return {
-    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward },
+    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward, kit: kitNumbers(kit, cells, climate.cells, env, seed) },
     plan: { land, radiusKm, plates: list, spread: ground.spread, volcanoes, volcanic, seed, heat, gravity: body.gravity, level: graded, ...standingNow, shelves, shore, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: inlets, salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) },
   };
 }

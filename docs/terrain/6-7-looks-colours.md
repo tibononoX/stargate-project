@@ -54,7 +54,8 @@ moons (`moons.ts` `MoonSurface`) and for later.
 - **Weathering by climate** (the soils): hot and wet, iron red and ochre (laterite); temperate, brown; cold and wet under conifers, grey and leached
   pale under a dark top; grassland, black (thick humus); dry, pale, a salt or lime crust, rock darkened by desert varnish; frozen, grey-brown.
 - **Oxygen**: rust needs it. A world without free oxygen has no red soils or red deserts: its weathered rock stays grey, green-grey, dark (the early
-  Earth's). A thin carbon dioxide air with a trace of oxygen (a Mars) rusts its dust slowly red over billions of years. `gases.o2` decides.
+  Earth's). A thin carbon dioxide air with a trace of oxygen (a Mars) rusts its dust slowly red over billions of years. `gases.o2` decides, from
+  some 2 % of the Earth's (red beds); a Mars's trace is its carbon dioxide's, split by its star's ultraviolet, so it rusts where its numbers give none.
 - **Sand**: its rock's: quartz pale gold (most deserts), basalt black (volcanic beaches), gypsum white, coral pink-white, organic dark (Titan).
 - **Space weathering**: an airless world darkens and reddens with age; its fresh craters and rays bright, its old ones the ground's.
 - **Ice**: white fresh, blue where clear and deep, grey-brown where dusty; tinted by what the star's wind and dust do to it.

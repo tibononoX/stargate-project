@@ -3,7 +3,7 @@
 // planet viewer (system/made.ts), Play in 3D's Debug tab and web/scripts/biomeShares.ts. Pure.
 import { surfaceTemperature, type Environment, type PlanetBody } from '@stargate/shared';
 import { COVERS, coverClimate, coverWeights, N_COVERS, type Cover } from './cover.ts';
-import { kitOf } from './kit.ts';
+import { groundKind, kitOf } from './kit.ts';
 import { CHANNELS, faceWay, neighboursOf, type GlobeMap, type V3 } from './globeMap.ts';
 
 /** How much of the sphere each cell of a face of so many cells a side stands for (a face's corners are smaller on it), the whole sphere 1. */
@@ -30,9 +30,10 @@ export const cellWay = (size: number, c: number): V3 => faceWay(Math.floor(c / (
 /** The cover the 3D world paints a cell with, its share there the most (cover.ts `coverWeights`, its choosing field even), as an index of `COVERS`; -1 under the sea. */
 export function coverOfCell(map: GlobeMap, c: number, weights: Float32Array = new Float32Array(N_COVERS)): number {
   const o = c * CHANNELS;
-  if (map.cells[o]! <= 0) return -1;
+  // (Under its sea, none; a world without water has no sea, its lowest land under its datum too.)
+  if (map.cells[o]! <= 0 && map.kit.noWater < 0.5) return -1;
   const half = map.climate[o]!;
-  coverWeights(coverClimate(map.cells[o + 1]! + half, map.cells[o + 2]!, half, map.climate[o + 1]!, map.climate[o + 2]!, map.cells[o + 3]!), 0, 0, weights);
+  coverWeights(coverClimate(map.cells[o + 1]! + half, map.cells[o + 2]!, half, map.climate[o + 1]!, map.climate[o + 2]!, map.cells[o + 3]!), 0, 0, weights, map.kit, map.cells[o]!);
   let most = 0;
   for (let k = 1; k < N_COVERS; k++) if (weights[k]! > weights[most]!) most = k;
   return most;
@@ -96,7 +97,7 @@ export function nearestCover(map: GlobeMap, cover: number, from: V3): number {
  * temperate; deserts and dry scrub 19; savannas 14; ice 10; tundra 8; temperate grasslands 7, its meadows and steppes together (`TOGETHER`). Its
  * bare rock is counted in the others; mediterranean scrub (2 %) and wet land (a few %) are not covers yet.
  */
-export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.19 };
+export const EARTH_SHARES: Readonly<Record<Cover, number | null>> = { ice: 0.1, 'bare rock': null, tundra: 0.08, taiga: 0.09, woods: 0.08, meadows: 0.07, steppe: 0.07, savanna: 0.14, jungle: 0.14, desert: 0.19, 'bare earth': null, 'high ground': null, 'lava plain': null };
 export const TOGETHER: readonly Cover[] = ['meadows', 'steppe'];
 /** The Earth's share of a cover in words, or nothing. */
 export function earthWords(cover: Cover): string {
@@ -120,14 +121,13 @@ export const KIND_NAMES: Readonly<Record<WorldKind, string>> = {
   airless: 'airless',
 };
 export function kindOf(env: Environment, body: Pick<PlanetBody, 'life' | 'regime'>, life?: PlanetBody['life']): WorldKind {
-  const { pressure, gases } = env.atmosphere;
+  const { gases } = env.atmosphere;
   const warmth = surfaceTemperature(env);
   // (As its map has it: kit.ts, its water steam on a world of lava, its plants by its air and its water, the owner's B1.)
   const kit = kitOf(env, body, life);
   const wet = kit.water;
-  if (pressure < 0.003) return 'airless';
-  if (warmth < -120) return 'titan';
-  if (pressure < 0.1 && gases.co2 > 0.5) return 'mars';
+  const ground = groundKind(env);
+  if (ground) return ground;
   if (!wet && gases.o2 < 0.1 && warmth > 60) return 'hot';
   if (!wet) return 'dry';
   if (kit.plants) return kit.alien ? 'alien' : 'living';
