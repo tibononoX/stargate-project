@@ -92,6 +92,8 @@ export const ARRIVAL = { comes: 2.6, from: 11, at: 1.4, held: 0.3, out: 0.85 } a
 const HOLDS = 3.6;
 /** How soon the way ahead takes another length, s: while waiting, once the world is there. */
 const STRETCHES = [1.6, 0.5] as const;
+/** When it turns white, followed ahead by so many seconds at most, by steps of so long (voyageRun.ts STEP, a picture's at 60 a second). */
+const [FOLLOWS, FOLLOWED] = [60, 1 / 60];
 /** How far ahead the eye looks for where the tube goes, radii. */
 const LOOKS = 7;
 /** How soon it leans into a bend, and back, s. */
@@ -310,9 +312,25 @@ export class Trip {
   get arrivesIn(): number | null {
     return this.readyAt === null ? null : Math.max(0, (this.whiteAt ?? this.arrives()) + ARRIVAL.held - this.time);
   }
-  /** When all turns white at the end, the trip's time, as soon as the world is there (null till then): what is heard of it begins before (sound.ts). */
+  /**
+   * When all turns white at the end, the trip's time, as soon as the world is there (null till then): what is heard of it begins before (sound.ts), its flash heard as it is
+   * seen (the owner, 2026-12-13: "The white flash at the end is supposed to be when you exit the arrival gate, synced"). Followed ahead as the steps will take it, the end
+   * caught up with as they catch it up: its plan is not always kept (a world there just as the tube should have closed round one again has its bends drawn wider to the end,
+   * and the white came a fifth of a second after the plan).
+   */
   get whiteFrom(): number | null {
-    return this.whiteAt ?? (this.readyAt === null ? null : this.arrives() - ARRIVAL.at / this.p.speed);
+    if (this.whiteAt !== null || this.readyAt === null) return this.whiteAt;
+    const { speed } = this.p;
+    const [to, span] = [this.arrives(), this.wider];
+    let [time, left] = [this.time, this.left];
+    for (let k = 0; k < FOLLOWS / FOLLOWED; k++) {
+      time += FOLLOWED;
+      if (time < ENTRY.turnsFrom) continue;
+      const widens = this.widensAt(time);
+      left = Math.max(0, left - (speed * FOLLOWED) / widens + (speed * this.goneIn(time, to, span) - left) * (1 - Math.exp(-FOLLOWED / STRETCHES[1])));
+      if (left * widens < ARRIVAL.at) return time;
+    }
+    return to - ARRIVAL.at / speed;
   }
   /** The stars closing in, as their sound needs it (tunnelSound.ts): when the first comes, once that is sure (s; null: none to come), and when the tube began to close round one again after them (null: not). */
   get slitHeard(): { first: number | null; closes: number | null } {
@@ -357,9 +375,13 @@ export class Trip {
   }
   /** How many times wider the way's bends are drawn now (1: their own width): round the stars and the bands, so that one sees where they go; still the way's own. */
   private get widens(): number {
+    return this.widensAt(this.time);
+  }
+  /** So at `time`, as far as is known now. */
+  private widensAt(time: number): number {
     if (this.slit === null || (!this.comes && this.times > 0)) return 1;
-    const into = smooth(-1.2, 0.8, this.time - this.slit);
-    const out = this.closes === null ? 0 : smooth(0, 1.4 * MOUTH.closes, this.time - this.closes);
+    const into = smooth(-1.2, 0.8, time - this.slit);
+    const out = this.closes === null ? 0 : smooth(0, 1.4 * MOUTH.closes, time - this.closes);
     return 1 + (this.params.bandsBends - 1) * into * (1 - out);
   }
   /** While their bends are so: from the moment they widen till the tube is round again, or the end, s (as far as is known). */
@@ -370,8 +392,7 @@ export class Trip {
     return [this.slit - 0.2, end + 0.7 * MOUTH.closes];
   }
   /** How much of the tube goes by between those two moments, s at its own pace: less of it while its bends are wider. */
-  private goneIn(from: number, to: number): number {
-    const span = this.wider;
+  private goneIn(from: number, to: number, span = this.wider): number {
     const all = Math.max(0, to - from);
     if (!span) return all;
     const overlap = Math.max(0, Math.min(to, span[1]) - Math.max(from, span[0]));

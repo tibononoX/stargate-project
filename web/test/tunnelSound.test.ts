@@ -10,6 +10,7 @@ import {
   OFF_DB,
   SLIT_LEAD,
   TUNNEL_LOOPS,
+  VOICES_TUNNEL,
   WORMHOLE_SOUND_DEFAULTS,
   bandHeard,
   bandSeconds,
@@ -97,6 +98,27 @@ describe("the tunnel's roar", () => {
     expect(at('air', 12000, 16000)).toBeLessThan(at('air', 3360, 4760) - 12);
   });
 
+  it("swoops about once a second in its body, as the film's tunnel does", () => {
+    const { channels, rate } = loops.body;
+    const each = Array.from({ length: 60 }, (_, k) => loud(channels, rate, k * 0.1, k * 0.1 + 0.1, 1200, 2600));
+    expect(Math.max(...each) - Math.min(...each)).toBeGreaterThan(6);
+  });
+
+  it('has voices far off: tones that waver, from 450 Hz to 2.4 kHz, wide and given back by a great space', () => {
+    const { channels, rate } = loops.voices;
+    const [l, r] = channels as [Float32Array, Float32Array];
+    // (Tones: narrow peaks far over what is between them, where the film's are.)
+    const step = rate / SIZE;
+    const right = pitches(r, rate, 0, 6);
+    const e = pitches(l, rate, 0, 6).map((v, k) => v + right[k]!);
+    const band = [...e.slice(Math.round(450 / step), Math.round(2400 / step))].sort((a, b) => a - b);
+    expect(dB(band.at(-1)!) - dB(band[band.length >> 1]!)).toBeGreaterThan(12);
+    expect(loud(channels, rate, 0, 18, 400, 2500)).toBeGreaterThan(loud(channels, rate, 0, 18, 3500, 6500) + 15);
+    // (Far: the space gives the two sides apart, so they share little.)
+    const [ll, rr, lr] = l.reduce((s, v, i) => [s[0]! + v * v, s[1]! + r[i]! ** 2, s[2]! + v * r[i]!], [0, 0, 0]) as [number, number, number];
+    expect(Math.abs(lr / Math.sqrt(ll * rr))).toBeLessThan(0.5);
+  });
+
   it('has its streaks high, thin and faint, under all of it', () => {
     const { channels, rate } = loops.glints;
     expect(loud(channels, rate, 0, 8, 4000, 12000)).toBeGreaterThan(loud(channels, rate, 0, 8, 100, 3500) + 15);
@@ -156,11 +178,12 @@ describe("a band of light's whoosh", () => {
 });
 
 describe('stepping in and coming out', () => {
-  it('bursts at once, and swells deepest as the tunnel opens', () => {
+  it('bursts at once with a deep blow, and swells deepest again as the tunnel opens', () => {
     const { channels: x, rate } = tunnelPart({ of: 'entry' }, RATE);
     expect(loud(x, rate, 0.02, 0.15, 2500, 12000)).toBeGreaterThan(loud(x, rate, 2.4, 2.6, 2500, 12000) + 10);
     const low = (t: number) => loud(x, rate, t - 0.2, t + 0.2, 25, 100);
-    expect(low(1.65)).toBeGreaterThan(low(0.4) + 12);
+    expect(loud(x, rate, 0, 0.25, 25, 100)).toBeGreaterThan(low(3.2) + 15);
+    expect(low(1.75)).toBeGreaterThan(low(1.05) + 2);
     expect(low(1.65)).toBeGreaterThan(low(3.2) + 12);
     for (const side of x) expect(Math.max(...[...side.subarray(0, 20), ...side.subarray(-40)].map(Math.abs))).toBeLessThan(1e-3);
   });
@@ -178,6 +201,14 @@ describe('stepping in and coming out', () => {
     expect(side(0, 0.3, 0.5) - side(1, 0.3, 0.5)).toBeGreaterThan(3);
     expect(side(1, 1, 1.25) - side(0, 1, 1.25)).toBeGreaterThan(3);
     expect(loud(x, rate, 0.6, 1.1, 220, 450)).toBeGreaterThan(loud(x, rate, 2.5, 3, 220, 450) + 10);
+  });
+
+  it('thumps deep as all is white, then falls away: nothing of its own as one comes out through the surface (the gate\'s sound is played there)', () => {
+    const { channels: x, rate } = tunnelPart({ of: 'arrival' }, RATE);
+    const at = ARRIVAL_LANDS;
+    expect(loud(x, rate, at + 0.02, at + 0.3, 25, 100)).toBeGreaterThan(loud(x, rate, at - 0.5, at - 0.1, 25, 100) + 10);
+    const through = at + ARRIVAL.held;
+    expect(loud(x, rate, through + 0.2, through + 0.9, 400, 8000)).toBeLessThan(loud(x, rate, at + 0.02, at + 0.2, 400, 8000) - 10);
   });
 
   it('rises to the white, strikes low as it comes, and is gone under the world there in a couple of seconds', () => {
@@ -232,6 +263,7 @@ class Clock {
     return this.node({ gain });
   };
   createStereoPanner = () => this.node({ pan: this.panner });
+  createDynamicsCompressor = () => this.node({ threshold: new Param(), knee: new Param(), ratio: new Param(), attack: new Param(), release: new Param() });
   createBuffer = (channels: number, length: number, rate: number) => ({ duration: length / rate, numberOfChannels: channels, copyToChannel: () => undefined });
   createBufferSource = () => {
     const s: Source = { began: -1, offset: 0, stopped: undefined, loop: false, buffer: { duration: 0 }, onended: () => undefined, playbackRate: new Param(1), connect: () => undefined, start: (at, offset = 0) => void Object.assign(s, { began: at, offset }), stop: (at) => void (s.stopped = at) };
@@ -241,8 +273,12 @@ class Clock {
 }
 
 /** A tunnel's sound on a pretended clock, its parts silences of their own lengths; `waits`: made only when told. */
+/** How long the stand-in for the gate's recorded sound is, s, and where its burst begins (as the real ones: quiet for a fifth of a second first). */
+const SURFACE = 1.37;
+const BURST = 0.2;
 function setup({ waits = false } = {}) {
   const clock = new Clock();
+  const surfaces: number[] = [];
   const jobs: { part: Extract<Job, { kind: 'tunnel' }>['part']; done: () => void }[] = [];
   const renderer = {
     run: (job: Job, done: (out: Rendered) => void) => {
@@ -254,15 +290,19 @@ function setup({ waits = false } = {}) {
       if (!waits) go();
     },
   };
-  const sound = new TunnelSound(clock as unknown as BaseAudioContext, {} as AudioNode, renderer);
+  const recorded = Float32Array.from({ length: Math.round(SURFACE * 100) }, (_, i) => (i < BURST * 100 ? 0.01 : 0.8 * Math.cos(i)));
+  const surface = (seed: number) => (surfaces.push(seed), Promise.resolve({ ...clock.createBuffer(2, recorded.length, 100), sampleRate: 100, length: recorded.length, getChannelData: () => recorded } as unknown as AudioBuffer));
+  const sound = new TunnelSound(clock as unknown as BaseAudioContext, {} as AudioNode, renderer, WORMHOLE_SOUND_DEFAULTS, { surface });
   const sources = () => clock.sources;
   // (Each source known by how long it is.)
   const lasts = (s: number) => (x: Source) => !x.loop && Math.abs(x.buffer.duration - s) < 0.011;
-  const others = [3.6, ARRIVAL_SECONDS, slitSeconds(WORMHOLE_DEFAULTS.slitPace), CLOSE_SECONDS];
+  const others = [3.6, ARRIVAL_SECONDS, slitSeconds(WORMHOLE_DEFAULTS.slitPace), CLOSE_SECONDS, SURFACE];
   return {
     clock,
     jobs,
+    surfaces,
     sound,
+    surfacings: () => sources().filter(lasts(SURFACE)),
     sources,
     entries: () => sources().filter(lasts(3.6)),
     arrivals: () => sources().filter(lasts(ARRIVAL_SECONDS)),
@@ -280,7 +320,7 @@ describe("the tunnel's sound, in step with its picture", () => {
   it('is made ready as the gate opens, once: the same trip asked for again is nothing more', () => {
     const t = setup();
     t.sound.aim({ seed: SEED });
-    expect(t.jobs.map((j) => j.part.of).filter((of) => of !== 'band').sort()).toEqual(['air', 'arrival', 'body', 'close', 'clouds', 'entry', 'glints', 'rumble', 'slit']);
+    expect(t.jobs.map((j) => j.part.of).filter((of) => of !== 'band').sort()).toEqual(['air', 'arrival', 'body', 'close', 'clouds', 'entry', 'glints', 'rumble', 'slit', 'voices']);
     const first = bandJobs(t);
     expect(first).toBeGreaterThan(5);
     expect(first).toBeLessThan(20);
@@ -292,7 +332,7 @@ describe("the tunnel's sound, in step with its picture", () => {
     // Another trip: its own whooshes and stars, the same roar.
     t.sound.aim({ seed: SEED + 1 });
     expect(bandJobs(t)).toBeGreaterThan(first);
-    expect(t.jobs.filter((j) => j.part.of !== 'band')).toHaveLength(10);
+    expect(t.jobs.filter((j) => j.part.of !== 'band')).toHaveLength(11);
   });
 
   it('sets each whoosh on the clock for the moment its light passes, long before it is heard', () => {
@@ -302,7 +342,7 @@ describe("the tunnel's sound, in step with its picture", () => {
     const until = BANDS.filter((b) => b.at <= AHEAD);
     expect(t.whooshes().map((s) => s.began + BAND_LANDS - s.offset).sort((a, b) => a - b)).toEqual(until.map((b) => expect.closeTo(12 + b.at, 5)));
     expect(t.entries().map((s) => [s.began, s.offset])).toEqual([[12, 0]]);
-    expect(t.loops()).toHaveLength(5);
+    expect(t.loops()).toHaveLength(6);
     // On from there, more of them as they near; none twice.
     t.clock.currentTime = 22;
     t.sound.at(10, 22);
@@ -374,6 +414,27 @@ describe("the tunnel's sound, in step with its picture", () => {
     for (const s of t.loops()) expect(s.stopped).toBeDefined();
   });
 
+  it("comes out through the arrival gate's surface with the gate's own sound as one steps in, its burst on the white flash; moved if the white is; taken back if it is stopped first", async () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    await Promise.resolve();
+    expect(t.surfaces).toEqual([SEED]);
+    t.sound.play(0, 10);
+    t.clock.currentTime = 16;
+    t.sound.at(6, 16);
+    expect(t.surfacings()).toHaveLength(0);
+    t.sound.comes(9.5);
+    expect(t.surfacings().map((s) => s.began)).toEqual([expect.closeTo(10 + 9.5 - BURST, 5)]);
+    // (The white later: set again, the first let go.)
+    t.sound.comes(9.8);
+    expect(t.surfacings().filter((s) => s.stopped === undefined).map((s) => s.began)).toEqual([expect.closeTo(10 + 9.8 - BURST, 5)]);
+    // (Through the tunnel's own level and its compressor, the exit it is: not at the gate's own, under the tunnel there.)
+    const { out, surfacing } = t.sound as unknown as { out: { to: unknown }; surfacing: { level: { to: { to: unknown } } } };
+    expect(surfacing.level.to.to).toBe(out);
+    t.sound.stop();
+    expect(t.surfacings().every((s) => s.stopped !== undefined)).toBe(true);
+  });
+
   it('lets by what was made too late, and joins in where a sound should be by then', () => {
     const t = setup({ waits: true });
     t.sound.aim({ seed: SEED });
@@ -406,7 +467,7 @@ describe("the tunnel's sound, in step with its picture", () => {
     const t = setup();
     t.sound.aim({ seed: SEED, calm: true });
     t.sound.play(0, 10);
-    expect([t.whooshes().length, t.entries().length, t.loops().length]).toEqual([0, 0, 4]);
+    expect([t.whooshes().length, t.entries().length, t.loops().length]).toEqual([0, 0, 5]);
     for (const s of t.loops()) expect(s.playbackRate.value).toBeLessThan(0.85);
   });
 
@@ -422,6 +483,12 @@ describe("the tunnel's sound, in step with its picture", () => {
     t.clock.currentTime = 5;
     t.sound.at(5.12, 5, -1);
     expect(events.at(-1)!.value).toBeLessThan(-0.3);
+  });
+
+  it('is held in by a compressor on its way out, so that its blows stay punchy and nothing clips', () => {
+    const t = setup();
+    const squeeze = (t.sound as unknown as { out: { to: { threshold: Param; ratio: Param } } }).out.to;
+    expect([squeeze.threshold.value, squeeze.ratio.value]).toEqual([-16, 3]);
   });
 
   it('has each of its parts as loud as its slider says, off at its bottom', () => {
@@ -507,9 +574,10 @@ describe('half way: the stars closing in, the bands, their clouds', () => {
   it("takes the walls' sound and their whooshes away once the mouth goes by, gives them back with the bands, the clouds between; all of it again as the tube closes", () => {
     const first = 6;
     const at = (t: number) => levelAt(slitLevels(first, null, PACE), t);
-    expect(at(first)).toEqual([1, 1, 0, 1]);
-    const [walls, whooshes, clouds, rumble] = at(first + MOUTH.goes + 0.5);
-    expect([whooshes, clouds]).toEqual([0, 0]);
+    expect(at(first).slice(0, 4)).toEqual([1, 1, 0, 1]);
+    const [walls, whooshes, clouds, rumble, voices] = at(first + MOUTH.goes + 0.5);
+    expect([whooshes, clouds, voices]).toEqual([0, 0, 1]);
+    expect(at(first - 2)[4]).toBe(VOICES_TUNNEL);
     expect(walls).toBeLessThan(0.5);
     expect(rumble).toBeLessThan(0.7);
     expect(at(first + (SLIT.bands + 2) / PACE)[1]).toBe(1);
@@ -517,9 +585,9 @@ describe('half way: the stars closing in, the bands, their clouds', () => {
     const closes = first + 8;
     const closing = slitLevels(first, closes, PACE);
     expect(levelAt(closing, closes - 0.01)[2]).toBeCloseTo(1, 1);
-    expect(levelAt(closing, closes + MOUTH.closes + 0.01)).toEqual([1, 1, 0, 1]);
+    expect(levelAt(closing, closes + MOUTH.closes + 0.01)).toEqual([1, 1, 0, 1, VOICES_TUNNEL]);
     for (let t = closes; t < closes + MOUTH.closes; t += 0.1) expect(levelAt(closing, t + 0.1)[0]).toBeGreaterThanOrEqual(levelAt(closing, t)[0]);
-    expect(slitLevels(null, null, PACE)).toEqual([[0, 1, 1, 0, 1]]);
+    expect(slitLevels(null, null, PACE)).toEqual([[0, 1, 1, 0, 1, VOICES_TUNNEL]]);
     expect([wallless(first - 1, first, PACE), wallless(first + 1, first, PACE), wallless(first + 4 / PACE, first, PACE), wallless(first + 1, null, PACE)]).toEqual([false, true, false, false]);
   });
 

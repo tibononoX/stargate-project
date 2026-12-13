@@ -85,6 +85,7 @@ const LEVELS: readonly { key: Exclude<keyof WormholeSound, 'falls'>; label: stri
   { key: 'entry', label: 'Stepping in' },
   { key: 'stars', label: 'The stars closing in' },
   { key: 'clouds', label: 'The clouds between the bands' },
+  { key: 'voices', label: 'The far voices' },
   { key: 'arrival', label: 'Coming out' },
 ];
 const dB = (v: number) => (v <= OFF_DB ? 'off' : `${v > 0 ? '+' : ''}${v} dB`);
@@ -279,7 +280,7 @@ export function WormholeTool() {
             <Slider label="The world takes" value={load} min={0} max={60} step={0.5} shown={`${load} s to load`} onChange={setLoad} />
             <Check label="Less motion" checked={calm} title="As for who asks their system for less motion: slower, no band of light passing, no stars closing in, no sway, no leaning, no specks" onChange={setCalm} />
           </Group>
-          <Group id="wt-sound" title="Its sound" tip="Heard as the trip plays, from your first click on this page; silent while it is held. Made by code after the clips of the films and the show: each band of light whooshes as it passes you, higher as it comes than as it goes. Stepping in, a zip and a whoom of low notes going by from left to right, as in the 1994 movie. Half way, as the movie has it: a low blow as the tunnel’s mouth goes by and its walls fall silent, a metallic swell as the first stars come, their sizzle, a rush as the bands close in; between the bands their clouds ring and sweep; the tube closing round you again sweeps from high to low.">
+          <Group id="wt-sound" title="Its sound" tip="Heard as the trip plays, from your first click on this page; silent while it is held. Made by code after the clips of the films and the show: each band of light whooshes as it passes you, higher as it comes than as it goes. Voices far off but loud all through it, as in the 1994 movie: tones that waver, moans, a whistle falling, louder round the stars and between the bands. Stepping in, a deep blow, a rush pulling you in, a zip and a whoom of low notes going by from left to right. Coming out, all flashes white as you step out of the arrival gate: a deep thump, a crack and the gate’s own recorded sound, as when you step in. Half way, as the movie has it: a low blow as the tunnel’s mouth goes by and its walls fall silent, a metallic swell as the first stars come, their sizzle, a rush as the bands close in; between the bands their clouds ring and sweep; the tube closing round you again sweeps from high to low.">
             <Check label="Sound" checked={sounds} title="Off: the tunnel plays in silence" onChange={setSounds} />
             {LEVELS.map(({ key, label }) => (
               <Slider key={key} label={label} value={loud[key]} min={OFF_DB} max={12} step={1} shown={dB(loud[key])} changed={loud[key] !== WORMHOLE_SOUND[key]} onReset={loud[key] === WORMHOLE_SOUND[key] ? undefined : () => setLoud((l) => ({ ...l, [key]: WORMHOLE_SOUND[key] }))} onChange={(v) => setLoud((l) => ({ ...l, [key]: v }))} />
