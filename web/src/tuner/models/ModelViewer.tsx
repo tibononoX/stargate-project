@@ -2,7 +2,8 @@
 // round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the rocks (rocks/), the puddle jumper (ships/; &flying, &unlit, &ramp: its ramp down, &ramp=0.5: half way; &pods: its drive pods out, the same). One finger or the left
 // button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
 // &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). At /tools/textures (here: ?textures) it opens on the gate's textures
-// (Textures.tsx), the only thing it keeps. A tree: &variant=0 to 2, &drawn=full, mid, impostor, three (side by side) or distance (each level as far as the eye is). The gate can be lit as on a real world (WorldLight.tsx): &world=1&hour=18&weather=storm.
+// (Textures.tsx), the only thing it keeps. A tree: &variant=0 to 2, &drawn=full, mid, impostor, three (side by side) or distance (each level as far as the eye is). The flora's
+// trees, by age and season (trees/KindModel.tsx): ?model=flora&kind=larch&age=0&season=2&show=wood. The gate can be lit as on a real world (WorldLight.tsx): &world=1&hour=18&weather=storm.
 import { GLYPHS, WEATHERS, WEATHER_LABELS, type Figure, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import '../../app.css';
@@ -33,6 +34,7 @@ import { WorldLight, firstHour, type WorldLook } from './WorldLight.tsx';
 import { FRAMES, FRAME_PX, TreeRenderer, levelsAt, type Planted, type TreeLevel } from '../trees/glTrees.ts';
 import { growTree } from '../trees/grow.ts';
 import { TREE_NAMES, VARIANTS, type Tree as TreeMesh, type TreeName } from '../trees/make.ts';
+import { KindModel, KindPanel, floraAsked, floraView } from '../trees/KindModel.tsx';
 import { ShipRenderer } from '../ships/glShip.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
 import { STRIDE as SHIP_STRIDE } from '../ships/mesh.ts';
@@ -43,7 +45,7 @@ import { rockAsked, RockModel, RockPanel } from '../rocks/RockModel.tsx';
 import './models.css';
 
 type V3 = [number, number, number];
-type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName | 'rocks' | 'jumper';
+type ModelName = 'gate' | 'dhd' | 'keyboard' | Figure | TreeName | 'flora' | 'rocks' | 'jumper';
 type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
 type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
 /**
@@ -94,6 +96,7 @@ const MODELS: Record<ModelName, { label: string; views: readonly ReturnType<type
   oak: { label: 'Tree: the oak', views: treeViews(10.5, 3.4), reach: [0.6, 60], low: -0.9 },
   beech: { label: 'Tree: the beech', views: treeViews(11, 4.4), reach: [0.6, 60], low: -0.9 },
   birch: { label: 'Tree: the birch', views: treeViews(12, 6.2), reach: [0.6, 60], low: -0.9 },
+  flora: { label: "Trees: the flora's, by age and season", views: [view('Aslant', 32, 6, 42, [0, 10.5, 0]), view('Its foot', 24, 4, 4.5, [0, 1.3, 0]), view('Under its crown', 20, -42, 4, [0, 6, 0]), view('Far off', 32, 3, 160, [0, 10, 0])], reach: [0.6, 400], low: -0.9 },
   rocks: {
     label: 'The rocks',
     views: [view('All of them', 0, 30, 8.8, [0, 0, 0.1]), view('One, aslant', 30, 14, 2.6, [0, 0.3, 0]), view('One, close up', 30, 24, 1.1, [0, 0.4, 0]), view('Standing by it', 20, 30, 4.2, [0, 0.2, 0]), view('From above', 0, 70, 3.6, [0, 0.2, 0])],
@@ -307,8 +310,10 @@ function Ship({ orbit, stage, from, flying, power, ramp, pods }: Shown & ShipSho
 
 export function ModelViewer() {
   const [name, setName] = useState<ModelName>((asked.get('model') ?? '') in MODELS ? (asked.get('model') as ModelName) : 'gate');
-  const model = MODELS[name];
-  const orbit = useRef<Orbit>(askedView() ?? model.views[number('view', 0)]?.orbit ?? model.views[0]!.orbit);
+    const model = MODELS[name];
+  const [flora, setFlora] = useState(() => floraAsked(asked));
+  const [floraFacts, setFloraFacts] = useState('');
+  const orbit = useRef<Orbit>(askedView() ?? (name === 'flora' && !asked.has('view') ? floraView(flora) : null) ?? model.views[number('view', 0)]?.orbit ?? model.views[0]!.orbit);
   const [gate, setGate] = useState<GateShow>({ lit: number('lit', 0), iris: number('iris', 0), ring: number('ring', 0), locked: asked.has('locked') });
   const [lit, setLit] = useState(asked.has('lit'));
   const [light, setLight] = useState({ round: number('from', -35), up: number('up', 48), along: !asked.has('from') });
@@ -344,8 +349,8 @@ export function ModelViewer() {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const choose = (next: ModelName) => {
-    orbit.current = MODELS[next].views[0]!.orbit;
+    const choose = (next: ModelName) => {
+    orbit.current = next === 'flora' ? floraView(flora) : MODELS[next].views[0]!.orbit;
     setName(next);
   };
   // Turning by itself, on the game clock.
@@ -440,7 +445,8 @@ export function ModelViewer() {
         {shown && name === 'dhd' && <Dhd {...shown} lit={lit} />}
         {shown && name === 'keyboard' && <Keyboard {...shown} lit={lit} />}
         {shown && (name === 'man' || name === 'woman') && <Person key={name} {...shown} figure={name} />}
-        {shown && isTree(name) && <TreeModel {...shown} name={name} variant={variant} drawnAs={drawnAs} told={tell} />}
+                {shown && isTree(name) && <TreeModel {...shown} name={name} variant={variant} drawnAs={drawnAs} told={tell} />}
+        {shown && name === 'flora' && <KindModel {...shown} show={flora} told={setFloraFacts} />}
         {shown && name === 'jumper' && <Ship {...shown} {...ship} />}
         {shown && name === 'rocks' && <RockModel {...shown} show={rocks} told={setRockTriangles} />}
       </div>
@@ -551,6 +557,7 @@ export function ModelViewer() {
           </fieldset>
         )}
         {name === 'rocks' && <RockPanel show={rocks} set={setRocks} triangles={rockTriangles} />}
+        {name === 'flora' && <KindPanel show={flora} set={setFlora} orbit={orbit} facts={floraFacts} />}
         {name === 'jumper' && (
           <fieldset>
             <legend>The jumper</legend>

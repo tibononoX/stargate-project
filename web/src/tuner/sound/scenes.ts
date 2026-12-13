@@ -79,7 +79,7 @@ export const SCENES: SceneGroup[] = [
   {
     name: 'Alien life',
     scenes: [
-      scene('Fungal forest', 'Clicking, the wind in hollow columns', ['clicks', 'pipes'], { biome: 'fungal', variant: 'columns', hour: 23 }, { wind: 0.5, temperature: 18 }),
+      scene('Column forest', 'Clicking, the wind in hollow columns', ['clicks', 'pipes'], { biome: 'fungal', variant: 'columns', hour: 23 }, { wind: 0.5, temperature: 18 }),
       scene('Frond forest', 'Sweeping fronds, waves of ticks', ['fans', 'ticks'], { biome: 'frond', variant: 'fronds', hour: 12 }, { wind: 0.4, temperature: 20 }),
       scene('Lantern marsh', 'Glassy trills over the water', ['glass', 'lapping'], { biome: 'lantern', variant: 'marsh', hour: 23 }, { temperature: 20, wind: 0.2 }),
       scene('Floater grove', 'Gas bladders humming', ['bladders'], { biome: 'floaters', variant: 'tethered', hour: 21 }, { wind: 0.35, temperature: 18 }),

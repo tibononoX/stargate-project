@@ -130,7 +130,7 @@ a puddle has frozen, `slab` on a platform.
 | | polar winter | `snow` | `ice` |
 | Mediterranean | maquis | `soil` | `gravel`, `rock`, `grass` |
 | | stone pines | `leaves` (needles) | `soil`, `rock` |
-| Fungal forest | columns | `moss` (felted humus) | `soil` |
+| Column forest | columns | `moss` (felted humus) | `soil` |
 | | lichen barrens | `rock` | `moss`, `gravel` |
 | Frond forest | fronds, fans | `soil` (silt) | `gravel`, `moss` |
 | Lantern marsh | marsh, grove | `mud` | `puddle`, `moss` |

@@ -47,7 +47,9 @@ web/ (continued)
                       glTrees.ts its shaders, the bark painted in 3D along the wood; each tree at three levels: in full, its middle level (coarser wood,
                       every limb holding leaves kept, three leaf cards in seven, bigger), and an octahedral impostor baked on the graphics card from the full tree (docs/RENDER_TRICKS.md
                       section 9), lit live, the levels fading into each other by a dither (`levelsAt`); the viewer's "Drawn" shows each, the three side by
-                      side, or by distance; Play in 3D's forest, camera/forest.ts, is made of them),
+                      side, or by distance; Play in 3D's forest, camera/forest.ts, is made of them;
+                      kinds.ts the flora's trees (docs/FLORA.md), each kind in three ages and
+                      its year, KindModel.tsx showing them (?model=flora), drawn by glTrees.ts `FLORA_SOURCES`; none in Play in 3D yet),
                       the rocks (src/tuner/rocks/, 2026-12-13, docs/land-up-close-plan/14-the-rocks.md): make.ts each world's ten forms by its bedrock and seed, cut from blocks by
                       planes, worn or as they broke; grain.ts two small 3D blocks of noise they are painted by; paint.ts their surface (GLSL, the same in Play in 3D: camera/glTrial.ts,
                       thingsGlsl.ts); quarry.ts and rockWorker.ts make a world's in a worker; glRocks.ts and RockModel.tsx the viewer's "The rocks"; camera/rockSolids.ts what

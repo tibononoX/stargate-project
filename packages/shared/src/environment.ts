@@ -35,7 +35,7 @@ export const BIOME_LABELS: Record<Biome, string> = {
   taiga: 'Taiga (boreal forest)',
   tundra: 'Tundra',
   mediterranean: 'Mediterranean scrub',
-  fungal: 'Fungal forest',
+  fungal: 'Column forest',
   frond: 'Frond forest',
   lantern: 'Lantern marsh',
   heath: 'Heath (moorland)',
@@ -49,7 +49,7 @@ export const BIOME_LABELS: Record<Biome, string> = {
 };
 
 /**
- * The biomes of no Earth (the owner's alien worlds, near enough to real life): a forest of giant fungi
+  * The biomes of no Earth (the owner's alien worlds, near enough to real life): a forest of living columns (`fungal`: "Column forest" since 2026-12-13)
  * glowing in the dark as foxfire does; a forest of tall feathery fronds, like the sea pens and the first
  * life of Earth's oceans grown on land, their midribs glowing blue; a marsh whose water glows where it
  * moves, as plankton does, among stalks hung with glowing lanterns and pitcher plants.
@@ -119,7 +119,7 @@ export const VARIANT_LABELS: Record<Variant, string> = {
   spruce: 'Summer spruce', thaw: 'Spring thaw', larch: 'Autumn larches', snowbound: 'Snowbound winter',
   summer: 'Summer heath', lakes: 'Spring thaw lakes', fall: 'Autumn colours', polar: 'Polar winter',
   maquis: 'Maquis', pines: 'Stone pine woods',
-  columns: 'Fungal columns', lichen: 'Lichen barrens',
+  columns: 'Living columns', lichen: 'Lichen barrens',
   fronds: 'Fronds', fans: 'Giant fans',
   marsh: 'Lantern marsh', grove: 'Lantern trees',
   moor: 'Heather moor', bog: 'Blanket bog',
