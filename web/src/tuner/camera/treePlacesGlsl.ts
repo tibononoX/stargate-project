@@ -4,7 +4,7 @@
 // time, its border round it too; then, of those too near one another, the first in their order alone (STANDS_FS).
 // What lies and grows among them too (thingPlaces.ts, the same: glThings.ts compareThings): GROWN_FS's other two ways, `u_what` (one program: the land's rule in it
 // is most of what it takes to compile), then LIES_FS for the big ones, clear of the trees and of one another.
-import { TREE_NAMES, VARIANTS } from '../trees/make.ts';
+import { VARIANTS } from '../trees/make.ts';
 import { COVER_GLSL, COVERS, FIRS, THIN, WOODED } from './cover.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { ofCoverGlsl } from './cover.ts';
@@ -18,7 +18,7 @@ import { BIG, DRY, FIELDS, FINE, LIES, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, 
 import { KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
-import { AGED, APART, BLOCK, CLIMB, CROWN, EVERGREEN, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
+import { AGED, APART, BLOCK, CLIMB, CONIFER_BY, CONIFER_POOL, CROWN, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, ROUND, SHORE, SIZE_STEP, SIZES, TILE, wayOfCell } from './treePlaces.ts';
 import type { V3 } from './globeMap.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
@@ -144,6 +144,18 @@ vec3 stepIn(vec2 e) {
   return on.x * u_a + on.y * u_b;
 }
 ${THINGS_GLSL}
+// Which conifer it is (treePlaces.ts coniferOf: the same): dwarf pines where the woods thin out in the cold, larches where winters are coldest, pines
+// on dry ground, spruces else.
+float below_(vec2 e, float v) { return 1.0 - smoothstep(e.x, e.y, v); }
+uint coniferOf(float k, float warm, float wets, float grown) {
+  float dwarf = warm < ${f(CONIFER_BY.dwarfUnder)} ? below_(vec2(${CONIFER_BY.dwarf.map(f).join(', ')}), grown) : 0.0;
+  float larch = below_(vec2(${CONIFER_BY.larch.map(f).join(', ')}), warm);
+  float pine = below_(vec2(${CONIFER_BY.pine.map(f).join(', ')}), wets);
+  if (k < dwarf) return 6u;
+  if (k < dwarf + (1.0 - dwarf) * larch) return 4u;
+  if (k < dwarf + (1.0 - dwarf) * (larch + (1.0 - larch) * pine)) return 5u;
+  return 0u;
+}
 // How much the ground climbs a metre from one place to another (step_: over its way up, d), in a byte (treePlaces.ts climbOf).
 uint climbOf(vec3 step_, vec3 d) {
   float up = dot(step_, d);
@@ -264,11 +276,11 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
   float some = ${indexes('taiga')} ? 1.0 : ${indexes('jungle', 'savanna')} ? 0.0 : clamp(firShare(warm, field) + ${f(FIRS.grove)} * (0.5 - ${look('groves', 'q')}), ${FIRS.few}, ${1 - FIRS.few});
   bool firs = float(h3 & 255u) / 256.0 < some;
   float other = float((h3 >> 8) & 255u) / 256.0;
-  uint kind = firs ? 0u : other < ${KINDS_BY.oaks} ? 1u : other < ${KINDS_BY.beeches} ? 2u : 3u;
+  uint kind = firs ? coniferOf(other, warm, wets, grown) : other < ${KINDS_BY.oaks} ? 1u : other < ${KINDS_BY.beeches} ? 2u : 3u;
   float size = (${SIZES[0]} + ${SIZES[1]} * float((h0 >> 16) & 255u) / 255.0) * mix(${f(THIN.smallest)}, 1.0, grown);
   // (Whose leaves it has; by the equator, either half's seasons by its own chance.)
   uint groves = ${GROVES.slice(1).map((c, i) => `top == ${COVERS.indexOf(c)} ? ${i + 1}u : `).join('')}0u;
-  o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), uint(floor(size / ${SIZE_STEP} + 0.5)) | ((kind * ${VARIANTS}u + ((h0 >> 24) < ${AGED[0]}u ? 0u : (h0 >> 24) < ${AGED[1]}u ? 1u : 2u)) << 8) | (groves << 12) | (south << 14), 1u | (climbOf(da, d) << 8) | (climbOf(db, d) << 16) | (uint(255.0 * wood * share + 0.5) << 24));
+  o = uvec4(at.x | (at.y << 16), floatBitsToUint(y), uint(floor(size / ${SIZE_STEP} + 0.5)) | ((kind * ${VARIANTS}u + ((h0 >> 24) < ${AGED[0]}u ? 0u : (h0 >> 24) < ${AGED[1]}u ? 1u : 2u)) << 8) | (groves << 13) | (south << 15), 1u | (climbOf(da, d) << 8) | (climbOf(db, d) << 16) | (uint(255.0 * wood * share + 0.5) << 24));
 }`;
 
 export const STANDS_FS = `#version 300 es
@@ -282,8 +294,8 @@ uniform ivec2 u_first;
 uniform vec3 u_metric;
 uniform highp int u_zero;
 layout(location = 0) out uvec4 o;
-const float CROWNS[${TREE_NAMES.length}] = float[${TREE_NAMES.length}](${TREE_NAMES.map((n) => f(CROWN[n])).join(', ')});
-float reachOf(uint t) { return CROWNS[int(((t >> 8) & 15u) / ${VARIANTS}u)] * float(t & 255u) * ${SIZE_STEP}; }
+const float CROWNS[${FOREST_KINDS.length}] = float[${FOREST_KINDS.length}](${FOREST_KINDS.map((n) => f(CROWN[n])).join(', ')});
+float reachOf(uint t) { return CROWNS[int(((t >> 8) & 31u) / ${VARIANTS}u)] * float(t & 255u) * ${SIZE_STEP}; }
 vec2 placeIn(uint t) { return vec2(t & 255u, (t >> 16) & 255u) / 256.0; }
 void main() {
   ivec2 t = ivec2(gl_FragCoord.xy) + ${ROUND};
@@ -396,10 +408,10 @@ vec3 treeAt(uvec3 t) {
   return vec3(at.x, u_block[3].x + u_block[3].y * float(t.y & 65535u) / 65535.0 - dot(off, off) / twiceR_, at.y);
 }
 float treeSize(uvec3 t) { return float((t.y >> 16) & 255u) * ${SIZE_STEP}; }
-int treeKind(uvec3 t) { return int((t.y >> 24) & 15u); }
+int treeKind(uvec3 t) { return int((t.y >> 24) & 31u); }
 // Whose leaves it has now (forest.ts leavesNow): a fir its own all year (treePlaces.ts leavesOf).
 uniform vec3 u_leaves[${EVERGREEN + 1}];
-vec3 treeLeaves(uvec3 t) { return u_leaves[treeKind(t) < ${VARIANTS} ? ${EVERGREEN} : int((t.y >> 28) & 7u)]; }
+vec3 treeLeaves(uvec3 t) { return u_leaves[((${CONIFER_POOL}u >> uint(treeKind(t))) & 1u) == 1u ? ${EVERGREEN} : int((t.y >> 29) & 7u)]; }
 // How thick its wood is round it, 0 to 1.
 float treeThick(uvec3 t) { return float((t.z >> 16) & 255u) / 255.0; }
 // Its ground's way up there, its big forms' (treePlaces.ts lieOn).

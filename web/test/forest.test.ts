@@ -2,20 +2,20 @@
 // for. Where they stand: treePlaces.test.ts.
 import { describe, expect, it } from 'vitest';
 import { Forest } from '../src/tuner/camera/forest.ts';
-import { CROWN, nameOf, POOL, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
+import { CROWN, FOREST_KINDS, nameOf, POOL, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
 import { FADE_OVER, LEVEL_AT, levelsAt } from '../src/tuner/trees/glTrees.ts';
-import { STRIDE, TREE_NAMES, VARIANTS } from '../src/tuner/trees/make.ts';
+import { STRIDE, VARIANTS } from '../src/tuner/trees/make.ts';
 import { makeKind } from '../src/tuner/trees/kinds.ts';
 
 describe('the forest', () => {
   it('has every tree in each of its shapes, told by a number', () => {
-    expect(POOL.length).toBe(TREE_NAMES.length * VARIANTS);
-    expect(POOL.map((_, i) => nameOf(i))).toEqual(TREE_NAMES.flatMap((n) => Array.from({ length: VARIANTS }, () => n)));
-    for (const name of TREE_NAMES) expect(TRUNK[name]).toBeLessThan(CROWN[name] / 8);
+    expect(POOL.length).toBe(FOREST_KINDS.length * VARIANTS);
+    expect(POOL.map((_, i) => nameOf(i))).toEqual(FOREST_KINDS.flatMap((n) => Array.from({ length: VARIANTS }, () => n)));
+    for (const name of FOREST_KINDS) expect(TRUNK[name]).toBeLessThan(CROWN[name] / 8);
   });
 
   it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", () => {
-    for (const name of TREE_NAMES) {
+    for (const name of FOREST_KINDS) {
       const t = makeKind(name, 1);
       let reach = 0;
       for (let i = 0; i < t.full.length; i += STRIDE) reach = Math.max(reach, Math.hypot(t.full[i]!, t.full[i + 2]!));

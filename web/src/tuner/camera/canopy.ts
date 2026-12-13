@@ -1,9 +1,8 @@
 // The woods' crowns as one sees them all together (docs/land-up-close-plan/12-the-trees.md, part 10's phase 4, R4): the light on a leaf, shared by the trees and
 // the land painted as woods, so that past where trees are drawn one by one (detail.ts `trees`) their woods go on in the same colour; and the season's leaves.
 // The crowns' own mean colour and lie are read off the impostors' pictures once they are painted (forest.ts): a tree made anew, the paint follows. Pure.
-import { TREE_NAMES } from '../trees/make.ts';
 import { COVERS, FIRS, N_COVERS, TONES_EACH } from './cover.ts';
-import { EVERGREEN, GROVES, KINDS_BY, POOL } from './treePlaces.ts';
+import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, POOL } from './treePlaces.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 /** GLSL: how much of the sun a face turned so to it has (facing: the cosine), a leaf's wrapped softly round, wood's less. */
@@ -74,10 +73,11 @@ export const CROWNS_FIRST: Crowns = {
  */
 export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number): Crowns {
   const sums = Array.from({ length: 2 * CROWN_VIEWS }, () => new Float64Array(8));
-  const often = [1, KINDS_BY.oaks, KINDS_BY.beeches - KINDS_BY.oaks, 1 - KINDS_BY.beeches];
+  // (The firs' crowns the spruce's, the broadleaves' by their shares; the other conifers, where they stand, as the spruce is seen.)
+  const often = [1, KINDS_BY.oaks, KINDS_BY.beeches - KINDS_BY.oaks, 1 - KINDS_BY.beeches, 0, 0, 0];
   POOL.forEach(({ name }, layer) => {
-    const kind = TREE_NAMES.indexOf(name);
-    const group = kind === 0 ? 0 : CROWN_VIEWS;
+    const kind = FOREST_KINDS.indexOf(name);
+    const group = CONIFERS.includes(name) ? 0 : CROWN_VIEWS;
     for (let j = 0; j < frames; j++)
       for (let i = 0; i < frames; i++) {
         // (Between the two heights round its own.)

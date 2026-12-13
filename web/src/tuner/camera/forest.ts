@@ -4,9 +4,9 @@
 // never fewer, as far as Graphics says (docs/land-up-close-plan/12-the-trees.md). Their leaves their world's and season's (canopy.ts). The impostors' pictures
 // baked once the trees are grown, one layer each of two texture arrays.
 import { growKind } from '../trees/grow.ts';
-import { FADE_OVER, FLORA_GLSL, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, TREE_SOURCES, bakeImpostor, frameAt, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
+import { FADE_OVER, FLORA_GLSL, FLORA_SOURCES, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, bakeImpostor, frameAt, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
 import { LAG } from '@stargate/shared';
-import { STRIDE, type Tree, type TreeName } from '../trees/make.ts';
+import { STRIDE, type Tree } from '../trees/make.ts';
 import { forestLooks, impostorLooks, type LookNow } from './treeYear.ts';
 import { ENV, SEED } from './planet.ts';
 import { AIR_GLSL } from './globeGlsl.ts';
@@ -14,7 +14,7 @@ import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
 import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
-import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, SIZES, treeOf, turnOf, WORDS } from './treePlaces.ts';
+import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -113,8 +113,7 @@ ${SPIN}
 void main() {
   v_local = a_at; v_normal = a_normal; v_colour = a_colour; v_mat = int(a_mat.x + 0.5); v_uv = a_mat.yz; v_how = a_how;
   v_k = clamp((a_mat.x - floor(a_mat.x + 0.5)) / 0.449, 0.0, 1.0);
-  int c_ = int(a_how2.x + 0.5);
-  v_h = c_ >= ${GROVES.length} && c_ < ${EVERGREEN} ? 1 : 0;
+  v_h = int(a_how2.y + 0.5);
   vec3 at = spin(a_at, a_how.x) * a_place.w + a_place.xyz;
   v_at = at;
 ${depth ? '' : '  round_(at);\n  v_leaf = u_leaves[int(a_how2.x + 0.5)];'}
@@ -193,8 +192,7 @@ void main() {
   v_gone = gone;
   if (k <= gone) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   v_how = vec4(own.x, own.y, float(kind), k);
-  int c_ = int((a_tree.y >> 28) & 7u);
-  v_look = u_looks[kind * 2 + (c_ >= ${GROVES.length} && c_ < ${EVERGREEN} ? 1 : 0)];
+  v_look = u_looks[kind * 2 + int(a_tree.y >> 31)];
   v_p = (right * a_corner.x + up * a_corner.y) * r;
   v_centre = centre;
   v_radius = r;
@@ -309,7 +307,7 @@ void main() {
   vec3 sun = spin(u_sunTo, -own.x);
   sun = vec3(dot(sun, right), dot(sun, up), dot(sun, d));
   vec3 leaf = treeLeaves(a_tree);
-  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(kind) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 12) | (uint(min(from, to) * 255.0 + 0.5) << 19) | (sun.z < 0.0 ? 1u << 27 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
+  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(kind) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 13) | (uint(min(from, to) * 255.0 + 0.5) << 20) | (sun.z < 0.0 ? 1u << 28 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
   round_(centre);
   float behind = max(-dot(toward, u_sunTo), 0.0);
@@ -329,7 +327,7 @@ void main() {
     vec3 seen = vec3(1.0);
     if (u_adapted.x > 0.0 && u_adapted.x < 0.5) {
       // (A crown, or as many of its leaves as are on it now, its bare branches seen through the rest: its year, treeYear.ts.)
-      vec4 look_ = u_looks[kind * 2 + (int((a_tree.y >> 28) & 7u) >= ${GROVES.length} && int((a_tree.y >> 28) & 7u) < ${EVERGREEN} ? 1 : 0)];
+      vec4 look_ = u_looks[kind * 2 + int(a_tree.y >> 31)];
       vec3 its = clamp(mix(vec3(${BARE_CROWN.join(', ')}), vec3(0.16, 0.22, 0.1) * leaf * look_.rgb, look_.a) * (shade + 0.5 * more), 0.001, 0.999);
       seen = (1.0 - pow(1.0 - its, vec3(2.0 * u_adapted.x))) / its;
     }
@@ -355,21 +353,21 @@ ${FACING_GLSL}
 out vec4 o;
 void main() {
   uint its = v_its.x;
-  if (!shownBy(vec2(0.0, float((its >> 19) & 255u) / 255.0))) discard;
+  if (!shownBy(vec2(0.0, float((its >> 20) & 255u) / 255.0))) discard;
   vec2 lies = unpackSnorm2x16(v_its.y);
   vec2 p = vec2(2.0 * gl_PointCoord.x - 1.0, 1.0 - 2.0 * gl_PointCoord.y);
   vec2 f = vec2(p.x * lies.y - p.y * lies.x, dot(p, lies));
   if (max(abs(f.x), abs(f.y)) > 0.995) discard;
   vec2 cell = vec2(its & 15u, (its >> 4) & 15u);
-  vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 15u));
-  float small = float((its >> 12) & 127u) / ${f(127 / (MIPS - 1))};
+  vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 31u));
+  float small = float((its >> 13) & 127u) / ${f(127 / (MIPS - 1))};
   vec4 c = textureLod(u_colours, at, small);
   if (c.a < u_cut) discard;
   vec4 s = textureLod(u_surfaces, at, small) / c.a;
   vec2 xy = s.xy * 2.0 - 1.0;
   float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
   vec2 to = unpackSnorm2x16(v_its.z);
-  vec3 sun = vec3(to, sqrt(max(0.0, 1.0 - dot(to, to))) * ((its >> 27) > 0u ? -1.0 : 1.0));
+  vec3 sun = vec3(to, sqrt(max(0.0, 1.0 - dot(to, to))) * ((its >> 28) > 0u ? -1.0 : 1.0));
   // (As glTrees.ts impostorAt has it: leaf or wood, how much light is left in the crown; then as canopy.ts litBy has its light.)
   bool leaf = s.w > 0.3;
   float ao = leaf ? clamp((s.w - 0.25) / 0.75, 0.0, 1.0) : 1.0;
@@ -422,7 +420,8 @@ export class Forest {
     this.make = make;
     this.main = { mesh: make(meshVs(false), meshFs(false)), impostor: make(impostorVs(false), impostorFs(false)), dot: make(dotVs, dotFs) };
     this.depth = { mesh: make(meshVs(true), meshFs(true)), impostor: make(impostorVs(true), impostorFs(true)) };
-    this.baker = make(...TREE_SOURCES());
+    // (Baked by the flora's own program, which knows all their materials: glTrees.ts FLORA_SOURCES, in full leaf.)
+    this.baker = make(...FLORA_SOURCES());
     this.square = this.squareOf();
     // (A block's trees as points, one a vertex: `dots`.)
     this.points = gl.createVertexArray()!;
@@ -572,7 +571,7 @@ export class Forest {
       const off = Math.hypot(x + (centre[0] * c - centre[2] * s) * size - eye[0], y + centre[1] * size - eye[1], z + (centre[0] * s + centre[2] * c) * size - eye[2]);
       if (off > most || off - radius * size > within || off + radius * size < beyond) return;
       const come = Math.min(1, (now - block.since) / COMES);
-      const own = [leavesOf(kept), 0, 0, 0];
+      const own = [leavesOf(kept), southOf(kept), 0, 0];
       for (const { level, shown } of levelsAt((off * zoom) / size)) if (level !== 'impostor' && shown[0] < come) (lists[`${tree} ${level}`] ??= []).push(x, y, z, size, turn, light, shown[0], Math.min(shown[1], come), ...own);
     });
     return lists;
@@ -600,7 +599,7 @@ export class Forest {
   }
 
   /** Its trees' looks now (treeYear.ts), its north's and its south's: worked out once a beat's season. */
-  private year: { at: number; of: typeof ENV; north: Record<TreeName, LookNow>; south: Record<TreeName, LookNow>; impostors: Float32Array } | null = null;
+  private year: { at: number; of: typeof ENV; north: Record<ForestKind, LookNow>; south: Record<ForestKind, LookNow>; impostors: Float32Array } | null = null;
   private yearNow() {
     const at = season.phase - LAG;
     if (this.year?.at !== at || this.year.of !== ENV) {
@@ -610,7 +609,7 @@ export class Forest {
     return this.year;
   }
   /** A kind's look now, for its models' draw. */
-  private lookOf(made: Made, name: TreeName) {
+  private lookOf(made: Made, name: ForestKind) {
     if (!made.u.u_toneAs) return;
     const { north, south } = this.yearNow();
     const [n, s] = [north[name], south[name]];

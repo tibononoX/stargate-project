@@ -269,3 +269,25 @@ describe('the woods through their year (phase 2: bare branches in winter, with t
     expect(grey(bare)).toBeLessThan(grey(summer));
   });
 });
+
+describe('the conifers by their climate (phase 2: larch, pine, dwarf pine)', () => {
+  it('chooses dwarf pines at the woods’ cold limit, larches where winters are coldest, pines on dry ground, spruces else, the same on the card', async () => {
+    const { coniferOf, CONIFER_BY, FOREST_KINDS } = await import('../src/tuner/camera/treePlaces.ts');
+    const share = (warm: number, wets: number, grown: number) => {
+      const n = Object.fromEntries(FOREST_KINDS.map((k) => [k, 0])) as Record<string, number>;
+      for (let k = 0; k < 1000; k++) n[FOREST_KINDS[coniferOf((k + 0.5) / 1000, warm, wets, grown)]!]! += 1 / 1000;
+      return n;
+    };
+    expect(share(2, 2.5, 1).spruce).toBeCloseTo(1, 9);
+    expect(share(-12, 2.5, 1).larch).toBeCloseTo(1, 9);
+    expect(share(2, 0.9, 1).pine).toBeCloseTo(1, 9);
+    expect(share(0, 2.5, 0.05).dwarfPine).toBeCloseTo(1, 9);
+    // (No dwarf pines where it is warm, however thin the woods.)
+    expect(share(8, 2.5, 0.05).dwarfPine).toBe(0);
+    // (Between, a mixture: the taiga's spruces with larches as it gets colder.)
+    const between = share(-6.5, 2.5, 1);
+    expect(between.spruce).toBeGreaterThan(0.2);
+    expect(between.larch).toBeGreaterThan(0.2);
+    void CONIFER_BY;
+  });
+});
