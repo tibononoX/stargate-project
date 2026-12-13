@@ -91,6 +91,12 @@ export const FAR_SOFT = 0.4;
 export const HIGH_EDGE = 150;
 /** This world's kit, as its land reads it (land.ts): set once its planet is made (globe.ts). */
 export const worldKit: KitNumbers = { ...EARTHLIKE };
+/**
+ * A desert's sand seas, where its rain over its dry edge is under so much (a desert's: 0.5): its driest, some fifth of it (rule 5.2: the Sahara's ergs a fifth
+ * of it; the biomes plan's phase 3, part 08). Their edge as smooth as the climate (no choosing field: ragged, it streaked the gravel orange from 1 km up),
+ * `soft` times as wide as the covers' own. GLSL: COVER_GLSL's coverWeights, the same.
+ */
+export const ERG = { wets: 0.085, soft: 3 } as const;
 export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = 0): Float32Array {
   out.fill(0);
   const s = Math.max(1e-6, soft);
@@ -109,7 +115,12 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
   };
   take(0, side((-1 - c.summer) / T));
   take(1, side((BARE_UNDER - c.summer) / T));
-  take(9, side((Math.log(0.5) - lw) / W));
+  // (A desert, and in its driest its sand seas: ERG.)
+  const desert = side((Math.log(0.5) - lw) / W);
+  const sand = ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, ((Math.log(ERG.wets) - lw) / W + ERG.soft * s) / (2 * ERG.soft * s))));
+  out[AT['sand sea']]! += rest * desert * sand;
+  out[9]! += rest * desert * (1 - sand);
+  rest *= 1 - desert;
   // Woods where the growing season is warm enough for trees and it rains enough (biomes.ts: its woods' share over 0.565).
   const mass = 0.0065 * CHOICE.mass * Math.min(1, Math.max(0, c.belts));
   const forest = side(Math.min((c.growing + mass - CHOICE.treeLine) / T, (lw - Math.log(1.88)) / W));
@@ -197,6 +208,8 @@ export function bareTone(env: Environment, seed: number, paint: NonNullable<Biom
     return unrusted(blend(blend(rock, [0.42, 0.4, 0.37], 0.45), RUSTED.earth, 0.3 * rust).map((v) => v * 0.88), rust);
   }
   if (paint === 'stone') return unrusted(blend(rock, [0.62, 0.62, 0.6], 0.3).map((v) => Math.min(1, v * 1.05)), rust);
+  // (A stony desert's gravel: its rock, browned and darkened by its varnish, redder the more it has rusted.)
+  if (paint === 'reg') return unrusted(blend(blend(rock, [0.52, 0.45, 0.36], 0.45), RUSTED.earth, 0.35 * rust).map((v) => v * 0.92), rust);
   if (paint === 'seabed') return unrusted(blend(blend(rock, [0.86, 0.83, 0.77], 0.65), RUSTED.dust, 0.25 * rust), rust);
   if (kind === 'titan') return paint === 'dust' ? [0.5, 0.46, 0.4] : [0.22, 0.18, 0.14];
   if (paint === 'dust') {
@@ -345,7 +358,9 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   cw1_ = rest * k;
   rest *= 1.0 - k;
   k = side_((${f(Math.log(0.5))} - lw) / W, field, s);
-  cw9_ = rest * k;
+  float sand_ = side_((${f(Math.log(ERG.wets))} - lw) / W, 0.0, ${f(ERG.soft)} * s);
+  cw${AT['sand sea']}_ = rest * k * sand_;
+  cw9_ = rest * k * (1.0 - sand_);
   rest *= 1.0 - k;
   float mass = ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0);
   float forest = side_(min((growing + mass - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (lw - ${f(Math.log(1.88))}) / W), field, s);

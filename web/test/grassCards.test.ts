@@ -259,7 +259,9 @@ describe("what a tuft is told of its place's covers (land.ts packCovers)", () =>
       return { top: c, wooded: WOODED[c], grass: GRASSY[c] };
     };
     expect(at(-15, 1).grass).toBe(0);
-    expect(at(30, 0.02)).toEqual({ top: 'desert', wooded: 0, grass: 0 });
+    // (Where it hardly rains at all, a desert's sand sea: cover.ts ERG.)
+    expect(at(30, 0.02)).toEqual({ top: 'sand sea', wooded: 0, grass: 0 });
+    expect(at(30, 0.12)).toEqual({ top: 'desert', wooded: 0, grass: 0 });
     const wet = at(20, 2);
     expect(wet.wooded).toBeGreaterThan(0.8);
     expect(wet.grass).toBe(1);

@@ -38,9 +38,9 @@ export type BiomeRow = {
   shrubs: number;
   lichen: number;
   /** A bare ground's one tone, from its own world's rock (cover.ts `bareTone`): `clay`, the soil its rain wears its rock to; `stone`, its rock broken by the
-   * frost; `seabed`, an old sea's pale clay, gypsum and salt; `dust`, its old high ground's fine ground; `basalt`, its lava plains. None for a cover
-   * painted after the 2D game's biome. */
-  paint?: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt';
+   * frost; `seabed`, an old sea's pale clay, gypsum and salt; `dust`, its old high ground's fine ground; `basalt`, its lava plains; `reg`, a stony desert's
+   * gravel, dark with its varnish. None for a cover painted after the 2D game's biome. */
+  paint?: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt' | 'reg';
 };
 
 export const BIOME_ROWS = [
@@ -56,7 +56,8 @@ export const BIOME_ROWS = [
   { name: 'steppe', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.35, colour: [158, 156, 92], game: 'plains', rough: 0.02, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
   { name: 'savanna', after: { biome: 'savanna', seasons: ['green', 'dry', 'dry', 'green'] }, wooded: 0.25, grassy: 1, damp: 0, tall: 0.6, colour: [170, 144, 80], game: 'savanna', rough: 0.1, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
   { name: 'jungle', after: { biome: 'jungle' }, wooded: 1, grassy: 1, damp: 0.55, tall: 0, colour: [24, 84, 34], game: 'jungle', rough: 1.5, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
-  { name: 'desert', after: { biome: 'desert' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [206, 172, 112], game: 'desert', rough: 0.005, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  // (Most deserts stone and gravel, their sand in seas of their own: the plan's phase 3, part 08; a stony one's steps on stone.)
+  { name: 'desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [176, 150, 118], game: 'desert', rough: 0.005, rocky: 1, soil: 1, shrubs: 0, lichen: 0, paint: 'reg' },
   // The kits' grounds (docs/biomes-plan/02, "A world's kit"; 04, "Worlds that are not Earths"): where nothing grows on a world with water, its plants'
   // place, badlands (bare clay its rain cuts into gullies: their shape waits on the land up close), frost-broken stone where it is cold; on a world
   // without water, its ground by its past, not its climate: its old high ground over the lowest third of its land, the palest; its old lava plains,
@@ -66,6 +67,8 @@ export const BIOME_ROWS = [
   { name: 'lava plain', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [74, 70, 66], game: 'rocky', rough: 0.03, rocky: 1, soil: 0, shrubs: 0, lichen: 0, paint: 'basalt' },
   { name: 'frost-broken stone', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [138, 136, 132], game: 'rocky', rough: 0.03, rocky: 1.8, soil: 0, shrubs: 0, lichen: 0, paint: 'stone' },
   { name: 'dried sea bed', after: { biome: 'saltflat' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [204, 196, 178], game: 'saltflat', rough: 0.002, rocky: 0.3, soil: 0, shrubs: 0, lichen: 0, paint: 'seabed' },
+  // A desert's sand seas, in its driest (cover.ts ERG): dunes, hardly a stone, nothing growing.
+  { name: 'sand sea', after: { biome: 'desert' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [222, 186, 118], game: 'desert', rough: 0.003, rocky: 0.05, soil: 0, shrubs: 0, lichen: 0 },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

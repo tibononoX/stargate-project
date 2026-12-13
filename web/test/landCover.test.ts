@@ -175,7 +175,9 @@ describe('what a step on each cover sounds of (hearing.ts underFoot)', () => {
     // (tonesNow's season: 0 the north's summer, a quarter its autumn, a half its winter.)
     expect(under('meadows', 0)).toBe('grass');
     expect(under('steppe', 0)).toBe('grass');
-    expect(under('desert', 0)).toBe('sand');
+    // (A stony desert's steps on its gravel, a sand sea's on sand: the biomes plan's phase 3.)
+    expect(under('desert', 0)).toBe('gravel');
+    expect(under('sand sea', 0)).toBe('sand');
     expect(under('bare rock', 0)).toBe('gravel');
     expect(under('woods', 0)).toBe('leaves');
     expect(under('taiga', 0)).toBe('leaves');
