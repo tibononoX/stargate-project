@@ -1,7 +1,8 @@
 // What the puddle jumper's parts are built up with (jumper.ts its hull, ramp.ts its ramp, cabin.ts its cabin): a mesh, polygon by polygon, each
 // corner: place, normal, colour, then where it is in its own frame and how big that is (m, for glShip.ts's shading of walls), its material, its
 // edges, a number of its own. Its materials and their colours. Pure.
-import { along, area2, cells, inset, pieces, ribbon, triangles, type P2, type Surface, type V3 } from './relief.ts';
+import { detail } from './detail.ts';
+import { along, area2, cells, inset, joined, pieces, ribbon, triangles, type P2, type Surface, type V3 } from './relief.ts';
 
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -12,6 +13,45 @@ export const unit = (a: V3): V3 => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1
 
 /** Floats a corner. */
 export const STRIDE = 16;
+/**
+ * Triangles as they are drawn: each corner once (the same in every float as another, it is that one), and which corners each triangle is; those with no
+ * area left out (two corners the same, or all three on a line). Nothing drawn changes: the graphics card has some three times fewer corners to work out.
+ */
+export function indexed(data: Float32Array): { corners: Float32Array; triangles: Uint32Array } {
+  const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
+  const count = data.length / STRIDE;
+  const seen = new Map<number, number[]>();
+  const index = new Uint32Array(count);
+  const kept: number[] = [];
+  for (let k = 0; k < count; k++) {
+    let h = 2166136261;
+    for (let i = 0; i < STRIDE; i++) h = Math.imul(h ^ bits[k * STRIDE + i]!, 16777619);
+    const same = seen.get(h);
+    const match = same?.find((j) => {
+      for (let i = 0; i < STRIDE; i++) if (bits[kept[j]! * STRIDE + i] !== bits[k * STRIDE + i]) return false;
+      return true;
+    });
+    if (match !== undefined) index[k] = match;
+    else {
+      index[k] = kept.length;
+      if (same) same.push(kept.length);
+      else seen.set(h, [kept.length]);
+      kept.push(k);
+    }
+  }
+  const corners = new Float32Array(kept.length * STRIDE);
+  kept.forEach((k, j) => corners.set(data.subarray(k * STRIDE, (k + 1) * STRIDE), j * STRIDE));
+  const out: number[] = [];
+  for (let t = 0; t < count; t += 3) {
+    const [a, b, c] = [index[t]!, index[t + 1]!, index[t + 2]!];
+    if (a === b || b === c || a === c) continue;
+    const p = (i: number, k: number) => corners[i * STRIDE + k]!;
+    const [ux, uy, uz, vx, vy, vz] = [p(b, 0) - p(a, 0), p(b, 1) - p(a, 1), p(b, 2) - p(a, 2), p(c, 0) - p(a, 0), p(c, 1) - p(a, 1), p(c, 2) - p(a, 2)];
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-12) continue;
+    out.push(a, b, c);
+  }
+  return { corners, triangles: Uint32Array.from(out) };
+}
 /**
  * Materials, as glShip.ts paints them: `deck` the ramp's inner side (the hull's paint, shut in or out in the day), `leaf` its edge (the hull's while it is
  * shut, as the deck once it opens), `rubber` a mat full of holes; `rim` a plate's edge, its paint rubbed off along it (`worn`), `rough` the hull's paint over
@@ -78,9 +118,16 @@ export function withHoles(outer: readonly P2[], holes: readonly (readonly P2[])[
 export type Corner = { p: V3; n: V3; l?: P2; lit?: number };
 /** How much of the day's light reaches a place on a surface, 0 to 1. */
 export type Light = (a: number, b: number) => number;
+/** How many times further apart the day's light is worked out at each level of detail. */
+const CELLS = [1, 2, 3, 4];
+/** At each level of detail, what is no bigger than this across (a rod: no thicker) is left out, m: under a pixel from as far as that level serves. */
+const SMALLEST = [0, 0.02, 0.05, 0.2];
+const tiny = (size: number) => size < SMALLEST[detail()]!;
 const FAR: P2 = [500, 500];
 export class Mesh {
   out: number[] = [];
+  /** Whether its corners pick up light of their own where they are (room.ts `Inside`, its lamps'): then `shaded` keeps every cell, each a place it is worked out. */
+  readonly ownLight: boolean = false;
   /** A convex polygon, wound to be seen from where `facing` points (or its corners' normals). */
   poly(c: readonly Corner[], col: V3, mat: number, how: { facing?: V3; size?: P2; edges?: number } = {}) {
     if (c.length < 3) return;
@@ -116,12 +163,39 @@ export class Mesh {
         this.poly(corners, col, mat, { facing: corners.reduce<V3>((m, c) => add(m, c.n), [0, 0, 0]) });
       }
   }
-  /** The same, facing out of the surface, as the day's light falls on it (worked out every so far, m). */
+  /** The same, facing out of the surface, as the day's light falls on it (worked out every so far, m; further apart at a coarser level: detail.ts). */
   shaded(surf: Surface, poly: readonly P2[], h: number, col: V3, mat: number, light: Light, every = 0.1) {
-    for (const piece of cells(triangles(poly).map((t) => t.map((i) => poly[i]!)), every)) {
+    const size = every * CELLS[detail()]!;
+    const put = (piece: readonly P2[]) => {
       const corners = piece.map(([a, b]): Corner => ({ p: surf.at(a, b, h), n: surf.out(a, b), lit: light(a, b) }));
       this.poly(corners, col, mat, { facing: corners[0]!.n });
+    };
+    const all = cells(triangles(poly).map((t) => t.map((i) => poly[i]!)), size);
+    // (Where the surface bends, the cells follow it: as they are.)
+    const points = all.flat();
+    const [p0, n0] = [surf.at(points[0]![0], points[0]![1], h), surf.out(points[0]![0], points[0]![1])];
+    const flat = points.every(([a, b]) => {
+      const [p, n] = [surf.at(a, b, h), surf.out(a, b)];
+      return Math.abs(dot(sub(p, p0), n0)) < 1e-7 && Math.hypot(n[0] - n0[0], n[1] - n0[1], n[2] - n0[2]) < 1e-9;
+    });
+    if (!flat || this.ownLight) {
+      for (const piece of all) put(piece);
+      return;
     }
+    // (Flat, the light the same all over it: the face whole, as it is laid.)
+    const lights = points.map(([a, b]) => light(a, b));
+    if (Math.max(...lights) - Math.min(...lights) < 1e-9) {
+      for (const t of triangles(poly)) put(t.map((i) => poly[i]!));
+      return;
+    }
+    // (Flat: the pieces cut in each cell as one shape, through the corners the light is worked out at on the cells' edges, the outline's and its own.)
+    const byCell = new Map<string, P2[][]>();
+    for (const piece of all) {
+      const [cx, cy] = piece.reduce<P2>((m, q) => [m[0] + q[0] / piece.length, m[1] + q[1] / piece.length], [0, 0]);
+      const k = `${Math.floor(cx / size)},${Math.floor(cy / size)}`;
+      byCell.set(k, [...(byCell.get(k) ?? []), piece]);
+    }
+    for (const pieces of byCell.values()) for (const piece of joined(pieces, size, ([a, b]) => light(a, b)) ?? pieces) put(piece);
   }
   /**
    * A wall along an outline on a surface, from one height off it to another, facing away from the outline's inside (or into it); only
@@ -141,6 +215,8 @@ export class Mesh {
    * `cut` leaves of each piece of it.
    */
   worn(surf: Surface, poly: readonly P2[], h: number, col: V3, how: { light?: Light; hole?: boolean; keep?: (i: number) => boolean; cut?: (piece: P2[]) => P2[] } = {}) {
+    // (Thinner than a pixel from as far as the coarser levels serve.)
+    if (detail() >= 2) return;
     const inner = inset(poly, how.hole ? -WORN : WORN);
     poly.forEach((a, i) => {
       const j = (i + 1) % poly.length;
@@ -164,6 +240,8 @@ export class Mesh {
   }
   /** A slab: an outline standing on a surface from `lo` to `hi`, its top (as the day's light falls on it, if said), its edge worn if it is the hull's, its walls. */
   slab(surf: Surface, poly: readonly P2[], lo: number, hi: number, col: V3, mat: number, light?: Light) {
+    const [us, vs] = [poly.map((p) => p[0]), poly.map((p) => p[1])];
+    if (tiny(Math.max(Math.max(...us) - Math.min(...us), Math.max(...vs) - Math.min(...vs)))) return;
     if (light) this.shaded(surf, poly, hi, col, mat, light, 0.16);
     else this.laid(surf, poly, hi, col, mat);
     if (mat === MAT.hull) this.worn(surf, poly, hi, col, { light });
@@ -188,6 +266,7 @@ export class Mesh {
   }
   /** A box from one corner to the other. */
   box(a: V3, b: V3, col: V3, mat: number) {
+    if (tiny(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2])))) return;
     const [lo, hi] = [a.map((v, i) => Math.min(v, b[i]!)), a.map((v, i) => Math.max(v, b[i]!))] as [V3, V3];
     for (const axis of [0, 1, 2])
       for (const way of [-1, 1]) {
@@ -204,6 +283,7 @@ export class Mesh {
   }
   /** A rod from one end to the other, so thick: eight faces round it, its ends closed. */
   rod(a: V3, b: V3, r: number, col: V3, mat: number) {
+    if (tiny(2 * r)) return;
     const n = 8;
     const way = unit(sub(b, a));
     const right = unit(cross(Math.abs(way[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], way));

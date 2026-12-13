@@ -167,6 +167,75 @@ export function cells(polys: readonly (readonly P2[])[], size: number): P2[][] {
   );
 }
 
+/**
+ * The pieces `cells` cut in one cell (so wide) as fewer triangles: the shape they make together, through the corners they had (all on its edge: the
+ * outline's, where that and the triangles it was cut in cross the cell's edges, the cell's corners, each a place `lit` is worked out at), but those along
+ * a cell's edge where it is what the two either side of it on that edge give, to within `EVEN`; the same place covered. Null where that is not one or more
+ * plain shapes side by side (a hole in it, two touching at a corner): then the pieces as they are.
+ */
+export function joined(pieces: readonly (readonly P2[])[], size: number, lit: (p: P2) => number): P2[][] | null {
+  if (pieces.length < 2) return null;
+  const key = (p: P2) => `${Math.round(p[0] * 1e9)},${Math.round(p[1] * 1e9)}`;
+  const edges = new Map<string, { from: P2; to: P2; to_: string }[]>();
+  const back = new Map<string, number>();
+  let area = 0;
+  for (const raw of pieces) {
+    const a = area2(raw);
+    const piece = a < 0 ? [...raw].reverse() : raw;
+    area += Math.abs(a) / 2;
+    for (let i = 0; i < piece.length; i++) {
+      const [p, q] = [piece[i]!, piece[(i + 1) % piece.length]!];
+      const [kp, kq] = [key(p), key(q)];
+      if (kp === kq) continue;
+      // (An edge two pieces share, gone both ways: within the shape.)
+      const twin = `${kq}>${kp}`;
+      if ((back.get(twin) ?? 0) > 0) {
+        back.set(twin, back.get(twin)! - 1);
+        const list = edges.get(kq)!;
+        list.splice(list.findIndex((e) => e.to_ === kp), 1);
+        continue;
+      }
+      back.set(`${kp}>${kq}`, (back.get(`${kp}>${kq}`) ?? 0) + 1);
+      edges.set(kp, [...(edges.get(kp) ?? []), { from: p, to: q, to_: kq }]);
+    }
+  }
+  if ([...edges.values()].some((l) => l.length > 1)) return null;
+  // (Its edges round, each shape's.)
+  const on = (p: P2, k: 0 | 1) => Math.abs(p[k] - Math.round(p[k] / size) * size) < 1e-12;
+  const out: P2[][] = [];
+  const left = new Map([...edges].filter(([, l]) => l.length === 1));
+  while (left.size) {
+    const [start] = left.keys();
+    const loop: P2[] = [];
+    let at = start!;
+    for (let guard = 0; guard < 10000; guard++) {
+      const e = left.get(at);
+      if (!e) return null;
+      left.delete(at);
+      loop.push(e[0]!.from);
+      at = e[0]!.to_;
+      if (at === start) break;
+    }
+    const kept = loop.filter((p, i) => {
+      const [u, w] = [loop[(i + loop.length - 1) % loop.length]!, loop[(i + 1) % loop.length]!];
+      return !([0, 1] as const).some((k) => {
+        if (!on(p, k) || Math.abs(u[k] - p[k]) > 1e-12 || Math.abs(w[k] - p[k]) > 1e-12) return false;
+        const j = 1 - k;
+        const t = (p[j]! - u[j]!) / (w[j]! - u[j]!);
+        return t > 0 && t < 1 && Math.abs(lit(p) - (lit(u) * (1 - t) + lit(w) * t)) < EVEN;
+      });
+    });
+    if (at !== start || area2(kept) <= 0) return null;
+    out.push(kept);
+  }
+  const tris = out.flatMap((loop) => triangles(loop).map((t) => t.map((i) => loop[i]!)));
+  const covered = tris.reduce((m, t) => m + Math.abs(area2(t)) / 2, 0);
+  return Math.abs(covered - area) < 1e-9 * Math.max(1, size * size) && tris.length < pieces.reduce((m, p) => m + p.length - 2, 0) ? tris : null;
+}
+
+/** How far the light at a corner left out (`joined`) may be from what is drawn there without it (of its 0 to 1): far under a step of the screen's colours. */
+export const EVEN = 0.001;
+
 /** A convex polygon cut to `lo <= b <= hi`. */
 function band(poly: readonly P2[], lo: number, hi: number): P2[] {
   let out = [...poly];

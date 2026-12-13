@@ -63,7 +63,8 @@
 
 ## What stands in the cockpit (`cockpit.ts`, `seat.ts`, `dash.ts`, `controls.ts`, `sheet.ts`)
 
-- **Four seats**, two before the desks and two behind them: a back like a shield, pale, cupped, a dark field down its middle, cushions in pairs, a dark roll at
+- **Four seats**, two before the desks and two behind them: a back like a shield, pale, cupped, a dark field down its middle, plain cushions in pairs (one
+  over each shoulder, one at each hip: the owner found the twelve smaller pads it had too much, 2026-12-13, `HIP`, `SHOULDER`), a dark roll at
   the head with a notch in it between black brackets, a black shell behind, arms on posts.
 - **The dashboard**: to the window a hump with a plate of seven lit slots, ridges either side, a deck in steps with fins and rows of slots; to the seats a lit
   desk each, clear toothed discs, round knobs and plates standing on it, each desk its own, a cream one between them on the console, and the dialling board at

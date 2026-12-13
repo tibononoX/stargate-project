@@ -1,7 +1,9 @@
-// The puddle jumper's windshield (jumper.ts's face): its glass, its frame standing out of the face, the glyphs raised on that all round. On the face's
+// The puddle jumper's windshield (jumper.ts's face): its glass, its frame standing out of the face, the glyphs raised on that all round (drawn by glShip.ts
+// as a picture whose depth the way one looks at it tells: the owner's word, 2026-12-13, "These can be just a texture, with the depth illusion with parallax
+// or something", the ship kept under its triangles for its weapon bays; they were triangles of their own before). On the face's
 // plane, across (m, its port side +) and up it (m). Read on the show's own pictures, the cameras solved and the pictures laid flat on that plane (outside
 // the repo; docs/JUMPER_PLAN.md): its foot and its sides in a film of the set piece lit by torches, its head in a still of it in the SGC's hall. Pure.
-import { COLOURS, MAT, Mesh, mul, withHole, withHoles } from './mesh.ts';
+import { COLOURS, MAT, Mesh, mul, withHole } from './mesh.ts';
 import type { P2, Surface } from './relief.ts';
 
 /** A smooth line through points (Catmull and Rom's), each stretch of it in so many pieces. */
@@ -32,7 +34,7 @@ export const FRAME: readonly P2[] = [
 ];
 const UP = 0.03;
 /** How far the glyphs stand out of it. */
-const GLYPH_UP = 0.006;
+export const GLYPH_UP = 0.006;
 /** The glyphs: few, each its own shape, as the set piece's: along its foot, up its port side, over its head and down its starboard side. */
 export const GLYPHS: readonly (readonly P2[])[] = [
   // Its foot, from starboard.
@@ -85,34 +87,33 @@ const SCREWS: readonly P2[] = [[-1.02, 1.762], [-1.19, 1.915], [0.12, 1.66], [0.
 /** How far behind the plate its pane is; how far back its opening goes in the plate, inside of which it is the cabin's (cabin.ts). */
 const PANE = 0.05;
 export const BEHIND = PANE + 0.012;
-/** The windshield on the face, set back `sunk` from the nose's plane. */
+/** A six-sided ring's outline, about a place, so big, so far turned (degrees), squashed across so much. */
+function six([x, v]: P2, r: number, turn: number, flat = 1): P2[] {
+  const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  return Array.from({ length: 6 }, (_, k): P2 => {
+    const [a, b] = [r * Math.cos((k * Math.PI) / 3), r * flat * Math.sin((k * Math.PI) / 3)];
+    return [x + a * c - b * s, v + a * s + b * c];
+  });
+}
+/** Every glyph raised on the frame, its outline (and the hole in it, for a ring): the shapes, the stems, the rings and the blobs in them. */
+export function glyphOutlines(): { outline: readonly P2[]; hole?: readonly P2[] }[] {
+  return [
+    ...[...GLYPHS, ...STEM].map((outline) => ({ outline })),
+    ...RINGS.flatMap(({ at, r, turn }) => {
+      const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+      return [{ outline: six(at, r, turn), hole: six(at, r - RING_WIDE, turn) }, { outline: six([at[0] - 0.02 * c, at[1] - 0.02 * s], 0.013, turn + 90, 0.5) }];
+    }),
+  ];
+}
+/** The windshield on the face, set back `sunk` from the nose's plane; its frame's face says where each place of it is on the face (for its glyphs). */
 export function windshield(solid: Mesh, glass: Mesh, surf: Surface, sunk: number) {
   const PLATE = COLOURS[MAT.bezel]!;
-  const GOLD = COLOURS[MAT.tile]!;
   const top = UP - sunk;
-  solid.laid(surf, withHole(FRAME, GLASS), top, PLATE, MAT.bezel);
+  solid.laid(surf, withHole(FRAME, GLASS), top, PLATE, MAT.bezel, false, (x, v) => [x, v]);
   solid.worn(surf, FRAME, top, PLATE);
   solid.worn(surf, GLASS, top, PLATE, { hole: true });
   solid.wall(surf, FRAME, -sunk, top, mul(PLATE, 0.86), MAT.bezel);
   solid.wall(surf, GLASS, -sunk - BEHIND, top, mul(PLATE, 0.7), MAT.bezel, true);
   glass.laid(surf, GLASS, -sunk - PANE, COLOURS[MAT.glass]!, MAT.glass);
-  const raise = (poly: readonly P2[], hole?: readonly P2[]) => {
-    solid.laid(surf, hole ? withHoles(poly, [hole]) : poly, top + GLYPH_UP, GOLD, MAT.tile);
-    solid.wall(surf, poly, top, top + GLYPH_UP, mul(GOLD, 0.5), MAT.tile);
-    if (hole) solid.wall(surf, hole, top, top + GLYPH_UP, mul(GOLD, 0.5), MAT.tile, true);
-  };
-  for (const g of [...GLYPHS, ...STEM]) raise(g);
-  const six = ([x, v]: P2, r: number, turn: number, flat = 1): P2[] => {
-    const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
-    return Array.from({ length: 6 }, (_, k): P2 => {
-      const [a, b] = [r * Math.cos((k * Math.PI) / 3), r * flat * Math.sin((k * Math.PI) / 3)];
-      return [x + a * c - b * s, v + a * s + b * c];
-    });
-  };
-  for (const { at, r, turn } of RINGS) {
-    raise(six(at, r, turn), six(at, r - RING_WIDE, turn));
-    const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
-    raise(six([at[0] - 0.02 * c, at[1] - 0.02 * s], 0.013, turn + 90, 0.5));
-  }
   for (const [x, v] of SCREWS) solid.laid(surf, Array.from({ length: 8 }, (_, k): P2 => [x + 0.007 * Math.cos((k * Math.PI) / 4), v + 0.007 * Math.sin((k * Math.PI) / 4)]), top + 0.002, COLOURS[MAT.gap]!, MAT.gap);
 }

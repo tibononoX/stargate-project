@@ -4,6 +4,7 @@
 // green one between two white, over them a gauge's housing, slanting slots; further aft a raised band, its foot a zigzag, as far as the bulkhead
 // (bulkhead.ts). Each place of it put in space through the cameras that filmed it, the wall's fittings from both its sides at once; along it all is a fifth
 // closer together than in the set, as our hull leaves it. Heights over its floor, m. Pure.
+import { detail } from './detail.ts';
 import { DASH, dash } from './dash.ts';
 import { COLOURS, MAT, Mesh, add, cross, mul, sub, unit } from './mesh.ts';
 import { inset, type P2, type Surface, type V3 } from './relief.ts';
@@ -90,8 +91,10 @@ export function cockpit(to: Mesh, floor: number, from: number, inside: { fore: H
   ceiling(mesh, floor, from - 0.2, first, bays.slice(0, 2));
   for (const side of [1, -1]) hung(mesh, [side * HUNG.x, floor + HUNG.high, z(HUNG.d)], TRAY.high - HUNG.high);
 
+  for (const s of sides) fittings(mesh, s, first);
+  // (Only through the windshield from as far as the coarser levels of detail serve: the lit panels are kept, but for them what stands in it is left out.)
+  if (detail() >= 2) return mesh;
   for (const s of sides) {
-    fittings(mesh, s, first);
     for (const [z0, z1] of [[aft, mid - 0.048], [aft - 0.69, aft - 0.048]] as const) zigzag(mesh, s, z0, z1);
     desk(mesh, s, from);
   }

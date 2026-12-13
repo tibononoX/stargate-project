@@ -1,6 +1,7 @@
 // The puddle jumper's side as a surface (jumper.ts lays its plates on it, pods.ts its drive pods): so far along it from the roof's rear end, so far round it
 // from the floor's middle, so far off it (m). What stands on it or is cut in it at a slant (`tilted`): a face of its own, flatter than the hull's curve, with
 // walls between the two where they part (`standing`, `cutIn`). In the hull's own frame, its port side (+x). Pure.
+import { detail } from './detail.ts';
 import { COLOURS, MAT, WALL, add, cross, dot, mul, sub, unit, withHoles, type Corner, type Light, type Mesh } from './mesh.ts';
 import { along, area2, inset, type P2, type Surface, type V3 } from './relief.ts';
 import { SKIRT, ends, halfAt, type Shape } from './shape.ts';
@@ -135,6 +136,8 @@ const SHADE = 0.02;
  * line, as narrow as the step is low.
  */
 export function standing(mesh: Mesh, on: Surface, face: Surface, poly: readonly P2[], col: V3, holes: readonly (readonly P2[])[] = []) {
+  // (A few centimetres proud, nothing from as far as the coarsest level of detail serves.)
+  if (detail() === 3) return;
   mesh.laid(face, withHoles(poly, holes), 0, col, MAT.hull);
   mesh.worn(face, poly, 0, col, { keep: parted(on, face, poly) });
   walls(mesh, on, face, poly, col, false);
@@ -149,11 +152,14 @@ export function standing(mesh: Mesh, on: Surface, face: Surface, poly: readonly 
     for (const tri of [[a, poly[j]!, foot[j]!], [a, foot[j]!, foot[i]!]]) mesh.laid(on, tri, 0.0025, COLOURS[MAT.gap]!, MAT.gap);
   });
 }
+/** How far apart the day's light on such a floor is worked out, m: half the way it darkens over towards a wall (7 cm since the weapon bays came: 5 before). */
+const FLOOR_CELL = 0.07;
 /**
  * A face cut in a surface: its floor (holes cut in it), hammered, the less of the day on it the nearer it is to a wall that stands over it (`dark`: how much
  * is left of it there); its walls; the edge it is cut in rubbed.
  */
 export function cutIn(mesh: Mesh, from: Surface, floor: Surface, poly: readonly P2[], col: V3, dark: number, holes: readonly (readonly P2[])[] = [], rub = true) {
+  if (detail() === 3) return;
   const ways = waysOf(poly, true);
   const over = poly.map((a, i) => [a, poly[(i + 1) % poly.length]!] as const).filter((edge, i) => !faces(ways[i]!) && ways[i]![1] < 0.5 && edge.some((p) => apart(floor, from, p) > 6 * PART));
   const light: Light = (u, r) => {
@@ -164,7 +170,7 @@ export function cutIn(mesh: Mesh, from: Surface, floor: Surface, poly: readonly 
     }, 1);
     return dark + (0.95 - dark) * Math.min(1, near / 0.14);
   };
-  mesh.shaded(floor, withHoles(poly, holes), 0, col, MAT.rough, light, 0.05);
+  mesh.shaded(floor, withHoles(poly, holes), 0, col, MAT.rough, light, FLOOR_CELL);
   if (rub) mesh.worn(from, poly, 0, col, { hole: true, keep: parted(floor, from, poly) });
   // (Their foot a hair under the floor, which is cut in squares, not where the surface bends.)
   walls(mesh, tilted(floor, () => -0.002), from, poly, col, true);

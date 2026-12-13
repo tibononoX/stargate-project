@@ -1,5 +1,5 @@
 // The 3D model viewer (web/models.html via modelsMain.tsx; on the hub at /tools/models): the game's 3D models, each as the game draws it, turned
-// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the rocks (rocks/), the puddle jumper (ships/; &flying, &unlit (&unlit=cockpit, &unlit=aft: only that room's lamps out), &ramp: its ramp down, &ramp=0.5: half way; &pods: its drive pods out, the same; &door=0: the door between its rooms shut, &door=0.5 half open; &headlight: its headlight on). One finger or the left
+// round by hand and seen from any side: our own gate (all round: gateBack.ts), the DHD, the SGC's keyboard, the characters, the forest's trees (trees/), the rocks (rocks/), the puddle jumper (ships/; &flying, &unlit (&unlit=cockpit, &unlit=aft: only that room's lamps out), &ramp: its ramp down, &ramp=0.5: half way; &pods: its drive pods out, the same; &door=0: the door between its rooms shut, &door=0.5 half open; &headlight: its headlight on; &weapons: its weapon bays out, &weapons=0.5 half way; &lod=0 to 3: drawn at that level of detail whatever the distance, which chooses it otherwise). One finger or the left
 // button turns, two fingers or the right button slides, the wheel or a pinch comes nearer; the arrows, + and - too. ?model=dhd&view=2&lit=9, or
 // &eye=180,20,2,0,3,0: how far round and how high (degrees), how far off, what it looks at (m). At /tools/textures (here: ?textures) it opens on the gate's textures
 // (Textures.tsx), the only thing it keeps. A tree: &variant=0 to 2, &drawn=full, mid, impostor, three (side by side) or distance (each level as far as the eye is). The flora's
@@ -38,8 +38,10 @@ import { KindModel, KindPanel, floraAsked, floraView } from '../trees/KindModel.
 import { DOORS } from '../ships/bulkhead.ts';
 import { ShipRenderer } from '../ships/glShip.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
+import { LEVELS, levelFor, type Level } from '../ships/detail.ts';
 import { STRIDE as SHIP_STRIDE } from '../ships/mesh.ts';
 import { podsOn } from '../ships/pods.ts';
+import { weaponsOn } from '../ships/weapons.ts';
 import { rampDown, rampOn } from '../ships/ramp.ts';
 import { JUMPER } from '../ships/shape.ts';
 import { rockAsked, RockModel, RockPanel } from '../rocks/RockModel.tsx';
@@ -51,9 +53,9 @@ type GateShow = { lit: number; iris: number; ring: number; locked: boolean };
 type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
 /**
  * The jumper flying or on the grass, its cockpit's lamps lit and its aft cabin's (each apart), how far down its ramp is to go (0 shut, 1 down), how far out its pods (0 in, 1 out: only flying,
- * as the show opens them), how far open the door between its rooms (0 shut, 1 open), its headlight lit.
+ * as the show opens them), how far open the door between its rooms (0 shut, 1 open), its headlight lit, how far out its weapon bays (0 in, 1 out).
  */
-type ShipShow = { flying: boolean; power: { cockpit: boolean; aft: boolean }; ramp: number; pods: number; door: number; head: boolean };
+type ShipShow = { flying: boolean; power: { cockpit: boolean; aft: boolean }; ramp: number; pods: number; door: number; head: boolean; weapons: number };
 
 const DEG = Math.PI / 180;
 /** `ship`: how the jumper is to be shown, seen from there. */
@@ -278,19 +280,23 @@ function TreeModel({ name, variant, orbit, stage, from, drawnAs, told }: Shown &
 }
 const isTree = (name: ModelName): name is TreeName => (TREE_NAMES as readonly string[]).includes(name);
 
-let madeJumper: Jumper | null = null;
-/** The puddle jumper, made once (half a second). */
-const jumper = () => (madeJumper ??= makeJumper());
+const madeJumpers: (Jumper | null)[] = [null, null, null, null];
+/** The puddle jumper at a level of detail (ships/detail.ts), each made once when it is first wanted (a second for all of it, less for the coarser ones). */
+const jumper = (level: Level = 0) => (madeJumpers[level] ??= makeJumper(undefined, level));
+/** A level of detail asked for (&lod=0 to 3), whatever the distance: to look at one. */
+const PINNED: Level | null = asked.has('lod') ? (Math.max(0, Math.min(3, Math.round(number('lod', 0)))) as Level) : null;
 /** How many triangles it is. */
-const trianglesOf = ({ solid, ramp, pods, leaves }: Jumper) => [solid, ramp, ...pods.map((p) => p.data), ...leaves.map((l) => l.data)].reduce((m, part) => m + part.length, 0) / SHIP_STRIDE / 3;
+const trianglesOf = ({ solid, ramp, pods, weapons, leaves }: Jumper) => [solid, ramp, ...pods.map((p) => p.data), ...weapons.map((w) => w.data), ...leaves.map((l) => l.data)].reduce((m, part) => m + part.length, 0) / SHIP_STRIDE / 3;
 /** How high it flies when it is shown flying, m: seen from under. */
 const FLYING = 2.4;
 /** How high it stands on the grass, its floor over it, m: its belly just off it. */
 const STANDS = JUMPER.hang + 0.03;
-/** The puddle jumper on the grass, in the sun, or flying over it (until its pods are in); its ramp, its pods and its door go where they are asked to in their own time. */
-function Ship({ orbit, stage, from, flying, power, ramp, pods, door, head }: Shown & ShipShow) {
+/** The puddle jumper on the grass, in the sun, or flying over it (until its pods are in); its ramp, its pods, its weapon bays and its door go where they are asked to in their own time. */
+function Ship({ orbit, stage, from, flying, power, ramp, pods, door, head, weapons }: Shown & ShipShow) {
   const holder = useRef<HTMLDivElement>(null);
-  const way = useRef({ ramp: { at: ramp, speed: 0 }, pods: { at: pods, speed: 0 }, door: { at: door, speed: 0 }, last: 0 });
+  const way = useRef({ ramp: { at: ramp, speed: 0 }, pods: { at: pods, speed: 0 }, door: { at: door, speed: 0 }, weapons: { at: weapons, speed: 0 }, last: 0 });
+  // (The level of detail it is drawn at: as many pixels as a metre of it takes on the screen ask, from the one it had.)
+  const level = useRef<Level>(0);
   useGlCanvas(
     holder,
     ShipRenderer.create,
@@ -298,11 +304,14 @@ function Ship({ orbit, stage, from, flying, power, ramp, pods, door, head }: Sho
       const o = orbit.current;
       const was = way.current;
       const later = was.last ? Math.min(100, now - was.last) / 1000 : 0;
-      const on = (way.current = { ramp: rampOn(was.ramp, ramp, later), pods: podsOn(was.pods, pods, later), door: rampOn(was.door, door, later, DOORS), last: now });
+      const on = (way.current = { ramp: rampOn(was.ramp, ramp, later), pods: podsOn(was.pods, pods, later), door: rampOn(was.door, door, later, DOORS), weapons: weaponsOn(was.weapons, weapons, later), last: now });
       const flies = flying || on.pods.at > 0;
       const lift = flies ? FLYING : STANDS;
       const { eye, right, up, back } = eyeOf({ ...o, at: [o.at[0], o.at[1] + lift, o.at[2]] });
-      r.draw(jumper(), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: { cockpit: power.cockpit ? 1 : 0, aft: power.aft ? 1 : 0 }, drive: flies ? 1 : 0, turn: rampDown(STANDS) * on.ramp.at, pods: on.pods.at, door: on.door.at, head: head ? 1 : 0 });
+      const { centre } = jumper();
+      const far = Math.max(0.1, Math.hypot(eye[0] - centre[0], eye[1] - centre[1] - lift, eye[2] - centre[2]));
+      level.current = PINNED ?? levelFor((focalOf(stage) * dprNow()) / far, level.current);
+      r.draw(jumper(level.current), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: { cockpit: power.cockpit ? 1 : 0, aft: power.aft ? 1 : 0 }, drive: flies ? 1 : 0, turn: rampDown(STANDS) * on.ramp.at, pods: on.pods.at, door: on.door.at, head: head ? 1 : 0, weapons: on.weapons.at });
     },
     'model viewer',
   );
@@ -333,7 +342,7 @@ export function ModelViewer() {
   const tell = useCallback((t: TreeMesh | null, now: string | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, now }), []);
   const [ship, setShip] = useState<ShipShow>(() => {
     const part = (name: string) => (asked.has(name) ? Math.min(1, Math.max(0, Number(asked.get(name) || 1) || 0)) : 0);
-    return { flying: asked.has('flying') || part('pods') > 0, power: { cockpit: !['', 'cockpit'].includes(asked.get('unlit') ?? 'lit'), aft: !['', 'aft'].includes(asked.get('unlit') ?? 'lit') }, ramp: part('ramp'), pods: part('pods'), door: asked.has('door') ? part('door') : 1, head: asked.has('headlight') };
+    return { flying: asked.has('flying') || part('pods') > 0, power: { cockpit: !['', 'cockpit'].includes(asked.get('unlit') ?? 'lit'), aft: !['', 'aft'].includes(asked.get('unlit') ?? 'lit') }, ramp: part('ramp'), pods: part('pods'), door: asked.has('door') ? part('door') : 1, head: asked.has('headlight'), weapons: part('weapons') };
   });
   const [rocks, setRocks] = useState(() => rockAsked(asked));
   const [rockTriangles, setRockTriangles] = useState<readonly number[]>([]);
@@ -565,12 +574,14 @@ export function ModelViewer() {
             {box_('Its ramp down', ship.ramp > 0, (v) => setShip({ ...ship, ramp: v ? 1 : 0 }))}
             {box_('Its pods out', ship.pods > 0, (v) => setShip({ ...ship, pods: v ? 1 : 0, flying: v || ship.flying }))}
             {box_('Flying', ship.flying, (v) => setShip({ ...ship, flying: v, pods: v ? ship.pods : 0 }))}
+            {box_('Its weapon bays out', ship.weapons > 0, (v) => setShip({ ...ship, weapons: v ? 1 : 0 }))}
             {box_('Its door open', ship.door > 0, (v) => setShip({ ...ship, door: v ? 1 : 0 }))}
             {box_('Its headlight on', ship.head, (v) => setShip({ ...ship, head: v }))}
             {box_('Its cockpit’s lamps lit', ship.power.cockpit, (v) => setShip({ ...ship, power: { ...ship.power, cockpit: v } }))}
             {box_('Its aft cabin’s lamps lit', ship.power.aft, (v) => setShip({ ...ship, power: { ...ship.power, aft: v } }))}
             <p className="models-facts">
-              {JUMPER.long} m long, {JUMPER.wide} m wide, {JUMPER.tall} m tall, its pods in: {trianglesOf(jumper()).toLocaleString('en')} triangles.
+              {JUMPER.long} m long, {JUMPER.wide} m wide, {JUMPER.tall} m tall, its pods in: {trianglesOf(jumper()).toLocaleString('en')} triangles; further away,
+              coarser: {LEVELS.slice(1).map((k) => trianglesOf(jumper(k)).toLocaleString('en')).join(', ')}.
             </p>
           </fieldset>
         )}

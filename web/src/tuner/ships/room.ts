@@ -55,6 +55,7 @@ export type Tube = { a: V3; b: V3; power: number; soft: number; up?: boolean; pa
 const LIT = new Set<number>([MAT.cabin, MAT.seat, MAT.floor]);
 /** What is in it, made on into the ship's mesh: only as much of each polygon as is inside, each corner with how much of the light of the lamps near by reaches it. */
 export class Inside extends Mesh {
+  override readonly ownLight = true;
   private readonly to: Mesh;
   private readonly within: readonly Half[];
   readonly tubes: readonly Tube[];

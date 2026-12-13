@@ -16,7 +16,9 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
     ours drawn through the same cameras beside them:
     - The frame is a plate of the hull's own paint, 13.5 cm wide and 3 cm proud, not bronze. On it some seventy glyphs, few of them alike and no two
       evenly set: long slanted tiles at the corners, trapezoids along the foot, chains of small ones up the shoulders, four six-sided rings, sunk screws
-      (`windshield.ts` `GLYPHS`), a dull gold. (They were an even row of tiles in the shader before.)
+      (`windshield.ts` `GLYPHS`), a dull gold. (They were an even row of tiles in the shader before.) Since 2026-12-13 they are a picture on the frame
+      whose 6 mm of depth the way one looks at it tells (glShip.ts `glyphPicture`, the owner's "These can be just a texture, with the depth illusion with
+      parallax or something"), the ship kept under its triangles for its weapon bays (07-weapons.md); they were triangles of their own before.
     - Under it one pocket sunk 7.5 cm in the face, in steps, a tongue of the face jutting into it from each side, its corners now within a centimetre or
       two of the film's; its floor is hammered, the tongues smooth.
     - Along the pocket's foot a slot, 1.6 m wide, its floor sloping in 14 cm deep: some 11 cm higher up than it was. A headlight in it (the owner's
@@ -60,7 +62,7 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
   aft. Down the middle the spine, a light metal, narrow at its fore end, 4 cm deep; on it a block, a ringed disc, two discs, and a bottle-shaped outline
   either side of where the plates meet, standing to the frame's level.
 - **Its paint** (the films; `glShip.ts`): an olive brown gone verdigris in places and rusty in others, in broad soft patches, brushed on in smaller ones, a
-  fine grain. Every plate's edge is rubbed to a pale gold line 2 to 6 mm wide, more here than there: a strip of its own along the edge, 14 mm wide, each
+  fine grain; kept clean since the owner's word (2026-12-13, `PAINT`, `METAL`: 08-optimised.md), a little grained and rough so as not to look flat. Every plate's edge is rubbed to a pale gold line 2 to 6 mm wide, more here than there: a strip of its own along the edge, 14 mm wide, each
   place of it saying how far in it is (`Mesh.worn`, `MAT.rim`). The floors of what is sunk in it are hammered, bumps of a centimetre or two
   (`MAT.rough`). What is too fine for a pixel fades out.
 - Made as relief on its surfaces (`relief.ts`), not on a lattice: each plate its own outline standing out with its walls, each groove a

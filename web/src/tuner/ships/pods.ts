@@ -7,6 +7,7 @@
 // panel's corners followed through twenty-four of them, their cameras solved from the shot alone; where it ends the ship's silhouette from behind in the
 // episodes (outside the repo; docs/jumper-plan/06-pods.md). Here the panel, the bay it comes out of, where each part is on its way. Made shut, in the hull's
 // own frame, its port side; the starboard one the same the other way round. Pure.
+import { detail } from './detail.ts';
 import { FOLDED, RAILS_SHORT, engine, half, plateOf, rails, stage, strut } from './engine.ts';
 import { COLOURS, MAT, Mesh, add, cross, mul, sub, unit, withHoles, type Corner } from './mesh.ts';
 import { rampOn, type RampWay } from './ramp.ts';
@@ -78,7 +79,8 @@ function panel(mesh: Mesh, s: Shape, flank: Flank) {
   standing(mesh, surf, low, LOWER, HULL);
   cutIn(mesh, surf, floor, RECESS, HULL, 0.3, [SLOT]);
   cutIn(mesh, floor, tilted(surf, slot), SLOT, HULL, 0.12, [], false);
-  cradle(mesh, surf);
+  // (What its inner side carries shows only close by, the pod out: not at the coarser levels of detail.)
+  if (detail() < 2) cradle(mesh, surf);
 }
 
 /** The panel's inner face, as a surface of its own: off it is into the bay. */
@@ -452,7 +454,8 @@ export function bay(mesh: Mesh, s: Shape, flank: Flank) {
     mesh.flat([[front, y0, za], [front, y0, zb], [front, y1, zb], [front, y1, za]], [1, 0, 0], mul(PIN, 0.5), MAT.belly);
     for (const [z, n] of [[za, -way], [zb, way]] as const) mesh.flat([[x0, y0, z], [front, y0, z], [front, y1, z], [x0, y1, z]], [0, 0, n], mul(PIN, 0.4), MAT.belly);
   }
-  // (Its cylinders just under its head, over the folded engine.)
+  // (Its cylinders just under its head, over the folded engine: not at the coarser levels of detail.)
+  if (detail() >= 2) return;
   const PALE: V3 = [0.4, 0.41, 0.41];
   for (const x of [1.27, 1.45]) {
     for (const [z0, z1] of [[-2.62, -2.2], [-2.12, -1.7], [-1.62, -1.2]] as const) mesh.rod([x, 1.208, z0], [x, 1.208, z1], 0.03, PALE, MAT.belly);

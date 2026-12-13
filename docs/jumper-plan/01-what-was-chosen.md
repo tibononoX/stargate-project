@@ -66,4 +66,6 @@
   flag on the aft plate over the pod), "Make those straighter too. and the back panel pointy instead" (the face on the fore plate by the pod; the flag's aft
   end), "the front side panel needs to be trimmed and its lines adjusted too" (that face, the slot under it, the recess over it), "Re-add that part" (a strip
   of what was trimmed, along its top).
+- **Its weapon bays** (2026-12-13, evening): "The green area needs a cutout, like the pods, because it'll hold the weapon bay of the jumper", then how its
+  drones are mounted, its arm, how far it opens; the glyphs a picture to make room. See 07-weapons.md.
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).

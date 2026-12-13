@@ -10,6 +10,8 @@ import { LEAF } from './bulkhead.ts';
 import { cabin } from './cabin.ts';
 import { COLOURS, MAT, Mesh, STRIDE, WALL, add, cross, dot, mul, sub, unit, withHole, withHoles, type Corner, type Light } from './mesh.ts';
 import { BAY, CORNER, FOOT, SIDE_DEEP, across, bay, facing, mirrored, openAt, podPlaces, pods, put, type Place, type Pod } from './pods.ts';
+import { OPENING, WEAPON_PANEL, seamAt, weaponAt, weaponBay, weaponOpenAt, weapons, type WeaponPart } from './weapons.ts';
+import { detail, madeAt, type Level } from './detail.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, ramp, rampAt, rampDown, rearSurface } from './ramp.ts';
 import { along, area2, inset, keepSide, pieces, plain, triangles, type P2, type Surface, type V3 } from './relief.ts';
 import { CHIN, JUMPER, MEET, SHAPE, SKIRT, TRAY, ends, heightAt, section, type Shape } from './shape.ts';
@@ -30,6 +32,13 @@ import { FRAME, GLASS, smooth, windshield } from './windshield.ts';
  */
 /** How far the face is set back from the plane. */
 const SUNK = 0.115;
+/**
+ * How far apart the day's light on the face and its pockets is worked out, m: the light changes smoothly over it (13 cm since the weapon bays came, the ship
+ * kept under its triangles: 10 before).
+ */
+const FACE_CELL = 0.13;
+/** The same on its rear and its rim. */
+const REAR_CELL = 0.16;
 /**
  * How far forward of the face the brow and the cheeks stand, straight along the hull (m). (So far that the cheeks' tips are the ship's front
  * end: 9.11 m from them to the roof's rear edge.)
@@ -161,6 +170,25 @@ export const FORE_FACE: readonly P2[] = [
   [7.64, 1.97], [7.405, 2.21], [6.33375 + 0.12 * CHANNEL_LEAN, 2.21], [6.33375, 2.33], [6.04083, 2.33], TRIM, stripEnd(TRIM[1]), stripEnd(STRIP.foot), trimAt(STRIP.foot),
   trimAt(1.97),
 ];
+/**
+ * That face cut along the weapon bay's front edge (weapons.ts `seamAt`): what lies fore of it stays on the plate, what lies aft of it goes out with the bay's
+ * panel (an outline cut by a straight line, each side's part, which here is one piece).
+ */
+function cutBy(poly: readonly P2[], keepFore: boolean): P2[] {
+  const side = ([u, r]: P2) => (u - seamAt(r)) * (keepFore ? 1 : -1);
+  const out: P2[] = [];
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]!;
+    const [sa, sb] = [side(a), side(b)];
+    if (sa >= 0) out.push(a);
+    if (sa * sb < 0) {
+      const t = sa / (sa - sb);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  });
+  return out;
+}
+export const [FACE_KEPT, FACE_OUT] = [cutBy(FORE_FACE, true), cutBy(FORE_FACE, false)];
 const SIDE_PLATES: readonly SidePlate[] = [
   // The roof: a tongue from the rear, a long recess along it, and the roof over the nose round its end; the channel between them comes down
   // either side of the tongue and, aft, aslant to the long channel under the roof's shoulder.
@@ -209,7 +237,7 @@ const SIDE_PLATES: readonly SidePlate[] = [
     level: 0,
     poly: [
       [4.75, 2.73], ...NOSE_CHANNEL, [9.9, 2.44], [9.9, 2.16], [8.01, 2.16], [7.745, 1.95], [7.005, 1.94], [6.995, 1.9], ...NOSE_SLOT_END,
-      [9.9, 1.84], [9.9, 1.3], [5.22, 1.3], [5.2, 2.46],
+      [9.9, 1.84], [9.9, 1.3], [5.22, 1.3], ...[...WEAPON_PANEL].reverse(), [5.2, 2.46],
     ],
   },
   // Under the pod (pods.ts): the corner its panel leaves; the hull's own foot, which runs on from the fore plate to the rear.
@@ -322,9 +350,9 @@ function within(poly: readonly P2[], [x, y]: P2): boolean {
   }
   return odd;
 }
-/** How high the sides' plates begin and end where they run out at the hull's ends, and the corners of the pods' bays: the hull's section has a corner at each. */
+/** How high the sides' plates begin and end where they run out at the hull's ends, and the corners of the pods' and weapon bays: the hull's section has a corner at each. */
 const SIDE_STEPS: readonly number[] = [...new Set(SIDE_PLATES.flatMap((pl) => pl.poly.filter(([u]) => u > SHAPE.long || u < 0).map(([, r]) => r)))]
-  .concat(BAY.steps)
+  .concat(BAY.steps, [OPENING.low, OPENING.high])
   .filter((r) => r > SHAPE.keel + 1e-6 && r < 5.4)
   .map((r) => heightAt(SHAPE, r));
 /** How far off the hull's surface what lies there is (so far along from the roof's rear end, so far round): a plate, or the channels' floor. */
@@ -358,8 +386,20 @@ export type Jumper = {
    * are on their way (pods.ts `podPlaces`); its panes of glass (drawn after, see-through): triangles, STRIDE floats a corner.
    */
   solid: Float32Array;
+  /**
+   * The same in three, one after the other in it: its hull and all that is seen from outside (`outside`); what of its inside shows through its windshield,
+   * the door between its rooms shut (`fore`: cabin.ts `Rooms`); the rest of it, its aft cabin (`aft`). glShip.ts draws the inside only from where it shows.
+   */
+  outside: Float32Array;
+  fore: Float32Array;
+  aft: Float32Array;
+  /** What holds its hull, its ramp shut (its inside is in that); its windshield's plane: what is not before it does not see through it (`n`·p < `d`). */
+  box: { lo: V3; hi: V3 };
+  window: { n: V3; d: number };
   ramp: Float32Array;
   pods: readonly Pod[];
+  /** Its weapon bays' moving parts, shut, to be slid straight out of its sides (weapons.ts `weaponAt`). */
+  weapons: readonly WeaponPart[];
   /** The two leaves of the door in the wall between its rooms, port and starboard, shut, to be slid apart (`leafAt`). */
   leaves: readonly Leaf[];
   glass: Float32Array;
@@ -408,14 +448,23 @@ export const leafAt = (side: 1 | -1, open: number): V3 => [side * LEAF.slide * M
 function skirtEnd(s: Shape, y: number): number {
   return ends(s).rearAt(0) + MEET + CHIN.top + ((CHIN.top - CHIN.foot) / SKIRT) * y;
 }
-/** The puddle jumper, its floor at y = 0 (its belly hangs `JUMPER.hang` under it), its nose towards +z, its port side +x. */
-export function makeJumper(s: Shape = SHAPE): Jumper {
+/**
+ * The puddle jumper, its floor at y = 0 (its belly hangs `JUMPER.hang` under it), its nose towards +z, its port side +x; at a level of detail (detail.ts: 0
+ * all of it, for close up, the coarser ones for further away).
+ */
+export function makeJumper(s: Shape = SHAPE, level: Level = 0): Jumper {
+  return madeAt(level, () => make(s));
+}
+/** How far apart the corners round its section are at each level (m), the bends of all that lies on it with them. */
+export const STEPS = [0.04, 0.08, 0.14, 0.25];
+function make(s: Shape): Jumper {
   const solid = new Mesh();
   const door = new Mesh();
   const glass = new Mesh();
   const HULL = COLOURS[MAT.hull]!;
   const e = ends(s);
-  const half = section(s, 0.04, [s.lip, TIP, CHEEK_TO, BROW_FROM, ...SIDE_STEPS], [CHEEK_TIP]);
+  const stops = [s.lip, TIP, CHEEK_TO, BROW_FROM, ...SIDE_STEPS];
+  const half = section(s, STEPS[detail()]!, stops, [CHEEK_TIP]);
   // Round the whole section: its port half, then its starboard half back down.
   const ring = [...half, ...half.slice(1, -1).reverse().map((c) => ({ p: [-c.p[0], c.p[1]] as P2, n: [-c.n[0], c.n[1]] as P2, s: c.s }))];
   const N = ring.length;
@@ -433,14 +482,15 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
     const at = (c: { p: P2; n: P2 }, z: number): Corner => ({ p: [c.p[0], c.p[1], z], n: [c.n[0], c.n[1], 0] });
     const strip = (from: P2, to: P2) => solid.poly([at(p, from[0]), at(q, from[1]), at(q, to[1]), at(p, to[0])], BASE, MAT.rough);
     const [rear, nose]: [P2, P2] = [[e.rearAt(p.p[1]), e.rearAt(q.p[1])], [noseEnd(s, p.p[1], zone), noseEnd(s, q.p[1], zone)]];
-    const open = openAt(Math.min(a.s, b.s), Math.max(a.s, b.s));
-    if (!open) {
-      strip(rear, nose);
-      continue;
-    }
+    const [lo, hi] = [Math.min(a.s, b.s), Math.max(a.s, b.s)];
+    const opens = [openAt(lo, hi), weaponOpenAt(lo, hi)].filter((o): o is { aft: P2; fore: P2 } => o !== null).sort((o, q) => o.aft[0] - q.aft[0]);
     const edge = (u: P2): P2 => (a.s < b.s ? [e.rear + u[0], e.rear + u[1]] : [e.rear + u[1], e.rear + u[0]]);
-    strip(rear, edge(open.aft));
-    strip(edge(open.fore), nose);
+    let from = rear;
+    for (const open of opens) {
+      strip(from, edge(open.aft));
+      from = edge(open.fore);
+    }
+    strip(from, nose);
   }
   // (The same under its floor's edge, down to its side's foot.)
   const flank = flankOf(s, half);
@@ -464,18 +514,26 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   belly(solid, s, flank);
   sides(solid, s, flank);
   rear(solid, door, s, ring, flank);
-  for (const to of [solid, mirrored(solid)]) bay(to, s, flank);
+  for (const to of [solid, mirrored(solid)]) {
+    bay(to, s, flank);
+    weaponBay(to, s, flank);
+  }
   const leaves: [Mesh, Mesh] = [new Mesh(), new Mesh()];
-  cabin(solid, s, half, GLASS, leaves);
+  // (Its inside's outline from the finest section whatever the level: a few broad faces, the window cut in the one, which a coarser one could close.)
+  const rooms = { fore: new Mesh(), aft: new Mesh() };
+  cabin(rooms, s, detail() ? section(s, STEPS[0]!, stops, [CHEEK_TIP]) : half, GLASS, leaves);
 
-  const solidF = new Float32Array(solid.out);
+  const solidF = new Float32Array([...solid.out, ...rooms.fore.out, ...rooms.aft.out]);
+  const [o, f] = [solid.out.length, solid.out.length + rooms.fore.out.length];
+  const [outside, fore, aft] = [solidF.subarray(0, o), solidF.subarray(o, f), solidF.subarray(f)];
   const rampF = new Float32Array(door.out);
   const glassF = new Float32Array(glass.out);
   const podsF = pods(s, flank);
+  const weaponsF = weapons(s, flank, FACE_OUT);
   // (A sphere round it all, its ramp shut or on its way down, to level with the ground it stands on, its pods in or on their way out.)
   const places = (data: Float32Array, turn: number) => Array.from({ length: data.length / STRIDE }, (_, k) => rampAt([data[k * STRIDE]!, data[k * STRIDE + 1]!, data[k * STRIDE + 2]!], turn));
   const down = rampDown(JUMPER.hang);
-  const all = [places(solidF, 0), ...[0, 0.25, 0.5, 0.75, 1].flatMap((k) => [places(rampF, down * k), places(podsAt(podsF, k), 0)])].flat();
+  const all = [places(solidF, 0), places(weaponsAt(weaponsF, 1), 0), ...[0, 0.25, 0.5, 0.75, 1].flatMap((k) => [places(rampF, down * k), places(podsAt(podsF, k), 0)])].flat();
   let lo: V3 = [Infinity, Infinity, Infinity];
   let hi: V3 = [-Infinity, -Infinity, -Infinity];
   for (const p of all) {
@@ -484,7 +542,29 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
   }
   const centre = mul(add(lo, hi), 0.5);
   const radius = all.reduce((r, p) => Math.max(r, Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2])), 0);
-  return { solid: solidF, ramp: rampF, pods: podsF, leaves: leaves.map((m, k): Leaf => ({ side: k ? -1 : 1, data: new Float32Array(m.out) })), glass: glassF, centre, radius };
+  const corners = (data: Float32Array) => Array.from({ length: data.length / STRIDE }, (_, k): V3 => [data[k * STRIDE]!, data[k * STRIDE + 1]!, data[k * STRIDE + 2]!]);
+  const hull = corners(outside);
+  const box = { lo: [0, 1, 2].map((k) => hull.reduce((m, p) => Math.min(m, p[k]!), Infinity)) as V3, hi: [0, 1, 2].map((k) => hull.reduce((m, p) => Math.max(m, p[k]!), -Infinity)) as V3 };
+  // (Through the innermost of its panes, a centimetre further in.)
+  const out = ends(s).faceOut;
+  const window = { n: out, d: corners(glassF).reduce((m, p) => Math.min(m, dot(p, out)), Infinity) - 0.01 };
+  return { solid: solidF, outside, fore, aft, box, window, ramp: rampF, pods: podsF, weapons: weaponsF, leaves: leaves.map((m, k): Leaf => ({ side: k ? -1 : 1, data: new Float32Array(m.out) })), glass: glassF, centre, radius };
+}
+
+/** Which of its rooms are drawn (cabin.ts `Rooms`). */
+export type Seen = { fore: boolean; aft: boolean };
+export const ALL: Seen = { fore: true, aft: true };
+export const NONE: Seen = { fore: false, aft: false };
+/**
+ * What of its inside can be seen from a place (in its own frame, its floor at 0): all of it from in what holds its hull, or through its ramp, down; from
+ * outside, through its windshield, what is before the door between its rooms, and what is behind if that is open; nothing else (jumperRooms.test.ts).
+ */
+export function seen(ship: Jumper, at: readonly [number, number, number], { turn, door }: { turn: number; door: number }): Seen {
+  const { box, window } = ship;
+  const within = [0, 1, 2].every((k) => at[k]! > box.lo[k]! - 0.05 && at[k]! < box.hi[k]! + 0.05);
+  if (within || turn > 0) return ALL;
+  const through = at[0] * window.n[0] + at[1] * window.n[1] + at[2] * window.n[2] > window.d;
+  return { fore: through, aft: through && door > 0 };
 }
 
 /** A part somewhere else: its triangles with each corner's place, and the way it faces, put there. */
@@ -500,18 +580,22 @@ function podsAt(parts: readonly Pod[], out: number): Float32Array {
   const places = podPlaces(out);
   return inA(parts.map((pod) => moved(pod.data, (p) => put(podAt(pod, places), p), (n) => facing(podAt(pod, places), n))));
 }
+/** Its weapon bays' moving parts in one, so much of the way out. */
+function weaponsAt(parts: readonly WeaponPart[], out: number): Float32Array {
+  return inA(parts.map(({ part, side, data }) => moved(data, (p) => add(p, weaponAt(part, side, out)), (n) => n)));
+}
 function inA(parts: readonly Float32Array[]): Float32Array {
   const out = new Float32Array(parts.reduce((m, p) => m + p.length, 0));
   parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
   return out;
 }
 /**
- * Its hull, its cabin, its ramp, its pods and its door in one, the ramp turned down so far (radians; shut if not said), the pods so much of the way out (in if
- * not), the door between its rooms so far open (open if not).
+ * Its hull, its cabin, its ramp, its pods, its weapon bays and its door in one, the ramp turned down so far (radians; shut if not said), the pods so much of the
+ * way out (in if not), the door between its rooms so far open (open if not), the weapon bays so much of the way out (in if not).
  */
-export function inOne(j: Jumper, turn = 0, out = 0, door = 1): Float32Array {
+export function inOne(j: Jumper, turn = 0, out = 0, door = 1, armed = 0): Float32Array {
   const ramp = turn === 0 ? j.ramp : moved(j.ramp, (p) => rampAt(p, turn), (n) => sub(rampAt([n[0], RAMP.hinge[0] + n[1], RAMP.hinge[1] + n[2]], turn), [0, ...RAMP.hinge]));
-  return inA([j.solid, ramp, podsAt(j.pods, out), ...j.leaves.map(({ side, data }) => moved(data, (p) => add(p, leafAt(side, door)), (n) => n))]);
+  return inA([j.solid, ramp, podsAt(j.pods, out), weaponsAt(j.weapons, armed), ...j.leaves.map(({ side, data }) => moved(data, (p) => add(p, leafAt(side, door)), (n) => n))]);
 }
 
 /**
@@ -592,6 +676,8 @@ function plate(mesh: Mesh, surf: Surface, strips: readonly Strip[], poly: readon
     const on = Math.max(...round) - Math.min(...round) > 1e-3 ? strip(middle(piece)) : undefined;
     return on ? on.aft(on.fore(piece, hi, false), hi, false) : [];
   };
+  // (Its walls, a hand high, nothing from as far as the coarsest level of detail serves: the channels between the plates are under a pixel there.)
+  if (detail() === 3) return;
   for (const [ring, into] of [[poly, false] as const, ...holes.map((h) => [h, true] as const)]) {
     if (!seam) mesh.worn(surf, ring, hi, col, { hole: into, cut, keep: (i) => !shared(ring, i, hi) });
     const right = area2(ring) > 0 !== into;
@@ -654,18 +740,18 @@ function face(solid: Mesh, glass: Mesh, s: Shape, flank: Flank) {
   const place = (x: number, v: number): P2 => [x, surf.at(x, v, -SUNK)[1]];
   const stands = [lip.filter((_, k) => k % 3 === 0 || k === lip.length - 1), inner].map((line) => line.map(([x, v]) => place(x, v)));
   const light = daylight(out, place, (y) => noseEnd(s, y, 'face'), [...stands, ...stands.map(mirror)].map((line) => ({ line, end: (y) => noseEnd(s, y, 'brow') })));
-  solid.shaded(surf, withHoles(poly, [FRAME, hole, OVER]), -SUNK, HULL, MAT.hull, light);
+  solid.shaded(surf, withHoles(poly, [FRAME, hole, OVER]), -SUNK, HULL, MAT.hull, light, FACE_CELL);
   // (The edges of what is cut in it, and its foot, rubbed.)
   for (const cut of [hole, OVER]) solid.worn(surf, cut, -SUNK, HULL, { light, hole: true });
   solid.worn(surf, poly, -SUNK, HULL, { light, keep: (i) => i === 0 || i === poly.length - 1 });
   windshield(solid, glass, surf, SUNK);
   // The pockets, their walls but where the slot opens under the one; the slot, its floor sloping in, dark.
-  solid.shaded(surf, OVER, -SUNK - OVER_DEEP, mul(HULL, 0.97), MAT.rough, light);
+  solid.shaded(surf, OVER, -SUNK - OVER_DEEP, mul(HULL, 0.97), MAT.rough, light, FACE_CELL);
   OVER.forEach(([x, v], i) => {
     const [x1, v1] = OVER[(i + 1) % OVER.length]!;
     solid.wall(surf, OVER, -SUNK - OVER_DEEP, -SUNK, mul(HULL, 0.8 * light((x + x1) / 2, (v + v1) / 2)), MAT.hull, true, (k) => k === i);
   });
-  solid.shaded(surf, POCKET, -SUNK - POCKET_DEEP, mul(HULL, 0.97), MAT.rough, light);
+  solid.shaded(surf, POCKET, -SUNK - POCKET_DEEP, mul(HULL, 0.97), MAT.rough, light, FACE_CELL);
   solid.wall(surf, POCKET, -SUNK - POCKET_DEEP, -SUNK, mul(HULL, 0.8), MAT.hull, true, (i) => i !== slotAt);
   const P = (x: number, v: number, h: number) => surf.at(x, v, h);
   const [sx, s0, s1] = [SLOT.x, SLOT.from, SLOT.to];
@@ -756,16 +842,16 @@ function rear(solid: Mesh, door: Mesh, s: Shape, ring: readonly { p: P2 }[], fla
   const inner = plain([[wide, from], [wide, foot], ...edge.filter(([x, v]) => v > foot + 1e-6 || Math.abs(x) > wide), [-wide, foot], [-wide, from]]);
   // (From the tray's foot up its port side to the middle of the roof, and down the other.)
   const port = [[TRAY.half, -TRAY.deep] as P2, [TRAY.top, -SKIRT] as P2, flank[0]!.p, ...sideEdge(s, flank, 'rear', -SKIRT, s.tall)].map(flat);
-  solid.shaded(surf, withHole([...port, ...port.map(([x, v]): P2 => [-x, v]).reverse().filter(([x]) => x < -1e-9)], inner), 0, HULL, MAT.hull, light, 0.16);
+  solid.shaded(surf, withHole([...port, ...port.map(([x, v]): P2 => [-x, v]).reverse().filter(([x]) => x < -1e-9)], inner), 0, HULL, MAT.hull, light, REAR_CELL);
   solid.worn(surf, inner, 0, HULL, { light, hole: true });
   solid.wall(surf, inner, -REAR_SUNK, 0, mul(HULL, 0.8), MAT.hull, true);
   solid.groove(surf, inner.slice(1, -1), 0.03, -REAR_SUNK, light);
   // The rear, set back, the doorway cut in it, a dark line where the door's edge comes; the ramp that shuts it.
-  solid.shaded(surf, withHoles(inner, [doorway(), ...REAR_CUTS]), -REAR_SUNK, mul(HULL, 0.97), MAT.hull, light, 0.16);
+  solid.shaded(surf, withHoles(inner, [doorway(), ...REAR_CUTS]), -REAR_SUNK, mul(HULL, 0.97), MAT.hull, light, REAR_CELL);
   for (const cut of REAR_CUTS) {
     solid.worn(surf, cut, -REAR_SUNK, mul(HULL, 0.97), { light, hole: true });
     solid.wall(surf, cut, -REAR_SUNK - REAR_CUT_DEEP, -REAR_SUNK, mul(HULL, 0.75), MAT.hull, true);
-    solid.shaded(surf, cut, -REAR_SUNK - REAR_CUT_DEEP, mul(HULL, 0.85), MAT.rough, light, 0.16);
+    solid.shaded(surf, cut, -REAR_SUNK - REAR_CUT_DEEP, mul(HULL, 0.85), MAT.rough, light, REAR_CELL);
   }
   solid.groove(surf, [...DOOR.slice(1), DOOR[0]!], 0.025, -REAR_SUNK, light);
   ramp(door, s, light);
@@ -878,7 +964,7 @@ function sides(solid: Mesh, s: Shape, flank: Flank) {
     const on = tilted(surf, () => SHOULDER);
     cutIn(solid, on, tilted(surf, () => AFT_RECESS_DEEP), AFT_RECESS, mul(HULL, 0.8), 0.3, [], false);
     standing(solid, on, tilted(surf, () => SHOULDER + STAND), AFT_FLAG, mul(HULL, 0.88));
-    standing(solid, surf, tilted(surf, () => STAND), FORE_FACE, HULL);
+    standing(solid, surf, tilted(surf, () => STAND), FACE_KEPT, HULL);
   }
 }
 
