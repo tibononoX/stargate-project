@@ -151,8 +151,8 @@ rest waits.
 Measured micro-stutters: 60 can't be even on a 144 Hz screen (beats 14 or 21 ms apart, the camera moved 16.7 ms each), and the card is full
 full screen. Planned in docs/FRAME_RATE_PLAN.md: where a frame goes at the gate, an even beat, the leaves shaded less, the air in a volume,
 the stars, the land's own made once a piece (with LAND_UP_CLOSE_PLAN), a resolution of its own. Started 2026-12-11: phases 0, 1 and 6 done,
-4 and 7 closed, the Vulkan window found to be the stutter felt. Waiting: 2 and 3 (under 1.5 ms each where one plays, measured), and 5,
-which is LAND_UP_CLOSE_PLAN's (part 08's phase 4).
+4 and 7 closed, the Vulkan window found to be the stutter felt. Waiting: 2 and 3 (under 1.5 ms each where one plays, measured); 5's two
+levers (coarse colours made once a piece, the land once a pixel under 3 km: part 03) put off by the owner, 2026-12-12 ("Cancel your plan for now").
 
 ### The civilisation layer (the owner, 2026-12-04: "civilization/ruins", later)
 Buildings and ruins as a layer of their own (the land has none, by the owner's rule). Canon's are listed, not drawn:

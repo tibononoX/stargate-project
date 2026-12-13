@@ -128,7 +128,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | planets and seeds · weather · sound | [planet-plan/01](planet-plan/01-what-there-was.md) · [weather-plan/03](weather-plan/03-the-clouds-as-the-time-is-moved-by-hand.md) · [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
 | the land up close (D, E and G) | [05](land-up-close-plan/05-decisions-and-risks.md), [08](land-up-close-plan/08-each-pixel-once.md), [10](land-up-close-plan/10-one-ground-at-every-distance.md) |
 | the biomes (B) | [biomes-plan/06](biomes-plan/06-decisions-and-risks.md) |
-| the land from orbit · frame rate (F) | [planet-terrain-plan/04](planet-terrain-plan/04-phases-5-to-8.md) · [FRAME_RATE_PLAN](FRAME_RATE_PLAN.md) |
+| the land from orbit · frame rate (F) | [planet-terrain-plan/04](planet-terrain-plan/04-phases-5-to-8.md) · [frame-rate-plan/04](frame-rate-plan/04-decisions-and-rules.md) |
 | the gate · the DHD · the character ("What was chosen") | [GATE_PLAN](GATE_PLAN.md) · [DHD_PLAN](DHD_PLAN.md) · [character-plan/01](character-plan/01-what-was-chosen.md) |
 
 **Written, but on branches not merged yet**: nothing now (2026-12-13). A line a branch here (read with `git show <branch>:<file>`); once merged, its row goes in the tables above and its line here goes.
