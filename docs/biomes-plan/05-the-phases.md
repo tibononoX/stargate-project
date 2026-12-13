@@ -147,7 +147,9 @@ stand the same; the card and the processor tree for tree. Their old meadows gone
 (treePlaces.ts ONE_KIND, AGES, HEIGHTS, BURNS; canopy.ts firsBy): stands of one kind, three trees in four their stand's (a jungle's each its own: a
 lowland rainforest is mixed), painted so from afar; young trees at gaps' and woods' edges, old ones where the trees stand apart; taller on valleys'
 floors, lower on ridges; a taiga's patches of one age by its last fire, a quarter young, small and thick with birches, over a third old and taller
-(S231 to S233). Next: the savanna's clumps, thickets and termite mounds; then the ground's own shapes.
+(S231 to S233). Its third slice's first half (treePlaces.ts MOUNDS, clumpOf; forms.ts THICKETS): a savanna's termite mounds evenly spaced, one a
+square of some 55 m, 3 a hectare; on half the worlds trees and thorns crowd them in thickets (S238), on the others their tops bare of trees (S237);
+its trees and thorns on the same small clumps (S236). Next: the ground's own shapes.
 
 ## Phase 7: the mild coasts
 

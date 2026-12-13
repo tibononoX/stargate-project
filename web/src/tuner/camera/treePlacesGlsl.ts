@@ -20,7 +20,7 @@ import { BIG, BREAKS, CUSHIONS, DRY, FIELDS, FINE, IN_PLACE, LICHEN, LIES, OFTEN
 import { isPlant, KINDS, type Kind } from './things.ts';
 import { BIG_FORMS, EXACT_AT } from './terrain.ts';
 import { COLS, LAND_AT_GLSL, NORTH_GLSL } from './terrainGlsl.ts';
-import { AGES, APART, BLOCK, BURNS, HEIGHTS, ONE_KIND, BROAD_BY, CLIMB, CONIFER_BY, CONIFER_POOL, CROWN, EVERGREEN, CLOUD_BY, FOREST_KINDS, GROVES, JUNGLE_BY, TROPICAL, KINDS_BY, LEAVES_AT, POOL, POOL_BITS, ROUND, SAVANNA_BY, SHORE, SIZE_STEP, SIZES, SNAGS, TAIGA_FIRS, TILE, wayOfCell } from './treePlaces.ts';
+import { AGES, APART, BLOCK, BURNS, HEIGHTS, MOUNDS, ONE_KIND, BROAD_BY, CLIMB, CONIFER_BY, CONIFER_POOL, CROWN, EVERGREEN, CLOUD_BY, FOREST_KINDS, GROVES, JUNGLE_BY, TROPICAL, KINDS_BY, LEAVES_AT, POOL, POOL_BITS, ROUND, SAVANNA_BY, SHORE, SIZE_STEP, SIZES, SNAGS, TAIGA_FIRS, TILE, wayOfCell } from './treePlaces.ts';
 import type { V3 } from './globeMap.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
@@ -98,7 +98,7 @@ int mayBe(vec3 q, float wood, float u, float shape) {
 }
 // A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same).
 int ofCover(int kind, int cover, float k) {
-  if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('savanna')}) return k < ${f(IN_PLACE.mound)} ? ${kn('mound')} : k < ${f(IN_PLACE.mound + IN_PLACE.thorn)} ? ${kn('thorn')} : kind;
+  if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('savanna')}) return k < ${f(IN_PLACE.thorn)} ? ${kn('thorn')} : kind;
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('desert')}) return ${kn('greyShrub')};
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('jungle')}) return k < 0.5 ? ${kn('paddle')} : ${kn('heart')};
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('beach')}) return ${kn('drift')};
@@ -108,7 +108,7 @@ int ofCover(int kind, int cover, float k) {
   if (kind == ${kn('bush')} && cover == ${COVERS.indexOf('cold desert')}) return ${kn('greyShrub')};
   return kind;
 }
-float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover, float summer, float rock, float wets) {
+float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float steep, float big, int cover, float summer, float rock, float wets, float near, float clump) {
   if (kit_.y > 0.5 && (${is(...KINDS.filter(isPlant))})) return 0.0;
   if (${is('rock', 'stone')}) {
     float held = rockyOf(cover) * (1.0 - smoothstep(${f(SLOPES.none[0])}, ${f(SLOPES.none[1])}, steep));
@@ -120,7 +120,7 @@ float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float ste
   if (${is('lichen')}) return lichenOf_(cover) * (stone_ > 0.0 ? 1.0 - kit_.y : 1.0 - rock) * (1.0 - wooded) * (1.0 - wooded);
   if (${is('cushion')}) return (stone_ > 0.0 ? stone_ * (1.0 - kit_.y) : grassOf_(cover) * (1.0 - rock)) * smoothstep(${f(CUSHIONS[0])}, ${f(CUSHIONS[1])}, summer);
   bool savanna_ = cover == ${COVERS.indexOf('savanna')}, desert_ = cover == ${COVERS.indexOf('desert')};
-  if (${is('thorn')}) return (savanna_ ? 0.4 * (1.0 - 0.6 * smoothstep(${SAVANNA_BY.wet.map(f).join(', ')}, wets)) : 0.0) * (1.0 - rock);
+  if (${is('thorn')}) return savanna_ ? 0.4 * (1.0 - 0.6 * smoothstep(${SAVANNA_BY.wet.map(f).join(', ')}, wets)) * (1.0 - rock) * clump * (near < ${f(MOUNDS.thicket)} && (forms_ & ${FORM_BITS.thickets}) != 0 ? ${f(MOUNDS.more)} : 1.0) : 0.0;
   if (${is('mound')}) return savanna_ ? 1.0 - rock : 0.0;
   if (${is('paddle', 'heart')}) return cover == ${COVERS.indexOf('jungle')} ? (1.0 - wooded) * (1.0 - wooded) * (1.0 - rock) : 0.0;
   if (${is('greyShrub')}) return (desert_ ? 0.4 * (0.3 + 0.7 * smoothstep(0.02, 0.3, wets)) : cover == ${COVERS.indexOf('cold desert')} ? 0.8 : 0.0) * (1.0 - rock);
@@ -179,6 +179,20 @@ vec3 stepIn(vec2 e) {
   return on.x * u_a + on.y * u_b;
 }
 ${THINGS_GLSL}
+// A savanna's termite mounds (treePlaces.ts moundOf, moundNear: the same): a square's, in 256ths of a cell; how far the nearest is from a place so far (f)
+// in cell c, in cells.
+ivec2 moundOf_(ivec2 m) {
+  uint d = drawOf(cellHash(m), 7u);
+  return m * ${MOUNDS.every * 256} + ${MOUNDS.edge} + ivec2((int(d & 255u) * ${MOUNDS.span}) >> 8, (int((d >> 8) & 255u) * ${MOUNDS.span}) >> 8);
+}
+float moundNear_(ivec2 c, vec2 f) {
+  ivec2 m = c / ${MOUNDS.every};
+  float near = 1e9;
+  for (int k = 0; k < 9 + u_zero; k++) near = min(near, length(vec2(moundOf_(m + ivec2(k % 3 - 1, k / 3 - 1)) - c * 256) / 256.0 - f));
+  return near;
+}
+// A savanna's trees and shrubs on the same small clumps (treePlaces.ts clumpOf).
+float clumpOf_(vec3 q) { return 0.3 + 1.4 * smoothstep(0.4, 0.6, ${look('earth', 'q')}); }
 // Which conifer it is (treePlaces.ts coniferOf: the same): dwarf pines where the woods thin out in the cold, larches where winters are coldest, pines
 // on dry ground, spruces else.
 float below_(vec2 e, float v) { return 1.0 - smoothstep(e.x, e.y, v); }
@@ -240,11 +254,20 @@ void main() {
   uint h2 = drawOf(h, 2u);
   uint h3 = drawOf(h, 3u);
   uvec2 in_ = uvec2(h0, h0 >> 8) & 255u;
+  // (A savanna's termite mound where its square's is, in that place in its cell: treePlaces.ts MOUNDS, thingPlaces.ts lainIn.)
+  bool site_ = false;
+  if (u_what == 1) {
+    ivec2 s = moundOf_(c / ${MOUNDS.every});
+    if (all(equal(s >> 8, c))) {
+      in_ = uvec2(s & 255);
+      site_ = true;
+    }
+  }
   vec2 e = (vec2(c - u_tile) + (vec2(in_) + 0.5) / 256.0) * u_side;
   vec3 q = stepTo(stepIn(e));
   int kind_ = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
-  if (u_what > 0 && mayBe(q, 1.0, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0) < 0) return;
+  if (u_what > 0 && !site_ && mayBe(q, 1.0, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0) < 0) return;
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
   vec2 in3[3];
   in3[0] = in3[1] = in3[2] = e;
@@ -314,7 +337,7 @@ void main() {
     wood *= 2.0 - wood;
     if (float(h2 & 65535u) / 65536.0 >= wood) return;
   } else {
-    kind_ = mayBe(q, wood, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0);
+    kind_ = site_ ? ${kn('mound')} : mayBe(q, wood, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0);
     if (kind_ < 0) return;
   }
   // How many of its trees grow there, how big (land.ts woodedAt): none on rock too steep for soil.
@@ -324,10 +347,21 @@ void main() {
   float share = (${cw((c) => WOODED[c])} - cw${COVERS.indexOf('savanna')}_ * ${f(WOODED.savanna)} * (1.0 - unburnt_(${look('fire', 'q')}))
     + ((forms_ & ${FORM_BITS.cactus}) != 0 ? ${f(CACTI)} * cw${COVERS.indexOf('desert')}_ : 0.0) - cw${COVERS.indexOf('beach')}_ * ${f(WOODED.beach)} * kit_.y
     + cw${COVERS.indexOf('tussock moor')}_ * ${f(ROSETTES)} * smoothstep(${MOOR.hot.map(f).join(', ')}, warm)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(${f(THIN.fewest)}, 1.0, grown);
-  if (u_what == 0 && float(h2 >> 16) / 65536.0 >= share) return;
   int top = 0;
   float most = cw0_;
 ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_; top = ${j + 1}; }`).join('\n')}
+  // (A savanna's on its clumps, crowding its mounds' thickets or off their bare tops: treePlaces.ts MOUNDS; its thorns the same, keptAt.)
+  bool savanna_ = top == ${COVERS.indexOf('savanna')} && u_what < 2;
+  float near_ = savanna_ ? moundNear_(c, (vec2(in_) + 0.5) / 256.0) : 1e9;
+  float clump_ = savanna_ ? clumpOf_(q) : 1.0;
+  if (u_what == 0) {
+    float kept = share;
+    if (savanna_) {
+      if ((forms_ & ${FORM_BITS.thickets}) == 0 && near_ < ${f(MOUNDS.bare)}) return;
+      kept *= clump_ * ((forms_ & ${FORM_BITS.thickets}) != 0 && near_ < ${f(MOUNDS.thicket)} ? ${f(MOUNDS.more)} : 1.0);
+    }
+    if (float(h2 >> 16) / 65536.0 >= kept) return;
+  }
   uvec2 at = (uvec2(c & ${BLOCK - 1}) << 8) | in_;
   uint south = float((h3 >> 16) & 255u) / 256.0 >= smoothstep(-0.05, 0.05, north) ? 1u : 0u;
   if (u_what > 0) {
@@ -341,7 +375,7 @@ ${COVERS.slice(1).map((_, j) => `  if (cw${j + 1}_ > most) { most = cw${j + 1}_;
     vec2 up = vec2(dot(n3, d), dot(n, d));
     vec2 steep = sqrt(max(vec2(0.0), 1.0 - up * up)) / up;
     kind_ = ofCover(kind_, top, float((h3 >> 8) & 255u) / 256.0);
-    if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets)) return;
+    if (float(h2 >> 16) / 65536.0 >= keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets, near_, clump_)) return;
     float size_ = clamp(sizeIn(kind_, float((h0 >> 16) & 255u) / 255.0, grows), 0.0, 1.0);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
     if (kind_ == ${kn('rock')} || kind_ == ${kn('stone')}) {

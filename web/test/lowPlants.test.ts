@@ -48,7 +48,8 @@ describe('the plants (the biomes plan, phase 2)', () => {
 
 describe('each world’s own forms (the biomes plan’s B12)', () => {
   it('gives a world some of its forms by its seed, as often as FORMS says, its own autumn, bark and flowers, its trees taller where it pulls less', async () => {
-    const { ALL_FORMS, FORM_BITS, FORMS, formsOf, has } = await import('../src/tuner/camera/forms.ts');
+    const { ALL_FORMS, FORM_BITS, FORMS, formsOf, has, THICKETS } = await import('../src/tuner/camera/forms.ts');
+    const { seededRandom } = await import('@stargate/shared');
     const { broadleafOf, coniferOf, FOREST_KINDS } = await import('../src/tuner/camera/treePlaces.ts');
     expect(formsOf(77)).toEqual(formsOf(77));
     const worlds = Array.from({ length: 400 }, (_, s) => formsOf(s + 1));
@@ -56,6 +57,16 @@ describe('each world’s own forms (the biomes plan’s B12)', () => {
       const share = worlds.filter((w) => has(w.bits, form)).length / worlds.length;
       expect(share, form).toBeGreaterThan(often - 0.08);
       expect(share, form).toBeLessThan(often + 0.08);
+    }
+    // (Thickets on a savanna's mounds on half of them (part 10), drawn apart: every world's forms before them, its autumn and its bark, as they were.)
+    const thickets = worlds.filter((w) => has(w.bits, 'thickets')).length / worlds.length;
+    expect(thickets).toBeGreaterThan(THICKETS - 0.08);
+    expect(thickets).toBeLessThan(THICKETS + 0.08);
+    for (const [s, w] of worlds.entries()) {
+      const random = seededRandom(s + 1, 4219);
+      let bits = 0;
+      for (const [form, often] of Object.entries(FORMS) as [keyof typeof FORMS, number][]) if (random() < often) bits |= FORM_BITS[form];
+      expect(w.bits & ~FORM_BITS.thickets).toBe(bits);
     }
     expect(new Set(worlds.map((w) => w.blooms.cup.join())).size).toBeGreaterThan(1);
     expect(new Set(worlds.map((w) => w.autumn.map((v) => v.toFixed(2)).join())).size).toBeGreaterThan(20);
