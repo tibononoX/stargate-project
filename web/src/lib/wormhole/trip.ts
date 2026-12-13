@@ -1,13 +1,15 @@
 // A trip through the wormhole, moment by moment (the owner's request, 2026-12-12, after a clip of "The Ark of Truth"; docs/WORMHOLE_PLAN.md): the flash as one
 // steps in, one's last view bleached, breaking up into streaks; the eye turning into the tunnel; the tunnel, along the tube of the way dialled
-// (tunnel.ts), bands of light running through its wall both ways; the light at its end, all white, then the world one comes out on.
+// (tunnel.ts), bands of light running through its wall both ways; its mouth opening on the dark, the stars that close in to a slit (slit.ts), a band of cloud above and
+// one below, then the tunnel again, as long as it takes; the light at its end, all white, then the world one comes out on.
 // It hides that world's loading: how long that takes isn't known when one steps in. What is left of the way is always drawn as long as it should still take
 // (`expect`), every bend of it there, opened or tightened; nobody arrives before that world is there (`ready`), nor later than it takes to see the end come.
 // The same trip for the same address, whoever makes it. Pure: given the same calls it goes the same way.
 import { seededRandom } from '@stargate/shared';
 import kept from '../../defaults/wormhole.ts';
 import { saved } from '../saved.ts';
-import { RINGS, ROWS, aheadOf, cross, dot, less, placeAlong, ringsOf, scaled, tunnelOf, unit, type Along, type Sway, type Tunnel } from './tunnel.ts';
+import { SLIT } from './slit.ts';
+import { RINGS, ROWS, aheadOf, cross, dot, less, placeAlong, ringAt, ringsOf, scaled, straighten, tunnelOf, unit, type Along, type Sway, type Tunnel } from './tunnel.ts';
 import type { Vec3 } from '../galaxy/system.ts';
 
 /** The trip's numbers, as the owner has them (the tool's sliders: src/tuner/wormhole). Lengths in the tube's radii. */
@@ -15,7 +17,7 @@ export const WORMHOLE_DEFAULTS = {
   /** How fast the wall goes by, radii a second. */
   speed: 13,
   /** The least time in the tunnel itself, s, however soon the world is there. */
-  least: 7,
+  least: 8.8,
   /** The sharpest the tube bends, its bend's radius. */
   tightest: 15,
   /** Its own sway: how far, over how long. */
@@ -40,6 +42,18 @@ export const WORMHOLE_DEFAULTS = {
   exposure: 0.022,
   /** The stars outside it, how bright. */
   stars: 0.9,
+  /** The stars that close in to a slit (slit.ts): when the first comes, s after one stepped in (0: never); how fast, of the show's pace; how bright, how thick. */
+  slitAt: 5.6,
+  slitPace: 1.1,
+  slitBright: 1,
+  slitThick: 1,
+  /** The bands above and below that come with them: how long they last, s, the end not there yet; how wide; how bright; how pale a blue (0: the tunnel's own, 1: season 1's steel blue). */
+  bandsLast: 4.5,
+  bandsWide: 1,
+  bandsGlow: 1,
+  bandsPale: 0.8,
+  /** While the world still isn't there: the stars again so long after the tunnel is whole again, s. */
+  slitAgain: 14,
 };
 export type WormholeParams = typeof WORMHOLE_DEFAULTS;
 export const WORMHOLE: WormholeParams = saved(WORMHOLE_DEFAULTS, kept);
@@ -66,6 +80,14 @@ const STRETCHES = [1.6, 0.5] as const;
 const LOOKS = 7;
 /** How fast the stars outside go by, of the wall's own pace. */
 const STARS_PACE = 0.7;
+/**
+ * Round the stars that close in: the tunnel's mouth comes into sight so long before the first of them, and goes by so long after it, s (they spring from its rim); the way ahead
+ * is drawn nearer to straight meanwhile, by so much, and the tube flatter, so wide and so high (of its radius), so that a band of cloud is left above and one below; the tube
+ * closes round one again in so long, s.
+ */
+export const MOUTH = { comes: 3.4, goes: 0.4, straight: 0.8, wide: 1.7, high: 0.95, closes: 1.6 } as const;
+/** The wall goes on farther than anything is drawn. */
+const WHOLE = 1e4;
 /** Bands of light at a time. */
 export const BANDS = 8;
 /**
@@ -119,6 +141,8 @@ export type TripView = {
   light: number;
   seen: number;
   flood: number;
+  /** Where that end is, as the eye has it: to its right, up, ahead, radii. */
+  end: [right: number, up: number, ahead: number];
   /** How long the streaks are on its wall, radii. */
   drawn: number;
   /** The bands of light now: how far ahead, how long, how bright (3 numbers each, BANDS of them). */
@@ -131,6 +155,19 @@ export type TripView = {
   turned: number;
   /** The light's own streaks, running into the tunnel. */
   streaks: number;
+  /** The stars that close in to a slit: how long since the first, s at the show's pace (below 0: none); which stars they are, others for each address and each time. */
+  slit: number;
+  which: number;
+  /** How far ahead the tunnel's wall goes, radii, and how bright that edge of it is. */
+  edge: number;
+  rim: number;
+  /** How much of it is only a band above and one below (0: all the way round); how wide and how high it is then, of its radius. */
+  open: number;
+  flat: [wide: number, high: number];
+  /** Which way round it the eye's up is: its side, its over. */
+  top: [side: number, over: number];
+  /** How much of the stars outside is seen. */
+  night: number;
   /** All white: 1. */
   white: number;
   /** How much of all this is there, over the world one comes out on: 1, then 0 once out. */
@@ -151,6 +188,11 @@ export class Trip {
   readyAt: number | null = null;
   whiteAt: number | null = null;
   private due: number;
+  /** When the first of the stars closing in comes, s (null: never); whether they come for sure; when the tube began to close again after them. */
+  private slit: number | null;
+  private comes = true;
+  private closes: number | null = null;
+  private times = 0;
   private bands: Band[];
   private ahead: Vec3;
   private up: Vec3;
@@ -173,7 +215,8 @@ export class Trip {
   ) {
     const { speed, least, tightest } = this.p;
     this.due = expected;
-    const lasts = Math.max(least, expected + ARRIVAL.comes - ENTRY.turnsTo);
+    this.slit = !calm && params.slitAt > 0 ? Math.max(ENTRY.turnsTo + 1, params.slitAt) : null;
+    const lasts = Math.max(least, this.slitDone - ENTRY.turnsTo, expected + ARRIVAL.comes - ENTRY.turnsTo);
     this.left = speed * (lasts + ENTRY.turnsTo - ENTRY.turnsFrom);
     // (Bent for the shortest it may be drawn: longer, its bends only open.)
     this.tunnel = tunnelOf(way, tightest / (speed * least));
@@ -246,10 +289,44 @@ export class Trip {
       const at = aheadOf(this.tunnel, where, sway, this.seed, (far * k) / 12);
       aside = Math.max(aside, Math.hypot(...less(at, scaled(end, dot(at, end)))));
     }
-    return 1 - smooth(0.45, 1.15, aside);
+    return 1 - smooth(0.45, 1.15, aside * (1 - this.straight));
+  }
+  /** How long since the first of the stars closing in, s at the show's pace (below 0: before it; null: none to come). */
+  private get since(): number | null {
+    return this.slit === null || !this.comes ? null : (this.time - this.slit) * this.params.slitPace;
+  }
+  /** Nobody arrives before they are through, if they come. */
+  private get slitDone(): number {
+    return this.slit === null || !this.comes || this.closes !== null ? 0 : this.slit + SLIT.ends / this.params.slitPace;
+  }
+  /** How far the tube has closed round one again after them, 0 to 1. */
+  private get closed(): number {
+    return this.closes === null ? 0 : smooth(0, MOUTH.closes, this.time - this.closes);
+  }
+  /** How straight the way ahead is drawn. */
+  private get straight(): number {
+    return this.since === null ? 0 : MOUTH.straight * smooth(0, 2.6, this.since) * (1 - this.closed);
+  }
+  /** On with the stars that close in: whether they come, when the tube closes again, when they come again. */
+  private slitOn(): void {
+    if (this.slit === null) return;
+    const { slitPace, bandsLast, slitAgain } = this.params;
+    if (!this.comes) {
+      // (Again only while there is time for all of it: never to hold up one's arrival.)
+      if (this.time < this.slit - MOUTH.comes) return;
+      if (this.readyAt === null && this.arrives() - this.time > MOUTH.comes + SLIT.ends / slitPace) this.comes = true;
+      else this.slit += 1;
+    } else if (this.closes === null) {
+      // (The world there already: the bands stay, the light at the end between them, as in the show.)
+      if (this.readyAt === null && this.time > this.slit + SLIT.bands / slitPace + bandsLast) this.closes = this.time;
+    } else if (this.time > this.closes + MOUTH.closes) {
+      this.slit = this.time + Math.max(MOUTH.comes + 1, slitAgain);
+      [this.comes, this.closes] = [false, null];
+      this.times++;
+    }
   }
   private arrives(): number {
-    const least = ENTRY.turnsTo + this.params.least;
+    const least = Math.max(ENTRY.turnsTo + this.params.least, this.slitDone);
     if (this.readyAt !== null) return Math.max(least, this.readyAt + ARRIVAL.comes);
     return Math.max(least, this.due + ARRIVAL.comes, this.time + HOLDS);
   }
@@ -266,6 +343,7 @@ export class Trip {
       this.travelled[j] = this.travelled[j]! + here[3 + j]! * speed * STARS_PACE * dt;
     }
     this.look(dt);
+    this.slitOn();
     if (this.whiteAt !== null || this.time < ENTRY.turnsFrom) return;
     const should = speed * Math.max(0, this.arrives() - this.time);
     const was = this.left;
@@ -280,16 +358,31 @@ export class Trip {
     const { time, p } = this;
     ringsOf(this.tunnel, this.where, this.sway, this.seed, this.rings);
     const right = cross(this.ahead, this.up);
+    const { since, straight } = this;
+    const here = new Float64Array(12);
+    placeAlong(this.tunnel, this.along, here);
+    const [side, over] = [6, 9].map((o) => [here[o]!, here[o + 1]!, here[o + 2]!] as Vec3) as [Vec3, Vec3];
+    straighten(this.rings, this.ahead, side, over, straight);
+    const top = unit([dot(this.up, side), dot(this.up, over), 0]);
+    const i = ringAt(this.left);
+    const last = [0, 1, 2].map((j) => this.rings[4 * Math.floor(i) + j]! * (1 - (i % 1)) + this.rings[4 * Math.floor(i) + 4 + j]! * (i % 1)) as unknown as Vec3;
+    // The tunnel's mouth, coming as fast as its wall goes by (from far away before that: no bend shows so far); nothing of it round the stars; then the bands, from overhead and underfoot on (as fast as the films have them).
+    const until = since === null ? Infinity : MOUTH.goes - since / p.slitPace;
+    const past = since === null ? 0 : since - SLIT.bands;
+    const edge = since === null || past > 4 ? WHOLE : until > 0 ? p.speed * until + 50 * Math.max(0, until - 2) ** 2 : past < 0 ? RINGS.from : -0.8 + 9 * past + 11 * past ** 2;
+    const open = since === null || until > 0 ? 0 : 1 - this.closed;
     // (Aside at first, at the wall going by: then into the tunnel.)
     const aside = (this.calm ? 0 : ASIDE) * (1 - smooth(ENTRY.turnsFrom, ENTRY.turnsTo, time));
     const [c, s] = [Math.cos(aside), Math.sin(aside)];
     this.eye.set([0, 1, 2].map((j) => right[j]! * c + this.ahead[j]! * s), 0);
     this.eye.set(this.up, 3);
     this.eye.set([0, 1, 2].map((j) => this.ahead[j]! * c - right[j]! * s), 6);
+    const end = [0, 3, 6].map((o) => last[0] * this.eye[o]! + last[1] * this.eye[o + 1]! + last[2] * this.eye[o + 2]!) as [number, number, number];
     this.lit.fill(0);
     this.bands
       .map((b) => ({ ...b, far: b.goes * (time - b.at) }))
-      .filter((b) => b.far > -4 && b.far < 70 + 3 * b.long)
+      // (Nor any with the tunnel's mouth, as bright a ring going by.)
+      .filter((b) => b.far > -4 && b.far < 70 + 3 * b.long && (this.slit === null || Math.abs(b.at - this.slit - MOUTH.goes) > 1 / FLASHES))
       .sort((a, b) => Math.abs(a.far) - Math.abs(b.far))
       .slice(0, BANDS)
       .forEach((b, k) => this.lit.set([b.far, b.long, b.bright * (1 - 0.85 * smooth(11, 26, b.far)) * (1 - smooth(45, 75, b.far))], 3 * k));
@@ -306,6 +399,7 @@ export class Trip {
       // (Only once it is near: seen from far round the bends, it was a comet beside the tube.)
       light: this.readyAt === null ? 0 : 1 - smooth(14, 30, this.left),
       seen: this.readyAt === null ? 0 : this.seen,
+      end,
       flood: this.readyAt === null ? 0 : 5 * (1 - smooth(ARRIVAL.at, ARRIVAL.from, this.left)) ** 2,
       // (A long exposure while the eye looks at its wall.)
       drawn: p.speed * Math.max(p.exposure, 1.15 * frame) + (this.calm ? 0 : 1.5 * (1 - smooth(ENTRY.turnsFrom, turnsTo, time))),
@@ -316,6 +410,15 @@ export class Trip {
       closer: Math.exp(RUSHES * Math.min(time, gone)),
       turned: this.calm ? 0 : ASIDE - aside,
       streaks: this.calm ? 0 : smooth(back, drawn, time) * (1 - smooth(turnsTo - 0.4, turnsTo + 0.7, time)),
+      slit: since === null || since < 0 || since > SLIT.gone ? -1 : since,
+      which: ((this.seed + 7919 * this.times) % 1_000_003) * 2,
+      edge,
+      rim: until > 0 ? smooth(45, 20, edge) : 0,
+      open,
+      flat: [1 + (MOUTH.wide - 1) * open * smooth(0.3, 2.6, since ?? 0), 1 + (MOUTH.high - 1) * open * smooth(0.3, 2.6, since ?? 0)],
+      top: [top[0], top[1]],
+      // (The dark between them is their own; then it is the night, clearer than through the tunnel's haze.)
+      night: since === null ? 1 : 1 - 0.95 * smooth(-0.4, 0.5, since) * (1 - smooth(3.2, 4.8, since)) + 0.9 * smooth(3.6, 5, since) * (1 - this.closed),
       white: this.whiteAt !== null ? 1 : Math.max(1 - smooth(held, back, time), this.readyAt === null ? 0 : 1 - smooth(ARRIVAL.at, ARRIVAL.at + 2.2, this.left)),
       there: 1 - out,
     };

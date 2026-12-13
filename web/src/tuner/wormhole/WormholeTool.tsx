@@ -13,6 +13,7 @@ import { GALAXY_RADIUS, apart, fromLetters, wormholeWay, type Vec3 } from '../..
 import { onBeat } from '../../lib/frameClock.ts';
 import { heardVolume } from '../../lib/settings.ts';
 import { WormholeRenderer } from '../../lib/wormhole/glWormhole.ts';
+import { SLIT } from '../../lib/wormhole/slit.ts';
 import { OFF_DB, WORMHOLE_SOUND, WORMHOLE_SOUND_DEFAULTS, type WormholeSound } from '../../lib/wormhole/sound.ts';
 import { ARRIVAL, ENTRY, Trip, WORMHOLE, WORMHOLE_DEFAULTS, seedOf, type WormholeParams } from '../../lib/wormhole/trip.ts';
 import { HEIGHTS, PLACES } from '../../lib/wormhole/tunnel.ts';
@@ -23,11 +24,11 @@ const { system, worlds: CANON } = chart();
 const asked = new URLSearchParams(location.search);
 const world = (name: string | null, or: string) => (CANON.find((w) => w.name === name) ?? CANON.find((w) => w.name === or))!.name;
 const numberAsked = (name: string, or: number) => (Number.isFinite(Number(asked.get(name) ?? NaN)) ? Number(asked.get(name)) : or);
-/** A step of the trip, s: the same trip whatever the screen's rate. */
+/** A step of the trip, s, as it is worked out up to a moment. */
 const STEP = 1 / 120;
 
-type Row = { key: keyof WormholeParams; label: string; min: number; max: number; step: number; unit: string };
-const row = (key: keyof WormholeParams, label: string, min: number, max: number, step: number, unit = ''): Row => ({ key, label, min, max, step, unit });
+type Row = { key: keyof WormholeParams; label: string; min: number; max: number; step: number; unit: string; /** What it says at 0. */ none: string | undefined };
+const row = (key: keyof WormholeParams, label: string, min: number, max: number, step: number, unit = '', none?: string): Row => ({ key, label, min, max, step, unit, none });
 const GROUPS: readonly { title: string; tip?: string; rows: readonly Row[] }[] = [
   {
     title: 'The tube',
@@ -38,6 +39,21 @@ const GROUPS: readonly { title: string; tip?: string; rows: readonly Row[] }[] =
     title: 'The bands of light',
     tip: 'Light running through the wall, some of it overtaking you, some coming at you. One passing lights the whole view: never more often than one and a half times a second, for players sensitive to flashes; and none for who asks their system for less motion.',
     rows: [row('apartLeast', 'Between two, at least', 0.67, 4, 0.05, ' s'), row('apartMost', 'Between two, at most', 0.7, 6, 0.05, ' s'), row('bright', 'How bright', 0, 2.5, 0.05), row('long', 'How long', 0.3, 5, 0.05, ' radii'), row('comes', 'Coming at you', 2, 30, 0.5, ' radii/s'), row('overtakes', 'Overtaking you', 2, 30, 0.5, ' radii/s')],
+  },
+  {
+    title: 'The stars and the blue bands',
+    tip: 'As in the 1994 movie and in season 1: the tunnel opens on the dark, stars close in round a hole, which is squeezed flat into a slit, then a band of blue cloud comes above you and one below. The tunnel closes round you again, and they come back after a while; or the world is there, and the light at the end comes between the bands. None of it for who asks their system for less motion.',
+    rows: [
+      row('slitAt', 'The first star', 0, 20, 0.1, ' s after stepping in', 'never'),
+      row('slitPace', 'How fast they close in', 0.5, 2, 0.05, ' × the show'),
+      row('slitBright', 'How bright the stars are', 0, 2, 0.05),
+      row('slitThick', 'How thick', 0.4, 2.5, 0.05, ' ×'),
+      row('bandsLast', 'The bands last', 1, 15, 0.5, ' s'),
+      row('bandsWide', 'How wide they are', 0.2, 2.5, 0.05, ' ×'),
+      row('bandsGlow', 'How bright they are', 0, 2.5, 0.05),
+      row('bandsPale', 'How pale a blue', 0, 1, 0.05, ' (1: season 1)'),
+      row('slitAgain', 'Once more after', 5, 60, 1, ' s of tunnel'),
+    ],
   },
   {
     title: 'The wall',
@@ -61,15 +77,17 @@ const dB = (v: number) => (v <= OFF_DB ? 'off' : `${v > 0 ? '+' : ''}${v} dB`);
 /** The trip as it is `at` seconds in, its world there after `load`. */
 function tripAt(way: readonly Vec3[], seed: number, load: number, params: WormholeParams, calm: boolean, at: number): Trip {
   const trip = new Trip(way, seed, load, params, calm);
-  while (trip.time + STEP <= at && !trip.over) onBy(trip, load);
+  while (trip.time < at && !trip.over) onBy(trip, load, Math.min(STEP, at - trip.time));
   return trip;
 }
-function onBy(trip: Trip, load: number): void {
+function onBy(trip: Trip, load: number, dt: number): void {
   if (trip.time >= load) trip.ready();
-  trip.step(STEP);
+  trip.step(dt);
 }
-/** How long it lasts in all, s. */
-const lasts = (load: number, p: WormholeParams) => Math.max(ENTRY.turnsTo + p.least, load + ARRIVAL.comes) + ARRIVAL.held + ARRIVAL.out + 0.6;
+/** Then so long before it starts again, s. */
+const REST = 0.6;
+/** How long it lasts in all, s (a little more where its world is there as the stars close in once more). */
+const lasts = (load: number, p: WormholeParams) => Math.max(ENTRY.turnsTo + p.least, load + ARRIVAL.comes, p.slitAt ? p.slitAt + SLIT.ends / p.slitPace : 0) + ARRIVAL.held + ARRIVAL.out + REST;
 
 export function WormholeTool() {
   const stage = useRef<HTMLDivElement>(null);
@@ -139,12 +157,13 @@ export function WormholeTool() {
       let t = trip.current!;
       if (plays && r.ready) {
         at.current += dt;
-        if (at.current > lasts(load, params)) {
+        if (t.whiteAt !== null && at.current > t.whiteAt + ARRIVAL.held + ARRIVAL.out + REST) {
           at.current = 0;
           trip.current = t = tripAt(way, seed, load, params, calm, 0);
           audio.tunnel()?.stop();
         }
-        while (t.time + STEP <= at.current) onBy(t, load);
+        // (By the time gone by, as in the game: in steps of its own, some pictures would show three of them and some one.)
+        if (at.current > t.time) onBy(t, load, at.current - t.time);
         if (clock.current) clock.current.value = String(at.current);
       }
       // Heard as it plays, from wherever it is.
@@ -231,9 +250,12 @@ export function WormholeTool() {
               <button type="button" onClick={() => { go(0); setPlays(true); }}>
                 From the start
               </button>
+              <button type="button" disabled={!params.slitAt || calm} onClick={() => { go(Math.max(0, params.slitAt - 1.5)); setPlays(true); }}>
+                From the stars
+              </button>
             </div>
             <Slider label="The world takes" value={load} min={0} max={60} step={0.5} shown={`${load} s to load`} onChange={setLoad} />
-            <Check label="Less motion" checked={calm} title="As for who asks their system for less motion: slower, no band of light passing, no sway" onChange={setCalm} />
+            <Check label="Less motion" checked={calm} title="As for who asks their system for less motion: slower, no band of light passing, no stars closing in, no sway" onChange={setCalm} />
           </Group>
           <Group id="wt-sound" title="Its sound" tip="Heard as the trip plays, from your first click on this page; silent while it is held. Made by code after the clips of the films and the show: each band of light whooshes as it passes you, higher as it comes than as it goes.">
             <Check label="Sound" checked={sounds} title="Off: the tunnel plays in silence" onChange={setSounds} />
@@ -244,8 +266,8 @@ export function WormholeTool() {
           </Group>
           {GROUPS.map((g) => (
             <Group key={g.title} id={`wt-${g.title}`} title={g.title} tip={g.tip}>
-              {g.rows.map(({ key, label, min, max, step, unit }) => (
-                <Slider key={key} label={label} value={params[key]} min={min} max={max} step={step} shown={`${params[key]}${unit}`} changed={params[key] !== WORMHOLE[key]} onReset={params[key] === WORMHOLE[key] ? undefined : () => setParams((p) => ({ ...p, [key]: WORMHOLE[key] }))} onChange={(v) => setParams((p) => ({ ...p, [key]: v }))} />
+              {g.rows.map(({ key, label, min, max, step, unit, none }) => (
+                <Slider key={key} label={label} value={params[key]} min={min} max={max} step={step} shown={none && !params[key] ? none : `${params[key]}${unit}`} changed={params[key] !== WORMHOLE[key]} onReset={params[key] === WORMHOLE[key] ? undefined : () => setParams((p) => ({ ...p, [key]: WORMHOLE[key] }))} onChange={(v) => setParams((p) => ({ ...p, [key]: v }))} />
               ))}
             </Group>
           ))}

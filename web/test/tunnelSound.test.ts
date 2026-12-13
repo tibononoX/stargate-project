@@ -1,4 +1,4 @@
-// What the wormhole sounds like from inside (src/lib/wormhole/sound.ts, tunnelSound.ts; docs/WORMHOLE_PLAN.md, section 10): its parts as made, and each heard at its own
+// What the wormhole sounds like from inside (src/lib/wormhole/sound.ts, tunnelSound.ts; docs/WORMHOLE_PLAN.md, section 11): its parts as made, and each heard at its own
 // moment of the trip, however busy the page is and whatever it is told late.
 import { describe, expect, it } from 'vitest';
 import { fourier } from '../src/lib/ambience/convolve.ts';

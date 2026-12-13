@@ -5,12 +5,15 @@ the gate. It will serve as a hidden loading time to load the destination planet.
 an address, it determines a curved path around the galaxy to the destination), I want the wormhole curve to fit this path". Until then whoever stepped into
 a gate in Play in 3D came back out of it (docs/DHD_PLAN.md).
 
-**State: made (2026-12-12), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel; one walks out of that world's gate, which
-closes behind one six seconds later, and dials on from there. To try the tunnel alone: "Wormhole travel" on the hub, `/tools/wormhole` (`web/wormhole.html`).
+Then (2026-12-13), with five more clips: "I want to have the all star shrinking horizontally effect present in 2nd and 3rd example (images attached), that comes with top
+and bottom "bluish bands" as in season 1 (3rd example), but keep the modern look of the 1st and 4th one tunnel" (section 5).
 
-## 1. What the clip shows
+**State: made (2026-12-12 and 13), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel, the stars that close in half way; one walks out of that
+world's gate, which closes behind one six seconds later, and dials on from there. To try the tunnel alone: "Wormhole travel" on the hub, `/tools/wormhole` (`web/wormhole.html`).
 
-22.6 seconds, measured picture by picture:
+## 1. What the clips show
+
+"The Ark of Truth", 22.6 seconds, measured picture by picture:
 
 - stepping in, all white for 1.65 s; one's last view comes back bleached (whites, a cyan glow round them, slate blue darks), breaks up into fine dashes from
   what is ahead, then is all streaks; the eye turns into the tunnel, the dashes turning with it and shrinking to points by its mouth, a ring of light
@@ -20,7 +23,11 @@ closes behind one six seconds later, and dials on from there. To try the tunnel 
 - the light at its end, white 0.3 s later, and the world there out of the white in 0.6 s.
 
 All its colours are one light, (0.10, 0.45, 1.00), more or less of it, exposed as film is, over a faint teal haze. The whole view brightens and darkens about
-one and a half times a second.
+one and a half times a second. The tunnels of Atlantis's pilot (green) and of "Continuum" (blue) are made the same way: ours stays after these.
+
+"Stargate" (1994, 26 s in all) and "Children of the Gods" (21 s) share another trip: a tunnel of soft clouds, a light at its end, white, black, **the stars that close in**,
+4.5 s, the same pictures in both; then 7 to 10 s between two bands of cloud, above and below, the starry night at the sides, a light coming between them. In season 4, clouds and
+a light only.
 
 ## 2. From an address to a tube
 
@@ -43,10 +50,13 @@ one and a half times a second.
   still till the tunnel's first picture, and the tube was worked out only then: 0.3 to 0.8 s the first time. It takes some 5 ms now (its easing is done on its waves,
   `tunnel.ts` `wavesOf`), as the gate opens; the shader programs are asked for with the first world's. One's last view is taken one picture later, under the white: it holds Firefox up for 25 ms.
 - **How long isn't known when one steps in.** What is left of the way is always drawn as long as the world there should still take (`expect`), every bend of it there,
-  opened or tightened; the end waits until that world says it is there (`ready`), then comes in 2.6 s. Never less than 7 s in the tunnel.
+  opened or tightened; the end waits until that world says it is there (`ready`), then comes in 2.6 s. Never less than 8.8 s in the tunnel (7 before the stars had their
+  place in it): 12 s a trip.
+- **The stars close in** (section 5) 5.6 s after one stepped in, every time: nobody arrives before they are through. If the world is there by then, the light at the end comes
+  between the bands, as in the show; if not, the tunnel closes round one again after 4.5 s of them, and they come back after 14 s more, only while there is time for all of it.
 - **Bands of light** pass the eye one at a time, 0.8 to 1.7 s apart, never more than 1.5 a second whatever the numbers (`FLASHES`): a band passing lights the whole
   view, and some players are sensitive to flashes (the guidelines' limit is three). Over a trip it was measured at 0.7 to 0.8 a second.
-- **Less motion** (who asks their system for it): no last view, no band, no streaks, no turn, no sway, a slower tunnel.
+- **Less motion** (who asks their system for it): no last view, no band, no stars closing in, no streaks, no turn, no sway, a slower tunnel.
 - Every number is on the tool's sliders, with "Save as new defaults" (`web/src/defaults/wormhole.ts`).
 
 ## 4. How it is drawn (`glWormhole.ts`, `clouds.ts`; WebGL2)
@@ -57,7 +67,28 @@ box that goes on round the eye, hidden as much as the wall before them hides. Li
 where it comes from, in one pass. The wall at 60 % of the view's resolution, at most 1,280 pixels across; the whole never more pixels than a 1440p
 screen.
 
-## 5. Why it stays smooth while a world loads
+## 5. The stars that close in, and the two bands (`slit.ts`, 2026-12-13)
+
+**How the films' stars move**, from a hundred pictures of each clip, small patches matched from one to the next. They are not a round tunnel squeezed: **each star is lit on the
+edge of a black hole as that closes**. It flies on inward a little (half its distance from the middle a second), slows down to a dot within 0.4 s, then falls back outward past the eye, faster
+and faster, drawn out into a streak as long as 0.19 s of its way. So at any moment, from the middle out: the hole, dashes going in, a ring of dots, streaks going out.
+
+- The hole comes in from the corners, round. After two seconds its width stops at some three quarters of the view's half height while its height goes on falling, to nothing in 3.5 s: an oval, a lens
+  with pointed ends (two bows), a slit. Its two ends then run out of the view, white with the stars lying over one another there; the last stars are lit inside it, sparser and
+  sparser, and all leave by the sides.
+- That is all `holeAt`, `litAt` and `starAt` say, and the shader's text is made of the same numbers: 10,000 stars, each a round-ended dash worked out by the graphics card from
+  its number alone. Other stars for each address, and for each time. A few white, most dim, blue or lilac, as in the film, or they burn into one white patch. Drawn twice: soft in the wall's
+  light, for the glow round them, then crisp.
+- **The way in**: the tunnel's mouth, its brightest ring, comes as fast as its wall goes by, and its rim passes the eye as the first stars come in from the corners. In the films a flash
+  of white and half a second of black stand there.
+- **The two bands** are the tunnel's own wall with its two sides open (58° either side of straight up and down), flatter and wider, its way drawn 80 % straighter, so that they meet far
+  ahead in the middle: its same light and speed, its clouds drawn out along the way into fans. A paler blue, between season 1's steel blue, (0.50, 0.74, 1.00), and the tunnel's.
+  They come from overhead and underfoot on, as fast as the film's, 2.8 s after the first star, with the starry night at the sides.
+- **The light at the end**, between them: a point with a glow and a few short rays, growing (`LIGHT_FS`), the bands fraying out round it; in the closed tunnel it is the end of the tube.
+- **Back to the tunnel**: the sides close, the tube rounds and bends again, in 1.6 s.
+- Cost: 0.1 to 0.7 ms a picture up to 3840 × 2160, as the tunnel alone (the owner's graphics card).
+
+## 6. Why it stays smooth while a world loads
 
 A world is worked out once, as its page opens: its size, its land, its sky. Another world is another page. So (`web/src/tuner/camera/voyage.ts`):
 
@@ -76,7 +107,7 @@ A world is worked out once, as its page opens: its size, its land, its sky. Anot
 the browser compiled them all again for each world never opened there: 25 to 40 s. A world's own numbers are in one block now, and the text is the same for
 all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.ts` compares two worlds' programs.
 
-## 6. Stepping in, coming out
+## 7. Stepping in, coming out
 
 - Through one's own eyes one is taken as the surface fills the view, a third of a metre before it.
 - One comes out as far aside as one went in, on the other side of the gate's middle (the owner's rule, 2026-12-07), walks on by oneself for two seconds unless one
@@ -84,32 +115,32 @@ all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.
 - A wormhole goes one way: walking back into it while it is open is the end of one, as is going in from behind.
 - Nothing of the world there is heard from inside the tunnel (`lib/audio.ts` `hold`); its sounds rise as one is let out. The tunnel has its own sound: section 10.
 
-## 7. Measured (2026-12-12, the owner's machine, 1600 × 900 and 1920 × 1080)
+## 8. Measured (2026-12-12, the owner's machine, 1600 × 900 and 1920 × 1080)
 
 | | Edge | Floorp (Firefox) |
 |---|---|---|
 | A world, first drawn, all its land there | 5 s, 9 s | 67 to 69 s, 72 to 82 s |
 | From touching the surface to the first whitening picture, to all white | the same picture; 8 to 75 ms | the same picture; 40 to 66 ms |
-| A whole trip | 10.3 to 11.5 s | 74 s |
+| A whole trip | 10.3 to 11.5 s; 12.0 s with the stars (2026-12-13) | 74 s |
 | The tunnel's frames meanwhile | 16.7 ms, the worst 67 ms, once | 16.7 ms; once 1 s |
 
 Firefox keeps no compiled program from one page to the next, so each world compiles them all again. Five trips in a row in Edge: the page holds some 1.6 GB after each,
 the browser's graphics process 1.2 GB, neither growing; some 700 MB of the first is the world one set out from, whose page stays round the others. Made on the built site too, under its
 own headers: 11.8 s a trip (before its first seconds were made shorter).
 
-## 8. Tests and tools
+## 9. Tests and tools
 
-`web/test/wormhole.test.ts` (the tube, the trip), `galaxy.test.ts` (the way), `voyage.test.ts` (the pages), `worldPrograms.test.ts`, `dialler.test.ts`,
+`web/test/wormhole.test.ts` (the tube, the trip, the stars against what was measured), `galaxy.test.ts` (the way), `voyage.test.ts` (the pages), `worldPrograms.test.ts`, `dialler.test.ts`,
 `ambienceEngine.test.ts` (the held sound), server `app.test.ts` (the frame). The tool takes `?from=Earth&to=Chulak&load=8&at=6.2` (held there) and `&bare`; a picture
 dropped on it is the last view.
 
-## 9. Not done, not verified
+## 10. Not done, not verified
 
 - **Firefox**: a trip of over a minute. The way out: the next world drawn on the same canvas, its programs kept, now that they are the same for all.
 - Players' gates (the canon ones alone are dialled), and travelling together: the server's gates in place of the page's.
 - Not tried: a real controller, another graphics card than the owner's, a phone.
 
-## 10. What it sounds like (2026-12-13)
+## 11. What it sounds like (2026-12-13)
 
 The owner's request: "make the sound of the new wormhole animation during planet travel from gate to gate", with a recording of five clips: Atlantis' pilot, the 1994 film, the
 show's first episode, Continuum, its fourth season. **Made, for the owner to hear: it was measured, nobody has listened to it.** Nothing recorded is used, theirs or any: it is made by code.

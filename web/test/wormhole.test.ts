@@ -1,10 +1,12 @@
 // The wormhole one travels through (src/lib/wormhole/; docs/WORMHOLE_PLAN.md): its tube follows the way the address draws through the galaxy, as stiff as a
-// tube is; its trip lasts as long as the world there takes to load, never less, hardly more; nothing in it jumps, and its light never flickers.
+// tube is; its trip lasts as long as the world there takes to load, never less, hardly more; nothing in it jumps, and its light never flickers. Half way, the stars
+// that close in to a slit and the two bands that come with them, as the two clips measured have them.
 import { describe, expect, it } from 'vitest';
 import { chart } from '../src/lib/galaxy/atlas.ts';
 import { fromLetters, wormholeWay, type Vec3 } from '../src/lib/galaxy/system.ts';
-import { ARRIVAL, BANDS, ENTRY, FLASHES, Trip, WORMHOLE_DEFAULTS, bandsOf, seedOf, type TripView, type WormholeParams } from '../src/lib/wormhole/trip.ts';
-import { HEIGHTS, PLACES, RINGS, aheadOf, cross, dot, less, placeAlong, ringFar, ringsOf, swayAt, tunnelOf, type Tunnel } from '../src/lib/wormhole/tunnel.ts';
+import { SLIT, holeAt, litAt, starAt } from '../src/lib/wormhole/slit.ts';
+import { ARRIVAL, BANDS, ENTRY, FLASHES, MOUTH, Trip, WORMHOLE_DEFAULTS, bandsOf, seedOf, type TripView, type WormholeParams } from '../src/lib/wormhole/trip.ts';
+import { HEIGHTS, PLACES, RINGS, aheadOf, cross, dot, less, placeAlong, ringAt, ringFar, ringsOf, straighten, swayAt, tunnelOf, unit, type Tunnel } from '../src/lib/wormhole/tunnel.ts';
 
 const { system, worlds } = chart();
 const world = (name: string) => worlds.find((w) => w.name === name)!;
@@ -82,6 +84,86 @@ describe('the tube', () => {
       for (let j = 0; j < 3; j++) expect(rings[4 * i + j]).toBeCloseTo(at[j]!, 3);
       expect(rings[4 * i + 3]).toBeCloseTo(ringFar(i), 3);
     }
+    for (const i of [0, 3.5, 40, 298]) expect(ringAt(ringFar(i))).toBeCloseTo(i, 6);
+  });
+
+  it('is drawn straighter by as much as asked, its sides square to its way still', () => {
+    const tube = tubes[0]![1];
+    const where = { u: 0.4, left: 80, gone: 25 };
+    const sway = { far: 1.2, long: 44 };
+    const here = new Float64Array(12);
+    placeAlong(tube, where.u, here);
+    const [side, over] = [6, 9].map((o) => [here[o]!, here[o + 1]!, here[o + 2]!] as Vec3) as [Vec3, Vec3];
+    const ahead = unit(aheadOf(tube, where, sway, 7, 7));
+    const [asItIs, rings] = [new Float32Array(4 * 3 * RINGS.many), new Float32Array(4 * 3 * RINGS.many)];
+    ringsOf(tube, where, sway, 7, asItIs);
+    const aside = (r: Float32Array, i: number) => Math.hypot(...less([r[4 * i]!, r[4 * i + 1]!, r[4 * i + 2]!], ahead.map((c) => c * ringFar(i)) as unknown as Vec3));
+    for (const much of [0, 0.8, 1]) {
+      rings.set(asItIs);
+      straighten(rings, ahead, side, over, much);
+      if (much === 0) expect([...rings]).toEqual([...asItIs]);
+      for (const i of [20, 100, 180]) {
+        expect(aside(rings, i)).toBeCloseTo(aside(asItIs, i) * (1 - much), 3);
+        const [s, o] = [1, 2].map((row) => [0, 1, 2].map((j) => rings[4 * (row * RINGS.many + i) + j]!) as unknown as Vec3) as [Vec3, Vec3];
+        for (const v of [s, o]) expect(Math.hypot(...v)).toBeCloseTo(1, 4);
+        if (much === 1) for (const [a, b] of [[s, o], [s, ahead], [o, ahead]] as const) expect(Math.abs(dot(a, b))).toBeLessThan(0.05);
+      }
+    }
+  });
+});
+
+describe('the stars that close in to a slit', () => {
+  it('leave a hole as the films have it: round at first, then squeezed flat, its width kept, its height gone', () => {
+    // Half its height, half heights of the view, s after the first star: measured on "Stargate" (1994) and on "Children of the Gods", the same.
+    for (const [t, high] of [[1.17, 0.9], [1.5, 0.7], [1.84, 0.49], [2.17, 0.39], [2.5, 0.29], [2.84, 0.2], [3.17, 0.12]] as const) expect(Math.abs(holeAt(t).high / high - 1), `${t} s`).toBeLessThan(0.15);
+    // (And its width, its ends run out a little farther than what is seen of them, under the stars there.)
+    for (const [t, wide] of [[0.5, 1.75], [0.83, 1.42], [1.17, 1.06], [1.5, 0.86], [2.3, 0.82], [2.55, 0.95], [2.8, 1.13]] as const) {
+      expect(holeAt(t).wide / wide, `${t} s`).toBeGreaterThan(0.9);
+      expect(holeAt(t).wide / wide, `${t} s`).toBeLessThan(1.45);
+    }
+    // Nothing of it in the widest window at first, hardly anything of it left at the end.
+    expect(Math.min(holeAt(0).wide, holeAt(0).high)).toBeGreaterThan(Math.hypot(21 / 9, 1));
+    expect(holeAt(SLIT.lit).high).toBeLessThan(0.1);
+    let was = holeAt(0);
+    for (let t = 0.05; t <= SLIT.lit; t += 0.05) {
+      const now = holeAt(t);
+      expect(now.high, `${t} s`).toBeLessThan(was.high);
+      expect(now.wide / now.high, `${t} s`).toBeGreaterThan(t < 0.6 ? 0.8 : (was.wide / was.high) * 0.99);
+      was = now;
+    }
+    expect(holeAt(1).wide / holeAt(1).high).toBeLessThan(1.3);
+    expect(holeAt(2.8).wide / holeAt(2.8).high).toBeGreaterThan(5);
+  });
+
+  it('each fly on inward from where they are lit, stop, then fall back past the eye', () => {
+    for (const lit of [0.3, 1.2, 2, 2.8])
+      for (const turn of [0, 0.7, Math.PI / 2, 4]) {
+        const off = (t: number) => {
+          const s = starAt(lit, turn, t);
+          return s ? Math.hypot(s.x, s.y) : null;
+        };
+        expect(starAt(lit, turn, lit - 0.01)).toBeNull();
+        const here = starAt(lit, turn, lit)!;
+        expect(here.deep).toBe(1);
+        expect(Math.abs(here.x)).toBeCloseTo(holeAt(lit).wide * Math.abs(Math.cos(turn)), 6);
+        // (On its way in for a third of a second, the sooner outward the more the hole is stretched that way.)
+        if (lit < 2 || turn === Math.PI / 2) expect(off(lit + 0.2)!).toBeLessThan(off(lit)!);
+        expect(off(lit + 1.2)!).toBeGreaterThan(1.2 * off(lit)!);
+        expect(starAt(lit, turn, lit + 2)).toBeNull();
+      }
+    // Those at its two ends leave by the sides, hardly up or down.
+    const [a, b] = [starAt(2.5, 0.3, 2.5)!, starAt(2.5, 0.3, 3.6)!];
+    expect(b.x - a.x).toBeGreaterThan(1);
+    expect(Math.abs(b.y)).toBeLessThan(0.25);
+  });
+
+  it('are lit one after the other, as many a second for long, then fewer and fewer', () => {
+    expect(litAt(0)).toBe(0);
+    expect(litAt(1)).toBeCloseTo(SLIT.lit, 6);
+    const rate = (at: number) => 0.002 / (litAt(at + 0.001) - litAt(at - 0.001));
+    for (let s = 0.02; s < 0.99; s += 0.02) expect(litAt(s)).toBeGreaterThan(litAt(s - 0.02));
+    expect(rate(0.1)).toBeCloseTo(rate(0.7), 3);
+    expect(rate(0.98)).toBeLessThan(0.5 * rate(0.7));
   });
 });
 
@@ -129,6 +211,44 @@ describe('the trip', () => {
       const t = travel(trip(), load, 120);
       expect(t.along, `${load} s`).toBeGreaterThan(0.93);
     }
+  });
+
+  it('opens on the dark, the stars close in, then a band of cloud above and one below, then it is whole again; and all that again while the world is not there', () => {
+    const p = WORMHOLE_DEFAULTS;
+    const seen: string[] = [];
+    let was: TripView | null = null;
+    travel(trip(60), 60, 40, (t) => {
+      const v = t.view();
+      const now = v.slit >= 0 && v.slit < SLIT.bands ? 'stars' : v.open > 0.99 ? 'bands' : v.open > 0 ? 'closes' : v.edge < 60 ? 'mouth' : 'tunnel';
+      if (now !== seen.at(-1)) seen.push(now);
+      // (Its mouth comes as its wall does; nothing of the wall is left round the stars; the bands come from overhead on.)
+      if (was && now === 'mouth' && was.edge < 26) expect(was.edge - v.edge).toBeCloseTo(p.speed * DT, 3);
+      if (now === 'stars' && v.slit > (MOUTH.goes + 2 * DT) * p.slitPace) expect(v.edge).toBeLessThanOrEqual(RINGS.from);
+      if (was && now === 'bands') expect(v.edge).toBeGreaterThanOrEqual(was.edge);
+      if (now === 'tunnel') expect([v.slit, v.open, v.rim, ...v.flat]).toEqual([-1, 0, v.rim, 1, 1]);
+      was = v;
+    });
+    const once = ['tunnel', 'mouth', 'stars', 'bands', 'closes'];
+    expect(seen.slice(0, 11)).toEqual([...once, ...once, 'tunnel']);
+    // (None for who doesn't want them, at once or at all.)
+    travel(trip(20, { ...p, slitAt: 0 }), 20, 60, (t) => expect(t.view()).toMatchObject({ slit: -1, open: 0, rim: 0 }));
+  });
+
+  it.each([0, 4, 7.5, 9, 14, 26, 27, 33, 60])('never cuts them short, nor waits for them but the first time (%i s)', (load) => {
+    const t = trip(load);
+    let last: TripView | null = null;
+    travel(t, load, 120, (t) => {
+      if (t.state === 'going' && t.left < 2) last = t.view();
+    });
+    // Either the tunnel whole round one at the end, or the bands, there for two seconds at least, the light coming between them.
+    const v = last! as TripView;
+    expect(v.slit === -1 || v.slit > SLIT.bands + 1.5, `${v.slit}`).toBe(true);
+    expect([0, 1]).toContain(v.open);
+    expect(v.light).toBe(1);
+    expect(v.seen).toBeGreaterThan(0.9);
+    expect(v.end[2]).toBeGreaterThan(0.8);
+    expect(Math.hypot(v.end[0], v.end[1])).toBeLessThan(0.6);
+    expect(t.whiteAt).toBeLessThan(Math.max(ENTRY.turnsTo + WORMHOLE_DEFAULTS.least, load + ARRIVAL.comes) + 1.5);
   });
 
   it('jumps nowhere: the eye turns, the tube and its end go by, smoothly', () => {
@@ -227,14 +347,21 @@ describe('the trip', () => {
       }
     const t = travel(trip(), 9, 8);
     expect(t.view().bands).toHaveLength(3 * BANDS);
+    // Nor with the tunnel's mouth, as bright a ring going by as the stars come.
+    const mouth = WORMHOLE_DEFAULTS.slitAt + MOUTH.goes;
+    travel(trip(30), 30, mouth + 0.4, (t) => {
+      const v = t.view();
+      if (Math.abs(t.time - mouth) < 0.6 / FLASHES) for (let k = 0; k < BANDS; k++) if (v.bands[3 * k + 2]! > 0) expect(Math.abs(v.bands[3 * k]!), `at ${t.time}`).toBeGreaterThan(1);
+    });
   });
 
-  it('is calm for who asks for less motion: no band of light, no streaks, no turn, slower', () => {
+  it('is calm for who asks for less motion: no band of light, no stars closing in, no streaks, no turn, slower', () => {
     const [calm, full] = [trip(8, WORMHOLE_DEFAULTS, true), trip()];
     travel(calm, 8, 60, (t) => {
       const v = t.view();
       expect(Math.max(...v.bands)).toBe(0);
       expect([v.streaks, v.picture, v.smear, v.turned]).toEqual([0, 0, 0, 0]);
+      expect([v.slit, v.open, v.rim, v.night]).toEqual([-1, 0, 0, 1]);
     });
     expect(calm.over).toBe(true);
     expect(travel(trip(8, WORMHOLE_DEFAULTS, true), 8, 8).gone).toBeLessThan(0.5 * travel(full, 8, 8).gone);

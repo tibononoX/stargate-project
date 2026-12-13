@@ -1,5 +1,5 @@
 // What the wormhole sounds like from inside (the owner's request, 2026-12-13: "make the sound of the new wormhole animation during planet travel", with five clips:
-// Atlantis' pilot, the 1994 film, the show's first episode, Continuum, its fourth season; docs/WORMHOLE_PLAN.md, section 10). Nothing recorded: each part is made
+// Atlantis' pilot, the 1994 film, the show's first episode, Continuum, its fourth season; docs/WORMHOLE_PLAN.md, section 11). Nothing recorded: each part is made
 // by code from what was measured in the clips. Pure: the parts as samples, made in the sounds' worker (ambience/render.ts); played by tunnelSound.ts.
 //
 // - the tunnel's own roar, in three loops of unlike lengths so that they never come round together: its rumble, its body (a tube's few notes in it), its air;

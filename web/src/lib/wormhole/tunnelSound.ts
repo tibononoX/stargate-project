@@ -1,5 +1,5 @@
 // Plays what the wormhole sounds like from inside (sound.ts) in step with a trip through it (trip.ts): its roar rising as one is drawn in, a whoosh for each band of
-// light as it passes, leaning as the tunnel bends, the rise and the blow of its end (docs/WORMHOLE_PLAN.md, section 10).
+// light as it passes, leaning as the tunnel bends, the rise and the blow of its end (docs/WORMHOLE_PLAN.md, section 11).
 // The page is busy while the world there is made, for seconds at a time: so whatever is known ahead is asked for and set on the audio clock long before it is heard
 // (each trip's bands are known from its first moment), and what is told late only puts right what hasn't begun.
 import { bufferOf } from '../ambience/kit.ts';
