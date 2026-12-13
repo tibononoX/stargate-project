@@ -181,4 +181,5 @@ A new doc or part gets its row here in the same change, and one renamed or remov
 **How a long doc is cut** (the owner's rule, 2026-12-10, to spare context). A doc over some 200 lines becomes a short index, `docs/NAME.md` (its title, a short opening, a table of its
 parts: what each holds and its length), and parts, `docs/name/NN-part.md`, some 100 to 200 lines each, so that one reads the index and then only the part one needs. A shorter doc stays
 one file: cutting it costs more than it saves. Change a part in place, and its row if what it holds changed; a new section or new research is a new part and a new row. Section
-numbers are kept when a doc is cut: the code cites them. In markdown, never HTML (tried: 10 to 45 % more to read).
+numbers are kept when a doc is cut: the code cites them. In markdown, never HTML (tried: 10 to 45 % more to read). The journal's days are never cut, however long (the owner,
+2026-12-13).

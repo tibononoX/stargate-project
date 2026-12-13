@@ -9,7 +9,7 @@ How to write an entry: what a player or the owner would notice, in plain words, 
 The details are in the plans beside this file and in the commits.
 
 **The index.** Its text is in [docs/journal/](journal/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read only the part
-you need. A day is a part: a new day, a new part and its row here.
+you need. A day is a part: a new day, a new part and its row here; a day is never cut, however long (the owner, 2026-12-13).
 
 | Part | What it holds | Lines |
 |---|---|---|
