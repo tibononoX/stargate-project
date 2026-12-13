@@ -65,7 +65,9 @@ out; the rows 3.5 px apart up the picture, as two places some 0.75 m apart along
   on the fore plate the raised band, now a face of the same kind, its fore end one straight slant where it was two ("Make those straighter too"); trimmed
   aft ("the front side panel needs to be trimmed and its lines adjusted too", drawn over it): it ends 0.8 m sooner, just past its step down, its end in line
   with the end of the slot under it, both parallel to its fore end, as is the step where the upper plate comes down to the nose, over it; its step up
-  parallel to the channel's slant over it (jumper.ts `NOSE_LEAN`, `FORE_FACE`). The lines that were drawn on the housing and the aft plate are gone.
+  parallel to the channel's slant over it (jumper.ts `NOSE_LEAN`, `FORE_FACE`). Then a strip of what was trimmed put back along its top ("Re-add that
+  part"): 13 cm high, from the foot of its step down to 0.65 m aft of it, some 17 cm short of the channel down the side, its end as steep as that step
+  (`STRIP`). The lines that were drawn on the housing and the aft plate are gone.
 - **What stays on the hull**: the corner its panel's diagonal leaves, a seam round it, a channel under it; the hull's own foot, which runs on unbroken from the
   fore plate to the rear, under the panel.
 - **Its bay**: cut in the base behind the panel, a ledge left all round that the panel covers, straight in to 1.115 m from the middle, just outside the cabin's
@@ -132,5 +134,5 @@ end, how the lengths share the way; shut and on the way the rams in their slots,
 rams and under the bay's head, the nozzles' glow with it; from wherever one stands or sits in the cabin, the bench met before the well; no part running
 through the hull or another but the piston's lengths one in another (a place inside something sees backs first); whole from all round in, half way and out,
 and close up, the well too; the starboard pod the port one turned round; the ship's sphere holding them; lit. `test/shipRays.ts` holds what both test files
-look with. Eighty-six faults put back on a copy each fail one of the two (`faults2.py`, outside the repo; the forty-five the arm's last round touched run again, and the eleven of the faces' edges). The whole ship, shut, is 94,692 triangles of the 95,000 its test
+look with. Eighty-eight faults put back on a copy each fail one of the two (`faults2.py`, outside the repo; the forty-five the arm's last round touched run again, and the thirteen of the faces' edges). The whole ship, shut, is 94,850 triangles of the 95,000 its test
 allows (`jumper.test.ts`): the ribs and the well's tracks are drawn with the faces that show only.

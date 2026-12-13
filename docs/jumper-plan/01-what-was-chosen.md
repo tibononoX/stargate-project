@@ -64,5 +64,6 @@
 - **Edges made parallel** (2026-12-13, evening): "These solid lines needs to be parallel to the dashed ones" (the six-sided plate's slanting edges and those
   across the channel from them), "Same for these" (the upper face on the pods' panels), "And right under it" (the recess under it), "Same for this panel" (the
   flag on the aft plate over the pod), "Make those straighter too. and the back panel pointy instead" (the face on the fore plate by the pod; the flag's aft
-  end), "the front side panel needs to be trimmed and its lines adjusted too" (that face, the slot under it, the recess over it).
+  end), "the front side panel needs to be trimmed and its lines adjusted too" (that face, the slot under it, the recess over it), "Re-add that part" (a strip
+  of what was trimmed, along its top).
 - **In the 3D world's painterly light** (the trees' own: warm sun, cool shade lit by the sky, the ground's light from under).

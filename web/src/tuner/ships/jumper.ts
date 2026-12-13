@@ -146,11 +146,21 @@ const trimAt = (r: number): P2 => [TRIM[0] + (TRIM[1] - r) * NOSE_LEAN, r];
 export const NOSE_SLOT_END: readonly [P2, P2] = [trimAt(1.9), trimAt(1.84)];
 export const NOSE_STEP: readonly [P2, P2] = [[7.425 + 0.1 * NOSE_LEAN, 2.44], [7.425, 2.54]];
 /**
- * On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do: its fore end one slant where it was two
- * ("Make those straighter too"); its step up parallel to the channel's slant over it, its top kept; aft, its step down, then its end, trimmed (it ran on
- * 0.8 m further aft at that height, its end there two slants), in line with the slot's end under it.
+ * Along the top of the face's aft part a strip of what was trimmed, put back ("Re-add that part", 2026-12-13): how high its foot is, where the middle of its end
+ * is; that end as steep as the face's step down (how far aft it goes for each metre down), its top the foot of that step's.
  */
-export const FORE_FACE: readonly P2[] = [[7.64, 1.97], [7.405, 2.21], [6.33375 + 0.12 * CHANNEL_LEAN, 2.21], [6.33375, 2.33], [6.04083, 2.33], TRIM, trimAt(1.97)];
+const STRIP = { foot: 2.11, end: 5.3767 };
+const DROP_LEAN = (6.04083 - TRIM[0]) / (2.33 - TRIM[1]);
+const stripEnd = (r: number): P2 => [STRIP.end + (r - (TRIM[1] + STRIP.foot) / 2) * DROP_LEAN, r];
+/**
+ * On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do: its fore end one slant where it was two
+ * ("Make those straighter too"); its step up parallel to the channel's slant over it, its top kept; aft, its step down, then the strip along its top, then its
+ * end, trimmed (it ran on 0.8 m further aft at that height, its end there two slants), in line with the slot's end under it.
+ */
+export const FORE_FACE: readonly P2[] = [
+  [7.64, 1.97], [7.405, 2.21], [6.33375 + 0.12 * CHANNEL_LEAN, 2.21], [6.33375, 2.33], [6.04083, 2.33], TRIM, stripEnd(TRIM[1]), stripEnd(STRIP.foot), trimAt(STRIP.foot),
+  trimAt(1.97),
+];
 const SIDE_PLATES: readonly SidePlate[] = [
   // The roof: a tongue from the rear, a long recess along it, and the roof over the nose round its end; the channel between them comes down
   // either side of the tongue and, aft, aslant to the long channel under the roof's shoulder.
