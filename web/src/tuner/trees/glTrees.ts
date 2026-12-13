@@ -23,8 +23,12 @@ export type TreeLevel = 'full' | 'mid' | 'impostor';
  */
 export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number; shown?: readonly [number, number]; look?: Look; size?: number };
 
-/** Where the levels change, m from the eye to the tree's middle, and over how many metres one fades into the next. */
-export const LEVEL_AT = { full: 30, mid: 70 } as const;
+/**
+ * Where the levels change, m from the eye to the tree's middle, and over how many metres one fades into the next. In full to 18 m, not 30 (the owner's
+ * request, 2026-12-13, the woods closed under one roof that day: their near trees took 6 ms of the card a frame at the gate, 4 so; 16 and 40 m took 3 but thinned
+ * the crowns seen from above, 18 and 60 looked as before: frameProfile.mjs, d3d11 at 1920 by 1080).
+ */
+export const LEVEL_AT = { full: 18, mid: 60 } as const;
 export const FADE_OVER = { full: 6, mid: 12 } as const;
 
 /**

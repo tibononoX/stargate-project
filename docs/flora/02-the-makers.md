@@ -115,7 +115,7 @@ Today one grass grows everywhere, 6 to 46 cm high, in its ground's colour. It wa
 grazed, then grown, then left long; heads upright on fine stems, bunches with bare ground between where it is thin. Not yet the game's grass.
 ## Their sizes in triangles
 
-Today: the 70 trees nearest one cost 2.2 of the forest's 2.9 ms on foot; a tree is in full to 30 m, at its middle level to 70, a picture to 400, then
+Today: the 70 trees nearest one cost 2.2 of the forest's 2.9 ms on foot; a tree is in full to 30 m, at its middle level to 70 (18 and 60 since 2026-12-13, the woods closed under one roof: glTrees.ts LEVEL_AT), a picture to 400, then
 a dot: **times its size**.
 
 | | Today | To aim at |
