@@ -111,6 +111,15 @@ const norm = (v: P2): P2 => {
   return [v[0] / l, v[1] / l];
 };
 
+/** An outline without the corners that change nothing of it: the same as the one before, or in line with both their neighbours. */
+export function plain(poly: readonly P2[]): P2[] {
+  const out = poly.filter((p, i) => Math.hypot(p[0] - poly.at(i - 1)![0], p[1] - poly.at(i - 1)![1]) > 1e-6);
+  return out.filter((p, i) => {
+    const [a, b] = [out.at(i - 1)!, out[(i + 1) % out.length]!];
+    return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 1e-6 * Math.hypot(b[0] - a[0], b[1] - a[1]);
+  });
+}
+
 /** A convex polygon (or a line, two points) cut along a line: the part where `side` is over 0 (a straight line's own sign either side). */
 export function keepSide(poly: readonly P2[], side: (p: P2) => number): P2[] {
   const out: P2[] = [];

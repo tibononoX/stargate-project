@@ -6,7 +6,8 @@
 // A view at the gate and one 1 km up, each size and each drawing (ANGLE on Direct3D 11 and on Vulkan) in a fresh headless Edge, through
 // scripts/bench/browser.mjs; some 40 s a run. Written to bench-results/frame/<run>/profile.json. From the root:
 //   node scripts/bench/frameProfile.mjs [site: http://localhost:5183] [sizes: 2560x1440,1920x1080] [drawings: vulkan,d3d11] [views: gate,1 km up]
-//     [frames: 120] [run's name] [Graphics, as JSON: {"scale":0.75}; with "trial": n, the land's trial n of glTrial.ts LAND_TRIALS]
+//     [frames: 120] [run's name] [Graphics, as JSON: {"scale":0.75}; with "trial": n, the land's trial n of glTrial.ts LAND_TRIALS; a list of
+//     them, each set in turn at the same view and timed, as given (put back what one changed in the next: {"relief":1,"trial":0})]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -14,9 +15,10 @@ import { launchBrowser } from './browser.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const [site = 'http://localhost:5183', sizes = '2560x1440,1920x1080', drawings = 'vulkan,d3d11', views = 'gate,1 km up', framesAsked = '120', name = `frame-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`, graphics = ''] =
   process.argv.slice(2);
-/** Play in 3D's Graphics set before timing (detail.ts), e.g. {"scale":0.75}; `trial`: one of the land's trials (glTrial.ts LAND_TRIALS) instead. */
-const { trial: TRIAL = null, ...rest } = graphics ? JSON.parse(graphics) : {};
-const DETAIL = Object.keys(rest).length ? rest : null;
+/** Play in 3D's Graphics set before timing (detail.ts), e.g. {"scale":0.75}; `trial`: one of the land's trials (glTrial.ts LAND_TRIALS); a list: each in turn. */
+const asked = graphics ? JSON.parse(graphics) : {};
+const VARIANTS = (Array.isArray(asked) ? asked : [asked]).map(({ trial = null, ...rest }) => ({ trial, detail: Object.keys(rest).length ? rest : null, name: JSON.stringify({ trial, ...rest }) }));
+const TRIALS = VARIANTS.some((v) => v.trial !== null);
 if (!/^[\w.-]+$/.test(name) || name === '.' || name === '..') throw new Error(`a run's name of letters, digits, dots and dashes: ${name}`);
 const FRAMES = Number(framesAsked);
 const out = join(root, 'bench-results', 'frame', name);
@@ -155,10 +157,11 @@ for (const drawing of drawings.split(','))
       await send('Page.addScriptToEvaluateOnNewDocument', { source: HOOK });
       for (const view of views.split(',')) {
         if (!(view in VIEWS)) throw new Error(`a view among ${Object.keys(VIEWS).join(', ')}: ${view}`);
-        await send('Page.navigate', { url: `${site}/camera.html?${FIXED}${VIEWS[view]}${TRIAL === null ? '' : '&landtrials'}` });
+        await send('Page.navigate', { url: `${site}/camera.html?${FIXED}${VIEWS[view]}${TRIALS ? '&landtrials' : ''}` });
         const t0 = Date.now();
         while (Date.now() - t0 < 180_000 && !(await evaluate('globalThis.landShot?.ready === true'))) await wait(500);
         const ready = await evaluate('globalThis.landShot?.ready === true');
+        for (const { trial: TRIAL, detail: DETAIL, name: variant } of VARIANTS) {
         if (DETAIL) await evaluate(`globalThis.landShot.detail(${JSON.stringify(DETAIL)})`);
         if (TRIAL !== null) await evaluate(`globalThis.landShot.trial(${TRIAL})`);
         await wait(3000);
@@ -175,8 +178,9 @@ for (const drawing of drawings.split(','))
         const total = per.reduce((a, b) => a + b.ms, 0);
         const canvas = await evaluate("(() => { const c = document.querySelector('canvas'); return c ? c.width + ' by ' + c.height : ''; })()");
         results.push({ drawing, size, view, graphics: DETAIL, trial: TRIAL, canvas, ready, frames: got.frames, disjoint: got.disjoint, missing: got.missing, renderer, total, per });
-        console.log(`\n${drawing}, ${size}${graphics ? ` ${graphics}` : ''}, ${view}${ready ? '' : ' (not settled)'}: ${total.toFixed(2)} ms of the card a frame over ${got.frames} frames, canvas ${canvas}${got.disjoint ? ` (${got.disjoint} timings lost)` : ''}`);
+        console.log(`\n${drawing}, ${size}${graphics ? ` ${variant}` : ''}, ${view}${ready ? '' : ' (not settled)'}: ${total.toFixed(2)} ms of the card a frame over ${got.frames} frames, canvas ${canvas}${got.disjoint ? ` (${got.disjoint} timings lost)` : ''}`);
         for (const r of per.filter((r) => r.ms >= 0.05)) console.log(`  ${r.ms.toFixed(2).padStart(6)} ms  ${r.draws.toFixed(0).padStart(4)} draws  ${r.what}`);
+        }
       }
       ws.close();
     } finally {

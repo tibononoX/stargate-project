@@ -16,7 +16,8 @@ scripts/bench/        the benches and shots run in a browser of their own; brows
                       browser's profile, older scripts' `dhdshot-`...) left over two days ago and open in no running browser (`sweepProfiles`; `node scripts/bench/browser.mjs sweep [--dry]`; the owner's
                       request, 2026-12-11: they filled the C drive, half a GB each). sound.mjs uses it, daynight.ps1 sweeps
                       frameProfile.mjs: where a frame of Play in 3D goes on the graphics card, program by program (a script laid into
-                      the page times each span between two useProgram with the card's timer; docs/FRAME_RATE_PLAN.md phase 0)
+                      the page times each span between two useProgram with the card's timer; Graphics as they are, or a list of settings,
+                      each in turn at the same view; docs/FRAME_RATE_PLAN.md phase 0)
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
                       default -> dist (production; `npm run check` builds it first)
                       (and "./random": seededRandom alone, for the web's render worker)
