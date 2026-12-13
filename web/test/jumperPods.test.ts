@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { inOne, makeJumper, podAt } from '../src/tuner/ships/jumper.ts';
 import { COLOURS, MAT, STRIDE } from '../src/tuner/ships/mesh.ts';
 import { STAGES, plateOf } from '../src/tuner/ships/engine.ts';
-import { BAY, FOOT, HINGE, PODS, POD_PARTS, ROOT, SIDE_DEEP, SLIDE, facing, openAt, podPlaces, podsOn, put, type PodPart } from '../src/tuner/ships/pods.ts';
+import { BAR, BAY, FOOT, HINGE, PODS, POD_PARTS, ROOT, SIDE_DEEP, SLIDE, facing, openAt, podPlaces, podsOn, put, type PodPart } from '../src/tuner/ships/pods.ts';
 import type { RampWay } from '../src/tuner/ships/ramp.ts';
-import { JUMPER, SHAPE, ends, section } from '../src/tuner/ships/shape.ts';
+import { SHAPE, ends, section } from '../src/tuner/ships/shape.ts';
 import { flankOf, sideSurface } from '../src/tuner/ships/side.ts';
 import { corners, dot, holesIn, meet, mul, skin, sub, type Faces, type V3 } from './shipRays.ts';
 
@@ -107,36 +107,41 @@ describe('the puddle jumper’s pods', () => {
       }
   });
 
-  it('are, out, where the show’s film has them: the panel out and down, its top leaning out, the engine upright over its edge, its nozzle to its rear end', () => {
+  it('are, out, where the show has them: the panel out and down, turned so its top leans well out, the engine upright on its top edge, its nozzle by its rear end', () => {
     const now = podPlaces(1);
     const on = (u: number, r: number) => put(now.panel, sideSurface(SHAPE, flank).at(u, r, 0));
     const [top, foot] = [on(3, 3), on(3.5, FOOT)];
-    // (The panel's corners, followed through the film's frames: its top edge, its foot; how far round it has turned.)
-    for (const [p, [x, y]] of [[top, [3.69, 0.65]], [foot, [3.0, -0.56]]] as const) expect(Math.hypot(p[0] - x, p[1] - y), `${p}`).toBeLessThan(0.05);
-    expect((Math.asin(-now.panel.x[1]) * 180) / Math.PI).toBeCloseTo(21.5, 1);
-    // (Its engine's outer corners, high and low, on the film's lines of sight and the card's view from behind; upright, its top leaning in.)
+    // (Where the ship's silhouette from behind in the owner's clip of the episodes has them, its camera fitted to the hull's own outline: the panel's top edge
+    // and foot, how far round it has turned. The film of them folding had them half a metre further out and lower, its scale less sure.)
+    for (const [p, [x, y]] of [[top, [3.3, 0.86]], [foot, [2.41, -0.21]]] as const) expect(Math.hypot(p[0] - x, p[1] - y), `${p}`).toBeLessThan(0.05);
+    expect((Math.asin(-now.panel.x[1]) * 180) / Math.PI).toBeCloseTo(32, 1);
+    // (Its engine's middle within 15 cm of where that silhouette has it, just clear of the panel's top corner; upright, its top leaning in, as the film has it.)
+    const middle = put(now.engine, [1.32, 0.69, -1.3]);
+    expect(Math.hypot(middle[0] - 2.83, middle[1] - 1.01), `${middle}`).toBeLessThan(0.15);
+    expect((Math.asin(-now.engine.y[0]) * 180) / Math.PI).toBeCloseTo(16, 5);
     const box = (part: PodPart) => corners(partOf(part).data).filter((c) => c[2]! > -1.6 && c[2]! < -0.82 && c[0]! < 1.53).map((c) => put(now[part], places(c)));
     const outer = box('engine');
-    const [high, low] = [1, -1].map((way) => outer.reduce((m, p) => (way * p[1] + 0.3 * p[0] > way * m[1] + 0.3 * m[0] ? p : m)));
-    expect(Math.hypot(high![0] - 3.1, high![1] - 1.52), `${high}`).toBeLessThan(0.13);
-    expect(Math.hypot(low![0] - 3.35, low![1] - 0.64), `${low}`).toBeLessThan(0.13);
-    expect((Math.asin(-now.engine.y[0]) * 180) / Math.PI).toBeCloseTo(16, 5);
     // (As wide as the film's once its two halves are apart, some 60 cm.)
     const across = [...outer, ...box('half')].map((p) => dot(p, now.engine.x));
     expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(0.56);
     expect(Math.max(...across) - Math.min(...across)).toBeLessThan(0.64);
+    // (Its nozzle a little forward of the panel's lowest aft corner, which runs on past the rear, as the episodes' shot from above has it.)
     const end = (part: PodPart) => Math.min(...corners(partOf(part).data).map((c) => put(now[part], places(c))[2]));
-    expect(Math.abs(end('engine') - end('panel'))).toBeLessThan(0.15);
+    expect(end('engine') - end('panel')).toBeGreaterThan(0);
+    expect(end('engine') - end('panel')).toBeLessThan(0.25);
   });
 
   it('go out as that film shows them come in: the panel first, down as it goes, then the engine, swinging up and back', () => {
     const at = Array.from({ length: 201 }, (_, k) => ({ out: k / 200, now: podPlaces(k / 200) }));
     const middle = (k: number) => put(at[k]!.now.panel, [1.75, 1, 0]);
-    // (Out so far, the film's panel is so far down and has turned so many degrees.)
-    for (const [x, y, turned] of [[0.464, -0.28, 7], [0.745, -0.37, 9.3], [1.045, -0.43, 11], [1.33, -0.52, 13.5], [1.58, -0.61, 15], [1.76, -0.72, 16.9]] as const) {
+    // (Out so far, the film's panel is so far down and has turned so many degrees: its way's shape, scaled to where the episodes' silhouette has it end, the
+    // engine's swing aside.)
+    const K = { out: 1.32 / 1.78, down: 0.48 / 0.72, turn: 27.5 / 17 };
+    for (const [x0, y0, t0] of [[0.464, -0.28, 7], [0.745, -0.37, 9.3], [1.045, -0.43, 11], [1.33, -0.52, 13.5], [1.58, -0.61, 15], [1.76, -0.72, 16.9]] as const) {
+      const [x, y, turned] = [x0 * K.out, y0 * K.down, t0 * K.turn];
       const k = at.findIndex((_, i) => middle(i)[0] - 1.75 >= x);
-      expect(Math.abs(middle(k)[1] - 1 - y), `down at ${x} out`).toBeLessThan(0.13);
-      expect(Math.abs((Math.asin(-at[k]!.now.panel.x[1]) * 180) / Math.PI - turned), `turned at ${x} out`).toBeLessThan(3);
+      expect(Math.abs(middle(k)[1] - 1 - y), `down at ${x} out`).toBeLessThan(0.1);
+      expect(Math.abs((Math.asin(-at[k]!.now.panel.x[1]) * 180) / Math.PI - turned), `turned at ${x} out`).toBeLessThan(3 * K.turn);
     }
     // (The engine stays level behind it while either is by the hull; up and back once the panel is most of the way.)
     for (const { out, now } of at) {
@@ -144,7 +149,7 @@ describe('the puddle jumper’s pods', () => {
       if (is[0] - was[0] < 0.45) expect(Math.abs(is[1] - was[1]), `${out}`).toBeLessThan(0.02);
       if (out < 0.44) expect(now.engine.x).toEqual([1, 0, 0].map((v) => expect.closeTo(v, 9)));
     }
-    expect(put(at[200]!.now.engine, [1.3, 0.7, -1.2])[2]).toBeCloseTo(-2.2, 2);
+    expect(put(at[200]!.now.engine, [1.3, 0.7, -1.2])[2]).toBeCloseTo(-1.2 - BAR.long, 2);
     for (let k = 1; k < at.length; k++) expect(middle(k)[0]).toBeGreaterThanOrEqual(middle(k - 1)[0] - 1e-9);
   });
 
@@ -180,17 +185,16 @@ describe('the puddle jumper’s pods', () => {
     const root: V3 = [ROOT[0], ROOT[1], SLIDE.z];
     const pin: V3 = [HINGE[0], HINGE[1], SLIDE.z];
     const shutWay = mul(sub(pin, root), 1 / Math.hypot(...sub(pin, root)));
-    const lengths = ['rails', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7'] as const;
-    expect(lengths.length).toBe(STAGES + 1);
-    expect(POD_PARTS.filter((p) => p === 'rails' || p.startsWith('stage'))).toEqual([...lengths]);
+    const lengths = POD_PARTS.filter((p) => p === 'rails' || p.startsWith('stage'));
+    expect(lengths).toEqual(['rails', ...Array.from({ length: STAGES }, (_, k) => `stage${k + 1}`)]);
     for (let out = 0; out <= 1; out += 0.05) {
       const now = podPlaces(out);
       for (const [bar, z] of [['aftBar', -1.91], ['foreBar', -1.51]] as const) {
         joint(bar, 'panel', [1.56, 0.335, z], out);
-        joint(bar, 'engine', [1.56, 0.335, z + 1], out);
+        joint(bar, 'engine', [1.56, 0.335, z + BAR.long], out);
       }
       expect(Math.hypot(...sub(put(now.rails, root), root)), `the rails on the hull’s pin, ${out} out`).toBeLessThan(1e-9);
-      joint('stage7', 'panel', pin, out);
+      joint(lengths.at(-1)!, 'panel', pin, out);
       // (Each length so far out of the one before: never back past where it was shut, always 6 cm of it still in that one; the rails as long as the first.)
       const way = facing(now.rails, shutWay);
       for (const [k, part] of lengths.entries()) {
@@ -216,7 +220,8 @@ describe('the puddle jumper’s pods', () => {
     const hull = near(skin(jumper.solid), [1.09, -0.5, -4.6], [2.2, 2, 1.2]);
     const spots = new Map(POD_PARTS.map((part) => [part, [...new Map(skin(partOf(part).data).filter((f) => f.mat !== MAT.gap).map((f) => [f.p.map((v) => v.toFixed(2)).join(), f.p])).values()]]));
     const piston = POD_PARTS.filter((p) => p === 'rails' || p.startsWith('stage'));
-    for (const out of [0, 0.08, 0.16, 0.24, 0.32, 0.45, 0.55, 0.65, 0.8, 1]) {
+    // (Closer together early on, while the piston swings up under the folded engine.)
+    for (const out of [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.24, 0.32, 0.45, 0.55, 0.65, 0.8, 1]) {
       const now = podPlaces(out);
       const faces = new Map(POD_PARTS.map((part) => [part, facesAt(part, out)]));
       const clear = (part: PodPart, others: readonly PodPart[], every: number) => {
@@ -311,7 +316,5 @@ describe('the puddle jumper’s pods', () => {
     }
     expect(COLOURS[MAT.engine]).toBeDefined();
     expect(jumper.pods.reduce((m, p) => m + p.data.length, 0) / STRIDE / 3).toBeLessThan(20_000);
-    // (Out they reach lower than the ship stands on the grass: only flying.)
-    expect(OUT.reduce((m, f) => Math.min(m, f.p[1]), 0)).toBeLessThan(-JUMPER.hang - 0.1);
   });
 });

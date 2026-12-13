@@ -1,10 +1,10 @@
-// The puddle jumper's drive pods (the owner's request, 2026-12-13: "make the retractable pods on the side"), after the show's film of it folding them: each a
-// panel of its side that goes out, down and round a little, then an engine (engine.ts) that swings up behind it on two bars; a broad flat piston of seven
-// lengths, one in another, the first sliding out of rails pinned in the bay, holds the panel to the hull, the show's two white cylinders on its first (the
-// owner's word and pictures, 2026-12-13). Its panel's
-// plates are that film's last frames laid flat on our hull, its way the panel's corners followed through twenty-four of them,
-// their cameras solved from the shot alone (outside the repo; docs/jumper-plan/06-pods.md). Here the panel, the bay it comes out of, where each part is on its
-// way. Made shut, in the hull's own frame, its port side; the starboard one the same the other way round. Pure.
+// The puddle jumper's drive pods (the owner's request, 2026-12-13: "make the retractable pods on the side"), after the show's film of it folding them and two
+// clips of the episodes: each a panel of its side that goes out, down and round, then an engine (engine.ts) that swings up onto its top edge on two bars; a
+// broad flat piston of four lengths, one in another, the first sliding out of rails pinned in the bay, holds the panel to the hull, the show's two white
+// cylinders on its first (the owner's word and pictures, 2026-12-13). Its panel's plates are that film's last frames laid flat on our hull, its way's shape the
+// panel's corners followed through twenty-four of them, their cameras solved from the shot alone; where it ends the ship's silhouette from behind in the
+// episodes (outside the repo; docs/jumper-plan/06-pods.md). Here the panel, the bay it comes out of, where each part is on its way. Made shut, in the hull's
+// own frame, its port side; the starboard one the same the other way round. Pure.
 import { STAGES, engine, half, rails, stage, strut } from './engine.ts';
 import { COLOURS, MAT, Mesh, add, cross, mul, sub, unit, withHoles, type Corner } from './mesh.ts';
 import { rampOn, type RampWay } from './ramp.ts';
@@ -101,10 +101,11 @@ function cradle(mesh: Mesh, side: Surface) {
 
 /**
  * How its parts are held, in the hull's own frame, shut (across, up; along): the bars' pins on the panel, so far apart, how long they are, how far in from the
- * panel's own lean they swing up; the hull's pin the slide turns on, at the bay's back under the engine, and the panel's, low on its inner side; how far along
- * the slide's middle is. Its plates are each as long as the way between those pins is, shut.
+ * panel's own lean they swing up (out of it, here: so that they lie along its inner side and the engine sits on its top edge, as the show's episodes have it);
+ * the hull's pin the piston turns on, at the bay's back under the engine, and the panel's, low on its inner side; how far along the piston's middle is. Its
+ * lengths are each as long as the way between those pins is, shut.
  */
-const BAR = { x: 1.56, y: 0.335, long: 1, lean: 7 * DEG };
+export const BAR = { x: 1.56, y: 0.335, long: 0.863, lean: -1.65 * DEG };
 const PIVOTS = [-1.91, -1.51] as const;
 export const ROOT: P2 = [1.15, 0.26];
 export const HINGE: P2 = [1.505, 0.17];
@@ -115,7 +116,7 @@ const APART = 0.19;
 const ROLL = 16 * DEG;
 
 /** Its moving parts: the piston's rails and its lengths from the hull's pin out. */
-export const POD_PARTS = ['panel', 'engine', 'half', 'aftBar', 'foreBar', 'rails', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7'] as const;
+export const POD_PARTS = ['panel', 'engine', 'half', 'aftBar', 'foreBar', 'rails', 'stage1', 'stage2', 'stage3', 'stage4'] as const;
 export type PodPart = (typeof POD_PARTS)[number];
 /** Where a part is: the ways its three axes point, and where its own origin is. */
 export type Place = { x: V3; y: V3; z: V3; at: V3 };
@@ -141,11 +142,12 @@ const soft = (t: number) => {
   return k * k * (3 - 2 * k);
 };
 /**
- * The panel's way, as the film has it: out so far and down so far (m), its top leaning out by so much, quicker at first; straight out for the first hand's
- * breadth, off the hull's foot. Then, as the engine swings up, a little more. It turns about this place (across, up).
+ * The panel's way: out so far and down so far (m), its top leaning out by so much, quicker at first; straight out for the first hand's breadth, off the hull's
+ * foot. Then, as the engine swings up, a little more. It turns about this place (across, up). Its shape the film's; where it ends the show's episodes' (the
+ * ship's silhouette from behind, its camera fitted to the hull's: docs/jumper-plan/06-pods.md), nearer the hull, higher and turned further than the film had it.
  */
 const HUB: P2 = [1.75, 1];
-const WAY = { out: 1.78, down: 0.72, turn: 17 * DEG, straight: 0.06, bent: 0.8 };
+const WAY = { out: 1.32, down: 0.48, turn: 27.5 * DEG, straight: 0.06, bent: 0.8 };
 const LAST = { out: 0.01, up: 0.03, turn: 4.5 * DEG };
 /** How much of it all is the panel's way, from its start, and the engine's, to its end: they overlap. */
 const SHARE = 0.56;
@@ -186,7 +188,7 @@ function posed(out: number): Record<PodPart, Place> {
   };
   return {
     panel, engine: engineAt, half: after(engineAt, about(0, [0, 0], [-slid, 0])), aftBar: bar(PIVOTS[0]), foreBar: bar(PIVOTS[1]),
-    rails: length(0), stage1: length(1), stage2: length(2), stage3: length(3), stage4: length(4), stage5: length(5), stage6: length(6), stage7: length(7),
+    rails: length(0), stage1: length(1), stage2: length(2), stage3: length(3), stage4: length(4),
   };
 }
 const SHUT = posed(0);

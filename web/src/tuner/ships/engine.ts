@@ -168,9 +168,9 @@ export function strut(mesh: Mesh, long: number) {
  * along its own x from the hull's pin (y square to it, z along the ship), as long as the way between the pins is shut (`long`), its middle so far along
  * (`z`); `k` from 1, by the hull.
  */
-export const STAGES = 7;
+export const STAGES = 4;
 /** The first length's half thickness and half width; how much less each next one's are; where its body starts and stops short of either pin; its collar. */
-const PLATE = { thick: 0.035, thinner: 0.003, wide: 0.43, narrower: 0.02, from: 0.025, short: 0.03, collar: 0.03 } as const;
+const PLATE = { thick: 0.035, thinner: 0.005, wide: 0.43, narrower: 0.03, from: 0.025, short: 0.03, collar: 0.03 } as const;
 /** A length's half thickness and half width, and where its body stops along it, so long between the pins. */
 export const plateOf = (k: number, long: number) => ({ thick: PLATE.thick - PLATE.thinner * (k - 1), wide: PLATE.wide - PLATE.narrower * (k - 1), from: PLATE.from, to: long - PLATE.short });
 const block = (mesh: Mesh, z: number, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: V3, mat: number = MAT.hull) => mesh.box([x0, y0, z + z0], [x1, y1, z + z1], c, mat);
