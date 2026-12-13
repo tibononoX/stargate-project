@@ -15,6 +15,8 @@ The order of work and the test worlds are in [10-13-progress.md](terrain/10-13-p
 4. Biome kinds and names now, their art later (section 6). 5. The 3D world only; the 2D scene put aside. 6. Change whatever accuracy needs.
 7. Earth only as the SGC. 8. Craters by each world's conditions (2.9). 9. The map's size: open, its options kept (section 13).
 10. Rivers carved in one good pass, never simulated (3.10). 11. History's rare marks wherever conditions make them (3.9).
+12. What grows looks the same at every distance: each grass type its own cards, each tree its own octahedral impostor, both gathered into chunks
+farther off; their leaves' colours and accents kept through every level (section 9).
 
 ## Conventions
 
@@ -46,7 +48,7 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 54 |
 | 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 93 |
 | 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks (the plan for them: BIOMES_PLAN.md); colours of rock, weathering and air | 64 |
-| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 102 |
-| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 145 |
+| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 106 |
+| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 148 |
 | 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 74 |
 | S1 to S248 | [sources.md](terrain/sources.md) | Every source cited | 532 |

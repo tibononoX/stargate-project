@@ -143,3 +143,6 @@ on the atlas and in 3D:
     outlets, the carving from real uplift and rock, hills from their rivers at the slope their rock holds, then each place's shape (meanders,
     braids, fans, deltas) drawn at the region by its hash, never simulated.
 11. **The rare marks of history** (3.9): wanted, wherever a world's conditions make them.
+12. **What grows, the same at every distance** (2026-12-14, section 9): "The new grass needs to have proper cards for distant display, and maintain
+    consistency through its LODs ... each grass type needs that"; "each trees needs octohedral impostors that looks like them, and need to be
+    chunked together the further away they are, as the grass does"; "Leaves and accent colors should be maintained throughout those LODs".

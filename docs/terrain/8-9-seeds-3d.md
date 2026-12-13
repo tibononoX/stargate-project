@@ -95,6 +95,10 @@ Rules for it:
   a setting (two players on two quality levels must walk the same world: GROUND_PLAN's other players). Quality levels only change how much detail
   is drawn and how far (section 13, decision 9).
 - **The art**: each province a few flat tones; edges by height, slope and climate, never by a noise's contour lines.
+- **What grows looks the same at every distance** (the owner, 2026-12-14, decision 12): each grass type and each tree has its own far forms,
+  made from it, never another's: a grass type its own cards, its blades gathered into them and the cards into fewer, larger ones the farther off;
+  a tree its own octahedral impostor, the trees then gathered together into chunks the farther off, as the grass is. Its leaves' colour and its
+  accents (heads, straw, flowers, fruit, autumn colours) go with it through every level, in its season.
 - **Cost**: inside GROUND_PLAN's room (its "Biomes: more plants, kinds of ground, relief", 1.5 ms a frame): the maps are made in workers and only read
   on the graphics card; measured on the bench at each step.
 
