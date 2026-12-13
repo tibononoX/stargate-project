@@ -104,6 +104,9 @@ ice; glasswort round the salt.
 Checked: world 3000's salt lake from 600 km to a man's height, no disc round the player at any; the heights the same on both sides, nothing moved
 outside the lakes; the pieces' time to make. Streams under a kilometre or so wait for the land up close's phase 7.
 **Started** (2026-12-13): its glasswort modelled in three ages, green, crimson in autumn, on the 3D models page only ([FLORA](../FLORA.md)).
+**Waits on** (2026-12-13, found starting it): the near land draws no water but the sea's. Its maker (terrainGlsl.ts `landAt`) and its CPU twin
+(land.ts) read none of the tiles' water; Play in 3D's ground (glTrial.ts) paints the map's lakes, rivers and salt only past 210 to 400 km, so a lake
+vanishes round the player. It is a change to the land's maker and to glTrial.ts, which the grass work holds: one session at a time on them.
 
 ## Phase 5: jungles and warm shores
 
@@ -134,6 +137,9 @@ patches.
 Checked: each on the coasts part 03 says, and nowhere else; purple heath at summer's end.
 **Started** (2026-12-13): its seven trees and four low plants modelled in three ages, through the year, on the 3D models page only
 ([FLORA](../FLORA.md)); the araucaria (later) not yet.
+**Waits on** (2026-12-13): a tree's word holds 64 of the pool's trees (21 kinds of 3 ages), phase 7 makes 81; and every tree's pictures on a world
+of every cover, as world 3000 is, would be some 500 MB (360 now). The owner's choice: two ages for the rarer kinds, smaller pictures, or sizes in
+2 % steps (B10 asked for 1 %).
 
 ## Phase 8: wet ground
 
@@ -143,12 +149,14 @@ Checked: the zones in order out of the water; a ribbon as wide as its valley's f
 a tile at most.
 **Started** (2026-12-13): its four trees and seven low plants modelled in three ages, through the year, on the 3D models page only
 ([FLORA](../FLORA.md)); the sundew and the pitcher plant (later) not yet.
+**Not started** (2026-12-13): how wet each place is goes in the tiles and at each vertex, the land's maker, as phase 4.
 
 ## Phase 9: fire
 
 Builds: each volcano's flows, with their dates (salt 2095); ash; plants coming back on them; lava that glows and lights what is round it; hot springs,
 their terraces, rings, steam and geysers.
 Checked: only round volcanoes that are there; old flows green in the wet tropics, black in deserts; no light without its source; no flicker.
+**Not started** (2026-12-13): its flows are drawn near one from the map's volcanoes, as phase 4 draws its water; not looked into further.
 
 ## Phase 10: alien life
 
