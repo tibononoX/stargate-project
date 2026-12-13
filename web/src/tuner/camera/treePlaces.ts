@@ -21,7 +21,7 @@ import { BIOME_ROWS } from './biomeKit.ts';
 const COVERS_ORDER: readonly string[] = BIOME_ROWS.map((r) => r.name);
 import { worldForms } from './worldBlock.ts';
 export { TAIGA_FIRS } from './cover.ts';
-import { bigSlope, clearOfGate, heightAt, limits, points, climates, TREE, woodedAt, woodIn } from './land.ts';
+import { bigSlope, clearOfGate, heightAt, limits, points, climates, TREE, woodBy, woodedAt } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { BODY } from './planet.ts';
 import { SALTS } from './salts.ts';
@@ -327,12 +327,13 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   const [u, v] = placeIn(h0);
   const d = points.fromMap(wayOfCell(face, i + u, j + v));
   const p = lookPoint(d, points.radius);
-  const wood = standing(woodIn(p));
-  if ((h2 & 65535) / 65536 >= wood) return null;
   const { x, z } = points.chart(d);
   const y = heightAt(x, z);
   if (y < limits.sea + SHORE) return null;
   const share = woodedAt(x, z, y, climates.at(x, z, y));
+  // (Standing as its covers' trees stand there, where it lies: under one roof and its gaps, or in groves and glades: biomeKit.ts stand.)
+  const wood = standing(woodBy(p, TREE.stand));
+  if ((h2 & 65535) / 65536 >= wood) return null;
   if ((h2 >>> 16) / 65536 >= share) return null;
   const kind = kindOf(h3, TREE.cover, TREE.firs, lookAt(p, 'groves'), TREE.warm, TREE.wets, Math.min(1, Math.max(0, (TREE.size - THIN.smallest) / (1 - THIN.smallest))), TREE.wooded, TREE.summer, y - limits.sea);
   // (The hot belt's trees keep the jungle's year wherever they stand, a cloud forest's in woods, a beach's palms: TROPICAL.)

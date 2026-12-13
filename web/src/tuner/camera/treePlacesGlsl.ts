@@ -235,17 +235,10 @@ void main() {
   uint h3 = drawOf(h, 3u);
   uvec2 in_ = uvec2(h0, h0 >> 8) & 255u;
   vec2 e = (vec2(c - u_tile) + (vec2(in_) + 0.5) / 256.0) * u_side;
-  // Its woods' pattern there (land.ts woodIn; treePlaces.ts standing).
   vec3 q = stepTo(stepIn(e));
-  float wood = woodsAt(q, 0.0, ${WOODS.soft});
   int kind_ = -1;
-  if (u_what == 0) {
-    wood *= 2.0 - wood;
-    if (float(h2 & 65535u) / 65536.0 >= wood) return;
-  } else {
-    kind_ = mayBe(q, wood, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0);
-    if (kind_ < 0) return;
-  }
+  // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
+  if (u_what > 0 && mayBe(q, 1.0, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0) < 0) return;
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
   vec2 in3[3];
   in3[0] = in3[1] = in3[2] = e;
@@ -308,6 +301,15 @@ void main() {
   float growing = growingWarmth(warm, k.x);
   float field = choiceAt(q, 0.0);
   coverWeights(sr.x, warm, warm - k.x, wets, growing, dryOf(sr.y, k.z), 0.0, field, 0.0, y - u_land.x);
+  // Its woods' pattern there, as its covers' trees stand where it lies (land.ts woodBy, cover.ts standHere; treePlaces.ts standing).
+  float wood = woodsBy(q, 0.0, ${WOODS.soft}, standHere(shape0.x, shape0.y, sunny));
+  if (u_what == 0) {
+    wood *= 2.0 - wood;
+    if (float(h2 & 65535u) / 65536.0 >= wood) return;
+  } else {
+    kind_ = mayBe(q, wood, float(h2 & 65535u) / 65536.0, float(h3 & 255u) / 256.0);
+    if (kind_ < 0) return;
+  }
   // How many of its trees grow there, how big (land.ts woodedAt): none on rock too steep for soil.
   float grown = grownIn(growing, 0.0, wets, field);
   float over = steepOver(dot(n, d), y);

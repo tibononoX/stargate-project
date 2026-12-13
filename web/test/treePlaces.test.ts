@@ -3,7 +3,7 @@
 // the same (treePlacesGlsl.ts; glWoods.ts compareTrees measures them against each other in the page).
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { chartOfLatLon, mapWayOf, planet, RADIUS, recentre, wayTo } from '../src/tuner/camera/globe.ts';
-import { bigSlope, climates, heightAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt, woodIn } from '../src/tuner/camera/land.ts';
+import { bigSlope, climates, heightAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodBy, woodedAt } from '../src/tuner/camera/land.ts';
 import { lookPoint } from '../src/tuner/camera/look.ts';
 import { atGate } from '../src/tuner/camera/glWoods.ts';
 import { blocksRound } from '../src/tuner/camera/glLattice.ts';
@@ -46,13 +46,19 @@ function round(latitude: number, longitude: number, n = 1): { trees: Stood[]; fa
     }
   const trees = [...raws].flatMap(([key, raw]) => ((b) => stood(face, b[0]!, b[1]!, gathered(raw)))(key.split(',').map(Number)));
   const [E, F, G] = metricOf(i, j, RADIUS);
-  // (How much of it its woods' pattern has trees on: its glades aside.)
-  const places = Array.from({ length: 1600 }, (_, k) => woodIn(lookPoint(points.fromMap(wayOfCell(face, (ti + (n * ((k % 40) + 0.5)) / 40) * TILE, (tj + (n * (Math.floor(k / 40) + 0.5)) / 40) * TILE)), points.radius)));
+  // (How much of it its woods' pattern has trees on, standing as its covers' do there (biomeKit.ts stand): its glades and gaps aside.)
+  const places = Array.from({ length: 1600 }, (_, k) => {
+    const d = points.fromMap(wayOfCell(face, (ti + (n * ((k % 40) + 0.5)) / 40) * TILE, (tj + (n * (Math.floor(k / 40) + 0.5)) / 40) * TILE));
+    const { x, z } = points.chart(d);
+    const y = heightAt(x, z);
+    woodedAt(x, z, y, climates.at(x, z, y));
+    return woodBy(lookPoint(d, points.radius), TREE.stand);
+  });
   const wooded = places.reduce((s, v) => s + v, 0) / places.length;
   return { trees, face, ti, tj, hectares: (wooded * Math.sqrt(E * G - F * F) * (n * TILE) ** 2) / 1e4 };
 }
 /** Fully grown woods of three kinds on the trial's world, and woods near their limits. */
-const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-49.552, -26.8781], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064] } as const;
+const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-49.552, -26.8781], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064], savanna: [13.1299, -39.4515] } as const;
 
 describe('where each tree stands', () => {
   it('cuts any planet into cells of one size, 4 to 5.6 m a side, and finds any place again', () => {
@@ -255,7 +261,32 @@ describe('where each tree stands', () => {
     expect(Math.max(...thin.trees.map((t) => Math.hypot(...t.climbs)))).toBeGreaterThan(0.05);
   });
 
-  it('grows more firs the colder it is, all along: stands of both, never a belt of one then of the other', () => {
+  it("stands a savanna's trees apart and a wood's under one roof, not both in the old groves (docs/biomes-plan/10, phase 6b)", { timeout: 120_000 }, () => {
+    planet();
+    // (How evenly they stand: Clark and Evans's R, the mean distance to the nearest tree over chance's, 0.5 / √density, those 20 m in from the edges;
+    // 1 by chance, over it evenly spaced, under it in clumps (S247). In the old groves: the woods 0.96, the savanna 0.72 (2026-12-13); its patches of
+    // fire and its covers' edges make the rest of its clumps over a square this wide, its own clumps the next of phase 6b.)
+    const evenness = (trees: Stood[]) => {
+      const [xs, zs] = [trees.map((t) => t.x), trees.map((t) => t.z)];
+      const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      const grid = new Map<string, Stood[]>();
+      const key = (x: number, z: number) => `${Math.floor(x / 10)},${Math.floor(z / 10)}`;
+      for (const t of trees) (grid.get(key(t.x, t.z)) ?? grid.set(key(t.x, t.z), []).get(key(t.x, t.z))!).push(t);
+      let [sum, n] = [0, 0];
+      for (const t of trees) {
+        if (t.x < x0 + 20 || t.x > x1 - 20 || t.z < z0 + 20 || t.z > z1 - 20) continue;
+        let best = Infinity;
+        for (let r = 1; r <= 3 && best === Infinity; r++)
+          for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (const o of grid.get(key(t.x + 10 * a, t.z + 10 * b)) ?? []) if (o !== t) best = Math.min(best, Math.hypot(o.x - t.x, o.z - t.z));
+        if (best < Infinity) [sum, n] = [sum + best, n + 1];
+      }
+      return sum / n / (0.5 / Math.sqrt(trees.length / ((x1 - x0) * (z1 - z0))));
+    };
+    expect(evenness(round(...WOODS_AT.savanna, 2).trees)).toBeGreaterThan(0.76);
+    expect(evenness(round(...WOODS_AT.woods, 2).trees)).toBeGreaterThan(1);
+  });
+
+  it('grows more firs the colder it is, all along: stands of both, never a belt of one then of the other', { timeout: 60_000 }, () => {
     planet();
     for (let warm = -12; warm < 20; warm++) expect(firShare(warm, 0)).toBeGreaterThan(firShare(warm + 1, 0));
     // (Where the taiga begins, some -1 °C, most of the woods' trees are its own already; none, but for a few, in the warmest.)

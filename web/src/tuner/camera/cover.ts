@@ -5,7 +5,7 @@
 // own tones in each season, the 2D game's for its biome (shared landCover): a reference, not a rule (the owner, 2026-12-11). The graphics card's
 // the same (COVER_GLSL), but for its edges, a pixel wide (`soft`): so from afar, where a pixel holds both, it shows their mixture. Pure.
 import { landCover, rockOf, ROCK_COLORS, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
-import { BARE_UNDER, BIOME_ROWS, fieldOf, rowOf, type BiomeName, type BiomeRow } from './biomeKit.ts';
+import { BARE_UNDER, BIOME_ROWS, fieldOf, GROVES_OF_OLD, rowOf, type BiomeName, type BiomeRow, type Stand } from './biomeKit.ts';
 import { EARTHLIKE, groundKind, rustOf, type KitNumbers } from './kit.ts';
 import { formsKept } from './forms.ts';
 import { wetEnough } from './climate.ts';
@@ -22,6 +22,25 @@ export const WOODED: Record<Cover, number> = fieldOf('wooded');
 /** How much of their open ground grows grass (its tufts, turf.ts; its texture, glTrial.ts GROUND_LAY): none on ice, bare rock or a desert's sand. */
 export const GRASSY: Record<Cover, number> = fieldOf('grassy');
 /** GLSL: a number a cover (WOODED, GRASSY), by its place in COVERS. */
+/** How each cover's trees stand (biomeKit.ts `stand`): the woods' groves and glades of old where its row says nothing. */
+export const STANDS: Record<Cover, Stand> = fieldOf('stand') as Record<Cover, Stand | undefined> as Record<Cover, Stand>;
+for (const c of Object.keys(STANDS) as Cover[]) STANDS[c] ??= GROVES_OF_OLD;
+/**
+ * How the trees stand at a spot (land.ts woodBy), its covers' make-ups by their shares (`shares`, COVERS' order): how closed their roof is, how fine its
+ * gaps, what they open over, moved by where it lies (relief.ts shapeFrom: its valley's floor, its ridge, 0 to 1) and how sunny its slope is (-1 to 1:
+ * `shiftedBy`'s). GLSL standHere: the same.
+ */
+export function standOf(shares: ArrayLike<number>, floor: number, ridge: number, sunny: number): [closed: number, fine: number, over: number] {
+  let [closed, fine, over] = [0, 0, 0];
+  for (let i = 0; i < COVERS.length; i++) {
+    const [w, s] = [shares[i]!, STANDS[COVERS[i]!]];
+    if (!w) continue;
+    closed += w * s.closed;
+    fine += w * s.fine;
+    over += w * (s.over - s.byLand * (ridge - floor) - s.bySun * sunny);
+  }
+  return [closed, fine, over];
+}
 export const ofCoverGlsl = (name: string, of: Record<Cover, number>) => `float ${name}(int i) { return ${COVERS.map((c, i) => (of[c] ? `i == ${i} ? ${f(of[c])} : ` : '')).join('')}0.0; }`;
 /**
  * How far its thresholds move (the field at its most, either way): so many °C of warmth, so much of its rain over its dry edge (as a share); how
@@ -440,6 +459,12 @@ ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
 // A spot's summer warmth and rain, shifted by where it lies and how sunny its slope is (cover.ts shiftedBy).
 vec2 shiftedBy(float summer, float rain, float floor_, float ridge, float hollow, float sunny) {
   return vec2(summer - ${f(SHIFTS.frost)} * min(1.0, hollow / ${f(SHIFTS.frostDeep)}) + ${f(SHIFTS.sunWarm)} * sunny, rain * (1.0 + ${f(SHIFTS.floorRain)} * floor_ - ${f(SHIFTS.ridgeRain)} * ridge) * (1.0 - ${f(SHIFTS.sunDry)} * sunny));
+}
+// How the trees stand there (cover.ts standOf): how closed their roof, how fine its gaps, what they open over, moved by where it lies and how sunny.
+vec3 standHere(float floor_, float ridge, float sunny) {
+  return vec3(${COVERS.map((c, i) => (STANDS[c].closed ? `${f(STANDS[c].closed)} * cw${i}_` : '')).filter(Boolean).join(' + ') || '0.0'},
+    ${COVERS.map((c, i) => (STANDS[c].fine ? `${f(STANDS[c].fine)} * cw${i}_` : '')).filter(Boolean).join(' + ') || '0.0'},
+    ${COVERS.map((c, i) => `cw${i}_ * (${f(STANDS[c].over)}${STANDS[c].byLand ? ` - ${f(STANDS[c].byLand)} * (ridge - floor_)` : ''}${STANDS[c].bySun ? ` - ${f(STANDS[c].bySun)} * sunny` : ''})`).join(' + ')});
 }
 // How far within its woods' limits (cover.ts forestMargin), wholly grown from THIN.within: 0 to 1.
 float grownIn(float growing, float belts, float wets, float field) {

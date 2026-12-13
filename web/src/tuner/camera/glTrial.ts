@@ -360,6 +360,8 @@ vec3 grassC_;
 vec3 leafC_;
 vec3 soilC_;
 float woodedC_;
+// How its trees stand there, where it lies (cover.ts standHere, biomeKit.ts stand).
+vec3 standC_;
 // How many firs are among its woods' trees (cover.ts firShare).
 float firsC_;
 float seasonC_;
@@ -374,6 +376,7 @@ ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
     leafC_ = u_leaf;
     soilC_ = u_soil;
     woodedC_ = wetHere(high);
+    standC_ = vec3(0.0, 0.0, 1.0);
     firsC_ = 0.5;
     seasonC_ = 99.0;
     snowNow_ = 0.0;
@@ -425,6 +428,7 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
   woodedC_ = ${COVERS.map((c, i) => (WOODED[c] ? `${WOODED[c].toFixed(2)} * cw${i}_` : '')).filter(Boolean).join(' + ')};
   // (Its woods thinning towards their limit as their trees do: land.ts woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
   woodedC_ *= ${THIN.fewest.toFixed(2)} + ${(1 - THIN.fewest).toFixed(2)} * grownIn(growing, 0.0, wets, field);
+  standC_ = standHere(v_shape.x, v_shape.y, sunnyOf(n));
   firsC_ = firShare(warm, field);
   // (Its season now: its winter's warmth at its year's coldest, the field making its snow's edge ragged.)
   seasonC_ = warm + half_ * mix(-u_season, u_season, north) + 1.5 * field;
@@ -438,6 +442,7 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
 #define COVER_SNOW cw0_
 #define COVER_ROCK cw1_
 #define WOODED_ woodedC_
+#define STAND_ standC_
 #define SNOW_NOW snowNow_
 // Its bare soil among its plants: a desert's and every cover's without grass (biomeKit.ts), a tundra's patches by its trees' tops' noise (the far land's
 // and the ground's at one's feet alike).
@@ -448,7 +453,7 @@ float wetOwn(float high) {
   float edge = own_.w < -0.5 ? own_.z : max(0.02, 0.02 * (s - own_.w) + own_.z);
   return smoothstep(1.0, 2.6, own_.y / edge) * smoothstep(7.0, 10.0, s);
 }
-#define LAPSE u_land.z` : '#define summerOwn summerHere\n#define wetOwn wetHere\n#define LAPSE u_here.z\n#define GRASS_ u_grass\n#define SOIL_ u_soil\n#define NOW_LINES(l) (l)\n#define COVER_SNOW 0.0\n#define COVER_ROCK 0.0\n#define WOODED_ 1.0\n#define SNOW_NOW 0.0\nfloat soilOf(float tops) { return 0.0; }'}
+#define LAPSE u_land.z` : '#define summerOwn summerHere\n#define wetOwn wetHere\n#define LAPSE u_here.z\n#define GRASS_ u_grass\n#define SOIL_ u_soil\n#define NOW_LINES(l) (l)\n#define COVER_SNOW 0.0\n#define COVER_ROCK 0.0\n#define WOODED_ 1.0\n#define STAND_ vec3(0.0, 0.0, 1.0)\n#define SNOW_NOW 0.0\nfloat soilOf(float tops) { return 0.0; }'}
 // Bare rock over the trees and where it is too steep for soil; snow where it lies all year (summer under -1 °C): by its place's climate so high, ragged.
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 vec2 linesAt(vec3 q, float high, vec3 n) {
@@ -491,7 +496,7 @@ vec3 farLand(vec3 q, float off) {
   float lumps = ${kind === KIND.far ? '0.85' : '0.84'} + 0.3 * mix(0.5, tone(tops - 0.5, 0.03), 1.0 - smoothstep(2.0, 9.0, px))${kind === KIND.far ? '' : ' + 0.14 * mix(0.5, tone(groves - 0.5, 0.03), small)'};
   vec3 stone = stone_;
 ${kind === KIND.far ? `  // (By its covers there, their tones now: cover.ts. The woods as the near land and the planet have them, turf.ts woodsAt, where its cover is woods.)
-  float woods = woodsAt(q, px, 0.03) * woodedC_;
+  float woods = woodsBy(q, px, 0.03, standC_) * woodedC_;
   woods_g = woods;
   vec3 open = mix(meadow_, soilC_, soil_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
@@ -526,9 +531,9 @@ vec3 strewn(vec2 p, float size, float narrow, int n, float px) {
 // uneven. steep and lines by its big forms, as the far land's.
 vec3 nearGround(vec3 q, vec2 p, float steep, float px, vec2 lines, out float wood) {
   vec4 turf = turfAt(q, p);
-  // (Its woods where its cover is woods, as the far land's and the trees': none over the tree line, its grass grown back there.)
+  // (Its woods where its cover is woods, standing as the far land's and the trees' (biomeKit.ts stand): none over the tree line, its grass grown back there.)
   float wild = turf.y;
-  turf.y *= WOODED_;
+  turf.y = woodAt(q, p, STAND_) * WOODED_;
   turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
   turf.x *= (1.0 - lines.x) * (1.0 - lines.y);
   turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
