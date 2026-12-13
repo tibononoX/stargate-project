@@ -13,6 +13,7 @@ import { climateOf, daySide, KOPPEN, lockedOf, RAIN, sunwardOf, swingsIn, SWINGS
 import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, plainAt, REEFS, RIDGE_REACH, SHELVES, SPREADING, thinned, trench, wearing } from './coasts.ts';
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
+import { kitOf } from './kit.ts';
 import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
@@ -701,8 +702,10 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const land = globeLand(env, seed, body, age, tuning.water);
   const radiusKm = body.radiusKm;
   const plates = body.regime === 'plates';
-  // (On a world of lava from pole to pole its water is steam, geology.ts seaShare: no sea, no rain, no lakes in its hollows.)
-  const liquid = hasWater(env) && body.regime !== 'heatpipe';
+  // (What it can have, Play in 3D's own (kit.ts): on a world of lava from pole to pole its water is steam, geology.ts seaShare: no sea, no rain, no lakes in
+  // its hollows; plants wherever its air has the oxygen and its water is liquid, the owner's B1.)
+  const kit = kitOf(env, body, tuning.life);
+  const liquid = kit.water;
   const random = seededRandom(seed, 2002);
   random();
   const sphere = (r: () => number): V3 => {
@@ -958,7 +961,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const coldOf = (c: number) => (sunward ? 90 - latitudeOf(ways[c]!) : Math.abs(latitudeOf(ways[c]!)));
   const brink = Math.max(BRINK.waves / Math.max(0.2, body.gravity), history.seaFall);
   const reefs = (c: number) => {
-    if (body.life !== 'complex') return 0;
+    if (!kit.plants) return 0;
     const [d, k, o] = [ways[c]!, radiusKm / REEFS.km, 5.3 * (Math.abs(seed) % 997)];
     const warm = smooth(REEFS.from, REEFS.whole, warmths[Math.round((latitudeOf(d) + 90) * 10)]!);
     return warm > 0 ? warm * smooth(0.45, 0.55, noise3(d[0] * k + o, d[1] * k + 2.9, d[2] * k - o, 2024)) : 0;
@@ -1031,7 +1034,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     pressure: env.atmosphere.pressure,
     insolation: env.star.insolation,
     liquid,
-    plants: body.life === 'complex',
+    plants: kit.plants,
     tropics,
     radiusKm,
     seed,
@@ -1156,7 +1159,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     rain: channel(2),
     warmth: channel(1),
     summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
-    plants: body.life === 'complex',
+    plants: kit.plants,
     tides: tidesOf(body, raisersOf(env, seed).raisers),
     iceLay: iceLain,
     metres: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm * 1000,

@@ -26,6 +26,7 @@ import {
 } from '@stargate/shared';
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 import { cellWay, COVERS, coverShares, earthWords, KIND_NAMES, kindOf, nearestCover } from '../camera/coverMap.ts';
+import { kitOf } from '../camera/kit.ts';
 import { EDGES, floorDepth, OLDEST, REEFS } from '../camera/coasts.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
@@ -1157,7 +1158,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
       const small = (v: number) => (v < 0.01 ? `${(v * 100).toFixed(1)} %` : percent(v));
       return [
         { label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` },
-        { label: 'Kind of world', value: KIND_NAMES[kindOf(env, body)] },
+        { label: 'Kind of world', value: KIND_NAMES[kindOf(env, body, tuning.life)] },
         ...COVERS.map((cover, k) => ({ cover, k, share: shares[k]! }))
           .filter((s) => s.share > 0)
           .sort((a, b) => b.share - a.share)
@@ -1287,7 +1288,7 @@ function shapeRows(made: Made): Row[] {
   const land = Array.from({ length: w.ocean.length }, (_, c) => c).filter((c) => !w.ocean[c]).length;
   const fans = sh.fans.map((f) => f.radius / 1000);
   return [
-    { label: 'Its banks', value: body.life === 'complex' ? 'held by plants: meanders wherever the slope is gentle' : 'no land plants: braided, or wide and shallow' },
+    { label: 'Its banks', value: kitOf(env, body, made.tuning.life).plants ? 'held by plants: meanders wherever the slope is gentle' : 'no land plants: braided, or wide and shallow' },
     { label: 'Its tides', value: `× ${tidesOf(body, raisersOf(env, seed).raisers).toPrecision(2)} Earth’s` },
     ...[2, 3, 4, 1].map((p) => ({ label: `${PATTERNS[p]} (its big rivers)`, value: percent(big.filter((q) => q === p).length / Math.max(1, big.length)) })),
     { label: 'Deltas', value: `${byKind('river')} the river’s, ${byKind('wave')} the waves’, ${byKind('tide')} the tides’` },

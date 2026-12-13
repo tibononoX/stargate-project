@@ -1,8 +1,9 @@
 // A world's biomes as Play in 3D paints its land near one (cover.ts; docs/biomes-plan/05, phase 0): which cover a cell of its map's first level is,
 // how much of its land each covers beside the Earth's (the terrain rules' 5.2), the nearest cell of each, and what kind of world it is. Read by the
 // planet viewer (system/made.ts), Play in 3D's Debug tab and web/scripts/biomeShares.ts. Pure.
-import { ALIEN_BIOMES, hasWater, surfaceTemperature, type Environment, type PlanetBody } from '@stargate/shared';
+import { surfaceTemperature, type Environment, type PlanetBody } from '@stargate/shared';
 import { COVERS, coverClimate, coverWeights, N_COVERS, type Cover } from './cover.ts';
+import { kitOf } from './kit.ts';
 import { CHANNELS, faceWay, neighboursOf, type GlobeMap, type V3 } from './globeMap.ts';
 
 /** How much of the sphere each cell of a face of so many cells a side stands for (a face's corners are smaller on it), the whole sphere 1. */
@@ -108,7 +109,7 @@ export function earthWords(cover: Cover): string {
 export const KINDS = ['living', 'alien', 'microbes', 'lifeless', 'dry', 'hot', 'mars', 'titan', 'airless'] as const;
 export type WorldKind = (typeof KINDS)[number];
 export const KIND_NAMES: Readonly<Record<WorldKind, string>> = {
-  living: 'living, with the Earth’s kind of plants',
+  living: 'with plants of the Earth’s kind',
   alien: 'alien life',
   microbes: 'microbes alone',
   lifeless: 'water, no life',
@@ -118,18 +119,18 @@ export const KIND_NAMES: Readonly<Record<WorldKind, string>> = {
   titan: 'a Titan',
   airless: 'airless',
 };
-export function kindOf(env: Environment, body: Pick<PlanetBody, 'life' | 'regime'>): WorldKind {
+export function kindOf(env: Environment, body: Pick<PlanetBody, 'life' | 'regime'>, life?: PlanetBody['life']): WorldKind {
   const { pressure, gases } = env.atmosphere;
   const warmth = surfaceTemperature(env);
-  // (A world of lava from pole to pole has its water as steam, as its map does: globeMap.ts `liquid`.)
-  const wet = hasWater(env) && body.regime !== 'heatpipe';
+  // (As its map has it: kit.ts, its water steam on a world of lava, its plants by its air and its water, the owner's B1.)
+  const kit = kitOf(env, body, life);
+  const wet = kit.water;
   if (pressure < 0.003) return 'airless';
   if (warmth < -120) return 'titan';
   if (pressure < 0.1 && gases.co2 > 0.5) return 'mars';
   if (!wet && gases.o2 < 0.1 && warmth > 60) return 'hot';
   if (!wet) return 'dry';
-  if (body.life === 'none') return 'lifeless';
-  if (body.life === 'microbial') return 'microbes';
-  return (ALIEN_BIOMES as readonly string[]).includes(env.biome) ? 'alien' : 'living';
+  if (kit.plants) return kit.alien ? 'alien' : 'living';
+  return body.life === 'none' && life !== 'microbial' ? 'lifeless' : 'microbes';
 }
 export { COVERS };

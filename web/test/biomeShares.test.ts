@@ -4,6 +4,8 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { cellAreas, cellWay, COVERS, coversOf, coverShares, EARTH_SHARES, FLAT, kindOf, nearestCover } from '../src/tuner/camera/coverMap.ts';
 import { globeSteps, neighboursOf } from '../src/tuner/camera/globeMap.ts';
+import { kitOf } from '../src/tuner/camera/kit.ts';
+import { planetBody } from '@stargate/shared';
 
 const SEEDS = [3000, 161, 107, 17, 8, 126, 13, 41, 2, 5, 14, 21];
 const mapOf = (seed: number) => {
@@ -22,7 +24,9 @@ describe("a world's biomes, counted", () => {
 
   it('gives each world its kind, by its air, its water and its life', () => {
     const kinds = Object.fromEntries(SEEDS.map((seed) => [seed, ((w) => kindOf(w.env, w.body))({ env: seededPlanet(seed), body: starSystem(seededPlanet(seed), seed).planet })]));
-    expect(kinds).toMatchObject({ 3000: 'living', 161: 'mars', 107: 'titan', 17: 'microbes', 8: 'alien', 126: 'airless', 13: 'dry', 41: 'dry', 21: 'lifeless' });
+    // (21, a breathable desert world, has plants by the owner's B1: kit.ts.)
+    expect(kinds).toMatchObject({ 3000: 'living', 161: 'mars', 107: 'titan', 17: 'microbes', 8: 'alien', 126: 'airless', 13: 'dry', 41: 'dry', 21: 'living' });
+    expect(kindOf(seededPlanet(33), starSystem(seededPlanet(33), 33).planet)).toBe('lifeless');
   });
 
   it("shares out each world's land among its covers, finds the nearest place of each, and none of what it hasn't", { timeout: 60_000 }, () => {
@@ -61,3 +65,39 @@ describe("a world's biomes, counted", () => {
     expect(EARTH_SHARES.meadows).toBe(EARTH_SHARES.steppe);
   });
 });
+
+describe('what a world can have (its kit: docs/biomes-plan/02)', () => {
+  const kit = (seed: number, life?: 'none' | 'microbial' | 'complex') => {
+    const env = seededPlanet(seed);
+    return kitOf(env, planetBody(env, seed), life);
+  };
+  it('has plants wherever its air has the oxygen and its water is liquid, but on a crystal world (the owner\'s B1)', () => {
+    expect(kit(3000)).toEqual({ water: true, plants: true, alien: false });
+    // (A breathable desert world, its 2D biome lifeless: plants.)
+    expect(kit(21)).toMatchObject({ water: true, plants: true });
+    expect(kit(17)).toMatchObject({ water: true, plants: false });
+    // (No oxygen: none; no liquid water, a Mars, a world of lava: none, and no water.)
+    expect(kit(33)).toMatchObject({ water: true, plants: false });
+    expect(kit(161)).toMatchObject({ water: false, plants: false });
+    expect(kit(41)).toMatchObject({ water: false, plants: false });
+    // (Its life set by hand wins, but no plant without water.)
+    expect(kit(3000, 'none').plants).toBe(false);
+    expect(kit(161, 'complex').plants).toBe(false);
+    expect(kit(8).alien).toBe(true);
+  });
+
+  it('leaves water without plants on some one world in ten, as the plan counted', () => {
+    let [bare, changed] = [0, 0];
+    for (let seed = 1; seed <= 2000; seed++) {
+      const env = seededPlanet(seed);
+      const body = planetBody(env, seed);
+      const k = kitOf(env, body);
+      if (k.water && !k.plants) bare++;
+      if (k.plants !== (body.life === 'complex')) changed++;
+    }
+    expect(bare / 2000).toBeGreaterThan(0.08);
+    expect(bare / 2000).toBeLessThan(0.14);
+    expect(changed / 2000).toBeGreaterThan(0.1);
+  });
+});
+
