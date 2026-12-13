@@ -9,7 +9,7 @@ keeps the cover it has today. A family is finished when each of its biomes has, 
 - its row in the chain and its borders with its neighbours; its ground and its colours in its four seasons;
 - its own trees at their real height, in three ages, with their year; its small plants and what lies there; no tree that isn't its own (part 08, a row
   a biome): what grows makes a biome look as it does for the most part (the owner, 2026-12-13);
-- its sound and steps; its name at the gate, in the viewer and the explorer, and for the 2D game.
+- its sound and steps; its name at the gate, in the viewer and the explorer.
 
 Times and costs are **estimates**: a session is about an evening of work, some 20 to 25 of them in all; milliseconds are the owner's card's at 1600 by
 900, measured when the phase is built and held to the share given. **Models**: the trees and plants to make, the musts in brackets, counted on
@@ -18,7 +18,7 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 
 | Phase | The family | Land it finishes, % of an Earth-like world's | Models (musts) | Card, ms | Time, sessions |
 |---|---|---|---|---|---|
-| 0 | The list, and how much of each | None | | 0 | Half |
+| 0 | How much of each, and each one reachable | None | | 0 | Half |
 | 1 | The bare worlds, and plants where air and water allow | One world in five, and another one in seven | 1 (0) | 0 | 1 to 2 |
 | 2 | Woods, meadows and mountains: the trees' year | 16 | 22 (16), 10 of them there to finish | 0.03 | 2 |
 | 3 | Savanna, thorn scrub, deserts | 27 | 14 (8) | 0.03 | 2 |
@@ -40,14 +40,29 @@ and the short cold steppe in 6, the evergreen forest and its two trees in 7: som
 shrub steppe are one. The dry season phases 3 and 5 waited for is in, the same day (part 07); so is land no higher than the Earth's, and the table's
 shares are counted again with both (part 02's).
 
-## Phase 0: a list, and how much of each
+## Phase 0: how much of each, and each one reachable
 
-Builds: the names for the 2D game (part 04), in a list of their own in `environment.ts`, never in `VARIANTS`; `web/scripts/biomeShares.ts`, from the
+Builds (the names for the 2D game it had are dropped: the 2D game is a separate game, the owner, 2026-12-13): `web/scripts/biomeShares.ts`, from the
 scripts this plan was counted with: each cover's share of the land by kind of world, beside Earth's (rule 5.2), and a test on a dozen seeds; the
-shares in the 3D planet viewer; in Play in 3D's "On the planet", a list of this world's biomes, each taking one to its nearest place; in the Biome
-explorer, "In 3D" opens a world and a place for each.
+shares in the 3D planet viewer; in Play in 3D's "On the planet", a list of this world's biomes, each taking one to its nearest place; ~~in the Biome
+explorer, "In 3D" opens a world and a place for each~~ (the Biome explorer is the 2D game's: the planet viewer's list opens Play in 3D there instead).
 
 Checked: part 01's shares found again; every biome reached by a click, or said absent from that world.
+
+**Done** 2026-12-13 (web `camera/coverMap.ts`, `BiomesHere.tsx`, `scripts/biomeShares.ts`; test/biomeShares.test.ts). Each world's land by Play in
+3D's covers, the same rule as the near land's at its map's first level; the kind of world by its air, water and life (part 01's). On 120 worlds' maps
+(seeds 1 to 120), its living worlds' land, % (the Earth's beside it, rule 5.2):
+
+| ice | bare rock | tundra | taiga | woods | meadows | steppe | savanna | jungle | desert |
+|---|---|---|---|---|---|---|---|---|---|
+| 12.5 (10) | 4.3 (-) | 4.1 (8) | 4.1 (9) | 13.1 (8) | 11.7 | 5.9 (7 the two) | 14.2 (14) | 11.8 (14) | 18.3 (19) |
+
+Part 01's are found again where nothing changed them; the climate's work since (land as low as the Earth's, the dry season) moved them: deserts 9 % then,
+18 now, bare rock 9 then, 4 now. Within half to twice the Earth's but meadows and steppe together (2.5 times: their finer biomes are later phases') and
+taiga and tundra (half). In the planet viewer's biomes step, each cover's share and the Earth's, each a link to its nearest place in Play in 3D; in Play
+in 3D's Debug tab, "On the planet", each a button that takes one there, flying or on foot, one it lacks greyed. A link chooses a cell with no other
+cover round it, on a plain where it can: at a border or in mountains the land near one is painted as its neighbour as often (a taiga link landed on
+snow, a desert one on grass, before it).
 
 ## Phase 1: the bare worlds, and plants where air and water allow
 

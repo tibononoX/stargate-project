@@ -44,7 +44,7 @@ import { season } from './cover.ts';
 import type { CardTimer } from './cardTimer.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
-import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateOff, globeHeight, homeAt, movedUnder, origin, outOf, planet, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
+import { MADE, RADIUS, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateOff, globeHeight, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
 import { CENTRE, DHD_AT, KEYS, type GateNow } from './gateWorld.ts';
 import { ANIMATION, AnimationSliders, FASTEST, changed, nowSaved, toSave, type Animation } from './Animation.tsx';
 import { CameraHand } from './hand.ts';
@@ -70,7 +70,9 @@ import type { Terrain } from './glTerrain.ts';
 import { GRID, LEAF, nearer, nodeSide } from './quadtree.ts';
 import { REACH } from './lod.ts';
 import { REACH as GRASS_NEAR } from './turf.ts';
-import { cellKm, LEVELS } from './globeMap.ts';
+import { cellKm, LEVELS, onMap } from './globeMap.ts';
+import { BiomesHere } from './BiomesHere.tsx';
+import { cellWay, nearestCover } from './coverMap.ts';
 import { groundAt, heightAt, oldLand } from './land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
 import './camera.css';
@@ -301,6 +303,8 @@ export function CameraTrial() {
   const pin = useRef<HTMLDivElement>(null);
   const where = useRef<HTMLParagraphElement>(null);
   const figures = useRef<HTMLDListElement>(null);
+  /** To the nearest place of a biome (BiomesHere: a cover of coverMap.ts), from where one is: set by the game's loop. */
+  const toBiome = useRef<((cover: number) => void) | null>(null);
   // (Its debug info and frame rate shown unless asked not to, even with its panel shut: the owner's, 2026-12-10.)
   const [debug, setDebug] = useState(KEPT?.debug ?? !asked.has('nodebug'));
   const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
@@ -525,6 +529,15 @@ export function CameraTrial() {
         SHOT.ready = false;
         if (to.hour !== undefined) setHour(((to.hour % 24) + 24) % 24);
       };
+    // (The Debug tab's biomes: to the middle of the nearest cell of the map's first level painted so, from where one stands or flies.)
+    toBiome.current = (cover) => {
+      const made = planetMade();
+      const here = free ?? chartOf(m);
+      const c = made ? nearestCover(made.map, cover, onMap(planet().turn, wayTo(here.x, here.z))) : -1;
+      if (c < 0) return;
+      const d = cellWay(made!.map.size, c);
+      goTo = { latitude: Math.asin(Math.max(-1, Math.min(1, d[1]))) * (180 / Math.PI), longitude: Math.atan2(d[2], d[0]) * (180 / Math.PI) };
+    };
     // (The far land's programs tried side by side, with ?landtrials: glTrial.ts LAND_TRIALS; the card's times so far forgotten, those handed on too,
     // till the next beat hands on the new ones: read before it, the old ones had been taken for the new.)
     if (SHOT)
@@ -1272,6 +1285,14 @@ export function CameraTrial() {
             <input type="checkbox" checked={debug} onChange={(e) => setDebug(e.target.checked)} /> Debug info
           </label>
             <p className="camera-menu-where" ref={where} />
+            <Section id="camera:On the planet" title="On the planet" className="camera-trial-group">
+              <BiomesHere
+                go={(cover) => {
+                  toBiome.current?.(cover);
+                  resume();
+                }}
+              />
+            </Section>
             <Section id="camera:The terrain, debug" title="The terrain, debug" className="camera-trial-group" closed>
               <label>
                 <input type="checkbox" checked={showNodes} onChange={(e) => setShowNodes(e.target.checked)} /> Show the terrain's nodes

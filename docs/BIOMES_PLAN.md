@@ -27,10 +27,10 @@ trees at their real height and no two of a size, grass to the thigh at most wher
 | Part | What it holds | Lines |
 |---|---|---|
 | [01-what-is-missing.md](biomes-plan/01-what-is-missing.md) | The lists found against what is drawn; the worlds that are not Earths, counted; the water that goes; the ten covers and what should stand on them | 101 |
-| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 164 |
-| [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, its 2D name; what today's ten still lack | 142 |
-| [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 141 |
-| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 141 |
-| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4, B9 to B13) and those left for their phases; what is taken over from other plans; risks; what is not verified | 77 |
-| [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 85 |
+| [02-the-design.md](biomes-plan/02-the-design.md) | How a place gets its biome: a world's kit, the chain with its new rows and their shares, what a place knows; one table; seasons, ground, trees, cost | 166 |
+| [03-the-climates-biomes.md](biomes-plan/03-the-climates-biomes.md) | Each biome the climate makes: where, its neighbours, ground, plants, its year, the 2D game's nearest; what today's ten still lack | 142 |
+| [04-places-worlds-and-alien-life.md](biomes-plan/04-places-worlds-and-alien-life.md) | Lakes, salt, marshes, bogs, mangroves, oases; lava and hot springs; Mars, airless, Titan, Io, crystal, by their past; the five alien families; what waits for later | 142 |
+| [05-the-phases.md](biomes-plan/05-the-phases.md) | Phases 0 to 11, a family of biomes each: what it builds, checks, costs and waits on | 156 |
+| [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4, B9 to B13) and those left for their phases; what is taken over from other plans; risks; what is not verified | 80 |
+| [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 87 |
 | [08-what-grows-in-each.md](biomes-plan/08-what-grows-in-each.md) | **What grows in each, a row a biome**: its trees, the mix, how many, how high and how their sizes vary; what must stand under them; which kind stands where; what it asks of the code | 151 |

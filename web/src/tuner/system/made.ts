@@ -25,6 +25,7 @@ import {
   type StarSystem,
 } from '@stargate/shared';
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
+import { cellWay, COVERS, coverShares, earthWords, KIND_NAMES, kindOf, nearestCover } from '../camera/coverMap.ts';
 import { EDGES, floorDepth, OLDEST, REEFS } from '../camera/coasts.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
@@ -241,7 +242,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'biomes',
     title: 'Its biomes',
-    how: 'The quick biomes the 3D planet draws (globeGlsl.ts groundAt), without the noise that breaks their borders, by Köppen’s thresholds (its climate): ice and bare rock where its warmest season stays cold, tundra, taiga, woods, meadows; steppe under its dry edge and desert under half of it; jungle where it is tropical and its driest month wet, savanna where it is tropical and dry for a season; the sea, frozen where its summer stays cold.',
+    how: 'The quick biomes the 3D planet draws (globeGlsl.ts groundAt), without the noise that breaks their borders, by Köppen’s thresholds (its climate): ice and bare rock where its warmest season stays cold, tundra, taiga, woods, meadows; steppe under its dry edge and desert under half of it; jungle where it is tropical and its driest month wet, savanna where it is tropical and dry for a season; the sea, frozen where its summer stays cold. Beside it, its land as Play in 3D paints it near the ground (its covers), each one’s share beside the Earth’s (TERRAIN_RULES 5.2), and a way to its nearest place there.',
   },
   {
     id: 'gate',
@@ -781,7 +782,8 @@ export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNo
 
 // ------------------------------------------------------------------------------------------ the numbers that made it
 
-export type Row = { label: string; value: string };
+/** A line of its figures; `href`: where its value leads (another tool). */
+export type Row = { label: string; value: string; href?: string };
 const metres = (v: number) => `${Math.round(v).toLocaleString('en')} m`;
 const percent = (v: number) => `${Math.round(v * 100)} %`;
 const cellWords = (km: number) => (km >= 10 ? `${Math.round(km)} km` : km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(km * 100) * 10} m`);
@@ -1141,8 +1143,27 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         { label: 'Megafloods', value: mk.floods ? `${mk.floods}, ${of(8)}` : 'none' },
       ];
     }
-    case 'biomes':
-      return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
+    case 'biomes': {
+      // (Its land as Play in 3D paints it near the ground, its covers, each one's share and a way to its nearest place there, from the gate: the seed's
+      // own world, so none when its numbers are set by hand.)
+      const shares = coverShares(map);
+      const tuned = Object.keys(tuning).length > 0;
+      const there = (k: number) => {
+        const c = tuned ? -1 : nearestCover(map, k, made.place.up);
+        if (c < 0) return {};
+        const d = cellWay(map.size, c);
+        return { href: `/tools/camera?seed=${seed}&at=${latOf(d).toFixed(4)},${(-lonOf(d)).toFixed(4)}` };
+      };
+      const small = (v: number) => (v < 0.01 ? `${(v * 100).toFixed(1)} %` : percent(v));
+      return [
+        { label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` },
+        { label: 'Kind of world', value: KIND_NAMES[kindOf(env, body)] },
+        ...COVERS.map((cover, k) => ({ cover, k, share: shares[k]! }))
+          .filter((s) => s.share > 0)
+          .sort((a, b) => b.share - a.share)
+          .map(({ cover, k, share }) => ({ label: cover, value: `${small(share)} of its land in Play in 3D${earthWords(cover) ? `; ${earthWords(cover)}` : ''}`, ...there(k) })),
+      ];
+    }
     case 'gate': {
       const p = made.place;
       const { up, ahead } = viewOf(made);
