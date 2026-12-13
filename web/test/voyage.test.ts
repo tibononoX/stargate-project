@@ -5,7 +5,13 @@ import type { FromVoyage, ToVoyage } from '../src/tuner/camera/voyageRun.ts';
 import { STEPS_OUT, stepsOut, tunnelSize, worldUrl, type Departure } from '../src/tuner/camera/voyage.ts';
 import { WALK } from '../src/lib/character/moves.ts';
 
-vi.mock('../src/lib/audio.ts', () => ({ audio: { setVolume: vi.fn(), play: vi.fn() } }));
+/** What is heard of the tunnel (lib/wormhole/tunnelSound.ts): what it is told, in order. */
+const heard = vi.hoisted(() => {
+  const told: unknown[][] = [];
+  const tunnel = { playing: false, aim: (a: object) => void told.push(['aim', a]), play: (...a: number[]) => void (told.push(['play', ...a]), (tunnel.playing = true)), at: (...a: number[]) => void told.push(['at', ...a]), comes: (white: number) => void told.push(['comes', white]), closingIn: (first: number | null, closes: number | null) => void ((first !== null || closes !== null) && told.push(['closingIn', first, closes])), over: () => void (told.push(['over']), (tunnel.playing = false)) };
+  return { told, tunnel, there: true };
+});
+vi.mock('../src/lib/audio.ts', () => ({ audio: { setVolume: vi.fn(), play: vi.fn(), tunnel: () => (heard.there ? heard.tunnel : null), clockAt: (when: number) => when / 1000 } }));
 vi.mock('../src/tuner/camera/voyageRun.ts', () => ({ VoyageRun: class {} }));
 /** The page's beats, run by hand. */
 const beats = vi.hoisted(() => new Set<() => void>());
@@ -90,6 +96,8 @@ describe('a trip', () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => {
     beats.clear();
+    heard.told.length = 0;
+    [heard.tunnel.playing, heard.there] = [false, true];
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.resetModules();
@@ -171,6 +179,55 @@ describe('a trip', () => {
     expect(left).toHaveBeenCalledTimes(1);
     expect(p.workers).toHaveLength(1);
     expect(host.arrival).not.toBe(arrival);
+  });
+
+  it('is heard from the very moment one is in it, before the page is busy with the world one leaves; then kept in step with its picture to its end', async () => {
+    const p = page();
+    const { voyages } = await import('../src/tuner/camera/voyage.ts');
+    const { seedOf } = await import('../src/lib/wormhole/trip.ts');
+    const host = voyages();
+    host.leave = () => void heard.told.push(['left']);
+    host.prepare();
+    const { say } = p.workers[0]!;
+    say({ kind: 'can', draws: true });
+    const told = () => heard.told.map(([what]) => what);
+    // (Made ready as the gate opens, for the trip its picture will make: the same bands.)
+    host.aim('IBWOkT', 'aGOfLd');
+    expect(heard.told).toEqual([['aim', { seed: seedOf('IBWOkT', 'aGOfLd'), calm: false }]]);
+    host.depart(departure(1700000107));
+    say({ kind: 'hidden' });
+    host.picture(null);
+    expect(told()).toEqual(['aim', 'aim', 'play', 'left']);
+    expect(heard.told[2]![1]).toBe(0);
+    say({ kind: 'heard', at: 1.2, when: 5000, leans: 0.4, white: null, first: null, closes: null });
+    expect(heard.told.at(-1)).toEqual(['at', 1.2, 5, 0.4]);
+    // (The stars closing in, as soon as their coming is sure; the tube closing round one again after them.)
+    say({ kind: 'heard', at: 2.2, when: 6000, leans: 0, white: null, first: 5.6, closes: null });
+    expect(heard.told.slice(-2)).toEqual([['at', 2.2, 6, 0], ['closingIn', 5.6, null]]);
+    say({ kind: 'heard', at: 6, when: 9800, leans: 0, white: 8.5, first: 5.6, closes: null });
+    expect(heard.told.slice(-3)).toEqual([['at', 6, 9.8, 0], ['closingIn', 5.6, null], ['comes', 8.5]]);
+    for (const kind of ['white', 'out', 'over'] as const) say({ kind });
+    expect(heard.told.at(-1)).toEqual(['over']);
+    // (Its last heard out; told once more as it is: nothing begins again.)
+    say({ kind: 'heard', at: 9, when: 12800, leans: 0, white: 8.5, first: null, closes: null });
+    expect(told().filter((what) => what === 'play')).toHaveLength(1);
+  });
+
+  it('goes as well where the page has no sound, and joins in if it has one only once on the way', async () => {
+    const p = page();
+    const { voyages } = await import('../src/tuner/camera/voyage.ts');
+    const host = voyages();
+    heard.there = false;
+    host.aim('IBWOkT', 'aGOfLd');
+    host.depart(departure(1));
+    const { say } = p.workers[0]!;
+    host.picture(null);
+    say({ kind: 'hidden' });
+    say({ kind: 'heard', at: 1, when: 1000, leans: 0, white: null, first: null, closes: null });
+    expect([heard.told.length, p.frames().length]).toEqual([0, 1]);
+    heard.there = true;
+    say({ kind: 'heard', at: 2, when: 2000, leans: 0, white: null, first: null, closes: null });
+    expect(heard.told).toEqual([['play', 2, 2]]);
   });
 
   it('waits for a world as long as it says how far it is, however slow; not for one that says nothing', async () => {

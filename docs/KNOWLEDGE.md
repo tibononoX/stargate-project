@@ -68,6 +68,8 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | **Sound outdoors**: distance, the air's absorption, hills, the ground, echoes, thin air | [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) ("What it rests on") |
 | Thunder as it is made; wind, rain, sea; animals | [sound-plan/03](sound-plan/03-1-the-engine-and-the-open-air.md) (long: search the word) |
 | Bubbles and drops, birds and insects, wind in fifteen plants, caves, under the sea, footsteps | [sound-plan/04](sound-plan/04-after-phase-6-the-sound-tester.md) |
+| **The wormhole's tunnel**: five clips of the films and the show measured | [WORMHOLE_PLAN](WORMHOLE_PLAN.md) (section 11) |
+| **The 1994 film's wormhole heard closely**, moment by moment: its effect told from its music (the show's first episode reuses the effect, 4.3 % faster) | [sound-plan/07](sound-plan/07-the-wormhole-in-the-film.md) |
 | Violent storms, squalls, real strikes measured | [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](GROUNDS.md) |
 
@@ -95,7 +97,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 |---|---|
 | **The gate**: its 3D model; the event horizon and the kawoosh | [GATE_PLAN](GATE_PLAN.md); [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) |
 | Dialling, the server's rules, the socket protocol, the database | [rebuild-plan/01](rebuild-plan/01-1-target-architecture.md), [02](rebuild-plan/02-3-phases.md) |
-| **Travelling to the world dialled**, in Play in 3D: the tunnel, its way from the address, how a world loads behind it; how the stars move in the 1994 movie's and season 1's trip, measured | [WORMHOLE_PLAN](WORMHOLE_PLAN.md) |
+| **Travelling to the world dialled**, in Play in 3D: the tunnel, its way from the address, how a world loads behind it, what it sounds like; how the stars move in the 1994 movie's and season 1's trip, measured | [WORMHOLE_PLAN](WORMHOLE_PLAN.md) |
 | The DHD and the SGC's keyboard | [DHD_PLAN](DHD_PLAN.md) |
 | **The character** | [CHARACTER_PLAN](CHARACTER_PLAN.md) |
 | **Sound**: all of it; Play in 3D's | [SOUND_PLAN](SOUND_PLAN.md); [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) |

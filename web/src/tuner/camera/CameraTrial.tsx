@@ -971,6 +971,8 @@ export function CameraTrial() {
         const { to, aside } = leavesFor;
         [leavesFor, takes] = [null, true];
         const { settings } = useStore.getState();
+        // (A world one came to by a trip is a frame with a sound of its own, gone in a moment: let go of first, or it would end in a click.)
+        if (ARRIVAL) audio.hold(true);
         voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, aside, handed: { ...latest.current.kept, view: ask.view }, volume: heardVolume(settings), fps: settings.fpsLimit });
       }
       // (At the end of a trip: how long this world should still take, then that it is there.)

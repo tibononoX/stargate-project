@@ -313,6 +313,28 @@ describe('the trip', () => {
     expect(ENTRY.turnsTo).toBeLessThanOrEqual(2.1);
   });
 
+  it('knows when it turns white as soon as the world is there, and which way its tunnel goes off: what is heard of it goes by these', () => {
+    for (const load of [2, 6, 8, 17.3]) {
+      let said: number | null = null;
+      const trip = new Trip(wayTo('Earth', 'Chulak'), 5, 8);
+      travel(trip, load, 60, (t) => {
+        if (said === null) expect(t.whiteFrom === null).toBe(t.readyAt === null);
+        said ??= t.whiteFrom;
+        t.view();
+        expect(Math.abs(t.leans)).toBeLessThanOrEqual(1 + 1e-9);
+      });
+      // (Told 2.6 s ahead, it is right within a few pictures; then it is what it was.)
+      expect(Math.abs(trip.whiteAt! - said!)).toBeLessThan(0.08);
+      expect(trip.whiteFrom).toBe(trip.whiteAt);
+    }
+    // (One looks at its wall first, the tunnel to one's right; then into it.)
+    const trip = new Trip(wayTo('Earth', 'Chulak'), 5, 8);
+    trip.view();
+    expect(trip.leans).toBeGreaterThan(0.8);
+    travel(trip, null, ENTRY.turnsTo + 0.1, (t) => void t.view());
+    expect(Math.abs(trip.leans)).toBeLessThan(0.6);
+  });
+
   it('is worked out in a few milliseconds, or the step into the gate would be held up', () => {
     const before = performance.now();
     for (const [a, b] of [['Earth', 'Abydos'], ['Abydos', 'Dakara'], ['Chulak', 'Earth'], ['Earth', 'Chulak']] as const) new Trip(wayTo(a, b), 1, 8);
