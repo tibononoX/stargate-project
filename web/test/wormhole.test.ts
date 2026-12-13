@@ -323,9 +323,21 @@ describe('the trip', () => {
         t.view();
         expect(Math.abs(t.leans)).toBeLessThanOrEqual(1 + 1e-9);
       });
-      // (Told 2.6 s ahead, it is right within a few pictures; then it is what it was.)
-      expect(Math.abs(trip.whiteAt! - said!)).toBeLessThan(0.08);
+      // (Told 2.6 s ahead, it is right within a picture; then it is what it was.)
+      expect(Math.abs(trip.whiteAt! - said!)).toBeLessThan(0.02);
       expect(trip.whiteFrom).toBe(trip.whiteAt);
+    }
+    // (A world that says nothing of how long it takes, there just as the tube should have closed round one again after the stars: the bends stay wider to the end and the
+    // white comes later than the trip planned, by a fifth of a second; told as it will be seen all the same, its flash heard with it. The owner: "synced".)
+    for (const load of [14.5, 15.5, 16.25]) {
+      const trip = new Trip(wayTo('Earth', 'Chulak'), 5, 8);
+      let said: number | null = null;
+      while (!trip.over && trip.whiteAt === null) {
+        if (trip.time >= load) trip.ready();
+        trip.step(DT);
+        said ??= trip.whiteFrom;
+      }
+      expect(Math.abs(trip.whiteAt! - said!), `ready at ${load} s`).toBeLessThan(0.02);
     }
     // (One looks at its wall first, the tunnel to one's right; then into it.)
     const trip = new Trip(wayTo('Earth', 'Chulak'), 5, 8);

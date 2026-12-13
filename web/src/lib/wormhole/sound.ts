@@ -10,7 +10,7 @@
 // - half way, the stars closing in (slit.ts): into the dark as the tunnel's mouth goes by, their metallic swell, their sizzle; the bands rushing in, the swish of the last
 //   star; between the bands their clouds, ringing and sweeping; the tube closing round one again (the 1994 film's, heard closely: docs/sound-plan/07);
 // - all through it, voices far off but loud, as the film's: tones that waver, moans, a whistle falling, given back by a great space;
-// - the end: the rush as its light comes, the thump and the crack as all turns white; out through the surface, the gate's own sound as one steps in (tunnelSound.ts).
+// - the end: the rush as its light comes, the thump and the crack as all flashes white, one stepping out of the arrival gate there, with its own sound as one steps in (tunnelSound.ts).
 import { seededRandom } from '@stargate/shared/random';
 import kept from '../../defaults/wormholeSound.ts';
 import { fourier } from '../ambience/convolve.ts';
@@ -523,8 +523,9 @@ function entrySound(rate: number): Stereo {
 
 /**
  * The end: the roar drawn up and up as its light nears, a rush climbing as it floods the view, the deep swelling under it; as all is white a deep thump and a crack, then the
- * low blow spread over half a second as the clips' are, its air falling away. Out through the surface as the world shows: the gate's own recorded sound, as one steps in
- * (the owner, 2026-12-13: "The water drop sound at the end needs to go and be replaced by the sound made when entering the gate"; tunnelSound.ts).
+ * low blow spread over half a second as the clips' are, its air falling away. The white flash is one stepping out of the arrival gate: there, the gate's own recorded sound as
+ * one steps in (the owner, 2026-12-13: "The water drop sound at the end needs to go and be replaced by the sound made when entering the gate", "The white flash at the end is
+ * supposed to be when you exit the arrival gate, synced"; tunnelSound.ts).
  */
 function arrivalSound(rate: number): Stereo {
   const random = seededRandom(0x3a7e, 6);

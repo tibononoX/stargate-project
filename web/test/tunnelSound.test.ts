@@ -273,8 +273,9 @@ class Clock {
 }
 
 /** A tunnel's sound on a pretended clock, its parts silences of their own lengths; `waits`: made only when told. */
-/** How long the stand-in for the gate's recorded sound is, s. */
+/** How long the stand-in for the gate's recorded sound is, s, and where its burst begins (as the real ones: quiet for a fifth of a second first). */
 const SURFACE = 1.37;
+const BURST = 0.2;
 function setup({ waits = false } = {}) {
   const clock = new Clock();
   const surfaces: number[] = [];
@@ -289,7 +290,8 @@ function setup({ waits = false } = {}) {
       if (!waits) go();
     },
   };
-  const surface = (seed: number) => (surfaces.push(seed), Promise.resolve(clock.createBuffer(2, Math.round(SURFACE * 100), 100) as unknown as AudioBuffer));
+  const recorded = Float32Array.from({ length: Math.round(SURFACE * 100) }, (_, i) => (i < BURST * 100 ? 0.01 : 0.8 * Math.cos(i)));
+  const surface = (seed: number) => (surfaces.push(seed), Promise.resolve({ ...clock.createBuffer(2, recorded.length, 100), sampleRate: 100, length: recorded.length, getChannelData: () => recorded } as unknown as AudioBuffer));
   const sound = new TunnelSound(clock as unknown as BaseAudioContext, {} as AudioNode, renderer, WORMHOLE_SOUND_DEFAULTS, { surface });
   const sources = () => clock.sources;
   // (Each source known by how long it is.)
@@ -412,7 +414,7 @@ describe("the tunnel's sound, in step with its picture", () => {
     for (const s of t.loops()) expect(s.stopped).toBeDefined();
   });
 
-  it("comes out through the surface with the gate's own sound as one steps in, as the world shows; moved if the white is; taken back if it is stopped first", async () => {
+  it("comes out through the arrival gate's surface with the gate's own sound as one steps in, its burst on the white flash; moved if the white is; taken back if it is stopped first", async () => {
     const t = setup();
     t.sound.aim({ seed: SEED });
     await Promise.resolve();
@@ -422,10 +424,13 @@ describe("the tunnel's sound, in step with its picture", () => {
     t.sound.at(6, 16);
     expect(t.surfacings()).toHaveLength(0);
     t.sound.comes(9.5);
-    expect(t.surfacings().map((s) => s.began)).toEqual([expect.closeTo(10 + 9.5 + ARRIVAL.held, 5)]);
+    expect(t.surfacings().map((s) => s.began)).toEqual([expect.closeTo(10 + 9.5 - BURST, 5)]);
     // (The white later: set again, the first let go.)
     t.sound.comes(9.8);
-    expect(t.surfacings().filter((s) => s.stopped === undefined).map((s) => s.began)).toEqual([expect.closeTo(10 + 9.8 + ARRIVAL.held, 5)]);
+    expect(t.surfacings().filter((s) => s.stopped === undefined).map((s) => s.began)).toEqual([expect.closeTo(10 + 9.8 - BURST, 5)]);
+    // (Through the tunnel's own level and its compressor, the exit it is: not at the gate's own, under the tunnel there.)
+    const { out, surfacing } = t.sound as unknown as { out: { to: unknown }; surfacing: { level: { to: { to: unknown } } } };
+    expect(surfacing.level.to.to).toBe(out);
     t.sound.stop();
     expect(t.surfacings().every((s) => s.stopped !== undefined)).toBe(true);
   });

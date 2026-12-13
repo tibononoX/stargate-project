@@ -29,17 +29,20 @@ const OFF = 0.03;
 const COMES_UP: readonly (readonly [at: number, level: number])[] = [[0, 0], [0.03, 0.75], [0.5, 0.85], [1.2, 0.95], [ENTRY.turnsTo, 1]];
 const DRAWN_UP = 1.5;
 const DIES = 0.16;
-/** The surface's sound, when nobody says how loud (audio.ts GATE_LEVEL). */
-const SURFACE_LEVEL = 0.2;
+/**
+ * How loud the gate's sound is as one comes out, into the tunnel's own level: over the tunnel as it flashes white, the exit it is. At the gate's own level, as stepping in,
+ * it was 5 to 18 dB under the tunnel there in every band (the owner's saved levels, 2026-12-13): synced, and not heard.
+ */
+const SURFACE_LIFT = 1;
 /** How far to a side the tunnel is heard at most, as it bends. */
 const LEANS = 0.55;
 
 type Aim = { seed: number; calm: boolean; params: WormholeParams };
 /**
  * `surface`: the sound of passing through the surface as one comes out, recorded, for a trip's `seed` (audio.ts: the gate's own as one steps in, sounds.ts travelWormhole);
- * `surfaceLevel`: how loud, as loud as it is stepping in (audio.ts: the gate's sounds' level), around the tunnel's own level and its compressor.
+ * `gateTrim`: the gate's sounds' trim in the game's mix, a gain (audio.ts; 1: none), over it.
  */
-type Options = { surface?: (seed: number) => Promise<AudioBuffer | null>; surfaceLevel?: () => number };
+type Options = { surface?: (seed: number) => Promise<AudioBuffer | null>; gateTrim?: () => number };
 /** A sound set on the audio clock, beginning at `at`; its own level, to let it go without a click. */
 type Sounding = { source: AudioBufferSourceNode; level: GainNode; at: number };
 type Whole = TunnelLoop | 'entry' | 'arrival' | 'close';
@@ -80,8 +83,9 @@ export class TunnelSound {
   private times = 0;
   private slit: Sounding | null = null;
   private closing: Sounding | null = null;
-  /** Out through the surface: its sound, once it is there, and when it is set. */
+  /** Out through the surface: its sound, once it is there, how far into it its burst begins (s), and when it is set. */
   private surface: AudioBuffer | null = null;
+  private surfaceBurst = 0;
   private surfacing: Sounding | null = null;
   private numbers: WormholeSound;
   /** Which trip is heard: what was asked for one that was stopped since is nobody's. */
@@ -104,7 +108,8 @@ export class TunnelSound {
     for (const [param, value] of [[squeeze.threshold, -16], [squeeze.knee, 10], [squeeze.ratio, 3], [squeeze.attack, 0.005], [squeeze.release, 0.25]] as const) param.value = value;
     squeeze.connect(to);
     this.out = gain(squeeze);
-    this.surfaceOut = gain(to);
+    // (Through the tunnel's level and its compressor: louder than the gate's own sounds are, and held in with the rest.)
+    this.surfaceOut = gain(this.out);
     this.lean = ctx.createStereoPanner();
     this.lean.connect(this.out);
     const roar = gain(this.lean);
@@ -160,7 +165,7 @@ export class TunnelSound {
     this.surface = null;
     void this.options.surface?.(seed).then((buffer) => {
       if (key !== this.key) return;
-      this.surface = buffer;
+      [this.surface, this.surfaceBurst] = [buffer, buffer ? burstOf(buffer) : 0];
       this.set();
     });
     this.ask(FIRST);
@@ -297,10 +302,11 @@ export class TunnelSound {
     if (white !== null && !this.arrival) {
       this.made('arrival', (buffer) => (this.arrival ??= this.start(buffer, this.gains.arrival, this.zero! + this.white! - ARRIVAL_LANDS, { ended: () => this.stop() })));
     }
-    // Out through the surface as the world shows (trip.ts ARRIVAL.held after the white): the gate's own sound, as one steps in.
+    // Out through the arrival gate's surface as all flashes white (the owner, 2026-12-13: "The white flash at the end is supposed to be when you exit the arrival gate, synced"):
+    // the gate's own sound as one steps in, its burst on the flash (each of them is quiet for a fifth of a second first).
     if (white !== null && this.surface && !this.surfacing) {
       this.surfaceOut.gain.setTargetAtTime(this.surfaceLevel(), now, 0.02);
-      this.surfacing = this.start(this.surface, this.surfaceOut, zero + white + ARRIVAL.held);
+      this.surfacing = this.start(this.surface, this.surfaceOut, zero + white - this.surfaceBurst);
     }
     // The stars closing in, once sure (none heard after the end has begun); the tube closing round one again.
     const { first, closes } = this;
@@ -313,9 +319,9 @@ export class TunnelSound {
     }
   }
 
-  /** How loud the surface's sound is: as stepping in, under the sliders of the whole and of coming out. */
+  /** How loud the surface's sound is, under the slider of coming out (and the whole's, as all the tunnel is). */
   private surfaceLevel(): number {
-    return (this.options.surfaceLevel?.() ?? SURFACE_LEVEL) * gainOfDb(this.numbers.whole) * gainOfDb(this.numbers.arrival);
+    return SURFACE_LIFT * (this.options.gateTrim?.() ?? 1) * gainOfDb(this.numbers.arrival);
   }
   /** The stars' part for this trip, the `times`-th time they come. */
   private slitPart(): TunnelPart {
@@ -410,6 +416,17 @@ const comesUp = (t: number) => {
   const [[a, x], [b, y]] = [COMES_UP[k - 1]!, COMES_UP[k]!];
   return x + ((y - x) * (t - a)) / (b - a);
 };
+
+/** How far into a recorded sound its burst begins, s: the first five thousandths of a second where it reaches a quarter of its loudest. */
+export function burstOf(buffer: AudioBuffer): number {
+  const sides = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+  const step = Math.max(1, Math.round(buffer.sampleRate * 0.005));
+  const loudest = (from: number) => sides.reduce((m, side) => side.subarray(from, from + step).reduce((n, v) => Math.max(n, Math.abs(v)), m), 0);
+  let most = 0;
+  for (let i = 0; i < buffer.length; i += step) most = Math.max(most, loudest(i));
+  for (let i = 0; i < buffer.length; i += step) if (loudest(i) > 0.25 * most) return i / buffer.sampleRate;
+  return 0;
+}
 
 /** Let go of at once, without a click. */
 function end({ source, level }: Sounding): null {

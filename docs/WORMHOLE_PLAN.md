@@ -171,7 +171,7 @@ show's first episode, Continuum, its fourth season. **Made, for the owner to hea
 - thin glassy streaks at 5 to 9 kHz (the film, the first episode, Continuum): short ones that dive and climb, long hissing ones;
 - stepping in, a burst, then a low swell 1.6 s later (the film); at the end a rise, and a low blow as all turns white;
 - **the 1994 film, heard closely**, then again at the owner's word (docs/sound-plan/07): a zip and a whoom stepping in, a jet in the tunnel's highs; for the stars a low blow, a metallic
-  swell, a sizzle, a rush as the bands close in, glassy ringing between them; far voices that waver as a singer's; more punch, the whole louder; coming out, the gate's own sound.
+  swell, a sizzle, a rush as the bands close in, glassy ringing between them; far voices that waver as a singer's; more punch, the whole louder; the flash at the end, out of the gate, its own sound.
 
 **How it is made.** The roar is three loops of unlike lengths (rumble, body, air), each from its spectrum, so with no seam; the streaks a fourth. A band's whoosh is made for that very band: how it is
 heard follows from how it is drawn, every part of its length the fainter the farther, so what comes at one swells then stops, what overtakes bursts then dies away. Stepping in and the end

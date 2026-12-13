@@ -417,9 +417,9 @@ export class AudioManager {
    */
   tunnel(): TunnelSound | null {
     if (!this.ctx || !this.master) return null;
-    // (Out through the surface at its end, the gate's own sound as one steps in: one of them for each trip.)
+    // (Out through the arrival gate at its end, as it flashes white, the gate's own sound as one steps in: one of them for each trip.)
     const surface = (seed: number) => this.load(cueSound('travelWormhole', undefined, seededRandom(seed, 3)));
-    return (this.tunnelSound ??= new TunnelSound(this.ctx, this.master, this.renderer, WORMHOLE_SOUND, { surface, surfaceLevel: () => this.gateLevel }));
+    return (this.tunnelSound ??= new TunnelSound(this.ctx, this.master, this.renderer, WORMHOLE_SOUND, { surface, gateTrim: () => this.gateLevel / GATE_LEVEL }));
   }
   private tunnelSound: TunnelSound | null = null;
 

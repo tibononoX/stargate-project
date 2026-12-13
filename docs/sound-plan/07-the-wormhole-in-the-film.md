@@ -82,6 +82,15 @@ sample 10 dB under the most (the game's volume at half); in step, no fault. Agai
 
 **Then the owner, in the tool:** "Save as new defaults" with the rumble 11 dB up, stepping in 10, the stars 9, the clouds and the voices 8, the body and the whooshes 6, the air and the
 streaks 4 (`web/src/defaults/wormholeSound.ts`, with the trip's own numbers): louder still, as they want it. And: "The water drop sound at the end needs to go and be replaced by
-the sound made when entering the gate (we have it in 2d I think)". So the splash and the bubbles are gone; as the world shows (`ARRIVAL.held` after the white) the tunnel plays
-the gate's own recording as one steps in (`sounds.ts` travelWormhole, one of seven for each trip), set on the audio clock ahead, at the gate's sounds' own level, around the
-tunnel's level and its compressor, so that it is as loud coming out as going in (the "Coming out" slider over it).
+the sound made when entering the gate (we have it in 2d I think)". So the splash and the bubbles are gone; the tunnel plays the gate's own recording as one steps in
+(`sounds.ts` travelWormhole, one of seven for each trip), set on the audio clock ahead. First set as the world shows, 0.3 s after the white; then the owner: "The white flash
+at the end is supposed to be when you exit the arrival gate, synced". The flash takes under a tenth of a second (the end from 3.6 to 1.4 radii off at the trip's speed); each
+recording is quiet for 0.15 to 0.22 s before its burst, so it is started that much ahead, measured on the sound itself (`burstOf`: the first 5 ms at a quarter of its loudest).
+
+- **Its moment.** The white is told ahead, as soon as the world is there, and what is heard of it set by it: a world there just as the tube should have closed round one again
+  after the stars (the plan counting it closed, its bends still drawn wider) had the white come 0.22 s after the plan, too late to be put right. Its moment is now followed
+  ahead as the trip's steps will take it (`trip.ts` `whiteFrom`): within a picture for worlds ready at any moment, saying their time right, too soon, or not at all (1,692
+  trips at 30 to 165 pictures a second; it had been 0.22 s off in a window of 2.5 s, about when a 3D world is there). Walked: the burst within 10 ms of the flash.
+- **How loud.** At the gate's own level, as stepping in, it was 5 to 18 dB under the tunnel at the flash in every band (with the saved levels): synced, and not heard. It goes
+  through the tunnel's own level and its compressor (`SURFACE_LIFT`): 6 to 8 dB over the tunnel in its body (150 to 400 Hz), level with it to 2.5 kHz, the peak there as it
+  was (held in with the rest); the "Coming out" slider over it, and the gate's trim in the game's mix.
