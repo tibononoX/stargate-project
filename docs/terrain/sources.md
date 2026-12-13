@@ -356,3 +356,114 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S157] The ocean's floor by its age (B. Parsons and J. Sclater, 1977): https://en.wikipedia.org/wiki/Seafloor_depth_versus_age; its crust stretched and
   cooling over some 63 million years, D. McKenzie (1978), through a search,
   https://edisciplinas.usp.br/pluginfile.php/4959420/mod_resource/content/1/McKenzie1978.pdf.
+- [S158] Rain or snow by air temperature and humidity, 17.8 million reports from 6,883 Northern Hemisphere stations: K. Jennings et al., Nature
+  Communications 9 (2018), https://pmc.ncbi.nlm.nih.gov/articles/PMC5861046.
+- [S159] New snow's density, hourly at four Alpine stations, corrected for settling: K. Helfricht et al., Hydrology and Earth System Sciences 22 (2018),
+  https://hess.copernicus.org/articles/22/2655/2018/hess-22-2655-2018.html.
+- [S160] How a pack settles: W. Paterson (1994) as given by the Science Learning Hub, https://www.sciencelearn.org.nz/resources/1391-snow-and-ice-density;
+  R. Essery, snow modelling at ECMWF (2006), https://www.ecmwf.int/sites/default/files/elibrary/2007/74420-snow-modelling_0.pdf.
+- [S161] SnowTran-3D 2.0, the terrain's wind weight, wind packing, Tabler's drift profile: G. Liston et al., Journal of Glaciology 53 (2007),
+  https://doi.org/10.3189/172756507782202865.
+- [S162] Snow cover in the Pyrenees from satellites, by aspect and month: S. Gascoin et al., Hydrology and Earth System Sciences 19 (2015),
+  https://hess.copernicus.org/articles/19/2337/2015/.
+- [S163] Degree-day factors at the equilibrium lines of 66 glaciers: R. Braithwaite, Journal of Glaciology (2008),
+  https://www.cambridge.org/core/product/6C2362F61B7DE7F153247A039736D54C/core-reader.
+- [S164] Melt from air temperature and absorbed sunlight, Haut Glacier d'Arolla: F. Pellicciotti et al., Journal of Glaciology 51 (2005),
+  https://doi.org/10.3189/172756505781829124.
+- [S165] Snow's albedo and its ageing: J. Oerlemans and W. Knap, Morteratschgletscher, Journal of Glaciology (1998),
+  https://resolve.cambridge.org/core/journals/journal-of-glaciology/article/1-year-record-of-global-radiation-and-albedo-in-the-ablation-zone-of-morteratschgletscher-switzerland/F30150EB1AD9D62A0C007C22FFAE7B6A;
+  mountain glaciers' albedo, The Cryosphere 14 (2020), https://tc.copernicus.org/articles/14/3249/2020/tc-14-3249-2020.pdf.
+- [S166] The climate at the equilibrium line of 104 glaciers, summer warmth against precipitation: A. Ohmura and M. Boettcher, Journal of Glaciology (2018),
+  https://www.cambridge.org/core/product/4FAE6144962C104754F0963910CE2DB2/core-reader.
+- [S167] Blowing snow's sublimation on a Canadian Rockies ridge: M. MacDonald, J. Pomeroy and A. Pietroniro, Hydrology and Earth System Sciences 14 (2010),
+  https://hess.copernicus.org/articles/14/1401/2010/.
+- [S168] Kilimanjaro's ice, lost mostly to sublimation: N. Cullen et al., its summit's energy balance,
+  https://resolve.cambridge.org/core/journals/annals-of-glaciology/article/energybalance-model-validation-on-the-top-of-kilimanjaro-tanzania-using-eddy-covariance-data/58BF23D79C929938895A90FC6F4A53AC;
+  T. Mölg et al., a slope glacier's mass balance, https://knmi.nl/research/publications/mass-balance-of-a-slope-glacier-on-kilimanjaro-and-its-sensitivity-to-climate.
+- [S169] How fast air cools with height: C. Rolland (2003), the Alps,
+  https://bibbase.org/network/publication/rolland-spatialandseasonalvariationsofairtemperaturelapseratesinalpineregions; J. Minder et al. (2010), the
+  Cascades, https://ui.adsabs.harvard.edu/abs/2010JGRD..11514122M.
+- [S170] How long Alpine snow lasts by height: F. Hüsler et al., The Cryosphere 8 (2014), https://tc.copernicus.org/articles/8/73/2014/.
+- [S171] The snow line through the year in the outer tropics (Zongo): A. Rabatel et al., Journal of Glaciology (2012),
+  https://www.cambridge.org/core/journals/journal-of-glaciology/article/can-the-snowline-be-used-as-an-indicator-of-the-equilibrium-line-and-mass-balance-for-glaciers-in-the-outer-tropics/251F4593F3A87974962CCA8AA2226A33.
+- [S172] The dry Andes' snow: S. Hastenrath (1967), Peru's snow line, https://www.cambridge.org/core/product/612B481F59DB84DC31B416AE304C710E/core-reader;
+  F. Saavedra et al., The Cryosphere 12 (2018), https://tc.copernicus.org/articles/12/1027/2018/.
+- [S173] Very small glaciers, the snow that feeds them, steep slopes shedding theirs: M. Huss and M. Fischer, Frontiers in Earth Science 4 (2016),
+  https://www.frontiersin.org/articles/10.3389/feart.2016.00034/pdf.
+- [S174] The Southern Alps' equilibrium line along and across the range: T. Chinn et al., Journal of Glaciology (2005),
+  https://www.cambridge.org/core/journals/journal-of-glaciology/article/use-of-the-ela-as-a-practical-method-of-monitoring-glacier-response-to-climate-in-new-zealands-southern-alps/EFC3D3E25DA7D5DDEBAA0EB99F1ABC1F.
+- [S175] Glaciation rising into a range's dry side, abstracts only: S. Porter (1977), the Cascades,
+  https://resolve-he.cambridge.org/core/journals/journal-of-glaciology/article/present-and-past-glaciation-threshold-in-the-cascade-range-washington-usa-topographic-and-climatic-controls-and-paleoclimatic-implications/AB93B990C1B4F6940DB7AFB8E27F19EF;
+  the southern Coast Mountains, Annals of Glaciology,
+  https://cambridge.org/core/services/aop-cambridge-core/content/view/D7726941E403AC3B2083D78DADA3DE00/S0260305500008272a.pdf/climatic_effects_on_glacier_distribution_across_the_southern_coast_mountains_bc_canada.pdf.
+- [S176] Glaciers lower on faces turned from the sun, across the World Glacier Inventory: I. Evans and N. Cox (2005),
+  https://durham-repository.worktribe.com/output/1572871/global-variations-of-local-asymmetry-in-glacier-altitude-separation-of-north-south-and-east-west-components.
+- [S177] What snow depth varies with above the tree line in western North America: C. Tennant et al. (2017), https://scholarworks.boisestate.edu/geo_facpubs/370.
+- [S178] Drift on a ridge in three storms, the lee's load by the cube of the wind: P. Föhn, Journal of Glaciology (1980), https://doi.org/10.3189/S0022143000010984.
+- [S179] The wind's share of each storm in an avalanche start zone: M. Mases et al., Annals of Glaciology 26 (1998), https://doi.org/10.3189/1998AoG26-1-237-241.
+- [S180] Snow fences, drifts behind barriers, transport by the wind, its sublimation over a fetch: R. Tabler, "Controlling blowing and drifting snow
+  with snow fences and road design" (2003), https://www.esf.edu/willow/documents/Tabler2003-ControllingBlowingandDriftingSnow.pdf.
+- [S181] Wind and snow in mountains, a review: R. Mott et al., Frontiers in Earth Science 6 (2018), https://www.frontiersin.org/articles/10.3389/feart.2018.00197/full.
+- [S182] The winds that start dry and wet snow moving: L. Li and J. Pomeroy (1997), https://scilit.com/publications/804a0cd2e731a83aa94fdede0ddd3b7c.
+- [S183] Sx, the steepest upwind horizon: A. Winstral et al. (2002), https://lternet.edu/biblio/spatial-snow-modeling-of-wind-redistributed-snow-using-terrain-based-parameters/;
+  its search as implemented in CHM, https://chm.readthedocs.io/en/develop/api/classWinstral.html.
+- [S184] Simple terrain measures against hourly laser scans of a release area: Ruttner et al., The Cryosphere 20 (2026),
+  https://tc.copernicus.org/articles/20/4185/2026/.
+- [S185] A rule-based model of drifting snow in Scotland: R. Purves et al., Annals of Glaciology 26 (1998), https://doi.org/10.3189/1998AoG26-1-197-202.
+- [S186] Cornices failing in spring, Svalbard: S. Vogel et al., The Cryosphere 6 (2012), https://tc.copernicus.org/articles/6/157/2012/.
+- [S187] Cornices in a wind tunnel, and the field's figures: H. Yu et al., The Cryosphere 17 (2023), https://tc.copernicus.org/articles/17/639/2023/.
+- [S188] A cornice's growth and fall, laser-scanned at Gruvefjellet: H. Hancock et al., Natural Hazards and Earth System Sciences 20 (2020),
+  https://nhess.copernicus.org/articles/20/603/2020/.
+- [S189] Snow's surface forms, ripples to sastrugi: K. Kochanski et al., The Cryosphere 13 (2019), https://tc.copernicus.org/articles/13/1267/2019/.
+- [S190] SnowSlide, snow moved off steep slopes: M. Bernhardt and K. Schulz, Geophysical Research Letters 37 (2010),
+  https://research-groups.usask.ca/hydrology/documents/CRHM_papers/Bernhardt_Shultz_2010.pdf.
+- [S191] Snow on a steep rock face near Davos: C. Sommer et al., Frontiers in Earth Science 3 (2015),
+  https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2015.00073/full.
+- [S192] Snow's angle of repose by temperature, after Fearing's measurements, in graphics: T. Hinks and K. Museth, Eurographics (2009),
+  https://www.museth.org/Ken/Publications_files/Hinks-Museth_EG09.pdf.
+- [S193] Conifers catching snow, the maximum load, new snow's density by temperature: N. Hedstrom and J. Pomeroy, Hydrological Processes (1998),
+  https://research-groups.usask.ca/hydrology/documents/pubs/papers/hedstrom_pomeroy_1998.pdf.
+- [S194] Interception in maritime Oregon, its abstract: P. Storck et al., Water Resources Research (2002), https://zendy.io/title/10.1029/2002wr001281.
+- [S195] Canopy snow and the forest's pack at Marmot Creek: Z. Lv and J. Pomeroy (2020),
+  https://research-groups.usask.ca/hydrology/documents/pubs/papers/lv_pomeroy_2020.pdf.
+- [S196] Forests' snow against their clearings', unloading at a thaw: C. Ellis et al., Hydrology and Earth System Sciences 14 (2010),
+  https://hess.copernicus.org/articles/14/925/2010/hess-14-925-2010.pdf.
+- [S197] Snow and rime loads on Finnish trees: I. Lehtonen et al., Silva Fennica (2014), https://www.silvafennica.fi/article/1120.
+- [S198] Branches bending under a load: L. Ray and M. Bret-Harte, Frontiers in Plant Science (2019),
+  https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2019.00059/pdf; frozen shrubs, PNAS Nexus (2022), https://doi.org/10.1093/pnasnexus/pgac131.
+- [S199] Snow under aspen against conifers: G. LaMalfa and R. Ryel (2008), https://digitalcommons.usu.edu/wild_facpub/7.
+- [S200] Snow on boards as branches, by temperature: R. Pfister and M. Schneebeli, https://coldregionsresearch.tpub.com/SR98_10/SR98_100103.htm.
+- [S201] Snow depth from a forest's edge out, Grand Mesa: E. Hojatimalekshah et al., The Cryosphere 15 (2021), https://tc.copernicus.org/articles/15/2187/2021/.
+- [S202] A tree well at the end of melt, its abstract: J. Hardy and D. Albert, Hydrological Processes 9 (1995), https://zendy.io/title/10.1002/hyp.3360090808.
+- [S203] Snow under trees melting first where winters are mild: J. Lundquist et al. (2013), as told by UW News,
+  https://washington.edu/news/2013/11/13/snow-melts-faster-under-trees-than-in-open-areas-in-mild-climates; sunny and shaded forest edges, W. Currier
+  and J. Lundquist (2018), its abstract, https://zendy.io/title/10.1029/2018wr022553.
+- [S204] Shrubs and snow: I. Myers-Smith and D. Hik (2013), https://pmc.ncbi.nlm.nih.gov/articles/PMC3810868; M. Sturm et al. (2001),
+  https://openpolar.no/Record/ftciteseerx:oai:CiteSeerX.psu:10.1.1.465.5847; C. Ménard et al. (2014), https://nora.nerc.ac.uk/id/eprint/20308/.
+- [S205] Rime and hoar frost: https://en.wikipedia.org/wiki/Rime_ice; https://en.wikipedia.org/wiki/Crown_snow-load; surface hoar, UBC's ATSC 113,
+  https://www.eoas.ubc.ca/courses/atsc113/snow/met_concepts/07-met_concepts/07i-surface-hoar/.
+- [S206] Walking in snow: the Pandolf equation after Soule and Goldman (1972), https://en.wikipedia.org/wiki/Pandolf_equation; Ramaswamy et al. (1966),
+  https://scilit.com/publications/1d45f85ac276be0fbdae8b9889cbbd77; raised footprints, https://www.cnfaic.org/observations/magnum-20/.
+- [S207] Snow's sound, from popular and summary sources: Arabadzhi's recordings (1968) as retold, https://science.mail.ru/news/59158-pochemu-sneg-skripit-pod-nogami/;
+  https://www.lib.montana.edu/acoustic-atlas/acoustic-atlas-blog/posts/squeaky-snow.html; https://www.scientificamerican.com/article/why-does-snow-squeak-when-stepped-on/;
+  fresh snow's absorption (Herrin), https://www.accuweather.com/en/weather-news/why-does-it-become-so-quiet-after-a-fresh-snowfall/70000676; a thin
+  cover's damping, a summary, https://mediatum.ub.tum.de/doc/980015/980015.pdf.
+- [S208] Where slabs release: D. McClung (2013), its abstract, https://link.springer.com/article/10.1007/s11069-013-0771-2; J. Schweizer and B. Jamieson,
+  186 skier-triggered slabs (2000), https://www.wsl.ch/fileadmin/user_upload/WSL/Mitarbeitende/schweizj/Schweizer_Jamieson_SnowCoverProperties_ISSW2000.pdf.
+- [S209] Mapping release areas: Y. Bühler et al., Natural Hazards and Earth System Sciences 18 (2018), https://nhess.copernicus.org/articles/18/3235/2018/.
+- [S210] 97 extreme Pyrenean avalanches, runout's alpha-beta fits compared: P. Oller et al., Journal of Glaciology (2021), https://doi.org/10.1017/jog.2021.50.
+- [S211] Forests that hold the snow: J. Breschan et al., Remote Sensing 10 (2018), https://www.mdpi.com/2072-4292/10/3/433.
+- [S212] Avalanche paths and fans in British Columbia's Cascades: F. de Scally et al. (2001), https://blogs.ubc.ca/olav/files/2015/03/DeSally_et_al_2001.pdf.
+- [S213] Rogers Pass's avalanche paths, a summary: Parks Canada, https://parks.canada.ca/pn-np/bc/glacier/nature/controle-avalanche-control/fact.
+- [S214] Plants on avalanche paths: D. Butler and C. Sawyer, Natural Hazards and Earth System Sciences 8 (2008), https://nhess.copernicus.org/articles/8/303/2008/;
+  E. Peitzsch et al. (2024), a summary, https://www.usgs.gov/publications/characterizing-vegetation-and-return-periods-avalanche-paths-using-lidar-and-aerial.
+- [S215] Avalanche deposits and the talus they sweep: V. Jomelli (1999), https://doi.org/10.7202/004883ar.
+- [S216] Avalanche snow outlasting the cover round it: Colorado Geological Survey, https://coloradogeologicalsurvey.org/hazards/avalanche/; USGS Bulletin
+  1221-A, https://www.nps.gov/parkhistory/online_books/geology/publications/bul/1221-A/sec2.htm.
+- [S217] Rockfall talus, its angles and sorting, relict rock glaciers: S. Thompson (1999), https://doi.org/10.7202/004881ar.
+- [S218] How fast map lichen grows in north-west Scotland, a summary: T. Bradwell and R. Armstrong (2007),
+  https://nora.nerc.ac.uk/id/eprint/2361/1/BRADWELL_ARMSTRONG_2007_nora.pdf.
+- [S219] Angles of repose at 0.1 and 0.38 g, its abstract: M. Kleinhans et al. (2011),
+  https://research.tudelft.nl/en/publications/static-and-dynamic-angles-of-repose-in-loose-granular-materials-u/.
+- [S220] The wind that starts snow moving, as a friction velocity A·√(g·d·ρp/ρa): A. Clifton et al. (2006),
+  https://www.cambridge.org/core/product/41DC91459A55A5DA3F895F7DF7EA1BE5.

@@ -51,6 +51,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | Each coast from what its plates do there: deep at once or shallow for 100 km, shelves, the ocean's floor, reefs, beaches, the sea's colour by its depth | [terrain/2.14](terrain/2.14-coasts.md) |
 | Mountain ranges from afar: their shape, valleys, height limits, wear | [terrain/3.8](terrain/3.8-ranges.md) |
 | Mountains as a person sees them; why generated ones look false | [terrain/3.12](terrain/3.12-mountains-up-close.md) |
+| **Snow**: rain or snow, how deep, how long it lies, the snow line along and across a range, the wind on ridges, cornices; on trees, rocks and boots, its sound; avalanches, scree; on other worlds | [terrain/3.13](terrain/3.13-snow.md), [3.14](terrain/3.14-snow-on-things-avalanches-scree.md) |
 | Rivers and lakes | [terrain/3.10-3.11](terrain/3.10-3.11-rivers-lakes.md) |
 | Coasts, glaciers, frozen ground, dunes, karst, caves, hillsides | [terrain/3](terrain/3-surface.md) |
 | What past climates left: ice ages, sea levels, dried seas, megafloods, loess | [terrain/3.9](terrain/3.9-deep-time.md) |
@@ -75,18 +76,19 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | Violent storms, squalls, real strikes measured | [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](GROUNDS.md) |
 
-**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S157 with their links; search it for `[S41]`, or by subject:
+**The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S220 with their links; search it for `[S41]`, or by subject:
 plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
 ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
 volcanoes S76 to S96 · mountains up close S99 to S105 · where biomes meet S107 to S119 · the rarer biomes S121 to S131, S142 to S148 · seasons and the rain belt S132, S133, S151 ·
-the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
+the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157 · snow, its wind, avalanches and scree S158 to S220. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
 
 ## How others do it
 
 | What | Where |
 |---|---|
 | How Elite Dangerous makes its planets | [planet-terrain-plan/01](planet-terrain-plan/01-elite-and-the-jump.md) |
-| **What big 3D games do to draw a frame** (GTA VI): shadows, anti-aliasing, reflections, bounced light, upscaling, far trees as impostors; what suits WebGL2 | [RENDER_TRICKS](RENDER_TRICKS.md) |
+| **What big 3D games do to draw a frame** (GTA VI): shadows, anti-aliasing, reflections, bounced light, upscaling, far trees as impostors; what suits WebGL2 | [RENDER_TRICKS](RENDER_TRICKS.md), its index; [render-tricks/01](render-tricks/01-a-frame-as-gta-vi-draws-it.md) |
+| **How games and papers draw snow**: footprints round the player (Arkham Origins' and its cost), snow's edge without contour lines, its shade and still glints, crowns as one mass, what fits WebGL2 | [render-tricks/02](render-tricks/02-snow.md) |
 | Terrain in papers: erosion, rivers, realism, plants spread over it | S49, S50, S97, S98, S106, S120 in [sources.md](terrain/sources.md) |
 | Walks and runs recorded on real people, and how ours are made from them | [character-plan/02](character-plan/02-phase-4-better-people-done-2026-12-07-fo.md) |
 | Spatial sound in games (Steam Audio, Resonance Audio, Wwise) | [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) |
@@ -113,6 +115,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Its planet made from the rules, phase by phase; each rule against the code | [TERRAIN_PLAN](TERRAIN_PLAN.md); [terrain/14](terrain/14-code-status.md) |
 | Its land as one surface from orbit to the ground; why places are read in small steps on the card | [PLANET_TERRAIN_PLAN](PLANET_TERRAIN_PLAN.md); [its part 06](planet-terrain-plan/06-small-steps-alone.md) |
 | Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
+| Its snow as designed for phase 6: one year worked out a pixel, the wind's share, avalanche paths, cornices, scree, footprints | [land 15](land-up-close-plan/15-the-snow.md) |
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md); the rocks themselves [14](land-up-close-plan/14-the-rocks.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
 | **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |

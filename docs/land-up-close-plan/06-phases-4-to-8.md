@@ -57,14 +57,16 @@ Part of [the land up close plan](../LAND_UP_CLOSE_PLAN.md), after [04-the-phases
    rule, `steepOver`): 5 % of the dry range's trees had stood there.
 
 6. **Snow, scree and avalanche paths.** The mountains' covers where wind, sun and falling rock put them.
+   **Designed in full in [part 15](15-the-snow.md)** (2026-12-13): one closed-form year a pixel, every terrain term a shift of the snow line, one
+   rule in place of today's seven; it corrects some of the figures below (the lee's share, the line along a range, phase 4's shifts on snow).
    Builds: snow by the wind (lee slopes some twice the snow of the windward ones beside them, windward crests bare, the ridge as a whole no more
    than flat ground; cornices on lee edges steeper than some 25°) and by the sun (shaded faces keeping it longer and lower; in summer patches in
    hollows, gullies and couloirs only); by season, gathering and going by the heat it gets (docs/LOOK_RULES.md); snow cover fed back into `coverAt`;
    scree's look and its rocks placed by cliff and gully, the biggest at a cone's foot; avalanche paths from 30 to 45° slopes holding snow above the
    trees, below cornices and couloirs, each a stripe of shrubs and grass through the forest to a fan of debris (avalanche.ts ⇔ its GLSL, salt 2090),
    read by `woodsAt`, the trees' rule (treePlaces.ts and its GLSL) and `thingsOf`; footsteps on scree and snow; snow on the trees themselves.
-   Checked: at equal heights, the lee's snow some twice the windward's; snow summed over a ridge as much as flat ground's at its height; the snow
-   line level along a range, lower on its shaded side; paths counted, only where their rules hold; footsteps; the shots; its 0.2 ms.
+   Checked: at equal heights, the lee's snow against the windward's near its world's ratio (1.6 on the mean, 1.1 to 2.7: part 15); snow summed
+   over a ridge as much as flat ground's at its height; the snow line level along a range, lower on its shaded side; paths counted, only where their rules hold; footsteps; the shots; its 0.2 ms.
    Waits on: D3, D5.
    Done first (2026-12-13): the rocks themselves, each world's by its bedrock, worn or as they broke by where they lie ([part 14](14-the-rocks.md)).
 
