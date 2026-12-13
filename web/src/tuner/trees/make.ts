@@ -1157,13 +1157,22 @@ export function pads(seed: number, o: Pads): Mesh {
  * A tuft of grass (the flora's tussock), or a patch of it (`patch`, its radius, m: the savanna's tall grass): `blades` cards of three blades from
  * a foot `foot` wide, the middle's upright, the rim's leaning out `spread` and arching over `arch`; `dead` of them a skirt hanging round it in
  * `deadCol`; `stems` seed stems `stemHigh` high, a head of buds on each (`head`, their material, `headLong` long). `mat`: its cards' (grass
- * blades unless it says: a dwarf shrub's twigs of small leaves).
+ * blades unless it says: a dwarf shrub's twigs of small leaves). `clumps`: a patch's blades in that many bunches `foot` wide, bare ground between.
+ * `stemThick`, its stems' radius (0.004 unless it says); `nod`, how its heads hang (-0.3, drooping, unless it says; above 1, nearly upright).
  */
-export type Tuft = { blades: number; high: number; foot: number; spread: number; arch: number; wide: number; cols: [V3, V3]; dead?: number; deadCol?: V3; stems?: number; stemHigh?: number; patch?: number; mat?: number; head?: number; headLong?: number; headWide?: number };
+export type Tuft = { blades: number; high: number; foot: number; spread: number; arch: number; wide: number; cols: [V3, V3]; dead?: number; deadCol?: V3; stems?: number; stemHigh?: number; patch?: number; mat?: number; head?: number; headLong?: number; headWide?: number; clumps?: number; stemThick?: number; nod?: number };
 export function tuft(seed: number, o: Tuft): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.deadCol ?? o.cols[1];
+  const bunches = Array.from({ length: o.clumps ?? 0 }, (): V3 => {
+    const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * (o.patch ?? 0);
+    return [Math.cos(a) * d, 0, Math.sin(a) * d];
+  });
   const at = (): [V3, number, V3] => {
+    if (bunches.length) {
+      const c = bunches[Math.floor(r() * bunches.length)]!, a = r() * 2 * Math.PI, d = Math.sqrt(r());
+      return [[c[0] + Math.cos(a) * d * o.foot, -0.02, c[2] + Math.sin(a) * d * o.foot], d, [Math.cos(a), 0, Math.sin(a)]];
+    }
     const a = r() * 2 * Math.PI, d = Math.sqrt(r()), R = o.patch ?? o.foot;
     const out: V3 = o.patch ? [Math.cos(r() * 6.28), 0, 0] : [Math.cos(a), 0, Math.sin(a)];
     if (o.patch) out[2] = Math.sqrt(1 - out[0] * out[0]) * (r() < 0.5 ? -1 : 1);
@@ -1190,8 +1199,8 @@ export function tuft(seed: number, o: Tuft): Mesh {
     const [foot, , out] = at();
     const H = (o.stemHigh ?? o.high * 1.4) * (0.85 + 0.15 * r());
     const top = add(foot, [out[0] * H * 0.15, H, out[2] * H * 0.15]);
-    limb(m, [foot, mix(foot, top, 0.5), top], 0.004, 0.003, 3, m.bark, M.smoothBark);
-    buds(m, r, top, unit(add(out, [0, -0.3, 0])), MID ? 1 : 2, o.headLong ?? 0.13, o.head, o.headWide);
+    limb(m, [foot, mix(foot, top, 0.5), top], o.stemThick ?? 0.004, (o.stemThick ?? 0.004) * 0.75, 3, m.bark, M.smoothBark);
+    buds(m, r, top, unit(add(out, [0, o.nod ?? -0.3, 0])), MID ? 1 : 2, o.headLong ?? 0.13, o.head, o.headWide);
   }
   return m;
 }

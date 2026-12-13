@@ -24,7 +24,7 @@ export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
 /** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
 export const AGES = ['Young', 'Grown', 'Old'] as const;
 /** The families of biomes, in the order of the plan's phases, as far as they are made. */
-export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt', 'Cold and dry lands', 'Mild coasts', 'Wet ground', 'Bare worlds'] as const;
+export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt', 'Cold and dry lands', 'Mild coasts', 'Wet ground', 'Bare worlds', 'Grass, place by place'] as const;
 
 export type Kind = {
   label: string;
@@ -119,6 +119,16 @@ const GRASS_YEAR: readonly [Look, Look, Look, Look] = [
   { tone: [[1.95, 1.25, 1.5], [2.1, 1.32, 1.6]], leaves: 1, fruit: { colour: [0.82, 0.77, 0.62], share: 1 }, onBuds: true },
   { tone: [[2.05, 1.45, 2.5], [2.15, 1.5, 2.7]], leaves: 1 },
 ];
+// The grass, place by place (docs/flora/02): each place's green, and its year as the colours it turns to, a blade's two tones apart (`toward`).
+const toward = (cols: [V3, V3], a: V3, b: V3 = a): readonly [V3, V3] => {
+  const mid = mix(cols[0], cols[1], 0.5);
+  return [[a[0] / mid[0], a[1] / mid[1], a[2] / mid[2]], [b[0] / mid[0], b[1] / mid[1], b[2] / mid[2]]];
+};
+const SWARD: [V3, V3] = [[0.36, 0.5, 0.18], [0.28, 0.41, 0.15]];
+const SHADE: [V3, V3] = [[0.3, 0.45, 0.17], [0.22, 0.36, 0.13]];
+const HEATH_GRASS: [V3, V3] = [[0.4, 0.46, 0.24], [0.32, 0.38, 0.2]];
+const SALT_GRASS: [V3, V3] = [[0.4, 0.5, 0.36], [0.32, 0.42, 0.3]];
+const [PALE_STRAW, GOLD, OLIVE_DULL, BROWN, GREY_BROWN]: [V3, V3, V3, V3, V3] = [[0.74, 0.7, 0.46], [0.6, 0.53, 0.32], [0.38, 0.39, 0.2], [0.42, 0.33, 0.2], [0.46, 0.41, 0.33]];
 // The jungle's (docs/flora/11): the giant's pale smooth column, the canopy tree's paler brown, the mossy tree's fur of moss, cecropia's white bark and
 // silver hands; the palms' ringed grey trunks, the tree fern's shaggy dark one; bamboo's green poles.
 const JUNGLE: [V3, V3] = [[0.27, 0.41, 0.16], [0.2, 0.31, 0.12]];
@@ -1124,6 +1134,192 @@ export const KINDS = {
       () => matStone(880, { heads: 5, high: 0.25, wide: 0.5, spread: 0.6, form: 'pillow', stone: [0.6, 0.55, 0.48], film: [0.22, 0.26, 0.14] }),
       () => matStone(881, { heads: 7, high: 0.5, wide: 0.55, spread: 0.9, form: 'dome', stone: [0.6, 0.55, 0.48], film: [0.22, 0.26, 0.14] }),
       () => matStone(882, { heads: 9, high: 1.05, wide: 0.5, spread: 1, form: 'column', stone: [0.62, 0.57, 0.5], film: [0.22, 0.26, 0.14] }),
+    ],
+  },
+  meadowGrass: {
+    label: 'Meadow grass, a patch', family: 8, high: [0.2, 0.45, 0.65], wide: 3, calendar: 'cold',
+    // (Yellow-green; deep green, fine heads on a blade in twelve; straw-green, gone to seed; dull olive.)
+    year: [
+      { tone: toward(SWARD, [0.45, 0.53, 0.18], [0.42, 0.52, 0.2]), leaves: 1 },
+      { tone: toward(SWARD, [0.29, 0.45, 0.15], [0.31, 0.46, 0.16]), leaves: 1, bloom: { colour: [0.58, 0.5, 0.48], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, [0.5, 0.48, 0.3], [0.45, 0.47, 0.28]), leaves: 1, fruit: { colour: [0.7, 0.62, 0.42], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, OLIVE_DULL, [0.42, 0.4, 0.24]), leaves: 1 },
+    ],
+    ages: [
+      // Young: grazed or mown, short; grown: as it stands most of the year; old: left long, ungrazed. Thick (1), fine heads.
+      () => tuft(890, { patch: 1, blades: 190, high: 0.17, foot: 0, spread: 0.4, arch: 0.5, wide: 0.035, cols: SWARD }),
+      () => tuft(891, { patch: 1.5, blades: 420, high: 0.32, foot: 0, spread: 0.45, arch: 0.55, wide: 0.04, cols: SWARD, stems: 100, stemHigh: 0.42, head: MAT.bud, headLong: 0.07, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(892, { patch: 1.5, blades: 460, high: 0.45, foot: 0, spread: 0.5, arch: 0.65, wide: 0.045, cols: SWARD, dead: 0.05, deadCol: STRAW, stems: 115, stemHigh: 0.62, head: MAT.bud, headLong: 0.09, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+    ],
+  },
+  woodGrass: {
+    label: "The woods' floor grass", family: 8, high: [0.12, 0.21, 0.26], wide: 3, calendar: 'cold',
+    // (Fresh; dark; yellowing; flat and brown. Thin, no heads; none under beeches.)
+    year: [
+      { tone: toward(SHADE, [0.34, 0.5, 0.18]), leaves: 1 },
+      { tone: toward(SHADE, [0.22, 0.36, 0.13], [0.24, 0.37, 0.14]), leaves: 1 },
+      { tone: toward(SHADE, [0.5, 0.46, 0.26], [0.38, 0.4, 0.2]), leaves: 1 },
+      { tone: toward(SHADE, BROWN, [0.38, 0.32, 0.2]), leaves: 1 },
+    ],
+    ages: [
+      // Soft blades flopping over in thin tufts, a sixth as thick as a meadow's.
+      () => tuft(900, { patch: 1, blades: 30, high: 0.13, foot: 0.12, spread: 0.7, arch: 0.9, wide: 0.03, cols: SHADE, clumps: 6 }),
+      () => tuft(901, { patch: 1.5, blades: 70, high: 0.22, foot: 0.15, spread: 0.75, arch: 0.95, wide: 0.035, cols: SHADE, clumps: 12 }),
+      () => tuft(902, { patch: 1.5, blades: 90, high: 0.28, foot: 0.18, spread: 0.8, arch: 1, wide: 0.035, cols: SHADE, clumps: 13 }),
+    ],
+  },
+  woodlandGrass: {
+    label: 'Open woodland grass', family: 8, high: [0.35, 0.65, 0.95], wide: 3, calendar: 'cold',
+    // (Green; straw-gold, heads on a blade in eight; straw; grey-brown.)
+    year: [
+      { tone: toward(SWARD, [0.38, 0.52, 0.18]), leaves: 1 },
+      { tone: toward(SWARD, GOLD, [0.54, 0.51, 0.33]), leaves: 1, bloom: { colour: [0.66, 0.56, 0.36], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, PALE_STRAW, [0.66, 0.62, 0.4]), leaves: 1, fruit: { colour: [0.76, 0.7, 0.5], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, GREY_BROWN, [0.5, 0.45, 0.36]), leaves: 1 },
+    ],
+    ages: [
+      // To the knee and more, its heads above it.
+      () => tuft(910, { patch: 1, blades: 150, high: 0.3, foot: 0, spread: 0.4, arch: 0.6, wide: 0.05, cols: SWARD, stems: 20, stemHigh: 0.29, head: MAT.bud, headLong: 0.08, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(911, { patch: 1.5, blades: 340, high: 0.48, foot: 0, spread: 0.45, arch: 0.65, wide: 0.055, cols: SWARD, dead: 0.06, deadCol: STRAW, stems: 125, stemHigh: 0.57, head: MAT.bud, headLong: 0.1, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(912, { patch: 1.5, blades: 380, high: 0.66, foot: 0, spread: 0.5, arch: 0.75, wide: 0.06, cols: SWARD, dead: 0.1, deadCol: STRAW, stems: 140, stemHigh: 0.9, head: MAT.bud, headLong: 0.12, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+    ],
+  },
+  alpineTurf: {
+    label: 'Alpine turf', family: 8, high: [0.06, 0.12, 0.18], wide: 1.5, calendar: 'cold',
+    // (Straw then green; green, a few dark heads; gold; under snow.)
+    year: [
+      { tone: toward(SWARD, [0.52, 0.5, 0.32], [0.36, 0.5, 0.18]), leaves: 1 },
+      { tone: toward(SWARD, [0.32, 0.47, 0.16]), leaves: 1, bloom: { colour: [0.36, 0.26, 0.28], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, [0.58, 0.52, 0.3], GOLD), leaves: 1 },
+      { tone: toward(SWARD, PALE_STRAW), leaves: 0 },
+    ],
+    ages: [
+      // Short, dense and fine, a head on a blade in twenty: a patch of it 1.5 m across.
+      () => tuft(920, { patch: 0.5, blades: 380, high: 0.073, foot: 0, spread: 0.5, arch: 0.4, wide: 0.022, cols: SWARD }),
+      () => tuft(921, { patch: 0.75, blades: 950, high: 0.08, foot: 0, spread: 0.55, arch: 0.45, wide: 0.025, cols: SWARD, stems: 130, stemHigh: 0.12, head: MAT.bud, headLong: 0.025, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(922, { patch: 0.75, blades: 1050, high: 0.115, foot: 0, spread: 0.55, arch: 0.5, wide: 0.028, cols: SWARD, stems: 145, stemHigh: 0.17, head: MAT.bud, headLong: 0.03, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+    ],
+  },
+  steppeGrass: {
+    label: 'Steppe grass', family: 8, high: [0.25, 0.55, 0.8], wide: 3, calendar: 'cold',
+    // (Green; silver plumes for a month, then straw; grey; brown. Bunches, bare ground between.)
+    year: [
+      { tone: toward(TUSSOCK, [0.38, 0.48, 0.2]), leaves: 1 },
+      { tone: toward(TUSSOCK, [0.44, 0.46, 0.36], [0.53, 0.51, 0.41]), leaves: 1, bloom: { colour: [0.86, 0.87, 0.83], share: 1 }, onBuds: true },
+      { tone: toward(TUSSOCK, [0.6, 0.58, 0.48], [0.56, 0.54, 0.46]), leaves: 1, fruit: { colour: [0.72, 0.68, 0.56], share: 1 }, onBuds: true },
+      { tone: toward(TUSSOCK, BROWN, [0.46, 0.38, 0.26]), leaves: 1 },
+    ],
+    ages: [
+      // Half as thick as a meadow, in bunches; plumes to 0.8 m.
+      () => tuft(930, { patch: 1, blades: 90, high: 0.2, foot: 0.1, spread: 0.6, arch: 0.6, wide: 0.04, cols: TUSSOCK, clumps: 9, dead: 0.1, deadCol: STRAW, stems: 14, stemHigh: 0.19, head: MAT.spike, headLong: 0.1, headWide: 0.08, nod: 2, stemThick: 0.0025 }),
+      () => tuft(931, { patch: 1.5, blades: 210, high: 0.3, foot: 0.13, spread: 0.65, arch: 0.65, wide: 0.045, cols: TUSSOCK, clumps: 18, dead: 0.15, deadCol: STRAW, stems: 40, stemHigh: 0.45, head: MAT.spike, headLong: 0.16, headWide: 0.08, nod: 2, stemThick: 0.0025 }),
+      () => tuft(932, { patch: 1.5, blades: 240, high: 0.42, foot: 0.15, spread: 0.7, arch: 0.7, wide: 0.05, cols: TUSSOCK, clumps: 18, dead: 0.2, deadCol: STRAW, stems: 50, stemHigh: 0.67, head: MAT.spike, headLong: 0.2, headWide: 0.08, nod: 2, stemThick: 0.0025 }),
+    ],
+  },
+  coldSteppeGrass: {
+    label: 'Short cold steppe', family: 8, high: [0.06, 0.1, 0.14], wide: 3, calendar: 'cold',
+    // (Yellow-green; yellow; straw; snow-blown. On gravel, a third as thick, no heads.)
+    year: [
+      { tone: toward(TUSSOCK, [0.44, 0.5, 0.2]), leaves: 1 },
+      { tone: toward(TUSSOCK, [0.54, 0.5, 0.32], [0.5, 0.48, 0.31]), leaves: 1 },
+      { tone: toward(TUSSOCK, PALE_STRAW, [0.66, 0.6, 0.38]), leaves: 1 },
+      { tone: toward(TUSSOCK, [0.68, 0.64, 0.5]), leaves: 0.6 },
+    ],
+    ages: [
+      // Small stiff bunches on gravel.
+      () => tuft(940, { patch: 1, blades: 70, high: 0.07, foot: 0.06, spread: 0.55, arch: 0.35, wide: 0.022, cols: TUSSOCK, clumps: 12, dead: 0.2, deadCol: STRAW }),
+      () => tuft(941, { patch: 1.5, blades: 150, high: 0.11, foot: 0.07, spread: 0.6, arch: 0.4, wide: 0.025, cols: TUSSOCK, clumps: 24, dead: 0.25, deadCol: STRAW }),
+      () => tuft(942, { patch: 1.5, blades: 170, high: 0.145, foot: 0.08, spread: 0.6, arch: 0.45, wide: 0.028, cols: TUSSOCK, clumps: 26, dead: 0.3, deadCol: STRAW }),
+    ],
+  },
+  gladeGrass: {
+    label: 'Monsoon glade grass', family: 8, high: [0.45, 0.75, 1], wide: 3, calendar: 'rain',
+    // (Green in the rains, silver heads; straw in the dry.)
+    year: [
+      { tone: toward(GRASS, [0.36, 0.52, 0.18]), leaves: 1 },
+      { tone: toward(GRASS, [0.32, 0.46, 0.16]), leaves: 1, bloom: { colour: [0.84, 0.84, 0.8], share: 1 }, onBuds: true },
+      { tone: toward(GRASS, GOLD, [0.58, 0.54, 0.36]), leaves: 1, fruit: { colour: [0.82, 0.8, 0.72], share: 1 }, onBuds: true },
+      { tone: toward(GRASS, PALE_STRAW), leaves: 1 },
+    ],
+    ages: [
+      // Thigh-high grass in the forest's gaps, silver heads over it.
+      () => tuft(950, { patch: 1, blades: 160, high: 0.38, foot: 0, spread: 0.35, arch: 0.6, wide: 0.06, cols: GRASS, stems: 25, stemHigh: 0.37, head: MAT.bud, headLong: 0.1, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(951, { patch: 1.5, blades: 340, high: 0.52, foot: 0, spread: 0.4, arch: 0.65, wide: 0.065, cols: GRASS, dead: 0.06, deadCol: STRAW, stems: 70, stemHigh: 0.64, head: MAT.bud, headLong: 0.14, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(952, { patch: 1.5, blades: 380, high: 0.68, foot: 0, spread: 0.45, arch: 0.7, wide: 0.07, cols: GRASS, dead: 0.1, deadCol: STRAW, stems: 85, stemHigh: 0.9, head: MAT.bud, headLong: 0.16, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+    ],
+  },
+  dryGrass: {
+    label: 'Mediterranean grass', family: 8, high: [0.12, 0.22, 0.32], wide: 3, calendar: 'cold',
+    // (Green from the autumn's rain to spring, heads on a blade in six in spring; straw all summer.)
+    year: [
+      { tone: toward(SWARD, [0.38, 0.52, 0.18]), leaves: 1, bloom: { colour: [0.62, 0.6, 0.44], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, PALE_STRAW, [0.7, 0.64, 0.42]), leaves: 1, fruit: { colour: [0.78, 0.72, 0.52], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, [0.42, 0.52, 0.2], [0.6, 0.56, 0.36]), leaves: 1 },
+      { tone: toward(SWARD, [0.34, 0.5, 0.18]), leaves: 1 },
+    ],
+    ages: [
+      // Thin, a third as thick, in bunches between stones and shrubs.
+      () => tuft(960, { patch: 1, blades: 70, high: 0.1, foot: 0.12, spread: 0.5, arch: 0.5, wide: 0.03, cols: SWARD, clumps: 10, stems: 12, stemHigh: 0.1, head: MAT.bud, headLong: 0.04, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(961, { patch: 1.5, blades: 150, high: 0.15, foot: 0.14, spread: 0.55, arch: 0.55, wide: 0.032, cols: SWARD, clumps: 20, stems: 75, stemHigh: 0.19, head: MAT.bud, headLong: 0.05, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(962, { patch: 1.5, blades: 170, high: 0.21, foot: 0.15, spread: 0.6, arch: 0.6, wide: 0.034, cols: SWARD, clumps: 22, dead: 0.1, deadCol: STRAW, stems: 85, stemHigh: 0.28, head: MAT.bud, headLong: 0.06, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+    ],
+  },
+  heathGrass: {
+    label: 'Heath grass', family: 8, high: [0.16, 0.25, 0.34], wide: 3, calendar: 'cold',
+    // (Green; tawny; russet; bleached. Tough and wiry, no heads.)
+    year: [
+      { tone: toward(HEATH_GRASS, [0.38, 0.46, 0.22]), leaves: 1 },
+      { tone: toward(HEATH_GRASS, [0.52, 0.42, 0.27], [0.46, 0.43, 0.26]), leaves: 1 },
+      { tone: toward(HEATH_GRASS, [0.44, 0.3, 0.2], [0.42, 0.33, 0.22]), leaves: 1 },
+      { tone: toward(HEATH_GRASS, [0.7, 0.66, 0.54], [0.64, 0.6, 0.48]), leaves: 1 },
+    ],
+    ages: [
+      // Stiff thin blades in bunches, a third as thick as a meadow's.
+      () => tuft(970, { patch: 1, blades: 70, high: 0.16, foot: 0.1, spread: 0.45, arch: 0.25, wide: 0.022, cols: HEATH_GRASS, clumps: 9, dead: 0.2, deadCol: STRAW }),
+      () => tuft(971, { patch: 1.5, blades: 150, high: 0.24, foot: 0.12, spread: 0.5, arch: 0.3, wide: 0.024, cols: HEATH_GRASS, clumps: 18, dead: 0.25, deadCol: STRAW }),
+      () => tuft(972, { patch: 1.5, blades: 170, high: 0.32, foot: 0.13, spread: 0.5, arch: 0.32, wide: 0.026, cols: HEATH_GRASS, clumps: 20, dead: 0.3, deadCol: STRAW }),
+    ],
+  },
+  cliffTurf: {
+    label: 'Cliff-top turf', family: 8, high: [0.04, 0.06, 0.08], wide: 1.5, calendar: 'cold',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // Salt-pruned to a few centimetres, the thickest of all, green all year: a patch of it 1.5 m across.
+      () => tuft(980, { patch: 0.5, blades: 420, high: 0.05, foot: 0, spread: 0.6, arch: 0.3, wide: 0.02, cols: SWARD }),
+      () => tuft(981, { patch: 0.75, blades: 1100, high: 0.068, foot: 0, spread: 0.65, arch: 0.3, wide: 0.022, cols: SWARD }),
+      () => tuft(982, { patch: 0.75, blades: 1200, high: 0.091, foot: 0, spread: 0.65, arch: 0.35, wide: 0.024, cols: SWARD }),
+    ],
+  },
+  wetGrass: {
+    label: 'Wet meadow grass', family: 8, high: [0.4, 0.7, 0.95], wide: 3, calendar: 'cold',
+    // (Deep green, heads on a blade in eight; straw in winter.)
+    year: [
+      { tone: toward(SWARD, [0.3, 0.47, 0.16]), leaves: 1 },
+      { tone: toward(SWARD, [0.27, 0.43, 0.15]), leaves: 1, bloom: { colour: [0.5, 0.42, 0.4], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, [0.34, 0.44, 0.17], [0.46, 0.46, 0.26]), leaves: 1, fruit: { colour: [0.6, 0.52, 0.36], share: 1 }, onBuds: true },
+      { tone: toward(SWARD, PALE_STRAW, [0.66, 0.6, 0.4]), leaves: 1 },
+    ],
+    ages: [
+      // Lush, wide blades, thicker than a meadow's.
+      () => tuft(990, { patch: 1, blades: 230, high: 0.34, foot: 0, spread: 0.4, arch: 0.7, wide: 0.06, cols: SWARD, stems: 30, stemHigh: 0.34, head: MAT.bud, headLong: 0.09, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(991, { patch: 1.5, blades: 500, high: 0.5, foot: 0, spread: 0.45, arch: 0.75, wide: 0.065, cols: SWARD, stems: 190, stemHigh: 0.6, head: MAT.bud, headLong: 0.12, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+      () => tuft(992, { patch: 1.5, blades: 550, high: 0.66, foot: 0, spread: 0.5, arch: 0.8, wide: 0.07, cols: SWARD, dead: 0.05, deadCol: STRAW, stems: 210, stemHigh: 0.8, head: MAT.bud, headLong: 0.14, headWide: 0.16, nod: 2.5, stemThick: 0.0022 }),
+    ],
+  },
+  saltGrass: {
+    label: 'Salt marsh grass', family: 8, high: [0.3, 0.55, 0.8], wide: 3, calendar: 'cold',
+    // (Grey-green; green, one-sided spikes on a blade in fifteen; red-brown; straw. One level, stiff.)
+    year: [
+      { tone: toward(SALT_GRASS, [0.42, 0.5, 0.38]), leaves: 1 },
+      { tone: toward(SALT_GRASS, [0.34, 0.48, 0.24]), leaves: 1, bloom: { colour: [0.6, 0.58, 0.42], share: 1 }, onBuds: true },
+      { tone: toward(SALT_GRASS, [0.4, 0.27, 0.18], [0.42, 0.32, 0.22]), leaves: 1, fruit: { colour: [0.5, 0.36, 0.24], share: 1 }, onBuds: true },
+      { tone: toward(SALT_GRASS, PALE_STRAW, [0.66, 0.6, 0.42]), leaves: 1 },
+    ],
+    ages: [
+      // Stiff upright blades, all to one level, the thickest grass but the cliff tops'.
+      () => tuft(1000, { patch: 1, blades: 260, high: 0.27, foot: 0, spread: 0.15, arch: 0.15, wide: 0.035, cols: SALT_GRASS, stems: 18, stemHigh: 0.27, head: MAT.spike, headLong: 0.08, headWide: 0.08, nod: 2, stemThick: 0.0025 }),
+      () => tuft(1001, { patch: 1.5, blades: 580, high: 0.45, foot: 0, spread: 0.18, arch: 0.18, wide: 0.04, cols: SALT_GRASS, stems: 40, stemHigh: 0.48, head: MAT.spike, headLong: 0.12, headWide: 0.08, nod: 2, stemThick: 0.0025 }),
+      () => tuft(1002, { patch: 1.5, blades: 620, high: 0.66, foot: 0, spread: 0.2, arch: 0.2, wide: 0.045, cols: SALT_GRASS, stems: 45, stemHigh: 0.72, head: MAT.spike, headLong: 0.15, headWide: 0.08, nod: 2, stemThick: 0.0025 }),
     ],
   },
   giant: {

@@ -111,6 +111,8 @@ Today one grass grows everywhere, 6 to 46 cm high, in its ground's colour. It wa
 | Wet meadow | 0.4 to 0.9 | 1.2 | ~1 in 8 | Deep green, straw in winter |
 | Salt marsh | 0.3 to 0.8, one level | 1.4, stiff | One-sided, ~1 in 15 | Grey-green, green, red-brown, straw |
 
+**Made** (2026-12-13): each row a patch on the 3D models page (kinds.ts, "Grass, place by place"; the savanna's is `savannaGrass`), short when
+grazed, then grown, then left long; heads upright on fine stems, bunches with bare ground between where it is thin. Not yet the game's grass.
 ## Their sizes in triangles
 
 Today: the 70 trees nearest one cost 2.2 of the forest's 2.9 ms on foot; a tree is in full to 30 m, at its middle level to 70, a picture to 400, then
