@@ -1,13 +1,13 @@
 // The puddle jumper's drive pods (the owner's request, 2026-12-13: "make the retractable pods on the side"), after the show's film of it folding them and two
 // clips of the episodes: each a panel of its side that goes out, down and round, then an engine (engine.ts) that swings up onto its top edge on two bars; a
 // broad flat piston of three lengths, one in another, beams with ribbed channels down their sides, the first sliding out of rails pinned under the cabin's
-// bench (the owner's word, 2026-12-13: "this whole space under the seats"), holds the panel to the hull, the show's two white cylinders on its first (their
-// word and pictures); once the engine is up its pin on the panel rides a carriage up two grooves and its root slides down, so that it ends level, low on the
-// panel, where the owner drew it. Its panel's plates are that film's last frames laid flat on our hull, its way's shape the
+// bench (the owner's word, 2026-12-13: "this whole space under the seats"), holds the panel to the hull, the show's two white rams on its second (the card's
+// view of the show's model from behind); as the panel goes its pin on the panel rides a carriage up two grooves and its root slides down, so that it
+// straightens in step and ends level, low on the panel, where the owner drew it. Its panel's plates are that film's last frames laid flat on our hull, its way's shape the
 // panel's corners followed through twenty-four of them, their cameras solved from the shot alone; where it ends the ship's silhouette from behind in the
 // episodes (outside the repo; docs/jumper-plan/06-pods.md). Here the panel, the bay it comes out of, where each part is on its way. Made shut, in the hull's
 // own frame, its port side; the starboard one the same the other way round. Pure.
-import { STAGES, engine, half, rails, stage, strut } from './engine.ts';
+import { FOLDED, RAILS_SHORT, engine, half, plateOf, rails, stage, strut } from './engine.ts';
 import { COLOURS, MAT, Mesh, add, cross, mul, sub, unit, withHoles, type Corner } from './mesh.ts';
 import { rampOn, type RampWay } from './ramp.ts';
 import { triangles, type P2, type Surface, type V3 } from './relief.ts';
@@ -31,8 +31,8 @@ const OUTLINE: readonly P2[] = [[1.385, 2.145], [1.985, 2.145], [2.875, 1.592], 
 export const CORNER: readonly P2[] = [[-0.2, 2.125], [1.979, 2.125], [2.72, 1.665], [-0.2, 1.665]];
 export const FOOT = 1.58;
 /**
- * The faces on it, each standing out of it flat, as high all round (side.ts `STAND`): its upper half, its outline stepped, a wedge cut in it; its foot's the
- * same; between them a long recess in steps, its foot deepest, a slot along that deeper still to its fore end.
+ * The faces on it, each standing out of it flat, as high all round (side.ts `STAND`): its upper half, its outline stepped (the film's triangle cut in it gone:
+ * the owner's word, 2026-12-13); its foot's the same; between them a long recess in steps, its foot deepest, a slot along that deeper still to its fore end.
  */
 const UPPER: readonly P2[] = [
   [4.444, 2.402], [4.2, 2.596], [3.7, 2.616], [3.525, 2.79], [3.0, 2.799], [2.9125, 2.657], [2.375, 2.657], [2.27, 2.521], [2.1, 2.533], [2.2, 2.657], [1.4875, 2.657],
@@ -41,8 +41,6 @@ const UPPER: readonly P2[] = [
 const LOWER: readonly P2[] = [
   [4.89, 1.612], [4.756, 1.694], [4.45, 1.694], [4.4, 1.758], [3.825, 1.758], [3.79, 1.799], [3.48, 1.799], [3.3375, 1.658], [2.875, 1.653], [2.9, 1.612],
 ];
-const WEDGE: readonly P2[] = [[3.265, 2.42], [3.106, 2.507], [2.8, 2.507]];
-const wedge = slant([3.265, 2.42, STAND], [2.8, 2.507, STAND], [3.106, 2.507, -0.04]);
 const RECESS: readonly P2[] = [
   [4.731, 1.951], [4.731, 2.041], [3.98, 2.041], [3.925, 2.082], [3.8125, 2.153], [3.1375, 2.16], [2.9625, 2.293], [2.13, 2.299], [2.344, 2.139], [2.781, 2.16], [3.056, 1.951],
 ];
@@ -57,7 +55,7 @@ const panelOf = (flank: Flank): P2[] => [...OUTLINE, ...END.map(([u, y]): P2 => 
 function panel(mesh: Mesh, s: Shape, flank: Flank) {
   const surf = sideSurface(s, flank);
   const poly = panelOf(flank);
-  mesh.laid(surf, withHoles(poly, [WEDGE, RECESS]), 0, HULL, MAT.hull);
+  mesh.laid(surf, withHoles(poly, [RECESS]), 0, HULL, MAT.hull);
   // (Rubbed but where it comes against the corner that stays.)
   mesh.worn(surf, poly, 0, HULL, { keep: (i) => i > 1 });
   mesh.wall(surf, poly, -THICK, 0, mul(HULL, 0.92), MAT.hull);
@@ -73,9 +71,8 @@ function panel(mesh: Mesh, s: Shape, flank: Flank) {
   });
   for (const groove of grooves) cutIn(mesh, inner, bed, groove, mul(HULL, 0.5), 0.3, [], false);
   const [up, low, floor] = [tilted(surf, () => STAND), tilted(surf, () => STAND), tilted(surf, recess)];
-  standing(mesh, surf, up, UPPER, HULL, [WEDGE]);
+  standing(mesh, surf, up, UPPER, HULL);
   standing(mesh, surf, low, LOWER, HULL);
-  cutIn(mesh, up, tilted(surf, wedge), WEDGE, HULL, 0.4);
   cutIn(mesh, surf, floor, RECESS, HULL, 0.3, [SLOT]);
   cutIn(mesh, floor, tilted(surf, slot), SLOT, HULL, 0.12, [], false);
   cradle(mesh, surf);
@@ -108,20 +105,21 @@ function cradle(mesh: Mesh, side: Surface) {
 }
 
 /**
- * How its parts are held, in the hull's own frame, shut (across, up; along): the bars' pins on the panel, so far apart, how long they are, how far in from the
- * panel's own lean they swing up (out of it, here: so that they lie along its inner side and the engine sits on its top edge, as the show's episodes have it);
+ * How its parts are held, in the hull's own frame, shut (across, up; along): the bars' pins on the panel, so far apart, how long they are (as much shorter
+ * and pinned as much higher as the engine lies higher folded: engine.ts `FOLDED`), how far in from the panel's own lean they swing up (out of it, here: so
+ * that they lie along its inner side and the engine sits on its top edge, as the show's episodes have it);
  * the hull's pin the piston turns on, under the cabin's bench, as high as it can be and still pass under the folded engine (high, so that while the panel
  * goes out the piston, sloping down to it, passes over the bay's floor), and the panel's, low on its inner side, on the carriage; how far along the piston's
- * middle is. Its lengths are each as long as the way between those pins is, shut. How far its root slides down at the last, the piston level then.
+ * middle is. Its lengths are each as long as the way between those pins is, shut. How far its root slides down by the end, the piston level then.
  */
-export const BAR = { x: 1.56, y: 0.335, long: 0.863, lean: -1.65 * DEG };
+export const BAR = { x: 1.56, y: 0.335 + FOLDED, long: 0.863 - FOLDED, lean: -1.65 * DEG };
 const PIVOTS = [-1.91, -1.51] as const;
 export const ROOT: P2 = [0.72, 0.32];
 export const HINGE: P2 = [1.4965, 0.1742];
 export const SLIDE = { z: -1.06, long: Math.hypot(HINGE[0] - ROOT[0], HINGE[1] - ROOT[1]) };
 export const SINK = 0.14;
 /**
- * The carriage the panel's pin is on: where the pin is once it is up, as far off the panel's inner face as it is shut, and the piston level with its root,
+ * The carriage the panel's pin is on: where the pin is at the top of its way, as far off the panel's inner face as it is shut, and the piston level with its root,
  * sunk (the panel drops a quarter of a metre there, so a pin fixed on it could only end level lower down: the folded engine and its bars fill the bay over
  * the piston, shut); its way, how far; how deep its grooves' floors are under that way, how far from its middle along the ship they are, how wide, and round
  * the panel from where to where.
@@ -150,6 +148,12 @@ export const PIN: V3 = [0.78, 0.8, 0.82];
 const APART = 0.19;
 const ROLL = 16 * DEG;
 
+/**
+ * How far each of the piston's lengths is drawn out of the rails, as a share of the last's way (the rails', then each length's, from the hull's pin out): the
+ * first so far that its end, the box round it, comes out by the hull's edge, the second, the white rams on it, mid-way between the hull and the panel, as the
+ * card's view of the show's model from behind has them (engine.ts `RAMS`).
+ */
+export const SHARES = [0, 0.345, 0.86, 1] as const;
 /** Its moving parts: the piston's rails and its lengths from the hull's pin out. */
 export const POD_PARTS = ['panel', 'carriage', 'engine', 'half', 'aftBar', 'foreBar', 'socket', 'rails', 'stage1', 'stage2', 'stage3'] as const;
 export type PodPart = (typeof POD_PARTS)[number];
@@ -184,22 +188,92 @@ const soft = (t: number) => {
 const HUB: P2 = [1.75, 1];
 const WAY = { out: 1.32, down: 0.48, turn: 27.5 * DEG, straight: 0.06, bent: 0.8 };
 const LAST = { out: 0.01, up: 0.03, turn: 4.5 * DEG };
-/** How much of it all is the panel's way, from its start, and the engine's, to its end: they overlap. How far into the engine's the carriage starts up, behind its bars. */
+/**
+ * How much of it all is the panel's way, from its start, and the engine's, to its end: they overlap. How far into the engine's the carriage takes the rest of
+ * its way up; how gently it comes to the top of its way before that; how far up its way it may go while the bars lie along the panel over it (they leave it
+ * more as they swing up, all of it a little before half their way).
+ */
 const SHARE = 0.56;
 const RISE = 0.5;
+const EASE = 0.12;
+const UNDER_BARS = 0.55;
+/** So much, kept between 0 and 1, eased into 1 over so much either side of it. */
+const within = (k: number, e: number) => (k < 0 ? 0 : k < 1 - e ? k : k > 1 + e ? 1 : k - (k - 1 + e) ** 2 / (4 * e));
+/** The less of two, eased where they meet over so much. */
+const least = (a: number, b: number, e: number) => {
+  const h = Math.max(0, Math.min(1, 0.5 + (b - a) / (2 * e)));
+  return b + (a - b) * h - e * h * (1 - h);
+};
 
 /** Where each part of the port pod is, so much of the way out (0 shut, 1 out), from where it is shut. */
 export function podPlaces(out: number): Record<PodPart, Place> {
   const now = posed(out);
   return Object.fromEntries(POD_PARTS.map((part) => [part, after(now[part], undo(SHUT[part]))])) as Record<PodPart, Place>;
 }
-/** The frame each part is made in (the panel, the engine and its half: the hull's own), so much of the way out. */
-function posed(out: number): Record<PodPart, Place> {
+/** The panel so much of the way out: how far along its own way and the engine's, how far turned, its place. */
+function panelAt(out: number) {
   const [go, swing] = [soft(out / SHARE), soft((out - 1 + SHARE) / SHARE)];
   const down = (k: number) => k - WAY.straight * (1 - Math.exp(-k / WAY.straight));
   const turn = (WAY.turn * (1 + WAY.bent) * go) / (go + WAY.bent) + LAST.turn * swing;
   const by: P2 = [WAY.out * go + LAST.out * swing, (-WAY.down * down(go)) / down(1) + LAST.up * swing];
-  const panel = about(-turn, HUB, [HUB[0] + by[0], HUB[1] + by[1]]);
+  return { go, swing, turn, panel: about(-turn, HUB, [HUB[0] + by[0], HUB[1] + by[1]]) };
+}
+/**
+ * The carriage so much of the way out, and the panel's pin on it: up the panel as the panel goes down, keeping that pin as high as it was, as far as the bars
+ * lying over it let it; what is left of its way once the engine is up.
+ */
+function carriageAt(panel: Place, swing: number) {
+  const foot = put(panel, [HINGE[0], HINGE[1], 0]);
+  const wanted = within((HINGE[1] - foot[1]) / (facing(panel, [CARRIAGE.way[0], CARRIAGE.way[1], 0])[1] * CARRIAGE.long), EASE);
+  const kept = Math.max(0, least(wanted, UNDER_BARS + swing, 0.08));
+  const last = kept + (1 - kept) * soft((swing - RISE) / (1 - RISE));
+  const carriage = after(panel, about(0, HINGE, [HINGE[0] + CARRIAGE.way[0] * CARRIAGE.long * last, HINGE[1] + CARRIAGE.way[1] * CARRIAGE.long * last]));
+  return { carriage, tip: put(carriage, [HINGE[0], HINGE[1], 0]) };
+}
+/**
+ * The piston passes over the bay floor's outer edge (`bay`; across, up), and over its floor by the hole to the well, its rails' end lowest there: so much clear
+ * of them at least. How steep it is shut.
+ */
+export const LEDGE: P2 = [1.475, 0.099];
+const BY_WELL = 0.12;
+const CLEAR = 0.006;
+const SHUT_SLOPE = Math.atan2(HINGE[1] - ROOT[1], HINGE[0] - ROOT[0]);
+/**
+ * How little the piston can slope down so much of the way out, its root no lower than it sinks, clear of the bay's floor: its first length over the edge (the
+ * box round its end is past it by the time this counts), its rails over the floor by the well.
+ */
+function flattest(out: number): number {
+  const { panel, swing } = panelAt(out);
+  const { tip } = carriageAt(panel, swing);
+  const [dx, t] = [tip[0] - ROOT[0], plateOf(1, SLIDE.long).thick];
+  let root = ROOT[1] - SINK;
+  for (let k = 0; k < 3; k++) {
+    const reach = Math.hypot(dx, tip[1] - root);
+    // (Over each, the piston's middle at least so high: its depth under that, straight down.)
+    const over = (x: number, floor: number, deep: number) => {
+      const a = (x - ROOT[0]) / dx;
+      return (floor + (deep * reach) / dx + CLEAR - tip[1] * a) / (1 - a);
+    };
+    const rails = ROOT[0] + ((SLIDE.long - RAILS_SHORT) * dx) / reach;
+    root = Math.max(ROOT[1] - SINK, over(LEDGE[0], LEDGE[1], t), over(rails, BY_WELL, t + 0.006));
+  }
+  return Math.atan2(tip[1] - root, dx);
+}
+/** From each moment on (so far out, so many steps along the way), the steepest it must still be: it only ever straightens. */
+const STEPS = 400;
+const AHEAD = Array.from({ length: STEPS + 1 }, (_, k) => flattest(k / STEPS));
+for (let k = STEPS - 1; k >= 0; k--) AHEAD[k] = Math.min(AHEAD[k]!, AHEAD[k + 1]!);
+const ahead = (out: number) => {
+  const at = Math.max(0, Math.min(STEPS, out * STEPS));
+  const k = Math.min(STEPS - 1, Math.floor(at));
+  return AHEAD[k]! + (AHEAD[k + 1]! - AHEAD[k]!) * (at - k);
+};
+/** How much of the panel's way the piston takes to straighten from how it lies shut to that. */
+const BEND = 0.6;
+
+/** The frame each part is made in (the panel, the engine and its half: the hull's own), so much of the way out. */
+function posed(out: number): Record<PodPart, Place> {
+  const { go, swing, turn, panel } = panelAt(out);
   // Its bars: up in a plane that leans in from the panel's own. (While the engine is still by the hull they hold it level, whatever the panel does.)
   const pin = put(panel, [BAR.x, BAR.y, 0]);
   const low = Math.max(0, BAR.y - pin[1]) / BAR.long;
@@ -213,16 +287,17 @@ function posed(out: number): Record<PodPart, Place> {
   const end = put(bar(PIVOTS[0]), [0, 0, BAR.long]);
   const engineAt = about(ROLL * swing, [BAR.x, BAR.y], [end[0], end[1]], end[2] - PIVOTS[0] - BAR.long);
   const slid = APART * soft((swing - 0.35) / 0.65);
-  // Its piston, straight from the hull's pin to the carriage's, turning about the one as the panel goes, then to level as the carriage rides up the panel
-  // and the root slides down its well: its rails at the one, its lengths each as much further out than the one before, the last at the carriage.
-  const last = soft((swing - RISE) / (1 - RISE));
-  const carriage = after(panel, about(0, HINGE, [HINGE[0] + CARRIAGE.way[0] * CARRIAGE.long * last, HINGE[1] + CARRIAGE.way[1] * CARRIAGE.long * last]));
-  const root: P2 = [ROOT[0], ROOT[1] - SINK * last];
-  const tip = put(carriage, [HINGE[0], HINGE[1], 0]);
+  // Its piston, straight from the hull's pin to the carriage's, turning about the one. As the panel goes out the carriage rides up the panel and the root slides
+  // down its well, so that it straightens in step with the panel, never bending further down (the owner's word, 2026-12-13: "more synched so the arms don't
+  // have to bend downwards initially"): from how it lies shut to the steepest it must still be, clear of the bay's floor. Its rails at the one, its lengths
+  // each as much further out than the one before, the last at the carriage.
+  const { carriage, tip } = carriageAt(panel, swing);
+  const steep = SHUT_SLOPE + (ahead(out) - SHUT_SLOPE) * soft(go / BEND);
+  const root: P2 = [ROOT[0], Math.max(ROOT[1] - SINK, Math.min(ROOT[1], tip[1] - Math.tan(steep) * (tip[0] - ROOT[0])))];
   const reach = Math.hypot(tip[0] - root[0], tip[1] - root[1]);
   const sx: V3 = [(tip[0] - root[0]) / reach, (tip[1] - root[1]) / reach, 0];
   const length = (k: number): Place => {
-    const at = (k / STAGES) * (reach - SLIDE.long);
+    const at = SHARES[k]! * (reach - SLIDE.long);
     return { x: sx, y: [-sx[1], sx[0], 0], z: [0, 0, 1], at: [root[0] + sx[0] * at, root[1] + sx[1] * at, 0] };
   };
   return {
@@ -283,6 +358,8 @@ class Elsewhere extends Mesh {
 /** What is made for the port side, on the starboard one. */
 export const mirrored = (to: Mesh): Mesh => new Elsewhere(to, ([x, y, z]) => [-x, y, z], ([x, y, z]) => [-x, y, z]);
 const made = (to: Mesh, place: Place): Mesh => new Elsewhere(to, (p) => put(place, p), (n) => facing(place, n));
+/** Where the engine lies folded, from where it is made. */
+const FOLD: Place = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: [0, FOLDED, -FOLDED] };
 
 /** A moving part of one of its pods: which, on which side (1 port, -1 starboard), its triangles, shut. */
 export type Pod = { part: PodPart; side: 1 | -1; data: Float32Array };
@@ -295,8 +372,8 @@ export function pods(s: Shape, flank: Flank): Pod[] {
       if (part === 'panel') panel(to, s, flank);
       else if (part === 'carriage') carriage(to);
       else if (part === 'socket') socket(to);
-      else if (part === 'engine') engine(to, PIVOTS.map((z): V3 => [BAR.x, BAR.y, z + BAR.long]));
-      else if (part === 'half') half(to);
+      else if (part === 'engine') engine(made(to, FOLD), PIVOTS.map((z): V3 => [BAR.x, BAR.y - FOLDED, z + BAR.long + FOLDED]));
+      else if (part === 'half') half(made(to, FOLD));
       else if (part === 'aftBar' || part === 'foreBar') strut(made(to, SHUT[part]), BAR.long);
       else if (part === 'rails') rails(made(to, SHUT[part]), SLIDE);
       else stage(made(to, SHUT[part]), Number(part.at(-1)), SLIDE);
@@ -372,10 +449,11 @@ export function bay(mesh: Mesh, s: Shape, flank: Flank) {
     mesh.flat([[front, y0, za], [front, y0, zb], [front, y1, zb], [front, y1, za]], [1, 0, 0], mul(PIN, 0.5), MAT.belly);
     for (const [z, n] of [[za, -way], [zb, way]] as const) mesh.flat([[x0, y0, z], [front, y0, z], [front, y1, z], [x0, y1, z]], [0, 0, n], mul(PIN, 0.4), MAT.belly);
   }
+  // (Its cylinders just under its head, over the folded engine.)
   const PALE: V3 = [0.4, 0.41, 0.41];
   for (const x of [1.27, 1.45]) {
-    for (const [z0, z1] of [[-2.62, -2.2], [-2.12, -1.7], [-1.62, -1.2]] as const) mesh.rod([x, 1.195, z0], [x, 1.195, z1], 0.034, PALE, MAT.belly);
-    mesh.rod([x, 1.195, -2.7], [x, 1.195, -1.12], 0.02, mul(PALE, 0.4), MAT.belly);
+    for (const [z0, z1] of [[-2.62, -2.2], [-2.12, -1.7], [-1.62, -1.2]] as const) mesh.rod([x, 1.208, z0], [x, 1.208, z1], 0.03, PALE, MAT.belly);
+    mesh.rod([x, 1.208, -2.7], [x, 1.208, -1.12], 0.018, mul(PALE, 0.4), MAT.belly);
   }
   mesh.rod([1.12, 0.78, -2.56], [1.5, 1.14, -2.78], 0.035, mul(PALE, 0.8), MAT.belly);
   mesh.rod([1.12, 0.7, -2.5], [1.5, 0.98, -2.66], 0.02, mul(PALE, 0.5), MAT.belly);
