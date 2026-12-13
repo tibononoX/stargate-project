@@ -88,10 +88,13 @@ ${TORCH_GLSL}`,
   // Its lines as the stone under them: in the land's shadows and through its air. (Lit by the whole light alone, they shone on stone gone dark in
   // them: at night, as a trip ends, the moon's maps not made yet.)
   lineVs: `${FACING}\nvoid lined(vec3 world) {\n  v_world = world;\n  round_(world);\n}`,
-  lineFs: `${AIR_FS}\nuniform mat4x3 u_place;\nuniform vec3 u_direct;\nuniform vec3 u_ambient;\n${OPEN_GLSL}`,
-  line: `  float open_ = openAt(v_world, normalize(mat3(u_place) * vec3(0.0, 0.0, 1.0))) * v_shine.w;
+  // (And in his flashlight's, as the stone is.)
+  lineFs: `${AIR_FS}\nuniform mat4x3 u_place;\nuniform vec3 u_direct;\nuniform vec3 u_ambient;\n${OPEN_GLSL}\n${TORCH_GLSL}`,
+  line: `  vec3 n_ = normalize(mat3(u_place) * vec3(0.0, 0.0, 1.0));
+  float open_ = openAt(v_world, n_) * v_shine.w;
   float whole_ = dot(u_ambient + u_direct, vec3(0.2126, 0.7152, 0.0722));
-  o.rgb = mix(o.rgb * dot(u_ambient + u_direct * open_, vec3(0.2126, 0.7152, 0.0722)) / max(whole_, 1e-4), v_air.rgb, v_air.a);`,
+  vec3 here_ = u_ambient + u_direct * open_ + torchOn(v_world - u_eyeAt, n_, 0.0);
+  o.rgb = mix(o.rgb * dot(here_, vec3(0.2126, 0.7152, 0.0722)) / max(whole_, 1e-4), v_air.rgb, v_air.a);`,
 });
 const DHD = dhdSources({
   vs: `uniform mat4x3 u_put;${FACING}`,

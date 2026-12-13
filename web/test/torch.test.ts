@@ -120,8 +120,8 @@ describe('his flashlight', () => {
       expect(text, file).toContain('TORCH_GLSL');
       expect(text, file).toContain('torchOn(');
     }
-    // The land's, the gate's and the DHD's; the trees' and the plants' near and their impostors'.
-    expect(source('tuner/camera/gateWorld.ts').match(/torchOn\(/g)).toHaveLength(2);
+    // The land's, the gate's stone, its engraved lines and the DHD's; the trees' and the plants' near and their impostors'.
+    expect(source('tuner/camera/gateWorld.ts').match(/torchOn\(/g)).toHaveLength(3);
     expect(source('tuner/camera/forest.ts').match(/torchOn\(/g)).toHaveLength(2);
   });
 
