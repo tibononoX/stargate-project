@@ -7,7 +7,7 @@ A part of [BACKLOG.md](../BACKLOG.md), its index.
 What the 3D game's plans left unfinished, gathered on 2026-12-11. Play in 3D's land, sky, trees and clouds are in the parts before: "The scene"
 (the ground, the terrain plan's phase 9, render tricks) and "The worlds" (the terrain on the card, walking anywhere, the real sky, the land up close).
 
-### Travelling through the wormhole: what is left (docs/WORMHOLE_PLAN.md, section 9)
+### Travelling through the wormhole: what is left (docs/WORMHOLE_PLAN.md, section 10)
 One travels to the canon world dialled since 2026-12-12. Left out of it:
 - **Firefox (Floorp)**: a trip takes over a minute there, each world's page compiling its shader programs again (Firefox keeps none between pages; Edge
   takes 12 s). The programs are the same for every world now, so the next world could be drawn on the same canvas, its programs kept;

@@ -192,6 +192,8 @@ export function swayAt({ far, long }: Sway, along: number, seed: number): [side:
 export const RINGS = { many: 300, from: -3, wide: 26.7, k: 0.0075 } as const;
 /** How far ahead that ring is, in radii. */
 export const ringFar = (i: number) => RINGS.from + RINGS.wide * (Math.exp(RINGS.k * i) - 1);
+/** The number of the ring so far ahead (between two: a fraction). */
+export const ringAt = (far: number) => Math.min(RINGS.many - 1.001, Math.max(0, Math.log((far - RINGS.from) / RINGS.wide + 1) / RINGS.k));
 /** Numbers kept a ring: its middle and how far along, its side, its over (glWormhole.ts reads them from a picture of that many rows of 4). */
 export const ROWS = 3;
 
@@ -228,5 +230,23 @@ export function ringsOf(tunnel: Tunnel, { u, left, gone }: Along, sway: Sway, se
       out[4 * (2 * n + i) + j] = held[9 + j]!;
     }
     out[4 * i + 3] = far;
+  }
+}
+/**
+ * Its rings drawn nearer to a straight tube going `ahead` (a way one unit long; `side`, `over`: the tube's where the eye is), by so much of the way: 0 as they are, 1 straight. What is
+ * left of its bends is still the way's own.
+ */
+export function straighten(rings: Float32Array, ahead: Vec3, side: Vec3, over: Vec3, much: number): void {
+  if (much <= 0) return;
+  const n = RINGS.many;
+  const square = (v: Vec3) => unit(less(v, scaled(ahead, dot(v, ahead))));
+  const [s, o] = [square(side), square(over)];
+  for (let i = 0; i < n; i++) {
+    const far = rings[4 * i + 3]!;
+    for (let j = 0; j < 3; j++) rings[4 * i + j] = rings[4 * i + j]! * (1 - much) + ahead[j]! * far * much;
+    for (const [row, to] of [[n + i, s], [2 * n + i, o]] as const) {
+      const v = unit([0, 1, 2].map((j) => rings[4 * row + j]! * (1 - much) + to[j]! * much) as unknown as Vec3);
+      for (let j = 0; j < 3; j++) rings[4 * row + j] = v[j]!;
+    }
   }
 }

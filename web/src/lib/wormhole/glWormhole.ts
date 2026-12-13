@@ -6,6 +6,7 @@
 // (0.10, 0.45, 1.00), more or less of it, over a faint teal haze, to within a few of 255.
 import { requestProgram, resolveAll, type Program, type ProgramRef } from '../glProgram.ts';
 import { CLOUDS, cloudsOf } from './clouds.ts';
+import { SLIT_FS, SLIT_VS, STARS_LIT } from './slit.ts';
 import { BANDS, type TripView, type WormholeParams } from './trip.ts';
 import { RINGS, ROWS } from './tunnel.ts';
 
@@ -52,6 +53,8 @@ ${RINGS_GLSL}
 layout(location = 0) in vec2 a_at;
 uniform float u_shell;
 uniform float u_left;
+// How wide and how high it is, across the view and up it, of its radius.
+uniform vec2 u_flat;
 out vec3 v_rel;
 out vec3 v_out;
 out vec2 v_round;
@@ -67,7 +70,8 @@ void main() {
   v_round = vec2(cos(turn), sin(turn));
   v_out = normalize(ringAt(i, 1) * v_round.x + ringAt(i, 2) * v_round.y);
   v_end = clamp((on - u_left) / 1.5, 0.0, 1.0);
-  v_rel = ringAt(i, 0) + v_out * u_shell * (1.0 - v_end);
+  vec3 skin = v_out + u_eye[0] * (dot(v_out, u_eye[0]) * (u_flat.x - 1.0)) + u_eye[1] * (dot(v_out, u_eye[1]) * (u_flat.y - 1.0));
+  v_rel = ringAt(i, 0) + skin * u_shell * (1.0 - v_end);
   v_far = far;
   gl_Position = laid(seenAt(v_rel));
 }`;
@@ -96,6 +100,12 @@ const vec3 SLANT_Y = vec3(-0.6845, 0.5922, -0.4252);
 const vec3 SLANT_Z = vec3(0.0000, 0.5833, 0.8123);
 uniform float u_light;
 uniform float u_seen;
+// Its mouth: how far ahead, how bright its rim; how much of it is only a band above and one below, which way round it above is, how wide they are, how bright, how pale.
+uniform float u_edge;
+uniform float u_rim;
+uniform float u_open;
+uniform vec2 u_top;
+uniform vec3 u_band;
 void main() {
   vec2 round_ = normalize(v_round);
   // What a pixel covers of it, along and round: its clouds are read no finer, and drawn out along it by the speed.
@@ -127,8 +137,23 @@ void main() {
   // (No cloud on the light that closes its end: read towards one point, they would cut it in slices.)
   float closed = smoothstep(0.0, 0.22, v_end);
   cloud = mix(cloud, 0.8, closed);
+  // The bands above and below are the same clouds, but drawn out along the way far more than round it: fans from the middle of the view, torn at their edges.
+  float fan = 0.0;
+  float rag = n.b;
+  if (u_open > 0.0) {
+    float go = on * 0.085;
+    float lodf = log2(max(0.5, ${f(CLOUDS)} * max(1.1 * a * about, 0.24 * along)));
+    vec4 big = textureLod(u_clouds, across * 1.1 + SLANT_Z * go + u_shift.zyx, lodf);
+    vec4 folds = textureLod(u_clouds, across.yzx * 2.6 + SLANT_Z.yzx * (go * 2.2) + u_shift, lodf + 1.2);
+    vec4 lines = textureLod(u_clouds, across.zxy * 6.5 + SLANT_Z.zxy * (go * 2.9) + u_shift.yxz, lodf + 2.5);
+    float b2 = 0.56 * big.r + 0.30 * folds.g + 0.14 * lines.a;
+    fan = smoothstep(0.42, 0.70, b2);
+    body = mix(body, b2, u_open);
+    rag = mix(rag, big.b, u_open);
+    cloud = mix(cloud, mix(fan, 0.8, closed), u_open);
+  }
   // The bands of light: each has a crisp rim far from the eye, torn as the clouds are, and dies away towards it, whichever way it goes (as in the clip).
-  float torn = (n.b - 0.5) * 1.5 + (body - 0.5) * mix(2.4, 5.0, fast);
+  float torn = (rag - 0.5) * 1.5 + (body - 0.5) * mix(2.4, 5.0, fast);
   float rims = 0.0;
   float tails = 0.0;
   for (int k = 0; k < ${BANDS}; k++) {
@@ -136,24 +161,36 @@ void main() {
     rims += u_bands[k].z * exp(-x * x * (x > 0.0 ? 16.0 : 9.0));
     tails += u_bands[k].z * (x > 0.0 ? exp(-x * x * 16.0) : exp(1.45 * x));
   }
+  // Its mouth: torn as the clouds are, its rim the brightest ring of all.
+  float mouth = u_edge - v_far + torn * 0.5;
+  rims += u_rim * 1.5 * exp(-mouth * mouth * 3.0);
   // The light at its end: on its wall from inside; little of it through it, where its last stretch is seen from outside, round a bend, and then none of the
   // end itself: it would be a disc beside the tube.
   float facing = dot(v_out, normalize(v_rel));
   float end = u_light * exp(-max(0.0, u_left - v_far) / 2.3) * mix(mix(0.12, 1.0, smoothstep(-0.3, 0.15, facing)) * (0.25 + 0.75 * u_seen), u_seen * u_seen, closed);
   float near = exp(-max(0.0, v_far) / 9.0);
   float e = u_glow * (0.22 + 0.78 * near) * (0.04 + 1.1 * cloud * cloud) + (rims * (0.7 + 3.6 * cloud) + tails * (0.05 + 2.3 * cloud * cloud)) * (1.0 - 0.5 * fast);
+  // The bands above and below are lit by themselves, all along, a paler blue.
+  e = mix(e, 0.6 * e + u_band.y * (0.25 + 0.75 * exp(-max(0.0, v_far) / 14.0)) * (0.02 + 1.25 * cloud * cloud), u_open);
   // (Here and there a deeper blue, as in the clip.)
-  vec3 hue = mix(vec3(0.045 + 0.012 * e, 0.45, 1.00), vec3(0.12, 0.20, 1.05), 0.75 * smoothstep(0.64, 0.80, n.b));
+  vec3 hue = mix(vec3(0.045 + 0.012 * e, 0.45, 1.00), vec3(0.12, 0.20, 1.05), 0.75 * smoothstep(0.64, 0.80, rag));
+  hue = mix(hue, mix(vec3(0.42, 0.62, 1.0), vec3(0.38, 0.51, 1.0), smoothstep(0.50, 0.72, rag)), u_open * u_band.z);
   vec3 lit = e * hue + end * (0.6 + 3.4 * cloud) * vec3(0.8, 0.95, 1.0);
   // (The haze it is in, with holes where the night shows.)
-  lit += vec3(0.0, 0.052, 0.034) * smoothstep(0.34, 0.62, n.b);
+  lit += vec3(0.0, 0.052, 0.034) * smoothstep(0.34, 0.62, n.b) * (1.0 - u_open);
   // Its far part, seen from outside as it winds away: a pale ribbon.
-  lit += vec3(0.0, 0.062, 0.088) * (0.5 + cloud) * smoothstep(14.0, 38.0, v_far) * smoothstep(0.0, 55.0, u_left - v_far) * smoothstep(230.0, 80.0, v_far);
+  lit += vec3(0.0, 0.062, 0.088) * (0.5 + cloud) * smoothstep(14.0, 38.0, v_far) * smoothstep(0.0, 55.0, u_left - v_far) * smoothstep(230.0, 80.0, v_far) * (1.0 - u_open);
   // How much of what is behind it it hides: more where one looks along it.
   float hides = u_thick * (0.22 + 0.78 * cloud) * (1.0 - 0.4 * smoothstep(20.0, 70.0, v_far));
   hides = mix(1.0 - pow(1.0 - clamp(hides, 0.0, 0.96), clamp(0.6 / max(abs(facing), 0.05), 0.6, 1.8)), 0.96 * u_seen, closed);
   // (None of it right at the eye: it would cut the view.)
   float there = u_much * smoothstep(0.05, 0.4, length(v_rel));
+  // Nothing of it past its mouth; its two sides open, the more so the less cloud there is: their edges are its own.
+  there *= smoothstep(-0.5, 0.5, mouth);
+  float up = abs(dot(round_, u_top));
+  // (The bands fray out before its end, a light of its own there, not a disc that closes it.)
+  there *= mix(1.0, smoothstep(0.02, 0.0, v_end) * smoothstep(0.1, 1.0, (u_left - v_far + torn * 1.5) / min(7.0, 0.6 * u_left)), u_open);
+  there *= mix(smoothstep(-0.16, 0.16, up - mix(-0.6, 1.0 - 0.21 * u_band.x, u_open) + (rag - 0.5) * 0.5 + (body - 0.5) * 0.8), 1.0, closed);
   o = vec4(lit, hides) * there;
 }`;
 
@@ -263,6 +300,24 @@ void main() {
   o = vec4(v_light * e * smoothstep(1.0, 0.7, r), 0.0);
 }`;
 
+/** The light at the end of the two bands, seen from far: a point that grows, white, its glow round it, a few short rays (as in season 1). Between them there is no wall to hide it. */
+const LIGHT_FS = `${HEAD}
+uniform vec2 u_at;
+uniform float u_size;
+uniform float u_shape;
+uniform float u_much;
+in vec2 v_uv;
+out vec4 o;
+void main() {
+  vec2 d = (v_uv * 2.0 - 1.0) * vec2(u_shape, 1.0) - u_at;
+  float r = length(d) / u_size;
+  float turn = atan(d.y, d.x);
+  float rays = (pow(abs(cos(2.0 * turn + 0.3)), 60.0) + 0.6 * pow(abs(cos(2.0 * turn + 1.08)), 80.0)) * exp(-r * 0.75);
+  float core = 8.0 * exp(-r * r * 5.0);
+  float glow = 0.8 / (r * r + 0.4) + (0.10 + 0.9 * u_size) * exp(-dot(d, d) / (0.16 + 3.0 * u_size * u_size)) + 1.2 * rays;
+  o = vec4((core * vec3(0.92, 0.98, 1.0) + glow * vec3(0.42, 0.68, 1.0)) * u_much, 0.0);
+}`;
+
 const FULL_VS = `${HEAD}
 out vec2 v_uv;
 void main() {
@@ -274,13 +329,14 @@ const SHOWN_FS = `${HEAD}
 uniform sampler2D u_wall;
 uniform float u_gain;
 uniform float u_flood;
+uniform float u_open;
 in vec2 v_uv;
 out vec4 o;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
   vec3 e = texture(u_wall, v_uv).rgb + 0.10 * textureLod(u_wall, v_uv, 3.0).rgb + 0.12 * textureLod(u_wall, v_uv, 5.0).rgb;
   // (The light at the end floods all of it: more light, not a white laid over it, so that it goes by cyan.)
-  e = e * u_gain * (1.0 + 1.6 * u_flood) + u_flood * (0.35 + dot(textureLod(u_wall, v_uv, 6.0).rgb, vec3(0.2, 0.4, 0.4)) * u_gain) * vec3(0.30, 0.85, 1.10);
+  e = e * u_gain * (1.0 + 1.6 * u_flood) + u_flood * (0.35 + dot(textureLod(u_wall, v_uv, 6.0).rgb, vec3(0.2, 0.4, 0.4)) * u_gain) * mix(vec3(0.30, 0.85, 1.10), vec3(0.42, 0.70, 1.10), u_open);
   vec3 c = 1.0 - exp(-(e + vec3(0.0, 0.016, 0.010)));
   // (Its darkest slopes without steps.)
   o = vec4(c + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
@@ -360,7 +416,9 @@ void main() {
 const PROGRAMS = {
   tube: [TUBE_VS, TUBE_FS],
   streak: [STREAK_VS, STREAK_FS],
+  slit: [HEAD + SLIT_VS, HEAD + SLIT_FS],
   star: [STAR_VS, STAR_FS],
+  light: [FULL_VS, LIGHT_FS],
   shown: [FULL_VS, SHOWN_FS],
   picture: [FULL_VS, PICTURE_FS],
 } as const;
@@ -506,7 +564,7 @@ export class WormholeRenderer {
       return;
     }
     if (!this.ready) return;
-    const { tube, streak, star, shown, picture } = this.programs!;
+    const { tube, streak, slit, star, light, shown, picture } = this.programs!;
     const scale = Math.min(SOFT.scale, SOFT.most / Math.max(width, height));
     const [w, h] = [Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale))];
     this.sized(w, h);
@@ -518,6 +576,16 @@ export class WormholeRenderer {
     gl.activeTexture(gl.TEXTURE0 + UNIT.clouds);
     gl.bindTexture(gl.TEXTURE_3D, this.clouds);
     const gain = this.wall.float ? 1 : 4;
+    // (The stars that close in, twice: into the wall's light, soft, for what spills round them, then crisp over the whole.)
+    const closing = (half: readonly [number, number], much: number) => {
+      gl.useProgram(slit.program);
+      gl.uniform1f(slit.u.u_since!, view.slit);
+      gl.uniform1ui(slit.u.u_own!, view.which);
+      gl.uniform2f(slit.u.u_px!, ...half);
+      gl.uniform1f(slit.u.u_wide!, Math.max(1, (half[1] / 540) * 1.9 * p.slitThick));
+      gl.uniform1f(slit.u.u_much!, much * p.slitBright);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STARS_LIT);
+    };
 
     // The wall's light, what is far first.
     gl.activeTexture(gl.TEXTURE0 + UNIT.wall);
@@ -526,7 +594,7 @@ export class WormholeRenderer {
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    if (view.white < 1) {
+    if (view.white < 1 && view.edge > RINGS.from) {
       gl.useProgram(tube.program);
       gl.uniformMatrix3fv(tube.u.u_eye!, false, view.eye);
       gl.uniform2f(tube.u.u_wide!, ...wide);
@@ -539,6 +607,12 @@ export class WormholeRenderer {
       gl.uniform1f(tube.u.u_thick!, p.thick);
       gl.uniform1f(tube.u.u_ribs!, p.ribs);
       gl.uniform3fv(tube.u.u_bands!, view.bands);
+      gl.uniform1f(tube.u.u_edge!, view.edge);
+      gl.uniform1f(tube.u.u_rim!, view.rim * p.bright);
+      gl.uniform1f(tube.u.u_open!, view.open);
+      gl.uniform2f(tube.u.u_flat!, ...view.flat);
+      gl.uniform2f(tube.u.u_top!, ...view.top);
+      gl.uniform3f(tube.u.u_band!, p.bandsWide, p.bandsGlow, p.bandsPale);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(this.mesh.vao);
       for (const wall of WALLS) {
@@ -548,8 +622,20 @@ export class WormholeRenderer {
         gl.uniform1f(tube.u.u_slow!, wall.slow);
         gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_SHORT, 0);
       }
+    }
+    if (view.white < 1) {
       gl.bindVertexArray(this.none);
       gl.blendFunc(gl.ONE, gl.ONE);
+      if (view.slit >= 0) closing([w / 2, h / 2], 0.4 / gain);
+      const [right, up, ahead] = view.end;
+      if (view.light * view.open > 0.001 && ahead > 0.05) {
+        gl.useProgram(light.program);
+        gl.uniform2f(light.u.u_at!, right / ahead / tall, up / ahead / tall);
+        gl.uniform1f(light.u.u_size!, 0.6 / (Math.max(1, view.left) * tall));
+        gl.uniform1f(light.u.u_shape!, width / height);
+        gl.uniform1f(light.u.u_much!, (view.light * view.open) / gain);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       if (view.streaks > 0.01) {
         gl.useProgram(streak.program);
         gl.uniformMatrix3fv(streak.u.u_eye!, false, view.eye);
@@ -570,7 +656,9 @@ export class WormholeRenderer {
       gl.disable(gl.BLEND);
       gl.useProgram(shown.program);
       gl.uniform1f(shown.u.u_gain!, gain);
-      gl.uniform1f(shown.u.u_flood!, view.flood);
+      // (Between the bands the light's own glow does most of it.)
+      gl.uniform1f(shown.u.u_flood!, view.flood * (1 - 0.7 * view.open));
+      gl.uniform1f(shown.u.u_open!, view.open);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
@@ -580,9 +668,10 @@ export class WormholeRenderer {
       gl.uniform2f(star.u.u_px!, width / 2, height / 2);
       gl.uniform3fv(star.u.u_travelled!, view.travelled);
       gl.uniform3fv(star.u.u_goes!, view.goes);
-      gl.uniform1f(star.u.u_much!, p.stars);
+      gl.uniform1f(star.u.u_much!, p.stars * view.night);
       gl.uniform1f(star.u.u_dpr!, dpr);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STARS);
+      if (view.slit >= 0) closing([width / 2, height / 2], 1);
     }
     if (view.picture > 0 || view.white > 0) {
       gl.activeTexture(gl.TEXTURE0 + UNIT.was);
