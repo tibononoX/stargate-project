@@ -51,10 +51,11 @@ describe("the flora's trees", () => {
         expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0);
         expect(Math.max(...numbers)).toBeLessThan(1 + 1e-4);
       }
-      // (Spread out evenly: a season that keeps a share of its leaves keeps about that share.)
-      if (numbers.length >= 100) {
-        expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeGreaterThan(0.4);
-        expect(numbers.filter((k) => k < 0.5).length / numbers.length).toBeLessThan(0.6);
+      // (Spread out evenly: a season that keeps a share of its leaves keeps about that share. Counted once a card or a mushroom, not a corner.)
+      const own = [...new Set(numbers.map((k) => Math.round(k * 1e4)))];
+      if (own.length >= 100) {
+        expect(own.filter((k) => k < 5000).length / own.length).toBeGreaterThan(0.4);
+        expect(own.filter((k) => k < 5000).length / own.length).toBeLessThan(0.6);
       }
     });
 
@@ -82,6 +83,17 @@ describe("the flora's trees", () => {
     for (const name of ['columnCactus', 'barrelCactus', 'padCactus', 'wandShrub'] as const) expect((KINDS[name].year as readonly Look[]).some((l) => l.onBuds)).toBe(true);
     for (const name of ['thornBush', 'wandShrub'] as const) expect(KINDS[name].year[3].leaves).toBe(0);
     for (const name of ['tussock', 'savannaGrass'] as const) expect((KINDS[name].year as readonly Look[]).every((l) => l.leaves === 1)).toBe(true);
+    // The woods' low plants: each flower in flower one season, gone to seed the next, gone in winter; mushrooms in autumn alone; the spring carpet
+    // in spring alone; the bush bare in winter.
+    for (const name of ['flowerCup', 'flowerSpike', 'flowerUmbel', 'flowerGlobe'] as const) {
+      const year = KINDS[name].year as readonly Look[];
+      expect(year.filter((l) => l.bloom).length).toBe(1);
+      expect(year.findIndex((l) => l.fruit)).toBe(year.findIndex((l) => l.bloom) + 1);
+      expect(year[3]!.leaves).toBe(0);
+    }
+    expect((KINDS.mushroom.year as readonly Look[]).map((l) => l.leaves)).toEqual([0, 0, 1, 0]);
+    expect((KINDS.springCarpet.year as readonly Look[]).map((l) => l.leaves)).toEqual([1, 0, 0, 0]);
+    expect(KINDS.bush.year[3].leaves).toBe(0);
   });
 
   it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {

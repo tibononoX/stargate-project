@@ -26,12 +26,13 @@ function rng(seed: number) {
  * flora's (docs/FLORA.md: kinds.ts), none of them in Play in 3D's forest yet: pine needles in brushes, larch tufts, bare twigs, scaly bark, pine bark,
  * an acacia's feathery leaves; the jungle's: a palm's feather frond, a fan leaf, a fern's lacy frond, bamboo's narrow leaves, cecropia's hands, a ringed
  * trunk (palms, bamboo), a mossy bark; the deserts': a bud (a flower or a fruit, never a leaf), a cactus's ribbed skin, a prickly pear's pad, red earth
- * (a termite mound), an agave's sword, grass blades.
+ * (a termite mound), an agave's sword, grass blades; the woods' and meadows': flower heads of four forms (cup, spike, umbel, globe: buds), a cushion's
+ * skin, pale lichen, a mushroom (there only in autumn), a fallen trunk's bark, mossy on top.
  */
-export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39 } as const;
+export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47 } as const;
 const M = { smoothBark: MAT.spruceBark, sprig: MAT.sprig, bigLeaf: MAT.beechLeaf, oakLeaf: MAT.oakLeaf, birchLeaf: MAT.birchLeaf, oakBark: MAT.oak, beechBark: MAT.beech, birch: MAT.birch, needles: MAT.needles, tufts: MAT.tufts, twig: MAT.twig, scales: MAT.scales, pineBark: MAT.pine, lance: MAT.lance, rings: MAT.rings } as const;
 /** The materials that are leaves (a crown's, darker inside it). */
-export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade];
+export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade, MAT.cup, MAT.spike, MAT.umbel, MAT.globe, MAT.fungus];
 type UV = [number, number];
 /** Floats a corner. */
 export const STRIDE = 12;
@@ -581,9 +582,10 @@ function witnessBroadleaf(seed: number, o: Broadleaf) {
   }
   const crown = mul(ends.reduce((s, [e]) => add(s, e), [0, 0, 0] as V3), 1 / ends.length);
     for (const [e, R, few] of ends) {
-    // (A few twigs poking into it; under a flat crown's top, the flora's tiered ones, as flat as it.)
+    // (A few twigs poking into it; under a flat crown's top, the flora's tiered ones, as flat as it. None on a dead tree's, with no leaves: its thinnest
+    // limbs gone.)
     const up = o.tier === undefined ? 1 : Math.min(1, (o.flat ?? 0.78) / 0.78);
-    for (let j = 0; j < 2; j++) limb(m, path(mix(e, crown, 0.15), add(e, [(r() - 0.5) * R * 1.4, R * (0.2 + 0.5 * r()) * up, (r() - 0.5) * R * 1.4]), 0, 3, r, 0.1), o.r0 * 0.06 * k, 0.008, 4, o.bark, o.barkMat, 0, 0, r);
+    if (o.cards) for (let j = 0; j < 2; j++) limb(m, path(mix(e, crown, 0.15), add(e, [(r() - 0.5) * R * 1.4, R * (0.2 + 0.5 * r()) * up, (r() - 0.5) * R * 1.4]), 0, 3, r, 0.1), o.r0 * 0.06 * k, 0.008, 4, o.bark, o.barkMat, 0, 0, r);
     const q = 0.9 + 0.2 * r();
     clump(m, r, { at: e, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [R * q, R * (o.flat ?? 0.78), R * (2 - q)], crown, cards: few ? Math.round(o.cards * few) : o.cards, long: o.leafLong, wide: 0.42, cols: o.cols, mat: o.leafMat ?? M.bigLeaf, down: 0.25 + (o.weep ?? 0), twigs: o.twigs, twigCol: o.twigCol });
   }
@@ -928,13 +930,13 @@ export function bamboo(seed: number, o: Bamboo): Mesh {
 }
 
 /** Buds (the flora's): `n` small cards round a point, leaning out from `up`, `long` each: flowers or fruit when the year says, else nothing. */
-function buds(m: Mesh, r: () => number, at: V3, up: V3, n: number, long: number) {
+function buds(m: Mesh, r: () => number, at: V3, up: V3, n: number, long: number, mat: number = MAT.bud) {
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + r() * 0.5;
     const side = unit(cross(up, Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
     const way = unit(add(up, mul(add(mul(side, Math.cos(a)), mul(cross(up, side), Math.sin(a))), 0.7)));
     const face = unit(cross(way, side));
-    card(m, [at, add(at, mul(way, long))], () => long * 0.45, () => face, [1, 1, 1], LOOSE ? MAT.bud + 0.449 * LOOSE() : MAT.bud, () => way);
+    card(m, [at, add(at, mul(way, long))], () => long * 0.45, () => face, [1, 1, 1], LOOSE ? mat + 0.449 * LOOSE() : mat, () => way);
   }
 }
 
@@ -1132,9 +1134,10 @@ export function pads(seed: number, o: Pads): Mesh {
 /**
  * A tuft of grass (the flora's tussock), or a patch of it (`patch`, its radius, m: the savanna's tall grass): `blades` cards of three blades from
  * a foot `foot` wide, the middle's upright, the rim's leaning out `spread` and arching over `arch`; `dead` of them a skirt hanging round it in
- * `deadCol`; `stems` seed stems `stemHigh` high, a head of buds on each.
+ * `deadCol`; `stems` seed stems `stemHigh` high, a head of buds on each (`head`, their material, `headLong` long). `mat`: its cards' (grass
+ * blades unless it says: a dwarf shrub's twigs of small leaves).
  */
-export type Tuft = { blades: number; high: number; foot: number; spread: number; arch: number; wide: number; cols: [V3, V3]; dead?: number; deadCol?: V3; stems?: number; stemHigh?: number; patch?: number };
+export type Tuft = { blades: number; high: number; foot: number; spread: number; arch: number; wide: number; cols: [V3, V3]; dead?: number; deadCol?: V3; stems?: number; stemHigh?: number; patch?: number; mat?: number; head?: number; headLong?: number };
 export function tuft(seed: number, o: Tuft): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.deadCol ?? o.cols[1];
@@ -1158,14 +1161,15 @@ export function tuft(seed: number, o: Tuft): Mesh {
     }
     const col = dead ? (o.deadCol ?? o.cols[1]) : mix(o.cols[1], o.cols[0], r());
     const face = unit(add(out, [0, 0.35, 0]));
-    card(m, pts, (t) => o.wide * (1 - 0.55 * t), () => face, col, LOOSE ? MAT.blade + 0.449 * LOOSE() : MAT.blade, () => unit(add(mul(out, 0.6), [0, 1, 0])));
+    const mat = o.mat ?? MAT.blade;
+    card(m, pts, (t) => o.wide * (1 - 0.55 * t), () => face, col, LOOSE ? mat + 0.449 * LOOSE() : mat, () => unit(add(mul(out, 0.6), [0, 1, 0])));
   }
   for (let i = 0; i < (MID ? Math.ceil((o.stems ?? 0) / 2) : o.stems ?? 0); i++) {
     const [foot, , out] = at();
     const H = (o.stemHigh ?? o.high * 1.4) * (0.85 + 0.15 * r());
     const top = add(foot, [out[0] * H * 0.15, H, out[2] * H * 0.15]);
     limb(m, [foot, mix(foot, top, 0.5), top], 0.004, 0.003, 3, m.bark, M.smoothBark);
-    buds(m, r, top, unit(add(out, [0, -0.3, 0])), MID ? 1 : 2, 0.13);
+    buds(m, r, top, unit(add(out, [0, -0.3, 0])), MID ? 1 : 2, o.headLong ?? 0.13, o.head);
   }
   return m;
 }
@@ -1207,6 +1211,205 @@ export function mound(seed: number, o: Mound): Mesh {
     const a = i * 2.6 + r(), out: V3 = [Math.cos(a), 0, Math.sin(a)];
     cone([out[0] * o.wide * 0.18, o.high * (0.3 + 0.15 * i), out[2] * o.wide * 0.18], o.high * (0.45 - 0.1 * i), o.wide * 0.3, 0, mul(out, 0.18));
   }
+  return m;
+}
+
+/**
+ * A leafy bush (the flora's): `stems` from one foot, arching out `open` (radians), `long`, `thick` at the foot; its leaves the trees' cards in
+ * `heaps` clumps `heap` wide at different heights near their ends, gaps between, twigs under them for winter.
+ */
+export type Bush = { stems: number; open: number; long: number; thick: number; heaps: number; heap: number; cards: number; leafLong: number; leafMat: number; cols: [V3, V3]; bark: V3 };
+export function bush(seed: number, o: Bush): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.bark;
+  const ends: V3[] = [];
+  for (let i = 0; i < o.stems; i++) {
+    const a = i * 2.4 + r() * 0.5, out: V3 = [Math.cos(a), 0, Math.sin(a)];
+    const lean = o.open * (0.4 + 0.8 * r()), L = o.long * (0.75 + 0.4 * r());
+    const mid = add(mul(out, Math.sin(lean) * L * 0.4), [0, Math.cos(lean * 0.6) * L * 0.55, 0]);
+    const end = add(mul(out, Math.sin(lean) * L * 1.05), [0, Math.cos(lean) * L * 0.85, 0]);
+    limb(m, [[0, -0.05, 0], mid, end], o.thick, o.thick * 0.45, MID ? 3 : 4, o.bark, M.smoothBark);
+    ends.push(end);
+  }
+  const centre: V3 = [0, o.long * 0.5, 0];
+  for (let i = 0; i < o.heaps; i++) {
+    const e = ends[(i * 3) % ends.length]!;
+    const at = mix([0, 0, 0], e, 0.55 + 0.45 * r());
+    const s = o.heap * (0.75 + 0.5 * r());
+    clump(m, r, { at, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [s, s * 0.75, s], crown: centre, cards: o.cards, long: o.leafLong, wide: 0.42, cols: o.cols, mat: o.leafMat, down: 0.2, twigs: 4, twigCol: o.bark });
+  }
+  return m;
+}
+
+/**
+ * Flowers (the flora's): `clumps` clumps over a drift `drift` m wide, each `stems` thin stems `high` from a low rosette of `leaves` leaves
+ * `leafLong`; on each a head `head` m across of its form: a cup or an umbel turned to the sky, a spike along its stem's top, a globe all round. Its
+ * heads are buds: flowers, then seed heads, when the year says, else nothing.
+ */
+export type Flower = { form: 'cup' | 'spike' | 'umbel' | 'globe'; clumps: number; drift: number; stems: number; high: number; head: number; leaves: number; leafLong: number; cols: [V3, V3] };
+export function flower(seed: number, o: Flower): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = mix(o.cols[0], o.cols[1], 0.5);
+  const mat = { cup: MAT.cup, spike: MAT.spike, umbel: MAT.umbel, globe: MAT.globe }[o.form];
+  const flat = (at: V3, size: number, k: number) => {
+    const a = r() * 6.28, side: V3 = [Math.cos(a), 0, Math.sin(a)];
+    const tilt = unit([(r() - 0.5) * 0.5, 1, (r() - 0.5) * 0.5]);
+    card(m, [add(at, mul(side, -size / 2)), add(at, mul(side, size / 2))], () => size / 2, () => tilt, [1, 1, 1], mat + k, () => tilt);
+  };
+  const upright = (from: V3, to: V3, half: number, k: number) => {
+    for (let j = 0; j < 2; j++) {
+      const a = (j * Math.PI) / 2 + r(), face: V3 = [Math.cos(a), 0, Math.sin(a)];
+      card(m, [from, to], () => half, () => face, [1, 1, 1], mat + k, () => unit(add(face, [0, 0.6, 0])));
+    }
+  };
+  for (let c = 0; c < o.clumps; c++) {
+    const a = r() * 6.28, d = c === 0 ? 0 : (Math.sqrt(r()) * o.drift) / 2;
+    const foot: V3 = [Math.cos(a) * d, -0.01, Math.sin(a) * d];
+    for (let i = 0; i < (MID ? Math.ceil(o.leaves / 2) : o.leaves); i++) {
+      const b = i * 2.4 + r(), out: V3 = [Math.cos(b), 0, Math.sin(b)];
+      const tip = add(foot, add(mul(out, o.leafLong * 0.9), [0, o.leafLong * 0.3, 0]));
+      const face = unit(add([0, 1, 0], mul(out, -0.4)));
+      card(m, [foot, add(mix(foot, tip, 0.5), [0, o.leafLong * 0.1, 0]), tip], (t) => o.leafLong * 0.14 * Math.min(1, 0.4 + 2 * t), () => face, mix(o.cols[1], o.cols[0], r()), LOOSE ? MAT.strap + 0.449 * LOOSE() : MAT.strap, () => unit(add(out, [0, 1.5, 0])));
+    }
+    for (let i = 0; i < (MID ? Math.ceil(o.stems / 2) : o.stems); i++) {
+      const b = r() * 6.28, lean = 0.14 * r(), H = o.high * (0.75 + 0.3 * r());
+      const top = add(foot, [Math.cos(b) * Math.sin(lean) * H, H, Math.sin(b) * Math.sin(lean) * H]);
+      limb(m, [foot, mix(foot, top, 0.5), top], 0.003 + o.high * 0.004, 0.0025, 3, m.bark, M.smoothBark);
+      const size = o.head * (0.8 + 0.4 * r()), k = LOOSE ? 0.449 * LOOSE() : 0;
+      if (o.form === 'cup' || o.form === 'umbel') flat(top, size, k);
+      else if (o.form === 'spike') upright(add(top, [0, -size, 0]), add(top, [0, size * 0.05, 0]), size * 0.16, k);
+      else {
+        upright(add(top, [0, -size / 2, 0]), add(top, [0, size / 2, 0]), size / 2, k);
+        flat(top, size, k);
+      }
+    }
+  }
+  return m;
+}
+
+/**
+ * A shape turned round an upright axis through `at` (the flora's mushrooms, cushions, lichen puffs): `profile` [radius, height] from its foot to its
+ * top, `sides` round; lumpy by `lump` (0: smooth); its normals from the profile; uv: u round it, v metres up.
+ */
+function turned(m: Mesh, at: V3, profile: [number, number][], sides: number, col: V3, mat: number, lump = 0, seed = 1) {
+  const bump = (i: number, k: number) => 1 + lump * (Math.sin(k * 2.39 + seed * 1.7 + i * 1.31) * 0.6 + Math.sin(k * 5.1 + seed * 3.1 - i * 2.2) * 0.4);
+  const ring = (i: number) => {
+    const [R, y] = profile[i]!;
+    const [pr, py] = profile[Math.max(0, i - 1)]!, [nr, ny] = profile[Math.min(profile.length - 1, i + 1)]!;
+    const [tr, ty] = [nr - pr, ny - py];
+    const len = Math.hypot(tr, ty) || 1;
+    return Array.from({ length: sides + 1 }, (_, k) => {
+      const a = (k / sides) * 2 * Math.PI, rr = R * bump(i, k % sides);
+      const p: V3 = add(at, [Math.cos(a) * rr, y, Math.sin(a) * rr]);
+      const n = unit([(Math.cos(a) * ty) / len, -tr / len, (Math.sin(a) * ty) / len]);
+      return { p, n, uv: [k / sides, y] as UV };
+    });
+  };
+  let prev = ring(0);
+  for (let i = 1; i < profile.length; i++) {
+    const next = ring(i);
+    for (let k = 0; k < sides; k++) {
+      const [a, b, c, d] = [prev[k]!, prev[k + 1]!, next[k + 1]!, next[k]!];
+      m.quad(a.p, d.p, c.p, b.p, a.uv, d.uv, c.uv, b.uv, col, mat, [a.n, d.n, c.n, b.n]);
+    }
+    prev = next;
+  }
+}
+
+/** Domes (the flora's cushion plant and lichen puffs): `domes` lumpy domes `wide` and `high`, the first in the middle, the rest within `spread`. */
+export type Domes = { domes: number; wide: number; high: number; spread: number; lump: number; skin: V3; mat: number };
+export function domes(seed: number, o: Domes): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.skin;
+  const steps = MID ? 3 : 5, sides = MID ? 8 : 14;
+  for (let i = 0; i < o.domes; i++) {
+    const a = r() * 6.28, d = i ? Math.sqrt(r()) * o.spread : 0;
+    const [W, H] = [(o.wide / 2) * (0.7 + 0.5 * r()), o.high * (0.7 + 0.5 * r())];
+    const profile: [number, number][] = [];
+    for (let s = 0; s <= steps; s++) {
+      const th = (s / steps) * (Math.PI / 2);
+      profile.push([Math.max(0.002, W * Math.cos(th)), -0.005 + H * Math.sin(th)]);
+    }
+    turned(m, [Math.cos(a) * d, 0, Math.sin(a) * d], profile, sides, o.skin, o.mat, o.lump, i + seed);
+  }
+  return m;
+}
+
+/**
+ * Mushrooms (the flora's, a hand at most): `n` of them within `spread`, `size` high, their caps `cap`, their feet `foot`, of their form: a dome, a
+ * plate, a funnel; each one number, the year's: there in autumn alone.
+ */
+export type Mushrooms = { n: number; size: number; spread: number; cap: V3; foot: V3; form: 'dome' | 'plate' | 'funnel' };
+export function mushrooms(seed: number, o: Mushrooms): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.foot;
+  const sides = MID ? 6 : 10;
+  for (let i = 0; i < o.n; i++) {
+    const a = r() * 6.28, d = i ? Math.sqrt(r()) * o.spread : 0;
+    const at: V3 = [Math.cos(a) * d, -0.01, Math.sin(a) * d];
+    const h = o.size * (0.6 + 0.6 * r()), R = h * (o.form === 'plate' ? 0.55 : 0.45);
+    const mat = LOOSE ? MAT.fungus + 0.449 * LOOSE() : MAT.fungus;
+    turned(m, at, [[R * 0.24, 0], [R * 0.2, h * 0.6], [R * 0.17, h]], MID ? 4 : 6, o.foot, mat);
+    const cap: [number, number][] =
+      o.form === 'dome' ? [[R * 0.2, h], [R, h + R * 0.05], [R * 0.85, h + R * 0.45], [R * 0.45, h + R * 0.75], [0.002, h + R * 0.82]]
+      : o.form === 'plate' ? [[R * 0.2, h], [R, h + R * 0.08], [R * 0.75, h + R * 0.22], [0.002, h + R * 0.28]]
+      : [[R * 0.2, h - R * 0.4], [R, h + R * 0.1], [R * 0.9, h + R * 0.14], [0.002, h - R * 0.15]];
+    turned(m, at, cap, sides, o.cap, mat);
+  }
+  return m;
+}
+
+/**
+ * A fallen trunk (the flora's log): `long`, `r` thick at its foot, sunk by a third, a few stubs of boughs, its root plate standing up at its foot
+ * (`plate`, its radius; 0: none), its bark mossy on what faces the sky (`mossy`).
+ */
+export type Log = { long: number; r: number; bark: V3; stubs: number; plate: number; mossy: boolean };
+export function log(seed: number, o: Log): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.bark;
+  const mat = o.mossy ? MAT.log : M.oakBark;
+  const a = r() * 6.28, way: V3 = [Math.cos(a), 0, Math.sin(a)], side: V3 = [-way[2], 0, way[0]];
+  const pts: V3[] = [];
+  for (let i = 0; i <= 6; i++) pts.push(add(mul(way, (i / 6 - 0.5) * o.long), add(mul(side, Math.sin(i * 0.9) * o.long * 0.015), [0, o.r * 0.55 * (1 - 0.3 * (i / 6)), 0])));
+  limb(m, pts, o.r, o.r * 0.6, MID ? 6 : 9, o.bark, mat);
+  for (let i = 0; i < o.stubs; i++) {
+    const at = mix(pts[1]!, pts[6]!, r()), b = r() * 6.28;
+    const out = unit(add(mul(side, Math.cos(b)), [0, Math.abs(Math.sin(b)) + 0.2, 0]));
+    limb(m, [at, add(at, mul(out, o.r * (1.5 + 2 * r())))], o.r * 0.32, o.r * 0.2, 4, o.bark, mat);
+  }
+  if (o.plate) {
+    const c = add(pts[0]!, [0, o.plate * 0.55 - o.r * 0.5, 0]);
+    const rim: V3[] = [];
+    for (let k = 0; k < 12; k++) {
+      const th = (k / 12) * 2 * Math.PI, R = o.plate * (0.75 + 0.35 * r());
+      rim.push(add(c, add(mul(side, Math.cos(th) * R), [0, Math.sin(th) * R * 0.8, 0])));
+    }
+    for (const s of [1, -1]) {
+      const mid = add(c, mul(way, s * o.plate * 0.12));
+      for (let k = 0; k < 12; k++) m.tri(s > 0 ? [mid, rim[k]!, rim[(k + 1) % 12]!] : [mid, rim[(k + 1) % 12]!, rim[k]!], [[0.5, 0], [0, 1], [1, 1]], [0, 1, 0], MAT.earth, undefined, add(c, mul(way, -s)));
+    }
+  }
+  return m;
+}
+
+/** A stump (the flora's): `high`, `r` thick, flaring into `roots` roots, its top broken in splinters; its bark mossy on what faces the sky. */
+export type Stump = { high: number; r: number; roots: number; bark: V3 };
+export function stump(seed: number, o: Stump): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.bark;
+  const sides = MID ? 6 : 10;
+  limb(m, [[0, -0.15, 0], [0, o.high * 0.5, 0], [0, o.high, 0]], o.r, o.r * 0.92, sides, o.bark, MAT.log);
+  for (let i = 0; i < o.roots; i++) {
+    const a = (i / o.roots) * 6.28 + r() * 0.5, out: V3 = [Math.cos(a), 0, Math.sin(a)];
+    limb(m, [add(mul(out, o.r * 0.5), [0, o.high * 0.35, 0]), add(mul(out, o.r * 1.5), [0, o.high * 0.05, 0]), add(mul(out, o.r * 2.4), [0, -0.08, 0])], o.r * 0.45, o.r * 0.12, 5, o.bark, MAT.log);
+  }
+  // (Its broken top: splinters of different heights round it, closed over.)
+  const top: V3 = [0, o.high + o.r * 0.1, 0];
+  const rim = Array.from({ length: sides }, (_, k) => {
+    const a = (k / sides) * 2 * Math.PI;
+    return [Math.cos(a) * o.r * 0.92, o.high + o.r * (r() < 0.3 ? 0.9 * r() : 0.15 * r()), Math.sin(a) * o.r * 0.92] as V3;
+  });
+  for (let k = 0; k < sides; k++) m.tri([top, rim[(k + 1) % sides]!, rim[k]!], [[0.5, 0], [1, 1], [0, 1]], [0, 1, 0], MAT.log, undefined, [0, 0, 0]);
   return m;
 }
 

@@ -71,7 +71,8 @@ thinned by the season: nothing more in memory); conifers taking over as it gets 
 cold woods, its floor of moss and berry shrubs, of pale lichen where its trees thin, no grass; dwarf pines at the alpine meadow's foot, its flowers
 and cushion plants; meadows with a year of their own, their flowers in drifts; leafy bushes, ferns, fallen and standing dead trees redrawn; the moss.
 Each world's own dials for its trees (B12). **Proposed**: the wind in the trees, bushes and flowers, none of which moves today.
-**Started** (2026-12-13): its eight trees modelled in three ages, through their year, on the 3D models page only ([FLORA](../FLORA.md)).
+**Started** (2026-12-13): its eight trees and its fourteen low plants modelled in three ages, through their year, on the 3D models page only
+([FLORA](../FLORA.md)).
 Checked: every cover of the family in its four seasons, on foot and from 1 km, the trees and the paint the same colour; a walk up a mountain from
 woods to rock; a wood at real height for what it costs (part 08); six kinds where woods meet taiga, four in memory today: settled here; no tree seen
 swapping.

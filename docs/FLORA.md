@@ -17,12 +17,12 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | Part | What it holds | Lines |
 |---|---|---|
 | [01](flora/01-how-to-read-it.md) | How to read it: the marks, how much grows, what an entry says, the style, in what order to model a family | 72 |
-| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; the first family as made; **what stands in the way** | 199 |
+| [02](flora/02-the-makers.md) | The makers: what each grows and must learn; one model, several plants; the grass place by place; triangles; **what stands in the way** | 148 |
 | [03](flora/03-why-plants-look-so.md) | Why plants look as they do (water, gravity, cold, beasts, fire, wind); what a world's seed may change, and what it never may | 77 |
 | [04](flora/04-the-one-list.md) | **The one list**: the 98 models in the order of the phases, counted, with their biomes, rank, maker and triangles | 177 |
 | [05](flora/05-woods-the-places.md) | Phase 2's places: woods, open woodland, meadows, taiga, alpine meadow | 118 |
 | [06](flora/06-woods-the-trees.md) | Its trees: oak, beech, birch, spruce, larch, pine, dwarf pine, blossom | 163 |
-| [07](flora/07-woods-low-plants.md) | Its low plants: bush, berry shrub, fern, flowers, cushion, lichen, mushrooms, dead wood; moss and litter painted | 129 |
+| [07](flora/07-woods-low-plants.md) | Its low plants: bush, berry shrub, fern, flowers, cushion, lichen, mushrooms, dead wood; moss and litter painted | 136 |
 | [08](flora/08-savanna-and-deserts.md) | Phase 3's places and trees: savanna, thorn scrub, stony desert, sand sea; acacia, baobab, crooked tree | 129 |
 | [09](flora/09-desert-plants.md) | Its low plants: thorn bush, grey shrub, tussocks, tall grass, cacti, agaves; termite mounds | 113 |
 | [10](flora/10-jungles-and-warm-shores.md) | Phase 5's places: jungle, monsoon forest, cloud forest, beach, shingle and cliffs | 96 |
@@ -37,6 +37,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [19](flora/19-alien-life.md) | Phase 10's places: the five alien families, layer by layer, and how much of each | 104 |
 | [20](flora/20-alien-plants.md) | Their plants: columns, lit bells, fronds, fans, lanterns, pitchers, floaters, spires | 106 |
 | [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search | 116 |
+| [22](flora/22-made.md) | What was made, kind by kind: heights and triangles at three ages, the year, how they are drawn | 77 |
 
 ## What the owner chose (2026-12-13)
 
@@ -56,7 +57,7 @@ how high. What this list had found wrong or missing in the plan's parts was mend
 thorn, baobab, crooked bush tree), the jungle's eight (giant, canopy tree, mossy tree, gap tree, feather and fan palms, tree fern, bamboo), each
 in three ages and through its year, nine leaves to a twig, on the 3D models page only ("Trees: the flora's", `?model=flora`); none stands in Play
 in 3D yet. With them the savanna's and deserts' small plants: thorn bush, grey and wand shrubs, saxaul, column and barrel cacti, prickly pear,
-agave, tussock, tall grass, termite mounds. What they came to: [02](flora/02-the-makers.md), "Made".
+agave, tussock, tall grass, termite mounds; and the woods' and meadows' low plants. What they came to: [22](flora/22-made.md).
 
 ## Still open
 

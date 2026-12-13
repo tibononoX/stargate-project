@@ -228,15 +228,19 @@ void main() {
  */
 export const FLORA_GLSL = `
 uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4 u_bloom; uniform vec4 u_fruit; uniform float u_buds;
+bool head(int m);
 bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}
-  || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand} || m == ${MAT.bud} || m == ${MAT.strap} || m == ${MAT.blade}; }
+  || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand} || m == ${MAT.bud} || m == ${MAT.strap} || m == ${MAT.blade}
+  || head(m) || m == ${MAT.fungus}; }
+// A flower's head: a cup, a spike, an umbel, a globe (make.ts, flower), a bud of its form.
+bool head(int m) { return m == ${MAT.cup} || m == ${MAT.spike} || m == ${MAT.umbel} || m == ${MAT.globe}; }
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
 int yearOf(int m, float k) {
   if (!leafy(m)) return 0;
-  // (A bud is a flower or a fruit, else nothing. Grass blades and an agave's swords never flower themselves, nor any leaf of a look whose flowers
-  // are its buds, u_buds: their flowers are their buds.)
-  bool bud = m == ${MAT.bud};
-  if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
+  // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
+  // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
+  bool bud = m == ${MAT.bud} || head(m);
+  if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || m == ${MAT.fungus} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
   if (k < u_fruit.a) return 2;
   if (k < u_fruit.a + u_bloom.a) return 1;
   return !bud && k < u_leaves ? 0 : -1;
@@ -310,6 +314,17 @@ bool offBigLeaf(int m, vec2 uv) {
   return false;
 }
 bool bigLeaf(int m) { return m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.hand}; }
+// A flower's head, in flower (is 1) or gone to seed (is 2): a cup of five petals; an umbel, a plate of small flowers; a globe, ragged; a spike, florets
+// narrowing up its card (u: 0 at its foot). Their seed heads smaller: a round pod, brown dots, white fluff, thin pods.
+bool offHead(int m, vec2 uv, int is) {
+  vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y);
+  float r = length(p), a = atan(p.y, p.x);
+  if (m == ${MAT.cup}) return is == 1 ? r > 0.95 * (0.68 + 0.32 * abs(cos(a * 2.5))) : r > 0.35;
+  if (m == ${MAT.umbel}) { vec2 g = fract(p * 5.0) - 0.5; return r > 0.95 || length(g) > (is == 1 ? 0.44 : 0.26); }
+  if (m == ${MAT.globe}) return r > (is == 1 ? 0.9 * (0.84 + 0.16 * sin(a * 18.0)) : 0.85 * (0.78 + 0.22 * sin(a * 30.0)));
+  float w = is == 1 ? 0.95 * pow(1.0 - uv.x, 0.45) * (0.6 + 0.4 * abs(sin(uv.x * 26.0))) : 0.35 * (1.0 - uv.x);
+  return abs(uv.y) > w || uv.x < 0.02;
+}
 // An agave's or aloe's sword: thick, tapering to a dark point, toothed along its edges. Grass: three blades a card, tapering, spreading a little.
 bool offBlade(int m, vec2 uv) {
   float u = uv.x, v = abs(uv.y);
@@ -319,6 +334,7 @@ bool offBlade(int m, vec2 uv) {
 }
 bool cutFlora(int m, vec2 uv, int is) {
   if (is < 0) return true;
+  if (head(m)) return offHead(m, uv, is);
   // (A bud card's flowers or fruit fewer and bigger: three along it, a cactus's flower, an agave's plate, a grass head's tuft.)
   if (m == ${MAT.bud} && is > 0) return heads(uv, vec2(3.0, 1.0), is == 1 ? 0.44 : 0.32);
   if (is == 1) return uv.x < 0.05 || heads(uv, vec2(5.0, 2.0), 0.4);
@@ -395,6 +411,27 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
   if (mat == ${MAT.earth}) {
     float streak = fbm(vec2(atan(at.z, at.x) * 4.0, at.y * 0.4));
     return u_bark * (0.78 + 0.3 * fbm3(at * 3.0)) * (0.9 + 0.18 * streak) * (0.82 + 0.18 * smoothstep(0.0, 0.5, at.y));
+  }
+  // A flower's head as the year says, a cup's heart yellow. A cushion: tiny rosettes, pink stars over it while the year has flowers. Pale lichen:
+  // a grey-white sponge. A mushroom: its cap's colour, white spots on a red one, its gills darker. A fallen trunk's bark, moss on what faces the sky.
+  if (head(mat)) {
+    foliage = 1.0;
+    vec3 c = year(colour, uv, k, is);
+    return mat == ${MAT.cup} && is == 1 ? mix(c, vec3(0.95, 0.78, 0.2), smoothstep(0.3, 0.14, length(vec2((uv.x - 0.5) * 2.0, uv.y)))) : c;
+  }
+  if (mat == ${MAT.cushion}) {
+    vec3 c = u_bark * (0.78 + 0.32 * vn3(at * 70.0)) * (0.9 + 0.15 * fbm3(at * 12.0));
+    return u_bloom.a > 0.0 ? mix(c, u_bloom.rgb, smoothstep(0.6, 0.68, vn3(at * 55.0 + 3.1)) * min(1.0, u_bloom.a * 2.0)) : c;
+  }
+  if (mat == ${MAT.lichen}) return u_bark * (0.72 + 0.36 * fbm3(at * 30.0)) * (0.85 + 0.2 * vn3(at * 95.0));
+  if (mat == ${MAT.fungus}) {
+    vec3 c = colour * (0.9 + 0.15 * fbm(uv * vec2(6.0, 30.0)));
+    if (colour.r > 0.55 && colour.g < 0.3 && n.y > 0.3) c = mix(c, vec3(0.95, 0.93, 0.88), smoothstep(0.62, 0.68, vn3(at * 80.0)));
+    return n.y < -0.3 ? c * 0.7 : c;
+  }
+  if (mat == ${MAT.log}) {
+    vec3 bark = u_bark * (0.8 + 0.3 * fbm3(at * vec3(6.0, 2.0, 6.0)));
+    return mix(bark, vec3(0.24, 0.36, 0.12) * (0.8 + 0.4 * vn3(at * 9.0)), smoothstep(0.25, 0.75, n.y + 0.3 * (fbm3(at * 3.0) - 0.5)));
   }
   // Its buds: as the year says, flowers or fruit. An agave's swords paler down their middle, dark at their points; grass green at its foot, straw
   // at its tips.
