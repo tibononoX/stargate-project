@@ -38,6 +38,9 @@ export const WORLD_NUMBERS = [
   /** How red its weathered ground is, 0 to 1 (kit.ts rustOf: none without oxygen); under what height its old seas' floors lie, m over its sea's level. */
   ['rust_', 'float'],
   ['oldSea_', 'float'],
+  /** Which of its plants' forms it has (forms.ts FORM_BITS); how much taller its trees stand than on the Earth. */
+  ['forms_', 'int'],
+  ['tall_', 'float'],
 ] as const;
 
 export const WORLD_GLSL = `

@@ -4,6 +4,7 @@
 import { KINDS as FLORA, type Look } from '../trees/kinds.ts';
 import { LEAVES, MAT, STRIDE } from '../trees/make.ts';
 import { lookNow, type LookNow } from './treeYear.ts';
+import type { Forms } from './forms.ts';
 import { isPlant, KINDS, PLANTS, plantOf, type Plant } from './things.ts';
 
 type V3 = [number, number, number];
@@ -34,15 +35,23 @@ export function meanLeafOf(kind: Plant): readonly [number, number, number] {
   return mean;
 }
 
-/** The look its picture is painted in: its year's most in flower, else its summer's. */
-export function pictureLook(kind: Plant): Look {
+/** Which of a world's flowers' colours each flowering plant takes (forms.ts BLOOMS: the globe flowers' and the spikes' one, their drifts one colour). */
+const BLOOM_OF: Partial<Record<Plant, keyof Forms['blooms']>> = { yellow: 'cup', orange: 'globe', white: 'umbel', spike: 'globe' };
+/** Its year, its flowers in its world's colour (`blooms`: forms.ts; none: the flora's). */
+function yearOf(kind: Plant, blooms?: Forms['blooms']): readonly Look[] {
   const year: readonly Look[] = FLORA[PLANTS[kind]].year;
+  const of = BLOOM_OF[kind];
+  return blooms && of ? year.map((l) => (l.bloom ? { ...l, bloom: { ...l.bloom, colour: [...blooms[of]] as [number, number, number] } } : l)) : year;
+}
+/** The look its picture is painted in: its year's most in flower, else its summer's. */
+export function pictureLook(kind: Plant, blooms?: Forms['blooms']): Look {
+  const year = yearOf(kind, blooms);
   return year.reduce((best, l) => ((l.bloom?.share ?? 0) > (best.bloom?.share ?? 0) ? l : best), year[1]!);
 }
 
 /** Each plant's look at `phase` of its year (0 its spring's equinox). */
-export function plantLooks(phase: number): Record<Plant, LookNow> {
-  return Object.fromEntries((Object.keys(PLANTS) as Plant[]).map((k) => [k, lookNow(FLORA[PLANTS[k]].year, phase)])) as Record<Plant, LookNow>;
+export function plantLooks(phase: number, blooms?: Forms['blooms']): Record<Plant, LookNow> {
+  return Object.fromEntries((Object.keys(PLANTS) as Plant[]).map((k) => [k, lookNow(yearOf(k, blooms), phase)])) as Record<Plant, LookNow>;
 }
 
 /**

@@ -15,6 +15,8 @@ import { VARIANTS } from '../trees/make.ts';
 import type { KindName } from '../trees/kinds.ts';
 import { facePoint, faceWay, wayFace, type V3 } from './globeMap.ts';
 import { FIRS, THIN, type Cover } from './cover.ts';
+import { ALL_FORMS, has } from './forms.ts';
+import { worldForms } from './worldBlock.ts';
 export { TAIGA_FIRS } from './cover.ts';
 import { bigSlope, clearOfGate, heightAt, limits, points, climates, TREE, woodedAt, woodIn } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
@@ -105,10 +107,11 @@ const below = (edge: readonly [number, number], v: number) => {
   const t = Math.min(1, Math.max(0, (v - edge[0]) / (edge[1] - edge[0])));
   return 1 - t * t * (3 - 2 * t);
 };
-export function coniferOf(k: number, warm: number, wets: number, grown: number): number {
+export function coniferOf(k: number, warm: number, wets: number, grown: number, forms = ALL_FORMS): number {
   const dwarf = warm < CONIFER_BY.dwarfUnder ? below(CONIFER_BY.dwarf, grown) : 0;
-  const larch = below(CONIFER_BY.larch, warm);
-  const pine = below(CONIFER_BY.pine, wets);
+  // (A world without larches or pines has spruces in their place: forms.ts.)
+  const larch = has(forms, 'larch') ? below(CONIFER_BY.larch, warm) : 0;
+  const pine = has(forms, 'pine') ? below(CONIFER_BY.pine, wets) : 0;
   if (k < dwarf) return 6;
   if (k < dwarf + (1 - dwarf) * larch) return 4;
   if (k < dwarf + (1 - dwarf) * (larch + (1 - larch) * pine)) return 5;
@@ -119,12 +122,14 @@ export function coniferOf(k: number, warm: number, wets: number, grown: number):
  * oaks, beeches and birches by KINDS_BY where it is warm enough for each (no beech under a year's 4 °C nor oak under 5, birches in their place: a taiga's
  * broadleaves are birches); small blossoming trees among them where the wood thins to its edge (docs/biomes-plan/08). GLSL treePlacesGlsl.ts: the same.
  */
-export const BROAD_BY = { oak: [4, 6], beech: [3, 5], blossom: 0.3, edge: [0.35, 0.75] } as const;
+export const BROAD_BY = { oak: [4, 6], beech: [3, 5], blossom: 0.3, edge: [0.35, 0.75], noBeech: 0.55 } as const;
 const rise = (edge: readonly [number, number], v: number) => 1 - below(edge, v);
-export function broadleafOf(k: number, warm: number, wooded: number): number {
-  const oaks = KINDS_BY.oaks * rise(BROAD_BY.oak, warm);
-  const beeches = (KINDS_BY.beeches - KINDS_BY.oaks) * rise(BROAD_BY.beech, warm);
-  const blossom = BROAD_BY.blossom * below(BROAD_BY.edge, wooded) * rise(BROAD_BY.oak, warm);
+export function broadleafOf(k: number, warm: number, wooded: number, forms = ALL_FORMS): number {
+  // (A world without beeches has more oaks and birches: BROAD_BY.noBeech of them oaks; one without blossoming trees, none: forms.ts.)
+  const beech = has(forms, 'beech');
+  const oaks = (beech ? KINDS_BY.oaks : BROAD_BY.noBeech) * rise(BROAD_BY.oak, warm);
+  const beeches = beech ? (KINDS_BY.beeches - KINDS_BY.oaks) * rise(BROAD_BY.beech, warm) : 0;
+  const blossom = has(forms, 'blossom') ? BROAD_BY.blossom * below(BROAD_BY.edge, wooded) * rise(BROAD_BY.oak, warm) : 0;
   if (k < blossom) return 8;
   const r = (k - blossom) / (1 - blossom);
   return r < oaks ? 1 : r < oaks + beeches ? 2 : 3;
@@ -140,7 +145,8 @@ function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, w
   if ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')) return 7;
   const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs + FIRS.grove * (0.5 - groves)));
   const k = ((h3 >>> 8) & 255) / 256;
-  return (h3 & 255) / 256 < share ? coniferOf(k, warm, wets, grown) : broadleafOf(k, warm, wooded);
+  const forms = worldForms().bits;
+  return (h3 & 255) / 256 < share ? coniferOf(k, warm, wets, grown, forms) : broadleafOf(k, warm, wooded, forms);
 }
 
 // ------------------------------------------------------------------------------------------------ where cells lie

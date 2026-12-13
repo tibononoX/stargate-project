@@ -7,6 +7,7 @@
 import { landCover, rockOf, ROCK_COLORS, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
 import { BARE_UNDER, BIOME_ROWS, fieldOf, rowOf, type BiomeName, type BiomeRow } from './biomeKit.ts';
 import { EARTHLIKE, groundKind, rustOf, type KitNumbers } from './kit.ts';
+import { formsKept } from './forms.ts';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';
 import type { V3 } from './globeMap.ts';
@@ -226,9 +227,11 @@ function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
     const grass = cover === 'steppe' ? rgb(lc.grass).map((v, i) => v * 0.6 + rgb(lc.soil)[i]! * 0.4) : rgb(lc.grass);
     // (Its soil without the red of rust where there is no oxygen to rust it: unrusted.)
     const soil = unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env));
-    // (Its woods' canopy as many of their leaves as are on them then, their bare branches over their floor seen through the rest: WOODS_LEAVES.)
+    // (Its woods' canopy as many of their leaves as are on them then, their bare branches over their floor seen through the rest: WOODS_LEAVES; in its
+    // autumn its world's own, a little redder or yellower: forms.ts.)
     const leaves = cover === 'woods' ? WOODS_LEAVES[k]! : 1;
-    const canopy = rgb(lc.forest, 1.3).map((v, i) => v * leaves + (soil[i]! * 0.5 + BARE_BRANCHES[i]! * 0.5) * (1 - leaves));
+    const autumn = cover === 'woods' && k === 1 ? formsKept(seed).autumn : [1, 1, 1];
+    const canopy = rgb(lc.forest, 1.3).map((v, i) => v * autumn[i]! * leaves + (soil[i]! * 0.5 + BARE_BRANCHES[i]! * 0.5) * (1 - leaves));
     return [...grass, ...canopy, ...soil];
   });
 }

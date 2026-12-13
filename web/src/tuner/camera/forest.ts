@@ -9,6 +9,7 @@ import { LAG } from '@stargate/shared';
 import { STRIDE, type Tree } from '../trees/make.ts';
 import { forestLooks, impostorLooks, type LookNow } from './treeYear.ts';
 import { ENV, SEED } from './planet.ts';
+import { worldForms } from './worldBlock.ts';
 import { AIR_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
@@ -519,7 +520,9 @@ export class Forest {
       const full = this.meshOf(tree.full);
       const mid = this.meshOf(tree.mid);
       this.parts[layer] = { full, mid };
-      const baked = bakeImpostor(gl, baker.p, baker.u, tree, full, FRAME_PX);
+      // (In its world's own bark: forms.ts.)
+      const bark = worldForms().bark;
+      const baked = bakeImpostor(gl, baker.p, baker.u, { ...tree, bark: [0, 1, 2].map((c) => tree.bark[c]! * bark[c]!) as typeof tree.bark }, full, FRAME_PX);
       for (const [from, into] of [[baked.colour, atlas.colours], [baked.surface, atlas.surfaces]] as const) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, read);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
@@ -564,7 +567,8 @@ export class Forest {
       const [place, kept] = [block.trees.words[k]!, block.trees.words[k + 1]!];
       const y = footOf(block.trees, kept);
       const tree = treeOf(kept);
-      const size = bigOf(kept);
+      // (Taller where its world pulls less: forms.ts, as the card's treeSize.)
+      const size = bigOf(kept) * worldForms().tall;
       const [turn, light] = turnOf(place);
       if (only) return void (lists[`${tree} mid`] ??= []).push(x, y, z, size, turn, light, 0, 1, 0, 0, 0, 0);
       // (From its middle, as its impostor has it.)
@@ -591,7 +595,7 @@ export class Forest {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
       this.placesIn(part.vao, buffer);
-      gl.uniform3fv(made.u.u_bark!, tree.bark);
+      gl.uniform3fv(made.u.u_bark!, [0, 1, 2].map((c) => tree.bark[c]! * worldForms().bark[c]!));
       gl.uniform3fv(made.u.u_crown!, tree.crown);
       gl.uniform3fv(made.u.u_crownSize!, tree.crownSize.map((v) => Math.max(0.3, v)));
       this.lookOf(made, POOL[Number(which)]!.name);
@@ -606,7 +610,8 @@ export class Forest {
     const at = season.phase - LAG;
     if (this.year?.at !== at || this.year.of !== ENV) {
       const south = at + southLater(ENV, SEED);
-      this.year = { at, of: ENV, north: forestLooks(at), south: forestLooks(south), impostors: impostorLooks(at, south, this.year?.impostors) };
+      const blossom = worldForms().blooms.blossom;
+      this.year = { at, of: ENV, north: forestLooks(at, blossom), south: forestLooks(south, blossom), impostors: impostorLooks(at, south, this.year?.impostors, blossom) };
     }
     return this.year;
   }

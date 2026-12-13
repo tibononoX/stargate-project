@@ -4,12 +4,13 @@ import { planetMade, RADIUS } from './globe.ts';
 import { EARTHLIKE } from './kit.ts';
 import { WARP } from './globeMap.ts';
 import { CUT, midShift } from './place.ts';
-import { SEED, SEEDED } from './planet.ts';
+import { BODY, SEED, SEEDED } from './planet.ts';
 import { GRID, nodeSide } from './quadtree.ts';
 import { OVERLAP } from './terrain.ts';
 import { FINE } from './thingPlaces.ts';
 import { CELL_ANGLE, CELLS } from './treePlaces.ts';
 import { WORLD_NUMBERS } from './worldGlsl.ts';
+import { formsKept } from './forms.ts';
 
 type Name = (typeof WORLD_NUMBERS)[number][0];
 const locked = SEEDED.day.locked !== undefined;
@@ -34,7 +35,11 @@ export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
   kit_: ((k) => [k.noWater, k.noPlants, k.caps, k.high])(planetMade()?.map.kit ?? EARTHLIKE),
   rust_: (planetMade()?.map.kit ?? EARTHLIKE).rust,
   oldSea_: (planetMade()?.map.kit ?? EARTHLIKE).oldSea,
+  forms_: worldForms().bits,
+  tall_: worldForms().tall,
 });
+/** This world's own forms of its plants (forms.ts). */
+export const worldForms = () => formsKept(SEED, BODY.gravity);
 
 /** The numbers laid out as the card reads them (std140): each at its place, a vec3 at the start of a row of four. */
 export function laidOut(numbers: Record<Name, number | readonly number[]>): ArrayBuffer {

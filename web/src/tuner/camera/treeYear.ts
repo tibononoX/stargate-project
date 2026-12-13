@@ -45,8 +45,10 @@ const meanTone = (l: LookNow): V3 => mix3(l.toneA, l.toneB, 0.5);
  * Each kind's look at `phase`, its tones against its woods' mean then; an evergreen's against its own (its paint, the taiga's summer, is its); the larch's
  * its own, as it is (its needles gold in autumn, then gone: its paint is the evergreens').
  */
-export function forestLooks(phase: number): Record<ForestKind, LookNow> {
+export function forestLooks(phase: number, blossom?: readonly [number, number, number]): Record<ForestKind, LookNow> {
   const looks = Object.fromEntries(FOREST_KINDS.map((n) => [n, lookNow(KINDS[n].year, phase)])) as Record<ForestKind, LookNow>;
+  // (The blossoming tree's flowers in its world's colour: forms.ts.)
+  if (blossom) looks.blossom.bloom = [...blossom, looks.blossom.bloom[3]];
   const tones = BROADLEAVES.map((n) => meanTone(looks[n]));
   const mean = [0, 1, 2].map((c) => tones.reduce((s, t) => s + t[c]!, 0) / tones.length);
   for (const n of FOREST_KINDS) {
@@ -62,8 +64,8 @@ export function forestLooks(phase: number): Record<ForestKind, LookNow> {
  * The impostors' looks: for each tree of the forest's pool (treePlaces.ts POOL: its names, each in VARIANTS shapes), its north's then its south's,
  * its mean tone (against its woods') and how many of its leaves are on it. 2 × pool × 4 numbers.
  */
-export function impostorLooks(north: number, south: number, out: Float32Array = new Float32Array(FOREST_KINDS.length * VARIANTS * 8)): Float32Array {
-  const [n, s] = [forestLooks(north), forestLooks(south)];
+export function impostorLooks(north: number, south: number, out: Float32Array = new Float32Array(FOREST_KINDS.length * VARIANTS * 8), blossom?: readonly [number, number, number]): Float32Array {
+  const [n, s] = [forestLooks(north, blossom), forestLooks(south, blossom)];
   FOREST_KINDS.forEach((name, i) => {
     for (let v = 0; v < VARIANTS; v++)
       [n, s].forEach((looks, h) => {

@@ -15,6 +15,7 @@ import { LAG } from '@stargate/shared';
 import { STRIDE } from '../trees/make.ts';
 import { lookNow, type LookNow } from './treeYear.ts';
 import { ENV, SEED } from './planet.ts';
+import { worldForms } from './worldBlock.ts';
 import { meanLeafOf, pictureLook, plantLooks, speckLooks } from './plants.ts';
 import { PLANT_PICTURE_FS, PLANT_PICTURE_VS, plantFs, plantVs } from './plantsGlsl.ts';
 import { FEWER, FRAME_PX, FRAMES, LEAST, MIPS, PAIRS, PICTURE_FS, PICTURE_VS, picturedOf } from './thingsGlsl.ts';
@@ -483,7 +484,8 @@ export class Things {
   private yearNow() {
     const at = season.phase - LAG;
     if (this.year?.at !== at || this.year.of !== ENV) {
-      const [north, south] = [plantLooks(at), plantLooks(at + southLater(ENV, SEED))];
+      const blooms = worldForms().blooms;
+      const [north, south] = [plantLooks(at, blooms), plantLooks(at + southLater(ENV, SEED), blooms)];
       this.year = { at, of: ENV, north, south, specks: speckLooks(north, south, this.year?.specks) };
     }
     return this.year;
@@ -590,7 +592,7 @@ export class Things {
       if (plant) {
         gl.uniform1f(u.u_scale!, scaleOf(kind));
         gl.uniform3fv(u.u_meanLeaf!, meanLeafOf(kind));
-        const l = pictureLook(kind);
+        const l = pictureLook(kind, worldForms().blooms);
         const look = lookNow([l, l, l, l], 0);
         gl.uniform3fv(u.u_toneA!, look.toneA);
         gl.uniform3fv(u.u_toneB!, look.toneB);

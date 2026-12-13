@@ -53,7 +53,7 @@ const evergreen = (tips: V3 = [1.22, 1.3, 1]): Kind['year'] => [{ tone: [[1, 1, 
 
 // (Each kind's twigs, bare in winter: the oak's grey-brown, the beech's grey, the birch's purplish brown, the larch's buff, the hawthorn's dark.)
 const OAK = { bark: times(BARK, 0.95), barkMat: MAT.oak, leafMat: MAT.oakLeaf, cols: [LEAF, LEAF2] as [V3, V3], twigCol: [0.42, 0.37, 0.31] as V3 };
-const BEECH = { bark: [0.54, 0.53, 0.49] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [times(LEAF, 1.12), LEAF] as [V3, V3], twigCol: [0.47, 0.43, 0.39] as V3 };
+const BEECH = { bark: [0.5, 0.48, 0.38] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [times(LEAF, 1.12), LEAF] as [V3, V3], twigCol: [0.47, 0.43, 0.39] as V3 };
 const BIRCH = { bark: [0.88, 0.86, 0.8] as V3, barkMat: MAT.birch, leafMat: MAT.birchLeaf, cols: [mix(LEAF, TUFT, 0.55), LEAF] as [V3, V3], twigCol: [0.4, 0.28, 0.26] as V3 };
 // (A spruce as photographs of many show it, docs/flora/06: its boughs level half way, rising near the top, sagging low down, their ends turned up,
 // a comb of twigs hanging under each; the young one's spread flat; `fat` and `cards` unused.)

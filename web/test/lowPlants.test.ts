@@ -45,3 +45,39 @@ describe('the plants (the biomes plan, phase 2)', () => {
     expect(Array.from(looks.subarray(KINDS.indexOf('rock') * 8, KINDS.indexOf('rock') * 8 + 8))).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
   });
 });
+
+describe('each world’s own forms (the biomes plan’s B12)', () => {
+  it('gives a world some of its forms by its seed, as often as FORMS says, its own autumn, bark and flowers, its trees taller where it pulls less', async () => {
+    const { ALL_FORMS, FORM_BITS, FORMS, formsOf, has } = await import('../src/tuner/camera/forms.ts');
+    const { broadleafOf, coniferOf, FOREST_KINDS } = await import('../src/tuner/camera/treePlaces.ts');
+    expect(formsOf(77)).toEqual(formsOf(77));
+    const worlds = Array.from({ length: 400 }, (_, s) => formsOf(s + 1));
+    for (const [form, often] of Object.entries(FORMS) as [keyof typeof FORMS, number][]) {
+      const share = worlds.filter((w) => has(w.bits, form)).length / worlds.length;
+      expect(share, form).toBeGreaterThan(often - 0.08);
+      expect(share, form).toBeLessThan(often + 0.08);
+    }
+    expect(new Set(worlds.map((w) => w.blooms.cup.join())).size).toBeGreaterThan(1);
+    expect(new Set(worlds.map((w) => w.autumn.map((v) => v.toFixed(2)).join())).size).toBeGreaterThan(20);
+    // (Part 08: 11 % lower at 1.4 g, 13 % higher at 0.7.)
+    expect(formsOf(1, 1).tall).toBe(1);
+    expect(formsOf(1, 1.4).tall).toBeCloseTo(0.894, 3);
+    expect(formsOf(1, 0.7).tall).toBeCloseTo(1.126, 3);
+    // (Without larches or pines, spruces in their place; without beeches, oaks and birches.)
+    const name = (n: number) => FOREST_KINDS[n];
+    expect(name(coniferOf(0.5, -12, 2.5, 1, ALL_FORMS & ~FORM_BITS.larch))).toBe('spruce');
+    expect(name(coniferOf(0.5, 2, 0.9, 1, ALL_FORMS & ~FORM_BITS.pine))).toBe('spruce');
+    const kinds = new Set(Array.from({ length: 200 }, (_, k) => name(broadleafOf((k + 0.5) / 200, 10, 0.2, ALL_FORMS & ~FORM_BITS.beech & ~FORM_BITS.blossom))));
+    expect([...kinds].sort()).toEqual(['birch', 'oak']);
+  });
+
+  it('paints the globe flowers and the spikes in one colour on a world, each flower its world’s', async () => {
+    const { formsOf } = await import('../src/tuner/camera/forms.ts');
+    for (const seed of [1, 2, 3, 21]) {
+      const { blooms } = formsOf(seed);
+      expect(pictureLook('orange', blooms).bloom?.colour).toEqual([...blooms.globe]);
+      expect(pictureLook('spike', blooms).bloom?.colour).toEqual([...blooms.globe]);
+      expect(pictureLook('yellow', blooms).bloom?.colour).toEqual([...blooms.cup]);
+    }
+  });
+});

@@ -5,6 +5,7 @@
 // What lies and grows among them too (thingPlaces.ts, the same: glThings.ts compareThings): GROWN_FS's other two ways, `u_what` (one program: the land's rule in it
 // is most of what it takes to compile), then LIES_FS for the big ones, clear of the trees and of one another.
 import { VARIANTS } from '../trees/make.ts';
+import { FORM_BITS } from './forms.ts';
 import { COVER_GLSL, COVERS, FIRS, GRASSY, THIN, WOODED } from './cover.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { ofCoverGlsl } from './cover.ts';
@@ -159,8 +160,8 @@ ${THINGS_GLSL}
 float below_(vec2 e, float v) { return 1.0 - smoothstep(e.x, e.y, v); }
 uint coniferOf(float k, float warm, float wets, float grown) {
   float dwarf = warm < ${f(CONIFER_BY.dwarfUnder)} ? below_(vec2(${CONIFER_BY.dwarf.map(f).join(', ')}), grown) : 0.0;
-  float larch = below_(vec2(${CONIFER_BY.larch.map(f).join(', ')}), warm);
-  float pine = below_(vec2(${CONIFER_BY.pine.map(f).join(', ')}), wets);
+  float larch = (forms_ & ${FORM_BITS.larch}) != 0 ? below_(vec2(${CONIFER_BY.larch.map(f).join(', ')}), warm) : 0.0;
+  float pine = (forms_ & ${FORM_BITS.pine}) != 0 ? below_(vec2(${CONIFER_BY.pine.map(f).join(', ')}), wets) : 0.0;
   if (k < dwarf) return 6u;
   if (k < dwarf + (1.0 - dwarf) * larch) return 4u;
   if (k < dwarf + (1.0 - dwarf) * (larch + (1.0 - larch) * pine)) return 5u;
@@ -169,9 +170,10 @@ uint coniferOf(float k, float warm, float wets, float grown) {
 // Which broadleaf (treePlaces.ts broadleafOf: the same): oaks, beeches and birches where it is warm enough for each, small blossoming trees where the wood
 // thins to its edge.
 uint broadleafOf(float k, float warm, float wooded) {
-  float oaks = ${f(KINDS_BY.oaks)} * smoothstep(${BROAD_BY.oak.map(f).join(', ')}, warm);
-  float beeches = ${f(KINDS_BY.beeches - KINDS_BY.oaks)} * smoothstep(${BROAD_BY.beech.map(f).join(', ')}, warm);
-  float blossom = ${f(BROAD_BY.blossom)} * below_(vec2(${BROAD_BY.edge.map(f).join(', ')}), wooded) * smoothstep(${BROAD_BY.oak.map(f).join(', ')}, warm);
+  bool beech = (forms_ & ${FORM_BITS.beech}) != 0;
+  float oaks = (beech ? ${f(KINDS_BY.oaks)} : ${f(BROAD_BY.noBeech)}) * smoothstep(${BROAD_BY.oak.map(f).join(', ')}, warm);
+  float beeches = beech ? ${f(KINDS_BY.beeches - KINDS_BY.oaks)} * smoothstep(${BROAD_BY.beech.map(f).join(', ')}, warm) : 0.0;
+  float blossom = (forms_ & ${FORM_BITS.blossom}) != 0 ? ${f(BROAD_BY.blossom)} * below_(vec2(${BROAD_BY.edge.map(f).join(', ')}), wooded) * smoothstep(${BROAD_BY.oak.map(f).join(', ')}, warm) : 0.0;
   if (k < blossom) return 8u;
   float r = (k - blossom) / (1.0 - blossom);
   return r < oaks ? 1u : r < oaks + beeches ? 2u : 3u;
@@ -427,7 +429,8 @@ vec3 treeAt(uvec3 t) {
   vec2 off = at - u_eyeAt.xz;
   return vec3(at.x, u_block[3].x + u_block[3].y * float(t.y & 65535u) / 65535.0 - dot(off, off) / twiceR_, at.y);
 }
-float treeSize(uvec3 t) { return float((t.y >> 16) & 255u) * ${SIZE_STEP}; }
+// (Taller where the world pulls less: forms.ts, the world's tall_.)
+float treeSize(uvec3 t) { return float((t.y >> 16) & 255u) * ${SIZE_STEP} * tall_; }
 int treeKind(uvec3 t) { return int((t.y >> 24) & 31u); }
 // Whose leaves it has now (forest.ts leavesNow): a fir its own all year (treePlaces.ts leavesOf).
 uniform vec3 u_leaves[${EVERGREEN + 1}];
