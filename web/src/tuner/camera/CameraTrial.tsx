@@ -25,6 +25,7 @@ import type { Ground, Solid } from '../../lib/character/ground.ts';
 import { rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
+import { sayCue } from '../../lib/character/cues.ts';
 import { BONE } from '../../lib/character/rig/skeleton.ts';
 import { onBeat } from '../../lib/frameClock.ts';
 import { audio } from '../../lib/audio.ts';
@@ -83,6 +84,7 @@ import { BiomesHere } from './BiomesHere.tsx';
 import { cellWay, nearestCover } from './coverMap.ts';
 import { groundAt, heightAt, oldLand } from './land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, VIEWS, eyeFor, rigAt, rigged, shifted, smooth, speedFor, wheeled, widened, type Rig, type RigSettings, type Sprung, type View } from './rig.ts';
+import { TORCH, beamOf, easedBeam, seenIn } from './torch.ts';
 import './camera.css';
 
 const WEATHERS = [['few', 'A few clouds'], ['scattered', 'Scattered clouds'], ['cloudy', 'Cloudy'], ['clear', 'Clear'], ['storm', 'Storm (its clouds only)']] as const;
@@ -96,8 +98,12 @@ let heardAt = -Infinity;
 const THROUGH = { in: 0.28, out: 0.6 };
 /** The trip through the wormhole this page is the end of, if any (voyage.ts), and what one keeps from the world before. */
 const ARRIVAL = arrivalHere();
-type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View; clock?: DayClock };
+type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View; clock?: DayClock; torch?: boolean };
 const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
+/** His flashlight (torch.ts): on or off, carried through the gate; its beam's way as it eases, the clicks it made. */
+let torchLit = KEPT?.torch ?? false;
+let beam: V3 | null = null;
+let clicks = 0;
 /** Through one's own eyes, how far before its surface a wormhole takes one, m. Coming out of the gate there (voyage.ts `STEPS_OUT`): the world is shown so long after it was first drawn at most, s, be all its land made or not. */
 const COMES = { eyes: 0.35, waits: 7 } as const;
 /** One's last view is given to the tunnel at most so many pixels across. */
@@ -512,9 +518,16 @@ export function CameraTrial() {
   const keyIs = useKeyName(useKey);
   const bookKey = useStore((s) => s.settings.bookKey);
   const bookIs = useKeyName(bookKey);
+  const torchKey = useStore((s) => s.settings.torchKey);
+  const torchIs = useKeyName(torchKey);
   const setGameSettings = useStore((s) => s.setSettings);
   const pickKey = useCallback((code: string) => setGameSettings({ useKey: code }), [setGameSettings]);
   const pickBookKey = useCallback((code: string) => setGameSettings({ bookKey: code }), [setGameSettings]);
+  const pickTorchKey = useCallback((code: string) => setGameSettings({ torchKey: code }), [setGameSettings]);
+  // (What each key can't be: the other two.)
+  const notUse = useMemo(() => [bookKey, torchKey], [bookKey, torchKey]);
+  const notBook = useMemo(() => [useKey, torchKey], [useKey, torchKey]);
+  const notTorch = useMemo(() => [useKey, bookKey], [useKey, bookKey]);
   useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
   const masterVolume = useStore((s) => heardVolume(s.settings));
   useEffect(() => audio.setVolume(masterVolume), [masterVolume]);
@@ -574,8 +587,8 @@ export function CameraTrial() {
     }, 'camera clock shown');
   }, [clock]);
   const kept: Kept = { settings, detail, wide, flyingWide, eyesWider, animation, sound, ambience, debug, view: 'middle', clock };
-  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, bookShown, kept });
-  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, bookShown, kept };
+  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, kept });
+  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, kept };
   /** The moment the maps show: the clock's own, read as they draw (maps/StarMap.tsx). */
   const moment = useCallback(() => momentOf(latest.current.clock, serverNow()), []);
 
@@ -741,7 +754,7 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, bookShown, kept } = latest.current;
+      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, torchKey, bookShown, kept } = latest.current;
       if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
         const at = momentOf(clock, serverNow());
         skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
@@ -889,6 +902,7 @@ export function CameraTrial() {
       height.locked = held;
       controls.useKey = useKey;
       height.bookKey = bookKey;
+      height.torchKey = torchKey;
       // (Nor while the map shows anything but the ground under him: on foot one may walk on over it.)
       const mapHolds = mapNow.current !== null && (mapNow.current !== 'ground' || !!free || !!diveNow.current);
       let way: Input = passes?.leaves ? goesIn : passes || held || mapHolds ? STILL : controls.read(!free);
@@ -903,6 +917,9 @@ export function CameraTrial() {
       if (read.map !== mapWas) mapShown((mapWas = read.map));
       const asks = mapHolds ? { ...read, way: 0, turn: 0, drag: { x: 0, y: 0 }, wheel: 0, zoom: 0, roll: 0, faster: 0, here: false, level: false } : read;
       if (asks.book) setBook((b) => bookAfter(b, 'key'));
+      // (His flashlight on or off, its switch heard: torch.ts.)
+      const switched = asks.torch && !passes;
+      if (switched) torchLit = !torchLit;
       // The DHD, by hand: its key tapped beside it, the camera over its dial, or through his eyes the symbol one looks at pressed; held, the mouse where
       // one is, the view following it a little.
       const beside = !free && !passes && !asks.map && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
@@ -1195,6 +1212,10 @@ export function CameraTrial() {
       }
       // (A program that will never compile: said in the page, once.)
       if (r.broken) setError(r.broken);
+      // His flashlight: the lamp on his vest, its beam where he looks, or where he faces from behind him (torch.ts); its switch heard where it is.
+      const lamp: V3 = w ? (([x, y, z]: V3): V3 => [x - shift.x, y, z - shift.z])(pointOf(w, BONE.upperChest, TORCH.onBody)) : [who.x, who.y + TORCH.onBody[1], who.z];
+      beam = easedBeam(beam, beamOf(lamp, eye, m.facing, rig.eyes > 0.5), dt);
+      if (switched) sayCue({ kind: 'switch', who: '', figure: WHO, x: lamp[0], y: lamp[1], z: lamp[2], behind: lamp[2] < 0, surface: 'soil', wet: 0, force: 0.3, side: 1, vx: m.vx, vz: m.vz, n: ++clicks });
       r.draw({
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
@@ -1224,6 +1245,7 @@ export function CameraTrial() {
         sky,
         globe,
         gate: doing_,
+        torch: torchLit ? { at: lamp, to: beam, seen: seenIn(sky.light.direct.map((d, i) => d + sky.light.ambient[i]!) as unknown as V3, sky.look.night) } : null,
         now,
         colors: COLORS,
       });
@@ -1242,7 +1264,7 @@ export function CameraTrial() {
         const { settings } = useStore.getState();
         // (A world one came to by a trip is a frame with a sound of its own, gone in a moment: let go of first, or it would end in a click.)
         if (ARRIVAL) audio.hold(true);
-        voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, aside, handed: { ...latest.current.kept, view: ask.view }, volume: heardVolume(settings), fps: settings.fpsLimit });
+        voyages().depart({ from: gateOfSeed(SEED), to: to.address, seed: to.seed, aside, handed: { ...latest.current.kept, view: ask.view, torch: torchLit }, volume: heardVolume(settings), fps: settings.fpsLimit });
       }
       // (At the end of a trip: how long this world should still take, then that it is there.)
       if (ARRIVAL && !comes.told && now - comes.saidAt > 250) {
@@ -1450,6 +1472,7 @@ export function CameraTrial() {
         help={
           <HelpTip label="How to play">
             <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
+            <span className="helpTipPara">{torchIs} (or the left trigger, on foot): his flashlight, on or off, its click heard. A lamp on his vest’s shoulder strap: in first person its beam goes where you look, its bright middle in the middle of the view; from behind him, where he faces, as high as the view looks. It lights all it reaches, the land, what grows, the rocks, the gate and the DHD, a bright middle in a broad soft ring, fainter with distance, nothing past {TORCH.reach} m; by night and in caves the more, by day hardly at all. It goes through the gate with you.</span>
             <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (a planet picked there: down to it), the galaxy, each an icon at its top; the marks are in its legend, at the bottom right; Esc or Back (the View button) shuts it; a place picked on it shows on the compass at the top of the view, on foot.</span>
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
@@ -1467,14 +1490,21 @@ export function CameraTrial() {
                   Interaction key
                   <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
-                <KeyChoice label="Interaction key" value={useKey} other={bookKey} onChange={pickKey} />
+                <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
               <div className="camera-menu-key">
                 <span>
                   Address book key
                   <HelpTip label="Address book key">What opens the address book on the side, and closes it (RB on a controller), wherever you are: you walk and look round as ever meanwhile. The interaction key held brings the mouse to use it. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
-                <KeyChoice label="Address book key" value={bookKey} other={useKey} onChange={pickBookKey} />
+                <KeyChoice label="Address book key" value={bookKey} others={notBook} onChange={pickBookKey} />
+              </div>
+              <div className="camera-menu-key">
+                <span>
+                  Flashlight key
+                  <HelpTip label="Flashlight key">What turns his flashlight on and off (the left trigger on a controller, on foot), anywhere: T at first. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                </span>
+                <KeyChoice label="Flashlight key" value={torchKey} others={notTorch} onChange={pickTorchKey} />
               </div>
               <label>
                 <span>

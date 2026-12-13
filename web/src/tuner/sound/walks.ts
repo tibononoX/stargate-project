@@ -17,7 +17,7 @@ export type Pace = keyof typeof PACES;
 
 /** What is done once. */
 export const ONCE = {
-  turn: 'Turn', stop: 'Skid', jump: 'Jump', land: 'Land', drop: 'Land hard', climb: 'Climb',
+  turn: 'Turn', stop: 'Skid', jump: 'Jump', land: 'Land', drop: 'Land hard', climb: 'Climb', torch: 'Flashlight',
 } as const;
 export type Once = keyof typeof ONCE;
 
@@ -77,6 +77,11 @@ export function onceOf(on: SurfaceKind, what: Once, w: Who, random: () => number
       break;
     case 'drop':
       landing(0, 1);
+      break;
+    case 'torch':
+      // His flashlight on, and off again (Play in 3D's: tuner/camera/torch.ts).
+      at(0, { kind: 'switch', force: 0.3 });
+      at(1, { kind: 'switch', force: 0.3 });
       break;
     case 'climb':
       // Up and over a ledge: both hands, a knee, the pull, a boot on top, the hands let go.

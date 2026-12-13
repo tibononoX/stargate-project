@@ -29,8 +29,9 @@ async function pageOf(seed: number) {
   const kept: { target: unknown; data: unknown }[] = [];
   const gl = card(kept);
   const sources = new TrialRenderer({ getContext: () => gl } as unknown as HTMLCanvasElement).sources();
+  // (The world's numbers, then his flashlight's, the same for every world: tuner/camera/torch.ts.)
   const blocks = kept.filter((b) => b.target === 'UNIFORM_BUFFER');
-  expect(blocks).toHaveLength(1);
+  expect(blocks).toHaveLength(2);
   return { sources, radius: BODY.radiusKm * 1000, locked: SEEDED.day.locked !== undefined, block: blocks[0]!.data as ArrayBuffer };
 }
 

@@ -54,6 +54,7 @@ import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
+import { TORCH_GLSL, TorchBlock, type TorchNow } from './torch.ts';
 import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
@@ -97,6 +98,8 @@ export type TrialView = {
   wind: readonly [x: number, z: number, hard: number];
   sky: SkyNow;
   gate: GateNow;
+  /** His flashlight, on (torch.ts); none: off. */
+  torch?: TorchNow | null;
   /** No world round it, only these colours: up, level, and under (the event horizon's tool). */
   plain?: readonly [V3, V3, V3] | null;
   now: number;
@@ -338,6 +341,7 @@ ${ROUND_GLSL}
 ${kind === KIND.far ? GLOBE_GLSL : HERE_GLSL}
 ${STONE_GLSL}
 ${kind === KIND.person ? '' : GATE_GLSL}
+${once ? '' : TORCH_GLSL}
 ${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];\n// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
 ${kind === KIND.far || kind === KIND.ground || kind === KIND.stone || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
@@ -686,6 +690,8 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     h += overAt(d_, v_at.xz, m_, px);
     c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way), planet);
   }` : ''}
+${once ? '' : `  // His flashlight's light (torch.ts), on its own colour; through what is thin, a little from behind.
+  c += ${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'} * torchOn(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'});`}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(v_at, way, off, home);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
 ${kind === KIND.far ? `  vec3 bare = landSeen(c);` : ''}
@@ -995,6 +1001,7 @@ export class TrialRenderer {
     if (!gl) throw new Error('This browser has no WebGL2.');
     this.gl = gl;
     bindWorld(gl);
+    this.torch = new TorchBlock(gl);
     this.timer = timing ? new CardTimer(gl) : null;
     const sources: Record<Exclude<Drawn, 'ground'>, readonly [string, string]> = {
       thing: [thingVs(HEAD, false), fs(KIND.thing)],
@@ -1484,6 +1491,9 @@ export class TrialRenderer {
   private landSee: number[] | null = null;
   private landDepths: WebGLSampler;
 
+  /** His flashlight's numbers, which every program of the scene reads (torch.ts). */
+  private readonly torch: TorchBlock;
+
   draw(view: TrialView) {
     // (Its shade lit by the real sky's own colour, as its meter last read it: light.ts shadedBy, the owner's request, 2026-12-11.)
     const v: TrialView = { ...view, light: shadedBy(view.light, this.sky.skyLight) };
@@ -1492,6 +1502,7 @@ export class TrialRenderer {
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)
     if (!this.settled() || (!this.firstDrawn && !this.forest.grown && performance.now() - this.born < GROWN_BY)) return;
     this.firstDrawn = true;
+    this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z]);
     // (Its ground's textures painted for this world once, as soon as their program is ready: the land drawn without them till then.)
     this.painted?.ready(SEED);
     const t = this.timer;

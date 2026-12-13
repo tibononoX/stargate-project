@@ -2,6 +2,7 @@
 // says when each program and each fence is done and counts what the page would have waited on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ahead, compiling, requestProgram, resolveAll, WAVE_CHARS, WAVE_LIMIT, type Program } from '../src/lib/glProgram.ts';
+import { TORCH_BINDING } from '../src/tuner/camera/torch.ts';
 
 type FakeProgram = { id: number; shaders: string[]; done: boolean; ok: boolean };
 type FakeSync = { signaled: boolean; deleted: boolean };
@@ -45,6 +46,15 @@ class FakeGl {
     p.shaders.push(s.src);
   }
   readonly INTERLEAVED_ATTRIBS = 10;
+  readonly INVALID_INDEX = 0xffffffff;
+  /** Its uniform blocks (a fragment shader whose source names one has it), and where each program's were bound. */
+  bindings: [FakeProgram, string, number][] = [];
+  getUniformBlockIndex(p: FakeProgram, name: string) {
+    return p.shaders.some((s) => s.includes(`uniform ${name}`)) ? 3 : this.INVALID_INDEX;
+  }
+  uniformBlockBinding(p: FakeProgram, index: number, binding: number) {
+    this.bindings.push([p, index === 3 ? 'block' : '?', binding]);
+  }
   linkProgram() {}
   /** What each program was asked to give back, before it was linked. */
   feedbacks = new Map<FakeProgram, readonly string[]>();
@@ -174,6 +184,15 @@ describe('the scene’s shader programs, compiled aside', () => {
     const [g, other] = fake(true);
     requestProgram(other, 'vs', 'fs');
     expect(g.programs).toHaveLength(1);
+  });
+
+  it("binds Play in 3D's flashlight's block where it is written (tuner/camera/torch.ts), and no other program's", () => {
+    const [f, gl] = fake(true);
+    const lit = requestProgram(gl, 'vs', 'layout(std140) uniform Torch_ { vec4 torchAt_; };');
+    const plain = requestProgram(gl, 'vs', 'fs');
+    for (const p of f.programs) p.done = true;
+    expect(lit.get() && plain.get()).toBeTruthy();
+    expect(f.bindings.map(([p, what, at]) => [f.programs.indexOf(p), what, at])).toEqual([[0, 'block', TORCH_BINDING]]);
   });
 
   it('keeps programs that give their vertices back apart from the same sources that do not, told so before they are linked', () => {

@@ -1,11 +1,11 @@
 // The trial's camera by hand (rig.ts). Looking round: the mouse once the view is clicked (Esc gives it back, and opens the pause menu: pause.ts), a drag, a finger, the arrows or the right stick.
 // V or the View button (Select): the next way of seeing; the map open, View (Back) shuts it. M or Menu (Start): the map. The middle button or the right stick held: looking back. H, or the key
-// picked (lib/character/useKey.ts), or the right bumper: the address book.
+// picked (lib/character/useKey.ts), or the right bumper: the address book. T, or the key picked, or the left trigger on foot: the flashlight.
 // G or Y (Triangle): flying, the wheel its speed (walking, the character's), Enter puts the character where it is. Flying (flight.ts): the triggers its
 // speed too, the cross up and down (+ and −) its view narrower and wider, across (Q and E) its roll, the right stick pressed (R) back to level. Not
 // while typing.
 import { isGamepad, takesLetters, type Pad } from '../../lib/character/controls.ts';
-import { BOOK_KEY } from '../../lib/character/useKey.ts';
+import { BOOK_KEY, TORCH_KEY } from '../../lib/character/useKey.ts';
 import { VIEWS, type Ask, type RigSettings, type View } from './rig.ts';
 
 /** The keys that walk (lib/character/controls.ts). */
@@ -35,7 +35,7 @@ export function padAsks(pad: Pad, axis = UP, curve = 1.6, dead = 0.18): number {
 
 export class CameraHand {
   private down = new Set<string>();
-  private held = new Set<number>([SELECT, START, Y, BUMPER]);
+  private held = new Set<number>([SELECT, START, Y, BUMPER, TRIGGERS[0]]);
   private view: View;
   /** The map open (M, Start); shut by View (Back), and from the page too (CameraTrial.tsx: Esc, its hint in the map's corner). */
   map = false;
@@ -49,6 +49,7 @@ export class CameraHand {
   private back = false;
   private level = false;
   private book = false;
+  private torch = false;
   private turns = 0;
   private drag = { x: 0, y: 0 };
   private el: HTMLElement;
@@ -58,6 +59,8 @@ export class CameraHand {
   points = false;
   /** The key that opens the address book, and shuts it. */
   bookKey = BOOK_KEY;
+  /** The key that turns the flashlight on and off. */
+  torchKey = TORCH_KEY;
 
   constructor(el: HTMLElement, view: View = 'middle') {
     this.el = el;
@@ -96,6 +99,7 @@ export class CameraHand {
     if (e.code === 'KeyM') this.map = !this.map;
     if (e.code === 'KeyG') this.free = !this.free;
     if (e.code === this.bookKey) this.book = true;
+    if (e.code === this.torchKey) this.torch = true;
     if (e.code === 'Enter' && this.free) this.here = true;
   };
   private release = (e: KeyboardEvent) => void this.down.delete(e.code);
@@ -132,14 +136,15 @@ export class CameraHand {
   };
 
   /**
-   * What is asked since last time; `keys`: whether one walks with the keyboard; `book`: the address book opened, or shut. Flying: `zoom` the view
+   * What is asked since last time; `keys`: whether one walks with the keyboard; `book`: the address book opened, or shut; `torch`: the flashlight turned on,
+   * or off (on foot, the left trigger: flying, it is the speed's). Flying: `zoom` the view
    * narrower (1) or wider (−1), `roll` to its right (1) or left, `level` back to level, `faster` (1) or slower (−1): the triggers.
    */
-  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; book: boolean; zoom: number; roll: number; level: boolean; faster: number } {
+  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; book: boolean; torch: boolean; zoom: number; roll: number; level: boolean; faster: number } {
     // (Locked: nothing asked, nothing kept for later; the controllers' buttons left as they were, none taken as pressed when it is let go.)
     if (this.locked) {
-      [this.turns, this.here, this.level, this.book, this.drag] = [0, false, false, false, { x: 0, y: 0 }];
-      return { keys: false, free: this.free, here: false, wheel: 0, back: false, view: this.view, map: this.map, drag: { x: 0, y: 0 }, way: 0, turn: 0, book: false, zoom: 0, roll: 0, level: false, faster: 0 };
+      [this.turns, this.here, this.level, this.book, this.torch, this.drag] = [0, false, false, false, false, { x: 0, y: 0 }];
+      return { keys: false, free: this.free, here: false, wheel: 0, back: false, view: this.view, map: this.map, drag: { x: 0, y: 0 }, way: 0, turn: 0, book: false, torch: false, zoom: 0, roll: 0, level: false, faster: 0 };
     }
     const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
     const on = (button: number) => pads.some((p) => !!p.buttons[button]?.pressed);
@@ -159,6 +164,10 @@ export class CameraHand {
     if (pressed(Y)) this.free = !this.free;
     const book = pressed(BUMPER) || this.book;
     this.book = false;
+    // (The trigger read flying too, so that it is not taken as pressed on landing with it held.)
+    const trigger0 = pressed(TRIGGERS[0]);
+    const torch = (trigger0 && !this.free) || this.torch;
+    this.torch = false;
     const level = this.level || (this.free && pressed(PRESS));
     this.level = false;
     const crossed = (button: number) => (on(button) ? 1 : 0);
@@ -174,6 +183,7 @@ export class CameraHand {
     return {
       keys: WALKS.some((k) => this.down.has(k)),
       book,
+      torch,
       free: this.free,
       here,
       wheel: turns,

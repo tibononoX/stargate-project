@@ -35,6 +35,7 @@ import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
 import type { LandLight } from './light.ts';
 import { GATE } from './planet.ts';
+import { TORCH_GLSL } from './torch.ts';
 
 type V3 = readonly [number, number, number];
 export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
@@ -76,9 +77,12 @@ uniform vec4 u_wash;
 uniform float u_side;
 uniform vec3 u_sunTo;
 ${OPEN_GLSL}
-${STONE_GLSL}`,
+${STONE_GLSL}
+${TORCH_GLSL}`,
   light: `  vec3 out_ = vec3(n.xy, n.z * u_side);
   vec3 lit = stone(v_world, u_eyeAt, c, out_, openAt(v_world, out_) * v_shine.w, sky);
+  // (His flashlight's light: torch.ts.)
+  lit += c * torchOn(v_world - u_eyeAt, out_, 0.0);
   lit = mix(lit, u_wash.rgb, u_wash.a * 0.6) + (part < ${PART.lamp} ? spilled(c, v_blue, v_orange) : vec3(0.0));
   o = ${THROUGH('lit', 'glow')};`,
   // Its lines as the stone under them: in the land's shadows and through its air. (Lit by the whole light alone, they shone on stone gone dark in
@@ -92,9 +96,10 @@ ${STONE_GLSL}`,
 const DHD = dhdSources({
   vs: `uniform mat4x3 u_put;${FACING}`,
   round: '  v_world = u_put * vec4(at, 1.0);\n  round_(v_world);',
-  fs: `${AIR_FS}\nuniform mat4x3 u_put;\nuniform vec4 u_wash;\n${OPEN_GLSL}`,
+  fs: `${AIR_FS}\nuniform mat4x3 u_put;\nuniform vec4 u_wash;\n${OPEN_GLSL}\n${TORCH_GLSL}`,
   tone: '  tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;',
-  last: `  o = ${THROUGH('mix(seen, u_wash.rgb, u_wash.a * 0.6)', 'glow')};`,
+  last: `  seen += c * torchOn(v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
+  o = ${THROUGH('mix(seen, u_wash.rgb, u_wash.a * 0.6)', 'glow')};`,
 });
 const VORTEX = vortexSources({
   eye: SEE_GLSL,

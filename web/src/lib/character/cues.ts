@@ -30,6 +30,8 @@ export type CueKind =
   | 'bump'
   /** His clothes as a limb swings or he bends; his pack, vest and pouches shaking. */
   | 'cloth' | 'gear'
+  /** His flashlight switched on or off (Play in 3D, tuner/camera/torch.ts). */
+  | 'switch'
   /** A breath in or out (`force`: how hard he breathes); an effort (a pull up, a hard landing). */
   | 'inhale' | 'exhale' | 'effort';
 

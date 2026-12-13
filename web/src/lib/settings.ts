@@ -18,7 +18,7 @@ import { keysKept } from './character/useKey.ts';
  * owner's choice, 2026-12-05); `ambienceVolume`: theirs, a gain 0 to 1 under the master volume, 0.7 unless chosen.
  * `headBob`: how much the view moves with the character's head through his eyes, in Play in 3D (src/tuner/camera/bob.ts; the owner's request,
  * 2026-12-12): 0 not at all, 1 as much as his head does, `MAX_HEAD_BOB` at most, its slider's 100 %.
- * `useKey`: the key that uses the DHD; `bookKey`: the one that opens the address book in Play in 3D (lib/character/useKey.ts).
+ * `useKey`: the key that uses the DHD; `bookKey`: the one that opens the address book in Play in 3D; `torchKey`: the one that turns his flashlight on and off there (lib/character/useKey.ts).
  * `character`: the experimental character (docs/CHARACTER_PLAN.md; the owner's request, 2026-12-06), off unless the player
  * turns it on; the players on the planet who have theirs on see him. `figure`: who it is, a man unless the player picks the
  * woman (the owner's request, 2026-12-07).
@@ -39,6 +39,7 @@ export type Settings = {
   headBob: number;
   useKey: string;
   bookKey: string;
+  torchKey: string;
   character: boolean;
   figure: Figure;
 };
@@ -57,6 +58,7 @@ const AMBIENCE_VOLUME_KEY = 'ambienceVolume';
 const HEAD_BOB_KEY = 'headBob';
 const USE_KEY_KEY = 'useKey';
 const BOOK_KEY_KEY = 'bookKey';
+const TORCH_KEY_KEY = 'torchKey';
 const CHARACTER_KEY = 'character';
 const FIGURE_KEY = 'characterFigure';
 /** The soundscapes' volume until the player picks one, a share of their volume (the owner's choice, 2026-12-05). */
@@ -123,7 +125,7 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
     ambience: storage.getItem(AMBIENCE_KEY) !== 'false',
     ambienceVolume: Number.isFinite(rawAmbience) ? Math.min(1, Math.max(0, rawAmbience)) : DEFAULT_AMBIENCE_VOLUME,
     headBob: Number.isFinite(rawBob) ? Math.min(MAX_HEAD_BOB, Math.max(0, rawBob)) : DEFAULT_HEAD_BOB,
-    ...keysKept(storage.getItem(USE_KEY_KEY), storage.getItem(BOOK_KEY_KEY)),
+    ...keysKept(storage.getItem(USE_KEY_KEY), storage.getItem(BOOK_KEY_KEY), storage.getItem(TORCH_KEY_KEY)),
     character: storage.getItem(CHARACTER_KEY) === 'true',
     figure: FIGURES.find((f) => f === storage.getItem(FIGURE_KEY)) ?? 'man',
   };
@@ -144,6 +146,7 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
   storage.setItem(HEAD_BOB_KEY, String(settings.headBob));
   storage.setItem(USE_KEY_KEY, settings.useKey);
   storage.setItem(BOOK_KEY_KEY, settings.bookKey);
+  storage.setItem(TORCH_KEY_KEY, settings.torchKey);
   storage.setItem(CHARACTER_KEY, String(settings.character));
   storage.setItem(FIGURE_KEY, settings.figure);
 }
