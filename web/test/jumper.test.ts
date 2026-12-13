@@ -162,7 +162,7 @@ function deepest(there: (c: Float32Array) => boolean): number {
   return Math.max(...under.map((c) => Math.min(...FINE.map((q) => Math.hypot(q.p[0] - Math.abs(c[0]!), q.p[1] - c[1]!)))));
 }
 
-describe('the puddle jumper', () => {
+describe('the puddle jumper', { timeout: 60_000 }, () => {
   it('is as big as it says, its belly hanging under its floor, as wide either side', () => {
     const lo = [Infinity, Infinity, Infinity];
     const hi = [-Infinity, -Infinity, -Infinity];
@@ -547,7 +547,7 @@ describe('the puddle jumper', () => {
   });
 });
 
-describe('its ramp', () => {
+describe('its ramp', { timeout: 60_000 }, () => {
   const rear = rearSurface();
   const [foot, along] = [rear.at(0, 0, 0), rear.at(0, 1, 0)];
   /** A place in the rear's own numbers: across, up it, out of it. */

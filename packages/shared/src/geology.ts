@@ -199,7 +199,6 @@ export function globeLand(env: Environment, seed: number, body: { gravity: numbe
     sea: Number(seaShare(env, seed, body.regime, body.gravity, age, water).toFixed(3)),
     peak: Math.round(peak),
     shield: Math.round(shieldHeight(body.gravity) * 1000 * (body.regime === 'dead' ? 0.6 : 1)),
-    // Ocean floors 2.5 km deep at their ridges, some 4.5 on the whole as they cool and sink (Parsons and Sclater); a lid's lows shallower.
     lapse: Number(lapseRate(env, body.gravity).toFixed(2)),
     regime: body.regime,
     young,
