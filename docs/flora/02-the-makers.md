@@ -1,0 +1,118 @@
+# 02. The makers: what grows them all, what they must learn, what stands in the way
+
+Part of [the flora](../FLORA.md). For whoever models. A maker is a piece of code that grows a plant from its numbers; the fewer makers, the faster a
+family is done. Seven were tried on 2026-12-13 on a scratch copy outside the repository (broadleaf, conifer, leaves round a point, twigs, domes,
+stalks, ribbed stems), their plants looked at from the side and their triangles counted; **nothing was drawn in the game**. Those scripts and their
+picture sheets are in the notes folder shared with the session that asked for this list (`flora-trials`), not here.
+
+## The makers
+
+| Maker | Today | What it must learn | What it then grows |
+|---|---|---|---|
+| **Broadleaf** (`make.ts` `witnessBroadleaf`) | Oak, beech, birch | Five small things: its two upper tiers' height following how flat the crown is; its wood's grid following the trunk's width; plank roots or stilts in place of root flares; hanging strands; several trunks | 20 of the 35 trees; 14 new ones tried |
+| **Conifer** (`make.ts` `witnessSpruce`) | Spruce | Its numbers, today written inside it, taken out: where its boughs start, storeys a metre, boughs a storey, their length, rise and thickness, its sprigs; a swollen foot | 7 trees; 6 tried, the candelabra conifer not right yet |
+| **Leaves round a point** (new) | — | — | Palms, screw pine, tree fern, giant rosette, banana, elephant ear, agave, ferns, iris, sundew, the alien fronds: 13; 8 tried, ~60 lines of code for all |
+| **Twigs** (new) | — | — | Thorn bush, grey shrub, wand shrub, tamarisk, saxaul, tumbleweed, the alien fan and lichen: 8; 2 tried |
+| **Leafy heap** (`things.ts` `leafy`) | Bush | The trees' leaf cards in place of balls with points; stems under them | Bush, gorse, big-flowered bush |
+| **Dome** (new, small) | — | — | Heather, lavender, cushion, pale puffs |
+| **Tuft** (`things.ts`) | Tuft | Sizes to 2 m, an arch, a skirt, heads | Tussock (five kinds), cotton grass, feather grass |
+| **Stalks** (new) | — | — | Reed, cattail, papyrus, bracken, bamboo's poles |
+| **Flower** (`things.ts`) | Three clumps | Four heads; its colour one of the world's tints (today three colours are written in it) | Every flower |
+| **Turned shapes** (new) | — | — | Cacti; the alien column, barrel, tubes, pitcher, spire |
+| **Log** (`things.ts`) | Log, stump | A trunk's size, moss, bleaching, its root plate | Logs, driftwood, nurse log |
+| **Flat things** (new, tiny) | — | — | Lily pads, cactus pads, weed, runners |
+| **Parts on a tree's wood** (new) | — | — | Lianas, moss beards, perched rosettes, brackets, ivy: five, put where the maker knows a limb runs |
+| **Small ones** | Mushroom, rocks (`things.ts`) | Other caps; bands | Mushrooms, lit bells, puffballs; termite mound, stromatolites; new: curved rods (lantern, crook), a ball on a string (floater), spikes (breathing roots) |
+| **Turf** (`turf.ts`, `grassCards.ts`) | One meadow | Height, thickness and heads by place; a twig, a cane or a candle in place of a blade | All grass; the carpets below |
+| **Paint** (`groundPaint.ts`) | Eight materials | Moss (planned), in seven colours | Moss, pale lichen, bog moss, films, mats |
+
+**Leaf cuts to add** (glTrees.ts `cut`; four today: beech, oak, birch, sprig): feather, long narrow leaf, paddle, heart, hand, fan, strap, fine twig.
+**Barks to add** (four today): plates red above (pine), peeling patches (gum), rings (palm), fibre (tree fern, redwood), and a moss coat over any.
+
+## One model, several plants
+
+These need no model of their own: the same one, with other numbers or colours. Each is a row of numbers and a look at it.
+
+| Model | Serves also as |
+|---|---|
+| `oak`, `beech`, `birch` | The open oak; the hornbeam, lime, maple; alders, darker, by the water; the aspen |
+| `spruce`, `larch` | The thin northern spruce; young hemlocks under giants |
+| `pine`, `dwarfPine` | The arolla, the Aleppo pine, the bog's sick pine; any tree crouched by the wind |
+| `acacia`, `baobab`, `bushTree` | The scrub's low thorn; bottle trees; the first tree on lava |
+| `canopyTree` | Teak and sal, bare in the dry; the flame tree and the silk cotton in flower; the swamp's trees on props |
+| `palm`, `fanPalm`, `treeFern` | Coconut, date palm, trunkless creek palm; doum, dwarf palm; lava's small fern tree |
+| `mossyTree` | The southern beech of the mild rainforest |
+| `laurel`, `cypress`, `poplar` | Holm oak; juniper; the broad cottonwood (with the broadleaf maker) |
+| `bush` | Maquis, willow thickets, shore shrubs, oleander, salmonberry |
+| `dwarfShrub`, `heather` | Alpenrose, dwarf birch, crowberry; lavender, thyme, rosemary |
+| `greyShrub`, `gorse` | Sagebrush, saltbush, cistus; broom |
+| `fern`, `bigPaddle`, `bigHeart` | Sword fern, lava ferns; heliconia, ensete; gunnera, skunk cabbage, the cold islands' herbs, sea kale |
+| `tussock` | Bunch grass, dune grass, hummock grass, moor tussock, sedge tussock |
+| `columnCactus`, `spikyRosette` | The candelabra tree; aloe, yucca, agave |
+| `cushion`, `log` | Moss hummocks, giant cushions, thrift; driftwood, nurse logs |
+| `lilyPad`, `reed`, `iris` | Giant pads, lotus; cane, the lantern marsh's reeds; rushes |
+| `mushroom`, `pen`, `lantern`, `spire` | Alien domes and parasols; whips and tufts; the lantern tree; stumps |
+
+## What covers the ground whole
+
+Heather, berry shrubs, pale lichen, moss, salt grass cover more than half of some lands. They can't be things: the small things' cells hold 5,100 to
+10,000 a hectare, one a square metre at the most. Three layers instead: **paint** in the plant's colour now, in patches; on it **a kind of turf** (a
+twig with its leaves and flower where grass has a blade: 32 tufts a m² as today); out of that, here and there, **a thing** standing up (a dome of
+heather every ~4 m²). Far off only the paint is left, already right.
+
+## The grass, place by place
+
+Today one grass grows everywhere, 6 to 46 cm high, in its ground's colour. It wants a row a place (its cover's row in the plan's table):
+
+| Place | Height, m | How thick (today 1) | Heads | Its year: spring, summer, autumn, winter |
+|---|---|---|---|---|
+| Meadows | 0.15 to 0.6 | 1 | Fine, ~1 blade in 12 | Yellow-green, deep green, straw-green, dull olive |
+| Woods' floor | 0.1 to 0.25 | 0.15 | None | Fresh, dark, yellowing, flat and brown |
+| Open woodland | 0.3 to 0.9 | 0.8 | ~1 in 8 | Green, straw-gold, straw, grey-brown |
+| Taiga | None (today it has as much as a meadow) | 0 | | Moss, shrubs, needles |
+| Alpine meadow | 0.05 to 0.15 | 1.3, fine | ~1 in 20 | Straw then green, green, gold, snow |
+| Savanna | 0.6 to 2 | 0.9 | Red-brown or silver, ~1 in 5 | Wet: green; dry: gold, straw, black and green after fire |
+| Thorn scrub, deserts | None: tussocks alone | 0 | | |
+| Steppe | 0.2 to 0.5, plumes to 0.8 | 0.5, bare ground between | Plumes, for a month | Green, silver then straw, grey, brown |
+| Short cold steppe | 0.05 to 0.15 | 0.3, on gravel | None | Yellow-green, yellow, straw, snow-blown |
+| Tundra | None but sedge tussocks | 0.1 | | |
+| Monsoon glades | 0.8 to 2 | 0.8 | Silver | Wet: green; dry: straw |
+| Mediterranean | 0.1 to 0.3 | 0.3 | ~1 in 6 | Green from the autumn's rain to spring; straw all summer |
+| Heath | 0.2 to 0.4, tough | 0.3 | None | Green, tawny, russet, bleached |
+| Cliff tops | 0.03 to 0.08 | 1.5 | None | Green all year |
+| Wet meadow | 0.4 to 1 | 1.2 | ~1 in 8 | Deep green, straw in winter |
+| Salt marsh | 0.3 to 0.8, one level | 1.4, stiff | One-sided, ~1 in 15 | Grey-green, green, red-brown, straw |
+
+## Their sizes in triangles
+
+Today: the 70 trees nearest one cost 2.2 of the forest's 2.9 ms on foot; a tree is in full to 30 m, at its middle level to 70, a picture to 400, then
+a dot: **times its size**.
+
+| | Today | To aim at |
+|---|---|---|
+| A tree of 8 to 20 m | 4,900 to 19,400 in full, 2,100 to 6,200 at its middle level | The same: 5,000 to 15,000; 2,000 to 5,000 |
+| A giant of 45 to 60 m | — | No more than 25,000 and 8,000: its leaf cards as much bigger as it is (0.6 to 1 m), its wood on a wider grid |
+| A palm, a tree fern, a giant rosette | — | 300 to 800, no middle level needed |
+| A bush, a heather, a tussock | 456, —, 52 | ~700 to 900, ~120, ~150 |
+| A flower clump, a fern | 20 to 28, 128 | ~60, ~320 |
+
+## What stands in the way
+
+Seen while reading the code; none of it is this list's to change.
+
+1. **Four kinds of trees at a time.** A kind is three shapes and their pictures, 42 MB, four of them 170 (the plan's part 02). Six kinds stand where
+   woods meet taiga, five in a jungle, up to seven where two families meet. Ways out: two shapes for a family's lesser trees; palms, tree ferns,
+   rosettes, bamboo and the dwarf pine kept as cheap things with small pictures. A tree's number has four bits (`treePlaces.ts`): sixteen shapes, five
+   kinds of three.
+2. **Thirty-two kinds of low things** in all: a thing's number has five bits (`thingPlaces.ts`). This list has some sixty over every world; no world
+   holds more than ~30 of them: each world would number its own, as the plan says of its covers.
+3. **Crowns wider than some 16 m** can't be kept off each other: trees look two cells round them (`ROUND`), 8 to 11 m. Giants (30 to 40 m) need cells
+   of their own, some 40 m wide.
+4. **A tree four times as tall stays in full four times as far**: 120 m, sixteen times as many of them at once. In a wood of giants the levels must go
+   by how many are in view, or a frame pays for some 500 in full.
+5. **Nothing but the near grass moves in the wind** (`turf.ts`). Trees, bushes, ferns and flowers stand still in a gale: every "Wind" line of this
+   list waits on it.
+6. **Only the spruce keeps its leaves** (`treePlaces.ts` `leavesOf`): evergreens with broad leaves, and each tree's own weeks of gold, need a word a
+   kind.
+7. **Today's trees are half as tall as real ones**: oaks, beeches and birches stand 8 to 16 m high, a real wood 20 to 35. A jungle drawn true beside
+   them looks four times as high, not twice. The owner's to settle ([FLORA](../FLORA.md)).

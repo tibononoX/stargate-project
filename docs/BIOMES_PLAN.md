@@ -18,6 +18,9 @@ its trees before the next. The grass's rework phase 1 waited on is in (the same 
 seasons by the year's length, worlds locked to their sun, where tundra starts, dry seasons that are dry, land no higher than the Earth's, coasts each
 by its geology (part 07).
 
+**What grows in each**: [FLORA](FLORA.md) (2026-12-13), every tree and plant to model, described, counted and put in the order of the phases here; what
+the plan's parts could mend for it is in it too.
+
 **The index.** Its text is in [docs/biomes-plan/](biomes-plan/), one file per part (the owner's rule, CLAUDE.md): read only the part you need.
 
 | Part | What it holds | Lines |
