@@ -17,8 +17,11 @@ const FIRST = 14;
 const KNOWN = 120;
 /** Told that far off what was thought, s: what hasn't begun is set again. */
 const OFF = 0.03;
-/** How loud its roar is through the trip: at each moment (s), on the way in; and round its end (s from all white). */
-const COMES_UP: readonly (readonly [at: number, level: number])[] = [[0, 0], [0.5, 0.3], [1.2, 0.75], [ENTRY.turnsTo, 1]];
+/**
+ * How loud its roar is through the trip: at each moment (s), on the way in (there at once, half of it: the gate's hum stops as one touches the surface, and nothing low was
+ * left for a sixth of a second); and round its end (s from all white).
+ */
+const COMES_UP: readonly (readonly [at: number, level: number])[] = [[0, 0], [0.06, 0.5], [0.5, 0.6], [1.2, 0.8], [ENTRY.turnsTo, 1]];
 const DRAWN_UP = 1.5;
 const DIES = 0.16;
 /** How far to a side the tunnel is heard at most, as it bends. */

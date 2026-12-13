@@ -264,6 +264,24 @@ describe("the tunnel's sound, in step with its picture", () => {
     expect(t.whooshes()).toHaveLength(more.length);
   });
 
+  it('leaves no hole as one steps in: half its roar there at once, the rest as one is drawn in, never going back', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 12);
+    const { events } = t.clock.gains.find((g) => g.events.some((e) => e.kind === 'ramp' && e.value === 1))!;
+    /** How loud it is at a moment of the trip, s. */
+    const roar = (moment: number) => {
+      const at = 12 + moment;
+      const k = events.findIndex((e) => e.at > at);
+      const [a, b] = [events[(k < 0 ? events.length : k) - 1]!, k < 0 ? null : events[k]!];
+      return b?.kind === 'ramp' ? a.value + ((b.value - a.value) * (at - a.at)) / (b.at - a.at) : a.value;
+    };
+    expect(roar(-0.5)).toBe(0);
+    expect(roar(0.07)).toBeGreaterThanOrEqual(0.5);
+    for (let moment = 0; moment < ENTRY.turnsTo; moment += 0.05) expect(roar(moment + 0.05)).toBeGreaterThan(roar(moment));
+    for (const moment of [ENTRY.turnsTo + 0.01, 8]) expect(roar(moment)).toBe(1);
+  });
+
   it('puts right what has not begun when the trip is not where it was thought, and begins it again if it only begins then', () => {
     const t = setup();
     t.sound.aim({ seed: SEED });

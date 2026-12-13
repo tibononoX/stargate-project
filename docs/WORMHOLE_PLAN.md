@@ -124,12 +124,15 @@ show's first episode, Continuum, its fourth season. **Made, for the owner to hea
 **How it is made.** The roar is three loops of unlike lengths (rumble, body, air), each from its spectrum, so with no seam; the streaks a fourth. A band's whoosh is made for that very band: how it is
 heard follows from how it is drawn, every part of its length the fainter the farther, so what comes at one swells then stops, what overtakes bursts then dies away. Stepping in and the end
 follow `ENTRY` and `ARRIVAL`. Against Atlantis' clip, half octave by half octave, the whole is within 3 dB or so; in the game it is 6 dB under it, about the gate's own level.
+Stepping in raises what one hears by 5 dB as the ear weighs it (6 in Atlantis' clip and in the first episode); the blow at the end is some 5 dB over the tunnel (2 to 5 in the clips). Its roar is there
+at once, half of it: the gate's hum stops as one touches the surface, and for a sixth of a second nothing low was left.
 
 **How it stays in step** (`tunnelSound.ts`). A trip's bands are known from its first moment, so they are set on the audio clock up to 20 s ahead, where a page busy with a world doesn't touch them.
 The page begins it as it gives the tunnel one's last view, before it takes the world one leaves down. The tunnel's thread says several times a second where it is and which way it goes off (the
 roar leans that way), and when it will be all white, 2.6 s ahead. What was thought wrong is put right for what hasn't begun.
-Measured in Edge on real trips to Chulak, from what came out of the page: all of a trip's whooshes as far from their lights as one another, to the tenth of a millisecond, through page stalls
-of 0.7 to 0.9 s; on a loaded machine, through one of 9 s, none lost and none over 0.15 s off.
+Measured in Edge, walking through a dialled gate, then through the next world's, from what came out of the page: each whoosh within 33 ms of where it was to be, most of them exactly there (what the
+others are off by is the browser's own estimate of its sound's delay, which moves on the way), through page stalls of 0.7 to 0.9 s. On a loaded machine, in a trip begun by a script, one stall of 9 s:
+no whoosh lost, none over 0.15 s off.
 
 **The place it is heard in** is the tunnel, the same whatever world one leaves: no planet's air or echo is put on it. It is under the game's volume alone. Less motion: no whoosh, no burst, a lower, slower roar.
 

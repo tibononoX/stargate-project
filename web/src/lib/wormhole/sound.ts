@@ -417,7 +417,8 @@ function arrivalSound(rate: number): Stereo {
   // The surface let go of: water and air, falling away.
   layer(out, rate, random, { takes: 'band', q: 0.7, hz: (t) => 2600 * Math.exp(-0.8 * (t - at)), gain: (t) => 0.23 * blow(t, 0.02, 0.36), shared: 0.35, from: at });
   layer(out, rate, random, { takes: 'high', hz: () => 5200, gain: (t) => 0.038 * blow(t, 0.02, 0.2), shared: 0.25, from: at });
-  setLoud(out, rate, 0.15);
+  // (Some 5 dB over the tunnel: the clips' are 2 to 5.)
+  setLoud(out, rate, 0.115);
   return out;
 }
 
