@@ -4,7 +4,7 @@
 // where it was put, whatever he does meanwhile (on steps, each on its tread; on a slope, its sole along it). Lengths in
 // the average man's. Pure.
 import { PLATFORM } from '../../mount.ts';
-import { LEVEL, STEP, gradeAt, surfaceAt, topOf, type Grade, type Ground, type Solid } from '../ground.ts';
+import { LEVEL, STEP, edgeOf, gradeAt, surfaceAt, topNear, topOf, type Grade, type Ground, type Solid } from '../ground.ts';
 import type { Mover } from '../moves.ts';
 import { RAD, between, chase, clamp, ease, eased, mix, toward, turn, turnTo, type Eased, type V3 } from '../rig/math.ts';
 import { tiltOf, type FootAt } from '../rig/pose.ts';
@@ -135,7 +135,7 @@ function badly(g: Ground, s: Spot, w: ReturnType<typeof ways>, reach: number, m:
   for (const d of [-0.035, 0.035]) if (surfaceAt(g, s.x + w.lx * d, s.z + w.lz * d, reach) < s.y - 0.1) bad += 0.25;
   for (const d of CLEARS) bad += Math.max(0, off(d) - 0.03) * 2;
   // (Its toes, or all of it, in what it can't step on.)
-  const within = (b: Solid, x: number, z: number) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && topOf(b, z) > s.y + 0.04 && (b.low ?? -9) < s.y + 0.2;
+  const within = (b: Solid, x: number, z: number) => (b.poly ? edgeOf(b, x, z).within && topNear(b, x, z) > s.y + 0.04 : x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && topOf(b, z) > s.y + 0.04) && (b.low ?? -9) < s.y + 0.2;
   for (const b of g.blocks) bad += (within(b, s.x + w.fx * (BODY.toe + 0.01), s.z + w.fz * (BODY.toe + 0.01)) ? 1 : 0) + (within(b, s.x, s.z) ? 3 : 0);
   return bad;
 }

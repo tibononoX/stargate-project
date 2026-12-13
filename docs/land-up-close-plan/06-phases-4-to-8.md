@@ -66,6 +66,7 @@ Part of [the land up close plan](../LAND_UP_CLOSE_PLAN.md), after [04-the-phases
    Checked: at equal heights, the lee's snow some twice the windward's; snow summed over a ridge as much as flat ground's at its height; the snow
    line level along a range, lower on its shaded side; paths counted, only where their rules hold; footsteps; the shots; its 0.2 ms.
    Waits on: D3, D5.
+   Done first (2026-12-13): the rocks themselves, each world's by its bedrock, worn or as they broke by where they lie ([part 14](14-the-rocks.md)).
 
 7. **Valleys at every scale; where ice was; each climate's forms.** The 0.5 to 2 km forms, behind `?land=next`, at one cutover: the second move.
    Builds: the finer streams' chords (level 3; level 4 if measured cheap), cut pointwise, their sides at their material's angle, ridges where two

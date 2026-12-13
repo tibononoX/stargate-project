@@ -1,17 +1,25 @@
-// What lies and grows on the trial's land among its trees (thingPlaces.ts; the trees are ../trees/'s: forest.ts), made by code: bushes, ferns, flowers, mushrooms, stones,
-// logs, as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round. A metre big each. `thingMesh`: the model; `farMesh`: bushes and rocks in fewer
-// faces, for the sun's far shadows. Drawn by glThings.ts. Pure.
+// What lies and grows on the trial's land among its trees (thingPlaces.ts; the trees are ../trees/'s: forest.ts), made by code: bushes, ferns, flowers, mushrooms,
+// logs, as the game's 2D scene draws them (lib/shapes.ts, lib/flora.ts), all round; its rocks and its stones are ../rocks/'s, each world's its own. A metre big
+// each. `thingMesh`: the model; `farMesh`: a bush in fewer faces, for the sun's far shadows. Drawn by glThings.ts. Pure.
 import { seededRandom } from '@stargate/shared';
+import { BALLS, BROKEN, FORMS, STONES, WORN, type Form } from '../rocks/make.ts';
 
-export const KINDS = ['bush', 'rock', 'rock2', 'log', 'stump', 'fern', 'stone', 'tuft', 'yellow', 'orange', 'white', 'mushroom'] as const;
+/** (The rocks' forms side by side, worn then broken, and the stones': one is told by how many it comes after the first, thingPlaces.ts formOf.) */
+export const KINDS = ['bush', ...WORN, ...BROKEN, 'log', 'stump', 'fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom'] as const;
 export type Kind = (typeof KINDS)[number];
+/** What is rock: its model each world's own (../rocks/quarry.ts), the ball it fills the same in all of them. */
+export const isRock = (kind: Kind): kind is Form => (FORMS as readonly Kind[]).includes(kind);
+/** What is made here: the same in every world but for its colours. */
+export type Grown = Exclude<Kind, Form>;
 /** What throws a shadow far off too. */
-export const TALL: readonly Kind[] = ['bush', 'rock', 'rock2'];
+export const TALL: readonly Kind[] = ['bush', ...WORN, ...BROKEN];
 
 type V3 = readonly [number, number, number];
 /** The world's colours a thing takes (u_tints), by number; under them, how light. */
 const [LEAF, LEAF2, ROCK, GRASS, MOSS, BARK] = [-1, -2, -3, -4, -5, -6];
 const paint = (tint: number, light = 1): V3 => [tint, light, 0];
+/** The number a rock's corners are told by (../rocks/make.ts rockMesh). */
+export const ROCK_TINT = ROCK;
 const PALE: V3 = [0.62, 0.5, 0.35];
 
 const unit = (v: V3): V3 => {
@@ -101,7 +109,6 @@ function leafy(f: Faces, lobes: readonly (readonly [number, number, number, numb
   }
 }
 const BUSH = [[0, 0.3, 0, 0.42], [0.42, 0.2, 0.1, 0.3], [-0.34, 0.22, 0.2, 0.32], [0.06, 0.2, -0.36, 0.28]] as const;
-const stony = (up: number): V3 => (up > 0.72 ? paint(MOSS) : paint(ROCK));
 
 function flower(f: Faces, color: V3, petals: number, size: number, random: () => number) {
   for (let i = 0; i < 4; i++) {
@@ -117,17 +124,12 @@ function flower(f: Faces, color: V3, petals: number, size: number, random: () =>
   }
 }
 
-/** Each kind's own draws begin here (four kinds of trees came before them, gone since): their shapes as they were. */
-const OWN = 4;
-export function thingMesh(kind: Kind): Float32Array {
+/** Each kind's own draws begin here: where it stood among the kinds as they first were (kinds of trees and rocks between them, gone since): their shapes as they were. */
+const DRAWS: Record<Grown, number> = { bush: 4, log: 7, stump: 8, fern: 9, tuft: 11, yellow: 12, orange: 13, white: 14, mushroom: 15 };
+export function thingMesh(kind: Grown): Float32Array {
   const f = new Faces();
-  const random = seededRandom(77, OWN + KINDS.indexOf(kind));
+  const random = seededRandom(77, DRAWS[kind]);
   if (kind === 'bush') leafy(f, BUSH, [0, 0.05, 0], 0.1, 34, random);
-  else if (kind === 'rock') ball(f, [0, 0.12, 0], [0.62, 0.42, 0.5], stony, 0.42, random);
-  else if (kind === 'rock2') {
-    ball(f, [0, 0.2, 0], [0.4, 0.5, 0.36], stony, 0.5, random);
-    ball(f, [0.42, 0.04, 0.2], [0.26, 0.2, 0.22], stony, 0.5, random, false);
-  } else if (kind === 'stone') for (const [x, z, r] of [[0, 0, 0.3], [0.5, 0.25, 0.15], [-0.35, 0.4, 0.11]] as const) ball(f, [x, r * 0.15, z], [r, r * 0.55, r * 0.8], paint(ROCK, 0.85 + 0.3 * random()), 0.4, random, false);
   else if (kind === 'log') {
     stick(f, [-0.5, 0.05, 0], [0.5, 0.065, 0.03], 0.075, 0.06, 9, paint(BARK, 1.1), PALE);
     stick(f, [0.16, 0.06, 0.01], [0.27, 0.2, 0.1], 0.02, 0.011, 5, paint(BARK, 1.1), PALE);
@@ -175,13 +177,13 @@ export function thingMesh(kind: Kind): Float32Array {
   return new Float32Array(f.out);
 }
 
-/**
- * A model, its corners nine numbers each, kept once made; and the ball that holds what of it is over its ground: its middle, its radius (what it is seen as from
- * afar is as wide: thingsGlsl.ts).
- */
-export type Model = { corners: Float32Array; centre: readonly [number, number, number]; radius: number };
-const models = new Map<Kind, Model>();
-export function modelOf(kind: Kind): Model {
+/** The ball that holds what of a thing is over its ground: its middle, its radius (what it is seen as from afar is as wide: thingsGlsl.ts). */
+export type Ball = { centre: readonly [number, number, number]; radius: number };
+export const ballOf = (kind: Kind): Ball => (isRock(kind) ? { centre: [0, BALLS[kind].high, 0], radius: BALLS[kind].radius } : modelOf(kind));
+/** A model, its corners nine numbers each, kept once made. */
+export type Model = Ball & { corners: Float32Array };
+const models = new Map<Grown, Model>();
+export function modelOf(kind: Grown): Model {
   const kept = models.get(kind);
   if (kept) return kept;
   const corners = thingMesh(kind);
@@ -198,11 +200,9 @@ export function modelOf(kind: Kind): Model {
   return made;
 }
 
-/** The same in as few faces as its outline takes. */
-export function farMesh(kind: Kind): Float32Array {
+/** A bush in as few faces as its outline takes. */
+export function farMesh(): Float32Array {
   const f = new Faces();
-  const random = seededRandom(78, OWN + KINDS.indexOf(kind));
-  if (kind === 'bush') leafy(f, BUSH.slice(0, 3), [0, 0.05, 0], 0.16, 5, random, false);
-  else ball(f, kind === 'rock' ? [0, 0.12, 0] : [0, 0.2, 0], kind === 'rock' ? [0.62, 0.42, 0.5] : [0.4, 0.5, 0.36], stony, 0.4, random, false);
+  leafy(f, BUSH.slice(0, 3), [0, 0.05, 0], 0.16, 5, seededRandom(78, DRAWS.bush), false);
   return new Float32Array(f.out);
 }

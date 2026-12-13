@@ -1,4 +1,4 @@
-// The puddle jumper's inside (jumper.ts): a room (room.ts) narrower than its hull, as the set's is, the hull's pods in their housings either side of it; its
+// The puddle jumper's inside (jumper.ts): a room (room.ts) narrower than its hull, as the set's is, the hull's pods in their bays either side of it; its
 // cockpit (cockpit.ts), seen through the windshield; behind a bulkhead that leans (bulkhead.ts) its aft cabin, seen with its ramp down (ramp.ts), as the
 // show's clip of the set piece open in a forest shows it through the camera that filmed it, and the films of the set's inside: padded benches down both sides
 // between the posts and on to the bulkhead, three rows of blocks in their backs, over them a raised band, a lamp, the vault; its rear wall with the doorway
@@ -24,6 +24,8 @@ const LOW_IN = { to: 1.705, deep: 0.3 };
  * standing out of the face's inside, the last of it pale.
  */
 const RIM: readonly P2[] = [[0, 0.177], [0.016, 0.212], [0.045, 0.245], [0.081, 0.2632], [0.085, 0.265]];
+/** Beside the pods' bays (pods.ts), which begin just behind its walls, its floor goes so far out from its middle, up to so far along the hull (z). */
+const BAYS = { out: 1.1, to: 0.6 };
 /** How high its floor is in the hull: level with the hinge, so that the ramp, down, carries on from it. */
 export const FLOOR = RAMP.hinge[0];
 /** So high over it. */
@@ -92,7 +94,8 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   const level: Surface = { at: (x, z, h) => [x, FLOOR + h, z], out: () => [0, 1, 0], bends: [] };
   const [za, xw, xf] = [e.rearAt(FLOOR) - REAR_IN / e.rearOut[2], way[1]![0], Math.abs(pts[0]![0])];
   const zf = Math.min(e.front + (-LOW_IN.deep - (FLOOR - s.lip) * e.faceOut[1]) / e.faceOut[2], e.chinAt(FLOOR) - WALL_IN);
-  solid.laid(level, [[-xw, hinge], [xw, hinge], [xw, za], [xf, za], [xf, zf], [-xf, zf], [-xf, za], [-xw, za]], 0, COLOURS[MAT.floor]!, MAT.floor);
+  const port: P2[] = [[xw, hinge], [xw, za], [BAYS.out, za], [BAYS.out, BAYS.to], [xf, BAYS.to], [xf, zf]];
+  solid.laid(level, [...port, ...[...port].reverse().map(([x, z]): P2 => [-x, z])], 0, COLOURS[MAT.floor]!, MAT.floor);
   const mat: P2[] = [[-2.5 * TILE, za + 0.02], [2.5 * TILE, za + 0.02], [2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002], [-2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002]];
   solid.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + 2.5 * TILE, z - za - 0.02]);
   solid.wall(level, mat, 0, 0.012, mul(COLOURS[MAT.rubber]!, 0.5), MAT.cabin);

@@ -2,7 +2,8 @@
 // one there opened in its place under it, let go into only at the end; from one trip to the next, one frame at a time. No page here: a pretended one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FromVoyage, ToVoyage } from '../src/tuner/camera/voyageRun.ts';
-import { tunnelSize, worldUrl, type Departure } from '../src/tuner/camera/voyage.ts';
+import { STEPS_OUT, stepsOut, tunnelSize, worldUrl, type Departure } from '../src/tuner/camera/voyage.ts';
+import { WALK } from '../src/lib/character/moves.ts';
 
 /** What is heard of the tunnel (lib/wormhole/tunnelSound.ts): what it is told, in order. */
 const heard = vi.hoisted(() => {
@@ -20,6 +21,23 @@ describe("a world's address", () => {
   it('keeps how the page was opened, not where one was on the world before', () => {
     expect(worldUrl('http://localhost:5196/camera.html?nodebug&seed=3000&x=2&z=14&turn=90&fly=200&hour=9&dial&bare', 1700000107)).toBe('http://localhost:5196/camera.html?nodebug=&seed=1700000107&bare=');
     expect(worldUrl('https://stargate.tibuntu.fr/tools/camera', 12)).toBe('https://stargate.tibuntu.fr/tools/camera?seed=12');
+  });
+});
+
+describe('coming out of the gate', () => {
+  it('steps on out of its event horizon by itself, stops right in front of it, and gives way to the player at once', () => {
+    // Begun half in it; at a walk, a step and no more: half a second, a metre from its middle, past the body's width, nowhere near the two seconds and three metres it was.
+    expect(STEPS_OUT.from).toBeLessThan(0.4);
+    let [out, since]: [number, number] = [STEPS_OUT.from, 0];
+    while (stepsOut(out, since, false)) [out, since] = [out + WALK / 60, since + 1 / 60];
+    expect(since).toBeGreaterThan(0.3);
+    expect(since).toBeLessThan(0.8);
+    expect(out).toBeGreaterThan(0.8);
+    expect(out).toBeLessThan(1.5);
+    // Anything asked for ends it there and then; and nothing holds it on for long, whatever is in its way.
+    expect(stepsOut(STEPS_OUT.from, 0.05, true)).toBe(false);
+    expect(stepsOut(STEPS_OUT.from, STEPS_OUT.most + 0.01, false)).toBe(false);
+    expect(STEPS_OUT.most).toBeLessThan(1.5);
   });
 });
 

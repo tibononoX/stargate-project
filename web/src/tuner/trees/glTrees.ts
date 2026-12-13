@@ -57,7 +57,7 @@ export const FRAME_PX = 128;
 const BAKE_SUN: V3 = [-0.45, 0.72, 0.53];
 
 /** The light, the same for the tree and its impostor: soft and wrapped, warm in the sun, cool and sky-lit in the shade. */
-const PAINT = `
+export const PAINT = `
 vec3 paint(vec3 col, vec3 n, float foliage, float ao) {
   float nl = dot(n, u_sun);
   float d = foliage > 0.5 ? smoothstep(-0.25, 0.75, nl) : smoothstep(-0.05, 0.6, nl);

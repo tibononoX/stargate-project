@@ -1,16 +1,17 @@
 # The puddle jumper (asked for by the owner, 2026-12-10)
 
 Atlantis's little gate ship as a 3D model made by code, as the gate, the DHD and the trees are. "Make a 3D model of this puddle jumper
-spaceship, focus on the version with its pods on the side closed for now." Shown in the 3D model viewer (/tools/models, "The puddle
-jumper"); not in the game or in Play in 3D yet. No new dependency.
+spaceship, focus on the version with its pods on the side closed for now." Its pods open since 2026-12-13. Shown in the 3D model viewer
+(/tools/models, "The puddle jumper"); not in the game or in Play in 3D yet. No new dependency.
 
 **The index.** Its text is in [docs/jumper-plan/](jumper-plan/), one file per part (the owner's rule, 2026-12-10, CLAUDE.md): read only the part
 you need.
 
 | Part | What it holds | Lines |
 |---|---|---|
-| [01-what-was-chosen.md](jumper-plan/01-what-was-chosen.md) | What the owner chose and gave, with their words: the print model that leads for its proportions, the show for its shapes, 9.11 m, the nose at 37°, the ramp, the films, the videos of its inside | 47 |
+| [01-what-was-chosen.md](jumper-plan/01-what-was-chosen.md) | What the owner chose and gave, with their words: the print model that leads for its proportions, the show for its shapes, 9.11 m, the nose at 37°, the ramp, the films, the videos of its inside, its pods | 49 |
 | [02-shape.md](jumper-plan/02-shape.md) | Its size, its section, its ends and how each was measured; the back as each source has it | 41 |
-| [03-what-is-on-it.md](jumper-plan/03-what-is-on-it.md) | The nose and the windshield's surroundings, the sides and the roof, the rear, the belly, the paint; how it is made as relief and kept whole | 65 |
+| [03-what-is-on-it.md](jumper-plan/03-what-is-on-it.md) | The nose and the windshield's surroundings, the sides and the roof, the rear, the belly, the paint; how it is made as relief and kept whole | 66 |
 | [04-inside.md](jumper-plan/04-inside.md) | The ramp, down, and its light; how the inside was measured, its two rooms and the wall that leans between them, what stands in the cockpit, its lamps, what is not as in the set | 82 |
-| [05-what-is-left.md](jumper-plan/05-what-is-left.md) | What the first model taught; what comes next; what is not done | 18 |
+| [05-what-is-left.md](jumper-plan/05-what-is-left.md) | What the first model taught; what comes next; what is not done | 20 |
+| [06-pods.md](jumper-plan/06-pods.md) | Its drive pods, after the owner's film of them folding: how the film was read, the panel and its plates (and those over it), the bay, the engine in two halves, its bars, the broad flat piston that holds the panel, its way; what is not as on the show; the cheeks' tips | 80 |

@@ -61,6 +61,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | Each biome a climate, water, salt or fire makes, its ground, plants and year; the list checked against the Earth and the show | [biomes-plan/03](biomes-plan/03-the-climates-biomes.md), [04](biomes-plan/04-places-worlds-and-alien-life.md), [07](biomes-plan/07-the-list-checked.md) |
 | Where two biomes meet: widths, mosaics, from the ground and from the air | [terrain/5.4](terrain/5.4-transitions.md) |
 | Looks a whole planet still lacks; colours of rock, weathering and air | [terrain/6-7](terrain/6-7-looks-colours.md) |
+| How rock breaks by its kind (the axes of fallen blocks), how weather rounds it, where moss and lichens grow on it | [land 14](land-up-close-plan/14-the-rocks.md) |
 | **Stars, orbits, the planet's air, gravity, magnetic field, auroras, habitability** | [planet-plan/01](planet-plan/01-what-there-was.md) (the model), [02](planet-plan/02-phases.md) (stars of every kind, several suns, odd skies) |
 | What can kill at a gate, and what shields from it | `limits.ts` in [layout/01](layout/01-root-and-shared.md) |
 | **The sky's optics**: scattering, ozone, twilight, refraction, eclipses, airglow, the eye at night | [REAL_SKY_PLAN](REAL_SKY_PLAN.md) |
@@ -88,6 +89,7 @@ the Earth's climate and ecoregions, place by place S149 · worlds locked to thei
 | Terrain in papers: erosion, rivers, realism, plants spread over it | S49, S50, S97, S98, S106, S120 in [sources.md](terrain/sources.md) |
 | Walks and runs recorded on real people, and how ours are made from them | [character-plan/02](character-plan/02-phase-4-better-people-done-2026-12-07-fo.md) |
 | Spatial sound in games (Steam Audio, Resonance Audio, Wwise) | [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) |
+| Rocks in games: cut from a solid by planes, edges chipped (The Witness), noise read from small 3D blocks | [land 14](land-up-close-plan/14-the-rocks.md) |
 
 ## Our game, part by part
 
@@ -110,7 +112,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Its planet made from the rules, phase by phase; each rule against the code | [TERRAIN_PLAN](TERRAIN_PLAN.md); [terrain/14](terrain/14-code-status.md) |
 | Its land as one surface from orbit to the ground; why places are read in small steps on the card | [PLANET_TERRAIN_PLAN](PLANET_TERRAIN_PLAN.md); [its part 06](planet-terrain-plan/06-small-steps-alone.md) |
 | Its land up close: mountains, ground, textures, where biomes meet | [LAND_UP_CLOSE_PLAN](LAND_UP_CLOSE_PLAN.md) |
-| What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md) |
+| What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md); the rocks themselves [14](land-up-close-plan/14-the-rocks.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
 | Its sky; its finer levels on the graphics card; seeds and their streams | [REAL_SKY_PLAN](REAL_SKY_PLAN.md); [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md); [terrain/8-9](terrain/8-9-seeds-3d.md) |
 | The star system viewer and the 3D planet viewer | [PLANET_VIEWER_PLAN](PLANET_VIEWER_PLAN.md) |

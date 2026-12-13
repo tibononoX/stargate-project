@@ -37,7 +37,8 @@ export class CameraHand {
   private down = new Set<string>();
   private held = new Set<number>([SELECT, START, Y, BUMPER]);
   private view: View;
-  private map = false;
+  /** The map open (M, Start); shut from the page too (CameraTrial.tsx, its close button and Esc). */
+  map = false;
   private free = false;
   private here = false;
   private back = false;

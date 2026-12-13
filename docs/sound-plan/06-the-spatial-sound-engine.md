@@ -110,7 +110,7 @@ The owner: "do some more work on footsteps, I want them more realistic".
   land.ts `woodedAt` reads it as the trees do), and the 2D game's ground for it: each cover is painted after one of its biomes, its season's look
   (`coverGround`; surfaces.ts `groundKind`): grass on meadows, steppe and savanna, sand on deserts, stony ground on bare rock, forest litter in
   the woods and the taiga (snow on the woods' floor in winter), moss on the tundra; bare rock where the slope is too steep for soil; water to the
-  ankles under the sea's level; the jungle's litter damp. Walking from one to the other changes the step.
+  ankles under the sea's level; the jungle's litter damp. Walking from one to the other changes the step. Up on a rock lying there, rock (rockSolids.ts `onRockAt`).
 - **Legs through tall grass** (foleySounds.ts `brushTake`, foley.ts `BRUSH_LEVEL`, cues.ts `brush`): as a foot leaves the ground its leg swings
   through what grows there: a rush of blades on the trousers swelling and dying with the swing, blades flicking off it; faster and louder the
   harder he goes. In 3D as tall as the grass drawn there (some 0.1 to 0.45 m, turf.ts: `TALL`, by `grassyAt`, little under trees). Measured

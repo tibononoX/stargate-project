@@ -7,7 +7,7 @@ import { lightOf, shadedBy } from '../src/tuner/camera/light.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, PRESETS } from '../src/tuner/camera/detail.ts';
 import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
-import { KINDS, TALL, farMesh, thingMesh } from '../src/tuner/camera/things.ts';
+import { KINDS, farMesh, isRock, thingMesh, type Grown } from '../src/tuner/camera/things.ts';
 import { OWN_AT } from '../src/tuner/camera/relief.ts';
 import { broadOf, FINE_AT_GATE, groundAt, groundOfPiece, heightAt, noise, ownAt, pieceAt, PIECE, wood, WOODS, WOODS_COVER } from '../src/tuner/camera/land.ts';
 import { onSlope, tooSteep, RIG_DEFAULTS, eyeFor, rigAt, rigged, shifted, speedFor, wheeled, widened, type Ask, type Rig, type Sprung, type Who } from '../src/tuner/camera/rig.ts';
@@ -304,8 +304,9 @@ describe('the free camera', () => {
     expect(new Set(farTriangles()).size).toBe(RINGS * ROUND);
   });
   it('has things whose every corner faces somewhere, far ones of far fewer faces', () => {
-    for (const kind of KINDS) {
-      const meshes = [thingMesh(kind), ...(TALL.includes(kind) ? [farMesh(kind)] : [])];
+    // (The rocks are each world's own: rocks.test.ts.)
+    for (const kind of KINDS.filter((k): k is Grown => !isRock(k))) {
+      const meshes = [thingMesh(kind), ...(kind === 'bush' ? [farMesh()] : [])];
       for (const m of meshes) {
         expect(m.length % 27).toBe(0);
         for (let i = 0; i < m.length; i += 9) expect(Math.hypot(m[i + 3]!, m[i + 4]!, m[i + 5]!), kind).toBeCloseTo(1, 3);

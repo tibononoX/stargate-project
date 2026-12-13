@@ -2,18 +2,20 @@
 // the 3D world, 2026-12-10): soft and wrapped, warm where the sun is, cool and sky-lit in the shade, the ground's own light from under. Its
 // plates are real relief; here its paint, after the show's films of the set piece: gone verdigris in places and rusty in others, brushed on, rubbed to a thin
 // pale line along each plate's edge (`rubbed`), over a hammered ground in what is sunk in it (`hammered`); a wall darker to its foot.
-// Its ramp is drawn turned about its hinge (`turn`). Its cabin and the ramp's inner side are lit by its own lamps (`power`: they, the console and
+// Its ramp is drawn turned about its hinge (`turn`), its pods' parts each where it is on its way out (`pods`, pods.ts). Its cabin and the ramp's inner side are lit by its own lamps (`power`: they, the console and
 // the engines' faces glow; those on its walls light what is by them, room.ts) and by what reaches them of the day: the sky's and the ground's light as much as they see of it through the doorway over
 // the ramp and through the windshield, or past the hull (each outline's own share of it, Lambert's), the sun where nothing stands in its way (a
-// picture of the ship drawn from the sun, its depths). The glass mirrors the sky more the flatter one looks along it. On the trees' grass, its
+// picture of the ship drawn from the sun, its depths). Its nozzles glow once its pods are out, a soft light round each seen from behind. The glass mirrors the sky more the flatter one looks along it. On the trees' grass, its
 // shadow laid on it (planar, by the stencil).
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
 import { LEAN, PASSAGE, THICK } from './bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS, SPOTS } from './cabin.ts';
-import { WINDSHIELD, type Jumper } from './jumper.ts';
+import { WINDSHIELD, podAt, type Jumper } from './jumper.ts';
 import { CORNERS, MAT, SPLIT, STRIDE, WORN } from './mesh.ts';
+import { LIGHTS } from './engine.ts';
+import { across, podPlaces, type Place } from './pods.ts';
 import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ramp.ts';
 import { SHAPE, ends } from './shape.ts';
 
@@ -30,7 +32,7 @@ const vec = (v: readonly number[]) => `vec${v.length}(${v.map(f).join(', ')})`;
 /** The way's corners of an outline with cut upper corners: its foot, its sides, its head, the step in its middle left out. */
 const six = <T,>(o: readonly T[]): T[] => [0, 1, 2, 3, 8, 9].map((i) => o[i]!);
 const REAR = rearSurface();
-/** The doorway, as light comes in by it; the windshield's opening; the hull's back, as the ramp under it sees it (its pods' housings, the hood). */
+/** The doorway, as light comes in by it; the windshield's opening; the hull's back, as the ramp under it sees it (its pods' panels, the hood). */
 const OPENINGS = (() => {
   const e = ends();
   const way = six(doorway()).map(([x, v]) => REAR.at(x, v, -REAR_SUNK));
@@ -65,13 +67,18 @@ uniform vec3 u_sun;
 uniform float u_lift;
 // The ramp's hinge (how high, how far along), then the cosine and the sine of how far it is turned down (1 and 0 for all the rest).
 uniform vec4 u_turn;
+// Where a part of a pod is, from where it is shut (no elsewhere for all the rest).
+uniform mat4 u_place;
+// A nozzle's glow: a picture held up to the eye, its right and its up.
+uniform vec3 u_right; uniform vec3 u_up;
 out vec3 v_normal; out vec3 v_colour; out vec3 v_at; out vec3 v_hull; out vec3 v_world; out vec4 v_local; flat out vec3 v_how;
 vec3 turned(vec3 d) { return vec3(d.x, d.y * u_turn.z + d.z * u_turn.w, d.z * u_turn.z - d.y * u_turn.w); }
 void main() {
-  v_normal = turned(a_normal); v_colour = a_colour; v_at = a_at; v_local = a_local; v_how = a_how;
+  v_normal = mat3(u_place) * turned(a_normal); v_colour = a_colour; v_at = a_at; v_local = a_local; v_how = a_how;
   vec3 hinge = vec3(0.0, u_turn.xy);
-  v_hull = hinge + turned(a_at - hinge);
+  v_hull = (u_place * vec4(hinge + turned(a_at - hinge), 1.0)).xyz;
   vec3 q = v_hull + vec3(0.0, a_how.x > ${GROUND - 0.5} ? 0.0 : u_lift, 0.0);
+  if (u_pass == 4) q += u_right * a_local.x * a_local.z + u_up * a_local.y * a_local.w;
   v_world = q;
   // From the sun.
   if (u_pass == 3) { gl_Position = u_light * vec4(v_hull, 1.0); return; }
@@ -80,11 +87,11 @@ void main() {
   gl_Position = u_view * vec4(q, 1.0);
 }`;
 
-// Pass 0 its colours, 1 its shadow, 2 its glass, 3 its depths from the sun.
+// Pass 0 its colours, 1 its shadow, 2 its glass, 3 its depths from the sun, 4 its nozzles' glow.
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 in vec3 v_normal; in vec3 v_colour; in vec3 v_at; in vec3 v_hull; in vec3 v_world; in vec4 v_local; flat in vec3 v_how;
-uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_eye; uniform float u_power; uniform float u_drive;
+uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_eye; uniform float u_power; uniform float u_drive; uniform float u_glow;
 // The ramp's outline where it is now; what the sun sees of the ship (its depths), and how a place of the hull is put on that.
 uniform vec3 u_lid[6]; uniform mat4 u_light; uniform sampler2DShadow u_lit; uniform vec4 u_turn;
 uniform highp int u_zero;
@@ -277,6 +284,12 @@ vec3 holed(vec3 col, vec2 at) {
 }
 void main() {
   if (u_pass == 1 || u_pass == 3) { o = vec4(0, 0, 0, 1); return; }
+  if (u_pass == 4) {
+    // (Seen the more the further behind it one is; from in front not at all.)
+    float far = length(v_local.xy), behind = dot(normalize(v_normal), normalize(u_eye - v_world));
+    float light = pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.05, 0.8, behind) * u_glow;
+    o = vec4(mix(vec3(0.2, 0.42, 1.0), vec3(0.75, 0.87, 1.0), pow(max(1.0 - far, 0.0), 2.5)) * light * 0.85, 0.0); return;
+  }
   int mat = int(v_how.x + 0.5);
   vec3 n = normalize(v_normal);
   vec3 col = v_colour;
@@ -314,6 +327,12 @@ void main() {
   if (mat == ${MAT.grille}) col = grille(col, v_local.xy, v_local.z);
   if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { o = vec4(col * (0.22 + 0.95 * u_power), 1.0); return; }
   if (mat == ${MAT.beacon}) { o = vec4(col * (0.25 + 0.9 * u_drive), 1.0); return; }
+  if (mat == ${MAT.engine}) {
+    // (A nozzle's light, white in its middle, blue to its edge, as the show's film of it flying off; a dark glass while it is out.)
+    vec2 off = abs(v_local.xy - 0.5) * 2.0;
+    float middle = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.55, 1.05, off.y));
+    o = vec4(mix(col * 0.1, mix(vec3(0.36, 0.6, 1.0), vec3(1.0), middle) * (0.85 + 0.3 * middle), u_glow), 1.0); return;
+  }
   if (mat != ${MAT.gap}) col = edged(col);
   bool painted = mat == ${MAT.hull} || mat == ${MAT.bezel} || mat == ${MAT.rim} || mat == ${MAT.rough} || mat == ${MAT.tile};
   if (painted) col = mat == ${MAT.tile} ? mix(col, worn(col), 0.5) : worn(col);
@@ -364,9 +383,15 @@ function sunView(sun: V3, ship: Jumper | null, turn: number): Float32Array {
 
 /**
  * How it is shown: so far over the ground, m; its cabin's lamps lit, its engines' faces and the lamps under it lit (0 to 1); its ramp turned down so
- * far (radians; 0: shut; ramp.ts `rampDown`).
+ * far (radians; 0: shut; ramp.ts `rampDown`); its pods so much of the way out (0 in, 1 out; pods.ts).
  */
-export type ShipLook = { lift: number; power: number; drive: number; turn: number };
+export type ShipLook = { lift: number; power: number; drive: number; turn: number; pods: number };
+/** A nozzle's glow, round its light: a picture so wide and so high either way (m), facing aft. */
+const GLOW: readonly [number, number] = [0.5, 0.72];
+const glowAt = (at: V3) => new Float32Array([[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([x, y]) => [...at, 0, 0, -1, 1, 1, 1, x!, y!, ...GLOW, MAT.engine, 0, 0]));
+/** A part's place, as the shader takes it. */
+const matrix = ({ x, y, z, at }: Place) => new Float32Array([...x, 0, ...y, 0, ...z, 0, ...at, 1]);
+const HERE = matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: [0, 0, 0] });
 
 export class ShipRenderer {
   private readonly surface: Surface;
@@ -374,6 +399,7 @@ export class ShipRenderer {
   private readonly ref: ProgramRef;
   private readonly ground: Part;
   private readonly parts = new Map<Float32Array, Part>();
+  private readonly glows: { part: keyof typeof LIGHTS; side: 1 | -1; mesh: Part }[];
   /** The ship's depths seen from the sun, and what they are drawn into. */
   private readonly depths: WebGLTexture;
   private readonly sunward: WebGLFramebuffer;
@@ -389,6 +415,7 @@ export class ShipRenderer {
     this.gl = surface.gl;
     this.ref = requestProgram(this.gl, VS, FS);
     this.ground = this.upload(groundCorners());
+    this.glows = ([1, -1] as const).flatMap((side) => (['engine', 'half'] as const).map((part) => ({ part, side, mesh: this.upload(glowAt([side * LIGHTS[part][0], LIGHTS[part][1], LIGHTS[part][2]])) })));
     const gl = this.gl;
     this.depths = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.depths);
@@ -447,6 +474,22 @@ export class ShipRenderer {
     };
     const still = () => gl.uniform4f(u.u_turn!, 0, 0, 1, 0);
     const turned = () => gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
+    const here = () => gl.uniformMatrix4fv(u.u_place!, false, HERE);
+    const places = podPlaces(look.pods);
+    /** All of it but its glass: its hull and cabin, its ramp turned down, its pods' parts where they are. */
+    const whole = (n: number, { solid, ramp, pods }: Jumper) => {
+      still();
+      here();
+      pass(n, this.part(solid));
+      turned();
+      pass(n, this.part(ramp));
+      still();
+      for (const pod of pods) {
+        gl.uniformMatrix4fv(u.u_place!, false, matrix(podAt(pod, places)));
+        pass(n, this.part(pod.data));
+      }
+      here();
+    };
     const light = sunView(way, ship, look.turn);
     gl.useProgram(program.program);
     gl.uniform1i(u.u_zero!, 0);
@@ -465,10 +508,7 @@ export class ShipRenderer {
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
       gl.clear(gl.DEPTH_BUFFER_BIT);
-      still();
-      pass(3, this.part(ship.solid));
-      turned();
-      pass(3, this.part(ship.ramp));
+      whole(3, ship);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     this.surface.place(w, h, { x: 0, y: 0, w: stage.width, h: stage.height });
@@ -488,17 +528,15 @@ export class ShipRenderer {
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform1f(u.u_power!, look.power);
     gl.uniform1f(u.u_drive!, look.drive);
+    // (Their engines light as they come up.)
+    const glow = look.drive * Math.max(0, Math.min(1, look.pods * 2.5 - 1.5));
+    gl.uniform1f(u.u_glow!, glow);
+    gl.uniform3fv(u.u_right!, eye.right);
+    gl.uniform3fv(u.u_up!, eye.up);
     still();
+    here();
     pass(0, this.ground);
     if (ship) {
-      // (Its hull and cabin, then its ramp turned down.)
-      const both = (n: number) => {
-        still();
-        pass(n, this.part(ship.solid));
-        turned();
-        pass(n, this.part(ship.ramp));
-        still();
-      };
       if (way[1] > 0.08) {
         // Its shadow, cool, each pixel of the grass darkened once.
         gl.depthMask(false);
@@ -509,7 +547,7 @@ export class ShipRenderer {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR);
         gl.blendColor(0.42, 0.55, 0.76, 1);
-        both(1);
+        whole(1, ship);
         gl.disable(gl.BLEND);
         gl.disable(gl.STENCIL_TEST);
         gl.enable(gl.DEPTH_TEST);
@@ -518,11 +556,17 @@ export class ShipRenderer {
       // (Every face is wound to be seen from outside it: the cabin's walls from within.)
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
-      both(0);
+      whole(0, ship);
       gl.depthMask(false);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       pass(2, this.part(ship.glass));
+      for (const { part, side, mesh } of glow > 0 ? this.glows : []) {
+        gl.uniformMatrix4fv(u.u_place!, false, matrix(side > 0 ? places[part] : across(places[part])));
+        gl.disable(gl.CULL_FACE);
+        pass(4, mesh);
+      }
+      here();
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.disable(gl.CULL_FACE);
@@ -534,7 +578,7 @@ export class ShipRenderer {
   dispose() {
     this.gl.deleteFramebuffer(this.sunward);
     this.gl.deleteTexture(this.depths);
-    for (const p of [...this.parts.values(), this.ground]) {
+    for (const p of [...this.parts.values(), this.ground, ...this.glows.map((g) => g.mesh)]) {
       this.gl.deleteVertexArray(p.vao);
       this.gl.deleteBuffer(p.buffer);
     }

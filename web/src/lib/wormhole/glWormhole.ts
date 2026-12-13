@@ -6,7 +6,7 @@
 // (0.10, 0.45, 1.00), more or less of it, over a faint teal haze, to within a few of 255.
 import { requestProgram, resolveAll, type Program, type ProgramRef } from '../glProgram.ts';
 import { CLOUDS, cloudsOf } from './clouds.ts';
-import { SLIT_FS, SLIT_VS, STARS_LIT } from './slit.ts';
+import { SLIT_FS, SLIT_VS, STARS_LIT, STREAM } from './slit.ts';
 import { BANDS, type TripView, type WormholeParams } from './trip.ts';
 import { RINGS, ROWS } from './tunnel.ts';
 
@@ -18,7 +18,9 @@ const WALLS = [
   { wide: 1, much: 1, at: [0, 0, 0], slow: 1 },
   { wide: 0.84, much: 0.34, at: [0.52, 0.29, 0.81], slow: 1.1 },
 ] as const;
+/** The light's own dashes as one steps in; the specks rushing past one all the way. */
 const STREAKS = 12_000;
+const SPECKS = 1100;
 const STARS = 6000;
 /** Of them, so many are far clouds and clusters passing by. */
 const FAR_CLOUDS = 16;
@@ -53,8 +55,10 @@ ${RINGS_GLSL}
 layout(location = 0) in vec2 a_at;
 uniform float u_shell;
 uniform float u_left;
-// How wide and how high it is, across the view and up it, of its radius.
+// How wide and how high it is, across the view and up it (were the eye not leaning: the tube doesn't), of its radius.
 uniform vec2 u_flat;
+uniform vec3 u_across;
+uniform vec3 u_upright;
 out vec3 v_rel;
 out vec3 v_out;
 out vec2 v_round;
@@ -70,7 +74,7 @@ void main() {
   v_round = vec2(cos(turn), sin(turn));
   v_out = normalize(ringAt(i, 1) * v_round.x + ringAt(i, 2) * v_round.y);
   v_end = clamp((on - u_left) / 1.5, 0.0, 1.0);
-  vec3 skin = v_out + u_eye[0] * (dot(v_out, u_eye[0]) * (u_flat.x - 1.0)) + u_eye[1] * (dot(v_out, u_eye[1]) * (u_flat.y - 1.0));
+  vec3 skin = v_out + u_across * (dot(v_out, u_across) * (u_flat.x - 1.0)) + u_upright * (dot(v_out, u_upright) * (u_flat.y - 1.0));
   v_rel = ringAt(i, 0) + skin * u_shell * (1.0 - v_end);
   v_far = far;
   gl_Position = laid(seenAt(v_rel));
@@ -194,12 +198,19 @@ void main() {
   o = vec4(lit, hides) * there;
 }`;
 
-/** Fine dashes of light running into the tunnel, as one's matter does: each a short segment along the tube, all round the eye, few past its mouth. */
+/**
+ * Fine dashes of light along the tube, all round the eye: as one steps in, running into the tunnel as one's matter does, few past its mouth; then specks rushing past one
+ * all the way, as long as they go in a camera's exposure. `u_fast`: how fast they go, radii a second, the least and how much more (below 0: coming at one); `u_reach`: over
+ * how long a stretch of it they go round; `u_long`: how long they are, radii, and how much longer, or (below 0) for how long they show, s.
+ */
 const STREAK_VS = `${HEAD}
 ${RINGS_GLSL}
 uniform float u_time;
 uniform float u_much;
 uniform vec2 u_px;
+uniform vec2 u_fast;
+uniform float u_reach;
+uniform vec2 u_long;
 out vec2 v_at;
 out float v_light;
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -210,11 +221,12 @@ vec3 on(float far, float r, float turn) {
 void main() {
   float id = float(gl_InstanceID);
   vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  float r = 0.28 + 0.68 * sqrt(hash(id + 0.5));
+  // (The specks along its wall: near its middle they would pile up far ahead.)
+  float r = u_fast.x < 0.0 ? 0.62 + 0.35 * sqrt(hash(id + 0.5)) : 0.28 + 0.68 * sqrt(hash(id + 0.5));
   float turn = 6.2831853 * hash(id + 211.7);
-  float fast = 6.0 + 9.0 * hash(id + 77.1);
-  float far = mod(hash(id + 431.3) * 13.0 + fast * u_time, 13.0) - 2.0;
-  float long_ = 0.10 + 0.28 * hash(id + 19.9);
+  float fast = u_fast.x + u_fast.y * hash(id + 77.1);
+  float far = mod(hash(id + 431.3) * u_reach + fast * u_time, u_reach) - 2.0;
+  float long_ = u_long.x < 0.0 ? abs(fast) * -u_long.x : u_long.x + u_long.y * hash(id + 19.9);
   vec3 a = on(far, r, turn);
   vec3 b = on(far + long_, r, turn);
   // (Cut where it goes behind the eye.)
@@ -229,7 +241,9 @@ void main() {
   vec4 at = c.x < 0.5 ? p : q;
   at.xy += across * (c.y - 0.5) * 2.0 * (0.55 + 0.55 * hash(id + 5.0)) * max(1.0, u_px.y / 270.0) / u_px * at.w;
   v_at = vec2(c.x, c.y * 2.0 - 1.0);
-  v_light *= u_much * (0.13 + 0.42 * hash(id + 61.0) * hash(id + 61.0)) * smoothstep(10.5, 3.0, far);
+  // (Coming at one, seen only once near: far ahead they were a sprinkle of dots in the middle of the view.)
+  float seen = u_fast.x < 0.0 ? smoothstep(7.0, 3.0, far) : smoothstep(u_reach - 2.5, u_reach * 0.23, far);
+  v_light *= u_much * (0.13 + 0.42 * hash(id + 61.0) * hash(id + 61.0)) * seen * smoothstep(-2.0, -0.5, far);
   gl_Position = at;
 }`;
 const STREAK_FS = `${HEAD}
@@ -241,13 +255,14 @@ void main() {
   o = vec4(vec3(0.50, 0.86, 1.0) * e, 0.0);
 }`;
 
-/** The stars outside, in a box that goes on round the eye, a little drawn out as they go by; a few far clouds and clusters among them. */
+/** The stars outside, in a box that goes on round the eye, drawn out by how far they go in a camera's exposure (`u_trail`, radii); a few far clouds and clusters among them. */
 const STAR_VS = `${HEAD}
 uniform mat3 u_eye;
 uniform vec2 u_wide;
 uniform vec2 u_px;
 uniform vec3 u_travelled;
 uniform vec3 u_goes;
+uniform float u_trail;
 uniform float u_much;
 uniform float u_dpr;
 uniform sampler2D u_wall;
@@ -276,7 +291,7 @@ void main() {
   vec2 at = q.xy / q.z / u_wide;
   vec2 size = cloud ? vec2(1.4 + 3.2 * h2.y) / q.z / u_wide : vec2((flares ? 9.0 : 1.7 + 0.8 * h2.y) * u_dpr) / u_px;
   // (Where it was a moment before: drawn out from there.)
-  vec3 w = q + 0.35 * vec3(dot(u_goes, u_eye[0]), dot(u_goes, u_eye[1]), dot(u_goes, u_eye[2]));
+  vec3 w = q + u_trail * vec3(dot(u_goes, u_eye[0]), dot(u_goes, u_eye[1]), dot(u_goes, u_eye[2]));
   vec2 trail = cloud || w.z < 0.5 ? vec2(0.0) : (at - w.xy / w.z / u_wide) * 0.5;
   float long_ = length(trail * u_px);
   vec2 way = long_ > 0.01 ? normalize(trail * u_px) : vec2(1.0, 0.0);
@@ -416,7 +431,7 @@ void main() {
 const PROGRAMS = {
   tube: [TUBE_VS, TUBE_FS],
   streak: [STREAK_VS, STREAK_FS],
-  slit: [HEAD + SLIT_VS, HEAD + SLIT_FS],
+  slit: [HEAD + RINGS_GLSL + SLIT_VS, HEAD + SLIT_FS],
   star: [STAR_VS, STAR_FS],
   light: [FULL_VS, LIGHT_FS],
   shown: [FULL_VS, SHOWN_FS],
@@ -579,12 +594,29 @@ export class WormholeRenderer {
     // (The stars that close in, twice: into the wall's light, soft, for what spills round them, then crisp over the whole.)
     const closing = (half: readonly [number, number], much: number) => {
       gl.useProgram(slit.program);
+      gl.uniformMatrix3fv(slit.u.u_eye!, false, view.eye);
+      gl.uniform2f(slit.u.u_wide!, ...wide);
       gl.uniform1f(slit.u.u_since!, view.slit);
       gl.uniform1ui(slit.u.u_own!, view.which);
       gl.uniform2f(slit.u.u_px!, ...half);
-      gl.uniform1f(slit.u.u_wide!, Math.max(1, (half[1] / 540) * 1.9 * p.slitThick));
+      gl.uniform1f(slit.u.u_thick!, Math.max(1, (half[1] / 540) * 1.9 * p.slitThick));
       gl.uniform1f(slit.u.u_much!, much * p.slitBright);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STARS_LIT);
+      gl.uniform2f(slit.u.u_tilt!, Math.cos(view.lean), -Math.sin(view.lean));
+      gl.uniform1f(slit.u.u_stream!, view.stream);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STARS_LIT + (view.stream > 0 ? STREAM.many : 0));
+    };
+    // (The light's own dashes as one steps in; the specks rushing past.)
+    const dashes = (much: number, fast: readonly [number, number], reach: number, long: readonly [number, number], many: number) => {
+      gl.useProgram(streak.program);
+      gl.uniformMatrix3fv(streak.u.u_eye!, false, view.eye);
+      gl.uniform2f(streak.u.u_wide!, ...wide);
+      gl.uniform2f(streak.u.u_px!, w / 2, h / 2);
+      gl.uniform1f(streak.u.u_time!, view.time);
+      gl.uniform1f(streak.u.u_much!, much);
+      gl.uniform2f(streak.u.u_fast!, ...fast);
+      gl.uniform1f(streak.u.u_reach!, reach);
+      gl.uniform2f(streak.u.u_long!, ...long);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, many);
     };
 
     // The wall's light, what is far first.
@@ -613,6 +645,8 @@ export class WormholeRenderer {
       gl.uniform2f(tube.u.u_flat!, ...view.flat);
       gl.uniform2f(tube.u.u_top!, ...view.top);
       gl.uniform3f(tube.u.u_band!, p.bandsWide, p.bandsGlow, p.bandsPale);
+      gl.uniform3fv(tube.u.u_across!, view.level.subarray(0, 3));
+      gl.uniform3fv(tube.u.u_upright!, view.level.subarray(3, 6));
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(this.mesh.vao);
       for (const wall of WALLS) {
@@ -636,15 +670,8 @@ export class WormholeRenderer {
         gl.uniform1f(light.u.u_much!, (view.light * view.open) / gain);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
-      if (view.streaks > 0.01) {
-        gl.useProgram(streak.program);
-        gl.uniformMatrix3fv(streak.u.u_eye!, false, view.eye);
-        gl.uniform2f(streak.u.u_wide!, ...wide);
-        gl.uniform2f(streak.u.u_px!, w / 2, h / 2);
-        gl.uniform1f(streak.u.u_time!, view.time);
-        gl.uniform1f(streak.u.u_much!, view.streaks);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STREAKS);
-      }
+      if (view.streaks > 0.01) dashes(view.streaks, [6, 9], 13, [0.1, 0.28], STREAKS);
+      if (view.specks > 0.01) dashes(view.specks, [-1.1 * p.speed, -0.7 * p.speed], 28, [-Math.max(p.exposure, 1 / 60), 0], SPECKS);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
@@ -668,6 +695,7 @@ export class WormholeRenderer {
       gl.uniform2f(star.u.u_px!, width / 2, height / 2);
       gl.uniform3fv(star.u.u_travelled!, view.travelled);
       gl.uniform3fv(star.u.u_goes!, view.goes);
+      gl.uniform1f(star.u.u_trail!, Math.max(0.35, p.speed * 0.9 * Math.max(p.exposure, 1 / 60) * (1 + view.open)));
       gl.uniform1f(star.u.u_much!, p.stars * view.night);
       gl.uniform1f(star.u.u_dpr!, dpr);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STARS);

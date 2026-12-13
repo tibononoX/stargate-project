@@ -15,14 +15,15 @@ import type { V3 } from './globeMap.ts';
 import { bigSlope, climates, groundAt, limits, points, summerAt, TREE, woodedAt, woodIn } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { SALTS } from './salts.ts';
-import { KINDS, modelOf, type Kind } from './things.ts';
+import { BROKEN, WORN } from '../rocks/make.ts';
+import { ballOf, isRock, KINDS, type Kind } from './things.ts';
 import { BLOCK, CELLS, climbOf, drawOf, gatheredBy, grownIn, metricOf, PATCHES, placeIn, RAW, ROUND, TILE, TILES, wayOfCell, type Trees } from './treePlaces.ts';
 
 /** The two lattices: what is big stands in the trees' own cells, what is small in cells so many times narrower. */
 export type Which = 'big' | 'small';
 export const FINE = 4;
 export const fineOf = (which: Which) => (which === 'small' ? FINE : 1);
-export const BIG = ['bush', 'rock', 'rock2', 'log', 'stump'] as const satisfies readonly Kind[];
+export const BIG = ['bush', ...WORN, ...BROKEN, 'log', 'stump'] as const satisfies readonly Kind[];
 /** What a kind is told by: its place in KINDS. */
 const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number>;
 
@@ -31,8 +32,25 @@ const N = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Kind, number
  * the whole as there were of each on each ground (a hectare of meadow: some 95 bushes, 27 rocks, 290 stones, 400 tufts, 560 flowers).
  */
 export const OFTEN = { rock: 0.00875, log: 0.0034, bush: 0.03, stone: 0.075, fern: 0.094, mushroom: 0.025, yellow: 0.094, orange: 0.06, white: 0.073, tuft: 0.1 } as const;
-/** Two rocks in so many are of the second shape; so many of its fallen trees are logs, the rest stumps. */
+/** So many of its fallen trees are logs, the rest stumps. */
 const LOGS = 0.7;
+/**
+ * How many of a place's rocks and stones lie as they broke, the rest worn round (docs/land-up-close-plan/14-the-rocks.md): a few everywhere; more the colder its year
+ * (from 9 °C down to 0: frost splits them, and what would round them hardly works there), where it is dry, over the trees' limit, and under steep slopes, which
+ * they fell from (the tangent of its big forms'); never all.
+ */
+export const BREAKS = { some: 0.12, frost: 0.55, warm: 9, dry: 0.2, wets: [0.15, 0.5], bare: 0.3, steep: 0.35, slopes: [0.2, 0.6], most: 0.92 } as const;
+export const brokenAt = (warm: number, wets: number, bare: number, big: number) =>
+  Math.min(BREAKS.most, BREAKS.some + BREAKS.frost * (1 - smooth(0, BREAKS.warm, warm)) + BREAKS.dry * (1 - smooth(BREAKS.wets[0], BREAKS.wets[1], wets)) + BREAKS.bare * bare + BREAKS.steep * smooth(BREAKS.slopes[0], BREAKS.slopes[1], big));
+/** The bedrock shows in nothing smaller than that, of SIZED (some 0.9 m): a broken block there. */
+export const SHOWS = 0.16;
+/** Which of its world's rocks, or of its stones, one is (rocks/make.ts): as it broke or worn (its chance, 0 to 1, against brokenAt), one of the four of each (which). */
+export function formOf(kind: 'rock' | 'stone', chance: number, which: number, broken: number, size: number): Kind {
+  const fresh = chance < broken;
+  if (kind === 'stone') return fresh ? 'stone2' : 'stone';
+  const form = (fresh ? BROKEN : WORN)[which]!;
+  return form === 'rock8' && size < SHOWS ? 'rock5' : form;
+}
 /**
  * Rocks lie in fields, over hundreds of metres (look.ts rough, rough2): so many times their number within, this few between (their mean 1); and more the steeper
  * the ground, up to where none would stay (the tangent of its slope).
@@ -49,11 +67,14 @@ export const ROCKY: Record<Cover, number> = { ice: 0.12, 'bare rock': 1.5, tundr
 export const SOIL: Record<Cover, number> = { ice: 0, 'bare rock': 0, tundra: 1, taiga: 1, woods: 1, meadows: 1, steppe: 1, savanna: 1, jungle: 1, desert: 1 };
 
 /** How big each kind is, m (its model some metre big): its least, how much more at its most; kept in a byte. */
+const ROCKS = [0.25, 4.1] as const;
+const PEBBLES = [0.1, 0.4] as const;
 export const SIZED: Record<Kind, readonly [least: number, more: number]> = {
-  bush: [0.3, 1], rock: [0.25, 4.1], rock2: [0.25, 4.1], log: [0.8, 2.2], stump: [0.55, 0.8], fern: [0.35, 0.4], stone: [0.1, 0.4], tuft: [0.24, 0.24], yellow: [0.2, 0.14], orange: [0.2, 0.14], white: [0.18, 0.12], mushroom: [0.08, 0.09],
+  rock: ROCKS, rock2: ROCKS, rock3: ROCKS, rock4: ROCKS, rock5: ROCKS, rock6: ROCKS, rock7: ROCKS, rock8: ROCKS, stone: PEBBLES, stone2: PEBBLES,
+  bush: [0.3, 1], log: [0.8, 2.2], stump: [0.55, 0.8], fern: [0.35, 0.4], tuft: [0.24, 0.24], yellow: [0.2, 0.14], orange: [0.2, 0.14], white: [0.18, 0.12], mushroom: [0.08, 0.09],
 };
 /** How far round its middle each big one takes room, m (times its size), and a tree's place: none there stands in another. */
-export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, log: 0.5, stump: 0.8 };
+export const ROOMS: Record<(typeof BIG)[number], number> = { bush: 0.62, rock: 0.6, rock2: 0.5, rock3: 0.72, rock4: 0.68, rock5: 0.56, rock6: 0.67, rock7: 0.69, rock8: 0.68, log: 0.5, stump: 0.8 };
 export const TREE_ROOM = 1.5;
 /** None lies lower over the sea, m. */
 export const DRY = 0.5;
@@ -83,7 +104,7 @@ export function mayBe(which: Which, p: V3, wood: number, area: number, chance: n
   const stony = lookAt(p, 'stony');
   if (which === 'big') {
     const field = FIELDS.few + FIELDS.many * smooth(FIELDS.from, FIELDS.to, 0.5 * lookAt(p, 'rough') + 0.5 * lookAt(p, 'rough2'));
-    if (is(OFTEN.rock * SLOPES.steep * Math.min(1, (Math.max(0, stony) ** 2) / 0.9) * field)) return shape < 0.5 ? 'rock' : 'rock2';
+    if (is(OFTEN.rock * SLOPES.steep * Math.min(1, (Math.max(0, stony) ** 2) / 0.9) * field)) return 'rock';
     if (is(OFTEN.log * wood)) return shape < LOGS ? 'log' : 'stump';
     return is(OFTEN.bush) ? 'bush' : null;
   }
@@ -101,7 +122,7 @@ export type Place = { wooded: number; trees: number; grows: number; steep: numbe
 /** How likely a kind is there once its patterns have it: by its climate, its cover, its slope; and how well it has grown (0 to 1). */
 export function keptAt(kind: Kind, p: V3, at: Place): number {
   const { wooded, trees, grows, cover } = at;
-  if (kind === 'rock' || kind === 'rock2' || kind === 'stone') {
+  if (kind === 'rock' || kind === 'stone') {
     const held = 1 - smooth(SLOPES.none[0], SLOPES.none[1], at.steep);
     // (A cover's more than 1: as many as its cells have, where they had it.)
     return Math.min(1, (ROCKY[cover] * held * (kind === 'stone' ? 1 : mix(SLOPES.flat, SLOPES.steep, smooth(SLOPES.from, SLOPES.to, at.big)))) / (kind === 'stone' ? 1 : SLOPES.steep));
@@ -114,7 +135,7 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
 }
 /** How big one is of its kind, 0 to 1 of SIZED, by its own number (0 to 1) and how well its like grow there: a few great boulders among many small rocks. */
 export function sizeIn(kind: Kind, r: number, grows: number): number {
-  if (kind === 'rock' || kind === 'rock2') return (1.9 * r ** 3 + 2.2 * r ** 16) / SIZED.rock[1];
+  if (kind === 'rock') return (1.9 * r ** 3 + 2.2 * r ** 16) / SIZED.rock[1];
   if (kind === 'log') return (r < 0.5 ? 0.4 + 3.6 * r : 1.4 * (r - 0.5)) / SIZED.log[1];
   return kind === 'bush' ? (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - SIZED.bush[0] : r;
 }
@@ -167,7 +188,9 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const cover = TREE.cover ?? 'meadows';
   const place: Place = { wooded: pattern * trees, trees, grows, steep: Math.hypot(...slope), big: Math.hypot(...bigSlope(x, z)), cover };
   if ((h2 >>> 16) / 65536 >= keptAt(kind, p, place)) return null;
-  const size = Math.min(255, Math.max(0, Math.round(255 * sizeIn(kind, ((h0 >>> 16) & 255) / 255, grows))));
+  const big = Math.min(1, Math.max(0, sizeIn(kind, ((h0 >>> 16) & 255) / 255, grows)));
+  const size = Math.round(255 * big);
+  const own = kind === 'rock' || kind === 'stone' ? formOf(kind, ((h3 >>> 8) & 255) / 256, (h3 & 255) >>> 6, brokenAt(warm, wets, rock, place.big), big) : kind;
   const lies = -1 - summerAt(y + 0.7 * rough - 900 * Math.max(0, 0.78 - 1 / Math.hypot(1, place.big)), climate) > 0 ? LIES.always : rock > 0.5 ? LIES.never : LIES.season;
   const north = smooth(-0.05, 0.05, points.north(x, z)[1]);
   const south = ((h3 >>> 16) & 255) / 256 >= north ? 1 : 0;
@@ -183,10 +206,10 @@ function lainIn(which: Which, face: number, i: number, j: number, area: number):
   const raw = new Uint32Array([
     (ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8),
     asBits[0]!,
-    (size | (N[kind] << 8) | (COVERS.indexOf(cover) << 13) | (south << 18) | (mean << 19) | ((half & 7) << 29)) >>> 0,
+    (size | (N[own] << 8) | (COVERS.indexOf(cover) << 13) | (south << 18) | (mean << 19) | ((half & 7) << 29)) >>> 0,
     (1 | ((half >>> 3) << 1) | (lies << 6) | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * Math.min(1, place.wooded)) << 24)) >>> 0,
   ]);
-  return { i: (i + u) / fine, j: (j + v) / fine, kind, order: h1, room: which === 'big' ? ROOMS[kind as (typeof BIG)[number]] * (SIZED[kind][0] + (SIZED[kind][1] * size) / 255) : 0, raw };
+  return { i: (i + u) / fine, j: (j + v) / fine, kind: own, order: h1, room: which === 'big' ? ROOMS[own as (typeof BIG)[number]] * (SIZED[own][0] + (SIZED[own][1] * size) / 255) : 0, raw };
 }
 
 /** A tile's things by the rule, into its block's cells as their maker writes them (`raw`: BLOCK by BLOCK cells, RAW numbers each), those the gate keeps off among them. */
@@ -262,7 +285,7 @@ export const warmthOf = (word: number): [mean: number, half: number] => [(word &
 export const liesOf = (word: number) => (word >>> 18) & 3;
 
 /** How wide one is, m: its model's ball's. */
-export const wideOf = (kind: Kind, size: number) => 2 * modelOf(kind).radius * size;
+export const wideOf = (kind: Kind, size: number) => 2 * ballOf(kind).radius * size;
 /** Widths in so many classes, from 0.1 m on, each a fifth over the last. */
 export const CLASSES = 28;
 export const classOf = (wide: number) => Math.max(0, Math.min(CLASSES - 1, Math.floor(4 * Math.log2(wide / 0.1))));

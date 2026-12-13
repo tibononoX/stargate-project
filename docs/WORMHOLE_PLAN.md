@@ -8,7 +8,7 @@ a gate in Play in 3D came back out of it (docs/DHD_PLAN.md).
 Then (2026-12-13), with five more clips: "I want to have the all star shrinking horizontally effect present in 2nd and 3rd example (images attached), that comes with top
 and bottom "bluish bands" as in season 1 (3rd example), but keep the modern look of the 1st and 4th one tunnel" (section 5).
 
-**State: made (2026-12-12 and 13), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel, the stars that close in half way; one walks out of that
+**State: made (2026-12-12 and 13), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel, the stars that close in half way; one steps out of that
 world's gate, which closes behind one six seconds later, and dials on from there. To try the tunnel alone: "Wormhole travel" on the hub, `/tools/wormhole` (`web/wormhole.html`).
 
 ## 1. What the clips show
@@ -35,10 +35,14 @@ a light only.
   dialled (docs/GATE_SYSTEM.md): straight in subspace, winding with the arms in the galaxy, as the galaxy explorer draws them. **None of them starts at the gate
   one leaves.** So the wormhole takes the one that runs the closest to the way there, joins it over the first 55 % of the trip, and follows it in. The
   explorer draws that way in white once six glyphs are dialled, from Earth. From Earth to Chulak: 15,223 light years for 10,867 as the crow flies.
-- **The tube** (`web/src/lib/wormhole/tunnel.ts`, pure). The way zigzags where it crosses the arms, up to 2,900° of turns in all (Dakara), tighter than any tube: it
-  is eased as a stiff hose is, as little as it takes for no bend to be tighter than 15 of its radii, all its wide bends kept, in their order and to their
-  side. Heights count five times as much, as in the explorer: the disc is so thin that a tube would only turn left and right. Its sides are carried along it
-  without a twist. A slow sway of its own is added, a radius or so. A short trip (Abydos, 301 light years) is nearly one gentle bend and that sway.
+- **The tube** (`web/src/lib/wormhole/tunnel.ts`, pure). The way zigzags where it crosses the arms: 82 to 3,155° of turns in all, the median 745°, over the 364 ways from
+  Earth to the canon worlds and back. **It makes every turn of it, in order and to its side** (2026-12-13): each corner a bend of 16 radii, the way's straight stretches
+  90 radii in all between them, laid one after the other, only its tiniest kinks rounded. It keeps 69 to 1,020° of turns, the median 681° (84 % of its way's); before, the
+  whole way was eased like a stiff hose till no corner was sharper than 15 radii, which kept 52 to 213°, the median 115° (15 %). So its length is its turns' (Abydos 144
+  radii, Chulak 174, Dakara 375): it takes as long at 25 radii a second, or the least time in the tunnel if that is longer, the bends then drawn wider, as they are while a
+  world takes long to be there. Past 15 s of it, the way is eased as little as it takes, its smallest zigzags first, its big bends kept (Dakara: 1,014° of 2,754°). Heights
+  count five times as much, as in the explorer: the disc is so thin that a tube would only turn left and right. Its sides are carried along it without a twist. A slow sway
+  of its own is added, a radius or so.
 - The same trip for the same address, whoever makes it; the way back is another.
 
 ## 3. The trip, moment by moment (`web/src/lib/wormhole/trip.ts`, pure)
@@ -49,20 +53,26 @@ a light only.
   (`ENTRY`); the tunnel is there two seconds in. What was wrong: that view came back as a still picture for 0.7 s, as the film has it but a game can't, the one walking stood
   still till the tunnel's first picture, and the tube was worked out only then: 0.3 to 0.8 s the first time. It takes some 5 ms now (its easing is done on its waves,
   `tunnel.ts` `wavesOf`), as the gate opens; the shader programs are asked for with the first world's. One's last view is taken one picture later, under the white: it holds Firefox up for 25 ms.
-- **How long isn't known when one steps in.** What is left of the way is always drawn as long as the world there should still take (`expect`), every bend of it there,
-  opened or tightened; the end waits until that world says it is there (`ready`), then comes in 2.6 s. Never less than 8.8 s in the tunnel (7 before the stars had their
-  place in it): 12 s a trip.
-- **The stars close in** (section 5) 5.6 s after one stepped in, every time: nobody arrives before they are through. If the world is there by then, the light at the end comes
-  between the bands, as in the show; if not, the tunnel closes round one again after 4.5 s of them, and they come back after 14 s more, only while there is time for all of it.
-- **Bands of light** pass the eye one at a time, 0.8 to 1.7 s apart, never more than 1.5 a second whatever the numbers (`FLASHES`): a band passing lights the whole
+- **How long isn't known when one steps in.** It lasts as long as its way's turns take, never less than 10 s in the tunnel; what is left of the way is always drawn as long as
+  the world there should still take (`expect`), every bend of it there, wider or tighter; the end waits until that world says it is there (`ready`), then comes in 2.6 s.
+  From Earth, with a world there within 8 s: Abydos and Chulak 13.1 s a trip (the least), M4C-862 16.3, Dakara and Edora 19.9; 23.7 for any, if the world takes 20 s.
+- **The stars close in** (section 5) so as to lead to the end, as in the show: their bands' time ends as the end comes, if that puts the first star between 5 and 14 s after one
+  stepped in; nobody arrives before they are through. If the world is not there by the end of the bands' time, the tunnel closes round one again, and they come back after
+  14 s more, only while there is time for all of it.
+- **Fast** (the owner, 2026-12-13: "the speed effect is a bit low, make it feel faster overall"): the wall at 25 radii a second (13 before), the view 72° high (62), the eye
+  turning after the bends in 0.16 s and leaning into them up to 24° as a flier does, a tremble of 0.2°, specks of light rushing past along the wall, the stars outside drawn
+  out by as far as they go in a camera's exposure, the bands of light faster. Measured on films of the tool: half the moving patches of the tunnel go 2.4 heights of the view a
+  second or faster (1.0 before).
+- **Bands of light** pass the eye one at a time, 0.7 to 1.3 s apart, never more than 1.5 a second whatever the numbers (`FLASHES`): a band passing lights the whole
   view, and some players are sensitive to flashes (the guidelines' limit is three). Over a trip it was measured at 0.7 to 0.8 a second.
-- **Less motion** (who asks their system for it): no last view, no band, no stars closing in, no streaks, no turn, no sway, a slower tunnel.
+- **Less motion** (who asks their system for it): no last view, no band, no stars closing in, no streaks or specks, no turn, no sway, no leaning or trembling, a slower tunnel.
 - Every number is on the tool's sliders, with "Save as new defaults" (`web/src/defaults/wormhole.ts`).
 
 ## 4. How it is drawn (`glWormhole.ts`, `clouds.ts`; WebGL2)
 
 Three walls one in the other, of the tube's own rings; clouds from a cube of noise made once, read round and along it, drawn out along it by its speed as a
-camera's exposure would; near the eye, fine streaks. The bands, the light at the end, a haze with holes, the far part as a pale ribbon. 6,000 stars in a
+camera's exposure would (0.018 s); near the eye, fine streaks as one steps in, then 1,100 specks rushing past along the wall, as long as they go in that exposure.
+The bands, the light at the end, a haze with holes, the far part as a pale ribbon. 6,000 stars in a
 box that goes on round the eye, hidden as much as the wall before them hides. Light is added up, then exposed. One's last view, bleached, then dashes, each of the colour of
 where it comes from, in one pass. The wall at 60 % of the view's resolution, at most 1,280 pixels across; the whole never more pixels than a 1440p
 screen.
@@ -81,12 +91,18 @@ and faster, drawn out into a streak as long as 0.19 s of its way. So at any mome
   light, for the glow round them, then crisp.
 - **The way in**: the tunnel's mouth, its brightest ring, comes as fast as its wall goes by, and its rim passes the eye as the first stars come in from the corners. In the films a flash
   of white and half a second of black stand there.
-- **The two bands** are the tunnel's own wall with its two sides open (58° either side of straight up and down), flatter and wider, its way drawn 80 % straighter, so that they meet far
-  ahead in the middle: its same light and speed, its clouds drawn out along the way into fans. A paler blue, between season 1's steel blue, (0.50, 0.74, 1.00), and the tunnel's.
-  They come from overhead and underfoot on, as fast as the film's, 2.8 s after the first star, with the starry night at the sides.
+- **The two bands** are the tunnel's own wall with its two sides open (58° either side of straight up and down), flatter and wider, its clouds drawn out along the way into fans:
+  its same light and speed. A paler blue, between season 1's steel blue, (0.50, 0.74, 1.00), and the tunnel's. They come from overhead and underfoot on, as fast as the film's,
+  2.8 s after the first star, with the starry night at the sides.
+- **They follow the way** (the owner, 2026-12-13: "The star effect needs movement too, it should continue after the stars are gone and curve to follow the path"). Its bends
+  are 1.6 times wider meanwhile (it goes on 1.6 times more slowly, the trip a little longer): still its own, so that one sees the bands wind with them. Each star is as deep in
+  the tube as its size in the view says and is drawn round the tube's middle there, as far as 24 radii ahead, so that the hole and its streaks bow and drift as the way
+  bends; the eye leans into the bends, the stars don't. Then 520 more go on streaming out of the slit between the bands, each lit again every 2.2 s, till the tunnel closes
+  again or the end. (Before, the way was drawn 80 % straighter round them, and they stopped.)
 - **The light at the end**, between them: a point with a glow and a few short rays, growing (`LIGHT_FS`), the bands fraying out round it; in the closed tunnel it is the end of the tube.
 - **Back to the tunnel**: the sides close, the tube rounds and bends again, in 1.6 s.
-- Cost: 0.1 to 0.7 ms a picture up to 3840 × 2160, as the tunnel alone (the owner's graphics card).
+- Cost (the owner's graphics card, the median of the pictures drawn): 0.3 to 0.75 ms a picture at 1920 × 1080, 0.4 to 1.0 ms at 3840 × 2160, the stars the most, the
+  tunnel alone 0.7 and 0.75. (The first measure, 0.1 to 0.7, counted the beats on which nothing is drawn.)
 
 ## 6. Why it stays smooth while a world loads
 
@@ -110,10 +126,13 @@ all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.
 ## 7. Stepping in, coming out
 
 - Through one's own eyes one is taken as the surface fills the view, a third of a metre before it.
-- One comes out as far aside as one went in, on the other side of the gate's middle (the owner's rule, 2026-12-07), walks on by oneself for two seconds unless one
-  goes elsewhere, and finds the gate open from where one came (`../dialler.ts` `openFrom`). It closes six seconds later; its DHD then dials any canon world, or home.
+- One comes out as far aside as one went in, on the other side of the gate's middle (the owner's rule, 2026-12-07), steps on out of the event horizon by oneself and stops
+  right in front of it, 1.1 m from its middle (the owner, 2026-12-13: "remove the autowalk [...] the player needs to gain back control as soon as possible"; it walked on for
+  two seconds): all that while the white fades, anything pressed taking over at once. In the third person the camera stays between one and the open horizon, a metre
+  back, till one walks off or the gate closes. The gate is open from where one came (`../dialler.ts` `openFrom`); it closes six seconds later; its DHD then dials any canon
+  world, or home.
 - A wormhole goes one way: walking back into it while it is open is the end of one, as is going in from behind.
-- Nothing of the world there is heard from inside the tunnel (`lib/audio.ts` `hold`); its sounds rise as one is let out. The tunnel has its own sound: section 10.
+- Nothing of the world there is heard from inside the tunnel (`lib/audio.ts` `hold`); its sounds rise as one is let out. The tunnel has its own sound: section 11.
 
 ## 8. Measured (2026-12-12, the owner's machine, 1600 × 900 and 1920 × 1080)
 
@@ -121,8 +140,8 @@ all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.
 |---|---|---|
 | A world, first drawn, all its land there | 5 s, 9 s | 67 to 69 s, 72 to 82 s |
 | From touching the surface to the first whitening picture, to all white | the same picture; 8 to 75 ms | the same picture; 40 to 66 ms |
-| A whole trip | 10.3 to 11.5 s; 12.0 s with the stars (2026-12-13) | 74 s |
-| The tunnel's frames meanwhile | 16.7 ms, the worst 67 ms, once | 16.7 ms; once 1 s |
+| A whole trip | 10.3 to 11.5 s; 12.0 s with the stars; 20.0 s every turn made (2026-12-13, the same world) | 74 s |
+| The tunnel's frames meanwhile | 16.7 ms, the worst 67 ms, once; the last trip: 11 of 1,305 over 34 ms, the worst 83 ms as one steps in | 16.7 ms; once 1 s |
 
 Firefox keeps no compiled program from one page to the next, so each world compiles them all again. Five trips in a row in Edge: the page holds some 1.6 GB after each,
 the browser's graphics process 1.2 GB, neither growing; some 700 MB of the first is the world one set out from, whose page stays round the others. Made on the built site too, under its

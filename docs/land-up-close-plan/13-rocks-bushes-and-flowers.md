@@ -76,7 +76,7 @@ pieces, and has these things on it.
 
 ## Not done, not checked
 
-- **Their models are as they were**, flat-faced, a rock's moss whole triangles: beside the trees they look plain now. Redrawn in the trees' style, they would be painted into
-  their pictures by themselves.
+- **Their models are as they were**, flat-faced: beside the trees they look plain now. The rocks are redrawn ([part 14](14-the-rocks.md), 2026-12-13); bushes, ferns and
+  flowers wait for the flora list.
 - Firefox; a weak card; 1440p and 4K, where the models reach farther.
 - What is small ends at 250 m whatever the slider says: ferns, the widest, are some 4 pixels there, and go one by one.

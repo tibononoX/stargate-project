@@ -42,7 +42,8 @@ describe('a trip drawn', () => {
     const ends = heard().at(-1)!;
     expect(ends.white).toBeGreaterThan(8);
     expect(ends.at).toBeLessThan(4.1);
-    on(8);
+    // (Till it is over, as long as its way's turns make it: past the white it said, by the white held and the way out of it.)
+    on(ends.white! - ends.at + 2);
     const whole = said.map((m) => m.kind).filter((k) => k !== 'heard');
     expect(whole).toEqual(['can', 'hidden', 'white', 'out', 'over']);
     // (All white when it said it would be.)
