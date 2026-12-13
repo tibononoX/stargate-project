@@ -40,11 +40,16 @@ describe("a thing's foot in its ground", () => {
     expect(trial).toMatch(/c = mix\(c, v_ground\.rgb \* grain_, foot_\);/);
     expect(read('tuner/camera/thingsGlsl.ts')).toMatch(/v_over = vec2\(at\.y - a_place\.y/);
     const gate = read('tuner/camera/gateWorld.ts');
-    expect(gate.match(/c = footed\(c, v_world,/g)).toHaveLength(2);
-    expect(gate.match(/gl\.uniform4f\(u\.u_foot, \.\.\.this\.foot,/g)).toHaveLength(2);
+    expect(gate.match(/c = footed\(aged\(c, v_world,/g)).toHaveLength(2);
+    // (The gate's weathering follows its hollows: how open to the sky each place of it is.)
+    expect(gate).toMatch(/float hollow_ = clamp\(\(1\.0 - sky\)/);
+    expect(gate).toMatch(/if \(u\.u_foot\) gl\.uniform4f\(u\.u_foot, \.\.\.this\.foot, high\);/);
+    expect(gate.match(/this\.footOn\(u, /g)).toHaveLength(2);
+    expect(FOOT_PLAIN_GLSL).toContain('vec3 aged(');
     expect(FOOT_PLAIN_GLSL).toContain('vec3 footed(');
     // (Its colour the land's own there: its covers' tones, as the land draws them.)
-    expect(trial).toMatch(/this\.gate\.foot = this\.groundAtGate\(\);/);
+    expect(trial).toMatch(/this\.gate\.foot = this\.groundAtGate\(floor, rock, grass\);/);
+    expect(trial).toMatch(/coversAt\(0, 0, 0, 0\)/);
     expect(read('tuner/rocks/glRocks.ts')).toMatch(/col = mix\(col, groundHere\(flat_\)/);
   });
 });

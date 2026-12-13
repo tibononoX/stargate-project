@@ -83,9 +83,11 @@ uniform vec3 u_sunTo;
 ${OPEN_GLSL}
 ${STONE_GLSL}
 ${TORCH_GLSL}
+uniform mat4x3 u_place;
 ${FOOT_PLAIN_GLSL}`,
-  // (Its foot taken by its ground, as a rock's: foot.ts; the owner's request, 2026-12-13.)
-  light: `  c = footed(c, v_world, 0.0, ${GATE_FOOT});
+  // (What its years there laid on it, then its foot taken by its ground, as a rock's: foot.ts; the owner's requests, 2026-12-13.)
+  light: `  float hollow_ = clamp((1.0 - sky) * 2.5, 0.0, 1.0);
+  c = footed(aged(c, v_world, normalize(mat3(u_place) * vec3(n.xy, n.z * u_side)).y, ${GATE_FOOT}, hollow_), v_world, 0.0, ${GATE_FOOT}, hollow_);
   vec3 out_ = vec3(n.xy, n.z * u_side);
   vec3 lit = stone(v_world, u_eyeAt, c, out_, openAt(v_world, out_) * v_shine.w, sky);
   // (His flashlight's light: torch.ts.)
@@ -108,7 +110,7 @@ const DHD = dhdSources({
   round: '  v_world = u_put * vec4(at, 1.0);\n  round_(v_world);',
   fs: `${AIR_FS}\nuniform mat4x3 u_put;\nuniform vec4 u_wash;\n${OPEN_GLSL}\n${TORCH_GLSL}\n${FOOT_PLAIN_GLSL}`,
   // (Its foot taken by its ground, as a rock's: foot.ts.)
-  tone: `  c = footed(c, v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT});
+  tone: `  c = footed(aged(c, v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, 0.0), v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, 0.0);
   tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;`,
   last: `  seen += c * torchOn(v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
   o = ${THROUGH('mix(seen, u_wash.rgb, u_wash.a * 0.6)', 'glow')};`,
@@ -352,6 +354,16 @@ type Lit = { world: Shine; own: Shine; vortex: Vortex | null; level: number; ms:
 export class GateWorld {
   /** Its ground's colour at its foot and the DHD's (foot.ts): the scene's, each beat (glTrial.ts). */
   foot: V3 = [0.36, 0.33, 0.24];
+  /** What its years laid on it and on the DHD, by their ground's covers: moss, lichens, a desert's dark skin; its moss's colour (foot.ts aged). */
+  aged: V3 = [0, 0, 0];
+  moss: V3 = [0.3, 0.36, 0.18];
+  /** Their foot's and their years' uniforms, on a program of theirs; `high`: how high their ground is there, m. */
+  private footOn(u: Record<string, WebGLUniformLocation | null | undefined>, high: number) {
+    const gl = this.gl;
+    if (u.u_foot) gl.uniform4f(u.u_foot, ...this.foot, high);
+    if (u.u_aged) gl.uniform3fv(u.u_aged, this.aged);
+    if (u.u_moss) gl.uniform3fv(u.u_moss, this.moss);
+  }
   private gl: WebGL2RenderingContext;
   private programs: Record<'faces' | 'cuts' | 'dhd' | 'vortex' | 'disc' | 'lay' | 'bubbles', Made>;
   private pieces: Record<'sector' | 'ring' | 'side' | 'back', GatePiece>;
@@ -546,7 +558,7 @@ export class GateWorld {
     const side = (way: 1 | -1) => {
       gl.uniformMatrix4x3fv(u.u_place!, false, placed(way, this.centre));
       // (Its ground, at its foot: the gate's own, 0 m high.)
-      if (u.u_foot) gl.uniform4f(u.u_foot, ...this.foot, 0);
+      this.footOn(u, 0);
       gl.uniform1f(u.u_side!, way);
       gl.uniform1i(u.u_first!, way > 0 ? 0 : STONE_NAMES.length);
       gl.uniform3fv(u.u_patch!, way > 0 ? front.patches : back.patches);
@@ -705,7 +717,7 @@ export class GateWorld {
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.u_view!, false, Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + see[k * 4 + (i % 4)]! * put[(i >> 2) * 4 + k]!, 0)));
     gl.uniformMatrix4x3fv(u.u_put!, false, PUT);
-    if (u.u_foot) gl.uniform4f(u.u_foot, ...this.foot, DHD_AT.y);
+    this.footOn(u, DHD_AT.y);
     gl.uniform3fv(u.u_eye!, toHead(DHD_AT, [eye[0] - at[0]!, eye[1] - at[1]!, eye[2] - at[2]!]));
     gl.uniform4fv(u.u_keys!, this.keys.keys);
     gl.uniform4fv(u.u_place!, this.places);

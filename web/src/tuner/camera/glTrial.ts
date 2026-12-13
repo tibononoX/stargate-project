@@ -4,7 +4,7 @@
 import { BARE_UNDER } from './biomes.ts';
 import { CANOPY_GLSL, leavesNow, LIT_BY_GLSL, SHADE_GLSL } from './canopy.ts';
 import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
-import { ENV, SEED } from './planet.ts';
+import { BODY, ENV, SEED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
@@ -41,14 +41,14 @@ import { PIECE, coversAt, groundOfPiece, here, pieceAt, points } from './land.ts
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { shadedBy, type LandLight } from './light.ts';
 import { GROUND_GLSL, GROUND_PX, GroundPaint } from './groundPaint.ts';
-import { FOOT_GLSL } from './foot.ts';
+import { FOOT_GLSL, footMaterial } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
 import { FROM_G_GLSL, FS_CLASSIFY, FS_COPY, FS_PACK, FS_SMOOTH, FULL_VS, G_INPUTS_GLSL, ONCE_UNITS, OnceBuffers, SLOPES_AT_GLSL, SLOPES_NORMAL_GLSL, onceWay, type OnceWay } from './glLandOnce.ts';
-import { Things } from './glThings.ts';
+import { LIVES, Things } from './glThings.ts';
 import { ROCK_OWN_GLSL, SPECK_PIXEL_GLSL, SPECK_READ_GLSL, speckVs, thingVs } from './thingsGlsl.ts';
-import { ROCK_GLSL } from '../rocks/paint.ts';
+import { GROWS, ROCK_GLSL } from '../rocks/paint.ts';
 import { SHOWN_GLSL } from '../trees/glTrees.ts';
 import { Forest } from './forest.ts';
 import { Woods } from './glWoods.ts';
@@ -1267,15 +1267,31 @@ export class TrialRenderer {
    * The ground's colour at the gate's foot and the DHD's, as the land draws it there (glTrial.ts nearGround: its earth, some of its grass; cover.ts tones
    * now, mixed by its covers' shares, its north's and its south's): what their feet take (foot.ts; the owner, 2026-12-13: "it must match the ground's colors").
    */
-  private groundAtGate(): readonly [number, number, number] {
+  private groundAtGate(floor: readonly number[], rock: readonly number[], grass: readonly number[]): readonly [number, number, number] {
     // (Its covers there, land.ts coversAt: asked each beat, a few reads of the land; kept, they might be the world's before it was made.)
     const { shares, north } = coversAt(0, 0, 0, 0);
     const out: [number, number, number] = [0, 0, 0];
+    const aged: [number, number, number] = [0, 0, 0];
+    const moss: [number, number, number] = [0, 0, 0];
     const tone = (cover: number, t: number, c: number) => north * this.tones[(cover * TONES_EACH + t) * 3 + c]! + (1 - north) * this.tones[((N_COVERS + cover) * TONES_EACH + t) * 3 + c]!;
     for (let i = 0; i < N_COVERS; i++) {
       if (!(shares[i]! > 0)) continue;
-      for (let c = 0; c < 3; c++) out[c]! += shares[i]! * (0.8 * tone(i, 2, c) + 0.2 * 0.88 * tone(i, 0, c));
+      // (The ground its cover lays most there, as a rock's foot takes it: thingsGlsl.ts, foot.ts footMaterial.)
+      const lays = footMaterial(COVERS[i]!);
+      for (let c = 0; c < 3; c++) {
+        const [soil, grass] = [tone(i, 2, c), tone(i, 0, c)];
+        const ground = lays === 'litter' ? 0.6 * floor[c]! + 0.4 * soil : lays === 'grass' ? 0.6 * soil + 0.4 * grass : lays === 'scree' ? 0.5 * soil + 0.5 * rock[c]! : lays === 'snow' ? 0.93 : soil;
+        out[c]! += shares[i]! * ground;
+      }
+      // (What its years laid on the gate and the DHD, as on its rocks: rocks/paint.ts GROWS, moss and lichens where anything lives, glThings.ts LIVES; its moss
+      // the green of its grass, darker: its covers' grass tones turn with the season, and moss stays green.)
+      const g = GROWS[COVERS[i]!];
+      const lives = Math.min(1, BODY.habitability / LIVES);
+      [g.moss * lives, g.lichen * lives, g.varnish].forEach((v, k) => (aged[k]! += shares[i]! * v));
+      for (let c = 0; c < 3; c++) moss[c]! += shares[i]! * 0.75 * grass[c]!;
     }
+    this.gate.aged = aged;
+    this.gate.moss = moss;
     return out;
   }
   private reaches = nearOf(DETAIL_DEFAULTS.near);
@@ -1657,7 +1673,7 @@ export class TrialRenderer {
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
-    this.gate.foot = this.groundAtGate();
+    this.gate.foot = this.groundAtGate(floor, rock, grass);
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
     for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all]) {

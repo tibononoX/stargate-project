@@ -70,7 +70,13 @@ export function sunkOf(sort: 'worn' | 'broken' | 'stone', high: number, own: num
  * show the gate's been there for a long time, and it must match the ground's colors"): wholly its ground over a share of how high it climbs, then less and less
  * (decay: the power of it), ragged by so much of that height, flecks so strong as high as so many times it; at the most so much of its ground.
  */
-export const FOOT_LONG = { solid: 0.12, decay: 1.6, ragged: 0.35, flecks: 0.6, splashed: 1.3, much: 0.97 } as const;
+export const FOOT_LONG = { solid: 0.12, decay: 1.6, ragged: 0.35, flecks: 0.6, splashed: 1.3, much: 0.97, hollows: 0.6 } as const;
+/**
+ * What the years lay on the gate and the DHD (FOOT_PLAIN_GLSL aged; the owner, 2026-12-13: "the marks of its biome accumulated over time, strongly at its base
+ * and vaguely and sparse on the rest"): most within so many times how high its ground climbs it; how dark a desert's skin, how much dust on what faces up, how
+ * much moss climbs from its foot (against its patches').
+ */
+export const AGED = { low: 2.5, varnish: 0.3, dust: 0.35, mossLow: 0.45, hollow: 0.7 } as const;
 
 /**
  * GLSL, for what has no ground textures (the gate, the DHD): `footed(c, at, up, radius)`, its colour c at a place of it `at` (m, the world's) taken by its
@@ -87,15 +93,39 @@ float footNoise(vec2 p) {
 }
 // (Read across its faces whichever way they stand: the sideways and the height together, never in streaks down a wall.)
 float footAt(vec3 at, float size) { return 0.5 * footNoise(vec2(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * size) + 0.5 * footNoise(vec2(at.z - 0.6 * at.x, at.y - 0.3 * at.x) * size + 17.0); }
-vec3 footed(vec3 c, vec3 at, float up, float high) {
+// (hollow: how shut in a place of it is, 0 open to the sky, 1 deep in a groove, a glyph, a corner: what the wind and rain leave there stays.)
+vec3 footed(vec3 c, vec3 at, float up, float high, float hollow) {
   float over = at.y - u_foot.w;
-  // (Wholly its ground at the very base; up from it less and less, ragged at every size; a few flecks higher, splashed.)
-  float e = over / high + ${f(FOOT_LONG.ragged)} * (footAt(at, 3.0) - 0.5) + ${f(FOOT_LONG.ragged / 2)} * (footAt(at, 11.0) - 0.5);
+  // (Wholly its ground at the very base; up from it less and less, ragged at every size, higher in its hollows; a few flecks higher, splashed.)
+  float e = over / high + ${f(FOOT_LONG.ragged)} * (footAt(at, 3.0) - 0.5) + ${f(FOOT_LONG.ragged / 2)} * (footAt(at, 11.0) - 0.5) - ${f(FOOT_LONG.hollows)} * hollow;
   float k = pow(1.0 - clamp(e, 0.0, 1.0), ${f(FOOT_LONG.decay)});
   k = max(k, (1.0 - smoothstep(0.0, ${f(FOOT_LONG.solid)} * high, over)));
   k = max(k, ${f(FOOT_LONG.flecks)} * smoothstep(0.78, 0.86, footAt(at, 31.0)) * (1.0 - smoothstep(0.0, ${f(FOOT_LONG.splashed)} * high, over)));
   // (Darker where it is thickest, as packed soil is; uneven as the ground.)
-  vec3 ground = u_foot.rgb * (0.78 + 0.36 * footAt(at, 5.0)) * mix(1.0, 0.85, k * k);
+  vec3 ground = u_foot.rgb * (0.66 + 0.3 * footAt(at, 5.0)) * mix(1.0, 0.8, k * k) * mix(1.0, 0.75, hollow);
   return mix(c, ground, ${f(FOOT_LONG.much)} * k);
+}
+// What its years there have laid on it, by its ground's covers (u_aged: moss, lichens, a desert's dark skin, as on its rocks: rocks/paint.ts GROWS; u_moss
+// its moss's colour): much low down, less and less up it, a little anywhere, sparse; more where it faces up. high: how high its ground climbs it (footed's).
+uniform vec3 u_aged;
+uniform vec3 u_moss;
+vec3 aged(vec3 c, vec3 at, float up, float high, float hollow) {
+  float low = 1.0 - smoothstep(0.0, ${f(AGED.low)} * high, at.y - u_foot.w);
+  float patches = footAt(at, 1.7);
+  float facing = max(up, 0.0);
+  // Grime in its hollows, its grooves, its glyphs, its corners: anywhere, more low down.
+  c = mix(c, u_foot.rgb * (0.5 + 0.2 * footAt(at, 7.0)), ${f(AGED.hollow)} * smoothstep(0.1, 0.55, hollow) * (0.45 + 0.55 * low) * (0.7 + 0.6 * patches));
+  // A desert's dark skin, on what faces the sky.
+  c *= 1.0 - ${f(AGED.varnish)} * u_aged.z * smoothstep(-0.2, 0.6, up) * (0.5 + 0.5 * patches);
+  // Dust and soil settled on what faces up, more low down.
+  c = mix(c, u_foot.rgb * (0.85 + 0.3 * footAt(at, 8.0)), ${f(AGED.dust)} * smoothstep(0.3, 0.9, up) * (0.3 + 0.7 * patches) * (0.35 + 0.65 * low));
+  // Moss: in patches, climbing from its foot, here and there higher where rain lies.
+  float moss = u_aged.x * smoothstep(0.58, 0.68, 0.4 * patches + 0.2 * footAt(at, 6.0) + ${f(AGED.mossLow)} * low + 0.2 * facing + 0.5 * hollow);
+  c = mix(c, u_moss * (0.7 + 0.35 * footAt(at, 9.0)), 0.9 * moss);
+  // Lichens: round crusts, pale, a few rust yellow, sparse, a few more low down.
+  // (On its open faces, where the light is: not down in its hollows.)
+  float crust = u_aged.y * (1.0 - hollow) * smoothstep(0.84, 0.9, footNoise(vec2(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.12 * low + 0.1 * (patches - 0.5));
+  c = mix(c, mix(vec3(0.63, 0.66, 0.56), vec3(0.66, 0.5, 0.24), step(0.7, footAt(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
+  return c;
 }`;
 

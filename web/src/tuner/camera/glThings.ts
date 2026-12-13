@@ -156,7 +156,7 @@ const some = (of: Which, as: Near['as'] = 'full'): Near => ({ of, as, key: [], l
 const NEAR_ROCKS = 5;
 const STUMP = 0.4;
 /** From how much its planet can bear to how much (shared habitability), moss and lichens come to grow on its rocks. */
-const LIVES = 0.1;
+export const LIVES = 0.1;
 
 export class Things {
   readonly big: Strewn;
