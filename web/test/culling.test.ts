@@ -33,4 +33,9 @@ describe('Play in 3D draws nothing the player cannot see', () => {
     expect(read('turf.ts')).toMatch(/this\.far\.prepare\([^\n]*, hidden\);/);
     expect(read('grassCards.ts').match(/c\.seen = shows\(c\.round\);/g)).toHaveLength(2);
   });
+
+  it("the sun's light through the leaves, and its share seen, only while it is in the view or near it", () => {
+    expect(trial).toMatch(/const sunAt = [^\n]*sunOnWindow\(seeSun, this\.sunWay, h\) : null;\n    if \(sunAt\) this\.shafts\.draw\(/);
+    expect(read('sunSeen.ts')).toMatch(/!inWindow\(see, sun\)\) return;/);
+  });
 });

@@ -43,6 +43,8 @@ export type Detail = {
    * grit and ripples standing out and hiding what lies behind them as one moves. Some ten more reads of its textures a pixel within it.
    */
   parallax: number;
+  /** How strong the sun's light through the gaps of what stands before it is, % (0: none; sunShafts.ts). */
+  shafts: number;
   /**
    * Whether the relief finer than its pieces lights the far land pixel by pixel (1; 0: not; glTrial.ts finerGlsl): from high up most of the land's
    * cost on the graphics card (4 of 7 ms from 30 km on the owner's, phase 8), its look the whole way out.
@@ -63,7 +65,7 @@ export type Detail = {
    */
   scale: number;
 };
-export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 750, trees: 6.5, things: 3, levels: 1, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, parallax: 10, relief: 1, once: 2, edges: 0, scale: 1 } }, kept).detail;
+export const DETAIL_DEFAULTS: Detail = saved({ detail: { near: 270, grass: 750, trees: 6.5, things: 3, levels: 1, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, parallax: 10, shafts: 100, relief: 1, once: 2, edges: 0, scale: 1 } }, kept).detail;
 /** What each may be set to: min, max, step. Its finer levels no farther than their slots hold (lod.ts `SLOTS`), nor nearer than its first view waits for. */
 export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, number]> = {
   near: [200, 2000, 10],
@@ -78,6 +80,7 @@ export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, numbe
   memory: [256, 1024, 256],
   shadow: [0, 60, 5],
   parallax: [0, 20, 1],
+  shafts: [0, 100, 5],
   relief: [0, 1, 1],
   once: [0, 2, 1],
   edges: [0, 1, 1],
@@ -89,10 +92,10 @@ export const DETAIL_RANGES: Record<keyof Detail, readonly [number, number, numbe
  * a strong one. Low held 256 pieces till 2026-12-12 (the owner's choice: 512), too few for its own distances even in a face's middle (quadtree.ts shareFor).
  */
 export const PRESETS = {
-  Low: { near: 200, grass: 200, trees: 3, things: 1, K: 2.5, finest: 120, morph: 0.3, work: 8, memory: 512, shadow: 0, parallax: 0, relief: 0, once: 1, edges: 0, scale: 0.75 },
-  Medium: { near: 230, grass: 500, trees: 5, things: 2, K: 3, finest: 160, morph: 0.3, work: 12, memory: 512, shadow: 25, parallax: 6, relief: 1, once: 2, edges: 0, scale: 1 },
-  High: { near: 270, grass: 750, trees: 6.5, things: 3, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, parallax: 10, relief: 1, once: 2, edges: 0, scale: 1 },
-  Ultra: { near: 400, grass: 1000, trees: 8, things: 5, K: 6, finest: 300, morph: 0.3, work: 32, memory: 1024, shadow: 60, parallax: 15, relief: 1, once: 2, edges: 0, scale: 1 },
+  Low: { near: 200, grass: 200, trees: 3, things: 1, K: 2.5, finest: 120, morph: 0.3, work: 8, memory: 512, shadow: 0, parallax: 0, shafts: 0, relief: 0, once: 1, edges: 0, scale: 0.75 },
+  Medium: { near: 230, grass: 500, trees: 5, things: 2, K: 3, finest: 160, morph: 0.3, work: 12, memory: 512, shadow: 25, parallax: 6, shafts: 100, relief: 1, once: 2, edges: 0, scale: 1 },
+  High: { near: 270, grass: 750, trees: 6.5, things: 3, K: 4, finest: 200, morph: 0.3, work: 16, memory: 1024, shadow: 40, parallax: 10, shafts: 100, relief: 1, once: 2, edges: 0, scale: 1 },
+  Ultra: { near: 400, grass: 1000, trees: 8, things: 5, K: 6, finest: 300, morph: 0.3, work: 32, memory: 1024, shadow: 60, parallax: 15, shafts: 100, relief: 1, once: 2, edges: 0, scale: 1 },
 } as const satisfies Record<string, Partial<Detail>>;
 /** The terrain's own numbers among them, as quadtree.ts has them. */
 export const lodOf = (d: Detail) => ({ K: d.K, finest: d.finest, morph: d.morph });

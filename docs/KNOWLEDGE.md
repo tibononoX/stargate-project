@@ -120,6 +120,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | Its snow as designed for phase 6: one year worked out a pixel, the wind's share, avalanche paths, cornices, scree, footprints | [land 15](land-up-close-plan/15-the-snow.md) |
 | The ground in relief near: parallax with its own shadows, the berms round the gate and the DHD, the rocks. lips, the contact shade, its materials | [land 16](land-up-close-plan/16-the-ground-in-relief.md) |
 | Displacement against parallax for the ground near: what each costs, what Play in 3D uses each for | [render tricks 03](render-tricks/03-the-ground-in-relief.md) |
+| The sun through the leaves in Play in 3D: its glare held to the share of its disc seen (none through the gate, the land, the leaves), its light through the crowns' gaps and round their edges | [render tricks 04](render-tricks/04-the-sun-through-the-leaves.md) |
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md); the rocks themselves [14](land-up-close-plan/14-the-rocks.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
 | **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |

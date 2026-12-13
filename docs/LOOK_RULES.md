@@ -175,3 +175,7 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 
 Real, nothing in it set by hand (2026-12-10; [REAL_SKY_PLAN](REAL_SKY_PLAN.md)): the planet turns on its axis as it goes round its sun, its moons go round it on their own orbits,
 all at their real sizes; its sky from the ground is its own air, the same as from space. The 2D game keeps its own sky.
+
+- The sun's glare is as strong as its disc is seen (the owner, 2026-12-13): none through the gate's stone, the land or what stands on it, broken by the
+  crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
+  (camera/sunSeen.ts, sunShafts.ts; render tricks part 04).

@@ -423,6 +423,11 @@ type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 
 export class Sky360 {
   private gl: WebGL2RenderingContext;
+  /** How much of the sun's disc the eye sees, 0 to 1 (sunSeen.ts): its glare held to it, none through what hides it. */
+  sunSeen = 1;
+  /** The sun's light as it reaches the eye through the air, its brightest colour 1, and how much the clouds and a moon leave of it (sunShafts.ts). */
+  sunTint: [number, number, number] = [1, 1, 1];
+  sunLeft = 1;
   private made: Made;
   private vao: WebGLVertexArrayObject;
   private tables: { through: WebGLTexture; day: WebGLTexture; of: GlobeNow | null };
@@ -862,7 +867,10 @@ export class Sky360 {
     if (u.u_glare && eye) {
       const through = sunThroughEye(eye);
       const k = eye.globe.exposure * this.adapt * GLARE;
-      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed));
+      const most = Math.max(1e-9, ...through.map((c, i) => c * eye.globe.star[i]!));
+      this.sunTint = through.map((c, i) => (c * eye.globe.star[i]!) / most) as [number, number, number];
+      this.sunLeft = (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed);
+      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * this.sunSeen);
     }
   }
 

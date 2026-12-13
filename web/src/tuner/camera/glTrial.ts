@@ -7,6 +7,8 @@ import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, T
 import { BODY, ENV, SEED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
+import { SunSeen } from './sunSeen.ts';
+import { SHAFTS, SunShafts, sunOnWindow } from './sunShafts.ts';
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
 import type { Footing } from '../../lib/character/ground.ts';
 import type { Model } from '../../lib/character/rig/model.ts';
@@ -1044,6 +1046,15 @@ export class TrialRenderer {
   /** All the old near land there should be is made. */
   private whole = false;
   private sky: Sky360;
+  /** How much of the sun's disc the eye sees (sunSeen.ts): what its glare is held to. */
+  private sunSeen: SunSeen;
+  /** Its light through the gaps of what stands before it, round their edges (sunShafts.ts). */
+  private shafts: SunShafts;
+  /** The way to the sun, as the land lies (right, up, behind), as last drawn. */
+  sunWay: V3 = [0, 1, 0];
+  get sunShare() {
+    return this.sunSeen.seen;
+  }
   /** The ground's textures (groundPaint.ts), painted once their program is ready; none on the old ring mesh's land. */
   private painted: GroundPaint | null = null;
   private gate: GateWorld;
@@ -1205,6 +1216,8 @@ export class TrialRenderer {
     this.landDepths = gl.createSampler()!;
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]] as const) gl.samplerParameteri(this.landDepths, k, v);
     this.sky = new Sky360(gl, (_, v, f) => this.lazy(v, f));
+    this.sunSeen = new SunSeen(gl, (v, f) => this.lazy(v, f));
+    this.shafts = new SunShafts(gl, (v, f) => this.lazy(v, f));
     this.sky.flatLand = !terrain;
     if (terrain) this.painted = new GroundPaint(gl);
     this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f));
@@ -1773,6 +1786,9 @@ export class TrialRenderer {
     this.forest.prepare();
     gl.disable(gl.BLEND);
     // The sky seen from the eye, its air worked out from there: all that fades into it reads it (glSky360.ts see).
+    // (The sun's glare as much as its disc was seen when last read: none through the gate's stone, the land, the leaves.)
+    this.sunWay = [v.sky.sun[0], v.sky.sun[1], -v.sky.sun[2]];
+    this.sky.sunSeen = this.sunSeen.seen;
     if (v.globe) this.sky.see(aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }, v.sky);
     const back = v.light.from;
     if (!bare) this.shade(v, back);
@@ -1968,6 +1984,12 @@ export class TrialRenderer {
       }
       gl.depthRange(0, 1);
     }
+    // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)
+    const seeSun = v.close ? times(shape(0.08, 900), turn) : see;
+    if (!v.plain && !this.holes) this.sunSeen.measure(seeSun, this.sunWay, v.sky.sunRadius);
+    // (Its light through the gaps of the crowns and round their edges, spread from the bright sky round it: while it is up and in the view or near it.)
+    const sunAt = !v.plain && !this.holes && detail.shafts > 0 && this.sunWay[1] > -0.02 ? sunOnWindow(seeSun, this.sunWay, h) : null;
+    if (sunAt) this.shafts.draw(w, h, sunAt, this.sky.sunTint, (SHAFTS.strength * detail.shafts * this.sky.sunLeft) / 100);
     // (The gate is far too small to see.)
     if (bare) return;
     const one = v.close ? times(shape(0.08, 900), turn) : see;
@@ -2018,6 +2040,8 @@ export class TrialRenderer {
 
   dispose() {
     this.gate.dispose();
+    this.sunSeen.dispose();
+    this.shafts.dispose();
     this.forest.dispose();
     this.woods.dispose();
     this.things.dispose();
