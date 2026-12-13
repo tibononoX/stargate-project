@@ -54,7 +54,8 @@ Good, phase 8, hot belt · the same maker: a mop on a bare stem · 450 a clump o
 - **Its year**: bright green; red to purple in autumn [F124], or at the dry season's end; brown sticks. In a warm dry land the perennial kind stays
   red-green all year.
 - **By the seed**: red, orange or violet. Never off the salt. **Wind**: still.
-- **Make**: paint does most of it, for it is a colour; then candles of 3 to 5 joints, 6 a clump.
+- **Make**: paint does most of it, for it is a colour; then candles of 3 to 5 joints, 6 a clump. Made (2026-12-13; make.ts `beads`): candles of
+  fat beads turned round, some with a shorter one beside them, each its own number in the year: 1,100 for a patch half a metre wide.
 
 ### `iris` Flag iris, rushes
 Good, phase 8 · leaves round a point, the strap cut, upright, with a flower · ~120

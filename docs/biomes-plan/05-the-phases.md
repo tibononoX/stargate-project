@@ -99,6 +99,8 @@ thinned by the season: nothing more in memory); conifers taking over as it gets 
 cold woods, its floor of moss and berry shrubs, of pale lichen where its trees thin, no grass; dwarf pines at the alpine meadow's foot, its flowers
 and cushion plants; meadows with a year of their own, their flowers in drifts; leafy bushes, ferns, fallen and standing dead trees redrawn; the moss.
 Each world's own dials for its trees (B12). **Proposed**: the wind in the trees, bushes and flowers, none of which moves today.
+**Started** (2026-12-13): its eight trees and its fourteen low plants modelled in three ages, through their year, on the 3D models page only
+([FLORA](../FLORA.md)).
 Checked: every cover of the family in its four seasons, on foot and from 1 km, the trees and the paint the same colour; a walk up a mountain from
 woods to rock; a wood at real height for what it costs (part 08); six kinds where woods meet taiga, four in memory today: settled here; no tree seen
 swapping.
@@ -109,6 +111,8 @@ Builds: acacia, baobab, the crooked trees of its wet half; grass to the thigh (B
 green for a few weeks; stone for most deserts, sand for its seas (salt 2094); cacti on some worlds, hummock grass on others (B12), dry shrubs; the
 patches fire keeps between grass and trees (salt 2091).
 Checked: a fifth of the deserts sand; tree cover falling with the rain; the dry and the rainy season.
+**Started** (2026-12-13): its three trees and its eleven small plants modelled in three ages, through the rains and the dry season, on the 3D
+models page only ([FLORA](../FLORA.md)).
 
 ## Phase 4: water and salt that stay
 
@@ -118,6 +122,7 @@ them in winter; salt flats and their wet season; the shore where one wades in, a
 ice; glasswort round the salt.
 Checked: world 3000's salt lake from 600 km to a man's height, no disc round the player at any; the heights the same on both sides, nothing moved
 outside the lakes; the pieces' time to make. Streams under a kilometre or so wait for the land up close's phase 7.
+**Started** (2026-12-13): its glasswort modelled in three ages, green, crimson in autumn, on the 3D models page only ([FLORA](../FLORA.md)).
 
 ## Phase 5: jungles and warm shores
 
@@ -125,12 +130,16 @@ Builds: giants with buttresses, the tall trees of the roof, palms, tree ferns, b
 perched plants; jungle, its floor open and dark, monsoon forest with its bare season, cloud forest; the beach, its dune grass, palms, driftwood and
 weed, on every shore.
 Checked: a mountain of the hot belt from beach to cloud forest; the monsoon's year; beaches as wide as part 03 says.
+**Started** (2026-12-13): its eight trees, its big leaves, what hangs on its trees and its shore's plants modelled in three ages, through the year,
+on the 3D models page only ([FLORA](../FLORA.md)); ivy and the screw pine (later) not yet.
 
 ## Phase 6: the cold and dry lands
 
 Builds: tundra's dwarf shrubs, cotton grass, erratics; polar desert; cold desert and shrub steppe; the steppe's year; lichen and cushions on bare
 rock; blue ice where the wind sweeps it. One new tree, a cheap one: the giant rosettes of the hot belt's high moors, by phase 5's palm maker.
 Checked: tundra against alpine meadow, steppe against shrubs; shares against Earth's on 30 Earth-like worlds, within half to twice.
+**Started** (2026-12-13): cotton grass, feather grass, the giant rosette and the tumbleweed modelled in three ages, through the year, on the 3D models
+page only ([FLORA](../FLORA.md)).
 
 ## Phase 7: the mild coasts
 

@@ -113,7 +113,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
 | **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |
-| **The trees and plants to model**: one counted list in the order of the biomes' phases, the makers that grow them, what stands in the way | [flora/04](flora/04-the-one-list.md), [02](flora/02-the-makers.md) |
+| **The trees and plants to model**: one counted list in the order of the biomes' phases, the makers that grow them, what stands in the way, what was made | [flora/04](flora/04-the-one-list.md), [02](flora/02-the-makers.md), [22](flora/22-made.md) |
 | Its sky; its finer levels on the graphics card; seeds and their streams | [REAL_SKY_PLAN](REAL_SKY_PLAN.md); [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md); [terrain/8-9](terrain/8-9-seeds-3d.md) |
 | The star system viewer and the 3D planet viewer | [PLANET_VIEWER_PLAN](PLANET_VIEWER_PLAN.md) |
 | The Android app, password recovery; the performance log | [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md); [05](rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) |

@@ -12,7 +12,7 @@ picture sheets are in the notes folder shared with the session that asked for th
 | **Broadleaf** (`make.ts` `witnessBroadleaf`) | Oak, beech, birch | Five small things: its two upper tiers' height following how flat the crown is; its wood's grid following the trunk's width; plank roots or stilts in place of root flares; hanging strands; several trunks | 20 of the 35 trees; 14 new ones tried |
 | **Conifer** (`make.ts` `witnessSpruce`) | Spruce | Its numbers, today written inside it, taken out: where its boughs start, storeys a metre, boughs a storey, their length, rise and thickness, its sprigs; a swollen foot | 7 trees; 6 tried, the candelabra conifer not right yet |
 | **Leaves round a point** (new) | — | — | Palms, screw pine, tree fern, giant rosette, banana, elephant ear, agave, ferns, iris, sundew, the alien fronds: 13; 8 tried, ~60 lines of code for all |
-| **Twigs** (new) | — | — | Thorn bush, grey shrub, wand shrub, tamarisk, saxaul, tumbleweed, the alien fan and lichen: 8; 2 tried |
+| **Twigs** (new) | — | — | Thorn bush, grey shrub, wand shrub, tamarisk, saxaul, tumbleweed, the alien fan and lichen: 8; 4 made (`twiggy`) |
 | **Leafy heap** (`things.ts` `leafy`) | Bush | The trees' leaf cards in place of balls with points; stems under them | Bush, gorse, big-flowered bush |
 | **Dome** (new, small) | — | — | Heather, lavender, cushion, pale puffs |
 | **Tuft** (`things.ts`) | Tuft | Sizes to 2 m, an arch, a skirt, heads | Tussock (five kinds), cotton grass, feather grass |
@@ -69,17 +69,17 @@ Heights to model, m: young, grown, old; in brackets how wide the grown one's cro
 
 | Family | Heights |
 |---|---|
-| Woods, mountains | `oak` 11, 22, 27 (13; in the open 13 high, 18 wide) · `beech` 12, 24, 30 (12) · `birch` 9, 18, 21 (8) · `spruce` 8, 24, 29 (10) · `larch` 7, 20, 25 (9) · `pine` 7, 19, 22 (11) · `dwarfPine` 1, 1.8, 2.5 (6) · `blossom` 3, 6, 8 (6) |
+| Woods, mountains | `oak` 11, 22, 27 (13; in the open 13 high, 18 wide) · `beech` 12, 24, 30 (12) · `birch` 9, 18, 21 (8) · `spruce` 8, 24, 29 (11) · `larch` 7, 20, 25 (9) · `pine` 7, 19, 22 (11) · `dwarfPine` 1, 1.8, 2.5 (6) · `blossom` 3, 6, 8 (6) |
 | Savanna, deserts | `acacia` 3, 8, 10 (14) · `baobab` 7, 13, 16 (14) · `bushTree` 4, 8, 11 (6) · `saxaul` 2, 4, 6 (4) |
 | Jungles, warm shores | `giant` none young, 48, 55 (36) · `canopyTree` 16, 36, 40 (12) · `palm` 5, 14, 20 (7) · `fanPalm` 5, 13, 20 (4) · `treeFern` 1.5, 4, 7 (5) · `mossyTree` 3, 8, 11 (9) · `bamboo` 6, 12, 16 (8) · `umbrellaLeaf` 4, 10, 13 (8) · `screwPine` 3, 6, 9 (6) |
 | Cold lands | `giantRosette` 1, 3, 5 (1.2) |
 | Mild coasts | `olive` 3, 6, 8 (7) · `stonePine` 5, 16, 20 (14) · `cypress` 6, 15, 20 (3) · `laurel` 7, 17, 22 (12) · `gum` 12, 32, 42 (14) · `giantFir` 22, 55, 68 (13) · `mossMaple` 8, 16, 19 (17) · `araucaria` 10, 26, 32 (12) |
 | Wet ground | `willow` 6, 14, 17 (13) · `poplar` 9, 23, 28 (5 as a column, 14 broad) · `swampCypress` 10, 26, 30 (10) · `mangrove` 2.5, 6, 9 (7) · `tamarisk` 2, 4, 6 (5) |
 
-- **Raising today's four is not scaling them**: twice as high, they keep the crowns they have, 8 to 13 m wide, and gain trunk. Tried, with their
-  numbers: [06](06-woods-the-trees.md).
-- Their crowns still sit too high: the maker's limbs leave the trunk from 0.7 of its height up; let them from half, for a deep crown.
-- Low plants vary the same way, 0.7 to 1.3 of their size, in drifts of one age.
+### Made
+
+What each kind came to, young, grown and old, how high and how many triangles, and how the makers learnt to draw them:
+[22](22-made.md).
 
 ## What covers the ground whole
 

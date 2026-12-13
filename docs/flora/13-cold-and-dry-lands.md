@@ -88,7 +88,8 @@ Cold all year, never frozen long: mountains of the hot belt, islands in cold sea
 - **Size**: stems to 60 cm, one white tuft of 2 to 4 cm on each [F83]; leaves thread-thin, in a tussock ~0.2 to 0.4 m wide.
 - **Outline**: *10 m*: white dots floating over the ground. *100 m*: a snowfall in summer. *1 km*: a white bloom on wet hollows.
 - **Its year**: the tufts for ~5 weeks of early summer; leaves red-brown in autumn. **By the seed**: one tuft or three drooping; white or pale gold.
-- **Wind**: all the tufts lean one way. **Make**: 8 to 15 stems, the head a small ball of cards; far off, its heads in the far grass's cards.
+- **Wind**: all the tufts lean one way. **Make**: 8 to 15 stems, the head a small ball of cards; far off, its heads in the far grass's cards. Made
+  (2026-12-13; the tussock's maker): 11 stems, a white globe on each in early summer, its leaves red-brown in autumn: 280.
 
 ### `featherGrass` Feather grass
 **Must**, phase 6 · the tussock, its stems ending in long curved plumes · ~150
@@ -97,7 +98,8 @@ Cold all year, never frozen long: mountains of the hot belt, islands in cold sea
   mist to the knee. *100 m*: water, as the wind goes over it. *1 km*: the steppe pale silver for a month.
 - **Its year**: green; silver from late spring to midsummer; straw; grey. **By the seed**: silver, gold or pink plumes, straight or curled.
 - **Wind**: the reason it is there: long slow waves, light then dark.
-- **Make**: blades as the bunch grass, 10 to 20 stems with a plume card bent over; far off, a second, paler layer on the far grass.
+- **Make**: blades as the bunch grass, 10 to 20 stems with a plume card bent over; far off, a second, paler layer on the far grass. Made
+  (2026-12-13): 14 stems, a thin silver plume on each, straw when ripe: 370.
 
 ### `giantRosette` Giant rosette
 **Must**, phase 6 · the palm's maker, a short fat trunk and a skirt of dead leaves · 640 (tried, counted)
@@ -109,10 +111,12 @@ Cold all year, never frozen long: mountains of the hot belt, islands in cold sea
   strap-shaped, woolly, silver.
 - **Its year**: the same; yellow daisies on stalks over the rosette, some years. Dead: a black post without its robe.
 - **By the seed**: leaves silver, gold or green; one head or several; flowers yellow, blue, white. Never below the tree line, never in a real winter.
-- **Wind**: still; the skirt rustles. **Make**: tried: trunk 2.6, 60 leaves of 0.62 from up 1.5 to low 0.15, 60 dead ones hanging.
+- **Wind**: still; the skirt rustles. **Make**: tried: trunk 2.6, 60 leaves of 0.62 from up 1.5 to low 0.15, 60 dead ones hanging. Made
+  (2026-12-13): the palm's maker, 60 silver straps facing their own way, a robe of dead ones from crown to foot (`robe`): 620.
 
 ### `tumbleweed` Tumbleweed
 Later, phase 6 · the thorn bush's maker, a ball with no foot · ~250
 - **After**: the Russian thistle [F89]. A round tangle 0.3 to 1 m wide, straw or red-brown, lying against things in autumn and winter; green and
   rooted in summer.
 - It rolls: the one plant that travels. A walking game's small surprise, when there is wind enough; never more than one or two in view.
+- **Made** (2026-12-13): the twigs' maker as a ball (`ball`), green needles in summer, straw the rest: 870. It does not roll yet.

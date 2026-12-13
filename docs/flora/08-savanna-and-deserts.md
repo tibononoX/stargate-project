@@ -92,7 +92,8 @@ Nothing on nearly all of it, and it must stay so: bareness is what one recognise
   where nothing browses, fewer thorns and a rounder crown are plausible (part [03](03-why-plants-look-so.md)).
 - **Wind**: the plate rocks as one, its edge ripples.
 - **Make**: tried: trunk 2.4, limbs 6, reach 4.6, rise 2.6, r0 0.24, clump 2, flat 0.24, cards 300 of 0.24, and the two upper tiers brought down with
-  `flat` (`tier` 0.22): without that it is a pagoda.
+  `flat` (`tier` 0.22): without that it is a pagoda. Made (`kinds.ts`, 2026-12-13): cards 130 of 0.4, its leaves narrow feathers 7 cm long; young a
+  ball 3 m high, old 3.6 m to the fork, its plate 16 m across.
 
 ### `baobab` Bottle tree
 **Must**, phase 3 · the broadleaf maker, its wood's grid wider · 10,000 and 3,900 (tried, counted)
@@ -110,7 +111,8 @@ Nothing on nearly all of it, and it must stay so: bareness is what one recognise
 - **By the seed**: bottle, pillar or cone; bark grey, pink or copper; limbs up or level. Never in wet forest or frost.
 - **Wind**: only its leaves move.
 - **Make**: tried: trunk 7.5, limbs 7, reach 5, rise 2.6, r0 1.9, clump 1.3, cards 70, a foot of short broad folds in place of roots; the wood's grid
-  four times as wide (with today's grid: 40,000).
+  four times as wide (with today's grid: 40,000). Made (`kinds.ts`, 2026-12-13): its trunk six stems fused in a ring, swelling, then drawn in to a
+  neck (`bottle`), folded where they meet; its limbs a third as thick (`limbR`); its grid 2.2 times as wide: 12,400. Young three stems, old eight.
 
 ### `bushTree` Crooked savanna tree
 Good, phase 3 (phase 9 uses it on young lava) · the broadleaf maker, numbers alone · ~13,000 and ~4,500 (as the mossy tree tried: 16,000)
@@ -124,4 +126,4 @@ Good, phase 3 (phase 9 uses it on young lava) · the broadleaf maker, numbers al
 - **By the seed**: leaves green, blue-green or silver; new leaves red or lime; flowers none, yellow or red. Never straight, never dense.
 - **Wind**: the tufts shake. **Dead**: burnt black one side, then grey.
 - **Make**: the mossy tree's numbers ([11](11-jungle-trees.md)) with a thinner crown: trunk 2.6, limbs 4, reach 2.8, rise 2.8, r0 0.2, clump 1.2,
-  cards 200.
+  cards 200. Made (`kinds.ts`, 2026-12-13): its trunk bent once its own way (`crook` 0.16), reach 2, clump 1.05, cards 130.

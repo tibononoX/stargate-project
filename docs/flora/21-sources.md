@@ -113,3 +113,4 @@ Wikipedia pages are given by their name, at `https://en.wikipedia.org/wiki/…`;
 | F144 | Red autumns in America, yellow in Northern Europe | S. Lev-Yadun and J. Holopainen, [New Phytologist 183 (2009)](https://doi.org/10.1111/j.1469-8137.2009.02904.x). Its title alone |
 | F145 | How fast trees sway | J. Moore and D. Maguire, [Trees 18 (2004)](https://doi.org/10.1007/s00468-003-0295-6); T. Jackson et al., [2019](https://discovery.ucl.ac.uk/10078184/). Quoted |
 | F146 | Tallo, trees measured | T. Jucker et al., [Global Change Biology 28 (2022)](https://doi.org/10.1111/gcb.16302). Abstract |
+| F147 | Norway spruces in photographs: whole trees in the open, in woods and in snow; their boughs close up | Wikimedia Commons, [the species' gallery](https://commons.wikimedia.org/wiki/Picea_abies) and [its boughs](https://commons.wikimedia.org/wiki/Category:Picea_abies_branches) (2026-12-13). Looked at |
