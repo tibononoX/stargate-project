@@ -52,6 +52,8 @@ export type BiomeRow = {
   tint?: readonly [plants: V3, canopy: V3, soil: V3];
   /** How much of its plants are straw in each season (summer, autumn, winter, spring), where its 2D look has no seasons: a dry summer's year. */
   straw?: readonly [number, number, number, number];
+  /** Its plants' tone in each season (summer, autumn, winter, spring) times these, where its 2D look has no seasons: a heath's purple at summer's end. */
+  year?: readonly [V3, V3, V3, V3];
 };
 type V3 = readonly [number, number, number];
 
@@ -104,6 +106,10 @@ export const BIOME_ROWS = [
   // again from the autumn's rain, under trees that keep their leaves; stone pines near the sea, olives on stony slopes, holm oaks in the valleys and on shaded
   // sides, a cypress here and there (treePlaces.ts mediterraneanOf), apart, the sunny side open; maquis, lavender, cistus, tussocks between pale stones.
   { name: 'mediterranean', after: { biome: 'mediterranean', seasons: ['maquis', 'maquis', 'maquis', 'maquis'] }, wooded: 0.35, grassy: 1, damp: 0, tall: 0.3, colour: [128, 124, 78], game: 'mediterranean', rough: 0.3, rocky: 1.3, soil: 1, shrubs: 0, lichen: 0.1, stand: { closed: 1, fine: 0, over: 0.7, byLand: 0.3, bySun: 0.3 }, straw: [0.85, 0.35, 0, 0.1], tint: [[1, 1, 1], [0.88, 0.97, 0.9], [1, 1, 1]] },
+  // Heath and moor, mild, wet and windy, open to the wind (cover.ts HEATH): the 2D game's heather moor, purple at summer's end, brown all winter, green
+  // shoots in spring; heather in cushions, gorse, bracken, tough grass over peat, boulders through it; a wind-bent hawthorn, a birch or a juniper alone in
+  // a gully (treePlaces.ts heathOf).
+  { name: 'heath and moor', after: { biome: 'heath', seasons: ['moor', 'moor', 'moor', 'moor'] }, wooded: 0.02, grassy: 0.5, damp: 0.45, tall: 0.4, colour: [104, 82, 74], game: 'heath', rough: 0.04, rocky: 1.4, soil: 1, shrubs: 0, lichen: 0.3, stand: { closed: 1, fine: 0, over: 0.5, byLand: 0.6, bySun: 0 }, year: [[1, 1, 1], [1.22, 0.86, 1.22], [1.06, 0.86, 0.74], [0.94, 1.08, 0.88]] },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

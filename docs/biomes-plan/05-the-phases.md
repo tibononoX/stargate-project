@@ -160,6 +160,9 @@ of leaves of its own (GROVE_BITS). On world 3000 it took most of the old woods: 
 w ≥ 0.75 (cover.ts MEDITERRANEAN), woods and open land alike; stone pines by the sea, olives, holm oaks (the laurel) in valleys, cypresses; maquis,
 cistus, lavender and thyme (heather), tussocks; straw all summer (biomeKit.ts `straw`), not from afar yet (four changing covers at most there).
 Its trees thin towards its own dry edge (MED_THIN). 0.5 % of the land of 64 worlds with plants (the plan's 0.6); the evergreen forest 6.6 (3.3).
+**Slice 3 done** (2026-12-13), heath and moor: mild, wet, windy woods' ground, half of it by the choosing field (cover.ts HEATH; all of it on the
+maps), the 2D heather moor purple at summer's end, brown in winter (biomeKit.ts `year`); a few young hawthorns, birches and junipers (the cypress, a
+conifer now) at 0.6 of their size in its gullies; heather, gorse (new), bracken. 1.8 % of the map land (0.9 near one; the plan's 0.7).
 
 ## Phase 8: wet ground
 

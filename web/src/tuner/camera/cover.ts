@@ -102,7 +102,7 @@ export function forestMargin(c: CoverClimate, field: number): number {
 /** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
 /** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
-export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean'];
+export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean', 'heath and moor'];
 export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor'];
 /** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
  * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
@@ -144,6 +144,13 @@ export const MEDITERRANEAN = { term: 0.07, edge: 0.02, winter: -3, summer: 17, w
  * for them, by its share of the place (land.ts grownAt; GLSL grownIn: the same).
  */
 export const MED_THIN = 1.88 / MEDITERRANEAN.wets - 1;
+/**
+ * Heath and moor (phase 7; part 02's row, "Trees, wet, H < 9, S < 16.5, M > 3, R > 0.9, open to the wind: half of such ground, in patches"): where woods
+ * could stand but its year swings less than `swing` °C either way, its summers stay under `summer`, its year over `warm`, its rain over `rain` m (tolerance
+ * `rains`); half of it, where the choosing field is over 0, in its patches (wind and fire keep woods and heath apart sharply: part 03), woods the rest; where
+ * the field is even, `open` over it, heath (the maps, the gate: all of such ground).
+ */
+export const HEATH = { swing: 9, summer: 16.5, warm: 3, rain: 0.9, rains: 0.15, open: 0.001 } as const;
 /**
  * An evergreen forest's trees (part 08): gums on its dry side, from all of them where its rain over its dry edge is under `dry`'s first to none over its second,
  * laurels on its wet side (10 of each); as many fewer trees on its dry side, `sparse` (land.ts woodedAt: more sky than leaf); on its wet side so many tree ferns
@@ -202,11 +209,16 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
     const jungle = side(-c.dry / 10);
     // (Its winters mild: the evergreen forest, EVERGREEN_WOODS.)
     const evergreen = side((c.winter - EVERGREEN_WOODS.winter) / T);
+    // (Mild, wet and windy, half of it: heath and moor, HEATH.)
+    const rain = c.wets * Math.max(0.02, 0.02 * c.warm + c.term);
+    const heath = side((HEATH.swing - (c.summer - c.warm)) / T) * side((HEATH.summer - c.summer) / T) * side((c.warm - HEATH.warm) / T) * side((rain - HEATH.rain) / HEATH.rains) * side(HEATH.open);
+    const mild = r * (1 - taiga) * (1 - tropical);
     out[3]! += r * taiga;
     out[8]! += r * (1 - taiga) * tropical * jungle;
     out[7]! += r * (1 - taiga) * tropical * (1 - jungle);
-    out[AT['evergreen forest']]! += r * (1 - taiga) * (1 - tropical) * evergreen;
-    out[4]! += r * (1 - taiga) * (1 - tropical) * (1 - evergreen);
+    out[AT['heath and moor']]! += mild * heath;
+    out[AT['evergreen forest']]! += mild * (1 - heath) * evergreen;
+    out[4]! += mild * (1 - heath) * (1 - evergreen);
     rest *= 1 - forest;
   }
   // (Too cold for trees: tussock moor where it has hardly a season and is wet, tundra else.)
@@ -331,8 +343,8 @@ function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
     // (Its own tones where no 2D look has them: its row's tint, biomeKit.ts.)
     // (Its own tones where no 2D look has them, its row's tint; a dry summer's year where its 2D look has none: its plants so much straw then, the 2D
     // game's: biomeKit.ts.)
-    const [tint, straw] = [rowOf(cover)?.tint, rowOf(cover)?.straw];
-    const own = [straw ? blend(grass, STRAW, straw[k]!) : grass, canopy, soil];
+    const [tint, straw, year] = [rowOf(cover)?.tint, rowOf(cover)?.straw, rowOf(cover)?.year];
+    const own = [(straw ? blend(grass, STRAW, straw[k]!) : grass).map((v, i) => v * (year ? year[k]![i]! : 1)), canopy, soil];
     return own.flatMap((t, n) => t.map((v, i) => v * (tint ? tint[n]![i]! : 1)));
   });
 }
@@ -471,11 +483,16 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
     float tropical = side_((winter - 18.0) / ${f(CHOICE.warmth)}, field, s);
     float jungle = side_(-dry / 10.0, field, s);
     float evergreen_ = side_((winter - ${f(EVERGREEN_WOODS.winter)}) / ${f(CHOICE.warmth)}, field, s);
+    float rain_ = wets * max(0.02, 0.02 * warm + term);
+    float heath_ = side_((${f(HEATH.swing)} - (summer - warm)) / ${f(CHOICE.warmth)}, field, s) * side_((${f(HEATH.summer)} - summer) / ${f(CHOICE.warmth)}, field, s)
+      * side_((warm - ${f(HEATH.warm)}) / ${f(CHOICE.warmth)}, field, s) * side_((rain_ - ${f(HEATH.rain)}) / ${f(HEATH.rains)}, field, s) * side_(${f(HEATH.open)}, field, s);
+    float mild_ = r * (1.0 - taiga) * (1.0 - tropical);
     cw3_ += r * taiga;
     cw8_ += r * (1.0 - taiga) * tropical * jungle;
     cw7_ += r * (1.0 - taiga) * tropical * (1.0 - jungle);
-    cw${AT['evergreen forest']}_ += r * (1.0 - taiga) * (1.0 - tropical) * evergreen_;
-    cw4_ += r * (1.0 - taiga) * (1.0 - tropical) * (1.0 - evergreen_);
+    cw${AT['heath and moor']}_ += mild_ * heath_;
+    cw${AT['evergreen forest']}_ += mild_ * (1.0 - heath_) * evergreen_;
+    cw4_ += mild_ * (1.0 - heath_) * (1.0 - evergreen_);
     rest *= 1.0 - forest;
   }
   k = side_((8.0 - summer) / ${f(CHOICE.warmth)}, field, s);

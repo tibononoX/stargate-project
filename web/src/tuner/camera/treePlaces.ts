@@ -55,7 +55,7 @@ export const FOREST_KINDS = [
 ] as const satisfies readonly KindName[];
 export type ForestKind = (typeof FOREST_KINDS)[number];
 /** The conifers: tinted by the taiga's own (EVERGREEN), each with its year (the larch's needles turn and fall: treeYear.ts). */
-export const CONIFERS: readonly ForestKind[] = ['spruce', 'larch', 'pine', 'dwarfPine'];
+export const CONIFERS: readonly ForestKind[] = ['spruce', 'larch', 'pine', 'dwarfPine', 'cypress'];
 /** What has no leaves at all, a standing dead tree: none of the woods' tints. */
 export const LEAFLESS: readonly ForestKind[] = ['snag'];
 /** Those whose leaves are tinted against their own year's mean, their wood's paint the season's (treeYear.ts): the conifers, the savanna's and the desert's. */
@@ -71,12 +71,12 @@ export const nameOf = (tree: number): ForestKind => POOL[tree]!.name;
  * one of its covers (the biomes plan's B12: a world's pool only its own trees; 39 trees' pictures were some 245 MB).
  */
 export const KIND_COVERS: Record<ForestKind, readonly Cover[]> = {
-  spruce: ['woods', 'taiga'], oak: ['woods'], beech: ['woods'], birch: ['woods', 'taiga'], larch: ['woods', 'taiga'],
-  pine: ['woods', 'taiga', 'beach'], dwarfPine: ['woods', 'taiga'], snag: ['woods', 'taiga'], blossom: ['woods'],
+  spruce: ['woods', 'taiga'], oak: ['woods'], beech: ['woods'], birch: ['woods', 'taiga', 'heath and moor'], larch: ['woods', 'taiga'],
+  pine: ['woods', 'taiga', 'beach'], dwarfPine: ['woods', 'taiga'], snag: ['woods', 'taiga'], blossom: ['woods', 'heath and moor'],
   acacia: ['savanna'], bushTree: ['savanna'], baobab: ['savanna'], columnCactus: ['desert'],
   canopyTree: ['jungle'], giant: ['jungle'], palm: ['jungle', 'beach'], treeFern: ['jungle', 'woods', 'evergreen forest'], mossyTree: ['jungle', 'woods'], bamboo: ['jungle'],
   giantRosette: ['tussock moor'],
-  laurel: ['evergreen forest', 'mediterranean'], gum: ['evergreen forest'], olive: ['mediterranean'], stonePine: ['mediterranean'], cypress: ['mediterranean'],
+  laurel: ['evergreen forest', 'mediterranean'], gum: ['evergreen forest'], olive: ['mediterranean'], stonePine: ['mediterranean'], cypress: ['mediterranean', 'heath and moor'],
 };
 const FORM_OF: Partial<Record<ForestKind, keyof typeof FORM_BITS>> = { beech: 'beech', larch: 'larch', pine: 'pine', blossom: 'blossom', baobab: 'baobab', columnCactus: 'cactus' };
 /** Whether each of the pool's trees can stand on a world of these covers' shares (COVERS' order; none: any) and these forms. */
@@ -295,6 +295,12 @@ export function mediterraneanOf(k: number, floor: number, ridge: number, above: 
   const holm = Math.min(1, Math.max(0, MED_BY.holm + MED_BY.lies * (floor - ridge)));
   return (r - pines) / (1 - pines) < holm ? 20 : 22;
 }
+/**
+ * A heath's few trees (part 08), alone in its gullies (its stand: biomeKit.ts), wind-bent and small: of ten, 4 hawthorns (the small blossoming tree), 3 birches,
+ * 3 junipers (the cypress), all young, `size` of their own. GLSL treePlacesGlsl.ts heathOf: the same.
+ */
+export const HEATH_BY = { hawthorn: 0.4, birch: 0.7, size: 0.6 } as const;
+export const heathOf = (k: number) => (k < HEATH_BY.hawthorn ? 8 : k < HEATH_BY.birch ? 3 : 24);
 /** So many of a wood's or a taiga's trees stand dead (a natural wood's some 5 to 10 % of its stems; fewer seen standing). */
 export const SNAGS = 0.04;
 /**
@@ -305,7 +311,7 @@ export const SNAGS = 0.04;
  */
 function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, warm: number, wets: number, grown: number, wooded: number, summer: number, above: number, floor: number, ridge: number): number {
   if ((h3 >>> 24) / 256 < SNAGS && (cover === 'woods' || cover === 'taiga')) return 7;
-  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs));
+  const share = cover === 'taiga' || cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' ? firs : Math.min(1 - FIRS.few, Math.max(FIRS.few, firs));
   const u = (h3 & 255) / 256 < (cover === 'jungle' ? 1 : ONE_KIND.mixed) ? ((h3 >>> 8) & 255) / 256 : evenOf(groves);
   const forms = worldForms().bits;
   if (cover === 'savanna') return savannaOf(u, wets, forms);
@@ -315,6 +321,7 @@ function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, w
   if (cover === 'tussock moor') return 19;
   if (cover === 'evergreen forest') return evergreenOf(u, wets, floor);
   if (cover === 'mediterranean') return mediterraneanOf(u, floor, ridge, above);
+  if (cover === 'heath and moor') return heathOf(u);
   const cloud = cover === 'woods' ? cloudOf(warm, summer, above) : 0;
   if (u < cloud) return u / cloud < 0.8 ? 17 : 16;
   const r = (u - cloud) / (1 - cloud);
@@ -448,13 +455,15 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   // (Its age by where it stands: young at the edges, old where the trees stand apart, a taiga's by its fire; its height by where it lies: AGES, HEIGHTS.)
   const edge = edgeBy(p, TREE.stand);
   const open = smoothOf(1, 1.2, TREE.stand[2]) * TREE.stand[0];
-  const [young, old] = burn >= 0 ? BURNS.ages[burn as 0 | 1 | 2] : [AGES.young + AGES.edge * edge, (AGES.old + AGES.open * open) * (1 - edge)];
+  const heath = TREE.cover === 'heath and moor';
+  const [young, old] = burn >= 0 ? BURNS.ages[burn as 0 | 1 | 2] : heath ? [1, 0] : [AGES.young + AGES.edge * edge, (AGES.old + AGES.open * open) * (1 - edge)];
   const tall = tallOf(TREE.lies[0], TREE.lies[1], burn);
   // (The hot belt's trees keep the jungle's year wherever they stand, a cloud forest's in woods, a beach's palms: TROPICAL.)
-  const groves = kind >= TROPICAL && kind < MILD ? GROVES.indexOf('jungle') : Math.max(0, GROVES.indexOf(TREE.cover as (typeof GROVES)[number]));
+  // (A heath's hawthorns and birches the woods' leaves.)
+  const groves = kind >= TROPICAL && kind < MILD ? GROVES.indexOf('jungle') : heath ? GROVES.indexOf('woods') : Math.max(0, GROVES.indexOf(TREE.cover as (typeof GROVES)[number]));
   const t = Math.min(1, Math.max(0, (points.north(x, z)[1] + 0.05) / 0.1));
   const south = ((h3 >>> 16) & 255) / 256 >= t * t * (3 - 2 * t) ? 1 : 0;
-  const steps = Math.round((sizeOf(h0) * TREE.size * tall) / SIZE_STEP);
+  const steps = Math.round((sizeOf(h0) * TREE.size * tall * (heath ? HEATH_BY.size : 1)) / SIZE_STEP);
   // (How its ground lies: its big forms' slope, on the chart, along each of its face's ways.)
   const slope = bigSlope(x, z);
   const climb = (di: number, dj: number) => {

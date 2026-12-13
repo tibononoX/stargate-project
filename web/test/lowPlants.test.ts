@@ -335,7 +335,8 @@ describe('the mild coasts (phase 7)', () => {
     expect(name(0.5, 0, 1, 1000)).toBe('olive');
     expect(name(0.5, 1, 0, 1000)).toBe('laurel');
     expect(MED_BY.cypress).toBeCloseTo(0.1, 5);
-    for (const k of ['olive', 'stonePine', 'cypress'] as const) expect(KIND_COVERS[k]).toEqual(['mediterranean']);
+    for (const k of ['olive', 'stonePine'] as const) expect(KIND_COVERS[k]).toEqual(['mediterranean']);
+    expect(KIND_COVERS.cypress).toContain('mediterranean');
     expect(KIND_COVERS.laurel).toContain('mediterranean');
     expect(GROVES).toContain('mediterranean');
     expect(CHANGING).not.toContain('mediterranean');
@@ -358,5 +359,36 @@ describe('the mild coasts (phase 7)', () => {
     expect(keptAt('heather', [0, 1, 0], at('meadows'))).toBe(0);
     expect(keptAt('greyShrub', [0, 1, 0], at('mediterranean'))).toBeGreaterThan(0.5);
     expect(keptAt('bush', [0, 1, 0], at('mediterranean'))).toBeCloseTo(IN_PLACE.maquis * keptAt('bush', [0, 1, 0], at('meadows')), 5);
+  });
+
+  it("makes half of mild, wet, windy woods' ground heath and moor, in patches by the choosing field, purple at summer's end, brown in winter", async () => {
+    const { COVERS, coverClimate, coverWeights, HEATH, N_COVERS, tonesNow, TONES_EACH } = await import('../src/tuner/camera/cover.ts');
+    const { seededPlanet } = await import('@stargate/shared');
+    // (A wet place, its year's swing so much either way.)
+    const top = (summer: number, half: number, field: number) => COVERS[coverWeights(coverClimate(summer, 2, half, 0.14, 0.3, 0), field, 0, new Float32Array(N_COVERS), undefined, 300).indexOf(1)];
+    expect(top(14, 5, 0.3)).toBe('heath and moor');
+    expect(top(14, 5, -0.3)).not.toBe('heath and moor');
+    expect(top(19, 5, 0.3)).not.toBe('heath and moor');
+    expect(top(14, 11, 0.3)).not.toBe('heath and moor');
+    expect(HEATH.summer).toBe(16.5);
+    const env = seededPlanet(3000);
+    const plants = (season: number) => Array.from(tonesNow(env, 3000, season).slice(COVERS.indexOf('heath and moor') * TONES_EACH * 3, COVERS.indexOf('heath and moor') * TONES_EACH * 3 + 3));
+    const [summer, autumn] = [plants(0), plants(0.25)];
+    expect(autumn[2]! / autumn[1]!).toBeGreaterThan(summer[2]! / summer[1]! + 0.1);
+  });
+
+  it('stands a few young trees in its gullies, hawthorns, birches and junipers, small; heather, gorse and bracken on it', async () => {
+    const { FOREST_KINDS, HEATH_BY, heathOf, KIND_COVERS, CONIFERS } = await import('../src/tuner/camera/treePlaces.ts');
+    const { keptAt, ofCover } = await import('../src/tuner/camera/thingPlaces.ts');
+    expect([0.1, 0.5, 0.9].map((k) => FOREST_KINDS[heathOf(k)])).toEqual(['blossom', 'birch', 'cypress']);
+    expect(HEATH_BY.size).toBeLessThan(0.7);
+    for (const k of ['blossom', 'birch', 'cypress'] as const) expect(KIND_COVERS[k]).toContain('heath and moor');
+    expect(CONIFERS).toContain('cypress');
+    expect(ofCover('tuft', 'heath and moor', 0.3)).toBe('heather');
+    expect(ofCover('bush', 'heath and moor', 0.2)).toBe('gorse');
+    expect(ofCover('bush', 'heath and moor', 0.6)).toBe('bracken');
+    const at = { wooded: 0, trees: 0, grows: 1, steep: 0, big: 0, cover: 'heath and moor' as const, summer: 14, rock: 0, wets: 3 };
+    for (const k of ['heather', 'gorse', 'bracken'] as const) expect(keptAt(k, [0, 1, 0], at), k).toBeGreaterThan(0.3);
+    expect(keptAt('gorse', [0, 1, 0], { ...at, cover: 'woods' })).toBe(0);
   });
 });
