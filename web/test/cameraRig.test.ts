@@ -46,11 +46,14 @@ describe('how far the land is detailed', () => {
     expect(lo).toBeGreaterThanOrEqual(0.3);
     expect(hi).toBeLessThanOrEqual(2.5);
     expect(DETAIL_RANGES.grass[0]).toBeGreaterThan(26 - 1);
-    // (Its trees: farther the better its quality, High's own the code's; there a tree 12 m high is a pixel or two, flying, 1,080 of them down the window.)
+    // (Its trees: farther the better its quality, High's own the code's; there a tree 12 m high is under two pixels, flying, 1,080 of them down the window: 6.5 km,
+    // the owner's choice for performance, 2026-12-13, where 10 km made it about one. Its grass the same way.)
     const far = Object.values(PRESETS).map((p) => p.trees);
     expect(far).toEqual([...far].sort((a, b) => a - b));
     for (const km of far) expect(km >= DETAIL_RANGES.trees[0] && km <= DETAIL_RANGES.trees[1]).toBe(true);
-    expect((12 / (PRESETS.High.trees * 1000)) * (540 / Math.tan(Math.PI / 6))).toBeCloseTo(1.1, 1);
+    expect((12 / (PRESETS.High.trees * 1000)) * (540 / Math.tan(Math.PI / 6))).toBeCloseTo(1.7, 1);
+    expect(Object.values(PRESETS).map((p) => [p.trees, p.grass])).toEqual([[3, 200], [5, 500], [6.5, 750], [8, 1000]]);
+    expect([DETAIL_DEFAULTS.trees, DETAIL_DEFAULTS.grass]).toEqual([PRESETS.High.trees, PRESETS.High.grass]);
     expect(Object.keys(DETAIL_DEFAULTS).sort()).toEqual(Object.keys(DETAIL_RANGES).sort());
   });
 });
