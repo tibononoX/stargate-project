@@ -323,6 +323,8 @@ uniform float u_mapped;
 uniform sampler2D u_map;
 /** How much of a gate's world's real ground shows, over its own look: 1 once it is there, from 0 as it comes while it is seen. */
 uniform float u_cubed;
+/** Its depth alone, where its ball is: the orbits behind its air and its rings still show through them. */
+uniform float u_solidOnly;
 uniform samplerCube u_cube;
 uniform mat3 u_groundFrame;
 out vec4 o;
@@ -407,6 +409,11 @@ vec3 ground(vec3 s, float w, out float molten) {
 
 void main() {
   float len = length(v_q);
+  if (u_solidOnly > 0.5) {
+    if (len > 1.0) discard;
+    o = vec4(0.0);
+    return;
+  }
   float cover = inside(1.0 - len, u_px);
   vec2 p = v_q * min(1.0, 0.9995 / max(len, 1e-4));
   float z = sqrt(max(1e-4, 1.0 - dot(p, p)));
@@ -1137,19 +1144,22 @@ export class MapRenderer {
       const Z = inView(axis);
       const detail = Math.min(1, Math.max(0, (s.r - 4) / 9));
       // (The light round a star, a black hole's faint edge, hide no line: what is solid keeps its depth, drawn again for that.)
-      gl.depthMask(!isStar && show > 0.5);
+      // (Its colours first, no depth: its air and its rings let what is behind them show. Then the depth of what is solid alone.)
+      gl.depthMask(false);
       if (p.u.u_detail) gl.uniform1f(p.u.u_detail, detail);
       if (p.u.u_frame) gl.uniformMatrix3fv(p.u.u_frame, false, [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]]);
       if (isHole) this.hole(hole, look as StarLook, Z);
       else if (isStar) this.star(star, look as StarLook);
       else this.world(world, frame, i, w!, Z, inView);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (isStar && show > 0.5) {
+      if (show > 0.5) {
         gl.depthMask(true);
         gl.colorMask(false, false, false, false);
         if (isHole) gl.uniform1f(hole.u.u_solid!, 1);
-        else gl.uniform4f(star.u.u_glow!, 0, 0, 0, 0);
+        else if (isStar) gl.uniform4f(star.u.u_glow!, 0, 0, 0, 0);
+        else gl.uniform1f(world.u.u_solidOnly!, 1);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (!isStar && !isHole) gl.uniform1f(world.u.u_solidOnly!, 0);
         gl.colorMask(true, true, true, true);
       }
     }

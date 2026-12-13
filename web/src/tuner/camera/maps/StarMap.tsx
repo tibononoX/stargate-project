@@ -718,11 +718,7 @@ export function StarMap({
             Bodies
           </button>
           {tools}
-          {onGalaxy && (
-            <button type="button" className="sm-galaxy" onClick={galaxy} title="Up to the galaxy's map (or zoom out past the whole system)">
-              Galaxy
-            </button>
-          )}
+          {/* (No button up to the galaxy here: Play in 3D's map has its tab, the owner's request, 2026-12-13. Zooming out past the system still goes there.) */}
           {picked >= 0 && (
             <button type="button" className="sm-whole" onClick={() => pick(-1)}>
               Whole system
