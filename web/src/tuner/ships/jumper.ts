@@ -386,6 +386,16 @@ export type Jumper = {
    * are on their way (pods.ts `podPlaces`); its panes of glass (drawn after, see-through): triangles, STRIDE floats a corner.
    */
   solid: Float32Array;
+  /**
+   * The same in three, one after the other in it: its hull and all that is seen from outside (`outside`); what of its inside shows through its windshield,
+   * the door between its rooms shut (`fore`: cabin.ts `Rooms`); the rest of it, its aft cabin (`aft`). glShip.ts draws the inside only from where it shows.
+   */
+  outside: Float32Array;
+  fore: Float32Array;
+  aft: Float32Array;
+  /** What holds its hull, its ramp shut (its inside is in that); its windshield's plane: what is not before it does not see through it (`n`·p < `d`). */
+  box: { lo: V3; hi: V3 };
+  window: { n: V3; d: number };
   ramp: Float32Array;
   pods: readonly Pod[];
   /** Its weapon bays' moving parts, shut, to be slid straight out of its sides (weapons.ts `weaponAt`). */
@@ -510,9 +520,12 @@ function make(s: Shape): Jumper {
   }
   const leaves: [Mesh, Mesh] = [new Mesh(), new Mesh()];
   // (Its inside's outline from the finest section whatever the level: a few broad faces, the window cut in the one, which a coarser one could close.)
-  cabin(solid, s, detail() ? section(s, STEPS[0]!, stops, [CHEEK_TIP]) : half, GLASS, leaves);
+  const rooms = { fore: new Mesh(), aft: new Mesh() };
+  cabin(rooms, s, detail() ? section(s, STEPS[0]!, stops, [CHEEK_TIP]) : half, GLASS, leaves);
 
-  const solidF = new Float32Array(solid.out);
+  const solidF = new Float32Array([...solid.out, ...rooms.fore.out, ...rooms.aft.out]);
+  const [o, f] = [solid.out.length, solid.out.length + rooms.fore.out.length];
+  const [outside, fore, aft] = [solidF.subarray(0, o), solidF.subarray(o, f), solidF.subarray(f)];
   const rampF = new Float32Array(door.out);
   const glassF = new Float32Array(glass.out);
   const podsF = pods(s, flank);
@@ -529,7 +542,29 @@ function make(s: Shape): Jumper {
   }
   const centre = mul(add(lo, hi), 0.5);
   const radius = all.reduce((r, p) => Math.max(r, Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2])), 0);
-  return { solid: solidF, ramp: rampF, pods: podsF, weapons: weaponsF, leaves: leaves.map((m, k): Leaf => ({ side: k ? -1 : 1, data: new Float32Array(m.out) })), glass: glassF, centre, radius };
+  const corners = (data: Float32Array) => Array.from({ length: data.length / STRIDE }, (_, k): V3 => [data[k * STRIDE]!, data[k * STRIDE + 1]!, data[k * STRIDE + 2]!]);
+  const hull = corners(outside);
+  const box = { lo: [0, 1, 2].map((k) => hull.reduce((m, p) => Math.min(m, p[k]!), Infinity)) as V3, hi: [0, 1, 2].map((k) => hull.reduce((m, p) => Math.max(m, p[k]!), -Infinity)) as V3 };
+  // (Through the innermost of its panes, a centimetre further in.)
+  const out = ends(s).faceOut;
+  const window = { n: out, d: corners(glassF).reduce((m, p) => Math.min(m, dot(p, out)), Infinity) - 0.01 };
+  return { solid: solidF, outside, fore, aft, box, window, ramp: rampF, pods: podsF, weapons: weaponsF, leaves: leaves.map((m, k): Leaf => ({ side: k ? -1 : 1, data: new Float32Array(m.out) })), glass: glassF, centre, radius };
+}
+
+/** Which of its rooms are drawn (cabin.ts `Rooms`). */
+export type Seen = { fore: boolean; aft: boolean };
+export const ALL: Seen = { fore: true, aft: true };
+export const NONE: Seen = { fore: false, aft: false };
+/**
+ * What of its inside can be seen from a place (in its own frame, its floor at 0): all of it from in what holds its hull, or through its ramp, down; from
+ * outside, through its windshield, what is before the door between its rooms, and what is behind if that is open; nothing else (jumperRooms.test.ts).
+ */
+export function seen(ship: Jumper, at: readonly [number, number, number], { turn, door }: { turn: number; door: number }): Seen {
+  const { box, window } = ship;
+  const within = [0, 1, 2].every((k) => at[k]! > box.lo[k]! - 0.05 && at[k]! < box.hi[k]! + 0.05);
+  if (within || turn > 0) return ALL;
+  const through = at[0] * window.n[0] + at[1] * window.n[1] + at[2] * window.n[2] > window.d;
+  return { fore: through, aft: through && door > 0 };
 }
 
 /** A part somewhere else: its triangles with each corner's place, and the way it faces, put there. */

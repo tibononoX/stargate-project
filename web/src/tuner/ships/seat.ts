@@ -25,10 +25,11 @@ const rounded = (shape: readonly P2[]): P2[] =>
     return [0.24, 0.76].map((t): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
   });
 /**
- * A cushion standing on a surface: an outline, from `lo` to `hi` off it, its upper edge round by so much, its underside shut; its corners cut, if it is soft.
- * (What stands on another reaches deep into it: an underside just under what the sun lights would speckle it with shadow.)
+ * A cushion standing on a surface: an outline, from `lo` to `hi` off it, its upper edge round by so much, its underside shut (unless it lies all within
+ * what it stands on: `shut` false); its corners cut, if it is soft. (What stands on another reaches deep into it: an underside just under what the sun
+ * lights would speckle it with shadow.)
  */
-function pad(mesh: Mesh, surf: Surface, shape: readonly P2[], lo: number, hi: number, round: number, col: V3, soft = true) {
+function pad(mesh: Mesh, surf: Surface, shape: readonly P2[], lo: number, hi: number, round: number, col: V3, soft = true, shut = true) {
   // (Further away, as from the coarser levels of detail, its corners are not cut and its round edge is in one step.)
   const outline = soft && detail() === 0 ? rounded(shape) : shape;
   const n = outline.length;
@@ -57,7 +58,7 @@ function pad(mesh: Mesh, surf: Surface, shape: readonly P2[], lo: number, hi: nu
       mesh.poly(quad, r === 0 ? mul(col, 0.8) : col, MAT.seat, { facing: quad.reduce<V3>((m, c) => add(m, c.n), [0, 0, 0]) });
     }
   const top = inset(outline, round);
-  mesh.laid(surf, outline, lo, mul(col, 0.6), MAT.seat, true);
+  if (shut) mesh.laid(surf, outline, lo, mul(col, 0.6), MAT.seat, true);
   for (const t of triangles(top)) mesh.poly(t.map((i) => ({ p: surf.at(top[i]![0], top[i]![1], hi), n: up[i]! })), col, MAT.seat, { facing: up[0]! });
 }
 
@@ -78,7 +79,7 @@ export function seat(mesh: Mesh, floor: number, x: number, z: number) {
   const both = (poly: readonly P2[]): P2[][] => [poly.map(([a, b]): P2 => [a, b]), poly.map(([a, b]): P2 => [-a, b])];
   const whole = (half: readonly P2[]): P2[] => [...half, ...[...half].reverse().map(([a, b]): P2 => [-a, b])];
   const block = (lo: V3, hi: V3, col: V3) => mesh.box(lo, hi, col, MAT.seat);
-  const twice = (poly: readonly P2[], hi: number, round: number, col: V3, surf = back, lo = -0.035) => both(poly).forEach((p) => pad(mesh, surf, p, lo, hi, round, col));
+  const twice = (poly: readonly P2[], hi: number, round: number, col: V3, surf = back, lo = -0.035, shut = true) => both(poly).forEach((p) => pad(mesh, surf, p, lo, hi, round, col, true, shut));
 
   // Its shell behind, what it stands on.
   const shield: P2[] = whole([[0.02, 0.158], [0.06, 0.166], [0.1, 0.183], [0.137, 0.211], [0.167, 0.25], [0.184, 0.295], [0.188, 0.342], [0.18, 0.388], [0.15, 0.414], [0.06, 0.42]]);
@@ -89,12 +90,13 @@ export function seat(mesh: Mesh, floor: number, x: number, z: number) {
   block([x - 0.07, floor + 0.03, z + 0.1], [x + 0.07, foot - 0.13, z + 0.26], mul(BLACK, 1.5));
   block([x - 0.17, floor, z + 0.02], [x + 0.17, floor + 0.03, z + 0.36], mul(BLACK, 1.8));
   // The hips, the shield over them, the dark field down both; a cushion at each hip, under the shield, and one over each shoulder, along the dark field.
+  // (These four on them, all within them: their undersides never seen.)
   pad(mesh, back, hips, -0.05, 0.004, 0.012, PALE);
-  pad(mesh, back, whole([[0.016, -0.02], [0.016, 0.17]]), -0.035, 0.0075, 0.003, HIDE, false);
-  twice(HIP, 0.042, 0.016, PALE);
+  pad(mesh, back, whole([[0.016, -0.02], [0.016, 0.17]]), -0.035, 0.0075, 0.003, HIDE, false, false);
+  twice(HIP, 0.042, 0.016, PALE, back, -0.035, false);
   pad(mesh, back, shield, -0.05, 0.016, 0.014, PALE);
-  pad(mesh, back, whole([[0.014, 0.15], [0.0155, 0.221], [0.0515, 0.266], [0.061, 0.315], [0.088, 0.35], [0.086, 0.372]]), -0.03, 0.0205, 0.004, HIDE, false);
-  twice(SHOULDER, 0.05, 0.02, PALE);
+  pad(mesh, back, whole([[0.014, 0.15], [0.0155, 0.221], [0.0515, 0.266], [0.061, 0.315], [0.088, 0.35], [0.086, 0.372]]), -0.03, 0.0205, 0.004, HIDE, false, false);
+  twice(SHOULDER, 0.05, 0.02, PALE, back, -0.035, false);
   // Its head: a roll, its ears up, the notch between them; the brackets that hold it.
   pad(mesh, flat, whole([[0.095, 0.362], [0.103, 0.39], [0.103, 0.45], [0.088, 0.474], [0.06, 0.475], [0.05, 0.458], [0.036, 0.441]]), -0.03, 0.075, 0.032, HIDE);
   for (const p of both([[0.095, 0.398], [0.148, 0.404], [0.148, 0.437], [0.095, 0.437]])) pad(mesh, flat, p, -0.035, 0.03, 0.006, BLACK, false);

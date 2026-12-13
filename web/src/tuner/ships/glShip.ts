@@ -1,7 +1,8 @@
 // The puddle jumper of jumper.ts drawn for the 3D model viewer (models/ModelViewer.tsx), in the trees' painterly light (the owner's choice for
 // the 3D world, 2026-12-10): soft and wrapped, warm where the sun is, cool and sky-lit in the shade, the ground's own light from under. Its
-// plates are real relief; here its paint, after the show's films of the set piece: gone verdigris in places and rusty in others, brushed on, rubbed to a thin
-// pale line along each plate's edge (`rubbed`), over a hammered ground in what is sunk in it (`hammered`); a wall darker to its foot.
+// plates are real relief; here its paint, after the show's films of the set piece, kept clean (`PAINT`, `METAL`): a little verdigris in places and rust in
+// others, brushed on, grained, its own fine bumps, rubbed to a thin pale line along each plate's edge (`rubbed`), over a hammered ground in what is sunk in
+// it (`hammered`); a wall darker to its foot. Its inside is drawn only from where it shows (jumper.ts `seen`); its picture from the sun kept while nothing moves.
 // Its ramp is drawn turned about its hinge (`turn`), its pods' parts each where it is on its way out (`pods`, pods.ts). Its cabin and the ramp's inner side are lit by its own lamps (`power`, the cockpit's and the aft cabin's each apart, each room's kept in it: they, the console and
 // the engines' faces glow; those on its walls light what is by them, room.ts) and by what reaches them of the day: the sky's and the ground's light as much as they see of it through the doorway over
 // the ramp and through the windshield, or past the hull (each outline's own share of it, Lambert's), the sun where nothing stands in its way (a
@@ -12,7 +13,7 @@ import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../l
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
 import { LEAF, LEAN, PASSAGE, THICK } from './bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS, SPOTS } from './cabin.ts';
-import { HEADLIGHT, WINDSHIELD, leafAt, podAt, type Jumper } from './jumper.ts';
+import { ALL, HEADLIGHT, NONE, WINDSHIELD, leafAt, podAt, seen, type Jumper, type Seen } from './jumper.ts';
 import { COLOURS, CORNERS, MAT, SPLIT, STRIDE, WORN, indexed } from './mesh.ts';
 import { GLYPH_UP, glyphOutlines } from './windshield.ts';
 import { LIGHTS } from './engine.ts';
@@ -30,6 +31,15 @@ const GROUND = 20;
 const GROUND_REACH = 90;
 
 const f = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
+/**
+ * How much its paint varies, of what it did after the show's films (the owner, 2026-12-13: "make the jumper's texture more uniform, clean", then "Just
+ * add a bit more grain/roughness to it so it doesn't look fully flat and plain"): its broad patches gone green or rusty, its brushing, its grain (fine,
+ * and a coarser one that still shows from a few metres), how much grimier it is low down; how much its plates' edges are rubbed and how unevenly; how
+ * hammered what is sunk in it is; 1 each as it was. `rough`: how much its paint's own fine bumps turn the light (none before). `METAL`: the same of the
+ * inside's plating ("And in the interior plating too").
+ */
+export const PAINT = { patches: 0.25, brush: 0.25, grain: 0.7, grime: 0.2, rubbed: 0.6, uneven: 0.4, hammered: 0.4, rough: 0.3 };
+export const METAL = { patches: 0.2, brush: 0.3, grain: 0.6, rough: 0.15 };
 /**
  * The picture of the glyphs raised on the windshield's frame (windshield.ts `glyphOutlines`), white where one is: the part of the face's plane it covers
  * (across, its port side +, and up it from the lip: m) and how many pixels across and up (some 1.2 mm each).
@@ -181,40 +191,49 @@ vec3 edged(vec3 col) {
 }
 // How big a pixel is on the ship here, m.
 float pixel() { return max(length(dFdx(v_at)), length(dFdy(v_at))); }
-// The hull's paint, as the show's films of the set piece have it: an olive brown gone verdigris in places and rusty in others, in broad soft patches,
-// brushed on in smaller ones, a fine grain; grimier low down.
+// A grain, so much of it: a fine one close by, a coarser one that still shows from a few metres; each fading where a pixel is wider than it.
+vec3 grained(vec3 col, float much) {
+  float px = pixel();
+  col *= 1.0 + 0.16 * much * (vn3(v_at * 60.0) - 0.5) * smoothstep(0.012, 0.004, px);
+  return col * (1.0 + 0.07 * much * (vn3(v_at * 17.0 + 4.0) - 0.5) * smoothstep(0.04, 0.014, px));
+}
+// The hull's paint, as the show's films of the set piece have it, kept clean (\`PAINT\`): an olive brown gone a little verdigris in places and rusty in
+// others, in broad soft patches, brushed on in smaller ones, grained; a little grimier low down.
 vec3 worn(vec3 col) {
   float green = fbm3(v_at * 1.3 + 3.1), rust = fbm3(v_at * 1.7 + 17.3), brush = fbm3(v_at * vec3(6.0, 11.0, 7.0) + 5.0);
-  col *= mix(vec3(1.0), vec3(0.87, 0.97, 0.95), smoothstep(0.44, 0.72, green + 0.4 * (brush - 0.5)));
-  col *= mix(vec3(1.0), vec3(1.09, 1.0, 0.9), smoothstep(0.46, 0.72, rust + 0.5 * (brush - 0.5)));
-  col *= 0.84 + 0.32 * brush;
-  col *= 1.0 + 0.16 * (vn3(v_at * 60.0) - 0.5) * smoothstep(0.012, 0.004, pixel());
-  return col * mix(0.86, 1.0, smoothstep(0.0, 1.1, v_at.y));
+  col *= mix(vec3(1.0), vec3(0.87, 0.97, 0.95), ${f(PAINT.patches)} * smoothstep(0.44, 0.72, green + 0.4 * (brush - 0.5)));
+  col *= mix(vec3(1.0), vec3(1.09, 1.0, 0.9), ${f(PAINT.patches)} * smoothstep(0.46, 0.72, rust + 0.5 * (brush - 0.5)));
+  col *= 1.0 + ${f(0.32 * PAINT.brush)} * (brush - 0.5);
+  col = grained(col, ${f(PAINT.grain)});
+  return col * mix(${f(1 - 0.14 * PAINT.grime)}, 1.0, smoothstep(0.0, 1.1, v_at.y));
 }
-// The inside's metal, as the films of the set have it: a dull bronze gone green in soft patches and golden in others, brushed on.
+// The inside's metal, as the films of the set have it, kept clean (\`METAL\`): a dull bronze gone a little green in soft patches and golden in others,
+// brushed on, grained.
 vec3 patina(vec3 col) {
   float brush = fbm3(v_at * vec3(9.0, 15.0, 9.0) + 5.0), green = fbm3(v_at * 2.3 + 11.0) + 0.35 * (brush - 0.5), gold = fbm3(v_at * 2.9 + 23.0) + 0.4 * (brush - 0.5);
-  col *= mix(vec3(1.0), vec3(0.89, 0.97, 0.94), smoothstep(0.42, 0.7, green));
-  col *= mix(vec3(1.0), vec3(1.08, 1.0, 0.87), smoothstep(0.45, 0.72, gold));
-  return col * (0.84 + 0.32 * brush);
+  col *= mix(vec3(1.0), vec3(0.89, 0.97, 0.94), ${f(METAL.patches)} * smoothstep(0.42, 0.7, green));
+  col *= mix(vec3(1.0), vec3(1.08, 1.0, 0.87), ${f(METAL.patches)} * smoothstep(0.45, 0.72, gold));
+  return grained(col * (1.0 + ${f(0.32 * METAL.brush)} * (brush - 0.5)), ${f(METAL.grain)});
 }
 // A plate's edge so far in from it (m): its paint rubbed off in a thin pale line, here more, there hardly, and thinner a little way in.
 vec3 rubbed(vec3 paint, float in_) {
-  float px = pixel(), much = vn3(v_at * 5.0), fine = vn3(v_at * 45.0);
+  float px = pixel(), much = mix(0.5, vn3(v_at * 5.0), ${f(PAINT.uneven)}), fine = mix(0.5, vn3(v_at * 45.0), ${f(PAINT.uneven)});
   float wide = mix(0.0015, 0.006, much * much) * (0.6 + 0.8 * fine);
   float line = smoothstep(wide + 0.5 * px, wide - 0.5 * px - 0.0005, in_) * min(1.0, 1.6 * wide / px);
   vec3 bare = vec3(0.6, 0.53, 0.39);
-  return mix(paint, bare, clamp(line * (0.45 + 0.5 * much) + 0.16 * smoothstep(${f(WORN)}, 0.0, in_) * (0.3 + much), 0.0, 1.0));
+  return mix(paint, bare, ${f(PAINT.rubbed)} * clamp(line * (0.45 + 0.5 * much) + 0.16 * smoothstep(${f(WORN)}, 0.0, in_) * (0.3 + much), 0.0, 1.0));
 }
-// The ground of what is sunk in the hull: hammered, bumps of a centimetre or two. How high it is, then the way out of it.
+// The ground of what is sunk in the hull: hammered, bumps of a centimetre or two (\`fine\` 1), or a paint's own, so many times smaller; so much. How high
+// it is, then the way out of it.
 float beaten(vec3 p) { return 0.65 * vn3(p * 62.0) + 0.35 * vn3(p * 125.0 + 9.0); }
-vec3 hammered(vec3 n) {
-  float there = smoothstep(0.011, 0.003, pixel());
+vec3 hammered(vec3 n, float fine, float much) {
+  float there = smoothstep(0.011 / fine, 0.003 / fine, pixel());
   if (there <= 0.0) return n;
-  float e = 0.004, at = beaten(v_at);
-  vec3 slope = vec3(beaten(v_at + vec3(e, 0.0, 0.0)), beaten(v_at + vec3(0.0, e, 0.0)), beaten(v_at + vec3(0.0, 0.0, e))) - at;
+  vec3 p = v_at * fine;
+  float e = 0.004, at = beaten(p);
+  vec3 slope = vec3(beaten(p + vec3(e, 0.0, 0.0)), beaten(p + vec3(0.0, e, 0.0)), beaten(p + vec3(0.0, 0.0, e))) - at;
   slope -= n * dot(slope, n);
-  return normalize(n - slope * there);
+  return normalize(n - slope * there * much);
 }
 // The light of an even sky over an outline seen from a place: one edge's part of it, then how much of all that a surface faces that is, 0 to 1
 // (where the outline dips under what it faces, as a ball as big would, cut by its horizon).
@@ -366,7 +385,7 @@ void main() {
     col *= 1.0 - 0.22 * (0.5 + 0.5 * cos(v_at.x * ${f(Number(((2 * Math.PI) / 0.042).toFixed(4)))})) * smoothstep(0.7, 0.25, px);
   }
   // (Its dashboard's paint, a grey rather blue, is plain.)
-  if (mat == ${MAT.cabin} && col.r > col.b) col = patina(col);
+  if (mat == ${MAT.cabin} && col.r > col.b) { col = patina(col); n = hammered(n, 3.0, ${f(METAL.rough)}); }
   if (mat == ${MAT.cabin} || mat == ${MAT.seat} || mat == ${MAT.floor}) { o = vec4(within(col, n, false, 0.0, v_local.x < 400.0 ? v_local.xy : vec2(0.0)), 1.0); return; }
   if (mat == ${MAT.deck}) { o = vec4(within(worn(col), n, true, 1.0, vec2(0.0)), 1.0); return; }
   if (mat == ${MAT.leaf}) {
@@ -415,7 +434,8 @@ void main() {
   if (painted) col = mat == ${MAT.tile} ? mix(col, worn(col), 0.5) : worn(col);
   if (mat == ${MAT.rim}) col = rubbed(col, v_local.x);
   if (mat == ${MAT.hull} && v_how.y < -0.5) col = rubbed(col, max(v_local.w - v_local.y, 0.0));
-  if (mat == ${MAT.rough}) n = hammered(n);
+  if (mat == ${MAT.rough}) n = hammered(n, 1.0, ${f(PAINT.hammered)});
+  else if (painted) n = hammered(n, 3.0, ${f(PAINT.rough)});
   o = vec4(paint(col, n, painted ? 1.0 : 0.3), 1.0);
 }`;
 
@@ -479,6 +499,16 @@ export class ShipRenderer {
   private readonly ref: ProgramRef;
   private readonly ground: Part;
   private readonly parts = new Map<Float32Array, Part>();
+  /** What the sun's picture holds (`draw`): drawn again only when that changes. */
+  private sunKey = '';
+  private readonly ships = new WeakMap<Jumper, number>();
+  private count = 0;
+  /** Which ship this is, each one made (a level of detail is one) its own number. */
+  private made(ship: Jumper): number {
+    const n = this.ships.get(ship) ?? ++this.count;
+    this.ships.set(ship, n);
+    return n;
+  }
   private readonly glows: { part: keyof typeof LIGHTS; side: 1 | -1; mesh: Part }[];
   private readonly headGlow: Part;
   /** The ship's depths seen from the sun, and what they are drawn into. */
@@ -573,11 +603,13 @@ export class ShipRenderer {
     const turned = () => gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
     const here = () => gl.uniformMatrix4fv(u.u_place!, false, HERE);
     const places = podPlaces(look.pods);
-    /** All of it but its glass: its hull and cabin, its ramp turned down, its pods' parts where they are, its weapon bays', its door's leaves. */
-    const whole = (n: number, { solid, ramp, pods, weapons, leaves }: Jumper) => {
+    /** All of it but its glass: its hull and what of its cabin is asked (all of it unless), its ramp turned down, its pods' parts where they are, its weapon bays', its door's leaves. */
+    const whole = (n: number, { outside, fore, aft, ramp, pods, weapons, leaves }: Jumper, rooms: Seen = ALL) => {
       still();
       here();
-      pass(n, this.part(solid));
+      pass(n, this.part(outside));
+      if (rooms.fore) pass(n, this.part(fore));
+      if (rooms.aft) pass(n, this.part(aft));
       turned();
       pass(n, this.part(ramp));
       still();
@@ -605,7 +637,9 @@ export class ShipRenderer {
     gl.uniformMatrix4fv(u.u_light!, false, light);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, null);
-    if (ship && way[1] > -0.05) {
+    // (Made again only when what it is made of changes: the sun, the ship or the level it is drawn at, where its ramp, pods, door and weapon bays are.)
+    const sunKey = ship && way[1] > -0.05 ? [this.made(ship), ...light, look.turn, look.pods, look.door, look.weapons].join() : '';
+    if (sunKey && sunKey !== this.sunKey) {
       // How far from the sun what turns its back on it is: of a wall, its other side (its near one would shade itself).
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.sunward);
       gl.viewport(0, 0, SUN_PX, SUN_PX);
@@ -616,9 +650,10 @@ export class ShipRenderer {
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
       gl.clear(gl.DEPTH_BUFFER_BIT);
-      whole(3, ship);
+      whole(3, ship!);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
+    this.sunKey = sunKey;
     this.surface.place(w, h, { x: 0, y: 0, w: stage.width, h: stage.height });
     this.surface.bind();
     gl.clearColor(0.72, 0.84, 0.95, 1);
@@ -657,7 +692,8 @@ export class ShipRenderer {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR);
         gl.blendColor(0.42, 0.55, 0.76, 1);
-        whole(1, ship);
+        // (Its ramp shut, nothing of its inside reaches past its hull's own shadow.)
+        whole(1, ship, look.turn > 0 ? ALL : NONE);
         gl.disable(gl.BLEND);
         gl.disable(gl.STENCIL_TEST);
         gl.enable(gl.DEPTH_TEST);
@@ -666,7 +702,7 @@ export class ShipRenderer {
       // (Every face is wound to be seen from outside it: the cabin's walls from within.)
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
-      whole(0, ship);
+      whole(0, ship, seen(ship, [eye.eye[0], eye.eye[1] - look.lift, eye.eye[2]], look));
       gl.depthMask(false);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

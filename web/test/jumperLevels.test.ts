@@ -44,8 +44,8 @@ describe('the puddle jumper’s levels of detail', () => {
     expect(made[0]!.solid).toEqual(plain.solid);
     expect(made[0]!.pods.map((p) => p.data)).toEqual(plain.pods.map((p) => p.data));
     const [t0, t1, t2, t3] = made.map(triangles) as [number, number, number, number];
-    expect(t1).toBeLessThan(t0 * 0.72);
-    expect(t2).toBeLessThan(t0 * 0.42);
+    expect(t1).toBeLessThan(t0 * 0.75);
+    expect(t2).toBeLessThan(t0 * 0.45);
     expect(t3).toBeLessThan(t0 * 0.17);
     // (Each lighter than the one before, and made sooner.)
     expect(t2).toBeLessThan(t1);

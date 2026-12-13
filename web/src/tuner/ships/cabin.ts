@@ -60,11 +60,17 @@ const LEATHER: V3 = [0.42, 0.4, 0.365];
 const PALE: V3 = [0.5, 0.47, 0.41];
 
 /**
+ * What the inside is made in, apart from the hull: `fore` what can be seen through the windshield, the bulkhead and its door shut (the cockpit, the face's
+ * inside, the whole floor, the bulkhead's fore face); `aft` the rest, the aft cabin (glShip.ts draws each only from where it can be seen).
+ */
+export type Rooms = { fore: Mesh; aft: Mesh };
+/**
  * The cabin: the face's inside, its floor, the cockpit, the bulkhead, the aft cabin, its rear wall with the doorway in it. `half`: the hull's section, its
  * port half from the middle of its floor; `glass`: the windshield's outline on the face; `leaves`: what the bulkhead's two doors are made in, port and
  * starboard, shut.
  */
-export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: number }[], glass: readonly P2[], leaves?: readonly [Mesh, Mesh]) {
+export function cabin(rooms: Rooms, s: Shape, half: readonly { p: P2; n: P2; s: number }[], glass: readonly P2[], leaves?: readonly [Mesh, Mesh]) {
+  const { fore, aft } = rooms;
   const e = ends(s);
   const IN = COLOURS[MAT.cabin]!;
   // (The skin's inside: the section moved in, over the floor.)
@@ -76,8 +82,8 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   // Its rear wall, the doorway cut in it; the doorway's sides and head, from the rear's face in to it.
   const v = (y: number) => (y - rear.at(0, 0, -REAR_IN)[1]) / (rear.at(0, 1, 0)[1] - rear.at(0, 0, 0)[1]);
   const way = doorway(v(FLOOR));
-  solid.laid(rear, [...pts.map(([x, y]): P2 => [x, v(y)]), way[0]!, ...way.slice(2).reverse(), way[1]!], -REAR_IN, mul(IN, 0.9), MAT.cabin, true);
-  solid.wall(rear, way, -REAR_IN, -REAR_SUNK, mul(COLOURS[MAT.deck]!, 0.7), MAT.cabin, true, (i) => i !== 0);
+  aft.laid(rear, [...pts.map(([x, y]): P2 => [x, v(y)]), way[0]!, ...way.slice(2).reverse(), way[1]!], -REAR_IN, mul(IN, 0.9), MAT.cabin, true);
+  aft.wall(rear, way, -REAR_IN, -REAR_SUNK, mul(COLOURS[MAT.deck]!, 0.7), MAT.cabin, true, (i) => i !== 0);
   // The face's inside, the window cut out of it.
   const upFace = unit([0, s.tall - s.lip, -s.noseRun]);
   const surf: Surface = { at: (x, w, h) => [x + e.faceOut[0] * h, s.lip + upFace[1] * w + e.faceOut[1] * h, e.front + upFace[2] * w + e.faceOut[2] * h], out: () => e.faceOut, bends: [] };
@@ -85,10 +91,10 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   const high = keepSide(inner(FACE_IN), ([, w]) => w - LOW_IN.to);
   const low = keepSide(inner(LOW_IN.deep), ([, w]) => LOW_IN.to - w);
   const flare = RIM.map(([out, deep]) => ({ line: inset(glass, -out), deep }));
-  solid.laid(surf, withHole(high, flare[flare.length - 1]!.line), -FACE_IN, mul(IN, 0.5), MAT.cabin, true);
-  solid.laid(surf, low, -LOW_IN.deep, mul(IN, 0.9), MAT.cabin, true);
+  fore.laid(surf, withHole(high, flare[flare.length - 1]!.line), -FACE_IN, mul(IN, 0.5), MAT.cabin, true);
+  fore.laid(surf, low, -LOW_IN.deep, mul(IN, 0.9), MAT.cabin, true);
   const wide = Math.max(...low.map(([x]) => x));
-  solid.flat([surf.at(-wide, LOW_IN.to, -LOW_IN.deep), surf.at(wide, LOW_IN.to, -LOW_IN.deep), surf.at(wide, LOW_IN.to, -FACE_IN), surf.at(-wide, LOW_IN.to, -FACE_IN)], upFace, mul(IN, 0.9), MAT.cabin);
+  fore.flat([surf.at(-wide, LOW_IN.to, -LOW_IN.deep), surf.at(wide, LOW_IN.to, -LOW_IN.deep), surf.at(wide, LOW_IN.to, -FACE_IN), surf.at(-wide, LOW_IN.to, -FACE_IN)], upFace, mul(IN, 0.9), MAT.cabin);
   // (What is in it keeps behind both, a centimetre into them, so that nothing shows between.)
   const [behindFace, behindRear]: [Half, Half] = [
     { n: e.faceOut, d: dot(e.faceOut, surf.at(0, 0, 0)) - FACE_IN + 0.01 }, { n: rear.out(0, 0), d: dot(rear.out(0, 0), rear.at(0, 0, 0)) - REAR_IN + 0.01 },
@@ -99,7 +105,7 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   const zf = Math.min(e.front + (-LOW_IN.deep - (FLOOR - s.lip) * e.faceOut[1]) / e.faceOut[2], e.chinAt(FLOOR) - WALL_IN);
   // (Cut back under the bench where a pod's piston goes down into its well: pods.ts `WELL`.)
   const port: P2[] = [[xw, hinge], [xw, za], [BAYS.out, za], [BAYS.out, WELL.aft], [WELL.back, WELL.aft], [WELL.back, WELL.fore], [BAYS.out, WELL.fore], [BAYS.out, BAYS.to], [xf, BAYS.to], [xf, zf]];
-  solid.laid(level, [...port, ...[...port].reverse().map(([x, z]): P2 => [-x, z])], 0, COLOURS[MAT.floor]!, MAT.floor);
+  fore.laid(level, [...port, ...[...port].reverse().map(([x, z]): P2 => [-x, z])], 0, COLOURS[MAT.floor]!, MAT.floor);
   // (From as far as the coarsest level of detail serves, a few pixels through its windshield: its skin's inside alone, dark, from the rear wall to the face.)
   if (detail() === 3) {
     const [n, d] = [behindFace.n, behindFace.d - 0.01];
@@ -107,7 +113,7 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
     for (let i = 0; i + 1 < pts.length; i++) {
       const [a, b] = [pts[i]!, pts[i + 1]!];
       const inward = unit([-(b[1] - a[1]), b[0] - a[0], 0]);
-      solid.flat([[a[0], a[1], za], [b[0], b[1], za], [b[0], b[1], end(b)], [a[0], a[1], end(a)]], dot(inward, [-a[0], 1 - a[1], 0]) > 0 ? inward : mul(inward, -1), mul(IN, 0.3), MAT.cabin);
+      fore.flat([[a[0], a[1], za], [b[0], b[1], za], [b[0], b[1], end(b)], [a[0], a[1], end(a)]], dot(inward, [-a[0], 1 - a[1], 0]) > 0 ? inward : mul(inward, -1), mul(IN, 0.3), MAT.cabin);
     }
     return;
   }
@@ -117,17 +123,17 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
     [-mx, za + 0.02], [mx, za + 0.02], [mx, WELL.aft], [WELL.back, WELL.aft], [WELL.back, WELL.fore], [mx, WELL.fore], [mx, mz],
     [-mx, mz], [-mx, WELL.fore], [-WELL.back, WELL.fore], [-WELL.back, WELL.aft], [-mx, WELL.aft],
   ];
-  solid.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + 2.5 * TILE, z - za - 0.02]);
-  solid.wall(level, mat, 0, 0.012, mul(COLOURS[MAT.rubber]!, 0.5), MAT.cabin);
+  aft.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + 2.5 * TILE, z - za - 0.02]);
+  aft.wall(level, mat, 0, 0.012, mul(COLOURS[MAT.rubber]!, 0.5), MAT.cabin);
   // The cockpit, up to the bulkhead; aft of that the cabin's bays, the last one cut short by it as it leans.
   const inside = sidesOf(FLOOR, BULKHEAD);
-  const ahead = cockpit(solid, FLOOR, BULKHEAD, { fore: behindFace, aft: inside.fore });
-  rim(new Inside(solid, [], ahead.tubes), surf, flare);
+  const ahead = cockpit(fore, FLOOR, BULKHEAD, { fore: behindFace, aft: inside.fore });
+  rim(new Inside(fore, [], ahead.tubes), surf, flare);
   const sides = ([1, -1] as const).map((side): Side => ({ side, floor: FLOOR, wider: () => 0 }));
   const open = { z: [WELL.aft, WELL.fore] as const, up: WELL.high };
   const bays = POSTS.map((post, i): Bay => ({ post: at(post), shell: SHELL, to: i ? at(POSTS[i - 1]!) : at(-1.3), ...(i % 2 === 0 && { strut: STRUT }), open }));
   const last: Bay = { post: at(POSTS[2]) + 0.8, shell: 0.2, to: at(POSTS[2]), wall: at(POSTS[2]) + 1.2, open };
-  const mesh = new Inside(solid, [behindRear, inside.aft], sides.flatMap((q) => [...bays.flatMap((b) => tubesOf(q, b)), ...tubesOf(q, { ...last, post: BULKHEAD + 0.1 })]));
+  const mesh = new Inside(aft, [behindRear, inside.aft], sides.flatMap((q) => [...bays.flatMap((b) => tubesOf(q, b)), ...tubesOf(q, { ...last, post: BULKHEAD + 0.1 })]));
   for (const q of sides) for (const b of [...bays, last]) bay(mesh, q, b);
   ceiling(mesh, FLOOR, at(-1.4), BULKHEAD + 0.2, bays);
   // (A handle to hold on to either side between its trays, hung from the black over them, a small box behind it.)
@@ -141,7 +147,7 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
     }
   }
   for (const [x, y, z] of SPOTS.slice(2)) hung(mesh, [x, y, z], up(TRAY.over) - y);
-  bulkhead({ fore: ahead, aft: mesh, lining: new Inside(solid, [], [...ahead.tubes, ...mesh.tubes]) }, FLOOR, BULKHEAD);
+  bulkhead({ fore: ahead, aft: mesh, lining: new Inside(fore, [], [...ahead.tubes, ...mesh.tubes]) }, FLOOR, BULKHEAD);
   // (Its doors, each face lit by the lamps of the room it faces.)
   if (leaves) ([1, -1] as const).forEach((side, k) => leaf({ fore: new Inside(leaves[k]!, [], ahead.tubes), aft: new Inside(leaves[k]!, [], mesh.tubes) }, side, FLOOR, BULKHEAD));
   // At the head of the doorway in the rear a face across it, a centimetre wider than that, down to the ceiling and the vault, which hang lower.
@@ -152,9 +158,9 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   const under: P2[] = [[reach, p[1] + ((q[1] - p[1]) * (p[0] - reach)) / (p[0] - q[0])], ...VAULT.slice(k), [TRAY.half, TRAY.high]];
   const brow: P2[] = [...head, ...under.map(([x, h]): P2 => [-x, v(up(h))]), ...[...under].reverse().map(([x, h]): P2 => [x, v(up(h))])];
   // (Over the ends of what goes a centimetre into the rear wall, which show in the doorway.)
-  solid.laid(rear, brow, -REAR_IN + 0.012, mul(IN, 0.55), MAT.cabin);
-  solid.laid(rear, brow, -REAR_IN - 0.02, mul(IN, 0.35), MAT.cabin, true);
-  solid.wall(rear, brow, -REAR_IN - 0.02, -REAR_IN + 0.012, mul(IN, 0.4), MAT.cabin);
+  aft.laid(rear, brow, -REAR_IN + 0.012, mul(IN, 0.55), MAT.cabin);
+  aft.laid(rear, brow, -REAR_IN - 0.02, mul(IN, 0.35), MAT.cabin, true);
+  aft.wall(rear, brow, -REAR_IN - 0.02, -REAR_IN + 0.012, mul(IN, 0.4), MAT.cabin);
 
   /** A flat shape across the cabin, facing fore or aft. */
   const cap = (shape: readonly P2[], z: number, way: 1 | -1, col: V3, mat: number) => {

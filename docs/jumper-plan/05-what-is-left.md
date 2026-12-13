@@ -19,8 +19,8 @@ too short and its face too sloped: one model measured in 3D beat both.
 - The pods' arm is some 0.2 m lower on the hull than the card's (where the owner drew it); on its way out it slopes down 6° while the panel passes the bay
   floor's edge, the bars still lying over the carriage (06-pods.md).
 - The door: the card's looks 5 to 15 % wider than ours (1.68 m, the print model's), the set piece's ramp is 2.0 m wide.
-- The whole ship, close up, is 4,028 triangles short of the 95,000 its test allows (the weapon bays made room by the glyphs drawn as a picture and the day's
-  light on the face and on the floors of what is cut in the sides worked out a little further apart: 07-weapons.md; the seats' backs made plainer gave
-  back 3,816: 08-optimised.md): anything added to it needs as many taken off elsewhere, or that limit raised. Further away it is drawn coarser (08-optimised.md).
+- The whole ship, close up, is 11,023 triangles short of the 95,000 its test allows (the weapon bays made room by the glyphs drawn as a picture and the day's
+  light on the face and on the floors of what is cut in the sides worked out a little further apart: 07-weapons.md; the seats' backs made plainer and the
+  day's light in fewer triangles gave back 10,811: 08-optimised.md): anything added to it needs as many taken off elsewhere, or that limit raised. Further away it is drawn coarser (08-optimised.md).
 - The cheeks stand 43 cm forward of the face here (the owner's "cheeks longer"), some 20 on the film's set piece, as far as one shot tells.
 - No levels of detail, no sound, nothing in the game.

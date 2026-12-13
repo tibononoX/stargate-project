@@ -11,12 +11,15 @@ import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
 import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper, NOSE_CHANNEL, NOSE_SLOT_END, NOSE_STEP } from '../src/tuner/ships/jumper.ts';
-import { CORNERS, MAT, STRIDE, WALL, WORN, indexed } from '../src/tuner/ships/mesh.ts';
+import { CORNERS, MAT, Mesh, STRIDE, WALL, WORN, indexed } from '../src/tuner/ships/mesh.ts';
+import { Inside } from '../src/tuner/ships/room.ts';
+import { EVEN, area2, joined } from '../src/tuner/ships/relief.ts';
+import { METAL, PAINT } from '../src/tuner/ships/glShip.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
 import { FRAME, GLASS, GLYPHS } from '../src/tuner/ships/windshield.ts';
 import { STAND } from '../src/tuner/ships/side.ts';
-import type { P2 } from '../src/tuner/ships/relief.ts';
+import type { P2, Surface } from '../src/tuner/ships/relief.ts';
 import { corners, dot, facesOf, holesIn as holesOf, meet as meetOf, mul, skin, sub, type Box, type V3 } from './shipRays.ts';
 
 const jumper = makeJumper();
@@ -249,6 +252,36 @@ describe('the puddle jumper', () => {
       for (const w of wide.slice(0, 5)) expect(Math.abs(w - 0.335)).toBeLessThan(0.025);
       for (const w of wide.slice(5)) expect(Math.abs(w - 0.245)).toBeLessThan(0.02);
     }
+  });
+
+  it('works out the day’s light on its flat faces at the same places, a cell’s pieces one shape where the light lets it, its paint kept clean', () => {
+    // (A cell cut down its middle by the triangles of what is laid on it: where the light is even, one square through its corners, two triangles.)
+    const halves: P2[][] = [[[0, 0], [0.5, 0], [0.5, 1], [0, 1]], [[0.5, 0], [1, 0], [1, 1], [0.5, 1]]];
+    const even = joined(halves, 1, () => 0.8)!;
+    expect(even.length).toBe(2);
+    expect(even.reduce((m, t) => m + Math.abs(area2(t)) / 2, 0)).toBeCloseTo(1, 12);
+    expect(joined(halves, 1, ([x, y]) => 0.5 + 0.2 * x - 0.1 * y)!.length).toBe(2);
+    // (Where the light at those corners is not what either side gives, they stay: the pieces as they were.)
+    expect(joined(halves, 1, ([x]) => x * x)).toBeNull();
+    expect(EVEN).toBeLessThan(0.5 / 255);
+    // (On a bent surface its cells follow the bend: all of them kept; flat, the light the same all over, the face whole; in the cabin, where each corner
+    // picks up its lamps' light where it is, all of them kept too.)
+    const tube: Surface = { at: (a, b, h) => [Math.sin(a) * (1 + h), b, Math.cos(a) * (1 + h)], out: (a) => [Math.sin(a), 0, Math.cos(a)], bends: [] };
+    const plane: Surface = { at: (a, b, h) => [a, b, h], out: () => [0, 0, 1], bends: [] };
+    const square: P2[] = [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]];
+    const made = (to: Mesh, on: Mesh, surf: Surface) => (on.shaded(surf, square, 0, [1, 1, 1], MAT.cabin, () => 1, 0.125), to.out.length / STRIDE / 3);
+    const [bent, flat, room] = [new Mesh(), new Mesh(), new Mesh()];
+    expect(made(bent, bent, tube)).toBe(32);
+    expect(made(flat, flat, plane)).toBe(2);
+    expect(made(room, new Inside(room, [], []), plane)).toBe(32);
+    // (The ship's faces lit so, some three times fewer than its cells cut them in.)
+    const lit = Array.from({ length: jumper.solid.length / STRIDE / 3 }, (_, k) => jumper.solid[k * 3 * STRIDE + 13]).filter((x) => x === MAT.hull || x === MAT.rough).length;
+    expect(lit).toBeLessThan(25000);
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    for (const k of Object.keys(PAINT)) expect(shader, k).toContain(`PAINT.${k}`);
+    for (const k of Object.keys(METAL)) expect(shader, k).toContain(`METAL.${k}`);
+    for (const v of [...Object.values(PAINT), ...Object.values(METAL)]) expect(v).toBeLessThan(1);
+    expect(shader).toContain('if (mat == ${MAT.cabin} && col.r > col.b) { col = patina(col); n = hammered(n, 3.0, ${f(METAL.rough)}); }');
   });
 
   it('is drawn with each corner once and the very triangles it is made of, but those with no area', () => {
