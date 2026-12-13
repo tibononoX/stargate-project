@@ -35,7 +35,8 @@ describe('the ground in depth', () => {
     expect(trial).toContain('int gSteps = int(mix(${PARALLAX.steps.toFixed(1)}, ${PARALLAX.fewest.toFixed(1)}, gDown));');
     // (The view's steps and the sun's in one loop, one reading of the relief: the land's program compiled once at each load.)
     expect(trial).toContain('for (int j = 0; j <= gSteps + gSun + u_zero; j++)');
-    expect(trial.match(/groundHeight\(gA, /g)?.length).toBe(1);
+    // (And once where its materials meet with no parallax, Low's: their heights for the blend.)
+    expect(trial.match(/groundHeight\(gA, /g)?.length).toBe(2);
     expect(trial).toContain('groundHeight(gA, o, px)');
     expect(trial).toContain('${PARALLAX.side.toFixed(2)} / max(length(gAlong), 1e-4)');
     // (Its textures read where the view meets them.)

@@ -9,7 +9,7 @@
 import { ZERO_GLSL, requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 
 /** The materials, in the order of their layers (two variants each, one after the other). */
-export const MATERIALS = ['grass', 'earth', 'litter', 'rock', 'scree', 'snow', 'sand', 'mud'] as const;
+export const MATERIALS = ['grass', 'earth', 'litter', 'rock', 'scree', 'snow', 'sand', 'humus', 'gravel', 'crust', 'mud'] as const;
 export type Material = (typeof MATERIALS)[number];
 /** Each material's own ways of being painted: the three sizes it is laid at take them in turn (variety at no more reads). */
 export const VARIANTS = 2;
@@ -35,9 +35,26 @@ export const PARALLAX = { steps: 14, fewest: 6, side: 0.5, shade: 0.15, second: 
  * scree's stones and rock's ledges the deepest, a decimetre between stones as in the owner's references (2026-12-13, a game's
  * parallax ground: chunky stones, deep gaps, crisp shadows in them), in our look.
  */
-export const DEPTHS: Record<Material, number> = { grass: 0.02, earth: 0.05, litter: 0.03, rock: 0.1, scree: 0.14, snow: 0.08, sand: 0.015, mud: 0.04 };
+export const DEPTHS: Record<Material, number> = { grass: 0.02, earth: 0.05, litter: 0.03, rock: 0.1, scree: 0.14, snow: 0.08, sand: 0.015, humus: 0.04, gravel: 0.06, crust: 0.03, mud: 0.04 };
 /** The size its relief is seen in depth at (REPEATS' index): the middle one, its shapes a hand to a stride across; sand's ripples at the smallest. */
 export const DEPTH_SIZE = 1;
+/**
+ * Where two materials meet (glTrial.ts GROUND_LAY; docs/land-up-close-plan/16 phase 4): the higher shows, over so much of their heights and shares
+ * (0: the higher alone, a hard edge; 1: nearly a plain blend).
+ */
+export const BLEND = 0.2;
+/**
+ * Wet ground (GROUND_LAY): wet as its climate's rain goes from the first to the second, m a year; its mud's share of its bare flat ground there; how wet its
+ * high places are against its hollows; how much darker it is wholly wet, a little cooler; its glint of the sun, so strong and so tight.
+ */
+export const WET = { rain: [1.1, 3.0], mud: 0.35, flat: 0.2, dark: [0.76, 0.76, 0.8], glint: 0.3, sharp: 24 } as const;
+/** Where humus, gravel and crust lie, in patches so many m wide (GROUND_LAY): each its own, soft at their edges. */
+export const PATCHES = { size: [6.5, 8, 9.5] } as const;
+/**
+ * The ground's colour varying over a few sizes (GROUND_LAY), m a patch, broad and soft (no marbling, docs/LOOK_RULES.md): its tone, so much either way; its
+ * warmth between the cool and the warm; their mean its own.
+ */
+export const VARY = { sizes: [2.6, 11, 29], tone: 0.16, cool: [0.96, 1.0, 1.04], warm: [1.04, 1.0, 0.96] } as const;
 /** The texture unit it is read on (one the land's program had free once the map's water tiles joined its land's, glSky360.ts TILE_UNITS). */
 export const GROUND_UNIT = 13;
 /**
@@ -50,6 +67,9 @@ export const SHOWN: Record<Material, { tone: readonly [number, number, number]; 
   earth: { tone: [0.6, 0.55, 0.45], bump: [0.6, 0.5, 0.3] },
   litter: { tone: [0.6, 0.45, 0.35], bump: [0.4, 0.3, 0.15] },
   rock: { tone: [0.55, 0.7, 0.6], bump: [1.0, 0.8, 0.45] },
+  humus: { tone: [0.55, 0.5, 0.4], bump: [0.6, 0.45, 0.25] },
+  gravel: { tone: [0.65, 0.5, 0.35], bump: [0.85, 0.6, 0.3] },
+  crust: { tone: [0.5, 0.5, 0.4], bump: [0.7, 0.55, 0.3] },
   scree: { tone: [0.7, 0.5, 0.4], bump: [0.8, 0.6, 0.3] },
   snow: { tone: [0.25, 0.35, 0.4], bump: [0.5, 0.3, 0.2] },
   sand: { tone: [0.4, 0.3, 0.25], bump: [0.7, 0.3, 0.2] },
@@ -262,6 +282,43 @@ vec2 paint(vec2 uv) {
     vec3 p = cells(uv, 36, 51, rel);
     float pebble = dome(rel, 0.2) * step(0.86, p.z);
     return vec2(0.48 + 0.08 * step_(0.5, ripple) + 0.06 * (grain - 0.5) + 0.06 * pebble, 0.72 * ripple + 0.05 * grain + 0.35 * pebble);
+  }
+  if (u_material == ${MATERIALS.indexOf('humus')}) {
+    // Humus: dark soil where things rot, crumbs and clumps, thin roots across it, soft pads of moss; its second variant more of the roots and the moss.
+    vec3 c = cells(uv, 16, 71, rel);
+    float clump = dome(rel, 0.6) * step(0.35, c.z);
+    float crumb = fbm(uv, 40, 73);
+    vec3 r1 = cells(uv, 12, 75, rel);
+    float root = stick(rel, r1.z, 0.48, 0.03) * step(0.55 - 0.15 * v, fract(r1.z * 5.3));
+    float moss = step_(0.6 - 0.06 * v, fbm(uv, 10, 77));
+    float fine = fbm(uv, 64, 79);
+    return vec2(0.42 + 0.08 * step_(0.5, crumb) + 0.1 * root + 0.06 * moss - 0.05 * clump, 0.3 * clump + 0.3 * crumb + 0.25 * root + 0.12 * moss + 0.1 * fine);
+  }
+  if (u_material == ${MATERIALS.indexOf('gravel')}) {
+    // Gravel: small angular stones close together, flat-topped, a few larger pebbles among them, soil's grain between; its second variant coarser.
+    vec3 g = cells(uv, 48 - 12 * u_variant, 81, rel);
+    float facet = 0.75 + 0.4 * dot(rel, vec2(cos(6.283 * g.z), sin(6.283 * g.z)));
+    float stone = min(1.0, 1.5 * dome(rel, 0.62)) * facet;
+    vec3 f = cells(uv, 96, 83, rel);
+    float fine = dome(rel, 0.5);
+    vec3 p = cells(uv, 18, 85, rel);
+    float pebble = dome(rel, 0.3) * step(0.78, p.z);
+    float gap = 1.0 - smoothstep(0.0, 0.1, g.y - g.x);
+    return vec2(0.4 + 0.24 * g.z + 0.06 * (f.z - 0.5) - 0.14 * gap + 0.06 * pebble, max(0.55 * stone, max(0.25 * fine, 0.85 * pebble)) - 0.08 * gap + 0.05 * fbm(uv, 64, 87));
+  }
+  if (u_material == ${MATERIALS.indexOf('crust')}) {
+    // Crust: a dry ground's skin in plates, cracked between them, their edges curled up a little, flakes off them, a few pebbles left on it (a desert's
+    // pavement); its second variant smaller plates, more pebbles.
+    vec3 c = cells(uv, 10 + 6 * u_variant, 91, rel);
+    float edge = c.y - c.x;
+    float crack = 1.0 - smoothstep(0.0, 0.035, edge);
+    float curl = 1.0 - smoothstep(0.02, 0.2, edge);
+    vec3 fl = cells(uv, 44, 93, rel);
+    float flake = (1.0 - step_(0.2, fl.x)) * step(0.72, fl.z);
+    vec3 p = cells(uv, 30, 95, rel);
+    float pebble = dome(rel, 0.22) * step(0.82 - 0.1 * v, p.z);
+    float grain = fbm(uv, 48, 97);
+    return vec2(0.5 + 0.05 * (c.z - 0.5) - 0.18 * crack + 0.05 * flake - 0.08 * pebble + 0.04 * (grain - 0.5), 0.45 + 0.12 * curl - 0.4 * crack + 0.08 * flake + 0.35 * pebble + 0.08 * grain);
   }
   // Mud: smooth, wetter (darker) hollows, lumps, dried cracks in its second variant.
   float m = fbm(uv, 8, 1);

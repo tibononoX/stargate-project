@@ -42,7 +42,7 @@ import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from 
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { shadedBy, type LandLight } from './light.ts';
-import { GROUND_GLSL, GROUND_PX, GroundPaint, PAINT_SIDE, PARALLAX, REPEATS } from './groundPaint.ts';
+import { BLEND, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
@@ -270,13 +270,31 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     float gLitter = gNear * under_g;
     float gBare = max(0.0, 1.0 - gGrass - gLitter);
     float gSteep = smoothstep(0.25, 0.45, 1.0 - mesh.y);
+    // (Its bare ground by its covers, docs/land-up-close-plan/16 phase 4: dark humus where things rot (a jungle's, a taiga's, a wood's, a moor's), gravel on
+    // steppes and highlands, a crust on dry ground, the rest earth; mud on its flat ground where its climate is wet.)
+    float gBareE = gGround * gBare * (1.0 - gSand);
+    float gHum = clamp(cw${COVERS.indexOf('jungle')}_ + 0.5 * cw${COVERS.indexOf('taiga')}_ + 0.5 * cw${COVERS.indexOf('woods')}_ + 0.4 * cw${COVERS.indexOf('tundra')}_ + cw${COVERS.indexOf('tussock moor')}_, 0.0, 1.0);
+    float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_ + cw${COVERS.indexOf('badlands')}_ + cw${COVERS.indexOf('high ground')}_ + cw${COVERS.indexOf('frost-broken stone')}_ + 0.6 * cw${COVERS.indexOf('cold desert')}_ + 0.6 * cw${COVERS.indexOf('polar desert')}_ + 0.5 * cw${COVERS.indexOf('lava plain')}_, 0.0, 1.0);
+    float gCrust = clamp(cw${COVERS.indexOf('desert')}_ + cw${COVERS.indexOf('dried sea bed')}_ + 0.4 * cw${COVERS.indexOf('cold desert')}_ + 0.4 * cw${COVERS.indexOf('polar desert')}_ + 0.3 * cw${COVERS.indexOf('savanna')}_, 0.0, 1.0);
+    // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, PATCHES.)
+    gHum *= smoothstep(0.42, 0.62, same(v_at.xz / ${PATCHES.size[0].toFixed(1)}, 91));
+    gGrav *= smoothstep(0.38, 0.6, same(v_at.xz / ${PATCHES.size[1].toFixed(1)}, 92));
+    gCrust *= smoothstep(0.35, 0.58, same(v_at.xz / ${PATCHES.size[2].toFixed(1)}, 93));
+    float gKinds = max(1.0, gHum + gGrav + gCrust);
+    gHum /= gKinds;
+    gGrav /= gKinds;
+    gCrust /= gKinds;
+    float gEarth = max(0.0, 1.0 - gHum - gGrav - gCrust);
+    // (How wet its climate is, by its rain, m a year: the wet look and its mud by it, WET.)
+    float gRainy = smoothstep(${WET.rain[0].toFixed(2)}, ${WET.rain[1].toFixed(2)}, own_.y) * (1.0 - gSnow);
+    float gMud = ${WET.mud.toFixed(2)} * gRainy * (1.0 - gSteep) * (gEarth + gHum);
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     int gA = 0;
     int gB = 0;
     float gWa = -1.0;
     float gWb = -1.0;
-    for (int i = 0; i < 7; i++) {
-      float w = i == 0 ? gGround * gGrass : i == 1 ? gGround * gBare * (1.0 - gSand) : i == 2 ? gGround * gLitter : i == 3 ? gRock * gSteep : i == 4 ? gRock * (1.0 - gSteep) : i == 5 ? gSnow : gGround * gBare * gSand;
+    for (int i = 0; i < ${MATERIALS.length}; i++) {
+      float w = i == 0 ? gGround * gGrass : i == 1 ? gBareE * gEarth * (1.0 - gMud) : i == 2 ? gGround * gLitter : i == 3 ? gRock * gSteep : i == 4 ? gRock * (1.0 - gSteep) : i == 5 ? gSnow : i == 6 ? gGround * gBare * gSand : i == 7 ? gBareE * gHum * (1.0 - gMud) : i == 8 ? gBareE * gGrav : i == 9 ? gBareE * gCrust : gBareE * gMud;
       if (w > gWa) {
         gWb = gWa;
         gB = gA;
@@ -296,6 +314,9 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     // a little darker. Never the mesh moved: "pure displacement should be avoided as it tanks framerate", the owner, 2026-12-13.)
     vec3 gAt = v_at;
     vec3 gN = n;
+    // (Its two materials' heights where the view met them, by the parallax; else read there, where they meet.)
+    float gHa = -1.0;
+    float gHb = -1.0;
     float gHollow = 0.0;
     float gShadow = 0.0;
     float gDeep = u_parallax > 0.0 ? 1.0 - smoothstep(0.6 * u_parallax, u_parallax, off) : 0.0;
@@ -329,7 +350,13 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
       for (int j = 0; j <= gSteps + gSun + u_zero; j++) {
         float t = gLooking ? float(gI) * gStep - gTop : -gHit + float(j - gI) * gRise;
         vec2 o = gLooking ? v_at.xz + gAlong * t : gAt.xz + gSunAlong * (float(j - gI) * gRise);
-        float h = gaS * groundHeight(gA, o, px) + (gbS > 0.0 ? gbS * groundHeight(gB, o, px) : 0.0);
+        float hA = groundHeight(gA, o, px);
+        float hB = gbS > 0.0 ? groundHeight(gB, o, px) : hA;
+        float h = gaS * hA + gbS * hB;
+        if (gLooking) {
+          gHa = hA;
+          gHb = hB;
+        }
         float up = gTop > 0.0 ? gDeep * max(gBerm ? bulgeAt(o - u_gateAt) : 0.0, moundAt(o, gLips)) : 0.0;
         // (How high the relief stands there over the ground's surface, m.)
         float surface = up - gAmp * (1.0 - h);
@@ -359,15 +386,49 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
         gN = normalize(n - gDeep * vec3(du.x, 0.0, du.y));
       }
     }
-    vec4 gT = groundOf(ivec2(gA, gB), vec2(gWa, gWb > 0.01 ? gWb : 0.0), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
+    // (Where its two materials meet, the higher of them shows, by their heights there and their shares (height blending, BLEND): sand between the stones,
+    // soil between the grass's clumps, never a blur of both. Their colours so, its own detail kept: the ratio of the blend by heights to the plain one.)
+    if (gHa < 0.0 && gWb > 0.01) {
+      gHa = groundHeight(gA, v_at.xz, px);
+      gHb = groundHeight(gB, v_at.xz, px);
+    }
+    float gLin = gWa / max(gWa + max(gWb, 0.0), 1e-5);
+    float gBy = gLin;
+    if (gWb > 0.01 && gHa >= 0.0) {
+      float ha = gHa + gLin;
+      float hb = gHb + 1.0 - gLin;
+      float top = max(ha, hb) - ${BLEND.toFixed(2)};
+      gBy = max(ha - top, 0.0) / max(max(ha - top, 0.0) + max(hb - top, 0.0), 1e-5);
+      vec3 colA = (gA == 0 ? meadow_ : gA == 1 ? SOIL_ : gA == 2 ? u_floor : gA == 3 ? stone_ : gA == 4 ? mix(stone_, SOIL_, 0.35) : gA == 5 ? u_snow : gA == 6 ? SOIL_ * 1.05 : gA == 7 ? SOIL_ * 0.58 : gA == 8 ? mix(SOIL_, stone_, 0.4) : gA == 9 ? SOIL_ * 1.08 : SOIL_ * 0.62);
+      vec3 colB = (gB == 0 ? meadow_ : gB == 1 ? SOIL_ : gB == 2 ? u_floor : gB == 3 ? stone_ : gB == 4 ? mix(stone_, SOIL_, 0.35) : gB == 5 ? u_snow : gB == 6 ? SOIL_ * 1.05 : gB == 7 ? SOIL_ * 0.58 : gB == 8 ? mix(SOIL_, stone_, 0.4) : gB == 9 ? SOIL_ * 1.08 : SOIL_ * 0.62);
+      c *= mix(colB, colA, gBy) / max(mix(colB, colA, gLin), vec3(0.02));
+    }
+    // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)
+    c *= mix((gB == 7 ? vec3(0.76, 0.73, 0.7) : gB == 8 ? mix(vec3(1.0), stone_ / max(SOIL_, vec3(0.02)), 0.4) : gB == 9 ? vec3(1.1, 1.08, 1.04) : gB == 10 ? vec3(0.74, 0.72, 0.7) : vec3(1.0)), (gA == 7 ? vec3(0.76, 0.73, 0.7) : gA == 8 ? mix(vec3(1.0), stone_ / max(SOIL_, vec3(0.02)), 0.4) : gA == 9 ? vec3(1.1, 1.08, 1.04) : gA == 10 ? vec3(0.74, 0.72, 0.7) : vec3(1.0)), gBy);
+    vec4 gT = groundOf(ivec2(gA, gB), vec2(gBy, gWb > 0.01 ? 1.0 - gBy : 0.0) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
     c *= gT.x * (1.0 - ${PARALLAX.shade.toFixed(2)} * gHollow * gDeep);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     c *= 1.0 - ${CONTACT.dark.toFixed(2)} * contactAt(gAt.xz - u_gateAt);
+    // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures
+    // fade, so that nothing ends at a line.)
+    float gKeep = 1.0 - smoothstep(${(0.5 * GROUND_PX).toFixed(2)}, ${GROUND_PX.toFixed(2)}, px);
+    float gV1 = same(v_at.xz / ${VARY.sizes[0].toFixed(1)}, 81);
+    float gV2 = same(v_at.xz / ${VARY.sizes[1].toFixed(1)}, 82);
+    float gV3 = same(v_at.xz / ${VARY.sizes[2].toFixed(1)}, 83);
+    c *= 1.0 + gKeep * ${VARY.tone.toFixed(2)} * (0.4 * (gV1 - 0.5) + 0.6 * (gV2 - 0.5));
+    c *= mix(vec3(1.0), mix(vec3(${VARY.cool.join(', ')}), vec3(${VARY.warm.join(', ')}), gV3), gKeep);
+    // (Wetter ground darker, its hollows first, by its climate's rain and its material (WET: mud, humus and earth the most, snow none), a soft glint of
+    // the sun on the wettest.)
+    float gSoaks = (gA == 10 || gA == 7 || gA == 1 ? 1.0 : gA == 5 ? 0.0 : gA == 3 || gA == 4 || gA == 6 || gA == 8 ? 0.4 : 0.7);
+    float gLow = gHa >= 0.0 ? 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)) : 0.5;
+    float gWet = clamp(gRainy * gSoaks * (${WET.flat.toFixed(2)} + (1.0 - ${WET.flat.toFixed(2)}) * gLow) + gMud * (1.0 - gBy * float(gA != 10)), 0.0, 1.0) * gKeep;
+    c *= mix(vec3(1.0), vec3(${WET.dark.join(', ')}), gWet);
     // (Their bumps: the light as on its finer slopes, R2.)
     float gFacing = dot(normalize(gN - gT.yzw), u_sunTo);
     lit = max(0.0, lit + ${SOFT.toFixed(2)} * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - ${PARALLAX.dark.toFixed(2)} * gShadow;
+    lit += ${WET.glint.toFixed(2)} * gWet * gWet * pow(max(dot(reflect(way, gN), u_sunTo), 0.0), ${WET.sharp.toFixed(1)}) * (1.0 - gShadow);
   }`;
 /** A rock among the things, painted where it is on it (rocks/paint.ts): its colour, its way out bent by its relief; the edge of what snow lies on it ragged. */
 const ROCK_HERE = `  float spotPx_ = length(fwidth(v_spot)) * 0.7;

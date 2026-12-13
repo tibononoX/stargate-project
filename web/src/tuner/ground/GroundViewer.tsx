@@ -71,6 +71,11 @@ void main() {
     return;
   }
   int layer = (${ROWS - 1} - i.y) * ${COLUMNS} + i.x;
+  // (The last row's tiles past the last layer left empty.)
+  if (layer >= ${MATERIALS.length * VARIANTS}) {
+    o = vec4(0.07, 0.07, 0.07, 1.0);
+    return;
+  }
   vec2 uv = inTile * (cell / min(cell.x, cell.y)) * u_tiles;
   vec4 t = texture(u_ground, vec3(uv, float(layer)));
   vec3 n = normalize(vec3(-(t.b - 0.5) * 2.0, 1.0, -(t.a - 0.5) * 2.0));
@@ -154,7 +159,7 @@ export function GroundViewer() {
             The ground&apos;s textures in Play in 3D, painted in code by the graphics card once a world is made, from its seed: grey and shape alone,
             each place&apos;s colours laid on them as the land is drawn. Each material is laid at three sizes ({REPEATS.join(', ')} m a repeat),
             each in small hexagons showing their own part of it, chosen at random: it never repeats, near or far. The two strongest materials
-            of a place are read there.
+            of a place are read there ({MATERIALS.length} in all), the higher of the two showing where they meet; its heights are what its depth is seen by.
           </HelpTip>
         </h1>
         <label style={row}>

@@ -84,9 +84,9 @@ describe("the ground's textures", () => {
   it("are laid on the planet terrain alone, by its materials' shares in their order", () => {
     const trial = source('glTrial.ts');
     expect(trial).toContain("${kind === KIND.far && !once ? GROUND_LAY : ''}");
-    // (All but mud, last, laid by none of today's covers: each chosen in turn, in MATERIALS' order.)
+    // (Each chosen in turn, in MATERIALS' order, mud last, on wet flat ground: docs/land-up-close-plan/16 phase 4.)
     expect(MATERIALS.indexOf('mud')).toBe(MATERIALS.length - 1);
-    expect(trial).toContain(`for (int i = 0; i < ${MATERIALS.length - 1}; i++) {
+    expect(trial).toContain(`for (int i = 0; i < \${MATERIALS.length}; i++) {
       float w = i == 0 ? gGround * gGrass : i == 1 ?`);
   });
 

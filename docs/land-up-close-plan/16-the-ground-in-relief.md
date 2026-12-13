@@ -11,7 +11,7 @@ to the world" (docs/LOOK_RULES.md).
 
 - The land's finest points are some 2.4 m apart (quadtree.ts `LEAF`), the ground walked on their triangles (land.ts `groundAt`). Never moved finer:
   five finer depths near the eye were built (1df633e) and taken out again for the frame rate.
-- The ground's textures (groundPaint.ts): 8 materials, 2 variants each, painted in code by the card for each world, laid at three sizes in hexagons;
+- The ground's textures (groundPaint.ts): 11 materials (8 till phase 4), 2 variants each, painted in code by the card for each world, laid at three sizes in hexagons;
   each layer its brightness, height and slope. The land's pixels take each place's two strongest materials (glTrial.ts GROUND_LAY).
 
 ## The design
@@ -54,5 +54,8 @@ colour variation: a few operations a pixel. New materials: 2 layers each in the 
 2. The ground's relief by its material, in depth (parallax). **Done** 2026-12-13 (1639df0); deepened, at the middle size and shading itself in phase 3.
 3. What stands up from the ground in the parallax: the berms, the rocks' lips, the contact shade. **Done** 2026-12-13; tested (bulges.test.ts, mounds.test.ts,
    groundDepth.test.ts, foot.test.ts). Not yet timed on the owner's card.
-4. Its materials: height blending, wetness, colour variation, more materials.
+4. Its materials: height blending, wetness, colour variation, more materials. **Done** 2026-12-13: humus, gravel and a crust, each laid by its covers in
+   patches some metres wide (`PATCHES`), mud on wet flat ground; the higher of two showing where they meet (`BLEND`), their colours so, the near ground's
+   own detail kept; wetter ground darker, hollows first, a soft sun glint (`WET`); tone and warmth over 2.6, 11 and 29 m (`VARY`). Tested
+   (groundMaterials.test.ts). Not yet timed, nor seen on a desert or a steppe.
 5. Debris on the ground, a finer size near, relief at two sizes (with the owner's OK, after timing).
