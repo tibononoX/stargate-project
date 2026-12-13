@@ -145,7 +145,7 @@ export const planetLand = (at: typeof planetAt, sea: number, climate: typeof her
 /** Its summer's warmth so high over the gate's ground, °C. */
 export const summerAt = (y: number, c: typeof here = here) => c.summer - c.lapse * y;
 /** How much woods there can be so high over the gate's ground, 0 to 1: where it rains enough over its dry edge and is warm enough for trees
- * (globeGlsl.ts groundAt's `wet`, biomes.ts biomeAt). */
+ * (globeGlsl.ts groundAt's `wet`). */
 /** The old ring mesh (?terrain=old, CameraTrial): its trees by `woodyAt` again, as its colours. */
 export const oldLand = { on: false };
 export const woodyAt = (y: number, c: typeof here = here) => smooth(1, 2.6, c.rain / c.edge) * smooth(7, 10, summerAt(y, c));

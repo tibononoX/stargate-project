@@ -1,12 +1,11 @@
-// What covers the land at a spot (docs/LAND_UP_CLOSE_PLAN.md phase 3; TERRAIN_RULES 5.4): one ground a spot, chosen by its climate there, as the
-// quick biomes are (biomes.ts biomeAt: Köppen's thresholds), each threshold moved by a field of the planet's own (the choosing field, look.ts
+// What covers the land at a spot (docs/LAND_UP_CLOSE_PLAN.md phase 3; TERRAIN_RULES 5.4): one ground a spot, chosen by its climate there (the maps
+// and the gate name them by this same chain, its field even: biomes.ts biomeAt), each threshold moved by a field of the planet's own (the choosing field, look.ts
 // `choice`, its own salt: salts.ts) within so much of its plants' tolerance: its borders crisp and ragged, as wide as the climate changes slowly, the same from
 // any height; the tree line where the growing season's warmth is 6.4 °C (Körner and Paulsen 2004), higher on great masses of mountains. Each its
 // own tones in each season, the 2D game's for its biome (shared landCover): a reference, not a rule (the owner, 2026-12-11). The graphics card's
 // the same (COVER_GLSL), but for its edges, a pixel wide (`soft`): so from afar, where a pixel holds both, it shows their mixture. Pure.
 import { landCover, rockOf, ROCK_COLORS, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
-import { BARE_UNDER } from './biomes.ts';
-import { BIOME_ROWS, fieldOf, rowOf, type BiomeName } from './biomeKit.ts';
+import { BARE_UNDER, BIOME_ROWS, fieldOf, rowOf, type BiomeName } from './biomeKit.ts';
 import { EARTHLIKE, groundKind, rustOf, type KitNumbers } from './kit.ts';
 import { wetEnough } from './climate.ts';
 import { look, lookAt } from './look.ts';

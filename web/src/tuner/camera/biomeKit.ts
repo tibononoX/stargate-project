@@ -4,6 +4,12 @@
 // The order of the rows is the covers' own (cover.ts COVERS: the shaders' `cw0_` and on). Pure.
 import type { Biome, Variant } from '@stargate/shared';
 
+/**
+ * Its warmest season under so many °C, its ground is bare: the Earth's polar deserts, stones and earth over most of them even where it is flat, their
+ * plants too few to see (docs/terrain/sources.md S142); tundra over it. One number for the land on foot, its grass, from space and on the maps.
+ */
+export const BARE_UNDER = 3;
+
 export type BiomeRow = {
   /** Its name, the same in the viewer, the explorer, the debug figures and at the gate. */
   name: string;

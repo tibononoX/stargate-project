@@ -410,8 +410,9 @@ ${SEA_GLSL.trim()}
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
 // sea. Its biomes in a few flat tones (docs/TERRAIN_RULES.md 5.1, quickly): by its warmth there, its rain and its climate (Köppen's thresholds, 4.8:
 // its seasons, its rain over its dry edge, its driest month), ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and
-// snow up its mountains. The gate's country as the far land has it. (The star system viewer names them by these same thresholds,
-// biomes.ts biomeAt, and the 3D planet viewer's From space paints them by these same rules, system/surface.ts: a change to one is a change to the other.)
+// snow up its mountains. The gate's country as the far land has it. (Its own thresholds, near the covers' chain the land near one and the maps go by,
+// cover.ts and biomes.ts biomeAt, but not yet it: the biomes plan's phase 1. The 3D planet viewer's From space paints by these same rules,
+// system/surface.ts: a change to one is a change to the other.)
 vec4 groundAt(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w) {
   float wild = 1.0 - home;
   // Its sea and its lakes: wherever the ground lies under their surface (docs/TERRAIN_PLAN.md phase 5): the sea's (its surface 0, its level) as it is

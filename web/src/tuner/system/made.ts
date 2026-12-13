@@ -231,7 +231,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'biomes',
     title: 'Its biomes',
-    how: 'The quick biomes the 3D planet draws (globeGlsl.ts groundAt), without the noise that breaks their borders, by Köppen’s thresholds (its climate): ice and bare rock where its warmest season stays cold, tundra, taiga, woods, meadows; steppe under its dry edge and desert under half of it; jungle where it is tropical and its driest month wet, savanna where it is tropical and dry for a season; the sea, frozen where its summer stays cold. Beside it, its land as Play in 3D paints it near the ground (its covers), each one’s share beside the Earth’s (TERRAIN_RULES 5.2), and a way to its nearest place there.',
+    how: 'Its biomes by the one rule Play in 3D paints its land by near the ground (its covers), without the field that breaks their borders, by its climate: ice and bare rock where its warmest season stays cold, desert under half its dry edge, woods where its growing season is warm and wet enough (taiga in the cold, jungle or savanna where it is tropical), tundra, steppe or savanna under its dry edge, meadows; the sea, frozen where its summer stays cold. Where nothing grows by its water, bare earth; without water, no ice but a Mars’s caps, and its ground by its past: its old high ground over the lowest third of its land, its old lava plains under it. Beside it, each one’s share beside the Earth’s (TERRAIN_RULES 5.2), and a way to its nearest place there.',
   },
   {
     id: 'gate',
@@ -530,7 +530,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       return {
         colour: (d, out, o) => {
           read(d);
-          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk))], out, o);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk), m[3]!, map.kit)], out, o);
           const k = able[cellOf(size, d)]! & 1 ? 1 : 0.3;
           for (let i = 0; i < 3; i++) out[o + i] = out[o + i]! * k;
         },
@@ -580,7 +580,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       return {
         colour: (d, out, o) => {
           read(d);
-          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk))], out, o);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk), m[3]!, map.kit)], out, o);
         },
       };
   }
@@ -691,7 +691,7 @@ export function biomeShares(made: Made): Record<QuickBiome, number> {
   let [land, sea] = [0, 0];
   const { cells } = made.map;
   for (let c = 0; c < made.ways.length; c++) {
-    const b = biomeAt(cells[c * CHANNELS]!, cells[c * CHANNELS + 1]!, cells[c * CHANNELS + 2]!, made.map.climate.subarray(c * CHANNELS, (c + 1) * CHANNELS));
+    const b = biomeAt(cells[c * CHANNELS]!, cells[c * CHANNELS + 1]!, cells[c * CHANNELS + 2]!, made.map.climate.subarray(c * CHANNELS, (c + 1) * CHANNELS), cells[c * CHANNELS + 3]!, made.map.kit);
     shares[b] += made.areas[c]!;
     if (b === 'sea' || b === 'sea ice') sea += made.areas[c]!;
     else land += made.areas[c]!;
@@ -763,7 +763,7 @@ export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNo
           { label: 'Its sun and air could evaporate', value: `${rainWords(steps.climate.pet[c]!)}: its aridity ${steps.climate.aridity[c]!.toFixed(2)}` },
         ]
       : []),
-    { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, k) },
+    { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, k, m[3]!, map.kit) },
     { label: 'Detail', value: `${finest ? `level ${finest}` : 'the first map'}, cells of some ${cellWords(cellKm(finest, map.radiusKm))}` },
   );
   return rows;
