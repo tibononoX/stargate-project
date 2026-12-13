@@ -43,7 +43,7 @@ export function bulkhead({ fore, aft, lining }: { fore: Mesh; aft: Mesh; lining:
       const on = (p: readonly P2[]) => p.map(([x, h]): P2 => [side * x, h]);
       // (Its face in two, either side of what is sunk in it.)
       const [foot, tip] = [SUNK[0]!, SUNK[3]!];
-      for (const part of [[[half, 0], [foot[0], 0], ...SUNK.slice(0, 4), [tip[0], 2.13], [0, 2.13], [0, high], [half, high]], [[foot[0], 0], [1.16, 0], [1.16, 1.72], [0.8, 2.13], [tip[0], 2.13], ...SUNK.slice(3), foot]] as P2[][]) mesh.shaded(surf, on(part), 0, mul(IN, shade), MAT.cabin, () => 1, 0.14);
+      for (const part of [[[half, 0], [foot[0], 0], ...SUNK.slice(0, 4), [tip[0], 2.13], [0, 2.13], [0, high], [half, high]], [[foot[0], 0], [1.1, 0], [1.1, 1.72], [0.8, 2.13], [tip[0], 2.13], ...SUNK.slice(3), foot]] as P2[][]) mesh.shaded(surf, on(part), 0, mul(IN, shade), MAT.cabin, () => 1, 0.14);
       sunken(mesh, surf, on(SUNK), DEEP, mul(IN, shade));
     }
   }

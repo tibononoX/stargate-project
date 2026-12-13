@@ -199,11 +199,11 @@ export class Mesh {
         this.flat([at(0, 0), at(1, 0), at(1, 1), at(0, 1)], n, col, mat);
       }
   }
-  /** A rod from one end to the other (neither over the other), so thick: eight faces round it, its ends closed. */
+  /** A rod from one end to the other, so thick: eight faces round it, its ends closed. */
   rod(a: V3, b: V3, r: number, col: V3, mat: number) {
     const n = 8;
     const way = unit(sub(b, a));
-    const right = unit(cross([0, 1, 0], way));
+    const right = unit(cross(Math.abs(way[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], way));
     const up = cross(way, right);
     const ring = (k: number) => add(mul(right, Math.cos((2 * Math.PI * k) / n)), mul(up, Math.sin((2 * Math.PI * k) / n)));
     for (let k = 0; k < n; k++) {

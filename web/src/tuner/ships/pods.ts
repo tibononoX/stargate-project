@@ -1,0 +1,296 @@
+// The puddle jumper's drive pods (the owner's request, 2026-12-13: "make the retractable pods on the side"), after the show's film of it folding them: each a
+// panel of its side that goes out, down and round a little, then an engine (engine.ts) that swings up behind it on two bars; a broad flat piston of seven
+// lengths, one in another, the first sliding out of rails pinned in the bay, holds the panel to the hull, the show's two white cylinders on its first (the
+// owner's word and pictures, 2026-12-13). Its panel's
+// plates are that film's last frames laid flat on our hull, its way the panel's corners followed through twenty-four of them,
+// their cameras solved from the shot alone (outside the repo; docs/jumper-plan/06-pods.md). Here the panel, the bay it comes out of, where each part is on its
+// way. Made shut, in the hull's own frame, its port side; the starboard one the same the other way round. Pure.
+import { STAGES, engine, half, rails, stage, strut } from './engine.ts';
+import { COLOURS, MAT, Mesh, add, cross, mul, sub, unit, withHoles, type Corner } from './mesh.ts';
+import { rampOn, type RampWay } from './ramp.ts';
+import { type P2, type Surface, type V3 } from './relief.ts';
+import type { Shape } from './shape.ts';
+import { cutIn, roundTo, sideSurface, slant, standing, tilted, type Flank } from './side.ts';
+
+const DEG = Math.PI / 180;
+const HULL = COLOURS[MAT.hull]!;
+
+/** How deep under the hull's surface the base its plates stand on is sunk; how thick a pod's panel is: shut, it stands just off that base. */
+export const SIDE_DEEP = 0.14;
+const THICK = 0.13;
+/**
+ * The panel's rear edge, past the hull's own end there (along it from the roof's rear end, how high: m), as the show's stills from in front and its clip from
+ * behind have it; then the panel's outline round from its lower rear corner (along, round): a corner cut off it aslant, its foot over the hull's own, its fore
+ * edge, its upper one in steps.
+ */
+const END: readonly P2[] = [[1.09, 1.3798], [1.135, 1.2], [1.225, 0.95], [1.315, 0.72], [1.35, 0.633]];
+const OUTLINE: readonly P2[] = [[1.385, 2.145], [1.985, 2.145], [2.875, 1.592], [5.07, 1.592], [5.06, 2.42], [4.56, 2.73], [3.9, 2.73], [3.6, 3.0]];
+/** What is under the corner cut off it stays on the hull: where that begins (along, round), a channel's width from the hull's foot, which runs on unbroken. */
+export const CORNER: readonly P2[] = [[-0.2, 2.125], [1.979, 2.125], [2.72, 1.665], [-0.2, 1.665]];
+export const FOOT = 1.58;
+/**
+ * The faces on it, each flatter than the hull's curve: its upper half standing out along a stepped line, running down flush; its foot's the same; in the upper
+ * one a wedge cut in; between them a long recess in steps, its foot deepest, a slot along that deeper still to its fore end.
+ */
+const UPPER: readonly P2[] = [
+  [4.444, 2.402], [4.2, 2.596], [3.7, 2.616], [3.525, 2.79], [3.0, 2.799], [2.9125, 2.657], [2.375, 2.657], [2.27, 2.521], [2.1, 2.533], [2.2, 2.657], [1.4875, 2.657],
+  [1.3875, 2.527], [1.36, 2.402],
+];
+const upper = slant([1.36, 2.402, 0.004], [4.444, 2.402, 0.004], [3.525, 2.79, 0.045]);
+const LOWER: readonly P2[] = [
+  [4.89, 1.612], [4.756, 1.694], [4.45, 1.694], [4.4, 1.758], [3.825, 1.758], [3.79, 1.799], [3.48, 1.799], [3.3375, 1.658], [2.875, 1.653], [2.9, 1.612],
+];
+const lower = slant([4.89, 1.612, 0.004], [2.9, 1.612, 0.004], [3.79, 1.799, 0.036]);
+const WEDGE: readonly P2[] = [[3.265, 2.42], [3.106, 2.507], [2.8, 2.507]];
+const wedge = slant([3.265, 2.42, upper(3.265, 2.42)], [2.8, 2.507, upper(2.8, 2.507)], [3.106, 2.507, -0.04]);
+const RECESS: readonly P2[] = [
+  [4.731, 1.951], [4.731, 2.041], [3.98, 2.041], [3.925, 2.082], [3.8125, 2.153], [3.1375, 2.16], [2.9625, 2.293], [2.13, 2.299], [2.344, 2.139], [2.781, 2.16], [3.056, 1.951],
+];
+const recess = slant([4.731, 1.951, -0.05], [3.056, 1.951, -0.05], [2.13, 2.3, -0.03]);
+const SLOT: readonly P2[] = [[4.723, 1.959], [4.723, 2.034], [3.2, 2.034], [3.075, 1.959]];
+const slot = slant([4.723, 1.959, -0.092], [4.723, 2.034, -0.088], [3.075, 1.959, -0.052]);
+
+/** The whole outline of the panel, along and round. */
+const panelOf = (flank: Flank): P2[] => [...OUTLINE, ...END.map(([u, y]): P2 => [u, roundTo(flank, y)])];
+
+/** The panel, shut: its skin, its edge, its inner side with the cradle that holds the engine on it. */
+function panel(mesh: Mesh, s: Shape, flank: Flank) {
+  const surf = sideSurface(s, flank);
+  const poly = panelOf(flank);
+  mesh.laid(surf, withHoles(poly, [WEDGE, RECESS]), 0, HULL, MAT.hull);
+  // (Rubbed but where it comes against the corner that stays.)
+  mesh.worn(surf, poly, 0, HULL, { keep: (i) => i > 1 });
+  mesh.wall(surf, poly, -THICK, 0, mul(HULL, 0.92), MAT.hull);
+  mesh.laid(surf, poly, -THICK, mul(HULL, 0.45), MAT.hull, true);
+  const [up, low, floor] = [tilted(surf, upper), tilted(surf, lower), tilted(surf, recess)];
+  standing(mesh, surf, up, UPPER, HULL, [WEDGE]);
+  standing(mesh, surf, low, LOWER, HULL);
+  cutIn(mesh, up, tilted(surf, wedge), WEDGE, HULL, 0.4);
+  cutIn(mesh, surf, floor, RECESS, HULL, 0.3, [SLOT]);
+  cutIn(mesh, floor, tilted(surf, slot), SLOT, HULL, 0.12, [], false);
+  cradle(mesh, surf);
+}
+
+/**
+ * What its inner side carries, between it and the engine: ribs, rails, boxes, no nearer the bars' way than a centimetre; the pins its bars turn on, and low
+ * down the lugs and the pin of the piston that holds it; fore of the engine a plate like a fin, pointing in to the hull.
+ */
+function cradle(mesh: Mesh, side: Surface) {
+  const inner: Surface = { at: (u, r, h) => side.at(u, r, -THICK - h), out: (u, r) => mul(side.out(u, r), -1), bends: side.bends };
+  const [DARK, STEEL]: [V3, V3] = [[0.1, 0.105, 0.1], [0.3, 0.305, 0.3]];
+  const box = (u0: number, u1: number, r0: number, r1: number, h: number, col: V3) => mesh.slab(inner, [[u0, r0], [u1, r0], [u1, r1], [u0, r1]], -0.01, h, col, MAT.belly);
+  for (const u of [2.42, 2.78, 3.14, 3.5]) box(u, u + 0.05, 2.0, 2.84, 0.022, mul(HULL, 0.95));
+  box(2.02, 3.62, 2.72, 2.77, 0.055, STEEL);
+  box(1.98, 3.95, 2.5, 2.55, 0.05, mul(STEEL, 0.8));
+  for (const [u0, u1, r0, r1, h, k] of [[2.5, 2.74, 2.57, 2.7, 0.045, 1], [2.86, 3.1, 2.3, 2.48, 0.04, 1.4], [3.22, 3.46, 2.57, 2.7, 0.05, 0.9], [2.5, 2.72, 2.2, 2.46, 0.035, 0.8], [3.6, 3.82, 2.1, 2.46, 0.04, 1.2]] as const) box(u0, u1, r0, r1, h, mul(DARK, k * 1.3));
+  // (Forward of the bars' way, where there is room: deeper ones, two pipes over them.)
+  box(4.12, 4.5, 2.12, 2.56, 0.085, mul(HULL, 0.8));
+  box(4.52, 4.86, 1.98, 2.3, 0.08, DARK);
+  box(4.16, 4.4, 2.22, 2.44, 0.11, STEEL);
+  for (const [y, x] of [[0.66, 1.53], [0.74, 1.53]] as const) mesh.rod([x, y, -0.42], [x, y, 0.2], 0.018, mul(STEEL, 1.3), MAT.belly);
+  for (const z of PIVOTS) mesh.rod([BAR.x - 0.016, BAR.y, z], [1.62, BAR.y, z], 0.03, PIN, MAT.belly);
+  // (The lugs the piston's last length is pinned to, low on it, either side of its eye; a block behind them.)
+  for (const way of [1, -1]) mesh.box([HINGE[0] - 0.022, HINGE[1] - 0.028, SLIDE.z + way * 0.198], [1.58, HINGE[1] + 0.028, SLIDE.z + way * 0.23], mul(HULL, 0.85), MAT.hull);
+  mesh.box([HINGE[0] + 0.03, HINGE[1] - 0.04, SLIDE.z - 0.26], [1.58, HINGE[1] + 0.04, SLIDE.z + 0.26], mul(HULL, 0.75), MAT.hull);
+  mesh.rod([HINGE[0], HINGE[1], SLIDE.z - 0.234], [HINGE[0], HINGE[1], SLIDE.z + 0.234], 0.016, PIN, MAT.belly);
+  const fin: Surface = { at: (x, z, h) => [x, 0.325 + h, z], out: () => [0, 1, 0], bends: [] };
+  const shape: P2[] = [[1.62, -0.4], [1.62, 0.3], [1.5, 0.3], [1.22, 0.04], [1.22, -0.04]];
+  mesh.slab(fin, shape, -0.014, 0.014, mul(HULL, 0.95), MAT.hull);
+  mesh.laid(fin, shape, -0.014, mul(HULL, 0.6), MAT.hull, true);
+}
+
+/**
+ * How its parts are held, in the hull's own frame, shut (across, up; along): the bars' pins on the panel, so far apart, how long they are, how far in from the
+ * panel's own lean they swing up; the hull's pin the slide turns on, at the bay's back under the engine, and the panel's, low on its inner side; how far along
+ * the slide's middle is. Its plates are each as long as the way between those pins is, shut.
+ */
+const BAR = { x: 1.56, y: 0.335, long: 1, lean: 7 * DEG };
+const PIVOTS = [-1.91, -1.51] as const;
+export const ROOT: P2 = [1.15, 0.26];
+export const HINGE: P2 = [1.505, 0.17];
+export const SLIDE = { z: -1.1, long: Math.hypot(HINGE[0] - ROOT[0], HINGE[1] - ROOT[1]) };
+export const PIN: V3 = [0.78, 0.8, 0.82];
+/** How far the half of its engine by the hull slides out of the other, once up; how far round it leans then. */
+const APART = 0.19;
+const ROLL = 16 * DEG;
+
+/** Its moving parts: the piston's rails and its lengths from the hull's pin out. */
+export const POD_PARTS = ['panel', 'engine', 'half', 'aftBar', 'foreBar', 'rails', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'stage7'] as const;
+export type PodPart = (typeof POD_PARTS)[number];
+/** Where a part is: the ways its three axes point, and where its own origin is. */
+export type Place = { x: V3; y: V3; z: V3; at: V3 };
+/** A place of a part, and a way, once it is there. */
+export const put = (m: Place, [x, y, z]: Readonly<V3>): V3 => add(m.at, facing(m, [x, y, z]));
+export const facing = (m: Place, [x, y, z]: Readonly<V3>): V3 => [m.x[0] * x + m.y[0] * y + m.z[0] * z, m.x[1] * x + m.y[1] * y + m.z[1] * z, m.x[2] * x + m.y[2] * y + m.z[2] * z];
+/** One after another: what `b` puts somewhere, put by `a`; what undoes one (none of them stretches anything). */
+const after = (a: Place, b: Place): Place => ({ x: facing(a, b.x), y: facing(a, b.y), z: facing(a, b.z), at: put(a, b.at) });
+const undo = (m: Place): Place => {
+  const turned: Place = { x: [m.x[0], m.y[0], m.z[0]], y: [m.x[1], m.y[1], m.z[1]], z: [m.x[2], m.y[2], m.z[2]], at: [0, 0, 0] };
+  return { ...turned, at: mul(facing(turned, m.at), -1) };
+};
+/** The same on the other side of the ship. */
+export const across = ({ x, y, z, at }: Place): Place => ({ x: [x[0], -x[1], -x[2]], y: [-y[0], y[1], y[2]], z: [-z[0], z[1], z[2]], at: [-at[0], at[1], at[2]] });
+/** Turned so far about a line along the ship (radians, its top inward), from one place across it to another, so far along. */
+const about = (turn: number, [x, y]: P2, [tx, ty]: P2, along = 0): Place => {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  return { x: [c, s, 0], y: [-s, c, 0], z: [0, 0, 1], at: [tx - (x * c - y * s), ty - (x * s + y * c), along] };
+};
+
+const soft = (t: number) => {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+};
+/**
+ * The panel's way, as the film has it: out so far and down so far (m), its top leaning out by so much, quicker at first; straight out for the first hand's
+ * breadth, off the hull's foot. Then, as the engine swings up, a little more. It turns about this place (across, up).
+ */
+const HUB: P2 = [1.75, 1];
+const WAY = { out: 1.78, down: 0.72, turn: 17 * DEG, straight: 0.06, bent: 0.8 };
+const LAST = { out: 0.01, up: 0.03, turn: 4.5 * DEG };
+/** How much of it all is the panel's way, from its start, and the engine's, to its end: they overlap. */
+const SHARE = 0.56;
+
+/** Where each part of the port pod is, so much of the way out (0 shut, 1 out), from where it is shut. */
+export function podPlaces(out: number): Record<PodPart, Place> {
+  const now = posed(out);
+  return Object.fromEntries(POD_PARTS.map((part) => [part, after(now[part], undo(SHUT[part]))])) as Record<PodPart, Place>;
+}
+/** The frame each part is made in (the panel, the engine and its half: the hull's own), so much of the way out. */
+function posed(out: number): Record<PodPart, Place> {
+  const [go, swing] = [soft(out / SHARE), soft((out - 1 + SHARE) / SHARE)];
+  const down = (k: number) => k - WAY.straight * (1 - Math.exp(-k / WAY.straight));
+  const turn = (WAY.turn * (1 + WAY.bent) * go) / (go + WAY.bent) + LAST.turn * swing;
+  const by: P2 = [WAY.out * go + LAST.out * swing, (-WAY.down * down(go)) / down(1) + LAST.up * swing];
+  const panel = about(-turn, HUB, [HUB[0] + by[0], HUB[1] + by[1]]);
+  // Its bars: up in a plane that leans in from the panel's own. (While the engine is still by the hull they hold it level, whatever the panel does.)
+  const pin = put(panel, [BAR.x, BAR.y, 0]);
+  const low = Math.max(0, BAR.y - pin[1]) / BAR.long;
+  const held = Math.asin(low / Math.pow(1 + Math.pow(low / 0.22, 6), 1 / 6));
+  const lift = held + (Math.PI / 2 - held) * swing;
+  const lean = turn - BAR.lean;
+  const up: V3 = [Math.sin(lean), Math.cos(lean), 0];
+  const bz = add(mul([0, 0, 1], Math.cos(lift)), mul(up, Math.sin(lift)));
+  const bx: V3 = [Math.cos(lean), -Math.sin(lean), 0];
+  const bar = (along: number): Place => ({ x: bx, y: cross(bz, bx), z: bz, at: [pin[0], pin[1], along] });
+  const end = put(bar(PIVOTS[0]), [0, 0, BAR.long]);
+  const engineAt = about(ROLL * swing, [BAR.x, BAR.y], [end[0], end[1]], end[2] - PIVOTS[0] - BAR.long);
+  const slid = APART * soft((swing - 0.35) / 0.65);
+  // Its piston, straight from the hull's pin to the panel's, turning about the one by some ten degrees as the panel goes: its rails at the one, its lengths
+  // each as much further out than the one before, the last at the panel.
+  const tip = put(panel, [HINGE[0], HINGE[1], 0]);
+  const reach = Math.hypot(tip[0] - ROOT[0], tip[1] - ROOT[1]);
+  const sx: V3 = [(tip[0] - ROOT[0]) / reach, (tip[1] - ROOT[1]) / reach, 0];
+  const length = (k: number): Place => {
+    const at = (k / STAGES) * (reach - SLIDE.long);
+    return { x: sx, y: [-sx[1], sx[0], 0], z: [0, 0, 1], at: [ROOT[0] + sx[0] * at, ROOT[1] + sx[1] * at, 0] };
+  };
+  return {
+    panel, engine: engineAt, half: after(engineAt, about(0, [0, 0], [-slid, 0])), aftBar: bar(PIVOTS[0]), foreBar: bar(PIVOTS[1]),
+    rails: length(0), stage1: length(1), stage2: length(2), stage3: length(3), stage4: length(4), stage5: length(5), stage6: length(6), stage7: length(7),
+  };
+}
+const SHUT = posed(0);
+
+/** On its way out or in, as the ramp goes (ramp.ts): gently away, gently to rest; how long it takes, s (the film's: a second for the panel, as long for the engine). */
+export const PODS = { seconds: 2.4, ease: 0.5 } as const;
+export const podsOn = (way: RampWay, to: number, later: number): RampWay => rampOn(way, to, later, PODS);
+
+/** A mesh made somewhere else in another: each place and each way of it as `at` and `way` put them. */
+class Elsewhere extends Mesh {
+  private readonly to: Mesh;
+  private readonly at: (p: V3) => V3;
+  private readonly way: (n: V3) => V3;
+  constructor(to: Mesh, at: (p: V3) => V3, way: (n: V3) => V3) {
+    super();
+    [this.to, this.at, this.way] = [to, at, way];
+  }
+  override poly(c: readonly Corner[], col: V3, mat: number, how: { facing?: V3; size?: P2; edges?: number } = {}) {
+    const want = how.facing ?? c.reduce<V3>((m, q) => add(m, q.n), [0, 0, 0]);
+    this.to.poly(c.map((q) => ({ ...q, p: this.at(q.p), n: this.way(q.n) })), col, mat, { ...how, facing: this.way(want) });
+  }
+}
+/** What is made for the port side, on the starboard one. */
+export const mirrored = (to: Mesh): Mesh => new Elsewhere(to, ([x, y, z]) => [-x, y, z], ([x, y, z]) => [-x, y, z]);
+const made = (to: Mesh, place: Place): Mesh => new Elsewhere(to, (p) => put(place, p), (n) => facing(place, n));
+
+/** A moving part of one of its pods: which, on which side (1 port, -1 starboard), its triangles, shut. */
+export type Pod = { part: PodPart; side: 1 | -1; data: Float32Array };
+/** Its pods' parts, shut. */
+export function pods(s: Shape, flank: Flank): Pod[] {
+  return ([1, -1] as const).flatMap((side) =>
+    POD_PARTS.map((part): Pod => {
+      const whole = new Mesh();
+      const to = side > 0 ? whole : mirrored(whole);
+      if (part === 'panel') panel(to, s, flank);
+      else if (part === 'engine') engine(to, PIVOTS.map((z): V3 => [BAR.x, BAR.y, z + BAR.long]));
+      else if (part === 'half') half(to);
+      else if (part === 'aftBar' || part === 'foreBar') strut(made(to, SHUT[part]), BAR.long);
+      else if (part === 'rails') rails(made(to, SHUT[part]), SLIDE);
+      else stage(made(to, SHUT[part]), Number(part.at(-1)), SLIDE);
+      return { part, side, data: new Float32Array(whole.out) };
+    }),
+  );
+}
+
+/**
+ * The bay a pod comes out of, cut in the base behind its panel, a ledge left all round that the panel covers: its aft edge and its fore one, each from its foot
+ * up (along, round); how far out from the hull's middle its back is, just outside the cabin's wall.
+ */
+const AFT: readonly P2[] = [[2.97, 1.615], [2.022, 2.204], [1.46, 2.88]];
+const FORE: readonly P2[] = [[4.97, 1.615], [4.97, 2.365], [4.5, 2.655], [3.85, 2.655], [3.6, 2.88]];
+export const BAY = { back: 1.115, steps: [...new Set([...AFT, ...FORE].map(([, r]) => r))] } as const;
+/** Between two corners round the base: where the bay is open there, along the hull at each of them, from its aft edge to its fore one. */
+export function openAt(lo: number, hi: number): { aft: P2; fore: P2 } | null {
+  const middle = (lo + hi) / 2;
+  const edge = (line: readonly P2[]): P2 | null => {
+    const i = line.findIndex(([, r], k) => k > 0 && line[k - 1]![1] < middle && middle < r);
+    if (i < 0) return null;
+    const [a, b] = [line[i - 1]!, line[i]!];
+    const at = (r: number) => a[0] + ((b[0] - a[0]) * (r - a[1])) / (b[1] - a[1]);
+    return [at(lo), at(hi)];
+  };
+  const [aft, fore] = [edge(AFT), edge(FORE)];
+  return aft && fore && { aft, fore };
+}
+
+/** The bay, and what in it stays: straight in from its edge to its back, dark; two rows of cylinders under its head, a strut aft, the lugs its piston turns in. */
+export function bay(mesh: Mesh, s: Shape, flank: Flank) {
+  const surf = sideSurface(s, flank);
+  const DARK: V3 = mul(COLOURS[MAT.belly]!, 0.75);
+  const at = (u: number, r: number, back: boolean): Corner['p'] => {
+    const p = surf.at(u, r, -SIDE_DEEP);
+    return back ? [BAY.back, p[1], p[2]] : p;
+  };
+  // (The less of the day reaches a place the further in it is.)
+  const face = (line: readonly (readonly [number, number, boolean])[], n: V3) =>
+    mesh.poly(line.map(([u, r, back]) => ({ p: at(u, r, back), n, lit: back ? 0.22 : 0.8 })), DARK, MAT.belly, { facing: n });
+  const strips = flank.slice(1).flatMap((b, k) => {
+    const open = openAt(flank[k]!.s, b.s);
+    return open ? [{ lo: flank[k]!.s, hi: b.s, ...open }] : [];
+  });
+  strips.forEach(({ lo, hi, aft, fore }, k) => {
+    face([[aft[0], lo, false], [aft[1], hi, false], [aft[1], hi, true], [aft[0], lo, true]], aftWay(at(aft[0], lo, true), at(aft[1], hi, true), 1));
+    face([[fore[0], lo, false], [fore[1], hi, false], [fore[1], hi, true], [fore[0], lo, true]], aftWay(at(fore[0], lo, true), at(fore[1], hi, true), -1));
+    face([[aft[0], lo, true], [fore[0], lo, true], [fore[1], hi, true], [aft[1], hi, true]], [1, 0, 0]);
+    // (Its floor, its head, and where one of its edges steps in, a piece of head.)
+    const under = strips[k - 1];
+    if (!under) face([[aft[0], lo, false], [fore[0], lo, false], [fore[0], lo, true], [aft[0], lo, true]], [0, 1, 0]);
+    else if (under.fore[1] > fore[0] + 1e-4) face([[fore[0], lo, false], [under.fore[1], lo, false], [under.fore[1], lo, true], [fore[0], lo, true]], [0, -1, 0]);
+    if (!strips[k + 1]) face([[aft[1], hi, false], [fore[1], hi, false], [fore[1], hi, true], [aft[1], hi, true]], [0, -1, 0]);
+  });
+  const PALE: V3 = [0.4, 0.41, 0.41];
+  for (const x of [1.27, 1.45]) {
+    for (const [z0, z1] of [[-2.62, -2.2], [-2.12, -1.7], [-1.62, -1.2]] as const) mesh.rod([x, 1.195, z0], [x, 1.195, z1], 0.034, PALE, MAT.belly);
+    mesh.rod([x, 1.195, -2.7], [x, 1.195, -1.12], 0.02, mul(PALE, 0.4), MAT.belly);
+  }
+  mesh.rod([1.12, 0.78, -2.56], [1.5, 1.14, -2.78], 0.035, mul(PALE, 0.8), MAT.belly);
+  mesh.rod([1.12, 0.7, -2.5], [1.5, 0.98, -2.66], 0.02, mul(PALE, 0.5), MAT.belly);
+  const [x, y] = ROOT;
+  for (const way of [1, -1]) mesh.box([BAY.back - 0.005, y - 0.035, SLIDE.z + way * 0.455], [x + 0.032, y + 0.03, SLIDE.z + way * 0.476], mul(HULL, 0.8), MAT.hull);
+  mesh.rod([x, y, SLIDE.z - 0.48], [x, y, SLIDE.z + 0.48], 0.016, PIN, MAT.belly);
+}
+/** The way out of a wall straight across the hull, from one place up it to another, facing fore (1) or aft (-1). */
+function aftWay(a: V3, b: V3, fore: 1 | -1): V3 {
+  const n = unit(cross([1, 0, 0], sub(b, a)));
+  return n[2] * fore > 0 ? n : mul(n, -1);
+}
