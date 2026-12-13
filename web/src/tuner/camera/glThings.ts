@@ -143,7 +143,10 @@ export class Strewn extends Lattice<Lying> {
 /** (`flora`: a plant's, the flora's layout, drawn by plantsGlsl.ts; `index`: its numbers' type.) */
 type Mesh = { corners: WebGLBuffer; triangles: WebGLBuffer; count: number; flora: boolean; index: number };
 /** Those of a kind among some (Near), the nearest first, by how far in BINS steps: their places (NEAR), how many there are, how many up to each step's end; how far any reaches past its own, m. */
-type List = { vao: WebGLVertexArrayObject; places: WebGLBuffer; mesh: Mesh; many: number; ends: Uint32Array; spare: number };
+/** Each kind's near ones: as sent to the card (`places`), a copy kept here (`data`), those of them in the view this draw (`shown`); its ball, its middle's height and its reach round its foot, times its size. */
+type List = { vao: WebGLVertexArrayObject; places: WebGLBuffer; data: Float32Array; shown: WebGLBuffer; ball: readonly [number, number]; mesh: Mesh; many: number; ends: Uint32Array; spare: number };
+/** Whether a ball, its middle and how far round it, m, is to be drawn. */
+type Shows = (x: number, y: number, z: number, r: number) => boolean;
 /** Some of what is round a place: of which lattice, as which models; round where and for what they were looked for; a list a kind; how long each step is, m. */
 type Near = { of: Which; as: 'full' | 'rough'; key: number[]; lists: Partial<Record<Kind, List>>; step: number };
 const BINS = 16;
@@ -190,9 +193,11 @@ export class Things {
   private smallReach = 0;
   private focal = 900;
   private eye: V3 = [0, 0, 0];
-  private seenBy: { eye: { x: number; y: number; z: number }; isSeen: (x: number, y: number, z: number, r: number) => boolean } | null = null;
-  /** What was drawn last (the debug view's). */
-  counts = { models: 0, specks: 0, waiting: 0 };
+  private seenBy: { eye: { x: number; y: number; z: number }; isSeen: Shows; hidden: Shows } | null = null;
+  /** The near ones in the view this draw (`models`). */
+  private shownNow = new Float32Array(0);
+  /** What was drawn last (the debug view's); `culled`: the near ones left out, out of the view or hidden, since whoever reads it set it to 0. */
+  counts = { models: 0, specks: 0, waiting: 0, culled: 0 };
   /** The one made last (compareThings). */
   static last: Things | null = null;
 
@@ -309,7 +314,9 @@ export class Things {
     }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.triangles);
     gl.bindVertexArray(null);
-    return (set.lists[kind] = { vao, places, mesh, many: 0, ends: new Uint32Array(BINS), spare: wideOf(kind, SIZED[kind][0] + SIZED[kind][1]) + GONE[set.of] });
+    const { centre, radius } = ballOf(kind);
+    const ball = [centre[1], radius + Math.hypot(centre[0], centre[2])] as const;
+    return (set.lists[kind] = { vao, places, data: new Float32Array(0), shown: gl.createBuffer()!, ball, mesh, many: 0, ends: new Uint32Array(BINS), spare: wideOf(kind, SIZED[kind][0] + SIZED[kind][1]) + GONE[set.of] });
   }
 
   /**
@@ -376,7 +383,8 @@ export class Things {
         for (let b = 0; b < BINS; b++) list.ends[b] = inBin[i * BINS + b]! - first;
         if (list.many) {
           gl.bindBuffer(gl.ARRAY_BUFFER, list.places);
-          gl.bufferData(gl.ARRAY_BUFFER, this.laid.subarray(first * NEAR, last * NEAR), gl.DYNAMIC_DRAW);
+          list.data = this.laid.slice(first * NEAR, last * NEAR);
+          gl.bufferData(gl.ARRAY_BUFFER, list.data, gl.DYNAMIC_DRAW);
         }
       }
       first = last;
@@ -394,9 +402,9 @@ export class Things {
   }
   /**
    * Some of them drawn (their program in use): those from `beyond` to `within` m of where they were looked for; the plants' (`flora`: plantsGlsl.ts's program,
-   * `each` telling it each kind's look) or the rest.
+   * `each` telling it each kind's look) or the rest; `shows`: those of them to be drawn alone (in the view and not hidden: the owner's request, 2026-12-13).
    */
-  private models(set: Near, within = Infinity, beyond = -Infinity, flora = false, each: ((kind: Kind) => void) | null = null): number {
+  private models(set: Near, within = Infinity, beyond = -Infinity, flora = false, each: ((kind: Kind) => void) | null = null, shows: Shows | null = null): number {
     const gl = this.gl;
     let many = 0;
     for (const [kind, list] of Object.entries(set.lists) as [Kind, List][]) {
@@ -407,13 +415,32 @@ export class Things {
         if (b * set.step - list.spare < within) end = list.ends[b]!;
       }
       if (end <= first) continue;
+      let [from, count, buffer] = [first, end - first, list.places];
+      if (shows) {
+        // (Each one's ball: over its foot, as big as it is.)
+        const [high, reach] = list.ball;
+        const { data } = list;
+        if (this.shownNow.length < count * NEAR) this.shownNow = new Float32Array(2 * count * NEAR);
+        let n = 0;
+        for (let i = first; i < end; i++) {
+          const a = i * NEAR;
+          const size = data[a + 3]!;
+          if (!shows(data[a]!, data[a + 1]! + high * size, data[a + 2]!, reach * size)) continue;
+          this.shownNow.set(data.subarray(a, a + NEAR), n++ * NEAR);
+        }
+        this.counts.culled += count - n;
+        if (!n) continue;
+        [from, count, buffer] = [0, n, list.shown];
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, this.shownNow.subarray(0, n * NEAR), gl.STREAM_DRAW);
+      }
       each?.(kind);
       gl.bindVertexArray(list.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, list.places);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       const base = flora ? 4 : 3;
-      for (let i = 0; i < 3; i++) gl.vertexAttribPointer(base + i, 4, gl.FLOAT, false, NEAR * 4, (first * NEAR + 4 * i) * 4);
-      gl.drawElementsInstanced(gl.TRIANGLES, list.mesh.count, list.mesh.index, 0, end - first);
-      many += end - first;
+      for (let i = 0; i < 3; i++) gl.vertexAttribPointer(base + i, 4, gl.FLOAT, false, NEAR * 4, (from * NEAR + 4 * i) * 4);
+      gl.drawElementsInstanced(gl.TRIANGLES, list.mesh.count, list.mesh.index, 0, count);
+      many += count;
     }
     gl.bindVertexArray(null);
     return many;
@@ -443,9 +470,9 @@ export class Things {
       this.look(this.sets[of], this.eye, [Math.round(focal), on ? 1 : 0], (kind) => ((far) => (on && far > high ? far : 0))(to(kind, SIZED[kind][0] + SIZED[kind][1])), (kind, size, off) => off < to(kind, size));
     }
   }
-  /** What the eye sees of them this beat (`isSeen`: a ball in the view). */
-  view(eye: { x: number; y: number; z: number }, isSeen: (x: number, y: number, z: number, r: number) => boolean) {
-    this.seenBy = { eye, isSeen };
+  /** What the eye sees of them this beat (`isSeen`: a ball in the view; `hidden`: a ball wholly behind thick woods, asked as they are drawn: glWoods.ts `hides`). */
+  view(eye: { x: number; y: number; z: number }, isSeen: Shows, hidden: Shows = () => false) {
+    this.seenBy = { eye, isSeen, hidden };
   }
   /** Draws them, seen with `see`, those from `beyond` to `within` m of the eye; far off, on the land as it is drawn (`land`; null: ?terrain=old). */
   draw(see: readonly number[], land: Terrain | null, { now, within, beyond }: { now: number; within: number; beyond: number }) {
@@ -458,16 +485,17 @@ export class Things {
     gl.uniform1f(thing.u.u_focal!, this.focal);
     gl.uniform1f(thing.u.u_life!, lives);
     this.paintsRocks(thing.u);
-    this.counts.models += this.models(this.sets.big, within, beyond) + this.models(this.sets.small, within, beyond);
+    const { eye, isSeen, hidden } = this.seenBy;
+    const shows: Shows = (x, y, z, r) => isSeen(x, y, z, r) && !hidden(x, y, z, r);
+    this.counts.models += this.models(this.sets.big, within, beyond, false, null, shows) + this.models(this.sets.small, within, beyond, false, null, shows);
     const plant = this.plants.main;
     if (plant.p) {
       gl.useProgram(plant.p);
       gl.uniformMatrix4fv(plant.u.u_see!, false, see);
       gl.uniform1f(plant.u.u_focal!, this.focal);
       const each = (kind: Kind) => this.lookOf(plant, kind);
-      this.counts.models += this.models(this.sets.big, within, beyond, true, each) + this.models(this.sets.small, within, beyond, true, each);
+      this.counts.models += this.models(this.sets.big, within, beyond, true, each, shows) + this.models(this.sets.small, within, beyond, true, each, shows);
     }
-    const { eye, isSeen } = this.seenBy;
     gl.useProgram(speck.p);
     const u = speck.u;
     gl.uniformMatrix4fv(u.u_see!, false, see);
@@ -491,7 +519,7 @@ export class Things {
       if (!reach || beyond >= reach) continue;
       gl.uniform1f(u.u_reach!, reach);
       let of: Lying | null = null;
-      for (const r of lattice.seen(eye, isSeen, Math.min(within, reach), beyond, LEAST.to / this.focal)) {
+      for (const r of lattice.seen(eye, shows, Math.min(within, reach), beyond, LEAST.to / this.focal)) {
         if (of !== r.block) {
           of = r.block;
           block.set(of.fit);

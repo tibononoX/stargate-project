@@ -382,8 +382,12 @@ export class FarGrass {
     return { i, j, cards, high, round: [x0 + cell / 2, (low + top) / 2, z0 + cell / 2, Math.hypot(cell * Math.SQRT1_2, (top - low) / 2) + across], version, done: false, seen: false };
   }
 
-  /** The cells round the eye, as far as `reach`: a few made a beat, the rings taking turns, each one's nearest first. `on`: whether any is drawn. */
-  prepare(eye: { x: number; z: number }, planes: readonly Plane[], reach: number, on: boolean, unrolled: readonly [number, number]) {
+  /**
+   * The cells round the eye, as far as `reach`: a few made a beat, the rings taking turns, each one's nearest first. `on`: whether any is drawn. Those out of the
+   * view or wholly behind thick woods (`hidden`, glWoods.ts `hides`: the owner's request, 2026-12-13) are not drawn.
+   */
+  prepare(eye: { x: number; z: number }, planes: readonly Plane[], reach: number, on: boolean, unrolled: readonly [number, number], hidden: (x: number, y: number, z: number, r: number) => boolean = () => false) {
+    const shows = (round: readonly number[]) => isSeen(planes, round[0]!, round[1]!, round[2]!, round[3]!) && !hidden(round[0]!, round[1]!, round[2]!, round[3]!);
     this.reach = reach;
     this.shown = 0;
     while (on && ringOf(this.shown).inner < reach) this.shown++;
@@ -405,7 +409,7 @@ export class FarGrass {
         if (Math.hypot(Math.max(dx, 0, -dx - cell), Math.max(dz, 0, -dz - cell)) > to || Math.hypot(Math.max(Math.abs(dx), Math.abs(dx + cell)), Math.max(Math.abs(dz), Math.abs(dz + cell))) < from) continue;
         const c = ring.cells[slotOf(i, j)];
         const held = c?.i === i && c.j === j;
-        if (held) c.seen = isSeen(planes, ...c.round);
+        if (held) c.seen = shows(c.round);
         if (!held || (c.version !== null && c.version !== version)) wanted.push([i, j]);
       }
     }
@@ -417,7 +421,7 @@ export class FarGrass {
         if (performance.now() > until) return;
         const ring = this.rings[r]!;
         const c = this.make(ring, r, ...at, unrolled);
-        c.seen = isSeen(planes, ...c.round);
+        c.seen = shows(c.round);
         ring.cells[slotOf(c.i, c.j)] = c;
         this.send(ring, slotOf(c.i, c.j), c);
       }

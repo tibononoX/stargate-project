@@ -69,4 +69,38 @@ describe('the skyline', () => {
     }
     expect(hidden).toBeGreaterThan(3000);
   });
+
+  it('asked once all is in (rocks, grass): hides what is behind a wood, never what stands before it, whatever is farther', () => {
+    const s = new Skyline();
+    s.stands(300, 0, 32, 6);
+    s.stands(2000, 0, 200, 200);
+    // (Before the near wood, however low: the far hill's steepness is not its.)
+    expect(s.behind(150, 0, 2, -1.5)).toBe(false);
+    // (Between the two: under the near wood's top.)
+    expect(s.behind(800, 0, 2, -1)).toBe(true);
+    expect(s.behind(800, 0, 2, 40)).toBe(false);
+    // (Beyond the hill, under it.)
+    expect(s.behind(3000, 0, 10, 250)).toBe(true);
+    expect(s.behind(150, 300, 2, -1.5)).toBe(false);
+  });
+
+  it('asked once all is in, never hides what the walk from the nearest would show', () => {
+    // (Against asking as it goes: put in what is nearer, then ask.)
+    for (let run = 0; run < 40; run++) {
+      const stands = Array.from({ length: 60 }, (_, i) => {
+        const [a, off] = [one(run * 1000 + i) * 2 * Math.PI, 100 + one(run * 1000 + i + 500) * 3000];
+        return { x: off * Math.cos(a), z: off * Math.sin(a), half: 32, high: one(run * 1000 + i + 900) * 80 - 20, off };
+      }).sort((p, q) => p.off - q.off);
+      const all = new Skyline();
+      for (const p of stands) all.stands(p.x, p.z, p.half, p.high);
+      for (let q = 0; q < 200; q++) {
+        const [a, off, top] = [one(run * 7000 + q) * 2 * Math.PI, 50 + one(run * 7000 + q + 300) * 3500, one(run * 7000 + q + 600) * 100 - 30];
+        const [x, z] = [off * Math.cos(a), off * Math.sin(a)];
+        if (!all.behind(x, z, 3, top)) continue;
+        const walk = new Skyline();
+        for (const p of stands) if (p.off + p.half <= off - 3) walk.stands(p.x, p.z, p.half, p.high);
+        expect(walk.hides(x, z, 3, top)).toBe(true);
+      }
+    }
+  });
 });

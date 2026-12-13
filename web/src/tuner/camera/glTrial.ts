@@ -893,7 +893,7 @@ export class TrialRenderer {
   private far: { land: FarLand | null; solid: Solid; at: { x: number; z: number } | null; span: Span; version: number; stale: boolean };
   /** The planet's trees (treePlaces.ts): those round the eye, kept (glWoods.ts), and what draws them (forest.ts). */
   readonly woods: Woods;
-  private forest: Forest;
+  readonly forest: Forest;
   /** How big things are seen this beat (forest.ts zoomOf): what each tree's level goes by; how far trees are drawn, m (0: none). */
   private zoom = 1;
   private treesTo = 0;
@@ -1236,7 +1236,7 @@ export class TrialRenderer {
     if (beyond < this.treesTo) {
       const runs = this.woods.inView(within, beyond);
       this.timer?.begin('trees');
-      this.forest.draw(see, [eye.x, eye.y, eye.z], this.woods, runs, this.terrain, { zoom: this.zoom, reach: this.treesTo, now: performance.now(), within, beyond });
+      this.forest.draw(see, [eye.x, eye.y, eye.z], this.woods, runs, this.terrain, { zoom: this.zoom, reach: this.treesTo, now: performance.now(), within, beyond, seen: (x, y, z, r) => isSeen(planes, x, y, z, r) });
       this.timer?.end('trees');
     }
     // (The land in each range that reaches past the near one, as far as it goes: its lens.)
@@ -1693,10 +1693,13 @@ export class TrialRenderer {
     this.bare = bare;
     const planes = planesOf(see);
     this.turf.unrolled = origin.unrolled;
-    this.things.view(eye, (x, y, z, r) => isSeen(planes, x, y, z, r));
+    // (What thick woods hide of the rocks, plants and far grass is not drawn either: glWoods.ts `hides`, once they have looked.)
+    const hidden = (x: number, y: number, z: number, r: number) => this.woods.hides(x, y, z, r);
+    this.things.view(eye, (x, y, z, r) => isSeen(planes, x, y, z, r), hidden);
     if (this.treesTo > 0 && !v.plain) this.woods.look(eye, (x, y, z, r) => isSeen(planes, x, y, z, r), this.terrain?.apart ?? apartOf());
+    else this.woods.blind();
     if (!bare) {
-      this.turf.prepare(eye, planes, detail.grass);
+      this.turf.prepare(eye, planes, detail.grass, hidden);
       // (Every tuft's numbers, once: before anything draws its blades, the shadows' maps too.)
       // (What the cards' are kept till it changes: the season's tones and how much colder it is, the wind's way, whether the ground's textures are painted.)
       const from = this.tuftsFrom;

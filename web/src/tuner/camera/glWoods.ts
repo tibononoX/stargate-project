@@ -141,6 +141,23 @@ export class Woods extends Lattice<Block> {
     }
     this.counts.inView = inView;
     this.counts.hidden = inView - seen.length;
+    this.lookedFrom = { ...eye, apart };
+  }
+  /** Where the eye was as they last looked (`look`), and how far apart the points of the land drawn were; null: they have not this beat (`blind`). */
+  private lookedFrom: { x: number; y: number; z: number; apart: number } | null = null;
+  /** They have not looked this beat: nothing is hidden by them (`hides`). */
+  blind() {
+    this.lookedFrom = null;
+  }
+  /**
+   * Whether a ball, its middle and how far round it, m, is wholly behind their thick woods as they were seen this beat (`look`): rocks, plants and grass are not
+   * drawn there (the owner's request, 2026-12-13). On the safe side: it is taken as high as the land drawn may make it, and as not falling away with the round.
+   */
+  hides(x: number, y: number, z: number, r: number): boolean {
+    const e = this.lookedFrom;
+    if (!e) return false;
+    const [dx, dz] = [x - e.x, z - e.z];
+    return this.skyline.behind(dx, dz, r, y + r - e.y + LOOSE * e.apart * Math.hypot(dx, y - e.y, dz));
   }
   /** What is drawn of those seen (`look`) from `beyond` to `within` m of the eye, the nearest first: far off, where their order hardly matters, those side by side in a block together. */
   inView(within: number, beyond: number): Run[] {

@@ -47,6 +47,10 @@ glTrial.ts): until 2026-12-12 a jump from above 10 km never ended.
 - **What hills hide is not drawn** (`skyline.ts`): on foot, half to three in four of the tiles of trees in view are behind a hill or a nearer wood; a third from
   120 m up, none from 1 km. On the safe side by as much as a crest may be drawn off, between two of the land's points (quadtree.ts `apartOf`); checked pixel by
   pixel against everything drawn, at High and at Low.
+- **Nor what the player cannot see otherwise** (the owner's rule, 2026-12-13, CLAUDE.md): the near trees out of the view are not drawn (forest.ts `gather`: 182 of
+  260 through his eyes in the woods), nor the near rocks and plants out of it or behind thick woods (glThings.ts `models`: 561 of 705), nor the far ones and the far
+  grass behind thick woods (glWoods.ts `hides`, the skyline asked once it is all in: `behind`). The near trees are drawn twice: their depth alone, then lit where
+  theirs is the nearest, each pixel once: their cut-out leaves had the card light every leaf behind the nearest, most of a frame in the woods.
 - **They fall away with the planet's round**, as the land does: 8 m at 10 km.
 - **They stand on the land as it is drawn** (`drawnLand.ts`), not as it is: 8 km off it has a point every 77 to 154 m, so its crests are drawn tens of metres too
   low and its valleys' floors too high, and their trees hung in the air over the far ridges or lay buried. Each beat the terrain writes which of its pieces is

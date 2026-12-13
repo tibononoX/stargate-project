@@ -51,6 +51,8 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 - **WebGL only for new things**: anything new in the scene is drawn with WebGL2, with no SVG fallback. The SVG and CSS drawing is being dropped (docs/GL_PLAN.md).
 - **No world's own number in a shader's text**, in Play in 3D: it goes in the block every shader reads (`tuner/camera/worldGlsl.ts`) or in a uniform, or the browser compiles
   each new world's shaders again, 25 s in place of 5 (`worldPrograms.test.ts`).
+- **What the player cannot see is not drawn**, in Play in 3D (the owner, 2026-12-13): out of the view, behind hills and thick woods (`skyline.ts`, glWoods.ts
+  `hides`), or under a nearer leaf (cut-outs drawn depth first, then lit once a pixel). Anything new that is drawn is left out the same way (`culling.test.ts`).
 - **Everything that moves keeps to the player's frame rate limit** (60 by default). CSS animations and transitions do on their own: App holds them to the game clock
   (`lib/frameClock.ts`). Code that animates runs on `onBeat(...)`, never on its own `requestAnimationFrame`; a one-off wait says `// Not an animation: ...` on the line
   above (`frameRate.test.ts`). Steady CSS animations of two keyframes step with `paced(...)` (`lib/pace.ts`); new layers stay boxed to what they hold (`lib/bounds.ts`).

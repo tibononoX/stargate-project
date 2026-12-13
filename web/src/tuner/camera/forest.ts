@@ -23,6 +23,9 @@ import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TORCH_GLSL } from './torch.ts';
 import { TURF_GLSL } from './turf.ts';
 
+/** Whether a ball, its middle and how far round it, m, is in the view. */
+type Seen = (x: number, y: number, z: number, r: number) => boolean;
+
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 type V3 = readonly [number, number, number];
 
@@ -130,7 +133,7 @@ ${depth ? '' : '  round_(at);\n  v_leaf = u_leaves[int(a_how2.x + 0.5)];'}
 export const meshFs = (depth: boolean) => `${HEAD}
 in vec3 v_local; in vec3 v_normal; in vec3 v_colour; flat in int v_mat; in vec2 v_uv; flat in vec4 v_how; in vec3 v_at;
 flat in float v_k; flat in int v_h;
-${depth ? '' : 'flat in vec3 v_leaf;\nin vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;'}
+${depth ? '' : 'flat in vec3 v_leaf;\nin vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;\nuniform bool u_early;'}
 ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
 ${TREE_GLSL}
@@ -145,6 +148,11 @@ ${
   depth
     ? '  o = vec4(0.0);\n}'
     : `  if (!shownBy(v_how.zw)) discard;
+  // (The first of its two passes in the view: its depth alone, so that the second lights each pixel once, the nearest leaf's: Forest.draw.)
+  if (u_early) {
+    o = vec4(0.0);
+    return;
+  }
   vec3 n = normalize(v_normal);
   float foliage;
   vec3 col = paintedFlora(v_mat, v_uv, v_local, v_colour, spin(u_sunTo, -v_how.x), n, foliage, v_k, is_) * v_how.y;
@@ -437,6 +445,8 @@ export class Forest {
   /** Per tree and level: the places drawn this beat, the buffer they are in. */
   private lists: Record<string, WebGLBuffer> = {};
 
+  /** The near trees drawn as models, and those left out as out of the view (`gather`), since whoever reads them last set them to 0. */
+  counts = { models: 0, outOfView: 0 };
   constructor(gl: WebGL2RenderingContext, make: (vs: string, fs: string) => Made) {
     this.gl = gl;
     this.make = make;
@@ -586,9 +596,10 @@ export class Forest {
 
   /**
    * The trees near enough to be drawn as models this beat, sorted by tree and level, with each one's share of the dither (`levelsAt`), from `beyond` to `within`
-   * of the eye, m; `only`: their middle level alone, all of it, those within `reach` of `at` (for the shadows).
+   * of the eye, m, those in the view alone (`seen`: a ball in it; the owner's request, 2026-12-13: nothing drawn that cannot be seen); `only`: their middle level
+   * alone, all of it, those within `reach` of `at` (for the shadows, wherever they are).
    */
-  private gather(woods: Woods, eye: V3, zoom: number, now: number, [beyond, within]: readonly [number, number], only?: { at: V3; reach: number }) {
+  private gather(woods: Woods, eye: V3, zoom: number, now: number, [beyond, within]: readonly [number, number], only?: { at: V3; reach: number }, seen?: Seen) {
     const lists: Record<string, number[]> = {};
     const most = ((LEVEL_AT.mid + FADE_OVER.mid / 2) * (SIZES[0] + SIZES[1])) / zoom;
     if (!only && beyond > most) return lists;
@@ -606,8 +617,11 @@ export class Forest {
       if (!this.trees[tree]) return;
       const { centre, radius } = this.trees[tree]!;
       const [c, s] = [Math.cos(turn), Math.sin(turn)];
-      const off = Math.hypot(x + (centre[0] * c - centre[2] * s) * size - eye[0], y + centre[1] * size - eye[1], z + (centre[0] * s + centre[2] * c) * size - eye[2]);
+      const [mx, my, mz] = [x + (centre[0] * c - centre[2] * s) * size, y + centre[1] * size, z + (centre[0] * s + centre[2] * c) * size];
+      const off = Math.hypot(mx - eye[0], my - eye[1], mz - eye[2]);
       if (off > most || off - radius * size > within || off + radius * size < beyond) return;
+      if (seen && !seen(mx, my, mz, radius * size)) return void this.counts.outOfView++;
+      this.counts.models++;
       const come = Math.min(1, (now - block.since) / COMES);
       const own = [leavesOf(kept, lies), southOf(lies), 0, 0];
       for (const { level, shown } of levelsAt((off * zoom) / size)) if (level !== 'impostor' && shown[0] < come) (lists[`${tree} ${level}`] ??= []).push(x, y, z, size, turn, light, shown[0], Math.min(shown[1], come), ...own);
@@ -615,8 +629,8 @@ export class Forest {
     return lists;
   }
 
-  /** Draws the meshes of the gathered trees with `made` (its uniforms set). */
-  private drawMeshes(lists: Record<string, number[]>, made: Made, tag: string) {
+  /** Draws the meshes of the gathered trees with `made` (its uniforms set); `again`: as they were just drawn, their places already sent. */
+  private drawMeshes(lists: Record<string, number[]>, made: Made, tag: string, again = false) {
     const gl = this.gl;
     for (const [key, list] of Object.entries(lists)) {
       const [which, level] = key.split(' ') as [string, 'full' | 'mid'];
@@ -625,15 +639,16 @@ export class Forest {
       if (!tree || !parts) continue;
       const part = parts[level];
       const buffer = (this.lists[`${tag} ${key}`] ??= gl.createBuffer()!);
-      const data = new Float32Array(list);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      if (!again) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list), gl.DYNAMIC_DRAW);
+      }
       this.placesIn(part.vao, buffer);
       gl.uniform3fv(made.u.u_bark!, [0, 1, 2].map((c) => tree.bark[c]! * worldForms().bark[c]!));
       gl.uniform3fv(made.u.u_crown!, tree.crown);
       gl.uniform3fv(made.u.u_crownSize!, tree.crownSize.map((v) => Math.max(0.3, v)));
       this.lookOf(made, POOL[Number(which)]!.name);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, part.count, data.length / PLANT);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, part.count, list.length / PLANT);
     }
     gl.bindVertexArray(null);
   }
@@ -711,13 +726,23 @@ export class Forest {
    * Draws the woods' trees, seen with `see` from `eye`, `zoom` (`zoomOf`) and as far as `reach`, those from `beyond` to `within` of the eye, m: as models the near
    * ones, then as impostors, then as dots the rest, those of `runs` (glWoods.ts); far off, on the land as it is drawn (`land`; null: ?terrain=old).
    */
-  draw(see: readonly number[], eye: V3, woods: Woods, runs: readonly Run[], land: Terrain | null, { zoom, reach, now, within, beyond }: { zoom: number; reach: number; now: number; within: number; beyond: number }) {
+  draw(see: readonly number[], eye: V3, woods: Woods, runs: readonly Run[], land: Terrain | null, { zoom, reach, now, within, beyond, seen }: { zoom: number; reach: number; now: number; within: number; beyond: number; seen?: Seen }) {
     const gl = this.gl;
     if (!this.ready) return;
     let made = this.main.mesh;
     gl.useProgram(made.p);
     gl.uniformMatrix4fv(made.u.u_see!, false, see);
-    this.drawMeshes(this.gather(woods, eye, zoom, now, [beyond, within]), made, 'see');
+    // (Twice: their depth alone, then lit where theirs is the nearest, each pixel once however many leaves are behind it: their cut-outs keep the card from
+    // leaving out by itself what is hidden, and lighting them was most of a frame in the woods, 2026-12-13.)
+    const lists = this.gather(woods, eye, zoom, now, [beyond, within], undefined, seen);
+    gl.colorMask(false, false, false, false);
+    gl.uniform1i(made.u.u_early!, 1);
+    this.drawMeshes(lists, made, 'see');
+    gl.colorMask(true, true, true, true);
+    gl.depthMask(false);
+    gl.uniform1i(made.u.u_early!, 0);
+    this.drawMeshes(lists, made, 'see', true);
+    gl.depthMask(true);
     made = this.main.impostor;
     gl.useProgram(made.p);
     gl.uniformMatrix4fv(made.u.u_see!, false, see);

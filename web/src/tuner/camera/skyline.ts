@@ -9,11 +9,42 @@ const TURN = WAYS / (2 * Math.PI);
 
 export class Skyline {
   private readonly up = new Float32Array(WAYS);
+  /**
+   * In each way, as it rose: how far off what made it rise ends, m, and how steep it was then (`behind`, asked once all is in: the owner's request, 2026-12-13,
+   * nothing drawn that cannot be seen). Both only grow along each way.
+   */
+  private readonly ends: number[][] = Array.from({ length: WAYS }, () => []);
+  private readonly ups: number[][] = Array.from({ length: WAYS }, () => []);
   constructor() {
     this.clear();
   }
   clear() {
     this.up.fill(-Infinity);
+    for (let w = 0; w < WAYS; w++) this.ends[w]!.length = this.ups[w]!.length = 0;
+  }
+  /**
+   * Whether what is (x, z) off the eye, `round` m round that at most, its top `top` m over the eye, is wholly under what was put in nearer than it (`stands`),
+   * asked once it is all in, of what was not asked as it went (rocks, grass...).
+   */
+  behind(x: number, z: number, round: number, top: number): boolean {
+    const off = Math.hypot(x, z);
+    if (off <= round * 1.01) return false;
+    const near = off - round;
+    const steep = top / (top > 0 ? near : off + round);
+    const [at, wide] = [Math.atan2(z, x) * TURN, Math.asin(round / off) * TURN];
+    for (let k = Math.floor(at - wide), end = Math.floor(at + wide); k <= end; k++) {
+      const w = ((k % WAYS) + WAYS) % WAYS;
+      const [ends, ups] = [this.ends[w]!, this.ups[w]!];
+      // (The last time it rose with what ends nearer than this begins.)
+      let [lo, hi] = [0, ends.length];
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (ends[mid]! <= near) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo === 0 || ups[lo - 1]! <= steep) return false;
+    }
+    return true;
   }
   /** Whether what is (x, z) off the eye, `round` m round that at most, its top `top` m over the eye, is wholly under what is nearer. */
   hides(x: number, z: number, round: number, top: number): boolean {
@@ -33,7 +64,12 @@ export class Skyline {
     const [at, wide] = [Math.atan2(z, x) * TURN, Math.atan(half / off) * TURN];
     for (let k = Math.ceil(at - wide), end = Math.floor(at + wide) - 1; k <= end; k++) {
       const w = ((k % WAYS) + WAYS) % WAYS;
-      if (steep > this.up[w]!) this.up[w] = steep;
+      if (steep > this.up[w]!) {
+        this.up[w] = steep;
+        const ends = this.ends[w]!;
+        ends.push(Math.max(off + half, ends.at(-1) ?? 0));
+        this.ups[w]!.push(steep);
+      }
     }
   }
 }

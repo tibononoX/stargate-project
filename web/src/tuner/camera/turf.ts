@@ -434,14 +434,15 @@ export class Turf {
   }
 
   /** The patches the eye sees, by band; `planes`: its sides. Their tufts' numbers are worked out after (`work`). */
-  prepare(eye: { x: number; y: number; z: number }, planes: readonly Plane[], reach = REACH) {
+  prepare(eye: { x: number; y: number; z: number }, planes: readonly Plane[], reach = REACH, hidden?: (x: number, y: number, z: number, r: number) => boolean) {
     const gl = this.gl;
     this.reach = reach;
     this.worked = false;
     const lists: Float32Array[][] = BANDS.map(() => []);
     const high = eye.y - groundAt(eye.x, eye.z);
     const near = Math.min(reach, REACH);
-    this.far.prepare(eye, planes, reach, high < reach && reach > REACH, this.unrolled);
+    // (Its cards wholly behind thick woods not drawn: `hidden`; its blades, near, always.)
+    this.far.prepare(eye, planes, reach, high < reach && reach > REACH, this.unrolled, hidden);
     const [ux, uz] = this.unrolled;
     if (high < reach)
       for (let i = Math.floor((eye.x + ux - near) / PATCH); i <= (eye.x + ux + near) / PATCH; i++)
