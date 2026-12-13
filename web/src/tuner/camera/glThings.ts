@@ -18,6 +18,7 @@ import { LIES_FS } from './treePlacesGlsl.ts';
 import { BIG, bigOf, CLASSES, classOf, coverOf, FINE, gatheredThings, kindOf, LAIN, liesOf, ROOMS, SIZE_STEPS, SIZED, southOf, thingsIn, warmthOf, widestFirst, wideOf, type Which } from './thingPlaces.ts';
 import { COVERS, season, southLater } from './cover.ts';
 import { ballOf, farMesh, isPlant, isRock, KINDS, modelOf, plantOf, ROCK_TINT, scaleOf, type Kind, type Plant } from './things.ts';
+import { moundOf, type Mound } from './mounds.ts';
 import { LAG } from '@stargate/shared';
 import { STRIDE } from '../trees/make.ts';
 import { lookNow, type LookNow } from './treeYear.ts';
@@ -329,6 +330,7 @@ export class Things {
     const now = [...rest, lattice.changed];
     if (key.length && Math.hypot(at[0] - key[0]!, at[1] - key[1]!, at[2] - key[2]!) < GONE[set.of] && now.every((v, i) => v === key[i + 3])) return;
     set.key = [...at, ...now];
+    this.nearVersion++;
     const reaches = KINDS.map((k) => (BIG as readonly Kind[]).includes(k) === (set.of === 'big') && this[set.as][k] ? reach(k) : 0);
     const most = Math.max(...reaches);
     const { inBin } = this;
@@ -471,6 +473,22 @@ export class Things {
     }
   }
   /** What the eye sees of them this beat (`isSeen`: a ball in the view; `hidden`: a ball wholly behind thick woods, asked as they are drawn: glWoods.ts `hides`). */
+  /** How many times the near things were looked for again (`look`): what the rocks' lips (mounds.ts) are gathered again by. */
+  nearVersion = 0;
+  /** The near rocks' lips, the big ones' and the stones' (mounds.ts moundOf). */
+  moundsNear(): Mound[] {
+    const out: Mound[] = [];
+    for (const set of [this.sets.big, this.sets.small])
+      for (const [kind, list] of Object.entries(set.lists) as [Kind, List][]) {
+        if (!list.many || !isRock(kind)) continue;
+        const { data } = list;
+        for (let a = 0; a + NEAR <= data.length; a += NEAR) {
+          const m = moundOf(kind, data[a + 3]!, data[a]!, data[a + 2]!);
+          if (m) out.push(m);
+        }
+      }
+    return out;
+  }
   view(eye: { x: number; y: number; z: number }, isSeen: Shows, hidden: Shows = () => false) {
     this.seenBy = { eye, isSeen, hidden };
   }

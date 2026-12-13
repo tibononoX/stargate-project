@@ -277,12 +277,6 @@ function settle(p: Planet) {
     { summer: p.here[0]!, rain: p.here[1]!, lapse, edge: p.here[3]!, half: p.here[4]!, term: p.here[5]!, driest: p.here[6]! },
     {
       toMap: (x, z) => onMap(p.turn, wayTo(x, z)),
-      gateAt: (x, z) => {
-        if (origin.atGate) return [x, z];
-        const d = wayTo(x, z);
-        const r = Math.hypot(d[0], d[2]);
-        return r < 1e-12 ? [0, 0] : [(d[0] / r) * gateOff(d), (d[2] / r) * gateOff(d)];
-      },
       // (Its finest level, read as the planet terrain's finest pieces read it: terrain.ts mapCellOf, lod.ts whole.)
       at: (q) => {
         const a = aside(q, p.map.radiusKm);

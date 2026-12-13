@@ -4,7 +4,6 @@
 import { roomiest, VORTEX_DEFAULTS } from '../../lib/vortex.ts';
 import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
-import { bulgeAt } from './bulges.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
 import { CACTI, choiceAt, coverClimate, coverWeights, firShare, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
@@ -127,8 +126,6 @@ const flatLand = (x: number, z: number): Land => ({ over: 0, high: Infinity, mid
  */
 export type LeafLand = {
   toMap: (x: number, z: number) => V3;
-  /** A place of the flat land, m from the gate (its own while one is near it; globe.ts origin): where the ground's bulges are (bulges.ts). */
-  gateAt?: (x: number, z: number) => [number, number];
   at: (q: V3) => Land & { whole: boolean };
   version: () => number;
 };
@@ -403,18 +400,11 @@ export const walked = { leaf: true };
  * The ground one stands on, m over the gate's ground: the land as it is drawn, which `heightAt` is some centimetres off (a decimetre or two where
  * the finest bumps curve most): the planet terrain's finest pieces' triangles (quadtree.ts LEAF), each square of their grid cut along its main
  * diagonal as glTerrain.ts draws it, their corners' heights read as its height maker reads them (terrainGlsl.ts landAt; the map's place exact there,
- * terrain.ts exactRead). Under the sea, its bed (the terrain draws the sea's surface over it). The ground pushed up round the gate's legs and the DHD over
- * them (bulges.ts), as the land's finer pieces draw it (quadtree.ts FINE).
+ * terrain.ts exactRead). Under the sea, its bed (the terrain draws the sea's surface over it).
  */
 export function groundAt(x: number, z: number): number {
   const leaf = leafLand;
-  // (The bulges on the old near land too, as the grass has them: turf.ts TUFT_VS.)
-  if (!leaf || !walked.leaf) return chartGroundAt(x, z) + bulgeAt(x, z);
-  const [gx, gz] = leaf.gateAt ? leaf.gateAt(x, z) : [x, z];
-  return leafGround(leaf, x, z) + bulgeAt(gx, gz);
-}
-/** The finest pieces' triangles there (`groundAt`'s, but for the bulges). */
-function leafGround(leaf: LeafLand, x: number, z: number): number {
+  if (!leaf || !walked.leaf) return chartGroundAt(x, z);
   const { node, a, b } = nodeAt(leaf.toMap(x, z), LEAF);
   const [i, j] = [Math.min(GRID - 1, Math.floor(a)), Math.min(GRID - 1, Math.floor(b))];
   const [u, v] = [a - i, b - j];

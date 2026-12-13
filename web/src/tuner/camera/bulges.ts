@@ -2,18 +2,51 @@
 // 'bulge' around it to show it's well anchored inside the ground", then "smaller, and procedural so it changes for every world"): a low berm along each of the
 // gate's legs where its ring goes into the ground, little of it inside the ring, a low mound round the DHD's feet; highest against them, gone within a few
 // decimetres, ragged. Each world its own (`bulgesFor`, from its seed), handed to the shaders in the world's block (worldGlsl.ts), never in their text.
-// Over the land (land.ts heightAt): the walked ground adds it (`groundAt`), the finest pieces too (terrainGlsl.ts MAKER_FS), the grass (turf.ts TUFT_VS),
-// the same bits on the card as here (integer noise). Pure but for this world's seed; tested (test/bulges.test.ts).
+// Seen in depth, not moved (the owner, 2026-12-13: "pure displacement should be avoided as it tanks framerate"): the land's pixels follow the view through
+// it as through their textures' relief (glTrial.ts GROUND_LAY, raised over the ground); the land, one's feet and the grass stay where they were.
+// The same bits on the card as here (integer noise). Pure but for this world's seed; tested (test/bulges.test.ts).
 import { seededRandom } from '@stargate/shared';
 import { centreOf } from '../../lib/gateShine.ts';
 import { BAND, RADIUS, RAISED, RISE } from '../../lib/gate3d/layout.ts';
 import { SEED } from './planet.ts';
+import { feetAt } from '../../lib/dhd/mesh.ts';
+import { toWorld } from '../../lib/dhd/place.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
 /** Where the DHD stands, m from the gate, and its turn (gateWorld.ts DHD_AT, its height the land's there). */
 export const DHD_SPOT = { x: -4.1, z: 4.6, turn: 0.35 } as const;
-/** How far round its middle its feet stand, m (its legs' oval: lib/dhd/mesh.ts STANCE). */
-const DHD_ROUND = 0.42;
+/** The line round its feet on the ground, m from the gate (lib/dhd/mesh.ts feetAt, turned as it stands: place.ts toWorld). */
+export const DHD_FEET: readonly (readonly [number, number])[] = Array.from({ length: 12 }, (_, i) => {
+  const [x, , z] = toWorld({ ...DHD_SPOT, y: 0 }, feetAt((i / 12) * 2 * Math.PI));
+  return [x, z] as const;
+});
+/** Which way round that line goes (1: anticlockwise in x, z), by its area. */
+const FEET_WAY = Math.sign(DHD_FEET.reduce((s, [x, z], i) => s + x * DHD_FEET[(i + 1) % 12]![1] - DHD_FEET[(i + 1) % 12]![0] * z, 0));
+/** How far outside the line round the DHD's feet a place is, m (0 within it). */
+export function offFeet(x: number, z: number): number {
+  let [d, inside] = [Infinity, true];
+  for (let i = 0; i < 12; i++) {
+    const [ax, az] = DHD_FEET[i]!;
+    const [bx, bz] = DHD_FEET[(i + 1) % 12]!;
+    const [ex, ez, wx, wz] = [bx - ax, bz - az, x - ax, z - az];
+    const t = Math.min(1, Math.max(0, (wx * ex + wz * ez) / (ex * ex + ez * ez)));
+    d = Math.min(d, Math.hypot(wx - ex * t, wz - ez * t));
+    if ((ex * wz - ez * wx) * FEET_WAY < 0) inside = false;
+  }
+  return inside ? 0 : d;
+}
+/**
+ * The shade where the ground meets the gate's legs and the DHD's feet (the owner, 2026-12-13: the ground to the gate and the DHD to be improved): so dark against
+ * them, fading over so far, m, and the more over so far; the DHD's so much of the gate's (lit by more of the sky round it).
+ */
+export const CONTACT = { dark: 0.55, near: 0.035, more: 0.25, far: 0.16, dhd: 0.85 } as const;
+/** How shut in the ground is there by the legs and the feet, 0 to 1 (CONTACT; CONTACT_GLSL contactAt's). */
+export function contactAt(x: number, z: number): number {
+  const dz = Math.max(0, Math.abs(z) - LEGS.thick);
+  const leg = Math.min(...[-1, 1].map((side) => Math.hypot(Math.max(0, LEGS.from - side * x, side * x - LEGS.to), dz)));
+  const shade = (d: number) => Math.min(1, Math.exp(-d / CONTACT.near) + CONTACT.more * Math.exp(-d / CONTACT.far));
+  return Math.max(shade(leg), CONTACT.dhd * shade(offFeet(x, z)));
+}
 
 /** Where the gate's ring goes into the ground (its middle `centreOf`'s over it): how far out each leg begins and ends along x, m; how thick, m, either side. */
 const CENTRE = centreOf('buried', RAISED);
@@ -63,10 +96,10 @@ export const bulgeNumbers = (b: Bulges = BULGES) => ({
   bulgeShift_: b.shift,
 });
 
-/** Where any of it may be on any world: so far round these places, m from the gate (the land's finer pieces only there: glTerrain.ts, quadtree.ts FINE). */
+/** Where any of it may be on any world: so far round these places, m from the gate (the land's pixels follow the view over the ground only there). */
 export const BULGE_REACH = [
   { x: 0, z: 0, r: LEGS.to + 3 * BULGE_RANGE.gateWide[1] + 0.1 },
-  { x: DHD_SPOT.x, z: DHD_SPOT.z, r: DHD_ROUND + 3 * BULGE_RANGE.dhdWide[1] + 0.1 },
+  { x: DHD_SPOT.x, z: DHD_SPOT.z, r: Math.max(...DHD_FEET.map(([x, z]) => Math.hypot(x - DHD_SPOT.x, z - DHD_SPOT.z))) + 3 * BULGE_RANGE.dhdWide[1] + 0.1 },
 ] as const;
 
 /** A number of a lattice point, 0 to 1: the same in GLSL (`BULGES_GLSL` bulgeOne), bit for bit before its last division. */
@@ -99,8 +132,7 @@ export function bulgeAt(x: number, z: number, b: Bulges = BULGES): number {
     const dx = Math.max(0, b.inside * (LEGS.from - side * x), side * x - LEGS.to);
     most = Math.max(most, b.gate.high * lean * bump(Math.hypot(dx, dz), b.gate.wide));
   }
-  const d = Math.max(0, Math.hypot(x - DHD_SPOT.x, z - DHD_SPOT.z) - DHD_ROUND);
-  most = Math.max(most, b.dhd.high * bump(d, b.dhd.wide));
+  most = Math.max(most, b.dhd.high * bump(offFeet(x, z), b.dhd.wide));
   return most * ragged;
 }
 
@@ -124,6 +156,27 @@ float bulgeSmooth(vec2 p, float size) {
   return mix(a, b, fr.y);
 }
 float bulgeBump(float d, float wide) { return d > 3.0 * wide ? 0.0 : exp(-(d / wide) * (d / wide)); }
+const vec2 DHD_FEET[12] = vec2[12](${DHD_FEET.map(([x, z]) => `vec2(${f(x)}, ${f(z)})`).join(', ')});
+float offFeet(vec2 p) {
+  float d = 1e9;
+  bool inside = true;
+  for (int i = 0; i < 12; i++) {
+    vec2 a = DHD_FEET[i];
+    vec2 e = DHD_FEET[(i + 1) % 12] - a;
+    vec2 w = p - a;
+    float t = clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+    d = min(d, length(w - e * t));
+    if ((e.x * w.y - e.y * w.x) * ${f(FEET_WAY)} < 0.0) inside = false;
+  }
+  return inside ? 0.0 : d;
+}
+float contactShade(float d) { return min(1.0, exp(-d / ${f(CONTACT.near)}) + ${f(CONTACT.more)} * exp(-d / ${f(CONTACT.far)})); }
+float contactAt(vec2 p) {
+  if (length(p) > ${f(BULGE_REACH[0].r)} && length(p - vec2(${f(BULGE_REACH[1].x)}, ${f(BULGE_REACH[1].z)})) > ${f(BULGE_REACH[1].r)}) return 0.0;
+  float dz = max(0.0, abs(p.y) - ${f(LEGS.thick)});
+  float leg = min(length(vec2(max(0.0, max(${f(LEGS.from)} + p.x, -p.x - ${f(LEGS.to)})), dz)), length(vec2(max(0.0, max(${f(LEGS.from)} - p.x, p.x - ${f(LEGS.to)})), dz)));
+  return max(contactShade(leg), ${f(CONTACT.dhd)} * contactShade(offFeet(p)));
+}
 float bulgeAt(vec2 p) {
   if (length(p) > ${f(BULGE_REACH[0].r)} && length(p - vec2(${f(BULGE_REACH[1].x)}, ${f(BULGE_REACH[1].z)})) > ${f(BULGE_REACH[1].r)}) return 0.0;
   float ragged = 1.0 + bulgeLook_.x * (bulgeSmooth(p, bulgeLook_.y) - 0.5);
@@ -135,7 +188,6 @@ float bulgeAt(vec2 p) {
     float dx = max(0.0, max(bulgeLook_.z * (${f(LEGS.from)} - side * p.x), side * p.x - ${f(LEGS.to)}));
     most = max(most, bulge_.x * lean * bulgeBump(length(vec2(dx, dz)), bulge_.y));
   }
-  float d = max(0.0, length(p - vec2(${f(DHD_SPOT.x)}, ${f(DHD_SPOT.z)})) - ${f(DHD_ROUND)});
-  most = max(most, bulge_.z * bulgeBump(d, bulge_.w));
+  most = max(most, bulge_.z * bulgeBump(offFeet(p), bulge_.w));
   return most * ragged;
 }`;

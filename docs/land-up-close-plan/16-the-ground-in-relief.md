@@ -1,54 +1,58 @@
-# Part 16: the ground in relief, near: displacement, the bulges, parallax
+# Part 16: the ground in relief, near: parallax, the berms and lips, its materials
 
 A part of [LAND_UP_CLOSE_PLAN.md](../LAND_UP_CLOSE_PLAN.md), its index.
 
-The owner, 2026-12-13: "make a 'bulge' around it to show it's well anchored inside the ground. Maybe use parallax only for this and displacement
-mapping? I wanted to add those things to the ground anyway", then "Start working on parallax/displacement mapping for the close ground in general,
-that'll include the bulge at the base of the gate".
+The owner, 2026-12-13: "make a 'bulge' around it to show it's well anchored inside the ground", "Start working on parallax/displacement mapping for the
+close ground in general", then "pure displacement should be avoided as it tanks framerate, and for the gate's bulge too", and, with a game's parallax
+ground as the example (chunky stones, deep gaps, crisp shadows in them): "I'm not aiming for photorealism, but controlled layers of detail that adds
+to the world" (docs/LOOK_RULES.md).
 
 ## What is there
 
-- The land's finest points are some 2.4 m apart (quadtree.ts `LEAF`, depth 16, its 32 by 32 quads a piece), drawn within 200 m (`finest`) and
-  wherever a piece is nearer than 4 times its side (`K`). Too coarse for anything under a few metres: a berm, stones, ruts.
-- The ground walked on (land.ts `groundAt`) follows those triangles exactly, worked out on the processor from the same formula the card's
-  pieces are made from (terrainGlsl.ts `landAt`, land.ts `landOf`): one's feet, the grass (its tufts' heights are `groundAt`'s) and the land agree.
-- The ground's painted textures (groundPaint.ts) hold each material's height and slope, read for the light only (`groundOf`'s tilt).
-- What stands on the ground takes its colour at its foot (foot.ts), but meets it at a line: the gate's ring, the DHD, the rocks.
+- The land's finest points are some 2.4 m apart (quadtree.ts `LEAF`), the ground walked on their triangles (land.ts `groundAt`). Never moved finer:
+  five finer depths near the eye were built (1df633e) and taken out again for the frame rate.
+- The ground's textures (groundPaint.ts): 8 materials, 2 variants each, painted in code by the card for each world, laid at three sizes in hexagons;
+  each layer its brightness, height and slope. The land's pixels take each place's two strongest materials (glTrial.ts GROUND_LAY).
 
 ## The design
 
-1. **Finer near the eye.** Five more depths than `LEAF` (17 to 21: points 1.2 m to 7.5 cm apart), by `K`'s ranges alone (within some 154, 77,
-   38, 19 and 10 m of the eye on the trial's planet; `finest` stays `LEAF`'s); in phase 1 only where the ground has relief of its own (the bulges:
-   glTerrain.ts `finer`), so they cost nothing elsewhere. They never work out the land again: their heights are the
-   finest triangles' (three `landAt` a point, as `groundAt` reads them) plus the ground's own relief R. So the land drawn, the ground walked on and
-   what stands on it still agree to the millimetre, and nothing of the land's own changes.
-2. **R, the relief added**, one formula on the card and the processor (integer noise, the same bits in both): faded by a piece's spacing, so
-   coarse pieces never alias it; `groundAt` adds it whole.
-   - The bulges (phase 1): a low berm along each of the gate's legs where its ring goes into the ground, three to six times narrower inside the ring;
-     a low mound round the DHD's feet; ragged. Each world its own, from its seed, in the world's block (bulges.ts `BULGE_RANGE`): at the gate 2.5 to 7 cm
-     high and 6 to 13 cm wide, one face up to a third higher than the other; at the DHD 1.5 to 4.5 cm and 5 to 10 cm (the owner: "smaller, and
-     procedural so it changes for every world", "it shouldn't spread that much on the inside of the gate"). The grass on it too (turf.ts).
-   - A mound round each rock sunk in (phase 3), so the rocks sit in the ground rather than on it (foot.ts `SINK`).
-3. **The ground's own relief by its material, in depth** (phase 2): its painted stones, grit and ripples seen in depth where they are painted, by
-   parallax in the land's pixels (render-tricks part 03), not in the mesh: what a pixel's ground is made of is chosen in the land's pixel shader alone,
-   partly by how far off it is, and copying that choice into the height maker would cost compile time at every load and still not match pixel for
-   pixel. Its two strongest materials' smallest size, 10 steps, each material a few centimetres deep at most (groundPaint.ts `DEPTHS`: scree 5 cm,
-   rock 3.5, litter 2.5, earth and sand 2, mud 1.5, snow 1.2, grass 0.8), within a setting's reach (detail.ts `parallax`: none in Low, 6, 10 and 15 m).
-4. **The ground's broader shapes in the mesh** (later): tussocks, hummocks, ruts, by cover, a decimetre or two, the same on the processor (land.ts
-   coversAt's covers), feet and grass on them.
+1. **Relief in depth by parallax** (phase 2): each pixel follows the view under the surface through its two materials' heights at the middle size
+   (groundPaint.ts `DEPTH_SIZE`, its stones some 30 cm; sand's ripples at the smallest), each a decimetre or so deep at most (`DEPTHS`: scree 14 cm,
+   rock 10, snow 8, earth 5, mud 4, litter 3, grass 2, sand 1.5), and reads its textures where the view meets them; then follows the sun back up from
+   there: what stands between takes the sun, the sky's light is left (`PARALLAX`: 14 steps, 6 looking straight down, 6 towards the sun). Within a
+   setting's reach (detail.ts `parallax`: none in Low, 6, 10 and 15 m).
+2. **What stands up from the ground, in the same parallax** (phase 3): the view starts as high as it reaches there and goes down through it.
+   - The berm round the gate's legs, little of it inside the ring, and round the DHD's feet (the line round them as it stands): each world its own, in the
+     world's block (bulges.ts `BULGE_RANGE`: at the gate 2.5 to 7 cm high and 6 to 13 cm wide).
+   - A lip round each near rock sunk in (mounds.ts): as high as it lies deep, as wide as it is big; the nearest 96 in a block of numbers, binned in a grid
+     round the eye, so a pixel looks at the few beside it alone (the land's shader has no texture unit left: see "Texture units" below).
+   - The shade where the ground meets the gate's legs and the DHD's feet, on the ground (bulges.ts `contactAt`) and on the stone (foot.ts `CONTACT_STONE`).
+   - The gate's and the DHD's foot colour the ground the land draws there (foot.ts `landsGround`), not a rock's foot's.
+   - The painted heights in several sizes each (groundPaint.ts PAINT_FS): stones with rough tops and smaller ones in their gaps, pebbles and grit in the
+     earth, twigs and needles in the litter, blades in the grass, facets and pits in rock, scoops in snow, pebbles in sand, lumps in mud.
+3. **Its materials** (phase 4): what makes the ground believable at one's feet, in our look.
+   - Height blending: where two materials meet, the higher of them shows (sand between stones, soil between grass clumps), not a blur of both.
+   - Wetness: wetter ground darker, its hollows first, by its climate's rain, near its water; a soft sun glint on the wettest.
+   - Colour variation at several sizes (some 2 to 30 m): its tone and warmth, damper and drier patches, broad and soft (no marbling).
+   - More materials: dark organic soil under woods and in wet places, gravel on steppes and badlands, a dry crust on deserts, each painted its own way.
+4. **Later**: debris lying on the ground (twigs, leaves, pebbles, small plants) within some 10 to 20 m; a fourth, finer size of the textures near; relief
+   at two sizes at once. To be timed on the owner's card first.
+
+## Texture units
+
+The land's program reads 17 textures (vertex and pixel shaders together; 16 a stage is what many cards allow). Anything more the land reads goes into an
+array it has (the ground's textures take new layers there) or into a block of numbers, never a new texture.
 
 ## What it costs (guesses, to be timed)
 
-Some 4 by 12 more pieces near the eye, 2,000 triangles each (about 100,000 more drawn, a 4.8 m piece made about every second when running); three
-`landAt` a point for the finer pieces (made a few a beat, never while drawn). Parallax: some twenty texture reads a pixel within its reach, none past it; at most some 0.3 ms at 1920 by 1080 (a guess).
+Parallax with its shadows: some 20 texture reads a pixel within its reach, none past it; some 0.3 to 0.6 ms at 1920 by 1080. Height blending, wetness and
+colour variation: a few operations a pixel. New materials: 2 layers each in the ground's array (some 1.3 MB each with its smaller copies), painted once a world.
 
 ## Phases
 
-1. The finer depths and the gate's and the DHD's bulges. **Done** 2026-12-13 (1df633e): five depths, only round the bulges; the walked ground, the
-   grass and the gate's dirt line follow them; tested (bulges.test.ts, terrainGround.test.ts). Not yet timed on the owner's card, nor seen up close in a picture.
-2. The ground's own relief by its material, in depth (parallax). **Done** 2026-12-13: as above; tested (groundDepth.test.ts). Not yet timed on the
-   owner's card; a still picture shows little of it, it is seen as one moves.
-3. The rocks' mounds.
-4. The ground's broader shapes by cover, in the mesh.
-
-One at a time, each with the owner's OK; each timed with frameProfile.mjs before and after.
+1. The berms, by a finer mesh. **Done** 2026-12-13 (1df633e), then **taken out** (the frame rate): the berms by parallax in phase 3.
+2. The ground's relief by its material, in depth (parallax). **Done** 2026-12-13 (1639df0); deepened, at the middle size and shading itself in phase 3.
+3. What stands up from the ground in the parallax: the berms, the rocks' lips, the contact shade. **Done** 2026-12-13; tested (bulges.test.ts, mounds.test.ts,
+   groundDepth.test.ts, foot.test.ts). Not yet timed on the owner's card.
+4. Its materials: height blending, wetness, colour variation, more materials.
+5. Debris on the ground, a finer size near, relief at two sizes (with the owner's OK, after timing).

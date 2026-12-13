@@ -27,8 +27,9 @@ web/ (continued)
                       GROUND_GLSL their reading, in hexagons each its own part of them, never repeated; glTrial.ts GROUND_LAY their laying; test/groundPaint.test.ts);
                       foot.ts (what stands on the ground takes its ground at its foot, rocks sunk in it: `footShare`, `SINK`, `FOOT_PLAIN_GLSL` for the
                       gate and the DHD; the owner's requests, 2026-12-13)
-                      bulges.ts (the ground pushed up round the gate's legs and the DHD, each world its own: `bulgeAt`, `BULGES_GLSL`, read by the walked
-                      ground, the finest pieces past LEAF and the grass; land part 16)
+                      bulges.ts (the ground pushed up round the gate's legs and the DHD's feet, each world its own, and its shade against them: `bulgeAt`,
+                      `contactAt`, `BULGES_GLSL`, seen in depth by the land's parallax; land part 16), mounds.ts (the lips round the near rocks: `moundOf`,
+                      their block `Mounds_`, `MOUNDS_GLSL`; test/mounds.test.ts)
                       the ground's relief in depth near: groundPaint.ts `DEPTHS`, `groundHeight`, glTrial.ts GROUND_LAY's parallax (test/groundDepth.test.ts)
                       the grass (part 11): turf.ts (blades to 32 m; TUFT_VS a tuft's numbers worked out once into a buffer, near and far), grassCards.ts (past them, painted
                       tufts on cards in rings to 1 km, texture unit 22; test/grassCards.test.ts), land.ts coversAt and packCovers (what grows, its borders), bigSlope

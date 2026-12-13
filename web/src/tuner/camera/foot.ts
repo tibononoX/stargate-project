@@ -35,6 +35,21 @@ export function footMaterial(cover: Cover): Material {
   return 'earth';
 }
 
+/**
+ * The ground the land draws for a cover near (glTrial.ts GROUND_LAY), what the gate's and the DHD's feet take (glTrial.ts groundAtGate): ice's snow, bare
+ * rock's rock, the woods' litter, the grassy covers' grass, the rest their soil. Not `footMaterial`, a rock's: a cold desert's rocks lie in scree, but the
+ * land draws its soil, and the DHD stood in a pale ring (the owner, 2026-12-13).
+ */
+export function landsGround(cover: Cover): 'snow' | 'rock' | 'litter' | 'grass' | 'soil' {
+  if (cover === 'ice') return 'snow';
+  if (cover === 'bare rock') return 'rock';
+  if (WOODED[cover] >= 0.5) return 'litter';
+  if (GRASSY[cover] >= 0.5) return 'grass';
+  return 'soil';
+}
+/** The shade on the gate's and the DHD's stone where it meets the ground: so dark at the ground, gone so high over it, m (FOOT_PLAIN_GLSL footed). */
+export const CONTACT_STONE = { dark: 0.4, high: 0.06 } as const;
+
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
 /**
@@ -103,7 +118,8 @@ vec3 footed(vec3 c, vec3 at, float up, float high, float hollow) {
   k = max(k, ${f(FOOT_LONG.flecks)} * smoothstep(0.78, 0.86, footAt(at, 31.0)) * (1.0 - smoothstep(0.0, ${f(FOOT_LONG.splashed)} * high, over)));
   // (Darker where it is thickest, as packed soil is; uneven as the ground.)
   vec3 ground = u_foot.rgb * (0.66 + 0.3 * footAt(at, 5.0)) * mix(1.0, 0.8, k * k) * mix(1.0, 0.75, hollow);
-  return mix(c, ground, ${f(FOOT_LONG.much)} * k);
+  // (Darker still where it meets the ground, shut in there: CONTACT_STONE; the ground's own, bulges.ts contactAt.)
+  return mix(c, ground, ${f(FOOT_LONG.much)} * k) * (1.0 - ${f(CONTACT_STONE.dark)} * (1.0 - smoothstep(0.0, ${f(CONTACT_STONE.high)}, over)));
 }
 // What its years there have laid on it, by its ground's covers (u_aged: moss, lichens, a desert's dark skin, as on its rocks: rocks/paint.ts GROWS; u_moss
 // its moss's colour), where such things gather (the owner, 2026-12-13, a weathered sculpture as the example): grime in its corners and at the feet of its walls,

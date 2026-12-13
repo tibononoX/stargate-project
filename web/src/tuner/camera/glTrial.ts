@@ -43,7 +43,7 @@ const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { shadedBy, type LandLight } from './light.ts';
 import { GROUND_GLSL, GROUND_PX, GroundPaint, PAINT_SIDE, PARALLAX, REPEATS } from './groundPaint.ts';
-import { FOOT_GLSL, footMaterial } from './foot.ts';
+import { FOOT_GLSL, landsGround } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
 import { DETAIL_DEFAULTS, lodOf, nearOf, type Detail } from './detail.ts';
@@ -58,6 +58,8 @@ import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
 import { TORCH_GLSL, TorchBlock, type TorchNow } from './torch.ts';
+import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
+import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
 import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 
@@ -286,44 +288,86 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
       }
     }
     vec3 gPlanes = groundPlanes(mesh);
-    // (Its relief in depth near, docs/land-up-close-plan/16 phase 2: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
-    // surface, followed along the view till the view meets them, where its textures are read: stones, grit and ripples standing out where they are
-    // painted, hiding what lies behind them as one moves (parallax). Within u_parallax m (detail.ts parallax), on its ground's plane alone; no farther
-    // sideways than PARALLAX.side at a grazing view; its hollows a little darker.)
+    // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
+    // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
+    // followed along the view from as high as those reach till the view meets them, where its textures are read: stones, grit and ripples standing out
+    // where they are painted, the berm and the lips over the ground, hiding what lies behind them as one moves (parallax), the slopes of what stands up lit
+    // as such. Within u_parallax m (detail.ts parallax), on its ground's plane alone; no farther sideways than PARALLAX.side at a grazing view; its hollows
+    // a little darker. Never the mesh moved: "pure displacement should be avoided as it tanks framerate", the owner, 2026-12-13.)
     vec3 gAt = v_at;
+    vec3 gN = n;
     float gHollow = 0.0;
+    float gShadow = 0.0;
     float gDeep = u_parallax > 0.0 ? 1.0 - smoothstep(0.6 * u_parallax, u_parallax, off) : 0.0;
     float gDown = -dot(way, n);
     if (gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
-      float gbS = gWb > 0.15 ? gWb : 0.0;
+      float gbS = gWb > ${PARALLAX.second.toFixed(2)} ? gWb : 0.0;
       float gaS = gWa / max(gWa + gbS, 1e-6);
       gbS = 1.0 - gaS;
       vec2 gAlong = way.xz / gDown;
       float gAmp = min(gDeep * (gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB]), ${PARALLAX.side.toFixed(2)} / max(length(gAlong), 1e-4));
-      float gLod = max(0.0, log2(px * ${(PAINT_SIDE / REPEATS[0]).toFixed(2)}));
-      float gStep = gAmp / ${PARALLAX.steps.toFixed(1)};
+      // (How high what stands up may be round here: the berm's highest on this world (its block's numbers), a lip's; none, and it is as before.)
+      vec2 gGate = v_at.xz - u_gateAt;
+      bool gBerm = length(gGate) < ${(BULGE_REACH[0].r + MOUNDS.side).toFixed(2)} || length(gGate - vec2(${BULGE_REACH[1].x.toFixed(2)}, ${BULGE_REACH[1].z.toFixed(2)})) < ${(BULGE_REACH[1].r + MOUNDS.side).toFixed(2)};
+      ivec4 gLips = moundsNear(v_at.xz);
+      float gTop = max(gBerm ? max(bulge_.x * (1.0 + abs(bulgeLook_.w)), bulge_.z) * (1.0 + 0.5 * bulgeLook_.x) : 0.0, gLips.x > 0 ? ${MOUNDS.top.toFixed(2)} : 0.0);
+      gTop = min(gDeep * gTop, ${PARALLAX.side.toFixed(2)} / max(length(gAlong), 1e-4));
+      // (The view's steps, fewer the more it looks down (shorter there); then the sun's from where the view met the relief, back up through it: what stands
+      // between takes the sun from it, the sky's light left, the shade of the Witness-like look (docs/LOOK_RULES.md). Both in one loop, one reading of the
+      // relief: a shader's call is copied where it is written, and the land's program is compiled at every load.)
+      int gSteps = int(mix(${PARALLAX.steps.toFixed(1)}, ${PARALLAX.fewest.toFixed(1)}, gDown));
+      float gSpan = gAmp + gTop;
+      float gStep = gSpan / float(gSteps);
+      float gSunUp = dot(u_sunTo, n);
+      int gSun = gSunUp > 0.05 ? ${PARALLAX.sunSteps} : 0;
+      vec2 gSunAlong = u_sunTo.xz / max(gSunUp, 0.05);
+      float gRise = min(gSpan, ${PARALLAX.side.toFixed(2)} / max(length(gSunAlong), 1e-4)) / ${PARALLAX.sunSteps.toFixed(1)};
       float gWas = 0.0;
       float gHit = gAmp;
-      for (int i = 0; i <= ${PARALLAX.steps} + u_zero; i++) {
-        float t = float(i) * gStep;
-        vec2 o = v_at.xz + gAlong * t;
-        float h = gaS * groundHeight(gA, o, gLod) + (gbS > 0.0 ? gbS * groundHeight(gB, o, gLod) : 0.0);
-        float gap = t - gAmp * (1.0 - h);
-        if (gap >= 0.0) {
-          gHit = i == 0 ? 0.0 : t - gStep * gap / (gap - gWas);
-          break;
+      int gI = 0;
+      bool gLooking = true;
+      for (int j = 0; j <= gSteps + gSun + u_zero; j++) {
+        float t = gLooking ? float(gI) * gStep - gTop : -gHit + float(j - gI) * gRise;
+        vec2 o = gLooking ? v_at.xz + gAlong * t : gAt.xz + gSunAlong * (float(j - gI) * gRise);
+        float h = gaS * groundHeight(gA, o, px) + (gbS > 0.0 ? gbS * groundHeight(gB, o, px) : 0.0);
+        float up = gTop > 0.0 ? gDeep * max(gBerm ? bulgeAt(o - u_gateAt) : 0.0, moundAt(o, gLips)) : 0.0;
+        // (How high the relief stands there over the ground's surface, m.)
+        float surface = up - gAmp * (1.0 - h);
+        if (gLooking) {
+          float gap = t + surface;
+          if (gap >= 0.0 || gI == gSteps) {
+            gHit = gap < 0.0 ? gAmp : gI == 0 ? t : t - gStep * gap / (gap - gWas);
+            gAt.xz = v_at.xz + gAlong * gHit;
+            gLooking = false;
+            if (gSun == 0) break;
+          } else {
+            gWas = gap;
+            gI++;
+          }
+        } else {
+          // (Over the sun's line there by so much of the relief's height: so much of the sun taken, softly.)
+          gShadow = max(gShadow, clamp((surface - t) / max(${PARALLAX.soft.toFixed(2)} * gSpan, 1e-4), 0.0, 1.0));
         }
-        gWas = gap;
       }
-      gAt.xz += gAlong * gHit;
-      gHollow = gAmp > 0.0 ? gHit / gAmp : 0.0;
+      gHollow = gAmp > 0.0 ? max(0.0, gHit) / gAmp : 0.0;
+      gShadow *= gDeep;
+      // (What stands up there lit by its slopes.)
+      if (gTop > 0.0) {
+        vec2 q = gAt.xz;
+        float u0 = max(gBerm ? bulgeAt(q - u_gateAt) : 0.0, moundAt(q, gLips));
+        vec2 du = vec2(max(gBerm ? bulgeAt(q + vec2(0.02, 0.0) - u_gateAt) : 0.0, moundAt(q + vec2(0.02, 0.0), gLips)) - u0, max(gBerm ? bulgeAt(q + vec2(0.0, 0.02) - u_gateAt) : 0.0, moundAt(q + vec2(0.0, 0.02), gLips)) - u0) / 0.02;
+        gN = normalize(n - gDeep * vec3(du.x, 0.0, du.y));
+      }
     }
     vec4 gT = groundOf(ivec2(gA, gB), vec2(gWa, gWb > 0.01 ? gWb : 0.0), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
     c *= gT.x * (1.0 - ${PARALLAX.shade.toFixed(2)} * gHollow * gDeep);
+    // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
+    c *= 1.0 - ${CONTACT.dark.toFixed(2)} * contactAt(gAt.xz - u_gateAt);
     // (Their bumps: the light as on its finer slopes, R2.)
-    float gFacing = dot(normalize(n - gT.yzw), u_sunTo);
+    float gFacing = dot(normalize(gN - gT.yzw), u_sunTo);
     lit = max(0.0, lit + ${SOFT.toFixed(2)} * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
+    lit *= 1.0 - ${PARALLAX.dark.toFixed(2)} * gShadow;
   }`;
 /** A rock among the things, painted where it is on it (rocks/paint.ts): its colour, its way out bent by its relief; the edge of what snow lies on it ragged. */
 const ROCK_HERE = `  float spotPx_ = length(fwidth(v_spot)) * 0.7;
@@ -372,6 +416,7 @@ uniform vec2 u_nearGround;
 uniform float u_parallax;
 ${kind === KIND.far ? '// The land\'s own colour alone, unlit and without its air (?show=albedo: what scripts/bench/landApproach.mjs reads).\nuniform float u_albedo;' : ''}
 ${(kind === KIND.far && !once) || kind === KIND.thing ? `// Its ground's textures (groundPaint.ts, docs/land-up-close-plan/10 phase 2); a thing's at its foot (foot.ts).\n${GROUND_GLSL}` : ''}
+${kind === KIND.far && !once ? `// What stands up from the ground near, seen in depth (GROUND_LAY): the gate's and the DHD's berm, the rocks' lips.\n${BULGES_GLSL}\n${MOUNDS_GLSL}` : ''}
 uniform vec3 u_leaf;
 uniform vec3 u_rock;
 uniform vec3 u_snow;
@@ -1059,6 +1104,7 @@ export class TrialRenderer {
     this.gl = gl;
     bindWorld(gl);
     this.torch = new TorchBlock(gl);
+    this.mounds = new MoundBlock(gl);
     this.timer = timing ? new CardTimer(gl) : null;
     const sources: Record<Exclude<Drawn, 'ground'>, readonly [string, string]> = {
       thing: [thingVs(HEAD, false), fs(KIND.thing)],
@@ -1312,11 +1358,12 @@ export class TrialRenderer {
     const tone = (cover: number, t: number, c: number) => north * this.tones[(cover * TONES_EACH + t) * 3 + c]! + (1 - north) * this.tones[((N_COVERS + cover) * TONES_EACH + t) * 3 + c]!;
     for (let i = 0; i < N_COVERS; i++) {
       if (!(shares[i]! > 0)) continue;
-      // (The ground its cover lays most there, as a rock's foot takes it: thingsGlsl.ts, foot.ts footMaterial.)
-      const lays = footMaterial(COVERS[i]!);
+      // (The ground the land draws for its cover there, foot.ts landsGround: not a rock's foot's, footMaterial, which on a cold desert had taken its rocks'
+      // scree, paler than the soil the land draws there.)
+      const lays = landsGround(COVERS[i]!);
       for (let c = 0; c < 3; c++) {
         const [soil, grass] = [tone(i, 2, c), tone(i, 0, c)];
-        const ground = lays === 'litter' ? 0.6 * floor[c]! + 0.4 * soil : lays === 'grass' ? 0.6 * soil + 0.4 * grass : lays === 'scree' ? 0.5 * soil + 0.5 * rock[c]! : lays === 'snow' ? 0.93 : soil;
+        const ground = lays === 'litter' ? 0.6 * floor[c]! + 0.4 * soil : lays === 'grass' ? 0.6 * soil + 0.4 * grass : lays === 'rock' ? rock[c]! : lays === 'snow' ? 0.93 : soil;
         out[c]! += shares[i]! * ground;
       }
       // (What its years laid on the gate and the DHD, as on its rocks: rocks/paint.ts GROWS, moss and lichens where anything lives, glThings.ts LIVES; its moss
@@ -1581,6 +1628,8 @@ export class TrialRenderer {
 
   /** His flashlight's numbers, which every program of the scene reads (torch.ts). */
   private readonly torch: TorchBlock;
+  /** The near rocks' lips, seen in depth by the land (mounds.ts). */
+  private readonly mounds: MoundBlock;
 
   draw(view: TrialView) {
     // (Its shade lit by the real sky's own colour, as its meter last read it: light.ts shadedBy, the owner's request, 2026-12-11.)
@@ -1783,6 +1832,7 @@ export class TrialRenderer {
     // (What thick woods hide of the rocks, plants and far grass is not drawn either: glWoods.ts `hides`, once they have looked.)
     const hidden = (x: number, y: number, z: number, r: number) => this.woods.hides(x, y, z, r);
     this.things.view(eye, (x, y, z, r) => isSeen(planes, x, y, z, r), hidden);
+    if ((v.detail ?? DETAIL_DEFAULTS).parallax > 0) this.mounds.set(this.things.nearVersion, eye.x, eye.z, () => this.things.moundsNear());
     if (this.treesTo > 0 && !v.plain) this.woods.look(eye, (x, y, z, r) => isSeen(planes, x, y, z, r), this.terrain?.apart ?? apartOf());
     else this.woods.blind();
     if (!bare) {

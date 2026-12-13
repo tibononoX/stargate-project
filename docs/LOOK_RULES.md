@@ -30,10 +30,13 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - A biome shown in one season is shown in all of its seasons.
 - What stands on the ground takes its ground at its foot (the owner, 2026-12-13; camera/foot.ts): its colour and grain, most at the very base, less and less up
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
-- The ground is pushed up round the gate's legs and the DHD's feet (the owner, 2026-12-13; camera/bulges.ts): a low, narrow, ragged berm, a few centimetres high
-  and a decimetre or so wide, little of it inside the ring; each world its own. Never a wide mound: "it shouldn't be that wide".
-- The ground's relief is seen in depth near (the owner, 2026-12-13; glTrial.ts GROUND_LAY, detail.ts parallax): its painted stones, grit and ripples stand out and
-  hide what lies behind them as one moves, a few centimetres deep at most (groundPaint.ts DEPTHS), where they are painted, never elsewhere.
+- The ground is pushed up round the gate's legs and the DHD's feet, and round each rock sunk in (the owner, 2026-12-13; camera/bulges.ts, mounds.ts): a low,
+  narrow, ragged berm, a few centimetres high and a decimetre or so wide, little of it inside the ring; each world its own; darker where it meets them, on
+  the ground and the stone. Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement ... tanks framerate"): seen in depth.
+- The ground's relief is seen in depth near (the owner, 2026-12-13; glTrial.ts GROUND_LAY, detail.ts parallax): its painted stones, grit and ripples stand out,
+  hide what lies behind them as one moves and shade themselves from the sun, a decimetre or so deep at most (groundPaint.ts DEPTHS), where they are painted.
+- The ground near: painterly and procedural, every world its own, with controlled layers of detail that make it believable (the owner, 2026-12-13: "I'm not
+  aiming for photorealism, but controlled layers of detail that adds to the world"): sizes, materials, how they meet, wetness, colour; never photographic.
 - What stands on the ground never has a ruled flat bottom, its foot curves down (shapes.ts `footBack`, `grounded`), and never stands on something else (mount.ts and scene.ts
   keep solid things clear of each other: `reach`). No flat ovals on the ground.
 - No text stays over the gate. The planet's name and time are small in the window's bottom right corner (features/Dhd.tsx `whereabouts`); what the player must know (a gate

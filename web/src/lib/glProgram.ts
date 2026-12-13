@@ -235,8 +235,8 @@ export function compiling(gl: WebGL2RenderingContext): boolean {
 }
 
 /** How it went (asked once it is done: no wait), its uniforms, its setups. */
-/** The uniform blocks bound elsewhere than 0, and where (tuner/camera/torch.ts TORCH_BINDING: this file imports none of the scene's). */
-const BLOCKS: readonly (readonly [string, number])[] = [['Torch_', 1]];
+/** The uniform blocks bound elsewhere than 0, and where (tuner/camera/torch.ts TORCH_BINDING, mounds.ts MOUNDS_BINDING: this file imports none of the scene's). */
+const BLOCKS: readonly (readonly [string, number])[] = [['Torch_', 1], ['Mounds_', 2]];
 function read(gl: WebGL2RenderingContext, e: Entry) {
   const program = e.program!;
   if (!(gl.getProgramParameter(program, gl.LINK_STATUS) as boolean)) {

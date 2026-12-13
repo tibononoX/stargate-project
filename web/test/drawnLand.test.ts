@@ -5,7 +5,7 @@ import { blockOn, drawnGlsl, markPiece, pieceAt, pieceCode, WINDOW, windowAt, wi
 import { DETAIL_RANGES, PRESETS } from '../src/tuner/camera/detail.ts';
 import { RADIUS } from '../src/tuner/camera/globe.ts';
 import { faceWay, wayFace, type V3 } from '../src/tuner/camera/globeMap.ts';
-import { across, apartOf, childOf, FINE, GRID, LEAF, nearer, nearest, nodeSide, rangesOf, selected, type Drawn } from '../src/tuner/camera/quadtree.ts';
+import { across, apartOf, childOf, GRID, LEAF, nearer, nearest, nodeSide, rangesOf, selected, type Drawn } from '../src/tuner/camera/quadtree.ts';
 import { BORDER, SIDE } from '../src/tuner/camera/terrain.ts';
 import { COLS, PATCHES } from '../src/tuner/camera/terrainGlsl.ts';
 import { BLOCK, latticeOf, wayOfCell } from '../src/tuner/camera/treePlaces.ts';
@@ -140,7 +140,7 @@ describe('the land as it is drawn, looked up', () => {
 
   it("reads them as the terrain keeps them: its slots, its grid, its border", () => {
     const glsl = drawnGlsl(COLS);
-    for (const n of [`slot % ${COLS}`, `* ${SIDE} + ${BORDER} + g`, `>= ${WINDOW}`, `u_range[${FINE + 1}]`]) expect(glsl, n).toContain(n);
+    for (const n of [`slot % ${COLS}`, `* ${SIDE} + ${BORDER} + g`, `>= ${WINDOW}`, `u_range[${LEAF + 1}]`]) expect(glsl, n).toContain(n);
     const code = pieceCode(PATCHES - 1, LEAF, 0.5);
     expect([(code & 4095) - 1, (code >> 12) & 31, code >> 17]).toEqual([PATCHES - 1, LEAF, 128]);
   });

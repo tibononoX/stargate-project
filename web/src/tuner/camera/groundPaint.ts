@@ -24,13 +24,20 @@ const TURNS = [0.0, 2.17, 4.41] as const;
 /** How many rows of the hexagons each size is laid in a repeat holds (2√3: some two hexagons across a repeat, each its own part of it). */
 export const HEX = 2 * Math.sqrt(3);
 /**
- * How deep each material's relief goes under the ground's surface where it is seen in depth, m (glTrial.ts GROUND_LAY's parallax; docs/land-up-close-plan/16,
- * phase 2): its smallest size's heights (REPEATS[0], a hand to a stride across its shapes), its highest at the surface. Grass's hidden by its blades,
- * scree's stones and rock's ledges the deepest.
+ * How the depth is followed: so many steps along the view (so few looking straight down), no farther sideways than so far, m; its hollows so much darker at
+ * most; its second material only over so much of the place; so many steps towards the sun, its shadows softened over so much of the relief's height, the sun
+ * taken from them so much (the sky's light left: the shade of the look, docs/LOOK_RULES.md).
  */
-/** How the depth is followed: so many steps; no farther sideways than so far, m; its hollows so much darker at most. */
-export const PARALLAX = { steps: 10, side: 0.3, shade: 0.2 } as const;
-export const DEPTHS: Record<Material, number> = { grass: 0.008, earth: 0.02, litter: 0.025, rock: 0.035, scree: 0.05, snow: 0.012, sand: 0.02, mud: 0.015 };
+export const PARALLAX = { steps: 14, fewest: 6, side: 0.5, shade: 0.15, second: 0.3, sunSteps: 6, soft: 0.25, dark: 0.85 } as const;
+/**
+ * How deep each material's relief goes under the ground's surface where it is seen in depth, m (glTrial.ts GROUND_LAY's parallax; docs/land-up-close-plan/16,
+ * phase 2): its heights at DEPTH_SIZE (REPEATS[1], a hand to a stride across its shapes; sand's ripples at the smallest), its highest at the surface. Grass's hidden by its blades,
+ * scree's stones and rock's ledges the deepest, a decimetre between stones as in the owner's references (2026-12-13, a game's
+ * parallax ground: chunky stones, deep gaps, crisp shadows in them), in our look.
+ */
+export const DEPTHS: Record<Material, number> = { grass: 0.02, earth: 0.05, litter: 0.03, rock: 0.1, scree: 0.14, snow: 0.08, sand: 0.015, mud: 0.04 };
+/** The size its relief is seen in depth at (REPEATS' index): the middle one, its shapes a hand to a stride across; sand's ripples at the smallest. */
+export const DEPTH_SIZE = 1;
 /** The texture unit it is read on (one the land's program had free once the map's water tiles joined its land's, glSky360.ts TILE_UNITS). */
 export const GROUND_UNIT = 13;
 /**
@@ -137,86 +144,133 @@ vec3 cells(vec2 uv, int period, int k, out vec2 rel) {
 }
 // Flat tones with a soft edge a texel or so wide (crisp, never photographic).
 float step_(float e, float v) { return smoothstep(e - 0.02, e + 0.02, v); }
+// A dome over a cell's point (rel, in cells), so wide: 1 at its middle, 0 at its edge.
+float dome(vec2 rel, float wide) { return sqrt(max(0.0, 1.0 - dot(rel, rel) / (wide * wide))); }
+// A stick lying in a cell, turned by its own random (id), half so long and so thick (in cells): how high it stands, rounded.
+float stick(vec2 rel, float id, float half_, float thick) {
+  float a = 6.283 * id;
+  vec2 r = vec2(rel.x * cos(a) + rel.y * sin(a), rel.y * cos(a) - rel.x * sin(a));
+  float d = length(vec2(max(abs(r.x) - half_, 0.0), r.y));
+  return sqrt(max(0.0, 1.0 - (d * d) / (thick * thick)));
+}
 // A material's brightness and height there (its variant the second's own numbers). Its shapes small against the layer, eight or more a side and
 // even over it: one shape the eye could pick out, once a repeat, is seen again in rows (the three sizes and the land's own noises vary it more
-// broadly).
+// broadly). Its heights in several sizes, each smaller one over the larger (the owner, 2026-12-13: "the painted heights need more details"), seen in
+// depth near (GROUND_GLSL groundHeight); its tones as they were, a few broad ones.
 vec2 paint(vec2 uv) {
   float v = float(u_variant);
   vec2 rel;
   if (u_material == 0) {
-    // Grass: clumps and tufts in patches, greener and drier.
+    // Grass: clumps and tufts in patches, greener and drier; blades lying every way over them, a fine thatch.
     float big = fbm(uv, 8 + 2 * u_variant, 1);
     float tuft = fbm(uv, 32, 5);
     float clump = step_(0.5, big);
-    return vec2(0.4 + 0.16 * clump + 0.14 * step_(0.55, tuft) + 0.05 * (tuft - 0.5), 0.45 * big + 0.55 * tuft);
+    vec3 b1 = cells(uv, 40, 41, rel);
+    float blade = stick(rel, b1.z, 0.42, 0.07) * step(0.35, b1.z);
+    vec3 b2 = cells(uv + 0.37, 56, 43, rel);
+    blade = max(blade, 0.8 * stick(rel, b2.z, 0.4, 0.08) * step(0.45, b2.z));
+    float thatch = fbm(uv, 64, 45);
+    return vec2(0.4 + 0.16 * clump + 0.14 * step_(0.55, tuft) + 0.05 * (tuft - 0.5) + 0.04 * blade, 0.3 * big + 0.3 * tuft + 0.28 * blade + 0.12 * thatch);
   }
   if (u_material == 1) {
-    // Earth: damper and drier patches, clods, a few small stones; its second variant dry, cracked here and there.
+    // Earth: damper and drier patches, clods, pebbles and grit; its second variant dry, cracked here and there.
     vec3 c = cells(uv, 12 + 4 * u_variant, 1, rel);
-    float clod = 1.0 - c.x;
+    float clod = dome(rel, 0.75);
     vec3 s = cells(uv, 40, 7, rel);
     float stone = (1.0 - step_(0.16 + 0.05 * s.z, s.x)) * step(0.8, s.z);
+    float pebble = dome(rel, 0.18 + 0.06 * s.z) * step(0.7, s.z);
+    vec3 g = cells(uv, 96, 15, rel);
+    float grit = dome(rel, 0.3) * step(0.4, g.z);
     float crack = v * (1.0 - smoothstep(0.0, 0.04, c.y - c.x)) * step_(0.5, fbm(uv, 8, 17));
     float grain = fbm(uv, 10, 13);
-    return vec2(0.46 + 0.14 * step_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.3 * clod + 0.25 * stone - 0.2 * crack + 0.45 * grain);
+    float fine = fbm(uv, 48, 19);
+    return vec2(0.46 + 0.14 * step_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.24 * clod + 0.3 * pebble + 0.12 * grit + 0.22 * grain + 0.12 * fine - 0.28 * crack);
   }
   if (u_material == 2) {
-    // Litter: leaves and needles lying over one another, each its own tone.
+    // Litter: leaves and needles lying over one another, each its own tone, twigs over them, the soil's grain under.
     float b = 0.42;
-    float h = 0.0;
+    float h = 0.1 * fbm(uv, 24, 27);
     for (int k = 0; k < 3; k++) {
       vec3 c = cells(uv + 0.13 * float(k), 20 + 6 * k, 20 + 5 * k, rel);
       float a = 6.283 * c.z;
       vec2 r = vec2(rel.x * cos(a) + rel.y * sin(a), rel.y * cos(a) - rel.x * sin(a));
       float leaf = 1.0 - step_(0.32, length(r * vec2(1.0, 2.2 + v)));
+      // (A leaf curled up a little at its edges, not flat.)
+      float curl = leaf * (0.75 + 0.25 * smoothstep(0.1, 0.32, length(r * vec2(1.0, 2.2 + v))));
       b = mix(b, 0.3 + 0.45 * fract(c.z * 7.3), leaf);
-      h = max(h, leaf * (0.4 + 0.2 * float(k)));
+      h = max(h, curl * (0.35 + 0.15 * float(k)));
     }
-    return vec2(b, h);
+    vec3 n1 = cells(uv, 44, 35, rel);
+    float needle = stick(rel, n1.z, 0.4, 0.05) * step(0.3, n1.z);
+    b = mix(b, 0.34, 0.6 * needle);
+    h = max(h, 0.62 * needle);
+    vec3 t1 = cells(uv, 10, 37, rel);
+    float twig = stick(rel, t1.z, 0.45, 0.035) * step(0.62, fract(t1.z * 3.7));
+    b = mix(b, 0.5, twig);
+    return vec2(b, max(h, 0.9 * twig));
   }
   if (u_material == 3) {
-    // Rock: flat faces, each tilted its own way (seen in the light more than in its tone), cracks in some places, lichen in patches.
+    // Rock: flat faces, each tilted its own way (seen in the light more than in its tone), smaller faces broken off them, pits, cracks in some places,
+    // lichen in patches.
     vec3 c = cells(uv, 8 + 2 * u_variant, 1, rel);
     float a = 6.283 * c.z;
     float face = 0.5 + 0.9 * dot(rel, vec2(cos(a), sin(a))) * (0.4 + 0.6 * fract(c.z * 5.1));
     float crack = (1.0 - smoothstep(0.0, 0.07, c.y - c.x)) * step_(0.55, fbm(uv, 8, 29));
     vec3 small = cells(uv, 24, 9, rel);
     float chip = 0.5 + 0.5 * dot(rel, vec2(0.6, 0.8)) * small.z;
+    vec3 f2 = cells(uv, 40, 31, rel);
+    float facet = 0.5 + 0.6 * dot(rel, vec2(cos(6.283 * f2.z), sin(6.283 * f2.z)));
+    vec3 p = cells(uv, 70, 33, rel);
+    float pit = (1.0 - step_(0.14, p.x)) * step(0.6, p.z);
     float lichen = step_(0.62, fbm(uv, 10, 21));
-    return vec2(0.48 + 0.06 * (c.z - 0.5) + 0.05 * (small.z - 0.5) + 0.12 * lichen - 0.22 * crack, 0.6 * face + 0.25 * chip - 0.12 * crack);
+    return vec2(0.48 + 0.06 * (c.z - 0.5) + 0.05 * (small.z - 0.5) + 0.12 * lichen - 0.22 * crack - 0.05 * pit, 0.5 * face + 0.2 * chip + 0.14 * facet + 0.06 * fbm(uv, 48, 39) - 0.16 * crack - 0.1 * pit);
   }
   if (u_material == 4) {
-    // Scree: stones and gravel, each round, dark gaps between.
+    // Scree: stones, each round with a rough top, smaller stones and gravel in the gaps between them, grit, dark gaps.
     vec3 c = cells(uv, 22 + 8 * u_variant, 1, rel);
     float stone = sqrt(max(0.0, 1.0 - c.x * c.x / 0.36));
+    float rough = fbm(uv, 64, 47);
+    vec3 m = cells(uv + 0.29, 50, 49, rel);
+    float middle = dome(rel, 0.48);
     vec3 g = cells(uv, 64, 5, rel);
     float gravel = sqrt(max(0.0, 1.0 - g.x * g.x / 0.3));
+    vec3 q = cells(uv, 128, 53, rel);
+    float grit = dome(rel, 0.35);
     float gap = 1.0 - smoothstep(0.0, 0.08, c.y - c.x);
-    return vec2(0.36 + 0.3 * c.z + 0.08 * (g.z - 0.5) - 0.2 * gap, 0.7 * stone + 0.2 * gravel - 0.1 * gap);
+    float h = max(0.72 * stone + 0.08 * rough * stone, max(0.42 * middle, 0.24 * gravel)) + 0.05 * grit - 0.1 * gap;
+    return vec2(0.36 + 0.3 * c.z + 0.08 * (g.z - 0.5) - 0.2 * gap + 0.05 * (rough - 0.5) * stone, h);
   }
   if (u_material == 5) {
-    // Snow: soft drifts, the wind's ripples on them; its second variant smaller drifts in their place (ripples, laid metres apart, had shown from afar
-    // as a faint weave, 2026-12-12).
+    // Snow: soft drifts, the wind's ripples on them, small scoops the wind took out, a fine crust; its second variant smaller drifts in their place
+    // (ripples, laid metres apart, had shown from afar as a faint weave, 2026-12-12).
     float drift = fbm(uv, 8 + 2 * u_variant, 1);
     float w = fbm(uv, 5, 7);
     // (Across it a little, by whole turns over the layer: no seam where it meets itself.)
     float ripple = u_variant > 0 ? fbm(uv, 22, 9) : 0.5 + 0.5 * sin(6.283 * (uv.y * 14.0 + 1.6 * w + uv.x));
-    return vec2(0.5 + 0.06 * step_(0.55, drift) + 0.04 * (ripple - 0.5), 0.7 * drift + 0.12 * ripple);
+    vec3 s = cells(uv, 26, 43, rel);
+    float scoop = dome(rel, 0.5) * step(0.65, s.z);
+    float crust = fbm(uv, 64, 45);
+    return vec2(0.5 + 0.06 * step_(0.55, drift) + 0.04 * (ripple - 0.5), 0.62 * drift + 0.12 * ripple + 0.08 * crust - 0.14 * scoop);
   }
   if (u_material == 6) {
-    // Sand: ripples across it, bent, steeper on their lee side, a fine grain; its second variant soft patches in their place (as snow's).
+    // Sand: ripples across it, bent, steeper on their lee side, a few pebbles in it, a fine grain; its second variant soft patches in their place (as
+    // snow's).
     float w = fbm(uv, 3, 1);
     float x = fract(uv.y * 18.0 + 1.4 * w + uv.x * 2.0);
     float ripple = u_variant > 0 ? fbm(uv, 12, 5) : x < 0.7 ? x / 0.7 : (1.0 - x) / 0.3;
     float grain = rnd(ivec2(uv * SIDE), int(SIDE), 31);
-    return vec2(0.48 + 0.08 * step_(0.5, ripple) + 0.06 * (grain - 0.5), 0.8 * ripple + 0.05 * grain);
+    vec3 p = cells(uv, 36, 51, rel);
+    float pebble = dome(rel, 0.2) * step(0.86, p.z);
+    return vec2(0.48 + 0.08 * step_(0.5, ripple) + 0.06 * (grain - 0.5) + 0.06 * pebble, 0.72 * ripple + 0.05 * grain + 0.35 * pebble);
   }
-  // Mud: smooth, wetter (darker) hollows, dried cracks in its second variant.
+  // Mud: smooth, wetter (darker) hollows, lumps, dried cracks in its second variant.
   float m = fbm(uv, 8, 1);
   vec3 c = cells(uv, 12, 3, rel);
   float crack = v * (1.0 - smoothstep(0.0, 0.05, c.y - c.x));
+  vec3 l = cells(uv, 30, 61, rel);
+  float lump = dome(rel, 0.4) * step(0.5, l.z);
   float wet = 1.0 - step_(0.42, m);
-  return vec2(0.52 - 0.18 * wet - 0.25 * crack + 0.05 * (c.z - 0.5), m - 0.3 * crack);
+  return vec2(0.52 - 0.18 * wet - 0.25 * crack + 0.05 * (c.z - 0.5), 0.8 * m + 0.15 * lump + 0.05 * fbm(uv, 48, 63) - 0.35 * crack);
 }
 void main() {
   vec2 uv = gl_FragCoord.xy / SIDE;
@@ -312,14 +366,17 @@ ${[['x', 'ivec2(up, up)'], ['y', 'ivec2(up, 1 - up)'], ['z', 'ivec2(1 - up, up)'
   float bump = G_BUMP[m * 3 + s] * (1.0 - smoothstep(${f(BUMP_MAGNIFIED[0])}, ${f(BUMP_MAGNIFIED[1])}, texel));
   return vec3(G_TONE[m * 3 + s] * (sum.x / max(mean.r, 0.05) - 1.0), bump * 2.0 * (transpose(r) * (sum.yz - mean.ba)));
 }
-// Material m's height at its smallest size there (0 to 1), as groundRead lays it (its hexagons, the higher over the lower), at a texture level lod: what
-// its relief is seen in depth by (glTrial.ts GROUND_LAY's parallax).
+// Material m's height there (0 to 1), as groundRead lays it (its hexagons, the higher over the lower), at the size its shapes are a hand to a stride across
+// (DEPTH_SIZE: the middle one, its stones some 30 cm; sand's ripples at the smallest), a pixel px m wide: what its relief is seen in depth by (glTrial.ts
+// GROUND_LAY's parallax).
 const float G_DEPTH[${MATERIALS.length}] = float[${MATERIALS.length}](${MATERIALS.map((m) => f(DEPTHS[m])).join(', ')});
-float groundHeight(int m, vec2 p, float lod) {
-  float c = cos(G_TURN[0]);
-  float sn = sin(G_TURN[0]);
-  vec2 uv = mat2(c, sn, -sn, c) * p / G_REPEAT[0];
-  int layer = m * ${VARIANTS};
+float groundHeight(int m, vec2 p, float px) {
+  int s = m == ${SAND} ? 0 : ${DEPTH_SIZE};
+  float c = cos(G_TURN[s]);
+  float sn = sin(G_TURN[s]);
+  vec2 uv = mat2(c, sn, -sn, c) * p / G_REPEAT[s];
+  int layer = m * ${VARIANTS} + (m == ${SNOW} || m == ${SAND} ? min(s, 1) : s & 1);
+  float lod = max(0.0, log2(px * ${f(PAINT_SIDE)} / G_REPEAT[s]));
   vec2 sk = G_HEX * vec2(uv.x - 0.57735027 * uv.y, 1.15470054 * uv.y);
   ivec2 base = ivec2(floor(sk));
   vec2 t = fract(sk);
@@ -333,7 +390,7 @@ float groundHeight(int m, vec2 p, float lod) {
   float sum = 0.0;
   float total = 0.0;
 ${[['x', 'ivec2(up, up)'], ['y', 'ivec2(up, 1 - up)'], ['z', 'ivec2(1 - up, up)']].map(([c, at]) => `  if (sharp.${c} >= 0.02) {
-    float h${c} = textureLod(u_ground, vec3(uv + gPart(base + ${at}, 0, m), float(layer)), lod).g;
+    float h${c} = textureLod(u_ground, vec3(uv + gPart(base + ${at}, s, m), float(layer)), lod).g;
     float k${c} = sharp.${c} * (0.5 + h${c});
     sum += k${c} * h${c};
     total += k${c};

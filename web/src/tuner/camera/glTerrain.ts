@@ -4,9 +4,8 @@
 // The processor only chooses and places: it never works out a height for the drawing.
 import { aside, CHANNELS, faceWay, LEVELS, onMap, TILE, TILE_SIDE, tileId, type TileKey, type V3 } from './globeMap.ts';
 import { flatAt, frameAt, globeHeight, mapHere, planetMade, RADIUS, wayTo } from './globe.ts';
-import { BULGE_REACH } from './bulges.ts';
 import { FINE_AT_GATE, groundAt, heightAt } from './land.ts';
-import { across, apartOf, FINE, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, sphereOf, type Culling, type Node, type TerrainLod } from './quadtree.ts';
+import { apartOf, GRID, LEAF, MapBounds, nearer, nodeAt, nodeSide, TERRAIN_DEFAULTS, gridAt, rangesOf, selected, shareFor, type Culling, type Node, type TerrainLod } from './quadtree.ts';
 import { BORDER, SIDE, SLOPES, exactRead, levelOf, patchFrame, spacingOf, stepsFrom, tilesRead, wayOf, type ExactRead, type PatchFrame } from './terrain.ts';
 import { COLS, MAKER_FS, MAKER_VS, PATCHES, SLOPE_ATLAS, quarterCode, slotCode } from './terrainGlsl.ts';
 import { WIDE, wideCells } from './place.ts';
@@ -36,9 +35,7 @@ const REACHES = 12_000;
 const INSTANCE = 16;
 
 type Patch = { node: Node; frame: PatchFrame; slot: number; made: number; used: number };
-/** Nodes a face's side at the finest depth: every node's key a whole number under 2^53. */
-const ACROSS_FINE = across(FINE);
-const keyOf = (n: Node) => ((n.depth * 6 + n.face) * ACROSS_FINE + n.i) * ACROSS_FINE + n.j;
+const keyOf = (n: Node) => ((n.depth * 6 + n.face) * 196_608 + n.i) * 196_608 + n.j;
 /** A texture of whole numbers, read texel by texel, so big; the unit and texture bound before are bound again. */
 function blank(gl: WebGL2RenderingContext, format: number, w: number, h: number): WebGLTexture {
   const was = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
@@ -305,19 +302,11 @@ export class Terrain {
     const held = freeze && this.frozen;
     const drawn = held
       ? this.frozen!
-      : selected(
-          toMap(E),
-          radius,
-          ground - p.sea,
-          this.ranges,
-          cull,
-          {
-            ready: (n) => this.patches.has(keyOf(n)),
-            used: (n) => ((this.patches.get(keyOf(n))!.used = this.beat), used++),
-            missing: (node, near) => missing.push({ node, near }),
-          },
-          this.finer(toMap, radius),
-        );
+      : selected(toMap(E), radius, ground - p.sea, this.ranges, cull, {
+          ready: (n) => this.patches.has(keyOf(n)),
+          used: (n) => ((this.patches.get(keyOf(n))!.used = this.beat), used++),
+          missing: (node, near) => missing.push({ node, near }),
+        });
     if (held)
       for (const { node } of drawn) {
         const patch = this.patches.get(keyOf(node));
@@ -360,9 +349,7 @@ export class Terrain {
         gl.uniform3f(u.u_along!, ...f.along);
         gl.uniform3f(u.u_across!, ...f.across);
         gl.uniform2i(u.u_origin!, x0, y0);
-        // (Past LEAF its map read as LEAF's: its heights are LEAF's triangles, quadtree.ts FINE.)
-        const [own, up] = [Math.min(LEAF, node.depth), Math.min(LEAF, Math.max(0, node.depth - 1))];
-        gl.uniform4i(u.u_depth!, node.depth, levelOf(own, levels), levelOf(up, levels), node.depth > LEAF ? 1 << (node.depth - LEAF) : 0);
+        gl.uniform4i(u.u_depth!, node.depth, levelOf(node.depth, levels), levelOf(Math.max(0, node.depth - 1), levels), 0);
         gl.uniform2f(u.u_spacing!, spacingOf(node.depth, RADIUS), spacingOf(Math.max(0, node.depth - 1), RADIUS));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         // Its slopes at twice its resolution: its heights so (none read meanwhile: they are what is drawn into), then its slopes from them.
@@ -471,33 +458,14 @@ export class Terrain {
     return out;
   }
 
-  /** The map's tiles a node waiting is made from (terrain.ts tilesRead), worked out once; past LEAF, its LEAF ancestor's (its corners may lie past its own border). */
+  /** The map's tiles a node waiting is made from (terrain.ts tilesRead), worked out once. */
   private readsOf(n: Node, levels: number, radiusKm: number): readonly TileKey[] {
-    const s = Math.max(0, n.depth - LEAF);
-    const m = s ? { face: n.face, depth: LEAF, i: n.i >> s, j: n.j >> s } : n;
-    let reads = this.reads.get(keyOf(m));
+    let reads = this.reads.get(keyOf(n));
     if (!reads) {
       if (this.reads.size > 4000) this.reads.clear();
-      this.reads.set(keyOf(m), (reads = tilesRead(m, levels, radiusKm)));
+      this.reads.set(keyOf(n), (reads = tilesRead(n, levels, radiusKm)));
     }
     return reads;
-  }
-  /**
-   * Where the land is drawn finer than LEAF (quadtree.ts FINE; docs/land-up-close-plan/16): where the ground has relief of its own, the bulges round the
-   * gate and the DHD (bulges.ts BULGE_REACH), a node's sphere reaching theirs; in the map's frame, on the sphere so big.
-   */
-  private finer(toMap: (v: V3) => V3, radius: number): (n: Node) => boolean {
-    const at = BULGE_REACH.map((b) => {
-      // (The way there from the planet's middle, in the gate's land's frame: globe.ts wayTo's while one is at the gate.)
-      const off = Math.hypot(b.x, b.z);
-      const a = off / RADIUS;
-      const w = toMap(off < 1e-9 ? [0, 1, 0] : [(b.x / off) * Math.sin(a), Math.cos(a), (b.z / off) * Math.sin(a)]);
-      return { c: [w[0] * radius, w[1] * radius, w[2] * radius] as V3, r: b.r };
-    });
-    return (n) => {
-      const s = sphereOf(n, radius);
-      return at.some((b) => Math.hypot(s.c[0] - b.c[0], s.c[1] - b.c[1], s.c[2] - b.c[2]) < s.r + b.r);
-    };
   }
 
   /** A slot given up: the patch used longest ago, if not this beat. */
@@ -668,7 +636,7 @@ export function compareTerrain(depths: readonly number[] = [16, 14, 12, 10]): { 
           const { d } = wayOf(f, x - BORDER, y - BORDER);
           const { x: fx, z: fz } = flatAt(d);
           // (The finest against the land walked on, groundAt: its corners, the same rule; the rest against heightAt.)
-          const walkedAt = depth >= LEAF ? groundAt : heightAt;
+          const walkedAt = depth === LEAF ? groundAt : heightAt;
           const cpu = Math.max(p.sea, walkedAt(fx, fz));
           const diff = Math.abs(heights[(y * SIDE + x) * 2]! - cpu);
           // (Where it is worst: the card's and the processor's there and either side, to tell which is off.)

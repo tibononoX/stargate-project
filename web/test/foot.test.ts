@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COVERS } from '../src/tuner/camera/cover.ts';
-import { FOOT, FOOT_GLSL, FOOT_PLAIN_GLSL, footMaterial, footShare, SINK, sunkOf } from '../src/tuner/camera/foot.ts';
+import { CONTACT_STONE, FOOT, FOOT_GLSL, FOOT_PLAIN_GLSL, footMaterial, footShare, landsGround, SINK, sunkOf } from '../src/tuner/camera/foot.ts';
 import { MATERIALS } from '../src/tuner/camera/groundPaint.ts';
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
@@ -70,5 +70,20 @@ describe('a rock sunk in its ground', () => {
     const viewer = read('tuner/rocks/glRocks.ts');
     expect(viewer).toMatch(/-sunkHere\(r\) \* r\.size/);
     expect(viewer).toMatch(/if \(v_world\.y < 0\.0\) discard;/);
+  });
+  it("gives the gate's and the DHD's feet the ground the land draws there, not a rock's foot's: a cold desert's soil, not its rocks' scree", () => {
+    expect(landsGround('cold desert')).toBe('soil');
+    expect(footMaterial('cold desert')).toBe('scree');
+    expect(landsGround('ice')).toBe('snow');
+    expect(landsGround('bare rock')).toBe('rock');
+    expect(landsGround('woods')).toBe('litter');
+    expect(landsGround('meadows')).toBe('grass');
+    expect(landsGround('desert')).toBe('soil');
+    expect(read('tuner/camera/glTrial.ts')).toContain('const lays = landsGround(COVERS[i]!);');
+  });
+
+  it('darkens their stone where it meets the ground, gone a few centimetres up', () => {
+    expect(FOOT_PLAIN_GLSL).toContain('* (1.0 - ' + CONTACT_STONE.dark + ' * (1.0 - smoothstep(0.0, ' + CONTACT_STONE.high + ', over)));');
+    expect(CONTACT_STONE.high).toBeLessThanOrEqual(0.1);
   });
 });

@@ -8,11 +8,10 @@ import { FROST, SHAPE_GLSL } from './relief.ts';
 import { FACE, LEVELS, TILE, WARP } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
-import { FINE, GRID, LEAF } from './quadtree.ts';
+import { GRID, LEAF } from './quadtree.ts';
 import { BIG_FORMS, BORDER, EXACT_AT, GEOMETRY, KEPT_PACK_GLSL, KEPT_READ_GLSL, OVERLAP, SIDE, SLOPE_PACK_GLSL, SLOPES, WARPS } from './terrain.ts';
 import type { Node } from './quadtree.ts';
 import { TURF_GLSL } from './turf.ts';
-import { BULGES_GLSL } from './bulges.ts';
 import { CHOICE_GLSL } from './cover.ts';
 import { LOOK_GLSL } from './look.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
@@ -245,8 +244,7 @@ ${LAND_AT_GLSL}
 uniform vec3 u_along;
 uniform vec3 u_across;
 uniform ivec2 u_origin;
-// Its depth; its spacing and its parent's (m, what its noises are faded by), the map's levels they read; past LEAF, so many of its quads a LEAF quad's side
-// (quadtree.ts FINE; 0 at LEAF and coarser).
+// Its depth; its spacing and its parent's (m, what its noises are faded by), the map's levels they read.
 uniform ivec4 u_depth;
 uniform vec2 u_spacing;
 // 0: its heights; 1: its heights at twice its resolution, a border of one round; 2: its slopes from them (terrain.ts patchSlopes), packed in 16 bits
@@ -289,13 +287,6 @@ uint slopeAt(ivec2 t, bool big) {
   return slopeKept(vec2(dot(n, e1), dot(n, cross(d, e1))));
 }
 ${KEPT_PACK_GLSL}
-${BULGES_GLSL}
-// The ground pushed up round the gate's legs and the DHD there (bulges.ts), at a point x from the middle: by its way, m from the gate in small numbers.
-float bulgeOf(vec3 x) {
-  vec3 d = normalize(u_middle + x);
-  float r = length(d.xz);
-  return r < 1e-12 ? bulgeAt(vec2(0.0)) : bulgeAt(d.xz / r * (R_ * angleOf(r, d.y)));
-}
 void main() {
   if (u_pass == 2) {
     // (Its slopes, and its big forms' slopes: the land's light in bands by those, R2.)
@@ -313,39 +304,20 @@ void main() {
   ivec2 odd = t & 1;
   vec2 e = vec2(odd);
   float spacing = fine ? 0.5 * u_spacing.x : u_spacing.x;
-  // Past LEAF (docs/land-up-close-plan/16): LEAF's triangles, as the land walked on has them (land.ts groundAt: its quad's two corners on its main diagonal and
-  // the third of the triangle it lies in, read as LEAF's own are), and in pass 1 its big forms at the point; never the land again.
-  bool past = u_depth.w > 0;
-  float kq = float(max(1, u_depth.w));
-  vec2 c0 = floor(ab / kq) * kq;
-  vec2 uv = (ab - c0) / kq;
-  vec2 c2 = c0 + (uv.x >= uv.y ? vec2(kq, 0.0) : vec2(0.0, kq));
-  int count = past ? (fine ? 4 : 3) : fine ? (spacing < ${f(BIG_FORMS)} ? 2 : 1) : u_depth.x > 0 ? (odd == ivec2(0) ? 2 : 3) : 1;
-  float hs[4];
+  int count = fine ? (spacing < ${f(BIG_FORMS)} ? 2 : 1) : u_depth.x > 0 ? (odd == ivec2(0) ? 2 : 3) : 1;
+  float hs[3];
   vec4 map0 = vec4(0.0);
   vec3 shape0 = vec3(0.0);
-  for (int i = 0; i < 4 + u_zero; i++) {
+  for (int i = 0; i < 3 + u_zero; i++) {
     if (i >= count) break;
-    vec2 at = past ? (i == 0 ? c0 : i == 1 ? c0 + kq : i == 2 ? c2 : ab) : fine || i == 0 || odd == ivec2(0) ? ab : i == 1 ? ab - e : ab + e;
-    float px = past ? (i == 3 ? ${f(BIG_FORMS)} : 0.0) : i == 0 ? spacing : fine ? ${f(BIG_FORMS)} : u_spacing.y;
+    vec2 at = fine || i == 0 || odd == ivec2(0) ? ab : i == 1 ? ab - e : ab + e;
+    float px = i == 0 ? spacing : fine ? ${f(BIG_FORMS)} : u_spacing.y;
     vec3 x = stepOf(at);
-    hs[i] = landAt(normalize(u_middle + x), x, at, px, past || i == 0 || fine ? u_depth.y : u_depth.z, past ? 0.0 : i == 0 || fine ? spacing : px);
+    hs[i] = landAt(normalize(u_middle + x), x, at, px, i == 0 || fine ? u_depth.y : u_depth.z, i == 0 || fine ? spacing : px);
     if (i == 0) {
       map0 = lastMap;
       shape0 = lastShape;
     }
-  }
-  if (past) {
-    float flat_ = uv.x >= uv.y ? hs[0] + (hs[2] - hs[0]) * uv.x + (hs[1] - hs[2]) * uv.y : hs[0] + (hs[1] - hs[2]) * uv.x + (hs[2] - hs[0]) * uv.y;
-    float own = flat_ + bulgeOf(stepOf(ab));
-    if (fine) {
-      o = uvec4(floatBitsToUint(own), floatBitsToUint(hs[3]), 0u, 0u);
-      return;
-    }
-    // (Its parent's surface there: LEAF's own, or its parent's bulges between the two of its points it lies between; LEAF's triangles the same.)
-    float target = u_depth.w == 2 ? flat_ : odd == ivec2(0) ? own : flat_ + 0.5 * (bulgeOf(stepOf(ab - e)) + bulgeOf(stepOf(ab + e)));
-    o = uvec4(floatBitsToUint(own + level_()), floatBitsToUint(target + level_()), keptOf(map0.y + u_land.z * map0.x, map0.z, shape0));
-    return;
   }
   if (fine) {
     o = uvec4(floatBitsToUint(hs[0]), floatBitsToUint(count > 1 ? hs[1] : hs[0]), 0u, 0u);
@@ -378,8 +350,8 @@ uniform usampler2D u_atlas;
 // The gate's land's frame to the eye's (its right, up and back as the land lies under it).
 uniform mat3 u_eyeFrame;
 // Each depth's range and where its morph starts in it (quadtree.ts rangesOf).
-uniform float u_range[${FINE + 1}];
-uniform float u_start[${FINE + 1}];
+uniform float u_range[${LEAF + 1}];
+uniform float u_start[${LEAF + 1}];
 // The eye's ground (m over the gate's), the sea; how high the eye is over the planet's sphere, the way to it (the gate's land's frame).
 uniform vec2 u_terrain;
 uniform vec3 u_lift;

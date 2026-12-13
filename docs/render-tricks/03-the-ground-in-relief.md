@@ -14,9 +14,9 @@ nearest metres. And whatever stands on the ground (feet, grass, rocks) must stan
 
 Its limit with WebGL2: no tessellation shaders; finer pieces must be made and kept like any other (our quadtree's, glTerrain.ts).
 
-Where we stand: the terrain draws five depths finer than its 2.4 m pieces (to 7.5 cm) where the ground has relief of its own; their heights are the finest
-triangles plus that relief, the same on the card and the processor (bulges.ts, land.ts groundAt), so feet and grass follow. Used for what the ground's
-own shape is: the berms round the gate's legs and the DHD. Not for the textures' stones: what a pixel's ground is made of (grass, scree, sand...) is chosen
+Where we stand: tried and taken out (the owner, 2026-12-13: "pure displacement should be avoided as it tanks framerate"). The terrain drew five depths finer
+than its 2.4 m pieces (to 7.5 cm) round the gate, their heights the finest triangles plus the berms, the same on the card and the processor. Nor for the
+textures' stones: what a pixel's ground is made of (grass, scree, sand...) is chosen
 in the land's pixel shader alone, partly by how far off it is; copying that choice into the height maker would cost compile time at every world's load and
 still not match pixel for pixel.
 
@@ -26,9 +26,11 @@ What it is: the surface stays flat; each pixel follows the view under it through
 the view first meets the relief (parallax occlusion mapping: Brawley and Tatarchuk, 2004; Tatarchuk, "Dynamic parallax occlusion mapping with approximate
 soft shadows", 2006). Stones and ripples then stand out and hide what lies behind them as one moves. No silhouette: the ground's edge stays flat.
 
-What it costs: a texture read per step and material. Ours: the land's two strongest materials at their smallest size, 10 steps, within a setting's reach
-(detail.ts parallax: none in Low, 6, 10 and 15 m), so some twenty reads a pixel near, none past it; its hollows a little darker.
+What it costs: a texture read per step and material. Ours: the land's two strongest materials at their middle size (its stones some 30 cm), 14 steps
+(6 looking straight down), then 6 towards the sun for its own shadows (the sun followed back up through the relief), within a setting's reach (detail.ts
+parallax: none in Low, 6, 10 and 15 m). What stands up from the ground (the gate's berm, the rocks' lips) in the same march, which starts as high as
+they reach: parallax can rise over the surface where the view starts over it.
 
-Its limits: at a grazing view the steps go far sideways (ours: no farther than 30 cm, the relief flattened there); on steep ground it reads the texture's
+Its limits: at a grazing view the steps go far sideways (ours: no farther than 50 cm, the relief flattened there); on steep ground it reads the texture's
 plane, not the slope's; the hexagons the textures are laid in (groundPaint.ts) must be read the same way as for the colour, or the depth and the stones
 disagree (groundHeight mirrors groundRead).
