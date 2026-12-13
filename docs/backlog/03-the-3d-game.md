@@ -24,9 +24,11 @@ The spatial sound engine's phase 1 is done (2026-12-11): the gate heard from whe
 Waits on: the owner's listening to phase 1.
 
 ### The planet's missing biomes (docs/BIOMES_PLAN.md; the owner, 2026-12-12: "start work on biomes")
-Under way since 2026-12-13 (phases 0 to 3, 5 and 6 done: the bare worlds, one rule on foot, on the maps and from space; the woods', taiga's and
+Under way since 2026-12-13 (phases 0 to 3, 5 to 7 and 6b done: the bare worlds, one rule on foot, on the maps and from space; the woods', taiga's and
 mountains' plants the flora's; the savanna's and the deserts', sand seas among them; jungles, cloud forests and beaches; polar and cold deserts,
-tussock moors; phases 4 and 7 to 9 next, the owner: "continue your work up to phase 9"; before 7, phase 6b, how each biome stands: B15). Before them Play in 3D painted ten covers, 24 missing (the plan's part 07), and what goes with them: worlds that are not Earths
+tussock moors; how each biome stands; the evergreen forest, the mediterranean, heath and moor, the temperate rainforest; phases 4, 8 and 9 next, the
+owner: "continue your work up to phase 9"). Left by phase 7: the far trees' pictures 472 MB on world 3000, 491 at most, to cut or not (part 05's
+ways, the owner's choice); the mediterranean's and the heath's years from afar; the rainforest's nurse logs and hanging moss. Before them Play in 3D painted ten covers, 24 missing (the plan's part 07), and what goes with them: worlds that are not Earths
 (a Mars all snow, a lava or crystal world a meadow, an alien world Earth in other colours), water and salt near the player, the climate's finer
 biomes, wet ground, lava and hot springs, each biome's own trees and plants, and the trees' year. Twelve phases, 0 to 11, a family of biomes each,
 finished before the next (the owner's choice). It takes in the terrain plan's phase 9 for what the map already has ("The scene" in part 01), what the
