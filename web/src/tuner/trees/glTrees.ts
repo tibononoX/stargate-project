@@ -231,7 +231,7 @@ uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4
 bool head(int m);
 bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}
   || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand} || m == ${MAT.bud} || m == ${MAT.strap} || m == ${MAT.blade}
-  || head(m) || m == ${MAT.fungus}; }
+  || head(m) || m == ${MAT.fungus} || m == ${MAT.bead}; }
 // A flower's head: a cup, a spike, an umbel, a globe (make.ts, flower), a bud of its form.
 bool head(int m) { return m == ${MAT.cup} || m == ${MAT.spike} || m == ${MAT.umbel} || m == ${MAT.globe}; }
 // What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
@@ -240,7 +240,7 @@ int yearOf(int m, float k) {
   // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
   // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
   bool bud = m == ${MAT.bud} || head(m);
-  if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || m == ${MAT.fungus} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
+  if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || m == ${MAT.fungus} || m == ${MAT.bead} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
   if (k < u_fruit.a) return 2;
   if (k < u_fruit.a + u_bloom.a) return 1;
   return !bud && k < u_leaves ? 0 : -1;
@@ -424,6 +424,8 @@ vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n
     return u_bloom.a > 0.0 ? mix(c, u_bloom.rgb, smoothstep(0.6, 0.68, vn3(at * 55.0 + 3.1)) * min(1.0, u_bloom.a * 2.0)) : c;
   }
   if (mat == ${MAT.lichen}) return u_bark * (0.72 + 0.36 * fbm3(at * 30.0)) * (0.85 + 0.2 * vn3(at * 95.0));
+  // (A glasswort's beads, fleshy, the season's colour: green, then red to purple.)
+  if (mat == ${MAT.bead}) return year(colour * (0.9 + 0.15 * vn3(at * 40.0)), uv, k, is);
   if (mat == ${MAT.fungus}) {
     vec3 c = colour * (0.9 + 0.15 * fbm(uv * vec2(6.0, 30.0)));
     if (colour.r > 0.55 && colour.g < 0.3 && n.y > 0.3) c = mix(c, vec3(0.95, 0.93, 0.88), smoothstep(0.62, 0.68, vn3(at * 80.0)));

@@ -2,7 +2,7 @@
 // real height (the owner, 2026-12-13: "you can also vary the model's height or size to make some more or less tall"), and its year. Grown by make.ts's
 // makers. None of them stands in Play in 3D's forest yet: each is shown on the 3D model viewer first (the biomes plan's B5). The first family, woods,
 // meadows and mountains (the plan's phase 2), is here; the others follow it. Pure.
-import { bamboo, BARK, bush, cactus, conifer, domes, flower, LEAF, LEAF2, log, MAT, mound, mushrooms, palm, pads, stump, treeOf, TUFT, tuft, twiggy, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
+import { bamboo, BARK, beads, bush, cactus, conifer, domes, flower, LEAF, LEAF2, log, MAT, mound, mushrooms, palm, pads, stump, treeOf, TUFT, tuft, twiggy, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
 
 type V3 = [number, number, number];
 const times = (c: V3, s: number): V3 => [c[0] * s, c[1] * s, c[2] * s];
@@ -24,7 +24,7 @@ export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
 /** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
 export const AGES = ['Young', 'Grown', 'Old'] as const;
 /** The families of biomes, in the order of the plan's phases, as far as they are made. */
-export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores'] as const;
+export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt'] as const;
 
 export type Kind = {
   label: string;
@@ -697,6 +697,26 @@ export const KINDS = {
       () => mound(410, { high: 1, wide: 1.3, lobes: 3, spires: 0, earth: EARTH }),
       () => mound(411, { high: 2.6, wide: 2.2, lobes: 5, spires: 1, earth: EARTH }),
       () => mound(412, { high: 4.5, wide: 3, lobes: 6, spires: 2, earth: EARTH }),
+    ],
+  },
+  glasswort: {
+    label: 'Glasswort',
+    family: 3,
+    high: [0.08, 0.19, 0.29],
+    wide: 0.55,
+    calendar: 'cold',
+    // (Bright green; red to purple in autumn; brown sticks in winter.)
+    year: [
+      { tone: [[1.05, 1.15, 0.95], [1.1, 1.18, 0.95]], leaves: 1 },
+      EVEN,
+      { tone: [[2, 0.5, 1.9], [1.8, 0.45, 2.3]], leaves: 1 },
+      { tone: [[1.5, 0.85, 0.85], [1.4, 0.8, 0.8]], leaves: 1 },
+    ],
+    ages: [
+      // Fat green beads in strings, branched like a candlestick, no leaf: a low fleshy mat with bare salt between.
+      () => beads(560, { candles: 6, joints: 3, high: 0.09, r: 0.012, patch: 0.15, cols: [[0.38, 0.58, 0.22], [0.3, 0.48, 0.18]] }),
+      () => beads(561, { candles: 10, joints: 4, high: 0.19, r: 0.016, patch: 0.5, cols: [[0.38, 0.58, 0.22], [0.3, 0.48, 0.18]] }),
+      () => beads(562, { candles: 18, joints: 5, high: 0.3, r: 0.019, patch: 0.85, cols: [[0.38, 0.58, 0.22], [0.3, 0.48, 0.18]] }),
     ],
   },
   giant: {

@@ -94,6 +94,8 @@ describe("the flora's trees", () => {
     expect((KINDS.mushroom.year as readonly Look[]).map((l) => l.leaves)).toEqual([0, 0, 1, 0]);
     expect((KINDS.springCarpet.year as readonly Look[]).map((l) => l.leaves)).toEqual([1, 0, 0, 0]);
     expect(KINDS.bush.year[3].leaves).toBe(0);
+    // The glasswort keeps its beads all year, red in autumn.
+    expect((KINDS.glasswort.year as readonly Look[]).every((l) => l.leaves === 1)).toBe(true);
   });
 
   it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {

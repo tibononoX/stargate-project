@@ -27,12 +27,12 @@ function rng(seed: number) {
  * an acacia's feathery leaves; the jungle's: a palm's feather frond, a fan leaf, a fern's lacy frond, bamboo's narrow leaves, cecropia's hands, a ringed
  * trunk (palms, bamboo), a mossy bark; the deserts': a bud (a flower or a fruit, never a leaf), a cactus's ribbed skin, a prickly pear's pad, red earth
  * (a termite mound), an agave's sword, grass blades; the woods' and meadows': flower heads of four forms (cup, spike, umbel, globe: buds), a cushion's
- * skin, pale lichen, a mushroom (there only in autumn), a fallen trunk's bark, mossy on top.
+ * skin, pale lichen, a mushroom (there only in autumn), a fallen trunk's bark, mossy on top; the salt's: a glasswort's fleshy beads.
  */
-export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47 } as const;
+export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47, bead: 48 } as const;
 const M = { smoothBark: MAT.spruceBark, sprig: MAT.sprig, bigLeaf: MAT.beechLeaf, oakLeaf: MAT.oakLeaf, birchLeaf: MAT.birchLeaf, oakBark: MAT.oak, beechBark: MAT.beech, birch: MAT.birch, needles: MAT.needles, tufts: MAT.tufts, twig: MAT.twig, scales: MAT.scales, pineBark: MAT.pine, lance: MAT.lance, rings: MAT.rings } as const;
 /** The materials that are leaves (a crown's, darker inside it). */
-export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade, MAT.cup, MAT.spike, MAT.umbel, MAT.globe, MAT.fungus];
+export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade, MAT.cup, MAT.spike, MAT.umbel, MAT.globe, MAT.fungus, MAT.bead];
 type UV = [number, number];
 /** Floats a corner. */
 export const STRIDE = 12;
@@ -1410,6 +1410,39 @@ export function stump(seed: number, o: Stump): Mesh {
     return [Math.cos(a) * o.r * 0.92, o.high + o.r * (r() < 0.3 ? 0.9 * r() : 0.15 * r()), Math.sin(a) * o.r * 0.92] as V3;
   });
   for (let k = 0; k < sides; k++) m.tri([top, rim[(k + 1) % sides]!, rim[k]!], [[0.5, 0], [1, 1], [0, 1]], [0, 1, 0], MAT.log, undefined, [0, 0, 0]);
+  return m;
+}
+
+/**
+ * Glasswort (the flora's): `candles` jointed candles of `joints` fat beads each, `high`, from a patch `patch` wide, some branching from a lower joint
+ * like a candlestick; each candle one number, the year's: green, red to purple in autumn.
+ */
+export type Beads = { candles: number; joints: number; high: number; r: number; patch: number; cols: [V3, V3] };
+export function beads(seed: number, o: Beads): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.cols[1];
+  const sides = MID ? 3 : 4;
+  const candle = (foot: V3, high: number, joints: number, R: number) => {
+    const profile: [number, number][] = [];
+    for (let j = 0; j < joints; j++) {
+      const [y0, y1] = [(j / joints) * high, ((j + 1) / joints) * high];
+      profile.push([R * 0.7, y0], [R * 1.15, mix([y0, 0, 0], [y1, 0, 0], 0.5)[0]]);
+    }
+    profile.push([R * 0.55, high], [0.001, high + R * 0.5]);
+    const mat = LOOSE ? MAT.bead + 0.449 * LOOSE() : MAT.bead;
+    turned(m, foot, profile, sides, mix(o.cols[1], o.cols[0], r()), mat);
+  };
+  for (let i = 0; i < o.candles; i++) {
+    const a = r() * 6.28, d = Math.sqrt(r()) * (o.patch / 2);
+    const foot: V3 = [Math.cos(a) * d, -0.01, Math.sin(a) * d];
+    const H = o.high * (0.6 + 0.4 * r()), R = o.r * (0.85 + 0.3 * r());
+    candle(foot, H, o.joints, R);
+    // (A shorter one close beside it, from the same foot: a candlestick.)
+    for (let b = 0; b < (r() < 0.6 ? 1 : 0) && !MID; b++) {
+      const c = r() * 6.28;
+      candle(add(foot, [Math.cos(c) * R * 2.2, 0, Math.sin(c) * R * 2.2]), H * (0.55 + 0.25 * r()), Math.max(2, o.joints - 1), R * 0.85);
+    }
+  }
   return m;
 }
 

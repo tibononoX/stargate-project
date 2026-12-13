@@ -94,6 +94,7 @@ them in winter; salt flats and their wet season; the shore where one wades in, a
 ice; glasswort round the salt.
 Checked: world 3000's salt lake from 600 km to a man's height, no disc round the player at any; the heights the same on both sides, nothing moved
 outside the lakes; the pieces' time to make. Streams under a kilometre or so wait for the land up close's phase 7.
+**Started** (2026-12-13): its glasswort modelled in three ages, green, crimson in autumn, on the 3D models page only ([FLORA](../FLORA.md)).
 
 ## Phase 5: jungles and warm shores
 

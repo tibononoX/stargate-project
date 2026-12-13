@@ -54,6 +54,7 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `log` | 0.37, 120 | 1.1, 160 | 1.6, 170 |
 | `stump` | 0.37, 130 | 0.67, 150 | 1.0, 170 |
 | `snag` | 8.0, 2,300 | 15.1, 8,600 | 21.5, 12,100 |
+| `glasswort`, a patch | 0.09, 460 | 0.18, 1,100 | 0.30, 2,400 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs in winter; the blossoming tree flowers in spring, red berries in autumn. The savanna's
