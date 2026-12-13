@@ -76,7 +76,7 @@ Heights to model, m: young, grown, old; in brackets how wide the grown one's cro
 | Mild coasts | `olive` 3, 6, 8 (7) · `stonePine` 5, 16, 20 (14) · `cypress` 6, 15, 20 (3) · `laurel` 7, 17, 22 (12) · `gum` 12, 32, 42 (14) · `giantFir` 22, 55, 68 (13) · `mossMaple` 8, 16, 19 (17) · `araucaria` 10, 26, 32 (12) |
 | Wet ground | `willow` 6, 14, 17 (13) · `poplar` 9, 23, 28 (5 as a column, 14 broad) · `swampCypress` 10, 26, 30 (10) · `mangrove` 2.5, 6, 9 (7) · `tamarisk` 2, 4, 6 (5) |
 
-### Made: the first family (2026-12-13)
+### Made: the first two families (2026-12-13)
 
 In `web/src/tuner/trees/kinds.ts`, shown on the 3D models page (`?model=flora`): each kind young, grown and old, how high (m) and its triangles in
 full; every one within the sizes below (`web/test/flora.test.ts`). Young broadleaves, the larch and the young pine come from the conifer's maker; the
@@ -93,10 +93,20 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `pine` | 8.0, 1,800 | 18.6, 13,400 | 21.4, 21,900 |
 | `dwarfPine` | 1.0, 3,000 | 1.9, 4,800 | 2.5, 7,700 |
 | `blossom` | 3.4, 4,000 | 6.0, 9,100 | 7.4, 14,900 |
+| `acacia` | 3.1, 3,900 | 7.1, 16,500 | 9.4, 10,700 |
+| `baobab` | 7.7, 4,300 | 13.8, 12,400 | 15.2, 14,500 |
+| `bushTree` | 4.3, 2,900 | 8.1, 8,100 | 10.4, 8,700 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs show through in winter; the blossoming tree flowers in spring and bears red berries in
-autumn. Seen near and far: in full, at the middle level, and as impostors baked for each season.
+autumn. The savanna's go by the rains: the umbrella thorn flowers with the first rain and is nearly bare at the end of the dry season, the baobab
+bare some eight months, the bush tree's new leaves red before the rain. Seen near and far: in full, at the middle level, and as impostors baked
+for each season.
+
+**Leaves at their real size** (the owner: single leaves looked too big beside a man, then the crowns too thin): a leaf card is a spray, a twig and
+side twigs to its edge, every one leafy, its leaves 11 cm on an oak, 8 on a beech, 6 on a birch, as many as the card holds; each card carries its
+real length to the shader (make.ts `card`, its lane), so a big card has many leaves and a small one few, for no more triangles. The spruce's sprig
+is a twig with side shoots of needles 2 to 3 cm long, the larch's tufts a few centimetres across, the pine's needles in brushes along a twig.
 
 - **Raising today's four is not scaling them**: twice as high, they keep the crowns they have, 8 to 13 m wide, and gain trunk. Tried, with their
   numbers: [06](06-woods-the-trees.md).

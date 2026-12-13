@@ -23,7 +23,7 @@ export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
 /** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
 export const AGES = ['Young', 'Grown', 'Old'] as const;
 /** The families of biomes, in the order of the plan's phases, as far as they are made. */
-export const FAMILIES = ['Woods, meadows, mountains'] as const;
+export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts'] as const;
 
 export type Kind = {
   label: string;
@@ -60,6 +60,11 @@ const SPRUCE = { bark: [0.36, 0.3, 0.26] as V3, barkMat: MAT.scales, cols: [LEAF
 const LARCH = { level: 0.75, bark: [0.42, 0.3, 0.24] as V3, barkMat: MAT.oak, mat: MAT.tufts, cols: [[0.36, 0.48, 0.2], [0.29, 0.4, 0.17]] as [V3, V3], twigCol: [0.55, 0.45, 0.33] as V3 };
 const PINE = { bark: [0.52, 0.33, 0.2] as V3, barkMat: MAT.pine, leafMat: MAT.needles, cols: [[0.2, 0.31, 0.2], [0.15, 0.24, 0.15]] as [V3, V3] };
 const DWARF_PINE = { bark: [0.3, 0.28, 0.26] as V3, barkMat: MAT.scales, leafMat: MAT.needles, cols: [[0.17, 0.26, 0.13], [0.12, 0.19, 0.1]] as [V3, V3] };
+// The savanna's (docs/flora/08): the umbrella thorn's dark furrowed bark and grey-green dust of leaves; the baobab's smooth grey-pink wood and hands
+// of leaves; the bush tree's corky squares and blue-green leaves in tufts.
+const ACACIA = { bark: [0.25, 0.21, 0.18] as V3, barkMat: MAT.oak, leafMat: MAT.feather, cols: [[0.37, 0.45, 0.27], [0.3, 0.37, 0.22]] as [V3, V3], twigCol: [0.3, 0.25, 0.21] as V3 };
+const BAOBAB = { bark: [0.56, 0.52, 0.51] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [[0.33, 0.44, 0.22], [0.27, 0.36, 0.18]] as [V3, V3], twigCol: [0.52, 0.46, 0.43] as V3 };
+const BUSH = { bark: [0.36, 0.32, 0.28] as V3, barkMat: MAT.scales, leafMat: MAT.beechLeaf, cols: [[0.34, 0.43, 0.32], [0.27, 0.35, 0.26]] as [V3, V3], twigCol: [0.34, 0.29, 0.26] as V3 };
 const THORN = { bark: [0.38, 0.33, 0.28] as V3, barkMat: MAT.oak, leafMat: MAT.oakLeaf, cols: [[0.33, 0.43, 0.2], [0.26, 0.34, 0.16]] as [V3, V3], twigCol: [0.33, 0.28, 0.25] as V3 };
 /** A young broadleaf: one stem, its boughs rising, leafy nearly to the ground (the conifer's maker, the kind's own leaves). */
 type Of = { bark: V3; barkMat: number; leafMat?: number; cols: [V3, V3]; twigCol?: V3 };
@@ -175,6 +180,67 @@ export const KINDS = {
       () => broad(183, THORN, { trunk: 0.8, limbs: 4, reach: 0.85, rise: 1.05, r0: 0.11, clump: 0.62, leafLong: 0.21, cards: 100, flat: 0.85, twigs: 6 }),
       () => broad(83, THORN, { trunk: 1.5, limbs: 5, reach: 1.6, rise: 1.8, r0: 0.16, clump: 1, leafLong: 0.22, cards: 210, flat: 0.85 }),
       () => broad(283, THORN, { trunk: 1.9, limbs: 6, reach: 2.1, rise: 2.3, r0: 0.26, clump: 1.25, leafLong: 0.24, cards: 200, flat: 0.85 }),
+    ],
+  },
+  acacia: {
+    label: 'Umbrella thorn',
+    family: 1,
+    high: [3, 8, 10],
+    wide: 14,
+    calendar: 'rain',
+    // (New leaves and cream puffs of flowers with the first rain; grey-green in the rains; thinner and yellower; nearly bare at the end of the dry
+    // season, its coiled pods left.)
+    year: [
+      { tone: [[1.15, 1.25, 0.9], [1.08, 1.18, 0.86]], leaves: 0.85, bloom: { colour: [0.96, 0.92, 0.7], share: 0.22 } },
+      { tone: [[0.96, 1, 0.96], [0.92, 0.96, 0.93]], leaves: 1 },
+      { tone: [[1.35, 1.25, 0.78], [1.25, 1.12, 0.72]], leaves: 0.55 },
+      { tone: [[1.5, 1.2, 0.72], [1.4, 1.05, 0.66]], leaves: 0.15, fruit: { colour: [0.5, 0.38, 0.24], share: 0.08 } },
+    ],
+    ages: [
+      // A thorny ball below the browsers' reach; a table on a fan of struts, all its limbs ending at one level; old, the plate breaking in two or three.
+      () => broad(130, ACACIA, { trunk: 0.4, limbs: 5, reach: 0.95, rise: 1.0, r0: 0.07, clump: 0.72, leafLong: 0.26, cards: 84, flat: 0.85, tier: 0.8, twigs: 4 }),
+      () => broad(30, ACACIA, { trunk: 2.4, limbs: 6, reach: 4.6, rise: 2.6, r0: 0.24, clump: 2, leafLong: 0.4, cards: 130, flat: 0.24, tier: 0.22, twigs: 5 }),
+      () => broad(230, ACACIA, { trunk: 3.6, limbs: 5, reach: 5.2, rise: 3.4, r0: 0.36, clump: 2.4, leafLong: 0.38, cards: 160, flat: 0.22, tier: 0.18, twigs: 5, grid: 1.3 }),
+    ],
+  },
+  baobab: {
+    label: 'Baobab',
+    family: 1,
+    high: [7, 13, 16],
+    wide: 14,
+    calendar: 'rain',
+    // (Bare some eight months: leaves only in the rains, big white flowers hanging as they come. Its velvet fruit, one on a cord, wants a card of its own.)
+    year: [
+      { tone: [[1.2, 1.3, 0.9], [1.12, 1.22, 0.86]], leaves: 0.4, bloom: { colour: [0.97, 0.95, 0.9], share: 0.12 } },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 },
+      { tone: [[1.4, 1.25, 0.75], [1.3, 1.1, 0.7]], leaves: 0.3 },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 },
+    ],
+    ages: [
+      // A slim cone like any tree's; a huge bottle of grey folded skin narrowing at once into stubby limbs; old, many stems fused in a ring.
+      () => broad(140, BAOBAB, { trunk: 3.6, limbs: 5, reach: 2.4, rise: 1.8, r0: 0.5, clump: 1, leafLong: 0.32, cards: 50, flat: 0.8, twigs: 3, bottle: { stems: 3, swell: 0.08, neck: 0.55 }, limbR: 0.55, grid: 1.5 }),
+      () => broad(40, BAOBAB, { trunk: 7.5, limbs: 7, reach: 5, rise: 2.6, r0: 1.9, clump: 1.3, leafLong: 0.34, cards: 70, flat: 0.8, twigs: 3, bottle: { stems: 6, swell: 0.2, neck: 0.42 }, limbR: 0.3, grid: 2.2 }),
+      () => broad(240, BAOBAB, { trunk: 8.5, limbs: 8, reach: 6, rise: 3, r0: 2.5, clump: 1.4, leafLong: 0.36, cards: 66, flat: 0.8, twigs: 3, bottle: { stems: 8, swell: 0.24, neck: 0.38 }, limbR: 0.26, grid: 2.6 }),
+    ],
+  },
+  bushTree: {
+    label: 'Crooked bush tree',
+    family: 1,
+    high: [4, 8, 11],
+    wide: 6,
+    calendar: 'rain',
+    // (New leaves red, copper and gold before the rain; green; yellow-brown; bare two to four months.)
+    year: [
+      { tone: [[1.9, 0.8, 0.55], [1.65, 1.05, 0.5]], leaves: 0.9 },
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 },
+      { tone: [[1.6, 1.2, 0.62], [1.45, 0.95, 0.56]], leaves: 0.7 },
+      { tone: [[1.55, 0.95, 0.6], [1.4, 0.8, 0.55]], leaves: 0.08 },
+    ],
+    ages: [
+      // A bent stem under a loose small head, every one crooked its own way.
+      () => broad(150, BUSH, { trunk: 1.2, limbs: 3, reach: 1.2, rise: 1.2, r0: 0.09, clump: 0.8, leafLong: 0.28, cards: 85, flat: 0.75, crook: 0.14, low: 0.6, twigs: 4 }),
+      () => broad(50, BUSH, { trunk: 2.6, limbs: 4, reach: 2, rise: 2.9, r0: 0.2, clump: 1.05, leafLong: 0.32, cards: 130, flat: 0.75, crook: 0.16, low: 0.6, twigs: 5 }),
+      () => broad(250, BUSH, { trunk: 3.4, limbs: 5, reach: 2.6, rise: 3.7, r0: 0.3, clump: 1.2, leafLong: 0.34, cards: 125, flat: 0.75, crook: 0.18, low: 0.55, twigs: 5, grid: 1.2 }),
     ],
   },
 } as const satisfies Record<string, Kind>;

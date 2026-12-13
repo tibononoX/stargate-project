@@ -66,6 +66,9 @@ describe("the flora's trees", () => {
     for (const name of ['spruce', 'pine', 'dwarfPine'] as const) expect(KINDS[name].year.every((l) => l.leaves === 1)).toBe(true);
     // Bare in winter, or nearly: oaks and beeches keep a few dead leaves.
     for (const name of ['oak', 'beech', 'birch', 'larch', 'blossom'] as const) expect(KINDS[name].year[3].leaves).toBeLessThanOrEqual(0.05);
+    // The savanna's: the baobab bare in the dry season, the bush tree nearly; the umbrella thorn keeps a little, its pods.
+    for (const name of ['baobab', 'bushTree'] as const) expect(KINDS[name].year[3].leaves).toBeLessThanOrEqual(0.1);
+    for (const name of ['acacia', 'baobab', 'bushTree'] as const) expect(KINDS[name].calendar).toBe('rain');
   });
 
   it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {
@@ -73,6 +76,8 @@ describe("the flora's trees", () => {
     const [vs0, fs0] = TREE_SOURCES();
     expect(fs).toContain('yearOf');
     expect(fs).toContain('cutFlora(v_mat, v_uv, is_)');
+    // (Leaves at their real size, each card's length read from its lane: make.ts `card`.)
+    expect(fs).toContain('float laneOf(inout vec2 uv)');
     expect(vs).toContain('u_turn');
     for (const s of [vs0, fs0]) {
       expect(s).not.toContain('yearOf');

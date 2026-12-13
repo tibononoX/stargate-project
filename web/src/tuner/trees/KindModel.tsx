@@ -29,16 +29,24 @@ export function floraAsked(asked: URLSearchParams): FloraShow {
   };
 }
 
-/** The woods the family's trees stand in (docs/biomes-plan/08-what-grows-in-each.md): of every ten, so many of each. */
-const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number])[] }[] = [
+/**
+ * The woods the families' trees stand in (docs/biomes-plan/08-what-grows-in-each.md): of every ten, so many of each; how many on the disc (62 if not
+ * said: a wood; a savanna's few, far apart), so many times their size (thorn scrub's a third as tall), and the kinds it is shown for (else the first
+ * that holds them).
+ */
+const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number])[]; count?: number; scale?: number; shows?: readonly KindName[] }[] = [
   { label: 'Woods, mild', mix: [['oak', 3], ['beech', 5], ['birch', 2]] },
   { label: 'Woods, cold', mix: [['spruce', 5], ['pine', 2], ['beech', 2], ['birch', 1]] },
   { label: 'Taiga', mix: [['spruce', 8], ['pine', 1], ['birch', 1]] },
   { label: 'Taiga, larch', mix: [['larch', 8], ['pine', 1], ['birch', 1]] },
   { label: 'The tree line', mix: [['dwarfPine', 7], ['larch', 2], ['pine', 1]] },
   { label: "A wood's edge", mix: [['blossom', 4], ['oak', 3], ['birch', 3]] },
+  { label: 'Savanna, its dry half', mix: [['acacia', 9], ['bushTree', 1]], count: 14, shows: ['acacia'] },
+  { label: 'Savanna, its wet half', mix: [['bushTree', 7], ['acacia', 3]], count: 34, shows: ['bushTree'] },
+  { label: 'Savanna, a baobab in it', mix: [['acacia', 8], ['baobab', 2]], count: 10, shows: ['baobab'] },
+  { label: 'Thorn scrub', mix: [['acacia', 10]], count: 40, scale: 0.45 },
 ];
-const woodOf = (kind: KindName) => WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
+const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
 
 /** A man, 1.8 m, for the trees' size: drawn as the grass is, in red. */
 function aMan(): Tree {
@@ -76,28 +84,28 @@ function wanted(show: FloraShow): Want[] {
   return woodOf(kind).mix.flatMap(([k]) => [0, 1, 2].map((a) => kindWant(k, a)));
 }
 
-/** A wood's trees: some 170 a hectare on a disc of 34 m, none nearer another than half their crowns, each of its kind by the mix, its age, size and turn. */
+/** A wood's trees on a disc of 34 m (62 of them, some 170 a hectare, unless it says), none nearer another than half their crowns, each of its kind by the mix, its age, size and turn. */
 type InWood = { kind: KindName; age: number; at: [number, number]; size: number; turn: number };
 const woods = new Map<string, readonly InWood[]>();
 function aWood(kind: KindName): readonly InWood[] {
   const wood = woodOf(kind);
   let made = woods.get(wood.label);
-  if (!made) woods.set(wood.label, (made = plant(wood.mix)));
+  if (!made) woods.set(wood.label, (made = plant(wood.mix, wood.count ?? 62, wood.scale ?? 1)));
   return made;
 }
-function plant(mix: (typeof WOODS)[number]['mix']): InWood[] {
+function plant(mix: (typeof WOODS)[number]['mix'], count: number, scale: number): InWood[] {
   let s = 7;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const all = mix.reduce((n, [, k]) => n + k, 0);
+  const all = mix.reduce((n, [, k]) => n + k, 0);
   const out: InWood[] = [];
-  for (let tries = 0; tries < 6000 && out.length < 62; tries++) {
+  for (let tries = 0; tries < 6000 && out.length < count; tries++) {
     const a = r() * 2 * Math.PI, d = 34 * Math.sqrt(r());
     const at: [number, number] = [Math.cos(a) * d, Math.sin(a) * d];
     let pick = r() * all, which = mix[0]![0];
     for (const [k, n] of mix) if ((pick -= n) < 0) { which = k; break; }
     const roll = r();
     const age = roll < 0.3 ? 0 : roll < 0.82 ? 1 : 2;
-    const size = 0.75 + 0.45 * r();
+    const size = (0.75 + 0.45 * r()) * scale;
     const reach = (KINDS[which].wide / 2) * size * (age === 0 ? 0.45 : 1);
     if (out.every((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) > 0.5 * (reach + (KINDS[o.kind].wide / 2) * o.size * (o.age === 0 ? 0.45 : 1)))) out.push({ kind: which, age, at, size, turn: r() * 6.28 });
   }
@@ -172,7 +180,7 @@ export function KindModel({ orbit, stage, from, show, told }: { orbit: RefObject
     if (show.show === 'alone') told(line(`${show.kind} ${show.age}`, AGES[show.age]!));
     else if (show.show === 'ages' || show.show === 'today') told([show.show === 'today' ? line(`today ${show.kind}`, "Play in 3D's today") : '', ...[0, 1, 2].map((a) => line(`${show.kind} ${a}`, AGES[a]!))].filter(Boolean).join(' '));
     else if (show.show === 'family') told(KIND_NAMES.filter((k) => KINDS[k].family === KINDS[show.kind].family).map((k) => line(`${k} 1`, KINDS[k].label)).join(' '));
-    else told(`${woodOf(show.kind).label}: ${aWood(show.kind).length} trees on a disc of 34 m, some 170 a hectare, of every ten 3 young, 5 grown and 2 old, each 0.75 to 1.2 times its shape's size.`);
+    else told(`${woodOf(show.kind).label}: ${aWood(show.kind).length} trees on a disc of 34 m, some ${Math.round(aWood(show.kind).length / 0.363)} a hectare, of every ten 3 young, 5 grown and 2 old, each 0.75 to 1.2 times its shape's size.`);
   }, [trees, missing, show, told]);
   useGlCanvas(
     holder,
