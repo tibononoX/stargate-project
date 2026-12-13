@@ -13,7 +13,7 @@ import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
 import { LEAF, LEAN, PASSAGE, THICK } from './bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS, SPOTS } from './cabin.ts';
 import { HEADLIGHT, WINDSHIELD, leafAt, podAt, type Jumper } from './jumper.ts';
-import { COLOURS, CORNERS, MAT, SPLIT, STRIDE, WORN } from './mesh.ts';
+import { COLOURS, CORNERS, MAT, SPLIT, STRIDE, WORN, indexed } from './mesh.ts';
 import { GLYPH_UP, glyphOutlines } from './windshield.ts';
 import { LIGHTS } from './engine.ts';
 import { across, podPlaces, type Place } from './pods.ts';
@@ -22,7 +22,7 @@ import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ram
 import { SHAPE, ends } from './shape.ts';
 
 type V3 = readonly [number, number, number];
-type Part = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number };
+type Part = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; order: WebGLBuffer; count: number };
 
 /** The grass it stands on (camera/world.ts COLORS `grass`), its material, how far it reaches, m. */
 const GRASS: V3 = [0.446, 0.529, 0.281];
@@ -530,19 +530,23 @@ export class ShipRenderer {
     return this.ref.failed;
   }
 
+  /** A part on the graphics card: each corner once, the triangles as which corners they are (mesh.ts `indexed`). */
   private upload(data: Float32Array): Part {
     const gl = this.gl;
+    const { corners, triangles } = indexed(data);
     const vao = gl.createVertexArray()!;
-    const buffer = gl.createBuffer()!;
+    const [buffer, order] = [gl.createBuffer()!, gl.createBuffer()!];
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, triangles, gl.STATIC_DRAW);
     for (const [at, n, from] of [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 4, 9], [4, 3, 13]] as const) {
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at, n, gl.FLOAT, false, STRIDE * 4, from * 4);
     }
     gl.bindVertexArray(null);
-    return { vao, buffer, count: data.length / STRIDE };
+    return { vao, buffer, order, count: triangles.length };
   }
 
   private part(data: Float32Array): Part {
@@ -563,7 +567,7 @@ export class ShipRenderer {
     const pass = (n: number, part: Part) => {
       gl.uniform1i(u.u_pass!, n);
       gl.bindVertexArray(part.vao);
-      gl.drawArrays(gl.TRIANGLES, 0, part.count);
+      gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, 0);
     };
     const still = () => gl.uniform4f(u.u_turn!, 0, 0, 1, 0);
     const turned = () => gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
@@ -695,6 +699,7 @@ export class ShipRenderer {
     for (const p of [...this.parts.values(), this.ground, this.headGlow, ...this.glows.map((g) => g.mesh)]) {
       this.gl.deleteVertexArray(p.vao);
       this.gl.deleteBuffer(p.buffer);
+      this.gl.deleteBuffer(p.order);
     }
     this.parts.clear();
     releaseSurface(this.surface);

@@ -11,7 +11,7 @@ import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
 import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper, NOSE_CHANNEL, NOSE_SLOT_END, NOSE_STEP } from '../src/tuner/ships/jumper.ts';
-import { CORNERS, MAT, STRIDE, WALL, WORN } from '../src/tuner/ships/mesh.ts';
+import { CORNERS, MAT, STRIDE, WALL, WORN, indexed } from '../src/tuner/ships/mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
 import { FRAME, GLASS, GLYPHS } from '../src/tuner/ships/windshield.ts';
@@ -249,6 +249,31 @@ describe('the puddle jumper', () => {
       for (const w of wide.slice(0, 5)) expect(Math.abs(w - 0.335)).toBeLessThan(0.025);
       for (const w of wide.slice(5)) expect(Math.abs(w - 0.245)).toBeLessThan(0.02);
     }
+  });
+
+  it('is drawn with each corner once and the very triangles it is made of, but those with no area', () => {
+    let [made, sent] = [0, 0];
+    for (const data of [jumper.solid, jumper.ramp, ...jumper.pods.map((p) => p.data)]) {
+      const { corners: c, triangles: t } = indexed(data);
+      [made, sent] = [made + data.length / STRIDE, sent + c.length / STRIDE];
+      // (In order: each drawn triangle is the next made one that has an area, corner for corner, float for float.)
+      let k = 0;
+      for (let i = 0; i < data.length; i += STRIDE * 3) {
+        const at = (n: number, q: number) => data[i + n * STRIDE + q]!;
+        const [u, v] = [[0, 1, 2].map((q) => at(1, q) - at(0, q)), [0, 1, 2].map((q) => at(2, q) - at(0, q))];
+        const area = Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!);
+        if (area < 1e-12) continue;
+        for (let n = 0; n < 3; n++) expect(Array.from(c.subarray(t[k + n]! * STRIDE, (t[k + n]! + 1) * STRIDE))).toEqual(Array.from(data.subarray(i + n * STRIDE, i + (n + 1) * STRIDE)));
+        k += 3;
+      }
+      expect(k).toBe(t.length);
+    }
+    // (Some three times fewer corners for the graphics card to work out, all told.)
+    expect(sent).toBeLessThan(made / 2.5);
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(shader).toContain('const { corners, triangles } = indexed(data);');
+    expect(shader).toContain('gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, 0);');
+    expect(shader).not.toContain('drawArrays');
   });
 
   it('has glyphs all round its windshield, each on the frame, clear of both its edges and of the others', () => {

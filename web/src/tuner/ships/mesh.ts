@@ -13,6 +13,45 @@ export const unit = (a: V3): V3 => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1
 /** Floats a corner. */
 export const STRIDE = 16;
 /**
+ * Triangles as they are drawn: each corner once (the same in every float as another, it is that one), and which corners each triangle is; those with no
+ * area left out (two corners the same, or all three on a line). Nothing drawn changes: the graphics card has some three times fewer corners to work out.
+ */
+export function indexed(data: Float32Array): { corners: Float32Array; triangles: Uint32Array } {
+  const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
+  const count = data.length / STRIDE;
+  const seen = new Map<number, number[]>();
+  const index = new Uint32Array(count);
+  const kept: number[] = [];
+  for (let k = 0; k < count; k++) {
+    let h = 2166136261;
+    for (let i = 0; i < STRIDE; i++) h = Math.imul(h ^ bits[k * STRIDE + i]!, 16777619);
+    const same = seen.get(h);
+    const match = same?.find((j) => {
+      for (let i = 0; i < STRIDE; i++) if (bits[kept[j]! * STRIDE + i] !== bits[k * STRIDE + i]) return false;
+      return true;
+    });
+    if (match !== undefined) index[k] = match;
+    else {
+      index[k] = kept.length;
+      if (same) same.push(kept.length);
+      else seen.set(h, [kept.length]);
+      kept.push(k);
+    }
+  }
+  const corners = new Float32Array(kept.length * STRIDE);
+  kept.forEach((k, j) => corners.set(data.subarray(k * STRIDE, (k + 1) * STRIDE), j * STRIDE));
+  const out: number[] = [];
+  for (let t = 0; t < count; t += 3) {
+    const [a, b, c] = [index[t]!, index[t + 1]!, index[t + 2]!];
+    if (a === b || b === c || a === c) continue;
+    const p = (i: number, k: number) => corners[i * STRIDE + k]!;
+    const [ux, uy, uz, vx, vy, vz] = [p(b, 0) - p(a, 0), p(b, 1) - p(a, 1), p(b, 2) - p(a, 2), p(c, 0) - p(a, 0), p(c, 1) - p(a, 1), p(c, 2) - p(a, 2)];
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-12) continue;
+    out.push(a, b, c);
+  }
+  return { corners, triangles: Uint32Array.from(out) };
+}
+/**
  * Materials, as glShip.ts paints them: `deck` the ramp's inner side (the hull's paint, shut in or out in the day), `leaf` its edge (the hull's while it is
  * shut, as the deck once it opens), `rubber` a mat full of holes; `rim` a plate's edge, its paint rubbed off along it (`worn`), `rough` the hull's paint over
  * a hammered ground (the floors of what is sunk in it), `tile` the windshield's glyphs; `grille` a lamp behind a sheet full of holes; `head` the headlight in
