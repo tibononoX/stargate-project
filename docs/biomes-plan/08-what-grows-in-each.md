@@ -113,7 +113,7 @@ This is what the table's fields `trees`, `species`, `low` and `grass` hold (part
 
 | Look | What stands | Height, m | How many | Under them, the musts |
 |---|---|---|---|---|
-| Fungal forest | `column`, in groups of one age, with `brackets` | 5 (2 to 8) | ×0.8 | `bellCluster`, `bushLichen`, felted moss |
+| Column forest | `column`, in groups of one age, with `brackets` | 5 (2 to 8) | ×0.8 | `bellCluster`, `bushLichen`, felted moss |
 | Lichen barrens | `column`, low and few | 3 (1 to 4) | ~5 a hectare | `bushLichen` on 40 % of the ground, crusts |
 | Frond forest | 9 `pen`, 1 `fan` | 13 (5 to 20) | ×0.9 | `pen` as tufts, `tubes`, films |
 | Giant fans | `fan`, all facing one way | 6 (3 to 9) | ×0.3 | Silt and pebbles |

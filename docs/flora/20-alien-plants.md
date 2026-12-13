@@ -4,7 +4,7 @@ Part of [the flora](../FLORA.md). Phase 10. Where each stands: [19](19-alien-lif
 [02](02-the-makers.md). Each exists as a flat shape in the 2D game (its name there is given): its proportions are the start. A number with ~ is a
 judgement of mine. "Leaf" and "autumn" mean nothing here: colours are the world's pigment (`alienPigment`).
 
-### `column` Fungal column (2D: `prototaxites`)
+### `column` Living column (2D: `prototaxites`)
 **Must** · the trees' wood mesh, one thick trunk, no leaf · ~700, with its brackets
 - **After**: Prototaxites, which stood over Earth's land before trees: no branch, to 8.8 m high and 1 m through, ringed inside [F127]. The newest
   study finds it was no fungus, but a kind of life that has died out [F127]: alien already. (The 2D game's notes call it a fungus.)

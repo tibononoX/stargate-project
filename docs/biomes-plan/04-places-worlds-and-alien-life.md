@@ -109,7 +109,7 @@ its pigment (`alienPigment`) and its glow at night. Where a world's own life hol
 
 | Family | Takes the place of | Its ground and plants | Its year |
 |---|---|---|---|
-| Fungal forest, lichen barrens | Woods, taiga; tundra, alpine meadow | Felted moss with glowing threads; columns to 8 m, parasols, brackets, puffballs; lichen crusts on rock | Caps open in the wet season, shrivel in the cold, spores drifting in autumn |
+| Column forest (`fungal`), lichen barrens | Woods, taiga; tundra, alpine meadow | Felted moss with glowing threads; columns to 8 m, parasols, brackets, puffballs; lichen crusts on rock | Caps open in the wet season, shrivel in the cold, spores drifting in autumn |
 | Frond forest, giant fans | Jungle, monsoon, cloud and rain forests; savanna, thorn scrub, mediterranean | Silt and pebbles; fronds to 20 m, fans, sponges, clumps of tubes | Unrolled in the warm or wet season, coiled in the other |
 | Lantern marsh, lantern trees | Marsh, swamp, bog, mangrove; green ribbons | Black water; lantern stalks, pitchers, fiddleheads, reeds | Lanterns lit in the dark season, dim and pale in summer |
 | Floater groves | Meadows, steppe, heath, where the air is thick enough | Moss and low leaves; gas bladders tied to the ground, some adrift | Tied down in winter, adrift in summer: the 2D game's two looks |

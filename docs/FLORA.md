@@ -46,7 +46,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 2. **Grass to the thigh at most** where one walks (0.5 to 0.9 m), lower round the gate; over one's head only in reeds, which one goes round.
 3. **Worlds that differ**: cacti on some, hummock grass on others, never both; column poplars or broad ones; giant firs on one world in five. "This is
    why we'll need variety."
-4. **The fungal family's name** waits: they asked for a suggestion, and it is **"Column forest"** (why:
+4. **The fungal family is the "Column forest"**, on their word, after they asked for a suggestion (why:
    [the plan's part 06](biomes-plan/06-decisions-and-risks.md), B13).
 
 They also had the biomes plan take a list of trees of its own: [its part 08](biomes-plan/08-what-grows-in-each.md), a row a biome, which, how many,

@@ -20,7 +20,7 @@ Part of [the flora](../FLORA.md). Phase 10. The five families of the biomes plan
   cold.
 - **How much of the world**: from groves to every niche, by its seed (B2, to be confirmed when phase 10 starts).
 
-## Fungal forest; lichen barrens
+## Column forest; lichen barrens
 
 In place of woods and taiga; of tundra and alpine meadow. Pillars in mist, everything soft underfoot.
 

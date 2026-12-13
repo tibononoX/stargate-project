@@ -51,7 +51,7 @@ biomes; in brackets those of later phases. The plants that need no model of thei
 | 17 | `springCarpet` | Woods (rainforest) | good | Turf | as grass |
 | 18 | `cushion` | Alpine meadow (tundra, polar desert, bare rock, moor, bog, cliffs) | **must** | Dome | 150 |
 | 19 | `palePuff` | Open taiga (tundra, heath) | good | Dome | 40 |
-| 20 | `mushroom` (redraw) | Woods, taiga, meadows (fungal forest) | good | Itself | 126 |
+| 20 | `mushroom` (redraw) | Woods, taiga, meadows (column forest) | good | Itself | 126 |
 | 21 | `log` (redraw) | Woods, taiga (every forest, beaches) | **must** | Log | 250 |
 | 22 | `stump` (redraw) | Woods, taiga | **must** | Log | 150 |
 | 23 | `snag` | Old woods, burns (swamp, hot springs, ash: a must there) | **must** | Any tree's, no leaves | 2,500 to 6,000 |
@@ -156,10 +156,10 @@ None of its own: `snag`, `fern`, `bushTree`, `treeFern`, `dwarfShrub`, `cushion`
 
 | # | Model | Serves | Rank | Maker | Triangles |
 |---|---|---|---|---|---|
-| 85 | `column` | Fungal forest, lichen barrens | **must** | Turned shapes | 700 |
-| 86 | `bellCluster` | Fungal forest | **must** | Mushroom's | 200 |
-| 87 | `bushLichen` | Lichen barrens, fungal forest | **must** | Twigs | 250 |
-| 88 | `puffball` | Fungal forest | good | Mushroom's | 60 |
+| 85 | `column` | Column forest, lichen barrens | **must** | Turned shapes | 700 |
+| 86 | `bellCluster` | Column forest | **must** | Mushroom's | 200 |
+| 87 | `bushLichen` | Lichen barrens, column forest | **must** | Twigs | 250 |
+| 88 | `puffball` | Column forest | good | Mushroom's | 60 |
 | 89 | `pen` | Frond forest | **must** | Leaves round a point | 300 |
 | 90 | `fan` | Giant fans, frond forest | **must** | Twigs | 700 |
 | 91 | `tubes` | Frond forest, spire reefs | **must** | Turned shapes | 250 a clump |

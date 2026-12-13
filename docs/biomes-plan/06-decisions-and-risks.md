@@ -30,10 +30,9 @@ Left for their phases:
   reeds, which one goes round.
 - **B12, decided** (the same day: "Agreed, this is why we'll need variety"): a world has only some of the forms its climate allows, by its seed: cacti
   or hummock grass, never both; column poplars or broad ones; giant firs on one world in five; its own autumn, bark and flowers (flora/03).
-- **B13** (asked the same day, "What do you suggest?"): the fungal family's name. **Proposed: "Column forest"**, its look "Fungal columns" becoming
+- **B13, decided** (asked the same day, "What do you suggest?"; the answer "Yes, column forest"): the fungal family's name is **"Column forest"**, its look "Fungal columns" becoming
   "Living columns", "Lichen barrens" kept. It says what one sees, as its four sisters do (frond, lantern, floater, spire); "fungal" calls for the
-  giant mushrooms the owner ruled out; and what the columns are drawn from was no fungus, says a 2026 study. Three texts that players read change; in
-  the code and in saved planets it stays `fungal`.
+  giant mushrooms the owner ruled out; and what the columns are drawn from was no fungus, says a 2026 study. Three texts that players read changed that day; in the code and in saved planets it stays `fungal`.
 
 Already settled, and kept: worlds may move while this is in development (2026-12-11), so a lake's floor may; a season shown is all of them shown; new
 looks are named in the 2D game and drawn as their nearest (decision 4 of the rules); the 2D game is a reference, not a rule; phones wait.

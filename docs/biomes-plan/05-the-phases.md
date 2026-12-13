@@ -126,7 +126,7 @@ Checked: only round volcanoes that are there; old flows green in the wet tropics
 
 ## Phase 10: alien life
 
-One kind at a time: fungal, frond, lantern, floaters, spires (part 04). Builds: its ground, its plants in 3D from the 2D game's shapes, its glow at night
+One kind at a time: column forest, fronds, lanterns, floaters, spires (part 04). Builds: its ground, its plants in 3D from the 2D game's shapes, its glow at night
 that lights the ground by it, its year, its sound; how much of its world it holds (B2).
 Checked: each on three worlds, day and night, in its seasons, among Earth-like land and where it holds it all.
 
