@@ -2,7 +2,7 @@
 // opens the current planet's system (features/StarMap.tsx), the galaxy's the galaxy map (features/GalaxyMap.tsx; the owner's
 // request, 2026-12-07). One panel, one window over the page when enlarged and one canvas for both: going from the galaxy
 // down into a system, or back up, is one movement. Earth's system is the real Solar System (shared solar.ts, solarBodies.ts).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Planet } from '../lib/api.ts';
 import type { SystemShot } from '../lib/galaxyMap.ts';
@@ -49,13 +49,31 @@ export function MapPanel() {
 /** Everything the book could show. */
 const ALL = { oneWay: true, unreachable: true, players: true, canon: true, found: true };
 
-/** The two levels: the system of `target`, or the galaxy (null). */
-function Maps({ target, here, fromGalaxy, onSystem, onGalaxy }: { target: Planet | null; here: Planet; fromGalaxy: boolean; onSystem: (id: number) => void; onGalaxy: () => void }) {
+/**
+ * The two levels: the system of `target`, or the galaxy (null). `whole`: over the whole window from the start, in a page of its own (Play in 3D's map,
+ * tuner/camera/MapScreen.tsx): not modal, so that what that page puts over it still answers; its way out closes it there (`onShut`), and a body's card
+ * may add to the gate's world's (`onCard`).
+ */
+export function Maps({
+  target,
+  here,
+  fromGalaxy,
+  onSystem,
+  onGalaxy,
+  whole,
+}: {
+  target: Planet | null;
+  here: Planet;
+  fromGalaxy: boolean;
+  onSystem: (id: number) => void;
+  onGalaxy: () => void;
+  whole?: { onShut: () => void; onCard?: (gate: boolean, elsewhere: boolean) => ReactNode };
+}) {
   const planets = useStore((s) => s.planets);
   const bookmarks = useStore((s) => s.bookmarks);
   const lit = useStore((s) => s.ui.selected);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(!!whole);
   /** The level on screen: a system's id, or the galaxy (null), with the system it comes up from. */
   const [level, setLevel] = useState<{ system: number | null; out: { id: number; shot: SystemShot } | null }>({ system: target?.id ?? null, out: null });
   const memory = useRef<GalaxyMemory>({ camera: null, selected: null, query: '' });
@@ -76,6 +94,7 @@ function Maps({ target, here, fromGalaxy, onSystem, onGalaxy }: { target: Planet
     renderer: () => (canvas.current ??= takeMapRenderer()),
     open: () => {
       const d = dialog.current;
+      if (whole) return setFull(true);
       if (!d) return;
       d.close();
       d.showModal();
@@ -84,6 +103,7 @@ function Maps({ target, here, fromGalaxy, onSystem, onGalaxy }: { target: Planet
     },
     close: () => {
       const d = dialog.current;
+      if (whole) return whole.onShut();
       if (!d) return;
       if (d.open) d.close();
       d.setAttribute('open', '');
@@ -128,7 +148,7 @@ function Maps({ target, here, fromGalaxy, onSystem, onGalaxy }: { target: Planet
       }}
     >
       {shown && world ? (
-        <StarMap env={world.env} seed={shown.seed} system={world.system} name={shown.name} place="panel" stage={stage} away={fromGalaxy} elsewhere={away} onGalaxy={onGalaxy} tools={go && <span className="sm-more">{go}</span>} lead={go && <p className="sm-go">{go}</p>}>
+        <StarMap env={world.env} seed={shown.seed} system={world.system} name={shown.name} place="panel" stage={stage} away={fromGalaxy} elsewhere={away} onGalaxy={onGalaxy} tools={go && <span className="sm-more">{go}</span>} lead={go && <p className="sm-go">{go}</p>} onCard={whole?.onCard && ((gate) => whole.onCard!(gate, away))}>
           <SystemFacts system={world.system} />
         </StarMap>
       ) : (
