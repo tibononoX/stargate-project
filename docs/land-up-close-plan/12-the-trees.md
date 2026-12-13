@@ -42,8 +42,8 @@ glTrial.ts): until 2026-12-12 a jump from above 10 km never ended.
 
 - **The dots** (phase 4) carry the trees to 10 km: five million held, up to a million drawn. Their light and the air before them worked out once a tree, then
   eight whole numbers handed to their pixels: what a point hands over is most of its cost (28 numbers: 3.0 ms; eight: 1.4).
-- **The slider**, Graphics > "Trees, how far" (detail.ts `trees`): 10 km by default, where a tree is about a pixel high at 1080p; 3 km in Low, 6 in Medium, 15 in
-  Ultra, the most. Held in memory: 64 MB on the card and as much beside it at 10 km.
+- **The slider**, Graphics > "Trees, how far" (detail.ts `trees`): 6.5 km by default (High), 3 km in Low, 5 in Medium, 8 in Ultra (the owner's choice, 2026-12-13,
+  for performance; 10, 3, 6 and 15 before: at 10 km a tree is about a pixel high at 1080p, at 6.5 under two). Held in memory: 64 MB on the card and as much beside it at 10 km.
 - **What hills hide is not drawn** (`skyline.ts`): on foot, half to three in four of the tiles of trees in view are behind a hill or a nearer wood; a third from
   120 m up, none from 1 km. On the safe side by as much as a crest may be drawn off, between two of the land's points (quadtree.ts `apartOf`); checked pixel by
   pixel against everything drawn, at High and at Low.
