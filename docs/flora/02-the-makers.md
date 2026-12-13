@@ -127,6 +127,16 @@ a dot: **times its size**.
 | A bush, a heather, a tussock | 456, —, 52 | ~700 to 900, ~120, ~150 |
 | A flower clump, a fern | 20 to 28, 128 | ~60, ~320 |
 
+Most of a big tree's triangles are its wood, not its leaves: two thirds to three quarters of an old oak's or pine's, nearly all a giant fir's.
+Three ways the flora's trees carry less of it, none seen from the ground (2026-12-13, make.ts `treeOf` thin; Play in 3D's twelve as they were):
+- **Wood high up simplified more**: as at eye level to 4 m, then 1.5 cm more each 4 m it may stray, 6 cm at 16 m and over (`highUp`).
+- **A tall conifer's trunk a tube above its foot** (`trunkTube`): a few hundred triangles for thousands; the grid keeps its foot and roots, and the
+  two meet within some 3 mm, 6 m up for the giant fir.
+- **Nothing meshed deeper than 0.45 m under the ground**: a giant fir's foot had 3,500 triangles there.
+
+Grown trees went down by up to 37 %, old ones by up to half (the old oak 23,700 to 17,700, the old pine 21,900 to 14,100, the old snag 12,300
+to 6,300): part 22. Tried and left out: thin limbs high up as tubes, a sixth less again, but where each left the grid's wood a collar showed.
+
 ## What stands in the way
 
 Seen while reading the code; none of it is this list's to change.
