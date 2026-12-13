@@ -39,6 +39,17 @@ export function used(u: Use, now: number, key: { pressed: boolean; down: boolean
   return there ? { ...UNUSED, using: 'dial' } : UNUSED;
 }
 
+/**
+ * Its key tapped through his eyes, within reach: the DHD wholly idle (the gate shut, nothing pressed on it), the address book opens, the mouse there to pick an
+ * address or press its symbols (the owner's request, 2026-12-13); else the symbol looked at is pressed.
+ */
+export const opensBook = (u: Use, idle: boolean, reached: boolean): boolean => u.taps && idle && reached;
+/**
+ * Whether the view turns a little after the mouse, as in Star Citizen: only while its key is held with nothing open over the view; a menu open (the address
+ * book), the mouse its key brings moves alone, the camera held as it is (the owner's rule, 2026-12-13).
+ */
+export const follows = (u: Use, menu: boolean): boolean => u.using === 'held' && !menu;
+
 // ------------------------------------------------------------------------------------------------ what is under the mouse
 
 /** The way seen at a point of the view (px from its top left corner), one metre ahead; `focal`: px a metre, a metre off. */
@@ -178,13 +189,16 @@ export const bookAside = (place: DhdPlace, size: Size): Place =>
 
 /**
  * The address book: shut; open by its key, anywhere, until that is pressed again (the owner's request, 2026-12-12); or by itself over the dial, until one
- * leaves it (as the 2D game has it there whenever its DHD is up).
+ * leaves it (as the 2D game has it there whenever its DHD is up); or by the interaction key at a DHD wholly idle, through his eyes, the mouse there to use it, until
+ * one goes out of its reach (the owner's request, 2026-12-13). Opened by its own key it is only seen: the view and his going as ever, no mouse.
  */
-export type Book = 'shut' | 'key' | 'dial';
-/** What becomes of it as its key is pressed, as the camera goes over the dial, and as it leaves it. */
-export function bookAfter(was: Book, what: 'key' | 'over' | 'left'): Book {
+export type Book = 'shut' | 'key' | 'dial' | 'dhd';
+/** What becomes of it as its key is pressed, as the camera goes over the dial, and as it leaves it; as the DHD's key opens it, and as one goes out of its reach. */
+export function bookAfter(was: Book, what: 'key' | 'over' | 'left' | 'dhd' | 'away'): Book {
   if (what === 'key') return was === 'shut' ? 'key' : 'shut';
   if (what === 'over') return was === 'shut' ? 'dial' : was;
+  if (what === 'dhd') return was === 'shut' ? 'dhd' : was;
+  if (what === 'away') return was === 'dhd' ? 'shut' : was;
   return was === 'dial' ? 'shut' : was;
 }
 

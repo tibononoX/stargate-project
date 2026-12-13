@@ -7,7 +7,7 @@ import type { DhdKey } from '../../lib/dhd/layout.ts';
 import type { DhdPlace } from '../../lib/dhd/place.ts';
 import type { DhdButton } from '../../lib/state.ts';
 import { Cursor } from './cursor.ts';
-import { DIAL, STICKS, UNUSED, asideOf, between, overDial, partAt, seenAt, used, wayAt, type Eye, type Part, type Size, type Use } from './dhdUse.ts';
+import { DIAL, STICKS, UNUSED, asideOf, between, follows, opensBook, overDial, partAt, seenAt, used, wayAt, type Eye, type Part, type Size, type Use } from './dhdUse.ts';
 import type { OnPage } from './onPage.ts';
 import { sprung, type Ask, type Sprung, type View } from './rig.ts';
 
@@ -37,6 +37,14 @@ export type DhdBeat = {
   ask: Ask & { free: boolean; faster: number };
   /** What is lit on its keys. */
   keys: readonly DhdButton[];
+  /** Wholly idle: the gate shut, nothing pressed on it. */
+  idle: boolean;
+  /** Something is open over the view (the address book): the mouse its key brings moves alone, the view held as it is. */
+  menu: boolean;
+  /** The mouse there without its key: the address book opened at the DHD, to be used. */
+  mouse: boolean;
+  /** The address book opened. */
+  open: () => void;
   press: (part: Part) => void;
   say: (text: string, until: number) => void;
 };
@@ -67,6 +75,9 @@ export class DhdHand {
   /** The mouse is on the page, not on the view; the DHD is where the chart has it: not while one flies, nor far from the gate. */
   private onPage = false;
   private there = false;
+  /** Something is open over the view; the mouse there without its key: as last told. */
+  private menu = false;
+  private mouse = false;
 
   constructor(
     private readonly view: HTMLElement,
@@ -83,12 +94,14 @@ export class DhdHand {
 
   /** The mouse is there to press with, not to turn the view. */
   get points() {
-    return this.use.using !== 'no';
+    return this.use.using !== 'no' || this.mouse;
   }
 
   /** What is left of the walking asked for: none over the dial. */
   step(b: DhdBeat): Input {
     const was = this.use.using;
+    this.menu = b.menu;
+    this.mouse = b.mouse && !b.held && !b.away;
     if (b.key.pressed) [this.meant, this.pad] = [this.part(this.middle), b.key.pad];
     if (b.away || (b.held && was !== 'dial')) this.use = UNUSED;
     else if (!b.held) this.use = used(this.use, b.now, b.key, b.near ? 'reach' : b.beside ? 'beside' : null, b.eyes);
@@ -148,6 +161,8 @@ export class DhdHand {
     this.cursor.aim(aims);
     if (aims) this.over(part, b);
     // (What was there as its key went down: one often looks on to the next symbol before it is let go.)
+    // (The DHD wholly idle: the address book, the mouse there.)
+    if (opensBook(this.use, b.idle, b.near || this.use.there)) return void b.open();
     const taps = this.use.taps ? (this.meant ?? part) : null;
     if (taps !== null && this.press(taps, b.near || this.use.there, b)) this.tapped = { part: taps, until: b.now + TAPPED };
     this.down = this.tapped && b.now < this.tapped.until ? this.tapped.part : null;
@@ -195,7 +210,7 @@ export class DhdHand {
   /** The eye turned after the mouse, its key held; `way`: what the mouse is on, its way from the eye (none on the page: the view comes back to its own way). */
   private follow(own: Eye, dt: number, flies: boolean, eyes: boolean) {
     const { seen, cursor } = this;
-    const at = this.use.using === 'held' && !flies && seen ? cursor.at : null;
+    const at = follows(this.use, this.menu) && !flies && seen ? cursor.at : null;
     const way = at && seen && !this.onPage ? wayAt(seen.eye, seen.focal, seen.size, at.x, at.y) : null;
     const [round, down] = this.turned.map((t) => t[0]) as [number, number];
     if (flies || (!at && eyes && (round !== 0 || down !== 0))) {

@@ -11,7 +11,7 @@ import { dhdGlyphs } from '../src/lib/state.ts';
 import { DhdHand, type DhdBeat } from '../src/tuner/camera/dhdHand.ts';
 import { CameraHand } from '../src/tuner/camera/hand.ts';
 import { RIG_DEFAULTS } from '../src/tuner/camera/rig.ts';
-import { HOLD, STICKS, UNUSED, asideOf, between, bookAfter, bookAside, bookBeside, inTheWay, overDial, partAt, seenAt, used, wayAt, type Book, type Eye, type Near, type Part, type Use } from '../src/tuner/camera/dhdUse.ts';
+import { HOLD, STICKS, UNUSED, asideOf, between, bookAfter, bookAside, bookBeside, follows, inTheWay, opensBook, overDial, partAt, seenAt, used, wayAt, type Book, type Eye, type Near, type Part, type Use } from '../src/tuner/camera/dhdUse.ts';
 import { OnPage } from '../src/tuner/camera/onPage.ts';
 import { NOWHERE, anyGate, canonGates, gateOfSeed, saidOf, worldOf } from '../src/tuner/camera/gates.ts';
 
@@ -277,13 +277,14 @@ describe("the player's hand on it", () => {
     let [now, was] = [0, false];
     const pressed: Part[] = [];
     const said: string[] = [];
-    const see = () => h.see(own, focal, { w: 1600, h: 900 }, 1 / 60, { eyes, there, flies });
+    let opened = 0;
+    const see =() => h.see(own, focal, { w: 1600, h: 900 }, 1 / 60, { eyes, there, flies });
     let seen = see();
     const beat = (down: boolean, more: Partial<DhdBeat> = {}, times = 1) => {
       let way = STILL;
       for (let i = 0; i < times; i++) {
         now += 1000 / 60;
-        way = h.step({ now, dt: 1 / 60, key: { pressed: down && !was, down, pad: false }, near: true, beside: true, eyes, held: false, away: false, way: STILL, ask: ASKS, keys: KEYS.map(() => 'idle'), press: (p) => void pressed.push(p), say: (text) => void said.push(text), ...more });
+        way = h.step({ now, dt: 1 / 60, key: { pressed: down && !was, down, pad: false }, near: true, beside: true, eyes, held: false, away: false, way: STILL, ask: ASKS, keys: KEYS.map(() => 'idle'), idle: false, menu: false, mouse: false, open: () => void opened++, press: (p) => void pressed.push(p), say: (text) => void said.push(text), ...more });
         was = down;
         seen = see();
         if (seen.stays) own = { ...own, yaw: own.yaw + seen.stays[0], pitch: own.pitch + seen.stays[1] };
@@ -298,7 +299,7 @@ describe("the player's hand on it", () => {
       own = { ...own, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(-dy, Math.hypot(dx, dz)) };
       seen = see();
     };
-    return { h, beat, at, page, view, drawn, classes, dials, pressed, picked, triggers: () => triggers, said, lookAt, fire: (k: string, e: object) => on.get(k)!(e), eye: () => seen.eye, own: () => own, focal };
+    return { h, beat, at, page, view, drawn, classes, dials, pressed, picked, opened: () => opened, triggers: () => triggers, said, lookAt, fire: (k: string, e: object) => on.get(k)!(e), eye: () => seen.eye, own: () => own, focal };
   }
   const WALKS = { ...STILL, z: -1 };
   const ASKS: DhdBeat['ask'] = { turn: 0, way: 0, drag: { x: 0, y: 0 }, view: 'middle', map: false, free: false, faster: 0 };
@@ -362,6 +363,56 @@ describe("the player's hand on it", () => {
     t.beat(true, {}, 3);
     t.beat(false);
     expect(t.pressed).toEqual(['dome']);
+  });
+  it('through his eyes, at a DHD wholly idle (the gate shut, nothing pressed), opens the address book at a tap within reach, pressing nothing', () => {
+    expect(opensBook({ ...UNUSED, taps: true }, true, true)).toBe(true);
+    expect([opensBook({ ...UNUSED, taps: true }, false, true), opensBook({ ...UNUSED, taps: true }, true, false), opensBook(UNUSED, true, true)]).toEqual([false, false, false]);
+    const t = hand(true);
+    t.page.pointerLockElement = t.view;
+    t.lookAt(middleOf(KEYS[3]!));
+    t.beat(false, { idle: true }, 10);
+    t.beat(true, { idle: true }, 5);
+    t.beat(false, { idle: true });
+    expect([t.opened(), t.pressed]).toEqual([1, []]);
+    // Something pressed already, or the gate going: the symbol looked at, as ever.
+    t.beat(true, {}, 5);
+    t.beat(false);
+    expect([t.opened(), t.pressed.splice(0)]).toEqual([1, [3]]);
+    // Out of reach: neither.
+    const away = { idle: true, near: false, beside: false };
+    t.beat(true, away, 5);
+    t.beat(false, away);
+    expect([t.opened(), t.pressed]).toEqual([1, []]);
+  });
+  it('with the address book open by its key, leaves the mouse to the view; its key held, the mouse there and the view held still, nothing sticky', () => {
+    expect([follows({ ...UNUSED, using: 'held' }, false), follows({ ...UNUSED, using: 'held' }, true), follows(UNUSED, false)]).toEqual([true, false, false]);
+    for (const eyes of [true, false]) {
+      const t = hand(eyes, { book: true });
+      t.page.pointerLockElement = t.view;
+      // Only seen: no mouse, the view turned by it as ever.
+      t.beat(false, { menu: true }, 5);
+      expect(t.h.points).toBe(false);
+      // Its key held a long while: the mouse moves alone, the camera where it was.
+      t.beat(true, { menu: true }, 20);
+      expect(t.h.points).toBe(true);
+      t.fire('pointermove', { movementX: 260, movementY: -90 });
+      t.beat(true, { menu: true }, 90);
+      expect(t.eye()).toEqual(t.own());
+      t.beat(false, { menu: true }, 5);
+      expect([t.h.points, t.eye()]).toEqual([false, t.own()]);
+    }
+  });
+  it('opened at the DHD, has the mouse there without its key, till one goes out of its reach', () => {
+    expect([bookAfter('shut', 'dhd'), bookAfter('key', 'dhd'), bookAfter('dhd', 'away'), bookAfter('key', 'away'), bookAfter('dhd', 'key')]).toEqual(['dhd', 'key', 'shut', 'key', 'shut']);
+    const t = hand(true, { book: true });
+    t.page.pointerLockElement = t.view;
+    t.beat(false, { menu: true, mouse: true }, 5);
+    expect(t.h.points).toBe(true);
+    t.fire('pointermove', { movementX: 260, movementY: -90 });
+    t.beat(false, { menu: true, mouse: true }, 60);
+    expect(t.eye()).toEqual(t.own());
+    t.beat(false, {}, 2);
+    expect(t.h.points).toBe(false);
   });
   it('presses what one looked at as its key went down, though one looks on before it is let go; what one comes to, if there was nothing', () => {
     const t = hand(true);

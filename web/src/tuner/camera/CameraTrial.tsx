@@ -33,6 +33,7 @@ import { soundWorld } from '../../lib/ambience/world.ts';
 import { hearingAt, placeIn3d, tellSteps } from './hearing.ts';
 import { onPlaced } from './planet.ts';
 import { atDhd } from '../../lib/dhd/place.ts';
+import { pressedSoFar } from '../../lib/state.ts';
 import { HORIZON_DEFAULTS, MAX_WAVES, WAVE_SECONDS, type Wave } from '../../lib/eventHorizon.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { serverNow } from '../../lib/store.ts';
@@ -587,8 +588,8 @@ export function CameraTrial() {
     }, 'camera clock shown');
   }, [clock]);
   const kept: Kept = { settings, detail, wide, flyingWide, eyesWider, animation, sound, ambience, debug, view: 'middle', clock };
-  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, kept });
-  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, kept };
+  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, book, kept });
+  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, book, kept };
   /** The moment the maps show: the clock's own, read as they draw (maps/StarMap.tsx). */
   const moment = useCallback(() => momentOf(latest.current.clock, serverNow()), []);
 
@@ -756,7 +757,7 @@ export function CameraTrial() {
       said = { text, until };
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, torchKey, bookShown, kept } = latest.current;
+      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
       if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
         const at = momentOf(clock, serverNow());
         skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
@@ -931,7 +932,12 @@ export function CameraTrial() {
       const atKeys = beside && atDhd(DHD_AT, { x: him_.x, y: him_.y - DHD_AT.y, z: him_.z });
       const eyes = rig.eyes > 0.5;
       // (Flying, its key brings the mouse for the address book alone.)
-      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, press: g.press, say });
+      // (Wholly idle, the gate shut and nothing pressed on it: its key opens the address book, through his eyes.)
+      const idle = (g.gate?.phase ?? 'idle') === 'idle' && pressedSoFar(g.gate ?? null, false) === 0;
+      const open = () => setBook((b) => bookAfter(b, 'dhd'));
+      // (Opened so, it is shut as one goes out of the DHD's reach.)
+      if (book === 'dhd' && !beside && !atKeys) setBook((b) => bookAfter(b, 'away'));
+      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown, mouse: bookShown && book === 'dhd', open, press: g.press, say });
       leaving.current = false;
       height.points = dhd.points;
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
@@ -1009,7 +1015,7 @@ export function CameraTrial() {
       if (g.news.current) say(g.news.current, now + SAID);
       g.news.current = null;
       if (now > said.until) say('');
-      if (said.until === Infinity) say(atKeys && !held && !dhd.points ? `${keyName(useKey)}, or X: ${eyes ? 'press the symbol you look at' : 'use the DHD'}. Hold it: the mouse, from here.${bookShown ? '' : ` ${keyName(bookKey)}, or RB: the address book.`}` : '');
+      if (said.until === Infinity) say(atKeys && !held && !dhd.points ? `${keyName(useKey)}, or X: ${eyes ? (idle ? 'the address book, to pick an address' : 'press the symbol you look at') : 'use the DHD'}. Hold it: the mouse, from here.${bookShown ? '' : ` ${keyName(bookKey)}, or RB: the address book.`}` : '');
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -1425,9 +1431,8 @@ export function CameraTrial() {
         <div className="camera-trial-book" style={bookAt}>
           {bookShown && !over && (
             <p>
-              <span>
-                Hold <kbd>{keyIs}</kbd> to use it
-              </span>
+              {/* (Opened at the DHD, the mouse is there already.) */}
+              <span>{book === 'dhd' ? 'Pick an address' : <>Hold <kbd>{keyIs}</kbd> to use it</>}</span>
               <button type="button" onClick={() => setBook('shut')} title={`Close the address book (${bookIs})`}>
                 Close <kbd>{bookIs}</kbd>
               </button>
@@ -1482,9 +1487,9 @@ export function CameraTrial() {
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
             <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, and where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the life, the ground and the water of the land round you (the sea’s surf as near as its shore), its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
-            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
+            <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
-            <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial. Hold {keyIs} (or X) to use it: the mouse appears, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
+            <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) opens it at an idle DHD, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
           </HelpTip>
         }
         pages={{
@@ -1493,14 +1498,14 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (the gate shut and nothing pressed yet: the address book opens); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
               <div className="camera-menu-key">
                 <span>
                   Address book key
-                  <HelpTip label="Address book key">What opens the address book on the side, and closes it (RB on a controller), wherever you are: you walk and look round as ever meanwhile. The interaction key held brings the mouse to use it. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Address book key">What opens the address book on the side, and closes it (RB on a controller), wherever you are: you walk and look round as ever meanwhile. The interaction key held brings the mouse to use it, the view held still. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Address book key" value={bookKey} others={notBook} onChange={pickBookKey} />
               </div>
