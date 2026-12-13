@@ -90,6 +90,24 @@ export type Heavens = {
  * `latitude`: the gate's, degrees (as its map has it: place.ts); `facing`: how far its view is turned from the 2D's, which faces the equator, to
  * its right, radians (world.ts faceTo).
  */
+/**
+ * The gate's world's own axes, in the gate's land's frame (x right, y up, z back), as `heavensAt` turns it: where its prime meridian faces (the
+ * gate's, at its equator), its east, its north pole (the axis it turns about, as the star system map has it: shared bodies.ts). The same on its
+ * map's frame (globeMap.ts `onMap`) whatever the hour: what lies the planet's ground on its ball in Play in 3D's system map (maps/ground.ts).
+ */
+export function gateBasis(latitude: number, facing: number): { meridian: V3; east: V3; axis: V3 } {
+  const phi = latitude * RAD;
+  const w = westIsRight(latitude);
+  const sigma = latitude >= 0 ? -1 : 1;
+  const [c, s] = [Math.cos(facing), Math.sin(facing)];
+  // (As `heavensAt` builds the land's axes from the planet's: its east and north there, seen from the land.)
+  const east: V3 = [-w * c, 0, w * s];
+  const north: V3 = [-sigma * s, 0, -sigma * c];
+  const meridian: V3 = [-north[0] * Math.sin(phi), Math.cos(phi), -north[2] * Math.sin(phi)];
+  const axis: V3 = [north[0] * Math.cos(phi), Math.sin(phi), north[2] * Math.cos(phi)];
+  return { meridian, east, axis };
+}
+
 export function heavensAt(env: Environment, seed: number, now: number, latitude: number, facing: number): Heavens {
   const { map, moons, sunRadius, starId } = systemOf(env, seed);
   const gate = map.gate;

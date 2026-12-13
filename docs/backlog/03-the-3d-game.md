@@ -60,3 +60,11 @@ Touch controls; bumping into one another; suits for airless worlds and under the
 docs/GROUND_PLAN.md); climbing the gate itself and its posts. And a DHD on Earth, if the owner wants one (docs/DHD_PLAN.md, "Later"; his hand on its
 keys is in "The game"). Not verified yet: a real controller's presses, a real phone, Firefox's smoothness, many real players on one planet.
 Waits on: the owner.
+
+### Play in 3D's map: the other bodies' own ground (the owner's choice, 2026-12-13)
+The star system map in Play in 3D (web/src/tuner/camera/maps/) shows the gate's world's real ground, baked from its seed as the 3D world makes it
+(maps/ground.ts). The other planets and the moons keep the map's own looks: none of them has a ground of its own yet (gas and ice giants have none at
+all). Giving every rocky planet and moon a real ground means a generator for worlds without a gate, a phase of its own. Also left: the planet level's
+ground is baked from the map's cells alone (some 15 km a texel), not its finer tiles; more places to mark than the gate (`POIS`); a ship to open the
+star system level from (mapLevels.ts `situationOf`, `inShip`).
+Waits on: the owner.

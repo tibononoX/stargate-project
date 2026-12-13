@@ -103,3 +103,28 @@ describe('the heavens', () => {
     expect(covered(0.0047, 0.0047, 0.0047)).toBeCloseTo(0.391, 2);
   });
 });
+
+describe("the gate's world's own axes, seen from its land (gateBasis: Play in 3D's system map lays its ground by them)", () => {
+  it('are those heavensAt turns the land by, at any latitude, facing and hour', async () => {
+    const { gateBasis, heavensAt } = await import('../src/tuner/camera/heavens.ts');
+    const { seededPlanet, starSystem, systemBodies, cross3 } = await import('@stargate/shared');
+    for (const [seed, latitude, facing, now] of [
+      [3000, 23, 0.4, 1.8e12],
+      [7, -41, 2.9, 1.9e12],
+      [123, 0.5, -1.2, 2.1e12],
+    ] as const) {
+      const env = seededPlanet(seed);
+      const gate = systemBodies(starSystem(env, seed), env, seed).gate;
+      const { axes } = heavensAt(env, seed, now, latitude, facing);
+      const into = (v: readonly number[]) => axes.map((a) => a[0] * v[0]! + a[1] * v[1]! + a[2] * v[2]!);
+      const b = gateBasis(latitude, facing);
+      const meridian = gate.facing(now);
+      for (const [mine, theirs] of [
+        [b.axis, into(gate.axis)],
+        [b.meridian, into(meridian)],
+        [b.east, into(cross3(gate.axis, meridian))],
+      ] as const)
+        for (let i = 0; i < 3; i++) expect(mine[i]).toBeCloseTo(theirs[i]!, 6);
+    }
+  });
+});
