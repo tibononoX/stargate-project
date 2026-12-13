@@ -1387,3 +1387,57 @@ describe('the audio manager', () => {
     manager.close();
   });
 });
+
+describe('what lives and grows round the ear in a 3D world', () => {
+  /** Whether `n` plays into `to`, by any way (a param played into is no node; a loop is gone round once). */
+  const reaches = (n: FakeNode, to: FakeNode, seen = new Set<FakeNode>()): boolean => n === to || (!seen.has(n) && n.outputs instanceof Set && (seen.add(n), [...n.outputs].some((next) => reaches(next, to, seen))));
+  const world = soundWorld(ENV, SEED, false);
+  const chorus = world.life.choruses[0]!;
+  const singer = world.life.singers[0]!;
+  /** A forest whose one chorus is heard all from the first side round the ear, a bird's song from between the third and the fourth. */
+  const around = (s: ReturnType<typeof setup>) => ({
+    ...s.place('clear', ENV, 'round'),
+    around: (_c: unknown, from: number) => ({
+      beds: [{ of: { id: `woods:${chorus.id}`, voice: 'chorus' as const, level: 0.08, params: { pace: 1 }, chorus }, sides: [1, 0, 0, 0, 0, 0] }],
+      hits: [{ of: { id: `song:${from}`, at: from + 300, voice: 'song' as const, pan: 0, level: 0.1, song: songOf(singer, 0, () => 0.5), cutoff: 8000, echo: 0.2 }, sides: [0, 0, 0.6, 0.8, 0, 0] }],
+    }),
+  });
+
+  it('goes out through the sounds round the ear, each from its side, none of it through the soundscape', () => {
+    const s = setup();
+    const lanes = Array.from({ length: 6 }, () => s.ctx.createGain());
+    s.engine.placeAround(lanes as unknown as AudioNode[]);
+    const before = s.ctx.nodes.length;
+    s.engine.setPlace(around(s));
+    s.second();
+    expect(s.engine.report().beds.find((b) => b.id === `woods:${chorus.id}`)?.playing).toBe(true);
+    const made = s.ctx.sources.filter((n) => s.ctx.nodes.indexOf(n) >= before);
+    const toLanes = made.filter((n) => lanes.some((l) => reaches(n, l)));
+    expect(toLanes.length).toBeGreaterThan(0);
+    // (Only through the place's echo, as everything of the soundscape: none of it dry.)
+    const dry = (n: FakeNode, to: FakeNode, seen = new Set<FakeNode>()): boolean => n === to || (n.kind !== 'convolver' && !seen.has(n) && n.outputs instanceof Set && (seen.add(n), [...n.outputs].some((next) => dry(next, to, seen))));
+    for (const n of toLanes) expect(dry(n, s.out)).toBe(false);
+    // (The song: into its two sides alone; the chorus into all six, each at its share.)
+    const song = made.filter((n) => reaches(n, lanes[2]!) && !reaches(n, lanes[1]!));
+    expect(song.length).toBeGreaterThan(0);
+    for (const n of song) {
+      expect(reaches(n, lanes[3]!)).toBe(true);
+      expect(reaches(n, lanes[0]!)).toBe(false);
+    }
+    // Leaving: all of it taken down.
+    s.engine.setPlace(null);
+    s.second(3);
+    for (const node of s.ctx.nodes.slice(before)) if (!lanes.includes(node as never)) expect(node.disconnected, node.kind).toBe(true);
+  });
+
+  it('without them, is all heard here, through the soundscape', () => {
+    const s = setup();
+    const before = s.ctx.nodes.length;
+    s.engine.setPlace(around(s));
+    s.second();
+    expect(s.engine.report().beds.find((b) => b.id === `woods:${chorus.id}`)?.playing).toBe(true);
+    const made = s.ctx.sources.filter((n) => s.ctx.nodes.indexOf(n) >= before);
+    expect(made.length).toBeGreaterThan(0);
+    expect(made.some((n) => reaches(n, s.out))).toBe(true);
+  });
+});

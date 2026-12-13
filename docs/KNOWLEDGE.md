@@ -75,6 +75,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | **The wormhole's tunnel**: five clips of the films and the show measured | [WORMHOLE_PLAN](WORMHOLE_PLAN.md) (section 11) |
 | **The 1994 film's wormhole heard closely**, moment by moment: its effect told from its music (the show's first episode reuses the effect, 4.3 % faster); its far voices measured; how loud a trip is against the world | [sound-plan/07](sound-plan/07-the-wormhole-in-the-film.md) |
 | Violent storms, squalls, real strikes measured | [sound-plan/05](sound-plan/05-the-violent-worlds-storms.md) |
+| **The biomes heard in 3D, each from where it is**: its day and night by the 3D clock, each bird in its own patch, a ring of sounds round the ear (as ambisonics decoded to speakers) | [sound-plan/08](sound-plan/08-the-biomes-heard-in-3d.md) |
 | **Grounds**: the twenty under a boot, what wet and cold make of them, which biome has which | [GROUNDS](GROUNDS.md) |
 
 **The papers**, all in [terrain/sources.md](terrain/sources.md), S1 to S248 with their links; search it for `[S41]`, or by subject:

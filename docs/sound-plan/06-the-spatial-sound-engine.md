@@ -145,7 +145,8 @@ The owner, asked whether the rest of the planet's sound should follow the 3D lan
   2D game's beach at 40 m), from its side (`Feature` surf `far`, `side`). Not heard: the world tried has no sea within 6 km of its gate (its
   sea 1 km under it); the surf's rules have tests.
 - Measured on the meadow by the gate: its wind, its grass, grasshoppers and bees, its birds singing; no water.
-- Not yet: lakes and rivers (water.ts: the land up close's own), each sound from where it is (the surf a line along the shore, a bird in its tree).
+- Not yet: lakes and rivers (water.ts: the land up close's own), each sound from where it is (the surf a line along the shore). Each bird in its own
+  patch of the land, each biome round the ear from its side: part 08.
 
 ## Next, to build on it
 

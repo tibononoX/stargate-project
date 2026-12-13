@@ -2,7 +2,7 @@
 // and which way it looks, where the gate is (the chart's middle while it is the gate's own: globe.ts `origin`; far off, unheard), the land, and the air
 // at that height over the sea, against the air at the gate (the gate's own path through its place already has that). Pure but for the planet's state.
 import { fieldOf } from './biomeKit.ts';
-import { LAG, surfaceTemperature, type Environment, type Figure, type WeatherKind } from '@stargate/shared';
+import { LAG, isSeasonal, seasonVariant, surfaceTemperature, type Environment, type Figure, type Season, type WeatherKind } from '@stargate/shared';
 import type { SurfaceKind } from '../../lib/character/cues.ts';
 import type { Walker } from '../../lib/character/anim/body.ts';
 import { sayCue } from '../../lib/character/cues.ts';
@@ -14,8 +14,11 @@ import { planetPlace, type Place } from '../../lib/ambience/engine.ts';
 import { landHeard, type Answer } from '../../lib/spatial/land.ts';
 import { serverNow } from '../../lib/store.ts';
 import { soundWorld, speedOfSound, type Land, type SoundWorld } from '../../lib/ambience/world.ts';
+import { NO_LIFE } from '../../lib/ambience/life.ts';
 import { aloft, airAt, breezeAt } from '../../lib/spatial/air.ts';
-import { towards, type At, type Heights } from '../../lib/spatial/paths.ts';
+import { bedsRound, roundEar, songsRound, type CoverAt, type HeardFrom, type Round } from '../../lib/spatial/around.ts';
+import { direct, towards, type At, type Heights } from '../../lib/spatial/paths.ts';
+import { heavensAt } from './heavens.ts';
 import { worldNear } from '../../lib/spatial/near.ts';
 import type { Hearing } from '../../lib/spatial/scene.ts';
 import { origin, planetMade } from './globe.ts';
@@ -119,14 +122,68 @@ export function hearingAt(eye: { x: number; y: number; z: number; yaw: number },
   };
 }
 
-/** The planet's 2D sound world for a cover's biome in its season's look (its life, its ground, its plants, what its ground does), kept by its look. */
+/** The 2D game's biome each cover is heard as: the one a gate standing there is in (biomeKit.ts `game`: a stony desert a desert's, a polar desert a tundra's, a beach a beach's), not the one its ground is painted after. */
+const HEARD_AS = fieldOf('game');
+/**
+ * The planet's 2D sound world for a cover (its life, its ground, its plants, what its ground does), the biome it is heard as in its season's look (the
+ * one its tones take where it is painted after it, else the 2D game's for `season`), kept by its look; and that look, its key.
+ */
 const coverWorlds = new Map<string, SoundWorld>();
-function coverWorld(cover: Cover, south: boolean): SoundWorld {
-  const { biome, variant } = coverGround(cover, season.phase - 0.25 - LAG + (south ? southLater(ENV, SEED) : 0));
+function coverWorld(cover: Cover, south: boolean, now: Season | null = null): { key: string; world: SoundWorld } {
+  const painted = coverGround(cover, season.phase - 0.25 - LAG + (south ? southLater(ENV, SEED) : 0));
+  const biome = HEARD_AS[cover];
+  const variant = biome === painted.biome ? painted.variant : isSeasonal(biome) ? seasonVariant(biome, now) : undefined;
   const key = `${SEED} ${biome} ${variant ?? ''} ${ENV.atmosphere.pressure}`;
   let world = coverWorlds.get(key);
   if (!world) coverWorlds.set(key, (world = soundWorld({ ...ENV, biome, ...(variant ? { variant } : {}) }, SEED, false)));
-  return world;
+  return { key, world };
+}
+
+/** What covers a place of the chart, kept by the patch it is in (the land does not change under it): its cover and the hemisphere's season there. */
+const covered = new Map<string, { cover: Cover | null; south: boolean } | null>();
+let coveredFor = '';
+function coverOf(x: number, z: number): { cover: Cover | null; south: boolean } | null {
+  const y = heightAt(x, z);
+  if (y < limits.sea) return null;
+  woodedAt(x, z, y, climates.at(x, z, y));
+  return { cover: TREE.cover, south: TREE.south };
+}
+/**
+ * What a place of the chart sounds like (around.ts `CoverAt`): the 2D sound world its cover is heard as, the planet's own where it has none; none
+ * under the sea. Kept by 4 m patches, for as long as the place is heard (`place`, its key: the world placed again, another).
+ */
+function heardAt(place: string, now: Season | null): CoverAt {
+  if (coveredFor !== place) {
+    coveredFor = place;
+    covered.clear();
+  }
+  return (x, z) => {
+    const id = `${Math.round(x / 4)},${Math.round(z / 4)}`;
+    let c = covered.get(id);
+    if (c === undefined) {
+      if (covered.size > 20_000) covered.clear();
+      covered.set(id, (c = coverOf(x, z)));
+    }
+    if (!c) return null;
+    return c.cover ? coverWorld(c.cover, c.south, now) : { key: 'planet', world: soundOfWorld().sound };
+  };
+}
+
+/** Where the land's singers sing from, over its ground (m): in a bush, low in a tree. */
+const SINGS_AT = 3;
+/** How a singer is heard by the ear (around.ts `HeardFrom`): from where it is, over the land between and through the air (paths.ts `direct`), its level given at 15 m. */
+const heardBy = (h: Hearing): HeardFrom => (x, z) => {
+  const way = direct({ x, y: heightAt(x, z) + SINGS_AT, z }, h.ear, h.ground, h.medium, h.soft, { reference: 15, nearest: 15 });
+  return { gain: way.gain, cutoff: way.cutoff };
+};
+
+/** The sun's height in Play in 3D's sky at a moment (degrees; heavens.ts, the planet turning as the star map has it), and whether it is morning. */
+let sunWas: { moment: number; sun: number; rising: boolean | null } | null = null;
+function sunAt(moment: number): { sun: number; rising: boolean | null } {
+  if (sunWas && Math.abs(moment - sunWas.moment) < 1000) return sunWas;
+  const h = heavensAt(ENV, SEED, moment, planetMade()?.place.latitude ?? ENV.day.latitude, 0);
+  sunWas = { moment, sun: (Math.asin(Math.max(-1, Math.min(1, h.sun[1]))) * 180) / Math.PI, rising: ENV.day.locked !== undefined ? null : h.phase < 0.5 };
+  return sunWas;
 }
 /** The sea's swell's period on this planet (s): one, its waves' pace. */
 const SWELL = 9.5;
@@ -134,19 +191,28 @@ const SWELL = 9.5;
 /** The way the steady wind blows (radians, as the weather's): one, all day. */
 const BREEZE_WAY = 0.7;
 
+/** The ear is looked round again for the land's biomes once it has moved so far (m), or so long has gone (ms: the seasons' looks). */
+const ROUND_AGAIN = { far: 8, after: 10_000 } as const;
+
 /**
- * The planet's soundscape as Play in 3D hears it (lib/ambience/engine.ts `Place`): the game's own for the gate's world under the weather picked, but its
- * air the air where the ear is (none out in space), the land a thunder rolls off the land round the ear (`land`, the scene's answers: none, the
- * open, never the 2D game's ranges), what is on the ground as far as the ear is over it (`aloft`); and a steady wind (`windHere`: no weather moves
- * it, no gusts, only where the ear is), heard in what grows where the ear is (the land's cover there, as the 2D biome it is painted after has it).
+ * The planet's soundscape as Play in 3D hears it (lib/ambience/engine.ts `Place`): the game's own for the gate's world under the weather picked, at
+ * the moment its clock shows (`moment`: dayClock.ts, held or faster as it is; the sun as high as its sky has it, heavens.ts), but its air the air
+ * where the ear is (none out in space), the land a thunder rolls off the land round the ear (`land`, the scene's answers: none, the open, never the
+ * 2D game's ranges), what is on the ground as far as the ear is over it (`aloft`); and a steady wind (`windHere`: no weather moves it, no gusts,
+ * only where the ear is), with the ground under the ear (the land's cover there, as the 2D biome it is heard as has it). What lives and grows on the
+ * land is heard from where it is (`around`; lib/spatial/around.ts, docs/sound-plan/08): each biome round the ear from its side, as much as it fills the
+ * land round, each of its singers from its own patch of it.
  */
-export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: number; sea: number; aloft: number; wind: number; cover: Cover | null; south: boolean; shore: { far: number; side: number } | null } | null, land: () => readonly Answer[]): Place {
-  const base = planetPlace({ key, now: serverNow, env: ENV, seed: SEED, weather });
+export function placeIn3d(key: string, weather: WeatherKind, ear: () => ReturnType<typeof hearingAt> | null, land: () => readonly Answer[], moment: () => number = serverNow): Place {
+  const base = planetPlace({ key, now: serverNow, env: ENV, seed: SEED, weather, time: moment });
   let shared: { answers: readonly Answer[]; land: Land } | null = null;
+  let round: { x: number; z: number; at: number; season: Season | null; rounds: Round[] } | null = null;
   return {
     ...base,
     at(now) {
-      const { world, env, conditions } = base.at(now);
+      const got = base.at(now);
+      const { world, env } = got;
+      const conditions = { ...got.conditions, ...sunAt(moment()) };
       const e = ear();
       // (Not heard from anywhere yet: the gate's own air, and no land answering, never the 2D game's ranges.)
       if (!e) return { world: { ...world, land: { echoes: [], enclosure: 0 } }, env, conditions };
@@ -154,9 +220,11 @@ export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: 
       const answers = land();
       if (shared?.answers !== answers) shared = { answers, land: landHeard(answers) };
       const air = airAt(env.atmosphere, e.sea, scale);
-      // What lives, grows and lies where the ear is: the 2D sound world of the biome its cover is painted after, in its season's look; its water the
-      // land's own (the sea's shore near, as far as it is), what the whole planet does the gate's world's (lib/spatial/near.ts).
-      const near = e.cover ? worldNear(world, coverWorld(e.cover, e.south), e.shore, SWELL) : world;
+      // What lies where the ear is: the 2D sound world of the biome its cover is heard as, in its season's look; its water the land's own (the sea's
+      // shore near, as far as it is), what the whole planet does the gate's world's (lib/spatial/near.ts). What lives and grows there: round the ear,
+      // from where it is (`around`), none of it here.
+      const under = e.cover ? worldNear(world, coverWorld(e.cover, e.south, conditions.season).world, e.shore, SWELL) : world;
+      const near = { ...under, life: NO_LIFE, cover: { ...under.cover, plants: [] } };
       const s = e.wind;
       const steady = { wind: { mean: s, speed: s, gust: 0, direction: BREEZE_WAY }, windAhead: s, windPast: s, course: [s, s, s] as [number, number, number], change: { now: 0, soon: 0, upwind: 0, downwind: 0 } };
       return {
@@ -164,6 +232,15 @@ export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: 
         env,
         conditions: { ...conditions, ...steady, aloft: e.aloft },
       };
+    },
+    around(c, from, to) {
+      const e = ear();
+      if (!e || c.aloft === 0) return { beds: [], hits: [] };
+      const { x, z } = e.ear;
+      const heard = heardAt(key, c.season);
+      const t = serverNow();
+      if (!round || Math.hypot(x - round.x, z - round.z) > ROUND_AGAIN.far || t - round.at > ROUND_AGAIN.after || round.season !== c.season) round = { x, z, at: t, season: c.season, rounds: roundEar(x, z, heard) };
+      return { beds: bedsRound(round.rounds, c), hits: songsRound(x, z, from, to, c, SEED, heard, heardBy(e)) };
     },
   };
 }

@@ -240,6 +240,29 @@ export function rainInFury(fury: number, speed: number, sheeting: { sheet: numbe
   return { level: lifted(STORM_LIFT.rain * Math.max(storm, steady) + steady * (0.3 * overGale(speed) - 2.5)), steady, sheeting: { ...sheeting, sheet: kept(sheeting.sheet), next: kept(sheeting.next) } };
 }
 
+/** The plants' beds: each as loud as the gust makes it wherever it is now (upwind, here, or gone by), under the rain, under the snow. */
+export function plantBeds(world: SoundWorld, c: Conditions): Bed[] {
+  const w = c.weather;
+  const { speed, direction } = c.wind;
+  const violent = fury(c);
+  const harder = shaken(violent.wind, speed) * lifted(STORM_LIFT.plants * thunderstorm(w) * (1 - violent.wind));
+  const beds: Bed[] = [];
+  for (const plant of world.cover.plants) {
+    // (Low plants under the snow: silent.)
+    const level = plantLevel(plant, Math.max(speed, c.windAhead, c.windPast)) * plantsUnderRain(w.rain * c.rainSwing) * (1 - (PLANTS[plant.kind].low ? 0.95 : 0.35) * clamp01(c.snowCover)) * harder;
+    if (level <= 0) continue;
+    beds.push({
+      id: plant.kind,
+      voice: 'plants',
+      level,
+      // The side the gusts come from (the upwind side, -1 left to 1 right): the trees there hear them first.
+      params: { speed, ahead: c.windAhead, past: c.windPast, upwind: -Math.cos(direction), wet: Math.max(c.wet, clamp01(2 * w.rain)) },
+      plant,
+    });
+  }
+  return beds;
+}
+
 /** The open air's beds: the wind, the plants in it, what falls, what drips, what the wind lifts. */
 function openBeds(world: SoundWorld, c: Conditions): Bed[] {
   const w = c.weather;
@@ -269,19 +292,7 @@ function openBeds(world: SoundWorld, c: Conditions): Bed[] {
       },
     },
   ];
-  for (const plant of cover.plants) {
-    // As loud as the gust makes it wherever it is now: upwind, here, or gone by. Low plants under the snow: silent.
-    const level = plantLevel(plant, Math.max(speed, c.windAhead, c.windPast)) * plantsUnderRain(w.rain * c.rainSwing) * (1 - (PLANTS[plant.kind].low ? 0.95 : 0.35) * clamp01(c.snowCover)) * harder;
-    if (level <= 0) continue;
-    beds.push({
-      id: plant.kind,
-      voice: 'plants',
-      level,
-      // The side the gusts come from (the upwind side, -1 left to 1 right): the trees there hear them first.
-      params: { speed, ahead: c.windAhead, past: c.windPast, upwind: -Math.cos(direction), wet: Math.max(c.wet, clamp01(2 * w.rain)) },
-      plant,
-    });
-  }
+  beds.push(...plantBeds(world, c));
   const pours = rainInFury(violent.wind, speed, sheeting, storm);
   const rain = clamp01(w.rain * Math.max(c.rainSwing, pours.steady));
   // A violent wind flings the hail: harder in each gust, held off in the lulls.
