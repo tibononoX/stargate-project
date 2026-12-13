@@ -3,7 +3,7 @@
 // full near, its middle level further, its impostor beyond, then a dot of one picture, faded into each other by a dither (glTrees.ts `levelsAt`): never elsewhere,
 // never fewer, as far as Graphics says (docs/land-up-close-plan/12-the-trees.md). Their leaves their world's and season's (canopy.ts). The impostors' pictures
 // baked once the trees are grown, one layer each of two texture arrays.
-import { growTree } from '../trees/grow.ts';
+import { growKind } from '../trees/grow.ts';
 import { FADE_OVER, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, TREE_SOURCES, bakeImpostor, frameAt, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
 import { STRIDE, type Tree } from '../trees/make.ts';
 import { AIR_GLSL } from './globeGlsl.ts';
@@ -390,7 +390,8 @@ export class Forest {
     gl.enableVertexAttribArray(4);
     gl.bindVertexArray(null);
     this.cut = (gl.getParameter(gl.SAMPLES) as number) > 0 ? 0.12 : 0.4;
-    POOL.forEach(({ name, variant }, i) => void growTree(name, variant).then((t) => (this.trees[i] = t)));
+    // (The flora's trees, each kind in its three ages at its real height: trees/kinds.ts, the biomes plan's phase 2.)
+    POOL.forEach(({ name, variant }, i) => void growKind(name, variant).then((t) => (this.trees[i] = t)));
   }
 
   /** The programs whose uniforms the trial sets with its own. */

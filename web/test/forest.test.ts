@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { Forest } from '../src/tuner/camera/forest.ts';
 import { CROWN, nameOf, POOL, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
 import { FADE_OVER, LEVEL_AT, levelsAt } from '../src/tuner/trees/glTrees.ts';
-import { STRIDE, TREE_NAMES, VARIANTS, makeTree } from '../src/tuner/trees/make.ts';
+import { STRIDE, TREE_NAMES, VARIANTS } from '../src/tuner/trees/make.ts';
+import { makeKind } from '../src/tuner/trees/kinds.ts';
 
 describe('the forest', () => {
   it('has every tree in each of its shapes, told by a number', () => {
@@ -13,9 +14,9 @@ describe('the forest', () => {
     for (const name of TREE_NAMES) expect(TRUNK[name]).toBeLessThan(CROWN[name] / 8);
   });
 
-  it("knows how far its trees' crowns reach (make.ts's own, the spruce's and the birch's measured)", () => {
-    for (const name of ['spruce', 'birch'] as const) {
-      const t = makeTree(name);
+  it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", () => {
+    for (const name of TREE_NAMES) {
+      const t = makeKind(name, 1);
       let reach = 0;
       for (let i = 0; i < t.full.length; i += STRIDE) reach = Math.max(reach, Math.hypot(t.full[i]!, t.full[i + 2]!));
       expect(CROWN[name] / reach).toBeGreaterThan(0.75);

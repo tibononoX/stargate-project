@@ -36,7 +36,8 @@ export const CELL_ANGLE = Math.PI / 2 / CELLS;
 export const POOL: readonly { name: TreeName; variant: number }[] = TREE_NAMES.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
 /** Which tree of the pool a number is. */
 export const nameOf = (tree: number): TreeName => POOL[tree]!.name;
-/** How far each tree's crown reaches round its trunk, m (times its size; trees/make.ts's, test/treePlaces.test.ts). */
+/** How far each tree's crown reaches round its trunk, m (times its size), as they stand apart: 0.78 to 0.96 of the flora's grown age's (trees/kinds.ts;
+ * test/forest.test.ts), their crowns interlocking a little as a wood's do. */
 export const CROWN: Record<TreeName, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8 };
 /** How wide each tree's trunk is at its foot, m (times its size): what whoever walks bumps into. */
 export const TRUNK: Record<TreeName, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22 };
@@ -73,7 +74,12 @@ export function drawOf(h: number, k: number): number {
  * bytes), and by the equator which half's seasons it keeps. */
 export const placeIn = (h0: number): [number, number] => [((h0 & 255) + 0.5) / 256, (((h0 >>> 8) & 255) + 0.5) / 256];
 const sizeOf = (h0: number) => SIZES[0] + (SIZES[1] * ((h0 >>> 16) & 255)) / 255;
-const shapeOf = (h0: number) => Math.floor(((h0 >>> 24) * VARIANTS) / 256);
+/**
+ * Its shape, one of its kind's three ages (trees/kinds.ts AGES: young, grown, old), by its hash: of ten, 3 young, 5 grown, 2 old (docs/biomes-plan/08,
+ * "Real heights"). GLSL treePlacesGlsl.ts: the same.
+ */
+export const AGED = [77, 205] as const;
+const shapeOf = (h0: number) => ((h0 >>> 24) < AGED[0] ? 0 : (h0 >>> 24) < AGED[1] ? 1 : 2);
 /** A cell's chance to grow a tree by how thick its wood is: two to one where it thins out, at its edges, all of them within. */
 const standing = (wood: number) => wood * (2 - wood);
 /**
