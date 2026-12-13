@@ -23,6 +23,14 @@ export const REPEATS = [1.7, 7.3, 31] as const;
 const TURNS = [0.0, 2.17, 4.41] as const;
 /** How many rows of the hexagons each size is laid in a repeat holds (2√3: some two hexagons across a repeat, each its own part of it). */
 export const HEX = 2 * Math.sqrt(3);
+/**
+ * How deep each material's relief goes under the ground's surface where it is seen in depth, m (glTrial.ts GROUND_LAY's parallax; docs/land-up-close-plan/16,
+ * phase 2): its smallest size's heights (REPEATS[0], a hand to a stride across its shapes), its highest at the surface. Grass's hidden by its blades,
+ * scree's stones and rock's ledges the deepest.
+ */
+/** How the depth is followed: so many steps; no farther sideways than so far, m; its hollows so much darker at most. */
+export const PARALLAX = { steps: 10, side: 0.3, shade: 0.2 } as const;
+export const DEPTHS: Record<Material, number> = { grass: 0.008, earth: 0.02, litter: 0.025, rock: 0.035, scree: 0.05, snow: 0.012, sand: 0.02, mud: 0.015 };
 /** The texture unit it is read on (one the land's program had free once the map's water tiles joined its land's, glSky360.ts TILE_UNITS). */
 export const GROUND_UNIT = 13;
 /**
@@ -303,6 +311,34 @@ ${[['x', 'ivec2(up, up)'], ['y', 'ivec2(up, 1 - up)'], ['z', 'ivec2(1 - up, up)'
   float texel = G_REPEAT[s] / ${f(PAINT_SIDE)} / max(length(dx), 1e-5);
   float bump = G_BUMP[m * 3 + s] * (1.0 - smoothstep(${f(BUMP_MAGNIFIED[0])}, ${f(BUMP_MAGNIFIED[1])}, texel));
   return vec3(G_TONE[m * 3 + s] * (sum.x / max(mean.r, 0.05) - 1.0), bump * 2.0 * (transpose(r) * (sum.yz - mean.ba)));
+}
+// Material m's height at its smallest size there (0 to 1), as groundRead lays it (its hexagons, the higher over the lower), at a texture level lod: what
+// its relief is seen in depth by (glTrial.ts GROUND_LAY's parallax).
+const float G_DEPTH[${MATERIALS.length}] = float[${MATERIALS.length}](${MATERIALS.map((m) => f(DEPTHS[m])).join(', ')});
+float groundHeight(int m, vec2 p, float lod) {
+  float c = cos(G_TURN[0]);
+  float sn = sin(G_TURN[0]);
+  vec2 uv = mat2(c, sn, -sn, c) * p / G_REPEAT[0];
+  int layer = m * ${VARIANTS};
+  vec2 sk = G_HEX * vec2(uv.x - 0.57735027 * uv.y, 1.15470054 * uv.y);
+  ivec2 base = ivec2(floor(sk));
+  vec2 t = fract(sk);
+  float z = 1.0 - t.x - t.y;
+  int up = z < 0.0 ? 1 : 0;
+  float s2 = float(2 * up - 1);
+  vec3 w = max(vec3(-z * s2, float(up) - t.y * s2, float(up) - t.x * s2), 0.0);
+  vec3 sharp = w * w * w;
+  sharp *= sharp * w;
+  sharp /= sharp.x + sharp.y + sharp.z;
+  float sum = 0.0;
+  float total = 0.0;
+${[['x', 'ivec2(up, up)'], ['y', 'ivec2(up, 1 - up)'], ['z', 'ivec2(1 - up, up)']].map(([c, at]) => `  if (sharp.${c} >= 0.02) {
+    float h${c} = textureLod(u_ground, vec3(uv + gPart(base + ${at}, 0, m), float(layer)), lod).g;
+    float k${c} = sharp.${c} * (0.5 + h${c});
+    sum += k${c} * h${c};
+    total += k${c};
+  }`).join('\n')}
+  return sum / max(total, 1e-6);
 }
 // A place's two materials (mats, their shares; untextured: the share of what has none, a far wood's canopy) at all their sizes there (at, the
 // chart's metres; dx and dy its steps a pixel; planes the planes' shares: the ground's, then the walls' facing x and z; px a pixel's width):

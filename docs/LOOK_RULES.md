@@ -32,6 +32,8 @@ A rule the owner replaced is taken out of here, not left beside the new one.
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
 - The ground is pushed up round the gate's legs and the DHD's feet (the owner, 2026-12-13; camera/bulges.ts): a low, narrow, ragged berm, a few centimetres high
   and a decimetre or so wide, little of it inside the ring; each world its own. Never a wide mound: "it shouldn't be that wide".
+- The ground's relief is seen in depth near (the owner, 2026-12-13; glTrial.ts GROUND_LAY, detail.ts parallax): its painted stones, grit and ripples stand out and
+  hide what lies behind them as one moves, a few centimetres deep at most (groundPaint.ts DEPTHS), where they are painted, never elsewhere.
 - What stands on the ground never has a ruled flat bottom, its foot curves down (shapes.ts `footBack`, `grounded`), and never stands on something else (mount.ts and scene.ts
   keep solid things clear of each other: `reach`). No flat ovals on the ground.
 - No text stays over the gate. The planet's name and time are small in the window's bottom right corner (features/Dhd.tsx `whereabouts`); what the player must know (a gate

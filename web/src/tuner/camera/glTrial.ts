@@ -42,7 +42,7 @@ import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from 
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { shadedBy, type LandLight } from './light.ts';
-import { GROUND_GLSL, GROUND_PX, GroundPaint } from './groundPaint.ts';
+import { GROUND_GLSL, GROUND_PX, GroundPaint, PAINT_SIDE, PARALLAX, REPEATS } from './groundPaint.ts';
 import { FOOT_GLSL, footMaterial } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
@@ -286,9 +286,41 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
       }
     }
     vec3 gPlanes = groundPlanes(mesh);
-    vec4 gT = groundOf(ivec2(gA, gB), vec2(gWa, gWb > 0.01 ? gWb : 0.0), gCanopy + 0.0001, v_at, gdx, gdy, gPlanes, px);
+    // (Its relief in depth near, docs/land-up-close-plan/16 phase 2: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
+    // surface, followed along the view till the view meets them, where its textures are read: stones, grit and ripples standing out where they are
+    // painted, hiding what lies behind them as one moves (parallax). Within u_parallax m (detail.ts parallax), on its ground's plane alone; no farther
+    // sideways than PARALLAX.side at a grazing view; its hollows a little darker.)
+    vec3 gAt = v_at;
+    float gHollow = 0.0;
+    float gDeep = u_parallax > 0.0 ? 1.0 - smoothstep(0.6 * u_parallax, u_parallax, off) : 0.0;
+    float gDown = -dot(way, n);
+    if (gDeep > 0.0 && gPlanes.x > 0.5 && gDown > 0.05) {
+      float gbS = gWb > 0.15 ? gWb : 0.0;
+      float gaS = gWa / max(gWa + gbS, 1e-6);
+      gbS = 1.0 - gaS;
+      vec2 gAlong = way.xz / gDown;
+      float gAmp = min(gDeep * (gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB]), ${PARALLAX.side.toFixed(2)} / max(length(gAlong), 1e-4));
+      float gLod = max(0.0, log2(px * ${(PAINT_SIDE / REPEATS[0]).toFixed(2)}));
+      float gStep = gAmp / ${PARALLAX.steps.toFixed(1)};
+      float gWas = 0.0;
+      float gHit = gAmp;
+      for (int i = 0; i <= ${PARALLAX.steps} + u_zero; i++) {
+        float t = float(i) * gStep;
+        vec2 o = v_at.xz + gAlong * t;
+        float h = gaS * groundHeight(gA, o, gLod) + (gbS > 0.0 ? gbS * groundHeight(gB, o, gLod) : 0.0);
+        float gap = t - gAmp * (1.0 - h);
+        if (gap >= 0.0) {
+          gHit = i == 0 ? 0.0 : t - gStep * gap / (gap - gWas);
+          break;
+        }
+        gWas = gap;
+      }
+      gAt.xz += gAlong * gHit;
+      gHollow = gAmp > 0.0 ? gHit / gAmp : 0.0;
+    }
+    vec4 gT = groundOf(ivec2(gA, gB), vec2(gWa, gWb > 0.01 ? gWb : 0.0), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
-    c *= gT.x;
+    c *= gT.x * (1.0 - ${PARALLAX.shade.toFixed(2)} * gHollow * gDeep);
     // (Their bumps: the light as on its finer slopes, R2.)
     float gFacing = dot(normalize(n - gT.yzw), u_sunTo);
     lit = max(0.0, lit + ${SOFT.toFixed(2)} * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
@@ -334,8 +366,10 @@ ${once ? '// (Nothing near from 3 km up: no sun map read, glsl.ts OPEN_GLSL.)\nu
 ${kind === KIND.far ? (cover === 9 ? '// (Its own shadow never read: LAND_TRIALS 9.)\nuniform float u_landShaded;\nfloat landOpen(vec3 rel, vec3 n) { return 1.0; }' : LAND_SHADOW_GLSL) : ''}
 uniform vec4 u_wash;
 uniform vec3 u_floor;
-// Where the ground's fine detail gives way to the far land's colours, from the eye, m (detail.ts nearOf).
+// Where the ground's fine detail gives way to the far land's colours, from the eye, m (detail.ts nearOf); how far round the eye its relief is seen in depth, m
+// (detail.ts parallax, GROUND_LAY).
 uniform vec2 u_nearGround;
+uniform float u_parallax;
 ${kind === KIND.far ? '// The land\'s own colour alone, unlit and without its air (?show=albedo: what scripts/bench/landApproach.mjs reads).\nuniform float u_albedo;' : ''}
 ${(kind === KIND.far && !once) || kind === KIND.thing ? `// Its ground's textures (groundPaint.ts, docs/land-up-close-plan/10 phase 2); a thing's at its foot (foot.ts).\n${GROUND_GLSL}` : ''}
 uniform vec3 u_leaf;
@@ -1714,6 +1748,7 @@ export class TrialRenderer {
       // (G's program reads no air: its vertex shader's map and climate given as the patch maker's are, glLandOnce.ts.)
       if (made === this.onceMade?.pack) this.sky.setLand(made);
       if (u.u_nearGround) gl.uniform2f(u.u_nearGround, ...this.reaches.ground);
+      if (u.u_parallax) gl.uniform1f(u.u_parallax, detail.parallax);
       if (u.u_albedo) gl.uniform1f(u.u_albedo, this.albedo ? 1 : 0);
       if (u.u_grassReach) gl.uniform1f(u.u_grassReach, detail.grass);
       if (u.u_tintLevels) gl.uniform1f(u.u_tintLevels, v.tint ? 1 : 0);

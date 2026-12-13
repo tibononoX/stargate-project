@@ -78,7 +78,7 @@ import { SIZED } from './thingPlaces.ts';
 import { ONCE_BYTES } from './glLandOnce.ts';
 import { NodesView } from './nodesView.ts';
 import type { Terrain } from './glTerrain.ts';
-import { GRID, LEAF, nearer, nodeSide } from './quadtree.ts';
+import { FINE, GRID, LEAF, nearer, nodeSide } from './quadtree.ts';
 import { REACH } from './lod.ts';
 import { REACH as GRASS_NEAR } from './turf.ts';
 import { cellKm, LEVELS, onMap } from './globeMap.ts';
@@ -261,6 +261,7 @@ const round360 = (d: number) => ((d % 360) + 360) % 360;
 /** How far the land is detailed: its sliders (detail.ts). */
 const DETAIL_ROWS: { key: keyof Detail; label: string; unit: string }[] = [
   { key: 'near', label: "The ground's fine look, how far", unit: ' m' },
+  { key: 'parallax', label: "The ground's depth, how far", unit: ' m' },
   { key: 'grass', label: 'Grass, how far', unit: ' m' },
   { key: 'trees', label: 'Trees, how far', unit: ' km' },
   { key: 'things', label: 'Rocks and plants, how far', unit: ' km' },
@@ -853,7 +854,7 @@ export function CameraTrial() {
       if (!landed && (!fly || free) && calm > 20) {
         [landed, calm] = [true, 0];
         if (free) {
-          free = { ...free, y: groundUnder(free.x, free.z) + (fly?.y ?? 0) };
+          free = { ...free, y: Math.max(groundUnder(free.x, free.z), groundAt(free.x, free.z)) + (fly?.y ?? 0) };
           // (Looking at the place itself, the chart's middle: as far down as it is under the eye over as far as it is.)
           if (aimed) free = { ...free, pitch: Math.atan2(free.y - groundUnder(0, 0), Math.hypot(free.x, free.z)) };
           aimed = false;
@@ -1130,7 +1131,8 @@ export function CameraTrial() {
         // (Never under the ground if told so, nor further than it goes. Down to it, a hair over it (FLY_LEAST): 1.2 m over it till the owner's request, 2026-12-13.)
         let f = flyerOf(craft);
         const { x, z } = flatAt(f.up);
-        const least = groundUnder(x, z) + FLY_LEAST + (NEW_TERRAIN ? 0 : LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z)));
+        // (Over the ground as it is drawn near, its finest pieces' (land.ts groundAt): the land's formula is a decimetre or two off them in places.)
+        const least = Math.max(groundUnder(x, z), groundAt(x, z)) + FLY_LEAST + (NEW_TERRAIN ? 0 : LOW_AFAR * smooth(0.6 * MADE, MADE, Math.hypot(x, z)));
         if ((s.over && f.y < least) || f.y > OUT) {
           craft = atHeight(craft, Math.min(OUT, s.over ? Math.max(least, f.y) : f.y));
           f = flyerOf(craft);
@@ -1580,7 +1582,7 @@ export function CameraTrial() {
               title="How far the land is detailed"
               className="camera-trial-group"
               closed
-              tip={`Quality against speed. The ground's fine look: ${NEW_TERRAIN ? 'how far round you it is (its colours and light the same as from afar: only its detail fades); its textures (grass, earth, rock, snow...), painted for each world, are laid on it, fading out to where a pixel is some ' + GROUND_PX.toFixed(1) + ' m wide' : 'how far round you the land is made in full detail'}. Grass: how far it is drawn, each blade to ${GRASS_NEAR} m, then flat pictures of whole tufts, bigger the farther, melting into the ground's colour towards the end. Trees: how far each one is drawn, in the same place from any distance: models near you, then pictures of them, smaller and simpler the farther; to ${PRESETS.Low.trees}, ${PRESETS.Medium.trees}, ${PRESETS.High.trees} or ${PRESETS.Ultra.trees} km from Low to Ultra (some 10 km off one is about a pixel high), and beyond, their woods are painted in their colour. Rocks and plants: the same for each rock, bush and log, no farther than where it is about a pixel wide (a big bush some ${(BUSH_TO / 1000).toFixed(1)} km away, a big boulder farther); ferns, berry shrubs, lichen, stones and flowers go to ${SMALL_REACH} m, whatever this says.${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you.` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
+              tip={`Quality against speed. The ground's fine look: ${NEW_TERRAIN ? 'how far round you it is (its colours and light the same as from afar: only its detail fades); its textures (grass, earth, rock, snow...), painted for each world, are laid on it, fading out to where a pixel is some ' + GROUND_PX.toFixed(1) + ' m wide' : 'how far round you the land is made in full detail'}.${NEW_TERRAIN ? ` The ground's depth: how far round you its textures' stones, grit and ripples stand out and hide what lies behind them as you move; none, ${PRESETS.Medium.parallax}, ${PRESETS.High.parallax} or ${PRESETS.Ultra.parallax} m from Low to Ultra.` : ''} Grass: how far it is drawn, each blade to ${GRASS_NEAR} m, then flat pictures of whole tufts, bigger the farther, melting into the ground's colour towards the end. Trees: how far each one is drawn, in the same place from any distance: models near you, then pictures of them, smaller and simpler the farther; to ${PRESETS.Low.trees}, ${PRESETS.Medium.trees}, ${PRESETS.High.trees} or ${PRESETS.Ultra.trees} km from Low to Ultra (some 10 km off one is about a pixel high), and beyond, their woods are painted in their colour. Rocks and plants: the same for each rock, bush and log, no farther than where it is about a pixel wide (a big bush some ${(BUSH_TO / 1000).toFixed(1)} km away, a big boulder farther); ferns, berry shrubs, lichen, stones and flowers go to ${SMALL_REACH} m, whatever this says.${NEW_TERRAIN ? ` The terrain itself is drawn finer the nearer it is, from orbit down to a point every ${(nodeSide(LEAF, RADIUS) / GRID).toFixed(1)} m round you, finer still round the gate's legs and the DHD, where the ground is pushed up round them (a point every ${((100 * nodeSide(FINE, RADIUS)) / GRID).toFixed(1)} cm).` : ` Terrain detail: how far round you the terrain's finest relief reaches (its valleys and ridges, in four levels from ${Math.round(cellKm(1, RADIUS / 1000))} km to ${(cellKm(LEVELS, RADIUS / 1000) * 1000).toFixed(0)} m), times its own (${Math.round(REACH * cellKm(LEVELS, RADIUS / 1000))} km for the finest at 1); beyond, coarser.`}`}
             >
               {DETAIL_SHOWN.map(({ key, label, unit }) => {
                 const [min, max, step] = DETAIL_RANGES[key];

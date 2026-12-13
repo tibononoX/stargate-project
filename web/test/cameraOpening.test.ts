@@ -14,7 +14,7 @@ describe('Play in 3D', () => {
 
   it('lets its free camera down to the ground, kept over it when told so, no lower than its view cuts the ground', () => {
     expect(trial).toMatch(/const FLY_LEAST = 0\.1;/);
-    expect(trial).toMatch(/const least = groundUnder\(x, z\) \+ FLY_LEAST/);
+    expect(trial).toMatch(/const least = Math.max\(groundUnder\(x, z\), groundAt\(x, z\)\) \+ FLY_LEAST/);
   });
 
   it('closes its address book once an address is picked in it', () => {
