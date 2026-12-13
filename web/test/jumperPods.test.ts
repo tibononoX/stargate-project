@@ -8,7 +8,7 @@ import { RAILS_SHORT, STAGES, plateOf } from '../src/tuner/ships/engine.ts';
 import { BAR, BAY, CARRIAGE, FOOT, HINGE, PODS, POD_PARTS, ROOT, SIDE_DEEP, SINK, SLIDE, WELL, facing, openAt, podPlaces, podsOn, put, type PodPart } from '../src/tuner/ships/pods.ts';
 import type { RampWay } from '../src/tuner/ships/ramp.ts';
 import { SHAPE, ends, section } from '../src/tuner/ships/shape.ts';
-import { flankOf, sideSurface } from '../src/tuner/ships/side.ts';
+import { STAND, flankOf, sideSurface } from '../src/tuner/ships/side.ts';
 import { corners, dot, holesIn, meet, mul, skin, sub, type Faces, type V3 } from './shipRays.ts';
 
 const jumper = makeJumper();
@@ -42,14 +42,15 @@ const deep = (side: 1 | -1, u: number, r: number, faces = SHUT) => {
 };
 
 describe('the puddle jumper’s pods', () => {
-  it('are, shut, panels of its sides: plates that stand out along stepped lines, a wedge and a long recess cut in, its slot deepest, on both sides alike', () => {
+  it('are, shut, panels of its sides: plates with faces standing out of them flat, as high all round, a wedge and a long recess cut in, its slot deepest, on both sides alike', () => {
     for (const side of [1, -1] as const) {
       const on = (u: number, r: number) => deep(side, u, r).deep;
-      // (Just under each stretch of the upper one's line, and just over it; at its foot, where it has run down flush.)
-      for (const [u, r, high] of [[3.95, 2.59, 0.024], [3.25, 2.78, 0.044], [2.6, 2.64, 0.029], [1.8, 2.64, 0.029], [3.6, 1.785, 0.033], [4.1, 1.745, 0.026], [4.6, 1.68, 0.015], [3.1, 1.645, 0.009]] as const)
-        expect(Math.abs(on(u, r) + high), `under the line at ${u}, ${r} (${side})`).toBeLessThan(0.005);
-      for (const [u, r] of [[3.95, 2.64], [3.25, 2.83], [2.6, 2.69], [1.8, 2.69], [2.24, 2.6], [3.6, 1.83], [4.6, 1.73]] as const) expect(Math.abs(on(u, r)), `over the line at ${u}, ${r} (${side})`).toBeLessThan(0.004);
-      for (const [u, r] of [[4, 2.42], [2.5, 2.42], [1.6, 2.42], [3.6, 1.62]] as const) expect(Math.abs(on(u, r) + 0.006), `its foot at ${u}, ${r} (${side})`).toBeLessThan(0.005);
+      // (Just under each stretch of the upper one's stepped line, and just over it; just over its foot: as high there, as the owner asked, not run down flush.)
+      for (const [u, r] of [[3.95, 2.59], [3.25, 2.78], [2.6, 2.64], [1.8, 2.64], [3.6, 1.785], [4.1, 1.745], [4.6, 1.68], [3.1, 1.645], [4, 2.42], [2.5, 2.42], [1.6, 2.42], [3.6, 1.625]] as const)
+        expect(Math.abs(on(u, r) + STAND), `on the face at ${u}, ${r} (${side})`).toBeLessThan(0.004);
+      // (As far out as the film's steps at their highest were, near enough: one sees them all round.)
+      expect(on(3.25, 2.78), `how far it stands out (${side})`).toBeLessThan(-0.025);
+      for (const [u, r] of [[3.95, 2.64], [3.25, 2.83], [2.6, 2.69], [1.8, 2.69], [2.24, 2.6], [3.6, 1.83], [4.6, 1.73], [4, 2.385], [2.5, 2.385]] as const) expect(Math.abs(on(u, r)), `off the face at ${u}, ${r} (${side})`).toBeLessThan(0.004);
       expect(on(3.09, 2.5), `the wedge (${side})`).toBeGreaterThan(0.02);
       expect(on(2.5, 2.22), `the recess (${side})`).toBeGreaterThan(0.028);
       expect(on(3.4, 2.1), `the recess, by its slot (${side})`).toBeGreaterThan(0.035);

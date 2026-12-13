@@ -42,12 +42,14 @@ the views "A pod, out", "How a pod is held", "Its engines, from behind".
 ## What was made
 
 - **Its panel**: a body 13 cm thick, its outline the set piece's (stills 61 and 63), running on past the rear to its own end as the housing did, a corner cut off
-  it aslant low aft. Its plates are the film's: its upper half a face flatter than the hull's curve, standing out up to 4.5 cm along a stepped line and running
-  down flush (`side.ts` `standing`), a wedge cut in it, deep at its fore corner; its foot the same, lower; between them a long recess in steps (`cutIn`), deeper
+  it aslant low aft. Its plates are the film's: its upper half a face standing out of it, flat on it, 3 cm all round (`side.ts` `standing`, `STAND`: the
+  film's ran down flush from a stepped line, which the owner saw sinking into the hull: "should lay flat on the hull's shape"), a wedge cut in it, deep at
+  its fore corner; its foot the same, lower; between them a long recess in steps (`cutIn`), deeper
   to its foot, a slot along that deepest at its fore end. Along a step's foot a dark line, as narrow as the step is low, but where it faces the nose: there its
   edge is worn pale; a recess is darker near the walls over it. Inside, a cradle: ribs, rails, boxes, the bars' pins, two grooves the piston's carriage rides
   up, a fin pointing in fore of the engine.
-- **Over it and beside it**: on the aft plate a long recess along its foot, narrow at its fore end, and over that a face like a flag standing out along its foot;
+- **Over it and beside it**: on the aft plate a long recess along its foot, narrow at its fore end, and over that a face like a flag, standing out as flat, its
+  foot straight along the hull as the face on the panel under it (the film had it turned 2.5°, its fore end higher: "isn't parallel to the one below");
   on the fore plate the raised band, now a face of the same kind. The lines that were drawn on the housing and the aft plate are gone.
 - **What stays on the hull**: the corner its panel's diagonal leaves, a seam round it, a channel under it; the hull's own foot, which runs on unbroken from the
   fore plate to the rear, under the panel.
@@ -104,5 +106,5 @@ the one before at least, the carriage straight up the panel and the socket strai
 the way up the panel, as thick and broad as the owner asked; from wherever one stands or sits in the cabin, the bench met before the well; no part running
 through the hull or another but the piston's lengths one in another (a place inside something sees backs first); whole from all round in, half way and out,
 and close up, the well too; the starboard pod the port one turned round; the ship's sphere holding them; lit. `test/shipRays.ts` holds what both test files
-look with. Forty faults put back on a copy each fail it (`faults2.py`, outside the repo). The whole ship, shut, is 94,964 triangles of the 95,000 its test
+look with. Fifty faults put back on a copy each fail one of the two (`faults2.py`, outside the repo). The whole ship, shut, is 94,980 triangles of the 95,000 its test
 allows (`jumper.test.ts`): the ribs and the well's tracks are drawn with the faces that show only.

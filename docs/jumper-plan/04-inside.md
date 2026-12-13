@@ -8,8 +8,8 @@
 
 | | The set piece | Ours |
 |---|---|---|
-| Its slope once down | 7.6° | 9.1°, on level ground 40 cm under the floor |
-| How wide, how long | 2.0 m, 2.31 m | 1.68 m, 2.73 m: the print model's door, as shut |
+| Its slope once down | 7.6° | 10.8°, on level ground 40 cm under the floor |
+| How wide, how long | 2.0 m, 2.31 m | 1.68 m, 2.31 m: the print model's door as wide, as long as the set piece's (its 2.73 m the owner found too tall) |
 | Its two plates | 4.4 and 4 cm | 9 and 5 cm (the door stands 14 cm out of the rear) |
 | Its mat | three tiles of 31 cm, 1.15 m | three of 30.5 cm, 0.92 m |
 | Its time down | some 12 s (6° a second) | 5 s |

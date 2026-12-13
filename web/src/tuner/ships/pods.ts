@@ -12,7 +12,7 @@ import { COLOURS, MAT, Mesh, add, cross, mul, sub, unit, withHoles, type Corner 
 import { rampOn, type RampWay } from './ramp.ts';
 import { triangles, type P2, type Surface, type V3 } from './relief.ts';
 import { ends, type Shape } from './shape.ts';
-import { cutIn, roundTo, sideSurface, slant, standing, tilted, type Flank } from './side.ts';
+import { STAND, cutIn, roundTo, sideSurface, slant, standing, tilted, type Flank } from './side.ts';
 
 const DEG = Math.PI / 180;
 const HULL = COLOURS[MAT.hull]!;
@@ -31,20 +31,18 @@ const OUTLINE: readonly P2[] = [[1.385, 2.145], [1.985, 2.145], [2.875, 1.592], 
 export const CORNER: readonly P2[] = [[-0.2, 2.125], [1.979, 2.125], [2.72, 1.665], [-0.2, 1.665]];
 export const FOOT = 1.58;
 /**
- * The faces on it, each flatter than the hull's curve: its upper half standing out along a stepped line, running down flush; its foot's the same; in the upper
- * one a wedge cut in; between them a long recess in steps, its foot deepest, a slot along that deeper still to its fore end.
+ * The faces on it, each standing out of it flat, as high all round (side.ts `STAND`): its upper half, its outline stepped, a wedge cut in it; its foot's the
+ * same; between them a long recess in steps, its foot deepest, a slot along that deeper still to its fore end.
  */
 const UPPER: readonly P2[] = [
   [4.444, 2.402], [4.2, 2.596], [3.7, 2.616], [3.525, 2.79], [3.0, 2.799], [2.9125, 2.657], [2.375, 2.657], [2.27, 2.521], [2.1, 2.533], [2.2, 2.657], [1.4875, 2.657],
   [1.3875, 2.527], [1.36, 2.402],
 ];
-const upper = slant([1.36, 2.402, 0.004], [4.444, 2.402, 0.004], [3.525, 2.79, 0.045]);
 const LOWER: readonly P2[] = [
   [4.89, 1.612], [4.756, 1.694], [4.45, 1.694], [4.4, 1.758], [3.825, 1.758], [3.79, 1.799], [3.48, 1.799], [3.3375, 1.658], [2.875, 1.653], [2.9, 1.612],
 ];
-const lower = slant([4.89, 1.612, 0.004], [2.9, 1.612, 0.004], [3.79, 1.799, 0.036]);
 const WEDGE: readonly P2[] = [[3.265, 2.42], [3.106, 2.507], [2.8, 2.507]];
-const wedge = slant([3.265, 2.42, upper(3.265, 2.42)], [2.8, 2.507, upper(2.8, 2.507)], [3.106, 2.507, -0.04]);
+const wedge = slant([3.265, 2.42, STAND], [2.8, 2.507, STAND], [3.106, 2.507, -0.04]);
 const RECESS: readonly P2[] = [
   [4.731, 1.951], [4.731, 2.041], [3.98, 2.041], [3.925, 2.082], [3.8125, 2.153], [3.1375, 2.16], [2.9625, 2.293], [2.13, 2.299], [2.344, 2.139], [2.781, 2.16], [3.056, 1.951],
 ];
@@ -74,7 +72,7 @@ function panel(mesh: Mesh, s: Shape, flank: Flank) {
     return off / (n[0] * m[0]! + n[1] * m[1]!);
   });
   for (const groove of grooves) cutIn(mesh, inner, bed, groove, mul(HULL, 0.5), 0.3, [], false);
-  const [up, low, floor] = [tilted(surf, upper), tilted(surf, lower), tilted(surf, recess)];
+  const [up, low, floor] = [tilted(surf, () => STAND), tilted(surf, () => STAND), tilted(surf, recess)];
   standing(mesh, surf, up, UPPER, HULL, [WEDGE]);
   standing(mesh, surf, low, LOWER, HULL);
   cutIn(mesh, up, tilted(surf, wedge), WEDGE, HULL, 0.4);
