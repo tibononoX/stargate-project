@@ -1,7 +1,7 @@
 // Play in 3D's forest (src/tuner/camera/forest.ts): which trees there are, how far their crowns reach, and each drawn at the level its size on the screen asks
 // for. Where they stand: treePlaces.test.ts.
 import { describe, expect, it } from 'vitest';
-import { Forest, LAYERS } from '../src/tuner/camera/forest.ts';
+import { Forest, LAYERS, NEAR_LAYERS, picturesMb } from '../src/tuner/camera/forest.ts';
 import { CROWN, FOREST_KINDS, GROVE_BITS, LEAVES_AT, nameOf, POOL, POOL_BITS, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
 import { FADE_OVER, LEVEL_AT, levelsAt } from '../src/tuner/trees/glTrees.ts';
 import { STRIDE, VARIANTS } from '../src/tuner/trees/make.ts';
@@ -17,6 +17,13 @@ describe('the forest', () => {
     expect(LEAVES_AT + GROVE_BITS + 1).toBeLessThanOrEqual(32);
     // (A baobab's trunk is fat, a column cactus all trunk.)
     for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' || name === 'giantRosette' || name === 'giantFir' ? 0.2 : 1 / 8));
+  });
+
+  it("keeps every tree's far pictures, the full ones only for the trees near the eye: 320 MB on world 3000 for its 75, 472 in full (phase 7)", () => {
+    expect(picturesMb(1, true)).toBeCloseTo(6.29, 1);
+    expect(picturesMb(75, true)).toBeCloseTo(472, -1);
+    expect(picturesMb(75)).toBeLessThan(330);
+    expect(NEAR_LAYERS).toBeLessThan(POOL.length);
   });
 
   it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", { timeout: 60_000 }, () => {

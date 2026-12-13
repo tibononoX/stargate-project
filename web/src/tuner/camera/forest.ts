@@ -2,7 +2,9 @@
 // those round the eye), in the trial's own light (its sun and sky, its shadow maps, its clouds, its air), each at the level its size on the screen asks for: in
 // full near, its middle level further, its impostor beyond, then a dot of one picture, faded into each other by a dither (glTrees.ts `levelsAt`): never elsewhere,
 // never fewer, as far as Graphics says (docs/land-up-close-plan/12-the-trees.md). Their leaves their world's and season's (canopy.ts). The impostors' pictures
-// baked once the trees are grown, one layer each of two texture arrays.
+// baked once the trees are grown, one layer each of two texture arrays, at half their size (FAR_PX): the dots', the far shadows'; at their full size only for
+// the trees standing within an impostor's reach of the eye (NEAR_LAYERS), baked one a beat as they come near (the owner, 2026-12-13: "cut them but only the
+// very far ones").
 import { growKind } from '../trees/grow.ts';
 import { FADE_OVER, FLORA_GLSL, FLORA_SOURCES, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, bakeImpostor, frameAt, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
 import { LAG } from '@stargate/shared';
@@ -35,7 +37,20 @@ const FRAME_PX = 64;
 /** The pictures' layers a far tree can name, 8 bits: as many as WebGL2 promises an array of them (MAX_ARRAY_TEXTURE_LAYERS, 256 at least). */
 export const LAYERS = 256;
 const MIPS = 7;
-/** Their copy the crowns' means are read from, so many times halved: 12 px. */
+/**
+ * Every tree of its world's pictures at half their size, a quarter of their memory (6.29 MB a tree in full: 75 of them, world 3000's, 472 MB): what a dot reads (some
+ * 45 px at the most), the far shadows, an impostor until its full ones are baked.
+ */
+const FAR_PX = FRAME_PX / 2;
+const FAR_MIPS = MIPS - 1;
+/** Full pictures for so many of the pool's trees at a time: those standing nearest within an impostor's reach of the eye (its runs'), the rest at FAR_PX. */
+export const NEAR_LAYERS = 32;
+/** The pictures' memory, MB: so many trees' far ones, NEAR_LAYERS' full ones (or all of them in full: `allFull`); two arrays, their smaller sizes a third more. */
+export const picturesMb = (trees: number, allFull = false) => {
+  const of = (px: number, layers: number) => (2 * (FRAMES * px) ** 2 * 4 * layers * 4) / 3 / 1e6;
+  return allFull ? of(FRAME_PX, trees) : of(FAR_PX, trees) + of(FRAME_PX, NEAR_LAYERS);
+};
+/** Their copy the crowns' means are read from, so many times halved: 12 px (the far pictures' once less). */
 const SMALL = 3;
 /** Their texture units: no other's (glLandOnce.ts has up to 25; a far tree reads the sky's tables too). */
 const ATLAS_UNITS = [26, 27] as const;
@@ -173,7 +188,7 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 4) in uvec3 a_tree;
 // Each tree's sphere in its own frame: its middle, its radius, m.
 uniform vec4 u_spheres[${POOL.length}];
-// Each of the pool's trees' layer of the pictures (-1: its world grows none).
+// Each of the pool's trees' layer of the pictures bound (-1: none: its world grows none, or no full pictures of it now, NEAR_LAYERS: a dot in its place).
 uniform int u_layerOf[${POOL.length}];
 // Each tree's look now, its north's and its south's (treeYear.ts impostorLooks): its tint against its woods', how many of its leaves are on it.
 uniform vec4 u_looks[${2 * POOL.length}];
@@ -269,8 +284,9 @@ vec3 from30(uint v) { vec3 k = vec3(uvec3(v, v >> 10, v >> 20) & 1023u) / 1023.0
 const dotVs = `${HEAD}
 layout(location = 4) in uvec3 a_tree;
 uniform vec4 u_spheres[${POOL.length}];
-// Each of the pool's trees' layer of the pictures (-1: its world grows none).
+// Each of the pool's trees' layer of the far pictures (-1: its world grows none); of the full ones (-1: none now, its dot drawn from where its impostor would be).
 uniform int u_layerOf[${POOL.length}];
+uniform int u_nearOf[${POOL.length}];
 // Each tree's look now (treeYear.ts impostorLooks): how many of its leaves are on it, its tint against its woods'.
 uniform vec4 u_looks[${2 * POOL.length}];
 uniform vec3 u_eyeAt;
@@ -308,8 +324,9 @@ void main() {
   vec3 toward = u_eyeAt - centre;
   float off = length(toward);
   toward /= off;
-  // Its share of the dither: from where its impostor gives way; as its block came; gone where trees end, each a little its own.
-  float from = clamp((off * u_zoom / size - ${DOTS.at}.0) / ${DOTS.over}.0, 0.0, 1.0);
+  // Its share of the dither: from where its impostor gives way (where its impostor would begin, with no full pictures of it now); as its block came; gone
+  // where trees end, each a little its own.
+  float from = u_nearOf[kind] < 0 ? clamp((off * u_zoom / size - ${LEVEL_AT.mid - FADE_OVER.mid / 2}.0) / ${FADE_OVER.mid}.0, 0.0, 1.0) : clamp((off * u_zoom / size - ${DOTS.at}.0) / ${DOTS.over}.0, 0.0, 1.0);
   float to = u_block[3].z * (1.0 - clamp((off / u_reach - ${ENDS[0]} - ${ENDS[1]} * own.z) / ${ENDS[2]}, 0.0, 1.0));
   vec4 clip = u_see * vec4(centre, 1.0);
   float px = 2.0 * r * ${SEEN_AT}.0 / u_zoom / max(clip.w, 0.01);
@@ -329,11 +346,11 @@ void main() {
   vec4 tip = u_see * vec4(centre + cross(toward, side) * r, 1.0);
   vec2 lies = (tip.xy / tip.w - clip.xy / clip.w) * u_window;
   lies = length(lies) < 1e-4 ? vec2(0.0, 1.0) : normalize(lies);
-  float small = clamp(log2(${FRAME_PX}.0 / max(px, 1.0)) - 0.5, 0.0, ${MIPS - 1}.0);
+  float small = clamp(log2(${FAR_PX}.0 / max(px, 1.0)) - 0.5, 0.0, ${FAR_MIPS - 1}.0);
   vec3 sun = spin(u_sunTo, -own.x);
   sun = vec3(dot(sun, right), dot(sun, up), dot(sun, d));
   vec3 leaf = treeLeaves(a_tree);
-  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 16) | (uint(min(from, to) * 255.0 + 0.5) << 23) | (sun.z < 0.0 ? 1u << 31 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
+  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8) | (uint(small * ${f(127 / (FAR_MIPS - 1))} + 0.5) << 16) | (uint(min(from, to) * 255.0 + 0.5) << 23) | (sun.z < 0.0 ? 1u << 31 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
   round_(centre);
   float behind = max(-dot(toward, u_sunTo), 0.0);
@@ -367,6 +384,7 @@ const dotFs = `${HEAD}
 flat in uvec4 v_its;
 flat in uvec4 v_light;
 precision highp sampler2DArray;
+// (The far pictures: FAR_PX.)
 uniform sampler2DArray u_colours;
 uniform sampler2DArray u_surfaces;
 // How much of a pixel its picture must cover to show in it (its samples are in or out by how much: alpha to coverage).
@@ -386,7 +404,7 @@ void main() {
   if (max(abs(f.x), abs(f.y)) > 0.995) discard;
   vec2 cell = vec2(its & 15u, (its >> 4) & 15u);
   vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 255u));
-  float small = float((its >> 16) & 127u) / ${f(127 / (MIPS - 1))};
+  float small = float((its >> 16) & 127u) / ${f(127 / (FAR_MIPS - 1))};
   vec4 c = textureLod(u_colours, at, small);
   if (c.a < u_cut) discard;
   vec4 s = textureLod(u_surfaces, at, small) / c.a;
@@ -433,7 +451,16 @@ export class Forest {
   private readonly present: boolean[];
   private readonly layerOf: Int32Array;
   private readonly layers: number;
+  /** The far pictures (FAR_PX), every tree's; the full ones (NEAR_LAYERS), made with the first near tree. */
   private atlas: { colours: WebGLTexture; surfaces: WebGLTexture } | null = null;
+  private near: { colours: WebGLTexture; surfaces: WebGLTexture } | null = null;
+  /** Each of the pool's trees' layer of the full pictures (-1: none); the tree each layer holds (-1: none) and when it was last wanted; those to bake, nearest first. */
+  private readonly nearOf = new Int32Array(POOL.length).fill(-1);
+  private readonly nearHolds = new Int32Array(NEAR_LAYERS).fill(-1);
+  private readonly nearWanted = new Float64Array(NEAR_LAYERS);
+  private wanted: number[] = [];
+  /** Each run's trees (glWoods.ts Run), by its block and its first: which of the pool are among them. */
+  private readonly runTrees = new WeakMap<Block, Map<number, number[]>>();
   private square: Part;
   private readonly points: WebGLVertexArrayObject;
   /** How much of a pixel a far tree's picture covers to show in it (`dotFs`). */
@@ -490,6 +517,7 @@ export class Forest {
   /** Bakes the impostors once the trees are grown (at the start of a beat: it takes the card's target for a moment). */
   prepare() {
     if (!this.atlas && this.baker.p && this.grown) this.bake();
+    else if (this.atlas) this.bakeNear();
   }
 
   private squareOf(): Part {
@@ -536,42 +564,54 @@ export class Forest {
     }
   }
 
-  /** The four impostors baked (glTrees.ts `bakeImpostor`), each copied into its layer of the two arrays. */
-  private bake() {
+  /** A pair of picture arrays, `side` px, `mips` sizes, `layers` deep. */
+  private arrays(side: number, mips: number, layers: number) {
     const gl = this.gl;
-    const side = FRAMES * FRAME_PX;
     const array = () => {
       const t = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, MIPS, gl.RGBA8, side, side, this.layers);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mips, gl.RGBA8, side, side, layers);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     };
-    const atlas = { colours: array(), surfaces: array() };
-    const baker = this.baker;
-    const read = gl.createFramebuffer()!;
+    return { colours: array(), surfaces: array() };
+  }
+  /** A tree's impostor baked in full (glTrees.ts `bakeImpostor`), in its world's own bark (forms.ts): its colours and its surfaces, FRAME_PX a frame. */
+  private baked(i: number) {
+    const tree = this.trees[i]!;
+    const bark = worldForms().bark;
+    return bakeImpostor(this.gl, this.baker.p, this.baker.u, { ...tree, bark: [0, 1, 2].map((c) => tree.bark[c]! * bark[c]!) as typeof tree.bark }, this.parts[i]!.full, FRAME_PX);
+  }
+  /** Every tree's impostor baked, each halved into its layer of the far pictures (FAR_PX); the crowns read off them. */
+  private bake() {
+    const gl = this.gl;
+    const side = FRAMES * FRAME_PX;
+    const far = (FRAMES * FAR_PX);
+    const atlas = this.arrays(far, FAR_MIPS, this.layers);
+    const [read, into_] = [gl.createFramebuffer()!, gl.createFramebuffer()!];
     POOL.forEach((_, i) => {
       const layer = this.layerOf[i]!;
       if (layer < 0) return;
       const tree = this.trees[i]!;
-      const full = this.meshOf(tree.full);
-      const mid = this.meshOf(tree.mid);
-      this.parts[i] = { full, mid };
-      // (In its world's own bark: forms.ts.)
-      const bark = worldForms().bark;
-      const baked = bakeImpostor(gl, baker.p, baker.u, { ...tree, bark: [0, 1, 2].map((c) => tree.bark[c]! * bark[c]!) as typeof tree.bark }, full, FRAME_PX);
+      this.parts[i] = { full: this.meshOf(tree.full), mid: this.meshOf(tree.mid) };
+      const baked = this.baked(i);
+      // (Halved as it is copied: each far pixel the mean of four.)
       for (const [from, into] of [[baked.colour, atlas.colours], [baked.surface, atlas.surfaces]] as const) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, read);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
-        gl.bindTexture(gl.TEXTURE_2D_ARRAY, into);
-        gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 0, 0, side, side);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
+        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, into_);
+        gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, into, 0, layer);
+        gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+        gl.blitFramebuffer(0, 0, side, side, 0, 0, far, far, gl.COLOR_BUFFER_BIT, gl.LINEAR);
         gl.deleteTexture(from);
       }
     });
-    gl.deleteProgram(baker.p);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.deleteFramebuffer(into_);
     // (Each tree's pictures small, read back once: what the woods' crowns are on the whole, for the land painted as woods, canopy.ts.)
     const small = [atlas.colours, atlas.surfaces].map((t) => {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
@@ -579,7 +619,7 @@ export class Forest {
       gl.bindFramebuffer(gl.FRAMEBUFFER, read);
       return Array.from({ length: this.layers }, (_, layer) => {
         const out = new Uint8Array((side >> SMALL) ** 2 * 4);
-        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, SMALL, layer);
+        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, SMALL - 1, layer);
         gl.readPixels(0, 0, side >> SMALL, side >> SMALL, gl.RGBA, gl.UNSIGNED_BYTE, out);
         return out;
       });
@@ -589,6 +629,59 @@ export class Forest {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
     this.crowns = crownsOf(small[0]!, small[1]!, POOL.map((_, i) => this.trees[i]?.radius ?? 0), FRAMES, FRAME_PX >> SMALL, (i, j) => frameAt(i, j).way[1], this.layerOf);
     this.atlas = atlas;
+  }
+
+  /**
+   * Which trees want their full pictures (`wantNear`, a beat's runs near enough for an impostor): those of each run's trees, nearest first, as many as there are
+   * layers; each layer whose tree is no longer wanted given to the next. One a beat baked (`bakeNear`: it takes the card's target for a moment).
+   */
+  private wantNear(runs: readonly Run[], now: number) {
+    // (A view with none near, drawn the same beat as the eye's (its reflections): leaves what the eye's wants.)
+    if (!runs.length) return;
+    const want: number[] = [];
+    const seen = new Set<number>();
+    for (const r of [...runs].sort((a, b) => a.from - b.from)) {
+      let byFirst = this.runTrees.get(r.block);
+      if (!byFirst) this.runTrees.set(r.block, (byFirst = new Map()));
+      let trees = byFirst.get(r.first);
+      if (!trees) {
+        const kinds = new Set<number>();
+        for (let k = r.first; k < r.first + r.count; k++) kinds.add(treeOf(r.block.trees.words[k * WORDS + 1]!));
+        byFirst.set(r.first, (trees = [...kinds]));
+      }
+      for (const t of trees) if (!seen.has(t) && this.layerOf[t]! >= 0) (seen.add(t), want.push(t));
+      if (want.length >= NEAR_LAYERS) break;
+    }
+    for (const t of want.slice(0, NEAR_LAYERS)) if (this.nearOf[t]! >= 0) this.nearWanted[this.nearOf[t]!] = now;
+    this.wanted = want.slice(0, NEAR_LAYERS).filter((t) => this.nearOf[t]! < 0);
+  }
+  private bakeNear() {
+    const gl = this.gl;
+    const i = this.wanted.shift();
+    if (i === undefined || !this.baker.p || this.nearOf[i]! >= 0) return;
+    // (The layer wanted least lately: an empty one first.)
+    let layer = 0;
+    for (let l = 1; l < NEAR_LAYERS; l++) if (this.nearWanted[l]! < this.nearWanted[layer]!) layer = l;
+    const was = this.nearHolds[layer]!;
+    if (was >= 0) this.nearOf[was] = -1;
+    const side = FRAMES * FRAME_PX;
+    this.near ??= this.arrays(side, MIPS, NEAR_LAYERS);
+    const baked = this.baked(i);
+    const read = gl.createFramebuffer()!;
+    for (const [from, into] of [[baked.colour, this.near.colours], [baked.surface, this.near.surfaces]] as const) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, read);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, into);
+      gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 0, 0, side, side);
+      gl.deleteTexture(from);
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(read);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+    this.nearHolds[layer] = i;
+    this.nearOf[i] = layer;
+    this.nearWanted[layer] = performance.now();
   }
 
   /** How big things are seen, from a metre's pixels a metre away (the view's `focal` times its pixels' ratio): the distances of a tree's levels times this. */
@@ -677,30 +770,34 @@ export class Forest {
     gl.uniform4fv(made.u.u_fruits!, [...n.fruit, ...s.fruit]);
     gl.uniform1fv(made.u.u_budsOf!, [n.buds, s.buds]);
   }
-  private spheres(made: Made) {
+  /** Its spheres, looks and tops; the layers of the pictures bound (`near`: the full ones, an impostor's; else the far ones, a dot's or a far shadow's). */
+  private spheres(made: Made, near: boolean) {
     this.gl.uniform4fv(made.u.u_spheres!, POOL.flatMap((_, i) => (this.trees[i] ? [...this.trees[i]!.centre, this.trees[i]!.radius] : [0, 0, 0, 0])));
-    if (made.u.u_layerOf) this.gl.uniform1iv(made.u.u_layerOf, this.layerOf);
+    if (made.u.u_layerOf) this.gl.uniform1iv(made.u.u_layerOf, near ? this.nearOf : this.layerOf);
+    if (made.u.u_nearOf) this.gl.uniform1iv(made.u.u_nearOf, this.nearOf);
     if (made.u.u_looks) this.gl.uniform4fv(made.u.u_looks, this.yearNow().impostors);
     if (made.u.u_tops) this.gl.uniform1fv(made.u.u_tops, (this.tops ??= POOL.map((_, i) => (this.trees[i] ? highest(this.trees[i]!.mid) : 0))));
   }
-  private bindAtlas(made: Made) {
+  /** The pictures on their units: the full ones (`near`; the far ones while there are none, none of them then named) or the far ones. */
+  private bindAtlas(made: Made, near: boolean) {
     const gl = this.gl;
+    const atlas = near ? (this.near ?? this.atlas!) : this.atlas!;
     gl.activeTexture(gl.TEXTURE0 + ATLAS_UNITS[0]);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlas!.colours);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas.colours);
     gl.activeTexture(gl.TEXTURE0 + ATLAS_UNITS[1]);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlas!.surfaces);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, atlas.surfaces);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(made.u.u_colours!, ATLAS_UNITS[0]);
     gl.uniform1i(made.u.u_surfaces!, ATLAS_UNITS[1]);
   }
 
   /** Draws so many of some blocks' trees as impostors, or as `dots` (`made`: their program, in use, its uniforms set). */
-  private impostors(made: Made, runs: readonly Run[], now: number, dots = false, land: Terrain | null = null) {
+  private impostors(made: Made, runs: readonly Run[], now: number, dots = false, land: Terrain | null = null, near = false) {
     const gl = this.gl;
     const u = made.u;
     if (u.u_pieces) drawnGround(gl, u, land);
-    this.spheres(made);
-    this.bindAtlas(made);
+    this.spheres(made, near);
+    this.bindAtlas(made, near);
     gl.bindVertexArray(dots ? this.points : this.square.vao);
     let of: Block | null = null;
     const block = new Float32Array(16);
@@ -749,8 +846,10 @@ export class Forest {
     gl.uniform1f(made.u.u_toSun!, 0);
     gl.uniform1f(made.u.u_zoom!, zoom);
     gl.uniform1f(made.u.u_reach!, reach);
-    // (A run of them has both where some of its trees are near enough for an impostor, some far enough for a dot.)
-    this.impostors(made, runs.filter((r) => r.from < ((DOTS.at + DOTS.over) * (SIZES[0] + SIZES[1])) / zoom), now, false, land);
+    // (A run of them has both where some of its trees are near enough for an impostor, some far enough for a dot. Their trees want their full pictures.)
+    const near = runs.filter((r) => r.from < ((DOTS.at + DOTS.over) * (SIZES[0] + SIZES[1])) / zoom);
+    this.wantNear(near, performance.now());
+    this.impostors(made, near, now, false, land, true);
     made = this.main.dot;
     gl.useProgram(made.p);
     gl.uniformMatrix4fv(made.u.u_see!, false, see);
@@ -761,7 +860,8 @@ export class Forest {
     // (Each of a pixel's samples in or out by how much of it the tree covers.)
     const smooth = this.cut < 0.4;
     if (smooth) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    this.impostors(made, runs.filter((r) => r.to > (DOTS.at * LEAST) / zoom), now, true, land);
+    // (And those near enough for an impostor with no full pictures now: their dots from there.)
+    this.impostors(made, this.wanted.length || this.nearOf.some((l, i) => l < 0 && this.layerOf[i]! >= 0) ? runs : runs.filter((r) => r.to > (DOTS.at * LEAST) / zoom), now, true, land);
     if (smooth) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   }
 
@@ -791,6 +891,6 @@ export class Forest {
     }
     for (const b of Object.values(this.lists)) gl.deleteBuffer(b);
     gl.deleteVertexArray(this.points);
-    for (const t of this.atlas ? [this.atlas.colours, this.atlas.surfaces] : []) gl.deleteTexture(t);
+    for (const a of [this.atlas, this.near]) for (const t of a ? [a.colours, a.surfaces] : []) gl.deleteTexture(t);
   }
 }

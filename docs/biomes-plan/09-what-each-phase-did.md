@@ -124,6 +124,7 @@ Shares on the maps of 64 worlds with plants (part 02's for such worlds): woods 5
 and moor 1.6 (0.7, half of it near one), temperate rainforest 0.9 (1.1). Not done: the mediterranean's and the heath's years from afar (the planet
 viewer keeps four changing covers in a texture's four numbers); the rainforest's nurse logs and hanging moss (no models). The far trees' pictures,
 measured (6.29 MB a tree: two arrays of 768 px with their mips): world 3000 grows 75 of the pool's 81 trees, 472 MB (360 before); of 64 worlds with
-plants the median 66 (415), the most 78 (491), the least 18. Not cut: each way part 05 names (fewer views, smaller pictures, packed) changes how
-far trees look, the owner's to choose.
+plants the median 66 (415), the most 78 (491), the least 18. Cut for the far ones alone (the owner: "cut them but only the very far ones"; forest.ts
+FAR_PX, NEAR_LAYERS): every tree's pictures at half their size for its dots and the far shadows, full ones only for the 32 trees standing nearest within
+an impostor's reach, baked one a beat as they come near, a dot in an impostor's place until then: 319 MB on world 3000, 324 at most.
 
