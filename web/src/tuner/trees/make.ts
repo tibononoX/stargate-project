@@ -883,7 +883,7 @@ function rosette(m: Mesh, r: () => number, at: V3, o: Rosette, bark: V3) {
  * A palm, or a tree fern (the flora's): one trunk, `tall`, from `r0` at its foot to `r1` at its top, leaning so far over at its top (`lean`, m, swelling
  * at its foot by `swell`), ringed; its crown a rosette, a skirt of dead fronds under it on some.
  */
-export type Palm = { tall: number; r0: number; r1: number; bark: V3; barkMat?: number; lean?: number; crown: Rosette; skirt?: Partial<Rosette> & { cols: [V3, V3] }; mast?: { high: number; arms: number } };
+export type Palm = { tall: number; r0: number; r1: number; bark: V3; barkMat?: number; lean?: number; crown: Rosette; skirt?: Partial<Rosette> & { cols: [V3, V3] }; mast?: { high: number; arms: number }; robe?: { rings: number; n: number; long: number; cols: [V3, V3] } };
 export function palm(seed: number, o: Palm): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.bark;
@@ -892,6 +892,18 @@ export function palm(seed: number, o: Palm): Mesh {
   limb(m, pts, o.r0, o.r1, MID ? 6 : 8, o.bark, o.barkMat ?? M.rings);
   const top = pts[10]!;
   if (o.skirt) rosette(m, r, [top[0], top[1] - 0.15, top[2]], { ...o.crown, ...o.skirt }, o.bark);
+  // (A robe of its own dead leaves, folded down, wrapping it from crown to foot: the giant rosette's.)
+  for (let i = 0; i < (o.robe ? (MID ? Math.ceil(o.robe.rings / 2) : o.robe.rings) : 0); i++) {
+    const rings = MID ? Math.ceil(o.robe!.rings / 2) : o.robe!.rings, f = 1 - (i + 0.5) / rings;
+    const at = pts[Math.round(f * 10)]!, R = o.r0 + (o.r1 - o.r0) * f;
+    for (let k = 0; k < (MID ? Math.ceil(o.robe!.n / 2) : o.robe!.n); k++) {
+      const a = k * 2.4 + i, out: V3 = [Math.cos(a), 0, Math.sin(a)];
+      const from = add(at, add(mul(out, R * 1.1), [0, o.robe!.long * 0.2, 0]));
+      const to = add(from, add(mul(out, R * 0.6), [0, -o.robe!.long, 0]));
+      const mat = LOOSE ? MAT.strap + 0.449 * LOOSE() : MAT.strap;
+      card(m, [from, to], () => o.robe!.long * 0.22, () => out, mix(o.robe!.cols[1], o.robe!.cols[0], r()), mat, () => out);
+    }
+  }
   rosette(m, r, top, o.crown, o.bark);
   // (An agave's mast, once in its life: a pole from its heart, short arms near its top, a cluster of buds at each end.)
   if (o.mast) {
@@ -936,13 +948,13 @@ export function bamboo(seed: number, o: Bamboo): Mesh {
 }
 
 /** Buds (the flora's): `n` small cards round a point, leaning out from `up`, `long` each: flowers or fruit when the year says, else nothing. */
-function buds(m: Mesh, r: () => number, at: V3, up: V3, n: number, long: number, mat: number = MAT.bud) {
+function buds(m: Mesh, r: () => number, at: V3, up: V3, n: number, long: number, mat: number = MAT.bud, wide = 0.45) {
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + r() * 0.5;
     const side = unit(cross(up, Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
     const way = unit(add(up, mul(add(mul(side, Math.cos(a)), mul(cross(up, side), Math.sin(a))), 0.7)));
     const face = unit(cross(way, side));
-    card(m, [at, add(at, mul(way, long))], () => long * 0.45, () => face, [1, 1, 1], LOOSE ? mat + 0.449 * LOOSE() : mat, () => way);
+    card(m, [at, add(at, mul(way, long))], () => long * wide, () => face, [1, 1, 1], LOOSE ? mat + 0.449 * LOOSE() : mat, () => way);
   }
 }
 
@@ -950,9 +962,10 @@ function buds(m: Mesh, r: () => number, at: V3, up: V3, n: number, long: number,
  * A shrub of forking twigs (the flora's thorn bush, grey shrub, wand shrub, saxaul): `stems` from one foot, or from the top of a short twisted trunk
  * (`trunk`, m, `trunkR` thick), leaning out `open` (radians from upright), each `long`, kinked once (unless `straight`), forking `depth` times in twos
  * and threes, `spread` apart, shorter and thinner each time; at the last forks `twigs` cards of fine twigs `twigLong`, a clump of `leaves` small
- * leaf cards, `tips` buds; `along`, clumps of leaves spaced along the last stems (the wand shrub's rods).
+ * leaf cards, `tips` buds; `along`, clumps of leaves spaced along the last stems (the wand shrub's rods); `ball`: its stems every way from a middle
+ * as high as they are long, no foot (the tumbleweed).
  */
-export type Twiggy = { stems: number; open: number; long: number; thick: number; depth: number; spread: number; bark: V3; barkMat?: number; twigs: number; twigLong: number; twigCol: V3; leaves?: number; leafLong?: number; leafMat?: number; cols: [V3, V3]; trunk?: number; trunkR?: number; tips?: number; along?: number; straight?: boolean; droop?: number };
+export type Twiggy = { stems: number; open: number; long: number; thick: number; depth: number; spread: number; bark: V3; barkMat?: number; twigs: number; twigLong: number; twigCol: V3; leaves?: number; leafLong?: number; leafMat?: number; cols: [V3, V3]; trunk?: number; trunkR?: number; tips?: number; along?: number; straight?: boolean; droop?: number; ball?: boolean };
 export function twiggy(seed: number, o: Twiggy): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.bark;
@@ -986,9 +999,10 @@ export function twiggy(seed: number, o: Twiggy): Mesh {
     if (o.leaves) leafy(add(e, mul(way, o.twigLong * 0.35)), o.twigLong * 0.7, o.leaves);
     if (o.tips) buds(m, r, e, way, MID ? Math.ceil(o.tips / 2) : o.tips, 0.08);
   };
+  if (o.ball) foot = [0, o.long * 1.6 + o.twigLong * 0.7, 0];
   for (let i = 0; i < o.stems; i++) {
     const a = i * 2.4 + r() * 0.5, out: V3 = [Math.cos(a), 0, Math.sin(a)];
-    const lean = o.open * (0.7 + 0.6 * r());
+    const lean = o.ball ? Math.acos(1 - (2 * (i + 0.5)) / o.stems) : o.open * (0.7 + 0.6 * r());
     grow(foot, unit(add(mul(out, Math.sin(lean)), [0, Math.cos(lean), 0])), o.long * (0.8 + 0.4 * r()), o.thick, o.depth);
   }
   return m;
@@ -1143,7 +1157,7 @@ export function pads(seed: number, o: Pads): Mesh {
  * `deadCol`; `stems` seed stems `stemHigh` high, a head of buds on each (`head`, their material, `headLong` long). `mat`: its cards' (grass
  * blades unless it says: a dwarf shrub's twigs of small leaves).
  */
-export type Tuft = { blades: number; high: number; foot: number; spread: number; arch: number; wide: number; cols: [V3, V3]; dead?: number; deadCol?: V3; stems?: number; stemHigh?: number; patch?: number; mat?: number; head?: number; headLong?: number };
+export type Tuft = { blades: number; high: number; foot: number; spread: number; arch: number; wide: number; cols: [V3, V3]; dead?: number; deadCol?: V3; stems?: number; stemHigh?: number; patch?: number; mat?: number; head?: number; headLong?: number; headWide?: number };
 export function tuft(seed: number, o: Tuft): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.deadCol ?? o.cols[1];
@@ -1175,7 +1189,7 @@ export function tuft(seed: number, o: Tuft): Mesh {
     const H = (o.stemHigh ?? o.high * 1.4) * (0.85 + 0.15 * r());
     const top = add(foot, [out[0] * H * 0.15, H, out[2] * H * 0.15]);
     limb(m, [foot, mix(foot, top, 0.5), top], 0.004, 0.003, 3, m.bark, M.smoothBark);
-    buds(m, r, top, unit(add(out, [0, -0.3, 0])), MID ? 1 : 2, o.headLong ?? 0.13, o.head);
+    buds(m, r, top, unit(add(out, [0, -0.3, 0])), MID ? 1 : 2, o.headLong ?? 0.13, o.head, o.headWide);
   }
   return m;
 }

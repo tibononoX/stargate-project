@@ -110,6 +110,8 @@ on the 3D models page only ([FLORA](../FLORA.md)); ivy and the screw pine (later
 Builds: tundra's dwarf shrubs, cotton grass, erratics; polar desert; cold desert and shrub steppe; the steppe's year; lichen and cushions on bare
 rock; blue ice where the wind sweeps it. One new tree, a cheap one: the giant rosettes of the hot belt's high moors, by phase 5's palm maker.
 Checked: tundra against alpine meadow, steppe against shrubs; shares against Earth's on 30 Earth-like worlds, within half to twice.
+**Started** (2026-12-13): cotton grass, feather grass, the giant rosette and the tumbleweed modelled in three ages, through the year, on the 3D models
+page only ([FLORA](../FLORA.md)).
 
 ## Phase 7: the mild coasts
 

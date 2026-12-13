@@ -58,6 +58,9 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
   { label: 'Cloud forest', mix: [['mossyTree', 8], ['treeFern', 3]], count: 60, shows: ['mossyTree', 'treeFern'] },
   { label: 'Beach, warm', mix: [['palm', 10], ['beachCreeper', 6], ['driftwood', 3], ['weedLine', 4]], count: 30, shows: ['palm', 'beachCreeper', 'driftwood', 'weedLine'] },
   { label: "A salt flat's rim", mix: [['glasswort', 10]], count: 70, shows: ['glasswort'] },
+  { label: 'Tundra, wet', mix: [['cottonGrass', 10], ['dwarfShrub', 4], ['cushion', 2]], count: 80, shows: ['cottonGrass'] },
+  { label: 'Steppe', mix: [['featherGrass', 12], ['tussock', 4], ['tumbleweed', 1]], count: 90, shows: ['featherGrass', 'tumbleweed'] },
+  { label: 'High moor of the hot belt', mix: [['giantRosette', 8], ['tussock', 6], ['cushion', 2]], count: 50, shows: ['giantRosette'] },
 ];
 const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
 

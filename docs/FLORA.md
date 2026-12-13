@@ -28,7 +28,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [10](flora/10-jungles-and-warm-shores.md) | Phase 5's places: jungle, monsoon forest, cloud forest, beach, shingle and cliffs | 96 |
 | [11](flora/11-jungle-trees.md) | Its trees: giant, forest tree, palms, tree fern, mossy tree, bamboo | 134 |
 | [12](flora/12-jungle-low-plants.md) | Banana, elephant ear; lianas, hanging moss and perched plants; the shore's creepers, driftwood, weed | 90 |
-| [13](flora/13-cold-and-dry-lands.md) | Phase 6, places and plants: tundra, polar desert, shrub steppe, steppe, tussock moor, bare rock, ice | 118 |
+| [13](flora/13-cold-and-dry-lands.md) | Phase 6, places and plants: tundra, polar desert, shrub steppe, steppe, tussock moor, bare rock, ice | 122 |
 | [14](flora/14-mild-coasts.md) | Phase 7's places and trees: mediterranean, heath, temperate rainforest, evergreen forest | 174 |
 | [15](flora/15-mild-coasts-low-plants.md) | Heather and lavender, gorse, bracken, big-flowered bush, nurse log | 81 |
 | [16](flora/16-water-and-wet-ground.md) | Phases 4 and 8, places and trees: lakes, salt, marsh, swamp, bog, mangrove, oases; willow, poplar, swamp cypress | 143 |
@@ -37,7 +37,7 @@ new ones were grown so on a scratch copy: 19 have the right outline). Palms, tre
 | [19](flora/19-alien-life.md) | Phase 10's places: the five alien families, layer by layer, and how much of each | 104 |
 | [20](flora/20-alien-plants.md) | Their plants: columns, lit bells, fronds, fans, lanterns, pitchers, floaters, spires | 106 |
 | [21](flora/21-sources.md) | Every source with its link: read, abstract alone, or quoted by a search | 116 |
-| [22](flora/22-made.md) | What was made, kind by kind: heights and triangles at three ages, the year, how they are drawn | 86 |
+| [22](flora/22-made.md) | What was made, kind by kind: heights and triangles at three ages, the year, how they are drawn | 90 |
 
 ## What the owner chose (2026-12-13)
 

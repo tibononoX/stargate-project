@@ -24,7 +24,7 @@ export const EVEN: Look = { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1 };
 /** Its three ages (the flora's part 02, "One model, three ages"): what the game's three shapes of a kind become. */
 export const AGES = ['Young', 'Grown', 'Old'] as const;
 /** The families of biomes, in the order of the plan's phases, as far as they are made. */
-export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt'] as const;
+export const FAMILIES = ['Woods, meadows, mountains', 'Savanna, thorn scrub, deserts', 'Jungles, warm shores', 'Water and salt', 'Cold and dry lands'] as const;
 
 export type Kind = {
   label: string;
@@ -788,6 +788,75 @@ export const KINDS = {
       () => beads(560, { candles: 6, joints: 3, high: 0.09, r: 0.012, patch: 0.15, cols: [[0.38, 0.58, 0.22], [0.3, 0.48, 0.18]] }),
       () => beads(561, { candles: 10, joints: 4, high: 0.19, r: 0.016, patch: 0.5, cols: [[0.38, 0.58, 0.22], [0.3, 0.48, 0.18]] }),
       () => beads(562, { candles: 18, joints: 5, high: 0.3, r: 0.019, patch: 0.85, cols: [[0.38, 0.58, 0.22], [0.3, 0.48, 0.18]] }),
+    ],
+  },
+  cottonGrass: {
+    label: 'Cotton grass',
+    family: 4,
+    high: [0.25, 0.45, 0.6],
+    wide: 0.6,
+    calendar: 'cold',
+    // (Its white tufts some five weeks of early summer; its leaves red-brown in autumn.)
+    year: [
+      EVEN,
+      { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.95, 0.95, 0.93], share: 1 }, onBuds: true },
+      { tone: [[1.7, 0.95, 0.75], [1.6, 0.85, 0.7]], leaves: 1 },
+      { tone: [[1.6, 1.4, 1.1], [1.5, 1.35, 1.1]], leaves: 1 },
+    ],
+    ages: [
+      // A tussock of thread-thin leaves, stems over it, one white tuft on each: white dots floating over the ground.
+      () => tuft(620, { blades: 10, high: 0.18, foot: 0.05, spread: 0.6, arch: 0.6, wide: 0.03, cols: [[0.36, 0.48, 0.2], [0.28, 0.4, 0.16]], dead: 0.15, deadCol: [0.55, 0.5, 0.38], stems: 5, stemHigh: 0.23, head: MAT.globe, headLong: 0.04 }),
+      () => tuft(621, { blades: 18, high: 0.3, foot: 0.09, spread: 0.7, arch: 0.7, wide: 0.035, cols: [[0.36, 0.48, 0.2], [0.28, 0.4, 0.16]], dead: 0.2, deadCol: [0.55, 0.5, 0.38], stems: 11, stemHigh: 0.42, head: MAT.globe, headLong: 0.045 }),
+      () => tuft(622, { blades: 24, high: 0.38, foot: 0.13, spread: 0.75, arch: 0.75, wide: 0.04, cols: [[0.36, 0.48, 0.2], [0.28, 0.4, 0.16]], dead: 0.25, deadCol: [0.55, 0.5, 0.38], stems: 15, stemHigh: 0.57, head: MAT.globe, headLong: 0.05 }),
+    ],
+  },
+  featherGrass: {
+    label: 'Feather grass',
+    family: 4,
+    high: [0.25, 0.5, 0.72],
+    wide: 0.9,
+    calendar: 'cold',
+    // (Green; silver plumes from late spring to midsummer; straw; grey.)
+    year: [
+      EVEN,
+      { tone: [[1.05, 1.05, 0.95], [1.05, 1.05, 0.95]], leaves: 1, bloom: { colour: [0.86, 0.87, 0.83], share: 1 }, onBuds: true },
+      { tone: [[1.95, 1.25, 1.5], [2.1, 1.32, 1.6]], leaves: 1, fruit: { colour: [0.76, 0.69, 0.46], share: 1 }, onBuds: true },
+      { tone: [[1.6, 1.5, 1.6], [1.6, 1.5, 1.7]], leaves: 1 },
+    ],
+    ages: [
+      // The bunch grass, its stems ending in long curved silver plumes: a shining mist to the knee.
+      () => tuft(630, { blades: 14, high: 0.22, foot: 0.06, spread: 0.7, arch: 0.7, wide: 0.05, cols: TUSSOCK, dead: 0.15, deadCol: STRAW, stems: 6, stemHigh: 0.26, head: MAT.spike, headLong: 0.12, headWide: 0.12 }),
+      () => tuft(631, { blades: 24, high: 0.36, foot: 0.1, spread: 0.85, arch: 0.8, wide: 0.06, cols: TUSSOCK, dead: 0.2, deadCol: STRAW, stems: 14, stemHigh: 0.5, head: MAT.spike, headLong: 0.18, headWide: 0.12 }),
+      () => tuft(632, { blades: 30, high: 0.46, foot: 0.14, spread: 0.9, arch: 0.85, wide: 0.07, cols: TUSSOCK, dead: 0.25, deadCol: STRAW, stems: 20, stemHigh: 0.72, head: MAT.spike, headLong: 0.22, headWide: 0.12 }),
+    ],
+  },
+  giantRosette: {
+    label: 'Giant rosette',
+    family: 4,
+    high: [1, 2.8, 4.5],
+    wide: 1.6,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // A monk in a brown robe with a pale green head: a short fat trunk wrapped in its own dead leaves, a rosette of woolly silver straps on top.
+      () => palm(640, { tall: 0.4, r0: 0.16, r1: 0.14, bark: [0.3, 0.25, 0.2], crown: { n: 36, up: 1.5, low: 0.2, bend: -0.05, long: 0.5, wide: 0.07, segs: 2, mat: MAT.strap, cols: [[0.66, 0.72, 0.58], [0.55, 0.62, 0.48]], stiff: true }, robe: { rings: 2, n: 14, long: 0.45, cols: [[0.45, 0.36, 0.25], [0.34, 0.27, 0.19]] } }),
+      () => palm(641, { tall: 2.2, r0: 0.3, r1: 0.26, bark: [0.3, 0.25, 0.2], crown: { n: 60, up: 1.5, low: 0.15, bend: -0.05, long: 0.62, wide: 0.08, segs: 2, mat: MAT.strap, cols: [[0.66, 0.72, 0.58], [0.55, 0.62, 0.48]], stiff: true }, robe: { rings: 6, n: 18, long: 0.55, cols: [[0.45, 0.36, 0.25], [0.34, 0.27, 0.19]] } }),
+      () => palm(642, { tall: 3.8, r0: 0.36, r1: 0.3, bark: [0.3, 0.25, 0.2], crown: { n: 70, up: 1.5, low: 0.15, bend: -0.05, long: 0.7, wide: 0.08, segs: 2, mat: MAT.strap, cols: [[0.66, 0.72, 0.58], [0.55, 0.62, 0.48]], stiff: true }, robe: { rings: 9, n: 20, long: 0.6, cols: [[0.45, 0.36, 0.25], [0.34, 0.27, 0.19]] } }),
+    ],
+  },
+  tumbleweed: {
+    label: 'Tumbleweed',
+    family: 4,
+    high: [0.33, 0.6, 0.85],
+    wide: 0.75,
+    calendar: 'cold',
+    // (Green and rooted in summer; straw or red-brown, loose, the rest.)
+    year: [{ tone: [[1, 1, 1], [1, 1, 1]], leaves: 0.6 }, EVEN, { tone: [[1.6, 1.1, 0.7], [1.5, 1, 0.65]], leaves: 0.2 }, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 0 }],
+    ages: [
+      // A round tangle with no foot.
+      () => twiggy(650, { ball: true, stems: 10, open: 0, long: 0.07, thick: 0.006, depth: 1, spread: 1.6, bark: [0.6, 0.5, 0.36], twigs: 3, twigLong: 0.05, twigCol: [0.62, 0.52, 0.38], leaves: 3, leafLong: 0.05, leafMat: MAT.needles, cols: [[0.36, 0.48, 0.22], [0.3, 0.4, 0.18]] }),
+      () => twiggy(651, { ball: true, stems: 12, open: 0, long: 0.13, thick: 0.008, depth: 1, spread: 1.6, bark: [0.6, 0.5, 0.36], twigs: 3, twigLong: 0.09, twigCol: [0.62, 0.52, 0.38], leaves: 3, leafLong: 0.07, leafMat: MAT.needles, cols: [[0.36, 0.48, 0.22], [0.3, 0.4, 0.18]] }),
+      () => twiggy(652, { ball: true, stems: 14, open: 0, long: 0.2, thick: 0.01, depth: 1, spread: 1.6, bark: [0.6, 0.5, 0.36], twigs: 3, twigLong: 0.12, twigCol: [0.62, 0.52, 0.38], leaves: 3, leafLong: 0.08, leafMat: MAT.needles, cols: [[0.36, 0.48, 0.22], [0.3, 0.4, 0.18]] }),
     ],
   },
   giant: {

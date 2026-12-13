@@ -96,6 +96,10 @@ describe("the flora's trees", () => {
     expect(KINDS.bush.year[3].leaves).toBe(0);
     // The glasswort keeps its beads all year, red in autumn.
     expect((KINDS.glasswort.year as readonly Look[]).every((l) => l.leaves === 1)).toBe(true);
+    // The cold lands': cotton grass white in early summer alone; feather grass silver, then straw; the tumbleweed bare in winter.
+    expect((KINDS.cottonGrass.year as readonly Look[]).filter((l) => l.bloom).length).toBe(1);
+    expect(KINDS.featherGrass.year[2].fruit).toBeTruthy();
+    expect(KINDS.tumbleweed.year[3].leaves).toBe(0);
   });
 
   it("are drawn by a program of their own: Play in 3D's shaders keep their text", () => {

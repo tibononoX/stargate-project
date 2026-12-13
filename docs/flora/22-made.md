@@ -60,6 +60,10 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `beachCreeper` | 0.06, 230 | 0.08, 660 | 0.11, 1,200 |
 | `driftwood` | 0.31, 120 | 1.0, 210 | 1.3, 250 |
 | `weedLine` | 0.06, 30 | 0.09, 90 | 0.12, 180 |
+| `cottonGrass` | 0.21, 140 | 0.39, 280 | 0.55, 380 |
+| `featherGrass` | 0.24, 180 | 0.48, 370 | 0.70, 500 |
+| `giantRosette` | 0.96, 360 | 2.9, 620 | 4.6, 800 |
+| `tumbleweed` | 0.33, 690 | 0.59, 870 | 0.85, 970 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs in winter; the blossoming tree flowers in spring, red berries in autumn. The savanna's
