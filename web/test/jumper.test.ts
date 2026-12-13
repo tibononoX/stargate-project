@@ -330,6 +330,14 @@ describe('the puddle jumper', () => {
         expect(deep(side, u, r), `${name} (${side})`).toBeLessThan(0.15);
       }
       expect(deep(side, 1.6, 3.38), `the recess in the aft plate (${side})`).toBeCloseTo(0.1, 2);
+      // (The channels round the six-sided plate's slanting edges as wide at two heights: each edge parallel to the one across from it (the owner, 2026-12-13).
+      // How wide one is along the hull, so far round, between two places along it.)
+      const across = (r: number, from: number, to: number) => {
+        const deepIn = Array.from({ length: Math.round((to - from) / 0.002) + 1 }, (_, k) => from + k * 0.002).filter((u) => deep(side, u, r) > 0.08);
+        return deepIn.at(-1)! - deepIn[0]!;
+      };
+      for (const [name, [r0, r1], from, to] of [['aft, over', [3.2, 3.4], 3.6, 4.1], ['aft, under', [2.86, 2.97], 3.55, 4.05], ['fore, over', [3.17, 3.4], 5.05, 5.6], ['fore, under', [2.88, 3.06], 5.05, 5.6]] as const)
+        expect(Math.abs(across(r0, from, to) - across(r1, from, to)), `${name} (${side})`).toBeLessThan(0.006);
     }
   });
 

@@ -161,8 +161,9 @@ const SIDE_PLATES: readonly SidePlate[] = [
     poly: [[-0.2, 4.36], [1.31, 4.36], [2.075, 3.92], [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.045, 3.575], [3.64, 3.17], [-0.2, 3.17]],
     holes: [AFT_RECESS],
   },
-  // The six-sided plate.
-  { level: -0.02, poly: [[3.675, 3.12], [4.07, 3.455], [5.1, 3.455], [5.44, 3.12], [5.1, 2.82], [3.955, 2.82]] },
+  // The six-sided plate, each of its slanting edges parallel to the one across the channel from it (the owner, 2026-12-13: "These solid lines needs to be
+  // parallel to the dashed ones"), turned about its middle: aft the plate over it and the pod's panel under it, fore the fore plate.
+  { level: -0.02, poly: [[3.678, 3.093], [4.04, 3.455], [5.118, 3.455], [5.426, 3.115], [5.109, 2.82], [3.982, 2.82]] },
   // Fore, by the nose: the upper one, a recess running into it from the nose, its foot stepping down; the lower one, a recess along its
   // foot, stepping up at the nose.
   {

@@ -33,16 +33,19 @@ export const FOOT = 1.58;
 /**
  * The faces on it, each standing out of it flat, as high all round (side.ts `STAND`): its upper half, its outline stepped (the film's triangle cut in it gone:
  * the owner's word, 2026-12-13); its foot's the same; between them a long recess in steps, its foot deepest, a slot along that deeper still to its fore end.
+ * In the upper one and the recess, what runs along the hull runs straight along it, and each slant is as steep as the others that lean its way (the owner,
+ * 2026-12-13: "Same for these", "And right under it", after the six-sided plate's edges made parallel to their neighbours'); the foot's one edge along the
+ * hull straight too, its slants as they were.
  */
-const UPPER: readonly P2[] = [
-  [4.444, 2.402], [4.2, 2.596], [3.7, 2.616], [3.525, 2.79], [3.0, 2.799], [2.9125, 2.657], [2.375, 2.657], [2.27, 2.521], [2.1, 2.533], [2.2, 2.657], [1.4875, 2.657],
-  [1.3875, 2.527], [1.36, 2.402],
+export const UPPER: readonly P2[] = [
+  [4.444, 2.402], [4.217, 2.606], [3.735, 2.606], [3.525, 2.795], [3.0, 2.795], [2.894, 2.657], [2.37, 2.657], [2.27, 2.527], [2.1, 2.527], [2.2, 2.657], [1.556, 2.657],
+  [1.36, 2.402],
 ];
-const LOWER: readonly P2[] = [
-  [4.89, 1.612], [4.756, 1.694], [4.45, 1.694], [4.4, 1.758], [3.825, 1.758], [3.79, 1.799], [3.48, 1.799], [3.3375, 1.658], [2.875, 1.653], [2.9, 1.612],
+export const LOWER: readonly P2[] = [
+  [4.89, 1.612], [4.756, 1.694], [4.45, 1.694], [4.4, 1.758], [3.825, 1.758], [3.79, 1.799], [3.48, 1.799], [3.3375, 1.6555], [2.875, 1.6555], [2.9, 1.612],
 ];
-const RECESS: readonly P2[] = [
-  [4.731, 1.951], [4.731, 2.041], [3.98, 2.041], [3.925, 2.082], [3.8125, 2.153], [3.1375, 2.16], [2.9625, 2.293], [2.13, 2.299], [2.344, 2.139], [2.781, 2.16], [3.056, 1.951],
+export const RECESS: readonly P2[] = [
+  [4.731, 1.951], [4.731, 2.041], [3.98, 2.041], [3.826, 2.1565], [3.1485, 2.1565], [2.9625, 2.296], [2.13, 2.296], [2.3253, 2.1495], [2.7913, 2.1495], [3.056, 1.951],
 ];
 const recess = slant([4.731, 1.951, -0.05], [3.056, 1.951, -0.05], [2.13, 2.3, -0.03]);
 const SLOT: readonly P2[] = [[4.723, 1.959], [4.723, 2.034], [3.2, 2.034], [3.075, 1.959]];

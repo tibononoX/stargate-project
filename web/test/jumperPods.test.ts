@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { inOne, makeJumper, podAt } from '../src/tuner/ships/jumper.ts';
 import { COLOURS, MAT, STRIDE } from '../src/tuner/ships/mesh.ts';
 import { FOLDED, LIGHTS, RAILS_SHORT, STAGES, plateOf } from '../src/tuner/ships/engine.ts';
-import { BAR, BAY, CARRIAGE, FOOT, HINGE, LEDGE, PODS, POD_PARTS, ROOT, SHARES, SIDE_DEEP, SINK, SLIDE, WELL, facing, openAt, podPlaces, podsOn, put, type PodPart } from '../src/tuner/ships/pods.ts';
+import { BAR, BAY, CARRIAGE, facing, FOOT, HINGE, LEDGE, LOWER, openAt, POD_PARTS, podPlaces, PODS, podsOn, put, RECESS, ROOT, SHARES, SIDE_DEEP, SINK, SLIDE, type PodPart, UPPER, WELL } from '../src/tuner/ships/pods.ts';
 import type { RampWay } from '../src/tuner/ships/ramp.ts';
 import { SHAPE, ends, section } from '../src/tuner/ships/shape.ts';
 import { STAND, flankOf, sideSurface } from '../src/tuner/ships/side.ts';
@@ -474,5 +474,22 @@ describe('the puddle jumper’s pods', () => {
     }
     expect(COLOURS[MAT.engine]).toBeDefined();
     expect(jumper.pods.reduce((m, p) => m + p.data.length, 0) / STRIDE / 3).toBeLessThan(20_000);
+  });
+  it('has the faces on its panels run straight along the hull, the slants of the upper one and of the recess each as steep as the others that lean its way', () => {
+    // (Each edge so far along and so far round: along the hull exactly level, or upright, or a slant.)
+    const edges = (poly: readonly (readonly [number, number])[]) => poly.map((a, k) => [a, poly[(k + 1) % poly.length]!] as const);
+    for (const [name, poly] of [['upper', UPPER], ['foot', LOWER], ['recess', RECESS]] as const)
+      for (const [[u0, r0], [u1, r1]] of edges(poly)) {
+        const slope = (r1 - r0) / (u1 - u0);
+        if (Math.abs(slope) < 0.3) expect(r1, `${name}: ${u0}, ${r0} to ${u1}, ${r1}`).toBe(r0);
+      }
+    for (const [name, poly] of [['upper', UPPER], ['recess', RECESS]] as const) {
+      const slants = edges(poly).filter(([[u0, r0], [u1, r1]]) => u1 !== u0 && Math.abs((r1 - r0) / (u1 - u0)) >= 0.3).map(([[u0, r0], [u1, r1]]) => (r1 - r0) / (u1 - u0));
+      for (const way of [1, -1]) {
+        const these = slants.filter((m) => Math.sign(m) === way);
+        for (const m of these) expect(Math.abs(m - these[0]!), `${name}: ${m} against ${these[0]}`).toBeLessThan(0.01);
+      }
+      expect(slants.length).toBeGreaterThanOrEqual(4);
+    }
   });
 });

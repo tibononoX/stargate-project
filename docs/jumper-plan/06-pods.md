@@ -52,7 +52,9 @@ out; the rows 3.5 px apart up the picture, as two places some 0.75 m apart along
   it aslant low aft. Its plates are the film's: its upper half a face standing out of it, flat on it, 3 cm all round (`side.ts` `standing`, `STAND`: the
   film's ran down flush from a stepped line, which the owner saw sinking into the hull: "should lay flat on the hull's shape"; the film's triangle cut in it
   is gone: "That triangle on the pods plates needs to go"); its foot the same, lower; between them a long recess in steps (`cutIn`), deeper
-  to its foot, a slot along that deepest at its fore end. Along a step's foot a dark line, as narrow as the step is low, but where it faces the nose: there its
+  to its foot, a slot along that deepest at its fore end. In the upper face and the recess what runs along the hull runs straight along it and each slant
+  is as steep as the others leaning its way ("Same for these", "And right under it", 2026-12-13: the film's were a few millimetres off, the upper face's aft
+  end in two slants); the foot's one edge along the hull straight too, its slants as they were. Along a step's foot a dark line, as narrow as the step is low, but where it faces the nose: there its
   edge is worn pale; a recess is darker near the walls over it. Inside, a cradle: ribs, rails, boxes, the bars' pins, two grooves the piston's carriage rides
   up, a fin pointing in fore of the engine.
 - **Over it and beside it**: on the aft plate a long recess along its foot, narrow at its fore end, and over that a face like a flag, standing out as flat, its
@@ -124,5 +126,5 @@ end, how the lengths share the way; shut and on the way the rams in their slots,
 rams and under the bay's head, the nozzles' glow with it; from wherever one stands or sits in the cabin, the bench met before the well; no part running
 through the hull or another but the piston's lengths one in another (a place inside something sees backs first); whole from all round in, half way and out,
 and close up, the well too; the starboard pod the port one turned round; the ship's sphere holding them; lit. `test/shipRays.ts` holds what both test files
-look with. Seventy-five faults put back on a copy each fail one of the two (`faults2.py`, outside the repo; the forty-five this round touched run again). The whole ship, shut, is 94,444 triangles of the 95,000 its test
+look with. Seventy-seven faults put back on a copy each fail one of the two (`faults2.py`, outside the repo; the forty-five the arm's last round touched run again, and the two of the faces' edges). The whole ship, shut, is 94,798 triangles of the 95,000 its test
 allows (`jumper.test.ts`): the ribs and the well's tracks are drawn with the faces that show only.
