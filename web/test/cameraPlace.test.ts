@@ -206,7 +206,7 @@ describe("the trial's land round its gate", () => {
     const trees = (climate: { summer: number; rain: number; lapse: number; edge: number }) => {
       // (Its seasons' half swing 8 °C; what its rain's season adds to its dry edge so that its edge at its ground is the one given: climate.ts edgeOf.)
       planetLand(null, -1000, { ...climate, half: 8, term: climate.edge - 0.02 * (climate.summer - 8), driest: 0.06 });
-      let [count, small] = [0, 0];
+      let [count, small, cacti] = [0, 0, 0];
       // (Its trees round the gate: the four tiles of their lattice there, some 700 m a side.)
       const [face, i, j] = latticeOf(gate);
       const stands: [number, number, number][] = [];
@@ -219,6 +219,7 @@ describe("the trial's land round its gate", () => {
         for (let k = 0; k < words.length; k += WORDS) {
           const p = onChart(fit, ...acrossOf(words[k]!));
           stands.push([p.x, p.z, CROWN[nameOf(treeOf(words[k + 1]!))] * bigOf(words[k + 1]!)]);
+          if (nameOf(treeOf(words[k + 1]!)) === 'columnCactus') cacti++;
         }
       }
       count = stands.length;
@@ -232,7 +233,7 @@ describe("the trial's land round its gate", () => {
         const { words } = gatheredThings(thingsIn('small', face, Math.floor((i * FINER) / TILE) + a, Math.floor((j * FINER) / TILE) + b));
         for (let k = 0; k < words.length; k += LAIN) if (['fern', 'yellow', 'tuft'].includes(kindOf(words[k + 1]!))) small++;
       }
-      return { count, small };
+      return { count, small, cacti };
     };
     const wood = trees({ summer: 20, rain: 1.4, lapse: 0.0065, edge: 0.4 });
     const desert = trees({ summer: 30, rain: 0.05, lapse: 0.0065, edge: 0.6 });
@@ -243,7 +244,9 @@ describe("the trial's land round its gate", () => {
     expect(hot.count).toBeLessThan(cool.count / 2);
     expect(cool.count, "cool").toBeGreaterThan(20);
     expect(wood.count, "wood").toBeGreaterThan(20);
-    expect(desert.count).toBe(0);
+    // (A desert's trees its cacti alone, as many as a tenth of a wood's at most, on a world that has them: forms.ts.)
+    expect(desert.count).toBe(desert.cacti);
+    expect(desert.cacti).toBeLessThan(wood.count / 3);
     expect(cold.count).toBe(0);
     expect(desert.small).toBeLessThan(wood.small / 5);
     climates.at = was;

@@ -11,7 +11,7 @@
 // the same: for the tests, and to measure the two against each other (glThings.ts compareThings). A CHANGE TO ONE IS A CHANGE TO THE OTHER. Pure.
 import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
-import { COVERS, GRASSY, type Cover } from './cover.ts';
+import { COVERS, GRASSY, WOODED, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
 import { bigSlope, climates, groundAt, limits, points, summerAt, TREE, woodedAt, woodIn } from './land.ts';
 import { lookAt, lookPoint } from './look.ts';
@@ -124,7 +124,8 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
     // (A cover's more than 1: as many as its cells have, where they had it.)
     return Math.min(1, (ROCKY[cover] * held * (kind === 'stone' ? 1 : mix(SLOPES.flat, SLOPES.steep, smooth(SLOPES.from, SLOPES.to, at.big)))) / (kind === 'stone' ? 1 : SLOPES.steep));
   }
-  if (kind === 'log' || kind === 'stump' || kind === 'fern' || kind === 'mushroom') return trees;
+  // (Under a wood's trees, not under a desert's cacti.)
+  if (kind === 'log' || kind === 'stump' || kind === 'fern' || kind === 'mushroom') return WOODED[cover] > 0 ? trees : 0;
   if (kind === 'berry') return SHRUBS[cover] * grows;
   // (Where its trees stand apart.)
   if (kind === 'lichen') return LICHEN[cover] * (1 - at.rock) * (1 - wooded) ** 2;

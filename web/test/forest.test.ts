@@ -11,10 +11,11 @@ describe('the forest', () => {
   it('has every tree in each of its shapes, told by a number', () => {
     expect(POOL.length).toBe(FOREST_KINDS.length * VARIANTS);
     expect(POOL.map((_, i) => nameOf(i))).toEqual(FOREST_KINDS.flatMap((n) => Array.from({ length: VARIANTS }, () => n)));
-    for (const name of FOREST_KINDS) expect(TRUNK[name]).toBeLessThan(CROWN[name] / 8);
+    // (A baobab's trunk is fat, a column cactus all trunk.)
+    for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' ? 0.2 : 1 / 8));
   });
 
-  it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", () => {
+  it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", { timeout: 60_000 }, () => {
     for (const name of FOREST_KINDS) {
       const t = makeKind(name, 1);
       let reach = 0;

@@ -6,7 +6,9 @@ import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
-import { choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, TAIGA_FIRS, THIN, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
+import { CACTI, choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
+import { has } from './forms.ts';
+import { worldForms } from './worldBlock.ts';
 import { bumped, fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 
 export const PIECE = 40;
@@ -223,6 +225,10 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const { climate, field, k, lat } = sharesAt(x, z, y, c);
   let w = 0;
   for (let i = 0; i < N_COVERS; i++) w += SHARES[i]! * WOODED[COVERS[i]!];
+  // (A savanna's trees off its fires' patches; a desert's cacti where its world has them: cover.ts CACTI, FIRE, forms.ts.)
+  const savanna = COVERS.indexOf('savanna');
+  if (SHARES[savanna]!) w -= SHARES[savanna]! * WOODED.savanna * (1 - unburnt(lookAt(points.at(x, z), 'fire')));
+  if (has(worldForms().bits, 'cactus')) w += SHARES[COVERS.indexOf('desert')]! * CACTI;
   const grown = grownAt(climate, field);
   // (None on the bare rock of slopes too steep for soil: its height over the sea, globeGlsl.ts steepOver.)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);

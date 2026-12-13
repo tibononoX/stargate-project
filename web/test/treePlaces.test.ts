@@ -298,10 +298,10 @@ describe('where each tree stands', () => {
       const place = ((ci << 8) | ((h >>> 16) & 255) | (cj << 24) | ((h >>> 24) << 16)) >>> 0;
       // (Whose leaves it has and which half's seasons, how its ground lies, how thick its wood is: told as they are.)
       const [leaves, lies] = [(h >>> 5) % (2 * GROVES.length), (h >>> 7) & 0xffffff];
-      raw.set([place, 0, ((h % 241) | ((h % POOL.length) << 8) | (leaves << 13)) >>> 0, ((lies << 8) | 1) >>> 0], at);
+      raw.set([place, 0, ((h % 121) | ((h % POOL.length) << 7) | (leaves << 13)) >>> 0, ((lies << 8) | 1) >>> 0], at);
       floats[at + 1] = 300 * Math.sin(ci / 40) + cj;
       for (const was of [...wrote.keys()]) if (((was >>> 8) & 255) === ci && was >>> 24 === cj) wrote.delete(was);
-      wrote.set(place, { y: floats[at + 1]!, size: (h % 241) * SIZE_STEP, tree: h % POOL.length, leaves: CONIFERS.includes(nameOf(h % POOL.length)) ? EVERGREEN : leaves, lies });
+      wrote.set(place, { y: floats[at + 1]!, size: (h % 121) * SIZE_STEP, tree: h % POOL.length, leaves: CONIFERS.includes(nameOf(h % POOL.length)) ? EVERGREEN : leaves, lies });
     }
     const t = gathered(raw);
     expect(t.words.length / WORDS).toBe(wrote.size);

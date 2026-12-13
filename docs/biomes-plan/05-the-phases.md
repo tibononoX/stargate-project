@@ -114,8 +114,8 @@ no beech under a year's 4 °C nor oak under 5; four dead trees in a hundred; blo
 flowers in clumps (cup, globe, umbel, and spikes drifting with the globes, one colour), mushrooms, fallen trunk and stump, at today's sizes; new, the
 berry shrub, the pale lichen, the cushion plant. The taiga's floor is berry shrubs and no grass; lichen on open cold ground; cushions on the gravel
 under the bare rock. Each world has only some of these forms (B12), its own autumn, bark and flowers, its trees one over the cube root of g as high.
-Checked: world 3000's woods and taiga on foot and 20 to 30 m up in four seasons (autumn orange, winter bare with dark spruces, spring and summer
-green); the card's things the processor's (none apart); a frame at the gate 3.22 ms for 3.11 before (1600 by 900, D3D11, 0.03 asked: the low plants'
+Checked: world 3000's woods and taiga on foot, 20 to 30 m and 1 km up in four seasons (autumn orange, winter bare with dark spruces, spring and
+summer green; from 1 km the trees and the paint one colour); the card's things the processor's (none apart); a frame at the gate 3.22 ms for 3.11 before (1600 by 900, D3D11, 0.03 asked: the low plants'
 faces); 27 trees' pictures some 265 MB (80 px a frame). Not checked: a walk up a mountain; no tree seen swapping, walked. Left: the taiga's moss (its
 floor the soil's olive), the meadows' grass through its year (the grass is the other session's), an alpine meadow of its own, each world's pool
 holding only its own trees' pictures, the wind (proposed).

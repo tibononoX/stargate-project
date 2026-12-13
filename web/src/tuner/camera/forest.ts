@@ -24,8 +24,8 @@ type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 type V3 = readonly [number, number, number];
 
 /** The impostors' pictures, px square: smaller than the model viewer's, for twelve trees' room on the card; their sizes, each half the last, down to a pixel and a half. */
-// (80 px a frame: the pool's 27 trees' pictures some 265 MB, as its 12 took 170 at 96.)
-const FRAME_PX = 80;
+// (64 px a frame: the pool's 39 trees' pictures some 245 MB, as its 12 took 170 at 96.)
+const FRAME_PX = 64;
 const MIPS = 7;
 /** Their copy the crowns' means are read from, so many times halved: 12 px. */
 const SMALL = 3;
@@ -310,7 +310,7 @@ void main() {
   vec3 sun = spin(u_sunTo, -own.x);
   sun = vec3(dot(sun, right), dot(sun, up), dot(sun, d));
   vec3 leaf = treeLeaves(a_tree);
-  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(kind) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 13) | (uint(min(from, to) * 255.0 + 0.5) << 20) | (sun.z < 0.0 ? 1u << 28 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
+  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(kind) << 8) | (uint(small * ${f(127 / (MIPS - 1))} + 0.5) << 14) | (uint(min(from, to) * 255.0 + 0.5) << 21) | (sun.z < 0.0 ? 1u << 29 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
   round_(centre);
   float behind = max(-dot(toward, u_sunTo), 0.0);
@@ -356,21 +356,21 @@ ${FACING_GLSL}
 out vec4 o;
 void main() {
   uint its = v_its.x;
-  if (!shownBy(vec2(0.0, float((its >> 20) & 255u) / 255.0))) discard;
+  if (!shownBy(vec2(0.0, float((its >> 21) & 255u) / 255.0))) discard;
   vec2 lies = unpackSnorm2x16(v_its.y);
   vec2 p = vec2(2.0 * gl_PointCoord.x - 1.0, 1.0 - 2.0 * gl_PointCoord.y);
   vec2 f = vec2(p.x * lies.y - p.y * lies.x, dot(p, lies));
   if (max(abs(f.x), abs(f.y)) > 0.995) discard;
   vec2 cell = vec2(its & 15u, (its >> 4) & 15u);
-  vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 31u));
-  float small = float((its >> 13) & 127u) / ${f(127 / (MIPS - 1))};
+  vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 63u));
+  float small = float((its >> 14) & 127u) / ${f(127 / (MIPS - 1))};
   vec4 c = textureLod(u_colours, at, small);
   if (c.a < u_cut) discard;
   vec4 s = textureLod(u_surfaces, at, small) / c.a;
   vec2 xy = s.xy * 2.0 - 1.0;
   float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
   vec2 to = unpackSnorm2x16(v_its.z);
-  vec3 sun = vec3(to, sqrt(max(0.0, 1.0 - dot(to, to))) * ((its >> 28) > 0u ? -1.0 : 1.0));
+  vec3 sun = vec3(to, sqrt(max(0.0, 1.0 - dot(to, to))) * ((its >> 29) > 0u ? -1.0 : 1.0));
   // (As glTrees.ts impostorAt has it: leaf or wood, how much light is left in the crown; then as canopy.ts litBy has its light.)
   bool leaf = s.w > 0.3;
   float ao = leaf ? clamp((s.w - 0.25) / 0.75, 0.0, 1.0) : 1.0;

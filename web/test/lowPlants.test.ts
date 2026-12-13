@@ -81,3 +81,28 @@ describe('each world’s own forms (the biomes plan’s B12)', () => {
     }
   });
 });
+
+describe('the savanna’s trees (phase 3)', () => {
+  it('stands 9 umbrella thorns to a bush tree in its dry half, 7 bush trees to 3 thorns in its wet half, a baobab among the dry half’s on worlds that have them', async () => {
+    const { ALL_FORMS, FORM_BITS } = await import('../src/tuner/camera/forms.ts');
+    const { FOREST_KINDS, savannaOf } = await import('../src/tuner/camera/treePlaces.ts');
+    const { unburnt, FIRE } = await import('../src/tuner/camera/cover.ts');
+    const share = (wets: number, forms = ALL_FORMS) => {
+      const n: Record<string, number> = {};
+      for (let k = 0; k < 1000; k++) {
+        const name = FOREST_KINDS[savannaOf((k + 0.5) / 1000, wets, forms)]!;
+        n[name] = (n[name] ?? 0) + 1 / 1000;
+      }
+      return n;
+    };
+    const [dry, wet] = [share(0.5), share(3)];
+    expect(dry.acacia).toBeGreaterThan(0.85);
+    expect(dry.baobab).toBeGreaterThan(0.02);
+    expect(wet.bushTree).toBeCloseTo(0.7, 2);
+    expect(wet.baobab ?? 0).toBe(0);
+    expect(share(0.5, ALL_FORMS & ~FORM_BITS.baobab).baobab ?? 0).toBe(0);
+    // (Few trees where its fires keep it open, all where they don't.)
+    expect(unburnt(0)).toBeCloseTo(FIRE.fewest, 9);
+    expect(unburnt(1)).toBe(1);
+  });
+});

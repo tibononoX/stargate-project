@@ -6,10 +6,13 @@
 import { seededRandom } from '@stargate/shared';
 
 type V3 = readonly [number, number, number];
-/** How many worlds have each: the beech, the larch, the pine, the small blossoming tree. Its bit in `bits`. */
-export const FORMS = { beech: 0.67, larch: 0.5, pine: 0.75, blossom: 0.5 } as const;
-export const FORM_BITS = { beech: 1, larch: 2, pine: 4, blossom: 8 } as const;
-export const ALL_FORMS = 15;
+/**
+ * How many worlds have each: the beech, the larch, the pine, the small blossoming tree; the baobab among its savanna's trees; cacti in its deserts (part 08:
+ * cacti on some worlds, hummock grass on others, never both). Its bit in `bits`.
+ */
+export const FORMS = { beech: 0.67, larch: 0.5, pine: 0.75, blossom: 0.5, baobab: 0.4, cactus: 0.5 } as const;
+export const FORM_BITS = { beech: 1, larch: 2, pine: 4, blossom: 8, baobab: 16, cactus: 32 } as const;
+export const ALL_FORMS = 63;
 /**
  * A world's autumn between its yellowest and its reddest (times the woods' autumn canopy); its bark as warm as it is or warmer, lighter or darker (never
  * cooler: grey bark in the game's cool shade already shows blue).

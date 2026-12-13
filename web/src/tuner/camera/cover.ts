@@ -290,6 +290,17 @@ const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 export const FIRS = { warm: 9, cold: -3, field: 0.35, grove: 1, few: 0.04 } as const;
 /** In a taiga, so many of its trees are conifers, the rest birches (docs/biomes-plan/08: 8 spruce or larch, 1 pine, 1 birch). */
 export const TAIGA_FIRS = 0.9;
+/**
+ * A desert's cacti, on a world that has them (forms.ts): as many as so much of a wood (some 10 a hectare where they stand thickest: part 08). A savanna's
+ * trees kept off the patches its fires keep open (look.ts `fire`): so many of them there, from none to all as its pattern goes from `open` to `shut`.
+ */
+export const CACTI = 0.25;
+export const FIRE = { open: 0.38, shut: 0.62, fewest: 0.15 } as const;
+/** How many of a savanna's trees stand at a place by its fires (its pattern there, 0 to 1). GLSL: the same in treePlacesGlsl.ts. */
+export const unburnt = (fire: number) => {
+  const t = Math.min(1, Math.max(0, (fire - FIRE.open) / (FIRE.shut - FIRE.open)));
+  return FIRE.fewest + (1 - FIRE.fewest) * t * t * (3 - 2 * t);
+};
 /** The same before its groves, at a place whose year is so warm (°C), its choosing field there. GLSL: firShare. */
 export const firShare = (warm: number, field: number) => (FIRS.warm - warm) / (FIRS.warm - FIRS.cold) + FIRS.field * field;
 /**
