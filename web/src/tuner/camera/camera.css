@@ -556,3 +556,331 @@
   background: #fff;
   pointer-events: none;
 }
+
+/* The map (MapScreen.tsx): its levels in tabs at the top, over the view (the ground, the orbit) or over the game's maps (the star system, the
+   galaxy); the places marked on the view, a panel of what is known there on the left. Under the pause menu. */
+.camera-map {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  font-family: 'Exo 2', sans-serif;
+}
+.camera-map-catch {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+.camera-map[data-level='ground'] .camera-map-catch {
+  cursor: default;
+}
+.camera-map-catch:active {
+  cursor: grabbing;
+}
+.camera-map-levels {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  transform: translateX(-50%);
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 6px;
+  background: rgba(43, 40, 39, 0.92);
+}
+.camera-map-levels button {
+  position: relative;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: #f0f0f0;
+  font: 15px 'Exo 2', sans-serif;
+  cursor: pointer;
+}
+.camera-map-levels button:hover,
+.camera-map-levels button:focus-visible {
+  border-color: rgb(238, 127, 79);
+  outline: none;
+}
+.camera-map-levels button[aria-current='true'] {
+  background: rgb(231, 89, 26);
+  color: #fff;
+}
+.camera-map-levels .camera-map-close {
+  margin-left: 6px;
+  padding: 6px 10px;
+  color: rgb(200, 194, 188);
+}
+/* (The level where the player is.) */
+.camera-map-here {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: rgb(120, 200, 140);
+  vertical-align: 1px;
+}
+.camera-map-panel {
+  position: absolute;
+  top: 60px;
+  left: 10px;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 270px;
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 6px;
+  background: rgba(43, 40, 39, 0.92);
+  color: #f0f0f0;
+  font-size: 14px;
+}
+.camera-map-panel h2 {
+  position: relative;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.camera-map-kind {
+  margin: -4px 0 0;
+  color: rgb(200, 194, 188);
+}
+.camera-map-facts,
+.camera-map-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 13px;
+}
+.camera-map-card div {
+  display: contents;
+}
+.camera-map-facts dt,
+.camera-map-card dt {
+  color: rgb(170, 164, 158);
+}
+.camera-map-facts dd,
+.camera-map-card dd {
+  margin: 0;
+}
+.camera-map-facts:empty {
+  display: none;
+}
+.camera-map-pois {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.camera-map-pois li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.camera-map-pois li > span {
+  color: rgb(200, 194, 188);
+  font-size: 13px;
+}
+.camera-map-pois button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 4px;
+  background: rgb(58, 54, 52);
+  color: #f0f0f0;
+  font: 14px 'Exo 2', sans-serif;
+  cursor: pointer;
+}
+.camera-map-pois button[aria-pressed='true'] {
+  border-color: rgb(231, 89, 26);
+}
+/* A place marked on the view: its dot where it is (kept at the edge, faded, when it is off the view), its name beside it. */
+.camera-map-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -9px 0 0 -9px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #fff;
+  font: 13px 'Exo 2', sans-serif;
+  text-shadow: 0 0 3px #000, 0 0 2px #000;
+  cursor: pointer;
+}
+.camera-map-mark[data-off='yes'] {
+  opacity: 0.6;
+}
+.camera-map-mark-dot {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgb(80, 140, 230);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+}
+.camera-map-pois .camera-map-mark-dot {
+  width: 12px;
+  height: 12px;
+}
+.camera-map-mark[data-picked] .camera-map-mark-dot {
+  outline: 2px solid rgb(231, 89, 26);
+  outline-offset: 2px;
+}
+.camera-map-mark[data-you] .camera-map-mark-dot {
+  background: rgb(238, 127, 79);
+}
+.camera-map-down {
+  margin: 8px 0 0;
+}
+.camera-map-down button {
+  padding: 5px 12px;
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 4px;
+  background: rgb(58, 54, 52);
+  color: #f0f0f0;
+  font: 14px 'Exo 2', sans-serif;
+  cursor: pointer;
+}
+.camera-map-down button:hover {
+  border-color: rgb(238, 127, 79);
+}
+/* (The game's maps under the tabs, below them: their own buttons in their top corner stay clear.) */
+.camera-map:is([data-level='system'], [data-level='galaxy']) {
+  background: rgb(8, 10, 16);
+}
+.camera-map .sm-window[data-full],
+.camera-map .star-map[data-full] {
+  top: 54px;
+  height: auto;
+  bottom: 0;
+}
+.camera-map .sm-window[data-full] {
+  z-index: 1;
+}
+
+/* The compass (Compass.tsx): on foot, at the top of the view, the degrees and the points sliding under a fixed middle; the place picked on it.
+   Discreet (the owner's request, 2026-12-13): thin, half see-through, no band behind it. */
+.camera-compass {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  height: 38px;
+  transform: translateX(-50%);
+  font-family: 'Exo 2', sans-serif;
+  pointer-events: none;
+  color: #fff;
+  opacity: 0.7;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
+}
+.camera-compass[hidden] {
+  display: none;
+}
+.camera-compass-band {
+  position: relative;
+  height: 20px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+.camera-compass-strip {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.camera-compass-strip span {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.camera-compass-strip span.mid {
+  height: 5px;
+}
+.camera-compass-strip span.big {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.85);
+}
+.camera-compass-strip b {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 400;
+  color: rgb(220, 216, 210);
+}
+.camera-compass-strip span.big b {
+  bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+}
+/* (Where one looks: the middle.) */
+.camera-compass::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  border: 4px solid transparent;
+  border-top-color: rgb(238, 127, 79);
+  transform: translateX(-50%);
+}
+.camera-compass-at {
+  position: absolute;
+  top: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+}
+.camera-compass-poi {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 0;
+}
+.camera-compass-poi[hidden] {
+  display: none;
+}
+.camera-compass-poi i {
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  box-sizing: border-box;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: rgb(80, 140, 230);
+}
+.camera-compass-poi[data-off='left'] i,
+.camera-compass-poi[data-off='right'] i {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.camera-compass-poi span {
+  margin-top: 13px;
+  white-space: nowrap;
+  font-size: 10px;
+  color: rgb(200, 220, 255);
+}
