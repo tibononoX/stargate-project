@@ -10,7 +10,8 @@ import { LEAF } from './bulkhead.ts';
 import { cabin } from './cabin.ts';
 import { COLOURS, MAT, Mesh, STRIDE, WALL, add, cross, dot, mul, sub, unit, withHole, withHoles, type Corner, type Light } from './mesh.ts';
 import { BAY, CORNER, FOOT, SIDE_DEEP, across, bay, facing, mirrored, openAt, podPlaces, pods, put, type Place, type Pod } from './pods.ts';
-import { WEAPON_PANEL, seamAt, weaponAt, weaponBay, weaponOpenAt, weapons, type WeaponPart } from './weapons.ts';
+import { OPENING, WEAPON_PANEL, seamAt, weaponAt, weaponBay, weaponOpenAt, weapons, type WeaponPart } from './weapons.ts';
+import { detail, madeAt, type Level } from './detail.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, ramp, rampAt, rampDown, rearSurface } from './ramp.ts';
 import { along, area2, inset, keepSide, pieces, plain, triangles, type P2, type Surface, type V3 } from './relief.ts';
 import { CHIN, JUMPER, MEET, SHAPE, SKIRT, TRAY, ends, heightAt, section, type Shape } from './shape.ts';
@@ -349,9 +350,9 @@ function within(poly: readonly P2[], [x, y]: P2): boolean {
   }
   return odd;
 }
-/** How high the sides' plates begin and end where they run out at the hull's ends, and the corners of the pods' bays: the hull's section has a corner at each. */
+/** How high the sides' plates begin and end where they run out at the hull's ends, and the corners of the pods' and weapon bays: the hull's section has a corner at each. */
 const SIDE_STEPS: readonly number[] = [...new Set(SIDE_PLATES.flatMap((pl) => pl.poly.filter(([u]) => u > SHAPE.long || u < 0).map(([, r]) => r)))]
-  .concat(BAY.steps)
+  .concat(BAY.steps, [OPENING.low, OPENING.high])
   .filter((r) => r > SHAPE.keel + 1e-6 && r < 5.4)
   .map((r) => heightAt(SHAPE, r));
 /** How far off the hull's surface what lies there is (so far along from the roof's rear end, so far round): a plate, or the channels' floor. */
@@ -437,14 +438,23 @@ export const leafAt = (side: 1 | -1, open: number): V3 => [side * LEAF.slide * M
 function skirtEnd(s: Shape, y: number): number {
   return ends(s).rearAt(0) + MEET + CHIN.top + ((CHIN.top - CHIN.foot) / SKIRT) * y;
 }
-/** The puddle jumper, its floor at y = 0 (its belly hangs `JUMPER.hang` under it), its nose towards +z, its port side +x. */
-export function makeJumper(s: Shape = SHAPE): Jumper {
+/**
+ * The puddle jumper, its floor at y = 0 (its belly hangs `JUMPER.hang` under it), its nose towards +z, its port side +x; at a level of detail (detail.ts: 0
+ * all of it, for close up, the coarser ones for further away).
+ */
+export function makeJumper(s: Shape = SHAPE, level: Level = 0): Jumper {
+  return madeAt(level, () => make(s));
+}
+/** How far apart the corners round its section are at each level (m), the bends of all that lies on it with them. */
+export const STEPS = [0.04, 0.08, 0.14, 0.25];
+function make(s: Shape): Jumper {
   const solid = new Mesh();
   const door = new Mesh();
   const glass = new Mesh();
   const HULL = COLOURS[MAT.hull]!;
   const e = ends(s);
-  const half = section(s, 0.04, [s.lip, TIP, CHEEK_TO, BROW_FROM, ...SIDE_STEPS], [CHEEK_TIP]);
+  const stops = [s.lip, TIP, CHEEK_TO, BROW_FROM, ...SIDE_STEPS];
+  const half = section(s, STEPS[detail()]!, stops, [CHEEK_TIP]);
   // Round the whole section: its port half, then its starboard half back down.
   const ring = [...half, ...half.slice(1, -1).reverse().map((c) => ({ p: [-c.p[0], c.p[1]] as P2, n: [-c.n[0], c.n[1]] as P2, s: c.s }))];
   const N = ring.length;
@@ -499,7 +509,8 @@ export function makeJumper(s: Shape = SHAPE): Jumper {
     weaponBay(to, s, flank);
   }
   const leaves: [Mesh, Mesh] = [new Mesh(), new Mesh()];
-  cabin(solid, s, half, GLASS, leaves);
+  // (Its inside's outline from the finest section whatever the level: a few broad faces, the window cut in the one, which a coarser one could close.)
+  cabin(solid, s, detail() ? section(s, STEPS[0]!, stops, [CHEEK_TIP]) : half, GLASS, leaves);
 
   const solidF = new Float32Array(solid.out);
   const rampF = new Float32Array(door.out);
@@ -630,6 +641,8 @@ function plate(mesh: Mesh, surf: Surface, strips: readonly Strip[], poly: readon
     const on = Math.max(...round) - Math.min(...round) > 1e-3 ? strip(middle(piece)) : undefined;
     return on ? on.aft(on.fore(piece, hi, false), hi, false) : [];
   };
+  // (Its walls, a hand high, nothing from as far as the coarsest level of detail serves: the channels between the plates are under a pixel there.)
+  if (detail() === 3) return;
   for (const [ring, into] of [[poly, false] as const, ...holes.map((h) => [h, true] as const)]) {
     if (!seam) mesh.worn(surf, ring, hi, col, { hole: into, cut, keep: (i) => !shared(ring, i, hi) });
     const right = area2(ring) > 0 !== into;

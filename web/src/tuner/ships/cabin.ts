@@ -3,6 +3,7 @@
 // show's clip of the set piece open in a forest shows it through the camera that filmed it, and the films of the set's inside: padded benches down both sides
 // between the posts and on to the bulkhead, three rows of blocks in their backs, over them a raised band, a lamp, the vault; its rear wall with the doorway
 // in it. In the hull's own frame, m; heights over its floor, which is level with the ramp's hinge. Pure.
+import { detail } from './detail.ts';
 import { aftFace, bulkhead, leaf, sidesOf } from './bulkhead.ts';
 import { HUNG, LONG, cockpit, zigzag } from './cockpit.ts';
 import { COLOURS, MAT, Mesh, add, cross, dot, mul, sub, unit, withHole, type Corner } from './mesh.ts';
@@ -99,6 +100,17 @@ export function cabin(solid: Mesh, s: Shape, half: readonly { p: P2; n: P2; s: n
   // (Cut back under the bench where a pod's piston goes down into its well: pods.ts `WELL`.)
   const port: P2[] = [[xw, hinge], [xw, za], [BAYS.out, za], [BAYS.out, WELL.aft], [WELL.back, WELL.aft], [WELL.back, WELL.fore], [BAYS.out, WELL.fore], [BAYS.out, BAYS.to], [xf, BAYS.to], [xf, zf]];
   solid.laid(level, [...port, ...[...port].reverse().map(([x, z]): P2 => [-x, z])], 0, COLOURS[MAT.floor]!, MAT.floor);
+  // (From as far as the coarsest level of detail serves, a few pixels through its windshield: its skin's inside alone, dark, from the rear wall to the face.)
+  if (detail() === 3) {
+    const [n, d] = [behindFace.n, behindFace.d - 0.01];
+    const end = ([x, y]: P2) => Math.min(zf, (d - n[0] * x - n[1] * y) / n[2]);
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [a, b] = [pts[i]!, pts[i + 1]!];
+      const inward = unit([-(b[1] - a[1]), b[0] - a[0], 0]);
+      solid.flat([[a[0], a[1], za], [b[0], b[1], za], [b[0], b[1], end(b)], [a[0], a[1], end(a)]], dot(inward, [-a[0], 1 - a[1], 0]) > 0 ? inward : mul(inward, -1), mul(IN, 0.3), MAT.cabin);
+    }
+    return;
+  }
   // (They run on under the benches, but for the wells there.)
   const [mx, mz] = [2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002];
   const mat: P2[] = [

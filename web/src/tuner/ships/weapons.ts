@@ -6,6 +6,7 @@
 // had); an arm of three broad stages along the bay's floor, under them only, that carries it straight out, far enough for the drones to clear the hull. The bay
 // it comes out of is cut in the base a ledge in from the panel's edge, over the cockpit's floor and outside its wall. Made shut, in the hull's own frame, its
 // port side; the starboard one the same the other way round. Pure.
+import { detail } from './detail.ts';
 import { COLOURS, MAT, Mesh, add, cross, mul, sub, unit, type Corner } from './mesh.ts';
 import { SIDE_DEEP, mirrored } from './pods.ts';
 import { rampOn, type RampWay } from './ramp.ts';
@@ -166,6 +167,8 @@ function panel(mesh: Mesh, surf: Surface, face: readonly P2[]) {
 
 /** Its drones, shut, each turned out of its outline round a line along the ship, its nose forward; the bracket that holds it to the panel's inner face. */
 function drones(mesh: Mesh, surf: Surface) {
+  // (Nine centimetres thick: nothing from as far as the coarsest level of detail serves.)
+  if (detail() === 3) return;
   const middle = (RACK.aft + RACK.fore) / 2;
   const { long, r, shape, sides } = DRONES;
   for (const place of DRONES.at) {

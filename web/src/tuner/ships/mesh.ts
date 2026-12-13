@@ -1,6 +1,7 @@
 // What the puddle jumper's parts are built up with (jumper.ts its hull, ramp.ts its ramp, cabin.ts its cabin): a mesh, polygon by polygon, each
 // corner: place, normal, colour, then where it is in its own frame and how big that is (m, for glShip.ts's shading of walls), its material, its
 // edges, a number of its own. Its materials and their colours. Pure.
+import { detail } from './detail.ts';
 import { along, area2, cells, inset, pieces, ribbon, triangles, type P2, type Surface, type V3 } from './relief.ts';
 
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -117,6 +118,11 @@ export function withHoles(outer: readonly P2[], holes: readonly (readonly P2[])[
 export type Corner = { p: V3; n: V3; l?: P2; lit?: number };
 /** How much of the day's light reaches a place on a surface, 0 to 1. */
 export type Light = (a: number, b: number) => number;
+/** How many times further apart the day's light is worked out at each level of detail. */
+const CELLS = [1, 2, 3, 4];
+/** At each level of detail, what is no bigger than this across (a rod: no thicker) is left out, m: under a pixel from as far as that level serves. */
+const SMALLEST = [0, 0.02, 0.05, 0.2];
+const tiny = (size: number) => size < SMALLEST[detail()]!;
 const FAR: P2 = [500, 500];
 export class Mesh {
   out: number[] = [];
@@ -155,9 +161,9 @@ export class Mesh {
         this.poly(corners, col, mat, { facing: corners.reduce<V3>((m, c) => add(m, c.n), [0, 0, 0]) });
       }
   }
-  /** The same, facing out of the surface, as the day's light falls on it (worked out every so far, m). */
+  /** The same, facing out of the surface, as the day's light falls on it (worked out every so far, m; further apart at a coarser level: detail.ts). */
   shaded(surf: Surface, poly: readonly P2[], h: number, col: V3, mat: number, light: Light, every = 0.1) {
-    for (const piece of cells(triangles(poly).map((t) => t.map((i) => poly[i]!)), every)) {
+    for (const piece of cells(triangles(poly).map((t) => t.map((i) => poly[i]!)), every * CELLS[detail()]!)) {
       const corners = piece.map(([a, b]): Corner => ({ p: surf.at(a, b, h), n: surf.out(a, b), lit: light(a, b) }));
       this.poly(corners, col, mat, { facing: corners[0]!.n });
     }
@@ -180,6 +186,8 @@ export class Mesh {
    * `cut` leaves of each piece of it.
    */
   worn(surf: Surface, poly: readonly P2[], h: number, col: V3, how: { light?: Light; hole?: boolean; keep?: (i: number) => boolean; cut?: (piece: P2[]) => P2[] } = {}) {
+    // (Thinner than a pixel from as far as the coarser levels serve.)
+    if (detail() >= 2) return;
     const inner = inset(poly, how.hole ? -WORN : WORN);
     poly.forEach((a, i) => {
       const j = (i + 1) % poly.length;
@@ -203,6 +211,8 @@ export class Mesh {
   }
   /** A slab: an outline standing on a surface from `lo` to `hi`, its top (as the day's light falls on it, if said), its edge worn if it is the hull's, its walls. */
   slab(surf: Surface, poly: readonly P2[], lo: number, hi: number, col: V3, mat: number, light?: Light) {
+    const [us, vs] = [poly.map((p) => p[0]), poly.map((p) => p[1])];
+    if (tiny(Math.max(Math.max(...us) - Math.min(...us), Math.max(...vs) - Math.min(...vs)))) return;
     if (light) this.shaded(surf, poly, hi, col, mat, light, 0.16);
     else this.laid(surf, poly, hi, col, mat);
     if (mat === MAT.hull) this.worn(surf, poly, hi, col, { light });
@@ -227,6 +237,7 @@ export class Mesh {
   }
   /** A box from one corner to the other. */
   box(a: V3, b: V3, col: V3, mat: number) {
+    if (tiny(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2])))) return;
     const [lo, hi] = [a.map((v, i) => Math.min(v, b[i]!)), a.map((v, i) => Math.max(v, b[i]!))] as [V3, V3];
     for (const axis of [0, 1, 2])
       for (const way of [-1, 1]) {
@@ -243,6 +254,7 @@ export class Mesh {
   }
   /** A rod from one end to the other, so thick: eight faces round it, its ends closed. */
   rod(a: V3, b: V3, r: number, col: V3, mat: number) {
+    if (tiny(2 * r)) return;
     const n = 8;
     const way = unit(sub(b, a));
     const right = unit(cross(Math.abs(way[1]) > 0.99 ? [1, 0, 0] : [0, 1, 0], way));
