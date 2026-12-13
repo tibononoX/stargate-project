@@ -1,0 +1,31 @@
+# 11. What grows, the same at every distance
+
+Part of [the biomes plan](../BIOMES_PLAN.md). The owner's rule (2026-12-14; terrain rule 9, decision 12; LOOK_RULES "What grows, in 3D"): each grass
+type and each tree has its own far forms, made from it: a grass type its own cards, its blades gathered into them and the cards into larger ones farther
+off; a tree its own octahedral impostor, the trees gathered into chunks farther off, as the grass is; their leaves' colours and accents (heads, straw,
+flowers, fruit, autumn colours) through every level, in their season.
+
+## Where it stood (2026-12-14)
+
+- **Grass** (turf.ts, grassCards.ts): blades to 32 m in three bands, then cards in rings each twice as far and twice as wide, each of more tufts
+  (4, 16, 44, 120 a picture), to the grass's reach (200 to 1000 m by the setting), then the ground's painted blades and its colour. The cards' pictures
+  were one set for all grass types, a meadow's blades in one grey tone: a type changed only its cards' height, how many there were and one tint over
+  a whole card; no straw blade, no seed head in them.
+- **Trees** (forest.ts, trees/glTrees.ts, canopy.ts): each kind's own octahedral impostor (12 by 12 views), baked in full leaf; full model to 18 m,
+  middle to 60, impostor to 400, then a dot each, one view of its far picture, to the trees' reach (3 to 8 km), the land's painted woods past it.
+  An impostor keeps its kind's mean tint and its leaves' share; flowers and fruit only on the models; a dot its wood's leaves alone. Nothing gathers
+  trees together: a dot a tree to 8 km. The land's painted woods are one mean of a woods' four trees, in its covers' canopy tone.
+
+## The phases
+
+1. **Each grass type's own cards** (done 2026-12-14): its pictures painted by its own numbers (GRASSES: its blades' width and lean, its bunches, how
+   thick it grows, its seed stems with their heads, its dead blades), 224 pictures in all (7 types, 4 kinds, 8 of each; some 10 MB); a third channel
+   says how straw each pixel is, so each blade keeps its colour, a head its pale panicle; far off, where the pictures melt into one colour, that colour
+   its pictures' own straw on the whole (grassCards.ts `dryMean`). Painted a grass type a beat as the world loads (66 ms each; 460 all at once).
+2. **Trees' colours through every level**: an impostor and a dot their kind's own tint, its leaves' share, its flowers and its fruit (their colour and
+   share, sprinkled over its leaves' pixels as its models have them), its autumn's colour; the land's painted woods each cover's own trees, not the
+   woods' four.
+3. **Trees gathered farther off**: past the dots' nearest, a patch of trees on one card, its picture baked from its stand's own impostors (each cover's
+   make-up, a few of each, as the grass cards are), its leaves' colours its trees'; the dots fewer, the cost lower.
+
+Each phase compared before and after from the same places (a meadow, a steppe, a savanna, woods, an evergreen forest), and its cost measured.

@@ -31,7 +31,8 @@ export const CARDS = {
   over: 1.35,
   tall: 0.24,
 } as const;
-const LAYERS = CARDS.each * CARDS.kinds.length;
+/** Each grass type its own pictures (terrain rule 9, decision 12: the same grass at every distance): GRASSES' order, each its kinds, each kind its CARDS.each. */
+const LAYERS = (): number => GRASS_NAMES.length * CARDS.each * CARDS.kinds.length;
 const kindOf = (r: number) => CARDS.kinds[Math.min(r, CARDS.kinds.length - 1)]!;
 /** Their texture unit (after the sky's, glSky360.ts MANY_UNIT). */
 export const CARD_UNIT = 22;
@@ -45,29 +46,37 @@ export const TONE_MOST = 2;
 /** A picture's brightness on the whole: its ground's once seen among the others, its darker foot behind those before it (measured as the blades'). */
 export const CARD_TONE = 0.94;
 
-type Stem = { at: number; foot: number; tall: number; half: number; lean: number; shade: number };
+/** A blade in a picture: where it stands, how tall, how wide half of it is, how far its tip leans (shares of the picture), its brightness; a seed stem's, a dead one's. */
+type Stem = { at: number; foot: number; tall: number; half: number; lean: number; shade: number; stem: boolean; dead: boolean };
 /**
- * A picture's blades, those behind first: its rows from the farthest, the highest in it, to the nearest, along its foot. Where each stands, how tall and how
- * wide half of it is, how far its tip leans (shares of the picture), its brightness.
+ * A picture's blades, those behind first: its rows from the farthest, the highest in it, to the nearest, along its foot; by its grass's numbers (GRASSES, as the
+ * near blades have them: turf.ts bladeVs): so many tufts as it grows thick, in its bunches, its blades as wide and leaning, so many seed stems, taller and thin,
+ * so many dead.
  */
-function stemsOf(random: () => number, { across, rows, tufts, blade, wider, apart }: (typeof CARDS.kinds)[number]): Stem[] {
+function stemsOf(random: () => number, { across, rows, tufts, blade, wider, apart }: (typeof CARDS.kinds)[number], g: (typeof GRASSES)[Grass] = GRASSES.meadow, own: () => number = random): Stem[] {
+  // (Its bunches: a few places a picture its tufts gather round, as many of them as it grows in bunches. Its grass's own draws from their own stream: `own`.)
+  const bunches = [own(), own(), own()];
+  const many = Math.max(1, Math.round(tufts * Math.min(1.3, Math.max(0.5, g.thick))));
   return Array.from({ length: rows }, (_, k) => {
     const row = rows - 1 - k;
-    return Array.from({ length: tufts }, () => {
+    return Array.from({ length: many }, () => {
       // (Where it happens to be, each tuft its own brightness.)
-      const [middle, shade] = [random(), 1 + apart * (random() - 0.5)];
+      const loose = random();
+      const [middle, shade] = [loose + (own() < g.clumps ? bunches[Math.floor(own() * 3)]! + (0.12 * (own() - 0.5)) / across - loose : 0), 1 + apart * (random() - 0.5)];
       const foot = rows > 1 ? ((1 - blade) * (row + (row ? 0.8 * (random() - 0.5) : 0.4 * random()))) / (rows - 1) : 0;
       return Array.from({ length: CARDS.blades }, (_, b): Stem => {
         // (A near blade: its place in its tuft, any way round, as wide as it then looks, leaning the way it faces, its height, its brightness.)
         const turn = 2 * Math.PI * random();
-        const high = 0.65 + 0.7 * random();
-        const bends = 0.25 + 0.5 * random();
-        const half = ((0.011 + 0.007 * random()) * 1.15 * wider * Math.max(0.2, Math.abs(Math.sin(turn)))) / across;
-        const lean = (Math.cos(turn) * bends * high * CARDS.tall) / across;
+        const [stem, dead] = [own() < g.heads, own() < g.dead];
+        const high = (0.65 + 0.7 * random()) * (stem ? 1.4 : 1);
+        const bends = (0.25 + 0.5 * random()) * g.lean;
+        const half = ((0.011 + 0.007 * random()) * 1.15 * wider * g.wide * Math.max(0.2, Math.abs(Math.sin(turn)))) / across;
+        const lean = (Math.cos(turn) * Math.min(1, bends) * high * CARDS.tall) / across;
         // (Never over the picture's sides or top.)
         const at = Math.min(1 - half - Math.max(0, lean), Math.max(half - Math.min(0, lean), middle + (0.11 * Math.sqrt(wider) * (random() - 0.5)) / across));
-        const tall = ((blade * high) / CARDS.over) * (1 - 0.22 * bends * bends);
-        return { at, foot: Math.min(Math.max(0, foot), 1 - tall), tall, half, lean, shade: shade * (0.94 + 0.12 * random()) };
+        // (A seed stem's head never cut off at the picture's top.)
+        const tall = Math.min(0.96, ((blade * high) / CARDS.over) * (1 - 0.22 * Math.min(1, bends) ** 2));
+        return { at: Math.min(1, Math.max(0, at)), foot: Math.min(Math.max(0, foot), (stem ? 0.96 : 1) - tall), tall, half, lean, shade: shade * (0.94 + 0.12 * random()), stem, dead };
       });
     })
       .flat()
@@ -75,60 +84,85 @@ function stemsOf(random: () => number, { across, rows, tufts, blade, wider, apar
   }).flat();
 }
 /**
- * The pictures, one after another, rows from the ground up, four bytes a texel: its blades' brightness (over TONE_MOST) and how far up its blade it is, both
- * times how much of the texel is covered, nothing, and that cover. Each blade's edges worked out along each of four lines a texel high. Each as bright on the
- * whole: CARD_TONE.
+ * How straw a pixel is, 0 to 1 (its pictures' third channel): a dead blade's, a seed stem's stalk going pale up its length, its head; its head brighter too
+ * (HEAD_LIGHT: straw that much brighter is a head's colour, HEAD_TONE). The card mixes its grass's colour to STRAW_TONE by it (glTrial.ts), as the blades do.
  */
-export function cardPictures(): Uint8Array<ArrayBuffer> {
+export const DRY = { dead: 0.7, stalk: 0.25, head: 0.95 } as const;
+export const HEAD_LIGHT = 1.3;
+/** Where up a seed stem its head begins (turf.ts bladeVs: its last triangle, from 0.7). */
+const HEAD_FROM = 0.7;
+/**
+ * The pictures, one after another, each grass type's (GRASSES' order) kinds and their CARDS.each: rows from the ground up, four bytes a texel: its blades'
+ * brightness (over TONE_MOST), how far up its blade it is, how straw (DRY), each times how much of the texel is covered, and that cover. Each blade's edges
+ * worked out along each of four lines a texel high. Each as bright on the whole: CARD_TONE.
+ */
+export function cardPictures(first = 0, end = LAYERS()): Uint8Array<ArrayBuffer> {
   const { each, kinds, wide, high } = CARDS;
-  const out = new Uint8Array(LAYERS * wide * high * 4);
+  const out = new Uint8Array((end - first) * wide * high * 4);
   const LINES = 4;
-  const lines = new Float32Array(wide * high * LINES * 3);
-  for (let layer = 0; layer < LAYERS; layer++) {
+  const lines = new Float32Array(wide * high * LINES * 4);
+  for (let layer = first; layer < end; layer++) {
     lines.fill(0);
-    for (const s of stemsOf(seededRandom(5153, layer), kinds[Math.floor(layer / each)]!))
+    const [grass, kind, variant] = [Math.floor(layer / (each * kinds.length)), Math.floor(layer / each) % kinds.length, layer % each];
+    // (A meadow's pictures from the draws they had.)
+    for (const s of stemsOf(seededRandom(5153, grass ? 1000 * grass + kind * each + variant : kind * each + variant), kinds[kind]!, GRASSES[GRASS_NAMES[grass]!], seededRandom(5154, layer)))
       for (let l = Math.ceil(s.foot * high * LINES - 0.5); l < high * LINES; l++) {
         const t = ((l + 0.5) / (high * LINES) - s.foot) / s.tall;
         if (t >= 1) break;
         const middle = (s.at + s.lean * t * t) * wide;
-        const half = s.half * (1 - t) * wide;
-        const tone = (BLADE_TONE[0] + (BLADE_TONE[1] - BLADE_TONE[0]) * t) * s.shade;
+        // (A seed stem thin, its head a panicle widest at its foot, on its last 30 %.)
+        const head = s.stem && t >= HEAD_FROM;
+        const half = s.half * (s.stem ? (head ? 2.6 * (1 - (t - HEAD_FROM) / (1 - HEAD_FROM)) : 0.35) : 1 - t) * wide;
+        const tone = (BLADE_TONE[0] + (BLADE_TONE[1] - BLADE_TONE[0]) * t) * s.shade * (head ? HEAD_LIGHT : 1);
+        const dry = head ? DRY.head : s.dead ? DRY.dead : s.stem ? DRY.stalk * t : 0;
         for (let x = Math.max(0, Math.floor(middle - half)); x <= Math.min(wide - 1, Math.floor(middle + half)); x++) {
           const cover = Math.max(0, Math.min(x + 1, middle + half) - Math.max(x, middle - half));
-          const at = (l * wide + x) * 3;
+          const at = (l * wide + x) * 4;
           lines[at] = lines[at]! * (1 - cover) + tone * cover;
           lines[at + 1] = lines[at + 1]! * (1 - cover) + t * cover;
-          lines[at + 2] = lines[at + 2]! * (1 - cover) + cover;
+          lines[at + 2] = lines[at + 2]! * (1 - cover) + dry * cover;
+          lines[at + 3] = lines[at + 3]! * (1 - cover) + cover;
         }
       }
     let [tones, cover] = [0, 0];
-    for (let k = 0; k < lines.length; k += 3) [tones, cover] = [tones + lines[k]!, cover + lines[k + 2]!];
-    const scales = [(CARD_TONE * cover) / (tones * TONE_MOST), 1, 1];
+    for (let k = 0; k < lines.length; k += 4) [tones, cover] = [tones + lines[k]!, cover + lines[k + 3]!];
+    const scales = [(CARD_TONE * cover) / Math.max(1e-6, tones * TONE_MOST), 1, 1, 1];
     for (let row = 0; row < high; row++)
       for (let x = 0; x < wide; x++)
-        for (const [from, to] of [[0, 0], [1, 1], [2, 3]] as const) {
+        for (let to = 0; to < 4; to++) {
           let sum = 0;
-          for (let l = 0; l < LINES; l++) sum += lines[((row * LINES + l) * wide + x) * 3 + from]!;
-          out[((layer * high + row) * wide + x) * 4 + to] = Math.round(255 * Math.min(1, (sum / LINES) * scales[from]!));
+          for (let l = 0; l < LINES; l++) sum += lines[((row * LINES + l) * wide + x) * 4 + to]!;
+          out[(((layer - first) * high + row) * wide + x) * 4 + to] = Math.round(255 * Math.min(1, (sum / LINES) * scales[to]!));
         }
   }
   return out;
 }
+/** A grass type's pictures, so many to paint: GRASS_NAMES' order. */
+export const PER_GRASS = CARDS.each * CARDS.kinds.length;
+/** A grass type's straw share on the whole, as its pictures (`pictures`: its PER_GRASS) have it by their cover: the flat colour its cards melt into far off (cardVs u_dryOf). */
+export function dryMean(pictures: Uint8Array): number {
+  let [dry, cover] = [0, 0];
+  for (let k = 0; k < pictures.length; k += 4) [dry, cover] = [dry + pictures[k + 2]!, cover + pictures[k + 3]!];
+  return cover ? dry / cover : 0;
+}
 
-/** The pictures given to the graphics card, with their smaller copies, on their unit (CARD_UNIT). */
-function cardTexture(gl: WebGL2RenderingContext) {
+/**
+ * The pictures' texture on their unit (CARD_UNIT), none of them painted yet (FarGrass paints them, a grass type a beat: 66 ms each, 460 all at once).
+ * Read with their smaller copies.
+ */
+function cardTexture(gl: WebGL2RenderingContext): WebGLTexture {
   const { wide, high } = CARDS;
   const unit = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
   gl.activeTexture(gl.TEXTURE0 + CARD_UNIT);
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture()!);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(wide, high))) + 1, gl.RGBA8, wide, high, LAYERS);
-  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, wide, high, LAYERS, gl.RGBA, gl.UNSIGNED_BYTE, cardPictures());
-  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  const texture = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(wide, high))) + 1, gl.RGBA8, wide, high, LAYERS());
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
   // (Far off a card is many pixels wide and hardly one high: its blades kept apart across it, where the card filters that way.)
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number));
   gl.activeTexture(unit);
+  return texture;
 }
 
 /**
@@ -210,6 +244,8 @@ layout(location = 5) in vec4 a_lie;
 uniform vec3 u_eyeAt;
 uniform vec4 u_wind;
 ${GRASSES_GLSL}
+// Each grass type's straw on the whole, as its pictures have it (dryMeans).
+uniform float u_dryOf[${GRASS_NAMES.length}];
 // Where its ring's cards come (x to y, m) and go, the next's there (z to w), and how far any is drawn.
 uniform vec4 u_ring;
 uniform float u_grassReach;
@@ -222,6 +258,8 @@ out vec3 v_color;
 // Its place in its picture, and which; how much of its picture's light and dark shows.
 out vec3 v_card;
 out float v_grain;
+// Its grass's straw on the whole (meanDry): the flat colour it melts into far off.
+out float v_dry;
 // How much of it is there so far from the eye.
 out float v_fade;
 out vec3 v_ground;
@@ -251,12 +289,13 @@ void main() {
   vec2 lean = u_wind.xy * u_wind.z * (0.25 + gust + 0.08 * sin(u_wind.w * 5.0 + a_form.z * 40.0));
   v_at = foot + a_corner.y * tall * vec3(lean.x, 1.0 - 0.22 * min(1.6, dot(lean, lean)), lean.y);
   v_out = normalize(v_ground + 0.25 * vec3(cos(a_form.y), 0.0, sin(a_form.y)));
-  // (Its grass's straw and seed heads, as its blades have them on the whole: GRASSES.)
+  // (Its grass's own pictures, their straw and seed heads in them, blade by blade (glTrial.ts); its straw on the whole for far off.)
   int type_ = int(a_lie.w + 0.5);
-  v_color = mix(mix(a_tone.rgb, vec3(${STRAW_TONE.join(', ')}), 0.7 * G_DEAD[type_]), vec3(${HEAD_TONE.join(', ')}), 0.35 * G_HEADS[type_]);
+  v_color = a_tone.rgb;
+  v_dry = u_dryOf[type_];
   // (Melting into its ground's own colour over the last half of how far they are drawn: no line where they end.)
   v_grain = 1.0 - smoothstep(0.5, 0.95, off / u_grassReach);
-  v_card = vec3(0.5 + 0.5 * a_corner.x * (fract(a_form.z * 29.3) < 0.5 ? -1.0 : 1.0), a_corner.y, u_picture + floor(fract(a_form.z * 13.7) * ${CARDS.each.toFixed(1)}));
+  v_card = vec3(0.5 + 0.5 * a_corner.x * (fract(a_form.z * 29.3) < 0.5 ? -1.0 : 1.0), a_corner.y, float(type_ * ${CARDS.each * CARDS.kinds.length}) + u_picture + floor(fract(a_form.z * 13.7) * ${CARDS.each.toFixed(1)}));
 ${round === null ? '' : `  round_(v_at);
   // (Blades stand: they turn a side to the gate.)
   gateOn(v_at, normalize(v_out - 0.5 * vec3(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), v_blue, v_orange);`}
@@ -271,6 +310,7 @@ export const CARD_PIXEL_GLSL = `uniform mediump sampler2DArray u_cards;
 uniform float u_cut;
 in vec3 v_card;
 in float v_grain;
+in float v_dry;
 ${FADED_GLSL}`;
 export const CARD_READ_GLSL = `  vec4 pic_ = texture(u_cards, v_card, -0.5);
   if (pic_.a * v_fade < u_cut) discard;`;
@@ -321,9 +361,28 @@ export class FarGrass {
   private shown = 0;
   /** What the cards' numbers were last worked out from, beside where they stand. */
   private from: Float32Array | null = null;
+  /** Each grass type's straw on the whole (dryMean); the pictures, and how many grass types' are painted. */
+  private readonly dryOf = new Float32Array(GRASS_NAMES.length);
+  private readonly cards: WebGLTexture;
+  private painted = 0;
+  /** The next grass type's pictures painted and given to the graphics card, their smaller copies made again. */
+  private paint() {
+    const gl = this.gl;
+    const g = this.painted++;
+    const pictures = cardPictures(g * PER_GRASS, (g + 1) * PER_GRASS);
+    this.dryOf[g] = dryMean(pictures);
+    const unit = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
+    gl.activeTexture(gl.TEXTURE0 + CARD_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.cards);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, g * PER_GRASS, CARDS.wide, CARDS.high, PER_GRASS, gl.RGBA, gl.UNSIGNED_BYTE, pictures);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.activeTexture(unit);
+  }
 
   constructor(private gl: WebGL2RenderingContext) {
-    cardTexture(gl);
+    this.cards = cardTexture(gl);
+    // (A meadow's at once, as all of them were: the rest a beat each, `paint`.)
+    this.paint();
     this.cut = (gl.getParameter(gl.SAMPLES) as number) > 0 ? 0.1 : 0.45;
     this.corners = gl.createVertexArray()!;
     gl.bindVertexArray(this.corners);
@@ -416,6 +475,8 @@ export class FarGrass {
    */
   prepare(eye: { x: number; z: number }, planes: readonly Plane[], reach: number, on: boolean, unrolled: readonly [number, number], hidden: (x: number, y: number, z: number, r: number) => boolean = () => false) {
     const shows = (round: readonly number[]) => isSeen(planes, round[0]!, round[1]!, round[2]!, round[3]!) && !hidden(round[0]!, round[1]!, round[2]!, round[3]!);
+    // (The grass types' pictures still to paint: one a beat, in place of cells made.)
+    if (this.painted < GRASS_NAMES.length) return this.paint();
     this.reach = reach;
     this.shown = 0;
     while (on && ringOf(this.shown).inner < reach) this.shown++;
@@ -513,6 +574,7 @@ export class FarGrass {
       if (inner * COMES[0] > within || Math.min(outer, this.reach) < beyond) continue;
       if (u.u_ring) gl.uniform4f(u.u_ring, inner * COMES[0], inner * COMES[1], ...(outer < this.reach ? ([outer * GOES, outer] as const) : ([1e6, 2e6] as const)));
       if (u.u_picture) gl.uniform1f(u.u_picture, CARDS.each * Math.min(r, CARDS.kinds.length - 1));
+      if (u.u_dryOf) gl.uniform1fv(u.u_dryOf, this.dryOf);
       if (u.u_deep) gl.uniform1f(u.u_deep, kindOf(r).deep);
       gl.bindBuffer(gl.ARRAY_BUFFER, ring.out);
       for (const [first, count] of runsOf(ring.cells, (c) => c.seen && c.done)) {

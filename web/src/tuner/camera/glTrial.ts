@@ -55,7 +55,7 @@ import { SHOWN_GLSL } from '../trees/glTrees.ts';
 import { Forest } from './forest.ts';
 import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
-import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
+import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
 import { TORCH_GLSL, TorchBlock, type TorchNow } from './torch.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
@@ -767,7 +767,7 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
 ${once ? FROM_G_GLSL : ''}
 void main() {
 ${kind === KIND.person ? '  if (u_there < 1.0) {\n    ivec2 at_ = ivec2(gl_FragCoord.xy);\n    int mixed = at_.x ^ at_.y;\n    if ((float((mixed & 1) << 3 | (at_.y & 1) << 2 | (mixed & 2) | (at_.y & 2) >> 1) + 0.5) / 16.0 >= u_there) discard;\n  }\n' : ''}${once ? '  fromG();\n' : ''}${isThing(kind) ? '  // (Whether it is a rock; how much light is left in its hollows.)\n  bool rock_ = false;\n  float left_ = 1.0;\n' : ''}${kind === KIND.speck ? `${SPECK_READ_GLSL}\n` : kind === KIND.thing ? '  if (!shownBy(v_shown)) discard;\n' : ''}${kind === KIND.card ? `${CARD_READ_GLSL}\n  v_thin = mix(0.33, pic_.g / pic_.a, v_grain);\n` : ''}  vec3 n = normalize(v_out);
-  vec3 c = v_color${kind === KIND.card ? ` * mix(${CARD_TONE.toFixed(2)}, ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : ''};
+  vec3 c = ${kind === KIND.card ? `mix(mix(v_color, vec3(${STRAW_TONE.join(', ')}), v_dry) * ${CARD_TONE.toFixed(2)}, mix(v_color, vec3(${STRAW_TONE.join(', ')}), pic_.b / pic_.a) * ${TONE_MOST.toFixed(2)} * pic_.r / pic_.a, v_grain)` : 'v_color'};
 ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The season's snow on it, as on the ground round it.)\n  c = mix(c, u_snow, v_snow * smoothstep(0.2, 0.65, n.y${kind === KIND.thing ? ' + ragged_' : ''}));\n` : ''}  float off = ${kind === KIND.far ? 'length(v_rel)' : 'length(u_eyeAt - v_at)'};
   float px = max(${once ? 'g_L' : 'length(fwidth(v_at.xz))'} * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
