@@ -1,17 +1,22 @@
 // The wormhole one travels through, on its own (web/wormhole.html, /tools/wormhole on the hub; the owner's request, 2026-12-12; docs/WORMHOLE_PLAN.md): a
 // trip from one canon world to another as Play in 3D makes it (lib/wormhole/), played, held, or moved along by hand; beside it the galaxy from above, with
 // the way its address draws (the galaxy explorer's white line), the tube as it follows it, and where one is on it; a slider for each of its numbers.
+// With its sound (lib/wormhole/sound.ts; 2026-12-13), heard from the first click on the page as it plays, its levels on sliders too.
 // Nothing is kept but which sections are open, and what "Save as new defaults" writes in the code. ?from=Earth&to=Chulak&load=8&at=6.2 (held there)&bare.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../../app.css';
 import { SaveDefaults } from '../../features/SaveDefaults.tsx';
 import { Check, Group, Pick, Slider } from '../../features/world/controls.tsx';
+import { audio } from '../../lib/audio.ts';
 import { chart } from '../../lib/galaxy/atlas.ts';
 import { GALAXY_RADIUS, apart, fromLetters, wormholeWay, type Vec3 } from '../../lib/galaxy/system.ts';
 import { onBeat } from '../../lib/frameClock.ts';
+import { heardVolume } from '../../lib/settings.ts';
 import { WormholeRenderer } from '../../lib/wormhole/glWormhole.ts';
+import { OFF_DB, WORMHOLE_SOUND, WORMHOLE_SOUND_DEFAULTS, type WormholeSound } from '../../lib/wormhole/sound.ts';
 import { ARRIVAL, ENTRY, Trip, WORMHOLE, WORMHOLE_DEFAULTS, seedOf, type WormholeParams } from '../../lib/wormhole/trip.ts';
 import { HEIGHTS, PLACES } from '../../lib/wormhole/tunnel.ts';
+import { useStore } from '../../lib/store.ts';
 import './wormhole.css';
 
 const { system, worlds: CANON } = chart();
@@ -40,6 +45,19 @@ const GROUPS: readonly { title: string; tip?: string; rows: readonly Row[] }[] =
   },
 ];
 
+/** Its sound's sliders, dB over what each part is as made. */
+const LEVELS: readonly { key: Exclude<keyof WormholeSound, 'falls'>; label: string }[] = [
+  { key: 'whole', label: 'All of it' },
+  { key: 'rumble', label: 'The rumble' },
+  { key: 'body', label: 'The roar' },
+  { key: 'air', label: 'The air' },
+  { key: 'glints', label: 'The glassy streaks' },
+  { key: 'bands', label: 'Bands passing' },
+  { key: 'entry', label: 'Stepping in' },
+  { key: 'arrival', label: 'Coming out' },
+];
+const dB = (v: number) => (v <= OFF_DB ? 'off' : `${v > 0 ? '+' : ''}${v} dB`);
+
 /** The trip as it is `at` seconds in, its world there after `load`. */
 function tripAt(way: readonly Vec3[], seed: number, load: number, params: WormholeParams, calm: boolean, at: number): Trip {
   const trip = new Trip(way, seed, load, params, calm);
@@ -67,6 +85,8 @@ export function WormholeTool() {
   const [load, setLoad] = useState(() => numberAsked('load', 8));
   const [plays, setPlays] = useState(!asked.has('at'));
   const [calm, setCalm] = useState(false);
+  const [loud, setLoud] = useState<WormholeSound>({ ...WORMHOLE_SOUND });
+  const [sounds, setSounds] = useState(true);
   const [error, setError] = useState('');
   const { way, seed, far } = useMemo(() => {
     const [a, b] = [from, to].map((name) => CANON.find((w) => w.name === name)!) as [(typeof CANON)[number], (typeof CANON)[number]];
@@ -76,8 +96,26 @@ export function WormholeTool() {
   // (Where one is in the trip goes on when a number of it changes.)
   const at = useRef(numberAsked('at', 0));
   const trip = useRef<Trip | null>(null);
-  const latest = useRef({ params, load, plays, calm, way, seed });
-  latest.current = { params, load, plays, calm, way, seed };
+  const latest = useRef({ params, load, plays, calm, way, seed, sounds });
+  latest.current = { params, load, plays, calm, way, seed, sounds };
+  // (As loud as the game is set to be.)
+  const volume = useStore((s) => heardVolume(s.settings));
+  useEffect(() => audio.setVolume(volume), [volume]);
+  // (Once the page has a sound: from the first click.)
+  const sound = useCallback(() => {
+    const tunnel = audio.tunnel();
+    tunnel?.mix(loud);
+    tunnel?.aim({ seed, calm, params });
+    return tunnel;
+  }, [loud, seed, calm, params]);
+  const soundOf = useRef(sound);
+  soundOf.current = sound;
+  // (Not at every step of a slider: each trip's whooshes take a second or two to make.)
+  useEffect(() => {
+    audio.tunnel()?.mix(loud);
+    const soon = setTimeout(sound, 250);
+    return () => clearTimeout(soon);
+  }, [sound, loud]);
   useMemo(() => {
     trip.current = tripAt(way, seed, load, params, calm, at.current);
   }, [way, seed, load, params, calm]);
@@ -94,7 +132,7 @@ export function WormholeTool() {
     r.setPicture(standIn());
     let last = 0;
     const stop = onBeat((now) => {
-      const { params, load, plays, calm, way, seed } = latest.current;
+      const { params, load, plays, calm, way, seed, sounds } = latest.current;
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       const box = stage.current!;
@@ -104,9 +142,19 @@ export function WormholeTool() {
         if (at.current > lasts(load, params)) {
           at.current = 0;
           trip.current = t = tripAt(way, seed, load, params, calm, 0);
+          audio.tunnel()?.stop();
         }
         while (t.time + STEP <= at.current) onBy(t, load);
         if (clock.current) clock.current.value = String(at.current);
+      }
+      // Heard as it plays, from wherever it is.
+      const tunnel = audio.tunnel();
+      if (tunnel?.playing && !(plays && r.ready && sounds)) tunnel.stop();
+      else if (tunnel && plays && r.ready && sounds) {
+        const clock = audio.clockAt(performance.timeOrigin + now);
+        if (tunnel.playing) tunnel.at(t.time, clock, t.leans);
+        else if (t.whiteAt === null) soundOf.current()?.play(t.time, clock);
+        if (t.whiteFrom !== null) tunnel.comes(t.whiteFrom);
       }
       if (said.current) said.current.textContent = `${at.current.toFixed(1)} s`;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -116,6 +164,7 @@ export function WormholeTool() {
     }, 'wormhole');
     return () => {
       stop();
+      audio.tunnel()?.stop();
       r.dispose();
     };
   }, []);
@@ -132,6 +181,7 @@ export function WormholeTool() {
   const go = (s: number) => {
     at.current = s;
     trip.current = tripAt(way, seed, load, params, calm, s);
+    audio.tunnel()?.stop();
     if (clock.current) clock.current.value = String(s);
   };
   const names = CANON.map((w) => [w.name, w.name] as const);
@@ -185,6 +235,13 @@ export function WormholeTool() {
             <Slider label="The world takes" value={load} min={0} max={60} step={0.5} shown={`${load} s to load`} onChange={setLoad} />
             <Check label="Less motion" checked={calm} title="As for who asks their system for less motion: slower, no band of light passing, no sway" onChange={setCalm} />
           </Group>
+          <Group id="wt-sound" title="Its sound" tip="Heard as the trip plays, from your first click on this page; silent while it is held. Made by code after the clips of the films and the show: each band of light whooshes as it passes you, higher as it comes than as it goes.">
+            <Check label="Sound" checked={sounds} title="Off: the tunnel plays in silence" onChange={setSounds} />
+            {LEVELS.map(({ key, label }) => (
+              <Slider key={key} label={label} value={loud[key]} min={OFF_DB} max={12} step={1} shown={dB(loud[key])} changed={loud[key] !== WORMHOLE_SOUND[key]} onReset={loud[key] === WORMHOLE_SOUND[key] ? undefined : () => setLoud((l) => ({ ...l, [key]: WORMHOLE_SOUND[key] }))} onChange={(v) => setLoud((l) => ({ ...l, [key]: v }))} />
+            ))}
+            <Slider label="A whoosh’s pitch falls" value={loud.falls} min={0} max={40} step={1} shown={`±${loud.falls} %`} changed={loud.falls !== WORMHOLE_SOUND.falls} onReset={loud.falls === WORMHOLE_SOUND.falls ? undefined : () => setLoud((l) => ({ ...l, falls: WORMHOLE_SOUND.falls }))} onChange={(v) => setLoud((l) => ({ ...l, falls: v }))} />
+          </Group>
           {GROUPS.map((g) => (
             <Group key={g.title} id={`wt-${g.title}`} title={g.title} tip={g.tip}>
               {g.rows.map(({ key, label, min, max, step, unit }) => (
@@ -193,10 +250,10 @@ export function WormholeTool() {
             </Group>
           ))}
           <div className="wt-buttons">
-            <SaveDefaults editors={() => ({ wormhole: params })} onSaved={() => Object.assign(WORMHOLE, params)} />
-            <button type="button" onClick={() => setParams({ ...WORMHOLE })}>As saved</button>
-            <button type="button" onClick={() => setParams({ ...WORMHOLE_DEFAULTS })}>As first made</button>
-            <button type="button" onClick={() => void navigator.clipboard.writeText(JSON.stringify(params))}>Copy</button>
+            <SaveDefaults editors={() => ({ wormhole: params, wormholeSound: loud })} onSaved={() => [Object.assign(WORMHOLE, params), Object.assign(WORMHOLE_SOUND, loud)]} />
+            <button type="button" onClick={() => [setParams({ ...WORMHOLE }), setLoud({ ...WORMHOLE_SOUND })]}>As saved</button>
+            <button type="button" onClick={() => [setParams({ ...WORMHOLE_DEFAULTS }), setLoud({ ...WORMHOLE_SOUND_DEFAULTS })]}>As first made</button>
+            <button type="button" onClick={() => void navigator.clipboard.writeText(JSON.stringify({ ...params, sound: loud }))}>Copy</button>
           </div>
         </div>
       )}

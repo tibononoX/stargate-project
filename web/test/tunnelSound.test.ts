@@ -1,0 +1,370 @@
+// What the wormhole sounds like from inside (src/lib/wormhole/sound.ts, tunnelSound.ts; docs/WORMHOLE_PLAN.md, section 10): its parts as made, and each heard at its own
+// moment of the trip, however busy the page is and whatever it is told late.
+import { describe, expect, it } from 'vitest';
+import { fourier } from '../src/lib/ambience/convolve.ts';
+import { ARRIVAL_LANDS, ARRIVAL_SECONDS, BAND_LANDS, OFF_DB, TUNNEL_LOOPS, WORMHOLE_SOUND_DEFAULTS, bandHeard, bandSeconds, gainOfDb, tunnelPart, type TunnelLoop } from '../src/lib/wormhole/sound.ts';
+import { AHEAD, TUNNEL_LEVEL, TunnelSound } from '../src/lib/wormhole/tunnelSound.ts';
+import { ARRIVAL, ENTRY, WORMHOLE_DEFAULTS, bandsOf, type Band } from '../src/lib/wormhole/trip.ts';
+import type { Job, Rendered } from '../src/lib/ambience/render.ts';
+
+const RATE = 32000;
+const dB = (v: number) => 10 * Math.log10(v + 1e-15);
+const SIZE = 1024;
+const transform = fourier(SIZE);
+const mirror = Array.from({ length: SIZE }, (_, k) => parseInt(k.toString(2).padStart(10, '0').split('').reverse().join(''), 2));
+/** A side's mean energy at each pitch between two moments (s): a step of `rate` / SIZE / `thin` Hz (`thin`: one sample in so many, for what is low). */
+function pitches(x: Float32Array, rate: number, from: number, to: number, thin = 1): Float64Array {
+  const [a, b] = [Math.max(0, Math.round(from * rate)), Math.min(x.length, Math.round(to * rate))];
+  const out = new Float64Array(SIZE / 2);
+  const size = SIZE * thin;
+  let many = 0;
+  for (let at = Math.min(a, b - size); many === 0 || at + size <= b; at += size / 2, many++) {
+    const [re, im] = [new Float64Array(SIZE), new Float64Array(SIZE)];
+    for (let i = 0; i < SIZE; i++) {
+      const k = at + i * thin;
+      if (k < a || k >= b) continue;
+      for (let n = 0; n < thin; n++) re[i]! += ((x[k + n] ?? 0) / thin) * (1 - Math.cos((2 * Math.PI * i) / SIZE));
+    }
+    transform.forward(re, im);
+    for (let k = 0; k < SIZE / 2; k++) out[k]! += (re[mirror[k]!]! ** 2 + im[mirror[k]!]! ** 2) / (0.75 * SIZE * SIZE);
+  }
+  return out.map((v) => v / many);
+}
+/** Its energy between two pitches. */
+function power(x: Float32Array, rate: number, from: number, to: number, low: number, high: number): number {
+  const thin = high <= 150 ? 8 : 1;
+  const step = rate / SIZE / thin;
+  return pitches(x, rate, from, to, thin).reduce((s, v, k) => (k * step >= low && k * step < high ? s + v : s), 0);
+}
+/** The energy of both sides between two moments (s), between two pitches. */
+const loud = ([left, right]: Float32Array[], rate: number, from: number, to: number, low = 40, high = rate / 2) => dB((power(left!, rate, from, to, low, high) + power(right!, rate, from, to, low, high)) / 2);
+const COMING: Band = { at: 0, goes: -12, long: 2, bright: 1 };
+const OVERTAKING: Band = { at: 0, goes: 12, long: 2, bright: 1 };
+const whoosh = (band: Band, seed = 5, falls = 13) => tunnelPart({ of: 'band', band, seed, falls }, RATE).channels;
+
+describe("the tunnel's roar", () => {
+  const loops = Object.fromEntries((Object.keys(TUNNEL_LOOPS) as TunnelLoop[]).map((of) => [of, tunnelPart({ of }, RATE)])) as unknown as Record<TunnelLoop, Rendered>;
+
+  it('goes round without a seam, each side its own, its loops never round together', () => {
+    const seconds = Object.values(loops).map(({ channels, rate }) => channels[0]!.length / rate);
+    // (None a whole number of times another, nor two of them soon together again.)
+    for (const [i, a] of seconds.entries()) for (const b of seconds.slice(i + 1)) for (let k = 1; k <= 5; k++) for (let j = 1; j <= 5; j++) expect(Math.abs((k * a) / (j * b) - 1)).toBeGreaterThan(0.005);
+    for (const [of, { channels, rate }] of Object.entries(loops)) {
+      expect(rate).toBe(TUNNEL_LOOPS[of as TunnelLoop].rate);
+      for (const x of channels) {
+        // (From its last sample to its first no further than anywhere else.)
+        let most = 0;
+        for (let i = 1; i < x.length; i++) most = Math.max(most, Math.abs(x[i]! - x[i - 1]!));
+        expect(Math.abs(x[0]! - x.at(-1)!)).toBeLessThanOrEqual(most);
+        expect(Math.max(...[0, 1, 2, 3].map((k) => x.subarray(k * 30000, (k + 1) * 30000).reduce((m, v) => Math.max(m, Math.abs(v)), 0)))).toBeLessThan(0.4);
+      }
+      const [l, r] = channels as [Float32Array, Float32Array];
+      const [ll, rr, lr] = l.reduce((s, v, i) => [s[0]! + v * v, s[1]! + r[i]! ** 2, s[2]! + v * r[i]!], [0, 0, 0]) as [number, number, number];
+      expect(Math.abs(10 * Math.log10(ll / rr))).toBeLessThan(2);
+      expect(lr / Math.sqrt(ll * rr)).toBeLessThan(0.85);
+    }
+  });
+
+  it("is as loud at each pitch as the clips' tunnels, its rumble, body and air each in its place", () => {
+    const at = (of: TunnelLoop, low: number, high: number) => loud(loops[of].channels, loops[of].rate, 0, 5, low, high);
+    // (Half octaves of the clip of Atlantis, between its whooshes, a few dB either way.)
+    expect(Math.abs(at('rumble', 53, 75) - -38)).toBeLessThan(5);
+    expect(Math.abs(at('body', 300, 424) - -34.5)).toBeLessThan(4);
+    expect(Math.abs(at('body', 1680, 2370) - -39)).toBeLessThan(4);
+    expect(Math.abs(at('air', 3360, 4760) - -40.5)).toBeLessThan(4);
+    expect(at('rumble', 400, 4000)).toBeLessThan(-60);
+    expect(at('body', 40, 150)).toBeLessThan(-60);
+    expect(at('air', 100, 1800)).toBeLessThan(-60);
+    expect(at('air', 12000, 16000)).toBeLessThan(at('air', 3360, 4760) - 12);
+  });
+
+  it('has its streaks high, thin and faint, under all of it', () => {
+    const { channels, rate } = loops.glints;
+    expect(loud(channels, rate, 0, 8, 4000, 12000)).toBeGreaterThan(loud(channels, rate, 0, 8, 100, 3500) + 15);
+    expect(loud(channels, rate, 0, 8)).toBeLessThan(-40);
+  });
+});
+
+describe("a band of light's whoosh", () => {
+  it.each([['coming', COMING], ['overtaking', OVERTAKING]])('is loudest as its light passes one, %s: up and down in a fifth of a second, its highs most of all', (_, band) => {
+    const x = whoosh(band);
+    expect(x[0]!.length / RATE).toBeCloseTo(bandSeconds(band), 2);
+    const now = (t: number, low: number, high: number) => loud(x, RATE, BAND_LANDS + t - 0.06, BAND_LANDS + t + 0.06, low, high);
+    for (const t of [-0.4, 0.4]) {
+      expect(now(0, 1200, 5000)).toBeGreaterThan(now(t, 1200, 5000) + 10);
+      expect(now(0, 9000, 15000)).toBeGreaterThan(now(t, 9000, 15000) + 18);
+    }
+    // (Its ends fade to nothing: no click.)
+    for (const side of x) expect(Math.max(...[...side.subarray(0, 40), ...side.subarray(-40)].map(Math.abs))).toBeLessThan(1e-4);
+  });
+
+  it('comes from where its light does: ahead then behind, or behind then ahead; a long one for longer, a faint one fainter', () => {
+    const [coming, overtaking] = [bandHeard(COMING), bandHeard(OVERTAKING)];
+    expect([coming(-0.3).ahead, coming(0.3).ahead].map(Math.sign)).toEqual([1, -1]);
+    expect([overtaking(-0.3).ahead, overtaking(0.3).ahead].map(Math.sign)).toEqual([-1, 1]);
+    // (As it is drawn: the rim is at the far end of its light; what comes brightens, then is dark at once; what overtakes is there at once, then dies away.)
+    const [early, late] = [(f: typeof coming) => f(-0.12).loud, (f: typeof coming) => f(0.12).loud];
+    expect(early(coming)).toBeGreaterThan(late(coming));
+    expect(late(overtaking)).toBeGreaterThan(early(overtaking));
+    const long = bandHeard({ ...COMING, long: 7 });
+    expect(long(-0.35).loud).toBeGreaterThan(coming(-0.35).loud * 1.5);
+    const full = loud(whoosh(COMING), RATE, BAND_LANDS - 0.1, BAND_LANDS + 0.1);
+    expect(loud(whoosh({ ...COMING, bright: 0.6 }), RATE, BAND_LANDS - 0.1, BAND_LANDS + 0.1)).toBeLessThan(full - 2);
+  });
+
+  it('falls in pitch as it goes by, whichever way it goes; not at all if told so', () => {
+    /** The middle of its pitches, weighed by their loudness, from `a` to `b` round its passing. */
+    const middle = (x: Float32Array[], a: number, b: number) => {
+      let [sum, all] = [0, 0];
+      for (const side of x)
+        pitches(side, RATE, BAND_LANDS + a, BAND_LANDS + b).forEach((e, k) => {
+          const f = (k * RATE) / SIZE;
+          if (f < 700 || f > 6000) return;
+          sum += e * Math.log2(f);
+          all += e;
+        });
+      return sum / all;
+    };
+    const fall = (band: Band, falls: number) => [1, 2, 3, 4, 5, 6].reduce((s, seed) => s + middle(whoosh(band, seed, falls), -0.25, -0.08) - middle(whoosh(band, seed, falls), 0.08, 0.25), 0) / 6;
+    for (const band of [COMING, OVERTAKING]) expect(fall(band, 35)).toBeGreaterThan(fall(band, 0) + 0.25);
+  });
+
+  it('is its own for each band, the same for every player', () => {
+    const [a, b, c] = [whoosh(COMING, 1), whoosh(COMING, 1), whoosh(COMING, 2)];
+    expect(a[0]).toEqual(b[0]);
+    expect(a[0]).not.toEqual(c[0]);
+  });
+});
+
+describe('stepping in and coming out', () => {
+  it('bursts at once, and swells deepest as the tunnel opens', () => {
+    const { channels: x, rate } = tunnelPart({ of: 'entry' }, RATE);
+    expect(loud(x, rate, 0.02, 0.15, 2500, 12000)).toBeGreaterThan(loud(x, rate, 2.4, 2.6, 2500, 12000) + 10);
+    const low = (t: number) => loud(x, rate, t - 0.2, t + 0.2, 25, 100);
+    expect(low(1.65)).toBeGreaterThan(low(0.4) + 12);
+    expect(low(1.65)).toBeGreaterThan(low(3.2) + 12);
+    for (const side of x) expect(Math.max(...[...side.subarray(0, 20), ...side.subarray(-40)].map(Math.abs))).toBeLessThan(1e-3);
+  });
+
+  it('rises to the white, strikes low as it comes, and is gone under the world there in a couple of seconds', () => {
+    const { channels: x, rate } = tunnelPart({ of: 'arrival' }, RATE);
+    expect(x[0]!.length / rate).toBeCloseTo(ARRIVAL_SECONDS, 3);
+    expect(ARRIVAL_LANDS).toBe(ARRIVAL.comes);
+    const high = (t: number) => loud(x, rate, t - 0.1, t + 0.1, 500, 12000);
+    for (const [a, b] of [[0.6, 1.5], [1.5, 2.1], [2.1, 2.5]] as const) expect(high(b)).toBeGreaterThan(high(a) + 3);
+    const low = (from: number, to: number) => loud(x, rate, ARRIVAL_LANDS + from, ARRIVAL_LANDS + to, 25, 150);
+    expect(low(0.03, 0.4)).toBeGreaterThan(low(-0.4, -0.03) + 15);
+    expect(low(1.9, 2.3)).toBeLessThan(low(0.03, 0.4) - 12);
+    for (const side of x) expect(Math.max(...[...side.subarray(0, 40), ...side.subarray(-40)].map(Math.abs))).toBeLessThan(1e-3);
+  });
+});
+
+// ------------------------------------------------------------------------------------------ played
+
+class Param {
+  value: number;
+  events: { kind: 'set' | 'ramp' | 'target'; value: number; at: number }[] = [];
+  constructor(value = 0) {
+    this.value = value;
+  }
+  private push(kind: 'set' | 'ramp' | 'target', value: number, at: number) {
+    // (As the browser: a moment before the sound began is an error.)
+    if (!(at >= 0) || !Number.isFinite(value)) throw new RangeError(`${kind} ${value} at ${at}`);
+    this.events.push({ kind, value, at });
+    return this;
+  }
+  setValueAtTime = (value: number, at: number) => this.push('set', value, at);
+  linearRampToValueAtTime = (value: number, at: number) => this.push('ramp', value, at);
+  setTargetAtTime = (value: number, at: number) => this.push('target', value, at);
+  cancelScheduledValues(at: number) {
+    this.events = this.events.filter((e) => e.at < at);
+    return this;
+  }
+}
+type Source = { began: number; offset: number; stopped: number | undefined; loop: boolean; buffer: { duration: number }; onended: () => void; playbackRate: Param; connect(): void; start(at: number, offset?: number): void; stop(at: number): void };
+class Clock {
+  currentTime = 10;
+  sampleRate = 8000;
+  sources: Source[] = [];
+  gains: Param[] = [];
+  panner = new Param();
+  private node<T extends object>(own: T) {
+    const node = { context: this, to: null as unknown, connect: (to: unknown) => (node.to = to), disconnect: () => undefined, ...own };
+    return node;
+  }
+  createGain = () => {
+    const gain = new Param(1);
+    this.gains.push(gain);
+    return this.node({ gain });
+  };
+  createStereoPanner = () => this.node({ pan: this.panner });
+  createBuffer = (channels: number, length: number, rate: number) => ({ duration: length / rate, numberOfChannels: channels, copyToChannel: () => undefined });
+  createBufferSource = () => {
+    const s: Source = { began: -1, offset: 0, stopped: undefined, loop: false, buffer: { duration: 0 }, onended: () => undefined, playbackRate: new Param(1), connect: () => undefined, start: (at, offset = 0) => void Object.assign(s, { began: at, offset }), stop: (at) => void (s.stopped = at) };
+    this.sources.push(s);
+    return s;
+  };
+}
+
+/** A tunnel's sound on a pretended clock, its parts silences of their own lengths; `waits`: made only when told. */
+function setup({ waits = false } = {}) {
+  const clock = new Clock();
+  const jobs: { part: Extract<Job, { kind: 'tunnel' }>['part']; done: () => void }[] = [];
+  const renderer = {
+    run: (job: Job, done: (out: Rendered) => void) => {
+      if (job.kind !== 'tunnel') throw new Error(job.kind);
+      const { part } = job;
+      const seconds = part.of === 'band' ? bandSeconds(part.band) : part.of === 'arrival' ? ARRIVAL_SECONDS : part.of === 'entry' ? 3.6 : 10;
+      const go = () => done({ channels: [new Float32Array(Math.round(seconds * 100)), new Float32Array(Math.round(seconds * 100))], rate: 100 });
+      jobs.push({ part, done: go });
+      if (!waits) go();
+    },
+  };
+  const sound = new TunnelSound(clock as unknown as BaseAudioContext, {} as AudioNode, renderer);
+  const sources = () => clock.sources;
+  // (Each source known by how long it is.)
+  const lasts = (s: number) => (x: Source) => !x.loop && Math.abs(x.buffer.duration - s) < 0.011;
+  return { clock, jobs, sound, sources, entries: () => sources().filter(lasts(3.6)), arrivals: () => sources().filter(lasts(ARRIVAL_SECONDS)), loops: () => sources().filter((s) => s.loop), whooshes: () => sources().filter((s) => !s.loop && !lasts(3.6)(s) && !lasts(ARRIVAL_SECONDS)(s)) };
+}
+const SEED = 77;
+const BANDS = bandsOf(WORMHOLE_DEFAULTS, SEED, 120);
+const bandJobs = (t: ReturnType<typeof setup>) => t.jobs.filter((j) => j.part.of === 'band').length;
+
+describe("the tunnel's sound, in step with its picture", () => {
+  it('is made ready as the gate opens, once: the same trip asked for again is nothing more', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    expect(t.jobs.map((j) => j.part.of).filter((of) => of !== 'band').sort()).toEqual(['air', 'arrival', 'body', 'entry', 'glints', 'rumble']);
+    const first = bandJobs(t);
+    expect(first).toBeGreaterThan(5);
+    expect(first).toBeLessThan(20);
+    expect(t.sources()).toHaveLength(0);
+    t.sound.aim({ seed: SEED });
+    // (Nor for what isn't heard of its numbers: how its wall glows.)
+    t.sound.aim({ seed: SEED, params: { ...WORMHOLE_DEFAULTS, glow: 1 } });
+    expect(bandJobs(t)).toBe(first);
+    // Another trip: its own whooshes, the same roar.
+    t.sound.aim({ seed: SEED + 1 });
+    expect(bandJobs(t)).toBeGreaterThan(first);
+    expect(t.jobs.filter((j) => j.part.of !== 'band')).toHaveLength(6);
+  });
+
+  it('sets each whoosh on the clock for the moment its light passes, long before it is heard', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 12);
+    const until = BANDS.filter((b) => b.at <= AHEAD);
+    expect(t.whooshes().map((s) => s.began + BAND_LANDS - s.offset).sort((a, b) => a - b)).toEqual(until.map((b) => expect.closeTo(12 + b.at, 5)));
+    expect(t.entries().map((s) => [s.began, s.offset])).toEqual([[12, 0]]);
+    expect(t.loops()).toHaveLength(4);
+    // On from there, more of them as they near; none twice.
+    t.clock.currentTime = 22;
+    t.sound.at(10, 22);
+    const more = BANDS.filter((b) => b.at <= 10 + AHEAD);
+    expect(t.whooshes()).toHaveLength(more.length);
+  });
+
+  it('puts right what has not begun when the trip is not where it was thought, and begins it again if it only begins then', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 10);
+    // (Four seconds in, its picture is half a second late.)
+    t.clock.currentTime = 14.5;
+    t.sound.at(4, 14.5);
+    const kept = t.whooshes().filter((s) => s.stopped === undefined);
+    for (const s of kept.filter((s) => s.began > 14.6)) expect(BANDS.some((b) => Math.abs(10.5 + b.at - (s.began + BAND_LANDS - s.offset)) < 1e-6)).toBe(true);
+    // (One that had just begun is left to it.)
+    expect(kept.filter((s) => s.began > 14.6).length).toBeGreaterThanOrEqual(BANDS.filter((b) => b.at <= 4 + AHEAD && 10.5 + b.at - BAND_LANDS > 14.6).length - 1);
+    expect(t.entries()).toHaveLength(1);
+
+    const u = setup();
+    u.sound.aim({ seed: SEED });
+    u.sound.play(0, 10);
+    // (The page thought it had begun; it begins only now, white till then.)
+    u.clock.currentTime = 12;
+    u.sound.at(0.02, 12);
+    expect(u.entries().map((s) => s.stopped !== undefined)).toEqual([true, false]);
+    expect(u.entries()[1]!.began - u.entries()[1]!.offset).toBeCloseTo(11.98, 2);
+  });
+
+  it('strikes as all turns white, its rise before; no band passes after, and its roar dies', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 10);
+    t.clock.currentTime = 16;
+    t.sound.at(6, 16);
+    t.sound.comes(9.5);
+    t.sound.comes(9.5);
+    expect(t.arrivals().map((s) => s.began + ARRIVAL_LANDS - s.offset)).toEqual([expect.closeTo(19.5, 5)]);
+    for (const s of t.whooshes().filter((s) => s.began + BAND_LANDS > 19.5 + 1e-6)) expect(s.stopped).toBeDefined();
+    const roar = t.clock.gains.find((g) => g.events.some((e) => e.kind === 'ramp' && e.value > 1.2))!;
+    expect(roar.events.at(-1)).toMatchObject({ kind: 'target', value: 0, at: 19.5 });
+    // (Told late, its picture held up: not again for a hair, put right for more.)
+    t.sound.comes(9.51);
+    expect(t.arrivals()).toHaveLength(1);
+    // Over, its last heard out: then nothing plays.
+    t.sound.over();
+    expect(t.sound.playing).toBe(true);
+    t.arrivals()[0]!.onended();
+    expect(t.sound.playing).toBe(false);
+    for (const s of t.loops()) expect(s.stopped).toBeDefined();
+  });
+
+  it('lets by what was made too late, and joins in where a sound should be by then', () => {
+    const t = setup({ waits: true });
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 10);
+    expect(t.sources()).toHaveLength(0);
+    t.clock.currentTime = 13;
+    for (const j of t.jobs) j.done();
+    // (Stepping in, three seconds on already; the bands that have passed, not at all.)
+    expect(t.entries().map((s) => [s.began, s.offset])).toEqual([[13, 3]]);
+    const left = BANDS.filter((b) => b.at > 3 && b.at <= AHEAD);
+    expect(t.whooshes()).toHaveLength(left.length);
+    for (const s of t.whooshes()) expect(s.began).toBeGreaterThanOrEqual(13);
+  });
+
+  it('is nothing of the last trip once another begins, though it was being made', () => {
+    const t = setup({ waits: true });
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0, 10);
+    t.sound.stop();
+    for (const j of t.jobs) j.done();
+    expect(t.sources()).toHaveLength(0);
+    expect(t.sound.playing).toBe(false);
+    // (Told of a trip nobody hears: nothing.)
+    t.sound.at(3, 13);
+    t.sound.comes(9);
+    expect(t.sources()).toHaveLength(0);
+  });
+
+  it('is calm for who asks for less motion: no whoosh, no bursting in, lower', () => {
+    const t = setup();
+    t.sound.aim({ seed: SEED, calm: true });
+    t.sound.play(0, 10);
+    expect([t.whooshes().length, t.entries().length, t.loops().length]).toEqual([0, 0, 4]);
+    for (const s of t.loops()) expect(s.playbackRate.value).toBeLessThan(0.85);
+  });
+
+  it('leans as the tunnel bends, from its wall to its way ahead first; never beyond the moment it is', () => {
+    const t = setup();
+    // (The very first moments of a page's sound: its picture a little ahead of it.)
+    t.clock.currentTime = 0;
+    t.sound.aim({ seed: SEED });
+    t.sound.play(0.1, -0.02);
+    const { events } = t.clock.panner;
+    expect(events[0]!.value).toBeGreaterThan(0.3);
+    expect(events.at(-1)).toMatchObject({ kind: 'ramp', value: 0, at: expect.closeTo(ENTRY.turnsTo - 0.12, 5) });
+    t.clock.currentTime = 5;
+    t.sound.at(5.12, 5, -1);
+    expect(events.at(-1)!.value).toBeLessThan(-0.3);
+  });
+
+  it('has each of its parts as loud as its slider says, off at its bottom', () => {
+    expect([gainOfDb(0), gainOfDb(OFF_DB), gainOfDb(6)]).toEqual([1, 0, expect.closeTo(2, 1)]);
+    const t = setup();
+    expect(t.clock.gains[0]!.events.at(-1)!.value).toBeCloseTo(TUNNEL_LEVEL, 6);
+    t.sound.mix({ ...WORMHOLE_SOUND_DEFAULTS, whole: OFF_DB });
+    expect(t.clock.gains[0]!.events.at(-1)!.value).toBe(0);
+  });
+});

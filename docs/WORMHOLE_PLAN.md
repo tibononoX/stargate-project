@@ -82,7 +82,7 @@ all. **Never write a world's number in a shader**: `web/test/worldPrograms.test.
 - One comes out as far aside as one went in, on the other side of the gate's middle (the owner's rule, 2026-12-07), walks on by oneself for two seconds unless one
   goes elsewhere, and finds the gate open from where one came (`../dialler.ts` `openFrom`). It closes six seconds later; its DHD then dials any canon world, or home.
 - A wormhole goes one way: walking back into it while it is open is the end of one, as is going in from behind.
-- Nothing of the world there is heard from inside the tunnel (`lib/audio.ts` `hold`); its sounds rise as one is let out.
+- Nothing of the world there is heard from inside the tunnel (`lib/audio.ts` `hold`); its sounds rise as one is let out. The tunnel has its own sound: section 10.
 
 ## 7. Measured (2026-12-12, the owner's machine, 1600 × 900 and 1920 × 1080)
 
@@ -106,6 +106,33 @@ dropped on it is the last view.
 ## 9. Not done, not verified
 
 - **Firefox**: a trip of over a minute. The way out: the next world drawn on the same canvas, its programs kept, now that they are the same for all.
-- **A sound of its own**: there is the gate's, as one steps in; the tunnel itself is silent.
 - Players' gates (the canon ones alone are dialled), and travelling together: the server's gates in place of the page's.
 - Not tried: a real controller, another graphics card than the owner's, a phone.
+
+## 10. What it sounds like (2026-12-13)
+
+The owner's request: "make the sound of the new wormhole animation during planet travel from gate to gate", with a recording of five clips: Atlantis' pilot, the 1994 film, the
+show's first episode, Continuum, its fourth season. **Made, for the owner to hear: it was measured, nobody has listened to it.** Nothing recorded is used, theirs or any: it is made by code.
+
+**What the clips have** (their music left out as far as it can be; `sound.ts`):
+- a roar as loud at every octave from 30 Hz to 6 kHz, 3 dB more at 350, then falling; a few steady notes in it (126 Hz in four of the five); each side partly its own, 5 to 6 dB under what they share;
+- **a whoosh for each band of light**, in Atlantis' clip, the one whose tunnel is ours: 0.2 s after its light, about what a recorded player's sound lags. Up some 10 dB in a fifth of a second and
+  down as fast, 20 dB above 9 kHz; a throat at 1.5, 2 and 3.6 kHz; torn some fifteen times a second; its pitch falling as it goes by;
+- thin glassy streaks at 5 to 9 kHz (the film, the first episode, Continuum): short ones that dive and climb, long hissing ones;
+- stepping in, a burst, then a low swell 1.6 s later (the film); at the end a rise, and a low blow as all turns white.
+
+**How it is made.** The roar is three loops of unlike lengths (rumble, body, air), each from its spectrum, so with no seam; the streaks a fourth. A band's whoosh is made for that very band: how it is
+heard follows from how it is drawn, every part of its length the fainter the farther, so what comes at one swells then stops, what overtakes bursts then dies away. Stepping in and the end
+follow `ENTRY` and `ARRIVAL`. Against Atlantis' clip, half octave by half octave, the whole is within 3 dB or so; in the game it is 6 dB under it, about the gate's own level.
+
+**How it stays in step** (`tunnelSound.ts`). A trip's bands are known from its first moment, so they are set on the audio clock up to 20 s ahead, where a page busy with a world doesn't touch them.
+The page begins it as it gives the tunnel one's last view, before it takes the world one leaves down. The tunnel's thread says several times a second where it is and which way it goes off (the
+roar leans that way), and when it will be all white, 2.6 s ahead. What was thought wrong is put right for what hasn't begun.
+Measured in Edge on real trips to Chulak, from what came out of the page: all of a trip's whooshes as far from their lights as one another, to the tenth of a millisecond, through page stalls
+of 0.7 to 0.9 s; on a loaded machine, through one of 9 s, none lost and none over 0.15 s off.
+
+**The place it is heard in** is the tunnel, the same whatever world one leaves: no planet's air or echo is put on it. It is under the game's volume alone. Less motion: no whoosh, no burst, a lower, slower roar.
+
+**Sliders** in the tool, "Its sound": each part in dB, and how far a whoosh's pitch falls (`web/src/defaults/wormholeSound.ts`). It is heard from the first click on that page.
+
+Not done: the steps and the breath of whoever travels; other players in the same tunnel.

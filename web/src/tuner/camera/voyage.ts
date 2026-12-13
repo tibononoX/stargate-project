@@ -7,6 +7,7 @@ import type { GlyphId } from '@stargate/shared';
 import { audio } from '../../lib/audio.ts';
 import { cueSound } from '../../lib/sounds.ts';
 import { onBeat } from '../../lib/frameClock.ts';
+import { seedOf } from '../../lib/wormhole/trip.ts';
 import type { FromVoyage, Size, ToVoyage } from './voyageRun.ts';
 import { VoyageRun } from './voyageRun.ts';
 
@@ -39,6 +40,8 @@ const EXPECTED = 8;
 const PATIENCE = 60_000;
 /** As many real pixels as the tunnel is drawn with at most. */
 const PIXELS = 2560 * 1440;
+/** The trip's first picture comes so long after one's last view is given to it, ms (0 to 60 measured). */
+const BEGINS = 30;
 /** The page turns white as one touches the surface: so much at once, all of it so long after, ms. */
 const WHITE = { at: 0.45, all: 60 } as const;
 
@@ -112,7 +115,13 @@ class Voyages {
   /** Where the gate that opens leads, from this one: its trip worked out meanwhile. */
   aim(from: string, to: string): void {
     this.prepare();
-    if (!this.going) this.post!({ kind: 'aim', ...this.aimed(from, to) });
+    if (this.going) return;
+    this.post!({ kind: 'aim', ...this.aimed(from, to) });
+    this.ready(from, to);
+  }
+  /** What is heard of the trip made ready (nothing, where the page has no sound yet). */
+  private ready(from: string, to: string): void {
+    audio.tunnel()?.aim({ seed: seedOf(from, to), calm: this.aimed(from, to).calm });
   }
   private aimed(from: string, to: string) {
     return { from, to, expected: EXPECTED, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -147,6 +156,7 @@ class Voyages {
     canvas.hidden = false;
     audio.setVolume(d.volume);
     audio.play(cueSound('travelWormhole'));
+    this.ready(d.from.address, d.to);
     const post = this.post!;
     let patience: ReturnType<typeof setTimeout> | undefined;
     const waits = () => {
@@ -181,7 +191,14 @@ class Voyages {
     };
     this.heard = (m) => {
       if (m.kind === 'hidden') this.leaves?.();
-      else if (m.kind === 'white') this.white!.hidden = true;
+      else if (m.kind === 'heard') {
+        const tunnel = audio.tunnel();
+        const at = audio.clockAt(m.when);
+        // (Begun by the page as one's last view was given, unless none came.)
+        if (tunnel?.playing) tunnel.at(m.at, at, m.leans);
+        else if (m.white === null) tunnel?.play(m.at, at);
+        if (m.white !== null) tunnel?.comes(m.white);
+      } else if (m.kind === 'white') this.white!.hidden = true;
       else if (m.kind === 'out') {
         // (A page opened again opens the world one is on.)
         history.replaceState(null, '', url);
@@ -191,6 +208,7 @@ class Voyages {
       } else if (m.kind === 'over') {
         clearTimeout(patience);
         canvas.hidden = true;
+        audio.tunnel()?.over();
         this.heard = null;
         this.going = false;
       }
@@ -202,6 +220,8 @@ class Voyages {
   picture(picture: ImageBitmap | null): void {
     if (!this.leaves) return picture?.close();
     this.post!({ kind: 'picture', picture }, picture ? [picture] : []);
+    // (Heard from now on: the page is about to be busy with the world one leaves, and would begin it late.)
+    audio.tunnel()?.play(0, audio.clockAt(performance.timeOrigin + performance.now() + BEGINS));
     this.leaves();
   }
 

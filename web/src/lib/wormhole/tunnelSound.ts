@@ -1,0 +1,277 @@
+// Plays what the wormhole sounds like from inside (sound.ts) in step with a trip through it (trip.ts): its roar rising as one is drawn in, a whoosh for each band of
+// light as it passes, leaning as the tunnel bends, the rise and the blow of its end (docs/WORMHOLE_PLAN.md, section 10).
+// The page is busy while the world there is made, for seconds at a time: so whatever is known ahead is asked for and set on the audio clock long before it is heard
+// (each trip's bands are known from its first moment), and what is told late only puts right what hasn't begun.
+import { bufferOf } from '../ambience/kit.ts';
+import { inPlace, type Renderer } from '../ambience/renderer.ts';
+import { ARRIVAL_LANDS, BAND_LANDS, TUNNEL_LOOPS, WORMHOLE_SOUND, gainOfDb, type TunnelLoop, type WormholeSound } from './sound.ts';
+import { ARRIVAL, ENTRY, WORMHOLE, WORMHOLE_DEFAULTS, bandsOf, type Band, type WormholeParams } from './trip.ts';
+
+/** The tunnel's level against the parts as made (at about their clips' own): its roar about as loud as the gate's sounds are (audio.ts GATE_LEVEL). */
+export const TUNNEL_LEVEL = 0.5;
+/** So far ahead its bands are asked for and set, s: longer than the page is ever busy. */
+export const AHEAD = 20;
+/** And so many of a trip's as soon as it is known where the gate leads, s of it. */
+const FIRST = 14;
+/** A trip's bands are known for so long, s (as they are drawn: trip.ts). */
+const KNOWN = 120;
+/** Told that far off what was thought, s: what hasn't begun is set again. */
+const OFF = 0.03;
+/** How loud its roar is through the trip: at each moment (s), on the way in; and round its end (s from all white). */
+const COMES_UP: readonly (readonly [at: number, level: number])[] = [[0, 0], [0.5, 0.3], [1.2, 0.75], [ENTRY.turnsTo, 1]];
+const DRAWN_UP = 1.5;
+const DIES = 0.16;
+/** How far to a side the tunnel is heard at most, as it bends. */
+const LEANS = 0.55;
+
+type Aim = { seed: number; calm: boolean; params: WormholeParams };
+/** A sound set on the audio clock, beginning at `at`; its own level, to let it go without a click. */
+type Sounding = { source: AudioBufferSourceNode; level: GainNode; at: number };
+type Whole = TunnelLoop | 'entry' | 'arrival';
+type Whoosh = { band: Band; buffer: AudioBuffer | null; asked: boolean; sounding: Sounding | null; done: boolean };
+
+const LOOP_NAMES = Object.keys(TUNNEL_LOOPS) as TunnelLoop[];
+
+export class TunnelSound {
+  private readonly out: GainNode;
+  private readonly lean: StereoPannerNode;
+  private readonly gains: Record<TunnelLoop | 'roar' | 'bands' | 'entry' | 'arrival', GainNode>;
+  private readonly buffers = new Map<Whole, AudioBuffer>();
+  /** Who waits for the parts being made. */
+  private readonly waiting = new Map<Whole, ((buffer: AudioBuffer) => void)[]>();
+  private aimed: Aim | null = null;
+  private key = '';
+  private whooshes: Whoosh[] = [];
+  private loops: Sounding[] = [];
+  private entry: Sounding | null = null;
+  private arrival: Sounding | null = null;
+  /** The audio clock's time at the trip's first moment; null: none is heard. */
+  private zero: number | null = null;
+  /** When all is white at the end, the trip's time, once known. */
+  private white: number | null = null;
+  private numbers: WormholeSound;
+  /** Which trip is heard: what was asked for one that was stopped since is nobody's. */
+  private trip = 0;
+
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    to: AudioNode,
+    private readonly renderer: Renderer = inPlace,
+    numbers: WormholeSound = WORMHOLE_SOUND,
+  ) {
+    this.numbers = { ...numbers };
+    const gain = (into: AudioNode) => {
+      const g = ctx.createGain();
+      g.connect(into);
+      return g;
+    };
+    this.out = gain(to);
+    this.lean = ctx.createStereoPanner();
+    this.lean.connect(this.out);
+    const roar = gain(this.lean);
+    roar.gain.value = 0;
+    this.gains = { roar, rumble: gain(roar), body: gain(roar), air: gain(roar), glints: gain(roar), bands: gain(this.lean), entry: gain(this.out), arrival: gain(this.out) };
+    this.mix(this.numbers);
+  }
+
+  /** Whether a trip is heard now. */
+  get playing(): boolean {
+    return this.zero !== null;
+  }
+
+  /** Its numbers (the tool's sliders): how loud each part is, heard at once; how far a whoosh's pitch falls, from the next trip aimed. */
+  mix(numbers: WormholeSound): void {
+    this.numbers = { ...numbers };
+    const at = this.ctx.currentTime;
+    this.out.gain.setTargetAtTime(TUNNEL_LEVEL * gainOfDb(numbers.whole), at, 0.02);
+    for (const name of ['rumble', 'body', 'air', 'glints', 'bands', 'entry', 'arrival'] as const) this.gains[name].gain.setTargetAtTime(gainOfDb(numbers[name]), at, 0.02);
+  }
+
+  /** The trip one may take: its sounds made ready meanwhile. The same again: nothing more. */
+  aim({ seed, calm = false, params = WORMHOLE }: { seed: number; calm?: boolean; params?: WormholeParams }): void {
+    // (Less motion: no band of light passes, so none is heard.)
+    const bands = calm ? [] : bandsOf(params, seed, KNOWN);
+    // (What else of the tunnel's numbers is changed isn't heard.)
+    const key = JSON.stringify([seed, calm, params.speed, this.numbers.falls, bands]);
+    if (key === this.key) return;
+    this.stop();
+    [this.key, this.aimed] = [key, { seed, calm, params: { ...params } }];
+    this.whooshes = bands.map((band) => ({ band, buffer: null, asked: false, sounding: null, done: false }));
+    for (const name of [...LOOP_NAMES, 'entry', 'arrival'] as const) this.made(name);
+    this.ask(FIRST);
+  }
+
+  /** A trip heard from its moment `from` (s) on, that moment being at `at` on the audio clock. */
+  play(from: number, at: number): void {
+    if (!this.aimed) return;
+    this.stop();
+    this.zero = at - from;
+    const roar = this.gains.roar.gain;
+    const { pan } = this.lean;
+    // (Never before now: what the picture is ahead by, the sound can't be.)
+    const now = this.ctx.currentTime;
+    const moment = (t: number) => Math.max(now, this.zero! + t);
+    roar.cancelScheduledValues(0);
+    roar.setValueAtTime(comesUp(now - this.zero), now);
+    for (const [t, level] of COMES_UP) if (moment(t) > now) roar.linearRampToValueAtTime(level, moment(t));
+    // (One looks off the tunnel at first, at its wall: it is to one's right, then ahead.)
+    const side = this.aimed.calm ? 0 : LEANS;
+    pan.cancelScheduledValues(0);
+    pan.setValueAtTime(from < ENTRY.turnsFrom ? side : 0, now);
+    if (from < ENTRY.turnsFrom) {
+      pan.setValueAtTime(side, moment(ENTRY.turnsFrom));
+      pan.linearRampToValueAtTime(0, moment(ENTRY.turnsTo));
+    }
+    const { calm, params, seed } = this.aimed;
+    // (Slower, as for who asks for less motion: lower too.)
+    const pace = (((calm ? 0.4 : 1) * params.speed) / WORMHOLE_DEFAULTS.speed) ** 0.3;
+    for (const name of LOOP_NAMES) this.made(name, (buffer) => this.loops.push(this.start(buffer, this.gains[name], this.ctx.currentTime, { loops: ((seed % 97) / 97) * buffer.duration, pace })!));
+    if (!calm) this.made('entry', (buffer) => (this.entry = this.start(buffer, this.gains.entry, this.zero!)));
+    this.ask(from + AHEAD);
+    this.set();
+  }
+
+  /** The trip is at its moment `now` (s) at `at` on the audio clock; its tunnel goes off so far to a side ahead (-1 to 1, the view's right). */
+  at(now: number, at: number, leans = 0): void {
+    if (this.zero === null) return;
+    const zero = at - now;
+    if (Math.abs(zero - this.zero) > OFF) {
+      // (A trip that began later than thought, all white till then: stepping in is heard again from there.)
+      if (now < 1 && Math.abs(zero - this.zero) > 0.12) return this.play(now, at);
+      this.zero = zero;
+      const soon = this.ctx.currentTime + 0.01;
+      for (const w of this.whooshes) if (w.sounding && w.sounding.at > soon) w.sounding = end(w.sounding);
+      if (this.arrival && this.arrival.at > soon) this.arrival = end(this.arrival);
+    }
+    if (now > ENTRY.turnsTo) this.lean.pan.setTargetAtTime(LEANS * Math.max(-1, Math.min(1, leans)), this.ctx.currentTime, 0.12);
+    this.ask(now + AHEAD);
+    this.set();
+  }
+
+  /** All turns white at the trip's moment `white` (s): its end is heard coming. */
+  comes(white: number): void {
+    if (this.zero === null || (this.white !== null && Math.abs(white - this.white) < OFF)) return;
+    const soon = this.ctx.currentTime + 0.01;
+    if (this.arrival && this.arrival.at <= soon) return;
+    if (this.arrival) this.arrival = end(this.arrival);
+    this.white = white;
+    const { gain } = this.gains.roar;
+    const [from, all] = [Math.max(soon, this.zero + white - ARRIVAL.comes), Math.max(soon + 0.05, this.zero + white)];
+    gain.cancelScheduledValues(from);
+    gain.setValueAtTime(1, from);
+    gain.linearRampToValueAtTime(DRAWN_UP, all);
+    gain.setTargetAtTime(0, all, DIES);
+    // (No band passes once all is white.)
+    for (const w of this.whooshes) if (w.sounding && w.band.at > white && w.sounding.at > soon) w.sounding = end(w.sounding);
+    this.set();
+  }
+
+  /** Nothing of it is heard any more (a trip that is over, or held). */
+  stop(): void {
+    this.trip++;
+    for (const s of [this.entry, this.arrival, ...this.loops, ...this.whooshes.map((w) => w.sounding)]) if (s) end(s);
+    [this.entry, this.arrival, this.loops, this.zero, this.white] = [null, null, [], null, null];
+    for (const w of this.whooshes) [w.sounding, w.done] = [null, false];
+  }
+
+  /** The trip is over: its end's last is heard out, then no more. */
+  over(): void {
+    if (!this.arrival) this.stop();
+  }
+
+  /** What is known of it set on the audio clock: whatever is made, not begun, and not past. */
+  private set(): void {
+    const { zero, white } = this;
+    if (zero === null) return;
+    const now = this.ctx.currentTime;
+    for (const w of this.whooshes) {
+      if (!w.buffer || w.sounding || w.done) continue;
+      if (white !== null && w.band.at > white) continue;
+      // (One that has passed before its sound was there is let go by.)
+      if (zero + w.band.at < now) {
+        w.done = true;
+        continue;
+      }
+      w.sounding = this.start(w.buffer, this.gains.bands, zero + w.band.at - BAND_LANDS, { ended: () => ([w.sounding, w.done, w.asked, w.buffer] = [null, true, false, null]) });
+    }
+    if (white !== null && !this.arrival) {
+      this.made('arrival', (buffer) => (this.arrival ??= this.start(buffer, this.gains.arrival, this.zero! + this.white! - ARRIVAL_LANDS, { ended: () => this.stop() })));
+    }
+  }
+
+  /** The whooshes of the bands that pass before the trip's moment `until`, made if they aren't. */
+  private ask(until: number): void {
+    const { aimed, key } = this;
+    if (!aimed) return;
+    this.whooshes.forEach((w, k) => {
+      if (w.asked || w.done || w.band.at > until) return;
+      w.asked = true;
+      this.renderer.run({ kind: 'tunnel', part: { of: 'band', band: w.band, seed: (aimed.seed + 7919 * k) >>> 0, falls: this.numbers.falls }, rate: this.ctx.sampleRate }, (out) => {
+        if (key !== this.key) return;
+        w.buffer = bufferOf(this.ctx, out);
+        this.set();
+      });
+    });
+  }
+
+  /** A part that is the same for every trip, made once and kept; given to `use` as it is there, if this trip is still the one heard. */
+  private made(of: Whole, use?: (buffer: AudioBuffer) => void): void {
+    const { trip } = this;
+    const mine = (buffer: AudioBuffer) => void (trip === this.trip && use?.(buffer));
+    const buffer = this.buffers.get(of);
+    if (buffer) return mine(buffer);
+    const waiting = this.waiting.get(of);
+    if (waiting) return void waiting.push(mine);
+    const all = [mine];
+    this.waiting.set(of, all);
+    this.renderer.run({ kind: 'tunnel', part: { of }, rate: this.ctx.sampleRate }, (out) => {
+      const made = bufferOf(this.ctx, out);
+      this.buffers.set(of, made);
+      this.waiting.delete(of);
+      for (const each of all) each(made);
+    });
+  }
+
+  /** A sound that begins at `at` on the audio clock (past already: from where it should be by now; all past: none); one that goes round, from its moment `loops` on. */
+  private start(buffer: AudioBuffer, into: AudioNode, at: number, { loops, pace = 1, ended }: { loops?: number; pace?: number; ended?: () => void } = {}): Sounding | null {
+    const now = this.ctx.currentTime;
+    const late = loops === undefined ? Math.max(0, now - at) : 0;
+    if (late >= buffer.duration) return null;
+    const source = this.ctx.createBufferSource();
+    const level = this.ctx.createGain();
+    source.buffer = buffer;
+    source.loop = loops !== undefined;
+    source.playbackRate.value = pace;
+    // (Cut into: eased in, or it would click.)
+    if (late > 0) {
+      level.gain.setValueAtTime(0, now);
+      level.gain.linearRampToValueAtTime(1, now + 0.015);
+    }
+    source.connect(level);
+    level.connect(into);
+    source.onended = () => {
+      level.disconnect();
+      ended?.();
+    };
+    source.start(Math.max(now, at), loops ?? late);
+    return { source, level, at };
+  }
+}
+
+const comesUp = (t: number) => {
+  const k = COMES_UP.findIndex(([at]) => at > t);
+  if (k < 0) return 1;
+  if (k === 0) return 0;
+  const [[a, x], [b, y]] = [COMES_UP[k - 1]!, COMES_UP[k]!];
+  return x + ((y - x) * (t - a)) / (b - a);
+};
+
+/** Let go of at once, without a click. */
+function end({ source, level }: Sounding): null {
+  const now = level.context.currentTime;
+  source.onended = () => level.disconnect();
+  level.gain.cancelScheduledValues(now);
+  level.gain.setTargetAtTime(0, now, 0.006);
+  source.stop(now + 0.04);
+  return null;
+}

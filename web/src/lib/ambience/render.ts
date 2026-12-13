@@ -17,6 +17,7 @@ import { caveEvent, isCaveEvent } from './caves.ts';
 import { SEA_RATE, seaLoop, type Water } from './undersea.ts';
 import { FOLEY_RATE, renderStrip, type FoleyStrip } from './foleySounds.ts';
 import { KEY_RATE, keyStrip } from '../keyboard/clicks.ts';
+import { tunnelPart, type TunnelPart } from '../wormhole/sound.ts';
 import { isTempestEvent, isTempestLoop, tempestEvent, tempestLoop, type TempestLoop } from './tempest.ts';
 import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
 
@@ -52,6 +53,8 @@ export type Job =
   | { kind: 'foley'; strip: FoleyStrip }
   /** The SGC's keyboard: every take of its keys (keyboard/clicks.ts). */
   | { kind: 'keys' }
+  /** A part of what the wormhole sounds like from inside (wormhole/sound.ts): its loops at their own rates, the rest at the context's. */
+  | { kind: 'tunnel'; part: TunnelPart; rate: number }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
 
@@ -85,6 +88,8 @@ export function runJob(job: Job): Rendered {
       return { channels: renderStrip(job.strip), rate: FOLEY_RATE };
     case 'keys':
       return { channels: [keyStrip()], rate: KEY_RATE };
+    case 'tunnel':
+      return tunnelPart(job.part, job.rate);
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
       heavier(channels, job.rate, job.bolt.fierce ?? 0);

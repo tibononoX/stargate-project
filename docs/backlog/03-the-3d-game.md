@@ -11,7 +11,6 @@ What the 3D game's plans left unfinished, gathered on 2026-12-11. Play in 3D's l
 One travels to the canon world dialled since 2026-12-12. Left out of it:
 - **Firefox (Floorp)**: a trip takes over a minute there, each world's page compiling its shader programs again (Firefox keeps none between pages; Edge
   takes 12 s). The programs are the same for every world now, so the next world could be drawn on the same canvas, its programs kept;
-- **a sound of the tunnel's own**: one hears the gate's as one steps in, then nothing till one is out;
 - **players' gates, and travelling together**: the server's gates in place of the page's.
 Waits on: the owner.
 
