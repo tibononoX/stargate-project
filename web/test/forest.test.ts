@@ -1,8 +1,8 @@
 // Play in 3D's forest (src/tuner/camera/forest.ts): which trees there are, how far their crowns reach, and each drawn at the level its size on the screen asks
 // for. Where they stand: treePlaces.test.ts.
 import { describe, expect, it } from 'vitest';
-import { Forest } from '../src/tuner/camera/forest.ts';
-import { CROWN, FOREST_KINDS, nameOf, POOL, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
+import { Forest, LAYERS } from '../src/tuner/camera/forest.ts';
+import { CROWN, FOREST_KINDS, LEAVES_AT, nameOf, POOL, POOL_BITS, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
 import { FADE_OVER, LEVEL_AT, levelsAt } from '../src/tuner/trees/glTrees.ts';
 import { STRIDE, VARIANTS } from '../src/tuner/trees/make.ts';
 import { makeKind } from '../src/tuner/trees/kinds.ts';
@@ -11,6 +11,10 @@ describe('the forest', () => {
   it('has every tree in each of its shapes, told by a number', () => {
     expect(POOL.length).toBe(FOREST_KINDS.length * VARIANTS);
     expect(POOL.map((_, i) => nameOf(i))).toEqual(FOREST_KINDS.flatMap((n) => Array.from({ length: VARIANTS }, () => n)));
+    // (Room for each in a tree's numbers, its second's last bits and what its maker writes, and for its pictures among the far trees': treePlaces.ts POOL_BITS.)
+    expect(POOL.length).toBeLessThanOrEqual(Math.min(1 << POOL_BITS, LAYERS));
+    expect(16 + 7 + POOL_BITS).toBe(32);
+    expect(LEAVES_AT + 3).toBeLessThanOrEqual(32);
     // (A baobab's trunk is fat, a column cactus all trunk.)
     for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' || name === 'giantRosette' ? 0.2 : 1 / 8));
   });

@@ -137,9 +137,10 @@ patches.
 Checked: each on the coasts part 03 says, and nowhere else; purple heath at summer's end.
 **Started** (2026-12-13): its seven trees and four low plants modelled in three ages, through the year, on the 3D models page only
 ([FLORA](../FLORA.md)); the araucaria (later) not yet.
-**Waits on** (2026-12-13): a tree's word holds 64 of the pool's trees (21 kinds of 3 ages), phase 7 makes 81; and every tree's pictures on a world
-of every cover, as world 3000 is, would be some 500 MB (360 now). The owner's choice: two ages for the rarer kinds, smaller pictures, or sizes in
-2 % steps (B10 asked for 1 %).
+**Waits on** (2026-12-13): every tree's pictures on a world of every cover, as world 3000 is, would be some 500 MB (360 now; 6.3 MB a tree). To
+measure once its trees are in, then if need be fewer views (10 by 10: some 355 MB), smaller pictures (56 px: 390) or pictures packed four times
+smaller. A tree's word held 64 of the pool's trees, phase 7 makes 81: it holds 512 now, the far trees' pictures 256 layers (2026-12-13, the
+owner's choice: its leaves moved to its third number, treePlaces.ts POOL_BITS, forest.ts LAYERS).
 
 ## Phase 8: wet ground
 

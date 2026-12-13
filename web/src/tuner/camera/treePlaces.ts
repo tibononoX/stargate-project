@@ -59,6 +59,8 @@ export const LEAFLESS: readonly ForestKind[] = ['snag'];
 export const OWN_TINT: readonly ForestKind[] = [...CONIFERS, 'acacia', 'bushTree', 'baobab', 'columnCactus', 'canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo', 'giantRosette'];
 /** Every tree there is: each of FOREST_KINDS in its shapes, its three ages (trees/make.ts VARIANTS), in this order (their impostors' layers). */
 export const POOL: readonly { name: ForestKind; variant: number }[] = FOREST_KINDS.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
+/** Which of the pool a tree is, in so many bits (`RAW`, `Trees`): room for 512. */
+export const POOL_BITS = 9;
 /** Which tree of the pool a number is. */
 export const nameOf = (tree: number): ForestKind => POOL[tree]!.name;
 /**
@@ -264,10 +266,12 @@ export function stepIn(f: TileFrame, ei: number, ej: number): V3 {
 
 /**
  * What the maker writes of a cell that holds a tree (treePlacesGlsl.ts), four whole numbers: its place in its block, its foot's height (a float's bits), its size
- * (a byte), which it is (POOL: four bits), whose leaves it has (GROVES: two) and whether it keeps the south's seasons (one); how its ground lies (its big forms'
+ * (7 bits), which it is (POOL: POOL_BITS), whose leaves it has (GROVES: two) and whether it keeps the south's seasons (one); how its ground lies (its big forms'
  * climb along its face's two ways, `climbOf`: a byte each) and how thick the wood is there (a byte), over a 1.
  */
 export const RAW = 4;
+/** Where its leaves begin in the third of those: after its size and which it is. */
+export const LEAVES_AT = 7 + POOL_BITS;
 /** Sizes are kept in steps of so much. */
 export const SIZE_STEP = 0.01;
 /** A climb (metres a metre) in a byte: so many steps of 1 / 64, level at 128. */
@@ -345,7 +349,7 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
   };
   asFloat[0] = y;
   const [ci, cj] = [i & (BLOCK - 1), j & (BLOCK - 1)];
-  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * VARIANTS + shapeOf(h0)) << 7) | (groves << 13) | (south << 15), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
+  const raw = new Uint32Array([(ci << 8) | (h0 & 255) | (cj << 24) | ((h0 & 0xff00) << 8), asBits[0]!, Math.min(127, steps) | ((kind * VARIANTS + shapeOf(h0)) << 7) | (groves << LEAVES_AT) | (south << (LEAVES_AT + 2)), (1 | (climb(1, 0) << 8) | (climb(0, 1) << 16) | (Math.round(255 * wood * share) << 24)) >>> 0]);
   return { i: i + u, j: j + v, order, reach: CROWN[FOREST_KINDS[kind]!] * steps * SIZE_STEP, raw };
 }
 
@@ -353,9 +357,10 @@ export function grownIn(face: number, i: number, j: number, order: number): Grow
 
 /**
  * A block's trees as they are kept and handed to the graphics card, WORDS numbers each: its place in its block (16 bits each way: a cell and a 256th of it);
- * its foot's height between the block's lowest and its highest (16 bits), its size (in SIZE_STEPs: 8), which it is (POOL: 4), whose leaves it has (GROVES:
- * 2), whether it keeps the south's seasons (1); how its ground lies (`lieOn`: 16), how thick its wood is (8; the rest free). Its turn and how light it is come from its place (`turnOf`). In order: tile by tile, in each its patches, row by row: `ends` is where each patch's trees begin, and the last's end; `tiles`
- * each tile's lowest and highest foot, m.
+ * its foot's height between the block's lowest and its highest (16 bits), its size (in SIZE_STEPs: 7), which it is (POOL: POOL_BITS); how its ground lies
+ * (`lieOn`: 16), how thick its wood is (8), whose leaves it has (GROVES: 2), whether it keeps the south's seasons (1; the rest free). Its turn and how light it
+ * is come from its place (`turnOf`). In order: tile by tile, in each its patches, row by row: `ends` is where each patch's trees begin, and the last's end;
+ * `tiles` each tile's lowest and highest foot, m.
  */
 export type Trees = { words: Uint32Array; ends: Uint32Array; low: number; range: number; tiles: Float32Array };
 export const WORDS = 3;
@@ -368,10 +373,10 @@ export function patchCorner(p: number): [number, number] {
 }
 /** A block's trees from what its maker wrote (`raw`); `stands`: none where this says no (the gate's clearing), from a tree's numbers there. */
 export const gathered = (raw: Uint32Array, stands: ((at: number, tree: number, size: number) => boolean) | null = null): Trees =>
-  gatheredBy(raw, WORDS, stands && ((k) => stands(raw[k]!, (raw[k + 2]! >>> 7) & 63, (raw[k + 2]! & 127) * SIZE_STEP)), (words, i, k, foot) => {
+  gatheredBy(raw, WORDS, stands && ((k) => stands(raw[k]!, (raw[k + 2]! >>> 7) & ((1 << POOL_BITS) - 1), (raw[k + 2]! & 127) * SIZE_STEP)), (words, i, k, foot) => {
     words[i] = raw[k]!;
     words[i + 1] = (foot | ((raw[k + 2]! & 65535) << 16)) >>> 0;
-    words[i + 2] = raw[k + 3]! >>> 8;
+    words[i + 2] = ((raw[k + 3]! >>> 8) | (((raw[k + 2]! >>> LEAVES_AT) & 7) << 24)) >>> 0;
   });
 /**
  * What a block's maker wrote, gathered in its order (`Trees`): `many` numbers each, written by `pack` (into its numbers from `i`, from what was written at `k`; its
@@ -442,14 +447,17 @@ export function turnOf(word: number): [turn: number, light: number] {
 /** A kept tree's foot (over the gate's ground, m), its size, which it is, from its second number. */
 export const footOf = (t: Trees, word: number) => t.low + (t.range * (word & 65535)) / 65535;
 export const bigOf = (word: number) => ((word >>> 16) & 127) * SIZE_STEP;
-export const treeOf = (word: number) => (word >>> 23) & 63;
-/** Which half of the planet's year it has: 1 the south's. */
-export const southOf = (word: number) => word >>> 31;
+export const treeOf = (word: number) => word >>> (32 - POOL_BITS);
+/** Which half of the planet's year it has, from its third number: 1 the south's. */
+export const southOf = (lies: number) => (lies >>> 26) & 1;
 /** Whether each of the pool's trees is a conifer (CONIFERS). */
 export const CONIFER_POOL: readonly boolean[] = POOL.map(({ name }) => CONIFERS.includes(name));
-/** Whose leaves it has and in which half of the planet (GROVES' number, and 4 more in the south); for a fir, which keeps its own all year, EVERGREEN. */
+/**
+ * Whose leaves it has and in which half of the planet (GROVES' number, and 4 more in the south), from its second and third numbers; for a fir, which keeps its
+ * own all year, EVERGREEN.
+ */
 export const EVERGREEN = 2 * GROVES.length;
-export const leavesOf = (word: number) => (CONIFER_POOL[treeOf(word)] ? EVERGREEN : (word >>> 29) & 7);
+export const leavesOf = (kept: number, lies: number) => (CONIFER_POOL[treeOf(kept)] ? EVERGREEN : (lies >>> 24) & 7);
 
 /**
  * How a tree's ground lies on the chart, from its third number and where its block is (`chartFit`): what its big forms climb a metre along x and z (GLSL:
