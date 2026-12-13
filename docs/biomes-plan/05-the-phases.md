@@ -156,6 +156,10 @@ owner's choice: its leaves moved to its third number, treePlaces.ts POOL_BITS, f
 **Slice 1 done** (2026-12-13), the evergreen forest: woods whose winters stay over 4 °C (cover.ts EVERGREEN_WOODS), laurels on the wet side over ferns,
 gums on the dry side, half as many, over bracken and tussocks, tree ferns in wet gullies; green all year, its crowns darker (biomeKit.ts `tint`), a grove
 of leaves of its own (GROVE_BITS). On world 3000 it took most of the old woods: they stood in the tropics' highlands and humid subtropics, no winter.
+**Slice 2 done** (2026-12-13), the mediterranean: 60 % of the rain in winter (the chain told the rain's season), mild winters, summers over 17 °C,
+w ≥ 0.75 (cover.ts MEDITERRANEAN), woods and open land alike; stone pines by the sea, olives, holm oaks (the laurel) in valleys, cypresses; maquis,
+cistus, lavender and thyme (heather), tussocks; straw all summer (biomeKit.ts `straw`), not from afar yet (four changing covers at most there).
+Its trees thin towards its own dry edge (MED_THIN). 0.5 % of the land of 64 worlds with plants (the plan's 0.6); the evergreen forest 6.6 (3.3).
 
 ## Phase 8: wet ground
 

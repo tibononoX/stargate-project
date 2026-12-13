@@ -6,7 +6,7 @@ import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
-import { CACTI, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
+import { CACTI, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
 import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
 import { bumped, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
@@ -186,7 +186,8 @@ function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: reado
 /** Where the last spot `sharesAt` judged lies: its valley's floor, its ridge (relief.ts shapeFrom), how sunny its slope (cover.ts shiftedBy). */
 const LIES = [0, 0, 0];
 /** How far its woods' trees are grown there (fewer, smaller towards their limit: never none within their woods, the field leaving them in islands). */
-const grownAt = (climate: ReturnType<typeof coverClimate>, field: number) => smooth(0, THIN.within, forestMargin(climate, field));
+const grownAt = (climate: ReturnType<typeof coverClimate>, field: number) =>
+  smooth(0, THIN.within, forestMargin({ ...climate, wets: climate.wets * (1 + MED_THIN * SHARES[COVERS.indexOf('mediterranean')]!) }, field));
 /** What grass is told of a place's covers (`coversAt`): each one's share, the only one where there is but one (-1: none), how far north it is (1 the north's seasons, 0 the south's), how many of its woods' trees are left (THIN). */
 export type Covered = { shares: Float32Array; only: number; north: number; thin: number };
 /**
@@ -244,7 +245,7 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
   const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
-  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!), lies: [LIES[0]!, LIES[1]!, LIES[2]!] });
+  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!), lies: [LIES[0]!, LIES[1]!, LIES[2]!] });
   return TREE.wooded;
 }
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */

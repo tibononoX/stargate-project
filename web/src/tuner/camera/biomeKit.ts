@@ -50,6 +50,8 @@ export type BiomeRow = {
   paint?: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt' | 'reg' | 'shore';
   /** Its own tones where no 2D look has them (part 02's `tones`): its `after`'s, its plants', its canopy's and its soil's each times these, all year. */
   tint?: readonly [plants: V3, canopy: V3, soil: V3];
+  /** How much of its plants are straw in each season (summer, autumn, winter, spring), where its 2D look has no seasons: a dry summer's year. */
+  straw?: readonly [number, number, number, number];
 };
 type V3 = readonly [number, number, number];
 
@@ -98,6 +100,10 @@ export const BIOME_ROWS = [
   // tones all year, its crowns the darkest round ones there are, glossy; laurels on its wet side over ferns, gums on its dry side, more sky than leaf, over
   // bracken and tussocks; tree ferns in its gullies (treePlaces.ts EVERGREEN_BY). No 2D biome of its own: a gate there stands in the game's forest.
   { name: 'evergreen forest', after: { biome: 'forest', seasons: ['mixed', 'mixed', 'mixed', 'mixed'] }, wooded: 1, grassy: 0.5, damp: 0.2, tall: 0, colour: [30, 72, 42], game: 'forest', rough: 1.2, rocky: 1, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.74, byLand: 0.12, bySun: 0.2 }, tint: [[0.92, 0.96, 0.92], [0.74, 0.84, 0.8], [0.9, 0.88, 0.86]] },
+  // The mediterranean, dry summers and mild wet winters (cover.ts MEDITERRANEAN): the 2D game's maquis, its year the other way round, straw all summer, green
+  // again from the autumn's rain, under trees that keep their leaves; stone pines near the sea, olives on stony slopes, holm oaks in the valleys and on shaded
+  // sides, a cypress here and there (treePlaces.ts mediterraneanOf), apart, the sunny side open; maquis, lavender, cistus, tussocks between pale stones.
+  { name: 'mediterranean', after: { biome: 'mediterranean', seasons: ['maquis', 'maquis', 'maquis', 'maquis'] }, wooded: 0.35, grassy: 1, damp: 0, tall: 0.3, colour: [128, 124, 78], game: 'mediterranean', rough: 0.3, rocky: 1.3, soil: 1, shrubs: 0, lichen: 0.1, stand: { closed: 1, fine: 0, over: 0.7, byLand: 0.3, bySun: 0.3 }, straw: [0.85, 0.35, 0, 0.1], tint: [[1, 1, 1], [0.88, 0.97, 0.9], [1, 1, 1]] },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

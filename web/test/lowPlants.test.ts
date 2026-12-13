@@ -277,7 +277,7 @@ describe('the mild coasts (phase 7)', () => {
     expect(name(evergreenOf(0.1, EVERGREEN_BY.dry[1] + 0.5, 0))).toBe('laurel');
     expect([gumsBy(1.9), gumsBy(4)]).toEqual([1, 0]);
     expect(EVERGREEN_BY.sparse).toBe(0.5);
-    expect(KIND_COVERS.laurel).toEqual(['evergreen forest']);
+    expect(KIND_COVERS.laurel).toContain('evergreen forest');
     expect(KIND_COVERS.gum).toEqual(['evergreen forest']);
     expect(KIND_COVERS.treeFern).toContain('evergreen forest');
     // (Its own leaves, a grove of its own, told by GROVE_BITS: a tree's numbers keep which, and in which half of the planet.)
@@ -309,5 +309,54 @@ describe('the mild coasts (phase 7)', () => {
     expect(keptAt('fern', [0, 1, 0], dry)).toBe(0);
     expect(keptAt('fern', [0, 1, 0], wet)).toBeGreaterThan(0.5);
     expect(keptAt('bracken', [0, 1, 0], { ...dry, cover: 'woods' })).toBe(0);
+  });
+
+  it('makes dry summers and mild wet winters the mediterranean, woods and open land alike, but a desert, a dry steppe, a hard winter or the tropics', async () => {
+    const { COVER_GLSL, COVERS, coverClimate, coverWeights, MEDITERRANEAN, N_COVERS } = await import('../src/tuner/camera/cover.ts');
+    // (Its summer, its rain, half its year's swing, its rain's season: climate.ts seasonTerm, 0 all of it in winter, 0.14 half.)
+    const top = (summer: number, rain: number, half: number, term: number) => COVERS[coverWeights(coverClimate(summer, rain, half, term, 0.3, 0), 0, 0, new Float32Array(N_COVERS), undefined, 300).indexOf(1)];
+    expect(top(24, 0.6, 8, 0)).toBe('mediterranean');
+    expect(top(24, 1.4, 8, 0)).toBe('mediterranean');
+    expect(top(24, 0.6, 8, 0.14)).not.toBe('mediterranean');
+    expect(top(24, 0.08, 8, 0)).toBe('desert');
+    expect(top(24, 0.6, 16, 0)).not.toBe('mediterranean');
+    expect(top(12, 0.6, 4, 0)).not.toBe('mediterranean');
+    expect(MEDITERRANEAN.term).toBeCloseTo(0.07, 3);
+    expect(COVER_GLSL).toContain('float term, float belts');
+  });
+
+  it('stands stone pines by the sea, olives on its slopes, holm oaks in its valleys, a cypress here and there; its year green in winter, straw in summer', async () => {
+    const { FOREST_KINDS, GROVES, KIND_COVERS, mediterraneanOf, MED_BY } = await import('../src/tuner/camera/treePlaces.ts');
+    const { CHANGING, COVERS, tonesNow, TONES_EACH } = await import('../src/tuner/camera/cover.ts');
+    const { seededPlanet } = await import('@stargate/shared');
+    const name = (k: number, floor: number, ridge: number, above: number) => FOREST_KINDS[mediterraneanOf(k, floor, ridge, above)];
+    expect(name(0.05, 0, 0, 500)).toBe('cypress');
+    expect(name(0.5, 0, 0, 20)).toBe('stonePine');
+    expect(name(0.5, 0, 1, 1000)).toBe('olive');
+    expect(name(0.5, 1, 0, 1000)).toBe('laurel');
+    expect(MED_BY.cypress).toBeCloseTo(0.1, 5);
+    for (const k of ['olive', 'stonePine', 'cypress'] as const) expect(KIND_COVERS[k]).toEqual(['mediterranean']);
+    expect(KIND_COVERS.laurel).toContain('mediterranean');
+    expect(GROVES).toContain('mediterranean');
+    expect(CHANGING).not.toContain('mediterranean');
+    const env = seededPlanet(3000);
+    const plants = (season: number) => Array.from(tonesNow(env, 3000, season).slice(COVERS.indexOf('mediterranean') * TONES_EACH * 3, COVERS.indexOf('mediterranean') * TONES_EACH * 3 + 3));
+    // (Straw in summer: redder over its green than in winter.)
+    const [summer, winter] = [plants(0), plants(0.5)];
+    expect(summer[0]! / summer[1]!).toBeGreaterThan(winter[0]! / winter[1]! + 0.05);
+  });
+
+  it('grows maquis and cistus, lavender, thyme and tussocks between its stones', async () => {
+    const { keptAt, ofCover, IN_PLACE } = await import('../src/tuner/camera/thingPlaces.ts');
+    expect(ofCover('bush', 'mediterranean', 0.1)).toBe('greyShrub');
+    expect(ofCover('bush', 'mediterranean', 0.8)).toBe('bush');
+    expect(ofCover('tuft', 'mediterranean', 0.1)).toBe('heather');
+    expect(ofCover('tuft', 'mediterranean', 0.45)).toBe('tussock');
+    expect(ofCover('tuft', 'mediterranean', 0.9)).toBe('tuft');
+    const at = (cover: 'mediterranean' | 'meadows') => ({ wooded: 0.2, trees: 0.35, grows: 1, steep: 0, big: 0, cover, summer: 24, rock: 0, wets: 1 });
+    expect(keptAt('heather', [0, 1, 0], at('mediterranean'))).toBeGreaterThan(0.5);
+    expect(keptAt('heather', [0, 1, 0], at('meadows'))).toBe(0);
+    expect(keptAt('greyShrub', [0, 1, 0], at('mediterranean'))).toBeGreaterThan(0.5);
+    expect(keptAt('bush', [0, 1, 0], at('mediterranean'))).toBeCloseTo(IN_PLACE.maquis * keptAt('bush', [0, 1, 0], at('meadows')), 5);
   });
 });

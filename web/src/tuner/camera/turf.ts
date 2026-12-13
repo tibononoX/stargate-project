@@ -139,6 +139,7 @@ int grassOf_(int cover, float wood, float summer, float chance) {
   if (cover == ${COVERS.indexOf('woods')}) return fract(chance * 23.3) < wood ? ${gi('floor')} : ${gi('woodland')};
   if (cover == ${COVERS.indexOf('evergreen forest')}) return fract(chance * 23.3) < wood ? ${gi('floor')} : ${gi('woodland')};
   if (cover == ${COVERS.indexOf('steppe')}) return ${gi('steppe')};
+  if (cover == ${COVERS.indexOf('mediterranean')}) return ${gi('steppe')};
   if (cover == ${COVERS.indexOf('savanna')}) return ${gi('savanna')};
   if (cover == ${COVERS.indexOf('tundra')}) return ${gi('tundra')};
   return ${gi('meadow')};

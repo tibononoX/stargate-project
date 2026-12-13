@@ -59,8 +59,9 @@ export function growingWarmth(mean: number, half: number): number {
   return mean + (a * Math.sin(t0)) / t0;
 }
 /** A place's climate as the choice reads it: its summer's, its year's and its winter's warmth so high (°C), its rain over its dry edge, its growing
- * season's warmth (°C), how much its driest month lacks of being wet enough (mm: under 0 wet enough), how mountainous it is round it. */
-export type CoverClimate = { summer: number; warm: number; winter: number; wets: number; growing: number; dry: number; belts: number };
+ * season's warmth (°C), how much its driest month lacks of being wet enough (mm: under 0 wet enough), how mountainous it is round it, what its rain's
+ * season adds to its dry edge (m: climate.ts seasonTerm, 0 where it all falls in winter, 0.28 in summer). */
+export type CoverClimate = { summer: number; warm: number; winter: number; wets: number; growing: number; dry: number; belts: number; term: number };
 
 /** The choosing field at the planet's point p (look.ts lookPoint), -1 to 1: three sizes of the planet's own noise (its salt salts.ts `choice`). GLSL choiceAt: the same. */
 export function choiceAt(p: V3): number {
@@ -73,7 +74,7 @@ export function choiceAt(p: V3): number {
  */
 export function coverClimate(summer: number, rain: number, half: number, term: number, driest: number, belts: number): CoverClimate {
   const warm = summer - half;
-  return { summer, warm, winter: warm - half, wets: rain / Math.max(0.02, 0.02 * warm + term), growing: growingWarmth(warm, half), dry: wetEnough(rain * 1000) - (rain * driest * 1000) / 12, belts };
+  return { summer, warm, winter: warm - half, wets: rain / Math.max(0.02, 0.02 * warm + term), growing: growingWarmth(warm, half), dry: wetEnough(rain * 1000) - (rain * driest * 1000) / 12, belts, term };
 }
 /**
  * How the land's shape moves a spot's climate (docs/LAND_UP_CLOSE_PLAN.md phase 4; TERRAIN_RULES 3.12, 5.4 step 2): a valley's floor wetter (its
@@ -101,7 +102,7 @@ export function forestMargin(c: CoverClimate, field: number): number {
 /** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
 /** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
-export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest'];
+export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean'];
 export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor'];
 /** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
  * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
@@ -132,6 +133,17 @@ export const ROSETTES = 0.12;
  * all year, laurels and gums; the woods' broadleaves, bare in winter, colder (its edge moved by the choosing field, as the chain's others).
  */
 export const EVERGREEN_WOODS = { winter: 4 } as const;
+/**
+ * The mediterranean (phase 7; part 02's row): where 60 % of its rain or more falls in its winter half (its rain's season adding under `term` to its dry edge,
+ * climate.ts seasonTerm; its tolerance `edge`), its winters over `winter` °C and under the tropics' 18, its summers over `summer`, its rain over its dry edge
+ * `wets` or more (a steppe's under it): woods and open land alike, before the woods' rows.
+ */
+export const MEDITERRANEAN = { term: 0.07, edge: 0.02, winter: -3, summer: 17, wets: 0.75 } as const;
+/**
+ * Its trees thin out towards its own dry edge (MEDITERRANEAN.wets), not the woods' (1.88: forestMargin): its rain over its dry edge counted so many times more
+ * for them, by its share of the place (land.ts grownAt; GLSL grownIn: the same).
+ */
+export const MED_THIN = 1.88 / MEDITERRANEAN.wets - 1;
 /**
  * An evergreen forest's trees (part 08): gums on its dry side, from all of them where its rain over its dry edge is under `dry`'s first to none over its second,
  * laurels on its wet side (10 of each); as many fewer trees on its dry side, `sparse` (land.ts woodedAt: more sky than leaf); on its wet side so many tree ferns
@@ -178,6 +190,8 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
   out[AT['cold desert']]! += rest * desert * (1 - sand) * cold;
   out[9]! += rest * desert * (1 - sand) * (1 - cold);
   rest *= 1 - desert;
+  // (Dry summers and mild wet winters: the mediterranean, MEDITERRANEAN.)
+  take(AT.mediterranean, side((MEDITERRANEAN.term - c.term) / MEDITERRANEAN.edge) * side((c.winter - MEDITERRANEAN.winter) / T) * side((18 - c.winter) / T) * side((c.summer - MEDITERRANEAN.summer) / T) * side((lw - Math.log(MEDITERRANEAN.wets)) / W));
   // Woods where the growing season is warm enough for trees and it rains enough (biomes.ts: its woods' share over 0.565).
   const mass = 0.0065 * CHOICE.mass * Math.min(1, Math.max(0, c.belts));
   const forest = side(Math.min((c.growing + mass - CHOICE.treeLine) / T, (lw - Math.log(1.88)) / W));
@@ -250,6 +264,8 @@ const rgb = (c: { r: number; g: number; b: number }, k = 1): [number, number, nu
 type C3 = [number, number, number];
 const hexOf = (h: string): C3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as C3;
 const blend = (a: readonly number[], b: readonly number[], t: number): C3 => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t) as C3;
+/** Dry grass's colour (the 2D game's straw, shared palette.ts landCover). */
+const STRAW = hexOf('#c9b36a');
 /** Without free oxygen, no red (the rules' section 7): its grey, a little green, as bright; `rust` 1 as it is. */
 export const unrusted = (c: readonly number[], rust: number): C3 => {
   const l = (c[0]! + c[1]! + c[2]!) / 3;
@@ -313,9 +329,11 @@ function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
     const autumn = cover === 'woods' && k === 1 ? formsKept(seed).autumn : [1, 1, 1];
     const canopy = rgb(lc.forest, 1.3).map((v, i) => v * autumn[i]! * leaves + (soil[i]! * 0.5 + BARE_BRANCHES[i]! * 0.5) * (1 - leaves));
     // (Its own tones where no 2D look has them: its row's tint, biomeKit.ts.)
-    const tint = rowOf(cover)?.tint;
-    if (tint) return [grass, canopy, soil].flatMap((t, n) => t.map((v, i) => v * tint[n]![i]!));
-    return [...grass, ...canopy, ...soil];
+    // (Its own tones where no 2D look has them, its row's tint; a dry summer's year where its 2D look has none: its plants so much straw then, the 2D
+    // game's: biomeKit.ts.)
+    const [tint, straw] = [rowOf(cover)?.tint, rowOf(cover)?.straw];
+    const own = [straw ? blend(grass, STRAW, straw[k]!) : grass, canopy, soil];
+    return own.flatMap((t, n) => t.map((v, i) => v * (tint ? tint[n]![i]! : 1)));
   });
 }
 const kept = new Map<string, number[][][]>();
@@ -344,6 +362,8 @@ export function tonesNow(env: Environment, seed: number, season: number, out = n
  */
 export const SNOW = { at: -1, sea: 2.2, soft: 0.3, canopy: 0.55, white: 0.97 } as const;
 /** The covers whose plants change with the season; whether it is a wood's canopy that does, or an open land's plants (`TONES_EACH`). */
+// (Four at most: the planet viewer keeps their shares in a texture's four numbers, system/season.ts. The mediterranean's straw year is not among them: from
+// afar it keeps its summer's.)
 export const CHANGING = ['woods', 'taiga', 'tundra', 'savanna'] as const satisfies readonly Cover[];
 export const CANOPY: readonly boolean[] = [true, true, false, false];
 /** What the savanna is painted in from afar (globeGlsl.ts groundAt, system/surface.ts `paint`), between its green and its dry; the others in their own summer's tones. */
@@ -415,7 +435,7 @@ float ${COVERS.map((_, i) => `cw${i}_`).join(', ')};
 // Each cover's share of the spot (cover.ts coverWeights): summer, year and winter warmth so high, rain over the dry edge, the growing season's warmth,
 // what the driest month lacks (mm), how mountainous; the choosing field, -1 to 1; how soft its borders are (a pixel's worth of its margins).
 // (Its last, above: so high over its sea's level, m: a world without water's old high ground over its plains.)
-void coverWeights(float summer, float warm, float winter, float wets, float growing, float dry, float belts, float field, float s, float above) {
+void coverWeights(float summer, float warm, float winter, float wets, float growing, float dry, float term, float belts, float field, float s, float above) {
 ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   s = max(s, 1e-6);
   float lw = log(max(wets, 1e-6));
@@ -438,6 +458,10 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   float cold_ = side_((${f(COLD_DESERT.warm)} - warm) / ${f(CHOICE.warmth)}, field, s);
   cw${AT['cold desert']}_ = rest * k * (1.0 - sand_) * cold_;
   cw9_ = rest * k * (1.0 - sand_) * (1.0 - cold_);
+  rest *= 1.0 - k;
+  k = side_((${f(MEDITERRANEAN.term)} - term) / ${f(MEDITERRANEAN.edge)}, field, s) * side_((winter - ${f(MEDITERRANEAN.winter)}) / ${f(CHOICE.warmth)}, field, s) * side_((18.0 - winter) / ${f(CHOICE.warmth)}, field, s)
+    * side_((summer - ${f(MEDITERRANEAN.summer)}) / ${f(CHOICE.warmth)}, field, s) * side_((lw - ${f(Math.log(MEDITERRANEAN.wets))}) / W, field, s);
+  cw${AT.mediterranean}_ += rest * k;
   rest *= 1.0 - k;
   float mass = ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0);
   float forest = side_(min((growing + mass - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (lw - ${f(Math.log(1.88))}) / W), field, s);
@@ -492,6 +516,7 @@ vec3 standHere(float floor_, float ridge, float sunny) {
 }
 // How far within its woods' limits (cover.ts forestMargin), wholly grown from THIN.within: 0 to 1.
 float grownIn(float growing, float belts, float wets, float field) {
+  wets *= 1.0 + ${f(MED_THIN)} * cw${AT.mediterranean}_;
   float m = min((growing + ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0) - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (log(max(wets, 1e-6)) - ${f(Math.log(1.88))}) / ${f(Math.log(1 + CHOICE.wets))}) + field;
   return smoothstep(0.0, ${f(THIN.within)}, m);
 }

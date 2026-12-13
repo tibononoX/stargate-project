@@ -126,8 +126,8 @@ export function midAt(d: V3, px: number, radius: number): number {
 }
 
 /** What a way's colour is made from (`fieldsAt`), each at its place in a row of `FIELDS`. */
-export const F = { high: 0, surface: 1, lakes: 2, mx: 3, river: 4, salt: 5, gravel: 6, warm: 7, rain: 8, summer: 9, winter: 10, wets: 11, kz: 12, country: 13, relief: 14, ny: 15, x: 16, z: 17 } as const;
-export const FIELDS = 18;
+export const F = { high: 0, surface: 1, lakes: 2, mx: 3, river: 4, salt: 5, gravel: 6, warm: 7, rain: 8, summer: 9, winter: 10, wets: 11, kz: 12, country: 13, relief: 14, ny: 15, x: 16, z: 17, term: 18 } as const;
+export const FIELDS = 19;
 
 /**
  * What its ground is the way d (the map's), seen over `px` metres, into `out` from `o`: `m` its land there (height over the sea, warmth, rain, how
@@ -180,6 +180,7 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
   out[o + F.ny] = ny;
   out[o + F.x] = x;
   out[o + F.z] = z;
+  out[o + F.term] = k[1]!;
 }
 
 /** How much more its crisp edges are spread, each in its own units, as fast as what makes them changes from one texel to the next (surfaceTexture.ts): its coasts' (m), its lakes' (m), its slopes', its summer's (°C). */
@@ -199,7 +200,7 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   const sea = mixN(1 - smooth(-1, 1, (high - surface) / Math.hypot(0.2 + 0.5 * shore, widths.sea)), 1 - smooth(-1, 1, (mx - surface) / Math.hypot(1 + 0.5 * relief, widths.lake)), lakes);
   // Its covers there, by the chain the land near one goes by (camera/cover.ts coverWeights), as globeGlsl.ts groundAt has them from afar: the field lost
   // so far off, their borders the band its ragged ones average to (FAR_SOFT); each in its own summer's tones, turned with the season by season.ts.
-  const climate: CoverClimate = { summer, warm, winter, wets, growing: growingWarmth(warm, summer - warm), dry: wetEnough(rain * 1000) - (rain * kz * 1000) / 12, belts: 0 };
+  const climate: CoverClimate = { summer, warm, winter, wets, growing: growingWarmth(warm, summer - warm), dry: wetEnough(rain * 1000) - (rain * kz * 1000) / 12, belts: 0, term: f[o + F.term]! };
   const w = coverWeights(climate, 0, FAR_SOFT, SHARES, p.kit, high);
   const tones = (t: number): C3 => {
     const sum: C3 = [0, 0, 0];
