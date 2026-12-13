@@ -58,6 +58,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | **Climate**: sunlight, spin, the air's belts, coasts, locked worlds, a giant's moon | [terrain/4](terrain/4-climate.md) |
 | The climate map in eight passes (winds, currents, rain, evaporation, storms); Köppen's classes into biomes | [terrain/4.7-4.8](terrain/4.7-4.8-climate-map.md) |
 | Wet and dry seasons: what the Earth's land gets month by month, measured, and the rule | [terrain/4.7, dry season](terrain/4.7-dry-season.md) |
+| The sea's year and its ice, measured on the Earth's sea; warm worlds' poles; the rule | [terrain/4.9](terrain/4.9-sea-ice.md) |
 | **Biomes**: where each lies, Earth's shares, alien worlds | [terrain/5](terrain/5-biomes.md) |
 | Each biome a climate, water, salt or fire makes, its ground, plants and year; the list checked against the Earth and the show | [biomes-plan/03](biomes-plan/03-the-climates-biomes.md), [04](biomes-plan/04-places-worlds-and-alien-life.md), [07](biomes-plan/07-the-list-checked.md) |
 | **Plants**: what grows in each biome, layer by layer, and how much; each plant's size, outline, build, year, how the wind moves it; why plants look as they do, by climate and gravity | [FLORA](FLORA.md), its index; [flora/03](flora/03-why-plants-look-so.md) |
@@ -80,7 +81,7 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 plates, heat, heights S1 to S11 · craters, regolith S12 to S15 · rivers, ice, sand, the basics S16 to S18 · climate S19 to S22, S55 to S75 · biomes S23, S24 ·
 ranges and erosion S25 to S31 · ice ages, seas, floods S32 to S37 · rivers S38 to S42, S46 to S48, S54 · lakes S43, S44 · old land, loess S45, S52, S53 · making terrain by computer S49, S50, S97, S98, S106, S120 ·
 volcanoes S76 to S96 · mountains up close S99 to S105 · where biomes meet S107 to S119 · the rarer biomes S121 to S131, S142 to S148 · seasons and the rain belt S132, S133, S151 ·
-the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157 · snow, its wind, avalanches and scree S158 to S220. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
+the Earth's climate and ecoregions, place by place S149 · worlds locked to their sun S134 to S141 · worlds without water S150 · how high continents stand S152, S153 · coasts, shelves, what rivers carry, the ocean's floor S154 to S157 · snow, its wind, avalanches and scree S158 to S220 · the sea's ice through its year, its past S221 to S226. Those on plants are F1 to F147, in [flora/21](flora/21-sources.md).
 
 ## How others do it
 
@@ -119,6 +120,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](L
 | What grows and lies on it, one place each, near or far: grass; trees; rocks, bushes, flowers | [land 11](land-up-close-plan/11-the-grass.md); [12](land-up-close-plan/12-the-trees.md); [13](land-up-close-plan/13-rocks-bushes-and-flowers.md); the rocks themselves [14](land-up-close-plan/14-the-rocks.md) |
 | Its biomes: what it paints today, those it lacks, how a place gets its own | [BIOMES_PLAN](BIOMES_PLAN.md) |
 | **Which trees stand in each biome**, the mix, how many, how high, what stands under them | [biomes-plan/08](biomes-plan/08-what-grows-in-each.md) |
+| **What each biomes phase did**: what it built, what was checked, what it left | [biomes-plan/09](biomes-plan/09-what-each-phase-did.md) |
 | **The trees and plants to model**: one counted list in the order of the biomes' phases, the makers that grow them, what stands in the way, what was made | [flora/04](flora/04-the-one-list.md), [02](flora/02-the-makers.md), [22](flora/22-made.md) |
 | Its sky; its finer levels on the graphics card; seeds and their streams | [REAL_SKY_PLAN](REAL_SKY_PLAN.md); [GPU_TERRAIN_PLAN](GPU_TERRAIN_PLAN.md); [terrain/8-9](terrain/8-9-seeds-3d.md) |
 | The star system viewer and the 3D planet viewer | [PLANET_VIEWER_PLAN](PLANET_VIEWER_PLAN.md) |

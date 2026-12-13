@@ -89,6 +89,6 @@ Looked at: the woods from the ground to 1,500 km up, dawn to night, in autumn an
 ## Not done, not checked
 
 - **Snow on the trees**: the painted woods whiten in the cold season, the trees do not yet (with part 06's snow).
-- From some 300 km up the planet's own map colours take over (globeGlsl.ts), and they keep summer all year: a disc of the season's colours round one, there before.
+- From some 300 km up the planet's own map colours take over (globeGlsl.ts); they kept summer all year, a disc of the season's colours round one: in its season since 2026-12-13 (cover.ts `turnedNow`).
 - Firefox; the look at 1440p and 4K, where the levels reach farther and cost more; a weak card.
 - ?terrain=old has the planet's trees now, no longer the gate's own; its far land had gaps before this.

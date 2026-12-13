@@ -9,7 +9,7 @@ keeps the cover it has today. A family is finished when each of its biomes has, 
 - its row in the chain and its borders with its neighbours; its ground and its colours in its four seasons;
 - its own trees at their real height, in three ages, with their year; its small plants and what lies there; no tree that isn't its own (part 08, a row
   a biome): what grows makes a biome look as it does for the most part (the owner, 2026-12-13);
-- its sound and steps; its name at the gate, in the viewer and the explorer, and for the 2D game.
+- its sound and steps; its name at the gate, in the viewer and the explorer.
 
 Times and costs are **estimates**: a session is about an evening of work, some 20 to 25 of them in all; milliseconds are the owner's card's at 1600 by
 900, measured when the phase is built and held to the share given. **Models**: the trees and plants to make, the musts in brackets, counted on
@@ -18,7 +18,7 @@ Times and costs are **estimates**: a session is about an evening of work, some 2
 
 | Phase | The family | Land it finishes, % of an Earth-like world's | Models (musts) | Card, ms | Time, sessions |
 |---|---|---|---|---|---|
-| 0 | The list, and how much of each | None | | 0 | Half |
+| 0 | How much of each, and each one reachable | None | | 0 | Half |
 | 1 | The bare worlds, and plants where air and water allow | One world in five, and another one in seven | 1 (0) | 0 | 1 to 2 |
 | 2 | Woods, meadows and mountains: the trees' year | 16 | 22 (16), 10 of them there to finish | 0.03 | 2 |
 | 3 | Savanna, thorn scrub, deserts | 27 | 14 (8) | 0.03 | 2 |
@@ -40,14 +40,16 @@ and the short cold steppe in 6, the evergreen forest and its two trees in 7: som
 shrub steppe are one. The dry season phases 3 and 5 waited for is in, the same day (part 07); so is land no higher than the Earth's, and the table's
 shares are counted again with both (part 02's).
 
-## Phase 0: a list, and how much of each
+## Phase 0: how much of each, and each one reachable
 
-Builds: the names for the 2D game (part 04), in a list of their own in `environment.ts`, never in `VARIANTS`; `web/scripts/biomeShares.ts`, from the
+Builds (the names for the 2D game it had are dropped: the 2D game is a separate game, the owner, 2026-12-13): `web/scripts/biomeShares.ts`, from the
 scripts this plan was counted with: each cover's share of the land by kind of world, beside Earth's (rule 5.2), and a test on a dozen seeds; the
-shares in the 3D planet viewer; in Play in 3D's "On the planet", a list of this world's biomes, each taking one to its nearest place; in the Biome
-explorer, "In 3D" opens a world and a place for each.
+shares in the 3D planet viewer; in Play in 3D's "On the planet", a list of this world's biomes, each taking one to its nearest place; ~~in the Biome
+explorer, "In 3D" opens a world and a place for each~~ (the Biome explorer is the 2D game's: the planet viewer's list opens Play in 3D there instead).
 
 Checked: part 01's shares found again; every biome reached by a click, or said absent from that world.
+
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
 
 ## Phase 1: the bare worlds, and plants where air and water allow
 
@@ -62,6 +64,8 @@ Builds:
 Checked: on an Earth-like world the same picture as before, pixel for pixel but from space; before and after, on foot, 1 km up and from space, the
 same colours at each: worlds 161 (a Mars), 126 (airless), 13 (rock, no water), 107 (a Titan), 33 (lava, no oxygen), 17 (crystal), 21 (a desert world
 that gets plants); over 360 worlds, no plant on a world without life, no snow on one without water. Alien worlds stay as they are till phase 10.
+
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
 
 ## Phase 2: woods, meadows and mountains
 
@@ -78,6 +82,8 @@ Checked: every cover of the family in its four seasons, on foot and from 1 km, t
 woods to rock; a wood at real height for what it costs (part 08); six kinds where woods meet taiga, four in memory today: settled here; no tree seen
 swapping.
 
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
+
 ## Phase 3: savanna, thorn scrub and deserts
 
 Builds: acacia, baobab, the crooked trees of its wet half; grass to the thigh (B11), tufts that stand apart; termite mounds; thorn scrub, its shrubs
@@ -86,6 +92,8 @@ patches fire keeps between grass and trees (salt 2091).
 Checked: a fifth of the deserts sand; tree cover falling with the rain; the dry and the rainy season.
 **Started** (2026-12-13): its three trees and its eleven small plants modelled in three ages, through the rains and the dry season, on the 3D
 models page only ([FLORA](../FLORA.md)).
+
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
 
 ## Phase 4: water and salt that stay
 
@@ -96,6 +104,9 @@ ice; glasswort round the salt.
 Checked: world 3000's salt lake from 600 km to a man's height, no disc round the player at any; the heights the same on both sides, nothing moved
 outside the lakes; the pieces' time to make. Streams under a kilometre or so wait for the land up close's phase 7.
 **Started** (2026-12-13): its glasswort modelled in three ages, green, crimson in autumn, on the 3D models page only ([FLORA](../FLORA.md)).
+**Waits on** (2026-12-13, found starting it): the near land draws no water but the sea's. Its maker (terrainGlsl.ts `landAt`) and its CPU twin
+(land.ts) read none of the tiles' water; Play in 3D's ground (glTrial.ts) paints the map's lakes, rivers and salt only past 210 to 400 km, so a lake
+vanishes round the player. It is a change to the land's maker and to glTrial.ts, which the grass work holds: one session at a time on them.
 
 ## Phase 5: jungles and warm shores
 
@@ -106,6 +117,8 @@ Checked: a mountain of the hot belt from beach to cloud forest; the monsoon's ye
 **Started** (2026-12-13): its eight trees, its big leaves, what hangs on its trees and its shore's plants modelled in three ages, through the year,
 on the 3D models page only ([FLORA](../FLORA.md)); ivy and the screw pine (later) not yet.
 
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
+
 ## Phase 6: the cold and dry lands
 
 Builds: tundra's dwarf shrubs, cotton grass, erratics; polar desert; cold desert and shrub steppe; the steppe's year; lichen and cushions on bare
@@ -113,6 +126,8 @@ rock; blue ice where the wind sweeps it. One new tree, a cheap one: the giant ro
 Checked: tundra against alpine meadow, steppe against shrubs; shares against Earth's on 30 Earth-like worlds, within half to twice.
 **Started** (2026-12-13): cotton grass, feather grass, the giant rosette and the tumbleweed modelled in three ages, through the year, on the 3D models
 page only ([FLORA](../FLORA.md)).
+
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
 
 ## Phase 7: the mild coasts
 
@@ -122,6 +137,9 @@ patches.
 Checked: each on the coasts part 03 says, and nowhere else; purple heath at summer's end.
 **Started** (2026-12-13): its seven trees and four low plants modelled in three ages, through the year, on the 3D models page only
 ([FLORA](../FLORA.md)); the araucaria (later) not yet.
+**Waits on** (2026-12-13): a tree's word holds 64 of the pool's trees (21 kinds of 3 ages), phase 7 makes 81; and every tree's pictures on a world
+of every cover, as world 3000 is, would be some 500 MB (360 now). The owner's choice: two ages for the rarer kinds, smaller pictures, or sizes in
+2 % steps (B10 asked for 1 %).
 
 ## Phase 8: wet ground
 
@@ -131,12 +149,14 @@ Checked: the zones in order out of the water; a ribbon as wide as its valley's f
 a tile at most.
 **Started** (2026-12-13): its four trees and seven low plants modelled in three ages, through the year, on the 3D models page only
 ([FLORA](../FLORA.md)); the sundew and the pitcher plant (later) not yet.
+**Not started** (2026-12-13): how wet each place is goes in the tiles and at each vertex, the land's maker, as phase 4.
 
 ## Phase 9: fire
 
 Builds: each volcano's flows, with their dates (salt 2095); ash; plants coming back on them; lava that glows and lights what is round it; hot springs,
 their terraces, rings, steam and geysers.
 Checked: only round volcanoes that are there; old flows green in the wet tropics, black in deserts; no light without its source; no flicker.
+**Not started** (2026-12-13): its flows are drawn near one from the map's volcanoes, as phase 4 draws its water; not looked into further.
 
 ## Phase 10: alien life
 

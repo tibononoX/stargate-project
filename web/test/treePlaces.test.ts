@@ -14,7 +14,7 @@ import { offMap, onMap } from '../src/tuner/camera/globeMap.ts';
 import { ringOf } from '../src/tuner/camera/relief.ts';
 import { EXACT_AT, exactAt, exactOf, mapCellOf, ringFrom } from '../src/tuner/camera/terrain.ts';
 import { COVERS, FIRS, firShare } from '../src/tuner/camera/cover.ts';
-import { acrossOf, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL, RAW, ROUND, SHORE, SIZE_STEP, SIZES, stepIn, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
+import { acrossOf, CONIFERS, APART, bigOf, BLOCK, BLOCKS, CELL, CELL_ANGLE, CELLS, cellHash, chartFit, CLIMB, CROWN, drawOf, EVERGREEN, footOf, gathered, GROVES, latticeOf, leavesOf, lieOn, metricOf, nameOf, onChart, PATCH, patchCorner, PATCHES, POOL, RAW, ROUND, SHORE, SIZE_STEP, SIZES, stepIn, TILE, tileFrame, TILES, treeOf, treesIn, turnOf, wayOfCell, WIDEST, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { LEAF } from '../src/tuner/camera/quadtree.ts';
 
 // (The planet worked out once: some seconds.)
@@ -29,7 +29,7 @@ function stood(face: number, bi: number, bj: number, t: Trees): Stood[] {
     const [place, kept, lies] = [t.words[WORDS * k]!, t.words[WORDS * k + 1]!, t.words[WORDS * k + 2]!];
     const { x, z } = onChart(fit, ...acrossOf(place));
     const tree = treeOf(kept);
-    return { i: bi * BLOCK + ((place & 65535) + 0.5) / 256, j: bj * BLOCK + ((place >>> 16) + 0.5) / 256, x, y: footOf(t, kept), z, size: bigOf(kept), tree, reach: CROWN[nameOf(tree)] * bigOf(kept), leaves: leavesOf(kept), grove: (kept >>> 28) & 3, climbs: lieOn(fit, lies), thick: ((lies >>> 16) & 255) / 255 };
+    return { i: bi * BLOCK + ((place & 65535) + 0.5) / 256, j: bj * BLOCK + ((place >>> 16) + 0.5) / 256, x, y: footOf(t, kept), z, size: bigOf(kept), tree, reach: CROWN[nameOf(tree)] * bigOf(kept), leaves: leavesOf(kept), grove: (kept >>> 29) & 3, climbs: lieOn(fit, lies), thick: ((lies >>> 16) & 255) / 255 };
   });
 }
 /** The trees of some tiles round a place of the planet, the chart moved there: `n` by `n` tiles, from the one it is in; how many hectares of it are wooded. */
@@ -52,7 +52,7 @@ function round(latitude: number, longitude: number, n = 1): { trees: Stood[]; fa
   return { trees, face, ti, tj, hectares: (wooded * Math.sqrt(E * G - F * F) * (n * TILE) ** 2) / 1e4 };
 }
 /** Fully grown woods of three kinds on the trial's world, and woods near their limits. */
-const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-50.0398, 55.7724], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064] } as const;
+const WOODS_AT = { woods: [-6.3742, -78.1575], taiga: [-49.552, -26.8781], jungle: [1.3128, 174.2101], thin: [-43.8783, 48.9064] } as const;
 
 describe('where each tree stands', () => {
   it('cuts any planet into cells of one size, 4 to 5.6 m a side, and finds any place again', () => {
@@ -173,14 +173,33 @@ describe('where each tree stands', () => {
       expect(many, name).toBeGreaterThan(low);
       expect(many, name).toBeLessThan(high);
       const kinds = new Set(trees.map((t) => nameOf(t.tree)));
-      // (Firs alone in the taiga, none in the jungle.)
-      if (name === 'taiga') expect([...kinds]).toEqual(['spruce']);
-      else expect([...kinds].sort(), name).toEqual(name === 'jungle' ? ['beech', 'birch', 'oak'] : ['beech', 'birch', 'oak', 'spruce']);
+      // (The taiga's conifers as its climate has them, spruces and larches where winters are coldest (coniferOf), a birch in ten among them; in the woods
+      // spruces among oaks, beeches and birches; no conifer in the jungle; standing dead trees in a wood or a taiga alone, a few in a hundred: part 08.)
+      const conifers = [...kinds].filter((k) => CONIFERS.includes(k));
+      const share = (...of: string[]) => trees.filter((t) => of.includes(nameOf(t.tree))).length / trees.length;
+      const broad = [...kinds].filter((k) => !CONIFERS.includes(k) && k !== 'snag' && k !== 'blossom').sort();
+      if (name === 'taiga') {
+        expect(broad).toEqual(['birch']);
+        expect(share('birch')).toBeGreaterThan(0.05);
+        expect(share('birch')).toBeLessThan(0.15);
+      } else if (name === 'jungle') {
+        // (Its own: trees of the roof, palms, tree ferns, now and then a giant: phase 5.)
+        expect(broad.filter((k) => !['canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo'].includes(k))).toEqual([]);
+        expect(share('canopyTree')).toBeGreaterThan(0.4);
+        expect(share('palm')).toBeGreaterThan(0.15);
+        expect(share('giant')).toBeLessThan(0.05);
+      } else expect(broad, name).toEqual(['beech', 'birch', 'oak']);
+      expect(conifers.includes('spruce'), name).toBe(name !== 'jungle');
+      if (name === 'jungle') expect(share('snag')).toBe(0);
+      else {
+        expect(share('snag'), name).toBeGreaterThan(0.01);
+        expect(share('snag'), name).toBeLessThan(0.08);
+      }
       // (Each with its own woods' leaves, a fir its own all year; thick, as its wood is all round it.)
       const cover = GROVES.indexOf(name as (typeof GROVES)[number]);
       expect(trees.filter((t) => t.grove === cover).length / trees.length, name).toBeGreaterThan(0.9);
       expect(trees.every((t) => t.leaves === EVERGREEN || t.leaves % GROVES.length === t.grove)).toBe(true);
-      expect(trees.every((t) => (t.leaves === EVERGREEN) === (nameOf(t.tree) === 'spruce'))).toBe(true);
+      expect(trees.every((t) => (t.leaves === EVERGREEN) === CONIFERS.includes(nameOf(t.tree)))).toBe(true);
       expect(trees.reduce((s, t) => s + t.thick, 0) / trees.length, name).toBeGreaterThan(0.85);
       // (None nearer than half their crowns' reach: from a tile to the next too, its neighbours looked for in squares of 8 m.)
       const squares = new Map<string, Stood[]>();
@@ -285,10 +304,10 @@ describe('where each tree stands', () => {
       const place = ((ci << 8) | ((h >>> 16) & 255) | (cj << 24) | ((h >>> 24) << 16)) >>> 0;
       // (Whose leaves it has and which half's seasons, how its ground lies, how thick its wood is: told as they are.)
       const [leaves, lies] = [(h >>> 5) % (2 * GROVES.length), (h >>> 7) & 0xffffff];
-      raw.set([place, 0, (h % 241) | ((h % POOL.length) << 8) | (leaves << 12), ((lies << 8) | 1) >>> 0], at);
+      raw.set([place, 0, ((h % 121) | ((h % POOL.length) << 7) | (leaves << 13)) >>> 0, ((lies << 8) | 1) >>> 0], at);
       floats[at + 1] = 300 * Math.sin(ci / 40) + cj;
       for (const was of [...wrote.keys()]) if (((was >>> 8) & 255) === ci && was >>> 24 === cj) wrote.delete(was);
-      wrote.set(place, { y: floats[at + 1]!, size: (h % 241) * SIZE_STEP, tree: h % POOL.length, leaves: nameOf(h % POOL.length) === 'spruce' ? EVERGREEN : leaves, lies });
+      wrote.set(place, { y: floats[at + 1]!, size: (h % 121) * SIZE_STEP, tree: h % POOL.length, leaves: CONIFERS.includes(nameOf(h % POOL.length)) ? EVERGREEN : leaves, lies });
     }
     const t = gathered(raw);
     expect(t.words.length / WORDS).toBe(wrote.size);

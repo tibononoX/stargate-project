@@ -1,9 +1,8 @@
 // The woods' crowns as one sees them all together (docs/land-up-close-plan/12-the-trees.md, part 10's phase 4, R4): the light on a leaf, shared by the trees and
 // the land painted as woods, so that past where trees are drawn one by one (detail.ts `trees`) their woods go on in the same colour; and the season's leaves.
 // The crowns' own mean colour and lie are read off the impostors' pictures once they are painted (forest.ts): a tree made anew, the paint follows. Pure.
-import { TREE_NAMES } from '../trees/make.ts';
 import { COVERS, FIRS, N_COVERS, TONES_EACH } from './cover.ts';
-import { EVERGREEN, GROVES, KINDS_BY, POOL } from './treePlaces.ts';
+import { CONIFERS, EVERGREEN, FOREST_KINDS, GROVES, KINDS_BY, POOL } from './treePlaces.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 /** GLSL: how much of the sun a face turned so to it has (facing: the cosine), a leaf's wrapped softly round, wood's less. */
@@ -72,18 +71,23 @@ export const CROWNS_FIRST: Crowns = {
  * `px` pixels, four bytes each, as glTrees.ts bakeImpostor leaves them: times their cover), and the height of the eye each picture is seen from (frameAt's
  * way's y).
  */
-export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number): Crowns {
+export function crownsOf(colours: readonly Uint8Array[], surfaces: readonly Uint8Array[], radii: readonly number[], frames: number, px: number, highOf: (i: number, j: number) => number, layerOf: ArrayLike<number> = POOL.map((_, i) => i)): Crowns {
   const sums = Array.from({ length: 2 * CROWN_VIEWS }, () => new Float64Array(8));
-  const often = [1, KINDS_BY.oaks, KINDS_BY.beeches - KINDS_BY.oaks, 1 - KINDS_BY.beeches];
-  POOL.forEach(({ name }, layer) => {
-    const kind = TREE_NAMES.indexOf(name);
-    const group = kind === 0 ? 0 : CROWN_VIEWS;
+  // (The firs' crowns the spruce's, the broadleaves' by their shares; the other conifers, where they stand, as the spruce is seen.)
+  const shares: Partial<Record<string, number>> = { spruce: 1, oak: KINDS_BY.oaks, beech: KINDS_BY.beeches - KINDS_BY.oaks, birch: 1 - KINDS_BY.beeches };
+  const often = FOREST_KINDS.map((n) => shares[n] ?? 0);
+  // (Each of the pool's trees its world grows, its pictures at its layer: forest.ts.)
+  POOL.forEach(({ name }, tree) => {
+    const layer = layerOf[tree]!;
+    if (layer < 0) return;
+    const kind = FOREST_KINDS.indexOf(name);
+    const group = CONIFERS.includes(name) ? 0 : CROWN_VIEWS;
     for (let j = 0; j < frames; j++)
       for (let i = 0; i < frames; i++) {
         // (Between the two heights round its own.)
         const at = Math.min(1, Math.max(0, highOf(i, j))) * (CROWN_VIEWS - 1);
         const low = Math.min(CROWN_VIEWS - 2, Math.floor(at));
-        const big = (often[kind]! * radii[layer]! ** 2) / (px * px);
+        const big = (often[kind]! * radii[tree]! ** 2) / (px * px);
         for (let y = j * px; y < (j + 1) * px; y++)
           for (let x = i * px; x < (i + 1) * px; x++) {
             const k = (y * frames * px + x) * 4;

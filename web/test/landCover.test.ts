@@ -3,11 +3,11 @@
 import { seededPlanet, yearOf } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { BARE_UNDER, biomeAt } from '../src/tuner/camera/biomes.ts';
-import { CHOICE, COVER_GLSL, COVERS, coverClimate, coverGround, coverWeights, growingWarmth, N_COVERS, southLater, tonesNow, TONES_EACH } from '../src/tuner/camera/cover.ts';
+import { CANOPY, CHANGING, CHOICE, COVER_GLSL, COVERS, coverClimate, coverGround, coverWeights, growingWarmth, N_COVERS, SAVANNA, southLater, tonesNow, TONES_EACH, turnedNow } from '../src/tuner/camera/cover.ts';
 import { groundKind } from '../src/lib/character/surfaces.ts';
 
 const W = new Float32Array(N_COVERS);
-const pick = (c: Parameters<typeof coverWeights>[0], field = 0) => COVERS[coverWeights(c, field, 0, W).indexOf(1)];
+const pick = (c: Parameters<typeof coverWeights>[0], field = 0, above = Infinity) => COVERS[coverWeights(c, field, 0, W, undefined, above).indexOf(1)];
 
 describe('what covers the land at a spot', () => {
   it("takes the growing season's warmth as a sine's mean over the part of the year over 0.9 °C", () => {
@@ -53,10 +53,12 @@ describe('what covers the land at a spot', () => {
 
   it('is bare ground where no season reaches 3 °C, tundra over it: on foot and on the maps, by one number', () => {
     expect(BARE_UNDER).toBe(3);
-    for (const [summer, cover] of [[BARE_UNDER - 0.1, 'bare rock'], [BARE_UNDER + 0.1, 'tundra']] as const) {
+    // (On the low land, polar desert; on the mountains, bare rock: phase 6.)
+    expect(biomeAt(2500, BARE_UNDER - 0.1 - 8, 0.6, [8, 0.1, 0.5])).toBe('bare rock');
+    for (const [summer, cover] of [[BARE_UNDER - 0.1, 'polar desert'], [BARE_UNDER + 0.1, 'tundra']] as const) {
       // (A cold place, gentle and wet enough: 16 °C between its winter and its summer.)
       expect(biomeAt(100, summer - 8, 0.6, [8, 0.1, 0.5])).toBe(cover);
-      expect(pick(coverClimate(summer, 0.6, 8, 0.1, 0.5, 0))).toBe(cover);
+      expect(pick(coverClimate(summer, 0.6, 8, 0.1, 0.5, 0), 0, 100)).toBe(cover);
     }
     expect(COVER_GLSL).toContain(`(${BARE_UNDER.toFixed(1)} - summer)`);
   });
@@ -117,6 +119,28 @@ describe('what covers the land at a spot', () => {
     }
     expect(southLater(env, 3000)).toBe(0.5);
   });
+
+  it('tells the planet painted from afar how its plants have turned since their summer, in each half (globeGlsl.ts groundAt: no disc of another season)', () => {
+    const env = seededPlanet(3000);
+    const summer = tonesNow(env, 3000, 0);
+    const n = N_COVERS * TONES_EACH * 3;
+    const toneOf = (i: number) => (COVERS.indexOf(CHANGING[i]!) * TONES_EACH + (CANOPY[i] ? 1 : 0)) * 3;
+    const painted = (i: number, c: number) => (CHANGING[i] === 'savanna' ? SAVANNA[c]! : summer[toneOf(i) + c]!);
+    // (In its north's summer: its north's plants as painted but its savanna's, its south's in their winter; each half's season.)
+    const now = turnedNow(summer, summer, 1);
+    for (let i = 0; i < CHANGING.length; i++) {
+      for (let c = 0; c < 3; c++) {
+        expect(now[i * 8 + c]).toBeCloseTo(summer[toneOf(i) + c]! - painted(i, c), 6);
+        expect(now[i * 8 + 4 + c]).toBeCloseTo(summer[n + toneOf(i) + c]! - painted(i, c), 6);
+      }
+      expect([now[i * 8 + 3], now[i * 8 + 7]]).toEqual([1, -1]);
+    }
+    expect([0, 1, 2].map((c) => now[c])).toEqual([0, 0, 0]);
+    // (Half a year on, the other way round: its south's woods as painted.)
+    const later = turnedNow(tonesNow(env, 3000, 0.5), summer, -1);
+    for (let c = 0; c < 3; c++) expect(later[4 + c]).toBeCloseTo(0, 5);
+    expect(Math.abs(later[0]!) + Math.abs(later[1]!)).toBeGreaterThan(0.02);
+  });
 });
 
 describe('trees towards their limit', () => {
@@ -153,7 +177,9 @@ describe('what a step on each cover sounds of (hearing.ts underFoot)', () => {
     // (tonesNow's season: 0 the north's summer, a quarter its autumn, a half its winter.)
     expect(under('meadows', 0)).toBe('grass');
     expect(under('steppe', 0)).toBe('grass');
-    expect(under('desert', 0)).toBe('sand');
+    // (A stony desert's steps on its gravel, a sand sea's on sand: the biomes plan's phase 3.)
+    expect(under('desert', 0)).toBe('gravel');
+    expect(under('sand sea', 0)).toBe('sand');
     expect(under('bare rock', 0)).toBe('gravel');
     expect(under('woods', 0)).toBe('leaves');
     expect(under('taiga', 0)).toBe('leaves');

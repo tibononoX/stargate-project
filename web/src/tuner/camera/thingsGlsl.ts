@@ -4,7 +4,8 @@
 import { COVERS, GRASSY, N_COVERS, ofCoverGlsl, TONES_EACH } from './cover.ts';
 import { CORNER_GLSL, GATE_CORNER_GLSL, ROUND_GLSL } from './glsl.ts';
 import { SIZED, WARMTH } from './thingPlaces.ts';
-import { ballOf, KINDS, ROCK_TINT, type Kind } from './things.ts';
+import { ballOf, isPlant, KINDS, modelOf, ROCK_TINT, type Kind, type Plant } from './things.ts';
+import { EVERGREEN } from './treePlaces.ts';
 import { BED, BROKEN, FORMS, STONES, WORN, type Form } from '../rocks/make.ts';
 import { GROWS, MOSS_GLSL, ROCK_GLSL } from '../rocks/paint.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
@@ -17,10 +18,19 @@ const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(+n.toFixed
  * A thing is its model down to so many pixels across (its ball), its picture under that; from the one to the other over these. What is thin is its model farther:
  * its three pictures mixed, seen bigger, had a flower's head in three places.
  */
-const SLIGHT: readonly Kind[] = ['tuft', 'yellow', 'orange', 'white', 'mushroom'];
+const SLIGHT: readonly Kind[] = ['tuft', 'white', 'spike'];
 const PICTURED = { from: 28, to: 22 } as const;
 const PICTURED_SLIGHT = { from: 13, to: 10 } as const;
-export const picturedOf = (kind: Kind) => (SLIGHT.includes(kind) ? PICTURED_SLIGHT : PICTURED);
+/**
+ * What carpets the ground (a taiga's berry shrubs, its lichen) is its picture sooner: so many of them near would cost too much as models. The flora's clumps
+ * (its flowers, a few to a clump, its mushrooms) are pictured as most are, the thin tall ones (umbels, spikes) later (SLIGHT): their faces are many more than
+ * today's single flowers'.
+ */
+export const HEAVY: readonly Kind[] = ['berry', 'lichen'];
+/** The small plants drawn in their fewer faces (the flora's middle level): all but the bushes and the dead wood. */
+export const FEWER: readonly Kind[] = ['berry', 'lichen', 'cushion', 'fern', 'yellow', 'orange', 'white', 'spike', 'mushroom', 'tussock', 'cotton', 'feather'];
+const PICTURED_HEAVY = { from: 60, to: 48 } as const;
+export const picturedOf = (kind: Kind) => (SLIGHT.includes(kind) ? PICTURED_SLIGHT : HEAVY.includes(kind) ? PICTURED_HEAVY : PICTURED);
 /** It is gone under so many pixels across, from these on. */
 export const LEAST = { from: 1.4, to: 0.9 } as const;
 /** The pictures of each: seen from so many ways (a side of the hemi-octahedron: glTrees.ts OCTAHEDRON), so many px square, their sizes, each half the last. */
@@ -29,14 +39,21 @@ export const FRAME_PX = 32;
 export const MIPS = 5;
 /** How ready a rock's place is for moss (rocks/paint.ts rockMoss_), in its pictures: from so far under 0, over so much. */
 const READY = [0.6, 2.4] as const;
-/** The two of the world's colours a kind is painted in, by number (things.ts, its corners' colours); the rest of it its own colours. */
+/**
+ * The two of the world's colours a kind is painted in, by number (things.ts, its corners' colours); the rest of it its own colours. A plant's (things.ts PLANTS)
+ * are its own, its leaves its kind's now (PLANT_TINT: plants.ts plantLooks).
+ */
+export const PLANT_TINT = 6;
 const OF_ROCK = Object.fromEntries(FORMS.map((form) => [form, [2, 4]])) as unknown as Record<Form, readonly [number, number]>;
-export const PAIRS: Record<Kind, readonly [number, number]> = { ...OF_ROCK, bush: [0, 1], log: [5, 4], stump: [5, 4], fern: [3, 1], tuft: [3, 1], yellow: [1, 3], orange: [1, 3], white: [1, 3], mushroom: [1, 3] };
+export const PAIRS: Record<Kind, readonly [number, number]> = {
+  ...OF_ROCK, tuft: [3, 1],
+  ...(Object.fromEntries(KINDS.filter(isPlant).map((k) => [k, [PLANT_TINT, PLANT_TINT]])) as unknown as Record<Plant, readonly [number, number]>),
+};
 /** Those that lie as their ground does; the others stand upright. */
 const LIES: readonly Kind[] = [...FORMS, 'log'];
 /** Those the season's snow covers, as it does the grass; those that only flower while it is warm (°C). */
-const LOW: readonly Kind[] = ['fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom'];
-const FLOWERS: readonly Kind[] = ['yellow', 'orange', 'white'];
+const LOW: readonly Kind[] = ['fern', ...STONES, 'tuft', 'yellow', 'orange', 'white', 'mushroom', 'berry', 'lichen', 'cushion', 'spike', 'tussock', 'cotton', 'feather'];
+const FLOWERS: readonly Kind[] = ['yellow', 'orange', 'white', 'spike'];
 const BLOOMS = [4, 9] as const;
 const any = (of: readonly Kind[]) => of.map((k) => `kind == ${KINDS.indexOf(k)}`).join(' || ');
 /** Whether a kind is one of some that stand side by side in KINDS. */
@@ -47,7 +64,7 @@ const THE_ROCKS = among([...WORN, ...BROKEN]);
  * A thing's own: its ball (its model's middle, its radius); which way it lies; its colours now; whether it is there at this season. After u_tones (cover.ts
  * tonesNow), u_season. `kind`: KINDS.
  */
-const OWN_GLSL = `
+export const OWN_GLSL = `
 uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
 uniform float u_season;
 uniform vec3 u_rock;
@@ -106,7 +123,8 @@ mat3 laid(int kind, float turn, vec3 g) {
 }
 // How far its model has given way to its picture, so many pixels across: 0 to 1.
 float givenWay(int kind, float px) {
-  return ${any(SLIGHT)} ? clamp((${f(PICTURED_SLIGHT.from)} - px) / ${f(PICTURED_SLIGHT.from - PICTURED_SLIGHT.to)}, 0.0, 1.0) : clamp((${f(PICTURED.from)} - px) / ${f(PICTURED.from - PICTURED.to)}, 0.0, 1.0);
+  vec2 at = ${any(SLIGHT)} ? vec2(${f(PICTURED_SLIGHT.from)}, ${f(PICTURED_SLIGHT.to)}) : ${any(HEAVY)} ? vec2(${f(PICTURED_HEAVY.from)}, ${f(PICTURED_HEAVY.to)}) : vec2(${f(PICTURED.from)}, ${f(PICTURED.to)});
+  return clamp((at.x - px) / (at.x - at.y), 0.0, 1.0);
 }`;
 
 /**
@@ -128,7 +146,7 @@ export function laidOf(kind: Kind, turn: number, ground: readonly [number, numbe
 }
 
 /** How much light a kind lets through: leaves (lit as the trees' are: over a half), blades, the rest none. */
-const THIN_GLSL = `${any(['bush', 'fern'])} ? 0.6 : ${any(['tuft'])} ? 0.4 : 0.0`;
+const THIN_GLSL = `${any(['bush', 'fern', 'berry'])} ? 0.6 : ${any(['tuft'])} ? 0.4 : 0.0`;
 /**
  * What a rock's pixels are told to paint it by (rocks/paint.ts rockPaint), beside its stone's colour: where on it, m, in its own frame, its foot at y 0; where across
  * its beds, m, how light it is there, how much of an edge; what lies on it there (GROWS) and its own number (0: no rock); its moss's colour and its size; its frame
@@ -210,6 +228,9 @@ precision highp usampler2DArray;
 layout(location = 4) in uvec4 a_thing;
 uniform vec3 u_eyeAt;
 uniform float u_focal;
+// A plant's leaves now, its kind's in each half of the planet, and whether it is seen now (a flower out of bloom is not: plants.ts plantLooks); with the
+// world's leaves against the flora's (u_leaves, treePlacesGlsl.ts TREE_SEEN_GLSL's: canopy.ts leavesNow, its fir's).
+uniform vec4 u_plantLooks[${2 * KINDS.length}];
 // How far they are drawn, m; the window, px.
 uniform float u_reach;
 uniform vec2 u_window;
@@ -271,7 +292,10 @@ void main() {
   int cover = int((a_thing.z >> 24) & 31u);
   float now = warmNow(float(a_thing.w & 1023u) / ${f(WARMTH.of)} + ${f(WARMTH.from)}, float((a_thing.w >> 10) & 255u) / ${f(WARMTH.of)}, south);
   float snow = snowOn(cover, now, int((a_thing.w >> 18) & 3u));
-  if (shown <= 0.0 || clip.w <= 0.0 || any(greaterThan(abs(clip.xy), edge)) || !thereNow(kind, snow, now, clamp((own.y - 0.82) / 0.34, 0.0, 0.999))) return;
+  bool plant = PAIRS[kind].x == ${PLANT_TINT};
+  vec4 look_ = plant ? u_plantLooks[kind * 2 + int(south)] : vec4(1.0);
+  float chance_ = clamp((own.y - 0.82) / 0.34, 0.0, 0.999);
+  if (shown <= 0.0 || clip.w <= 0.0 || any(greaterThan(abs(clip.xy), edge)) || !thereNow(kind, snow, now, chance_) || chance_ >= look_.a) return;
   // (As near as its ball's near side: its own ground never hides its foot.)
   vec4 near = u_see * vec4(centre + toward * r, 1.0);
   gl_Position = vec4(clip.xy, near.z / max(near.w, 0.01) * clip.w, clip.w);
@@ -290,15 +314,16 @@ void main() {
   v_centre = centre;
   // (Its radius; how soft its light's edges are, the smaller the softer, but a flower's, flat; how much of a pixel it fills where it is less than one; how thick its wood is there.)
   v_ball = vec4(r, ${any(FLOWERS)} ? 0.03 : mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), treeThick(a_thing.xyz));
-  v_tintA = tintOf(PAIRS[kind].x, cover, south, foot.xz) * own.y;
-  v_tintB = tintOf(PAIRS[kind].y, cover, south, foot.xz) * own.y;
+  v_tintA = (plant ? look_.rgb * u_leaves[${EVERGREEN}] : tintOf(PAIRS[kind].x, cover, south, foot.xz)) * own.y;
+  v_tintB = plant ? vec3(0.0) : tintOf(PAIRS[kind].y, cover, south, foot.xz) * own.y;
   if (rocky(kind)) {
     // (A rock: its lichens on the whole, as its model has them one by one; how much moss and dark skin its cover has.)
     vec3 grows = growsOn(cover);
     v_tintA = mix(v_tintA, vec3(0.63, 0.63, 0.5) * (0.45 + 0.6 * dot(v_tintA, vec3(0.34))), 0.12 * grows.y);
     v_much = grows.xz;
   }
-  v_snow = snow;
+  // (A plant's model wears no snow, as the trees' don't.)
+  v_snow = plant ? 0.0 : snow;
   v_shown = vec2(0.0, shown);
   round_(centre);
   gateOn(centre, normalize(toward + vec3(0.0, 1.0, 0.0)), v_blue, v_orange);

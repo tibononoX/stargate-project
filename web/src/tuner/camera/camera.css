@@ -400,6 +400,23 @@
   font: 14px 'Exo 2', sans-serif;
   cursor: pointer;
 }
+.camera-biomes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.camera-biomes > span {
+  flex-basis: 100%;
+}
+.camera-biomes button output {
+  margin-left: 4px;
+  color: rgb(200, 190, 180);
+}
+.camera-biomes button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .camera-menu-page button:not(.link, .helpTipButton, .volumeMute):hover,
 .camera-menu-page button:not(.link, .helpTipButton, .volumeMute):focus-visible {
   border-color: rgb(238, 127, 79);

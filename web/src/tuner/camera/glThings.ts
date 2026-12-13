@@ -16,9 +16,15 @@ import { MAKER_VS } from './terrainGlsl.ts';
 import { BLOCK, footOf, lieOn, RAW, ROUND, TILE, TILES, turnOf, type Trees } from './treePlaces.ts';
 import { LIES_FS } from './treePlacesGlsl.ts';
 import { BIG, bigOf, CLASSES, classOf, coverOf, FINE, gatheredThings, kindOf, LAIN, liesOf, ROOMS, SIZED, southOf, thingsIn, warmthOf, widestFirst, wideOf, type Which } from './thingPlaces.ts';
-import { COVERS } from './cover.ts';
-import { ballOf, farMesh, isRock, KINDS, modelOf, ROCK_TINT, type Kind } from './things.ts';
-import { FRAME_PX, FRAMES, laidOf, LEAST, MIPS, PAIRS, PICTURE_FS, PICTURE_VS, picturedOf } from './thingsGlsl.ts';
+import { COVERS, season, southLater } from './cover.ts';
+import { ballOf, farMesh, isPlant, isRock, KINDS, modelOf, plantOf, ROCK_TINT, scaleOf, type Kind, type Plant } from './things.ts';
+import { LAG } from '@stargate/shared';
+import { STRIDE } from '../trees/make.ts';
+import { lookNow, type LookNow } from './treeYear.ts';
+import { worldForms } from './worldBlock.ts';
+import { meanLeafOf, pictureLook, plantLooks, speckLooks } from './plants.ts';
+import { PLANT_PICTURE_FS, PLANT_PICTURE_VS, plantFs, plantVs } from './plantsGlsl.ts';
+import { FEWER, FRAME_PX, FRAMES, laidOf, LEAST, MIPS, PAIRS, PICTURE_FS, PICTURE_VS, picturedOf } from './thingsGlsl.ts';
 import type { RockHere } from './rockSolids.ts';
 
 type V3 = readonly [number, number, number];
@@ -134,7 +140,8 @@ export class Strewn extends Lattice<Lying> {
   }
 }
 
-type Mesh = { corners: WebGLBuffer; triangles: WebGLBuffer; count: number };
+/** (`flora`: a plant's, the flora's layout, drawn by plantsGlsl.ts; `index`: its numbers' type.) */
+type Mesh = { corners: WebGLBuffer; triangles: WebGLBuffer; count: number; flora: boolean; index: number };
 /** Those of a kind among some (Near), the nearest first, by how far in BINS steps: their places (NEAR), how many there are, how many up to each step's end; how far any reaches past its own, m. */
 type List = { vao: WebGLVertexArrayObject; places: WebGLBuffer; mesh: Mesh; many: number; ends: Uint32Array; spare: number };
 /** Some of what is round a place: of which lattice, as which models; round where and for what they were looked for; a list a kind; how long each step is, m. */
@@ -165,6 +172,10 @@ export class Things {
   private readonly on = new Float32Array(8);
   private readonly points: WebGLVertexArrayObject;
   private readonly painter: Made;
+  /** What draws the plants (plantsGlsl.ts): their models, their models' depth alone, their pictures. */
+  private readonly plants: { main: Made; depth: Made; picture: Made };
+  /** The plants' year now (plants.ts), each half of the planet's, and their pictures' looks. */
+  private year: { at: number; of: typeof ENV; north: Record<Plant, LookNow>; south: Record<Plant, LookNow>; specks: Float32Array } | null = null;
   private pictures: { colours: WebGLTexture; ways: WebGLTexture } | null = null;
   /** Its world's rocks (rocks/quarry.ts): asked for once its planet is made, by its bedrock (which goes by where its gate stands); come, and not yet told the card; their grain, there once they are. */
   private env: Environment | null = null;
@@ -191,13 +202,22 @@ export class Things {
     this.big = new Strewn(gl, 'big', grows, compile(MAKER_VS, LIES_FS));
     this.small = new Strewn(gl, 'small', grows, null);
     this.painter = compile(PICTURE_VS, PICTURE_FS);
+    this.plants = { main: compile(plantVs(false), plantFs(false)), depth: compile(plantVs(true), plantFs(true)), picture: compile(PLANT_PICTURE_VS, PLANT_PICTURE_FS) };
     this.smooth = (gl.getParameter(gl.SAMPLES) as number) > 0;
     this.points = gl.createVertexArray()!;
     gl.bindVertexArray(this.points);
     gl.enableVertexAttribArray(4);
     gl.bindVertexArray(null);
-    for (const kind of KINDS) if (!isRock(kind)) this.full[kind] = this.meshOf(shared(modelOf(kind).corners));
+    for (const kind of KINDS)
+      if (!isRock(kind))
+        // (The small plants, FEWER, in their fewer faces: the flora's middle level.)
+        this.full[kind] = isPlant(kind) ? this.meshOf(shared(plantOf(kind)[FEWER.includes(kind) ? 'mid' : 'full'], STRIDE), true) : this.meshOf(shared(modelOf(kind).corners));
     this.rough.bush = this.meshOf(shared(farMesh()));
+  }
+
+  /** The programs it has made, for what the trial gives them all each beat. */
+  get all(): Made[] {
+    return [this.plants.main, this.plants.depth];
   }
 
   /** Its world's rocks asked for, once for its bedrock; told the card once they are there, in place of any other world's. */
@@ -256,9 +276,10 @@ export class Things {
     gl.uniform3f(u.u_shady!, much * north[0], 0, much * north[1]);
   }
 
-  private meshOf({ corners, triangles }: Cut): Mesh {
+  /** A model told the card (`flora`: a plant's, its corners the flora's layout, drawn by plantsGlsl.ts). */
+  private meshOf({ corners, triangles }: Shared, flora = false): Mesh {
     const gl = this.gl;
-    const made = { corners: gl.createBuffer()!, triangles: gl.createBuffer()!, count: triangles.length };
+    const made = { corners: gl.createBuffer()!, triangles: gl.createBuffer()!, count: triangles.length, flora, index: triangles instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, made.corners);
     gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
@@ -276,11 +297,13 @@ export class Things {
     const places = gl.createBuffer()!;
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.corners);
-    for (let i = 0; i < 3; i++) {
+    // (A plant's corners four threes, the flora's: its places after them.)
+    const base = mesh.flora ? 4 : 3;
+    for (let i = 0; i < base; i++) {
       gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12);
+      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, mesh.flora ? STRIDE * 4 : 36, i * 12);
     }
-    for (let i = 3; i < 6; i++) {
+    for (let i = base; i < base + 3; i++) {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribDivisor(i, 1);
     }
@@ -369,22 +392,27 @@ export class Things {
     this.bins.set(bins);
     this.laid = new Float32Array(2 * found.length);
   }
-  /** Some of them drawn (their program in use): those from `beyond` to `within` m of where they were looked for. */
-  private models(set: Near, within = Infinity, beyond = -Infinity): number {
+  /**
+   * Some of them drawn (their program in use): those from `beyond` to `within` m of where they were looked for; the plants' (`flora`: plantsGlsl.ts's program,
+   * `each` telling it each kind's look) or the rest.
+   */
+  private models(set: Near, within = Infinity, beyond = -Infinity, flora = false, each: ((kind: Kind) => void) | null = null): number {
     const gl = this.gl;
     let many = 0;
-    for (const list of Object.values(set.lists)) {
-      if (!list.many) continue;
+    for (const [kind, list] of Object.entries(set.lists) as [Kind, List][]) {
+      if (!list.many || list.mesh.flora !== flora) continue;
       let [first, end] = [0, 0];
       for (let b = 0; b < BINS; b++) {
         if ((b + 1) * set.step + list.spare <= beyond) first = list.ends[b]!;
         if (b * set.step - list.spare < within) end = list.ends[b]!;
       }
       if (end <= first) continue;
+      each?.(kind);
       gl.bindVertexArray(list.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, list.places);
-      for (let i = 0; i < 3; i++) gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, NEAR * 4, (first * NEAR + 4 * i) * 4);
-      gl.drawElementsInstanced(gl.TRIANGLES, list.mesh.count, gl.UNSIGNED_SHORT, 0, end - first);
+      const base = flora ? 4 : 3;
+      for (let i = 0; i < 3; i++) gl.vertexAttribPointer(base + i, 4, gl.FLOAT, false, NEAR * 4, (first * NEAR + 4 * i) * 4);
+      gl.drawElementsInstanced(gl.TRIANGLES, list.mesh.count, list.mesh.index, 0, end - first);
       many += end - first;
     }
     gl.bindVertexArray(null);
@@ -403,7 +431,7 @@ export class Things {
     this.reach = high < reach ? reach : 0;
     this.smallReach = high < SMALL_REACH && reach > 0 ? SMALL_REACH : 0;
     this.dig();
-    if (!this.pictures && this.grain && this.painter.p) this.paint();
+    if (!this.pictures && this.grain && this.painter.p && this.plants.picture.p) this.paint();
     if (this.reach) this.big.prepare(eye.x, eye.z, Math.sqrt(reach ** 2 - high ** 2), now, setLand);
     if (this.smallReach) this.small.prepare(eye.x, eye.z, Math.sqrt(SMALL_REACH ** 2 - high ** 2), now, setLand);
     this.counts.waiting = (this.reach ? this.big.counts.waiting : 0) + (this.smallReach ? this.small.counts.waiting : 0);
@@ -431,6 +459,14 @@ export class Things {
     gl.uniform1f(thing.u.u_life!, lives);
     this.paintsRocks(thing.u);
     this.counts.models += this.models(this.sets.big, within, beyond) + this.models(this.sets.small, within, beyond);
+    const plant = this.plants.main;
+    if (plant.p) {
+      gl.useProgram(plant.p);
+      gl.uniformMatrix4fv(plant.u.u_see!, false, see);
+      gl.uniform1f(plant.u.u_focal!, this.focal);
+      const each = (kind: Kind) => this.lookOf(plant, kind);
+      this.counts.models += this.models(this.sets.big, within, beyond, true, each) + this.models(this.sets.small, within, beyond, true, each);
+    }
     const { eye, isSeen } = this.seenBy;
     gl.useProgram(speck.p);
     const u = speck.u;
@@ -446,6 +482,7 @@ export class Things {
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.u_pictures!, UNITS[0]);
     gl.uniform1i(u.u_pictureWays!, UNITS[1]);
+    if (u.u_plantLooks) gl.uniform4fv(u.u_plantLooks, this.yearNow().specks);
     drawnGround(gl, u, land);
     gl.bindVertexArray(this.points);
     if (this.smooth) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -486,6 +523,7 @@ export class Things {
     this.depths(see);
     this.models(set);
     if (!far) this.models(sets.ferns);
+    this.plantDepths(see, far ? [set] : [set, sets.ferns]);
   }
   /** What of them may stand before the gate's lights (the chart's middle), its depth alone: what is big within `reach` m of the eye, by the way to it (HIDES). */
   hide(see: readonly number[], reach: number) {
@@ -499,6 +537,56 @@ export class Things {
     });
     this.depths(see);
     this.models(this.sets.hide);
+    this.plantDepths(see, [this.sets.hide]);
+  }
+  /** The plants among some, their depth alone (their leaves' holes and those fallen let the light through). */
+  private plantDepths(see: readonly number[], sets: readonly Near[]) {
+    const made = this.plants.depth;
+    if (!made.p) return;
+    const gl = this.gl;
+    gl.useProgram(made.p);
+    gl.uniformMatrix4fv(made.u.u_see!, false, see);
+    gl.uniform1f(made.u.u_focal!, 0);
+    for (const set of sets) this.models(set, Infinity, -Infinity, true, (kind) => this.lookOf(made, kind));
+  }
+  /** The plants' year now: each kind's look in each half of the planet (plants.ts), their pictures' too. */
+  private yearNow() {
+    const at = season.phase - LAG;
+    if (this.year?.at !== at || this.year.of !== ENV) {
+      const blooms = worldForms().blooms;
+      const [north, south] = [plantLooks(at, blooms), plantLooks(at + southLater(ENV, SEED), blooms)];
+      this.year = { at, of: ENV, north, south, specks: speckLooks(north, south, this.year?.specks) };
+    }
+    return this.year;
+  }
+  /** A plant's look now, its bark and its crown, for its models' draw (`made`: their program, in use). */
+  private lookOf(made: Made, kind: Kind) {
+    if (!isPlant(kind)) return;
+    const { gl } = this;
+    const u = made.u;
+    if (u.u_toneAs) {
+      const { north, south } = this.yearNow();
+      const [n, s] = [north[kind], south[kind]];
+      gl.uniform3fv(u.u_toneAs, [...n.toneA, ...s.toneA]);
+      gl.uniform3fv(u.u_toneBs!, [...n.toneB, ...s.toneB]);
+      gl.uniform1fv(u.u_shares!, [n.leaves, s.leaves]);
+      gl.uniform4fv(u.u_blooms!, [...n.bloom, ...s.bloom]);
+      gl.uniform4fv(u.u_fruits!, [...n.fruit, ...s.fruit]);
+      gl.uniform1fv(u.u_budsOf!, [n.buds, s.buds]);
+    }
+    this.barkOf(made, kind);
+  }
+  /**
+   * (Its crown's size its own, however small: forest.ts holds a tree's to 0.3 m at least. One with no leaves, the lichen, has no crown: the whole of it its
+   * crown, as broad as high, never darker inside.)
+   */
+  private barkOf(made: Made, kind: Plant) {
+    const { gl } = this;
+    const tree = plantOf(kind);
+    const has = tree.crown.every(Number.isFinite) && tree.crownSize.every(Number.isFinite);
+    if (made.u.u_bark) gl.uniform3fv(made.u.u_bark, tree.bark);
+    if (made.u.u_crown) gl.uniform3fv(made.u.u_crown, has ? tree.crown : [0, 0, 0]);
+    if (made.u.u_crownSize) gl.uniform3fv(made.u.u_crownSize, has ? tree.crownSize.map((v) => Math.max(0.03, v)) : [100, 100, 100]);
   }
   private depths(see: readonly number[]) {
     const { gl } = this;
@@ -560,10 +648,12 @@ export class Things {
     const [fbo, read, depth] = [gl.createFramebuffer()!, gl.createFramebuffer()!, gl.createRenderbuffer()!];
     gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, side * FINER, side * FINER);
-    const { p, u } = this.painter;
-    gl.useProgram(p);
-    this.paintsRocks(u);
+    // (The rocks' grain and beds, told their program once: the plants' own draws no rock.)
+    gl.useProgram(this.painter.p);
+    this.paintsRocks(this.painter.u);
     for (const [layer, kind] of KINDS.entries()) {
+      const plant = isPlant(kind);
+      const { p, u } = plant ? this.plants.picture : this.painter;
       const { centre: c, radius: R } = ballOf(kind);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       fine.forEach((t, k) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, t, 0));
@@ -576,13 +666,29 @@ export class Things {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(p);
-      gl.uniform2i(u.u_pair!, ...(PAIRS[kind] as [number, number]));
-      gl.uniform1f(u.u_bush!, kind === 'bush' ? 1 : 0);
-      gl.uniform1f(u.u_rocky!, isRock(kind) ? 1 : 0);
-      gl.uniform1f(u.u_wide!, (2 * R) / FRAME_PX);
+      if (plant) {
+        gl.uniform1f(u.u_scale!, scaleOf(kind));
+        gl.uniform3fv(u.u_meanLeaf!, meanLeafOf(kind));
+        const l = pictureLook(kind, worldForms().blooms);
+        const look = lookNow([l, l, l, l], 0);
+        gl.uniform3fv(u.u_toneA!, look.toneA);
+        gl.uniform3fv(u.u_toneB!, look.toneB);
+        gl.uniform1f(u.u_leaves!, look.leaves);
+        gl.uniform4fv(u.u_bloom!, look.bloom);
+        gl.uniform4fv(u.u_fruit!, look.fruit);
+        gl.uniform1f(u.u_buds!, look.buds);
+        this.barkOf(this.plants.picture, kind);
+      } else {
+        gl.uniform2i(u.u_pair!, ...(PAIRS[kind] as [number, number]));
+        // (The bush is a plant, pictured by the plants' program: none here.)
+        gl.uniform1f(u.u_bush!, 0);
+        gl.uniform1f(u.u_rocky!, isRock(kind) ? 1 : 0);
+        gl.uniform1f(u.u_wide!, (2 * R) / FRAME_PX);
+      }
       const list = this.listOf(this.sets[(BIG as readonly Kind[]).includes(kind) ? 'big' : 'small'], kind)!;
       gl.bindVertexArray(list.vao);
-      for (let i = 3; i < 6; i++) gl.disableVertexAttribArray(i);
+      const base = list.mesh.flora ? 4 : 3;
+      for (let i = base; i < base + 3; i++) gl.disableVertexAttribArray(i);
       for (let j = 0; j < FRAMES; j++)
         for (let i = 0; i < FRAMES; i++) {
           const { way, right, up } = frameAt(i, j);
@@ -594,9 +700,9 @@ export class Things {
           gl.uniformMatrix4fv(u.u_view!, false, m);
           gl.uniform3f(u.u_right!, ...right);
           gl.uniform3f(u.u_up!, ...up);
-          gl.drawElements(gl.TRIANGLES, list.mesh.count, gl.UNSIGNED_SHORT, 0);
+          gl.drawElements(gl.TRIANGLES, list.mesh.count, list.mesh.index, 0);
         }
-      for (let i = 3; i < 6; i++) gl.enableVertexAttribArray(i);
+      for (let i = base; i < base + 3; i++) gl.enableVertexAttribArray(i);
       gl.bindVertexArray(null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, read);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
@@ -635,17 +741,20 @@ export class Things {
     this.grain?.forEach((t) => gl.deleteTexture(t));
   }
 }
-/** A model's corners told once each, however many faces share them. */
-function shared(mesh: Float32Array): Cut {
+/** A model told the card: its corners, its triangles (a plant's may need more than 16 bits). */
+type Shared = { corners: Float32Array; triangles: Uint16Array | Uint32Array };
+/** A model's corners told once each, however many faces share them (so many numbers each: 9 a thing's, STRIDE a plant's). */
+function shared(mesh: Float32Array, stride = 9): Shared {
   const seen = new Map<string, number>();
   const corners: number[] = [];
-  const triangles = new Uint16Array(mesh.length / 9);
-  for (let i = 0; i < triangles.length; i++) {
-    const v = mesh.subarray(i * 9, i * 9 + 9);
+  const n = mesh.length / stride;
+  const triangles = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = mesh.subarray(i * stride, i * stride + stride);
     const key = v.join();
     let at = seen.get(key);
     if (at === undefined) {
-      seen.set(key, (at = corners.length / 9));
+      seen.set(key, (at = corners.length / stride));
       corners.push(...v);
     }
     triangles[i] = at;

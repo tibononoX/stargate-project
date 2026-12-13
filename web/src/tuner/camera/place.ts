@@ -1,6 +1,8 @@
 // Where the gate stands on its planet (docs/TERRAIN_RULES.md section 0, docs/TERRAIN_PLAN.md phase 6; the owner's decision, 2026-12-09: "don't bend
 // anything, just let the generation do its work and place the gate without altering the terrain"): the planet made, then its gate drawn among the places
 // it can stand, and what it is there read off the place. Nothing of the land is changed for it. Pure.
+import { rowOf } from './biomeKit.ts';
+import type { KitNumbers } from './kit.ts';
 import { gateSurvival, gateTemperature, seededRandom, survival, type Biome, type Environment, type StarSystem, type SurvivalProblem } from '@stargate/shared';
 import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { pastNoon } from './climate.ts';
@@ -151,31 +153,12 @@ export type Placed = GatePlace & {
 
 /** The game's biome for a quick one: its climate's (a salt flat where its salt lies dry). */
 export function gameBiome(quick: QuickBiome, salt: boolean, dry = false): Biome {
-  switch (quick) {
-    case 'ice':
-    case 'sea ice':
-      return 'ice';
-    case 'bare rock':
-      return 'rocky';
-    case 'tundra':
-      return 'tundra';
-    case 'taiga':
-      return 'taiga';
-    case 'woods':
-      return dry ? 'mediterranean' : 'forest';
-    case 'meadows':
-      return salt ? 'saltflat' : dry ? 'mediterranean' : 'plains';
-    case 'steppe':
-      return salt ? 'saltflat' : 'plains';
-    case 'savanna':
-      return 'savanna';
-    case 'jungle':
-      return 'jungle';
-    case 'desert':
-      return salt ? 'saltflat' : 'desert';
-    case 'sea':
-      return 'beach';
-  }
+  if (quick === 'sea') return 'beach';
+  if (quick === 'sea ice') return 'ice';
+  if (salt && (quick === 'meadows' || quick === 'steppe' || quick === 'desert')) return 'saltflat';
+  if (dry && (quick === 'woods' || quick === 'meadows')) return 'mediterranean';
+  // (The rest by its row in the biomes' table, biomeKit.ts.)
+  return rowOf(quick)!.game;
 }
 
 /** What a place is to the gate: its map there, whether it can stand there, how steep, whether kind, by water. */
@@ -278,7 +261,7 @@ const norm = (v: readonly number[]): V3 => {
 };
 
 /** Where on a planet its gate could stand: each cell's middle and what it is there, which it can stand on (`able`), how likely each is. */
-export type Places = { size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean; tilt: number; radiusKm: number; sunward: V3 | null };
+export type Places = { kit: KitNumbers; size: number; ups: V3[]; spots: Spot[]; able: number[]; weights: number[]; makeDo: boolean; spot: (up: V3) => Spot; ok: (s: Spot) => boolean; tilt: number; radiusKm: number; sunward: V3 | null };
 
 export function placesOf(map: GlobeMap, env: Environment, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn): Places {
   const { size, cells, radiusKm } = map;
@@ -342,7 +325,7 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
   }
   const anyKind = able.some((c) => spots[c]!.livable);
   const weights = able.map((c) => areas[c]! * (anyKind && spots[c]!.livable ? KIND : 1) * (spots[c]!.byWater ? BY_WATER : 1) * (spots[c]!.lit ? 1 : 1 / LIGHT.times));
-  return { size, ups, spots, able, weights, makeDo, spot, ok, tilt: drawn.tilt, radiusKm, sunward: map.sunward };
+  return { kit: map.kit, size, ups, spots, able, weights, makeDo, spot, ok, tilt: drawn.tilt, radiusKm, sunward: map.sunward };
 }
 
 /**
@@ -406,7 +389,7 @@ export function drawPlace(places: Places, seed: number, finest: Finest | null = 
   const facing = random() * 2 * Math.PI;
   const latitude = Math.asin(Math.max(-1, Math.min(1, up[1]))) / RAD;
   const [above, warmth, rain] = [here.at[0]!, here.at[1]!, here.at[2]!];
-  const quick = biomeAt(Math.max(1, above), warmth, rain, here.climate);
+  const quick = biomeAt(Math.max(1, above), warmth, rain, here.climate, here.at[3] ?? 0, places.kit);
   return {
     up,
     facing,

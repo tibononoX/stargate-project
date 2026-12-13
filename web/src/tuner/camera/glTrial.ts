@@ -3,7 +3,7 @@
 // whole sky (glSky360.ts) round them. Rough: a trial.
 import { BARE_UNDER } from './biomes.ts';
 import { CANOPY_GLSL, leavesNow, LIT_BY_GLSL, SHADE_GLSL } from './canopy.ts';
-import { CHOICE, COVER_GLSL, COVERS, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
+import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, TONES_EACH, WOODED } from './cover.ts';
 import { ENV, SEED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
@@ -390,7 +390,7 @@ ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
   // (Its borders a pixel wide: how much its margins change across one.)
   float s = 0.6 * (fwidth(field) + fwidth(summer) / ${CHOICE.warmth.toFixed(1)}) + 0.002;
   float growing = growingWarmth(warm, half_);
-  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), 0.0, field, s);
+  coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), 0.0, field, s, high - u_land.x);
   float north = smoothstep(-0.05, 0.05, v_north.z);
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   int top = 0;
@@ -428,7 +428,8 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
   firsC_ = firShare(warm, field);
   // (Its season now: its winter's warmth at its year's coldest, the field making its snow's edge ragged.)
   seasonC_ = warm + half_ * mix(-u_season, u_season, north) + 1.5 * field;
-  snowNow_ = tone(-1.0 - seasonC_, 0.3);
+  // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
+  snowNow_ = tone(mix(-1.0, kit_.z, kit_.x) - seasonC_, 0.3);
 }
 #define GRASS_ grassC_
 #define SOIL_ soilC_
@@ -438,8 +439,9 @@ ${COVERS.map((_, i) => `    if (${i} != top && cw${i}_ > next) { next = cw${i}_;
 #define COVER_ROCK cw1_
 #define WOODED_ woodedC_
 #define SNOW_NOW snowNow_
-// Its bare soil among its plants: a desert's, a tundra's patches by its trees' tops' noise (the far land's and the ground's at one's feet alike).
-float soilOf(float tops) { return cw9_ + 0.35 * cw2_ * tone(tops - 0.62, 0.03); }
+// Its bare soil among its plants: a desert's and every cover's without grass (biomeKit.ts), a tundra's patches by its trees' tops' noise (the far land's
+// and the ground's at one's feet alike).
+float soilOf(float tops) { return ${COVERS.map((c, i) => (!GRASSY[c] && c !== 'ice' && c !== 'bare rock' ? `cw${i}_` : '')).filter(Boolean).join(' + ')} + 0.35 * cw${COVERS.indexOf('tundra')}_ * tone(tops - 0.62, 0.03); }
 float summerOwn(float high) { return own_.x - u_land.z * high; }
 float wetOwn(float high) {
   float s = summerOwn(high);
@@ -451,8 +453,9 @@ float wetOwn(float high) {
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 vec2 linesAt(vec3 q, float high, vec3 n) {
   float rough = 260.0 * (${look('rough', 'q')} - 0.5) + 120.0 * (${look('rough2', 'q')} - 0.5);
-  float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE), tone(steepOver(n.y, high), 0.01));
-  return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE));
+  // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
+  float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE) * (1.0 - kit_.x), tone(steepOver(n.y, high), 0.01));
+  return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE) * (1.0 - kit_.x));
 }
 ${kind === KIND.far ? `// Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).${LIT_BY_GLSL}${SHADE_GLSL}${CANOPY_GLSL}` : isThing(kind) ? LIT_BY_GLSL : ''}
 // The colours the far land and the ground at one's feet share (docs/land-up-close-plan/10 R1): its trees' tops' lumps (and its soil's patches), its
@@ -681,7 +684,7 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     float h = reliefAt(v_q, vec2(m_.w * u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
     h += overAt(d_, v_at.xz, m_, px);
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, carried(u_sunAt, d_, vec3(0.0, 1.0, 0.0)), -way), planet);
+    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way), planet);
   }` : ''}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(v_at, way, off, home);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
@@ -1609,7 +1612,7 @@ export class TrialRenderer {
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
-    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all]) {
+    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {

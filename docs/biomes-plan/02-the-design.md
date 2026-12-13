@@ -18,7 +18,7 @@ colour on the viewer's map (`made.ts` BIOME_COLOURS). They become one table, `bi
 | Field | What it says |
 |---|---|
 | name | The biome's, the same in the viewer, the explorer, the debug figures and the gate's |
-| after | The 2D biome and looks it is painted after, one a season: its tones, its sound and its steps come from there (`coverGround`), as now |
+| after | What it is painted after, one a season: today's ten read their tones, sound and steps from a 2D biome and look (`coverGround`), as now; a new one has its own, copied into Play in 3D where the 2D game has them (part 02, below) |
 | tones | Its own where no 2D look has them: plants, canopy, soil, in summer, autumn, winter and spring |
 | open, bare | The material of its ground where plants cover it, and where they don't |
 | grass, trees | How much of it grows grass, how much of it is wooded |
@@ -132,14 +132,16 @@ round the player, grown in their worker and swapped as one travels, never piled 
 "What it asks of the code"). Each species is first shown on the 3D models page for the owner's eye. They stand by one placement, the one-ground plan's
 (its phase 3), never a second one.
 
-## The gate, the tools, the 2D game
+## The gate, the tools; the 2D game apart
 
-- **The gate's name**: `gameBiome` reads the place's row, so a gate on a coast is on a beach, one by a volcano on volcanic ground.
+- **The gate's name**: the place's row's own (`name`), so a gate on a coast is on a beach, one by a volcano on volcanic ground; `gameBiome` gives on, as
+  now, the nearest of the 2D game's biomes to what still reads one.
 - **Sound and steps** follow the row's 2D biome by themselves (`coverGround`, `underFoot`); a biome with none brings its ground's sound with it
-  (GROUNDS.md's missing ones: lava crust, sinter, needles, peat, heather).
-- **The 2D game** is a reference, not a rule (the owner). Biomes it already has keep their art; new ones get a name there, drawn as their nearest
-  look (the owner's decision 4). Two traps: `VARIANTS` must not grow, for `variantOf` draws from its length, and every world's look would move: the
-  looks a map alone gives go in a list of their own; and a look's name is letters only (`environmentSchema`), so `titandunes`, not `titan-dunes`.
+  (GROUNDS.md's missing ones: lava crust, sinter, needles, peat, heather), in Play in 3D's own lists.
+- **The 2D game is a separate game** (the owner, 2026-12-13: "if we need anything from it we just duplicate it for the 3D version"; CLAUDE.md). This
+  plan changes nothing of it, nor the lists of `packages/shared` it reads (its biomes, `VARIANTS`): a biome's name and looks are the table's, and
+  whatever it takes from the 2D game (a look's colours, a sound, a plant's shape) is copied into Play in 3D's own code and changed there. Decision 4
+  of the terrain rules had the new looks named in the shared lists: no longer.
 
 ## What it costs on the card
 

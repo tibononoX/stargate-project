@@ -45,6 +45,8 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 
 ## What must hold
 
+- **The 2D game is a separate game** (the owner, 2026-12-13): what Play in 3D needs of it (a list, a look, a sound, a rule) is copied into Play in 3D's own
+  code and changed there, never changed where the 2D game reads it (its biomes and looks, its art, the lists of `packages/shared` it uses).
 - The SQLite file is the only copy of the data: migrations are append-only, queries use `?` parameters.
 - **WebGL only for new things**: anything new in the scene is drawn with WebGL2, with no SVG fallback. The SVG and CSS drawing is being dropped (docs/GL_PLAN.md).
 - **No world's own number in a shader's text**, in Play in 3D: it goes in the block every shader reads (`tuner/camera/worldGlsl.ts`) or in a uniform, or the browser compiles

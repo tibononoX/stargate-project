@@ -34,6 +34,12 @@ once, others go shallow for kilometres, "we need both to be computed properly"):
 water fills the basins between them, its ocean floors by their age, its shelves built of what its land sends down. It mended 2.5's sea floor and most of
 2.4's sea level (below), the ocean ridges' height added twice, and one noise read in the same place by every world. Every world with plates moved.
 
+**Mended on 2026-12-13** (the owner: "Yes, fix all six", faults seen on 48 worlds side by side): **the sea's year and its ice** (4.9-sea-ice.md),
+measured on the Earth's sea: frozen seas swing as land does and melt in their summers, their ice lasting by their year; warm worlds' poles gentler,
+cold worlds' harsher; at the Earth's warmth 2.8 % of the sea frozen all year (the Earth 2.5, ours 10 before), none on warm worlds. Salt flats on their
+hollows' floors alone (3.11); no lakes on a world of lava (2.3's Io: its water is steam); the sea let into a bay a lake held back (2.14). From afar,
+Play in 3D's planet in its season, its sun in its sea where it is, its deserts without specks. Every world with water moved a little.
+
 **Departures, each waiting for the owner's word:**
 
 | Rule | It says | The code |
@@ -57,7 +63,7 @@ water fills the basins between them, its ocean floors by their age, its shelves 
 - **The land**: craters (2.9, stream 2010); flood basalts (stream 2008), fields of small vents, maars, tuyas, geysers, mud volcanoes, ash (2.12);
   the supercontinent phase (2.6, stream 2005); the rock of each province (2.10, stream 2011); regolith and weathering (2.11); dunes (3.4), karst
   (3.5), caves by their province (3.6), frost polygons (3.3); fold belts and stretched crust (3.8).
-- **The climate**: the day's swing (4.7 pass 3); frozen seas answering their sun as land does; the ice line's jump to a frozen world (pass 2); the clouds for the
+- **The climate**: the day's swing (4.7 pass 3); the ice line's jump to a frozen world (pass 2); the clouds for the
   3D sky (pass 6).
 - **Biomes and colours**: section 6's names in the shared lists (step 4); 5.3's alien niches; section 7's colours by rock, weathering and oxygen
   (step 10). Planned: docs/BIOMES_PLAN.md (2026-12-12). And 5.1's "a world without complex life has no forest, grass": the 3D world paints them

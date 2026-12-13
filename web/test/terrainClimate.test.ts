@@ -27,6 +27,7 @@ import {
   pastNoon,
   priestleyTaylor,
   SEA,
+  SEAS,
   seasonTerm,
   sunwardOf,
   SWINGS,
@@ -95,14 +96,21 @@ describe("the planet's climate", () => {
   });
 
   it('sets its contrast by its spin and its sea, and its belts and winds by its spin', () => {
-    const warmthAt = (lat: number) => 14 + 44.4 * (1 / 3 - Math.sin(lat * RAD) ** 2);
-    const contrast = (dayHours: number, seaShare: number) => {
-      const z = zonalOf({ mean: 14, warmthAt, dayHours, seaShare, seed: 1 });
+    const contrast = (dayHours: number, seaShare: number, mean = 15, wet = true) => {
+      const z = zonalOf({ mean, warmthAt: (lat: number) => mean + 44.4 * (1 / 3 - Math.sin(lat * RAD) ** 2), dayHours, seaShare, seed: 1, wet });
       return z(0) - z(90);
     };
     expect(contrast(23.93, 0.71)).toBeCloseTo(44.4, 0);
     expect(contrast(6, 0.71)).toBeGreaterThan(contrast(23.93, 0.71));
     expect(contrast(23.93, 0.95)).toBeLessThan(contrast(23.93, 0.3));
+    // A third less at least in the early Eocene, some 14 °C warmer, a little more in an ice age, 6 °C colder (its poles some twice as much): 4.9. A world without water keeps
+    // its air's, and none is ever over 90 °C.
+    expect(contrast(23.93, 0.71, 29) / 44.4).toBeGreaterThan(0.58);
+    expect(contrast(23.93, 0.71, 29) / 44.4).toBeLessThan(0.78);
+    expect(contrast(23.93, 0.71, 9) / 44.4).toBeGreaterThan(1.1);
+    expect(contrast(23.93, 0.71, 9) / 44.4).toBeLessThan(1.25);
+    expect(contrast(23.93, 0, 60, false)).toBeCloseTo(contrast(23.93, 0, 15, false), 6);
+    expect(contrast(1, 0, -40)).toBeLessThanOrEqual(90.01);
     // One jet a hemisphere on Earth, more on a fast spinner or a big world, none in one great cell.
     expect(jetCount(30, 23.93, 1)).toBe(1);
     expect(jetCount(20, 6, 1)).toBe(2);
@@ -255,7 +263,7 @@ describe("the planet's climate", () => {
     const edgeAt = (c: typeof earthLike, lon: number) => {
       for (let lat = 30; lat <= 88; lat += 1) {
         const k = at(lat, lon);
-        if (c.warmth[k]! + c.swing[k]! < 0.5) return lat;
+        if (c.warmth[k]! + c.summer[k]! < 0.5) return lat;
       }
       return 90;
     };
@@ -269,12 +277,51 @@ describe("the planet's climate", () => {
     const flat = climateOf(facts());
     Object.assign(GYRES, keep);
     expect(spread(flat)).toBeLessThanOrEqual(4);
-    expect(spread(earthLike)).toBeGreaterThanOrEqual(10);
+    // (Its summer's ice from some 70° to 80° on the Earth, off Greenland and north of Svalbard; on this one continent's world, its ice by its seas' own year (4.9), some 9°.)
+    expect(spread(earthLike)).toBeGreaterThanOrEqual(8);
     // (And round a pole with no land at all to turn a current, its meanders.)
     const sea = Float32Array.from(ways, () => -3000);
     const open = (wander?: ClimateFacts['wander']) => climateOf(facts({ above: sea, ocean: Uint8Array.from(sea, () => 1), ...(wander && { wander }) }));
     expect(spread(open())).toBeLessThanOrEqual(4);
     expect(spread(open((d) => 0.5 * Math.sin(3 * lonOf(d) * RAD)))).toBeGreaterThanOrEqual(8);
+  });
+
+  it("lays its seas under ice as the Earth's (4.9): their winters' over a wide belt, all year by its poles alone, none on a warm world", () => {
+    /** How much of its sea lies under ice all year, and in its winter (under -3.2 °C then, as the Earth's: [S158]), 0 to 1. */
+    const frozen = (over: Partial<ClimateFacts> = {}) => {
+      const f = facts(over);
+      const c = climateOf(f);
+      let [always, winter, n] = [0, 0, 0];
+      for (let k = 0; k < ways.length; k++) {
+        if (!f.ocean[k]) continue;
+        const s = Array.from(c.seasons.subarray(k * MOMENTS, (k + 1) * MOMENTS));
+        n++;
+        if (Math.max(...s) < SEAS.melts) always++;
+        if (Math.min(...s) < -3.2) winter++;
+      }
+      return { always: always / n, winter: winter / n };
+    };
+    // (The Earth's: 2.5 % of its sea all year, 9.5 % in its winters.)
+    const earth = frozen();
+    expect(earth.always).toBeGreaterThan(0.01);
+    expect(earth.always).toBeLessThan(0.06);
+    expect(earth.winter).toBeGreaterThan(2.5 * earth.always);
+    // (By how warm it is: none on a world some 10 °C warmer, as the early Eocene was; more on a colder one.)
+    const z = (mean: number) => zonalOf({ mean, warmthAt: (lat: number) => mean + 44.4 * (1 / 3 - Math.sin(lat * RAD) ** 2), dayHours: 24, seaShare: 0.71, seed: 1, eccentricity: 0 });
+    expect(frozen({ zonal: z(24) })).toEqual({ always: 0, winter: 0 });
+    expect(frozen({ zonal: z(10) }).always).toBeGreaterThan(2 * earth.always);
+    // (A leaning world's strong summer sun melts it: more of its sea frozen in its winters, hardly any all year.)
+    const leaning = frozen({ tilt: 45 });
+    expect(leaning.always).toBeLessThan(earth.always / 2);
+    expect(leaning.winter).toBeGreaterThan(earth.winter);
+    // (Its frozen seas' winters deep, as land's; their summers at their melting; an open sea's year hardly swinging.)
+    const year = (lat: number, lon: number) => Array.from(earthLike.seasons.subarray(at(lat, lon) * MOMENTS, (at(lat, lon) + 1) * MOMENTS));
+    for (const [lat, lon] of [[80, 180], [-75, 180]] as const) {
+      expect(Math.min(...year(lat, lon)), `${lat}`).toBeLessThan(-12);
+      expect(Math.max(...year(lat, lon)), `${lat}`).toBeGreaterThan(-3);
+      expect(Math.max(...year(lat, lon)), `${lat}`).toBeLessThan(2);
+    }
+    expect(Math.max(...year(45, 180)) - Math.min(...year(45, 180))).toBeLessThan(10);
   });
 
   it('works out what its sun and air can evaporate, by Priestley and Taylor', () => {

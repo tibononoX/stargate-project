@@ -10,7 +10,7 @@
 // one place only, in a loop it cannot count (to N + u_zero): the land's noises all in one loop (NOISES), the fans and the mouths in one (two turns
 // of main's), a mouth's ragged edge one noise chosen by its kind.
 import { EDGES, PLAINS, STRAYS } from './coasts.ts';
-import { BENCHES_SHOWN, CHANNELS, CRUST, JUNCTION, LOW_COAST, STANDS, TILE, TURN_MATRICES } from './globeMap.ts';
+import { BENCHES_SHOWN, CHANNELS, CRUST, JUNCTION, LOW_COAST, SALT_LIES, STANDS, TILE, TURN_MATRICES } from './globeMap.ts';
 import { DOMES, FLOODS, GULLIES, SCABS, TERRACES } from './marks.ts';
 import { ANASTOMOSING, BRAIDED, DISTRICT_SCALES, FAN_THICK, MEANDERING, PLAIN, SHELF } from './shapes.ts';
 import { LAID_TEXELS, PIECE_TEXELS, RECTS, RIVER_LEVELS, VOLCANO_TEXELS } from './tileLists.ts';
@@ -745,7 +745,8 @@ void main() {
   vec4 land = vec4(floor(h * 10.0 + 0.5) / 10.0, floor(warmth * 10.0 + 0.5) / 10.0, floor(max(0.0, rain) * 1000.0 + 0.5) / 1000.0, floor(mount * 1000.0 + 0.5) / 1000.0);
 
   // Its water: its sea's or its lake's surface, the river that covers so much of it by its pattern, its salt, its gravel.
-  float surface = sea ? 0.0 : floor(B.w + 0.5);
+  // (Away from its lakes' own cells, no water but its sea's.)
+  float surface = sea ? 0.0 : floor((B.z > 0.0 ? B.w : min(0.0, B.w)) + 0.5);
   float W = valley.wide;
   float stream = 0.0;
   if (valley.pattern == ${MEANDERING}) {
@@ -767,6 +768,7 @@ void main() {
       stream = 0.0;
     }
   }
-  vec4 water = vec4(surface, floor(max(stream, river) * 1000.0 + 0.5) / 1000.0, floor(C.x * 1000.0 + 0.5) / 1000.0, floor(gravel * 1000.0 + 0.5) / 1000.0);
+  float salt = C.x > 0.0 ? C.x * (1.0 - smooth_(${f(SALT_LIES[0])}, ${f(SALT_LIES[1])}, h - m.x)) : C.x;
+  vec4 water = vec4(surface, floor(max(stream, river) * 1000.0 + 0.5) / 1000.0, floor(salt * 1000.0 + 0.5) / 1000.0, floor(gravel * 1000.0 + 0.5) / 1000.0);
   o_tile = u_pass == 0 ? land : water;
 }`;

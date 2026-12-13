@@ -9,10 +9,12 @@ import { frameAt, thingsAtGate } from '../src/tuner/camera/glThings.ts';
 import { areaOf, BIG, bigOf, BREAKS, SHOWS, CLASSES, classOf, coverOf, FIELDS, FINE, fineOf, gatheredThings, kindOf, LAIN, LIES, liesOf, mayBe, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, southOf, thingsIn, TREE_ROOM, warmthOf, WARMTH, wideOf, widestFirst, type Which } from '../src/tuner/camera/thingPlaces.ts';
 import { acrossOf, BLOCK, chartFit, footOf, gathered, latticeOf, onChart, PATCHES, RAW, TILE, TILES, treesIn, wayOfCell, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { GROWN_FS, LIES_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
-import { FRAMES, PAIRS, picturedOf, speckVs, thingVs } from '../src/tuner/camera/thingsGlsl.ts';
+import { FRAMES, PAIRS, picturedOf, PLANT_TINT, speckVs, thingVs } from '../src/tuner/camera/thingsGlsl.ts';
 import { COVERS } from '../src/tuner/camera/cover.ts';
-import { ballOf, isRock, KINDS, modelOf, ROCK_TINT, type Kind } from '../src/tuner/camera/things.ts';
+import { ballOf, isPlant, isRock, KINDS, modelOf, ROCK_TINT, type Kind } from '../src/tuner/camera/things.ts';
 import { BROKEN, rocksOf, WORN } from '../src/tuner/rocks/make.ts';
+import { has } from '../src/tuner/camera/forms.ts';
+import { worldForms } from '../src/tuner/camera/worldBlock.ts';
 
 // (The planet worked out once: some seconds.)
 beforeAll(() => void planet(), 60_000);
@@ -40,7 +42,7 @@ function round(which: Which, [latitude, longitude]: readonly [number, number]): 
   return { things: lying(which, face, Math.floor(ti / n), Math.floor(tj / n), gatheredThings(thingsIn(which, face, ti, tj))), face, ti, tj, hectares: (areaOf(which, ti, tj) * TILE * TILE) / 1e4 };
 }
 /** A place of each ground on the trial's world, its whole tile of that one cover (the woods treePlaces.test.ts's). */
-const AT = { meadow: [43.1491, 65.0614], woods: [-6.3742, -78.1575], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169] } as const;
+const AT = { meadow: [43.1491, 65.0614], woods: [-6.3742, -78.1575], desert: [22.0488, 56.072], rock: [-64.7071, 80.6033], ice: [46.7773, -133.9169], taiga: [-49.552, -26.8781], savanna: [13.5914, -41.5222] } as const;
 const count = (things: readonly Lying[], ...of: Kind[]) => things.filter((t) => of.includes(t.kind)).length;
 const ROCKS: Kind[] = [...WORN, ...BROKEN];
 
@@ -52,7 +54,8 @@ describe('where each rock, bush and flower is', () => {
     expect(a(meadow.big, 'bush')).toBeGreaterThan(30);
     expect(a(meadow.big, 'bush')).toBeLessThan(200);
     expect(a(meadow.small, 'yellow', 'orange', 'white')).toBeGreaterThan(100);
-    expect(a(meadow.small, 'tuft')).toBeGreaterThan(100);
+    // (A cold meadow, tundra: its tufts its cotton grass and its sedges' tussocks, phase 6.)
+    expect(a(meadow.small, 'tuft', 'cotton', 'tussock')).toBeGreaterThan(100);
     expect(a(meadow.big, 'log', 'stump')).toBe(0);
     expect(a(woods.small, 'fern')).toBeGreaterThan(40);
     expect(a(woods.big, 'log', 'stump')).toBeGreaterThan(1);
@@ -73,6 +76,37 @@ describe('where each rock, bush and flower is', () => {
     const rocks = [...desert.big.things, ...meadow.big.things].filter((t) => isRock(t.kind)).map((t) => t.size).sort((p, q) => p - q);
     expect(rocks[rocks.length >> 1]).toBeLessThan(0.9);
     expect(rocks[rocks.length - 1]).toBeGreaterThan(1.8);
+  });
+
+  it('carpets a taiga’s floor with berry shrubs, no grass nor flowers on it; lichen and cushions on the open cold ground; spikes in the meadows (phase 2)', { timeout: 120_000 }, () => {
+    const a = (r: { things: Lying[]; hectares: number }, ...of: Kind[]) => count(r.things, ...of) / r.hectares;
+    // (The "meadow" here is a cold one, tundra over its whole tile.)
+    const [taiga, cold, woods] = [round('small', AT.taiga), round('small', AT.meadow), round('small', AT.woods)];
+    expect([taiga, cold, woods].map((r) => [...new Set(r.things.map((t) => t.cover))])).toEqual([['taiga'], ['tundra'], ['woods']]);
+    expect(a(taiga, 'berry')).toBeGreaterThan(800);
+    expect(a(taiga, 'tuft', 'yellow', 'orange', 'white', 'spike', 'cushion')).toBe(0);
+    expect(a(cold, 'berry')).toBeGreaterThan(200);
+    expect(a(cold, 'lichen')).toBeGreaterThan(50);
+    expect(a(cold, 'cushion')).toBeGreaterThan(5);
+    // (Where trees stand close, hardly any lichen: none in the woods, fewer under the taiga's trees than on the open tundra.)
+    expect(a(woods, 'lichen', 'cushion')).toBe(0);
+    expect(a(taiga, 'lichen')).toBeLessThan(a(cold, 'lichen'));
+    expect(a(woods, 'tuft')).toBeGreaterThan(100);
+    expect(a(woods, 'spike')).toBeGreaterThan(10);
+    for (const t of [...taiga.things, ...cold.things]) expect(t.size, t.kind).toBeLessThanOrEqual(SIZED[t.kind][0] + SIZED[t.kind][1] + 1e-6);
+  });
+
+  it('strews a savanna with thorn bushes, termite mounds and tussocks, a desert with grey shrubs and (without cacti) hummock grass (phase 3)', { timeout: 120_000 }, () => {
+    const a = (r: { things: Lying[]; hectares: number }, ...of: Kind[]) => count(r.things, ...of) / r.hectares;
+    const [savanna, desert, woods] = [{ big: round('big', AT.savanna), small: round('small', AT.savanna) }, { big: round('big', AT.desert), small: round('small', AT.desert) }, round('big', AT.woods)];
+    expect([...new Set(savanna.big.things.map((t) => t.cover))]).toEqual(['savanna']);
+    expect(a(savanna.big, 'thorn')).toBeGreaterThan(5);
+    expect(a(savanna.big, 'mound')).toBeGreaterThan(0);
+    expect(a(savanna.small, 'tussock')).toBeGreaterThan(50);
+    expect(a(desert.big, 'greyShrub')).toBeGreaterThan(3);
+    expect(a(desert.big, 'mound')).toBe(0);
+    expect(a(desert.small, 'tussock') > 0).toBe(!has(worldForms().bits, 'cactus'));
+    expect(a(woods, 'thorn', 'mound', 'greyShrub')).toBe(0);
   });
 
   it('lays rocks as they broke where it freezes, on bare rock and under steep slopes, worn round where it is warm; the bedrock showing only in what is big', { timeout: 120_000 }, () => {
@@ -220,6 +254,8 @@ describe('where each rock, bush and flower is', () => {
       if (isRock(kind)) expect(most, kind).toBeLessThan(radius + 1e-3);
       else expect(most, kind).toBeCloseTo(radius, 6);
       for (const t of tints) expect(PAIRS[kind], `${kind}: ${t}`).toContain(t);
+      // (A plant's colours its own, its leaves its kind's now: plants.ts.)
+      if (isPlant(kind)) expect([tints.size, ...PAIRS[kind]], kind).toEqual([0, PLANT_TINT, PLANT_TINT]);
       expect(picturedOf(kind).to).toBeLessThan(picturedOf(kind).from);
     }
     for (let j = 0; j < FRAMES; j++)
@@ -242,7 +278,8 @@ describe('where each rock, bush and flower is', () => {
       expect(near, kind).toContain(ball);
     }
     expect(COVERS.length).toBeLessThan(32);
-    expect(KINDS.length).toBeLessThan(32);
+    // (Five bits each: things.ts KINDS has them all.)
+    expect(KINDS.length).toBeLessThanOrEqual(32);
     expect(FINE).toBe(4);
   });
 });

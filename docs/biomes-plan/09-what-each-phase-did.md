@@ -1,0 +1,102 @@
+# 09. What each phase did
+
+Part of [the biomes plan](../BIOMES_PLAN.md): each phase's account once it is done, what it built, what was checked and what it left, moved
+here from [part 05](05-the-phases.md) as they came in (its own text keeps what each was to do).
+
+## Phase 0: how much of each, and each one reachable
+
+**Done** 2026-12-13 (web `camera/coverMap.ts`, `BiomesHere.tsx`, `scripts/biomeShares.ts`; test/biomeShares.test.ts). Each world's land by Play in
+3D's covers, the same rule as the near land's at its map's first level; the kind of world by its air, water and life (part 01's). On 120 worlds' maps
+(seeds 1 to 120), its living worlds' land, % (the Earth's beside it, rule 5.2):
+
+| ice | bare rock | tundra | taiga | woods | meadows | steppe | savanna | jungle | desert |
+|---|---|---|---|---|---|---|---|---|---|
+| 12.5 (10) | 4.3 (-) | 4.1 (8) | 4.1 (9) | 13.1 (8) | 11.7 | 5.9 (7 the two) | 14.2 (14) | 11.8 (14) | 18.3 (19) |
+
+Part 01's are found again where nothing changed them; the climate's work since (land as low as the Earth's, the dry season) moved them: deserts 9 % then,
+18 now, bare rock 9 then, 4 now. Within half to twice the Earth's but meadows and steppe together (2.5 times: their finer biomes are later phases') and
+taiga and tundra (half). In the planet viewer's biomes step, each cover's share and the Earth's, each a link to its nearest place in Play in 3D; in Play
+in 3D's Debug tab, "On the planet", each a button that takes one there, flying or on foot, one it lacks greyed. A link chooses a cell with no other
+cover round it, on a plain where it can: at a border or in mountains the land near one is painted as its neighbour as often (a taiga link landed on
+snow, a desert one on grass, before it).
+
+## Phase 1: the bare worlds, and plants where air and water allow
+
+**Done 2026-12-13** (the owner: "continue onto phase 1 if all goes right", then "go on with phase 1"; web/src/tuner/camera, commits on
+`claude/biomes-0046f7`): each world's kit (`kit.ts`: liquid water, plants by its air and its water, B1, its rust, its caps, its old high ground and seas),
+carried by its map and handed to every shader (worldGlsl.ts `kit_`, `rust_`, `oldSea_`); the table (`biomeKit.ts`, fifteen rows: today's ten, then
+badlands and frost-broken stone where water grows nothing, a dry world's old high ground, lava plains and old sea floors), read by everything that
+names a cover; one rule on foot, at the gate, on the viewer's map and from space (biomes.ts biomeAt and the far planet, globeGlsl.ts groundAt and
+system/surface.ts, read the covers' chain and their tones; from afar their borders the band the field's ragged ones average to); colours of the
+bare grounds by their own rock and rust (cover.ts `bareTone`: no red without oxygen, a Mars's dust red); no ice nor snow without water but a Mars's
+caps and frost; no leaves heard where none grow. Checked: on an Earth-like world the same picture on foot and 1 km up (its kit mixes by 0), from
+afar a little changed (the deserts even, woods where the land near one has them); 161, 13, 33, 107, 17, 21 near, 1 km up and from space or 300 km,
+the same colours at each, and the viewer's maps and globes; over 360 worlds none of what a kit forbids (web/scripts/biomeShares.ts). Not checked:
+126 (airless) from Play in 3D, black at every hour on foot and white from space, before as after (a fault of its light, in the backlog). Left to
+other phases: young lava (9), sand seas on dry worlds (3), the badlands' gullies and frozen ground's polygons (the land up close's 7 and 8).
+
+## Phase 2: woods, meadows and mountains
+
+**Done 2026-12-13** (the owner: "continue your work up to phase 3", then "up to phase 9"; web/src/tuner/camera: forest.ts, treePlaces.ts and its
+card's twin, treeYear.ts, plants.ts, plantsGlsl.ts, forms.ts). The forest's pool is nine of the flora's kinds in three ages (3 young, 5 grown, 2 old to
+ten): spruce, oak, beech, birch, larch, pine, dwarf pine, a standing dead tree, a small blossoming tree, at their real height. Their year as the
+flora's: leaves turning, then fallen in winter, the larch gold then bare, the woods' painted canopy with them. Conifers take over as it gets colder,
+larches where winters are coldest, pines on dry ground, dwarf pines where the woods give out in the cold; a birch in ten among the taiga's conifers;
+no beech under a year's 4 °C nor oak under 5; four dead trees in a hundred; blossoming trees where a wood thins. Under them the flora's bush, fern,
+flowers in clumps (cup, globe, umbel, and spikes drifting with the globes, one colour), mushrooms, fallen trunk and stump, at today's sizes; new, the
+berry shrub, the pale lichen, the cushion plant. The taiga's floor is berry shrubs and no grass; lichen on open cold ground; cushions on the gravel
+under the bare rock. Each world has only some of these forms (B12), its own autumn, bark and flowers, its trees one over the cube root of g as high.
+Checked: world 3000's woods and taiga on foot, 20 to 30 m and 1 km up in four seasons (autumn orange, winter bare with dark spruces, spring and
+summer green; from 1 km the trees and the paint one colour); the card's things the processor's (none apart); a frame at the gate 3.22 ms for 3.11 before (1600 by 900, D3D11, 0.03 asked: the low plants'
+faces); 27 trees' pictures some 265 MB (80 px a frame). Not checked: a walk up a mountain; no tree seen swapping, walked. Left: the taiga's moss (its
+floor the soil's olive), the meadows' grass through its year (the grass is the other session's), an alpine meadow of its own, each world's pool
+holding only its own trees' pictures, the wind (proposed).
+
+## Phase 3: savanna, thorn scrub and deserts
+
+**Done 2026-12-13** (web/src/tuner/camera: treePlaces.ts and its card's twin, thingPlaces.ts, cover.ts, biomeKit.ts, forms.ts). A savanna's trees
+the flora's: 9 umbrella thorns to a crooked bush tree in its dry half, 7 bush trees to 3 thorns in its wet half, a baobab among the dry half's on
+two worlds in five; as many and as tall as its rain grows them (thorn scrub its driest: small, sparse thorns), none on the patches its fires keep
+open (look.ts `fire`, salt 2091). Under them thorn bushes, termite mounds and tussocks. A desert has column cacti on one world in two, tussocks
+(hummock grass) on the others, never both, and grey shrubs, the more the wetter. Most of a desert is stone and gravel, painted from its world's
+rock with its varnish; its driest, a new cover, sand seas (cover.ts ERG). A tree's word holds 64 trees now (its size in 1 % steps); the pool's
+39 trees' pictures 64 px a frame, some 245 MB. Checked: over 80 worlds' maps, on those with the Earth's plants, sand seas 3.9 % of the land
+beside 14.3 % stony desert (the Earth's 4 and 15); world 3000's savanna on foot and from 6 to 30 m through its year (green in its rains, gold in
+its dry season, its thorn bushes flowering at the first rain), its deserts on foot and 1 km up. Not checked: tree cover against rain measured
+(it falls by the woods' own rule, cover.ts grownIn). Not as planned: the sand seas chosen by the driest climate, not by a noise of salt 2094 (a
+noise left them streaks). Left: grass to the thigh (B11: the grass is the other session's), small thorns in dry riverbeds (the rivers: phase 4),
+sand seas on worlds without water, a stony desert's own ground texture (its ground's ripples are the sand's: groundPaint.ts, the other session's).
+
+## Phase 5: jungles and warm shores
+
+**Done 2026-12-13**, before phase 4 (web/src/tuner/camera: treePlaces.ts and its card's twin, thingPlaces.ts, cover.ts, biomeKit.ts, forest.ts).
+A jungle's trees the flora's: 6 trees of the roof to 3 palms and a tree fern, a giant over them one in 60 (`JUNGLE_BY`); where it has a dry season,
+7 to a palm and 2 clumps of bamboo (monsoon forest). Its floor open and brown (no grass), big paddle and heart leaves in its gaps alone. Cloud
+forest: in woods of the hot belt over 900 m, its year's swing under 5 °C, 9 to 21 °C (part 02's row), 8 mossy trees to 2 tree ferns (`CLOUD_BY`).
+The hot belt's trees keep the jungle's year wherever they stand (`TROPICAL`). A new cover, the beach (cover.ts `BEACH`): the first metre over
+the sea of a world with water, sand of its own rock (`shore`), palms where its year is over 17 to 20 °C, pines behind colder ones, a tree to ten
+of the woods', dune grass and driftwood; on a world where nothing grows its sand alone. On no map, narrower than a cell (coverMap.ts
+`NOT_ON_MAPS`). Each world's forest grows, and pictures, only the trees of its covers (B12, `KIND_COVERS`, `poolOn`): world 3000, which has them
+all, 57 trees' pictures, some 360 MB. Mended with it: the card's things took the room of the big ones by their place in the big ones' list, not by
+their kind's, so a savanna's thorns and mounds took none (4 % more than the processor's); now the same. Checked: the card's trees and things the
+processor's in jungle, savanna and on a beach (a few of 15,000 at a beach's edge); world 3000's jungle on foot and 45 m up, a warm beach on
+foot and 40 m up, a cold shore's thin beach; the frame at the gate 3.15 ms. Not checked: a mountain of the hot belt from beach to cloud forest
+(none walked: world 3000 has 85 map cells of cloud forest), the monsoon's year, lianas (not built: what hangs on trees waits). Left: beaches as
+wide as their shore is flat (500 m on a 0.4 % shore: the plan's 50 to 200 m wants each spot's distance to its sea), palms in groves, the
+pictures' memory on a world of every cover.
+
+## Phase 6: the cold and dry lands
+
+**Done 2026-12-13**, after merging rebuild in (the rocks redone, the flora's models). Three new covers (web/src/tuner/camera cover.ts and its card's
+twin, biomeKit.ts): polar desert, the low land under summers of 3 °C (under 1,100 m, `POLAR`; bare rock stays the mountains'), stones with lichen on
+them and a moss cushion now and then; cold desert, a desert whose year is under 12 °C (`COLD_DESERT`), its grey shrubs close, tufts apart; tussock
+moor, too cold for trees but with hardly a season and wet (part 02's H < 6, `MOOR`), tussocks over peat, giant rosettes on the hot belt's high
+moors alone (`ROSETTES`, a new tree). The tundra's tufts its cotton grass and its sedges' tussocks, its boulders more; half the steppe's its feather
+grass; lichen and cushions on bare rock too (`ON_STONE`). No plant, wood nor mushroom on a world where nothing grows, whatever its cover (a desert's
+grey shrubs were left there since phase 3). The things are 32 kinds now, all five bits hold. Checked: over 80 worlds' maps, on the 52 with the
+Earth's plants, polar desert 3.7 %, cold desert 3.8, tussock moor 1.9, tundra 2.4 (with polar desert and moor 8.0: the Earth's tundra 8); world
+3000's polar desert, cold desert, a tussock moor, tundra and steppe on foot. Not checked: tundra against alpine meadow (no alpine meadow yet), the
+steppe's year, a giant rosette seen (none found on world 3000's moors, which are not in the hot belt). Not as planned: polar desert by height, not
+by "summers under 8 °C with under 150 mm" (the dry tundra stays tundra); no shrub steppe apart from cold desert; no blue ice (its ground is the
+grass work's). Left: the cold covers' grounds (polar desert pale, not the dark scree part 03 says; the tundra's russet: groundPaint.ts, the other
+session's).

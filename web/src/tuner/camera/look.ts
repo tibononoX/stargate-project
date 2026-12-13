@@ -55,8 +55,15 @@ export const LOOKS = {
   ragged2: [3, 52],
   ragged3: [3, 53],
   ragged4: [3, 54],
+  // The patches fire keeps open between a savanna's grass and its trees (the plants' patches' salt: docs/biomes-plan/05, phase 3).
+  fire: [700, SALTS.patches],
 } as const;
 export type Look = keyof typeof LOOKS;
+/**
+ * When the planet's own country (`country`, `country2`: its sand's two tones, how its borders wander) goes to its mean, by how big a pixel is of a patch of it: begun at a
+ * twelfth, gone at some three and a half pixels a patch. Kept to one pixel a patch as the other noises are, it was specks all over every desert seen from far up (2026-12-13).
+ */
+export const COUNTRY_GOES = [0.08, 0.28] as const;
 const NAMES = Object.keys(LOOKS) as Look[];
 /** Which of the map's turns the first takes (relief.ts takes 3 to 16), each the next, round again. */
 const TURN = 17;

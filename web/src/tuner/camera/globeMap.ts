@@ -13,6 +13,7 @@ import { climateOf, daySide, KOPPEN, lockedOf, RAIN, sunwardOf, swingsIn, SWINGS
 import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, plainAt, REEFS, RIDGE_REACH, SHELVES, SPREADING, thinned, trench, wearing } from './coasts.ts';
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
+import { kitNumbers, kitOf, type KitNumbers } from './kit.ts';
 import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
@@ -38,6 +39,8 @@ export type GlobeMap = {
   climate: Float32Array;
   /** The way to its sun, for a world with one face for ever to it (climate.ts `sunwardOf`, TERRAIN_RULES 4.5); none for one that turns. */
   sunward: V3 | null;
+  /** What it can have, as the chain and the shaders read it (kit.ts). */
+  kit: KitNumbers;
 };
 /**
  * Its water as the graphics card draws it (docs/TERRAIN_PLAN.md phase 5), a cell: the surface of its sea or its lake there (m over the sea; its ground
@@ -49,22 +52,17 @@ export type GlobeMap = {
 export const WET = 4;
 /** Where there is no water, its surface, m. */
 export const DRY = -30_000;
+/** A salt flat is the lowest of its hollow: on the finer levels its salt lies where their ground stands no higher than that over the first level's, m (all of it, none of it). */
+export const SALT_LIES = [2, 20] as const;
 /** Next to a lake, its surface so far under its own ground, m. */
 const SHORE = 50;
 /** How far inland its finer levels' sea may come past where the first has its coast, its cells: their coasts wander, and what lies under its sea there is its sea (cut square along its first
- * level's cells otherwise: 2026-12-12). Not near a lake, nor in a hollow of its own under its sea's level, which stays dry. */
+ * level's cells otherwise: 2026-12-12), by a lake too (a bay some 100 km deep was left out by one: 2026-12-13). Not in a hollow of its own under its sea's level, which stays dry. */
 const INLETS = 4;
 /** Its water's surface as its finer levels read it: the first level's (`drawn`, `WET` a cell), its sea's level so much further in. */
 function inletsOf(drawn: Float32Array, cells: Float32Array, neighbours: Int32Array): Float32Array {
   const n = drawn.length / WET;
   const out = Float32Array.from({ length: n }, (_, c) => drawn[c * WET]!);
-  const byLake = (c: number) => {
-    for (let e = 0; e < 8; e++) {
-      const b = neighbours[c * 8 + e]!;
-      if (b >= 0 && out[b] !== 0 && out[b] !== DRY) return true;
-    }
-    return false;
-  };
   // (Cell by cell from its sea's own, each step's from the last's.)
   const seen = new Uint8Array(n);
   let from: number[] = [];
@@ -76,7 +74,7 @@ function inletsOf(drawn: Float32Array, cells: Float32Array, neighbours: Int32Arr
         const b = neighbours[c * 8 + e]!;
         if (b < 0 || seen[b] || out[b] !== DRY) continue;
         seen[b] = 1;
-        if (cells[b * CHANNELS]! >= 0 && !byLake(b)) reached.push(b);
+        if (cells[b * CHANNELS]! >= 0) reached.push(b);
       }
     for (const c of reached) out[c] = 0;
     from = reached;
@@ -706,6 +704,10 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const land = globeLand(env, seed, body, age, tuning.water);
   const radiusKm = body.radiusKm;
   const plates = body.regime === 'plates';
+  // (What it can have, Play in 3D's own (kit.ts): on a world of lava from pole to pole its water is steam, geology.ts seaShare: no sea, no rain, no lakes in
+  // its hollows; plants wherever its air has the oxygen and its water is liquid, the owner's B1.)
+  const kit = kitOf(env, body, tuning.life);
+  const liquid = kit.water;
   const random = seededRandom(seed, 2002);
   random();
   const sphere = (r: () => number): V3 => {
@@ -900,6 +902,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
         dayHours: body.dayHours,
         seaShare: land.sea,
         seed,
+        wet: liquid,
         ...(tuning.eccentricity !== undefined && { eccentricity: tuning.eccentricity }),
       });
   const latitudeOf = (d: V3) => Math.asin(Math.max(-1, Math.min(1, sunward ? dot(d, sunward) : d[1]))) / RAD;
@@ -960,7 +963,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const coldOf = (c: number) => (sunward ? 90 - latitudeOf(ways[c]!) : Math.abs(latitudeOf(ways[c]!)));
   const brink = Math.max(BRINK.waves / Math.max(0.2, body.gravity), history.seaFall);
   const reefs = (c: number) => {
-    if (body.life !== 'complex') return 0;
+    if (!kit.plants) return 0;
     const [d, k, o] = [ways[c]!, radiusKm / REEFS.km, 5.3 * (Math.abs(seed) % 997)];
     const warm = smooth(REEFS.from, REEFS.whole, warmths[Math.round((latitudeOf(d) + 90) * 10)]!);
     return warm > 0 ? warm * smooth(0.45, 0.55, noise3(d[0] * k + o, d[1] * k + 2.9, d[2] * k - o, 2024)) : 0;
@@ -1032,8 +1035,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     radius: body.radius,
     pressure: env.atmosphere.pressure,
     insolation: env.star.insolation,
-    liquid: hasWater(env),
-    plants: body.life === 'complex',
+    liquid,
+    plants: kit.plants,
     tropics,
     radiusKm,
     seed,
@@ -1088,7 +1091,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     wear: Float32Array.from({ length: n }, (_, c) => wearOf(cells[c * CHANNELS + 3]!, land.young)),
     areas,
     neighbours: neighboursOf(size),
-    liquid: hasWater(env),
+    liquid,
     km: radiusKm,
     length: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm,
   });
@@ -1158,7 +1161,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     rain: channel(2),
     warmth: channel(1),
     summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
-    plants: body.life === 'complex',
+    plants: kit.plants,
     tides: tidesOf(body, raisersOf(env, seed).raisers),
     iceLay: iceLain,
     metres: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm * 1000,
@@ -1187,13 +1190,13 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     else if (next.some((b) => water.channels[b * 4]! > 0)) surface = cells[c * CHANNELS]! - SHORE;
     drawn[c * WET] = surface;
     drawn[c * WET + 1] = water.ocean[c] ? 0 : Math.min(1, widthOf(water.flow[c]!) / cellM);
-    // (Its salt; under 0, its loess: how much of its ground is that pale silt.)
-    drawn[c * WET + 2] = l?.closed ? 1 : marks.loess[c]! > 0 ? -Math.min(1, marks.loess[c]! / LOESS_SHOWS) : 0;
+    // (Its salt, where its closed lakes stand or stood last, their hollows' lowest ground, not up to their rims: 2026-12-13; under 0, its loess: how much of its ground is that pale silt.)
+    drawn[c * WET + 2] = water.channels[c * 4 + 1]! > 0 ? 1 : marks.loess[c]! > 0 ? -Math.min(1, marks.loess[c]! / LOESS_SHOWS) : 0;
   }
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   const inlets = inletsOf(drawn, cells, neighbours);
   return {
-    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward },
+    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward, kit: kitNumbers(kit, cells, climate.cells, env, seed) },
     plan: { land, radiusKm, plates: list, spread: ground.spread, volcanoes, volcanic, seed, heat, gravity: body.gravity, level: graded, ...standingNow, shelves, shore, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: inlets, salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) },
   };
 }
@@ -1470,7 +1473,9 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       if (water) {
         // Its water: the surface of its sea or lake between the first level's cells, the river that covers so much of it, its salt.
         const w = (b * TILE_SIDE + a) * WET;
-        water[w] = shaped.sea ? 0 : Math.round(oneAt(plan.surface, base.size, d));
+        // (Away from its lakes' own cells, no water but its sea's, whatever it is between a lake's level and the sea's.)
+        const surface = oneAt(plan.surface, base.size, d);
+        water[w] = shaped.sea ? 0 : Math.round(lake > 0 ? surface : Math.min(0, surface));
         // Its river by its pattern (shapes.ts): meanders wandering over its floodplain, braids across a wide bed of bare gravel, several channels
         // round long islands, or one straight.
         const W = valley.wide;
@@ -1491,7 +1496,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         const deep = share > 0 && h > 2 && !shaped.sea ? districtLake(d, share, kind, box, faceSide, wayFace, faceWay, cutter.radiusM) : 0;
         if (deep > 0) [water[w], river] = [Math.max(water[w]!, Math.round(h + deep)), 0];
         water[w + 1] = Math.round(Math.max(river, shaped.river) * 1000) / 1000;
-        water[w + 2] = Math.round(oneAt(plan.salt, base.size, d) * 1000) / 1000;
+        const salt = oneAt(plan.salt, base.size, d);
+        water[w + 2] = Math.round((salt > 0 ? salt * (1 - smooth(SALT_LIES[0], SALT_LIES[1], h - h0)) : salt) * 1000) / 1000;
         water[w + 3] = Math.round(gravel * 1000) / 1000;
       }
     }

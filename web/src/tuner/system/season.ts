@@ -5,7 +5,7 @@
 // as it gets cold, come back as it warms, so that the colours run from its poles to its equator and back, as on Earth; its savannas are green while
 // their rains fall. Its ground is baked once, in its summer's leaves, with what this needs of each texel (`KEPT`): the graphics card lays the season
 // over it at once (globeGl.ts: `SEASON_GLSL`, a change to one is a change to the other), as fast as the slider goes. Pure.
-import { COVERS, southLater, tonesNow, TONES_EACH, type Cover } from '../camera/cover.ts';
+import { CANOPY, CHANGING, COVERS, SAVANNA, SNOW, southLater, tonesNow, TONES_EACH } from '../camera/cover.ts';
 import { MOMENTS } from '../camera/climate.ts';
 import { CHANNELS, mapAt, type V3 } from '../camera/globeMap.ts';
 import type { Made } from './made.ts';
@@ -40,12 +40,8 @@ export function wavesOf(moments: Float32Array, times = false): Float32Array {
   return out;
 }
 
-/** The covers whose plants change with the season (cover.ts): the first three by their warmth, the savanna by its rain. */
-export const CHANGING = ['woods', 'taiga', 'tundra', 'savanna'] as const satisfies readonly Cover[];
-/** Whether it is a wood's canopy that changes, or an open land's plants (cover.ts `TONES_EACH`). */
-const CANOPY: readonly boolean[] = [true, true, false, false];
-/** What the savanna is painted in from space (surface.ts `paint`), between its green and its dry; the others in their own summer's tones. */
-export const SAVANNA: C3 = [0.6, 0.53, 0.3];
+// (The covers whose plants change with the season, and what the savanna is painted in: cover.ts. The first three go by their warmth here, the savanna by its rain.)
+export { CHANGING, SAVANNA };
 
 /**
  * A planet's year for its viewer: its warmth's waves (°C) and its rain's (shares of its year's), a cell; how far its warmth goes from its mean at the
@@ -105,9 +101,8 @@ export function seasonNow(year: Year, at: number): SeasonNow {
  * snow has it (°C: its ground's warmth, more on steep ground, ragged; its sea's and its lakes', less in their shallows, the sea's frost at -1.8 °C
  * counted from its snow's line), then how much of it each of its changing plants covers (`CHANGING`), 0 to 1. */
 export const KEPT = 1 + CHANGING.length;
-/** Snow lies where it is colder than that (°C: glTrial.ts coversHere's); salt water freezes so much later; how crisp its edge is at least, °C; how
- * much of it shows through a wood's canopy; its white, a little under the ice's that never melts. */
-export const SNOW = { at: -1, sea: 0.8, soft: 0.3, canopy: 0.55, white: 0.97 } as const;
+// (Where snow lies and the sea freezes: cover.ts, Play in 3D's planet from afar by the same.)
+export { SNOW };
 /**
  * Plants go by their own warmth, °C: wholly green from `full` (or from `under` under their summer's, where that is cool), `edge` either side of it;
  * bare, or their winter's, some `turn` degrees colder: between the two their autumn's colours as it cools, their spring's as it warms. Woods lose

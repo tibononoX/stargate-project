@@ -2,6 +2,7 @@
 // lies on the sphere, where the flying eye is on it, its seas, climates and mountains, its air. In metres; the planet's own directions are the land's at the gate (x right,
 // y up, z towards the viewer), its middle straight under the gate. Its land is its map's (globeMap.ts: its plates, seas and climates from its own data), the gate
 // placed on it among the places it can stand (place.ts); over its map, the trial's own hills. What the shaders do of it is globeGlsl.ts's. Pure.
+import { worldKit } from './cover.ts';
 import { starSystem } from '@stargate/shared';
 import { edgeOf } from './climate.ts';
 import { aside, globeMap, globePlan, LEVELS, levelSize, mapAt, offMap, onMap, toMap, wayFace, type GlobeMap, type TileKey } from './globeMap.ts';
@@ -256,6 +257,8 @@ function settle(p: Planet) {
       return [[nx / n, nz / n], p.map.sunward ? -Math.sqrt(Math.max(0, 1 - lat * lat)) * smooth(-0.1, 0.05, lat) : lat];
     },
   });
+  // (What the world can have, as its land's chain reads it: kit.ts.)
+  Object.assign(worldKit, p.map.kit);
   climates.at = (x, z, y) => {
     const c = climateAt(p, wayTo(x, z), y);
     return { summer: c[0]!, rain: c[1]!, lapse: c[2]!, edge: c[3]!, half: c[4]!, term: c[5]!, driest: c[6]! };

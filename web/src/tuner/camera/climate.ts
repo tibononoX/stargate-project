@@ -55,6 +55,20 @@ export function swingsIn(earths: number, year: number): [once: number, twice: nu
   // (As far from the sea's air at either wave: its exchange with it the same, what it loses to the sky and the rest of the planet not.)
   return [swing(1, x, year), swing(twice, x === Infinity ? x : (1 + twice * (Math.sqrt(x) - 1)) ** 2, year / 2)];
 }
+/**
+ * Its seas' own year (4.9), as the Earth's have it month by month [S158]. Water carries its warmth: over the sea the year goes `even` times as far from the world's mean
+ * as its latitude's as a whole. Its cold currents chill it less and less as its water nears freezing, by up to `chill`'s first, from its second to its third (°C): water
+ * gets no colder. Where its year is under `ices` (°C: none of it, all of it) its winters lie under ice, which swings with its sun `swings` times as a coast does, not as
+ * water: deep winters, and summers that melt it. The ice lasts through them where its year, with `half` of that swing, stays under `holds`: within some 15 degrees of the
+ * Earth's poles; under a sun stronger than theirs (`strong`: a swing over its first, °C, so many more a degree), a leaning world's, hardly anywhere. Its summers are then at
+ * its melting, and where it goes as far over that as its year is. `melts`: where half of it lasts, as the planet is painted (globeGlsl.ts groundAt). `colder`: how much
+ * colder a sea under ice all year is for its white (pass 2).
+ */
+export const SEAS = { even: 0.8, chill: [0.6, 8, 0], ices: [1, -6], swings: 1.5, half: 0.15, strong: [20, 0.8], holds: -5, melts: 0.5, colder: 2 } as const;
+/** How warm the summers of a sea that freezes can get, °C: by its year, and how much its ice swings there. */
+const thawed = (year: number, swing: number) => SEAS.melts - SEAS.holds + year + SEAS.half * swing + SEAS.strong[1] * Math.max(0, swing - SEAS.strong[0]);
+/** How much of its winters a sea lies under ice, by its year's warmth, 0 to 1. */
+const icy = (year: number) => smooth(SEAS.ices[0], SEAS.ices[1], year);
 /** Its hottest seasons held: over `from` °C (or its year's own mean, if that is hotter) each degree more is worth less, never so many more: what the
  * models of strongly leaning worlds find on their continents, some 80 to 100 °C at most (Earth's hottest month anywhere: 42). */
 export const HEAT = { from: 45, most: 55 } as const;
@@ -141,13 +155,14 @@ export const MILD_WEST = { by: 4, wide: 15 };
  * The oceans' gyres (4.7 pass 5), °C over their latitude's warmth: round some `subtropics` degrees past the tropics' edge the subtropical gyre's
  * western current warm and its eastern side cold (`warm` each way: the Gulf Stream, the Canary Current); round some `subpolar` degrees past its
  * last jet the subpolar gyre's warm drift reaching far towards the pole on the ocean's east and its cold current coming down its west (`drift` each
- * way: the Norwegian Sea some 8 °C over the Labrador Sea at 60°); each as wide as `wide` degrees (a bell). What bends the sea ice's edge, and the
+ * way: the Norwegian Sea some 8 °C over the Labrador Sea at 60°); each as wide as `wide` degrees (a bell), the drift's further on towards the pole (`on`: off Svalbard
+ * the Atlantic's is open at 80° in summer, the pack off Greenland at 70°, 2026-12-13). What bends the sea ice's edge, and the
  * coasts beside them a share (`coasts`) within `HIGHS.coast`. An ocean's sides found within `ocean` km along its latitude. Its currents and fronts
  * meander (the Southern Ocean's, round Antarctica with no land to turn them, by its floor's ridges), so its sea some `meander` °C warmer or colder
  * in swirls some `meanders` km across: nowhere does its ice end along a line of latitude. Where each cell lies across its ocean smoothed over its
  * neighbours `smooth` times: its sides found in steps left stripes, and a thin chain of islands is no shore to its currents.
  */
-export const GYRES = { warm: 3, drift: 7, subtropics: 8, subpolar: 8, wide: 8, coasts: 0.5, ocean: 10000, meander: 8, meanders: 1500, smooth: 6 };
+export const GYRES = { warm: 3, drift: 7, subtropics: 8, subpolar: 8, wide: 8, on: 14, coasts: 0.5, ocean: 10000, meander: 8, meanders: 1500, smooth: 6 };
 /** Tropical cyclones over seas this warm, °C, more than this far from the equator, degrees (4.7 pass 8). */
 export const CYCLONES = { sea: 26.5, from: 5 };
 
@@ -319,11 +334,22 @@ export function koppenOf(seasons: ArrayLike<number>, rains: ArrayLike<number>, s
   return warmest >= 17 ? 'Db' : 'Dc';
 }
 
-/** Its year's mean warmth at its sea by latitude (4.7 pass 3): its contrast pole to equator by its air (environment.ts gateTemperature has it),
- * times its spin's, less as its sea carries heat, as Earth's is to Earth's; and its eccentric orbit's warmer year. From the world's mean (°C). */
-export function zonalOf(f: { mean: number; warmthAt: (latitude: number) => number; dayHours: number; seaShare: number; seed: number; eccentricity?: number }): (latitude: number) => number {
+/**
+ * How far apart its equator and its poles are, by how warm the world is, °C (4.9): so much less a degree over the Earth's mean, more a degree under it, within bounds. Its
+ * poles so warm and cool some 1.7 times as fast as the world does: the Earth's twice as fast in its last ice age, 6 °C colder; its contrast a third less at least in the
+ * early Eocene, some 14 °C warmer, when nothing was frozen at its poles. Its snow, its ice and its vapour make it so: a world without water keeps its air's. `held`: never
+ * over so many °C in all.
+ */
+export const CONTRAST = { earth: 15, perDegree: 0.025, least: 0.5, most: 1.4, held: 90 } as const;
+export const contrastBy = (mean: number) => Math.min(CONTRAST.most, Math.max(CONTRAST.least, 1 - CONTRAST.perDegree * (mean - CONTRAST.earth)));
+
+/** Its year's mean warmth at its sea's level by latitude (4.7 pass 3): its contrast pole to equator by its air (environment.ts gateTemperature has it),
+ * times its spin's, less as its sea carries heat, as Earth's is to Earth's, and where it has liquid water (`wet`) by how warm it is (`contrastBy`); and its
+ * eccentric orbit's warmer year. From the world's mean (°C). */
+export function zonalOf(f: { mean: number; warmthAt: (latitude: number) => number; dayHours: number; seaShare: number; seed: number; eccentricity?: number; wet?: boolean }): (latitude: number) => number {
   const spin = (EARTH_DAY / Math.max(0.1, f.dayHours)) ** 0.15;
-  const scale = Math.min(1.5, Math.max(0.1, (spin * (1 - 0.2 * f.seaShare)) / (1 - 0.2 * EARTH_SEA)));
+  const made = Math.min(1.5, Math.max(0.1, (spin * (1 - 0.2 * f.seaShare)) / (1 - 0.2 * EARTH_SEA))) * (f.wet === false ? 1 : contrastBy(f.mean));
+  const scale = Math.min(made, CONTRAST.held / Math.max(1, Math.abs(f.warmthAt(0) - f.warmthAt(90))));
   const e = f.eccentricity ?? orbitOf(f.seed).eccentricity;
   const warmer = (f.mean + 273.15) * ((1 - e * e) ** -0.125 - 1);
   return (latitude) => f.mean + warmer + (f.warmthAt(latitude) - f.mean) * scale;
@@ -630,7 +656,7 @@ export function climateOf(f: ClimateFacts): Climate {
   for (let c = 0; c < n; c++) {
     if (land(c) || !f.liquid) continue;
     const a = Math.abs(lats[c]!);
-    gyres[c] = turning * across[c]! * (GYRES.warm * bell(a - (f.tropics + GYRES.subtropics), GYRES.wide) - GYRES.drift * bell(a - subpolar, GYRES.wide));
+    gyres[c] = turning * across[c]! * (GYRES.warm * bell(a - (f.tropics + GYRES.subtropics), GYRES.wide) - GYRES.drift * bell(a - subpolar, a > subpolar ? GYRES.on : GYRES.wide));
     // (Its meanders: away from the equator, where its currents and fronts swirl.)
     if (f.wander) gyres[c] = gyres[c]! + 2 * GYRES.meander * f.wander(f.ways[c]!, GYRES.meanders) * (sunward ? 1 : smooth(15, 35, a));
   }
@@ -709,21 +735,39 @@ export function climateOf(f: ClimateFacts): Climate {
   // (How much each place swings, by how long its year is (`swingsIn`): its sunlight's year as two waves, one a year, its summer and its winter, and one
   // twice a year, a leaning world's low latitudes warm at both equinoxes; each answered by its own length.)
   const [once, twice, waves] = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  // (Its year where it lies: its latitude's, cooler as it is high, its currents' and its coasts'; its sea's own, `SEAS`.)
+  const years = new Float32Array(n);
+  const water = (c: number) => !land(c) && f.liquid && !sunward;
   for (let c = 0; c < n; c++) {
-    const earths = land(c) ? SWINGS.coast * (1 + (SWINGS.inland - 1) * inland[c]!) : SWINGS.sea;
+    const along = water(c) ? meanT + SEAS.even * (zonal[c]! - meanT) : zonal[c]!;
+    const drawn = water(c) && gyres[c]! < 0 ? gyres[c]! * (1 - SEAS.chill[0] * smooth(SEAS.chill[1], SEAS.chill[2], along)) : gyres[c]!;
+    years[c] = along - (f.lapse * Math.max(0, f.above[c]!)) / 1000 - UPWELLING.colder * fog[c]! + warmCoast[c]! + mild[c]! + drawn;
+    const earths = land(c) ? SWINGS.coast * (1 + (SWINGS.inland - 1) * inland[c]!) : SWINGS.sea + (water(c) ? icy(years[c]!) * (SEAS.swings * SWINGS.coast - SWINGS.sea) : 0);
     const [one, two] = swingsIn(earths, days);
     [once[c], twice[c]] = [one / thick, two / thick];
     waves[c] = (suns[c * MOMENTS]! + suns[c * MOMENTS + 2]! - suns[c * MOMENTS + 1]! - suns[c * MOMENTS + 3]!) / 4;
   }
+  // (How much a sea's ice swings there, over its year: as a coast in so long a year.)
+  const [iceOnce, iceTwice] = swingsIn(SEAS.swings * SWINGS.coast, days).map((v) => v / thick) as [number, number];
+  const iceSwing = (at: (k: number, one: number, two: number) => number) => {
+    let most = 0;
+    for (let k = 0; k < MOMENTS; k++) most = Math.max(most, at(k, iceOnce, iceTwice));
+    return most;
+  };
   // (How much of its year's rain falls in each season by its own warmth, over the land: `RAIN.season`.)
   const warmer = new Float64Array(MOMENTS);
   for (let c = 0; c < n; c++) {
     const lat = lats[c]!;
     const h = Math.max(0, f.above[c]!);
-    const year = zonal[c]! - (f.lapse * h) / 1000 - UPWELLING.colder * fog[c]! + warmCoast[c]! + mild[c]! + gyres[c]!;
-    for (let k = 0; k < MOMENTS; k++) {
+    const year = years[c]!;
+    const at = (k: number, one: number, two: number) => {
       const wave = k % 2 ? -waves[c]! : waves[c]!;
-      seasons[c * MOMENTS + k] = held(year + once[c]! * (suns[c * MOMENTS + k]! - yearSuns[c]! - wave) + twice[c]! * wave, year);
+      return one * (suns[c * MOMENTS + k]! - yearSuns[c]! - wave) + two * wave;
+    };
+    // (A sea that freezes: its summers no warmer than its ice lets them be.)
+    const thaws = water(c) && icy(year) > 0 ? thawed(year, iceSwing(at)) : Infinity;
+    for (let k = 0; k < MOMENTS; k++) {
+      seasons[c * MOMENTS + k] = Math.min(thaws, held(year + at(k, once[c]!, twice[c]!), year));
       warmer[k] = land(c) && !sunward ? Math.exp(RAIN.season * (1 - stormy[c]!) * (seasons[c * MOMENTS + k]! - year)) : 1;
     }
     const all4 = (warmer[0]! + warmer[1]! + warmer[2]! + warmer[3]!) / MOMENTS;
@@ -752,11 +796,12 @@ export function climateOf(f: ClimateFacts): Climate {
       rains[c * MOMENTS + k] = v;
     }
   }
-  // Pass 2, the ice's albedo, in one step: under ice (land whose summer stays under −1 °C, sea under −2 °C) colder still.
+  // Pass 2, the ice's albedo, in one step: under ice all year (land whose summer stays under −1 °C; sea whose ice lasts, little by little: `SEAS`) colder still.
   for (let c = 0; c < n; c++) {
     let warmest = -Infinity;
     for (let k = 0; k < MOMENTS; k++) warmest = Math.max(warmest, seasons[c * MOMENTS + k]!);
-    if (warmest < (land(c) ? -1 : -2)) for (let k = 0; k < MOMENTS; k++) seasons[c * MOMENTS + k] = seasons[c * MOMENTS + k]! - 2;
+    const colder = land(c) ? (warmest < -1 ? 2 : 0) : SEAS.colder * smooth(SEAS.melts, -2, warmest);
+    if (colder > 0) for (let k = 0; k < MOMENTS; k++) seasons[c * MOMENTS + k] = seasons[c * MOMENTS + k]! - colder;
   }
   // Pass 8, storms: tropical cyclones on the warm coasts of warm seas, more rain in their summer.
   const cyclones = new Float32Array(n);

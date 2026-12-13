@@ -467,3 +467,14 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   https://research.tudelft.nl/en/publications/static-and-dynamic-angles-of-repose-in-loose-granular-materials-u/.
 - [S220] The wind that starts snow moving, as a friction velocity A·√(g·d·ρp/ρa): A. Clifton et al. (2006),
   https://www.cambridge.org/core/product/41DC91459A55A5DA3F895F7DF7EA1BE5.
+- [S221] The Earth's sea month by month: NASA's POWER climatology, its air at 2 m over the sea, 816 places from the equator to 85° each way, read
+  2026-12-13, https://power.larc.nasa.gov.
+- [S222] The early Eocene's fall of warmth from the tropics to the poles "reduced by at least 32 ± 10%", its tropical sea 32.5 ± 2.5 °C: D. Evans et
+  al., PNAS 115 (2018), read whole, https://pmc.ncbi.nlm.nih.gov/articles/PMC5819407.
+- [S223] The last ice age some 6 °C colder than now: https://en.wikipedia.org/wiki/Last_Glacial_Maximum.
+- [S224] Polar amplification: the poles warming and cooling some twice as fast as the world, the Arctic 3 to 4 times now:
+  https://en.wikipedia.org/wiki/Polar_amplification.
+- [S225] Sea water freezes at -1.8 °C: the NSIDC, https://nsidc.org/learn/parts-cryosphere/sea-ice/science-sea-ice.
+- [S226] The sea ice through its year: the Arctic's in September 6.22 million km² on average, https://science.nasa.gov/earth/earth-observatory/a-tale-of-two-poles-84418;
+  its March 15.64, the Antarctic's 2.8 at its least and 18.6 at its most, through a search of NASA's pages,
+  https://science.nasa.gov/earth/earth-observatory/world-of-change/antarctic-sea-ice.

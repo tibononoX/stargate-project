@@ -1,7 +1,7 @@
 # 03. The climate's biomes: each one
 
 Part of [the biomes plan](../BIOMES_PLAN.md). What the climate makes: each missing biome, then the own plants of the ten already there. Its threshold
-is in part 02's chain, its share of the land too. "2D" is its name in the 2D game, where a new one is drawn as its nearest look for now.
+is in part 02's chain, its share of the land too. "2D" is the 2D game's nearest biome, for reference only: the 2D game is a separate game (part 02).
 
 Materials are the ground's textures (`groundPaint.ts` MATERIALS: grass, earth, litter, rock, scree, snow, sand, mud; new ones in part 02). Trees are
 counted against today's woods (1), as `cover.ts` WOODED does; **which trees, the mix and their heights: part 08**. Snow comes over every one of them

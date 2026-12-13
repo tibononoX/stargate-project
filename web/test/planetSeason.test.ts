@@ -6,7 +6,9 @@ import { CHANNELS, mapAt } from '../src/tuner/camera/globeMap.ts';
 import { momentOf, SEASONAL, sliderFrom, yearWords } from '../src/tuner/planet3d/SeasonBar.tsx';
 import { madeOf, overLand, paintOf, readout } from '../src/tuner/system/made.ts';
 import { CHANGING, inSeason, KEPT, LEAVES, SEASON_GLSL, SNOW, seasonName, seasonNow, TINTS, wavesOf, whiteThen, yearOfMade, type Place } from '../src/tuner/system/season.ts';
-import { paletteOf, surfaceOf, type C3 } from '../src/tuner/system/surface.ts';
+import { F, fieldsAt, paletteOf, surfaceOf, type C3 } from '../src/tuner/system/surface.ts';
+import { GLOBE_GLSL } from '../src/tuner/camera/globeGlsl.ts';
+import { COUNTRY_GOES } from '../src/tuner/camera/look.ts';
 import { Baked, bakeFace, mipsOf, yearMips, yearTexels } from '../src/tuner/system/surfaceTexture.ts';
 
 const SEED = 3000;
@@ -176,6 +178,21 @@ describe('its ground in a season', () => {
     }
     expect(SEASON_GLSL).toContain(`u_tints[${TINTS}]`);
     expect(CHANGING).toHaveLength(4);
+    // (And Play in 3D's planet from afar, in the season its near land has: globeGlsl.ts groundAt.)
+    for (const v of [SNOW.at, SNOW.sea, SNOW.soft, SNOW.white, Number((1 - SNOW.canopy).toFixed(4))]) expect(GLOBE_GLSL).toContain(Number.isInteger(v) ? v.toFixed(1) : String(v));
+    expect(GLOBE_GLSL).toContain(`uniform vec4 u_turned[${CHANGING.length * 2}];`);
+  });
+
+  it("has its deserts' two tones go to their mean before they are specks, as the 3D world's do", () => {
+    const p = paletteOf(made);
+    const out = new Float32Array(32);
+    const country = (px: number, d: [number, number, number]) => (fieldsAt(d, [300, 20, 0.2, 0], [-30_000, 0, 0, 0], [5, 0, 0, 0], px, p, out), out[F.country]!);
+    // (Gone at some three and a half pixels a patch of the smaller; on the graphics card by the same numbers.)
+    for (const d of [[0.6, 0.64, 0.48], [-0.2, 0.3, 0.93]] as [number, number, number][]) {
+      expect(country(COUNTRY_GOES[1] * 26_000, d)).toBe(0.5);
+      expect(country(COUNTRY_GOES[0] * 7300, d)).not.toBe(0.5);
+    }
+    expect(GLOBE_GLSL).toContain(`smoothstep(${COUNTRY_GOES[0]}, ${COUNTRY_GOES[1]}, px / size)`);
   });
 });
 

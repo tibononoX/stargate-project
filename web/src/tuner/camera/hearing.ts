@@ -1,6 +1,7 @@
 // What the ear hears from in Play in 3D (the spatial sound engine, lib/spatial/; docs/SOUND_PLAN.md, "The spatial sound engine"): where the camera is
 // and which way it looks, where the gate is (the chart's middle while it is the gate's own: globe.ts `origin`; far off, unheard), the land, and the air
 // at that height over the sea, against the air at the gate (the gate's own path through its place already has that). Pure but for the planet's state.
+import { fieldOf } from './biomeKit.ts';
 import { LAG, surfaceTemperature, type Environment, type Figure, type WeatherKind } from '@stargate/shared';
 import type { SurfaceKind } from '../../lib/character/cues.ts';
 import type { Walker } from '../../lib/character/anim/body.ts';
@@ -37,7 +38,7 @@ export function soundOfWorld() {
 export const landHeights: Heights = (x, z) => heightAt(x, z);
 
 /** How rough each cover is to the wind: its roughness length z0 (m), as wind engineering tables have them (ice, sand, short and tall grass, scrub, woods). */
-const ROUGH: Record<Cover, number> = { ice: 0.001, desert: 0.005, steppe: 0.02, meadows: 0.03, tundra: 0.03, 'bare rock': 0.05, savanna: 0.1, taiga: 1, woods: 1, jungle: 1.5 };
+const ROUGH: Record<Cover, number> = fieldOf('rough');
 /** How far round the ear the land is weighed for its shelter (m). */
 const SHELTER = 250;
 
@@ -169,12 +170,12 @@ export function placeIn3d(key: string, weather: WeatherKind, ear: () => { over: 
 
 let told = 0;
 /** How wet a cover's ground is underfoot, its litter and soil (0 to 1): the jungle's always damp. */
-const DAMP: Partial<Record<string, number>> = { jungle: 0.55, taiga: 0.15, tundra: 0.25 };
+const DAMP: Partial<Record<string, number>> = fieldOf('damp');
 /**
  * How far up the legs a cover's grass comes where it grows thickest (`CharacterCue.brush`, 1 to the knees): Play in 3D's blades stand some 0.1 to 0.45 m
  * (turf.ts), mid-shin; the steppe's shorter and sparser.
  */
-const TALL: Partial<Record<string, number>> = { meadows: 0.6, savanna: 0.6, steppe: 0.35 };
+const TALL: Partial<Record<string, number>> = fieldOf('tall');
 
 /**
  * What is under a foot at a place of the chart (m), as Play in 3D draws its land there (the owner, 2026-12-11: footsteps "more realistic"): its

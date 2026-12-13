@@ -10,12 +10,17 @@
 // not by the pixel's size alone, which from far off spread every snow line over tens of degrees and every coast over a kilometre of height: its
 // plains and its ice sheets crisp, its ranges mottled; and baked (surfaceTexture.ts), its edges are as wide as a texel (`Widths`), never stairs. The
 // small patterns of its woods and rocks (some hundreds of metres) are its own, not the 3D world's: only their sizes and their means are the same. Pure.
+import { CHOICE, COVERS, coverWeights, FAR_SOFT, forestMargin, GRASSY, growingWarmth, N_COVERS, THIN, tonesNow, TONES_EACH, unrusted, WOODED, type Cover, type CoverClimate } from '../camera/cover.ts';
+import { wetEnough } from '../camera/climate.ts';
+import { coverShares } from '../camera/coverMap.ts';
+import type { KitNumbers } from '../camera/kit.ts';
 import { BARE_UNDER } from '../camera/biomes.ts';
 import { seaAt } from '../camera/coasts.ts';
 import { STEEP_ROCK } from '../camera/relief.ts';
 import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@stargate/shared';
 import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
-import { noise } from '../camera/land.ts';
+import { noise, WOODS } from '../camera/land.ts';
+import { COUNTRY_GOES } from '../camera/look.ts';
 import type { Lod } from '../camera/lod.ts';
 import { BY_SEA, hilled, pointOf, reliefAt, seenAbout, shored } from '../camera/relief.ts';
 import { MIDS, midShift, ridgesOf, ruggedOf } from '../camera/place.ts';
@@ -47,7 +52,26 @@ const SUMMER: Partial<Record<Biome, Variant>> = { forest: 'mixed', taiga: 'spruc
 export const RELIEF = { flat: 40, ranges: 1500 };
 
 /** A world's own colours, how fast its air cools with height (°C a metre), its radius (m), how high its ranges stand (its crests' share of 2,500 m), and its turn: from the gate's land's ways to its map's (globeMap.ts toMap). */
-export type Palette = { grass: C3; leaf: C3; rock: C3; snow: C3; lapse: number; radius: number; ridges: number; turn: number[] };
+/** `kit`: what the world can have (camera/kit.ts); `tones`: every cover's in its summer (camera/cover.ts tonesNow, its north's half), the savanna's plants in
+ * what season.ts turns them from (SAVANNA). */
+export type Palette = { grass: C3; leaf: C3; rock: C3; snow: C3; lapse: number; radius: number; ridges: number; turn: number[]; kit: KitNumbers; tones: Float32Array };
+/** Every cover's tones in its summer, the savanna's plants in what the viewer's season turns them from (season.ts SAVANNA, its tints). */
+function summerTones(env: World['env'], seed: number): Float32Array {
+  const tones = tonesNow(env, seed, 0).slice(0, N_COVERS * TONES_EACH * 3);
+  tones.set(SAVANNA, COVERS.indexOf('savanna') * TONES_EACH * 3);
+  return tones;
+}
+/** Where in COVERS: the bare soil's covers (no grass, but ice and bare rock, laid over as themselves), and those read by name. */
+const BARE_SOIL = COVERS.flatMap((c, i) => (!GRASSY[c] && c !== 'ice' && c !== 'bare rock' ? [i] : []));
+const AT = (c: Cover) => COVERS.indexOf(c);
+const SHARES = new Float32Array(N_COVERS);
+/** The bare grounds, as its legend names them. */
+const BARE_NAMES = { badlands: 'badlands', 'frost-broken stone': 'frost-broken stone', 'dried sea bed': 'old seas’ floors', 'high ground': 'old high ground', 'lava plain': 'old lava plains' } as const;
+/** A cover's soil in its summer, as the palette has it. */
+const soilTone = (p: Palette, cover: Cover): C3 => {
+  const o = (AT(cover) * TONES_EACH + 2) * 3;
+  return [p.tones[o]!, p.tones[o + 1]!, p.tones[o + 2]!];
+};
 export function paletteOf(made: World): Palette {
   const { env, seed } = made;
   const cover = landCover({ ...env, variant: SUMMER[env.biome] ?? env.variant }, seed);
@@ -61,12 +85,19 @@ export function paletteOf(made: World): Palette {
     radius: made.map.radiusKm * 1000,
     ridges: ridgesOf(made.map),
     turn: toMap(made.place, made.place.latitude),
+    kit: made.map.kit,
+    tones: summerTones(env, seed),
   };
 }
 
 /** A noise in the flat land round the gate (camera/land.ts `noise`, the shaders' `same`), its mean where a pixel hides it (globeGlsl.ts `lod`). */
 const lod2 = (x: number, z: number, size: number, n: number, px: number) => {
   const k = lost(px, size);
+  return k >= 1 ? 0.5 : mixN(noise(x / size, z / size, n), 0.5, k);
+};
+/** The same for what tints a whole country, gone sooner (camera/look.ts COUNTRY_GOES; globeGlsl.ts `blurred`): never specks. */
+const tint2 = (x: number, z: number, size: number, n: number, px: number) => {
+  const k = smooth(COUNTRY_GOES[0], COUNTRY_GOES[1], px / size);
   return k >= 1 ? 0.5 : mixN(noise(x / size, z / size, n), 0.5, k);
 };
 /** Along the flat land round the gate's x and z at the way d (globe.ts frameAt's first and last, carried from the gate), m a metre. */
@@ -144,7 +175,7 @@ export function fieldsAt(d: V3, m: ArrayLike<number>, w: ArrayLike<number>, k: A
   out[o + F.winter] = warm - k[0]!;
   out[o + F.wets] = rain / Math.max(0.02, 0.02 * warm + k[1]!);
   out[o + F.kz] = k[2]!;
-  out[o + F.country] = 0.6 * lod2(x, z, 26_000, 97, px) + 0.4 * lod2(x, z, 7300, 98, px);
+  out[o + F.country] = 0.6 * tint2(x, z, 26_000, 97, px) + 0.4 * tint2(x, z, 7300, 98, px);
   out[o + F.relief] = Math.min(0.5 * px, RELIEF.flat + RELIEF.ranges * Math.min(1, up));
   out[o + F.ny] = ny;
   out[o + F.x] = x;
@@ -166,34 +197,43 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
   // there: camera/relief.ts `shored`.)
   const shore = relief * Math.max(BY_SEA.shore, hilled(mx));
   const sea = mixN(1 - smooth(-1, 1, (high - surface) / Math.hypot(0.2 + 0.5 * shore, widths.sea)), 1 - smooth(-1, 1, (mx - surface) / Math.hypot(1 + 0.5 * relief, widths.lake)), lakes);
-  // Its climate there: woods where it rains enough, none where it is too cold for trees.
-  const broad = lod2(x, z, 420, 90, px) * 0.6 + lod2(x + 9 * 150, z + 9 * 150, 150, 91, px) * 0.4;
-  const wet = smooth(1, 2.6, wets + 0.4 * (country - 0.5)) * smooth(7, 10, summer);
-  const woods = smooth(-1, 1, (broad - (0.98 - wet * 0.85 + 0.5 * (country - 0.5))) / (0.03 + 0.1 * lost(px, 420)));
+  // Its covers there, by the chain the land near one goes by (camera/cover.ts coverWeights), as globeGlsl.ts groundAt has them from afar: the field lost
+  // so far off, their borders the band its ragged ones average to (FAR_SOFT); each in its own summer's tones, turned with the season by season.ts.
+  const climate: CoverClimate = { summer, warm, winter, wets, growing: growingWarmth(warm, summer - warm), dry: wetEnough(rain * 1000) - (rain * kz * 1000) / 12, belts: 0 };
+  const w = coverWeights(climate, 0, FAR_SOFT, SHARES, p.kit, high);
+  const tones = (t: number): C3 => {
+    const sum: C3 = [0, 0, 0];
+    for (let i = 0; i < N_COVERS; i++) {
+      const o = (i * TONES_EACH + t) * 3;
+      for (let k = 0; k < 3; k++) sum[k] = sum[k]! + w[i]! * p.tones[o + k]!;
+    }
+    return sum;
+  };
   const tops = lod2(x + 2 * 60, z + 2 * 60, 60, 92, px);
-  const hot = smooth(13, 23, warm);
-  const cold = smooth(2, -7, warm);
-  // Desert under half its dry edge; tropical where its coldest season stays over 18 °C: jungle where even its driest month is wet enough.
-  const dry = smooth(0.62, 0.4, wets + 0.15 * (country - 0.5));
-  const jungle = smooth(14, 20, winter) * smooth(-15, 15, (rain * kz * 1000) / 12 - Math.min(60, 100 - 40 * rain));
-  // Meadows; steppe as it dries, savanna's ochre where it is hot and dry for a season, tundra's browns in the cold.
-  let grass = times(p.grass, mix3([0.82, 0.95, 0.8], [1.14, 1.02, 0.76], smooth(1.8, 0.7, wets)));
-  const savanna = hot * (1 - jungle) * smooth(3, 1.2, wets) * 0.75;
-  grass = mix3(grass, SAVANNA, savanna);
-  grass = mix3(grass, [0.5, 0.47, 0.36], smooth(10, 6, summer));
-  const sand = mix3([0.58, 0.54, 0.46], mix3([0.78, 0.64, 0.42], [0.68, 0.45, 0.28], smooth(0.35, 0.7, country)), smooth(2, 16, warm));
-  // Woods: the taiga's dark blue-greens in the cold, the jungle's deep ones where it is hot and wet.
-  const leaf = times(times(scaled(p.leaf, 0.94 + 0.14 * smooth(0.4, 0.6, tops)), mix3([1, 1, 1], [0.72, 0.86, 0.84], cold)), mix3([1, 1, 1], [0.7, 0.95, 0.62], hot * jungle));
-  // (From high up the meadows are hardly paler than the woods.)
-  grass = mix3(grass, scaled(leaf, 1.25), 0.45 * (1 - dry));
-  let c = mix3(mix3(grass, leaf, woods * (1 - dry)), sand, dry);
+  const [grass, leaf, soil] = [tones(0), scaled(tones(1), 0.94 + 0.14 * smooth(0.4, 0.6, tops)), tones(2)];
+  // How much of it is wooded, its woods thinning towards their limit, its trees standing as the near land's do from afar (land.ts WOODS); how much of its
+  // open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
+  const grown = THIN.fewest + (1 - THIN.fewest) * smooth(0, THIN.within, forestMargin(climate, 0));
+  const woods = WOODS.mean * grown * COVERS.reduce((sum, c, i) => sum + WOODED[c] * w[i]!, 0);
+  const bareSoil = BARE_SOIL.reduce((sum, i) => sum + w[i]!, 0) + 0.07 * w[AT('tundra')]!;
+  const dry = w[AT('desert')]!;
+  // (No red without oxygen to rust it.)
+  const sand = unrusted(mix3([0.58, 0.54, 0.46], mix3([0.78, 0.64, 0.42], [0.68, 0.45, 0.28], smooth(0.35, 0.7, country)), smooth(2, 16, warm)), p.kit.rust);
+  // (Its meadows as the near land's are on average; from high up hardly paler than its woods.)
+  let open = mix3(times(grass, [0.9, 0.95, 0.89]), soil, bareSoil);
+  open = mix3(open, scaled(leaf, 1.25), 0.45 * (1 - bareSoil));
+  let c = mix3(open, leaf, woods);
+  // Its bare rock and its ice as covers, as near one.
+  c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry * (1 - p.kit.noWater)), w[AT('bare rock')]!);
+  c = mix3(c, p.snow, w[AT('ice')]!);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line.
   const rough = 260 * (lod2(x, z, 900, 93, px) - 0.5) + 120 * (lod2(x + 5 * 230, z + 5 * 230, 230, 94, px) - 0.5);
   const soft = Math.hypot(0.1 + 0.004 * (14 + relief), widths.summer);
   const steep = smooth(-1, 1, (STEEP_ROCK.ny - ny + STEEP_ROCK.perM * (high - STEEP_ROCK.from)) / Math.hypot(0.02, widths.steep));
-  const bare = Math.max(smooth(-1, 1, (BARE_UNDER - summer + 0.006 * rough) / soft), steep);
-  c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry), bare);
-  const ice = smooth(-1, 1, (-1 - summer - 5 * Math.max(0, 0.78 - ny) + 0.005 * rough) / soft);
+  const bare = Math.max(smooth(-1, 1, (BARE_UNDER - summer + 0.006 * rough) / soft) * (1 - p.kit.noWater), steep);
+  c = mix3(c, mix3(p.rock, scaled(sand, 0.8), 0.6 * dry * (1 - p.kit.noWater)), bare);
+  // (Without water, its caps alone.)
+  const ice = mixN(smooth(-1, 1, (-1 - summer - 5 * Math.max(0, 0.78 - ny) + 0.005 * rough) / soft), smooth(-1, 1, (p.kit.caps - summer) / CHOICE.warmth), p.kit.noWater);
   c = mix3(c, p.snow, ice);
   // Bare gravel: a braided river's bed, a dry fan; a salt lake's white shores and its flats.
   c = mix3(c, mix3([0.6, 0.57, 0.5], sand, 0.35 * dry), clamp01(f[o + F.gravel]!));
@@ -215,11 +255,15 @@ export function paint(f: Float32Array, o: number, px: number, p: Palette, out: C
     // (Its snow's line as its ice's, steeper ground barer, ragged; its waters', their shallows sooner, its sea's salt later.)
     const ground = warm + 5 * Math.max(0, 0.78 - ny) - 0.005 * rough;
     const waters = warm - 1.5 * smooth(-300, 0, under) + 3 * (country - 0.5) + SNOW.sea * (1 - lakes);
-    kept[0] = mixN(ground, waters, sea);
-    // How much of it its changing plants cover (`CHANGING`): its woods that lose their leaves (`LEAVES`; no taiga's), its taiga, its tundra, its savanna.
-    const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea) * (1 - dry);
-    const [canopy, open] = [woods * seen, (1 - woods) * seen];
-    const of = { woods: canopy * (1 - cold) * smooth(LEAVES.keep, LEAVES.fall, winter), taiga: canopy * cold, tundra: open * smooth(10, 6, summer), savanna: open * savanna };
+    // (No snow lies where there is no water.)
+    // (A Mars's frost, where it is as cold then as its caps are all summer: its year, as near one.)
+    kept[0] = p.kit.noWater > 0.5 ? (p.kit.caps > -900 ? ground + SNOW.at - p.kit.caps : 99) : mixN(ground, waters, sea);
+    // How much of it its changing plants cover (`CHANGING`), by its covers' shares: its woods' canopy where they lose their leaves (`LEAVES`), its taiga's,
+    // its tundra, its savanna's open ground.
+    const seen = (1 - bare) * (1 - ice) * (1 - clamp01(f[o + F.gravel]!)) * (1 - salt) * (1 - river) * (1 - sea);
+    const share = (cover: Cover) => w[AT(cover)]! * seen;
+    const canopy = WOODS.mean * grown;
+    const of = { woods: share('woods') * canopy * smooth(LEAVES.keep, LEAVES.fall, winter), taiga: share('taiga') * canopy, tundra: share('tundra'), savanna: share('savanna') * (1 - WOODED.savanna * canopy) };
     CHANGING.forEach((cover, i) => (kept[1 + i] = of[cover]));
   }
   return out;
@@ -242,11 +286,12 @@ export function surfaceOf(made: World, lod: Lod | null, baked: Baked | null = nu
   const c: C3 = [0, 0, 0];
   let radii = 1 / 512;
   return {
+    // (What it has: no grass nor woods where nothing grows, its bare grounds as far as it has them; no snow without water but a Mars's caps.)
     swatches: [
-      { colour: p.grass, label: 'its grass' },
-      { colour: p.leaf, label: 'its woods' },
+      ...(p.kit.noPlants > 0.5 ? [] : [{ colour: p.grass, label: 'its grass' }, { colour: p.leaf, label: 'its woods' }]),
+      ...(Object.keys(BARE_NAMES) as (keyof typeof BARE_NAMES)[]).filter((c) => coverShares(map)[AT(c)]! > 0).map((c) => ({ colour: soilTone(p, c), label: `its ${BARE_NAMES[c]}` })),
       { colour: p.rock, label: 'its rock' },
-      { colour: p.snow, label: 'its snow' },
+      ...(p.kit.noWater > 0.5 && p.kit.caps < -900 ? [] : [{ colour: p.snow, label: p.kit.noWater > 0.5 ? 'its caps' : 'its snow' }]),
     ],
     look: (r) => {
       radii = r;

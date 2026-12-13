@@ -32,6 +32,15 @@ export const WORLD_NUMBERS = [
   ['perAngle_', 'float'],
   ['cells_', 'int'],
   ['fineCells_', 'int'],
+  /** What it can have (kit.ts KitNumbers): 1 without liquid water, 1 without plants; without water, the summer under which its caps lie, °C, and the height over its
+   * sea's level over which its old high ground lies, m. */
+  ['kit_', 'vec4'],
+  /** How red its weathered ground is, 0 to 1 (kit.ts rustOf: none without oxygen); under what height its old seas' floors lie, m over its sea's level. */
+  ['rust_', 'float'],
+  ['oldSea_', 'float'],
+  /** Which of its plants' forms it has (forms.ts FORM_BITS); how much taller its trees stand than on the Earth. */
+  ['forms_', 'int'],
+  ['tall_', 'float'],
 ] as const;
 
 export const WORLD_GLSL = `

@@ -61,6 +61,7 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
 3. **`geology.ts`**: done (section 10). Still to do: a page on the hub, "the atlas", showing many worlds' facts and maps at once (every tool goes in
    the hub, the owner's rule), to judge the model on hundreds of seeds as `skies.html` does the clouds.
 4. **The names** (decision 4): section 6's looks and biomes in the shared lists, each drawn as its nearest for now, so the map can name its places.
+   Since 2026-12-13 in Play in 3D's own biome table instead: the 2D game is a separate game (the owner; docs/biomes-plan/06, B14).
 5. **The global map, its land**: plates, crust, heights by gravity, sea level from water (sections 2.4 to 2.7), uplift for the carving (3.8), in a
    worker, the globe reading it. The most visible change from space: real continents and oceans, ranges where plates meet.
 6. **Water's way, in one good pass** (decision 10): the rivers carved from the uplift (3.10's five passes), ranges shaped by them (3.8), lakes and

@@ -4,6 +4,7 @@ import { TABLE, airLayers, airMassTable, sunLeft } from '../src/tuner/camera/air
 import { FROM, TO, spanFor } from '../src/tuner/camera/far.ts';
 import { HOME, MADE, RADIUS, carried, flatAt, flown, globeHeight, homeAt, mapHere, planet, spaceAt, wayTo, type V3 } from '../src/tuner/camera/globe.ts';
 import { farHeight } from '../src/tuner/camera/land.ts';
+import { GLOBE_GLSL } from '../src/tuner/camera/globeGlsl.ts';
 import { BODY, ENV } from '../src/tuner/camera/planet.ts';
 
 const close = (a: readonly number[], b: readonly number[], d = 1e-6) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, -Math.log10(d)));
@@ -30,6 +31,30 @@ describe('the free camera’s planet', () => {
     close(carried(a, a, b), b);
     const v: V3 = [0.3, -0.2, 0.9];
     expect(Math.hypot(...carried(v, a, b))).toBeCloseTo(Math.hypot(...v), 12);
+  });
+
+  it('lights its ground from afar in the axes its slopes are in: the sun in its sea where it is, anywhere on it', () => {
+    // (Its slopes in the chart's axes carried to a place; the sun and the eye there by the same: the gate's carried there and the eye's own drift apart away from the gate,
+    // and the sun in the sea was a star and a streak on the planet's other side, 2026-12-13.)
+    const unit = (v: V3): V3 => {
+      const l = Math.hypot(...v);
+      return [v[0] / l, v[1] / l, v[2] / l];
+    };
+    const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const up = unit([0.3, 0.8, -0.5]);
+    const axes = [carried([1, 0, 0], [0, 1, 0], up), up, carried([0, 0, 1], [0, 1, 0], up)];
+    const sun = unit([-0.7, 0.2, 0.68]);
+    for (const at of [unit([0.1, -0.9, 0.4]), unit([-0.8, 0.1, -0.6]), unit([0.31, 0.79, -0.52])]) {
+      const n: V3 = unit([0.2, 0.9, -0.3]);
+      const [ex, ez] = [carried(axes[0]!, up, at), carried(axes[2]!, up, at)];
+      const normal: V3 = [0, 1, 2].map((k) => n[0] * ex[k]! + n[1] * at[k]! + n[2] * ez[k]!) as unknown as V3;
+      const there = carried(sun, at, up);
+      const local: V3 = [dot(there, axes[0]!), dot(there, axes[1]!), dot(there, axes[2]!)];
+      expect(dot(n, local)).toBeCloseTo(dot(normal, sun), 9);
+    }
+    expect(GLOBE_GLSL).toContain('vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;');
+    expect(GLOBE_GLSL).toContain('look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;');
+    expect(GLOBE_GLSL).toContain('vec3 ex = carried(u_chart[0], u_chart[1], at);');
   });
 
   it('flies straight round it, as far as it is told, and out into space', () => {

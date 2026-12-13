@@ -24,14 +24,29 @@ The spatial sound engine's phase 1 is done (2026-12-11): the gate heard from whe
 Waits on: the owner's listening to phase 1.
 
 ### The planet's missing biomes (docs/BIOMES_PLAN.md; the owner, 2026-12-12: "start work on biomes")
-Play in 3D paints ten covers; 24 are missing (the list checked the same day: the plan's part 07), and what goes with them: worlds that are not Earths
-(a Mars is all snow, a lava or crystal world a meadow, an alien world Earth in other colours), water and salt near the player, the climate's finer
+Under way since 2026-12-13 (phases 0 to 3, 5 and 6 done: the bare worlds, one rule on foot, on the maps and from space; the woods', taiga's and
+mountains' plants the flora's; the savanna's and the deserts', sand seas among them; jungles, cloud forests and beaches; polar and cold deserts,
+tussock moors; phases 4 and 7 to 9 next, the owner: "continue your work up to phase 9"). Before them Play in 3D painted ten covers, 24 missing (the plan's part 07), and what goes with them: worlds that are not Earths
+(a Mars all snow, a lava or crystal world a meadow, an alien world Earth in other colours), water and salt near the player, the climate's finer
 biomes, wet ground, lava and hot springs, each biome's own trees and plants, and the trees' year. Twelve phases, 0 to 11, a family of biomes each,
 finished before the next (the owner's choice). It takes in the terrain plan's phase 9 for what the map already has ("The scene" in part 01), what the
 land up close's phase 4 left of zones, ribbons and unnamed covers, and the names, niches and colours of the item below. With them: plants turning by
-each place's own year, as in the planet viewer's slider (Play in 3D turns a whole half of the planet at once), and its planet from space in its
-season (it keeps its summer).
-Waits on: the owner's OK (their decisions taken, 2026-12-12: nothing to start yet).
+each place's own year, as in the planet viewer's slider (Play in 3D turns a whole half of the planet at once, its planet seen from afar too since
+2026-12-13).
+Waits on: nothing; phases 10 and 11 on the owner's OK.
+
+### Procedural flora and fauna, with things to discover (the owner, 2026-12-13: "like No Man's Sky", "keep it realistic but with stuff to discover too")
+Look into making each world's plants and animals by its seed, as No Man's Sky does, so that whoever goes through a gate finds kinds no other world has:
+plants made of parts (trunks, crowns, leaves, flowers) within what its light, air, gravity and climate allow, and animals at last (Play in 3D shows none;
+they are only heard, lib/ambience life.ts). Kept plausible (the owner's rule: things that could exist, life only where it can live, the Earth a
+blueprint for rules, never a copy), on what is there: the flora's makers and three ages (docs/FLORA.md), a world's own forms (the biomes plan's B12),
+the alien families (its phase 10). To find out: how No Man's Sky, Spore and others do it and where it fails (worlds alike, creatures that could not
+live); what our makers can vary and what it costs; what discovering gives the player (kinds seen and named, a record). Waits on: the owner's OK,
+after the biomes plan's phases 2 and 3.
+
+### An airless world unlit in Play in 3D (seen 2026-12-13, during the biomes' phase 1)
+World 126 (airless) is black on foot and 1 km up at every hour tried (9, 12, 15) and a white disc from space, before the biomes' changes as after; the
+planet viewer paints it (its pale highlands, its dark seas). Its light, or its exposure without air, wants looking at. Waits on: nothing.
 
 ### The terrain rules not yet carried out (docs/terrain/14-code-status.md, "Not started"; docs/terrain/10-13-progress.md)
 What the land of every world is to become and the 3D world doesn't do yet:

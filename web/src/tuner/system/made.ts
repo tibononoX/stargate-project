@@ -25,13 +25,16 @@ import {
   type StarSystem,
 } from '@stargate/shared';
 import { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
+import { cellWay, COVERS, coverShares, earthWords, KIND_NAMES, kindOf, nearestCover } from '../camera/coverMap.ts';
+import { kitOf } from '../camera/kit.ts';
+import { fieldOf } from '../camera/biomeKit.ts';
 import { EDGES, floorDepth, OLDEST, REEFS } from '../camera/coasts.ts';
 import { tunedWorld, type Tuning } from '../camera/tuning.ts';
 import { ARCS, GIANTS, KINDS, PATERAE, SPOTS, type Kind } from '../camera/volcanoes.ts';
 import { SNOW, type SeasonNow } from './season.ts';
 import { surfaceOf } from './surface.ts';
 import { LEVEL as BAKED_LEVEL, SIDE as BAKED_SIDE, type Baked } from './surfaceTexture.ts';
-import { ANSWERS, CARRIED, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HEAT, HIGHS, jetsOf, KOPPEN, LOCKED, MILD_WEST, MOMENTS, MONSOON, OFFSET, RAIN, SEA, SINKS, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
+import { ANSWERS, CARRIED, CONTRAST, CYCLONES, DRY_BELT, FOLLOWS, GYRES, HEAT, HIGHS, jetsOf, KOPPEN, LOCKED, MILD_WEST, MOMENTS, MONSOON, OFFSET, RAIN, SEA, SEAS, SINKS, STORMS, SWINGS, UPWELLING, type Koppen } from '../camera/climate.ts';
 import type { Lod } from '../camera/lod.ts';
 import { WATER } from '../camera/water.ts';
 import { cellAround, cellKm, CHANNELS, faceWay, globeSteps, iceCap, iceEdge, mapAt, MEETINGS, neighboursOf, STANDS, toMap, wayFace, FACE, type GlobeMap, type GlobeSteps, type V3 } from '../camera/globeMap.ts';
@@ -138,20 +141,7 @@ export const compass = (bearing: number) => COMPASS[Math.round(bearing / 45) % 8
 
 export { BIOMES, biomeAt, type QuickBiome } from '../camera/biomes.ts';
 /** Their colours on the map, the 3D planet's tones. */
-export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]> = {
-  sea: [14, 44, 70],
-  'sea ice': [196, 214, 226],
-  ice: [236, 240, 244],
-  'bare rock': [124, 116, 104],
-  tundra: [128, 120, 92],
-  taiga: [38, 74, 64],
-  woods: [44, 92, 44],
-  meadows: [104, 144, 72],
-  steppe: [158, 156, 92],
-  savanna: [170, 144, 80],
-  jungle: [24, 84, 34],
-  desert: [206, 172, 112],
-};
+export const BIOME_COLOURS: Record<QuickBiome, readonly [number, number, number]> = { sea: [14, 44, 70], 'sea ice': [196, 214, 226], ...fieldOf('colour') };
 
 // ------------------------------------------------------------------------------------------ its steps
 
@@ -206,7 +196,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'warmth',
     title: 'Its warmth',
-    how: `Its climate cell by cell, at four moments of its year, nothing iterated (climate.ts, TERRAIN_RULES 4.7). Its yearly mean by latitude and its axis’s tilt as its gate’s is worked out (environment.ts gateTemperature), its contrast pole to equator larger as it spins faster, smaller the more sea carries heat, a little warmer on an eccentric orbit; cooler with height at its air’s lapse rate (geology.ts lapseRate). Its seasons by its sunlight at each moment: ${SWINGS.sea * 100} hundredths of a degree a W/m² over the sea, ${(SWINGS.coast * 100).toFixed(1)} on a coast its wind comes off, up to ${SWINGS.inland} times that some ${SWINGS.far.toLocaleString('en')} km from its windward sea (continental), in Earth’s year: less in a shorter one, its land answering its sun in some ${ANSWERS.land} days and its sea in some ${ANSWERS.sea}, more in a longer one; less under thick air; over ${HEAT.from} °C each degree more worth less; its subtropical west coasts ${UPWELLING.colder} °C colder over their cold currents (east coasts on a world spinning backwards), its west coasts under its storm belts up to ${MILD_WEST.by} °C milder, its westerlies bringing the ocean’s warmth (Europe’s); its oceans’ gyres warm on their west in the subtropics (up to ${GYRES.warm} °C), and nearer the pole warm on their east and cold on their west (up to ${GYRES.drift} °C: Norway’s sea open, Labrador’s frozen), their currents meandering by up to ${GYRES.meander} °C, so its sea ice never ends along a line of latitude; colder still under ice. A world locked to its sun goes by how high that stands there: warmest under it, the same all through its night, the drier it is the further apart. The chart: by latitude alone (the line; on a locked world, by its sun’s height, its night on the left), and over its land (the dots).`,
+    how: `Its climate cell by cell, at four moments of its year, nothing iterated (climate.ts, TERRAIN_RULES 4.7). Its yearly mean by latitude and its axis’s tilt as its gate’s is worked out (environment.ts gateTemperature), its contrast pole to equator larger as it spins faster, smaller the more sea carries heat, ${CONTRAST.perDegree * 100} % smaller a degree over ${CONTRAST.earth} °C on a world with water, larger under it (its poles so warming some 1.7 times as fast as it: TERRAIN_RULES 4.9), a little warmer on an eccentric orbit; cooler with height at its air’s lapse rate (geology.ts lapseRate). Its seasons by its sunlight at each moment: ${SWINGS.sea * 100} hundredths of a degree a W/m² over the sea, ${(SWINGS.coast * 100).toFixed(1)} on a coast its wind comes off, up to ${SWINGS.inland} times that some ${SWINGS.far.toLocaleString('en')} km from its windward sea (continental), in Earth’s year: less in a shorter one, its land answering its sun in some ${ANSWERS.land} days and its sea in some ${ANSWERS.sea}, more in a longer one; less under thick air; over ${HEAT.from} °C each degree more worth less; its subtropical west coasts ${UPWELLING.colder} °C colder over their cold currents (east coasts on a world spinning backwards), its west coasts under its storm belts up to ${MILD_WEST.by} °C milder, its westerlies bringing the ocean’s warmth (Europe’s); its oceans’ gyres warm on their west in the subtropics (up to ${GYRES.warm} °C), and nearer the pole warm on their east and cold on their west (up to ${GYRES.drift} °C: Norway’s sea open, Labrador’s frozen), their currents meandering by up to ${GYRES.meander} °C, so its sea ice never ends along a line of latitude. Its seas’ own year ${SEAS.even * 10} tenths as far from its mean as their latitude’s (water carries its warmth); where they freeze, their ice swings as a coast does and melts in their summers, lasting all year where their year, with a little of that swing, stays under ${SEAS.holds} °C (TERRAIN_RULES 4.9: some 2.5 % of Earth’s sea); colder still under ice. A world locked to its sun goes by how high that stands there: warmest under it, the same all through its night, the drier it is the further apart. The chart: by latitude alone (the line; on a locked world, by its sun’s height, its night on the left), and over its land (the dots).`,
   },
   {
     id: 'rain',
@@ -221,7 +211,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'water',
     title: 'Its rivers and lakes',
-    how: 'Each place’s runoff: its rain less what its warmth gives back to the air (Budyko’s curve), only where its summer thaws it. Where each place’s water goes: flooded in from its seas, each place flowing to the lowest one round it, across a flat by the shortest way; the flows added down that tree (its rivers: the lines, from 1,000 m³/s and some 25 of the map’s cells drained, as wide as their water). Each hollow on its way: a lake to its rim if its basin keeps it full, a river leaving it; its rivers’ rock built out from its shallows since the hollow is there (a basin beside ranges some 10 million years, one the last ice age’s ice scoured 15,000, a rift sinking as it fills), filled whole a plain they cross; if what evaporates off it wins, shrunk until it loses what comes in, closed and salt, or a salt flat; none under today’s ice. The land whose water ends in such a lake drains to no sea (Earth’s some 18 to 20 %). On the first map only; their valleys come next.',
+    how: 'Each place’s runoff: its rain less what its warmth gives back to the air (Budyko’s curve), only where its summer thaws it. Where each place’s water goes: flooded in from its seas, each place flowing to the lowest one round it, across a flat by the shortest way; the flows added down that tree (its rivers: the lines, from 1,000 m³/s and some 25 of the map’s cells drained, as wide as their water). Each hollow on its way (none on a world of lava, its water steam): a lake to its rim if its basin keeps it full, a river leaving it; its rivers’ rock built out from its shallows since the hollow is there (a basin beside ranges some 10 million years, one the last ice age’s ice scoured 15,000, a rift sinking as it fills), filled whole a plain they cross; if what evaporates off it wins, shrunk until it loses what comes in, closed and salt, or a salt flat (its salt on its hollow’s floor alone, where its lake stands or stood last); none under today’s ice. The land whose water ends in such a lake drains to no sea (Earth’s some 18 to 20 %). On the first map only; their valleys come next.',
   },
   {
     id: 'valleys',
@@ -241,7 +231,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'biomes',
     title: 'Its biomes',
-    how: 'The quick biomes the 3D planet draws (globeGlsl.ts groundAt), without the noise that breaks their borders, by Köppen’s thresholds (its climate): ice and bare rock where its warmest season stays cold, tundra, taiga, woods, meadows; steppe under its dry edge and desert under half of it; jungle where it is tropical and its driest month wet, savanna where it is tropical and dry for a season; the sea, frozen where its summer stays cold.',
+    how: 'Its biomes by the one rule Play in 3D paints its land by near the ground (its covers), without the field that breaks their borders, by its climate: ice and bare rock where its warmest season stays cold, desert under half its dry edge, woods where its growing season is warm and wet enough (taiga in the cold, jungle or savanna where it is tropical), tundra, steppe or savanna under its dry edge, meadows; the sea, frozen where its summer stays cold. Where nothing grows by its water, badlands, and frost-broken stone in the cold; without water, no ice but a Mars’s caps, and its ground by its past: the floors of its old seas in its lowest tenth where it has air, its old high ground over the lowest third of its land, its old lava plains between. Beside it, each one’s share beside the Earth’s (TERRAIN_RULES 5.2), and a way to its nearest place there.',
   },
   {
     id: 'gate',
@@ -251,7 +241,7 @@ export const STEPS: readonly { id: StepId; title: string; how: string }[] = [
   {
     id: 'space',
     title: 'From space',
-    how: `Its ground as the 3D world paints it from space, all of it (surface.ts, by the same rules as globeGlsl.ts globeOver and groundAt: a change to one is a change to the other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its biomes in their flat tones from its map and its climate, meadows and woods where it rains enough and is warm enough for trees, steppe and savanna’s ochre as it dries, sand where it is desert, the taiga’s blue-greens in the cold and the jungle’s deep ones in the wet tropics, bare rock over the trees and snow over the snow line; its plants, its rock and its snow its world’s own (its plants by its star’s light), in their summer; its sea paler over its shallows and frozen where it is cold, its lakes, rivers, salt and gravel. No light, no air, no clouds: the planet’s own colours. Baked once a world, as it is made (surfaceTexture.ts): ${BAKED_SIDE.toLocaleString('en')} texels a face of its cube, from its level ${BAKED_LEVEL} everywhere (each of its tiles, made in workers apart from the page), what lies under a texel mixed by how much its ground rises and falls there, its edges a texel wide; each smaller copy of it from the one before, for further off. Nearer, where its finer levels have more, those, worked out at each pixel. With the slider, at one moment of its year (season.ts): snow where it is under ${SNOW.at} °C then, its sea frozen under ${(SNOW.at - SNOW.sea).toFixed(1)}, its woods, its taiga, its tundra and its savanna in that season’s colours, as Play in 3D’s land has them.`,
+    how: `Its ground as the 3D world paints it from space, all of it (surface.ts, by the same rules as globeGlsl.ts globeOver and groundAt: a change to one is a change to the other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its biomes from its map and its climate by the one rule its land near the ground is painted by (its covers, each in its own tones: woods and meadows, taiga, jungle, savanna, steppe, tundra, desert; badlands and frost-broken stone where nothing grows by its water; without water, its old seas’ floors, its old high ground and its lava plains; a Mars’s frost in its winter), their borders as wide as their ragged edges near the ground average to so far off, bare rock over the trees and snow over the snow line; its plants, its rock and its snow its world’s own (its plants by its star’s light), in their summer; its sea paler over its shallows and frozen where it is cold, its lakes, rivers, salt and gravel. No light, no air, no clouds: the planet’s own colours. Baked once a world, as it is made (surfaceTexture.ts): ${BAKED_SIDE.toLocaleString('en')} texels a face of its cube, from its level ${BAKED_LEVEL} everywhere (each of its tiles, made in workers apart from the page), what lies under a texel mixed by how much its ground rises and falls there, its edges a texel wide; each smaller copy of it from the one before, for further off. Nearer, where its finer levels have more, those, worked out at each pixel. With the slider, at one moment of its year (season.ts): snow where it is under ${SNOW.at} °C then, its sea frozen under ${(SNOW.at - SNOW.sea).toFixed(1)}, its woods, its taiga, its tundra and its savanna in that season’s colours, as Play in 3D’s land and its planet seen from afar have them.`,
   },
 ];
 
@@ -540,7 +530,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       return {
         colour: (d, out, o) => {
           read(d);
-          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk))], out, o);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk), m[3]!, map.kit)], out, o);
           const k = able[cellOf(size, d)]! & 1 ? 1 : 0.3;
           for (let i = 0; i < 3; i++) out[o + i] = out[o + i]! * k;
         },
@@ -590,7 +580,7 @@ export function paintOf(made: Made, step: StepId, lod: Lod | null = null, baked:
       return {
         colour: (d, out, o) => {
           read(d);
-          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk))], out, o);
+          put(BIOME_COLOURS[biomeAt(m[0]!, m[1]!, m[2]!, mapAt(map.climate, size, d, kk), m[3]!, map.kit)], out, o);
         },
       };
   }
@@ -701,7 +691,7 @@ export function biomeShares(made: Made): Record<QuickBiome, number> {
   let [land, sea] = [0, 0];
   const { cells } = made.map;
   for (let c = 0; c < made.ways.length; c++) {
-    const b = biomeAt(cells[c * CHANNELS]!, cells[c * CHANNELS + 1]!, cells[c * CHANNELS + 2]!, made.map.climate.subarray(c * CHANNELS, (c + 1) * CHANNELS));
+    const b = biomeAt(cells[c * CHANNELS]!, cells[c * CHANNELS + 1]!, cells[c * CHANNELS + 2]!, made.map.climate.subarray(c * CHANNELS, (c + 1) * CHANNELS), cells[c * CHANNELS + 3]!, made.map.kit);
     shares[b] += made.areas[c]!;
     if (b === 'sea' || b === 'sea ice') sea += made.areas[c]!;
     else land += made.areas[c]!;
@@ -773,7 +763,7 @@ export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNo
           { label: 'Its sun and air could evaporate', value: `${rainWords(steps.climate.pet[c]!)}: its aridity ${steps.climate.aridity[c]!.toFixed(2)}` },
         ]
       : []),
-    { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, k) },
+    { label: 'Biome', value: biomeAt(m[0]!, m[1]!, m[2]!, k, m[3]!, map.kit) },
     { label: 'Detail', value: `${finest ? `level ${finest}` : 'the first map'}, cells of some ${cellWords(cellKm(finest, map.radiusKm))}` },
   );
   return rows;
@@ -781,7 +771,8 @@ export function readout(made: Made, d: V3, lod: Lod | null = null, now: SeasonNo
 
 // ------------------------------------------------------------------------------------------ the numbers that made it
 
-export type Row = { label: string; value: string };
+/** A line of its figures; `href`: where its value leads (another tool). */
+export type Row = { label: string; value: string; href?: string };
 const metres = (v: number) => `${Math.round(v).toLocaleString('en')} m`;
 const percent = (v: number) => `${Math.round(v * 100)} %`;
 const cellWords = (km: number) => (km >= 10 ? `${Math.round(km)} km` : km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(km * 100) * 10} m`);
@@ -1141,8 +1132,27 @@ export function rowsOf(made: Made, step: StepId): Row[] {
         { label: 'Megafloods', value: mk.floods ? `${mk.floods}, ${of(8)}` : 'none' },
       ];
     }
-    case 'biomes':
-      return [{ label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` }];
+    case 'biomes': {
+      // (Its land as Play in 3D paints it near the ground, its covers, each one's share and a way to its nearest place there, from the gate: the seed's
+      // own world, so none when its numbers are set by hand.)
+      const shares = coverShares(map);
+      const tuned = Object.keys(tuning).length > 0;
+      const there = (k: number) => {
+        const c = tuned ? -1 : nearestCover(map, k, made.place.up);
+        if (c < 0) return {};
+        const d = cellWay(map.size, c);
+        return { href: `/tools/camera?seed=${seed}&at=${latOf(d).toFixed(4)},${(-lonOf(d)).toFixed(4)}` };
+      };
+      const small = (v: number) => (v < 0.01 ? `${(v * 100).toFixed(1)} %` : percent(v));
+      return [
+        { label: 'Its 2D scene', value: `${BIOME_LABELS[env.biome]}` },
+        { label: 'Kind of world', value: KIND_NAMES[kindOf(env, body, tuning.life)] },
+        ...COVERS.map((cover, k) => ({ cover, k, share: shares[k]! }))
+          .filter((s) => s.share > 0)
+          .sort((a, b) => b.share - a.share)
+          .map(({ cover, k, share }) => ({ label: cover, value: `${small(share)} of its land in Play in 3D${earthWords(cover) ? `; ${earthWords(cover)}` : ''}`, ...there(k) })),
+      ];
+    }
     case 'gate': {
       const p = made.place;
       const { up, ahead } = viewOf(made);
@@ -1266,7 +1276,7 @@ function shapeRows(made: Made): Row[] {
   const land = Array.from({ length: w.ocean.length }, (_, c) => c).filter((c) => !w.ocean[c]).length;
   const fans = sh.fans.map((f) => f.radius / 1000);
   return [
-    { label: 'Its banks', value: body.life === 'complex' ? 'held by plants: meanders wherever the slope is gentle' : 'no land plants: braided, or wide and shallow' },
+    { label: 'Its banks', value: kitOf(env, body, made.tuning.life).plants ? 'held by plants: meanders wherever the slope is gentle' : 'no land plants: braided, or wide and shallow' },
     { label: 'Its tides', value: `× ${tidesOf(body, raisersOf(env, seed).raisers).toPrecision(2)} Earth’s` },
     ...[2, 3, 4, 1].map((p) => ({ label: `${PATTERNS[p]} (its big rivers)`, value: percent(big.filter((q) => q === p).length / Math.max(1, big.length)) })),
     { label: 'Deltas', value: `${byKind('river')} the river’s, ${byKind('wave')} the waves’, ${byKind('tide')} the tides’` },

@@ -312,14 +312,14 @@ export function PlanetViewer() {
   );
 }
 
-function Rows({ rows }: { rows: readonly { label: string; value: string }[] }) {
+function Rows({ rows }: { rows: readonly { label: string; value: string; href?: string }[] }) {
   if (!rows.length) return null;
   return (
     <dl className="sv-rows">
       {rows.map((r, i) => (
         <div key={i}>
           <dt>{r.label}</dt>
-          <dd>{r.value}</dd>
+          <dd>{r.href ? <a href={r.href}>{r.value}</a> : r.value}</dd>
         </div>
       ))}
     </dl>
