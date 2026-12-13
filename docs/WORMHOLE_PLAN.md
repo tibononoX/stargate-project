@@ -153,11 +153,14 @@ show's first episode, Continuum, its fourth season. **Made, for the owner to hea
 - stepping in, a burst, then a low swell 1.6 s later (the film); at the end a rise, and a low blow as all turns white;
 - **the 1994 film, heard closely** after the owner listened to the first one ("there's a lot of details missing for us"; docs/sound-plan/07): a zip and a whoom going by from left to right as
   one is through, a jet in the tunnel's highs, and for the stars half way a low blow, a metallic swell, a sizzle, a rush as the bands close in, glassy ringing and big whooshes between them.
-  The show's first episode uses the film's very effect, so what the two share is the effect: the tones that sing over the stars are the film's music, left out.
+  The show's first episode uses the film's very effect, so what the two share is the effect;
+- **then the voices too** (the owner, after a second listen: "eerie voices far away but still loud ... it gives presence"): tones that waver as a singer's, moans, whistles falling,
+  given back by a great space; and more punch: a deep blow stepping in, a thump, a crack and the surface's water coming out, the whole some 9 dB louder (docs/sound-plan/07).
 
 **How it is made.** The roar is three loops of unlike lengths (rumble, body, air), each from its spectrum, so with no seam; the streaks a fourth. A band's whoosh is made for that very band: how it is
 heard follows from how it is drawn, every part of its length the fainter the farther, so what comes at one swells then stops, what overtakes bursts then dies away. Stepping in and the end
-follow `ENTRY` and `ARRIVAL`. Against Atlantis' clip, half octave by half octave, the whole is within 3 dB or so; in the game it is 6 dB under it, about the gate's own level.
+follow `ENTRY` and `ARRIVAL`. Against Atlantis' clip, half octave by half octave, the whole is within 3 dB or so; in the game, since the second listen, its roar is some 9 dB over the world one leaves,
+held in by a compressor.
 Stepping in raises what one hears by 5 dB as the ear weighs it (6 in Atlantis' clip and in the first episode); the blow at the end is some 5 dB over the tunnel (2 to 5 in the clips). Its roar is there
 at once, half of it: the gate's hum stops as one touches the surface, and for a sixth of a second nothing low was left.
 
@@ -174,6 +177,6 @@ the clouds' loop between the bands; the tube's closing, if the world isn't there
 
 **The place it is heard in** is the tunnel, the same whatever world one leaves: no planet's air or echo is put on it. It is under the game's volume alone. Less motion: no whoosh, no burst, a lower, slower roar.
 
-**Sliders** in the tool, "Its sound": each part in dB (the stars closing in and the clouds between the bands among them), and how far a whoosh's pitch falls (`web/src/defaults/wormholeSound.ts`). It is heard from the first click on that page.
+**Sliders** in the tool, "Its sound": each part in dB (the stars closing in, the clouds between the bands and the far voices among them), and how far a whoosh's pitch falls (`web/src/defaults/wormholeSound.ts`). It is heard from the first click on that page.
 
 Not done: the steps and the breath of whoever travels; other players in the same tunnel.

@@ -9,10 +9,13 @@
 // - stepping in: what one saw torn into streaks, a zip, a whoom of low notes going by from left to right, the pull round into the tunnel, a deep swell;
 // - half way, the stars closing in (slit.ts): into the dark as the tunnel's mouth goes by, their metallic swell, their sizzle; the bands rushing in, the swish of the last
 //   star; between the bands their clouds, ringing and sweeping; the tube closing round one again (the 1994 film's, heard closely: docs/sound-plan/07);
-// - the end: the rise as its light comes, the blow as all turns white, its tail over the world one comes out on.
+// - all through it, voices far off but loud, as the film's: tones that waver, moans, a whistle falling, given back by a great space;
+// - the end: the rush as its light comes, the thump and the crack as all turns white; thrown out through the surface, its water let go of behind one.
 import { seededRandom } from '@stargate/shared/random';
 import kept from '../../defaults/wormholeSound.ts';
 import { fourier } from '../ambience/convolve.ts';
+import { impulseResponse } from '../ambience/textures.ts';
+import { Field, scaled } from '../ambience/waterDrops.ts';
 import { saved } from '../saved.ts';
 import { SLIT } from './slit.ts';
 import { ARRIVAL, ENTRY, MOUTH, type Band } from './trip.ts';
@@ -29,6 +32,8 @@ export const WORMHOLE_SOUND_DEFAULTS = {
   /** The stars closing in half way (into the dark, their swell and sizzle, the bands rushing in, the tube closing again); the clouds between the bands. */
   stars: 0,
   clouds: 0,
+  /** The far voices. */
+  voices: 0,
   arrival: 0,
   /** How much higher a band's whoosh is as it comes than as it passes, and lower as it goes, %. */
   falls: 13,
@@ -41,7 +46,7 @@ export const gainOfDb = (db: number) => (db <= OFF_DB ? 0 : 10 ** (db / 20));
 
 /**
  * The loops: their own rates (nothing in them near half of it) and lengths (powers of two: made by one transform each): 16.4, 10.1, 5.9 and 9.7 s, so never round together;
- * the clouds between the bands, 8.7 s.
+ * the clouds between the bands, 8.7 s; the far voices, 18.7 s.
  */
 export const TUNNEL_LOOPS = {
   rumble: { rate: 8000, length: 1 << 17 },
@@ -49,9 +54,10 @@ export const TUNNEL_LOOPS = {
   air: { rate: 44100, length: 1 << 18 },
   glints: { rate: 27000, length: 1 << 18 },
   clouds: { rate: 30000, length: 1 << 18 },
+  voices: { rate: 14000, length: 1 << 18 },
 } as const;
 export type TunnelLoop = keyof typeof TUNNEL_LOOPS;
-type RoarLoop = Exclude<TunnelLoop, 'glints' | 'clouds'>;
+type RoarLoop = Exclude<TunnelLoop, 'glints' | 'clouds' | 'voices'>;
 export type TunnelPart =
   | { of: TunnelLoop }
   | { of: 'band'; band: Band; seed: number; falls: number }
@@ -160,10 +166,23 @@ function roarLoop(name: RoarLoop): Stereo {
       for (let i = 0; i < length; i++) out[c]![i]! += side[i]! * both(i) * own(i);
     });
   }
+  // The body's swoops, about one a second (the film's tunnel: its middle climbing from 1.4 to 2.3 kHz in 0.4 s and back in half a second, 6 to 10 dB up and down).
+  if (name === 'body') {
+    for (let at = 0.5 * random(); at < length / rate - 0.4; at += 0.8 + 0.45 * random()) {
+      const [own, pan] = [0.9 + 0.2 * random(), 0.6 * (random() - 0.5)];
+      wrapped(out, rate, at, 1, SWOOP_LOUD * (0.6 + 0.4 * random()), (s) => {
+        const hz = (t: number) => own * (t < 0.42 ? 1400 * (2300 / 1400) ** smooth(0, 0.42, t) : 2300 * (1400 / 2300) ** smooth(0.42, 0.95, t));
+        layer(s, rate, random, { takes: 'band', q: 1.6, hz, gain: (t) => smooth(0, 0.3, t) * smooth(0.98, 0.55, t), pan: () => pan, shared: 0.5 });
+      });
+    }
+  }
   // The air's jet: given again a tenth to half a millisecond later, that delay sliding slowly down and back, each side its own way (the film's comb, its teeth 0.1 to 0.6 ms apart).
   if (name === 'air') jet(out, rate, (u, side) => 0.00008 * 7 ** (1 - Math.abs(2 * ((u + 0.31 * side) % 1) - 1)), 0.45);
   return out;
 }
+
+/** A swoop at its loudest. */
+const SWOOP_LOUD = 0.022;
 
 /** A jet's sweep through a loop: each side given again so late (s) at each moment of it (`u`, 0 to 1), round its end; as loud after as before. */
 function jet(out: Stereo, rate: number, late: (u: number, side: number) => number, much: number) {
@@ -439,14 +458,17 @@ function flange(out: Stereo, rate: number, late: (t: number) => number, much: nu
 export const ENTRY_SECONDS = 3.6;
 /** The end: so long before all is white, s, and after. */
 export const ARRIVAL_LANDS = ARRIVAL.comes;
-export const ARRIVAL_SECONDS = ARRIVAL.comes + 2.8;
+export const ARRIVAL_SECONDS = ARRIVAL.comes + 3.8;
+/** Its parts, each at its loudest: the rush into the light, the thump and the crack as all is white, out through the surface, its water. */
+const ARRIVAL_LOUD = { rise: 0.07, thump: 0.17, crack: 0.06, out: 0.1, water: 0.07, bubbles: 0.045 };
 
 /** What the film has as one is through, each at its loudest: stepping in's own being 0.1. */
-const ENTRY_LOUD = { zip: 0.045, whoom: 0.065, deep: 0.075 };
+const ENTRY_LOUD = { zip: 0.045, whoom: 0.08, deep: 0.09, blow: 0.13, rush: 0.06 };
 
 /**
- * Stepping in, in step with its picture (trip.ts ENTRY): what one saw bursts into streaks under the white, dashes rushing past, thinning out as they go; then the pull
- * into the tunnel as the eye turns to it, from the side it is on; a swell under it all, deepest as the tunnel opens (the film's comes 1.6 s in).
+ * Stepping in, in step with its picture (trip.ts ENTRY): a deep blow at once and the rush that pulls one in; what one saw bursts into streaks under the white, dashes
+ * rushing past, thinning out as they go, the film's zip and its whoom of low notes going by from left to right; then the pull into the tunnel as the eye turns to it, from the
+ * side it is on; a swell under it all, deepest as the tunnel opens (the film's comes 1.6 s in).
  */
 function entrySound(rate: number): Stereo {
   const random = seededRandom(0x3a7e, 5);
@@ -487,12 +509,23 @@ function entrySound(rate: number): Stereo {
     const deep = (t: number) => smooth(1.05, 1.7, t) * Math.exp(-Math.max(0, t - 1.9) / 0.45) * smooth(ENTRY_SECONDS, ENTRY_SECONDS - 0.4, t);
     layer(s, rate, random, { takes: 'low', hz: () => 62, gain: deep, shared: 0.95, from: 0.9 });
   });
+  // The punch as one is through: a deep blow at once (the gate's hum stops then, and nothing low would be left), and the rush that pulls one in.
+  apart(out, rate, ENTRY_LOUD.blow, (s) => {
+    const blow = (t: number) => smooth(0, 0.012, t) * Math.exp(-t / 0.42);
+    layer(s, rate, random, { takes: 'low', hz: (t) => 80 - 35 * smooth(0, 0.5, t), gain: blow, shared: 0.95, to: 2.4 });
+    layer(s, rate, random, { takes: 'band', q: 1.2, hz: (t) => 180 - 70 * smooth(0, 0.4, t), gain: (t) => 0.45 * blow(t), shared: 0.8, to: 2.4 });
+  });
+  apart(out, rate, ENTRY_LOUD.rush, (s) => {
+    const rush = (t: number) => smooth(0, 0.5, t) ** 1.3 * smooth(0.95, 0.6, t);
+    layer(s, rate, random, { takes: 'band', q: 0.8, hz: (t) => 200 * 17 ** smooth(0, 0.7, t), gain: rush, shared: 0.5, to: 1.2 });
+  });
   return out;
 }
 
 /**
- * The end: the roar drawn up and up as its light nears, high as it floods the view; the blow as all is white, a low one, spread over half a second as the clips' are; then
- * the surface let go of, its highs first, over the world there.
+ * The end: the roar drawn up and up as its light nears, a rush climbing as it floods the view, the deep swelling under it; as all is white a deep thump and a crack, then the
+ * low blow spread over half a second as the clips' are; then thrown out through the surface as the world shows, the tunnel falling away behind, its water splashing and
+ * bubbling.
  */
 function arrivalSound(rate: number): Stereo {
   const random = seededRandom(0x3a7e, 6);
@@ -514,9 +547,131 @@ function arrivalSound(rate: number): Stereo {
   layer(out, rate, random, { takes: 'high', hz: () => 5200, gain: (t) => 0.038 * blow(t, 0.02, 0.2), shared: 0.25, from: at });
   // (Some 5 dB over the tunnel: the clips' are 2 to 5.)
   setLoud(out, rate, 0.115);
+  // The rush as its light floods the view, the deep swelling under it.
+  apart(out, rate, ARRIVAL_LOUD.rise, (s) => {
+    const up = (t: number) => (t < at ? smooth(0.4, at, t) ** 2.2 : Math.exp(-(t - at) / 0.06));
+    layer(s, rate, random, { takes: 'band', q: 0.7, hz: (t) => 300 * 15 ** smooth(0.4, at, t), gain: up, shared: 0.45, to: at + 0.6 });
+    layer(s, rate, random, { takes: 'low', hz: () => 70, gain: (t) => 0.8 * up(t), shared: 0.9, to: at + 0.6 });
+  });
+  // As all is white: a deep thump at once, a crack over it.
+  apart(out, rate, ARRIVAL_LOUD.thump, (s) => {
+    const thump = (t: number) => (t < at ? 0 : smooth(0, 0.015, t - at) * Math.exp(-(t - at) / 0.7));
+    layer(s, rate, random, { takes: 'low', hz: (t) => 60 - 20 * smooth(at, at + 0.8, t), gain: thump, shared: 0.95, from: at - 0.05 });
+  });
+  apart(out, rate, ARRIVAL_LOUD.crack, (s) => {
+    const crack = (t: number) => (t < at ? 0 : smooth(0, 0.004, t - at) * Math.exp(-(t - at) / 0.22));
+    layer(s, rate, random, { takes: 'high', hz: () => 1800, gain: crack, shared: 0.3, from: at - 0.05 });
+  });
+  // Out through the surface as the world shows: thrown out with a rush, the tunnel falling away behind; its water let go of, splashing and bubbling.
+  const through = at + ARRIVAL.held + 0.1;
+  apart(out, rate, ARRIVAL_LOUD.out, (s) => {
+    const rush = (t: number) => smooth(through - 0.25, through, t) * Math.exp(-Math.max(0, t - through) / 0.45);
+    const hz = (t: number) => (t < through ? 500 * 6.4 ** smooth(through - 0.25, through, t) : 3200 * (400 / 3200) ** smooth(through, through + 1.2, t));
+    layer(s, rate, random, { takes: 'band', q: 0.9, hz, gain: rush, shared: 0.45, from: through - 0.3 });
+  });
+  const [water, bubbles] = [new Field(rate, ARRIVAL_SECONDS, random), new Field(rate, ARRIVAL_SECONDS, random)];
+  water.burst(through + 0.02, 1, 0, 0.11, 350, 7500, 0.004);
+  water.burst(through + 0.12, 0.5, -0.4, 0.07, 500, 8000, 0.003);
+  water.burst(through + 0.2, 0.4, 0.45, 0.06, 500, 8000, 0.003);
+  for (let k = 0; k < 18; k++) bubbles.bubble(through + 0.12 + 0.8 * random() ** 1.5, 0.3 + 0.7 * random(), 1.6 * (random() - 0.5), scaled(random, 0.0012, 0.005), 0.1 * random());
+  for (const [field, loud] of [[water, ARRIVAL_LOUD.water], [bubbles, ARRIVAL_LOUD.bubbles]] as const) {
+    apart(out, rate, loud, (s) => {
+      s[0].set(field.left.subarray(0, n));
+      s[1].set(field.right.subarray(0, n));
+    });
+  }
   return out;
 }
 
+
+// ------------------------------------------------------------------------------------------ the far voices
+
+/** Their loudness at their loudest: the tunnel's roar is at about 0.05, and they are loud, as the film's. */
+const VOICES_LOUD = 0.045;
+/**
+ * The voices heard far off all through it (the owner, 2026-12-13: "there's like eerie voices far away but still loud etc, it gives presence and feels like you're actually
+ * traveling through space"; the 1994 film's, measured: docs/sound-plan/07): single tones from 450 Hz to 1.6 kHz, a few higher, wavering six to eight times a second by 1 or 2 %
+ * (some held steady), half of them with their octave, well to a side, some gliding up into their pitch, each for a second or two; twice, the moan, two tones a whole tone apart
+ * warbling against each other; now and then a whistle falling, as another of the shows has. Far: given back by a great space, its echo three seconds long and louder than what
+ * comes straight; round the loop's end, so that it joins.
+ */
+function voiceLoop(): Stereo {
+  const { rate, length: n } = TUNNEL_LOOPS.voices;
+  const random = seededRandom(0x3a7e, 10);
+  const seconds = n / rate;
+  const dry: Stereo = [new Float32Array(n), new Float32Array(n)];
+  /** A voice: `glide`, how far below its pitch it begins (above it, below 0). */
+  const sing = (at: number, f: number, lasts: number, v: { waver: number; deep: number; octave: number; pan: number; glide: number; gain: number }) => {
+    const m = Math.round(lasts * rate);
+    const start = Math.round(at * rate);
+    const [left, right] = [Math.cos(((v.pan + 1) * Math.PI) / 4), Math.sin(((v.pan + 1) * Math.PI) / 4)];
+    const [rise, fall] = [Math.min(0.5, 0.3 * lasts), Math.min(0.9, 0.45 * lasts)];
+    let [low, high, beat, drift] = [random() * 2 * Math.PI, random() * 2 * Math.PI, random() * 2 * Math.PI, 0];
+    for (let i = 0; i < m; i++) {
+      const t = i / rate;
+      drift += 0.0004 * (random() * 2 - 1 - drift);
+      beat += (2 * Math.PI * v.waver) / rate;
+      const now = f * (1 - v.glide * (1 - smooth(0, 0.6 * lasts, t))) * (1 + v.deep * Math.sin(beat) * smooth(0.05, 0.4, t) + 0.15 * drift);
+      low += (2 * Math.PI * now) / rate;
+      high += (4 * Math.PI * now) / rate;
+      const octave = 2 * now < 0.45 * rate ? v.octave * Math.sin(high) : 0;
+      const s = v.gain * smooth(0, rise, t) * smooth(lasts, lasts - fall, t) * (Math.sin(low) + octave);
+      const j = (start + i) % n;
+      dry[0][j]! += s * left;
+      dry[1][j]! += s * right;
+    }
+  };
+  // (To the left and to the right in turn, now and then in the middle.)
+  let turn = random() < 0.5 ? -1 : 1;
+  const side = () => (random() < 0.2 ? 0.3 * (random() - 0.5) : (turn = -turn) * (0.35 + 0.55 * random()));
+  for (let k = 0; k < 16; k++) {
+    const high = random() < 0.18;
+    const f = high ? 1600 * 1.5 ** random() : 450 * 3.55 ** (random() ** 1.3);
+    const steady = random() < 0.25;
+    sing(seconds * random(), f, 0.8 + 1.4 * random(), {
+      waver: 5.5 + 2.5 * random(),
+      deep: steady ? 0.002 : 0.006 + 0.012 * random(),
+      octave: random() < 0.5 ? 0.3 + 0.3 * random() : 0,
+      pan: side(),
+      glide: random() < 0.4 ? 0.01 + 0.02 * random() : 0,
+      gain: 0.6 + 0.4 * random(),
+    });
+  }
+  for (let k = 0; k < 2; k++) {
+    const [at, f, lasts, pan] = [(k + 0.6 * random()) * (seconds / 2), 835 * (1 + 0.08 * (random() - 0.5)), 1.1 + 0.5 * random(), (k ? 1 : -1) * (0.55 + 0.35 * random())];
+    for (const over of [1, 1.138]) sing(at, f * over, lasts, { waver: 7.5 + random(), deep: 0.03, octave: 0, pan, glide: 0, gain: 1.3 });
+  }
+  for (let k = 0; k < 3; k++) {
+    const [to, from] = [1300 + 500 * random(), 2600 + 600 * random()];
+    sing(seconds * random(), to, 0.6 + 0.4 * random(), { waver: 6, deep: 0.003, octave: 0, pan: side(), glide: 1 - from / to, gain: 0.35 });
+  }
+  const wet = roundEcho(dry, impulseResponse(rate, 3.2, 0.5, random, 0.05));
+  const rms = (x: Stereo) => Math.sqrt(x.reduce((s, side) => s + side.reduce((e, v) => e + v * v, 0), 0) / (2 * n));
+  const more = (1.6 * rms(dry)) / (rms(wet) || 1);
+  const out: Stereo = [new Float32Array(n), new Float32Array(n)];
+  for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) out[c]![i] = 0.45 * dry[c]![i]! + more * wet[c]![i]!;
+  // (As much of them on either side, over the loop.)
+  const [l, r] = out.map((side) => Math.sqrt(side.reduce((e, v) => e + v * v, 0))) as [number, number];
+  out.forEach((side, c) => side.forEach((v, i) => (side[i] = v * Math.sqrt((l * r) / (c ? r * r : l * l)))));
+  setLoud(out, rate, VOICES_LOUD);
+  return out;
+}
+
+/** A loop given back by a space: each side through its own echo, round the loop's end, so that it joins (its length a power of two). */
+function roundEcho(loop: Stereo, echo: [Float32Array, Float32Array]): Stereo {
+  const n = loop[0].length;
+  const transform = fourier(n);
+  return loop.map((side, c) => {
+    const [re, im, hr, hi] = [Float64Array.from(side), new Float64Array(n), new Float64Array(n), new Float64Array(n)];
+    const h = echo[c]!;
+    for (let i = 0; i < Math.min(n, h.length); i++) hr[i] = h[i]!;
+    transform.forward(re, im);
+    transform.forward(hr, hi);
+    for (let k = 0; k < n; k++) [re[k], im[k]] = [re[k]! * hr[k]! - im[k]! * hi[k]!, re[k]! * hi[k]! + im[k]! * hr[k]!];
+    transform.inverse(re, im);
+    return Float32Array.from(re, (v) => v / n);
+  }) as Stereo;
+}
 
 // ------------------------------------------------------------------------------------------ half way: the stars closing in, the bands, their clouds
 
@@ -698,42 +853,46 @@ function closeSound(rate: number): Stereo {
 }
 
 /**
- * How loud the walls' sound (body, air, glints), the whooshes, the clouds and the rumble are round the stars closing in: at these moments (the trip's s), and in a straight line
- * between.
+ * How loud the walls' sound (body, air, glints), the whooshes, the clouds, the rumble and the far voices are round the stars closing in: at these moments (the trip's s), and in a
+ * straight line between.
  */
-export type SlitLevel = readonly [at: number, walls: number, whooshes: number, clouds: number, rumble: number];
+export type SlitLevel = readonly [at: number, walls: number, whooshes: number, clouds: number, rumble: number, voices: number];
+/** The far voices in the tunnel, of what they are round the stars and between the bands (the film's are loudest there). */
+export const VOICES_TUNNEL = 0.55;
 /** The walls' sound where the tunnel has none, and between the bands; its rumble meanwhile (the film's lows are 5 to 10 dB under its tunnel's then). */
 const WALLS = { gone: 0.4, bands: 0.8, deep: 0.55 };
 /** Its levels, the first star at `first` (null: none to come), the tube closing round one again from `closes` (null: not), at their `pace`: nothing of its walls once its mouth goes by, they come back with the bands, the clouds between them. */
 export function slitLevels(first: number | null, closes: number | null, pace: number): SlitLevel[] {
-  if (first === null) return [[0, 1, 1, 0, 1]];
+  const v = VOICES_TUNNEL;
+  if (first === null) return [[0, 1, 1, 0, 1, v]];
   const show = (s: number) => first + s / pace;
   const { gone, bands, deep } = WALLS;
   const all: SlitLevel[] = [
-    [first + MOUTH.goes - 0.3, 1, 1, 0, 1],
-    [first + MOUTH.goes + 0.1, gone, 0, 0, deep],
-    [show(SLIT.bands + 0.05), gone, 0, 0, deep],
-    [show(SLIT.bands + 0.4), 0.5, 1, 0, deep],
-    [show(SLIT.bands + 1.2), bands, 1, 0, deep],
-    [show(4.4), bands, 1, 0, deep],
-    [show(5), bands, 1, 1, deep],
+    [first - 0.8, 1, 1, 0, 1, v],
+    [first + MOUTH.goes - 0.3, 1, 1, 0, 1, v + (1 - v) * (0.5 / 0.9)],
+    [first + MOUTH.goes + 0.1, gone, 0, 0, deep, 1],
+    [show(SLIT.bands + 0.05), gone, 0, 0, deep, 1],
+    [show(SLIT.bands + 0.4), 0.5, 1, 0, deep, 1],
+    [show(SLIT.bands + 1.2), bands, 1, 0, deep, 1],
+    [show(4.4), bands, 1, 0, deep, 1],
+    [show(5), bands, 1, 1, deep, 1],
   ];
   if (closes === null) return all;
-  const [walls, whooshes, clouds, rumble] = levelAt(all, closes);
+  const [walls, whooshes, clouds, rumble, voices] = levelAt(all, closes);
   const back = Math.min(1, 1.2 / MOUTH.closes);
   return [
     ...all.filter(([at]) => at < closes),
-    [closes, walls, whooshes, clouds, rumble],
-    [closes + 1.2, walls + (1 - walls) * back, 1, 0, rumble + (1 - rumble) * back],
-    [closes + MOUTH.closes, 1, 1, 0, 1],
+    [closes, walls, whooshes, clouds, rumble, voices],
+    [closes + 1.2, walls + (1 - walls) * back, 1, 0, rumble + (1 - rumble) * back, voices + (v - voices) * back],
+    [closes + MOUTH.closes, 1, 1, 0, 1, v],
   ];
 }
 /** What they are at the trip's moment `t`. */
-export function levelAt(levels: readonly SlitLevel[], t: number): [walls: number, whooshes: number, clouds: number, rumble: number] {
+export function levelAt(levels: readonly SlitLevel[], t: number): [walls: number, whooshes: number, clouds: number, rumble: number, voices: number] {
   const k = levels.findIndex(([at]) => at > t);
   const [a, b] = k < 0 ? [levels.at(-1)!, levels.at(-1)!] : k === 0 ? [levels[0]!, levels[0]!] : [levels[k - 1]!, levels[k]!];
   const u = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0;
-  return [1, 2, 3, 4].map((j) => a[j]! + (b[j]! - a[j]!) * u) as [number, number, number, number];
+  return [1, 2, 3, 4, 5].map((j) => a[j]! + (b[j]! - a[j]!) * u) as [number, number, number, number, number];
 }
 /** Whether a band of light passes the eye (at the trip's `at`) where the tunnel has no wall, round the stars closing in: not drawn, so not heard. */
 export const wallless = (at: number, first: number | null, pace: number) => first !== null && at > first + MOUTH.goes - 0.3 && at < first + (SLIT.bands + 0.25) / pace;
@@ -751,6 +910,8 @@ export function tunnelPart(part: TunnelPart, rate: number): { channels: Stereo; 
       return { channels: glintLoop(), rate: TUNNEL_LOOPS.glints.rate };
     case 'clouds':
       return { channels: cloudLoop(), rate: TUNNEL_LOOPS.clouds.rate };
+    case 'voices':
+      return { channels: voiceLoop(), rate: TUNNEL_LOOPS.voices.rate };
     case 'slit':
       return { channels: slitSound(part.pace, part.seed, rate), rate };
     case 'close':

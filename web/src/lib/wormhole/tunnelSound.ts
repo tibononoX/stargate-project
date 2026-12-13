@@ -8,8 +8,12 @@ import { inPlace, type Renderer } from '../ambience/renderer.ts';
 import { ARRIVAL_LANDS, BAND_LANDS, SLIT_LEAD, TUNNEL_LOOPS, WORMHOLE_SOUND, gainOfDb, levelAt, slitLevels, slitSeconds, wallless, type TunnelLoop, type TunnelPart, type WormholeSound } from './sound.ts';
 import { ARRIVAL, ENTRY, WORMHOLE, WORMHOLE_DEFAULTS, bandsOf, type Band, type WormholeParams } from './trip.ts';
 
-/** The tunnel's level against the parts as made (at about their clips' own): its roar about as loud as the gate's sounds are (audio.ts GATE_LEVEL). */
-export const TUNNEL_LEVEL = 0.5;
+/**
+ * The tunnel's level against the parts as made (at about their clips' own): its roar some 8 dB over the world one leaves, stepping in and the white 12 or 13, as the films have it
+ * (the owner, 2026-12-13: "it sounds a bit too quiet"; measured walking through gates); held in by a compressor (which makes up some 6 dB itself), so that its blows stay punchy
+ * and nothing clips.
+ */
+export const TUNNEL_LEVEL = 0.63;
 /** So far ahead its bands are asked for and set, s: longer than the page is ever busy. */
 export const AHEAD = 20;
 /** And so many of a trip's as soon as it is known where the gate leads, s of it. */
@@ -22,7 +26,7 @@ const OFF = 0.03;
  * How loud its roar is through the trip: at each moment (s), on the way in (there at once, half of it: the gate's hum stops as one touches the surface, and nothing low was
  * left for a sixth of a second); and round its end (s from all white).
  */
-const COMES_UP: readonly (readonly [at: number, level: number])[] = [[0, 0], [0.06, 0.5], [0.5, 0.6], [1.2, 0.8], [ENTRY.turnsTo, 1]];
+const COMES_UP: readonly (readonly [at: number, level: number])[] = [[0, 0], [0.03, 0.75], [0.5, 0.85], [1.2, 0.95], [ENTRY.turnsTo, 1]];
 const DRAWN_UP = 1.5;
 const DIES = 0.16;
 /** How far to a side the tunnel is heard at most, as it bends. */
@@ -40,11 +44,12 @@ export class TunnelSound {
   private readonly out: GainNode;
   private readonly lean: StereoPannerNode;
   private readonly gains: Record<TunnelLoop | 'roar' | 'bands' | 'stars' | 'entry' | 'arrival', GainNode>;
-  /** Round the stars closing in: the walls' sound (body, air, glints), the whooshes, the clouds between the bands, the rumble (sound.ts slitLevels). */
+  /** Round the stars closing in: the walls' sound (body, air, glints), the whooshes, the clouds between the bands, the rumble, the far voices (sound.ts slitLevels). */
   private readonly walls: GainNode;
   private readonly hush: GainNode;
   private readonly between: GainNode;
   private readonly deep: GainNode;
+  private readonly choir: GainNode;
   /** The parts made, by what they are. */
   private readonly buffers = new Map<string, AudioBuffer>();
   /** Who waits for the parts being made. */
@@ -81,14 +86,17 @@ export class TunnelSound {
       g.connect(into);
       return g;
     };
-    this.out = gain(to);
+    const squeeze = ctx.createDynamicsCompressor();
+    for (const [param, value] of [[squeeze.threshold, -16], [squeeze.knee, 10], [squeeze.ratio, 3], [squeeze.attack, 0.005], [squeeze.release, 0.25]] as const) param.value = value;
+    squeeze.connect(to);
+    this.out = gain(squeeze);
     this.lean = ctx.createStereoPanner();
     this.lean.connect(this.out);
     const roar = gain(this.lean);
     roar.gain.value = 0;
-    [this.walls, this.hush, this.between, this.deep] = [gain(roar), gain(this.lean), gain(roar), gain(roar)];
+    [this.walls, this.hush, this.between, this.deep, this.choir] = [gain(roar), gain(this.lean), gain(roar), gain(roar), gain(roar)];
     this.between.gain.value = 0;
-    const { walls, hush, between, deep } = this;
+    const { walls, hush, between, deep, choir } = this;
     this.gains = {
       roar,
       rumble: gain(deep),
@@ -96,6 +104,7 @@ export class TunnelSound {
       air: gain(walls),
       glints: gain(walls),
       clouds: gain(between),
+      voices: gain(choir),
       bands: gain(hush),
       stars: gain(this.lean),
       entry: gain(this.out),
@@ -114,7 +123,7 @@ export class TunnelSound {
     this.numbers = { ...numbers };
     const at = this.ctx.currentTime;
     this.out.gain.setTargetAtTime(TUNNEL_LEVEL * gainOfDb(numbers.whole), at, 0.02);
-    for (const name of ['rumble', 'body', 'air', 'glints', 'clouds', 'bands', 'stars', 'entry', 'arrival'] as const) this.gains[name].gain.setTargetAtTime(gainOfDb(numbers[name]), at, 0.02);
+    for (const name of ['rumble', 'body', 'air', 'glints', 'clouds', 'voices', 'bands', 'stars', 'entry', 'arrival'] as const) this.gains[name].gain.setTargetAtTime(gainOfDb(numbers[name]), at, 0.02);
   }
 
   /** The trip one may take: its sounds made ready meanwhile. The same again: nothing more. */
@@ -289,7 +298,7 @@ export class TunnelSound {
     const { zero } = this;
     const levels = slitLevels(zero === null ? null : this.first, this.closes, this.aimed?.params.slitPace ?? 1);
     const at = levelAt(levels, zero === null ? 0 : now - zero);
-    [this.walls, this.hush, this.between, this.deep].forEach(({ gain }, k) => {
+    [this.walls, this.hush, this.between, this.deep, this.choir].forEach(({ gain }, k) => {
       gain.cancelScheduledValues(now);
       gain.setValueAtTime(at[k]!, now);
       if (zero !== null) for (const l of levels) if (zero + l[0] > now) gain.linearRampToValueAtTime(l[k + 1]!, zero + l[0]);
