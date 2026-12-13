@@ -48,6 +48,11 @@ after the biomes plan's phases 2 and 3.
 World 126 (airless) is black on foot and 1 km up at every hour tried (9, 12, 15) and a white disc from space, before the biomes' changes as after; the
 planet viewer paints it (its pale highlands, its dark seas). Its light, or its exposure without air, wants looking at. Waits on: nothing.
 
+### The sky and the sun through the leaves (the owner, 2026-12-13)
+In Play in 3D's woods with the sun low behind the trees, the sky and the sun want to be better, above all where they come through the leaves: the sun's
+disc and its glare broken by the crowns, the light through their gaps and round their edges, the sky between them. Their science is in docs/REAL_SKY_PLAN.md;
+the owner's picture (world 3000 in autumn, the sun low past the gate) shows where it falls short. Waits on: the owner.
+
 ### The terrain rules not yet carried out (docs/terrain/14-code-status.md, "Not started"; docs/terrain/10-13-progress.md)
 What the land of every world is to become and the 3D world doesn't do yet:
 - **the atlas**: a page on the hub showing many worlds' facts and maps at once, to judge the model on hundreds of seeds (step 3);
