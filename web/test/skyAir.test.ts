@@ -91,3 +91,12 @@ describe("an airless world's eye in Play in 3D", () => {
     expect(skyExposure({ ...airless, atmosphere: earthAir })).toBeLessThan(skyExposure(airless) / 50);
   });
 });
+
+describe("an airless world's far land from high up", () => {
+  it('has no twilight: its daylight gone as the sun’s disc sets, its colour the same at every height of the sun (a blue band had lit past its terminator)', () => {
+    const world = readFileSync(new URL('../src/tuner/camera/world.ts', import.meta.url), 'utf8');
+    expect(world).toContain('const AIRLESS = ENV.atmosphere.pressure <= 0;');
+    expect(world).toContain('AIRLESS ? [0.15, smooth(-TWILIGHT.airless, TWILIGHT.airless, altitude)]');
+    expect(world).toMatch(/export const TWILIGHT = \{ below: 9, above: 2, airless: 0\.5 \} as const;/);
+  });
+});

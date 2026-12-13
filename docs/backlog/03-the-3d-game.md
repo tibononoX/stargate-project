@@ -44,6 +44,24 @@ the alien families (its phase 10). To find out: how No Man's Sky, Spore and othe
 live); what our makers can vary and what it costs; what discovering gives the player (kinds seen and named, a record). Waits on: the owner's OK,
 after the biomes plan's phases 2 and 3.
 
+### From space to the ground, the owner's video (P3W-451, 2026-12-14)
+The owner flew from 1,000 km down to the ground on an airless world ("atmosphere issues, LOD transitions quircks, terrain shadow square bug, bad
+transitions and even pattern textures just before looking at the close ground"). Seen in it, by height:
+- **From space (1,000 to 700 km)**: ~~a blue rim of air along its limb and terminator~~ (mended 2026-12-14: the far land's daylight lasted to 9° under
+  the horizon and brightened its colour at a low sun, an air's twilight; with none it ends as the sun's disc sets, world.ts TWILIGHT). A disc round
+  the point under one in other colours than the planet round it: the near land teal by day, dark at times, lit on the night side past the terminator, where the
+  globe beyond is grey and unlit; its edge plain to see: where the land's pixels pass some 300 m it takes the globe's colours and light (litGround), nearer
+  the 2D's light at the gate's hour (docs/land-up-close-plan/10, "Not done"); to mend with the land lit by its own sun everywhere, the atmosphere's rework.
+- **At 220 km**: the land's finer relief ends at a line, the land past it smooth; a black square at the view's edge; the seas pitch black.
+- **100 to 20 km**: the relief's finer forms worm-like ridges of one size all over, a pattern rather than land (docs/LOOK_RULES.md: no marbled patterns);
+  shadows pitch black, as blurred blobs apart from what casts them, hatched with dark stripes (the land's shadow map too coarse, its acne).
+- **5 km to 500 m**: pale patches with hard edges over the darker ground; the land's shade ending at a straight edge ("terrain shadow square bug").
+  Not a shadow map's: with the sun's three maps and the land's own each turned off, the edge stays (seen at 134 m, 60.48° N 134.53° E, a low sun):
+  the land's own light, likely its slopes' bands read per terrain patch (glTerrain.ts slopes) where a patch's are stale or missing.
+- **600 to 100 m**: the ground's textures a camouflage of cells, their pattern plain from that high, before they should fade into their mean.
+- **Everywhere**: 34 to 45 frames a second from 100 km down to 600 m (the longest frame 100 ms).
+Waits on: being fixed (2026-12-14: the rim done; the square's cause narrowed; then the textures' pattern, the disc).
+
 ### An airless world from above and from space in Play in 3D (seen 2026-12-13; on foot mended the same day)
 On foot an airless world is lit now (its air had made NaN of the whole view: air.ts EMPTY_AIR_HEIGHT), its sky black, its shade the ground's bounce
 alone. Still wrong: from 10 km up its land a flat colour without relief (world 126); from space (P3W-451, the owner's picture) a blue rim of air round a

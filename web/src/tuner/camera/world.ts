@@ -109,6 +109,10 @@ function dayTable(kind: WeatherKind, time: number): Float32Array {
   lastDay = { kind, time, placed: placedCount, table };
   return table;
 }
+/** Whether the world has no air at all. */
+const AIRLESS = ENV.atmosphere.pressure <= 0;
+/** How far under the horizon the far land's daylight lasts, and over it it is full, degrees: with air (its twilight), and with none (half its sun's disc). */
+export const TWILIGHT = { below: 9, above: 2, airless: 0.5 } as const;
 function dayTableAt(kind: WeatherKind, time: number): Float32Array {
   const w = weatherAt(ENV, SEED, time, kind);
   const [air, clock] = [weatherAir(ENV, w), { ...clockFrom(time, UP), moons: [] }];
@@ -119,9 +123,12 @@ function dayTableAt(kind: WeatherKind, time: number): Float32Array {
     const altitude = DAY.low + ((DAY.high - DAY.low) * i) / (DAY.wide - 1);
     out.set([...of(weatherLook(skyLook(air, { ...clock, sun: { ...clock.sun, altitude } }), w).light), 1], i * 4);
     const plain = plainLight(clear, altitude);
-    // (Its brightness as the eye has it, little of its colour but when the sun is low: the air between is seen through once more.)
+    // (Its brightness as the eye has it, little of its colour but when the sun is low: the air between is seen through once more. With no air, no twilight
+    // and nothing between: its light the same colour at every height of the sun, gone as its disc sets (TWILIGHT); it had lit a blue band past the
+    // terminator of an airless world, the owner's video of P3W-451, 2026-12-14.)
     const bright = Math.max(1e-6, 0.2126 * plain[0] + 0.7152 * plain[1] + 0.0722 * plain[2]);
-    out.set([...plain.map((c) => Math.min(1, 1.2 * bright ** 0.5 * (1 + (c / bright - 1) * (0.6 - 0.45 * smooth(2, 25, altitude))) * smooth(-9, 2, altitude))), 1], (DAY.wide + i) * 4);
+    const [tinted, lit] = AIRLESS ? [0.15, smooth(-TWILIGHT.airless, TWILIGHT.airless, altitude)] : [0.6 - 0.45 * smooth(2, 25, altitude), smooth(-TWILIGHT.below, TWILIGHT.above, altitude)];
+    out.set([...plain.map((c) => Math.min(1, 1.2 * bright ** 0.5 * (1 + (c / bright - 1) * tinted) * lit)), 1], (DAY.wide + i) * 4);
   }
   return out;
 }
