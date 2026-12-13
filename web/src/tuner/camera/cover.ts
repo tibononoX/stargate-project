@@ -82,8 +82,8 @@ export function forestMargin(c: CoverClimate, field: number): number {
 /** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
 /** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
-export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle'];
-export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga'];
+export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor'];
+export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor'];
 /** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
  * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
 export const FAR_SOFT = 0.4;
@@ -97,6 +97,17 @@ export const worldKit: KitNumbers = { ...EARTHLIKE };
  * `soft` times as wide as the covers' own. GLSL: COVER_GLSL's coverWeights, the same.
  */
 export const ERG = { wets: 0.085, soft: 3 } as const;
+/**
+ * The cold and dry lands (phase 6; part 02's rows): under summers of 3 °C, polar desert where the land is low (under `high`, m over its sea), bare rock over
+ * it, the mountains'; a desert whose year is under `warm` °C, cold desert; where it is too cold for trees, tussock moor with hardly a season (its summer within
+ * `swing` °C of its year's mean, part 02's H < 6) and wet (w over 1), tundra else. Each edge moved by the choosing field, as the chain's others (`edge`: its
+ * tolerance, m or °C).
+ */
+export const POLAR = { high: 1100, edge: 300 } as const;
+export const COLD_DESERT = { warm: 12 } as const;
+export const MOOR = { swing: 6, edge: 1, hot: [5, 8] } as const;
+/** So many trees, of the woods', a tussock moor's giant rosettes stand in, where its year is warmer than MOOR.hot (the hot belt's high moors: part 08). */
+export const ROSETTES = 0.12;
 /** A beach: the land so high over its sea at most, m, its edge so soft (part 03: the first metres over the sea), on a world with water. */
 export const BEACH = { top: 1, soft: 0.4 } as const;
 export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity): Float32Array {
@@ -116,14 +127,21 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
     rest *= 1 - k;
   };
   take(0, side((-1 - c.summer) / T));
-  take(1, side((BARE_UNDER - c.summer) / T));
+  // (Under summers of 3 °C: polar desert on the low land, bare rock on the mountains.)
+  const bare = side((BARE_UNDER - c.summer) / T);
+  const polar = side((POLAR.high - above) / POLAR.edge);
+  out[AT['polar desert']]! += rest * bare * polar;
+  out[1]! += rest * bare * (1 - polar);
+  rest *= 1 - bare;
   // (The first metres over the sea: its beach.)
   take(AT.beach, ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (BEACH.top - above) / (2 * BEACH.soft) + 0.5))));
   // (A desert, and in its driest its sand seas: ERG.)
   const desert = side((Math.log(0.5) - lw) / W);
   const sand = ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, ((Math.log(ERG.wets) - lw) / W + ERG.soft * s) / (2 * ERG.soft * s))));
   out[AT['sand sea']]! += rest * desert * sand;
-  out[9]! += rest * desert * (1 - sand);
+  const cold = side((COLD_DESERT.warm - c.warm) / T);
+  out[AT['cold desert']]! += rest * desert * (1 - sand) * cold;
+  out[9]! += rest * desert * (1 - sand) * (1 - cold);
   rest *= 1 - desert;
   // Woods where the growing season is warm enough for trees and it rains enough (biomes.ts: its woods' share over 0.565).
   const mass = 0.0065 * CHOICE.mass * Math.min(1, Math.max(0, c.belts));
@@ -139,7 +157,12 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
     out[4]! += r * (1 - taiga) * (1 - tropical);
     rest *= 1 - forest;
   }
-  take(2, side((8 - c.summer) / T));
+  // (Too cold for trees: tussock moor where it has hardly a season and is wet, tundra else.)
+  const cold8 = side((8 - c.summer) / T);
+  const moor = side((MOOR.swing - (c.summer - c.warm)) / MOOR.edge) * side(lw / W);
+  out[AT['tussock moor']]! += rest * cold8 * moor;
+  out[2]! += rest * cold8 * (1 - moor);
+  rest *= 1 - cold8;
   const dry = side(Math.max(-lw / W, (c.winter - 18) / T));
   const hot = side((c.warm - 18) / T);
   out[7]! += rest * dry * hot;
@@ -361,7 +384,9 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   cw0_ = k;
   rest *= 1.0 - k;
   k = side_((${f(BARE_UNDER)} - summer) / ${f(CHOICE.warmth)}, field, s);
-  cw1_ = rest * k;
+  float polar_ = side_((${f(POLAR.high)} - above) / ${f(POLAR.edge)}, field, s);
+  cw${AT['polar desert']}_ = rest * k * polar_;
+  cw1_ = rest * k * (1.0 - polar_);
   rest *= 1.0 - k;
   k = smoothstep(${f(-BEACH.soft)}, ${f(BEACH.soft)}, ${f(BEACH.top)} - above);
   cw${AT.beach}_ = rest * k;
@@ -369,7 +394,9 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   k = side_((${f(Math.log(0.5))} - lw) / W, field, s);
   float sand_ = side_((${f(Math.log(ERG.wets))} - lw) / W, 0.0, ${f(ERG.soft)} * s);
   cw${AT['sand sea']}_ = rest * k * sand_;
-  cw9_ = rest * k * (1.0 - sand_);
+  float cold_ = side_((${f(COLD_DESERT.warm)} - warm) / ${f(CHOICE.warmth)}, field, s);
+  cw${AT['cold desert']}_ = rest * k * (1.0 - sand_) * cold_;
+  cw9_ = rest * k * (1.0 - sand_) * (1.0 - cold_);
   rest *= 1.0 - k;
   float mass = ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0);
   float forest = side_(min((growing + mass - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (lw - ${f(Math.log(1.88))}) / W), field, s);
@@ -385,7 +412,9 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
     rest *= 1.0 - forest;
   }
   k = side_((8.0 - summer) / ${f(CHOICE.warmth)}, field, s);
-  cw2_ += rest * k;
+  float moor_ = side_((${f(MOOR.swing)} - (summer - warm)) / ${f(MOOR.edge)}, field, s) * side_(lw / W, field, s);
+  cw${AT['tussock moor']}_ += rest * k * moor_;
+  cw2_ += rest * k * (1.0 - moor_);
   rest *= 1.0 - k;
   float dry_ = side_(max(-lw / W, (winter - 18.0) / ${f(CHOICE.warmth)}), field, s);
   float hot = side_((warm - 18.0) / ${f(CHOICE.warmth)}, field, s);

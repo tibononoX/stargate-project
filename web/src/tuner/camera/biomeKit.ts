@@ -45,10 +45,10 @@ export type BiomeRow = {
 
 export const BIOME_ROWS = [
   { name: 'ice', after: { biome: 'ice' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [236, 240, 244], game: 'ice', rough: 0.001, rocky: 0.12, soil: 0, shrubs: 0, lichen: 0 },
-  { name: 'bare rock', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [124, 116, 104], game: 'rocky', rough: 0.05, rocky: 1.5, soil: 0, shrubs: 0, lichen: 0 },
+  { name: 'bare rock', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [124, 116, 104], game: 'rocky', rough: 0.05, rocky: 1.5, soil: 0, shrubs: 0, lichen: 0.3 },
   // (Their winters without the 2D game's snow on them, 'polar' and 'snowbound': snow lies where it is cold enough then, glTrial.ts coversHere. The taiga's floor
   // moss, berry shrubs and lichen, no grass: part 08.)
-  { name: 'tundra', after: { biome: 'tundra', seasons: ['summer', 'fall', 'lakes', 'lakes'] }, wooded: 0, grassy: 1, damp: 0.25, tall: 0, colour: [128, 120, 92], game: 'tundra', rough: 0.03, rocky: 1.2, soil: 1, shrubs: 0.6, lichen: 0.5 },
+  { name: 'tundra', after: { biome: 'tundra', seasons: ['summer', 'fall', 'lakes', 'lakes'] }, wooded: 0, grassy: 1, damp: 0.25, tall: 0, colour: [128, 120, 92], game: 'tundra', rough: 0.03, rocky: 1.5, soil: 1, shrubs: 0.6, lichen: 0.5 },
   { name: 'taiga', after: { biome: 'taiga', seasons: ['spruce', 'larch', 'thaw', 'thaw'] }, wooded: 1, grassy: 0, damp: 0.15, tall: 0, colour: [38, 74, 64], game: 'taiga', rough: 1, rocky: 1, soil: 1, shrubs: 1, lichen: 1 },
   { name: 'woods', after: { biome: 'forest', seasons: ['mixed', 'autumn', 'winter', 'spring'] }, wooded: 1, grassy: 1, damp: 0, tall: 0, colour: [44, 92, 44], game: 'forest', rough: 1, rocky: 1, soil: 1, shrubs: 0.15, lichen: 0 },
   { name: 'meadows', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.6, colour: [104, 144, 72], game: 'plains', rough: 0.03, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
@@ -72,6 +72,13 @@ export const BIOME_ROWS = [
   // The first metres over the sea, on a world with water (cover.ts BEACH: part 03): sand of its own rock, dune grass, palms on warm shores, pines behind cold
   // ones (part 08), driftwood; on a world without plants its sand alone. Its steps and its sounds a sand sea's (the sea's its own: hearing.ts shoreNear).
   { name: 'beach', after: { biome: 'desert' }, wooded: 0.1, grassy: 0, damp: 0.1, tall: 0, colour: [226, 212, 176], game: 'beach', rough: 0.01, rocky: 0.1, soil: 0, shrubs: 0, lichen: 0, paint: 'shore' },
+  // The cold and dry lands (phase 6; part 03): polar desert, the summers under 3 °C of the low land (cover.ts POLAR; bare rock stays the mountains'): dark
+  // scree, lichen on its stones, a cushion of moss now and then. Cold desert, a desert whose year is under 12 °C (COLD_DESERT): scree and grey-brown earth,
+  // grey shrubs all alike, tufts apart. Tussock moor, too cold for trees but with hardly a season (MOOR): tussocks over black peat, cushions, giant rosettes
+  // on the hot belt's high moors.
+  { name: 'polar desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [112, 104, 92], game: 'tundra', rough: 0.03, rocky: 1.8, soil: 0, shrubs: 0, lichen: 0.6, paint: 'stone' },
+  { name: 'cold desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [150, 140, 120], game: 'desert', rough: 0.006, rocky: 0.8, soil: 1, shrubs: 0, lichen: 0.1, paint: 'reg' },
+  { name: 'tussock moor', after: { biome: 'heath' }, wooded: 0, grassy: 0, damp: 0.6, tall: 0, colour: [118, 110, 70], game: 'heath', rough: 0.02, rocky: 0.8, soil: 1, shrubs: 0.2, lichen: 0.1 },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

@@ -7,7 +7,7 @@ import { CANOPY, CHANGING, CHOICE, COVER_GLSL, COVERS, coverClimate, coverGround
 import { groundKind } from '../src/lib/character/surfaces.ts';
 
 const W = new Float32Array(N_COVERS);
-const pick = (c: Parameters<typeof coverWeights>[0], field = 0) => COVERS[coverWeights(c, field, 0, W).indexOf(1)];
+const pick = (c: Parameters<typeof coverWeights>[0], field = 0, above = Infinity) => COVERS[coverWeights(c, field, 0, W, undefined, above).indexOf(1)];
 
 describe('what covers the land at a spot', () => {
   it("takes the growing season's warmth as a sine's mean over the part of the year over 0.9 °C", () => {
@@ -53,10 +53,12 @@ describe('what covers the land at a spot', () => {
 
   it('is bare ground where no season reaches 3 °C, tundra over it: on foot and on the maps, by one number', () => {
     expect(BARE_UNDER).toBe(3);
-    for (const [summer, cover] of [[BARE_UNDER - 0.1, 'bare rock'], [BARE_UNDER + 0.1, 'tundra']] as const) {
+    // (On the low land, polar desert; on the mountains, bare rock: phase 6.)
+    expect(biomeAt(2500, BARE_UNDER - 0.1 - 8, 0.6, [8, 0.1, 0.5])).toBe('bare rock');
+    for (const [summer, cover] of [[BARE_UNDER - 0.1, 'polar desert'], [BARE_UNDER + 0.1, 'tundra']] as const) {
       // (A cold place, gentle and wet enough: 16 °C between its winter and its summer.)
       expect(biomeAt(100, summer - 8, 0.6, [8, 0.1, 0.5])).toBe(cover);
-      expect(pick(coverClimate(summer, 0.6, 8, 0.1, 0.5, 0))).toBe(cover);
+      expect(pick(coverClimate(summer, 0.6, 8, 0.1, 0.5, 0), 0, 100)).toBe(cover);
     }
     expect(COVER_GLSL).toContain(`(${BARE_UNDER.toFixed(1)} - summer)`);
   });

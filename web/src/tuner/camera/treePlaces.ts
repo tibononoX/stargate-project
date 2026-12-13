@@ -43,11 +43,12 @@ export const CELL_ANGLE = Math.PI / 2 / CELLS;
  * The forest's trees, the flora's kinds (trees/kinds.ts), in their pool's order: the woods' spruce, oak, beech and birch; the taiga's and the cold woods'
  * larch and pine; the dwarf pine where the woods end at their cold limit; standing dead trees; small blossoming trees along the woods' edges (the biomes
  * plan's phase 2); the savanna's umbrella thorn, crooked bush tree and baobab, a desert's column cactus (phase 3); the jungle's trees of the roof, its giants,
- * palms, tree ferns, bamboo, and the cloud forest's mossy trees (phase 5; part 08).
+ * palms, tree ferns, bamboo, and the cloud forest's mossy trees (phase 5); the hot belt's high moors' giant rosettes (phase 6; part 08).
  */
 export const FOREST_KINDS = [
   'spruce', 'oak', 'beech', 'birch', 'larch', 'pine', 'dwarfPine', 'snag', 'blossom', 'acacia', 'bushTree', 'baobab', 'columnCactus',
   'canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo',
+  'giantRosette',
 ] as const satisfies readonly KindName[];
 export type ForestKind = (typeof FOREST_KINDS)[number];
 /** The conifers: tinted by the taiga's own (EVERGREEN), each with its year (the larch's needles turn and fall: treeYear.ts). */
@@ -55,7 +56,7 @@ export const CONIFERS: readonly ForestKind[] = ['spruce', 'larch', 'pine', 'dwar
 /** What has no leaves at all, a standing dead tree: none of the woods' tints. */
 export const LEAFLESS: readonly ForestKind[] = ['snag'];
 /** Those whose leaves are tinted against their own year's mean, their wood's paint the season's (treeYear.ts): the conifers, the savanna's and the desert's. */
-export const OWN_TINT: readonly ForestKind[] = [...CONIFERS, 'acacia', 'bushTree', 'baobab', 'columnCactus', 'canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo'];
+export const OWN_TINT: readonly ForestKind[] = [...CONIFERS, 'acacia', 'bushTree', 'baobab', 'columnCactus', 'canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo', 'giantRosette'];
 /** Every tree there is: each of FOREST_KINDS in its shapes, its three ages (trees/make.ts VARIANTS), in this order (their impostors' layers). */
 export const POOL: readonly { name: ForestKind; variant: number }[] = FOREST_KINDS.flatMap((name) => Array.from({ length: VARIANTS }, (_, variant) => ({ name, variant })));
 /** Which tree of the pool a number is. */
@@ -69,6 +70,7 @@ export const KIND_COVERS: Record<ForestKind, readonly Cover[]> = {
   pine: ['woods', 'taiga', 'beach'], dwarfPine: ['woods', 'taiga'], snag: ['woods', 'taiga'], blossom: ['woods'],
   acacia: ['savanna'], bushTree: ['savanna'], baobab: ['savanna'], columnCactus: ['desert'],
   canopyTree: ['jungle'], giant: ['jungle'], palm: ['jungle', 'beach'], treeFern: ['jungle', 'woods'], mossyTree: ['jungle', 'woods'], bamboo: ['jungle'],
+  giantRosette: ['tussock moor'],
 };
 const FORM_OF: Partial<Record<ForestKind, keyof typeof FORM_BITS>> = { beech: 'beech', larch: 'larch', pine: 'pine', blossom: 'blossom', baobab: 'baobab', columnCactus: 'cactus' };
 /** Whether each of the pool's trees can stand on a world of these covers' shares (COVERS' order; none: any) and these forms. */
@@ -79,10 +81,10 @@ export function poolOn(shares: ArrayLike<number> | null, forms: number): boolean
  * test/forest.test.ts), their crowns interlocking a little as a wood's do. */
 export const CROWN: Record<ForestKind, number> = { spruce: 4.2, oak: 6.5, beech: 5.5, birch: 3.8, larch: 4.4, pine: 4.6, dwarfPine: 2.2, snag: 3.2, blossom: 2.7, acacia: 6.5, bushTree: 3.2, baobab: 6.4, columnCactus: 0.9,
   // (A giant's room its trunk's and its roots' fins, as a tree of the roof's: its crown, three times as wide, stands over theirs.)
-  canopyTree: 6.2, giant: 6.5, palm: 3.1, treeFern: 2.5, mossyTree: 4.6, bamboo: 3.9 };
+  canopyTree: 6.2, giant: 6.5, palm: 3.1, treeFern: 2.5, mossyTree: 4.6, bamboo: 3.9, giantRosette: 0.7 };
 /** How wide each tree's trunk is at its foot, m (times its size): what whoever walks bumps into. */
 export const TRUNK: Record<ForestKind, number> = { spruce: 0.31, oak: 0.5, beech: 0.4, birch: 0.22, larch: 0.3, pine: 0.32, dwarfPine: 0.15, snag: 0.28, blossom: 0.18, acacia: 0.25, bushTree: 0.2, baobab: 1.2, columnCactus: 0.3,
-  canopyTree: 0.6, giant: 1.2, palm: 0.2, treeFern: 0.15, mossyTree: 0.25, bamboo: 0.4 };
+  canopyTree: 0.6, giant: 1.2, palm: 0.2, treeFern: 0.15, mossyTree: 0.25, bamboo: 0.4, giantRosette: 0.12 };
 /** Two trees stand no nearer than so much of both their crowns' reach. */
 export const APART = 0.5;
 /** A tree's own size: from so much of its model's, to as much more. Where its woods thin out, less (land.ts TREE.size). */
@@ -213,6 +215,7 @@ function kindOf(h3: number, cover: Cover | null, firs: number, groves: number, w
   if (cover === 'desert') return 12;
   if (cover === 'jungle') return jungleOf((h3 & 255) / 256, k, (h3 >>> 24) / 256, warm, wets);
   if (cover === 'beach') return k < rise(CLOUD_BY.palms, warm) ? 15 : 5;
+  if (cover === 'tussock moor') return 19;
   if (cover === 'woods' && (h3 & 255) / 256 < cloudOf(warm, summer, above)) return k < 0.8 ? 17 : 16;
   return (h3 & 255) / 256 < share ? coniferOf(k, warm, wets, grown, forms) : broadleafOf(k, warm, wooded, forms);
 }

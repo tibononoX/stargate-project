@@ -6,7 +6,7 @@ import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
-import { CACTI, choiceAt, coverClimate, coverWeights, firShare, forestMargin, N_COVERS, shiftedBy, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
+import { CACTI, choiceAt, coverClimate, coverWeights, firShare, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
 import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
 import { bumped, fineOf, flatPoint, floored, heldFine, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
@@ -229,8 +229,9 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const savanna = COVERS.indexOf('savanna');
   if (SHARES[savanna]!) w -= SHARES[savanna]! * WOODED.savanna * (1 - unburnt(lookAt(points.at(x, z), 'fire')));
   if (has(worldForms().bits, 'cactus')) w += SHARES[COVERS.indexOf('desert')]! * CACTI;
-  // (A lifeless world's beach grows no palm: its kit.)
+  // (A lifeless world's beach grows no palm: its kit. A tussock moor's giant rosettes on the hot belt's high moors alone: cover.ts ROSETTES.)
   w -= SHARES[COVERS.indexOf('beach')]! * WOODED.beach * worldKit.noPlants;
+  w += SHARES[COVERS.indexOf('tussock moor')]! * ROSETTES * smooth(MOOR.hot[0], MOOR.hot[1], climate.warm);
   const grown = grownAt(climate, field);
   // (None on the bare rock of slopes too steep for soil: its height over the sea, globeGlsl.ts steepOver.)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);

@@ -34,4 +34,4 @@ trees at their real height and no two of a size, grass to the thigh at most wher
 | [06-decisions-and-risks.md](biomes-plan/06-decisions-and-risks.md) | The owner's decisions (B1 to B4, B9 to B13) and those left for their phases; what is taken over from other plans; risks; what is not verified | 80 |
 | [07-the-list-checked.md](biomes-plan/07-the-list-checked.md) | Is the list enough? Checked against the Earth, our worlds and the show: four biomes to add, looks, what must be mended first, what no biome will answer | 87 |
 | [08-what-grows-in-each.md](biomes-plan/08-what-grows-in-each.md) | **What grows in each, a row a biome**: its trees, the mix, how many, how high and how their sizes vary; what must stand under them; which kind stands where; what it asks of the code | 151 |
-| [09-what-each-phase-did.md](biomes-plan/09-what-each-phase-did.md) | Each phase's account once done: what it built, what was checked, what it left (phases 0 to 3, and 5) | 86 |
+| [09-what-each-phase-did.md](biomes-plan/09-what-each-phase-did.md) | Each phase's account once done: what it built, what was checked, what it left (phases 0 to 3, 5 and 6) | 102 |

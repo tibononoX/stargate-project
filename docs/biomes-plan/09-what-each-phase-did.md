@@ -84,3 +84,19 @@ foot and 40 m up, a cold shore's thin beach; the frame at the gate 3.15 ms. Not 
 (none walked: world 3000 has 85 map cells of cloud forest), the monsoon's year, lianas (not built: what hangs on trees waits). Left: beaches as
 wide as their shore is flat (500 m on a 0.4 % shore: the plan's 50 to 200 m wants each spot's distance to its sea), palms in groves, the
 pictures' memory on a world of every cover.
+
+## Phase 6: the cold and dry lands
+
+**Done 2026-12-13**, after merging rebuild in (the rocks redone, the flora's models). Three new covers (web/src/tuner/camera cover.ts and its card's
+twin, biomeKit.ts): polar desert, the low land under summers of 3 °C (under 1,100 m, `POLAR`; bare rock stays the mountains'), stones with lichen on
+them and a moss cushion now and then; cold desert, a desert whose year is under 12 °C (`COLD_DESERT`), its grey shrubs close, tufts apart; tussock
+moor, too cold for trees but with hardly a season and wet (part 02's H < 6, `MOOR`), tussocks over peat, giant rosettes on the hot belt's high
+moors alone (`ROSETTES`, a new tree). The tundra's tufts its cotton grass and its sedges' tussocks, its boulders more; half the steppe's its feather
+grass; lichen and cushions on bare rock too (`ON_STONE`). No plant, wood nor mushroom on a world where nothing grows, whatever its cover (a desert's
+grey shrubs were left there since phase 3). The things are 32 kinds now, all five bits hold. Checked: over 80 worlds' maps, on the 52 with the
+Earth's plants, polar desert 3.7 %, cold desert 3.8, tussock moor 1.9, tundra 2.4 (with polar desert and moor 8.0: the Earth's tundra 8); world
+3000's polar desert, cold desert, a tussock moor, tundra and steppe on foot. Not checked: tundra against alpine meadow (no alpine meadow yet), the
+steppe's year, a giant rosette seen (none found on world 3000's moors, which are not in the hot belt). Not as planned: polar desert by height, not
+by "summers under 8 °C with under 150 mm" (the dry tundra stays tundra); no shrub steppe apart from cold desert; no blue ice (its ground is the
+grass work's). Left: the cold covers' grounds (polar desert pale, not the dark scree part 03 says; the tundra's russet: groundPaint.ts, the other
+session's).

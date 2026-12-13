@@ -22,6 +22,7 @@ const GROUNDS: Record<Cover, V3> = {
   // (The biomes plan's new covers, their table's colours: camera/biomeKit.ts.)
   badlands: [0.59, 0.5, 0.41], 'high ground': [0.64, 0.59, 0.53], 'lava plain': [0.29, 0.27, 0.26], 'frost-broken stone': [0.54, 0.53, 0.52],
   'dried sea bed': [0.8, 0.77, 0.7], 'sand sea': [0.87, 0.73, 0.46], beach: [0.89, 0.83, 0.69],
+  'polar desert': [0.44, 0.41, 0.36], 'cold desert': [0.59, 0.55, 0.47], 'tussock moor': [0.46, 0.43, 0.27],
 };
 const MOSS: V3 = [0.34, 0.42, 0.17];
 const GROUND_REACH = 60;

@@ -124,6 +124,8 @@ Checked: tundra against alpine meadow, steppe against shrubs; shares against Ear
 **Started** (2026-12-13): cotton grass, feather grass, the giant rosette and the tumbleweed modelled in three ages, through the year, on the 3D models
 page only ([FLORA](../FLORA.md)).
 
+**Done 2026-12-13**: what it built and checked, [part 09](09-what-each-phase-did.md).
+
 ## Phase 7: the mild coasts
 
 Builds: olive, stone pine, cypress, lavender; laurel (the holm oak too) and gum, for the evergreen forest and the warm woodland; heather, gorse,

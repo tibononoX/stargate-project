@@ -129,7 +129,8 @@ describe('the jungles and the warm shores (phase 5)', () => {
     expect(Object.keys(cloud).sort()).toEqual(['mossyTree', 'treeFern']);
     // (A giant one in 60 or so: the 0.005 above stands for the few.)
     expect(JUNGLE_BY.giants).toBeLessThan(1 / 40);
-    expect(FOREST_KINDS.slice(TROPICAL)).toEqual(['canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo']);
+    // (The high moors' giant rosettes too, phase 6: they keep the jungle's year as well.)
+    expect(FOREST_KINDS.slice(TROPICAL)).toEqual(['canopyTree', 'giant', 'palm', 'treeFern', 'mossyTree', 'bamboo', 'giantRosette']);
   });
 
   it('makes a hot belt’s highland woods a cloud forest (its year’s swing under 5 °C, 9 to 21 °C, over 900 m), never the temperate woods nor a mild lowland’s', async () => {
@@ -171,6 +172,22 @@ describe('the jungles and the warm shores (phase 5)', () => {
     expect(ofCover('bush', 'woods', 0.5)).toBe('bush');
   });
 
+  it('keeps every plant, wood and mushroom off a world where nothing grows, whatever its cover (a desert’s grey shrubs were left there)', async () => {
+    const { keptAt } = await import('../src/tuner/camera/thingPlaces.ts');
+    const { worldKit } = await import('../src/tuner/camera/cover.ts');
+    const { COVERS } = await import('../src/tuner/camera/cover.ts');
+    const place = (cover: (typeof COVERS)[number]) => ({ wooded: 0.5, trees: 0.5, grows: 1, steep: 0, big: 0, cover, summer: 12, rock: 0, wets: 1 });
+    const was = worldKit.noPlants;
+    try {
+      worldKit.noPlants = 1;
+      for (const kind of KINDS.filter(isPlant)) for (const cover of COVERS) expect(keptAt(kind, [0, 1, 0], place(cover)), `${kind} ${cover}`).toBe(0);
+      worldKit.noPlants = 0;
+      expect(keptAt('greyShrub', [0, 1, 0], place('desert'))).toBeGreaterThan(0);
+    } finally {
+      worldKit.noPlants = was;
+    }
+  });
+
   it('grows on each world, and pictures, only the trees of the covers it has (B12)', async () => {
     const { FOREST_KINDS, KIND_COVERS, POOL, poolOn } = await import('../src/tuner/camera/treePlaces.ts');
     const { COVERS } = await import('../src/tuner/camera/cover.ts');
@@ -183,5 +200,42 @@ describe('the jungles and the warm shores (phase 5)', () => {
     expect(names(poolOn(only('desert'), ALL_FORMS & ~FORM_BITS.cactus))).toEqual([]);
     expect(names(poolOn(only(), ALL_FORMS))).toEqual([]);
     expect(poolOn(null, ALL_FORMS).every(Boolean)).toBe(true);
+  });
+});
+
+describe('the cold and dry lands (phase 6)', () => {
+  it('makes the low land under summers of 3 °C polar desert, bare rock over it; a desert under 12 °C a year cold desert; a wet treeless land with hardly a season tussock moor', async () => {
+    const { COVERS, coverClimate, coverWeights, N_COVERS, POLAR } = await import('../src/tuner/camera/cover.ts');
+    const top = (summer: number, rain: number, half: number, above: number) => COVERS[coverWeights(coverClimate(summer, rain, half, 0.1, 0.3, 0), 0, 0, new Float32Array(N_COVERS), undefined, above).indexOf(1)];
+    expect(top(1, 0.6, 8, 100)).toBe('polar desert');
+    expect(top(1, 0.6, 8, POLAR.high + 2 * POLAR.edge)).toBe('bare rock');
+    expect(top(20, 0.08, 15, 500)).toBe('cold desert');
+    expect(top(32, 0.25, 6, 500)).toBe('desert');
+    expect(top(6, 1.5, 2, 3000)).toBe('tussock moor');
+    expect(top(6, 1.5, 9, 3000)).toBe('tundra');
+  });
+
+  it('gives the tundra cotton grass and sedge tussocks, half the steppe feather grass, a cold desert grey shrubs and tufts apart; lichen and moss cushions on stone', async () => {
+    const { ofCover, keptAt, ON_STONE } = await import('../src/tuner/camera/thingPlaces.ts');
+    expect(ofCover('tuft', 'tundra', 0.2)).toBe('cotton');
+    expect(ofCover('tuft', 'tundra', 0.8)).toBe('tussock');
+    expect(ofCover('tuft', 'steppe', 0.2)).toBe('feather');
+    expect(ofCover('tuft', 'steppe', 0.8)).toBe('tuft');
+    expect(ofCover('bush', 'cold desert', 0.5)).toBe('greyShrub');
+    expect(ofCover('tuft', 'tussock moor', 0.5)).toBe('tussock');
+    const on = (cover: 'polar desert' | 'bare rock' | 'meadows') => ({ wooded: 0, trees: 0, grows: 0.5, steep: 0, big: 0, cover, summer: 2, rock: 1, wets: 1 });
+    expect(Object.keys(ON_STONE).sort()).toEqual(['bare rock', 'polar desert']);
+    expect(keptAt('lichen', [0, 1, 0], on('polar desert'))).toBeGreaterThan(0.3);
+    expect(keptAt('cushion', [0, 1, 0], on('polar desert'))).toBeGreaterThan(0.2);
+    expect(keptAt('cushion', [0, 1, 0], on('meadows'))).toBe(0);
+  });
+
+  it('stands giant rosettes on tussock moors in the hot belt alone', async () => {
+    const { FOREST_KINDS, KIND_COVERS } = await import('../src/tuner/camera/treePlaces.ts');
+    const { MOOR, ROSETTES } = await import('../src/tuner/camera/cover.ts');
+    expect(FOREST_KINDS).toContain('giantRosette');
+    expect(KIND_COVERS.giantRosette).toEqual(['tussock moor']);
+    expect(ROSETTES).toBeLessThan(0.2);
+    expect(MOOR.hot[0]).toBeGreaterThan(0);
   });
 });

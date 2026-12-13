@@ -54,7 +54,8 @@ describe('where each rock, bush and flower is', () => {
     expect(a(meadow.big, 'bush')).toBeGreaterThan(30);
     expect(a(meadow.big, 'bush')).toBeLessThan(200);
     expect(a(meadow.small, 'yellow', 'orange', 'white')).toBeGreaterThan(100);
-    expect(a(meadow.small, 'tuft')).toBeGreaterThan(100);
+    // (A cold meadow, tundra: its tufts its cotton grass and its sedges' tussocks, phase 6.)
+    expect(a(meadow.small, 'tuft', 'cotton', 'tussock')).toBeGreaterThan(100);
     expect(a(meadow.big, 'log', 'stump')).toBe(0);
     expect(a(woods.small, 'fern')).toBeGreaterThan(40);
     expect(a(woods.big, 'log', 'stump')).toBeGreaterThan(1);
@@ -277,7 +278,8 @@ describe('where each rock, bush and flower is', () => {
       expect(near, kind).toContain(ball);
     }
     expect(COVERS.length).toBeLessThan(32);
-    expect(KINDS.length).toBeLessThan(32);
+    // (Five bits each: things.ts KINDS has them all.)
+    expect(KINDS.length).toBeLessThanOrEqual(32);
     expect(FINE).toBe(4);
   });
 });
