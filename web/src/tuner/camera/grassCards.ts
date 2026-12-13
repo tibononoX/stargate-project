@@ -253,7 +253,7 @@ void main() {
   v_out = normalize(v_ground + 0.25 * vec3(cos(a_form.y), 0.0, sin(a_form.y)));
   // (Its grass's straw and seed heads, as its blades have them on the whole: GRASSES.)
   int type_ = int(a_lie.w + 0.5);
-  v_color = mix(mix(a_tone.rgb, vec3(${STRAW_TONE.join(', ')}), 0.7 * G_DEAD[type_]), vec3(${HEAD_TONE.join(', ')}), 0.2 * G_HEADS[type_]);
+  v_color = mix(mix(a_tone.rgb, vec3(${STRAW_TONE.join(', ')}), 0.7 * G_DEAD[type_]), vec3(${HEAD_TONE.join(', ')}), 0.35 * G_HEADS[type_]);
   // (Melting into its ground's own colour over the last half of how far they are drawn: no line where they end.)
   v_grain = 1.0 - smoothstep(0.5, 0.95, off / u_grassReach);
   v_card = vec3(0.5 + 0.5 * a_corner.x * (fract(a_form.z * 29.3) < 0.5 ? -1.0 : 1.0), a_corner.y, u_picture + floor(fract(a_form.z * 13.7) * ${CARDS.each.toFixed(1)}));

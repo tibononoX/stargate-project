@@ -115,7 +115,8 @@ Today one grass grows everywhere, 6 to 46 cm high, in its ground's colour. It wa
 grazed, then grown, then left long; heads upright on fine stems, bunches with bare ground between where it is thin. **In Play in 3D** (2026-12-13):
 the grown age's numbers for each grassy cover's blades (grassCards.ts GRASSES, turf.ts grassOf_): meadow (alpine turf where its summer is under
 8 to 11 °C), the woods' floor under its trees and the open woodland's in its glades, steppe, savanna, tundra: how tall, how thick, in bunches,
-how wide and leaning, a share seed stems with a head, a share straw; the far cards take their straw and heads into their tone.
+how wide and leaning, a share seed stems, a share straw; the far cards take their straw and heads into their tone. A seed stem near: a thin
+stalk, then a pale panicle on its top 30 %, widest at its foot (a bent blade's last triangle); farther, a blade whose upper half is pale.
 ## Their sizes in triangles
 
 Today: the 70 trees nearest one cost 2.2 of the forest's 2.9 ms on foot; a tree is in full to 30 m, at its middle level to 70 (18 and 60 since 2026-12-13, the woods closed under one roof: glTrees.ts LEVEL_AT), a picture to 400, then

@@ -285,11 +285,15 @@ void main() {
   float y = a_tuftRoot.y;
   float turn = a_form.y + a_root.z;
   vec2 to = vec2(cos(turn), sin(turn));
-  float up = a_blade.y;
   // (Its grass's (GRASSES): so many of its blades seed stems, taller and thin, so many dead.)
   int type_ = int(a_lie.w + 0.5);
   bool stem = fract(w_ * 13.37) < G_HEADS[type_];
   bool dead = fract(w_ * 17.71) < G_DEAD[type_];
+  // (A bent blade's last triangle, its foot marked by its up + 1 (blades): a seed stem's head, a panicle widest at its foot on its last 30 %,
+  // over a thin stalk.)
+  bool head = a_blade.y > 1.01;
+  float up = a_blade.y - (head ? 1.0 : 0.0);
+  if (stem && up > 0.5 && up < 0.6) up = 0.7;
   float tall = a_form.x * (0.65 + 0.7 * fract(w_ * 7.3)) * (stem ? 1.4 : 1.0);
   float wide = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w * G_WIDE[type_];
   // (Gusts cross it: quick to bend, slow to let go.)
@@ -301,8 +305,8 @@ void main() {
   float near = (1.0 - smoothstep(0.12, 0.5, length(from))) * step(abs(y - u_whoAt.y), 0.4);
   lean += normalize(from + 1e-3) * near * 1.6;
   float bend = up * up * tall;
-  // (A stem thin, its head a spindle on its last quarter.)
-  float shape = stem ? mix(0.3, 1.8, smoothstep(0.7, 0.85, up)) : 1.0;
+  // (A stem's stalk thin, its head wide; a far blade's (no row between) as wide as a blade, its upper half pale.)
+  float shape = stem ? (head ? 2.6 : abs(a_blade.x) > 1.1 ? 1.0 : 0.35) : 1.0;
   v_at = vec3(p.x, y - 0.01, p.y) + vec3(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 0.45) + vec3(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
   v_ground = normalize(vec3(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   v_fade = a_lie.z;
@@ -311,7 +315,7 @@ void main() {
   v_color = a_tone.rgb * mix(${BLADE_TONE[0].toFixed(2)}, ${BLADE_TONE[1].toFixed(2)}, up) * (0.94 + 0.12 * fract(w_ * 5.7));
   // (Straw where it is dead; a stem's head at its tip.)
   if (dead) v_color = mix(v_color, vec3(${STRAW_TONE.join(', ')}) * mix(0.85, 1.1, up), 0.7);
-  if (stem) v_color = mix(v_color, vec3(${HEAD_TONE.join(', ')}), smoothstep(0.72, 0.95, up));
+  if (stem) v_color = mix(v_color, vec3(${HEAD_TONE.join(', ')}) * (0.92 + 0.16 * fract(w_ * 9.1)), head || up > 0.99 ? 0.9 : 0.25 * up);
   v_thin = up;
 ${round === null ? '' : `  round_(v_at);
   // (Blades stand: they turn a side to the gate.)
@@ -325,14 +329,17 @@ function tufts(): Float32Array {
   const random = seededRandom(5151, 3);
   return new Float32Array(Array.from({ length: TUFTS }, (_, t) => [random() * PATCH, random() * PATCH, random() * 6.283, t / TUFTS]).flat());
 }
-/** A tuft's blades round it: bent ones (`fine`) or plain, each its corners (a_root, a_blade). */
+/**
+ * A tuft's blades round it: bent ones (`fine`) or plain, each its corners (a_root, a_blade). A bent one's last triangle's foot marked, its up + 1:
+ * a seed stem's head (bladeVs).
+ */
 function blades(fine: boolean): Float32Array {
   const random = seededRandom(5152, 3);
   const out: number[] = [];
   for (let b = 0; b < BLADES; b++) {
     const [bx, bz, turn, chance] = [0.11 * (random() - 0.5), 0.11 * (random() - 0.5), random() * 6.283, random()];
     const corner = (side: number, up: number) => out.push(bx, bz, turn, side, up, b / BLADES, chance);
-    if (fine) for (const [s, u] of [[-1, 0], [1, 0], [-1, 0.55], [1, 0], [1, 0.55], [-1, 0.55], [-1, 0.55], [1, 0.55], [0, 1]] as const) corner(s, u);
+    if (fine) for (const [s, u] of [[-1, 0], [1, 0], [-1, 0.55], [1, 0], [1, 0.55], [-1, 0.55], [-1, 1.55], [1, 1.55], [0, 1]] as const) corner(s, u);
     else for (const [s, u] of [[-1.15, 0], [1.15, 0], [0, 1]] as const) corner(s, u);
   }
   return new Float32Array(out);
