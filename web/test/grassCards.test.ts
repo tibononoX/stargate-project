@@ -273,7 +273,8 @@ describe("what a tuft is told of its place's covers (land.ts packCovers)", () =>
     // (Where it hardly rains at all, a desert's sand sea: cover.ts ERG.)
     expect(at(30, 0.02)).toEqual({ top: 'sand sea', wooded: 0, grass: 0 });
     expect(at(30, 0.12)).toEqual({ top: 'desert', wooded: 0, grass: 0 });
-    const wet = at(20, 2);
+    // (A woods' climate: a wetter, cooler one is temperate rainforest now, phase 7.)
+    const wet = at(18, 1.2);
     expect(wet.wooded).toBeGreaterThan(0.8);
     expect(wet.grass).toBe(1);
     expect(at(20, 0.35)).toMatchObject({ wooded: 0, grass: 1 });

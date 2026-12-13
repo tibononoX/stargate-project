@@ -50,9 +50,9 @@ export const OFTEN = {
  * world without cacti); so many of a tundra's and a tussock moor's tufts earth hummocks (part 10); in an evergreen forest so many of its bushes bracken, of its
  * tufts tussocks, kept on its dry side (phase 7: cover.ts gumsBy); in a mediterranean so many of its bushes cistus (grey shrubs), the rest maquis, `maquis`
  * times as many as elsewhere (part 08: half its ground), so many of its tufts lavender and thyme (heather), as many more tussocks; on a heath so many of its
- * tufts heather, of its bushes gorse, as many more bracken. Their numbers keptAt's.
+ * tufts heather, of its bushes gorse, as many more bracken; in a temperate rainforest so many of its tufts ferns. Their numbers keptAt's.
  */
-export const IN_PLACE = { thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5, hummock: 0.35, bracken: 0.5, cistus: 0.3, maquis: 2, lavender: 0.3, heather: 0.6, gorse: 0.4 } as const;
+export const IN_PLACE = { thorn: 0.7, tussock: 0.5, cotton: 0.5, feather: 0.5, hummock: 0.35, bracken: 0.5, cistus: 0.3, maquis: 2, lavender: 0.3, heather: 0.6, gorse: 0.4, ferns: 0.7 } as const;
 /** The kind there by its cover (`k`: its own, 0 to 1). GLSL treePlacesGlsl.ts ofCover: the same. */
 export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
   if (kind === 'tuft' && (cover === 'tundra' || cover === 'tussock moor') && k >= 1 - IN_PLACE.hummock) return 'hummock';
@@ -66,6 +66,7 @@ export function ofCover(kind: Kind, cover: Cover, k: number): Kind {
   if (kind === 'tuft' && cover === 'steppe' && k < IN_PLACE.feather) return 'feather';
   if (kind === 'bush' && cover === 'cold desert') return 'greyShrub';
   if (cover === 'evergreen forest') return kind === 'bush' && k < IN_PLACE.bracken ? 'bracken' : kind === 'tuft' && k < IN_PLACE.tussock ? 'tussock' : kind;
+  if (cover === 'temperate rainforest' && kind === 'tuft' && k < IN_PLACE.ferns) return 'fern';
   if (cover === 'heath and moor') return kind === 'tuft' && k < IN_PLACE.heather ? 'heather' : kind === 'bush' ? (k < IN_PLACE.gorse ? 'gorse' : k < 2 * IN_PLACE.gorse ? 'bracken' : kind) : kind;
   if (cover === 'mediterranean') return kind === 'bush' && k < IN_PLACE.cistus ? 'greyShrub' : kind === 'tuft' ? (k < IN_PLACE.lavender ? 'heather' : k < 2 * IN_PLACE.lavender ? 'tussock' : kind) : kind;
   return kind;
@@ -191,7 +192,7 @@ export function keptAt(kind: Kind, p: V3, at: Place): number {
   if (kind === 'log' || kind === 'stump' || kind === 'mushroom') return WOODED[cover] > 0 ? trees : 0;
   // (Its windthrow mounds where trees stand close and fall in storms, not a savanna's apart; its earth hummocks, frost heaved, a tundra's and a moor's:
   // part 10.)
-  if (kind === 'tipMound') return cover === 'woods' || cover === 'taiga' || cover === 'jungle' || evergreen ? trees : 0;
+  if (kind === 'tipMound') return cover === 'woods' || cover === 'taiga' || cover === 'jungle' || evergreen || cover === 'temperate rainforest' ? trees : 0;
   if (kind === 'hummock') return cover === 'tundra' || cover === 'tussock moor' ? 1 - at.rock : 0;
   if (kind === 'berry') return SHRUBS[cover] * grows;
   // (Where its trees stand apart.)

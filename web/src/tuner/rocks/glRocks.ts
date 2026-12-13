@@ -33,7 +33,7 @@ const GROUNDS: Record<Cover, V3> = {
   'dried sea bed': [0.8, 0.77, 0.7], 'sand sea': [0.87, 0.73, 0.46], beach: [0.89, 0.83, 0.69],
   'polar desert': [0.44, 0.41, 0.36], 'cold desert': [0.59, 0.55, 0.47], 'tussock moor': [0.46, 0.43, 0.27],
   // (Phase 7: the mild coasts.)
-  'evergreen forest': [0.34, 0.4, 0.24], mediterranean: [0.6, 0.56, 0.4], 'heath and moor': [0.42, 0.36, 0.3],
+  'evergreen forest': [0.34, 0.4, 0.24], mediterranean: [0.6, 0.56, 0.4], 'heath and moor': [0.42, 0.36, 0.3], 'temperate rainforest': [0.26, 0.34, 0.2],
 };
 const MOSS: V3 = [0.34, 0.42, 0.17];
 const GROUND_REACH = 60;

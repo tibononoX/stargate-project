@@ -110,6 +110,10 @@ export const BIOME_ROWS = [
   // shoots in spring; heather in cushions, gorse, bracken, tough grass over peat, boulders through it; a wind-bent hawthorn, a birch or a juniper alone in
   // a gully (treePlaces.ts heathOf).
   { name: 'heath and moor', after: { biome: 'heath', seasons: ['moor', 'moor', 'moor', 'moor'] }, wooded: 0.02, grassy: 0.5, damp: 0.45, tall: 0.4, colour: [104, 82, 74], game: 'heath', rough: 0.04, rocky: 1.4, soil: 1, shrubs: 0, lichen: 0.3, stand: { closed: 1, fine: 0, over: 0.5, byLand: 0.6, bySun: 0 }, year: [[1, 1, 1], [1.22, 0.86, 1.22], [1.06, 0.86, 0.74], [0.94, 1.08, 0.88]] },
+  // The temperate rainforest, cool coasts the westerlies soak (cover.ts RAINFOREST): moss everywhere, green all year, the summer woods' tones darker and bluer;
+  // giant firs going up out of sight over young hemlocks (the spruce), a mossy maple now and then (treePlaces.ts rainforestOf), ferns to the waist, fallen
+  // trunks.
+  { name: 'temperate rainforest', after: { biome: 'forest', seasons: ['mixed', 'mixed', 'mixed', 'mixed'] }, wooded: 1, grassy: 0.3, damp: 0.75, tall: 0, colour: [24, 62, 50], game: 'forest', rough: 2, rocky: 1, soil: 1, shrubs: 0, lichen: 0, stand: { closed: 1, fine: 0, over: 0.78, byLand: 0.1, bySun: 0 }, tint: [[0.82, 0.98, 0.84], [0.7, 0.82, 0.86], [0.8, 0.8, 0.78]] },
 ] as const satisfies readonly BiomeRow[];
 
 export type BiomeName = (typeof BIOME_ROWS)[number]['name'];

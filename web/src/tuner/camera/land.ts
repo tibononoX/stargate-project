@@ -245,7 +245,7 @@ export function woodedAt(x: number, z: number, y: number, c: typeof here = here)
   const rock = STEEP_ROCK.ny - k + STEEP_ROCK.perM * (y - (Number.isFinite(limits.sea) ? limits.sea : 0) - STEEP_ROCK.from);
   w *= 1 - smooth(-0.01, 0.01, rock);
   const cover = COVERS[SHARES.indexOf(Math.max(...SHARES))];
-  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!), lies: [LIES[0]!, LIES[1]!, LIES[2]!] });
+  Object.assign(TREE, { x, z, y, c, wooded: w * (THIN.fewest + (1 - THIN.fewest) * grown), size: THIN.smallest + (1 - THIN.smallest) * grown, firs: cover === 'taiga' ? TAIGA_FIRS : cover === 'jungle' || cover === 'savanna' || cover === 'evergreen forest' || cover === 'mediterranean' || cover === 'heath and moor' || cover === 'temperate rainforest' ? 0 : firShare(climate.warm, field), cover: cover ?? null, steep: rock > 0, south: lat < 0, wets: climate.wets, summer: climate.summer, warm: climate.warm, field, stand: standOf(SHARES, LIES[0]!, LIES[1]!, LIES[2]!), lies: [LIES[0]!, LIES[1]!, LIES[2]!] });
   return TREE.wooded;
 }
 /** How much grass, shrubs and flowers there can be so high, 0 to 1: drier and colder than trees bear. */

@@ -153,16 +153,8 @@ Checked: each on the coasts part 03 says, and nowhere else; purple heath at summ
 measure once its trees are in, then if need be fewer views (10 by 10: some 355 MB), smaller pictures (56 px: 390) or pictures packed four times
 smaller. A tree's word held 64 of the pool's trees, phase 7 makes 81: it holds 512 now, the far trees' pictures 256 layers (2026-12-13, the
 owner's choice: its leaves moved to its third number, treePlaces.ts POOL_BITS, forest.ts LAYERS).
-**Slice 1 done** (2026-12-13), the evergreen forest: woods whose winters stay over 4 °C (cover.ts EVERGREEN_WOODS), laurels on the wet side over ferns,
-gums on the dry side, half as many, over bracken and tussocks, tree ferns in wet gullies; green all year, its crowns darker (biomeKit.ts `tint`), a grove
-of leaves of its own (GROVE_BITS). On world 3000 it took most of the old woods: they stood in the tropics' highlands and humid subtropics, no winter.
-**Slice 2 done** (2026-12-13), the mediterranean: 60 % of the rain in winter (the chain told the rain's season), mild winters, summers over 17 °C,
-w ≥ 0.75 (cover.ts MEDITERRANEAN), woods and open land alike; stone pines by the sea, olives, holm oaks (the laurel) in valleys, cypresses; maquis,
-cistus, lavender and thyme (heather), tussocks; straw all summer (biomeKit.ts `straw`), not from afar yet (four changing covers at most there).
-Its trees thin towards its own dry edge (MED_THIN). 0.5 % of the land of 64 worlds with plants (the plan's 0.6); the evergreen forest 6.6 (3.3).
-**Slice 3 done** (2026-12-13), heath and moor: mild, wet, windy woods' ground, half of it by the choosing field (cover.ts HEATH; all of it on the
-maps), the 2D heather moor purple at summer's end, brown in winter (biomeKit.ts `year`); a few young hawthorns, birches and junipers (the cypress, a
-conifer now) at 0.6 of their size in its gullies; heather, gorse (new), bracken. 1.8 % of the map land (0.9 near one; the plan's 0.7).
+**Slices 1 to 4 done** (2026-12-13): the evergreen forest, the mediterranean, heath and moor, the temperate rainforest, each in
+[part 09](09-what-each-phase-did.md)'s "Phase 7, so far". Left: the far trees' pictures measured, then "Done".
 
 ## Phase 8: wet ground
 

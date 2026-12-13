@@ -100,3 +100,28 @@ steppe's year, a giant rosette seen (none found on world 3000's moors, which are
 by "summers under 8 °C with under 150 mm" (the dry tundra stays tundra); no shrub steppe apart from cold desert; no blue ice (its ground is the
 grass work's). Left: the cold covers' grounds (polar desert pale, not the dark scree part 03 says; the tundra's russet: groundPaint.ts, the other
 session's).
+
+## Phase 7, so far: the mild coasts
+
+Four slices, 2026-12-13 (web/src/tuner/camera: cover.ts and its card's twin, biomeKit.ts, treePlaces.ts and its twin, thingPlaces.ts, things.ts),
+each a cover on foot, on the maps and from space, its trees the flora's, both sides compared on world 3000, seen once:
+
+- **Evergreen forest** (`a773e1c`): woods whose winters stay over 4 °C (EVERGREEN_WOODS). Laurels on the wet side over ferns, gums on the dry side,
+  half as many, over bracken (new) and tussocks, tree ferns in wet gullies. Green all year, crowns darker (a row's `tint`); a grove of leaves of its
+  own, a tree's grove in three bits now (GROVE_BITS). Mended with it: the card's logs the old size since rebuild's fallen trunks (8 % off).
+- **Mediterranean** (`40f2376`): 60 % of the rain in winter (the chain told the rain's season, `term`), mild winters, summers over 17 °C, w ≥ 0.75
+  (MEDITERRANEAN), woods and open land alike. Stone pines by the sea, olives, holm oaks (the laurel) in valleys, cypresses; its trees thin towards
+  its own dry edge (MED_THIN). Maquis, cistus, lavender and thyme (heather, new), tussocks. Straw all summer (`straw`), not from afar.
+- **Heath and moor** (`05cd7b1`): mild, wet, windy woods' ground, half of it by the choosing field (HEATH; all of it on the maps). Purple at summer's
+  end, brown in winter (`year`, not from afar). A few young hawthorns, birches and junipers (the cypress, a conifer now) at 0.6 of their size in its
+  gullies; heather, gorse (new), bracken.
+- **Temperate rainforest**: over 1.5 m, summers under 23 °C, a year swinging under 11 °C, or dry summers in a mild year over 0.8 m, before the
+  mediterranean (RAINFOREST). Giant firs over young hemlocks (the spruce), a mossy maple now and then; ferns in most of its tufts' place, mossy
+  stones. A cloud forest's climate stays woods ahead of heath, rainforest and evergreen forest, as part 02's chain has it: the evergreen forest had
+  taken it in slice 1.
+
+Shares on the maps of 64 worlds with plants (part 02's for such worlds): woods 5.9 (5.1), evergreen forest 4.1 (3.3), mediterranean 0.5 (0.6), heath
+and moor 1.6 (0.7, half of it near one), temperate rainforest 0.9 (1.1). Not done: the mediterranean's and the heath's years from afar (the planet
+viewer keeps four changing covers in a texture's four numbers); the rainforest's nurse logs and hanging moss (no models); the far trees' pictures
+on a world of every cover, to measure (part 05's "Waits on").
+

@@ -16,7 +16,7 @@ describe('the forest', () => {
     expect(16 + 7 + POOL_BITS).toBe(32);
     expect(LEAVES_AT + GROVE_BITS + 1).toBeLessThanOrEqual(32);
     // (A baobab's trunk is fat, a column cactus all trunk.)
-    for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' || name === 'giantRosette' ? 0.2 : 1 / 8));
+    for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' || name === 'giantRosette' || name === 'giantFir' ? 0.2 : 1 / 8));
   });
 
   it("knows how far its trees' crowns reach (the flora's, their grown age's measured)", { timeout: 60_000 }, () => {
@@ -25,7 +25,7 @@ describe('the forest', () => {
       let reach = 0;
       for (let i = 0; i < t.full.length; i += STRIDE) reach = Math.max(reach, Math.hypot(t.full[i]!, t.full[i + 2]!));
       // (A giant's room is its trunk's, its crown over the roof's: treePlaces.ts CROWN.)
-      if (name === 'giant') continue;
+      if (name === 'giant' || name === 'giantFir') continue;
       expect(CROWN[name] / reach).toBeGreaterThan(0.75);
       expect(CROWN[name] / reach).toBeLessThan(1.05);
     }

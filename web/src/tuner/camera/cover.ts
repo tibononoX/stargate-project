@@ -102,7 +102,7 @@ export function forestMargin(c: CoverClimate, field: number): number {
 /** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
 const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
 /** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
-export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean', 'heath and moor'];
+export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor', 'evergreen forest', 'mediterranean', 'heath and moor', 'temperate rainforest'];
 export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor'];
 /** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
  * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
@@ -152,6 +152,25 @@ export const MED_THIN = 1.88 / MEDITERRANEAN.wets - 1;
  */
 export const HEATH = { swing: 9, summer: 16.5, warm: 3, rain: 0.9, rains: 0.15, open: 0.001 } as const;
 /**
+ * A wood with hardly a year, in the hot belt's highlands: a cloud forest's mossy trees and tree ferns, not the temperate woods' (part 02's row: its year's
+ * swing under 5 °C, its summer at most `swing` over its year's mean; its year 9 to 21 °C, `warm`; over 900 m, `high`, where the clouds lie on its slopes; wet,
+ * as woods are). On a beach, palms where it is warm (its year over `palms` °C), pines behind cold ones (part 08). Drawn in the woods (treePlaces.ts kindOf),
+ * and so kept woods before heath, rainforest and evergreen forest, as part 02's chain has it (coverWeights).
+ */
+export const CLOUD_BY = { swing: [2, 3], warm: [8, 10], high: [700, 1100], palms: [17, 20] } as const;
+const smooth01 = (e: readonly [number, number], v: number) => {
+  const t = Math.min(1, Math.max(0, (v - e[0]) / (e[1] - e[0])));
+  return t * t * (3 - 2 * t);
+};
+const mid = (e: readonly [number, number]) => (e[0] + e[1]) / 2;
+export const cloudOf = (warm: number, summer: number, above: number) => (1 - smooth01(CLOUD_BY.swing, summer - warm)) * smooth01(CLOUD_BY.warm, warm) * smooth01(CLOUD_BY.high, above);
+/**
+ * The temperate rainforest (phase 7; part 02's row, "Trees, wet: R > 1.5, S < 23, H < 11; or dry summers, M 3 to 13, R > 0.8"): woods' climate with over
+ * `rain` m (tolerance `rains`), summers under `summer` °C, its year swinging under `swing` either way; or with dry summers (MEDITERRANEAN.term) and a mild
+ * year, `mild` °C, over `dryRain` m: those before the mediterranean, as the chain has them (the Pacific's north-west).
+ */
+export const RAINFOREST = { rain: 1.5, rains: 0.15, summer: 23, swing: 11, mild: [3, 13], dryRain: 0.8 } as const;
+/**
  * An evergreen forest's trees (part 08): gums on its dry side, from all of them where its rain over its dry edge is under `dry`'s first to none over its second,
  * laurels on its wet side (10 of each); as many fewer trees on its dry side, `sparse` (land.ts woodedAt: more sky than leaf); on its wet side so many tree ferns
  * in its gullies (`ferns`, by how much its place is a valley's floor, `gully`: relief.ts shapeFrom). treePlaces.ts evergreenOf.
@@ -197,11 +216,16 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
   out[AT['cold desert']]! += rest * desert * (1 - sand) * cold;
   out[9]! += rest * desert * (1 - sand) * (1 - cold);
   rest *= 1 - desert;
-  // (Dry summers and mild wet winters: the mediterranean, MEDITERRANEAN.)
-  take(AT.mediterranean, side((MEDITERRANEAN.term - c.term) / MEDITERRANEAN.edge) * side((c.winter - MEDITERRANEAN.winter) / T) * side((18 - c.winter) / T) * side((c.summer - MEDITERRANEAN.summer) / T) * side((lw - Math.log(MEDITERRANEAN.wets)) / W));
   // Woods where the growing season is warm enough for trees and it rains enough (biomes.ts: its woods' share over 0.565).
   const mass = 0.0065 * CHOICE.mass * Math.min(1, Math.max(0, c.belts));
   const forest = side(Math.min((c.growing + mass - CHOICE.treeLine) / T, (lw - Math.log(1.88)) / W));
+  // (A temperate rainforest's: very wet and cool; or dry summers in a mild year, before the mediterranean: RAINFOREST.)
+  const rain = c.wets * Math.max(0.02, 0.02 * c.warm + c.term);
+  const drySummer = side((MEDITERRANEAN.term - c.term) / MEDITERRANEAN.edge);
+  const rainDry = drySummer * side((c.warm - RAINFOREST.mild[0]) / T) * side((RAINFOREST.mild[1] - c.warm) / T) * side((rain - RAINFOREST.dryRain) / RAINFOREST.rains);
+  const rainWet = side((rain - RAINFOREST.rain) / RAINFOREST.rains) * side((RAINFOREST.summer - c.summer) / T) * side((RAINFOREST.swing - (c.summer - c.warm)) / T);
+  // (Dry summers and mild wet winters: the mediterranean, MEDITERRANEAN.)
+  take(AT.mediterranean, drySummer * side((c.winter - MEDITERRANEAN.winter) / T) * side((18 - c.winter) / T) * side((c.summer - MEDITERRANEAN.summer) / T) * side((lw - Math.log(MEDITERRANEAN.wets)) / W) * (1 - forest * rainDry));
   if (forest > 0) {
     const r = rest * forest;
     const taiga = side((-1 - c.warm) / T);
@@ -210,15 +234,20 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
     // (Its winters mild: the evergreen forest, EVERGREEN_WOODS.)
     const evergreen = side((c.winter - EVERGREEN_WOODS.winter) / T);
     // (Mild, wet and windy, half of it: heath and moor, HEATH.)
-    const rain = c.wets * Math.max(0.02, 0.02 * c.warm + c.term);
     const heath = side((HEATH.swing - (c.summer - c.warm)) / T) * side((HEATH.summer - c.summer) / T) * side((c.warm - HEATH.warm) / T) * side((rain - HEATH.rain) / HEATH.rains) * side(HEATH.open);
-    const mild = r * (1 - taiga) * (1 - tropical);
+    let mild = r * (1 - taiga) * (1 - tropical);
     out[3]! += r * taiga;
     out[8]! += r * (1 - taiga) * tropical * jungle;
     out[7]! += r * (1 - taiga) * tropical * (1 - jungle);
+    const rainforest = 1 - (1 - rainWet) * (1 - rainDry);
+    // (A cloud forest's climate stays woods, its mossy trees there: CLOUD_BY's middles, crisp as the chain's others.)
+    const cloud = side((mid(CLOUD_BY.swing) - (c.summer - c.warm)) / T) * side((c.warm - mid(CLOUD_BY.warm)) / T) * side((above - mid(CLOUD_BY.high)) / POLAR.edge);
+    out[4]! += mild * cloud;
+    mild *= 1 - cloud;
     out[AT['heath and moor']]! += mild * heath;
-    out[AT['evergreen forest']]! += mild * (1 - heath) * evergreen;
-    out[4]! += mild * (1 - heath) * (1 - evergreen);
+    out[AT['temperate rainforest']]! += mild * (1 - heath) * rainforest;
+    out[AT['evergreen forest']]! += mild * (1 - heath) * (1 - rainforest) * evergreen;
+    out[4]! += mild * (1 - heath) * (1 - rainforest) * (1 - evergreen);
     rest *= 1 - forest;
   }
   // (Too cold for trees: tussock moor where it has hardly a season and is wet, tundra else.)
@@ -471,28 +500,37 @@ ${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
   cw${AT['cold desert']}_ = rest * k * (1.0 - sand_) * cold_;
   cw9_ = rest * k * (1.0 - sand_) * (1.0 - cold_);
   rest *= 1.0 - k;
-  k = side_((${f(MEDITERRANEAN.term)} - term) / ${f(MEDITERRANEAN.edge)}, field, s) * side_((winter - ${f(MEDITERRANEAN.winter)}) / ${f(CHOICE.warmth)}, field, s) * side_((18.0 - winter) / ${f(CHOICE.warmth)}, field, s)
-    * side_((summer - ${f(MEDITERRANEAN.summer)}) / ${f(CHOICE.warmth)}, field, s) * side_((lw - ${f(Math.log(MEDITERRANEAN.wets))}) / W, field, s);
-  cw${AT.mediterranean}_ += rest * k;
-  rest *= 1.0 - k;
   float mass = ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0);
   float forest = side_(min((growing + mass - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (lw - ${f(Math.log(1.88))}) / W), field, s);
+  float rain_ = wets * max(0.02, 0.02 * warm + term);
+  float drySummer_ = side_((${f(MEDITERRANEAN.term)} - term) / ${f(MEDITERRANEAN.edge)}, field, s);
+  float rainDry_ = drySummer_ * side_((warm - ${f(RAINFOREST.mild[0])}) / ${f(CHOICE.warmth)}, field, s) * side_((${f(RAINFOREST.mild[1])} - warm) / ${f(CHOICE.warmth)}, field, s) * side_((rain_ - ${f(RAINFOREST.dryRain)}) / ${f(RAINFOREST.rains)}, field, s);
+  float rainWet_ = side_((rain_ - ${f(RAINFOREST.rain)}) / ${f(RAINFOREST.rains)}, field, s) * side_((${f(RAINFOREST.summer)} - summer) / ${f(CHOICE.warmth)}, field, s) * side_((${f(RAINFOREST.swing)} - (summer - warm)) / ${f(CHOICE.warmth)}, field, s);
+  k = drySummer_ * side_((winter - ${f(MEDITERRANEAN.winter)}) / ${f(CHOICE.warmth)}, field, s) * side_((18.0 - winter) / ${f(CHOICE.warmth)}, field, s)
+    * side_((summer - ${f(MEDITERRANEAN.summer)}) / ${f(CHOICE.warmth)}, field, s) * side_((lw - ${f(Math.log(MEDITERRANEAN.wets))}) / W, field, s) * (1.0 - forest * rainDry_);
+  cw${AT.mediterranean}_ += rest * k;
+  rest *= 1.0 - k;
   if (forest > 0.0) {
     float r = rest * forest;
     float taiga = side_((-1.0 - warm) / ${f(CHOICE.warmth)}, field, s);
     float tropical = side_((winter - 18.0) / ${f(CHOICE.warmth)}, field, s);
     float jungle = side_(-dry / 10.0, field, s);
     float evergreen_ = side_((winter - ${f(EVERGREEN_WOODS.winter)}) / ${f(CHOICE.warmth)}, field, s);
-    float rain_ = wets * max(0.02, 0.02 * warm + term);
     float heath_ = side_((${f(HEATH.swing)} - (summer - warm)) / ${f(CHOICE.warmth)}, field, s) * side_((${f(HEATH.summer)} - summer) / ${f(CHOICE.warmth)}, field, s)
       * side_((warm - ${f(HEATH.warm)}) / ${f(CHOICE.warmth)}, field, s) * side_((rain_ - ${f(HEATH.rain)}) / ${f(HEATH.rains)}, field, s) * side_(${f(HEATH.open)}, field, s);
     float mild_ = r * (1.0 - taiga) * (1.0 - tropical);
     cw3_ += r * taiga;
     cw8_ += r * (1.0 - taiga) * tropical * jungle;
     cw7_ += r * (1.0 - taiga) * tropical * (1.0 - jungle);
+    float rainforest_ = 1.0 - (1.0 - rainWet_) * (1.0 - rainDry_);
+    float cloud_ = side_((${f(mid(CLOUD_BY.swing))} - (summer - warm)) / ${f(CHOICE.warmth)}, field, s) * side_((warm - ${f(mid(CLOUD_BY.warm))}) / ${f(CHOICE.warmth)}, field, s)
+      * side_((above - ${f(mid(CLOUD_BY.high))}) / ${f(POLAR.edge)}, field, s);
+    cw4_ += mild_ * cloud_;
+    mild_ *= 1.0 - cloud_;
     cw${AT['heath and moor']}_ += mild_ * heath_;
-    cw${AT['evergreen forest']}_ += mild_ * (1.0 - heath_) * evergreen_;
-    cw4_ += mild_ * (1.0 - heath_) * (1.0 - evergreen_);
+    cw${AT['temperate rainforest']}_ += mild_ * (1.0 - heath_) * rainforest_;
+    cw${AT['evergreen forest']}_ += mild_ * (1.0 - heath_) * (1.0 - rainforest_) * evergreen_;
+    cw4_ += mild_ * (1.0 - heath_) * (1.0 - rainforest_) * (1.0 - evergreen_);
     rest *= 1.0 - forest;
   }
   k = side_((8.0 - summer) / ${f(CHOICE.warmth)}, field, s);

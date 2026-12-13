@@ -391,4 +391,26 @@ describe('the mild coasts (phase 7)', () => {
     for (const k of ['heather', 'gorse', 'bracken'] as const) expect(keptAt(k, [0, 1, 0], at), k).toBeGreaterThan(0.3);
     expect(keptAt('gorse', [0, 1, 0], { ...at, cover: 'woods' })).toBe(0);
   });
+
+  it('makes very wet, cool woods temperate rainforest, and mild ones with dry summers, before the mediterranean', async () => {
+    const { COVERS, coverClimate, coverWeights, N_COVERS, RAINFOREST } = await import('../src/tuner/camera/cover.ts');
+    const top = (summer: number, rain: number, half: number, term: number) => COVERS[coverWeights(coverClimate(summer, rain, half, term, 0.3, 0), -0.3, 0, new Float32Array(N_COVERS), undefined, 300).indexOf(1)];
+    expect(top(18, 2.5, 6, 0.14)).toBe('temperate rainforest');
+    expect(top(18, 1.0, 6, 0.14)).not.toBe('temperate rainforest');
+    expect(top(26, 2.5, 6, 0.14)).not.toBe('temperate rainforest');
+    // (The Pacific's north-west: dry summers, a mild year, over 0.8 m.)
+    expect(top(18, 1.2, 8, 0)).toBe('temperate rainforest');
+    expect(top(24, 0.6, 8, 0)).toBe('mediterranean');
+    expect(RAINFOREST.rain).toBe(1.5);
+  });
+
+  it('stands giant firs over young hemlocks, a mossy maple now and then; ferns to the waist', async () => {
+    const { FOREST_KINDS, KIND_COVERS, rainforestOf, CONIFERS } = await import('../src/tuner/camera/treePlaces.ts');
+    const { ofCover } = await import('../src/tuner/camera/thingPlaces.ts');
+    expect([0.2, 0.6, 0.95].map((k) => FOREST_KINDS[rainforestOf(k)])).toEqual(['giantFir', 'spruce', 'mossMaple']);
+    expect(KIND_COVERS.giantFir).toEqual(['temperate rainforest']);
+    expect(KIND_COVERS.spruce).toContain('temperate rainforest');
+    expect(CONIFERS).toContain('giantFir');
+    expect(ofCover('tuft', 'temperate rainforest', 0.3)).toBe('fern');
+  });
 });
