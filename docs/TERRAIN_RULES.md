@@ -43,8 +43,8 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 | 4.9 | [4.9-sea-ice.md](terrain/4.9-sea-ice.md) | The sea's year and its ice, measured on the Earth's sea; warm worlds' gentle poles; the rule; what it gives beside the Earth | 86 |
 | 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 54 |
 | 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 93 |
-| 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks (the plan for them: BIOMES_PLAN.md); colours of rock, weathering and air | 62 |
+| 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks (the plan for them: BIOMES_PLAN.md); colours of rock, weathering and air | 63 |
 | 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 102 |
-| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 144 |
+| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 145 |
 | 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 68 |
 | S1 to S163 | [sources.md](terrain/sources.md) | Every source cited | 369 |

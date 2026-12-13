@@ -1,7 +1,7 @@
 # 04. Places, other worlds, alien life
 
 Part of [the biomes plan](../BIOMES_PLAN.md). What the climate alone doesn't decide: water, salt and fire; the worlds that are not Earths; the
-alien ones. Then what waits for later, and the names for the 2D game. The [S…] are in [the rules' sources](../terrain/sources.md).
+alien ones. Then what waits for later, and the looks to come. The [S…] are in [the rules' sources](../terrain/sources.md).
 
 ## Water and salt
 
@@ -134,9 +134,9 @@ Deserts, bare rock and ice stay what they are. Every family of a world leans to 
 | Coastal fog desert; the cloud forest's clouds | Play in 3D's clouds (taken out by the owner, 2026-12-11) |
 | Glaciers' crevasses, ice sheets' forms | The land up close's phases 6 and 7 |
 
-## Names for the 2D game
+## Looks to come
 
-Section 6 of the rules wants every look named now, drawn as its nearest. In a list of their own (part 02 says why), from phase 0:
-desert `reg`, `badlands`, `fog`, `martian`; plains `steppe`; savanna `thorn`; forest `rainforest`, `montane`; jungle `monsoon`, `karst`; ice `sheet`,
+Section 6 of the rules names the looks the map can give; each is named in Play in 3D's table when its phase builds it, never in the 2D game's lists
+(the 2D game is a separate game, 2026-12-13: part 02): desert `reg`, `badlands`, `fog`, `martian`; plains `steppe`; savanna `thorn`; forest `rainforest`, `montane`; jungle `monsoon`, `karst`; ice `sheet`,
 `drybare`, `titandunes`, `titanlakes`, `nightside`; beach `flats`, `fjord`, `atoll`; swamp `reeds`, `saltmarsh`; volcanic `flows`, `shield`, `hell`,
 `sulphur`; rocky `craters`.

@@ -35,7 +35,11 @@ Left for their phases:
   giant mushrooms the owner ruled out; and what the columns are drawn from was no fungus, says a 2026 study. Three texts that players read changed that day; in the code and in saved planets it stays `fungal`.
 
 Already settled, and kept: worlds may move while this is in development (2026-12-11), so a lake's floor may; a season shown is all of them shown; new
-looks are named in the 2D game and drawn as their nearest (decision 4 of the rules); the 2D game is a reference, not a rule; phones wait.
+looks are Play in 3D's own; phones wait.
+
+- **B14, decided** (2026-12-13: "Drop them, and mark that 2D world is a separate game from now on, if we need anything from it we just duplicate it for
+  the 3D version"): the 2D game is a separate game. Nothing of this plan goes into it or into the lists of `packages/shared` it reads; the names
+  planned for it are dropped, a biome's names are its table's; what the 3D world needs of it is copied (CLAUDE.md, part 02).
 
 ## What B1 changes
 
