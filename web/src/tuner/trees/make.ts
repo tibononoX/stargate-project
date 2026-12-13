@@ -59,8 +59,8 @@ const wayOf = (d: V3): V3 => {
   const w = unit(d);
   return dot(w, [0.2, 1, 0.1]) < 0 ? mul(w, -1) : w;
 };
-/** A trunk or limb along points, tapering; u round it, v metres along; its colour the way it runs (the bark's is the tree's). */
-function limb(m: Mesh, pts: V3[], r0: number, r1: number, sides: number, col: V3, mat: number, v0 = 0, wobble = 0, random = rng(1)) {
+/** A trunk or limb along points, tapering; u round it, v metres along; its colour the way it runs (the bark's is the tree's). `radii`: its radius at each point, in place of r0 to r1. */
+function limb(m: Mesh, pts: V3[], r0: number, r1: number, sides: number, col: V3, mat: number, v0 = 0, wobble = 0, random = rng(1), radii?: number[]) {
   let along = v0;
   let prev: { ring: V3[]; v: number } | null = null;
   for (let i = 0; i < pts.length; i++) {
@@ -68,7 +68,7 @@ function limb(m: Mesh, pts: V3[], r0: number, r1: number, sides: number, col: V3
     const way = unit(sub(pts[Math.min(i + 1, pts.length - 1)]!, pts[Math.max(i - 1, 0)]!));
     const u = unit(cross(way, Math.abs(way[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0]));
     const w = cross(way, u);
-    const r = r0 + (r1 - r0) * t;
+    const r = radii ? radii[i]! : r0 + (r1 - r0) * t;
     if (i) along += Math.hypot(...sub(pts[i]!, pts[i - 1]!));
     const ring: V3[] = [];
     for (let k = 0; k <= sides; k++) {
@@ -213,6 +213,9 @@ function woodMesh(m: Mesh, segs: Seg[], mat: number, cell = 0.035) {
     lo[k] = Math.min(lo[k]!, s.a[k]! - pad, s.b[k]! - pad);
     hi[k] = Math.max(hi[k]!, s.a[k]! + pad, s.b[k]! + pad);
   }
+  // (The flora's trees: nothing of it meshed deeper than 0.45 m under the ground, the rounded end of its foot left open there, out of sight;
+  // its trunk goes 0.3 m down, for slopes.)
+  if (THIN) lo[1] = Math.max(lo[1], -0.45);
   const n = [0, 1, 2].map((k) => Math.ceil((hi[k]! - lo[k]!) / cell) + 1) as [number, number, number];
   const F = new Float32Array(n[0] * n[1] * n[2]).fill(1);
   const idx = (x: number, y: number, z: number) => (z * n[1] + y) * n[0] + x;
@@ -284,7 +287,7 @@ function woodMesh(m: Mesh, segs: Seg[], mat: number, cell = 0.035) {
         if (v0 !== F[idx(x, y + 1, z)]! < 0) quad(vid[idx(x - 1, y, z - 1)]!, vid[idx(x - 1, y, z)]!, vid[idx(x, y, z)]!, vid[idx(x, y, z - 1)]!, v0);
         if (v0 !== F[idx(x, y, z + 1)]! < 0) quad(vid[idx(x - 1, y - 1, z)]!, vid[idx(x, y - 1, z)]!, vid[idx(x, y, z)]!, vid[idx(x - 1, y, z)]!, v0);
       }
-  const kept = simplify(verts, tris, MID ? MID_DECIMATE : DECIMATE);
+  const kept = simplify(verts, tris, MID ? MID_DECIMATE : DECIMATE, THIN ? highUp : undefined);
   // Each corner's normal from the field, and the way the wood runs there: after the simplification, so the light is the smooth surface's.
   const e = cell * 0.7;
   const normalAt = (p: V3) => unit([sample(add(p, [e, 0, 0])) - sample(add(p, [-e, 0, 0])), sample(add(p, [0, e, 0])) - sample(add(p, [0, -e, 0])), sample(add(p, [0, 0, e])) - sample(add(p, [0, 0, -e]))]);
@@ -309,13 +312,22 @@ function woodMesh(m: Mesh, segs: Seg[], mat: number, cell = 0.035) {
 
 /** How far the wood's simplified surface may stray from the smooth one, m. */
 const DECIMATE = 0.015;
+/**
+ * The flora's trees (treeOf `thin`): their wood may stray the further the higher it stands, as no one comes near it: as at eye level up to 5 m,
+ * then once more each 4 m, to four times at 16 m (two and a half at the middle level, already seen from 25 m and more).
+ */
+const highUp = (p: V3) => {
+  if (SEAM && Math.abs(p[1] - SEAM.y) < 0.5 && Math.hypot(p[0], p[2]) < SEAM.r * 1.4) return 0.02;
+  return Math.min(MID ? 2.5 : 4, 1 + Math.max(0, p[1] - 4) / 4);
+};
 /** The same, for the middle level. */
 const MID_DECIMATE = 0.045;
 /**
  * Garland and Heckbert's edge collapse: each corner's quadric of the planes round it, the cheapest edge folded first, never one that turns a
  * triangle over, until any fold would move the surface more than `tol`. The corners keep their places on the surface (endpoints or midpoints). Returns the triangles left.
+ * `grow`: so many times `tol` where a fold would put its corner (the flora's trees: more the higher it stands).
  */
-function simplify(verts: V3[], tris: number[], tol: number): number[] {
+function simplify(verts: V3[], tris: number[], tol: number, grow?: (p: V3) => number): number[] {
   const Q = verts.map(() => new Float64Array(10));
   const plane = (a: V3, b: V3, c: V3) => {
     const nn = cross(sub(b, a), sub(c, a));
@@ -394,10 +406,11 @@ function simplify(verts: V3[], tris: number[], tol: number): number[] {
         candidate(a, b);
       }
     }
-  const limit = tol * tol;
+  const limit = grow ? (tol * 4) ** 2 : tol * tol;
   while (heap.length) {
     const f = pop();
     if (f.cost > limit) break;
+    if (grow && f.cost > (tol * grow(f.to)) ** 2) continue;
     const [a, b] = [f.a, f.b];
     if (find(a) !== a || find(b) !== b || version[a] !== f.va || version[b] !== f.vb) continue;
     // (Never a fold that turns a triangle over, or leaves one squashed flat.)
@@ -460,6 +473,10 @@ const LEAF_GROW = 1.18;
  * Everything is drawn from the same random streams, so it is the same tree.
  */
 let MID = false;
+/** The flora's trees (treeOf `thin`): what stands high up made lighter, as no one comes near it. */
+let THIN = false;
+/** Where a conifer's trunk tube meets its foot (trunkTube): the foot's wood there not simplified at all, so the two meet exactly. */
+let SEAM: { y: number; r: number } | null = null;
 const MID_GROW = 1.5;
 /** The leaves' own numbers, as they are laid (treeOf `loose`): a stream apart from the tree's, so its shape is the same with them or without. */
 let LOOSE: (() => number) | null = null;
@@ -669,8 +686,9 @@ export function makeTree(name: TreeName, variant = 0): Tree {
  * A tree from its maker (run twice: in full, then at its middle level), its bounds and its crown worked out. `loose`: each leaf carries a number of its
  * own, 0 to 1, as 0.449 times it over its material's (what the season does to it: glTrees.ts FLORA_GLSL, `yearOf`); the flora's trees, not today's.
  */
-export function treeOf(grow: () => Mesh, loose = false): Tree {
+export function treeOf(grow: () => Mesh, loose = false, thin = false): Tree {
   MID = false;
+  THIN = thin;
   traced = [];
   LOOSE = loose ? rng(4099) : null;
   const m = grow();
@@ -679,6 +697,7 @@ export function treeOf(grow: () => Mesh, loose = false): Tree {
   LOOSE = loose ? rng(4099) : null;
   const mid = grow();
   MID = false;
+  THIN = false;
   LOOSE = null;
   const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
   const all: [V3, V3] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
@@ -713,6 +732,26 @@ export function treeOf(grow: () => Mesh, loose = false): Tree {
  * edge, some boughs standing out); `egg`, its boughs longest a third of the way up, not at its foot (0 a cone; 1 an egg: a young broadleaf's crown).
  */
 export type Conifer = { tall: number; from: number; top: number; per: number; n: [number, number]; long: number; pow: number; add: number; rise: number; fat: [number, number, number]; cards: [number, number]; sprig: [number, number]; wide: number; cols: [V3, V3]; bark: V3; r0: number; barkMat?: number; mat?: number; down?: number; tip?: number; minBough?: number; twigs?: number; twigCol?: V3; egg?: number; level?: number; ragged?: number; arms?: { turn: number; perMetre: number; comb: number; bare?: number } };
+/**
+ * A tall conifer's trunk above its foot (`from` m up), the flora's: one plain tube along the same line, a few hundred triangles where the grid gave
+ * thousands; the grid keeps its foot, where the roots flare into it, and a short stub narrowing inside the tube. Where they meet the two are
+ * the same within some 3 mm: the tube round to 4 mm and laid on the true surface, the foot's wood there left as the grid made it (`SEAM`,
+ * read by woodMesh), so no ledge shows. Its segments, from the stem's own (`segs`, which keeps the foot's).
+ */
+function trunkTube(m: Mesh, segs: Seg[], from: number, bark: V3, mat: number) {
+  const k = segs.findIndex((s) => s.b[1] > from);
+  if (k < 0 || segs[k]!.a[1] > from) return;
+  const s = segs[k]!, t = (from - s.a[1]) / (s.b[1] - s.a[1]);
+  const cut = mix(s.a, s.b, t), rCut = s.ra + (s.rb - s.ra) * t;
+  const sides = MID ? Math.min(20, Math.max(8, Math.round(Math.PI / Math.acos(1 - Math.min(0.5, 0.02 / rCut))))) : Math.min(40, Math.max(10, Math.round(Math.PI / Math.acos(1 - Math.min(0.5, 0.004 / rCut)))));
+  // (Its corners half its faces' sag outside the true surface: on average, on it.)
+  const out = 0.5 * (1 - Math.cos(Math.PI / sides)) / Math.cos(Math.PI / sides);
+  const up = segs.slice(k), pts = [cut, ...up.map((q) => q.b)], radii = [rCut, ...up.map((q) => q.rb)].map((x) => x * (1 + out));
+  limb(m, pts, radii[0]!, radii[radii.length - 1]!, sides, bark, mat, 0, 0, rng(1), radii);
+  SEAM = { y: cut[1], r: rCut };
+  segs.splice(k, segs.length - k, { ...s, b: cut, rb: rCut }, { a: cut, b: add(cut, mul(unit(sub(s.b, s.a)), rCut * 0.8)), ra: rCut, rb: rCut * 0.55, chain: s.chain });
+}
+
 /** A conifer, or a young broadleaf: one straight stem, storeys of boughs up it, each bough a flattened clump of its sprigs or leaves. */
 export function conifer(seed: number, o: Conifer): Mesh {
   const m = new Mesh(), r = rng(seed);
@@ -723,6 +762,7 @@ export function conifer(seed: number, o: Conifer): Mesh {
     [WOOD_CELL, WOOD_MIN] = MID ? [0.15, 0.17] : [0.075, 0.085];
     const segs: Seg[] = [];
     woody(segs, m, r, [0, -0.3, 0], [0, o.tall, 0], o.r0, 0.05, o.bark, barkMat, 0);
+    if (THIN) trunkTube(m, segs, o.r0 * 2.5 + 2, o.bark, barkMat);
     const r2 = rng(seed + 1000);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * 6.28 + r2() * 0.8;
@@ -731,6 +771,7 @@ export function conifer(seed: number, o: Conifer): Mesh {
       for (let k = 0; k < root.length - 1; k++) segs.push({ chain: 1000 + i, a: root[k]!, b: root[k + 1]!, ra: o.r0 * (0.46 - (0.3 * k) / 5), rb: o.r0 * (0.46 - (0.3 * (k + 1)) / 5) });
     }
     woodMesh(m, segs, barkMat, WOOD_CELL);
+    SEAM = null;
   } else bough(m, r, [0, -0.3, 0], [0, o.tall, 0], o.r0, 0.05, o.bark, barkMat, 0);
   const crown: V3 = [0, o.tall * 0.45, 0];
   const storeys = Math.round(o.tall * o.per);

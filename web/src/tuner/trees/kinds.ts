@@ -1456,5 +1456,5 @@ export const KIND_NAMES = Object.keys(KINDS) as KindName[];
 /** A kind in one of its ages (0 young, 1 grown, 2 old), in full and at its middle level, each leaf with its own number for the year. */
 export function makeKind(name: KindName, age: number): Tree {
   const kind: Kind = KINDS[name];
-  return treeOf(kind.ages[Math.min(2, Math.max(0, age))]!, true);
+  return treeOf(kind.ages[Math.min(2, Math.max(0, age))]!, true, true);
 }
