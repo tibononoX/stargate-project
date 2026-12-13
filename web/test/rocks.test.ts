@@ -9,6 +9,7 @@ import { CELLS, CLIMBS, grainBlocks, SIDE } from '../src/tuner/rocks/grain.ts';
 import { BALLS, BED, BROKEN, CORNER, FORMS, rockMesh, rocksOf, SHAPE_SIDE, STONES, STYLES, WORN, type Form, type Mesh } from '../src/tuner/rocks/make.ts';
 import { GROWS, ROCK_GLSL } from '../src/tuner/rocks/paint.ts';
 import { quarry } from '../src/tuner/rocks/quarry.ts';
+import { ROCK_SHADERS } from '../src/tuner/rocks/glRocks.ts';
 
 type V3 = [number, number, number];
 const at = (m: Mesh, i: number): V3 => [m.corners[i * CORNER]!, m.corners[i * CORNER + 1]!, m.corners[i * CORNER + 2]!];
@@ -221,6 +222,13 @@ describe('the rocks', () => {
         for (const c of corners.filter((c) => c[1] > 0.05))
           expect(shape.heights[Math.round((c[2] + shape.half) / cell - 0.5) * SHAPE_SIDE + Math.round((c[0] + shape.half) / cell - 0.5)]!).toBeGreaterThanOrEqual(c[1] - 1e-5);
       }
+    }
+  });
+
+  it("declares in each of the viewer's shaders every uniform it reads (glRocks.ts)", () => {
+    for (const [stage, text] of Object.entries(ROCK_SHADERS)) {
+      const declared = new Set([...text.matchAll(/uniform\s+([^;]+);/g)].flatMap((m) => m[1]!.split(',').flatMap((part) => part.match(/u_\w+/g) ?? [])));
+      for (const read of new Set(text.match(/\bu_\w+/g))) expect(declared.has(read), `${stage}: ${read}`).toBe(true);
     }
   });
 

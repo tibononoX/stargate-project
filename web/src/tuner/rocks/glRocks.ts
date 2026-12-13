@@ -47,7 +47,7 @@ void main() {
 const FS = `#version 300 es
 precision highp float; precision highp int;
 in vec3 v_at; in vec3 v_out; in vec3 v_own; in vec3 v_world;
-uniform int u_pass; uniform vec3 u_sun; uniform float u_turn; uniform vec3 u_stone; uniform vec3 u_moss; uniform vec3 u_ground; uniform vec3 u_grows; uniform float u_own; uniform float u_snow; uniform vec3 u_eye;
+uniform int u_pass; uniform vec3 u_sun; uniform vec4 u_place; uniform float u_turn; uniform vec3 u_stone; uniform vec3 u_moss; uniform vec3 u_ground; uniform vec3 u_grows; uniform float u_own; uniform float u_snow; uniform vec3 u_eye;
 out vec4 o;
 ${PAINT}
 ${ROCK_GLSL}
@@ -69,6 +69,9 @@ void main() {
 }`;
 
 type Part = { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number };
+
+/** Its two shaders, for the test that each declares every uniform it reads (test/rocks.test.ts). */
+export const ROCK_SHADERS = { vs: VS, fs: FS } as const;
 
 export class RockRenderer {
   private readonly gl: WebGL2RenderingContext;
