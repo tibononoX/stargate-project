@@ -21,9 +21,9 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `acacia` | 3.1, 3,900 | 7.1, 16,500 | 9.4, 10,700 |
 | `baobab` | 7.7, 4,300 | 13.8, 12,400 | 15.2, 14,500 |
 | `bushTree` | 4.3, 2,900 | 8.1, 8,100 | 10.4, 8,700 |
-| `giant` | 15.2, 4,500 | 46.4, 12,600 | 51.6, 13,900 |
-| `canopyTree` | 16.9, 3,900 | 34.9, 11,900 | 41.4, 14,000 |
-| `mossyTree` | 3.0, 4,200 | 8.8, 14,500 | 11.0, 19,100 |
+| `giant` | 15.2, 4,500 | 46.4, 12,600 | 51.6, 14,600 |
+| `canopyTree` | 16.9, 3,900 | 34.9, 12,200 | 41.4, 14,500 |
+| `mossyTree` | 3.0, 4,200 | 8.8, 14,700 | 11.0, 19,500 |
 | `umbrellaLeaf` | 4.2, 1,200 | 11.0, 4,300 | 13.3, 8,200 |
 | `palm` | 4.9, 330 | 14.2, 410 | 19.6, 330 |
 | `fanPalm` | 5.0, 300 | 13.0, 460 | 19.8, 480 |
@@ -53,8 +53,13 @@ boughs are drawn one by one, each a stalk with a comb of hanging twigs (`arms`),
 | `mushroom` | 0.09, 310 | 0.15, 520 | 0.17, 590 |
 | `log` | 0.37, 120 | 1.1, 160 | 1.6, 170 |
 | `stump` | 0.37, 130 | 0.67, 150 | 1.0, 170 |
-| `snag` | 8.0, 2,300 | 15.1, 8,600 | 21.5, 12,100 |
+| `snag` | 8.0, 2,300 | 15.1, 8,600 | 21.5, 12,300 |
 | `glasswort`, a patch | 0.09, 460 | 0.18, 1,100 | 0.30, 2,400 |
+| `bigPaddle` | 1.5, 230 | 3.8, 330 | 5.4, 370 |
+| `bigHeart` | 0.60, 230 | 1.4, 260 | 2.0, 290 |
+| `beachCreeper` | 0.06, 230 | 0.08, 660 | 0.11, 1,200 |
+| `driftwood` | 0.31, 120 | 1.0, 210 | 1.3, 250 |
+| `weedLine` | 0.06, 30 | 0.09, 90 | 0.12, 180 |
 
 Their year: each leaf card has a number of its own; a season keeps the cards under its share and tints them between two tones, so leaves turn and
 fall, oaks and beeches keeping a few dead ones; bare twigs in winter; the blossoming tree flowers in spring, red berries in autumn. The savanna's
@@ -76,3 +81,6 @@ as full as one big leaf was; a pixel tests five leaves. The larch's tufts are te
 in clumps and drifts, a head of their form on each stem, there only in flower and gone to seed (`flower`); cushions, lichen puffs and mushrooms
 are shapes turned round an upright (`domes`, `mushrooms`), the mushrooms there in autumn alone; a log is a trunk laid down with its root plate, a
 stump a broken foot with its roots (`log`, `stump`), moss on what faces the sky; a dead tree is the broadleaf's wood alone, its twigs gone.
+
+**What hangs on trees** (phase 5, 2026-12-13): lianas, beards of moss, perched rosettes and shelf fungi are parts of the tree that bears them, laid
+on its own limbs from a stream of their own (make.ts `parts`), counted in its triangles above.

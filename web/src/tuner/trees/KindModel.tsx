@@ -53,10 +53,10 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
   { label: 'Stony desert', mix: [['greyShrub', 14], ['columnCactus', 3], ['barrelCactus', 2], ['padCactus', 2], ['spikyRosette', 2], ['wandShrub', 2]], count: 50, shows: ['greyShrub', 'columnCactus', 'barrelCactus', 'padCactus', 'spikyRosette', 'wandShrub'] },
   { label: 'Cold desert, its sand', mix: [['saxaul', 5], ['greyShrub', 4], ['tussock', 6]], count: 40, shows: ['saxaul'] },
   { label: 'Jungle', mix: [['canopyTree', 12], ['palm', 6], ['treeFern', 2], ['giant', 1]], count: 70, shows: ['canopyTree', 'giant'] },
-  { label: 'Jungle, a gap in it', mix: [['umbrellaLeaf', 6], ['palm', 2], ['treeFern', 2]], count: 24, shows: ['umbrellaLeaf'] },
+  { label: 'Jungle, a gap in it', mix: [['umbrellaLeaf', 6], ['palm', 2], ['treeFern', 2], ['bigPaddle', 4], ['bigHeart', 4]], count: 34, shows: ['umbrellaLeaf', 'bigPaddle', 'bigHeart'] },
   { label: 'Monsoon forest', mix: [['canopyTree', 9], ['fanPalm', 1], ['bamboo', 4]], count: 60, shows: ['bamboo', 'fanPalm'] },
   { label: 'Cloud forest', mix: [['mossyTree', 8], ['treeFern', 3]], count: 60, shows: ['mossyTree', 'treeFern'] },
-  { label: 'Beach, warm', mix: [['palm', 10]], count: 18, shows: ['palm'] },
+  { label: 'Beach, warm', mix: [['palm', 10], ['beachCreeper', 6], ['driftwood', 3], ['weedLine', 4]], count: 30, shows: ['palm', 'beachCreeper', 'driftwood', 'weedLine'] },
   { label: "A salt flat's rim", mix: [['glasswort', 10]], count: 70, shows: ['glasswort'] },
 ];
 const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;

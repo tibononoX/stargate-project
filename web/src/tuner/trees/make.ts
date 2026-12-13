@@ -27,12 +27,13 @@ function rng(seed: number) {
  * an acacia's feathery leaves; the jungle's: a palm's feather frond, a fan leaf, a fern's lacy frond, bamboo's narrow leaves, cecropia's hands, a ringed
  * trunk (palms, bamboo), a mossy bark; the deserts': a bud (a flower or a fruit, never a leaf), a cactus's ribbed skin, a prickly pear's pad, red earth
  * (a termite mound), an agave's sword, grass blades; the woods' and meadows': flower heads of four forms (cup, spike, umbel, globe: buds), a cushion's
- * skin, pale lichen, a mushroom (there only in autumn), a fallen trunk's bark, mossy on top; the salt's: a glasswort's fleshy beads.
+ * skin, pale lichen, a mushroom (there only in autumn), a fallen trunk's bark, mossy on top; the salt's: a glasswort's fleshy beads; the jungle's
+ * and the shore's: a banana's torn paddle, an elephant ear's heart, beards of moss, cast-up weed.
  */
-export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47, bead: 48 } as const;
+export const MAT = { spruceBark: 7, sprig: 13, beechLeaf: 12, oakLeaf: 15, birchLeaf: 17, oak: 28, beech: 29, birch: 23, needles: 18, tufts: 19, twig: 20, scales: 30, pine: 31, feather: 21, frond: 22, fan: 24, fern: 25, lance: 26, hand: 27, rings: 32, moss: 33, bud: 34, cactus: 35, pad: 36, earth: 37, strap: 38, blade: 39, cup: 40, spike: 41, umbel: 42, globe: 43, cushion: 44, lichen: 45, fungus: 46, log: 47, bead: 48, paddle: 49, heart: 50, beard: 51, wrack: 52 } as const;
 const M = { smoothBark: MAT.spruceBark, sprig: MAT.sprig, bigLeaf: MAT.beechLeaf, oakLeaf: MAT.oakLeaf, birchLeaf: MAT.birchLeaf, oakBark: MAT.oak, beechBark: MAT.beech, birch: MAT.birch, needles: MAT.needles, tufts: MAT.tufts, twig: MAT.twig, scales: MAT.scales, pineBark: MAT.pine, lance: MAT.lance, rings: MAT.rings } as const;
 /** The materials that are leaves (a crown's, darker inside it). */
-export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade, MAT.cup, MAT.spike, MAT.umbel, MAT.globe, MAT.fungus, MAT.bead];
+export const LEAVES: readonly number[] = [MAT.sprig, MAT.beechLeaf, MAT.oakLeaf, MAT.birchLeaf, MAT.needles, MAT.tufts, MAT.feather, MAT.frond, MAT.fan, MAT.fern, MAT.lance, MAT.hand, MAT.bud, MAT.strap, MAT.blade, MAT.cup, MAT.spike, MAT.umbel, MAT.globe, MAT.fungus, MAT.bead, MAT.paddle, MAT.heart, MAT.beard];
 type UV = [number, number];
 /** Floats a corner. */
 export const STRIDE = 12;
@@ -494,8 +495,10 @@ const woody = (segs: Seg[], m: Mesh, r: () => number, a: V3, b: V3, r0: number, 
  * `crook`, its trunk bent once its own way (so far out, a share of its height: the savanna's crooked trees); `bottle`, its trunk a ring of stems
  * fused into one swollen, folded wood narrowing to a neck (the baobab: `bottle`); `limbR`, its limbs' thickness, a share of what the trunk's
  * would give them (1 if not said); `planks`, plank roots, so many walls of wood from high up the trunk out over the ground (the jungle giant's).
+ * Its parts (the flora's): `lianas` ropes from its high limbs to the ground, `beards` of moss hung under its limbs, `perched` rosettes in its forks,
+ * `brackets` of shelf fungus up one side of its trunk.
  */
-export type Broadleaf = { trunk: number; limbs: number; reach: number; rise: number; r0: number; bark: V3; barkMat: number; leafMat?: number; cols: [V3, V3]; clump: number; leafLong: number; cards: number; flat?: number; weep?: number; low?: number; tier?: number; twigs?: number; twigCol?: V3; fill?: number; fillCards?: number; grid?: number; crook?: number; bottle?: { stems: number; swell: number; neck: number }; limbR?: number; planks?: { n: number; high: number; out: number } };
+export type Broadleaf = { trunk: number; limbs: number; reach: number; rise: number; r0: number; bark: V3; barkMat: number; leafMat?: number; cols: [V3, V3]; clump: number; leafLong: number; cards: number; flat?: number; weep?: number; low?: number; tier?: number; twigs?: number; twigCol?: V3; fill?: number; fillCards?: number; grid?: number; crook?: number; bottle?: { stems: number; swell: number; neck: number }; limbR?: number; planks?: { n: number; high: number; out: number }; lianas?: number; beards?: number; perched?: number; brackets?: number };
 /** A broadleaf in the Witness's way: a short trunk, a few smooth limbs forking up and out, a big clump of leaves at each end. */
 function witnessBroadleaf(seed: number, o: Broadleaf) {
   const m = new Mesh(), r = rng(seed);
@@ -589,6 +592,7 @@ function witnessBroadleaf(seed: number, o: Broadleaf) {
     const q = 0.9 + 0.2 * r();
     clump(m, r, { at: e, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], size: [R * q, R * (o.flat ?? 0.78), R * (2 - q)], crown, cards: few ? Math.round(o.cards * few) : o.cards, long: o.leafLong, wide: 0.42, cols: o.cols, mat: o.leafMat ?? M.bigLeaf, down: 0.25 + (o.weep ?? 0), twigs: o.twigs, twigCol: o.twigCol });
   }
+  parts(m, rng(seed + 5000), o, forks);
   woodMesh(m, segs, wood, WOOD_CELL);
   m.bark = o.bark;
   return m;
@@ -845,7 +849,7 @@ function planks(m: Mesh, r: () => number, o: Broadleaf) {
  * `low` (the oldest), each bending down by `bend` along its length; `stalk`, a share of each a bare stalk (the fan palm's), `thick` its width; the
  * card faced up, a little twisted (`stiff`: faced its own way, an agave's swords, upright or level). At the middle level, half as many bends.
  */
-export type Rosette = { n: number; up: number; low: number; bend: number; long: number; wide: number; segs: number; mat: number; cols: [V3, V3]; stalk?: number; thick?: number; stiff?: boolean };
+export type Rosette = { n: number; up: number; low: number; bend: number; long: number; wide: number; segs: number; mat: number; cols: [V3, V3]; stalk?: number; thick?: number; stiff?: boolean; hang?: number };
 function rosette(m: Mesh, r: () => number, at: V3, o: Rosette, bark: V3) {
   const segs = MID ? Math.max(2, Math.ceil(o.segs / 2)) : o.segs;
   for (let i = 0; i < o.n; i++) {
@@ -868,7 +872,9 @@ function rosette(m: Mesh, r: () => number, at: V3, o: Rosette, bark: V3) {
     if (o.stalk) {
       const s = Math.max(1, Math.round(segs * o.stalk));
       limb(m, pts.slice(0, s + 1), o.thick ?? 0.03, (o.thick ?? 0.03) * 0.6, 3, bark, M.smoothBark);
-      card(m, pts.slice(s), () => o.wide, () => unit(add(out, [0, 0.9, 0])), col, mat, look);
+      // (`hang`: the blade drooping from the stalk's end, its point down, so far: an elephant ear's.)
+      const blade = o.hang ? [pts[s]!, add(pts[s]!, mul(unit(add(mul(out, 1 - o.hang), [0, -o.hang, 0])), Math.hypot(...sub(pts[segs]!, pts[s]!))))] : pts.slice(s);
+      card(m, blade, () => o.wide, () => unit(add(out, [0, 0.9, 0])), col, mat, look);
     } else card(m, pts, (u) => o.wide * Math.min(1, 0.35 + 2.5 * u), () => face, col, mat, look);
   }
 }
@@ -1361,13 +1367,14 @@ export function mushrooms(seed: number, o: Mushrooms): Mesh {
 
 /**
  * A fallen trunk (the flora's log): `long`, `r` thick at its foot, sunk by a third, a few stubs of boughs, its root plate standing up at its foot
- * (`plate`, its radius; 0: none), its bark mossy on what faces the sky (`mossy`).
+ * (`plate`, its radius; 0: none), its bark mossy on what faces the sky (`mossy`); driftwood: its bark `barkMat`, its roots `antlers` splayed at its
+ * foot.
  */
-export type Log = { long: number; r: number; bark: V3; stubs: number; plate: number; mossy: boolean };
+export type Log = { long: number; r: number; bark: V3; stubs: number; plate: number; mossy: boolean; barkMat?: number; antlers?: number };
 export function log(seed: number, o: Log): Mesh {
   const m = new Mesh(), r = rng(seed);
   m.bark = o.bark;
-  const mat = o.mossy ? MAT.log : M.oakBark;
+  const mat = o.barkMat ?? (o.mossy ? MAT.log : M.oakBark);
   const a = r() * 6.28, way: V3 = [Math.cos(a), 0, Math.sin(a)], side: V3 = [-way[2], 0, way[0]];
   const pts: V3[] = [];
   for (let i = 0; i <= 6; i++) pts.push(add(mul(way, (i / 6 - 0.5) * o.long), add(mul(side, Math.sin(i * 0.9) * o.long * 0.015), [0, o.r * 0.55 * (1 - 0.3 * (i / 6)), 0])));
@@ -1376,6 +1383,11 @@ export function log(seed: number, o: Log): Mesh {
     const at = mix(pts[1]!, pts[6]!, r()), b = r() * 6.28;
     const out = unit(add(mul(side, Math.cos(b)), [0, Math.abs(Math.sin(b)) + 0.2, 0]));
     limb(m, [at, add(at, mul(out, o.r * (1.5 + 2 * r())))], o.r * 0.32, o.r * 0.2, 4, o.bark, mat);
+  }
+  for (let i = 0; i < (o.antlers ?? 0); i++) {
+    const b = (i / (o.antlers ?? 1)) * 6.28 + r() * 0.5, out = unit(add(add(mul(side, Math.cos(b)), [0, Math.sin(b) * 0.8, 0]), mul(way, -0.6)));
+    const tip = add(pts[0]!, mul(out, o.r * (3 + 3 * r())));
+    limb(m, [pts[0]!, add(mix(pts[0]!, tip, 0.5), [0, o.r * 0.4, 0]), [tip[0], Math.max(0.02, tip[1]), tip[2]]], o.r * 0.4, o.r * 0.1, 4, o.bark, mat);
   }
   if (o.plate) {
     const c = add(pts[0]!, [0, o.plate * 0.55 - o.r * 0.5, 0]);
@@ -1442,6 +1454,106 @@ export function beads(seed: number, o: Beads): Mesh {
       const c = r() * 6.28;
       candle(add(foot, [Math.cos(c) * R * 2.2, 0, Math.sin(c) * R * 2.2]), H * (0.55 + 0.25 * r()), Math.max(2, o.joints - 1), R * 0.85);
     }
+  }
+  return m;
+}
+
+/**
+ * A tree's parts (broadleaf `lianas`, `beards`, `perched`, `brackets`), on its own limbs (`forks`: each limb's foot, middle and end): lianas from high
+ * on a limb to the ground in a slack curve; beards of moss hanging under its limbs; rosettes in its forks; half plates of shelf fungus up one side of
+ * its trunk.
+ */
+function parts(m: Mesh, q: () => number, o: Broadleaf, forks: [V3, V3, V3][]) {
+  if (!forks.length) return;
+  const pick = () => forks[Math.floor(q() * forks.length) % forks.length]!;
+  for (let i = 0; i < (o.lianas ?? 0); i++) {
+    const [, mid, end] = pick();
+    const a = mix(mid, end, 0.3 + 0.5 * q());
+    const out = unit([a[0] + 0.01, 0, a[2]]);
+    const ground: V3 = add(mul(out, o.r0 * 2 + q() * o.reach * 0.5), [(q() - 0.5) * 1.5, -0.05, (q() - 0.5) * 1.5]);
+    const sag = (a[1] - ground[1]) * (0.06 + 0.08 * q()), pts: V3[] = [];
+    for (let k = 0; k <= (MID ? 4 : 8); k++) {
+      const t = k / (MID ? 4 : 8);
+      pts.push(add(mix(a, ground, t), mul(out, Math.sin(Math.PI * t) * sag)));
+    }
+    limb(m, pts, 0.04 + 0.05 * q(), 0.035, MID ? 3 : 4, o.bark, M.smoothBark);
+  }
+  for (let i = 0; i < (MID ? Math.ceil((o.beards ?? 0) / 3) : o.beards ?? 0); i++) {
+    const [from, mid, end] = pick();
+    const t = q(), p = t < 0.5 ? mix(from, mid, t * 2) : mix(mid, end, (t - 0.5) * 2);
+    const L = 0.3 + 1.2 * q(), w = 0.08 + 0.08 * q();
+    const face: V3 = unit([q() - 0.5, 0.01, q() - 0.5]);
+    card(m, [p, add(p, [0, -L * 0.5, 0]), add(p, [(q() - 0.5) * 0.12, -L, (q() - 0.5) * 0.12])], (u) => w * (1 - 0.5 * u), () => face, [0.45, 0.5, 0.32], LOOSE ? MAT.beard + 0.449 * LOOSE() : MAT.beard, () => face);
+  }
+  for (let i = 0; i < (o.perched ?? 0); i++) {
+    const [, mid] = pick();
+    rosette(m, q, add(mid, [0, 0.04, 0]), { n: MID ? 4 : 7, up: 1.1, low: 0.3, bend: 0.8, long: 0.45 + 0.35 * q(), wide: 0.1, segs: 3, mat: MAT.strap, cols: [[0.45, 0.62, 0.22], [0.36, 0.52, 0.18]] }, o.bark);
+  }
+  for (let i = 0; i < (o.brackets ?? 0); i++) {
+    const a = (q() - 0.5) * 1.4, y = o.trunk * 0.08 + i * (0.18 + 0.12 * q());
+    const out: V3 = [Math.cos(a), 0, Math.sin(a)], side: V3 = [-out[2], 0, out[0]];
+    const c: V3 = add(mul(out, o.r0 * 0.8), [0, y, 0]), R = 0.06 + 0.14 * q();
+    const k = LOOSE ? 0.449 * LOOSE() : 0;
+    const rim = Array.from({ length: 7 }, (_, j) => add(c, add(mul(side, Math.cos((j / 6) * Math.PI) * R), mul(out, Math.sin((j / 6) * Math.PI) * R))));
+    const under = (p: V3): V3 => add(p, [0, -0.025, 0]);
+    for (let j = 0; j < 6; j++) {
+      m.tri([c, rim[j + 1]!, rim[j]!], [[0.5, 0], [1, 1], [0, 1]], [0.45, 0.32, 0.2], MAT.fungus + k, [[0, 1, 0], [0, 1, 0], [0, 1, 0]]);
+      m.tri([under(c), under(rim[j]!), under(rim[j + 1]!)], [[0.5, 0], [0, 1], [1, 1]], [0.85, 0.8, 0.68], MAT.fungus + k, [[0, -1, 0], [0, -1, 0], [0, -1, 0]]);
+      m.quad(rim[j]!, rim[j + 1]!, under(rim[j + 1]!), under(rim[j]!), [0, 0], [1, 0], [1, 1], [0, 1], [0.6, 0.5, 0.36], MAT.fungus + k);
+    }
+  }
+}
+
+/**
+ * A creeper on the sand (the flora's beach creeper): `runners` cords from one foot, `long` each, winding over the ground, rooting as they go; small
+ * two-lobed leaves `leafLong` along them, lying nearly flat; `flowers` cups on them.
+ */
+export type Runners = { runners: number; long: number; leaves: number; leafLong: number; flowers: number; cols: [V3, V3] };
+export function runners(seed: number, o: Runners): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.cols[1];
+  for (let i = 0; i < o.runners; i++) {
+    let a = r() * 6.28, p: V3 = [0, 0.01, 0];
+    const L = o.long * (0.6 + 0.6 * r()), steps = MID ? 5 : 10, pts: V3[] = [p];
+    for (let k = 0; k < steps; k++) {
+      a += (r() - 0.5) * 0.6;
+      p = add(p, [Math.cos(a) * (L / steps), 0, Math.sin(a) * (L / steps)]);
+      pts.push(p);
+    }
+    limb(m, pts, 0.008, 0.006, 3, m.bark, M.smoothBark);
+    const n = MID ? Math.ceil(o.leaves / 2) : o.leaves;
+    for (let k = 0; k < n; k++) {
+      const f = ((k + 0.5) / n) * steps, j = Math.min(steps - 1, Math.floor(f));
+      const at = mix(pts[j]!, pts[j + 1]!, f - j);
+      const b = r() * 6.28, way = unit([Math.cos(b), 0.35, Math.sin(b)]);
+      const face = unit(add([0, 1, 0], mul(way, -0.3)));
+      card(m, [at, add(at, mul(way, o.leafLong))], () => o.leafLong * 0.5, () => face, mix(o.cols[1], o.cols[0], r()), LOOSE ? MAT.heart + 0.449 * LOOSE() : MAT.heart, () => [0, 1, 0]);
+    }
+    for (let k = 0; k < (MID ? 0 : o.flowers); k++) {
+      const at = add(pts[1 + Math.floor(r() * (steps - 1))]!, [0, o.leafLong * 0.8, 0]);
+      const side: V3 = [Math.cos(r() * 6.28), 0, 0];
+      side[2] = Math.sqrt(1 - side[0] * side[0]);
+      card(m, [add(at, mul(side, -0.03)), add(at, mul(side, 0.03))], () => 0.03, () => [0, 1, 0], [1, 1, 1], LOOSE ? MAT.cup + 0.449 * LOOSE() : MAT.cup, () => [0, 1, 0]);
+    }
+  }
+  return m;
+}
+
+/**
+ * Cast-up weed (the flora's weed line): a wavy dark line `long` m along the shore, `wide`, of `cards` flat cards of forked straps with bladders,
+ * black-brown, bits of red and green in it, heaped `pile` high.
+ */
+export type Wrack = { long: number; wide: number; cards: number; cols: V3[]; pile: number };
+export function wrack(seed: number, o: Wrack): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.cols[0]!;
+  const n = MID ? Math.ceil(o.cards / 2) : o.cards;
+  for (let i = 0; i < n; i++) {
+    const x = (r() - 0.5) * o.long, z = Math.sin(x * 0.7) * o.wide * 1.2 + (r() - 0.5) * o.wide;
+    const a = r() * 6.28, L = 0.25 + 0.4 * r(), way: V3 = [Math.cos(a), 0.04, Math.sin(a)];
+    const at: V3 = [x - way[0] * L * 0.5, 0.012 + r() * o.pile, z - way[2] * L * 0.5];
+    const col = o.cols[r() < 0.82 ? 0 : 1 + Math.floor(r() * (o.cols.length - 1))]!;
+    card(m, [at, add(at, mul(way, L))], () => L * 0.35, () => unit([(r() - 0.5) * 0.2, 1, (r() - 0.5) * 0.2]), col, MAT.wrack, () => [0, 1, 0]);
   }
   return m;
 }

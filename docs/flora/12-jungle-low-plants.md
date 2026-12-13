@@ -16,7 +16,8 @@ an entry is read: [01](01-how-to-read-it.md); the makers: [02](02-the-makers.md)
 - **Young, old, dead**: it flowers once and falls; the next stem is already up.
 - **By the seed**: midrib pale or red, underside green or wine; whole where the air is still, in ribbons where it blows. Never in frost, never in dry
   sun.
-- **Wind**: the leaves slap and tear; show it first of all. **Make**: tried: trunk 2.6, n 9, up 1.4, low 0.25, bend 1.3, 7 steps.
+- **Wind**: the leaves slap and tear; show it first of all. **Make**: tried: trunk 2.6, n 9, up 1.4, low 0.25, bend 1.3, 7 steps. Made (2026-12-13;
+  the palm's maker): a false trunk of 2.2 m, 9 paddles of 2.5 m with pale midribs, torn from their edges, 3 old ones hanging brown: 330.
 
 ### `bigHeart` Elephant ear, and every great leaf on a stalk
 **Must**, phase 5 (the moor's big herbs and the shingle's use it later) · the same maker, the heart cut on a stalk · 310 (tried, counted)
@@ -35,7 +36,8 @@ an entry is read: [01](01-how-to-read-it.md); the makers: [02](02-the-makers.md)
 - **Built**: all stalks from one point at the ground, leaning out at ~20 to 60°; the blade hangs from the stalk's end, its point down. **Its year**:
   evergreen in the heat; elsewhere dead by winter, a brown heap.
 - **By the seed**: green, dark violet or marbled; veins white or red; one leaf size a world. Never small many leaves, never far from water.
-- **Wind**: each leaf nods and shows its pale back. **Make**: tried: n 7, up 1.35, low 0.6, the stalk 0.6 of its length.
+- **Wind**: each leaf nods and shows its pale back. **Make**: tried: n 7, up 1.35, low 0.6, the stalk 0.6 of its length. Made (2026-12-13): the
+  elephant ear, 7 stalks, each blade hanging from its end point down (a rosette's `hang`): 260.
 
 ### What hangs on trees: parts, not models
 
@@ -54,6 +56,8 @@ pictures by itself.
 - **Wind**: strands and ropes swing slowly, each on its own time; rosettes don't move. **By the seed**: how loaded a world's trees are (none, some,
   all).
 - **Never**: a liana on a conifer of the cold; moss beards in dry air; anything hung on a palm's smooth trunk but a rosette at its head.
+- **Made** (2026-12-13; make.ts `parts`, broadleaf `lianas`, `beards`, `perched`, `brackets`): hung on the tree's own limbs, a stream of their own
+  so its shape stays: lianas on the canopy tree and the giant, beards and rosettes on the mossy tree, brackets on the old dead tree. Ivy not yet.
 
 ### `beachCreeper` Beach creeper
 Good, phase 5 · runners on the sand: flat strips with round leaves · ~120 a plant
@@ -63,11 +67,13 @@ Good, phase 5 · runners on the sand: flat strips with round leaves · ~120 a pl
   darker heart.
 - **Outline**: green cords laid down the beach towards the sea. *100 m*: a ragged green fringe on the sand. **Wind**: still.
 - **By the seed**: flowers pink, white or yellow. On cold shores the same place is for low fleshy tufts (sea rocket).
+- **Made** (2026-12-13; make.ts `runners`): cords winding over the ground, two-lobed leaves along them, pink cups in the rains: 660.
 
 ### `driftwood` Driftwood
 **Must**, phase 5 · the log, bleached, bent, no bark · as the log
 - **Stands in**: the tide's line and the storms' line over it; more near river mouths and under forested shores; whole trunks on cold wild coasts.
 - **Size**: 0.3 to 10 m. **Outline**: silver-grey, worn smooth, root plates like antlers. **Never**: on a world or a coast without trees within reach.
+- **Made** (2026-12-13): the log's maker, smooth grey bark, its roots splayed like antlers (`antlers`): 210.
 
 ### `weedLine` Weed, cast up and living
 **Must**, phase 5 · paint and flat cards · ~20 a metre
@@ -76,6 +82,7 @@ Good, phase 5 · runners on the sand: flat strips with round leaves · ~120 a pl
   is out; olive to gold. Less where waves are strong.
 - **By the seed**: brown, red, or green, as the world's plants lean. **Under water** (later, with the sea's floor): kelp to 30 m, swaying meadows of
   eelgrass.
+- **Made** (2026-12-13; make.ts `wrack`): flat cards of forked straps with bladders along a wavy line, heaped higher when old: 90.
 
 ### The shore's shrubs
 `bush` with other numbers, after [F73]: 1 to 4 m, dense, rounded by the wind, leaves 8 to 25 cm, thick, shining yellow-green, crowded at the ends of

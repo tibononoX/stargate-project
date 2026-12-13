@@ -2,7 +2,7 @@
 // real height (the owner, 2026-12-13: "you can also vary the model's height or size to make some more or less tall"), and its year. Grown by make.ts's
 // makers. None of them stands in Play in 3D's forest yet: each is shown on the 3D model viewer first (the biomes plan's B5). The first family, woods,
 // meadows and mountains (the plan's phase 2), is here; the others follow it. Pure.
-import { bamboo, BARK, beads, bush, cactus, conifer, domes, flower, LEAF, LEAF2, log, MAT, mound, mushrooms, palm, pads, stump, treeOf, TUFT, tuft, twiggy, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
+import { bamboo, BARK, beads, bush, cactus, conifer, domes, flower, LEAF, LEAF2, log, MAT, mound, mushrooms, palm, pads, runners, stump, treeOf, TUFT, tuft, twiggy, wrack, witnessBroadleaf, type Broadleaf, type Conifer, type Tree } from './make.ts';
 
 type V3 = [number, number, number];
 const times = (c: V3, s: number): V3 => [c[0] * s, c[1] * s, c[2] * s];
@@ -438,7 +438,7 @@ export const KINDS = {
       // A pale grey pole with broken stubs, no twig left.
       () => broad(550, SNAG, { trunk: 6, limbs: 3, reach: 1.4, rise: 2.2, r0: 0.14, clump: 0.6, leafLong: 0.2, cards: 0, twigs: 0 }),
       () => broad(551, SNAG, { trunk: 9, limbs: 4, reach: 3.5, rise: 5.2, r0: 0.35, clump: 1.2, leafLong: 0.3, cards: 0, twigs: 0 }),
-      () => broad(552, SNAG, { trunk: 14, limbs: 5, reach: 4, rise: 7.5, r0: 0.5, clump: 1.4, leafLong: 0.3, cards: 0, twigs: 0, grid: 1.3 }),
+      () => broad(552, SNAG, { trunk: 14, limbs: 5, reach: 4, rise: 7.5, r0: 0.5, clump: 1.4, leafLong: 0.3, cards: 0, twigs: 0, grid: 1.3, brackets: 6 }),
     ],
   },
   acacia: {
@@ -699,6 +699,77 @@ export const KINDS = {
       () => mound(412, { high: 4.5, wide: 3, lobes: 6, spires: 2, earth: EARTH }),
     ],
   },
+  bigPaddle: {
+    label: 'Banana',
+    family: 2,
+    high: [1.5, 3.8, 5.4],
+    wide: 5,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // A false trunk of rolled leaf-feet, no wood; a few enormous oars from its top, pale midribs, torn into strips; the old ones bent and brown.
+      () => palm(570, { tall: 0.6, r0: 0.08, r1: 0.07, bark: [0.42, 0.45, 0.25], barkMat: MAT.spruceBark, crown: { n: 6, up: 1.4, low: 0.4, bend: 1.1, long: 1.3, wide: 0.22, segs: 6, mat: MAT.paddle, cols: [[0.36, 0.55, 0.2], [0.28, 0.45, 0.16]] } }),
+      () => palm(571, { tall: 2.2, r0: 0.15, r1: 0.12, bark: [0.42, 0.45, 0.25], barkMat: MAT.spruceBark, crown: { n: 9, up: 1.4, low: 0.25, bend: 1.3, long: 2.5, wide: 0.32, segs: 7, mat: MAT.paddle, cols: [[0.36, 0.55, 0.2], [0.28, 0.45, 0.16]] }, skirt: { n: 3, up: -0.5, low: -1.1, bend: 0.6, long: 1.8, cols: DEAD } }),
+      () => palm(572, { tall: 3.4, r0: 0.2, r1: 0.15, bark: [0.42, 0.45, 0.25], barkMat: MAT.spruceBark, crown: { n: 11, up: 1.4, low: 0.25, bend: 1.3, long: 3.4, wide: 0.4, segs: 7, mat: MAT.paddle, cols: [[0.36, 0.55, 0.2], [0.28, 0.45, 0.16]] }, skirt: { n: 4, up: -0.5, low: -1.2, bend: 0.6, long: 2.4, cols: DEAD } }),
+    ],
+  },
+  bigHeart: {
+    label: 'Elephant ear',
+    family: 2,
+    high: [0.6, 1.4, 2],
+    wide: 2.6,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // Shields held up at a slant, each on its own stalk from one point at the ground, the blade hanging from the stalk's end, its point down.
+      () => palm(580, { tall: 0.04, r0: 0.05, r1: 0.05, bark: [0.3, 0.4, 0.2], crown: { n: 5, up: 1.3, low: 0.7, bend: 0.25, long: 0.9, wide: 0.22, segs: 3, mat: MAT.heart, stalk: 0.6, thick: 0.015, hang: 0.6, cols: [[0.3, 0.5, 0.2], [0.24, 0.42, 0.16]] } }),
+      () => palm(581, { tall: 0.05, r0: 0.08, r1: 0.08, bark: [0.3, 0.4, 0.2], crown: { n: 7, up: 1.35, low: 0.6, bend: 0.3, long: 2, wide: 0.42, segs: 3, mat: MAT.heart, stalk: 0.6, thick: 0.025, hang: 0.65, cols: [[0.3, 0.5, 0.2], [0.24, 0.42, 0.16]] } }),
+      () => palm(582, { tall: 0.06, r0: 0.1, r1: 0.1, bark: [0.3, 0.4, 0.2], crown: { n: 9, up: 1.35, low: 0.6, bend: 0.3, long: 2.9, wide: 0.55, segs: 3, mat: MAT.heart, stalk: 0.6, thick: 0.035, hang: 0.65, cols: [[0.3, 0.5, 0.2], [0.24, 0.42, 0.16]] } }),
+    ],
+  },
+  beachCreeper: {
+    label: 'Beach creeper',
+    family: 2,
+    high: [0.06, 0.08, 0.11],
+    wide: 8,
+    calendar: 'rain',
+    // (Evergreen; pink trumpets in the rains.)
+    year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.85, 0.4, 0.65], share: 1 }, onBuds: true }, EVEN, EVEN],
+    ages: [
+      // Green cords laid down the sand, rooting as they go, two-lobed thick leaves along them.
+      () => runners(590, { runners: 3, long: 1.5, leaves: 8, leafLong: 0.06, flowers: 1, cols: [[0.34, 0.5, 0.2], [0.27, 0.42, 0.16]] }),
+      () => runners(591, { runners: 6, long: 4, leaves: 22, leafLong: 0.09, flowers: 3, cols: [[0.34, 0.5, 0.2], [0.27, 0.42, 0.16]] }),
+      () => runners(592, { runners: 9, long: 7, leaves: 34, leafLong: 0.12, flowers: 4, cols: [[0.34, 0.5, 0.2], [0.27, 0.42, 0.16]] }),
+    ],
+  },
+  driftwood: {
+    label: 'Driftwood',
+    family: 2,
+    high: [0.31, 1, 1.3],
+    wide: 8,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // Silver-grey, worn smooth, no bark, its roots like antlers.
+      () => log(600, { long: 1.6, r: 0.08, bark: [0.72, 0.7, 0.66], stubs: 2, plate: 0, mossy: false, barkMat: MAT.beech }),
+      () => log(601, { long: 5, r: 0.2, bark: [0.72, 0.7, 0.66], stubs: 3, plate: 0, mossy: false, barkMat: MAT.beech, antlers: 5 }),
+      () => log(602, { long: 9, r: 0.32, bark: [0.74, 0.72, 0.68], stubs: 4, plate: 0, mossy: false, barkMat: MAT.beech, antlers: 7 }),
+    ],
+  },
+  weedLine: {
+    label: 'Weed line',
+    family: 2,
+    high: [0.06, 0.09, 0.12],
+    wide: 6,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      // A wavy dark line along the tide's edge, black-brown and crisp, red and green bits in it.
+      () => wrack(610, { pile: 0.01, long: 2, wide: 0.15, cards: 14, cols: [[0.2, 0.16, 0.1], [0.42, 0.14, 0.12], [0.22, 0.34, 0.14]] }),
+      () => wrack(611, { pile: 0.04, long: 5, wide: 0.3, cards: 45, cols: [[0.2, 0.16, 0.1], [0.42, 0.14, 0.12], [0.22, 0.34, 0.14]] }),
+      () => wrack(612, { pile: 0.08, long: 8, wide: 0.45, cards: 90, cols: [[0.2, 0.16, 0.1], [0.42, 0.14, 0.12], [0.22, 0.34, 0.14]] }),
+    ],
+  },
   glasswort: {
     label: 'Glasswort',
     family: 3,
@@ -736,7 +807,7 @@ export const KINDS = {
       // A thin pole with leaves at its tip, waiting for light; an umbrella on a pale mast, walls of root at its foot, its leaves in level layers.
       () => broad(160, GIANT, { trunk: 11, low: 0.85, limbs: 3, reach: 1.6, rise: 1.6, r0: 0.16, clump: 1.3, leafLong: 0.48, cards: 80, flat: 0.6, twigs: 0 }),
       () => broad(60, GIANT, { trunk: 34, low: 0.93, limbs: 5, reach: 11, rise: 7, r0: 1.3, clump: 4.2, leafLong: 0.75, cards: 150, flat: 0.32, tier: 0.35, grid: 3, limbR: 0.7, twigs: 0, planks: { n: 6, high: 7, out: 7 } }),
-      () => broad(260, GIANT, { trunk: 38, low: 0.93, limbs: 6, reach: 13, rise: 8, r0: 1.6, clump: 4.6, leafLong: 0.8, cards: 140, flat: 0.3, tier: 0.3, grid: 3.5, limbR: 0.65, twigs: 0, planks: { n: 7, high: 10, out: 10 } }),
+      () => broad(260, GIANT, { trunk: 38, low: 0.93, limbs: 6, reach: 13, rise: 8, r0: 1.6, clump: 4.6, leafLong: 0.8, cards: 140, flat: 0.3, tier: 0.3, grid: 3.5, limbR: 0.65, twigs: 0, planks: { n: 7, high: 10, out: 10 }, lianas: 6, perched: 8 }),
     ],
   },
   canopyTree: {
@@ -755,8 +826,8 @@ export const KINDS = {
     ages: [
       // A pole with one tuft; a round head on a long mast, small fins at its foot; old, its head wider.
       () => broad(170, CANOPY, { trunk: 11, low: 0.8, limbs: 3, reach: 1.8, rise: 2.4, r0: 0.18, clump: 1.6, leafLong: 0.62, cards: 75, flat: 0.75, grid: 1.4, twigs: 0 }),
-      () => broad(70, CANOPY, { trunk: 22, low: 0.75, limbs: 4, reach: 3.4, rise: 7, r0: 0.5, clump: 2.8, leafLong: 0.7, cards: 230, flat: 0.75, fill: 1, grid: 1.6, twigs: 0, planks: { n: 5, high: 1.6, out: 1.6 } }),
-      () => broad(270, CANOPY, { trunk: 25, low: 0.75, limbs: 5, reach: 4, rise: 8, r0: 0.75, clump: 3, leafLong: 0.75, cards: 200, flat: 0.75, fill: 1, grid: 2.2, twigs: 0, planks: { n: 6, high: 2.4, out: 2.5 } }),
+      () => broad(70, CANOPY, { trunk: 22, low: 0.75, limbs: 4, reach: 3.4, rise: 7, r0: 0.5, clump: 2.8, leafLong: 0.7, cards: 230, flat: 0.75, fill: 1, grid: 1.6, twigs: 0, planks: { n: 5, high: 1.6, out: 1.6 }, lianas: 3, perched: 2 }),
+      () => broad(270, CANOPY, { trunk: 25, low: 0.75, limbs: 5, reach: 4, rise: 8, r0: 0.75, clump: 3, leafLong: 0.75, cards: 200, flat: 0.75, fill: 1, grid: 2.2, twigs: 0, planks: { n: 6, high: 2.4, out: 2.5 }, lianas: 5, perched: 4 }),
     ],
   },
   mossyTree: {
@@ -770,8 +841,8 @@ export const KINDS = {
     ages: [
       // All look old: a gnarled candelabrum in a green fur coat, its leaves in small flat heaps.
       () => broad(180, MOSSY, { trunk: 0.75, limbs: 4, reach: 1.2, rise: 0.8, r0: 0.12, clump: 0.65, leafLong: 0.25, cards: 100, flat: 0.55, crook: 0.18, twigs: 0 }),
-      () => broad(80, MOSSY, { trunk: 2.2, low: 0.6, limbs: 5, reach: 3.2, rise: 2.8, r0: 0.34, clump: 1.4, leafLong: 0.3, cards: 280, flat: 0.55, crook: 0.2, twigs: 0 }),
-      () => broad(280, MOSSY, { trunk: 3, low: 0.6, limbs: 6, reach: 4, rise: 3.6, r0: 0.5, clump: 1.7, leafLong: 0.34, cards: 250, flat: 0.55, crook: 0.22, grid: 1.3, twigs: 0 }),
+      () => broad(80, MOSSY, { trunk: 2.2, low: 0.6, limbs: 5, reach: 3.2, rise: 2.8, r0: 0.34, clump: 1.4, leafLong: 0.3, cards: 280, flat: 0.55, crook: 0.2, twigs: 0, beards: 30, perched: 3 }),
+      () => broad(280, MOSSY, { trunk: 3, low: 0.6, limbs: 6, reach: 4, rise: 3.6, r0: 0.5, clump: 1.7, leafLong: 0.34, cards: 250, flat: 0.55, crook: 0.22, grid: 1.3, twigs: 0, beards: 45, perched: 5 }),
     ],
   },
   umbrellaLeaf: {
