@@ -136,7 +136,8 @@ float keptAt(int kind, vec3 q, float wooded, float trees, float grows, float ste
 }
 float sizeIn(int kind, float r, float grows) {
   if (${is('rock')}) return (1.9 * r * r * r + 2.2 * pow(r, 16.0)) / ${f(SIZED.rock[1])};
-  if (${is('log')}) return (r < 0.5 ? 0.4 + 3.6 * r : 1.4 * (r - 0.5)) / ${f(SIZED.log[1])};
+  // (Fallen trunks some 1.3 to 7 m long, many of them middling: thingPlaces.ts sizeIn.)
+  if (${is('log')}) return pow(r, 1.4);
   return ${is('bush')} ? (0.5 + 0.8 * r) * (0.6 + 0.4 * grows) - ${f(SIZED.bush[0])} : r;
 }`;
 

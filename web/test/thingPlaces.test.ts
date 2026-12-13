@@ -9,6 +9,7 @@ import { frameAt, thingsAtGate } from '../src/tuner/camera/glThings.ts';
 import { areaOf, BIG, bigOf, BREAKS, KIND_BITS, SHOWS, CLASSES, classOf, coverOf, FIELDS, FINE, fineOf, gatheredThings, kindOf, LAIN, LIES, liesOf, mayBe, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, southOf, thingsIn, TREE_ROOM, warmthOf, WARMTH, wideOf, widestFirst, type Which } from '../src/tuner/camera/thingPlaces.ts';
 import { acrossOf, BLOCK, chartFit, footOf, gathered, latticeOf, moundIn, moundNear, MOUNDS, onChart, PATCHES, RAW, TILE, TILES, treesIn, wayOfCell, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { GROWN_FS, LIES_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
+import { sizeIn } from '../src/tuner/camera/thingPlaces.ts';
 import { FRAMES, PAIRS, picturedOf, PLANT_TINT, speckVs, thingVs } from '../src/tuner/camera/thingsGlsl.ts';
 import { COVERS } from '../src/tuner/camera/cover.ts';
 import { ballOf, isPlant, isRock, KINDS, modelOf, ROCK_TINT, type Kind } from '../src/tuner/camera/things.ts';
@@ -312,6 +313,12 @@ describe('where each rock, bush and flower is', () => {
     for (const [kind, often] of Object.entries(OFTEN)) expect(GROWN_FS, kind).toContain(String(+(often * (kind === 'rock' ? SLOPES.steep : 1)).toFixed(6)));
     for (const n of [FIELDS.few, FIELDS.from, FIELDS.to, PATCHES_OF.open, PATCHES_OF.wooded, SHADED.tuft, SHADED.flower, ROCKY.ice, ROCKY['bare rock'], ...Object.values(BREAKS).flat(), SHOWS]) expect(GROWN_FS, String(n)).toContain(String(n));
     expect(LIES_FS).toContain(String(TREE_ROOM));
+    // (Its rocks' and fallen trunks' sizes by the same formulas, run here as the card has them: its logs had stayed the old size, e25aba7.)
+    const sizes = /float sizeIn\(int kind, float r, float grows\) \{([\s\S]*?)\n\}/.exec(GROWN_FS)![1]!.split('\n').filter((l) => l.includes('return'));
+    for (const [k, kind] of (['rock', 'log'] as const).entries()) {
+      const card = new Function('r', 'grows', 'return ' + sizes[k]!.replace(/^.*?return /, '').replace(/;\s*$/, '').replace(/pow\(/g, 'Math.pow(')) as (r: number, grows: number) => number;
+      for (const r of [0.05, 0.3, 0.5, 0.77, 0.99]) expect(card(r, 1), `${kind} ${r}`).toBeCloseTo(sizeIn(kind, r, 1), 9);
+    }
     const [far, near] = [speckVs('#version 300 es'), thingVs('#version 300 es', false)];
     for (const kind of KINDS) {
       const ball = `vec4(${[...ballOf(kind).centre, ballOf(kind).radius].map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(6)))).join(', ')})`;
