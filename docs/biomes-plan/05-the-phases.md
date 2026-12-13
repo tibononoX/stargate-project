@@ -129,6 +129,19 @@ Checked: a fifth of the deserts sand; tree cover falling with the rain; the dry 
 **Started** (2026-12-13): its three trees and its eleven small plants modelled in three ages, through the rains and the dry season, on the 3D
 models page only ([FLORA](../FLORA.md)).
 
+**Done 2026-12-13** (web/src/tuner/camera: treePlaces.ts and its card's twin, thingPlaces.ts, cover.ts, biomeKit.ts, forms.ts). A savanna's trees
+the flora's: 9 umbrella thorns to a crooked bush tree in its dry half, 7 bush trees to 3 thorns in its wet half, a baobab among the dry half's on
+two worlds in five; as many and as tall as its rain grows them (thorn scrub its driest: small, sparse thorns), none on the patches its fires keep
+open (look.ts `fire`, salt 2091). Under them thorn bushes, termite mounds and tussocks. A desert has column cacti on one world in two, tussocks
+(hummock grass) on the others, never both, and grey shrubs, the more the wetter. Most of a desert is stone and gravel, painted from its world's
+rock with its varnish; its driest, a new cover, sand seas (cover.ts ERG). A tree's word holds 64 trees now (its size in 1 % steps); the pool's
+39 trees' pictures 64 px a frame, some 245 MB. Checked: over 80 worlds' maps, on those with the Earth's plants, sand seas 3.9 % of the land
+beside 14.3 % stony desert (the Earth's 4 and 15); world 3000's savanna on foot and from 6 to 30 m through its year (green in its rains, gold in
+its dry season, its thorn bushes flowering at the first rain), its deserts on foot and 1 km up. Not checked: tree cover against rain measured
+(it falls by the woods' own rule, cover.ts grownIn). Not as planned: the sand seas chosen by the driest climate, not by a noise of salt 2094 (a
+noise left them streaks). Left: grass to the thigh (B11: the grass is the other session's), small thorns in dry riverbeds (the rivers: phase 4),
+sand seas on worlds without water, a stony desert's own ground texture (its ground's ripples are the sand's: groundPaint.ts, the other session's).
+
 ## Phase 4: water and salt that stay
 
 The terrain plan's phase 9, "water at one's feet", for what the map already has.
