@@ -62,7 +62,7 @@ Play in 3D's planet in its season, its sun in its sea where it is, its deserts w
   canon worlds are not placed on a map.
 - **The land**: craters (2.9, stream 2010); flood basalts (stream 2008), fields of small vents, maars, tuyas, geysers, mud volcanoes, ash (2.12);
   the supercontinent phase (2.6, stream 2005); the rock of each province (2.10, stream 2011); regolith and weathering (2.11); dunes (3.4), karst
-  (3.5), caves by their province (3.6), frost polygons (3.3); fold belts and stretched crust (3.8).
+  (3.5), caves by their province (3.6), frost polygons (3.3: Play in 3D's land alone has them, relief.ts FROST); fold belts and stretched crust (3.8).
 - **The climate**: the day's swing (4.7 pass 3); the ice line's jump to a frozen world (pass 2); the clouds for the
   3D sky (pass 6).
 - **Biomes and colours**: section 6's names in the shared lists (step 4); 5.3's alien niches; section 7's colours by rock, weathering and oxygen

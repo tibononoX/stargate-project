@@ -4,7 +4,7 @@
 //   the map at the patch's level (globeMap.ts, its finer levels lod.ts), read aside; its rolling land (midAt); its hills and ranges (highAt);
 //   its finest bumps, evened out round the gate (land.ts fineOf, APRON); the gate's own ground under it, as far as a piece is coarse (GATE_ON).
 // A layer added (craters, dunes, ruins) is one more line in landAt, and in land.ts heightAt.
-import { SHAPE_GLSL } from './relief.ts';
+import { FROST, SHAPE_GLSL } from './relief.ts';
 import { FACE, LEVELS, TILE, WARP } from './globeMap.ts';
 import { ANGLE_GLSL, ASIDE_GLSL, LAND_GLSL, WIDE_GLSL } from './globeGlsl.ts';
 import { APRON } from './land.ts';
@@ -62,6 +62,8 @@ uniform samplerCube u_map;
 uniform sampler2DArray u_tiles;
 uniform usampler2DArray u_where;
 uniform mat3 u_toMap;
+// Its climate (globeMap.ts GlobeMap.climate): half its year's swing first, by which its summer is told from its year's mean (landAt's frost).
+uniform samplerCube u_climate;
 // The middle it works from, on the cube, in the gate's land's frame: a patch's (terrain.ts PatchFrame), a tile of the woods' (treePlaces.ts tileFrame).
 uniform vec3 u_middle;
 // The gate's finest bumps' height there (land.ts FINE_AT_GATE); a whole number of metres near its map's own height over its sea, what its heights are
@@ -183,6 +185,8 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   vec4 m = vec4(0.0);
   float sum = 0.0;
   float low = 1e9;
+  // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
+  vec3 mapWay = vec3(0.0);
   for (int i = 0; i < 7 + u_zero; i++) {
     int k = max(i - 1, 0);
     vec3 at = i == 0 ? own : own + ringStep(ring, k);
@@ -192,8 +196,10 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
       way_ = u_aside + u_toMap * (at / R_);
     } else placeBy(at);
     vec4 r = mapThere(level);
-    if (i == 0) m = r;
-    else {
+    if (i == 0) {
+      m = r;
+      mapWay = way_;
+    } else {
       sum += r.x - m.x;
       low = min(low, r.x - m.x);
     }
@@ -210,6 +216,9 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   float h = m.x + shored(lastMap.x, midHere(own, g), floored(relief, lastShape.x), mean_);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
   h += bumped(lastMap.x) * (u_fine + (fineOf(own, g) - u_fine) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate));
+  // (Its frost's cracks where its year is cold, none round the gate: relief.ts frostOf, its map's year and summer, globe.ts yearOf.)
+  float year = textureLod(u_climate, mapWay, 0.0).x;
+  h += frostOf(own, g, lastMap.y, lastMap.y + year) * clamp(lastMap.x / ${f(FROST.shore)}, 0.0, 1.0) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
   // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)

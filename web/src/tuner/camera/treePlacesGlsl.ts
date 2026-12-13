@@ -159,7 +159,6 @@ uniform vec3 u_a;
 uniform vec3 u_b;
 uniform vec2 u_at;
 uniform int u_level;
-uniform samplerCube u_climate;
 // What is worked out: 0 the trees; 1 what lies big among them, in their own cells; 2 what is small, in cells ${FINE} times narrower (thingPlaces.ts). A cell's side in
 // the trees' cells; how many a face's side has; its area there, m²; where the tile's middle is in its square of the finest land (inLeaf).
 uniform int u_what;

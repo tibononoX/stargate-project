@@ -527,3 +527,6 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
   https://en.wikipedia.org/wiki/Pediment_(geology).
 - [S247] How evenly things stand: the mean distance to the nearest neighbour over what chance gives, 0.5 / √density; 1 by chance, over 1 evenly
   spaced, under 1 in clumps: P. Clark and F. Evans, Ecology 35 (1954), https://doi.org/10.2307/1931034. The measure's own paper, cited, not read.
+- [S248] Ice wedges, the cracks of frozen ground's polygons: grown only where the year's mean is some -6 to -8 °C or colder, T. Péwé's map of Alaska's
+  (Biuletyn Peryglacjalny's reprint, https://czasopisma.ltn.lodz.pl/Biuletyn-Peryglacjalny/article/download/3447/3047/6460); grown too near -3.5 °C by
+  Fairbanks: T. Hamilton, T. Ager and S. Robinson, 1983, https://pubs.usgs.gov/publication/70011325. Read through a search's summary.

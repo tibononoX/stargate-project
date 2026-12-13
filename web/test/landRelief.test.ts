@@ -2,7 +2,7 @@
 // draws them, never where nothing is faded (the land walked on).
 import { describe, expect, it } from 'vitest';
 import { ownAt } from '../src/tuner/camera/land.ts';
-import { CREASE, reliefAt } from '../src/tuner/camera/relief.ts';
+import { CREASE, cracks, FROST, frostAt, LATTICES, reliefAt } from '../src/tuner/camera/relief.ts';
 import { GEOMETRY } from '../src/tuner/camera/terrain.ts';
 
 type V3 = [number, number, number];
@@ -84,5 +84,26 @@ describe("the land's own relief", () => {
     const rare = (s: number[]) => s[Math.floor(s.length * 0.999)]!;
     expect(soft.at(-1)!).toBeLessThan(0.5 * sharp.at(-1)!);
     expect(rare(soft)).toBeLessThan(0.6 * rare(sharp));
+  });
+
+  it("cracks the frozen ground into polygons 10 to 30 m across where its year is cold, none where it is not or under lasting ice (part 10)", () => {
+    // (TERRAIN_RULES 3.3: polygons 10 to 30 m across; their troughs as deep and as wide as FROST says.)
+    const line = (mean: number, summer: number) => Array.from({ length: 4000 }, (_, k) => frostAt([3.1 + 0.25 * k, -1.2, 7.7 + 0.1 * k], mean, summer));
+    // (A year's mean over -3 °C; a summer under -2 °C, its ice lasting.)
+    for (const [mean, summer] of [[8, 20], [-2, 9], [-20, -3]] as const) expect(line(mean, summer).every((h) => h === 0), `${mean}, ${summer}`).toBe(true);
+    const cold = line(-10, 4);
+    expect(Math.min(...cold)).toBeLessThan(-0.9 * FROST.depth);
+    expect(Math.min(...cold)).toBeGreaterThanOrEqual(-FROST.depth);
+    // (Its troughs some tenth of the ground; crossed some every 10 to 30 m along a line.)
+    const low = cold.filter((h) => h < -0.5 * FROST.depth).length / cold.length;
+    expect(low).toBeGreaterThan(0.04);
+    expect(low).toBeLessThan(0.3);
+    let crossings = 0;
+    for (let k = 1; k < cold.length; k++) if (cold[k - 1]! >= -0.5 * FROST.depth && cold[k]! < -0.5 * FROST.depth) crossings++;
+    const metres = Math.hypot(0.25, 0.1) * cold.length;
+    expect(metres / crossings).toBeGreaterThan(10);
+    expect(metres / crossings).toBeLessThan(30);
+    // (Its cracks where two cells meet: none farther than a cell from one.)
+    expect(cracks([0, 0, 0])).toBeLessThan(LATTICES[FROST.lattice]!);
   });
 });

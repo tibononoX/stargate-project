@@ -85,8 +85,11 @@ float shored(float over, float mid, float relief, float mean) {
   float h = over + adds;
   return adds + (h > 0.0 ? ${BEACH.high} * min(1.0, h / ${BEACH.within}) * max(0.0, 1.0 - h / ${BEACH.inland}.0) : (${BEACH.face}.0 * h) / (${BEACH.by}.0 - h));
 }`;
-/** Its noises' sizes, m, each its own lattice: its finest bumps (4), hills (3), the warp its uplands and massifs are read through, uplands (2), massifs (4). */
-export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340] as const;
+/**
+ * Its noises' sizes, m, each its own lattice: its finest bumps (4), hills (3), the warp its uplands and massifs are read through, uplands (2), massifs (4);
+ * frost-cracked ground's polygons (1: FROST).
+ */
+export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340, 18] as const;
 /** Which of the map's turns its first lattice takes, each the next (globeMap.ts TURN_MATRICES: any will do, each its own). */
 const TURN = 3;
 /** Each lattice's turn over its size: from a point (m) to its lattice's. */
@@ -137,6 +140,43 @@ export function reliefAt(q: V3, up: number, cut: number, px: number): number {
   return heldRelief(q, up, cut, px, 3 * px, G_);
 }
 const G_ = [0, 0, 0, 0, 0, 0];
+/**
+ * Frost-cracked ground (docs/biomes-plan/10; TERRAIN_RULES 3.3: polygons 10 to 30 m across where the ground stays frozen): a net of cracks round the cells
+ * of its lattice (LATTICES), each a trough `depth` m deep and `wide` m across, where its year's mean at its map's height is colder than `mean` °C (its ice
+ * wedges growing in ground frozen through: S248), faded between; none under lasting ice, where its summer there is colder than `ice` °C (cover.ts: under
+ * -1 °C). GLSL frostOf: the same, lost as a piece grows too coarse to hold it.
+ */
+export const FROST = { lattice: 14, depth: 0.5, wide: 3, mean: [-6, -3], ice: [-2, 0], salt: 61, shore: 2 } as const;
+/** Its cracks on a coast's flats too, as the Arctic's are thick with them: faded out only within `shore` m of its sea (not as its other fine bumps, BY_SEA). */
+export const frostShore = (high: number) => Math.min(1, Math.max(0, high / FROST.shore));
+/** How far a point is from the nearest crack: its second-nearest cell's point less its nearest's, in cells of the lattice. GLSL cracks_: the same. */
+export function cracks(q: V3): number {
+  const p = at(q, FROST.lattice);
+  const [cx, cy, cz] = [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])];
+  const [fx, fy, fz] = [p[0] - cx, p[1] - cy, p[2] - cz];
+  let [d1, d2] = [9, 9];
+  for (let k = 0; k < 27; k++) {
+    const [ox, oy, oz] = [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1, Math.floor(k / 9) - 1];
+    const [x, y, z] = [cx + ox, cy + oy, cz + oz];
+    const [ax, ay, az] = [ox + hash3(x, y, z, FROST.salt) - fx, oy + hash3(x, y, z, FROST.salt + 1) - fy, oz + hash3(x, y, z, FROST.salt + 2) - fz];
+    const d = ax * ax + ay * ay + az * az;
+    if (d < d1) [d2, d1] = [d1, d];
+    else if (d < d2) d2 = d;
+  }
+  return Math.sqrt(d2) - Math.sqrt(d1);
+}
+/** How far its cracks lower the land there, m (0 or less), by its year's mean and its summer at its map's height, °C. */
+export function frostAt(q: V3, mean: number, summer: number): number {
+  const t = (mean - FROST.mean[0]) / (FROST.mean[1] - FROST.mean[0]);
+  const u = (summer - FROST.ice[0]) / (FROST.ice[1] - FROST.ice[0]);
+  const k = (1 - smoothTo(t)) * smoothTo(u);
+  if (k <= 0) return 0;
+  return -FROST.depth * k * (1 - smoothTo(cracks(q) / (FROST.wide / LATTICES[FROST.lattice])));
+}
+const smoothTo = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
 /** What the relief read last by `reliefAt` rises about (`shored`'s mean), as mountainous as that. */
 export const seenAbout = (up: number) => reliefAbout(up, G_);
 
@@ -447,6 +487,32 @@ vec2 reliefOf2(vec3 q, vec2 land, float pa, float ha, float pb, float hb) {
 float fineOf(vec3 q, float px) {
   float k = held_(slopes_);
   return 2.0800000000000005 + k * (26.0 * (${soft_(0, 1, 'q', 'px')} - 0.5) + 9.0 * (${soft_(1, 2, 'q', 'px')} - 0.5) + 1.3 * (${soft_(2, 3, 'q', 'px')} - 0.5) + 0.12 * (${soft_(3, 4, 'q', 'px')} - 0.5));
+}
+// Frost-cracked ground (relief.ts cracks, frostAt: the same): how far from the nearest crack, in cells; how far its cracks lower the land, m, by its year's
+// mean and its summer at its map's height, lost as a piece grows too coarse to hold them.
+float cracks_(vec3 q) {
+  vec3 p = u_in[${FROST.lattice}] + R${FROST.lattice}_ * q;
+  vec3 cell = floor(p);
+  ivec3 c = u_cell[${FROST.lattice}] + ivec3(cell);
+  vec3 f = p - cell;
+  float d1 = 9.0;
+  float d2 = 9.0;
+  for (int k = 0; k < 27 + u_zero; k++) {
+    ivec3 o = ivec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+    vec3 a = vec3(o) + vec3(one3(c + o, ${FROST.salt}), one3(c + o, ${FROST.salt + 1}), one3(c + o, ${FROST.salt + 2})) - f;
+    float d = dot(a, a);
+    if (d < d1) {
+      d2 = d1;
+      d1 = d;
+    } else if (d < d2) d2 = d;
+  }
+  return sqrt(d2) - sqrt(d1);
+}
+float frostOf(vec3 q, float px, float mean, float summer) {
+  float k = (1.0 - smoothstep(${f(FROST.mean[0])}, ${f(FROST.mean[1])}, mean)) * smoothstep(${f(FROST.ice[0])}, ${f(FROST.ice[1])}, summer);
+  float gone = lost(px, ${f(LATTICES[FROST.lattice]!)});
+  if (k <= 0.0 || gone >= 1.0) return 0.0;
+  return -${f(FROST.depth)} * k * (1.0 - gone) * (1.0 - smoothstep(0.0, ${f(FROST.wide / LATTICES[FROST.lattice]!)}, cracks_(q)));
 }
 // The point under the way d on the sphere, as it is read with no cells set (the sky's flat land: not exact, nor needed there).
 vec3 pointOf(vec3 d) { return vec3(R_ * d.x, -2.0 * R_ * pow(sinOf(0.5 * angleOf(length(d.xz), d.y)), 2.0), R_ * d.z) + vec3(${OWN_AT.map(f).join(', ')}); }
