@@ -298,6 +298,10 @@ void main() {
   bool head = a_blade.y > 1.01;
   float up = a_blade.y - (head ? 1.0 : 0.0);
   if (stem && up > 0.5 && up < 0.6) up = 0.7;
+  // (A plain blade's (its corners' feet at 1.15 each side) seed stem its head alone, as high and as wide as a bent one's: its stalk under a pixel there.
+  // Drawn whole as a plain blade, its tip alone pale, its heads were lost between the near blades and the cards: the owner saw a green band, 2026-12-14.)
+  bool plain = abs(a_blade.x) > 1.1;
+  if (stem && plain) { up = 0.7; head = true; }
   float tall = a_form.x * (0.65 + 0.7 * fract(w_ * 7.3)) * (stem ? 1.4 : 1.0);
   float wide = (0.011 + 0.007 * fract(w_ * 3.1)) * min(1.0, a_tone.w * 2.0) * a_tuftRoot.w * G_WIDE[type_];
   // (Gusts cross it: quick to bend, slow to let go.)
@@ -309,8 +313,8 @@ void main() {
   float near = (1.0 - smoothstep(0.12, 0.5, length(from))) * step(abs(y - u_whoAt.y), 0.4);
   lean += normalize(from + 1e-3) * near * 1.6;
   float bend = up * up * tall;
-  // (A stem's stalk thin, its head wide; a far blade's (no row between) as wide as a blade, its upper half pale.)
-  float shape = stem ? (head ? 2.6 : abs(a_blade.x) > 1.1 ? 1.0 : 0.35) : 1.0;
+  // (A stem's stalk thin, its head wide: a plain blade's corners 1.15 out, its head as wide as a bent one's.)
+  float shape = stem ? (head ? (plain ? ${(2.6 / 1.15).toFixed(3)} : 2.6) : 0.35) : 1.0;
   v_at = vec3(p.x, y - 0.01, p.y) + vec3(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 0.45) + vec3(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
   v_ground = normalize(vec3(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   v_fade = a_lie.z;
