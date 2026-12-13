@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { padAsks } from '../src/tuner/camera/hand.ts';
 import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
 import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees, spanFor } from '../src/tuner/camera/far.ts';
-import { lightOf, shadedBy } from '../src/tuner/camera/light.ts';
+import { lightOf, SHADE_HUE, shadedBy } from '../src/tuner/camera/light.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, PRESETS } from '../src/tuner/camera/detail.ts';
 import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
@@ -329,7 +329,7 @@ describe('the free camera', () => {
     expect(pad(-0.5)).toBeGreaterThan(0.1);
     expect(pad(-0.5)).toBeLessThan(0.4);
   });
-  it("takes its shade's colour from the real sky, as bright as it was, its light all as it was", () => {
+  it("takes its shade's tint from the real sky, as bright as it was, its light all as it was", () => {
     const land = lightOf({ light: [0.8, 0.8, 0.45], moonless: [0.8, 0.8, 0.45], sky: [0.3, 0.5, 0.8], sun: [0.4, 0.6, 0.6928], moons: [], shows: 1, wash: null });
     const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
     const blue = shadedBy(land, [0.2, 0.3, 0.5]);
@@ -338,10 +338,19 @@ describe('the free camera', () => {
       expect(a + blue.direct[i]!).toBeCloseTo(land.ambient[i]! + land.direct[i]!, 9);
       expect(blue.direct[i]).toBeGreaterThanOrEqual(0);
     });
-    // (The sky's colour, where all of a colour isn't the shade's: its red against its green as the sky's; no brighter than it was.)
-    expect(blue.ambient[0] / blue.ambient[1]).toBeCloseTo(0.2 / 0.3, 6);
+    // (Tinted the sky's way: bluer, less red; as bright as it was.)
     expect(blue.ambient[2] / blue.ambient[1]).toBeGreaterThan(land.ambient[2] / land.ambient[1]);
-    expect(lum(blue.ambient)).toBeLessThanOrEqual(lum(land.ambient) + 1e-9);
+    expect(blue.ambient[0] / blue.ambient[1]).toBeLessThan(land.ambient[0] / land.ambient[1]);
+    expect(lum(blue.ambient)).toBeCloseTo(lum(land.ambient), 6);
+    // (Under a sky of a strong colour, a shadow darkens every colour by about as much: what it takes of each, a share of all of it, within SHADE_HUE of
+    // the rest; not the sky's colour as bright as the sunlit ground, which a test run of 20 worlds took for holes, 2026-12-13.)
+    for (const sky of [[1, 0.8, 0.1], [0.9, 0.25, 0.05], [0.1, 0.9, 0.6]] as const) {
+      const lit = shadedBy(land, sky);
+      const takes = lit.direct.map((d, i) => d / (lit.ambient[i]! + d));
+      expect(Math.max(...takes) / Math.min(...takes), String(sky)).toBeLessThanOrEqual((1 + SHADE_HUE) / (1 - SHADE_HUE) + 1e-6);
+      lit.ambient.forEach((a, i) => expect(a + lit.direct[i]!).toBeCloseTo(land.ambient[i]! + land.direct[i]!, 9));
+      expect(lum(lit.ambient)).toBeCloseTo(lum(land.ambient), 6);
+    }
     // (With no sky measured, or a black one, as it was.)
     expect(shadedBy(land, null)).toEqual(land);
     expect(shadedBy(land, [0, 0, 0])).toEqual(land);

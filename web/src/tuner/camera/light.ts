@@ -44,15 +44,25 @@ export function lightOf({ light, moonless, sky, sun, moons, shows, wash }: { lig
 /**
  * The shade's light from the real sky (the owner's request, 2026-12-11; docs/land-up-close-plan/10-one-ground-at-every-distance.md, after phase 1):
  * the sky's own colour over the horizon as Play in 3D draws it (glSky360.ts `skyLight`, the eye's meter: any scale), the shade as bright as
- * lightOf made it, the sun's part the rest of the same light (each colour's shade no more than all of its light: nothing added, none below
- * nothing). Before, the shade took the 2D land's light's colour, a little tinted by the 2D sky's, and a meadow world's olive came out in the
- * shade of a snowfield. None measured (an old card draws no floats): as lightOf made it.
+ * lightOf made it, the sun's part the rest of the same light (nothing added, none below nothing): what is in the sun as lightOf made it. What a shadow
+ * takes, each colour's as a share of all its light, no farther than SHADE_HUE from what it takes on the whole: the shade tinted the sky's way, every
+ * colour of it darker by about as much. Before, the shade took the 2D land's light's colour, a little tinted by the 2D sky's, and a meadow world's olive came out in the
+ * shade of a snowfield; then (2026-12-11 to 13) wholly the sky's colour: under a yellow sky the sun was left the blue alone, and every shadow was the
+ * sky's colour as bright as the sunlit ground, a band a test run of 20 worlds took for holes in the ground. None measured (an old card draws no
+ * floats): as lightOf made it.
  */
+/** How far what a shadow takes of each colour, as a share of all its light, may be from what it takes on the whole: 35 % of it either way. */
+export const SHADE_HUE = 0.35;
 export function shadedBy(land: LandLight, sky: V3 | null): LandLight {
   const seen = sky ? lum(sky) : 0;
   if (!(seen > 1e-12)) return land;
   const all = land.ambient.map((a, i) => a + land.direct[i]!) as unknown as V3;
   const shade = lum(land.ambient);
-  const ambient = sky!.map((c, i) => Math.min(all[i]!, (shade * c) / seen)) as unknown as V3;
-  return { ...land, ambient, direct: all.map((c, i) => c - ambient[i]!) as unknown as V3 };
+  const taken = 1 - shade / Math.max(1e-12, lum(all));
+  // (What the sky's colour would have the sun take of each colour, bent no farther than that from what it takes on the whole.)
+  const takes = sky!.map((c, i) => Math.min(taken * (1 + SHADE_HUE), Math.max(taken * (1 - SHADE_HUE), 1 - (shade * c) / seen / Math.max(1e-12, all[i]!))));
+  // (As bright as lightOf made each part on the whole.)
+  const k = lum(land.direct) / Math.max(1e-12, lum(all.map((c, i) => c * takes[i]!) as unknown as V3));
+  const direct = all.map((c, i) => Math.min(c, c * takes[i]! * k)) as unknown as V3;
+  return { ...land, ambient: all.map((c, i) => c - direct[i]!) as unknown as V3, direct };
 }
