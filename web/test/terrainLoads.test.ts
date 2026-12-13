@@ -1,6 +1,7 @@
 // All of the planet terrain's land comes, wherever one is (found 2026-12-12: at some places it never finished loading): its real pieces chosen, asked for and
 // made beat by beat (src/tuner/camera/glTerrain.ts prepare) on a graphics card that draws nothing, the map's finer levels (lod.ts) fed their tiles a few a beat, as
 // the map's worker makes them (what is in the tiles is not looked at: blank ones).
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DETAIL_RANGES, PRESETS } from '../src/tuner/camera/detail.ts';
 import { chartOfLatLon, follow, landReady, movedUnder, planet, recentre } from '../src/tuner/camera/globe.ts';
@@ -107,5 +108,21 @@ describe("the planet terrain's land", { timeout: 60_000 }, () => {
       expect(settled(terrain, [5, 90], { detail: PRESETS[name] }), name).toEqual(WHOLE);
       expect(terrain.share, name).toBe(1);
     }
+  });
+});
+
+describe('Play in 3D shown', () => {
+  it('once its land round him is there, as at the end of a trip, or so long after it was first drawn at most: its land is asked for only then, and the sky showed through where its ground was still to come', () => {
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    const shown = page.split('\n').find((l) => l.includes('if (preparingNow.current && r.firstDrawn && ('));
+    expect(shown).toBeDefined();
+    expect(shown).toContain('calm > 6');
+    expect(shown).toContain('!t_?.counts.missing');
+    expect(shown).toContain('COMES.waits');
+    // (And at the end of a trip, the same.)
+    const comes = page.split('\n').find((l) => l.includes('if (comes.drawn && ('));
+    expect(comes).toContain('calm > 6');
+    expect(comes).toContain('terrainNow?.counts.missing');
+    expect(comes).toContain('COMES.waits');
   });
 });
