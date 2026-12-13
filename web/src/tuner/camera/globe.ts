@@ -13,7 +13,7 @@ import { Lod, REACH } from './lod.ts';
 import { MapClient } from './mapClient.ts';
 import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, ownAt, ownRise, planetLand, points } from './land.ts';
 import { lookPoint } from './look.ts';
-import { bumped, floored, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
+import { bumped, floored, footed, formedBy, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
 import { BODY, SEED, SEEDED, placeWorld } from './planet.ts';
 
@@ -233,7 +233,11 @@ function settle(p: Planet) {
   const m = mapHere(UP);
   const [belts, rugged] = [m[3]! * p.ridges, ruggedAt(UP, m[0]!)];
   // Its sea under the gate's ground: the gate stands where its land is, as it is drawn there (its map, its rolling land, its own hills), nothing made for it.
-  const ground = m[0]! + shored(m[0]!, midAt(UP), floored(ownAt(OWN_AT, belts, rugged, false), shapeAt(UP, m[0]!, (w) => mapHere(w)[0]!)[0], ownRise()), ownAbout(belts)) + bumped(m[0]!) * FINE_AT_GATE;
+  // (Its hills by its climate there: relief.ts FORMED.)
+  const year = yearOf(p, UP, m);
+  const form = formedBy(year.mean, year.rain, year.term);
+  const own = footed(ownAt(OWN_AT, belts, rugged, false, form), ownAbout(belts), form.foot);
+  const ground = m[0]! + shored(m[0]!, midAt(UP), floored(own, shapeAt(UP, m[0]!, (w) => mapHere(w)[0]!)[0], ownRise()), ownAbout(belts)) + bumped(m[0]!) * FINE_AT_GATE;
   p.sea = -ground;
   // Its own climate: its map's there, as cool as its ground stands over the map's height; its summer by its seasons' swing there, its dry edge by its
   // warmth and its rain's season (climate.ts).
@@ -352,10 +356,13 @@ function climateAt(p: Planet, d: V3, y: number): Planet['here'] {
   const warm = m[1]! - lapse * (y - p.sea - m[0]!);
   return [warm + k[0]! + lapse * y, m[2]!, lapse, edgeOf(warm, k[1]!), k[0]!, k[1]!, k[2]!];
 }
-/** Its year's mean and its summer at its map's height the way d (the gate's frame), °C, its map's numbers there m (relief.ts frostAt; GLSL landAt: the same). */
+/**
+ * Its year's mean and its summer at its map's height the way d (the gate's frame), °C, its rain, m a year, what its rain's season adds to its dry edge;
+ * its map's numbers there m (relief.ts frostAt, formedBy; GLSL landAt: the same).
+ */
 const yearOf = (p: Planet, d: V3, m: Float32Array) => {
   const k = mapAt(p.map.climate, p.map.size, aside(onMap(p.turn, d), p.map.radiusKm));
-  return { mean: m[1]!, summer: m[1]! + k[0]! };
+  return { mean: m[1]!, summer: m[1]! + k[0]!, rain: m[2]!, term: k[1]! };
 };
 /** Where the way d (the gate's frame) lies among its map's land round it (relief.ts shapeFrom), its map's height there h, read round it by `read`. */
 const shapeAt = (d: V3, h: number, read: (w: V3) => number) => shapeFrom(h, ringOf(d, RADIUS).map(read));

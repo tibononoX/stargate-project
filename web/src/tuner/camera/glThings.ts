@@ -15,7 +15,7 @@ import { BODY, ENV, SEED } from './planet.ts';
 import { MAKER_VS } from './terrainGlsl.ts';
 import { BLOCK, footOf, lieOn, RAW, ROUND, TILE, TILES, turnOf, type Trees } from './treePlaces.ts';
 import { LIES_FS } from './treePlacesGlsl.ts';
-import { BIG, bigOf, CLASSES, classOf, coverOf, FINE, gatheredThings, kindOf, LAIN, liesOf, ROOMS, SIZED, southOf, thingsIn, warmthOf, widestFirst, wideOf, type Which } from './thingPlaces.ts';
+import { BIG, bigOf, CLASSES, classOf, coverOf, FINE, gatheredThings, kindOf, LAIN, liesOf, ROOMS, SIZE_STEPS, SIZED, southOf, thingsIn, warmthOf, widestFirst, wideOf, type Which } from './thingPlaces.ts';
 import { COVERS, season, southLater } from './cover.ts';
 import { ballOf, farMesh, isPlant, isRock, KINDS, modelOf, plantOf, ROCK_TINT, scaleOf, type Kind, type Plant } from './things.ts';
 import { LAG } from '@stargate/shared';
@@ -827,7 +827,7 @@ export function compareThings(which: Which, most = 1): { block: string; card: nu
       if (!mine) cardAlone++;
       else {
         both++;
-        if (mine[0]! >>> 24 !== kept >>> 24 || Math.abs(((mine[0]! >>> 16) & 255) - ((kept >>> 16) & 255)) > 1 || mine[1]! >>> 24 !== lies >>> 24 || mine[2]! >>> 18 !== snow >>> 18) other++;
+        if (mine[0]! >>> 24 !== kept >>> 24 || Math.abs(((mine[0]! >>> 16) & 255) - ((kept >>> 16) & 255)) > 255 / SIZE_STEPS + 0.5 || mine[1]! >>> 24 !== lies >>> 24 || mine[2]! >>> 18 !== snow >>> 18) other++;
         const d = Math.abs(footOf(own, mine[0]!) - footOf(b.trees, kept));
         worst = Math.max(worst, d);
         sum += d;

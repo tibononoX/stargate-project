@@ -74,6 +74,8 @@ const FERN: [V3, V3] = [[0.32, 0.5, 0.18], [0.24, 0.4, 0.14]];
 const MEADOW: [V3, V3] = [[0.3, 0.45, 0.17], [0.23, 0.36, 0.13]];
 const SPRING: [V3, V3] = [[0.28, 0.45, 0.17], [0.22, 0.37, 0.13]];
 const [CUSHION, LICHEN]: [V3, V3] = [[0.32, 0.46, 0.16], [0.82, 0.84, 0.76]];
+// (The ground's own shapes: a hummock's moss and heath, olive and brown; a windthrow mound's loam, then its moss.)
+const [HUMMOCK, LOAM, MOSSED]: [V3, V3, V3] = [[0.4, 0.41, 0.22], [0.33, 0.24, 0.16], [0.3, 0.36, 0.16]];
 const SNAG = { bark: [0.62, 0.6, 0.56] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: HAZEL };
 // (A woods' plant's year: light green in spring, yellow in autumn, bare in winter.)
 const BUSH_YEAR: readonly [Look, Look, Look, Look] = [
@@ -1447,6 +1449,36 @@ export const KINDS = {
       () => bamboo(201, { culms: 12, foot: 0.6, tall: 6, arch: 1.6, r: 0.03, bark: [0.44, 0.52, 0.22], cols: [[0.45, 0.56, 0.22], [0.36, 0.46, 0.18]], sprays: 5, leafLong: 0.45, cards: 12 }),
       () => bamboo(101, { culms: 24, foot: 1.1, tall: 12.4, arch: 2.6, r: 0.05, bark: [0.44, 0.52, 0.22], cols: [[0.45, 0.56, 0.22], [0.36, 0.46, 0.18]], sprays: 6, leafLong: 0.55, cards: 14 }),
       () => bamboo(301, { culms: 32, foot: 1.5, tall: 16.2, arch: 3.2, r: 0.07, bark: [0.46, 0.53, 0.24], cols: [[0.45, 0.56, 0.22], [0.36, 0.46, 0.18]], sprays: 6, leafLong: 0.6, cards: 14 }),
+    ],
+  },
+  // The ground's own shapes (docs/biomes-plan/10), low things to step on. A tundra's and a moor's earth hummocks (thufur: 0.5 to 2 m across, 20 cm
+  // high and more, steep-sided, S241), heaved by the frost, under moss and heath.
+  earthHummock: {
+    label: 'Earth hummock',
+    family: 0,
+    high: [0.15, 0.3, 0.45],
+    wide: 1,
+    calendar: 'cold',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      () => domes(520, { domes: 1, wide: 0.5, high: 0.15, spread: 0, lump: 0.05, skin: HUMMOCK, mat: MAT.moss }),
+      () => domes(521, { domes: 1, wide: 1, high: 0.3, spread: 0, lump: 0.06, skin: HUMMOCK, mat: MAT.moss }),
+      () => domes(522, { domes: 2, wide: 1.4, high: 0.45, spread: 0.3, lump: 0.08, skin: HUMMOCK, mat: MAT.moss }),
+    ],
+  },
+  // Where a tree fell its roots tore up the ground: the mound of their plate (0.6 m high and 2 m wide in the middle, to 3 m: S242, S243), bare earth
+  // while it is new, mossed over the centuries it outlasts its log.
+  tipMound: {
+    label: 'Windthrow mound',
+    family: 1,
+    high: [0.6, 0.8, 1.2],
+    wide: 2.6,
+    calendar: 'rain',
+    year: [EVEN, EVEN, EVEN, EVEN],
+    ages: [
+      () => domes(530, { domes: 1, wide: 1.6, high: 0.6, spread: 0, lump: 0.12, skin: LOAM, mat: MAT.earth }),
+      () => domes(531, { domes: 2, wide: 2, high: 0.8, spread: 0.3, lump: 0.1, skin: MOSSED, mat: MAT.moss }),
+      () => domes(532, { domes: 2, wide: 2.6, high: 1.2, spread: 0.4, lump: 0.1, skin: MOSSED, mat: MAT.moss }),
     ],
   },
 } as const satisfies Record<string, Kind>;

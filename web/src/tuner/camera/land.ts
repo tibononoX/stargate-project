@@ -9,7 +9,7 @@ import { lookAt } from './look.ts';
 import { CACTI, choiceAt, coverClimate, coverWeights, firShare, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
 import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
-import { bumped, fineOf, flatPoint, floored, frostAt, frostShore, heldFine, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
+import { bumped, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
@@ -54,9 +54,9 @@ const reliefOf = (belts: number) => 0.45 + 0.55 * smooth(0, 0.6, belts);
 /** The trial's own relief at its point q (relief.ts `pointOf`), as mountainous and as cut as that (`belts`, `rugged`); its finest too, or not (the far land's), m. */
 /** Its relief's slope where it was last read (relief.ts heldRelief), and its parts' slopes²: what holds its finest bumps (`ownFine`). */
 const SLOPE = [0, 0, 0, 0, 0, 0];
-export function ownAt(q: V3, belts: number, rugged: number, fine = true): number {
-  // (Each size held by the slope of the larger ones: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
-  const h = heldRelief(q, belts, rugged, 0, 0, SLOPE);
+export function ownAt(q: V3, belts: number, rugged: number, fine = true, form: Formed = UNFORMED): number {
+  // (Each size held by the slope of the larger ones: docs/LAND_UP_CLOSE_PLAN.md phase 2. Its crests as its climate rounds them: relief.ts FORMED.)
+  const h = heldRelief(q, belts, rugged, 0, 0, SLOPE, form);
   return fine ? h + heldFine(q, 0, SLOPE) : h;
 }
 /** Its finest bumps where `ownAt` was last read, held by the slope of its relief there. */
@@ -116,7 +116,7 @@ let planetAt: ((x: number, z: number) => Land) | null = null;
  * The planet's numbers at a place (`planetAt`'s), `over` the gate's ground and as `high` over its sea, m, with its rolling land there (`mid`, m), where its own relief is read there (relief.ts `pointOf`) and how far it is from the gate, m;
  * where it lies among its map's land round it (relief.ts shapeFrom: a valley's floor, a ridge, a closed hollow's depth).
  */
-export type Land = { over: number; high: number; mid: number; belts: number; rugged: number; q: V3; gate: number; shape: [number, number, number]; mean?: number; summer?: number };
+export type Land = { over: number; high: number; mid: number; belts: number; rugged: number; q: V3; gate: number; shape: [number, number, number]; mean?: number; summer?: number; rain?: number; term?: number };
 /** As much with no planet: the land flat, round the gate. */
 const flatLand = (x: number, z: number): Land => ({ over: 0, high: Infinity, mid: 0, belts: 0, rugged: 0, q: flatPoint(x, z), gate: Math.hypot(x, z), shape: [0, 0, 0] });
 /**
@@ -262,13 +262,18 @@ export function farHeight(x: number, z: number): number {
 export function heightAt(x: number, z: number): number {
   return landOf(planetAt ? planetAt(x, z) : flatLand(x, z));
 }
+/** Its forms by its climate (relief.ts FORMED), from its map's numbers there (globe.ts yearOf); none with no planet. */
+const formOf = ({ mean, rain, term }: Land): Formed => (mean === undefined ? UNFORMED : formedBy(mean, rain!, term!));
 /** The land where the planet's numbers are these (`planetAt`'s, or `LeafLand`'s at): its own relief over them. */
-function landOf({ over, high, mid, belts, rugged, q, gate, shape, mean, summer }: Land): number {
+function landOf(land: Land): number {
+  const { over, high, mid, belts, rugged, q, gate, shape, mean, summer, rain, term } = land;
+  const form = formOf(land);
   // (Its finest bumps evened out towards their height at the gate, never down to nothing: the gate on the land's own height, in no pit.)
   // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2.)
   // (Less of all three near its sea's level: relief.ts `BY_SEA`.)
-  // (Its frost's cracks where its year is cold, none round the gate: relief.ts frostAt, its map's year and summer.)
-  return over + shored(high, mid, floored(ownAt(q, belts, rugged, false), shape[0], ownRise()), ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : frostAt(q, mean, summer) * apronAt(gate) * frostShore(high));
+  // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostAt, peatAt, its map's
+  // year, summer and rain; its relief's slopes as ownAt left them.)
+  return over + shored(high, mid, floored(footed(ownAt(q, belts, rugged, false, form), ownAbout(belts), form.foot), shape[0], ownRise()), ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : (frostAt(q, mean, summer) + peatAt(q, mean, summer, rain! / Math.max(0.02, 0.02 * mean + term!), SLOPE[3]!)) * apronAt(gate) * frostShore(high));
 }
 /** How finely its big forms are seen, m (terrain.ts BIG_FORMS, faded as the card fades a piece so wide: GEOMETRY), and their slope's parts as they are read. */
 const FORMS = GEOMETRY * BIG_FORMS;
@@ -279,8 +284,11 @@ const BIG = [0, 0, 0, 0, 0, 0];
  * the grass stood on a desert's bare soil and left green land bare, tens of metres off its own ground's border (2026-12-12).
  */
 export function bigHeight(x: number, z: number): number {
-  const { over, high, mid, belts, rugged, q, gate, shape } = planetAt ? planetAt(x, z) : flatLand(x, z);
-  const h = over + shored(high, mid, floored(heldRelief(q, belts, rugged, FORMS, FORMS, BIG), shape[0], BIG[4]!), reliefAbout(belts, BIG));
+  const land = planetAt ? planetAt(x, z) : flatLand(x, z);
+  const { over, high, mid, belts, rugged, q, gate, shape } = land;
+  const form = formOf(land);
+  const relief = heldRelief(q, belts, rugged, FORMS, FORMS, BIG, form);
+  const h = over + shored(high, mid, floored(footed(relief, reliefAbout(belts, BIG), form.foot), shape[0], BIG[4]!), reliefAbout(belts, BIG));
   return h + bumped(high) * (FINE_AT_GATE + (heldFine(q, FORMS, BIG) - FINE_AT_GATE) * apronAt(gate));
 }
 /** Their slope there along x and z (rise over run). */

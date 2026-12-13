@@ -2,7 +2,7 @@
 // draws them, never where nothing is faded (the land walked on).
 import { describe, expect, it } from 'vitest';
 import { ownAt } from '../src/tuner/camera/land.ts';
-import { CREASE, cracks, FROST, frostAt, LATTICES, reliefAt } from '../src/tuner/camera/relief.ts';
+import { CREASE, cracks, footed, FORMED, formedBy, FROST, frostAt, heldRelief, LATTICES, PEAT, peatAt, reliefAbout, reliefAt, UNFORMED } from '../src/tuner/camera/relief.ts';
 import { GEOMETRY } from '../src/tuner/camera/terrain.ts';
 
 type V3 = [number, number, number];
@@ -105,5 +105,53 @@ describe("the land's own relief", () => {
     expect(metres / crossings).toBeLessThan(30);
     // (Its cracks where two cells meet: none farther than a cell from one.)
     expect(cracks([0, 0, 0])).toBeLessThan(LATTICES[FROST.lattice]!);
+  });
+
+  it("rounds its crests where it is wet and thaws, to a top's radius over 12 m; wears its slopes' feet back into pediments where it is dry (part 10)", () => {
+    // (Its wets its rain over its dry edge: a desert's 0.13, a wet wood's 5, a wet frozen land's no soil to creep.)
+    for (const [[mean, rain, term], [round, foot]] of [[[25, 0.1, 0.3], [0, FORMED.foot]], [[15, 2, 0.1], [FORMED.round, 1]]] as const) {
+      expect(formedBy(mean, rain, term).round).toBeCloseTo(round, 9);
+      expect(formedBy(mean, rain, term).foot).toBeCloseTo(foot, 9);
+    }
+    expect(formedBy(-8, 1, 0.1).round).toBe(0);
+    expect(footed(10, 20, 0.2)).toBeCloseTo(18, 9);
+    expect(footed(30, 20, 0.2)).toBe(30);
+    // (Across mountains' crests, a step of 0.5 m: its curvature, 1 over a top's radius, by second differences.)
+    const g = [0, 0, 0, 0, 0, 0];
+    const line = (round: number) => Array.from({ length: 6000 }, (_, k) => heldRelief([12_000 + 0.5 * k, -800, 3_000 + 0.31 * k], 1, 0.6, 0, 0, g, { round, foot: 1 }));
+    const bent = (h: number[]) => Math.max(...h.slice(1, -1).map((v, k) => Math.abs(h[k]! - 2 * v + h[k + 2]!) / 0.25));
+    expect(bent(line(0))).toBeGreaterThan(1);
+    expect(bent(line(FORMED.round))).toBeLessThan(1 / 12 + 0.02);
+    // (A dry land's feet: what lies under what its relief rises about falls a fifth as steeply, the rest as it was.)
+    const at = (k: number, form = UNFORMED) => {
+      const h = heldRelief([5_000 + 2 * k, 400, -7_000 + 1.3 * k], 0, 0, 0, 0, g, form);
+      return [h, footed(h, reliefAbout(0, g), form.foot)] as const;
+    };
+    const dry = formedBy(25, 0.1, 0.3);
+    const [under, over] = [[] as number[], [] as number[]];
+    for (let k = 0; k < 3000; k++) {
+      const [[h0, a0], [, a1]] = [at(k, dry), at(k + 1, dry)];
+      (h0 < reliefAbout(0, g) ? under : over).push(Math.abs(a1 - a0) / Math.abs(at(k + 1)[0] - at(k)[0] || 1e-9));
+    }
+    expect(under.length).toBeGreaterThan(200);
+    expect(under.filter((r) => r < FORMED.foot + 0.05).length / under.length).toBeGreaterThan(0.95);
+    expect(over.filter((r) => r > 0.95).length / over.length).toBeGreaterThan(0.95);
+  });
+
+  it("cuts a wet, cool land's peat into hags, gullies 1.6 m deep round blocks some 30 m across, none where it is warm, frozen, dry or steep (part 10)", () => {
+    const line = (mean: number, summer: number, wets: number, sq: number) => Array.from({ length: 4000 }, (_, k) => peatAt([2.1 + 0.25 * k, 3.3, -4.4 + 0.1 * k], mean, summer, wets, sq));
+    for (const [mean, summer, wets, sq] of [[8, 16, 3, 0], [-6, 6, 3, 0], [2, 7, 1, 0], [2, 7, 3, 0.3]] as const) expect(line(mean, summer, wets, sq).every((h) => h === 0), `${mean} ${summer} ${wets} ${sq}`).toBe(true);
+    const wet = line(2, 7, 3, 0);
+    expect(Math.min(...wet)).toBeLessThan(-0.95 * PEAT.depth);
+    expect(Math.min(...wet)).toBeGreaterThanOrEqual(-PEAT.depth);
+    const low = wet.filter((h) => h < -0.5 * PEAT.depth).length / wet.length;
+    expect(low).toBeGreaterThan(0.05);
+    expect(low).toBeLessThan(0.35);
+    let crossings = 0;
+    for (let k = 1; k < wet.length; k++) if (wet[k - 1]! >= -0.5 * PEAT.depth && wet[k]! < -0.5 * PEAT.depth) crossings++;
+    const metres = Math.hypot(0.25, 0.1) * wet.length;
+    expect(metres / crossings).toBeGreaterThan(15);
+    expect(metres / crossings).toBeLessThan(60);
+    expect(LATTICES[PEAT.lattice]).toBe(32);
   });
 });

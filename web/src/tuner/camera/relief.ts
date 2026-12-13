@@ -87,9 +87,9 @@ float shored(float over, float mid, float relief, float mean) {
 }`;
 /**
  * Its noises' sizes, m, each its own lattice: its finest bumps (4), hills (3), the warp its uplands and massifs are read through, uplands (2), massifs (4);
- * frost-cracked ground's polygons (1: FROST).
+ * frost-cracked ground's polygons (1: FROST), blanket peat's hags (1: PEAT).
  */
-export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340, 18] as const;
+export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340, 18, 32] as const;
 /** Which of the map's turns its first lattice takes, each the next (globeMap.ts TURN_MATRICES: any will do, each its own). */
 const TURN = 3;
 /** Each lattice's turn over its size: from a point (m) to its lattice's. */
@@ -150,15 +150,33 @@ export const FROST = { lattice: 14, depth: 0.5, wide: 3, mean: [-6, -3], ice: [-
 /** Its cracks on a coast's flats too, as the Arctic's are thick with them: faded out only within `shore` m of its sea (not as its other fine bumps, BY_SEA). */
 export const frostShore = (high: number) => Math.min(1, Math.max(0, high / FROST.shore));
 /** How far a point is from the nearest crack: its second-nearest cell's point less its nearest's, in cells of the lattice. GLSL cracks_: the same. */
-export function cracks(q: V3): number {
-  const p = at(q, FROST.lattice);
+export const cracks = (q: V3) => edgeIn(q, FROST.lattice, FROST.salt, 0);
+/**
+ * Blanket peat's hags (docs/biomes-plan/10: a net of gullies in peat 1.5 to 2 m deep on gentle ground, S244): gullies `depth` m deep and `wide` m across,
+ * flat-floored, their walls `wall` of their half-width, round the blocks of its lattice (LATTICES) bent by `bend` of a cell; where it is wet (its wets,
+ * rain over its dry edge, over `wet`), its summer cool enough that no trees grow (under `summer`, °C), its ground thawed (its year's mean over `thaw`:
+ * frozen ground has its polygons, FROST), its slopes gentle (their slopes² summed, HOLD's, under `steep`). All at its map's height. GLSL peatOf: the same.
+ */
+export const PEAT = { lattice: 15, depth: 1.6, wide: 4, wall: 0.45, bend: 0.3, wet: [1.5, 2.5], summer: [9, 12], thaw: [-3, -1], steep: [0.08, 0.25], salt: 64 } as const;
+/** How far its peat's gullies lower the land there, m (0 or less): by its year's mean and summer, °C, its wets and its relief's slopes² (sq). */
+export function peatAt(q: V3, mean: number, summer: number, wets: number, sq: number): number {
+  const k = smoothTo((wets - PEAT.wet[0]) / (PEAT.wet[1] - PEAT.wet[0])) * (1 - smoothTo((summer - PEAT.summer[0]) / (PEAT.summer[1] - PEAT.summer[0]))) *
+    smoothTo((mean - PEAT.thaw[0]) / (PEAT.thaw[1] - PEAT.thaw[0])) * (1 - smoothTo((sq - PEAT.steep[0]) / (PEAT.steep[1] - PEAT.steep[0])));
+  if (k <= 0) return 0;
+  const w = PEAT.wide / 2 / LATTICES[PEAT.lattice];
+  return -PEAT.depth * k * (1 - smoothTo((edgeIn(q, PEAT.lattice, PEAT.salt, PEAT.bend) - w * (1 - PEAT.wall)) / (w * PEAT.wall)));
+}
+/** How far a point is from the edges of a lattice's cells (its points jittered, bent by `bend` of a cell): in cells. GLSL edgeIn_: the same. */
+function edgeIn(q: V3, lattice: number, salt: number, bend: number): number {
+  const at_ = at(q, lattice);
+  const p = bend > 0 ? at_.map((v, k) => v + bend * (soft(q, lattice, salt + 3 + k) - 0.5)) : at_;
   const [cx, cy, cz] = [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])];
   const [fx, fy, fz] = [p[0] - cx, p[1] - cy, p[2] - cz];
   let [d1, d2] = [9, 9];
   for (let k = 0; k < 27; k++) {
     const [ox, oy, oz] = [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1, Math.floor(k / 9) - 1];
     const [x, y, z] = [cx + ox, cy + oy, cz + oz];
-    const [ax, ay, az] = [ox + hash3(x, y, z, FROST.salt) - fx, oy + hash3(x, y, z, FROST.salt + 1) - fy, oz + hash3(x, y, z, FROST.salt + 2) - fz];
+    const [ax, ay, az] = [ox + hash3(x, y, z, salt) - fx, oy + hash3(x, y, z, salt + 1) - fy, oz + hash3(x, y, z, salt + 2) - fz];
     const d = ax * ax + ay * ay + az * az;
     if (d < d1) [d2, d1] = [d1, d];
     else if (d < d2) d2 = d;
@@ -177,6 +195,25 @@ const smoothTo = (t: number) => {
   const c = Math.min(1, Math.max(0, t));
   return c * c * (3 - 2 * c);
 };
+/**
+ * Its hills by its climate (docs/biomes-plan/10): where it is wet and its ground thaws, soil creeps and rounds its crests over `round` m either side of
+ * their line (a top's radius round / slope: 15 to 50 m on slopes of 1 to 0.3, sharper the steeper, the faster it wears: S245); where it is dry, the
+ * feet of its slopes worn back into pediments, its relief under what it rises about falling `foot` as steeply, the break sharp (some 0.5 to 7°: S246).
+ * By its wets (its rain over its dry edge, climate.ts edgeOf: `wet` and `dry`) and its year's mean (`thaw`), at its map's height. GLSL formBy: the same.
+ */
+export const FORMED = { round: 15, wet: [1, 2], thaw: [-2, 2], foot: 0.2, dry: [0.4, 0.9] } as const;
+export type Formed = { round: number; foot: number };
+/** No forms: the relief as it was (the far land's, the system viewer's). */
+export const UNFORMED: Formed = { round: 0, foot: 1 };
+/** Its forms where its year's mean is `mean` °C, its rain `rain` m a year and its rain's season adds `term` to its dry edge (globe.ts yearOf). */
+export function formedBy(mean: number, rain: number, term: number): Formed {
+  const wets = rain / Math.max(0.02, 0.02 * mean + term);
+  const wet = smoothTo((wets - FORMED.wet[0]) / (FORMED.wet[1] - FORMED.wet[0])) * smoothTo((mean - FORMED.thaw[0]) / (FORMED.thaw[1] - FORMED.thaw[0]));
+  const dry = 1 - smoothTo((wets - FORMED.dry[0]) / (FORMED.dry[1] - FORMED.dry[0]));
+  return { round: FORMED.round * wet, foot: 1 - (1 - FORMED.foot) * dry };
+}
+/** Its relief with its slopes' feet worn back (`FORMED`): under what it rises about (`about`: reliefAbout), only `foot` of its fall. GLSL footed. */
+export const footed = (relief: number, about: number, foot: number) => (relief >= about ? relief : about - (about - relief) * foot);
 /** What the relief read last by `reliefAt` rises about (`shored`'s mean), as mountainous as that. */
 export const seenAbout = (up: number) => reliefAbout(up, G_);
 
@@ -209,6 +246,16 @@ export const RELIEF_GLSL = `
 ${ZERO_GLSL}uniform ivec3 u_cell[${LATTICES.length}];
 uniform vec3 u_in[${LATTICES.length}];
 ${LATTICES.map((_, i) => `const mat3 R${i}_ = ${scaled(i)};`).join('\n')}
+// Its forms by its climate (relief.ts FORMED, formedBy: the same): how far its crests are rounded, m either side; how steep its slopes' feet are left.
+// None but where they are set (formBy): the far land's and the system viewer's relief as it was.
+float round_ = 0.0;
+float foot_ = 1.0;
+void formBy(float mean, float rain, float term) {
+  float wets = rain / max(0.02, 0.02 * mean + term);
+  round_ = ${f(FORMED.round)} * smoothstep(${f(FORMED.wet[0])}, ${f(FORMED.wet[1])}, wets) * smoothstep(${f(FORMED.thaw[0])}, ${f(FORMED.thaw[1])}, mean);
+  foot_ = 1.0 - ${f(1 - FORMED.foot)} * (1.0 - smoothstep(${f(FORMED.dry[0])}, ${f(FORMED.dry[1])}, wets));
+}
+float footed(float relief, float about) { return relief >= about ? relief : about - (about - relief) * foot_; }
 float lattice_(int i, mat3 m, vec3 q, int n) {
   vec3 p = u_in[i] + m * q;
   vec3 cell = floor(p);
@@ -256,7 +303,7 @@ vec4 crestFrom_(vec4 r, float size, float px, mat3 J) {
   if (k >= 1.0) return vec4(${f(RIDGED)}, 0.0, 0.0, 0.0);
   float v = 0.5 + ${f(SPREAD)} * (r.x - 0.5);
   // (Rounded over px, as CREASE has it, along its slope at the point itself; its slope the sharp crest's.)
-  float a = roundedAbs(abs(2.0 * v - 1.0), min(${f(CREASE.px)} * px, ${f(CREASE.size)} * size) * ${f(2 * SPREAD)} * length(transpose(J) * r.yzw));
+  float a = roundedAbs(abs(2.0 * v - 1.0), max(round_, min(${f(CREASE.px)} * px, ${f(CREASE.size)} * size)) * ${f(2 * SPREAD)} * length(transpose(J) * r.yzw));
   return vec4(1.0 - a + (${f(RIDGED)} - 1.0 + a) * k, -2.0 * (2.0 * v - 1.0 < 0.0 ? -1.0 : 1.0) * ${f(SPREAD)} * (1.0 - k) * r.yzw);
 }
 // (Read only where px sees it at all.)
@@ -490,16 +537,17 @@ float fineOf(vec3 q, float px) {
 }
 // Frost-cracked ground (relief.ts cracks, frostAt: the same): how far from the nearest crack, in cells; how far its cracks lower the land, m, by its year's
 // mean and its summer at its map's height, lost as a piece grows too coarse to hold them.
-float cracks_(vec3 q) {
-  vec3 p = u_in[${FROST.lattice}] + R${FROST.lattice}_ * q;
+float edgeIn_(int i, mat3 m, vec3 q, int salt, float bend) {
+  vec3 p = u_in[i] + m * q;
+  if (bend > 0.0) p += bend * (vec3(lattice_(i, m, q, salt + 3), lattice_(i, m, q, salt + 4), lattice_(i, m, q, salt + 5)) - 0.5);
   vec3 cell = floor(p);
-  ivec3 c = u_cell[${FROST.lattice}] + ivec3(cell);
+  ivec3 c = u_cell[i] + ivec3(cell);
   vec3 f = p - cell;
   float d1 = 9.0;
   float d2 = 9.0;
   for (int k = 0; k < 27 + u_zero; k++) {
     ivec3 o = ivec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
-    vec3 a = vec3(o) + vec3(one3(c + o, ${FROST.salt}), one3(c + o, ${FROST.salt + 1}), one3(c + o, ${FROST.salt + 2})) - f;
+    vec3 a = vec3(o) + vec3(one3(c + o, salt), one3(c + o, salt + 1), one3(c + o, salt + 2)) - f;
     float d = dot(a, a);
     if (d < d1) {
       d2 = d1;
@@ -507,6 +555,17 @@ float cracks_(vec3 q) {
     } else if (d < d2) d2 = d;
   }
   return sqrt(d2) - sqrt(d1);
+}
+float cracks_(vec3 q) { return edgeIn_(${FROST.lattice}, R${FROST.lattice}_, q, ${FROST.salt}, 0.0); }
+// Blanket peat's hags (relief.ts PEAT, peatAt: the same): how far its gullies lower the land, m, by its year's mean, its summer, its wets and its
+// relief's slopes² (slopes_), lost as a piece grows too coarse to hold them.
+float peatOf(vec3 q, float px, float mean, float summer, float wets, float sq) {
+  float k = smoothstep(${f(PEAT.wet[0])}, ${f(PEAT.wet[1])}, wets) * (1.0 - smoothstep(${f(PEAT.summer[0])}, ${f(PEAT.summer[1])}, summer)) *
+    smoothstep(${f(PEAT.thaw[0])}, ${f(PEAT.thaw[1])}, mean) * (1.0 - smoothstep(${f(PEAT.steep[0])}, ${f(PEAT.steep[1])}, sq));
+  float gone = lost(px, ${f(LATTICES[PEAT.lattice]!)});
+  if (k <= 0.0 || gone >= 1.0) return 0.0;
+  float w = ${f(PEAT.wide / 2 / LATTICES[PEAT.lattice]!)};
+  return -${f(PEAT.depth)} * k * (1.0 - gone) * (1.0 - smoothstep(w * ${f(1 - PEAT.wall)}, w, edgeIn_(${PEAT.lattice}, R${PEAT.lattice}_, q, ${PEAT.salt}, ${f(PEAT.bend)})));
 }
 float frostOf(vec3 q, float px, float mean, float summer) {
   float k = (1.0 - smoothstep(${f(FROST.mean[0])}, ${f(FROST.mean[1])}, mean)) * smoothstep(${f(FROST.ice[0])}, ${f(FROST.ice[1])}, summer);
@@ -555,6 +614,8 @@ function softD(q: V3, i: number, n: number, px: number, out: number[]): void {
   out[2] = s * (m[1]! * raw[1]! + m[4]! * raw[2]! + m[7]! * raw[3]!);
   out[3] = s * (m[2]! * raw[1]! + m[5]! * raw[2]! + m[8]! * raw[3]!);
 }
+/** How far its climate rounds its crests where `heldRelief` reads them now, m either side (FORMED). */
+let rounding = 0;
 /** Its ridges, rounded as seen over px m (`CREASE`), and their slope (the sharp crest's): into out. Warped: q the warped point, its slope taken back. */
 function crestD(q: V3, i: number, n: number, px: number, out: number[], warped = false): void {
   const p = at(q, i);
@@ -568,7 +629,8 @@ function crestD(q: V3, i: number, n: number, px: number, out: number[], warped =
   // (Rounded over px, as CREASE has it, along its slope at the point itself: a warped crest's taken back through the warp; its slope the sharp
   // crest's.)
   const [ux, uy, uz] = warped ? unwarp([gx, gy, gz], 0) : [gx, gy, gz];
-  const a = roundedAbs(Math.abs(2 * v - 1), Math.min(CREASE.px * px, CREASE.size * LATTICES[i]!) * 2 * SPREAD * Math.hypot(ux, uy, uz));
+  // (Or as its climate rounds it, FORMED: whichever is wider.)
+  const a = roundedAbs(Math.abs(2 * v - 1), Math.max(rounding, Math.min(CREASE.px * px, CREASE.size * LATTICES[i]!)) * 2 * SPREAD * Math.hypot(ux, uy, uz));
   out[0] = 1 - a + (RIDGED - 1 + a) * k;
   const s = -2 * sign * SPREAD * (1 - k);
   out[1] = s * gx;
@@ -593,9 +655,11 @@ const add = (g: number[], k: number, v: readonly number[]) => {
 /**
  * Its hills, uplands and massifs, as mountainous (up) and as cut (cut), seen over px m (its hills over hillsPx), each size held by the slope of
  * those coarser than it (`HOLD`); its slope (rise over run, in the point's frame) into g, its parts' slopes² summed as g[3], the rise of its sizes
- * under a kilometre about their means as g[4] (what a valley's floor smooths: `floored`), its uplands' valleys as g[5]. GLSL reliefOf: the same.
+ * under a kilometre about their means as g[4] (what a valley's floor smooths: `floored`), its uplands' valleys as g[5]; its crests as its climate
+ * rounds them (`form`: FORMED; its feet worn back after, `footed`). GLSL reliefOf: the same.
  */
-export function heldRelief(q: V3, up: number, cut: number, px: number, hillsPx: number, g: number[]): number {
+export function heldRelief(q: V3, up: number, cut: number, px: number, hillsPx: number, g: number[], form: Formed = UNFORMED): number {
+  rounding = form.round;
   const t = Math.min(1, Math.max(0, up / 0.6));
   const hk = 0.45 + 0.55 * t * t * (3 - 2 * t);
   g[0] = g[1] = g[2] = g[3] = g[4] = g[5] = 0;

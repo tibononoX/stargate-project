@@ -139,19 +139,7 @@ polygons on frozen ground, peat hags, a savanna's mounds, hills rounded where it
 Checked: the same shots before and after from 2, 45 and 300 m in six biomes on three worlds; how evenly the trees stand (Clark and Evans's R), gaps
 and patches by size, against part 10; no frame time, the tiles' making measured.
 **Planned** (2026-12-13, the owner: B15); turf.ts theirs to change too ("Yes, turf.ts too").
-**Started** (2026-12-13), its first slice, each cover's make-up (biomeKit.ts `stand`, cover.ts standOf, standHere, land.ts woodBy, turf.ts woodsBy):
-woods, taiga and jungle under one roof with the gaps of fallen trees, 5.9, 3.1 and 4.6 % of the land (the woods' 2.8 a hectare, 230 m² on average,
-within [S227] and [S228]; the jungle's smaller), more open on ridges and sunny slopes and closed on valleys' floors, the taiga's sunny sides the other
-way; a savanna's trees standing apart, on no wood's groves. The far land, the planet from space, the ground underfoot, the grass and what lies there
-stand the same; the card and the processor tree for tree. Their old meadows gone, a wood's blocks hold a third more trees. Its second slice
-(treePlaces.ts ONE_KIND, AGES, HEIGHTS, BURNS; canopy.ts firsBy): stands of one kind, three trees in four their stand's (a jungle's each its own: a
-lowland rainforest is mixed), painted so from afar; young trees at gaps' and woods' edges, old ones where the trees stand apart; taller on valleys'
-floors, lower on ridges; a taiga's patches of one age by its last fire, a quarter young, small and thick with birches, over a third old and taller
-(S231 to S233). Its third slice's first half (treePlaces.ts MOUNDS, clumpOf; forms.ts THICKETS): a savanna's termite mounds evenly spaced, one a
-square of some 55 m, 3 a hectare; on half the worlds trees and thorns crowd them in thickets (S238), on the others their tops bare of trees (S237);
-its trees and thorns on the same small clumps (S236). The ground's own shapes, first (relief.ts FROST): frozen ground cracked into polygons some 18 m
-across, their troughs 0.5 m deep and 3 m wide, where the year's mean at the map's height is under -3 °C, whole under -6 (S248), none on lasting ice.
-Next: hummocks and the mounds of fallen trees, peat hags, hills by climate.
+**Done** (2026-12-13): every slice, each in [part 10](10-each-biome-its-structure.md)'s "What is done".
 
 ## Phase 7: the mild coasts
 

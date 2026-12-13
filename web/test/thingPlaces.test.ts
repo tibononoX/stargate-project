@@ -6,7 +6,7 @@ import { chartOfLatLon, mapWayOf, planet, recentre, UP } from '../src/tuner/came
 import { onMap } from '../src/tuner/camera/globeMap.ts';
 import { climates, groundAt, KAWOOSH, KAWOOSH_MARGIN, limits, points, TREE, woodedAt } from '../src/tuner/camera/land.ts';
 import { frameAt, thingsAtGate } from '../src/tuner/camera/glThings.ts';
-import { areaOf, BIG, bigOf, BREAKS, SHOWS, CLASSES, classOf, coverOf, FIELDS, FINE, fineOf, gatheredThings, kindOf, LAIN, LIES, liesOf, mayBe, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, southOf, thingsIn, TREE_ROOM, warmthOf, WARMTH, wideOf, widestFirst, type Which } from '../src/tuner/camera/thingPlaces.ts';
+import { areaOf, BIG, bigOf, BREAKS, KIND_BITS, SHOWS, CLASSES, classOf, coverOf, FIELDS, FINE, fineOf, gatheredThings, kindOf, LAIN, LIES, liesOf, mayBe, OFTEN, PATCHES_OF, ROCKY, ROOMS, SHADED, SIZED, SLOPES, southOf, thingsIn, TREE_ROOM, warmthOf, WARMTH, wideOf, widestFirst, type Which } from '../src/tuner/camera/thingPlaces.ts';
 import { acrossOf, BLOCK, chartFit, footOf, gathered, latticeOf, moundIn, moundNear, MOUNDS, onChart, PATCHES, RAW, TILE, TILES, treesIn, wayOfCell, WORDS, type Trees } from '../src/tuner/camera/treePlaces.ts';
 import { GROWN_FS, LIES_FS } from '../src/tuner/camera/treePlacesGlsl.ts';
 import { FRAMES, PAIRS, picturedOf, PLANT_TINT, speckVs, thingVs } from '../src/tuner/camera/thingsGlsl.ts';
@@ -107,6 +107,22 @@ describe('where each rock, bush and flower is', () => {
     expect(a(desert.big, 'mound')).toBe(0);
     expect(a(desert.small, 'tussock') > 0).toBe(!has(worldForms().bits, 'cactus'));
     expect(a(woods, 'thorn', 'mound', 'greyShrub')).toBe(0);
+  });
+
+  it("heaves a tundra's ground into earth hummocks and leaves an old wood's floor its windthrow mounds; both past the first 32 kinds, kept whole (part 10)", { timeout: 120_000 }, () => {
+    const a = (r: { things: Lying[]; hectares: number }, ...of: Kind[]) => count(r.things, ...of) / r.hectares;
+    const tundras = ([[-48, -90], [-56, 90], [-39, -33], [-12, 174]] as const).map((at) => round('small', at));
+    const tundra = { things: tundras.flatMap((r) => r.things), hectares: tundras.reduce((sum, r) => sum + r.hectares, 0) };
+    const [woods, savanna] = [round('big', AT.woods), round('big', AT.savanna)];
+    expect(KINDS.indexOf('hummock')).toBeGreaterThan(31);
+    expect(KINDS.indexOf('tipMound')).toBeGreaterThan(31);
+    expect(KINDS.length).toBeLessThanOrEqual(2 ** KIND_BITS);
+    // (Lying() reads each back from what is kept: its kind and its size there whole.)
+    expect(a(tundra, 'hummock')).toBeGreaterThan(30);
+    for (const h of tundra.things.filter((t) => t.kind === 'hummock')) expect(h.size).toBeGreaterThanOrEqual(SIZED.hummock[0] - 1e-9);
+    expect(a(woods, 'tipMound')).toBeGreaterThan(10);
+    expect(a(woods, 'tipMound')).toBeLessThan(80);
+    expect(a(savanna, 'tipMound') + a(round('small', AT.savanna), 'hummock')).toBe(0);
   });
 
   it("stands a savanna's termite mounds evenly spaced where their squares have them, its thorns crowding them where its world has thickets (part 10)", { timeout: 120_000 }, () => {
@@ -303,8 +319,8 @@ describe('where each rock, bush and flower is', () => {
       expect(near, kind).toContain(ball);
     }
     expect(COVERS.length).toBeLessThan(32);
-    // (Five bits each: things.ts KINDS has them all.)
-    expect(KINDS.length).toBeLessThanOrEqual(32);
+    // (Its covers in five bits; its kinds in six, past 32 with the ground's own shapes: things.ts KINDS has them all.)
+    expect(KINDS.length).toBeLessThanOrEqual(2 ** KIND_BITS);
     expect(FINE).toBe(4);
   });
 });

@@ -8,7 +8,7 @@ import { biomeAt, summerDry, type QuickBiome } from './biomes.ts';
 import { pastNoon } from './climate.ts';
 import { CHANNELS, aside, faceWay, levelSize, LEVELS, mapAt, noise3, TILE, TILE_SIDE, tileOf, wayFace, WET, type GatePlace, type GlobeMap, type MapPlan, type V3 } from './globeMap.ts';
 import { FLAT, flatAround, OWN, ownAbout, ownAt, steepAround } from './land.ts';
-import { BY_SEA, bumped, fineOf, OWN_AT, rolled, shored } from './relief.ts';
+import { BY_SEA, bumped, fineOf, footed, formedBy, OWN_AT, rolled, shored } from './relief.ts';
 
 /** Its own stream of draws (TERRAIN_RULES section 8). */
 export const STREAM = 2030;
@@ -284,7 +284,9 @@ export function placesOf(map: GlobeMap, env: Environment, gravity: number, dange
     const above = at[0]!;
     const [belts, rugged] = [at[3]! * drawn.ridges, drawn.rugged(above)];
     // Dry as it is drawn there (its map, its rolling land, its own hills at the gate), out of a lake's water.
-    const relief = ownAt(OWN_AT, belts, rugged, false);
+    // (Its hills by its climate: relief.ts FORMED.)
+    const form = formedBy(at[1]!, at[2]!, climate[1]!);
+    const relief = footed(ownAt(OWN_AT, belts, rugged, false, form), ownAbout(belts), form.foot);
     const stands = above + shored(above, drawn.mid, relief, ownAbout(belts)) + bumped(above) * fineOf(OWN_AT) > DRY && !(wet[0]! > above);
     // Its region's slope: its own relief, its map's and its rolling land's (the last two growing with the map's height near its sea's level: relief.ts `BY_SEA`).
     let tilt = drawn.tilt * rolled(above);
