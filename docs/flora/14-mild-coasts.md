@@ -90,6 +90,7 @@ Dark, glossy, round-headed, the same all year; on its dry side tall pale gums ov
   years and more.
 - **By the seed**: how silver, how split. Never straight, never dark. **Wind**: it flickers from green to white.
 - **Make**: tried: trunk 1.3, limbs 5, reach 2.3, rise 1.9, r0 0.45, clump 1.15, cards 330 of 0.2.
+- **Made** (2026-12-13): trunk 1.3 bent its own way, 5 limbs, 160 cards of narrow silver leaves: 12,100; cream flowers, black fruit in winter.
 
 ### `stonePine` Umbrella pine
 **Must**, phase 7 · the broadleaf maker with needle sprigs and low tiers · 18,400 and 5,600 (tried, counted)
@@ -102,6 +103,7 @@ Dark, glossy, round-headed, the same all year; on its dry side tall pale gums ov
   as one.
 - **By the seed**: how flat, how high the mast. Against the acacia: a thicker, darker crown, one clean trunk.
 - **Make**: tried: trunk 8, limbs 6, reach 4.4, rise 3, r0 0.36, clump 2.2, flat 0.42, `tier` 0.45; its domes should merge more: clump 2.6.
+- **Made** (2026-12-13): trunk 8, all limbs from 0.92 of it, clump 2.6, flat 0.42, tier 0.45, needle brushes on the pine's red plates: 10,100.
 
 ### `cypress` Column cypress; the juniper
 **Must**, phase 7 · the conifer maker with other numbers · 3,800 and 1,700 (tried, counted)
@@ -114,6 +116,7 @@ Dark, glossy, round-headed, the same all year; on its dry side tall pale gums ov
   years.
 - **Make**: tried: 14 m, 1.1 storeys a metre, boughs 0.035 of its height, rising. The poplar is its leafy, bare-in-winter cousin
   ([16](16-water-and-wet-ground.md)).
+- **Made** (2026-12-13): the conifer's maker, 1.1 storeys a metre, short rising boughs, fat clumps of scale sprigs: 2,700; a dark column.
 
 ### `laurel` Dark evergreen broadleaf: laurel and holm oak
 **Must**, phase 7 · the broadleaf maker, numbers alone · 18,700 and 6,400 (tried, counted)
@@ -128,6 +131,7 @@ Dark, glossy, round-headed, the same all year; on its dry side tall pale gums ov
   pale, never bare.
 - **Wind**: glitters. **Make**: tried: trunk 3.5, limbs 5, reach 3.2, rise 4, r0 0.32, clump 2.1, flat 0.9, cards 460; a little gloss in the light on
   its leaves.
+- **Made** (2026-12-13): trunk 3.5, limbs 5, 230 dark cards of the beech's cut: 11,100; lime new leaves in spring.
 
 ### `gum` Gum
 **Must**, phase 7 · the broadleaf maker, numbers alone · 18,800 and 5,100 (tried, counted)
@@ -141,6 +145,7 @@ Dark, glossy, round-headed, the same all year; on its dry side tall pale gums ov
 - **By the seed**: bark white, salmon, or dark and furrowed; leaves blue, grey or olive. Never a dense crown. **Wind**: the bundles toss apart, bark
   strips flap.
 - **Make**: tried: trunk 11, limbs 4, reach 4.6, rise 6.5, r0 0.5, clump 1.9, flat 0.62, weep 0.5, cards 200. A bark to add: patches.
+- **Made** (2026-12-13): trunk 15 white and smooth, 4 limbs, hanging narrow leaves (weep 0.5): 11,700. Its bark's patches not yet.
 
 ### `giantFir` Giant conifer
 **Must**, phase 7 · the conifer maker with other numbers · 17,100 and 9,500 (tried, counted)
@@ -156,6 +161,7 @@ Dark, glossy, round-headed, the same all year; on its dry side tall pale gums ov
   sound below.
 - **Make**: tried: 52 m, boughs from 0.32 of its height, 0.42 storeys a metre, 0.1 of its height long; sprigs of 1.1 m. Its trunk needs the wood's
   mesh: a flared foot.
+- **Made** (2026-12-13): 52 m, boughs from 0.38 of it, 0.24 storeys a metre, sprigs of 1.7 m: 13,300, within the middle level's 6,000.
 
 ### `mossMaple` Maple in moss
 **Must**, phase 7 · the mossy tree's numbers, larger, with sleeves and fringes · ~17,000
@@ -167,6 +173,7 @@ Dark, glossy, round-headed, the same all year; on its dry side tall pale gums ov
 - **Its year**: lime in spring; green; clear gold in autumn, glowing under the firs; bare, all moss. **By the seed**: gold, orange or red; moss lime
   to olive.
 - **Wind**: the fringes swing. **Make**: trunk 3.2, limbs 5, reach 5, rise 4.2, r0 0.42, clump 2, flat 0.6, cards 220 of 0.5 (not tried).
+- **Made** (2026-12-13): trunk 5, 5 limbs, its bark all moss, 90 hand-shaped leaves, 40 beards and 6 rosettes on its limbs: 11,500.
 
 ### `araucaria` Candelabra conifer
 Later · the conifer maker, its whorls far apart, leaves at the boughs' ends alone · ~8,000 · after the monkey puzzle [F106]

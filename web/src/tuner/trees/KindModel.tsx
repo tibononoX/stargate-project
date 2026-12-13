@@ -61,6 +61,10 @@ const WOODS: readonly { label: string; mix: readonly (readonly [KindName, number
   { label: 'Tundra, wet', mix: [['cottonGrass', 10], ['dwarfShrub', 4], ['cushion', 2]], count: 80, shows: ['cottonGrass'] },
   { label: 'Steppe', mix: [['featherGrass', 12], ['tussock', 4], ['tumbleweed', 1]], count: 90, shows: ['featherGrass', 'tumbleweed'] },
   { label: 'High moor of the hot belt', mix: [['giantRosette', 8], ['tussock', 6], ['cushion', 2]], count: 50, shows: ['giantRosette'] },
+  { label: 'Mediterranean', mix: [['olive', 5], ['stonePine', 2], ['cypress', 2], ['gorse', 4], ['laurel', 1]], count: 40, shows: ['olive', 'stonePine', 'cypress'] },
+  { label: 'Evergreen forest', mix: [['laurel', 6], ['gum', 3], ['flowerBush', 3], ['bracken', 3]], count: 50, shows: ['laurel', 'gum', 'flowerBush'] },
+  { label: 'Heath', mix: [['heather', 12], ['gorse', 3], ['bracken', 3], ['birch', 1, 0.6]], count: 80, shows: ['heather', 'gorse', 'bracken'] },
+  { label: 'Temperate rainforest', mix: [['giantFir', 5], ['mossMaple', 3], ['fern', 6], ['log', 2]], count: 50, shows: ['giantFir', 'mossMaple'] },
 ];
 const woodOf = (kind: KindName) => WOODS.find((w) => w.shows?.includes(kind)) ?? WOODS.find((w) => w.mix.some(([k]) => k === kind))!;
 

@@ -119,6 +119,8 @@ Builds: olive, stone pine, cypress, lavender; laurel (the holm oak too) and gum,
 bracken; the rainforest's giant firs, mossy maples and great fallen trunks; the mediterranean's year, green in winter; heath and woods in sharp
 patches.
 Checked: each on the coasts part 03 says, and nowhere else; purple heath at summer's end.
+**Started** (2026-12-13): its seven trees and four low plants modelled in three ages, through the year, on the 3D models page only
+([FLORA](../FLORA.md)); the araucaria (later) not yet.
 
 ## Phase 8: wet ground
 

@@ -1572,4 +1572,32 @@ export function wrack(seed: number, o: Wrack): Mesh {
   return m;
 }
 
+/**
+ * Bracken (the flora's): `fronds` fronds over a patch `patch` wide, each by itself from the ground: a stalk `high`, then its blade bent level at
+ * the top, `wings` pairs of feathered wings held level, each smaller than the last.
+ */
+export type Bracken = { fronds: number; high: number; wide: number; wings: number; patch: number; cols: [V3, V3] };
+export function bracken(seed: number, o: Bracken): Mesh {
+  const m = new Mesh(), r = rng(seed);
+  m.bark = o.cols[1];
+  for (let i = 0; i < (MID ? Math.ceil(o.fronds / 2) : o.fronds); i++) {
+    const a = r() * 6.28, d = Math.sqrt(r()) * (o.patch / 2);
+    const foot: V3 = [Math.cos(a) * d, -0.01, Math.sin(a) * d];
+    const b = r() * 6.28, way: V3 = [Math.cos(b), 0, Math.sin(b)], side: V3 = [-way[2], 0, way[0]];
+    const H = o.high * (0.75 + 0.35 * r()), W = o.wide * (0.75 + 0.35 * r());
+    const top = add(foot, add(mul(way, H * 0.12), [0, H, 0]));
+    limb(m, [foot, add(foot, [0, H * 0.6, 0]), top], 0.006, 0.004, 3, m.bark, M.smoothBark);
+    const col = mix(o.cols[1], o.cols[0], r()), k = LOOSE ? 0.449 * LOOSE() : 0;
+    const wings = MID ? Math.ceil(o.wings / 2) : o.wings;
+    for (let j = 0; j < wings; j++) {
+      const f = j / wings, at = add(top, add(mul(way, W * 0.55 * f), [0, -0.04 * f, 0]));
+      for (const s of [-1, 1]) {
+        const tip = add(at, add(mul(side, s * W * 0.5 * (1 - 0.8 * f)), mul(way, W * 0.12)));
+        card(m, [at, tip], () => W * 0.09 * (1 - 0.6 * f), () => [0, 1, 0], col, MAT.fern + k, () => [0, 1, 0]);
+      }
+    }
+  }
+  return m;
+}
+
 export { witnessBroadleaf, Mesh, LEAF, LEAF2, BARK, TUFT, M as MATS };

@@ -240,6 +240,8 @@ int yearOf(int m, float k) {
   // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
   // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
   bool bud = m == ${MAT.bud} || head(m);
+  // (Beards of moss stay all year, on a bare tree too.)
+  if (m == ${MAT.beard}) return 0;
   if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.beard} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
   if (k < u_fruit.a) return 2;
   if (k < u_fruit.a + u_bloom.a) return 1;
