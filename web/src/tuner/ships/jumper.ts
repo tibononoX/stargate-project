@@ -122,11 +122,14 @@ type SidePlate = { level: number; poly: readonly P2[]; holes?: readonly (readonl
  * On the aft plate, over the pod, as the last frames of the show's film of the ship folding its pods have it (laid flat on our hull like the pods' own
  * panels, outside the repo): along its foot a long recess, narrow at its fore end, so deep; over that a face like a flag standing out of it, flat on it,
  * its foot straight along the hull as the lines of the face on the pod's panel under it are (the owner, 2026-12-13: "isn't parallel to the one below";
- * the film's had it turned 2.5°, its fore end higher).
+ * the film's had it turned 2.5°, its fore end higher); what else of it runs along the hull, its head and the edge across its notch, straight along it too, its
+ * long slant parallel to the plate's own fore of it, turned about its middle, and the recess's long edges straight along it ("Same for this panel").
  */
-const AFT_RECESS: readonly P2[] = [[0.86, 3.47], [1.14, 3.235], [3.34, 3.245], [3.34, 3.36], [2.84, 3.36], [2.67, 3.49]];
+export const AFT_RECESS: readonly P2[] = [[0.848, 3.48], [1.134, 3.24], [3.34, 3.24], [3.34, 3.36], [2.84, 3.36], [2.683, 3.48]];
 const AFT_RECESS_DEEP = -0.1;
-const AFT_FLAG: readonly P2[] = [[1.257, 3.991], [0.938, 4.005], [0.934, 3.92], [1.099, 3.798], [0.617, 3.779], [0.732, 3.654], [1.763, 3.654]];
+/** That plate's head, where it slants down to run on lower, fore of the flag. */
+export const AFT_SLANT: readonly [P2, P2] = [[1.31, 4.36], [2.075, 3.92]];
+export const AFT_FLAG: readonly P2[] = [[1.205, 3.998], [0.936, 3.998], [0.936, 3.92], [1.112, 3.7885], [0.608, 3.7885], [0.732, 3.654], [1.803, 3.654]];
 /** On the fore plate beside the pod's panel a face that stands out of it, flat on it, as those on the panel do. */
 const FORE_FACE: readonly P2[] = [[5.47, 1.97], [5.51, 2.12], [5.565, 2.24], [6.01, 2.24], [6.04, 2.33], [6.27, 2.33], [6.515, 2.21], [7.405, 2.21], [7.545, 2.1], [7.64, 1.97]];
 const SIDE_PLATES: readonly SidePlate[] = [
@@ -158,7 +161,7 @@ const SIDE_PLATES: readonly SidePlate[] = [
   // Under them, aft: down to the channel over the pod.
   {
     level: SHOULDER,
-    poly: [[-0.2, 4.36], [1.31, 4.36], [2.075, 3.92], [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.045, 3.575], [3.64, 3.17], [-0.2, 3.17]],
+    poly: [[-0.2, 4.36], ...AFT_SLANT, [4.55, 3.92], [4.6, 3.87], [4.98, 3.87], [4.6, 3.575], [4.045, 3.575], [3.64, 3.17], [-0.2, 3.17]],
     holes: [AFT_RECESS],
   },
   // The six-sided plate, each of its slanting edges parallel to the one across the channel from it (the owner, 2026-12-13: "These solid lines needs to be

@@ -10,12 +10,13 @@ import { LEAF, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts
 import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
-import { HEADLIGHT, inOne, leafAt, makeJumper } from '../src/tuner/ships/jumper.ts';
+import { AFT_FLAG, AFT_RECESS, AFT_SLANT, HEADLIGHT, inOne, leafAt, makeJumper } from '../src/tuner/ships/jumper.ts';
 import { CORNERS, MAT, STRIDE, WALL, WORN } from '../src/tuner/ships/mesh.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
 import { FRAME, GLASS, GLYPHS } from '../src/tuner/ships/windshield.ts';
 import { STAND } from '../src/tuner/ships/side.ts';
+import type { P2 } from '../src/tuner/ships/relief.ts';
 import { corners, dot, facesOf, holesIn as holesOf, meet as meetOf, mul, skin, sub, type Box, type V3 } from './shipRays.ts';
 
 const jumper = makeJumper();
@@ -339,6 +340,14 @@ describe('the puddle jumper', () => {
       for (const [name, [r0, r1], from, to] of [['aft, over', [3.2, 3.4], 3.6, 4.1], ['aft, under', [2.86, 2.97], 3.55, 4.05], ['fore, over', [3.17, 3.4], 5.05, 5.6], ['fore, under', [2.88, 3.06], 5.05, 5.6]] as const)
         expect(Math.abs(across(r0, from, to) - across(r1, from, to)), `${name} (${side})`).toBeLessThan(0.006);
     }
+    // (On the aft plate the flag's head and the edge across its notch run straight along the hull, as its foot does and as the plate's own head, its edge up
+    // the notch upright, its long slant parallel to the plate's fore of it; the recess's long edges straight along it too: the owner, 2026-12-13.)
+    const slope = ([a, b]: readonly [P2, P2]) => (b[1] - a[1]) / (b[0] - a[0]);
+    const flag = AFT_FLAG.map((a, k): [P2, P2] => [a, AFT_FLAG[(k + 1) % AFT_FLAG.length]!]);
+    for (const k of [0, 3, 5]) expect(flag[k]![1][1], `the flag's edge ${k}`).toBe(flag[k]![0][1]);
+    expect(flag[1]![1][0]).toBe(flag[1]![0][0]);
+    expect(Math.abs(slope(flag[6]!) - slope(AFT_SLANT))).toBeLessThan(0.005);
+    for (const k of [1, 5]) expect(AFT_RECESS[(k + 1) % AFT_RECESS.length]![1], `the recess's edge ${k}`).toBe(AFT_RECESS[k]![1]);
   });
 
   it('has its roof and the plates beside it run on past its ramp as a hood, cut upright over the top and 40° aslant down to the pods, the sky showing between them', () => {
