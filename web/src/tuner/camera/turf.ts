@@ -9,10 +9,16 @@ import { HERE_GLSL } from './globeGlsl.ts';
 import { BLADE_TONE, CARDS_FROM, COMES_GLSL, FarGrass, GOES, GRASSES, GRASSES_GLSL, GRASS_NAMES, HEAD_TONE, STRAW_TONE, TUFT, TUFT_FEEDBACK, tuftsFrom, tuftsOn, type Grass } from './grassCards.ts';
 import { GROUND_GLSL, MATERIALS } from './groundPaint.ts';
 import { LOOK_GLSL, look } from './look.ts';
-import { coversAt, EDGE, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, SHIP_ROOM, SHIP_SPOT, WOODS, WOODS_COVER, type Covered } from './land.ts';
+import { coversAt, EDGE, GAPS, GROUND_BLOCK, groundAt, groundPatch, groundVersion, packCovers, SHIP_ROOM, WOODS, WOODS_COVER, type Covered } from './land.ts';
 
-/** The puddle jumper's place by the gate (land.ts `SHIP_SPOT`, `SHIP_ROOM`): its middle and its half sizes, along x and z from the gate, with its ramp down. */
-const SHIP_BOX = { at: [SHIP_SPOT.x, SHIP_SPOT.z + (SHIP_ROOM.ramp - SHIP_ROOM.nose) / 2], half: [SHIP_ROOM.half, (SHIP_ROOM.ramp + SHIP_ROOM.nose) / 2] } as const;
+/**
+ * The puddle jumper parked by the gate (land.ts `SHIP_SPOT`; the same by every gate), in its own frame from its middle (its nose +z; half a turn on the
+ * chart, so its own x and z are the chart's from it to its middle): its hull's half width, its nose, its belly's back (its ramp's hinge, ramp.ts `RAMP`),
+ * where its ramp's end lies once down (solid.ts `sweptBy`); how low the blades under it are pressed, m: under its belly (its floor 0.58 m over the
+ * ground, its belly 0.37), under its ramp no higher than its underside there, which slopes from its hinge to its tip on the ground: bent at its tip alone
+ * (the owner, 2026-12-14: "Make the grass bend under the lowered ramp, on its tip only").
+ */
+export const SHIP_GRASS = { half: SHIP_ROOM.half, nose: SHIP_ROOM.nose, back: -2.62, end: -5.08, under: 0.3, ramp: { tip: 0.03, hinge: 0.43 } } as const;
 
 export const TURF_GLSL = `
 ${LOOK_GLSL}
@@ -83,11 +89,7 @@ vec4 turfAt(vec3 q, vec2 p) {
   float worn = 1.0 - smoothstep(0.5, 2.3, way + 1.5 * (ragged - 0.5));
   float bare = smoothstep(0.66, 0.84, ${look('bare', 'q')} * 0.62 + ragged * 0.38);
   float grass = (1.0 - max(worn * 0.85, bare * 0.8)) * (1.0 - 0.8 * wood);
-  // (None under the puddle jumper parked by it nor where its ramp lies, shorter beside it: land.ts SHIP_SPOT; the same by every gate.)
-  vec2 ship = abs(g - vec2(${SHIP_BOX.at.map((v) => v.toFixed(3)).join(', ')})) - vec2(${SHIP_BOX.half.map((v) => v.toFixed(3)).join(', ')});
-  float byShip = length(max(ship, 0.0)) + min(max(ship.x, ship.y), 0.0);
-  grass *= smoothstep(-0.05, 0.3, byShip);
-  float tall = (0.45 + 0.55 * smoothstep(0.35, 0.7, ${look('tall', 'q')})) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass) * mix(0.55, 1.0, smoothstep(0.0, 1.5, byShip));
+  float tall = (0.45 + 0.55 * smoothstep(0.35, 0.7, ${look('tall', 'q')})) * mix(0.62, 1.0, smoothstep(6.0, 20.0, off)) * (0.55 + 0.45 * grass);
   return vec4(grass, wood, tall, ${look('dry', 'q')} * 0.7 + ${look('dry2', 'q')} * 0.3);
 }
 vec3 grassAt(vec3 grass, float dry) { return grass * mix(vec3(0.78, 0.93, 0.8), vec3(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, dry)); }`;
@@ -278,6 +280,8 @@ layout(location = 4) in vec4 a_tone;
 layout(location = 5) in vec4 a_lie;
 uniform vec3 u_eyeAt;
 uniform vec3 u_whoAt;
+// The puddle jumper parked by the gate: its middle on the chart, how far its ramp is down (0 shut, 1 down); far off where it is not (glTrial.ts).
+uniform vec3 u_shipAt;
 ${GRASSES_GLSL}
 uniform vec4 u_wind;
 out vec3 v_at;
@@ -319,6 +323,19 @@ void main() {
   vec2 from = p - u_whoAt.xz;
   float near = (1.0 - smoothstep(0.12, 0.5, length(from))) * step(abs(y - u_whoAt.y), 0.4);
   lean += normalize(from + 1e-3) * near * 1.6;
+  // (Pressed down under the puddle jumper parked by the gate, as where one stands, out from under its middle: under its belly no higher than it, under its
+  // ramp once down flat on the ground; never into its cabin. Turned half a turn, its nose along -z: SHIP_GRASS.)
+  vec2 s = vec2(u_shipAt.x - p.x, u_shipAt.y - p.y);
+  float aside = 1.0 - smoothstep(${SHIP_GRASS.half.toFixed(2)} - 0.1, ${SHIP_GRASS.half.toFixed(2)} + 0.15, abs(s.x));
+  float hull = aside * smoothstep(${SHIP_GRASS.back.toFixed(2)} - 0.15, ${SHIP_GRASS.back.toFixed(2)} + 0.1, s.y) * (1.0 - smoothstep(${SHIP_GRASS.nose.toFixed(2)} - 0.1, ${SHIP_GRASS.nose.toFixed(2)} + 0.15, s.y));
+  float ramp = aside * u_shipAt.z * smoothstep(${SHIP_GRASS.end.toFixed(2)} - 0.15, ${SHIP_GRASS.end.toFixed(2)}, s.y) * (1.0 - smoothstep(${SHIP_GRASS.back.toFixed(2)}, ${SHIP_GRASS.back.toFixed(2)} + 0.2, s.y));
+  float pressed = max(hull, ramp);
+  float cap = ramp > hull ? mix(${SHIP_GRASS.ramp.tip.toFixed(2)}, ${SHIP_GRASS.ramp.hinge.toFixed(2)}, clamp((s.y - ${SHIP_GRASS.end.toFixed(2)}) / ${(SHIP_GRASS.back - SHIP_GRASS.end).toFixed(2)}, 0.0, 1.0)) : ${SHIP_GRASS.under.toFixed(2)};
+  // (Only what is taller than what is over it is bent: as much as it is.)
+  pressed *= clamp(1.0 - cap / max(tall, 1e-3), 0.0, 1.0) * 2.0;
+  pressed = min(pressed, 1.0);
+  lean += vec2(sign(-s.x + 1e-3), 0.0) * pressed * 1.6;
+  tall = mix(tall, min(tall, cap), min(1.0, max(hull, ramp)));
   float bend = up * up * tall;
   // (A stem's stalk thin, its head wide: a plain blade's corners 1.15 out, its head as wide as a bent one's.)
   float shape = stem ? (head ? (plain ? ${(2.6 / 1.15).toFixed(3)} : 2.6) : 0.35) : 1.0;

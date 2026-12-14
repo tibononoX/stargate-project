@@ -64,13 +64,31 @@ export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: num
   const room = (on: boolean, from: number) => within && z > from - (on ? LAMPS_AT.off : LAMPS_AT.on);
   return { aft: room(was.aft, RAMP.hinge[1]), cockpit: room(was.cockpit, BULKHEAD) };
 }
-/** How long its lamps take to come up and to die down, s: near at once (the owner: "near instant, not eased it like this (just a little bit like half a second maybe?)"). */
-export const LAMPS_TIME = { up: 0.5, down: 0.5 } as const;
-/** Its lamps so much further on their way to what is asked, `dt` seconds on. */
-export function lampsOn(power: ShipLook['power'], asked: Lamps, dt: number): ShipLook['power'] {
-  const go = (now: number, to: boolean) => (to ? Math.min(1, now + dt / LAMPS_TIME.up) : Math.max(0, now - dt / LAMPS_TIME.down));
-  return { cockpit: go(power.cockpit, asked.cockpit), aft: go(power.aft, asked.aft) };
+/**
+ * How much of what the eye sees is its cabin (1 within it, none outside, half way in its doorways), the light of the lamps of the room it is in there
+ * (lux: some 300 on the whole lit, `power` as far as they are), and the share of the day's light on level ground that room's openings let in (the aft
+ * cabin through its doorway, the cockpit through its windshield too): what the eye is metered by inside (glSky360.ts `room`), so that it adapts indoors.
+ */
+export const CABIN = { lux: 300, day: { aft: 0.05, cockpit: 0.15 } } as const;
+export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }): { share: number; lux: number; day: number } {
+  const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
+  const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+  const share = s(1.15, 0.95, Math.abs(x)) * s(FLOOR + 2.3, FLOOR + 2.0, y) * s(FLOOR - 0.3, FLOOR + 0.2, y) * s(RAMP.hinge[1] - 0.5, RAMP.hinge[1] + 0.1, z) * s(4.2, 3.8, z);
+  const fore = z > BULKHEAD;
+  return { share, lux: CABIN.lux * (fore ? power.cockpit : power.aft), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
 }
+/** How long its lamps take to come up and to die down, s: near at once (the owner: "near instant", then "bring down the light turn on animation easeinout to 100ms"). */
+export const LAMPS_TIME = { up: 0.1, down: 0.1 } as const;
+/** How far its lamps are on their way to what is asked (0 out, 1 lit, evenly in time), `dt` seconds on. */
+export function lampsOn(way: ShipLook['power'], asked: Lamps, dt: number): ShipLook['power'] {
+  const go = (now: number, to: boolean) => (to ? Math.min(1, now + dt / LAMPS_TIME.up) : Math.max(0, now - dt / LAMPS_TIME.down));
+  return { cockpit: go(way.cockpit, asked.cockpit), aft: go(way.aft, asked.aft) };
+}
+/** How lit they are, so far on their way: eased in and out. */
+export const lampsShown = (way: ShipLook['power']): ShipLook['power'] => {
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  return { cockpit: ease(way.cockpit), aft: ease(way.aft) };
+};
 
 const made: Partial<Record<Level, Jumper>> = {};
 /** The ship at a level of detail (detail.ts), made the first time it is asked for. */

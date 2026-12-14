@@ -139,6 +139,24 @@ under it nor where its ramp lies, shorter beside it (turf.ts, from the same numb
 it (jumperHere.ts `PARKED_LOOK`). Seen in the browser pane on world 18: right of the gate, nothing in it, the grass gone under its ramp, a rock beside it
 outside its margin.
 
+## Lit as the land is (the owner, 2026-12-14)
+
+"Yes, light the jumper properly and efficiently" (docs/real-sky-plan/05, phases 2 and 3): in Play in 3D its program is compiled with `WORLD`
+(ships/glShip.ts `WORLD_FS`; the viewer keeps its own fixed day): what its colours reflect (light.ts `reflects`) under the world's light as the eye is
+open, the star's on what faces it (inside where it falls past the ship, its picture from the sun), the sky's as much as a face looks up and the sunlit
+ground's as much as it looks down (`open_`; inside as much as it sees through its openings), through the eye's curve once a pixel (`asSeen`, in place of
+the old power): no hand-made blue, no 2D wash, no sun share. Its lamps in lux (`LAMP_LUX`, some 300 on its floor), what glows of it in cd/m² (`GLOWS`), by
+the eye's exposure: bright at night, faint by day. Its glass mirrors the sky's and the ground's light and the star's glint. glTrial.ts gives it the
+world's light (`WorldLight`); `shipDay` and `dayOf` are gone. In its cabin the eye is metered by its cabin's light (jumperHere.ts `cabinFor`,
+glSky360.ts `room`): its lamps' and the day its openings let in, some 5 % aft, 15 % in the cockpit: it adapts indoors. No new texture read a pixel.
+Seen in the browser pane: world 3000 at noon (the owner: "Its light looks fine to me"), at dusk and by moonlight, the jumper one light with the land and
+the gate, blue-grey by the eye's night sight; airless P3W-451 at noon, its shade lit by the ground's light alone. Not seen: its cabin from inside by
+day since the eye's metering inside (the browser pane was in the owner's hands); its frame time not measured. Its lamps come up in 100 ms, eased in and
+out ("bring down the light turn on animation easeinout to 100ms": `lampsOn`, `lampsShown`).
+"remove the dirt patch completely under the jumper, just leave normal grass ... bend it properly (like player's feet does)", "Make the grass bend under
+the lowered ramp, on its tip only": no bare ground under it; its blades pressed as under one's feet (turf.ts `SHIP_GRASS`, `u_shipAt`): under its belly
+no higher than 0.3 m, out from under it, never into its cabin; under its lowered ramp no higher than its underside there, flat at its tip alone.
+
 ## After these (each asked about first)
 
 Flight from scratch: the ship as a body with its mass and how it turns (its inertia), the world's own gravity, its drive and its dampers; the controls

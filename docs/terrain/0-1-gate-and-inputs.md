@@ -24,7 +24,7 @@ world's gate is promised a biome any more.
   On a world with no such place, anywhere the gate can stand. Its own ground flat within 1° (the owner, 2026-12-10; 3.5° before), judged on its finest level as one stands on it, and nothing in front where the kawoosh comes out
   (the owner's request, 2026-12-09; docs/TERRAIN_PLAN.md phase 6). Nothing either on the puddle jumper's place beside it, its right as one comes out, its
   ramp towards the gate's front, for trying it (camera/land.ts `SHIP_SPOT`, `onShip`: the owner, 2026-12-14; docs/jumper-plan/09-flight.md): no tree,
-  rock or grass there.
+  rock there; its grass pressed under it (turf.ts `SHIP_GRASS`).
 - **The rare gates** keep the owner's odds (`UNDERSEA_ODDS`, `CAVERN_ODDS`, about 1 world in 500 each): under the sea, a place of the map's sea
   under some tens of metres of water (coral, kelp or abyss by the place's depth and warmth); in a cave, a place whose rock holds caves (3.6:
   limestone, a lava shield, ice), `icecave` where the ground there is frozen.
