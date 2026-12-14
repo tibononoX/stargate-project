@@ -53,6 +53,8 @@ export const WORLD_NUMBERS = [
   ['craterComplex_', 'float'],
   /** Its seed in its craters' hashes (craters.ts saltOf). */
   ['craterSalt_', 'int'],
+  /** How much of an old crater's bowl what its ground carries has filled (craters.ts FILLS). */
+  ['craterFill_', 'float'],
 ] as const;
 
 export const WORLD_GLSL = `

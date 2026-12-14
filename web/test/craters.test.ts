@@ -1,9 +1,9 @@
 // Craters by rule 2.9 (docs/CRATER_PLAN.md phases 0 and 2; craters.ts, relief.ts cratersAt).
 import { describe, expect, it } from 'vitest';
-import { airCut, airLets, cellsHold, complexFrom, crater, craters1km, craterSeen, cratersOver, craterWorld, CRATER_CELLS, groundAge, NO_CRATERS, seenOver, VOLUMES, widthOf, type CraterWorld } from '../src/tuner/camera/craters.ts';
+import { airCut, airLets, cellsHold, complexFrom, crater, craters1km, craterSeen, cratersOver, craterWorld, CRATER_CELLS, CRATER_SHAPE, depthsOf, FILLS, groundAge, NO_CRATERS, seenOver, VOLUMES, widthOf, type CraterWorld } from '../src/tuner/camera/craters.ts';
 import { readFileSync } from 'node:fs';
-import { cratersAt, CRATERS, FRESH, LATTICES, RELIEF_GLSL } from '../src/tuner/camera/relief.ts';
-import { MAP_NARROWEST, mapCraters } from '../src/tuner/camera/mapCraters.ts';
+import { craterBlocksAt, cratersAt, CRATERS, FRESH, freshMean, LATTICES, RELIEF_GLSL } from '../src/tuner/camera/relief.ts';
+import { discFresh, MAP_NARROWEST, mapCraters } from '../src/tuner/camera/mapCraters.ts';
 import { riseOf } from '../src/tuner/camera/volcanoes.ts';
 import type { Environment } from '@stargate/shared';
 
@@ -161,5 +161,57 @@ describe("fresh craters' ground (relief.ts craterFresh, glTrial.ts)", () => {
     expect(RELIEF_GLSL).toContain(`if (young_ >= ${FRESH.youngMost.toFixed(2)}`);
     const land = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
     expect(land).toContain('if (craterRule_.y < 1e-3) craterFresh_ = craterFresh(v_q, dc_, mh_, px) * apron_;');
+  });
+});
+
+describe("blocks round fresh craters (relief.ts craterBlocksAt, thingPlaces.ts and treePlacesGlsl.ts mayBe)", () => {
+  it('strewn round a few young craters on an airless world, nowhere else; the card reads the same', () => {
+    const R = 1_700_000;
+    const at = (k: number) => {
+      const [x, z] = [((k % 150) - 75) * 300 + 11, (Math.floor(k / 150) - 75) * 300 + 7];
+      const l = Math.hypot(x / R, 1, z / R);
+      const up = [x / R / l, 1 / l, z / R / l] as [number, number, number];
+      return { q: [R * up[0] + 3000, R * (up[1] - 1) - 1000, R * up[2] + 2000] as [number, number, number], up };
+    };
+    const blocks = Array.from({ length: 22500 }, (_, k) => at(k)).map(({ q, up }) => craterBlocksAt(q, up, moon));
+    const strewn = blocks.filter((b) => b > 0.3).length / blocks.length;
+    expect(strewn).toBeGreaterThan(0.001);
+    expect(strewn).toBeLessThan(0.3);
+    for (const b of blocks) expect(b).toBeLessThanOrEqual(1);
+    expect(craterBlocksAt(at(5).q, at(5).up, NO_CRATERS)).toBe(0);
+    const card = readFileSync(new URL('../src/tuner/camera/treePlacesGlsl.ts', import.meta.url), 'utf8');
+    expect(card).toContain("max(${look('stony', 'q')}, craterBlocks(q, thingUp_))");
+    const processor = readFileSync(new URL('../src/tuner/camera/thingPlaces.ts', import.meta.url), 'utf8');
+    expect(processor).toContain("Math.max(lookAt(p, 'stony'), blocksAt(p))");
+  });
+});
+
+describe('old craters filled and sunk (craters.ts depthsOf: FILLS, GHOSTS)', () => {
+  const base = { env: air(0.006), seed: 3, regime: 'stagnant' as const, age: 4.5, gravity: 3.71, water: false, high: 0, ice: false, giantMoon: false, titan: false };
+  it("a Mars's old bowls filled with dust, its young ones as made; an icy world's oldest wide ones ghosts", () => {
+    const mars = craterWorld({ ...base, dusty: true });
+    const bare = craterWorld(base);
+    expect(mars.fill).toBe(FILLS.dusty);
+    expect(depthsOf(20, mars, 1).deep).toBeCloseTo(depthsOf(20, bare, 1).deep, 6);
+    expect(depthsOf(20, mars, 0.3).deep).toBeCloseTo(depthsOf(20, bare, 0.3).deep * (1 - FILLS.dusty), 6);
+    expect(depthsOf(20, mars, 0.3).rim).toBeCloseTo(depthsOf(20, bare, 0.3).rim, 6);
+    const ice = craterWorld({ ...base, env: air(0), regime: 'ice', ice: true });
+    expect(depthsOf(200, ice, 0.3).deep).toBeLessThan(0.15 * depthsOf(200, { ...ice, ice: 0 }, 0.3).deep * CRATER_SHAPE.softOnIce);
+    expect(depthsOf(5, ice, 0.3).deep).toBeCloseTo(depthsOf(5, { ...ice, ice: 0 }, 0.3).deep * CRATER_SHAPE.softOnIce, 6);
+    expect(depthsOf(200, ice, 1).deep).toBeCloseTo(depthsOf(200, { ...ice, ice: 0, complex: ice.complex }, 1).deep * CRATER_SHAPE.softOnIce, 6);
+  });
+});
+
+describe('young craters on a far disc (relief.ts freshMean, mapCraters.ts discFresh, maps/groundWorker.ts)', () => {
+  it("an airless world a little brighter on the whole; a young big one bright to its rays' end, none elsewhere", () => {
+    const mean = freshMean(moon, 1_737_000);
+    expect(mean).toBeGreaterThan(0);
+    expect(mean).toBeLessThan(0.5);
+    expect(freshMean(NO_CRATERS, 1_737_000)).toBe(0);
+    const young = { ...mapCraters(moon, 1737)[0]!, age: 0 };
+    expect(discFresh(young.at, [young], moon)).toBe(1);
+    const far: [number, number, number] = [-young.at[0], -young.at[1], -young.at[2]];
+    expect(discFresh(far, [young], moon)).toBeLessThan(1e-6);
+    expect(discFresh(young.at, [{ ...young, age: 1 }], moon)).toBe(0);
   });
 });
