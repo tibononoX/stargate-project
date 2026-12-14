@@ -112,9 +112,22 @@ One at a time, each with the owner's OK before the next.
    Lambert sphere by its phase, none in the planet's shadow; each scattered in the sky (globeGlsl.ts airLight), each lighting the land near and far
    through the air its own way (light.ts `starLight`, globeGlsl.ts `starLitAt`: the strongest of the sun and the moons down its way, the rest as level
    ground has them), each in the eye's meter. Seen on world 3000 at 23 h: its brightest moon set (-13°), the next nearly as bright at 67°, which
-   lights the land now (the brightest alone had: the land lit by a moon under the horizon). The giant and a second star wait on their being drawn:
-   Play in 3D's sky has neither yet (docs/REAL_SKY_PLAN.md item 6); over 300 worlds 66 go round a giant, 26° to 106° across in their sky, its full
-   light 2 to 21 % of their sunlight, and 62 have a close pair or a triple.
+   lights the land now (the brightest alone had: the land lit by a moon under the horizon). Then the giant a world goes round and its other suns
+   (the owner: "Do both"; over 400 worlds 86 go round a giant, 52 of them ringed; 79 have a close pair, its second sun a median 4.9° from the first,
+   at most 17°, its light a median 6 % of the first's, one in ten 67 %; 110 a far companion, a third of a full moon at the median): in the heavens
+   where the system map has them (heavens.ts `suns`, `giant`), each sun its luminosity over its distance squared beside the sun's, by colour its star's
+   over the sun's (world.ts `sunTint`); the giant's face from the 2D's look, its hue kept, as bright as its kind as measured (`giantFace`,
+   `GIANT_ALBEDO`: Mallama, Krobusek and Pavlov 2017, Jupiter 0.538, Saturn 0.499, Uranus 0.488, Neptune 0.442, a Lambert ball's full light 2/3
+   of what it reflects). Drawn (glSky360.ts): the giant a Lambert ball of its clouds, its bands by latitude, its storm turning with it, its rings'
+   shadow and the planet's on it, its rings in its equator's plane (seen from a moon in that plane, a line through it), the moons before it, the sun
+   behind it eclipsed; the other suns as the sun, each with its glare, a nearer one hiding the farther where they meet, a far companion a point.
+   Each lights the air and the land near and far as the moons do (`bodyLightsOf`, globeGlsl.ts `u_bodyAt`, `u_bodyLight`, up to six), by day too
+   when it is a ten-thousandth of the sun's; two suns within 3° cast one shadow (light.ts `TOGETHER`); the giant's disc in what the eye meters
+   (its light over 2 pi: its mean radiance times its share of the sky's half). Seen in the browser pane: seed 11 at midnight, its ringed giant 44°
+   across nearly full, banded, its rings a line through it, lighting the jungle as a dim day (some 6,000 lux: 30,000 full moons, as its size and
+   albedo make it), the eye closed twice as far once it metered the disc; at noon near new, its dark side lost in the daylit sky; seed 37 at 15 h,
+   its close pair's two suns 5° apart with their glare, its blue giant's lit edge through its orange haze. Not seen: a far companion; the sun behind
+   the giant; the frame time. Left: the rings' and the giant's own light on each other; a giant's other moons, its siblings, in the sky.
    Then the moons as bright as they are and the night as dark as a human eye sees it (the owner: "it has to look close to what a human eye would
    see in terms of intensity"): each moon's light by the Moon's measured phase law (heavens.ts `moonPhase`, Allen's Astrophysical Quantities: 0.026
    magnitudes a degree and 4e-9 times its fourth power; a quarter 0.09 of its full, a crescent a third lit 0.03, where a Lambert ball had 0.32 and 0.15),

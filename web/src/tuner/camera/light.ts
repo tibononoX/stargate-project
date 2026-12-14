@@ -75,9 +75,11 @@ const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
  * what the eye takes as it takes the sky's. The shadows the stronger's (the sun's, at night the moon's), the weaker's
  * light on level ground with the sky's. Nothing else: no light of the 2D's, none when nothing shines.
  */
-export function starLight({ sun, moons, star, eclipsed, through, sky, eye }: {
+/** Two lights closer together than this (the cosine of 3 degrees) cast one shadow: a close pair's suns, whose shadows hardly part (their median 4.9 degrees apart). */
+export const TOGETHER = Math.cos((3 * Math.PI) / 180);
+export function starLight({ sun, bodies, star, eclipsed, through, sky, eye }: {
   sun: V3;
-  moons: readonly { at: V3; light: V3 }[];
+  bodies: readonly { at: V3; light: V3 }[];
   star: V3;
   eclipsed: number;
   through: (sine: number) => V3;
@@ -90,16 +92,18 @@ export function starLight({ sun, moons, star, eclipsed, through, sky, eye }: {
   let ambient = times(sunLight, sky(sun[1]));
   let direct = sunDirect;
   let from = sun;
-  // (Every moon, each through the air its own way: the strongest of them all down its way, the rest as they light level ground.)
-  for (const moon of moons) {
-    if (!(moon.at[1] > -0.1)) continue;
-    const moonLight = times(scaled(star, k), moon.light);
-    const moonDirect = times(moonLight, through(moon.at[1]));
-    ambient = plus(ambient, times(moonLight, sky(moon.at[1])));
-    if (lum(moonDirect) > lum(direct)) {
+  // (Every other body, its moons, its giant, its other suns (world.ts bodyLightsOf), each through the air its own way: the strongest of them all down its
+  // way, one within TOGETHER of it with it (a close pair's suns: one shadow), the rest as they light level ground.)
+  for (const body of bodies) {
+    if (!(body.at[1] > -0.1)) continue;
+    const bodyLight = times(scaled(star, k), body.light);
+    const bodyDirect = times(bodyLight, through(body.at[1]));
+    ambient = plus(ambient, times(bodyLight, sky(body.at[1])));
+    if (lum(direct) > 0 && body.at[0] * from[0] + body.at[1] * from[1] + body.at[2] * from[2] > TOGETHER) direct = plus(direct, bodyDirect);
+    else if (lum(bodyDirect) > lum(direct)) {
       ambient = plus(ambient, scaled(direct, Math.max(0, from[1])));
-      [direct, from] = [moonDirect, moon.at];
-    } else ambient = plus(ambient, scaled(moonDirect, Math.max(0, moon.at[1])));
+      [direct, from] = [bodyDirect, body.at];
+    } else ambient = plus(ambient, scaled(bodyDirect, Math.max(0, body.at[1])));
   }
   return { from: unit(from[1] > 0 ? [from[0], from[1], -from[2]] : [0, 1, 0]), direct, ambient, wash: { color: [0, 0, 0], amount: 0 } };
 }

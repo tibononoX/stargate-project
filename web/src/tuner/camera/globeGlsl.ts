@@ -11,6 +11,8 @@ import { CHANGING, CHOICE, COVER_GLSL, COVERS, FAR_SOFT, GRASSY, N_COVERS, SNOW,
 export const MANY = 32;
 /** So many moons light the air and the land at most, the brightest first (world.ts moonLightsOf): a world has up to three. */
 export const MOONS_LIT = 3;
+/** So many bodies light them at most besides the sun (world.ts bodyLightsOf): its moons, its giant, its other suns (two: a triple's). */
+export const BODIES_LIT = MOONS_LIT + 3;
 import { HOME, MIDS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
@@ -223,10 +225,10 @@ uniform sampler2D u_through;
 // The light scattered many times, per unit of scattering (Hillaire 2020: by the sun's height there and the height); whether its table is there.
 uniform sampler2D u_manyTimes;
 uniform float u_manyOn;
-// Its moons, the brightest first (world.ts moonLightsOf): each one's way, as the planet has it; its light on the air, as a share of the star's; whether
-// it is there (none: its a 0, and those after it).
-uniform vec3 u_moonAt[${MOONS_LIT}];
-uniform vec4 u_moonLight[${MOONS_LIT}];
+// Its other bodies, the brightest first (world.ts bodyLightsOf: its moons, its giant, its other suns): each one's way, as the planet has it; its light on
+// the air, as a share of the star's; whether it is there (none: its a 0, and those after it), bright enough to count by day (2) or only at night (1).
+uniform vec3 u_bodyAt[${BODIES_LIT}];
+uniform vec4 u_bodyLight[${BODIES_LIT}];
 // The air's own glow at night (airglow): its light per radius in the middle of its layer, of its own (not the star's); the layer's middle and half width.
 uniform vec3 u_airglow;
 uniform vec2 u_glowAt;
@@ -271,14 +273,14 @@ void airLight(vec3 o, vec3 d, float t0, float t1, int steps, float lean, out vec
   vec3 gasPhase = vec3(phaseR(c));
   vec3 dustPhase = phaseCS(u_dustG, c);
   vec3 hazePhase = phaseCS(vec3(u_airs2.w), c);
-  // (Each moon's phases along this way, once: as many as are there.)
-  vec3 gasPhaseM[${MOONS_LIT}];
-  vec3 dustPhaseM[${MOONS_LIT}];
-  vec3 hazePhaseM[${MOONS_LIT}];
+  // (Each other body's phases along this way, once: as many as are there.)
+  vec3 gasPhaseM[${BODIES_LIT}];
+  vec3 dustPhaseM[${BODIES_LIT}];
+  vec3 hazePhaseM[${BODIES_LIT}];
   int moons = 0;
-  for (int m = 0; m < ${MOONS_LIT}; m++) {
-    if (u_moonLight[m].a <= 0.0) break;
-    float cm = dot(d, u_moonAt[m]);
+  for (int m = 0; m < ${BODIES_LIT}; m++) {
+    if (u_bodyLight[m].a <= 0.0) break;
+    float cm = dot(d, u_bodyAt[m]);
     gasPhaseM[m] = vec3(phaseR(cm));
     dustPhaseM[m] = phaseCS(u_dustG, cm);
     hazePhaseM[m] = phaseCS(vec3(u_airs2.w), cm);
@@ -308,10 +310,10 @@ void airLight(vec3 o, vec3 d, float t0, float t1, int steps, float lean, out vec
     float h0 = max(high, 0.0);
     float sun = dot(at, u_sunAt) / r;
     vec3 S = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase) + manyTimes(h0, sun) * scatter;
-    for (int m = 0; m < ${MOONS_LIT}; m++) {
+    for (int m = 0; m < ${BODIES_LIT}; m++) {
       if (m >= moons) break;
-      float mu = dot(at, u_moonAt[m]) / r;
-      S += u_moonLight[m].rgb * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);
+      float mu = dot(at, u_bodyAt[m]) / r;
+      S += u_bodyLight[m].rgb * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);
     }
     sum += thr * S * w;
     thr *= exp(-ext * dt);
@@ -542,22 +544,24 @@ void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 f
   ambient = star * u_sunShows * skyLightAt(up, sun.y);
   direct = sunDirect;
   from = sun;
-  // (Its moons': by day a hundred-thousandth of the sun's or less, left out. Each through the air its own way; the strongest down its way, the rest
-  // as they light level ground.)
-  if (u_moonLight[0].a > 0.0 && sun.y < 0.1) {
-    for (int m = 0; m < ${MOONS_LIT}; m++) {
-      if (u_moonLight[m].a <= 0.0) break;
-      vec3 moon = carried(u_moonAt[m], d, u_chart[1]) * u_chart;
-      if (moon.y <= -0.1) continue;
-      vec3 moonLight = star * u_moonLight[m].rgb;
-      vec3 moonDirect = moonLight * sunThrough(up, moon.y);
-      ambient += moonLight * skyLightAt(up, moon.y);
-      if (dot(moonDirect, vec3(0.2126, 0.7152, 0.0722)) > dot(direct, vec3(0.2126, 0.7152, 0.0722))) {
-        ambient += direct * max(0.0, from.y);
-        direct = moonDirect;
-        from = moon;
-      } else ambient += moonDirect * max(0.0, moon.y);
-    }
+  // (Its other bodies' (light.ts starLight): by day only the bright (a second sun, a lit giant), a moon's a hundred-thousandth of the sun's or less. Each
+  // through the air its own way; the strongest down its way, one within 3 degrees of it with it (a close pair's: one shadow), the rest as they light level
+  // ground.)
+  for (int m = 0; m < ${BODIES_LIT}; m++) {
+    if (u_bodyLight[m].a <= 0.0) break;
+    if (u_bodyLight[m].a < 1.5 && sun.y >= 0.1) continue;
+    vec3 body = carried(u_bodyAt[m], d, u_chart[1]) * u_chart;
+    if (body.y <= -0.1) continue;
+    vec3 bodyLight = star * u_bodyLight[m].rgb;
+    vec3 bodyDirect = bodyLight * sunThrough(up, body.y);
+    ambient += bodyLight * skyLightAt(up, body.y);
+    float now = dot(direct, vec3(0.2126, 0.7152, 0.0722));
+    if (now > 0.0 && dot(body, from) > 0.9986295) direct += bodyDirect;
+    else if (dot(bodyDirect, vec3(0.2126, 0.7152, 0.0722)) > now) {
+      ambient += direct * max(0.0, from.y);
+      direct = bodyDirect;
+      from = body;
+    } else ambient += bodyDirect * max(0.0, body.y);
   }
 }
 // The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
