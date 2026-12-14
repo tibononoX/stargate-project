@@ -20,6 +20,7 @@ const OPEN: readonly [Open, string, number, number, string][] = [
   ['pitch', 'Pitch', 180, 1, '°/s'],
   ['roll', 'Roll', 360, 1, '°/s'],
   ['reach', 'Reaches a speed in', 30, 0.5, 's'],
+  ['ease', 'Gathers way over', 8, 0.1, 's'],
 ];
 const CLOSED: readonly [Closed, string, number, string][] = [
   ['up', 'Up', 20, 'm/s'],
@@ -59,7 +60,8 @@ export function JumperFlightTuner() {
         <HelpTip label="The jumper's flight">
           The puddle jumper as it flies, changed at once: its mass; with its pods in, how fast it goes up, down, forward, back and to either side, and how fast
           it turns about each axis; its speeds growing with its height over the land under it (as its radio altimeter has it: none of that up to Faster
-          from, then all of them once more every so many metres higher, to At most times); how soon it reaches a speed asked, and a turning; how soon it
+          from, then all of them once more every so many metres higher, to At most times); how soon it reaches a speed asked, and a turning; how long its push ahead takes to grow to all
+          of it as it speeds up (gathering way gently: 0, at once); how soon it
           undoes what it drifts aside, up or down past what is asked (turned, its way follows its nose); how long its power takes to come up. In flight mode, its pods out (from Faster from up, and never under it): its speeds and turns, how fast it goes on ahead
           by itself (its throttle&apos;s setting at none), how soon it reaches a speed; its speeds growing with its altitude over the sea, alike on every
           world, twice as fast so high, slowly near the sea and faster and faster higher (as the altitude to some power: 1 in a straight line), up to the
@@ -74,6 +76,7 @@ export function JumperFlightTuner() {
       {row('Once more every', f.high.per, 1, 200, 1, 'm higher', (per) => set({ ...f, high: { ...f.high, per } }))}
       {row('At most', f.high.most, 1, 30, 0.5, 'times', (most) => set({ ...f, high: { ...f.high, most } }))}
       {row('Reaches a speed in', f.reach, 0.1, 6, 0.1, 's', (reach) => set({ ...f, reach }))}
+      {row('Gathers way over', f.ease, 0, 3, 0.1, 's', (ease) => set({ ...f, ease }))}
       {OPEN.map(([key, label, max, step, unit]) => row(`${label}, flight mode`, f.open[key], 0, max, step, unit, (v) => set({ ...f, open: { ...f.open, [key]: v } })))}
       {row('Flight mode, twice as fast at', f.well.per, 1000, 100_000, 500, 'm over the sea', (per) => set({ ...f, well: { ...f.well, per } }))}
       {row('Flight mode, its speed rising as the altitude to the power', f.well.curve, 1, 4, 0.1, '', (curve) => set({ ...f, well: { ...f.well, curve } }))}

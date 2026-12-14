@@ -120,3 +120,7 @@ most). "remove the annoying "step off the ramp first" feature": the ramp moves w
 Then: "Make the external camera auto-recenter when the jumper moves forward": once not moved round for 1 s, as it goes ahead, the view from outside eases
 back behind it and to its pitch (jumperFly.ts `orbitBack`: setting off gently over 0.6 s, the faster it goes the sooner, fully from 10 m/s: from 115°
 round, mostly back in a second and a half). In node only (the mouse moving it round is not sent by script).
+Then: "Make it so its sea level max speed be 1.5x the speed of sound insteaeed of the current 2" (airSpeed.ts AIR_SPEED mach 1.5: 513 m/s in an
+Earth-like air at sea level), "make ist accelleration curve less linear, ease it in a little bit" (its push ahead grown to all of it over `ease`, 0.4 s
+pods in, 2 s out, as it speeds up, less at once; in its Debug menu): from its least speed in flight mode 36, 55, 86, 130 m/s over the first 2 s, then
+100 m/s each second; hovering 0.1, 0.4, 0.9, 1.7 m/s over its first 0.4 s.

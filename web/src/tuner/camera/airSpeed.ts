@@ -1,13 +1,14 @@
 // The air's own limit on the puddle jumper's speed, in Play in 3D (the owner, 2026-12-14: "Take the atmosphere density into account now, so that sea level
 // flight makes the jumper go roughly 2.x the speed of sound in the atmosphere. Atmosphereless planets won't have that limit, it should be dynamic depending
-// on the atmo parameters"): its drive pushing as hard as it can against the air's drag, which grows as the air's density times the square of the speed, it
-// goes as fast as the square root of how thin the air is: Mach 2.2 in an air as dense as Earth's at sea level, faster in a thinner one and as it climbs
+// on the atmo parameters"; then "Make it so its sea level max speed be 1.5x the speed of sound"): its drive pushing as hard as it can against the air's
+// drag, which grows as the air's density times the square of the speed, it goes as fast as the square root of how thin the air is: Mach 1.5 in an air as
+// dense as Earth's at sea level, faster in a thinner one and as it climbs
 // (the air thinning by its scale height), as fast as it likes with none. Its speed of sound the air's at its ground's warmth, from its gases (Play in 3D's
 // own: the 2D game's sound keeps its own, lib/ambience/world.ts). Pure.
 import { meanMolarMass, normalizedGases, type Atmosphere, type Gas } from '@stargate/shared';
 
 /** As fast as so many times the speed of sound in an air as dense as Earth's at sea level (`earth`, kg/m³). */
-export const AIR_SPEED = { mach: 2.2, earth: 1.225 } as const;
+export const AIR_SPEED = { mach: 1.5, earth: 1.225 } as const;
 /** Each gas's heat capacity ratio. */
 const GAMMA: Record<Gas, number> = { n2: 1.4, o2: 1.4, ar: 1.67, co2: 1.29, ch4: 1.31, h2o: 1.33, so2: 1.29 };
 /** Under this pressure (atm), no air to speak of (as the planet's body has it: shared system.ts, its scale height none). */

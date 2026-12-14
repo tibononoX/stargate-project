@@ -35,6 +35,8 @@ export type Q = readonly [number, number, number, number];
  * 1000m/s But make its overall accelleration take longer"); growing as a power of its altitude (`well.curve`), twice as fast at `well.per` m ("Make
  * the altitude vs speed ratio non linear, it should go slower for longer when close to the ground and progressively accellerate faster and faster as it
  * goes up"): squared, 1.25 times at 10 km, twice at 20, five times at 40, its orbital speed from some 52 km.
+ * `ease` (pods in; `open.ease`, out): how long its push ahead takes to grow to all it has, s, as it speeds up (the owner: "make ist accelleration curve
+ * less linear, ease it in a little bit"): it gathers way gently, then at its full rate.
  * `grip`: how soon it undoes what it drifts aside, up or down, more than is asked, s, whatever its speed (the owner: "the jumper drifts way too much when
  * turning, it should compensate very easily those kind of things and barely drift at all"): turned, its way follows its nose.
  */
@@ -43,10 +45,11 @@ export const FLIGHT_DEFAULTS = saved(
     mass: 10000,
     closed: { up: 3, down: 2, forward: 12, back: 4, side: 3, yaw: 30, pitch: 20, roll: 40 },
     high: { from: 7, per: 20, most: 6 },
-    open: { up: 15, down: 15, forward: 1000, side: 15, yaw: 60, pitch: 45, roll: 90, least: 30, reach: 10 },
+    open: { up: 15, down: 15, forward: 1000, side: 15, yaw: 60, pitch: 45, roll: 90, least: 30, reach: 10, ease: 2 },
     well: { per: 20_000, curve: 2 },
     grip: 0.35,
     reach: 1.5,
+    ease: 0.4,
     turnReach: 0.8,
     powerUp: 1.5,
   },
@@ -78,6 +81,8 @@ export type Body = {
   asleep: boolean;
   /** Some of its belly on the ground. */
   touching: boolean;
+  /** Its push ahead now, m/s² (its own frame), grown gently as it speeds up (FLIGHT `ease`). */
+  ahead?: number;
   /** In flight mode, its pods asked out (`flightMode`); how far out they are and going (pods.ts `podsOn`: 0 in, 1 out). */
   flies: boolean;
   pods: { at: number; speed: number };
@@ -164,6 +169,7 @@ export function limitsAt(f: Flight, height: number, altitude: number, open: numb
     pitch: (c.pitch + (o.pitch - c.pitch) * open) * rad,
     roll: (c.roll + (o.roll - c.roll) * open) * rad,
     reach: f.reach + (o.reach - f.reach) * open,
+    ease: f.ease + (o.ease - f.ease) * open,
   };
 }
 /** How far ahead its radio altimeter looks, s on: flying low and fast, it rises before the land does. */
@@ -208,6 +214,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   const inertia: V3 = [(m / 12) * (BOX[1] ** 2 + BOX[2] ** 2), (m / 12) * (BOX[0] ** 2 + BOX[2] ** 2), (m / 12) * (BOX[0] ** 2 + BOX[1] ** 2)];
   let { at, v, q, w } = b;
   let touching = false;
+  let pushAhead = b.ahead ?? 0;
   let felt: V3 = [0, 0, 0];
   let drove: V3 = [0, 0, 0];
   const n = Math.min(40, Math.max(1, Math.ceil(dt / STEP)));
@@ -259,7 +266,10 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
         const upward = into(r, [0, 1, 0]);
         for (const j of [0, 1, 2]) if (Math.abs(upward[j]!) > 0.2) most[j] = Infinity;
       }
-      const a = [0, 1, 2].map((j) => Math.max(-most[j]!, Math.min(most[j]!, (want[j]! - own[j]!) / FIRM))) as unknown as V3;
+      const a = [0, 1, 2].map((j) => Math.max(-most[j]!, Math.min(most[j]!, (want[j]! - own[j]!) / FIRM))) as unknown as [number, number, number];
+      // (Its push ahead grown gently as it speeds up, the same way as before: never more each moment than all of it over its ease; less at once.)
+      if (a[2] * pushAhead >= 0 && Math.abs(a[2]) > Math.abs(pushAhead) && lim.ease > 0) a[2] = pushAhead + Math.sign(a[2]) * Math.min(Math.abs(a[2]) - Math.abs(pushAhead), (most[2] / lim.ease) * h);
+      pushAhead = a[2];
       // (Its way turned with it as it turns, its speed kept along its own axes: what turning would leave behind, met before it drifts.)
       const carry = cross(outOf(r, w), v);
       const push = add(add(outOf(r, a), [0, g, 0]), carry);
@@ -268,7 +278,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
       const turn: V3 = [-ask.pitch * lim.pitch, -ask.yaw * lim.yaw, ask.roll * lim.roll];
       const fast: V3 = [lim.pitch / f.turnReach, lim.yaw / f.turnReach, lim.roll / f.turnReach];
       spin = [0, 1, 2].map((j) => drive * Math.max(-fast[j]!, Math.min(fast[j]!, (turn[j]! - w[j]!) / FIRM))) as unknown as V3;
-    }
+    } else pushAhead = 0;
     // (Its turning, about its own axes: the ground's push and its drive's; its own as it turns, a box's.)
     const t = into(r, torque);
     const iw: V3 = [inertia[0] * w[0], inertia[1] * w[1], inertia[2] * w[2]];
@@ -281,7 +291,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   }
   // (At rest on the ground and asked nothing: asleep, its speed none.)
   const still = touching && Math.hypot(...v) < 0.05 && Math.hypot(...w) < 0.02 && !(drive > 0 && ask.lift > 0.02);
-  return { at, v: still ? [0, 0, 0] : v, q, w: still ? [0, 0, 0] : w, on: b.on, drive, asleep: still && !b.on ? true : still && b.asleep, touching, felt, drove, flies: b.flies, pods };
+  return { at, v: still ? [0, 0, 0] : v, q, w: still ? [0, 0, 0] : w, on: b.on, drive, asleep: still && !b.on ? true : still && b.asleep, touching, felt, drove, flies: b.flies, pods, ahead: drive > 0 && !still ? pushAhead : 0 };
 }
 const add4 = (a: Q, b: Q, k: number): Q => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k, a[3] + b[3] * k];
 

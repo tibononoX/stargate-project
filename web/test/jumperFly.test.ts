@@ -129,6 +129,29 @@ describe('the jumper, a body of its own', () => {
     expect(page).toContain('air: (altitude) => airLimit(airHere(), altitude) }, dt * slow);');
   });
 
+  it('it gathers way gently, then at its full rate (the owner: "make ist accelleration curve less linear, ease it in a little bit")', () => {
+    const ahead = (x: Body) => {
+      const r = matrixOf(x.q);
+      return r[6]! * x.v[0] + r[7]! * x.v[1] + r[8]! * x.v[2];
+    };
+    // (Hovering: its first tenth of a second far under a straight start, its full speed soon after.)
+    let b = run(run(run(powered(bodyAt(parked), true), 2), 3, { ...none, lift: 1 }), 1);
+    const full = FLIGHT_DEFAULTS.closed.forward / FLIGHT_DEFAULTS.reach;
+    b = run(b, 0.1, { ...none, throttle: 1 });
+    expect(ahead(b)).toBeLessThan((full * 0.1) / 3);
+    b = run(b, 2.4, { ...none, throttle: 1 });
+    expect(ahead(b)).toBeGreaterThan(FLIGHT_DEFAULTS.closed.forward * 0.95);
+    // (In flight mode, from its least speed: half a second in, far less than at its full rate; then at it.)
+    let f = run(flightMode(run(b, 4, { ...none, lift: 1 }), true, flat.ground), 4);
+    const from = ahead(f);
+    f = run(f, 0.5, { ...none, throttle: 1 });
+    const rate = FLIGHT_DEFAULTS.open.forward / FLIGHT_DEFAULTS.open.reach;
+    expect(ahead(f) - from).toBeLessThan(rate * 0.5 * 0.3);
+    const then = ahead(f);
+    f = run(f, 3, { ...none, throttle: 1 });
+    expect((ahead(f) - then) / 3).toBeGreaterThan(rate * 0.6);
+  });
+
   it('turning, its way follows its nose: it barely drifts (the owner: "the jumper drifts way too much when turning, it should compensate very easily")', () => {
     const world = { ...flat, orbit: orbitOf(9.81, 6.371e6) };
     const slip = (x: Body) => {
