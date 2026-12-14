@@ -194,3 +194,6 @@ take over and every colour goes blue-grey (globeGlsl.ts asSeen). At night now 3 
 walls as they are, warmth, hardly brightness. Seen headless at 23:45 beside 1 % and 0.1 %.
 The wall between its rooms out to 1.12 m, not 1.125: at 1.125 its edge showed its back in the pod bay, its pods out (jumperPods.test.ts); the gap at its
 heads still closed (seen at noon from its aft cabin). Four tests read what was before the lamps in stages and the walker's walls: made to follow.
+"Add the ramp's sound", then "You have to do better than this, match it much much closer" (jumperRampSounds.ts, after the pack's jumperreardoor.wav): fitted to
+it, rendered in the browser as the game plays it, each third of an octave's noise and each tone's level put right round after round: the run within 1 dB
+of it, its tones within 0.6, its grain as its; its clunk a clatter of ten knocks and a tail, within 3 dB each 25 ms. Heard from its hinge (paths.ts direct).
