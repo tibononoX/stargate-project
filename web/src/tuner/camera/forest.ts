@@ -14,7 +14,7 @@ import { ENV, SEED } from './planet.ts';
 import { worldForms } from './worldBlock.ts';
 import { AIR_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
-import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
+import { coverCrowns, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type CoverCrowns, type Crowns } from './canopy.ts';
 import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
@@ -498,6 +498,16 @@ export class Forest {
   private tops: number[] | null = null;
   /** Its crowns on the whole (canopy.ts), read off its impostors' pictures once they are painted. */
   crowns: Crowns = CROWNS_FIRST;
+  /** Each wooded cover's own trees' crowns now (canopy.ts coverCrowns), for the land painted as woods: worked out again as the season or the crowns change. */
+  private covers: { year: object; crowns: Crowns; of: CoverCrowns } | null = null;
+  coverCrownsNow(): CoverCrowns {
+    const year = this.yearNow();
+    if (this.covers?.year !== year || this.covers.crowns !== this.crowns) {
+      const summer = forestLooks(0.25, worldForms().blooms.blossom);
+      this.covers = { year, crowns: this.crowns, of: coverCrowns(this.crowns, [year.north, year.south], summer, this.covers?.of) };
+    }
+    return this.covers.of;
+  }
   /** Per tree and level: the places drawn this beat, the buffer they are in. */
   private lists: Record<string, WebGLBuffer> = {};
 

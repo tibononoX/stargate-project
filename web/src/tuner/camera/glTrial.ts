@@ -518,6 +518,8 @@ ${COVER_GLSL}
 // canopy, its soil, how wooded (docs/LAND_UP_CLOSE_PLAN.md phase 3); the season's warmth now over its year's (its north's or its south's).
 vec3 grassC_;
 vec3 leafC_;
+// How much of the north's year a place has (its woods' crowns, canopy.ts crownNorth_).
+float north_ = 1.0;
 vec3 soilC_;
 float woodedC_;
 // How its trees stand there, where it lies (cover.ts standHere, biomeKit.ts stand).
@@ -555,6 +557,7 @@ ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
   float growing = growingWarmth(warm, half_);
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, field, s, high - u_land.x);
   float north = smoothstep(-0.05, 0.05, v_north.z);
+  north_ = north;
   // (One cover a spot but at its borders: that one's tones alone; one hemisphere's but near the equator.)
   int top = 0;
   float most = cw0_;
@@ -660,6 +663,7 @@ ${kind === KIND.far ? `  // (By its covers there, their tones now: cover.ts. The
   woods_g = woods;
   vec3 open = mix(meadow_, soilC_, soil_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
+  crownNorth_ = north_;
   vec3 c = mix(open, crownsHere(firsC_, groves, small, leafC_) * lumps, woods);
   c = mix(c, stone, cw1_);
   c = mix(c, u_snow, cw0_);
@@ -1845,6 +1849,13 @@ export class TrialRenderer {
       if (u.u_leaves) gl.uniform3fv(u.u_leaves, this.leaves);
       if (u.u_crowns) gl.uniform4fv(u.u_crowns, this.forest.crowns.tones);
       if (u.u_crownWays) gl.uniform2fv(u.u_crownWays, this.forest.crowns.ways);
+      // (Each wooded cover's own trees, painted past where they are drawn: canopy.ts coverCrowns.)
+      if (u.u_coverCrowns) {
+        const covers = this.forest.coverCrownsNow();
+        gl.uniform4fv(u.u_coverCrowns, covers.tones);
+        gl.uniform4fv(u.u_coverBlooms!, covers.blooms);
+        gl.uniform1fv(u.u_coverFirs!, covers.firs);
+      }
       if (u.u_season) gl.uniform1f(u.u_season, Math.cos(2 * Math.PI * (season.phase - 0.25 - SEASON_LAG)));
       // (The grass's blades under the season's snow as the ground at one's feet: how much colder than its summer it is now, turf.ts.)
       if (u.u_drop) gl.uniform1f(u.u_drop, seasonDrop());
