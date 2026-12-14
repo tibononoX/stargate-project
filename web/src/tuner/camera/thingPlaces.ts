@@ -13,7 +13,8 @@ import { fieldOf } from './biomeKit.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { COVERS, GRASSY, gumsBy, WOODED, worldKit, type Cover } from './cover.ts';
 import type { V3 } from './globeMap.ts';
-import { bigSlope, climates, groundAt, limits, points, summerAt, TREE, woodBy, woodedAt } from './land.ts';
+import { bigSlope, climates, craters, groundAt, limits, points, summerAt, TREE, woodBy, woodedAt } from './land.ts';
+import { craterBlocksAt, OWN_AT } from './relief.ts';
 import { lookAt, lookPoint } from './look.ts';
 import { SALTS } from './salts.ts';
 import { BROKEN, WORN } from '../rocks/make.ts';
@@ -145,6 +146,11 @@ export function thingHash(which: Which, face: number, i: number, j: number): num
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** How strewn with fresh craters' blocks the place of the look's point p is (relief.ts craterBlocksAt: its own point is p's under OWN_AT). */
+const blocksAt = (p: V3) => {
+  const r = points.radius;
+  return craterBlocksAt([p[0] + OWN_AT[0], p[1] + OWN_AT[1], p[2] + OWN_AT[2]], [p[0] / r, (p[1] + r) / r, p[2] / r], craters.world);
+};
 /**
  * Which thing a cell so big (m²) may hold at a place by its ground's patterns alone, from a chance of its own (0 to 1): as often as each may lie there, one after
  * the other; none: null. Whether it is there after all its climate, its cover and its slope say (`keptAt`).
@@ -152,7 +158,8 @@ export function thingHash(which: Which, face: number, i: number, j: number): num
 export function mayBe(which: Which, p: V3, wood: number, area: number, chance: number, shape: number): Kind | null {
   let u = chance;
   const is = (often: number) => (u -= often * area) < 0;
-  const stony = lookAt(p, 'stony');
+  // (Stony as its pattern says, or as strewn with the blocks a fresh crater threw: relief.ts craterBlocksAt, its point and its way out of the planet.)
+  const stony = craters.world.rate > 0 ? Math.max(lookAt(p, 'stony'), blocksAt(p)) : lookAt(p, 'stony');
   if (which === 'big') {
     const field = FIELDS.few + FIELDS.many * smooth(FIELDS.from, FIELDS.to, 0.5 * lookAt(p, 'rough') + 0.5 * lookAt(p, 'rough2'));
     if (is(OFTEN.rock * SLOPES.steep * Math.min(1, (Math.max(0, stony) ** 2) / 0.9) * field)) return 'rock';

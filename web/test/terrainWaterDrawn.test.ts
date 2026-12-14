@@ -119,25 +119,28 @@ describe("the planet's water as it is drawn", () => {
     const salty = Array.from({ length: cells }, (_, c) => c).filter((c) => map.wet[c * WET + 2]! > 0);
     expect(salty.length).toBeGreaterThan(0);
     for (const c of salty) expect(map.water[c * WATER + 1], String(c)).toBe(1);
-    // (On its finer levels: where their ground is no higher than its hollow's floor, none on what rises over it.)
-    const c = salty[Math.floor(salty.length / 2)]!;
+    // (On its finer levels: where their ground is no higher than its hollow's floor, none on what rises over it. Five of its flats over its world, not
+    // one: as its land changes (its craters, 2026-12-14: docs/CRATER_PLAN.md phase 3), one alone may be any of them.)
     const G = levelSize(3);
-    const [f, j0, i0] = [Math.floor(c / size / size), Math.floor(c / size) % size, c % size];
-    const key = { level: 3, face: f, i: Math.floor(((i0 + 0.5) / size) * (G / TILE)), j: Math.floor(((j0 + 0.5) / size) * (G / TILE)) };
-    const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
-    const land = tileOf(plan, map, key, water);
     const m = new Float32Array(CHANNELS);
     let [flat, over] = [0, 0];
-    for (let b = 0; b < TILE_SIDE; b++)
-      for (let a = 0; a < TILE_SIDE; a++) {
-        const s = b * TILE_SIDE + a;
-        if (water[s * WET + 2]! <= 0) continue;
-        const d = faceWay(f, (Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a)) + 0.5) / G, (Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b)) + 0.5) / G);
-        const rise = land[s * CHANNELS]! - mapAt(map.cells, size, d, m)[0]!;
-        expect(rise, String(s)).toBeLessThan(SALT_LIES[1] + 0.1);
-        if (rise > SALT_LIES[0]) over++;
-        else flat++;
-      }
+    for (let n = 1; n <= 5; n++) {
+      const c = salty[Math.floor((salty.length * n) / 6)]!;
+      const [f, j0, i0] = [Math.floor(c / size / size), Math.floor(c / size) % size, c % size];
+      const key = { level: 3, face: f, i: Math.floor(((i0 + 0.5) / size) * (G / TILE)), j: Math.floor(((j0 + 0.5) / size) * (G / TILE)) };
+      const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+      const land = tileOf(plan, map, key, water);
+      for (let b = 0; b < TILE_SIDE; b++)
+        for (let a = 0; a < TILE_SIDE; a++) {
+          const s = b * TILE_SIDE + a;
+          if (water[s * WET + 2]! <= 0) continue;
+          const d = faceWay(f, (Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a)) + 0.5) / G, (Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b)) + 0.5) / G);
+          const rise = land[s * CHANNELS]! - mapAt(map.cells, size, d, m)[0]!;
+          expect(rise, String(s)).toBeLessThan(SALT_LIES[1] + 0.1);
+          if (rise > SALT_LIES[0]) over++;
+          else flat++;
+        }
+    }
     expect(flat).toBeGreaterThan(over);
   });
 

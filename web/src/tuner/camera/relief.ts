@@ -203,6 +203,63 @@ export const CRATER_SALTS = { exists: 71, mid: 72, width: 75, young: 76, worn: 7
 /** Of the young craters, the share bright at most: under the equilibrium every small one is young (all of them bright, the planets' session found on its
  * rocks, 2026-12-14). Their lattices so many, the widest (cells from 1.6 km: craters from 320 m), whose fresh ground shows from afar. */
 export const FRESH = { youngMost: 0.3, levels: 4, gain: 0.5 } as const;
+/**
+ * How strewn with the blocks its fresh craters threw the ground is there, 0 to 1 (docs/CRATER_PLAN.md phase 4; rule 2.9: a young crater's ejecta, blocks to
+ * some two of its radii, worn away with its rays): of each lattice's young craters (at most FRESH.youngMost of those its draws make young, as their
+ * brightness, GLSL craterFresh), the younger the more; counted on its old crust's age (what lies there is chosen before its land is read: thingPlaces.ts
+ * mayBe). GLSL craterBlocks: the same.
+ */
+export function craterBlocksAt(q: V3, up: V3, w: CraterWorld, levels: number = CRATER_CELLS.length): number {
+  if (w.rate <= 0 || w.old <= 0) return 0;
+  const age = w.old;
+  let most = 0;
+  for (let l = 0; l < levels; l++) {
+    const i = CRATERS + l;
+    const cellKm = CRATER_CELLS[l]! / 1000;
+    const { fill, slope } = cellsHold(cellKm, w, age);
+    if (fill <= 0) continue;
+    const p = at(q, i);
+    const u0 = at(up, i);
+    const ul = Math.hypot(u0[0], u0[1], u0[2]);
+    const u: V3 = [u0[0] / ul, u0[1] / ul, u0[2] / ul];
+    const [cx, cy, cz] = [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])];
+    const [fx, fy, fz] = [p[0] - cx, p[1] - cy, p[2] - cz];
+    for (let k = 0; k < 27; k++) {
+      const [ox, oy, oz] = [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1, Math.floor(k / 9) - 1];
+      const [x, y, z] = [cx + ox, cy + oy, cz + oz];
+      const young = hash3(x, y, z, CRATER_SALTS.young + w.salt);
+      if (young >= FRESH.youngMost || hash3(x, y, z, CRATER_SALTS.exists + w.salt) >= fill) continue;
+      const off = [fx - ox - hash3(x, y, z, CRATER_SALTS.mid + w.salt), fy - oy - hash3(x, y, z, CRATER_SALTS.mid + 1 + w.salt), fz - oz - hash3(x, y, z, CRATER_SALTS.mid + 2 + w.salt)];
+      const v = off[0]! * u[0] + off[1]! * u[1] + off[2]! * u[2];
+      if (Math.abs(v) >= 0.5) continue;
+      const across = Math.hypot(off[0]! - v * u[0], off[1]! - v * u[1], off[2]! - v * u[2]);
+      if (across >= 1) continue;
+      const width = widthOf(cellKm, slope, hash3(x, y, z, CRATER_SALTS.width + w.salt));
+      const share = Math.min(FRESH.youngMost, seenYoung(width, w, age));
+      if (young >= share) continue;
+      const s = across / (width / cellKm / 2);
+      const t = Math.min(1, Math.max(0, (s - 0.8) / 1.4));
+      most = Math.max(most, (1 - young / share) * (1 - t * t * (3 - 2 * t)));
+    }
+  }
+  return most;
+}
+/**
+ * How bright its ground is on the whole with the young craters a far disc's texels are too coarse to hold (docs/CRATER_PLAN.md phase 6: maps/groundWorker.ts):
+ * the mean of their bowls' and ejecta's brightness (craterBlocksAt, FRESH's lattices) over some 400 km by 400 km of its ground of so great a radius, m.
+ */
+export function freshMean(w: CraterWorld, radius: number): number {
+  if (w.rate <= 0 || w.old <= 0) return 0;
+  let sum = 0;
+  const n = 64;
+  for (let k = 0; k < n * n; k++) {
+    const [x, z] = [((k % n) / n - 0.5) * 400_000 + 137, (Math.floor(k / n) / n - 0.5) * 400_000 + 59];
+    const l = Math.hypot(x / radius, 1, z / radius);
+    const up: V3 = [x / radius / l, 1 / l, z / radius / l];
+    sum += craterBlocksAt([radius * up[0] + OWN_AT[0], radius * (up[1] - 1) + OWN_AT[1], radius * up[2] + OWN_AT[2]], up, w, FRESH.levels);
+  }
+  return sum / (n * n);
+}
 /** Of its craters' lattices, the first so many (the widest, cells from 1.6 km): what a world without water's covers are told by (cover.ts `crater`). */
 export const CRATERS_FOR_COVERS = 3;
 /**
@@ -676,6 +733,41 @@ vec2 cratersOf2(vec3 q, vec3 up, float over, float px, float px2, int levels, bo
   return h;
 }
 float cratersOf(vec3 q, vec3 up, float over, float px) { return cratersOf2(q, up, over, px, px, ${CRATER_CELLS.length}, false).x; }
+// How strewn with the blocks its fresh craters threw the ground is there, 0 to 1 (relief.ts craterBlocksAt: the same), on its old crust's age.
+float craterBlocks(vec3 q, vec3 up) {
+  if (craterRule_.x <= 0.0 || craterAges_.x <= 0.0) return 0.0;
+  float age = craterAges_.x;
+  float most = 0.0;
+  for (int l = 0; l < ${CRATER_CELLS.length} + u_zero; l++) {
+    int i = ${CRATERS} + l;
+    float cellKm = SIZE_ALL_[i] / 1000.0;
+    vec2 hold = cellsHold_(cellKm, age);
+    if (hold.x <= 0.0) continue;
+    mat3 m = R_ALL_[i];
+    vec3 p = u_in[i] + m * q;
+    vec3 u = normalize(m * up);
+    vec3 cell = floor(p);
+    ivec3 c = u_cell[i] + ivec3(cell);
+    vec3 f = p - cell;
+    for (int k = 0; k < 27 + u_zero; k++) {
+      ivec3 o = ivec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+      ivec3 at = c + o;
+      float young_ = one3(at, ${CRATER_SALTS.young} + craterSalt_);
+      if (young_ >= ${FRESH.youngMost.toFixed(2)} || one3(at, ${CRATER_SALTS.exists} + craterSalt_) >= hold.x) continue;
+      vec3 off = f - vec3(o) - vec3(one3(at, ${CRATER_SALTS.mid} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 1} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 2} + craterSalt_));
+      float v = dot(off, u);
+      if (abs(v) >= 0.5) continue;
+      float across = length(off - v * u);
+      if (across >= 1.0) continue;
+      float wide_ = widthOf_(cellKm, hold.y, one3(at, ${CRATER_SALTS.width} + craterSalt_));
+      float share = min(${FRESH.youngMost.toFixed(2)}, seenYoung_(wide_, age));
+      if (young_ >= share) continue;
+      float s = across / (wide_ / cellKm / 2.0);
+      most = max(most, (1.0 - young_ / share) * (1.0 - smoothstep(0.8, 2.2, s)));
+    }
+  }
+  return most;
+}
 // How fresh its ground is there, 0 to 1 (relief.ts FRESH: docs/CRATER_PLAN.md phase 4; rules 2.9, 2.11): of the young craters of its widest lattices, at
 // most so many of those its draws make young (under the equilibrium every small one is young: all of them bright, the planets' session found on its rocks),
 // each its bowl and its ejecta bright to some two of its radii, a few thin rays out along seeded ways, the younger the more; none past a cell from its

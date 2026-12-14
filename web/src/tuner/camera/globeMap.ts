@@ -866,7 +866,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   }
   // Its big craters (mapCraters.ts, rule 2.9): by its age, its regime, its air, its water, its pull; laid over its land as its volcanoes are, before its
   // sea fills its lowest ground and its rivers find their hollows. (Its crater numbers again at its end, with the height of its old high ground.)
-  const craterFacts = { env, seed, regime: body.regime, age, gravity: body.gravity * 9.80665, water: liquid, ice: env.biome === 'ice' || body.regime === 'ice', giantMoon: tidalHeat(env, seed) > 0, titan: groundKind(env) === 'titan' };
+  const craterFacts = { env, seed, regime: body.regime, age, gravity: body.gravity * 9.80665, water: liquid, ice: env.biome === 'ice' || body.regime === 'ice', giantMoon: tidalHeat(env, seed) > 0, titan: groundKind(env) === 'titan', dusty: groundKind(env) === 'mars' };
   // (On a world of plates, only those on its continents: its sea floors are too young to keep any so big, rule 2.9.)
   const craters = mapCraters(craterWorld({ ...craterFacts, high: 0 }), radiusKm).filter((v) => !plates || crustOf[cellOf(v.at[0], v.at[1], v.at[2], size)]! > 0.5);
   const laid = [...volcanoes, ...craters];

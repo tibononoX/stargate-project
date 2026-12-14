@@ -81,11 +81,12 @@ export function craterSeen(s: number, deep: number, rim: number, complex: boolea
  *   seas of an airless world once molten, a still lid's lava plains), its sea floors (`seaFloor`: plates' young ones);
  * - its system's bombardment times what a giant draws onto its moons (`rate`); the air's cut (`cut`, km: none under half of it, all over twice it); how
  *   fast its ground wears (`wear`, km of a crater's width a Gyr: none older than its width over it); whether its crust is ice (softer, flatter); its
- *   complex size (`complex`, km).
+ *   complex size (`complex`, km);
+ * - how much of an old crater's bowl what its ground carries has filled (`fill`, at the oldest: FILLS).
  */
-export type CraterWorld = { old: number; plains: number; parts: number; seaFloor: number; rate: number; cut: number; wear: number; ice: number; complex: number; salt: number };
+export type CraterWorld = { old: number; plains: number; parts: number; seaFloor: number; rate: number; cut: number; wear: number; ice: number; complex: number; salt: number; fill: number };
 /** No craters (no planet: the flat land round the gate). */
-export const NO_CRATERS: CraterWorld = { old: 0, plains: 0, parts: 0, seaFloor: 0, rate: 0, cut: 1e9, wear: 0, ice: 0, complex: 3, salt: 0 };
+export const NO_CRATERS: CraterWorld = { old: 0, plains: 0, parts: 0, seaFloor: 0, rate: 0, cut: 1e9, wear: 0, ice: 0, complex: 3, salt: 0, fill: 0 };
 
 /**
  * Rule 2.9: the craters' width (km) under which the air stops what would make them, by its column over the ground (its pressure over its pull, Earth's
@@ -124,7 +125,17 @@ type Regime = PlanetBody['regime'];
  * to 3; then an episodic lid's one age), whether it is a giant's moon (stream 78 of its seed: 2 to 4 times more), the height over its sea over which its
  * old high ground lies (kit.ts `high`: an airless world's highlands over its lava seas), whether its crust is ice.
  */
-export function craterWorld(o: { env: Environment; seed: number; regime: Regime; age: number; gravity: number; water: boolean; high: number; ice: boolean; giantMoon: boolean; titan: boolean }): CraterWorld {
+/**
+ * How much of its oldest craters' bowls what its ground carries has filled (rules 2.9 and 2.11: a Mars's dust, blown in and settled, the most; a wet world's
+ * rivers' and lakes' mud; a Titan's organic sands), estimates: the floors flatter, the rims as worn. An airless world's regolith only softens them (none).
+ */
+export const FILLS = { dusty: 0.6, wet: 0.4, titan: 0.5 } as const;
+/**
+ * Ice flows (rule 2.9: "on ice, softer and flatter, the oldest ghosts"): an old crater on an icy crust sinks back as its ice creeps, the wider the more, from
+ * `from` to `to` km wide; at the oldest its floor `flat` and its rim `rim` gone: a palimpsest, a ring of its own colour on level ground.
+ */
+export const GHOSTS = { from: 10, to: 100, flat: 0.9, rim: 0.7 } as const;
+export function craterWorld(o: { env: Environment; seed: number; regime: Regime; age: number; gravity: number; water: boolean; high: number; ice: boolean; giantMoon: boolean; titan: boolean; dusty?: boolean }): CraterWorld {
   const random = seededRandom(o.seed, 2010);
   const system = Math.exp(Math.log(0.3) + random() * Math.log(10));
   const episodic = 0.3 + 0.5 * random();
@@ -144,7 +155,7 @@ export function craterWorld(o: { env: Environment; seed: number; regime: Regime;
   };
   const [old, plains, seaFloor] = ages[o.regime];
   const wear = o.water ? WEAR.water : o.titan ? WEAR.methane : pressure >= 0.5 ? WEAR.thick : pressure >= 0.003 ? WEAR.thin : 0;
-  return { old, plains, parts: o.high, seaFloor, rate, cut: airCut(pressure, o.gravity), wear, ice: o.ice ? 1 : 0, complex: complexFrom(o.gravity, o.ice), salt: saltOf(o.seed) };
+  return { old, plains, parts: o.high, seaFloor, rate, cut: airCut(pressure, o.gravity), wear, ice: o.ice ? 1 : 0, complex: complexFrom(o.gravity, o.ice), salt: saltOf(o.seed), fill: o.dusty ? FILLS.dusty : o.water ? FILLS.wet : o.titan ? FILLS.titan : 0 };
 }
 /** Its ground's age at a place so high over its sea (m), Gyr: its sea floor's under it, its plains' under `parts`, its old crust's over, eased over 400 m. */
 export function groundAge(w: CraterWorld, over: number): number {
@@ -184,10 +195,16 @@ export function widthOf(cellKm: number, slope: number, u: number): number {
   const span = CRATER_SPAN.widest / CRATER_SPAN.smallest;
   return CRATER_SPAN.smallest * cellKm * Math.pow(1 - u * (1 - Math.pow(span, -k)), -1 / k);
 }
-/** Its depth and rim, m, as made and as worn (`worn`: 1 as made, 0.3 worn most), by its width (km), its world's complex size, ice. */
+/**
+ * Its depth and rim, m, as made and as worn (`worn`: 1 as made, 0.3 worn most), by its width (km), its world's complex size, ice; its bowl filled as old as
+ * it is (FILLS), an icy one's sunk back the wider and the older it is (GHOSTS).
+ */
 export function depthsOf(widthKm: number, w: CraterWorld, worn: number): { deep: number; rim: number; complex: boolean } {
   const k = 1000 * widthKm * worn * (w.ice > 0.5 ? CRATER_SHAPE.softOnIce : 1) * shallower(widthKm, w.complex);
-  return { deep: CRATER_SHAPE.deep * k, rim: CRATER_SHAPE.rim * k, complex: widthKm > w.complex };
+  const old = Math.min(1, Math.max(0, (1 - worn) / 0.7));
+  const t = Math.min(1, Math.max(0, (widthKm - GHOSTS.from) / (GHOSTS.to - GHOSTS.from)));
+  const ghost = w.ice > 0.5 ? old * t * t * (3 - 2 * t) : 0;
+  return { deep: CRATER_SHAPE.deep * k * (1 - w.fill * old) * (1 - GHOSTS.flat * ghost), rim: CRATER_SHAPE.rim * k * (1 - GHOSTS.rim * ghost), complex: widthKm > w.complex };
 }
 /** How worn a crater is that is not young (its draw `u`): as the small moons' are, 0.3 to 1, most of them well worn. */
 export const wornOf = (u: number) => 0.3 + 0.7 * (1 - u) ** 2;
@@ -276,7 +293,9 @@ bool levelGone_(float cellKm, float px) { return px >= ${(0.8 * SEEN_AT * CRATER
 vec3 depthsOf_(float widthKm, float worn) {
   float c = craterComplex_;
   float k = 1000.0 * widthKm * worn * (craterRule_.w > 0.5 ? ${CRATER_SHAPE.softOnIce.toFixed(2)} : 1.0) * (widthKm > c ? pow(c / widthKm, ${CRATER_SHAPE.slower.toFixed(2)}) : 1.0);
-  return vec3(${CRATER_SHAPE.deep.toFixed(3)} * k, ${CRATER_SHAPE.rim.toFixed(3)} * k, widthKm > c ? 1.0 : 0.0);
+  float old = clamp((1.0 - worn) / 0.7, 0.0, 1.0);
+  float ghost = craterRule_.w > 0.5 ? old * smoothstep(${GHOSTS.from.toFixed(1)}, ${GHOSTS.to.toFixed(1)}, widthKm) : 0.0;
+  return vec3(${CRATER_SHAPE.deep.toFixed(3)} * k * (1.0 - craterFill_ * old) * (1.0 - ${GHOSTS.flat.toFixed(2)} * ghost), ${CRATER_SHAPE.rim.toFixed(3)} * k * (1.0 - ${GHOSTS.rim.toFixed(2)} * ghost), widthKm > c ? 1.0 : 0.0);
 }
 float levelMean_(float cellKm, vec2 hold, float age) {
   if (hold.x <= 0.0) return 0.0;
