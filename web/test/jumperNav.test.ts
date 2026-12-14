@@ -150,7 +150,7 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     expect(hand).toContain('if (e.button === 0 && document.pointerLockElement === this.el) this.clicks++;');
     expect(hand).toContain('const clicked = this.clicks > 0;');
     const trial = source('glTrial.ts');
-    expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright);');
+    expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');
     // (Its map icon: the star system map opened on the picked body, at its planet's level, as its key opens it.)
     expect(page).toContain("else if (gazed.what === 'map' && nav.picked) {\n          mapBodyNow.current = nav.picked;\n          height.map = true;");

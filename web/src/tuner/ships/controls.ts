@@ -53,6 +53,11 @@ class Desk {
     this.clear(about(a, b, r), lo, hi, mul(EDGE, 0.5));
     this.patch(about(a, b, r * 0.74), hi, top);
   }
+  /** One of its dimmers: a clear knob, its top a dial whose pointer the shader turns. */
+  dimmer(a: number, b: number, r: number, hi: number) {
+    this.clear(about(a, b, r), 0, hi, mul(EDGE, 0.5));
+    this.mesh.laid(this.surf, about(a, b, r * 0.78).map(this.put), this.off + hi + 0.0005, DARK, MAT.dial);
+  }
   /** Part of a ring drawn on what is so high: from one radius to another, from one turn to another. */
   arc(a: number, b: number, r0: number, r1: number, from: number, to: number, at: number, col: V3) {
     const n = Math.max(1, Math.round((to - from) / 0.35));
@@ -64,6 +69,15 @@ class Desk {
   }
 }
 const bar = (a: number, b: number, w: number, l: number): P2[] => [[a, b], [a + w, b], [a + w, b + l], [a, b + l]];
+/**
+ * Its dimmers, on the port seat's desk by the brown bars at its end (the owner, 2026-12-14, a picture with three circles: "add three knobs on the bottom
+ * left and top left of the dashboard, they need to be scrollable with the mouse to dim the cockpit lights and control HUD brightness manually"): the
+ * cockpit's lamps overhead, its side lamps and lit desks (between the two lower bars, under them), its holographic displays, its HUD and its nav (under
+ * the top one). Where on the desk, how wide
+ * (m), how high their tops; their pointers' turn all up (radians from across the desk, anticlockwise seen from above it), and how far they sweep
+ * clockwise up from all down (the owner: "The knobs turns the wrong way": up, clockwise, as a dimmer's).
+ */
+export const DIMMERS = { at: [[0.712, 0.0735], [0.712, 0.035], [0.712, 0.236]] as const, r: 0.0078, high: 0.009, up: 2.4, sweep: 4.8 } as const;
 
 /** The port seat's: a great toothed disc, a wheel and a knob on it; a clear dial, knobs about them. */
 export function portDesk(mesh: Mesh, surf: Surface, put: (p: P2) => P2, off: number) {
@@ -94,6 +108,7 @@ export function portDesk(mesh: Mesh, surf: Surface, put: (p: P2) => P2, off: num
   d.patch(bar(0.17, 0.262, 0.05, 0.003), 0, SLATE);
   d.patch(bar(0.016, 0.02, 0.002, 0.25), 0, SLATE);
   for (const x of [0.17, 0.43]) d.patch(about(x, 0.04, 0.012, 6), 0, [0.36, 0.44, 0.4]);
+  for (const [x, y] of DIMMERS.at) d.dimmer(x, y, DIMMERS.r, DIMMERS.high);
 }
 /** The starboard seat's: dark plates in steps along the window's side, rows of small knobs on them; a clear dial like a turbine, red patches, larger knobs. */
 export function starboardDesk(mesh: Mesh, surf: Surface, put: (p: P2) => P2, off: number) {
