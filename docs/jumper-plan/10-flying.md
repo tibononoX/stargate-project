@@ -8,7 +8,7 @@ period of time"; "The jumper should have mass, proper physics regarding the plan
 jumper from either pilot's seats (with a new Power Up binding), it doesn't start moving straight away. You need to translate UP manually to lift the
 jumper, with its pods still closed. The speeds are limited when the pods are closed ... The jumper would then move up gently depending on how much
 translate up axis you're inputing." Their keys: W/S forward and back, A/D left and right, Space/Left Ctrl up and down, A/E roll, the mouse as a stick for
-yaw and pitch, U power. Not started: each phase after the owner's OK (CLAUDE.md).
+yaw and pitch, U power. Their answers to its questions are below. Not started: each phase after the owner's OK (CLAUDE.md).
 
 ## How it behaves
 
@@ -24,11 +24,15 @@ yaw and pitch, U power. Not started: each phase after the owner's OK (CLAUDE.md)
   (`pods.ts` `podsOn`).
 - **Gravity**: the world's own (globe.ts, `system.planet.gravity`, in Earth's), towards the planet's middle; the drive always meets it while powered.
   Unpowered in the air it would fall; that cannot happen by the controls (above). No air yet: no drag, no wind, no lift (later, the owner's word).
-- **Mass**: a body of some 10 t (to be agreed: the show gives none; a helicopter of its size weighs 5 to 10 t), its turning by a box of its size
+- **Mass**: a body of some 10 t to begin with (the show gives none; a helicopter of its size weighs 5 to 10 t), its turning by a box of its size
   (9.11 x 3.61 x some 2.9 m). The drive's strength is given as how fast it can change each speed, so the mass matters for what it meets (the ground,
   later the trees), not for how it handles.
 
-### Its limits to begin with (each a number in a tuner, the owner's to set)
+### Its limits to begin with (the owner's to set: "I'll need to try and fine tune so you can build me a menu to edit those and save them as new defaults")
+
+Its mass, these limits and how soon each speed is reached are numbers in a menu of their own while flying (the Debug page's way: a slider each, its "?"),
+with "Save as new defaults" (features/SaveDefaults.tsx, its file in web/src/defaults/, its name in `EDITORS`: CLAUDE.md), the saved numbers read over
+the code's own.
 
 | | Pods closed | Pods out (later) |
 |---|---|---|
@@ -47,7 +51,8 @@ Shift, Left Alt, Space, C), become choosable too.
 - **Each action** has one or more bindings: a key, a mouse button or the mouse's movement, a controller's button or axis. Any connected device counts:
   the Xbox controller, the Virpil stick and throttle, each by its own name, so that two devices never mix.
 - **An axis action** (the six ways and the three turns; the throttle) takes a device's axis or two keys (or buttons), one each way. On keys it is not all
-  or nothing: held, it goes to 100 % over a short time (some 0.3 s, a setting), let go, back to 0 the same way, so a tap is a touch.
+  or nothing: held, it goes to 100 % over a short time (some 0.3 s, a setting), let go, back to 0 the same way, so a tap is a touch. Forward and back
+  on keys spring back so too, for now (the owner: "For now make it spring back"); a throttle that stays where it was set, later.
 - **Each axis binding is tuned as DCS World's are**: invert; a dead zone round its middle; saturation, how far along the axis it reaches 100 % (x) and how
   much it reaches at its end (y); a curve (one number: straight, or soft round the middle and steep at the ends); its curve drawn beside, the axis's live
   place on it, as one moves the stick.
@@ -59,16 +64,17 @@ Shift, Left Alt, Space, C), become choosable too.
   per part.
 - **Kept in the browser** (localStorage, like the other settings): so the /legal page's privacy says so (legal.test.ts). Each setting gets its "?"
   (tips.test.ts).
-- **Defaults**: the owner's for keyboard and mouse; for the Xbox controller: the left stick for left/right and forward/back, the right stick for yaw and
+- **Defaults**: the owner's for keyboard and mouse (down on C); for the Xbox controller: the left stick for left/right and forward/back, the right stick for yaw and
   pitch, the bumpers for roll, the triggers for up and down, Y for power. The Virpil has none by default (bound by the owner in the page).
 
 **Keys by their place** (as the walker's are, `KeyboardEvent.code`): W/S, A/D are where WASD is (ZQSD on a French keyboard). "Roll Left/Right: A/E"
 reads as the French keyboard's A and E, the places of Q and E on an English one (`KeyQ`, `KeyE`): left is then the French Q (the English A's place),
-so roll and left do not clash. To be confirmed.
+so roll and left do not clash (the owner: "Yes").
 
 **Left Ctrl in a browser**: Ctrl with W (forward) closes the tab, and a page cannot stop it (why the walker crouches on C). Ways round it: in the browser
 only in full screen, where the page can hold the keyboard (the Keyboard Lock API, Chrome and Edge); in the desktop app, which can catch it. Until one is
-chosen: Left Ctrl in the desktop app and in full screen, C otherwise.
+chosen, down is on C (the owner: "Use C by default but let the player rebind it if he wants to"); Left Ctrl is one's own choice, the page saying
+that Ctrl with W closes the tab outside full screen and the desktop app.
 
 **The Virpil in a browser**: Chrome and Edge show such sticks to pages as gamepads with their own axes and buttons (not the Xbox's layout); how many of
 its axes and buttons come through is to be seen on the owner's (phase 1 shows each device's raw axes and buttons, live). If some do not, the WebHID API
@@ -83,7 +89,8 @@ reads it whole, the browser asking the owner once; no new dependency either way.
 2. **The ship as a body**: where it is and how it is turned (from the planet's middle, as the free camera's flight is: flight.ts), its speed and its turning,
    its mass and how it turns, the world's gravity; resting on the ground on its belly's points (the land's height under each). Power up and down from
    either pilot's seat (U): its console lit, its lamps on, its drive's glow, its sound later. It does not move.
-3. **Lifting off, pods closed**: the flight computer (speeds asked, the drive's limits, the hover), the six ways and the three turns, gravity met; set down
+3. **Lifting off, pods closed**: the flight computer (speeds asked, the drive's limits, the hover), its numbers' menu with "Save as new defaults", the six
+   ways and the three turns, gravity met; set down
    softly; drawn turned as it is (its pitch and roll too: its renderer, its shadow, the grass under it, its culling), the pilot seated in it as it moves,
    the view from his seat eased after the mouse (Star Citizen, as on foot); the mouse's circle. On world 18 first, flat; the land's chart following it as
    it goes (`moved`). One leaves the seat only once it has landed.
@@ -92,9 +99,9 @@ reads it whole, the browser asking the owner once; no new dependency either way.
 6. **Later, each asked about**: the air (drag, wind), its drive's sound (through the air, as every sound), comfort (on its 0 to 100 % slider), a view from
    behind it, walking in it while it flies, flight without the computer's help.
 
-## What the owner is asked
+## What the owner answered (2026-12-14)
 
-1. The roll keys: A and E as on a French keyboard (the places of Q and E)?
-2. Left Ctrl: full screen and the desktop app only, C otherwise; or another key?
-3. Forward and back on keys: held (back to 0 when let go, as said) or a throttle that stays where it was set, as the Virpil's throttle does?
-4. Its mass (10 t) and its limits (the table): as a start?
+1. The roll keys A and E as on a French keyboard: "Yes".
+2. Left Ctrl: "Use C by default but let the player rebind it if he wants to".
+3. Forward and back on keys: "For now make it spring back".
+4. Its mass and limits: "I'll need to try and fine tune so you can build me a menu to edit those and save them as new defaults".
