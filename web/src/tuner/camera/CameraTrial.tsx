@@ -56,7 +56,7 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
+import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, homeDust, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
@@ -188,6 +188,8 @@ const PREPARE_FROM = 3000;
  * planet for a picture of it, the same): in play the other worlds are reached by ship (docs/real-sky-plan/10 phase 9, "only by ship").
  */
 const ROAM = asked.has('roam') || asked.has('planet');
+/** A moon's page's own dust's phase law, its land lit so from high up (world.ts homeDust); none, a planet's. */
+const DUST = homeDust();
 const GIVE_UP = 4000;
 /**
  * A big moon's page (docs/real-sky-plan/11 phase 5): made ahead within so many of its spheres (space.ts moonSphere), heading for it, or within it whatever
@@ -2520,8 +2522,11 @@ export function CameraTrial() {
       const rocks = eye.y > ROCKS_OVER * BODY.scaleHeight * 1000 ? rocksSeen(heavensFor(beat), eyeLand, rockAnchor) : [];
       r.draw({
         rocks,
-        // (Made ahead, unseen: the eye as open as the page the ship leaves has it, till it takes the ship; then its own: docs/real-sky-plan/11 phase 5.)
-        eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : null,
+        // (Made ahead, unseen: the eye as open as the page the ship leaves has it, till it takes the ship; then its own: docs/real-sky-plan/11 phase 5.
+        // &eye=11.1, held so open, to set two pages' drawings side by side.)
+        eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : asked.has('eye') ? number('eye', 1) : null,
+        // (A moon's land from high up lit as its dust is, as the other pages' ball of it.)
+        dust: DUST,
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
         tint: tinted,

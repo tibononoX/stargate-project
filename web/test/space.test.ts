@@ -164,7 +164,7 @@ describe('the eye out in space (phase 6)', () => {
     expect(world).toContain('if (far > HOME_DISC * RADIUS) {');
     // (Its ground turned by its prime meridian: the gate's, or so far west of the place on another planet, phase 8.)
     expect(world).toContain('const ground = g ? { slot: HOME_SLOT, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;');
-    expect(world).toContain('light: neighbourLight(n, alpha, 1, wide)');
+    expect(world).toContain('light: neighbourLight(n, alpha, 1, wide, airPhase(n, alpha))');
     // (Room for it among the sky's planets; its larger ground read from its level as large as theirs; its ball no longer drawn out there.)
     const sky = source('glSky360.ts');
     expect(sky).toContain('export const PLANET_SLOTS = 11;');

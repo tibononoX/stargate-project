@@ -306,6 +306,7 @@ export function neighbourLightsOf(
   reflected: V3,
   radius: number,
   eye: V3 = [0, 0, 0],
+  phaseOf: (n: Neighbour, alpha: number) => V3 | null = () => null,
 ): { n: Neighbour; p: Heavens['planets'][number]; way: V3; far: number; wide: number; alpha: number; light: V3; shine: V3 }[] {
   return h.planets.flatMap((p) => {
     const n = all.find((x) => x.index === p.index);
@@ -317,15 +318,17 @@ export function neighbourLightsOf(
     const wide = Math.min(0.9999, p.radius / far);
     const alpha = Math.acos(Math.max(-1, Math.min(1, -(p.sun[0] * way[0] + p.sun[1] * way[1] + p.sun[2] * way[2]))));
     const k = planetshine(at, h.sun, radius);
-    return [{ n, p, way, far, wide, alpha, light: neighbourLight(n, alpha, p.light, wide), shine: reflected.map((c) => c * k) as unknown as V3 }];
+    return [{ n, p, way, far, wide, alpha, light: neighbourLight(n, alpha, p.light, wide, phaseOf(n, alpha)), shine: reflected.map((c) => c * k) as unknown as V3 }];
   });
 }
 
 /**
  * Its light at the eye by colour, as a share of the star's at the home planet: its geometric albedo, by its phase (`alpha`, radians: between its sun and the
- * eye, from it), the light it gets beside the home planet's (`light`), and how big it looks (`wide`: its radius over its distance).
+ * eye, from it), the light it gets beside the home planet's (`light`), and how big it looks (`wide`: its radius over its distance). Its phase by its law
+ * (a moon's), or as asked by colour (`phase`: a planet's with air, as its own air lays its light, world.ts airPhase), else Lambert's.
  */
-export function neighbourLight(n: Pick<AsDrawn, 'geometric' | 'law'>, alpha: number, light: number, wide: number): V3 {
-  const phase = n.law ? moonPhase(alpha, n.law) : lambertPhase(alpha);
-  return n.geometric.map((c) => c * phase * light * wide * wide) as unknown as V3;
+export function neighbourLight(n: Pick<AsDrawn, 'geometric' | 'law'>, alpha: number, light: number, wide: number, phase: V3 | null = null): V3 {
+  if (phase) return n.geometric.map((c, i) => c * phase[i]! * light * wide * wide) as unknown as V3;
+  const each = n.law ? moonPhase(alpha, n.law) : lambertPhase(alpha);
+  return n.geometric.map((c) => c * each * light * wide * wide) as unknown as V3;
 }

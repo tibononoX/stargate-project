@@ -349,8 +349,25 @@ vec2 meets(vec3 up, vec3 d, float high) {
   return b > 0.0 ? vec2(q, c / q) : vec2(c / q, q);
 }
 `;
+/**
+ * An airless world's land lit as its dust is from so high up, in its radius, fully from DUST_TO (docs/real-sky-plan/11 phase 5, Option A): there the other
+ * pages draw it as a ball by that law (glSky360.ts planetFace's and its moons'); on foot, its land's own light, as before.
+ */
+export const DUST_FROM = 0.05;
+export const DUST_TO = 0.5;
 export const GLOBE_GLSL = `${ZERO_GLSL}
 ${AIR_GLSL}
+// An airless world's dust (glSky360.ts setGlobe): its phase law's two terms (heavens.ts lawOf), how much it lights the land so (0 on foot, or with air).
+uniform vec3 u_dust;
+// Its light so, as a share of a white matte ground's lit straight on: Lommel and Seeliger's (\`mu0\` the light's cosine on the ground, \`mu\` the eye's),
+// darkened by its phase as its law has it over theirs (heavens.ts moonPhase over dustPhase: \`a\` the phase angle, radians), twice its ground's own
+// (its geometric albedo an eighth of its single scattering's). As the other pages' ball of it lights it.
+float dustLit(float mu0, float mu, float a) {
+  a = clamp(a, 1e-3, 3.1405927);
+  float deg_ = degrees(a);
+  float dust_ = 1.0 - sin(0.5 * a) * tan(0.5 * a) * log(1.0 / tan(0.25 * a));
+  return 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + max(mu, 1e-3)) * pow(10.0, -0.4 * (u_dust.x * deg_ + u_dust.y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
+}
 // Whether the sky draws the land under it from high up (1), or the planet terrain does (0: docs/PLANET_TERRAIN_PLAN.md phase 4).
 uniform float u_flatLand;
 // The light the whole sky sends down on level ground, by its height and the star's there (skyLight.ts, docs/real-sky-plan/05 phase 1): on the unit
@@ -583,6 +600,8 @@ vec3 litGround(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m,
   // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
   float facing = dot(n, from);
   float lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75;
+  // (An airless world from high up as its dust is, as the other pages' ball of it: docs/real-sky-plan/11 phase 5.)
+  if (u_dust.z > 0.0) lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from), -1.0, 1.0))), u_dust.z);
   vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).

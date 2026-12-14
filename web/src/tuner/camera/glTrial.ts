@@ -136,6 +136,8 @@ export type TrialView = {
   colors: Colors;
   /** The small moons near as the rocks they are (docs/real-sky-plan/11 phase 3: CameraTrial.tsx `rocksSeen`), each in the chart's. */
   rocks?: readonly RockView[];
+  /** The page's own world's dust's phase law, if it is airless (heavens.ts lawOf): its land lit so from high up, as the other pages' ball of it. */
+  dust?: readonly [number, number] | null;
   /** The eye held as open as this, its exposure times its adaptation (glSky360.ts `held`): a page made ahead, as the one the ship leaves has it. */
   eyeHeld?: number | null;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
@@ -857,7 +859,9 @@ ${kind === KIND.far ? `  // (One light at every distance, docs/land-up-close-pla
   // sun's maps' near and its own far, its sky dimmed under the trees near: ground_, as before.)
   float ground_ = 1.0 - smoothstep(u_nearGround.y, u_nearGround.y * 1.25, off);
   float big_ = dot(mesh, u_sunTo);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, ${SLOPE_EDGE.light.toFixed(3)}) + 0.3 * tone(big_ - 0.5, ${SLOPE_EDGE.light.toFixed(3)}) + ${SOFT.toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));` : ''}
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, ${SLOPE_EDGE.light.toFixed(3)}) + 0.3 * tone(big_ - 0.5, ${SLOPE_EDGE.light.toFixed(3)}) + ${SOFT.toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
+  // (An airless world from high up lit as its dust is, as the ball the other pages draw of it (globeGlsl.ts dustLit, docs/real-sky-plan/11 phase 5).)
+  if (u_dust.z > 0.0) lit = mix(lit, dustLit(big_, -dot(mesh, way), acos(clamp(-dot(u_sunTo, way), -1.0, 1.0))), u_dust.z);` : ''}
   float sky = v_kind == 1 ? 0.92 + 0.14 * n.y : 1.0;
 ${kind === KIND.ground || kind === KIND.far ? `  // (The ground: its fine colours near, the far land's beyond, their mean the same (R1). Each program only the land it draws: the old ring
   // mesh's ground (KIND.ground) or the terrain (KIND.far, its normal its big forms', mesh).)
@@ -2185,6 +2189,7 @@ export class TrialRenderer {
     this.sunWay = [v.sky.sun[0], v.sky.sun[1], -v.sky.sun[2]];
     this.sky.sunSeen = this.sunSeen.seen;
     this.sky.held = v.eyeHeld ?? null;
+    this.sky.dust = v.dust ?? null;
     const seenFrom: Aloft | null = v.globe ? (aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }) : null;
     // (The small moons big enough in view as the rocks they are, their discs left out of the sky, docs/real-sky-plan/11 phase 3; under, the sky's
     // disc as ever. Their meshes let go once they are no longer about.)

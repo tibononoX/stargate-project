@@ -106,7 +106,7 @@ newtonian physics and render for those too so the player can interact", and "Rew
    so walking is bounding, and a hard jump sends one off it, into orbit round it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); its frame one's
    own as the jumper's is inside it (jumperFly.ts: "inside it, its frame is one's own"). No air: no sound but through one's own body, one's steps on its
    ground heard through one's boots (lib/ambience/engine.ts, as everywhere).
-5. **Down to a big one: its own page.** For a moon from some 300 km of radius (its land made as a planet's: phase 3's bound), its page as phase 8 made a
+5. **Down to a big one: its own page** (done, 2026-12-15). For a moon from some 300 km of radius (its land made as a planet's: phase 3's bound), its page as phase 8 made a
    planet's: its land made from its seed and its ground, its gravity, no gate; its sky from there, its planet looming, wide and round (the planets'
    program's exact sum of phase 1), its sister moons, the sun as big as it is from there; made ahead unseen as the jumper heads for it and handed over
    within so many of its radii, seamlessly, and back. To put right on the way: each moon known by its id on every page (space.ts keys `moon0`,
@@ -143,11 +143,18 @@ newtonian physics and render for those too so the player can interact", and "Rew
      browser (free camera, `&roam`): from World 3000's page 10 of Moon b's radii out, Moon b's page made and taking the ship where it was (16,380 km
      over it, under World 3000 as it should be); from 1.2 of its sphere out, World 3000's page taking it back (160,191 km over World 3000), Moon b's
      not made again going away.
-   - **Measured, to make alike** (2026-12-15, both pages at the edge of Moon b's sphere at the same moment, `?moment=`): Moon b's land from there 1.4
-     times as bright as the ball World 3000's page draws (its land lit by the painted bands of the ground on foot, the ball by its dust's law: Lommel
-     and Seeliger's and its phase's, as from the ground and the rocks); World 3000 at a crescent (148 degrees from full) its land 2.5 times as bright
-     as the ball Moon b's page draws, and blue where the ball is grey (its air's light forward round its limb, weak on the ball); the eye 1.19 times
-     as open on Moon b's page (each page metering its own world's day side, not the other's disc).
+   - **Measured, then made alike** (2026-12-15, both pages at the edge of Moon b's sphere at the same moment, `?moment=`, the eye held as open on
+     both, `&eye=`). Before: Moon b's land from there 1.4 times as bright as the ball World 3000's page draws (its land lit by the painted bands of the
+     ground on foot, the ball by its dust's law: Lommel and Seeliger's and its phase's, as from the ground and the rocks); World 3000 at a crescent (148
+     degrees from full) its land some 3 times as bright as the ball Moon b's page draws, and blue where the ball was grey; the eye 1.19 times as open on
+     Moon b's page (each page metering its own world's day side, not the other's disc). **Done**:
+     - A moon's land from high up lit by its dust's law, as its ball (globeGlsl.ts `dustLit`, its law by world.ts `homeDust`; faded in from 0.05 to 0.5 of
+       its radius up, on foot as before): Moon b's disc now mean (127, 119, 109) where the ball is (127, 118, 108).
+     - A planet with air by its phase as its own air lays its light (world.ts `airPhase`: planetAir.ts spreadOf over its full's), not Lambert's: at 148
+       degrees 0.11 of its full where Lambert's had 0.018, as bright as its own page's land from there (median 94 to 93). Half lit, as before (0.30
+       to 0.32). Every planet with air at a crescent in every sky is so much brighter now.
+     - The eye handed with the ship settles to the page's own reading over seconds once let go (glSky360.ts `SETTLE`: 6 s), not one.
+     Left: World 3000's crescent a little bluer as its land (mean 96, 98, 107) than as the ball (101, 103, 101).
 
 
 ## For the owner to choose

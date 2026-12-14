@@ -186,6 +186,8 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
   (the owner, 2026-12-14: "The sun glows through that giant"; heavens.ts seenMiddle).
 - Every body of the system that could be seen is drawn (the owner, 2026-12-14: "In the sky, every possibly visible bodys should be visible"): from the
   faintest star drawn up, wherever the eye is, as big and as bright as it is there; none left out by the drawing's own shortcuts (docs/real-sky-plan/12).
+- A world is drawn alike by its own page and by the others where a ship goes over from one to the next (docs/real-sky-plan/11 phase 5): an airless
+  one's land from high up by its dust's law, as its ball; a planet with air by its phase as its own air lays its light, a crescent bright round its limb.
 - A small moon (under 300 km) is the rock it is up close (2026-12-14, docs/real-sky-plan/11 phase 3): lumpy as Phobos is, its world's ground on it,
   cratered as rule 2.9 has it (docs/terrain/2-geology.md: by its surface's age, a young system's hardly), fresh craters crisp and bright, a few with rays,
   old ones worn shallow; its craters finer than its mesh by its light alone (camera/glRock.ts).

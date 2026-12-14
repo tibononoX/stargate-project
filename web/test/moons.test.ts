@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import { seededPlanet, starSystem, systemBodies, type Moon } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { MOON_GROUNDS, moonSeed, worldOfMoon, worldOfPlanet } from '../src/tuner/camera/otherWorld.ts';
-import { heavensAt } from '../src/tuner/camera/heavens.ts';
-import { moonFace } from '../src/tuner/camera/neighbours.ts';
+import { dustPhase, heavensAt, lambertPhase, lawOf, moonPhase } from '../src/tuner/camera/heavens.ts';
+import { moonFace, neighbourLight, neighboursFrom } from '../src/tuner/camera/neighbours.ts';
+import { spreadOf } from '../src/tuner/camera/planetAir.ts';
 import { FACE, globePlan } from '../src/tuner/camera/globeMap.ts';
 import { SPIN_NEAR, groundFrameOf, groundTurn, spinMatching, spinShare, turnedAbout, turnedWith } from '../src/tuner/camera/jumperSpace.ts';
 import { MATCHING_LEAST } from '../src/tuner/camera/jumperHud.ts';
@@ -257,9 +258,68 @@ describe('flown over to a big moon\'s page and back (docs/real-sky-plan/11 phase
     expect(trial).toMatch(/const MOON_LEAVES = 1\.1;/);
     expect(trial).toContain("url.searchParams.set('body', b.id!);");
     expect(trial).toContain('near: held.near, over: held.over, seen: r?.eyeSeen() ?? undefined });');
-    expect(trial).toContain('eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : null,');
     const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');
     expect(sky).toContain('if (this.held !== null && exposure) this.adapt = this.held / exposure;');
     expect(readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8')).toContain('this.sky.held = v.eyeHeld ?? null;');
+  });
+});
+
+describe('the two pages drawing each world alike at the handover (docs/real-sky-plan/11 phase 5, Option A)', () => {
+  const read = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8');
+
+  it('a moon\'s land from high up by its dust\'s law: over the disc seen, its whole as the ball\'s (its geometric albedo by its phase law)', () => {
+    // (dustLit in TypeScript: Lommel and Seeliger's, twice, by its law over theirs.)
+    const law = lawOf('rock');
+    const dustLit = (mu0: number, mu: number, a: number) => ((2 * Math.max(mu0, 0)) / (Math.max(mu0, 0) + Math.max(mu, 1e-3))) * (moonPhase(a, law) / dustPhase(a));
+    for (const deg of [0.5, 32, 90, 140]) {
+      const a = (deg * Math.PI) / 180;
+      // (Seen from far along -z, its sun towards +x at `a` from the eye: the mean over the disc seen.)
+      const sun = [Math.sin(a), 0, Math.cos(a)];
+      let sum = 0;
+      const N = 200;
+      for (let i = 0; i < N; i++)
+        for (let j = 0; j < N; j++) {
+          const [x, y] = [(2 * (i + 0.5)) / N - 1, (2 * (j + 0.5)) / N - 1];
+          if (x * x + y * y >= 1) continue;
+          const mu = Math.sqrt(1 - x * x - y * y);
+          sum += dustLit(x * sun[0]! + y * sun[1]! + mu * sun[2]!, mu, a) * (4 / (N * N));
+        }
+      expect(sum / Math.PI, `${deg}`).toBeCloseTo(moonPhase(a, law), 2);
+    }
+    // (So at Moon b's 32 degrees from World 3000's side, under the eye 0.5 of a white ground's light, where the painted bands had 0.82.)
+    const glsl = read('globeGlsl.ts');
+    expect(glsl).toContain('float dustLit(float mu0, float mu, float a) {');
+    expect(glsl).toContain('if (u_dust.z > 0.0) lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from), -1.0, 1.0))), u_dust.z);');
+    expect(read('glTrial.ts')).toContain('if (u_dust.z > 0.0) lit = mix(lit, dustLit(big_, -dot(mesh, way), acos(clamp(-dot(u_sunTo, way), -1.0, 1.0))), u_dust.z);');
+    expect(read('glSky360.ts')).toContain('this.dust && aloft ? smooth(DUST_FROM * RADIUS, DUST_TO * RADIUS, aloft.y) : 0');
+    expect(read('world.ts')).toContain('export const homeDust = (): PhaseLaw | null => (MOON ? lawOf(');
+    expect(read('CameraTrial.tsx')).toContain('dust: DUST,');
+  });
+
+  it('a planet with air by its phase as its own air lays its light: at a crescent its air forward round its limb, far over Lambert\'s', () => {
+    const env = seededPlanet(3000);
+    const n = neighboursFrom(starSystem(env, 3000), env, 3000, -1).find((x) => x.index === 3)!;
+    const phase = (deg: number) => {
+      const [s, f] = [spreadOf(n.air, n.lambert, n.mean, (deg * Math.PI) / 180), spreadOf(n.air, n.lambert, n.mean, 0)];
+      return [s[0]! / f[0]!, s[1]! / f[1]!, s[2]! / f[2]!] as const;
+    };
+    // (Half lit, as Lambert's; World 3000 from Moon b's sphere, 148 degrees, some six times Lambert's.)
+    expect(phase(90)[1] / lambertPhase(Math.PI / 2)).toBeGreaterThan(0.8);
+    expect(phase(90)[1] / lambertPhase(Math.PI / 2)).toBeLessThan(1.2);
+    expect(phase(148)[1] / lambertPhase((148 * Math.PI) / 180)).toBeGreaterThan(4);
+    // (Its light so: its geometric albedo by that phase.)
+    const light = neighbourLight(n, (148 * Math.PI) / 180, 1, 0.01, phase(148));
+    expect(light[1]).toBeCloseTo(n.geometric[1] * phase(148)[1] * 1e-4, 12);
+    const world = read('world.ts');
+    expect(world).toContain('  if (!n.air || n.lambert || n.law) return null;');
+    expect(world).toContain('neighbourLightsOf(h, all, planetReflects(), RADIUS, from, airPhase)');
+    expect(world).toContain('light: neighbourLight(n, alpha, 1, wide, airPhase(n, alpha))');
+  }, 60_000);
+
+  it('the eye handed with the ship settles to the page\'s own reading slowly once let go; &eye= holds it, to set two pages side by side', () => {
+    const sky = read('glSky360.ts');
+    expect(sky).toContain('export const SETTLE = { tau: 6, for: 20 } as const;');
+    expect(sky).toContain('const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? 0.3 : 0.9));');
+    expect(read('CameraTrial.tsx')).toContain("eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : asked.has('eye') ? number('eye', 1) : null,");
   });
 });

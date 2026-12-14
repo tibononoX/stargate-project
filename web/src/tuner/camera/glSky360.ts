@@ -6,7 +6,7 @@ import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
-import { AIR_GLSL, BODIES_LIT, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
+import { AIR_GLSL, BODIES_LIT, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
@@ -333,6 +333,11 @@ export function eyeFor({ sky, below, ground, land, sun }: { sky: number; below: 
 }
 /** Out in space, a planet's disc is metered as it is from so wide (its radius, radians) to so wide on: from 0.1 to 1.5 degrees (glSky360.ts `see`). */
 const DISC_SEEN = [0.1 * (Math.PI / 180), 1.5 * (Math.PI / 180)] as const;
+/**
+ * The eye handed with the ship to the page ahead (`held`), let go there: it settles to that page's own reading with so long a time constant, s, for so long,
+ * s (docs/real-sky-plan/11 phase 5: a planet's page and its moon's meter the same sight some 1.2 times apart, which a second's easing showed).
+ */
+export const SETTLE = { tau: 6, for: 20 } as const;
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
 const GLARE = 0.15;
 /** A star at magnitude 0, as a share of the Sun's light from Earth: 10^(-0.4 x 26.74). */
@@ -908,6 +913,10 @@ export class Sky360 {
    * the ship (voyage.ts Following `seen`); then easing to its own reading from there (docs/real-sky-plan/11 phase 5).
    */
   held: number | null = null;
+  /** How long it still settles slowly to its own reading once let go, s (SETTLE). */
+  private settling = 0;
+  /** The page's own world's dust's phase law, if it is airless (TrialView `dust`): its land lit so from high up (globeGlsl.ts dustLit, setGlobe). */
+  dust: readonly [number, number] | null = null;
   /** The aurora's picture this beat (glAurora.ts AuroraPass) and its units to the sky's (0: none drawn); whether the eye is above its floor. */
   aurora = 0;
   auroraTex: WebGLTexture | null = null;
@@ -1328,7 +1337,10 @@ export class Sky360 {
       }
     }
 
-    const k = 1 - Math.exp(-dt / (want < this.adapt ? 0.3 : 0.9));
+    // (Let go once the ship is over: to its own reading slowly, as an eye settles, so that two pages metering a little differently never show it.)
+    if (this.held !== null) this.settling = SETTLE.for;
+    const k = 1 - Math.exp(-dt / (this.held === null && this.settling > 0 ? SETTLE.tau : want < this.adapt ? 0.3 : 0.9));
+    if (this.held === null) this.settling = Math.max(0, this.settling - dt);
     const exposure = this.view.air?.globe.exposure;
     if (this.held !== null && exposure) this.adapt = this.held / exposure;
     else this.adapt = Math.exp(Math.log(this.adapt) + (Math.log(want) - Math.log(this.adapt)) * (this.adapt === 1 && dt === 0 ? 1 : k));
@@ -1510,6 +1522,8 @@ export class Sky360 {
     if (u.u_through) gl.uniform1i(u.u_through, GLOBE_UNITS[0]);
     if (u.u_skyLight) gl.uniform1i(u.u_skyLight, GLOBE_UNITS[1]);
     if (u.u_frame) gl.uniformMatrix3fv(u.u_frame, false, (aloft ? frameAt(aloft.up) : frameAt([0, 1, 0])).flat());
+    // (An airless world's dust lights its land from high up as the other pages' ball of it: from DUST_FROM to DUST_TO of its radius up.)
+    if (u.u_dust) gl.uniform3f(u.u_dust, this.dust?.[0] ?? 0, this.dust?.[1] ?? 0, this.dust && aloft ? smooth(DUST_FROM * RADIUS, DUST_TO * RADIUS, aloft.y) : 0);
     const planet = planetMade();
     if (u.u_map) {
       this.bindMap(planet);
