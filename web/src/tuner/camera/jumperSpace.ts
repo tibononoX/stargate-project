@@ -222,3 +222,63 @@ export function moonMatching(c: Carry | null, p: V3, v: V3, least: number): { sp
   const closing = -dot(add(v, c.v, -(1 - c.share)), off) / Math.max(1, d);
   return { speed, seconds: closing > 1 ? Math.max(0, d - c.reach) / closing : null };
 }
+
+/**
+ * Within so many of a moon's radii of its middle its ground's turning carries the jumper wholly; from twice that, none (docs/real-sky-plan/11 phase 2: the
+ * owner, "Fix all those", of a moon's ground not turning under it). Its turning in the frame the jumper is flown in is the sky's, sixty times its own day,
+ * as its motion is (`carryOf`): carried, not pushed by its drive.
+ */
+export const SPIN_NEAR = 3;
+/** How much a moon's ground's turning carries the jumper so far from its middle (`d`, m; its `radius`), 0 to 1: `SPIN_NEAR`. */
+export function spinShare(d: number, radius: number): number {
+  const t = Math.min(1, Math.max(0, (2 * SPIN_NEAR * radius - d) / (SPIN_NEAR * radius)));
+  return t * t * (3 - 2 * t);
+}
+/** A moon's ground as it lies now (its rows, in the frame the jumper is kept in): its prime meridian, the way east of it, its axis. */
+export type GroundFrame = readonly [V3, V3, V3];
+export const groundFrameOf = (axis: V3, face: V3): GroundFrame => [face, cross(axis, face), axis];
+/**
+ * How a moon's ground turned from one beat to the next (`was` to `now`, `groundFrameOf`), so much of it (`share`): the way about which it turned and by how
+ * much, radians (none, a zero way). A place fixed on its ground then is where `turnedAbout` takes it now.
+ */
+export function groundTurn(was: GroundFrame, now: GroundFrame, share: number): { way: V3; angle: number } {
+  // (Its turn as a matrix: now's rows' transpose times was's rows, a way's ground numbers then put back where the ground is now.)
+  const r = [0, 1, 2].map((i) => [0, 1, 2].map((j) => now[0][i]! * was[0][j]! + now[1][i]! * was[1][j]! + now[2][i]! * was[2][j]!));
+  const c = Math.min(1, Math.max(-1, (r[0]![0]! + r[1]![1]! + r[2]![2]! - 1) / 2));
+  const angle = Math.acos(c);
+  const axis: V3 = [r[2]![1]! - r[1]![2]!, r[0]![2]! - r[2]![0]!, r[1]![0]! - r[0]![1]!];
+  const l = Math.hypot(...axis);
+  if (!(angle > 1e-15) || !(l > 0)) return { way: [0, 0, 0], angle: 0 };
+  return { way: [axis[0] / l, axis[1] / l, axis[2] / l], angle: angle * share };
+}
+/** A way turned about `way` by `angle` (Rodrigues'). */
+export function turnedAbout(v: V3, way: V3, angle: number): V3 {
+  if (angle === 0) return v;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const k = cross(way, v);
+  const d = dot(way, v) * (1 - c);
+  return [v[0] * c + k[0] * s + way[0] * d, v[1] * c + k[1] * s + way[1] * d, v[2] * c + k[2] * s + way[2] * d];
+}
+/** The jumper carried with a moon's ground's turn (`groundTurn`) about its middle (`centre`): where it is, how it goes, which way it faces; its own turning as it was. */
+export function turnedWith<A extends { p: V3; v: V3; q: Q }>(a: A, centre: V3, turn: { way: V3; angle: number }): A {
+  if (turn.angle === 0) return a;
+  const h = turn.angle / 2;
+  const q: Q = [Math.cos(h), turn.way[0] * Math.sin(h), turn.way[1] * Math.sin(h), turn.way[2] * Math.sin(h)];
+  return { ...a, p: add(centre, turnedAbout(add(a.p, centre, -1), turn.way, turn.angle)), v: turnedAbout(a.v, turn.way, turn.angle), q: unitQ(times(q, a.q)) };
+}
+/**
+ * While a moon's ground's turning is not yet carrying it wholly, how fast its ground there goes against it, m/s (its turning, radians a second, `spin`,
+ * about its middle, `centre`, times how far it is from its axis, as much as is not carried), and how long till it is, at the speed it closes on it (`v`);
+ * none once wholly carried or under `least`. Told on its HUD as MATCHING GROUND SPIN, as near its planet (jumperHud.ts matchingOf).
+ */
+export function spinMatching(p: V3, v: V3, centre: V3, radius: number, spin: { way: V3; rate: number }, share: number, least: number): { speed: number; seconds: number | null } | null {
+  if (share >= 1 || !(spin.rate > 0)) return null;
+  const off = add(p, centre, -1);
+  const along = dot(off, spin.way);
+  const fromAxis = Math.hypot(off[0] - spin.way[0] * along, off[1] - spin.way[1] * along, off[2] - spin.way[2] * along);
+  const speed = (1 - share) * spin.rate * fromAxis;
+  if (speed < least) return null;
+  const d = Math.hypot(...off);
+  const closing = -dot(v, off) / Math.max(1, d);
+  return { speed, seconds: closing > 1 ? Math.max(0, d - SPIN_NEAR * radius) / closing : null };
+}

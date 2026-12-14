@@ -49,6 +49,14 @@ the owner's OK before the next.
 2. **Its ground turning under the jumper, matched.** Carried with the moon's turning as with its motion (jumperSpace.ts `carryOf`): the more the nearer
    its ground, wholly within a few of its radii, its HUD saying MATCHING GROUND SPIN meanwhile, how much is left and how long. Its turning in the frame
    the jumper is flown in is the sky's (sixty times its own, as its motion is): carried, not pushed by the drive.
+   **Done, 2026-12-14** ("Start phase 2"). Each moon's ground as it lies each beat (CameraTrial.tsx `moonGroundsOf`: its axis, its face to its planet, as
+   the sky draws it), kept from the last beat in the frame the jumper is kept in; the carrying moon's turn between them (jumperSpace.ts `groundTurn`)
+   carrying it about the moon's middle (`turnedWith`: where it is, how it goes, which way it faces), after its motion and before it is flown, so much of
+   it as `spinShare` has: wholly within 3 of its radii of its middle (`SPIN_NEAR`), none from 6. Its HUD meanwhile MATCHING GROUND SPIN, how fast its
+   ground goes there not carried yet and, as it closes, how long (`spinMatching`; after the moon's own MATCHING, which is done by then: its reach is 6
+   radii at least). Seen in the browser, world 3000's moon 2: its ground turning at 5.6 to 6.7 thousandths of a radian a second there (one turn in some
+   16 minutes, the game's day); from 8,000 km carried 10 %, "MATCHING GROUND SPIN · 58.0 km/s"; from 2,000 km wholly, still over the same place of its
+   ground to the metre for 15 s while it turned 4.8° (some 320 km otherwise).
 3. **Down to it: a moon's own page.** For a moon big enough to stand on (its land made as a planet's: some hundreds of km across at least), its page as
    phase 8 made a planet's: its land made from its seed and its ground, its gravity, no gate; its sky from there, its planet looming, wide and round
    (the planets' program's exact sum of phase 1), its sister moons, the sun as big as it is from there; made ahead unseen as the jumper heads for it and

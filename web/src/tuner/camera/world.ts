@@ -593,6 +593,8 @@ export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'sunR
   const suns = sunsFrom(h, eye).map((s, i) => ({ at: inSky(s.way), radius: s.radius, light: sunTint({ ...h.suns[i]!, share: s.share }), behind: s.behind }));
   return { sun: inSky(sun.way), sunRadius: sun.radius, sunLight: sun.light, suns, planets: planetsFrom(h, eye) };
 }
+/** A moon's face to its planet (neighbours.ts, which a page loads only through here). */
+export { moonFace };
 /** The sky's bodies at a moment (heavens.ts), for skyFrom. */
 export const heavensFor = (time: number): Heavens => heavensNow(time);
 /** The star system as its map has it, the gate's world's, as the sky is made from it (the jumper's nav: navList.ts). */

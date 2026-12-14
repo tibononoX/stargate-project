@@ -390,7 +390,7 @@ describe('the HUD says when it matches the ground\'s turning (docs/jumper-plan/1
 
   it('so in the page and its HUD; the land turned by its world\'s own day, not the game\'s sixty times faster one', () => {
     const trial = source('CameraTrial.tsx');
-    expect(trial).toContain('matching: moonMatch ? { what: carryName.toUpperCase(), ...moonMatch } : shipFar || shipCarry ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)),');
+    expect(trial).toContain("matching: moonMatch ? { what: carryName.toUpperCase(), ...moonMatch } : spinMatch ? { what: 'GROUND SPIN', ...spinMatch } : shipFar || shipCarry ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)),");
     expect(trial).toContain("return m && { what: 'GROUND SPIN', ...m };");
     expect(trial).toContain('const day = (ENV.day.locked !== undefined ? yearOf(ENV, SEED).hours * 60 : ENV.day.minutes) * 60 * EARTH_PACE;');
     expect(trial).toContain('const w = ((BODY.retrograde ? -1 : 1) * 2 * Math.PI) / day;');
@@ -476,8 +476,8 @@ describe('near a moon, carried with it (docs/jumper-plan/12, after phase 3; the 
     const trial = source('CameraTrial.tsx');
     expect(trial).toContain('shipCarry = carryOf(aloft!.p, moonsOf(bodies, near, moved));');
     expect(trial).toContain('shipCarry = carryOf(shipFar.p, moonsOf(bodies, near, moved));');
-    expect(trial).toContain('const from = { ...aloft!, p: along(aloft!.p, carriedBy(shipCarry), 1) };');
-    expect(trial).toContain('const from = { ...shipFar, p: along(shipFar.p, carriedBy(shipCarry), 1) };');
+    expect(trial).toContain("const from = spunWith({ ...aloft!, p: along(aloft!.p, carriedBy(shipCarry), 1) }, 'land', heavens, (v) => v);");
+    expect(trial).toContain('const from = spunWith({ ...shipFar, p: along(shipFar.p, carriedBy(shipCarry), 1) }, by.key, heavens, (v) => outOfLand(heavens, v));');
     expect(trial).toContain('const moonWorld = (c: Carry | null): Carry | null => (c && c.share >= 0.5 ? c : null);');
     expect(trial).toContain("const next = flownAloft(b, { ...a, p: rel(a.p) }, asks, { gravity: c.mu / c.radius ** 2, radius: c.radius, spin: [0, 0, 0], top: 0, bodies, drift, own: c.share, pulls: [{ at: rel(planetAt), mu: planetMu * (1 - c.share) }] }, levelFrame, step);");
     expect(trial).toContain('if (span > 0) v = [0, 1, 2].map((i) => v[i]! + (moved[i]! / span - v[i]!) * k) as unknown as V3;');
