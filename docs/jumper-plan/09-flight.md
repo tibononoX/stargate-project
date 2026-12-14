@@ -117,6 +117,16 @@ parked there, its nose along the chart (square to it, so that what is solid in i
   lap there; each looked at from the aisle by it, up again in that aisle where nothing is within his reach (each searched in node). What one is within
   (the doorway, the ramp) is no longer what one looks at: from by the wall that leans, the bench there is.
 
+## Its lamps lit as one comes in (the owner, 2026-12-14)
+
+"When the player reaches the aft ramp entrace, the aft light turn on, when he reaches the middle door, then the cockpit light up. Move away from the
+cockpit turns it off again, and leaving the aft compartment (leaving the ship) turns the aft light off again": parked, its lamps are out (jumperHere.ts
+`PARKED_LOOK`); each room's lit once his feet are within 0.5 m of its way in (the ramp's hinge, the wall that leans), out again once they are 1 m back the
+way he came, within the cabin's width and no higher than a step over its floor (`lampsAsked`, `LAMPS_AT`: by its side or on its roof, nothing); each
+comes up and dies down in half a second (`lampsOn`, `LAMPS_TIME`: "near instant"). Walked in node with the character's own steps: the aft cabin's on at
+the ramp's top, the cockpit's half a metre before the door, out a metre back from each. Seen in the browser pane: dark from outside, the aft cabin lit
+and the cockpit dark through the door, the cockpit lit at its console.
+
 ## After these (each asked about first)
 
 Flight from scratch: the ship as a body with its mass and how it turns (its inertia), the world's own gravity, its drive and its dampers; the controls

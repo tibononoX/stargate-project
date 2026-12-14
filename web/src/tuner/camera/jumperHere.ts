@@ -42,8 +42,31 @@ export function startBy(parked: Parked): { x: number; z: number; facing: number 
 
 /** How far its ramp turns down to rest on level ground, parked (ramp.ts). */
 export const DOWN = rampDown(STANDS);
-/** How it is shown, parked: its lamps lit, its ramp down and its door open (to walk in: phase 3 opens and shuts them), its pods and weapon bays in, its headlight off. */
-export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 1, aft: 1 }, drive: 0, turn: DOWN, pods: 0, door: 1, head: 0, weapons: 0 };
+/** How it is shown, parked: its lamps out till one comes in (`lampsAsked`), its ramp down and its door open (to walk in: phase 3 opens and shuts them), its pods and weapon bays in, its headlight off. */
+export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: DOWN, pods: 0, door: 1, head: 0, weapons: 0 };
+
+/**
+ * Its lamps lit as one comes in, room by room (the owner, 2026-12-14: "When the player reaches the aft ramp entrace, the aft light turn on, when he reaches
+ * the middle door, then the cockpit light up. Move away from the cockpit turns it off again, and leaving the aft compartment (leaving the ship) turns the
+ * aft light off again"): each room's once his feet are within so much of its way in (m, along it from the ramp's hinge, from the wall that leans), out
+ * again once they are so much further back the way he came (the gap between keeps them from going on and off as he stands there); within its cabin's width,
+ * no higher than a step over its floor (not by its side, not on its roof).
+ */
+export const LAMPS_AT = { on: 0.5, off: 1.0, half: 1.2, over: 1.0 } as const;
+export type Lamps = { cockpit: boolean; aft: boolean };
+export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: number; z: number }): Lamps {
+  const [x, y, z] = intoShip(parked, [feet.x, feet.y - parked.at[1] - STANDS, feet.z]);
+  const within = Math.abs(x) < LAMPS_AT.half && y < FLOOR + LAMPS_AT.over;
+  const room = (on: boolean, from: number) => within && z > from - (on ? LAMPS_AT.off : LAMPS_AT.on);
+  return { aft: room(was.aft, RAMP.hinge[1]), cockpit: room(was.cockpit, BULKHEAD) };
+}
+/** How long its lamps take to come up and to die down, s: near at once (the owner: "near instant, not eased it like this (just a little bit like half a second maybe?)"). */
+export const LAMPS_TIME = { up: 0.5, down: 0.5 } as const;
+/** Its lamps so much further on their way to what is asked, `dt` seconds on. */
+export function lampsOn(power: ShipLook['power'], asked: Lamps, dt: number): ShipLook['power'] {
+  const go = (now: number, to: boolean) => (to ? Math.min(1, now + dt / LAMPS_TIME.up) : Math.max(0, now - dt / LAMPS_TIME.down));
+  return { cockpit: go(power.cockpit, asked.cockpit), aft: go(power.aft, asked.aft) };
+}
 
 const made: Partial<Record<Level, Jumper>> = {};
 /** The ship at a level of detail (detail.ts), made the first time it is asked for. */

@@ -4,7 +4,8 @@
 // shadow in the land's maps.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DOWN, PARKED_LOOK, PARKING, STANDS, parkedOn, startBy } from '../src/tuner/camera/jumperHere.ts';
+import { DOWN, LAMPS_AT, LAMPS_TIME, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsOn, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
+import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
 import { RAMP, rampDown } from '../src/tuner/ships/ramp.ts';
 import { dayOf, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
@@ -33,7 +34,7 @@ describe('the jumper parked in Play in 3D', () => {
 
   it('is shown parked with its lamps lit, its ramp down to the ground and its door open (to walk in), nothing out', () => {
     expect(DOWN).toBe(rampDown(STANDS));
-    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 1, aft: 1 }, drive: 0, turn: DOWN, pods: 0, door: 1, head: 0, weapons: 0 });
+    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: DOWN, pods: 0, door: 1, head: 0, weapons: 0 });
   });
 
   it('turns its own frame onto the chart and back, its nose where its yaw points', () => {
@@ -82,3 +83,55 @@ describe('the jumper parked in Play in 3D', () => {
     expect(ship).toContain('if (this.surface) releaseSurface(this.surface);');
   });
 });
+
+describe('the jumper’s lamps, lit as one comes in', () => {
+  // (The owner, 2026-12-14: the aft cabin's as he reaches the ramp's way in, the cockpit's at the door between them; each out again as he goes back.)
+  const parked = { at: [3, 1.5, -7] as const, yaw: Math.PI / 3 };
+  const feet = (z: number, x = 0, over = 0) => {
+    const [cx, cy, cz] = outOfShip(parked, [x, FLOOR + over, z]);
+    return { x: cx, y: cy + STANDS, z: cz };
+  };
+  /** The lamps asked for after walking along its middle through so many places, from none lit. */
+  const along = (zs: readonly number[], x = 0, over = 0) => zs.reduce<Lamps>((was, z) => lampsAsked(was, parked, feet(z, x, over)), { cockpit: false, aft: false });
+  const hinge = RAMP.hinge[1];
+
+  it('lights the aft cabin’s at its way in, the cockpit’s at the door between its rooms', () => {
+    expect(along([hinge - 2])).toEqual({ cockpit: false, aft: false });
+    expect(along([hinge - 2, hinge - LAMPS_AT.on + 0.05])).toEqual({ cockpit: false, aft: true });
+    expect(along([hinge - 2, hinge + 1, BULKHEAD - LAMPS_AT.on + 0.05])).toEqual({ cockpit: true, aft: true });
+    expect(along([hinge - 2, hinge + 1, BULKHEAD + 1.5])).toEqual({ cockpit: true, aft: true });
+  });
+
+  it('puts the cockpit’s out going away from it, the aft cabin’s leaving the ship; not on and off where one stands between', () => {
+    const inside = [hinge - 2, hinge + 1, BULKHEAD + 1];
+    expect(along([...inside, BULKHEAD - LAMPS_AT.on - 0.2])).toEqual({ cockpit: true, aft: true });
+    expect(along([...inside, BULKHEAD - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: true });
+    expect(along([...inside, hinge - LAMPS_AT.on - 0.2])).toEqual({ cockpit: false, aft: true });
+    expect(along([...inside, hinge - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: false });
+  });
+
+  it('lights nothing for one beside it or on its roof', () => {
+    expect(along([hinge + 1, BULKHEAD + 1], 2.4)).toEqual({ cockpit: false, aft: false });
+    expect(along([hinge + 1, BULKHEAD + 1], 0, 2.3)).toEqual({ cockpit: false, aft: false });
+  });
+
+  it('brings them up and lets them die down in their own time, each room apart', () => {
+    const off = { cockpit: 0, aft: 0 };
+    const half = lampsOn(off, { cockpit: false, aft: true }, LAMPS_TIME.up / 2);
+    expect(half).toEqual({ cockpit: 0, aft: expect.closeTo(0.5, 9) });
+    expect(lampsOn(half, { cockpit: false, aft: true }, LAMPS_TIME.up)).toEqual({ cockpit: 0, aft: 1 });
+    expect(lampsOn({ cockpit: 1, aft: 1 }, { cockpit: false, aft: true }, LAMPS_TIME.down / 4)).toEqual({ cockpit: expect.closeTo(0.75, 9), aft: 1 });
+    // (Near at once, half a second or so: the owner.)
+    for (const t of [LAMPS_TIME.up, LAMPS_TIME.down]) {
+      expect(t).toBeGreaterThan(0.2);
+      expect(t).toBeLessThanOrEqual(0.6);
+    }
+  });
+
+  it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('shipLamps = lampsAsked(shipLamps, parked, { x: him_.x, y: m.y, z: him_.z });');
+    expect(page).toContain('power: lampsOn(shipLook.power, shipLamps, dt)');
+  });
+});
+

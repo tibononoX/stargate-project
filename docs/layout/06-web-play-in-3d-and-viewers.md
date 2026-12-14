@@ -36,7 +36,7 @@ web/ (continued)
                       `floorOf`, `shipRoom`, rig.ts `Stops` (what keeps the camera off it); test/jumperSolid.test.ts; its ramp and door used by looking at them
                       (phase 3): jumperHere.ts `lookedAt`, `usedBy`, `doesTo`, `inItsWay`, solid.ts `sweptBy`, dhdHand.ts `other` (the dot, a hand and what it does), the key
                       in the view's bottom right corner (`.camera-trial-keys`); test/jumperUse.test.ts; its seats (phase 4): seated.ts (`PLACES` every place
-                      to sit, the cockpit's four and the benches' six, `PILOT`, `seatedHold`, `seatOf`, `seated` him set down into it), solid.ts `seatBoxes`, hand.ts `see`; test/jumperSeat.test.ts
+                      to sit, the cockpit's four and the benches' six, `PILOT`, `seatedHold`, `seatOf`, `seated` him set down into it), solid.ts `seatBoxes`; its lamps lit as one comes in: jumperHere.ts `lampsAsked`, `lampsOn`, hand.ts `see`; test/jumperSeat.test.ts
                       src/tuner/ground/ (the ground's textures as painted and as laid, web/ground.html, /tools/ground on the hub: GroundViewer.tsx, groundMain.tsx)
                       src/tuner/system/ (the star system viewer, web/system.html, /tools/system on the hub, the owner's requests, 2026-12-09; docs/PLANET_VIEWER_PLAN.md):
                       a seed's star system alone, the game's StarMap filling the page, the gate's world's card opening it in the 3D planet viewer (StarMap `onCard`);

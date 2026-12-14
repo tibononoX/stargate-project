@@ -41,7 +41,7 @@ import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { outOfShip } from '../ships/glShip.ts';
-import { DOWN, JUMPER_ASKED, PARKED_LOOK, STANDS, blocksNear, doesTo, floorsNear, inItsWay, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type ShipPart } from './jumperHere.ts';
+import { DOWN, JUMPER_ASKED, PARKED_LOOK, STANDS, blocksNear, doesTo, floorsNear, inItsWay, lampsAsked, lampsOn, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type Lamps, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -632,6 +632,7 @@ export function CameraTrial() {
     let shipTo = { ramp: 1, door: 1 };
     let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 1, speed: 0 }, door: { at: 1, speed: 0 } };
     let shipLook: ShipLook = PARKED_LOOK;
+    let shipLamps: Lamps = { cockpit: false, aft: false };
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
@@ -923,11 +924,13 @@ export function CameraTrial() {
       const key = controls.using();
       if (parked) {
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
-        const look = { ...PARKED_LOOK, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        // (Its lamps lit room by room as he comes in, out again as he leaves each: jumperHere.ts `lampsAsked`.)
+        shipLamps = lampsAsked(shipLamps, parked, { x: him_.x, y: m.y, z: him_.z });
+        const look = { ...PARKED_LOOK, power: lampsOn(shipLook.power, shipLamps, dt), turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
-          shipLook = look;
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }
+        shipLook = look;
         const forward = lastEye ? ([-Math.sin(lastEye.yaw) * Math.cos(lastEye.pitch), -Math.sin(lastEye.pitch), -Math.cos(lastEye.yaw) * Math.cos(lastEye.pitch)] as const) : null;
         shipAimed = shipSolid && lastEye && forward && !sitting && !free && !held && !passes && !asks.map && origin.atGate ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
         if (sitting && key.pressed && !held) {
