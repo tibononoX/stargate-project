@@ -230,7 +230,7 @@ ${
   float open_ = openAt(v_at, world) * v_shine.w;
   // (His flashlight's light, torch.ts: through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
-  o = vec4(aired(asSeen(litTree(reflects(col), world, foliage, ao, way, open_)) + col * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(aired(asSeen(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage)), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -332,7 +332,7 @@ ${
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
   vec3 own_ = (is_ > 0 ? yearColour(v_year, is_, k_) : col * mix(vec3(1.0), v_own.rgb, foliage)) * v_how.y;
-  o = vec4(aired(asSeen(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_)) + own_ * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(aired(asSeen(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage)), v_air, v_shine), 1.0);
 }`
 }`;
 

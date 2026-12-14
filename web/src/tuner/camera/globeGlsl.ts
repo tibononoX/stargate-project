@@ -231,6 +231,8 @@ uniform vec3 u_bodyAt[${BODIES_LIT}];
 uniform vec4 u_bodyLight[${BODIES_LIT}];
 // The air's own glow at night (airglow): its light per radius in the middle of its layer, of its own (not the star's); the layer's middle and half width.
 uniform vec3 u_airglow;
+// The night's own light on level ground (world.ts nightLightOf: the airglow's, the starlight's), as a share of the Sun's from the Earth.
+uniform vec3 u_night;
 uniform vec2 u_glowAt;
 // How thick the gas, the dust, the haze and the ozone are so high up (radii; under the gate's ground, thicker).
 vec4 densities(float high) {
@@ -563,6 +565,8 @@ void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 f
       from = body;
     } else ambient += bodyDirect * max(0.0, body.y);
   }
+  // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
+  ambient += u_night * (u_eye / 3.1415927);
 }
 // The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
 // of the light reaches it (the land's own shadow, where it is worked out: 1 from the sky's shader).

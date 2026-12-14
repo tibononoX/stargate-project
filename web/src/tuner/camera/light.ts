@@ -77,9 +77,11 @@ const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
  */
 /** Two lights closer together than this (the cosine of 3 degrees) cast one shadow: a close pair's suns, whose shadows hardly part (their median 4.9 degrees apart). */
 export const TOGETHER = Math.cos((3 * Math.PI) / 180);
-export function starLight({ sun, bodies, star, eclipsed, through, sky, eye }: {
+export function starLight({ sun, bodies, star, eclipsed, through, sky, eye, night = [0, 0, 0] }: {
   sun: V3;
   bodies: readonly { at: V3; light: V3 }[];
+  /** The night's own light on level ground (world.ts nightLightOf: the airglow's, the starlight's), by colour. */
+  night?: V3;
   star: V3;
   eclipsed: number;
   through: (sine: number) => V3;
@@ -105,5 +107,7 @@ export function starLight({ sun, bodies, star, eclipsed, through, sky, eye }: {
       [direct, from] = [bodyDirect, body.at];
     } else ambient = plus(ambient, scaled(bodyDirect, Math.max(0, body.at[1])));
   }
+  // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
+  ambient = plus(ambient, scaled(night, k));
   return { from: unit(from[1] > 0 ? [from[0], from[1], -from[2]] : [0, 1, 0]), direct, ambient, wash: { color: [0, 0, 0], amount: 0 } };
 }

@@ -6,7 +6,7 @@ import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import type { SkyGiant, SkyNow, SkySun } from './glSky360.ts';
-import { airLayers } from './air.ts';
+import { airLayers, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, heavensAt, litShare, MOON_ALBEDO, moonPhase, sunOnMoon, type Heavens } from './heavens.ts';
 import type { Colors } from './glTrial.ts';
@@ -135,6 +135,24 @@ function airglowOf(): { light: V3; at: [number, number] } {
   return { light: nightGlow(ENV.atmosphere).map((c) => c * k) as unknown as V3, at };
 }
 /**
+ * Starlight with the zodiacal light and the Milky Way's, on level ground under a clear sky, as a share of the Sun's light from the Earth: some 5e-4 lux of
+ * a natural moonless night's 0.001 to 0.002 (Roach and Gordon 1973, The Light of the Night Sky; Kyba et al. 2017), its colour a cool star's.
+ */
+export const STARLIGHT = 5e-4 / 127_000;
+/**
+ * The night's own light on level ground, by colour, as a share of the Sun's from the Earth (docs/real-sky-plan/05 phase 5): its airglow's (a glowing shell
+ * sends level ground 2 pi times its radiance straight up, its brightening towards the horizon and the air's dimming of it there about even; through the
+ * air under it) and the starlight's (STARLIGHT). Earth's: some 6e-4 lux of airglow and 5e-4 of starlight, 0.001 lux; an airless world's, the stars'.
+ */
+function nightLightOf(): V3 {
+  const glow = airglowOf();
+  // (Its light per radius times its path straight up, twice its half width over the root of pi: its radiance straight up.)
+  const up = 2 * Math.PI * Math.sqrt(Math.PI) * glow.at[1];
+  const through = sunLeft(AIR, 0, 1);
+  const star = starColor(5000);
+  return glow.light.map((c, i) => c * up * through[i]! + STARLIGHT * star[i]!) as unknown as V3;
+}
+/**
  * Every other body's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, at most BODIES_LIT, as a share of the star's, by
  * colour: its moons' (moonLightsOf); the giant it goes round, a ball of its clouds as Lambert's, as bright full as its kind (heavens.ts giantFace: 2/3
  * of what it reflects, (R/d)² of it), by its phase; its other suns', as much as is not hidden. Each its way from the planet's middle; what it is, and
@@ -198,6 +216,7 @@ export function globeAt(time: number, kind: WeatherKind) {
     giant: h.giant && { at: [h.giant.at[0], h.giant.at[1] - RADIUS, h.giant.at[2]] as V3, radius: h.giant.radius, axis: h.giant.axis, meridian: h.giant.meridian, face: h.giant.face },
     suns: h.suns.map((s) => ({ way: s.way, radius: s.radius, light: sunTint(s), behind: s.behind, hidden: s.hidden })),
     airglow: airglowOf(),
+    night: nightLightOf(),
     refract: REFRACT,
     air: AIR,
     star: starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation) as unknown as V3,

@@ -26,6 +26,7 @@ import { ZERO_GLSL, type Sources } from '../../lib/glProgram.ts';
 import { Waves, setSpill } from '../../lib/glSpill.ts';
 import { EDGE, VortexBody, bubbleSources, drawBubbles, skin, vortexSources } from '../../lib/glVortex.ts';
 import { FLICKER_MAX, glowColor, glowNow, publishGlow, type Rgb01 } from '../../lib/horizonGlow.ts';
+import { SPILL_GAIN, SPILL_TINT } from '../../lib/gateSpill.ts';
 import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, bendAt, clearAt, hazeAt, inSea, lastOf, ownOf, reachAt, smearAt, swellAt, whirlAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { Picture } from './glSky360.ts';
@@ -127,10 +128,9 @@ ${GATE_HOLLOW_GLSL}`,
   c = footed(aged(c, v_world, normalize(mat3(u_place) * vec3(n.xy, n.z * u_side)).y, ${GATE_FOOT}, hollow_), v_world, 0.0, ${GATE_FOOT}, hollow_);
   vec3 out_ = vec3(n.xy, n.z * u_side);
   // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
-  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky));
-  // (His flashlight's light: torch.ts.)
-  lit += c * torchOn(v_world - u_eyeAt, out_, 0.0);
-  lit += part < ${PART.lamp} ? spilled(c, v_blue, v_orange) : vec3(0.0);
+  // (His flashlight's light with it, and its own lamps', on what it reflects, before the eye's curve: torch.ts; gateWorld.ts spillExposure.)
+  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)
+    + (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0)));
   o = ${THROUGH('lit', 'glow')};`,
   // Its lines as the stone under them: in the land's shadows and through its air. (Lit by the whole light alone, they shone on stone gone dark in
   // them: at night, as a trip ends, the moon's maps not made yet.)
@@ -143,6 +143,26 @@ ${GATE_HOLLOW_GLSL}`,
   vec3 here_ = u_ambient + u_direct * open_ + torchOn(v_world - u_eyeAt, n_, 0.0);
   o.rgb = mix(o.rgb * dot(here_, vec3(0.2126, 0.7152, 0.0722)) / max(whole_, 1e-4), v_air.rgb, v_air.a);`,
 });
+/**
+ * How bright the event horizon is, cd/m²: a big soft blue lamp, as bright as a daylit cloud (docs/real-sky-plan/05 phase 5). Its light on what faces it
+ * pi times that times how much of the view the disc fills from there (lib/gateSpill.ts discOn, R²/d² far off): some 6,700 lux 5 m before it, 520 at
+ * 20 m (none past its reach, glsl.ts GLOWS); by day a blue cast at its foot, some 6 % of the sun's light 5 m off, plain in the shade; at night a
+ * bright pool the eye closes for. Before, the 2D game's: its light as much stronger as it was night, 0.2 to 1 (CameraTrial.tsx).
+ */
+export const HORIZON_CD = 10_000;
+/** The Sun's light at the Earth, lux: what the scene's light counts in (light.ts starLight). */
+const SUN_LUX = 127_000;
+/**
+ * The gate's lamps' strength (lib/gateShine.ts shineOf's `exposure`, which the 2D game's spill reads as its own) as the scene counts light, as open as the
+ * eye is (`eye`: its exposure times its adaptation): the disc's light (lib/glSpill.ts spillAt: SPILL_GAIN times its tint times its colour times how much
+ * it fills of the view, R²/d²) made HORIZON_CD times that over the Sun's lux (pi HORIZON_CD R²/d² lux, over pi as the scene counts light), its colour's own
+ * brightness taken out; the kawoosh's and the chevrons' with it, in the 2D's balance.
+ */
+export function spillExposure(eye: number): number {
+  const color = glowColor();
+  const [r, g, b] = SPILL_TINT.map((t, i) => t * color[i]! * FLICKER_MAX);
+  return (HORIZON_CD * eye) / (SUN_LUX * SPILL_GAIN * Math.max(1e-6, 0.2126 * r! + 0.7152 * g! + 0.0722 * b!));
+}
 /** A light as a mid-grey stone's colour (0.4) is seen under it through the eye's curve, over that colour (light.ts LAND_SEEN_GLSL, globeGlsl.ts asSeen). */
 const GREY = reflects(0.4);
 export const seenGrey = (light: number) => {
@@ -657,6 +677,21 @@ export class GateWorld {
   }
 
   /** Who stands there has its light as the game's characters have (lib/character/glPerson.ts). */
+  /**
+   * The event horizon's light where the eye is, on what faces it (pi HORIZON_CD times R² / (R² + d²), as the disc fills the view), on half of the land in
+   * view, as a share of the Sun's light, by colour: what the eye's meter takes of it (glSky360.ts lampLight), the eye closing for it. None unlit.
+   */
+  poolAt(eye: V3): V3 {
+    const lit = this.lit;
+    if (!lit?.world.horizon) return [0, 0, 0];
+    const d2 = eye[0] * eye[0] + (eye[1] - this.centre) ** 2 + eye[2] * eye[2];
+    const k = (((Math.PI * HORIZON_CD * HORIZON_RADIUS * HORIZON_RADIUS) / (HORIZON_RADIUS * HORIZON_RADIUS + d2)) * lit.level * 0.5) / SUN_LUX;
+    const color = glowColor();
+    const tint = SPILL_TINT.map((t, i) => t * color[i]!);
+    const lum = Math.max(1e-6, 0.2126 * tint[0]! + 0.7152 * tint[1]! + 0.0722 * tint[2]!);
+    return tint.map((c) => (c / lum) * k) as unknown as V3;
+  }
+
   glows(who: { x: number; y: number; z: number }) {
     return shineOn(this.lit?.world ?? null, who, this.lit?.level ?? 0, this.lit?.ms);
   }

@@ -146,9 +146,24 @@ One at a time, each with the owner's OK before the next.
    rods' floor under 10^-3.94): an overcast day nearly as bright as a sunny one, a deep dusk some 11 times darker than noon, a full moon's land some
    15 (Tumblin and Rushmeier's brightness: 13), a starlit one some 300, at the limit of seeing; by day as before. Before, a power of the light alone:
    world 3000's land at 23 h, under a moon 97 % lit (0.07 lux), shown half as bright as at noon; now 21 times darker, grey, its trees' shapes and their
-   moon shadows seen. Left for phase 5: a moonless night's land gets no light at all yet (no starlight, no airglow on it), so it is black.
-5. **The night and what lights it besides.** Starlight and the airglow on the land; the torch and the gate's spill in the same units (their light
-   in lumens, under the same exposure, no more the 2D's night factor).
+   moon shadows seen. A moonless night's land was left for phase 5.
+5. **The night and what lights it besides** (done, 2026-12-14). Starlight and the airglow on the land; the torch and the gate's spill in the
+   same units (their light in lumens, under the same exposure, no more the 2D's night factor). The night's own light on the land (world.ts
+   `nightLightOf`): its airglow's, a glowing shell sending level ground 2 pi times its
+   radiance straight up (Earth's some 1e-4 cd/m², 6e-4 lux), through the air under it, and the starlight's with the zodiacal light's and the Milky
+   Way's, 5e-4 lux (Roach and Gordon 1973), a cool star's colour: some 0.001 lux on a moonless Earth night, Kyba's 0.001 to 0.002; an airless world's,
+   the stars' alone. Counted as the sky's light everywhere: the near land and the far (globeGlsl.ts `u_night`), the trees, the gate, him (light.ts
+   `starLight`), the eye's meter. Seen in the browser pane: seed 8 at midnight, no moon, 0.0009 lux on its land, the eye at its widest: still all but
+   black, as a moonless night is below the threshold of seeing (`seesFrom`); the stars and the airglow in the sky. His flashlight a lamp of 8,000
+   candela (torch.ts `TORCH.candela`, a tactical light's 600 lumens: 890 lux 3 m off, 20 at 20 m, a full moon's 0.25 at 100, its reach 200 m), its
+   light in the scene's units, on what it reflects, before the eye's curve with the sun's and the sky's: no night factor nor cap of its own; its
+   pool in what the eye meters (`torchPool`). Seen: world 3000 at 2 h under its moon (0.025 lux), the beam a bright pool on the grass, the eye
+   closing 25 times for it, the moonlit trees round it darker. The gate's own light a lamp of 10,000 cd/m², a daylit cloud's (gateWorld.ts
+   `HORIZON_CD`, `spillExposure`): some 6,700 lux 5 m before it, 520 at 20 m, its kawoosh and chevrons in the 2D's balance with it, on what it
+   reflects before the eye's curve (the land, the trees, the gate, him); by day some 6 % of the sun's light 5 m off, a blue cast plain in the shade;
+   its light where one stands in what the eye meters (`poolAt`). Before, the 2D's: 0.2 by day to 1 by night, laid over after the curve. Not seen: a
+   lit gate (dialling takes the DHD by hand); its light still ends at 100 m (glsl.ts `GLOWS`, no hill's shadow in it), which a far eye may see at
+   night as the edge of its pool.
 6. **The air between the eye and the land.** The land's own aerial perspective: what the air takes and what it adds along the way (its
    in-scattered light, not a blend toward the sky's colour), by its composition; the weather's dust in the air's layers.
 
@@ -167,5 +182,7 @@ One at a time, each with the owner's OK before the next.
 - Hillaire, S. (2020), A Scalable and Production Ready Sky and Atmosphere Rendering Technique, EGSR: the many-scattering table (MANY_FS).
 - Iqbal, M. (1983), An Introduction to Solar Radiation, Academic Press: clear-sky diffuse light some 10 to 20 % of the global on level ground.
 - Russell, H. N. (1916), On the albedo of the planets and their satellites, ApJ 43: the Lambert sphere's phase law.
+- Roach, F. E. and Gordon, J. L. (1973), The Light of the Night Sky, Reidel: the airglow, the zodiacal light, the starlight, their share of a
+  moonless night's light.
 - Kyba, C. et al. (2017), Red is the new black, Int. J. Sustainable Lighting: full Moon some 0.1 to 0.3 lux, a natural moonless night some
   0.001 to 0.002 lux.

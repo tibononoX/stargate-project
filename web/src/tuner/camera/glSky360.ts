@@ -682,6 +682,11 @@ export class Sky360 {
    */
   room = { share: 0, lux: 0, day: 0 };
   /**
+   * The lamps' light on the land before him, as a share of the Sun's light, by colour (glTrial.ts: his flashlight's pool, torch.ts torchPool; the gate's light
+   * where he is, gateWorld.ts poolAt), for the eye's meter: the eye closing for them as for any light in view.
+   */
+  lampLight: readonly number[] = [0, 0, 0];
+  /**
    * The sky's own colour over the horizon, as its meter last read it (its upper row's mean, any scale): what the land's shade is lit by (light.ts
    * shadedBy, the owner's request, 2026-12-11). Null till it has read it, and where the card draws no floats.
    */
@@ -929,6 +934,8 @@ export class Sky360 {
       const skyHere = this.skyLightOn(g.air, 0, mu) ?? [0, 0, 0];
       const landLit = sunLeft(g.air, 0, mu).map((c, i) => g.star[i]! * (1 - this.view.eclipsed) * (c * sunHere + skyHere[i]!));
       // (And every moon's, its own way through the air there: by night the land's light.)
+      // (And the night's own light, the airglow's and the stars'; and the lamps' light in view, his flashlight's and the gate's, the eye closing for it.)
+      for (let i = 0; i < 3; i++) landLit[i]! += g.night[i]! + this.lampLight[i]!;
       for (const m of g.bodyLights) {
         const up = Math.max(-1, Math.min(1, air.up.reduce((s, c, i) => s + c * m.at[i]!, 0)));
         const left = sunLeft(g.air, 0, up);
@@ -1209,6 +1216,7 @@ export class Sky360 {
     if (u.u_bodyLight) gl.uniform4fv(u.u_bodyLight, Array.from({ length: BODIES_LIT }, (_, i) => globe.bodyLights[i]).flatMap((m) => (m ? [...m.light, m.bright ? 2 : 1] : [0, 0, 0, 0])));
     if (u.u_bodyAt) gl.uniform3fv(u.u_bodyAt, Array.from({ length: BODIES_LIT }, (_, i) => globe.bodyLights[i]).flatMap((m) => (m ? [...m.at] : [0, 1, 0])));
     if (u.u_airglow) gl.uniform3fv(u.u_airglow, globe.airglow.light);
+    if (u.u_night) gl.uniform3fv(u.u_night, globe.night);
     if (u.u_glowAt) gl.uniform2f(u.u_glowAt, ...globe.airglow.at);
     // (The land's light in the sky's units, as the eye is open (globeGlsl.ts starLitAt): the sky's exposure times its adaptation; an eclipse's share.)
     if (u.u_eye) gl.uniform1f(u.u_eye, globe.exposure * adapt);

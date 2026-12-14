@@ -21,7 +21,7 @@ import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { STAND_GLSL, standMesh } from './stands.ts';
-import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, type GateNow, type Made } from './gateWorld.ts';
+import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, spillExposure, type GateNow, type Made } from './gateWorld.ts';
 import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, LAND_SHADOW_GLSL, LAND_SHADOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 /** The texture unit of the land's own shadow's map (glsl.ts LAND_SHADOW_GLSL): one no other uses (0 to 15 are taken, the sky's pictures on 1 and 2); WebGL2 gives 32 at least. */
 const LAND_UNIT = 16;
@@ -61,7 +61,7 @@ import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
-import { TORCH_GLSL, TorchBlock, type TorchNow } from './torch.ts';
+import { TORCH_GLSL, TorchBlock, torchPool, type TorchNow } from './torch.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
 import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
 import { bindWorld } from './worldBlock.ts';
@@ -880,18 +880,17 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
     c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);
   }` : ''}
-${kind === KIND.far ? '  vec3 lin_ = c;\n' : ''}  c = asSeen(c);
-${kind === KIND.far ? '  vec3 curved_ = c;\n' : ''}${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
+${kind === KIND.person ? '' : `  // The gate's own light, the event horizon's waves thrown over it, on what it reflects, with the sun's and the sky's (gateWorld.ts spillExposure).
   if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
 ${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
-    c += spilled(min(own_, vec3(1.0)), v_blue * shimmer(v_at), v_orange);
+    c += reflects(min(own_, vec3(1.0))) * (v_blue * shimmer(v_at) + v_orange);
   }`}
-${once ? '' : `  // His flashlight's light (torch.ts), on its own colour; through what is thin, a little from behind.
-  c += ${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'} * torchOn(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'});`}
+${once ? '' : `  // His flashlight's light (torch.ts), on what it reflects, with the sun's and the sky's; through what is thin, a little from behind.
+  c += reflects(${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'}) * torchOn(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'});`}
+${kind === KIND.far ? '  vec3 lin_ = c;\n' : ''}  c = asSeen(c);
+
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(v_at, way, off, home);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
-${kind === KIND.far ? `  // (What was laid over it after its curve: the gate's light, the flashlight's.)
-  vec3 added_ = c - curved_;` : ''}
   c = mix(c, v_air.rgb, v_air.a);
   c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - v_shine.rgb);
 ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
@@ -903,7 +902,8 @@ ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
     airLight(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, inAir);
     // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
     // Before, its colour seen through the air greyed, the air's light laid over as a screen.)
-    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir) + added_ * through, u_globe.x);
+    // (The gate's light and the flashlight's in it, before its curve as the star's.)
+    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir), u_globe.x);
   }` : ''}
 ${kind === KIND.far ? '  if (u_tintLevels > 0.0 && v_depth >= 0.0) c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0), 0.5);' : ''}
 ${kind === KIND.far && !once ? GRID_GLSL : ''}
@@ -1831,7 +1831,7 @@ export class TrialRenderer {
     // (Every other body, its way where the eye is, as the sky has it: its moons, its giant, its other suns (from the planet's middle, its z the sky's ahead, else).)
     const sky_ = v.sky;
     const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : sky_.suns?.[b.which]?.at) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));
-    return starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });
+    return starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye, night: globe.night });
   }
 
   draw(view: TrialView) {
@@ -1854,7 +1854,10 @@ export class TrialRenderer {
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)
     if (!this.settled() || (!this.firstDrawn && !this.forest.grown && performance.now() - this.born < GROWN_BY)) return;
     this.firstDrawn = true;
-    this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z]);
+    this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z], this.eyeOpen);
+    // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
+    const gatePool = origin.atGate ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
+    this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0).map((c, i) => c + gatePool[i]!);
     // (Its ground's textures painted for this world once, as soon as their program is ready: the land drawn without them till then.)
     this.painted?.ready(SEED);
     const t = this.timer;
@@ -1916,7 +1919,8 @@ export class TrialRenderer {
     const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
     const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS + 6 };
     const seesDisc = origin.atGate && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
-    this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
+    // (Its lamps as strong as they are, the eye as open as it is: gateWorld.ts spillExposure.)
+    this.gate.prepare({ ...v.gate, exposure: spillExposure(this.eyeOpen) }, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     this.gate.from([eye.x, eye.y, eye.z]);
     if (this.terrain) {
       // (To the horizon, the land's highest beyond it: the terrain is the whole planet.)

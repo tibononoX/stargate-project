@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { airLayers, sunLeft } from '../src/tuner/camera/air.ts';
 import { manyTable, SKY_LIGHT, SKY_LIGHT_FS, SKY_LIGHT_GLSL, skyLightAt, skyLightHigh, skyLightSun } from '../src/tuner/camera/skyLight.ts';
 import { atLeast, COVERS, N_COVERS, SAND_ALBEDO, TONES_EACH, tonesNow } from '../src/tuner/camera/cover.ts';
-import { groundLight, reflects } from '../src/tuner/camera/light.ts';
+import { groundLight, reflects, starLight } from '../src/tuner/camera/light.ts';
 import { dustPhase, moonPhase } from '../src/tuner/camera/heavens.ts';
 
 const world = (preset: keyof typeof ATMOSPHERE_PRESETS, more: Partial<Environment['atmosphere']> = {}): Environment => ({
@@ -100,7 +100,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     expect(forest).toContain('  float seenAs_ = bright_ * (1.0 - exp(-mean_)) / max(mean_, 1e-6);');
     expect(forest).toContain('  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_ + from30(v_light.z), vec3(1.0)), c.a);');
     const gate = source('gateWorld.ts');
-    expect(gate).toContain('  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky));');
+    expect(gate).toContain('  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)');
     expect(gate).toContain("  o = ${THROUGH('asSeen(seen)', 'glow')};`,");
     // (The screen's sRGB at the end of the eye's curve: its fit of three roots within 0.007 of the exact one.)
     const tone = source('globeGlsl.ts');
@@ -170,8 +170,8 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     expect(trial).toContain('#define LIGHT_DIRECT landDirect_');
     expect(trial).toContain('  vec3 light = LIGHT_AMBIENT * sky + LIGHT_DIRECT * lit * open_;');
     // (The planet's land mixed in before the eye's curve, both as they are lit: only its colours and relief chosen, no disc.)
-    expect(trial).toContain('    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);\n  }` : \'\'}\n${kind === KIND.far ? \'  vec3 lin_ = c;');
-    expect(trial).toContain('    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir) + added_ * through, u_globe.x);');
+    expect(trial).toContain('    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);\n  }` : \'\'}\n');
+    expect(trial).toContain('    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir), u_globe.x);');
     expect(trial).not.toContain('landSeen');
     // (The woods and stones of the terrain read the same light: canopy.ts and glsl.ts by LIGHT_DIRECT, the eye's u_direct elsewhere.)
     for (const f of ['canopy.ts', 'glsl.ts']) expect(source(f), f).toContain('#ifndef LIGHT_DIRECT\n#define LIGHT_DIRECT u_direct\n#define LIGHT_AMBIENT u_ambient\n#define LIGHT_GROUND u_groundLight\n#endif');
@@ -293,5 +293,54 @@ describe("each moon's light by its phase, as the Moon's is (docs/real-sky-plan/0
     expect(world).toContain('    const k = MOON_ALBEDO * (m.radius / far) ** 2 * moonPhase(alpha) * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);');
     expect(world).not.toContain('(2 / 3) * 0.15');
     expect(source('heavens.ts')).toContain('export const MOON_ALBEDO = 0.15;');
+  });
+});
+
+describe("the night's own light on the land (docs/real-sky-plan/05 phase 5)", () => {
+  it('lights the land by the airglow and the starlight as the sky\'s light is: some 0.001 lux on a moonless Earth night, the stars\' alone without air', () => {
+    // (starLight: the night's own light on level ground, counted as the sky's, over pi, times the eye.)
+    const at = (night: [number, number, number]) => starLight({ sun: [0, -0.8, 0.6], bodies: [], star: [1, 1, 1], eclipsed: 0, through: () => [0, 0, 0], sky: () => [0, 0, 0], eye: Math.PI, night });
+    const lit = at([2e-9, 3e-9, 1e-9]);
+    lit.ambient.forEach((a, i) => expect(a).toBeCloseTo([2e-9, 3e-9, 1e-9][i]!, 18));
+    expect(at([0, 0, 0]).ambient).toEqual([0, 0, 0]);
+    // (Earth's: the airglow's radiance straight up some 1e-4 cd/m², 2 pi of it on level ground, with 5e-4 lux of starlight: 0.001 to 0.002 lux, Kyba's.)
+    const world = source('world.ts');
+    expect(world).toContain('export const STARLIGHT = 5e-4 / 127_000;');
+    expect(world).toContain('  const up = 2 * Math.PI * Math.sqrt(Math.PI) * glow.at[1];');
+    const lux = (2 * Math.PI * 8e-10 + 5e-4 / 127_000) * 127_000;
+    expect(lux).toBeGreaterThan(0.001);
+    expect(lux).toBeLessThan(0.002);
+    // (Everywhere: the near land and the far, per place, and the eye's meter.)
+    expect(source('globeGlsl.ts')).toContain('  ambient += u_night * (u_eye / 3.1415927);');
+    expect(source('glSky360.ts')).toContain('      for (let i = 0; i < 3; i++) landLit[i]! += g.night[i]! + this.lampLight[i]!;');
+    expect(source('glTrial.ts')).toContain('sky, eye, night: globe.night });');
+  });
+});
+
+describe("the gate's own light, as bright as it is (docs/real-sky-plan/05 phase 5)", () => {
+  it('is a lamp of so many cd/m², its light as the sun\'s through the same eye: by day as the 2D game\'s by day, at night a pool the eye closes for', async () => {
+    const { HORIZON_CD, spillExposure } = await import('../src/tuner/camera/gateWorld.ts');
+    const { SPILL_GAIN, SPILL_TINT } = await import('../src/lib/gateSpill.ts');
+    const { FLICKER_MAX, glowColor } = await import('../src/lib/horizonGlow.ts');
+    // (The disc's light on what faces it far off: SPILL_GAIN times its tint, colour and strength, times R²/d² (lib/gateSpill.ts discOn), as the scene counts
+    // light: pi HORIZON_CD R²/d² lux, over the Sun's 127,000, over pi, times the eye.)
+    const tint = SPILL_TINT.map((t, i) => t * glowColor()[i]! * FLICKER_MAX);
+    const lum = 0.2126 * tint[0]! + 0.7152 * tint[1]! + 0.0722 * tint[2]!;
+    for (const eye of [5.44, 450_000]) expect(SPILL_GAIN * lum * spillExposure(eye)).toBeCloseTo((Math.PI * HORIZON_CD * eye) / (127_000 * Math.PI), 6);
+    // By day (the eye 5.44 at noon) 5 m before it some 6 % of the sun's light on level ground: a blue cast, plain in the shade.
+    const { HORIZON_RADIUS } = await import('../src/lib/gateShine.ts');
+    const share = (SPILL_GAIN * lum * spillExposure(5.44) * HORIZON_RADIUS ** 2) / 25 / (5.44 / Math.PI);
+    expect(share).toBeGreaterThan(0.04);
+    expect(share).toBeLessThan(0.08);
+    // (Its light added before the eye's curve, on what it reflects, as the sun's: no night factor left.)
+    const trial = source('glTrial.ts');
+    expect(trial).toContain('    c += reflects(min(own_, vec3(1.0))) * (v_blue * shimmer(v_at) + v_orange);');
+    expect(trial).toContain('this.gate.prepare({ ...v.gate, exposure: spillExposure(this.eyeOpen) }');
+    expect(source('gateWorld.ts')).toContain('+ (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0)));');
+    expect(source('CameraTrial.tsx')).not.toContain('sky.look.night) } : null');
+    expect(source('CameraTrial.tsx')).not.toContain('0.2 + 0.8 * sky.look.night');
+    // The eye meters it where one stands, with his flashlight's pool: a lit gate's light closes it.
+    expect(trial).toContain('this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0).map((c, i) => c + gatePool[i]!);');
+    expect(source('glSky360.ts')).toContain('landLit[i]! += g.night[i]! + this.lampLight[i]!;');
   });
 });
