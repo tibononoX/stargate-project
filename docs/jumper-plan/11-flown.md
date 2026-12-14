@@ -171,3 +171,10 @@ height (lib/character moves.ts, ceilingAt); the wall leans, its head over the af
 its walls hang at 1.71 to 1.79 m. Inside it (within its walls, from just behind its ramp's hinge to its nose) what hangs between a step and a man's
 height is now taken by the walker as a wall to the floor (jumperHere.ts lowOf, INSIDE): stopped where his head would meet it. Checked on its solid built
 in node: nothing new in the way down its middle, its open doorway clear, its way in with the ramp down clear (all 1.87 m and over); not walked in the game.
+"the sounds aren't quite right yet", then a link to the Carter Addon Pack's jumper sounds (github.com/RafaelDeJongh/cap_resources, sound/jumper; its
+licence unstated, so used only as references, kept out of the repository): its jumperwalkin2.wav is the clip's side lamps' sound and its
+puddlestartup2.wav the dashboard's, clean. Measured every 50 ms (each tone, its height and level) and made again of tones: both carry a low hum the
+clip's measure had taken away with the ship's own (53 Hz stepping to 76 for the side lamps, 47 stepping to 64, 88 and 70 for the dashboard, the loudest
+of each), then the side lamps' close tones from 0.8 to 1.4 kHz, their middle moving, and the dashboard's sweep from 510 Hz to 2.8 kHz by 0.6 s, then
+3.2. Set beside them tone by tone: within some 3 dB at each moment. The lamps overhead's has no match there (its startup.mp3 is the ship's power, its
+jumperpowerdown.wav mostly hum): kept as made after the clip.

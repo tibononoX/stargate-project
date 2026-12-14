@@ -23,7 +23,7 @@ const made = (partials: Partial[], bursts: Burst[], trim: number): Strike => {
  * Each one's trim (dB): rendered offline in the browser as the game plays them (2026-12-14), their loudest tenth of a second at level 1 some -24 dB RMS
  * the lamps overhead, -27 the side lamps, -28 the dashboard: quiet, under the place's own sounds, in the clip's order.
  */
-export const LAMP_TRIMS = { roof: -15, sides: 0, dash: -2 } as const;
+export const LAMP_TRIMS = { roof: -15, sides: -8, dash: -9.5 } as const;
 
 /**
  * Its lamps overhead coming on, in either room: bands of noise swelling, most of it 150 to 600 Hz, each higher one fainter and later (as the clip's, a
@@ -42,43 +42,73 @@ const ROOF = made(
   ],
   LAMP_TRIMS.roof,
 );
+/** A tone at one height (`f`), from `at` (s), so loud, rising over `attack`, held, dying over `decay`; `to` its height at its end if it glides. */
+const at = (start: number, f: number, level: number, attack: number, hold: number, decay: number, to = f, wobble?: number) => tone(start, f, to, level, attack, hold, decay, wobble);
+/** So many dB under the loudest of a sound, as the amplitude of a tone at level `full`. */
+const under = (full: number, db: number) => full * 10 ** (-db / 20);
+const S = 0.2;
 /**
- * Its side lamps: the ship's hum coming up first (176, 223 and 311 Hz, as the clip's over its own hum), then close tones from 0.9 to 1.4 kHz, each
- * wavering a little, so beating, the lowest the strongest, from 0.2 s, at their fullest from half a second; a faint band from 2 to 4 kHz after them.
+ * Its side lamps, after the Carter Addon Pack's jumper sounds (the owner's link, 2026-12-14: its jumperwalkin2.wav, the same as the clip's at 13 s, clean:
+ * measured every 50 ms, made again here, not taken): the ship's hum rising first, 53 Hz the loudest, stepping to 76 Hz at its height and back; over it
+ * 105, 164, 217 and 311 Hz; then from 0.4 s close tones from 0.8 to 1.4 kHz, 896 Hz nearly as loud as the hum at 0.65 s, their middle moving up to
+ * 1.15 kHz and back as they fade; touches of 1.84 and 2.02 kHz; all gone by 1.3 s.
  */
 const SIDES = made(
   [
-    tone(0, 176, 176, 0.016, 0.25, 0.8, 0.3),
-    tone(0.1, 223, 223, 0.01, 0.25, 0.7, 0.3),
-    tone(0, 311, 311, 0.018, 0.2, 0.9, 0.25),
-    ...([
-      [896, 1],
-      [955, 0.45],
-      [1025, 0.7],
-      [1066, 0.5],
-      [1150, 0.55],
-      [1250, 0.35],
-      [1380, 0.3],
-    ] as const).map(([f, share]) => tone(0.2, f, f * 1.01, 0.05 * share, 0.35, 0.55, 0.4, 0.003)),
-    tone(1, 2024, 2024, 0.012, 0.05, 0.12, 0.1),
+    at(0.03, 53, S, 0.25, 0.35, 0.06),
+    at(0.6, 76, under(S, 4), 0.05, 0.3, 0.1),
+    at(0.95, 53, under(S, 9), 0.05, 0.12, 0.22),
+    at(0.03, 105, under(S, 6), 0.3, 0.05, 0.1, 100),
+    at(0.95, 135, under(S, 20), 0.05, 0.1, 0.1),
+    at(0.2, 158, under(S, 12), 0.15, 0.25, 0.15, 170),
+    at(0.1, 211, under(S, 14), 0.3, 0.35, 0.35, 223),
+    at(0.05, 305, under(S, 12), 0.45, 0.25, 0.5, 322),
+    at(0.25, 422, under(S, 19), 0.2, 0.15, 0.2),
+    at(0.2, 527, under(S, 20), 0.25, 0.2, 0.25, 533),
+    at(0.38, 1096, under(S, 21), 0.08, 0.1, 0.2, 1102, 0.003),
+    at(0.4, 1160, under(S, 16), 0.08, 0.1, 0.15, 1150, 0.003),
+    at(0.45, 1230, under(S, 23), 0.1, 0.3, 0.4, 1248, 0.003),
+    at(0.5, 814, under(S, 14), 0.15, 0.05, 0.2, 814, 0.003),
+    at(0.5, 896, under(S, 4), 0.15, 0.05, 0.25, 902, 0.003),
+    at(0.55, 955, under(S, 12), 0.12, 0.05, 0.3, 949, 0.003),
+    at(0.6, 1025, under(S, 14), 0.15, 0.05, 0.35, 1031, 0.003),
+    at(0.7, 1137, under(S, 13), 0.1, 0.1, 0.3, 1154, 0.003),
+    at(0.85, 1072, under(S, 16), 0.1, 0.05, 0.3, 1061, 0.003),
+    at(0.9, 990, under(S, 16), 0.08, 0.05, 0.3, 1000, 0.003),
+    at(0.9, 1389, under(S, 20), 0.1, 0.1, 0.2, 1377, 0.003),
+    at(0.62, 1840, under(S, 19), 0.03, 0.05, 0.1, 1834),
+    at(0.78, 2004, under(S, 24), 0.03, 0.02, 0.08),
+    at(1.1, 2021, under(S, 30), 0.05, 0.1, 0.1, 2027),
   ],
-  [noise(0.35, 3000, 3100, 5, 0.02, 0.4, 0.4, 0.3)],
+  [],
   LAMP_TRIMS.sides,
 );
 /**
- * Its dashboard: the ship's hum at 176 Hz coming up under it, as loud, a faint thump, and a tight cluster of tones sweeping up together from 600 Hz to
- * 4.5 kHz in 0.65 s, faster as it goes (as the clip's, evenly in pitch).
+ * Its dashboard, after the same (its puddlestartup2.wav, the clip's at 21.85 s): from 0.1 s the hum at 47 Hz the loudest, stepping to 64, 88 and 70 Hz;
+ * a low tone rising from 117 to 199 Hz, then 141, 182 and 281 Hz; tones from 320 to 720 Hz under it; a cluster of tones sweeping up from 510 Hz to 3.2
+ * kHz from 0.15 to 0.72 s, fast to 2.8 kHz by 0.6 s, some 7 dB under the hum; all stopped short at 0.88 s.
  */
 const DASH = made(
   [
-    tone(0, 176, 176, 0.07, 0.04, 0.7, 0.4),
-    tone(0.05, 117, 105, 0.1, 0.005, 0.03, 0.1),
+    at(0.1, 47, S, 0.25, 0.15, 0.05),
+    at(0.48, 64, under(S, 8), 0.02, 0.05, 0.05),
+    at(0.62, 88, under(S, 8), 0.03, 0.1, 0.05, 82),
+    at(0.77, 70, under(S, 12), 0.02, 0.03, 0.06, 64),
+    at(0.1, 117, under(S, 7), 0.1, 0.25, 0.05, 199),
+    at(0.36, 129, under(S, 5), 0.04, 0.27, 0.05, 141),
+    at(0.48, 182, under(S, 9), 0.03, 0.1, 0.05),
+    at(0.55, 275, under(S, 8), 0.05, 0.2, 0.08, 287),
+    at(0.25, 240, under(S, 17), 0.05, 0.4, 0.1, 223),
+    at(0.15, 393, under(S, 20), 0.05, 0.45, 0.1),
+    at(0.15, 533, under(S, 20), 0.05, 0.5, 0.15),
+    at(0.45, 697, under(S, 14), 0.05, 0.25, 0.05, 715),
+    at(0.48, 422, under(S, 15), 0.05, 0.22, 0.05),
+    // (Fast to 2.8 kHz by 0.6 s, then slower to 3.2.)
     ...([
-      [0.9, 0.5],
-      [1, 1],
-      [1.08, 0.7],
-      [1.16, 0.45],
-    ] as const).map(([k, share]) => tone(0.05, 600 * k, 4500 * k, 0.05 * share, 0.1, 0.45, 0.1)),
+      [0.93, 10],
+      [1, 7],
+      [1.07, 9],
+    ] as const).flatMap(([k, db]) => [at(0.15, 510 * k, under(S, db), 0.08, 0.35, 0.03, 2800 * k), at(0.58, 2750 * k, under(S, db + 2), 0.02, 0.1, 0.04, 3200 * k)]),
   ],
   [],
   LAMP_TRIMS.dash,
@@ -87,7 +117,7 @@ const DASH = made(
  * How long each group's light takes to come up, s: as its sound swells (the owner: "make the lamps follow the hum when they turn on, progressively"), the
  * lamps overhead till their noise stops short, the side lamps over their tones' swell, the dashboard over its sweep.
  */
-export const LAMP_RISE: Record<keyof Lamps, number> = { aft: 0.6, cockpit: 0.6, sides: 0.5, dash: 0.52 };
+export const LAMP_RISE: Record<keyof Lamps, number> = { aft: 0.6, cockpit: 0.6, sides: 0.65, dash: 0.6 };
 /** Each group's sound (its lamps overhead the same in both rooms). */
 export const LAMP_SOUNDS: Record<keyof Lamps, Strike> = { aft: ROOF, cockpit: ROOF, sides: SIDES, dash: DASH };
 /** How loud they are where they are heard (the strike's own level), and how much of the place's echo they take: inside, near, little. */
