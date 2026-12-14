@@ -2626,7 +2626,8 @@ export function CameraTrial() {
             throttle: throttle.set,
             most: shipSpace?.most ?? null,
             cruise,
-            frame: real,
+            him: real.m,
+            fps: beats.length,
           });
           logged = { at: now, phase, wrong };
         }

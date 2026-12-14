@@ -142,6 +142,9 @@ describe('the jumper parked in Play in 3D', () => {
     expect(trial).toContain('if (v.jumper) this.hudPasses.push({ see, range, parked: v.jumper.parked, lift: v.jumper.look.lift });');
     expect(trial).toContain('this.huds?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) {\n      this.drawShip(see, v);');
+    // (Far out, the planet a disc, its HUD and nav still with it: the owner, "the UI disappeared completely".)
+    expect(trial).toContain('this.drawShip(shipSee, v);\n        gl.depthRange(0, 1);');
+    expect(trial).toContain('if (v.jumper) this.hudPasses.push({ see: shipSee, range: [0, 0.5], parked: v.jumper.parked, lift: v.jumper.look.lift });');
     expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
     expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);
     expect(trial).toContain('this.ship?.dispose();');
