@@ -29,7 +29,8 @@ What it builds on:
 - Off the glass: on the glass's edge, an arrow the way to turn.
 - Seen lit (2026-12-14): the glass wraps round far past the view (some 60 to 90 degrees to either side of a seat, 50 up), so an arrow by its edge
   stood out of the view. Now the mark shows only while it is in the view as well as on the glass; else its arrow stands on the glass out from the
-  view's middle towards it, 0.7 of the view's half (navMark.ts `ARROW_AT`), so it is always where one looks; none while one looks at no glass.
+  view's middle towards it, 0.45 of the view's half (navMark.ts `ARROW_AT`; at 0.7 a target below put it on the HUD), so it is always where
+  one looks; none while one looks at no glass. Its picture laid with its left at the pane's port side, as the pilot sees it: at first it read mirrored.
 - Tests: the mark where the target is seen through the glass, none past its frame; the arrow's way.
 - Made so: the pane is flat (its face is), so the mark is where the line from the pilot's eyes (as drawn, his head's shove with it) along the target's way
   meets its plane (navMark.ts `markOf`); a picture laid there, as wide to the eye wherever it is (3.4 degrees, glNavMark.ts `MARK_WIDE`), each pixel off

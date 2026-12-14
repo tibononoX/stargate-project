@@ -66,10 +66,11 @@ function drawMark(c: Ctx, show: MarkShow) {
   const [x, y] = [SIZE.h / 2, SIZE.h / 2];
   if (show.mark.arrow === null) targetMark(c, x, y, 26, false);
   else {
-    // (On the pane its up is the picture's up: the arrow turned as its way is, the picture's y down.)
+    // (On the pane its up is the picture's up and its across, the jumper's port, the picture's left as one sees it from inside: the arrow turned as its
+    // way is, the picture's x against across, its y down.)
     c.save();
     c.translate(x, y);
-    c.rotate(-show.mark.arrow);
+    c.rotate(Math.PI + show.mark.arrow);
     c.beginPath();
     c.moveTo(34, 0);
     c.lineTo(-14, -26);
@@ -149,7 +150,8 @@ export class NavMark {
     const s = 2 * toEye * Math.tan(MARK_WIDE / 2) * (SIZE.h / 86);
     // (Towards the eye off the pane: its way out, or against it.)
     const side = Math.sign((show.eye[0] - centre[0]) * PLATE.out[0] + (show.eye[1] - centre[1]) * PLATE.out[1] + (show.eye[2] - centre[2]) * PLATE.out[2]) || 1;
-    const [x0, x1, v0, v1] = [x - s / 2, x - s / 2 + (s * SIZE.w) / SIZE.h, v - s / 2, v + s / 2];
+    // (Its picture's left at the pane's greater across, the jumper's port being on his left as he looks out: read, not mirrored.)
+    const [x0, x1, v0, v1] = [x + s / 2, x + s / 2 - (s * SIZE.w) / SIZE.h, v - s / 2, v + s / 2];
     const corner = (px: number, pv: number, u: number, w: number) => [...plateAt([px, pv], side * OFF), u, w, px, pv];
     const data = new Float32Array([...corner(x0, v1, 0, 0), ...corner(x0, v0, 0, 1), ...corner(x1, v1, 1, 0), ...corner(x1, v1, 1, 0), ...corner(x0, v0, 0, 1), ...corner(x1, v0, 1, 1)]);
     if (!this.vao) {

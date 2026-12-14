@@ -38,7 +38,7 @@ export function inGlass([x, y]: P2, glass: readonly P2[] = GLASS): boolean {
  * Off the view, its arrow stands so far out from the view's middle towards the target, a share of the view's half (radians); in the view, the target's mark
  * shown as far out as this share of it.
  */
-export const ARROW_AT = 0.7;
+export const ARROW_AT = 0.45;
 export const SEEN_TO = 0.92;
 
 /** Where a way from the eye (both in the model's frame) crosses the pane's plane, by its reckoning; none if it goes away from it. */
