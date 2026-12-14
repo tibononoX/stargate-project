@@ -125,7 +125,8 @@ describe('its other suns', () => {
   it('are drawn as the sun is, one before the other hiding it where they meet, each with its glare, and light the land and the air', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('        beyond += u_sun.rgb * u_sunsLight[i].rgb * dim2 * disc2 * (u_sunsLight[i].a > 0.5 ? 1.0 - sunDisc : 1.0) * (1.0 - cover) / (3.1415927 * rs2 * rs2);');
-    expect(sky).toContain('      beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) / (3.1415927 * rs * rs);');
+    // (And a planet crossing it, docs/real-sky-plan/08: skyPlanets.test.ts.)
+    expect(sky).toContain('      beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) * (1.0 - planetOver) / (3.1415927 * rs * rs);');
     expect(sky).toContain('    g += u_sunsGlare[i].rgb * (10.0 / (o * o * o) + 0.6 / (o * o));');
     // (Their light: a share of the sun's by colour, their star's over the sun's; as much as the sun or the giant leaves; a nearer one hiding the sun.)
     const world = source('world.ts');

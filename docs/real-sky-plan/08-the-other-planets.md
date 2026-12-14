@@ -1,0 +1,109 @@
+# The other planets of a system (Play in 3D)
+
+The owner, 2026-12-14: "make every planet in a star system use our planet generation, so it can have its real texture in the sky (and atmosphere and
+eventually just let us go to them like we currently do on the gate's world)". Part of [the real sky](../REAL_SKY_PLAN.md), its item 6 (the rest of the
+sky): the other planets were still left out of Play in 3D's sky. Play in 3D only (`web/src/tuner/camera/`): the 2D game keeps its own sky and its own
+star map.
+
+## What there was
+
+- **The system** (shared): `starSystem(env, seed)` lays out the gate's world's planets (system.ts `planetsOf`: rocky, dwarf, gas giant or ice giant by
+  the light they get, each its distance, light, radius and count of moons). The star system map makes each a world in figures (moons.ts
+  `neighbourWorld`: its mass, gravity, warmth, its air of a kind, none, thin, earthlike, thick or hazy, with its gases, its day, its tilt, its rings) and
+  its moons (`neighbourMoons`); bodies.ts puts every body where it is at a moment (`systemBodies(...).places`), the gate's world turning in the same frame.
+  The 2D sky (sky.ts `systemSky`) shows the neighbours as points, a colour and an albedo of 0.3 by kind (`neighbourLook`).
+- **Play in 3D's sky** (heavens.ts `heavensAt`, from that same frame): the sun, the moons, the giant the world goes round, the other suns. No other
+  planet. Drawn in one pass over the view (glSky360.ts FS: the giant and the moons as balls lit from where they are, the stars as points by their
+  magnitudes), through the air and the eye (`asSeen`).
+- **Our planet generation** makes one world: the gate's (`seededPlanet(seed)`, then globeMap.ts `globePlan(env, seed, body, age)` off the page, its finer
+  levels, its land). Play in 3D's system map (M) bakes the ground of a gate's world by its seed (maps/ground.ts, groundWorker.ts: a cube of 512 a face
+  from its map's cells, in workers, once). Nothing made the other planets' worlds.
+
+## The rule: each planet a world of its own
+
+Each rocky or dwarf planet of the system gets an `Environment` and a body from our own generation, deterministic from the gate's seed and its place in
+the system, and true to what the system says of it: Play in 3D's own code (camera/neighbours.ts), reading the shared lists, changing none.
+
+- **Its own seed**, for every draw of its own (its land's noise, its plates, its colours): `neighbourSeed(seed, index)`, stream 3100 + its index.
+- **Taken from the system**: its star's temperature, the light it gets (`insolation`), its radius (`body.radius`), its air as the system map has it
+  (`neighbourWorld`'s `atmosphere`: the same gases, pressure, dust, haze and clouds; none airless), so its warmth is the map's card's (the same
+  `surfaceTemperature`); its mass, gravity and iron (the same draw); its day (as long against the gate's as the map's spin is: a day of theirs as long as
+  the gate's day is the map's pace) or locked; its axis's tilt; its year (its orbit's, the map's motion); its moons (as many as the map shows, three at most).
+- **Chosen from that**, as the gate's world's are from its air: its biome by its air and its warmth: airless, a dead rock, or ice when it gets under a tenth
+  of Earth's light (the map's card shows those icy grey); a thin Martian air, a desert or a dead rock; an Earth's air with oxygen (life made it), a living
+  biome whose worlds are as warm (environment.ts WORLDS' warmths, copied), a hot one a desert, a frozen one ice; an Earth's air without oxygen, rock under
+  an air with its seas (ice cold, desert hot); a thick one, a volcanic hell (a Venus); a hazy one, a Titan (ice). Its variant by its own seed.
+- **Its body** (`PlanetBody`), as system.ts makes the gate's (copied, since `bodyOf` is the 2D's): its core molten by its mass and its star's age, its crust's
+  regime (geology.ts `regimeOf`), its field, its air's scale height, whether life is there (its biome's). No giant kneads it.
+- **Never** `starSystem(env, seed)` on a neighbour's environment: that would make it a system of its own round other stars. What the map's making reads of
+  it (globeMap.ts: its orbit's days) is given to it.
+- **Giants keep their faces.** The giant the world goes round is drawn as it is (real-sky-plan/05 phase 4). The system's other giants are no worlds of ours
+  (no ground): their light by their kind's measured albedo now, faces of their own later (phase 4 below).
+
+What it reflects, as its light in the sky (heavens.ts `planetAlbedo`, by colour, as the home planet's for its planetshine): its open sea, its ice, its land
+and its clouds under its air. Measured to check it against (Mallama, Krobusek and Pavlov 2017, their Table 7, geometric albedos in V): Mercury 0.142,
+Venus 0.689, Earth 0.434, Mars 0.170 (B 0.088, R 0.288: red), the giants as GIANT_ALBEDO has them. A Venus's clouds are far thicker than the Earth's
+(3.7 on the mean): some 40 thick, such as alone reflect what Venus does over all its light (its Bond albedo 0.76, NASA's fact sheet) by two streams
+(Bohren 1987); with its air over them some 0.86 in the visible, where Venus takes less.
+
+## Phases
+
+One at a time, each with the owner's OK before the next. Cheapest first; the last ones go there.
+
+1. **Each a world, and its light in the sky where it is** (done, 2026-12-14). Every rocky and dwarf planet its Environment and its body
+   (neighbours.ts `neighbourOf`), what it reflects by colour from them; every planet in heavens.ts (`planets`: its way where the system map has it, as big
+   as it is, the way to its sun from it, the light it gets beside the home planet's, whether it is before its sun); in the sky (glSky360.ts) a point as the
+   stars are while its disc is under a pixel or two, a ball lit by its sun from where it is once bigger (its phase, Lambert's light over its disc), as bright
+   on the whole as its world makes it (its geometric albedo by its phase: with air a Lambert ball's, two thirds of what it reflects; airless, the Moon's law,
+   bright ice's for an icy one; a giant, its kind's), hiding the stars behind it, hidden by the moons and the giant, hiding its sun where it crosses it, through
+   the air and the eye as all the rest. Its sea's share from its world's water (geology.ts `globeLand`), its ice from its climate by latitude (where its
+   summer stays under freezing), its land from its covers' colours (its plants only where life is): an estimate till phase 2. Left out when fainter than
+   the faintest star drawn. Over the first 300 worlds' 1,491 neighbours: 37 % dead rocks, 10 % ice, 8 % Venuses, 7 % deserts (the rest giants); an Earth's air
+   comes 3 % of the time, nearly always frozen or too hot (the system map's figures), so no living neighbour yet. What they reflect full, against the
+   measured: the Martian ones 0.31, 0.17, 0.08 by colour (Mars 0.29, 0.17, 0.09), the airless 0.18, 0.17, 0.16 (Mercury 0.17, 0.14, 0.11), the Venuses
+   0.55 to 0.61 (Venus 0.69: its light is not a Lambert ball's near full), the hazy 0.26 (Titan 0.22). Round red dwarfs the inner ones pass a tenth of an
+   AU off with hundreds of times the light: some at magnitude -10, as TRAPPIST-1's would be. Seen in the browser pane: seed 8 on day 26 at 18:45, its
+   sun 6.7° down, a Venus-like neighbour at -9.7, 8.6° up over the dusk glow, a white point where heavens.ts puts it; at a 2° view a small lit disc,
+   lit from below; seed 15 (locked to its sun) from 3,000 km up, a gas giant passing close, 13.9° across, full and evenly lit, a moon of the home planet
+   eclipsed before it. Not seen: a rocky neighbour's crescent big enough to judge its shape (the narrowest view is 2°: a 95" world is ten pixels), a
+   transit; the frame time. A close giant is a plain disc of its colour till phase 4.
+2. **Its ground**: its map made off the frame once a system (the map's worker: `globePlan` with its own Environment, body and orbit's days), its ground
+   baked as the system map bakes a gate's world's (maps/ground.ts, groundWorker.ts: a small cube, 64 to 128 texels a face and their smaller copies), kept;
+   what it reflects then from its map (in place of the estimate). On its disc once it is a few pixels across, lit by its sun, its terminator; on its ball in
+   Play in 3D's system map (M), as a gate's world's is.
+3. **Its air**: its limb's glow and its face veiled by its own air (its `airLayers`, as the home planet's is seen from space: globeGlsl.ts `globeOver`,
+   a ball far off: a few samples along a way through its shell), its clouds as a veil by their share, its twilight on its terminator, a Venus white, a
+   Titan orange, a Mars's thin dust; nothing for an airless one.
+4. **The other giants' faces**: each a look of its own from shared giant.ts by its own seed and its kind (bands, storm, rings), drawn as the giant the world
+   goes round is, with its own air (`giantAirOf`); its rings' light with its own.
+5. **Their light, both ways**: a neighbour bright enough (a tight system's, near a red dwarf, can outshine a moon) lighting the land at night
+   (world.ts `bodyLightsOf`, in the eye's meter); the home planet's light on their dark sides (`planetshine`, as on the moons).
+6. **Going there, from space**: the camera out of the home planet's sphere into the system's frame (REAL_SKY_PLAN item 7: space as it is), a neighbour
+   drawn as the home planet is from space as one nears it (its map on its own units, its levels), its pull where one arrives.
+7. **Landing there**: it loaded as the world (planet.ts `placeWorld` with its own Environment, seed and body, made as the gate's world is behind the
+   wormhole: worldMap off the page, its levels, its land, its sky from there with the gate's world among its planets); where one stands with no gate there.
+
+## For the owner to choose
+
+- Phase 4's giants: faces of their own by seed (as the 2D's giant look is), or plain discs of their colour till they are visited, if ever.
+- Phases 6 and 7: fly there through space (seamless, the costliest: two planets drawn and a camera in the system's frame) or load it as the world from the
+  system map (a jump, as the wormhole loads the gate's world; cheaper, sooner). The plan has loading as the last step either way.
+- Where one lands on a world without a gate (phase 7): a place chosen as the gate's is (place.ts), or picked on its map.
+
+## Rules it keeps
+
+- The 2D game is a separate game: neighbours.ts reads `neighbourWorld`, `neighbourMoons`, `landCover`, `globeLand` and the rest; nothing in
+  `packages/shared` changes. The 2D star map's card and Play in 3D's world agree because the one is made from the other.
+- No world's own number in a shader's text: the planets through uniforms (`u_planets`, `u_planetSun`, `u_planetLight`, `u_planetCount`; PLANETS a fixed 10, the
+  most a system has besides the gate's world).
+- What is unseen is not drawn: a planet fainter than the faintest star is left out before the frame; a pixel far from every planet costs a test each.
+- A planet's map is made once, off the frame (a worker, kept), never per frame (phase 2 on).
+- Its land may change freely while the game is in development; the gate's world's draws are untouched (its neighbours draw on streams of their own).
+
+## Sources
+
+- Mallama, A., Krobusek, B. and Pavlov, H. (2017), Comprehensive wide-band magnitudes and albedos for the planets, with applications to exo-planets and
+  Planet Nine, Icarus 282, 19 (arXiv:1609.05048): the planets' geometric albedos by band, Table 7.
+- NASA's planetary fact sheets: Venus's Bond albedo 0.76 to 0.77, geometric 0.689.
+- Bohren, C. F. (1987), Am. J. Phys. 55, 524: a layer's two-stream reflectance; Russell, H. N. (1916), ApJ 43: the Lambert sphere's phase law;
+  Allen's Astrophysical Quantities: the Moon's (as in [05](05-the-light-from-the-star.md)).

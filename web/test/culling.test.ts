@@ -39,6 +39,11 @@ describe('Play in 3D draws nothing the player cannot see', () => {
     expect(read('sunSeen.ts')).toMatch(/!inWindow\(see, sun\)\) return;/);
   });
 
+  it("the system's other planets: one fainter than the faintest star left out before the frame, a way far from them all a test each", () => {
+    expect(read('world.ts')).toContain('if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];');
+    expect(read('glSky360.ts')).toContain('    if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;');
+  });
+
   it('the aurora, only while the eye can see it, and only along the ways that pass by its ovals', () => {
     const aurora = read('glAurora.ts');
     // (None drawn while it is too faint for the eye as it is open: by day, under a bright moon's sky; none on a world without one.)

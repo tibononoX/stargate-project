@@ -24,7 +24,7 @@ type V3 = readonly [number, number, number];
  * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
  * (from the gate's land's ways to the system's, by columns).
  */
-export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[] };
+export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[]; /** Its system's other planets. */ planets?: SkyPlanet[] };
 /**
  * The giant the world goes round as the sky has it from the eye (world.ts clockFrom): its way, its radius over its distance, its axis, where its prime
  * meridian faces; where the planet's middle is from the eye, and its radius, in the giant's distance (its shadow on the giant); its face (heavens.ts).
@@ -32,12 +32,22 @@ export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; 
 export type SkyGiant = { at: V3; wide: number; axis: V3; meridian: V3; home: readonly number[]; face: GiantFace };
 /** An other sun as the sky has it: its way, its radius (radians), its light by colour as a share of the sun's (unhidden), whether it is behind the sun. */
 export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
+/**
+ * One of its system's other planets as the sky has it (docs/real-sky-plan/08 phase 1; world.ts planetsOf): its way and the way to its sun from it, in the
+ * gate's land's frame (x right, y up, z back: the stars' and the moons' faces' frame, the same from anywhere on the planet, so far off it is); its radius
+ * (radians); its light at the eye by colour, as a share of the star's at the planet (neighbours.ts neighbourLight: as bright as its world and its phase
+ * make it); how its light lies over its disc (`spread`: a Lambert ball's mean over its disc, its light by its phase, 2/3 of Russell's law); whether it is
+ * nearer than its sun (crossing it, it hides it).
+ */
+export type SkyPlanet = { at: V3; wide: number; sun: V3; light: V3; spread: number; before: boolean };
 /** So many bands, ringlets and other suns the sky draws at most: shared giant.ts rolls up to 11 bands and 9 ringlets; a triple has two other suns. */
 export const GIANT_BANDS = 12;
 export const RINGLETS = 10;
 export const SUNS = 2;
 
 export const MOONS = 4;
+/** So many other planets a system has at most (shared system.ts planetsOf: four inside the gate's world's orbit, six outside). */
+export const PLANETS = 10;
 /** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
 const SUN_SIZE = 0.00465;
 
@@ -284,7 +294,7 @@ export function eyeFor({ sky, below, ground, land, sun }: { sky: number; below: 
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
 const GLARE = 0.15;
 /** A star at magnitude 0, as a share of the Sun's light from Earth: 10^(-0.4 x 26.74). */
-const STAR_LIGHT = 10 ** (-0.4 * 26.74);
+export const STAR_LIGHT = 10 ** (-0.4 * 26.74);
 /** How much of the sun's light reaches the eye through the air (the CPU's table: air.ts), from where it is. */
 function sunThroughEye(eye: Aloft): [number, number, number] {
   const sun = eye.up.reduce((s, c, i) => s + c * eye.globe.sun[i]!, 0);
@@ -358,6 +368,12 @@ uniform vec3 u_giantHaze;
 uniform vec3 u_giantAbsorb;
 // Its other suns' light, as a share of the sun's by colour; whether each is behind the sun (1) or before it (0).
 uniform vec4 u_sunsLight[${SUNS}];
+// Its system's other planets (world.ts planetsOf), in the gate's land's frame: each one's way and radius (radians); the way to its sun from it, and whether
+// it is before its sun (1); its light by colour as a share of the star's at the planet, and how it lies over its disc (a Lambert ball's mean); how many.
+uniform vec4 u_planets[${PLANETS}];
+uniform vec4 u_planetSun[${PLANETS}];
+uniform vec4 u_planetLight[${PLANETS}];
+uniform int u_planetCount;
 out vec4 o;
 ${SKY_GLSL}
 ${MIST_GLSL}
@@ -468,6 +484,30 @@ void main() {
   if (u_stars > 0.0) {
     vec3 s = normalize(u_starTurn * way);
     beyond = u_stars * (starsAt(s, px) + milkyAt(s));
+  }
+  // Its system's other planets (docs/real-sky-plan/08 phase 1), each where it is, as bright as its own world and its phase make it: a point as a star is while
+  // its disc is under a pixel or two, a ball lit by its sun from where it is once bigger (Lambert's light over the face it shows); hiding the stars behind it;
+  // one before its sun hiding it where they meet (planetOver). A way far from every planet costs a test each.
+  float planetOver = 0.0;
+  for (int i = 0; i < ${PLANETS}; i++) {
+    if (i >= u_planetCount) break;
+    vec4 p_ = u_planets[i];
+    float along_ = dot(way, p_.xyz);
+    vec3 t_ = way - p_.xyz * along_;
+    float off_ = length(t_);
+    float r_ = p_.w;
+    if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;
+    vec3 light_ = u_sun.rgb * u_planetLight[i].rgb;
+    // (Smaller than a pixel or two: as a star's point, all its light over the eye's spread; bigger, its disc, the same light on the whole.)
+    float sigma_ = 0.6 * px;
+    vec3 point_ = light_ * exp(-off_ * off_ / (2.0 * sigma_ * sigma_)) / (6.2831853 * sigma_ * sigma_);
+    float shown_ = smoothstep(0.75 * px, 2.0 * px, r_);
+    float q_ = off_ / max(r_, 1e-9);
+    float disc_ = (1.0 - smoothstep(1.0 - 1.5 * px / max(r_, 1e-9), 1.0, q_)) * shown_;
+    vec3 n_ = t_ / max(r_, 1e-9) - p_.xyz * sqrt(max(0.0, 1.0 - q_ * q_));
+    vec3 face_ = light_ * max(0.0, dot(n_, u_planetSun[i].xyz)) / (3.1415927 * r_ * r_ * max(u_planetLight[i].a, 1e-6));
+    beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_;
+    if (u_planetSun[i].w > 0.5) planetOver = max(planetOver, disc_);
   }
   // How much a moon's disc covers there: what is behind it (the stars, the sun) hidden; the moons' own light.
   float cover = 0.0;
@@ -632,7 +672,7 @@ void main() {
     if (off < rs + 2.0 * px) {
       float mu = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * (off / rs)));
       vec3 dim = pow(vec3(max(mu, 1e-3)), ${LIMB}) * (${LIMB} + 2.0) * 0.5;
-      beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) / (3.1415927 * rs * rs);
+      beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) * (1.0 - planetOver) / (3.1415927 * rs * rs);
     }
   }
   // (And the aurora, in front of them all, over the air: seen through it as they are, before the eye's curve; from above its floor, laid over all below.)
@@ -1376,6 +1416,14 @@ export class Sky360 {
       const star = globe?.star ?? [1, 1, 1];
       gl.uniform3fv(u.u_shine!, moons.flatMap((m) => m.shine.map((c, k) => c * star[k]!)));
       gl.uniform4fv(u.u_moonLit!, [0, 1, 2, 3].map((k) => moons[k]?.lit ?? 1));
+    }
+    // (Its system's other planets, in the gate's land's frame: the same from anywhere on the planet and from space round it.)
+    const planets = (sky.planets ?? []).slice(0, PLANETS);
+    gl.uniform1i(u.u_planetCount!, planets.length);
+    if (planets.length) {
+      gl.uniform4fv(u.u_planets!, planets.flatMap((p) => [...p.at, p.wide]));
+      gl.uniform4fv(u.u_planetSun!, planets.flatMap((p) => [...p.sun, p.before ? 1 : 0]));
+      gl.uniform4fv(u.u_planetLight!, planets.flatMap((p) => [...p.light, p.spread]));
     }
     // (Its world's air bends the red of its sunsets into its shadow; a world without air throws a black one.)
     gl.uniform3fv(u.u_umbra!, sky.umbra);
