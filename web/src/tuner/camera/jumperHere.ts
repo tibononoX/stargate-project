@@ -59,7 +59,7 @@ export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0
 export const LAMPS_AT = { on: 0.5, off: 1.0, half: 1.2, over: 1.0 } as const;
 export type Lamps = { cockpit: boolean; aft: boolean };
 export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: number; z: number }): Lamps {
-  const [x, y, z] = intoShip(parked, [feet.x, feet.y - parked.at[1] - STANDS, feet.z]);
+  const [x, y, z] = intoShip(parked, [feet.x, feet.y - STANDS, feet.z]);
   const within = Math.abs(x) < LAMPS_AT.half && y < FLOOR + LAMPS_AT.over;
   const room = (on: boolean, from: number) => within && z > from - (on ? LAMPS_AT.off : LAMPS_AT.on);
   return { aft: room(was.aft, RAMP.hinge[1]), cockpit: room(was.cockpit, BULKHEAD) };
@@ -134,7 +134,7 @@ export function floorsNear(floors: readonly Floor[], parked: Parked, shift: { x:
  * most `far`: none of it if that way passes nowhere near the ship.
  */
 export function shipRoom(solid: ShipSolid, moving: readonly Box[], parked: Parked, from: { x: number; y: number; z: number }, way: readonly [number, number, number], far: number): number {
-  const at = intoShip(parked, [from.x, from.y - parked.at[1] - STANDS, from.z]);
+  const at = intoShip(parked, [from.x, from.y - STANDS, from.z]);
   const to = intoShip(parked, way as [number, number, number], true);
   const c = solid.cells;
   const [x1, z1] = [c.x0 + c.nx * 0.04, c.z0 + c.nz * 0.04];
@@ -179,9 +179,9 @@ export function through(from: V3, way: V3, box: { lo: V3; hi: V3 }): [number, nu
  * of it.
  */
 export function lookedAt(solid: ShipSolid, now: ReturnType<typeof solidNow>, parked: Parked, eye: { x: number; y: number; z: number }, way: V3, head: { x: number; y: number; z: number }): ShipPart | null {
-  const from = intoShip(parked, [eye.x, eye.y - parked.at[1] - STANDS, eye.z]);
+  const from = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const to = intoShip(parked, way as [number, number, number], true);
-  const own = intoShip(parked, [head.x, head.y - parked.at[1] - STANDS, head.z]);
+  const own = intoShip(parked, [head.x, head.y - STANDS, head.z]);
   let best: { part: ShipPart; at: number } | null = null;
   for (const { part, box } of usedBy(solid)) {
     const hit = through(from, to, box);

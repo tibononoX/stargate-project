@@ -110,7 +110,8 @@ export function rampOn({ at, speed }: RampWay, to: number, after: number, { seco
   const most = Math.sign(left) * Math.min(top, Math.sqrt(2 * pull * ahead));
   const next = speed + Math.max(-pull * after, Math.min(pull * after, most - speed));
   const on = at + ((speed + next) / 2) * after;
-  if ((to - on) * left <= 0) return { at: to, speed: 0 };
+  // (There, or as good as: a step of less than a millionth of a millimetre left, no creeping to it for ever.)
+  if ((to - on) * left <= 0 || Math.abs(to - on) < 1e-9) return { at: to, speed: 0 };
   // (Stopped by its frame, or by the ground.)
   return on <= 0 || on >= 1 ? { at: Math.max(0, Math.min(1, on)), speed: 0 } : { at: on, speed: next };
 }

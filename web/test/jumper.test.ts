@@ -602,13 +602,15 @@ describe('its ramp', { timeout: 60_000 }, () => {
         for (let k = 0; k < s * fps; k++) ways.push(rampOn(ways.at(-1)!, to, 1 / fps));
         return ways;
       };
-      // (Never faster by more than a quarter of its whole way a second, each second: no jerk, whichever way it was going.)
+      // (Never faster by more than a quarter of its whole way a second, each second, for a ramp that goes in 5 s; as much more as it is quicker, its time
+      // squared (3 s since the owner's "The ramp animation is too slow"): no jerk, whichever way it was going.)
+      const [quicker] = [5 / RAMP.seconds];
       const gentle = (ways: readonly RampWay[]) => {
         for (const [k, w] of ways.entries()) {
           if (k === 0) continue;
           const [a, b] = [ways[k - 1]!, w];
-          expect(Math.abs(b.speed - a.speed) * fps).toBeLessThan(0.25 + (b.at === 0 || b.at === 1 ? 0.3 : 0));
-          expect(Math.abs(b.at - a.at) * fps).toBeLessThan(0.28);
+          expect(Math.abs(b.speed - a.speed) * fps).toBeLessThan((0.25 + (b.at === 0 || b.at === 1 ? 0.3 : 0)) * quicker * quicker);
+          expect(Math.abs(b.at - a.at) * fps).toBeLessThan(0.28 * quicker);
         }
       };
       for (const [from, to] of [[0, 1], [1, 0]] as const) {
@@ -764,7 +766,8 @@ describe('its ramp', { timeout: 60_000 }, () => {
     for (const h of [0.05, 0.5, 1, 1.5, PASSAGE.high - 0.02])
       for (const x of [-PASSAGE.half + 0.004, -0.2, -0.004, 0.004, 0.2, PASSAGE.half - 0.004])
         for (const way of [1, -1] as const) {
-          const from = way > 0 ? aftFace(BULKHEAD, h) - 0.5 : foreFace(BULKHEAD, h) + 0.5;
+          // (From the cockpit only 0.3 m off it: the seats behind come within 0.43 m of it, moved back for leg room, 2026-12-14.)
+          const from = way > 0 ? aftFace(BULKHEAD, h) - 0.5 : foreFace(BULKHEAD, h) + 0.3;
           const { far, back, mat } = meet([x, FLOOR + h, from], [0, 0, way], closed);
           const at = from + way * far;
           expect({ back, mat: mat === MAT.gap ? MAT.cabin : mat }, `${x} across, ${h} up, from ${way > 0 ? 'aft' : 'fore'}`).toEqual({ back: false, mat: MAT.cabin });

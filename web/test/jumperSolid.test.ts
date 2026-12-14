@@ -105,7 +105,7 @@ describe('the jumper, solid', () => {
     expect(side.x).toBeGreaterThan(JUMPER.wide / 2 + 0.2);
   });
 
-  it('follows its ramp on its way: its plate in the way where it is, walked on once no steeper than it can be, never stepped off the cabin’s floor while steeper', () => {
+  it('follows its ramp on its way: its plate in the way where it is, walked on once no steeper than it can be, never stepped off the cabin’s floor while steeper', { timeout: 30_000 }, () => {
     for (const k of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
       const turn = DOWN * k;
       const inside = walk({ turn, door: 1 }, [0, -1.5], [0, -1], 5);

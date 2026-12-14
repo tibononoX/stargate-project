@@ -290,7 +290,7 @@ export function plateOf(s: ShipSolid, turn: number): { boxes: Box[]; floors: Flo
 }
 
 /** What its ramp sweeps on its way, from shut to down: as wide as its deck and a little more, from its end down to its hinge, from the ground to over its doorway. */
-export const sweptBy = (s: ShipSolid): Box => ({ x0: s.deck.x0 - 0.12, x1: s.deck.x1 + 0.12, z0: s.deck.z0 - 0.05, z1: s.deck.z1, low: s.deck.top0 - 0.3, top: FLOOR + 2.3 });
+export const sweptBy = (s: ShipSolid): Box => ({ x0: s.deck.x0 - 0.12, x1: s.deck.x1 + 0.12, z0: s.deck.z0 - 0.05, z1: s.deck.z1 + 0.02, low: s.deck.top0 - 0.3, top: FLOOR + 2.3 });
 
 /** As it is now, its ramp turned down so far (radians), its door so far open: what is stood on, what is bumped into, and of that what moves. */
 export function solidNow(s: ShipSolid, { turn, door }: { turn: number; door: number }): { floors: Floor[]; boxes: Box[]; moving: Box[]; parts: { ramp: Box[]; door: Box[] } } {
