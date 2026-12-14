@@ -67,7 +67,7 @@ describe("a frame's time split between what it does (frameSplit.ts)", () => {
       ['Graphics card', '10.00 ms a frame'],
       ['· Land', '4.00 ms, 40 %'],
       ['· Trees', '2.00 ms, 20 %'],
-      ['· The rest', '4.00 ms, 40 %'],
+      ['· Waiting, the rest', '4.00 ms, 40 %'],
     ]);
     // (No timer in this browser; or none come back yet.)
     expect(splitRows(cpu, null).at(-1)).toEqual(['Graphics card', 'no timer in this browser']);

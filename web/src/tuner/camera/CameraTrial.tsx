@@ -2978,7 +2978,8 @@ export function CameraTrial() {
             <HelpTip label="Debug info">
               The figures in the view&apos;s corner: where you are, how you move, the camera, the sound, the frame rate. And how each frame&apos;s time is split: the
               processor&apos;s between what it does each beat, the graphics card&apos;s between what it draws (each pass timed on a frame of its own in turn; not
-              in Firefox, which gives no timer). Timed only while this is on.
+              in Firefox, which gives no timer). What none of the card&apos;s passes takes is mostly the card waiting for the processor to send it more: a
+              frame the processor holds up. Timed only while this is on.
             </HelpTip>
           </label>
             <p className="camera-menu-where" ref={where} />

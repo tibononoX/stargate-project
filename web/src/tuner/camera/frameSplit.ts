@@ -81,7 +81,7 @@ const share = (part: number, whole: number) => `${whole > 0 ? Math.round((100 * 
 
 /**
  * The debug panel's rows of it (CameraTrial.tsx): the processor's beat and each of its laps, as so many ms and a share of it; the card's frame and each of
- * its passes, the rest of it what none of them is (`card`: its medians, cardTimer.ts; none, no timer in this browser).
+ * its passes, the rest of it what none of them is, mostly the card waiting for the processor (`card`: its medians, cardTimer.ts; none, no timer).
  */
 export function splitRows(cpu: Split, card: Readonly<Record<string, number>> | null): [string, string][] {
   const rows: [string, string][] = [['Processor', `${ms(cpu.total)} a beat (${cpu.frames} beats)`]];
@@ -98,6 +98,7 @@ export function splitRows(cpu: Split, card: Readonly<Record<string, number>> | n
     rows.push([`· ${name}`, `${ms(t)}, ${share(t, all)}`]);
   }
   const rest = Math.max(0, all - summed);
-  rows.push(['· The rest', `${ms(rest)}, ${share(rest, all)}`]);
+  // (A timer counts the time between its two marks, the card's waits for the processor's commands with it: what no pass takes is mostly those.)
+  rows.push(['· Waiting, the rest', `${ms(rest)}, ${share(rest, all)}`]);
   return rows;
 }
