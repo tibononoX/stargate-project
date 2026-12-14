@@ -44,7 +44,7 @@ import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from 
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { shadedBy, withoutSky, type LandLight } from './light.ts';
-import { BLEND, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
+import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround } from './foot.ts';
 import type { GlobeNow } from './world.ts';
 import { heldTo } from './pieces.ts';
@@ -141,6 +141,12 @@ export const GRASS_UNDER = 1 / (1 - STREWN_COVER + (STREWN_COVER * BLADE_MEAN) /
 export const GRASS_BLADE = GRASS_UNDER / 0.86;
 /** How steeply what is finer than the land's big forms lights it, over their bands: the bands' own steepness on the whole (R2). */
 export const SOFT = 1.1;
+/**
+ * How soft the edges of things chosen by the land's slope are, in its up's or its facing of the sun's units, at least: its light's two steps (the land's bands)
+ * and its bare rock where too steep for soil. A pixel wide (0.015, 0.01), on a broad smooth slope each was a straight line hundreds of metres long, read
+ * as a shadow's edge gone wrong ('terrain shadow square bug', the owner's video, 2026-12-14); on a form that bends they stay as crisp.
+ */
+export const SLOPE_EDGE = { light: 0.05, rock: 0.035 } as const;
 /** The ground and the gate (`depth`: for the shadows, only where it is); things are thingsGlsl.ts's. */
 const vs = (depth = false) => `${HEAD}
 layout(location = 0) in vec3 a_at;
@@ -278,10 +284,9 @@ const GROUND_LAY = `  vec3 gdx = dFdx(v_at);
     float gHum = clamp(cw${COVERS.indexOf('jungle')}_ + 0.5 * cw${COVERS.indexOf('taiga')}_ + 0.5 * cw${COVERS.indexOf('woods')}_ + 0.4 * cw${COVERS.indexOf('tundra')}_ + cw${COVERS.indexOf('tussock moor')}_, 0.0, 1.0);
     float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_ + cw${COVERS.indexOf('badlands')}_ + cw${COVERS.indexOf('high ground')}_ + cw${COVERS.indexOf('frost-broken stone')}_ + 0.6 * cw${COVERS.indexOf('cold desert')}_ + 0.6 * cw${COVERS.indexOf('polar desert')}_ + 0.5 * cw${COVERS.indexOf('lava plain')}_, 0.0, 1.0);
     float gCrust = clamp(cw${COVERS.indexOf('desert')}_ + cw${COVERS.indexOf('dried sea bed')}_ + 0.4 * cw${COVERS.indexOf('cold desert')}_ + 0.4 * cw${COVERS.indexOf('polar desert')}_ + 0.3 * cw${COVERS.indexOf('savanna')}_, 0.0, 1.0);
-    // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, PATCHES.)
-    gHum *= smoothstep(0.42, 0.62, same(v_at.xz / ${PATCHES.size[0].toFixed(1)}, 91));
-    gGrav *= smoothstep(0.38, 0.6, same(v_at.xz / ${PATCHES.size[1].toFixed(1)}, 92));
-    gCrust *= smoothstep(0.35, 0.58, same(v_at.xz / ${PATCHES.size[2].toFixed(1)}, 93));
+    // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
+    // patch gets small on the screen, PATCHES.)
+${PATCHES.size.map((size, i) => `    ${['gHum', 'gGrav', 'gCrust'][i]} *= mix(${PATCHES.mean[i]!.toFixed(3)}, smoothstep(${PATCHES.edges[i]![0].toFixed(2)}, ${PATCHES.edges[i]![1].toFixed(2)}, same(v_at.xz / ${size.toFixed(1)}, ${91 + i})), 1.0 - smoothstep(${(size / FADES[0]).toFixed(3)}, ${(size / FADES[1]).toFixed(3)}, px));`).join('\n')}
     float gKinds = max(1.0, gHum + gGrav + gCrust);
     gHum /= gKinds;
     gGrav /= gKinds;
@@ -621,7 +626,7 @@ float wetOwn(float high) {
 vec2 linesAt(vec3 q, float high, vec3 n) {
   float rough = 260.0 * (${look('rough', 'q')} - 0.5) + 120.0 * (${look('rough2', 'q')} - 0.5);
   // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
-  float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE) * (1.0 - kit_.x), tone(steepOver(n.y, high), 0.01));
+  float bare = max(tone(${BARE_UNDER.toFixed(1)} - summerOwn(high + rough), 12.0 * LAPSE) * (1.0 - kit_.x), tone(steepOver(n.y, high), ${SLOPE_EDGE.rock.toFixed(3)}));
   return vec2(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * LAPSE) * (1.0 - kit_.x));
 }
 ${kind === KIND.far ? `// Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).${LIT_BY_GLSL}${SHADE_GLSL}${CANOPY_GLSL}` : isThing(kind) ? LIT_BY_GLSL : ''}
@@ -786,7 +791,7 @@ ${kind === KIND.far ? `  // (One light at every distance, docs/land-up-close-pla
   // sun's maps' near and its own far, its sky dimmed under the trees near: ground_, as before.)
   float ground_ = 1.0 - smoothstep(u_nearGround.y, u_nearGround.y * 1.25, off);
   float big_ = dot(mesh, u_sunTo);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.015) + 0.3 * tone(big_ - 0.5, 0.015) + ${SOFT.toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));` : ''}
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, ${SLOPE_EDGE.light.toFixed(3)}) + 0.3 * tone(big_ - 0.5, ${SLOPE_EDGE.light.toFixed(3)}) + ${SOFT.toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));` : ''}
   float sky = v_kind == 1 ? 0.92 + 0.14 * n.y : 1.0;
 ${kind === KIND.ground || kind === KIND.far ? `  // (The ground: its fine colours near, the far land's beyond, their mean the same (R1). Each program only the land it draws: the old ring
   // mesh's ground (KIND.ground) or the terrain (KIND.far, its normal its big forms', mesh).)
@@ -805,7 +810,7 @@ ${kind === KIND.far && !once ? GROUND_LAY : ''}
 ${isGrass(kind) ? `  // (Lit as the ground it stands on, docs/land-up-close-plan/10 R2: the far land's bands by its ground's lie, the blade's own turn softly over them;
   // a little darker at its foot, lighter at its tip, on the whole as its ground.)
   float big_ = dot(normalize(v_ground), u_sunTo);
-  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, 0.015) + 0.3 * tone(big_ - 0.5, 0.015) + ${(SOFT / 2).toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
+  lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, big_) + 0.3 * tone(big_ - 0.18, ${SLOPE_EDGE.light.toFixed(3)}) + 0.3 * tone(big_ - 0.5, ${SLOPE_EDGE.light.toFixed(3)}) + ${(SOFT / 2).toFixed(2)} * (facing - big_)) * min(1.5, 0.75 / max(level, 0.45));
   sky = 0.9 + 0.2 * v_thin;` : ''}
   // What stands in the way of the light.
   float open_ = ${kind === KIND.far ? 'ground_ > 0.0 ? mix(1.0, openAt(v_at, n), ground_) : 1.0' : kind === KIND.speck ? 'openAt(v_at + 1.1 * v_ball.x * u_sunTo, n)' : 'openAt(v_at, n)'};${kind === KIND.speck ? '\n  // (From outside it: its picture stands in its middle, in its own shadow.)' : ''}

@@ -2,7 +2,7 @@
 // they are laid, and the unit they are read on.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FADES, GROUND_GLSL, GROUND_PX, GROUND_UNIT, LAYERS, MATERIALS, PAINT_FS, PAINT_SIDE, REPEATS, SHOWN, variantAt, VARIANTS } from '../src/tuner/camera/groundPaint.ts';
+import { FADES, GROUND_GLSL, GROUND_PX, GROUND_UNIT, LAYERS, MATERIALS, PAINT_FS, PAINT_SIDE, PATCHES, REPEATS, SHOWN, variantAt, VARIANTS } from '../src/tuner/camera/groundPaint.ts';
 
 // (Its line ends as they are written, though a checkout on Windows ends them in two characters.)
 const source = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -116,5 +116,38 @@ describe("the ground's textures", () => {
     expect(globe).not.toContain('u_waterTiles');
     expect(globe).toContain('textureLod(u_tiles, st3 + vec3(0.0, 0.0, ${f(SLOTS)}), 0.0)');
     expect(source('glSky360.ts')).toContain('TILE_SIDE, TILE_SIDE, 2 * SLOTS');
+  });
+});
+
+describe("the bare ground's patches and the land's slope edges (the owner's video, 2026-12-14)", () => {
+  it("cover on the whole the mean the land takes far off: measured over the noise they are cut from (turf.ts same: a lattice's values, smoothly mixed)", () => {
+    let s = 12345;
+    const random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const step = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const sums = [0, 0, 0];
+    const n = 200_000;
+    for (let i = 0; i < n; i++) {
+      const [fx, fy] = [random(), random()].map((f) => f * f * (3 - 2 * f)) as [number, number];
+      const [a, b, c, d] = [random(), random(), random(), random()];
+      const v = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+      PATCHES.edges.forEach(([lo, hi], k) => (sums[k]! += step(lo, hi, v)));
+    }
+    sums.forEach((sum, k) => expect(Math.abs(sum / n - PATCHES.mean[k]!)).toBeLessThan(0.006));
+  });
+  it('fade into that mean as a patch gets small on the screen, as the textures do (FADES): never whole down to a few pixels each, then cut off', () => {
+    const trial = source('glTrial.ts');
+    expect(trial).toContain("${PATCHES.size.map((size, i) => `    ${['gHum', 'gGrav', 'gCrust'][i]} *= mix(${PATCHES.mean[i]!.toFixed(3)}");
+    expect(trial).toContain('1.0 - smoothstep(${(size / FADES[0]).toFixed(3)}, ${(size / FADES[1]).toFixed(3)}, px));');
+    expect(trial).not.toContain('gHum *= smoothstep(0.42, 0.62, same(');
+  });
+  it("soften by the slope's units, not a pixel, the light's two steps and the bare rock of slopes too steep for soil: no straight line down a broad slope", () => {
+    const trial = source('glTrial.ts');
+    expect(trial).toMatch(/export const SLOPE_EDGE = \{ light: 0\.05, rock: 0\.035 \} as const;/);
+    expect(trial.split('tone(big_ - 0.18, ${SLOPE_EDGE.light.toFixed(3)}) + 0.3 * tone(big_ - 0.5, ${SLOPE_EDGE.light.toFixed(3)})').length).toBe(3);
+    expect(trial).toContain('tone(steepOver(n.y, high), ${SLOPE_EDGE.rock.toFixed(3)})');
+    expect(trial).not.toMatch(/tone\(big_ - 0\.18, 0\.015\)|tone\(steepOver\(n\.y, high\), 0\.01\)/);
   });
 });

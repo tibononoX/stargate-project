@@ -21,7 +21,7 @@ describe("the ground's materials", () => {
     expect(trial).toContain("float gHum = clamp(cw${COVERS.indexOf('jungle')}_");
     expect(trial).toContain("float gGrav = clamp(0.5 * cw${COVERS.indexOf('steppe')}_");
     expect(trial).toContain("float gCrust = clamp(cw${COVERS.indexOf('desert')}_");
-    expect(trial).toContain('gHum *= smoothstep(0.42, 0.62, same(v_at.xz / ${PATCHES.size[0].toFixed(1)}, 91));');
+    expect(trial).toContain("${PATCHES.size.map((size, i) => `    ${['gHum', 'gGrav', 'gCrust'][i]} *= mix(${PATCHES.mean[i]!.toFixed(3)}, smoothstep(${PATCHES.edges[i]![0].toFixed(2)}, ${PATCHES.edges[i]![1].toFixed(2)}, same(v_at.xz / ${size.toFixed(1)}, ${91 + i}))");
     expect(trial).toContain('float gMud = ${WET.mud.toFixed(2)} * gRainy * (1.0 - gSteep) * (gEarth + gHum);');
     for (const s of PATCHES.size) expect(s).toBeGreaterThan(3);
   });

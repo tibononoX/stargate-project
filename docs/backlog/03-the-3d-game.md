@@ -56,11 +56,17 @@ transitions and even pattern textures just before looking at the close ground").
 - **100 to 20 km**: the relief's finer forms worm-like ridges of one size all over, a pattern rather than land (docs/LOOK_RULES.md: no marbled patterns);
   shadows pitch black, as blurred blobs apart from what casts them, hatched with dark stripes (the land's shadow map too coarse, its acne).
 - **5 km to 500 m**: pale patches with hard edges over the darker ground; the land's shade ending at a straight edge ("terrain shadow square bug").
-  Not a shadow map's: with the sun's three maps and the land's own each turned off, the edge stays (seen at 134 m, 60.48° N 134.53° E, a low sun):
-  the land's own light, likely its slopes' bands read per terrain patch (glTerrain.ts slopes) where a patch's are stale or missing.
-- **600 to 100 m**: the ground's textures a camouflage of cells, their pattern plain from that high, before they should fade into their mean.
+  Seen at 134 m, 60.48° N 134.53° E, the gate's hour 10 (a low sun there), none at 7. Mended in part (2026-12-14): the light's two steps and the bare
+  rock of steep slopes were a pixel wide, each a straight line down a broad slope (glTrial.ts SLOPE_EDGE). Left: one crisp line in the light alone (none
+  with its colour alone, ?show=albedo); each turned off, it stays: the sun's three maps, the land's own shadow (?nolandshadow), the covers' field,
+  the bands' steps, its big forms' slope. The rocks' shadows seem to fall two ways across it: two suns? The owner: old terrain shadow code. Likely
+  the planet's own light (litGround) laid over the land's: gone with the light's rework (the owner, 2026-12-14: "Light should come from the star(s) and
+  planetshine from moons/giants/other bodies only. No fake light on the planet or simplified version of it").
+- **600 to 100 m**: ~~the ground's textures a camouflage of cells~~ (mended 2026-12-14: its bare ground's patches of humus, gravel and crust, 6.5 to
+  9.5 m, were drawn whole till each was 2.5 px, then cut off; now faded into their mean as the textures are, groundPaint.ts PATCHES).
 - **Everywhere**: 34 to 45 frames a second from 100 km down to 600 m (the longest frame 100 ms).
-Waits on: being fixed (2026-12-14: the rim done; the square's cause narrowed; then the textures' pattern, the disc).
+Waits on: the light's rework for the disc and what is left of the square (the owner, 2026-12-14); the relief's line, its worm-like ridges, the black
+  blurred shadows and the frame rate after it.
 
 ### An airless world from above and from space in Play in 3D (seen 2026-12-13; on foot mended the same day)
 On foot an airless world is lit now (its air had made NaN of the whole view: air.ts EMPTY_AIR_HEIGHT), its sky black, its shade the ground's bounce

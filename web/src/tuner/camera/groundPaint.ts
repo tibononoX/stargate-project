@@ -48,8 +48,13 @@ export const BLEND = 0.2;
  * high places are against its hollows; how much darker it is wholly wet, a little cooler; its glint of the sun, so strong and so tight.
  */
 export const WET = { rain: [1.1, 3.0], mud: 0.35, flat: 0.2, dark: [0.76, 0.76, 0.8], glint: 0.3, sharp: 24 } as const;
-/** Where humus, gravel and crust lie, in patches so many m wide (GROUND_LAY): each its own, soft at their edges. */
-export const PATCHES = { size: [6.5, 8, 9.5] } as const;
+/**
+ * Where humus, gravel and crust lie, in patches so many m wide (GROUND_LAY): each its own, soft at their edges (where its noise goes from the first to the
+ * second); how much of the ground each covers on the whole, its mean (measured: groundPaint.test.ts). Faded into it as a patch gets small on the screen, as the
+ * textures' sizes are (FADES): drawn whole till the textures stop, some 2.5 px a patch there, they were a camouflage of cells from 600 m up, ending at a
+ * line (the owner's video, 2026-12-14).
+ */
+export const PATCHES = { size: [6.5, 8, 9.5], edges: [[0.42, 0.62], [0.38, 0.6], [0.35, 0.58]], mean: [0.456, 0.504, 0.544] } as const;
 /**
  * The ground's colour varying over a few sizes (GROUND_LAY), m a patch, broad and soft (no marbling, docs/LOOK_RULES.md): its tone, so much either way; its
  * warmth between the cool and the warm; their mean its own.
