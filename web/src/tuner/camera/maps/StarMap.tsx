@@ -17,7 +17,9 @@ import { onBeat } from '../../../lib/frameClock.ts';
 import type { SystemShot } from '../../../lib/galaxyMap.ts';
 import { sweeps, type MapRenderer } from './glMap.ts';
 import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
-import { focal, viewOf } from '../../../lib/starMap.ts';
+import { focal, project, viewOf } from '../../../lib/starMap.ts';
+import { HelpTip } from '../../../features/HelpTip.tsx';
+import { youPlace, type YouInSpace } from './you.ts';
 import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './ground.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
@@ -80,6 +82,7 @@ export function StarMap({
   pickId,
   onPicked,
   marks,
+  you,
   onMark,
   onShot,
 }: MapWorld & {
@@ -116,6 +119,8 @@ export function StarMap({
   /** Places on the gate's world's ground, read each time it is drawn: each where it is on its ball (its prime meridian the gate's, its east, its north). */
   marks?: () => readonly SurfaceMark[];
   onMark?: (id: string) => void;
+  /** Where the player is in the star system, read as it is drawn (you.ts): marked there, out in space too, and the body whose pull holds them named. */
+  you?: () => YouInSpace | null;
   /** Told how the gate's world is drawn, each time it is (dive.ts: the 3D view put where it sees it so, to go down to its ground). */
   onShot?: (shot: PlanetShot) => void;
 }) {
@@ -137,6 +142,12 @@ export function StarMap({
   const shotTo = useRef(onShot);
   shotTo.current = onShot;
   const surface = useRef<HTMLDivElement>(null);
+  const youNow = useRef(you);
+  youNow.current = you;
+  /** The player's mark where they are in the system; the body whose pull holds them (its id), as last drawn. */
+  const youMark = useRef<HTMLButtonElement>(null);
+  const [heldBy, setHeldBy] = useState<string | null>(null);
+  const heldNow = useRef<string | null>(null);
   const [ownFull, setFull] = useState(false);
   const full = stage ? stage.full : ownFull;
   const [size, setSize] = useState<MapSize>('small');
@@ -398,6 +409,7 @@ export function StarMap({
         places,
       );
       l.shown = frame.shown;
+      youAt(real, places, eased, camera);
       if (l.mouse && l.pointers.size === 0) hoverAt(bodyUnder(l.shown, l.mouse.x, l.mouse.y, 11));
       // Drawn again only when something moved enough to see (a pulsar's beams, 25 times a second).
       if (moving || l.dirty || !l.drawn || !still(frame.shown, frame.facings, l.drawn, l.width, l.height) || (beat - l.painted > 39 && sweeps(frame))) {
@@ -419,6 +431,24 @@ export function StarMap({
       tick((n) => n + 1);
     };
     // The places on the gate's world: each on its ball as it is drawn now (a flat disc facing the eye), hidden on its far side or too small to see.
+    // The player where they are in the system (you.ts), each time it is looked at: out in space too, as they go. Where their mark on the gate's world's
+    // ground shows, that one alone; behind the body that holds them, seen through it, faint. And that body named, as it changes.
+    const youAt = (real: Map<string, Vec3>, places: Vec3[], truth: number, camera: Parameters<typeof viewOf>[0]) => {
+      const l = live.current;
+      const el = youMark.current;
+      const y = youNow.current?.() ?? null;
+      const p = y ? youPlace(l.model.layout, real, places, truth, y) : null;
+      const of = p && y ? y.of : null;
+      if (of !== heldNow.current) setHeldBy((heldNow.current = of));
+      if (!el) return;
+      const ground = surface.current?.querySelector<HTMLElement>('[data-id="you"]');
+      const s = p ? project(viewOf(camera, l.width, l.height, { x: l.camera!.cx, y: l.camera!.cy }), p) : null;
+      el.hidden = !s || s.depth <= 0 || (!!ground && !ground.hidden);
+      if (el.hidden || !s || !of) return;
+      const b = l.shown[l.model.layout.byId.get(of) ?? -1];
+      el.toggleAttribute('data-behind', !!b && Math.hypot(s.x - b.x, s.y - b.y) < b.r && s.depth > b.depth);
+      el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
+    };
     const placed = (frame: ReturnType<typeof frameAt>, camera: Parameters<typeof viewOf>[0]) => {
       const box = surface.current;
       const all = marksNow.current?.() ?? [];
@@ -680,6 +710,7 @@ export function StarMap({
   const moons = picked >= 0 ? layout.items.map((it, i) => ({ it, i })).filter(({ it }) => it.parent === picked) : [];
   const nameOf = (i: number) => bodyName(map, layout.items[i]!.body, name);
   const here = picked >= 0 && layout.items[picked]!.body.gate;
+  const heldIndex = heldBy ? (layout.byId.get(heldBy) ?? -1) : -1;
 
   const about = { className: 'star-map', 'data-place': place, 'data-full': full || undefined, 'data-size': size, 'data-picked': picked >= 0 || undefined, 'aria-label': 'The star system map', onKeyDown: keys };
   const inside = (
@@ -708,6 +739,21 @@ export function StarMap({
             </button>
           ))}
         </div>
+        <div className="sm-surface">
+          <button ref={youMark} type="button" data-kind="you" hidden onClick={() => onMark?.('you')} title={heldIndex >= 0 ? `You: in the pull of ${nameOf(heldIndex)}` : 'You'} aria-label="You">
+            <PoiIcon kind="you" />
+          </button>
+        </div>
+        {heldIndex >= 0 && (
+          <p className="sm-held">
+            In the pull of <b>{nameOf(heldIndex)}</b>
+            <HelpTip label="In the pull of">
+              Where you are is counted from the body whose pull holds you, which carries you along as it goes round. Out past the edge of its pull, the next one
+              out holds you: the giant its world goes round, else the star. Near a body you are marked among its moons as the map spreads them, out to the edge
+              of its room; at true scale, where you are.
+            </HelpTip>
+          </p>
+        )}
         <div className="sm-labels" ref={labels} aria-hidden>
           {layout.items.map((it, i) => (
             <span key={it.body.id} data-index={i} data-name={`${nameOf(i)}${it.body.gate ? '*' : ''}${it.body.role}`} className={it.body.gate ? 'sm-label sm-here' : it.body.role === 'moon' ? 'sm-label sm-moon' : 'sm-label'}>

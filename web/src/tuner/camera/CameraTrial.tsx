@@ -57,7 +57,7 @@ import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
 import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, homeGroundAsk, homeGroundReady, skyAt, skyFrom, type GlobeNow } from './world.ts';
-import { CRUISE_LEAST, bodiesOf, craftFrom, cruised, edgeOf, farFrom, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
+import { CRUISE_LEAST, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
@@ -74,6 +74,7 @@ import { MapScreen, type MapHooks } from './MapScreen.tsx';
 import { GROUND_HIGH, ORBIT_FROM, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lookAt, onBall, onScreen, situationOf, wayTowards, zoomed, type Level, type Situation } from './mapLevels.ts';
 import { gateBasis } from './heavens.ts';
 import type { SurfaceMark } from './maps/StarMap.tsx';
+import type { YouInSpace } from './maps/you.ts';
 import { onGround } from './maps/ground.ts';
 import { prepareMapFor } from './maps/renderers.ts';
 import { CLIMB_MS, CLIMB_TURN, DIVE_MS, DIVE_TURN, FADE_MS, RISE_FADE_MS, between, eased, handoff, overhead, type PlanetShot } from './dive.ts';
@@ -468,6 +469,8 @@ export function CameraTrial() {
   const groundHigh = useRef<{ to: number; now: number; from: number } | null>(null);
   /** Where the player is on the planet, the way to them from its middle. */
   const whereNow = useRef<V3>([0, 1, 0]);
+  /** The eye flying, where it is (m, from the planet's middle, in its land's frame: space.ts) and how high; and the sky's moment: where the player is in the star system, for its map. */
+  const eyeNow = useRef<{ time: number; at: V3 | null; high: number } | null>(null);
   const mapHooks = useRef<MapHooks>({ marks: new Map(), far: new Map(), facts: { current: null }, layer: { current: null } }).current;
   const compassDrive = useRef<CompassDrive | null>(null);
   /**
@@ -533,8 +536,21 @@ export function CameraTrial() {
     const basis = gateBasis(planet().place.latitude, planet().place.facing);
     return [
       ...POIS.map((p) => ({ id: p.id, name: p.name, kind: p.kind, at: onBall(p.way, basis), picked: pickedNow.current === p.id, title: pickedNow.current === p.id ? `${p.name}: off the compass` : `${p.name}: on the compass` })),
-      { id: 'you', name: 'You', kind: 'you', at: onBall(whereNow.current, basis) },
+      // (On its ground, or flying under orbit, on the gate's world: higher, or on another planet, where it is in space, maps/you.ts.)
+      ...(GATED && !(eyeNow.current?.at && eyeNow.current.high >= ORBIT_FROM) ? [{ id: 'you', name: 'You', kind: 'you', at: onBall(whereNow.current, basis) }] : []),
     ];
+  };
+  /** Where the player is in the star system, for its map (maps/you.ts): the body whose pull holds the eye (space.ts frameOf), where from its middle in the system's axes. */
+  const youInSpace = (): YouInSpace | null => {
+    const e = eyeNow.current;
+    if (!e) return null;
+    const heavens = heavensFor(e.time);
+    const bodies = bodiesOf(heavens, RADIUS);
+    const at = e.at ?? (whereNow.current.map((c) => c * RADIUS) as unknown as V3);
+    const by = frameOf(bodies, at);
+    if (!by.id) return null;
+    const spheres = Object.fromEntries(bodies.flatMap((b) => (b.id && b.sphere > 0 ? [[b.id, b.sphere] as const] : [])));
+    return { of: by.id, at: outOfLand(heavens, at.map((c, i) => c - by.at[i]!)), spheres };
   };
   /** Shut by the page (its button, Esc): as M does. */
   const shutMap = () => void (handNow.current && (handNow.current.map = false));
@@ -1682,6 +1698,7 @@ export function CameraTrial() {
       }
       // Elsewhere on the planet it is another hour: the sun is higher there, or it is night. (Walking there too, the planet terrain's.)
       whereNow.current = free && flyer ? flyer.up : wayTo(him_.x, him_.z);
+      eyeNow.current = { time, at: free && craft ? craft.at : null, high: free && flyer ? flyer.y : 0 };
       // The map's own views (MapScreen.tsx), drawn as the free camera's for this beat: from the planet down to the ground or back up (dive.ts), first
       // where it sees the planet as the map draws it, the map fading over it; or the ground from over the free camera.
       const level = mapNow.current;
@@ -2145,6 +2162,7 @@ export function CameraTrial() {
           hooks={mapHooks}
           zoom={(n) => void (groundHigh.current && (groundHigh.current.to = zoomed(groundHigh.current.to, n, GROUND_HIGH)))}
           marks={surfaceMarks}
+          you={youInSpace}
           keepMaps={keepMaps}
           diving={diving}
           pan={panBy}

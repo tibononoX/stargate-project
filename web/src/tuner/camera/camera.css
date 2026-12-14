@@ -1094,6 +1094,27 @@
 .star-map .sm-surface button[data-kind='you'] {
   cursor: default;
 }
+/* The player where they are in the system, out in space too (maps/you.ts): behind the body that holds them, seen through it. */
+.sm-surface button[data-behind] {
+  opacity: 0.45;
+}
+/* The body whose pull holds the player, at the star system map's bottom left, its "?" beside it. */
+.star-map .sm-held {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: rgb(222, 218, 214);
+  font: 13px 'Exo 2', sans-serif;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.star-map .sm-held b {
+  color: white;
+  font-weight: 600;
+}
 /* Options > Controls (ControlsPage.tsx): its parts, each action and its bindings, an axis's tuning with its curve, the devices live. */
 .camera-controls-part {
   position: relative;

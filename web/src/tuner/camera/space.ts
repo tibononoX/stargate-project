@@ -26,17 +26,20 @@ export const FAR_TO = 29;
  */
 export const HOME_DISC = 200;
 
-/** A body of the system as the eye's frames and Supercruise have it: where it is (m, from the planet's middle, in its land's frame), its radius (m), its mass (the Earth's 1), how far its pull holds (m: 0 never a frame, Infinity the sun's, round all). */
-export type Body = { key: string; kind: 'home' | 'sun' | 'star' | 'planet' | 'giant' | 'moon'; at: V3; radius: number; mass: number; sphere: number; index?: number; of?: number };
+/**
+ * A body of the system as the eye's frames and Supercruise have it: where it is (m, from the planet's middle, in its land's frame), its radius (m), its mass (the
+ * Earth's 1), how far its pull holds (m: 0 never a frame, Infinity the sun's, round all); a frame's id on the star system map (maps/you.ts: where the player is drawn).
+ */
+export type Body = { key: string; id?: string; kind: 'home' | 'sun' | 'star' | 'planet' | 'giant' | 'moon'; at: V3; radius: number; mass: number; sphere: number; index?: number; of?: number };
 
 /** Every body of the sky, the planet first (`radius` its own, m). */
 export function bodiesOf(h: Heavens, radius: number): Body[] {
   return [
-    { key: 'home', kind: 'home', at: [0, 0, 0], radius, mass: h.home.mass, sphere: h.home.sphere },
-    { key: 'sun', kind: 'sun', at: times(h.sun, h.sunFar), radius: h.sunRadius * h.sunFar, mass: h.sunMass, sphere: Infinity },
+    { key: 'home', id: h.home.id, kind: 'home', at: [0, 0, 0], radius, mass: h.home.mass, sphere: h.home.sphere },
+    { key: 'sun', id: h.sunId, kind: 'sun', at: times(h.sun, h.sunFar), radius: h.sunRadius * h.sunFar, mass: h.sunMass, sphere: Infinity },
     ...h.suns.map((s, i): Body => ({ key: `star${i}`, kind: 'star', at: times(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0 })),
-    ...(h.giant ? [{ key: 'giant', kind: 'giant', at: h.giant.at, radius: h.giant.radius, mass: h.giant.mass, sphere: h.giant.sphere } satisfies Body] : []),
-    ...h.planets.map((p): Body => ({ key: `planet${p.index}`, kind: 'planet', at: times(p.way, p.far), radius: p.radius, mass: p.mass, sphere: p.sphere, index: p.index })),
+    ...(h.giant ? [{ key: 'giant', id: h.giant.id, kind: 'giant', at: h.giant.at, radius: h.giant.radius, mass: h.giant.mass, sphere: h.giant.sphere } satisfies Body] : []),
+    ...h.planets.map((p): Body => ({ key: `planet${p.index}`, id: p.id, kind: 'planet', at: times(p.way, p.far), radius: p.radius, mass: p.mass, sphere: p.sphere, index: p.index })),
     ...h.moons.map((m, i): Body => ({ key: `moon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i })),
     // (And its other planets' moons: phase 7.)
     ...h.planets.flatMap((p) => p.moons.map((m, i): Body => ({ key: `planet${p.index}moon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i, of: p.index }))),

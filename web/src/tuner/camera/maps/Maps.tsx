@@ -16,6 +16,7 @@ import { useStore } from '../../../lib/store.ts';
 import type { MapRenderer } from './glMap.ts';
 import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
 import { StarMap, type MapStage, type SurfaceMark } from './StarMap.tsx';
+import type { YouInSpace } from './you.ts';
 import type { PlanetShot } from '../dive.ts';
 
 /** Everything the book could show. */
@@ -29,6 +30,7 @@ export function Maps({
   here,
   onShut,
   marks,
+  you,
   onMark,
   extra,
   onShot,
@@ -40,6 +42,8 @@ export function Maps({
   onShut: () => void;
   /** The places on the gate's world's ground, and what picking one does. */
   marks: () => readonly SurfaceMark[];
+  /** Where the player is in the star system, out in space too (you.ts). */
+  you?: () => YouInSpace | null;
   onMark: (id: string) => void;
   /** What the gate's world's card adds, here. */
   extra?: ReactNode;
@@ -115,6 +119,7 @@ export function Maps({
             } else if (!id && level === 'orbit') onLevel('system');
           }}
           marks={away ? () => [] : marks}
+          you={away ? undefined : you}
           onShot={away ? undefined : onShot}
           onMark={onMark}
           onCard={(gate) => (gate && !away ? extra : null)}
