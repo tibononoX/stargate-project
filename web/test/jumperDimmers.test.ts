@@ -91,12 +91,11 @@ describe('the jumper’s dimmers', () => {
     // (Looked at, as its nav is: the look-round key held, the middle of the view on it; the wheel its alone then.)
     expect(page).toContain('dimmerOver = navOn && looking && middle && cv && r ? r.dimmerAt(middle.x, middle.y, cv.clientWidth, cv.clientHeight) : null;');
     expect(page).toContain('const gazed = navOn && looking && middle && dimmerOver === null ? navUnder(middle) : null;');
-    expect(page).toContain(': wheelTaken ? { ...asks, wheel: 0 } : asks;');
     expect(page).toContain('if (dimmerOver !== null && asks.wheel) dials[dimmerOver!] = dimmerTurned(dials[dimmerOver!]!, asks.wheel);');
     expect(page).toContain('dials: [...dials] as const, drive:');
     // (The wheel counted with the mouse out, for what is under it alone: the nav's list scrolled so too.)
     expect(read('../src/tuner/camera/hand.ts')).toMatch(/ {4}if \(this\.locked\) return;\r?\n {4}this\.turns \+= Math\.sign\(e\.deltaY\);/);
-    expect(page).toContain('const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0, wheel: 0 } : asks;');
+    expect(page).toContain('const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0, wheel: 0 } : wheelTaken ? { ...asks, wheel: 0 } : asks;');
     // (Their pointers drawn turned: a material of their own, lit as the desk's lit faces.)
     expect(WORLD_FS).toContain(`if (mat == ${MAT.dial}) {`);
     expect(WORLD_FS).toContain('uniform vec3 u_dials;');
