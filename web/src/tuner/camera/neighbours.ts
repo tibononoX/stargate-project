@@ -5,6 +5,8 @@
 // each planet reflects on the whole, by colour, and how its light goes with its phase, for its light in the sky. Play in 3D's own: the shared lists the 2D
 // game reads are read, never changed. Pure.
 import {
+  AU_KM,
+  BIG_MOON,
   gateTemperature,
   globeLand,
   hasWater,
@@ -15,6 +17,7 @@ import {
   regimeOf,
   seededRandom,
   surfaceTemperature,
+  systemBodies,
   systemMotion,
   variantOf,
   type Atmosphere,
@@ -23,14 +26,15 @@ import {
   type PlanetBody,
   type Rgb,
   type StarSystem,
+  type SystemBodies,
   type SystemPlanet,
   type Variant,
   type World,
 } from '@stargate/shared';
 import { airLayers } from './air.ts';
-import { swingsIn, SWINGS } from './climate.ts';
-import { summerOver } from './globeMap.ts';
-import { GIANT_ALBEDO, lambertPhase, lawOf, moonPhase, planetAlbedo, type PhaseLaw, type V3 } from './heavens.ts';
+import { sunwardOf, swingsIn, SWINGS } from './climate.ts';
+import { summerOver, type GatePlace, type MapOrbit } from './globeMap.ts';
+import { GIANT_ALBEDO, lambertPhase, lawOf, moonPhase, planetAlbedo, planetOver, type PhaseLaw, type V3 } from './heavens.ts';
 import { reflects } from './light.ts';
 
 const RAD = Math.PI / 180;
@@ -44,17 +48,20 @@ export const neighbourSeed = (seed: number, index: number) => Math.floor(seededR
  * One of the system's other planets as Play in 3D has it: which (its place in the system, what the system says of it, the system map's world), and, a
  * rocky or dwarf one, its world of our generation (its own seed, its Environment, its body; none for a giant, which has no ground); what it reflects on
  * the whole by colour (its spherical albedo), its geometric albedo by colour (its light full, as a share of a flat white disc's), and how that goes with
- * its phase (`law`: none, a Lambert ball's; else magnitudes a degree and times the degrees to the fourth, heavens.ts moonPhase).
+ * its phase (`law`: none, a Lambert ball's; else magnitudes a degree and times the degrees to the fourth, heavens.ts moonPhase); once its map's ground has
+ * been baked (maps/ground.ts), those from it, and what its disc shows of it (`ground`: `groundLight`).
  */
 export type Neighbour = {
   index: number;
   planet: SystemPlanet;
   map: World;
-  /** Its world: its seed, its Environment, its body, its orbit's days (what its map's seasons go by: globeMap.ts reads it of the gate's world's system). */
-  own: { seed: number; env: Environment; body: PlanetBody; orbitDays: number } | null;
+  /** Its world: its seed, its Environment, its body, what its map reads of its system (its year, its tides: globeMap.ts MapOrbit). */
+  own: { seed: number; env: Environment; body: PlanetBody; orbit: MapOrbit } | null;
   reflects: V3;
   geometric: V3;
   law: PhaseLaw | null;
+  /** Its disc by its ground there (`veil` + `seen` times what its ground reflects there, linear: 1 where it is its mean); null till its ground is baked. */
+  ground: { veil: V3; seen: V3 } | null;
 };
 
 /** The air of a world without one (Environment needs one): none, as moons.ts's. */
@@ -124,34 +131,56 @@ const hostOf = (system: StarSystem, pair: boolean) => (pair ? system.stars.slice
  * One of the system's other planets (`index`: its place in `system.planets`, never the gate's), with its world of our generation if it is rocky or a
  * dwarf. `env` and `seed`: the gate's world's.
  */
-export function neighbourOf(system: StarSystem, env: Environment, seed: number, index: number): Neighbour {
+export function neighbourOf(system: StarSystem, env: Environment, seed: number, index: number, bodies: SystemBodies = systemBodies(system, env, seed)): Neighbour {
   const planet = system.planets[index]!;
   const motion = systemMotion(system, env, seed);
   const host = hostOf(system, motion.pair !== null);
   const map = neighbourWorld(planet, seed, index, system.star, host);
   if (planet.kind === 'gas giant' || planet.kind === 'ice giant') return giantNeighbour(index, planet, map);
-  const own = ownWorld(system, env, seed, index, map, motion, host);
-  const reflected = albedoOf(own.env, own.seed, own.body, system.star.age, own.orbitDays);
+  const own = ownWorld(system, env, seed, index, map, motion, host, bodies);
+  const reflected = albedoOf(own.env, own.seed, own.body, system.star.age, own.orbit.yearDays);
   const airless = own.env.atmosphere.pressure < NO_AIR;
-  return {
-    index,
-    planet,
-    map,
-    own,
-    reflects: reflected,
-    // (With air, a Lambert ball's: two thirds of what it reflects; airless, as the Moon is to its ground, its full as bright as what its ground reflects.)
-    geometric: (airless ? reflected : reflected.map((c) => (2 / 3) * c)) as unknown as V3,
-    law: airless ? lawOf(own.env.biome === 'ice' ? 'ice' : 'rock') : null,
-  };
+  return { index, planet, map, own, reflects: reflected, geometric: geometricOf(reflected, airless), law: airless ? lawOf(own.env.biome === 'ice' ? 'ice' : 'rock') : null, ground: null };
 }
+
+/** With air, a Lambert ball's: two thirds of what it reflects; airless, as the Moon is to its ground, its full as bright as what its ground reflects. */
+const geometricOf = (reflected: V3, airless: boolean) => (airless ? reflected : reflected.map((c) => (2 / 3) * c)) as unknown as V3;
 
 /** Every other planet of the gate's world's system, in its order. */
 export function neighboursOf(system: StarSystem, env: Environment, seed: number): Neighbour[] {
-  return system.planets.flatMap((p, i) => (p.gate ? [] : [neighbourOf(system, env, seed, i)]));
+  const bodies = systemBodies(system, env, seed);
+  return system.planets.flatMap((p, i) => (p.gate ? [] : [neighbourOf(system, env, seed, i, bodies)]));
+}
+
+/** Earth masses in a Sun (shared history.ts's, copied). */
+const SUN_EARTHS = 332_946;
+/**
+ * What its map reads of its system (globeMap.ts MapOrbit), as history.ts `raisersOf` has the gate's world's: its year, days; its moons as the system map has
+ * them and its sun (none when it is locked to it) raising its tides; whether one of its moons is big enough to steady its axis.
+ */
+function mapOrbitOf(bodies: SystemBodies, planet: SystemPlanet, starMass: number, yearDays: number, locked: boolean, mass: number): MapOrbit {
+  const moons = bodies.bodies.filter((b) => b.parent === planet.id && b.role === 'moon' && b.world && b.orbit).map((b) => ({ mass: b.world!.mass, distanceKm: b.orbit!.distance * AU_KM }));
+  const sun = locked ? [] : [{ mass: starMass * SUN_EARTHS, distanceKm: planet.distance * AU_KM }];
+  return { yearDays, raisers: [...moons, ...sun], steadied: moons.some((m) => m.mass >= BIG_MOON * mass) };
+}
+
+/**
+ * Where one would stand on it, what is laid on its map by a place (surface.ts paletteOf: its ground's small patterns; its ground on its ball): on its equator,
+ * where its sun stands at noon for good if it is locked to it (climate.ts sunwardOf, its map's own), its prime meridian there (as bodies.ts turns a locked
+ * one, that way to its sun). Where one lands is phase 7's (docs/real-sky-plan/08).
+ */
+export function neighbourPlace(seed: number): GatePlace & { latitude: number } {
+  return { up: sunwardOf(seed), facing: 0, above: 0, latitude: 0 };
+}
+/** What lays its ground on its ball, as maps/groundFrame.ts a gate's world's, by columns: its prime meridian (through `neighbourPlace`), its east, its north, on its map. */
+export function neighbourFrame(seed: number): number[] {
+  const m = sunwardOf(seed);
+  // (Its east its north crossed with its meridian, as it turns: climate.ts pastNoon's.)
+  return [...m, m[2], 0, -m[0], 0, 1, 0];
 }
 
 /** A rocky or dwarf planet's Environment and body, from what the system map says of it. */
-function ownWorld(system: StarSystem, gate: Environment, seed: number, index: number, map: World, motion: ReturnType<typeof systemMotion>, host: number): NonNullable<Neighbour['own']> {
+function ownWorld(system: StarSystem, gate: Environment, seed: number, index: number, map: World, motion: ReturnType<typeof systemMotion>, host: number, bodies: SystemBodies): NonNullable<Neighbour['own']> {
   const planet = system.planets[index]!;
   const own = neighbourSeed(seed, index);
   const atmosphere = map.atmosphere && map.atmosphere.pressure >= NO_AIR ? map.atmosphere : AIRLESS;
@@ -179,12 +208,15 @@ function ownWorld(system: StarSystem, gate: Environment, seed: number, index: nu
     world: 'chosen',
     year: { hours: yearHours, tilt: map.tilt, offset: (((motion.planets[index]!.start / TURN) % 1) + 1) % 1 },
     body: { radius: planet.radius },
+    // (No giant: it goes round its star. Without this its own seed would roll it one, shared giant.ts planetGiant.)
+    giant: 'none',
   };
   const biome = biomeOf(map, surfaceTemperature(draft), roll);
   const placed = { ...draft, biome };
   // (No stone pillars where no wind or water carved them: shared environment.ts withGeology's.)
   const env = biome === 'rocky' && atmosphere.pressure < NO_AIR && variantOf(placed, own) === 'pillars' ? { ...placed, variant: 'barren' as Variant } : placed;
-  return { seed: own, env, body: bodyOf(env, own, planet, map, seed, index, system.star.age, orbitDays), orbitDays };
+  const body = bodyOf(env, own, planet, map, seed, index, system.star.age, orbitDays);
+  return { seed: own, env, body, orbit: mapOrbitOf(bodies, planet, system.star.mass, orbitDays, day.locked !== undefined, body.mass) };
 }
 
 /**
@@ -250,22 +282,37 @@ const of = (c: Rgb, k = 1): V3 => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255)
  * estimate from its Environment till its map is made (docs/real-sky-plan/08 phase 2).
  */
 export function albedoOf(env: Environment, seed: number, body: PlanetBody, age: number, yearDays: number): V3 {
-  const air = airLayers(env, body.scaleHeight * 1000, body.radiusKm * 1000);
   const sea = globeLand(env, seed, body, age).sea;
   const ice = hasWater(env) ? iceShare(env, yearDays) : 0;
   const cover = landCover({ ...env, variant: SUMMER[env.biome] ?? env.variant }, seed);
   // (Its plants only where life is; its main cover twice: an ice world's snow, a desert's sand, a dead rock's rock.)
   const lands = [of(cover.soil), of(cover.rock), ...(body.life === 'complex' ? [of(cover.grass), of(cover.forest, 1.02)] : []), of(cover[cover.cover])];
   const land = [0, 1, 2].map((c) => lands.reduce((s, l) => s + reflects(l[c]!), 0) / lands.length) as unknown as V3;
+  return planetAlbedo({ sea: sea * (1 - ice), ice, land, ...veilOf(env, body) });
+}
+
+/** What is over its ground: its air (air.ts airLayers), its clouds' share, a thick air's clouds as a Venus's. */
+function veilOf(env: Environment, body: PlanetBody) {
   const p = env.atmosphere.pressure;
-  return planetAlbedo({
-    sea: sea * (1 - ice),
-    ice,
-    land,
-    clouds: p >= NO_AIR ? env.atmosphere.clouds : 0,
-    air,
-    ...(p >= THICK_AIR ? { cloudDepth: THICK_CLOUDS } : {}),
-  });
+  return { air: airLayers(env, body.scaleHeight * 1000, body.radiusKm * 1000), clouds: p >= NO_AIR ? env.atmosphere.clouds : 0, ...(p >= THICK_AIR ? { cloudDepth: THICK_CLOUDS } : {}) };
+}
+
+/**
+ * Its light once its map's ground is baked (maps/ground.ts; docs/real-sky-plan/08 phase 2), in place of `albedoOf`'s estimate: `mean`, what its ground
+ * reflects on the mean over its whole face (linear, by colour: its sea, its ice, its land as its map has them), under its air and its clouds (heavens.ts
+ * planetOver). And what its disc shows of its ground: at a place whose ground reflects g, its light as much as what it reflects there would be beside its
+ * whole's, to first order round its mean (`veil` + `seen` g: 1 at its mean; airless, g over its mean; under a Venus's deck, all but nothing of it).
+ */
+export function groundLight(n: Neighbour, mean: V3): Neighbour {
+  if (!n.own) return n;
+  const { albedo, slope } = planetOver(veilOf(n.own.env, n.own.body), mean);
+  const whole = albedo.map((a) => Math.max(1e-6, a));
+  return {
+    ...n,
+    reflects: albedo,
+    geometric: geometricOf(albedo, n.own.env.atmosphere.pressure < NO_AIR),
+    ground: { veil: [0, 1, 2].map((c) => (whole[c]! - slope[c]! * mean[c]!) / whole[c]!) as unknown as V3, seen: [0, 1, 2].map((c) => slope[c]! / whole[c]!) as unknown as V3 },
+  };
 }
 
 /**
@@ -295,7 +342,46 @@ function giantNeighbour(index: number, planet: SystemPlanet, map: World): Neighb
   const hue = of(map.color).map(reflects);
   const lum = 0.2126 * hue[0]! + 0.7152 * hue[1]! + 0.0722 * hue[2]!;
   const geometric = hue.map((c) => (c / Math.max(1e-6, lum)) * GIANT_ALBEDO[kind]) as unknown as V3;
-  return { index, planet, map, own: null, reflects: geometric.map((c) => 1.5 * c) as unknown as V3, geometric, law: null };
+  return { index, planet, map, own: null, reflects: geometric.map((c) => 1.5 * c) as unknown as V3, geometric, law: null, ground: null };
+}
+
+/** A unit quaternion (x, y, z, w): a turn. */
+export type Turn = [number, number, number, number];
+/**
+ * What takes a way of the gate's land's frame onto a planet's map (its ground's, maps/ground.ts), as a turn, for its disc (glSky360.ts): `axis` and
+ * `meridian` its north pole's way and where its prime meridian faces in that frame (heavens.ts; its meridian square to its axis, as a locked one's is not
+ * quite), `frame` its ground's on its map by columns (its meridian, its east, its north: `neighbourFrame`).
+ */
+export function groundTurn(axis: V3, meridian: V3, frame: readonly number[]): Turn {
+  const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  const a = axis.map((c) => c / Math.hypot(...axis));
+  const flat = meridian.map((c, i) => c - a[i]! * dot(meridian, a));
+  const m = flat.map((c) => c / Math.max(1e-12, Math.hypot(...flat)));
+  const e = [a[1]! * m[2]! - a[2]! * m[1]!, a[2]! * m[0]! - a[0]! * m[2]!, a[0]! * m[1]! - a[1]! * m[0]!];
+  const rows = [m, e, a];
+  // (Its map's way: the way's own along its meridian, east and north, each its column of `frame`.)
+  const r = (i: number, j: number) => frame[i]! * rows[0]![j]! + frame[3 + i]! * rows[1]![j]! + frame[6 + i]! * rows[2]![j]!;
+  const trace = r(0, 0) + r(1, 1) + r(2, 2);
+  if (trace > 0) {
+    const k = 2 * Math.sqrt(1 + trace);
+    return [(r(2, 1) - r(1, 2)) / k, (r(0, 2) - r(2, 0)) / k, (r(1, 0) - r(0, 1)) / k, k / 4];
+  }
+  if (r(0, 0) > r(1, 1) && r(0, 0) > r(2, 2)) {
+    const k = 2 * Math.sqrt(1 + r(0, 0) - r(1, 1) - r(2, 2));
+    return [k / 4, (r(0, 1) + r(1, 0)) / k, (r(0, 2) + r(2, 0)) / k, (r(2, 1) - r(1, 2)) / k];
+  }
+  if (r(1, 1) > r(2, 2)) {
+    const k = 2 * Math.sqrt(1 + r(1, 1) - r(0, 0) - r(2, 2));
+    return [(r(0, 1) + r(1, 0)) / k, k / 4, (r(1, 2) + r(2, 1)) / k, (r(0, 2) - r(2, 0)) / k];
+  }
+  const k = 2 * Math.sqrt(1 + r(2, 2) - r(0, 0) - r(1, 1));
+  return [(r(0, 2) + r(2, 0)) / k, (r(1, 2) + r(2, 1)) / k, k / 4, (r(1, 0) - r(0, 1)) / k];
+}
+/** A way turned (glSky360.ts's `turned`): v + 2 q × (q × v + w v). */
+export function turned(q: Turn, v: V3): V3 {
+  const [x, y, z, w] = q;
+  const c1 = [y * v[2] - z * v[1] + w * v[0], z * v[0] - x * v[2] + w * v[1], x * v[1] - y * v[0] + w * v[2]];
+  return [v[0] + 2 * (y * c1[2]! - z * c1[1]!), v[1] + 2 * (z * c1[0]! - x * c1[2]!), v[2] + 2 * (x * c1[1]! - y * c1[0]!)];
 }
 
 /**

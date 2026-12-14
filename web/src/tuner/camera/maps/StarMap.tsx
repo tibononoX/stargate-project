@@ -1,5 +1,5 @@
 // Play in 3D's copy of the game's star system map (features/StarMap.tsx: the 2D game is a game of its own, the owner's rule of 2026-12-13, and
-// keeps its own). The same, and: the gate's world shows its real ground (ground.ts, glMap.ts); a body can be framed close (`close`: the map's
+// keeps its own). The same, and: the gate's world shows its real ground (ground.ts, glMap.ts), and its system's other rocky planets theirs once made; a body can be framed close (`close`: the map's
 // planet level, the owner's request, 2026-12-13: "a zoomed in, accurate version of the system map focused on one planet"), picked from outside
 // (`pickId`), and places marked on the gate's world's ground (`marks`: the gate, the player), each on its ball where it is as it turns.
 // The star system map (the owner's request, 2026-12-06: "better visuals, live visualisation of bodies positions, ability to
@@ -18,7 +18,7 @@ import type { SystemShot } from '../../../lib/galaxyMap.ts';
 import { sweeps, type MapRenderer } from './glMap.ts';
 import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
 import { focal, viewOf } from '../../../lib/starMap.ts';
-import { groundOf, onGround } from './ground.ts';
+import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './ground.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
 import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, insetsOf, isHidden, momentWords, PITCH, placeLabels, siblings, sizeOf, speedsOf, speedWords, type Flight, type MapSize, type Shown } from '../../../lib/starMap.ts';
@@ -402,6 +402,8 @@ export function StarMap({
       // Drawn again only when something moved enough to see (a pulsar's beams, 25 times a second).
       if (moving || l.dirty || !l.drawn || !still(frame.shown, frame.facings, l.drawn, l.width, l.height) || (beat - l.painted > 39 && sweeps(frame))) {
         renderer.setGround(grounded ? groundOf(seed) : null);
+        // (Not the Solar System's: its real planets are no worlds of ours.)
+        renderer.setGrounds(grounded && env.world !== 'earth' ? neighbourGrounds(m, frame.shown, seed) : new Map());
         l.dirty = !renderer.draw(frame);
         if (l.dirty) return;
         l.painted = beat;
@@ -833,6 +835,25 @@ function still(shown: readonly Shown[], facings: readonly Vec3[], drawn: { shown
     const turned = s.r > 7 ? s.r * Math.hypot(f[0] - g[0], f[1] - g[1], f[2] - g[2]) : 0;
     return Math.abs(s.x - d.x) + Math.abs(s.y - d.y) + Math.abs(s.r - d.r) < 0.33 && Math.abs(s.show - d.show) < 0.02 && turned < 0.5;
   });
+}
+
+/** So big a planet is drawn (px, its radius) once its ground is asked for, if it has not come yet: big enough to see it (docs/real-sky-plan/08 phase 2). */
+const GROUND_SEEN = 6;
+/**
+ * Its system's other rocky planets' grounds, each a world of ours (ground.ts, neighbours.ts), by their places in the layout: each one's once made, asked for
+ * (the one on screen first) once it is drawn big enough to see it.
+ */
+function neighbourGrounds(model: MapModel, shown: Shown[], seed: number): Map<number, Ground> {
+  const out = new Map<number, Ground>();
+  const planets = model.map.system.planets;
+  model.layout.items.forEach((it, i) => {
+    const p = it.body.planet;
+    if (it.body.role !== 'planet' || it.body.gate || !p || p.gate || p.kind === 'gas giant' || p.kind === 'ice giant') return;
+    const index = planets.indexOf(p);
+    const g = (shown[i]?.r ?? 0) >= GROUND_SEEN ? neighbourGroundOf(seed, index) : groundIf(seed, index);
+    if (g) out.set(i, g);
+  });
+  return out;
 }
 
 /** Every body, to pick from: the stars, the planets from the star out, the moons of the one picked and of the gate's. */

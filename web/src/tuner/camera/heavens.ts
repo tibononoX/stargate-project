@@ -206,9 +206,10 @@ export type Heavens = {
   /**
    * The system's other planets (docs/real-sky-plan/08 phase 1), the giant it goes round aside: which (its place in the system's planets), the way to it (a
    * unit long: so far off it is where it is from anywhere on the planet), how far (m), its radius (m), the way to its sun from it, the light it gets
-   * beside the planet's, whether it is nearer than its sun (crossing it, it hides it).
+   * beside the planet's, whether it is nearer than its sun (crossing it, it hides it); its north pole's way and where its prime meridian faces (phase 2:
+   * its ground on its disc, as the system map turns it).
    */
-  planets: { index: number; way: V3; far: number; radius: number; sun: V3; light: number; before: boolean }[];
+  planets: { index: number; way: V3; far: number; radius: number; sun: V3; light: number; before: boolean; axis: V3; meridian: V3 }[];
   /** The planet's hour at the gate, 0 to 24, and its share of its day (0.5 noon): the game's. */
   hour: number;
   phase: number;
@@ -304,7 +305,8 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const at = places.get(p.id)!;
     const to = sub3(at, home);
     const far = Math.hypot(...to);
-    return { index: p.index, way: into(unit3(to)), far: far * AU_KM * 1000, radius: p.radius, sun: into(unit3(sub3(starAt, at))), light: p.light, before: far < sunFar };
+    const body = map.byId.get(p.id)!;
+    return { index: p.index, way: into(unit3(to)), far: far * AU_KM * 1000, radius: p.radius, sun: into(unit3(sub3(starAt, at))), light: p.light, before: far < sunFar, axis: into(body.axis), meridian: into(body.facing(now)) };
   });
   return { axes, sun: sunWay, sunRadius, moons: heavens, suns, giant: giantNow, planets, hour: clock.hour, phase: clock.phase };
 }
@@ -377,21 +379,34 @@ export const PLANET_GROUNDS = { sea: 0.06, ice: 0.8, cloudDepth: 3.7, cloudG: 0.
  * unless said.
  */
 export function planetAlbedo(p: { sea: number; ice: number; land: V3; clouds: number; air: AirLayers; cloudDepth?: number }): V3 {
-  const { sea, ice, cloudG } = PLANET_GROUNDS;
+  const { sea, ice } = PLANET_GROUNDS;
+  return planetOver(p, [0, 1, 2].map((c) => p.sea * sea + p.ice * ice + Math.max(0, 1 - p.sea - p.ice) * p.land[c]!) as unknown as V3).albedo;
+}
+/**
+ * The same over a ground that reflects `ground` (by colour, linear): what the planet reflects on the whole (`albedo`), and how much more for each more
+ * its ground reflects there (`slope`, d albedo / d ground), as `planetAlbedo` has it. What a ball's face shows of its own ground, and how much its air
+ * and its clouds hide it (neighbours.ts `groundLight`): none airless (its albedo its ground's, its slope 1), all but nothing under a Venus's deck.
+ */
+export function planetOver(p: { clouds: number; air: AirLayers; cloudDepth?: number }, ground: V3): { albedo: V3; slope: V3 } {
   const a = p.air;
   // (Its clouds as thick as the Earth's on the mean, or as said: a Venus's deck, neighbours.ts THICK_CLOUDS.)
-  const cloud = (1 - cloudG) * (p.cloudDepth ?? PLANET_GROUNDS.cloudDepth);
-  return [0, 1, 2].map((c) => {
-    const ground = p.sea * sea + p.ice * ice + Math.max(0, 1 - p.sea - p.ice) * p.land[c]!;
+  const cloud = (1 - PLANET_GROUNDS.cloudG) * (p.cloudDepth ?? PLANET_GROUNDS.cloudDepth);
+  const [albedo, slope] = [[0, 0, 0], [0, 0, 0]];
+  for (let c = 0; c < 3; c++) {
+    const g = ground[c]!;
     const scatters = a.gasScatters[c]! * a.gas + (1 - a.dustG[c]!) * a.dustScatters[c]! * a.dust + (1 - a.hazeG) * a.hazeScatters[c]! * a.haze;
     const takes = (a.gasTakes[c]! - a.gasScatters[c]!) * a.gas + (a.dustTakes[c]! - a.dustScatters[c]!) * a.dust + (a.hazeTakes[c]! - a.hazeScatters[c]!) * a.haze + a.ozoneTakes[c]! * a.ozone[1];
     const through = Math.exp(-2 * takes);
-    const over = (tau: number) => {
+    // (A layer that takes nothing over the ground: what it reflects, and what of the ground's comes back through it, both ways.)
+    const over = (tau: number, share: number) => {
       const r = tau / (2 + tau);
-      return r + ((1 - r) ** 2 * ground * through) / (1 - r * ground);
+      albedo[c]! += share * (r + ((1 - r) ** 2 * g * through) / (1 - r * g));
+      slope[c]! += (share * (1 - r) ** 2 * through) / (1 - r * g) ** 2;
     };
-    return p.clouds * over(scatters + cloud) + (1 - p.clouds) * over(scatters);
-  }) as unknown as V3;
+    over(scatters + cloud, p.clouds);
+    over(scatters, 1 - p.clouds);
+  }
+  return { albedo: albedo as unknown as V3, slope: slope as unknown as V3 };
 }
 /**
  * The same for a ball of Lommel and Seeliger's dust (its face as bright to its rim as it is full: the sky's moons, glSky360.ts), as a share of its full's:

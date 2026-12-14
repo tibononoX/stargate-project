@@ -1,12 +1,16 @@
-// The system's other planets in Play in 3D (docs/real-sky-plan/08 phase 1; src/tuner/camera/neighbours.ts, heavens.ts, world.ts, glSky360.ts): each rocky or
-// dwarf one a world of our own generation, true to what the star system map says of it; what each reflects, as such planets are measured; each in the sky
-// where it is, as bright as its world and its phase make it, drawn as a point or a ball.
+// The system's other planets in Play in 3D (docs/real-sky-plan/08 phases 1 and 2; src/tuner/camera/neighbours.ts, heavens.ts, world.ts, glSky360.ts,
+// maps/ground.ts): each rocky or dwarf one a world of our own generation, true to what the star system map says of it; what each reflects, as such planets
+// are measured; each in the sky where it is, as bright as its world and its phase make it, drawn as a point or a ball; its map made, its ground baked and
+// laid on its disc and on its ball in the system map, its light from it.
 import { readFileSync } from 'node:fs';
-import { AU_KM, seededPlanet, starSystem, surfaceTemperature, systemBodies, type Environment, type StarSystem } from '@stargate/shared';
+import { AU_KM, planetGiant, seededPlanet, seededRandom, starSystem, surfaceTemperature, systemBodies, systemMotion, tidalHeat, type Environment, type StarSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { airLayers } from '../src/tuner/camera/air.ts';
-import { GIANT_ALBEDO, heavensAt, lambertPhase, planetAlbedo } from '../src/tuner/camera/heavens.ts';
-import { biomeOf, neighbourLight, neighbourOf, neighboursOf, neighbourSeed, THICK_CLOUDS, type Neighbour } from '../src/tuner/camera/neighbours.ts';
+import { sunwardOf } from '../src/tuner/camera/climate.ts';
+import { CHANNELS, gateOrbit, globeMap, globePlan } from '../src/tuner/camera/globeMap.ts';
+import { GIANT_ALBEDO, heavensAt, lambertPhase, planetAlbedo, planetOver, type V3 } from '../src/tuner/camera/heavens.ts';
+import { ICY } from '../src/tuner/camera/kit.ts';
+import { biomeOf, groundLight, groundTurn, neighbourFrame, neighbourLight, neighbourOf, neighbourPlace, neighboursOf, neighbourSeed, THICK_CLOUDS, turned, type Neighbour } from '../src/tuner/camera/neighbours.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
@@ -197,5 +201,142 @@ describe('the other planets in the sky', () => {
     // (Behind the moons and the giant: what they cover hides it too.)
     expect(sky.indexOf('float planetOver = 0.0;')).toBeLessThan(sky.indexOf('beyond *= 1.0 - cover;'));
     expect(source('world.ts')).toContain('planets: planetsOf(clock.heavens),');
+  });
+});
+
+const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+const cross = (a: readonly number[], b: readonly number[]) => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+const near = (a: readonly number[], b: readonly number[], digits = 9) => [0, 1, 2].forEach((i) => expect(a[i]).toBeCloseTo(b[i]!, digits));
+const airless = (n: Neighbour) => n.own!.env.atmosphere.pressure < 0.003;
+
+describe('their ground (phase 2): its map made, its ground baked, laid on its disc and its ball', () => {
+  it("makes a gate's world's map as before, what it reads of its system its own", () => {
+    const seed = 3000;
+    const env = seededPlanet(seed);
+    const system = starSystem(env, seed);
+    expect(globeMap(env, seed, system.planet, system.star.age, 24, {}, gateOrbit(env, seed)).cells).toEqual(globeMap(env, seed, system.planet, system.star.age, 24).cells);
+  }, 60_000);
+
+  it('gives a neighbour\'s map its own year and tides as the system has them (its moons, its sun unless locked to it), and no giant to go round', () => {
+    for (const { seed, env, system, n } of ROCKY.slice(0, 80)) {
+      const own = n.own!;
+      const bodies = systemBodies(system, env, seed);
+      const moons = bodies.bodies.filter((b) => b.parent === n.planet.id && b.role === 'moon' && b.world && b.orbit);
+      expect(own.orbit.raisers.length).toBe(moons.length + (own.env.day.locked !== undefined ? 0 : 1));
+      expect(own.orbit.yearDays).toBe(bodies.byId.get(n.planet.id)!.orbit!.days);
+      expect(own.orbit.steadied).toBe(moons.some((m) => m.world!.mass >= 0.01 * own.body.mass));
+      // (Its own seed would roll it a giant: it has none.)
+      expect(planetGiant(own.seed, own.env)).toBeNull();
+      expect(tidalHeat(own.env, own.seed)).toBe(0);
+    }
+  });
+
+  it('lays an airless world of ice in ice where it is coldest, a share of its own (Callisto to Europa); a dead rock in none; no gate\'s world is one', () => {
+    const icy = ROCKY.filter((x) => x.n.own!.env.biome === 'ice' && airless(x.n)).slice(0, 3);
+    expect(icy.length).toBe(3);
+    for (const { system, n } of icy) {
+      const own = n.own!;
+      const map = globeMap(own.env, own.seed, own.body, system.star.age, 16, {}, own.orbit);
+      const share = ICY.least + (1 - ICY.least) * seededRandom(own.seed, 62)();
+      const cells = map.cells.length / CHANNELS;
+      let under = 0;
+      for (let c = 0; c < cells; c++) if (map.cells[c * CHANNELS + 1]! + map.climate[c * 4]! <= map.kit.caps) under++;
+      expect(Math.abs(under / cells - share)).toBeLessThan(0.01);
+    }
+    const rock = ROCKY.find((x) => x.n.own!.env.biome === 'rocky' && airless(x.n))!;
+    expect(globeMap(rock.n.own!.env, rock.n.own!.seed, rock.n.own!.body, rock.system.star.age, 16, {}, rock.n.own!.orbit).kit.caps).toBe(-999);
+    for (let seed = 0; seed < 3000; seed++) {
+      const env = seededPlanet(seed);
+      expect(env.biome === 'ice' && env.atmosphere.pressure < 0.003).toBe(false);
+    }
+  }, 60_000);
+
+  it('lays its ground on its ball from where one would stand on it: on its equator, its sun overhead there if it is locked to it', () => {
+    for (const { n } of ROCKY.slice(0, 40)) {
+      const s = n.own!.seed;
+      const f = neighbourFrame(s);
+      const [m, e, a] = [f.slice(0, 3), f.slice(3, 6), f.slice(6, 9)];
+      for (const [u, v, k] of [[m, m, 1], [e, e, 1], [a, a, 1], [m, e, 0], [m, a, 0], [e, a, 0]] as const) expect(dot(u, v)).toBeCloseTo(k, 12);
+      // (Right-handed: its east its north crossed with its meridian, as it turns.)
+      near(cross(a, m), e, 12);
+      near(a, [0, 1, 0], 12);
+      near(m, sunwardOf(s), 12);
+      expect(neighbourPlace(s)).toEqual({ up: sunwardOf(s), facing: 0, above: 0, latitude: 0 });
+    }
+  });
+
+  it('turns its ground onto its disc as it turns: its pole, its meridian and its east where its map has them, never mirrored; a locked one\'s day side to its sun', () => {
+    let locked = 0;
+    for (const seed of [1, 5, 8, 15, 37]) {
+      const env = seededPlanet(seed);
+      const system = starSystem(env, seed);
+      const list = neighboursOf(system, env, seed);
+      // (Round a close pair, a locked one faces the pair's middle, between its suns: bodies.ts.)
+      const lone = systemMotion(system, env, seed).pair === null;
+      for (const now of [3.6e9, 9.1e10]) {
+        const h = heavensAt(env, seed, now, env.day.latitude, 0.4);
+        // (The gate's land's frame right-handed, as the system's: its right crossed with its up its back.)
+        near(cross(h.axes[0], h.axes[1]), h.axes[2]);
+        for (const p of h.planets) {
+          const n = list.find((x) => x.index === p.index)!;
+          if (!n.own) continue;
+          const f = neighbourFrame(n.own.seed);
+          const q = groundTurn(p.axis, p.meridian, f);
+          expect(Math.hypot(...q)).toBeCloseTo(1, 12);
+          const flat = p.meridian.map((c, i) => c - p.axis[i]! * dot(p.meridian, p.axis));
+          const m = flat.map((c) => c / Math.hypot(...flat)) as unknown as V3;
+          near(turned(q, p.axis), [0, 1, 0]);
+          near(turned(q, m), f.slice(0, 3));
+          near(turned(q, cross(p.axis, m) as unknown as V3), f.slice(3, 6));
+          if (n.own.env.day.locked === undefined || !lone) continue;
+          locked++;
+          // (Its sun over the place under it for good, as far off it as its axis leans.)
+          const lean = Math.acos(Math.min(1, dot(turned(q, p.sun), sunwardOf(n.own.seed)))) / DEG;
+          expect(lean).toBeLessThanOrEqual((n.own.env.year?.tilt ?? 0) + 2);
+        }
+      }
+    }
+    expect(locked).toBeGreaterThan(0);
+  });
+
+  it('takes its light from its ground once baked: what it reflects under its air and its clouds; its disc by its ground there, all of it on the whole', () => {
+    const thin = ROCKY.find((x) => x.n.own!.env.biome === 'desert' && x.n.map.air === 'thin')!.n;
+    const thick = ROCKY.find((x) => x.n.own!.env.biome === 'volcanic')!.n;
+    const bare = ROCKY.find((x) => airless(x.n))!.n;
+    const mean: V3 = [0.3, 0.17, 0.08];
+    for (const n of [thin, thick, bare]) {
+      const lit = groundLight(n, mean);
+      const g = lit.ground!;
+      // (At its mean, as bright as the whole.)
+      for (let c = 0; c < 3; c++) expect(g.veil[c]! + g.seen[c]! * mean[c]!).toBeCloseTo(1, 9);
+      expect(lit.law).toEqual(n.law);
+      expect(lit.geometric).toEqual(airless(n) ? lit.reflects : lit.reflects.map((c) => (2 / 3) * c));
+    }
+    // Airless, its ground all there is; a thin Martian air shows it, a little veiled; under a Venus's deck, all but nothing of it shows.
+    near(groundLight(bare, mean).reflects, mean, 12);
+    near(groundLight(bare, mean).ground!.veil, [0, 0, 0], 12);
+    expect(groundLight(thin, mean).ground!.seen[1]! * mean[1]).toBeGreaterThan(0.6);
+    expect(groundLight(thick, mean).ground!.seen[1]! * mean[1]).toBeLessThan(0.05);
+    expect(lum(groundLight(thick, mean).reflects)).toBeGreaterThan(0.45);
+    // (The same as the whole's planetAlbedo over that ground; its slope how much more for each more its ground reflects.)
+    const own = thin.own!;
+    const veil = { air: airLayers(own.env, own.body.scaleHeight * 1000, own.body.radiusKm * 1000), clouds: own.env.atmosphere.clouds };
+    near(planetOver(veil, mean).albedo, planetAlbedo({ sea: 0, ice: 0, land: mean, ...veil }), 12);
+    const e = 1e-6;
+    const [up, down] = [planetOver(veil, mean.map((c) => c + e) as unknown as V3).albedo, planetOver(veil, mean.map((c) => c - e) as unknown as V3).albedo];
+    near(planetOver(veil, mean).slope, [0, 1, 2].map((c) => (up[c]! - down[c]!) / (2 * e)), 6);
+  });
+
+  it('reads its ground on its disc alone, as fine as a pixel covers of it, its cube\'s faces in the graphics card\'s order (globeMap.ts wayFace)', () => {
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('if (veil_.w >= 0.0 && disc_ > 0.0) {');
+    expect(sky.indexOf('if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;')).toBeLessThan(sky.indexOf('textureLod(u_planetGrounds'));
+    expect(sky).toContain('face_ *= veil_.rgb + u_planetSeen[i].rgb * textureLod(u_planetGrounds, vec3(at_.xy, veil_.w * 6.0 + at_.z), lod_).rgb;');
+    // (Each face's s and t, as wayFace has them: +x (-z, -y), -x (z, -y), +y (x, z), -y (x, -z), +z (x, -y), -z (-x, -y).)
+    for (const [sc, tc, a, face] of [['-d.z', '-d.y', 'x', 0], ['d.z', '-d.y', 'x', 1], ['d.x', 'd.z', 'y', 2], ['d.x', '-d.z', 'y', 3], ['d.x', '-d.y', 'z', 4], ['-d.x', '-d.y', 'z', 5]] as const)
+      expect(sky).toContain(`vec3(${sc} / a.${a}, ${tc} / a.${a}, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, ${face}.0)`);
+    // (Linear, as the land's colours are read: its texels written in sRGB, decoded by the card.)
+    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, g.of.faces[0]!.length, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);');
+    expect(source('world.ts')).toContain('return g ? groundLight(n, g.mean) : n;');
   });
 });

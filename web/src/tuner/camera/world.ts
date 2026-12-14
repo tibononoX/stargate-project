@@ -9,7 +9,8 @@ import { SUN_CD, STAR_LIGHT, type SkyGiant, type SkyNow, type SkyPlanet, type Sk
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, gateBasis, heavensAt, lambertPhase, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
-import { neighbourLight, neighboursOf, type Neighbour } from './neighbours.ts';
+import { groundIf, neighbourGroundOf, onGround } from './maps/ground.ts';
+import { groundLight, groundTurn, neighbourLight, neighboursOf, type Neighbour } from './neighbours.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, reflects, type LandLight } from './light.ts';
@@ -310,12 +311,32 @@ const systemNow = () => {
   if (systemFor?.env !== ENV) systemFor = { env: ENV, system: starSystem(ENV, SEED) };
   return systemFor.system;
 };
-/** Its other planets as worlds of their own (neighbours.ts), once a world: what each reflects by colour, how its light goes with its phase. */
-let neighboursFor: { env: typeof ENV; list: Neighbour[] } | null = null;
+/**
+ * Its other planets as worlds of their own (neighbours.ts), once a world: what each reflects by colour, how its light goes with its phase; once its ground
+ * is baked (maps/ground.ts), those from it, and what its disc shows of it (docs/real-sky-plan/08 phase 2). Worked out again as each ground comes.
+ */
+let neighboursFor: { env: typeof ENV; own: Neighbour[]; list: Neighbour[]; came: number } | null = null;
+let groundsCame = 0;
+onGround(() => groundsCame++);
 const neighboursNow = () => {
-  if (neighboursFor?.env !== ENV) neighboursFor = { env: ENV, list: neighboursOf(systemNow(), ENV, SEED) };
+  if (neighboursFor?.env !== ENV) neighboursFor = { env: ENV, own: neighboursOf(systemNow(), ENV, SEED), list: [], came: -1 };
+  if (neighboursFor.came !== groundsCame) {
+    neighboursFor.came = groundsCame;
+    neighboursFor.list = neighboursFor.own.map((n) => {
+      const g = n.own && groundIf(SEED, n.index);
+      return g ? groundLight(n, g.mean) : n;
+    });
+  }
   return neighboursFor.list;
 };
+/**
+ * Its other planets' grounds asked for, in the background after all else (maps/ground.ts: each its map, then its small cube, in a worker, some 2 s each;
+ * CameraTrial.tsx, once the land round is loaded, with the system map's). None for the Earth's: the real planets are no worlds of ours.
+ */
+export function askNeighbourGrounds(): void {
+  if (ENV.world === 'earth') return;
+  for (const n of neighboursNow()) if (n.own) neighbourGroundOf(SEED, n.index, true);
+}
 /** The faintest a planet is drawn: the faintest star's (glSky360.ts starsAt: the 7.5th magnitude), as a share of the Sun's light from Earth. */
 const FAINTEST = STAR_LIGHT * 10 ** (-0.4 * 7.5);
 /**
@@ -335,7 +356,10 @@ function planetsOf(h: Heavens): SkyPlanet[] {
     const alpha = Math.acos(Math.max(-1, Math.min(1, -(p.sun[0] * p.way[0] + p.sun[1] * p.way[1] + p.sun[2] * p.way[2]))));
     const light = neighbourLight(n, alpha, p.light, wide);
     if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
-    return [{ at: p.way, wide: Math.asin(wide), sun: p.sun, light, spread: (2 / 3) * lambertPhase(alpha), before: p.before }];
+    // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets.)
+    const g = n.ground && groundIf(SEED, n.index);
+    const ground = g && n.ground ? { slot: all.indexOf(n), of: g, turn: groundTurn(p.axis, p.meridian, g.frame), veil: n.ground.veil, seen: n.ground.seen } : null;
+    return [{ at: p.way, wide: Math.asin(wide), sun: p.sun, light, spread: (2 / 3) * lambertPhase(alpha), before: p.before, ground }];
   });
 }
 /**

@@ -67,10 +67,22 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
    lit from below; seed 15 (locked to its sun) from 3,000 km up, a gas giant passing close, 13.9° across, full and evenly lit, a moon of the home planet
    eclipsed before it. Not seen: a rocky neighbour's crescent big enough to judge its shape (the narrowest view is 2°: a 95" world is ten pixels), a
    transit; the frame time. A close giant is a plain disc of its colour (phase 4 put off).
-2. **Its ground**: its map made off the frame once a system (the map's worker: `globePlan` with its own Environment, body and orbit's days), its ground
-   baked as the system map bakes a gate's world's (maps/ground.ts, groundWorker.ts: a small cube, 64 to 128 texels a face and their smaller copies), kept;
-   what it reflects then from its map (in place of the estimate). On its disc once it is a few pixels across, lit by its sun, its terminator; on its ball in
-   Play in 3D's system map (M), as a gate's world's is.
+2. **Its ground** (done, 2026-12-14). Its map made off the frame, in a worker, after all else (maps/ground.ts `neighbourGroundOf`: the sky's asked for
+   once the land round is loaded, with the system map's; groundWorker.ts): `globePlan` with its own Environment, body and seed, what it reads of its
+   system given (globeMap.ts `MapOrbit`: its year, its moons and its sun raising its tides), no giant of its own (`giant: 'none'`: its own seed would roll
+   it one); its ground baked as the system map bakes a gate's world's (surface.ts), laid from where one would stand on it (`neighbourPlace`: on its equator,
+   its sun overhead there if it is locked), a cube of 128 a face and its smaller copies, kept for the visit: some 1 s its map, 1 s its faces, one planet
+   at a time (seed 8's six 41 s after the page opened, the gate's world's first). What it reflects then from its ground's mean (linear, each texel by how
+   much of the ball it covers) under its air and its clouds (heavens.ts `planetOver`): seed 8's Martian one 0.31, 0.15, 0.09 full (Mars 0.29, 0.17,
+   0.09). On its disc (glSky360.ts): six layers of one picture a planet, read where its disc is drawn, as fine as a pixel covers of it, through a turn
+   from the gate's land onto its map (neighbours.ts `groundTurn`, its axis and meridian as the system map turns it); its light at a place by what its
+   ground reflects there beside its whole, to first order through its air (`veil` + `seen` g): airless all its ground, a Mars's thin air most, a Venus's
+   deck none. On its ball in the system map, as a gate's world's (glMap.ts; a world the map draws by its clouds, a Venus, a Titan, keeps them), asked
+   for once it is drawn 6 px across. New to the land's rules: an airless world of ice has ice on its coldest ground, a share of its own, 30 % to all
+   (kit.ts `ICY`: Callisto to Europa); it was a dark rock (no gate's world is one). Seen in the browser pane: seed 8's planet VI in the system map,
+   orange, dark lowlands, pale uplands, a white polar cap; its planet I, a Venus, its clouds kept; seed 506 from 3,000 km up, its desert neighbour 1.7°
+   across 25° from full, dark markings on an orange disc, its limb shaded away from its sun; seed 15's icy one, nine tenths ice, an even disc in its red
+   sun's light. No error in the console, 60 frames a second there. Not seen: a crescent's ground; the frame time in a heavy view.
 3. **Its air**: its limb's glow and its face veiled by its own air (its `airLayers`, as the home planet's is seen from space: globeGlsl.ts `globeOver`,
    a ball far off: a few samples along a way through its shell), its clouds as a veil by their share, its twilight on its terminator, a Venus white, a
    Titan orange, a Mars's thin dust; nothing for an airless one.
@@ -99,8 +111,10 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
 - No world's own number in a shader's text: the planets through uniforms (`u_planets`, `u_planetSun`, `u_planetLight`, `u_planetCount`; PLANETS a fixed 10, the
   most a system has besides the gate's world).
 - What is unseen is not drawn: a planet fainter than the faintest star is left out before the frame; a pixel far from every planet costs a test each.
-- A planet's map is made once, off the frame (a worker, kept), never per frame (phase 2 on).
-- Its land may change freely while the game is in development; the gate's world's draws are untouched (its neighbours draw on streams of their own).
+- A planet's map is made once, off the frame (a worker, kept for the visit, one planet at a time after all else), never per frame; its ground read on
+  its disc alone, the sky worked out again as it comes (CameraTrial.tsx).
+- Its land may change freely while the game is in development; the gate's world's draws are untouched (its neighbours draw on streams of their own; a gate's
+  world's map is the same given its own `MapOrbit` or not).
 
 ## Sources
 
@@ -109,3 +123,4 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
 - NASA's planetary fact sheets: Venus's Bond albedo 0.76 to 0.77, geometric 0.689.
 - Bohren, C. F. (1987), Am. J. Phys. 55, 524: a layer's two-stream reflectance; Russell, H. N. (1916), ApJ 43: the Lambert sphere's phase law;
   Allen's Astrophysical Quantities: the Moon's (as in [05](05-the-light-from-the-star.md)).
+- Patterson, G. W. et al. (2010), Global geological mapping of Ganymede, Icarus 207, 845: its light terrain some two thirds of it (kit.ts `ICY`).
