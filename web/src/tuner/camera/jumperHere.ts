@@ -4,6 +4,7 @@
 // what of it one walks on and bumps into (ships/solid.ts, worked out in a worker), turned into the walker's space (lib/character/ground.ts `Solid`). Pure
 // but for `solidSoon`, which starts the worker.
 import type { Solid } from '../../lib/character/ground.ts';
+import type { Lamp } from './torch.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
 import { intoShip, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import type { Level } from '../ships/detail.ts';
@@ -102,8 +103,21 @@ export function lampsOn(way: ShipLook['power'], asked: Lamps, dt: number): ShipL
  * day's, dusk's beginning), down as its square root (a tenth of it at 10 lux, deep dusk), at night no more than `least` of their light (3 lux in the
  * cabin, their tubes some 40 cd/m²), under 0.1 lux (a full moon's land): a dark-adapted eye stepping in is not dazzled.
  */
-export const LAMPS_DIM = { full: 1000, least: 0.01 } as const;
-export const lampsDim = (outside: number): number => Math.min(1, Math.max(LAMPS_DIM.least, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
+export const LAMPS_DIM = { full: 1000, least: 0.01, flying: 0.001 } as const;
+/**
+ * Flown (`flying`), its cockpit's lamps and console lower still (the owner, 2026-12-14: "Dashboard lights are too bright during nighttime, dim them even more
+ * when in flight at night"): as the light outside under `full`, not its square root, at night no more than `flying` of their light (0.3 lux in the
+ * cockpit): the eye kept for the night outside.
+ */
+export const lampsDim = (outside: number, flying = false): number =>
+  flying ? Math.min(1, Math.max(LAMPS_DIM.flying, Math.max(0, outside) / LAMPS_DIM.full)) : Math.min(1, Math.max(LAMPS_DIM.least, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
+/**
+ * Its headlight's beam (the owner, 2026-12-14: "add a keybind for headlights in flight, Make it T by default"), lighting the world as his flashlight does
+ * (torch.ts, from its lens on its nose, ships/jumper.ts HEADLIGHT): an aircraft's landing light, some 150,000 cd in its middle, 3 to 8 degrees, its spill to
+ * 30, as far as 600 m; its colour a warm white. `HEADLAMP_POOL`: how far ahead its pool is, as the eye's meter takes it, m.
+ */
+export const HEADLAMP: Lamp = { candela: 150_000, color: [1, 0.95, 0.86], hot: [8, 3], spill: [30, 12], spillShare: 0.25, reach: 600, soft: 2 };
+export const HEADLAMP_POOL = 40;
 /** How lit they are, so far on their way: eased in and out. */
 export const lampsShown = (way: ShipLook['power']): ShipLook['power'] => {
   const ease = (t: number) => t * t * (3 - 2 * t);

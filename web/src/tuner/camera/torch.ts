@@ -72,13 +72,15 @@ export function easedBeam(was: V3 | null, to: V3, dt: number): V3 {
  * His flashlight's pool on the land before him, as the eye's meter takes it (glSky360.ts), as a share of the Sun's light from the Earth, by colour: its light
  * where its beam meets the view's middle (TORCH.aim), its middle's and its spill's, on half of the land in view. What the eye closes for, looking into it.
  */
-export function torchPool(on: boolean): V3 {
-  const k = on ? ((TORCH.candela * (0.5 + 0.5 * TORCH.spillShare)) / (TORCH.aim * TORCH.aim) / SUN_LUX) * 0.5 : 0;
-  return [TORCH.color[0] * k, TORCH.color[1] * k, TORCH.color[2] * k];
+export function torchPool(on: boolean, lamp: Lamp = TORCH, far: number = TORCH.aim): V3 {
+  const k = on ? ((lamp.candela * (0.5 + 0.5 * lamp.spillShare)) / (far * far) / SUN_LUX) * 0.5 : 0;
+  return [lamp.color[0] * k, lamp.color[1] * k, lamp.color[2] * k];
 }
 
-/** The lamp now: where it is, from the eye (m, the chart's axes), the way its beam goes; on (1) or off (0). */
-export type TorchNow = { at: V3; to: V3; seen: number };
+/** A lamp's beam as `TORCH` gives his flashlight's: another lamp's (the puddle jumper's headlight, jumperHere.ts HEADLAMP). */
+export type Lamp = { candela: number; color: V3; hot: readonly [number, number]; spill: readonly [number, number]; spillShare: number; reach: number; soft: number };
+/** The lamp now: where it is, from the eye (m, the chart's axes), the way its beam goes; on (1) or off (0); its beam, his flashlight's unless given. */
+export type TorchNow = { at: V3; to: V3; seen: number; lamp?: Lamp };
 
 const cos = (deg: number) => Math.cos((deg * Math.PI) / 180);
 
@@ -89,13 +91,14 @@ const cos = (deg: number) => Math.cos((deg * Math.PI) / 180);
 export function torchNumbers(t: TorchNow | null, eye: V3, open = Math.PI * SUN_LUX): Float32Array {
   const out = new Float32Array(20);
   if (!t || t.seen <= 0) return out;
+  const l = t.lamp ?? TORCH;
   // (Its candela as the scene's light: lux over the Sun's from the Earth, over pi, times the eye's opening, as the sun's and the sky's are: light.ts starLight.)
-  const k = (TORCH.candela * t.seen * open) / (Math.PI * SUN_LUX);
-  out.set([t.at[0] - eye[0], t.at[1] - eye[1], t.at[2] - eye[2], TORCH.soft], 0);
-  out.set([...t.to, TORCH.reach], 4);
-  out.set([TORCH.color[0] * k, TORCH.color[1] * k, TORCH.color[2] * k, 0], 8);
-  out.set([cos(TORCH.spill[0]), cos(TORCH.spill[1]), cos(TORCH.hot[0]), cos(TORCH.hot[1])], 12);
-  out[16] = TORCH.spillShare;
+  const k = (l.candela * t.seen * open) / (Math.PI * SUN_LUX);
+  out.set([t.at[0] - eye[0], t.at[1] - eye[1], t.at[2] - eye[2], l.soft], 0);
+  out.set([...t.to, l.reach], 4);
+  out.set([l.color[0] * k, l.color[1] * k, l.color[2] * k, 0], 8);
+  out.set([cos(l.spill[0]), cos(l.spill[1]), cos(l.hot[0]), cos(l.hot[1])], 12);
+  out[16] = l.spillShare;
   return out;
 }
 

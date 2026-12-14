@@ -136,6 +136,14 @@ the page without warnings once the heading's uniform was set as two numbers. Not
 by script), Left Alt's looking round, the orbit's mouse and wheel, the walk out down its ramp at a heading, crossing far enough for the chart to move
 with it (its heading's turn there not seen), frame time. In the third person the character sits upright in a tilted jumper.
 
+Then: "Dashboard lights are too bright during nighttime, dim them even more when in flight at night": powered, its cockpit's lamps and console go as low
+as the light outside under 1000 lux, at night a thousandth of their light (jumperHere.ts `lampsDim(outside, true)`, glTrial.ts `flies`), the aft cabin's as
+before. "add a keybind for headlights in flight, Make it T by default, same as the flashlight": binds.ts `lights` (T, a controller's cross up), powered
+only; its beam lights the world as his flashlight does, from its lens along its way (torch.ts `Lamp`, jumperHere.ts `HEADLAMP`: 150,000 cd, 3 to 8
+degrees, its spill to 30, 600 m), his flashlight out meanwhile, T not his flashlight's then; its lens glows. "make the mouse auto-recenter in flight":
+the mouse stick back to the middle as the mouse rests (binds.ts `recenter`, 0.4 s by default, a slider; 0 never). Seen in the browser pane, world 3000 at
+21:40: powered, the cockpit dim, the night black; its headlight on the forest ahead, the cockpit dark beside it.
+
 ## What the owner answered (2026-12-14)
 
 1. The roll keys A and E as on a French keyboard: "Yes".

@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLIGHT_DEFAULTS, bodyAt, carried, eyeTurn, flown, heightOver, parkedOf, powered, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
-import { floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
+import { HEADLAMP, floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
+import { TORCH, torchNumbers } from '../src/tuner/camera/torch.ts';
 import { intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 
 const flat: World = { gravity: 9.81, ground: () => 0 };
@@ -116,6 +117,17 @@ describe('the jumper, a body of its own', () => {
     const [fx, , fz] = outOfShip(p, [1.5, 0, 1]);
     expect(floorAt(floors, p, fx, fz)).toBe(-Infinity);
     expect(floorAt(floors, { at: [0, 0, 0], yaw: Math.PI }, 0, 0)).toBe(-Infinity);
+  });
+
+  it('its headlight lights the world as his flashlight does, its own beam (the owner: "add a keybind for headlights in flight, Make it T by default")', () => {
+    const lit = { at: [0, 2, 0] as const, to: [0, -0.2, -1] as const, seen: 1 };
+    const torch = torchNumbers(lit, [0, 0, 0], 1);
+    const head = torchNumbers({ ...lit, lamp: HEADLAMP }, [0, 0, 0], 1);
+    expect(head[8]! / torch[8]!).toBeCloseTo(HEADLAMP.candela / TORCH.candela, 6);
+    expect(head[7]).toBe(HEADLAMP.reach);
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('if (ship?.on && lightsDown && !lightsWas) headOn = !headOn;');
+    expect(page).toContain('torch: headLit && parked ? {');
   });
 
   it('in Play in 3D: flown from either pilot’s seat, by the player’s binds; the view from the seat, or round it in the far view; up only once landed', () => {

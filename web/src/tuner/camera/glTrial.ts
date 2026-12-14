@@ -72,7 +72,7 @@ import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { ShipRenderer, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
-import { DOWN, cabinFor, jumperAt, lampsDim } from './jumperHere.ts';
+import { DOWN, HEADLAMP_POOL, cabinFor, jumperAt, lampsDim } from './jumperHere.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -121,7 +121,7 @@ export type TrialView = {
   now: number;
   colors: Colors;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
-  jumper?: { parked: Parked; look: ShipLook; /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */ presses?: boolean } | null;
+  jumper?: { parked: Parked; look: ShipLook; /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */ presses?: boolean; /** Flown: its cockpit's lamps lower still at night. */ flies?: boolean } | null;
 };
 
 /** How far the second, coarser shadows go, m. */
@@ -1870,8 +1870,11 @@ export class TrialRenderer {
     // (The puddle jumper's cabin lamps dimmed by the light outside, lux on level ground: jumperHere.ts lampsDim.)
     const star = this.starLit(view, 1);
     const lux = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    const dim = star ? lampsDim(SUN_CD * Math.PI * (lux(star.direct) * Math.max(0, star.from[1]) + lux(star.ambient))) : 1;
-    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * dim, aft: view.jumper.look.power.aft * dim } } };
+    const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * Math.max(0, star.from[1]) + lux(star.ambient)) : Infinity;
+    const dim = lampsDim(outside);
+    // (Its cockpit's lamps and console lower still while it is flown: jumperHere.ts lampsDim.)
+    const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;
+    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim } } };
     const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) }, jumper };
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
@@ -1886,7 +1889,7 @@ export class TrialRenderer {
     this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z], this.eyeOpen);
     // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
     const gatePool = origin.atGate ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
-    this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0).map((c, i) => c + gatePool[i]!);
+    this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0, v.torch?.lamp, v.torch?.lamp ? HEADLAMP_POOL : undefined).map((c, i) => c + gatePool[i]!);
     // (What the weather's fog and dust give back: the land's light where the eye is, as on level ground, white for the fog, the dust's colour: air.ts MIST.)
     const level = v.light.direct.map((d, i) => d * Math.max(0, v.light.from[1]) + v.light.ambient[i]!);
     this.sky.mistLight = { fog: level, dust: level.map((c, i) => c * DUST_ALBEDO[i]!) };

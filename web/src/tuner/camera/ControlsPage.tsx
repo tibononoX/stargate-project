@@ -147,10 +147,20 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
           Mouse stick <output>{Math.round(b.mouse)} px</output>
           <HelpTip label="Mouse stick">
             The mouse as a stick, for the axes bound to it: how far it goes from the middle of its circle to all of its way. A point in a circle in the middle
-            of the view shows where it is; it stays where you leave it.
+            of the view shows where it is, coming back to the middle as it rests (below).
           </HelpTip>
         </span>
         <input type="range" className="ui-range" min={50} max={800} step={10} value={b.mouse} style={rangeFill(b.mouse, 50, 800)} onChange={(e) => setBinds({ ...b, mouse: e.target.valueAsNumber })} />
+      </label>
+      <label>
+        <span>
+          Mouse stick returns in <output>{b.recenter ? `${b.recenter.toFixed(1)} s` : 'never'}</output>
+          <HelpTip label="Mouse stick returns in">
+            In flight, the mouse as a stick comes back to the middle by itself as the mouse rests, most of the way in this time: the jumper stops turning
+            once you stop moving the mouse. 0: it stays where you leave it.
+          </HelpTip>
+        </span>
+        <input type="range" className="ui-range" min={0} max={3} step={0.1} value={b.recenter} style={rangeFill(b.recenter, 0, 3)} onChange={(e) => setBinds({ ...b, recenter: e.target.valueAsNumber })} />
       </label>
       {AXES.map((action) => (
         <div key={action} className="camera-controls-action">
@@ -186,7 +196,9 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
             <HelpTip label={NAMES[action]}>
               {action === 'power'
                 ? 'In either pilot’s seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.'
-                : 'Held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead.'}
+                : action === 'lights'
+                  ? 'In either pilot’s seat, powered: its headlight on, or off. It lights the land ahead of it as his flashlight does, far brighter; his flashlight is out while it is on.'
+                  : 'Held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead.'}
             </HelpTip>
           </span>
           {b.buttons[action].map((p, i) => (
@@ -204,7 +216,7 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
           </div>
         </div>
       ))}
-      <button type="button" onClick={() => setBinds({ ...b, axes: DEFAULT_BINDS.axes, buttons: DEFAULT_BINDS.buttons, ramp: DEFAULT_BINDS.ramp, mouse: DEFAULT_BINDS.mouse })}>
+      <button type="button" onClick={() => setBinds({ ...b, axes: DEFAULT_BINDS.axes, buttons: DEFAULT_BINDS.buttons, ramp: DEFAULT_BINDS.ramp, mouse: DEFAULT_BINDS.mouse, recenter: DEFAULT_BINDS.recenter })}>
         Reset flight
       </button>
       <Devices />

@@ -3,7 +3,7 @@
 // kept read back, a key taken from another action; on foot, the keys as bound.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANY, DEFAULT_BINDS, NO_RAMPS, bindsFrom, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
+import { ANY, DEFAULT_BINDS, NO_RAMPS, bindsFrom, recentred, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
 import { fromKeys, isHis } from '../src/tuner/camera/footControls.ts';
 import { bitsOf, hidId, layoutOf, readReport } from '../src/tuner/camera/hid.ts';
 
@@ -74,6 +74,19 @@ describe('flight asked of the binds', () => {
     expect(a.lift).toBeCloseTo(0.5, 9);
     // (A stick that is no standard controller is not one: bound by its own name alone.)
     expect(flightOf(DEFAULT_BINDS, { ...nothing, pads: [pad([0, -1], [], false, 'VPC Stick')] }, NO_RAMPS, 10).asks.throttle).toBe(0);
+  });
+
+  it('the mouse as a stick back to the middle by itself as it rests, in flight (the owner: "make the mouse auto-recenter in flight"); or not at all', () => {
+    expect(DEFAULT_BINDS.recenter).toBeGreaterThan(0);
+    const back = recentred({ x: 0.8, y: -0.4 }, DEFAULT_BINDS.recenter, DEFAULT_BINDS.recenter);
+    expect(Math.hypot(back.x, back.y)).toBeLessThan(0.06);
+    expect(recentred({ x: 0.8, y: -0.4 }, 1, 0)).toEqual({ x: 0.8, y: -0.4 });
+  });
+
+  it('its headlight on T, as his flashlight on foot; power on U; looking round on Left Alt', () => {
+    expect(DEFAULT_BINDS.buttons.lights).toContainEqual({ kind: 'key', code: 'KeyT' });
+    expect(DEFAULT_BINDS.buttons.look).toEqual([{ kind: 'key', code: 'AltLeft' }]);
+    expect(bindsFrom({ buttons: { power: [] } }).buttons.lights).toEqual(DEFAULT_BINDS.buttons.lights);
   });
 
   it('the mouse as a stick: it stays where it is left, inside its circle', () => {

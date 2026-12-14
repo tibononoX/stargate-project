@@ -23,7 +23,8 @@ import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
 import { FlyHand } from './flyHand.ts';
 import { bodyAt, carried, eyeTurn, flown as flownBody, heightOver, parkedOf, powered, waysOf, type Body } from './jumperFly.ts';
-import { NO_RAMPS, codeName, flightOf, heldOf, stickMoved } from './binds.ts';
+import { NO_RAMPS, codeName, flightOf, heldOf, recentred, stickMoved } from './binds.ts';
+import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
 import { keyName } from '../../lib/character/useKey.ts';
 import { surfaceAt, type Ground, type Solid } from '../../lib/character/ground.ts';
@@ -49,7 +50,7 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
-import { DOWN, JUMPER_ASKED, LAMPS_AFTER, PARKED_LOOK, STANDS, blocksNear, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type ShipPart } from './jumperHere.ts';
+import { DOWN, HEADLAMP, JUMPER_ASKED, LAMPS_AFTER, PARKED_LOOK, STANDS, blocksNear, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -694,6 +695,9 @@ export function CameraTrial() {
     const flyHand = new FlyHand();
     /** Its power's key or button held last beat; the keys' share of each of its axes on their way (binds.ts). */
     let powerWas = false;
+    /** Its headlight on (binds.ts `lights`), lit while it is powered; its key or button held last beat. */
+    let headOn = false;
+    let lightsWas = false;
     let flyRamps = NO_RAMPS;
     /**
      * Looking round while flying (its key held, the owner: "Holding LAlt should make you move the camera freely with the mouse"): his head turned from
@@ -1036,6 +1040,10 @@ export function CameraTrial() {
       const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;
       const powerDown = pilots && heldOf(binds.buttons.power, flyNow);
       if (ship && powerDown && !powerWas) ship = powered(ship, !ship.on);
+      const lightsDown = pilots && heldOf(binds.buttons.lights, flyNow);
+      if (ship?.on && lightsDown && !lightsWas) headOn = !headOn;
+      lightsWas = lightsDown;
+      const headLit = headOn && !!ship?.on;
       powerWas = powerDown;
       const piloting = !!ship && pilots && ship.on;
       // (The mouse: the jumper's stick; its look key held, or seated in the far view, the view's, round him or round the jumper.)
@@ -1052,6 +1060,8 @@ export function CameraTrial() {
           : null;
       if (!looking) [head.yaw, head.pitch] = [head.yaw * Math.exp(-dt * 8), head.pitch * Math.exp(-dt * 8)];
       if (!piloting) flyHand.mouse = { x: 0, y: 0 };
+      // (Back to the middle by itself as the mouse rests, flying: the owner, "make the mouse auto-recenter in flight"; binds.ts `recenter`.)
+      else if (!looking) flyHand.mouse = recentred(flyHand.mouse, dt, binds.recenter);
       // (Seated, Left Alt is not the walk key: it would toggle his walking.)
       if (sitting) controls.keys = { ...binds.foot, walk: '' };
       const flight = flightOf(binds, flyNow, flyRamps, dt);
@@ -1081,7 +1091,8 @@ export function CameraTrial() {
       const asks = mapHolds ? { ...read, way: 0, turn: 0, drag: { x: 0, y: 0 }, wheel: 0, zoom: 0, roll: 0, faster: 0, here: false, level: false } : read;
       if (asks.book) setBook((b) => bookAfter(b, 'key'));
       // (His flashlight on or off, its switch heard: torch.ts.)
-      const switched = asks.torch && !passes;
+      // (In a pilot's seat, its key the headlight's if they share it: not his flashlight's too.)
+      const switched = asks.torch && !passes && !(pilots && binds.buttons.lights.some((p) => p.kind === 'key' && p.code === torchKey));
       if (switched) torchLit = !torchLit;
       // The DHD, by hand: its key tapped beside it, the camera over its dial, or through his eyes the symbol one looks at pressed; held, the mouse where
       // one is, the view following it a little.
@@ -1097,7 +1108,7 @@ export function CameraTrial() {
         // (Powered, both lit: jumperFly.ts.)
         shipLamps = ship?.on ? { lamps: { cockpit: true, aft: true }, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }), dt);
         shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);
-        const look = { ...PARKED_LOOK, power: lampsShown(shipLampsWay), drive: ship?.drive ?? 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        const look = { ...PARKED_LOOK, power: lampsShown(shipLampsWay), drive: ship?.drive ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }
@@ -1499,10 +1510,11 @@ export function CameraTrial() {
         sky,
         globe,
         gate: doing_,
-        torch: torchLit ? { at: lamp, to: beam, seen: 1 } : null,
+        // (The jumper's headlight in its stead while it is on: jumperHere.ts HEADLAMP, from its lens along its beam.)
+        torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3 } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -1813,7 +1825,7 @@ export function CameraTrial() {
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) on the red button of an idle DHD opens it, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD, and the book closes. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
-            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, staying where you leave it (or the right stick). Hold Left Alt to look round with the mouse instead. V: the far view goes round it, the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
+            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; at night its cockpit’s lamps and console go low, to see out. V: the far view goes round it, the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
           </HelpTip>
         }
         pages={{

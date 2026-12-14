@@ -29,7 +29,7 @@ export type FootAction = (typeof FOOT)[number];
 /** In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), each -1 to 1. */
 export const AXES = ['throttle', 'strafe', 'lift', 'yaw', 'pitch', 'roll'] as const;
 export type FlightAxis = (typeof AXES)[number];
-export const BUTTONS = ['power', 'look'] as const;
+export const BUTTONS = ['power', 'lights', 'look'] as const;
 export type FlightButton = (typeof BUTTONS)[number];
 
 export type Binds = {
@@ -38,8 +38,9 @@ export type Binds = {
   buttons: Record<FlightButton, Press[]>;
   /** How long a key held takes to give all of its axis, and to give it back once let go, s. */
   ramp: number;
-  /** The mouse as a stick: how far it goes, px, from the middle to all of its way. */
+  /** The mouse as a stick: how far it goes, px, from the middle to all of its way; how soon it comes back to the middle by itself as it rests, s (0: never). */
   mouse: number;
+  recenter: number;
 };
 
 export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
@@ -58,6 +59,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   pitch: 'Pitch (nose down / up)',
   roll: 'Roll (left / right)',
   power: 'Power on / off',
+  lights: 'Headlight on / off',
   look: 'Look round (held)',
 };
 /** Each pair's two ways, as they are said. */
@@ -95,9 +97,10 @@ export const DEFAULT_BINDS: Binds = {
     pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: 0.03, invert: true }) }, axis(3, { invert: true })],
     roll: [keys(key('KeyQ'), key('KeyE')), keys(button(4), button(5))],
   },
-  buttons: { power: [key('KeyU'), button(3)], look: [key('AltLeft')] },
+  buttons: { power: [key('KeyU'), button(3)], lights: [key('KeyT'), button(12)], look: [key('AltLeft')] },
   ramp: 0.3,
   mouse: 250,
+  recenter: 0.4,
 };
 
 /** What a tuned axis gives where it is (-1 to 1). */
@@ -168,6 +171,13 @@ export function stickMoved(at: { x: number; y: number }, dx: number, dy: number,
   const [x, y] = [at.x + dx / Math.max(1, radius), at.y + dy / Math.max(1, radius)];
   const far = Math.hypot(x, y);
   return far > 1 ? { x: x / far, y: y / far } : { x, y };
+}
+
+/** The mouse as a stick come back towards the middle by itself, `dt` s on (`time`: as soon as it comes most of the way, s; 0: it stays). */
+export function recentred(at: { x: number; y: number }, dt: number, time: number): { x: number; y: number } {
+  if (time <= 0) return at;
+  const k = Math.exp((-dt * 3) / time);
+  return { x: at.x * k, y: at.y * k };
 }
 
 /** An axis moved well off where it was (by half its way at least), the one moved most: a device's, as it is bound. */
@@ -267,6 +277,7 @@ export function bindsFrom(kept: unknown): Binds {
     buttons: Object.fromEntries(BUTTONS.map((a) => [a, Array.isArray(buttons[a]) ? (buttons[a] as unknown[]).map(pressFrom).filter((p): p is Press => !!p).slice(0, 8) : d.buttons[a]])) as Binds['buttons'],
     ramp: num(kept.ramp, 0, 2, d.ramp),
     mouse: num(kept.mouse, 50, 1000, d.mouse),
+    recenter: num(kept.recenter, 0, 5, d.recenter),
   };
 }
 
