@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GEAR_LEAST, flownAloft, type Aloft, type Body } from '../src/tuner/camera/jumperFly.ts';
 import { levelFrame } from '../src/tuner/camera/jumperSpace.ts';
-import { ROCK_UNDER, inChart, rockCovered, rockGround, rockMesh, rockRadius, rockReach, rockShape, wayInChart } from '../src/tuner/camera/rock.ts';
+import { CRATER_SIZES, MESH_CRATERS_FROM, RAYS_LAST, ROCK_UNDER, craters1km, cratersOver, inChart, rockCovered, rockGround, rockMesh, rockRadius, rockReach, rockShape, rockSurface, wayInChart, youngShare } from '../src/tuner/camera/rock.ts';
 
 type V3 = [number, number, number];
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
@@ -41,8 +41,9 @@ describe('a small moon\'s shape (rock.ts)', () => {
     expect(big.axes[0] / big.axes[2]).toBeLessThan(1.03);
     const s = spread(small);
     expect(s.hi / s.lo).toBeGreaterThan(1.2);
-    expect(s.hi / s.lo).toBeLessThan(1.7);
-    expect(spread(big).hi / spread(big).lo).toBeLessThan(1.15);
+    expect(s.hi / s.lo).toBeLessThan(1.8);
+    // (A big one's craters as deep for their size: only its shape the rounder.)
+    expect(spread(big).hi / spread(big).lo).toBeLessThan(s.hi / s.lo);
     // (Its size its card's, on the whole.)
     expect(s.mean / 11_000).toBeGreaterThan(0.93);
     expect(s.mean / 11_000).toBeLessThan(1.07);
@@ -82,6 +83,90 @@ describe('a small moon\'s shape (rock.ts)', () => {
   });
 });
 
+describe('its craters by the rule (docs/terrain/2-geology.md 2.9; the owner, through the biomes session: "Send the fix to real planets")', () => {
+  const old = { age: 4.5, rate: 1, ice: false, gravity: 0.006 };
+  it('as many as its surface\'s age makes them (the Moon\'s chronology): 0.0008 over 1 km a km² for 1 Gyr, 0.005 for 3.5, 0.06 for 4', () => {
+    expect(craters1km(1)).toBeCloseTo(0.0008, 4);
+    expect(craters1km(3.5)).toBeCloseTo(0.005, 3);
+    expect(craters1km(4)).toBeCloseTo(0.06, 2);
+    // (Larger ones as D^-2, smaller as D^-3, never past the equilibrium 0.08/D².)
+    expect(cratersOver(10, { age: 3.5, rate: 1 })).toBeCloseTo(craters1km(3.5) / 100, 8);
+    expect(cratersOver(0.01, { age: 3.5, rate: 1 })).toBeCloseTo(0.08 / 0.0001, 6);
+    expect(cratersOver(0.5, { age: 1, rate: 1 })).toBeCloseTo(craters1km(1) / 0.125, 8);
+  });
+
+  it('an old rock covered with them, a young one hardly; its system\'s rate counting, a giant\'s moons more', () => {
+    const many = rockShape(9, 11_000, old).craters.length;
+    const few = rockShape(9, 11_000, { ...old, age: 0.8 }).craters.length;
+    expect(many).toBeGreaterThan(100);
+    expect(few).toBeLessThan(10);
+    for (let s = 1; s < 40; s++) {
+      const r = rockSurface(s, 5, { age: 4, giant: false, ice: false, gravity: 0.01 }).rate;
+      expect(r).toBeGreaterThanOrEqual(0.3);
+      expect(r).toBeLessThanOrEqual(3);
+      const g = rockSurface(s, 5, { age: 4, giant: true, ice: false, gravity: 0.01 }).rate / r;
+      expect(g).toBeGreaterThanOrEqual(2);
+      expect(g).toBeLessThanOrEqual(4);
+    }
+    // (Its finer ones too: their cells as full as its age makes them.)
+    const fine = rockShape(9, 11_000, { ...old, age: 0.8 }).fine.fill;
+    // (The smallest at the equilibrium on both: a few hundred million years are enough for them.)
+    rockShape(9, 11_000, old).fine.fill.forEach((f, o) => expect(f).toBeGreaterThanOrEqual(fine[o]!));
+    expect(rockShape(9, 11_000, old).fine.fill[0]).toBeGreaterThan(fine[0]!);
+    expect(fine).toHaveLength(CRATER_SIZES.count);
+  });
+
+  it('on its mesh from 0.07 of its radius wide; finer, its light\'s, from 12 cells a radius: no size left between', () => {
+    const shape = rockShape(9, 11_000, old);
+    const smallest = Math.min(...shape.craters.map((k) => 2 * k.wide));
+    expect(smallest).toBeGreaterThanOrEqual(MESH_CRATERS_FROM - 1e-9);
+    // (The light's largest: 0.49 of a cell's radius, two of them across, a twelfth of its radius a cell.)
+    expect((2 * 0.49) / CRATER_SIZES.first).toBeGreaterThan(MESH_CRATERS_FROM);
+    expect(source('glRock.ts')).toContain('float f = 12.0 * pow(4.0, float(o));');
+  });
+
+  it('a fresh one\'s bowl a fifth of its diameter deep, its rim 0.036 of it (Pike); worn ones shallower; on ice flatter', () => {
+    const shape = rockShape(9, 11_000, old);
+    const ratios = shape.craters.map((k) => k.deep / (2 * k.wide));
+    expect(Math.max(...ratios)).toBeCloseTo(0.2, 6);
+    expect(Math.min(...ratios)).toBeLessThan(0.1);
+    for (const k of shape.craters) expect(k.rim / k.deep).toBeCloseTo(0.18, 6);
+    const ice = rockShape(9, 11_000, { ...old, ice: true });
+    expect(Math.max(...ice.craters.map((k) => k.deep / (2 * k.wide)))).toBeCloseTo(0.14, 6);
+    expect(source('glRock.ts')).toContain('float deep = 0.4 * r * worn * u_soft, rim = 0.18 * deep;');
+    // (On a surface younger than rays last, none worn yet; on an old one its larger ones mostly.)
+    expect(rockShape(9, 11_000, { ...old, age: 0.6 }).fine.wear.every((w) => w < 1e-6)).toBe(true);
+    expect(rockShape(9, 11_000, old).fine.wear[0]).toBeGreaterThan(0.5);
+    // (Few of the small ones' rays, however many are young.)
+    expect(Math.max(...rockShape(9, 11_000, old).fine.young)).toBeLessThanOrEqual(0.3);
+  });
+
+  it('complex past 3 km over its pull in g (half on ice): a flat floor, a central peak, shallower for its size', () => {
+    // (A 290 km ice moon, some 0.1 m/s²: complex past some 150 km.)
+    const shape = rockShape(4, 290_000, { age: 4.5, rate: 3, ice: true, gravity: 0.1 });
+    const complex = shape.craters.filter((k) => k.complex);
+    const simple = shape.craters.filter((k) => !k.complex);
+    expect(complex.length).toBeGreaterThan(0);
+    for (const k of complex) expect(2 * k.wide * 290).toBeGreaterThan((1.5 * 9.80665) / 0.1);
+    expect(Math.max(...complex.map((k) => k.deep / (2 * k.wide)))).toBeLessThan(Math.max(...simple.map((k) => k.deep / (2 * k.wide))));
+    // (On Phobos's pull none: its largest would be some 5,000 km.)
+    expect(rockShape(9, 11_000, old).craters.some((k) => k.complex)).toBe(false);
+  });
+
+  it('its young ones bright with rays for a billion years: the smaller, the more of them young; all of a surface younger than that', () => {
+    expect(RAYS_LAST).toBe(1);
+    expect(youngShare(0.01, old)).toBeGreaterThan(youngShare(0.1, old));
+    expect(youngShare(0.1, old)).toBeGreaterThan(youngShare(1, old));
+    expect(youngShare(1, { age: 0.6, rate: 1 })).toBeCloseTo(1, 6);
+    const rock = source('glRock.ts');
+    // (Each ray within a coarse cell of its crater's middle: never cut where the cells meet.)
+    expect(rock).toContain('float far = min(3.0 + 6.0 * hr.y, 0.98 / r);');
+    expect(rock).toContain('if (d * r >= 1.0) continue;');
+    // (Round on its own ground, not by their angle from its middle.)
+    expect(rock).toContain('slope += shows * (craters(v_body, f, u_fill[o], u_wear[o]) + young(v_body, f, u_young[o], b));');
+  });
+});
+
 describe('where it is drawn and what hides it', () => {
   it('its ground under a place, in the frame it is kept in: by its body\'s ways there', () => {
     const shape = rockShape(3, 15_000);
@@ -114,8 +199,15 @@ describe('landed on in its own pull', () => {
   const shape = rockShape(23, 11_000);
   const mu = 6.674e-11 * (4 / 3) * Math.PI * 11_000 ** 3 * 1_860;
   const ground = (way: readonly number[]) => rockRadius(shape, way);
-  const up: V3 = [0.3, 0.5, 0.81];
-  const u = up.map((c) => c / Math.hypot(...up)) as V3;
+  // (A level place of it to come down on: the levelest of some, its ground within a few metres round as high; a fresh crater's wall, some 45°, the
+  // jumper would tip on, its legs alone touching.)
+  const steep = (w: V3) => {
+    const t1 = [w[1], -w[0], 0].map((c) => c / Math.hypot(w[1], w[0])) as V3;
+    const t2: V3 = [w[1] * t1[2] - w[2] * t1[1], w[2] * t1[0] - w[0] * t1[2], w[0] * t1[1] - w[1] * t1[0]];
+    const r0 = ground(w);
+    return Math.max(...[t1, t2].flatMap((t) => [1, -1].map((k) => Math.abs(ground(w.map((c, i) => c * r0 + k * 6 * t[i]!) as V3) - r0) / 6)));
+  };
+  const u = Array.from({ length: 400 }, (_, i) => wayOf((i % 20 + 0.5) / 20, (Math.floor(i / 20) + 0.5) / 20)).reduce((a, b) => (steep(b) < steep(a) ? b : a));
   const body = (): Body => ({ at: [0, 0, 0], v: [0, 0, 0], q: [1, 0, 0, 0], w: [0, 0, 0], on: false, drive: 0, asleep: false, touching: false, flies: false, pods: { at: 0, speed: 0 } });
   const world = { gravity: mu / 11_000 ** 2, radius: 11_000, spin: [0, 0, 0] as V3, top: 0, shape: ground };
 
@@ -181,7 +273,8 @@ describe('so in the page', () => {
   const gl = source('glTrial.ts');
 
   it('each small moon its shape from its own seed, flown over by its ground, kept from by it, its height over it on the HUD', () => {
-    expect(trial).toContain('if (!shape) rockShapes.set(m.id, (shape = rockShape(moonSeed(SYSTEM_SEED, m.id), m.radius)));');
+    expect(trial).toContain("const surface = rockSurface(SYSTEM_SEED, seed, { age: rockSystem!.star.age, giant: giant(round), ice: m.surface === 'ice' || m.surface === 'haze', gravity: (GM_EARTH * m.mass) / m.radius ** 2 });");
+    expect(trial).toContain('rockShapes.set(m.id, (shape = rockShape(seed, m.radius, surface)));');
     expect(trial).toContain("const rock = rockUnder('land', heavens);");
     expect(trial).toContain('const rock = rockUnder(by.key, heavens);');
     expect(trial.match(/step, rock \?\? undefined\)/g)).toHaveLength(2);
