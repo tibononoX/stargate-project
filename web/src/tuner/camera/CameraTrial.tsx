@@ -39,7 +39,9 @@ import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { DOWN, JUMPER_ASKED, PARKED_LOOK, blocksNear, doesTo, floorsNear, inItsWay, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type ShipPart } from './jumperHere.ts';
+import { SIT, UP_AT, seatOf, seated } from './seated.ts';
+import { outOfShip } from '../ships/glShip.ts';
+import { DOWN, JUMPER_ASKED, PARKED_LOOK, STANDS, blocksNear, doesTo, floorsNear, inItsWay, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -633,6 +635,8 @@ export function CameraTrial() {
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
+    /** In the pilot's seat (seated.ts): how far set down into it (0 to 1, past 1 sat), from how he stood, where it is; the way he saw before. */
+    let sitting: { t: number; from: Parameters<typeof seated>[1]; seat: ReturnType<typeof seatOf>; view: View } | null = null;
     if (parked) void solidSoon().then((solid) => (shipSolid = { solid, now: solidNow(solid, shipLook) }));
     /** The camera kept off its hull and out of its walls (rig.ts `Stops`). */
     const shipStops: Stops = (from, way, far) => (shipSolid && parked && origin.atGate ? shipRoom(shipSolid.solid, shipSolid.now.moving, parked, from, way, far) : far);
@@ -925,16 +929,26 @@ export function CameraTrial() {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }
         const forward = lastEye ? ([-Math.sin(lastEye.yaw) * Math.cos(lastEye.pitch), -Math.sin(lastEye.pitch), -Math.cos(lastEye.yaw) * Math.cos(lastEye.pitch)] as const) : null;
-        shipAimed = shipSolid && lastEye && forward && !free && !held && !passes && !asks.map && origin.atGate ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
-        if (shipAimed && key.pressed) {
-          if (inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say(shipAimed === 'ramp' ? 'Step off the ramp first.' : 'Step out of the doorway first.', now + 2500);
+        shipAimed = shipSolid && lastEye && forward && !sitting && !free && !held && !passes && !asks.map && origin.atGate ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
+        if (sitting && key.pressed && !held) {
+          // (Up again: standing in the aisle behind the console, seen as before.)
+          const [x, , z] = outOfShip(parked, UP_AT);
+          m = { ...start(x, z, parked.yaw), y: parked.at[1] + STANDS + (shipSolid?.solid.floors[1]!.top0 ?? UP_AT[1]) };
+          w = null;
+          height.see(sitting.view);
+          sitting = null;
+        } else if (shipAimed && key.pressed && model && w) {
+          if (shipAimed === 'seat') {
+            sitting = { t: 0, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(parked, STANDS, model.size, shift), view: asks.view };
+            height.see('eyes');
+          } else if (inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say(shipAimed === 'ramp' ? 'Step off the ramp first.' : 'Step out of the doorway first.', now + 2500);
           else shipTo = { ...shipTo, [shipAimed]: shipTo[shipAimed] > 0 ? 0 : 1 };
         }
-        const hint = shipAimed ? doesTo(shipAimed, shipTo) : '';
+        const hint = sitting ? 'Stand up' : shipAimed ? doesTo(shipAimed, shipTo) : '';
         if (hint !== shipHintNow) setShipHint((shipHintNow = hint));
       }
       // (Flying, its key brings the mouse for the address book alone. Its tap the jumper's, when it is looked at.)
-      way = dhd.step({ now, dt, key: shipAimed ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, press: g.press, say, other: shipAimed ? doesTo(shipAimed, shipTo) : null });
+      way = dhd.step({ now, dt, key: shipAimed || sitting ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, press: g.press, say, other: shipAimed ? doesTo(shipAimed, shipTo) : null });
       leaving.current = false;
       height.points = dhd.points;
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
@@ -989,7 +1003,14 @@ export function CameraTrial() {
       const [sa, ca] = [Math.sin(rig.yaw), Math.cos(rig.yaw)];
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
       const before = m.z;
-      if (model) {
+      if (model && sitting) {
+        // In the pilot's seat: set down into it, then still there; nothing walks him (seated.ts).
+        w ??= walkerAt(m, ground, model, WHO);
+        sitting.t += (dt * slow) / SIT;
+        w = seated(w, sitting.from, sitting.seat, sitting.t);
+        m = { ...m, x: sitting.seat.at.x, y: sitting.seat.at.y, z: sitting.seat.at.z, vx: 0, vy: 0, vz: 0, goX: 0, goZ: 0, facing: sitting.seat.at.facing, grounded: true };
+        bob = null;
+      } else if (model) {
         w ??= walkerAt(m, ground, model, WHO);
         m = moved(driven(m, w), placed ? STILL : input, ground, dt * slow, 1, 'empty');
         w = walked(w, m, ground, dt * slow);
@@ -1064,7 +1085,9 @@ export function CameraTrial() {
       }
       if (dark.current) dark.current.style.opacity = String(!passes || passes.leaves ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { ...g.look, down: dhd.down }, exposure: 0.2 + 0.8 * sky.look.night };
-      const who = chartOf(m);
+      // (Seated, the camera on his eyes where they are, as low as he sits: the rig puts them so high over whom it follows.)
+      const eyesNow = sitting && w ? pointOf(w, BONE.head, EYES) : null;
+      const who = eyesNow ? chartOf({ x: eyesNow[0], y: eyesNow[1] - s.eyes, z: eyesNow[2] }) : chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
       // (The map's ground as high as its wheel asks, eased there.)
       if (!groundHigh.current || groundHigh.current.from !== s.mapFar) groundHigh.current = { to: s.mapFar, now: s.mapFar, from: s.mapFar };
@@ -1497,7 +1520,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts; held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, its pilot's seat sits you in it (pressed again, you stand up); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} other={bookKey} onChange={pickKey} />
               </div>

@@ -71,6 +71,10 @@ export class CameraHand {
     window.addEventListener('blur', this.letGo);
   }
 
+  /** Seen so from now on (seated in the puddle jumper: through his eyes; up again, as it was). */
+  see(view: View) {
+    this.view = view;
+  }
   /** Flying, as it opens. */
   fly() {
     this.free = true;

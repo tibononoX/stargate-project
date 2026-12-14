@@ -80,9 +80,18 @@ parked there, its nose along the chart (square to it, so that what is solid in i
 ## Phase 4: the pilot's seat
 
 - The left front seat (the pilot's, on his left facing the nose: `cockpit.ts` `SEATS`): looked at within reach, F sits him in it: he is turned and set
-  down, a seated pose (the character has none yet: made for it), the view from his eyes; F again and he stands up beside it.
+  down, a seated pose (the character has none yet: made for it), the view from his eyes; F again and he stands up by it.
 - Nothing is flown from it yet.
-- Done: from the sand, in through both doors, into the seat, the view the pilot's through the windshield; up and out again.
+- Done: from the grass, in through both doors, into the seat, the view the pilot's through the windshield; up and out again.
+- **Done, 2026-12-14** ("Phase 4"). The pilot's: the front seat on its port side, on his left facing the nose (camera/seated.ts `PILOT`). Looked at
+  from the cockpit, within reach ("Sit in the pilot’s seat"), its key sets him down into it in 0.6 s (`SIT`): his place, his hold and his feet eased
+  from how he stood to how he sits; the view through his eyes (hand.ts `see`). Seated (`SEATED`, `seatOf`, every bone by the walker's own `posed`): his
+  hips' joints 0.63 m over the floor on its cushion, 13 cm forward of its back's foot, his back leaning a little, his head level, his thighs along it,
+  his knees just under the desk's edge before him (0.52 m, its underside at 0.64), his feet flat on the floor 40 cm ahead, his forearms over the desks;
+  his eyes 1.33 m over the floor (the woman's 1.29), the camera on them wherever he looks, behind him in third person; nothing walks him. Its key again
+  ("Press F to stand up" in the corner) stands him in the cockpit behind its seats by the door (`UP_AT`), the one place there clear all round of him,
+  seen as he saw before. The interaction key's "?" says it. Seen in the browser pane: the owner sat in it, the view over the dash through the
+  windshield, "Press F to stand up" in the corner. test/jumperSeat.test.ts written, not run (the owner's word); tsc clean.
 
 ## Put right after phase 3 (the owner, 2026-12-14, having tried it)
 
@@ -104,4 +113,4 @@ out in flight (`pods.ts` `podsOn`); how it meets the land, the trees and the gat
 
 ## Where it stands
 
-Plan agreed by the owner, 2026-12-14, with world 18 ("OK, world 18"). Phases 1 to 3 done; phase 4 waits for the owner's OK.
+Plan agreed by the owner, 2026-12-14, with world 18 ("OK, world 18"). Phases 1 to 4 done: walking into it and sitting in its pilot's seat. Flight itself next, asked about first.
