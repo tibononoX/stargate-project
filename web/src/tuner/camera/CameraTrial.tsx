@@ -39,7 +39,10 @@ import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { JUMPER_ASKED, PARKED_LOOK, blocksNear, floorOf, parkedOn, shipRoom, solidSoon, startBy } from './jumperHere.ts';
+import { DOWN, JUMPER_ASKED, PARKED_LOOK, blocksNear, doesTo, floorOf, inItsWay, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type ShipPart } from './jumperHere.ts';
+import { rampOn, type RampWay } from '../ships/ramp.ts';
+import { DOORS } from '../ships/bulkhead.ts';
+import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
 import { COLORS, ENV, SEED, faceTo, globeAt, skyAt } from './world.ts';
@@ -387,6 +390,8 @@ export function CameraTrial() {
   const [panned, setPanned] = useState(false);
   /** A controller used last, not the keyboard or the mouse (hand.ts): the map's hint shows its Back button, not Esc. */
   const padNow = useRef(false);
+  /** What the use key does to the puddle jumper's part looked at (none: nothing), said in the view's bottom right corner (jumperHere.ts). */
+  const [shipHint, setShipHint] = useState('');
   const [pad, setPad] = useState(false);
   /** Dragged so many pixels: the land held under the mouse, as far as it is under the view's middle. */
   const panBy = (dx: number, dy: number) => {
@@ -621,7 +626,14 @@ export function CameraTrial() {
     let m = start(x0, z0, ARRIVAL ? 0 : (byShip?.facing ?? Math.PI));
     // (What of the jumper one walks on and bumps into, as it is now: worked out apart from the page, a few seconds after it opens; till then it is not solid.)
     let shipSolid: { solid: ShipSolid; now: ReturnType<typeof solidNow> } | null = null;
-    if (parked) void solidSoon().then((solid) => (shipSolid = { solid, now: solidNow(solid, PARKED_LOOK) }));
+    /** Its ramp and its door: where each is asked to go (1 down, open), on its way there; how it is shown now; what of it is looked at; where the eye was last beat. */
+    let shipTo = { ramp: 1, door: 1 };
+    let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 1, speed: 0 }, door: { at: 1, speed: 0 } };
+    let shipLook: ShipLook = PARKED_LOOK;
+    let shipAimed: ShipPart | null = null;
+    let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
+    let shipHintNow = '';
+    if (parked) void solidSoon().then((solid) => (shipSolid = { solid, now: solidNow(solid, shipLook) }));
     /** The camera kept off its hull and out of its walls (rig.ts `Stops`). */
     const shipStops: Stops = (from, way, far) => (shipSolid && parked && origin.atGate ? shipRoom(shipSolid.solid, shipSolid.now.moving, parked, from, way, far) : far);
     let w: Walker | null = null;
@@ -902,8 +914,27 @@ export function CameraTrial() {
       const beside = !free && !passes && !asks.map && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
       const atKeys = beside && atDhd(DHD_AT, { x: him_.x, y: him_.y - DHD_AT.y, z: him_.z });
       const eyes = rig.eyes > 0.5;
-      // (Flying, its key brings the mouse for the address book alone.)
-      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, press: g.press, say });
+      // The puddle jumper's ramp and door (docs/jumper-plan/09-flight.md, phase 3): each on its way where it is asked to go, in its own time (ramp.ts
+      // `rampOn`); what of them is in the middle of the view, within reach, its key tapped: asked to go the other way, unless it would close on him.
+      const key = controls.using();
+      if (parked) {
+        shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
+        const look = { ...PARKED_LOOK, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
+          shipLook = look;
+          if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
+        }
+        const forward = lastEye ? ([-Math.sin(lastEye.yaw) * Math.cos(lastEye.pitch), -Math.sin(lastEye.pitch), -Math.cos(lastEye.yaw) * Math.cos(lastEye.pitch)] as const) : null;
+        shipAimed = shipSolid && lastEye && forward && !free && !held && !passes && !asks.map && origin.atGate ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
+        if (shipAimed && key.pressed) {
+          if (inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say(shipAimed === 'ramp' ? 'Step off the ramp first.' : 'Step out of the doorway first.', now + 2500);
+          else shipTo = { ...shipTo, [shipAimed]: shipTo[shipAimed] > 0 ? 0 : 1 };
+        }
+        const hint = shipAimed ? doesTo(shipAimed, shipTo) : '';
+        if (hint !== shipHintNow) setShipHint((shipHintNow = hint));
+      }
+      // (Flying, its key brings the mouse for the address book alone. Its tap the jumper's, when it is looked at.)
+      way = dhd.step({ now, dt, key: shipAimed ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, press: g.press, say, other: shipAimed ? doesTo(shipAimed, shipTo) : null });
       leaving.current = false;
       height.points = dhd.points;
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
@@ -1167,6 +1198,7 @@ export function CameraTrial() {
       // (Diving, as wide as the ground's view it goes to or comes from.)
       const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
+      lastEye = eye;
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
         heardAt = now;
@@ -1220,7 +1252,7 @@ export function CameraTrial() {
         gate: doing_,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: PARKED_LOOK } : null,
+        jumper: parked ? { parked, look: shipLook } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -1384,6 +1416,11 @@ export function CameraTrial() {
         <p className="camera-trial-told" role="status">
           {told}
         </p>
+        {shipHint && (
+          <p className="camera-trial-keys" role="status">
+            Press {pad ? <kbd className="pad">X</kbd> : <kbd>{keyIs}</kbd>} to {shipHint.charAt(0).toLowerCase() + shipHint.slice(1)}
+          </p>
+        )}
         {showNodes && <canvas className="camera-trial-nodes" ref={nodesCanvas} aria-hidden="true" />}
         {debug && <dl className={bookShown || (menu && menu !== 'main') ? 'camera-trial-figures aside' : 'camera-trial-figures'} ref={figures} />}
         {debug && <FpsCounter />}
@@ -1460,7 +1497,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed; the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts; held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} other={bookKey} onChange={pickKey} />
               </div>

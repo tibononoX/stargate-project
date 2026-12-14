@@ -66,6 +66,17 @@ parked there, its nose along the chart (square to it, so that what is solid in i
 - Looked at within reach: the hand and its name (`cursor.ts` `over`); the key's hint in the view's bottom right corner (the owner's rule).
 - The ramp never comes up on someone standing on it; what is solid moves with what moves.
 - Done: in through the shut ramp and the shut door by looking at each and pressing F, out the same way.
+- **Done, 2026-12-14** ("Yes, phase 3"). What is looked at (jumperHere.ts `lookedAt`): the eye's way through the middle of the view, in first person
+  as in third, into two boxes of the ship's own frame (`usedBy`): the ramp, all it sweeps and its doorway over it, from outside or from the aft
+  cabin; the door, its doorway in the wall that leans, from either room; where the view meets it within 2 m of his eyes (`REACH`), nothing of the
+  ship met before it but that part's own (its columns at all heights, the other part's moving boxes). Its key's tap is the jumper's then, not the
+  DHD's; the DHD's own dot marks the middle with a hand and what it does ("Raise the ramp", "Open the door": `doesTo`; dhdHand.ts `other`); "Press F
+  to raise the ramp" in the view's bottom right corner (X drawn for a controller: `.camera-trial-keys`). Each goes in its own time as the viewer
+  moves them (ramp.ts `rampOn`: 5 s, the door 1.1 s), the ship drawn and solid as it is at each beat; a moving ramp holds all it sweeps solid (solid.ts
+  `sweptBy`); neither closes on him: on the ramp or under its way, or in the doorway, he is told to step off or out first (`inItsWay`). The "?" of
+  the interaction key says it. Seen in the browser pane: in front of the ramp, the dot, "Raise the ramp" beside it and the key in the corner; the
+  owner took the pane over from there. In node: the ramp and the door found from both sides, nothing too far off, at a wall or at the hull from
+  outside (test/jumperUse.test.ts, written, not run).
 
 ## Phase 4: the pilot's seat
 
@@ -82,4 +93,4 @@ out in flight (`pods.ts` `podsOn`); how it meets the land, the trees and the gat
 
 ## Where it stands
 
-Plan agreed by the owner, 2026-12-14, with world 18 ("OK, world 18"). Phases 1 and 2 done ("Yes, phase 2"); phase 3 waits for the owner's OK.
+Plan agreed by the owner, 2026-12-14, with world 18 ("OK, world 18"). Phases 1 to 3 done; phase 4 waits for the owner's OK.

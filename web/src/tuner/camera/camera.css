@@ -318,6 +318,35 @@
 .camera-trial-told:empty {
   display: none;
 }
+/* What the use key does to what is looked at (the puddle jumper's ramp or door): in the view's bottom right corner, as the map's way out is (the owner's
+   rule, 2026-12-13: key hints there, the middle for what happens). */
+.camera-trial-keys {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: rgb(222, 218, 214);
+  font: 600 13px 'Exo 2', sans-serif;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.camera-trial-keys kbd {
+  padding: 1px 6px;
+  border: solid 1px rgba(222, 218, 214, 0.55);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgba(26, 26, 30, 0.75);
+  font: inherit;
+}
+/* (A controller's X: round, blue as the Xbox's.) */
+.camera-trial-keys kbd.pad {
+  padding: 1px 5px;
+  border-radius: 50%;
+  color: rgb(96, 160, 255);
+}
 /* Till its first frame, while its programs compile (a minute in Firefox, none kept from before): said in the middle of the view. */
 .camera-trial-preparing {
   position: absolute;

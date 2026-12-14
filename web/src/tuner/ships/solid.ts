@@ -4,7 +4,7 @@
 // those between the ground's step and the head of one standing on its floor (`BAND`) laid as boxes he bumps into (lib/character/ground.ts `Solid`: its
 // top and its underside, `low`), the like ones side by side merged into one. What he stands on: its floors at their own height, its ramp down a slope
 // along it. The door's two leaves apart, slid as far as the door is open; the ramp shut, a wall in its doorway, down, a slope; on its way, the wall
-// still (docs/jumper-plan/09-flight.md, phase 3). And how far a camera can go back from a place before it meets something (`clearFor`). Pure.
+// still, and all it sweeps on its way down, from its hinge to where its end rests (docs/jumper-plan/09-flight.md, phase 3). And how far a camera can go back from a place before it meets something (`clearFor`). Pure.
 import { BULKHEAD, FLOOR } from './cabin.ts';
 import type { Level } from './detail.ts';
 import { inOne, leafAt, type Jumper } from './jumper.ts';
@@ -188,15 +188,19 @@ function fit(p: readonly [number, number][]): [number, number] {
   return [my - b * mx, b];
 }
 
+/** What its ramp sweeps on its way, from shut to down: as wide as its deck and a little more, from its end down to its hinge, from the ground to over its doorway. */
+export const sweptBy = (s: ShipSolid): Box => ({ x0: s.deck.x0 - 0.12, x1: s.deck.x1 + 0.12, z0: s.deck.z0 - 0.05, z1: s.deck.z1, low: s.deck.top0 - 0.3, top: FLOOR + 2.3 });
+
 /** As it is now, its ramp turned down so far (radians), its door so far open: what is stood on, what is bumped into, and of that what moves. */
-export function solidNow(s: ShipSolid, { turn, door }: { turn: number; door: number }): { floors: Floor[]; boxes: Box[]; moving: Box[] } {
+export function solidNow(s: ShipSolid, { turn, door }: { turn: number; door: number }): { floors: Floor[]; boxes: Box[]; moving: Box[]; parts: { ramp: Box[]; door: Box[] } } {
   const down = turn >= s.down - 1e-3;
   const leaves = s.leaves.flatMap(({ side, boxes }) => {
     const dx = leafAt(side, door)[0];
     return boxes.map((b) => ({ ...b, x0: b.x0 + dx, x1: b.x1 + dx }));
   });
-  const moving = [...leaves, ...(down ? [] : s.shut)];
-  return { floors: down ? [...s.floors, s.deck] : s.floors, boxes: [...s.fixed, ...moving], moving };
+  const ramp = [...(down ? [] : s.shut), ...(turn > 1e-3 && !down ? [sweptBy(s)] : [])];
+  const moving = [...leaves, ...ramp];
+  return { floors: down ? [...s.floors, s.deck] : s.floors, boxes: [...s.fixed, ...moving], moving, parts: { ramp, door: leaves } };
 }
 
 /**

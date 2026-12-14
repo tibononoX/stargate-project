@@ -38,6 +38,8 @@ export type DhdBeat = {
   /** What is lit on its keys. */
   keys: readonly DhdButton[];
   press: (part: Part) => void;
+  /** Something else in the middle of the view, within reach, to use with its key (the puddle jumper's ramp or door: jumperHere.ts): what it does; none, nothing. */
+  other?: string | null;
   say: (text: string, until: number) => void;
 };
 
@@ -145,8 +147,11 @@ export class DhdHand {
   private look(b: DhdBeat) {
     const part = this.part(this.middle);
     const aims = b.eyes && b.near && !b.held && !b.away;
-    this.cursor.aim(aims);
+    // (Else something else looked at: the middle marked, a hand and what it does.)
+    const other = !aims && !b.held && !b.away && b.other ? b.other : '';
+    this.cursor.aim(aims || !!other);
     if (aims) this.over(part, b);
+    else if (other) this.cursor.over(true, other, b.now, 0);
     // (What was there as its key went down: one often looks on to the next symbol before it is let go.)
     const taps = this.use.taps ? (this.meant ?? part) : null;
     if (taps !== null && this.press(taps, b.near || this.use.there, b)) this.tapped = { part: taps, until: b.now + TAPPED };

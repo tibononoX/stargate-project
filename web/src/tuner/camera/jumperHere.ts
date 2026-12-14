@@ -7,9 +7,10 @@ import type { Solid } from '../../lib/character/ground.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
 import { intoShip, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import type { Level } from '../ships/detail.ts';
-import { rampDown } from '../ships/ramp.ts';
 import { JUMPER } from '../ships/shape.ts';
-import { clearFor, type Box, type Floor, type ShipSolid } from '../ships/solid.ts';
+import { clearFor, sweptBy, type Box, type Floor, type ShipSolid, type solidNow } from '../ships/solid.ts';
+import { BULKHEAD, FLOOR } from '../ships/cabin.ts';
+import { RAMP, rampDown } from '../ships/ramp.ts';
 import type { FromSolid, ToSolid } from '../ships/solidWorker.ts';
 
 /** Whether the page asks for it. */
@@ -105,4 +106,71 @@ export function shipRoom(solid: ShipSolid, moving: readonly Box[], parked: Parke
   const end = [at[0] + to[0] * far, at[2] + to[2] * far];
   if (Math.max(at[0], end[0]!) < c.x0 || Math.min(at[0], end[0]!) > x1 || Math.max(at[2], end[1]!) < c.z0 || Math.min(at[2], end[1]!) > z1) return far;
   return clearFor(solid, moving, at, to, far);
+}
+
+/** What of it is used with the use key, looked at (docs/jumper-plan/09-flight.md, phase 3): its ramp, its door between its rooms. */
+export type ShipPart = 'ramp' | 'door';
+/** How far from his eyes what he uses may be, m. */
+export const REACH = 2;
+/**
+ * Where each is looked at, in its own frame: the ramp all it sweeps and its doorway over it, from outside or in (open, one looks at the doorway); the door
+ * its doorway in the wall that leans, from either room. Boxes: across, up, along.
+ */
+export function usedBy(solid: ShipSolid): Record<ShipPart, { lo: V3; hi: V3 }> {
+  const swept = sweptBy(solid);
+  return {
+    ramp: { lo: [swept.x0, swept.low, swept.z0], hi: [swept.x1, swept.top, RAMP.hinge[1] + 0.15] },
+    door: { lo: [-0.42, FLOOR, BULKHEAD - 0.42], hi: [0.42, FLOOR + 1.95, BULKHEAD + 0.42] },
+  };
+}
+type V3 = readonly [number, number, number];
+/** Where a ray (a unit way) goes into a box and out of it, along it; none if it misses it. */
+export function through(from: V3, way: V3, box: { lo: V3; hi: V3 }): [number, number] | null {
+  let [near, far] = [0, Infinity];
+  for (let k = 0; k < 3; k++) {
+    if (Math.abs(way[k]!) < 1e-12) {
+      if (from[k]! < box.lo[k]! || from[k]! > box.hi[k]!) return null;
+      continue;
+    }
+    const [a, b] = [(box.lo[k]! - from[k]!) / way[k]!, (box.hi[k]! - from[k]!) / way[k]!];
+    [near, far] = [Math.max(near, Math.min(a, b)), Math.min(far, Math.max(a, b))];
+  }
+  return near <= far ? [near, far] : null;
+}
+/**
+ * What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), his eyes (`head`, on the chart) within `REACH` of where
+ * it is met, nothing of the ship met before it but itself (its moving parts as they are now: `now`, each part's own left out of its way). None: nothing
+ * of it.
+ */
+export function lookedAt(solid: ShipSolid, now: ReturnType<typeof solidNow>, parked: Parked, eye: { x: number; y: number; z: number }, way: V3, head: { x: number; y: number; z: number }): ShipPart | null {
+  const from = intoShip(parked, [eye.x, eye.y - parked.at[1] - STANDS, eye.z]);
+  const to = intoShip(parked, way as [number, number, number], true);
+  const own = intoShip(parked, [head.x, head.y - parked.at[1] - STANDS, head.z]);
+  const boxes = usedBy(solid);
+  let best: { part: ShipPart; at: number } | null = null;
+  for (const part of ['ramp', 'door'] as const) {
+    const hit = through(from, to, boxes[part]);
+    if (!hit) continue;
+    // (Where it is first met: where the view goes in, or, from within it, where he is.)
+    const at = hit[0];
+    const p = [0, 1, 2].map((k) => from[k]! + to[k]! * at) as unknown as V3;
+    if (Math.hypot(p[0] - own[0], p[1] - own[1], p[2] - own[2]) > REACH) continue;
+    const others = part === 'door' ? now.parts.ramp : now.parts.door;
+    if (clearFor(solid, others, from, to, at + 0.05, 0) < at - 0.05) continue;
+    if (!best || at < best.at) best = { part, at };
+  }
+  return best?.part ?? null;
+}
+/** What its key does to it now, as said beside the hand: its ramp down or going down raised, else lowered; its door the same. */
+export const doesTo = (part: ShipPart, to: { ramp: number; door: number }): string =>
+  part === 'ramp' ? (to.ramp > 0 ? 'Raise the ramp' : 'Lower the ramp') : to.door > 0 ? 'Shut the door' : 'Open the door';
+/** Whether he stands where it would close on him: on the ramp or under its way; in the doorway between its rooms. */
+export function inItsWay(part: ShipPart, solid: ShipSolid, parked: Parked, him: { x: number; z: number }): boolean {
+  const [x, , z] = intoShip(parked, [him.x, 0, him.z]);
+  const r = 0.3;
+  if (part === 'ramp') {
+    const s = sweptBy(solid);
+    return x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < RAMP.hinge[1] + r;
+  }
+  return Math.abs(x) < 0.42 + r && Math.abs(z - BULKHEAD) < 0.42 + r;
 }
