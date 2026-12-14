@@ -20,6 +20,7 @@ import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
 import { focal, project, viewOf } from '../../../lib/starMap.ts';
 import { HelpTip } from '../../../features/HelpTip.tsx';
 import { pinned, youPlace, type YouInSpace } from './you.ts';
+import { slid, slides } from './slide.ts';
 import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './ground.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
@@ -624,6 +625,17 @@ export function StarMap({
     const cam = l.camera;
     if (!cam || l.moved < 5) return;
     const touches = [...l.pointers.values()];
+    // (The right or the middle button held, or Shift: the map moved under the pointer, not turned; slide.ts, as on the galaxy map.)
+    if (touches.length === 1 && slides(e)) {
+      if (l.flight) {
+        cam.want = l.flight.to.distance;
+        l.flight = null;
+      }
+      cam.offset = slid(cam.offset, cam, dx, dy, l.width, l.height);
+      l.home = false;
+      l.dirty = true;
+      return;
+    }
     if (touches.length === 2) {
       const apart = Math.hypot(touches[0]!.x - touches[1]!.x, touches[0]!.y - touches[1]!.y);
       if (l.pinch) zoomBy(l.pinch / Math.max(1, apart));
@@ -642,7 +654,8 @@ export function StarMap({
   };
   const lift = (e: ReactPointerEvent) => {
     const l = live.current;
-    if (!l.pointers.delete(e.pointerId) || l.pointers.size > 0 || l.moved >= 5 || e.type === 'pointercancel') return;
+    // (A body picked by the left button alone: the right one moves the map.)
+    if (!l.pointers.delete(e.pointerId) || l.pointers.size > 0 || l.moved >= 5 || e.type === 'pointercancel' || e.button !== 0) return;
     const p = point(e);
     const i = bodyUnder(l.shown, p.x, p.y, e.pointerType === 'touch' ? 24 : 12);
     if (i >= 0 || now.current.picked >= 0) pick(i);
@@ -725,11 +738,12 @@ export function StarMap({
           className="sm-canvas"
           tabIndex={0}
           role="application"
-          aria-label="The star system: drag to turn it, the wheel to zoom, click a body to go to it; the arrows go from body to body, Escape goes back"
+          aria-label="The star system: drag to turn it, with the right button or Shift to move it, the wheel to zoom, click a body to go to it; the arrows go from body to body, Escape goes back"
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={lift}
           onPointerCancel={lift}
+          onContextMenu={(e) => e.preventDefault()}
           onPointerLeave={() => {
             live.current.mouse = null;
             hoverAt(-1);
