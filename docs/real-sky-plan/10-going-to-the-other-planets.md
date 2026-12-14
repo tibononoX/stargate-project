@@ -95,7 +95,8 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
    way to the ground after a crossing (each half seen alone); a locked gate's world's ground from another planet turned as its own page turns it (the
    system made from its seed's world, not from its gate's place's); keys held as it goes over (the page ahead hears them anew).
 9. **Only by ship**. In play the free camera stays within its planet's sphere (out past it only as a tool, an address's word); the other planets reached by
-   flying a ship there (the puddle jumper's flight, jumper-plan/09, its own phases in another branch), what is seen and heard handed with it.
+   flying a ship there (the puddle jumper's flight, jumper-plan/09, its own phases in another branch), what is seen and heard handed with it. The
+   jumper's part, its own plan: [jumper-plan/12](../jumper-plan/12-between-planets.md) (2026-12-14).
 
 **How a ship goes fast between them** (the owner, 2026-12-14: "We'll have the ships go fast in a similar way Supercruise does in Elite Dangerous"). Elite
 Dangerous's Supercruise, as its wiki has it: at most 2,001 c, out of reach of any body, some 57 minutes to get there; how fast one may go set by how near the

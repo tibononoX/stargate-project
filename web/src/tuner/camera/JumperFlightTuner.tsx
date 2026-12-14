@@ -65,7 +65,9 @@ export function JumperFlightTuner() {
           undoes what it drifts aside, up or down past what is asked (turned, its way follows its nose); how long its power takes to come up. In flight mode, its pods out (from Faster from up, and never under it): its speeds and turns, how fast it goes on ahead
           by itself (its throttle&apos;s setting at none), how soon it reaches a speed; its speeds growing with its altitude over the sea, alike on every
           world, twice as fast so high, slowly near the sea and faster and faster higher (as the altitude to some power: 1 in a straight line), up to the
-          world&apos;s orbital speed. Save as new defaults keeps them in
+          top of its air (out of it, its space mode&apos;s drive carries it on). Pushes at most: how hard its drive speeds it up or brakes it along its way, in
+          g (clearing the land ahead as hard as it must; its turns as they are); it never closes on the ground nor on a moon faster than it could stop
+          from at part of that. Save as new defaults keeps them in
           the game&apos;s code.
         </HelpTip>
       }
@@ -83,6 +85,7 @@ export function JumperFlightTuner() {
       {row('Reaches a turning in', f.turnReach, 0.1, 4, 0.1, 's', (turnReach) => set({ ...f, turnReach }))}
       {row('Undoes its drift in', f.grip, 0.05, 3, 0.05, 's', (grip) => set({ ...f, grip }))}
       {row('Power comes up in', f.powerUp, 0.1, 6, 0.1, 's', (powerUp) => set({ ...f, powerUp }))}
+      {row('Pushes at most', f.bear, 1, 40, 0.5, 'g', (bear) => set({ ...f, bear }))}
       <div className="camera-menu-keep">
         <SaveDefaults editors={() => ({ jumperFlight: f })} onSaved={() => Object.assign(FLIGHT_DEFAULTS, structuredClone(f))} />
         <button type="button" onClick={() => set(structuredClone(FLIGHT_DEFAULTS))}>

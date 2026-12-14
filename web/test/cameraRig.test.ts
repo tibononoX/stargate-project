@@ -382,7 +382,8 @@ describe('the free camera', () => {
     apart.direct.forEach((d, i) => expect(d).toBeCloseTo(through(0.8)[i]!, 9));
     apart.ambient.forEach((a, i) => expect(a).toBeCloseTo(1.5 * sky(0.8)[i]! + 0.5 * through(0.8)[i]! * 0.8, 9));
     expect(trial).toContain('    const lit = this.starLit(view, eye) ?? view.light;');
-    expect(trial).toContain('    const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) }, jumper };');
+    expect(trial).toContain('    const landLit = { ...lit, ground: groundLight(lit, this.around) };');
+    expect(trial).toContain('    const v: TrialView = { ...view, light: landLit, jumper };');
     expect(trial).not.toMatch(/shadedBy|withoutSky/);
   });
   it('lights level ground as the 2D land is, shared between the sun or a moon and the sky; nothing from nowhere', () => {

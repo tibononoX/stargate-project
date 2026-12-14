@@ -6,6 +6,7 @@
 // in it filling in, its plot's bars growing one by one, its lines typed in; going off, it fades. Drawn with canvas 2D onto its picture's canvas (the scene
 // draws it with WebGL: glHudPane.ts). Pure but its drawing.
 import type { Hud } from './jumperHud.ts';
+import { LIGHT } from './space.ts';
 
 /** Its picture, px. */
 export const HUD_SIZE = { w: 1024, h: 352 } as const;
@@ -251,12 +252,12 @@ function plotOf(c: Ctx, plot: readonly number[], b: Box, fill: number) {
   }
 }
 
-/** Its throttle's level, in segments, orange low to yellow high: in flight from the bottom, its setting; in hover from the middle, ahead up and back down. */
+/** Its throttle's level, in segments, orange low to yellow high: in flight and in space from the bottom, its setting; in hover from the middle, ahead up and back down. */
 function level(c: Ctx, hud: Hud, b: Box, fill: number) {
   const [x, y0, y1] = [b.x + 9, b.y + 12, b.y + b.h - 12];
   const n = 20;
   const seg = (y1 - y0) / n;
-  const [from, to] = hud.mode === 'FLIGHT' ? [0, hud.throttle] : [0.5, 0.5 + hud.throttle / 2];
+  const [from, to] = hud.mode !== 'HOVER' ? [0, hud.throttle] : [0.5, 0.5 + hud.throttle / 2];
   const [lo, hi] = [Math.min(from, to), Math.max(from, to)];
   for (let i = 0; i < n; i++) {
     const up = (i + 0.5) / n;
@@ -269,12 +270,23 @@ function level(c: Ctx, hud: Hud, b: Box, fill: number) {
   }
 }
 
-/** Its numbers: what it is doing in blue capitals, each figure gold by its pale blue name, typed in as it fills in. */
+/** A speed as the HUD tells it: m/s, km/s, and as light's speed goes once it is a hundredth of it (docs/jumper-plan/12 phase 2). */
+export const speedWords = (v: number) =>
+  v < 1000 ? `${v.toFixed(1)} m/s` : v < 0.01 * LIGHT ? `${(v / 1000).toLocaleString('en', { maximumFractionDigits: v < 100_000 ? 2 : 0 })} km/s` : `${(v / LIGHT).toFixed(v < LIGHT ? 3 : v < 100 * LIGHT ? 1 : 0)} c`;
+
+/**
+ * Its numbers: what it is doing in blue capitals, each figure gold by its pale blue name, typed in as it fills in; six rows, as many as its panel holds.
+ * Out of the air its orbit in the air's place (ORB: how high it goes and how low, km; never leaving, none high), in space mode the most it may go and what
+ * holds it back in the place of its height over what is under it (MAX: docs/jumper-plan/12); a figure too long for its row drawn smaller.
+ */
 function numbers(c: Ctx, hud: Hud, b: Box, fill: number, t: number) {
-  const fast = hud.speed < 1000 ? `${hud.speed.toFixed(1)} m/s` : `${(hud.speed / 1000).toFixed(2)} km/s`;
+  const fast = speedWords(hud.speed);
   const high = (m: number) => (m < 100 ? `${m.toFixed(1)} m` : m < 10_000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
   const air = hud.pressure === null ? 'none' : hud.pressure >= 10 ? `${Math.round(hud.pressure)} hPa` : `${hud.pressure.toFixed(hud.pressure >= 1 ? 1 : 3)} hPa`;
-  const rows: [string, string][] = [['SPD', fast], ['ALT', high(hud.altitude)], ['RAD', high(hud.radio)], ['AIR', air], ['G', hud.g.toFixed(1)], ['THR', `${Math.round(hud.throttle * 100)} %`]];
+  const km = (m: number) => Math.round(m / 1000).toLocaleString('en');
+  const orbit = hud.orbit && `${Number.isFinite(hud.orbit.apo) ? km(hud.orbit.apo) : '∞'} / ${km(hud.orbit.peri)} km`;
+  const most = hud.space && `${speedWords(hud.space.most)}${hud.space.by ? `, ${hud.space.by}` : ''}`;
+  const rows: [string, string][] = [['SPD', fast], ['ALT', high(hud.altitude)], most ? ['MAX', most] : ['RAD', high(hud.radio)], orbit ? ['ORB', orbit] : ['AIR', air], ['G', hud.g.toFixed(1)], ['THR', `${Math.round(hud.throttle * 100)} %`]];
   c.textBaseline = 'alphabetic';
   c.textAlign = 'left';
   c.fillStyle = PALE_BLUE;
@@ -291,7 +303,11 @@ function numbers(c: Ctx, hud: Hud, b: Box, fill: number, t: number) {
     c.textAlign = 'left';
     say(c, typed(name, shown * 2), b.x + 16, y);
     c.fillStyle = GOLD;
+    // (Its figure as big as its row lets it be, past its name.)
     c.font = `700 24px ${FONT}`;
+    const room = b.w - 14 - 16 - 52;
+    const wide = c.measureText(value).width;
+    if (wide > room) c.font = `700 ${Math.max(13, Math.floor((24 * room) / wide))}px ${FONT}`;
     c.textAlign = 'right';
     say(c, typed(value, shown), b.x + b.w - 14, y);
   });
