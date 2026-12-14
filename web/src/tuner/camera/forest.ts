@@ -17,13 +17,14 @@ import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { coverCrowns, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type CoverCrowns, type Crowns } from './canopy.ts';
 import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
-import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
+import { bigOf, CONIFERS, EVERGREEN, footOf, FOREST_KINDS, GROVE_BITS, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
 import { planetMade } from './globe.ts';
 import { COVERS, coverShares, NOT_ON_MAPS } from './coverMap.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
 import { TORCH_GLSL } from './torch.ts';
 import { TURF_GLSL } from './turf.ts';
+import { GROUPS, GROUPS_GLSL, GROUP_LAYERS, groupReach, groupTrees } from './forestGroups.ts';
 
 /** Whether a ball, its middle and how far round it, m, is in the view. */
 type Seen = (x: number, y: number, z: number, r: number) => boolean;
@@ -53,11 +54,52 @@ const FAR_MIPS = MIPS - 1;
 export const NEAR_LAYERS = 32;
 export const NEAR_PX = 64;
 const NEAR_MIPS = 7;
-/** The pictures' memory, MB: so many trees' far ones, NEAR_LAYERS' full ones (or all of them in full at FRAME_PX: `allFull`); two arrays, their smaller sizes a third more. */
+/** The pictures' memory, MB: so many trees' far ones and the groups' (GROUP_PAGES), NEAR_LAYERS' full ones (or all of them in full at FRAME_PX: `allFull`); two arrays, their smaller sizes a third more. */
 export const picturesMb = (trees: number, allFull = false) => {
   const of = (px: number, layers: number) => (2 * (FRAMES * px) ** 2 * 4 * layers * 4) / 3 / 1e6;
-  return allFull ? of(FRAME_PX, trees) : of(FAR_PX, trees) + of(NEAR_PX, NEAR_LAYERS);
+  return allFull ? of(FRAME_PX, trees) : of(FAR_PX, trees + GROUP_PAGES) + of(NEAR_PX, NEAR_LAYERS);
 };
+/**
+ * The far trees' groups' pictures (forestGroups.ts), so many a side of a layer of the far pictures, in so many layers after the trees': drawn by the dots
+ * from the same arrays (no texture unit is spare: glLandOnce.ts has up to 25, the land's shadows 3 to 5). Each pixel's kind in its surface's third number,
+ * read from the full-size pictures alone (their smaller copies mix them).
+ */
+const GROUP_SIDE = (FRAMES * FAR_PX) / GROUPS.px;
+export const GROUP_PAGES = Math.ceil(GROUP_LAYERS / (GROUP_SIDE * GROUP_SIDE));
+/** Each of the pool's kinds a conifer (GLSL: a group's pixel's leaves a fir's). */
+const CONIFER_KIND_GLSL = `const bool CONIFER_KIND[${FOREST_KINDS.length}] = bool[](${FOREST_KINDS.map((k) => String(CONIFERS.includes(k))).join(', ')});`;
+/** A group's tree baked into its picture: a square over its sphere, its far picture the group's way read onto it, its kind told; nearer the eye, in front. */
+const groupVs = `#version 300 es
+layout(location = 0) in vec2 a_corner;
+// Where its middle is in the picture and its radius, both over the picture's reach; its depth (0 to 1, the nearest least).
+layout(location = 1) in vec4 a_place;
+// Its picture seen the group's way (cell), its layer of the far pictures, its kind + 1.
+layout(location = 2) in vec4 a_frame;
+out vec2 v_f;
+flat out vec4 v_frame;
+void main() {
+  v_f = a_corner;
+  v_frame = a_frame;
+  gl_Position = vec4(a_place.xy + a_corner * a_place.z, a_place.w, 1.0);
+}`;
+const groupFs = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+in vec2 v_f;
+flat in vec4 v_frame;
+uniform sampler2DArray u_colours;
+uniform sampler2DArray u_surfaces;
+layout(location = 0) out vec4 o;
+layout(location = 1) out vec4 o1;
+void main() {
+  if (max(abs(v_f.x), abs(v_f.y)) > 0.995) discard;
+  vec3 at = vec3((v_frame.xy + 0.5 + 0.5 * v_f) / ${FRAMES}.0, v_frame.z);
+  vec4 c = textureLod(u_colours, at, 0.0);
+  if (c.a < 0.5) discard;
+  vec4 s = textureLod(u_surfaces, at, 0.0) / c.a;
+  o = vec4(c.rgb / c.a, 1.0);
+  o1 = vec4(s.xy, v_frame.w / 255.0, s.w);
+}`;
 /** Their copy the crowns' means are read from, so many times halved: 12 px (the far pictures' once less). */
 const SMALL = 3;
 /** Their texture units: no other's (glLandOnce.ts has up to 25; a far tree reads the sky's tables too). */
@@ -322,6 +364,9 @@ flat out uvec4 v_its;
 // sun's light it has wherever it faces, the light let through its leaves (8, to 2), its kind's place by its half of the planet (8: YEAR_PIXEL_GLSL), how
 // many of its leaves are on it (8).
 flat out uvec4 v_light;
+// Drawn as a group (forestGroups.ts): 1, the height of its picture (2 bits: GROUPS.views), its half of the planet; a fir's leaves now.
+flat out uvec2 v_group;
+${GROUPS_GLSL}
 uniform float u_tops[${POOL.length}];
 ${TURF_GLSL}${ROUND_GLSL}${CORNER_GLSL}${SHADE_GLSL}
 ${AIR_GLSL}
@@ -334,6 +379,7 @@ void main() {
   gl_PointSize = 1.0;
   v_its = uvec4(0u);
   v_light = uvec4(0u);
+  v_group = uvec2(0u);
   int kind = treeKind(a_tree);
   int layer_ = u_layerOf[kind];
   if (layer_ < 0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -345,6 +391,17 @@ void main() {
   vec3 toward = u_eyeAt - centre;
   float off = length(toward);
   toward /= off;
+  // (Gathered far off: left by its own chance, standing for its neighbours, drawn as a group of its wood's trees, or not at all: forestGroups.ts.)
+  float far_ = off * u_zoom / size;
+  if (!leftAt(far_, own.z)) return;
+  int group_ = far_ < ${DOTS.at}.0 ? -1 : groupOf(far_, fract(own.z * 91.7 + own.y * 13.1));
+  if (group_ >= 0) {
+    centre = treeSeen(a_tree) + vec3(0.0, ${GROUPS.up}.0 * size, 0.0);
+    r = GROUP_REACH[group_] * size;
+    toward = u_eyeAt - centre;
+    off = length(toward);
+    toward /= off;
+  }
   // Its share of the dither: from where its impostor gives way (where its impostor would begin, with no full pictures of it now); as its block came; gone
   // where trees end, each a little its own.
   float from = u_nearOf[kind] < 0 ? clamp((off * u_zoom / size - ${LEVEL_AT.mid - FADE_OVER.mid / 2}.0) / ${FADE_OVER.mid}.0, 0.0, 1.0) : clamp((off * u_zoom / size - ${DOTS.at}.0) / ${DOTS.over}.0, 0.0, 1.0);
@@ -362,18 +419,38 @@ void main() {
   vec3 d = wayOf(-1.0 + 2.0 * cell / ${FRAMES - 1}.0);
   vec3 right, up;
   frameOf(d, right, up);
+  // (A group's picture: its wood's cover's, its size's, the nearest of their heights, one of its variants; the frame the group's way, in the world's.)
+  int view_ = int(clamp(toward.y, 0.0, 1.0) * ${GROUPS.views - 1}.0 + 0.5);
+  uint index_ = 0u;
+  if (group_ >= 0) {
+    float sinV = float(view_) / ${GROUPS.views - 1}.0;
+    vec2 h_ = length(toward.xz) < 1e-4 ? vec2(0.0, 1.0) : normalize(toward.xz);
+    d = vec3(h_.x * sqrt(1.0 - sinV * sinV), sinV, h_.y * sqrt(1.0 - sinV * sinV));
+    right = normalize(cross(vec3(0.0, 1.0, 0.0), length(d.xz) < 1e-3 ? vec3(0.0, 0.0, 1.0) : d));
+    up = cross(d, right);
+    int cover_ = GROUP_COVER[int((a_tree.z >> 24) & ${(1 << GROVE_BITS) - 1}u) * ${FOREST_KINDS.length} + kind / ${VARIANTS}];
+    int led_ = CONIFER_OF[kind] ? 1 : 0;
+    index_ = uint((((cover_ * 2 + led_) * ${GROUPS.sizes.length} + group_) * ${GROUPS.views} + view_) * ${GROUPS.variants} + int(fract(own.y * 7.7) * ${GROUPS.variants}.0));
+  }
   vec3 side = cross(vec3(0.0, 1.0, 0.0), toward);
   side = length(side) < 1e-4 ? vec3(1.0, 0.0, 0.0) : normalize(side);
   vec4 tip = u_see * vec4(centre + cross(toward, side) * r, 1.0);
   vec2 lies = (tip.xy / tip.w - clip.xy / clip.w) * u_window;
   lies = length(lies) < 1e-4 ? vec2(0.0, 1.0) : normalize(lies);
-  float small = clamp(log2(${FAR_PX}.0 / max(px, 1.0)) - 0.5, 0.0, ${FAR_MIPS - 1}.0);
-  vec3 sun = spin(u_sunTo, -own.x);
+  float small = clamp(log2((group_ >= 0 ? ${GROUPS.px}.0 : ${FAR_PX}.0) / max(px, 1.0)) - 0.5, 0.0, ${FAR_MIPS - 1}.0);
+  vec3 sun = group_ >= 0 ? u_sunTo : spin(u_sunTo, -own.x);
   sun = vec3(dot(sun, right), dot(sun, up), dot(sun, d));
   // (Its leaves' colour now, its wood's and its own tint: its year, treeYear.ts.)
   vec4 look_ = u_looks[kind * 2 + treeSouth(a_tree)];
   vec3 leaf = treeLeaves(a_tree);
-  v_its = uvec4(uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8) | (uint(small * ${f(127 / (FAR_MIPS - 1))} + 0.5) << 16) | (uint(min(from, to) * 255.0 + 0.5) << 23) | (sun.z < 0.0 ? 1u << 31 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf * look_.rgb));
+  if (group_ >= 0) {
+    // (Its wood's leaves, a broadleaf's and a fir's: each pixel's kind tells which, and its tint, as its own dot's.)
+    int south_ = treeSouth(a_tree);
+    leaf = u_leaves[int((a_tree.z >> 24) & ${(1 << GROVE_BITS) - 1}u) + south_ * ${GROVES.length}];
+    look_ = vec4(1.0);
+    v_group = uvec2(1u | (uint(view_) << 1) | (uint(south_) << 3), in30(u_leaves[${EVERGREEN}]));
+  }
+  v_its = uvec4((group_ >= 0 ? index_ : uint(cell.x) | (uint(cell.y) << 4) | (uint(layer_) << 8)) | (uint(small * ${f(127 / (FAR_MIPS - 1))} + 0.5) << 16) | (uint(min(from, to) * 255.0 + 0.5) << 23) | (sun.z < 0.0 ? 1u << 31 : 0u), packSnorm2x16(lies), packSnorm2x16(sun.xy), in30(leaf * look_.rgb));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
   round_(centre);
   float behind = max(-dot(toward, u_sunTo), 0.0);
@@ -406,7 +483,12 @@ void main() {
 const dotFs = `${HEAD}
 flat in uvec4 v_its;
 flat in uvec4 v_light;
+flat in uvec2 v_group;
 precision highp sampler2DArray;
+// Each tree's look now (impostorLooks): a group's pixel's kind's tint and leaves. The first layer of the groups' pictures (bakeGroups).
+uniform vec4 u_looks[${2 * POOL.length}];
+uniform int u_groupPage;
+${CONIFER_KIND_GLSL}
 // (The far pictures: FAR_PX.)
 uniform sampler2DArray u_colours;
 uniform sampler2DArray u_surfaces;
@@ -428,6 +510,11 @@ void main() {
   if (max(abs(f.x), abs(f.y)) > 0.995) discard;
   vec2 cell = vec2(its & 15u, (its >> 4) & 15u);
   vec3 at = vec3((cell + 0.5 + 0.5 * f) / ${FRAMES}.0, float((its >> 8) & 255u));
+  bool grouped = (v_group.x & 1u) > 0u;
+  if (grouped) {
+    uint gi = its & 65535u, tile = gi % ${GROUP_SIDE * GROUP_SIDE}u;
+    at = vec3((vec2(tile % ${GROUP_SIDE}u, tile / ${GROUP_SIDE}u) + 0.5 + 0.5 * f) / ${GROUP_SIDE}.0, float(u_groupPage + int(gi / ${GROUP_SIDE * GROUP_SIDE}u)));
+  }
   float small = float((its >> 16) & 127u) / ${f(127 / (FAR_MIPS - 1))};
   vec4 c = textureLod(u_colours, at, small);
   if (c.a < u_cut) discard;
@@ -438,21 +525,35 @@ void main() {
   vec3 sun = vec3(to, sqrt(max(0.0, 1.0 - dot(to, to))) * ((its >> 31) > 0u ? -1.0 : 1.0));
   // (As glTrees.ts impostorAt has it: leaf or wood, how much light is left in the crown; then as canopy.ts litBy has its light.)
   bool leaf = s.w > 0.3;
-  // (Its year on its leaves as its impostor has it: so many of its leaves' pixels gone, so many flowers, so many fruit, by where they are in it.)
+  // (Its year on its leaves as its impostor has it: so many of its leaves' pixels gone, so many flowers, so many fruit, by where they are in it. A group's
+  // pixel its own kind's, told by its picture at its full size.)
   int year_ = int((v_light.w >> 16) & 255u);
+  float leaves_ = float(v_light.w >> 24) / 255.0;
+  vec3 leafC = from30(v_its.w);
+  if (grouped) {
+    int k1 = int(texelFetch(u_surfaces, ivec3(clamp(at.xy, 0.0, 0.9999) * ${FRAMES * FAR_PX}.0, int(at.z)), 0).z * 255.0 + 0.5) - 1;
+    if (k1 >= 0) {
+      int south_ = int((v_group.x >> 3) & 1u);
+      vec4 lk = u_looks[k1 * ${VARIANTS * 2} + south_];
+      leaves_ = lk.a;
+      year_ = k1 * 2 + south_;
+      leafC = (CONIFER_KIND[k1] ? from30(v_group.y) : leafC) * lk.rgb;
+    }
+    s.z = 0.5;
+  }
   float k_ = fract(sin(dot(floor((f * 0.5 + 0.5) * 16.0), vec2(12.9898, 78.233)) + float((its >> 8) & 255u) * 7.13) * 43758.5453);
-  int is_ = leaf ? yearPixel(year_, k_, float(v_light.w >> 24) / 255.0) : 0;
+  int is_ = leaf ? yearPixel(year_, k_, leaves_) : 0;
   if (is_ < 0) discard;
   float ao = leaf ? clamp((s.w - 0.25) / 0.75, 0.0, 1.0) : 1.0;
   float facing = dot(vec3(xy, z), sun);
   float d = litFacing(facing, leaf ? 1.0 : 0.0);
-  float high = wayOf(-1.0 + 2.0 * cell / ${FRAMES - 1}.0).y;
+  float high = grouped ? float((v_group.x >> 1) & 3u) / ${GROUPS.views - 1}.0 : wayOf(-1.0 + 2.0 * cell / ${FRAMES - 1}.0).y;
   float flat_ = sqrt(max(0.0, 1.0 - high * high));
   float up = xy.y * flat_ + z * high;
   // (The sun on it over its neighbours' shade: how high in its ball this is.)
   float lit = smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (float(v_light.w & 255u) / 255.0 * 2.5 - 1.5));
   float always = float((v_light.w >> 8) & 255u) / 127.5;
-  vec3 col = (is_ > 0 ? yearColour(year_, is_, k_) : c.rgb / c.a * (leaf ? from30(v_its.w) : vec3(1.0))) * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
+  vec3 col = (is_ > 0 ? yearColour(year_, is_, k_) : c.rgb / c.a * (leaf ? leafC : vec3(1.0))) * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   o = vec4(min(richer(col) + from30(v_light.z), vec3(1.0)), c.a);
 }`;
 
@@ -474,6 +575,8 @@ export class Forest {
   readonly depth: { mesh: Made; impostor: Made };
   /** What bakes the impostors: asked for with the rest, as the trial asks for its programs (compiled aside, ready later). */
   private readonly baker: Made;
+  /** What bakes the far trees' groups' pictures (bakeGroups). */
+  private readonly grouper: Made;
   private trees: (Tree | undefined)[] = [];
   private parts: (Levels | undefined)[] = [];
   /** Which of the pool's trees its world can grow (treePlaces.ts poolOn); each one's layer of the pictures (-1: none); how many layers. */
@@ -520,6 +623,7 @@ export class Forest {
     this.depth = { mesh: make(meshVs(true), meshFs(true)), impostor: make(impostorVs(true), impostorFs(true)) };
     // (Baked by the flora's own program, which knows all their materials: glTrees.ts FLORA_SOURCES, in full leaf.)
     this.baker = make(...FLORA_SOURCES());
+    this.grouper = make(groupVs, groupFs);
     this.square = this.squareOf();
     // (A block's trees as points, one a vertex: `dots`.)
     this.points = gl.createVertexArray()!;
@@ -555,7 +659,7 @@ export class Forest {
   }
   /** Bakes the impostors once the trees are grown (at the start of a beat: it takes the card's target for a moment). */
   prepare() {
-    if (!this.atlas && this.baker.p && this.grown) this.bake();
+    if (!this.atlas && this.baker.p && this.grouper.p && this.grown) this.bake();
     else if (this.atlas) this.bakeNear();
   }
 
@@ -632,7 +736,7 @@ export class Forest {
     const gl = this.gl;
     const side = FRAMES * FRAME_PX;
     const far = (FRAMES * FAR_PX);
-    const atlas = this.arrays(far, FAR_MIPS, this.layers);
+    const atlas = this.arrays(far, FAR_MIPS, this.layers + GROUP_PAGES);
     const [read, into_] = [gl.createFramebuffer()!, gl.createFramebuffer()!];
     POOL.forEach((_, i) => {
       const layer = this.layerOf[i]!;
@@ -654,6 +758,7 @@ export class Forest {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.deleteFramebuffer(into_);
+    this.bakeGroups(atlas);
     // (Each tree's pictures small, read back once: what the woods' crowns are on the whole, for the land painted as woods, canopy.ts.)
     const small = [atlas.colours, atlas.surfaces].map((t) => {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
@@ -671,6 +776,113 @@ export class Forest {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
     this.crowns = crownsOf(small[0]!, small[1]!, POOL.map((_, i) => this.trees[i]?.radius ?? 0), FRAMES, FRAME_PX >> SMALL, (i, j) => frameAt(i, j).way[1], this.layerOf);
     this.atlas = atlas;
+  }
+
+  /**
+   * The far trees' groups' pictures (forestGroups.ts), into their layers after the trees' (`atlas`, its full size alone: its smaller copies made after): each
+   * group's trees, far first, each its far picture the group's way, its kind in its surface's third number. Drawn a layer at a time aside and copied in (the
+   * arrays cannot be read and drawn into at once).
+   */
+  private bakeGroups(atlas: { colours: WebGLTexture; surfaces: WebGLTexture }) {
+    const gl = this.gl;
+    const side = FRAMES * FAR_PX;
+    const { px, views, variants, sizes } = GROUPS;
+    const temp = [0, 1].map(() => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, side, side);
+      return t;
+    });
+    const depth = gl.createRenderbuffer()!;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, side, side);
+    const fb = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, temp[0]!, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, temp[1]!, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    const corners = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const each = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, each);
+    for (const k of [1, 2]) {
+      gl.enableVertexAttribArray(k);
+      gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 32, (k - 1) * 16);
+      gl.vertexAttribDivisor(k, 1);
+    }
+    gl.useProgram(this.grouper.p);
+    for (const [unit, t] of [[ATLAS_UNITS[0], atlas.colours], [ATLAS_UNITS[1], atlas.surfaces]] as const) {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(this.grouper.u.u_colours!, ATLAS_UNITS[0]);
+    gl.uniform1i(this.grouper.u.u_surfaces!, ATLAS_UNITS[1]);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.depthMask(true);
+    gl.colorMask(true, true, true, true);
+    gl.clearColor(0, 0, 0, 0);
+    // (A kind its world grows: some shape of it has a layer.)
+    const layerOfKind = (k: ForestKind, v: number) => {
+      const at = FOREST_KINDS.indexOf(k) * VARIANTS;
+      return this.layerOf[at + v]! >= 0 ? at + v : [0, 1, 2].map((w) => at + w).find((t) => this.layerOf[t]! >= 0) ?? -1;
+    };
+    const F = FRAMES - 1;
+    for (let page = 0; page < GROUP_PAGES; page++) {
+      gl.viewport(0, 0, side, side);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      for (let t = 0; t < GROUP_SIDE * GROUP_SIDE; t++) {
+        const index = page * GROUP_SIDE * GROUP_SIDE + t;
+        if (index >= GROUP_LAYERS) break;
+        const [variant, view, size, led, cover] = [index % variants, Math.floor(index / variants) % views, Math.floor(index / (variants * views)) % sizes.length, Math.floor(index / (variants * views * sizes.length)) % 2, Math.floor(index / (variants * views * sizes.length * 2))];
+        const [sinE, reach] = [view / (views - 1), groupReach(size)];
+        const cosE = Math.sqrt(1 - sinE * sinE);
+        const data: number[][] = [];
+        for (const tree of groupTrees(cover, led, size, variant, (k) => layerOfKind(k, 0) >= 0, VARIANTS)) {
+          const pool = layerOfKind(tree.kind, tree.variant);
+          if (pool < 0 || !this.trees[pool]) continue;
+          const { centre: c, radius } = this.trees[pool]!;
+          const [ct, st] = [Math.cos(tree.turn), Math.sin(tree.turn)];
+          const [cx, cy, cz] = [tree.x + (c[0] * ct - c[2] * st) * tree.size, c[1] * tree.size, tree.z + (c[0] * st + c[2] * ct) * tree.size];
+          // (The group's way in the tree's own frame, its nearest picture: glTrees.ts frameAt, the other way.)
+          const [lx, ly, lz] = [cosE * st, sinE, cosE * ct];
+          const l1 = Math.abs(lx) + Math.abs(ly) + Math.abs(lz);
+          const [x, z] = [lx / l1, lz / l1];
+          const cell = [Math.round(((x + z + 1) / 2) * F), Math.round(((x - z + 1) / 2) * F)];
+          const deep = cy * sinE + cz * cosE;
+          data.push([cx / reach, (cy * cosE - cz * sinE - GROUPS.up * cosE) / reach, (radius * tree.size) / reach, 0.5 - deep / (4 * reach), cell[0]!, cell[1]!, this.layerOf[pool]!, FOREST_KINDS.indexOf(tree.kind) + 1]);
+        }
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.flat()), gl.STREAM_DRAW);
+        gl.viewport((t % GROUP_SIDE) * px, Math.floor(t / GROUP_SIDE) * px, px, px);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, data.length);
+      }
+      for (const [k, into] of [[0, atlas.colours], [1, atlas.surfaces]] as const) {
+        gl.readBuffer(gl.COLOR_ATTACHMENT0 + k);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, into);
+        gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, this.layers + page, 0, 0, side, side);
+      }
+    }
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+    for (const t of temp) gl.deleteTexture(t);
+    gl.deleteRenderbuffer(depth);
+    gl.deleteFramebuffer(fb);
+    gl.deleteBuffer(corners);
+    gl.deleteBuffer(each);
+    gl.deleteVertexArray(vao);
   }
 
   /**
@@ -850,6 +1062,7 @@ export class Forest {
     if (u.u_pieces) drawnGround(gl, u, land);
     this.spheres(made, near);
     this.bindAtlas(made, near);
+    if (u.u_groupPage) gl.uniform1i(u.u_groupPage, this.layers);
     gl.bindVertexArray(dots ? this.points : this.square.vao);
     let of: Block | null = null;
     const block = new Float32Array(16);

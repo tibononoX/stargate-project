@@ -1,7 +1,7 @@
 // Play in 3D's forest (src/tuner/camera/forest.ts): which trees there are, how far their crowns reach, and each drawn at the level its size on the screen asks
 // for. Where they stand: treePlaces.test.ts.
 import { describe, expect, it } from 'vitest';
-import { Forest, LAYERS, NEAR_LAYERS, picturesMb } from '../src/tuner/camera/forest.ts';
+import { Forest, GROUP_PAGES, LAYERS, NEAR_LAYERS, picturesMb } from '../src/tuner/camera/forest.ts';
 import { CROWN, FOREST_KINDS, GROVE_BITS, LEAVES_AT, nameOf, POOL, POOL_BITS, SIZES, TRUNK } from '../src/tuner/camera/treePlaces.ts';
 import { FADE_OVER, LEVEL_AT, levelsAt } from '../src/tuner/trees/glTrees.ts';
 import { STRIDE, VARIANTS } from '../src/tuner/trees/make.ts';
@@ -24,10 +24,12 @@ describe('the forest', () => {
     for (const name of FOREST_KINDS) expect(TRUNK[name], name).toBeLessThan(CROWN[name] * (name === 'columnCactus' ? 0.5 : name === 'baobab' || name === 'giant' || name === 'giantRosette' || name === 'giantFir' ? 0.2 : 1 / 8));
   });
 
-  it("keeps every tree's far pictures, the full ones only for the trees near the eye: 320 MB on world 3000 for its 75, 472 in full (phase 7)", () => {
+  it("keeps every tree's far pictures, the full ones only for the trees near the eye: 336 MB on world 3000 for its 75 and the groups, 472 in full (phase 7)", () => {
     expect(picturesMb(1, true)).toBeCloseTo(6.29, 1);
     expect(picturesMb(75, true)).toBeCloseTo(472, -1);
-    expect(picturesMb(75)).toBeLessThan(330);
+    // (And the far trees' groups' pictures, in their own layers: forestGroups.ts.)
+    expect(GROUP_PAGES).toBeLessThanOrEqual(12);
+    expect(picturesMb(75)).toBeLessThan(340);
     expect(NEAR_LAYERS).toBeLessThan(POOL.length);
   });
 

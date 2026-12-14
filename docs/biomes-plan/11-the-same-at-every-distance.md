@@ -30,7 +30,10 @@ flowers, fruit, autumn colours) through every level, in their season.
    flowers over them; a beach's as the woods'). Phase 2 done.
    *The near impostors sharpened the same day* (each tree stretched to fill its pictures, baked twice as fine, its three pictures read by their depth):
    pictures at 96 px (140 MB more) and the middle level drawn farther (the trees' time 4.8 ms against 1.75) measured, and the owner kept it as is.
-3. **Trees gathered farther off**: past the dots' nearest, a patch of trees on one card, its picture baked from its stand's own impostors (each cover's
-   make-up, a few of each, as the grass cards are), its leaves' colours its trees'; the dots fewer, the cost lower.
+3. **Trees gathered farther off** (done 2026-12-14, forestGroups.ts): past where their dots are some 7 px apart the trees thin out, each by its own chance,
+   and each left stands for its neighbours, drawn as a group of 4, 16 or 64 of its wood's trees (as many trees on the whole), every one left a real tree
+   where it stands; the groups' pictures baked once from the trees' far pictures, each cover's, led by a broadleaf or a conifer as the tree left is, seen
+   from four heights, each pixel's kind kept so that each keeps its year (11 layers of the far pictures, 17 MB). World 3000 from 500 m up: the trees'
+   time 1.35 ms against 1.6.
 
 Each phase compared before and after from the same places (a meadow, a steppe, a savanna, woods, an evergreen forest), and its cost measured.
