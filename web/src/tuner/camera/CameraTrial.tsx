@@ -67,6 +67,7 @@ import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, M
 import { season } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
 import { FrameSplit, splitRows } from './frameSplit.ts';
+import { playLog } from './debugLog.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
 import { MADE, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
@@ -1230,6 +1231,8 @@ export function CameraTrial() {
     let beats: number[] = [];
     /** How each beat's time is split, the processor's (frameSplit.ts): marked only while the debug panel is on. */
     const split = new FrameSplit();
+    /** What the log last noted of the flight (debugLog.ts): when, its phase, whether a number had gone wrong. */
+    let logged = { at: -Infinity, phase: '', wrong: false };
     let last = 0;
     /** How fast the free camera may go now, m/s. */
     let flies = 0;
@@ -1302,8 +1305,10 @@ export function CameraTrial() {
           }
           const space = { at: from(b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up) };
           trips.approach({ url: url.href, handed: { ...latest.current.kept, view, torch: torchLit, flyingWide: flyingNow.current, space, ...handed(b) }, from: GATE });
+          playLog?.note('approach', { to: approaching, near: toward.near, heading, url: url.href, space });
         }
       } else if (approaching !== null && (!toward || toward.b.key !== approaching || (isMoon(toward.b) ? toward.ratio > MOON_GIVE_UP : toward.near > GIVE_UP))) {
+        playLog?.note('abandon', { was: approaching, toward: toward && { to: toward.b.key, near: toward.near } });
         approaching = null;
         trips.abandon();
       }
@@ -1350,6 +1355,11 @@ export function CameraTrial() {
       cut?.start('Sky and clock');
       r.split = cut;
       r.timing(kept.debug);
+      // (The page's log, on with the debug panel too, its listeners only then: debugLog.ts. The owner: "In debug mode, the game should write logs and
+      // errors to a file you can check afterwards when there's issue".)
+      const logWas = playLog?.isOn;
+      playLog?.set(kept.debug);
+      if (playLog?.isOn && !logWas) playLog.note('page', { url: location.href, world: WORLD_NAME, seed: SYSTEM_SEED, index: INDEX, moon: MOON, byShip: BY_SHIP, roam: ROAM, browser: navigator.userAgent });
       if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
         const at = momentOf(clock, serverNow());
         skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
@@ -2640,6 +2650,29 @@ export function CameraTrial() {
       if (where.current) where.current.textContent = `${told_(gateOff(wayTo(round.x, round.z)))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up, a view ${Math.round(flyingNow.current)}° wide${Math.abs(free.roll ?? 0) > 0.01 ? `, rolled ${degrees(free.roll ?? 0)}°` : ''}` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
       const real = { m, w };
       beats = [...beats.filter((t) => t > now - 1000), now];
+      // (What the log keeps of the flight: each second where the eye and the jumper are and how fast; at once, its phase changed or a number gone wrong.)
+      if (playLog?.isOn) {
+        const wrongIn = (v: readonly number[] | null | undefined) => !!v && v.some((c) => !Number.isFinite(c));
+        const phase = [aloft ? 'in space' : 'in the air', shipFar ? `far of ${shipFar.of}` : 'near', approaching === null ? 'no page ahead' : `page of ${approaching} ahead`, sitting ? 'seated' : 'on foot', free ? 'free camera' : '', cruise ? 'supercruise' : ''].filter(Boolean).join(', ');
+        const wrong = [[eye.x, eye.y, eye.z], ship?.at, ship?.v, aloft?.p, aloft?.v, shipFar?.p, shipFar?.v].some(wrongIn) || !Number.isFinite(drivePart);
+        if (now - logged.at >= 1000 || phase !== logged.phase || wrong !== logged.wrong) {
+          playLog.note(wrong && !logged.wrong ? 'not a number' : phase !== logged.phase ? 'phase' : 'state', {
+            phase,
+            eye: [eye.x, eye.y, eye.z],
+            flies,
+            ship: ship && { at: ship.at, v: ship.v, on: ship.on, flies: ship.flies, touching: ship.touching },
+            aloft: aloft && { p: aloft.p, v: aloft.v, speed: Math.hypot(...aloft.v) },
+            far: shipFar && { of: shipFar.of, p: shipFar.p, v: shipFar.v, speed: Math.hypot(...shipFar.v) },
+            drive: drivePart,
+            throttle: throttle.set,
+            most: shipSpace?.most ?? null,
+            cruise,
+            frame: real,
+          });
+          logged = { at: now, phase, wrong };
+        }
+        playLog.beat(now);
+      }
       cut?.lap('Debug panel');
       if (figures.current && now - told.at >= FIGURES) {
         const gone = (now - told.at) / 1000;
@@ -3062,7 +3095,8 @@ export function CameraTrial() {
               The figures in the view&apos;s corner: where you are, how you move, the camera, the sound, the frame rate. And how each frame&apos;s time is split: the
               processor&apos;s between what it does each beat, the graphics card&apos;s between what it draws (each pass timed on a frame of its own in turn; not
               in Firefox, which gives no timer). What none of the card&apos;s passes takes is mostly the card waiting for the processor to send it more: a
-              frame the processor holds up. Timed only while this is on.
+              frame the processor holds up. Timed only while this is on. On the computer the game is made on (its dev server), the page&apos;s errors and its
+              flight each second are written to a file of logs/play3d while this is on, a file a page.
             </HelpTip>
           </label>
             <p className="camera-menu-where" ref={where} />
