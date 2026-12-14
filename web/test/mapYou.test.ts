@@ -6,7 +6,7 @@ import { AU_KM, planetBody, seededPlanet, starSystem, systemBodies, type SystemB
 import { describe, expect, it } from 'vitest';
 import { layoutOf, scenePlaces, type MapLayout } from '../src/lib/starMap.ts';
 import { heavensAt } from '../src/tuner/camera/heavens.ts';
-import { roomOf, spreadAt, spreadOf, youPlace, type YouInSpace } from '../src/tuner/camera/maps/you.ts';
+import { PIN, pinned, roomOf, spreadAt, spreadOf, youPlace, type YouInSpace } from '../src/tuner/camera/maps/you.ts';
 import { bodiesOf } from '../src/tuner/camera/space.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
@@ -118,6 +118,23 @@ describe('the player on the star system map (maps/you.ts)', () => {
     }
   });
 
+  it('kept in sight: in the room the panels leave, where it is; out of it, on its edge on the way to it, its way told', () => {
+    const room = { width: 1000, height: 600, top: 46, right: 326, bottom: 62, left: 214 };
+    expect(pinned(500, 300, 5, room)).toEqual({ x: 500, y: 300, off: false, turn: 0 });
+    // (Far off to the left: on the left edge, pointing left; below and right, on the bottom or right edge, pointing there.)
+    const left = pinned(-3000, (46 + PIN + 600 - 62 - PIN) / 2, 5, room);
+    expect(left).toMatchObject({ x: 214 + PIN, off: true });
+    expect(Math.abs(left.turn)).toBeCloseTo(Math.PI, 9);
+    const low = pinned(900, 5000, 5, room);
+    expect(low.off).toBe(true);
+    expect(low.y).toBeCloseTo(600 - 62 - PIN, 9);
+    expect(low.turn).toBeGreaterThan(0);
+    // (Behind the eye: the other way.)
+    const behind = pinned(-3000, 300, -5, room);
+    expect(behind.off).toBe(true);
+    expect(behind.x).toBeCloseTo(1000 - 326 - PIN, 9);
+  });
+
   it('nowhere for a body not on the map', () => {
     expect(youPlace(s.layout, s.real, s.places(0), 0, { of: 'nothing', at: [0, 0, 0], spheres: {} })).toBeNull();
   });
@@ -131,6 +148,7 @@ describe('the player on the star system map (maps/you.ts)', () => {
     expect(source('maps/Maps.tsx')).toContain('you={away ? undefined : you}');
     const map = source('maps/StarMap.tsx');
     expect(map).toContain('youAt(real, places, eased, camera);');
+    expect(map).toContain('const pin = pinned(s.x, s.y, s.depth, { width: l.width, height: l.height, ...insets() });');
     expect(map).toContain('In the pull of <b>{nameOf(heldIndex)}</b>');
   });
 });

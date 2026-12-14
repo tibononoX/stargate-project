@@ -19,7 +19,7 @@ import { sweeps, type MapRenderer } from './glMap.ts';
 import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
 import { focal, project, viewOf } from '../../../lib/starMap.ts';
 import { HelpTip } from '../../../features/HelpTip.tsx';
-import { youPlace, type YouInSpace } from './you.ts';
+import { pinned, youPlace, type YouInSpace } from './you.ts';
 import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './ground.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
@@ -432,7 +432,8 @@ export function StarMap({
     };
     // The places on the gate's world: each on its ball as it is drawn now (a flat disc facing the eye), hidden on its far side or too small to see.
     // The player where they are in the system (you.ts), each time it is looked at: out in space too, as they go. Where their mark on the gate's world's
-    // ground shows, that one alone; behind the body that holds them, seen through it, faint. And that body named, as it changes.
+    // ground shows, that one alone; behind the body that holds them, seen through it, faint; out of the room the panels leave, kept on its edge, an
+    // arrow its way (you.ts pinned). And that body named, as it changes.
     const youAt = (real: Map<string, Vec3>, places: Vec3[], truth: number, camera: Parameters<typeof viewOf>[0]) => {
       const l = live.current;
       const el = youMark.current;
@@ -443,11 +444,14 @@ export function StarMap({
       if (!el) return;
       const ground = surface.current?.querySelector<HTMLElement>('[data-id="you"]');
       const s = p ? project(viewOf(camera, l.width, l.height, { x: l.camera!.cx, y: l.camera!.cy }), p) : null;
-      el.hidden = !s || s.depth <= 0 || (!!ground && !ground.hidden);
+      el.hidden = !s || (!!ground && !ground.hidden);
       if (el.hidden || !s || !of) return;
       const b = l.shown[l.model.layout.byId.get(of) ?? -1];
-      el.toggleAttribute('data-behind', !!b && Math.hypot(s.x - b.x, s.y - b.y) < b.r && s.depth > b.depth);
-      el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
+      const pin = pinned(s.x, s.y, s.depth, { width: l.width, height: l.height, ...insets() });
+      el.toggleAttribute('data-behind', !pin.off && !!b && Math.hypot(s.x - b.x, s.y - b.y) < b.r && s.depth > b.depth);
+      el.toggleAttribute('data-off', pin.off);
+      el.style.setProperty('--turn', `${pin.turn.toFixed(3)}rad`);
+      el.style.transform = `translate(${pin.x.toFixed(1)}px, ${pin.y.toFixed(1)}px)`;
     };
     const placed = (frame: ReturnType<typeof frameAt>, camera: Parameters<typeof viewOf>[0]) => {
       const box = surface.current;

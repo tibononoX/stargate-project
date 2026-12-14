@@ -1098,6 +1098,20 @@
 .sm-surface button[data-behind] {
   opacity: 0.45;
 }
+/* Out of the room the panels leave, kept on its edge, an arrow its way (maps/you.ts pinned). */
+.sm-surface button[data-off]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -4px 0 0 -3px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 7px solid rgb(238, 127, 79);
+  transform: rotate(var(--turn)) translateX(11px);
+  transform-origin: 3px 4px;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
 /* The body whose pull holds the player, at the star system map's bottom left, its "?" beside it. */
 .star-map .sm-held {
   position: absolute;

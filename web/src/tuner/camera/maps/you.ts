@@ -94,3 +94,18 @@ export function youPlace(layout: MapLayout, real: ReadonlyMap<string, Vec3>, pla
   }
   return drawn;
 }
+
+/** How far in from the room's edge a mark is kept, px. */
+export const PIN = 16;
+/**
+ * A mark kept in sight (px, on the map's box, `room` what its panels leave of it, lib/starMap.ts insetsOf): where it is, if it is in the room; else on
+ * the room's edge on the way to it from the room's middle (behind the eye, the other way), which way it lies told (radians, clockwise from the right).
+ */
+export function pinned(x: number, y: number, depth: number, room: { width: number; height: number; top: number; right: number; bottom: number; left: number }): { x: number; y: number; off: boolean; turn: number } {
+  const [x0, x1, y0, y1] = [room.left + PIN, room.width - room.right - PIN, room.top + PIN, room.height - room.bottom - PIN];
+  if (depth > 0 && x >= x0 && x <= x1 && y >= y0 && y <= y1) return { x, y, off: false, turn: 0 };
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const [dx, dy] = depth > 0 ? [x - cx, y - cy] : [cx - x, cy - y];
+  const k = Math.min((x1 - x0) / 2 / Math.max(1e-9, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-9, Math.abs(dy)));
+  return dx === 0 && dy === 0 ? { x: cx, y: y1, off: true, turn: Math.PI / 2 } : { x: cx + dx * k, y: cy + dy * k, off: true, turn: Math.atan2(dy, dx) };
+}
