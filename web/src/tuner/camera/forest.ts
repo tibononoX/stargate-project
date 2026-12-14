@@ -6,7 +6,7 @@
 // the trees standing within an impostor's reach of the eye (NEAR_LAYERS), baked one a beat as they come near (the owner, 2026-12-13: "cut them but only the
 // very far ones").
 import { growKind } from '../trees/grow.ts';
-import { FADE_OVER, FLORA_GLSL, FLORA_SOURCES, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, bakeImpostor, frameAt, impostorGlsl, levelsAt } from '../trees/glTrees.ts';
+import { FADE_OVER, FLORA_GLSL, FLORA_SOURCES, FRAMES, LEVEL_AT, OCTAHEDRON, SHOWN_GLSL, TREE_GLSL, bakeImpostor, frameAt, impostorGlsl, levelsAt, squashOf } from '../trees/glTrees.ts';
 import { LAG } from '@stargate/shared';
 import { STRIDE, VARIANTS, type Tree } from '../trees/make.ts';
 import { forestLooks, impostorLooks, kindYears, YEAR_PIXEL_GLSL, type LookNow } from './treeYear.ts';
@@ -43,12 +43,20 @@ const MIPS = 7;
  */
 const FAR_PX = FRAME_PX / 2;
 const FAR_MIPS = MIPS - 1;
-/** Full pictures for so many of the pool's trees at a time: those standing nearest within an impostor's reach of the eye (its runs'), the rest at FAR_PX. */
+/**
+ * Full pictures for so many of the pool's trees at a time: those standing nearest within an impostor's reach of the eye (its runs'), the rest at FAR_PX; NEAR_PX a
+ * frame, baked twice as fine and halved, each tree stretched to fill them (glTrees.ts squashOf). Where its impostor takes over (LEVEL_AT.mid) a crown is some
+ * 30 px across for each metre of its radius: a woods' 130 to 175, two to three times its pictures' size (the owner saw them blocky, 2026-12-14). Measured
+ * that day at (-18, 112) on world 3000: at 96 px, 140 MB more for little more; its middle level drawn farther for a big crown, as sharp as its model, the
+ * trees' time 4.8 ms a frame against 1.75.
+ */
 export const NEAR_LAYERS = 32;
-/** The pictures' memory, MB: so many trees' far ones, NEAR_LAYERS' full ones (or all of them in full: `allFull`); two arrays, their smaller sizes a third more. */
+export const NEAR_PX = 64;
+const NEAR_MIPS = 7;
+/** The pictures' memory, MB: so many trees' far ones, NEAR_LAYERS' full ones (or all of them in full at FRAME_PX: `allFull`); two arrays, their smaller sizes a third more. */
 export const picturesMb = (trees: number, allFull = false) => {
   const of = (px: number, layers: number) => (2 * (FRAMES * px) ** 2 * 4 * layers * 4) / 3 / 1e6;
-  return allFull ? of(FRAME_PX, trees) : of(FAR_PX, trees) + of(FRAME_PX, NEAR_LAYERS);
+  return allFull ? of(FRAME_PX, trees) : of(FAR_PX, trees) + of(NEAR_PX, NEAR_LAYERS);
 };
 /** Their copy the crowns' means are read from, so many times halved: 12 px (the far pictures' once less). */
 const SMALL = 3;
@@ -195,6 +203,9 @@ uniform vec4 u_looks[${2 * POOL.length}];
 flat out vec4 v_look;
 // Its kind's place by its half of the planet (YEAR_PIXEL_GLSL).
 flat out int v_year;
+// How much each of the pool's trees is stretched in its pictures, across and up (glTrees.ts squashOf: its full ones; none in its far ones).
+uniform vec3 u_squashes[${POOL.length}];
+flat out vec3 v_squash;
 uniform vec3 u_eyeAt;
 // How big things are seen (SEEN_AT): a metre's pixels, a metre away, over its; how far trees are drawn, m.
 uniform float u_zoom;
@@ -232,6 +243,7 @@ void main() {
   v_how = vec4(own.x, own.y, float(layer_), k);
   v_look = u_looks[kind * 2 + treeSouth(a_tree)];
   v_year = kind / ${VARIANTS} * 2 + treeSouth(a_tree);
+  v_squash = u_squashes[kind];
   v_p = (right * a_corner.x + up * a_corner.y) * r;
   v_centre = centre;
   v_radius = r;
@@ -241,7 +253,7 @@ ${depth ? '' : '  round_(at);\n  v_own = vec4(treeLeaves(a_tree) * v_look.rgb, c
   gl_Position = u_see * vec4(at, 1.0);
 }`;
 const impostorFs = (depth: boolean) => `${HEAD}
-in vec3 v_p; in vec3 v_centre; flat in vec4 v_how; flat in float v_radius; flat in vec3 v_toward; flat in float v_gone; flat in vec4 v_look; flat in int v_year;
+in vec3 v_p; in vec3 v_centre; flat in vec4 v_how; flat in float v_radius; flat in vec3 v_toward; flat in float v_gone; flat in vec4 v_look; flat in int v_year; flat in vec3 v_squash;
 ${YEAR_PIXEL_GLSL}
 ${depth ? '' : 'flat in vec4 v_own;\nin vec4 v_air;\nin vec4 v_shine;\nuniform vec3 u_sunTo;\nuniform vec3 u_eyeAt;'}
 precision highp sampler2DArray;
@@ -257,7 +269,8 @@ void main() {
   if (!shownBy(vec2(v_gone, v_how.w))) discard;
   vec3 col, n; float depth, foliage, ao;
   // (Its pictures are of the tree as it stands in its own frame: so is the eye's way, and what it shows.)
-  if (!impostorAt(u_colours, u_surfaces, v_how.z, v_radius, spin(v_p, -v_how.x), spin(v_toward, -v_how.x), col, n, depth, foliage, ao)) discard;
+  // (Read as its pictures have it, stretched to fill them: the eye's ray stretched the same.)
+  if (!impostorAt(u_colours, u_surfaces, v_how.z, v_radius, spin(v_p, -v_how.x) * v_squash, normalize(spin(v_toward, -v_how.x) * v_squash), col, n, depth, foliage, ao)) discard;
   vec3 at = v_centre + v_p + v_toward * depth * v_radius;
   // (Its year on its leaves, as its pictures have them in full: so many of its leaves' pixels gone, so many flowers, so many fruit, as its models have
   // them (YEAR_PIXEL_GLSL), by where they are in it, a tree's own.)
@@ -595,12 +608,15 @@ export class Forest {
     };
     return { colours: array(), surfaces: array() };
   }
-  /** A tree's impostor baked in full (glTrees.ts `bakeImpostor`), in its world's own bark (forms.ts): its colours and its surfaces, FRAME_PX a frame. */
-  private baked(i: number) {
+  /** A tree's impostor baked in full (glTrees.ts `bakeImpostor`), in its world's own bark (forms.ts): its colours and its surfaces, `px` a frame. */
+  private baked(i: number, px = FRAME_PX, squash?: V3) {
     const tree = this.trees[i]!;
     const bark = worldForms().bark;
-    return bakeImpostor(this.gl, this.baker.p, this.baker.u, { ...tree, bark: [0, 1, 2].map((c) => tree.bark[c]! * bark[c]!) as typeof tree.bark }, this.parts[i]!.full, FRAME_PX);
+    return bakeImpostor(this.gl, this.baker.p, this.baker.u, { ...tree, bark: [0, 1, 2].map((c) => tree.bark[c]! * bark[c]!) as typeof tree.bark }, this.parts[i]!.full, px, undefined, squash);
   }
+  /** Each of the pool's trees' stretch in its full pictures (squashOf), worked out as it is first baked; none: as it is. */
+  private readonly squashes = new Float32Array(POOL.length * 3).fill(1);
+  private readonly unsquashed = new Float32Array(POOL.length * 3).fill(1);
   /** Every tree's impostor baked, each halved into its layer of the far pictures (FAR_PX); the crowns read off them. */
   private bake() {
     const gl = this.gl;
@@ -680,13 +696,20 @@ export class Forest {
     for (let l = 1; l < NEAR_LAYERS; l++) if (this.nearWanted[l]! < this.nearWanted[layer]!) layer = l;
     const was = this.nearHolds[layer]!;
     if (was >= 0) this.nearOf[was] = -1;
-    const side = FRAMES * FRAME_PX;
-    this.near ??= this.arrays(side, MIPS, NEAR_LAYERS);
-    const baked = this.baked(i);
+    const side = FRAMES * NEAR_PX;
+    this.near ??= this.arrays(side, NEAR_MIPS, NEAR_LAYERS);
+    // (Baked twice as fine, then halved: each pixel the mean of four, its needles' and leaves' edges smooth. Baked at its own size, what was finer than a
+    // pixel came out speckled, its outline lumpy, holes in it: the owner saw them blocky, 2026-12-14.)
+    const tree = this.trees[i]!;
+    const squash = squashOf(tree.full, tree.centre, tree.radius, STRIDE);
+    this.squashes.set(squash, i * 3);
+    const baked = this.baked(i, 2 * NEAR_PX, squash);
     const read = gl.createFramebuffer()!;
     for (const [from, into] of [[baked.colour, this.near.colours], [baked.surface, this.near.surfaces]] as const) {
+      gl.bindTexture(gl.TEXTURE_2D, from);
+      gl.generateMipmap(gl.TEXTURE_2D);
       gl.bindFramebuffer(gl.FRAMEBUFFER, read);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, from, 1);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, into);
       gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 0, 0, side, side);
       gl.deleteTexture(from);
@@ -794,6 +817,7 @@ export class Forest {
     if (made.u.u_nearOf) this.gl.uniform1iv(made.u.u_nearOf, this.nearOf);
     if (made.u.u_looks) this.gl.uniform4fv(made.u.u_looks, this.yearNow().impostors);
     if (made.u.u_kindYears) this.gl.uniform4fv(made.u.u_kindYears, this.yearNow().kinds);
+    if (made.u.u_squashes) this.gl.uniform3fv(made.u.u_squashes, near ? this.squashes : this.unsquashed);
     if (made.u.u_tops) this.gl.uniform1fv(made.u.u_tops, (this.tops ??= POOL.map((_, i) => (this.trees[i] ? highest(this.trees[i]!.mid) : 0))));
   }
   /** The pictures on their units: the full ones (`near`; the far ones while there are none, none of them then named) or the far ones. */
