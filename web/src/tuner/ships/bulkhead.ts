@@ -22,9 +22,10 @@ const SUNK: readonly P2[] = [[0.432, 0.37], [0.432, 0.886], [0.507, 0.95], [0.51
 const DEEP = 0.016;
 /**
  * How far out its faces go, into the walls either side (m from the middle): past the back of the black recess along them under their vaults (room.ts
- * RECESS, 1.115), which its faces left open by 1.5 cm at their heads, the sky seen through (the owner, 2026-12-14: "there's a gap in the model").
+ * RECESS, 1.115), which its faces left open by 1.5 cm at their heads, the sky seen through (the owner, 2026-12-14: "there's a gap in the model"); not
+ * so far as the pod bay behind it (at 1.125 its edge showed there, its pods out).
  */
-export const OUT = 1.125;
+export const OUT = 1.12;
 /** Across its doorway's lining, from its aft face to its fore one: the two grooves' edges, so much of its thickness; how deep they are; its screws, so far apart. */
 const GROOVES: readonly P2[] = [[0.29, 0.45], [0.54, 0.7]];
 const GROOVE = 0.02;

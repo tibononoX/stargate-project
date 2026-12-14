@@ -191,8 +191,9 @@ describe('the jumper, solid', () => {
 
   it('turns into Play in 3D’s space as it is parked, square to the chart', () => {
     const turned = { at: [16, 2, 16] as const, yaw: Math.PI };
-    const b = blockOf({ x0: 0.1, x1: 0.3, z0: 1, z1: 2, low: 0.5, top: 1.5 }, turned, shift);
-    expect([b.x0, b.x1, b.z0, b.z1].map((v) => Number(v.toFixed(9)))).toEqual([15.7, 15.9, 4014, 4015]);
+    // (Forward of its nose: inside it, what hangs under a man's height is a wall to the floor, jumperHere.ts lowOf.)
+    const b = blockOf({ x0: 0.1, x1: 0.3, z0: 5, z1: 6, low: 0.5, top: 1.5 }, turned, shift);
+    expect([b.x0, b.x1, b.z0, b.z1].map((v) => Number(v.toFixed(9)))).toEqual([15.7, 15.9, 4010, 4011]);
     expect([b.low, b.top0, b.top1].map((v) => Number(v!.toFixed(9)))).toEqual([2 + STANDS + 0.5, 2 + STANDS + 1.5, 2 + STANDS + 1.5].map((v) => Number(v.toFixed(9))));
     // (A slope along it: its ends the other way round.)
     const f = floorOf({ x0: -0.5, x1: 0.5, z0: -4, z1: -2, top0: 0, top1: 0.2 }, turned, shift);
