@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { airLayers, sunLeft } from '../src/tuner/camera/air.ts';
 import { manyTable, SKY_LIGHT, SKY_LIGHT_FS, SKY_LIGHT_GLSL, skyLightAt, skyLightHigh, skyLightSun } from '../src/tuner/camera/skyLight.ts';
+import { atLeast, COVERS, N_COVERS, SAND_ALBEDO, TONES_EACH, tonesNow } from '../src/tuner/camera/cover.ts';
+import { reflects } from '../src/tuner/camera/light.ts';
 
 const world = (preset: keyof typeof ATMOSPHERE_PRESETS, more: Partial<Environment['atmosphere']> = {}): Environment => ({
   ...seededPlanet(1),
@@ -90,7 +92,11 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     const forest = source('forest.ts');
     expect(forest.split('asSeen(litTree(reflects(').length).toBe(3);
     expect(forest).toContain('  v_tone = 1.0 / bright_;');
-    expect(forest).toContain('  o = vec4(min(richer(col) + from30(v_light.z), vec3(1.0)), c.a);');
+    // (The far trees' dots: the curve linear once a dot, at what their pictures reflect on the whole times their tint; the screen's encoding at each
+    // pixel, colour by colour: one gain had overstated a saturated crown's strongest colour, and a dark guess at their reflectance had made them glow.)
+    expect(forest).toContain('reflects(u_crowns[(CONIFER_OF[treeKind(a_tree)] ? 0 : ${CROWN_VIEWS}) + 1].rgb * leaf)');
+    expect(forest).toContain('  float seenAs_ = bright_ * (1.0 - exp(-mean_)) / max(mean_, 1e-6);');
+    expect(forest).toContain('  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_ + from30(v_light.z), vec3(1.0)), c.a);');
     const gate = source('gateWorld.ts');
     expect(gate).toContain('  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky));');
     expect(gate).toContain("  o = ${THROUGH('asSeen(seen)', 'glow')};`,");
@@ -116,5 +122,25 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     expect(sky).toContain('      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;');
     expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);');
     expect(source('glTrial.ts')).toContain('this.sky.landReflects = [view.colors.grass, view.colors.soil, view.colors.leaf, view.colors.rock]');
+  });
+});
+
+describe('what the land reflects, as measured (docs/real-sky-plan/05 phase 2)', () => {
+  const bright = (c: readonly number[]) => 0.2126 * reflects(c[0]!) + 0.7152 * reflects(c[1]!) + 0.0722 * reflects(c[2]!);
+  it('has every sandy ground at least as bright as measured sand ([S249]), its hue kept; every other ground as its tones are', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const t = tonesNow(seededPlanet(seed), seed, 0.25);
+      for (const [cover, albedo] of Object.entries(SAND_ALBEDO)) {
+        const i = (COVERS.indexOf(cover as (typeof COVERS)[number]) * TONES_EACH + 2) * 3;
+        expect(bright([t[i]!, t[i + 1]!, t[i + 2]!]), `${seed} ${cover}`).toBeGreaterThan(albedo! - 0.01);
+      }
+    }
+    expect(N_COVERS).toBe(COVERS.length);
+    // (Its hue: what it reflects of each colour in the same proportions; a brighter tone as it was.)
+    const dark = [0.5, 0.4, 0.25];
+    const made = atLeast(dark, 0.35);
+    expect(bright(made)).toBeCloseTo(0.35, 2);
+    expect(reflects(made[0]!) / reflects(made[2]!)).toBeCloseTo(reflects(0.5) / reflects(0.25), 3);
+    expect(atLeast([0.9, 0.85, 0.8], 0.35)).toEqual([0.9, 0.85, 0.8]);
   });
 });

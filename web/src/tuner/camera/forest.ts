@@ -12,7 +12,7 @@ import { ENV, SEED } from './planet.ts';
 import { worldForms } from './worldBlock.ts';
 import { AIR_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
-import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
+import { CROWN_VIEWS, CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
 import { LAND_SEEN_GLSL } from './light.ts';
 import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
@@ -269,6 +269,8 @@ const DOT_GLSL = `
 uint in30(vec3 c) { uvec3 k = uvec3(sqrt(clamp(c * 0.25, 0.0, 1.0)) * 1023.0 + 0.5); return k.x | (k.y << 10) | (k.z << 20); }
 vec3 from30(uint v) { vec3 k = vec3(uvec3(v, v >> 10, v >> 20) & 1023u) / 1023.0; return 4.0 * k * k; }`;
 const dotVs = `${HEAD}
+// (Its crowns' mean colours, the land's too: canopy.ts.)
+uniform vec4 u_crowns[${2 * CROWN_VIEWS}];
 layout(location = 4) in uvec3 a_tree;
 uniform vec4 u_spheres[${POOL.length}];
 // Each of the pool's trees' layer of the pictures (-1: its world grows none).
@@ -367,14 +369,12 @@ void main() {
   // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
   // trees' time): what its leaves reflect on the whole, as its crowns are seen from afar (canopy.ts), its light as the eye sees it on that, 0 to 1
   // as in30 holds it (the light itself is up to some ten times that): docs/real-sky-plan/05 phase 2.)
-  vec4 tone_ = u_looks[kind * 2 + treeSouth(a_tree)];
-  float bright_ = max(dot(reflects(mix(vec3(${BARE_CROWN.join(', ')}), vec3(0.16, 0.22, 0.1) * leaf * tone_.rgb, tone_.a)), vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+  // (Its pictures' mean colour, its firs' or its broadleaves' (canopy.ts crownsOf, from the eye a little up), times its leaves' tint now, as its
+  // pixels are: what it reflects on the whole. An estimate of a dark crown had made every far tree glow, the curve's share over it, 2026-12-14.)
+  float bright_ = max(dot(reflects(u_crowns[(CONIFER_OF[treeKind(a_tree)] ? 0 : ${CROWN_VIEWS}) + 1].rgb * leaf), vec3(0.2126, 0.7152, 0.0722)), 1e-4);
   float mean_ = bright_ * dot(shade + 0.5 * more, vec3(0.2126, 0.7152, 0.0722));
-  float curved_ = 1.0 - exp(-mean_);
-  // (Made for the screen, sRGB, as asSeen ends.)
-  float r1_ = sqrt(curved_);
-  float r2_ = sqrt(r1_);
-  float seenAs_ = bright_ * (0.662002687 * r1_ + 0.68412206 * r2_ - 0.323583601 * sqrt(r2_) - 0.022541147 * curved_) / max(mean_, 1e-6);
+  // (The eye's curve linear here, as at the crown's mean; the screen's encoding, which bends each colour apart, at each pixel.)
+  float seenAs_ = bright_ * (1.0 - exp(-mean_)) / max(mean_, 1e-6);
   shade *= seenAs_;
   more *= seenAs_;
   v_tone = 1.0 / bright_;
@@ -427,7 +427,11 @@ void main() {
   // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader), the air's light added after: docs/real-sky-plan/05
   // phase 2.)
   vec3 col = reflects(c.rgb / c.a * (leaf ? from30(v_its.w) : vec3(1.0))) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
-  o = vec4(min(richer(col) + from30(v_light.z), vec3(1.0)), c.a);
+  // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
+  vec3 t_ = clamp(richer(col), 0.0, 1.0);
+  vec3 s1_ = sqrt(t_);
+  vec3 s2_ = sqrt(s1_);
+  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_ + from30(v_light.z), vec3(1.0)), c.a);
 }`;
 
 /** How high a tree's corners go, m. */

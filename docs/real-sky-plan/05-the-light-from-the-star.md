@@ -74,10 +74,13 @@ One at a time, each with the owner's OK before the next.
    2D's wash (`u_wash`), the 2D's light and moonlight on the land (`lightOf` is left only for the torch, phase 5). Seen on world 3000 at the
    gate at noon (sun 66°): the star's light 0.82 of it, the sky's 0.15 (the shade 19 % of the sunlit ground's light, the 2D's 58 %); the eye
    closes to a tenth of its old day's; 7 to 8 ms a frame, the trees 1.8 ms as before (tests: test/skyLight.test.ts, test/skyEye.test.ts,
-   test/cameraRig.test.ts). Left: the land's colours are looks made for the 2D's flat light, too bright taken as what they reflect (a meadow's
-   33 % where grass reflects 15 to 26 %, autumn crowns' 50 % where woods reflect 10 to 20 %; snow's 85 % right): from high up the woods glow and
-   the sky, the eye closed for them, is dull. One curve of their brightness does not fit (it darkens dark rock to 2 %): what each material
-   reflects is the owner's to choose. The far trees' dots and the gate's worn edges take the eye's curve at a mean, not a pixel (close to it).
+   test/cameraRig.test.ts). What the land reflects, measured over 200 worlds' tones in every season (sRGB made linear, their luminance) against
+   what such ground reflects ([S249]): plants 0.16 (grass 0.16 to 0.26), woods' canopy 0.09 (broadleaves 0.15 to 0.20, conifers 0.05 to 0.15),
+   soils 0.15 (0.05 to 0.40): already as measured. Only the sandy grounds were dark, a desert's 0.14: raised to sand's (cover.ts `SAND_ALBEDO`,
+   0.35 to 0.4, `atLeast` keeping their hue). The far woods' glow seen from high up was the far trees' dots: each took the eye's curve as if it
+   reflected a fixed dark crown's light, its share over that a brightening of 1.6 to 3; now each takes it at what its own pictures reflect times
+   its leaves' tint now (canopy.ts's means), linear, and the screen's encoding at each pixel colour by colour. The gate's worn edges take the
+   eye's curve at a mean grey (close to it). The eye meters the land by the world's palette on the whole, not the cover under it.
 3. **The far land and the planet from high up by the same light.** `litGround` takes the same light at each point of the globe (its own star's
    height, its own height): the terminator falls where the star sets, the twilight band is the sky's light, nothing switches between two lights:
    the `planet` mix chooses only which land's colours and relief are drawn, never its light (no disc). Gone: the `dayAt` table, world.ts

@@ -530,3 +530,6 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 - [S248] Ice wedges, the cracks of frozen ground's polygons: grown only where the year's mean is some -6 to -8 °C or colder, T. Péwé's map of Alaska's
   (Biuletyn Peryglacjalny's reprint, https://czasopisma.ltn.lodz.pl/Biuletyn-Peryglacjalny/article/download/3447/3047/6460); grown too near -3.5 °C by
   Fairbanks: T. Hamilton, T. Ager and S. Robinson, 1983, https://pubs.usgs.gov/publication/70011325. Read through a search's summary.
+- [S249] What surfaces reflect of the sunlight (their albedo): T. Oke, Boundary Layer Climates, 2nd ed. (1987), table 1.1: grass 0.16 to 0.26, leafy
+  broadleaf woods 0.15 to 0.20, conifers 0.05 to 0.15, dark wet to light dry soils 0.05 to 0.40, deserts 0.20 to 0.45, dry sand 0.35 to 0.45, fresh snow 0.80
+  to 0.95. From its table as widely quoted, not reread here.

@@ -274,12 +274,28 @@ export function bareTone(env: Environment, seed: number, paint: NonNullable<Biom
 export const WOODS_LEAVES = [1, 0.9, 0.03, 1] as const;
 export const BARE_BRANCHES = [0.36, 0.32, 0.28] as const;
 /** A cover's tones in each of its seasons (summer, autumn, winter, spring), as the 2D game paints its biome there: a world's own. */
+/**
+ * What a sandy ground reflects of the light at least (its albedo, docs/terrain/sources.md [S249]: deserts 0.20 to 0.45, dry sand 0.35 to 0.45), its
+ * tone's hue kept (docs/real-sky-plan/05 phase 2: the land lit by its star as it is). The 2D's tones, made for its flat
+ * light, are darker taken as what they reflect: a desert's some 0.14; every other ground's already in its measured range (plants 0.16, woods 0.09, soil 0.15).
+ */
+export const SAND_ALBEDO: Partial<Record<Cover, number>> = { desert: 0.35, 'sand sea': 0.4, beach: 0.35, 'dried sea bed': 0.4 };
+/** sRGB made linear and back (IEC 61966-2-1): light.ts reflects. */
+const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const written = (l: number) => (l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055);
+/** A tone at least as bright as that albedo, as what it reflects, its hue kept (none of it past white). */
+export function atLeast(tone: readonly number[], albedo: number): number[] {
+  const l = tone.map(linear);
+  const bright = 0.2126 * l[0]! + 0.7152 * l[1]! + 0.0722 * l[2]!;
+  if (bright >= albedo || bright <= 0) return [...tone];
+  return l.map((c) => written(Math.min(1, (c * albedo) / bright)));
+}
 function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
   const { biome, seasons } = SOURCES[cover];
   // (A bare ground: its one tone, the same all year, from its own rock: bareTone.)
   const paint = rowOf(cover)?.paint;
   if (paint) {
-    const t = bareTone(env, seed, paint);
+    const t = atLeast(bareTone(env, seed, paint), SAND_ALBEDO[cover] ?? 0);
     return [0, 1, 2, 3].map(() => [...t, ...t, ...t]);
   }
   return [0, 1, 2, 3].map((k) => {
@@ -287,7 +303,7 @@ function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
     // (A steppe: the plains' grass dried towards its soil.)
     const grass = cover === 'steppe' ? rgb(lc.grass).map((v, i) => v * 0.6 + rgb(lc.soil)[i]! * 0.4) : rgb(lc.grass);
     // (Its soil without the red of rust where there is no oxygen to rust it: unrusted.)
-    const soil = unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env));
+    const soil = atLeast(unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env)), SAND_ALBEDO[cover] ?? 0);
     // (Its woods' canopy as many of their leaves as are on them then, their bare branches over their floor seen through the rest: WOODS_LEAVES; in its
     // autumn its world's own, a little redder or yellower: forms.ts.)
     const leaves = cover === 'woods' ? WOODS_LEAVES[k]! : 1;
