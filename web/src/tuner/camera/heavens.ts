@@ -571,6 +571,38 @@ export function sunOnMoon(moon: V3, moonRadius: number, sun: V3, sunRadius: numb
 }
 
 /** How much of a disc of angular radius `a` one of radius `b` hides, its middle `apart` from it (radians), 0 to 1: a moon before the sun. */
+/** How many points over the sun's disc `seenMiddle` tries, a sunflower's: even, in no rows. */
+export const SEEN_POINTS = 256;
+const SEEN_SPOTS = Array.from({ length: SEEN_POINTS }, (_, i) => {
+  const r = Math.sqrt((i + 0.5) / SEEN_POINTS);
+  const a = i * 2.399963229728653;
+  return [r * Math.cos(a), r * Math.sin(a)] as const;
+});
+/**
+ * The middle of what is seen of the sun's disc (`sun` a unit way, `radius` its own, radians) past the discs before it (`covers`: each one's unit way and
+ * radius, radians): where its light, and its glare in the eye, comes from. The sun's middle when none of it is hidden, or all of it (the owner, 2026-12-14:
+ * "The sun glows through that giant": its glare drawn round its middle, hidden behind the giant's limb, a thin edge of it alone showing).
+ */
+export function seenMiddle(sun: V3, radius: number, covers: readonly { way: V3; radius: number }[]): V3 {
+  const near = covers.filter((c) => Math.acos(clamp(dot3([...c.way], [...sun]))) < c.radius + radius);
+  if (!near.length) return sun;
+  const side: Vec3 = Math.abs(sun[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const at: Vec3 = [sun[0], sun[1], sun[2]];
+  const u = unit3(cross3(at, side));
+  const v = cross3(u, at);
+  const sum: Vec3 = [0, 0, 0];
+  let seen = 0;
+  for (const [a, b] of SEEN_SPOTS) {
+    const p = unit3(plus(plus(at, u, radius * a), v, radius * b));
+    if (near.some((c) => Math.acos(clamp(dot3([...c.way], p))) < c.radius)) continue;
+    sum[0] += p[0];
+    sum[1] += p[1];
+    sum[2] += p[2];
+    seen++;
+  }
+  return seen && seen < SEEN_POINTS ? unit3(sum) : sun;
+}
+
 export function covered(a: number, b: number, apart: number): number {
   if (apart >= a + b) return 0;
   if (apart <= Math.abs(b - a)) return b >= a ? 1 : (b * b) / (a * a);
