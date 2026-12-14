@@ -3,7 +3,7 @@
 // owner's test world, `?seed=18`). Where it is parked on the gate's chart, its foot on the highest ground under it; where one starts, by its ramp; how it is shown (its ramp shut till one lowers it, its door open); its levels of detail, each made once;
 // what of it one walks on and bumps into (ships/solid.ts, worked out in a worker), turned into the walker's space (lib/character/ground.ts `Solid`). Pure
 // but for `solidSoon`, which starts the worker.
-import type { Solid } from '../../lib/character/ground.ts';
+import { STEP, TALL, type Solid } from '../../lib/character/ground.ts';
 import { LAMP_RISE } from './jumperLampSounds.ts';
 import type { Lamp } from './torch.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
@@ -214,6 +214,16 @@ export const turnedAboard = (v: readonly [number, number, number], from: Parked,
   const [x, y, z] = outOfShip({ ...to, at: [0, 0, 0] }, intoShip({ ...from, at: [0, 0, 0] }, v));
   return [x, y, z];
 };
+/**
+ * Inside it, what hangs between a step over its floor and a man's height (the wall between its rooms, its head leaning over the aft cabin's floor; the
+ * shells and lamps under its vaults by its walls; its dash's tops) taken as a wall to the floor, not as something to duck under, so that one is stopped
+ * where one's head would meet it, never made to crouch (the owner, 2026-12-14: "inside wall makes the player crouch when too close"). Nothing one walks
+ * under in it is so low (its way in, its aft cabin, its doorway: 1.87 m and over); within its walls (`half` out from its middle), from `behind` its ramp's hinge to
+ * `ahead` forward of the wall between its rooms; outside it, as it is.
+ */
+export const INSIDE = { half: 1.1, behind: 0.5, ahead: 3.6 } as const;
+export const lowOf = (b: Box): number =>
+  b.low > FLOOR + STEP && b.low < FLOOR + TALL && b.z0 >= RAMP.hinge[1] - INSIDE.behind && b.z1 <= BULKHEAD + INSIDE.ahead && b.x0 >= -INSIDE.half && b.x1 <= INSIDE.half ? FLOOR : b.low;
 /** A box of its own frame where one walks (the chart moved by `shift` for him: CameraTrial.tsx), its underside and its top on the chart's heights. */
 export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number }): Solid {
   if (!isSquare(parked)) {
@@ -224,13 +234,13 @@ export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number })
     });
     const [xs, zs] = [poly.filter((_, i) => i % 2 === 0), poly.filter((_, i) => i % 2 === 1)];
     const top = heightOf(parked, b.top);
-    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), top0: top, top1: top, low: heightOf(parked, b.low), poly };
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), top0: top, top1: top, low: heightOf(parked, lowOf(b)), poly };
   }
   const k = squareOf(parked);
   const [xa, xb] = [parked.at[0] + k * b.x0, parked.at[0] + k * b.x1];
   const [za, zb] = [parked.at[2] + k * b.z0, parked.at[2] + k * b.z1];
   const top = heightOf(parked, b.top);
-  return { x0: Math.min(xa, xb) + shift.x, x1: Math.max(xa, xb) + shift.x, z0: Math.min(za, zb) + shift.z, z1: Math.max(za, zb) + shift.z, top0: top, top1: top, low: heightOf(parked, b.low) };
+  return { x0: Math.min(xa, xb) + shift.x, x1: Math.max(xa, xb) + shift.x, z0: Math.min(za, zb) + shift.z, z1: Math.max(za, zb) + shift.z, top0: top, top1: top, low: heightOf(parked, lowOf(b)) };
 }
 /** What is stood on, the same: a slope along it still along the chart's z, its ends the other way round if it is turned. */
 export function floorOf(f: Floor, parked: Parked, shift: { x: number; z: number }): Solid {

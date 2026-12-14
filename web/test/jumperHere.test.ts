@@ -4,7 +4,7 @@
 // shadow in the land's maps.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CABIN, DOWN, LAMPS_AFTER, LAMPS_ALL, LAMPS_AT, LAMPS_DARK, LAMPS_OUT, LAMPS_DIM, LAMPS_TIME, cabinFor, lampsDim, lampsKept, panelsDim, type LampsKept, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsLook, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
+import { CABIN, DOWN, blockOf, lowOf, LAMPS_AFTER, LAMPS_ALL, LAMPS_AT, LAMPS_DARK, LAMPS_OUT, LAMPS_DIM, LAMPS_TIME, cabinFor, lampsDim, lampsKept, panelsDim, type LampsKept, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsLook, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
 import { HUNG, SEATS } from '../src/tuner/ships/cockpit.ts';
 import { LAMP_SOUNDS } from '../src/tuner/camera/jumperLampSounds.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
@@ -199,6 +199,23 @@ describe('the jumper parked by every gate, kept clear', () => {
     expect(page).toContain('let ship: Body | null = !jumped && GATED ? bodyAt(parkedOn(groundAt)) : null;');
     expect(page).toContain('const byShip = parked && JUMPER_ASKED && !ARRIVAL');
     expect(page).toContain('let shipTo = { ramp: 0, door: 1 };');
+  });
+});
+
+describe('the wall between its rooms, walked up to', () => {
+  it('stops one where one\'s head would meet it, never making one crouch (the owner: "inside wall makes the player crouch when too close")', () => {
+    const box = (z: number, low: number) => ({ x0: 0.5, x1: 0.55, z0: z, z1: z + 0.05, low, top: FLOOR + 2.1 });
+    // (Its head leaning over the aft cabin's floor: a wall down to the floor.)
+    expect(lowOf(box(BULKHEAD + 0.3, FLOOR + 1.3))).toBe(FLOOR);
+    // (The lamps under its vaults by its walls too; not what is out of its walls, nor behind its ramp's hinge.)
+    expect(lowOf({ ...box(BULKHEAD - 1, FLOOR + 1.75), x0: 0.96, x1: 1.04 })).toBe(FLOOR);
+    expect(lowOf({ ...box(BULKHEAD + 0.3, FLOOR + 1.3), x0: 1.2, x1: 1.3 })).toBe(FLOOR + 1.3);
+    expect(lowOf(box(RAMP.hinge[1] - 1, FLOOR + 1.3))).toBe(FLOOR + 1.3);
+    // (Its doorway's head, over a man's height: as it is; anything away from it, or on the floor: as it is.)
+    expect(lowOf(box(BULKHEAD + 0.3, FLOOR + 1.886))).toBe(FLOOR + 1.886);
+    expect(lowOf(box(BULKHEAD + 0.3, FLOOR))).toBe(FLOOR);
+    // (The walker takes it so: blockOf.)
+    expect(blockOf(box(BULKHEAD + 0.3, FLOOR + 1.3), { at: [0, 0, 0], yaw: 0 }, { x: 0, z: 0 }).low).toBeCloseTo(STANDS + FLOOR, 9);
   });
 });
 

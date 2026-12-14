@@ -166,3 +166,8 @@ lamps the ship's hum coming up, then close tones from 0.9 to 1.4 kHz beating; th
 600 Hz to 4.5 kHz. Rendered offline in the browser as the game plays them and set beside the clip band by band: within a few dB, the lamps overhead's
 highs some 5 to 10 dB over. Heard through the place (audio.ambiencePlay, a strike). "make the lamps follow the hum when they turn on, progressively":
 each group's light up over its sound's swell (LAMP_RISE: 0.6, 0.5, 0.52 s), down in 0.1 s.
+"inside wall makes the player crouch when too close" (a clip, by the wall between its rooms): the walker crouches under anything over him lower than his
+height (lib/character moves.ts, ceilingAt); the wall leans, its head over the aft cabin's floor up to 0.6 m, and the shells and lamps under the vaults by
+its walls hang at 1.71 to 1.79 m. Inside it (within its walls, from just behind its ramp's hinge to its nose) what hangs between a step and a man's
+height is now taken by the walker as a wall to the floor (jumperHere.ts lowOf, INSIDE): stopped where his head would meet it. Checked on its solid built
+in node: nothing new in the way down its middle, its open doorway clear, its way in with the ramp down clear (all 1.87 m and over); not walked in the game.
