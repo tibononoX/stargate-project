@@ -126,7 +126,7 @@ describe('the eye out in space (phase 6)', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('gl.uniform4f(u.u_sun!, ...((globe?.star ?? [1, 1, 1]) as [number, number, number]), sky.sunLight ?? 1);');
     expect(sky).toContain('c * through[i]! * k * sunLight');
-    expect(source('world.ts')).toContain("return { sun: inSky(sun.way), sunRadius: sun.radius, sunLight: sun.light, suns, planets: planetsFrom(h, eye) };");
+    expect(source('world.ts')).toContain("return { sun: inSky(sun.way), glare: inSky(sun.way), sunRadius: sun.radius, sunLight: sun.light, suns, planets: planetsFrom(h, eye) };");
     // (The jumper's eye high up too: docs/jumper-plan/12 phase 1.)
     expect(source('CameraTrial.tsx')).toContain('if ((free && flyer && flyer.y > ORBIT_FROM) || (shipHigh && shipHigh.y > ORBIT_FROM)) {');
   });

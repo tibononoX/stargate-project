@@ -29,7 +29,7 @@ type V3 = readonly [number, number, number];
  * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
  * (from the gate's land's ways to the system's, by columns).
  */
-export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[]; /** Its system's other planets. */ planets?: SkyPlanet[]; /** The sun's light at the eye beside the planet's (out in space: space.ts sunFrom); 1 near the planet. */ sunLight?: number };
+export type SkyNow = { look: SkyLook; picked: number; sun: V3; /** Where its glare in the eye comes from: the middle of what is seen of its disc past a moon or the giant (heavens.ts seenMiddle); its own middle if unset. */ glare?: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[]; /** Its system's other planets. */ planets?: SkyPlanet[]; /** The sun's light at the eye beside the planet's (out in space: space.ts sunFrom); 1 near the planet. */ sunLight?: number };
 /**
  * The giant the world goes round as the sky has it from the eye (world.ts clockFrom): its way, its radius over its distance, its axis, where its prime
  * meridian faces; where the planet's middle is from the eye, and its radius, in the giant's distance (its shadow on the giant); its face (heavens.ts).
@@ -140,7 +140,8 @@ const MILKY = 'normalize(vec3(0.32, 0.86, 0.4))';
  * GLSL: the sky's colour along a way (right, up, ahead, as the land lies under the eye), without its bodies and clouds, as the eye takes it: what the far land fades
  * into, too. Its picture holds the sky's light as it is (u_skyHdr.x 1: exposed for a day's eye, u_skyHdr.y its adaptation since) or as the eye takes it already (0, a
  * card that draws in no floats). The sun's glare in the eye (CIE's disability glare, Vos 2003, for a camera: less than an eye's), its light in the eye through the
- * air, exposed, as much of it as is seen (u_glare.a).
+ * air, exposed, as much of it as is seen (u_glare.a), round the middle of what is seen of it (u_glareWay: a moon or the giant before it, its edge alone showing,
+ * not round its hidden middle).
  */
 export const SKY_GLSL = `
 ${TONE_GLSL}
@@ -148,12 +149,13 @@ uniform sampler2D u_skyView;
 uniform vec2 u_skyHdr;
 uniform vec3 u_sunway;
 uniform vec4 u_glare;
+uniform vec3 u_glareWay;
 // Its other suns (a close pair's second, a far companion): each one's way and radius; their count; each one's glare as the sun's is.
 uniform vec4 u_suns[${SUNS}];
 uniform int u_sunCount;
 uniform vec4 u_sunsGlare[${SUNS}];
 vec3 glareAt(vec3 d) {
-  float off = max(0.3, degrees(acos(clamp(dot(d, u_sunway), -1.0, 1.0))));
+  float off = max(0.3, degrees(acos(clamp(dot(d, u_glareWay), -1.0, 1.0))));
   vec3 g = u_glare.rgb * u_glare.a * (10.0 / (off * off * off) + 0.6 / (off * off));
   // (Its other suns' too, each as bright as it is.)
   for (int i = 0; i < ${SUNS}; i++) {
@@ -1578,7 +1580,7 @@ export class Sky360 {
   }
 
   /** What SKY_GLSL needs, for a program in use. */
-  setSky({ u }: Made, { look, sun, eclipsed, suns = [], sunLight = 1 }: SkyNow) {
+  setSky({ u }: Made, { look, sun, glare, eclipsed, suns = [], sunLight = 1 }: SkyNow) {
     const gl = this.gl;
     // The air between the eye and what it sees (glsl.ts airAt): the planet's, per metre.
     const air = this.view.air?.globe.air;
@@ -1609,6 +1611,7 @@ export class Sky360 {
       gl.activeTexture(gl.TEXTURE0);
     }
     if (u.u_sunway) gl.uniform3fv(u.u_sunway, sun);
+    if (u.u_glareWay) gl.uniform3fv(u.u_glareWay, glare ?? sun);
     // (Its other suns: their ways and sizes, their light, their glare as the sun's, through the air there, as the clouds leave it.)
     const shown = suns.slice(0, SUNS);
     if (u.u_sunCount) gl.uniform1i(u.u_sunCount, shown.length);

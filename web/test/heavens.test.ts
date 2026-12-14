@@ -3,7 +3,8 @@
 // the moons' phases), and is what the bodies make of it elsewhere (their planes, their sizes, their eclipses).
 import { bodyAt, seededPlanet, skyClock, skyTraits, yearOf, yearPhase, type Environment } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { covered, heavensAt, laplaceAxis, litShare, sunOnMoon } from '../src/tuner/camera/heavens.ts';
+import { readFileSync } from 'node:fs';
+import { covered, heavensAt, laplaceAxis, litShare, seenMiddle, sunOnMoon } from '../src/tuner/camera/heavens.ts';
 
 const RAD = Math.PI / 180;
 const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
@@ -126,5 +127,46 @@ describe("the gate's world's own axes, seen from its land (gateBasis: Play in 3D
       ] as const)
         for (let i = 0; i < 3; i++) expect(mine[i]).toBeCloseTo(theirs[i]!, 6);
     }
+  });
+});
+
+describe('the sun\'s glare from what is seen of it (the owner, 2026-12-14: "The sun glows through that giant")', () => {
+  const angle = (a: readonly number[], b: readonly number[]) => Math.acos(Math.min(1, a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!));
+  const way = (deg: number): [number, number, number] => [Math.sin((deg * Math.PI) / 180), 0, Math.cos((deg * Math.PI) / 180)];
+  const sun: [number, number, number] = [0, 0, 1];
+  const r = 0.0129;
+
+  it('from its middle with nothing before it, or all of it hidden', () => {
+    expect(seenMiddle(sun, r, [])).toEqual(sun);
+    expect(seenMiddle(sun, r, [{ way: way(30), radius: 0.1 }])).toEqual(sun);
+    expect(seenMiddle(sun, r, [{ way: sun, radius: 2 * r }])).toEqual(sun);
+  });
+
+  it('half of it hidden: from the middle of the half seen, 4/(3 pi) of its radius out', () => {
+    // (A disc so big its edge is near straight, through the sun's middle.)
+    const big = 0.5;
+    const m = seenMiddle(sun, r, [{ way: way(-(big * 180) / Math.PI), radius: big }]);
+    expect(m[0]).toBeGreaterThan(0);
+    expect(angle(m, sun) / r).toBeCloseTo(4 / (3 * Math.PI), 1);
+  });
+
+  it('world 9\'s giant before it, its edge alone showing: from that edge, past the giant\'s limb, never within it', () => {
+    // (As measured in the browser: the sun 0.74 degrees wide in radius, the giant 13.73, their middles 13.13 apart; 95 % of the sun hidden.)
+    const giant = { way: way(-13.13), radius: (13.73 * Math.PI) / 180 };
+    const m = seenMiddle(sun, r, [giant]);
+    expect(angle(m, giant.way)).toBeGreaterThan(giant.radius);
+    expect(angle(m, sun)).toBeLessThan(r);
+    expect(covered(r, giant.radius, angle(giant.way, sun))).toBeGreaterThan(0.9);
+  });
+
+  it('so in the sky: every program\'s glare round it, worked out from the moons and the giant before the sun', () => {
+    const read = (f: string) => readFileSync(new URL(`../src/tuner/camera/${f}`, import.meta.url), 'utf8');
+    const sky = read('glSky360.ts');
+    expect(sky).toContain('  float off = max(0.3, degrees(acos(clamp(dot(d, u_glareWay), -1.0, 1.0))));');
+    expect(sky).toContain('    if (u.u_glareWay) gl.uniform3fv(u.u_glareWay, glare ?? sun);');
+    const world = read('world.ts');
+    expect(world).toContain('glare: local(seenMiddle(h.sun, h.sunRadius, covers))');
+    expect(world).toContain('    covers.push({ way, radius: Math.asin(wide) });');
+    expect(world).toContain('    glare: way(clock.glare),');
   });
 });
