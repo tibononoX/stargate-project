@@ -15,18 +15,17 @@ const FOOT = 0.16;
  * How long the door is, up the rear from its foot (m): the set piece's ramp as its clip in the forest solved it, and as long as the card's view from behind of
  * the show's own model has it, our hull drawn through that view's camera (outside the repo): 2.31 m (`SET`). The print model's is 2.73 m: the owner found
  * it too tall (2026-12-13); then a bit longer than the set's (2026-12-14: "Make the ramp a bit longer"), 11 cm. Its width is the print model's, the card's
- * within 5 %. The doorway it shuts is as it was for the set's length (it keeps under the cabin's vault): over it, the door covers more of the rear.
+ * within 5 %. The doorway it shuts as much taller (the owner: "make the ramp opening fit the new ramp length too").
  */
 const SET = 2.31;
 const LONG = 2.42;
 /** The print model's drawing of the door, made for one 2.73 m long, brought down to one so long: so far up the rear. */
 const drawnAs = (long: number) => (pts: readonly P2[]): P2[] => pts.map(([x, v]): P2 => [x, FOOT + ((v - FOOT) * long) / 2.73]);
 const drawn = drawnAs(LONG);
-/** The door's outline as drawn: ours, and one of the set's length, which its doorway is cut for. */
+/** The door's outline as drawn. */
 const DOOR_OUTLINE: readonly P2[] = [
   [-0.84, FOOT], [0.84, FOOT], [0.84, 2.61], [0.585, 2.89], [0.235, 2.89], [0.22, 2.83], [-0.22, 2.83], [-0.235, 2.89], [-0.585, 2.89], [-0.84, 2.61],
 ];
-const DOOR_AT_SET = drawnAs(SET)(DOOR_OUTLINE);
 /**
  * The door: a thick outer plate, its top corners cut, a step in its top edge; on it a plate like a tower, its legs splaying low down; on that its
  * middle standing out further, a notch at its head, a pointed arch cut out between its legs.
@@ -45,14 +44,14 @@ const TOWER_MIDDLE: readonly P2[] = drawn([
  * plate, a little smaller, stands on the outer one (the set piece's two are some 4 cm each).
  */
 const UP = { inner: 0.05, door: 0.14, tower: 0.19, middle: 0.23 };
-/** The door's outline (ours, unless said) so much smaller all round, but at its foot (so high up the rear). */
-const smaller = (by: number, foot: number, outline: readonly P2[] = DOOR): P2[] => inset(outline, by).map(([x, v], k): P2 => (k < 2 ? [x, foot] : [x, v]));
+/** The door's outline so much smaller all round, but at its foot (so high up the rear). */
+const smaller = (by: number, foot: number): P2[] => inset(DOOR, by).map(([x, v], k): P2 => (k < 2 ? [x, foot] : [x, v]));
 const INNER = smaller(0.025, FOOT);
 /**
  * The doorway: the door's inner plate seats on its frame all round, 3.5 cm wide, 11 at its head, which keeps under the cabin's vault. Its foot so
  * high up the rear (as the door's, if not said).
  */
-export const doorway = (foot = FOOT): P2[] => smaller(0.06, foot, DOOR_AT_SET).map(([x, v], k): P2 => [x, k < 2 ? v : v - 0.075]);
+export const doorway = (foot = FOOT): P2[] => smaller(0.06, foot).map(([x, v], k): P2 => [x, k < 2 ? v : v - 0.075]);
 /** Under the door the slot its root turns in, cut in the rear's rim: so far either side of the middle, its lower edge so high up. */
 export const SLOT_UNDER = { half: 0.86, from: 0.02 };
 
