@@ -242,7 +242,10 @@ export type Heavens = {
   /** How far the sun is (m), its mass (the Earth's 1); the gate's world's own mass and how far its pull holds (m: heavens.ts hillOf). */
   sunFar: number;
   sunMass: number;
-  /** The star system map's id of the sun, of the planet the sky is seen from (`home`), of the giant and of each other planet (`id`): who holds the eye there (space.ts Body, maps/you.ts). */
+  /**
+   * The star system map's id of the sun, of the planet the sky is seen from (`home`), of the giant and of each other planet (`id`): who holds the eye there
+   * (space.ts Body, maps/you.ts); each moon's and other sun's (`id`) too: the jumper's nav finds its target by it (navMark.ts targetOf).
+   */
   sunId: string;
   home: { id: string; mass: number; sphere: number };
   /**
@@ -256,7 +259,7 @@ export type Heavens = {
    * of the sun's (its luminosity over its distance squared, beside the sun's), its surface's temperature (K), whether it is farther than the sun (the
    * sun hides it where they meet; else it hides the sun), how much of it the sun or the giant hides, how much of the sun it hides.
    */
-  suns: { way: V3; radius: number; share: number; temperature: number; behind: boolean; hidden: number; hides: number; far: number; mass: number }[];
+  suns: { id?: string; way: V3; radius: number; share: number; temperature: number; behind: boolean; hidden: number; hides: number; far: number; mass: number }[];
   /** The giant it goes round, or none: where it is (m, from the planet's middle), its radius (m), its axis, where its prime meridian faces, its face. */
   giant: { id: string; at: V3; radius: number; axis: V3; meridian: V3; face: GiantFace; mass: number; sphere: number } | null;
   /**
@@ -385,6 +388,7 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const apartSun = apart(way, sunWay);
     const byGiant = giantWay ? covered(radius, giantWide, apart(way, giantWay)) : 0;
     return {
+      id,
       way,
       radius,
       share: s.luminosity / (far * far) / Math.max(1e-30, star.luminosity / (sunFar * sunFar)),

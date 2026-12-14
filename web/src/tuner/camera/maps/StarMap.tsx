@@ -84,6 +84,7 @@ export function StarMap({
   onPicked,
   marks,
   you,
+  navTarget,
   onMark,
   onShot,
 }: MapWorld & {
@@ -122,6 +123,8 @@ export function StarMap({
   onMark?: (id: string) => void;
   /** Where the player is in the star system, read as it is drawn (you.ts): marked there, out in space too, and the body whose pull holds them named. */
   you?: () => YouInSpace | null;
+  /** The jumper's nav's target, its map id (docs/jumper-plan/13-nav.md phase 3): a diamond round its body, as on the windshield. */
+  navTarget?: () => string | null;
   /** Told how the gate's world is drawn, each time it is (dive.ts: the 3D view put where it sees it so, to go down to its ground). */
   onShot?: (shot: PlanetShot) => void;
 }) {
@@ -145,6 +148,9 @@ export function StarMap({
   const surface = useRef<HTMLDivElement>(null);
   const youNow = useRef(you);
   youNow.current = you;
+  const targetNow = useRef(navTarget);
+  targetNow.current = navTarget;
+  const targetMark = useRef<HTMLDivElement>(null);
   /** The player's mark where they are in the system; the body whose pull holds them (its id), as last drawn. */
   const youMark = useRef<HTMLButtonElement>(null);
   const [heldBy, setHeldBy] = useState<string | null>(null);
@@ -411,6 +417,7 @@ export function StarMap({
       );
       l.shown = frame.shown;
       youAt(real, places, eased, camera);
+      targetAt();
       if (l.mouse && l.pointers.size === 0) hoverAt(bodyUnder(l.shown, l.mouse.x, l.mouse.y, 11));
       // Drawn again only when something moved enough to see (a pulsar's beams, 25 times a second).
       if (moving || l.dirty || !l.drawn || !still(frame.shown, frame.facings, l.drawn, l.width, l.height) || (beat - l.painted > 39 && sweeps(frame))) {
@@ -452,6 +459,22 @@ export function StarMap({
       el.toggleAttribute('data-behind', !pin.off && !!b && Math.hypot(s.x - b.x, s.y - b.y) < b.r && s.depth > b.depth);
       el.toggleAttribute('data-off', pin.off);
       el.style.setProperty('--turn', `${pin.turn.toFixed(3)}rad`);
+      el.style.transform = `translate(${pin.x.toFixed(1)}px, ${pin.y.toFixed(1)}px)`;
+    };
+    // The jumper's nav's target (docs/jumper-plan/13-nav.md phase 3), each time it is looked at: a diamond round its body as it is drawn now; out of the
+    // room the panels leave, kept on its edge, an arrow its way, as the player's mark is (you.ts pinned).
+    const targetAt = () => {
+      const l = live.current;
+      const el = targetMark.current;
+      if (!el) return;
+      const id = targetNow.current?.() ?? null;
+      const b = id === null ? undefined : l.shown[l.model.layout.byId.get(id) ?? -1];
+      el.hidden = !b;
+      if (!b) return;
+      const pin = pinned(b.x, b.y, b.depth, { width: l.width, height: l.height, ...insets() });
+      el.toggleAttribute('data-off', pin.off);
+      el.style.setProperty('--turn', `${pin.turn.toFixed(3)}rad`);
+      el.style.setProperty('--r', `${Math.max(9, b.r + 6).toFixed(1)}px`);
       el.style.transform = `translate(${pin.x.toFixed(1)}px, ${pin.y.toFixed(1)}px)`;
     };
     const placed = (frame: ReturnType<typeof frameAt>, camera: Parameters<typeof viewOf>[0]) => {
@@ -761,6 +784,7 @@ export function StarMap({
           <button ref={youMark} type="button" data-kind="you" hidden onClick={() => onMark?.('you')} title={heldIndex >= 0 ? `You: in the pull of ${nameOf(heldIndex)}` : 'You'} aria-label="You">
             <PoiIcon kind="you" />
           </button>
+          <div ref={targetMark} className="sm-target" hidden title="Your target" />
         </div>
         {heldIndex >= 0 && (
           <p className="sm-held">

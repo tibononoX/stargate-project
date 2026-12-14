@@ -31,6 +31,8 @@ export function Maps({
   onShut,
   marks,
   you,
+  navTarget,
+  body: opensOn,
   onMark,
   extra,
   onShot,
@@ -44,6 +46,10 @@ export function Maps({
   marks: () => readonly SurfaceMark[];
   /** Where the player is in the star system, out in space too (you.ts). */
   you?: () => YouInSpace | null;
+  /** The jumper's nav's target, its map id (docs/jumper-plan/13-nav.md phase 3). */
+  navTarget?: () => string | null;
+  /** The body the planet's level opens on (the jumper's nav, its map icon); none, the gate's world. */
+  body?: string | null;
   onMark: (id: string) => void;
   /** What the gate's world's card adds, here. */
   extra?: ReactNode;
@@ -58,7 +64,8 @@ export function Maps({
   /** The system gone down into from the galaxy (another's, or ours). */
   const [visited, visit] = useState<number | null>(null);
   /** The body the planet level shows: its id, or the gate's world. */
-  const [body, setBody] = useState<string>('gate');
+  const [body, setBody] = useState<string>(opensOn ?? 'gate');
+  useEffect(() => void (opensOn && setBody(opensOn)), [opensOn]);
   useEffect(() => {
     if (level !== 'galaxy' && level !== 'orbit') visit((v) => (level === 'system' ? null : v));
   }, [level]);
@@ -120,6 +127,7 @@ export function Maps({
           }}
           marks={away ? () => [] : marks}
           you={away ? undefined : you}
+          navTarget={away ? undefined : navTarget}
           onShot={away ? undefined : onShot}
           onMark={onMark}
           onCard={(gate) => (gate && !away ? extra : null)}

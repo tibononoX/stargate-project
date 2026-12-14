@@ -85,7 +85,7 @@ const STEM: readonly (readonly P2[])[] = [[[-1.194, 2.4], [-1.194, 2.52], [-1.18
 const SCREWS: readonly P2[] = [[-1.02, 1.762], [-1.19, 1.915], [0.12, 1.66], [0.972, 1.775], [1.205, 1.992], [-1.215, 2.87], [1.222, 2.49]];
 
 /** How far behind the plate its pane is; how far back its opening goes in the plate, inside of which it is the cabin's (cabin.ts). */
-const PANE = 0.05;
+export const PANE = 0.05;
 export const BEHIND = PANE + 0.012;
 /** A six-sided ring's outline, about a place, so big, so far turned (degrees), squashed across so much. */
 function six([x, v]: P2, r: number, turn: number, flat = 1): P2[] {

@@ -1,13 +1,13 @@
 // The puddle jumper's nav in its cockpit (docs/jumper-plan/13-nav.md phase 1; the owner, 2026-12-14: "the menu needs to be integrated in the jumper like the
-// Hud", its card "in a hud on the windshield's side, same styling"): two panes of light as the HUD's (glHudPane.ts), the nav's picture on them (navPicture.ts,
-// one texture): its list standing in the middle of the dashboard between the two pilots' HUDs, leaning to face them both; its card at the windshield's side
-// by the seat one sits in, facing its eyes. In the jumper's own frame, carried and turned with it; drawn with the HUD, once all the rest of the scene is
-// (glTrial.ts `hudPasses`). And the other way: a point of the view to a point of its picture, for the mouse (`navPoint`).
+// Hud"): a pane of light as the HUD's (glHudPane.ts), the nav's picture on it (navPicture.ts): its list and beside it the picked body's card and icons
+// (the owner: "Split the middle panel, move the target info panel on its right side ... Get rid of the left side panel for now"), standing in the middle
+// of the dashboard between the two pilots' HUDs, leaning to face them both. In the jumper's own frame, carried and turned with it; drawn with the HUD, once
+// all the rest of the scene is (glTrial.ts `hudPasses`). And the other way: a point of the view to a point of its picture, for one's look (`navPoint`).
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { BULKHEAD, FLOOR } from '../ships/cabin.ts';
 import { parkedMatrix, type Parked } from '../ships/glShip.ts';
 import { PANE } from './glHudPane.ts';
-import { CARD, LIST, NAV_SIZE, drawNav, type NavShow } from './navPicture.ts';
+import { NAV_SIZE, drawNav, type NavShow } from './navPicture.ts';
 
 type V3 = readonly [number, number, number];
 /** A pane's corners in the jumper's model frame: its top left, top right, bottom left, bottom right, as one seated sees it. */
@@ -16,10 +16,10 @@ export type Quad = readonly [V3, V3, V3, V3];
 const UNIT = 31;
 
 /**
- * Where each stands (m, the jumper's model frame): the list in the middle of the dash, its foot where the HUDs' are (glHudPane.ts PANE), so wide; the card
- * at the windshield's side so far out from the middle, its foot so high and so far along from the bulkhead, so wide. Each as tall as its part of the picture.
+ * Where it stands (m, the jumper's model frame): in the middle of the dash, its foot where the HUDs' are (glHudPane.ts PANE), so wide (a little short of
+ * the two HUDs' inner edges), as tall as its picture is for that.
  */
-export const NAV_PANE = { list: { wide: 0.44 }, card: { across: 0.98, up: 1.0, along: 2.42, wide: 0.3 } } as const;
+export const NAV_PANE = { wide: 0.58 } as const;
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const unit = (v: V3): V3 => {
@@ -42,18 +42,10 @@ function standing(foot: V3, eye: V3, wide: number, tall: number): Quad {
 /** The seated eyes of the pilot's seat on a side (+1 port, -1 starboard; 0 between the two). */
 const eyesOf = (side: number): V3 => [side * PANE.foot.across, FLOOR + PANE.eyes.up, BULKHEAD + PANE.eyes.along];
 
-/** The nav's two panes, the card's by the seat on `side` (+1 port, -1 starboard). */
-export function navPanes(side: number): { list: Quad; card: Quad } {
-  const listTall = (NAV_PANE.list.wide * LIST.h) / LIST.w;
-  const cardTall = (NAV_PANE.card.wide * CARD.h) / CARD.w;
-  const s = side >= 0 ? 1 : -1;
-  return {
-    list: standing([0, FLOOR + PANE.foot.up, BULKHEAD + PANE.foot.along], eyesOf(0), NAV_PANE.list.wide, listTall),
-    card: standing([s * NAV_PANE.card.across, FLOOR + NAV_PANE.card.up, BULKHEAD + NAV_PANE.card.along], eyesOf(s), NAV_PANE.card.wide, cardTall),
-  };
+/** The nav's pane, its whole picture on it. */
+export function navPane(): Quad {
+  return standing([0, FLOOR + PANE.foot.up, BULKHEAD + PANE.foot.along], eyesOf(0), NAV_PANE.wide, (NAV_PANE.wide * NAV_SIZE.h) / NAV_SIZE.w);
 }
-/** Where on the picture each pane's corners are, its texture's (0 to 1): its top left, its bottom right. */
-const uvOf = (b: { x: number; y: number; w: number; h: number }) => [b.x / NAV_SIZE.w, b.y / NAV_SIZE.h, (b.x + b.w) / NAV_SIZE.w, (b.y + b.h) / NAV_SIZE.h] as const;
 
 /** A 4 by 4 matrix (column by column) undone; none if it cannot be. */
 export function inverse(m: readonly number[]): number[] | null {
@@ -78,10 +70,10 @@ export const viewOfShip = (see: readonly number[], parked: Parked): number[] => 
 };
 
 /**
- * Where on the nav's picture (px) a point of the view is (`ndc`: -1 to 1 across, and up), seen through `view` (`viewOfShip`) with the jumper so lifted: on
- * the nearer of its panes it falls on; none on neither.
+ * Where on the nav's picture (px) a point of the view is (`ndc`: -1 to 1 across, and up), seen through `view` (`viewOfShip`) with the jumper so lifted;
+ * none off its pane.
  */
-export function navPoint(view: readonly number[], lift: number, side: number, ndc: { x: number; y: number }): { x: number; y: number } | null {
+export function navPoint(view: readonly number[], lift: number, ndc: { x: number; y: number }): { x: number; y: number } | null {
   const inv = inverse(view);
   if (!inv) return null;
   const back = (z: number): V3 => {
@@ -90,22 +82,16 @@ export function navPoint(view: readonly number[], lift: number, side: number, nd
   };
   const [from, to] = [back(-1), back(1)];
   const way = unit(sub(to, from));
-  const panes = navPanes(side);
-  let best: { x: number; y: number; t: number } | null = null;
-  for (const [quad, box] of [[panes.list, LIST], [panes.card, CARD]] as const) {
-    const [tl, tr, bl] = quad;
-    const [across, down] = [sub(tr, tl), sub(bl, tl)];
-    const n = cross(across, down);
-    const facing = dot(way, n);
-    if (Math.abs(facing) < 1e-9) continue;
-    const t = dot(sub(tl, from), n) / facing;
-    if (t <= 0 || (best && t >= best.t)) continue;
-    const hit = sub([from[0] + way[0] * t, from[1] + way[1] * t, from[2] + way[2] * t], tl);
-    const [u, v] = [dot(hit, across) / dot(across, across), dot(hit, down) / dot(down, down)];
-    if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-    best = { x: box.x + u * box.w, y: box.y + v * box.h, t };
-  }
-  return best && { x: best.x, y: best.y };
+  const [tl, tr, bl] = navPane();
+  const [across, down] = [sub(tr, tl), sub(bl, tl)];
+  const n = cross(across, down);
+  const facing = dot(way, n);
+  if (Math.abs(facing) < 1e-9) return null;
+  const t = dot(sub(tl, from), n) / facing;
+  if (t <= 0) return null;
+  const hit = sub([from[0] + way[0] * t, from[1] + way[1] * t, from[2] + way[2] * t], tl);
+  const [u, v] = [dot(hit, across) / dot(across, across), dot(hit, down) / dot(down, down)];
+  return u < 0 || u > 1 || v < 0 || v > 1 ? null : { x: u * NAV_SIZE.w, y: v * NAV_SIZE.h };
 }
 
 const VS = `#version 300 es
@@ -138,7 +124,7 @@ void main() {
 }`;
 
 /** The nav's state as it was last drawn, to draw it again only as it changes. */
-const keyOf = (s: NavShow, side: number) => JSON.stringify([s.scroll, s.hover, s.picked, s.target, s.here, s.card, s.rows.length, side]);
+const keyOf = (s: NavShow) => JSON.stringify([s.scroll, s.hover, s.picked, s.target, s.here, s.card, s.rows.length]);
 
 export class NavPanes {
   private readonly gl: WebGL2RenderingContext;
@@ -149,10 +135,8 @@ export class NavPanes {
   private vao: WebGLVertexArrayObject | null = null;
   private buffer: WebGLBuffer | null = null;
   private drawn = '';
-  private side = 1;
-  /** Shown this beat; the card with it. */
+  /** Shown this beat. */
   private shown = false;
-  private carded = false;
 
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
@@ -161,18 +145,11 @@ export class NavPanes {
     this.ctx = this.canvas.getContext('2d');
   }
 
-  /** Its picture now (`show`: none, off), the card by the seat on `side`: drawn again only as it changes. */
-  prepare(show: NavShow | null, side: number) {
+  /** Its picture now (`show`: none, off): drawn again only as it changes. */
+  prepare(show: NavShow | null) {
     this.shown = !!show && !!this.ctx;
     if (!show || !this.ctx) return;
-    this.carded = !!show.card;
-    if (side !== this.side && this.buffer) {
-      this.gl.deleteBuffer(this.buffer);
-      if (this.vao) this.gl.deleteVertexArray(this.vao);
-      [this.vao, this.buffer] = [null, null];
-    }
-    this.side = side;
-    const key = keyOf(show, side);
+    const key = keyOf(show);
     if (key === this.drawn && this.texture) return;
     this.drawn = key;
     drawNav(this.ctx, show);
@@ -201,10 +178,8 @@ export class NavPanes {
     const program = this.ref.get();
     if (!this.shown || !program || !this.texture || gl.isContextLost()) return;
     if (!this.vao) {
-      const { list, card } = navPanes(this.side);
-      const quad = ([tl, tr, bl, br]: Quad, [u0, v0, u1, v1]: readonly [number, number, number, number]) =>
-        ([[tl, u0, v0], [bl, u0, v1], [tr, u1, v0], [tr, u1, v0], [bl, u0, v1], [br, u1, v1]] as const).flatMap(([p, u, v]) => [p[0], p[1], p[2], u, v]);
-      const data = new Float32Array([...quad(list, uvOf(LIST)), ...quad(card, uvOf(CARD))]);
+      const [tl, tr, bl, br] = navPane();
+      const data = new Float32Array(([[tl, 0, 0], [bl, 0, 1], [tr, 1, 0], [tr, 1, 0], [bl, 0, 1], [br, 1, 1]] as const).flatMap(([p, u, v]) => [p[0], p[1], p[2], u, v]));
       this.vao = gl.createVertexArray();
       this.buffer = gl.createBuffer();
       gl.bindVertexArray(this.vao);
@@ -232,8 +207,7 @@ export class NavPanes {
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(false);
     gl.bindVertexArray(this.vao);
-    // (The list always; the card only while a body is picked.)
-    gl.drawArrays(gl.TRIANGLES, 0, this.carded ? 12 : 6);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.bindVertexArray(null);
     gl.depthMask(true);
     gl.activeTexture(gl.TEXTURE0);

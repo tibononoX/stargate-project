@@ -35,6 +35,8 @@ export function padAsks(pad: Pad, axis = UP, curve = 1.6, dead = 0.18): number {
 
 export class CameraHand {
   private down = new Set<string>();
+  /** Left clicks made while the view holds the mouse, since last read: what the middle of the view is on pressed (the jumper's nav looked at, CameraTrial.tsx). */
+  private clicks = 0;
   private held = new Set<number>([SELECT, START, Y, BUMPER, TRIGGERS[0]]);
   private view: View;
   /** The map open (M, Start); shut by View (Back), and from the page too (CameraTrial.tsx: Esc, its hint in the map's corner). */
@@ -130,6 +132,7 @@ export class CameraHand {
       this.back = true;
       return;
     }
+    if (e.button === 0 && document.pointerLockElement === this.el) this.clicks++;
     if (e.pointerType !== 'mouse') this.el.setPointerCapture(e.pointerId);
     // (Refused, or just given back with Esc: dragging still works.)
     else if (document.pointerLockElement !== this.el) void Promise.resolve(this.el.requestPointerLock()).catch(() => undefined);
@@ -157,11 +160,11 @@ export class CameraHand {
    * or off (on foot, the left trigger: flying, it is the speed's). Flying: `zoom` the view
    * narrower (1) or wider (−1), `roll` to its right (1) or left, `level` back to level, `faster` (1) or slower (−1): the triggers.
    */
-  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; book: boolean; torch: boolean; zoom: number; roll: number; level: boolean; faster: number; cruise: boolean } {
+  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; book: boolean; torch: boolean; zoom: number; roll: number; level: boolean; faster: number; cruise: boolean; clicked: boolean } {
     // (Locked: nothing asked, nothing kept for later; the controllers' buttons left as they were, none taken as pressed when it is let go.)
     if (this.locked) {
-      [this.turns, this.here, this.level, this.book, this.torch, this.cruise, this.drag] = [0, false, false, false, false, false, { x: 0, y: 0 }];
-      return { keys: false, free: this.free, here: false, wheel: 0, back: false, view: this.view, map: this.map, drag: { x: 0, y: 0 }, way: 0, turn: 0, book: false, torch: false, zoom: 0, roll: 0, level: false, faster: 0, cruise: false };
+      [this.turns, this.here, this.level, this.book, this.torch, this.cruise, this.drag, this.clicks] = [0, false, false, false, false, false, { x: 0, y: 0 }, 0];
+      return { keys: false, free: this.free, here: false, wheel: 0, clicked: false, back: false, view: this.view, map: this.map, drag: { x: 0, y: 0 }, way: 0, turn: 0, book: false, torch: false, zoom: 0, roll: 0, level: false, faster: 0, cruise: false };
     }
     const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
     const on = (button: number) => pads.some((p) => !!p.buttons[button]?.pressed);
@@ -192,6 +195,8 @@ export class CameraHand {
     const crossed = (button: number) => (on(button) ? 1 : 0);
     const trigger = (button: number) => pads.reduce((most, p) => Math.max(most, p.buttons[button]?.value ?? 0), 0);
     const { turns, here, drag } = this;
+    const clicked = this.clicks > 0;
+    this.clicks = 0;
     this.turns = 0;
     this.here = false;
     this.drag = { x: 0, y: 0 };
@@ -206,6 +211,7 @@ export class CameraHand {
       free: this.free,
       here,
       wheel: turns,
+      clicked,
       back: this.back || (!this.free && on(PRESS)),
       view: this.view,
       map: this.map,
