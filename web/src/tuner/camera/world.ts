@@ -533,6 +533,24 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
       it.close = { relief: fine / held.radius, sun: Math.asin(Math.min(0.9999, sunR / Math.hypot(...sunAt.map((c, i) => c - pAt[i]!)))), moons: closeMoons.slice(0, NEAR_MOONS), glow: glow.light, glowAt: glow.at };
     }
   }
+  // (Every other planet's moons, and the giant's, wherever they are seen from, as bright as they are there: drawn from the faintest star's light up, as
+  // points of light far off (the owner, 2026-12-14: "In the sky, every possibly visible bodys should be visible"; docs/real-sky-plan/05, a giant's other
+  // moons). Each by its planet's light, its planet's on its dark side.)
+  for (const p of h.planets) {
+    if (p === held || !p.moons.length) continue;
+    const n = all.find((x) => x.index === p.index);
+    if (!n) continue;
+    const umbra = n.own && n.own.env.atmosphere.pressure > 0.003 ? UMBRA : ([0, 0, 0] as V3);
+    const pAt = p.way.map((c) => c * p.far);
+    for (const m of p.moons) asPlanet(m, { at: pAt, radius: p.radius, sun: p.sun, light: p.light, reflects: n.reflects, umbra });
+  }
+  const giant = h.giant;
+  if (giant) {
+    const toSun = sunAt.map((c, i) => c - giant.at[i]!);
+    const n = Math.hypot(...toSun);
+    const sun = toSun.map((c) => c / n) as unknown as V3;
+    for (const m of giant.moons) asPlanet(m, { at: giant.at, radius: giant.radius, sun, light: 1, reflects: giant.face.mean, umbra: [0, 0, 0] });
+  }
   // (As many as the sky draws, the biggest-looking first, each its ground in a place of its own after the planets'.)
   moons.sort((a, b) => b.wide - a.wide).splice(NEAR_MOONS);
   moons.forEach((m, k) => {

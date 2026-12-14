@@ -62,6 +62,8 @@ export function indexed(data: Float32Array): { corners: Float32Array; triangles:
 export const MAT = {
   hull: 0, gap: 1, bezel: 2, glass: 3, cabin: 4, lamp: 5, seat: 6, engine: 7, belly: 8, beacon: 9, floor: 10, deck: 11, rubber: 12, leaf: 13, rim: 14, rough: 15, tile: 16, grille: 17,
   head: 18,
+  /** The top of one of its dimmers (controls.ts DIMMERS): its pointer drawn turned as it is set (glShip.ts u_dials). */
+  dial: 19,
 } as const;
 export const COLOURS: Record<number, V3> = {
   // (The set piece's olive grey, a little brown, as the clips in the forest show it in a plain daylight.)

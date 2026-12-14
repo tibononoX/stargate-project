@@ -110,3 +110,52 @@ it, rendered in the browser as the game plays it, each third of an octave's nois
 of it, its tones within 0.6, its grain as its; its clunk a clatter of ten knocks and a tail, within 3 dB each 25 ms. Heard from its hinge (paths.ts direct).
 "lights flickering" flying to a moon (found by the planets session): its sun shadow redrawn each beat and a grazed face flipping lit and shaded. Now keyed by
 the sun's way rounded to 1e-3, from any side, and read off a face up to 1.2 cm more as the sun grazes it (glShip.ts SUN_SHADOW). Cabin unchanged at noon.
+"Use those and Carter Addon Pack sounds to reproduce its flight sound" (with three clips of the show): its drive heard (lib/ambience/craft.ts,
+craftVoice.ts). The show's own as a jumper flies by (2026-12-14_20-42-14, 3.6 s) has the pack's jumperengineloop.wav's tones, 0.6 % higher as it
+comes: that loop is its drive; its hum the pack's jumperhoverloop.wav. Each made again of its tones and noise in thirds of an octave, fitted by
+rendering them as the game plays them: the drive within 2.3 dB over its thirds and 0.7 on its 39 tones, its beating pairs kept (1547 and 1562 Hz...);
+the hum within 0.5 dB on its tones, 4.8 over its thirds (its steep fall over 500 Hz, through two filters a band). How it follows it, after the show
+(2026-12-14_20-54-29, its pods going in, 8.3 to 9.5 s: its whines slide down 12 %, its low tones stay): its power coming up raises it from under;
+its hum as it is powered, half as loud with its pods out; its drive with its pods, 12 % lower in, louder and 6 % higher as its throttle opens.
+"The jumper's sound can ignore atmosphere density and spread, make it a static sound it plays all the time ... because spaceship needs sound to sound
+cool": the one sound not through the place, the same wherever the ear is and whatever the air (engine.ts craft, at the soundscape's volume), some
+-25 dB in all. Seen in the game headless: built as it is powered, its hum in, its drive silent with its pods in, taken down powered off; not heard.
+"Add the power-up and pods-moving sounds" (lib/ambience/craftShots.ts): after the pack's startup.mp3 and drivepods1 and 2 (a clip of the show with its
+pods going in, its drive's pitch sliding down, above). Each made of parts placed in time by hand (the start-up: a rumble, a beep at 2.5 kHz and its
+overtones, a burst of tones, three whooshes rising, a tone at 902 Hz; the pods: noise in every third and their tones, swelling in going out, at once
+going in, held their 2.4 s), each part's level fitted to the recording window by window: the pods within some 2 dB through them, the start-up's parts
+within 4.5 dB, the whole within 6 each 50 ms. Played as its drive is, at its trim, as each comes (CameraTrial.tsx, each beat). Seen in the game
+headless: the start-up once as it is powered on, nothing powered off; its pods not flown there (tested). Not heard.
+"Rework the sounds to match Carter Addon Pack much more, and add power down sound too": made sounds (lib/ambience/madeSound.ts), finer than the first:
+their noise in every sixth of an octave every 25 ms, shaped bin by bin in the frequency domain (long frames under 400 Hz, short over: no filter's skirt,
+a hum falling 80 dB in an octave falls so), their tones followed in pitch and level every 25 ms; made off the page's thread (render.ts 'made') and
+played as recordings, the drive's two as loops, its pitch their rate. The fitter (scripts/made/fit.mts) makes each as the game does and puts each cell
+and each tone right, round after round: all within their floor (two makings of ours apart, their noise drawn apart) or near it, cells some 4 dB, tones
+1.5 to 2.5, the whole every 25 ms 1.6 to 2.9 dB, as loud as the pack's within a dB. Its loops the pack's steady parts (its loops fade in at their
+start), three times over, made to loop. Its power going down (jumperpowerdown.wav) as it is powered off. "ramp needs rework too like this": the ramp
+the pack's jumperreardoor.wav so, at its floor; its run to its clunk drawn out to its 3 s, its clunk as it comes to rest; played as the drive is.
+"make a "muffled" effect letting mostly the lows in when in cockpit view, full sounds for when you're outside" (craft.ts MUFFLE): all of it through
+one bus, cut from 600 Hz by two filters with the eye in its cabin, open outside. "The initial hum ... in hover mode should also pitch a bit higher
+and react when you move in hover mode" (HOVERING): its hum 4 % higher aloft, up to 6 % higher and 40 % louder as it moves (against 12 m/s). Seen in
+the game headless: its loops made by the worker and played, muffled seated, the start-up, the ramp's run and its clunk 3 s after, the power-down. Not
+heard; its pods and its hover's moving not flown there (tested).
+"The sounds should scale with the speed mostly", then, heard: "Revert that to how it was before and apply the ship speed thingy only to the hum in
+hover mode": its drive by its throttle as before; its hum by its speed in hover alone (craft.ts HOVERING, `flight`), none in flight mode. "ramp sound is much better but a bit too
+quiet": 6 dB louder (craftShots.ts SHOT_TRIM). "looking outside from the cockpit shouldn't be so damn dark" (a clip at night, hovering at 3 km, the
+sky through the windshield black): powered, the eye in its cockpit metered 0.2 by its cockpit (its panels' glow) and the rest by the night outside
+(jumperHere.ts CABIN.flown, cabinFor `flown`), not wholly by its panels; seen headless at 03:30: the trees through its windshield nearly as from
+outside, its panels and HUD as before. Parked, as it was.
+"add three knobs on the bottom left and top left of the dashboard, they need to be scrollable with the mouse to dim the cockpit lights and control HUD
+brightness manually" (a picture, three circles by the brown marks at the outer end of the port seat's desk): three dimmers there (ships/controls.ts
+DIMMERS), clear knobs as the desk's, their dark tops' pointers turned by the shader (glShip.ts MAT.dial, u_dials). Seated as its pilot, the use key held,
+the mouse over one names it and its setting, the wheel turns it a tenth a notch, up brighter: the top its HUD (down to 0.1), then its cockpit's lamps
+overhead (down to dark), lowest its panels and side lamps (down to 0.05), each as the square of its setting (jumperHere.ts DIMMED, dimmerShare); the eye
+metered by them as by the rest, so lamps down, the night outside reads brighter. Kept till the page is left (nothing kept in the browser). The wheel with
+the mouse out had been dropped by the hand, the nav's list never scrolled by it: now counted, and for what is under the mouse alone (hand.ts). Seen
+headless: each named under the mouse, the lamps' turned to 30 % in 7 notches and its pointer with it, the HUD's to 20 %.
+"The knobs turns the wrong way": up clockwise now, as a dimmer's, from about seven o'clock all down to about five all up (DIMMERS.up, sweep). "the hud
+should become more transparent until disappearing at 0% brightness, not become darker", then "the kb should control all holographic panels": the top
+knob, "Holo displays", fades the HUD, the nav and its card alike (glHudPane.ts, glNavPane.ts u_seen; jumperHere.ts hudSeen), gone and not drawn at
+none, the nav then nothing under the mouse; their brightness the cabin's as before. The lowest is named "Desk lights". Seen headless: each named, the
+displays at 20 % faint and see-through over the night.
+

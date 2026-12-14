@@ -40,7 +40,7 @@ type System = {
   starId: string;
   star: Star;
   others: { id: string; star: Star }[];
-  giant: { body: SystemBody; radius: number; face: GiantFace; mass: number; sphere: number } | null;
+  giant: { body: SystemBody; radius: number; face: GiantFace; mass: number; sphere: number; moons: { id: string; radius: number; mass: number; surface: MoonSurface }[] } | null;
   planets: PlanetOrbit[];
   /** The gate's world's own mass and how far its pull holds round what it goes round (m); its id on the star system map. */
   home: { id: string; mass: number; sphere: number };
@@ -218,6 +218,8 @@ function systemOf(env: Environment, seed: number, from: number | string | null =
           face: giantFace(host.giant, giantAtmosphere(host.giant, seed, { temperature: stars.star.temperature, starlight: stars.orbit.starlight })),
           mass: host.world.mass,
           sphere: hillOf((host.orbit?.distance ?? 1) * AU_KM * 1000, host.world.mass, starsMass),
+          // (Its other moons, the world's sisters, where the system map has them: never the world itself, nor a planet that goes round it.)
+          moons: map.bodies.flatMap((m) => (m.role === 'moon' && m.parent === host.id && m !== gate && m.world ? [{ id: m.id, radius: m.world.radiusKm * 1000, mass: m.world.mass, surface: m.surface ?? 'rock' }] : [])),
         }
       : null;
   // (Its other planets, the giant it may go round aside: each where the system map has it, lit by its star as much as the system says.)
@@ -267,8 +269,11 @@ export type Heavens = {
    * sun hides it where they meet; else it hides the sun), how much of it the sun or the giant hides, how much of the sun it hides.
    */
   suns: { id?: string; way: V3; radius: number; share: number; temperature: number; behind: boolean; hidden: number; hides: number; far: number; mass: number }[];
-  /** The giant it goes round, or none: where it is (m, from the planet's middle), its radius (m), its axis, where its prime meridian faces, its face. */
-  giant: { id: string; at: V3; radius: number; axis: V3; meridian: V3; face: GiantFace; mass: number; sphere: number } | null;
+  /**
+   * The giant it goes round, or none: where it is (m, from the planet's middle), its radius (m), its axis, where its prime meridian faces, its face; its other
+   * moons, the world's sisters, each where it is (m, from the planet's middle), its radius, its mass, what it reflects and how it darkens from full.
+   */
+  giant: { id: string; at: V3; radius: number; axis: V3; meridian: V3; face: GiantFace; mass: number; sphere: number; moons: { id: string; axis: V3; at: V3; radius: number; mass: number; albedo: number; law: PhaseLaw; surface: MoonSurface }[] } | null;
   /**
    * The system's other planets (docs/real-sky-plan/08 phase 1), the giant it goes round aside: which (its place in the system's planets), the way to it (a
    * unit long: so far off it is where it is from anywhere on the planet), how far (m), its radius (m), the way to its sun from it, the light it gets
@@ -387,6 +392,7 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     mass: giant.mass,
     sphere: giant.sphere,
     id: giant.body.id,
+    moons: giant.moons.map((m) => ({ id: m.id, axis: into(giant.body.axis), at: into(times(sub3(places.get(m.id)!, home), AU_KM * 1000)), radius: m.radius, mass: m.mass, albedo: albedoOf(m.surface), law: lawOf(m.surface), surface: m.surface })),
   };
   const sunWay = into(toSun);
   const sunFar = Math.hypot(...sub3(places.get(starId)!, home));

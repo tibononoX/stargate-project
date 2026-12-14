@@ -71,6 +71,8 @@ precision mediump float;
 uniform sampler2D u_hud;
 uniform vec2 u_texel;
 uniform float u_bright;
+// (How much of it shows, its dimmer's: fading till it is gone, never darker; jumperHere.ts hudSeen.)
+uniform float u_seen;
 in vec2 v_uv;
 out vec4 o;
 void main() {
@@ -82,7 +84,7 @@ void main() {
     glow += texture(u_hud, v_uv + d * 4.0).rgb + texture(u_hud, v_uv + d * 9.0).rgb * 0.6;
   }
   vec3 lit = (c.rgb + glow * 0.07) * u_bright;
-  o = vec4(lit, c.a * 0.9);
+  o = vec4(lit, c.a * 0.9) * u_seen;
 }`;
 
 export class HudPanes {
@@ -144,11 +146,11 @@ export class HudPanes {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  /** Its panes, where the jumper is (`parked`, lifted so far: its frame's foot), seen through `see`; as bright as `bright` (0 to 1). */
-  draw(see: readonly number[], parked: Parked, lift: number, bright: number) {
+  /** Its panes, where the jumper is (`parked`, lifted so far: its frame's foot), seen through `see`; as bright as `bright` (0 to 1), as much of it seen as `seen` (none: not drawn). */
+  draw(see: readonly number[], parked: Parked, lift: number, bright: number, seen = 1) {
     const gl = this.gl;
     const program = this.ref.get();
-    if (!this.shown || !program || !this.texture || gl.isContextLost()) return;
+    if (seen <= 0 || !this.shown || !program || !this.texture || gl.isContextLost()) return;
     if (!this.vao) {
       const data = new Float32Array(
         panes().flatMap(([tl, tr, bl, br]) =>
@@ -175,6 +177,7 @@ export class HudPanes {
     gl.uniform1i(program.u.u_hud!, UNIT);
     gl.uniform2f(program.u.u_texel!, 1 / HUD_SIZE.w, 1 / HUD_SIZE.h);
     gl.uniform1f(program.u.u_bright!, bright);
+    gl.uniform1f(program.u.u_seen!, seen);
     gl.uniform1f(program.u.u_lift!, lift);
     gl.uniformMatrix4fv(program.u.u_view!, false, view);
     gl.enable(gl.BLEND);
@@ -194,10 +197,11 @@ export class HudPanes {
     gl.depthFunc(test);
   }
 
-  /** From outside: its picture low in the middle of a view so big (px), over all the rest; as bright as `bright` (0 to 1). */
-  drawOnScreen(w: number, h: number, dpr: number, bright: number) {
+  /** From outside: its picture low in the middle of a view so big (px), over all the rest; as bright as `bright` (0 to 1), as much of it seen as `seen`. */
+  drawOnScreen(w: number, h: number, dpr: number, bright: number, seen = 1) {
     const gl = this.gl;
     const program = this.ref.get();
+    if (seen <= 0) return;
     if (!this.shown || !program || !this.texture || gl.isContextLost()) return;
     const wide = Math.min(ON_SCREEN.share * w, HUD_SIZE.w * ON_SCREEN.most * dpr);
     const [x, y0] = [wide / w, -1 + 2 * ON_SCREEN.up];
@@ -225,6 +229,7 @@ export class HudPanes {
     gl.uniform1i(program.u.u_hud!, UNIT);
     gl.uniform2f(program.u.u_texel!, 1 / HUD_SIZE.w, 1 / HUD_SIZE.h);
     gl.uniform1f(program.u.u_bright!, bright);
+    gl.uniform1f(program.u.u_seen!, seen);
     gl.uniform1f(program.u.u_lift!, 0);
     gl.uniformMatrix4fv(program.u.u_view!, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     gl.enable(gl.BLEND);

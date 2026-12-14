@@ -30,6 +30,7 @@ export const HOME_DISC = 200;
  * A body of the system as the eye's frames and Supercruise have it: where it is (m, from the planet's middle, in its land's frame), its radius (m), its mass (the
  * Earth's 1), how far its pull holds (m: 0 never a frame, Infinity the sun's, round all); a frame's id on the star system map (maps/you.ts: where the player is drawn).
  */
+/** (A moon's `of`: its planet's place in the system's planets; -1 the giant the page's world goes round; none, the page's world.) */
 export type Body = { key: string; id?: string; kind: 'home' | 'sun' | 'star' | 'planet' | 'giant' | 'moon'; at: V3; radius: number; mass: number; sphere: number; index?: number; of?: number };
 
 /** Every body of the sky, the planet first (`radius` its own, m). */
@@ -43,6 +44,8 @@ export function bodiesOf(h: Heavens, radius: number): Body[] {
     ...h.moons.map((m, i): Body => ({ key: `moon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i })),
     // (And its other planets' moons: phase 7.)
     ...h.planets.flatMap((p) => p.moons.map((m, i): Body => ({ key: `planet${p.index}moon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i, of: p.index }))),
+    // (The giant's other moons, the world's sisters: the owner, 2026-12-14, "get the other moons of the gas giants sorted out".)
+    ...(h.giant ? h.giant.moons.map((m, i): Body => ({ key: `giantmoon${i}`, kind: 'moon', at: m.at, radius: m.radius, mass: m.mass, sphere: 0, index: i, of: -1 })) : []),
   ];
 }
 
@@ -96,6 +99,15 @@ export function withinReach(bodies: readonly Body[], at: V3): V3 {
   const far = Math.hypot(...off);
   const reach = reachOf(bodies);
   return far <= reach ? at : plus(sun.at, times(off, reach / far));
+}
+
+/**
+ * A place kept within the sphere the page's own world's pull holds (`sphere`, m, its Hill sphere: heavens.ts `home`), from its middle: in play the free
+ * camera's (docs/real-sky-plan/10 phase 9, "only by ship"): the other worlds are reached by flying a ship there.
+ */
+export function withinSphere(at: V3, sphere: number): V3 {
+  const far = Math.hypot(...at);
+  return far <= sphere ? at : times(at, sphere / far);
 }
 
 /** The sun from the eye (m, from the planet's middle, in its land's frame): its way, its radius (radians), its light at the eye beside the planet's. */

@@ -32,6 +32,7 @@ import {
   withinReach,
   type Body,
 } from '../src/tuner/camera/space.ts';
+import { withinSphere } from '../src/tuner/camera/space.ts';
 import { airLayers } from '../src/tuner/camera/air.ts';
 import { starSystem } from '@stargate/shared';
 
@@ -104,7 +105,7 @@ describe('the eye out in space (phase 6)', () => {
     expect(len(minus(withinReach(bodies, out), sun.at)) / reachOf(bodies)).toBeCloseTo(1, 9);
     const inside: V3 = [0, 50 * radius, 0];
     expect(withinReach(bodies, inside)).toBe(inside);
-    expect(source('CameraTrial.tsx')).toContain('const kept = withinReach(bodies, craft.at);');
+    expect(source('CameraTrial.tsx')).toContain('const reached = withinReach(bodies, craft.at);');
   });
 
   it('sees the sun from where it is: as big and as bright as it is from there, its disc as bright', () => {
@@ -293,7 +294,7 @@ describe('a neighbour near (phase 7)', () => {
     expect(moons.map((b) => [b.kind, b.index, b.sphere])).toEqual([['moon', 0, 0], ['moon', 1, 0]]);
     const big = moons.find((b) => b.radius > 1e6)!;
     expect(withinEdge(moons, big.at.map((c, i) => c + (i === 0 ? 2.5 * big.radius : 0)) as unknown as V3)).toBe(big);
-    expect(source('CameraTrial.tsx')).toContain('b.of !== undefined ? `moon ${b.index! + 1} of its planet ${b.of + 1}`');
+    expect(source('CameraTrial.tsx')).toContain('b.of !== undefined ? (b.of < 0 ? `moon ${b.index! + 1} of the giant` : `moon ${b.index! + 1} of its planet ${b.of + 1}`)');
   });
 
   it("draws its finer ground once it shows some 250 pixels across, lets it go under 150; its moons round it; the nearer over the farther", () => {
@@ -353,5 +354,24 @@ describe('a neighbour close (phase 7, finished)', () => {
     expect(source('glSky360.ts')).toContain('u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3');
     expect(world).toContain('const k = 8e-10 / (at[1] * Math.sqrt(Math.PI));');
     expect(source('CameraTrial.tsx')).toContain("const phase = (number('phase', 37) * Math.PI) / 180;");
+  });
+});
+
+describe('the other worlds only by ship (docs/real-sky-plan/10 phase 9; the owner: "Start phase 9")', () => {
+  it('in play the free camera kept within its own world\'s sphere, its way out kept', () => {
+    const sphere = 1.5e9;
+    expect(withinSphere([1e8, 2e8, 0], sphere)).toEqual([1e8, 2e8, 0]);
+    const kept = withinSphere([3e9, 0, 4e9], sphere);
+    expect(Math.hypot(...kept)).toBeCloseTo(sphere, 0);
+    expect(kept[0] / kept[2]).toBeCloseTo(0.75, 12);
+  });
+
+  it('so in the page: no other world\'s page made for it; past its sphere and handed over as a tool\'s word only (&roam, &planet=)', () => {
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain("const ROAM = asked.has('roam') || asked.has('planet');");
+    expect(trial).toContain('const kept = ROAM ? reached : withinSphere(reached, heavens.home.sphere);');
+    expect(trial).toContain('} else if (ROAM) nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
+    // (The ship still goes over: its nearing is not the free camera's.)
+    expect(trial).toMatch(/nearing\(held\.p, ways\.nose, ways\.up, viewWas, heavens, bodies,/);
   });
 });

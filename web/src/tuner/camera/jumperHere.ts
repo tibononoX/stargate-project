@@ -95,21 +95,39 @@ export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
  * Its lamps' light in it at full, lux; `glow`, its lit panels' own as the eye takes it at full, as much light on its walls (some 4000 cd/m² of a tenth of
  * what it sees); its openings' share of the day.
  */
-export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 } } as const;
+export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 }, flown: 0.2 } as const;
 /**
  * `panels`: how lit the cockpit's panels and strips are apart from its lamps overhead (ShipLook panels). Where they are lit more than those, flown at night,
  * the eye takes their glow, most of what it sees then (the owner: "Cockpit light should be more like ambient lights at night"): kept for them, the rest of
  * the cockpit dark round them. Its lamps overhead, parked at night, not so: the eye by its walls, lit by them (the owner, 2026-12-14, with a clip: "from
  * outside it looks right but as soon as I step it everything becomes overly dark"; metered by the glow of the lamps themselves, the eye had closed some
- * eight times past what its walls needed, them black).
+ * eight times past what its walls needed, them black). Flown (`flown`), in its cockpit, its wide windshield as much of what the eye takes as the cockpit:
+ * `CABIN.flown` of it the cockpit's, the rest the night or the day outside (the owner, flying at night: "looking outside from the cockpit shouldn't be
+ * so damn dark"; metered by its panels' glow alone, the sky through it had gone black).
  */
-export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit): { share: number; lux: number; day: number } {
+/**
+ * Its dimmers (ships/controls.ts DIMMERS; the owner: "they need to be scrollable with the mouse to dim the cockpit lights and control HUD
+ * brightness manually"), each set from 0 to 1: its cockpit's lamps overhead, its panels and side lamps, down to so much of what they would be; its HUD
+ * (`hudSeen`).
+ */
+export const DIMMED = { lamps: 0, panels: 0.05 } as const;
+/** How much of its holographic panels shows (its HUD, its nav and its card), their dimmer set so (none set, all): faded, gone at none, never darker (the
+ * owner: "the hud should become more transparent until disappearing at 0% brightness, not become darker", "the kb should control all holographic panels"). */
+export const hudSeen = (set: number | undefined) => Math.min(1, Math.max(0, set ?? 1));
+/** Their names, as the mouse over them says. */
+export const DIMMER_NAMES = ['Cockpit lamps', 'Desk lights', 'Holo displays'] as const;
+/** How much of their light a dimmer set so lets (none set, all): its square, as an eye sees light, never under `least`. */
+export const dimmerShare = (set: number | undefined, least: number) => least + (1 - least) * Math.min(1, Math.max(0, set ?? 1)) ** 2;
+/** A dimmer turned by so many notches of the wheel (up, less than none, brighter): a tenth each. */
+export const dimmerTurned = (set: number, notches: number) => Math.round(Math.min(1, Math.max(0, set - notches * 0.1)) * 100) / 100;
+export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit, flown = false): { share: number; lux: number; day: number } {
   const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
   const share = s(1.15, 0.95, Math.abs(x)) * s(FLOOR + 2.3, FLOOR + 2.0, y) * s(FLOOR - 0.3, FLOOR + 0.2, y) * s(RAMP.hinge[1] - 0.5, RAMP.hinge[1] + 0.1, z) * s(4.2, 3.8, z);
   const fore = z > BULKHEAD;
+  const seen = fore && flown ? CABIN.flown : 1;
   const glow = fore ? panels - power.cockpit : 0;
-  return { share, lux: CABIN.lux * (fore ? power.cockpit : power.aft) + CABIN.glow * Math.max(0, glow), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
+  return { share: share * seen, lux: CABIN.lux * (fore ? power.cockpit : power.aft) + CABIN.glow * Math.max(0, glow), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
 }
 /**
  * How long its lamps take to come up, each group, and to die down, s: down near at once (the owner: "near instant", then "bring down the light turn on

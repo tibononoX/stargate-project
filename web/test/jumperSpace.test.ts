@@ -356,7 +356,8 @@ describe('the jumper flown to another planet and back (docs/jumper-plan/12 phase
     expect(trial).toContain('const handedNow = SHIP_CAME && !shipOut ? ((ARRIVAL!.follow?.()?.jumper as JumperHanded | undefined) ?? SHIP_CAME) : null;');
     expect(trial).toContain("nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));");
     expect(trial).toContain('sitting = { t: 1, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[SHIP_CAME.seat]!, levelOf(parked), STANDS, model.size, shift), place: SHIP_CAME.seat, view: SHIP_CAME.view };');
-    expect(trial).toContain('} else nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
+    // (The free camera handed over as a tool's word only, `&roam`: docs/real-sky-plan/10 phase 9.)
+    expect(trial).toContain('} else if (ROAM) nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
     expect(worldUrl('http://x/tools/camera?seed=3&jumper&pilot&aloft=300&orbit=1&pitch=-90&aim=moon&near=5&still', 10)).toBe('http://x/tools/camera?seed=10&jumper=&pilot=');
     expect(source('voyage.ts')).toContain('near: number; jumper?: Handed };');
   });
