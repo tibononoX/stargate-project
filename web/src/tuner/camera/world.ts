@@ -8,9 +8,10 @@ import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import { SUN_CD, STAR_LIGHT, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { covered, gateBasis, heavensAt, lambertPhase, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
+import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
 import { groundIf, neighbourGroundOf, onGround } from './maps/ground.ts';
 import { groundLight, groundTurn, neighbourLight, neighboursOf, type Neighbour } from './neighbours.ts';
+import { reachOf, spreadOf } from './planetAir.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, reflects, type LandLight } from './light.ts';
@@ -339,10 +340,23 @@ export function askNeighbourGrounds(): void {
 }
 /** The faintest a planet is drawn: the faintest star's (glSky360.ts starsAt: the 7.5th magnitude), as a share of the Sun's light from Earth. */
 const FAINTEST = STAR_LIGHT * 10 ** (-0.4 * 7.5);
+/** How a planet's light lies over its disc by its phase (planetAir.ts spreadOf), so many steps from full to new, each worked out the first time it is asked for. */
+const SPREAD_STEPS = 48;
+const spreads = new WeakMap<Neighbour, V3[]>();
+function spreadAt(n: Neighbour, alpha: number): V3 {
+  let table = spreads.get(n);
+  if (!table) spreads.set(n, (table = []));
+  const at = (Math.min(Math.PI, Math.max(0, alpha)) / Math.PI) * SPREAD_STEPS;
+  const k = Math.min(SPREAD_STEPS - 1, Math.floor(at));
+  const step = (i: number) => (table[i] ??= spreadOf(n.air, n.lambert, n.mean, (i / SPREAD_STEPS) * Math.PI));
+  const [a, b, t] = [step(k), step(k + 1), at - k];
+  return [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * t) as unknown as V3;
+}
 /**
- * Its system's other planets in its sky (docs/real-sky-plan/08 phase 1): each where heavens.ts has it, as big as it is there, its light at the eye as its own
- * world makes it (neighbours.ts neighbourLight: what it reflects, by its phase, the light it gets, its size) as a share of the star's at the planet; how it
- * lies over its disc (a Lambert ball's: 2/3 of Russell's law). One fainter than the faintest star drawn is left out.
+ * Its system's other planets in its sky (docs/real-sky-plan/08 phases 1 to 3): each where heavens.ts has it, as big as it is there, its light at the eye as
+ * its own world makes it (neighbours.ts neighbourLight: what it reflects, by its phase, the light it gets, its size) as a share of the star's at the planet;
+ * how its air lays it over its disc and round it (planetAir.ts: its air, its ground's mean, and its whole by its phase, `spreadAt`); its ground once baked,
+ * turned as it is now. One fainter than the faintest star drawn is left out.
  */
 function planetsOf(h: Heavens): SkyPlanet[] {
   const all = neighboursNow();
@@ -357,9 +371,10 @@ function planetsOf(h: Heavens): SkyPlanet[] {
     const light = neighbourLight(n, alpha, p.light, wide);
     if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
     // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets.)
-    const g = n.ground && groundIf(SEED, n.index);
-    const ground = g && n.ground ? { slot: all.indexOf(n), of: g, turn: groundTurn(p.axis, p.meridian, g.frame), veil: n.ground.veil, seen: n.ground.seen } : null;
-    return [{ at: p.way, wide: Math.asin(wide), sun: p.sun, light, spread: (2 / 3) * lambertPhase(alpha), before: p.before, ground }];
+    const g = n.own && groundIf(SEED, n.index);
+    const ground = g ? { slot: all.indexOf(n), of: g, turn: groundTurn(p.axis, p.meridian, g.frame) } : null;
+    const { air, lambert, mean } = n;
+    return [{ at: p.way, wide: Math.asin(wide), sun: p.sun, light, before: p.before, air, lambert, mean, spread: spreadAt(n, alpha), reach: reachOf(air), ground }];
   });
 }
 /**
