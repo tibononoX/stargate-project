@@ -22,7 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
 import { FlyHand } from './flyHand.ts';
-import { FLIGHT, bodyAt, carried, eyeTurn, flightMode, flown as flownBody, heightOver, orbitOf, parkedOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, type Body } from './jumperFly.ts';
+import { FLIGHT, bodyAt, carried, eyeTurn, flightMode, flown as flownBody, heightOver, orbitOf, parkedOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, followed, roundAndDown, waysIn, type Body, type Follow } from './jumperFly.ts';
 import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf } from './binds.ts';
 import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
@@ -162,6 +162,8 @@ let aboardLow: number | null = null;
 const PILOT_ASKED = asked.has('pilot');
 /** How far the view turns as the mouse goes, looking round in flight, radians a pixel. */
 const LOOKS = 0.0035;
+/** The views from its pilots' seats (hand.ts `only`): from his eyes, from outside it. */
+const PILOT_VIEWS: readonly View[] = ['eyes', 'far'];
 /** The jumper as if it stood level, round as it is: what is posed in it before it is turned with its tilt (jumperFly.ts tiltOf). */
 const levelOf = (p: Parked): Parked => ({ at: p.at, yaw: p.yaw });
 /** What the jumper's radio altimeter meets at a place of the chart: the land, or the sea's top over it. */
@@ -574,6 +576,7 @@ export function CameraTrial() {
   // (The planet's sound's volume: the game's own setting, kept in this browser as there, lib/settings.ts.)
   const ambienceVolume = useStore((s) => s.settings.ambienceVolume);
   const headBob = useStore((s) => s.settings.headBob);
+  const flightInertia = useStore((s) => s.settings.flightInertia);
   const useKey = useStore((s) => s.settings.useKey);
   const keyIs = useKeyName(useKey);
   const bookKey = useStore((s) => s.settings.bookKey);
@@ -651,8 +654,8 @@ export function CameraTrial() {
     }, 'camera clock shown');
   }, [clock]);
   const kept: Kept = { settings, detail, wide, flyingWide, eyesWider, animation, sound, ambience, debug, view: 'middle', clock };
-  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, book, kept });
-  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, useKey, bookKey, torchKey, bookShown, book, kept };
+  const latest = useRef({ settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, flightInertia, useKey, bookKey, torchKey, bookShown, book, kept });
+  latest.current = { settings, room, wide, eyesWider, detail, showNodes, tintLevels, freeze, gridShown, animation, gateNow, clock, weather, placed, headBob, flightInertia, useKey, bookKey, torchKey, bookShown, book, kept };
   /** The moment the maps show: the clock's own, read as they draw (maps/StarMap.tsx). */
   const moment = useCallback(() => momentOf(latest.current.clock, serverNow()), []);
 
@@ -731,6 +734,9 @@ export function CameraTrial() {
      */
     const head = { yaw: 0, pitch: 0 };
     const orbit = { yaw: 0, pitch: 0.3, far: 22 };
+    /** The views from the jumper as they follow it (jumperFly.ts followed): from outside, chasing it; from the seat, faintly. */
+    let chase: Follow | null = null;
+    let cockpit: Follow | null = null;
     /** The way of seeing last beat (hand.ts). */
     let viewWas: View = 'eyes';
     /** Seated in the pilot's seat already, once, as `?pilot` asks. */
@@ -889,7 +895,7 @@ export function CameraTrial() {
       setHints(rows);
     };
     const stop = onBeat((now) => {
-      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
+      const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, flightInertia: inertia, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
       if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
         const at = momentOf(clock, serverNow());
         skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
@@ -1085,6 +1091,11 @@ export function CameraTrial() {
       // player's binds (binds.ts), the mouse its stick while it is powered; each beat it meets the world where it is, its gravity and its land.
       const flyNow = flyHand.now();
       const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;
+      // (In its pilots' seats, from his eyes or from outside it, no nearer view of him: the owner, "remove the close 3rd person camera and only keep the
+      // external one".)
+      const pilotSeat = !!sitting && PILOTS.includes(sitting.place);
+      height.only = pilotSeat ? PILOT_VIEWS : null;
+      if (pilotSeat && !PILOT_VIEWS.includes(viewWas)) height.see('eyes');
       const powerDown = pilots && heldOf(binds.buttons.power, flyNow);
       if (ship && powerDown && !powerWas) ship = powered(ship, !ship.on);
       // (Hover or flight mode, its pods in or out: the owner, "Default keybinds to Toggle between flight mode and hover mode should be X"; flight from 7 m up.)
@@ -1543,21 +1554,27 @@ export function CameraTrial() {
       // (Seated in the far view: round the jumper, from behind it as it turns, level; never under the ground.)
       let piloted: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; level: number } | null = null;
       if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {
+        // (Chasing it from behind as it turns, yaw, pitch and roll, a little after it, pushed back as it speeds up: jumperFly.ts followed.)
+        chase = followed(chase, ship, roundAndDown(orbit.yaw, orbit.pitch), gravityHere() * G, dt, FOLLOWS.chase, inertia);
+        const v = waysIn(chase.q);
         const [cx, cy, cz] = outOfShip(parked, [0, 1.3, 0]);
-        const nose = waysOf(ship).ahead;
-        const yaw = Math.atan2(-nose[0], -nose[2]) + orbit.yaw;
-        const [cp, sp] = [Math.cos(orbit.pitch), Math.sin(orbit.pitch)];
-        const [x, z] = [cx + Math.sin(yaw) * cp * orbit.far, cz + Math.cos(yaw) * cp * orbit.far];
-        piloted = { x, y: Math.max(cy + sp * orbit.far, groundAt(x, z) + 1), z, yaw, pitch: orbit.pitch, roll: 0, level: 0.5 };
+        const [x, z] = [cx - v.nose[0] * orbit.far + chase.shove[0], cz - v.nose[2] * orbit.far + chase.shove[2]];
+        const y = Math.max(cy - v.nose[1] * orbit.far + chase.shove[1], groundAt(x, z) + 1);
+        piloted = { x, y, z, ...eyeTurn(v.nose, [-v.port[0], -v.port[1], -v.port[2]]), level: 0.5 };
+        cockpit = null;
       } else if (sitting?.eye && parked && ship && (ship.on || !ship.asleep) && rig.eyes > 0.5) {
+        // (From his eyes, the jumper's turn and speeding up felt, very faintly.)
+        cockpit = followed(cockpit, ship, [1, 0, 0, 0], gravityHere() * G, dt, FOLLOWS.cockpit, inertia);
+        const v = waysIn(cockpit.q);
+        const along = ([a, b, c]: readonly [number, number, number]): V3 => [v.port[0] * a + v.up[0] * b + v.nose[0] * c, v.port[1] * a + v.up[1] * b + v.nose[1] * c, v.port[2] * a + v.up[2] * b + v.nose[2] * c];
         const [ex, ey, ez] = outOfShip(parked, sitting.eye);
         // (His head turned from ahead, in the jumper's own frame: its nose +z, its port +x.)
-        const turn = { ...parked, at: [0, 0, 0] as const };
         const [hy, hp] = [head.yaw, head.pitch];
-        const ahead = outOfShip(turn, [-Math.sin(hy) * Math.cos(hp), -Math.sin(hp), Math.cos(hy) * Math.cos(hp)]);
-        const right = outOfShip(turn, [-Math.cos(hy), 0, -Math.sin(hy)]);
-        piloted = { x: ex, y: ey, z: ez, ...eyeTurn(ahead, right), level: 0.5 };
-      }
+        const ahead = along([-Math.sin(hy) * Math.cos(hp), -Math.sin(hp), Math.cos(hy) * Math.cos(hp)]);
+        const right = along([-Math.cos(hy), 0, -Math.sin(hy)]);
+        piloted = { x: ex + cockpit.shove[0], y: ey + cockpit.shove[1], z: ez + cockpit.shove[2], ...eyeTurn(ahead, right), level: 0.5 };
+        chase = null;
+      } else [chase, cockpit] = [null, null];
       const walking = bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back, shipStops)), bob, m.facing, headBob * rig.eyes);
       // (Aboard on foot, his view turned with it as it is tilted, as he is: jumperFly.ts tiltOf.)
       const own = free ?? piloted ?? (aboard && !sitting && shipTilt ? tiltedEye(shipTilt, walking) : walking);
@@ -1937,7 +1954,7 @@ export function CameraTrial() {
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) on the red button of an idle DHD opens it, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD, and the book closes. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
-            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea up to its world’s orbital speed, never under 7 m over the land; X again: hover, its pods in. K: its ramp up or down; left of the circle, its speed, its height over the sea (ALT) and over what is under it (RAD), the G felt, and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: the far view goes round it, the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
+            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea up to its world’s orbital speed, never under 7 m over the land; X again: hover, its pods in. K: its ramp up or down; left of the circle, its speed, its height over the sea (ALT) and over what is under it (RAD), the G felt, and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
           </HelpTip>
         }
         pages={{
@@ -1949,6 +1966,16 @@ export function CameraTrial() {
                   <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: not at all at 0&nbsp;%. Kept in this browser.</HelpTip>
                 </span>
                 <input type="range" className="ui-range" min={0} max={1} step={0.05} value={headBob / MAX_HEAD_BOB} style={rangeFill(headBob / MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber * MAX_HEAD_BOB })} />
+              </label>
+              <label>
+                <span>
+                  Camera inertia in flight <output>{flightInertia ? `${Math.round(flightInertia * 100)} %` : 'none'}</output>
+                  <HelpTip label="Camera inertia in flight">
+                    Flying the puddle jumper, how much the views from it lag after it: from outside, chasing it, a little behind it as it turns and pushed back
+                    as it speeds up; from the cockpit, very faintly, to feel what it does. Rigid at 0&nbsp;%. Kept in this browser.
+                  </HelpTip>
+                </span>
+                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={flightInertia} style={rangeFill(flightInertia)} onChange={(e) => setGameSettings({ flightInertia: e.target.valueAsNumber })} />
               </label>
             </>
           ),

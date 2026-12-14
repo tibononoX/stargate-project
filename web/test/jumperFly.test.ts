@@ -4,7 +4,7 @@
 // view from its seat turned as it is; its frame on the chart, its whole turn too.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_DEFAULTS, bodyAt, carried, flightMode, limitsAt, matrixOf, orbitOf, tiltedEye, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
+import { FLIGHT_DEFAULTS, FOLLOWS, bodyAt, carried, flightMode, followed, limitsAt, matrixOf, orbitOf, roundAndDown, tiltedEye, waysIn, type Follow, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
 import { HEADLAMP, STANDS, aboardAt, carriedAboard, floorAt, isSquare, turnedAboard } from '../src/tuner/camera/jumperHere.ts';
 import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { hudOf, onDiagram } from '../src/tuner/camera/jumperHud.ts';
@@ -115,6 +115,40 @@ describe('the jumper, a body of its own', () => {
       expect(Math.hypot(...b.v)).toBeGreaterThan(10);
       expect(worst).toBeLessThan(1);
     }
+  });
+
+  it('the views from it follow it: from outside chasing it a little after its turns, pushed back as it speeds up; from the cockpit very faintly; rigid at 0 % (the owner: "Make the camera chase the jumper in external view ... lags behind the jumper a tiny bit", "make first person cockpit camera view have some inertia too, bey very faint")', () => {
+    const lifted = run(powered(bodyAt(parked), true), 4, { ...none, lift: 1 });
+    const behind = (a: readonly number[], b: readonly number[]) => (Math.acos(Math.min(1, a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!)) * 180) / Math.PI;
+    for (const comfort of [1, 0]) {
+      let [c, k, b]: [Follow | null, Follow | null, Body] = [null, null, lifted];
+      for (let t = 0; t < 3; t += 1 / 60) {
+        b = flown(b, { ...none, yaw: 1 }, flat, 1 / 60);
+        c = followed(c, b, [1, 0, 0, 0], 9.81, 1 / 60, FOLLOWS.chase, comfort);
+        k = followed(k, b, [1, 0, 0, 0], 9.81, 1 / 60, FOLLOWS.cockpit, comfort);
+      }
+      const turning = FLIGHT_DEFAULTS.closed.yaw;
+      if (comfort) {
+        expect(behind(waysIn(c!.q).nose, waysIn(b.q).nose)).toBeCloseTo(turning * FOLLOWS.chase.lag, 0);
+        expect(behind(waysIn(k!.q).nose, waysIn(b.q).nose)).toBeLessThan(2);
+      } else expect(behind(waysIn(c!.q).nose, waysIn(b.q).nose)).toBeLessThan(1e-6);
+      [c, b] = [null, lifted];
+      for (let t = 0; t < 0.8; t += 1 / 60) {
+        b = flown(b, { ...none, throttle: 1 }, flat, 1 / 60);
+        c = followed(c, b, [1, 0, 0, 0], 9.81, 1 / 60, FOLLOWS.chase, comfort);
+      }
+      const n = waysIn(b.q).nose;
+      const back = c!.shove[0] * n[0] + c!.shove[1] * n[1] + c!.shove[2] * n[2];
+      if (comfort) expect(back).toBeLessThan(-0.3);
+      else expect(back).toBe(0);
+    }
+    // (Round it and down so far: where the far view looks from behind.)
+    expect(Math.asin(-waysIn(roundAndDown(0, 0.3)).nose[1])).toBeCloseTo(0.3, 9);
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain("const PILOT_VIEWS: readonly View[] = ['eyes', 'far'];");
+    expect(page).toContain('height.only = pilotSeat ? PILOT_VIEWS : null;');
+    expect(page).toContain('chase = followed(chase, ship, roundAndDown(orbit.yaw, orbit.pitch), gravityHere() * G, dt, FOLLOWS.chase, inertia);');
+    expect(page).toContain('cockpit = followed(cockpit, ship, [1, 0, 0, 0], gravityHere() * G, dt, FOLLOWS.cockpit, inertia);');
   });
 
   it('its HUD: speed, height over the sea and the land, the G felt; its diagram in its own frame (the owner: "a very minimal HUD ... a 3D diagram showing forces and intertia")', () => {

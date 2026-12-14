@@ -88,8 +88,11 @@ export class CameraHand {
     this.free = true;
   }
 
+  /** The views the view key goes through here, if not all (in the jumper's pilots' seats, from his eyes and from outside it: CameraTrial.tsx). */
+  only: readonly View[] | null = null;
   private next = () => {
-    this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]!;
+    const views = this.only ?? VIEWS;
+    this.view = views[(views.indexOf(this.view) + 1) % views.length]!;
   };
   private press = (e: KeyboardEvent) => {
     // (A key, a click anywhere or the wheel on the view: the keyboard and the mouse are what is used, `pad`.)

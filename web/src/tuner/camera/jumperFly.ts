@@ -16,7 +16,7 @@ import type { FlightAxis } from './binds.ts';
 
 type V3 = readonly [number, number, number];
 /** A turn as a quaternion (w, x, y, z). */
-type Q = readonly [number, number, number, number];
+export type Q = readonly [number, number, number, number];
 
 /**
  * Its numbers (Options > Debug > The jumper's flight, "Save as new defaults": the owner, "I'll need to try and fine tune so you can build me a menu to edit
@@ -319,6 +319,45 @@ export function tiltedEye<E extends { x: number; y: number; z: number; yaw: numb
   const right: V3 = [right0[0] * cr - up0[0] * sr, right0[1] * cr - up0[1] * sr, right0[2] * cr - up0[2] * sr];
   const [x, y, z] = tilted(t, [e.x, e.y, e.z]);
   return { ...e, x, y, z, ...eyeTurn(tiltedWay(t, ahead), tiltedWay(t, right)) };
+}
+/** `q` eased towards `to` by `k` (0 none, 1 all of the way), the short way round. */
+export function slerped(q: Q, to: Q, k: number): Q {
+  let d = q[0] * to[0] + q[1] * to[1] + q[2] * to[2] + q[3] * to[3];
+  const b: Q = d < 0 ? [-to[0], -to[1], -to[2], -to[3]] : to;
+  d = Math.abs(d);
+  if (d > 0.9995) return unit([q[0] + (b[0] - q[0]) * k, q[1] + (b[1] - q[1]) * k, q[2] + (b[2] - q[2]) * k, q[3] + (b[3] - q[3]) * k]);
+  const a = Math.acos(Math.min(1, d));
+  const [s0, s1] = [Math.sin((1 - k) * a) / Math.sin(a), Math.sin(k * a) / Math.sin(a)];
+  return unit([q[0] * s0 + b[0] * s1, q[1] * s0 + b[1] * s1, q[2] * s0 + b[2] * s1, q[3] * s0 + b[3] * s1]);
+}
+/**
+ * A view that follows the jumper as it turns and is pushed (the owner, 2026-12-14: "Make the camera chase the jumper in external view, following its roll,
+ * yaw, pitch etc, add in some dampening and inertia to the camera to it "lags" behind the jumper a tiny bit to make it cinematic"; "make first person
+ * cockpit camera view have some inertia too, bey very faint to get feedback on what the jumper is doing"): its turn eased after the jumper's (`lag`, s),
+ * its place pushed against the jumper's speeding up (`shove`: m for each m/s², at most `most` m), eased the same. `chase`: from outside; `cockpit`: from
+ * the seat. Both as much as the player's comfort allows (0 to 1: 0 rigid).
+ */
+export const FOLLOWS = { chase: { lag: 0.35, shove: 0.08, most: 3 }, cockpit: { lag: 0.05, shove: 0.0025, most: 0.06 } } as const;
+export type Follow = { q: Q; shove: V3 };
+/** The view's turn and its shove now, `dt` s on: towards the jumper's turn (and so much more: `by`, in its own frame), against its speeding up. */
+export function followed(was: Follow | null, b: Body, by: Q, gravity: number, dt: number, how: { lag: number; shove: number; most: number }, comfort: number): Follow {
+  const to = times(b.q, by);
+  const lag = how.lag * Math.max(0, comfort);
+  const k = was && lag > 0 ? 1 - Math.exp(-dt / lag) : 1;
+  // (Its speeding up: what it feels, gravity met, less the 1 g of that.)
+  const felt = b.felt ?? [0, gravity, 0];
+  const push: V3 = [-felt[0] * how.shove * comfort, -(felt[1] - gravity) * how.shove * comfort, -felt[2] * how.shove * comfort];
+  const n = Math.hypot(...push);
+  const aim: V3 = n > how.most ? [(push[0] * how.most) / n, (push[1] * how.most) / n, (push[2] * how.most) / n] : push;
+  const s = was?.shove ?? [0, 0, 0];
+  return { q: was ? slerped(was.q, to, k) : to, shove: [s[0] + (aim[0] - s[0]) * k, s[1] + (aim[1] - s[1]) * k, s[2] + (aim[2] - s[2]) * k] };
+}
+/** Turned so far round its own up (`yaw`), then its nose down so far (`pitch`): where a view round the jumper looks, in its frame. */
+export const roundAndDown = (yaw: number, pitch: number): Q => times(roundUp(yaw), [Math.cos(pitch / 2), Math.sin(pitch / 2), 0, 0]);
+/** A turn's own ways on the chart: its port (+x), up, nose (+z). */
+export function waysIn(q: Q): { port: V3; up: V3; nose: V3 } {
+  const r = matrixOf(q);
+  return { port: [r[0]!, r[1]!, r[2]!], up: [r[3]!, r[4]!, r[5]!], nose: [r[6]!, r[7]!, r[8]!] };
 }
 /** A character's bones (glPerson.ts SKIN_GLSL: three rows of an affine matrix each, in the space it is posed in) turned so with it. */
 export function tiltedSkin(t: { turn: number[]; at: V3 }, skin: Float32Array, by: { x: number; z: number }): Float32Array {

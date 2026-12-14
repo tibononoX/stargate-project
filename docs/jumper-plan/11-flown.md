@@ -93,3 +93,10 @@ hover (`flightOf`'s `reversed`; the HUD says REVERSE); in flight mode it sets th
 the switch, its curve from none to all, the reverse row coming and going with it.
 Then (with a picture): "Move the hud down and center it": low in the middle of the view, over the cockpit's frame (camera.css `.camera-hud`, 12 % from the
 bottom), what is said in the view lifted over it while it shows. Seen in the browser pane.
+Then: "When in pilot or copilot seats, remove the close 3rd person camera and only keep the external one" (hand.ts `only`: from his eyes or from outside
+it); "Make the camera chase the jumper in external view, following its roll, yaw, pitch etc, add in some dampening and inertia to the camera to it "lags"
+behind the jumper a tiny bit to make it cinematic" (jumperFly.ts `followed`, FOLLOWS chase: its turn eased after the jumper's in 0.35 s, pushed back
+0.08 m for each m/s² it speeds up, 3 m at most; the mouse still moves it round); "make first person cockpit camera view have some inertia too, bey very
+faint" (FOLLOWS cockpit: 0.05 s, 2.5 mm for each m/s², 6 cm at most). Both on a comfort slider, Options > Game, "Camera inertia in flight" (lib/settings.ts
+`flightInertia`, 0 rigid; on the Legal page). In node: a 30°/s turn chased 10° behind, 1.3° from the cockpit, none at 0 %. Seen in the browser pane: V
+from his eyes to outside and back only; from outside, rolled with it.
