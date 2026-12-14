@@ -36,6 +36,10 @@ web/ (continued)
                       `shafts`); test/sunThroughLeaves.test.ts
                       the sky's light on the land (docs/real-sky-plan/05): skyLight.ts (its table by height and the star's height, made once a world on the
                       card beside the light scattered many times, glSky360.ts; its twin for the tests); test/skyLight.test.ts
+                      the aurora (docs/real-sky-plan/06, copied from the 2D game's lib/aurora.ts and lib/glAurora.ts): aurora.ts (where, when, how
+                      bright and in what colours: the planet's ovals, its space weather and breakups, its lines' kilorayleighs, its light on the land at
+                      the gate), glAurora.ts (its picture each beat at half the window's size, stepped over the real ball round both magnetic poles, added
+                      by the sky before the eye's curve, laid over the land from above its floor); test/skyAurora.test.ts
                       the ground's relief in depth near: groundPaint.ts `DEPTHS`, `groundHeight`, glTrial.ts GROUND_LAY's parallax (test/groundDepth.test.ts);
                       its materials meeting by height, wet, varying in colour: groundPaint.ts `BLEND`, `WET`, `VARY`, `PATCHES` (test/groundMaterials.test.ts)
                       the grass (part 11): turf.ts (blades to 32 m; TUFT_VS a tuft's numbers worked out once into a buffer, near and far), grassCards.ts (past them, painted

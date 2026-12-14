@@ -160,7 +160,8 @@ One at a time, each with the owner's OK before the next.
    planet (a dry rocky world, 17 % clouds) reflects 0.26, 0.29, 0.32 by colour; its light on its near moons some 1e-4 of the star's, more than the
    Earth's on the Moon: it looks bigger from them. Frame time not measured.
 5. **The night and what lights it besides.** Starlight and the airglow on the land; the torch and the gate's spill in the same units (their light
-   in lumens, under the same exposure, no more the 2D's night factor).
+   in lumens, under the same exposure, no more the 2D's night factor). The aurora done (2026-12-14, the owner: "Yes, port it"): the 2D game's, round
+   both magnetic poles on the real ball, in its lines' kilorayleighs, lighting the land: [06](06-the-aurora.md).
 6. **The air between the eye and the land.** The land's own aerial perspective: what the air takes and what it adds along the way (its
    in-scattered light, not a blend toward the sky's colour), by its composition; the weather's dust in the air's layers.
 

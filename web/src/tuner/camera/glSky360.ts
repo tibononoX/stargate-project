@@ -16,6 +16,7 @@ import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
 import type { GiantFace, PhaseLaw } from './heavens.ts';
+import { AURORA_UNIT } from './glAurora.ts';
 
 type V3 = readonly [number, number, number];
 /**
@@ -322,6 +323,10 @@ uniform int u_moonCount;
 uniform float u_stars;
 // A star's light as a share of the sun's at the planet, at magnitude 0; how much the air bends light near the horizon, Earth's 1.
 uniform float u_starLight;
+// The aurora along each way (glAurora.ts): its picture, half the window's, in billionths of the sky's unit (AURORA_STORE); that to the sky's (0: none drawn);
+// whether the eye is above its floor (all the air and the land then under it: laid over them, as over the land drawn after, glTrial.ts).
+uniform sampler2D u_aurora;
+uniform vec2 u_auroraOn;
 uniform float u_refract;
 // The stars where they are among the bodies: from the gate's land's ways to the system's (heavens.ts).
 uniform mat3 u_starTurn;
@@ -569,7 +574,9 @@ void main() {
       beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) / (3.1415927 * rs * rs);
     }
   }
-  beyond += moons;
+  // (And the aurora, in front of them all, over the air: seen through it as they are, before the eye's curve; from above its floor, laid over all below.)
+  vec3 aurora = u_auroraOn.x > 0.0 ? textureLod(u_aurora, v_at * 0.5 + 0.5, 0.0).rgb * u_auroraOn.x : vec3(0.0);
+  beyond += moons + aurora * (1.0 - u_auroraOn.y);
   vec3 glare = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   vec3 c;
@@ -583,6 +590,7 @@ void main() {
   }
   // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
   if (u_globe.x > 0.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px), u_globe.x);
+  if (u_auroraOn.y > 0.5) c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(u_globe.z * aurora));
   // The sun's glare in the eye, over all.
   c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(glare));
   o = vec4(c, 1.0);
@@ -619,6 +627,14 @@ export class Sky360 {
    */
   private meter: { fbo: WebGLFramebuffer; buffer: WebGLBuffer; fence: WebGLSync | null; read: Float32Array; at: number; beats: number; asked: number; scale: number } | null = null;
   adapt = 1;
+  /** The aurora's picture this beat (glAurora.ts AuroraPass) and its units to the sky's (0: none drawn); whether the eye is above its floor. */
+  aurora = 0;
+  auroraTex: WebGLTexture | null = null;
+  auroraOver = false;
+  /** How the eye takes the sky now: its exposure for a day (the planet's), how far it has opened; none till it has seen it. */
+  eyeNow(): { exposure: number; adapt: number } | null {
+    return this.view.air ? { exposure: this.view.air.globe.exposure, adapt: this.adapt } : null;
+  }
   /** What the land round the eye reflects of the light on the whole (glTrial.ts: its colours', light.ts reflects), for the eye's meter. */
   landReflects = 0.2;
   /**
@@ -888,7 +904,9 @@ export class Sky360 {
         const up = air.up.reduce((s, c, i) => s + c * b.at[i]!, 0);
         return sum + (g.exposure * lum(sunLeft(g.air, Math.max(0, air.y / RADIUS), up).map((c, i) => c * g.star[i]! * b.light[i]!)) * smooth(-0.1, 0.1, up)) / (2 * Math.PI);
       }, 0);
-      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
+      // (And the aurora's light over the sky, as the land under it sees it: aurora.ts auroraOnLand.)
+      const aurora = g.aurora ? g.exposure * lum(g.aurora.sky) : 0;
+      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
       // (In a room, as much as it sees of it: its walls' light (what they reflect, some 0.25, of its lamps' and of the day its openings let in) in the
       // meter's units, as the land's; the eye by its threshold of seeing there as anywhere.)
       if (meter.scale > 0 && this.room.share > 0) {
@@ -1220,6 +1238,13 @@ export class Sky360 {
     const globe = (aloft ?? this.view.air)?.globe;
     gl.uniform4f(u.u_sun!, ...((globe?.star ?? [1, 1, 1]) as [number, number, number]), 1);
     gl.uniform1f(u.u_starLight!, STAR_LIGHT);
+    if (u.u_aurora) {
+      gl.activeTexture(gl.TEXTURE0 + AURORA_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, this.auroraTex);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(u.u_aurora, AURORA_UNIT);
+    }
+    if (u.u_auroraOn) gl.uniform2f(u.u_auroraOn, this.aurora, this.auroraOver ? 1 : 0);
     gl.uniform1f(u.u_refract!, globe?.refract ?? 1);
     const there = aloft && frameAt(aloft.up);
     const moons = !aloft

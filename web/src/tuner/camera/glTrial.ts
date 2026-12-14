@@ -34,6 +34,7 @@ import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
 import { SKY_GLSL, SUN_CD, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
+import { AURORA_STORE, AuroraPass } from './glAurora.ts';
 import { Terrain } from './glTerrain.ts';
 import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
@@ -41,6 +42,8 @@ import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
 import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points, woodedAt } from './land.ts';
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
+/** Its moving sky held still (the aurora's flow), as the plants are: ?still, or the player's reduced motion. */
+const STILL_SKY = typeof location !== 'undefined' && (new URLSearchParams(location.search).has('still') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { groundLight, LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
@@ -1082,6 +1085,8 @@ export class TrialRenderer {
   /** All the old near land there should be is made. */
   private whole = false;
   private sky: Sky360;
+  /** The aurora's picture each beat (glAurora.ts), which the sky adds and, from over its floor, is laid over the land. */
+  private aurora: AuroraPass;
   /** How much of the sun's disc the eye sees (sunSeen.ts): what its glare is held to. */
   private sunSeen: SunSeen;
   /** Its light through the gaps of what stands before it, round their edges (sunShafts.ts). */
@@ -1120,6 +1125,24 @@ export class TrialRenderer {
   get loading(): number {
     return this.load.total ? this.load.done / this.load.total : 1;
   }
+  /**
+   * The aurora's picture for this beat (glAurora.ts AuroraPass), and how much of the sky's units it is for the sky to add (Sky360.aurora): from where the eye is,
+   * as the sky is drawn (its window's ways, its frame, its height); none while the eye cannot see it (its brightest under a few ten-thousandths of white as the
+   * eye is open: by day, under the sky's light) nor on a world without one.
+   */
+  private auroraNow(from: Aloft | null, way: readonly number[], w: number, h: number) {
+    const a = from?.globe.aurora ?? null;
+    const eye = this.sky.eyeNow();
+    const main = a?.now.light.main;
+    const seen = a && eye && main ? eye.exposure * eye.adapt * a.now.kr * (0.2126 * main[0] + 0.7152 * main[1] + 0.0722 * main[2]) : 0;
+    const R = GLOBE / 1000;
+    const view = from && a ? { way, frame: frameAt(from.up).flat(), eye: from.up.map((c) => c * (R + from.y / 1000)) as unknown as V3, pole: a.pole, night: a.night, radiusKm: R } : null;
+    this.aurora.draw(w, h, view, this.holes ? null : (a?.now ?? null), seen);
+    this.sky.aurora = this.aurora.shown ? 1 / AURORA_STORE : 0;
+    this.sky.auroraTex = this.aurora.tex;
+    this.sky.auroraOver = !!(from && a && from.y / 1000 > a.now.heights.floor);
+  }
+
   private lazy(vertex: string, fragment: string, feedback: readonly string[] | null = null): Made {
     const ref = requestProgram(this.gl, vertex, fragment, undefined, feedback);
     const made: Made = { p: null as unknown as WebGLProgram, u: {} };
@@ -1258,6 +1281,7 @@ export class TrialRenderer {
     this.sky = new Sky360(gl, (_, v, f) => this.lazy(v, f));
     this.sunSeen = new SunSeen(gl, (v, f) => this.lazy(v, f));
     this.shafts = new SunShafts(gl, (v, f) => this.lazy(v, f));
+    this.aurora = new AuroraPass(gl, (v, f) => this.lazy(v, f), STILL_SKY);
     this.sky.flatLand = !terrain;
     if (terrain) this.painted = new GroundPaint(gl);
     this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f));
@@ -1830,7 +1854,7 @@ export class TrialRenderer {
     };
     // (Every other body, its way where the eye is, as the sky has it: its moons, its giant, its other suns (from the planet's middle, its z the sky's ahead, else).)
     const sky_ = v.sky;
-    const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : sky_.suns?.[b.which]?.at) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));
+    const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : b.kind === 'sun' ? sky_.suns?.[b.which]?.at : null) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));
     return starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });
   }
 
@@ -1848,7 +1872,7 @@ export class TrialRenderer {
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
     this.sky.room = view.jumper && origin.atGate ? cabinFor(view.jumper.parked, view.jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
-    this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : view.sky?.suns?.[m.which]?.at[1] })) };
+    this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)
@@ -1930,7 +1954,10 @@ export class TrialRenderer {
     // (The sun's glare as much as its disc was seen when last read: none through the gate's stone, the land, the leaves.)
     this.sunWay = [v.sky.sun[0], v.sky.sun[1], -v.sky.sun[2]];
     this.sky.sunSeen = this.sunSeen.seen;
-    if (v.globe) this.sky.see(aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }, v.sky);
+    const seenFrom: Aloft | null = v.globe ? (aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }) : null;
+    if (seenFrom) this.sky.see(seenFrom, v.sky);
+    // The aurora's picture for this beat, from where the eye is, as the sky is drawn (glAurora.ts): only while the eye can see it.
+    this.auroraNow(seenFrom, way, w, h);
     const back = v.light.from;
     this.eyeWays = [axes[0] as unknown as V3, axes[1] as unknown as V3];
     this.parkShip(v, bare);
@@ -2139,6 +2166,11 @@ export class TrialRenderer {
       gl.depthRange(0, 1);
     }
     // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)
+    // (From above the aurora's floor all the land lies under it: its picture laid over what is drawn, through the eye's curve; the sky added its own.)
+    const auroraSky = seenFrom?.globe.aurora;
+    const eyeNow = this.sky.eyeNow();
+    if (auroraSky && eyeNow && !this.holes && !v.plain && seenFrom!.y / 1000 > auroraSky.now.heights.floor)
+      this.aurora.overLand((eyeNow.exposure * eyeNow.adapt) / AURORA_STORE, [eyeNow.adapt, SUN_CD / (eyeNow.exposure * eyeNow.adapt)]);
     const seeSun = v.close ? times(shape(0.08, 900), turn) : see;
     if (!v.plain && !this.holes) this.sunSeen.measure(seeSun, this.sunWay, v.sky.sunRadius);
     // (Its light through the gaps of the crowns and round their edges, spread from the bright sky round it: while it is up and in the view or near it.)

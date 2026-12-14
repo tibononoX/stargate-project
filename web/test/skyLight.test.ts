@@ -122,7 +122,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
   it('meters the land round the eye with the sky, lit as it is, times what it reflects', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;');
-    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);');
+    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);');
     // (By what the land round the eye reflects, not by the world's palette on the whole: a desert's sand had been metered as a meadow.)
     const trial = source('glTrial.ts');
     expect(trial).toContain('    this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];');
@@ -251,7 +251,7 @@ describe('every moon lighting the air and the land (docs/real-sky-plan/05 phase 
     const world = source('world.ts');
     expect(world).toContain('  return all.sort((a, b) => b.k - a.k).slice(0, MOONS_LIT).map(({ at, light, which }) => ({ at, light, which }));');
     expect(world).not.toContain('moonLightOf(');
-    expect(source('glTrial.ts')).toContain("    const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : sky_.suns?.[b.which]?.at) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));");
+    expect(source('glTrial.ts')).toContain("    const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : b.kind === 'sun' ? sky_.suns?.[b.which]?.at : null) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));");
   });
 });
 

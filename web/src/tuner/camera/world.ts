@@ -1,14 +1,15 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
-import { landCover, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { landCover, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import type { SkyGiant, SkyNow, SkySun } from './glSky360.ts';
+import { SUN_CD, type SkyGiant, type SkyNow, type SkySun } from './glSky360.ts';
 import { airLayers } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { covered, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
+import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
+import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, reflects, type LandLight } from './light.ts';
 import { CHANNELS, type GlobeMap } from './globeMap.ts';
@@ -148,9 +149,11 @@ function airglowOf(): { light: V3; at: [number, number] } {
  * of what it reflects, (R/d)² of it), by its phase; its other suns', as much as is not hidden. Each its way from the planet's middle; what it is, and
  * which (the sky's moon or sun: its way where the eye is); bright enough to count by day (a ten-thousandth of the sun's: a second sun, a lit giant).
  */
-export type BodyLight = { at: V3; light: V3; kind: 'moon' | 'giant' | 'sun'; which: number; bright: boolean };
-function bodyLightsOf(h: Heavens): BodyLight[] {
+export type BodyLight = { at: V3; light: V3; kind: 'moon' | 'giant' | 'sun' | 'aurora'; which: number; bright: boolean };
+function bodyLightsOf(h: Heavens, aurora: AuroraSky | null = null): BodyLight[] {
   const all: BodyLight[] = moonLightsOf(h).map((m) => ({ ...m, kind: 'moon' as const, bright: false }));
+  // (And the aurora's, from where its light comes on the whole at the gate (auroraSkyAt).)
+  if (aurora && aurora.land[0] + aurora.land[1] + aurora.land[2] > 0) all.push({ at: aurora.from, light: aurora.land, kind: 'aurora', which: 0, bright: false });
   if (h.giant) {
     const far = Math.hypot(...h.giant.at);
     const way = h.giant.at.map((c) => c / far) as unknown as V3;
@@ -200,9 +203,11 @@ export function globeAt(time: number, kind: WeatherKind) {
   const h = heavensNow(time);
   const w = weatherAt(ENV, SEED, time, kind);
   const { low, convection } = decksOf(w, ENV, SEED, BODY);
+  const aurora = auroraSkyAt(time, h);
   return {
     moonLights: moonLightsOf(h),
-    bodyLights: bodyLightsOf(h),
+    bodyLights: bodyLightsOf(h, aurora),
+    aurora,
     giant: h.giant && { at: [h.giant.at[0], h.giant.at[1] - RADIUS, h.giant.at[2]] as V3, radius: h.giant.radius, axis: h.giant.axis, meridian: h.giant.meridian, face: h.giant.face },
     suns: h.suns.map((s) => ({ way: s.way, radius: s.radius, light: sunTint(s), behind: s.behind, hidden: s.hidden })),
     airglow: airglowOf(),
@@ -274,4 +279,50 @@ export function planetReflects(): V3 {
   });
   reflectedBy = { map, albedo };
   return albedo;
+}
+
+/** The world's star system, for its aurora (its space weather, its oval, whether it goes round a giant). */
+let systemFor: { env: typeof ENV; system: ReturnType<typeof starSystem> } | null = null;
+const systemNow = () => {
+  if (systemFor?.env !== ENV) systemFor = { env: ENV, system: starSystem(ENV, SEED) };
+  return systemFor.system;
+};
+/**
+ * The aurora at a moment (aurora.ts, docs/real-sky-plan/05 phase 5), or none: no air to glow (under 0.05 bar, as the 2D's), no field and not a giant's moon.
+ * Its oval the system's (every star's wind in it), its strength its space weather, its breakups, its heights by its air, its lines' light by what its air is.
+ */
+export function auroraAt(time: number): AuroraNow | null {
+  if (ENV.atmosphere.pressure <= 0.05) return null;
+  const system = systemNow();
+  const activity = auroraActivity(system, SEED, time);
+  const oval = auroraOval(activity, system.planet.oval, system.giant !== null);
+  if (!oval) return null;
+  const dance = auroraDance(SEED, time, activity);
+  return { ...oval, activity, dance, kr: auroraKr(activity, dance), heights: auroraHeights(activity, BODY.scaleHeight), light: auroraLight(ENV, SUN_CD), seed: SEED };
+}
+/**
+ * The aurora as the sky draws it and lights the land by it: itself; its magnetic pole and the way away from the sun (the gate's land's frame, from the planet's
+ * middle); its light at the gate (aurora.ts auroraOnLand): on level ground, as a share of the star's light by colour as every body's is, from the way it comes
+ * from on the whole (its light on a face turned to it, so much that level ground has what it does); its light over the sky's upper half, a steradian, in the
+ * sky's units (the eye's meter's). Worked out again every two seconds of its time (it changes over minutes).
+ */
+export type AuroraSky = { now: AuroraNow; pole: V3; night: V3; land: V3; from: V3; sky: V3 };
+let auroraKept: { key: number; env: typeof ENV; facing: number; sky: AuroraSky | null } | null = null;
+function auroraSkyAt(time: number, h: Heavens): AuroraSky | null {
+  const key = Math.floor(time / 2000);
+  if (auroraKept?.key === key && auroraKept.env === ENV && auroraKept.facing === facing) return auroraKept.sky;
+  const now = auroraAt(time);
+  let sky: AuroraSky | null = null;
+  if (now) {
+    const pole = gateBasis(planetMade()?.place.latitude ?? ENV.day.latitude, facing).axis;
+    const night = h.sun.map((c) => -c) as unknown as V3;
+    const on = auroraOnLand(now, UP, pole, night, RADIUS / 1000);
+    const star = starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation);
+    // (On a face turned to it as much as level ground's share: never more than three times level ground's, from low down.)
+    const facingUp = Math.max(1 / 3, on.from[1]);
+    const land = on.light.map((c, i) => c / facingUp / Math.max(1e-9, star[i]!)) as unknown as V3;
+    sky = { now, pole, night, land, from: on.from, sky: on.sky };
+  }
+  auroraKept = { key, env: ENV, facing, sky };
+  return sky;
 }

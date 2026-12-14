@@ -38,4 +38,14 @@ describe('Play in 3D draws nothing the player cannot see', () => {
     expect(trial).toMatch(/const sunAt = [^\n]*sunOnWindow\(seeSun, this\.sunWay, h\) : null;\n    if \(sunAt\) this\.shafts\.draw\(/);
     expect(read('sunSeen.ts')).toMatch(/!inWindow\(see, sun\)\) return;/);
   });
+
+  it('the aurora, only while the eye can see it, and only along the ways that pass by its ovals', () => {
+    const aurora = read('glAurora.ts');
+    // (None drawn while it is too faint for the eye as it is open: by day, under a bright moon's sky; none on a world without one.)
+    expect(aurora).toMatch(/if \(!aurora \|\| !view \|\| !p \|\| !this\.works \|\| seen < 3e-4\) return;/);
+    // (A way that misses its layer, or passes by its ovals, is left at once; steps far from every ribbon cost nothing more.)
+    expect(aurora).toContain('  if (to <= from) discard;');
+    expect(aurora).toContain('      if (abs(rho - r0 - sweep) > 560.0) continue;');
+    expect(trial).toContain('    this.auroraNow(seenFrom, way, w, h);');
+  });
 });
