@@ -9,7 +9,7 @@ import { HUNG, LONG, cockpit, zigzag } from './cockpit.ts';
 import { COLOURS, MAT, Mesh, add, cross, dot, mul, sub, unit, withHole, type Corner } from './mesh.ts';
 import { RAMP, REAR_SUNK, TILE, doorway, rearSurface } from './ramp.ts';
 import { inset, keepSide, triangles, type P2, type Surface, type V3 } from './relief.ts';
-import { Inside, TRAY, bay, ceiling, hung, tubesOf, type Bay, type Half, type Side } from './room.ts';
+import { Inside, TRAY, bay, ceiling, hung, tubesOf, type Bay, type Half, type Side, type Tube } from './room.ts';
 import { WELL } from './pods.ts';
 import { ends, type Shape } from './shape.ts';
 
@@ -130,7 +130,10 @@ export function cabin(rooms: Rooms, s: Shape, half: readonly { p: P2; n: P2; s: 
   const open = { z: [WELL.aft, WELL.fore] as const, up: WELL.high };
   const bays = POSTS.map((post, i): Bay => ({ post: at(post), shell: SHELL, to: i ? at(POSTS[i - 1]!) : at(-1.3), ...(i % 2 === 0 && { strut: STRUT }), open }));
   const last: Bay = { post: at(POSTS[2]) + 0.8, shell: 0.2, to: at(POSTS[2]), wall: at(POSTS[2]) + 1.2, open };
-  const mesh = new Inside(aft, [behindRear, inside.aft], sides.flatMap((q) => [...bays.flatMap((b) => tubesOf(q, b)), ...tubesOf(q, { ...last, post: BULKHEAD + 0.1 })]));
+  // (Its grooves' lamps, lighting its vault from under it, kept with its lamps overhead; its bays' lamps its side lamps: the owner, 2026-12-14, "Under
+  // daylight they're too dim", the aft cabin lit by its lamps overhead alone till one nears the seats.)
+  const roofed = (t: Tube): Tube => (t.up ? { ...t, roof: true } : t);
+  const mesh = new Inside(aft, [behindRear, inside.aft], sides.flatMap((q) => [...bays.flatMap((b) => tubesOf(q, b)), ...tubesOf(q, { ...last, post: BULKHEAD + 0.1 })].map(roofed)));
   for (const q of sides) for (const b of [...bays, last]) bay(mesh, q, b);
   ceiling(mesh, FLOOR, at(-1.4), BULKHEAD + 0.2, bays);
   // (A handle to hold on to either side between its trays, hung from the black over them, a small box behind it.)

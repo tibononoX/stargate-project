@@ -50,7 +50,7 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
-import { DOWN, HEADLAMP, JUMPER_ASKED, LAMPS_AFTER, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type ShipPart } from './jumperHere.ts';
+import { DOWN, HEADLAMP, JUMPER_ASKED, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -86,6 +86,7 @@ import { ControlsPage } from './ControlsPage.tsx';
 import { airLimit, airSpeedOf, type AirSpeed } from './airSpeed.ts';
 import { hudOf, type Hud } from './jumperHud.ts';
 import { onScreenTop } from './glHudPane.ts';
+import { lampHit, lampsLit } from './jumperLampSounds.ts';
 import { JumperFlightTuner } from './JumperFlightTuner.tsx';
 import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
@@ -813,8 +814,10 @@ export function CameraTrial() {
     let shipTo = { ramp: 0, door: 1 };
     let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 0, speed: 0 }, door: { at: 1, speed: 0 } };
     let shipLook: ShipLook = PARKED_LOOK;
-    let shipLamps: LampsKept = { lamps: { cockpit: false, aft: false }, away: LAMPS_AFTER };
-    let shipLampsWay = PARKED_LOOK.power;
+    let shipLamps: LampsKept = { lamps: LAMPS_OUT, away: LAMPS_AFTER };
+    let shipLampsWay = LAMPS_DARK;
+    /** How many of its lamps' sounds have been played, each its own. */
+    let lampHits = 0;
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
@@ -1297,11 +1300,14 @@ export function CameraTrial() {
       const key = controls.using();
       if (parked) {
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
-        // (Its lamps lit room by room as he comes in, both out a few seconds after he leaves the ship: jumperHere.ts `lampsAsked`, `lampsKept`.)
-        // (Powered, both lit: jumperFly.ts.)
-        shipLamps = ship?.on ? { lamps: { cockpit: true, aft: true }, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }), dt);
+        // (Its lamps lit stage by stage as he comes in, its dashboard once he sits in a pilot's seat, all out a few seconds after he leaves the ship:
+        // jumperHere.ts `lampsAsked`, `lampsKept`. Powered, all lit: jumperFly.ts.)
+        const lampsWere = shipLamps.lamps;
+        shipLamps = ship?.on ? { lamps: LAMPS_ALL, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }, pilotSeat), dt);
+        // (Each group heard as it comes on, through the place: jumperLampSounds.ts.)
+        for (const group of lampsLit(lampsWere, shipLamps.lamps)) audio.ambiencePlay(lampHit(group, ++lampHits));
         shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);
-        const look = { ...PARKED_LOOK, power: lampsShown(shipLampsWay), drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        const look = { ...PARKED_LOOK, ...lampsLook(lampsShown(shipLampsWay)), drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }
@@ -2209,7 +2215,7 @@ export function CameraTrial() {
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) on the red button of an idle DHD opens it, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD, and the book closes. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
-            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea up to its world’s orbital speed, never under 7 m over the land; X again: hover, its pods in. K: its ramp up or down; on its dashboard before each pilot’s seat, its HUD, coming on with its power: its artificial horizon, its speed, its height over the sea (ALT) and over what is under it (RAD), the air’s pressure there (AIR, its speed limited by how thick the air is: some 1.5 times the speed of sound in an air like Earth’s at sea level, faster as it thins, none without air), the G felt, its throttle, its speed over the last few seconds, and in its own frame where it goes (blue) and what pushes it (orange); flying at night, its lamps overhead go out, its panels and the strips along its walls its only light, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
+            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea up to its world’s orbital speed, never under 7 m over the land; X again: hover, its pods in. K: its ramp up or down; on its dashboard before each pilot’s seat, its HUD, coming on with its power: its artificial horizon, its speed, its height over the sea (ALT) and over what is under it (RAD), the air’s pressure there (AIR, its speed limited by how thick the air is: some 1.5 times the speed of sound in an air like Earth’s at sea level, faster as it thins, none without air), the G felt, its throttle, its speed over the last few seconds, and in its own frame where it goes (blue) and what pushes it (orange); flying at night, its lamps overhead go out, its side lamps and its dashboard its only light, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Its lamps come on as you go in: its aft cabin’s overhead at the ramp, its cockpit’s overhead at the door between them, its side lamps in both as you near the seats, its dashboard once you sit in a pilot’s seat, each coming up with its own sound; all go out a few seconds after you leave it. Every key is yours to change in Options &gt; Controls.</span>
           </HelpTip>
         }
         pages={{

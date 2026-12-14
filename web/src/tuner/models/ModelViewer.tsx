@@ -55,7 +55,7 @@ type Shown = { orbit: RefObject<Orbit>; stage: Stage; from: (o: Orbit) => V3 };
  * The jumper flying or on the grass, its cockpit's lamps lit and its aft cabin's (each apart), how far down its ramp is to go (0 shut, 1 down), how far out its pods (0 in, 1 out: only flying,
  * as the show opens them), how far open the door between its rooms (0 shut, 1 open), its headlight lit, how far out its weapon bays (0 in, 1 out).
  */
-type ShipShow = { flying: boolean; power: { cockpit: boolean; aft: boolean }; ramp: number; pods: number; door: number; head: boolean; weapons: number };
+type ShipShow = { flying: boolean; power: { cockpit: boolean; aft: boolean; sides: boolean; dash: boolean }; ramp: number; pods: number; door: number; head: boolean; weapons: number };
 
 const DEG = Math.PI / 180;
 /** `ship`: how the jumper is to be shown, seen from there. */
@@ -311,7 +311,7 @@ function Ship({ orbit, stage, from, flying, power, ramp, pods, door, head, weapo
       const { centre } = jumper();
       const far = Math.max(0.1, Math.hypot(eye[0] - centre[0], eye[1] - centre[1] - lift, eye[2] - centre[2]));
       level.current = PINNED ?? levelFor((focalOf(stage) * dprNow()) / far, level.current);
-      r.draw(jumper(level.current), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: { cockpit: power.cockpit ? 1 : 0, aft: power.aft ? 1 : 0 }, drive: flies ? 1 : 0, turn: rampDown(STANDS) * on.ramp.at, pods: on.pods.at, door: on.door.at, head: head ? 1 : 0, weapons: on.weapons.at });
+      r.draw(jumper(level.current), { eye, right, up, back, focal: focalOf(stage) }, stage, dprNow(), from(o), { lift, power: { cockpit: power.cockpit ? 1 : 0, aft: power.aft ? 1 : 0 }, panels: { sides: power.sides ? 1 : 0, dash: power.dash ? 1 : 0 }, drive: flies ? 1 : 0, turn: rampDown(STANDS) * on.ramp.at, pods: on.pods.at, door: on.door.at, head: head ? 1 : 0, weapons: on.weapons.at });
     },
     'model viewer',
   );
@@ -342,7 +342,9 @@ export function ModelViewer() {
   const tell = useCallback((t: TreeMesh | null, now: string | null) => setTreeFacts(t && { full: t.full.length / 36, mid: t.mid.length / 36, now }), []);
   const [ship, setShip] = useState<ShipShow>(() => {
     const part = (name: string) => (asked.has(name) ? Math.min(1, Math.max(0, Number(asked.get(name) || 1) || 0)) : 0);
-    return { flying: asked.has('flying') || part('pods') > 0, power: { cockpit: !['', 'cockpit'].includes(asked.get('unlit') ?? 'lit'), aft: !['', 'aft'].includes(asked.get('unlit') ?? 'lit') }, ramp: part('ramp'), pods: part('pods'), door: asked.has('door') ? part('door') : 1, head: asked.has('headlight'), weapons: part('weapons') };
+    // (?unlit: all its lamps out; ?unlit=cockpit, aft, sides or dash: those alone.)
+    const lit = (lamps: string) => !['', lamps].includes(asked.get('unlit') ?? 'lit');
+    return { flying: asked.has('flying') || part('pods') > 0, power: { cockpit: lit('cockpit'), aft: lit('aft'), sides: lit('sides'), dash: lit('dash') }, ramp: part('ramp'), pods: part('pods'), door: asked.has('door') ? part('door') : 1, head: asked.has('headlight'), weapons: part('weapons') };
   });
   const [rocks, setRocks] = useState(() => rockAsked(asked));
   const [rockTriangles, setRockTriangles] = useState<readonly number[]>([]);
@@ -577,8 +579,11 @@ export function ModelViewer() {
             {box_('Its weapon bays out', ship.weapons > 0, (v) => setShip({ ...ship, weapons: v ? 1 : 0 }))}
             {box_('Its door open', ship.door > 0, (v) => setShip({ ...ship, door: v ? 1 : 0 }))}
             {box_('Its headlight on', ship.head, (v) => setShip({ ...ship, head: v }))}
-            {box_('Its cockpit’s lamps lit', ship.power.cockpit, (v) => setShip({ ...ship, power: { ...ship.power, cockpit: v } }))}
-            {box_('Its aft cabin’s lamps lit', ship.power.aft, (v) => setShip({ ...ship, power: { ...ship.power, aft: v } }))}
+            {/* (Its lamps, each group on its own, as they come on as one goes in: camera/jumperHere.ts lampsAsked.) */}
+            {box_('Its aft cabin’s lamps overhead lit', ship.power.aft, (v) => setShip({ ...ship, power: { ...ship.power, aft: v } }))}
+            {box_('Its cockpit’s lamps overhead lit', ship.power.cockpit, (v) => setShip({ ...ship, power: { ...ship.power, cockpit: v } }))}
+            {box_('Its side lamps lit', ship.power.sides, (v) => setShip({ ...ship, power: { ...ship.power, sides: v } }))}
+            {box_('Its dashboard lit', ship.power.dash, (v) => setShip({ ...ship, power: { ...ship.power, dash: v } }))}
             <p className="models-facts">
               {JUMPER.long} m long, {JUMPER.wide} m wide, {JUMPER.tall} m tall, its pods in: {trianglesOf(jumper()).toLocaleString('en')} triangles; further away,
               coarser: {LEVELS.slice(1).map((k) => trianglesOf(jumper(k)).toLocaleString('en')).join(', ')}.

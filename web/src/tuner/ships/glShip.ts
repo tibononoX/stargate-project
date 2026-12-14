@@ -145,11 +145,22 @@ ${world ? '  v_chart = (u_park * vec4(q, 1.0)).xyz;\n  round_(v_chart);\n' : ''}
 const LAMP_LUX = 1000;
 /** How bright what glows of it is, cd/m²: its lamps' tubes and sheets, its beacon, its nozzles, its headlight (a lamp's diffuser to an LED's). */
 const GLOWS = { lamp: 4000, beacon: 3000, engine: 20000, head: 20000 } as const;
+/**
+ * What of its lit parts goes with which of its lamps (camera/jumperHere.ts lampsAsked): over `roof` (m over its floor), with the lamps overhead of its room
+ * (its hung lamps, its ceiling's); in the cockpit forward of `dash.along` (m from the bulkhead) and under `dash.high`, with its dashboard (its desks, its
+ * console, the dash); the rest, its bays' lamps in both rooms and the cockpit's white panels on the walls, with its side lamps.
+ */
+export const COCKPIT_GLOWS = { roof: 1.75, dash: { along: 1.9, high: 1.1 } } as const;
+/**
+ * The side lamps a tad warmer (the owner, 2026-12-14: "make the side lights a tad warmer"): their light's colour (before, 1, 0.85, 0.65); their faces' own
+ * colour (room.ts WARM, the white panels) times `face`.
+ */
+export const SIDE_WARM = { light: [1, 0.8, 0.57] as V3, face: [1, 0.94, 0.84] as V3 } as const;
 const fsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 ${world ? '#define WORLD' : ''}
 in vec3 v_normal; in vec3 v_colour; in vec3 v_at; in vec3 v_hull; in vec3 v_world; in vec4 v_local; flat in vec3 v_how;
-uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_shipEye; uniform vec2 u_power; uniform float u_panels; uniform float u_drive; uniform float u_glow; uniform float u_door; uniform float u_head; uniform float u_lift;
+uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_shipEye; uniform vec2 u_power; uniform vec2 u_panels; uniform float u_drive; uniform float u_glow; uniform float u_door; uniform float u_head; uniform float u_lift;
 // The ramp's outline where it is now; what the sun sees of the ship (its depths), and how a place of the hull is put on that.
 uniform vec3 u_lid[6]; uniform mat4 u_light; uniform sampler2DShadow u_lit; uniform vec4 u_turn;
 // The picture of the windshield frame's glyphs.
@@ -320,8 +331,28 @@ float fore(vec3 p) { return (p.z + ${f(LEAN)} * (p.y - ${f(FLOOR)}) - ${f(Number
 float side(vec3 p, vec3 n) { float a = fore(p); return abs(a) < ${f(Number((THICK / 2 + 0.01).toFixed(4)))} ? dot(n, ${vec([0, Number((LEAN / Math.hypot(1, LEAN)).toFixed(4)), Number((1 / Math.hypot(1, LEAN)).toFixed(4))])}) : a; }
 // How far the lamps of the room a place is in are lit: the cockpit's, or the aft cabin's (and what is aft of that, the ramp).
 float mine(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? u_power.x : u_power.y; }
-// How far its lit panels and the strips along its walls are lit: in the cockpit apart from its lamps overhead (ShipLook panels: flown at night, these alone).
-float panels(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? u_panels : u_power.y; }
+// How far its side lamps (the lamps of its bays and their grooves, in both rooms; the cockpit's white panels) and its dashboard (its desks, its console,
+// the dash) are lit, apart from its lamps overhead (ShipLook panels; the owner: "Side lamps from the aft should be part of the same group as cockpit side
+// lights"); the aft cabin has no dashboard: its pale light, as its own lamps overhead.
+vec2 panels(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? u_panels : vec2(u_panels.x, u_power.y); }
+// The second channel of the light near the walls: in the cockpit its desks' pale blue; in the aft cabin its grooves', warm, with its lamps overhead.
+vec3 paleOf(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? vec3(0.72, 0.95, 1.1) : vec3(1.0, 0.9, 0.74); }
+// How far what glows there is lit: up in its roof with the lamps overhead of its room; in the cockpit low and forward with its dashboard; else with its
+// side lamps.
+float glowing(vec3 p, vec3 n) {
+  bool fore = side(p, n) >= 0.0;
+  if (p.y > ${f(Number((FLOOR + COCKPIT_GLOWS.roof).toFixed(4)))}) return fore ? u_power.x : u_power.y;
+  return fore && p.z > ${f(Number((BULKHEAD + COCKPIT_GLOWS.dash.along).toFixed(4)))} && p.y < ${f(Number((FLOOR + COCKPIT_GLOWS.dash.high).toFixed(4)))} ? u_panels.y : u_panels.x;
+}
+// The side lamps' light: a warm white, warmer than the lamps overhead (the owner: "make the side lights a tad warmer").
+const vec3 SIDE_WARM = ${vec(SIDE_WARM.light)};
+// What glows there tinted: the side lamps' warmer, the rest as they are.
+vec3 glowTint(vec3 p, vec3 n) {
+  bool fore = side(p, n) >= 0.0;
+  bool roof = p.y > ${f(Number((FLOOR + COCKPIT_GLOWS.roof).toFixed(4)))};
+  bool dash = fore && p.z > ${f(Number((BULKHEAD + COCKPIT_GLOWS.dash.along).toFixed(4)))} && p.y < ${f(Number((FLOOR + COCKPIT_GLOWS.dash.high).toFixed(4)))};
+  return roof || dash ? vec3(1.0) : ${vec(SIDE_WARM.face)};
+}
 float across(vec3 p, vec3 n, vec3 to) {
   float a = fore(p), b = fore(to);
   if (side(p, n) * b >= 0.0) return 1.0;
@@ -374,7 +405,7 @@ vec3 within(vec3 col, vec3 n, bool ramp, float sheen, vec2 near) {
   // its lamps', lux.)
   float nl = dot(n, u_sun), sun = nl > 0.0 ? nl * sunny(v_hull, n) * v_shine.w : 0.0;
   vec3 v = normalize(u_shipEye - v_world);
-  vec3 lamp = vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + (vec3(1.0, 0.85, 0.65) * (1.5 * near.x) + vec3(0.72, 0.95, 1.1) * near.y) * panels(v_hull, n);
+  vec3 lamp = vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y;
   vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + lamps_(n));
   lit += sheen * (u_direct * 0.07 * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun + sky(reflect(-v, n)) * 0.25 * min(day, 1.0) * pow(1.0 - max(dot(n, v), 0.0), 5.0));
   return seen_(lit, 1.0);
@@ -385,7 +416,7 @@ vec3 within(vec3 col, vec3 n, bool ramp, float sheen, vec2 near) {
   vec3 lit = mix(col * around * min(day, 1.0), col * vec3(1.27, 1.2, 0.98), sun) * u_day;
   vec3 v = normalize(u_shipEye - v_world);
   lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun * 0.2 * u_day + sky(reflect(-v, n)) * 0.09 * day * pow(1.0 - max(dot(n, v), 0.0), 3.0));
-  lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + (vec3(1.0, 0.85, 0.65) * (1.5 * near.x) + vec3(0.72, 0.95, 1.1) * near.y) * mine(v_hull, n));
+  lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y);
   return pow(max(lit, 0.0), vec3(0.9));
 #endif
 }
@@ -484,10 +515,10 @@ void main() {
   if (mat == ${MAT.grille}) col = grille(col, v_local.xy, v_local.z);
 #ifdef WORLD
   // (Out, as what is by them; lit, their own light.)
-  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { vec3 r = reflects(col); o = vec4(seen_(r * (0.22 * (u_ambient + lamps_(n)) + CD(${f(GLOWS.lamp)} * panels(v_hull, n))), 1.0), 1.0); return; }
+  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { vec3 r = reflects(col); o = vec4(seen_(r * (0.22 * (u_ambient + lamps_(n)) + CD(${f(GLOWS.lamp)} * glowing(v_hull, n)) * glowTint(v_hull, n)), 1.0), 1.0); return; }
   if (mat == ${MAT.beacon}) { vec3 r = reflects(col); o = vec4(seen_(r * (open_(n) + lamps_(n) + CD(${f(GLOWS.beacon)} * u_drive)), 1.0), 1.0); return; }
 #else
-  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { o = vec4(col * (0.22 + 0.95 * mine(v_hull, n)), 1.0); return; }
+  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { o = vec4(col * (0.22 + 0.95 * glowing(v_hull, n) * glowTint(v_hull, n)), 1.0); return; }
   if (mat == ${MAT.beacon}) { o = vec4(col * (0.25 + 0.9 * u_drive), 1.0); return; }
 #endif
   if (mat == ${MAT.engine}) {
@@ -587,8 +618,12 @@ function sunView(sun: V3, ship: Jumper | null, turn: number): Float32Array {
 export type ShipLook = {
   lift: number;
   power: { cockpit: number; aft: number };
-  /** How lit its cockpit's panels and the strips along its walls are, apart from its lamps overhead (none: as those, `power.cockpit`): flown at night, these alone. */
-  panels?: number;
+  /**
+   * How lit its side lamps (its bays' lamps and their grooves in both rooms, the cockpit's white panels) and its cockpit's dashboard (its desks, its
+   * console, the dash) are, apart from its lamps overhead (none: as the cockpit's, `power.cockpit`): coming on one after the other as one goes in
+   * (camera/jumperHere.ts lampsAsked), flown at night these alone.
+   */
+  panels?: { sides: number; dash: number };
   drive: number;
   turn: number;
   pods: number;
@@ -886,7 +921,7 @@ export class ShipRenderer {
     gl.uniformMatrix4fv(u.u_park!, false, parkedMatrix(parked));
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
-    if (u.u_panels) gl.uniform1f(u.u_panels, look.panels ?? look.power.cockpit);
+    if (u.u_panels) gl.uniform2f(u.u_panels, look.panels?.sides ?? look.power.cockpit, look.panels?.dash ?? look.power.cockpit);
     gl.uniform1f(u.u_door!, look.door);
     gl.uniform1f(u.u_head!, look.head);
     gl.uniform1f(u.u_drive!, look.drive);
@@ -985,6 +1020,7 @@ export class ShipRenderer {
     gl.uniform3fv(u.u_shipEye!, eye.eye);
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
+    if (u.u_panels) gl.uniform2f(u.u_panels, look.panels?.sides ?? look.power.cockpit, look.panels?.dash ?? look.power.cockpit);
     gl.uniform1f(u.u_door!, look.door);
     gl.uniform1f(u.u_head!, look.head);
     gl.uniform1f(u.u_drive!, look.drive);

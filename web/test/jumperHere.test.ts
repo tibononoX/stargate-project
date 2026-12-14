@@ -4,11 +4,15 @@
 // shadow in the land's maps.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CABIN, DOWN, LAMPS_AFTER, LAMPS_AT, LAMPS_DIM, LAMPS_TIME, cabinFor, lampsDim, lampsKept, panelsDim, type LampsKept, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
+import { CABIN, DOWN, LAMPS_AFTER, LAMPS_ALL, LAMPS_AT, LAMPS_DARK, LAMPS_OUT, LAMPS_DIM, LAMPS_TIME, cabinFor, lampsDim, lampsKept, panelsDim, type LampsKept, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsLook, lampsOn, lampsShown, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
+import { HUNG, SEATS } from '../src/tuner/ships/cockpit.ts';
+import { LAMP_SOUNDS } from '../src/tuner/camera/jumperLampSounds.ts';
+import { DASH } from '../src/tuner/ships/dash.ts';
+import { tubesOf } from '../src/tuner/ships/room.ts';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
 import { APRON, KAWOOSH, KAWOOSH_MARGIN, SHIP_MARGIN, SHIP_ROOM, SHIP_SPOT, clearBy, clearOfGate, onShip } from '../src/tuner/camera/land.ts';
 import { RAMP, rampDown } from '../src/tuner/ships/ramp.ts';
-import { WORLD_FS, WORLD_VS, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
+import { COCKPIT_GLOWS, SIDE_WARM, WORLD_FS, WORLD_VS, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 import { SHIP_GRASS } from '../src/tuner/camera/turf.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
 
@@ -107,6 +111,10 @@ describe('the jumper parked in Play in 3D', () => {
     // (Flown at night, its lamps overhead out, its panels and strips its light alone: the eye kept for their glow. Parked, or by day, as before.)
     expect(cabinFor(parked, { ...on, cockpit: 0 }, eye(2), 0.001).lux).toBeCloseTo(CABIN.glow * 0.001, 9);
     expect(cabinFor(parked, { ...on, cockpit: 0.3 }, eye(2), 0.3).lux).toBeCloseTo(CABIN.lux * 0.3, 9);
+    // (At night, the glow of its lamps themselves too, in either room: its walls dim round them. By day, nothing more.)
+    expect(cabinFor(parked, { cockpit: 0.001, aft: 0.001 }, eye(2), 0.001, 1).lux).toBeCloseTo((CABIN.lux + CABIN.night * CABIN.glow) * 0.001, 9);
+    expect(cabinFor(parked, { cockpit: 0.001, aft: 0.001 }, eye(-1), 0.001, 1).lux).toBeCloseTo((CABIN.lux + CABIN.night * CABIN.glow) * 0.001, 9);
+    expect(cabinFor(parked, on, eye(2), 1, 0).lux).toBe(CABIN.lux);
     expect(cabinFor(parked, on, eye(-7)).share).toBe(0);
     expect(cabinFor(parked, on, eye(0, 2.5)).share).toBe(0);
     const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');
@@ -195,79 +203,118 @@ describe('the jumper parked by every gate, kept clear', () => {
 });
 
 describe('the jumper’s lamps, lit as one comes in', () => {
-  // (The owner, 2026-12-14: the aft cabin's as he reaches the ramp's way in, the cockpit's at the door between them; both out again once he leaves.)
+  // (The owner, 2026-12-14: the aft cabin's as he reaches the ramp's way in, the cockpit's at the door between them; both out again once he leaves. Then,
+  // "going in the aft = roof aft lights turns on / Entering the cockpit = cockpit roof lights turns on / Approching the chairs = side lights turn on /
+  // Sitting in pilot/copilot seat = dashboard turns on".)
   const parked = { at: [3, 1.5, -7] as const, yaw: Math.PI / 3 };
   const feet = (z: number, x = 0, over = 0) => {
     const [cx, cy, cz] = outOfShip(parked, [x, FLOOR + over, z]);
     return { x: cx, y: cy + STANDS, z: cz };
   };
-  /** The lamps asked for after walking along its middle through so many places, from none lit. */
-  const along = (zs: readonly number[], x = 0, over = 0) => zs.reduce<Lamps>((was, z) => lampsAsked(was, parked, feet(z, x, over)), { cockpit: false, aft: false });
+  /** Lamps: the aft cabin's, the cockpit's overhead, its side lamps, its dashboard. */
+  const L = (aft: boolean, cockpit = false, sides = false, dash = false): Lamps => ({ aft, cockpit, sides, dash });
+  /** The lamps asked for after walking along its middle through so many places, from none lit; seated at the last if so. */
+  const along = (zs: readonly number[], x = 0, over = 0, seated = false) =>
+    zs.reduce<Lamps>((was, z, i) => lampsAsked(was, parked, feet(z, x, over), seated && i === zs.length - 1), LAMPS_OUT);
   const hinge = RAMP.hinge[1];
 
-  it('lights the aft cabin’s at its way in, the cockpit’s at the door between its rooms', () => {
-    expect(along([hinge - 2])).toEqual({ cockpit: false, aft: false });
-    expect(along([hinge - 2, hinge - LAMPS_AT.on + 0.05])).toEqual({ cockpit: false, aft: true });
-    expect(along([hinge - 2, hinge + 1, BULKHEAD - LAMPS_AT.on + 0.05])).toEqual({ cockpit: true, aft: true });
-    expect(along([hinge - 2, hinge + 1, BULKHEAD + 1.5])).toEqual({ cockpit: true, aft: true });
+  it('lights the aft cabin’s at its way in, the cockpit’s overhead at the door between its rooms, its side lamps by the seats, its dashboard once one sits', () => {
+    expect(along([hinge - 2])).toEqual(LAMPS_OUT);
+    expect(along([hinge - 2, hinge - LAMPS_AT.on + 0.05])).toEqual(L(true));
+    expect(along([hinge - 2, hinge + 1, BULKHEAD - LAMPS_AT.on + 0.05])).toEqual(L(true, true));
+    expect(along([hinge - 2, hinge + 1, BULKHEAD + LAMPS_AT.sides - 0.05])).toEqual(L(true, true));
+    expect(along([hinge - 2, hinge + 1, BULKHEAD + LAMPS_AT.sides + 0.05])).toEqual(L(true, true, true));
+    expect(along([hinge - 2, hinge + 1, BULKHEAD + 1.5])).toEqual(L(true, true, true));
+    expect(along([hinge - 2, hinge + 1, BULKHEAD + 1.5, BULKHEAD + 1.7], 0, 0, true)).toEqual(LAMPS_ALL);
+    // (The side lamps where the chairs are: the cockpit's seats, all forward of where they come on.)
+    for (const seat of SEATS) expect(seat.d).toBeGreaterThan(LAMPS_AT.sides);
   });
 
-  it('keeps both lit till one leaves the ship, then puts both out; not on and off where one stands at its way in', () => {
+  it('keeps all lit till one leaves the ship, then puts all out; not on and off where one stands at its way in', () => {
     // (The owner, 2026-12-14: "once the two inside lights have been turned on, they only turn off when the player leaves the jumper".)
     const inside = [hinge - 2, hinge + 1, BULKHEAD + 1];
-    expect(along([...inside, BULKHEAD - LAMPS_AT.off - 0.05])).toEqual({ cockpit: true, aft: true });
-    expect(along([...inside, hinge + 0.1])).toEqual({ cockpit: true, aft: true });
-    expect(along([...inside, hinge - LAMPS_AT.on - 0.2])).toEqual({ cockpit: true, aft: true });
-    expect(along([...inside, hinge - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: false });
-    expect(along([...inside, hinge - LAMPS_AT.off - 0.05, hinge + 0.1])).toEqual({ cockpit: false, aft: true });
-    expect(along([hinge - 2, hinge + 1, hinge - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: false });
+    const seated = (zs: readonly number[]) => zs.reduce<Lamps>((was, z) => lampsAsked(was, parked, feet(z)), along([...inside, BULKHEAD + 1.7], 0, 0, true));
+    expect(seated([BULKHEAD - LAMPS_AT.off - 0.05])).toEqual(LAMPS_ALL);
+    expect(seated([hinge + 0.1])).toEqual(LAMPS_ALL);
+    expect(seated([hinge - LAMPS_AT.on - 0.2])).toEqual(LAMPS_ALL);
+    expect(seated([hinge - LAMPS_AT.off - 0.05])).toEqual(LAMPS_OUT);
+    expect(seated([hinge - LAMPS_AT.off - 0.05, hinge + 0.1])).toEqual(L(true));
+    expect(along([hinge - 2, hinge + 1, hinge - LAMPS_AT.off - 0.05])).toEqual(LAMPS_OUT);
   });
 
-  it('lights the cockpit’s only with the aft cabin’s, in their order', () => {
-    expect(along([BULKHEAD + 1])).toEqual({ cockpit: true, aft: true });
-    expect(lampsAsked({ cockpit: true, aft: false }, parked, feet(hinge - 2))).toEqual({ cockpit: false, aft: false });
+  it('lights each only with those before it, in their order', () => {
+    expect(along([BULKHEAD + 1])).toEqual(L(true, true, true));
+    expect(lampsAsked(L(false, true, true, true), parked, feet(hinge - 2))).toEqual(LAMPS_OUT);
+    // (Its dashboard not for one seated before the side lamps are lit, nor out of its cockpit.)
+    expect(lampsAsked(L(true, true), parked, feet(BULKHEAD + 0.2), true)).toEqual(L(true, true));
+    expect(lampsAsked(L(true), parked, feet(hinge + 1), true)).toEqual(L(true));
   });
 
   it('lights nothing for one beside it or on its roof', () => {
-    expect(along([hinge + 1, BULKHEAD + 1], 2.4)).toEqual({ cockpit: false, aft: false });
-    expect(along([hinge + 1, BULKHEAD + 1], 0, 2.3)).toEqual({ cockpit: false, aft: false });
+    expect(along([hinge + 1, BULKHEAD + 1], 2.4)).toEqual(LAMPS_OUT);
+    expect(along([hinge + 1, BULKHEAD + 1], 0, 2.3)).toEqual(LAMPS_OUT);
   });
 
-  it('brings them up and lets them die down in their own time, each room apart', () => {
-    const off = { cockpit: 0, aft: 0 };
-    const half = lampsOn(off, { cockpit: false, aft: true }, LAMPS_TIME.up / 2);
-    expect(half).toEqual({ cockpit: 0, aft: expect.closeTo(0.5, 9) });
-    expect(lampsOn(half, { cockpit: false, aft: true }, LAMPS_TIME.up)).toEqual({ cockpit: 0, aft: 1 });
-    expect(lampsOn({ cockpit: 1, aft: 1 }, { cockpit: false, aft: true }, LAMPS_TIME.down / 4)).toEqual({ cockpit: expect.closeTo(0.75, 9), aft: 1 });
-    // (In 100 ms, eased in and out: the owner, "bring down the light turn on animation easeinout to 100ms".)
-    expect(LAMPS_TIME).toEqual({ up: 0.1, down: 0.1 });
-    expect(lampsShown({ cockpit: 0.5, aft: 0.1 })).toEqual({ cockpit: expect.closeTo(0.5, 9), aft: expect.closeTo(0.028, 9) });
-    expect(lampsShown({ cockpit: 1, aft: 0 })).toEqual({ cockpit: 1, aft: 0 });
+  it('brings them up and lets them die down in their own time, each apart', () => {
+    const half = lampsOn(LAMPS_DARK, L(true), LAMPS_TIME.up.aft / 2);
+    expect(half).toEqual({ ...LAMPS_DARK, aft: expect.closeTo(0.5, 9) });
+    expect(lampsOn(half, L(true), LAMPS_TIME.up.aft)).toEqual({ ...LAMPS_DARK, aft: 1 });
+    // (Each as its sound swells: "make the lamps follow the hum when they turn on, progressively".)
+    for (const k of ['aft', 'cockpit', 'sides', 'dash'] as const) {
+      expect(lampsOn(LAMPS_DARK, LAMPS_ALL, LAMPS_TIME.up[k] * 0.98)[k]).toBeLessThan(1);
+      expect(LAMPS_TIME.up[k]).toBeGreaterThan(0.4);
+      expect(LAMPS_TIME.up[k]).toBeLessThanOrEqual(LAMP_SOUNDS[k].length);
+    }
+    expect(lampsOn({ aft: 1, cockpit: 1, sides: 1, dash: 1 }, L(true, true, true), LAMPS_TIME.down / 4)).toEqual({ aft: 1, cockpit: 1, sides: 1, dash: expect.closeTo(0.75, 9) });
+    // (Out in 100 ms, eased in and out: the owner, "bring down the light turn on animation easeinout to 100ms".)
+    expect(LAMPS_TIME.down).toBe(0.1);
+    expect(lampsShown({ aft: 0.1, cockpit: 0.5, sides: 1, dash: 0 })).toEqual({ aft: expect.closeTo(0.028, 9), cockpit: expect.closeTo(0.5, 9), sides: 1, dash: 0 });
+    // (As its look takes them: those overhead its power, the cockpit's side lamps and dashboard its panels.)
+    expect(lampsLook({ aft: 0.2, cockpit: 0.4, sides: 0.6, dash: 0.8 })).toEqual({ power: { cockpit: 0.4, aft: 0.2 }, panels: { sides: 0.6, dash: 0.8 } });
+  });
+
+  it('draws each group of its cockpit’s lit parts and their light with its own lamps', () => {
+    // (Its hung lamps in its roof; its white panels on the walls, its bays' lamps and their grooves under it; its desks, its console, its dash low and forward.)
+    expect(HUNG.high).toBeGreaterThan(COCKPIT_GLOWS.roof);
+    for (const tube of tubesOf({ side: 1, floor: FLOOR, wider: () => 0 }, { post: BULKHEAD + 1, shell: 0.3, to: BULKHEAD })) expect(tube.a[1] - FLOOR).toBeLessThan(COCKPIT_GLOWS.roof);
+    expect(DASH.board).toBeGreaterThan(COCKPIT_GLOWS.dash.along);
+    // (The aft cabin's side lamps with the cockpit's: "Side lamps from the aft should be part of the same group as cockpit side lights".)
+    expect(WORLD_FS).toContain('vec2 panels(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? u_panels : vec2(u_panels.x, u_power.y); }');
+    expect(WORLD_FS).toContain('if (p.y > 1.');
+    expect(WORLD_FS).toContain(') return fore ? u_power.x : u_power.y;');
+    expect(WORLD_FS).toContain('SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y');
+    // (The side lamps a tad warmer, their light and their faces: "make the side lights a tad warmer".)
+    expect(SIDE_WARM.light[2]).toBeLessThan(0.65);
+    expect(WORLD_FS).toMatch(/\* glowing\(v_hull, n\)\) \* glowTint\(v_hull, n\)/);
+    expect(WORLD_FS).toMatch(/CD\([\d.]+ \* glowing\(v_hull, n\)\)/);
   });
 
   it('keeps them lit a few seconds after one leaves, as they were if one comes back before', () => {
     // (The owner, 2026-12-14: "When you leave the jumper, the lights should turn off after a few seconds".)
-    const both = { cockpit: true, aft: true }, none = { cockpit: false, aft: false };
     /** Beats of so long, with the lamps asked as from where he is each, from these kept. */
     const beats = (from: LampsKept, at: readonly number[], dt = 0.5) =>
       at.reduce<LampsKept>((was, z) => lampsKept(was, lampsAsked(was.lamps, parked, feet(z)), dt), from);
-    const inside = beats({ lamps: none, away: LAMPS_AFTER }, [hinge - 2, hinge + 1, BULKHEAD + 1]);
-    expect(inside.lamps).toEqual(both);
+    const inside = beats({ lamps: LAMPS_OUT, away: LAMPS_AFTER }, [hinge - 2, hinge + 1, BULKHEAD + 1]);
+    const lit = L(true, true, true);
+    expect(inside.lamps).toEqual(lit);
     const out = hinge - 3;
-    expect(beats(inside, [out]).lamps).toEqual(both);
-    expect(beats(inside, Array(LAMPS_AFTER / 0.5 - 1).fill(out)).lamps).toEqual(both);
-    expect(beats(inside, Array(LAMPS_AFTER / 0.5).fill(out)).lamps).toEqual(none);
-    // (Back in before then, at the ramp's way in: both still lit, the cockpit's too, and kept so inside.)
-    expect(beats(inside, [out, out, hinge + 0.2, hinge + 1]).lamps).toEqual(both);
-    expect(beats(inside, [...Array(LAMPS_AFTER / 0.5).fill(out), hinge + 1]).lamps).toEqual({ cockpit: false, aft: true });
+    expect(beats(inside, [out]).lamps).toEqual(lit);
+    expect(beats(inside, Array(LAMPS_AFTER / 0.5 - 1).fill(out)).lamps).toEqual(lit);
+    expect(beats(inside, Array(LAMPS_AFTER / 0.5).fill(out)).lamps).toEqual(LAMPS_OUT);
+    // (Back in before then, at the ramp's way in: all still lit, and kept so inside.)
+    expect(beats(inside, [out, out, hinge + 0.2, hinge + 1]).lamps).toEqual(lit);
+    expect(beats(inside, [...Array(LAMPS_AFTER / 0.5).fill(out), hinge + 1]).lamps).toEqual(L(true));
   });
 
   it('dims them by the light outside: full by day, a soft night level after dusk', () => {
     // (The owner, 2026-12-14: "the lamps will need to adapt to ambient light ... (think photosentitiveness etc)", then "Dim at night".)
     expect(lampsDim(100_000)).toBe(1);
     expect(lampsDim(LAMPS_DIM.full)).toBe(1);
-    expect(lampsDim(10)).toBeCloseTo(0.1, 9);
-    expect(lampsDim(0.07)).toBe(LAMPS_DIM.least);
+    // (Steeper than before at dusk, lower at night: "You need to rework how dim the lights are at night tho, right now it's still too bright".)
+    expect(lampsDim(10)).toBeCloseTo(0.01 ** LAMPS_DIM.power, 9);
+    expect(lampsDim(10)).toBeLessThan(0.06);
+    expect(lampsDim(0.01)).toBe(LAMPS_DIM.least);
+    expect(LAMPS_DIM.least * CABIN.lux).toBeLessThan(0.5);
     expect(lampsDim(0)).toBe(LAMPS_DIM.least);
     for (let lux = 0.01; lux < 1e5; lux *= 1.5) expect(lampsDim(lux * 1.5)).toBeGreaterThanOrEqual(lampsDim(lux));
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
@@ -285,14 +332,14 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     for (const lux of [0, 0.002, 0.07, 1, 10, 100, 999]) expect(panelsDim(lux)).toBeGreaterThan(lampsDim(lux, true));
     expect(trial).toContain('const panels = view.jumper?.flies ? panelsDim(outside) : dim;');
     for (const lux of [0.05, 1, 10, 100, 999]) expect(lampsDim(lux, true)).toBeLessThan(lampsDim(lux));
-    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye, jumper.look.panels)');
+    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0), 1 - dim)');
   });
 
   it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('shipLamps = ship?.on ? { lamps: { cockpit: true, aft: true }, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }), dt);');
+    expect(page).toContain('shipLamps = ship?.on ? { lamps: LAMPS_ALL, away: 0 } : lampsKept(shipLamps, lampsAsked(shipLamps.lamps, parked, { x: him_.x, y: m.y, z: him_.z }, pilotSeat), dt);');
     expect(page).toContain('shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);');
-    expect(page).toContain('power: lampsShown(shipLampsWay)');
+    expect(page).toContain('...lampsLook(lampsShown(shipLampsWay))');
   });
 });
 

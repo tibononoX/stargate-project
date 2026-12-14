@@ -145,3 +145,24 @@ The HUD as bright as they let it be. Then "in external view show the hud at the 
 over all the rest (glHudPane.ts drawOnScreen, ON_SCREEN), what is said moved up over it; then "Make the HUD a smaller in external view": a third of
 the view's width at most, and at most 512 px. And "remove this hint at the top right corner too": no
 "Menu Esc" in the corner (Esc opens the menu as before); at the DHD the way back stays there.
+Its lamps in stages, with a clip of the show: "going in the aft = roof aft lights turns on / Entering the cockpit = cockpit roof lights turns on /
+Approching the chairs = side lights turn on / Sitting in pilot/copilot seat = dashboard turns on" (jumperHere.ts lampsAsked: four groups, each only with
+those before it, each kept till one leaves; LAMPS_AT.sides 0.8 m forward of the bulkhead, every seat beyond it); "Side lamps from the aft should be part of
+the same group as cockpit side lights". Drawn apart (glShip.ts): the lamps overhead of each room and their beams (u_power), the side lamps (its bays' lamps
+and grooves in both rooms, the cockpit's white panels, their warm light) and the cockpit's dashboard (its desks, its console, the dash, their pale light):
+u_panels, what glows split by where it is (COCKPIT_GLOWS). "just add a toggle for each groups of light in the viewer": the 3D models' jumper, four
+(?unlit=aft, cockpit, sides or dash too). Seen there, each group out in turn. "there's a gap in the model" (with a still): the wall between its rooms
+left the black recess along the walls open by 1.5 cm at its heads, the sky seen through; its faces now go out to 1.125 m (bulkhead.ts OUT), seen closed.
+Then, at night: "You need to rework how dim the lights are at night tho, right now it's still too bright": lower at night (LAMPS_DIM.least 0.001, down as
+the light outside to the power 0.65) and, as dimming alone left the eye opening up for them, the eye metered at night by the lamps' own glow too
+(cabinFor `night`, CABIN.glow): the walls dim round them; "now too dim ... bumped them up a bit more": CABIN.night 0.45 of that glow; "make the side
+lights a tad warmer" (glShip.ts SIDE_WARM: their light 1, 0.8, 0.57, their faces times 1, 0.94, 0.84). "Under daylight they're too dim" (the aft cabin
+lit by its lamps overhead alone till one nears the seats): its grooves' lamps, lighting its vault, kept with its lamps overhead (room.ts Tube `roof`,
+the second channel the cockpit gives its desks). Seen headless at night, seated and standing aft; at noon with all lit; the aft cabin by day with its
+lamps overhead alone, not seen. "Based on the video, add the sounds of each lights turning on", "Make the sounds much closer to the original
+recordings" (jumperLampSounds.ts): the clip's sound measured every 50 ms against the ship's hum round it (56 and 173 Hz), each made again of tones and
+bands of noise, not taken from it: the lamps overhead a swell of noise, most of it 150 to 600 Hz, a hiss at its end, stopped short at 0.6 s; the side
+lamps the ship's hum coming up, then close tones from 0.9 to 1.4 kHz beating; the dashboard the hum at 176 Hz and a cluster of tones sweeping from
+600 Hz to 4.5 kHz. Rendered offline in the browser as the game plays them and set beside the clip band by band: within a few dB, the lamps overhead's
+highs some 5 to 10 dB over. Heard through the place (audio.ambiencePlay, a strike). "make the lamps follow the hum when they turn on, progressively":
+each group's light up over its sound's swell (LAMP_RISE: 0.6, 0.5, 0.52 s), down in 0.1 s.
