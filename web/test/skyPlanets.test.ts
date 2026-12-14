@@ -195,8 +195,9 @@ describe('the other planets in the sky', () => {
     expect(sky).toContain('uniform int u_planetCount;');
     // (As a star's point: its light over the eye's spread; its disc's light from its sun; stars hidden behind it; the sun where it crosses it.)
     expect(sky).toContain('vec3 point_ = light_ * exp(-off_ * off_ / (2.0 * sigma_ * sigma_)) / (6.2831853 * sigma_ * sigma_);');
-    expect(sky).toContain('max(0.0, dot(n_, u_planetSun[i].xyz)) / (3.1415927 * r_ * r_ * max(u_planetLight[i].a, 1e-6))');
-    expect(sky).toContain('beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_;');
+    // (Its whole over its disc and round it as its air lays it, by its phase: phase 3, planetAir.ts, test/skyPlanetAir.test.ts.)
+    expect(sky).toContain('vec3 whole_ = light_ / (3.1415927 * r_ * r_ * max(a4_.rgb, vec3(1e-12)));');
+    expect(sky).toContain('beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_ + limb_ * (1.0 - disc_) * shown_;');
     expect(sky).toMatch(/\* \(1\.0 - before\) \* \(1\.0 - planetOver\)/);
     // (Behind the moons and the giant: what they cover hides it too.)
     expect(sky.indexOf('float planetOver = 0.0;')).toBeLessThan(sky.indexOf('beyond *= 1.0 - cover;'));
@@ -299,24 +300,21 @@ describe('their ground (phase 2): its map made, its ground baked, laid on its di
     expect(locked).toBeGreaterThan(0);
   });
 
-  it('takes its light from its ground once baked: what it reflects under its air and its clouds; its disc by its ground there, all of it on the whole', () => {
+  it('takes its light from its ground once baked: what it reflects under its air and its clouds, its ground\'s mean kept for its disc', () => {
     const thin = ROCKY.find((x) => x.n.own!.env.biome === 'desert' && x.n.map.air === 'thin')!.n;
     const thick = ROCKY.find((x) => x.n.own!.env.biome === 'volcanic')!.n;
     const bare = ROCKY.find((x) => airless(x.n))!.n;
     const mean: V3 = [0.3, 0.17, 0.08];
     for (const n of [thin, thick, bare]) {
       const lit = groundLight(n, mean);
-      const g = lit.ground!;
-      // (At its mean, as bright as the whole.)
-      for (let c = 0; c < 3; c++) expect(g.veil[c]! + g.seen[c]! * mean[c]!).toBeCloseTo(1, 9);
+      expect(lit.mean).toEqual(mean);
+      expect(lit.air).toBe(n.air);
       expect(lit.law).toEqual(n.law);
       expect(lit.geometric).toEqual(airless(n) ? lit.reflects : lit.reflects.map((c) => (2 / 3) * c));
     }
-    // Airless, its ground all there is; a thin Martian air shows it, a little veiled; under a Venus's deck, all but nothing of it shows.
+    // Airless, its ground all there is; a thin Martian air a little over it; a Venus's deck bright whatever is under it.
     near(groundLight(bare, mean).reflects, mean, 12);
-    near(groundLight(bare, mean).ground!.veil, [0, 0, 0], 12);
-    expect(groundLight(thin, mean).ground!.seen[1]! * mean[1]).toBeGreaterThan(0.6);
-    expect(groundLight(thick, mean).ground!.seen[1]! * mean[1]).toBeLessThan(0.05);
+    expect(lum(groundLight(thin, mean).reflects) / lum(mean)).toBeGreaterThan(0.8);
     expect(lum(groundLight(thick, mean).reflects)).toBeGreaterThan(0.45);
     // (The same as the whole's planetAlbedo over that ground; its slope how much more for each more its ground reflects.)
     const own = thin.own!;
@@ -329,9 +327,9 @@ describe('their ground (phase 2): its map made, its ground baked, laid on its di
 
   it('reads its ground on its disc alone, as fine as a pixel covers of it, its cube\'s faces in the graphics card\'s order (globeMap.ts wayFace)', () => {
     const sky = source('glSky360.ts');
-    expect(sky).toContain('if (veil_.w >= 0.0 && disc_ > 0.0) {');
+    expect(sky).toContain('        if (a4_.w >= 0.0) {');
     expect(sky.indexOf('if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;')).toBeLessThan(sky.indexOf('textureLod(u_planetGrounds'));
-    expect(sky).toContain('face_ *= veil_.rgb + u_planetSeen[i].rgb * textureLod(u_planetGrounds, vec3(at_.xy, veil_.w * 6.0 + at_.z), lod_).rgb;');
+    expect(sky).toContain('g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;');
     // (Each face's s and t, as wayFace has them: +x (-z, -y), -x (z, -y), +y (x, z), -y (x, -z), +z (x, -y), -z (-x, -y).)
     for (const [sc, tc, a, face] of [['-d.z', '-d.y', 'x', 0], ['d.z', '-d.y', 'x', 1], ['d.x', 'd.z', 'y', 2], ['d.x', '-d.z', 'y', 3], ['d.x', '-d.y', 'z', 4], ['-d.x', '-d.y', 'z', 5]] as const)
       expect(sky).toContain(`vec3(${sc} / a.${a}, ${tc} / a.${a}, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, ${face}.0)`);

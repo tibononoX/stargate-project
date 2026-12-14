@@ -34,7 +34,8 @@ import {
 import { airLayers } from './air.ts';
 import { sunwardOf, swingsIn, SWINGS } from './climate.ts';
 import { summerOver, type GatePlace, type MapOrbit } from './globeMap.ts';
-import { GIANT_ALBEDO, lambertPhase, lawOf, moonPhase, planetAlbedo, planetOver, type PhaseLaw, type V3 } from './heavens.ts';
+import { GIANT_ALBEDO, lambertPhase, lawOf, moonPhase, PLANET_GROUNDS, planetOver, type PhaseLaw, type V3 } from './heavens.ts';
+import type { PlanetAir } from './planetAir.ts';
 import { reflects } from './light.ts';
 
 const RAD = Math.PI / 180;
@@ -49,7 +50,8 @@ export const neighbourSeed = (seed: number, index: number) => Math.floor(seededR
  * rocky or dwarf one, its world of our generation (its own seed, its Environment, its body; none for a giant, which has no ground); what it reflects on
  * the whole by colour (its spherical albedo), its geometric albedo by colour (its light full, as a share of a flat white disc's), and how that goes with
  * its phase (`law`: none, a Lambert ball's; else magnitudes a degree and times the degrees to the fourth, heavens.ts moonPhase); once its map's ground has
- * been baked (maps/ground.ts), those from it, and what its disc shows of it (`ground`: `groundLight`).
+ * been baked (maps/ground.ts), those from it (`groundLight`). What its ground reflects on the mean (`mean`: its estimate till then), its air as the sky
+ * draws it (`air`: none airless, phase 3, planetAir.ts), whether its face is drawn a plain Lambert ball's (`lambert`: a giant, till its own look).
  */
 export type Neighbour = {
   index: number;
@@ -60,8 +62,9 @@ export type Neighbour = {
   reflects: V3;
   geometric: V3;
   law: PhaseLaw | null;
-  /** Its disc by its ground there (`veil` + `seen` times what its ground reflects there, linear: 1 where it is its mean); null till its ground is baked. */
-  ground: { veil: V3; seen: V3 } | null;
+  mean: V3;
+  air: PlanetAir | null;
+  lambert: boolean;
 };
 
 /** The air of a world without one (Environment needs one): none, as moons.ts's. */
@@ -138,9 +141,20 @@ export function neighbourOf(system: StarSystem, env: Environment, seed: number, 
   const map = neighbourWorld(planet, seed, index, system.star, host);
   if (planet.kind === 'gas giant' || planet.kind === 'ice giant') return giantNeighbour(index, planet, map);
   const own = ownWorld(system, env, seed, index, map, motion, host, bodies);
-  const reflected = albedoOf(own.env, own.seed, own.body, system.star.age, own.orbit.yearDays);
+  const { ground, albedo } = estimateOf(own.env, own.seed, own.body, system.star.age, own.orbit.yearDays);
   const airless = own.env.atmosphere.pressure < NO_AIR;
-  return { index, planet, map, own, reflects: reflected, geometric: geometricOf(reflected, airless), law: airless ? lawOf(own.env.biome === 'ice' ? 'ice' : 'rock') : null, ground: null };
+  return {
+    index,
+    planet,
+    map,
+    own,
+    reflects: albedo,
+    geometric: geometricOf(albedo, airless),
+    law: airless ? lawOf(own.env.biome === 'ice' ? 'ice' : 'rock') : null,
+    mean: ground,
+    air: airOf(own.env, own.body),
+    lambert: false,
+  };
 }
 
 /** With air, a Lambert ball's: two thirds of what it reflects; airless, as the Moon is to its ground, its full as bright as what its ground reflects. */
@@ -281,14 +295,17 @@ const of = (c: Rgb, k = 1): V3 => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255)
  * colours (shared palette.ts landCover, linear: its grass, its woods, its soil, its rock), under its air and its clouds (a thick air's as a Venus's). An
  * estimate from its Environment till its map is made (docs/real-sky-plan/08 phase 2).
  */
-export function albedoOf(env: Environment, seed: number, body: PlanetBody, age: number, yearDays: number): V3 {
+export function estimateOf(env: Environment, seed: number, body: PlanetBody, age: number, yearDays: number): { ground: V3; albedo: V3 } {
   const sea = globeLand(env, seed, body, age).sea;
   const ice = hasWater(env) ? iceShare(env, yearDays) : 0;
   const cover = landCover({ ...env, variant: SUMMER[env.biome] ?? env.variant }, seed);
   // (Its plants only where life is; its main cover twice: an ice world's snow, a desert's sand, a dead rock's rock.)
   const lands = [of(cover.soil), of(cover.rock), ...(body.life === 'complex' ? [of(cover.grass), of(cover.forest, 1.02)] : []), of(cover[cover.cover])];
   const land = [0, 1, 2].map((c) => lands.reduce((s, l) => s + reflects(l[c]!), 0) / lands.length) as unknown as V3;
-  return planetAlbedo({ sea: sea * (1 - ice), ice, land, ...veilOf(env, body) });
+  const { sea: seaReflects, ice: iceReflects } = PLANET_GROUNDS;
+  const open = sea * (1 - ice);
+  const ground = land.map((l) => open * seaReflects + ice * iceReflects + Math.max(0, 1 - open - ice) * l) as unknown as V3;
+  return { ground, albedo: planetOver(veilOf(env, body), ground).albedo };
 }
 
 /** What is over its ground: its air (air.ts airLayers), its clouds' share, a thick air's clouds as a Venus's. */
@@ -305,13 +322,37 @@ function veilOf(env: Environment, body: PlanetBody) {
  */
 export function groundLight(n: Neighbour, mean: V3): Neighbour {
   if (!n.own) return n;
-  const { albedo, slope } = planetOver(veilOf(n.own.env, n.own.body), mean);
-  const whole = albedo.map((a) => Math.max(1e-6, a));
+  const { albedo } = planetOver(veilOf(n.own.env, n.own.body), mean);
+  return { ...n, reflects: albedo, geometric: geometricOf(albedo, n.own.env.atmosphere.pressure < NO_AIR), mean };
+}
+
+/**
+ * A thick air's cloud deck tops where its pressure is some 40 mbar (Venus's at some 70 km: the Venus International Reference Atmosphere, Seiff et al. 1985):
+ * what of its air is over it, a share of all of it.
+ */
+export const DECK_TOP = 0.04;
+/**
+ * Its air as the sky draws it far off (planetAir.ts): from its layers (air.ts airLayers), straight up, by colour, what its gas scatters, what its dust and its
+ * haze scatter and how far forward (their g, by what each scatters), what all of it takes; how high it is (its scale height, each layer's by what it
+ * scatters); its clouds' share and what their deck reflects alone (two streams, Bohren 1987, as heavens.ts planetOver has them: a Venus's 40 deep, else the
+ * Earth's mean); a thick air's only what is over its deck. None airless.
+ */
+export function airOf(env: Environment, body: PlanetBody): PlanetAir | null {
+  const p = env.atmosphere.pressure;
+  if (p < NO_AIR) return null;
+  const a = airLayers(env, body.scaleHeight * 1000, body.radiusKm * 1000);
+  const over = p >= THICK_AIR ? Math.min(1, DECK_TOP / p) : 1;
+  const each = (f: (c: number) => number) => [0, 1, 2].map((c) => f(c) * over) as unknown as V3;
+  const [gas, dust, haze] = [a.gasScatters[1]! * a.gas, a.dustScatters[1]! * a.dust, a.hazeScatters[1]! * a.haze];
+  const tau = (p >= THICK_AIR ? THICK_CLOUDS : PLANET_GROUNDS.cloudDepth) * (1 - PLANET_GROUNDS.cloudG);
   return {
-    ...n,
-    reflects: albedo,
-    geometric: geometricOf(albedo, n.own.env.atmosphere.pressure < NO_AIR),
-    ground: { veil: [0, 1, 2].map((c) => (whole[c]! - slope[c]! * mean[c]!) / whole[c]!) as unknown as V3, seen: [0, 1, 2].map((c) => slope[c]! / whole[c]!) as unknown as V3 },
+    height: (gas * a.gas + dust * a.dust + haze * a.haze) / Math.max(1e-12, gas + dust + haze),
+    rayleigh: each((c) => a.gasScatters[c]! * a.gas),
+    mie: each((c) => a.dustScatters[c]! * a.dust + a.hazeScatters[c]! * a.haze),
+    takes: each((c) => a.gasTakes[c]! * a.gas + a.dustTakes[c]! * a.dust + a.hazeTakes[c]! * a.haze + a.ozoneTakes[c]! * a.ozone[1]),
+    g: dust + haze > 0 ? (a.dustG[1]! * dust + a.hazeG * haze) / (dust + haze) : 0,
+    clouds: env.atmosphere.clouds,
+    deck: tau / (2 + tau),
   };
 }
 
@@ -342,7 +383,8 @@ function giantNeighbour(index: number, planet: SystemPlanet, map: World): Neighb
   const hue = of(map.color).map(reflects);
   const lum = 0.2126 * hue[0]! + 0.7152 * hue[1]! + 0.0722 * hue[2]!;
   const geometric = hue.map((c) => (c / Math.max(1e-6, lum)) * GIANT_ALBEDO[kind]) as unknown as V3;
-  return { index, planet, map, own: null, reflects: geometric.map((c) => 1.5 * c) as unknown as V3, geometric, law: null, ground: null };
+  const spherical = geometric.map((c) => 1.5 * c) as unknown as V3;
+  return { index, planet, map, own: null, reflects: spherical, geometric, law: null, mean: spherical, air: null, lambert: true };
 }
 
 /** A unit quaternion (x, y, z, w): a turn. */

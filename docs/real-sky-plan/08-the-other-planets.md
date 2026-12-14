@@ -83,9 +83,19 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
    orange, dark lowlands, pale uplands, a white polar cap; its planet I, a Venus, its clouds kept; seed 506 from 3,000 km up, its desert neighbour 1.7°
    across 25° from full, dark markings on an orange disc, its limb shaded away from its sun; seed 15's icy one, nine tenths ice, an even disc in its red
    sun's light. No error in the console, 60 frames a second there. Not seen: a crescent's ground; the frame time in a heavy view.
-3. **Its air**: its limb's glow and its face veiled by its own air (its `airLayers`, as the home planet's is seen from space: globeGlsl.ts `globeOver`,
-   a ball far off: a few samples along a way through its shell), its clouds as a veil by their share, its twilight on its terminator, a Venus white, a
-   Titan orange, a Mars's thin dust; nothing for an airless one.
+3. **Its air** (done, 2026-12-14). Each rocky planet's air as the sky draws it far off (planetAir.ts; neighbours.ts `airOf`), from its own layers (air.ts
+   `airLayers`: its gas's scattering, its dust's and haze's and their g, all it takes, its scale height by what scatters; its clouds' share, their deck by
+   two streams), its heights as they are; a thick air's only what is over its deck, which tops at some 40 mbar (Venus's at some 70 km). On its disc
+   (glSky360.ts; a row of five texels a planet in a small float picture): its ground or its clouds seen through its air by two streams (what it scatters
+   goes on, bounced between them), its air's own light once scattered in a flat layer (Chandrasekhar's: Rayleigh's blue, its dust's and haze's colour
+   forward), each lit as it is there: past its terminator the air over its shadow lit through the air the light grazed, the terminator soft; round its limb
+   what a way grazing it meets, to nine scale heights; an airless one as the Moon's (Lommel and Seeliger's, as bright to its rim). How bright it is on
+   the whole stays phase 2's: that light laid over its disc by its phase (`spreadOf`, once a phase step: world.ts), so its point and its disc agree. Seen in
+   the browser pane from 3,000 km up: seed 410's Venus at 109° from full, its deck smooth, its terminator soft into a faint twilight; seed 741's Earth-like
+   air over a hot desert at 110°, its ground veiled, paler towards its lit limb; seed 42's Titan-like haze near full, tan-orange, a thin bright rim at its
+   limb, its ground still showing (the system map's haze thinner than Titan's); all in their red dwarfs' light; no console error, 8.3 ms a frame there.
+   Not seen: a crescent near its sun (its ring lit from behind), a Mars's dusty limb big enough; the frame time in a heavy view. Not done: its clouds where
+   they are (a veil by their share), more than once-scattered light in its twilight, its dark side's light.
 4. **The other giants' faces**: put off (the owner, 2026-12-14: gas giants are to have "proper volumetric clouds, that's for later, so let them keep
    their current visual for now"). The giant the world goes round keeps its face as it is (real-sky-plan/05 phase 4); the system's other giants stay plain
    discs of their kind's colour, as bright as their kind is measured (phase 1); no faces of their own from shared giant.ts by seed. Their real look will
@@ -110,7 +120,8 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
   `packages/shared` changes. The 2D star map's card and Play in 3D's world agree because the one is made from the other.
 - No world's own number in a shader's text: the planets through uniforms (`u_planets`, `u_planetSun`, `u_planetLight`, `u_planetCount`; PLANETS a fixed 10, the
   most a system has besides the gate's world).
-- What is unseen is not drawn: a planet fainter than the faintest star is left out before the frame; a pixel far from every planet costs a test each.
+- What is unseen is not drawn: a planet fainter than the faintest star is left out before the frame; a pixel far from every planet and its air costs a
+  test each; its air and its ground read only while its disc shows.
 - A planet's map is made once, off the frame (a worker, kept for the visit, one planet at a time after all else), never per frame; its ground read on
   its disc alone, the sky worked out again as it comes (CameraTrial.tsx).
 - Its land may change freely while the game is in development; the gate's world's draws are untouched (its neighbours draw on streams of their own; a gate's
@@ -124,3 +135,7 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
 - Bohren, C. F. (1987), Am. J. Phys. 55, 524: a layer's two-stream reflectance; Russell, H. N. (1916), ApJ 43: the Lambert sphere's phase law;
   Allen's Astrophysical Quantities: the Moon's (as in [05](05-the-light-from-the-star.md)).
 - Patterson, G. W. et al. (2010), Global geological mapping of Ganymede, Icarus 207, 845: its light terrain some two thirds of it (kit.ts `ICY`).
+- Chandrasekhar, S. (1960), Radiative Transfer (Dover): single scattering in a flat layer (planetAir.ts `faceAir`); Lommel and Seeliger's law for a dusty
+  ground.
+- Seiff, A. et al. (1985), Models of the structure of the atmosphere of Venus from the surface to 100 km altitude, Adv. Space Res. 5 (11), 3 (the Venus
+  International Reference Atmosphere): its cloud tops at some 70 km, some 40 mbar (neighbours.ts `DECK_TOP`).

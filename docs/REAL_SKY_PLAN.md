@@ -79,6 +79,6 @@ Each in docs/backlog/02-the-worlds.md until it starts.
    far companion, a gas giant the world goes round (the stars by their brightness came with phase 4). A close pair's second sun, a far companion and the gas giant the world
    goes round drawn and lighting it, 2026-12-14 (docs/real-sky-plan/05 phase 4). The other planets, each a world of our own generation (the owner: "make
    every planet in a star system use our planet generation, so it can have its real texture in the sky"), in seven phases, the last going there:
-   [real-sky-plan/08](real-sky-plan/08-the-other-planets.md); its phases 1 and 2 done, 2026-12-14 (each a world, its light in the sky where it is; its ground baked, on its disc and its ball). A giant's other moons left.
+   [real-sky-plan/08](real-sky-plan/08-the-other-planets.md); its phases 1 to 3 done, 2026-12-14 (each a world, its light in the sky where it is; its ground baked, on its disc and its ball; its own air on its disc). A giant's other moons left.
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the
    stars and see the planet turn under it.

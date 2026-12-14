@@ -39,13 +39,16 @@ describe('Play in 3D draws nothing the player cannot see', () => {
     expect(read('sunSeen.ts')).toMatch(/!inWindow\(see, sun\)\) return;/);
   });
 
-  it("the system's other planets: one fainter than the faintest star left out before the frame, a way far from them all a test each, its ground read on its disc alone", () => {
+  it("the system's other planets: one fainter than the faintest star left out before the frame, a way far from them and their air a test each, its ground and its air read while its disc shows", () => {
     expect(read('world.ts')).toContain('if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];');
     const sky = read('glSky360.ts');
-    expect(sky).toContain('    if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;');
-    // (Its ground, once baked, read where its disc is drawn: not while it is a point, nor off it.)
-    expect(sky).toContain('    if (veil_.w >= 0.0 && disc_ > 0.0) {');
-    expect(sky.indexOf('off_ > r_ + 4.0 * px) continue;')).toBeLessThan(sky.indexOf('textureLod(u_planetGrounds'));
+    expect(sky).toContain('    if (along_ <= 0.0 || off_ > r_ * u_planetLight[i].a + 4.0 * px) continue;');
+    // (Its air and its ground read where its disc is drawn, not while it is a point; its ground on its disc alone; its limb's air where it reaches.)
+    expect(sky).toContain('    if (shown_ > 0.0) {');
+    expect(sky).toContain('      if (disc_ > 0.0) {');
+    expect(sky).toContain('if (a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_');
+    expect(sky.indexOf('+ 4.0 * px) continue;')).toBeLessThan(sky.indexOf('texelFetch(u_planetAirs'));
+    expect(sky.indexOf('      if (disc_ > 0.0) {')).toBeLessThan(sky.indexOf('textureLod(u_planetGrounds'));
   });
 
   it('the aurora, only while the eye can see it, and only along the ways that pass by its ovals', () => {
