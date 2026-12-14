@@ -248,7 +248,7 @@ describe('the jumper in space mode (docs/jumper-plan/12 phase 2)', () => {
     expect(trial).toContain("if (f.of === 'home' && Math.hypot(...f.p) < FAR_TO * RADIUS) [shipFar, farPull] = [null, null];");
     expect(trial).toContain('if (holds.key !== f.of) f = rebased(f, holds.key, by.at, holds.at, heavens.axes);');
     expect(trial).toContain("shipSun = sunShown(aloft!.p, sunBody, bodies.filter((b) => b.kind !== 'sun' && b.kind !== 'star'));");
-    expect(trial).toContain(', out: !!aloft, sun: shipSun } : null,');
+    expect(trial).toContain(', out: !!aloft, sun: shipSun, nav: ');
     const gl = source('glTrial.ts');
     expect(gl).toContain('} else if (this.shipNow && isSeen(planes, this.shipNow.x, this.shipNow.y, this.shipNow.z, this.shipNow.r)) {');
     expect(gl).toContain('const k = (eye / Math.PI) * (v.sky.sunLight ?? 1) * (v.jumper?.sun ?? 1);');

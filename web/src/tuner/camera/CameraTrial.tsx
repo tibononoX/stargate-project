@@ -56,7 +56,7 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, homeGroundAsk, homeGroundReady, skyAt, skyFrom, type GlobeNow } from './world.ts';
+import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, skyAt, skyFrom, type GlobeNow } from './world.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
 import { aloftOfFar, driveTo, farOf, keptOut, levelFrame, noseOf, ownMost, pullOf, rebased, spaceShare, sunShown, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
@@ -93,6 +93,9 @@ import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
+import { navRows, type NavRow } from './navList.ts';
+import { navHit, scrolled, type NavHit, type NavShow } from './navPicture.ts';
+import { bodyCard, type BodyCard } from '../../lib/starMapCards.ts';
 import { useDialling } from './useDialling.ts';
 import { STEPS_OUT, arrivalHere, stepsOut, voyages, worldUrl, type Following } from './voyage.ts';
 import type { Heavens } from './heavens.ts';
@@ -887,6 +890,14 @@ export function CameraTrial() {
     let powerWas = false;
     /** Its headlight on (binds.ts `lights`), lit while it is powered; its key or button held last beat. */
     let headOn = false;
+    /**
+     * Its nav (docs/jumper-plan/13-nav.md): the body picked, its target, how far its list is scrolled (rows), what the mouse is on; its rows, made once; the
+     * body whose pull holds it and the picked one's card, made again each second.
+     */
+    const nav = { picked: null as string | null, target: null as string | null, scroll: 0, hover: null as NavHit | null };
+    let navList: readonly NavRow[] | null = null;
+    let navHere: { at: number; id: string | null } = { at: -Infinity, id: null };
+    let navCard: { id: string; at: number; card: BodyCard } | null = null;
     let lightsWas = false;
     /** Its ramp's key or button held last beat (binds.ts `ramp`). */
     let rampWas = false;
@@ -1365,11 +1376,14 @@ export function CameraTrial() {
       const headLit = headOn && !!ship?.on;
       powerWas = powerDown;
       const piloting = !!ship && pilots && ship.on;
+      // (Its nav, in a pilot's seat while it is powered, as its HUD: docs/jumper-plan/13-nav.md.)
+      const navOn = piloting;
+      nav.hover = null;
       // (The mouse: the jumper's stick; its look key held, or seated in the far view, the view's, round him or round the jumper.)
       const looking = piloting && heldOf(binds.buttons.look, flyNow);
       const orbits = !!sitting && sitting.t >= 1 && viewWas === 'far';
       flyHand.holds = pilots ? binds.buttons.look.flatMap((p) => (p.kind === 'key' ? [p.code] : [])) : [];
-      height.stick = piloting && !looking
+      height.stick = piloting && !looking && !dhd.points
         ? (dx, dy) => void (flyHand.mouse = stickMoved(flyHand.mouse, dx, dy, bindsNow().mouse))
         : looking || orbits
           ? (dx, dy) => {
@@ -1610,9 +1624,39 @@ export function CameraTrial() {
       const open = () => setBook((b) => bookAfter(b, 'dhd'));
       // (Opened so, it is shut as one goes out of the DHD's reach.)
       if (book === 'dhd' && !beside && !atKeys) setBook((b) => bookAfter(b, 'away'));
-      way = dhd.step({ now, dt, key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown, mouse: bookShown && book === 'dhd', open, press: g.press, say, other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null });
+      // (Seated, its key held brings the mouse for the nav alone, the view held still.)
+      navList ??= navRows(systemMap(), GATE_NAME);
+      const navShow: NavShow = { rows: navList, scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null };
+      const navUnder = (at: { x: number; y: number }): NavHit | null => {
+        const v = canvas.current;
+        const p = v && r?.navAt(at.x, at.y, v.clientWidth, v.clientHeight);
+        return p ? navHit(navShow, p.x, p.y) : null;
+      };
+      const panes = navOn
+        ? {
+            over: (at: { x: number; y: number }) => {
+              const hit = (nav.hover = navUnder(at));
+              if (!hit) return null;
+              if (hit.what === 'row') return { hand: true, name: navList!.find((row) => row.id === hit.id)?.name ?? '' };
+              if (hit.what === 'target') return { hand: true, name: nav.target === nav.picked ? 'Let the target go' : 'Set as the target' };
+              return { hand: false, name: '' };
+            },
+            press: (at: { x: number; y: number }) => {
+              const hit = navUnder(at);
+              if (hit?.what === 'row') nav.picked = nav.picked === hit.id ? null : hit.id;
+              else if (hit?.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;
+              return !!hit;
+            },
+          }
+        : null;
+      way = dhd.step({ now, dt, key: shipAimed !== null || (sitting && !navOn) ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown || navOn, mouse: bookShown && book === 'dhd', open, press: g.press, say, other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null, panes });
       leaving.current = false;
       height.points = dhd.points;
+      // (What the mouse is on, as the hand found it this beat.)
+      const navHover = nav.hover as NavHit | null;
+      if (navOn && dhd.points && asks.wheel && (navHover?.what === 'row' || navHover?.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);
+      if (navOn && now - navHere.at > 1000) navHere = { at: now, id: youInSpace()?.of ?? null };
+      if (navOn && nav.picked && (navCard?.id !== nav.picked || now - navCard.at > 1000)) navCard = { id: nav.picked, at: now, card: bodyCard(systemMap(), nav.picked, time, GATE_NAME) };
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
       const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0 } : asks;
       const placed = animation.place && !free;
@@ -2172,7 +2216,7 @@ export function CameraTrial() {
         torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null }, side: Math.sign(PLACES[sitting.place]!.hips[0]) || 1 } : null } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -2514,7 +2558,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>

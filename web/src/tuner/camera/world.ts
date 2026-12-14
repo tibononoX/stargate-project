@@ -8,7 +8,7 @@ import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import { GROUND_SLOTS, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
+import { covered, gateBasis, heavensAt, litShare, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
 import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf, onGround } from './maps/ground.ts';
 import { groundLight, groundTurn, neighbourLight, neighbourLightsOf, neighboursFrom, planetAsSeen, type AsDrawn, type Neighbour } from './neighbours.ts';
 import { latLonOnPlanet } from './otherWorld.ts';
@@ -547,6 +547,8 @@ export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'sunR
 }
 /** The sky's bodies at a moment (heavens.ts), for skyFrom. */
 export const heavensFor = (time: number): Heavens => heavensNow(time);
+/** The star system as its map has it, the gate's world's, as the sky is made from it (the jumper's nav: navList.ts). */
+export const systemMap = () => systemMapOf(systemEnv(), SYSTEM_SEED);
 
 /**
  * The aurora at a moment (aurora.ts, docs/real-sky-plan/05 phase 5), or none: no air to glow (under 0.05 bar, as the 2D's), no field and not a giant's moon.

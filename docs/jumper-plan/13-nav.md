@@ -1,0 +1,34 @@
+# Its nav: picking a destination and steering for it (the plan, 2026-12-14)
+
+The owner: "Work on a "Nav menu" inside the jumper to select destinations. It should be clickable by Holding F like the DHD address book, but the menu needs
+to be integrated in the jumper like the Hud. It'll list everything in the system including the moons, with body nested under their parents etc. Clicking
+on one will bring up the planet's information in a hud on the windshield's side, same styling, with an option to set target destination (an Icon).
+Setting target will mark the destination on a projected, collimated HUD like Elite dangerous does (so only the glass can display it) so the player can see
+where the destination is and steer towwards it".
+
+What it builds on:
+- the HUD on the dashboard ([11-flown.md](11-flown.md)): a pane of light in the jumper's own frame, its picture drawn with canvas 2D, in the show's style
+  (glHudPane.ts, hudPicture.ts);
+- the interaction key held, a mouse over the view (dhdHand.ts, cursor.ts), what of the page is under it pressed (onPage.ts), as the address book is used;
+- the star system as its map has it (shared bodies.ts), each body's card (lib/starMapCards.ts `bodyCard`, read, not changed: the 2D game's), and which
+  body the eye is in the pull of (space.ts, heavens.ts ids, maps/you.ts).
+
+## Phase 1: the nav and its card
+- **The nav**: a pane of light standing in the middle of the dashboard, between the two pilots' HUDs, leaning to face them, in the HUD's style: every body
+  of the system, each under what it goes round (stars, then each planet with its moons under it, the gate's world under its giant), indented; the body
+  whose pull holds the jumper marked, the target marked. On while the jumper is powered, coming on with it, as the HUD.
+- **Used**: seated in a pilot's seat, the interaction key held, the mouse appears (as for the address book), the view held still and the jumper's stick
+  let go meanwhile; over the nav, a row is lit, a click picks it, the wheel scrolls the list.
+- **Its card**: the body picked, its facts (`bodyCard`) on a second pane at the windshield's side, by the seat one sits in, in the same style; on it an icon
+  to set it as the target, or to let the target go.
+- Tests: the list's order and nesting from real systems; a point of the view to a row of a pane and back; the card's figures; the wiring read as text.
+
+## Phase 2: the target on the windshield
+- Its mark collimated, as Elite Dangerous's: drawn where the way to it from the eye crosses the windshield's glass, nowhere else, so it lies on the target
+  as one looks, wherever one's head is; its name and how far it is beside it.
+- Off the glass: on the glass's edge, an arrow the way to turn.
+- Tests: the mark where the target is seen through the glass, none past its frame; the arrow's way.
+
+## Phase 3: kept as one goes
+- The target kept as the jumper is handed to another planet's page ([12-between-planets.md](12-between-planets.md) phase 3), and on the system map.
+- How far, and at the speed it goes how long, on the HUD.

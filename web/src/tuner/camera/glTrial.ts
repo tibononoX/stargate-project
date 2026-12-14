@@ -76,6 +76,8 @@ import { ShipRenderer, WORLD_FS as SHIP_FS, WORLD_VS as SHIP_VS, outOfShip, type
 import { levelFor, type Level } from '../ships/detail.ts';
 import { DOWN, cabinFor, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
 import { HudPanes } from './glHudPane.ts';
+import { NavPanes, navPoint, viewOfShip } from './glNavPane.ts';
+import type { NavShow } from './navPicture.ts';
 import type { Showing } from './hudPicture.ts';
 import type { Hud } from './jumperHud.ts';
 
@@ -135,6 +137,8 @@ export type TrialView = {
     flies?: boolean;
     /** Its HUD on its dashboard, its numbers and how far it has come on or gone off (glHudPane.ts); none, off. */
     hud?: { data: Hud; show: Showing } | null;
+    /** Its nav on its dashboard, and its card by the seat on `side` (+1 port, -1 starboard): glNavPane.ts; none, off. */
+    nav?: { show: NavShow; side: number } | null;
     /** How much of the sky's light it gets, as much air as there is over it (docs/jumper-plan/12 phase 1: high up, none of the sky's daylight; 1 unless). */ sky?: number;
     /**
      * Out of its world's air: lit as space lights it, not as the land under it is (`spaceLit`, docs/jumper-plan/12 phase 2); and, made here, that light.
@@ -1599,6 +1603,14 @@ export class TrialRenderer {
   private ship: ShipRenderer | null = null;
   /** The jumper's HUD on its dashboard (glHudPane.ts); how bright it is this beat. */
   private huds: HudPanes | null = null;
+  /** The jumper's nav on its dashboard (glNavPane.ts); how its frame was last seen, and lifted, and the card's side: for the mouse (`navAt`). */
+  private navs: NavPanes | null = null;
+  private navSeen: { view: number[]; lift: number; side: number } | null = null;
+  /** Where on the jumper's nav's picture (px) a point of the view is (CSS px, of a view so big), as it was last drawn; none off it (glNavPane.ts navPoint). */
+  navAt(x: number, y: number, w: number, h: number): { x: number; y: number } | null {
+    const seen = this.navSeen;
+    return seen && navPoint(seen.view, seen.lift, seen.side, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });
+  }
   private hudBright = 1;
   /** Where the jumper was drawn this frame, its HUD drawn there once all the rest is: through what it sees, into its share of the depth. */
   private hudPasses: { see: readonly number[]; range: readonly [number, number]; parked: Parked; lift: number }[] = [];
@@ -1943,6 +1955,8 @@ export class TrialRenderer {
     this.hudBright = 0.35 + 0.65 * Math.sqrt(panels);
     if (view.jumper?.hud) (this.huds ??= new HudPanes(this.gl)).prepare(view.jumper.hud.data, view.jumper.hud.show, performance.now());
     else this.huds?.prepare(null, null, performance.now());
+    if (view.jumper?.nav) (this.navs ??= new NavPanes(this.gl)).prepare(view.jumper.nav.show, view.jumper.nav.side);
+    else this.navs?.prepare(null, 1);
     const landLit = { ...lit, ground: groundLight(lit, this.around) };
     const shipLit = view.jumper?.out ? this.spaceLit(view, eye, landLit) : null;
     const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim }, panels: { sides: (view.jumper.look.panels?.sides ?? view.jumper.look.power.cockpit) * panels, dash: (view.jumper.look.panels?.dash ?? view.jumper.look.power.cockpit) * panels } }, ...(shipLit ? { lit: shipLit } : {}) };
@@ -2278,9 +2292,13 @@ export class TrialRenderer {
     // (The jumper's HUD on its dashboard, once all the rest is: seen through, it marks no depth, and what is farther, drawn after the near range, the land
     // and the sky seen through its windshield, covered it (the owner: "It's an issue with the glass, it doesn't want to show above it"). In each range
     // the jumper was drawn in, behind what of its cockpit is nearer: glHudPane.ts.)
+    this.navSeen = null;
     for (const { see: s, range, parked, lift } of this.hudPasses) {
       gl.depthRange(range[0], range[1]);
       this.huds?.draw(s, parked, lift, this.hudBright);
+      // (Its nav with it; how it was seen kept for the mouse.)
+      this.navs?.draw(s, parked, lift, this.hudBright);
+      if (v.jumper?.nav) this.navSeen ??= { view: viewOfShip(s, parked), lift, side: v.jumper.nav.side };
     }
     gl.depthRange(0, 1);
     // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)
@@ -2345,6 +2363,7 @@ export class TrialRenderer {
   dispose() {
     this.ship?.dispose();
     this.huds?.dispose();
+    this.navs?.dispose();
     this.gate.dispose();
     this.sunSeen.dispose();
     this.shafts.dispose();

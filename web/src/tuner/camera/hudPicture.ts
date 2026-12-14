@@ -15,19 +15,19 @@ export const COMING = { shimmer: 0.25, snap: 0.15, fill: 0.7, off: 0.25 } as con
 /** How many of its speed's last moments its plot shows, and how often one is taken, s. */
 export const PLOT = { bars: 24, every: 0.25 } as const;
 
-const BLUE = 'rgb(80, 175, 255)';
-const PALE_BLUE = 'rgba(140, 205, 255, 0.95)';
-const GOLD = 'rgb(236, 212, 122)';
-const CYAN = 'rgb(70, 225, 240)';
-const KHAKI = 'rgba(205, 200, 140, 0.7)';
+export const BLUE = 'rgb(80, 175, 255)';
+export const PALE_BLUE = 'rgba(140, 205, 255, 0.95)';
+export const GOLD = 'rgb(236, 212, 122)';
+export const CYAN = 'rgb(70, 225, 240)';
+export const KHAKI = 'rgba(205, 200, 140, 0.7)';
 /** What it is busy with that one should know, its own mark. */
-const AMBER = 'rgb(255, 190, 90)';
+export const AMBER = 'rgb(255, 190, 90)';
 /** What is behind its panels and its frame, dark enough to read it over a bright day (the owner: "make the hud more readable (more background maybe?)"). */
-const BACK = { panel: 'rgba(30, 30, 12, 0.62)', frame: 'rgba(6, 16, 30, 0.5)', tab: 'rgba(14, 42, 80, 0.75)' } as const;
-const FONT = "'Exo 2', sans-serif";
+export const BACK = { panel: 'rgba(30, 30, 12, 0.62)', frame: 'rgba(6, 16, 30, 0.5)', tab: 'rgba(14, 42, 80, 0.75)' } as const;
+export const FONT = "'Exo 2', sans-serif";
 
-type Ctx = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
-type Box = { x: number; y: number; w: number; h: number };
+export type Ctx = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+export type Box = { x: number; y: number; w: number; h: number };
 /** The panels: the horizon, the diagram, the plot, the throttle's level, the numbers. */
 const PANELS = {
   attitude: { x: 36, y: 46, w: 206, h: 206 },
@@ -41,16 +41,16 @@ const TABS: readonly [keyof typeof PANELS, string][] = [['attitude', 'ATTITUDE']
 /** Its state as it is shown: how long since it came on (s), how long since it went off (none: on). */
 export type Showing = { since: number; off: number | null };
 
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
+export const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /** A closed outline through `points`. */
-function outline(c: Ctx, points: readonly (readonly [number, number])[]) {
+export function outline(c: Ctx, points: readonly (readonly [number, number])[]) {
   c.beginPath();
   points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.closePath();
 }
 /** A box with its corners cut so much. */
-const cut = (c: Ctx, b: Box, k: number) =>
+export const cut = (c: Ctx, b: Box, k: number) =>
   outline(c, [[b.x + k, b.y], [b.x + b.w - k, b.y], [b.x + b.w, b.y + k], [b.x + b.w, b.y + b.h - k], [b.x + b.w - k, b.y + b.h], [b.x + k, b.y + b.h], [b.x, b.y + b.h - k], [b.x, b.y + k]]);
 /** Its frame: notched in the middle above and below, `inset` px in. */
 function frame(c: Ctx, inset: number) {
@@ -60,9 +60,9 @@ function frame(c: Ctx, inset: number) {
 }
 
 /** Its text, typed in as far as `shown` (0 to 1). */
-const typed = (s: string, shown: number) => s.slice(0, Math.ceil(s.length * clamp(shown)));
+export const typed = (s: string, shown: number) => s.slice(0, Math.ceil(s.length * clamp(shown)));
 /** Text, edged dark to stand out from whatever is behind. */
-function say(c: Ctx, s: string, x: number, y: number) {
+export function say(c: Ctx, s: string, x: number, y: number) {
   c.save();
   c.strokeStyle = 'rgba(0, 0, 0, 0.75)';
   c.lineWidth = 4;

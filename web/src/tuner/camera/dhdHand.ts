@@ -49,6 +49,11 @@ export type DhdBeat = {
   /** Something else in the middle of the view, within reach, to use with its key (the puddle jumper's ramp or door: jumperHere.ts): what it does; none, nothing. */
   other?: string | null;
   say: (text: string, until: number) => void;
+  /**
+   * Panes of the scene the mouse its key brings uses too, before the DHD's parts (the puddle jumper's nav: glNavPane.ts): what is under a point of the view
+   * (whether it can be pressed, its name; none, nothing of them), and pressing there (whether something was).
+   */
+  panes?: { over: (at: { x: number; y: number }) => { hand: boolean; name: string } | null; press: (at: { x: number; y: number }) => boolean } | null;
 };
 
 export class DhdHand {
@@ -150,13 +155,15 @@ export class DhdHand {
     const presses = cursor.taken();
     if (fires && cursor.ours && cursor.at) presses.push(cursor.at);
     for (const at of presses) {
-      this.down = this.page.press(at) ? null : this.part(at);
+      this.down = this.page.press(at) || b.panes?.press(at) ? null : this.part(at);
       if (this.down !== null) this.press(this.down, b.near, b);
     }
     if (!cursor.down) this.down = null;
     const page = this.page.over(cursor.at, b.dt, b.ask.faster);
     this.onPage = page !== null;
+    const pane = !page && cursor.at ? (b.panes?.over(cursor.at) ?? null) : null;
     if (page) cursor.over(page.hand, page.name, b.now, READ);
+    else if (pane) cursor.over(pane.hand, pane.name, b.now);
     else this.over(this.part(cursor.at), b);
   }
   /** No mouse there. Through his eyes, the middle of the view marked within reach, and its part pressed as its key is tapped. */

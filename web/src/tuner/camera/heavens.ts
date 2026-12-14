@@ -312,6 +312,9 @@ export function gateBasis(latitude: number, facing: number): { meridian: V3; eas
  * of its prime meridian (neighbours.ts neighbourFrame, as the system map turns it: `facing`) the place is, radians.
  */
 export type From = { index: number; longitude: number };
+/** The star system its sky is made from, as its map has it (shared bodies.ts): the gate's world's, wherever it is seen from; made once. */
+export const systemMapOf = (env: Environment, seed: number): SystemBodies => systemOf(env, seed).map;
+
 export function heavensAt(env: Environment, seed: number, now: number, latitude: number, facing: number, from: From | null = null): Heavens {
   const system = systemOf(env, seed, from?.index ?? null);
   const { map, moons, sunRadius, starId, star, others, giant } = system;
