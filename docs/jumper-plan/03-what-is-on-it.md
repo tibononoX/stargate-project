@@ -48,9 +48,11 @@ Made as relief on its surfaces, each plate its own outline; what each thing was 
 - **The hood** (see the back, above): the roof's recess runs on over it, 5 cm deep there and not 14, as the roof is only a shell. The ramp under it
   is darker the more of the sky it hides (`daylight`, as on the face under the brow).
 - **The rear**, the ramp's face (the print model's seen square, the card from behind, the show's clip of it flying off): a rim round
-  it, its edge the sides' own; the rear set back in it; the door 1.68 m wide (the print model's; the card's within 5 %), from 0.16 to 2.47 m up the
-  rear: 2.31 m long, as the set piece's ramp is and as the card's view from behind has the show's model, our hull drawn through its camera, their doors' feet
-  level (the print model's went on to 2.89 m: the owner found it too tall, 2026-12-13); its top corners cut and a step in its top edge, standing 14 cm out;
+  it, its edge the sides' own; the rear set back in it; the door 1.68 m wide (the print model's; the card's within 5 %), from 0.16 to 2.58 m up the
+  rear: 2.42 m long, 11 cm longer than the set piece's ramp and than the card's view from behind has the show's model, our hull drawn through its camera,
+  their doors' feet level (the owner: "Make the ramp a bit longer", 2026-12-14; its doorway as it was; the print model's went on to 2.89 m: the owner found
+  it too tall, 2026-12-13); round its head, 3 to 11 cm off its edge, a band 2 cm out of the rear, stepped as its head is, and over that in the middle a
+  flat hexagon, 34 cm by 12 (jumper.ts `LINTEL`, `HEXAGON`: the owner, "add the losange panel above it", as on the set piece); its top corners cut and a step in its top edge, standing 14 cm out;
   on it a plate like a tower, its legs splaying low down, 5 cm more; on that its middle, a notch at its head, a pointed arch cut out between its legs, 4 cm
   more (the print model's drawing and depths, brought down with the door); under the door the slot of the ramp's hinge, a post at each end.
 - **Beside the door, shapes sunk 5 cm in the rear** (`REAR_CUTS`; the film of it open at dusk, where the print model has lines): to port a wedge high up

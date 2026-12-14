@@ -44,7 +44,7 @@ function walk(look: { turn: number; door: number }, from: [number, number], way:
 }
 const open = { turn: DOWN, door: 1 };
 const floorY = () => STANDS + s.floors[0]!.top0;
-const behindRamp = -JUMPER.long / 2 - 2.31 - 3;
+const behindRamp = -JUMPER.long / 2 - RAMP.long - 3;
 
 describe('the jumper, solid', () => {
   it('is worked out from its own triangles: its floors where they are laid, its ramp down a slope from its hinge to a step over the ground', () => {

@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DOWN, PARKED_LOOK, PARKING, STANDS, parkedOn, startBy } from '../src/tuner/camera/jumperHere.ts';
-import { rampDown } from '../src/tuner/ships/ramp.ts';
+import { RAMP, rampDown } from '../src/tuner/ships/ramp.ts';
 import { dayOf, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
 
@@ -26,8 +26,8 @@ describe('the jumper parked in Play in 3D', () => {
     const p = parkedOn(() => 0);
     const s = startBy(p);
     expect(s.x).toBeCloseTo(16, 9);
-    // (Its rear towards +z: half its length, the ramp's 2.31 m and 3 m more.)
-    expect(s.z).toBeCloseTo(16 + JUMPER.long / 2 + 2.31 + 3, 9);
+    // (Its rear towards +z: half its length, the ramp's length and 3 m more.)
+    expect(s.z).toBeCloseTo(16 + JUMPER.long / 2 + RAMP.long + 3, 9);
     expect(s.facing).toBe(p.yaw);
   });
 

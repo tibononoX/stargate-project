@@ -266,6 +266,26 @@ const REAR_CUTS: readonly (readonly P2[])[] = [
 ];
 const REAR_CUT_DEEP = 0.05;
 /**
+ * Over the door, as on the show's set piece (the owner, 2026-12-14: "add the losange panel above it", with a line drawn round the door's head): a band
+ * standing out of the set-back rear round the door's head, from where its corners are cut, `LINTEL.from` to `LINTEL.to` off the door's edge, its outer
+ * edge stepped as the door's own head is; over it, in the middle, a flat hexagon (`HEXAGON`: its half width, the half width of its top and foot, its half
+ * height, how far over the band). Both stand out so far (`RAISED`).
+ */
+const LINTEL = { from: 0.03, to: 0.11, below: 0.12 };
+const HEXAGON = { half: 0.17, flat: 0.11, high: 0.06, over: 0.06 };
+const RAISED = 0.02;
+export const [LINTEL_PLATE, HEXAGON_PLATE] = ((): [P2[], P2[]] => {
+  const [inner, outer] = [inset(DOOR, -LINTEL.from), inset(DOOR, -LINTEL.to)];
+  const end = DOOR[2]![1] - LINTEL.below;
+  // (The door's head, from its port side's top over to its starboard side's: its outline's corners after its foot's two.)
+  const head = (o: readonly P2[]) => o.slice(2);
+  const band: P2[] = [[outer[2]![0], end], ...head(outer), [outer[9]![0], end], [inner[9]![0], end], ...head(inner).reverse(), [inner[2]![0], end]];
+  const top = Math.max(...outer.map(([, v]) => v));
+  const v = top + HEXAGON.over + HEXAGON.high;
+  const { half, flat, high } = HEXAGON;
+  return [band, [[-half, v], [-flat, v - high], [flat, v - high], [half, v], [flat, v + high], [-flat, v + high]]];
+})();
+/**
  * Its belly, its frame and its spine measured on the print model's two floor plates (outside the repo), what is on them after the show's film of it flying
  * over the camera: across (m, its port side +) and along from where the plates meet (m: forward on the fore plate, back on the aft one). On the tray's flat
  * bottom a frame round a dark field sunk so deep up into it. In that, either side alike: down the middle a spine of a light metal, not so deep, narrow at
@@ -854,6 +874,7 @@ function rear(solid: Mesh, door: Mesh, s: Shape, ring: readonly { p: P2 }[], fla
     solid.shaded(surf, cut, -REAR_SUNK - REAR_CUT_DEEP, mul(HULL, 0.85), MAT.rough, light, REAR_CELL);
   }
   solid.groove(surf, [...DOOR.slice(1), DOOR[0]!], 0.025, -REAR_SUNK, light);
+  for (const plate of [LINTEL_PLATE, HEXAGON_PLATE]) solid.slab(surf, plate, -REAR_SUNK, -REAR_SUNK + RAISED, mul(HULL, 0.97), MAT.hull, light);
   ramp(door, s, light);
   // The slot its root turns in, dark, under the doorway's foot; its hinge along that, a post at each end.
   solid.laid(surf, [[-wide, from], [wide, from], [wide, DOOR[0]![1]], [-wide, DOOR[0]![1]]], -REAR_SUNK + 0.002, COLOURS[MAT.gap]!, MAT.gap);

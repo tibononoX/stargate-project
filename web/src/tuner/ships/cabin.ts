@@ -99,7 +99,8 @@ export function cabin(rooms: Rooms, s: Shape, half: readonly { p: P2; n: P2; s: 
   const [behindFace, behindRear]: [Half, Half] = [
     { n: e.faceOut, d: dot(e.faceOut, surf.at(0, 0, 0)) - FACE_IN + 0.01 }, { n: rear.out(0, 0), d: dot(rear.out(0, 0), rear.at(0, 0, 0)) - REAR_IN + 0.01 },
   ];
-  // The floor, out through the doorway to the hinge; mats full of holes on it, as on the ramp, all along the aft cabin to the bulkhead.
+  // The floor, out through the doorway to the hinge; mats full of holes on it, as on the ramp, all along the aft cabin to the bulkhead, three tiles wide
+  // down its aisle (none under the benches: the owner, 2026-12-14, "Get rid of the outlined floor mat squares").
   const level: Surface = { at: (x, z, h) => [x, FLOOR + h, z], out: () => [0, 1, 0], bends: [] };
   const [za, xw, xf] = [e.rearAt(FLOOR) - REAR_IN / e.rearOut[2], way[1]![0], Math.abs(pts[0]![0])];
   const zf = Math.min(e.front + (-LOW_IN.deep - (FLOOR - s.lip) * e.faceOut[1]) / e.faceOut[2], e.chinAt(FLOOR) - WALL_IN);
@@ -117,13 +118,9 @@ export function cabin(rooms: Rooms, s: Shape, half: readonly { p: P2; n: P2; s: 
     }
     return;
   }
-  // (They run on under the benches, but for the wells there.)
-  const [mx, mz] = [2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002];
-  const mat: P2[] = [
-    [-mx, za + 0.02], [mx, za + 0.02], [mx, WELL.aft], [WELL.back, WELL.aft], [WELL.back, WELL.fore], [mx, WELL.fore], [mx, mz],
-    [-mx, mz], [-mx, WELL.fore], [-WELL.back, WELL.fore], [-WELL.back, WELL.aft], [-mx, WELL.aft],
-  ];
-  aft.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + 2.5 * TILE, z - za - 0.02]);
+  const [mx, mz] = [1.5 * TILE, aftFace(BULKHEAD, 0) - 0.002];
+  const mat: P2[] = [[-mx, za + 0.02], [mx, za + 0.02], [mx, mz], [-mx, mz]];
+  aft.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + mx, z - za - 0.02]);
   aft.wall(level, mat, 0, 0.012, mul(COLOURS[MAT.rubber]!, 0.5), MAT.cabin);
   // The cockpit, up to the bulkhead; aft of that the cabin's bays, the last one cut short by it as it leans.
   const inside = sidesOf(FLOOR, BULKHEAD);

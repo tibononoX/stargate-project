@@ -34,9 +34,9 @@ export function parkedOn(ground: (x: number, z: number) => number): Parked {
   return { at: [at.x, high, at.z], yaw: PARKING.yaw };
 }
 
-/** Where one starts beside it, on the chart: some 3 m behind its ramp's end, down the middle (its ramp 2.31 m long, ramp.ts `RAMP`), looking at it. */
+/** Where one starts beside it, on the chart: some 3 m behind its ramp's end, down the middle (its ramp so long, ramp.ts `RAMP`), looking at it. */
 export function startBy(parked: Parked): { x: number; z: number; facing: number } {
-  const [x, , z] = outOfShip(parked, [0, 0, -JUMPER.long / 2 - 2.31 - 3]);
+  const [x, , z] = outOfShip(parked, [0, 0, -JUMPER.long / 2 - RAMP.long - 3]);
   return { x, z, facing: parked.yaw };
 }
 

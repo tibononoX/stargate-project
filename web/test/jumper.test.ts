@@ -632,11 +632,17 @@ describe('its ramp', { timeout: 60_000 }, () => {
     expect(shut.subarray(jumper.solid.length, jumper.solid.length + jumper.ramp.length)).toEqual(jumper.ramp);
   });
 
-  it('shuts its doorway whole: from behind nothing of the cabin shows; its door 2.31 m long, as the set piece’s ramp and the show’s own model have it', () => {
-    // (Its door's outer face, then over its top edge the rear, set back; the print model's door went on 42 cm further up, which the owner found too tall.)
-    const out = (v: number) => 1 - meet(rear.at(0.4, v, 1), mul(rear.out(0, 0), -1)).far;
-    expect(out(DOOR[0]![1] + 2.29)).toBeCloseTo(RAMP.thick - REAR_SUNK, 3);
-    expect(out(DOOR[0]![1] + 2.36)).toBeCloseTo(-REAR_SUNK, 3);
+  it('shuts its doorway whole: from behind nothing of the cabin shows; its door 2.42 m long, 11 cm longer than the set piece’s ramp and the show’s own model (the owner: "Make the ramp a bit longer")', () => {
+    // (Its door's outer face, then over its top edge the rear, set back; the print model's door went on 31 cm further up, which the owner found too tall.)
+    // (Over that a band round its head, then over the band in the middle a hexagon, both standing 2 cm out of it, as on the set piece: the owner, "add the
+    // losange panel above it", 2026-12-14.)
+    const out = (v: number, x = 0.4) => 1 - meet(rear.at(x, v, 1), mul(rear.out(0, 0), -1)).far;
+    expect(out(DOOR[0]![1] + 2.4)).toBeCloseTo(RAMP.thick - REAR_SUNK, 3);
+    expect(out(DOOR[0]![1] + 2.48)).toBeCloseTo(-REAR_SUNK + 0.02, 3);
+    expect(out(DOOR[0]![1] + 2.57)).toBeCloseTo(-REAR_SUNK, 3);
+    expect(out(DOOR[0]![1] + 2.65, 0)).toBeCloseTo(-REAR_SUNK + 0.02, 3);
+    expect(out(DOOR[0]![1] + 2.65, 0.3)).toBeCloseTo(-REAR_SUNK, 3);
+    expect(out(DOOR[0]![1] + 2.76, 0)).toBeCloseTo(-REAR_SUNK, 3);
     const way = doorway();
     const [half, side, head] = [way[1]![0], way[2]!, way[3]!];
     for (let x = -half; x <= half; x += half / 6)
@@ -680,7 +686,7 @@ describe('its ramp', { timeout: 60_000 }, () => {
     expect(onRamp(0, RAMP.long - 0.03, 0)[1]).toBeLessThan(-STANDS + 0.2);
   });
 
-  it('has a mat full of holes down its middle, as wide as its rails by the hinge, and a low rail either side with two handles on it', () => {
+  it('has a mat full of holes down its middle, whole tiles, and a low rail either side with two handles on it', () => {
     // (What is met coming straight down on it: how high off its inner side, and of what.)
     const at = (x: number, d: number) => {
       const [from, to] = [onRamp(x, d, 0.5), onRamp(x, d, 0)];
@@ -688,8 +694,9 @@ describe('its ramp', { timeout: 60_000 }, () => {
       expect(back).toBe(false);
       return { h: 0.5 - far, mat };
     };
-    for (const [x, d] of [[0, 0.1], [0, 1.5], [0.4, 2.1], [-0.65, 0.2]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0.012, 3), mat: MAT.rubber });
-    for (const [x, d] of [[0.6, 0.6], [-0.6, 1.5], [0, 2.2]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0, 3), mat: MAT.deck });
+    // (Whole tiles only, down its middle: none of its wide part by the hinge, the owner's "Get rid of the outlined floor mat squares", 2026-12-14.)
+    for (const [x, d] of [[0, 0.2], [0, 1.5], [0.4, 2.1]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0.012, 3), mat: MAT.rubber });
+    for (const [x, d] of [[0.6, 0.6], [-0.6, 1.5], [0, 2.31], [-0.65, 0.2], [0, 0.08]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0, 3), mat: MAT.deck });
     for (const side of [1, -1])
       for (const [d, h] of [[0.2, 0.175], [0.5, 0.12], [0.76, 0.025], [1.15, 0.12], [1.7, 0.025]] as const) expect(at(side * 0.75, d).h, `the rail at ${d}`).toBeCloseTo(h, 2);
     // (One can see through both handles.)
