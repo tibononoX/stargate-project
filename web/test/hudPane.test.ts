@@ -75,6 +75,14 @@ describe('the HUD on the dashboard', () => {
     drawHud(ctx, { ...hud, mode: 'SPACE', speed: 2.5e8, pressure: 0, orbit: { apo: Infinity, peri: 412_000 }, space: { most: 6e8, by: 'VII' } }, [300, 400], { since: 3, off: null });
     for (const t of ['SPACE MODE', 'ORB', '∞ / 412 km', 'MAX', '2.0 c, VII', '0.834 c']) expect(texts()).toContain(t);
     for (const t of ['AIR', 'RAD']) expect(texts()).not.toContain(t);
+    // (Matching the ground's turning: said across its frame, what is left and how long; nothing so otherwise.)
+    expect(texts().some((t) => String(t).startsWith('MATCHING'))).toBe(false);
+    calls.length = 0;
+    drawHud(ctx, { ...hud, matching: { speed: 258, seconds: 2.4 } }, [300, 400], { since: 3, off: null });
+    expect(texts()).toContain('MATCHING GROUND SPIN · 258 m/s · 3 s');
+    calls.length = 0;
+    drawHud(ctx, { ...hud, matching: { speed: 12_300, seconds: 95 } }, [300, 400], { since: 3, off: null });
+    expect(texts()).toContain('MATCHING GROUND SPIN · 12.3 km/s · 1 min 35 s');
     // (Gone off: cleared, nothing more.)
     calls.length = 0;
     drawHud(ctx, hud, [], { since: 9, off: COMING.off + 0.01 });

@@ -20,6 +20,8 @@ const PALE_BLUE = 'rgba(140, 205, 255, 0.95)';
 const GOLD = 'rgb(236, 212, 122)';
 const CYAN = 'rgb(70, 225, 240)';
 const KHAKI = 'rgba(205, 200, 140, 0.7)';
+/** What it is busy with that one should know, its own mark. */
+const AMBER = 'rgb(255, 190, 90)';
 /** What is behind its panels and its frame, dark enough to read it over a bright day (the owner: "make the hud more readable (more background maybe?)"). */
 const BACK = { panel: 'rgba(30, 30, 12, 0.62)', frame: 'rgba(6, 16, 30, 0.5)', tab: 'rgba(14, 42, 80, 0.75)' } as const;
 const FONT = "'Exo 2', sans-serif";
@@ -154,6 +156,24 @@ function inside(c: Ctx, hud: Hud, plot: readonly number[], fill: number, t: numb
   plotOf(c, plot, PANELS.plot, fill);
   level(c, hud, PANELS.throttle, fill);
   numbers(c, hud, PANELS.data, fill, t);
+  notice(c, hud, fill);
+}
+
+/**
+ * What it is busy with that one should know, across the frame under its panels' tabs (the owner, of coming down from space onto a planet whose short day
+ * turns its ground fast: "Make sure the HUD notifies you when that happens"): matching the ground's turning, what is left of it and how long (jumperHud.ts
+ * matchingOf).
+ */
+function notice(c: Ctx, hud: Hud, fill: number) {
+  const m = hud.matching;
+  if (!m) return;
+  const s = Math.ceil(m.seconds);
+  const left = `${m.speed < 1000 ? `${Math.round(m.speed)} m/s` : `${(m.speed / 1000).toFixed(1)} km/s`} · ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`}`;
+  c.textBaseline = 'alphabetic';
+  c.textAlign = 'center';
+  c.font = `700 20px ${FONT}`;
+  c.fillStyle = AMBER;
+  say(c, typed(`MATCHING GROUND SPIN · ${left}`, fill * 2), HUD_SIZE.w / 2, 314);
 }
 
 const R = 88;

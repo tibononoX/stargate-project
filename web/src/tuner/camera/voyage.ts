@@ -66,7 +66,7 @@ const BEGINS = 30;
 const WHITE = { at: 0.45, all: 60 } as const;
 
 /** What of an address is about a place on a world: not for the next one. */
-const PLACES = ['at', 'x', 'z', 'turn', 'fly', 'tilt', 'moon', 'planet', 'phase', 'away', 'body', 'land', 'hour', 'day', 'dial', 'view', 'fov', 'shot', 'aloft', 'orbit', 'pitch', 'aim', 'near'];
+const PLACES = ['at', 'x', 'z', 'turn', 'fly', 'tilt', 'moon', 'planet', 'phase', 'away', 'body', 'land', 'hour', 'day', 'dial', 'view', 'fov', 'shot', 'aloft', 'orbit', 'pitch', 'aim', 'near', 'still'];
 
 /** The address of a world's page, from this one's. */
 export function worldUrl(here: string, seed: number): string {

@@ -2,7 +2,7 @@
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon; &planet=6: six radii from the system's seventh planet, &away=900 so many, &phase=80 its sun and the eye so many degrees apart from it); docs/real-sky-plan/10 phase 8: &body=6 (the world the system's seventh planet, its gate's world's seed &seed), &land=-4.2,65 (where one comes down on it, a latitude and a longitude east of its prime meridian, degrees); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
-import { LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
+import { EARTH_PACE, LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -85,7 +85,7 @@ import { DhdHand } from './dhdHand.ts';
 import { KeyChoice } from './KeyChoice.tsx';
 import { ControlsPage } from './ControlsPage.tsx';
 import { airLimit, airOver, airSpeedOf, spaceFrom, type AirSpeed } from './airSpeed.ts';
-import { hudOf, type Hud } from './jumperHud.ts';
+import { hudOf, matchingOf, type Hud } from './jumperHud.ts';
 import { onScreenTop } from './glHudPane.ts';
 import { lampHit, lampsLit } from './jumperLampSounds.ts';
 import { JumperFlightTuner } from './JumperFlightTuner.tsx';
@@ -272,13 +272,26 @@ function seenOf(ship: Body, aloft: Aloft | null, far: { f: Far; axes: readonly V
   return [dot(right!), dot(up!), dot(back!)];
 }
 /**
+ * Whether the jumper is matching the ground's turning, as it comes down from space onto a planet whose short day turns it fast (jumperHud.ts matchingOf,
+ * docs/jumper-plan/12): its speed as the land sees it, its drive's push, the land's turning, all in the chart's ways where it is.
+ */
+function matchingNow(ship: Body, aloft: Aloft | null, spin: V3): { speed: number; seconds: number } | null {
+  if (!ship.drove) return null;
+  const up = aloft ? unitOf(aloft.p) : wayTo(ship.at[0], ship.at[2]);
+  const r = aloft ? Math.hypot(...aloft.p) : RADIUS + ship.at[1];
+  return matchingOf(seenOf(ship, aloft, null), ship.drove, outOf(frameAt(up), spin), r, FLIGHT.bear * 9.80665);
+}
+/**
  * The land's frame turning with the planet, radians a second about its axis, in that frame (docs/jumper-plan/12 phase 1: what a ship flying free feels of it):
- * once a day, a world locked to its sun once a year, the other way round a retrograde one; as fast as the clock runs (held, none; a day never under DAY_LEAST).
+ * once in its world's own day, a world locked to its sun once a year, the other way round a retrograde one; none while the clock is held. Its world's own
+ * day: as many hours as the game's lasts minutes (shared EARTH_PACE: the game's clock runs its worlds' sixty times as fast). By the game's own, minutes
+ * long, its ground went round faster than an orbit goes: the jumper was flung off near the ground at some 18 g, and came down from space at tens of km/s
+ * against it.
  */
 function spinOf(clock: DayClock): V3 {
   if (clock.speed <= 0) return [0, 0, 0];
-  const day = (ENV.day.locked !== undefined ? yearOf(ENV, SEED).hours * 60 : ENV.day.minutes) * 60;
-  const w = ((BODY.retrograde ? -1 : 1) * 2 * Math.PI) / Math.max(DAY_LEAST / 1000, day / clock.speed);
+  const day = (ENV.day.locked !== undefined ? yearOf(ENV, SEED).hours * 60 : ENV.day.minutes) * 60 * EARTH_PACE;
+  const w = ((BODY.retrograde ? -1 : 1) * 2 * Math.PI) / day;
   const { axis } = gateBasis(planet().place.latitude, planet().place.facing);
   return [axis[0] * w, axis[1] * w, axis[2] * w];
 }
@@ -1515,7 +1528,7 @@ export function CameraTrial() {
       if (ship?.on && !hudWasOn) hudOn = now;
       if (ship && !ship.on && hudWasOn) hudOff = now;
       hudWasOn = !!ship?.on;
-      hudNow = ship && (ship.on || now - hudOff < 400) ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock)), space: shipSpace && { drive: drivePart, most: shipSpace.most, by: shipSpace.by ? nameOf(shipSpace.by) : null }, seen: seenOf(ship, aloft, shipFar && farAxes ? { f: shipFar, axes: farAxes } : null), top: spaceFrom(airHere(), RADIUS) }) : null;
+      hudNow = ship && (ship.on || now - hudOff < 400) ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock)), space: shipSpace && { drive: drivePart, most: shipSpace.most, by: shipSpace.by ? nameOf(shipSpace.by) : null }, seen: seenOf(ship, aloft, shipFar && farAxes ? { f: shipFar, axes: farAxes } : null), matching: shipFar ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)), top: spaceFrom(airHere(), RADIUS) }) : null;
       if (stickDot.current) {
         stickRing.current!.hidden = !piloting;
         if (piloting) stickDot.current.style.transform = `translate(${(flyHand.mouse.x * 60).toFixed(1)}px, ${(flyHand.mouse.y * 60).toFixed(1)}px)`;
@@ -1727,6 +1740,13 @@ export function CameraTrial() {
               const over: V3 = [to[1] * side[2] - to[2] * side[1], to[2] * side[0] - to[0] * side[2], to[0] * side[1] - to[1] * side[0]];
               aloft = { p, v: [0, 0, 0], q: quatOf(side, over, to), w: [0, 0, 0] };
             }
+          }
+          // (&still: at rest among the stars, not on the turning ground: as it comes from space, the ground going under it: docs/jumper-plan/12.)
+          if (asked.has('still') && !aloft) {
+            const up = wayTo(ship.at[0], ship.at[2]);
+            const a = aloftOf({ ...ship, v: [0, 0, 0] }, up, frameAt(up), RADIUS);
+            const spin = spinOf(latest.current.clock);
+            aloft = { ...a, v: [spin[2] * a.p[1] - spin[1] * a.p[2], spin[0] * a.p[2] - spin[2] * a.p[0], spin[1] * a.p[0] - spin[0] * a.p[1]] };
           }
           parked = parkedOf(ship);
         }
