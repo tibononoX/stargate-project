@@ -119,6 +119,11 @@ export type World = {
    * m, and how fast the body itself goes that way, m/s (a moon going round: what it closes on is the body as it goes).
    */
   bodies?: readonly { way: V3; height: number; goes?: number }[];
+  /**
+   * What else carries it, m/s, in its frame: its space mode's drive's part, which gravity does not pull on (docs/jumper-plan/12). It closes on the ground
+   * and on the bodies too: its own speed is kept from them as much less, or it would come in past what it could stop from as that drive drops.
+   */
+  drift?: V3;
 };
 /**
  * What pulls it as it falls freely, where it is and as fast as it goes, m/s² (docs/jumper-plan/12 phase 1: Newton's; none given, the world's gravity
@@ -295,7 +300,9 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
       for (const near of [{ way: [0, 1, 0] as V3, height: high - (b.flies ? f.high.from : 0), goes: 0 }, ...(world.bodies ?? []).map((o) => ({ ...o, height: o.height - f.high.from }))]) {
         const out = outOf(r, want);
         const goes = near.goes ?? 0;
-        const most = -closingAt(near.height + dot(moved, near.way) - goes * i * h + Math.min(0, dot(v, near.way) - goes) * FIRM, brake);
+        // (What its drive's part closes on it takes from what its own speed may: never so far that it must go away, only not come in at all.)
+        const carried = world.drift ? dot(world.drift, near.way) : 0;
+        const most = Math.min(0, -closingAt(near.height + dot(moved, near.way) - goes * i * h + Math.min(0, dot(v, near.way) + carried - goes) * FIRM, brake) - Math.min(0, carried));
         const toward = dot(out, near.way) - goes;
         if (toward < most) want = into(r, add(out, near.way, most - toward));
       }
@@ -426,7 +433,7 @@ export function flownAloft(
   b: Body,
   a: Aloft,
   ask: Readonly<Record<FlightAxis, number>>,
-  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[] },
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3 },
   frame: (up: V3) => readonly V3[],
   dt: number,
   f: Flight = FLIGHT,
@@ -453,7 +460,7 @@ export function flownAloft(
   const next = flown(
     local,
     ask,
-    { gravity: world.gravity, ground: () => -1e15, radio: () => sea, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), bodies, field },
+    { gravity: world.gravity, ground: () => -1e15, radio: () => sea, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), ...(world.drift ? { drift: ownWay(L, world.drift) } : {}), bodies, field },
     dt,
     f,
   );

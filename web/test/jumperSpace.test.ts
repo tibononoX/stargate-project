@@ -8,6 +8,7 @@ import { FLIGHT, GUARD, closingAt, limitsAt, waysIn } from '../src/tuner/camera/
 import { GM_EARTH, KEPT_OVER, SPACE_BLEND, aloftOfFar, driveTo, farOf, keptOut, levelFrame, noseOf, ownMost, pullOf, rebased, spaceShare, sunShown } from '../src/tuner/camera/jumperSpace.ts';
 import { CRUISE_TOP, mostAt, type Body as SpaceBody } from '../src/tuner/camera/space.ts';
 import { hudOf } from '../src/tuner/camera/jumperHud.ts';
+import { worldUrl } from '../src/tuner/camera/voyage.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 type V3 = [number, number, number];
@@ -28,6 +29,7 @@ const frameAt = (up: readonly number[]): V3[] => {
   return [right, u, cross(right, u)];
 };
 const NO_GROUND = { gravity: g, ground: () => -1e15 };
+const close3 = (a: readonly number[], b: readonly number[], d: number) => [0, 1, 2].forEach((i) => expect(Math.abs(a[i]! - b[i]!)).toBeLessThan(d * Math.max(1, Math.abs(b[i]!))));
 
 describe('the jumper under Newton\'s (docs/jumper-plan/12 phase 1)', () => {
   it('on the chart, going round fast enough keeps its height powered off; slower, it falls', () => {
@@ -322,5 +324,35 @@ describe('the jumper never brakes at hundreds of G, never dives into the ground 
     expect(fly).toContain('for (const near of [{ way: [0, 1, 0] as V3, height: high - (b.flies ? f.high.from : 0), goes: 0 }, ...(world.bodies ?? []).map((o) => ({ ...o, height: o.height - f.high.from }))]) {');
     expect(fly).toContain('if (rise === -Infinity && strong > f.bear * G0) asked = add([0, 0, 0], asked, (f.bear * G0) / strong);');
     expect(source('JumperFlightTuner.tsx')).toContain("row('Pushes at most', f.bear, 1, 40, 0.5, 'g',");
+  });
+});
+
+describe('the jumper flown to another planet and back (docs/jumper-plan/12 phase 3)', () => {
+  const sys = (axes: readonly V3[], v: readonly number[]): V3 => [0, 1, 2].map((i) => axes[0]![i]! * v[0]! + axes[1]![i]! * v[1]! + axes[2]![i]! * v[2]!) as V3;
+
+  it('handed from one page to the next as the stars see it: where it is from that planet, how fast, which way it faces', () => {
+    // (The page left: its land's frame, the planet ahead where it is in it; the page arrived at: another land's frame, its own planet in its middle.)
+    const left = [unit([0.8, 0.6, 0]), unit([-0.6, 0.8, 0]), [0, 0, 1]] as V3[];
+    const there = [[0, 0, 1], [0.6, 0.8, 0], [-0.8, 0.6, 0]] as V3[];
+    const ahead: V3 = [4e11, -2e11, 1e11];
+    const a: Aloft = { p: [3.9e11, -1.95e11, 1.01e11], v: [1000, 2000, -500], q: quatOf(unit([1, 0.3, 0]), unit([-0.3, 1, 0]), [0, 0, 1]), w: [0, 0, 0.01] };
+    const handed = rebased(farOf(a, left, [0, 0, 0]), 'planet6', [0, 0, 0], ahead, left);
+    const arrived = aloftOfFar(handed, there, [0, 0, 0]);
+    close3(sys(there, arrived.p), sys(left, a.p.map((c, i) => c - ahead[i]!)), 1e-3);
+    close3(sys(there, arrived.v), sys(left, a.v), 1e-6);
+    close3(sys(there, noseOf(arrived.q)), sys(left, noseOf(a.q)), 1e-9);
+  });
+
+  it('so in the pages: handed with its ship, taken as it was, seated as one was, none by the gate there; the next world\'s address keeps no trial start', () => {
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain('const SHIP_CAME = BY_SHIP ? (KEPT?.jumper ?? null) : null;');
+    expect(trial).toContain('const LANDED = BY_SHIP && !SHIP_CAME ? (KEPT?.space ?? null) : null;');
+    expect(trial).toContain('let ship: Body | null = SHIP_CAME ? { ...bodyAt(parkedOn(groundAt)), asleep: false, touching: false } : !jumped && (GATED ||');
+    expect(trial).toContain('const handedNow = SHIP_CAME && !shipOut ? ((ARRIVAL!.follow?.()?.jumper as JumperHanded | undefined) ?? SHIP_CAME) : null;');
+    expect(trial).toContain("nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));");
+    expect(trial).toContain('sitting = { t: 1, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[SHIP_CAME.seat]!, levelOf(parked), STANDS, model.size, shift), place: SHIP_CAME.seat, view: SHIP_CAME.view };');
+    expect(trial).toContain('} else nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies,');
+    expect(worldUrl('http://x/tools/camera?seed=3&jumper&pilot&aloft=300&orbit=1&pitch=-90&aim=moon&near=5', 10)).toBe('http://x/tools/camera?seed=10&jumper=&pilot=');
+    expect(source('voyage.ts')).toContain('near: number; jumper?: Handed };');
   });
 });

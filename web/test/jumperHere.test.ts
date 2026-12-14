@@ -186,8 +186,8 @@ describe('the jumper parked by every gate, kept clear', () => {
     expect(trial).toContain('if (u.u_shipYaw) gl.uniform2f(u.u_shipYaw, Math.cos(v.jumper?.parked.yaw ?? Math.PI), Math.sin(v.jumper?.parked.yaw ?? Math.PI));');
     expect(turf).toContain('uniform vec2 u_shipYaw;');
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    // (By the gate: none on another planet, docs/real-sky-plan/10 phase 8.)
-    expect(page).toContain('let ship: Body | null = !jumped && GATED ? bodyAt(parkedOn(groundAt)) : null;');
+    // (By the gate: none on another planet, docs/real-sky-plan/10 phase 8; but the one flown there, and a trial's start: docs/jumper-plan/12 phase 3.)
+    expect(page).toContain("let ship: Body | null = SHIP_CAME ? { ...bodyAt(parkedOn(groundAt)), asleep: false, touching: false } : !jumped && (GATED || (PILOT_ASKED && asked.has('aloft'))) ? bodyAt(parkedOn(groundAt)) : null;");
     expect(page).toContain('const byShip = parked && JUMPER_ASKED && !ARRIVAL');
     expect(page).toContain('let shipTo = { ramp: 0, door: 1 };');
   });

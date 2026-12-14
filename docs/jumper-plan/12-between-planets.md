@@ -110,7 +110,7 @@ Each phase waits for the owner's word before the next.
        there) puts it back on its surface (jumperSpace.ts `keptOut`). Held off a moon at full throttle, it slides along it.
      - `&aim=moon&near=` (km) with `&aloft=` starts it so far from its planet's first moon, facing it.
      - Not done: close to a moon, its sunlit face fills the view white (the moon a disc of the sky, its own look out of this plan).
-3. **To another planet, and back.**
+3. **To another planet, and back.** Done (2026-12-14), as below; how it was done after the list.
    - Heading for a rocky planet in the jumper, that planet's page is made ahead and the jumper handed to it each beat, as the free camera is now.
    - What is handed:
      - the jumper's place, speed, turn and turning;
@@ -123,6 +123,26 @@ Each phase waits for the owner's word before the next.
      there, since it is the same jumper.
    - Landed there, it takes off again and flies back to the gate's world the same way.
    - Seen: from the gate's world to another planet in the jumper, landed there, stood up and walked out, back in, and back to the gate's world.
+
+   How (CameraTrial.tsx, voyage.ts; test/jumperSpace.test.ts):
+   - The free camera's way of nearing a planet is one helper (`nearing`) both use. Seated in the jumper out of the air, its page left makes the planet's
+     page ahead within 3000 of its radii, heading for it, and hands it each beat the ship and the jumper (`JumperHanded`, voyage.ts `Following.jumper`):
+     where it is from that planet's middle as the stars see it, its speed, turn and turning, its drive's part, power, mode, pods, throttle, headlight,
+     lamps, ramp and door, the seat and the view, the outside view's angle.
+   - The page ahead (`SHIP_CAME`) takes it as handed every beat, seated as one was from its first, and flies it on its own once it goes over (voyage.ts
+     `swap`, within 240 radii, both pages drawing the same). No gate is stepped out of; none is parked by the gate on a world come to so (`GATED` no
+     longer what keeps it: the gate's world's own is the one flown back).
+   - Its own speed's guard counts what its drive's part closes on the ground or a body (jumperFly.ts World `drift`): coming in fast on the drive, its
+     own speed is kept from closing too, and when the drive's part drops at the top of the air it is within what it can stop from. Before, on a world
+     whose air begins low it came down past it and hit the ground.
+   - `?jumper&pilot&aloft=` may start it on any world now, `&aim=planetN&near=` (km) by that planet of its system, facing it: the trial's way back. The
+     next world's address keeps none of those.
+   - Seen in the browser, seed 10: from the gate's world to planet 7 at full throttle, taken over by its page at 0.9 c with no step in its numbers (its
+     orbit's low point 115,983 km before, 118,741 after, going on as it was), seated in the cockpit there, the desert planet filling the view, coming
+     down; and back from planet 7's page to the gate's world, taken over, down to 7 m over its land. Not seen: setting it down, standing up and
+     walking out there (the browser pane was hidden: a frame a second, and no mouse to level its nose from the trial's start pointing down).
+   - On a world whose clock runs, its ground goes round as fast as its short day has it (tens of km/s at an Earth's equator): coming down from space the
+     jumper matches it, at its 12 g, as it nears the air.
 
 ## Not in it
 

@@ -93,7 +93,8 @@ import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type H
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
 import { useDialling } from './useDialling.ts';
-import { STEPS_OUT, arrivalHere, stepsOut, voyages, worldUrl } from './voyage.ts';
+import { STEPS_OUT, arrivalHere, stepsOut, voyages, worldUrl, type Following } from './voyage.ts';
+import type { Heavens } from './heavens.ts';
 import { worldOfPlanet } from './otherWorld.ts';
 import { PauseMenu } from './PauseMenu.tsx';
 import { escapedAt, mouseGiven, type Menu } from './pause.ts';
@@ -128,11 +129,41 @@ let heardAt = -Infinity;
 const THROUGH = { in: 0.28, out: 0.6 };
 /** The trip through the wormhole this page is the end of, if any (voyage.ts), and what one keeps from the world before. */
 const ARRIVAL = arrivalHere();
-/** (`space`: the ship where it was from the planet's middle and its ways, in the system's axes, as one came down to it: docs/real-sky-plan/10 phase 8.) */
-type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View; clock?: DayClock; torch?: boolean; space?: Omit<FarEye, 'of'> };
+/**
+ * The puddle jumper flown to another planet's page, all of it as it is, as it nears it (docs/jumper-plan/12 phase 3): where it is from that planet's middle,
+ * in the system's axes, as the stars see it (jumperSpace.ts Far, its turn and turning too); what its drive adds (space mode); its power, its mode, its pods,
+ * its throttle; its headlight, its lamps, its ramp and door; the seat one sits in and how one sees, the outside view's angle.
+ */
+type JumperHanded = {
+  far: Aloft;
+  drivePart: number;
+  on: boolean;
+  power: number;
+  flies: boolean;
+  pods: Body['pods'];
+  throttle: typeof THROTTLE_NONE;
+  reversed: boolean;
+  head: boolean;
+  lamps: LampsKept;
+  lampsWay: ShipLook['power'];
+  ramp: { ramp: number; door: number };
+  rampWay: { ramp: RampWay; door: RampWay };
+  seat: number;
+  view: View;
+  orbit: { yaw: number; pitch: number; far: number };
+};
+/**
+ * (`space`: the ship where it was from the planet's middle and its ways, in the system's axes, as one came down to it: docs/real-sky-plan/10 phase 8;
+ * `jumper`: the puddle jumper, if that ship was it.)
+ */
+type Kept = { settings: RigSettings; detail: Detail; wide: number; flyingWide: number; eyesWider: number; animation: Animation; sound: boolean; ambience: boolean; debug: boolean; view: View; clock?: DayClock; torch?: boolean; space?: Omit<FarEye, 'of'>; jumper?: JumperHanded };
 const KEPT = (ARRIVAL?.handed ?? null) as Kept | null;
-/** Come down to this planet by ship (voyage.ts land): where the ship was, kept from its middle; null, come through the gate or opened here. */
-const LANDED = ARRIVAL?.by === 'ship' ? (KEPT?.space ?? null) : null;
+/** Come down to this planet by ship (voyage.ts approach): no gate stepped out of. */
+const BY_SHIP = ARRIVAL?.by === 'ship';
+/** In the puddle jumper (docs/jumper-plan/12 phase 3): it as it was handed, seated in it; null, in none. */
+const SHIP_CAME = BY_SHIP ? (KEPT?.jumper ?? null) : null;
+/** Flying freely (the free camera): where the ship was, kept from its middle; null, come through the gate, in the jumper or opened here. */
+const LANDED = BY_SHIP && !SHIP_CAME ? (KEPT?.space ?? null) : null;
 /**
  * Nearing another planet: within so many of its radii, heading for it, its own page is made ahead, unseen (docs/real-sky-plan/10 phase 8: some 20 s at full
  * Supercruise before it takes the ship, at voyage.ts SWAP_AT); given up past GIVE_UP.
@@ -724,7 +755,7 @@ export function CameraTrial() {
   const dark = useRef<HTMLDivElement>(null);
   // (?dial: it dials by itself.)
   // (Come by ship, no gate opened from anywhere.)
-  const dialling = useDialling(asked.has('dial'), LANDED ? null : ARRIVAL);
+  const dialling = useDialling(asked.has('dial'), BY_SHIP ? null : ARRIVAL);
   const { gate, dialler } = dialling;
   // (The tunnel one travels through made ready as the first world is, its bar filling; the trip itself worked out as the gate opens: nothing is left to do as one steps in.)
   useEffect(() => {
@@ -817,7 +848,12 @@ export function CameraTrial() {
     // (The puddle jumper, parked by every gate on its chart; with `?jumper` he starts by its ramp unless asked to start elsewhere: jumperHere.ts.)
     // (A thing of its own, jumperFly.ts: asleep where it is parked; flown from either pilot's seat; carried with the chart as it moves.)
     // (By the gate: none on another planet, docs/real-sky-plan/10 phase 8.)
-    let ship: Body | null = !jumped && GATED ? bodyAt(parkedOn(groundAt)) : null;
+    // (Flown here from another planet (docs/jumper-plan/12 phase 3): that one, taken as it was handed from the first beat; none parked by the gate.)
+    // (A trial's start, `?jumper&pilot&aloft=`, on any world: docs/jumper-plan/12 phase 3, the way back.)
+    let ship: Body | null = SHIP_CAME ? { ...bodyAt(parkedOn(groundAt)), asleep: false, touching: false } : !jumped && (GATED || (PILOT_ASKED && asked.has('aloft'))) ? bodyAt(parkedOn(groundAt)) : null;
+    /** Flown here, its own once the page left has let it go (voyage.ts: the world ahead shown). */
+    let shipOut = false;
+    ARRIVAL?.onOut(() => void (shipOut = true));
     /** High up, the jumper kept from the planet's middle instead of on the chart (jumperFly.ts Aloft, docs/jumper-plan/12 phase 1); null on the chart. */
     let aloft: Aloft | null = null;
     /**
@@ -1010,6 +1046,42 @@ export function CameraTrial() {
     let cruiseNow: { most: number; by: SpaceBody | null } | null = null;
     /** The planet whose page is made ahead as the ship nears it (voyage.ts approach): its place in the system, or none. */
     let approaching: number | null = null;
+    /**
+     * Nearing another planet one may come down to, within PREPARE_FROM of its radii, heading for it: its own page made ahead, unseen, the ship handed to it
+     * each beat; it takes the ship once there (voyage.ts approach, docs/real-sky-plan/10 phase 8). Given up past GIVE_UP. The ship where it is (`at`, its
+     * ways), m and in the land's frame; how one sees; what more of it is handed, by the planet ahead (the free camera's pace, the jumper flown: docs/jumper-plan/12 phase 3).
+     */
+    const nearing = (at: V3, ahead: V3, up: V3, view: View, heavens: Heavens, bodies: readonly SpaceBody[], more: (to: SpaceBody) => Omit<Following, 'at' | 'ahead' | 'up' | 'near'>, handed: (to: SpaceBody) => Record<string, unknown> = () => ({})) => {
+      let toward: { b: SpaceBody; near: number } | null = null;
+      for (const b of bodies) {
+        if (b.kind !== 'planet' || b.index === undefined || !canLand(b.index)) continue;
+        const near = Math.hypot(...at.map((c, i) => c - b.at[i]!)) / b.radius;
+        if (!toward || near < toward.near) toward = { b, near };
+      }
+      const trips = voyages();
+      const from = (b: SpaceBody) => outOfLand(heavens, at.map((c, i) => c - b.at[i]!));
+      if (toward && toward.near < PREPARE_FROM && approaching !== toward.b.index) {
+        const to = toward.b.at.map((c, i) => c - at[i]!);
+        const heading = (to[0]! * ahead[0] + to[1]! * ahead[1] + to[2]! * ahead[2]) / Math.hypot(...to);
+        if (heading > 0.7 || toward.near < PREPARE_FROM / 3) {
+          approaching = toward.b.index!;
+          const q = heavens.planets.find((p) => p.index === approaching)!;
+          const [lat, lon] = latLonUnder(at.map((c, i) => c - toward!.b.at[i]!), q.axis, q.meridian);
+          const url = new URL(worldUrl(location.href, SYSTEM_SEED));
+          if (approaching !== GATE_INDEX) {
+            url.searchParams.set('body', String(approaching));
+            url.searchParams.set('land', `${((lat * 180) / Math.PI).toFixed(3)},${((lon * 180) / Math.PI).toFixed(3)}`);
+          }
+          const space = { at: from(toward.b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up) };
+          trips.approach({ url: url.href, handed: { ...latest.current.kept, view, torch: torchLit, flyingWide: flyingNow.current, space, ...handed(toward.b) }, from: GATE });
+        }
+      } else if (approaching !== null && (!toward || toward.b.index !== approaching || toward.near > GIVE_UP)) {
+        approaching = null;
+        trips.abandon();
+      }
+      const held = approaching !== null ? bodies.find((b) => b.key === `planet${approaching}`) : undefined;
+      if (held) trips.follow({ at: from(held), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up), ...more(held), near: Math.hypot(...at.map((c, i) => c - held.at[i]!)) / held.radius });
+    };
     /** What touched the event horizon; his way through it: since when (s), whether he is out again; what is said of him, and until when. */
     let ripples: Wave[] = [];
     let passes: { for: number; out: boolean; lost: boolean; leaves?: boolean } | null = null;
@@ -1020,14 +1092,14 @@ export function CameraTrial() {
     /** How he was going as he stepped in: he goes on so, into the surface, while the view turns white. */
     let goesIn: Input = STILL;
     /** Coming out of the gate: let out; still stepping out of it, and since when, s; whether the tunnel knows this world is there; how long it has been drawn, when it was last told, s. */
-    const comes = { out: !ARRIVAL, steps: !!ARRIVAL && !LANDED, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
+    const comes = { out: !ARRIVAL, steps: !!ARRIVAL && !BY_SHIP, for: 0, told: !ARRIVAL, drawn: 0, saidAt: 0 };
     // (Come by ship: its disc's ground from far out, as the world it leaves draws it.)
-    if (LANDED) homeGroundAsk();
+    if (BY_SHIP) homeGroundAsk();
     ARRIVAL?.onOut(() => {
       comes.out = true;
       // (The mouse held again for looking round, where the browser lets it: else at the next click.)
       void Promise.resolve(canvas.current?.requestPointerLock()).catch(() => undefined);
-      say(LANDED ? WORLD_NAME : `${useStore.getState().planets.find((p) => p.id === useStore.getState().world.planetId)?.name ?? ''}`, performance.now() + SAID);
+      say(BY_SHIP ? WORLD_NAME : `${useStore.getState().planets.find((p) => p.id === useStore.getState().world.planetId)?.name ?? ''}`, performance.now() + SAID);
     });
     let said = { text: '', until: Infinity };
     const say = (text: string, until = Infinity) => {
@@ -1316,6 +1388,9 @@ export function CameraTrial() {
         const spin = spinOf(latest.current.clock);
         const step = dt * slow;
         const along = (p: V3, way: V3, k: number): V3 => [p[0] + way[0] * k, p[1] + way[1] * k, p[2] + way[2] * k];
+        const add3 = (way: V3, k: number): V3 => [way[0] * k, way[1] * k, way[2] * k];
+        /** Flown here from another planet's page, not its own yet: as that page has it, this beat (docs/jumper-plan/12 phase 3). */
+        const handedNow = SHIP_CAME && !shipOut ? ((ARRIVAL!.follow?.()?.jumper as JumperHanded | undefined) ?? SHIP_CAME) : null;
         /** The other bodies about it in a frame (`frame` names it), each with how fast it goes there since last beat. */
         const moving = (frame: string, list: readonly { key: string; at: V3; radius: number }[]) => {
           const now = new Map<string, V3>();
@@ -1328,7 +1403,25 @@ export function CameraTrial() {
           bodiesWas = now;
           return out;
         };
-        if (shipFar || aloft) {
+        if (handedNow) {
+          // (As the page it leaves has it, each beat, drawn the same, till it goes over: from this planet's middle, as the stars see it; all else of it.)
+          const heavens = heavensFor(time);
+          const bodies = bodiesOf(heavens, RADIUS);
+          // (Its own copy: nothing of the page it leaves changed here.)
+          const h = structuredClone(handedNow);
+          const f: Far = { of: 'home', ...h.far };
+          [farPull, farAxes] = [{ gravity, radius: RADIUS }, heavens.axes];
+          aloft = aloftOfFar(f, heavens.axes, spin);
+          shipFar = Math.hypot(...f.p) > FAR_TO * RADIUS ? f : null;
+          const up = unitOf(aloft.p);
+          const { x, z } = flatAt(up);
+          ship = chartOfAloft({ ...ship, on: h.on, drive: h.power, flies: h.flies, pods: h.pods, asleep: false, touching: false }, aloft, x, z, frameAt(up), RADIUS);
+          [drivePart, throttle, reversed, headOn, shipLamps, shipLampsWay, shipTo, shipWay] = [h.drivePart, h.throttle, h.reversed, h.head, h.lamps, h.lampsWay, h.ramp, h.rampWay];
+          Object.assign(orbit, h.orbit);
+          const share = spaceShare(Math.hypot(...aloft.p) - RADIUS, space);
+          shipSpace = share > 0 ? mostAt(bodies, aloft.p, noseOf(aloft.q)) : null;
+          shipSun = sunShown(aloft.p, bodies.find((b) => b.kind === 'sun')!, bodies.filter((b) => b.kind !== 'sun' && b.kind !== 'star'));
+        } else if (shipFar || aloft) {
           // (Out of the air, the bodies where they are now (space.ts): docs/jumper-plan/12 phase 2.)
           const heavens = heavensFor(time);
           const bodies = bodiesOf(heavens, RADIUS);
@@ -1340,7 +1433,7 @@ export function CameraTrial() {
             [farPull, farAxes] = [pullOf(by, gravity, RADIUS), heavens.axes];
             // (Every other body about it, its planet too, where it is from the one that holds it: never flown into, jumperSpace.ts keptOut.)
             const others = moving(by.key, bodies.filter((b) => b.key !== by.key).map((b) => ({ key: b.key, at: outOfLand(heavens, along(b.at, by.at, -1)), radius: b.radius })));
-            next = flownAloft(ship, shipFar, asks, { ...farPull, spin: [0, 0, 0], top, bodies: others }, levelFrame, step);
+            next = flownAloft(ship, shipFar, asks, { ...farPull, spin: [0, 0, 0], top, bodies: others, drift: add3(noseOf(shipFar.q), drivePart) }, levelFrame, step);
             let f: Far = { ...next.aloft, of: by.key, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
             const out = keptOut(f.p, f.v, others);
             if (out.hit) [f, drivePart] = [{ ...f, p: out.p, v: out.v }, 0];
@@ -1354,7 +1447,7 @@ export function CameraTrial() {
             if (f.of === 'home' && Math.hypot(...f.p) < FAR_TO * RADIUS) [shipFar, farPull] = [null, null];
           } else {
             const others = moving('land', bodies.filter((b) => b.kind !== 'home').map((b) => ({ key: b.key, at: b.at, radius: b.radius })));
-            next = flownAloft(ship, aloft!, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, bodies: others }, frameAt, step);
+            next = flownAloft(ship, aloft!, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, bodies: others, drift: add3(noseOf(aloft!.q), drivePart) }, frameAt, step);
             aloft = { ...next.aloft, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
             const out = keptOut(aloft.p, aloft.v, others);
             if (out.hit) [aloft, drivePart] = [{ ...aloft, p: out.p, v: out.v }, 0];
@@ -1373,6 +1466,18 @@ export function CameraTrial() {
           shipSpace = share > 0 ? most : null;
           const sunBody = bodies.find((b) => b.kind === 'sun')!;
           shipSun = sunShown(aloft!.p, sunBody, bodies.filter((b) => b.kind !== 'sun' && b.kind !== 'star'));
+          // (Seated in it, nearing another planet: that planet's page made ahead, the jumper and all of it handed to it, as the free camera's eye is:
+          // docs/jumper-plan/12 phase 3.)
+          if (sitting && aloft) {
+            const held = aloft;
+            const jumper = (to: SpaceBody): JumperHanded => {
+              const home: Far = shipFar ? (shipFar.of === 'home' ? shipFar : rebased(shipFar, 'home', bodies.find((b) => b.key === shipFar!.of)!.at, [0, 0, 0], heavens.axes)) : farOf(held, heavens.axes, spin);
+              const there = rebased(home, to.key, [0, 0, 0], to.at, heavens.axes);
+              return { far: { p: there.p, v: there.v, q: there.q, w: there.w }, drivePart, on: ship!.on, power: ship!.drive, flies: ship!.flies, pods: ship!.pods, throttle, reversed, head: headOn, lamps: shipLamps, lampsWay: shipLampsWay, ramp: shipTo, rampWay: shipWay, seat: sitting!.place, view: viewWas, orbit: { ...orbit } };
+            };
+            const ways = waysIn(held.q);
+            nearing(held.p, ways.nose, ways.up, viewWas, heavens, bodies, (to) => ({ flies: 0, pace: paceNow.current, cruise: null, wide: flyingNow.current, jumper: jumper(to) }), (to) => ({ jumper: jumper(to) }));
+          }
           drivePart = ship.on ? cruised(drivePart, ship.flies ? driveTo(throttle.set, share, most.most, ownMost(top)) : 0, step) : 0;
           if (!shipFar && r - RADIUS < space * (1 - ALOFT_BACK)) [aloft, drivePart, shipSpace] = [null, 0, null];
         } else {
@@ -1565,6 +1670,12 @@ export function CameraTrial() {
       const [sa, ca] = [Math.sin(rig.yaw), Math.cos(rig.yaw)];
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
       const before = m.z;
+      // (Flown here from another planet: in its seat as one was, seeing as one did, from the first beat: docs/jumper-plan/12 phase 3.)
+      if (SHIP_CAME && !sitting && !pilotSat && model && w && parked) {
+        pilotSat = true;
+        sitting = { t: 1, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[SHIP_CAME.seat]!, levelOf(parked), STANDS, model.size, shift), place: SHIP_CAME.seat, view: SHIP_CAME.view };
+        height.see(SHIP_CAME.view);
+      }
       // (?jumper&pilot: seated in its pilot's seat as the page opens, to fly it: docs/jumper-plan/10-flying.md.)
       if (PILOT_ASKED && !sitting && !pilotSat && model && w && parked && comes.out) {
         pilotSat = true;
@@ -1585,8 +1696,9 @@ export function CameraTrial() {
           const [c, sn] = [Math.cos(lean), Math.sin(lean)];
           const q: Q = [w0 * c - x0 * sn, x0 * c + w0 * sn, y0 * c + z0 * sn, z0 * c - y0 * sn];
           ship = { ...ship, at: [ship.at[0], high, ship.at[2]], v: [(nose[0] / flat) * speed, 0, (nose[2] / flat) * speed], q, asleep: false, touching: false };
-          // (&aim=moon: its nose at its planet's first moon instead.)
-          const moon = asked.get('aim') === 'moon' ? bodiesOf(heavensFor(time), RADIUS).find((b) => b.kind === 'moon' && b.of === undefined) : undefined;
+          // (&aim=moon: its nose at its planet's first moon instead; &aim=planet6, at that planet of its system.)
+          const aim = asked.get('aim');
+          const moon = aim ? bodiesOf(heavensFor(time), RADIUS).find((b) => (aim === 'moon' ? b.kind === 'moon' && b.of === undefined : b.key === aim)) : undefined;
           if (moon) {
             const up = wayTo(ship.at[0], ship.at[2]);
             const way = unitOf(moon.at.map((c, i) => c - up[i]! * r));
@@ -1595,12 +1707,13 @@ export function CameraTrial() {
             const port = unitOf([ahead[2], 0, -ahead[0]]);
             const top: V3 = [ahead[1] * port[2] - ahead[2] * port[1], ahead[2] * port[0] - ahead[0] * port[2], ahead[0] * port[1] - ahead[1] * port[0]];
             ship = { ...ship, q: quatOf(port, top, ahead) };
-            // (&near=km: so far from it, between it and the planet, facing it.)
+            // (&near=km: so far from it, between it and the planet one is on, facing it.)
             if (asked.has('near')) {
               const out = unitOf(moon.at.map((c) => -c));
               const p = moon.at.map((c, i) => c + out[i]! * (moon.radius + number('near', 50_000) * 1000)) as unknown as V3;
               const to = unitOf(moon.at.map((c, i) => c - p[i]!));
-              const level = unitOf(p);
+              // (Its up as near the planet's way out as is across its nose: on the line between the two, any other.)
+              const level: V3 = Math.abs(dotV(unitOf(p), to)) < 0.9 ? unitOf(p) : Math.abs(to[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
               const side = unitOf([level[1] * to[2] - level[2] * to[1], level[2] * to[0] - level[0] * to[2], level[0] * to[1] - level[1] * to[0]]);
               const over: V3 = [to[1] * side[2] - to[2] * side[1], to[2] * side[0] - to[0] * side[2], to[0] * side[1] - to[1] * side[0]];
               aloft = { p, v: [0, 0, 0], q: quatOf(side, over, to), w: [0, 0, 0] };
@@ -1834,48 +1947,7 @@ export function CameraTrial() {
           flies = following.flies;
           paceNow.current = following.pace;
           flyingNow.current = following.wide;
-        } else {
-          // (Nearing another planet one may come down to, within PREPARE_FROM of its radii, heading for it: its own page made ahead, unseen, the ship
-          // handed to it each beat; it takes the ship once there (voyage.ts approach, docs/real-sky-plan/10 phase 8). Given up past GIVE_UP.)
-          let toward: { b: SpaceBody; near: number } | null = null;
-          for (const b of bodies) {
-            if (b.kind !== 'planet' || b.index === undefined || !canLand(b.index)) continue;
-            const near = Math.hypot(...craft.at.map((c, i) => c - b.at[i]!)) / b.radius;
-            if (!toward || near < toward.near) toward = { b, near };
-          }
-          const trips = voyages();
-          if (toward && toward.near < PREPARE_FROM && approaching !== toward.b.index) {
-            const to = toward.b.at.map((c, i) => c - craft!.at[i]!);
-            const heading = (to[0]! * craft.ahead[0] + to[1]! * craft.ahead[1] + to[2]! * craft.ahead[2]) / Math.hypot(...to);
-            if (heading > 0.7 || toward.near < PREPARE_FROM / 3) {
-              approaching = toward.b.index!;
-              const q = heavens.planets.find((p) => p.index === approaching)!;
-              const [lat, lon] = latLonUnder(craft.at.map((c, i) => c - toward!.b.at[i]!), q.axis, q.meridian);
-              const url = new URL(worldUrl(location.href, SYSTEM_SEED));
-              if (approaching !== GATE_INDEX) {
-                url.searchParams.set('body', String(approaching));
-                url.searchParams.set('land', `${((lat * 180) / Math.PI).toFixed(3)},${((lon * 180) / Math.PI).toFixed(3)}`);
-              }
-              const space = { at: outOfLand(heavens, craft.at.map((c, i) => c - toward!.b.at[i]!)), ahead: outOfLand(heavens, craft.ahead), up: outOfLand(heavens, craft.up) };
-              trips.approach({ url: url.href, handed: { ...latest.current.kept, view: ask.view, torch: torchLit, flyingWide: flyingNow.current, space }, from: GATE });
-            }
-          } else if (approaching !== null && (!toward || toward.b.index !== approaching || toward.near > GIVE_UP)) {
-            approaching = null;
-            trips.abandon();
-          }
-          const held = approaching !== null ? bodies.find((b) => b.key === `planet${approaching}`) : undefined;
-          if (held)
-            trips.follow({
-              at: outOfLand(heavens, craft.at.map((c, i) => c - held.at[i]!)),
-              ahead: outOfLand(heavens, craft.ahead),
-              up: outOfLand(heavens, craft.up),
-              flies,
-              pace: paceNow.current,
-              cruise: cruise && { ...cruise },
-              wide: flyingNow.current,
-              near: Math.hypot(...craft.at.map((c, i) => c - held.at[i]!)) / held.radius,
-            });
-        }
+        } else nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies, () => ({ flies, pace: paceNow.current, cruise: cruise && { ...cruise }, wide: flyingNow.current }));
         cruiseCan = !withinEdge(bodies, craft.at);
         flyer = { up: f.up, y: f.y, yaw: f.yaw, pitch: f.pitch };
         free = { x, z, yaw: f.yaw, pitch: f.pitch, level: 0.5, y: f.y, roll: f.roll };
@@ -2090,7 +2162,7 @@ export function CameraTrial() {
         if (r.firstDrawn) comes.drawn ||= now;
         const drawnFor = comes.drawn ? (now - comes.drawn) / 1000 : 0;
         // (Come by ship: its own ground on its disc too, as the world it leaves draws it.)
-        if (comes.drawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor, stillFor: still }) && (!LANDED || homeGroundReady())) {
+        if (comes.drawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor, stillFor: still }) && (!BY_SHIP || homeGroundReady())) {
           comes.told = true;
           ARRIVAL.ready();
         } else ARRIVAL.expect(comes.drawn ? Math.max(0.5, 3.5 - drawnFor) : 3.5 + Math.min(40, (performance.now() / 1000) * (1 / Math.max(0.05, r.loading) - 1)));
@@ -2387,7 +2459,7 @@ export function CameraTrial() {
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) on the red button of an idle DHD opens it, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD, and the book closes. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
-            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going under its world’s pull, or goes round it for good if it was going fast enough. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea, held only by its air, never under 7 m over the land, never speeding up nor braking harder than it bears (Pushes at most, in Options &gt; Debug), never coming down on the land nor on a moon faster than it could stop from; out of its air, in space mode by itself (SPACE): its drive carries it on past its own speed, as fast as the bodies round it allow there, more the farther it gets from them (up to 2,001 times light’s speed in open space), its throttle a share of that, back in flight mode before the air on the way down; powered off out there, it coasts at its own speed, the drive’s part gone; X again: hover, its pods in. K: its ramp up or down; low in the view, its artificial horizon, its speed, its height over the sea (ALT) and over what is under it (RAD), the air’s pressure there (AIR, its speed limited by how thick the air is: some 1.5 times the speed of sound in an air like Earth’s at sea level, faster as it thins, none without air), the G felt, its throttle, out of the air how high its orbit goes and how low round what holds it (ORB, km: ∞ when it would leave for good, under 0 when it would fall), in space mode the most it may go there and the body that holds it back (MAX), and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
+            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going under its world’s pull, or goes round it for good if it was going fast enough. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea, held only by its air, never under 7 m over the land, never speeding up nor braking harder than it bears (Pushes at most, in Options &gt; Debug), never coming down on the land nor on a moon faster than it could stop from; out of its air, in space mode by itself (SPACE): its drive carries it on past its own speed, as fast as the bodies round it allow there, more the farther it gets from them (up to 2,001 times light’s speed in open space), its throttle a share of that, back in flight mode before the air on the way down; powered off out there, it coasts at its own speed, the drive’s part gone; heading for another planet of its system one may come down to, that world is made ahead unseen and the jumper flies on into it as it is, one seated as one was, and back to the gate’s world the same way; X again: hover, its pods in. K: its ramp up or down; low in the view, its artificial horizon, its speed, its height over the sea (ALT) and over what is under it (RAD), the air’s pressure there (AIR, its speed limited by how thick the air is: some 1.5 times the speed of sound in an air like Earth’s at sea level, faster as it thins, none without air), the G felt, its throttle, out of the air how high its orbit goes and how low round what holds it (ORB, km: ∞ when it would leave for good, under 0 when it would fall), in space mode the most it may go there and the body that holds it back (MAX), and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
           </HelpTip>
         }
         pages={{
