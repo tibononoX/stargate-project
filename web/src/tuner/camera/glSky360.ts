@@ -6,7 +6,7 @@ import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
-import { AIR_GLSL, GLOBE_GLSL, MANY, MOONS_LIT, TONE_GLSL } from './globeGlsl.ts';
+import { AIR_GLSL, BODIES_LIT, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
@@ -15,7 +15,7 @@ import { ENV, SEED } from './planet.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
-import type { PhaseLaw } from './heavens.ts';
+import type { GiantFace, PhaseLaw } from './heavens.ts';
 
 type V3 = readonly [number, number, number];
 /**
@@ -23,7 +23,18 @@ type V3 = readonly [number, number, number];
  * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
  * (from the gate's land's ways to the system's, by columns).
  */
-export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon hides, 0 to 1. */ eclipsed: number };
+export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[] };
+/**
+ * The giant the world goes round as the sky has it from the eye (world.ts clockFrom): its way, its radius over its distance, its axis, where its prime
+ * meridian faces; where the planet's middle is from the eye, and its radius, in the giant's distance (its shadow on the giant); its face (heavens.ts).
+ */
+export type SkyGiant = { at: V3; wide: number; axis: V3; meridian: V3; home: readonly number[]; face: GiantFace };
+/** An other sun as the sky has it: its way, its radius (radians), its light by colour as a share of the sun's (unhidden), whether it is behind the sun. */
+export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
+/** So many bands, ringlets and other suns the sky draws at most: shared giant.ts rolls up to 11 bands and 9 ringlets; a triple has two other suns. */
+export const GIANT_BANDS = 12;
+export const RINGLETS = 10;
+export const SUNS = 2;
 
 export const MOONS = 4;
 /** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
@@ -89,9 +100,20 @@ uniform sampler2D u_skyView;
 uniform vec2 u_skyHdr;
 uniform vec3 u_sunway;
 uniform vec4 u_glare;
+// Its other suns (a close pair's second, a far companion): each one's way and radius; their count; each one's glare as the sun's is.
+uniform vec4 u_suns[${SUNS}];
+uniform int u_sunCount;
+uniform vec4 u_sunsGlare[${SUNS}];
 vec3 glareAt(vec3 d) {
   float off = max(0.3, degrees(acos(clamp(dot(d, u_sunway), -1.0, 1.0))));
-  return u_glare.rgb * u_glare.a * (10.0 / (off * off * off) + 0.6 / (off * off));
+  vec3 g = u_glare.rgb * u_glare.a * (10.0 / (off * off * off) + 0.6 / (off * off));
+  // (Its other suns' too, each as bright as it is.)
+  for (int i = 0; i < ${SUNS}; i++) {
+    if (i >= u_sunCount) break;
+    float o = max(0.3, degrees(acos(clamp(dot(d, u_suns[i].xyz), -1.0, 1.0))));
+    g += u_sunsGlare[i].rgb * (10.0 / (o * o * o) + 0.6 / (o * o));
+  }
+  return g;
 }
 vec2 skyAt(vec3 d) {
   float e = asin(clamp(d.y, -1.0, 1.0)) / 1.5707963;
@@ -309,8 +331,38 @@ uniform vec3 u_grass;
 uniform vec3 u_leaf;
 uniform vec3 u_rock;
 uniform vec3 u_snow;
+// The giant it goes round (heavens.ts giantFace; none: u_giant.w 0): its way and its radius over its distance; its axis; where its prime meridian faces;
+// where the planet's middle is from the eye, and its radius, in the giant's distance. Its bands from its north down: where each starts (the sine of its
+// latitude), what it reflects; how many. Its storm: its latitude's sine, its longitude, its half width and height (none: z 0); what it reflects. Its
+// rings: from, to (its radii), how many ringlets; what they reflect; each ringlet: from, to (shares of their span), how dense, how bright.
+uniform vec4 u_giant;
+uniform vec3 u_giantAxis;
+uniform vec3 u_giantMeridian;
+uniform vec4 u_giantHome;
+uniform vec4 u_bands[${GIANT_BANDS}];
+uniform int u_bandCount;
+uniform vec4 u_spot;
+uniform vec3 u_spotAlbedo;
+uniform vec4 u_rings;
+uniform vec3 u_ringAlbedo;
+uniform vec4 u_ringlets[${RINGLETS}];
+// Its other suns' light, as a share of the sun's by colour; whether each is behind the sun (1) or before it (0).
+uniform vec4 u_sunsLight[${SUNS}];
 out vec4 o;
 ${SKY_GLSL}
+// How dense its rings are rho of its radii from its middle, and how bright the ringlet there is.
+vec2 ringAt(float rho) {
+  if (rho < u_rings.x || rho > u_rings.y) return vec2(0.0, 1.0);
+  float x = (rho - u_rings.x) / max(u_rings.y - u_rings.x, 1e-6);
+  vec2 o_ = vec2(0.0, 1.0);
+  for (int i = 0; i < ${RINGLETS}; i++) {
+    if (float(i) >= u_rings.z) break;
+    vec4 l = u_ringlets[i];
+    float inside = smoothstep(l.x - 0.003, l.x + 0.003, x) * (1.0 - smoothstep(l.y - 0.003, l.y + 0.003, x));
+    if (inside * l.z > o_.x) o_ = vec2(inside * l.z, l.w);
+  }
+  return o_;
+}
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -378,6 +430,68 @@ void main() {
   float cover = 0.0;
   vec3 moons = vec3(0.0);
   vec4 moonsOld = vec4(0.0);
+  // The giant it goes round: its clouds lit by the sun as a Lambert ball's, its bands by latitude, its storm, its rings' shadow and the planet's on it; its
+  // rings round it in its equator's plane, lit or seen from their dark side, its shadow on them, hidden behind it; hiding what is beyond, the moons before it.
+  if (u_giant.w > 0.0) {
+    vec3 m = u_giant.xyz;
+    float r = u_giant.w;
+    float along = dot(d, m);
+    float q = length((d - m * along) / r);
+    float hit = 1e9;
+    if (q < 1.05 && along > 0.0) {
+      hit = along - r * sqrt(max(0.0, 1.0 - q * q));
+      vec3 n = normalize(d * hit - m);
+      vec3 north = u_giantAxis;
+      float lat = dot(n, north);
+      vec3 prime = normalize(u_giantMeridian - north * dot(u_giantMeridian, north));
+      float lon = atan(dot(n, cross(north, prime)), dot(n, prime));
+      vec3 albedo = u_bands[0].yzw;
+      for (int i = 1; i < ${GIANT_BANDS}; i++) {
+        if (i >= u_bandCount) break;
+        albedo = mix(albedo, u_bands[i].yzw, smoothstep(u_bands[i].x + 0.01, u_bands[i].x - 0.01, lat));
+      }
+      if (u_spot.z > 0.0) {
+        float dl = mod(lon - u_spot.y + 3.1415927, 6.2831853) - 3.1415927;
+        float e = length(vec2(dl / u_spot.z, (lat - u_spot.x) / u_spot.w));
+        albedo = mix(albedo, u_spotAlbedo, 0.85 * (1.0 - smoothstep(0.75, 1.0, e)));
+      }
+      float facing = dot(n, u_sunway);
+      float lit = max(0.0, facing);
+      // (Its rings' shadow on it: the way to the sun through their plane.)
+      float s = dot(u_sunway, north);
+      if (u_rings.y > 0.0 && lit > 0.0 && abs(s) > 1e-4) {
+        float t = -lat / s;
+        if (t > 0.0) lit *= 1.0 - ringAt(length(n + u_sunway * t)).x;
+      }
+      // (The planet's shadow on it where the planet is before the sun from there: a dark spot crossing it, soft as the sun is wide.)
+      vec3 p = m + n * r;
+      float tp = dot(u_giantHome.xyz - p, u_sunway);
+      if (tp > 0.0) lit *= smoothstep(u_giantHome.w - u_seen.x * tp, u_giantHome.w + u_seen.x * tp, length(p + u_sunway * tp - u_giantHome.xyz));
+      float disc = 1.0 - smoothstep(1.0 - 1.5 * px / r, 1.0, q);
+      moons = u_sun.rgb * albedo / 3.1415927 * lit * disc;
+      cover = disc;
+      float old = smoothstep(-0.03, 0.06, facing);
+      moonsOld = vec4(albedo * mix(1.0, old, u_globe.x), disc * mix(old * u_moonShows, 1.0, u_globe.x));
+    }
+    // (Its rings: where the way meets its equator's plane, before it or beside it, not behind it; never near the eye: seen edge on from its equator, a line.)
+    float dn = dot(d, u_giantAxis);
+    if (u_rings.y > 0.0 && abs(dn) > 1e-5) {
+      float t = dot(m, u_giantAxis) / dn;
+      vec2 ring = t > 0.2 && t < hit ? ringAt(length(d * t - m) / r) : vec2(0.0);
+      if (ring.x > 0.0) {
+        float mu0 = abs(dot(u_sunway, u_giantAxis));
+        // (Lit from the side one sees, as dust is (Lommel and Seeliger's); from the other, a little of the light through them; the giant's shadow on them.)
+        float side = sign(dot(u_sunway, u_giantAxis)) == sign(-dn) ? 1.0 : 0.15;
+        vec3 h = d * t;
+        float tg = dot(m - h, u_sunway);
+        float shade = tg > 0.0 ? smoothstep(r * 0.98, r * 1.02, length(h + u_sunway * tg - m)) : 1.0;
+        vec3 own = u_sun.rgb * u_ringAlbedo * ring.y / 3.1415927 * 2.0 * mu0 / max(mu0 + abs(dn), 1e-4) * side * shade;
+        moons = mix(moons, own, ring.x);
+        cover = 1.0 - (1.0 - cover) * (1.0 - ring.x);
+        moonsOld = vec4(mix(moonsOld.rgb, u_ringAlbedo * ring.y, ring.x), 1.0 - (1.0 - moonsOld.a) * (1.0 - ring.x * mix(u_moonShows, 1.0, u_globe.x)));
+      }
+    }
+  }
   // The moons, each lit by the sun from where it is.
   for (int i = 0; i < ${MOONS}; i++) {
     if (i >= u_moonCount) break;
@@ -433,11 +547,26 @@ void main() {
     vec3 t = normalize(vec3(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3(0.0, sin(radians(e - lifted)), 0.0));
     float off = acos(clamp(dot(t, u_sunway), -1.0, 1.0));
     float rs = u_seen.x;
+    // (Its other suns, each as bright as all its light over its disc, a point one over a pixel: one before the sun hides it where they meet, one behind it
+    // is hidden.)
+    float sunDisc = 1.0 - smoothstep(rs - px, rs + px, off);
+    float before = 0.0;
+    for (int i = 0; i < ${SUNS}; i++) {
+      if (i >= u_sunCount) break;
+      float rs2 = max(u_suns[i].w, 0.7 * px);
+      float off2 = acos(clamp(dot(t, u_suns[i].xyz), -1.0, 1.0));
+      if (off2 < rs2 + 2.0 * px) {
+        float mu2 = sqrt(max(0.0, 1.0 - min(1.0, off2 / rs2) * (off2 / rs2)));
+        vec3 dim2 = pow(vec3(max(mu2, 1e-3)), ${LIMB}) * (${LIMB} + 2.0) * 0.5;
+        float disc2 = 1.0 - smoothstep(rs2 - px, rs2 + px, off2);
+        beyond += u_sun.rgb * u_sunsLight[i].rgb * dim2 * disc2 * (u_sunsLight[i].a > 0.5 ? 1.0 - sunDisc : 1.0) * (1.0 - cover) / (3.1415927 * rs2 * rs2);
+        if (u_sunsLight[i].a < 0.5) before = max(before, disc2);
+      }
+    }
     if (off < rs + 2.0 * px) {
       float mu = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * (off / rs)));
       vec3 dim = pow(vec3(max(mu, 1e-3)), ${LIMB}) * (${LIMB} + 2.0) * 0.5;
-      float disc = 1.0 - smoothstep(rs - px, rs + px, off);
-      beyond += u_sun.rgb * u_sun.a * dim * disc * (1.0 - cover) / (3.1415927 * rs * rs);
+      beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) / (3.1415927 * rs * rs);
     }
   }
   beyond += moons;
@@ -659,7 +788,7 @@ export class Sky360 {
       const u = table.made.u;
       if (u.u_sunAt) gl.uniform3f(u.u_sunAt, 0, 1, 0);
       if (u.u_star) gl.uniform3f(u.u_star, 1, 1, 1);
-      if (u.u_moonLight) gl.uniform4f(u.u_moonLight, 0, 0, 0, 0);
+      if (u.u_bodyLight) gl.uniform4f(u.u_bodyLight, 0, 0, 0, 0);
       if (u.u_airglow) gl.uniform3f(u.u_airglow, 0, 0, 0);
       if (u.u_manyOn) gl.uniform1f(u.u_manyOn, 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -732,7 +861,12 @@ export class Sky360 {
       // (The land and the clouds under the eye in the sun; from far off, the planet's day side as a whole.)
       const lit = Math.max(0, mu + (0.5 - mu) * smooth(100_000, 3_000_000, air.high));
       const ground = (g.exposure * lum(sunLeft(g.air, 0, lit).map((c, i) => c * g.star[i]!)) * lit * (0.12 + 0.5 * g.cover)) / Math.PI;
-      const sun = g.exposure * lum(sunThroughEye(air).map((c, i) => c * g.star[i]!)) * (1 - 0.98 * this.view.eclipsed);
+      // (And its other suns', each through the air its own way, as much as is not hidden.)
+      const others = g.suns.reduce((sum, o) => {
+        const up = air.up.reduce((s, c, i) => s + c * o.way[i]!, 0);
+        return sum + g.exposure * lum(sunLeft(g.air, Math.max(0, air.y / RADIUS), up).map((c, i) => c * g.star[i]! * o.light[i]!)) * (1 - o.hidden);
+      }, 0);
+      const sun = g.exposure * lum(sunThroughEye(air).map((c, i) => c * g.star[i]!)) * (1 - 0.98 * this.view.eclipsed) + others;
       // (Once it has read the sky at all: black over space.)
       // (The land round the eye on foot, as its light lights it there (light.ts starLight's: the star's through the air on level ground, the sky's),
       // times what it reflects on the whole (landReflects), over pi, exposed for a day's eye.)
@@ -740,14 +874,21 @@ export class Sky360 {
       const skyHere = this.skyLightOn(g.air, 0, mu) ?? [0, 0, 0];
       const landLit = sunLeft(g.air, 0, mu).map((c, i) => g.star[i]! * (1 - this.view.eclipsed) * (c * sunHere + skyHere[i]!));
       // (And every moon's, its own way through the air there: by night the land's light.)
-      for (const m of g.moonLights) {
+      for (const m of g.bodyLights) {
         const up = Math.max(-1, Math.min(1, air.up.reduce((s, c, i) => s + c * m.at[i]!, 0)));
         const left = sunLeft(g.air, 0, up);
         const sky = this.skyLightOn(g.air, 0, up) ?? [0, 0, 0];
         for (let i = 0; i < 3; i++) landLit[i]! += g.star[i]! * m.light[i]! * (left[i]! * Math.max(0, up) + sky[i]!);
       }
       const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;
-      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
+      // (The giant's disc in the sky the eye meters, as much as it is up: its light over 2 pi, its mean radiance over its disc times its share of the sky's
+      // half (its light is pi (R/d)² times that radiance); through the air its way. Its disc is not in the sky's picture: without it, a full giant 44 degrees
+      // wide lit the land as an overcast day while the eye stayed open for that land, the giant blown white.)
+      const giant = g.bodyLights.filter((b) => b.kind === 'giant').reduce((sum, b) => {
+        const up = air.up.reduce((s, c, i) => s + c * b.at[i]!, 0);
+        return sum + (g.exposure * lum(sunLeft(g.air, Math.max(0, air.y / RADIUS), up).map((c, i) => c * g.star[i]! * b.light[i]!)) * smooth(-0.1, 0.1, up)) / (2 * Math.PI);
+      }, 0);
+      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
       // (In a room, as much as it sees of it: its walls' light (what they reflect, some 0.25, of its lamps' and of the day its openings let in) in the
       // meter's units, as the land's; the eye by its threshold of seeing there as anywhere.)
       if (meter.scale > 0 && this.room.share > 0) {
@@ -766,6 +907,30 @@ export class Sky360 {
 
     const k = 1 - Math.exp(-dt / (want < this.adapt ? 0.3 : 0.9));
     this.adapt = Math.exp(Math.log(this.adapt) + (Math.log(want) - Math.log(this.adapt)) * (this.adapt === 1 && dt === 0 ? 1 : k));
+  }
+
+  /** The giant's place and face for the sky's program (none: its u_giant.w 0). */
+  private giantUniforms(u: Made['u'], giant: SkyGiant | null) {
+    const gl = this.gl;
+    if (!u.u_giant) return;
+    gl.uniform4f(u.u_giant, ...((giant ? [...giant.at, giant.wide] : [0, 0, 0, 0]) as [number, number, number, number]));
+    if (!giant) return;
+    const { face } = giant;
+    gl.uniform3fv(u.u_giantAxis!, giant.axis);
+    gl.uniform3fv(u.u_giantMeridian!, giant.meridian);
+    gl.uniform4fv(u.u_giantHome!, giant.home);
+    const bands = face.bands.slice(0, GIANT_BANDS);
+    gl.uniform4fv(u.u_bands!, bands.flatMap((b) => [b.top, ...b.albedo]));
+    gl.uniform1i(u.u_bandCount!, bands.length);
+    gl.uniform4fv(u.u_spot!, face.spot ? [face.spot.lat, face.spot.lon, face.spot.w, face.spot.h] : [0, 0, 0, 0]);
+    if (face.spot) gl.uniform3fv(u.u_spotAlbedo!, face.spot.albedo);
+    const rings = face.rings;
+    const ringlets = rings ? rings.ringlets.slice(0, RINGLETS) : [];
+    gl.uniform4fv(u.u_rings!, rings ? [rings.inner, rings.outer, ringlets.length, 0] : [0, 0, 0, 0]);
+    if (rings) {
+      gl.uniform3fv(u.u_ringAlbedo!, rings.albedo);
+      if (ringlets.length) gl.uniform4fv(u.u_ringlets!, ringlets.flatMap((l) => [l.from, l.to, l.opacity, l.shade]));
+    }
   }
 
   /** The sun's light as much as a moon leaves of it (what the air sends the eye is all its light): a solar eclipse seen from where the eye is. */
@@ -981,9 +1146,9 @@ export class Sky360 {
     }
     if (u.u_manyOn) gl.uniform1f(u.u_manyOn, this.many?.of === a ? 1 : 0);
     // The brightest moon's light on the air at night; the air's own glow.
-    // (Every moon, the brightest first: its light, whether it is there; its way.)
-    if (u.u_moonLight) gl.uniform4fv(u.u_moonLight, Array.from({ length: MOONS_LIT }, (_, i) => globe.moonLights[i]).flatMap((m) => (m ? [...m.light, 1] : [0, 0, 0, 0])));
-    if (u.u_moonAt) gl.uniform3fv(u.u_moonAt, Array.from({ length: MOONS_LIT }, (_, i) => globe.moonLights[i]).flatMap((m) => (m ? [...m.at] : [0, 1, 0])));
+    // (Every other body, the brightest first (world.ts bodyLightsOf): its light, whether it is there and bright enough to count by day (2) or not (1); its way.)
+    if (u.u_bodyLight) gl.uniform4fv(u.u_bodyLight, Array.from({ length: BODIES_LIT }, (_, i) => globe.bodyLights[i]).flatMap((m) => (m ? [...m.light, m.bright ? 2 : 1] : [0, 0, 0, 0])));
+    if (u.u_bodyAt) gl.uniform3fv(u.u_bodyAt, Array.from({ length: BODIES_LIT }, (_, i) => globe.bodyLights[i]).flatMap((m) => (m ? [...m.at] : [0, 1, 0])));
     if (u.u_airglow) gl.uniform3fv(u.u_airglow, globe.airglow.light);
     if (u.u_glowAt) gl.uniform2f(u.u_glowAt, ...globe.airglow.at);
     // (The land's light in the sky's units, as the eye is open (globeGlsl.ts starLitAt): the sky's exposure times its adaptation; an eclipse's share.)
@@ -992,7 +1157,7 @@ export class Sky360 {
   }
 
   /** What SKY_GLSL needs, for a program in use. */
-  setSky({ u }: Made, { look, sun, eclipsed }: SkyNow) {
+  setSky({ u }: Made, { look, sun, eclipsed, suns = [] }: SkyNow) {
     const gl = this.gl;
     // The air between the eye and what it sees (glsl.ts airAt): the planet's, per metre.
     const air = this.view.air?.globe.air;
@@ -1014,6 +1179,16 @@ export class Sky360 {
       gl.activeTexture(gl.TEXTURE0);
     }
     if (u.u_sunway) gl.uniform3fv(u.u_sunway, sun);
+    // (Its other suns: their ways and sizes, their light, their glare as the sun's, through the air there, as the clouds leave it.)
+    const shown = suns.slice(0, SUNS);
+    if (u.u_sunCount) gl.uniform1i(u.u_sunCount, shown.length);
+    if (u.u_suns && shown.length) gl.uniform4fv(u.u_suns, shown.flatMap((s) => [...s.at, s.radius]));
+    if (u.u_sunsLight && shown.length) gl.uniform4fv(u.u_sunsLight, shown.flatMap((s) => [...s.light, s.behind ? 1 : 0]));
+    const seer = this.view.air;
+    if (u.u_sunsGlare && seer && shown.length) {
+      const k = seer.globe.exposure * this.adapt * GLARE * (1 - look.overcast.opacity);
+      gl.uniform4fv(u.u_sunsGlare, shown.flatMap((s) => [...sunLeft(seer.globe.air, Math.max(0, seer.y / RADIUS), s.at[1]).map((c, i) => c * seer.globe.star[i]! * s.light[i]! * k), 0]));
+    }
     // (Its light in the eye: the star's through the air there, exposed as the eye is; as much as a moon and the clouds leave of it. A camera's, a share of an eye's.)
     const eye = this.view.air;
     if (u.u_glare && eye) {
@@ -1057,6 +1232,24 @@ export class Sky360 {
           const far = Math.hypot(...to);
           return { ...m, at: [to[0] / far, to[1] / far, -to[2] / far] as V3, wide: Math.min(0.9999, radius / far) };
         });
+    // (The giant: from the ground as the sky has it; from high up where it really is from the eye, as the moons are.)
+    const giant = !aloft
+      ? (sky.giant ?? null)
+      : aloft.globe.giant
+        ? (() => {
+            const g = aloft.globe.giant!;
+            const eye = aloft.up.map((c, k) => c * (RADIUS + aloft.y) - (k === 1 ? RADIUS : 0));
+            const seen = (v: readonly number[]): V3 => {
+              const o = outOf(there!, v as unknown as Way);
+              return [o[0], o[1], -o[2]];
+            };
+            const to = g.at.map((c, k) => c - eye[k]!);
+            const far = Math.hypot(...to);
+            const home = seen([-eye[0]!, -RADIUS - eye[1]!, -eye[2]!]).map((c) => c / far);
+            return { at: seen(to).map((c) => c / far) as unknown as V3, wide: Math.min(0.9999, g.radius / far), axis: seen(g.axis), meridian: seen(g.meridian), home: [...home, RADIUS / far], face: g.face };
+          })()
+        : null;
+    this.giantUniforms(u, giant);
     gl.uniform1i(u.u_moonCount!, moons.length);
     gl.uniform1f(u.u_moonShows!, (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
     if (moons.length) {

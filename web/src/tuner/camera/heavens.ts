@@ -6,7 +6,7 @@
 // through the day and the year, the moons' through the month, their phases and eclipses: what that makes them, nothing set in the sky. In the
 // gate's land's frame (x right, y up, z back), from the planet's middle, m. The 2D game keeps its own sky (skyClock). Pure.
 import type { AirLayers } from './air.ts';
-import { AU_KM, EARTH_SUNS, SUN_RADIUS_AU, cross3, dot3, seededRandom, skyClock, skyTraits, starSystem, sub3, systemBodies, systemSky, unit3, westIsRight, type Environment, type MoonSurface, type SystemBodies, type Vec3 } from '@stargate/shared';
+import { AU_KM, EARTH_SUNS, GIANT_COLORS, RING_COLORS, SUN_RADIUS_AU, cross3, dot3, seededRandom, skyClock, skyTraits, starSystem, sub3, systemBodies, systemSky, unit3, westIsRight, type Environment, type GasGiant, type MoonSurface, type Star, type SystemBodies, type SystemBody, type Vec3 } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 const TURN = 2 * Math.PI;
@@ -22,7 +22,63 @@ const FREE_TILT = 6;
 
 /** A moon of the game's sky (skyClock's, in its order) on its own orbit: its plane's axis (the system's frame), how far off (m), how big (m). */
 type MoonOrbit = { axis: Vec3; distance: number; radius: number; period: number; offset: number; tint: number; surface: MoonSurface };
-type System = { map: SystemBodies; moons: MoonOrbit[]; sunRadius: number; starId: string };
+type System = { map: SystemBodies; moons: MoonOrbit[]; sunRadius: number; starId: string; star: Star; others: { id: string; star: Star }[]; giant: { body: SystemBody; radius: number; face: GiantFace } | null };
+
+/**
+ * Each kind of giant's geometric albedo, as measured (Mallama, Krobusek and Pavlov 2017, the V band): Jupiter's 0.538, Saturn's globe 0.499, Uranus's
+ * 0.488, Neptune's 0.442.
+ */
+export const GIANT_ALBEDO: Record<GasGiant['kind'], number> = { jovian: 0.538, saturnian: 0.499, ice: 0.488, neptunian: 0.442 };
+/**
+ * A giant's face as Play in 3D draws it and lights by it: its bands from its north down (where each starts, the sine of its latitude; what it reflects, by
+ * colour), what it reflects on the whole (its bands as much as each covers of its disc), its storm (its latitude's sine, its longitude, its half width and
+ * height, radians; what it reflects), its rings (from and to, in its radii; what they reflect; each ringlet, as shared giant.ts has it).
+ */
+export type GiantFace = {
+  bands: { top: number; albedo: V3 }[];
+  mean: V3;
+  spot: { lat: number; lon: number; w: number; h: number; albedo: V3 } | null;
+  rings: { inner: number; outer: number; albedo: V3; ringlets: { from: number; to: number; opacity: number; shade: number }[] } | null;
+};
+const linear = (hex: string): V3 => [1, 3, 5].map((k) => {
+  const c = parseInt(hex.slice(k, k + 2), 16) / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}) as unknown as V3;
+const lumOf = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+/**
+ * A giant's face from its look (shared giant.ts: the 2D game's, copied here and taken to the real giants': CLAUDE.md, the 2D game is separate): its
+ * bands' and its storm's colours, their hue kept, as bright as makes it as bright full as its kind is (GIANT_ALBEDO: a Lambert ball's full light is
+ * 2/3 of what it reflects), none past 0.95; its bands from the 2D's (from its top down, -1 to 1) to latitudes; its rings' colour their material's.
+ */
+export function giantFace(look: GasGiant): GiantFace {
+  // (Each band as much as it covers of the disc seen from its equator: the half chord's sqrt(1 - y²) summed over it.)
+  const covers = (a: number, b: number) => {
+    const f = (y: number) => 0.5 * (y * Math.sqrt(Math.max(0, 1 - y * y)) + Math.asin(Math.max(-1, Math.min(1, y))));
+    return Math.max(0, f(Math.min(1, b)) - f(Math.max(-1, a)));
+  };
+  const bands = look.bands.map((b, i) => ({ from: b.from, to: look.bands[i + 1]?.from ?? 1, lin: linear(b.color) }));
+  const weigh = (pick: (b: (typeof bands)[number]) => V3) => {
+    const sum = [0, 0, 0];
+    let all = 0;
+    for (const b of bands) {
+      const w = covers(b.from, b.to);
+      all += w;
+      pick(b).forEach((c, k) => (sum[k]! += w * c));
+    }
+    return sum.map((c) => c / Math.max(all, 1e-9)) as unknown as V3;
+  };
+  const scale = (1.5 * GIANT_ALBEDO[look.kind]) / Math.max(1e-6, lumOf(weigh((b) => b.lin)));
+  const lit = (c: V3) => c.map((v) => Math.min(0.95, v * scale)) as unknown as V3;
+  const shown = bands.map((b) => ({ ...b, albedo: lit(b.lin) }));
+  const spotColor = look.spotColor ?? GIANT_COLORS[look.kind].spot;
+  return {
+    // (The 2D's y grows down its disc: its top -1, the giant's north.)
+    bands: shown.map((b) => ({ top: -b.from, albedo: b.albedo })),
+    mean: weigh((b) => lit(b.lin)),
+    spot: look.spot && spotColor ? { lat: -look.spot.y, lon: look.spot.x, w: look.spot.w, h: look.spot.h, albedo: lit(linear(spotColor)) } : null,
+    rings: look.rings ? { inner: look.rings.inner, outer: look.rings.outer, albedo: linear(RING_COLORS[look.rings.material].color), ringlets: look.rings.ringlets } : null,
+  };
+}
 
 /**
  * The Laplace plane's axis of a moon `distance` km from a world of `radiusKm` leaning `axis` on its orbit round its host (`orbit`: that orbit's
@@ -68,7 +124,10 @@ function systemOf(env: Environment, seed: number): System {
   }
   // (Its sun as big as it is from there: a dead star a point.)
   const sunRadius = Math.max(2e-4, systemSky(stars, env, seed, 0).sunSize * SUN_RADIUS_AU);
-  const system = { map, moons: moons.filter(Boolean), sunRadius, starId: stars.star.id };
+  // (Its other suns: a close pair's second, a far companion; the giant it goes round, if it is a giant's moon.)
+  const others = map.bodies.filter((b) => b.role === 'star' && b.id !== stars.star.id && b.star).map((b) => ({ id: b.id, star: b.star! }));
+  const giant = host?.giant && host.world ? { body: host, radius: host.world.radiusKm * 1000, face: giantFace(host.giant) } : null;
+  const system = { map, moons: moons.filter(Boolean), sunRadius, starId: stars.star.id, star: stars.star, others, giant };
   made = { env, seed, system };
   return system;
 }
@@ -85,6 +144,14 @@ export type Heavens = {
    * star system map's), what it reflects by it (`albedo`, its colour aside: albedoOf) and how it darkens away from full (`law`: lawOf).
    */
   moons: { at: V3; radius: number; elongation: number; tint: number; surface: MoonSurface; albedo: number; law: PhaseLaw }[];
+  /**
+   * Its other suns (a close pair's second, a far companion): the way to each, how big it looks (its radius, radians), its light at the planet as a share
+   * of the sun's (its luminosity over its distance squared, beside the sun's), its surface's temperature (K), whether it is farther than the sun (the
+   * sun hides it where they meet; else it hides the sun), how much of it the sun or the giant hides, how much of the sun it hides.
+   */
+  suns: { way: V3; radius: number; share: number; temperature: number; behind: boolean; hidden: number; hides: number }[];
+  /** The giant it goes round, or none: where it is (m, from the planet's middle), its radius (m), its axis, where its prime meridian faces, its face. */
+  giant: { at: V3; radius: number; axis: V3; meridian: V3; face: GiantFace } | null;
   /** The planet's hour at the gate, 0 to 24, and its share of its day (0.5 noon): the game's. */
   hour: number;
   phase: number;
@@ -113,7 +180,7 @@ export function gateBasis(latitude: number, facing: number): { meridian: V3; eas
 }
 
 export function heavensAt(env: Environment, seed: number, now: number, latitude: number, facing: number): Heavens {
-  const { map, moons, sunRadius, starId } = systemOf(env, seed);
+  const { map, moons, sunRadius, starId, star, others, giant } = systemOf(env, seed);
   const gate = map.gate;
   const places = map.places(now);
   const home = places.get(gate.id)!;
@@ -142,7 +209,39 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const way = plus(times(sunward, Math.cos(elongation)), cross3(m.axis, sunward), Math.sin(elongation));
     return { at: into(times(way, m.distance)), radius: m.radius, elongation, tint: m.tint, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
   });
-  return { axes, sun: into(toSun), sunRadius, moons: heavens, hour: clock.hour, phase: clock.phase };
+  // (The giant, as near as it is; its axis the gate's world's, as the map has it, and its spin.)
+  const giantNow = giant && {
+    at: into(times(sub3(places.get(giant.body.id)!, home), AU_KM * 1000)),
+    radius: giant.radius,
+    axis: into(giant.body.axis),
+    meridian: into(giant.body.facing(now)),
+    face: giant.face,
+  };
+  const sunWay = into(toSun);
+  const sunFar = Math.hypot(...sub3(places.get(starId)!, home));
+  const apart = (a: V3, b: V3) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  // (The giant's disc from the planet's middle, for what it hides.)
+  const giantWay = giantNow && (times(giantNow.at as Vec3, 1 / Math.hypot(...giantNow.at)) as unknown as V3);
+  const giantWide = giantNow ? Math.asin(Math.min(0.9999, giantNow.radius / Math.hypot(...giantNow.at))) : 0;
+  const suns = others.map(({ id, star: s }) => {
+    const to = sub3(places.get(id)!, home);
+    const far = Math.hypot(...to);
+    const way = into(unit3(to));
+    const radius = Math.max(1e-7, (s.radius * SUN_RADIUS_AU) / far);
+    const behind = far > sunFar;
+    const apartSun = apart(way, sunWay);
+    const byGiant = giantWay ? covered(radius, giantWide, apart(way, giantWay)) : 0;
+    return {
+      way,
+      radius,
+      share: s.luminosity / (far * far) / Math.max(1e-30, star.luminosity / (sunFar * sunFar)),
+      temperature: s.temperature,
+      behind,
+      hidden: Math.max(behind ? covered(radius, sunRadius, apartSun) : 0, byGiant),
+      hides: behind ? 0 : covered(sunRadius, radius, apartSun),
+    };
+  });
+  return { axes, sun: sunWay, sunRadius, moons: heavens, suns, giant: giantNow, hour: clock.hour, phase: clock.phase };
 }
 
 /** A moon's albedo, its colour aside: what the sky draws it by (glSky360.ts) and what it lights the land by (world.ts), its maria darkening it to about the Moon's 0.12. */

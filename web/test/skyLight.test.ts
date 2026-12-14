@@ -78,7 +78,7 @@ describe('its table on the graphics card', () => {
     const made = sky.indexOf('// The sky\'s light on the land, once for each air');
     expect(made).toBeGreaterThan(sky.indexOf('// The light scattered many times, once for each air'));
     const pass = sky.slice(made, made + 1400);
-    for (const set of ['gl.uniform3f(u.u_sunAt, 0, 1, 0)', 'gl.uniform3f(u.u_star, 1, 1, 1)', 'gl.uniform4f(u.u_moonLight, 0, 0, 0, 0)', 'gl.uniform3f(u.u_airglow, 0, 0, 0)', 'gl.uniform1f(u.u_manyOn, 1)'])
+    for (const set of ['gl.uniform3f(u.u_sunAt, 0, 1, 0)', 'gl.uniform3f(u.u_star, 1, 1, 1)', 'gl.uniform4f(u.u_bodyLight, 0, 0, 0, 0)', 'gl.uniform3f(u.u_airglow, 0, 0, 0)', 'gl.uniform1f(u.u_manyOn, 1)'])
       expect(pass).toContain(set);
     expect(pass).toContain('table.of = air.globe.air;');
   });
@@ -122,7 +122,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
   it('meters the land round the eye with the sky, lit as it is, times what it reflects', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;');
-    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);');
+    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);');
     // (By what the land round the eye reflects, not by the world's palette on the whole: a desert's sand had been metered as a meadow.)
     const trial = source('glTrial.ts');
     expect(trial).toContain('    this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];');
@@ -159,7 +159,7 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     expect(globe).toContain('void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 from) {');
     expect(globe).toContain('  vec3 sunDirect = star * u_sunShows * sunThrough(up, sun.y);');
     expect(globe).toContain('  ambient = star * u_sunShows * skyLightAt(up, sun.y);');
-    expect(globe).toContain('      vec3 moonDirect = moonLight * sunThrough(up, moon.y);');
+    expect(globe).toContain('    vec3 bodyDirect = bodyLight * sunThrough(up, body.y);');
     expect(globe).toContain('  vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));');
     // (The 2D's rows of light, its eye used to the land, the air seen through greyed over it: gone.)
     for (const gone of ['dayAt', 'u_day', 'landSeen', 'DAY.wide']) expect(globe, gone).not.toContain(gone);
@@ -238,20 +238,20 @@ describe('the sunlit ground round the eye, lighting the shade (docs/real-sky-pla
 describe('every moon lighting the air and the land (docs/real-sky-plan/05 phase 4)', () => {
   it('scatters each moon in the sky, lights the land near and far by each, meters the land by them all: not the brightest alone', () => {
     const globe = source('globeGlsl.ts');
-    expect(globe).toContain('uniform vec3 u_moonAt[${MOONS_LIT}];\nuniform vec4 u_moonLight[${MOONS_LIT}];');
+    expect(globe).toContain('uniform vec3 u_bodyAt[${BODIES_LIT}];\nuniform vec4 u_bodyLight[${BODIES_LIT}];');
     // (In the sky: each moon's phases once along a way, its light at every step.)
-    expect(globe).toContain('      S += u_moonLight[m].rgb * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);');
+    expect(globe).toContain('      S += u_bodyLight[m].rgb * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);');
     // (On the land: each through the air its own way, the strongest of all down its way, the rest as level ground has them.)
-    expect(globe).toContain('      vec3 moon = carried(u_moonAt[m], d, u_chart[1]) * u_chart;');
-    expect(globe).toContain('        ambient += direct * max(0.0, from.y);');
-    expect(globe).not.toMatch(/u_moonAt[^[]/);
+    expect(globe).toContain('    vec3 body = carried(u_bodyAt[m], d, u_chart[1]) * u_chart;');
+    expect(globe).toContain('      ambient += direct * max(0.0, from.y);');
+    expect(globe).not.toMatch(/u_moonAt|u_moonLight/);
     const sky = source('glSky360.ts');
-    expect(sky).toContain('gl.uniform4fv(u.u_moonLight, Array.from({ length: MOONS_LIT }, (_, i) => globe.moonLights[i])');
-    expect(sky).toContain('      for (const m of g.moonLights) {');
+    expect(sky).toContain('gl.uniform4fv(u.u_bodyLight, Array.from({ length: BODIES_LIT }, (_, i) => globe.bodyLights[i])');
+    expect(sky).toContain('      for (const m of g.bodyLights) {');
     const world = source('world.ts');
     expect(world).toContain('  return all.sort((a, b) => b.k - a.k).slice(0, MOONS_LIT).map(({ at, light, which }) => ({ at, light, which }));');
     expect(world).not.toContain('moonLightOf(');
-    expect(source('glTrial.ts')).toContain('    const moons = globe.moonLights.map((m) => ({ at: v.sky!.moons[m.which]?.at ?? m.at, light: m.light }));');
+    expect(source('glTrial.ts')).toContain("    const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : sky_.suns?.[b.which]?.at) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));");
   });
 });
 

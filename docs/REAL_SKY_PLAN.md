@@ -74,6 +74,7 @@ Each in docs/backlog/02-the-worlds.md until it starts.
    per world), 2 (the near land lit by it, one eye for land and sky, the screen's sRGB) and 3 (the far land and the planet by the same light,
    at each place its own: no disc) done, 2026-12-14.
 6. **The rest of the sky**: the other planets as the bright points they are (shared sky.ts systemSky has them), a close pair's second sun and a
-   far companion, a gas giant the world goes round (the stars by their brightness came with phase 4).
+   far companion, a gas giant the world goes round (the stars by their brightness came with phase 4). A close pair's second sun, a far companion and the gas giant the world
+   goes round drawn and lighting it, 2026-12-14 (docs/real-sky-plan/05 phase 4); the other planets and a giant's other moons left.
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the
    stars and see the planet turn under it.

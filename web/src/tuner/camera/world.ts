@@ -5,7 +5,7 @@ import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/at
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import type { SkyNow } from './glSky360.ts';
+import type { SkyGiant, SkyNow, SkySun } from './glSky360.ts';
 import { airLayers } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
@@ -13,7 +13,7 @@ import type { Colors } from './glTrial.ts';
 import { lightOf, reflects, type LandLight } from './light.ts';
 import { CHANNELS, type GlobeMap } from './globeMap.ts';
 import { CLIMATE } from './climate.ts';
-import { MOONS_LIT } from './globeGlsl.ts';
+import { BODIES_LIT, MOONS_LIT } from './globeGlsl.ts';
 import { BODY, ENV, SEED, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
@@ -41,6 +41,11 @@ function heavensNow(time: number): Heavens {
   return heavens;
 }
 type SkyThere = SkyNow & { light: LandLight; wind: [number, number, number] };
+/** An other sun's light at the planet, by colour, as a share of the sun's: its share, its colour over the sun's (lib/atmosphere.ts starColor), unhidden. */
+function sunTint(s: Heavens['suns'][number]): V3 {
+  const [own, sun] = [starColor(s.temperature), starColor(ENV.star.temperature)];
+  return own.map((c, i) => (s.share * c) / Math.max(1e-6, sun[i]!)) as unknown as V3;
+}
 /** A moon in its world's shadow, lit only by its world's sunsets all round it: a dim copper. */
 const UMBRA: V3 = [0.11, 0.035, 0.012];
 /** The Sun's radius in the sky from Earth, radians: what the game's sky measures its bodies' sizes by (shared MoonView `size`). */
@@ -51,7 +56,7 @@ const SUN_SIZE = 0.00465;
  * moons from where one stands (as near as they are, they are not quite where they are from the gate), lit as they are from there, as big; how much of
  * the sun a moon hides (`eclipsed`); how much of the sun's light reaches each moon (`lit`: its world's shadow).
  */
-function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; lit: number[]; heavens: Heavens } {
+function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; lit: number[]; heavens: Heavens; giant: SkyGiant | null; suns: SkySun[] } {
   const h = heavensNow(time);
   const frame = frameAt(up);
   const local = (v: V3) => {
@@ -68,7 +73,27 @@ function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; lit: nu
     eclipsed = Math.max(eclipsed, covered(h.sunRadius, wide, Math.acos(Math.min(1, Math.max(-1, way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2])))));
     return { ...local(way), illumination: litShare(m.at, eye, h.sun), waxing: m.elongation < Math.PI, size: wide / SUN_SIZE, tint: m.tint };
   });
-  return { phase: h.phase, hour: h.hour, sun: local(h.sun), moons, starRotation: 0, eclipsed, lit: h.moons.map((m) => sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS)), heavens: h };
+  // (The ways as the sky has them there: right, up, ahead.)
+  const inSky = (v: V3): V3 => {
+    const [across, high, back] = outOf(frame, v);
+    return [across, high, -back];
+  };
+  // (The giant it goes round, from where one stands: as near as it is, not quite where it is from the gate; how much of the sun it hides; where the planet's
+  // middle is from the eye, and its radius, in the giant's distance (its shadow on the giant).)
+  let giant: SkyGiant | null = null;
+  if (h.giant) {
+    const to = h.giant.at.map((c, i) => c - eye[i]!);
+    const far = Math.hypot(...to);
+    const way = to.map((c) => c / far) as unknown as V3;
+    const wide = Math.min(0.9999, h.giant.radius / far);
+    eclipsed = Math.max(eclipsed, covered(h.sunRadius, Math.asin(wide), Math.acos(Math.min(1, Math.max(-1, way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2])))));
+    const home = inSky(eye.map((c) => -c / far) as unknown as V3);
+    giant = { at: inSky(way), wide, axis: inSky(h.giant.axis), meridian: inSky(h.giant.meridian), home: [...home, RADIUS / far], face: h.giant.face };
+  }
+  // (Its other suns, far enough to be where they are from anywhere on it: a nearer one hiding the sun where they meet.)
+  for (const s of h.suns) eclipsed = Math.max(eclipsed, s.hides);
+  const suns = h.suns.map((s) => ({ at: inSky(s.way), radius: s.radius, light: sunTint(s), behind: s.behind }));
+  return { phase: h.phase, hour: h.hour, sun: local(h.sun), moons, starRotation: 0, eclipsed, lit: h.moons.map((m) => sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS)), heavens: h, giant, suns };
 }
 /** The sky at a moment, as the game works it out (src/tuner/skies.ts does the same); `there`: elsewhere on the planet than at the gate, its hour and its light with it, the clouds going on (`was`). */
 export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: SkyNow }): SkyThere {
@@ -99,6 +124,8 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     sunRadius: clock.heavens.sunRadius,
     umbra: ENV.atmosphere.pressure > 0.003 ? UMBRA : [0, 0, 0],
     eclipsed: clock.eclipsed,
+    giant: clock.giant,
+    suns: clock.suns,
     light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
@@ -114,6 +141,31 @@ function airglowOf(): { light: V3; at: [number, number] } {
   const at = AIR.glow;
   const k = ENV.atmosphere.pressure > 0.003 ? 8e-10 / (at[1] * Math.sqrt(Math.PI)) : 0;
   return { light: nightGlow(ENV.atmosphere).map((c) => c * k) as unknown as V3, at };
+}
+/**
+ * Every other body's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, at most BODIES_LIT, as a share of the star's, by
+ * colour: its moons' (moonLightsOf); the giant it goes round, a ball of its clouds as Lambert's, as bright full as its kind (heavens.ts giantFace: 2/3
+ * of what it reflects, (R/d)² of it), by its phase; its other suns', as much as is not hidden. Each its way from the planet's middle; what it is, and
+ * which (the sky's moon or sun: its way where the eye is); bright enough to count by day (a ten-thousandth of the sun's: a second sun, a lit giant).
+ */
+export type BodyLight = { at: V3; light: V3; kind: 'moon' | 'giant' | 'sun'; which: number; bright: boolean };
+function bodyLightsOf(h: Heavens): BodyLight[] {
+  const all: BodyLight[] = moonLightsOf(h).map((m) => ({ ...m, kind: 'moon' as const, bright: false }));
+  if (h.giant) {
+    const far = Math.hypot(...h.giant.at);
+    const way = h.giant.at.map((c) => c / far) as unknown as V3;
+    const alpha = Math.acos(Math.max(-1, Math.min(1, -(way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2]))));
+    const phase = (Math.sin(alpha) + (Math.PI - alpha) * Math.cos(alpha)) / Math.PI;
+    const k = (2 / 3) * (Math.min(0.9999, h.giant.radius / far) ** 2) * phase;
+    all.push({ at: way, light: h.giant.face.mean.map((c) => c * k) as unknown as V3, kind: 'giant', which: 0, bright: false });
+  }
+  h.suns.forEach((s, i) => all.push({ at: s.way, light: sunTint(s).map((c) => c * (1 - s.hidden)) as unknown as V3, kind: 'sun', which: i, bright: false }));
+  const lum = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return all
+    .filter((b) => lum(b.light) > 0)
+    .sort((a, b) => lum(b.light) - lum(a.light))
+    .slice(0, BODIES_LIT)
+    .map((b) => ({ ...b, bright: lum(b.light) > 1e-4 }));
 }
 /** How much the air bends light near the horizon, Earth's 1 (its refractivity, by its column and what it is made of). */
 const REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
@@ -150,6 +202,9 @@ export function globeAt(time: number, kind: WeatherKind) {
   const { low, convection } = decksOf(w, ENV, SEED, BODY);
   return {
     moonLights: moonLightsOf(h),
+    bodyLights: bodyLightsOf(h),
+    giant: h.giant && { at: [h.giant.at[0], h.giant.at[1] - RADIUS, h.giant.at[2]] as V3, radius: h.giant.radius, axis: h.giant.axis, meridian: h.giant.meridian, face: h.giant.face },
+    suns: h.suns.map((s) => ({ way: s.way, radius: s.radius, light: sunTint(s), behind: s.behind, hidden: s.hidden })),
     airglow: airglowOf(),
     refract: REFRACT,
     air: AIR,
