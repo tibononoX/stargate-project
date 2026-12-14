@@ -10,6 +10,7 @@ import { AIR_GLSL, DAY, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
+import { SKY_LIGHT, SKY_LIGHT_FS } from './skyLight.ts';
 import { ENV, SEED } from './planet.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -69,6 +70,8 @@ export class Picture implements Surface {
 export const SKY_VIEW = { wide: 256, high: 128 } as const;
 const SKY_VIEW_UNIT = 20;
 const MANY_UNIT = 21;
+/** The sky's light on the land's table (skyLight.ts): read by the land from docs/real-sky-plan/05 phase 2. */
+const SKY_LIGHT_UNIT = 22;
 /** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
 const STAR_CELLS = 180;
 const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
@@ -437,6 +440,8 @@ export class Sky360 {
   private view: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; air: Aloft | null; eclipsed: number; drawnAt: number };
   /** The light scattered many times (MANY_FS), for which air it was made. */
   private many: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null } | null = null;
+  /** The light the sky sends down to the land (skyLight.ts SKY_LIGHT_FS), for which air it was made. */
+  private lightTable: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null } | null = null;
   /** Whether the card draws in floats: the sky's light kept as it is, the eye metering it. */
   private readonly fine: boolean;
   /**
@@ -505,6 +510,17 @@ export class Sky360 {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.activeTexture(gl.TEXTURE0);
       this.many = { made: program(gl, VS, MANY_FS), tex, fbo, of: null };
+      const lightTex = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE0 + SKY_LIGHT_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, lightTex);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, SKY_LIGHT.sun, SKY_LIGHT.high);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      const lightFbo = gl.createFramebuffer()!;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, lightFbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lightTex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.activeTexture(gl.TEXTURE0);
+      this.lightTable = { made: program(gl, VS, SKY_LIGHT_FS(AIR_GLSL)), tex: lightTex, fbo: lightFbo, of: null };
       const meterFbo = gl.createFramebuffer()!;
       gl.bindFramebuffer(gl.FRAMEBUFFER, meterFbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, viewTex, METER_LEVEL);
@@ -538,6 +554,17 @@ export class Sky360 {
    * The sky seen from the eye (`air`: where it is, its height, the planet's air and light then: docs/REAL_SKY_PLAN.md phase 3), worked out into its
    * picture, which all that fades into the sky reads (SKY_GLSL skyAlong). Each beat, before anything is drawn: it leaves no framebuffer bound.
    */
+  /** The sky's light table as it was made (four numbers a pixel), for the shot helper's check against skyLight.ts's twin; none till it is. */
+  skyLightRead(): Float32Array | null {
+    const made = this.lightTable;
+    if (!made?.of) return null;
+    const gl = this.gl;
+    const out = new Float32Array(SKY_LIGHT.sun * SKY_LIGHT.high * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, made.fbo);
+    gl.readPixels(0, 0, SKY_LIGHT.sun, SKY_LIGHT.high, gl.RGBA, gl.FLOAT, out);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return out;
+  }
   see(air: Aloft, sky: SkyNow) {
     const gl = this.gl;
     const { made, fbo } = this.view;
@@ -556,6 +583,23 @@ export class Sky360 {
       if (many.made.u.u_manyOn) gl.uniform1f(many.made.u.u_manyOn, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       many.of = air.globe.air;
+    }
+    // The sky's light on the land, once for each air, from the light scattered many times made above (skyLight.ts; docs/real-sky-plan/05): the star
+    // overhead the planet's top and as 1, no moon, no glow of its own (the place is moved round the planet in its place, its star's light added after).
+    const table = this.lightTable;
+    if (table && many && many.of === air.globe.air && table.of !== air.globe.air) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, table.fbo);
+      gl.viewport(0, 0, SKY_LIGHT.sun, SKY_LIGHT.high);
+      gl.useProgram(table.made.p);
+      this.setGlobe(table.made, air, 'raw');
+      const u = table.made.u;
+      if (u.u_sunAt) gl.uniform3f(u.u_sunAt, 0, 1, 0);
+      if (u.u_star) gl.uniform3f(u.u_star, 1, 1, 1);
+      if (u.u_moonLight) gl.uniform4f(u.u_moonLight, 0, 0, 0, 0);
+      if (u.u_airglow) gl.uniform3f(u.u_airglow, 0, 0, 0);
+      if (u.u_manyOn) gl.uniform1f(u.u_manyOn, 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      table.of = air.globe.air;
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.viewport(0, 0, SKY_VIEW.wide, SKY_VIEW.high);

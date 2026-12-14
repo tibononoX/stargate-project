@@ -34,6 +34,8 @@ web/ (continued)
                       the sun through what stands before it (render tricks part 04): sunSeen.ts (how much of its disc is seen, occlusion queries at points over
                       it: its glare held to it), sunShafts.ts (its light through the crowns' gaps, the frame's bright sky round it spread toward it; Graphics'
                       `shafts`); test/sunThroughLeaves.test.ts
+                      the sky's light on the land (docs/real-sky-plan/05): skyLight.ts (its table by height and the star's height, made once a world on the
+                      card beside the light scattered many times, glSky360.ts; its twin for the tests); test/skyLight.test.ts
                       the ground's relief in depth near: groundPaint.ts `DEPTHS`, `groundHeight`, glTrial.ts GROUND_LAY's parallax (test/groundDepth.test.ts);
                       its materials meeting by height, wet, varying in colour: groundPaint.ts `BLEND`, `WET`, `VARY`, `PATCHES` (test/groundMaterials.test.ts)
                       the grass (part 11): turf.ts (blades to 32 m; TUFT_VS a tuft's numbers worked out once into a buffer, near and far), grassCards.ts (past them, painted

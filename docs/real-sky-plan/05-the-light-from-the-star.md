@@ -51,7 +51,11 @@ One light, physical, the same for every pixel near or far, in the sky's own unit
 
 One at a time, each with the owner's OK before the next.
 
-1. **The sky's light, per world, from its air.** The table of the light the sky sends down, by height and the star's height there (RGB; with
+1. **The sky's light, per world, from its air** (done, 2026-12-14: skyLight.ts, test/skyLight.test.ts; its table on unit 22 till phase 3 frees
+   unit 8). Its twin, light on level ground per unit of the star's: on the Earth's air 9 % of it the sky's with the sun at 60°, 18 % at 20°, 55 %
+   at 5°, blue; under Mars's 36 % at 60°, reddish; nothing without air. The card's table on world 3000 agrees with its twin on that air within
+   2 to 18 % by day, blue for blue; past sunset the card's is darker (the twin's many-scattering in eighths of the star's height smears the day
+   into it): 3e-4 of the day at -3°, near the measured 40 lux in 100,000. On P3W-451 all of it 0. The table of the light the sky sends down, by height and the star's height there (RGB; with
    what the ground sends back), made on the graphics card once a world beside MANY_FS, on unit 8 in place of the 2D's `dayAt` rows (doc 10:
    the far land's program has no unit free). Its twin in TypeScript at a low resolution for the tests: on the Earth's air at a high sun the sky
    some 10 to 20 % of the light on level ground (Iqbal 1983), its colour blue; under Mars's air reddish by day; at the star's setting the sky's

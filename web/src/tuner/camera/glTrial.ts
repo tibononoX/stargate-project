@@ -1162,6 +1162,10 @@ export class TrialRenderer {
   sources() {
     return sourcesOf(this.gl);
   }
+  /** The sky's light table as the card made it (glSky360.ts skyLightRead), for the shot helper. */
+  skyLightRead() {
+    return this.sky.skyLightRead();
+  }
   onceProbe(x: number, y: number) {
     return this.onceBuf?.probe(x, y) ?? null;
   }
