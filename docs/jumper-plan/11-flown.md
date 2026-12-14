@@ -124,3 +124,24 @@ Then: "Make it so its sea level max speed be 1.5x the speed of sound insteaeed o
 Earth-like air at sea level), "make ist accelleration curve less linear, ease it in a little bit" (its push ahead grown to all of it over `ease`, 0.4 s
 pods in, 2 s out, as it speeds up, less at once; in its Debug menu): from its least speed in flight mode 36, 55, 86, 130 m/s over the first 2 s, then
 100 m/s each second; hovering 0.1, 0.4, 0.9, 1.7 m/s over its first 0.4 s.
+Then (with a still of the show's): "Rework the Hud to be in this style. It shouldn't obscure the view tho": a thin glowing blue frame notched above and
+below, its panels cut at the corners, faintly tinted and outlined pale, figures gold, graphics cyan, small tabs (Attitude, Vector, Thr, Flight data), its
+throttle a segmented level orange to yellow; nothing dark behind it (JumperHud.tsx, camera.css). Drawn here, not copied. Seen in the browser pane by day
+in the cockpit.
+Then, "the hud should be physicalized and "mounted"/"displayed" on the dashboard's itself", "In front of the pilot seat, but if you pilot from the
+copilot, it should have its own as well", "it needs to be physically "attached" to the dashboard, aka not static on the screen": the overlay gone
+(JumperHud.tsx), the HUD drawn as a picture (hudPicture.ts, canvas 2D) on a pane of light before each pilot's seat, its foot on the dash's first step,
+leaning to face the seated eyes (glHudPane.ts, WebGL2, in the jumper's frame); a plot of its speed's last 6 s added. It comes on as in the owner's clip of
+the show: a shimmer across, the panel snapping in streaked, then what is in it filling in, the plot's bars one by one, its lines typed in; it fades as it
+powers down. From outside it is seen only through the windshield. Its top did not show over the windshield ("It's an issue with the glass, it doesn't
+want to show above it"): seen through, it marks no depth, and the land and sky beyond, drawn after the near range, covered it; now drawn once all the rest
+is (glTrial.ts `hudPasses`). A rail under it, tried, taken away ("the hud position is right but remove this rail"); a darker backing behind its panels and
+frame, its text larger and edged dark ("make the hud more readable (more background maybe?)"). Seen in the browser pane by day, and headless at night.
+At night flown, "You really need to make the cockpit light much much more dimmer at night tho", "Cockpit light should be more like ambient lights at night
+than this kind of "dome light"" (with a picture of an airliner's cockpit at night): the lamps overhead and their beams out (jumperHere.ts lampsDim,
+LAMPS_DIM.flying 0), its lit panels and the strips along its walls apart from them (ShipLook panels, glShip.ts u_panels) and as low as 0.001 of their light
+at night (panelsDim); the eye metered by their glow where they are lit more than the lamps (cabinFor, CABIN.glow): dark round them, as in the picture.
+The HUD as bright as they let it be. Then "in external view show the hud at the bottom of the screen": the same picture, low in the middle of the view,
+over all the rest (glHudPane.ts drawOnScreen, ON_SCREEN), what is said moved up over it; then "Make the HUD a smaller in external view": a third of
+the view's width at most, and at most 512 px. And "remove this hint at the top right corner too": no
+"Menu Esc" in the corner (Esc opens the menu as before); at the DHD the way back stays there.

@@ -1,4 +1,4 @@
-// The puddle jumper's HUD while it is flown (JumperHud.tsx; the owner, 2026-12-14: "Add a very minimal HUD in cockpit and outside view to see speed in m/s,
+// The puddle jumper's HUD's numbers (drawn by hudPicture.ts, on its dashboard by glHudPane.ts; the owner, 2026-12-14: "Add a very minimal HUD in cockpit and outside view to see speed in m/s,
 // altitude, radioaltitude, and a 3D diagram showing forces and intertia similar to the picture I sent you": Star Citizen's): its speed, its height over
 // the sea and over the land under it (its radio altimeter's), the G one feels in it; a small 3D diagram in its own frame, seen from behind and above, its
 // axes faint, where it is going (its inertia: its speed, a share of its limit there) and what pushes it (all but gravity: its drive and the ground, a share

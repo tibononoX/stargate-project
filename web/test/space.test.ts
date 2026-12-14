@@ -181,7 +181,7 @@ describe('the eye out in space (phase 6)', () => {
     const trial = source('glTrial.ts');
     expect(trial).toContain('const discOnly = !!aloft && GLOBE + aloft.y > HOME_DISC * GLOBE;');
     expect(trial).toContain('if (this.terrain && !discOnly) {');
-    expect(trial.indexOf('if (!discOnly) {')).toBeLessThan(trial.indexOf('this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0]);'));
+    expect(trial.indexOf('if (!discOnly) {')).toBeLessThan(trial.indexOf('this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0], [0, 0.5]);'));
   });
 
   it('bakes a planet\'s ground only once it is drawn some pixels across: most worlds bake nothing for their neighbours', () => {

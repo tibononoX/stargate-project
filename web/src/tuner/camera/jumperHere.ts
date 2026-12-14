@@ -82,13 +82,22 @@ export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
  * (lux: some 300 on the whole lit, `power` as far as they are), and the share of the day's light on level ground that room's openings let in (the aft
  * cabin through its doorway, the cockpit through its windshield too): what the eye is metered by inside (glSky360.ts `room`), so that it adapts indoors.
  */
-export const CABIN = { lux: 300, day: { aft: 0.05, cockpit: 0.15 } } as const;
-export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }): { share: number; lux: number; day: number } {
+/**
+ * Its lamps' light in it at full, lux; `glow`, its lit panels' own as the eye takes it at full, as much light on its walls (some 4000 cd/m² of a tenth of
+ * what it sees); its openings' share of the day.
+ */
+export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 } } as const;
+/**
+ * `panels`: how lit the cockpit's panels and strips are apart from its lamps overhead (ShipLook panels). Where they are lit more than those, flown at night,
+ * the eye takes their glow, most of what it sees then (the owner: "Cockpit light should be more like ambient lights at night"): kept for them, the rest of
+ * the cockpit dark round them; else its lamps' light on the walls, as before.
+ */
+export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit): { share: number; lux: number; day: number } {
   const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
   const share = s(1.15, 0.95, Math.abs(x)) * s(FLOOR + 2.3, FLOOR + 2.0, y) * s(FLOOR - 0.3, FLOOR + 0.2, y) * s(RAMP.hinge[1] - 0.5, RAMP.hinge[1] + 0.1, z) * s(4.2, 3.8, z);
   const fore = z > BULKHEAD;
-  return { share, lux: CABIN.lux * (fore ? power.cockpit : power.aft), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
+  return { share, lux: fore ? CABIN.lux * power.cockpit + CABIN.glow * Math.max(0, panels - power.cockpit) : CABIN.lux * power.aft, day: fore ? CABIN.day.cockpit : CABIN.day.aft };
 }
 /** How long its lamps take to come up and to die down, s: near at once (the owner: "near instant", then "bring down the light turn on animation easeinout to 100ms"). */
 export const LAMPS_TIME = { up: 0.1, down: 0.1 } as const;
@@ -103,14 +112,22 @@ export function lampsOn(way: ShipLook['power'], asked: Lamps, dt: number): ShipL
  * day's, dusk's beginning), down as its square root (a tenth of it at 10 lux, deep dusk), at night no more than `least` of their light (3 lux in the
  * cabin, their tubes some 40 cd/m²), under 0.1 lux (a full moon's land): a dark-adapted eye stepping in is not dazzled.
  */
-export const LAMPS_DIM = { full: 1000, least: 0.01, flying: 0.001 } as const;
+export const LAMPS_DIM = { full: 1000, least: 0.01, flying: 0, panels: 0.001 } as const;
 /**
- * Flown (`flying`), its cockpit's lamps and console lower still (the owner, 2026-12-14: "Dashboard lights are too bright during nighttime, dim them even more
- * when in flight at night"): as the light outside under `full`, not its square root, at night no more than `flying` of their light (0.3 lux in the
- * cockpit): the eye kept for the night outside.
+ * Flown (`flying`), its cockpit's lamps overhead lower still (the owner, 2026-12-14: "Dashboard lights are too bright during nighttime, dim them even more
+ * when in flight at night", "You really need to make the cockpit light much much more dimmer at night tho", "Cockpit light should be more like ambient
+ * lights at night than this kind of "dome light"", with a picture of an airliner's cockpit at night): as the light outside under `full`, not its square
+ * root, out on a moonless night (0.1 lux of them under a full moon); its panels and its strips then lighting it alone (panelsDim), the eye kept for their
+glow (cabinFor).
  */
 export const lampsDim = (outside: number, flying = false): number =>
   flying ? Math.min(1, Math.max(LAMPS_DIM.flying, Math.max(0, outside) / LAMPS_DIM.full)) : Math.min(1, Math.max(LAMPS_DIM.least, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
+/**
+ * Flown, its cockpit's lit panels and the strips along its walls (ShipLook panels): as its lamps are parked, by the square root of the light outside, but at
+ * night as low as `LAMPS_DIM.panels` (some 4 cd/m² of a panel, a lux or so of their light on what is next to them): the eye kept for their glow, the
+ * rest of the cockpit dark round them, the night outside seen.
+ */
+export const panelsDim = (outside: number): number => Math.min(1, Math.max(LAMPS_DIM.panels, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
 /**
  * Its headlight's beam (the owner, 2026-12-14: "add a keybind for headlights in flight, Make it T by default"), lighting the world as his flashlight does
  * (torch.ts, from its lens on its nose, ships/jumper.ts HEADLIGHT): an aircraft's landing light, some 150,000 cd in its middle, 3 to 8 degrees, its spill to
