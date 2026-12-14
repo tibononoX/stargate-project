@@ -145,4 +145,12 @@ quiet": 6 dB louder (craftShots.ts SHOT_TRIM). "looking outside from the cockpit
 sky through the windshield black): powered, the eye in its cockpit metered 0.2 by its cockpit (its panels' glow) and the rest by the night outside
 (jumperHere.ts CABIN.flown, cabinFor `flown`), not wholly by its panels; seen headless at 03:30: the trees through its windshield nearly as from
 outside, its panels and HUD as before. Parked, as it was.
+"add three knobs on the bottom left and top left of the dashboard, they need to be scrollable with the mouse to dim the cockpit lights and control HUD
+brightness manually" (a picture, three circles by the brown marks at the outer end of the port seat's desk): three dimmers there (ships/controls.ts
+DIMMERS), clear knobs as the desk's, their dark tops' pointers turned by the shader (glShip.ts MAT.dial, u_dials). Seated as its pilot, the use key held,
+the mouse over one names it and its setting, the wheel turns it a tenth a notch, up brighter: the top its HUD (down to 0.1), then its cockpit's lamps
+overhead (down to dark), lowest its panels and side lamps (down to 0.05), each as the square of its setting (jumperHere.ts DIMMED, dimmerShare); the eye
+metered by them as by the rest, so lamps down, the night outside reads brighter. Kept till the page is left (nothing kept in the browser). The wheel with
+the mouse out had been dropped by the hand, the nav's list never scrolled by it: now counted, and for what is under the mouse alone (hand.ts). Seen
+headless: each named under the mouse, the lamps' turned to 30 % in 7 notches and its pointer with it, the HUD's to 20 %.
 

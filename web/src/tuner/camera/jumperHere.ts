@@ -105,6 +105,17 @@ export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 }, 
  * `CABIN.flown` of it the cockpit's, the rest the night or the day outside (the owner, flying at night: "looking outside from the cockpit shouldn't be
  * so damn dark"; metered by its panels' glow alone, the sky through it had gone black).
  */
+/**
+ * Its dimmers (ships/controls.ts DIMMERS; the owner: "they need to be scrollable with the mouse to dim the cockpit lights and control HUD
+ * brightness manually"), each set from 0 to 1: its cockpit's lamps overhead, its panels and side lamps, its HUD, down to so much of what they would be.
+ */
+export const DIMMED = { lamps: 0, panels: 0.05, hud: 0.1 } as const;
+/** Their names, as the mouse over them says. */
+export const DIMMER_NAMES = ['Cockpit lamps', 'Panels', 'HUD'] as const;
+/** How much of their light a dimmer set so lets (none set, all): its square, as an eye sees light, never under `least`. */
+export const dimmerShare = (set: number | undefined, least: number) => least + (1 - least) * Math.min(1, Math.max(0, set ?? 1)) ** 2;
+/** A dimmer turned by so many notches of the wheel (up, less than none, brighter): a tenth each. */
+export const dimmerTurned = (set: number, notches: number) => Math.round(Math.min(1, Math.max(0, set - notches * 0.1)) * 100) / 100;
 export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit, flown = false): { share: number; lux: number; day: number } {
   const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));

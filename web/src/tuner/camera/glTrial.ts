@@ -74,9 +74,12 @@ import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { ShipRenderer, WORLD_FS as SHIP_FS, WORLD_VS as SHIP_VS, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
-import { DOWN, cabinFor, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
+import { DIMMED, DOWN, cabinFor, dimmerShare, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
 import { HudPanes } from './glHudPane.ts';
 import { NavPanes, navPoint, viewOfShip } from './glNavPane.ts';
+import { DIMMERS } from '../ships/controls.ts';
+import { dimmersAt } from '../ships/dash.ts';
+import { BULKHEAD as CABIN_AFT, FLOOR as CABIN_FLOOR } from '../ships/cabin.ts';
 import type { NavShow } from './navPicture.ts';
 import type { Showing } from './hudPicture.ts';
 import type { Hud } from './jumperHud.ts';
@@ -1068,6 +1071,10 @@ function seasonDrop(): number {
   const north = t * t * (3 - 2 * t);
   return here.half * (1 - (north * c - (1 - north) * c));
 }
+/** Its dimmers in its own frame; how near one the mouse turns it, CSS px. */
+const DIMMER_SPOTS = dimmersAt(CABIN_FLOOR, CABIN_AFT);
+const DIMMER_REACH = 14;
+
 export class TrialRenderer {
   private gl: WebGL2RenderingContext;
   private canvas: HTMLCanvasElement;
@@ -1611,6 +1618,26 @@ export class TrialRenderer {
     const seen = this.navSeen;
     return seen && navPoint(seen.view, seen.lift, seen.side, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });
   }
+  /** Which of its dimmers (ships/controls.ts DIMMERS) is under a place on the view (CSS px), if one is: within its knob, or `DIMMER_REACH` px of it. */
+  dimmerAt(x: number, y: number, w: number, h: number): number | null {
+    const seen = this.shipSeen;
+    if (!seen) return null;
+    const onView = (p: readonly number[]) => {
+      const m = seen.view;
+      const c = [0, 1, 2, 3].map((r) => m[r]! * p[0]! + m[4 + r]! * (p[1]! + seen.lift) + m[8 + r]! * p[2]! + m[12 + r]!);
+      return c[3]! > 0 ? { x: ((c[0]! / c[3]! + 1) / 2) * w, y: ((1 - c[1]! / c[3]!) / 2) * h } : null;
+    };
+    let best: { k: number; d: number } | null = null;
+    DIMMER_SPOTS.forEach(({ at, across }, k) => {
+      const [mid, edge] = [onView(at), onView(at.map((v, i) => v + across[i]! * DIMMERS.r))];
+      if (!mid || !edge) return;
+      const d = Math.hypot(mid.x - x, mid.y - y);
+      if (d <= Math.max(DIMMER_REACH, Math.hypot(edge.x - mid.x, edge.y - mid.y)) && (!best || d < best.d)) best = { k, d };
+    });
+    return (best as { k: number } | null)?.k ?? null;
+  }
+  /** How the jumper's cockpit was seen this frame, for the mouse (its dimmers). */
+  private shipSeen: { view: number[]; lift: number } | null = null;
   private hudBright = 1;
   /** Where the jumper was drawn this frame, its HUD drawn there once all the rest is: through what it sees, into its share of the depth. */
   private hudPasses: { see: readonly number[]; range: readonly [number, number]; parked: Parked; lift: number }[] = [];
@@ -1952,14 +1979,15 @@ export class TrialRenderer {
     // (Flown, its panels and strips apart from its lamps overhead: at night its only light, jumperHere.ts panelsDim.)
     const panels = view.jumper?.flies ? panelsDim(outside) : dim;
     // (Its HUD as bright as its panels, never so dim as they: its picture drawn again as it changes.)
-    this.hudBright = 0.35 + 0.65 * Math.sqrt(panels);
+    // (Its HUD's dimmer, the third: ships/controls.ts DIMMERS.)
+    this.hudBright = (0.35 + 0.65 * Math.sqrt(panels)) * dimmerShare(view.jumper?.look.dials?.[2], DIMMED.hud);
     if (view.jumper?.hud) (this.huds ??= new HudPanes(this.gl)).prepare(view.jumper.hud.data, view.jumper.hud.show, performance.now());
     else this.huds?.prepare(null, null, performance.now());
     if (view.jumper?.nav) (this.navs ??= new NavPanes(this.gl)).prepare(view.jumper.nav.show, view.jumper.nav.side);
     else this.navs?.prepare(null, 1);
     const landLit = { ...lit, ground: groundLight(lit, this.around) };
     const shipLit = view.jumper?.out ? this.spaceLit(view, eye, landLit) : null;
-    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim }, panels: { sides: (view.jumper.look.panels?.sides ?? view.jumper.look.power.cockpit) * panels, dash: (view.jumper.look.panels?.dash ?? view.jumper.look.power.cockpit) * panels } }, ...(shipLit ? { lit: shipLit } : {}) };
+    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit * dimmerShare(view.jumper.look.dials?.[0], DIMMED.lamps), aft: view.jumper.look.power.aft * dim }, panels: { sides: (view.jumper.look.panels?.sides ?? view.jumper.look.power.cockpit) * panels * dimmerShare(view.jumper.look.dials?.[1], DIMMED.panels), dash: (view.jumper.look.panels?.dash ?? view.jumper.look.power.cockpit) * panels * dimmerShare(view.jumper.look.dials?.[1], DIMMED.panels) } }, ...(shipLit ? { lit: shipLit } : {}) };
     const v: TrialView = { ...view, light: landLit, jumper };
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
@@ -2293,12 +2321,14 @@ export class TrialRenderer {
     // and the sky seen through its windshield, covered it (the owner: "It's an issue with the glass, it doesn't want to show above it"). In each range
     // the jumper was drawn in, behind what of its cockpit is nearer: glHudPane.ts.)
     this.navSeen = null;
+    this.shipSeen = null;
     for (const { see: s, range, parked, lift } of this.hudPasses) {
       gl.depthRange(range[0], range[1]);
       this.huds?.draw(s, parked, lift, this.hudBright);
       // (Its nav with it; how it was seen kept for the mouse.)
       this.navs?.draw(s, parked, lift, this.hudBright);
       if (v.jumper?.nav) this.navSeen ??= { view: viewOfShip(s, parked), lift, side: v.jumper.nav.side };
+      this.shipSeen ??= { view: viewOfShip(s, parked), lift };
     }
     gl.depthRange(0, 1);
     // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)

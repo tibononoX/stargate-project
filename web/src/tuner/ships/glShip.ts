@@ -18,6 +18,8 @@ import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../l
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
 import { LEAF, LEAN, PASSAGE, THICK } from './bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS, SPOTS } from './cabin.ts';
+import { DIMMERS } from './controls.ts';
+import { dimmersAt } from './dash.ts';
 import { ALL, HEADLIGHT, NONE, WINDSHIELD, leafAt, podAt, seen, type Jumper, type Seen } from './jumper.ts';
 import { COLOURS, CORNERS, MAT, SPLIT, STRIDE, WORN, indexed } from './mesh.ts';
 import { GLYPH_UP, glyphOutlines } from './windshield.ts';
@@ -162,6 +164,11 @@ export const COCKPIT_GLOWS = { roof: 1.75, dash: { along: 1.9, high: 1.1 } } as 
  * The side lamps a tad warmer (the owner, 2026-12-14: "make the side lights a tad warmer"): their light's colour (before, 1, 0.85, 0.65); their faces' own
  * colour (room.ts WARM, the white panels) times `face`.
  */
+/** Its dimmers in its own frame, and their pointers' colour (a lit cream, as the desks' bright edges). */
+const DIALS = dimmersAt(FLOOR, BULKHEAD);
+const DIAL_POINTER: V3 = [0.95, 0.92, 0.8];
+/** A dimmer set so (0 all down, 1 all up) as its pointer's turn, radians. */
+export const dialTurn = (v: number) => DIMMERS.turn[0] + (DIMMERS.turn[1] - DIMMERS.turn[0]) * Math.min(1, Math.max(0, v));
 export const SIDE_WARM = { light: [1, 0.8, 0.57] as V3, face: [1, 0.94, 0.84] as V3 } as const;
 const fsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
@@ -324,6 +331,22 @@ vec3 through(int which, vec3 p) {
 // in a corner, where what it is seen beside can't be told from what is over it. (What touches it, or is 2 mm behind it, is over it too: else a thin
 // bright line runs down each corner.) Off the surface the more as the sun grazes it (its slope's), else a face nearly along its light flickers lit and
 // shaded from one picture to the next (in flight, seen by its windshield's frame: "lights flickering").
+// The top of one of its dimmers: dark, its pointer bright where it is turned to (u_dials, radians from across the desk; controls.ts DIMMERS).
+uniform vec3 u_dials;
+vec3 dialTop(vec3 col, vec3 p) {
+  vec3 at_[3] = vec3[3](${DIALS.map((d) => vec(d.at)).join(', ')});
+  vec3 out_[3] = vec3[3](${DIALS.map((d) => vec(d.out)).join(', ')});
+  vec3 across_[3] = vec3[3](${DIALS.map((d) => vec(d.across)).join(', ')});
+  for (int k = 0; k < 3; k++) {
+    vec3 d = p - at_[k];
+    if (dot(d, d) > ${f(DIMMERS.r * DIMMERS.r * 1.5)}) continue;
+    float x = dot(d, across_[k]), y = dot(d, cross(out_[k], across_[k]));
+    float off = abs(mod(atan(y, x) - u_dials[k] + 3.14159265, 6.2831853) - 3.14159265);
+    float pointer = (1.0 - smoothstep(0.16, 0.3, off)) * smoothstep(${f(DIMMERS.r * 0.2)}, ${f(DIMMERS.r * 0.35)}, length(vec2(x, y)));
+    return mix(col, ${vec(DIAL_POINTER)}, pointer);
+  }
+  return col;
+}
 float sunny(vec3 p, vec3 n) {
   float graze = sqrt(max(0.0, 1.0 - dot(n, u_sun) * dot(n, u_sun)));
   vec3 q = (u_light * vec4(p + n * (0.004 + ${f(SUN_SLOPE)} * graze), 1.0)).xyz * 0.5 + 0.5;
@@ -478,6 +501,11 @@ void main() {
   int mat = int(v_how.x + 0.5);
   vec3 n = normalize(v_normal);
   vec3 col = v_colour;
+  // (A dimmer's top: its pointer on it, then lit as the desk's lit faces are.)
+  if (mat == ${MAT.dial}) {
+    col = dialTop(col, v_hull);
+    mat = ${MAT.lamp};
+  }
   if (u_pass == 2) {
     // The glass: the sky in it, the more the flatter one looks along it; a faint tint of its own.
     vec3 v = normalize(u_shipEye - v_world);
@@ -639,6 +667,8 @@ export type ShipLook = {
    * (camera/jumperHere.ts lampsAsked), flown at night these alone.
    */
   panels?: { sides: number; dash: number };
+  /** Its dimmers (controls.ts DIMMERS), each 0 all down to 1 all up: their pointers turned so; none, all up. */
+  dials?: readonly [number, number, number];
   drive: number;
   turn: number;
   pods: number;
@@ -940,6 +970,7 @@ export class ShipRenderer {
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
     if (u.u_panels) gl.uniform2f(u.u_panels, look.panels?.sides ?? look.power.cockpit, look.panels?.dash ?? look.power.cockpit);
+    if (u.u_dials) gl.uniform3f(u.u_dials, ...((look.dials ?? [1, 1, 1]).map(dialTurn) as [number, number, number]));
     gl.uniform1f(u.u_door!, look.door);
     gl.uniform1f(u.u_head!, look.head);
     gl.uniform1f(u.u_drive!, look.drive);
@@ -1039,6 +1070,7 @@ export class ShipRenderer {
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
     if (u.u_panels) gl.uniform2f(u.u_panels, look.panels?.sides ?? look.power.cockpit, look.panels?.dash ?? look.power.cockpit);
+    if (u.u_dials) gl.uniform3f(u.u_dials, ...((look.dials ?? [1, 1, 1]).map(dialTurn) as [number, number, number]));
     gl.uniform1f(u.u_door!, look.door);
     gl.uniform1f(u.u_head!, look.head);
     gl.uniform1f(u.u_drive!, look.drive);

@@ -148,7 +148,8 @@ export class CameraHand {
   private wheel = (e: WheelEvent) => {
     this.pad = false;
     e.preventDefault();
-    if (this.locked || this.points) return;
+    // (With the mouse out to press with, still counted: for what is under it, the jumper's nav and its dimmers; CameraTrial.tsx gives it nothing else.)
+    if (this.locked) return;
     this.turns += Math.sign(e.deltaY);
   };
 

@@ -50,7 +50,7 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
-import { DOWN, HEADLAMP, JUMPER_ASKED, cabinFor, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
+import { DIMMER_NAMES, DOWN, HEADLAMP, JUMPER_ASKED, cabinFor, dimmerTurned, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -948,6 +948,9 @@ export function CameraTrial() {
     let flyRamps = NO_RAMPS;
     /** In flight mode, its throttle's setting (binds.ts `throttleOf`); its mode's key or button held last beat. */
     let throttle = THROTTLE_NONE;
+    /** Its dimmers (ships/controls.ts DIMMERS: its cockpit's lamps, its panels, its HUD), 0 to 1, kept while the page is open; the one under the mouse. */
+    const dials: [number, number, number] = [1, 1, 1];
+    let dimmerOver: number | null = null;
     /** Its HUD this beat (none: not shown); when it came on and went off (ms), and whether it was on last beat. */
     let hudNow: Hud | null = null;
     let [hudOn, hudOff, hudWasOn] = [-Infinity, -Infinity, false];
@@ -1649,7 +1652,7 @@ export function CameraTrial() {
       const read = height.read(s);
       viewWas = read.view;
       // (Seated in the far view, the wheel brings the orbit round the jumper nearer or farther.)
-      if (sitting && read.view === 'far' && read.wheel) orbit.far = Math.min(90, Math.max(8, orbit.far * 1.15 ** read.wheel));
+      if (sitting && read.view === 'far' && read.wheel && !dhd.points) orbit.far = Math.min(90, Math.max(8, orbit.far * 1.15 ** read.wheel));
       if (height.pad !== padNow.current) setPad((padNow.current = height.pad));
       if (read.map !== mapWas) mapShown((mapWas = read.map));
       const asks = mapHolds ? { ...read, way: 0, turn: 0, drag: { x: 0, y: 0 }, wheel: 0, zoom: 0, roll: 0, faster: 0, here: false, level: false } : read;
@@ -1678,7 +1681,7 @@ export function CameraTrial() {
         // (Each group heard as it comes on, through the place: jumperLampSounds.ts.)
         for (const group of lampsLit(lampsWere, shipLamps.lamps)) audio.ambiencePlay(lampHit(group, ++lampHits));
         shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);
-        const look = { ...PARKED_LOOK, ...lampsLook(lampsShown(shipLampsWay)), drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        const look = { ...PARKED_LOOK, ...lampsLook(lampsShown(shipLampsWay)), dials: [...dials] as const, drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }
@@ -1728,6 +1731,13 @@ export function CameraTrial() {
       const panes = navOn
         ? {
             over: (at: { x: number; y: number }) => {
+              // (One of its dimmers, turned by the wheel: its name and how far it is up.)
+              const v = canvas.current;
+              dimmerOver = v && r ? r.dimmerAt(at.x, at.y, v.clientWidth, v.clientHeight) : null;
+              if (dimmerOver !== null) {
+                nav.hover = null;
+                return { hand: true, name: `${DIMMER_NAMES[dimmerOver]}: ${Math.round(dials[dimmerOver]! * 100)} %` };
+              }
               const hit = (nav.hover = navUnder(at));
               if (!hit) return null;
               if (hit.what === 'row') return { hand: true, name: navList!.find((row) => row.id === hit.id)?.name ?? '' };
@@ -1748,10 +1758,14 @@ export function CameraTrial() {
       // (What the mouse is on, as the hand found it this beat.)
       const navHover = nav.hover as NavHit | null;
       if (navOn && dhd.points && asks.wheel && (navHover?.what === 'row' || navHover?.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);
+      if (!navOn || !dhd.points) dimmerOver = null;
+      // (A dimmer under the mouse turned by the wheel, up brighter; the wheel then nothing else's.)
+      if (dimmerOver !== null && asks.wheel) dials[dimmerOver!] = dimmerTurned(dials[dimmerOver!]!, asks.wheel);
       if (navOn && now - navHere.at > 1000) navHere = { at: now, id: youInSpace()?.of ?? null };
       if (navOn && nav.picked && (navCard?.id !== nav.picked || now - navCard.at > 1000)) navCard = { id: nav.picked, at: now, card: bodyCard(systemMap(), nav.picked, time, GATE_NAME) };
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
-      const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0 } : asks;
+      // (The wheel too, with the mouse out: only for what is under it, the nav or a dimmer.)
+      const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0, wheel: 0 } : asks;
       const placed = animation.place && !free;
       if (placed && !ask.keys) {
         if (ask.wheel) setAnimation((a) => ({ ...a, speed: Math.round(Math.min(FASTEST, Math.max(0, a.speed - ask.wheel * 0.1)) * 10) / 10 }));
@@ -2658,7 +2672,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go; and for its three dimmers by the brown marks at the outer end of the port seat's desk, the wheel turning the one under the mouse (top: its HUD; then its cockpit's lamps overhead; lowest: its panels and side lamps), down to dark for the lamps, kept till you leave the page. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
