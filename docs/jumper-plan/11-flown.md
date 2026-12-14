@@ -23,7 +23,7 @@ Phases 2 and 3 done (2026-12-14), at once, the owner having said to go up to pha
   page's `earth`); the grass pressed under it at its heading (turf.ts `u_shipYaw`), none while it flies.
 - **In Play in 3D**: from either pilot's seat, once sat, U powers it; the binds' flight read each beat (flyHand.ts, binds.ts `flightOf`); the mouse its stick
   (its circle in the middle of the view), Left Alt held to look round instead (binds.ts `look`: the owner, "Holding LAlt should make you move the camera
-  freely with the mouse (preventing you from yawing/pitching the jumper while held)"), the head back ahead once let go; the view from the seat turned as it
+  freely with the mouse (preventing you from yawing/pitching the jumper while held)"), the head kept turned once let go, back ahead as Left Alt is tapped (lookRound.ts; the owner, "Holding alt while panning the mouse in cockpit view should let you pan the camera around. Quick press of Alt recenters it"); the view from the seat turned as it
   is; the far view an orbit round it (the owner: "add an orbit view around the jumper when in external camera mode/3rd person far (keep 3rd person close
   like right now)"), the mouse round it while it is not flown, Left Alt while it is, the wheel nearer or farther; both lamps lit while powered, its drive's
   glow; up from the seat only once landed ("Land first."); `?jumper&pilot` starts in the pilot's seat.

@@ -69,7 +69,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   lights: 'Headlight on / off',
   ramp: 'Ramp up / down',
   leave: 'Leave the seat (held)',
-  look: 'Look round (held)',
+  look: 'Look round (held; tapped, ahead again)',
 };
 /** Each pair's two ways, as they are said. */
 export const WAYS: Record<FlightAxis, [string, string]> = {

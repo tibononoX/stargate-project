@@ -93,6 +93,7 @@ import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
+import { LOOK_AHEAD, lookMoved, lookStep, type Look } from './lookRound.ts';
 import { navRows, type NavRow } from './navList.ts';
 import { navHit, scrolled, type NavHit, type NavShow } from './navPicture.ts';
 import { bodyCard, type BodyCard } from '../../lib/starMapCards.ts';
@@ -915,10 +916,10 @@ export function CameraTrial() {
     let reverseWas = false;
     /**
      * Looking round while flying (its key held, the owner: "Holding LAlt should make you move the camera freely with the mouse"): his head turned from
-     * ahead, radians, right and down, back ahead once let go; the far view's orbit round the jumper (the owner: "add an orbit view around the jumper when in
+     * ahead, radians, right and down, kept so once let go, back ahead as its key is tapped (lookRound.ts; the owner: "Quick press of Alt recenters it"); the far view's orbit round the jumper (the owner: "add an orbit view around the jumper when in
      * external camera mode/3rd person far"): round from behind it, down, how far, m (the wheel).
      */
-    const head = { yaw: 0, pitch: 0 };
+    let head: Look = LOOK_AHEAD;
     // (From behind it, nearly level: the owner, with a picture, "Default external view should be looking more up like this".)
     const orbit: { yaw: number; pitch: number; far: number } = { yaw: 0, pitch: ORBIT_BACK.pitch, far: 22 };
     /** When the view from outside was last moved round it by hand (ms). */
@@ -1391,10 +1392,11 @@ export function CameraTrial() {
                 [orbit.yaw, orbit.pitch] = [orbit.yaw - dx * LOOKS, Math.min(1.4, Math.max(-0.35, orbit.pitch + dy * LOOKS))];
                 orbitMoved = performance.now();
               }
-              else [head.yaw, head.pitch] = [Math.min(2.6, Math.max(-2.6, head.yaw + dx * LOOKS)), Math.min(1.3, Math.max(-1.3, head.pitch + dy * LOOKS))];
+              else head = lookMoved(head, dx, dy, LOOKS);
             }
           : null;
-      if (!looking) [head.yaw, head.pitch] = [head.yaw * Math.exp(-dt * 8), head.pitch * Math.exp(-dt * 8)];
+      // (Kept turned once let go; its key tapped, back ahead: lookRound.ts.)
+      head = lookStep(head, looking, dt);
       if (!piloting) flyHand.mouse = { x: 0, y: 0 };
       // (Back to the middle by itself as the mouse rests, flying: the owner, "make the mouse auto-recenter in flight"; binds.ts `recenter`.)
       else if (!looking) flyHand.mouse = recentred(flyHand.mouse, dt, binds.recenter);
