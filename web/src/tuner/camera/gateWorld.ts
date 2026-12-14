@@ -33,7 +33,7 @@ import { Picture } from './glSky360.ts';
 import { PLATFORM } from '../../lib/mount.ts';
 import { dhdGlyphs } from '../../lib/state.ts';
 import { RAMP } from '../../lib/sgcRamp.ts';
-import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
+import { AIR_SEEN_GLSL, OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
 import { FOOT_PLAIN_GLSL } from './foot.ts';
 import { DHD_SPOT } from './bulges.ts';
@@ -102,9 +102,9 @@ const LINES = 90;
 /** The texture units of the shadows, and of the event horizon's waves as it throws them. */
 export const WAVES_UNIT = 6;
 
-const AIR_FS = 'in vec4 v_air;\nin vec4 v_shine;\nin vec3 v_world;\nuniform vec3 u_eyeAt;';
-/** Through the air before it: its colour `k`, then what it gives off. */
-const THROUGH = (k: string, glow: string) => `vec4(min(1.0 - (1.0 - min(mix(${k}, v_air.rgb, v_air.a), vec3(1.0))) * (1.0 - v_shine.rgb) + ${glow} * (1.0 - 0.5 * v_air.a), vec3(1.0)), 1.0)`;
+const AIR_FS = `in vec4 v_air;\nin vec4 v_shine;\nin vec3 v_world;\nuniform vec3 u_eyeAt;\n${AIR_SEEN_GLSL}`;
+/** Through the air before it, as the land (glsl.ts airAt): its light `k` before the eye's curve, then what it gives off, as it is seen. */
+const THROUGH = (k: string, glow: string) => `vec4(min(asSeen(${k} * v_shine.rgb + v_air.rgb) + ${glow} * (1.0 - 0.5 * v_air.a), vec3(1.0)), 1.0)`;
 const FACING = `\nout vec3 v_world;\n${WORLD_CORNER_GLSL}`;
 
 const [FACES, CUTS] = gateSources({
@@ -129,8 +129,8 @@ ${GATE_HOLLOW_GLSL}`,
   vec3 out_ = vec3(n.xy, n.z * u_side);
   // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
   // (His flashlight's light with it, and its own lamps', on what it reflects, before the eye's curve: torch.ts; gateWorld.ts spillExposure.)
-  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)
-    + (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0)));
+  vec3 lit = stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)
+    + (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0));
   o = ${THROUGH('lit', 'glow')};`,
   // Its lines as the stone under them: in the land's shadows and through its air. (Lit by the whole light alone, they shone on stone gone dark in
   // them: at night, as a trip ends, the moon's maps not made yet.)
@@ -141,7 +141,7 @@ ${GATE_HOLLOW_GLSL}`,
   float open_ = openAt(v_world, n_) * v_shine.w;
   float whole_ = dot(u_ambient + u_direct, vec3(0.2126, 0.7152, 0.0722));
   vec3 here_ = u_ambient + u_direct * open_ + torchOn(v_world - u_eyeAt, n_, 0.0);
-  o.rgb = mix(o.rgb * dot(here_, vec3(0.2126, 0.7152, 0.0722)) / max(whole_, 1e-4), v_air.rgb, v_air.a);`,
+  o.rgb = mix(o.rgb * dot(here_, vec3(0.2126, 0.7152, 0.0722)) / max(whole_, 1e-4), airSeen(v_air, v_shine.rgb), v_air.a);`,
 });
 /**
  * How bright the event horizon is, cd/m²: a big soft blue lamp, as bright as a daylit cloud (docs/real-sky-plan/05 phase 5). Its light on what faces it
@@ -181,7 +181,7 @@ const DHD = dhdSources({
   // (What it reflects: docs/real-sky-plan/05 phase 2.)
   c = reflects(c);`,
   last: `  seen += c * torchOn(v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
-  o = ${THROUGH('asSeen(seen)', 'glow')};`,
+  o = ${THROUGH('seen', 'glow')};`,
 });
 const VORTEX = vortexSources({
   eye: SEE_GLSL,
@@ -195,7 +195,7 @@ vec3 discAt(vec2 at) {
 }`,
   at: 'u_eyeAt',
   foot: 'discAt(xy)',
-  last: '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(mix(min(c, vec3(1.0)), v_air.rgb, 0.5 * v_air.a), 1.0) * fade;',
+  last: '  cover = vec4(0.0, 0.0, 0.0, whole);\n  o = vec4(mix(min(c, vec3(1.0)), airSeen(v_air, v_shine.rgb), 0.5 * v_air.a), 1.0) * fade;',
 });
 /** The event horizon's picture where it is; `u_gain` under 1: its light for the bloom. */
 const DISC: Sources = [
@@ -295,6 +295,8 @@ in vec2 v_unit;
 in float v_lit;
 in vec2 v_st;
 in vec4 v_air;
+in vec4 v_shine;
+${AIR_SEEN_GLSL}
 uniform sampler2D u_disc_;
 uniform float u_gain;
 // How much of it is there: less from behind, where it is a little see-through.
@@ -359,7 +361,7 @@ void main() {
     if (c.a < 0.02) discard;
   }
   c.rgb = min(c.rgb * (1.0 + v_lit), vec3(c.a));
-  o = vec4(mix(c.rgb, v_air.rgb * c.a, 0.5 * v_air.a), c.a) * u_gain * u_solid;
+  o = vec4(mix(c.rgb, airSeen(v_air, v_shine.rgb) * c.a, 0.5 * v_air.a), c.a) * u_gain * u_solid;
 }`,
 ];
 

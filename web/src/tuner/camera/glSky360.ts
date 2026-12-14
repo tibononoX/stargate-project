@@ -4,7 +4,7 @@ import { LAG } from '@stargate/shared';
 import type { SkyLook } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
-import { TABLE, airMassTable, sunLeft } from './air.ts';
+import { TABLE, airMassTable, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, BODIES_LIT, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
@@ -360,6 +360,7 @@ uniform vec3 u_giantAbsorb;
 uniform vec4 u_sunsLight[${SUNS}];
 out vec4 o;
 ${SKY_GLSL}
+${MIST_GLSL}
 // What the giant's air swallows straight up, by colour, all of it; and what its haze scatters of it.
 vec3 giantTakes() { return u_giantAir.y * (u_giantAir.z * vec3(${GAS_TAKES.join(', ')}) + (1.0 - u_giantAir.z) * ${HAZE_TAKES.toFixed(2)}) + u_giantAbsorb; }
 vec3 giantHaze() { return u_giantAir.y * (1.0 - u_giantAir.z) * ${HAZE_TAKES.toFixed(2)} * u_giantHaze; }
@@ -641,12 +642,17 @@ void main() {
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   vec3 c;
   vec3 through = sunThrough(max(0.0, u_globe.y), d.y);
-  if (u_skyHdr.x > 0.5) c = asSeen(u_skyHdr.y * textureLod(u_skyView, skyAt(normalize(up)), 0.0).rgb + u_globe.z * through * beyond);
+  // (Through the weather's fog and dust that way, up to where they thin out, their light with them: glsl.ts airAt, as the land.)
+  vec2 mist_ = mistAlong(1.0, 0.0) * vec2(u_mist.y, u_mist.w) / max(d.y, 0.004);
+  float veiled_ = exp(-mist_.x - mist_.y);
+  vec3 mistLight_ = (u_mistFog * mist_.x + u_mistDust * mist_.y) / max(mist_.x + mist_.y, 1e-7) * (1.0 - veiled_);
+  if (u_skyHdr.x > 0.5) c = asSeen((u_skyHdr.y * textureLod(u_skyView, skyAt(normalize(up)), 0.0).rgb + u_globe.z * through * beyond) * veiled_ + mistLight_);
   else {
     // (An old card: the sky as the eye sees it already, the bodies as they were drawn over it.)
     vec4 body = vec4(asSeen(u_globe.z * (beyond - moons)), 0.0);
     body = vec4(mix(body.rgb, moonsOld.rgb, moonsOld.a), moonsOld.a);
     c = throughAir(body.rgb, mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25), skyAlong(normalize(up)));
+    c = mix(c, asSeen(mistLight_ / max(1.0 - veiled_, 1e-4)), 1.0 - veiled_);
   }
   // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
   if (u_globe.x > 0.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px), u_globe.x);
@@ -707,6 +713,8 @@ export class Sky360 {
    * where he is, gateWorld.ts poolAt), for the eye's meter: the eye closing for them as for any light in view.
    */
   lampLight: readonly number[] = [0, 0, 0];
+  /** The light the weather's fog and its dust give back where the eye is (glTrial.ts: the land's light there, white, and as the dust's colour), as the scene counts light. */
+  mistLight: { fog: readonly number[]; dust: readonly number[] } = { fog: [0, 0, 0], dust: [0, 0, 0] };
   /**
    * The sky's own colour over the horizon, as its meter last read it (its upper row's mean, any scale): what the land's shade is lit by (light.ts
    * shadedBy, the owner's request, 2026-12-11). Null till it has read it, and where the card draws no floats.
@@ -1258,6 +1266,15 @@ export class Sky360 {
       gl.uniform3fv(u.u_hazeHaze!, air.hazeTakes.map((c) => c / RADIUS));
       gl.uniform1f(u.u_hazeEye!, this.view.air!.y);
     }
+    // (The weather's fog and dust, what each takes where the eye is, as high as it is over the gate's ground: air.ts mistOf; MIST_GLSL.)
+    const mist = this.view.air?.globe.mist;
+    if (u.u_mist) {
+      const y = this.view.air?.y ?? 0;
+      gl.uniform4fv(u.u_mist, mist ? mistAtEye(mist, y) : [0, 1, 0, 1]);
+      if (u.u_mistEye) gl.uniform1f(u.u_mistEye, y);
+      gl.uniform3fv(u.u_mistFog!, this.mistLight.fog);
+      gl.uniform3fv(u.u_mistDust!, this.mistLight.dust);
+    }
     // (Its picture drawn for the eye as it was a moment ago: as it is now.)
     if (u.u_skyHdr) gl.uniform2f(u.u_skyHdr, this.fine ? 1 : 0, this.adapt / this.view.drawnAt);
     // (The eye as it has adapted, and how bright what it sees is: its rods in the dark.)
@@ -1275,9 +1292,12 @@ export class Sky360 {
     if (u.u_suns && shown.length) gl.uniform4fv(u.u_suns, shown.flatMap((s) => [...s.at, s.radius]));
     if (u.u_sunsLight && shown.length) gl.uniform4fv(u.u_sunsLight, shown.flatMap((s) => [...s.light, s.behind ? 1 : 0]));
     const seer = this.view.air;
+    // (What the weather's fog and dust leave of a sun's light that way: air.ts mistVeil's.)
+    const mistEye = seer?.globe.mist ? mistAtEye(seer.globe.mist, seer.y) : null;
+    const veiled = (sine: number) => (mistEye ? Math.exp(-(mistEye[0] * mistEye[1] + mistEye[2] * mistEye[3]) / Math.max(sine, 0.05)) : 1);
     if (u.u_sunsGlare && seer && shown.length) {
       const k = seer.globe.exposure * this.adapt * GLARE * (1 - look.overcast.opacity);
-      gl.uniform4fv(u.u_sunsGlare, shown.flatMap((s) => [...sunLeft(seer.globe.air, Math.max(0, seer.y / RADIUS), s.at[1]).map((c, i) => c * seer.globe.star[i]! * s.light[i]! * k), 0]));
+      gl.uniform4fv(u.u_sunsGlare, shown.flatMap((s) => [...sunLeft(seer.globe.air, Math.max(0, seer.y / RADIUS), s.at[1]).map((c, i) => c * seer.globe.star[i]! * s.light[i]! * k * veiled(s.at[1])), 0]));
     }
     // (Its light in the eye: the star's through the air there, exposed as the eye is; as much as a moon and the clouds leave of it. A camera's, a share of an eye's.)
     const eye = this.view.air;
@@ -1286,8 +1306,8 @@ export class Sky360 {
       const k = eye.globe.exposure * this.adapt * GLARE;
       const most = Math.max(1e-9, ...through.map((c, i) => c * eye.globe.star[i]!));
       this.sunTint = through.map((c, i) => (c * eye.globe.star[i]!) / most) as [number, number, number];
-      this.sunLeft = (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed);
-      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * this.sunSeen);
+      this.sunLeft = (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]);
+      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen);
     }
   }
 

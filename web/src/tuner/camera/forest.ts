@@ -145,10 +145,8 @@ uniform vec4 u_wash;
 ${LIT_BY_GLSL}
 ${LAND_SEEN_GLSL}
 vec3 litTree(vec3 col, vec3 n, float foliage, float ao, vec3 way, float open_) { return litBy(col, dot(n, u_sunTo), n.y, foliage, ao, max(dot(way, u_sunTo), 0.0), open_); }
-vec3 aired(vec3 c, vec4 air, vec4 shine) {
-  c = mix(c, air.rgb, air.a);
-  return 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - shine.rgb);
-}`;
+// (Its light through the air before it, as the land's: what the air leaves of it by colour and adds of its own, before the eye's curve: glsl.ts airAt.)
+vec3 aired(vec3 c, vec4 air, vec4 shine) { return asSeen(c * shine.rgb + air.rgb); }`;
 
 /** A bare crown's colour seen from afar, as a dot's (its leaves' 0.16, 0.22, 0.1): its branches, grey-brown. */
 const BARE_CROWN = [0.17, 0.15, 0.13] as const;
@@ -230,7 +228,7 @@ ${
   float open_ = openAt(v_at, world) * v_shine.w;
   // (His flashlight's light, torch.ts: through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
-  o = vec4(aired(asSeen(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage)), v_air, v_shine), 1.0);
+  o = vec4(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -332,7 +330,7 @@ ${
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
   vec3 own_ = (is_ > 0 ? yearColour(v_year, is_, k_) : col * mix(vec3(1.0), v_own.rgb, foliage)) * v_how.y;
-  o = vec4(aired(asSeen(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage)), v_air, v_shine), 1.0);
+  o = vec4(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -467,16 +465,17 @@ void main() {
   vec3 more = litLight(vec3(own.y), 1.0, ${DOT_UP}, 1.0, 1.0, behind, v_shine.w) - from_;
   float always = dot(from_ - shade, vec3(1.0)) / max(dot(more, vec3(1.0)), 1e-5);
   float line = ((u_tops[kind] - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z)) / r;
-  // The air before it: how much of that is left, what it adds (the low sun's wash before it, the land's).
-  vec3 left = (1.0 - v_air.a) * (1.0 - v_shine.rgb);
-  vec3 added = v_air.rgb * v_air.a * (1.0 - v_shine.rgb) + v_shine.rgb;
+  // The air before it, as the land's: what it leaves of the light by colour, what it adds of its own (glsl.ts airAt), before the eye's curve.
+  vec3 left = v_shine.rgb;
+  vec3 added = v_air.rgb;
   float g = u_globe.x;
   if (g > 0.0) {
     vec3 through, shines;
-    airAlong(u_frame[1] * (1.0 + u_globe.y), u_frame * -toward, 0.0, off / R_, 8, through, shines);
+    airLight(u_frame[1] * (1.0 + u_globe.y), u_frame * -toward, 0.0, off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, shines);
+    shines *= u_globe.z;
     // (As the land's: the air's colour as it is, its light laid over; no more dimmed as the 2D's land was for an eye used to the day, docs/real-sky-plan/05
     // phase 3.)
-    left = mix(left, through * (1.0 - shines), g);
+    left = mix(left, through, g);
     added = mix(added, shines, g);
   }
   // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
@@ -486,11 +485,14 @@ void main() {
   // them as are on it, its bare branches seen through the rest (its year, treeYear.ts): what it reflects on the whole. An estimate of a dark crown had
   // made every far tree glow, the curve's share over it, 2026-12-14.)
   float bright_ = max(dot(reflects(mix(vec3(${BARE_CROWN.join(', ')}), u_crowns[(CONIFER_OF[treeKind(a_tree)] ? 0 : ${CROWN_VIEWS}) + 1].rgb * leaf * look_.rgb, look_.a)), vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-  float mean_ = bright_ * dot(shade + 0.5 * more, vec3(0.2126, 0.7152, 0.0722));
+  // (Its light through the air, the air's own with it: the curve's share at their mean.)
+  float mean_ = bright_ * dot((shade + 0.5 * more) * left, vec3(0.2126, 0.7152, 0.0722)) + dot(added, vec3(0.2126, 0.7152, 0.0722));
   // (The eye's curve linear here, as at the crown's mean; the screen's encoding, which bends each colour apart, at each pixel.)
-  float seenAs_ = bright_ * (1.0 - exp(-mean_)) / max(mean_, 1e-6);
+  float curve_ = (1.0 - exp(-mean_)) / max(mean_, 1e-6);
+  float seenAs_ = bright_ * curve_;
   shade *= seenAs_;
   more *= seenAs_;
+  added *= curve_;
   v_tone = 1.0 / bright_;
   // (The eye's night sight at its mean light, as asSeen has it at each pixel of all else: its colours going to a blue-grey in the dark. Left out
   // with the curve, the far trees stayed green in the moonlight, 2026-12-14.)
@@ -575,15 +577,15 @@ void main() {
   // (The sun on it over its neighbours' shade: how high in its ball this is.)
   float lit = smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (float(v_light.w & 255u) / 255.0 * 2.5 - 1.5));
   float always = float((v_light.w >> 8) & 255u) / 127.5;
-  // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader), the air's light added after: docs/real-sky-plan/05
-  // phase 2.)
+  // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader): docs/real-sky-plan/05 phase 2; the air's own light
+  // with it before the screen's encoding, as the land's: phase 6.)
   vec3 col = reflects(is_ > 0 ? yearColour(year_, is_, k_) : c.rgb / c.a * (leaf ? leafC : vec3(1.0))) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
-  vec3 r_ = richer(col);
+  vec3 r_ = richer(col) + from30(v_light.z);
   vec3 t_ = clamp(mix(r_, dot(r_, vec3(0.02, 0.55, 0.43)) * vec3(0.75, 1.02, 1.55), v_rods), 0.0, 1.0);
   vec3 s1_ = sqrt(t_);
   vec3 s2_ = sqrt(s1_);
-  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_ + from30(v_light.z), vec3(1.0)), c.a);
+  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_, vec3(1.0)), c.a);
 }`;
 
 /** How high a tree's corners go, m. */

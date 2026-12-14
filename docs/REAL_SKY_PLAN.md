@@ -66,14 +66,14 @@ The panel's World has a Day slider (so many of its days from today, `&day=` in t
 
 Each in docs/backlog/02-the-worlds.md until it starts.
 
-5. **The planet lit by its star through its own air** (started 2026-12-14, the owner's request: "No fake light on the planet or simplified
-   version of it"; its plan: [real-sky-plan/05](real-sky-plan/05-the-light-from-the-star.md)). The land still lit by the 2D's look (light.ts
+5. **The planet lit by its star through its own air** (done 2026-12-14, all six phases; the owner's request: "No fake light on the planet or simplified
+   version of it"; its plan: [real-sky-plan/05](real-sky-plan/05-the-light-from-the-star.md)). Before it the land was lit by the 2D's look (light.ts
    lightOf, lib/atmosphere.ts), the far land and the planet from high up by two 2D rows (`dayAt`), each switched into the other (the disc seen
    from space); in six phases: the sky's light per world from its air, the near land by it, the far land and the planet by it, the other
    bodies' light, the night, the air between the eye and the land (its own aerial perspective, TERRAIN_RULES 3.12). Phases 1 (the sky's light
    per world), 2 (the near land lit by it, one eye for land and sky, the screen's sRGB) and 3 (the far land and the planet by the same light,
-   at each place its own: no disc), 4 (every moon, the giant and the other suns lighting the land) and 5 (the night's own light, the flashlight
-   and the gate's light as lamps) done, 2026-12-14. The aurora, in the night's phase, done the same day: [real-sky-plan/06](real-sky-plan/06-the-aurora.md).
+   at each place its own: no disc), 4 (every moon, the giant and the other suns lighting the land), 5 (the night's own light, the flashlight
+   and the gate's light as lamps) and 6 (the air between the eye and the land as it is, the weather's fog and dust in it) done, 2026-12-14. The aurora, in the night's phase, done the same day: [real-sky-plan/06](real-sky-plan/06-the-aurora.md).
    Where it began, and the light it was to be: [real-sky-plan/07](real-sky-plan/07-the-light-where-it-began.md).
 6. **The rest of the sky**: the other planets as the bright points they are (shared sky.ts systemSky has them), a close pair's second sun and a
    far companion, a gas giant the world goes round (the stars by their brightness came with phase 4). A close pair's second sun, a far companion and the gas giant the world

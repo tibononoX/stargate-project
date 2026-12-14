@@ -3,7 +3,7 @@
 import { ATMOSPHERE_PRESETS, seededPlanet, type Environment } from '@stargate/shared';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { airLayers, sunLeft } from '../src/tuner/camera/air.ts';
+import { airLayers, MIST, mistAtEye, mistOf, mistVeil, sunLeft } from '../src/tuner/camera/air.ts';
 import { manyTable, SKY_LIGHT, SKY_LIGHT_FS, SKY_LIGHT_GLSL, skyLightAt, skyLightHigh, skyLightSun } from '../src/tuner/camera/skyLight.ts';
 import { atLeast, COVERS, N_COVERS, SAND_ALBEDO, TONES_EACH, tonesNow } from '../src/tuner/camera/cover.ts';
 import { groundLight, reflects, starLight } from '../src/tuner/camera/light.ts';
@@ -88,20 +88,20 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
   it("takes what each colour reflects, lights it, and shows it through the eye's curve, the screen's encoding at its end", () => {
     const trial = source('glTrial.ts');
     expect(trial).toContain("  else c = ${isThing(kind) ? 'as_ ? grown_ : reflects(c) * light' : 'reflects(c) * light'};\n");
-    expect(trial).toContain("${kind === KIND.far ? '  vec3 lin_ = c;\\n' : ''}  c = asSeen(c);");
+    expect(trial).toContain('  c = asSeen(c * v_shine.rgb + v_air.rgb);');
     expect(trial).toContain('  if (v_kind == 3) c = stone(v_at, u_eyeAt, reflects(c), n, open_, 1.0);');
     expect(trial).toContain('  vec3 own = reflects(mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002)));');
     const forest = source('forest.ts');
-    expect(forest.split('asSeen(litTree(reflects(').length).toBe(3);
+    expect(forest.split('aired(litTree(reflects(').length).toBe(3);
     expect(forest).toContain('  v_tone = 1.0 / bright_;');
     // (The far trees' dots: the curve linear once a dot, at what their pictures reflect on the whole times their tint; the screen's encoding at each
     // pixel, colour by colour: one gain had overstated a saturated crown's strongest colour, and a dark guess at their reflectance had made them glow.)
     expect(forest).toContain("reflects(mix(vec3(${BARE_CROWN.join(', ')}), u_crowns[(CONIFER_OF[treeKind(a_tree)] ? 0 : ${CROWN_VIEWS}) + 1].rgb * leaf * look_.rgb, look_.a))");
-    expect(forest).toContain('  float seenAs_ = bright_ * (1.0 - exp(-mean_)) / max(mean_, 1e-6);');
-    expect(forest).toContain('  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_ + from30(v_light.z), vec3(1.0)), c.a);');
+    expect(forest).toContain('  float seenAs_ = bright_ * curve_;');
+    expect(forest).toContain('  vec3 r_ = richer(col) + from30(v_light.z);');
     const gate = source('gateWorld.ts');
-    expect(gate).toContain('  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)');
-    expect(gate).toContain("  o = ${THROUGH('asSeen(seen)', 'glow')};`,");
+    expect(gate).toContain('  vec3 lit = stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)');
+    expect(gate).toContain("  o = ${THROUGH('seen', 'glow')};`,");
     // (The screen's sRGB at the end of the eye's curve: its fit of three roots within 0.007 of the exact one.)
     const tone = source('globeGlsl.ts');
     expect(tone).toContain('  return clamp(0.662002687 * s1 + 0.68412206 * s2 - 0.323583601 * sqrt(s2) - 0.022541147 * t, 0.0, 1.0);');
@@ -335,7 +335,7 @@ describe("the gate's own light, as bright as it is (docs/real-sky-plan/05 phase 
     const trial = source('glTrial.ts');
     expect(trial).toContain('    c += reflects(min(own_, vec3(1.0))) * (v_blue * shimmer(v_at) + v_orange);');
     expect(trial).toContain('this.gate.prepare({ ...v.gate, exposure: spillExposure(this.eyeOpen) }');
-    expect(source('gateWorld.ts')).toContain('+ (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0)));');
+    expect(source('gateWorld.ts')).toContain('+ (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0));');
     expect(source('CameraTrial.tsx')).not.toContain('sky.look.night) } : null');
     expect(source('CameraTrial.tsx')).not.toContain('0.2 + 0.8 * sky.look.night');
     // The eye meters it where one stands, with his flashlight's pool: a lit gate's light closes it.
@@ -450,5 +450,74 @@ describe("the planet's light on its moons' dark side (planetshine; docs/real-sky
     expect(world_).toContain('    const shine = planetshine(at, clock.heavens.sun, RADIUS);');
     expect(world_).toContain('export function planetReflects(): V3 {');
     expect(source('glSky360.ts')).toContain('      gl.uniform3fv(u.u_shine!, moons.flatMap((m) => m.shine.map((c, k) => c * star[k]!)));');
+  });
+});
+
+describe('the air between the eye and the land, as it is (docs/real-sky-plan/05 phase 6)', () => {
+  it("leaves the light from a place by colour and adds its own before the eye's curve: the land as far fades into the sky's light at the horizon", () => {
+    // (Koschmieder's law by colour, its sources mixed by how much each takes: the clear air's own light the sky's at the horizon, the weather's its own.)
+    const seen = (lit: number[], behind: number[], clear: number[], fog: number, fogLight: number[]) =>
+      lit.map((c, i) => {
+        const all = clear[i]! + fog;
+        const through = Math.exp(-all);
+        return c * through + ((behind[i]! * clear[i]! + fogLight[i]! * fog) / Math.max(all, 1e-7)) * (1 - through);
+      });
+    const behind = [0.6, 0.8, 1.2];
+    // Near, the place as it is; far enough, the sky's light at the horizon, whatever the place; the blue taken more, given more.
+    expect(seen([0.1, 0.2, 0.05], behind, [1e-4, 2e-4, 4e-4], 0, [0, 0, 0]).map((c) => +c.toFixed(3))).toEqual([0.1, 0.2, 0.05]);
+    expect(seen([0.1, 0.2, 0.05], behind, [20, 30, 40], 0, [0, 0, 0]).map((c) => +c.toFixed(6))).toEqual(behind);
+    const mid = seen([0.1, 0.1, 0.1], behind, [0.3, 0.5, 0.9], 0, [0, 0, 0]);
+    expect(mid[2]! / mid[0]!).toBeGreaterThan(1.5);
+    // A thick fog: the fog's own light, white.
+    expect(seen([0.1, 0.2, 0.05], behind, [0.01, 0.02, 0.04], 30, [0.9, 0.9, 0.9]).every((c) => Math.abs(c - 0.9) < 0.01)).toBe(true);
+    // As the shaders have it: the land, the trees, the gate, before the eye's curve, nothing laid over after it.
+    const glsl = source('glsl.ts');
+    expect(glsl).toContain('  vec3 own = (behind * clear + u_mistFog * weather.x + u_mistDust * weather.y) / max(all, vec3(1e-7));');
+    expect(glsl).toContain('  return vec4(own * (1.0 - through) + glareAt(vec3(way.x, way.y, -way.z)), 1.0 - dot(through, vec3(0.2126, 0.7152, 0.0722)));');
+    expect(glsl).not.toContain('shineAt');
+    expect(source('glTrial.ts')).toContain('  c = asSeen(c * v_shine.rgb + v_air.rgb);');
+    expect(source('glTrial.ts')).not.toContain('c = mix(c, v_air.rgb, v_air.a);');
+    expect(source('forest.ts')).toContain('vec3 aired(vec3 c, vec4 air, vec4 shine) { return asSeen(c * shine.rgb + air.rgb); }');
+    expect(source('gateWorld.ts')).toContain('`vec4(min(asSeen(${k} * v_shine.rgb + v_air.rgb) + ${glow} * (1.0 - 0.5 * v_air.a), vec3(1.0)), 1.0)`');
+  });
+
+  it("holds the weather's fog and blown dust low over the ground, as thick as one sees in them", () => {
+    expect(mistOf({ fog: 0, dust: 0 })).toEqual([0, MIST.fogHigh, 0, MIST.dustHigh]);
+    // (A thick fog: a dark thing lost at 200 m, 2 % of its contrast left (Koschmieder); a severe dust storm at 500 m.)
+    const [fog, , dust] = mistOf({ fog: 1, dust: 1 });
+    expect(Math.exp(-fog * 200)).toBeCloseTo(0.02, 3);
+    expect(Math.exp(-dust * 500)).toBeCloseTo(0.02, 3);
+    expect(Math.exp(-mistOf({ fog: 0.5, dust: 0 })[0] * 400)).toBeCloseTo(0.02, 3);
+    // (Thinner the higher, by its own height; none more under 300 m below the gate's ground.)
+    const at = mistAtEye(mistOf({ fog: 1, dust: 0 }), MIST.fogHigh);
+    expect(at[0]).toBeCloseTo(fog / Math.E, 9);
+    expect(mistAtEye(mistOf({ fog: 1, dust: 0 }), -1000)[0]).toBeCloseTo(mistAtEye(mistOf({ fog: 1, dust: 0 }), -300)[0], 12);
+    // The sky through them too, and the light they give back the land's where the eye is.
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('  if (u_skyHdr.x > 0.5) c = asSeen((u_skyHdr.y * textureLod(u_skyView, skyAt(normalize(up)), 0.0).rgb + u_globe.z * through * beyond) * veiled_ + mistLight_);');
+    expect(sky).toContain('      gl.uniform4fv(u.u_mist, mist ? mistAtEye(mist, y) : [0, 1, 0, 1]);');
+    expect(source('glTrial.ts')).toContain('    this.sky.mistLight = { fog: level, dust: level.map((c, i) => c * DUST_ALBEDO[i]!) };');
+    expect(source('world.ts')).toContain('    mist: mistOf(w),');
+  });
+
+  it("veils the sun in them: its direct light dimmed, what they take of it given to the shade as much as goes on down, no light made", () => {
+    const light = { direct: [1.6, 1.5, 1.4] as [number, number, number], ambient: [0.3, 0.35, 0.45] as [number, number, number], from: [0, 0.9, 0.44] as [number, number, number] };
+    expect(mistVeil([0, 200, 0, 1500], light)).toEqual({ direct: light.direct, ambient: light.ambient });
+    const level = (l: { direct: readonly number[]; ambient: readonly number[] }) => l.direct.map((d, i) => d * 0.9 + l.ambient[i]!);
+    const fog = mistVeil(mistAtEye(mistOf({ fog: 1, dust: 0 }), 0), light);
+    // (A thick fog over the eye, some 3.9 of it straight up: the sun's disc a few hundredths, the shadows gone, most of the light still come down.)
+    expect(fog.direct[1] / light.direct[1]).toBeLessThan(0.05);
+    level(fog).forEach((c, i) => {
+      expect(c).toBeLessThanOrEqual(level(light)[i]! + 1e-12);
+      expect(c).toBeGreaterThan(0.6 * level(light)[i]!);
+    });
+    // (A dust storm darker, its light the dust's colour: redder.)
+    const dust = mistVeil(mistAtEye(mistOf({ fog: 0, dust: 1 }), 0), light);
+    expect(level(dust)[1]!).toBeLessThan(level(fog)[1]!);
+    expect(dust.ambient[0]! / dust.ambient[2]!).toBeGreaterThan(light.ambient[0]! / light.ambient[2]!);
+    // The same on the far land and the planet (starLitAt), at the eye (glTrial.ts starLit), on the sun's glare.
+    expect(source('globeGlsl.ts')).toContain('  mistVeil(high, direct, ambient, from.y);');
+    expect(source('glTrial.ts')).toContain('    return { ...lit, ...mistVeil(mistAtEye(globe.mist, v.eye.y), lit) };');
+    expect(source('glSky360.ts')).toContain('(1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen);');
   });
 });

@@ -145,8 +145,26 @@ One at a time, each with the owner's OK before the next.
    lit gate (dialling takes the DHD by hand); its light still ends at 100 m (glsl.ts `GLOWS`, no hill's shadow in it), which a far eye may see at
    night as the edge of its pool. The aurora done (2026-12-14, the owner: "Yes, port it"): the 2D game's, round both magnetic poles on
    the real ball, in its lines' kilorayleighs, lighting the land: [06](06-the-aurora.md).
-6. **The air between the eye and the land.** The land's own aerial perspective: what the air takes and what it adds along the way (its
-   in-scattered light, not a blend toward the sky's colour), by its composition; the weather's dust in the air's layers.
+6. **The air between the eye and the land** (done, 2026-12-14). The land's own aerial perspective: what the air takes and what it adds along the way
+   (its in-scattered light, not a blend toward the sky's colour), by its composition; the weather's dust in the air's layers. What the air leaves of
+   a place's light, by colour (glsl.ts `airAt`: Beer's law along the way, each layer as thick as it is at each height, as before, now kept by colour),
+   and what it adds of its own before the eye's curve: the light it scatters towards the eye as much as it takes from behind, the air's own light along
+   a way to the horizon (the sky's picture's there, as it is, not as the eye sees it), Koschmieder's law by colour, so the land far enough is the sky
+   at the horizon and no seam shows; the sun's glare in the eye added there as on the sky, the same near and far. Everything drawn takes it so: every
+   kind of glTrial.ts (`c = asSeen(c * v_shine.rgb + v_air.rgb)`), the trees near and far (forest.ts `aired`), their dots (the air's light before the
+   screen's encoding), the gate's stone and the DHD (gateWorld.ts `THROUGH`); what glows drawn as it is seen (the event horizon, the kawoosh, the
+   gate's lines) mixes with the air's light as the eye sees it (`airSeen`). Before: the colour seen mixed towards the sky's colour as the eye sees it,
+   by one share for every colour, the glare laid over as a screen. The weather's fog and blown dust (air.ts `MIST`, `mistOf`): two layers of their
+   own near the ground, each by how far one sees in it at its thickest (Koschmieder's 3.912 over that distance; WMO: thick fog 50 to 200 m, a severe
+   dust storm under 500 m: 200 m and 500 m at their strongest) and how high it lies (a valley fog some 200 m, blown dust 1.5 km), each giving back
+   the land's light where the eye is (white for the fog, the dust's colour, DUST_ALBEDO); in the land's air by how much each takes, in the sky's
+   over its column that way; the sun dimmed through what of them is over a place and what they take of it given to the shade as much as goes on down
+   (`mistVeil`, two streams, Bohren 1987: g 0.85 for the fog, 0.7 for the dust), on the GPU (`starLitAt`) and at the eye (glTrial.ts `starLit`),
+   its glare and the light's shafts veiled too. Not the sky's tables: they stay the clear air's (made again they would take half a second on the
+   card's CPU at each change of the weather). Seen in the browser pane: world 3000 from 500 m at 13 h, before and after, the far ranges blue-grey
+   where they were green-grey, the forest below keeping its contrast, its far trees fading into the same air; at dusk the hills into the dusk
+   sky; in its fog the trees lost into a white veil within some 100 m, the sun's direct light 5 % of it, no hard shadows, the light even; Abydos in
+   a dust storm, tan, the land lost within a few hundred metres, dim and orange, no shadows. Not measured: the frame time; falling ash not in it.
 
 ## Rules it keeps
 
@@ -172,5 +190,8 @@ One at a time, each with the owner's OK before the next.
 - Rossow, W. B. and Schiffer, R. A. (1999), BAMS 80, 2261: clouds over 0.675 of the Earth, 3.7 thick on the mean. Bohren, C. F. (1987), Am. J. Phys.
   55, 524: a layer's two-stream reflectance (1 - g) τ / (2 + (1 - g) τ). Payne (1972), J. Atmos. Sci. 29, 959: the sea's albedo 0.06. Perovich, D. K.
   et al. (2002), JGR 107, 8044: snow on sea ice 0.8 to 0.9, bare ice 0.6 to 0.7.
+- Koschmieder, H. (1924), Theorie der horizontalen Sichtweite, Beitr. Phys. freien Atm. 12: the far land as bright as the sky behind it, its contrast
+  e^-(extinction x distance); the visibility 3.912 over the extinction (2 %). WMO (2018), Guide to Instruments and Methods of Observation, I.9: fog
+  under 1 km, thick fog 50 to 200 m; a dust storm under 1 km, severe under 200 to 500 m.
 - Kyba, C. et al. (2017), Red is the new black, Int. J. Sustainable Lighting: full Moon some 0.1 to 0.3 lux, a natural moonless night some
   0.001 to 0.002 lux.

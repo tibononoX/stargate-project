@@ -95,7 +95,7 @@ describe('his flashlight', () => {
     const day = on(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0], 5), lamp, to, 3);
     expect(day).toBeCloseTo((lit * 5) / (Math.PI * 127_000), 9);
     // (Its light added to the land's before the eye's curve, on what it reflects, as the sun's: none after it, no cap of its own.)
-    expect(source('tuner/camera/forest.ts')).toContain('+ reflects(col) * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage)), v_air, v_shine)');
+    expect(source('tuner/camera/forest.ts')).toContain('+ reflects(col) * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)');
     expect(source('tuner/camera/glTrial.ts')).toContain('  c += reflects(${kind === KIND.person ?');
     expect(TORCH_GLSL).toContain('  return lit;\n}');
     expect(source('tuner/camera/CameraTrial.tsx')).toContain('torch: torchLit ? { at: lamp, to: beam, seen: 1 } : null,');

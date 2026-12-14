@@ -6,7 +6,7 @@ import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import { SUN_CD, type SkyGiant, type SkyNow, type SkySun } from './glSky360.ts';
-import { airLayers, sunLeft } from './air.ts';
+import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
@@ -230,6 +230,8 @@ export function globeAt(time: number, kind: WeatherKind) {
     suns: h.suns.map((s) => ({ way: s.way, radius: s.radius, light: sunTint(s), behind: s.behind, hidden: s.hidden })),
     airglow: airglowOf(),
     night: nightLightOf(),
+    // (The weather's fog and blown dust in the air near the ground: air.ts mistOf.)
+    mist: mistOf(w),
     refract: REFRACT,
     air: AIR,
     star: starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation) as unknown as V3,

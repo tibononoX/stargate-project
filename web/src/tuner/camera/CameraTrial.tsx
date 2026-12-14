@@ -50,6 +50,7 @@ import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
 import { COLORS, ENV, SEED, faceTo, globeAt, skyAt, type GlobeNow } from './world.ts';
+import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED } from './planet.ts';
 import { season } from './cover.ts';
@@ -1974,6 +1975,9 @@ export function CameraTrial() {
                 </option>
               ))}
             </select>
+            <HelpTip label="Weather">
+              The weather here, as the game has it. Its fog and its blown dust lie in the air near the ground, thinner higher up: in a thick fog the land is lost within some {MIST.fogSees} m, in a severe dust storm within some {MIST.dustSees} m, the sky veiled too; the sun dimmed through them, its shadows going, its light softened, white in a fog, the dust's colour in a storm. Clear, the air still fades the far land into the sky's colour at the horizon, more the farther, by what the air is made of: bluish on an Earth.
+            </HelpTip>
             <button type="button" onClick={dialling.byItself}>
               {gate?.phase === 'idle' ? 'Dial the gate' : 'Close the gate'}
             </button>

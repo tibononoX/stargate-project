@@ -47,7 +47,7 @@ const STILL_SKY = typeof location !== 'undefined' && (new URLSearchParams(locati
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
 import { groundLight, LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
-import { sunLeft } from './air.ts';
+import { mistAtEye, mistVeil, sunLeft } from './air.ts';
 import { manyTable, skyLightAt } from './skyLight.ts';
 import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround } from './foot.ts';
@@ -65,6 +65,7 @@ import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
 import { TORCH_GLSL, TorchBlock, torchPool, type TorchNow } from './torch.ts';
+import { DUST_ALBEDO } from '../../lib/atmosphere.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
 import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
 import { bindWorld } from './worldBlock.ts';
@@ -890,12 +891,8 @@ ${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v
   }`}
 ${once ? '' : `  // His flashlight's light (torch.ts), on what it reflects, with the sun's and the sky's; through what is thin, a little from behind.
   c += reflects(${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'}) * torchOn(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'});`}
-${kind === KIND.far ? '  vec3 lin_ = c;\n' : ''}  c = asSeen(c);
-
-  // The air between: it fades into the sky behind it; towards the sun, that air shines too.
-${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(v_at, way, off, home);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
-  c = mix(c, v_air.rgb, v_air.a);
-  c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - v_shine.rgb);
+${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec3 through_;\n  vec4 v_air = airAt(v_at, way, off, home, through_);\n  vec4 v_shine = vec4(through_, 1.0);\n  vec3 lin_ = c;\n' : ''}  // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
+  c = asSeen(c * v_shine.rgb + v_air.rgb);
 ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
     vec3 through;
     vec3 inAir;
@@ -1855,7 +1852,9 @@ export class TrialRenderer {
     // (Every other body, its way where the eye is, as the sky has it: its moons, its giant, its other suns (from the planet's middle, its z the sky's ahead, else).)
     const sky_ = v.sky;
     const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : b.kind === 'sun' ? sky_.suns?.[b.which]?.at : null) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));
-    return starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye, night: globe.night });
+    const lit = starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye, night: globe.night });
+    // (Through the weather's fog and dust over the eye: air.ts mistVeil, as starLitAt.)
+    return { ...lit, ...mistVeil(mistAtEye(globe.mist, v.eye.y), lit) };
   }
 
   draw(view: TrialView) {
@@ -1882,6 +1881,9 @@ export class TrialRenderer {
     // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
     const gatePool = origin.atGate ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
     this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0).map((c, i) => c + gatePool[i]!);
+    // (What the weather's fog and dust give back: the land's light where the eye is, as on level ground, white for the fog, the dust's colour: air.ts MIST.)
+    const level = v.light.direct.map((d, i) => d * Math.max(0, v.light.from[1]) + v.light.ambient[i]!);
+    this.sky.mistLight = { fog: level, dust: level.map((c, i) => c * DUST_ALBEDO[i]!) };
     // (Its ground's textures painted for this world once, as soon as their program is ready: the land drawn without them till then.)
     this.painted?.ready(SEED);
     const t = this.timer;

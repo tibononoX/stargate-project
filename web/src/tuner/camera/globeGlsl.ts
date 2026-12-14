@@ -3,7 +3,7 @@
 // Everything in radii of the planet but where it says m. Each noise goes to its mean as it gets smaller than a pixel: nothing shimmers. After TURF_GLSL (`same`).
 import { STEEP_ROCK } from './relief.ts';
 import { ZERO_GLSL } from '../../lib/glProgram.ts';
-import { TABLE } from './air.ts';
+import { MIST_GLSL, TABLE } from './air.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { SEA_GLSL } from './coasts.ts';
 import { CHANGING, CHOICE, COVER_GLSL, COVERS, FAR_SOFT, GRASSY, N_COVERS, SNOW, THIN, WOODED } from './cover.ts';
@@ -538,6 +538,7 @@ ${COVERS.map((_, i) => `  cw${i}_ = was${i}_;`).join('\n')}
 // axes, the chart's carried there), the rest from all of the sky (ambient); as a white matte ground gives it off, for the eye as it is open. Light.ts
 // starLight's, at each place its own height and its own star's height: docs/real-sky-plan/05 phase 3. The terrain near lit by it too, pixel by pixel
 // (glTrial.ts): one light near and far, nothing switched between two.
+${MIST_GLSL}
 void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 from) {
   float up = max(0.0, high - u_land.x) / R_;
   vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;
@@ -565,6 +566,8 @@ void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 f
       from = body;
     } else ambient += bodyDirect * max(0.0, body.y);
   }
+  // (Through the weather's fog and dust over it: its direct light dimmed, the shade given what they scatter on down; docs/real-sky-plan/05 phase 6.)
+  mistVeil(high, direct, ambient, from.y);
   // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
   ambient += u_night * (u_eye / 3.1415927);
 }
