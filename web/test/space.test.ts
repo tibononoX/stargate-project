@@ -160,7 +160,8 @@ describe('the eye out in space (phase 6)', () => {
     expect(airLayers).toBeTypeOf('function');
     const world = source('world.ts');
     expect(world).toContain('if (far > HOME_DISC * RADIUS) {');
-    expect(world).toContain('const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, basis.meridian, g.frame) } : null;');
+    // (Its ground turned by its prime meridian: the gate's, or so far west of the place on another planet, phase 8.)
+    expect(world).toContain('const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;');
     expect(world).toContain('light: neighbourLight(n, alpha, 1, wide)');
     // (Room for it among the sky's planets; its larger ground read from its level as large as theirs; its ball no longer drawn out there.)
     const sky = source('glSky360.ts');
@@ -186,7 +187,7 @@ describe('the eye out in space (phase 6)', () => {
   it('bakes a planet\'s ground only once it is drawn some pixels across: most worlds bake nothing for their neighbours', () => {
     const world = source('world.ts');
     expect(world).toContain('if (p.ground || px < GROUND_FROM) continue;');
-    expect(world).toContain('else neighbourGroundOf(SEED, p.index, true);');
+    expect(world).toContain('else neighbourGroundOf(SYSTEM_SEED, key, true);');
     expect(world).not.toContain('askNeighbourGrounds');
     const trial = source('CameraTrial.tsx');
     expect(trial).not.toContain('askNeighbourGrounds');
@@ -297,11 +298,12 @@ describe('a neighbour near (phase 7)', () => {
     const world = source('world.ts');
     expect(world).toContain('export const FINE_FROM = 250;');
     expect(world).toContain('export const FINE_TO = 150;');
-    expect(world).toContain('if (p.index >= 0 && px >= FINE_FROM) fineGroundOf(SEED, p.index);');
-    expect(world).toContain('else if (p.index >= 0 && px < FINE_TO) letGoFine(SEED, p.index);');
+    expect(world).toContain('if (key !== null && p.index >= 0 && px >= FINE_FROM) fineGroundOf(SYSTEM_SEED, key);');
+    expect(world).toContain('else if (key !== null && p.index >= 0 && px < FINE_TO) letGoFine(SYSTEM_SEED, key);');
     expect(world).toContain('const near = f ? { slot: 0, of: f, turn: groundTurn(p.axis, p.meridian, f.frame) } : null;');
     // (The moons of the planet whose pull holds the eye, as many as the sky draws, the biggest-looking first, its planet's light on their dark sides.)
-    expect(world).toContain('const held = h.planets.filter((p) => Math.hypot(...p.way.map((c, i) => c * p.far - from[i]!)) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0];');
+    // (Or of the one it nears, as that planet's own page draws them: phase 8.)
+    expect(world).toContain('const held = h.planets.filter((p) => off(p) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0] ?? nearest;');
     expect(world).toContain('list.push(...moons.sort((a, b) => b.wide - a.wide).slice(0, NEAR_MOONS));');
     expect(world).toContain('shine: host.reflects.map((c) => c * k) as unknown as V3');
     expect(world).toContain('return list.sort((a, b) => b.far - a.far).map(({ far: _, ...p }) => p);');

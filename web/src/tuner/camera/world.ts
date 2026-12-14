@@ -10,7 +10,8 @@ import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
 import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf, onGround } from './maps/ground.ts';
-import { groundLight, groundTurn, homeAsDrawn, neighbourLight, neighbourLightsOf, neighboursOf, type AsDrawn, type Neighbour } from './neighbours.ts';
+import { groundLight, groundTurn, neighbourLight, neighbourLightsOf, neighboursFrom, planetAsSeen, type AsDrawn, type Neighbour } from './neighbours.ts';
+import { latLonOnPlanet } from './otherWorld.ts';
 import { HOME_DISC, sunFrom, sunsFrom } from './space.ts';
 import { reachOf, spreadOf } from './planetAir.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
@@ -19,7 +20,7 @@ import { lightOf, reflects, type LandLight } from './light.ts';
 import { CHANNELS, type GlobeMap } from './globeMap.ts';
 import { CLIMATE } from './climate.ts';
 import { BODIES_LIT, MOONS_LIT } from './globeGlsl.ts';
-import { BODY, ENV, SEED, onPlaced } from './planet.ts';
+import { BODY, ENV, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, SEED, SYSTEM_SEED, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
 let picked = 0;
@@ -39,9 +40,19 @@ export const faceTo = (turned: number) => {
 };
 /** The sky's bodies where they really are at a moment (heavens.ts), the gate's latitude its map's, its view turned as the planet placed it. */
 let lastHeavens: { time: number; facing: number; heavens: Heavens } | null = null;
+/**
+ * The page's world in its system (docs/real-sky-plan/10 phase 8): the gate's world's environment and seed, what its system is made from; on another planet,
+ * which and how far east of its prime meridian its place is (heavens.ts From; before its planet is made, where one comes down, or its prime meridian).
+ */
+const systemEnv = () => (GATED ? ENV : GATE_WORLD);
+function fromHere(): { index: number; longitude: number } | null {
+  if (GATED) return null;
+  const up = planetMade()?.place.up ?? LAND;
+  return { index: INDEX!, longitude: up ? latLonOnPlanet(SEED, up)[1] : 0 };
+}
 function heavensNow(time: number): Heavens {
   if (lastHeavens?.time === time && lastHeavens.facing === facing) return lastHeavens.heavens;
-  const heavens = heavensAt(ENV, SEED, time, planetMade()?.place.latitude ?? ENV.day.latitude, facing);
+  const heavens = heavensAt(systemEnv(), SYSTEM_SEED, time, planetMade()?.place.latitude ?? ENV.day.latitude, facing, fromHere());
   lastHeavens = { time, facing, heavens };
   return heavens;
 }
@@ -312,12 +323,26 @@ export function planetReflects(): V3 {
   return albedo;
 }
 
-/** The world's star system, for its aurora (its space weather, its oval, whether it goes round a giant) and its other planets. */
+/**
+ * The world's star system, for its aurora (its space weather, its oval, whether it goes round a giant) and its other planets: its gate's world's; on another
+ * planet, that planet its own (its body, no giant).
+ */
 let systemFor: { env: typeof ENV; system: ReturnType<typeof starSystem> } | null = null;
 const systemNow = () => {
-  if (systemFor?.env !== ENV) systemFor = { env: ENV, system: starSystem(ENV, SEED) };
+  if (systemFor?.env !== ENV) {
+    const system = starSystem(systemEnv(), SYSTEM_SEED);
+    systemFor = { env: ENV, system: GATED ? system : { ...system, planet: BODY, giant: null } };
+  }
   return systemFor.system;
 };
+/** Which ground is a planet's (maps/ground.ts): the gate's world's its own seed's, another's by its place in the system. */
+const groundKey = (index: number) => (index === GATE_INDEX ? null : index);
+const groundThere = (index: number) => (index === GATE_INDEX ? groundIf(SYSTEM_SEED) : groundIf(SYSTEM_SEED, index));
+/** The page's own world's ground, for its disc from far out: the gate's world's, or another planet's as fine as it comes. */
+const homeGround = () => (GATED ? groundIf(SYSTEM_SEED) : (fineIf(SYSTEM_SEED, INDEX!) ?? groundIf(SYSTEM_SEED, INDEX!)));
+/** Its ground asked for at once (a page come to by ship draws it from far out: docs/real-sky-plan/10 phase 8), and whether it is there. */
+export const homeGroundAsk = () => void (GATED ? groundOf(SYSTEM_SEED) : neighbourGroundOf(SYSTEM_SEED, INDEX!));
+export const homeGroundReady = () => homeGround() !== null;
 /**
  * Its other planets as worlds of their own (neighbours.ts), once a world: what each reflects by colour, how its light goes with its phase; once its ground
  * is baked (maps/ground.ts), those from it, and what its disc shows of it (docs/real-sky-plan/08 phase 2). Worked out again as each ground comes.
@@ -326,11 +351,12 @@ let neighboursFor: { env: typeof ENV; own: Neighbour[]; list: Neighbour[]; came:
 let groundsCame = 0;
 onGround(() => groundsCame++);
 const neighboursNow = () => {
-  if (neighboursFor?.env !== ENV) neighboursFor = { env: ENV, own: neighboursOf(systemNow(), ENV, SEED), list: [], came: -1 };
+  // (From the gate's world as its seed makes it, as every page of its system has them: docs/real-sky-plan/10 phase 8.)
+  if (neighboursFor?.env !== ENV) neighboursFor = { env: ENV, own: neighboursFrom(starSystem(GATE_WORLD, SYSTEM_SEED), GATE_WORLD, SYSTEM_SEED, INDEX), list: [], came: -1 };
   if (neighboursFor.came !== groundsCame) {
     neighboursFor.came = groundsCame;
     neighboursFor.list = neighboursFor.own.map((n) => {
-      const g = n.own && groundIf(SEED, n.index);
+      const g = n.own && groundThere(n.index);
       return g ? groundLight(n, g.mean) : n;
     });
   }
@@ -353,13 +379,17 @@ export function askShownGrounds(planets: readonly SkyPlanet[], focal: number): v
   for (const p of planets) {
     if (p.index === null) continue;
     const px = 2 * p.wide * focal;
-    if (p.index >= 0 && px >= FINE_FROM) fineGroundOf(SEED, p.index);
-    else if (p.index >= 0 && px < FINE_TO) letGoFine(SEED, p.index);
+    // (The gate's world, from another planet: its own ground is as fine already.)
+    const key = p.index < 0 ? (GATED ? null : INDEX) : groundKey(p.index);
+    if (key !== null && p.index >= 0 && px >= FINE_FROM) fineGroundOf(SYSTEM_SEED, key);
+    else if (key !== null && p.index >= 0 && px < FINE_TO) letGoFine(SYSTEM_SEED, key);
     if (p.ground || px < GROUND_FROM) continue;
-    if (p.index < 0) groundOf(SEED);
-    else neighbourGroundOf(SEED, p.index, true);
+    if (key === null) groundOf(SYSTEM_SEED);
+    else neighbourGroundOf(SYSTEM_SEED, key, true);
   }
 }
+/** Within so many of a planet's radii its moons are drawn round it, though its pull does not hold the eye (CameraTrial.tsx PREPARE_FROM: its page made ahead draws them). */
+const MOONS_FROM = 3000;
 /** The faintest a planet is drawn: the faintest star's (glSky360.ts starsAt: the 7.5th magnitude), as a share of the Sun's light from Earth. */
 const FAINTEST = STAR_LIGHT * 10 ** (-0.4 * 7.5);
 /** How a planet's light lies over its disc by its phase (planetAir.ts spreadOf), so many steps from full to new, each worked out the first time it is asked for. */
@@ -374,14 +404,17 @@ function spreadAt(n: AsDrawn, alpha: number): V3 {
   const [a, b, t] = [step(k), step(k + 1), at - k];
   return [0, 1, 2].map((c) => a[c]! + (b[c]! - a[c]!) * t) as unknown as V3;
 }
-/** The gate's world as the sky draws its system's other planets (homeAsDrawn), made again as its ground comes or its map changes. */
-let homeKept: { map: GlobeMap | null; ground: unknown; drawn: AsDrawn } | null = null;
+/**
+ * The page's own world as the sky draws its system's other planets, from far out: as every other planet's page draws it (neighbours.ts planetAsSeen, its
+ * ground's mean once baked), so that nothing of it changes as the ship goes over from one page to the next (docs/real-sky-plan/10 phase 8).
+ */
+let homeKept: { ground: unknown; drawn: AsDrawn } | null = null;
+let homeSeen: Neighbour | null = null;
 function homeDrawn(): AsDrawn {
-  const map = planetMade()?.map ?? null;
-  const ground = groundIf(SEED);
-  if (homeKept?.map !== map || homeKept.ground !== ground) {
-    const reflected = planetReflects();
-    homeKept = { map, ground, drawn: homeAsDrawn(ENV, BODY, reflected, ground?.mean ?? reflected) };
+  const ground = homeGround();
+  if (homeKept?.ground !== ground || !homeKept) {
+    homeSeen ??= planetAsSeen(starSystem(GATE_WORLD, SYSTEM_SEED), GATE_WORLD, SYSTEM_SEED, HOME_INDEX);
+    homeKept = { ground, drawn: ground ? groundLight(homeSeen, ground.mean) : homeSeen };
   }
   return homeKept.drawn;
 }
@@ -401,16 +434,19 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
   const list: (SkyPlanet & { far: number })[] = neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(({ n, p, way, far, wide, alpha, light, shine }) => {
     if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
     // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets; its finer one near.)
-    const g = n.own && groundIf(SEED, n.index);
+    const g = n.own && groundThere(n.index);
     const turn = g ? groundTurn(p.axis, p.meridian, g.frame) : null;
     const ground = g ? { slot: all.indexOf(n), of: g, turn: turn! } : null;
-    const f = n.own && fineIf(SEED, n.index);
+    const f = n.own && (n.index === GATE_INDEX ? g : fineIf(SYSTEM_SEED, n.index));
     const near = f ? { slot: 0, of: f, turn: groundTurn(p.axis, p.meridian, f.frame) } : null;
     const { air, lambert, mean } = n;
     return [{ index: n.own ? p.index : null, at: way, wide: Math.asin(wide), sun: p.sun, light, before: far < sunFar, air, lambert, mean, spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground, near, far }];
   });
   // (The moons of the planet whose pull holds the eye round it, as many as the sky draws, the biggest-looking first: phase 7.)
-  const held = h.planets.filter((p) => Math.hypot(...p.way.map((c, i) => c * p.far - from[i]!)) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0];
+  // (Or of the one it nears, within MOONS_FROM of its radii, as that planet's own page draws them: docs/real-sky-plan/10 phase 8.)
+  const off = (p: Heavens['planets'][number]) => Math.hypot(...p.way.map((c, i) => c * p.far - from[i]!));
+  const nearest = h.planets.reduce<Heavens['planets'][number] | undefined>((best, p) => (off(p) / p.radius < (best ? off(best) / best.radius : MOONS_FROM) ? p : best), undefined);
+  const held = h.planets.filter((p) => off(p) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0] ?? nearest;
   const host = held && all.find((n) => n.index === held.index);
   if (held && host) {
     const pAt = held.way.map((c) => c * held.far);
@@ -455,9 +491,13 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
     const n = homeDrawn();
     const way = from.map((c) => -c / far) as unknown as V3;
     const alpha = Math.acos(Math.max(-1, Math.min(1, -(h.sun[0] * way[0] + h.sun[1] * way[1] + h.sun[2] * way[2]))));
-    const g = groundIf(SEED);
+    const g = homeGround();
     const basis = gateBasis(planetMade()?.place.latitude ?? ENV.day.latitude, facing);
-    const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, basis.meridian, g.frame) } : null;
+    // (Its ground turned by its prime meridian: the gate's, or so far west of the place on another planet.)
+    const lon = fromHere()?.longitude ?? 0;
+    const east = [basis.axis[1] * basis.meridian[2] - basis.axis[2] * basis.meridian[1], basis.axis[2] * basis.meridian[0] - basis.axis[0] * basis.meridian[2], basis.axis[0] * basis.meridian[1] - basis.axis[1] * basis.meridian[0]];
+    const prime = basis.meridian.map((c, i) => c * Math.cos(lon) - east[i]! * Math.sin(lon)) as unknown as V3;
+    const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;
     const wide = RADIUS / far;
     list.push({ index: ENV.world === 'earth' ? null : -1, at: way, wide: Math.asin(wide), sun: h.sun, light: neighbourLight(n, alpha, 1, wide), before: far < sunFar, air: n.air, lambert: n.lambert, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(n.air), shine: [0, 0, 0], ground, far });
   }
@@ -515,7 +555,7 @@ export const heavensFor = (time: number): Heavens => heavensNow(time);
 export function auroraAt(time: number): AuroraNow | null {
   if (ENV.atmosphere.pressure <= 0.05) return null;
   const system = systemNow();
-  const activity = auroraActivity(system, SEED, time);
+  const activity = auroraActivity(system, SYSTEM_SEED, time);
   const oval = auroraOval(activity, system.planet.oval, system.giant !== null);
   if (!oval) return null;
   const dance = auroraDance(SEED, time, activity);

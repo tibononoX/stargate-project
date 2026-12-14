@@ -7,9 +7,9 @@
 import { tileOf, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
 import type { Placed } from './place.ts';
 import type { Tuning } from './tuning.ts';
-import { worldMap } from './worldMap.ts';
+import { worldMap, type Body } from './worldMap.ts';
 
-export type ToMap = { kind: 'start'; run: number; seed: number; tuning?: Tuning } | { kind: 'want'; run: number; keys: TileKey[] } | { kind: 'bake'; run: number; keys: TileKey[] } | { kind: 'stop' };
+export type ToMap = { kind: 'start'; run: number; seed: number; tuning?: Tuning; other?: Body | null } | { kind: 'want'; run: number; keys: TileKey[] } | { kind: 'bake'; run: number; keys: TileKey[] } | { kind: 'stop' };
 
 export type FromMap =
   | { kind: 'card'; aside: boolean }
@@ -62,7 +62,8 @@ export class MapClient {
   private readonly run = ++runs;
   private inPlace: { plan: MapPlan; map: GlobeMap; queue: TileKey[]; timer: number } | null = null;
 
-  constructor(seed: number, tuning: Tuning = {}) {
+  /** `other`: another planet of the seed's system than its gate's, and where one comes down on it (worldMap.ts). */
+  constructor(seed: number, tuning: Tuning = {}, other: Body | null = null) {
     if (typeof Worker !== 'undefined') {
       const worker = spare ?? newWorker();
       spare = null;
@@ -76,10 +77,10 @@ export class MapClient {
           (m.kind === 'baked' ? this.onBaked : this.onTile)?.(m.key, m.data, m.water);
         };
       });
-      worker.postMessage({ kind: 'start', run: this.run, seed, tuning } satisfies ToMap);
+      worker.postMessage({ kind: 'start', run: this.run, seed, tuning, other } satisfies ToMap);
       return;
     }
-    const { map, plan, placed } = worldMap(seed, tuning);
+    const { map, plan, placed } = worldMap(seed, tuning, other);
     this.inPlace = { plan, map, queue: [], timer: 0 };
     this.ready = Promise.resolve({ map, placed });
   }

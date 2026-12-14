@@ -19,11 +19,14 @@ describe('the debug panel', () => {
     const at = ['The world', 'The flight', 'Him', 'The camera', 'The card', 'The sound'].map((h) => trial.indexOf(`'${h}'`, trial.indexOf('const rows: (string | [string, string])[] = [')));
     for (const i of at) expect(i).toBeGreaterThan(0);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    for (const row of ["['Planet', `${WORLD_NAME}, seed ${SEED}`]", "['Where', where]", "['On the planet',", "['Local time', timeNow]"]) expect(trial).toContain(row);
+    // (Another planet of its system: its own seed, docs/real-sky-plan/10 phase 8.)
+    for (const row of ["['Planet', GATED ? `${WORLD_NAME}, seed ${SEED}` : `${WORLD_NAME}, its seed ${SEED}`]", "['Where', where]", "['On the planet',", "['Local time', timeNow]"]) expect(trial).toContain(row);
     // (The planet's time where one is, by its sun from one's own meridian; the gate's hour, the game's clock, and its day beside it.)
     expect(trial).toContain("          return `${hhmm(local)}, the gate's ${hhmm(skyClock(ENV, SEED, time).hour)}, day ${day}`;");
     expect(trial).toContain("free && high > SPACE_FROM\n            ? 'in space'");
-    expect(trial).toContain('WORLD_NAME = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SEED)?.name ?? `World ${SEED}`');
+    // (Its gate's world's name; another planet of its system so many from its star: docs/real-sky-plan/10 phase 8.)
+    expect(trial).toContain('GATE_NAME = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED)?.name ?? `World ${SYSTEM_SEED}`');
+    expect(trial).toContain("WORLD_NAME = GATED ? GATE_NAME : `${GATE_NAME}'s system, planet ${INDEX! + 1}`;");
   });
 
   it('keeps each value short: the terrain in two rows, none of a paragraph', () => {

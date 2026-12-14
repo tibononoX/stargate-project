@@ -76,6 +76,24 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
    its map with what it reads of its system), its map off the page, its levels, its land; its sky the system seen from it, the gate's world among its
    planets (heavens.ts from any planet of the system); the ship handed over where it is and as it moves. No gate on it: one lands where the ship sets down,
    its ground made under it as one comes. Leaving: up out of its sphere, the same the other way, the home planet's page made again as one nears it.
+
+   **Done, 2026-12-14** ("then phase 8"; a cover over the change was refused, the owner: "No no no, that transition is bad, make it SEAMLESS"). A page's
+   world is any rocky planet of the system (`?body=6`, its place in the system's planets; `&land=lat,lon` where one comes down; planet.ts `SYSTEM_SEED`,
+   `INDEX`, `GATED`): otherWorld.ts its world as its ground is painted from (cut from neighbours.ts, which a page must not load before its world: an import
+   loop through light.ts), worldMap.ts its map and its place (place.ts `placeAt`, told as a gate's is), heavens.ts its sky from there (`From`: its place's
+   meridian so far east of its prime one, its hour by where its sun is, its own moons where the system map has them, the gate's world among its planets
+   with its moons where its own sky has them), world.ts its other planets and their grounds by the system's seed. No gate, DHD, jumper nor their light,
+   sound or clearing there (globe.ts `gateHere`). The page holds the whole system already and keeps the eye from the body whose pull holds it (phase 6);
+   what it holds of one world alone is its land, made once (some twenty modules). So the next planet's page is made in a frame of this one, unseen, once
+   the ship heads for it within 3,000 of its radii (CameraTrial.tsx `PREPARE_FROM`; some 20 s at full Supercruise), the ship handed to it each beat
+   (voyage.ts `approach`, `follow`: where it is from that planet's middle, its ways, its speed, its Supercruise, its view's width); once it says it is there
+   (its land and its own ground on its disc), within 240 of its radii (`SWAP_AT`, past `HOME_DISC`: both pages draw it as a disc there, with the same
+   numbers, neighbours.ts `planetAsSeen`) it shows over the page left in 0.4 s, which is taken down; the ship flies on in it, Supercruise and all. Given
+   up past 4,000 radii. Seen in the browser pane, seed 10: from the gate's world 900 radii from its seventh planet, into Supercruise, its page made unseen,
+   gone over to it mid-flight with nothing seen but its name, out of Supercruise at its edge, drawn by its own page; from there back to the gate's world
+   the same; on it at 2 and 30 km its dusty land, its sky from there (its noon, the gate's world 3.1 AU off, its two moons). Not seen: a landing all the
+   way to the ground after a crossing (each half seen alone); a locked gate's world's ground from another planet turned as its own page turns it (the
+   system made from its seed's world, not from its gate's place's); keys held as it goes over (the page ahead hears them anew).
 9. **Only by ship**. In play the free camera stays within its planet's sphere (out past it only as a tool, an address's word); the other planets reached by
    flying a ship there (the puddle jumper's flight, jumper-plan/09, its own phases in another branch), what is seen and heard handed with it.
 

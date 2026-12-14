@@ -10,7 +10,8 @@ import { sunwardOf } from '../src/tuner/camera/climate.ts';
 import { CHANNELS, gateOrbit, globeMap, globePlan } from '../src/tuner/camera/globeMap.ts';
 import { GIANT_ALBEDO, heavensAt, lambertPhase, planetAlbedo, planetOver, planetshine, type V3 } from '../src/tuner/camera/heavens.ts';
 import { ICY } from '../src/tuner/camera/kit.ts';
-import { biomeOf, groundLight, groundTurn, neighbourFrame, neighbourLight, neighbourLightsOf, neighbourOf, neighbourPlace, neighboursOf, neighbourSeed, THICK_CLOUDS, turned, type Neighbour } from '../src/tuner/camera/neighbours.ts';
+import { biomeOf, neighbourFrame, neighbourPlace, neighbourSeed } from '../src/tuner/camera/otherWorld.ts';
+import { groundLight, groundTurn, neighbourLight, neighbourLightsOf, neighbourOf, neighboursOf, THICK_CLOUDS, turned, type Neighbour } from '../src/tuner/camera/neighbours.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;

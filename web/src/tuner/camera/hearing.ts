@@ -18,10 +18,10 @@ import { NO_LIFE } from '../../lib/ambience/life.ts';
 import { aloft, airAt, breezeAt } from '../../lib/spatial/air.ts';
 import { bedsRound, roundEar, songsRound, type CoverAt, type HeardFrom, type Round } from '../../lib/spatial/around.ts';
 import { direct, towards, type At, type Heights } from '../../lib/spatial/paths.ts';
-import { heavensAt } from './heavens.ts';
+import { heavensFor } from './world.ts';
 import { worldNear } from '../../lib/spatial/near.ts';
 import type { Hearing } from '../../lib/spatial/scene.ts';
-import { origin, planetMade } from './globe.ts';
+import { gateHere, planetMade } from './globe.ts';
 import { CENTRE, DHD_AT } from './gateWorld.ts';
 import { TREE, climates, grassyAt, heightAt, limits, woodedAt } from './land.ts';
 import { BODY, ENV, SEED } from './planet.ts';
@@ -111,8 +111,8 @@ export function hearingAt(eye: { x: number; y: number; z: number; yaw: number },
     level: atGate.level > 0 ? here.level / atGate.level : 0,
     cutoff: here.cutoff,
     soft: Math.min(1, g.soft + 0.6 * g.leaves),
-    gate: origin.atGate ? { x: 0, y: CENTRE, z: 0 } : AWAY,
-    dhd: origin.atGate ? { x: DHD_AT.x, y: DHD_AT.y + PANEL, z: DHD_AT.z } : AWAY,
+    gate: gateHere() ? { x: 0, y: CENTRE, z: 0 } : AWAY,
+    dhd: gateHere() ? { x: DHD_AT.x, y: DHD_AT.y + PANEL, z: DHD_AT.z } : AWAY,
     me: me && { x: me.x, y: me.y + HEARD_OVER_FEET, z: me.z },
     over,
     sea,
@@ -181,7 +181,8 @@ const heardBy = (h: Hearing): HeardFrom => (x, z) => {
 let sunWas: { moment: number; sun: number; rising: boolean | null } | null = null;
 function sunAt(moment: number): { sun: number; rising: boolean | null } {
   if (sunWas && Math.abs(moment - sunWas.moment) < 1000) return sunWas;
-  const h = heavensAt(ENV, SEED, moment, planetMade()?.place.latitude ?? ENV.day.latitude, 0);
+  // (As the sky has it, from wherever the page's world is: docs/real-sky-plan/10 phase 8.)
+  const h = heavensFor(moment);
   sunWas = { moment, sun: (Math.asin(Math.max(-1, Math.min(1, h.sun[1]))) * 180) / Math.PI, rising: ENV.day.locked !== undefined ? null : h.phase < 0.5 };
   return sunWas;
 }

@@ -610,6 +610,12 @@
 .voyage-white[hidden] {
   display: none;
 }
+/* The world ahead as the ship nears another planet (voyage.ts approach): made unseen over the one it leaves, shown as it goes over. */
+.voyage-ahead {
+  z-index: 98;
+  opacity: 0;
+  pointer-events: none;
+}
 /* The page turned white as one touches the surface, under the tunnel's first white. */
 .voyage-white {
   position: fixed;

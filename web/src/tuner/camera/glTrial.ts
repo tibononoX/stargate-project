@@ -29,7 +29,7 @@ const LAND_UNIT = 16;
 const LAND_DEPTH_UNIT = 19;
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FAR_CORNER, FROM, FarLand, hiddenRings, RINGS, SECTORS, TO, farTriangles, sectorSees, spanFor, type Span } from './far.ts';
-import { HERE, HOME, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, frameAt, globeHeight, landReady, origin, planetMade, wayTo } from './globe.ts';
+import { HERE, HOME, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, frameAt, gateHere, globeHeight, landReady, origin, planetMade, wayTo } from './globe.ts';
 import { HOME_DISC } from './space.ts';
 import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
@@ -1424,7 +1424,7 @@ export class TrialRenderer {
   private stones(made: Made, see: readonly number[]) {
     const { gl } = this;
     // (The gate stands where the chart is its own: elsewhere it is far.)
-    if (!origin.atGate) return;
+    if (!gateHere()) return;
     const up = this.gate.centre - CENTRE;
     this.use(made, up ? times(see, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, up, 0, 1]) : see);
     gl.bindVertexArray(this.built.vao);
@@ -1449,7 +1449,7 @@ export class TrialRenderer {
    */
   private parkShip(v: TrialView, bare: boolean) {
     this.shipNow = null;
-    if (!v.jumper || bare || v.plain || !origin.atGate) return;
+    if (!v.jumper || bare || v.plain || !gateHere()) return;
     this.ship ??= ShipRenderer.inWorld(this.gl);
     const { parked, look } = v.jumper;
     const { centre, radius } = jumperAt(0);
@@ -1467,8 +1467,8 @@ export class TrialRenderer {
     const off = (p: Ball) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
     const isIn = (p: Ball) => off(p) - p.r < within && off(p) + p.r > beyond && isSeen(planes, p.x, p.y, p.z, p.r);
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
-    if (!this.bare && origin.atGate && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
-    if (!this.bare && origin.atGate && isIn(STONES)) this.stand(this.main.stone, see);
+    if (!this.bare && gateHere() && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
+    if (!this.bare && gateHere() && isIn(STONES)) this.stand(this.main.stone, see);
     // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
     if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
     if (v.plain) return;
@@ -1866,7 +1866,7 @@ export class TrialRenderer {
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
-    this.sky.room = view.jumper && origin.atGate ? cabinFor(view.jumper.parked, view.jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
+    this.sky.room = view.jumper && gateHere() ? cabinFor(view.jumper.parked, view.jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
     this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
@@ -1875,7 +1875,7 @@ export class TrialRenderer {
     this.firstDrawn = true;
     this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z], this.eyeOpen);
     // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
-    const gatePool = origin.atGate ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
+    const gatePool = gateHere() ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
     this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0).map((c, i) => c + gatePool[i]!);
     // (What the weather's fog and dust give back: the land's light where the eye is, as on level ground, white for the fog, the dust's colour: air.ts MIST.)
     const level = v.light.direct.map((d, i) => d * Math.max(0, v.light.from[1]) + v.light.ambient[i]!);
@@ -1942,10 +1942,10 @@ export class TrialRenderer {
     const way = [...column(axes[0]!, wx), ...column(axes[1]!, wy), ...column(ahead3, 1)];
     const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
     const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS + 6 };
-    const seesDisc = origin.atGate && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
+    const seesDisc = gateHere() && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     // (Its lamps as strong as they are, the eye as open as it is, for every program of the scene: lamps.ts; none where the chart is not the gate's.)
-    this.gateLamps.set(origin.atGate ? this.gate.lampsNow() : null, this.eyeOpen);
+    this.gateLamps.set(gateHere() ? this.gate.lampsNow() : null, this.eyeOpen);
     this.gate.from([eye.x, eye.y, eye.z]);
     if (this.terrain && !discOnly) {
       // (To the horizon, the land's highest beyond it: the terrain is the whole planet.)
@@ -2010,7 +2010,7 @@ export class TrialRenderer {
       u_eyeAt: [eye.x, eye.y, eye.z],
       u_whoAt: [v.who.x, v.who.y, v.who.z],
       // (The puddle jumper parked by the gate, pressing the grass under it: turf.ts; far off where the chart is not the gate's.)
-      u_shipAt: v.jumper && origin.atGate ? [v.jumper.parked.at[0], v.jumper.parked.at[2], v.jumper.look.turn / DOWN] : [1e6, 1e6, 0],
+      u_shipAt: v.jumper && gateHere() ? [v.jumper.parked.at[0], v.jumper.parked.at[2], v.jumper.look.turn / DOWN] : [1e6, 1e6, 0],
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
@@ -2054,7 +2054,7 @@ export class TrialRenderer {
       // (The event horizon's waves as it throws them, for the gate's light: its numbers in their block, lamps.ts.)
       if (u.u_gateWaves) gl.uniform1i(u.u_gateWaves, WAVES_UNIT);
       // (Its clearing only where the chart is the gate's: elsewhere it is far.)
-      if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((origin.atGate ? [0, 0] : [1e6, 1e6]) as [number, number]));
+      if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((gateHere() ? [0, 0] : [1e6, 1e6]) as [number, number]));
       this.sky.setSky(made, v.sky);
       this.sky.setGlobe(made, aloft ?? null);
       // (G's program reads no air: its vertex shader's map and climate given as the patch maker's are, glLandOnce.ts.)
@@ -2209,9 +2209,9 @@ export class TrialRenderer {
       this.turf.draw(reach);
       this.turf.far.draw({ u: this.use(this.cardDepth, one) }, reach);
     };
-    if (origin.atGate) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
+    if (gateHere()) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
     // What shines spreads, hidden by what stands before it.
-    if (!origin.atGate || !this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
+    if (!gateHere() || !this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
     this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false), this.dialled);
   }
 

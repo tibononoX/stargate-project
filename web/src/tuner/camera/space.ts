@@ -69,6 +69,15 @@ export function farFrom(h: Pick<Heavens, 'axes'>, bodies: readonly Body[], c: Se
   const of = frameOf(bodies, c.at);
   return { of: of.key, at: outOfLand(h, minus(c.at, of.at)), ahead: outOfLand(h, c.ahead), up: outOfLand(h, c.up) };
 }
+/**
+ * Over which place of a planet a way from its middle is (`v`; its axis and where its prime meridian faces, as heavens.ts has them, in the same axes): its
+ * latitude and its longitude east of its prime meridian, radians (where a ship comes down on it: docs/real-sky-plan/10 phase 8).
+ */
+export function latLonUnder(v: readonly number[], axis: V3, meridian: V3): [number, number] {
+  const r = Math.hypot(v[0]!, v[1]!, v[2]!);
+  const east = [axis[1] * meridian[2] - axis[2] * meridian[1], axis[2] * meridian[0] - axis[0] * meridian[2], axis[0] * meridian[1] - axis[1] * meridian[0]];
+  return [Math.asin(Math.max(-1, Math.min(1, dot(v, axis) / r))), Math.atan2(dot(v, east), dot(v, meridian))];
+}
 /** Whether the eye is out in space (it keeps still among the stars): past FAR_FROM radii, or past FAR_TO if it was already. */
 export const isFar = (at: V3, radius: number, was: boolean) => Math.hypot(...at) > (was ? FAR_TO : FAR_FROM) * radius;
 
