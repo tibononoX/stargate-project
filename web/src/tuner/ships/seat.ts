@@ -1,7 +1,9 @@
 // A seat of the puddle jumper's cockpit (cockpit.ts), drawn from close up in the show's first film of the set's inside, through the camera that took it: a
 // back like a shield, pale, cupped, a dark field down its middle that narrows to a strip, a cushion over each shoulder and one at each hip, plain (the owner's
 // request, 2026-12-13: "Simplify the seats, the cushion's details are too much"); at its head a dark roll with a notch in it, between black brackets;
-// behind it all a black shell; its cushion the same way, its arms on posts. Small, as theirs are: its head comes up to one's shoulders. Pure.
+// behind it all a black shell; its cushion the same way, its arms on posts. The set's are small (their heads come up to one's shoulders): ours are as much
+// bigger as `GROWN` (the owner, 2026-12-14: "The 4 cockpit seats are a little bit too small for a human"), across, along and up from the cushion, the
+// cushion as high. Pure.
 import { detail } from './detail.ts';
 import { MAT, add, mul, sub, unit, type Corner, type Mesh } from './mesh.ts';
 import { area2, inset, triangles, type P2, type Surface, type V3 } from './relief.ts';
@@ -15,8 +17,10 @@ export const SHOULDER: readonly P2[] = [
   [0.03, 0.178], [0.067, 0.183], [0.105, 0.205], [0.14, 0.235], [0.163, 0.27], [0.174, 0.31], [0.175, 0.35], [0.168, 0.385], [0.145, 0.404], [0.108, 0.407],
   [0.097, 0.375], [0.096, 0.348], [0.072, 0.316], [0.064, 0.272], [0.041, 0.242], [0.024, 0.222],
 ];
-/** How high its cushion is over the floor, its head's top, m; half as wide as it is at its hips. */
+/** How high its cushion is over the floor, its head's top, m; half as wide as it is at its hips: the set's, before `GROWN`. */
 export const SEAT = { high: 0.5, top: 0.97, half: 0.215 };
+/** How much bigger than the set's it is: across and along from its back's foot, and up from its cushion (what is under that is as high as it was). */
+export const GROWN = 1.15;
 
 /** An outline, its corners cut: rounder. */
 const rounded = (shape: readonly P2[]): P2[] =>
@@ -67,18 +71,22 @@ export function seat(mesh: Mesh, floor: number, x: number, z: number) {
   const lean = 0.2;
   const [c, s] = [Math.cos(lean), Math.sin(lean)];
   const foot = floor + SEAT.high;
+  // (All of it as drawn for the set's size, then made `GROWN` times as big: across and along from its back's foot, up from its cushion.)
+  const big = ([px, py, pz]: V3): V3 => [x + (px - x) * GROWN, py > foot ? foot + (py - foot) * GROWN : py, z + (pz - z) * GROWN];
+  const grown = (f: Surface): Surface => ({ ...f, at: (a, b, h) => big(f.at(a, b, h)) });
   // (Its back's plane, up it from the cushion; the same cupped: its sides come fore; its shell behind.)
-  const flat: Surface = { at: (a, b, h) => [x + a, foot + b * c + h * s, z + h * c - b * s], out: () => [0, s, c], bends: [] };
+  const plane: Surface = { at: (a, b, h) => [x + a, foot + b * c + h * s, z + h * c - b * s], out: () => [0, s, c], bends: [] };
+  const flat = grown(plane);
   const past = (a: number) => Math.max(0, Math.abs(a) - 0.07);
-  const back: Surface = {
-    at: (a, b, h) => flat.at(a, b, h + 2 * past(a) ** 2),
+  const back = grown({
+    at: (a, b, h) => plane.at(a, b, h + 2 * past(a) ** 2),
     out: (a) => unit([-Math.sign(a) * 4 * past(a), s, c]), bends: [],
-  };
-  const behind: Surface = { at: (a, b, h) => flat.at(a, b, -0.045 - h), out: () => [0, -s, -c], bends: [] };
-  const cushion: Surface = { at: (a, b, h) => [x + a, foot - 0.07 + b * 0.08 + h, z + b], out: () => unit([0, 1, -0.08]), bends: [] };
+  });
+  const behind = grown({ at: (a, b, h) => plane.at(a, b, -0.045 - h), out: () => [0, -s, -c], bends: [] });
+  const cushion = grown({ at: (a, b, h) => [x + a, foot - 0.07 + b * 0.08 + h, z + b], out: () => unit([0, 1, -0.08]), bends: [] });
   const both = (poly: readonly P2[]): P2[][] => [poly.map(([a, b]): P2 => [a, b]), poly.map(([a, b]): P2 => [-a, b])];
   const whole = (half: readonly P2[]): P2[] => [...half, ...[...half].reverse().map(([a, b]): P2 => [-a, b])];
-  const block = (lo: V3, hi: V3, col: V3) => mesh.box(lo, hi, col, MAT.seat);
+  const block = (lo: V3, hi: V3, col: V3) => mesh.box(big(lo), big(hi), col, MAT.seat);
   const twice = (poly: readonly P2[], hi: number, round: number, col: V3, surf = back, lo = -0.035, shut = true) => both(poly).forEach((p) => pad(mesh, surf, p, lo, hi, round, col, true, shut));
 
   // Its shell behind, what it stands on.
@@ -104,7 +112,7 @@ export function seat(mesh: Mesh, floor: number, x: number, z: number) {
   // Its cushion the same way, its arms on their posts.
   pad(mesh, cushion, [[-0.04, 0.005], [0.04, 0.005], [0.075, 0.3], [0.07, 0.4], [-0.07, 0.4], [-0.075, 0.3]], -0.03, 0.05, 0.015, HIDE);
   twice([[0.048, 0.006], [0.15, 0.02], [0.182, 0.1], [0.185, 0.27], [0.165, 0.38], [0.12, 0.42], [0.078, 0.41], [0.083, 0.3]], 0.066, 0.03, PALE, cushion, -0.03);
-  const arm: Surface = { at: (a, b, h) => [x + a, foot + 0.155 + h, z + b], out: () => [0, 1, 0], bends: [] };
+  const arm = grown({ at: (a, b, h) => [x + a, foot + 0.155 + h, z + b], out: () => [0, 1, 0], bends: [] });
   twice([[0.212, 0.0], [0.252, 0.0], [0.277, 0.08], [0.272, 0.2], [0.247, 0.25], [0.217, 0.235], [0.205, 0.12]], 0.026, 0.01, BLACK, arm, 0);
   twice([[0.205, 0.17], [0.235, 0.16], [0.245, 0.2], [0.23, 0.245], [0.205, 0.235]], 0.004, 0.008, mul(BLACK, 1.3), arm, -0.028);
   for (const side of [1, -1]) block([x + side * 0.225, foot - 0.1, z + 0.07], [x + side * 0.25, foot + 0.16, z + 0.13], BLACK);

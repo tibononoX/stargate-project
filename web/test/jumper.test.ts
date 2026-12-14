@@ -6,15 +6,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
-import { LEAF, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts';
+import { LEAF, OUT, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
 import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper, NOSE_CHANNEL, NOSE_SLOT_END, NOSE_STEP } from '../src/tuner/ships/jumper.ts';
 import { CORNERS, MAT, Mesh, STRIDE, WALL, WORN, indexed } from '../src/tuner/ships/mesh.ts';
-import { Inside } from '../src/tuner/ships/room.ts';
+import { Inside, RECESS, WALL as CABIN_WALL } from '../src/tuner/ships/room.ts';
 import { EVEN, area2, joined } from '../src/tuner/ships/relief.ts';
-import { METAL, PAINT } from '../src/tuner/ships/glShip.ts';
+import { METAL, PAINT, SUN_SHADOW, steadyWay } from '../src/tuner/ships/glShip.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
 import { JUMPER, MEET, SHAPE, ends, halfAt, section } from '../src/tuner/ships/shape.ts';
 import { FRAME, GLASS, GLYPHS } from '../src/tuner/ships/windshield.ts';
@@ -568,6 +568,27 @@ describe('the puddle jumper', { timeout: 60_000 }, () => {
   });
 });
 
+describe('its lamps near the walls', () => {
+  it('keeps the aft cabin\'s grooves with its lamps overhead, apart from its side lamps (the owner: "Under daylight they\'re too dim")', () => {
+    const tube = { a: [0, 0, 0] as [number, number, number], b: [0, 0, 1] as [number, number, number], power: 0.05, soft: 0.02 };
+    const inside = new Inside(new Mesh(), [], [{ ...tube, roof: true }]);
+    const [warm, kept] = inside.near([0.3, 0, 0.5], [-1, 0, 0]);
+    expect(warm).toBe(0);
+    expect(kept).toBeGreaterThan(0);
+    const cabin = readFileSync(new URL('../src/tuner/ships/cabin.ts', import.meta.url), 'utf8');
+    expect(cabin).toContain('const roofed = (t: Tube): Tube => (t.up ? { ...t, roof: true } : t);');
+  });
+});
+
+describe('the wall between its rooms', () => {
+  it('closes the black recess along the walls at its heads, both faces (the owner: "there\'s a gap in the model")', () => {
+    const back = CABIN_WALL[CABIN_WALL.length - 1]![0] + RECESS.deep;
+    expect(OUT).toBeGreaterThan(back);
+    // (Not so far as to come out behind it: its edge 1 cm past the recess's back showed in the pod bay, its pods out, jumperPods.test.ts.)
+    expect(OUT - back).toBeLessThan(0.006);
+  });
+});
+
 describe('its ramp', { timeout: 60_000 }, () => {
   const rear = rearSurface();
   const [foot, along] = [rear.at(0, 0, 0), rear.at(0, 1, 0)];
@@ -602,13 +623,15 @@ describe('its ramp', { timeout: 60_000 }, () => {
         for (let k = 0; k < s * fps; k++) ways.push(rampOn(ways.at(-1)!, to, 1 / fps));
         return ways;
       };
-      // (Never faster by more than a quarter of its whole way a second, each second: no jerk, whichever way it was going.)
+      // (Never faster by more than a quarter of its whole way a second, each second, for a ramp that goes in 5 s; as much more as it is quicker, its time
+      // squared (3 s since the owner's "The ramp animation is too slow"): no jerk, whichever way it was going.)
+      const [quicker] = [5 / RAMP.seconds];
       const gentle = (ways: readonly RampWay[]) => {
         for (const [k, w] of ways.entries()) {
           if (k === 0) continue;
           const [a, b] = [ways[k - 1]!, w];
-          expect(Math.abs(b.speed - a.speed) * fps).toBeLessThan(0.25 + (b.at === 0 || b.at === 1 ? 0.3 : 0));
-          expect(Math.abs(b.at - a.at) * fps).toBeLessThan(0.28);
+          expect(Math.abs(b.speed - a.speed) * fps).toBeLessThan((0.25 + (b.at === 0 || b.at === 1 ? 0.3 : 0)) * quicker * quicker);
+          expect(Math.abs(b.at - a.at) * fps).toBeLessThan(0.28 * quicker);
         }
       };
       for (const [from, to] of [[0, 1], [1, 0]] as const) {
@@ -632,11 +655,17 @@ describe('its ramp', { timeout: 60_000 }, () => {
     expect(shut.subarray(jumper.solid.length, jumper.solid.length + jumper.ramp.length)).toEqual(jumper.ramp);
   });
 
-  it('shuts its doorway whole: from behind nothing of the cabin shows; its door 2.31 m long, as the set piece’s ramp and the show’s own model have it', () => {
-    // (Its door's outer face, then over its top edge the rear, set back; the print model's door went on 42 cm further up, which the owner found too tall.)
-    const out = (v: number) => 1 - meet(rear.at(0.4, v, 1), mul(rear.out(0, 0), -1)).far;
-    expect(out(DOOR[0]![1] + 2.29)).toBeCloseTo(RAMP.thick - REAR_SUNK, 3);
-    expect(out(DOOR[0]![1] + 2.36)).toBeCloseTo(-REAR_SUNK, 3);
+  it('shuts its doorway whole: from behind nothing of the cabin shows; its door 2.42 m long, 11 cm longer than the set piece’s ramp and the show’s own model (the owner: "Make the ramp a bit longer")', () => {
+    // (Its door's outer face, then over its top edge the rear, set back; the print model's door went on 31 cm further up, which the owner found too tall.)
+    // (Over that a band round its head, then over the band in the middle a hexagon, both standing 2 cm out of it, as on the set piece: the owner, "add the
+    // losange panel above it", 2026-12-14.)
+    const out = (v: number, x = 0.4) => 1 - meet(rear.at(x, v, 1), mul(rear.out(0, 0), -1)).far;
+    expect(out(DOOR[0]![1] + 2.4)).toBeCloseTo(RAMP.thick - REAR_SUNK, 3);
+    expect(out(DOOR[0]![1] + 2.48)).toBeCloseTo(-REAR_SUNK + 0.02, 3);
+    expect(out(DOOR[0]![1] + 2.57)).toBeCloseTo(-REAR_SUNK, 3);
+    expect(out(DOOR[0]![1] + 2.65, 0)).toBeCloseTo(-REAR_SUNK + 0.02, 3);
+    expect(out(DOOR[0]![1] + 2.65, 0.3)).toBeCloseTo(-REAR_SUNK, 3);
+    expect(out(DOOR[0]![1] + 2.76, 0)).toBeCloseTo(-REAR_SUNK, 3);
     const way = doorway();
     const [half, side, head] = [way[1]![0], way[2]!, way[3]!];
     for (let x = -half; x <= half; x += half / 6)
@@ -680,7 +709,7 @@ describe('its ramp', { timeout: 60_000 }, () => {
     expect(onRamp(0, RAMP.long - 0.03, 0)[1]).toBeLessThan(-STANDS + 0.2);
   });
 
-  it('has a mat full of holes down its middle, as wide as its rails by the hinge, and a low rail either side with two handles on it', () => {
+  it('has a mat full of holes down its middle, whole tiles, and a low rail either side with two handles on it', () => {
     // (What is met coming straight down on it: how high off its inner side, and of what.)
     const at = (x: number, d: number) => {
       const [from, to] = [onRamp(x, d, 0.5), onRamp(x, d, 0)];
@@ -688,8 +717,9 @@ describe('its ramp', { timeout: 60_000 }, () => {
       expect(back).toBe(false);
       return { h: 0.5 - far, mat };
     };
-    for (const [x, d] of [[0, 0.1], [0, 1.5], [0.4, 2.1], [-0.65, 0.2]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0.012, 3), mat: MAT.rubber });
-    for (const [x, d] of [[0.6, 0.6], [-0.6, 1.5], [0, 2.2]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0, 3), mat: MAT.deck });
+    // (Whole tiles only, down its middle: none of its wide part by the hinge, the owner's "Get rid of the outlined floor mat squares", 2026-12-14.)
+    for (const [x, d] of [[0, 0.2], [0, 1.5], [0.4, 2.1]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0.012, 3), mat: MAT.rubber });
+    for (const [x, d] of [[0.6, 0.6], [-0.6, 1.5], [0, 2.31], [-0.65, 0.2], [0, 0.08]] as const) expect(at(x, d), `${x}, ${d}`).toEqual({ h: expect.closeTo(0, 3), mat: MAT.deck });
     for (const side of [1, -1])
       for (const [d, h] of [[0.2, 0.175], [0.5, 0.12], [0.76, 0.025], [1.15, 0.12], [1.7, 0.025]] as const) expect(at(side * 0.75, d).h, `the rail at ${d}`).toBeCloseTo(h, 2);
     // (One can see through both handles.)
@@ -757,7 +787,8 @@ describe('its ramp', { timeout: 60_000 }, () => {
     for (const h of [0.05, 0.5, 1, 1.5, PASSAGE.high - 0.02])
       for (const x of [-PASSAGE.half + 0.004, -0.2, -0.004, 0.004, 0.2, PASSAGE.half - 0.004])
         for (const way of [1, -1] as const) {
-          const from = way > 0 ? aftFace(BULKHEAD, h) - 0.5 : foreFace(BULKHEAD, h) + 0.5;
+          // (From the cockpit only 0.3 m off it: the seats behind come within 0.43 m of it, moved back for leg room, 2026-12-14.)
+          const from = way > 0 ? aftFace(BULKHEAD, h) - 0.5 : foreFace(BULKHEAD, h) + 0.3;
           const { far, back, mat } = meet([x, FLOOR + h, from], [0, 0, way], closed);
           const at = from + way * far;
           expect({ back, mat: mat === MAT.gap ? MAT.cabin : mat }, `${x} across, ${h} up, from ${way > 0 ? 'aft' : 'fore'}`).toEqual({ back: false, mat: MAT.cabin });
@@ -824,8 +855,10 @@ describe('its ramp', { timeout: 60_000 }, () => {
     expect(body('lamps')).toContain('(k == 0 ? u_power.x : u_power.y)');
     expect(body('beams')).toContain('(k > 1 ? u_power.y * seen(SPOT[k]) : u_power.x)');
     expect(body('mine')).toContain('side(p, n) >= 0.0 ? u_power.x : u_power.y');
-    expect(shader).toContain('near.y) * mine(v_hull, n)');
-    expect(shader).toContain('col * (0.22 + 0.95 * mine(v_hull, n))');
+    // (What the lamps near the walls give, by their own groups since: its side lamps, its dashboard, the aft cabin's grooves with its lamps overhead, panels().)
+    expect(shader).toContain('paleOf(v_hull, n) * near.y * panels(v_hull, n).y');
+    // (A lamp's own face by its group, where it is: glowing(), its side lamps' a little warm, glowTint().)
+    expect(shader).toContain('col * (0.22 + 0.95 * glowing(v_hull, n) * glowTint(v_hull, n))');
     expect(shader.match(/u_power[^.xy;!]/g) ?? []).toEqual([]);
     expect(LAMPS[0]![2]).toBeGreaterThan(BULKHEAD);
     expect(LAMPS[1]![2]).toBeLessThan(BULKHEAD - 0.3);
@@ -931,5 +964,24 @@ describe('its ramp', { timeout: 60_000 }, () => {
     const boxes = [1, -1].flatMap((side) => places.map(([name, x0, x1, ...rest]) => ({ name: `${name} (${side})`, box: [Math.min(side * x0, side * x1), Math.max(side * x0, side * x1), ...rest] as const })));
     const found = holesIn(boxes.map((b) => b.box), DOWN);
     for (const [k, { name }] of boxes.entries()) expect(found[k]!.length, `${name}: ${found[k]![0]}`).toBe(0);
+  });
+});
+
+describe('its picture from the sun', () => {
+  it('stays the same as the chart moves under it in flight, and is read off a grazed face the more (the owner: "lights flickering", flying to a moon)', () => {
+    const way = [0.3, 0.8, -0.52] as const;
+    const l = Math.hypot(...way);
+    const unit = [way[0] / l, way[1] / l, way[2] / l] as [number, number, number];
+    // (A beat's last digits: the same way, the same picture.)
+    expect(steadyWay(unit)).toEqual(steadyWay([unit[0] + 1e-6, unit[1] - 2e-6, unit[2] + 1e-6]));
+    expect(Math.hypot(...steadyWay(unit))).toBeCloseTo(1, 12);
+    expect(steadyWay(unit).every((v, i) => Math.abs(v - unit[i]!) < SUN_SHADOW.step)).toBe(true);
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    // (Its key by that way, from any side: in flight or in space it may light it from under its floor.)
+    expect(shader).toContain('const sunKey = [this.made(ship), ...steady, look.turn, look.pods, look.door, look.weapons].join();');
+    expect(shader).toContain('const light = sunView(steady, ship, look.turn);');
+    // (Off the surface the more as the sun grazes it.)
+    expect(shader).toContain('vec3 q = (u_light * vec4(p + n * (0.004 + ${f(SUN_SLOPE)} * graze), 1.0)).xyz * 0.5 + 0.5;');
+    expect(SUN_SHADOW.slope).toBeGreaterThan(0.004);
   });
 });

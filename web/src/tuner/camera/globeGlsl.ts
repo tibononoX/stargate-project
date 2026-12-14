@@ -3,12 +3,16 @@
 // Everything in radii of the planet but where it says m. Each noise goes to its mean as it gets smaller than a pixel: nothing shimmers. After TURF_GLSL (`same`).
 import { STEEP_ROCK } from './relief.ts';
 import { ZERO_GLSL } from '../../lib/glProgram.ts';
-import { TABLE } from './air.ts';
+import { MIST_GLSL, TABLE } from './air.ts';
 import { BARE_UNDER } from './biomes.ts';
 import { SEA_GLSL } from './coasts.ts';
 import { CHANGING, CHOICE, COVER_GLSL, COVERS, FAR_SOFT, GRASSY, N_COVERS, SNOW, THIN, WOODED } from './cover.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
+/** So many moons light the air and the land at most, the brightest first (world.ts moonLightsOf): a world has up to three. */
+export const MOONS_LIT = 3;
+/** So many bodies light them at most besides the sun (world.ts bodyLightsOf): its moons, its giant, its other suns (two: a triple's). */
+export const BODIES_LIT = MOONS_LIT + 3;
 import { HOME, MIDS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
@@ -16,10 +20,9 @@ import { BY_SEA_GLSL, OWN_AT, RELIEF_GLSL } from './relief.ts';
 import { COUNTRY_GOES, look } from './look.ts';
 import { CUT, WIDE } from './place.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
+import { SKY_LIGHT_GLSL } from './skyLight.ts';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
-/** The rows of the day's table (world.ts `dayTable`): the sun from 20 degrees down to overhead. */
-export const DAY = { wide: 128, low: -20, high: 90 } as const;
 
 /**
  * The gate's own climate (globe.ts Planet `here`, land.ts `here`: the same): its summer's warmth at its ground, °C, its rain, m a year, how fast its air
@@ -156,6 +159,16 @@ float ruggedHere(vec3 x, vec4 m) { return cutBy(same3In(u_wideCell[${WIDE - 1}],
  * curve kept, more as it gets very bright, which whitens it (the sun, the moon, the sky round them). In the dark, the eye's rods take over from its cones
  * (u_adapted, glSky360.ts setSky): from some 3 cd/m² down to 0.003 the colours fade to a dim blue-grey, blues the brightest (Purkinje's shift), as the 2D's nights are.
  */
+/** GLSL: what a colour reflects of the light, its sRGB made linear (IEC 61966-2-1, within 0.002 by a cubic: light.ts reflects is the exact one). */
+export const REFLECTS_GLSL = `
+#ifndef REFLECTS_GLSL_
+#define REFLECTS_GLSL_
+vec3 reflects(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+#endif
+`;
 export const TONE_GLSL = `
 #ifndef TONE_GLSL_
 #define TONE_GLSL_
@@ -212,11 +225,14 @@ uniform sampler2D u_through;
 // The light scattered many times, per unit of scattering (Hillaire 2020: by the sun's height there and the height); whether its table is there.
 uniform sampler2D u_manyTimes;
 uniform float u_manyOn;
-// The brightest moon in the night: its way, as the planet has it; its light on the air, as a share of the star's (none: a 0).
-uniform vec3 u_moonAt;
-uniform vec4 u_moonLight;
+// Its other bodies, the brightest first (world.ts bodyLightsOf: its moons, its giant, its other suns): each one's way, as the planet has it; its light on
+// the air, as a share of the star's; whether it is there (none: its a 0, and those after it), bright enough to count by day (2) or only at night (1).
+uniform vec3 u_bodyAt[${BODIES_LIT}];
+uniform vec4 u_bodyLight[${BODIES_LIT}];
 // The air's own glow at night (airglow): its light per radius in the middle of its layer, of its own (not the star's); the layer's middle and half width.
 uniform vec3 u_airglow;
+// The night's own light on level ground (world.ts nightLightOf: the airglow's, the starlight's), as a share of the Sun's from the Earth.
+uniform vec3 u_night;
 uniform vec2 u_glowAt;
 // How thick the gas, the dust, the haze and the ozone are so high up (radii; under the gate's ground, thicker).
 vec4 densities(float high) {
@@ -226,7 +242,8 @@ vec4 densities(float high) {
 vec3 takesAt(vec4 n) { return u_gasTakes * n.x + u_dustTakes * n.y + u_hazeTakes * n.z + u_ozoneTakes * n.w; }
 // How much of the sun's light is left so high up, at that height of it (its sine): its table holds the air's optical depth and how much of its disc shows.
 vec3 sunThrough(float high, float sun) {
-  vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / u_airs.z, 0.0, 1.0)));
+  // (An airless world's top 0: every height its ground's.)
+  vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(u_airs.z, 1e-9), 0.0, 1.0)));
   vec4 t = textureLod(u_through, (at * vec2(${TABLE.sun - 1}.0, ${TABLE.high - 1}.0) + 0.5) / vec2(${TABLE.sun}.0, ${TABLE.high}.0), 0.0);
   return t.a * exp(-t.rgb);
 }
@@ -258,11 +275,19 @@ void airLight(vec3 o, vec3 d, float t0, float t1, int steps, float lean, out vec
   vec3 gasPhase = vec3(phaseR(c));
   vec3 dustPhase = phaseCS(u_dustG, c);
   vec3 hazePhase = phaseCS(vec3(u_airs2.w), c);
-  bool moon = u_moonLight.a > 0.0;
-  float cm = dot(d, u_moonAt);
-  vec3 gasPhaseM = vec3(phaseR(cm));
-  vec3 dustPhaseM = moon ? phaseCS(u_dustG, cm) : vec3(0.0);
-  vec3 hazePhaseM = moon ? phaseCS(vec3(u_airs2.w), cm) : vec3(0.0);
+  // (Each other body's phases along this way, once: as many as are there.)
+  vec3 gasPhaseM[${BODIES_LIT}];
+  vec3 dustPhaseM[${BODIES_LIT}];
+  vec3 hazePhaseM[${BODIES_LIT}];
+  int moons = 0;
+  for (int m = 0; m < ${BODIES_LIT}; m++) {
+    if (u_bodyLight[m].a <= 0.0) break;
+    float cm = dot(d, u_bodyAt[m]);
+    gasPhaseM[m] = vec3(phaseR(cm));
+    dustPhaseM[m] = phaseCS(u_dustG, cm);
+    hazePhaseM[m] = phaseCS(vec3(u_airs2.w), cm);
+    moons = m + 1;
+  }
   vec3 thr = vec3(1.0);
   vec3 sum = vec3(0.0);
   float before = 0.0;
@@ -287,9 +312,10 @@ void airLight(vec3 o, vec3 d, float t0, float t1, int steps, float lean, out vec
     float h0 = max(high, 0.0);
     float sun = dot(at, u_sunAt) / r;
     vec3 S = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase) + manyTimes(h0, sun) * scatter;
-    if (moon) {
-      float mu = dot(at, u_moonAt) / r;
-      S += u_moonLight.rgb * (sunThrough(h0, mu) * (sg * gasPhaseM + sd * dustPhaseM + sh * hazePhaseM) + manyTimes(h0, mu) * scatter);
+    for (int m = 0; m < ${BODIES_LIT}; m++) {
+      if (m >= moons) break;
+      float mu = dot(at, u_bodyAt[m]) / r;
+      S += u_bodyLight[m].rgb * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);
     }
     sum += thr * S * w;
     thr *= exp(-ext * dt);
@@ -301,21 +327,15 @@ void airLight(vec3 o, vec3 d, float t0, float t1, int steps, float lean, out vec
   float inGlow = inBall(o, d, t0, t1, 1.0 + u_glowAt.x + wide) - inBall(o, d, t0, t1, 1.0 + u_glowAt.x - wide);
   light = u_star * sum + u_airglow * inGlow * (length(o) < 1.0 + u_glowAt.x ? thr : vec3(1.0));
 }
-// The same as the eye sees it: what it lets through, greyed as the eye is used to the colour of the light (but where the sun is low); its light, exposed.
+// What the air lets through along the way, and its light as the eye sees it (exposed, through its curve): the far trees' dots' (forest.ts). Its colour
+// as it is: greyed before, as if the eye were used to it, which no eye is (docs/real-sky-plan/05 phase 3).
 void airAlong(vec3 o, vec3 d, float t0, float t1, int steps, out vec3 through, out vec3 shines) {
   vec3 light;
   // (From inside the air, closer steps near the eye, where it is thickest; from above it, near the far end, the ground.)
   airLight(o, d, t0, t1, steps, length(o) - 1.0 < u_airs.z ? 1.7 : -1.7, through, light);
-  through = mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25);
   shines = asSeen(u_globe.z * light);
 }
 vec3 throughAir(vec3 c, vec3 through, vec3 shines) { return 1.0 - (1.0 - min(c * through, vec3(1.0))) * (1.0 - shines); }
-// The land's own colours (lit as the 2D lights it, darker than its sky would) as the eye has them: dimmed only once it is less open than half a day's eye,
-// over a bright planet from high up; never brightened in the dark (the 2D's nights are already as the eye takes them).
-vec3 landSeen(vec3 c) {
-  float k = u_adapted.x > 0.0 ? min(1.0, 2.0 * u_adapted.x) : 1.0;
-  return k < 1.0 ? 1.0 - pow(max(1.0 - c, vec3(1e-4)), vec3(k)) : c;
-}
 // Where a way from the eye comes to a ball round the planet's middle (high: over the ground): the nearer and the farther; none: x > y.
 vec2 meets(vec3 up, vec3 d, float high) {
   float r = 1.0 + u_globe.y;
@@ -333,7 +353,13 @@ export const GLOBE_GLSL = `${ZERO_GLSL}
 ${AIR_GLSL}
 // Whether the sky draws the land under it from high up (1), or the planet terrain does (0: docs/PLANET_TERRAIN_PLAN.md phase 4).
 uniform float u_flatLand;
-uniform sampler2D u_day;
+// The light the whole sky sends down on level ground, by its height and the star's there (skyLight.ts, docs/real-sky-plan/05 phase 1): on the unit
+// the 2D's day table had (glSky360.ts GLOBE_UNITS).
+${SKY_LIGHT_GLSL}
+// How open the eye is: its exposure times how it has adapted (glSky360.ts, the sky's own); how much of the star's light an eclipse leaves.
+uniform float u_eye;
+uniform float u_sunShows;
+${REFLECTS_GLSL}
 // Its map (globeMap.ts): its height over its sea (m), its warmth (°C), its rain (m a year), how mountainous it is; the way from the gate's land to it.
 uniform samplerCube u_map;
 uniform mat3 u_toMap;
@@ -404,11 +430,6 @@ vec4 mapAt(vec3 d, out vec4 w) {
 // How high over the gate's ground its land stands the way d, at the flat place p, m, over its relief as it was last read (reliefAt: the sum of the two is land.ts farHeight, less of it
 // near its sea: relief.ts shored).
 float overAt(vec3 d, vec2 p, vec4 m, float px) { return m.x + u_land.x + shored(m.x, midAt(d, px, m.x), whole_, mean_) - byShore_ * whole_; }
-// The light on level ground at that height of the sun: as the 2D scene lights its land, for an eye used to it; from space, with no such eye.
-vec3 dayAt(float sun) {
-  float a = clamp((degrees(asin(clamp(sun, -1.0, 1.0))) - ${f(DAY.low)}) / ${f(DAY.high - DAY.low)}, 0.0, 1.0) * ${DAY.wide - 1}.0 + 0.5;
-  return mix(textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.25), 0.0).rgb, textureLod(u_day, vec2(a / ${DAY.wide}.0, 0.75), 0.0).rgb, u_globe.w);
-}
 // Its sea's colour where its floor lies so far over it, m (coasts.ts seaAt: the same).
 ${SEA_GLSL.trim()}
 // Its covers, as the land near one has them (cover.ts: their chain, their tones now).
@@ -511,21 +532,68 @@ ${COVERS.map((_, i) => `  cw${i}_ = was${i}_;`).join('\n')}
 // The ground or the sea the way d as it is lit: n as the land lies there, in the chart's axes carried there; look: the way to the eye from there, as the eye has it (u_eyeTurn).
 // (The sun and that way in the chart's axes too, as n: by the gate's carried there and the eye's own, they turned apart the further from the gate, and the sun in the sea was a
 // star and a streak on the planet's other side: 2026-12-13. Nothing one sees lies opposite the chart's middle, where its axes have no way.)
-vec3 litGround(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w, vec3 look) {
+// The light on the land the way d (as the planet has it), so high over the gate's ground (m): its star's, as the air leaves it on its way down there
+// (sunThrough: by the air's composition, gone as the star's disc sets: no twilight of its own), and what the whole sky sends down there (skyLightAt: the
+// twilight's light is the sky's), its brightest moon's the same way; the stronger's straight down its way (direct; from: as the land there has its
+// axes, the chart's carried there), the rest from all of the sky (ambient); as a white matte ground gives it off, for the eye as it is open. Light.ts
+// starLight's, at each place its own height and its own star's height: docs/real-sky-plan/05 phase 3. The terrain near lit by it too, pixel by pixel
+// (glTrial.ts): one light near and far, nothing switched between two.
+${MIST_GLSL}
+void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 from) {
+  float up = max(0.0, high - u_land.x) / R_;
   vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;
+  vec3 star = u_star * (u_eye / 3.1415927);
+  vec3 sunDirect = star * u_sunShows * sunThrough(up, sun.y);
+  ambient = star * u_sunShows * skyLightAt(up, sun.y);
+  direct = sunDirect;
+  from = sun;
+  // (Its other bodies' (light.ts starLight): by day only the bright (a second sun, a lit giant), a moon's a hundred-thousandth of the sun's or less. Each
+  // through the air its own way; the strongest down its way, one within 3 degrees of it with it (a close pair's: one shadow), the rest as they light level
+  // ground.)
+  for (int m = 0; m < ${BODIES_LIT}; m++) {
+    if (u_bodyLight[m].a <= 0.0) break;
+    if (u_bodyLight[m].a < 1.5 && sun.y >= 0.1) continue;
+    vec3 body = carried(u_bodyAt[m], d, u_chart[1]) * u_chart;
+    if (body.y <= -0.1) continue;
+    vec3 bodyLight = star * u_bodyLight[m].rgb;
+    vec3 bodyDirect = bodyLight * sunThrough(up, body.y);
+    ambient += bodyLight * skyLightAt(up, body.y);
+    float now = dot(direct, vec3(0.2126, 0.7152, 0.0722));
+    if (now > 0.0 && dot(body, from) > 0.9986295) direct += bodyDirect;
+    else if (dot(bodyDirect, vec3(0.2126, 0.7152, 0.0722)) > now) {
+      ambient += direct * max(0.0, from.y);
+      direct = bodyDirect;
+      from = body;
+    } else ambient += bodyDirect * max(0.0, body.y);
+  }
+  // (Through the weather's fog and dust over it: its direct light dimmed, the shade given what they scatter on down; docs/real-sky-plan/05 phase 6.)
+  mistVeil(high, direct, ambient, from.y);
+  // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
+  ambient += u_night * (u_eye / 3.1415927);
+}
+// The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
+// of the light reaches it (the land's own shadow, where it is worked out: 1 from the sky's shader).
+vec3 litGround(vec3 d, vec3 q, float high, vec3 n, float px, float home, vec4 m, vec4 w, vec3 look, float open_) {
   look = carried(u_eyeTurn * look, d, u_chart[1]) * u_chart;
   vec4 g = groundAt(d, q, high, n, px, home, m, w);
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), g.a));
-  // (Level ground has the light as it is; a low sun brings out every slope.)
-  float share = mix(0.5, 0.82, u_globe.w) * smoothstep(-0.02, 0.08, sun.y);
-  vec3 day = dayAt(sun.y);
-  // (No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
-  float shade = 1.0;
-  vec3 c = g.rgb * day * (1.0 - share + share * shade * clamp(max(0.0, dot(n, sun)) / max(0.22, sun.y), 0.0, 1.9));
-  // The sun in the sea.
-  if (g.a > 0.0 && sun.y > -0.02) {
-    float shine = max(0.0, dot(normalize(look + sun), vec3(0.0, 1.0, 0.0)));
-    c += g.a * shade * sunThrough(0.0, sun.y) * (0.5 * pow(max(shine, 1e-4), 90.0) + 0.5 * pow(max(shine, 1e-4), 900.0)) * smoothstep(-0.02, 0.1, sun.y);
+  vec3 direct, ambient, from;
+  starLitAt(d, high, direct, ambient, from);
+  // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
+  // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
+  float facing = dot(n, from);
+  float lit = max(0.0, 0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5)) * 0.75;
+  vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));
+  // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
+  // 2 % straight down, all of it grazing).
+  vec3 sun = carried(u_sunAt, d, u_chart[1]) * u_chart;
+  if (g.a > 0.0 && sun.y > 0.0) {
+    vec3 half_ = normalize(look + sun);
+    float shine = max(0.0, half_.y);
+    float reflected = 0.02 + 0.98 * pow(1.0 - max(dot(look, half_), 0.0), 5.0);
+    float up = max(0.0, high - u_land.x) / R_;
+    vec3 starLit = u_star * u_sunShows * (u_eye / 3.1415927) * sunThrough(up, sun.y);
+    c += g.a * reflected * starLit * sun.y * (6.1 * pow(max(shine, 1e-4), 90.0) + 56.8 * pow(max(shine, 1e-4), 900.0));
   }
   return c;
 }
@@ -539,6 +607,7 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
   vec2 land = meets(up, d, globeUnder_);
   bool hits = land.x <= land.y && land.x > 0.0;
   vec3 c = behind;
+  bool landHere = false;
   if (hits && u_flatLand > 0.5) {
     vec3 at = normalize(o + d * land.x);
     float grazing = max(0.06, -dot(at, d));
@@ -560,7 +629,8 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
     if (wide < 4000.0) n = normalize(vec3(h - reliefAt(q + e * ex, high_, wide), e, h - reliefAt(q + e * ez, high_, wide)));
     whole_ = whole;
     h += overAt(at, p, m, wide);
-    c = landSeen(litGround(at, q - vec3(${OWN_AT.map((v) => v.toFixed(2)).join(', ')}), h, n, wide, home, m, w, -d * u_eyeTurn));
+    c = litGround(at, q - vec3(${OWN_AT.map((v) => v.toFixed(2)).join(', ')}), h, n, wide, home, m, w, -d * u_eyeTurn, 1.0);
+    landHere = true;
   }
   vec3 through;
   vec3 light;
@@ -579,6 +649,9 @@ vec3 globeOver(vec3 behind, vec3 d, float px) {
       through *= far;
     }
   }
+  // (The land as it is lit, what the air lets through of its light and what it adds, all through the eye's curve at once: docs/real-sky-plan/05 phase 3.
+  // Before, the land's colour as the 2D lit it, seen through the air greyed, its light laid over as a screen.)
+  if (landHere) return asSeen(c * through + u_globe.z * light);
   through = mix(vec3(dot(through, vec3(0.2126, 0.7152, 0.0722))), through, 0.25);
   return throughAir(c, through, asSeen(u_globe.z * light));
 }`;

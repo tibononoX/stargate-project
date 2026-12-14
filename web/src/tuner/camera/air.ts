@@ -131,6 +131,70 @@ export function sunPath(a: AirLayers, high: number, sun: number, wide = 0.0047):
   return { depth, shows };
 }
 /** How much of the sun's light is left `high` up (radii), the sun's height's sine `sun`. */
+/**
+ * The weather's own air near the ground (docs/real-sky-plan/05 phase 6): its fog's and its blown dust's, each by how far one sees in it at its
+ * thickest (the visibility: Koschmieder's 3.912 over the distance at which a dark thing is lost, a contrast of 2 %; WMO: thick fog 50 to 200 m,
+ * a severe dust storm under 500 m) and how high it lies (m: a valley fog some 200 m deep, blown dust raised a kilometre or two). `fogLight`: what
+ * a fog's droplets give back of the light that falls on them (white: all of it); the dust gives back its own colour's (lib/atmosphere.ts DUST_ALBEDO).
+ */
+export const MIST = { fogSees: 200, fogHigh: 200, dustSees: 500, dustHigh: 1500 } as const;
+/** The weather's fog and dust (0 to 1, shared weather.ts) as what each takes of the light a metre at the gate's ground, and how high each lies: [fog, its height, dust, its height]. */
+export function mistOf(w: { fog: number; dust: number }): [number, number, number, number] {
+  return [(3.912 * Math.max(0, Math.min(1, w.fog))) / MIST.fogSees, MIST.fogHigh, (3.912 * Math.max(0, Math.min(1, w.dust))) / MIST.dustSees, MIST.dustHigh];
+}
+
+/**
+ * GLSL, once a shader: the weather's fog and blown dust near the ground (mistOf; glSky360.ts setSky): what each takes of the light a metre where the eye
+ * is and how high each lies (m), the eye's height (m, the chart's); the light each gives back, as the scene counts light (the land's light where the eye
+ * is, white for the fog, the dust's colour for it). `mistAlong`: what a way so far from the eye, rising so much, crosses of each. `mistVeil`: the light
+ * at a place so high, its direct light coming down at so steep a sine, through what of each is over it: its direct light dimmed, what they take of it
+ * given to the shade as much as goes on down (two streams, Bohren 1987: what a layer sends back up (1 - g) tau / (2 + (1 - g) tau), the fog's g 0.85,
+ * the dust's 0.7, the dust's own colour). None at all where there is none.
+ */
+export const MIST_GLSL = `
+#ifndef MIST_GLSL_
+#define MIST_GLSL_
+uniform vec4 u_mist;
+uniform float u_mistEye;
+uniform vec3 u_mistFog;
+uniform vec3 u_mistDust;
+vec2 mistAlong(float off, float rise) {
+  if (u_mist.x + u_mist.z <= 0.0) return vec2(0.0);
+  vec2 high = vec2(u_mist.y, u_mist.w);
+  vec2 k = clamp(rise / high, vec2(-8.0), vec2(30.0));
+  vec2 thick = mix(high * (1.0 - exp(-k)) / max(abs(rise), 1e-3) * sign(rise), vec2(1.0), step(abs(k), vec2(1e-3)));
+  return vec2(u_mist.x, u_mist.z) * thick * off;
+}
+void mistVeil(float high, inout vec3 direct, inout vec3 ambient, float sine) {
+  if (u_mist.x + u_mist.z <= 0.0) return;
+  vec2 hh = vec2(u_mist.y, u_mist.w);
+  vec2 tau = vec2(u_mist.x, u_mist.z) * hh * exp(clamp(-(high - u_mistEye) / hh, vec2(-30.0), vec2(8.0))) / max(sine, 0.05);
+  vec2 lost = 1.0 - exp(-tau);
+  vec2 down = 1.0 - tau * vec2(0.15, 0.3) / (2.0 + tau * vec2(0.15, 0.3));
+  vec3 gone = direct * max(sine, 0.0);
+  direct *= (1.0 - lost.x) * (1.0 - lost.y);
+  ambient += gone * (lost.x * down.x + (1.0 - lost.x) * lost.y * down.y * vec3(${DUST_ALBEDO.join(', ')}));
+}
+#endif
+`;
+/** What MIST_GLSL's mistVeil does, on the CPU: the light at the eye (glTrial.ts starLit), the layers as setSky gives them (`mist`: what each takes where the eye is). */
+export function mistVeil(mist: readonly [number, number, number, number], light: { direct: readonly number[]; ambient: readonly number[]; from: readonly number[] }): { direct: V3; ambient: V3 } {
+  if (mist[0] + mist[2] <= 0) return { direct: [light.direct[0]!, light.direct[1]!, light.direct[2]!], ambient: [light.ambient[0]!, light.ambient[1]!, light.ambient[2]!] };
+  const sine = Math.max(light.from[1]!, 0.05);
+  const [tf, td] = [(mist[0] * mist[1]) / sine, (mist[2] * mist[3]) / sine];
+  const [lf, ld] = [1 - Math.exp(-tf), 1 - Math.exp(-td)];
+  const [df, dd] = [1 - (tf * 0.15) / (2 + tf * 0.15), 1 - (td * 0.3) / (2 + td * 0.3)];
+  const gone = light.direct.map((c) => c * Math.max(light.from[1]!, 0));
+  return {
+    direct: light.direct.map((c) => c * (1 - lf) * (1 - ld)) as unknown as V3,
+    ambient: light.ambient.map((c, i) => c + gone[i]! * (lf * df + (1 - lf) * ld * dd * DUST_ALBEDO[i]!)) as unknown as V3,
+  };
+}
+/** What the weather's layers take a metre where the eye is, `y` m over the gate's ground (none under 300 m below it), as MIST_GLSL's u_mist has them. */
+export function mistAtEye(mist: readonly [number, number, number, number], y: number): [number, number, number, number] {
+  const h = Math.max(-300, y);
+  return [mist[0] * Math.exp(-h / mist[1]), mist[1], mist[2] * Math.exp(-h / mist[3]), mist[3]];
+}
 export function sunLeft(a: AirLayers, high: number, sun: number): V3 {
   const { depth, shows } = sunPath(a, high, sun);
   return depth.map((d) => shows * Math.exp(-d)) as V3;

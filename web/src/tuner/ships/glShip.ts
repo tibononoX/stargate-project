@@ -8,6 +8,11 @@
 // the ramp and through the windshield, or past the hull (each outline's own share of it, Lambert's), the sun where nothing stands in its way (a
 // picture of the ship drawn from the sun, its depths). Its nozzles glow once its pods are out, a soft light round each seen from behind. The glass mirrors the sky more the flatter one looks along it. On the trees' grass, its
 // shadow laid on it (planar, by the stencil).
+// In Play in 3D (docs/jumper-plan/09-flight.md) it is drawn into the scene's own context (`inWorld`: `prepare`, `drawIn`, `cast`): where it is parked on the
+// chart, no grass nor stencil of its own, its shadow in the land's maps; lit as the land is (docs/real-sky-plan/05; its program compiled with `WORLD`): what
+// its colours reflect (sRGB made linear) under the world's light, the star's where it falls, the sky's as much as a face looks up, the sunlit ground's as
+// much as it looks down, its own lamps and glows in lux and cd/m² as the eye is open (bright at night, faint by day), all through the eye's curve once a
+// pixel (light.ts LAND_SEEN_GLSL `asSeen`). The viewer keeps its own fixed day.
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
@@ -21,6 +26,9 @@ import { across, podPlaces, type Place } from './pods.ts';
 import { weaponAt } from './weapons.ts';
 import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ramp.ts';
 import { SHAPE, ends } from './shape.ts';
+import { LAND_SEEN_GLSL } from '../camera/light.ts';
+import { GATE_LAMPS_GLSL } from '../camera/lamps.ts';
+import { WORLD_CORNER_GLSL } from '../camera/glsl.ts';
 
 type V3 = readonly [number, number, number];
 type Part = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; order: WebGLBuffer; count: number };
@@ -93,8 +101,15 @@ const FRAME = (() => {
 })();
 /** The picture drawn from the sun: so many px square. */
 const SUN_PX = 2048;
+/**
+ * The sun's picture of it (its depths): its lookup off the surface by 4 mm and so much more as the sun grazes it (m); drawn again in the scene only as the
+ * sun's way in its own frame changes by more than `step` (each of its parts), not with every beat's last digits as the chart moves under it in flight (the
+ * owner, 2026-12-14, flying to a moon: "lights flickering", its windshield frame's band lit and shaded from one frame to the next).
+ */
+export const SUN_SHADOW = { slope: 0.012, step: 1e-3 } as const;
+const SUN_SLOPE = SUN_SHADOW.slope;
 
-const VS = `#version 300 es
+const vsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int;
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_normal;
@@ -113,7 +128,11 @@ uniform mat4 u_place;
 // A nozzle's glow: a picture held up to the eye, its right and its up.
 uniform vec3 u_right; uniform vec3 u_up;
 out vec3 v_normal; out vec3 v_colour; out vec3 v_at; out vec3 v_hull; out vec3 v_world; out vec4 v_local; flat out vec3 v_how;
-vec3 turned(vec3 d) { return vec3(d.x, d.y * u_turn.z + d.z * u_turn.w, d.z * u_turn.z - d.y * u_turn.w); }
+${world ? `// In the world: its own frame to the chart's (parkedMatrix), where it is there, and the air before it from the eye (glsl.ts round_).
+uniform mat4 u_park;
+out vec3 v_chart;
+${WORLD_CORNER_GLSL}
+` : ''}vec3 turned(vec3 d) { return vec3(d.x, d.y * u_turn.z + d.z * u_turn.w, d.z * u_turn.z - d.y * u_turn.w); }
 void main() {
   v_normal = mat3(u_place) * turned(a_normal); v_colour = a_colour; v_at = a_at; v_local = a_local; v_how = a_how;
   vec3 hinge = vec3(0.0, u_turn.xy);
@@ -123,21 +142,59 @@ void main() {
   v_world = q;
   // From the sun.
   if (u_pass == 3) { gl_Position = u_light * vec4(v_hull, 1.0); return; }
-  // Its shadow: laid on the ground along the sun.
+${world ? '  v_chart = (u_park * vec4(q, 1.0)).xyz;\n  round_(v_chart);\n' : ''}  // Its shadow: laid on the ground along the sun.
   if (u_pass == 1) q = vec3(q.x - u_sun.x / u_sun.y * q.y, 0.002, q.z - u_sun.z / u_sun.y * q.y);
   gl_Position = u_view * vec4(q, 1.0);
 }`;
 
 // Pass 0 its colours, 1 its shadow, 2 its glass, 3 its depths from the sun, 4 its nozzles' glow.
-const FS = `#version 300 es
+/** How much light its lamps overhead and those by them give, lux to a unit of their terms in the shader (some 300 lux on its floor, its beams' pools more). */
+const LAMP_LUX = 1000;
+/** How bright what glows of it is, cd/m²: its lamps' tubes and sheets, its beacon, its nozzles, its headlight (a lamp's diffuser to an LED's). */
+const GLOWS = { lamp: 4000, beacon: 3000, engine: 20000, head: 20000 } as const;
+/**
+ * What of its lit parts goes with which of its lamps (camera/jumperHere.ts lampsAsked): over `roof` (m over its floor), with the lamps overhead of its room
+ * (its hung lamps, its ceiling's); in the cockpit forward of `dash.along` (m from the bulkhead) and under `dash.high`, with its dashboard (its desks, its
+ * console, the dash); the rest, its bays' lamps in both rooms and the cockpit's white panels on the walls, with its side lamps.
+ */
+export const COCKPIT_GLOWS = { roof: 1.75, dash: { along: 1.9, high: 1.1 } } as const;
+/**
+ * The side lamps a tad warmer (the owner, 2026-12-14: "make the side lights a tad warmer"): their light's colour (before, 1, 0.85, 0.65); their faces' own
+ * colour (room.ts WARM, the white panels) times `face`.
+ */
+export const SIDE_WARM = { light: [1, 0.8, 0.57] as V3, face: [1, 0.94, 0.84] as V3 } as const;
+const fsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
+${world ? '#define WORLD' : ''}
 in vec3 v_normal; in vec3 v_colour; in vec3 v_at; in vec3 v_hull; in vec3 v_world; in vec4 v_local; flat in vec3 v_how;
-uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_eye; uniform vec2 u_power; uniform float u_drive; uniform float u_glow; uniform float u_door; uniform float u_head; uniform float u_lift;
+uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_shipEye; uniform vec2 u_power; uniform vec2 u_panels; uniform float u_drive; uniform float u_glow; uniform float u_door; uniform float u_head; uniform float u_lift;
 // The ramp's outline where it is now; what the sun sees of the ship (its depths), and how a place of the hull is put on that.
 uniform vec3 u_lid[6]; uniform mat4 u_light; uniform sampler2DShadow u_lit; uniform vec4 u_turn;
 // The picture of the windshield frame's glyphs.
 uniform sampler2D u_glyphs;
 uniform highp int u_zero;
+#ifdef WORLD
+// The world's light (light.ts starLight, groundLight), as the eye is open: the star's on a face turned to it, after the air; the whole sky's on level
+// ground; what the sunlit ground round about sends up onto a face turned down; how much one cd/m² is of it (the eye's exposure: glSky360.ts SUN_CD).
+uniform vec3 u_direct; uniform vec3 u_ambient; uniform vec3 u_groundLight; uniform float u_cd;
+${LAND_SEEN_GLSL}
+// Where a place of it is on the chart, and the air before it from the eye: what it leaves of the light by colour and what it adds, how much of the sun
+// the land leaves there (glsl.ts round_).
+in vec3 v_chart; in vec4 v_air; in vec4 v_shine;
+uniform mat4 u_park; uniform vec3 u_eyeAt;
+${GATE_LAMPS_GLSL}
+// The place's lamps on a face of it, as on all else (lamps.ts: his flashlight, the gate's light), the way it faces turned into the chart's.
+vec3 lamps_(vec3 n) { return lampsOn(v_chart, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }
+// Through the air before it, as the land: what it leaves of its light and what it adds, then the eye's curve. Its second: how much of what is behind it
+// it hides (the glass: what is seen through it has its own air already); what glows on its own, its air left out, as the gate's lights.
+vec3 seen_(vec3 x, float shows) { return asSeen(x * v_shine.rgb + v_air.rgb * shows); }
+// (Its lamps' light, lux, as the eye takes it; what glows, cd/m², the same.)
+#define LUX(x) ((x) * ${f(LAMP_LUX / Math.PI)} * u_cd)
+#define CD(x) ((x) * u_cd)
+#else
+// The day's light where it stands (1 each in the viewer: its own day) and how much of it comes from the sun (1: a clear day's share; 0: none).
+uniform vec3 u_day; uniform float u_strong;
+#endif
 out vec4 o;
 ${OPENINGS}
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -149,21 +206,36 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float fbm3(vec3 p) { return 0.55 * vn3(p) + 0.3 * vn3(p * 2.03 + 7.1) + 0.15 * vn3(p * 4.1 + 3.3); }
+#ifdef WORLD
+// The sky a way looks at, and the ground under the skyline, as bright as each lights level ground (a white ground's radiance: the sky's as even).
+vec3 sky(vec3 d) { return mix(u_groundLight, u_ambient, smoothstep(-0.04, 0.04, d.y)); }
+// The light a face open all round takes: the sky's as much as it looks up, the sunlit ground's as much as it looks down.
+vec3 open_(vec3 n) { return u_ambient * (0.5 + 0.5 * n.y) + u_groundLight * (0.5 - 0.5 * n.y); }
+// Its paint in the world's light: what it reflects of the sky's, the ground's and the star's where it falls, a dull gloss of the star and of the sky.
+vec3 paint(vec3 col, vec3 n, float sheen) {
+  vec3 v = normalize(u_shipEye - v_world);
+  float nl = dot(n, u_sun);
+  vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0) * v_shine.w + lamps_(n));
+  lit += sheen * (u_direct * 0.07 * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * step(0.0, nl) * v_shine.w + sky(reflect(-v, n)) * 0.25 * pow(1.0 - max(dot(n, v), 0.0), 5.0));
+  return seen_(lit, 1.0);
+}
+#else
 // The sky a way looks at, and the grass under the skyline.
 vec3 sky(vec3 d) {
-  return d.y > 0.0 ? mix(vec3(0.8, 0.88, 0.95), vec3(0.4, 0.58, 0.9), pow(d.y, 0.6)) : mix(vec3(0.62, 0.68, 0.52), vec3(0.34, 0.41, 0.23), min(1.0, -d.y * 3.0));
+  return (d.y > 0.0 ? mix(vec3(0.8, 0.88, 0.95), vec3(0.4, 0.58, 0.9), pow(d.y, 0.6)) : mix(vec3(0.62, 0.68, 0.52), vec3(0.34, 0.41, 0.23), min(1.0, -d.y * 3.0))) * u_day;
 }
 // The day's light on a surface: the sun warm, the shade lit by the sky from above and by the ground from under.
 vec3 paint(vec3 col, vec3 n, float sheen) {
   float nl = dot(n, u_sun);
-  float d = smoothstep(-0.08, 0.6, nl) * smoothstep(-0.05, 0.12, u_sun.y);
+  float d = u_strong * smoothstep(-0.08, 0.6, nl) * smoothstep(-0.05, 0.12, u_sun.y);
   vec3 around = mix(vec3(0.33, 0.33, 0.25), vec3(0.38, 0.47, 0.66), smoothstep(-0.7, 0.5, n.y));
-  vec3 lit = mix(col * around, col * vec3(1.27, 1.2, 0.98), d);
-  vec3 v = normalize(u_eye - v_world);
-  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * d * 0.2 + sky(reflect(-v, n)) * 0.09 * pow(1.0 - max(dot(n, v), 0.0), 3.0));
+  vec3 lit = mix(col * around, col * vec3(1.27, 1.2, 0.98), d) * u_day;
+  vec3 v = normalize(u_shipEye - v_world);
+  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * d * 0.2 * u_day + sky(reflect(-v, n)) * 0.09 * pow(1.0 - max(dot(n, v), 0.0), 3.0));
   float lum = dot(lit, vec3(0.3, 0.59, 0.11)); lit = mix(vec3(lum), lit, 1.08);
   return pow(max(lit, 0.0), vec3(0.9));
 }
+#endif
 // Its cell's edges: a wall darker to its foot; on a face, shade at the foot of a wall, a plate's rim worn pale, a seam a thin line.
 vec3 marked(vec3 col, float kind, float gap, float fine) {
   // (A carved line: dark at its bottom, a pale lip just beside it.)
@@ -250,9 +322,11 @@ vec3 through(int which, vec3 p) {
 }
 // How much of the sun reaches a place inside or on the ramp, past the ship itself: soft over a centimetre or two, and none by the half of it that is
 // in a corner, where what it is seen beside can't be told from what is over it. (What touches it, or is 2 mm behind it, is over it too: else a thin
-// bright line runs down each corner.)
+// bright line runs down each corner.) Off the surface the more as the sun grazes it (its slope's), else a face nearly along its light flickers lit and
+// shaded from one picture to the next (in flight, seen by its windshield's frame: "lights flickering").
 float sunny(vec3 p, vec3 n) {
-  vec3 q = (u_light * vec4(p + n * 0.004, 1.0)).xyz * 0.5 + 0.5;
+  float graze = sqrt(max(0.0, 1.0 - dot(n, u_sun) * dot(n, u_sun)));
+  vec3 q = (u_light * vec4(p + n * (0.004 + ${f(SUN_SLOPE)} * graze), 1.0)).xyz * 0.5 + 0.5;
   float sum = 0.0;
   for (int k = 0; k < 9; k++) sum += texture(u_lit, vec3(q.xy + vec2(k % 3 - 1, k / 3 - 1) * ${f(1.6 / SUN_PX)}, q.z + 0.0002));
   return clamp(sum / 3.6 - 1.5, 0.0, 1.0);
@@ -266,6 +340,28 @@ float fore(vec3 p) { return (p.z + ${f(LEAN)} * (p.y - ${f(FLOOR)}) - ${f(Number
 float side(vec3 p, vec3 n) { float a = fore(p); return abs(a) < ${f(Number((THICK / 2 + 0.01).toFixed(4)))} ? dot(n, ${vec([0, Number((LEAN / Math.hypot(1, LEAN)).toFixed(4)), Number((1 / Math.hypot(1, LEAN)).toFixed(4))])}) : a; }
 // How far the lamps of the room a place is in are lit: the cockpit's, or the aft cabin's (and what is aft of that, the ramp).
 float mine(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? u_power.x : u_power.y; }
+// How far its side lamps (the lamps of its bays and their grooves, in both rooms; the cockpit's white panels) and its dashboard (its desks, its console,
+// the dash) are lit, apart from its lamps overhead (ShipLook panels; the owner: "Side lamps from the aft should be part of the same group as cockpit side
+// lights"); the aft cabin has no dashboard: its pale light, as its own lamps overhead.
+vec2 panels(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? u_panels : vec2(u_panels.x, u_power.y); }
+// The second channel of the light near the walls: in the cockpit its desks' pale blue; in the aft cabin its grooves', warm, with its lamps overhead.
+vec3 paleOf(vec3 p, vec3 n) { return side(p, n) >= 0.0 ? vec3(0.72, 0.95, 1.1) : vec3(1.0, 0.9, 0.74); }
+// How far what glows there is lit: up in its roof with the lamps overhead of its room; in the cockpit low and forward with its dashboard; else with its
+// side lamps.
+float glowing(vec3 p, vec3 n) {
+  bool fore = side(p, n) >= 0.0;
+  if (p.y > ${f(Number((FLOOR + COCKPIT_GLOWS.roof).toFixed(4)))}) return fore ? u_power.x : u_power.y;
+  return fore && p.z > ${f(Number((BULKHEAD + COCKPIT_GLOWS.dash.along).toFixed(4)))} && p.y < ${f(Number((FLOOR + COCKPIT_GLOWS.dash.high).toFixed(4)))} ? u_panels.y : u_panels.x;
+}
+// The side lamps' light: a warm white, warmer than the lamps overhead (the owner: "make the side lights a tad warmer").
+const vec3 SIDE_WARM = ${vec(SIDE_WARM.light)};
+// What glows there tinted: the side lamps' warmer, the rest as they are.
+vec3 glowTint(vec3 p, vec3 n) {
+  bool fore = side(p, n) >= 0.0;
+  bool roof = p.y > ${f(Number((FLOOR + COCKPIT_GLOWS.roof).toFixed(4)))};
+  bool dash = fore && p.z > ${f(Number((BULKHEAD + COCKPIT_GLOWS.dash.along).toFixed(4)))} && p.y < ${f(Number((FLOOR + COCKPIT_GLOWS.dash.high).toFixed(4)))};
+  return roof || dash ? vec3(1.0) : ${vec(SIDE_WARM.face)};
+}
 float across(vec3 p, vec3 n, vec3 to) {
   float a = fore(p), b = fore(to);
   if (side(p, n) * b >= 0.0) return 1.0;
@@ -309,18 +405,29 @@ float pool(vec3 g) {
 // What can be shut in, the cabin and the ramp's inner side: the day as far as it reaches, and the lamps, those overhead and those near by. On the ramp, the
 // open sky but for what the hull's back hides of it, and none once it is shut.
 vec3 within(vec3 col, vec3 n, bool ramp, float sheen, vec2 near) {
-  vec3 around = mix(vec3(0.33, 0.33, 0.25), vec3(0.38, 0.47, 0.66), smoothstep(-0.7, 0.5, n.y));
   float outside = ramp ? smoothstep(${f(-REAR_SUNK)}, 0.12, onRear(v_hull).z) : 0.0;
   float day = 0.8 * faced(through(1, v_hull), n) * across(v_hull, n, ${vec(GLASS_MIDDLE)});
   if (ramp) day += outside * (1.0 - faced(through(2, v_hull), n));
   else day += max(faced(through(0, v_hull), n) - faced(through(3, v_hull), n), 0.0) * across(v_hull, n, ${vec(WAY_MIDDLE)});
-  float sun = smoothstep(-0.08, 0.6, dot(n, u_sun)) * smoothstep(-0.05, 0.12, u_sun.y);
+#ifdef WORLD
+  // (The sky's and the ground's light as much as it sees of them through the openings; the star's where it falls through them, as square as it falls;
+  // its lamps', lux.)
+  float nl = dot(n, u_sun), sun = nl > 0.0 ? nl * sunny(v_hull, n) * v_shine.w : 0.0;
+  vec3 v = normalize(u_shipEye - v_world);
+  vec3 lamp = vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y;
+  vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + lamps_(n));
+  lit += sheen * (u_direct * 0.07 * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun + sky(reflect(-v, n)) * 0.25 * min(day, 1.0) * pow(1.0 - max(dot(n, v), 0.0), 5.0));
+  return seen_(lit, 1.0);
+#else
+  vec3 around = mix(vec3(0.33, 0.33, 0.25), vec3(0.38, 0.47, 0.66), smoothstep(-0.7, 0.5, n.y));
+  float sun = u_strong * smoothstep(-0.08, 0.6, dot(n, u_sun)) * smoothstep(-0.05, 0.12, u_sun.y);
   if (sun > 0.0) sun *= sunny(v_hull, n);
-  vec3 lit = mix(col * around * min(day, 1.0), col * vec3(1.27, 1.2, 0.98), sun);
-  vec3 v = normalize(u_eye - v_world);
-  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun * 0.2 + sky(reflect(-v, n)) * 0.09 * day * pow(1.0 - max(dot(n, v), 0.0), 3.0));
-  lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + (vec3(1.0, 0.85, 0.65) * (1.5 * near.x) + vec3(0.72, 0.95, 1.1) * near.y) * mine(v_hull, n));
+  vec3 lit = mix(col * around * min(day, 1.0), col * vec3(1.27, 1.2, 0.98), sun) * u_day;
+  vec3 v = normalize(u_shipEye - v_world);
+  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun * 0.2 * u_day + sky(reflect(-v, n)) * 0.09 * day * pow(1.0 - max(dot(n, v), 0.0), 3.0));
+  lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y);
   return pow(max(lit, 0.0), vec3(0.9));
+#endif
 }
 // How much of a pixel so wide lies on the bars of a grid, one unit apart, so wide themselves.
 float bars(float x, float wide, float px) {
@@ -351,34 +458,53 @@ void main() {
   if (u_pass == 1 || u_pass == 3) { o = vec4(0, 0, 0, 1); return; }
   if (u_pass == 4 && int(v_how.x + 0.5) == ${MAT.head}) {
     // (The headlight's: seen the more the further in front of it one is, warm white.)
-    float far = length(v_local.xy), ahead = dot(normalize(v_normal), normalize(u_eye - v_world));
-    o = vec4(vec3(1.0, 0.95, 0.84) * pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.1, 0.7, ahead) * u_head * 0.8, 0.0); return;
+    float far = length(v_local.xy), ahead = dot(normalize(v_normal), normalize(u_shipEye - v_world));
+    vec3 glow = vec3(1.0, 0.95, 0.84) * pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.1, 0.7, ahead) * u_head * 0.8;
+#ifdef WORLD
+    glow = seen_(CD(reflects(glow) * ${f(GLOWS.head)}), 0.0);
+#endif
+    o = vec4(glow, 0.0); return;
   }
   if (u_pass == 4) {
     // (Seen the more the further behind it one is; from in front not at all.)
-    float far = length(v_local.xy), behind = dot(normalize(v_normal), normalize(u_eye - v_world));
+    float far = length(v_local.xy), behind = dot(normalize(v_normal), normalize(u_shipEye - v_world));
     float light = pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.05, 0.8, behind) * u_glow;
-    o = vec4(mix(vec3(0.2, 0.42, 1.0), vec3(0.75, 0.87, 1.0), pow(max(1.0 - far, 0.0), 2.5)) * light * 0.85, 0.0); return;
+    vec3 glow = mix(vec3(0.2, 0.42, 1.0), vec3(0.75, 0.87, 1.0), pow(max(1.0 - far, 0.0), 2.5)) * light * 0.85;
+#ifdef WORLD
+    glow = seen_(CD(reflects(glow) * ${f(GLOWS.engine)}), 0.0);
+#endif
+    o = vec4(glow, 0.0); return;
   }
   int mat = int(v_how.x + 0.5);
   vec3 n = normalize(v_normal);
   vec3 col = v_colour;
   if (u_pass == 2) {
     // The glass: the sky in it, the more the flatter one looks along it; a faint tint of its own.
-    vec3 v = normalize(u_eye - v_world);
+    vec3 v = normalize(u_shipEye - v_world);
     float c = max(dot(n, v), 0.0);
     float mirror = 0.05 + 0.95 * pow(1.0 - c, 5.0);
     vec3 r = reflect(-v, n);
-    vec3 seen = sky(r) + vec3(1.0, 0.95, 0.8) * pow(max(dot(r, u_sun), 0.0), 400.0) * 3.0;
     float tint = 0.2;
+#ifdef WORLD
+    // (The sky and the ground in it as bright as they light level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky.)
+    vec3 seen = sky(r) + u_direct * pow(max(dot(r, u_sun), 0.0), 400.0) * 64.0 * v_shine.w;
+    float shows = mirror + tint * (1.0 - mirror);
+    o = vec4(seen_(seen * mirror + reflects(col) * (open_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+#else
+    vec3 seen = sky(r) + vec3(1.0, 0.95, 0.8) * pow(max(dot(r, u_sun), 0.0), 400.0) * 3.0 * u_strong * u_day;
     o = vec4(seen * mirror + col * tint * (1.0 - mirror), mirror + tint * (1.0 - mirror));
+#endif
     return;
   }
   if (mat == ${GROUND}) {
     col *= 0.8 + 0.3 * fbm(v_at.xz * 1.4); col = mix(col, vec3(0.5, 0.42, 0.28), smoothstep(0.62, 0.75, fbm(v_at.xz * 0.6 + 4.0)) * 0.5);
     o = vec4(paint(col, n, 0.0) + col * vec3(1.0, 0.95, 0.82) * pool(v_at), 1.0); return;
   }
+#ifdef WORLD
+  if (mat == ${MAT.head}) { o = vec4(seen_(reflects(col) * ((open_(n) + lamps_(n)) * 0.5 + CD(vec3(${f(GLOWS.head)})) * u_head), 1.0), 1.0); return; }
+#else
   if (mat == ${MAT.head}) { o = vec4(col * (0.16 + 1.1 * u_head), 1.0); return; }
+#endif
   if (mat == ${MAT.floor}) {
     // (Ribbed along the ship, as the set's.)
     float px = fwidth(v_at.x) / 0.042;
@@ -396,19 +522,29 @@ void main() {
   }
   if (mat == ${MAT.rubber}) { o = vec4(within(holed(col, v_local.xy), n, v_hull.z < ${f(RAMP.hinge[1])}, 2.0, vec2(0.0)), 1.0); return; }
   if (mat == ${MAT.grille}) col = grille(col, v_local.xy, v_local.z);
-  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { o = vec4(col * (0.22 + 0.95 * mine(v_hull, n)), 1.0); return; }
+#ifdef WORLD
+  // (Out, as what is by them; lit, their own light.)
+  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { vec3 r = reflects(col); o = vec4(seen_(r * (0.22 * (u_ambient + lamps_(n)) + CD(${f(GLOWS.lamp)} * glowing(v_hull, n)) * glowTint(v_hull, n)), 1.0), 1.0); return; }
+  if (mat == ${MAT.beacon}) { vec3 r = reflects(col); o = vec4(seen_(r * (open_(n) + lamps_(n) + CD(${f(GLOWS.beacon)} * u_drive)), 1.0), 1.0); return; }
+#else
+  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { o = vec4(col * (0.22 + 0.95 * glowing(v_hull, n) * glowTint(v_hull, n)), 1.0); return; }
   if (mat == ${MAT.beacon}) { o = vec4(col * (0.25 + 0.9 * u_drive), 1.0); return; }
+#endif
   if (mat == ${MAT.engine}) {
     // (A nozzle's light, white in its middle, blue to its edge, as the show's film of it flying off; a dark glass while it is out.)
     vec2 off = abs(v_local.xy - 0.5) * 2.0;
     float middle = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.55, 1.05, off.y));
+#ifdef WORLD
+    o = vec4(seen_(reflects(col * 0.1) * (open_(n) + lamps_(n)) + CD(reflects(mix(vec3(0.36, 0.6, 1.0), vec3(1.0), middle) * (0.85 + 0.3 * middle)) * ${f(GLOWS.engine)} * u_glow), 1.0), 1.0); return;
+#else
     o = vec4(mix(col * 0.1, mix(vec3(0.36, 0.6, 1.0), vec3(1.0), middle) * (0.85 + 0.3 * middle), u_glow), 1.0); return;
+#endif
   }
   if (mat == ${MAT.bezel} && v_local.x < 400.0 && abs(v_how.y) < 0.5) {
     // The windshield's frame, its glyphs raised on it from their picture (the owner's word, 2026-12-13: "These can be just a texture, with the depth illusion
     // with parallax or something"): the way one looks at it, through as high as they stand, the top of one, its side where the look goes down past its edge,
     // or the frame between them. (Its place on the face's plane is what it was laid with; its walls are not it.)
-    vec3 v = normalize(u_eye - v_world);
+    vec3 v = normalize(u_shipEye - v_world);
     vec3 up = ${vec(WINDSHIELD.up.map((c) => Number(c.toFixed(5))))}, face = ${vec(ends().faceOut.map((c) => Number(c.toFixed(5))))};
     vec2 shift = vec2(v.x, dot(v, up)) / max(dot(v, face), 0.25) * ${f(GLYPH_UP)};
     vec2 size = ${vec([GLYPH_BOX.wide, GLYPH_BOX.high])}, corner = ${vec([GLYPH_BOX.x0, GLYPH_BOX.v0])};
@@ -438,6 +574,11 @@ void main() {
   else if (painted) n = hammered(n, 3.0, ${f(PAINT.rough)});
   o = vec4(paint(col, n, painted ? 1.0 : 0.3), 1.0);
 }`;
+/** Its programs: the viewer's, its own day; Play in 3D's, the world's light. */
+const VS = vsOf(false);
+const FS = fsOf(false);
+export const WORLD_VS = vsOf(true);
+export const WORLD_FS = fsOf(true);
 
 function groundCorners(): Float32Array {
   const out: number[] = [];
@@ -460,6 +601,12 @@ function lightable(turn: number): readonly [V3, V3] {
  * What puts a place of the hull on the picture drawn from the sun: straight along its light, as wide and as high as what it can light inside, as deep as the
  * sphere that holds the ship.
  */
+/** The sun's way, each part rounded to SUN_SHADOW.step and made a unit again. */
+export function steadyWay(way: V3): V3 {
+  const r = way.map((v) => Math.round(v / SUN_SHADOW.step) * SUN_SHADOW.step) as [number, number, number];
+  const l = Math.hypot(...r) || 1;
+  return [r[0] / l, r[1] / l, r[2] / l];
+}
 function sunView(sun: V3, ship: Jumper | null, turn: number): Float32Array {
   const [c, r] = [ship?.centre ?? [0, 0, 0], (ship?.radius ?? 1) * 1.01];
   const flat = Math.hypot(sun[0], sun[2]);
@@ -483,7 +630,22 @@ function sunView(sun: V3, ship: Jumper | null, turn: number): Float32Array {
  * far (radians; 0: shut; ramp.ts `rampDown`); its pods so much of the way out (0 in, 1 out; pods.ts); the door between its rooms so far open (0 shut, 1 open;
  * bulkhead.ts `leaf`); its headlight lit (0 to 1; jumper.ts `HEADLIGHT`); its weapon bays so much of the way out (0 in, 1 out; weapons.ts).
  */
-export type ShipLook = { lift: number; power: { cockpit: number; aft: number }; drive: number; turn: number; pods: number; door: number; head: number; weapons: number };
+export type ShipLook = {
+  lift: number;
+  power: { cockpit: number; aft: number };
+  /**
+   * How lit its side lamps (its bays' lamps and their grooves in both rooms, the cockpit's white panels) and its cockpit's dashboard (its desks, its
+   * console, the dash) are, apart from its lamps overhead (none: as the cockpit's, `power.cockpit`): coming on one after the other as one goes in
+   * (camera/jumperHere.ts lampsAsked), flown at night these alone.
+   */
+  panels?: { sides: number; dash: number };
+  drive: number;
+  turn: number;
+  pods: number;
+  door: number;
+  head: number;
+  weapons: number;
+};
 /** A nozzle's glow, round its light: a picture so wide and so high either way (m), facing aft. */
 const GLOW: readonly [number, number] = [0.5, 0.72];
 const glowAt = (at: V3, way: V3 = [0, 0, -1], size: readonly [number, number] = GLOW, mat: number = MAT.engine) => new Float32Array([[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([x, y]) => [...at, ...way, 1, 1, 1, x!, y!, ...size, mat, 0, 0]));
@@ -492,10 +654,49 @@ const HEAD_GLOW: readonly [number, number] = [1.0, 0.3];
 /** A part's place, as the shader takes it. */
 const matrix = ({ x, y, z, at }: Place) => new Float32Array([...x, 0, ...y, 0, ...z, 0, ...at, 1]);
 const HERE = matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: [0, 0, 0] });
+/**
+ * Where it stands in a world (Play in 3D: docs/jumper-plan/09-flight.md): the place on the chart under its own frame's foot (its ground, m), and how far
+ * it is turned about the upright (radians: 0 its nose along +z, π along -z).
+ */
+/**
+ * Where it stands on the chart, and how it is turned: round (`yaw`); in flight its whole turn too (`m`: its own x, y and z on the chart, column by column,
+ * camera/jumperFly.ts), `yaw` then the way its nose points round.
+ */
+export type Parked = { at: V3; yaw: number; m?: readonly number[] };
+/** Its turn, column by column (its own x, y, z on the chart). */
+export const turnOf = ({ yaw, m }: Parked): readonly number[] => m ?? [Math.cos(yaw), 0, -Math.sin(yaw), 0, 1, 0, Math.sin(yaw), 0, Math.cos(yaw)];
+/** Its own frame to the chart's (column by column). */
+export function parkedMatrix(p: Parked): number[] {
+  const r = turnOf(p);
+  return [r[0]!, r[1]!, r[2]!, 0, r[3]!, r[4]!, r[5]!, 0, r[6]!, r[7]!, r[8]!, 0, p.at[0], p.at[1], p.at[2], 1];
+}
+/** A place on the chart in its own frame; a way (`way`: no place) the same. */
+export function intoShip(p: Parked, q: V3, way = false): V3 {
+  const r = turnOf(p);
+  const [dx, dy, dz] = way ? q : [q[0] - p.at[0], q[1] - p.at[1], q[2] - p.at[2]];
+  return [r[0]! * dx + r[1]! * dy + r[2]! * dz, r[3]! * dx + r[4]! * dy + r[5]! * dz, r[6]! * dx + r[7]! * dy + r[8]! * dz];
+}
+/** A place in its own frame on the chart. */
+export function outOfShip(p: Parked, q: V3): V3 {
+  const r = turnOf(p);
+  return [p.at[0] + r[0]! * q[0] + r[3]! * q[1] + r[6]! * q[2], p.at[1] + r[1]! * q[0] + r[4]! * q[1] + r[7]! * q[2], p.at[2] + r[2]! * q[0] + r[5]! * q[1] + r[8]! * q[2]];
+}
+/** a times b, 4 by 4, column by column. */
+const times = (a: readonly number[], b: readonly number[]) => Float32Array.from({ length: 16 }, (_, k) => [0, 1, 2, 3].reduce((m, i) => m + a[i * 4 + (k % 4)]! * b[Math.floor(k / 4) * 4 + i]!, 0));
+/**
+ * The world's light where it stands (light.ts LandLight, as the eye is open: the star's on a face turned to it, the sky's on level ground, the sunlit
+ * ground's onto a face turned down once known), how the eye has adapted (glSky360.ts: 1 by day), and how much of that light one cd/m² is (0: the eye not
+ * open yet).
+ */
+export type WorldLight = { direct: V3; ambient: V3; ground?: V3; adapt: number; cd: number };
+/** The texture units it reads its sun's picture and its glyphs from: in its own canvas, the first two; in Play in 3D's, two the scene leaves free (glTrial.ts, glSky360.ts, glLandOnce.ts, forest.ts). */
+const UNITS = { own: [0, 1], world: [28, 29] } as const;
 
 export class ShipRenderer {
-  private readonly surface: Surface;
+  /** Its own canvas's (none: drawn into a scene's, Play in 3D's). */
+  private readonly surface: Surface | null;
   private readonly gl: WebGL2RenderingContext;
+  private readonly units: readonly [number, number];
   private readonly ref: ProgramRef;
   private readonly ground: Part;
   private readonly parts = new Map<Float32Array, Part>();
@@ -519,18 +720,22 @@ export class ShipRenderer {
   static create(target: HTMLCanvasElement | Surface): ShipRenderer | null {
     // (Its own depth and stencil: the ship in depth, its shadow laid once on the grass.)
     const surface = surfaceFor(target, { ...GL_ATTRIBUTES, alpha: false, antialias: true, depth: true, stencil: true });
-    return surface && new ShipRenderer(surface);
+    return surface && new ShipRenderer(surface, surface.gl, UNITS.own);
+  }
+  /** One drawn into a scene's context (Play in 3D's, glTrial.ts): `prepare`, then `drawIn` as a part of its picture. */
+  static inWorld(gl: WebGL2RenderingContext): ShipRenderer {
+    return new ShipRenderer(null, gl, UNITS.world);
   }
 
-  private constructor(surface: Surface) {
+  private constructor(surface: Surface | null, gl: WebGL2RenderingContext, units: readonly [number, number]) {
     this.surface = surface;
-    this.gl = surface.gl;
-    this.ref = requestProgram(this.gl, VS, FS);
+    this.gl = gl;
+    this.units = units;
+    this.ref = requestProgram(this.gl, surface ? VS : WORLD_VS, surface ? FS : WORLD_FS);
     this.ground = this.upload(groundCorners());
     this.glows = ([1, -1] as const).flatMap((side) => (['engine', 'half'] as const).map((part) => ({ part, side, mesh: this.upload(glowAt([side * LIGHTS[part][0], LIGHTS[part][1], LIGHTS[part][2]])) })));
     const ahead = ends().faceOut;
     this.headGlow = this.upload(glowAt([HEADLIGHT.at[0] + ahead[0] * 0.04, HEADLIGHT.at[1] + ahead[1] * 0.04, HEADLIGHT.at[2] + ahead[2] * 0.04], ahead, HEAD_GLOW, MAT.head));
-    const gl = this.gl;
     this.depths = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.depths);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SUN_PX, SUN_PX);
@@ -585,6 +790,194 @@ export class ShipRenderer {
     return p;
   }
 
+  private pass(u: Record<string, WebGLUniformLocation | null>, n: number, part: Part) {
+    const gl = this.gl;
+    gl.uniform1i(u.u_pass!, n);
+    gl.bindVertexArray(part.vao);
+    gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, 0);
+  }
+  private still(u: Record<string, WebGLUniformLocation | null>) {
+    this.gl.uniform4f(u.u_turn!, 0, 0, 1, 0);
+  }
+  private here(u: Record<string, WebGLUniformLocation | null>) {
+    this.gl.uniformMatrix4fv(u.u_place!, false, HERE);
+  }
+  /** All of it but its glass: its hull and what of its cabin is asked (all of it unless), its ramp turned down, its pods' parts where they are, its weapon bays', its door's leaves. */
+  private whole(u: Record<string, WebGLUniformLocation | null>, n: number, { outside, fore, aft, ramp, pods, weapons, leaves }: Jumper, look: ShipLook, places: ReturnType<typeof podPlaces>, rooms: Seen = ALL) {
+    const gl = this.gl;
+    const pass = (n: number, part: Part) => this.pass(u, n, part);
+    this.still(u);
+    this.here(u);
+    pass(n, this.part(outside));
+    if (rooms.fore) pass(n, this.part(fore));
+    if (rooms.aft) pass(n, this.part(aft));
+    gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
+    pass(n, this.part(ramp));
+    this.still(u);
+    for (const pod of pods) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix(podAt(pod, places)));
+      pass(n, this.part(pod.data));
+    }
+    for (const { side, data } of leaves) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: leafAt(side, look.door) }));
+      pass(n, this.part(data));
+    }
+    for (const { part, side, data } of weapons) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: weaponAt(part, side, look.weapons) }));
+      pass(n, this.part(data));
+    }
+    this.here(u);
+  }
+
+  /** What `prepare` was last given, for `drawIn`: the ship, where it stands, the sun's way in its own frame, how it is shown, its picture from the sun. */
+  private world: { ship: Jumper; parked: Parked; way: V3; look: ShipLook; light: Float32Array } | null = null;
+  /**
+   * In a scene's context (`inWorld`), before its picture is drawn: what of it is shown, where it stands, the way to the sun (or the moon that lights it)
+   * on the chart; its picture from the sun made again if what it holds has changed. Leaves no frame buffer bound, the scene's state as it was.
+   */
+  prepare(ship: Jumper, parked: Parked, sun: V3, look: ShipLook) {
+    const gl = this.gl;
+    const program = this.ref.get();
+    this.world = null;
+    if (!program || gl.isContextLost()) return;
+    const own = intoShip(parked, sun, true);
+    const l = Math.hypot(...own) || 1;
+    const way: V3 = [own[0] / l, own[1] / l, own[2] / l];
+    // (Its picture from the sun by its way rounded, the same till that moves: SUN_SHADOW. From any side, as in flight or in space it may light it from
+    // under its floor; under the horizon parked, it lights nothing.)
+    const steady = steadyWay(way);
+    const light = sunView(steady, ship, look.turn);
+    this.world = { ship, parked, way, look, light };
+    const sunKey = [this.made(ship), ...steady, look.turn, look.pods, look.door, look.weapons].join();
+    if (sunKey === this.sunKey) return;
+    this.sunKey = sunKey;
+    const u = program.u;
+    const [cull, mode, blend, stencil, depth] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number, gl.isEnabled(gl.BLEND), gl.isEnabled(gl.STENCIL_TEST), gl.isEnabled(gl.DEPTH_TEST)];
+    gl.useProgram(program.program);
+    // (Nothing it reads is what it draws into.)
+    gl.activeTexture(gl.TEXTURE0 + this.units[0]);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.u_lit!, this.units[0]);
+    gl.uniform1i(u.u_glyphs!, this.units[1]);
+    gl.uniformMatrix4fv(u.u_light!, false, light);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sunward);
+    gl.viewport(0, 0, SUN_PX, SUN_PX);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.FRONT);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.STENCIL_TEST);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    this.whole(u, 3, ship, look, podPlaces(look.pods));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    gl.cullFace(mode);
+    if (!cull) gl.disable(gl.CULL_FACE);
+    if (blend) gl.enable(gl.BLEND);
+    if (stencil) gl.enable(gl.STENCIL_TEST);
+    if (!depth) gl.disable(gl.DEPTH_TEST);
+  }
+
+  /**
+   * In a scene's context, into one of its shadows' maps (its frame buffer bound, depth alone): the ship `prepare` was given, seen from the sun through
+   * `see` (the chart to the map, column by column). Its inside only once its ramp is down: shut, nothing of it reaches past the hull's own shadow.
+   */
+  cast(see: readonly number[]) {
+    const gl = this.gl;
+    const program = this.ref.get();
+    const w = this.world;
+    if (!program || !w || gl.isContextLost()) return;
+    const u = program.u;
+    const [cull, mode] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number];
+    gl.useProgram(program.program);
+    gl.uniform1i(u.u_lit!, this.units[0]);
+    gl.uniform1i(u.u_glyphs!, this.units[1]);
+    // (Lifted in its own frame, as it is drawn: turned in flight, up its own up.)
+    const lifted = parkedMatrix({ ...w.parked, at: outOfShip(w.parked, [0, w.look.lift, 0]) });
+    gl.uniformMatrix4fv(u.u_light!, false, times(see, lifted));
+    // (What turns its back on the sun: as its own picture from the sun.)
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.FRONT);
+    this.whole(u, 3, w.ship, w.look, podPlaces(w.look.pods), w.look.turn > 0 ? ALL : NONE);
+    // (Its own picture from the sun reads it again: `drawIn`.)
+    gl.uniformMatrix4fv(u.u_light!, false, w.light);
+    gl.bindVertexArray(null);
+    gl.cullFace(mode);
+    if (!cull) gl.disable(gl.CULL_FACE);
+  }
+
+  /**
+   * In a scene's context, into what it draws now (its frame buffer, its view, its depth range): the ship `prepare` was given, seen through `see` (the
+   * chart to the window, column by column) by an eye there (`at`, its right and up: the chart's), in the world's light (`WorldLight`). Its cabin only
+   * where it shows. The scene's state as it was but for its program and its vertex array (none).
+   */
+  drawIn(see: readonly number[], eye: { at: V3; right: V3; up: V3 }, lit: WorldLight) {
+    const gl = this.gl;
+    const program = this.ref.get();
+    const w = this.world;
+    if (!program || !w || gl.isContextLost()) return;
+    const { ship, parked, way, look, light } = w;
+    const u = program.u;
+    const [cull, mode, blend] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number, gl.isEnabled(gl.BLEND)];
+    gl.useProgram(program.program);
+    gl.uniform1i(u.u_zero!, 0);
+    gl.uniform1i(u.u_lit!, this.units[0]);
+    gl.uniform1i(u.u_glyphs!, this.units[1]);
+    gl.activeTexture(gl.TEXTURE0 + this.units[0]);
+    gl.bindTexture(gl.TEXTURE_2D, this.depths);
+    gl.activeTexture(gl.TEXTURE0 + this.units[1]);
+    gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniformMatrix4fv(u.u_light!, false, light);
+    gl.uniformMatrix4fv(u.u_view!, false, times(see, parkedMatrix(parked)));
+    gl.uniform3fv(u.u_lid!, six(DOOR).flatMap(([x, v]) => rampAt(REAR.at(x, v, -REAR_SUNK), look.turn)));
+    gl.uniform3fv(u.u_sun!, way);
+    const at = intoShip(parked, eye.at);
+    gl.uniform3fv(u.u_shipEye!, at);
+    gl.uniformMatrix4fv(u.u_park!, false, parkedMatrix(parked));
+    gl.uniform1f(u.u_lift!, look.lift);
+    gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
+    if (u.u_panels) gl.uniform2f(u.u_panels, look.panels?.sides ?? look.power.cockpit, look.panels?.dash ?? look.power.cockpit);
+    gl.uniform1f(u.u_door!, look.door);
+    gl.uniform1f(u.u_head!, look.head);
+    gl.uniform1f(u.u_drive!, look.drive);
+    const glow = look.drive * Math.max(0, Math.min(1, look.pods * 2.5 - 1.5));
+    gl.uniform1f(u.u_glow!, glow);
+    gl.uniform3fv(u.u_right!, intoShip(parked, eye.right, true));
+    gl.uniform3fv(u.u_up!, intoShip(parked, eye.up, true));
+    gl.uniform3fv(u.u_direct!, lit.direct);
+    gl.uniform3fv(u.u_ambient!, lit.ambient);
+    gl.uniform3fv(u.u_groundLight!, lit.ground ?? [0, 0, 0]);
+    gl.uniform1f(u.u_cd!, lit.cd);
+    // (The eye's curve, as the sky's and the land's take it: glSky360.ts, how bright a unit of light is, cd/m²; none while it is not open.)
+    gl.uniform2f(u.u_adapted!, lit.adapt, lit.cd > 0 ? 1 / lit.cd : 0);
+    const places = podPlaces(look.pods);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    this.whole(u, 0, ship, look, places, seen(ship, [at[0], at[1] - look.lift, at[2]], look));
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.pass(u, 2, this.part(ship.glass));
+    gl.disable(gl.CULL_FACE);
+    for (const { part, side, mesh } of glow > 0 ? this.glows : []) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix(side > 0 ? places[part] : across(places[part])));
+      this.pass(u, 4, mesh);
+    }
+    this.here(u);
+    if (look.head > 0) this.pass(u, 4, this.headGlow);
+    gl.depthMask(true);
+    gl.bindVertexArray(null);
+    if (!blend) gl.disable(gl.BLEND);
+    gl.cullFace(mode);
+    if (cull) gl.enable(gl.CULL_FACE);
+    else gl.disable(gl.CULL_FACE);
+  }
+
   /** Draws the ship (none: the grass alone) seen by `eye` on a stage so big (px), lit from `sun` (a way to it). */
   draw(ship: Jumper | null, eye: TreeEye, stage: { width: number; height: number }, dpr: number, sun: V3, look: ShipLook) {
     const gl = this.gl;
@@ -594,44 +987,18 @@ export class ShipRenderer {
     const l = Math.hypot(sun[0], sun[1], sun[2]) || 1;
     const way: V3 = [sun[0] / l, sun[1] / l, sun[2] / l];
     const u = program.u;
-    const pass = (n: number, part: Part) => {
-      gl.uniform1i(u.u_pass!, n);
-      gl.bindVertexArray(part.vao);
-      gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, 0);
-    };
-    const still = () => gl.uniform4f(u.u_turn!, 0, 0, 1, 0);
-    const turned = () => gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
-    const here = () => gl.uniformMatrix4fv(u.u_place!, false, HERE);
+    const pass = (n: number, part: Part) => this.pass(u, n, part);
+    const still = () => this.still(u);
+    const here = () => this.here(u);
     const places = podPlaces(look.pods);
-    /** All of it but its glass: its hull and what of its cabin is asked (all of it unless), its ramp turned down, its pods' parts where they are, its weapon bays', its door's leaves. */
-    const whole = (n: number, { outside, fore, aft, ramp, pods, weapons, leaves }: Jumper, rooms: Seen = ALL) => {
-      still();
-      here();
-      pass(n, this.part(outside));
-      if (rooms.fore) pass(n, this.part(fore));
-      if (rooms.aft) pass(n, this.part(aft));
-      turned();
-      pass(n, this.part(ramp));
-      still();
-      for (const pod of pods) {
-        gl.uniformMatrix4fv(u.u_place!, false, matrix(podAt(pod, places)));
-        pass(n, this.part(pod.data));
-      }
-      for (const { side, data } of leaves) {
-        gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: leafAt(side, look.door) }));
-        pass(n, this.part(data));
-      }
-      for (const { part, side, data } of weapons) {
-        gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: weaponAt(part, side, look.weapons) }));
-        pass(n, this.part(data));
-      }
-      here();
-    };
+    const whole = (n: number, ship: Jumper, rooms: Seen = ALL) => this.whole(u, n, ship, look, places, rooms);
     const light = sunView(way, ship, look.turn);
     gl.useProgram(program.program);
     gl.uniform1i(u.u_zero!, 0);
     gl.uniform1i(u.u_lit!, 0);
     gl.uniform1i(u.u_glyphs!, 1);
+    gl.uniform3f(u.u_day!, 1, 1, 1);
+    gl.uniform1f(u.u_strong!, 1);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
     gl.uniformMatrix4fv(u.u_light!, false, light);
@@ -654,6 +1021,7 @@ export class ShipRenderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     this.sunKey = sunKey;
+    if (!this.surface) return;
     this.surface.place(w, h, { x: 0, y: 0, w: stage.width, h: stage.height });
     this.surface.bind();
     gl.clearColor(0.72, 0.84, 0.95, 1);
@@ -667,9 +1035,10 @@ export class ShipRenderer {
     gl.uniformMatrix4fv(u.u_view!, false, viewMatrix(eye, stage));
     gl.uniform3fv(u.u_lid!, six(DOOR).flatMap(([x, v]) => rampAt(REAR.at(x, v, -REAR_SUNK), look.turn)));
     gl.uniform3fv(u.u_sun!, way);
-    gl.uniform3fv(u.u_eye!, eye.eye);
+    gl.uniform3fv(u.u_shipEye!, eye.eye);
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
+    if (u.u_panels) gl.uniform2f(u.u_panels, look.panels?.sides ?? look.power.cockpit, look.panels?.dash ?? look.power.cockpit);
     gl.uniform1f(u.u_door!, look.door);
     gl.uniform1f(u.u_head!, look.head);
     gl.uniform1f(u.u_drive!, look.drive);
@@ -728,6 +1097,12 @@ export class ShipRenderer {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  /** Its program as the scene gives every program of it the same light each beat (glTrial.ts, docs/real-sky-plan/09); none till it is ready. */
+  get lit(): { p: WebGLProgram; u: Record<string, WebGLUniformLocation> } | null {
+    const program = this.ref.get();
+    return program ? { p: program.program, u: program.u as Record<string, WebGLUniformLocation> } : null;
+  }
+
   dispose() {
     this.gl.deleteFramebuffer(this.sunward);
     this.gl.deleteTexture(this.depths);
@@ -738,6 +1113,6 @@ export class ShipRenderer {
       this.gl.deleteBuffer(p.order);
     }
     this.parts.clear();
-    releaseSurface(this.surface);
+    if (this.surface) releaseSurface(this.surface);
   }
 }

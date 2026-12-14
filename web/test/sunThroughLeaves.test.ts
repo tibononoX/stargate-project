@@ -42,7 +42,7 @@ describe('how much of the sun is seen', () => {
   });
 
   it("its glare in the eye held to it, read after all that stands is drawn, before the gate's lights", () => {
-    expect(read('glSky360.ts')).toMatch(/\(1 - look\.overcast\.opacity\) \* \(1 - 0\.98 \* eclipsed\) \* this\.sunSeen\);/);
+    expect(read('glSky360.ts')).toMatch(/\(1 - look\.overcast\.opacity\) \* \(1 - 0\.98 \* eclipsed\) \* veiled\(sun\[1\]\) \* this\.sunSeen\);/);
     const trial = read('glTrial.ts');
     expect(trial).toContain('this.sky.sunSeen = this.sunSeen.seen;');
     const [far, measured, bare] = ['this.all(far!', 'this.sunSeen.measure(seeSun', '    if (bare) return;'].map((s) => trial.indexOf(s)) as [number, number, number];

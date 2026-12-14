@@ -18,7 +18,7 @@ import { BARE_UNDER } from '../camera/biomes.ts';
 import { seaAt } from '../camera/coasts.ts';
 import { STEEP_ROCK } from '../camera/relief.ts';
 import { globeLand, landCover, type Biome, type Rgb, type Variant } from '@stargate/shared';
-import { aside, CHANNELS, mapAt, noise3, toMap, WET, type V3 } from '../camera/globeMap.ts';
+import { aside, CHANNELS, mapAt, noise3, toMap, WET, type GatePlace, type V3 } from '../camera/globeMap.ts';
 import { noise, woodsMean } from '../camera/land.ts';
 import { COUNTRY_GOES } from '../camera/look.ts';
 import type { Lod } from '../camera/lod.ts';
@@ -29,7 +29,8 @@ import type { Baked } from './surfaceTexture.ts';
 
 export type C3 = [number, number, number];
 /** What the surface's colours need of a world (made.ts Made). */
-export type World = Pick<import('./made.ts').Made, 'env' | 'seed' | 'body' | 'system' | 'map' | 'tuning' | 'place'>;
+/** A world as its ground is painted from: its place on its map (a gate's, or where one would stand on a planet with none: camera/neighbours.ts neighbourPlace) lays its small patterns. */
+export type World = Pick<import('./made.ts').Made, 'env' | 'seed' | 'body' | 'system' | 'map' | 'tuning'> & { place: GatePlace & { latitude: number } };
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));

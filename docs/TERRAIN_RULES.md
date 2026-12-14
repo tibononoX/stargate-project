@@ -29,7 +29,7 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 
 | Sections | File | What it holds | Lines |
 |---|---|---|---|
-| 0, 1 | [0-1-gate-and-inputs.md](terrain/0-1-gate-and-inputs.md) | The planet made first and the gate placed on it; what a world already has (inputs and results) | 58 |
+| 0, 1 | [0-1-gate-and-inputs.md](terrain/0-1-gate-and-inputs.md) | The planet made first and the gate placed on it; what a world already has (inputs and results) | 60 |
 | 2.1 to 2.11 | [2-geology.md](terrain/2-geology.md) | Age, inner heat, the crust's regime, water, continents, plates, heights by gravity, volcanoes in short, craters, bedrock, regolith | 195 |
 | 2.12 | [2.12-volcanoes.md](terrain/2.12-volcanoes.md) | Volcanoes in depth: Earth's counts, where each kind stands and how many, shapes by kind and gravity, ages and wear, placing them | 134 |
 | 2.13 | [2.13-land-over-the-sea.md](terrain/2.13-land-over-the-sea.md) | How high the land stands over its sea: continents worn down towards it as the Earth's are, plateaus and lowlands, ranges kept; its low shores up close; what it gives beside the Earth | 87 |

@@ -93,7 +93,7 @@ it. Asked in this order; the lines are ours, to be judged by eye:
 |---|---|---|
 | Young lava, lava lakes | Within 1.5 radii of a living volcano, 3 on an Io | Black, ropy or blocky; it glows only where the volcano is active |
 | Dried sea bed | Hollows over 150 m deep in the lower half, where there is air and the world had a sea | Pale layered clay, gypsum and salt, old shores in steps |
-| Frozen ground, caps | Where the year's mean stays under the frost point of the air's own vapour [S150]; the caps its coldest 2 % | Cracked polygons, frost in winter; layered ice and dust |
+| Frozen ground, caps | Where the year's mean stays under the frost point of the air's own vapour [S150]; the caps its coldest 2 %; an airless world of ice (one of a system's other planets, none a gate's: real-sky-plan/08 phase 2) its coldest 30 % to all of it by its own draw, Callisto to Europa (kit.ts `ICY`) | Cracked polygons, frost in winter; layered ice and dust |
 | Dust, sulphur, organic grains | Smooth ground, in wide patches; most of an Io and of a Titan | A soft cover that hides the stones, ripples where there is wind |
 | Sand seas | Flat low ground, with air; a Titan's, by its equator | The world's own sand: dark basalt on a Mars, nearly black on a Titan |
 | Old high ground | Above the lowest third of the land (an airless world's lowest 12 to 32 %: the Moon's seas are 17 %) [S150], and every range | The palest, broken and bouldery; its craters painted until rule 2.9 |

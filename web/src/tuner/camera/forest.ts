@@ -23,7 +23,7 @@ import { planetMade } from './globe.ts';
 import { COVERS, coverShares, NOT_ON_MAPS } from './coverMap.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
-import { TORCH_GLSL } from './torch.ts';
+import { GATE_LAMPS_GLSL } from './lamps.ts';
 import { TURF_GLSL } from './turf.ts';
 import { GROUPS, GROUPS_GLSL, GROUP_LAYERS, groupReach, groupTrees } from './forestGroups.ts';
 
@@ -139,15 +139,14 @@ const SPIN = `vec3 spin(vec3 v, float a) { float c = cos(a), s = sin(a); return 
 const LIT = `
 uniform vec3 u_direct;
 uniform vec3 u_ambient;
-uniform vec3 u_grass;
+// The light the sunlit ground round the eye sends up (light.ts groundLight).
+uniform vec3 u_groundLight;
 uniform vec4 u_wash;
 ${LIT_BY_GLSL}
 ${LAND_SEEN_GLSL}
 vec3 litTree(vec3 col, vec3 n, float foliage, float ao, vec3 way, float open_) { return litBy(col, dot(n, u_sunTo), n.y, foliage, ao, max(dot(way, u_sunTo), 0.0), open_); }
-vec3 aired(vec3 c, vec4 air, vec4 shine) {
-  c = mix(c, air.rgb, air.a);
-  return 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - shine.rgb);
-}`;
+// (Its light through the air before it, as the land's: what the air leaves of it by colour and adds of its own, before the eye's curve: glsl.ts airAt.)
+vec3 aired(vec3 c, vec4 air, vec4 shine) { return asSeen(c * shine.rgb + air.rgb); }`;
 
 /** A bare crown's colour seen from afar, as a dot's (its leaves' 0.16, 0.22, 0.1): its branches, grey-brown. */
 const BARE_CROWN = [0.17, 0.15, 0.13] as const;
@@ -205,7 +204,7 @@ ${SHOWN_GLSL}
 ${TREE_GLSL}
 ${yearGlsl(depth)}
 ${SPIN}
-${depth ? '' : LIT + TORCH_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL}
 out vec4 o;
 void main() {
   int is_ = yearOf(v_mat, v_k);
@@ -227,9 +226,9 @@ ${
   vec3 world = normalize(spin(n, v_how.x));
   vec3 way = normalize(v_at - u_eyeAt);
   float open_ = openAt(v_at, world) * v_shine.w;
-  // (His flashlight's light, torch.ts: through the leaves a little, less of it inside the crown.)
+  // (The place's lamps, lamps.ts: his flashlight, the gate's light; through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
-  o = vec4(aired(asSeen(litTree(reflects(col), world, foliage, ao, way, open_)) + col * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -307,7 +306,7 @@ ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
 ${impostorGlsl(true)}
 ${SPIN}
-${depth ? '' : LIT + TORCH_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL}
 out vec4 o;
 void main() {
   if (!shownBy(vec2(v_gone, v_how.w))) discard;
@@ -331,7 +330,7 @@ ${
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
   vec3 own_ = (is_ > 0 ? yearColour(v_year, is_, k_) : col * mix(vec3(1.0), v_own.rgb, foliage)) * v_how.y;
-  o = vec4(aired(asSeen(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_)) + own_ * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * lampsOn(at, at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -356,6 +355,7 @@ uniform int u_nearOf[${POOL.length}];
 // Each tree's look now (treeYear.ts impostorLooks): how many of its leaves are on it, its tint against its woods'.
 uniform vec4 u_looks[${2 * POOL.length}];
 uniform vec3 u_eyeAt;
+${GATE_LAMPS_GLSL}
 uniform float u_zoom;
 uniform float u_reach;
 // The window, px.
@@ -370,6 +370,7 @@ flat out uvec4 v_its;
 flat out uvec4 v_light;
 // (One over what its crown reflects on the whole: its light below is as the eye sees it on that.)
 flat out float v_tone;
+flat out float v_rods;
 // Drawn as a group (forestGroups.ts): 1, the height of its picture (2 bits: GROUPS.views), its half of the planet; a fir's leaves now.
 flat out uvec2 v_group;
 ${GROUPS_GLSL}
@@ -464,22 +465,20 @@ void main() {
   vec3 from_ = litLight(vec3(own.y), 0.0, ${DOT_UP}, 1.0, 1.0, behind, v_shine.w);
   vec3 more = litLight(vec3(own.y), 1.0, ${DOT_UP}, 1.0, 1.0, behind, v_shine.w) - from_;
   float always = dot(from_ - shade, vec3(1.0)) / max(dot(more, vec3(1.0)), 1e-5);
+  // (The place's lamps on it, as on a near tree's leaves, its side to the eye: lamps.ts.)
+  shade += lampsOn(centre, centre - u_eyeAt, normalize(u_eyeAt - centre), 0.6);
   float line = ((u_tops[kind] - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z)) / r;
-  // The air before it: how much of that is left, what it adds (the low sun's wash before it, the land's).
-  vec3 left = (1.0 - v_air.a) * (1.0 - v_shine.rgb);
-  vec3 added = v_air.rgb * v_air.a * (1.0 - v_shine.rgb) + v_shine.rgb;
+  // The air before it, as the land's: what it leaves of the light by colour, what it adds of its own (glsl.ts airAt), before the eye's curve.
+  vec3 left = v_shine.rgb;
+  vec3 added = v_air.rgb;
   float g = u_globe.x;
   if (g > 0.0) {
     vec3 through, shines;
-    airAlong(u_frame[1] * (1.0 + u_globe.y), u_frame * -toward, 0.0, off / R_, 8, through, shines);
-    // (What the eye has adapted to of it, over a bright planet from high up: the land's landSeen, at about a tree's own colour.)
-    vec3 seen = vec3(1.0);
-    if (u_adapted.x > 0.0 && u_adapted.x < 0.5) {
-      // (A crown, or as many of its leaves as are on it now, its bare branches seen through the rest: its year, treeYear.ts.)
-      vec3 its = clamp(mix(vec3(${BARE_CROWN.join(', ')}), vec3(0.16, 0.22, 0.1) * leaf * look_.rgb, look_.a) * (shade + 0.5 * more), 0.001, 0.999);
-      seen = (1.0 - pow(1.0 - its, vec3(2.0 * u_adapted.x))) / its;
-    }
-    left = mix(left, through * (1.0 - shines) * seen, g);
+    airLight(u_frame[1] * (1.0 + u_globe.y), u_frame * -toward, 0.0, off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, shines);
+    shines *= u_globe.z;
+    // (As the land's: the air's colour as it is, its light laid over; no more dimmed as the 2D's land was for an eye used to the day, docs/real-sky-plan/05
+    // phase 3.)
+    left = mix(left, through, g);
     added = mix(added, shines, g);
   }
   // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
@@ -489,12 +488,19 @@ void main() {
   // them as are on it, its bare branches seen through the rest (its year, treeYear.ts): what it reflects on the whole. An estimate of a dark crown had
   // made every far tree glow, the curve's share over it, 2026-12-14.)
   float bright_ = max(dot(reflects(mix(vec3(${BARE_CROWN.join(', ')}), u_crowns[(CONIFER_OF[treeKind(a_tree)] ? 0 : ${CROWN_VIEWS}) + 1].rgb * leaf * look_.rgb, look_.a)), vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-  float mean_ = bright_ * dot(shade + 0.5 * more, vec3(0.2126, 0.7152, 0.0722));
+  // (Its light through the air, the air's own with it: the curve's share at their mean.)
+  float mean_ = bright_ * dot((shade + 0.5 * more) * left, vec3(0.2126, 0.7152, 0.0722)) + dot(added, vec3(0.2126, 0.7152, 0.0722));
   // (The eye's curve linear here, as at the crown's mean; the screen's encoding, which bends each colour apart, at each pixel.)
-  float seenAs_ = bright_ * (1.0 - exp(-mean_)) / max(mean_, 1e-6);
+  float curve_ = (1.0 - exp(-mean_)) / max(mean_, 1e-6);
+  float seenAs_ = bright_ * curve_;
   shade *= seenAs_;
   more *= seenAs_;
+  added *= curve_;
   v_tone = 1.0 / bright_;
+  // (The eye's night sight at its mean light, as asSeen has it at each pixel of all else: its colours going to a blue-grey in the dark. Left out
+  // with the curve, the far trees stayed green in the moonlight, 2026-12-14.)
+  float cd_ = u_adapted.y > 0.0 ? mean_ * u_adapted.y : 1e9;
+  v_rods = cd_ < 3.1623 ? 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945)) : 0.0;
   v_light = uvec4(in30(shade * left), in30(more * left), in30(added), uint(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (uint(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8)
     | (uint(kind / ${VARIANTS} * 2 + treeSouth(a_tree)) << 16) | (uint(look_.a * 255.0 + 0.5) << 24));
 }`;
@@ -503,6 +509,7 @@ ${LAND_SEEN_GLSL}
 flat in uvec4 v_its;
 flat in uvec4 v_light;
 flat in float v_tone;
+flat in float v_rods;
 flat in uvec2 v_group;
 precision highp sampler2DArray;
 // Each tree's look now (impostorLooks): a group's pixel's kind's tint and leaves. The first layer of the groups' pictures (bakeGroups).
@@ -573,14 +580,15 @@ void main() {
   // (The sun on it over its neighbours' shade: how high in its ball this is.)
   float lit = smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (float(v_light.w & 255u) / 255.0 * 2.5 - 1.5));
   float always = float((v_light.w >> 8) & 255u) / 127.5;
-  // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader), the air's light added after: docs/real-sky-plan/05
-  // phase 2.)
+  // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader): docs/real-sky-plan/05 phase 2; the air's own light
+  // with it before the screen's encoding, as the land's: phase 6.)
   vec3 col = reflects(is_ > 0 ? yearColour(year_, is_, k_) : c.rgb / c.a * (leaf ? leafC : vec3(1.0))) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
-  vec3 t_ = clamp(richer(col), 0.0, 1.0);
+  vec3 r_ = richer(col) + from30(v_light.z);
+  vec3 t_ = clamp(mix(r_, dot(r_, vec3(0.02, 0.55, 0.43)) * vec3(0.75, 1.02, 1.55), v_rods), 0.0, 1.0);
   vec3 s1_ = sqrt(t_);
   vec3 s2_ = sqrt(s1_);
-  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_ + from30(v_light.z), vec3(1.0)), c.a);
+  o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_, vec3(1.0)), c.a);
 }`;
 
 /** How high a tree's corners go, m. */

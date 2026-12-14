@@ -388,7 +388,21 @@ export function drawPlace(places: Places, seed: number, finest: Finest | null = 
     }
     if (best) [up, here, flat] = [best.d, best.s, best.flat];
   }
-  const facing = random() * 2 * Math.PI;
+  return placedFrom(places, up, here, flat, random() * 2 * Math.PI);
+}
+/**
+ * A place asked for (its way on the map: where a ship comes down on another planet, docs/real-sky-plan/10 phase 8), told as a gate's place is: what it is
+ * there, facing so (radians). Whatever its ground: one comes down where one flies.
+ */
+export function placeAt(map: GlobeMap, env: Environment, gravity: number, dangers: readonly SurvivalProblem[], drawn: Drawn, way: V3, facing = 0): Placed {
+  const places = placesOf(map, env, gravity, dangers, drawn);
+  const l = Math.hypot(...way);
+  const up = way.map((c) => c / l) as unknown as V3;
+  const here = places.spot(up);
+  return placedFrom(places, up, here, here.flat, facing);
+}
+function placedFrom(places: Places, up: V3, here: Spot, flat: number, facing: number): Placed {
+  const { spots, able, makeDo, ok, sunward } = places;
   const latitude = Math.asin(Math.max(-1, Math.min(1, up[1]))) / RAD;
   const [above, warmth, rain] = [here.at[0]!, here.at[1]!, here.at[2]!];
   const quick = biomeAt(Math.max(1, above), warmth, rain, here.climate, here.at[3] ?? 0, places.kit);

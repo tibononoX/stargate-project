@@ -8,7 +8,7 @@ describe("Play in 3D's pause menu", () => {
     expect(escaped(null)).toBe('main');
     expect(escaped('main')).toBeNull();
     for (const tab of TABS) expect(escaped(tab)).toBe('main');
-    expect(TABS).toEqual(['game', 'graphics', 'sound', 'debug']);
+    expect(TABS).toEqual(['game', 'controls', 'graphics', 'sound', 'debug']);
   });
 
   it('opens when the browser gives the mouse back (its own Esc), never over itself, nor while the view is prepared', () => {
@@ -34,5 +34,12 @@ describe("Play in 3D's pause menu", () => {
     expect(dev).toContain(`const SERVER_LIST = '${SERVER_LIST}';`);
     expect(dev).toMatch(/wc\.setUserAgent\(`\$\{wc\.getUserAgent\(\)\} \$\{DEV_APP\}`\)/);
     expect(readFileSync(new URL('../../desktop/site.js', import.meta.url), 'utf8')).not.toContain(DEV_APP);
+  });
+
+  it('has no "?" by its title: "Paused" alone (the owner, 2026-12-14)', () => {
+    const menu = readFileSync(new URL('../src/tuner/camera/PauseMenu.tsx', import.meta.url), 'utf8');
+    expect(menu).toContain('<h1>Paused</h1>');
+    expect(menu).not.toContain('HelpTip');
+    expect(readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8')).not.toContain('<HelpTip label="How to play">');
   });
 });

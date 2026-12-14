@@ -16,7 +16,7 @@ import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, ramp, rampAt, rampDown, rea
 import { along, area2, inset, keepSide, pieces, plain, triangles, type P2, type Surface, type V3 } from './relief.ts';
 import { CHIN, JUMPER, MEET, SHAPE, SKIRT, TRAY, ends, heightAt, section, type Shape } from './shape.ts';
 import { STAND, cutIn, flankOf, sideSurface, standing, tilted, type Flank } from './side.ts';
-import { FRAME, GLASS, smooth, windshield } from './windshield.ts';
+import { FRAME, GLASS, PANE, smooth, windshield } from './windshield.ts';
 
 /**
  * Its nose: how high and how wide each part of it is are the print model's (the owner gave it as accurate), its depths mapped square to the
@@ -101,6 +101,11 @@ export const HEADLIGHT = (() => {
   const at = faceSurface(SHAPE).at(0, SLOT.to - 0.004, (strip.deep + strip.shallow) / 2);
   return { ...strip, at, way: unit([0, -0.22, 1]), cone: [Math.cos(30 * DEG), Math.cos(14 * DEG)] as P2 };
 })();
+/**
+ * A place on the windshield's pane, by its outline's own reckoning (windshield.ts GLASS: across, and up the face from its lip, m), in the model's frame: where
+ * the jumper's nav marks its target, as Elite Dangerous does, only where the glass is (docs/jumper-plan/13-nav.md phase 2). The face is flat: so is the pane.
+ */
+export const onGlass = (x: number, v: number) => faceSurface(SHAPE).at(x, v, -SUNK - PANE);
 /** Over the windshield, under the brow, a smaller pocket, not so deep, its upper edge stepped, one tongue jutting into it from starboard. */
 const OVER: readonly P2[] = [
   [-0.7, 3.84], [-0.64, 3.925], [-0.47, 3.925], [-0.28, 4.115], [0.24, 4.115], [0.38, 3.95], [0.55, 3.95], [0.63, 3.83], [0.76, 3.78], [0.72, 3.73],
@@ -265,6 +270,26 @@ const REAR_CUTS: readonly (readonly P2[])[] = [
   [[-1.47, 1.5], [-1.52, 1.6], [-1.55, 1.52], [-1.575, 1.2], [-1.565, 0.9], [-1.53, 0.6], [-1.47, 0.42], [-1.42, 0.35], [-1.3, 0.43], [-1.25, 0.79], [-1.47, 1.05]],
 ];
 const REAR_CUT_DEEP = 0.05;
+/**
+ * Over the door, as on the show's set piece (the owner, 2026-12-14: "add the losange panel above it", with a line drawn round the door's head): a band
+ * standing out of the set-back rear round the door's head, from where its corners are cut, `LINTEL.from` to `LINTEL.to` off the door's edge, its outer
+ * edge stepped as the door's own head is; over it, in the middle, a flat hexagon (`HEXAGON`: its half width, the half width of its top and foot, its half
+ * height, how far over the band). Both stand out so far (`RAISED`).
+ */
+const LINTEL = { from: 0.03, to: 0.11, below: 0.12 };
+const HEXAGON = { half: 0.17, flat: 0.11, high: 0.06, over: 0.06 };
+const RAISED = 0.02;
+export const [LINTEL_PLATE, HEXAGON_PLATE] = ((): [P2[], P2[]] => {
+  const [inner, outer] = [inset(DOOR, -LINTEL.from), inset(DOOR, -LINTEL.to)];
+  const end = DOOR[2]![1] - LINTEL.below;
+  // (The door's head, from its port side's top over to its starboard side's: its outline's corners after its foot's two.)
+  const head = (o: readonly P2[]) => o.slice(2);
+  const band: P2[] = [[outer[2]![0], end], ...head(outer), [outer[9]![0], end], [inner[9]![0], end], ...head(inner).reverse(), [inner[2]![0], end]];
+  const top = Math.max(...outer.map(([, v]) => v));
+  const v = top + HEXAGON.over + HEXAGON.high;
+  const { half, flat, high } = HEXAGON;
+  return [band, [[-half, v], [-flat, v - high], [flat, v - high], [half, v], [flat, v + high], [-flat, v + high]]];
+})();
 /**
  * Its belly, its frame and its spine measured on the print model's two floor plates (outside the repo), what is on them after the show's film of it flying
  * over the camera: across (m, its port side +) and along from where the plates meet (m: forward on the fore plate, back on the aft one). On the tray's flat
@@ -854,6 +879,7 @@ function rear(solid: Mesh, door: Mesh, s: Shape, ring: readonly { p: P2 }[], fla
     solid.shaded(surf, cut, -REAR_SUNK - REAR_CUT_DEEP, mul(HULL, 0.85), MAT.rough, light, REAR_CELL);
   }
   solid.groove(surf, [...DOOR.slice(1), DOOR[0]!], 0.025, -REAR_SUNK, light);
+  for (const plate of [LINTEL_PLATE, HEXAGON_PLATE]) solid.slab(surf, plate, -REAR_SUNK, -REAR_SUNK + RAISED, mul(HULL, 0.97), MAT.hull, light);
   ramp(door, s, light);
   // The slot its root turns in, dark, under the doorway's foot; its hinge along that, a post at each end.
   solid.laid(surf, [[-wide, from], [wide, from], [wide, DOOR[0]![1]], [-wide, DOOR[0]![1]]], -REAR_SUNK + 0.002, COLOURS[MAT.gap]!, MAT.gap);

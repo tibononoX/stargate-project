@@ -27,7 +27,7 @@ self.onmessage = (e: MessageEvent<ToMap>) => {
   }
   if (m.kind === 'start') {
     [made, queue, baking] = [null, [], []];
-    const { map, plan, placed } = worldMap(m.seed, m.tuning);
+    const { map, plan, placed } = worldMap(m.seed, m.tuning, m.other ?? null);
     made = { run: m.run, map, plan, maker: TileMaker.for(plan, map) };
     // (A copy of its cells goes: the tiles' rain is read from its own.)
     const cells = map.cells.slice();

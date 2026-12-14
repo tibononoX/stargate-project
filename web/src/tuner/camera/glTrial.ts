@@ -21,30 +21,34 @@ import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { STAND_GLSL, standMesh } from './stands.ts';
-import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, type GateNow, type Made } from './gateWorld.ts';
-import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, LAND_SHADOW_GLSL, LAND_SHADOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
+import { CENTRE, DHD_AT, GateWorld, KEYS, WAVES_UNIT, centreFor, type GateNow, type Made } from './gateWorld.ts';
+import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GLOWS, LAND_SHADOW_GLSL, LAND_SHADOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 /** The texture unit of the land's own shadow's map (glsl.ts LAND_SHADOW_GLSL): one no other uses (0 to 15 are taken, the sky's pictures on 1 and 2); WebGL2 gives 32 at least. */
 const LAND_UNIT = 16;
 /** The same map again, read as plain depths by the vertex shaders (glsl.ts LAND_SHADOW_VS_GLSL): through a sampler of its own, that compares nothing. */
 const LAND_DEPTH_UNIT = 19;
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FAR_CORNER, FROM, FarLand, hiddenRings, RINGS, SECTORS, TO, farTriangles, sectorSees, spanFor, type Span } from './far.ts';
-import { HERE, HOME, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, frameAt, globeHeight, landReady, origin, planetMade, wayTo } from './globe.ts';
+import { HERE, HOME, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, frameAt, gateHere, globeHeight, landReady, origin, planetMade, wayTo } from './globe.ts';
+import { HOME_DISC } from './space.ts';
 import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
-import { SKY_GLSL, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
+import { SKY_GLSL, SUN_CD, Sky360, type Aloft, type SkyNow } from './glSky360.ts';
+import { AURORA_STORE, AuroraPass } from './glAurora.ts';
 import { Terrain } from './glTerrain.ts';
 import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
-import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from './land.ts';
+import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points, woodedAt } from './land.ts';
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
+/** Its moving sky held still (the aurora's flow), as the plants are: ?still, or the player's reduced motion. */
+const STILL_SKY = typeof location !== 'undefined' && (new URLSearchParams(location.search).has('still') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
-import { LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
-import { sunLeft } from './air.ts';
+import { groundLight, LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
+import { mistAtEye, mistVeil, sunLeft } from './air.ts';
 import { manyTable, skyLightAt } from './skyLight.ts';
 import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround } from './foot.ts';
@@ -61,11 +65,23 @@ import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
-import { TORCH_GLSL, TorchBlock, type TorchNow } from './torch.ts';
+import { TorchBlock, beamPool, torchPool, type TorchNow } from './torch.ts';
+import { GATE_LAMPS_GLSL, GateBlock } from './lamps.ts';
+import { DUST_ALBEDO } from '../../lib/atmosphere.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
 import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
 import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
+import { ShipRenderer, WORLD_FS as SHIP_FS, WORLD_VS as SHIP_VS, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
+import { levelFor, type Level } from '../ships/detail.ts';
+import { DOWN, cabinFor, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
+import { HudPanes } from './glHudPane.ts';
+import { ROCK_PX, RockRenderer, type RockLight, type RockView } from './glRock.ts';
+import { NavPanes, navPoint, viewOfShip } from './glNavPane.ts';
+import { NavMark, type MarkShow } from './glNavMark.ts';
+import type { NavShow } from './navPicture.ts';
+import type { Showing } from './hudPicture.ts';
+import type { Hud } from './jumperHud.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -113,6 +129,31 @@ export type TrialView = {
   plain?: readonly [V3, V3, V3] | null;
   now: number;
   colors: Colors;
+  /** The small moons near as the rocks they are (docs/real-sky-plan/11 phase 3: CameraTrial.tsx `rocksSeen`), each in the chart's. */
+  rocks?: readonly RockView[];
+  /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
+  jumper?: {
+    parked: Parked;
+    look: ShipLook;
+    /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */
+    presses?: boolean;
+    /** Flown: its cockpit's lamps lower still at night. */
+    flies?: boolean;
+    /** Its HUD on its dashboard, its numbers and how far it has come on or gone off (glHudPane.ts); none, off. */
+    hud?: { data: Hud; show: Showing } | null;
+    /** Its nav on its dashboard, its list and the picked body's card: glNavPane.ts; none, off. */
+    nav?: { show: NavShow } | null;
+    /** Its target marked on its windshield, from the pilot's eyes (glNavMark.ts); none, no target or not seen from there. */
+    mark?: MarkShow | null;
+    /** How much of the sky's light it gets, as much air as there is over it (docs/jumper-plan/12 phase 1: high up, none of the sky's daylight; 1 unless). */ sky?: number;
+    /**
+     * Out of its world's air: lit as space lights it, not as the land under it is (`spaceLit`, docs/jumper-plan/12 phase 2); and, made here, that light.
+     */
+    out?: boolean;
+    lit?: LandLight;
+    /** How much of its sun it sees from there, nothing in the way (jumperSpace.ts sunShown; 1 unless). */
+    sun?: number;
+  } | null;
 };
 
 /** How far the second, coarser shadows go, m. */
@@ -504,11 +545,20 @@ float noise(vec2 p) {
 ${TURF_GLSL}
 ${ROUND_GLSL}
 ${kind === KIND.far ? GLOBE_GLSL : HERE_GLSL}
+${kind === KIND.far ? `// (The terrain lit pixel by pixel, by its own height and its own star's height there (globeGlsl.ts starLitAt), its woods and stones too:
+// docs/real-sky-plan/05 phase 3. All else by the eye's, u_direct and u_ambient.)
+vec3 landDirect_;
+vec3 landAmbient_;
+vec3 landGround_;
+// (What the land round the eye reflects: its sunlit ground's light by its own light here.)
+uniform vec3 u_around;
+#define LIGHT_DIRECT landDirect_
+#define LIGHT_AMBIENT landAmbient_
+#define LIGHT_GROUND landGround_` : ''}
 ${STONE_GLSL}
 ${LAND_SEEN_GLSL}
-${kind === KIND.person ? '' : GATE_GLSL}
-${once ? '' : TORCH_GLSL}
-${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];\n// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
+${GATE_LAMPS_GLSL}
+${kind === KIND.person ? '// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : ''}
 ${kind === KIND.far || kind === KIND.ground || kind === KIND.stone || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
 ${kind === KIND.far ? `// Its own place's climate (docs/LAND_UP_CLOSE_PLAN.md phase 1: no country of the gate's): its warmth at the sea's level and its rain, its patch's
@@ -769,15 +819,15 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
   float gloss = v_look.y;
   float low = 0.76 - 0.14 * strong;
   // (Its shade the sky's light, as blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
-  vec3 dim = mix(all * vec3(low, low + 0.015, low + 0.06), u_ambient, strong);
+  // (In the shade the sky's light, and the sunlit ground's as much as he faces it: light.ts groundLight.)
+  vec3 dim = mix(all * vec3(low, low + 0.015, low + 0.06), u_ambient + u_groundLight * (0.5 - 0.5 * n.y), strong);
   vec3 shade = dim * (abs(gloss - 0.15) < 0.05 ? vec3(1.14, 0.98, 0.9) : vec3(1.0));
   vec3 light = mix(shade * (1.0 - 0.3 * deep), all * (1.0 + 0.07 * high), lit * (1.0 - 0.45 * deep));
   float rim = 1.0 - dot(n, eye);
   light += (all - dim) * 0.55 * (1.0 - lit) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * (1.0 - deep);
   float glint = tone(dot(n, normalize(from + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * (1.0 - dark) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
-  vec3 grey = mix(own, vec3(dot(own, vec3(0.3, 0.6, 0.1)) + 0.05), 0.5);
-  vec3 glow = grey * u_glow[0] * (0.2 + 1.7 * tone(dot(n, u_glowFrom[0].xyz) - 0.5 * dark + u_glowFrom[0].w, 0.002)) + grey * u_glow[1] * (0.14 + 1.2 * tone(dot(n, u_glowFrom[1].xyz) - 0.5 * dark + u_glowFrom[1].w, 0.002));
-  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all * glint * 0.6 + glow;
+  // (The gate's light on him as on all else: the place's lamps, after this.)
+  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all * glint * 0.6;
 }
 ${once ? FROM_G_GLSL : ''}
 void main() {
@@ -789,7 +839,7 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
 ${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  coversHere(q_, v_at.y, mesh, px);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
-  float facing = dot(n, u_sunTo);
+${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n  landGround_ = u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);\n' : ''}  float facing = dot(n, u_sunTo);
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
   // light as it was whatever the sun's height, what was turned to a low sun more of it: docs/real-sky-plan/05 phase 2.)
   float level = 1.0;
@@ -828,14 +878,15 @@ ${kind === KIND.speck ? '  // (Past the sun\'s maps, among trees: their shade.)\
 ${isThing(kind) ? `  // (Bushes, ferns and rocks in the trees' light, canopy.ts, a rock as their wood; the rest in the land's, its tufts as the grass round them.)
   bool as_ = v_thin > 0.5 || rock_;
   vec3 grown_ = as_ ? litBy(reflects(c), facing, n.y, rock_ ? 0.0 : 1.0, left_, max(dot(way, u_sunTo), 0.0), open_) : vec3(0.0);
-` : ''}  vec3 light = u_ambient * sky + u_direct * lit * open_;
+` : ''}  vec3 light = LIGHT_AMBIENT * sky + LIGHT_DIRECT * lit * open_;
   // A leaf or a blade between the eye and the light lets it through.
   float through = max(dot(way, u_sunTo), 0.0);
-  light += u_direct * open_ * v_thin * 0.75 * through * through * through * vec3(1.05, 1.1, 0.6);
+  light += LIGHT_DIRECT * open_ * v_thin * 0.75 * through * through * through * vec3(1.05, 1.1, 0.6);
   // (The sunlit ground lights what is turned to it.)
   // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
   // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  light += u_direct * ${kind === KIND.far || isGrass(kind) ? 'c' : 'u_grass'} * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  // (Its light on level ground, as much as it faces the ground: light.ts groundLight. Before, the colour as it is shown, three times what it reflects.)
+  light += ${kind === KIND.far ? 'reflects(c) * (landDirect_ * max(from_.y, 0.0) + landAmbient_)' : isGrass(kind) ? 'reflects(c) * (u_direct * max(u_sunTo.y, 0.0) + u_ambient)' : 'LIGHT_GROUND'} * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
 ${kind === KIND.far ? `  // (Its woods their trees' light, what they shade of one another where no map of the sun's has it: nothing changes where they end.)
   if (canopy_ > 0.0) light = mix(light, crownLight(way, open_ * mix(crownsLit(mesh, woods_g, -way), 1.0, ground_ > 0.0 ? ground_ * mapped_ : 0.0)), canopy_);
 ` : ''}  vec3 own_ = c;
@@ -845,18 +896,12 @@ ${kind === KIND.far ? '  if (u_albedo > 0.5) {\n    o = vec4(own_, 1.0);\n    re
   if (v_kind == 3) c = stone(v_at, u_eyeAt, reflects(c), n, open_, 1.0);
   else if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
   else c = ${isThing(kind) ? 'as_ ? grown_ : reflects(c) * light' : 'reflects(c) * light'};
-  c = asSeen(c);
-${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
-  if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
-${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
-    c += spilled(min(own_, vec3(1.0)), v_blue * shimmer(v_at), v_orange);
-  }`}
 ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own seas and climates (globeGlsl.ts), as the sky's shader has them beyond.
   // (By where it is, never by how high the eye is: docs/PLANET_TERRAIN_PLAN.md phase 4. Its sea, wherever it is.)
   // (The near land's country round where the chart is centred, the gate's near it: one walks in it wherever one is, docs/PLANET_TERRAIN_PLAN.md phase 6.)
   vec3 middle_ = u_origin[1];
   float home = 1.0 - smoothstep(${HOME[0].toFixed(1)}, ${HOME[1].toFixed(1)}, R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
-  // (From high up, where a pixel is some hundreds of metres, the planet's own colours and light: no disc of the gate's country seen from space.)
+  // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   float planet = max(max(1.0 - home, 1.0 - step(u_land.x + 0.5, v_at.y)), smoothstep(300.0, 3000.0, px));
   if (${cover === 8 ? 'false' : 'planet > 0.0'}) {
     if (!mapRead) {
@@ -866,23 +911,25 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     float h = reliefAt(v_q, vec2(m_.w * u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
     h += overAt(d_, v_at.xz, m_, px);
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way), planet);
+    // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
+    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);
   }` : ''}
-${once ? '' : `  // His flashlight's light (torch.ts), on its own colour; through what is thin, a little from behind.
-  c += ${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'} * torchOn(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'});`}
-  // The air between: it fades into the sky behind it; towards the sun, that air shines too.
-${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(v_at, way, off, home);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
-${kind === KIND.far ? `  vec3 bare = landSeen(c);` : ''}
-  c = mix(c, v_air.rgb, v_air.a);
-  c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - v_shine.rgb);
+  // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
+  // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
+  c += reflects(${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'}) * ${kind === KIND.ground || kind === KIND.stone || kind === KIND.far || kind === KIND.person ? `lampsOn(v_at, ${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, 0.6 * v_thin)` : `lampsOn(v_at - u_eyeAt, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'}, gateLight(v_at, v_blue, v_orange))`};
+${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec3 through_;\n  vec4 v_air = airAt(v_at, way, off, home, through_);\n  vec4 v_shine = vec4(through_, 1.0);\n  vec3 lin_ = c;\n' : ''}  // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
+  c = asSeen(c * v_shine.rgb + v_air.rgb);
 ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
     vec3 through;
-    vec3 shines;
+    vec3 inAir;
     vec3 to = u_frame * way;
     // (From where the way comes into the air, from above it: from orbit, all of its steps in the air.)
     float into = max(0.0, meets(u_frame[1], to, u_airs.z).x);
-    airAlong(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, through, shines);
-    c = mix(c, throughAir(bare, through, shines), u_globe.x);
+    airLight(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, inAir);
+    // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
+    // Before, its colour seen through the air greyed, the air's light laid over as a screen.)
+    // (The gate's light and the flashlight's in it, before its curve as the star's.)
+    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir), u_globe.x);
   }` : ''}
 ${kind === KIND.far ? '  if (u_tintLevels > 0.0 && v_depth >= 0.0) c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0), 0.5);' : ''}
 ${kind === KIND.far && !once ? GRID_GLSL : ''}
@@ -890,6 +937,8 @@ ${kind === KIND.far && !once ? GRID_GLSL : ''}
 }`;
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
+/** Bare as it is so high, the puddle jumper is still drawn within so far of the eye, m: flown or followed there (docs/jumper-plan/12 phase 1). */
+const SHIP_BARE = 2000;
 const smoothly = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -1061,6 +1110,8 @@ export class TrialRenderer {
   /** All the old near land there should be is made. */
   private whole = false;
   private sky: Sky360;
+  /** The aurora's picture each beat (glAurora.ts), which the sky adds and, from over its floor, is laid over the land. */
+  private aurora: AuroraPass;
   /** How much of the sun's disc the eye sees (sunSeen.ts): what its glare is held to. */
   private sunSeen: SunSeen;
   /** Its light through the gaps of what stands before it, round their edges (sunShafts.ts). */
@@ -1099,6 +1150,24 @@ export class TrialRenderer {
   get loading(): number {
     return this.load.total ? this.load.done / this.load.total : 1;
   }
+  /**
+   * The aurora's picture for this beat (glAurora.ts AuroraPass), and how much of the sky's units it is for the sky to add (Sky360.aurora): from where the eye is,
+   * as the sky is drawn (its window's ways, its frame, its height); none while the eye cannot see it (its brightest under a few ten-thousandths of white as the
+   * eye is open: by day, under the sky's light) nor on a world without one.
+   */
+  private auroraNow(from: Aloft | null, way: readonly number[], w: number, h: number) {
+    const a = from?.globe.aurora ?? null;
+    const eye = this.sky.eyeNow();
+    const main = a?.now.light.main;
+    const seen = a && eye && main ? eye.exposure * eye.adapt * a.now.kr * (0.2126 * main[0] + 0.7152 * main[1] + 0.0722 * main[2]) : 0;
+    const R = GLOBE / 1000;
+    const view = from && a ? { way, frame: frameAt(from.up).flat(), eye: from.up.map((c) => c * (R + from.y / 1000)) as unknown as V3, pole: a.pole, night: a.night, radiusKm: R } : null;
+    this.aurora.draw(w, h, view, this.holes ? null : (a?.now ?? null), seen);
+    this.sky.aurora = this.aurora.shown ? 1 / AURORA_STORE : 0;
+    this.sky.auroraTex = this.aurora.tex;
+    this.sky.auroraOver = !!(from && a && from.y / 1000 > a.now.heights.floor);
+  }
+
   private lazy(vertex: string, fragment: string, feedback: readonly string[] | null = null): Made {
     const ref = requestProgram(this.gl, vertex, fragment, undefined, feedback);
     const made: Made = { p: null as unknown as WebGLProgram, u: {} };
@@ -1195,6 +1264,9 @@ export class TrialRenderer {
     this.gl = gl;
     bindWorld(gl);
     this.torch = new TorchBlock(gl);
+    this.gateLamps = new GateBlock(gl);
+    // (The puddle jumper parked by every gate: its program asked for with the rest, the same one its renderer gets once it is parked: glProgram.ts.)
+    requestProgram(gl, SHIP_VS, SHIP_FS);
     this.mounds = new MoundBlock(gl);
     this.timer = timing ? new CardTimer(gl) : null;
     const sources: Record<Exclude<Drawn, 'ground'>, readonly [string, string]> = {
@@ -1237,6 +1309,7 @@ export class TrialRenderer {
     this.sky = new Sky360(gl, (_, v, f) => this.lazy(v, f));
     this.sunSeen = new SunSeen(gl, (v, f) => this.lazy(v, f));
     this.shafts = new SunShafts(gl, (v, f) => this.lazy(v, f));
+    this.aurora = new AuroraPass(gl, (v, f) => this.lazy(v, f), STILL_SKY);
     this.sky.flatLand = !terrain;
     if (terrain) this.painted = new GroundPaint(gl);
     this.gate = new GateWorld(gl, ([v, f]) => this.lazy(v, f));
@@ -1378,17 +1451,12 @@ export class TrialRenderer {
     this.gl.uniform2f(u.u_from!, v.aside, v.from);
     this.gl.uniform4fv(u.u_bones!, v.skin);
     if (u.u_there) this.gl.uniform1f(u.u_there, v.there ?? 1);
-    if (u.u_glow) {
-      const glows = this.gate.glows(v.who);
-      this.gl.uniform4fv(u.u_glowFrom!, glows.flatMap((l) => [...l.from, l.round]));
-      this.gl.uniform3fv(u.u_glow, glows.flatMap((l) => l.color));
-    }
     drawModel(this.gl, v.model);
   }
   private stones(made: Made, see: readonly number[]) {
     const { gl } = this;
     // (The gate stands where the chart is its own: elsewhere it is far.)
-    if (!origin.atGate) return;
+    if (!gateHere()) return;
     const up = this.gate.centre - CENTRE;
     this.use(made, up ? times(see, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, up, 0, 1]) : see);
     gl.bindVertexArray(this.built.vao);
@@ -1407,15 +1475,76 @@ export class TrialRenderer {
     this.gl.drawArrays(this.gl.TRIANGLES, 0, s.count);
   }
 
-  /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m. */
-  private all(see: readonly number[], planes: readonly Plane[], v: TrialView, within = Infinity, beyond = 0, lens: readonly number[] | null = null) {
+  /**
+   * The puddle jumper, where it is parked (docs/jumper-plan/09-flight.md): drawn only where the chart is the gate's and near the ground, at the level of
+   * detail as many pixels as a metre of it takes ask (detail.ts `levelFor`), its picture from the sun made again as needed (glShip.ts `prepare`).
+   */
+  private parkShip(v: TrialView, bare: boolean) {
+    this.shipNow = null;
+    // (Wherever it is: it is a thing of its own, carried with the chart as it moves, jumperFly.ts. High up, where nothing near is drawn, still drawn near
+    // the eye: flown out of the air, docs/jumper-plan/12 phase 1.)
+    if (!v.jumper || v.plain) return;
+    const { parked, look } = v.jumper;
+    const { centre, radius } = jumperAt(0);
+    const [x, y, z] = outOfShip(parked, [centre[0], centre[1] + look.lift, centre[2]]);
+    const far = Math.max(0.1, Math.hypot(v.eye.x - x, v.eye.y - y, v.eye.z - z));
+    if (bare && far > SHIP_BARE) return;
+    this.ship ??= ShipRenderer.inWorld(this.gl);
+    this.shipLevel = levelFor((v.focal * v.dpr) / far, this.shipLevel);
+    this.ship.prepare(jumperAt(this.shipLevel), parked, (v.jumper.lit ?? v.light).from, look);
+    this.shipNow = { x, y, z, r: radius };
+  }
+
+  /**
+   * A rock's light (docs/real-sky-plan/11 phase 3): its sun's from wherever it is, as the jumper's out there (`spaceLit`), as much as it sees of it; its
+   * planet's on its dark side and its ground as the sky draws its disc (world.ts planetsFrom, `asPlanet`: its finer ground near, else its small one).
+   */
+  private rockLightOf(v: TrialView, r: RockView): RockLight {
+    const s = v.sky.sun;
+    const n = Math.hypot(s[0], s[1], s[2]) || 1;
+    const k = this.eyeOpen / Math.PI;
+    const star = v.globe?.star ?? [1, 1, 1];
+    const p = (v.sky.planets ?? []).find((q) => q.moon === r.id);
+    return {
+      from: [s[0] / n, s[1] / n, -s[2] / n],
+      direct: [0, 1, 2].map((i) => star[i]! * k * (v.sky.sunLight ?? 1)) as unknown as V3,
+      shine: [0, 1, 2].map((i) => (p?.shine[i] ?? 0) * star[i]! * k) as unknown as V3,
+      ground: p?.near?.of ?? p?.ground?.of ?? null,
+      mean: p?.mean ?? [0.12, 0.12, 0.12],
+    };
+  }
+  private drawRock(see: readonly number[], r: RockView, v: TrialView) {
+    const { eye } = v;
+    const px = (2 * r.reach * v.focal * v.dpr) / Math.max(1, Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z));
+    (this.rockR ??= new RockRenderer(this.gl)).draw(see, r, [eye.x, eye.y, eye.z], px, this.rockLightOf(v, r));
+  }
+
+  /** The puddle jumper, in the world's light as the land is, as the eye is open (docs/real-sky-plan/05). */
+  private drawShip(see: readonly number[], v: TrialView) {
+    const { eye } = v;
+    // (Lit by the sky's light from above as much as there is air over it: high up, none of the day's sky on it nor in its glass; the planet's from below kept.)
+    const skyShare = v.jumper?.sky ?? 1;
+    const light = v.jumper?.lit ?? v.light;
+    this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
+  }
+
+  /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m; `range`, the share of the depth it is drawn into. */
+  private all(see: readonly number[], planes: readonly Plane[], v: TrialView, within = Infinity, beyond = 0, lens: readonly number[] | null = null, range: readonly [number, number] = [0, 1]) {
     const gl = this.gl;
     const { eye } = v;
     const off = (p: Ball) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
     const isIn = (p: Ball) => off(p) - p.r < within && off(p) + p.r > beyond && isSeen(planes, p.x, p.y, p.z, p.r);
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
-    if (!this.bare && origin.atGate && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
-    if (!this.bare && origin.atGate && isIn(STONES)) this.stand(this.main.stone, see);
+    if (!this.bare && gateHere() && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
+    if (!this.bare && gateHere() && isIn(STONES)) this.stand(this.main.stone, see);
+    // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
+    // (The small moons near enough, as the rocks they are, in the scene's own depth: the land hides them and they the land, docs/real-sky-plan/11 phase 3.)
+    for (const r of this.rocksIn) if (isIn({ x: r.at[0], y: r.at[1], z: r.at[2], r: r.reach })) this.drawRock(see, r, v);
+    if (this.shipNow && isIn(this.shipNow)) {
+      this.drawShip(see, v);
+      // (Its HUD on its dashboard, drawn once all the rest is: hudPasses.)
+      if (v.jumper) this.hudPasses.push({ see, range, parked: v.jumper.parked, lift: v.jumper.look.lift });
+    }
     if (v.plain) return;
     // (What lies and grows among the trees, then the grass; the trees: each once, whatever its level, in each range of the depth that has some.)
     if (beyond < this.thingsTo) {
@@ -1442,6 +1571,35 @@ export class TrialRenderer {
    * The ground's colour at the gate's foot and the DHD's, as the land draws it there (glTrial.ts nearGround: its earth, some of its grass; cover.ts tones
    * now, mixed by its covers' shares, its north's and its south's): what their feet take (foot.ts; the owner, 2026-12-13: "it must match the ground's colors").
    */
+  /** What the land round the eye reflects (landAround), this beat. */
+  private around: V3 = [0.15, 0.15, 0.15];
+  /**
+   * What the land round a place reflects of the light, colour by colour (light.ts reflects): its covers there by their shares (land.ts coversAt), each its
+   * ground as the land draws it (foot.ts landsGround: its grass over its soil, its woods' litter, its rock, its snow) in its tones now, its woods' canopy
+   * over as much of it as they cover (land.ts woodedAt). What the eye meters the land by, and what its sunlit ground sends back into the shade. Before,
+   * the world's palette on the whole, whatever stood round the eye: a desert's sand metered as a meadow (docs/real-sky-plan/05).
+   */
+  private landAround(x: number, z: number, floor: readonly number[], rock: readonly number[]): V3 {
+    const y = groundAt(x, z);
+    const { shares, north } = coversAt(x, z, y, 0);
+    const wooded = Math.min(1, Math.max(0, woodedAt(x, z, y)));
+    const tone = (cover: number, t: number, c: number) => north * this.tones[(cover * TONES_EACH + t) * 3 + c]! + (1 - north) * this.tones[((N_COVERS + cover) * TONES_EACH + t) * 3 + c]!;
+    const [ground, canopy] = [[0, 0, 0], [0, 0, 0]];
+    let woods = 0;
+    for (let i = 0; i < N_COVERS; i++) {
+      const s = shares[i]!;
+      if (!(s > 0)) continue;
+      const lays = landsGround(COVERS[i]!);
+      const w = s * WOODED[COVERS[i]!];
+      woods += w;
+      for (let c = 0; c < 3; c++) {
+        const [soil, grass] = [tone(i, 2, c), tone(i, 0, c)];
+        ground[c]! += s * (lays === 'litter' ? 0.6 * floor[c]! + 0.4 * soil : lays === 'grass' ? 0.2 * soil + 0.8 * grass : lays === 'rock' ? rock[c]! : lays === 'snow' ? 0.93 : soil);
+        canopy[c]! += w * tone(i, 1, c);
+      }
+    }
+    return ground.map((g, c) => reflects(Math.min(1, Math.max(0, g + ((woods > 0 ? canopy[c]! / woods : g) - g) * wooded)))) as unknown as V3;
+  }
   private groundAtGate(floor: readonly number[], rock: readonly number[], grass: readonly number[]): readonly [number, number, number] {
     // (Its covers there, land.ts coversAt: asked each beat, a few reads of the land; kept, they might be the world's before it was made.)
     const { shares, north } = coversAt(0, 0, 0, 0);
@@ -1473,6 +1631,30 @@ export class TrialRenderer {
   private reaches = nearOf(DETAIL_DEFAULTS.near);
   /** Nothing of the land but its shape is drawn. */
   private bare = false;
+  /** The puddle jumper's renderer, in this context (made the first time it is there); the level of detail it is drawn at; its sphere this beat (none: not drawn). */
+  private ship: ShipRenderer | null = null;
+  /** The jumper's HUD on its dashboard (glHudPane.ts); how bright it is this beat. */
+  private huds: HudPanes | null = null;
+  /** The jumper's nav on its dashboard (glNavPane.ts); how its frame was last seen, and lifted, and the card's side: for the mouse (`navAt`). */
+  private navs: NavPanes | null = null;
+  private navSeen: { view: number[]; lift: number } | null = null;
+  /** Its target on its windshield (glNavMark.ts). */
+  private marks: NavMark | null = null;
+  /** Where on the jumper's nav's picture (px) a point of the view is (CSS px, of a view so big), as it was last drawn; none off it (glNavPane.ts navPoint). */
+  navAt(x: number, y: number, w: number, h: number): { x: number; y: number } | null {
+    const seen = this.navSeen;
+    return seen && navPoint(seen.view, seen.lift, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });
+  }
+  private hudBright = 1;
+  /** Where the jumper was drawn this frame, its HUD drawn there once all the rest is: through what it sees, into its share of the depth. */
+  private hudPasses: { see: readonly number[]; range: readonly [number, number]; parked: Parked; lift: number }[] = [];
+  private shipLevel: Level = 0;
+  private shipNow: Ball | null = null;
+  /** The small moons' renderer (glRock.ts); those drawn in the scene's own depth this beat (`all`), the land's reach holding them. */
+  private rockR: RockRenderer | null = null;
+  private rocksIn: RockView[] = [];
+  /** The eye's right and up this beat, on the chart. */
+  private eyeWays: readonly [V3, V3] = [[1, 0, 0], [0, 1, 0]];
 
   /** The grass near by; with ?terrain=old the ground under it. */
   private nearLand(see: readonly number[], isIn: (p: Ball) => boolean, within: number, beyond: number) {
@@ -1637,7 +1819,13 @@ export class TrialRenderer {
     const [s1, s2, s3] = [this.shadow, this.shadow2, this.shadow3];
     // (The far ones wait until all the land is made.)
     const stage = (v.plain ? 10 : 0) + ['buried', 'ramp', 'sgc', 'floor'].indexOf(this.footing);
-    const rest = [...back, reach, shines, stage, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear];
+    // (The puddle jumper's shadow too, where it stands: made again as it moves, its ramp, its pods, its door or its weapon bays, or as it is drawn finer or coarser.)
+    const j = this.shipNow && v.jumper;
+    const ship = j ? [...j.parked.at, j.parked.yaw, j.look.turn, j.look.pods, j.look.door, j.look.weapons, this.shipLevel] : [];
+    const casting = (see: readonly number[], at: readonly number[], to: number, deep: number) => {
+      if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);
+    };
+    const rest = [...back, reach, shines, stage, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear, ...ship];
     const drawn = isOld(s1.key, near, spare, rest);
     if (drawn) {
       s1.key = [...near, ...rest];
@@ -1647,11 +1835,12 @@ export class TrialRenderer {
         if (!v.plain) this.things.cast(s1.see, [near[0]!, near[1]!, near[2]!], reach + spare + 8, false);
         this.stones(this.depth.stone, s1.see);
         this.forest.shade(s1.see, this.woods, performance.now(), { at: [near[0]!, near[1]!, near[2]!], reach: reach + spare + 8 });
+        casting(s1.see, near, reach + spare, 150);
       }
     }
     const far = Math.max(FAR_REACH, reach * 1.5);
     const round = [v.round.x, v.round.y, v.round.z];
-    const rest2 = [...back, far, shines, v.plain ? 1 : 0, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear];
+    const rest2 = [...back, far, shines, v.plain ? 1 : 0, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear, ...ship];
     // (Never both at one beat, but at first.)
     if (s2.key.length === 0 || (!drawn && isOld(s2.key, round, 9, rest2))) {
       s2.key = [...round, ...rest2];
@@ -1660,6 +1849,7 @@ export class TrialRenderer {
       if (shines) {
         if (!v.plain) this.things.cast(s2.see, [round[0]!, round[1]!, round[2]!], far, true);
         this.forest.shade(s2.see, this.woods, performance.now(), { runs: this.woods.patches((x, y, z, r) => casts({ x, y, z, r }, round, far, 420)) });
+        casting(s2.see, round, far, 420);
       }
     }
     s3.see = seenBy([v.who.x, v.who.y + 1, v.who.z], OWN_REACH, OWN_SHADOWS, OWN_DEEP);
@@ -1721,6 +1911,8 @@ export class TrialRenderer {
 
   /** His flashlight's numbers, which every program of the scene reads (torch.ts). */
   private readonly torch: TorchBlock;
+  /** The gate's lamps' numbers, which every program of the scene reads (lamps.ts). */
+  private readonly gateLamps: GateBlock;
   /** The near rocks' lips, seen in depth by the land (mounds.ts). */
   private readonly mounds: MoundBlock;
 
@@ -1728,6 +1920,8 @@ export class TrialRenderer {
   private skyTwin: { air: GlobeNow['air']; many: ReturnType<typeof manyTable>; at: Map<number, V3> } | null = null;
   /** The land's light this beat, and its parts, for the shot helper (landShot.light). */
   lightNow: unknown = null;
+  /** How open the eye is this beat (its exposure and adaptation: starLight's `eye`), for what lights itself (the puddle jumper's lamps). */
+  private eyeOpen = 0;
   /** The light on the land from its star and its brightest moon through its own air, where the eye is (light.ts starLight). */
   private starLit(v: TrialView, eye: number): LandLight | null {
     const globe = v.globe;
@@ -1743,8 +1937,35 @@ export class TrialRenderer {
       if (!twin.at.has(key)) twin.at.set(key, skyLightAt(air, 0, key / 100, twin.many));
       return twin.at.get(key)!;
     };
-    const moon = globe.moonLight.which >= 0 ? { at: v.sky.moons[globe.moonLight.which]?.at ?? globe.moonLight.at, light: globe.moonLight.light } : null;
-    return starLight({ sun: v.sky.sun, moon, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });
+    // (Every other body, its way where the eye is, as the sky has it: its moons, its giant, its other suns (from the planet's middle, its z the sky's ahead, else).)
+    const sky_ = v.sky;
+    const bodies = globe.bodyLights.map((b) => ({ at: (b.kind === 'moon' ? sky_.moons[b.which]?.at : b.kind === 'giant' ? sky_.giant?.at : b.kind === 'sun' ? sky_.suns?.[b.which]?.at : null) ?? ([b.at[0], b.at[1], -b.at[2]] as V3), light: b.light }));
+    const lit = starLight({ sun: v.sky.sun, bodies, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye, night: globe.night });
+    // (Through the weather's fog and dust over the eye: air.ts mistVeil, as starLitAt.)
+    return { ...lit, ...mistVeil(mistAtEye(globe.mist, v.eye.y), lit) };
+  }
+
+  /**
+   * The light on the puddle jumper out of its world's air (docs/jumper-plan/12 phase 2; the owner, of it far out: "It works it's jus very dark"): the sun's
+   * own, as strong as it is where it is (space.ts sunFrom, the sky's `sunLight`), from wherever it is, as much as it sees of it (the owner: "The sun
+   * should light anything, anywhere in the system as long as it has direct line of sight with it": jumperSpace.ts sunShown); no sky's; from below, the planet's light as the land under it sends it up (`land`, light.ts groundLight), as much as the
+   * planet fills its view (its radius over its distance, squared). Before, the land's under it: dark wherever that land had its night.
+   */
+  private spaceLit(v: TrialView, eye: number, land: LandLight): LandLight | null {
+    const globe = v.globe;
+    if (!globe || !v.sky || !v.aloft) return null;
+    const s = v.sky.sun;
+    const r = GLOBE + v.aloft.y;
+    const k = (eye / Math.PI) * (v.sky.sunLight ?? 1) * (v.jumper?.sun ?? 1);
+    const fill = (GLOBE / r) ** 2;
+    const n = Math.hypot(s[0], s[1], s[2]) || 1;
+    return {
+      from: [s[0] / n, s[1] / n, -s[2] / n],
+      direct: globe.star.map((c) => c * k) as unknown as V3,
+      ambient: [0, 0, 0],
+      wash: { color: [0, 0, 0], amount: 0 },
+      ground: (land.ground ?? groundLight(land, this.around)).map((c) => c * fill) as unknown as V3,
+    };
   }
 
   draw(view: TrialView) {
@@ -1752,20 +1973,59 @@ export class TrialRenderer {
     // sky's): light.ts starLight, docs/real-sky-plan/05 phase 2. Before, the 2D game's land's light, its shade tinted by the real sky's colour. Before its
     // planet's air is known, its first beat, as the view came.)
     const eye = (view.globe?.exposure ?? 0) * this.sky.adapt;
-    const v: TrialView = { ...view, light: this.starLit(view, eye) ?? view.light };
-    // (What its land reflects on the whole, for the eye's meter: its grass's, soil's, leaves' and rock's colours, as much as each.)
-    this.sky.landReflects = [view.colors.grass, view.colors.soil, view.colors.leaf, view.colors.rock].reduce((sum, c) => sum + (0.2126 * reflects(c[0]) + 0.7152 * reflects(c[1]) + 0.0722 * reflects(c[2])) / 4, 0);
-    this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun };
+    this.eyeOpen = eye;
+    const lit = this.starLit(view, eye) ?? view.light;
+    // (What the land round the eye reflects: what the eye meters it by, and what its sunlit ground sends back into the shade, light.ts groundLight.)
+    this.around = this.landAround(view.eye.x, view.eye.z, view.colors.floor, view.colors.rock);
+    // (The puddle jumper's cabin lamps dimmed by the light outside, lux on level ground: jumperHere.ts lampsDim.)
+    // (Out of its air, space's light on it, the sun's from wherever it is: spaceLit.)
+    const landStar = this.starLit(view, 1);
+    const star = view.jumper?.out && landStar ? (this.spaceLit(view, 1, landStar) ?? landStar) : landStar;
+    const lux = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * (view.jumper?.out ? 1 : Math.max(0, star.from[1])) + lux(star.ambient)) : Infinity;
+    const dim = lampsDim(outside);
+    // (Its cockpit's lamps and console lower still while it is flown: jumperHere.ts lampsDim.)
+    const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;
+    // (Flown, its panels and strips apart from its lamps overhead: at night its only light, jumperHere.ts panelsDim.)
+    const panels = view.jumper?.flies ? panelsDim(outside) : dim;
+    // (Its HUD as bright as its panels, never so dim as they: its picture drawn again as it changes.)
+    this.hudBright = 0.35 + 0.65 * Math.sqrt(panels);
+    if (view.jumper?.hud) (this.huds ??= new HudPanes(this.gl)).prepare(view.jumper.hud.data, view.jumper.hud.show, performance.now());
+    else this.huds?.prepare(null, null, performance.now());
+    if (view.jumper?.nav) (this.navs ??= new NavPanes(this.gl)).prepare(view.jumper.nav.show);
+    else this.navs?.prepare(null);
+    if (view.jumper?.mark) (this.marks ??= new NavMark(this.gl)).prepare(view.jumper.mark);
+    else this.marks?.prepare(null);
+    const landLit = { ...lit, ground: groundLight(lit, this.around) };
+    const shipLit = view.jumper?.out ? this.spaceLit(view, eye, landLit) : null;
+    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim }, panels: { sides: (view.jumper.look.panels?.sides ?? view.jumper.look.power.cockpit) * panels, dash: (view.jumper.look.panels?.dash ?? view.jumper.look.power.cockpit) * panels } }, ...(shipLit ? { lit: shipLit } : {}) };
+    const v: TrialView = { ...view, light: landLit, jumper };
+    // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
+    this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
+    // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
+    this.sky.room = jumper ? cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0)) : { share: 0, lux: 0, day: 0 };
+    this.lightNow = { light: v.light, star, eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)
     if (!this.settled() || (!this.firstDrawn && !this.forest.grown && performance.now() - this.born < GROWN_BY)) return;
     this.firstDrawn = true;
-    this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z]);
+    this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z], this.eyeOpen);
+    // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
+    const gatePool = gateHere() ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
+    // (A headlight's pool where its beam meets the land, on as much of the view as it lights: torch.ts beamPool.)
+    const pool = v.torch?.lamp && v.torch.seen > 0 ? beamPool(v.torch.lamp, v.torch.at, v.torch.to, groundAt) : torchPool(!!v.torch && v.torch.seen > 0);
+    this.sky.lampLight = pool.map((c, i) => c + gatePool[i]!);
+    // (What the weather's fog and dust give back: the land's light where the eye is, as on level ground, white for the fog, the dust's colour: air.ts MIST.)
+    const level = v.light.direct.map((d, i) => d * Math.max(0, v.light.from[1]) + v.light.ambient[i]!);
+    this.sky.mistLight = { fog: level, dust: level.map((c, i) => c * DUST_ALBEDO[i]!) };
     // (Its ground's textures painted for this world once, as soon as their program is ready: the land drawn without them till then.)
     this.painted?.ready(SEED);
     const t = this.timer;
-    if (!t) return this.drawn(v);
+    if (!t) {
+      this.drawn(v);
+      return this.hudOnScreen(v);
+    }
     t.ready();
     t.next();
     t.begin('all');
@@ -1774,6 +2034,11 @@ export class TrialRenderer {
     } finally {
       t.end('all');
     }
+    this.hudOnScreen(v);
+  }
+  /** From outside the jumper, its HUD low in the middle of the view, over all the rest (the owner: "in external view show the hud at the bottom of the screen"). */
+  private hudOnScreen(v: TrialView) {
+    if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright);
   }
   private drawn(v: TrialView) {
     const gl = this.gl;
@@ -1789,6 +2054,8 @@ export class TrialRenderer {
     // (High up, or far from the gate: no tree, no blade of grass.)
     // (The planet terrain's land is made wherever one is: docs/PLANET_TERRAIN_PLAN.md phase 6.)
     const bare = !!aloft && (aloft.high > BARE || (!this.terrain && Math.hypot(v.round.x, v.round.z) > MADE));
+    // (Far out, the planet is drawn as its system's other planets are, by the sky, and nothing of its land: docs/real-sky-plan/10 phase 6, space.ts HOME_DISC.)
+    const discOnly = !!aloft && GLOBE + aloft.y > HOME_DISC * GLOBE;
     // The map's finer levels round where the land is made (lod.ts).
     // (The planet terrain's nodes need theirs out to some K times their side: glTerrain.ts reachFor.)
     follow(v.round.x, v.round.z, aloft?.high ?? 0, performance.now(), this.terrain ? Math.max(detail.levels, Terrain.reachFor(lodOf(detail))) : detail.levels, !!this.terrain);
@@ -1822,10 +2089,12 @@ export class TrialRenderer {
     const way = [...column(axes[0]!, wx), ...column(axes[1]!, wy), ...column(ahead3, 1)];
     const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
     const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS + 6 };
-    const seesDisc = origin.atGate && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
+    const seesDisc = gateHere() && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
+    // (Its lamps as strong as they are, the eye as open as it is, for every program of the scene: lamps.ts; none where the chart is not the gate's.)
+    this.gateLamps.set(gateHere() ? this.gate.lampsNow() : null, this.eyeOpen);
     this.gate.from([eye.x, eye.y, eye.z]);
-    if (this.terrain) {
+    if (this.terrain && !discOnly) {
       // (To the horizon, the land's highest beyond it: the terrain is the whole planet.)
       const H = Math.max(0, eye.y - (planetMade()?.sea ?? 0) + 11_000);
       this.farOut = Math.max(70_000, 1.05 * (Math.sqrt(H * (2 * GLOBE + H)) + Math.sqrt(2 * GLOBE * 20_000)));
@@ -1837,8 +2106,20 @@ export class TrialRenderer {
     // (The sun's glare as much as its disc was seen when last read: none through the gate's stone, the land, the leaves.)
     this.sunWay = [v.sky.sun[0], v.sky.sun[1], -v.sky.sun[2]];
     this.sky.sunSeen = this.sunSeen.seen;
-    if (v.globe) this.sky.see(aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }, v.sky);
+    const seenFrom: Aloft | null = v.globe ? (aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }) : null;
+    // (The small moons big enough in view as the rocks they are, their discs left out of the sky, docs/real-sky-plan/11 phase 3; under, the sky's
+    // disc as ever. Their meshes let go once they are no longer about.)
+    const rockPx = (r: RockView) => (2 * r.reach * v.focal * v.dpr) / Math.max(1, Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z));
+    const rocks = (v.rocks ?? []).filter((r) => rockPx(r) >= ROCK_PX);
+    this.sky.apart = new Set(rocks.map((r) => r.id));
+    this.rockR?.keepOnly(new Set((v.rocks ?? []).map((r) => r.id)));
+    this.rocksIn = [];
+    if (seenFrom) this.sky.see(seenFrom, v.sky);
+    // The aurora's picture for this beat, from where the eye is, as the sky is drawn (glAurora.ts): only while the eye can see it.
+    this.auroraNow(seenFrom, way, w, h);
     const back = v.light.from;
+    this.eyeWays = [axes[0] as unknown as V3, axes[1] as unknown as V3];
+    this.parkShip(v, bare);
     if (!bare) this.shade(v, back);
     this.landShade(v, back);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1871,6 +2152,8 @@ export class TrialRenderer {
     const threes = {
       u_direct: v.light.direct,
       u_ambient: v.light.ambient,
+      u_groundLight: v.light.ground ?? [0, 0, 0],
+      u_around: this.around,
       u_sunTo: back,
       u_leaf: leaf,
       u_rock: rock,
@@ -1880,6 +2163,8 @@ export class TrialRenderer {
       u_floor: floor,
       u_eyeAt: [eye.x, eye.y, eye.z],
       u_whoAt: [v.who.x, v.who.y, v.who.z],
+      // (The puddle jumper parked by the gate, pressing the grass under it: turf.ts; far off where the chart is not the gate's.)
+      u_shipAt: v.jumper && v.jumper.presses !== false ? [v.jumper.parked.at[0], v.jumper.parked.at[2], v.jumper.look.turn / DOWN] : [1e6, 1e6, 0],
       u_stands: [v.who.x, v.who.y, v.who.z],
     };
     tonesNow(ENV, SEED, season.phase - 0.25 - SEASON_LAG, this.tones);
@@ -1888,7 +2173,7 @@ export class TrialRenderer {
     this.gate.footHigh = (groundAt(-GATE_LEGS, 0) + groundAt(GATE_LEGS, 0)) / 2;
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
-    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all]) {
+    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all, ...(this.ship?.lit ? [this.ship.lit] : [])]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
@@ -1899,6 +2184,8 @@ export class TrialRenderer {
       });
       if (u.u_shaded) gl.uniform1f(u.u_shaded, !bare && this.shadow.see.length === 16 ? 1 : 0);
       for (const [name, value] of Object.entries(threes)) if (u[name]) gl.uniform3fv(u[name], value);
+      // (The jumper's heading, for the grass pressed under it: turf.ts.)
+      if (u.u_shipYaw) gl.uniform2f(u.u_shipYaw, Math.cos(v.jumper?.parked.yaw ?? Math.PI), Math.sin(v.jumper?.parked.yaw ?? Math.PI));
       if (u.u_wash) gl.uniform4f(u.u_wash, ...v.light.wash.color, v.light.wash.amount);
       // (The gate's own climate, what grows round it: land.ts here.)
       if (u.u_here) gl.uniform4fv(u.u_here, (planetMade()?.here ?? HERE).slice(0, 4));
@@ -1920,10 +2207,10 @@ export class TrialRenderer {
       // (The grass's blades under the season's snow as the ground at one's feet: how much colder than its summer it is now, turf.ts.)
       if (u.u_drop) gl.uniform1f(u.u_drop, seasonDrop());
       if (u.u_wind) gl.uniform4f(u.u_wind, ...v.wind, gone);
-      if (u.u_gate) this.gate.shine(made);
-      // (Its light and its clearing only where the chart is the gate's: elsewhere it is far.)
-      if (u.u_gate && !origin.atGate) gl.uniform1f(u.u_gate, 0);
-      if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((origin.atGate ? [0, 0] : [1e6, 1e6]) as [number, number]));
+      // (The event horizon's waves as it throws them, for the gate's light: its numbers in their block, lamps.ts.)
+      if (u.u_gateWaves) gl.uniform1i(u.u_gateWaves, WAVES_UNIT);
+      // (Its clearing only where the chart is the gate's: elsewhere it is far.)
+      if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((gateHere() ? [0, 0] : [1e6, 1e6]) as [number, number]));
       this.sky.setSky(made, v.sky);
       this.sky.setGlobe(made, aloft ?? null);
       // (G's program reads no air: its vertex shader's map and climate given as the patch maker's are, glLandOnce.ts.)
@@ -1955,7 +2242,7 @@ export class TrialRenderer {
       if (u.u_w) gl.uniform1i(u.u_w, ONCE_UNITS.w);
     }
     // (From high up nothing is near.)
-    const seeLens = shape(aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5, Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0));
+    const seeLens = shape(aloft ? (aloft.near ?? Math.max(0.5, 0.03 * aloft.high)) : 0.5, Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0));
     const see = times(seeLens, turn);
     this.farSeen = { turn: [...turn.slice(0, 12), 0, 0, 0, 1], level, eye };
     this.bare = bare;
@@ -1978,6 +2265,7 @@ export class TrialRenderer {
     }
     // (What is so far ahead is farther off at the window's sides.)
     const corner = Math.hypot(1, wx, 2 * wy);
+    this.hudPasses = [];
     if (v.close) {
       // (In three thirds of the depth, or far ranges would show through nearer ones, or fight each other, the terrain reaching the horizon:
       // docs/PLANET_TERRAIN_PLAN.md phase 3.)
@@ -1985,12 +2273,20 @@ export class TrialRenderer {
       const [near, middle, far] = lenses.map((l) => times(l, turn));
       gl.depthRange(0, 1 / 3);
       // (The terrain in it too: far from the gate there is no near land, and nothing drew the ground at one's feet.)
-      this.all(near!, planes, v, HALVES[0] * corner, 0, this.terrain ? lenses[0] : null);
+      this.all(near!, planes, v, HALVES[0] * corner, 0, this.terrain ? lenses[0] : null, [0, 1 / 3]);
       gl.depthRange(1 / 3, 2 / 3);
-      this.all(middle!, planes, v, MIDDLE * corner, HALVES[1], lenses[1]);
+      this.all(middle!, planes, v, MIDDLE * corner, HALVES[1], lenses[1], [1 / 3, 2 / 3]);
       gl.depthRange(2 / 3, 1);
-      this.all(far!, planes, v, Infinity, MIDDLE * 0.98, lenses[2]);
+      this.all(far!, planes, v, Infinity, MIDDLE * 0.98, lenses[2], [2 / 3, 1]);
       gl.depthRange(0, 1);
+      // (A small moon, as the rock it is, beyond all the land: from a world without air, from its ground.)
+      for (const r of rocks) {
+        if (!isSeen(planes, r.at[0], r.at[1], r.at[2], r.reach)) continue;
+        const d = Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z);
+        gl.depthRange(0.9999, 1);
+        this.drawRock(times(shape(Math.max(0.05, d - r.reach), d + r.reach), turn), r, v);
+        gl.depthRange(0, 1);
+      }
       if (!this.holes) this.sky.draw(v.sky, way);
       for (const [k, seen] of [far!, middle!, near!].entries()) {
         gl.depthRange((2 - k) / 3, (3 - k) / 3);
@@ -1999,23 +2295,41 @@ export class TrialRenderer {
       gl.depthRange(0, 1);
     } else {
       // (From high up, in two halves: the near one as deep as a hundred times its first metres.)
-      const first = aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5;
+      const first = aloft ? (aloft.near ?? Math.max(0.5, 0.03 * aloft.high)) : 0.5;
       const last = Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0);
       const cut = Math.min(last / 2, Math.max(MIDDLE, 100 * first));
       const lenses = [shape(first, cut), shape(cut * 0.98, last)];
+      // (Those within the land's reach in its depth; farther, or with no land drawn, each in a depth of its own behind all else: docs/real-sky-plan/11.)
+      const rockOff = (r: RockView) => Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z);
+      this.rocksIn = discOnly ? [] : rocks.filter((r) => rockOff(r) - r.reach < last);
       // (From 3 km up, the land coloured once a pixel, as Graphics has it: detail.ts `once`, `edges`; glLandOnce.ts.)
       const made = this.onceMade;
       const buf = this.onceBuf;
       const ready = (m: (Made & { failed?: boolean }) | undefined) => !!m && !m.failed && !!m.p;
       this.onceNow = onceWay({ once: detail.once, edges: detail.edges, bare, terrain: !!this.terrain, close: !!v.close, plain: !!v.plain, holes: this.holes, grid: !!v.grid, trial: this.landTrial, has1: ready(made?.copy) && !buf?.failed.one, has2: ready(made?.pack) && ready(made?.classify) && ready(made?.colour) && !buf?.failed.once, hasSmooth: ready(made?.smooth) });
       if (this.onceNow.once && !buf!.fit(w, h, this.onceNow.once === 2)) this.onceNow = buf!.failed.one ? { once: 0, smooth: false } : { ...this.onceNow, once: 1 };
+      if (discOnly) this.onceNow = { once: 0, smooth: false };
       const skyNow = () => this.sky.draw(v.sky, way, aloft, { u_grass: grass, u_leaf: leaf, u_rock: rock, u_snow: [0.93, 0.95, 0.97] });
       if (this.onceNow.once) this.landOnce([[lenses[0]!, cut * corner], [lenses[1]!, Infinity]], w, h, skyNow);
-      gl.depthRange(0, 0.5);
-      this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0]);
-      gl.depthRange(0.5, 1);
-      this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1]);
-      gl.depthRange(0, 1);
+      if (!discOnly) {
+        gl.depthRange(0, 0.5);
+        this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0], [0, 0.5]);
+        gl.depthRange(0.5, 1);
+        this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1], [0.5, 1]);
+        gl.depthRange(0, 1);
+      } else if (this.shipNow && isSeen(planes, this.shipNow.x, this.shipNow.y, this.shipNow.z, this.shipNow.r)) {
+        // (So far out the planet is a disc and nothing of it is drawn; the jumper flown there is, by the eye: docs/jumper-plan/12 phase 2.)
+        gl.depthRange(0, 0.5);
+        this.drawShip(times(lenses[0]!, turn), v);
+        gl.depthRange(0, 1);
+      }
+      for (const r of rocks) {
+        if (this.rocksIn.includes(r) || !isSeen(planes, r.at[0], r.at[1], r.at[2], r.reach)) continue;
+        const d = rockOff(r);
+        gl.depthRange(discOnly ? 0.5 : 0.9999, 1);
+        this.drawRock(times(shape(Math.max(0.05, d - r.reach), d + r.reach), turn), r, v);
+        gl.depthRange(0, 1);
+      }
       if (v.plain) {
         gl.useProgram(this.backdrop.p);
         gl.uniformMatrix3fv(this.backdrop.u.u_way!, false, way);
@@ -2039,7 +2353,26 @@ export class TrialRenderer {
       }
       gl.depthRange(0, 1);
     }
+    // (The jumper's HUD on its dashboard, once all the rest is: seen through, it marks no depth, and what is farther, drawn after the near range, the land
+    // and the sky seen through its windshield, covered it (the owner: "It's an issue with the glass, it doesn't want to show above it"). In each range
+    // the jumper was drawn in, behind what of its cockpit is nearer: glHudPane.ts.)
+    this.navSeen = null;
+    for (const { see: s, range, parked, lift } of this.hudPasses) {
+      gl.depthRange(range[0], range[1]);
+      this.huds?.draw(s, parked, lift, this.hudBright);
+      // (Its nav with it; how it was seen kept for the mouse.)
+      this.navs?.draw(s, parked, lift, this.hudBright);
+      if (v.jumper?.nav) this.navSeen ??= { view: viewOfShip(s, parked), lift };
+      // (Its target on its windshield, on the glass only.)
+      this.marks?.draw(s, parked, lift, this.hudBright);
+    }
+    gl.depthRange(0, 1);
     // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)
+    // (From above the aurora's floor all the land lies under it: its picture laid over what is drawn, through the eye's curve; the sky added its own.)
+    const auroraSky = seenFrom?.globe.aurora;
+    const eyeNow = this.sky.eyeNow();
+    if (auroraSky && eyeNow && !this.holes && !v.plain && seenFrom!.y / 1000 > auroraSky.now.heights.floor)
+      this.aurora.overLand((eyeNow.exposure * eyeNow.adapt) / AURORA_STORE, [eyeNow.adapt, SUN_CD / (eyeNow.exposure * eyeNow.adapt)]);
     const seeSun = v.close ? times(shape(0.08, 900), turn) : see;
     if (!v.plain && !this.holes) this.sunSeen.measure(seeSun, this.sunWay, v.sky.sunRadius);
     // (Its light through the gaps of the crowns and round their edges, spread from the bright sky round it: while it is up and in the view or near it.)
@@ -2070,9 +2403,9 @@ export class TrialRenderer {
       this.turf.draw(reach);
       this.turf.far.draw({ u: this.use(this.cardDepth, one) }, reach);
     };
-    if (origin.atGate) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
+    if (gateHere()) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
     // What shines spreads, hidden by what stands before it.
-    if (!origin.atGate || !this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
+    if (!gateHere() || !this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
     this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false), this.dialled);
   }
 
@@ -2094,6 +2427,10 @@ export class TrialRenderer {
   private eyeRelief = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
 
   dispose() {
+    this.ship?.dispose();
+    this.huds?.dispose();
+    this.navs?.dispose();
+    this.marks?.dispose();
     this.gate.dispose();
     this.sunSeen.dispose();
     this.shafts.dispose();

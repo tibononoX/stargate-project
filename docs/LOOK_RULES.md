@@ -181,3 +181,5 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
 - The sun's glare is as strong as its disc is seen (the owner, 2026-12-13): none through the gate's stone, the land or what stands on it, broken by the
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04).
+- A small moon (under 300 km) is the rock it is up close (2026-12-14, docs/real-sky-plan/11 phase 3): lumpy as Phobos is, cratered at every size, fresh
+  craters crisp and old ones worn shallow, its world's ground on it; its craters finer than its mesh by its light alone (camera/glRock.ts).

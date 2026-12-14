@@ -66,13 +66,25 @@ The panel's World has a Day slider (so many of its days from today, `&day=` in t
 
 Each in docs/backlog/02-the-worlds.md until it starts.
 
-5. **The planet lit by its star through its own air** (started 2026-12-14, the owner's request: "No fake light on the planet or simplified
-   version of it"; its plan: [real-sky-plan/05](real-sky-plan/05-the-light-from-the-star.md)). The land still lit by the 2D's look (light.ts
+5. **The planet lit by its star through its own air** (done 2026-12-14, all six phases; the owner's request: "No fake light on the planet or simplified
+   version of it"; its plan: [real-sky-plan/05](real-sky-plan/05-the-light-from-the-star.md)). Before it the land was lit by the 2D's look (light.ts
    lightOf, lib/atmosphere.ts), the far land and the planet from high up by two 2D rows (`dayAt`), each switched into the other (the disc seen
    from space); in six phases: the sky's light per world from its air, the near land by it, the far land and the planet by it, the other
    bodies' light, the night, the air between the eye and the land (its own aerial perspective, TERRAIN_RULES 3.12). Phases 1 (the sky's light
-   per world) and 2 (the near land lit by it, one eye for land and sky, the screen's sRGB) done, 2026-12-14.
+   per world), 2 (the near land lit by it, one eye for land and sky, the screen's sRGB) and 3 (the far land and the planet by the same light,
+   at each place its own: no disc), 4 (every moon, the giant and the other suns lighting the land), 5 (the night's own light, the flashlight
+   and the gate's light as lamps) and 6 (the air between the eye and the land as it is, the weather's fog and dust in it) done, 2026-12-14. The aurora, in the night's phase, done the same day: [real-sky-plan/06](real-sky-plan/06-the-aurora.md).
+   Where it began, and the light it was to be: [real-sky-plan/07](real-sky-plan/07-the-light-where-it-began.md). One light for everything drawn (the place's
+   lamps in every program, the gate's own light redone as lamps, the puddle jumper in the scene's light), done the same day: [real-sky-plan/09](real-sky-plan/09-one-light-for-everything.md).
 6. **The rest of the sky**: the other planets as the bright points they are (shared sky.ts systemSky has them), a close pair's second sun and a
-   far companion, a gas giant the world goes round (the stars by their brightness came with phase 4).
+   far companion, a gas giant the world goes round (the stars by their brightness came with phase 4). A close pair's second sun, a far companion and the gas giant the world
+   goes round drawn and lighting it, 2026-12-14 (docs/real-sky-plan/05 phase 4). The other planets, each a world of our own generation (the owner: "make
+   every planet in a star system use our planet generation, so it can have its real texture in the sky"), in nine phases, the last four going there by ship:
+   [real-sky-plan/08](real-sky-plan/08-the-other-planets.md), and its phases 6 to 9 [real-sky-plan/10](real-sky-plan/10-going-to-the-other-planets.md); its phases 1 to 8 but 4 done, 2026-12-14 (each a world, its light in the sky where it is; its ground baked, on its disc and its ball; its own air on its disc;
+   their light on the land, the planet's on them; the eye out in the system, everything from where it is, Supercruise; a near one finer, its moons round it;
+   going down to one, its page made ahead unseen and the ship handed over).
+   A giant's other moons left. The moons as the planets became, in five phases: [real-sky-plan/11](real-sky-plan/11-the-moons.md) (2026-12-14): each a world, drawn as it is, its turning matched (phases 1 and 2 done); the small ones as asteroids, landed and walked on; the big ones worlds of their own pages.
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the
-   stars and see the planet turn under it.
+   stars and see the planet turn under it. Done as the other planets' phase 6, 2026-12-14 ([real-sky-plan/10](real-sky-plan/10-going-to-the-other-planets.md),
+   space.ts): past 30 radii the eye kept still among the stars, from the body whose pull holds it; everything drawn from where it is; the planet a disc
+   past 200 radii.

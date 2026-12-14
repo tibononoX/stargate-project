@@ -50,10 +50,11 @@ after the biomes plan's phases 2 and 3.
 The owner flew from 1,000 km down to the ground on an airless world ("atmosphere issues, LOD transitions quircks, terrain shadow square bug, bad
 transitions and even pattern textures just before looking at the close ground"). Seen in it, by height:
 - **From space (1,000 to 700 km)**: ~~a blue rim of air along its limb and terminator~~ (mended 2026-12-14: the far land's daylight lasted to 9° under
-  the horizon and brightened its colour at a low sun, an air's twilight; with none it ends as the sun's disc sets, world.ts TWILIGHT). A disc round
+  the horizon and brightened its colour at a low sun, an air's twilight; with none it ends as the sun's disc sets; since docs/real-sky-plan/05 phase 3 the star's disc itself and no sky's light without air). ~~A disc round
   the point under one in other colours than the planet round it: the near land teal by day, dark at times, lit on the night side past the terminator, where the
   globe beyond is grey and unlit; its edge plain to see: where the land's pixels pass some 300 m it takes the globe's colours and light (litGround), nearer
-  the 2D's light at the gate's hour (docs/land-up-close-plan/10, "Not done"); to mend with the land lit by its own sun everywhere, the atmosphere's rework.
+  the 2D's light at the gate's hour (docs/land-up-close-plan/10, "Not done"); to mend with the land lit by its own sun everywhere, the atmosphere's rework.~~
+  Mended 2026-12-14 (docs/real-sky-plan/05 phase 3): one light near and far, each place its own; seen from 1000 km, no disc.
 - **At 220 km**: the land's finer relief ends at a line, the land past it smooth; a black square at the view's edge; the seas pitch black.
 - **100 to 20 km**: the relief's finer forms worm-like ridges of one size all over, a pattern rather than land (docs/LOOK_RULES.md: no marbled patterns);
   shadows pitch black, as blurred blobs apart from what casts them, hatched with dark stripes (the land's shadow map too coarse, its acne).
@@ -63,12 +64,13 @@ transitions and even pattern textures just before looking at the close ground").
   with its colour alone, ?show=albedo); each turned off, it stays: the sun's three maps, the land's own shadow (?nolandshadow), the covers' field,
   the bands' steps, its big forms' slope. The rocks' shadows seem to fall two ways across it: two suns? The owner: old terrain shadow code. Likely
   the planet's own light (litGround) laid over the land's: gone with the light's rework (the owner, 2026-12-14: "Light should come from the star(s) and
-  planetshine from moons/giants/other bodies only. No fake light on the planet or simplified version of it").
+  planetshine from moons/giants/other bodies only. No fake light on the planet or simplified version of it"). Since phase 3 (2026-12-14), at that place:
+  nothing left with the land's own shadow off; with it on, its ridges' shadows at the low sun, real. For the owner to confirm.
 - **600 to 100 m**: ~~the ground's textures a camouflage of cells~~ (mended 2026-12-14: its bare ground's patches of humus, gravel and crust, 6.5 to
   9.5 m, were drawn whole till each was 2.5 px, then cut off; now faded into their mean as the textures are, groundPaint.ts PATCHES).
 - **Everywhere**: 34 to 45 frames a second from 100 km down to 600 m (the longest frame 100 ms).
-Waits on: the light's rework for the disc and what is left of the square (the owner, 2026-12-14); the relief's line, its worm-like ridges, the black
-  blurred shadows and the frame rate after it.
+Left (the light's rework done for the disc and the square, 2026-12-14): the relief's line, its worm-like ridges, the black blurred shadows, the
+  frame rate.
 
 ### An airless world from above and from space in Play in 3D (seen 2026-12-13; on foot mended the same day)
 On foot an airless world is lit now (its air had made NaN of the whole view: air.ts EMPTY_AIR_HEIGHT), its sky black, its shade the ground's bounce
@@ -98,6 +100,13 @@ Waits on: the owner, step by step (the 2D game's worlds change with the last ite
   do. To settle with the owner, if it matters.
 Waits on: its turn (the shadow), the owner (the rest).
 
+### The gate's light set by hand (the owner, 2026-12-14: "give me sliders to edit the gate's light and color, but later")
+Sliders for Play in 3D's gate light: how bright the event horizon is (camera/lamps.ts HORIZON_CD, 10,000 cd/m²), the kawoosh (KAWOOSH_CD, as the
+horizon) and a lit chevron (CHEVRON_CD, 150 cd), and their colours (now the horizon's own picture's, lib/horizonGlow.ts glowColor; the kawoosh's
+lib/gateSpill.ts PLUME_COLOR; the chevrons' lib/gateLight.ts CHEVRON_LIGHT), with "Save as new defaults" as every editor of the game's numbers
+(CLAUDE.md). What is there: the gate's light Play in 3D's own, its numbers in one block every program reads (docs/real-sky-plan/09).
+Waits on: the owner (later).
+
 ### The character's left-outs (docs/character-plan/02-phase-4-better-people-done-2026-12-07-fo.md, "Left out for now")
 Touch controls; bumping into one another; suits for airless worlds and under the sea; bumping into plants and stones (once they are redone,
 docs/GROUND_PLAN.md); climbing the gate itself and its posts. And a DHD on Earth, if the owner wants one (docs/DHD_PLAN.md, "Later"; his hand on its
@@ -106,8 +115,14 @@ Waits on: the owner.
 
 ### Play in 3D's map: the other bodies' own ground (the owner's choice, 2026-12-13)
 The star system map in Play in 3D (web/src/tuner/camera/maps/) shows the gate's world's real ground, baked from its seed as the 3D world makes it
-(maps/ground.ts). The other planets and the moons keep the map's own looks: none of them has a ground of its own yet (gas and ice giants have none at
-all). Giving every rocky planet and moon a real ground means a generator for worlds without a gate, a phase of its own. Also left: the planet level's
+(maps/ground.ts), and since 2026-12-14 its other rocky planets' (each a world of our generation: docs/real-sky-plan/08 phase 2). The moons keep the
+map's own looks: none has a ground of its own yet (gas and ice giants have none at all). Also left: the planet level's
 ground is baked from the map's cells alone (some 15 km a texel), not its finer tiles; more places to mark than the gate (`POIS`); a ship to open the
 star system level from (mapLevels.ts `situationOf`, `inShip`).
 Waits on: the owner.
+
+### Gas giants with volumetric clouds (the owner, 2026-12-14)
+Gas giants drawn with proper volumetric clouds. Till then they keep their look: the giant a world goes round its face (bands, storm, rings, its air:
+docs/real-sky-plan/05 phase 4), a system's other giants plain discs of their kind's colour in Play in 3D's sky (docs/real-sky-plan/08, its phase 4 put
+off for this: "that's for later, so let them keep their current visual for now").
+Waits on: its turn.

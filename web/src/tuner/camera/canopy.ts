@@ -13,21 +13,29 @@ export const RICHER_GLSL = `vec3 richer(vec3 c) { return max(mix(vec3(dot(c, vec
 /**
  * GLSL: the light on a colour of a tree: facing, how much it faces the sun; up, the sky; through, how much the sun is behind it; foliage 1 a leaf, 0 wood; ao,
  * how much light is left in the crown there; open_, how much of the sun reaches it. The sky's in the shade, the sun's wrapped softly round, its leaves
- * warmer and yellower where it falls, lit through from behind, the sunlit ground's under them. Needs u_direct, u_ambient, u_grass, u_sunTo.
+ * warmer and yellower where it falls, lit through from behind, the sunlit ground's under them. Needs u_direct, u_ambient, u_groundLight, u_sunTo.
  */
 export const LIT_BY_GLSL = `
+// (The light the land's functions read: the eye's, but in a program that lights pixel by pixel (glTrial.ts's terrain: its own LIGHT_DIRECT, LIGHT_AMBIENT).)
+#ifndef LIGHT_DIRECT
+#define LIGHT_DIRECT u_direct
+#define LIGHT_AMBIENT u_ambient
+#define LIGHT_GROUND u_groundLight
+#endif
 // (Before its colour is made a little richer: as many times brighter as col is, each of its three numbers apart.)
 // (d: how much of the sun it has by how it faces it, litFacing.)
 ${FACING_GLSL}
 vec3 litLight(vec3 col, float d, float up, float foliage, float ao, float through, float open_) {
   // (As much as it faces the light, whatever the sun's height: docs/real-sky-plan/05 phase 2. Before, more of it under a low sun.)
   float boost = 0.8;
-  vec3 light = u_ambient * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + u_direct * d * open_ * boost * mix(0.75, 1.0, ao);
+  vec3 light = LIGHT_AMBIENT * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + LIGHT_DIRECT * d * open_ * boost * mix(0.75, 1.0, ao);
   vec3 c = col * light;
   // (Sunlit leaves glow yellow-green: the Witness's.)
-  c = mix(c, c * vec3(1.12, 1.14, 0.7) + col * u_direct * vec3(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
-  c += col * u_direct * open_ * foliage * 0.45 * through * through * through * vec3(1.05, 1.1, 0.6);
-  return c + col * u_direct * u_grass * 0.5 * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
+  c = mix(c, c * vec3(1.12, 1.14, 0.7) + col * LIGHT_DIRECT * vec3(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
+  c += col * LIGHT_DIRECT * open_ * foliage * 0.45 * through * through * through * vec3(1.05, 1.1, 0.6);
+  // (The sunlit ground's from below, as much as it faces it, less in its own shade: light.ts groundLight. Before, the grass's colour as it is shown, three
+  // times what it reflects.)
+  return c + col * LIGHT_GROUND * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
 }
 ${RICHER_GLSL}
 vec3 litBy(vec3 col, float facing, float up, float foliage, float ao, float through, float open_) { return richer(litLight(col, litFacing(facing, foliage), up, foliage, ao, through, open_)); }`;

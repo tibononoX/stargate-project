@@ -37,7 +37,8 @@ describe('its control hints', () => {
     expect(text({ ...at, aimed: null })).toEqual(['Hold F/X for the mouse']);
     expect(text({ eyes: false, idle: false, aimed: null, use: 'E' })).toEqual(['Press E/X to use the DHD']);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('hint(atKeys && !held && !dhd.points ? dhdHints(');
+    // (Or what it does to the puddle jumper looked at: its own, before the DHD's, jumperHere.ts doesTo.)
+    expect(page).toContain(' : atKeys && !held && !dhd.points ? dhdHints(');
     expect(page).not.toMatch(/say\([^)]*, or X:/);
     const css = readFileSync(new URL('../src/tuner/camera/camera.css', import.meta.url), 'utf8');
     const corner = css.slice(css.indexOf('.camera-trial-hints {'), css.indexOf('}', css.indexOf('.camera-trial-hints {')));

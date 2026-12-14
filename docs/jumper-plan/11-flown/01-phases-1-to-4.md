@@ -1,0 +1,93 @@
+# Flying it: what was done, phases 1 to 4 (2026-12-14)
+
+Part of [11-flown.md](../11-flown.md). The plan is [10-flying.md](../10-flying.md); here, phase by phase, what was made of it, with the owner's words as they came, what was seen and what was not.
+
+Phase 1 done (2026-12-14): binds.ts, bindsKept.ts, ControlsPage.tsx; Play in 3D's own walker and controls (onFoot.ts, footControls.ts, copied from the 2D
+game's, which were put back as they were: "separate anything from the 2D game into the 3D's own separate version"). Seen in the browser pane: the page, its
+keys named, its flight part, an axis's tuning with its curve; the options' panel held to the window's height so its long pages scroll (it had run off the
+bottom). Not tried: binding by pressing, a real device (the pane's controllers are kept out).
+Then: "Make sure the controllers can support more than the standard 32 buttons (some buttons on my virpil throttle don't work)": a device can be read
+straight from what it sends (hid.ts, WebHID, Chrome and Edge; Options > Controls > Devices, "Read a device directly", picked once in the browser's list,
+opened again as the page opens): its own layout read from its reports' items, all of its buttons by their own numbers, its axes, each hat four buttons
+after them; the browser's own reading of it set aside meanwhile. Not tried with the owner's Virpil (its reports may hold what this does not read yet). The
+desktop app would need its own handler for it (Electron's `select-hid-device`): not done.
+
+Phases 2 and 3 done (2026-12-14), at once, the owner having said to go up to phase 3:
+- **The jumper, a body of its own** (jumperFly.ts, pure): where it is, how it is turned (a quaternion), its speed and its turning, its power; its mass and a
+  box's turning; its belly's six points on the land as springs with their friction (`FEET`); the world's gravity where it is (globe.ts `gravityHere`, in
+  Earth's); asleep at rest and unpowered (parked, nothing of it changes; powered, it stays so till asked up); its flight computer: each way's speed asked
+  reached in `reach` s at the most, each turning in `turnReach`, gravity met, nothing while it rests on the ground and nothing is asked up; powered off
+  anywhere, it falls as it went. Carried with the chart as it moves (`carried`), drawn and met wherever it is, not only on the gate's chart.
+- **Its frame's whole turn** (glShip.ts `Parked.m`, `turnOf`): drawn, its shadow, its cabin's lamps and meter, its seats, what is looked at, all through it;
+  landed at any heading, its walls are outlines to the walker (jumperHere.ts `isSquare`, `blockOf`) and its floors ground he stands on (`floorAt`, the
+  page's `earth`); the grass pressed under it at its heading (turf.ts `u_shipYaw`), none while it flies.
+- **In Play in 3D**: from either pilot's seat, once sat, U powers it; the binds' flight read each beat (flyHand.ts, binds.ts `flightOf`); the mouse its stick
+  (its circle in the middle of the view), Left Alt held to look round instead (binds.ts `look`: the owner, "Holding LAlt should make you move the camera
+  freely with the mouse (preventing you from yawing/pitching the jumper while held)"), the head kept turned once let go, back ahead as Left Alt is tapped (lookRound.ts; the owner, "Holding alt while panning the mouse in cockpit view should let you pan the camera around. Quick press of Alt recenters it"); the view from the seat turned as it
+  is; the far view an orbit round it (the owner: "add an orbit view around the jumper when in external camera mode/3rd person far (keep 3rd person close
+  like right now)"), the mouse round it while it is not flown, Left Alt while it is, the wheel nearer or farther; both lamps lit while powered, its drive's
+  glow; up from the seat only once landed ("Land first."); `?jumper&pilot` starts in the pilot's seat.
+- **Its numbers**: Options > Debug > The jumper's flight, "Save as new defaults" (src/defaults/jumperFlight.ts).
+
+Seen in the browser pane, world 18: seated by `?pilot`, its hints (power, stand up); powered and lifted 4 s by Space, its view higher, "stand up" gone;
+the far view round it from behind, hovering; flown forward with the stick turned, its shadow under it on the land; powered off in the air, fallen and
+come to rest on a slope at 106 degrees; stood up and walked in it there, on its floor, kept in by its walls, a seat offered to the look. World 3000:
+the page without warnings once the heading's uniform was set as two numbers. Not tried by hand: the mouse and a real stick (the pane's input was sent
+by script), Left Alt's looking round, the orbit's mouse and wheel, the walk out down its ramp at a heading, crossing far enough for the chart to move
+with it (its heading's turn there not seen), frame time. In the third person the character sits upright in a tilted jumper.
+
+Then: "Dashboard lights are too bright during nighttime, dim them even more when in flight at night": powered, its cockpit's lamps and console go as low
+as the light outside under 1000 lux, at night a thousandth of their light (jumperHere.ts `lampsDim(outside, true)`, glTrial.ts `flies`), the aft cabin's as
+before. "add a keybind for headlights in flight, Make it T by default, same as the flashlight": binds.ts `lights` (T, a controller's cross up), powered
+only; its beam lights the world as his flashlight does, from its lens along its way (torch.ts `Lamp`, jumperHere.ts `HEADLAMP`: 150,000 cd, 3 to 8
+degrees, its spill to 30, 600 m), his flashlight out meanwhile, T not his flashlight's then; its lens glows. "make the mouse auto-recenter in flight":
+the mouse stick back to the middle as the mouse rests (binds.ts `recenter`, a slider, 0 never; 1 s by default: the owner, "Mouse stick returns in should defaults to 1.0s"). Seen in the browser pane, world 3000 at
+21:40: powered, the cockpit dim, the night black; its headlight on the forest ahead, the cockpit dark beside it.
+Then (with a video): "The headlights makes the whole surroundings dark when turned on": the eye's meter took its pool as the flashlight's at one's
+feet, half the view lit 40 m off (28 lux), and closed for it; now where its middle and its full spill meet the land, each on its share of the view
+(torch.ts `beamPool`, `BEAM_SHARE`): 140 m up 0.04 lux, near the ground a strong pool still. Seen in the browser pane, 30 m up at night: the cockpit as
+bright with it as without, the forest lit ahead.
+Then: "the character doesn't follow the seat properly depending on the jumper's orientation (when inside a ship, it should become your new "inertial
+reference")": seated, he is posed in it as if it stood level, round as it is, then turned with it as it is tilted, his bones and his eyes (jumperFly.ts
+`tiltOf`, `tilted`, `tiltedSkin`; the page's `levelOf`, `shipTilt`). Seen in the browser pane: from close behind, rolled and climbing, he sits in his seat
+with the cockpit round him. "Add a keybind to close the ramp (defaults K)": binds.ts `ramp`, from either pilot's seat, up or down.
+Then: "The jumper is smart, so its speed adapts to how close it is to the ground (radioaltimeter measured), current speeds are good when close to the
+ground but as soon as you get above 6/7 meters it needs to start scaling up progressively": its ways' speeds as they were up to 6.5 m over the land under
+it, then once more every 20 m higher, six times at most (jumperFly.ts `speedsAt`, FLIGHT `high`, in its Debug menu); its push as strong as the speed it has
+to undo, so that coming down it brakes as its limit falls. In node: 18 m/s up and 72 forward high up; down from 980 m, touching the ground at 2 m/s.
+Then: "Add a very minimal HUD in cockpit and outside view to see speed in m/s, altitude, radioaltitude, and a 3D diagram showing forces and intertia" (a
+picture of Star Citizen's): while flown, left of the stick's circle, its speed, its height over the sea, over the land or the sea under it (its radio
+altimeter, which its speeds follow too), the G felt; a small diagram of its own frame seen from behind and above, where it goes (blue, a share of its limit
+there) and what pushes it but gravity (orange, a share of 2 g: 1 g up at rest or hovering, none falling) (jumperHud.ts, JumperHud.tsx; the body's `felt`).
+Then: "to leave a seat, you have to press hold Y": binds.ts `leave` (Y, B on a controller), held `LEAVE_HOLD` 0.5 s in any seat of it, landed; its mark
+among the hints fills as it is held; the interaction key no longer stands one up. The owner's question on flying with the horizon as its reference was
+answered "Moves only", tried, then set aside: "leave the flight behavior as it was before".
+
+Phase 4 done (2026-12-14; the owner: "let's make the pods opens ... Opening the pod activates Flight mode, which gives a forward minimum motion by default.
+The Flight mode then can scale up the speed very far depending on planet's gravity well like supercruise in Elite Dangerous", "Toggle between flight mode
+and hover mode should be X", "Flight mode shouldn't be able to be engaged under 7 meters", "let's keep it to planet flight mode for now, space mode will be
+for later"): binds.ts `mode` (X, the left stick pressed), from 7 m over the land up (hover's speeds grow from there too); its pods out (pods.ts `podsOn`),
+its limits blended from hover's to flight's as they go (jumperFly.ts `limitsAt`, FLIGHT `open`): on ahead at its least speed (30 m/s at 7 m), its throttle
+a setting (binds.ts `throttleOf`: W and S move it while held, all of its way in 3 s, it stays; a device's own lever sets it where it stands; a controller's
+stick moves it as the keys do), every speed once more every 50 m higher on a world of the Earth's gravity (`wellAt`), each way no faster than the world's
+orbital speed (`orbitOf`, √(g·R), per way: the owner, "this is okay leave it as is"); never under 7 m, its radio altimeter looking up to 3 s ahead, rising as
+hard as it must. X again: hover, its pods in, slowed to hover's limits. Then: "the jumper drifts way too much when turning": its way turned with it as it
+turns (the drive meets what turning leaves behind) and what drifts past what is asked undone in `grip` 0.35 s: under 1 degree of slip while turning, in
+either mode. Its HUD: an artificial horizon ("Add an artificial horizon in the hud"), its mode, a throttle bar ("so I can know how much I'm inputing").
+Seen in the browser pane (world 18, input by script): X refused under 7 m, offered above; its pods out, 34 m/s by itself, W held 1.2 s left it at 40 %;
+the HUD's horizon tilting as the real one rolled; 9.9 km/s at 18 km. Not right yet: from 2 km up the land fades under an even haze, and at 18 km under an
+even blue (the air's own look from high up; not looked into); at some 10 km/s the frame rate halves (the chart moved some six times a second).
+Then: "make the speed scaling depending on the altitude not the ground distance (needs to keep same speeds through all planets, the ratio of
+speed/altitude)", "At sea level the jumper should be able to reach 1000m/s But make its overall accelleration take longer": flight mode's speeds by its altitude
+over the sea, alike on every world (`wellAt`, `World.sea`), 1000 m/s near the sea, twice as much every 10 km higher, reached in some 10 s (`open.reach`).
+And "The jumper doesn't keep its collision with him ... when entering a ship, it should become the new reference for the player, making the world around
+him move instead of him moving in the world": aboard on foot (over its floors, its ramp's too: jumperHere.ts `aboardAt`), he walks in its frame as it would
+stand level, among its floors and walls alone (none of the world's ground, rocks or trees); moved, it carries him, his place, way, speed and view
+(`carriedAboard`, `turnedAboard`); his body and his view turned with it as it is tilted (jumperFly.ts `tiltedSkin`, `tiltedEye`); past its floors, he is
+set where he truly is. Seen in the browser pane: landed on a 2 degree slope, up from the seat, back into the aft cabin, a wall stopping him. Not done: the
+GPU's own precision far up (his bones and the scene go to it in the chart's metres, its height included).
+Then: "Add a "Full range" option to the throttle binding, when toggle on the full range of the throttle is for forward flight only, and a new binding
+option to toggle between backward and forward is available": a throttle axis's tuning `full` (binds.ts `tuned`: its whole way 0 to 1, its dead zone at the
+bottom; Options > Controls, Forward / back, Tune it, Full range), and once one has it, a "Throttle reverse" binding (none by default) turning it to back in
+hover (`flightOf`'s `reversed`; the HUD says REVERSE); in flight mode it sets the throttle where the lever stands (`throttleOf`). Seen in the browser pane:
+the switch, its curve from none to all, the reverse row coming and going with it.

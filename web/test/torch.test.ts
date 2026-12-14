@@ -2,7 +2,7 @@
 // and that every lit program of the scene reads it from the one block, the world's own numbers kept out of their sources.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TORCH, TORCH_BINDING, TORCH_GLSL, beamOf, easedBeam, lookOf, seenIn, torchLightAt, torchNumbers } from '../src/tuner/camera/torch.ts';
+import { TORCH, TORCH_BINDING, TORCH_GLSL, beamOf, easedBeam, lookOf, torchLightAt, torchNumbers } from '../src/tuner/camera/torch.ts';
 
 type V3 = readonly [number, number, number];
 const source = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
@@ -60,14 +60,14 @@ describe('his flashlight', () => {
     expect(at(120)).toBe(0);
   });
 
-  it('fades as the square of the distance far off, more gently near, where it is never blown out; it ends before its reach without a step', () => {
+  it('fades as the square of the distance, softer within a metre of the lens; it ends before its reach without a step', () => {
     const to: V3 = [0, -0.2, -1].map((c) => c / Math.hypot(0, -0.2, -1)) as unknown as V3;
     const numbers = torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0]);
     const ratio = on(numbers, lamp, to, 10) / on(numbers, lamp, to, 20);
-    expect(ratio).toBeGreaterThan(3);
-    expect(ratio).toBeLessThan(4.2);
-    expect(on(numbers, lamp, to, 3) / on(numbers, lamp, to, 6)).toBeLessThan(2.5);
-    for (const d of [0.5, 1, 2]) expect(on(numbers, lamp, to, d)).toBeLessThan(TORCH.peak);
+    expect(ratio).toBeGreaterThan(3.8);
+    expect(ratio).toBeLessThan(4.1);
+    // (Its lens's breadth: within a metre, less than the square of the distance would have it.)
+    expect(on(numbers, lamp, to, 0.5) / on(numbers, lamp, to, 1)).toBeLessThan(2);
     // (Fading out from half its reach, softly to nothing.)
     expect(on(numbers, lamp, to, TORCH.reach * 0.75)).toBeLessThan(on(numbers, lamp, to, TORCH.reach / 2) / 2.25);
     expect(on(numbers, lamp, to, TORCH.reach * 0.98)).toBeLessThan(0.01 * on(numbers, lamp, to, TORCH.reach / 2));
@@ -82,19 +82,23 @@ describe('his flashlight', () => {
     expect(torchLightAt(numbers, p, aside, 0.6)[0]).toBeGreaterThan(0);
   });
 
-  it('lights a face 3 m off in its middle, by night, about as a dim day does; by day hardly at all, but in a dark cave', () => {
+  it('lights a face as a lamp of so many candela does, through the same eye as the sun and the sky: no night of its own (docs/real-sky-plan/05 phase 5)', () => {
     const to: V3 = [0, 0, -1];
-    const moonlit: V3 = [0.12, 0.13, 0.17];
-    expect(seenIn(moonlit, 1)).toBe(1);
-    expect(seenIn(moonlit, 0.5)).toBeGreaterThan(0.5);
-    expect(seenIn([0.9, 0.9, 0.85], 0)).toBeLessThan(0.05);
-    expect(seenIn([0.004, 0.005, 0.008], 0)).toBe(1);
-    const lit = on(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0]), lamp, to, 3);
-    expect(lit).toBeGreaterThan(0.3);
-    expect(lit).toBeLessThan(0.9);
-    // Not blown out right before it; a faint pool still 20 m off.
-    expect(on(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0]), lamp, to, 1)).toBeLessThan(4);
-    expect(on(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0]), lamp, to, 20)).toBeGreaterThan(0.01);
+    // (Its numbers in lux by default: some 890 lux 3 m off in its middle (its lens's breadth taking a little), 20 lux 20 m off, a full moon's 0.25 still at 100.)
+    const lux = torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0]);
+    const lit = on(lux, lamp, to, 3);
+    expect(lit).toBeGreaterThan(700);
+    expect(lit).toBeLessThan(TORCH.candela / 9);
+    expect(on(lux, lamp, to, 20)).toBeGreaterThan(15);
+    expect(on(lux, lamp, to, 100)).toBeGreaterThan(0.25);
+    // (As the scene counts light: lux over the Sun's 127,000, over pi, times the eye's opening; by day the eye some 5 open, by night some 100,000 times more.)
+    const day = on(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0], 5), lamp, to, 3);
+    expect(day).toBeCloseTo((lit * 5) / (Math.PI * 127_000), 9);
+    // (Its light added to the land's before the eye's curve, on what it reflects, as the sun's: none after it, no cap of its own.)
+    expect(source('tuner/camera/forest.ts')).toContain('+ reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)');
+    expect(source('tuner/camera/glTrial.ts')).toContain('  c += reflects(${kind === KIND.person ?');
+    expect(TORCH_GLSL).toContain('  return lit;\n}');
+    expect(source('tuner/camera/CameraTrial.tsx')).toContain(': torchLit ? { at: lamp, to: beam, seen: 1 } : null,');
     // Its light a white LED's, a little warm; none at all off.
     const [r, g, b] = torchLightAt(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0]), [lamp[0], lamp[1], lamp[2] - 3], [0, 0, 1]);
     expect(r).toBeGreaterThan(g);
@@ -115,14 +119,18 @@ describe('his flashlight', () => {
     expect(TORCH_GLSL).toMatch(/uniform Torch_/);
     // (No number of a world's: the light's own are in the block, the shader's only its own fixed shapes.)
     expect(TORCH_GLSL).not.toContain('${');
-    for (const file of ['tuner/camera/glTrial.ts', 'tuner/camera/forest.ts', 'tuner/camera/gateWorld.ts']) {
+    // (Through the place's lamps, lamps.ts lampsOn, which every lit program of the scene reads: sceneLight.test.ts holds each of them to it.)
+    const lamps = source('tuner/camera/lamps.ts');
+    expect(lamps).toContain('vec3 lampsOn(vec3 rel, vec3 n, float wrap, vec3 gate) { return torchOn(rel, n, wrap) + gate; }');
+    expect(lamps).toContain('export const LAMPS_GLSL = `${TORCH_GLSL}');
+    for (const file of ['tuner/camera/glTrial.ts', 'tuner/camera/forest.ts', 'tuner/camera/gateWorld.ts', 'tuner/ships/glShip.ts']) {
       const text = source(file);
-      expect(text, file).toContain('TORCH_GLSL');
-      expect(text, file).toContain('torchOn(');
+      expect(text, file).toContain('GATE_LAMPS_GLSL');
+      expect(text, file).toContain('lampsOn(');
     }
-    // The land's, the gate's stone, its engraved lines and the DHD's; the trees' and the plants' near and their impostors'.
-    expect(source('tuner/camera/gateWorld.ts').match(/torchOn\(/g)).toHaveLength(3);
-    expect(source('tuner/camera/forest.ts').match(/torchOn\(/g)).toHaveLength(2);
+    // The land's, the gate's stone, its engraved lines and the DHD's; the trees' near, their impostors' and their dots far.
+    expect(source('tuner/camera/gateWorld.ts').match(/lampsOn\(/g)).toHaveLength(3);
+    expect(source('tuner/camera/forest.ts').match(/lampsOn\(/g)).toHaveLength(3);
   });
 
   it('is a tactical light: its middle some 5°, its ring some 25°, on his right shoulder strap', () => {

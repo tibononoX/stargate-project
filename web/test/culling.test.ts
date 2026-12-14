@@ -38,4 +38,39 @@ describe('Play in 3D draws nothing the player cannot see', () => {
     expect(trial).toMatch(/const sunAt = [^\n]*sunOnWindow\(seeSun, this\.sunWay, h\) : null;\n    if \(sunAt\) this\.shafts\.draw\(/);
     expect(read('sunSeen.ts')).toMatch(/!inWindow\(see, sun\)\) return;/);
   });
+
+  it("the system's other planets: one fainter than the faintest star left out before the frame, a way far from them and their air a test each, its ground and its air read while its disc shows", () => {
+    expect(read('world.ts')).toContain('if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];');
+    const sky = read('glSky360.ts');
+    expect(sky).toContain('    if (along_ <= 0.0 || off_ > r_ * u_planetLight[i].a + 4.0 * px) continue;');
+    // (Its air and its ground read where its disc is drawn, not while it is a point; its ground on its disc alone; its limb's air where it reaches.)
+    expect(sky).toContain('    if (shown_ > 0.0) {');
+    expect(sky).toContain('      if (disc_ > 0.0) {');
+    expect(sky).toContain('if (a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_');
+    expect(sky.indexOf('+ 4.0 * px) continue;')).toBeLessThan(sky.indexOf('texelFetch(u_planetAirs'));
+    expect(sky.indexOf('      if (disc_ > 0.0) {')).toBeLessThan(sky.indexOf('textureLod(u_planetGrounds'));
+  });
+
+  it('the jumper’s HUD on its dashboard: only where the jumper itself is drawn, in the view, and only while it is on', () => {
+    expect(trial).toMatch(/if \(this\.shipNow && isIn\(this\.shipNow\)\) \{\n\s+this\.drawShip\(see, v\);\n[^\n]*\n\s+if \(v\.jumper\) this\.hudPasses\.push\(/);
+    expect(read('glHudPane.ts')).toContain('if (!this.shown || !program || !this.texture || gl.isContextLost()) return;');
+  });
+
+  it('the aurora, only while the eye can see it, and only along the ways that pass by its ovals', () => {
+    const aurora = read('glAurora.ts');
+    // (None drawn while it is too faint for the eye as it is open: by day, under a bright moon's sky; none on a world without one.)
+    expect(aurora).toMatch(/if \(!aurora \|\| !view \|\| !p \|\| !this\.works \|\| seen < 3e-4\) return;/);
+    // (A way that misses its layer, or passes by its ovals, is left at once; steps far from every ribbon cost nothing more.)
+    expect(aurora).toContain('  if (to <= from) discard;');
+    expect(aurora).toContain('      if (abs(rho - r0 - sweep) > 560.0) continue;');
+    expect(trial).toContain('    this.auroraNow(seenFrom, way, w, h);');
+  });
+
+  it('the small moons as rocks (docs/real-sky-plan/11 phase 3): out of the view left out, behind a nearer body the sky\'s disc in their stead, their finest mesh only big in view', () => {
+    expect(trial).toContain('for (const r of this.rocksIn) if (isIn({ x: r.at[0], y: r.at[1], z: r.at[2], r: r.reach })) this.drawRock(see, r, v);');
+    expect(trial.match(/if \(this\.rocksIn\.includes\(r\) \|\| !isSeen\(planes, r\.at\[0\], r\.at\[1\], r\.at\[2\], r\.reach\)\) continue;/g)).toHaveLength(1);
+    expect(trial.match(/if \(!isSeen\(planes, r\.at\[0\], r\.at\[1\], r\.at\[2\], r\.reach\)\) continue;/g)).toHaveLength(1);
+    expect(read('../camera/CameraTrial.tsx')).toContain('if (rockCovered(eye, { at: b.at, reach }, others)) return [];');
+    expect(read('glRock.ts')).toContain('const mesh = this.mesh(r, px >= ROCK_FINE_PX ? 6 : 5);');
+  });
 });

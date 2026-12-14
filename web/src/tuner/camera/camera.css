@@ -63,6 +63,8 @@
 }
 .camera-menu.options {
   place-items: stretch start;
+  /* (As tall as the window: its page scrolls in it.) */
+  grid-template-rows: minmax(0, 1fr);
   background: linear-gradient(90deg, rgba(8, 8, 10, 0.45), rgba(8, 8, 10, 0.08) 60%);
 }
 .camera-menu-main {
@@ -131,7 +133,7 @@
 }
 .camera-menu-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   margin: 12px 0 4px;
   border-bottom: 2px solid rgb(231, 89, 26);
@@ -610,6 +612,12 @@
 .voyage-white[hidden] {
   display: none;
 }
+/* The world ahead as the ship nears another planet (voyage.ts approach): made unseen over the one it leaves, shown as it goes over. */
+.voyage-ahead {
+  z-index: 98;
+  opacity: 0;
+  pointer-events: none;
+}
 /* The page turned white as one touches the surface, under the tunnel's first white. */
 .voyage-white {
   position: fixed;
@@ -1085,4 +1093,255 @@
 }
 .star-map .sm-surface button[data-kind='you'] {
   cursor: default;
+}
+/* The player where they are in the system, out in space too (maps/you.ts): behind the body that holds them, seen through it. */
+.sm-surface button[data-behind] {
+  opacity: 0.45;
+}
+/* Out of the room the panels leave, kept on its edge, an arrow its way (maps/you.ts pinned). */
+.sm-surface button[data-off]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -4px 0 0 -3px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 7px solid rgb(238, 127, 79);
+  transform: rotate(var(--turn)) translateX(11px);
+  transform-origin: 3px 4px;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+/* The jumper's nav's target (docs/jumper-plan/13-nav.md phase 3): an amber diamond round its body, as on the windshield; out of the room the panels
+   leave, kept on its edge, an arrow its way (maps/StarMap.tsx targetAt). */
+.star-map .sm-surface .sm-target {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--r, 9px) * 2);
+  height: calc(var(--r, 9px) * 2);
+  margin: calc(var(--r, 9px) * -1) 0 0 calc(var(--r, 9px) * -1);
+  pointer-events: none;
+}
+.star-map .sm-surface .sm-target[hidden] {
+  display: none;
+}
+.star-map .sm-surface .sm-target::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(255, 190, 90);
+  transform: rotate(45deg) scale(0.72);
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+.star-map .sm-surface .sm-target[data-off] {
+  --r: 9px;
+}
+.star-map .sm-surface .sm-target[data-off]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -4px 0 0 -3px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 7px solid rgb(255, 190, 90);
+  transform: rotate(var(--turn)) translateX(15px);
+  transform-origin: 3px 4px;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+/* The body whose pull holds the player, at the star system map's bottom left, its "?" beside it. */
+.star-map .sm-held {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  white-space: nowrap;
+  color: rgb(222, 218, 214);
+  font: 13px 'Exo 2', sans-serif;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.star-map .sm-held b {
+  color: white;
+  font-weight: 600;
+}
+/* Its "?" (features/HelpTip.tsx), as the panels' own (app.css, copied: the 2D game keeps its own), its words over the line on hover, focus or a tap. */
+:is(#sm, .star-map) .sm-held button.helpTipButton {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: solid 1px rgb(150, 145, 140);
+  border-radius: 50%;
+  background: none;
+  color: rgb(170, 165, 160);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 16px;
+  cursor: help;
+}
+:is(#sm, .star-map) .sm-held button.helpTipButton:hover,
+:is(#sm, .star-map) .sm-held button.helpTipButton:focus-visible,
+:is(#sm, .star-map) .sm-held .helpTip.open button.helpTipButton {
+  border-color: rgb(231, 89, 26);
+  color: rgb(238, 127, 79);
+}
+.star-map .sm-held .helpTipText {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 320px;
+  padding: 7px 10px;
+  border: solid 1px rgb(231, 89, 26);
+  border-radius: 6px;
+  background-color: rgb(45, 43, 43);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  color: rgb(214, 214, 214);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-shadow: none;
+  white-space: normal;
+  pointer-events: none;
+}
+.star-map .sm-held .helpTip.auto:hover .helpTipText,
+.star-map .sm-held .helpTip.auto:focus-within .helpTipText,
+.star-map .sm-held .helpTip.open .helpTipText {
+  display: block;
+}
+/* Options > Controls (ControlsPage.tsx): its parts, each action and its bindings, an axis's tuning with its curve, the devices live. */
+.camera-controls-part {
+  position: relative;
+  margin: 10px 0 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgb(96, 84, 76);
+  font-size: 16px;
+  font-weight: 600;
+}
+.camera-controls-action {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(96, 84, 76, 0.5);
+}
+.camera-controls-name {
+  position: relative;
+  font-weight: 600;
+}
+.camera-controls-bind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.camera-controls-bind > span {
+  padding: 4px 0;
+}
+.camera-controls-bind > button:first-child {
+  flex: 1;
+  text-align: left;
+}
+.camera-menu-page .camera-controls-drop {
+  padding: 2px 8px;
+}
+.camera-controls-add {
+  display: flex;
+  gap: 6px;
+}
+.camera-controls-tune {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  flex-basis: 100%;
+  padding: 6px;
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 4px;
+}
+.camera-controls-tune svg {
+  width: 110px;
+  height: 110px;
+  background: rgb(30, 28, 27);
+}
+.camera-controls-tune path {
+  stroke: rgb(96, 84, 76);
+  stroke-width: 0.6;
+}
+.camera-controls-tune polyline {
+  fill: none;
+  stroke: rgb(238, 127, 79);
+  stroke-width: 1.5;
+}
+.camera-controls-tune circle {
+  fill: #fff;
+}
+.camera-controls-tune > div {
+  display: grid;
+  gap: 4px;
+}
+.camera-controls-tune label {
+  position: relative;
+  display: grid;
+}
+.camera-controls-check {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.camera-controls-devices {
+  display: grid;
+  gap: 6px;
+}
+.camera-controls-devices p {
+  margin: 0;
+}
+.camera-controls-device {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.camera-controls-axis {
+  display: grid;
+  grid-template-columns: 60px 1fr 44px;
+  align-items: center;
+  gap: 6px;
+}
+.camera-controls-axis meter {
+  width: 100%;
+}
+/* The mouse as the puddle jumper's stick while one flies (CameraTrial.tsx `stickRing`): its circle round the middle of the view, its point where it was left. */
+.camera-stick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  margin: -61px 0 0 -61px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.camera-stick[hidden] {
+  display: none;
+}
+.camera-stick > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+/* From outside the jumper, its HUD low in the middle of the view (glHudPane.ts ON_SCREEN): what is said goes up over it. */
+.camera-trial-stage[data-hud='below'] .camera-trial-told {
+  bottom: calc(var(--hud-top, 0px) + 12px);
+}
+/* Seated, the key held to stand up: its mark fills as it is held (CameraTrial.tsx sets --held each beat, binds.ts LEAVE_HOLD). */
+.camera-trial-hints li.holds kbd {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.45) calc(var(--held, 0) * 100%), transparent 0);
 }

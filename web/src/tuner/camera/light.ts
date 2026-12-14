@@ -1,7 +1,7 @@
 // The light on the trial's land (glTrial.ts), from the game's own sky (lib/atmosphere.ts): the 2D scene multiplies all by one colour; here the same light, as level ground
 // has it, is shared out between what shines from one way (the sun, or at night the brightest moon: shadows, warm sides) and the whole sky (the shade's blue). Nothing is added. Pure.
 import type { Rgb } from '@stargate/shared';
-import { TONE_GLSL } from './globeGlsl.ts';
+import { REFLECTS_GLSL, TONE_GLSL } from './globeGlsl.ts';
 
 export type V3 = readonly [number, number, number];
 export type LandLight = {
@@ -12,7 +12,15 @@ export type LandLight = {
   ambient: V3;
   /** The low sun's sky shining off all that is there: its colour, how much. */
   wash: { color: V3; amount: number };
+  /** The light the sunlit ground round about sends up onto a face turned down (groundLight): none till the land round the eye is known. */
+  ground?: V3;
 };
+/**
+ * The light the ground round about sends up onto a face turned down (`around`: what it reflects, colour by colour): its own light on level ground, the
+ * stronger's as high as it stands and the sky's, times that (a Lambert ground as far as one sees). A face takes of it as much as it faces the ground,
+ * (1 - its up) / 2. Without air, all the light the shade has but the stars' (docs/real-sky-plan/05).
+ */
+export const groundLight = ({ from, direct, ambient }: LandLight, around: V3): V3 => direct.map((d, i) => around[i]! * (d * Math.max(0, from[1]) + ambient[i]!)) as unknown as V3;
 const lum = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -52,14 +60,7 @@ export function lightOf({ light, moonless, sky, sun, moons, shows, wash }: { lig
  * REALISTIC light behavior").
  */
 export const LAND_SEEN_GLSL = `${TONE_GLSL}
-#ifndef LAND_SEEN_GLSL_
-#define LAND_SEEN_GLSL_
-vec3 reflects(vec3 c) {
-  c = clamp(c, 0.0, 1.0);
-  return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
-}
-#endif
-`;
+${REFLECTS_GLSL}`;
 /** What a colour as written (sRGB, 0 to 1) reflects of the light: LAND_SEEN_GLSL's `reflects`. */
 export const reflects = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const times = (a: V3, b: V3): V3 => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
@@ -74,9 +75,13 @@ const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
  * what the eye takes as it takes the sky's. The shadows the stronger's (the sun's, at night the moon's), the weaker's
  * light on level ground with the sky's. Nothing else: no light of the 2D's, none when nothing shines.
  */
-export function starLight({ sun, moon, star, eclipsed, through, sky, eye }: {
+/** Two lights closer together than this (the cosine of 3 degrees) cast one shadow: a close pair's suns, whose shadows hardly part (their median 4.9 degrees apart). */
+export const TOGETHER = Math.cos((3 * Math.PI) / 180);
+export function starLight({ sun, bodies, star, eclipsed, through, sky, eye, night = [0, 0, 0] }: {
   sun: V3;
-  moon: { at: V3; light: V3 } | null;
+  bodies: readonly { at: V3; light: V3 }[];
+  /** The night's own light on level ground (world.ts nightLightOf: the airglow's, the starlight's), by colour. */
+  night?: V3;
   star: V3;
   eclipsed: number;
   through: (sine: number) => V3;
@@ -89,14 +94,20 @@ export function starLight({ sun, moon, star, eclipsed, through, sky, eye }: {
   let ambient = times(sunLight, sky(sun[1]));
   let direct = sunDirect;
   let from = sun;
-  if (moon && moon.at[1] > -0.1) {
-    const moonLight = times(scaled(star, k), moon.light);
-    const moonDirect = times(moonLight, through(moon.at[1]));
-    ambient = plus(ambient, times(moonLight, sky(moon.at[1])));
-    if (lum(moonDirect) > lum(sunDirect)) {
-      ambient = plus(ambient, scaled(sunDirect, Math.max(0, sun[1])));
-      [direct, from] = [moonDirect, moon.at];
-    } else ambient = plus(ambient, scaled(moonDirect, Math.max(0, moon.at[1])));
+  // (Every other body, its moons, its giant, its other suns (world.ts bodyLightsOf), each through the air its own way: the strongest of them all down its
+  // way, one within TOGETHER of it with it (a close pair's suns: one shadow), the rest as they light level ground.)
+  for (const body of bodies) {
+    if (!(body.at[1] > -0.1)) continue;
+    const bodyLight = times(scaled(star, k), body.light);
+    const bodyDirect = times(bodyLight, through(body.at[1]));
+    ambient = plus(ambient, times(bodyLight, sky(body.at[1])));
+    if (lum(direct) > 0 && body.at[0] * from[0] + body.at[1] * from[1] + body.at[2] * from[2] > TOGETHER) direct = plus(direct, bodyDirect);
+    else if (lum(bodyDirect) > lum(direct)) {
+      ambient = plus(ambient, scaled(direct, Math.max(0, from[1])));
+      [direct, from] = [bodyDirect, body.at];
+    } else ambient = plus(ambient, scaled(bodyDirect, Math.max(0, body.at[1])));
   }
+  // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
+  ambient = plus(ambient, scaled(night, k));
   return { from: unit(from[1] > 0 ? [from[0], from[1], -from[2]] : [0, 1, 0]), direct, ambient, wash: { color: [0, 0, 0], amount: 0 } };
 }

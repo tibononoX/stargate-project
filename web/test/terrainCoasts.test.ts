@@ -299,8 +299,10 @@ describe('their shores as they are drawn', () => {
     // (None was given to the land there: its sea and its shores were lit as by a sun on the horizon at any hour, 2026-12-12.)
     const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');
     const onFoot = sky.slice(sky.indexOf('if (!aloft) {'), sky.indexOf('const { globe, high, y } = aloft;'));
-    expect(onFoot).toContain('this.setTables(now);');
-    expect(onFoot).toContain('gl.uniform3fv(u.u_sunAt, now.sun);');
+    // (Its air and its light too, since the land is lit by them pixel by pixel (docs/real-sky-plan/05 phase 3): airAndLight sets its sun.)
+    expect(onFoot).toContain('this.setTables(now.globe);');
+    expect(onFoot).toContain('this.airAndLight(u, now.globe, now.high, this.adapt);');
+    expect(sky).toContain('  private airAndLight(u: Made[\'u\'], globe: GlobeNow, high: number, adapt: number) {\n    const gl = this.gl;\n    if (u.u_sunAt) gl.uniform3fv(u.u_sunAt, globe.sun);');
   });
 
   it('are painted by how deep they are: pale sand, turquoise, green, then the deep’s dark blue, on the card too', () => {

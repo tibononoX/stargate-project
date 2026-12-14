@@ -1,5 +1,5 @@
 // Play in 3D's copy of the game's star system map (features/StarMap.tsx: the 2D game is a game of its own, the owner's rule of 2026-12-13, and
-// keeps its own). The same, and: the gate's world shows its real ground (ground.ts, glMap.ts); a body can be framed close (`close`: the map's
+// keeps its own). The same, and: the gate's world shows its real ground (ground.ts, glMap.ts), and its system's other rocky planets theirs once made; a body can be framed close (`close`: the map's
 // planet level, the owner's request, 2026-12-13: "a zoomed in, accurate version of the system map focused on one planet"), picked from outside
 // (`pickId`), and places marked on the gate's world's ground (`marks`: the gate, the player), each on its ball where it is as it turns.
 // The star system map (the owner's request, 2026-12-06: "better visuals, live visualisation of bodies positions, ability to
@@ -17,8 +17,11 @@ import { onBeat } from '../../../lib/frameClock.ts';
 import type { SystemShot } from '../../../lib/galaxyMap.ts';
 import { sweeps, type MapRenderer } from './glMap.ts';
 import { giveMapRenderer, takeMapRenderer } from './renderers.ts';
-import { focal, viewOf } from '../../../lib/starMap.ts';
-import { groundOf, onGround } from './ground.ts';
+import { focal, project, viewOf } from '../../../lib/starMap.ts';
+import { HelpTip } from '../../../features/HelpTip.tsx';
+import { pinned, youPlace, type YouInSpace } from './you.ts';
+import { slid, slides } from './slide.ts';
+import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './ground.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
 import { bodyUnder, drawnSize, flightAt, flightMs, focusDistance, insetsOf, isHidden, momentWords, PITCH, placeLabels, siblings, sizeOf, speedsOf, speedWords, type Flight, type MapSize, type Shown } from '../../../lib/starMap.ts';
@@ -80,6 +83,8 @@ export function StarMap({
   pickId,
   onPicked,
   marks,
+  you,
+  navTarget,
   onMark,
   onShot,
 }: MapWorld & {
@@ -116,6 +121,10 @@ export function StarMap({
   /** Places on the gate's world's ground, read each time it is drawn: each where it is on its ball (its prime meridian the gate's, its east, its north). */
   marks?: () => readonly SurfaceMark[];
   onMark?: (id: string) => void;
+  /** Where the player is in the star system, read as it is drawn (you.ts): marked there, out in space too, and the body whose pull holds them named. */
+  you?: () => YouInSpace | null;
+  /** The jumper's nav's target, its map id (docs/jumper-plan/13-nav.md phase 3): a diamond round its body, as on the windshield. */
+  navTarget?: () => string | null;
   /** Told how the gate's world is drawn, each time it is (dive.ts: the 3D view put where it sees it so, to go down to its ground). */
   onShot?: (shot: PlanetShot) => void;
 }) {
@@ -137,6 +146,15 @@ export function StarMap({
   const shotTo = useRef(onShot);
   shotTo.current = onShot;
   const surface = useRef<HTMLDivElement>(null);
+  const youNow = useRef(you);
+  youNow.current = you;
+  const targetNow = useRef(navTarget);
+  targetNow.current = navTarget;
+  const targetMark = useRef<HTMLDivElement>(null);
+  /** The player's mark where they are in the system; the body whose pull holds them (its id), as last drawn. */
+  const youMark = useRef<HTMLButtonElement>(null);
+  const [heldBy, setHeldBy] = useState<string | null>(null);
+  const heldNow = useRef<string | null>(null);
   const [ownFull, setFull] = useState(false);
   const full = stage ? stage.full : ownFull;
   const [size, setSize] = useState<MapSize>('small');
@@ -398,10 +416,14 @@ export function StarMap({
         places,
       );
       l.shown = frame.shown;
+      youAt(real, places, eased, camera);
+      targetAt();
       if (l.mouse && l.pointers.size === 0) hoverAt(bodyUnder(l.shown, l.mouse.x, l.mouse.y, 11));
       // Drawn again only when something moved enough to see (a pulsar's beams, 25 times a second).
       if (moving || l.dirty || !l.drawn || !still(frame.shown, frame.facings, l.drawn, l.width, l.height) || (beat - l.painted > 39 && sweeps(frame))) {
         renderer.setGround(grounded ? groundOf(seed) : null);
+        // (Not the Solar System's: its real planets are no worlds of ours.)
+        renderer.setGrounds(grounded && env.world !== 'earth' ? neighbourGrounds(m, frame.shown, seed) : new Map());
         l.dirty = !renderer.draw(frame);
         if (l.dirty) return;
         l.painted = beat;
@@ -417,6 +439,44 @@ export function StarMap({
       tick((n) => n + 1);
     };
     // The places on the gate's world: each on its ball as it is drawn now (a flat disc facing the eye), hidden on its far side or too small to see.
+    // The player where they are in the system (you.ts), each time it is looked at: out in space too, as they go. Where their mark on the gate's world's
+    // ground shows, that one alone; behind the body that holds them, seen through it, faint; out of the room the panels leave, kept on its edge, an
+    // arrow its way (you.ts pinned). And that body named, as it changes.
+    const youAt = (real: Map<string, Vec3>, places: Vec3[], truth: number, camera: Parameters<typeof viewOf>[0]) => {
+      const l = live.current;
+      const el = youMark.current;
+      const y = youNow.current?.() ?? null;
+      const p = y ? youPlace(l.model.layout, real, places, truth, y) : null;
+      const of = p && y ? y.of : null;
+      if (of !== heldNow.current) setHeldBy((heldNow.current = of));
+      if (!el) return;
+      const ground = surface.current?.querySelector<HTMLElement>('[data-id="you"]');
+      const s = p ? project(viewOf(camera, l.width, l.height, { x: l.camera!.cx, y: l.camera!.cy }), p) : null;
+      el.hidden = !s || (!!ground && !ground.hidden);
+      if (el.hidden || !s || !of) return;
+      const b = l.shown[l.model.layout.byId.get(of) ?? -1];
+      const pin = pinned(s.x, s.y, s.depth, { width: l.width, height: l.height, ...insets() });
+      el.toggleAttribute('data-behind', !pin.off && !!b && Math.hypot(s.x - b.x, s.y - b.y) < b.r && s.depth > b.depth);
+      el.toggleAttribute('data-off', pin.off);
+      el.style.setProperty('--turn', `${pin.turn.toFixed(3)}rad`);
+      el.style.transform = `translate(${pin.x.toFixed(1)}px, ${pin.y.toFixed(1)}px)`;
+    };
+    // The jumper's nav's target (docs/jumper-plan/13-nav.md phase 3), each time it is looked at: a diamond round its body as it is drawn now; out of the
+    // room the panels leave, kept on its edge, an arrow its way, as the player's mark is (you.ts pinned).
+    const targetAt = () => {
+      const l = live.current;
+      const el = targetMark.current;
+      if (!el) return;
+      const id = targetNow.current?.() ?? null;
+      const b = id === null ? undefined : l.shown[l.model.layout.byId.get(id) ?? -1];
+      el.hidden = !b;
+      if (!b) return;
+      const pin = pinned(b.x, b.y, b.depth, { width: l.width, height: l.height, ...insets() });
+      el.toggleAttribute('data-off', pin.off);
+      el.style.setProperty('--turn', `${pin.turn.toFixed(3)}rad`);
+      el.style.setProperty('--r', `${Math.max(9, b.r + 6).toFixed(1)}px`);
+      el.style.transform = `translate(${pin.x.toFixed(1)}px, ${pin.y.toFixed(1)}px)`;
+    };
     const placed = (frame: ReturnType<typeof frameAt>, camera: Parameters<typeof viewOf>[0]) => {
       const box = surface.current;
       const all = marksNow.current?.() ?? [];
@@ -588,6 +648,17 @@ export function StarMap({
     const cam = l.camera;
     if (!cam || l.moved < 5) return;
     const touches = [...l.pointers.values()];
+    // (The right or the middle button held, or Shift: the map moved under the pointer, not turned; slide.ts, as on the galaxy map.)
+    if (touches.length === 1 && slides(e)) {
+      if (l.flight) {
+        cam.want = l.flight.to.distance;
+        l.flight = null;
+      }
+      cam.offset = slid(cam.offset, cam, dx, dy, l.width, l.height);
+      l.home = false;
+      l.dirty = true;
+      return;
+    }
     if (touches.length === 2) {
       const apart = Math.hypot(touches[0]!.x - touches[1]!.x, touches[0]!.y - touches[1]!.y);
       if (l.pinch) zoomBy(l.pinch / Math.max(1, apart));
@@ -606,7 +677,8 @@ export function StarMap({
   };
   const lift = (e: ReactPointerEvent) => {
     const l = live.current;
-    if (!l.pointers.delete(e.pointerId) || l.pointers.size > 0 || l.moved >= 5 || e.type === 'pointercancel') return;
+    // (A body picked by the left button alone: the right one moves the map.)
+    if (!l.pointers.delete(e.pointerId) || l.pointers.size > 0 || l.moved >= 5 || e.type === 'pointercancel' || e.button !== 0) return;
     const p = point(e);
     const i = bodyUnder(l.shown, p.x, p.y, e.pointerType === 'touch' ? 24 : 12);
     if (i >= 0 || now.current.picked >= 0) pick(i);
@@ -678,6 +750,7 @@ export function StarMap({
   const moons = picked >= 0 ? layout.items.map((it, i) => ({ it, i })).filter(({ it }) => it.parent === picked) : [];
   const nameOf = (i: number) => bodyName(map, layout.items[i]!.body, name);
   const here = picked >= 0 && layout.items[picked]!.body.gate;
+  const heldIndex = heldBy ? (layout.byId.get(heldBy) ?? -1) : -1;
 
   const about = { className: 'star-map', 'data-place': place, 'data-full': full || undefined, 'data-size': size, 'data-picked': picked >= 0 || undefined, 'aria-label': 'The star system map', onKeyDown: keys };
   const inside = (
@@ -688,11 +761,12 @@ export function StarMap({
           className="sm-canvas"
           tabIndex={0}
           role="application"
-          aria-label="The star system: drag to turn it, the wheel to zoom, click a body to go to it; the arrows go from body to body, Escape goes back"
+          aria-label="The star system: drag to turn it, with the right button or Shift to move it, the wheel to zoom, click a body to go to it; the arrows go from body to body, Escape goes back"
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={lift}
           onPointerCancel={lift}
+          onContextMenu={(e) => e.preventDefault()}
           onPointerLeave={() => {
             live.current.mouse = null;
             hoverAt(-1);
@@ -706,6 +780,22 @@ export function StarMap({
             </button>
           ))}
         </div>
+        <div className="sm-surface">
+          <button ref={youMark} type="button" data-kind="you" hidden onClick={() => onMark?.('you')} title={heldIndex >= 0 ? `You: in the pull of ${nameOf(heldIndex)}` : 'You'} aria-label="You">
+            <PoiIcon kind="you" />
+          </button>
+          <div ref={targetMark} className="sm-target" hidden title="Your target" />
+        </div>
+        {heldIndex >= 0 && (
+          <p className="sm-held">
+            In the pull of <b>{nameOf(heldIndex)}</b>
+            <HelpTip label="In the pull of">
+              Where you are is counted from the body whose pull holds you, which carries you along as it goes round. Out past the edge of its pull, the next one
+              out holds you: the giant its world goes round, else the star. Near a body you are marked among its moons as the map spreads them, out to the edge
+              of its room; at true scale, where you are.
+            </HelpTip>
+          </p>
+        )}
         <div className="sm-labels" ref={labels} aria-hidden>
           {layout.items.map((it, i) => (
             <span key={it.body.id} data-index={i} data-name={`${nameOf(i)}${it.body.gate ? '*' : ''}${it.body.role}`} className={it.body.gate ? 'sm-label sm-here' : it.body.role === 'moon' ? 'sm-label sm-moon' : 'sm-label'}>
@@ -833,6 +923,25 @@ function still(shown: readonly Shown[], facings: readonly Vec3[], drawn: { shown
     const turned = s.r > 7 ? s.r * Math.hypot(f[0] - g[0], f[1] - g[1], f[2] - g[2]) : 0;
     return Math.abs(s.x - d.x) + Math.abs(s.y - d.y) + Math.abs(s.r - d.r) < 0.33 && Math.abs(s.show - d.show) < 0.02 && turned < 0.5;
   });
+}
+
+/** So big a planet is drawn (px, its radius) once its ground is asked for, if it has not come yet: big enough to see it (docs/real-sky-plan/08 phase 2). */
+const GROUND_SEEN = 6;
+/**
+ * Its system's other rocky planets' grounds, each a world of ours (ground.ts, neighbours.ts), by their places in the layout: each one's once made, asked for
+ * (the one on screen first) once it is drawn big enough to see it.
+ */
+function neighbourGrounds(model: MapModel, shown: Shown[], seed: number): Map<number, Ground> {
+  const out = new Map<number, Ground>();
+  const planets = model.map.system.planets;
+  model.layout.items.forEach((it, i) => {
+    const p = it.body.planet;
+    if (it.body.role !== 'planet' || it.body.gate || !p || p.gate || p.kind === 'gas giant' || p.kind === 'ice giant') return;
+    const index = planets.indexOf(p);
+    const g = (shown[i]?.r ?? 0) >= GROUND_SEEN ? neighbourGroundOf(seed, index) : groundIf(seed, index);
+    if (g) out.set(i, g);
+  });
+  return out;
 }
 
 /** Every body, to pick from: the stars, the planets from the star out, the moons of the one picked and of the gate's. */

@@ -8,6 +8,7 @@ import { currentPlanet, useStore } from '../../lib/store.ts';
 import { Maps } from './maps/Maps.tsx';
 import { LEGEND, PoiIcon } from './PoiIcon.tsx';
 import type { SurfaceMark } from './maps/StarMap.tsx';
+import type { YouInSpace } from './maps/you.ts';
 import type { PlanetShot } from './dive.ts';
 import { LEVELS, LEVEL_NAMES, POIS, levelFor, type Level, type Situation } from './mapLevels.ts';
 
@@ -36,6 +37,9 @@ export function MapScreen({
   hooks,
   zoom,
   marks,
+  you,
+  navTarget,
+  body,
   keepMaps,
   diving,
   onShot,
@@ -60,6 +64,12 @@ export function MapScreen({
   zoom: (notches: number) => void;
   /** The places on the gate's world's ground, where they are on its ball (the planet level's marks). */
   marks: () => readonly SurfaceMark[];
+  /** Where the player is in the star system, out in space too (maps/you.ts). */
+  you?: () => YouInSpace | null;
+  /** The jumper's nav's target, its map id (docs/jumper-plan/13-nav.md phase 3): marked on the star system map. */
+  navTarget?: () => string | null;
+  /** The body it opens on, at the planet's level (the jumper's nav, its map icon); none, the gate's world. */
+  body?: string | null;
   /** The planet's map kept over the ground's view while it fades out, going down; diving, which way (the ground's own hidden meanwhile). */
   keepMaps: boolean;
   diving: 'down' | 'up' | null;
@@ -148,6 +158,9 @@ export function MapScreen({
             here={here}
             onShut={close}
             marks={marks}
+            you={you}
+            navTarget={navTarget}
+            body={body}
             onMark={(id) => (id === 'you' ? go('ground') : toggle(id))}
             extra={<Places picked={picked} toggle={toggle} hooks={hooks} />}
             onShot={onShot}

@@ -5,16 +5,14 @@
 import type { ReactNode } from 'react';
 import { SERVER_LIST, TABS, TAB_NAMES, inDevApp, type Menu, type Tab } from './pause.ts';
 
-export function PauseMenu({ menu, go, resume, quit, help, pages }: { menu: Menu; go: (menu: Menu) => void; resume: () => void; quit: () => void; /** How to play, behind its "?". */ help: ReactNode; pages: Record<Tab, ReactNode> }) {
+export function PauseMenu({ menu, go, resume, quit, pages }: { menu: Menu; go: (menu: Menu) => void; resume: () => void; quit: () => void; pages: Record<Tab, ReactNode> }) {
   if (menu === null) return null;
   if (menu === 'main')
     return (
       <div className="camera-menu" role="dialog" aria-modal="true" aria-label="Paused">
         <div className="camera-menu-main">
-          <h1>
-            Paused
-            {help}
-          </h1>
+          {/* (No "?" by it: the owner, 2026-12-14, "remove the ? completely from the esc menu, next to Paused".) */}
+          <h1>Paused</h1>
           <button type="button" autoFocus onClick={resume}>
             Resume
           </button>
