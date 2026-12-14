@@ -118,7 +118,7 @@ describe('the other planets\' air (phase 3)', () => {
     expect(air).toContain('return planetScattered(a0, a1, a2, c) * m / (m + m1) * (1.0 - exp(-t * w.y * (m + m1)));');
     expect(air).toContain('return ((s[k]! * m) / (m + m1)) * (1 - Math.exp(-t * top * (m + m1)));');
     expect(air).toContain('return exp(-max(a2.rgb - a0.rgb - a1.rgb, vec3(0.0)) * m) * 2.0 / (2.0 + (a0.rgb + (1.0 - a1.w) * a1.rgb) * m);');
-    expect(source('world.ts')).toContain('spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground }];');
+    expect(source('world.ts')).toContain('spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground, near, far }];');
   });
 
   it('works out how its light lies over its disc once a phase step, kept for its world (world.ts spreadAt), off the frame\'s way', () => {

@@ -1,7 +1,7 @@
 // Play in 3D's star system map lays a gate's world's real ground on its ball (src/tuner/camera/maps/groundFrame.ts; the owner's request, 2026-12-13), and
 // its system's other rocky planets' (docs/real-sky-plan/08 phase 2), each made in a worker, one at a time (maps/ground.ts).
 import { describe, expect, it, vi } from 'vitest';
-import { groundIf, groundOf, neighbourGroundOf, NEIGHBOUR_SIDE, onGround } from '../src/tuner/camera/maps/ground.ts';
+import { fineGroundOf, fineIf, GROUND_SIDE, groundIf, groundOf, letGoFine, neighbourGroundOf, NEIGHBOUR_SIDE, onGround } from '../src/tuner/camera/maps/ground.ts';
 import { groundFrame } from '../src/tuner/camera/maps/groundFrame.ts';
 import type { FromGround, ToGround } from '../src/tuner/camera/maps/groundWorker.ts';
 import { worldMap } from '../src/tuner/camera/worldMap.ts';
@@ -65,6 +65,51 @@ describe('the grounds made', () => {
     expect(came).toBe(4);
     expect(groundIf(9)!.neighbour).toBeNull();
     stop();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("a near planet's finer ground (docs/real-sky-plan/10 phase 7)", () => {
+  it('is made next, as fine as a gate\'s world\'s, its faces shared among up to six workers; let go as it falls behind, and not kept if let go while made', () => {
+    const posted: { worker: { onmessage: ((e: { data: FromGround }) => void) | null }; job: ToGround }[] = [];
+    vi.stubGlobal('navigator', { hardwareConcurrency: 16 });
+    vi.stubGlobal(
+      'Worker',
+      class {
+        onmessage: ((e: { data: FromGround }) => void) | null = null;
+        onerror: (() => void) | null = null;
+        postMessage(job: ToGround) {
+          posted.push({ worker: this, job });
+        }
+        terminate() {}
+      },
+    );
+    const finish = (from: number, to: number) => {
+      for (let k = from; k < to; k++) {
+        const { worker, job } = posted[k]!;
+        worker.onmessage!({ data: { faces: job.faces.map((face) => ({ face, mips: [new Uint8ClampedArray(4)] })), frame: [1, 0, 0, 0, 1, 0, 0, 0, 1], light: [0.3, 0.3, 0.3, 1] } });
+      }
+    };
+    // (Its fine one asked for, then its small one later: the fine one first, in six workers of one face each, each making its map.)
+    expect(fineGroundOf(11, 4)).toBeNull();
+    neighbourGroundOf(11, 4, true);
+    expect(posted.map((p) => p.job)).toEqual([0, 1, 2, 3, 4, 5].map((f) => ({ seed: 11, neighbour: 4, side: GROUND_SIDE, faces: [f], given: null })));
+    finish(0, 6);
+    expect(fineIf(11, 4)).toMatchObject({ seed: 11, neighbour: 4, side: GROUND_SIDE });
+    expect(fineGroundOf(11, 4)).toBe(fineIf(11, 4));
+    // (Then its small one, apart: one worker.)
+    expect(posted.slice(6).map((p) => p.job)).toEqual([{ seed: 11, neighbour: 4, side: NEIGHBOUR_SIDE, faces: [0, 1, 2, 3, 4, 5], given: null }]);
+    finish(6, 7);
+    expect(groundIf(11, 4)!.side).toBe(NEIGHBOUR_SIDE);
+    // (Fallen behind: let go, its small one kept.)
+    letGoFine(11, 4);
+    expect(fineIf(11, 4)).toBeNull();
+    expect(groundIf(11, 4)).not.toBeNull();
+    // (Asked again, let go while being made: not kept when it comes.)
+    fineGroundOf(11, 4);
+    letGoFine(11, 4);
+    finish(7, 13);
+    expect(fineIf(11, 4)).toBeNull();
     vi.unstubAllGlobals();
   });
 });

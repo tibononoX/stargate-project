@@ -5,11 +5,11 @@ import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/at
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import { PLANETS, SUN_CD, STAR_LIGHT, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
+import { GROUND_SLOTS, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
-import { groundIf, groundOf, neighbourGroundOf, onGround } from './maps/ground.ts';
+import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
+import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf, onGround } from './maps/ground.ts';
 import { groundLight, groundTurn, homeAsDrawn, neighbourLight, neighbourLightsOf, neighboursOf, type AsDrawn, type Neighbour } from './neighbours.ts';
 import { HOME_DISC, sunFrom, sunsFrom } from './space.ts';
 import { reachOf, spreadOf } from './planetAir.ts';
@@ -340,10 +340,20 @@ const neighboursNow = () => {
  * its disc from far out. Never the others': most worlds bake nothing for their neighbours. None for the Earth's: the real planets are no worlds of ours.
  */
 export const GROUND_FROM = 4;
+/**
+ * And one of them drawn some FINE_FROM pixels across (docs/real-sky-plan/10 phase 7: its small cube's texels some 2 pixels each there) from its finer ground
+ * (maps/ground.ts `fineGroundOf`: as fine as the gate's world's, some 2 s in a worker, made next), let go under FINE_TO.
+ */
+export const FINE_FROM = 250;
+export const FINE_TO = 150;
 export function askShownGrounds(planets: readonly SkyPlanet[], focal: number): void {
   if (ENV.world === 'earth') return;
   for (const p of planets) {
-    if (p.index === null || p.ground || 2 * p.wide * focal < GROUND_FROM) continue;
+    if (p.index === null) continue;
+    const px = 2 * p.wide * focal;
+    if (p.index >= 0 && px >= FINE_FROM) fineGroundOf(SEED, p.index);
+    else if (p.index >= 0 && px < FINE_TO) letGoFine(SEED, p.index);
+    if (p.ground || px < GROUND_FROM) continue;
     if (p.index < 0) groundOf(SEED);
     else neighbourGroundOf(SEED, p.index, true);
   }
@@ -386,14 +396,37 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
   const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
   const from: V3 = eye ?? [0, 0, 0];
   const sunFar = Math.hypot(...h.sun.map((c, i) => c * h.sunFar - from[i]!));
-  const list = neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(({ n, p, way, far, wide, alpha, light, shine }): SkyPlanet[] => {
+  const list: (SkyPlanet & { far: number })[] = neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(({ n, p, way, far, wide, alpha, light, shine }) => {
     if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
-    // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets.)
+    // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets; its finer one near.)
     const g = n.own && groundIf(SEED, n.index);
-    const ground = g ? { slot: all.indexOf(n), of: g, turn: groundTurn(p.axis, p.meridian, g.frame) } : null;
+    const turn = g ? groundTurn(p.axis, p.meridian, g.frame) : null;
+    const ground = g ? { slot: all.indexOf(n), of: g, turn: turn! } : null;
+    const f = n.own && fineIf(SEED, n.index);
+    const near = f ? { slot: 0, of: f, turn: groundTurn(p.axis, p.meridian, f.frame) } : null;
     const { air, lambert, mean } = n;
-    return [{ index: n.own ? p.index : null, at: way, wide: Math.asin(wide), sun: p.sun, light, before: far < sunFar, air, lambert, mean, spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground }];
+    return [{ index: n.own ? p.index : null, at: way, wide: Math.asin(wide), sun: p.sun, light, before: far < sunFar, air, lambert, mean, spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground, near, far }];
   });
+  // (The moons of the planet whose pull holds the eye round it, as many as the sky draws, the biggest-looking first: phase 7.)
+  const held = h.planets.filter((p) => Math.hypot(...p.way.map((c, i) => c * p.far - from[i]!)) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0];
+  const host = held && all.find((n) => n.index === held.index);
+  if (held && host) {
+    const pAt = held.way.map((c) => c * held.far);
+    const moons = held.moons.flatMap((m) => {
+      const to = m.at.map((c, i) => c - from[i]!);
+      const mFar = Math.hypot(...to);
+      const way = to.map((c) => c / mFar) as unknown as V3;
+      const wide = Math.min(0.9999, m.radius / mFar);
+      const alpha = Math.acos(Math.max(-1, Math.min(1, -(held.sun[0] * way[0] + held.sun[1] * way[1] + held.sun[2] * way[2]))));
+      const n = moonDrawn(m.albedo, m.law);
+      const light = neighbourLight(n, alpha, held.light, wide);
+      if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
+      // (Its planet's light on its dark side, as the planet's on its own moons: planetshine.)
+      const k = planetshine(m.at.map((c, i) => c - pAt[i]!) as unknown as V3, held.sun, held.radius);
+      return [{ index: null, at: way, wide: Math.asin(wide), sun: held.sun, light, before: mFar < sunFar, air: null, lambert: false, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(null), shine: host.reflects.map((c) => c * k) as unknown as V3, ground: null, far: mFar }];
+    });
+    list.push(...moons.sort((a, b) => b.wide - a.wide).slice(0, NEAR_MOONS));
+  }
   const far = Math.hypot(...from);
   if (far > HOME_DISC * RADIUS) {
     const n = homeDrawn();
@@ -401,11 +434,20 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
     const alpha = Math.acos(Math.max(-1, Math.min(1, -(h.sun[0] * way[0] + h.sun[1] * way[1] + h.sun[2] * way[2]))));
     const g = groundIf(SEED);
     const basis = gateBasis(planetMade()?.place.latitude ?? ENV.day.latitude, facing);
-    const ground = g ? { slot: PLANETS - 1, of: g, turn: groundTurn(basis.axis, basis.meridian, g.frame) } : null;
+    const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, basis.meridian, g.frame) } : null;
     const wide = RADIUS / far;
-    list.push({ index: ENV.world === 'earth' ? null : -1, at: way, wide: Math.asin(wide), sun: h.sun, light: neighbourLight(n, alpha, 1, wide), before: far < sunFar, air: n.air, lambert: n.lambert, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(n.air), shine: [0, 0, 0], ground });
+    list.push({ index: ENV.world === 'earth' ? null : -1, at: way, wide: Math.asin(wide), sun: h.sun, light: neighbourLight(n, alpha, 1, wide), before: far < sunFar, air: n.air, lambert: n.lambert, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(n.air), shine: [0, 0, 0], ground, far });
   }
-  return list;
+  // (The farthest drawn first, the nearer over it: a moon before its planet, a planet before another.)
+  return list.sort((a, b) => b.far - a.far).map(({ far: _, ...p }) => p);
+}
+/** A moon of another planet as the sky draws it: airless, as bright full as its ground (heavens.ts albedoOf), darkening from full by its law; kept by its ground. */
+const moonsDrawn = new Map<string, AsDrawn>();
+function moonDrawn(albedo: number, law: PhaseLaw): AsDrawn {
+  const key = `${albedo}:${law.join(':')}`;
+  let n = moonsDrawn.get(key);
+  if (!n) moonsDrawn.set(key, (n = { geometric: [albedo, albedo, albedo], law, air: null, lambert: false, mean: [albedo, albedo, albedo] }));
+  return n;
 }
 /**
  * The sky's bodies from the eye out in space (docs/real-sky-plan/10 phase 6; m, from the planet's middle, in its land's frame), in the sky's ways there (`up`:

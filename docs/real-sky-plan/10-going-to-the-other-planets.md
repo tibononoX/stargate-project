@@ -43,6 +43,18 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
    from the same map (512 a face, as the gate's world's for the system map, some 2 s in workers, made as it nears and let go as it falls behind), and it is
    drawn as a ball in the scene as the home planet is from space (globeGlsl.ts: its air over it, its night side, its clouds' veil; its moons round it), its
    land's levels not yet. Still no world loaded: a map and a picture.
+   **Done, 2026-12-14** ("Start phase 7"), in part. Once a neighbour's disc is some 250 pixels across (world.ts `FINE_FROM`), its ground as fine as the
+   gate's world's (512 a face, maps/ground.ts `fineGroundOf`) is made next, its six faces shared among up to six workers each making its map (4.4 s on 16
+   threads; 12.7 s in one), drawn from a picture of its own (glSky360.ts `nearGround`, unit 25), one planet at a time; let go under 150 pixels with the
+   card's copy (`letGoFine`). Its moons as the system map has them (heavens.ts `planets[].moons`) round the planet whose pull holds the eye, up to six
+   (glSky360.ts `NEAR_MOONS`), the biggest-looking first: airless, as bright full as their ground (heavens.ts `albedoOf`), darkening by its law, its light
+   on their dark sides (planetshine, by what it reflects); Supercruise drops out at them too (space.ts `bodiesOf`). The farthest drawn first, the nearer
+   over it: a moon crossing its planet. Grounds' places (11) apart from the bodies drawn (17). Seen in the browser pane: seed 10's planet 6 (a desert world
+   of 7,300 km radius) from six of its radii, 30° wide, its finer ground on it some 375 pixels across; at 90° wide its 1,850 km moon 33° off, grey and lit,
+   the planet back on its small ground (100 pixels); no console error. The sky's program some 461 uniform vectors (437 before) of the card's 1,024 here.
+   Not done: drawn by globeGlsl.ts as the home planet is from space (its map's relief, its own air marched through, its weather's clouds; that needs its map's
+   cubes and its air's tables on the card): it is the sky's ball (phase 3's air, its clouds a veil) with a finer ground; its night side lit by the planet's
+   light alone (planetshine), not by its own moons' nor its airglow; its moons' shadows on it and its on them; a giant's other moons.
 8. **Down to it: loaded as the world**. Within a few of its radii (where the home planet's own land's levels begin to show from space), its own page made
    under cover as the wormhole hides the next world (voyage.ts: a frame inside this one; here its air's glow as one comes into it, or a fade over an
    airless one): planet.ts takes its world from the gate's world's seed and its place in the system (neighbours.ts: its Environment, its body, its seed;

@@ -327,14 +327,14 @@ describe('their ground (phase 2): its map made, its ground baked, laid on its di
 
   it('reads its ground on its disc alone, as fine as a pixel covers of it, its cube\'s faces in the graphics card\'s order (globeMap.ts wayFace)', () => {
     const sky = source('glSky360.ts');
-    expect(sky).toContain('        if (a4_.w >= 0.0) {');
+    expect(sky).toContain('        if (a4_.w >= 0.0 || a5_.w > 0.5) {');
     expect(sky.indexOf('if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;')).toBeLessThan(sky.indexOf('textureLod(u_planetGrounds'));
     expect(sky).toContain('g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;');
     // (Each face's s and t, as wayFace has them: +x (-z, -y), -x (z, -y), +y (x, z), -y (x, -z), +z (x, -y), -z (-x, -y).)
     for (const [sc, tc, a, face] of [['-d.z', '-d.y', 'x', 0], ['d.z', '-d.y', 'x', 1], ['d.x', 'd.z', 'y', 2], ['d.x', '-d.z', 'y', 3], ['d.x', '-d.y', 'z', 4], ['-d.x', '-d.y', 'z', 5]] as const)
       expect(sky).toContain(`vec3(${sc} / a.${a}, ${tc} / a.${a}, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, ${face}.0)`);
     // (Linear, as the land's colours are read: its texels written in sRGB, decoded by the card.)
-    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);');
+    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * GROUND_SLOTS);');
     expect(source('world.ts')).toContain('return g ? groundLight(n, g.mean) : n;');
   });
 });
@@ -381,7 +381,7 @@ describe('their light both ways (phase 5)', () => {
     expect(most.beta).toBeLessThan(least.beta);
     const sky = source('glSky360.ts');
     expect(sky).toContain('face_ += u_sun.rgb * a5_.rgb * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);');
-    expect(sky).toContain('...p.shine, 0,');
-    expect(source('world.ts')).toContain('const list = neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(');
+    expect(sky).toContain('...p.shine, p.near ? 1 : 0,');
+    expect(source('world.ts')).toContain('= neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(');
   });
 });

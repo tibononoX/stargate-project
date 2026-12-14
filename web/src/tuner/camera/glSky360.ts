@@ -17,7 +17,7 @@ import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
 import { GAS_TAKES, HAZE_TAKES, type GiantFace, type PhaseLaw } from './heavens.ts';
 import { AURORA_UNIT } from './glAurora.ts';
-import { NEIGHBOUR_SIDE, type Ground } from './maps/ground.ts';
+import { GROUND_SIDE, NEIGHBOUR_SIDE, type Ground } from './maps/ground.ts';
 import type { Turn } from './neighbours.ts';
 import { PLANET_AIR_GLSL, type PlanetAir } from './planetAir.ts';
 import { FAR_FROM, HOME_DISC } from './space.ts';
@@ -46,9 +46,9 @@ export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
  * how far out its air is drawn (`reach`, its radii). The planet's own light on it, a share of the star's by colour (`shine`: planetshine, phase 5). Its
  * ground on its disc, once baked (phase 2; maps/ground.ts): its place among the sky's grounds, what takes a way of the gate's land onto its map now
  * (neighbours.ts groundTurn). Which of the system's planets it is, its ground to ask for once it shows (world.ts askShownGrounds: -1 the gate's world's own, from
- * far out; null none: a giant, the Earth's planets).
+ * far out; null none: a giant, the Earth's planets, a moon); its finer ground once it is near and big (`near`: docs/real-sky-plan/10 phase 7).
  */
-export type SkyPlanet = { index: number | null; at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
+export type SkyPlanet = { index: number | null; near?: SkyGround | null; at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
 export type SkyGround = { slot: number; of: Ground; turn: Turn };
 /** So many bands, ringlets and other suns the sky draws at most: shared giant.ts rolls up to 11 bands and 9 ringlets; a triple has two other suns. */
 export const GIANT_BANDS = 12;
@@ -57,16 +57,22 @@ export const SUNS = 2;
 
 export const MOONS = 4;
 /**
- * So many planets the sky draws at most: as many as a system has other than the gate's world (shared system.ts planetsOf: four inside its orbit, six outside),
- * and the gate's world itself from far out (docs/real-sky-plan/10 phase 6), its ground in the last place.
+ * So many planets have a ground in the sky: as many as a system has other than the gate's world (shared system.ts planetsOf: four inside its orbit, six
+ * outside), and the gate's world itself from far out (docs/real-sky-plan/10 phase 6), its ground in the last place. And so many moons of the planet whose
+ * pull holds the eye drawn round it (phase 7), none with a ground: so many bodies the sky draws at most.
  */
-export const PLANETS = 11;
+export const GROUND_SLOTS = 11;
+export const NEAR_MOONS = 6;
+export const PLANETS = GROUND_SLOTS + NEAR_MOONS;
 /** Where their grounds are (one picture of six layers each, a cube's faces, in their places: SkyGround `slot`); their airs (`AIR_TEXELS` a planet, a row each). */
 const PLANET_GROUND_UNIT = 30;
 const PLANET_AIR_UNIT = 31;
+/** The near one's finer ground (phase 7): one picture of six layers, as fine as the gate's world's. */
+const PLANET_NEAR_UNIT = 25;
 const AIR_TEXELS = 6;
 /** Their grounds' levels, from NEIGHBOUR_SIDE down to the smallest a ground is made (surfaceTexture.ts mipsOf). */
 const GROUND_LEVELS = Math.log2(NEIGHBOUR_SIDE / SMALLEST) + 1;
+const NEAR_LEVELS = Math.log2(GROUND_SIDE / SMALLEST) + 1;
 /** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
 const SUN_SIZE = 0.00465;
 
@@ -402,6 +408,8 @@ uniform highp sampler2D u_planetAirs;
 // Their grounds, once baked (maps/ground.ts): what takes a way of the gate's land onto each one's map (a turn); their cubes' faces, six layers each, linear (sRGB).
 uniform vec4 u_planetTurn[${PLANETS}];
 uniform mediump sampler2DArray u_planetGrounds;
+// The near one's finer ground (docs/real-sky-plan/10 phase 7: its row's sixth texel's w 1), its faces six layers, linear (sRGB).
+uniform mediump sampler2DArray u_planetNear;
 out vec4 o;
 ${PLANET_AIR_GLSL}
 // A way turned by a turn (neighbours.ts turned).
@@ -562,10 +570,11 @@ void main() {
       if (disc_ > 0.0) {
         // (Its ground there once baked, else its mean: read as fine as a pixel covers of it.)
         vec3 g_ = a3_.rgb;
-        if (a4_.w >= 0.0) {
+        if (a4_.w >= 0.0 || a5_.w > 0.5) {
           vec3 at_ = cubeAt(planetTurned(u_planetTurn[i], n_));
           float lod_ = log2(max(1.0, px * ${NEIGHBOUR_SIDE}.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));
-          g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;
+          if (a5_.w > 0.5) g_ = textureLod(u_planetNear, at_, lod_ + ${Math.log2(GROUND_SIDE / NEIGHBOUR_SIDE)}.0).rgb;
+          else g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;
         }
         float mu_ = sqrt(max(0.0, 1.0 - q_ * q_));
         face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, s_), c_);
@@ -814,6 +823,33 @@ export class Sky360 {
    */
   private grounds: { tex: WebGLTexture; in: (Ground | null)[] } | null = null;
   private none: WebGLTexture | null = null;
+  /** The near one's finer ground on the card (phase 7), which it is; let go as no planet drawn has it. */
+  private near: { tex: WebGLTexture; of: Ground } | null = null;
+  private nearGround(planets: readonly SkyPlanet[]): WebGLTexture {
+    const gl = this.gl;
+    const g = planets.find((p) => p.near)?.near?.of ?? null;
+    if (this.near && this.near.of !== g) {
+      gl.deleteTexture(this.near.tex);
+      this.near = null;
+    }
+    if (!g || this.near) return this.near?.tex ?? this.noGrounds();
+    if (g.side !== GROUND_SIDE || g.faces[0]!.length < NEAR_LEVELS) return this.noGrounds();
+    gl.activeTexture(gl.TEXTURE0 + PLANET_NEAR_UNIT);
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, NEAR_LEVELS, gl.SRGB8_ALPHA8, GROUND_SIDE, GROUND_SIDE, 6);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    g.faces.forEach((mips, f) => mips.slice(0, NEAR_LEVELS).forEach((texels, level) => {
+      const side = GROUND_SIDE >> level;
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, f, side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, texels);
+    }));
+    gl.activeTexture(gl.TEXTURE0);
+    this.near = { tex, of: g };
+    return tex;
+  }
   /** A picture of nothing, so that the sampler always has one (no ground has come yet). */
   private noGrounds(): WebGLTexture {
     if (this.none) return this.none;
@@ -847,7 +883,7 @@ export class Sky360 {
           ...(a?.takes ?? none), a?.clouds ?? 0,
           ...p.mean, a?.deck ?? 0,
           ...p.spread, p.ground && grounds ? p.ground.slot : -1,
-          ...p.shine, 0,
+          ...p.shine, p.near ? 1 : 0,
         ];
       });
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AIR_TEXELS, planets.length, gl.RGBA, gl.FLOAT, new Float32Array(rows));
@@ -862,17 +898,17 @@ export class Sky360 {
       const g = p.ground;
       // (A larger one, the gate's world's own: from its level as large as theirs down.)
       const from = Math.log2(g ? g.of.side / NEIGHBOUR_SIDE : 0);
-      if (!g || g.slot >= PLANETS || !Number.isInteger(from) || from < 0 || g.of.faces[0]!.length - from < GROUND_LEVELS || this.grounds?.in[g.slot] === g.of) continue;
+      if (!g || g.slot >= GROUND_SLOTS || !Number.isInteger(from) || from < 0 || g.of.faces[0]!.length - from < GROUND_LEVELS || this.grounds?.in[g.slot] === g.of) continue;
       gl.activeTexture(gl.TEXTURE0 + PLANET_GROUND_UNIT);
       if (!this.grounds) {
         const tex = gl.createTexture()!;
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * GROUND_SLOTS);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        this.grounds = { tex, in: new Array(PLANETS).fill(null) };
+        this.grounds = { tex, in: new Array(GROUND_SLOTS).fill(null) };
       } else gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.grounds.tex);
       g.of.faces.forEach((mips, f) => mips.slice(from, from + GROUND_LEVELS).forEach((texels, level) => {
         const side = NEIGHBOUR_SIDE >> level;
@@ -1579,7 +1615,7 @@ export class Sky360 {
       gl.uniform4fv(u.u_planetSun!, planets.flatMap((p) => [...p.sun, p.before ? 1 : 0]));
       gl.uniform4fv(u.u_planetLight!, planets.flatMap((p) => [...p.light, p.reach]));
       const grounds = this.planetGrounds(planets);
-      gl.uniform4fv(u.u_planetTurn!, planets.flatMap((p) => p.ground?.turn ?? [0, 0, 0, 1]));
+      gl.uniform4fv(u.u_planetTurn!, planets.flatMap((p) => p.ground?.turn ?? p.near?.turn ?? [0, 0, 0, 1]));
       this.planetAirs(planets, grounds);
     }
     gl.activeTexture(gl.TEXTURE0 + PLANET_AIR_UNIT);
@@ -1591,6 +1627,12 @@ export class Sky360 {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.grounds?.tex ?? this.noGrounds());
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.u_planetGrounds!, PLANET_GROUND_UNIT);
+    // (And the near one's finer ground, or none.)
+    const near = this.nearGround(planets);
+    gl.activeTexture(gl.TEXTURE0 + PLANET_NEAR_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, near);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.u_planetNear!, PLANET_NEAR_UNIT);
     // (Its world's air bends the red of its sunsets into its shadow; a world without air throws a black one.)
     gl.uniform3fv(u.u_umbra!, sky.umbra);
     gl.uniformMatrix3fv(u.u_starTurn!, false, sky.stars);

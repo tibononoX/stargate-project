@@ -160,11 +160,11 @@ describe('the eye out in space (phase 6)', () => {
     expect(airLayers).toBeTypeOf('function');
     const world = source('world.ts');
     expect(world).toContain('if (far > HOME_DISC * RADIUS) {');
-    expect(world).toContain('const ground = g ? { slot: PLANETS - 1, of: g, turn: groundTurn(basis.axis, basis.meridian, g.frame) } : null;');
+    expect(world).toContain('const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, basis.meridian, g.frame) } : null;');
     expect(world).toContain('light: neighbourLight(n, alpha, 1, wide)');
     // (Room for it among the sky's planets; its larger ground read from its level as large as theirs; its ball no longer drawn out there.)
     const sky = source('glSky360.ts');
-    expect(sky).toContain('export const PLANETS = 11;');
+    expect(sky).toContain('export const GROUND_SLOTS = 11;');
     expect(sky).toContain('mips.slice(from, from + GROUND_LEVELS)');
     expect(sky).toContain('if (u_globe.x > 0.0 && u_globe.y < ${HOME_DISC - 1}.0) c = mix(c, globeOver(');
     expect(HOME_DISC).toBeGreaterThan(FAR_FROM);
@@ -185,7 +185,7 @@ describe('the eye out in space (phase 6)', () => {
 
   it('bakes a planet\'s ground only once it is drawn some pixels across: most worlds bake nothing for their neighbours', () => {
     const world = source('world.ts');
-    expect(world).toContain('if (p.index === null || p.ground || 2 * p.wide * focal < GROUND_FROM) continue;');
+    expect(world).toContain('if (p.ground || px < GROUND_FROM) continue;');
     expect(world).toContain('else neighbourGroundOf(SEED, p.index, true);');
     expect(world).not.toContain('askNeighbourGrounds');
     const trial = source('CameraTrial.tsx');
@@ -270,5 +270,48 @@ describe('Supercruise (phase 6)', () => {
       expect(t).toBeGreaterThan(60);
       expect(t).toBeLessThan(300);
     }
+  });
+});
+
+describe('a neighbour near (phase 7)', () => {
+  it('has its own moons where the system map has them, within its pull, each a body Supercruise drops out at', () => {
+    const { radius, at } = worldOf(10);
+    const h = at(T);
+    const p = h.planets.find((q) => q.index === 6)!;
+    expect(p.moons.length).toBe(2);
+    const pAt = p.way.map((c) => c * p.far);
+    for (const m of p.moons) {
+      expect(len(minus(m.at, pAt))).toBeLessThan(p.sphere);
+      expect(m.albedo).toBeGreaterThan(0.05);
+      expect(m.law.length).toBe(2);
+    }
+    expect(Math.max(...p.moons.map((m) => m.radius))).toBeCloseTo(1_850_000, -4);
+    const moons = bodiesOf(h, radius).filter((b) => b.of === 6);
+    expect(moons.map((b) => [b.kind, b.index, b.sphere])).toEqual([['moon', 0, 0], ['moon', 1, 0]]);
+    const big = moons.find((b) => b.radius > 1e6)!;
+    expect(withinEdge(moons, big.at.map((c, i) => c + (i === 0 ? 2.5 * big.radius : 0)) as unknown as V3)).toBe(big);
+    expect(source('CameraTrial.tsx')).toContain('b.of !== undefined ? `moon ${b.index! + 1} of its planet ${b.of + 1}`');
+  });
+
+  it("draws its finer ground once it shows some 250 pixels across, lets it go under 150; its moons round it; the nearer over the farther", () => {
+    const world = source('world.ts');
+    expect(world).toContain('export const FINE_FROM = 250;');
+    expect(world).toContain('export const FINE_TO = 150;');
+    expect(world).toContain('if (p.index >= 0 && px >= FINE_FROM) fineGroundOf(SEED, p.index);');
+    expect(world).toContain('else if (p.index >= 0 && px < FINE_TO) letGoFine(SEED, p.index);');
+    expect(world).toContain('const near = f ? { slot: 0, of: f, turn: groundTurn(p.axis, p.meridian, f.frame) } : null;');
+    // (The moons of the planet whose pull holds the eye, as many as the sky draws, the biggest-looking first, its planet's light on their dark sides.)
+    expect(world).toContain('const held = h.planets.filter((p) => Math.hypot(...p.way.map((c, i) => c * p.far - from[i]!)) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0];');
+    expect(world).toContain('list.push(...moons.sort((a, b) => b.wide - a.wide).slice(0, NEAR_MOONS));');
+    expect(world).toContain('shine: host.reflects.map((c) => c * k) as unknown as V3');
+    expect(world).toContain('return list.sort((a, b) => b.far - a.far).map(({ far: _, ...p }) => p);');
+    // (On the card: its finer ground on a unit of its own, read as fine as a pixel covers of it; grounds' places apart from the bodies drawn.)
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('export const PLANETS = GROUND_SLOTS + NEAR_MOONS;');
+    expect(sky).toContain('const PLANET_NEAR_UNIT = 25;');
+    expect(sky).toContain('if (a5_.w > 0.5) g_ = textureLod(u_planetNear, at_, lod_ + ${Math.log2(GROUND_SIDE / NEIGHBOUR_SIDE)}.0).rgb;');
+    expect(sky).toContain('...p.shine, p.near ? 1 : 0,');
+    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, NEAR_LEVELS, gl.SRGB8_ALPHA8, GROUND_SIDE, GROUND_SIDE, 6);');
+    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * GROUND_SLOTS);');
   });
 });
