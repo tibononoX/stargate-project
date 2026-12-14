@@ -229,7 +229,10 @@ export function laidOut(shapes: Shapes, water: Water, by: Leaves, middle: V3, re
       }
     const at = along(a, b, hi);
     if (!near(at, m.radius)) continue;
-    out.push({ kind: m.kind, at, ...frame(at, l.next), radius: m.radius, bed: 0, slope: 0, dry: false, fingers: m.fingers, wide: widthOf(m.flow) / 2, cell: m.cell });
+    // (Where its sea is so shallow there that its first level has no shore on the way, its head is that sea's middle itself: its way on past it. With none,
+    // its frame was nothing, and its funnel drowned all the low land its tile holds, in squares.)
+    const to = hi === 1 && b === l.next ? along(a, b, 2) : l.next;
+    out.push({ kind: m.kind, at, ...frame(at, to), radius: m.radius, bed: 0, slope: 0, dry: false, fingers: m.fingers, wide: widthOf(m.flow) / 2, cell: m.cell });
   }
   for (const f of shapes.fans) {
     if (!maybe(f.cell, f.radius)) continue;

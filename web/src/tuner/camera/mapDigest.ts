@@ -98,7 +98,8 @@ export function digestOf(seed: number, size = 32): MapDigest {
     'valleys’ steps, m': rounded(marks.step),
     canyons: sumOf(marks.canyon),
     'benches, m and thousandths': rounded(plan.benches, 1000),
-    'loess, inselbergs and scablands, thousandths': rounded(plan.mantle, 1000),
+    'loess, inselbergs and scablands, thousandths': rounded(plan.mantle.map((v, k) => (k % 4 === 3 ? 0 : v)), 1000),
+    'continents’ stands, m': rounded(one(plan.mantle, 4, 3)),
   };
   // Its finer tiles: two every world has, three where it has what they show (the first cell of each, by its number).
   const firstOf = (has: (c: number) => boolean) => {

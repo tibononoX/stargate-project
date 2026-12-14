@@ -6,6 +6,9 @@
 // (camera/glTiles.ts, mapClient.ts `bake`), the page's only one where the browser does not compile aside, is asked for them all, each sent on to
 // the workers that need it; those make theirs meanwhile (on a card of their own where the browser compiles aside, else on the processor: that
 // card's program may still compile, or there may be none), from the other end of the same list, the first to come kept.
+// Its workers end with it: each holds the world's map and its faces' tiles, some 200 MB, and a browser keeps the last few pages one has left, for its Back
+// button, with all they hold (six planets opened one after the other came to 8 GB, and their tab died: 2026-12-12). A page left before its ground is made
+// ends them too, and starts again if one comes back to it.
 import { levelSize, TILE, type TileKey } from '../camera/globeMap.ts';
 import { cardsAside, type MapClient } from '../camera/mapClient.ts';
 import type { Made } from './made.ts';
@@ -24,18 +27,35 @@ export class SurfaceBake {
   onChange: (() => void) | null = null;
   /** How many of its tiles the graphics card made. */
   fed = 0;
-  private readonly workers: Worker[] = [];
-  private closed = false;
-  private readonly tiles = new Set<string>();
   /** How many tiles it is made of. */
   readonly total: number;
+  private workers: Worker[] = [];
+  private closed = false;
+  /** Whether the map's worker's card is asked for its tiles. */
+  private asking = false;
+  private readonly tiles = new Set<string>();
 
   /** `client`: the same world's map's worker, whose card makes its tiles where it can. */
-  constructor(made: Made, private client: Pick<MapClient, 'bake'> | null = null, side = SIDE, level = LEVEL) {
+  constructor(
+    private readonly made: Made,
+    private readonly client: Pick<MapClient, 'bake'> | null = null,
+    side = SIDE,
+    level = LEVEL,
+  ) {
     this.baked = new Baked(side, level);
     const T = levelSize(level) / TILE;
     this.total = 6 * T * T;
     if (typeof Worker === 'undefined') return;
+    this.start();
+    globalThis.addEventListener?.('pagehide', this.left);
+    globalThis.addEventListener?.('pageshow', this.back);
+  }
+  private start() {
+    const { made, client } = this;
+    const { side, level } = this.baked;
+    const T = levelSize(level) / TILE;
+    this.tiles.clear();
+    this.fed = 0;
     // (Some of the processor's cores, one kept for the page.)
     const n = Math.max(1, Math.min(MOST, (navigator.hardwareConcurrency || 4) - 1));
     const owner = (face: number) => face % n;
@@ -48,39 +68,45 @@ export class SurfaceBake {
         needs.get(id)!.add(owner(f));
       }
     const palette = paletteOf(made);
+    const workers: Worker[] = [];
     for (let w = 0; w < n; w++) {
       const worker = new Worker(new URL('./surfaceWorker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<FromBake>) => {
+        // (What one that has ended had still to say.)
+        if (this.workers !== workers) return;
         const m = e.data;
         if (m.kind === 'tile') {
-          for (const to of needs.get(idOf(m.key)) ?? []) if (to !== w) this.workers[to]!.postMessage(m satisfies ToBake);
+          for (const to of needs.get(idOf(m.key)) ?? []) if (to !== w) workers[to]!.postMessage(m satisfies ToBake);
           return;
         }
         if (m.kind === 'made') this.tiles.add(idOf(m.key));
-        else this.baked.faces[m.face] = m.mips;
+        else [this.baked.faces[m.face], this.baked.years[m.face]] = [m.mips, m.year];
         this.moved();
       };
-      this.workers.push(worker);
+      workers.push(worker);
     }
+    this.workers = workers;
     // The card's tiles, the workers' own list from its end: each to its face's worker and to those of the faces next to it.
     const all = [0, 1, 2, 3, 4, 5].map((f) => tilesFor(f, level).own);
     const edges = 4 * T - 4;
+    this.asking = client !== null;
     client?.bake([...all.flatMap((own) => own.slice(0, edges)), ...all.flatMap((own) => own.slice(edges))], (key, data, water) => {
-      if (this.closed) return;
+      if (this.workers !== workers) return;
       const id = idOf(key);
-      for (const to of new Set([owner(key.face), ...(needs.get(id) ?? [])])) this.workers[to]!.postMessage({ kind: 'tile', key, data, water } satisfies ToBake);
+      for (const to of new Set([owner(key.face), ...(needs.get(id) ?? [])])) workers[to]!.postMessage({ kind: 'tile', key, data, water } satisfies ToBake);
       if (!this.tiles.has(id)) this.fed++;
       this.tiles.add(id);
       this.moved();
     });
-    this.workers.forEach((worker, w) =>
+    workers.forEach((worker, w) =>
       worker.postMessage({ kind: 'start', seed: made.seed, tuning: made.tuning, faces: [0, 1, 2, 3, 4, 5].filter((f) => owner(f) === w), side, level, palette, card: cardsAside() } satisfies ToBake),
     );
   }
   private moved() {
-    // (All its tiles there: the card asked for no more.)
-    if (this.tiles.size === this.total) this.enough();
-    this.progress = 0.75 * (this.tiles.size / this.total) + 0.25 * (this.baked.count / 6);
+    // (All its tiles there: the card asked for no more. All its faces: its workers done.)
+    if (this.done) this.end();
+    else if (this.tiles.size === this.total) this.enough();
+    this.progress = this.done ? 1 : 0.75 * (this.tiles.size / this.total) + 0.25 * (this.baked.count / 6);
     this.onChange?.();
   }
   /** Whether all of it is made. */
@@ -88,13 +114,27 @@ export class SurfaceBake {
     return this.baked.count === 6;
   }
   private enough() {
-    this.client?.bake([], () => {});
-    this.client = null;
+    if (this.asking) this.client?.bake([], () => {});
+    this.asking = false;
   }
+  /** Its workers ended, and all they hold let go. */
+  private end() {
+    this.enough();
+    const ended = this.workers;
+    this.workers = [];
+    for (const w of ended) w.terminate();
+  }
+  private readonly left = () => {
+    if (!this.done) this.end();
+  };
+  private readonly back = (e: PageTransitionEvent) => {
+    if (e.persisted && !this.done && !this.closed) this.start();
+  };
   close(): void {
     this.closed = true;
-    this.enough();
     this.onChange = null;
-    for (const w of this.workers) w.terminate();
+    this.end();
+    globalThis.removeEventListener?.('pagehide', this.left);
+    globalThis.removeEventListener?.('pageshow', this.back);
   }
 }

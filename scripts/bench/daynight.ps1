@@ -28,6 +28,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $here = $PSScriptRoot
+# The throwaway browser profiles other scripts left over two days ago, taken away (browser.mjs); its own is kept between its runs, two days after the last.
+& node "$here\browser.mjs" sweep
 New-Item -ItemType Directory -Force $Out | Out-Null
 New-Item -ItemType Directory -Force $ProfileDir | Out-Null
 $results = Join-Path $Out "$Tag-results.jsonl"

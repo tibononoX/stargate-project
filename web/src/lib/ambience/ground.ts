@@ -274,7 +274,8 @@ export type Feature =
   | { kind: 'crystalDrips'; seed: number; perMinute: number }
   | { kind: 'tremors'; seed: number; perHour: number }
   | { kind: 'aurora'; seed: number }
-  | { kind: 'surf'; seed: number; period: number; cliffs: boolean }
+  /** The sea breaking on the shore; in a 3D world as far as its shore is (m, the 2D game's beach: some 40) and from its side (-1 left to 1 right). */
+  | { kind: 'surf'; seed: number; period: number; cliffs: boolean; far?: number; side?: number }
   | { kind: 'geysers'; seed: number; geysers: { interval: number; distance: number; pan: number }[] }
   | { kind: 'eruptions'; seed: number; interval: number; distance: [number, number] }
   | { kind: 'ice'; seed: number; sea: boolean; rate?: number }

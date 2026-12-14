@@ -78,9 +78,9 @@ everything below works on it, as well as today or better, compared side by side 
 
 ## The gate in the free camera's world (2026-12-08 and 09)
 
-Dialled at its DHD (E, or X), by the game's rules (`web/src/tuner/dialler.ts`) with its sounds, quieter from afar. `web/src/tuner/camera/gateWorld.ts` draws it with the game's own programs for the gate, the DHD, the
+Dialled by hand at its DHD (F, or X; since 2026-12-12, docs/DHD_PLAN.md, "Used by hand in Play in 3D"), by the game's rules (`web/src/tuner/dialler.ts`) with its sounds, quieter from afar. `web/src/tuner/camera/gateWorld.ts` draws it with the game's own programs for the gate, the DHD, the
 event horizon and the kawoosh (their `...Sources(elsewhere)`), under this world's sun, shadows and air; the kawoosh in a picture of its own, its outline blurred as the game's; their light is `lib/glSpill.ts`'s at each place
-(`glsl.ts`), and whoever walks hides some of it. Nothing of it is worked out while the gate is dark. One goes in from the front once it is calm and comes back out of the same gate (the only world made in 3D); the kawoosh
+(`glsl.ts`), and whoever walks hides some of it. Nothing of it is worked out while the gate is dark. One goes in from the front once it is calm, and travels to the world dialled (since 2026-12-12, docs/WORMHOLE_PLAN.md); the kawoosh
 puts one back at the start. `Kawoosh.tsx`: the same in the event horizon's tool ("In 3D"), with its sliders: one set of numbers for the 2D game and the 3D.
 
 Since 2026-12-09, after the owner's clips of the show: the event horizon is a real sheet there (`SHEET`), drawn out to the kawoosh, springing back, its ripples standing on it; open and calm, it is a little
@@ -129,8 +129,8 @@ trial's world), half a second in a worker as the page opens (`mapWorker.ts`). No
   the storms of the middle latitudes, dry poles), less inland, more on the slopes the wind climbs, little behind them. Snow, sea ice and the tree line by the summer's warmth (the further from
   the equator, the more the seasons swing).
 - **Its biomes, quickly**: a few flat tones by warmth and rain: ice, tundra, taiga, woods and meadows, steppe, savanna, jungle, desert; bare rock and snow up its mountains.
-- **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`: its
-  coasts ragged between the cells), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
+- **Its ground everywhere** (`land.ts` `farHeight`, `globeGlsl.ts` `highAt` and `overAt`: the same): the map's height, its rolling uplands and lowlands over tens of km (`midAt`; less of
+  them and of its hills towards its sea's level since 2026-12-12: its coasts are its map's, TERRAIN_RULES 2.14), uplands cut into hills and valleys here and there and the higher they stand (`ruggedAt`), its ranges' crests where its map has ranges, its hills; the gate on
   its land as it is, its own ground flat within 1° (TERRAIN_PLAN phase 6; 3.5° until 2026-12-10). The trial's own land (its valley and massifs) is gone: the trees and the grass stand on the planet's ground,
   none under its sea, as its gate's climate grows them.
 - **The woods, one pattern from space to the gate** (the owner, 2026-12-10, a video coming down from high up: "improving the LOD transitions"). The near

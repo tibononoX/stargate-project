@@ -1,5 +1,6 @@
 // Player settings kept in the browser, under the old app's keys so existing players keep theirs.
 import { FIGURES, type Figure } from '@stargate/shared';
+import { keysKept } from './character/useKey.ts';
 /**
  * `volume`: the master volume, the gain every sound of the game plays under (0 to 1, as the live app kept it); its
  * sliders show it on an audio taper (lib/volume.ts).
@@ -15,6 +16,9 @@ import { FIGURES, type Figure } from '@stargate/shared';
  * scene draws them with SVG and CSS as before.
  * `ambience`: the planets' soundscapes (lib/ambience/, docs/SOUND_PLAN.md), on unless the player turns them off (the
  * owner's choice, 2026-12-05); `ambienceVolume`: theirs, a gain 0 to 1 under the master volume, 0.7 unless chosen.
+ * `headBob`: how much the view moves with the character's head through his eyes, in Play in 3D (src/tuner/camera/bob.ts; the owner's request,
+ * 2026-12-12): 0 not at all, 1 as much as his head does, `MAX_HEAD_BOB` at most, its slider's 100 %.
+ * `useKey`: the key that uses the DHD; `bookKey`: the one that opens the address book in Play in 3D (lib/character/useKey.ts).
  * `character`: the experimental character (docs/CHARACTER_PLAN.md; the owner's request, 2026-12-06), off unless the player
  * turns it on; the players on the planet who have theirs on see him. `figure`: who it is, a man unless the player picks the
  * woman (the owner's request, 2026-12-07).
@@ -32,6 +36,9 @@ export type Settings = {
   graphicsCard: boolean;
   ambience: boolean;
   ambienceVolume: number;
+  headBob: number;
+  useKey: string;
+  bookKey: string;
   character: boolean;
   figure: Figure;
 };
@@ -47,15 +54,39 @@ const BROWSER_ANIMATIONS_KEY = 'browserAnimations';
 const GRAPHICS_CARD_KEY = 'graphicsCard';
 const AMBIENCE_KEY = 'ambience';
 const AMBIENCE_VOLUME_KEY = 'ambienceVolume';
+const HEAD_BOB_KEY = 'headBob';
+const USE_KEY_KEY = 'useKey';
+const BOOK_KEY_KEY = 'bookKey';
 const CHARACTER_KEY = 'character';
 const FIGURE_KEY = 'characterFigure';
 /** The soundscapes' volume until the player picks one, a share of their volume (the owner's choice, 2026-12-05). */
 export const DEFAULT_AMBIENCE_VOLUME = 0.7;
+/** How much the view goes with his head at most, and until the player says: three quarters of what his head does (the owner's choice, 2026-12-12; at first 1, and up to 2). */
+export const MAX_HEAD_BOB = 0.75;
+export const DEFAULT_HEAD_BOB = MAX_HEAD_BOB;
 const BOOKMARKS_KEY = 'bookmarks';
 const ADDRESS_FILTERS_KEY = 'addressFilters';
 /** The frame rate limits the settings offer (null: none). 60 unless the player chooses another (the owner's rule). */
 export const FPS_LIMITS: (number | null)[] = [30, 45, 60, 90, 120, 144, null];
 export const DEFAULT_FPS_LIMIT = 60;
+/** The lowest and highest limits kept (a limit that divides the screen's rate may be any in between: `evenLimits`). */
+const FPS_RANGE = [20, 480] as const;
+
+/**
+ * The limits that divide the screen's rate (frames a second), its own first: each beat then falls the same number of the screen's frames
+ * after the last (on a 144 Hz screen 60 can't: 2 or 3 frames, 13.9 or 20.8 ms; 72 is every second frame, 48 every third). From 30 up;
+ * none when the rate isn't known (docs/FRAME_RATE_PLAN.md phase 1).
+ */
+export function evenLimits(rate: number | null): number[] {
+  if (!rate) return [];
+  const out: number[] = [];
+  for (let n = 1; n <= 6; n++) {
+    const fps = rate / n;
+    if (fps < 30) break;
+    if (Number.isInteger(fps)) out.push(fps);
+  }
+  return out;
+}
 /** The old app's breakpoint (px). */
 export const MOBILE_MAX = 650;
 
@@ -77,12 +108,13 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
   const rawSound = storage.getItem(CHAT_SOUND_KEY);
   const rawFps = storage.getItem(FPS_KEY);
   const rawAmbience = Number.parseFloat(storage.getItem(AMBIENCE_VOLUME_KEY) ?? '');
+  const rawBob = Number.parseFloat(storage.getItem(HEAD_BOB_KEY) ?? '');
   const fps = rawFps === 'none' ? null : Number(rawFps);
   return {
     volume,
     muted: storage.getItem(MUTED_KEY) === 'true',
     chatSound: rawSound === null ? true : rawSound === 'true',
-    fpsLimit: FPS_LIMITS.includes(fps) ? fps : DEFAULT_FPS_LIMIT,
+    fpsLimit: FPS_LIMITS.includes(fps) || (fps !== null && Number.isInteger(fps) && fps >= FPS_RANGE[0] && fps <= FPS_RANGE[1]) ? fps : DEFAULT_FPS_LIMIT,
     fpsCounter: storage.getItem(FPS_COUNTER_KEY) !== 'false',
     sessionLog: storage.getItem(SESSION_LOG_KEY) === 'true',
     perfOverlay: storage.getItem(PERF_OVERLAY_KEY) === 'true',
@@ -90,6 +122,8 @@ export function readSettings(storage: KeyValueStore, viewportWidth: number): Set
     graphicsCard: storage.getItem(GRAPHICS_CARD_KEY) !== 'false',
     ambience: storage.getItem(AMBIENCE_KEY) !== 'false',
     ambienceVolume: Number.isFinite(rawAmbience) ? Math.min(1, Math.max(0, rawAmbience)) : DEFAULT_AMBIENCE_VOLUME,
+    headBob: Number.isFinite(rawBob) ? Math.min(MAX_HEAD_BOB, Math.max(0, rawBob)) : DEFAULT_HEAD_BOB,
+    ...keysKept(storage.getItem(USE_KEY_KEY), storage.getItem(BOOK_KEY_KEY)),
     character: storage.getItem(CHARACTER_KEY) === 'true',
     figure: FIGURES.find((f) => f === storage.getItem(FIGURE_KEY)) ?? 'man',
   };
@@ -107,6 +141,9 @@ export function writeSettings(storage: KeyValueStore, settings: Settings): void 
   storage.setItem(GRAPHICS_CARD_KEY, String(settings.graphicsCard));
   storage.setItem(AMBIENCE_KEY, String(settings.ambience));
   storage.setItem(AMBIENCE_VOLUME_KEY, String(settings.ambienceVolume));
+  storage.setItem(HEAD_BOB_KEY, String(settings.headBob));
+  storage.setItem(USE_KEY_KEY, settings.useKey);
+  storage.setItem(BOOK_KEY_KEY, settings.bookKey);
   storage.setItem(CHARACTER_KEY, String(settings.character));
   storage.setItem(FIGURE_KEY, settings.figure);
 }

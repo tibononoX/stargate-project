@@ -185,10 +185,10 @@ export function youngRanges(seed: number, regime: Regime): boolean {
 
 /**
  * What the whole planet's land needs to be made from (the 3D globe, web/src/tuner/camera/globe.ts): a noise salt of its
- * own, so no two worlds have the same continents; how much of it is sea; how high its ranges and shields stand and how
- * deep its oceans go, m; how fast its air cools with height. Its water, km, as drawn or by hand (`seaShare`).
+ * own, so no two worlds have the same continents; how much of it is sea; how high its ranges and shields stand, m; how
+ * fast its air cools with height. Its water, km, as drawn or by hand (`seaShare`).
  */
-export type GlobeLand = { salt: number; sea: number; peak: number; shield: number; abyss: number; lapse: number; regime: Regime; young: boolean };
+export type GlobeLand = { salt: number; sea: number; peak: number; shield: number; lapse: number; regime: Regime; young: boolean };
 
 export function globeLand(env: Environment, seed: number, body: { gravity: number; regime: Regime }, age: number, water?: number): GlobeLand {
   const salt = Math.floor(seededRandom(seed, 2002)() * 1_000_000);
@@ -199,8 +199,6 @@ export function globeLand(env: Environment, seed: number, body: { gravity: numbe
     sea: Number(seaShare(env, seed, body.regime, body.gravity, age, water).toFixed(3)),
     peak: Math.round(peak),
     shield: Math.round(shieldHeight(body.gravity) * 1000 * (body.regime === 'dead' ? 0.6 : 1)),
-    // Ocean floors 2.5 km deep at their ridges, some 4.5 on the whole as they cool and sink (Parsons and Sclater); a lid's lows shallower.
-    abyss: body.regime === 'plates' ? 4500 : 2000,
     lapse: Number(lapseRate(env, body.gravity).toFixed(2)),
     regime: body.regime,
     young,

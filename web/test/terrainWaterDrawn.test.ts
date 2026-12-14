@@ -2,7 +2,7 @@
 // salt; the first level's cells and its finer levels' tiles.
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CHANNELS, DRY, faceWay, globeSteps, levelSize, LOESS_SHOWS, neighboursOf, oneAt, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
+import { CHANNELS, DRY, faceWay, globeSteps, levelSize, LOESS_SHOWS, mapAt, neighboursOf, oneAt, SALT_LIES, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
 import { riverIn, widthOf } from '../src/tuner/camera/valleys.ts';
 import { WATER } from '../src/tuner/camera/water.ts';
 
@@ -45,9 +45,9 @@ describe("the planet's water as it is drawn", () => {
         dry++;
         expect(surface).toBe(DRY);
       }
-      // (Its salt; under 0, its loess: marks.ts.)
+      // (Its salt, the floor of a closed lake's hollow, as high as it stands or stood last, never all of it up to its rim: 2026-12-13; under 0, its loess: marks.ts.)
       const loess = steps.marks.loess[c]!;
-      expect(map.wet[c * WET + 2], String(c)).toBeCloseTo(lake?.closed ? 1 : loess > 0 ? -Math.min(1, loess / LOESS_SHOWS) : 0, 6);
+      expect(map.wet[c * WET + 2], String(c)).toBeCloseTo(map.water[c * WATER + 1]! > 0 ? 1 : loess > 0 ? -Math.min(1, loess / LOESS_SHOWS) : 0, 6);
       if (!w.ocean[c]) expect(map.wet[c * WET + 1]).toBeCloseTo(Math.min(1, widthOf(w.flow[c]!) / cellM), 6);
     }
     expect(lakes).toBeGreaterThan(0);
@@ -78,7 +78,9 @@ describe("the planet's water as it is drawn", () => {
         const gi = Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a));
         const gj = Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b));
         const d = faceWay(f, (gi + 0.5) / G, (gj + 0.5) / G);
-        expect(water[s * WET]).toBe(Math.round(oneAt(plan.surface, size, d)));
+        // (Its lake's level among its lake's cells, its sea's elsewhere: no water between the two.)
+        const surface = oneAt(plan.surface, size, d);
+        expect(water[s * WET]).toBe(Math.round(oneAt(plan.lakes, size, d) > 0 ? surface : Math.min(0, surface)));
         expect(water[s * WET + 1]).toBeGreaterThanOrEqual(0);
         expect(water[s * WET + 1]).toBeLessThanOrEqual(1);
         if (water[s * WET + 1]! > 0) rivers++;
@@ -108,4 +110,47 @@ describe("the planet's water as it is drawn", () => {
     // (Its water, or its bed of bare gravel where it braids: docs/TERRAIN_PLAN.md phase 7.)
     expect(Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, s) => wet[s * WET + 1]! + wet[s * WET + 3]!).some((v) => v > 0.5)).toBe(true);
   }, 60_000);
+
+  it("lays its salt where its closed lakes stand or stood last, on their hollows' floors alone", { timeout: 60_000 }, () => {
+    const { map, plan } = made();
+    const size = map.size;
+    const cells = map.cells.length / CHANNELS;
+    // (On the first level: under a closed lake's level, never its whole hollow up to its rim. Its salt flats were 6 % of its land: 2026-12-13.)
+    const salty = Array.from({ length: cells }, (_, c) => c).filter((c) => map.wet[c * WET + 2]! > 0);
+    expect(salty.length).toBeGreaterThan(0);
+    for (const c of salty) expect(map.water[c * WATER + 1], String(c)).toBe(1);
+    // (On its finer levels: where their ground is no higher than its hollow's floor, none on what rises over it.)
+    const c = salty[Math.floor(salty.length / 2)]!;
+    const G = levelSize(3);
+    const [f, j0, i0] = [Math.floor(c / size / size), Math.floor(c / size) % size, c % size];
+    const key = { level: 3, face: f, i: Math.floor(((i0 + 0.5) / size) * (G / TILE)), j: Math.floor(((j0 + 0.5) / size) * (G / TILE)) };
+    const water = new Float32Array(TILE_SIDE * TILE_SIDE * WET);
+    const land = tileOf(plan, map, key, water);
+    const m = new Float32Array(CHANNELS);
+    let [flat, over] = [0, 0];
+    for (let b = 0; b < TILE_SIDE; b++)
+      for (let a = 0; a < TILE_SIDE; a++) {
+        const s = b * TILE_SIDE + a;
+        if (water[s * WET + 2]! <= 0) continue;
+        const d = faceWay(f, (Math.min(G - 1, Math.max(0, key.i * TILE - 1 + a)) + 0.5) / G, (Math.min(G - 1, Math.max(0, key.j * TILE - 1 + b)) + 0.5) / G);
+        const rise = land[s * CHANNELS]! - mapAt(map.cells, size, d, m)[0]!;
+        expect(rise, String(s)).toBeLessThan(SALT_LIES[1] + 0.1);
+        if (rise > SALT_LIES[0]) over++;
+        else flat++;
+      }
+    expect(flat).toBeGreaterThan(over);
+  });
+
+  it('has none on a world of lava from pole to pole, its water steam: no sea, no rain, no lake', { timeout: 60_000 }, () => {
+    const env = seededPlanet(41);
+    const system = starSystem(env, 41);
+    expect(system.planet.regime).toBe('heatpipe');
+    const { map, steps } = globeSteps(env, 41, system.planet, system.star.age, 32);
+    expect(steps.water.lakes).toHaveLength(0);
+    expect(Math.max(...steps.climate.rain)).toBe(0);
+    for (let c = 0; c < map.cells.length / CHANNELS; c++) {
+      expect(map.wet[c * WET]).toBe(DRY);
+      expect(map.water[c * WATER]).toBe(0);
+    }
+  });
 });

@@ -22,7 +22,8 @@
  * derivative (fwidth, dFdx) or reads texture(): those before it, or textureLod (on Windows the browsers make
  * derivatives 0, and texture() reads its sharpest level, in a loop with a `break` or a `continue`).
  */
-export const ZERO_GLSL = 'uniform highp int u_zero;';
+// (Guarded, on lines of its own: a shader may take it from several of its parts.)
+export const ZERO_GLSL = '\n#ifndef ZERO_ONCE\n#define ZERO_ONCE\nuniform highp int u_zero;\n#endif\n';
 
 export type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 
@@ -38,6 +39,8 @@ type Entry = {
   value: Program | null;
   /** Run once when it is ready (its samplers' units, its constant uniforms). */
   setups: ((p: Program) => void)[];
+  /** What its vertex shader gives back into a buffer, in their order (transform feedback), if anything. */
+  feedback: readonly string[] | null;
 };
 
 /** Without the extension: programs compiled together, and the fence behind them. */
@@ -107,14 +110,15 @@ export class ProgramRef {
 /**
  * The program of `vs` and `fs` in `gl`, on its way (compiled without waiting, at once or in the next wave), or the
  * one already made for the same sources. `setup` runs once when it is ready, with it in use (the samplers' units and
- * other uniforms that never change): the same for whoever asks for the same sources.
+ * other uniforms that never change): the same for whoever asks for the same sources. `feedback`: what its vertex shader
+ * gives back into a buffer, interleaved in that order (transform feedback: Play in 3D's grass tufts, tuner/camera/turf.ts).
  */
-export function requestProgram(gl: WebGL2RenderingContext, vs: string, fs: string, setup?: (p: Program) => void): ProgramRef {
+export function requestProgram(gl: WebGL2RenderingContext, vs: string, fs: string, setup?: (p: Program) => void, feedback: readonly string[] | null = null): ProgramRef {
   const c = contextOf(gl);
-  const key = `${vs}\u0000${fs}`;
+  const key = `${vs}\u0000${fs}${feedback ? `\u0000${feedback.join(',')}` : ''}`;
   let e = c.entries.get(key);
   if (!e) {
-    e = { vs, fs, program: null, shaders: [], state: 'waiting', value: null, setups: [] };
+    e = { vs, fs, program: null, shaders: [], state: 'waiting', value: null, setups: [], feedback };
     c.entries.set(key, e);
     if (c.parallel) compile(gl, e);
     else {
@@ -142,6 +146,7 @@ function compile(gl: WebGL2RenderingContext, e: Entry) {
     gl.attachShader(program, shader);
     return shader;
   });
+  if (e.feedback) gl.transformFeedbackVaryings(program, [...e.feedback], gl.INTERLEAVED_ATTRIBS);
   gl.linkProgram(program);
   e.program = program;
   e.state = 'compiling';
@@ -252,6 +257,10 @@ function read(gl: WebGL2RenderingContext, e: Entry) {
 
 /** A program's sources. */
 export type Sources = readonly [vs: string, fs: string];
+/** Every program asked for in this context, its sources (the checks of how long each takes to compile: Play in 3D's landShot.sources). */
+export function sourcesOf(gl: WebGL2RenderingContext): Sources[] {
+  return [...contextOf(gl).entries.values()].map((e) => [e.vs, e.fs] as const);
+}
 
 /**
  * Programs that will be wanted, but not yet, made ready in the quiet once the scene shows: one at a time, the first `first` ms

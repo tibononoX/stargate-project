@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { loudestTenths } from '../src/lib/ambience/creatures.ts';
 import { STRIKE_TRIM, chimeStrike, eventsPerMinute, featuresOf, geyserStrike, iceStrike, textureLevel, textureOf, waveStrike, type Feature, type GroundMoment } from '../src/lib/ambience/ground.ts';
 import { TEXTURE_PEAK, TEXTURE_RATE, renderTexture, textureSeconds } from '../src/lib/ambience/groundTextures.ts';
-import { bedsOf, groundBeds, groundHits, type Conditions } from '../src/lib/ambience/score.ts';
+import { bedsOf, groundBeds, groundHits, shoreNear, type Conditions } from '../src/lib/ambience/score.ts';
 import { soundWorld } from '../src/lib/ambience/world.ts';
 
 const world = (biome: Biome, variant?: string, seed = 4242) => {
@@ -182,6 +182,22 @@ describe('its events', () => {
       expect(own.length).toBeLessThanOrEqual(Math.ceil(span / (g.interval * 60_000)));
       expect(own.length).toBeGreaterThanOrEqual(Math.floor(span / (g.interval * 60_000)));
     });
+  });
+
+  it('breaks, in a 3D world, as far off as its shore is and from its side: fainter as a line of breakers is, never louder than the beach', () => {
+    const { world: beach } = world('beach', undefined, 5);
+    const surf = beach.features[0] as Extract<Feature, { kind: 'surf' }>;
+    const at = (far?: number, side?: number) => ({ ...beach, features: [{ ...surf, ...(far === undefined ? {} : { far }), ...(side === undefined ? {} : { side }) }] });
+    expect(shoreNear(undefined)).toBe(1);
+    expect(shoreNear(10)).toBe(1);
+    expect(shoreNear(160)).toBeCloseTo(0.5, 9);
+    const span = surf.period * 1000 * 20;
+    const loud = (w: typeof beach) => groundHits(w, when(30, { wind: 0.5 }), 0, span).reduce((a, h) => a + (h.voice === 'strike' ? h.level : 0), 0);
+    expect(loud(at(40))).toBeCloseTo(loud(beach), 9);
+    expect(loud(at(400)) / loud(beach)).toBeCloseTo(Math.sqrt(40 / 400), 6);
+    expect(groundBeds(at(400), when(30, { wind: 0.5 }))[0]!.level / groundBeds(beach, when(30, { wind: 0.5 }))[0]!.level).toBeCloseTo(Math.sqrt(40 / 400), 6);
+    // From its side: to the right, every wave to the right.
+    for (const h of groundHits(at(100, 0.9), when(30, { wind: 0.5 }), 0, span)) expect(h.pan).toBeGreaterThan(0.6);
   });
 
   it('carries its beds in the open air: the textures, the surf\'s wash, the pillars only in the wind', () => {

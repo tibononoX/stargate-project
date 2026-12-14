@@ -51,6 +51,11 @@ export type Conditions = {
   farStorm: number;
   /** The rain's swing now, a factor on the weather's rain: showers come in bursts, a steady rain waves a little. */
   rainSwing: number;
+  /**
+   * In a 3D world, how much of what is on the ground is still heard where the ear is, over it (spatial/air.ts `aloft`: 1 standing on it, fading as
+   * one rises): its life, its water and ground, its plants, what falls on it. The wind and the sky are there all the way up. None in the 2D game.
+   */
+  aloft?: number;
 };
 
 /** The rain's swing: a smooth seeded wave over tens of seconds, wide in showers (`showery` 1), narrow in a steady rain. */
@@ -344,11 +349,16 @@ const GATE_ROOM: Bed[] = [
   { id: 'hum', voice: 'hum', level: 0.035, params: { mains: 60, buzz: 0.35 } },
 ];
 
+/** What of the sky's is heard all the way up (`Conditions.aloft`): the wind, a violent storm's roar, its growl. */
+const OF_THE_SKY: ReadonlySet<BedVoice> = new Set(['wind', 'tempest', 'growl']);
+/** The beds as heard so far over the ground: the sky's whole, the rest by `aloft`. */
+const fromGround = (beds: Bed[], aloft = 1) => (aloft >= 1 ? beds : beds.map((b) => (OF_THE_SKY.has(b.voice) ? b : { ...b, level: b.level * aloft })).filter((b) => b.level > 0));
+
 /** The beds playing now. Under the sea and in a cave: none yet (docs/SOUND_PLAN.md, phase 4). */
 export function bedsOf(world: SoundWorld, c: Conditions): Bed[] {
   if (world.air.level <= 0) return [];
   if (world.kind === 'gateRoom') return GATE_ROOM;
-  if (world.kind === 'open') return [...openBeds(world, c), ...lifeBeds(world, c), ...groundBeds(world, c)];
+  if (world.kind === 'open') return fromGround([...openBeds(world, c), ...lifeBeds(world, c), ...groundBeds(world, c)], c.aloft);
   // Under the sea and underground: no wind nor weather of their own (lib/realms.ts), their life, their water and ground.
   return [...lifeBeds(world, c), ...groundBeds(world, c)];
 }
@@ -698,6 +708,8 @@ export function hitsBetween(env: Environment, world: SoundWorld, c: Conditions, 
   const hits = world.kind === 'gateRoom' ? baseSounds(world, from, to) : [...thundersBetween(env, world, c, from, to), ...lifeHits(world, c, from, to), ...groundHits(world, c, from, to), ...tempestHits(env, world, c, from, to)];
   // Under water a sound reaches both ears all but at once: it comes from nowhere in particular.
   if (world.kind === 'undersea') for (const hit of hits) if (hit.voice !== 'thunder') hit.pan *= 0.3;
+  // (Over the ground, what happens on it fainter: thunder is the sky's.)
+  if (c.aloft !== undefined && c.aloft < 1) for (const hit of hits) if (hit.voice !== 'thunder') hit.level *= c.aloft;
   return hits.sort((a, b) => a.at - b.at);
 }
 
@@ -713,6 +725,11 @@ export function groundMoment(c: Conditions): GroundMoment {
  * `loud`: what a storm adds to it (the owner, 2026-12-07: "on a beach front like this, crashing waves should be very loud"), 5 dB in a
  * gale, 18 in a violent world's hurricane; `heavy`, 0 to 1: how far past a gale's its waves are, deeper, longer, one on top of the other.
  */
+/** How far the surf breaks from the 2D game's ear on a beach (m): its waves' level is given there. */
+const SHORE = 40;
+/** How much of the surf reaches an ear so far from its shore (m, none given: the 2D game's beach): its spreading, as a line of breakers'. */
+export const shoreNear = (far: number | undefined) => (far === undefined ? 1 : Math.sqrt(SHORE / Math.max(SHORE, far)));
+
 export function seasOf(mean: number): { size: number; loud: number; heavy: number } {
   const heavy = clamp01((mean - 20) / 18);
   return { size: 0.5 + 0.5 * clamp01((mean - 2) / 13), loud: 10 ** ((5 * clamp01((mean - 9) / 11) + 13 * heavy) / 20), heavy };
@@ -749,7 +766,7 @@ export function groundBeds(world: SoundWorld, c: Conditions): Bed[] {
       if (level > 0) beds.push({ id: 'breath', voice: 'breath', level, params: { wind: clamp01((m.wind - 2) / 12), rain: c.weather.rain }, tones: { pitches: f.pitches, q: 4 } });
     } else if (f.kind === 'surf') {
       const seas = seasOf(c.wind.mean);
-      const level = 0.05 * seas.size * (1 - seaIce(m.temperature)) * seas.loud;
+      const level = 0.05 * seas.size * (1 - seaIce(m.temperature)) * seas.loud * shoreNear(f.far);
       if (level > 0) beds.push({ id: 'wash', voice: 'wash', level, params: { period: f.period, heavy: seas.heavy } });
     } else if (f.kind === 'tones') {
       const level = 0.07 * clamp01((m.wind - 4) / 12) ** 1.5;
@@ -788,9 +805,11 @@ export function groundHits(world: SoundWorld, c: Conditions, from: number, to: n
         for (let slot = Math.floor(from / length); slot * length < to; slot++) {
           const w = surfWave(world.seed, salt, f.period, slot);
           const s = size * w.size;
-          push(`wave:${slot}`, w.at, waveOf(s + seas.heavy, f.cliffs, w.take, w.pace), 0.12 * s * seas.loud, w.pan, 40, f.cliffs ? 0.5 : 0.2);
+          const [near, far, side] = [shoreNear(f.far), f.far ?? SHORE, f.side];
+          const pan = (p: number) => (side === undefined ? p : Math.max(-1, Math.min(1, side + 0.25 * p)));
+          push(`wave:${slot}`, w.at, waveOf(s + seas.heavy, f.cliffs, w.take, w.pace), 0.12 * s * seas.loud * near, pan(w.pan), far, f.cliffs ? 0.5 : 0.2);
           // A heavy sea never lets up: between two of them, another farther along the shore.
-          if (seas.heavy > 0.25) push(`wave:${slot}:far`, w.at + length * (0.42 + 0.16 * (w.size - 0.85) * 3.3), waveOf(s + seas.heavy, f.cliffs, 1 + (w.take % 5), 2 - w.pace), 0.065 * s * seas.loud, w.pan > 0 ? -0.85 : 0.85, 90, 0.4);
+          if (seas.heavy > 0.25) push(`wave:${slot}:far`, w.at + length * (0.42 + 0.16 * (w.size - 0.85) * 3.3), waveOf(s + seas.heavy, f.cliffs, 1 + (w.take % 5), 2 - w.pace), 0.065 * s * seas.loud * near, pan(w.pan > 0 ? -0.85 : 0.85), far + 50, 0.4);
         }
         break;
       }

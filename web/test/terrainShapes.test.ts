@@ -1,5 +1,6 @@
 // Rivers' and lakes' shapes (src/tuner/camera/shapes.ts, docs/TERRAIN_PLAN.md phase 7, TERRAIN_RULES 3.10 and 3.11): each river's pattern, its
 // mouths and fans, its lake districts; and the finer levels drawing them.
+import { kitOf } from '../src/tuner/camera/kit.ts';
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, faceWay, globePlan, globeSteps, levelSize, neighboursOf, TILE, TILE_SIDE, tileOf, WET } from '../src/tuner/camera/globeMap.ts';
@@ -17,7 +18,8 @@ describe("rivers' and lakes' shapes", () => {
     for (const seed of [3000, 68]) {
       const { steps, body } = stepsOf(seed, 48);
       const { water: w, valleys: v, shapes: s } = steps;
-      const plants = body.life === 'complex';
+      // (Its plants as its map has them: by its air and its water, kit.ts, the owner's B1.)
+      const plants = kitOf(seededPlanet(seed), body).plants;
       let [meanders, braids] = [0, 0];
       for (let c = 0; c < s.pattern.length; c++) {
         const p = s.pattern[c]!;
@@ -158,7 +160,8 @@ describe('the finer levels drawing them', () => {
       return low.some((h) => h > 0.3 && h < 3) && low.some((h) => h < -1);
     });
     expect(both).toBe(true);
-    const district = cells.find((c) => plan.shapes.district[c] === 1 && plan.shapes.lakeShare[c]! > 0.1)!;
+    // (Well inland: at its finer levels its coast wanders by some of its first level's cell.)
+    const district = cells.find((c) => plan.shapes.district[c] === 1 && plan.shapes.lakeShare[c]! > 0.1 && map.cells[c * CHANNELS]! > 300)!;
     const { land: l4, water } = tileAt(district, 4);
     const lakes = Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, k) => water[k * WET]! > l4[k * CHANNELS]! && l4[k * CHANNELS]! > 2).filter(Boolean).length;
     expect(lakes / (TILE_SIDE * TILE_SIDE)).toBeGreaterThan(plan.shapes.lakeShare[district]! / 4);

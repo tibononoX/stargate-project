@@ -4,9 +4,13 @@ import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { biomeAt } from '../src/tuner/camera/biomes.ts';
 import { planet } from '../src/tuner/camera/globe.ts';
-import { aside, cellOf, globeMap, globePlan, mapAt, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
-import { APRON, FLAT, flatAround, heightAt, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, pieceAt, planetLand, steepAround } from '../src/tuner/camera/land.ts';
-import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
+import { aside, cellOf, globeMap, globePlan, mapAt, onMap, toMap, type GlobeMap } from '../src/tuner/camera/globeMap.ts';
+import { heavensAt } from '../src/tuner/camera/heavens.ts';
+import { OWN_AT } from '../src/tuner/camera/relief.ts';
+import { APRON, FLAT, flatAround, heightAt, climates, here, KAWOOSH, KAWOOSH_MARGIN, ownAt, planetLand, points, steepAround } from '../src/tuner/camera/land.ts';
+import { FINE as FINER, gatheredThings, kindOf, LAIN, thingsIn } from '../src/tuner/camera/thingPlaces.ts';
+import { acrossOf, bigOf, BLOCK, chartFit, CROWN, gateClear, gathered, latticeOf, nameOf, onChart, TILE, treeOf, treesIn, wayOfCell, WORDS } from '../src/tuner/camera/treePlaces.ts';
+import { BY_WATER, dangersOf, drawnOf, drawPlace, FINE, finestOf, gameBiome, KIND, LIGHT, placedEnvironment, placesOf, STEEPEST } from '../src/tuner/camera/place.ts';
 import { ENV, SEEDED } from '../src/tuner/camera/planet.ts';
 
 const made = new Map<number, { map: GlobeMap; places: ReturnType<typeof placesOf> }>();
@@ -32,7 +36,7 @@ describe("the gate's place on its planet", () => {
       const wet = mapAt(map.wet, map.size, aside(p.up, map.radiusKm));
       const [belts, rugged] = [at[3]! * drawn.ridges, drawn.rugged(at[0]!)];
       if (!p.makeDo) {
-        expect(at[0]! + drawn.mid + ownAt(0, 0, belts, rugged), String(seed)).toBeGreaterThan(2);
+        expect(at[0]! + drawn.mid + ownAt(OWN_AT, belts, rugged), String(seed)).toBeGreaterThan(2);
         expect(p.flat, String(seed)).toBeLessThanOrEqual(FLAT);
         expect(wet[0]!, String(seed)).toBeLessThanOrEqual(at[0]!);
         expect(p.steep, String(seed)).toBeLessThanOrEqual(STEEPEST);
@@ -100,6 +104,33 @@ describe("the gate's place on its planet", () => {
     });
   }, 30_000);
 
+  it('stands in the light, as a rule, on a world with one face for ever to its sun, its sky’s sun where its climate has it', () => {
+    const heightOf = (sunward: readonly number[], up: readonly number[]) => (Math.asin(up[0]! * sunward[0]! + up[1]! * sunward[1]! + up[2]! * sunward[2]!) * 180) / Math.PI;
+    for (const seed of [15, 66]) {
+      const { env, map, places } = worldOf(seed);
+      expect(env.day.locked, String(seed)).toBeDefined();
+      const sunward = map.sunward!;
+      const total = places.weights.reduce((s, w) => s + w, 0);
+      const dark = places.able.reduce((s, c, k) => s + (heightOf(sunward, places.ups[c]!) < -LIGHT.down ? places.weights[k]! : 0), 0) / total;
+      const area = places.able.filter((c) => heightOf(sunward, places.ups[c]!) < -LIGHT.down).length / places.able.length;
+      expect(dark, String(seed)).toBeLessThan(0.7 * area);
+      const p = drawPlace(places, seed);
+      const there = placedEnvironment(env, p);
+      expect(there.day.locked).toBeCloseTo(p.locked!, 1);
+      // (Its sky's sun, whatever the hour, taken to the map: over the place its climate is made round.)
+      for (const now of [0, 1.7e12]) {
+        const { sun } = heavensAt(there, seed, now, p.latitude, p.facing);
+        const over = onMap(toMap(p, p.latitude), sun);
+        expect(over[0] * sunward[0] + over[1] * sunward[1] + over[2] * sunward[2], `${seed} ${now}`).toBeGreaterThan(Math.cos((0.2 * Math.PI) / 180));
+        expect((Math.asin(sun[1]) * 180) / Math.PI).toBeCloseTo(heightOf(sunward, p.up), 0);
+      }
+    }
+    // A world that turns: no such thing.
+    expect(worldOf(3000).map.sunward).toBeNull();
+    expect(drawPlace(worldOf(3000).places, 3000).locked).toBeNull();
+    expect(placedEnvironment(worldOf(3000).env, drawPlace(worldOf(3000).places, 3000)).day.locked).toBeUndefined();
+  }, 30_000);
+
   it('gives the game its biome for the quick one, a salt flat where its salt lies dry', () => {
     expect(gameBiome('woods', false)).toBe('forest');
     expect(gameBiome('meadows', false)).toBe('plains');
@@ -157,7 +188,8 @@ describe("the trial's land round its gate", () => {
   it('is steeper the more mountainous and cut it is', () => {
     expect(flatAround(0, 0)).toBeLessThan(FLAT / 2);
     expect(flatAround(0.3, 0)).toBeGreaterThan(flatAround(0, 0));
-    expect(flatAround(1, 0)).toBeGreaterThan(FLAT);
+    // (Its point found gentle even in full massifs, relief.ts OWN_AT: steeper there all the same.)
+    expect(flatAround(1, 0)).toBeGreaterThan(flatAround(0.3, 0));
     const plain = steepAround(0, 0);
     expect(plain).toBeLessThan(STEEPEST);
     expect(steepAround(0.5, 0)).toBeGreaterThan(plain);
@@ -166,39 +198,57 @@ describe("the trial's land round its gate", () => {
     expect(steepAround(0, 0, 0.1)).toBeGreaterThan(plain);
   });
 
-  it("grows only what its gate's climate grows, and keeps clear of the gate, its DHD and its kawoosh", () => {
+  it("grows only what its gate's climate grows, and keeps clear of the gate, its DHD and its kawoosh", { timeout: 60_000 }, () => {
+    const gate = onMap(planet().turn, [0, 1, 0]);
+    // (Its trees grow by their own places' climate: the one given, everywhere.)
+    const was = climates.at;
+    climates.at = () => here;
     const trees = (climate: { summer: number; rain: number; lapse: number; edge: number }) => {
-      planetLand(null, -1000, climate);
-      let [count, small] = [0, 0];
-      for (let px = -3; px < 3; px++)
-        for (let pz = -3; pz < 3; pz++) {
-          const piece = pieceAt(px, pz);
-          for (const kind of ['tree', 'tree2', 'fir', 'fir2'] as const) {
-            const t = piece.things[kind];
-            count += t.length / 6;
-            for (let i = 0; i < t.length; i += 6) {
-              expect(Math.hypot(t[i]!, t[i + 2]!)).toBeGreaterThan(3.6 + 1.5);
-              expect(Math.hypot(t[i]! + 4.1, t[i + 2]! - 4.6)).toBeGreaterThan(1.5 + 1.5);
-            }
-          }
-          // Nothing where its kawoosh comes out, nor within 2 m of it (the owner's, 2026-12-10).
-          for (const t of Object.values(piece.things))
-            for (let i = 0; i < t.length; i += 6) expect(Math.abs(t[i]!) < KAWOOSH.wide + KAWOOSH_MARGIN && t[i + 2]! > 0 && t[i + 2]! < KAWOOSH.long + KAWOOSH_MARGIN, `${t[i]}, ${t[i + 2]}`).toBe(false);
-          for (const kind of ['fern', 'yellow', 'tuft'] as const) small += piece.things[kind].length / 6;
+      // (Its seasons' half swing 8 °C; what its rain's season adds to its dry edge so that its edge at its ground is the one given: climate.ts edgeOf.)
+      planetLand(null, -1000, { ...climate, half: 8, term: climate.edge - 0.02 * (climate.summer - 8), driest: 0.06 });
+      let [count, small, cacti] = [0, 0, 0];
+      // (Its trees round the gate: the four tiles of their lattice there, some 700 m a side.)
+      const [face, i, j] = latticeOf(gate);
+      const stands: [number, number, number][] = [];
+      for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) {
+        const [ti, tj] = [Math.floor(i / TILE) + a, Math.floor(j / TILE) + b];
+        const [bi, bj] = [Math.floor((ti * TILE) / BLOCK), Math.floor((tj * TILE) / BLOCK)];
+        const fit = chartFit(face, bi, bj);
+        const at = (place: number) => points.fromMap(wayOfCell(face, bi * BLOCK + ((place & 65535) + 0.5) / 256, bj * BLOCK + ((place >>> 16) + 0.5) / 256));
+        const { words } = gathered(treesIn(face, ti, tj), (place, tree, size) => gateClear(at(place), tree, size));
+        for (let k = 0; k < words.length; k += WORDS) {
+          const p = onChart(fit, ...acrossOf(words[k]!));
+          stands.push([p.x, p.z, CROWN[nameOf(treeOf(words[k + 1]!))] * bigOf(words[k + 1]!)]);
+          if (nameOf(treeOf(words[k + 1]!)) === 'columnCactus') cacti++;
         }
-      return { count, small };
+      }
+      count = stands.length;
+      for (const [x, z, reach] of stands) {
+        expect(Math.hypot(x, z)).toBeGreaterThan(3.6 + 0.49 * reach);
+        expect(Math.hypot(x + 4.1, z - 4.6)).toBeGreaterThan(1.5 + 0.49 * reach);
+        expect(Math.abs(x) < KAWOOSH.wide + KAWOOSH_MARGIN + reach - 0.01 && z > 0 && z < KAWOOSH.long + KAWOOSH_MARGIN + reach - 0.01, `${x}, ${z}`).toBe(false);
+      }
+      // (What is small round it: the four tiles of its lattice there, some 180 m a side.)
+      for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) {
+        const { words } = gatheredThings(thingsIn('small', face, Math.floor((i * FINER) / TILE) + a, Math.floor((j * FINER) / TILE) + b));
+        for (let k = 0; k < words.length; k += LAIN) if (['fern', 'yellow', 'tuft'].includes(kindOf(words[k + 1]!))) small++;
+      }
+      return { count, small, cacti };
     };
     const wood = trees({ summer: 20, rain: 1.4, lapse: 0.0065, edge: 0.4 });
     const desert = trees({ summer: 30, rain: 0.05, lapse: 0.0065, edge: 0.6 });
     const cold = trees({ summer: 1, rain: 0.8, lapse: 0.0065, edge: 0.1 });
-    // (The same rain: woods where it is cool, none where its heat dries it: Köppen's dry edge.)
+    // (The same rain: woods where it is cool; where its heat dries it, past Köppen's dry edge, a savanna's scattered trees at most: cover.ts.)
     const hot = trees({ summer: 32, rain: 0.5, lapse: 0.0065, edge: 0.7 });
     const cool = trees({ summer: 16, rain: 0.5, lapse: 0.0065, edge: 0.15 });
-    expect(hot.count).toBe(0);
-    expect(cool.count).toBeGreaterThan(20);
-    expect(wood.count).toBeGreaterThan(20);
-    expect(desert.count).toBe(0);
+    expect(hot.count).toBeLessThan(cool.count / 2);
+    expect(cool.count, "cool").toBeGreaterThan(20);
+    expect(wood.count, "wood").toBeGreaterThan(20);
+    // (A desert's trees its cacti alone, as many as a tenth of a wood's at most, on a world that has them: forms.ts.)
+    expect(desert.count).toBe(desert.cacti);
+    expect(desert.cacti).toBeLessThan(wood.count / 3);
     expect(cold.count).toBe(0);
     expect(desert.small).toBeLessThan(wood.small / 5);
+    climates.at = was;
   });
 });

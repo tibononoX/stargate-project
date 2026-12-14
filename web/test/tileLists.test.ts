@@ -65,6 +65,8 @@ describe('a tile’s lists for the graphics card', () => {
   it('has a shader whose text is whole, every number of it given by the maker', () => {
     expect(TILE_FS.startsWith('#version 300 es')).toBe(true);
     expect(TILE_FS).not.toMatch(/undefined|NaN|\[object/);
+    // (Its land never filled up to a river's bed after its valleys are cut, as the processor's: globeMap.ts tileOf, terrainValleys.test.ts.)
+    expect(TILE_FS).not.toMatch(/valley\.bed - h/);
     expect(TILE_FS.split('{').length).toBe(TILE_FS.split('}').length);
     expect(TILE_FS.match(/mat3\(/g)).toHaveLength(TURN_MATRICES.length);
     // Each uniform it names is set by glTiles.ts, and each one set is named.
@@ -82,7 +84,8 @@ describe('a tile’s lists for the graphics card', () => {
     const calls = (name: string) => TILE_FS.split(name + '(').length - 2;
     for (const once of ['fbm', 'shaped', 'valleys', 'districtLake', 'domesAt', 'volcano', 'listOf']) expect(calls(once), once).toBe(1);
     expect(calls('noise3')).toBeLessThanOrEqual(10);
-    expect(calls('plane')).toBeLessThanOrEqual(6);
+    // (Seven planes of the first level, each read once: the seventh its coasts', 2.14.)
+    expect(calls('plane')).toBeLessThanOrEqual(7);
     // Its loops' ends the compiler cannot count: none of the lattices' copied out.
     expect(TILE_FS).toContain('uniform int u_zero;');
     expect(TILE_FS.match(/\+ u_zero/g)!.length).toBeGreaterThanOrEqual(4);

@@ -85,7 +85,7 @@ const LAND: Record<Exclude<Biome, 'undersea' | 'cavern' | 'icecave'>, string> = 
   taiga: 'a cold forest of conifers',
   tundra: 'tundra: cold, treeless land of moss and low shrubs',
   mediterranean: 'warm, dry scrubland',
-  fungal: 'a forest of giant fungi standing where trees would',
+  fungal: 'a forest of living columns standing where trees would',
   frond: 'a forest of giant fronds, plants Earth never had',
   lantern: 'a marsh of glowing lantern plants',
   heath: 'open moorland of heather and bog',

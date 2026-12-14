@@ -1,5 +1,5 @@
 // The finer levels' tiles made on the graphics card (tileGlsl.ts, tileLists.ts; the owner's request, 2026-12-09): the planet's first level and its plan
-// given to the card once (five textures of its cells' numbers, its warmth by latitude, its plates), then each tile its lists (some texels) and one draw
+// given to the card once (five textures of its cells' numbers, its summers by latitude, its plates), then each tile its lists (some texels) and one draw
 // of its 66 by 66 cells into a float picture, its land then its water (two draws), read back as the processor's own tile (globeMap.ts tileOf): whoever asks
 // (mapWorker.ts, surfaceWorker.ts) has the same arrays either way. On a canvas of its own, off the page where there is one. None where the card
 // cannot draw into float pictures (EXT_color_buffer_float) or its program will not compile: the processor's then, as while its program compiles.
@@ -12,7 +12,7 @@
 // from it (mapClient.ts `bake`) and compiles nothing (six more programs, each compiled in turn, held Floorp's page some 15 s a world: measured
 // there, 2026-12-09). Where it compiles aside (Chrome, Edge), those workers have a card each as well: their tiles' lists are made side by side.
 import { jetsOf } from './climate.ts';
-import { CHANNELS, COOLING, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
+import { CHANNELS, COOLING, ownSalt, TILE_SIDE, WET, type GlobeMap, type MapPlan, type TileKey } from './globeMap.ts';
 import { DOMES } from './marks.ts';
 import { DISTRICT_SCALES } from './shapes.ts';
 import { LIST_WIDE, PLATES, TILE_FS, TILE_VS } from './tileGlsl.ts';
@@ -174,7 +174,8 @@ export class TileMaker {
     const n = base.size * base.size * 6;
     for (const t of c.planet.splice(0)) gl.deleteTexture(t);
     // The first level: its cells; what its rivers' rock raised, its settled ground, its lakes, its water's surface; its salt, its belts' rain, its lake
-    // districts' share and kind; its marks of deep time: its benches; its loess, inselbergs and scablands.
+    // districts' share and kind; its marks of deep time: its benches; its loess, inselbergs and scablands; its coasts and
+    // its sea's floor.
     const planes = (values: ArrayLike<number>[]) => {
       const out = new Float32Array(n * 4);
       values.forEach((v, k) => {
@@ -196,25 +197,29 @@ export class TileMaker {
     layers(2, 'u_planeC', planes([plan.salt, plan.baseRain, plan.shapes.lakeShare, plan.shapes.district]));
     layers(5, 'u_planeD', plan.benches);
     layers(6, 'u_planeE', plan.mantle);
+    layers(8, 'u_planeF', plan.shelves);
     gl.activeTexture(gl.TEXTURE3);
-    const warmths = gl.createTexture()!;
-    c.planet.push(warmths);
-    gl.bindTexture(gl.TEXTURE_2D, warmths);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, plan.warmths.length, 1, 0, gl.RED, gl.FLOAT, plan.warmths);
+    const summers = gl.createTexture()!;
+    c.planet.push(summers);
+    gl.bindTexture(gl.TEXTURE_2D, summers);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, plan.summers.length, 1, 0, gl.RED, gl.FLOAT, plan.summers);
     nearest(gl, gl.TEXTURE_2D);
-    gl.uniform1i(at(c, 'u_warmths'), 3);
+    gl.uniform1i(at(c, 'u_summers'), 3);
     // What is the planet's, whatever the tile.
     const { land } = plan;
     gl.uniform1i(at(c, 'u_size'), base.size);
     gl.uniform1f(at(c, 'u_radiusKm'), plan.radiusKm);
     gl.uniform1f(at(c, 'u_peak'), land.peak);
-    gl.uniform1f(at(c, 'u_abyss'), land.abyss);
     gl.uniform1f(at(c, 'u_lapse'), land.lapse);
     gl.uniform1i(at(c, 'u_saltN'), land.salt % 997);
+    gl.uniform1i(at(c, 'u_own'), ownSalt(land));
     gl.uniform1f(at(c, 'u_level'), plan.level);
+    gl.uniform4f(at(c, 'u_standing'), plan.inside, plan.up, plan.down, plan.scale);
+    gl.uniform1f(at(c, 'u_spread'), plan.spread);
     gl.uniform1f(at(c, 'u_tropics'), plan.tropics);
     gl.uniform1f(at(c, 'u_lastJet'), plan.jets === 0 ? -1 : jetsOf(plan.tropics, plan.jets).at(-1)!);
     gl.uniform1f(at(c, 'u_spin'), plan.retrograde ? -1 : 1);
+    gl.uniform4f(at(c, 'u_sunward'), ...(plan.sunward ?? ([0, 1, 0] as const)), plan.sunward ? 1 : 0);
     gl.uniform2f(at(c, 'u_ice'), COOLING[plan.history.iceAges], plan.history.iceAges === 'none' && plan.history.climate !== 'frozen' ? 0 : 1);
     const plates = plan.plates.slice(0, PLATES);
     gl.uniform1i(at(c, 'u_plates'), plates.length);

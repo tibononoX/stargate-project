@@ -27,20 +27,26 @@ The model runs top-down, as the planetary model does (docs/PLANET_PLAN.md, "the 
 
 | Sections | File | What it holds | Lines |
 |---|---|---|---|
-| 0, 1 | [0-1-gate-and-inputs.md](terrain/0-1-gate-and-inputs.md) | The planet made first and the gate placed on it; what a world already has (inputs and results) | 53 |
-| 2.1 to 2.11 | [2-geology.md](terrain/2-geology.md) | Age, inner heat, the crust's regime, water, continents, plates, heights by gravity, volcanoes in short, craters, bedrock, regolith | 189 |
-| 2.12 | [2.12-volcanoes.md](terrain/2.12-volcanoes.md) | Volcanoes in depth: Earth's counts, where each kind stands and how many, shapes by kind and gravity, ages and wear, placing them | 130 |
-| 3.1 to 3.7 | [3-surface.md](terrain/3-surface.md) | Water, ice, frozen ground, wind and dunes, karst, caves, slopes and hillsides | 68 |
-| 3.8 | [3.8-ranges.md](terrain/3.8-ranges.md) | Mountain ranges as wedges: their steep side, valleys' spacing, threshold slopes, the snow line's cap, kinds, wear | 51 |
-| 3.9 | [3.9-deep-time.md](terrain/3.9-deep-time.md) | Ice ages, sea level's swings, drowned coasts, dried seas and canyons, megafloods, old shorelines, loess, weathering | 78 |
-| 3.10, 3.11 | [3.10-3.11-rivers-lakes.md](terrain/3.10-3.11-rivers-lakes.md) | Rivers (networks, profiles, sizes, patterns, mouths, the map's five passes); lakes (kinds, sizes, open or closed) | 94 |
-| 3.12 | [3.12-mountains-up-close.md](terrain/3.12-mountains-up-close.md) | Mountains at the human scale: why generated ones look false, a range as one comes closer, snow, aspect, frost pockets, scale | 112 |
-| 4.1 to 4.6 | [4-climate.md](terrain/4-climate.md) | Sunlight by latitude, the real spin, the air's belts, mountains and coasts, locked worlds, a giant's moon | 65 |
-| 4.7, 4.8 | [4.7-4.8-climate-map.md](terrain/4.7-4.8-climate-map.md) | The climate map in eight passes (sunlight, albedo, warmth, winds, currents, rain, evaporation, storms); Köppen's classes into biomes | 184 |
-| 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 50 |
-| 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 89 |
-| 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks; colours of rock, weathering and air | 57 |
-| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 92 |
-| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 138 |
-| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 52 |
-| S1 to S120 | [sources.md](terrain/sources.md) | Every source cited | 271 |
+| 0, 1 | [0-1-gate-and-inputs.md](terrain/0-1-gate-and-inputs.md) | The planet made first and the gate placed on it; what a world already has (inputs and results) | 58 |
+| 2.1 to 2.11 | [2-geology.md](terrain/2-geology.md) | Age, inner heat, the crust's regime, water, continents, plates, heights by gravity, volcanoes in short, craters, bedrock, regolith | 195 |
+| 2.12 | [2.12-volcanoes.md](terrain/2.12-volcanoes.md) | Volcanoes in depth: Earth's counts, where each kind stands and how many, shapes by kind and gravity, ages and wear, placing them | 134 |
+| 2.13 | [2.13-land-over-the-sea.md](terrain/2.13-land-over-the-sea.md) | How high the land stands over its sea: continents worn down towards it as the Earth's are, plateaus and lowlands, ranges kept; its low shores up close; what it gives beside the Earth | 87 |
+| 2.14 | [2.14-coasts.md](terrain/2.14-coasts.md) | Coasts, each from what its plates do there: a continent's thinned edge, the shelf its land's mud builds on it, its brink; the sea's floor by its age, its water held; low plains, beaches, the sea's colours | 96 |
+| 3.1 to 3.7 | [3-surface.md](terrain/3-surface.md) | Water, ice, frozen ground, wind and dunes, karst, caves, slopes and hillsides | 72 |
+| 3.8 | [3.8-ranges.md](terrain/3.8-ranges.md) | Mountain ranges as wedges: their steep side, valleys' spacing, threshold slopes, the snow line's cap, kinds, wear | 55 |
+| 3.9 | [3.9-deep-time.md](terrain/3.9-deep-time.md) | Ice ages, sea level's swings, drowned coasts, dried seas and canyons, megafloods, old shorelines, loess, weathering | 82 |
+| 3.10, 3.11 | [3.10-3.11-rivers-lakes.md](terrain/3.10-3.11-rivers-lakes.md) | Rivers (networks, profiles, sizes, patterns, mouths, the map's five passes); lakes (kinds, sizes, open or closed) | 104 |
+| 3.12 | [3.12-mountains-up-close.md](terrain/3.12-mountains-up-close.md) | Mountains at the human scale: why generated ones look false, a range as one comes closer, snow, aspect, frost pockets, scale | 119 |
+| 3.13 | [3.13-snow.md](terrain/3.13-snow.md) | Snow: rain or snow, its density, melt and albedo, height and the year, the snow line along and across a range, aspect, the wind on ridges, cornices, the snow's surface, steep rock and fed hollows; how each moves on other worlds | 184 |
+| 3.14 | [3.14-snow-on-things-avalanches-scree.md](terrain/3.14-snow-on-things-avalanches-scree.md) | Snow on conifers, bare branches, shrubs, under trees; rime and hoar; footprints and snow's sound; avalanches (release, runout, paths' plants, deposits); scree, fans, rock glaciers, lichens; other worlds | 134 |
+| 4.1 to 4.6 | [4-climate.md](terrain/4-climate.md) | Sunlight by latitude, the real spin, the air's belts, mountains and coasts, locked worlds in rings round their sun, a giant's moon | 86 |
+| 4.7, 4.8 | [4.7-4.8-climate-map.md](terrain/4.7-4.8-climate-map.md) | The climate map in eight passes (sunlight, albedo, warmth and the year's length, winds, currents, rain, evaporation, storms); Köppen's classes into biomes | 198 |
+| 4.7, pass 6 in depth | [4.7-dry-season.md](terrain/4.7-dry-season.md) | Wet and dry seasons: what the Earth's land gets month by month, measured; the rule; what it gives beside the Earth; what is left out | 99 |
+| 4.9 | [4.9-sea-ice.md](terrain/4.9-sea-ice.md) | The sea's year and its ice, measured on the Earth's sea; warm worlds' gentle poles; the rule; what it gives beside the Earth | 86 |
+| 5.1 to 5.3 | [5-biomes.md](terrain/5-biomes.md) | Each biome's climate and place, Earth's shares, alien worlds | 54 |
+| 5.4 | [5.4-transitions.md](terrain/5.4-transitions.md) | Where biomes meet: gradual and sharp edges, widths, mosaics, on the ground and from the air, how to make them | 93 |
+| 6, 7 | [6-7-looks-colours.md](terrain/6-7-looks-colours.md) | The biomes and looks a whole planet still lacks (the plan for them: BIOMES_PLAN.md); colours of rock, weathering and air | 64 |
+| 8, 9 | [8-9-seeds-3d.md](terrain/8-9-seeds-3d.md) | The seed streams and places' hashes; the four levels of the 3D world, determinism, relief, cost | 102 |
+| 10 to 13 | [10-13-progress.md](terrain/10-13-progress.md) | The owner's requests; what was fixed in the code; the order of work; test worlds; the owner's decisions | 145 |
+| 14 | [14-code-status.md](terrain/14-code-status.md) | Where the 3D world's code stands against each rule: followed, mended, departures, not started | 74 |
+| S1 to S226 | [sources.md](terrain/sources.md) | Every source cited | 480 |

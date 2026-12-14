@@ -30,6 +30,13 @@ export const floorOf = (flow: number, slope: number, glacial: boolean) =>
  * higher, its river climbs as steeply as it must (gorges, as at a plateau's edge). Each finer level's streams cut half as deep as the one before.
  */
 export const reliefOf = (mountains: number) => 300 + 2700 * Math.min(1, mountains);
+/** How far its ridges stand over its land's mean there, m: that half; on low land hardly further than its mean is over its sea, under which no river
+ * cuts (its plains low and gentle down to their shores, not a bank 150 m high all along them), over a shore's own low bank (`SHORE_BANK`: its dunes, its
+ * beach ridges: without it a flat coast came apart in dots of islets), which rises with its land, `SHORE_RISE` times as fast (all at once at its shore, it cut its coasts along its
+ * cells, in teeth: 2026-12-12). None where its mean is under its sea. */
+export const SHORE_BANK = 12;
+export const SHORE_RISE = 3;
+export const ridgeOver = (mountains: number, mean: number) => (mean > 0 ? Math.min(reliefOf(mountains) / 2, Math.min(SHORE_BANK, SHORE_RISE * mean) + mean) : 0);
 /** Half a glacier's floor, m. */
 const GLACIAL_FLOOR = 700;
 /** How much deeper than its low sea its glaciers cut where they met it, m (fjords: hundreds of m). */
@@ -113,7 +120,7 @@ export function valleysOf(w: Water, { spacing, ground, mountains, glacial, young
       continue;
     }
     bed[c] = Math.min(ground[c]!, Math.max(base + slope * length, ground[c]! - relief / 2));
-    side[c] = sidesFor(side[c]!, ground[c]! + relief / 2, bed[c]!, spacing);
+    side[c] = sidesFor(side[c]!, ground[c]! + ridgeOver(mountains[c]!, ground[c]!), bed[c]!, spacing);
   }
   // Which cells flow into each.
   const upFrom = new Int32Array(n + 1);
@@ -429,7 +436,7 @@ function twigsOf(cut: Cutter, level: number, parent: Spot, riversFor: () => Chor
     const length = Math.hypot(to[0] - ways[k]![0], to[1] - ways[k]![1], to[2] - ways[k]![2]) * cut.radiusM;
     const rise = ksOf(mount[k]!, cut.young) * area[k]! ** -THETA * length;
     const relief = reliefOf(mount[k]!);
-    const ridge = ground[k]! + relief / 2;
+    const ridge = ground[k]! + ridgeOver(mount[k]!, ground[k]!);
     bed[k] = Math.max(base, Math.min(ridge, Math.max(base + rise, ridge - relief / 2 ** level)));
     // (Its streams too small to show a meander: a meandering river's run straight, shapes.ts MEANDERING being 2.)
     const own: Chord = { a: ways[k]!, b: to, bedA: bed[k]!, bedB: base, side: sidesFor(sideOf(mount[k]!, false), ridge, Math.min(bed[k]!, base), cellM), floor: 0, reach: REACH * cellM, wide: widthOf((runoff * area[k]!) / YEAR) / 2, pattern: cut.pattern[first] === 2 ? 1 : (cut.pattern[first] ?? 0), phase: 0, wave: 0, step: Math.max(0, cut.steps[first] ?? 0) };

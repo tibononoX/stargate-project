@@ -1,0 +1,68 @@
+// This world's numbers for its shaders (worldGlsl.ts), worked out once, and the block they are read from.
+import { sunwardOf } from './climate.ts';
+import { planetMade, RADIUS } from './globe.ts';
+import { EARTHLIKE } from './kit.ts';
+import { WARP } from './globeMap.ts';
+import { CUT, midShift } from './place.ts';
+import { BODY, SEED, SEEDED } from './planet.ts';
+import { GRID, nodeSide } from './quadtree.ts';
+import { OVERLAP } from './terrain.ts';
+import { FINE } from './thingPlaces.ts';
+import { CELL_ANGLE, CELLS } from './treePlaces.ts';
+import { WORLD_NUMBERS } from './worldGlsl.ts';
+import { formsKept } from './forms.ts';
+
+type Name = (typeof WORLD_NUMBERS)[number][0];
+const locked = SEEDED.day.locked !== undefined;
+/** Its numbers (worldGlsl.ts says what each is). */
+export const worldNumbers = (): Record<Name, number | readonly number[]> => ({
+  R_: RADIUS,
+  twiceR_: 2 * RADIUS,
+  warpK_: RADIUS / WARP.size,
+  midK_: RADIUS / 80_000,
+  midAt_: midShift(RADIUS),
+  cutK_: RADIUS / CUT.size,
+  sunward_: locked ? sunwardOf(SEED) : [0, 1, 0],
+  locked_: locked ? 1 : 0,
+  globeUnder_: -100 / RADIUS,
+  bentBy_: OVERLAP.bent * (nodeSide(0, RADIUS) / GRID),
+  spacing_: (2 * RADIUS) / 3 / 32,
+  cellAngle_: CELL_ANGLE,
+  perAngle_: 1 / CELL_ANGLE,
+  cells_: CELLS,
+  fineCells_: CELLS * FINE,
+  // (Its planet is made before its view: cameraMain.tsx.)
+  kit_: ((k) => [k.noWater, k.noPlants, k.caps, k.high])(planetMade()?.map.kit ?? EARTHLIKE),
+  rust_: (planetMade()?.map.kit ?? EARTHLIKE).rust,
+  oldSea_: (planetMade()?.map.kit ?? EARTHLIKE).oldSea,
+  forms_: worldForms().bits,
+  tall_: worldForms().tall,
+});
+/** This world's own forms of its plants (forms.ts). */
+export const worldForms = () => formsKept(SEED, BODY.gravity);
+
+/** The numbers laid out as the card reads them (std140): each at its place, a vec3 at the start of a row of four. */
+export function laidOut(numbers: Record<Name, number | readonly number[]>): ArrayBuffer {
+  const places: { at: number; kind: string; of: number | readonly number[] }[] = [];
+  let at = 0;
+  for (const [name, kind] of WORLD_NUMBERS) {
+    if (kind === 'vec3' || kind === 'vec4') at = Math.ceil(at / 4) * 4;
+    places.push({ at, kind, of: numbers[name] });
+    at += kind === 'vec3' ? 3 : kind === 'vec4' ? 4 : 1;
+  }
+  const out = new ArrayBuffer(16 * Math.ceil(at / 4));
+  const [floats, ints] = [new Float32Array(out), new Int32Array(out)];
+  for (const { at: i, kind, of } of places) {
+    if (kind === 'int') ints[i] = of as number;
+    else if (typeof of === 'number') floats[i] = of;
+    else floats.set(of, i);
+  }
+  return out;
+}
+
+/** This world's numbers given to every program of a context: once, before it draws. */
+export function bindWorld(gl: WebGL2RenderingContext): void {
+  const block = gl.createBuffer();
+  gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, block);
+  gl.bufferData(gl.UNIFORM_BUFFER, laidOut(worldNumbers()), gl.STATIC_DRAW);
+}

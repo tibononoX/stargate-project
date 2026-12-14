@@ -5,14 +5,16 @@
 // (4.1, 4.4), its rain in belts by its spin (4.3), less inland and behind ranges. A cube of six faces, each `FACE` cells square, as a cube map the
 // shaders read (globeGlsl.ts) and the land's heights (globe.ts). In the planet's own frame, its axis up. Its gate is placed on it apart (place.ts,
 // section 0). Pure, from the seed.
-import { chordsOf, leaving, piecesNear, reliefOf, riverIn, SWAY, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
+import { chordsOf, leaving, piecesNear, ridgeOver, riverIn, SWAY, widthOf, streamsNear, TRIBUTARIES, valleyAt, valleysOf, type Cutter, type Piece, type Twigs, type Valley, type Valleys } from './valleys.ts';
 import { HOLLOW, oceansOf, waterOf, type Water } from './water.ts';
 import { ANASTOMOSING, BRAIDED, districtLake, laidOut, MEANDERING, shapeAt as shapedAt, shapesOf, type Shaped, type Shapes } from './shapes.ts';
 import { bigVolcanoes, riseOf, roughOf, smallVolcanoes, type SmallFacts, type Volcano } from './volcanoes.ts';
-import { climateOf, KOPPEN, tropicsOf, windFrom, zonalOf, type Climate } from './climate.ts';
+import { climateOf, daySide, KOPPEN, lockedOf, RAIN, sunwardOf, swingsIn, SWINGS, tropicsOf, windAt, windFrom, zonalOf, type Climate } from './climate.ts';
+import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, plainAt, REEFS, RIDGE_REACH, SHELVES, SPREADING, thinned, trench, wearing } from './coasts.ts';
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
-import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, surfaceTemperature, tidalHeat, tidesOf, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
+import { kitNumbers, kitOf, type KitNumbers } from './kit.ts';
+import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
@@ -35,6 +37,10 @@ export type GlobeMap = {
   wet: Float32Array;
   /** Its climate as the graphics card reads it (climate.ts `CLIMATE` a cell): its seasons' swing, its rain's season, its driest moment. */
   climate: Float32Array;
+  /** The way to its sun, for a world with one face for ever to it (climate.ts `sunwardOf`, TERRAIN_RULES 4.5); none for one that turns. */
+  sunward: V3 | null;
+  /** What it can have, as the chain and the shaders read it (kit.ts). */
+  kit: KitNumbers;
 };
 /**
  * Its water as the graphics card draws it (docs/TERRAIN_PLAN.md phase 5), a cell: the surface of its sea or its lake there (m over the sea; its ground
@@ -46,8 +52,35 @@ export type GlobeMap = {
 export const WET = 4;
 /** Where there is no water, its surface, m. */
 export const DRY = -30_000;
+/** A salt flat is the lowest of its hollow: on the finer levels its salt lies where their ground stands no higher than that over the first level's, m (all of it, none of it). */
+export const SALT_LIES = [2, 20] as const;
 /** Next to a lake, its surface so far under its own ground, m. */
 const SHORE = 50;
+/** How far inland its finer levels' sea may come past where the first has its coast, its cells: their coasts wander, and what lies under its sea there is its sea (cut square along its first
+ * level's cells otherwise: 2026-12-12), by a lake too (a bay some 100 km deep was left out by one: 2026-12-13). Not in a hollow of its own under its sea's level, which stays dry. */
+const INLETS = 4;
+/** Its water's surface as its finer levels read it: the first level's (`drawn`, `WET` a cell), its sea's level so much further in. */
+function inletsOf(drawn: Float32Array, cells: Float32Array, neighbours: Int32Array): Float32Array {
+  const n = drawn.length / WET;
+  const out = Float32Array.from({ length: n }, (_, c) => drawn[c * WET]!);
+  // (Cell by cell from its sea's own, each step's from the last's.)
+  const seen = new Uint8Array(n);
+  let from: number[] = [];
+  for (let c = 0; c < n; c++) if (out[c] === 0) from.push(c);
+  for (let k = 0; k < INLETS; k++) {
+    const reached: number[] = [];
+    for (const c of from)
+      for (let e = 0; e < 8; e++) {
+        const b = neighbours[c * 8 + e]!;
+        if (b < 0 || seen[b] || out[b] !== DRY) continue;
+        seen[b] = 1;
+        if (cells[b * CHANNELS]! >= 0) reached.push(b);
+      }
+    for (const c of reached) out[c] = 0;
+    from = reached;
+  }
+  return out;
+}
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -141,7 +174,7 @@ export function cellAround(face: number, i: number, j: number, size: number): nu
   return cellOf(w[0], w[1], w[2], size);
 }
 
-const hash3 = (x: number, y: number, z: number, n: number) => {
+export const hash3 = (x: number, y: number, z: number, n: number) => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2246822519) ^ Math.imul(n, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -203,7 +236,8 @@ export const MEETINGS = ['', 'two continents pushed together', 'an ocean going u
  * whether it is one of the big ones); per cell its plate, the next, how far their edge is (km), how they move there (over 0 together, under apart), what
  * that makes there (`MEETINGS`) and by how much it raised or lowered it (m), its continental crust (0 to 1); its height before the sea (m, its
  * volcanoes in) and those volcanoes; its sea's level in that height; the share of continental crust it was given; the tropics' edge (degrees), its
- * warmth (°C) and rain (m a year) by latitude alone, before its land changes them; its climate cell by cell (climate.ts).
+ * warmth, its warmest season's (°C) and its rain (m a year) by latitude alone, before its land changes them (a world locked to its sun: by how high
+ * that stands, degrees, -90 to 90); its climate cell by cell (climate.ts).
  */
 export type GlobeSteps = {
   plates: { at: V3; spin: V3; continent: boolean; major: boolean }[];
@@ -215,6 +249,15 @@ export type GlobeSteps = {
   shift: Float32Array;
   crust: Float32Array;
   raw: Float32Array;
+  /** The same as its plates and its volcanoes made it, before anything wore it; how much its rain and its rivers have worn off it since, m (`lowered`). */
+  asMade: Float32Array;
+  worn: Float32Array;
+  /** How much its sea's floor has been filled, m, by what its land sent down (and, with little water, how much less deep it is); its coasts (`shelvesOf`); its sea against its land
+   * now; how old its ocean's floors are, Myr. */
+  laid: Float32Array;
+  shelves: Float32Array;
+  standing: Standing;
+  ages: Float32Array;
   /** Its water on its land, all of it (water.ts); its rivers' beds and valleys (valleys.ts); their shapes and its lakes' (shapes.ts). */
   water: Water;
   valleys: Valleys;
@@ -230,13 +273,17 @@ export type GlobeSteps = {
   continents: number;
   tropics: number;
   warmthAt: (latitude: number) => number;
+  summerAt: (latitude: number) => number;
   rainAt: (latitude: number) => number;
+  /** How long its year is, days (its orbit's), and how much of Earth's seasons its land has for it (climate.ts `swingsIn`). */
+  year: number;
+  seasons: number;
   climate: Climate;
 };
 
 /**
  * What a world's map is made from, for the whole of it, worked out with its first level (`globeMap`): its plates and which carry continents, its hot spots'
- * volcanoes, its sea's level, its tropics and its rain's measure, its warmth by latitude (every tenth of a degree from the south pole). Any place's own
+ * volcanoes, its sea's level, its tropics and its rain's measure, its summers by latitude (every tenth of a degree from the south pole). Any place's own
  * numbers come from it alone, at any level of detail (`tileOf`).
  */
 export type MapPlan = {
@@ -250,14 +297,21 @@ export type MapPlan = {
   seed: number;
   heat: number;
   gravity: number;
+  /** The sea its land was worn down to, in its plates' heights, m; and its sea against that now (`Standing`). How much wider its continents have spread (`SPREAD`). */
   level: number;
+  spread: number;
+  /** Its coasts and its sea's floor (`shelvesOf`), four numbers a cell; how high each cell stands over its own shore (`shoreOf`). */
+  shelves: Float32Array;
+  shore: Float32Array;
   tropics: number;
   /** Its jets a hemisphere and whether it spins backwards: which way its wind blows (climate.ts `windFrom`). */
   jets: number;
   retrograde: boolean;
   /** The rain its belts bring each cell before its land changes it, m a year (climate.ts `CLIMATE`'s fourth). */
   baseRain: Float32Array;
-  warmths: Float32Array;
+  /** Its warmest season at its sea, °C, by latitude (or by how high its sun stands, where it never moves: `sunward`): its glaciers' snow line. */
+  summers: Float32Array;
+  sunward: V3 | null;
   history: History;
   water: Water;
   valleys: Valleys;
@@ -265,16 +319,16 @@ export type MapPlan = {
   /** Where its rivers' rock settled in its hollows, for the finer levels: each cell's ground once settled (m over the sea), and 1 where it was raised. */
   settled: Float32Array;
   raised: Float32Array;
-  /** Its water's surface and its salt, each cell's (`GlobeMap.wet`), and 1 where a lake's water stands, for the finer levels. */
+  /** Its water's surface (`inletsOf`) and its salt, each cell's (`GlobeMap.wet`), and 1 where a lake's water stands, for the finer levels. */
   surface: Float32Array;
   salt: Float32Array;
   lakes: Float32Array;
   /** Its marks of deep time (marks.ts), and those its finer levels draw as they read them, four numbers a cell: its benches (how much, from which
-   * level, to which, a bench every so many m); its loess (m), its inselbergs and its scablands (how much), nothing. */
+   * level, to which, a bench every so many m); its loess (m), its inselbergs and its scablands (how much), how high its continents' insides stand (m, `standAt`). */
   marks: Marks;
   benches: Float32Array;
   mantle: Float32Array;
-};
+} & Standing;
 /** How fast rock wears where water runs, mm a year (TERRAIN_RULES 2.7: some 0.02 on old flat land, 0.5 to 2 in young ranges), by how mountainous. */
 export const wearOf = (mountains: number, young: boolean) => 0.02 + mountains * (young ? 1.5 : 0.15);
 /** A number a cell the way d, between the cells (as `mapAt`, one channel). */
@@ -315,17 +369,54 @@ export function neighboursOf(size: number): Int32Array {
 
 /** How much colder its ice ages' summers were than today's, °C (none: no glaciers wore its ranges, but on a world frozen for good). */
 export const COOLING: Record<History['iceAges'], number> = { none: 0, mild: 4, strong: 6 };
+/** How much warmer its warmest season is than its year by latitude, °C, for its glaciers' snow line: some 4 at Earth's equator, 18 at its poles; as its
+ * year is long (climate.ts `swingsIn`); none where its sun never moves. */
+export const summerOver = (latitude: number, seasons: number) => seasons * (4 + 14 * Math.abs(Math.sin(latitude * RAD)));
 /**
- * How high glaciers let its land stand at a latitude, m over its sea (TERRAIN_RULES 3.8, the glacial buzzsaw): some 300 m over the snow line of its last
- * ice age (where its summer was under 0 °C); none where it never had glaciers.
+ * How high glaciers let its land stand where its warmest season is `summer` °C at its sea, m over it (TERRAIN_RULES 3.8, the glacial buzzsaw): some
+ * 300 m over the snow line of its last ice age (where its summer was under 0 °C); none where it never had glaciers.
  */
-export function iceCap(history: History, lapse: number, warmth: number, latitude: number): number {
+export function iceCap(history: History, lapse: number, summer: number): number {
   if (history.iceAges === 'none' && history.climate !== 'frozen') return Infinity;
-  const summer = warmth + 4 + 14 * Math.abs(Math.sin(latitude * RAD)) - COOLING[history.iceAges];
-  return Math.max(0, (summer / lapse) * 1000) + 300;
+  return Math.max(0, ((summer - COOLING[history.iceAges]) / lapse) * 1000) + 300;
+}
+/** Where its ice lies today at its sea, its warmest season under −1 °C: so many degrees from its equator, or past the place under a sun that never
+ * moves (`locked`: 90 its twilight ring, 180 the middle of its night); as far as there is, where it has none. */
+export function iceEdge(summerAt: (latitude: number) => number, locked: boolean): number {
+  const most = locked ? 180 : 90;
+  for (let a = 0; a <= most; a += 0.5) if (summerAt(locked ? 90 - a : a) < -1) return a;
+  return most;
 }
 /** The land worn down to that: what stands over it kept a quarter as high (only its peaks rise a kilometre or two over), m over its sea. */
 export const worn = (over: number, cap: number) => (over > cap ? cap + 0.25 * (over - cap) : over);
+/**
+ * How high its continents stand over its sea (TERRAIN_RULES 2.13), m. They are made with their insides `inside` over where a sea that fills its basins
+ * stands; with less water their sea is far down their sides, and they would stand like tables over it. But rain and rivers wear land down towards its
+ * sea, the faster the higher it stands, within a few hundred million years: their insides come down to some `most`, two thirds of them between half of
+ * that and twice it (`spread`, over a noise's own 0.137), plateaus and lowlands in swells some `km` across, each world's own; what stands over them
+ * stands as high over them as it did, and the high ranges over the sea itself, from `ranges` over them: what pushes them up still does. Its corner at
+ * their height rounded (`round` of it). `wet`: the share of sea from which its rain wears it wholly (less, on a world set nearly dry by hand).
+ */
+export const STANDS = { inside: 300, most: 400, spread: 6, km: 2000, ranges: [1000, 3500], round: 0.1, wet: 0.15 } as const;
+/** The land `h` m over its sea, on continents whose insides would stand `inside` over it, worn down to where they stand at `to`: never raised, never under its sea. */
+export function lowered(h: number, inside: number, to: number): number {
+  if (h <= 0 || to >= inside) return h;
+  const r = to / inside;
+  const [e, w] = [h - inside, STANDS.round * inside];
+  const low = e < 0 ? r * h * (1 + (1 - r) * (1 - h / inside)) : to + r * r * e;
+  const over = e <= -w ? 0 : e >= w ? e : ((e + w) * (e + w)) / (4 * w);
+  return low + (1 - r * r) * over + (inside - to) * smooth(STANDS.ranges[0], STANDS.ranges[1], e);
+}
+/** How high a world's insides stand against the Earth's: where what lifts them (its plates, as fast as its inner heat drives them) and what wears them down (`wears`: its rivers,
+ * coasts.ts `wearing`; the stronger their pull, the faster they cut) even out. (By the square roots: ours, halfway between none of it and all.) */
+export const liftedOf = (heat: number, wears: number, gravity: number) => Math.min(2, Math.max(0.5, Math.sqrt(heat / (wears * gravity))));
+/** How high its continents' insides stand the way d, m over its sea, once worn, on a world whose land is lifted and worn as the Earth's (`liftedOf`). */
+export function standAt(d: V3, seed: number, radiusKm: number): number {
+  const [k, o] = [radiusKm / STANDS.km, 7.1 * (Math.abs(seed) % 997)];
+  const swells = noise3(d[0] * k + o, d[1] * k + 7.7, d[2] * k - o, 2022);
+  const finer = noise3(d[0] * 2.1 * k - o, d[1] * 2.1 * k + 1.7, d[2] * 2.1 * k + o, 2023);
+  return STANDS.most * Math.exp(STANDS.spread * ((swells + 0.5 * finer) / 1.5 - 0.5));
+}
 /**
  * Rain on a range against at its foot (TERRAIN_RULES 3.8, Roe 2005): growing with height up to some 2.5 km in the middle latitudes, to some 1.25 km in
  * the tropics, drier above.
@@ -345,90 +436,251 @@ export function finerFor(cellKm: number, radiusKm: number): Finer {
   return { warp: more(2.2, 3), crust: more(2.4, 5), interior: more(4, 3), floor: more(6, 2), worn: more(5.5, 2), swell: more(1.6, 5), rough: more(5, 3), rift: more(12, 2) };
 }
 
-/** Which plate a place is on and the next one; how far each is (radians, their reach taken off). Their edges are never straight. */
-function nearest(list: readonly Plate[], d: V3, finer: number): [first: number, second: number, near: number, next: number] {
-  const w = unit([d[0] + 0.3 * (fbm(d, 2.2, 3, 41, finer) - 0.5), d[1] + 0.3 * (fbm(d, 2.2, 3, 42, finer) - 0.5), d[2] + 0.3 * (fbm(d, 2.2, 3, 43, finer) - 0.5)]);
-  let [first, second, near, next] = [0, 0, Infinity, Infinity];
+/**
+ * Round a place: the plate it is on, the next two, and the nearest of the other kind (an ocean's beside a continent's, a continent's beside an ocean's; -1
+ * where there is none); how far off each is, radians, their reach taken off.
+ */
+type Round = { first: number; second: number; third: number; facing: number; near: number; next: number; after: number; faced: number };
+/** What a world's own land noises add to their salts: each world's continents its own, not only its plates (the same noise under them all gave every world the same bays). */
+export const ownSalt = (land: GlobeLand) => 100 * (land.salt % 99_991);
+/** A place's way as its plates see it: a little aside, so that their edges are never straight. */
+const swerved = (land: GlobeLand, d: V3, finer: number): V3 => {
+  const n = ownSalt(land);
+  return unit([d[0] + 0.3 * (fbm(d, 2.2, 3, n + 41, finer) - 0.5), d[1] + 0.3 * (fbm(d, 2.2, 3, n + 42, finer) - 0.5), d[2] + 0.3 * (fbm(d, 2.2, 3, n + 43, finer) - 0.5)]);
+};
+const offOf = (p: Plate, w: V3) => Math.acos(Math.max(-1, Math.min(1, dot(w, p.at)))) - p.weight;
+/** Which plates are round a place (`w`: its way, swerved). */
+function roundOf(list: readonly Plate[], w: V3): Round {
+  let [first, second, third, near, next, after] = [0, 0, 0, Infinity, Infinity, Infinity];
+  let [land, landOff, sea, seaOff] = [-1, Infinity, -1, Infinity];
   for (let k = 0; k < list.length; k++) {
-    const off = Math.acos(Math.max(-1, Math.min(1, dot(w, list[k]!.at)))) - list[k]!.weight;
-    if (off < near) [second, next, first, near] = [first, near, k, off];
-    else if (off < next) [second, next] = [k, off];
+    const off = offOf(list[k]!, w);
+    if (off < near) [third, after, second, next, first, near] = [second, next, first, near, k, off];
+    else if (off < next) [third, after, second, next] = [second, next, k, off];
+    else if (off < after) [third, after] = [k, off];
+    if (list[k]!.continent) {
+      if (off < landOff) [land, landOff] = [k, off];
+    } else if (off < seaOff) [sea, seaOff] = [k, off];
   }
-  return [first, second, near, next];
+  const [facing, faced] = list[first]?.continent ? [sea, seaOff] : [land, landOff];
+  return { first, second, third, facing, near, next, after, faced };
+}
+/** How two plates move against each other at a place of the first: over 0 they push together, under it they part, in their own speeds (1 some 6 cm a year). */
+function pushOf(mine: Plate, other: Plate, d: V3): number {
+  // (Across their edge, along the ground; how the other moves against the first that way. Plain numbers: asked for some hundreds of thousands of times a world.)
+  const [x, y, z] = d;
+  let [tx, ty, tz] = [other.at[0] - mine.at[0], other.at[1] - mine.at[1], other.at[2] - mine.at[2]];
+  const up = x * tx + y * ty + z * tz;
+  (tx -= x * up), (ty -= y * up), (tz -= z * up);
+  const l = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
+  const [sx, sy, sz] = [other.spin[0] - mine.spin[0], other.spin[1] - mine.spin[1], other.spin[2] - mine.spin[2]];
+  const v = -((sy * z - sz * y) * tx + (sz * x - sx * z) * ty + (sx * y - sy * x) * tz) / l;
+  return v < -1.5 ? -1.5 : v > 1.5 ? 1.5 : v;
+}
+
+/** What a world's land is made from, as its plates have it: its numbers, its plates, its size, how much wider than its continents grew they have spread (`SPREAD`). */
+type Ground = { land: GlobeLand; plates: readonly Plate[]; radiusKm: number; spread: number };
+/** How much continental crust a plate's own places have, before its noise: a continent's, an ocean's (which has islands of old crust out at sea). */
+export const CRUST = { land: 0.64, sea: 0.1 } as const;
+/**
+ * How wide its continents are (TERRAIN_RULES 2.14). Rain and rivers wear them down towards their sea and lay what they take off along their edges, so they spread,
+ * thinner, until their water fills what is left of its basins to the brim (Whitehead and Clift 2009: "its own cistern"): with little water they cover what is dry, and
+ * their sea stands at their `rim` (their crust there, of 1), not far down their sides. (With more than its basins hold, it stands over them, and they are as they
+ * grew.) `most`: no further than that. `over`: how much more of its plates carry them than its land needs.
+ */
+export const SPREAD = { rim: 0.6, most: 0.5, over: 1.15 } as const;
+/** Near where three plates meet, its two nearest edges each make so much of its land, so many km before one is wholly the nearer. */
+export const JUNCTION = 150;
+/** A place's crust, under 0.3 an ocean's floor, over 0.7 a continent's: its plate's, a noise over them all (their coasts their own, bays and peninsulas), thinned out
+ * towards a plate of the other kind (coasts.ts `thinned`). `grain`: that noise there. */
+function crustAt(g: Ground, d: V3, r: Round, grain: number): number {
+  const mine = g.plates[r.first]!;
+  if (r.facing < 0) return (mine.continent ? CRUST.land : CRUST.sea) + grain;
+  const off = ((r.faced - r.near) / 2) * g.radiusKm;
+  return CRUST.sea + (CRUST.land - CRUST.sea) * thinned(mine.continent ? off : -off, pushOf(mine, g.plates[r.facing]!, d), grain - g.spread) + grain;
+}
+const grainAt = (g: Ground, d: V3, finer: Finer) => 1.9 * (fbm(d, 2.4, 5, ownSalt(g.land) + 51, finer.crust) - 0.5) + g.spread;
+/** How old its ocean's floor is there, Myr: since the nearest of its plate's ridges made it, as fast as its plates part there (none older than `OLDEST`). */
+function floorAge(g: Ground, d: V3, w: V3, r: Round): number {
+  const mine = g.plates[r.first]!;
+  let age: number = OLDEST;
+  for (let k = 0; k < g.plates.length; k++) {
+    if (k === r.first) continue;
+    const other = g.plates[k]!;
+    const edge = ((offOf(other, w) - r.near) / 2) * g.radiusKm;
+    // (Too far for its floor to be its, or for it to be any younger than it is already.)
+    const near = 1 - smooth(RIDGE_REACH[0], RIDGE_REACH[1], (edge * 6371) / g.radiusKm);
+    if (near <= 0 || edge >= age * SPREADING * 1.5) continue;
+    const push = pushOf(mine, other, d);
+    if (push < 0) age = Math.min(age, edge / (SPREADING * -push * near));
+  }
+  return age;
 }
 
 /** A place's land before its sea and its volcanoes: its height (m), how mountainous (0 to 1); how its plates move there, what they make, by how much, its crust. */
 export type Shape = { raw: number; mount: number; push: number; meet: number; shift: number; crust: number };
-/** What a place's land is, on plate `first` by plate `second`, their edge `edge` km off (none: one crust). */
-function shapeAt(land: GlobeLand, list: readonly Plate[], d: V3, first: number, second: number, edge: number, finer: Finer, out: Shape): Shape {
-  if (!list.length) {
+/** What a place's land is, by the plates round it (none: one crust); `deep`: how deep its ocean's floor lies for its age there, m. */
+function shapeAt(g: Ground, d: V3, r: Round | null, deep: number, finer: Finer, out: Shape): Shape {
+  const { land, plates: list } = g;
+  const own = ownSalt(land);
+  if (!list.length || !r) {
     // One crust, one-peaked land: broad swells and basins, its lows filled by what water it has.
     out.raw = land.peak * 0.7 * (fbm(d, 1.6, 5, land.salt % 997, finer.swell) - 0.5);
-    out.mount = smooth(0.55, 0.75, fbm(d, 5, 3, 31, finer.rough));
+    out.mount = smooth(0.55, 0.75, fbm(d, 5, 3, own + 31, finer.rough));
     out.push = out.meet = out.shift = out.crust = 0;
     return out;
   }
-  const [mine, other] = [list[first]!, list[second]!];
-  // Whether the two push together there (over 0) or part, against a mean speed.
-  const toward = other.at.map((v, k) => v - mine.at[k]!) as unknown as V3;
-  const across = unit(toward.map((v, k) => v - d[k]! * dot(d, toward)) as unknown as V3);
-  const [a, b] = [cross(other.spin, d), cross(mine.spin, d)];
-  const push = Math.max(-1.5, Math.min(1.5, -dot([a[0] - b[0], a[1] - b[1], a[2] - b[2]], across)));
-  // Continents on their plates, but never cut to their edges: their coasts their own, bays and peninsulas, islands of old crust out at sea.
-  const crust = (mine.continent ? 0.64 : 0.1) + 1.9 * (fbm(d, 2.4, 5, 51, finer.crust) - 0.5);
-  const continent = smooth(0.3, 0.7, crust);
-  const interior = 300 + 800 * (fbm(d, 4, 3, 52, finer.interior) - 0.5);
-  // Ocean floors deepen as they age away from the ridges where they were made (Parsons and Sclater).
-  const floor = -(land.abyss - 2000) - 2000 * smooth(0, 1800, push < 0 ? edge : 3000) - 600 * (fbm(d, 6, 2, 53, finer.floor) - 0.5);
+  const mine = list[r.first]!;
+  const grain = grainAt(g, d, finer);
+  const continent = smooth(0.3, 0.7, crustAt(g, d, r, grain));
+  const interior = 300 + 800 * (fbm(d, 4, 3, own + 52, finer.interior) - 0.5);
+  const floor = -deep - 600 * (fbm(d, 6, 2, own + 53, finer.floor) - 0.5);
   let h = floor + (interior - floor) * continent;
   const before = h;
-  let up = 0;
-  let meet = 0;
   const peak = land.peak;
-  if (push > 0.05) {
-    const m = Math.min(1, push);
-    if (continent > 0.5 && other.continent) {
-      // Two continents: the highest range, its steep front over the plate that dives (the one listed after the other), a long slope and a plateau
-      // behind it over the other (the Himalaya and Tibet).
-      const dives = first > second;
-      up = m * (0.62 * bell(edge, dives ? 150 : 320) + 0.25 * bell(dives ? edge + 360 : edge - 360, 520));
-      h += peak * 0.62 * up;
-      meet = 1;
-    } else if (continent > 0.5) {
-      // An ocean going under a continent: a cordillera on its coast (the Andes), steep towards the trench.
-      up = m * wedge(edge, 170, 110, 300);
-      h += peak * 0.55 * up;
-      meet = 2;
-    } else if (other.continent) {
-      h -= 3500 * m * bell(edge - 50, 70);
-      meet = 4;
-    } else if (first < second) {
-      // Two oceans: an arc of volcanic islands (Japan), a trench before it.
-      up = 0.7 * m * bell(edge - 140, 80);
-      h += (land.abyss + 900) * up * 1.3;
-      meet = 3;
-    } else {
-      h -= 3500 * m * bell(edge - 40, 60);
-      meet = 4;
+  // (How much of a continent each plate brings to their edge there: its own crust, before it thins out.)
+  const brings = (p: Plate) => smooth(0.3, 0.7, (p.continent ? CRUST.land : CRUST.sea) + grain);
+  const here = brings(mine);
+  // What its two nearest edges make there, each as much as it is the nearer: never a step where one takes over from the other.
+  const [e2, e3] = [((r.next - r.near) / 2) * g.radiusKm, ((r.after - r.near) / 2) * g.radiusKm];
+  const nearer = 0.5 + 0.5 * smooth(0, JUNCTION, e3 - e2);
+  let up = 0;
+  let parted = 0;
+  out.push = out.meet = 0;
+  for (let k = 0; k < 2; k++) {
+    const [with_, edge, part] = k ? [r.third, e3, 1 - nearer] : [r.second, e2, nearer];
+    if (part <= 0 || !Number.isFinite(edge)) continue;
+    const other = list[with_]!;
+    const push = pushOf(mine, other, d);
+    const there = brings(other);
+    let meet = 0;
+    if (push > 0.05) {
+      const m = Math.min(1, push);
+      // (How far over the plate that stays up, km, under 0 out on the one that dives: of two of a kind, the one listed first stays up.)
+      const over = r.first < with_ ? edge : -edge;
+      // Two continents: the highest range, its steep front over the plate that dives, a long slope and a plateau behind it over the other (the Himalaya and
+      // Tibet). An ocean going under a continent: a cordillera on its coast (the Andes), steep towards the trench. Two oceans: an arc of volcanic islands
+      // (Japan) behind its trench.
+      const [both, landward, seaward, seas] = [here * there, here * (1 - there), (1 - here) * there, (1 - here) * (1 - there)];
+      const range = m * (0.62 * bell(over, over < 0 ? 150 : 320) + 0.25 * bell(over - 360, 520));
+      const coast = m * (landward * wedge(edge, 170, 110, 300) + seaward * wedge(-edge, 170, 110, 300));
+      const arc = 0.7 * m * bell(over - 140, 80);
+      up += part * (both * range + coast + seas * arc);
+      h += part * (peak * (0.62 * both * range + 0.55 * coast) + (deep + 900) * 1.3 * seas * arc - 3500 * m * (landward * trench(edge) + seaward * trench(-edge) + seas * trench(over)));
+      meet = here > 0.5 && there > 0.5 ? 1 : here > 0.5 ? 2 : there > 0.5 || over < 0 ? 4 : 3;
+    } else if (push < -0.05) {
+      const m = Math.min(1, -push);
+      // Parting: its ocean's floor young and high (its age's), a rift valley and its shoulders in a continent; its floor broken along it into basins some hundreds of
+      // km long, sills between them (TERRAIN_RULES 3.11: Tanganyika, Malawi, each its own basin of the East African rift).
+      const basins = 0.25 + 0.75 * smooth(0.35, 0.65, fbm(d, 12, 2, own + 55, finer.rift));
+      const shoulder = bell(edge - 170, 110);
+      h += part * continent * (-1300 * basins * bell(edge, 90) + 600 * shoulder) * m;
+      up += part * continent * 0.3 * m * shoulder;
+      if (!k) parted = (1 - continent) * (floorDepth(OLDEST) - deep);
+      meet = continent > 0.5 ? 6 : 5;
     }
-  } else if (push < -0.05) {
-    const m = Math.min(1, -push);
-    // Parting: a ridge in the ocean, a rift valley and its shoulders in a continent; its floor broken along it into basins some hundreds of km long,
-    // sills between them (TERRAIN_RULES 3.11: Tanganyika, Malawi, each its own basin of the East African rift).
-    const basins = 0.25 + 0.75 * smooth(0.35, 0.65, fbm(d, 12, 2, 55, finer.rift));
-    h += (2300 * (1 - continent) * bell(edge, 420) + continent * (-1300 * basins * bell(edge, 90) + 600 * bell(edge - 170, 110))) * m;
-    up = continent * 0.3 * m * bell(edge - 170, 110);
-    meet = continent > 0.5 ? 6 : 5;
+    if (!k) [out.push, out.meet] = [push, meet];
   }
   // Old ranges worn low across the continents' insides (the Appalachians, the Urals).
-  const worn = continent * smooth(0.82, 0.95, 1 - Math.abs(2 * fbm(d, 5.5, 2, 54, finer.worn) - 1)) * 0.35;
+  const worn = continent * smooth(0.82, 0.95, 1 - Math.abs(2 * fbm(d, 5.5, 2, own + 54, finer.worn) - 1)) * 0.35;
   out.raw = h + peak * 0.18 * worn;
   out.mount = Math.min(1, up + worn);
-  out.push = push;
-  out.meet = meet;
-  out.shift = h - before;
+  out.shift = h - before + parted;
   out.crust = continent;
   return out;
+}
+
+/** Its sea against its land, as its history left them (`standsAt`): how high its continents' insides would stand over the sea they were worn down to, m; how much higher
+ * its sea stands now (its seas' long phase), how much lower, m; how deep its ocean floors are, over what its plates' own would be under a full sea (its water's). */
+export type Standing = { inside: number; up: number; down: number; scale: number };
+/**
+ * A place's height over its sea as it stands now, m (TERRAIN_RULES 2.13 and 2.14): `made`, as its plates made it, over the sea its land was worn down to; `rise`, its
+ * volcanoes' over that. Its land worn (`lowered`, to `to`); then its sea, risen over its low land or not, its shores' plains and its floor filled by what its land sent down (coasts.ts `plainAt`, `drowned`)
+ * or, its sea fallen since, the inner part of that shelf laid bare.
+ */
+export function standsAt(s: Standing, made: number, rise: number, to: number, fill: number, brink: number, steeper: number): number {
+  const h = (made > 0 ? lowered(made, s.inside, to) : made) + rise - s.up;
+  return (h < 0 ? -drowned(-h, fill, brink, steeper, s.scale) : plainAt(h, fill)) + s.down;
+}
+
+/** How far its low seas may fall, of its shelves' brink's depth: never off them. How deep its floors may be, over what its plates' own would be. */
+const LOW_SEA = 0.6;
+const DEEPS = [0.2, 1.6] as const;
+/** What its shelves are made from, besides its plates: its cells, their crust (before it is an ocean's or a continent's), which are land, how mountainous; how fast its land wears against
+ * the Earth's (`wearing`); how deep its shelves end at each, and how much of a reef its sea would let grow there, its mud aside (0 to 1). */
+type ShelfFacts = { ground: Ground; ways: readonly V3[]; areas: Float32Array; rounds: readonly Round[]; ages: Float32Array; crusts: Float32Array; size: number; land: (c: number) => boolean; mountains: Float32Array; wears: number; brink: (c: number) => number; reefs: (c: number) => number };
+/**
+ * Its coasts (coasts.ts, TERRAIN_RULES 2.14), four numbers a cell: how far down its crust's edge it is filled (m), where its shelf ends (m under its sea), how many times as steep
+ * as that edge its front goes down, how deep its ocean's floor lies for its age (m, under a full sea). Each from how steeply its crust thins out there, how long its coast has been building,
+ * what its land sends down to it.
+ */
+function shelvesOf(f: ShelfFacts): Float32Array {
+  const n = f.ways.length;
+  const { plates, radiusKm } = f.ground;
+  const neighbours = neighboursOf(f.size);
+  const perArea = (4 * Math.PI * radiusKm * radiusKm) / f.areas.reduce((s, v) => s + v, 0);
+  const [steep, time] = [new Float32Array(n), new Float32Array(n)];
+  for (let c = 0; c < n; c++) {
+    const r = f.rounds[c]!;
+    const mine = plates[r.first]!;
+    const d = f.ways[c]!;
+    const into = r.facing < 0 ? Infinity : ((r.faced - r.near) / 2) * radiusKm * (mine.continent ? 1 : -1);
+    const push = r.facing < 0 ? 0 : pushOf(mine, plates[r.facing]!, d);
+    // (How fast its crust thins out, a km: its noise's, as the cells round it have it; its plates' edge's, narrower than a cell. Its edge goes down from its continent to its
+    // ocean's floor while its crust goes from 0.7 to 0.3.)
+    let [sum, all] = [0, 0];
+    for (let e = 0; e < 8; e++) {
+      const b = neighbours[c * 8 + e]!;
+      if (b < 0) continue;
+      const q = f.ways[b]!;
+      sum += Math.abs(f.crusts[b]! - f.crusts[c]!) / Math.max(1e-6, Math.sqrt((q[0] - d[0]) ** 2 + (q[1] - d[1]) ** 2 + (q[2] - d[2]) ** 2) * radiusKm);
+      all++;
+    }
+    const [middle, wide] = edgeAt(push);
+    const edge = ((CRUST.land - CRUST.sea) / (2 * wide)) * (1 - smooth(1, 1.6, Math.abs(into - middle) / wide));
+    // (Every way round it alike, its mean slope is some 0.64 of its steepest.)
+    steep[c] = Math.log(Math.max(1e-4, ((floorDepth(f.ages[c]!) + 300) * Math.max(sum / Math.max(1, all) / 0.64, edge)) / 400));
+    time[c] = building(f.ages[c]!, into, push);
+  }
+  const { mud, along } = mudOf(
+    { areas: Float32Array.from(f.areas, (v) => v * perArea), km: Math.sqrt((4 * Math.PI * radiusKm * radiusKm) / n), land: Uint8Array.from({ length: n }, (_, c) => (f.land(c) ? 1 : 0)), mountains: f.mountains, neighbours },
+    [steep, time],
+  );
+  const out = new Float32Array(n * 4);
+  for (let c = 0; c < n; c++) {
+    const slope = Math.exp(along[0]![c]!);
+    const rock = mud[c]! * f.wears;
+    const reef = f.reefs(c) * (1 - smooth(REEFS.mud, 2 * REEFS.mud, rock));
+    out[c * 4] = filled(slope, rock * along[1]![c]!);
+    out[c * 4 + 1] = f.brink(c) * (1 - reef) + REEFS.top * reef;
+    out[c * 4 + 2] = (SHELVES.front * (1 + (REEFS.front - 1) * reef)) / slope;
+    out[c * 4 + 3] = floorDepth(f.ages[c]!);
+  }
+  return out;
+}
+/**
+ * How high each cell stands over its own shore, m, in its plates' heights: where its coasts lie between its cells (by its heights over its sea alone, a shelf a few metres deep beside a
+ * range's foot would put them far out on it). Only beside its coasts; elsewhere, whether it is land.
+ */
+function shoreOf(s: Standing, made: Float32Array, rose: Float32Array, stands: Float32Array, shelves: Float32Array, size: number): Float32Array {
+  const n = made.length;
+  const neighbours = neighboursOf(size);
+  const now = (c: number, from = made[c]!) => standsAt(s, from, rose[c]!, stands[c]!, shelves[c * 4]!, shelves[c * 4 + 1]!, shelves[c * 4 + 2]!);
+  const land = Uint8Array.from({ length: n }, (_, c) => (now(c) > 0 ? 1 : 0));
+  return Float32Array.from({ length: n }, (_, c) => {
+    if (!s.up && !s.down) return made[c]! + rose[c]!;
+    let beside = false;
+    for (let e = 0; e < 8 && !beside; e++) beside = neighbours[c * 8 + e]! >= 0 && land[neighbours[c * 8 + e]!] !== land[c];
+    if (!beside) return land[c] ? 1000 : -1000;
+    let [lo, hi] = [-6000, 6000];
+    for (let k = 0; k < 16; k++) {
+      const at = (lo + hi) / 2;
+      if (now(c, at) > 0) hi = at;
+      else lo = at;
+    }
+    const over = made[c]! - (lo + hi) / 2;
+    return land[c] ? Math.max(0.1, over) : Math.min(-0.1, over);
+  });
 }
 
 /**
@@ -452,6 +704,10 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const land = globeLand(env, seed, body, age, tuning.water);
   const radiusKm = body.radiusKm;
   const plates = body.regime === 'plates';
+  // (What it can have, Play in 3D's own (kit.ts): on a world of lava from pole to pole its water is steam, geology.ts seaShare: no sea, no rain, no lakes in
+  // its hollows; plants wherever its air has the oxygen and its water is liquid, the owner's B1.)
+  const kit = kitOf(env, body, tuning.life);
+  const liquid = kit.water;
   const random = seededRandom(seed, 2002);
   random();
   const sphere = (r: () => number): V3 => {
@@ -483,6 +739,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const seconds = new Int16Array(n);
   const edges = new Float32Array(n);
   const owned = new Float64Array(list.length);
+  const swerves: V3[] = plates ? new Array(n) : [];
   for (let f = 0; f < 6; f++)
     for (let j = 0; j < size; j++)
       for (let i = 0; i < size; i++) {
@@ -492,14 +749,17 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
         ways[c] = d;
         areas[c] = 1 / (1 + a * a + b * b) ** 1.5;
         if (!plates) continue;
-        const [first, second, near, next] = nearest(list, d, 0);
+        swerves[c] = swerved(land, d, 0);
+        const { first, second, near, next } = roundOf(list, swerves[c]!);
         firsts[c] = first;
         seconds[c] = second;
         edges[c] = ((next - near) / 2) * radiusKm;
         owned[first] = owned[first]! + areas[c]!;
       }
-  // Which carry continents: in a seeded order, until they make its share of continental crust (geology.ts), a little more: their edges are shelves.
-  const share = plates ? continentShare(seed, age) : 0;
+  // Which carry continents: in a seeded order, until they make its share of continental crust (geology.ts), a little more: their edges are shelves; or, where its
+  // water leaves more of it dry than that, all it leaves (`SPREAD`).
+  const grown = plates ? continentShare(seed, age) : 0;
+  const share = Math.max(grown, plates ? SPREAD.over * (1 - land.sea) : 0);
   const all = owned.reduce((s, v) => s + v, 0);
   const pick = seededRandom(seed, 2004);
   pick();
@@ -508,6 +768,26 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     if (carried >= share * 1.1 || carried + owned[k]! / all > share * 1.6) continue;
     list[k]!.continent = true;
     carried += owned[k]! / all;
+  }
+  // How far those have spread: until its land is all theirs, its sea at their rim. Then how old its ocean's floors are.
+  const ground: Ground = { land, plates: list, radiusKm, spread: 0 };
+  const rounds: Round[] = swerves.map((w) => roundOf(list, w));
+  const crustOf = new Float32Array(n);
+  const ages = new Float32Array(n);
+  if (plates) {
+    for (let c = 0; c < n; c++) crustOf[c] = crustAt(ground, ways[c]!, rounds[c]!, grainAt(ground, ways[c]!, NONE));
+    const most = Array.from(crustOf.keys()).sort((a, b) => crustOf[b]! - crustOf[a]!);
+    const whole = areas.reduce((s, v) => s + v, 0);
+    for (let k = 0, dry = 0; k < n; k++) {
+      dry += areas[most[k]!]!;
+      if (dry < (1 - land.sea) * whole) continue;
+      ground.spread = Math.min(SPREAD.most, Math.max(0, SPREAD.rim - crustOf[most[k]!]!));
+      break;
+    }
+    for (let c = 0; c < n; c++) {
+      crustOf[c] = crustOf[c]! + ground.spread;
+      ages[c] = floorAge(ground, ways[c]!, swerves[c]!, rounds[c]!);
+    }
   }
   // Its big volcanoes (volcanoes.ts): by its regime, its size and its heat (geology.ts innerHeat, Earth's 1: its rock's own and, on a giant's moon,
   // its tides', TERRAIN_RULES 2.2's Q), on its plates as they move.
@@ -521,12 +801,12 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     shield: land.shield,
     plateAt: (d) => {
       if (!plates) return { plate: -1, motion: [0, 0, 0], speed: 0, continent: false, parting: Infinity };
-      const [first, second, near, next] = nearest(list, d, 0);
-      const edge = ((next - near) / 2) * radiusKm;
-      shapeAt(land, list, d, first, second, edge, NONE, under);
+      const r = roundOf(list, swerved(land, d, 0));
+      const edge = ((r.next - r.near) / 2) * radiusKm;
+      shapeAt(ground, d, r, 0, NONE, under);
       // (Its motion there: its plate turning about its axis, some 6 cm a year for each of its units.)
-      const motion = cross(list[first]!.spin, d);
-      return { plate: first, motion, speed: 6 * Math.hypot(...motion), continent: under.crust > 0.5, parting: under.push < -0.05 ? edge : Infinity };
+      const motion = cross(list[r.first]!.spin, d);
+      return { plate: r.first, motion, speed: 6 * Math.hypot(...motion), continent: under.crust > 0.5, parting: under.push < -0.05 ? edge : Infinity };
     },
   });
   if (steps)
@@ -540,9 +820,10 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       shift: new Float32Array(n),
       crust: new Float32Array(n),
       cut: new Float32Array(n),
+      ages,
       raw,
       volcanoes,
-      continents: share,
+      continents: grown,
     });
   const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
   // (What made its hollows: a rift's floor sinks as fast as it fills.)
@@ -551,7 +832,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const volcanic = new Uint8Array(n);
   const crusts = new Float32Array(n);
   for (let c = 0; c < n; c++) {
-    shapeAt(land, list, ways[c]!, firsts[c]!, seconds[c]!, edges[c]!, NONE, shape);
+    shapeAt(ground, ways[c]!, plates ? rounds[c]! : null, floorDepth(ages[c]!), NONE, shape);
     raw[c] = shape.raw;
     mount[c] = shape.mount;
     crusts[c] = shape.crust;
@@ -593,7 +874,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
             }
         }
   }
-  if (steps) steps.rose = rose;
+  if (steps) Object.assign(steps, { rose, asMade: raw.slice() });
   // Its sea: the lowest of its land filled until the water covers its share (geology.ts seaShare).
   const order = Array.from(raw.keys()).sort((a, b) => raw[a]! - raw[b]!);
   const total = areas.reduce((s, v) => s + v, 0);
@@ -611,27 +892,57 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const tilt = yearOf(env, seed).tilt;
   // (Its mean warmth by hand: every latitude as much warmer or colder.)
   const shift = tuning.warmth === undefined ? 0 : tuning.warmth - surfaceTemperature(env);
-  const warmthAt = zonalOf({
-    mean: surfaceTemperature(env) + shift,
-    warmthAt: (latitude) => gateTemperature({ ...env, day: { ...env.day, latitude, locked: undefined } }, tilt) + shift,
-    dayHours: body.dayHours,
-    seaShare: land.sea,
-    seed,
-    ...(tuning.eccentricity !== undefined && { eccentricity: tuning.eccentricity }),
-  });
+  // (A world with one face for ever to its sun, TERRAIN_RULES 4.5: what follows counts its latitudes from there, how high its sun stands, degrees.)
+  const sunward = env.day.locked === undefined ? null : sunwardOf(seed);
+  const warmthAt = sunward
+    ? lockedOf({ mean: surfaceTemperature(env) + shift, air: env.atmosphere.pressure / body.gravity, daySea: daySide(ways, areas, (c) => raw[c]! <= level, sunward).daySea })
+    : zonalOf({
+        mean: surfaceTemperature(env) + shift,
+        warmthAt: (latitude) => gateTemperature({ ...env, day: { ...env.day, latitude, locked: undefined } }, tilt) + shift,
+        dayHours: body.dayHours,
+        seaShare: land.sea,
+        seed,
+        wet: liquid,
+        ...(tuning.eccentricity !== undefined && { eccentricity: tuning.eccentricity }),
+      });
+  const latitudeOf = (d: V3) => Math.asin(Math.max(-1, Math.min(1, sunward ? dot(d, sunward) : d[1]))) / RAD;
   const warmths = Float32Array.from({ length: 1801 }, (_, k) => warmthAt(-90 + k / 10));
+  // Its seasons as its year is long (its orbit's, days; climate.ts swingsIn), half way from its coasts to its inland: its glaciers' summers.
+  const year = starSystem(env, seed).orbit.periodDays;
+  const seasons = sunward ? 0 : swingsIn(2 * SWINGS.coast, year)[0] / (2 * SWINGS.coast);
+  const summerAt = (latitude: number) => warmthAt(latitude) + summerOver(latitude, seasons);
+  const summers = Float32Array.from({ length: 1801 }, (_, k) => summerAt(-90 + k / 10));
+  // How high each place stands over a sea at that level once its rain and its rivers have worn it down towards it (`lowered`): all but its volcanoes,
+  // built faster than that. No coast moves for it, nor its sea's share: what is over its sea stays over it.
+  const wet = plates ? smooth(0, STANDS.wet, land.sea) : 0;
+  // (How fast its land wears, by its warmth and its rain, as climate.ts has its world's mean; so how high its insides stand, what lifts them against that.)
+  const mean = surfaceTemperature(env) + shift;
+  const wears = wearing(mean, Math.exp(RAIN.perDegree * (mean - 15)) * Math.min(1, land.sea / 0.5) ** 0.5);
+  const lifted = liftedOf(heat, wears, body.gravity);
+  const insideAt = (at: number) => (wet > 0 ? STANDS.inside - at : 0);
+  const stands = new Float32Array(n);
+  const standsOn = (at: number) => {
+    const inside = insideAt(at);
+    for (let c = 0; c < n && inside > 0; c++) {
+      const to = lifted * standAt(ways[c]!, seed, radiusKm);
+      stands[c] = to + (1 - wet) * Math.max(0, inside - to);
+    }
+  };
+  const standing = (c: number, at: number) => lowered(raw[c]! - rose[c]! - at, insideAt(at), stands[c]!) + rose[c]!;
+  standsOn(level);
   // Its history (shared history.ts, TERRAIN_RULES 3.9): an icehouse needs land for ice to sit on, near a pole (within 30 degrees of it), or ranges over
   // the snow line of a summer some 5 °C colder than today's; its seas' long phase raises or lowers its sea over its land as it is.
   let [polar, polarLand, sea, ranges] = [0, 0, 0, false];
   for (let c = 0; c < n; c++) {
-    const lat = Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
-    const over = raw[c]! - level;
+    const lat = latitudeOf(ways[c]!);
+    const over = standing(c, level);
     if (over <= 0) sea += areas[c]!;
-    if (Math.abs(lat) >= 60) {
+    // (Its cold end: within 30 degrees of a pole, or of the middle of a night that never ends.)
+    if (sunward ? lat <= -60 : Math.abs(lat) >= 60) {
       polar += areas[c]!;
       if (over > 0) polarLand += areas[c]!;
     }
-    if (over > 0 && !ranges) ranges = over > ((warmths[Math.round((lat + 90) * 10)]! + 4 + 14 * Math.abs(Math.sin(lat * RAD)) - 5) / land.lapse) * 1000;
+    if (over > 0 && !ranges) ranges = over > ((summers[Math.round((lat + 90) * 10)]! - 5) / land.lapse) * 1000;
   }
   const history = historyOf(env, seed, {
     regime: body.regime,
@@ -644,15 +955,51 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     ...(tuning.iceAges !== undefined && { iceAges: tuning.iceAges }),
     ...(tuning.longSea !== undefined && { longSea: tuning.longSea }),
   });
-  level += history.longSea;
-  for (let c = 0; c < n; c++) if (raw[c]! - level < -1000 && crusts[c]! < 0.5) volcanic[c] = volcanic[c]! | VOLCANIC.deep;
-  if (steps) steps.level = level;
+  // Its coasts and its sea's floor, each by what its plates do there (coasts.ts, TERRAIN_RULES 2.14): how far down its crust's edge each coast is filled, where its
+  // shelf ends, how much steeper its front is than that edge, how deep its ocean's floor lies for its age.
+  const iceLine = iceEdge(summerAt, sunward !== null);
+  const iceLay = history.iceAges === 'none' ? null : iceLine - history.iceReach;
+  // (How far into its cold a place is, degrees: its latitude, either way; on a world locked to its sun, how far past its noon.)
+  const coldOf = (c: number) => (sunward ? 90 - latitudeOf(ways[c]!) : Math.abs(latitudeOf(ways[c]!)));
+  const brink = Math.max(BRINK.waves / Math.max(0.2, body.gravity), history.seaFall);
+  const reefs = (c: number) => {
+    if (!kit.plants) return 0;
+    const [d, k, o] = [ways[c]!, radiusKm / REEFS.km, 5.3 * (Math.abs(seed) % 997)];
+    const warm = smooth(REEFS.from, REEFS.whole, warmths[Math.round((latitudeOf(d) + 90) * 10)]!);
+    return warm > 0 ? warm * smooth(0.45, 0.55, noise3(d[0] * k + o, d[1] * k + 2.9, d[2] * k - o, 2024)) : 0;
+  };
+  const shelves =
+    plates && land.sea > 0
+      ? shelvesOf({ ground, ways, areas, rounds, ages, crusts: crustOf, size, land: (c) => raw[c]! > level, mountains: mount, wears, brink: (c) => brink + BRINK.ice * smooth(-2, 4, coldOf(c) - (iceLay ?? iceLine)), reefs })
+      : new Float32Array(n * 4);
+  // Its sea as it stands now: its land was worn down to where it stood on the whole; over tens of millions of years it has risen over the low middles of its continents,
+  // or fallen, the inner part of its shelves laid bare.
+  const standingNow: Standing = { inside: insideAt(level), up: Math.max(0, history.longSea), down: Math.min(LOW_SEA * brink, Math.max(0, -history.longSea)), scale: 1 };
+  const at0 = (c: number) => standsAt(standingNow, raw[c]! - rose[c]! - level, rose[c]!, stands[c]!, shelves[c * 4]!, shelves[c * 4 + 1]!, shelves[c * 4 + 2]!);
+  // (Its floors as deep as its water fills them: the less it has, the thinner its continents have spread, the less they stand over its floors.)
+  if (plates && land.sea > 0) {
+    const layer = tuning.water ?? waterLayer(env, seed, body.regime, body.gravity);
+    for (let k = 0; k < 3 && layer > 0; k++) {
+      let held = 0;
+      for (let c = 0; c < n; c++) held += areas[c]! * Math.max(0, -at0(c));
+      standingNow.scale = Math.min(DEEPS[1], Math.max(DEEPS[0], (standingNow.scale * layer * 1000 * total) / Math.max(1, held)));
+    }
+  }
+  const graded = level;
+  level += standingNow.up - standingNow.down;
+  if (steps) Object.assign(steps, { level, worn: new Float32Array(n), laid: new Float32Array(n), shelves, standing: standingNow });
+  const shore = shoreOf(standingNow, Float32Array.from(raw, (v, c) => v - rose[c]! - graded), rose, stands, shelves, size);
+  for (let c = 0; c < n; c++) {
+    const [was, now] = [raw[c]! - level, at0(c)];
+    raw[c] = level + now;
+    if (now < -1000 && crusts[c]! < 0.5) volcanic[c] = volcanic[c]! | VOLCANIC.deep;
+    if (steps) (now > 0 ? steps.worn : steps.laid)[c] = now > 0 ? Math.max(0, was - now) : Math.max(0, now - was);
+  }
   // Its glaciers wore its ranges down to near their snow line (crests lower too: fewer of their heights stand as mountains).
   for (let c = 0; c < n; c++) {
     const over = raw[c]! - rose[c]! - level;
     if (over <= 300) continue;
-    const lat = Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
-    const cap = iceCap(history, land.lapse, warmths[Math.round((lat + 90) * 10)]!, lat);
+    const cap = iceCap(history, land.lapse, summers[Math.round((latitudeOf(ways[c]!) + 90) * 10)]!);
     const cut = over - worn(over, cap);
     if (cut <= 0) continue;
     raw[c] = raw[c]! - cut;
@@ -664,7 +1011,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   // Its climate cell by cell (climate.ts, TERRAIN_RULES 4.7): the edge of the tropics' cell by its spin and its size (Earth's 30 degrees); its seasons
   // by its sunlight, its windward sea and its currents; its rain in belts by its jets, following the sun, carried from its windward sea, lost over its
   // land and its ranges, more up the slopes its wind climbs.
-  const tropics = tropicsOf(body.dayHours, body.radius);
+  const tropics = sunward ? 90 : tropicsOf(body.dayHours, body.radius);
   const above = Float32Array.from(raw, (v) => v - level);
   const heights = new Float32Array(n * CHANNELS);
   for (let c = 0; c < n; c++) heights[c * CHANNELS] = above[c]!;
@@ -680,14 +1027,16 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       const i = Math.floor(k);
       return warmths[i]! + (warmths[i + 1]! - warmths[i]!) * (k - i);
     },
+    sunward,
+    year,
     tilt,
     dayHours: body.dayHours,
     retrograde: body.retrograde,
     radius: body.radius,
     pressure: env.atmosphere.pressure,
     insolation: env.star.insolation,
-    liquid: hasWater(env),
-    plants: body.life === 'complex',
+    liquid,
+    plants: kit.plants,
     tropics,
     radiusKm,
     seed,
@@ -697,15 +1046,15 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     cellAt: (x, y, z) => cellOf(x, y, z, size),
     rainUp: (h, lat) => rainUp(h, lat, tropics),
     neighbours: neighboursOf(size),
-    // (Its currents' meanders, a noise of its own: its swirls, and eddies a third their size on them.)
-    wander: (d, km) => {
-      const [k, e] = [radiusKm / km, (3 * radiusKm) / km];
-      const swirls = noise3(d[0] * k + 5.3, d[1] * k + 1.7, d[2] * k + 9.1, 2052);
-      const eddies = noise3(d[0] * e + 2.9, d[1] * e + 7.3, d[2] * e + 4.1, 2053);
+    // (Its currents' meanders, a noise of its own: its swirls, and eddies a third their size on them; its rain belts' bends, another part of it, by its seed.)
+    wander: (d, km, other = 0) => {
+      const [k, e, o] = [radiusKm / km, (3 * radiusKm) / km, other * (31 + (Math.abs(seed) % 997))];
+      const swirls = noise3(d[0] * k + 5.3 + o, d[1] * k + 1.7, d[2] * k + 9.1 - o, 2052);
+      const eddies = noise3(d[0] * e + 2.9 - o, d[1] * e + 7.3, d[2] * e + 4.1 + o, 2053);
       return (swirls + 0.5 * eddies) / 1.5 - 0.5;
     },
   });
-  if (steps) Object.assign(steps, { tropics, warmthAt, climate, rainAt: climate.bandAt });
+  if (steps) Object.assign(steps, { tropics, warmthAt, summerAt, climate, rainAt: climate.bandAt, year, seasons });
   const cells = new Float32Array(n * CHANNELS);
   for (let c = 0; c < n; c++) {
     cells[c * CHANNELS] = Math.round(above[c]!);
@@ -728,28 +1077,21 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
         cells[((f * size + j) * size + i) * CHANNELS + 2] = Math.round((sum / all) * 1000) / 1000;
       }
   // Its water on its land (water.ts): its runoff, its rivers, its lakes, the land that drains to no sea. Its last ice age's ice lay from where its summer
-  // at the sea stays under −1 °C today, so many degrees nearer the equator (history.ts `iceReach`).
+  // at the sea stays under −1 °C today, so many degrees nearer the equator (history.ts `iceReach`), or nearer its sun.
   const channel = (k: number) => Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + k]!);
-  const latOf = (c: number) => Math.asin(Math.max(-1, Math.min(1, ways[c]![1]))) / RAD;
-  let iceToday = 90;
-  for (let lat = 0; lat <= 90; lat += 0.5)
-    if (warmthAt(lat) + 4 + 14 * Math.sin(lat * RAD) < -1) {
-      iceToday = lat;
-      break;
-    }
-  const iceLay = history.iceAges === 'none' ? 91 : iceToday - history.iceReach;
-  for (let c = 0; c < n; c++) if (Math.abs(latOf(c)) >= iceLay && kind[c] !== HOLLOW.rift) kind[c] = HOLLOW.ice;
+  const iced = (c: number) => iceLay !== null && coldOf(c) >= iceLay;
+  for (let c = 0; c < n; c++) if (iced(c) && kind[c] !== HOLLOW.rift) kind[c] = HOLLOW.ice;
   const water = waterOf({
     over: channel(0),
     rain: channel(2),
     warmth: channel(1),
-    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.swing[c]!),
+    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
     pet: climate.pet,
     kind,
     wear: Float32Array.from({ length: n }, (_, c) => wearOf(cells[c * CHANNELS + 3]!, land.young)),
     areas,
     neighbours: neighboursOf(size),
-    liquid: hasWater(env),
+    liquid,
     km: radiusKm,
     length: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm,
   });
@@ -767,7 +1109,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   // What its past climates left on it (marks.ts, TERRAIN_RULES 3.9): each where its conditions meet.
   const perArea = (4 * Math.PI * (radiusKm * 1000) ** 2) / areas.reduce((s, v) => s + v, 0);
   const glacial = Uint8Array.from({ length: n }, (_, c) => (kind[c] === HOLLOW.ice && cells[c * CHANNELS + 3]! > 0.1 ? 1 : 0));
-  const iceLain = Uint8Array.from({ length: n }, (_, c) => (Math.abs(latOf(c)) >= iceLay ? 1 : 0));
+  const iceLain = Uint8Array.from({ length: n }, (_, c) => (iced(c) ? 1 : 0));
   const classOf = (names: readonly string[]) => (k: number) => names.includes(KOPPEN[k] ?? '');
   const markFacts: MarkFacts = {
     ways,
@@ -776,7 +1118,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     ground: channel(0),
     mountains: channel(3),
     rain: channel(2),
-    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.swing[c]!),
+    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
     koppen: climate.koppen,
     desert: classOf(['BWh', 'BWk']),
     dry: classOf(['BWh', 'BWk', 'BSh', 'BSk']),
@@ -787,7 +1129,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     glacial,
     iceLay: iceLain,
     history,
-    windFrom: (lat) => windFrom(lat, tropics, climate.jets, body.retrograde),
+    windAt: (d) => windAt(d, { tropics, jets: climate.jets, retrograde: body.retrograde, sunward }),
     cellAt: (x, y, z) => cellOf(x, y, z, size),
     cellRad: Math.PI / 2 / size,
   };
@@ -818,8 +1160,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     mountains: channel(3),
     rain: channel(2),
     warmth: channel(1),
-    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.swing[c]!),
-    plants: body.life === 'complex',
+    summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
+    plants: kit.plants,
     tides: tidesOf(body, raisersOf(env, seed).raisers),
     iceLay: iceLain,
     metres: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm * 1000,
@@ -848,13 +1190,14 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     else if (next.some((b) => water.channels[b * 4]! > 0)) surface = cells[c * CHANNELS]! - SHORE;
     drawn[c * WET] = surface;
     drawn[c * WET + 1] = water.ocean[c] ? 0 : Math.min(1, widthOf(water.flow[c]!) / cellM);
-    // (Its salt; under 0, its loess: how much of its ground is that pale silt.)
-    drawn[c * WET + 2] = l?.closed ? 1 : marks.loess[c]! > 0 ? -Math.min(1, marks.loess[c]! / LOESS_SHOWS) : 0;
+    // (Its salt, where its closed lakes stand or stood last, their hollows' lowest ground, not up to their rims: 2026-12-13; under 0, its loess: how much of its ground is that pale silt.)
+    drawn[c * WET + 2] = water.channels[c * 4 + 1]! > 0 ? 1 : marks.loess[c]! > 0 ? -Math.min(1, marks.loess[c]! / LOESS_SHOWS) : 0;
   }
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
+  const inlets = inletsOf(drawn, cells, neighbours);
   return {
-    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells },
-    plan: { land, radiusKm, plates: list, volcanoes, volcanic, seed, heat, gravity: body.gravity, level, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), warmths, history, water, valleys, shapes, settled, raised, surface: channelOf(0), salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => (k % 4 === 3 ? 0 : [marks.loess, marks.domes, marks.scab][k % 4]![k >> 2]!)) },
+    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward, kit: kitNumbers(kit, cells, climate.cells, env, seed) },
+    plan: { land, radiusKm, plates: list, spread: ground.spread, volcanoes, volcanic, seed, heat, gravity: body.gravity, level: graded, ...standingNow, shelves, shore, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: inlets, salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) },
   };
 }
 
@@ -890,6 +1233,7 @@ const keptFor = (plan: MapPlan) => {
 /** What its small volcanoes need of its map: its plates there, as its first level has them, and its floor under its sea. */
 export function smallFacts(plan: MapPlan): SmallFacts {
   const shape: Shape = { raw: 0, mount: 0, push: 0, meet: 0, shift: 0, crust: 0 };
+  const own = new Float32Array(CHANNELS);
   return {
     seed: plan.seed,
     radiusKm: plan.radiusKm,
@@ -903,13 +1247,10 @@ export function smallFacts(plan: MapPlan): SmallFacts {
       return noise3(d[0] * k + 3.1, d[1] * k + 7.7, d[2] * k + 1.9, salt);
     },
     placeAt: (d) => {
-      let [first, second, edge] = [0, 0, 0];
-      if (plan.plates.length) {
-        const [f, s, near, next] = nearest(plan.plates, d, 0);
-        [first, second, edge] = [f, s, ((next - near) / 2) * plan.radiusKm];
-      }
-      shapeAt(plan.land, plan.plates, d, first, second, edge, NONE, shape);
-      return { meet: shape.meet, edge, push: shape.push, crust: shape.crust, below: plan.level - shape.raw };
+      const r = plan.plates.length ? roundOf(plan.plates, swerved(plan.land, d, 0)) : null;
+      shapeAt(plan, d, r, mapAt(plan.shelves, Math.round(Math.sqrt(plan.shelves.length / 24)), d, own)[3]!, NONE, shape);
+      // (Its floor as deep as its water fills it: far from any coast, where its seamounts stand.)
+      return { meet: shape.meet, edge: r ? ((r.next - r.near) / 2) * plan.radiusKm : 0, push: shape.push, crust: shape.crust, below: plan.scale * (plan.level + plan.up - shape.raw) - plan.down };
     },
   };
 }
@@ -973,7 +1314,7 @@ export function tileSetup(plan: MapPlan, base: GlobeMap, key: TileKey) {
     steps: plan.marks.step,
   };
   // (Its mouths and fans that reach it, laid out: shapes.ts.)
-  const laid = laidOut(plan.shapes, plan.water, { leaving: (c) => leaving(cutter, c), ground: (d) => cutter.coarse(d)[0], way: cutter.way, cellRad: cutter.cellRad }, middle, (1.6 * TILE) / G, plan.radiusKm * 1000);
+  const laid = laidOut(plan.shapes, plan.water, { leaving: (c) => leaving(cutter, c), ground: (d) => oneAt(plan.shore, base.size, d), way: cutter.way, cellRad: cutter.cellRad }, middle, (1.6 * TILE) / G, plan.radiusKm * 1000);
   const [fans, mouths] = [laid.filter((l) => l.kind === 'fan'), laid.filter((l) => l.kind !== 'fan')];
   const faceSide = (Math.PI / 2) * plan.radiusKm * 1000;
   const twigs: Twigs = new Map();
@@ -1013,12 +1354,9 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       // (Its cells one more all round: past its face's edge, the next face's land there, so that it is read across the edge as within a face.)
       const [gi, gj] = [key.i * TILE - 1 + a, key.j * TILE - 1 + b];
       const d = faceWay(key.face, (gi + 0.5) / G, (gj + 0.5) / G);
-      let [first, second, edge] = [0, 0, 0];
-      if (plan.plates.length) {
-        const [f, s, near, next] = nearest(plan.plates, d, finer.warp);
-        [first, second, edge] = [f, s, ((next - near) / 2) * plan.radiusKm];
-      }
-      shapeAt(land, plan.plates, d, first, second, edge, finer, shape);
+      mapAt(plan.shelves, base.size, d, marked);
+      const [fill, brink, steeper, deep] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
+      shapeAt(plan, d, plan.plates.length ? roundOf(plan.plates, swerved(land, d, finer.warp)) : null, deep, finer, shape);
       let mount = shape.mount;
       const raw = shape.raw;
       // (Its volcanoes stand over all the rest: built faster than its glaciers and its rivers cut, they raise the land once it is worn and carved.)
@@ -1028,11 +1366,14 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         rise += riseOf(v, off, cellRad);
         rough = Math.max(rough, roughOf(v, off, cellRad));
       }
-      const lat = Math.asin(Math.max(-1, Math.min(1, d[1]))) / RAD;
-      // (Worn by its glaciers as the first level is.)
-      let h = raw - plan.level;
+      // (Its latitude; on a world locked to its sun, how high that stands.)
+      const lat = Math.asin(Math.max(-1, Math.min(1, plan.sunward ? dot(d, plan.sunward) : d[1]))) / RAD;
+      // (Worn down towards its sea, or its sea's floor filled by what came off it, then worn by its glaciers, as the first level is.)
+      mapAt(plan.mantle, base.size, d, marked);
+      const [loess, domes, scab, stand] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
+      let h = standsAt(plan, raw - plan.level, rise, stand, fill, brink, steeper) - rise;
       if (h > 300) {
-        const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.warmths[Math.round((lat + 90) * 10)]!, lat));
+        const cut = h - worn(h, iceCap(plan.history, land.lapse, plan.summers[Math.round((lat + 90) * 10)]!));
         h -= cut;
         mount *= 1 - 0.6 * smooth(0, 1500, cut);
       }
@@ -1040,16 +1381,15 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       const raise = oneAt(plan.raised, base.size, d);
       if (raise > 0) h += raise * Math.max(0, oneAt(plan.settled, base.size, d) - h);
       // Its loess (marks.ts): a mantle over its land, smoothing it, cut by steep gullies where its cells show them. Its inselbergs and scablands below.
-      mapAt(plan.mantle, base.size, d, marked);
-      const [loess, domes, scab] = [marked[0]!, marked[1]!, marked[2]!];
       if (loess > 0 && h > 0) {
         mount *= 1 - 0.6 * smooth(0, 150, loess);
         const k = radiusM / GULLIES.size;
         h += loess * (1 - (box < GULLIES.shown ? GULLIES.cut * netAt(noise3(d[0] * k, d[1] * k, d[2] * k, GULLIES.salt), 0.82, 0.95) : 0));
       }
-      // (Its rivers' valleys cut into it; its floodplains filled level where its rivers left their rock.)
+      // (Its rivers' valleys cut into it, never filled up to a river's bed after: a small stream is laid out on its land as it stands before the great valley
+      // beside it is cut, and the ground heaped up to its bed, left hanging over it, stood as cones a kilometre high, 2026-12-12.)
       // (Its ridges stand over its mean as far as its valleys go under it: TERRAIN_RULES 3.8.)
-      h += RIDGES[key.level]! * (h > 0 ? reliefOf(mount) / 2 : 0);
+      h += RIDGES[key.level]! * ridgeOver(mount, h);
       // (Its fans laid over the basin floor, before its rivers cut through them.)
       [shaped.h, shaped.river, shaped.gravel, shaped.sea] = [h, 0, 0, false];
       for (const l of fans) shapedAt(l, d, cutter.radiusM, box, shaped);
@@ -1071,7 +1411,6 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
           h += k * (valley.bed + stepped(rel, s) - h);
         }
       }
-      if (valley.bed > 0 && h > -50) h += (1 - smooth(valley.floor, valley.floor + box, valley.off)) * Math.max(0, valley.bed - h);
       // (Under a lake's water, never higher than its floor: its finer land's ridges and noise stay under its surface.)
       const lake = oneAt(plan.lakes, base.size, d);
       if (lake > 0) h += lake * Math.min(0, oneAt(plan.settled, base.size, d) - h);
@@ -1118,9 +1457,10 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       const [rain0, h0] = [m[2]!, m[0]!];
       const warmth = m[1]! + (land.lapse * (Math.max(0, h0) - Math.max(0, h))) / 1000;
       // Its rain: the first level's, but for its own height on a slope the wind climbs (climate.ts's `climb`).
+      // (Its wind east or west along its latitude; on a world locked to its sun, from its night.)
       const from = Math.sign(windFrom(lat, tropics, plan.jets, plan.retrograde)[0]);
-      const east = unit(cross([0, 1, 0], d));
-      const upwind = mapAt(base.cells, base.size, unit(d.map((v, i) => v + east[i]! * from * step) as unknown as V3), m)[0]!;
+      const way = plan.sunward ? windAt(d, plan) : (unit(cross([0, 1, 0], d)).map((v) => v * from) as unknown as V3);
+      const upwind = mapAt(base.cells, base.size, unit(d.map((v, i) => v + way[i]! * step) as unknown as V3), m)[0]!;
       const climb = (high: number) => (high > 0 ? Math.max(0, Math.min(2, (high - Math.max(0, upwind)) / 1500)) : 0);
       // (And as much more or less as its own height makes on a range.)
       const rain = (rain0 + oneAt(plan.baseRain, base.size, d) * 0.3 * (climb(h) - climb(h0))) * (rainUp(h, lat, tropics) / rainUp(h0, lat, tropics));
@@ -1133,7 +1473,9 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       if (water) {
         // Its water: the surface of its sea or lake between the first level's cells, the river that covers so much of it, its salt.
         const w = (b * TILE_SIDE + a) * WET;
-        water[w] = shaped.sea ? 0 : Math.round(oneAt(plan.surface, base.size, d));
+        // (Away from its lakes' own cells, no water but its sea's, whatever it is between a lake's level and the sea's.)
+        const surface = oneAt(plan.surface, base.size, d);
+        water[w] = shaped.sea ? 0 : Math.round(lake > 0 ? surface : Math.min(0, surface));
         // Its river by its pattern (shapes.ts): meanders wandering over its floodplain, braids across a wide bed of bare gravel, several channels
         // round long islands, or one straight.
         const W = valley.wide;
@@ -1154,7 +1496,8 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
         const deep = share > 0 && h > 2 && !shaped.sea ? districtLake(d, share, kind, box, faceSide, wayFace, faceWay, cutter.radiusM) : 0;
         if (deep > 0) [water[w], river] = [Math.max(water[w]!, Math.round(h + deep)), 0];
         water[w + 1] = Math.round(Math.max(river, shaped.river) * 1000) / 1000;
-        water[w + 2] = Math.round(oneAt(plan.salt, base.size, d) * 1000) / 1000;
+        const salt = oneAt(plan.salt, base.size, d);
+        water[w + 2] = Math.round((salt > 0 ? salt * (1 - smooth(SALT_LIES[0], SALT_LIES[1], h - h0)) : salt) * 1000) / 1000;
         water[w + 3] = Math.round(gravel * 1000) / 1000;
       }
     }
@@ -1186,3 +1529,5 @@ export function toMap(place: GatePlace, latitude: number): number[] {
 }
 /** The map's way for a way of the gate's land (`turn`: by columns). */
 export const onMap = (turn: readonly number[], d: V3): V3 => [0, 1, 2].map((r) => turn[r]! * d[0] + turn[3 + r]! * d[1] + turn[6 + r]! * d[2]) as unknown as V3;
+/** And back: a way in the map's frame turned into the gate's land's. */
+export const offMap = (turn: readonly number[], q: V3): V3 => [0, 1, 2].map((c) => turn[3 * c]! * q[0] + turn[3 * c + 1]! * q[1] + turn[3 * c + 2]! * q[2]) as unknown as V3;

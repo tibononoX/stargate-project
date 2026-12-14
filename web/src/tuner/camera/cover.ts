@@ -1,0 +1,469 @@
+// What covers the land at a spot (docs/LAND_UP_CLOSE_PLAN.md phase 3; TERRAIN_RULES 5.4): one ground a spot, chosen by its climate there (the maps
+// and the gate name them by this same chain, its field even: biomes.ts biomeAt), each threshold moved by a field of the planet's own (the choosing field, look.ts
+// `choice`, its own salt: salts.ts) within so much of its plants' tolerance: its borders crisp and ragged, as wide as the climate changes slowly, the same from
+// any height; the tree line where the growing season's warmth is 6.4 °C (Körner and Paulsen 2004), higher on great masses of mountains. Each its
+// own tones in each season, the 2D game's for its biome (shared landCover): a reference, not a rule (the owner, 2026-12-11). The graphics card's
+// the same (COVER_GLSL), but for its edges, a pixel wide (`soft`): so from afar, where a pixel holds both, it shows their mixture. Pure.
+import { landCover, rockOf, ROCK_COLORS, seasonAt, type Biome, type Environment, type Variant } from '@stargate/shared';
+import { BARE_UNDER, BIOME_ROWS, fieldOf, rowOf, type BiomeName, type BiomeRow } from './biomeKit.ts';
+import { EARTHLIKE, groundKind, rustOf, type KitNumbers } from './kit.ts';
+import { formsKept } from './forms.ts';
+import { wetEnough } from './climate.ts';
+import { look, lookAt } from './look.ts';
+import type { V3 } from './globeMap.ts';
+
+/** The land's covers, the quick biomes' (biomes.ts) but the sea's. */
+/** The covers, by the biomes' table (biomeKit.ts: their rows, in their order). */
+export const COVERS: readonly BiomeName[] = BIOME_ROWS.map((r) => r.name);
+export type Cover = BiomeName;
+export const N_COVERS = COVERS.length;
+/** Which of them are woods (their trees standing: treePlaces.ts), and how much of them: their rows'. */
+export const WOODED: Record<Cover, number> = fieldOf('wooded');
+/** How much of their open ground grows grass (its tufts, turf.ts; its texture, glTrial.ts GROUND_LAY): none on ice, bare rock or a desert's sand. */
+export const GRASSY: Record<Cover, number> = fieldOf('grassy');
+/** GLSL: a number a cover (WOODED, GRASSY), by its place in COVERS. */
+export const ofCoverGlsl = (name: string, of: Record<Cover, number>) => `float ${name}(int i) { return ${COVERS.map((c, i) => (of[c] ? `i == ${i} ? ${f(of[c])} : ` : '')).join('')}0.0; }`;
+/**
+ * How far its thresholds move (the field at its most, either way): so many °C of warmth, so much of its rain over its dry edge (as a share); how
+ * much higher trees grow on a great mass of mountains (m, by how mountainous: Körner's mass effect); the growing season's warmth at the tree line
+ * (°C) and the warmth over which a day grows (°C).
+ */
+export const CHOICE = { warmth: 1.5, wets: 0.2, mass: 300, treeLine: 6.4, grows: 0.9 } as const;
+
+/** The mean warmth of the part of the year warmer than `CHOICE.grows` (°C), its yearly mean `mean`, half its swing `half`: a sine's mean over it. */
+export function growingWarmth(mean: number, half: number): number {
+  const a = Math.max(0.01, Math.abs(half));
+  const c = (CHOICE.grows - mean) / a;
+  if (c <= -1) return mean;
+  if (c >= 1) return CHOICE.grows - 5;
+  const t0 = Math.acos(c);
+  return mean + (a * Math.sin(t0)) / t0;
+}
+/** A place's climate as the choice reads it: its summer's, its year's and its winter's warmth so high (°C), its rain over its dry edge, its growing
+ * season's warmth (°C), how much its driest month lacks of being wet enough (mm: under 0 wet enough), how mountainous it is round it. */
+export type CoverClimate = { summer: number; warm: number; winter: number; wets: number; growing: number; dry: number; belts: number };
+
+/** The choosing field at the planet's point p (look.ts lookPoint), -1 to 1: three sizes of the planet's own noise (its salt salts.ts `choice`). GLSL choiceAt: the same. */
+export function choiceAt(p: V3): number {
+  const v = 0.55 * lookAt(p, 'choice') + 0.3 * lookAt(p, 'choice2') + 0.15 * lookAt(p, 'choice3');
+  return Math.min(1, Math.max(-1, 2.4 * (v - 0.5)));
+}
+/**
+ * A place's climate as the choice reads it, from its summer's warmth so high (°C), its rain (m a year), half its year's swing (°C), what its rain's
+ * season adds to its dry edge (m), its driest moment's rain over its year's (climate.ts CLIMATE), how mountainous it is.
+ */
+export function coverClimate(summer: number, rain: number, half: number, term: number, driest: number, belts: number): CoverClimate {
+  const warm = summer - half;
+  return { summer, warm, winter: warm - half, wets: rain / Math.max(0.02, 0.02 * warm + term), growing: growingWarmth(warm, half), dry: wetEnough(rain * 1000) - (rain * driest * 1000) / 12, belts };
+}
+/**
+ * How the land's shape moves a spot's climate (docs/LAND_UP_CLOSE_PLAN.md phase 4; TERRAIN_RULES 3.12, 5.4 step 2): a valley's floor wetter (its
+ * deep soil, its water), a ridge drier (thin soil, the wind), a hollow closed all round colder (the night's cold air pools there: a frost pocket,
+ * wholly from `frostDeep` m deep), a slope facing the equator warmer and drier, the pole's side cooler and moister (sunny: from -1 to 1 times the
+ * sine of its slope: a 30° slope some 1.5 °C and a fifth of its rain). Dry lands woodier on the pole's side, cold lands on the sun's, by themselves.
+ */
+export const SHIFTS = { floorRain: 0.35, ridgeRain: 0.25, frost: 2, frostDeep: 30, sunWarm: 3, sunDry: 0.4 } as const;
+/** A spot's summer warmth and rain, shifted by where it lies (relief.ts shapeFrom: its floor, ridge, hollow) and how sunny its slope is. GLSL: the same. */
+export function shiftedBy(summer: number, rain: number, floor: number, ridge: number, hollow: number, sunny: number): [number, number] {
+  return [summer - SHIFTS.frost * Math.min(1, hollow / SHIFTS.frostDeep) + SHIFTS.sunWarm * sunny, rain * (1 + SHIFTS.floorRain * floor - SHIFTS.ridgeRain * ridge) * (1 - SHIFTS.sunDry * sunny)];
+}
+/**
+ * How far a spot is within its woods' limits, in their tolerances' own units (its growing season's warmth over the tree line's, its rain over the
+ * woods' dry edge: the lesser), the field moving it as it moves the choice: trees fewer and smaller towards 0 (docs/LAND_UP_CLOSE_PLAN.md phase 5;
+ * TERRAIN_RULES 5.4: trees thin and shrink towards their limit, in islands, the field's). `THIN`: wholly grown from so far in; so few and so small
+ * at the limit.
+ */
+export const THIN = { within: 2, fewest: 0.2, smallest: 0.35 } as const;
+export function forestMargin(c: CoverClimate, field: number): number {
+  const mass = 0.0065 * CHOICE.mass * Math.min(1, Math.max(0, c.belts));
+  return Math.min((c.growing + mass - CHOICE.treeLine) / CHOICE.warmth, (Math.log(Math.max(1e-6, c.wets)) - Math.log(1.88)) / Math.log(1 + CHOICE.wets)) + field;
+}
+/** Each cover's share of the spot, into out (crisp: 0 or 1, but within `soft` of a border); field from -1 to 1. GLSL coverWeights: the same. */
+/** Where in COVERS each is, for the chain (its GLSL twin's `cw0_` and on). */
+const AT = Object.fromEntries(BIOME_ROWS.map((r, i) => [r.name, i])) as Record<BiomeName, number>;
+/** The covers of plants: on a world that has none, their place is its badlands', its cold ones' its frost-broken stone's (kit.ts). */
+export const PLANT_COVERS: readonly Cover[] = ['tundra', 'taiga', 'woods', 'meadows', 'steppe', 'savanna', 'jungle', 'tussock moor'];
+export const COLD_PLANTS: readonly Cover[] = ['tundra', 'taiga', 'tussock moor'];
+/** How wide the covers' borders are where a pixel is far wider than the field that breaks them near one (the planet from afar, globeGlsl.ts groundAt; the
+ * planet viewer, system/surface.ts): what their ragged borders average to over it, in their tolerance's units each way. */
+export const FAR_SOFT = 0.4;
+/** How sharp the border between a dry world's old high ground and its plains is, m (moved by the field). */
+export const HIGH_EDGE = 150;
+/** This world's kit, as its land reads it (land.ts): set once its planet is made (globe.ts). */
+export const worldKit: KitNumbers = { ...EARTHLIKE };
+/**
+ * A desert's sand seas, where its rain over its dry edge is under so much (a desert's: 0.5): its driest, some fifth of it (rule 5.2: the Sahara's ergs a fifth
+ * of it; the biomes plan's phase 3, part 08). Their edge as smooth as the climate (no choosing field: ragged, it streaked the gravel orange from 1 km up),
+ * `soft` times as wide as the covers' own. GLSL: COVER_GLSL's coverWeights, the same.
+ */
+export const ERG = { wets: 0.085, soft: 3 } as const;
+/**
+ * The cold and dry lands (phase 6; part 02's rows): under summers of 3 °C, polar desert where the land is low (under `high`, m over its sea), bare rock over
+ * it, the mountains'; a desert whose year is under `warm` °C, cold desert; where it is too cold for trees, tussock moor with hardly a season (its summer within
+ * `swing` °C of its year's mean, part 02's H < 6) and wet (w over 1), tundra else. Each edge moved by the choosing field, as the chain's others (`edge`: its
+ * tolerance, m or °C).
+ */
+export const POLAR = { high: 1100, edge: 300 } as const;
+export const COLD_DESERT = { warm: 12 } as const;
+export const MOOR = { swing: 6, edge: 1, hot: [5, 8] } as const;
+/** So many trees, of the woods', a tussock moor's giant rosettes stand in, where its year is warmer than MOOR.hot (the hot belt's high moors: part 08). */
+export const ROSETTES = 0.12;
+/** A beach: the land so high over its sea at most, m, its edge so soft (part 03: the first metres over the sea), on a world with water. */
+export const BEACH = { top: 1, soft: 0.4 } as const;
+export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity): Float32Array {
+  out.fill(0);
+  const s = Math.max(1e-6, soft);
+  // (Over 0, its first way: a margin in its tolerance's own units, moved by the field.)
+  const side = (m: number) => {
+    const t = Math.min(1, Math.max(0, (m + field + s) / (2 * s)));
+    return t * t * (3 - 2 * t);
+  };
+  const T = CHOICE.warmth;
+  const W = Math.log(1 + CHOICE.wets);
+  const lw = Math.log(Math.max(1e-6, c.wets));
+  let rest = 1;
+  const take = (i: number, k: number) => {
+    out[i]! += rest * k;
+    rest *= 1 - k;
+  };
+  take(0, side((-1 - c.summer) / T));
+  // (Under summers of 3 °C: polar desert on the low land, bare rock on the mountains.)
+  const bare = side((BARE_UNDER - c.summer) / T);
+  const polar = side((POLAR.high - above) / POLAR.edge);
+  out[AT['polar desert']]! += rest * bare * polar;
+  out[1]! += rest * bare * (1 - polar);
+  rest *= 1 - bare;
+  // (The first metres over the sea: its beach.)
+  take(AT.beach, ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, (BEACH.top - above) / (2 * BEACH.soft) + 0.5))));
+  // (A desert, and in its driest its sand seas: ERG.)
+  const desert = side((Math.log(0.5) - lw) / W);
+  const sand = ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, ((Math.log(ERG.wets) - lw) / W + ERG.soft * s) / (2 * ERG.soft * s))));
+  out[AT['sand sea']]! += rest * desert * sand;
+  const cold = side((COLD_DESERT.warm - c.warm) / T);
+  out[AT['cold desert']]! += rest * desert * (1 - sand) * cold;
+  out[9]! += rest * desert * (1 - sand) * (1 - cold);
+  rest *= 1 - desert;
+  // Woods where the growing season is warm enough for trees and it rains enough (biomes.ts: its woods' share over 0.565).
+  const mass = 0.0065 * CHOICE.mass * Math.min(1, Math.max(0, c.belts));
+  const forest = side(Math.min((c.growing + mass - CHOICE.treeLine) / T, (lw - Math.log(1.88)) / W));
+  if (forest > 0) {
+    const r = rest * forest;
+    const taiga = side((-1 - c.warm) / T);
+    const tropical = side((c.winter - 18) / T);
+    const jungle = side(-c.dry / 10);
+    out[3]! += r * taiga;
+    out[8]! += r * (1 - taiga) * tropical * jungle;
+    out[7]! += r * (1 - taiga) * tropical * (1 - jungle);
+    out[4]! += r * (1 - taiga) * (1 - tropical);
+    rest *= 1 - forest;
+  }
+  // (Too cold for trees: tussock moor where it has hardly a season and is wet, tundra else.)
+  const cold8 = side((8 - c.summer) / T);
+  const moor = side((MOOR.swing - (c.summer - c.warm)) / MOOR.edge) * side(lw / W);
+  out[AT['tussock moor']]! += rest * cold8 * moor;
+  out[2]! += rest * cold8 * (1 - moor);
+  rest *= 1 - cold8;
+  const dry = side(Math.max(-lw / W, (c.winter - 18) / T));
+  const hot = side((c.warm - 18) / T);
+  out[7]! += rest * dry * hot;
+  out[6]! += rest * dry * (1 - hot);
+  out[5]! += rest * (1 - dry);
+  // (What the world can have, kit.ts: no plants, their place badlands, frost-broken stone where it is cold; no water, no ice but its caps, and its ground
+  // by its past: its old seas' floors in its lowest, its old high ground over the lowest third of its land, its lava plains between.)
+  if (kit.noPlants > 0.5)
+    for (const p of PLANT_COVERS) {
+      const to = AT[COLD_PLANTS.includes(p) ? 'frost-broken stone' : 'badlands'];
+      out[to]! += out[AT[p]]!;
+      out[AT[p]] = 0;
+    }
+  if (kit.noWater > 0.5) {
+    const caps = side((kit.caps - c.summer) / T);
+    const sea = side((kit.oldSea - above) / HIGH_EDGE);
+    const high = side((above - kit.high) / HIGH_EDGE);
+    out.fill(0);
+    out[AT.ice] = caps;
+    out[AT['dried sea bed']] = (1 - caps) * sea;
+    out[AT['high ground']] = (1 - caps) * (1 - sea) * high;
+    out[AT['lava plain']] = (1 - caps) * (1 - sea) * (1 - high);
+  }
+  return out;
+}
+
+/** Where its year is now (shared calendar.ts yearPhase: 0 its northern spring's equinox, 0.25 its summer's solstice): Play in 3D sets it each beat. */
+export const season = { phase: 0.25 };
+/** Each cover's biome in the 2D game and its seasons' variants (summer, autumn, winter, spring), where it has them: its row's `after`. */
+const SOURCES: Record<Cover, { biome: Biome; seasons?: readonly [Variant, Variant, Variant, Variant] }> = fieldOf('after');
+/** How much later in its year a planet's south is than its north: half of it; nothing on a world without seasons (its axis hardly tilted, or one face
+ * for ever to its sun: shared seasonAt), whose covers keep their summer everywhere. */
+export const southLater = (env: Environment, seed: number) => (seasonAt(env, seed, 0) === null ? 0 : 0.5);
+/**
+ * The 2D game's ground under a cover now (its biome, and its season's look where it has them: what a step there sounds of, lib/character/surfaces.ts
+ * `groundKind`); `phase` as tonesNow's season, `southLater` more in the south.
+ */
+export function coverGround(cover: Cover, phase: number): { biome: Biome; variant?: Variant } {
+  const { biome, seasons } = SOURCES[cover];
+  if (!seasons) return { biome };
+  return { biome, variant: seasons[Math.round((((phase % 1) + 1) % 1) * 4) % 4]! };
+}
+
+/** Its tones a cover: its open ground's plants, its woods' canopy, its soil or sand. */
+export const TONES_EACH = 3;
+const rgb = (c: { r: number; g: number; b: number }, k = 1): [number, number, number] => [(c.r / 255) * k, (c.g / 255) * k, (c.b / 255) * k];
+type C3 = [number, number, number];
+const hexOf = (h: string): C3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as C3;
+const blend = (a: readonly number[], b: readonly number[], t: number): C3 => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t) as C3;
+/** Without free oxygen, no red (the rules' section 7): its grey, a little green, as bright; `rust` 1 as it is. */
+export const unrusted = (c: readonly number[], rust: number): C3 => {
+  const l = (c[0]! + c[1]! + c[2]!) / 3;
+  return blend(c, [l * 0.96, l * 1.02, l * 0.95], 0.65 * (1 - rust));
+};
+/** The colour rust gives a weathered earth, a dust (a Mars's: iron oxides, ochre to red), a basalt. */
+const RUSTED = { earth: [0.45, 0.3, 0.2], dust: [0.76, 0.48, 0.3], basalt: [0.36, 0.25, 0.19] } as const;
+/**
+ * A bare ground's tone (the biomes' table's `paint`), from its world's own rock weathered as the rules' section 7 has it, red only by its rust (kit.ts
+ * `rustOf`): `clay`, what its rain wears its rock to, darker for the wet (badlands; an early Earth's; a crystal world's in its own colours); `stone`, its
+ * rock broken by the frost, a little paler; `seabed`, an old sea's floor, pale clay, gypsum and salt; `dust`, its old high ground, the palest (an
+ * airless world's anorthosite, a Titan's ice under its dust, a Mars's red); `basalt`, its old lava plains, dark (a Titan's organic sand, dark brown).
+ * Read by its covers' tones (`seasonsOf`), and so by the planet from afar and by the planet viewer.
+ */
+export function bareTone(env: Environment, seed: number, paint: NonNullable<BiomeRow['paint']>): C3 {
+  const kind = groundKind(env);
+  const rust = rustOf(env);
+  const rock = hexOf(ROCK_COLORS[rockOf(env, seed)]);
+  if (paint === 'clay') {
+    if (env.biome === 'crystal') return rgb(landCover(env, seed).soil);
+    return unrusted(blend(blend(rock, [0.42, 0.4, 0.37], 0.45), RUSTED.earth, 0.3 * rust).map((v) => v * 0.88), rust);
+  }
+  if (paint === 'stone') return unrusted(blend(rock, [0.62, 0.62, 0.6], 0.3).map((v) => Math.min(1, v * 1.05)), rust);
+  // (A beach's sand: its rock ground pale, the paler the older; rusted a little where there is oxygen.)
+  if (paint === 'shore') return unrusted(blend(blend(rock, [0.88, 0.83, 0.72], 0.6), RUSTED.dust, 0.15 * rust), rust);
+  // (A stony desert's gravel: its rock, browned and darkened by its varnish, redder the more it has rusted.)
+  if (paint === 'reg') return unrusted(blend(blend(rock, [0.52, 0.45, 0.36], 0.45), RUSTED.earth, 0.35 * rust).map((v) => v * 0.92), rust);
+  if (paint === 'seabed') return unrusted(blend(blend(rock, [0.86, 0.83, 0.77], 0.65), RUSTED.dust, 0.25 * rust), rust);
+  if (kind === 'titan') return paint === 'dust' ? [0.5, 0.46, 0.4] : [0.22, 0.18, 0.14];
+  if (paint === 'dust') {
+    const pale = kind === 'airless' ? blend(hexOf('#bdbab3'), rock, 0.2).map((v) => v * 0.86) : blend(rock, [0.8, 0.76, 0.7], 0.35);
+    return unrusted(blend(pale, RUSTED.dust, (kind === 'mars' ? 0.75 : 0.35) * rust), rust);
+  }
+  return unrusted(blend(blend(hexOf(ROCK_COLORS.basalt), rock, 0.2), RUSTED.basalt, 0.3 * rust), rust);
+}
+/**
+ * How many of their leaves its woods' trees have in each season (summer, autumn, winter, spring): the mean of the flora's broadleaves' year (trees/kinds.ts
+ * oak, beech, birch; test/biomeShares.test.ts holds them to it), and the colour of their bare branches, seen from afar over their floor (the biomes plan's
+ * phase 2: "bare branches in winter", "with the paint under them").
+ */
+export const WOODS_LEAVES = [1, 0.9, 0.03, 1] as const;
+export const BARE_BRANCHES = [0.36, 0.32, 0.28] as const;
+/** A cover's tones in each of its seasons (summer, autumn, winter, spring), as the 2D game paints its biome there: a world's own. */
+function seasonsOf(env: Environment, seed: number, cover: Cover): number[][] {
+  const { biome, seasons } = SOURCES[cover];
+  // (A bare ground: its one tone, the same all year, from its own rock: bareTone.)
+  const paint = rowOf(cover)?.paint;
+  if (paint) {
+    const t = bareTone(env, seed, paint);
+    return [0, 1, 2, 3].map(() => [...t, ...t, ...t]);
+  }
+  return [0, 1, 2, 3].map((k) => {
+    const lc = landCover({ ...env, biome, ...(seasons ? { variant: seasons[k] } : {}) } as Environment, seed);
+    // (A steppe: the plains' grass dried towards its soil.)
+    const grass = cover === 'steppe' ? rgb(lc.grass).map((v, i) => v * 0.6 + rgb(lc.soil)[i]! * 0.4) : rgb(lc.grass);
+    // (Its soil without the red of rust where there is no oxygen to rust it: unrusted.)
+    const soil = unrusted(rgb(lc.soil), groundKind(env) === 'titan' ? 1 : rustOf(env));
+    // (Its woods' canopy as many of their leaves as are on them then, their bare branches over their floor seen through the rest: WOODS_LEAVES; in its
+    // autumn its world's own, a little redder or yellower: forms.ts.)
+    const leaves = cover === 'woods' ? WOODS_LEAVES[k]! : 1;
+    const autumn = cover === 'woods' && k === 1 ? formsKept(seed).autumn : [1, 1, 1];
+    const canopy = rgb(lc.forest, 1.3).map((v, i) => v * autumn[i]! * leaves + (soil[i]! * 0.5 + BARE_BRANCHES[i]! * 0.5) * (1 - leaves));
+    return [...grass, ...canopy, ...soil];
+  });
+}
+const kept = new Map<string, number[][][]>();
+/**
+ * Every cover's tones on a world now, for each half of the planet (its north first): its seasons' tones between them, by where its year is (`season`:
+ * 0 its north's summer's middle, a quarter its autumn's, a half its winter's...), the south half a year on (`southLater`). 2 × covers × TONES_EACH × 3 numbers.
+ */
+export function tonesNow(env: Environment, seed: number, season: number, out = new Float32Array(2 * N_COVERS * TONES_EACH * 3)): Float32Array {
+  const key = `${seed} ${env.biome} ${env.star.temperature}`;
+  let all = kept.get(key);
+  if (!all) kept.set(key, (all = COVERS.map((c) => seasonsOf(env, seed, c))));
+  const later = southLater(env, seed);
+  for (let h = 0; h < 2; h++) {
+    const s = ((((season + h * later) % 1) + 1) % 1) * 4;
+    const [a, u] = [Math.floor(s) % 4, s - Math.floor(s)];
+    const b = (a + 1) % 4;
+    for (let c = 0; c < N_COVERS; c++)
+      for (let k = 0; k < TONES_EACH * 3; k++) out[((h * N_COVERS + c) * TONES_EACH) * 3 + k] = all[c]![a]![k]! * (1 - u) + all[c]![b]![k]! * u;
+  }
+  return out;
+}
+
+/**
+ * Snow lies where it is colder than that (°C: the near land's, glTrial.ts coversHere's); the sea lies under ice so much later: where its air's month is under -3.2 °C on the Earth
+ * [S158]; how crisp its edge is at least, °C; how much of it shows through a wood's canopy; its white, a little under the ice's that never melts.
+ */
+export const SNOW = { at: -1, sea: 2.2, soft: 0.3, canopy: 0.55, white: 0.97 } as const;
+/** The covers whose plants change with the season; whether it is a wood's canopy that does, or an open land's plants (`TONES_EACH`). */
+export const CHANGING = ['woods', 'taiga', 'tundra', 'savanna'] as const satisfies readonly Cover[];
+export const CANOPY: readonly boolean[] = [true, true, false, false];
+/** What the savanna is painted in from afar (globeGlsl.ts groundAt, system/surface.ts `paint`), between its green and its dry; the others in their own summer's tones. */
+export const SAVANNA: [number, number, number] = [0.6, 0.53, 0.3];
+/**
+ * How the planet seen from afar, painted in its summer (globeGlsl.ts groundAt), turns with the season as its covers near one do: for each of `CHANGING`, in its north then
+ * in its south, how its tone now differs from what it is painted in, then that half's season (1 the middle of its summer, -1 of its winter). `now`, `summer`: tonesNow's,
+ * now and in the middle of its north's summer (whose north's half is every cover's summer); `season`: its north's. Four numbers each.
+ */
+export function turnedNow(now: Float32Array, summer: Float32Array, season: number, out: Float32Array = new Float32Array(CHANGING.length * 8)): Float32Array {
+  CHANGING.forEach((cover, i) => {
+    const tone = (COVERS.indexOf(cover) * TONES_EACH + (CANOPY[i] ? 1 : 0)) * 3;
+    for (let h = 0; h < 2; h++) {
+      for (let c = 0; c < 3; c++) out[(i * 2 + h) * 4 + c] = now[h * N_COVERS * TONES_EACH * 3 + tone + c]! - (cover === 'savanna' ? SAVANNA[c]! : summer[tone + c]!);
+      out[(i * 2 + h) * 4 + 3] = h ? -season : season;
+    }
+  });
+  return out;
+}
+
+const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+/**
+ * How many of the woods' trees are firs (the taiga's all are; the jungle's and the savanna's none): all of them where the year's warmth is `cold` °C, none
+ * where it is `warm`, so more as one climbs or goes towards the pole; the choosing field as much as `field` more or fewer, over hundreds of metres; in each
+ * grove (look.ts `groves`, 60 m) as much as `grove` (treePlaces.ts kindOf): stands of both, ever mixed, never one or the other alone (`few`).
+ */
+export const FIRS = { warm: 9, cold: -3, field: 0.35, grove: 1, few: 0.04 } as const;
+/** In a taiga, so many of its trees are conifers, the rest birches (docs/biomes-plan/08: 8 spruce or larch, 1 pine, 1 birch). */
+export const TAIGA_FIRS = 0.9;
+/**
+ * A desert's cacti, on a world that has them (forms.ts): as many as so much of a wood (some 10 a hectare where they stand thickest: part 08). A savanna's
+ * trees kept off the patches its fires keep open (look.ts `fire`): so many of them there, from none to all as its pattern goes from `open` to `shut`.
+ */
+export const CACTI = 0.25;
+export const FIRE = { open: 0.38, shut: 0.62, fewest: 0.15 } as const;
+/** How many of a savanna's trees stand at a place by its fires (its pattern there, 0 to 1). GLSL: the same in treePlacesGlsl.ts. */
+export const unburnt = (fire: number) => {
+  const t = Math.min(1, Math.max(0, (fire - FIRE.open) / (FIRE.shut - FIRE.open)));
+  return FIRE.fewest + (1 - FIRE.fewest) * t * t * (3 - 2 * t);
+};
+/** The same before its groves, at a place whose year is so warm (°C), its choosing field there. GLSL: firShare. */
+export const firShare = (warm: number, field: number) => (FIRS.warm - warm) / (FIRS.warm - FIRS.cold) + FIRS.field * field;
+/**
+ * The choosing field (GLSL, needs look.ts LOOK_GLSL; once a shader, guarded): in each pixel of the far land, or at the terrain's vertices where the
+ * cost cut is tried (terrainGlsl.ts TERRAIN_VS `field`, Play in 3D's ?landtrials).
+ */
+export const CHOICE_GLSL = `
+#ifndef CHOICE_GLSL_
+#define CHOICE_GLSL_
+// The choosing field at q (cover.ts choiceAt; look.ts, read from the eye).
+// (Its finest size, 190 m, its mean where a pixel there is wider than a fifth of it: none of it seen, nothing grows by it so far off.)
+float choiceAt(vec3 q, float px) {
+  float k = smoothstep(40.0, 120.0, px);
+  float fine = k < 1.0 ? mix(${look('choice3', 'q')}, 0.5, k) : 0.5;
+  return clamp(2.4 * (0.55 * ${look('choice', 'q')} + 0.3 * ${look('choice2', 'q')} + 0.15 * fine - 0.5), -1.0, 1.0);
+}
+#endif
+`;
+/** GLSL: coverWeights (the same), and each cover's tones now (u_tones: tonesNow's, the north's then the south's). */
+export const COVER_GLSL = `
+#ifndef COVER_GLSL_
+#define COVER_GLSL_
+uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
+// Its north's season: 1 the middle of its summer, -1 of its winter.
+uniform float u_season;
+float side_(float m, float field, float s) { return smoothstep(-s, s, m + field); }
+// Each cover's share of the spot, one float each (the card keeps them as it keeps any other, not as an array): cw0_ ice to cw9_ desert, COVERS' order.
+float ${COVERS.map((_, i) => `cw${i}_`).join(', ')};
+// Each cover's share of the spot (cover.ts coverWeights): summer, year and winter warmth so high, rain over the dry edge, the growing season's warmth,
+// what the driest month lacks (mm), how mountainous; the choosing field, -1 to 1; how soft its borders are (a pixel's worth of its margins).
+// (Its last, above: so high over its sea's level, m: a world without water's old high ground over its plains.)
+void coverWeights(float summer, float warm, float winter, float wets, float growing, float dry, float belts, float field, float s, float above) {
+${COVERS.map((_, i) => `  cw${i}_ = 0.0;`).join('\n')}
+  s = max(s, 1e-6);
+  float lw = log(max(wets, 1e-6));
+  float W = ${f(Math.log(1 + CHOICE.wets))};
+  float rest = 1.0;
+  float k = side_((-1.0 - summer) / ${f(CHOICE.warmth)}, field, s);
+  cw0_ = k;
+  rest *= 1.0 - k;
+  k = side_((${f(BARE_UNDER)} - summer) / ${f(CHOICE.warmth)}, field, s);
+  float polar_ = side_((${f(POLAR.high)} - above) / ${f(POLAR.edge)}, field, s);
+  cw${AT['polar desert']}_ = rest * k * polar_;
+  cw1_ = rest * k * (1.0 - polar_);
+  rest *= 1.0 - k;
+  k = smoothstep(${f(-BEACH.soft)}, ${f(BEACH.soft)}, ${f(BEACH.top)} - above);
+  cw${AT.beach}_ = rest * k;
+  rest *= 1.0 - k;
+  k = side_((${f(Math.log(0.5))} - lw) / W, field, s);
+  float sand_ = side_((${f(Math.log(ERG.wets))} - lw) / W, 0.0, ${f(ERG.soft)} * s);
+  cw${AT['sand sea']}_ = rest * k * sand_;
+  float cold_ = side_((${f(COLD_DESERT.warm)} - warm) / ${f(CHOICE.warmth)}, field, s);
+  cw${AT['cold desert']}_ = rest * k * (1.0 - sand_) * cold_;
+  cw9_ = rest * k * (1.0 - sand_) * (1.0 - cold_);
+  rest *= 1.0 - k;
+  float mass = ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0);
+  float forest = side_(min((growing + mass - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (lw - ${f(Math.log(1.88))}) / W), field, s);
+  if (forest > 0.0) {
+    float r = rest * forest;
+    float taiga = side_((-1.0 - warm) / ${f(CHOICE.warmth)}, field, s);
+    float tropical = side_((winter - 18.0) / ${f(CHOICE.warmth)}, field, s);
+    float jungle = side_(-dry / 10.0, field, s);
+    cw3_ += r * taiga;
+    cw8_ += r * (1.0 - taiga) * tropical * jungle;
+    cw7_ += r * (1.0 - taiga) * tropical * (1.0 - jungle);
+    cw4_ += r * (1.0 - taiga) * (1.0 - tropical);
+    rest *= 1.0 - forest;
+  }
+  k = side_((8.0 - summer) / ${f(CHOICE.warmth)}, field, s);
+  float moor_ = side_((${f(MOOR.swing)} - (summer - warm)) / ${f(MOOR.edge)}, field, s) * side_(lw / W, field, s);
+  cw${AT['tussock moor']}_ += rest * k * moor_;
+  cw2_ += rest * k * (1.0 - moor_);
+  rest *= 1.0 - k;
+  float dry_ = side_(max(-lw / W, (winter - 18.0) / ${f(CHOICE.warmth)}), field, s);
+  float hot = side_((warm - 18.0) / ${f(CHOICE.warmth)}, field, s);
+  cw7_ += rest * dry_ * hot;
+  cw6_ += rest * dry_ * (1.0 - hot);
+  cw5_ += rest * (1.0 - dry_);
+  // (What the world can have, kit.ts, worldGlsl.ts kit_ and oldSea_: no plants, their place badlands, frost-broken stone where cold; no water, no ice
+  // but its caps, its ground by its past.)
+  if (kit_.y > 0.5) {
+${PLANT_COVERS.map((p) => `    cw${AT[COLD_PLANTS.includes(p) ? 'frost-broken stone' : 'badlands']}_ += cw${AT[p]}_;\n    cw${AT[p]}_ = 0.0;`).join('\n')}
+  }
+  if (kit_.x > 0.5) {
+    float caps = side_((kit_.z - summer) / ${f(CHOICE.warmth)}, field, s);
+    float sea = side_((oldSea_ - above) / ${f(HIGH_EDGE)}, field, s);
+    float high = side_((above - kit_.w) / ${f(HIGH_EDGE)}, field, s);
+${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
+    cw${AT.ice}_ = caps;
+    cw${AT['dried sea bed']}_ = (1.0 - caps) * sea;
+    cw${AT['high ground']}_ = (1.0 - caps) * (1.0 - sea) * high;
+    cw${AT['lava plain']}_ = (1.0 - caps) * (1.0 - sea) * (1.0 - high);
+  }
+}
+// A spot's summer warmth and rain, shifted by where it lies and how sunny its slope is (cover.ts shiftedBy).
+vec2 shiftedBy(float summer, float rain, float floor_, float ridge, float hollow, float sunny) {
+  return vec2(summer - ${f(SHIFTS.frost)} * min(1.0, hollow / ${f(SHIFTS.frostDeep)}) + ${f(SHIFTS.sunWarm)} * sunny, rain * (1.0 + ${f(SHIFTS.floorRain)} * floor_ - ${f(SHIFTS.ridgeRain)} * ridge) * (1.0 - ${f(SHIFTS.sunDry)} * sunny));
+}
+// How far within its woods' limits (cover.ts forestMargin), wholly grown from THIN.within: 0 to 1.
+float grownIn(float growing, float belts, float wets, float field) {
+  float m = min((growing + ${f(0.0065 * CHOICE.mass)} * clamp(belts, 0.0, 1.0) - ${f(CHOICE.treeLine)}) / ${f(CHOICE.warmth)}, (log(max(wets, 1e-6)) - ${f(Math.log(1.88))}) / ${f(Math.log(1 + CHOICE.wets))}) + field;
+  return smoothstep(0.0, ${f(THIN.within)}, m);
+}
+// How many of its woods' trees are firs, before their groves (cover.ts firShare).
+float firShare(float warm, float field) { return (${f(FIRS.warm)} - warm) / ${f(FIRS.warm - FIRS.cold)} + ${f(FIRS.field)} * field; }
+// The growing season's warmth (cover.ts growingWarmth).
+float growingWarmth(float mean, float half_) {
+  float a = max(0.01, abs(half_));
+  float c = (${f(CHOICE.grows)} - mean) / a;
+  if (c <= -1.0) return mean;
+  if (c >= 1.0) return ${f(CHOICE.grows - 5)};
+  float t0 = acos(c);
+  return mean + a * sin(t0) / t0;
+}
+${CHOICE_GLSL}
+// What the driest moment lacks of being wet enough, mm (cover.ts coverClimate; climate.ts wetEnough).
+float dryOf(float rain, float driest) { return min(60.0, 100.0 - rain * 40.0) - rain * driest * 1000.0 / 12.0; }
+// A cover's tone now (0 its plants, 1 its canopy, 2 its soil), north (h 0) or south (h 1).
+// Its north's and its south's by how far north it is (north: 1; near the equator between them: no line along it).
+// Every cover's tone t (0 its plants, 1 its canopy, 2 its soil) summed by its share, the hemisphere h's (0 the north's, N_COVERS the south's).
+vec3 tonesOf(int h, int t) { return ${COVERS.map((_, i) => `cw${i}_ * u_tones[(h + ${i}) * ${TONES_EACH} + t]`).join(' + ')}; }
+vec3 toneOf(float north, int cover, int tone) { return mix(u_tones[(${N_COVERS} + cover) * ${TONES_EACH} + tone], u_tones[cover * ${TONES_EACH} + tone], north); }
+#endif
+`;

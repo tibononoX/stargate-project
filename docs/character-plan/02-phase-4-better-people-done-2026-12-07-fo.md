@@ -125,7 +125,7 @@ downloads went from 1,688 KB (man 1,125, recordings 564) to 430 (man 161, woman 
   out when it is drawn.
 - **A gesture:** an entry in `GESTURES` (where the hands go, what the back and the head do); in `IDLE` to be done unasked.
 - **An act:** its name in shared `ACTS`, its rule in `acts.ts`, its moments in `anim/acts.ts`.
-- **Something that stands there:** `groundOf`'s `stands`, what he bumps into and is hidden by (the DHD, which he uses with E:
+- **Something that stands there:** `groundOf`'s `stands`, what he bumps into and is hidden by (the DHD, which he uses with F:
   docs/DHD_PLAN.md phase 2).
 - **Something to climb, or to go under:** a solid in `ground.ts` (`groundOf`'s `props`; `low`: its underside): whatever has an edge
   within reach is climbed. Tried first on the test planet.

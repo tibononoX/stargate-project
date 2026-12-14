@@ -1,0 +1,89 @@
+// Play in 3D's biomes, a row each (docs/biomes-plan/02, "One table, a row a biome"; phase 1): what each one is painted after, how wooded and how grassy
+// it is, how its ground sounds, its colour on the planet viewer's map and the 2D game's biome a gate there stands in. Everything that names a cover reads
+// it from here (cover.ts, hearing.ts, place.ts, system/made.ts); a new biome is a row, its line in the chain (cover.ts `coverWeights`) and its plants.
+// The order of the rows is the covers' own (cover.ts COVERS: the shaders' `cw0_` and on). Pure.
+import type { Biome, Variant } from '@stargate/shared';
+
+/**
+ * Its warmest season under so many °C, its ground is bare: the Earth's polar deserts, stones and earth over most of them even where it is flat, their
+ * plants too few to see (docs/terrain/sources.md S142); tundra over it. One number for the land on foot, its grass, from space and on the maps.
+ */
+export const BARE_UNDER = 3;
+
+export type BiomeRow = {
+  /** Its name, the same in the viewer, the explorer, the debug figures and at the gate. */
+  name: string;
+  /** What it is painted after, one a season: the 2D game's biome and its looks (summer, autumn, winter, spring) where it has them, read for its tones and
+   * for its ground's sound (cover.ts `coverGround`); read, never changed (the 2D game is a separate game). */
+  after: { biome: Biome; seasons?: readonly [Variant, Variant, Variant, Variant] };
+  /** How much of it is wooded, its trees standing (treePlaces.ts); how much of its open ground grows grass (its tufts, turf.ts; its texture, glTrial.ts). */
+  wooded: number;
+  grassy: number;
+  /** How wet its ground is underfoot, its litter and soil (0 to 1); how far up the legs its grass comes where thickest, 1 to the knees (hearing.ts). */
+  damp: number;
+  tall: number;
+  /** Its colour on the planet viewer's map, as the 3D planet's tones. */
+  colour: readonly [number, number, number];
+  /** The 2D game's biome a gate standing there is in (place.ts `gameBiome`; salt and a dry summer aside). */
+  game: Biome;
+  /** How rough it is to the wind: its roughness length, m, as wind engineering's tables have them (hearing.ts: its shelter). */
+  rough: number;
+  /** How many rocks lie on it, 1 the most covers' (thingPlaces.ts); whether flowers, tufts and bushes grow on it, whatever its climate (its soil). */
+  rocky: number;
+  soil: number;
+  /**
+   * How much of its floor its dwarf shrubs (berry shrubs) and its pale lichen take where its climate lets them (thingPlaces.ts; the biomes plan's part 08: the
+   * taiga's floor of moss and berry shrubs, lichen where its trees stand apart, no grass).
+   */
+  shrubs: number;
+  lichen: number;
+  /** A bare ground's one tone, from its own world's rock (cover.ts `bareTone`): `clay`, the soil its rain wears its rock to; `stone`, its rock broken by the
+   * frost; `seabed`, an old sea's pale clay, gypsum and salt; `dust`, its old high ground's fine ground; `basalt`, its lava plains; `reg`, a stony desert's
+   * gravel, dark with its varnish; `shore`, a beach's sand of its own rock. None for a cover painted after the 2D game's biome. */
+  paint?: 'clay' | 'stone' | 'seabed' | 'dust' | 'basalt' | 'reg' | 'shore';
+};
+
+export const BIOME_ROWS = [
+  { name: 'ice', after: { biome: 'ice' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [236, 240, 244], game: 'ice', rough: 0.001, rocky: 0.12, soil: 0, shrubs: 0, lichen: 0 },
+  { name: 'bare rock', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [124, 116, 104], game: 'rocky', rough: 0.05, rocky: 1.5, soil: 0, shrubs: 0, lichen: 0.3 },
+  // (Their winters without the 2D game's snow on them, 'polar' and 'snowbound': snow lies where it is cold enough then, glTrial.ts coversHere. The taiga's floor
+  // moss, berry shrubs and lichen, no grass: part 08.)
+  { name: 'tundra', after: { biome: 'tundra', seasons: ['summer', 'fall', 'lakes', 'lakes'] }, wooded: 0, grassy: 1, damp: 0.25, tall: 0, colour: [128, 120, 92], game: 'tundra', rough: 0.03, rocky: 1.5, soil: 1, shrubs: 0.6, lichen: 0.5 },
+  { name: 'taiga', after: { biome: 'taiga', seasons: ['spruce', 'larch', 'thaw', 'thaw'] }, wooded: 1, grassy: 0, damp: 0.15, tall: 0, colour: [38, 74, 64], game: 'taiga', rough: 1, rocky: 1, soil: 1, shrubs: 1, lichen: 1 },
+  { name: 'woods', after: { biome: 'forest', seasons: ['mixed', 'autumn', 'winter', 'spring'] }, wooded: 1, grassy: 1, damp: 0, tall: 0, colour: [44, 92, 44], game: 'forest', rough: 1, rocky: 1, soil: 1, shrubs: 0.15, lichen: 0 },
+  { name: 'meadows', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.6, colour: [104, 144, 72], game: 'plains', rough: 0.03, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  // (The plains' grass dried towards its soil: cover.ts `seasonsOf`.)
+  { name: 'steppe', after: { biome: 'plains' }, wooded: 0, grassy: 1, damp: 0, tall: 0.35, colour: [158, 156, 92], game: 'plains', rough: 0.02, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  { name: 'savanna', after: { biome: 'savanna', seasons: ['green', 'dry', 'dry', 'green'] }, wooded: 0.25, grassy: 1, damp: 0, tall: 0.6, colour: [170, 144, 80], game: 'savanna', rough: 0.1, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  { name: 'jungle', after: { biome: 'jungle' }, wooded: 1, grassy: 0, damp: 0.55, tall: 0, colour: [24, 84, 34], game: 'jungle', rough: 1.5, rocky: 1, soil: 1, shrubs: 0, lichen: 0 },
+  // (Most deserts stone and gravel, their sand in seas of their own: the plan's phase 3, part 08; a stony one's steps on stone.)
+  { name: 'desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [176, 150, 118], game: 'desert', rough: 0.005, rocky: 1, soil: 1, shrubs: 0, lichen: 0, paint: 'reg' },
+  // The kits' grounds (docs/biomes-plan/02, "A world's kit"; 04, "Worlds that are not Earths"): where nothing grows on a world with water, its plants'
+  // place, badlands (bare clay its rain cuts into gullies: their shape waits on the land up close), frost-broken stone where it is cold; on a world
+  // without water, its ground by its past, not its climate: its old high ground over the lowest third of its land, the palest; its old lava plains,
+  // dark, under it; the floors of its old seas, where it has air, in its lowest tenth.
+  { name: 'badlands', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [150, 128, 104], game: 'desert', rough: 0.02, rocky: 1, soil: 0, shrubs: 0, lichen: 0, paint: 'clay' },
+  { name: 'high ground', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [162, 150, 134], game: 'rocky', rough: 0.01, rocky: 1.4, soil: 0, shrubs: 0, lichen: 0, paint: 'dust' },
+  { name: 'lava plain', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [74, 70, 66], game: 'rocky', rough: 0.03, rocky: 1, soil: 0, shrubs: 0, lichen: 0, paint: 'basalt' },
+  { name: 'frost-broken stone', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [138, 136, 132], game: 'rocky', rough: 0.03, rocky: 1.8, soil: 0, shrubs: 0, lichen: 0, paint: 'stone' },
+  { name: 'dried sea bed', after: { biome: 'saltflat' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [204, 196, 178], game: 'saltflat', rough: 0.002, rocky: 0.3, soil: 0, shrubs: 0, lichen: 0, paint: 'seabed' },
+  // A desert's sand seas, in its driest (cover.ts ERG): dunes, hardly a stone, nothing growing.
+  { name: 'sand sea', after: { biome: 'desert' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [222, 186, 118], game: 'desert', rough: 0.003, rocky: 0.05, soil: 0, shrubs: 0, lichen: 0 },
+  // The first metres over the sea, on a world with water (cover.ts BEACH: part 03): sand of its own rock, dune grass, palms on warm shores, pines behind cold
+  // ones (part 08), driftwood; on a world without plants its sand alone. Its steps and its sounds a sand sea's (the sea's its own: hearing.ts shoreNear).
+  { name: 'beach', after: { biome: 'desert' }, wooded: 0.1, grassy: 0, damp: 0.1, tall: 0, colour: [226, 212, 176], game: 'beach', rough: 0.01, rocky: 0.1, soil: 0, shrubs: 0, lichen: 0, paint: 'shore' },
+  // The cold and dry lands (phase 6; part 03): polar desert, the summers under 3 °C of the low land (cover.ts POLAR; bare rock stays the mountains'): dark
+  // scree, lichen on its stones, a cushion of moss now and then. Cold desert, a desert whose year is under 12 °C (COLD_DESERT): scree and grey-brown earth,
+  // grey shrubs all alike, tufts apart. Tussock moor, too cold for trees but with hardly a season (MOOR): tussocks over black peat, cushions, giant rosettes
+  // on the hot belt's high moors.
+  { name: 'polar desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0.2, tall: 0, colour: [112, 104, 92], game: 'tundra', rough: 0.03, rocky: 1.8, soil: 0, shrubs: 0, lichen: 0.6, paint: 'stone' },
+  { name: 'cold desert', after: { biome: 'rocky' }, wooded: 0, grassy: 0, damp: 0, tall: 0, colour: [150, 140, 120], game: 'desert', rough: 0.006, rocky: 0.8, soil: 1, shrubs: 0, lichen: 0.1, paint: 'reg' },
+  { name: 'tussock moor', after: { biome: 'heath' }, wooded: 0, grassy: 0, damp: 0.6, tall: 0, colour: [118, 110, 70], game: 'heath', rough: 0.02, rocky: 0.8, soil: 1, shrubs: 0.2, lichen: 0.1 },
+] as const satisfies readonly BiomeRow[];
+
+export type BiomeName = (typeof BIOME_ROWS)[number]['name'];
+/** A row by its name. */
+export const rowOf = (name: string): BiomeRow | undefined => (BIOME_ROWS as readonly BiomeRow[]).find((r) => r.name === name);
+/** One of its fields, cover by cover. */
+export const fieldOf = <K extends keyof BiomeRow>(key: K): Record<BiomeName, BiomeRow[K]> =>
+  Object.fromEntries((BIOME_ROWS as readonly BiomeRow[]).map((r) => [r.name, r[key]])) as Record<BiomeName, BiomeRow[K]>;

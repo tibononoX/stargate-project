@@ -76,7 +76,7 @@ const REGIME_WORDS: Record<Regime, string> = {
   dead: 'Dead, cold inside (the Moon)',
 };
 const ICE_WORDS: Record<(typeof ICE_AGES)[number], string> = { none: 'None', mild: 'Mild', strong: 'Strong' };
-const SEA_WORDS: Record<(typeof LONG_SEAS)[number], string> = { high: 'High (shallow seas on its continents)', level: 'Level', low: 'Low (their old floors bare)' };
+const SEA_WORDS: Record<(typeof LONG_SEAS)[number], string> = { high: 'High (shallow seas on its continents)', level: 'Level', low: 'Low (their shelves partly bare)' };
 const hours = (h: number) => (h < 48 ? `${h.toFixed(1)} h` : `${(h / 24).toFixed(h < 240 ? 1 : 0)} days`);
 const bar = (p: number) => `${p < 0.1 ? p.toFixed(3) : p < 10 ? p.toFixed(2) : p.toFixed(0)} bar`;
 
@@ -152,7 +152,7 @@ export function TuningPanel({ seed, made, tuning, onTuning }: { seed: number; ma
         id={id('spin')}
         title="Its spin and orbit"
         changed={draft.dayHours !== undefined || draft.retrograde !== undefined || draft.tilt !== undefined || draft.eccentricity !== undefined}
-        tip="Its spin sets its winds: a fast spinner has narrower belts and more storm belts (jets) a hemisphere, a slow one a single great cell, its tropics reaching far towards its poles; backwards, its winds and its coasts' climates swap sides. Its tilt sets its seasons and how far its rain belt follows the sun (monsoons). An eccentric orbit makes one hemisphere's summers short and hot, and its year a little warmer."
+        tip="Its spin sets its winds: a fast spinner has narrower belts and more storm belts (jets) a hemisphere, a slow one a single great cell, its tropics reaching far towards its poles; backwards, its winds and its coasts' climates swap sides. Its tilt sets its seasons and how far its rain belt follows the sun: a wet season under it, a dry one where it has left; how long its year is sets how deep they go: a year of weeks has hardly any. An eccentric orbit makes one hemisphere's summers short and hot, and its year a little warmer."
       >
         {number('dayHours', 'Its day (one turn)', 2, 6000, 0.01, hours, true)}
         {choice('retrograde', 'Its spin', draft.retrograde === undefined ? undefined : draft.retrograde ? 'back' : 'forward', [['forward', 'Forwards'], ['back', 'Backwards']] as const, own.retrograde ? 'backwards' : 'forwards', 'Backwards, its trade winds blow from the west and its westerlies from the east: its deserts and wet coasts change sides.', (v) => v === 'back')}
@@ -173,7 +173,7 @@ export function TuningPanel({ seed, made, tuning, onTuning }: { seed: number; ma
         id={id('water')}
         title="Its water and its age"
         changed={draft.water !== undefined || draft.age !== undefined || draft.iceAges !== undefined || draft.longSea !== undefined}
-        tip="Its water, as one even layer over it (Earth's some 2.6 km), fills its lowest land: how much of it is sea. Its star's age: how much continent its plates have grown, and how hot it still is inside. Its ice ages wear its ranges down and leave lake districts, fjords and drowned river mouths; its seas' long phase floods its continents' low middles, or bares its old sea floors."
+        tip="Its water, as one even layer over it (Earth's some 2.6 km), fills the basins between its continents: how much of it is sea, how deep; with less its land is wider, hardly higher, its rivers wearing it down towards its sea, its ocean floors shallower. Its star's age: how much continent its plates have grown, and how hot it still is inside. Its ice ages wear its ranges down and leave lake districts, fjords and drowned river mouths, and set how deep its shelves end; its seas' long phase floods its continents' low middles, or bares the inner part of its shelves."
       >
         {number('water', 'Its water', 0, 15, 0.05, (v) => `${v.toFixed(2)} km`)}
         {number('age', 'Its star’s age', 0.1, 13, 0.1, (v) => `${v.toFixed(1)} billion years`)}

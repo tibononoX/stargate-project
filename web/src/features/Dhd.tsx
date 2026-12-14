@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Planet } from '../lib/api.ts';
 import { dhdKeys } from '../lib/dhd/layout.ts';
 import type { DhdLink } from '../lib/dhd/link.ts';
-import { domeOf } from '../lib/dhd/look.ts';
+import { lookOf } from '../lib/dhd/look.ts';
 import { SHOWN } from '../lib/dhd/rise.ts';
 import { PHONE, besideGrid, gridKey, panelOf } from '../lib/dhd/view.ts';
 import { boardPanel } from '../lib/keyboard/view.ts';
@@ -71,10 +71,7 @@ export function useDhdLook(card: boolean) {
   const selected = useStore((s) => s.ui.selected);
   const poo = card && planet?.dialMode === 'dhd' ? planet.poo : null;
   const keys = useMemo(() => (poo === null ? null : dhdKeys(dhdGlyphs(GLYPHS, { poo }))), [poo]);
-  const look = useMemo(() => {
-    const dome = domeOf(gate);
-    return { keys: (keys ?? []).map((k) => dhdButton(k.glyph, gate, selected)), dome, domeNext: dome === 'armed' && redButtonClass(gate, cameFrom, selected).includes('next') };
-  }, [keys, gate, cameFrom, selected]);
+  const look = useMemo(() => lookOf(keys ?? [], gate, cameFrom, selected), [keys, gate, cameFrom, selected]);
   return useMemo(() => keys && { keys, look }, [keys, look]);
 }
 

@@ -20,6 +20,7 @@ import { Gate } from './gate/Gate.tsx';
 import { GateStrip, useStrip } from './GateAlert.tsx';
 import { Menu } from './Menu.tsx';
 import { useGateBox } from './useGateBox.ts';
+import { useKeyName } from './useKeyName.ts';
 import { PlanetScene, useViewportWidth } from './PlanetScene.tsx';
 import { useAmbience } from './useAmbience.ts';
 import { useSounds } from './useSounds.ts';
@@ -69,6 +70,7 @@ export function GatePage() {
   const [standsAt, setStandsAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const placed = useCallback((at: typeof standsAt) => setStandsAt((was) => (was && at && was.x === at.x && was.y === at.y && was.w === at.w && was.h === at.h ? was : at)), []);
   const [near, setNear] = useState(false);
+  const useKey = useKeyName(useStore((s) => s.settings.useKey));
   const setUi = useStore((s) => s.setUi);
   const toggleDhd = useCallback(() => setUi((ui) => ({ ...ui, dhdOpen: !ui.dhdOpen })), [setUi]);
   const sceneDhd = useMemo<SceneDhd | null>(() => dhd && { ...dhd, link, onPlaced: placed, onNear: setNear, onUse: toggleDhd }, [dhd, link, placed, toggleDhd]);
@@ -132,7 +134,7 @@ export function GatePage() {
           {/* The one standing by the gate, clicked ("Show DHD" does the same: the keyboard and screen readers have that). */}
           {standsAt && (
             <div className="dhdStanding" style={{ left: standsAt.x, top: standsAt.y, width: standsAt.w, height: standsAt.h }} title={dhdOpen ? 'Put the DHD away' : 'Use the DHD'} onClick={toggleDhd} aria-hidden="true">
-              {near && <span className="dhdHint">{dhdOpen ? 'E: step back' : 'E: use the DHD'}</span>}
+              {near && <span className="dhdHint">{`${useKey}: ${dhdOpen ? 'step back' : 'use the DHD'}`}</span>}
             </div>
           )}
         </div>

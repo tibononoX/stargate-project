@@ -12,10 +12,15 @@ import { bufferOf } from './ambience/kit.ts';
 import type { Rendered } from './ambience/render.ts';
 import { inPlace, pageRenderer, type Renderer } from './ambience/renderer.ts';
 import type { SoundWorld } from './ambience/world.ts';
+import { SpatialScene, type Emitter, type Hearing } from './spatial/scene.ts';
+import { AS_AT_HAND, type At } from './spatial/paths.ts';
 import { onCue } from './character/cues.ts';
 import { KEY_SPAN, strokeOf, type KeyStroke } from './keyboard/clicks.ts';
-import { LOOPS } from './sounds.ts';
+import { LOOPS, cueSound } from './sounds.ts';
 import { startsSooner } from './soundDelay.ts';
+import { TunnelSound } from './wormhole/tunnelSound.ts';
+import { WORMHOLE_SOUND } from './wormhole/sound.ts';
+import { seededRandom } from '@stargate/shared/random';
 
 const FILES = import.meta.glob('../assets/sounds/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const urlOf = (key: string) => FILES[`../assets/sounds/${key}.mp3`];
@@ -40,6 +45,14 @@ export const busOf = (key: string): 'gate' | 'ui' => (key.startsWith('ui/') ? 'u
 
 /** How much less of the place's echo what is at hand has than the gate. */
 const NEAR_ECHO = 0.4;
+/** Where a 3D world's sound is when it is nowhere (no DHD on the chart, nobody walking): beyond any sound's way. */
+const NOWHERE: At = { x: 1e7, y: 0, z: 0 };
+/**
+ * How much of its place's own echo the gate keeps in a 3D world: none in the open air, where the land heard round the ear is its echo (spatial/;
+ * the owner, 2026-12-11: the 2D game's echo there "absurdly reverberated"); all of it under the sea, in a cave or a room, whose walls the 3D world
+ * does not have yet.
+ */
+export const diffuseIn3d = (world: SoundWorld | null) => (!world || world.kind === 'open' ? 0 : 1);
 
 type Playing = { source: AudioBufferSourceNode };
 /** What lets the page sound: the browser waits for one of them. */
@@ -63,6 +76,9 @@ export class GatePath {
   private readonly echoes: { send: GainNode; echo: ConvolverNode }[];
   private live = 0;
   private asked = 0;
+  private send = 0;
+  private diffuse = 1;
+  private readonly to: AudioNode;
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -80,6 +96,7 @@ export class GatePath {
     this.air[0]!.connect(this.air[1]!);
     this.air[1]!.connect(this.level);
     this.level.connect(to);
+    this.to = to;
     this.echoes = [0, 1].map(() => {
       const send = ctx.createGain();
       send.gain.value = 0;
@@ -103,6 +120,22 @@ export class GatePath {
     this.irisGain.connect(from);
   }
 
+  /**
+   * Where the gate's sounds go out: to the master as recorded (the 2D game's ear), or into a 3D world's emitter (spatial/scene.ts), the place's own
+   * echo kept as `diffuse` of it (the land's own echoes take over there).
+   */
+  attach(into: AudioNode | null, diffuse: number, at: number) {
+    this.level.disconnect();
+    this.level.connect(into ?? this.to);
+    this.diffuseTo(into ? diffuse : 1, at);
+  }
+
+  /** How much of its place's own echo it keeps (`attach`), from `at`: what goes out left as it is. */
+  diffuseTo(diffuse: number, at: number) {
+    this.diffuse = diffuse;
+    this.echoes[this.live]!.send.gain.setTargetAtTime(this.send * diffuse, at, 0.2);
+  }
+
   /** A filter's frequency the context can play (under its Nyquist). */
   private highest(hz: number) {
     return Math.min(hz, this.ctx.sampleRate / 2 - 100);
@@ -122,7 +155,8 @@ export class GatePath {
       const next = 1 - this.live;
       this.echoes[next]!.echo.buffer = bufferOf(this.ctx, out);
       this.echoes[this.live]!.send.gain.setTargetAtTime(0, t, 0.15);
-      this.echoes[next]!.send.gain.setTargetAtTime(place.send, t, 0.15);
+      this.echoes[next]!.send.gain.setTargetAtTime(place.send * this.diffuse, t, 0.15);
+      this.send = place.send;
       this.live = next;
     });
   }
@@ -139,6 +173,8 @@ export class AudioManager {
   private master: GainNode | null = null;
   /** The gate's sounds (the gate, the DHD, the alarms: GATE_LEVEL), and the page's own (the chat's bell). */
   private gateBus: GainNode | null = null;
+  /** The DHD's own (dhd/): into the gate's bus, or in a 3D world from where the DHD stands (`hear3d`). */
+  private dhdBus: GainNode | null = null;
   private uiBus: GainNode | null = null;
   /** The soundscape, its mixer and what it is asked to play. */
   private ambienceBus: GainNode | null = null;
@@ -154,6 +190,7 @@ export class AudioManager {
   private readonly renderer = pageRenderer();
   private silence: ReturnType<typeof setTimeout> | null = null;
   private volume = 0.5;
+  private held = false;
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
   private readonly wanted = new Set<string>();
   private readonly loops = new Map<string, Playing | 'loading'>();
@@ -192,6 +229,7 @@ export class AudioManager {
     this.setLoops([]);
     this.stopRoll();
     this.stopOnce();
+    this.tunnelSound?.stop();
     this.setAmbience(null);
     if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close();
   }
@@ -202,7 +240,7 @@ export class AudioManager {
       // (One the browser paused and starts again by itself: what is wanted may have changed meanwhile.)
       this.ctx.addEventListener('statechange', () => this.running && this.synced());
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.volume;
+      this.master.gain.value = this.held ? 0 : this.volume;
       this.master.connect(this.ctx.destination);
       this.gateBus = this.ctx.createGain();
       this.gateBus.gain.value = this.gateLevel;
@@ -210,6 +248,8 @@ export class AudioManager {
       this.gatePath.near.gain.value = this.gateLevel;
       this.gatePath.place(this.gateWorld, 0);
       this.gatePath.iris(this.gate?.iris?.closed ?? false, 0);
+      this.dhdBus = this.ctx.createGain();
+      this.dhdBus.connect(this.gateBus);
       this.uiBus = this.ctx.createGain();
       this.uiBus.connect(this.master);
       this.ambienceBus = this.ctx.createGain();
@@ -221,11 +261,65 @@ export class AudioManager {
     else void this.ctx.resume().then(() => this.synced());
   };
 
+  /** A 3D world's sounds (spatial/scene.ts), its gate's among them: made the first time it is heard in 3D. */
+  private spatial: { scene: SpatialScene; gate: Emitter; dhd: { emitter: Emitter; input: GainNode; path: GatePath }; me: Emitter } | null = null;
+
+  /**
+   * Where the ear is in a 3D world (Play in 3D), where its gate and its DHD stand, where the player's character is (`me`: his steps, his breath);
+   * none of it: the 2D game's ear, in front of the gate, its sounds as recorded. Set each beat or so.
+   */
+  hear3d(h: (Hearing & { gate: At; dhd?: At | null; me?: At | null }) | null) {
+    const { ctx, master, gatePath, gateBus, dhdBus } = this;
+    if (!ctx || !master || !gatePath || !gateBus || !dhdBus) return;
+    const at = ctx.currentTime;
+    if (!h) {
+      if (!this.spatial) return;
+      gatePath.attach(null, 1, at);
+      dhdBus.disconnect();
+      dhdBus.connect(gateBus);
+      this.spatial.dhd.input.disconnect();
+      this.ambience?.placeFoley(null);
+      this.spatial.scene.close();
+      this.spatial = null;
+      return;
+    }
+    if (!this.spatial) {
+      const scene = new SpatialScene(ctx, master, this.renderer);
+      const gate = scene.emitter();
+      gatePath.attach(gate.input, diffuseIn3d(this.gateWorld), at);
+      // The DHD's presses from where it stands, through the place as the gate's are (a path of their own, into a sound of their own).
+      const emitter = scene.emitter(AS_AT_HAND);
+      const input = ctx.createGain();
+      input.gain.value = this.gateLevel;
+      const path = new GatePath(ctx, input, master, this.renderer);
+      path.place(this.gateWorld, at);
+      path.attach(emitter.input, diffuseIn3d(this.gateWorld), at);
+      dhdBus.disconnect();
+      dhdBus.connect(input);
+      // His steps and breath from where he is (the soundscape's: engine.ts placeFoley).
+      const me = scene.emitter(AS_AT_HAND);
+      this.ambience?.placeFoley(me.input);
+      this.spatial = { scene, gate, dhd: { emitter, input, path }, me };
+    }
+    this.spatial.gate.at = h.gate;
+    this.spatial.dhd.emitter.at = h.dhd ?? NOWHERE;
+    this.spatial.me.at = h.me ?? NOWHERE;
+    this.spatial.scene.hear(h, at);
+  }
+
+  /** What the 3D world's sounds were last heard by: the gate's, the DHD's and the character's ways, the land's answers (Play in 3D's debug, the tests). */
+  heard3d() {
+    const s = this.spatial;
+    return s ? { gate: s.gate.heard, dhd: s.dhd.emitter.heard, me: s.me.heard, land: s.scene.land } : null;
+  }
+
   /** The place the gate's sounds are heard in (the current planet's sound world), or none (the open air, as recorded). */
   setGatePlace(world: SoundWorld | null) {
     if (world === this.gateWorld) return;
     this.gateWorld = world;
+    if (this.ctx && this.spatial) for (const path of [this.gatePath, this.spatial.dhd.path]) path?.diffuseTo(diffuseIn3d(world), this.ctx.currentTime);
     if (this.ctx) this.gatePath?.place(world, this.ctx.currentTime);
+    if (this.ctx) this.spatial?.dhd.path.place(world, this.ctx.currentTime);
   }
 
   /**
@@ -303,7 +397,7 @@ export class AudioManager {
     this.byHand = mix;
     this.gateLevel = GATE_LEVEL * 10 ** (gate / 20);
     this.ambience?.setByHand(mix);
-    if (this.ctx) for (const bus of [this.gateBus, this.gatePath?.near]) bus?.gain.setTargetAtTime(this.gateLevel, this.ctx.currentTime, 0.02);
+    if (this.ctx) for (const bus of [this.gateBus, this.gatePath?.near, this.spatial?.dhd.input]) bus?.gain.setTargetAtTime(this.gateLevel, this.ctx.currentTime, 0.02);
   }
 
   /** What comes out, for the sound tester's meter and spectrum: made the first time it is asked for. */
@@ -315,6 +409,24 @@ export class AudioManager {
       this.master.connect(this.output);
     }
     return this.output;
+  }
+
+  /**
+   * What the wormhole one travels through sounds like from inside (lib/wormhole/tunnelSound.ts): under the master alone, the tunnel being a place of its own, whatever
+   * world one leaves. None while the page has no sound yet.
+   */
+  tunnel(): TunnelSound | null {
+    if (!this.ctx || !this.master) return null;
+    // (Out through the arrival gate at its end, as it flashes white, the gate's own sound as one steps in: one of them for each trip.)
+    const surface = (seed: number) => this.load(cueSound('travelWormhole', undefined, seededRandom(seed, 3)));
+    return (this.tunnelSound ??= new TunnelSound(this.ctx, this.master, this.renderer, WORMHOLE_SOUND, { surface, gateTrim: () => this.gateLevel / GATE_LEVEL }));
+  }
+  private tunnelSound: TunnelSound | null = null;
+
+  /** The audio clock's time for what is drawn at `when` (ms, on the computer's clock: performance.timeOrigin + a beat's), the sound heard with it as it is seen. */
+  clockAt(when: number): number {
+    const { ctx } = this;
+    return ctx ? ctx.currentTime + (when - performance.timeOrigin - performance.now()) / 1000 - startsSooner(ctx) : 0;
   }
 
   setAmbienceMuted(ids: Iterable<string>) {
@@ -347,6 +459,7 @@ export class AudioManager {
       // The gate as it is when the soundscape starts: no startle nor kawoosh for what was already under way.
       this.ambience.setGate(this.gate, false);
       this.ambience.setByHand(this.byHand);
+      if (this.spatial) this.ambience.placeFoley(this.spatial.me.input);
     }
     this.ambience.setVolume(this.ambienceVolume);
     this.ambience.setPlace(this.place);
@@ -367,8 +480,19 @@ export class AudioManager {
 
   setVolume(volume: number) {
     this.volume = volume;
-    if (this.master && this.ctx) this.master.gain.setValueAtTime(volume, this.ctx.currentTime);
+    if (this.master && this.ctx && !this.held) this.master.gain.setValueAtTime(volume, this.ctx.currentTime);
     this.heard();
+  }
+
+  /**
+   * Held: all of it plays, none of it is heard; let go, it rises over a second. The world at the end of a wormhole, still hidden by it (Play in 3D:
+   * tuner/camera/voyage.ts): its page is opened by one that already sounds, so it starts at once where the browser lets it, else at the next click or key.
+   */
+  hold(on: boolean) {
+    if (on === this.held) return;
+    this.held = on;
+    if (on) this.unlock();
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(on ? 0 : this.volume, this.ctx.currentTime, on ? 0.01 : 0.3);
   }
 
   private load(key: string): Promise<AudioBuffer | null> {
@@ -389,7 +513,7 @@ export class AudioManager {
   }
 
   private start(key: string, buffer: AudioBuffer, when: number, loop = false): Playing | null {
-    const bus = busOf(key) === 'ui' ? this.uiBus : this.gateBus;
+    const bus = busOf(key) === 'ui' ? this.uiBus : key.startsWith('dhd/') ? this.dhdBus : this.gateBus;
     if (!this.ctx || !bus) return null;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;

@@ -72,13 +72,13 @@ step 7, when the owner says).
   eddies a third their size, up to 8 °C, from 15° of latitude on; an east coast takes half its ocean's west; each band 8° wide (wider, the warm
   and the cold one cancelled each other). Seed 3000's northern ice edge over the sea now from 42.5° to 58.5°, open water reaching poleward on its
   oceans' east sides; seed 7's southern one, round a pole with no land to turn a current, 51.5° to 59°, by its meanders.
-- **Not yet**: the rain belt capped at 25° over land and 7° over the sea, whatever the tilt (a world tilted 70° keeps a 50 °C summer pole dry:
-  the research puts the belt at its warmest latitude); the world's mean rain grows with its warmth without an energy limit (hot dim worlds rain
-  more than their sunlight could evaporate); westerlies all the way between a fast spinner's jets, where easterlies blow; on hot worlds
-  rainforest still outnumbers savanna (their dry seasons stay too wet in the band's floor); seed 3000's east coasts in the
-  subtropics some 0.9 m, Earth's 1.1 to 1.5; a locked world's climate by the point under its sun (the map turns it as any other, as before); clouds from the climate for the
-  3D sky (worked out, `Climate.cloud`, not used); the far land's look by its class (cloud forest, heath, monsoon woods: the 3D world has its
-  few quick biomes); the game's own worlds' weather and biome from their gate's cell (the order of TERRAIN_RULES section 0, its step 7).
+- **Since** (2026-12-12): dry seasons that are dry, measured on the Earth's land ([4.7-dry-season.md](../terrain/4.7-dry-season.md)).
+- **Not yet**: the rain belt capped at 25° over land, whatever the tilt (a world tilted 70° keeps a 50 °C summer pole dry); the world's mean rain
+  grows with its warmth without an energy limit (hot dim worlds rain more than their sunlight could evaporate); westerlies all the way between a fast
+  spinner's jets, where easterlies blow; seed 3000's east coasts in the subtropics some 0.9 m, Earth's 1.1 to 1.5; a locked world's climate by the
+  point under its sun (the map turns it as any other, as before); clouds from the climate for the 3D sky (worked out, `Climate.cloud`, not used); the
+  far land's look by its class (cloud forest, heath, monsoon woods: the 3D world has its few quick biomes); the game's own worlds' weather and biome
+  from their gate's cell (the order of TERRAIN_RULES section 0, its step 7).
 
 
 ## Phase 7c: volcanoes, from the research (done 2026-12-09)
@@ -137,10 +137,10 @@ TERRAIN_RULES 3.9, each where its conditions meet (the owner's decision 11). The
      (the water's third number under 0, `LOESS_SHOWS`: globeGlsl.ts groundAt, system/surface.ts).
   5. **Inselbergs**: a continent's crust 1,500 km and more from its plates' edges, Köppen's A, Cw or Cfa, low and flat: a lattice of domes 50 to
      400 m high, some 12 km apart.
-  6. **Canyons**: a river of 500 m³/s and more across land over 1,500 m high under less than 400 mm of rain, 2 cells in a row at least, **where its
-     fall lets it cut 250 m and more**: its valleys made once with every river that might, then with those alone (valleys.ts `canyon`: its bed down
-     to its fall, 1,800 m at most; walls at 50°, no floodplain), their walls in steps of 100 to 150 m. 0 to 11 rivers a world on 20 seeds, 180 to
-     1,800 m deep.
+  6. **Canyons**: a river of 500 m³/s and more across land over 800 m high (1,500 until the land came down to the Earth's height, 2026-12-12:
+     docs/terrain/2.13-land-over-the-sea.md) under less than 400 mm of rain, 2 cells in a row at least, **where its fall lets it cut 250 m and more**:
+     its valleys made once with every river that might, then with those alone (valleys.ts `canyon`: its bed down to its fall, 1,800 m at most; walls
+     at 50°, no floodplain), their walls in steps of 100 to 150 m. 0 to 11 rivers a world on 20 seeds, 180 to 1,800 m deep.
   7. **A dried sea's gorges**: `History.mayHaveDried`, a sea cut off from the ocean (0.2 to 15 % of all sea cells), its shores under 500 mm of rain:
      its rivers' mouths cut 600 to 2,000 m under it (valleys.ts `dried`). None among the 20 seeds looked at: tested from facts made for it.
   8. **Megafloods**: strong ice ages; three in ten of the rivers of 150 m³/s and more the old ice's edge crossed: 5 cells down them scoured (bare
@@ -181,7 +181,7 @@ started; where the code departs from the rules, and what of them is not started,
 ## Phase 9: water at one's feet
 
 The trial's near land: a river or a lake by the gate drawn as the land round it is (its surface, its banks, its sound through the place), and the
-far land's water meeting it.
+far land's water meeting it. Not started; for the water the map already has, planned as docs/BIOMES_PLAN.md phase 4 (2026-12-12).
 
 
 ## The owner's decisions (TERRAIN_RULES section 13)

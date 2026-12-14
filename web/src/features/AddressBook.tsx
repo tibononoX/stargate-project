@@ -37,15 +37,15 @@ export function setDestination(entry: AddressEntry): void {
   void send('gate:queue', { glyphs });
 }
 
-/** `place`: beside the DHD, or on a phone over it; there (`open`) whenever the DHD is up. */
-export function AddressBook({ place, open, style }: { place: 'beside' | 'above'; open: boolean; style: CSSProperties }) {
+/** `place`: beside the DHD, or on a phone over it; there (`open`) whenever the DHD is up. `canonOnly`: the canon worlds alone are in it (Play in 3D, for now), none of what shows or hides the others. */
+export function AddressBook({ place, open, style, canonOnly = false }: { place: 'beside' | 'above'; open: boolean; style: CSSProperties; canonOnly?: boolean }) {
   const planets = useStore((s) => s.planets);
   const planet = useStore(currentPlanet);
   const ui = useStore((s) => s.ui);
   const bookmarks = useStore((s) => s.bookmarks);
 
   const [query, setQuery] = useState('');
-  const all = planet ? addressBook(planets, planet, ui.addressFilters, bookmarks) : [];
+  const all = planet ? addressBook(planets, planet, canonOnly ? { ...ui.addressFilters, canon: true } : ui.addressFilters, bookmarks) : [];
   const { here, others, count } = addressBookView(all, query);
 
   return (
@@ -64,7 +64,7 @@ export function AddressBook({ place, open, style }: { place: 'beside' | 'above';
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
         />
-        <AddressFilters />
+        <AddressFilters canonOnly={canonOnly} />
       </header>
       <ul className="planetList">
         {here && (
@@ -139,7 +139,7 @@ export function Star({ entry }: { entry: AddressEntry }) {
 }
 
 /** What the book shows, and the galaxy map with it: kept in this browser (lib/settings.ts). */
-export function AddressFilters() {
+export function AddressFilters({ canonOnly = false }: { canonOnly?: boolean }) {
   const planets = useStore((s) => s.planets);
   const filters = useStore((s) => s.ui.addressFilters);
   const setUi = useStore((s) => s.setUi);
@@ -152,12 +152,16 @@ export function AddressFilters() {
       <button type="button" className="abChip unreachable" aria-pressed={filters.unreachable} title={`Unreachable addresses. ${UNREACHABLE_TIP}`} onClick={() => toggle('unreachable')}>
         Unreachable
       </button>
-      <button type="button" className="abChip players" aria-pressed={filters.players} title="Players' planets" onClick={() => toggle('players')}>
-        Players&apos;
-      </button>
-      <button type="button" className="abChip canon" aria-pressed={filters.canon} title="The canon worlds of the series" onClick={() => toggle('canon')}>
-        Canon
-      </button>
+      {!canonOnly && (
+        <>
+          <button type="button" className="abChip players" aria-pressed={filters.players} title="Players' planets" onClick={() => toggle('players')}>
+            Players&apos;
+          </button>
+          <button type="button" className="abChip canon" aria-pressed={filters.canon} title="The canon worlds of the series" onClick={() => toggle('canon')}>
+            Canon
+          </button>
+        </>
+      )}
       {planets.some((p) => p.hidden) && (
         <button type="button" className="abChip found" aria-pressed={filters.found} title="The hidden worlds you have been to" onClick={() => toggle('found')}>
           Found

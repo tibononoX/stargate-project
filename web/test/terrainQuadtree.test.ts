@@ -15,6 +15,7 @@ import {
   nodeAt,
   rangesOf,
   selected,
+  shareFor,
   sphereOf,
   vertexAt,
   wayAt,
@@ -46,13 +47,17 @@ const near = (d: V3, m: number): V3 => {
   const r = unit([random() - 0.5, random() - 0.5, random() - 0.5]);
   return unit([d[0] + (r[0] * m) / R, d[1] + (r[1] * m) / R, d[2] + (r[2] * m) / R]);
 };
-const eyes: { name: string; eye: V3; high: number }[] = [2, 40, 300, 3000, 30_000, 300_000, 4_000_000, 40_000_000].flatMap((high, k) => {
-  const d = unit([0.31 + k * 0.17, -0.62 + k * 0.11, 0.45 - k * 0.07]);
-  return [{ name: `${high} m up`, eye: d.map((c) => c * (R + high)) as unknown as V3, high }];
-});
-// (And at a cube's corner and on a face's edge, where faces meet.)
-eyes.push({ name: 'over a corner', eye: unit([1, 1, 1]).map((c) => c * (R + 500)) as unknown as V3, high: 500 });
-eyes.push({ name: 'over an edge', eye: unit([1, 0.2, 1]).map((c) => c * (R + 50)) as unknown as V3, high: 50 });
+// (So high over the ground there, its sea's surface where it is under it; and at a cube's corner and on a face's edge, where faces meet.)
+const over = (name: string, way: V3, high: number): { name: string; eye: V3; high: number; ground: number } => {
+  const d = unit(way);
+  const ground = Math.max(0, mapAt(map.cells, map.size, aside(d, map.radiusKm))[0]!);
+  return { name, eye: d.map((c) => c * (R + ground + high)) as unknown as V3, high, ground };
+};
+const eyes = [
+  ...[2, 40, 300, 3000, 30_000, 300_000, 4_000_000, 40_000_000].map((high, k) => over(`${high} m up`, [0.31 + k * 0.17, -0.62 + k * 0.11, 0.45 - k * 0.07], high)),
+  over('over a corner', [1, 1, 1], 500),
+  over('over an edge', [1, 0.2, 1], 50),
+];
 
 const ranges = rangesOf(R, TERRAIN_DEFAULTS);
 const key = (n: Node) => `${n.face},${n.depth},${n.i},${n.j}`;
@@ -215,6 +220,43 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
     }
   });
 
+  it('still meets its neighbours drawn in detail as little far as its pieces’ room may ask: to a K of 1.4 in a face’s middle, 1 by its edge, 0.9 at its corner', () => {
+    // (Its nodes smaller there: shareFor. Those in sight: the planet hides the great ones of its other faces.)
+    for (const [K, d] of [[1.4, [0.04, 1, 0.07]], [1, [1, 0.2, 0.98]], [0.9, [1, 0.97, 0.98]]] as const)
+      for (const high of [2, 400]) {
+        const eye = unit(d).map((c) => c * (R + high)) as unknown as V3;
+        const drawn = selected(eye, R, 0, rangesOf(R, { ...TERRAIN_DEFAULTS, K, finest: 48 * K }), cull);
+        let [worst, met] = [0, 0];
+        for (const x of drawn)
+          for (const [a, b] of around(x))
+            for (const there of owners(drawn, unit(faceWay(x.node.face, ...gridAt(x.node, a, b))))) [worst, met] = [Math.max(worst, Math.abs(there.depth - x.node.depth)), met + 1];
+        expect(worst, `K ${K}, ${high} m up`).toBe(1);
+        expect(met, `K ${K}, ${high} m up`).toBeGreaterThan(500);
+      }
+  });
+
+  it('is drawn in detail less far only for want of room for its pieces, and as far as it is set again once there is', () => {
+    const beat = { room: 1024, used: 1000, waiting: 0, full: false };
+    // (All there, whatever room is left: as it is. Some still waiting for their tiles: as it is.)
+    expect(shareFor(1, 4, beat)).toBe(1);
+    expect(shareFor(0.8, 4, beat)).toBe(0.8);
+    expect(shareFor(0.8, 4, { ...beat, used: 300, waiting: 5 })).toBe(0.8);
+    // (No room: less far, the more the more are wanting, never under a K of 0.9.)
+    const [few, many] = [10, 500].map((waiting) => shareFor(1, 4, { ...beat, used: 1024, waiting, full: true }));
+    expect(few).toBeLessThan(1);
+    expect(few).toBeGreaterThan(0.97);
+    expect(many).toBeLessThan(0.85);
+    let share = 1;
+    for (let k = 0; k < 100; k++) share = shareFor(share, 4, { ...beat, used: 1024, waiting: 500, full: true });
+    expect(share * 4).toBeCloseTo(0.9, 9);
+    expect(shareFor(0.1, 4, { ...beat, used: 1024, waiting: 500, full: true })).toBe(0.1);
+    // (Room again: a little further each beat, to all of it.)
+    const next = shareFor(share, 4, { ...beat, used: 300 });
+    expect(next / share).toBeCloseTo(1.01, 9);
+    for (let k = 0; k < 200; k++) share = shareFor(share, 4, { ...beat, used: 300 });
+    expect(share).toBe(1);
+  });
+
   it('culls only what the solid planet hides, or what is past the eye\'s sides', () => {
     let culled = 0;
     for (const { eye } of eyes)
@@ -245,7 +287,7 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
     const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const count = (x: Drawn[]) => x.reduce((s, y) => s + [1, 2, 4, 8].filter((b) => y.quarters & b).length, 0);
     const tight: Culling = { heights: (n) => [bounds.of(n).low - 50, bounds.of(n).high + 50], lowest: cull.lowest };
-    for (const { name, eye, high } of eyes) {
+    for (const { name, eye, high, ground } of eyes) {
       const d = unit(eye);
       const east = unit(cross([0, 1, 0], d));
       const north = cross(d, east);
@@ -256,11 +298,12 @@ describe("the planet's quadtree", { timeout: 120_000 }, () => {
       const side = (axis: V3, half: number, sign: number) => unit(ahead.map((c, i) => c * Math.sin(half) + sign * axis[i]! * Math.cos(half)) as unknown as V3);
       // (90 degrees wide, 60 tall: level near the ground, looking down from high up.)
       const planes = [plane(side(east, Math.PI / 4, 1)), plane(side(east, Math.PI / 4, -1)), plane(side(up, Math.PI / 6, 1)), plane(side(up, Math.PI / 6, -1))];
-      // (Up to twice as many near a cube's corner, its nodes smallest there: 2,056 over one.)
-      expect(count(selected(eye, R, 0, ranges, { ...tight, planes })), name).toBeLessThan(2500);
-      expect(count(selected(eye, R, 0, ranges, cull)), name).toBeLessThan(10_000);
+      // (From 2 m over 1,500 places on the land of six worlds, 2026-12-12: some 1,670 on the whole, a tenth of them over 2,450. Up to twice as many near a cube's corner, its nodes
+      // smallest there, or among mountains.)
+      expect(count(selected(eye, R, ground, ranges, { ...tight, planes })), name).toBeLessThan(3300);
+      expect(count(selected(eye, R, ground, ranges, cull)), name).toBeLessThan(10_000);
       // (Its finest wherever the eye is within the finest's range of the ground.)
-      if (high < ranges.range[LEAF]!) expect(selected(eye, R, 0, ranges, cull).some((x) => x.node.depth === LEAF), name).toBe(true);
+      if (high < ranges.range[LEAF]!) expect(selected(eye, R, ground, ranges, cull).some((x) => x.node.depth === LEAF), name).toBe(true);
     }
   });
 

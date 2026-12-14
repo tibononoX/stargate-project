@@ -9,9 +9,11 @@ A whole planet needs places the game has no biome or look for. Proposed, as **lo
 
 The owner's decision 4: the work on biomes themselves is for later; **now the map needs their kinds and names**, so that it can tell every place
 what it is and the art can be built on them one by one. So: every name below joins the shared list of looks (`VARIANTS`, environment.ts) or of
-biomes as a name and a rule of where it lies (section 5), each drawn for now as the nearest look the game has (a `reg` as the desert's own, a
+biomes as a name and a rule of where it lies (section 5) (since 2026-12-13 in Play in 3D's own biome table instead, the 2D game being a separate
+game: docs/biomes-plan/06, B14), each drawn for now as the nearest look the game has (a `reg` as the desert's own, a
 `steppe` as the plains', a `craters` as the rocky `barren`), its own art later. Titans are looks of ice. The places that are not looks (an
-oasis, a river, a lakeshore, polygons, the twilight ring) are features on the map, not names in the list.
+oasis, a river, a lakeshore, polygons, the twilight ring) are features on the map, not names in the list. How each of them is made and drawn in
+Play in 3D, and in what order: docs/BIOMES_PLAN.md (planned 2026-12-12, not started).
 
 | Missing | Where it comes from | Proposed |
 |---|---|---|
@@ -52,7 +54,8 @@ moons (`moons.ts` `MoonSurface`) and for later.
 - **Weathering by climate** (the soils): hot and wet, iron red and ochre (laterite); temperate, brown; cold and wet under conifers, grey and leached
   pale under a dark top; grassland, black (thick humus); dry, pale, a salt or lime crust, rock darkened by desert varnish; frozen, grey-brown.
 - **Oxygen**: rust needs it. A world without free oxygen has no red soils or red deserts: its weathered rock stays grey, green-grey, dark (the early
-  Earth's). A thin carbon dioxide air with a trace of oxygen (a Mars) rusts its dust slowly red over billions of years. `gases.o2` decides.
+  Earth's). A thin carbon dioxide air with a trace of oxygen (a Mars) rusts its dust slowly red over billions of years. `gases.o2` decides, from
+  some 2 % of the Earth's (red beds); a Mars's trace is its carbon dioxide's, split by its star's ultraviolet, so it rusts where its numbers give none.
 - **Sand**: its rock's: quartz pale gold (most deserts), basalt black (volcanic beaches), gypsum white, coral pink-white, organic dark (Titan).
 - **Space weathering**: an airless world darkens and reddens with age; its fresh craters and rays bright, its old ones the ground's.
 - **Ice**: white fresh, blue where clear and deep, grey-brown where dusty; tinted by what the star's wind and dust do to it.

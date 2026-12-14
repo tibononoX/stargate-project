@@ -30,7 +30,7 @@ export const INSELBERGS = { inside: 1500, mountains: 0.15, under: 1200 };
  * `over` m high and no more mountainous than `mountains`, for `run` cells in a row at least, where its fall lets it cut `least` m and more under
  * its plateau (`deep` at most); its walls as steep as `side` (their slope), in beds `step` to `step + stepMore` m thick.
  */
-export const CANYONS = { flow: 500, rain: 0.4, over: 1500, mountains: 0.25, run: 2, least: 250, deep: 1800, side: 1.2, step: 100, stepMore: 50 };
+export const CANYONS = { flow: 500, rain: 0.4, over: 600, mountains: 0.25, run: 2, least: 250, deep: 1800, side: 1.2, step: 100, stepMore: 50 };
 /** A dried sea: one cut off from its ocean, `least` to `most` of all its seas' cells, the land round it drier than `rain` m a year; its rivers cut `deep` to `deep + deepMore` m under it. */
 export const DRIED = { least: 0.002, most: 0.15, rain: 0.5, deep: 600, deepMore: 1400 };
 /** Megafloods: `rare` of the rivers of `flow` m³/s and more its old ice's edge crossed (either way: its ice dammed them), on a world with strong ice ages; scoured `reach` cells down it, `deep` m at most. */
@@ -81,8 +81,8 @@ export type MarkFacts = {
   glacial: Uint8Array;
   iceLay: Uint8Array;
   history: History;
-  /** Where its wind comes from at a latitude (degrees), as an east and a north share (climate.ts windFrom). */
-  windFrom: (latitude: number) => readonly [number, number];
+  /** The way its wind comes from at a place, along its ground (climate.ts windAt). */
+  windAt: (d: V3) => V3;
   cellAt: (x: number, y: number, z: number) => number;
   /** A first-level cell's side, radians. */
   cellRad: number;
@@ -212,11 +212,9 @@ export function marksOf(f: MarkFacts): Marks {
     if (!from) continue;
     let d = f.ways[c]!;
     for (let k = 1; k <= LOESS.reach; k++) {
-      const [e, nn] = f.windFrom((Math.asin(Math.max(-1, Math.min(1, d[1]))) * 180) / Math.PI);
-      const east = unit(cross([0, 1, 0], d));
-      const north = cross(d, east);
       // (Downwind: away from where it comes.)
-      d = unit([d[0] - (east[0] * e + north[0] * nn) * f.cellRad, d[1] - (east[1] * e + north[1] * nn) * f.cellRad, d[2] - (east[2] * e + north[2] * nn) * f.cellRad]);
+      const wind = f.windAt(d);
+      d = unit([d[0] - wind[0] * f.cellRad, d[1] - wind[1] * f.cellRad, d[2] - wind[2] * f.cellRad]);
       const to = f.cellAt(d[0], d[1], d[2]);
       if (!holds(to)) continue;
       dust[to] = dust[to]! + from * LOESS.kept ** k;

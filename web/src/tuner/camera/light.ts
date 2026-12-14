@@ -40,3 +40,19 @@ export function lightOf({ light, moonless, sky, sun, moons, shows, wash }: { lig
     wash: { color: wash ? [wash.color.r / 255, wash.color.g / 255, wash.color.b / 255] : [0, 0, 0], amount: wash?.amount ?? 0 },
   };
 }
+
+/**
+ * The shade's light from the real sky (the owner's request, 2026-12-11; docs/land-up-close-plan/10-one-ground-at-every-distance.md, after phase 1):
+ * the sky's own colour over the horizon as Play in 3D draws it (glSky360.ts `skyLight`, the eye's meter: any scale), the shade as bright as
+ * lightOf made it, the sun's part the rest of the same light (each colour's shade no more than all of its light: nothing added, none below
+ * nothing). Before, the shade took the 2D land's light's colour, a little tinted by the 2D sky's, and a meadow world's olive came out in the
+ * shade of a snowfield. None measured (an old card draws no floats): as lightOf made it.
+ */
+export function shadedBy(land: LandLight, sky: V3 | null): LandLight {
+  const seen = sky ? lum(sky) : 0;
+  if (!(seen > 1e-12)) return land;
+  const all = land.ambient.map((a, i) => a + land.direct[i]!) as unknown as V3;
+  const shade = lum(land.ambient);
+  const ambient = sky!.map((c, i) => Math.min(all[i]!, (shade * c) / seen)) as unknown as V3;
+  return { ...land, ambient, direct: all.map((c, i) => c - ambient[i]!) as unknown as V3 };
+}

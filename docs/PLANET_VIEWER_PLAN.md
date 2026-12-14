@@ -101,8 +101,12 @@ Apply. Once we have the best LOD we can extrapolate the smallest ones."
   pixels towards the globe's edge counted as big as they are there. Made on loading a world and again on Apply.
 - **Made apart from the page** (system/surfaceWorker.ts, surfaceBake.ts): its six faces shared among up to six workers, each making its map, then its
   faces' tiles, those along their edges first, sent on through the page to the workers of the faces next to them (its map is read aside, a few cells
-  across a face's edge), then its faces' texels. Some 7.5 s for seed 3000 on 16 cores, the page free all along (4.5 s since its tiles are made on the graphics card, docs/GPU_TERRAIN_PLAN.md); each face shown as it comes. The same
-  texture as one made all in one place (checked pixel for pixel in the browser).
+  across a face's edge), then its faces' texels. Some 7.5 s for seed 3000 on 16 cores, the page free all along (4.5 s since its tiles are made on the graphics
+  card, docs/GPU_TERRAIN_PLAN.md); each face shown as it comes. The same texture as one made all in one place (checked pixel for pixel in the browser).
+- **Its workers end with it** (2026-12-12): each held the world's map and its tiles for as long as the page lived, 1.2 GB for the six, and a browser keeps the last
+  few pages one has left, for its Back button, with all they hold: at the sixth planet opened in one tab, near 8 GB, the tab died. Ended once the last face is made,
+  a page takes some 0.5 GB, not 1.75; twelve planets one after the other, and twenty left after 3 s each, stay under 5 GB. A page left before its ground is made ends
+  them too, and starts again if one comes back to it.
 - **As the 3D world draws it from space** (system/surface.ts, globeGlsl.ts globeOver, highAt, midAt, groundAt: a change to one is a change to the
   other): its land as high as the 3D world raises it over its map (its rolling uplands, the mean of its hills and ranges), its noises the 3D world's
   where they show from space (in the gate's land's ways: the map's turned by toMap). What it is (`fieldsAt`) apart from its colour (`paint`).
@@ -131,6 +135,26 @@ then again at the box's own pixels a few rows a beat (some 1 s on a globe 940 pi
   pixels or a flat map the card's is the last.
 - **Other steps** keep the processor's small picture while turned: their colours are worked out per step, not baked. Where there is no WebGL2,
   From space does too.
+
+## Phase 7: a slider for its seasons (done 2026-12-12)
+
+The owner (2026-12-12): "I'd like a slider to preview seasons in the planet viewer". Under the map of its warmth, its rain and From space: the year from
+the middle of the north's winter to the next, "All year" for the maps as they were (`?season=` in the address, 0 to 1).
+
+- **A place's year** (system/season.ts): its climate's four moments (camera/climate.ts), drawn between them as waves, one a year and one twice a
+  year, that go through all four. Its warmth and its rain then, on their maps, in the chart and under the pointer.
+- **From space**: snow where it is under −1 °C then (Play in 3D's line), less of it seen through a wood; the sea frozen under −1.8 °C, its
+  shallows sooner, the lakes at the snow's line; how much of the planet is white, said beside the slider. Its plants in the colours of Play in 3D's covers
+  (cover.ts `tonesNow`), but each place by its own year, not by its half of the planet: leaves turn as it cools, fall in its cold, come back as it
+  warms, so the colours run towards the equator and back; kept all year where winters are mild (over 8 °C) or the year hardly changes; savannas green with
+  their rains. Play in 3D turns a whole half of the planet at once (docs/BIOMES_PLAN.md, part 02, has its mending).
+- **At once**: its ground stays baked once, in its summer's leaves; each texel also keeps how warm its year is and how much of it its changing plants
+  cover (surfaceTexture.ts `YearTexels`), and the card lays the season over it (globeGl.ts, season.ts `SEASON_GLSL`) in well under a millisecond, so it
+  follows the slider. Against the processor's picture (some 0.6 s): under 1 of 255 apart on average, in every season, on three worlds.
+- **A world with one face for ever to its sun** has no seasons (the slider says so, where its orbit is round); its maps show where its sun stands and
+  its twilight ring, its chart goes by how high its sun stands (docs/terrain/4-climate.md 4.5).
+- **Not yet**: no deeper than what falls, so cold deserts go white too. (Play in 3D's planet seen from space has its season since 2026-12-13, by its own
+  rules: docs/terrain/4.9-sea-ice.md, rule 7.)
 
 ## Later: the other planets
 

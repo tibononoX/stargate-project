@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-bench
+dist-land
 data
 .env
 # A computer's own settings, such as where its owner keeps reference pictures (web/references.ts): never in this public repo.
@@ -14,3 +15,5 @@ data
 *.db
 *.db-wal
 *.db-shm
+bench-results/
+desktop/out

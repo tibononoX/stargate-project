@@ -4,7 +4,8 @@ import type { GateState } from '@stargate/shared';
 import type { CharacterLight } from '../character/glPerson.ts';
 import type { Sunlight } from '../character/glShadow.ts';
 import { landLight } from '../gateLight.ts';
-import type { DhdButton } from '../state.ts';
+import { dhdButton, redButtonClass, type DhdButton } from '../state.ts';
+import type { DhdKey } from './layout.ts';
 import { toHead, toWorld, type DhdPlace } from './place.ts';
 
 type V3 = [number, number, number];
@@ -70,3 +71,9 @@ export function standingLight(place: DhdPlace, lit: CharacterLight, sun: Sunligh
 
 /** All it shows: each key in the layout's order, the key held down and the one the keyboard is on (its place in it, or the dome). */
 export type DhdLook = { keys: readonly DhdButton[]; dome: DomeLight; domeNext: boolean; down: number | 'dome' | null; over: number | 'dome' | null; light: DhdLight };
+
+/** What is lit on its keys and its dome: what the gate has dialled, the next symbol of the address picked (`selected`, its whole sequence; '': none). */
+export function lookOf(keys: readonly DhdKey[], gate: GateState | null, cameFrom: number | null, selected: string): Pick<DhdLook, 'keys' | 'dome' | 'domeNext'> {
+  const dome = domeOf(gate);
+  return { keys: keys.map((k) => dhdButton(k.glyph, gate, selected)), dome, domeNext: dome === 'armed' && redButtonClass(gate, cameFrom, selected).includes('next') };
+}

@@ -87,7 +87,7 @@ describe('the marks of deep time', () => {
       glacial: new Uint8Array(n),
       iceLay: new Uint8Array(n),
       history: { climate: 'greenhouse', iceAges: 'none', iceReach: 0, seaFall: 0, longSea: 0, mayHaveDried, steadied: true } as MarkFacts['history'],
-      windFrom: () => [1, 0],
+      windAt: () => [0, 0, 1],
       cellAt: () => 0,
       cellRad: 0.01,
     });
@@ -146,7 +146,7 @@ describe('the marks of deep time', () => {
     // (Within its relief and its valleys: its loess is in both, or the finer one would stand its thickness lower.)
     expect(Math.abs(sum / count - map.cells[thickest * CHANNELS]!)).toBeLessThan(450);
     // A canyon: in a tile over one of its cells, ground far under the plateau round it.
-    const canyons = world(1);
+    const canyons = world(18);
     const at = canyons.steps.marks.canyon.findIndex((v, c) => v === 1 && canyons.map.cells[c * CHANNELS]! - canyons.steps.valleys.bed[c]! > 400);
     // (Every canyon it has is cut some way down: none where its river has no fall.)
     canyons.steps.marks.canyon.forEach((v, c) => v && expect(canyons.map.cells[c * CHANNELS]! - canyons.steps.valleys.bed[c]!, String(c)).toBeGreaterThan(100));

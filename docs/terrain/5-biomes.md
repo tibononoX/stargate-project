@@ -15,7 +15,7 @@ rocky, ice, salt flat, volcanic, crystal); its microbes colour its wet places (m
 | Biome (look) | Its climate and place |
 |---|---|
 | Ice (glaciers, frozen sea) | Yearly mean under −10 °C, or above the snow line; frozen sea where the sea is |
-| Tundra | Warmest month 0 to 10 °C; permafrost; low and flat |
+| Tundra | Warmest month 3 to 10 °C; permafrost; low and flat. Under 3 °C, polar desert: stones and earth, hardly a plant [S142] (biomes.ts `BARE_UNDER`) |
 | Taiga | Yearly mean −5 to 4 °C, warmest month over 10 °C, rain over 300 mm |
 | Forest (temperate) | 4 to 18 °C, rain over 600 mm, a cold season |
 | Heath (moor, bog) | 5 to 12 °C, wet (over 900 mm), windy, on poor acid rock (granite, sandstone); the bog where it is flat and waterlogged |

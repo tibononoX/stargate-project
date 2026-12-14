@@ -3,7 +3,7 @@
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
 import { CHANNELS, faceWay, globeSteps, neighboursOf, type V3 } from '../src/tuner/camera/globeMap.ts';
-import { BASIN_AGE, carrying, evaporated, evaporating, HOLLOW, ICE_LEFT, waterOf, WATER, type WaterFacts } from '../src/tuner/camera/water.ts';
+import { BASIN_AGE, carrying, DUG, evaporated, evaporating, HOLLOW, ICE_LEFT, SPILLED, waterOf, WATER, type WaterFacts } from '../src/tuner/camera/water.ts';
 
 const YEAR = 365.25 * 86_400;
 const SIZE = 12;
@@ -103,13 +103,36 @@ describe("the planet's water on its land", () => {
     const built = lake.cells.filter((c) => w.channels[c * WATER] === 0);
     const facts = world();
     if (open.length && built.length) expect(Math.max(...open.map((c) => facts.over[c]!))).toBeLessThanOrEqual(Math.min(...built.map((c) => facts.over[c]!)) + 0.5);
-    // A hollow its last ice age's ice scoured is younger: less of it filled.
-    const young = waterOf(world({ kind: new Uint8Array(n).fill(HOLLOW.ice) })).lakes.find((l) => l.cells.includes(lake.cells[0]!))!;
-    expect(young.silted).toBeCloseTo((lake.silted * ICE_LEFT) / BASIN_AGE, 6);
+    // A hollow its last ice age's ice scoured is younger: less of it filled. (On a world a seventh as wide: here its bowl is wider than any ice ever dug, a basin ice lay in, as old as another.)
+    const on = (kind: number, km = 6371) =>
+      waterOf(world({ kind: new Uint8Array(n).fill(kind), km, length: (a, b) => angle(ways[a]!, ways[b]!) * km })).lakes.find((l) => l.cells.includes(lake.cells[0]!))!;
+    expect(lake.full).toBeGreaterThan(DUG);
+    expect(on(HOLLOW.ice).silted).toBeCloseTo(lake.silted, 6);
+    const [old, young] = [on(HOLLOW.basin, 900), on(HOLLOW.ice, 900)];
+    expect(old.full).toBeLessThan(DUG);
+    expect(old.silted).toBeGreaterThan(0);
+    expect(young.silted).toBeCloseTo((old.silted * ICE_LEFT) / BASIN_AGE, 6);
     // A basin worn fast enough is filled whole: a plain its rivers cross, no lake.
     const plain = waterOf(world({ wear: new Float32Array(n).fill(0.05) })).lakes.find((l) => l.cells.includes(lake.cells[0]!))!;
     expect(plain.plain).toBe(true);
     expect(plain.area).toBe(0);
+  });
+
+  it('lets a lake out that fills half its hollow: it has spilled over in wetter ages, and cut its way to the sea', () => {
+    let [open, closed] = [0, 0];
+    for (let rain = 0.2; rain < 1.2; rain += 0.02) {
+      const w = waterOf(world({ rain: new Float32Array(n).fill(rain), warmth: new Float32Array(n).fill(26), summer: new Float32Array(n).fill(32) }));
+      const lake = w.lakes.find((l) => l.cells.some((c) => angle(ways[c]!, BOWL) < 0.15))!;
+      const loses = (Math.max(0, 1.2 * evaporating(26) - rain) * lake.full * 1e6) / YEAR;
+      if (lake.plain) continue;
+      expect(lake.closed, `${rain}`).toBe(lake.inflow < SPILLED * loses);
+      // (What leaves it is never less than nothing: what evaporates off it is no more than comes in.)
+      expect(lake.outflow).toBeGreaterThanOrEqual(0);
+      if (lake.closed) closed++;
+      else open++;
+    }
+    expect(open).toBeGreaterThan(3);
+    expect(closed).toBeGreaterThan(3);
   });
 
   it('shrinks a lake where what evaporates off it wins, to where it loses what comes in: closed, salt, or a salt flat', () => {

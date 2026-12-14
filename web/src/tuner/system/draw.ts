@@ -62,6 +62,16 @@ export function pieces(view: View, ways: readonly V3[], w: number, h: number): [
 
 /** A latitude's circle, or a longitude's half from pole to pole, as ways of the map. */
 export const parallel = (lat: number, steps = 180): V3[] => Array.from({ length: steps + 1 }, (_, i) => wayOf(lat, -180 + (360 * i) / steps));
+/** The places where a sun that never moves, over the way `sunward`, stands so high (degrees, under 0 below their horizon): a ring round it. */
+export function ringRound(sunward: V3, height: number, steps = 180): V3[] {
+  const [up, out] = [Math.sin((height * Math.PI) / 180), Math.cos((height * Math.PI) / 180)];
+  // (It stands over the equator: the pole, and the way east of it.)
+  const side: V3 = [sunward[2], 0, -sunward[0]];
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const [c, s] = [out * Math.cos((2 * Math.PI * i) / steps), out * Math.sin((2 * Math.PI * i) / steps)];
+    return [sunward[0] * up + side[0] * c, s, sunward[2] * up + side[2] * c];
+  });
+}
 export const meridian = (lon: number, steps = 90): V3[] => Array.from({ length: steps + 1 }, (_, i) => wayOf(-90 + (180 * i) / steps, lon));
 
 /** The picture of a step's map: every pixel's colour (none off the globe), darkened along its line. */

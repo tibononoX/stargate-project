@@ -11,7 +11,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       live app kept it; `GatePath`: the gate's bus through the place (its echo, its air) and the
                       wormhole's hum through the iris; `setGatePlace`, `setGate`), volume.ts (the volume sliders' audio taper, the owner's request: a slider's
                       place a level in dB, -20 dB halfway, TAPER_DB end to end, fading to silence over its last tenth;
-                      `gainOf`, `positionOf`: what is kept and played stays the gain), ambience/ (the planets' soundscapes,
+                      `gainOf`, `positionOf`: what is kept and played stays the gain), spatial/ (the spatial sound engine, docs/SOUND_PLAN.md part 06: paths.ts the ways a sound takes to the ear, land.ts the land that answers,
+                      air.ts the air by height and the steady breeze, near.ts the planet's sound world as the land round the ear has it, scene.ts SpatialScene and its Emitters on Web Audio; the gate's its first, audio.ts hear3d), ambience/ (the planets' soundscapes,
                       docs/SOUND_PLAN.md: world.ts what a planet is to the ear (where the gate stands, what the rain falls
                       on and the wind blows through, its echo, its air: airOf, absorbOf, speedOfSound, its sky's low cloud
                       deck: cloudBase; the land round the gate: landOf, each range lib/terrain.ts draws within 9 km its
@@ -120,7 +121,7 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       the view leaves by the side; the star pole below the horizon in front; litToward: which way a
                       moon's or the giant's lit side faces), bounds.ts (path and layer boxes: every SVG layer is only as
                       big as what it holds), pace.ts (steady animations stepped as often as they visibly move, at most
-                      the limit), frameClock.ts (the game clock: the frame rate limit, every animation on its beat),
+                      the limit), frameClock.ts (the game clock: the frame rate limit, every animation on its beat, moved to the frame's own time; the screen's rate, `screenRate`),
                       fps.ts (the scene's fps counter, its own toggle), sessionLog.ts (the performance log, off by
                       default: frames, page work, clock work by beat name, scene, layers, the game's state (no name,
                       email or chat), page, browser and device each second; events, snapshots; pure, tested),

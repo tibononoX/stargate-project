@@ -18,13 +18,13 @@ const EARTH_SCATTER = 0.78 * 1 + 0.21 * 0.87 + 0.0093 * 0.86;
 const ABSORB = { ch4: [2, 0.25, 0.01] as V3, so2: [0, 0.4, 8] as V3, h2o: [2, 0.1, 0] as V3 };
 /** Ozone (made from O₂ by sunlight): the Chappuis band, Earth's amount. */
 const OZONE: V3 = [0.015, 0.035, 0.002];
-const DUST_ALBEDO: V3 = [0.97, 0.85, 0.6];
+export const DUST_ALBEDO: V3 = [0.97, 0.85, 0.6];
 /** Forward scattering per channel: dust sends blue light forward the most (Mars's blue sunsets). */
-const DUST_G: V3 = [0.62, 0.7, 0.8];
-const HAZE_ALBEDO: V3 = [0.95, 0.72, 0.42];
-const HAZE_G = 0.6;
+export const DUST_G: V3 = [0.62, 0.7, 0.8];
+export const HAZE_ALBEDO: V3 = [0.95, 0.72, 0.42];
+export const HAZE_G = 0.6;
 /** How bright airglow and starlight are: the darkest a sky with air gets (its luminance, the same on every world). */
-const NIGHT_GLOW_LUM = 0.2126 * 0.00005 + 0.7152 * 0.00008 + 0.0722 * 0.0002;
+export const NIGHT_GLOW_LUM = 0.2126 * 0.00005 + 0.7152 * 0.00008 + 0.0722 * 0.0002;
 /** The colour each gas glows at night, and dust, haze and starlight (the owner's choice: the night from the air). */
 const GLOW_HUES = {
   // Excited oxygen atoms: the green 557.7 nm line, with some of the red 630 nm one (the brightest glow, so a
@@ -87,6 +87,8 @@ export type Optics = {
   maxPath: number;
   /** 0 clear to 1 opaque: under a thick sky, brightness follows the sun's height (the light diffuses). */
   thick: number;
+  /** The share of `absorb` that is ozone (the 3D world's air lays it in a layer of its own, high up: src/tuner/camera/air.ts). */
+  ozone: V3;
 };
 
 export function optics(atmosphere: Environment['atmosphere']): Optics {
@@ -103,7 +105,7 @@ export function optics(atmosphere: Environment['atmosphere']): Optics {
   const haze = map3((c) => atmosphere.haze * 3 * smoothstep(0, 0.05, p) * [0.6, 1, 1.6][c]!);
   const extinction = map3((c) => rayleigh[c] + absorb[c] + dust[c] + haze[c]);
   const mean = (extinction[0] + extinction[1] + extinction[2]) / 3;
-  return { rayleigh, absorb, dust, haze, extinction, pressure: p, maxPath: Math.min(40, 6 / Math.max(1e-6, mean)), thick: smoothstep(0.5, 3, mean) };
+  return { rayleigh, absorb, dust, haze, extinction, pressure: p, maxPath: Math.min(40, 6 / Math.max(1e-6, mean)), thick: smoothstep(0.5, 3, mean), ozone: map3((c) => ozone * OZONE[c]) };
 }
 
 /** Relative air mass at an altitude in degrees (Kasten and Young); the horizon's ≈ 38. */

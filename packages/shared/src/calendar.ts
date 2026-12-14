@@ -29,7 +29,7 @@ const SWING: Record<Biome, number> = {
 };
 
 /** The share of a year the warmth lags behind the sunlight (an eighth: Earth's six weeks or so). */
-const LAG = 0.12;
+export const LAG = 0.12;
 
 /** A year by the seed: its length (log-even between 8 h and 5 weeks), its tilt (most between 10° and 35°, some little, a few far over), its start. */
 function rolledYear(env: Environment, seed: number): Year {

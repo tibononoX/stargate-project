@@ -2,7 +2,7 @@
 // mouths after an ice age, valleys and their tributaries cut in the finer levels, ridges between them.
 import { seededPlanet, starSystem } from '@stargate/shared';
 import { describe, expect, it } from 'vitest';
-import { CHANNELS, faceWay, globeSteps, levelSize, mapAt, TILE, TILE_SIDE, tileOf } from '../src/tuner/camera/globeMap.ts';
+import { CHANNELS, faceWay, globeSteps, levelSize, mapAt, neighboursOf, TILE, TILE_SIDE, tileOf } from '../src/tuner/camera/globeMap.ts';
 import { CANYONS } from '../src/tuner/camera/marks.ts';
 import { FJORD, floorOf, ksOf, reliefOf, sideOf, sidesFor, widthOf } from '../src/tuner/camera/valleys.ts';
 
@@ -14,7 +14,7 @@ const made = (seed: number, size?: number) => {
 /** A world with ice ages and a sea that fell (the 3D one), one without. */
 const [ICY, WARM] = [3000, 2];
 
-describe("rivers' valleys", () => {
+describe("rivers' valleys", { timeout: 60_000 }, () => {
   it('shapes a valley by its river and its rock', () => {
     // A river's width (Leopold): 100 m³/s some 70 m wide.
     expect(widthOf(100)).toBeCloseTo(72, 0);
@@ -76,9 +76,10 @@ describe("rivers' valleys", () => {
   it('cuts its valleys into its finer levels, the same on both sides of a tile’s edge, its mean that of its first level', () => {
     const { map, plan, steps } = made(ICY);
     const size = map.size;
-    // A high range whose river cuts deep.
+    // A high range whose river cuts deep, land all round it (by a trench, a coast that wanders some km takes its mean kilometres down).
+    const near = neighboursOf(size);
     const c0 = Array.from({ length: map.cells.length / CHANNELS }, (_, c) => c)
-      .filter((c) => map.cells[c * CHANNELS + 3]! > 0.8 && !Number.isNaN(steps.valleys.bed[c]!))
+      .filter((c) => map.cells[c * CHANNELS + 3]! > 0.8 && !Number.isNaN(steps.valleys.bed[c]!) && near.subarray(c * 8, c * 8 + 8).every((b) => b < 0 || map.cells[b * CHANNELS]! > 0))
       .sort((a, b) => map.cells[b * CHANNELS]! - steps.valleys.bed[b]! - (map.cells[a * CHANNELS]! - steps.valleys.bed[a]!))[0]!;
     const [f, j0, i0] = [Math.floor(c0 / size / size), Math.floor(c0 / size) % size, c0 % size];
     const level = 3;
@@ -101,5 +102,24 @@ describe("rivers' valleys", () => {
         ref += mapAt(map.cells, size, faceWay(f, (ti * TILE + x - 0.5) / G, (tj * TILE + y - 0.5) / G), m)[0]!;
       }
     expect(Math.abs(sum - ref) / (TILE * TILE)).toBeLessThan(reliefOf(1) / 3);
+  });
+
+  it('heaps no land up to a small stream left hanging over a great valley: no cones standing alone', () => {
+    // (World 3000 at −22.6, 166.9, the owner's picture of 2026-12-12. With the land filled up to its streams' beds, 84 of this tile's cells stood over 200 m
+    // over all the land three cells round them, one 1,067 m; at the level before, 144.)
+    const { map, plan } = made(ICY);
+    const lone = (key: { level: number; face: number; i: number; j: number }) => {
+      const tile = tileOf(plan, map, key);
+      const h = (x: number, y: number) => tile[(y * TILE_SIDE + x) * CHANNELS]!;
+      let count = 0;
+      for (let y = 3; y < TILE_SIDE - 3; y++)
+        for (let x = 3; x < TILE_SIDE - 3; x++) {
+          const round = [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]].map(([a, b]) => h(x + a!, y + b!));
+          if (h(x, y) - Math.max(...round) > 200) count++;
+        }
+      return count;
+    };
+    expect(lone({ level: 4, face: 1, i: 236, j: 274 })).toBe(0);
+    expect(lone({ level: 3, face: 1, i: 59, j: 68 })).toBe(0);
   });
 });

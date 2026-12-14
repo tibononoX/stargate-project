@@ -8,9 +8,9 @@ import { digestOf, sumOf, type MapDigest } from '../src/tuner/camera/mapDigest.t
 
 /**
  * Every regime, small (32 cells a face; the game's first level is 96): the 3D world's own (plates), a giant's moon kneaded by its tides (plates,
- * more heat), an Io (lava everywhere), a lid that floods over, a still lid, a dead world, an ice crust.
+ * more heat), an Io (lava everywhere), a lid that floods over, a still lid, a dead world, an ice crust; and one with one face for ever to its sun.
  */
-const WORLDS = [3000, 114, 41, 6, 86, 161, 107];
+const WORLDS = [3000, 114, 41, 6, 86, 161, 107, 66];
 /** Each made once a file. */
 const made = new Map<number, MapDigest>();
 const first = (seed: number) => made.get(seed) ?? made.set(seed, digestOf(seed)).get(seed)!;

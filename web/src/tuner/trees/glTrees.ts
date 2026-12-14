@@ -8,6 +8,7 @@
 // (camera/forest.ts) is drawn from the same materials and impostors, in its own light.
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
+import { EVEN, type Look } from './kinds.ts';
 import { MAT, STRIDE, type Tree } from './make.ts';
 
 type V3 = readonly [number, number, number];
@@ -20,7 +21,7 @@ export type TreeLevel = 'full' | 'mid' | 'impostor';
  * A tree to draw: which, how, where its foot is (x, z, m), turned so far round its trunk (radians); `shown`: the share of its pixels drawn, by a
  * dither fixed on the screen (from, to: 0 to 1; all of them if left out). Two levels of one tree fading into each other share them out.
  */
-export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number; shown?: readonly [number, number] };
+export type Planted = { tree: Tree; level: TreeLevel; at: readonly [number, number]; turn?: number; shown?: readonly [number, number]; look?: Look; size?: number };
 
 /** Where the levels change, m from the eye to the tree's middle, and over how many metres one fades into the next. */
 export const LEVEL_AT = { full: 30, mid: 70 } as const;
@@ -57,7 +58,7 @@ export const FRAME_PX = 128;
 const BAKE_SUN: V3 = [-0.45, 0.72, 0.53];
 
 /** The light, the same for the tree and its impostor: soft and wrapped, warm in the sun, cool and sky-lit in the shade. */
-const PAINT = `
+export const PAINT = `
 vec3 paint(vec3 col, vec3 n, float foliage, float ao) {
   float nl = dot(n, u_sun);
   float d = foliage > 0.5 ? smoothstep(-0.25, 0.75, nl) : smoothstep(-0.05, 0.6, nl);
@@ -71,7 +72,7 @@ vec3 paint(vec3 col, vec3 n, float foliage, float ao) {
 }`;
 
 /** The impostor's grid of ways: a way over the ground folded flat onto a square, -1 to 1 (a hemi-octahedron), and back; a picture's own frame. */
-const OCTAHEDRON = `
+export const OCTAHEDRON = `
 vec2 octOf(vec3 d) { d.y = max(d.y, 0.0); d /= abs(d.x) + abs(d.y) + abs(d.z); return vec2(d.x + d.z, d.x - d.z); }
 vec3 wayOf(vec2 uv) { float x = 0.5 * (uv.x + uv.y), z = 0.5 * (uv.x - uv.y); return normalize(vec3(x, 1.0 - abs(x) - abs(z), z)); }
 void frameOf(vec3 d, out vec3 right, out vec3 up) {
@@ -220,6 +221,324 @@ void main() {
   o = vec4(paint(col, n, foliage, ao), 1.0);
 }`;
 
+/**
+ * The flora's trees (kinds.ts), drawn by a program of their own: Play in 3D's forest (camera/forest.ts) keeps TREE_GLSL and its sources as they are
+ * until they stand in it. Their year: each leaf's own number (make.ts `treeOf` `loose`: 0.449 times it over its material's) says when it falls, whether
+ * it is a flower or a fruit, and how far its colour goes from the season's first tone to its second (`Look`, kinds.ts). Their new leaves, twigs and barks.
+ */
+export const FLORA_GLSL = `
+uniform vec3 u_toneA; uniform vec3 u_toneB; uniform float u_leaves; uniform vec4 u_bloom; uniform vec4 u_fruit; uniform float u_buds;
+bool head(int m);
+bool leafy(int m) { return m == ${MAT.beechLeaf} || m == ${MAT.oakLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.sprig} || m == ${MAT.needles} || m == ${MAT.tufts} || m == ${MAT.feather}
+  || m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.lance} || m == ${MAT.hand} || m == ${MAT.bud} || m == ${MAT.strap} || m == ${MAT.blade}
+  || head(m) || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.paddle} || m == ${MAT.heart} || m == ${MAT.beard} || m == ${MAT.lily}; }
+// A flower's head: a cup, a spike, an umbel, a globe (make.ts, flower), a bud of its form.
+bool head(int m) { return m == ${MAT.cup} || m == ${MAT.spike} || m == ${MAT.umbel} || m == ${MAT.globe}; }
+// What its year makes of a card, by its own number: 2 a fruit, 1 a flower, 0 as it is, -1 fallen. Bark and twigs stay.
+int yearOf(int m, float k) {
+  if (!leafy(m)) return 0;
+  // (A bud is a flower or a fruit, else nothing; so is a flower's head. Grass blades, an agave's swords, a mushroom never flower themselves, nor
+  // any leaf of a look whose flowers are its buds, u_buds: their flowers are their buds.)
+  bool bud = m == ${MAT.bud} || head(m);
+  // (Beards of moss stay all year, on a bare tree too.)
+  if (m == ${MAT.beard}) return 0;
+  if (!bud && (m == ${MAT.strap} || m == ${MAT.blade} || m == ${MAT.fungus} || m == ${MAT.bead} || m == ${MAT.beard} || u_buds > 0.5)) return k < u_leaves ? 0 : -1;
+  if (k < u_fruit.a) return 2;
+  if (k < u_fruit.a + u_bloom.a) return 1;
+  return !bud && k < u_leaves ? 0 : -1;
+}
+// Round heads of flowers, or of berries, in cells along the card.
+bool heads(vec2 uv, vec2 cells, float r) {
+  vec2 g = vec2(uv.x, uv.y * 0.5 + 0.5) * cells; vec2 i = floor(g); vec2 f = fract(g) - 0.5;
+  vec2 c = (vec2(h(i + 1.3), h(i + 7.9)) - 0.5) * 0.35;
+  return length(f - c) > r * (0.8 + 0.4 * h(i + 3.1));
+}
+// The distance from a point to a segment, in the card's own measure (its length along u, so many times less across v).
+float toSegment(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+// A card of leaves (the flora's broadleaves): a twig along it with four pairs of leaves and one at its end, each about a third of the card long, a
+// little wider than life: smaller than Play in 3D's one leaf a card, bigger than real ones, the card as full (the owner, 2026-12-13: one big leaf
+// too big beside a man; real-size ones too small, the crown too thin, and dear). An oak's lobed, a beech's oval, a birch's toothed, an acacia's
+// narrow feathers, combed. A point's pair found from where it is: five leaves tested a pixel, whatever the card. Which leaf (9: the twig), or -1.
+float leafWidth(int m, float x) {
+  if (x < 0.1) return 0.04;
+  if (m == ${MAT.feather}) return 0.2 * pow(sin(3.1416 * x), 0.5) * (0.6 + 0.4 * abs(sin(x * 48.0)));
+  if (m == ${MAT.lance}) return 0.14 * pow(sin(3.1416 * x), 0.6) * (1.0 - 0.2 * x);
+  if (m == ${MAT.oakLeaf}) return 0.36 * pow(sin(3.1416 * x), 0.7) * (0.6 + 0.4 * abs(sin(x * 11.0)));
+  if (m == ${MAT.birchLeaf}) return 0.44 * min(x * 2.3, (1.0 - x) * 1.4) * (0.88 + 0.12 * abs(sin(x * 30.0)));
+  return 0.34 * pow(sin(3.1416 * x), 0.8) * (1.0 - 0.3 * x);
+}
+bool inLeaf(int m, vec2 p, vec2 base, vec2 d, float l) {
+  vec2 q = p - base;
+  float x = dot(q, d) / l;
+  return x >= 0.0 && x <= 1.0 && abs(dot(q, vec2(-d.y, d.x))) / l < leafWidth(m, x);
+}
+int leafOf(int m, vec2 uv) {
+  vec2 p = vec2(uv.x, uv.y * 0.42);
+  if (abs(p.y) < 0.012 * (1.3 - uv.x) && uv.x > 0.02 && uv.x < 0.8) return 9;
+  bool oak = m == ${MAT.oakLeaf};
+  // (The pairs' feet along the twig at 0.06, 0.22, 0.38, 0.54; a leaf reaches some 0.22 further along: this pair and the one before.)
+  float last = clamp(floor((uv.x - 0.06) / 0.16), 0.0, 3.0);
+  for (int dj = 0; dj < 2; dj++) {
+    float j = last - float(dj);
+    if (j < 0.0) break;
+    for (int s = 0; s < 2; s++) {
+      int i = int(j) * 2 + s;
+      float h1 = h(vec2(float(i), 4.1)), h2 = h(vec2(float(i), 9.3));
+      vec2 d = normalize(vec2(0.62 + 0.3 * (h1 - 0.5), (s == 0 ? 1.0 : -1.0) * (0.72 + 0.2 * (h2 - 0.5))));
+      float l = 0.36 * (0.88 + 0.24 * h2) * (oak ? 0.9 + 0.2 * j / 3.0 : 1.0 - 0.15 * j / 3.0);
+      if (inLeaf(m, p, vec2(0.06 + 0.16 * j + 0.05 * float(s), 0.0), d, l)) return i;
+    }
+  }
+  return inLeaf(m, p, vec2(0.62, 0.0), vec2(1.0, 0.0), 0.38) ? 8 : -1;
+}
+bool smallLeaves(int m) { return m == ${MAT.oakLeaf} || m == ${MAT.beechLeaf} || m == ${MAT.birchLeaf} || m == ${MAT.feather} || m == ${MAT.lance}; }
+// The jungle's big leaves, one a card (the flora's): a feather palm's frond, its leaflets combed forwards from a bare stalk; a fan palm's fan, pleated,
+// cut into points to half way; a tree fern's frond, cut three times over into lace; cecropia's hand of deep lobes. Whether a point is off it.
+bool offBigLeaf(int m, vec2 uv) {
+  float u = uv.x, v = abs(uv.y);
+  if (m == ${MAT.frond}) {
+    if (v < 0.05) return false;
+    float w = 0.95 * pow(sin(3.1416 * clamp((u - 0.08) / 0.92, 0.0, 1.0)), 0.5);
+    return u < 0.08 || v > w || fract(u * 34.0 - v * 2.2) > 0.5;
+  }
+  if (m == ${MAT.fern}) {
+    if (v < 0.035) return false;
+    float w = 0.9 * pow(sin(3.1416 * clamp((u - 0.05) / 0.95, 0.0, 1.0)), 0.7) * (1.0 - 0.3 * u);
+    return u < 0.05 || v > w || fract(u * 26.0 - v * 0.8) > 0.46 || fract(v * 17.0 + u * 9.0) > 0.68;
+  }
+  vec2 p = vec2(u, uv.y * 0.8);
+  float r = length(p), a = atan(p.y, p.x);
+  if (m == ${MAT.fan}) return r > 0.95 || abs(a) > 1.4 || (r > 0.5 && fract(a * 5.2 + 0.5) < 0.12);
+  // (Cecropia's hand round the card's middle, its stalk under it: nine lobes cut nearly to the centre.)
+  vec2 c = vec2((u - 0.5) * 2.0, uv.y);
+  float rc = length(c), ac = atan(c.y, c.x);
+  if (m == ${MAT.hand}) return rc > 0.95 * (0.3 + 0.7 * pow(abs(cos(ac * 4.5)), 0.5));
+  if (m == ${MAT.paddle}) {
+    if (v < 0.05) return false;
+    float w = 0.95 * pow(sin(3.1416 * clamp((u - 0.03) / 0.97, 0.0, 1.0)), 0.35);
+    float tear = floor(u * 11.0);
+    return v > w || (v > 0.2 + 0.5 * h(vec2(tear, 5.0)) && abs(fract(u * 11.0) - 0.5) < 0.04);
+  }
+  if (m == ${MAT.heart}) return v > 0.95 * pow(sin(3.1416 * (0.1 + 0.9 * u)), 0.65) * (1.0 - 0.3 * u) || (u < 0.16 && v < 0.3 * (1.0 - u / 0.16));
+  return false;
+}
+bool bigLeaf(int m) { return m == ${MAT.frond} || m == ${MAT.fan} || m == ${MAT.fern} || m == ${MAT.hand} || m == ${MAT.paddle} || m == ${MAT.heart}; }
+// A banana's paddle, rounded at both ends, torn from its edge towards its midrib in strips; an elephant ear's heart, its two lobes either side of
+// the stalk; a beard of moss, strands hanging, ragged at their ends; cast-up weed, forked straps with bladders.
+bool offStrips(int m, vec2 uv) {
+  float u = uv.x, v = abs(uv.y);
+  if (m == ${MAT.beard}) return fract(uv.y * 4.0 + 0.3 * sin(u * 9.0)) > 0.55 || u > 0.55 + 0.45 * h(vec2(floor(uv.y * 4.0 + 0.3 * sin(u * 9.0)), 2.0));
+  float x = clamp(u * 5.0, 0.0, 5.0), cell = floor(x);
+  float strap = abs(uv.y - (h(vec2(cell, 1.0)) - 0.5) * 1.2) * 4.0;
+  return strap > 0.5 && length(vec2(fract(x) - 0.5, strap - 0.9)) > 0.3 || u > 0.98;
+}
+// A flower's head, in flower (is 1) or gone to seed (is 2): a cup of five petals; an umbel, a plate of small flowers; a globe, ragged; a spike, florets
+// narrowing up its card (u: 0 at its foot). Their seed heads smaller: a round pod, brown dots, white fluff, thin pods.
+bool offHead(int m, vec2 uv, int is) {
+  vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y);
+  float r = length(p), a = atan(p.y, p.x);
+  if (m == ${MAT.cup}) return is == 1 ? r > 0.95 * (0.68 + 0.32 * abs(cos(a * 2.5))) : r > 0.35;
+  if (m == ${MAT.umbel}) { vec2 g = fract(p * 5.0) - 0.5; return r > 0.95 || length(g) > (is == 1 ? 0.44 : 0.26); }
+  if (m == ${MAT.globe}) return r > (is == 1 ? 0.9 * (0.84 + 0.16 * sin(a * 18.0)) : 0.85 * (0.78 + 0.22 * sin(a * 30.0)));
+  float w = is == 1 ? 0.95 * pow(1.0 - uv.x, 0.45) * (0.6 + 0.4 * abs(sin(uv.x * 26.0))) : 0.35 * (1.0 - uv.x);
+  return abs(uv.y) > w || uv.x < 0.02;
+}
+// An agave's or aloe's sword: thick, tapering to a dark point, toothed along its edges. Grass: three blades a card, tapering, spreading a little.
+bool offBlade(int m, vec2 uv) {
+  float u = uv.x, v = abs(uv.y);
+  if (m == ${MAT.strap}) return v > 0.95 * pow(1.0 - u, 0.7) * (0.93 + 0.07 * abs(sin(u * 70.0))) || u > 0.99;
+  float c = (abs(uv.y) < 0.33 ? 0.0 : sign(uv.y) * 0.62) * (0.45 + 0.55 * u);
+  return abs(uv.y - c) > 0.3 * (1.0 - 0.9 * u) || u > 0.985;
+}
+bool cutFlora(int m, vec2 uv, int is) {
+  if (is < 0) return true;
+  if (head(m)) return offHead(m, uv, is);
+  // (A bud card's flowers or fruit fewer and bigger: three along it, a cactus's flower, an agave's plate, a grass head's tuft.)
+  if (m == ${MAT.bud} && is > 0) return heads(uv, vec2(3.0, 1.0), is == 1 ? 0.44 : 0.32);
+  if (is == 1) return uv.x < 0.05 || heads(uv, vec2(5.0, 2.0), 0.4);
+  if (is == 2) return uv.x < 0.12 || heads(uv, vec2(7.0, 2.5), 0.22);
+  if (smallLeaves(m)) return leafOf(m, uv) < 0;
+  if (m == ${MAT.beard} || m == ${MAT.wrack}) return offStrips(m, uv);
+  // (A lily's pad: round, a notch cut into it from its edge to its middle.)
+  if (m == ${MAT.lily}) { vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y); return length(p) > 0.96 || (p.x > 0.0 && abs(p.y) < 0.12 * p.x + 0.01); }
+  if (bigLeaf(m)) return offBigLeaf(m, uv);
+  if (m == ${MAT.strap} || m == ${MAT.blade}) return offBlade(m, uv);
+  float u = uv.x, v = abs(uv.y);
+  // Pine needles: a brush, long needles fanning forward from the twig, densest at its end.
+  // (Three brushes along a twig, to one side and the other: each a pine's shoot, its needles a few centimetres, not one brush the card's size.)
+  if (m == ${MAT.needles}) {
+    if (abs(uv.y) < 0.035 * (1.0 - 0.5 * u) && u < 0.95) return false;
+    float tile = floor(u * 3.0); float uu = fract(u * 3.0); float side = mod(tile, 2.0) < 0.5 ? 1.0 : -1.0;
+    float vv = abs((uv.y - side * 0.38) * 1.9);
+    float w = 0.96 * smoothstep(0.0, 0.42, uu) * (1.0 - 0.28 * uu); float s = fract(uu * 6.5 - vv * 1.3);
+    return vv > w || (vv > 0.06 && s > 0.42) || uu > 0.985;
+  }
+  // Larch: soft tufts of needles in a row along a thin twig.
+  // (Twelve small tufts on short spurs either side of a thin twig: a larch's, a few centimetres across, not five the card's width.)
+  if (m == ${MAT.tufts}) { if (v < 0.03 && u < 0.97) return false; float n = 10.0; float i = floor(u * n); float c = (i + 0.5) / n; float side = mod(i, 2.0) < 0.5 ? 1.0 : -1.0; vec2 p = vec2((u - c) * n * 0.8, (uv.y - side * 0.24) * 1.05); return length(p) > 0.5 + 0.12 * sin(atan(p.y, p.x) * 13.0); }
+      // A bare twig: its stem, and four side twigs forking off it, fine, never thinner than half a pixel: far off, a haze. (Their shadow as fine as they
+  // are: laid flat on the ground, a card's pixels are no measure.)
+  if (m == ${MAT.twig}) {
+    vec2 p = vec2(u, uv.y * 0.34);
+    float aa = u_pass == 1 ? 0.0 : 0.45 * fwidth(p.y);
+    // (Thinner while its leaves are on, far off too: under them, twigs are hardly seen; bare, they are a haze.)
+    float bare = 1.0 - 0.6 * u_leaves;
+    if (abs(p.y) < max(mix(0.014, 0.004, u), aa) * bare && u < 0.97) return false;
+    for (int i = 0; i < 4 + u_zero; i++) {
+      float u0 = 0.16 + 0.19 * float(i);
+      vec2 a = vec2(u0, 0.0), b = vec2(min(u0 + 0.32, 0.98), (i % 2 == 0 ? 0.26 : -0.26) * (0.8 + 0.4 * h(vec2(float(i), 2.0))));
+            if (toSegment(p, a, b) < max(mix(0.008, 0.0025, (u - u0) / 0.32), aa) * bare) return false;
+    }
+    return true;
+  }
+  return cut(m, uv);
+}
+// A leaf's colour at this moment of its year: a flower's, a fruit's, or its own times the season's tone.
+vec3 year(vec3 col, vec2 uv, float k, int is) {
+  if (is == 1) return u_bloom.rgb * (0.86 + 0.2 * uv.x);
+  if (is == 2) return u_fruit.rgb * (0.82 + 0.36 * h(floor(uv * vec2(7.0, 2.5))));
+  return col * mix(u_toneA, u_toneB, k);
+}
+// As painted(), with the flora's barks (small scales; a pine's grey plates below, thin orange flakes above), twigs and needles, and the year.
+vec3 paintedFlora(int mat, vec2 uv, vec3 at, vec3 colour, vec3 sun, inout vec3 n, out float foliage, float k, int is) {
+  foliage = 0.0;
+  if (mat == ${MAT.scales} || mat == ${MAT.pine}) {
+    vec3 n0 = n; vec3 A = normalize(colour); vec3 s1 = normalize(cross(A, normalize(vec3(0.31, 0.52, 0.79)))); vec3 s2 = cross(A, s1);
+    vec3 q = vec3(dot(at, s1), dot(at, s2), dot(at, A));
+    float upper = mat == ${MAT.pine} ? smoothstep(0.3, 0.55, at.y / max(1.0, u_crown.y + u_crownSize.y)) : 0.0;
+    vec2 pl = vor3(q * mix(mat == ${MAT.pine} ? vec3(5.0, 5.0, 1.7) : vec3(11.0, 11.0, 6.0), vec3(13.0, 13.0, 5.0), upper));
+    float H = smoothstep(0.0, mat == ${MAT.pine} ? 0.12 : 0.18, pl.x);
+    vec3 dpx = dFdx(at), dpy = dFdy(at); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
+    n = normalize(abs(det) * n - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) * mix(mat == ${MAT.pine} ? 0.003 : 0.0012, 0.0005, upper));
+    vec3 grey = mat == ${MAT.pine} ? vec3(0.37, 0.32, 0.28) : u_bark;
+    vec3 col = mix(grey * 0.72, grey * (0.96 + 0.14 * pl.y), H);
+    col = mix(col, u_bark * (0.9 + 0.2 * pl.y) * (0.9 + 0.15 * vn3(q * vec3(22.0, 22.0, 5.0))), upper);
+    float moss = smoothstep(1.3, 0.1, at.y) * smoothstep(0.5, 0.72, fbm3(q * vec3(5.0, 5.0, 2.0))) * smoothstep(0.2, -0.4, dot(n0, sun));
+    return mix(col, vec3(0.3, 0.42, 0.16), moss * 0.55);
+  }
+  if (mat == ${MAT.twig}) return colour * (0.82 + 0.3 * uv.x);
+  // A palm's or bamboo's ringed trunk (v, metres along it): a darker ring every 22 cm. A mossy bark: moss over most of it, all round.
+  if (mat == ${MAT.rings}) { float d = abs(fract(uv.y / 0.22) - 0.5); return u_bark * (0.92 + 0.14 * fbm(vec2(uv.x * 3.0, uv.y * 0.6))) * (1.0 - 0.35 * smoothstep(0.43, 0.5, d)); }
+  if (mat == ${MAT.moss}) { vec3 q = at * 4.0; float f = fbm3(q); return mix(u_bark * 0.85, vec3(0.26, 0.38, 0.13) * (0.75 + 0.5 * vn3(q * 3.0)), smoothstep(0.3, 0.55, f) * 0.8 + 0.12); }
+  // A cactus's skin: ribs (u: a crest at each whole number), pale stars of spines along their crests every few centimetres; a pad's, dotted
+  // all over with them (uv: metres on the pad). Red earth: crumbly, streaked by the rain running down, damp at its foot.
+  if (mat == ${MAT.cactus} || mat == ${MAT.pad}) {
+    vec3 skin = u_bark * (0.88 + 0.2 * fbm(uv * vec2(3.0, 1.2)));
+    float spine;
+    if (mat == ${MAT.cactus}) { float crest = 1.0 - smoothstep(0.03, 0.12, abs(fract(uv.x + 0.5) - 0.5)); spine = crest * smoothstep(0.22, 0.08, abs(fract(uv.y / 0.04) - 0.5)); skin *= 0.86 + 0.14 * crest; }
+    else { vec2 g = fract(uv / 0.035) - 0.5; spine = smoothstep(0.16, 0.06, length(g)); }
+    return mix(skin, vec3(0.86, 0.82, 0.66), spine * 0.6);
+  }
+  if (mat == ${MAT.earth}) {
+    float streak = fbm(vec2(atan(at.z, at.x) * 4.0, at.y * 0.4));
+    return u_bark * (0.78 + 0.3 * fbm3(at * 3.0)) * (0.9 + 0.18 * streak) * (0.82 + 0.18 * smoothstep(0.0, 0.5, at.y));
+  }
+  // A flower's head as the year says, a cup's heart yellow. A cushion: tiny rosettes, pink stars over it while the year has flowers. Pale lichen:
+  // a grey-white sponge. A mushroom: its cap's colour, white spots on a red one, its gills darker. A fallen trunk's bark, moss on what faces the sky.
+  if (head(mat)) {
+    foliage = 1.0;
+    vec3 c = year(colour, uv, k, is);
+    return mat == ${MAT.cup} && is == 1 ? mix(c, vec3(0.95, 0.78, 0.2), smoothstep(0.3, 0.14, length(vec2((uv.x - 0.5) * 2.0, uv.y)))) : c;
+  }
+  if (mat == ${MAT.cushion}) {
+    vec3 c = u_bark * (0.78 + 0.32 * vn3(at * 70.0)) * (0.9 + 0.15 * fbm3(at * 12.0));
+    return u_bloom.a > 0.0 ? mix(c, u_bloom.rgb, smoothstep(0.6, 0.68, vn3(at * 55.0 + 3.1)) * min(1.0, u_bloom.a * 2.0)) : c;
+  }
+  if (mat == ${MAT.lichen}) return u_bark * (0.72 + 0.36 * fbm3(at * 30.0)) * (0.85 + 0.2 * vn3(at * 95.0));
+  // (A glasswort's beads, fleshy, the season's colour: green, then red to purple.)
+  if (mat == ${MAT.bead}) return year(colour * (0.9 + 0.15 * vn3(at * 40.0)), uv, k, is);
+  if (mat == ${MAT.fungus}) {
+    vec3 c = colour * (0.9 + 0.15 * fbm(uv * vec2(6.0, 30.0)));
+    if (colour.r > 0.55 && colour.g < 0.3 && n.y > 0.3) c = mix(c, vec3(0.95, 0.93, 0.88), smoothstep(0.62, 0.68, vn3(at * 80.0)));
+    return n.y < -0.3 ? c * 0.7 : c;
+  }
+  if (mat == ${MAT.log}) {
+    vec3 bark = u_bark * (0.8 + 0.3 * fbm3(at * vec3(6.0, 2.0, 6.0)));
+    return mix(bark, vec3(0.24, 0.36, 0.12) * (0.8 + 0.4 * vn3(at * 9.0)), smoothstep(0.25, 0.75, n.y + 0.3 * (fbm3(at * 3.0) - 0.5)));
+  }
+  // Its buds: as the year says, flowers or fruit. An agave's swords paler down their middle, dark at their points; grass green at its foot, straw
+  // at its tips.
+  if (mat == ${MAT.bud}) { foliage = 1.0; return year(colour, uv, k, is); }
+  if (mat == ${MAT.strap}) { foliage = 1.0; return year(mix(colour * (0.9 + 0.16 * (1.0 - abs(uv.y))), colour * 0.45, smoothstep(0.88, 0.99, uv.x)), uv, k, is); }
+  // (A blade redder than green is a dead one: the season does not turn it.)
+  if (mat == ${MAT.blade}) { foliage = 1.0; vec3 c = mix(colour, colour * vec3(1.35, 1.25, 0.75), 0.6 * uv.x * uv.x); return colour.r > colour.g ? c : year(c, uv, k, is); }
+  // Beards of moss grey-green, paler at their ends; cast-up weed dark and wet-shining, its card's own colour.
+  if (mat == ${MAT.beard}) { foliage = 1.0; return year(colour * (0.85 + 0.3 * uv.x), uv, k, is); }
+  // The mats' own stone, banded like an onion (its bands straight and faint, uneven: never a marbled swirl, the owner's rule); the living mat on
+  // what faces the sky, its share the season's (u_leaves): thick and bright in the warm season, grey and cracked in the dry; its colour the
+  // corner's times the season's tone.
+  if (mat == ${MAT.matStone}) {
+    float band = 0.5 + 0.3 * sin(at.y * 170.0) + 0.2 * sin(at.y * 61.0 + 1.3);
+    vec3 stone = u_bark * (0.9 + 0.1 * band) * (0.9 + 0.12 * fbm3(at * 4.0));
+    float top = smoothstep(0.25, 0.75, n.y) * smoothstep(1.0 - u_leaves, 1.25 - u_leaves, 0.55 + 0.45 * fbm3(at * 5.0));
+    float crack = u_leaves < 0.6 ? smoothstep(0.05, 0.0, abs(fract(fbm3(at * 9.0) * 4.0) - 0.5)) : 0.0;
+    return mix(stone, colour * mix(u_toneA, u_toneB, 0.5) * (0.8 + 0.3 * vn3(at * 30.0)), top * (1.0 - 0.7 * crack));
+  }
+  if (mat == ${MAT.lily}) { foliage = 1.0; vec2 p = vec2((uv.x - 0.5) * 2.0, uv.y); return year(colour * (0.85 + 0.15 * length(p) + 0.08 * sin(atan(p.y, p.x) * 14.0)), uv, k, is); }
+  if (mat == ${MAT.wrack}) return colour * (0.8 + 0.3 * vn3(at * 20.0));
+  // A banana's midrib pale; an elephant ear's veins.
+  if (mat == ${MAT.paddle} || mat == ${MAT.heart}) {
+    foliage = 1.0;
+    float rib = mat == ${MAT.paddle} ? smoothstep(0.07, 0.03, abs(uv.y)) : smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5;
+    return year(mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+  }
+  // The big leaves: paler towards their tips, a fan's pleats in light and shade.
+  if (bigLeaf(mat)) {
+    foliage = 1.0;
+    float pleat = mat == ${MAT.fan} ? 0.9 + 0.2 * abs(sin(atan(uv.y * 0.8, uv.x) * 26.0)) : 1.0;
+    return year(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+  }
+  if (mat == ${MAT.needles} || mat == ${MAT.tufts}) {
+    foliage = 1.0;
+    return year(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
+  }
+  // (Its leaves each a little lighter or darker, its twig darker.)
+  if (smallLeaves(mat)) {
+    foliage = 1.0;
+    int i = leafOf(mat, uv);
+    return year(i == 9 ? colour * 0.62 : colour * (0.86 + 0.26 * h(vec2(float(i), 1.7))), uv, k, is);
+  }
+  vec3 col = painted(mat, uv, at, colour, sun, n, foliage);
+  return foliage > 0.5 ? year(col, uv, k, is) : col;
+}`;
+// (As VS, each tree turned round its trunk and of its own size: its light worked out in its own frame, the sun turned into it, its shadow by the world's.)
+const FLORA_VS = `#version 300 es
+precision highp float; precision highp int;
+layout(location = 0) in vec3 a_at;
+layout(location = 1) in vec3 a_normal;
+layout(location = 2) in vec3 a_colour;
+layout(location = 3) in vec3 a_mat;
+uniform mat4 u_view;
+uniform int u_pass;
+uniform vec3 u_sunWorld;
+uniform vec3 u_offset;
+uniform float u_turn; uniform float u_size;
+flat out float v_k; out vec3 v_normal; out vec3 v_colour; out vec3 v_at; flat out int v_mat; out vec2 v_uv;
+vec3 turnedBy(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }
+void main() {
+  v_normal = a_normal; v_colour = a_colour; v_at = a_at; v_mat = int(a_mat.x + 0.5); v_uv = a_mat.yz;
+  v_k = clamp((a_mat.x - floor(a_mat.x + 0.5)) / 0.449, 0.0, 1.0);
+  vec3 q = u_offset + turnedBy(a_at * u_size, u_turn);
+  if (u_pass == 1) q = vec3(q.x - u_sunWorld.x / u_sunWorld.y * q.y, 0.002, q.z - u_sunWorld.z / u_sunWorld.y * q.y);
+  gl_Position = u_view * vec4(q, 1.0);
+}`;
+const FLORA_FS = FS.replace('in vec3 v_normal;', 'flat in float v_k; in vec3 v_normal;')
+  .replace('void main() {', `${FLORA_GLSL}\nvoid main() {`)
+  .replace('if (cut(v_mat, v_uv)) discard;', 'int is_ = yearOf(v_mat, v_k);\n  if (cutFlora(v_mat, v_uv, is_)) discard;')
+  .replace('painted(v_mat, v_uv, v_at, v_colour, u_sun, n, foliage)', 'paintedFlora(v_mat, v_uv, v_at, v_colour, u_sun, n, foliage, v_k, is_)');
+/** The flora's trees' shaders, drawn and baked as TREE_SOURCES' are. */
+export const FLORA_SOURCES = (): readonly [string, string] => [FLORA_VS, FLORA_FS];
+/** A look's uniforms, where the program has them (the flora's). */
+function setLook(gl: WebGL2RenderingContext, u: Record<string, WebGLUniformLocation | null>, look: Look = EVEN) {
+  if (!u.u_toneA) return;
+  gl.uniform3fv(u.u_toneA, look.tone[0]);
+  gl.uniform3fv(u.u_toneB!, look.tone[1]);
+  gl.uniform1f(u.u_leaves!, look.leaves);
+  gl.uniform4fv(u.u_bloom!, look.bloom ? [...look.bloom.colour, look.bloom.share] : [1, 1, 1, 0]);
+  gl.uniform4fv(u.u_fruit!, look.fruit ? [...look.fruit.colour, look.fruit.share] : [1, 1, 1, 0]);
+  gl.uniform1f(u.u_buds!, look.onBuds ? 1 : 0);
+}
+
 const IMPOSTOR_VS = `#version 300 es
 precision highp float; precision highp int;
 layout(location = 0) in vec2 a_corner;
@@ -336,6 +655,8 @@ const unit = (a: V3): V3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** Turned round the up way, radians: as the shaders' `turnedBy` and the impostor's `turned`. */
+const turnedBy = (v: V3, a: number): V3 => [Math.cos(a) * v[0] + Math.sin(a) * v[2], v[1], -Math.sin(a) * v[0] + Math.cos(a) * v[2]];
 /** The way a picture of the grid was baked from (as the shader's `wayOf`), and its frame (`frameOf`). */
 export function frameAt(i: number, j: number): { way: V3; right: V3; up: V3 } {
   const [u, v] = [-1 + (2 * i) / (FRAMES - 1), -1 + (2 * j) / (FRAMES - 1)];
@@ -355,7 +676,7 @@ export const TREE_SOURCES = (): readonly [string, string] => [VS, FS];
  * A tree's impostor baked (the owner's request, 2026-12-10): the full tree drawn from each way of the grid, flat (no perspective), by `program`
  * (TREE_SOURCES' shaders) from `full` (its corners, as glTrees.ts lays them out), its pictures `px` square. Leaves the target the canvas's own.
  */
-export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX): Atlas {
+export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, u: Record<string, WebGLUniformLocation | null>, tree: Tree, full: { vao: WebGLVertexArrayObject; count: number }, px = FRAME_PX, look?: Look): Atlas {
   const side = FRAMES * px;
   const texture = () => {
     const t = gl.createTexture()!;
@@ -394,7 +715,11 @@ export function bakeImpostor(gl: WebGL2RenderingContext, program: WebGLProgram, 
   gl.uniform3fv(u.u_offset!, [0, 0, 0]);
   gl.uniform3fv(u.u_sun!, unit(BAKE_SUN));
   gl.uniform3fv(u.u_centre!, tree.centre);
-  gl.uniform1f(u.u_radius!, tree.radius);
+    gl.uniform1f(u.u_radius!, tree.radius);
+  // (The flora's program: baked in the tree's own frame, its own size.)
+  gl.uniform1f(u.u_turn ?? null, 0);
+  gl.uniform1f(u.u_size ?? null, 1);
+  setLook(gl, u, look);
   gl.bindVertexArray(full.vao);
   const [c, R] = [tree.centre, tree.radius];
   for (let j = 0; j < FRAMES; j++)
@@ -439,18 +764,20 @@ export class TreeRenderer {
   private readonly ground: Part;
   private readonly square: Part;
   private readonly parts = new Map<Float32Array, Part>();
-  private readonly atlases = new Map<Tree, Atlas>();
+  /** Its impostors' pictures, a tree's for each look of its year it is shown in. */
+  private readonly atlases = new Map<Tree, Map<string, Atlas>>();
 
-  static create(target: HTMLCanvasElement | Surface): TreeRenderer | null {
+  /** `flora`: by the flora's program (FLORA_SOURCES: their materials and their year), which draws the forest's four as their own does. */
+  static create(target: HTMLCanvasElement | Surface, flora = false): TreeRenderer | null {
     // (Its own depth and stencil: the trees in depth, their shadows laid once on the grass.)
     const surface = surfaceFor(target, { ...GL_ATTRIBUTES, alpha: false, antialias: true, depth: true, stencil: true });
-    return surface && new TreeRenderer(surface);
+    return surface && new TreeRenderer(surface, flora);
   }
 
-  private constructor(surface: Surface) {
+  private constructor(surface: Surface, flora: boolean) {
     this.surface = surface;
     this.gl = surface.gl;
-    this.ref = requestProgram(this.gl, VS, FS);
+    this.ref = flora ? requestProgram(this.gl, FLORA_VS, FLORA_FS) : requestProgram(this.gl, VS, FS);
     this.impostorRef = requestProgram(this.gl, IMPOSTOR_VS, IMPOSTOR_FS);
     this.ground = this.upload(groundCorners());
     this.square = this.uploadSquare();
@@ -507,10 +834,13 @@ export class TreeRenderer {
     gl.uniform3fv(u.u_crownSize!, tree.crownSize.map((v) => Math.max(0.3, v)));
   }
 
-  /** Its impostor's pictures, baked the first time it is asked for. */
-  private atlasOf(tree: Tree, program: { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> }): Atlas {
-    let atlas = this.atlases.get(tree);
-    if (!atlas) this.atlases.set(tree, (atlas = bakeImpostor(this.gl, program.program, program.u, tree, this.part(tree.full))));
+  /** Its impostor's pictures in that look, baked the first time they are asked for. */
+  private atlasOf(tree: Tree, program: { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> }, look?: Look): Atlas {
+    const key = JSON.stringify(look ?? EVEN);
+    let looks = this.atlases.get(tree);
+    if (!looks) this.atlases.set(tree, (looks = new Map()));
+    let atlas = looks.get(key);
+    if (!atlas) looks.set(key, (atlas = bakeImpostor(this.gl, program.program, program.u, tree, this.part(tree.full), FRAME_PX, look)));
     return atlas;
   }
 
@@ -520,8 +850,18 @@ export class TreeRenderer {
     const program = this.ref.get();
     const impostor = this.impostorRef.get();
     if (!program || !impostor || gl.isContextLost()) return;
-    // (Baked first: it has a target of its own.)
-    for (const t of trees) if (t.level === 'impostor') this.atlasOf(t.tree, program);
+        // (Baked first: it has a target of its own. Those no longer shown let go: each look of a tree's year is a picture of its own, 25 MB.)
+    const used = new Set<Atlas>();
+    for (const t of trees) if (t.level === 'impostor') used.add(this.atlasOf(t.tree, program, t.look));
+    for (const [tree, looks] of this.atlases) {
+      for (const [key, a] of looks)
+        if (!used.has(a)) {
+          gl.deleteTexture(a.colour);
+          gl.deleteTexture(a.surface);
+          looks.delete(key);
+        }
+      if (!looks.size) this.atlases.delete(tree);
+    }
     const [w, h] = [Math.round(stage.width * dpr), Math.round(stage.height * dpr)];
     this.surface.place(w, h, { x: 0, y: 0, w: stage.width, h: stage.height });
     this.surface.bind();
@@ -546,6 +886,10 @@ export class TreeRenderer {
       gl.uniform3fv(u.u_sun!, way);
       gl.uniform1i(u.u_zero!, 0);
       gl.uniform1i(u.u_pass!, pass);
+      // (The flora's program: turned and sized tree by tree, untouched and its own size till then; the game's has none of these.)
+      gl.uniform1f(u.u_turn ?? null, 0);
+      gl.uniform1f(u.u_size ?? null, 1);
+      gl.uniform3fv(u.u_sunWorld ?? null, way);
       return u;
     };
     const useImpostor = (pass: number) => {
@@ -563,7 +907,13 @@ export class TreeRenderer {
       if (t.level !== 'impostor') {
         const u = useMesh(pass);
         this.treeUniforms(u, t.tree);
+                setLook(gl, u, t.look);
         gl.uniform3fv(u.u_offset!, offset);
+        if (u.u_turn) {
+          gl.uniform1f(u.u_turn, t.turn ?? 0);
+          gl.uniform1f(u.u_size!, t.size ?? 1);
+          gl.uniform3fv(u.u_sun!, turnedBy(way, -(t.turn ?? 0)));
+        }
         gl.uniform2fv(u.u_shown!, t.shown ?? [0, 1]);
         const p = this.part(t.level === 'full' ? t.tree.full : t.tree.mid);
         gl.bindVertexArray(p.vao);
@@ -571,14 +921,16 @@ export class TreeRenderer {
         return;
       }
       const u = useImpostor(pass);
-      const atlas = this.atlases.get(t.tree)!;
+      const atlas = this.atlasOf(t.tree, program, t.look);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, atlas.colour);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, atlas.surface);
-      const centre: V3 = [t.tree.centre[0] + offset[0], t.tree.centre[1], t.tree.centre[2] + offset[2]];
+      const size = t.size ?? 1;
+      const middle = turnedBy([t.tree.centre[0] * size, t.tree.centre[1] * size, t.tree.centre[2] * size], t.turn ?? 0);
+      const centre: V3 = [middle[0] + offset[0], middle[1], middle[2] + offset[2]];
       gl.uniform3fv(u.u_centre!, centre);
-      gl.uniform1f(u.u_radius!, t.tree.radius);
+      gl.uniform1f(u.u_radius!, t.tree.radius * size);
       gl.uniform1f(u.u_turn!, t.turn ?? 0);
       gl.uniform2fv(u.u_shown!, t.shown ?? [0, 1]);
       gl.uniform3fv(u.u_toward!, pass === 1 ? way : unit(sub(eye.eye, centre)));
@@ -616,10 +968,11 @@ export class TreeRenderer {
   dispose() {
     for (const p of this.parts.values()) this.free(p);
     this.parts.clear();
-    for (const a of this.atlases.values()) {
-      this.gl.deleteTexture(a.colour);
-      this.gl.deleteTexture(a.surface);
-    }
+    for (const looks of this.atlases.values())
+      for (const a of looks.values()) {
+        this.gl.deleteTexture(a.colour);
+        this.gl.deleteTexture(a.surface);
+      }
     this.atlases.clear();
     this.free(this.ground);
     this.free(this.square);

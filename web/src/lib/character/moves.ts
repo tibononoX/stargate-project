@@ -6,7 +6,7 @@ import type { Pace } from '@stargate/shared';
 import kept from '../../defaults/moves.ts';
 import { saved } from '../saved.ts';
 import { ACTS, ALONG, actAhead, edgeAhead, edgeAlong, endOf, type Act } from './acts.ts';
-import { DUCK, OPENING, RADIUS, RING_BACK, RING_FRONT, RING_SIDE, STEP, TALL, THROUGH, ceilingAt, farAt, inWay, isBehind, onScreen, sidesAt, standAt, steepAt, surfaceAt, type Ground, type Place } from './ground.ts';
+import { DUCK, OPENING, RADIUS, RING_BACK, RING_FRONT, RING_SIDE, STEP, TALL, THROUGH, ceilingAt, farAt, edgeOf, inWay, inWayAt, isBehind, onScreen, sidesAt, standAt, steepAt, surfaceAt, type Ground, type Place, type Solid } from './ground.ts';
 
 /** What the player asks: a way to go (x to the right, z towards the viewer; 1 long at most, shorter for slower); how fast; what is held down. */
 export type Input = { x: number; z: number; pace: Pace; jump: boolean; crouch: boolean };
@@ -96,6 +96,10 @@ export function settled(m: Mover, g: Ground): Mover {
 /** Kept out of what is too high to step on and too low to go under, `tall` as he is: a wall stops him; already within its reach as he was (`from`: off an edge beside it, off a step), he goes no further into it, and out of it gently, `most` m at a time. */
 function clearOf(g: Ground, x: number, z: number, y: number, tall: number, from: Place, most: number): { x: number; z: number } {
   for (const s of g.blocks) {
+    if (s.poly) {
+      [x, z] = clearOfOutline(s, x, z, y, tall, from, most);
+      continue;
+    }
     const nx = Math.min(s.x1, Math.max(s.x0, x));
     const nz = Math.min(s.z1, Math.max(s.z0, z));
     if (!inWay(s, nz, y, tall)) continue;
@@ -123,8 +127,43 @@ function clearOf(g: Ground, x: number, z: number, y: number, tall: number, from:
   return { x, z };
 }
 
+/** The same against what has an outline of its own (a rock's: its sides as they are, its top where he meets it), never behind the gate. */
+function clearOfOutline(s: Solid, x: number, z: number, y: number, tall: number, from: Place, most: number): [number, number] {
+  if (!inWayAt(s, x, z, y, tall)) return upItsTop(s, x, z, y, from);
+  const e = edgeOf(s, x, z);
+  const f = edgeOf(s, from.x, from.z);
+  const was = f.within ? 0 : Math.hypot(from.x - f.x, from.z - f.z);
+  const clear = Math.min(RADIUS, was + most);
+  if (!e.within) {
+    const off = Math.hypot(x - e.x, z - e.z);
+    return off >= clear ? [x, z] : [x + e.nx * (clear - off), z + e.nz * (clear - off)];
+  }
+  // (Inside it: out by its nearest side, gently.)
+  const push = Math.min(most, Math.hypot(e.x - x, e.z - z) + RADIUS);
+  return [x + e.nx * push, z + e.nz * push];
+}
+
+/** On a rock, the steepest he walks up its top: a step's height in so far ahead of him, m (some 48 degrees); steeper is a face, which stops him. */
+const AHEAD = 0.2;
+/** On something with a top of its own (a rock), going up it: no steeper than he walks, else along its face, as much of his way into it taken out. */
+function upItsTop(s: Solid, x: number, z: number, y: number, from: Place): [number, number] {
+  if (!s.surface || !edgeOf(s, from.x, from.z).within) return [x, z];
+  const [dx, dz] = [x - from.x, z - from.z];
+  const d = Math.hypot(dx, dz);
+  if (d < 1e-6) return [x, z];
+  const [px, pz] = [x + (dx / d) * AHEAD, z + (dz / d) * AHEAD];
+  if (!(s.surface(px, pz) > y + STEP)) return [x, z];
+  const e = 0.05;
+  const [r, l, f, b] = [s.surface(px + e, pz), s.surface(px - e, pz), s.surface(px, pz + e), s.surface(px, pz - e)];
+  const [gx, gz] = [r - l, f - b];
+  const g = Math.hypot(gx, gz);
+  if (!Number.isFinite(g) || g < 1e-6) return [from.x, from.z];
+  const into = (dx * gx + dz * gz) / g;
+  return into > 0 ? [x - (gx / g) * into, z - (gz / g) * into] : [x, z];
+}
+
 /** Whether he would be in something there. */
-const inside = (g: Ground, x: number, z: number, y: number, tall: number) => g.blocks.some((s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && inWay(s, z, y, tall));
+const inside = (g: Ground, x: number, z: number, y: number, tall: number) => g.blocks.some((s) => (s.poly ? edgeOf(s, x, z).within && inWayAt(s, x, z, y, tall) : x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && inWay(s, z, y, tall)));
 
 /** The gate as he meets it: open, he steps through the wormhole; 'empty', through the bare ring, to what is behind it; else shut. */
 export type Way = boolean | 'empty';

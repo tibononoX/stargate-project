@@ -58,6 +58,8 @@ export type CharacterCue = {
   vz: number;
   /** A number of its own, so every page picks the same of several takes. */
   n: number;
+  /** How much grass or undergrowth stands against his legs there, 0 (none, or short) to 1 (to the knees): a leg swinging through it swishes. */
+  brush?: number;
 };
 
 type Listener = (cue: CharacterCue) => void;
