@@ -1,12 +1,14 @@
 # The moons
 
 The moons as the planets became in [the other planets](08-the-other-planets.md) and [going to them](10-going-to-the-other-planets.md): each a world of our
-own generation, drawn as the round ball it is with its own ground on it, turning as it really turns, and one may come down to it by ship. Asked for by the
-owner on 2026-12-14, after flying the puddle jumper to a moon (docs/jumper-plan/12, "Coming to a moon"): "Fix all those" (a moon's ground not turning, and a
-moon drawn up close as a white egg), "Make moons real generated "planets" too". Part of [the real sky](../REAL_SKY_PLAN.md). One phase at a time, each with
-the owner's OK before the next.
+own generation, drawn as it is with its own ground on it, turning as it really turns; the small ones the rocks they are, flown to, landed on and walked on;
+the big ones worlds one comes down to by ship. Asked for by the owner on 2026-12-14, after flying the puddle jumper to a moon (docs/jumper-plan/12, "Coming
+to a moon"): "Fix all those" (a moon's ground not turning, and a moon drawn up close as a white egg), "Make moons real generated "planets" too"; then "can't
+we simply just make every moons anyway and keep the smallest ones as asteroids, like Mars has with phobos and deimos? I'm sure we can work out the
+newtonian physics and render for those too so the player can interact", and "Rewrite the plan, asteroids first, then big moons". Part of
+[the real sky](../REAL_SKY_PLAN.md). One phase at a time, each with the owner's OK before the next.
 
-## What a moon is now
+## What a moon was, before phase 1
 
 - **On the system map** (shared moons.ts, read here, never changed: the 2D game reads it): a `World` (its radius, mass, gravity, the light it gets, its
   warmth, its air: only a haze moon has one, 1.5 bar of nitrogen and methane; its day: none, locked, one face always to its planet; its tilt) and a ground
@@ -57,16 +59,34 @@ the owner's OK before the next.
    radii at least). Seen in the browser, world 3000's moon 2: its ground turning at 5.6 to 6.7 thousandths of a radian a second there (one turn in some
    16 minutes, the game's day); from 8,000 km carried 10 %, "MATCHING GROUND SPIN · 58.0 km/s"; from 2,000 km wholly, still over the same place of its
    ground to the metre for 15 s while it turned 4.8° (some 320 km otherwise).
-3. **Down to it: a moon's own page.** For a moon big enough to stand on (its land made as a planet's: some hundreds of km across at least), its page as
-   phase 8 made a planet's: its land made from its seed and its ground, its gravity, no gate; its sky from there, its planet looming, wide and round
-   (the planets' program's exact sum of phase 1), its sister moons, the sun as big as it is from there; made ahead unseen as the jumper heads for it and
-   handed over within so many of its radii, seamlessly, and back. To put right on the way: each moon known by its id on every page (space.ts keys
-   `moon0`, `planet6moon1` change from page to page; its id kept), the page's own moon never among its planet's moons (else it is a body at its own
-   middle: `mostAt` none, every place within its edge), the sun's size from the sun's distance (heavens.ts takes it from the page's world's round, a
-   moon's round its planet), the gate's world's moons placed on their sky's planes on their own page as on the gate's world's, every planet index taken
-   for a page's world (planet.ts `INDEX`, worldMap.ts, `From`, `Ground.neighbour`, `canLand`, `nearing`).
+3. **The small ones as the rocks they are.** Every moon under some 300 km of radius (the smallest world a page is made for: shared system.ts makes dwarf
+   planets from 0.05 of the Earth's radius, some 320 km): most other planets' moons (6 to 120 km), a giant's sisters of the gate's world (8 to 70 km), a
+   dwarf's. None has a page: each is a body of its own in the scene of the page one is on, as the jumper is, made as it comes near and let go as it falls
+   behind. Its shape a lumpy rock, as Phobos (27 by 22 by 18 km) and Deimos are: its three axes, its lumps and its craters from its seed, its size and
+   mass the card's; its whole shape its mesh (a rock's, as the jumper's hull is its own), finer as one nears it, its fine detail by its textures and
+   their parallax (the owner's rule: relief never by displacing the mesh); its ground's colours by its kind (rock, dark, ice: its world's of phase 1).
+   Its face to its planet and turning so (phase 2's), lit by its sun as the jumper is out there (glTrial.ts `spaceLit`, jumperSpace.ts `sunShown`), its
+   planet's light on its dark side; far off, as now, the planets' program's disc with its ground, its mesh once it is some pixels across; drawn only
+   seen (culling.test.ts: out of the view, behind its planet, it is not drawn). Its pull from its mass, from its middle (Phobos's some 0.0057 m/s² at
+   its ground, an escape of 11 m/s): the jumper drawn to it, coming round it in orbit at a walking pace. The jumper kept from its shape, not a ball's
+   (its height over the ground under it, for its guard and its radio altimeter, `keptOut`), landing on it as on a ground, still on it as it goes round
+   and turns (phases 2 and the jumper's carry), hovering and flying over it its up the way from its middle; its HUD's ALT and RAD its height over it.
+4. **Stepping out on it.** The character on a small rock: down towards its middle, changing as one walks round it; its pull a thousandth of a g and less,
+   so walking is bounding, and a hard jump sends one off it, into orbit round it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); its frame one's
+   own as the jumper's is inside it (jumperFly.ts: "inside it, its frame is one's own"). No air: no sound but through one's own body, one's steps on its
+   ground heard through one's boots (lib/ambience/engine.ts, as everywhere).
+5. **Down to a big one: its own page.** For a moon from some 300 km of radius (its land made as a planet's: phase 3's bound), its page as phase 8 made a
+   planet's: its land made from its seed and its ground, its gravity, no gate; its sky from there, its planet looming, wide and round (the planets'
+   program's exact sum of phase 1), its sister moons, the sun as big as it is from there; made ahead unseen as the jumper heads for it and handed over
+   within so many of its radii, seamlessly, and back. To put right on the way: each moon known by its id on every page (space.ts keys `moon0`,
+   `planet6moon1` change from page to page; its id kept), the page's own moon never among its planet's moons (else it is a body at its own middle:
+   `mostAt` none, every place within its edge), the sun's size from the sun's distance (heavens.ts takes it from the page's world's round, a moon's round
+   its planet), the gate's world's moons placed on their sky's planes on their own page as on the gate's world's, every planet index taken for a page's
+   world (planet.ts `INDEX`, worldMap.ts, `From`, `Ground.neighbour`, `canLand`, `nearing`).
 
 ## For the owner to choose
 
-- Which moons one may come down to (phase 3): those of some hundreds of km across or more (the gate's world's are some 150 to 2,200 km; most other
-  planets' small ones 6 to 120 km, too small for the land as it is made); the rest drawn as they are, kept from as now.
+- Every moon made, the small ones as asteroids, the big ones worlds: settled, 2026-12-14 (the owner, above); the asteroids first (phases 3 and 4), then
+  the big ones (phase 5).
+- The bound between them: some 300 km of radius proposed (the smallest dwarf planet's, the smallest world a page is made for today); the gate's world's
+  moons are some 150 to 2,200 km, so its smallest would be rocks too.

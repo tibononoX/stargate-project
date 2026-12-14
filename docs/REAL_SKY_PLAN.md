@@ -83,7 +83,7 @@ Each in docs/backlog/02-the-worlds.md until it starts.
    [real-sky-plan/08](real-sky-plan/08-the-other-planets.md), and its phases 6 to 9 [real-sky-plan/10](real-sky-plan/10-going-to-the-other-planets.md); its phases 1 to 8 but 4 done, 2026-12-14 (each a world, its light in the sky where it is; its ground baked, on its disc and its ball; its own air on its disc;
    their light on the land, the planet's on them; the eye out in the system, everything from where it is, Supercruise; a near one finer, its moons round it;
    going down to one, its page made ahead unseen and the ship handed over).
-   A giant's other moons left. The moons as the planets became, in three phases: [real-sky-plan/11](real-sky-plan/11-the-moons.md) (2026-12-14).
+   A giant's other moons left. The moons as the planets became, in five phases: [real-sky-plan/11](real-sky-plan/11-the-moons.md) (2026-12-14): each a world, drawn as it is, its turning matched (phases 1 and 2 done); the small ones as asteroids, landed and walked on; the big ones worlds of their own pages.
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the
    stars and see the planet turn under it. Done as the other planets' phase 6, 2026-12-14 ([real-sky-plan/10](real-sky-plan/10-going-to-the-other-planets.md),
    space.ts): past 30 radii the eye kept still among the stars, from the body whose pull holds it; everything drawn from where it is; the planet a disc
