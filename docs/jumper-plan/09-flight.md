@@ -150,7 +150,7 @@ Then: "Currently the open ramp is "too high" and stops the player, anything clos
 smoothly", and "Don't put it too high, we just need to be able to walk up the ramp, not from its sides specifically". Its whole plate, down, had met him
 a slice ahead of his feet: over ground a little lower than the jumper's (5 cm) it stopped him at its end. Down, only its two edges (0.1 m) and its end slice
 are now in his way (solid.ts `EDGE`), and in Play in 3D he gets up without a jump onto what is up to 0.3 m over his feet, risen onto smoothly where it is
-more than 5 cm (rockSolids.ts `BUMP`, lib/character/ground.ts `Ground.step`, moves.ts `RISE` and `EASED`; the 2D game keeps its step, 0.22 m, at once).
+more than 5 cm (rockSolids.ts `BUMP`, `RISE` and `EASED` in onFoot.ts, Play in 3D's own copy of the 2D game's walker since 2026-12-14; the 2D game keeps its step, 0.22 m, at once).
 Walked in node: up it over ground as high as its foot and up to 0.12 m lower; lower still, stopped at its end, never under it; from its side at its middle
 stopped (0.37 m); kept off the aft benches (0.48 m over the floor: at 0.5 he got onto them).
 

@@ -13,7 +13,10 @@ yaw and pitch, U power. Their answers to its questions are below. Not started: e
 ## How it behaves
 
 - **Parked, unpowered**: as now. Sitting in either pilot's seat, U (`Power`) powers it up: its console, its lamps and its drive come up over a second or
-  two; it does not move. U again powers it down on the ground; in the air it says to land first: never a fall by mistake.
+  two; it does not move. U again powers it down, anywhere (the owner: "The player should have full control, don't prevent him to toggle power in flight: if
+  he turns off the craft's power, then he'll drop like a rock, maintaining whatever inertia he had when the power went out, until he turns it back on
+  again"): unpowered in the air it falls under the world's gravity alone, keeping the speed and the turning it had; powered again, its drive takes
+  hold where it is, as it comes up.
 - **Lifting**: powered, it stays on the ground until one translates up. Then it rises as gently as the axis is pushed: half the axis, half its climb.
   Let go, it holds where it is (its dampers: it hovers, gravity met by its drive); down lowers it the same way, and it settles on the ground softly.
 - **In the air, pods closed**: it goes no faster than its pods-closed limits (below, for the owner to change), along each of its six ways: forward and back,
@@ -23,7 +26,7 @@ yaw and pitch, U power. Their answers to its questions are below. Not started: e
 - **Pods out** (a later phase, its own binding): the same controls, its limits raised to flight's; the pods open in flight as the model's do now
   (`pods.ts` `podsOn`).
 - **Gravity**: the world's own (globe.ts, `system.planet.gravity`, in Earth's), towards the planet's middle; the drive always meets it while powered.
-  Unpowered in the air it would fall; that cannot happen by the controls (above). No air yet: no drag, no wind, no lift (later, the owner's word).
+  Unpowered in the air it falls (above). No air yet: no drag, no wind, no lift (later, the owner's word).
 - **Mass**: a body of some 10 t to begin with (the show gives none; a helicopter of its size weighs 5 to 10 t), its turning by a box of its size
   (9.11 x 3.61 x some 2.9 m). The drive's strength is given as how fast it can change each speed, so the mass matters for what it meets (the ground,
   later the trees), not for how it handles.
@@ -82,6 +85,11 @@ reads it whole, the browser asking the owner once; no new dependency either way.
 
 ## The phases
 
+Phase 1 done (2026-12-14): binds.ts, bindsKept.ts, ControlsPage.tsx; Play in 3D's own walker and controls (onFoot.ts, footControls.ts, copied from the 2D
+game's, which were put back as they were: "separate anything from the 2D game into the 3D's own separate version"). Seen in the browser pane: the page, its
+keys named, its flight part, an axis's tuning with its curve; the options' panel held to the window's height so its long pages scroll (it had run off the
+bottom). Not tried: binding by pressing, a real device (the pane's controllers are kept out).
+
 1. **The Controls page**: On foot and Flight, the bindings (keys, mouse, devices' axes and buttons), the axis tuning (invert, dead zone, saturation,
    curve, drawn live), the keys' ramp, kept in the browser; the walker's keys and the Game page's keys moved there and choosable; the raw view of every
    device. Nothing flies yet; walking reads its keys from the bindings. Tests: the tuning's numbers, the keys' ramp, the binding's choice of axis, what
@@ -105,3 +113,9 @@ reads it whole, the browser asking the owner once; no new dependency either way.
 2. Left Ctrl: "Use C by default but let the player rebind it if he wants to".
 3. Forward and back on keys: "For now make it spring back".
 4. Its mass and limits: "I'll need to try and fine tune so you can build me a menu to edit those and save them as new defaults".
+
+Then: power toggled in flight too, it falling unpowered (above); "go ahead, start phase 1 and go up to phase 3".
+Then: "don't make it flyable ONLY for one test world, the flight etc should be tied to the jumper itself, so it needs to work anywhere and react to
+local conditions. See the jumper as an "entity" in GMOD": the jumper is a thing of its own (jumperFly.ts), the same by every gate of every world, its
+state its own (where it is, how it is turned, its speeds, its power), each beat meeting the world where it is (its gravity, the land under it); world 18
+is only where it is tried first.

@@ -47,14 +47,7 @@ export type Ground = {
   drawn: (x: number) => number;
   /** The screen shows a way round the gate: one who goes through the empty ring can come back. */
   round: boolean;
-  /**
-   * What he gets up onto without a jump, where it is more than a step (`STEP`), m: what is near the ground is bumped onto, risen onto smoothly (moves.ts
-   * `RISE`), not a wall (Play in 3D: camera/rockSolids.ts `BUMP`). None: `STEP` (the 2D game).
-   */
-  step?: number;
 };
-/** What he gets up onto without a jump there (`Ground.step`). */
-export const stepOf = (g: Pick<Ground, 'step'>): number => g.step ?? STEP;
 
 /** How much room he takes, m: what keeps off the walls (less than a tread is deep, or the riser after it would keep him off it), and off the screen's sides. */
 export const RADIUS = 0.25;
@@ -386,10 +379,10 @@ export function ceilingAt(g: Ground, x: number, z: number, y: number, room = RAD
   return low;
 }
 
-/** Whether a solid stands in the way of someone whose feet are at `y`, `tall` m: higher than he steps on (`step`: `stepOf`), lower than his head. */
-export const inWay = (s: Solid, z: number, y: number, tall: number, step = STEP) => topOf(s, Math.min(s.z1, Math.max(s.z0, z))) > y + step && (s.low === undefined || s.low < y + tall);
+/** Whether a solid stands in the way of someone whose feet are at `y`, `tall` m: higher than he steps on, lower than his head. */
+export const inWay = (s: Solid, z: number, y: number, tall: number) => topOf(s, Math.min(s.z1, Math.max(s.z0, z))) > y + STEP && (s.low === undefined || s.low < y + tall);
 /** The same at a place, whatever its outline (topNear). */
-export const inWayAt = (s: Solid, x: number, z: number, y: number, tall: number, step = STEP) => topNear(s, x, z) > y + step && (s.low === undefined || s.low < y + tall);
+export const inWayAt = (s: Solid, x: number, z: number, y: number, tall: number) => topNear(s, x, z) > y + STEP && (s.low === undefined || s.low < y + tall);
 
 /** How far to each side of him the ground he goes over counts, m. */
 const AROUND = 0.3;

@@ -19,12 +19,14 @@ import { rangeFill } from '../../features/rangeFill.ts';
 import { useKeyName } from '../../features/useKeyName.ts';
 import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/character/anim/body.ts';
 import { motionNow } from '../../lib/character/anim/motion.ts';
-import { Controls, takesLetters } from '../../lib/character/controls.ts';
+import { takesLetters } from '../../lib/character/controls.ts';
+import { FootControls } from './footControls.ts';
 import { keyName } from '../../lib/character/useKey.ts';
 import { surfaceAt, type Ground, type Solid } from '../../lib/character/ground.ts';
+import { moved, type Ground3 } from './onFoot.ts';
 import { BUMP, rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
-import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
+import { JOGS, MOVES, MOVES_DEFAULTS, STILL, standing, type Input, type Mover } from '../../lib/character/moves.ts';
 import { sayCue } from '../../lib/character/cues.ts';
 import { BONE } from '../../lib/character/rig/skeleton.ts';
 import { onBeat } from '../../lib/frameClock.ts';
@@ -72,6 +74,8 @@ import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
 import { CursorShapes } from './CursorShapes.tsx';
 import { DhdHand } from './dhdHand.ts';
 import { KeyChoice } from './KeyChoice.tsx';
+import { ControlsPage } from './ControlsPage.tsx';
+import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
 import { gateOfSeed } from './gates.ts';
 import { OnPage } from './onPage.ts';
@@ -146,7 +150,7 @@ let rocksRound: readonly RockHere[] = [];
 const BUILT: readonly Solid[] = [...[-2.75, 2.75].map((x) => ({ ...post(x, 0, 0.3), x0: x - 0.75, x1: x + 0.75 })), post(DHD_AT.x, DHD_AT.z, 0.5)];
 /** He stands so far over the ground, m: on a slope it came up through his soles. */
 const OVER_GROUND = 0.008;
-const ground: Ground = {
+const ground: Ground3 = {
   eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 },
   footing: 'buried',
   raised: 0,
@@ -549,9 +553,13 @@ export function CameraTrial() {
   const pickBookKey = useCallback((code: string) => setGameSettings({ bookKey: code }), [setGameSettings]);
   const pickTorchKey = useCallback((code: string) => setGameSettings({ torchKey: code }), [setGameSettings]);
   // (What each key can't be: the other two.)
-  const notUse = useMemo(() => [bookKey, torchKey], [bookKey, torchKey]);
-  const notBook = useMemo(() => [useKey, torchKey], [useKey, torchKey]);
-  const notTorch = useMemo(() => [useKey, bookKey], [useKey, bookKey]);
+  // (None of them one of the keys on foot, as the player bound them: binds.ts.)
+  const footKeys = Object.values(useBinds().foot);
+  const footSaid = footKeys.join(' ');
+  const notUse = useMemo(() => [bookKey, torchKey, ...footSaid.split(' ')], [bookKey, torchKey, footSaid]);
+  const notBook = useMemo(() => [useKey, torchKey, ...footSaid.split(' ')], [useKey, torchKey, footSaid]);
+  const notTorch = useMemo(() => [useKey, bookKey, ...footSaid.split(' ')], [useKey, bookKey, footSaid]);
+  const keptKeys = useMemo(() => [useKey, bookKey, torchKey], [useKey, bookKey, torchKey]);
   useEffect(() => audio.setAmbienceVolume(ambienceVolume), [ambienceVolume]);
   const masterVolume = useStore((s) => heardVolume(s.settings));
   useEffect(() => audio.setVolume(masterVolume), [masterVolume]);
@@ -636,7 +644,7 @@ export function CameraTrial() {
       setError(String(e));
       return;
     }
-    const controls = new Controls();
+    const controls = new FootControls();
     // (Through his eyes unless asked otherwise: the owner's choice, 2026-12-13.)
     const height = new CameraHand(canvas.current!, KEPT?.view ?? (VIEWS.find((v) => v === asked.get('view')) as View | undefined) ?? 'eyes');
     handNow.current = height;
@@ -968,6 +976,10 @@ export function CameraTrial() {
       const held = preparingNow.current || pausedNow.current || !comes.out;
       height.locked = held;
       controls.useKey = useKey;
+      // (On foot, his keys as the player bound them: binds.ts.)
+      const binds = bindsNow();
+      controls.keys = binds.foot;
+      height.walks = [binds.foot.forward, binds.foot.back, binds.foot.left, binds.foot.right];
       height.bookKey = bookKey;
       height.torchKey = torchKey;
       // (Nor while the map shows anything but the ground under him: on foot one may walk on over it.)
@@ -1664,7 +1676,7 @@ export function CameraTrial() {
         quit={() => (window.top ?? window).location.assign('/')}
         help={
           <HelpTip label="How to play">
-            <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
+            <span className="helpTipPara">ZQSD (WASD) or a controller to run (the keys are yours to change in Options &gt; Controls), Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
             <span className="helpTipPara">{torchIs} (or the left trigger, on foot): his flashlight, on or off, its click heard. A lamp on his vest’s shoulder strap: in first person its beam goes where you look, its bright middle in the middle of the view; from behind him, where he faces, as high as the view looks. It lights all it reaches, the land, what grows, the rocks, the gate and the DHD, a bright middle in a broad soft ring, fainter with distance, nothing past {TORCH.reach} m. A lamp of {TORCH.candela.toLocaleString('en')} candela, lighting as the sun does, through the same eye: a beam at night and in caves, hardly seen by day; looking into its pool the eye closes a little, as for the gate's light. It goes through the gate with you.</span>
             <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (a planet picked there: down to it), the galaxy, each an icon at its top; the marks are in its legend, at the bottom right; Esc or Back (the View button) shuts it; a place picked on it shows on the compass at the top of the view, on foot.</span>
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
@@ -1678,6 +1690,20 @@ export function CameraTrial() {
         pages={{
           game: (
             <>
+              <label>
+                <span>
+                  Head bob <output>{headBob ? `${Math.round((headBob / MAX_HEAD_BOB) * 100)} %` : 'none'}</output>
+                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: not at all at 0&nbsp;%. Kept in this browser.</HelpTip>
+                </span>
+                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={headBob / MAX_HEAD_BOB} style={rangeFill(headBob / MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber * MAX_HEAD_BOB })} />
+              </label>
+            </>
+          ),
+          controls: (
+            <ControlsPage
+              others={keptKeys}
+              foot={
+                <>
               <div className="camera-menu-key">
                 <span>
                   Interaction key
@@ -1699,14 +1725,9 @@ export function CameraTrial() {
                 </span>
                 <KeyChoice label="Flashlight key" value={torchKey} others={notTorch} onChange={pickTorchKey} />
               </div>
-              <label>
-                <span>
-                  Head bob <output>{headBob ? `${Math.round((headBob / MAX_HEAD_BOB) * 100)} %` : 'none'}</output>
-                  <HelpTip label="Head bob">In first person, how much the view moves with his head, in step with his feet, as he walks, jogs, sprints or lands: not at all at 0&nbsp;%. Kept in this browser.</HelpTip>
-                </span>
-                <input type="range" className="ui-range" min={0} max={1} step={0.05} value={headBob / MAX_HEAD_BOB} style={rangeFill(headBob / MAX_HEAD_BOB)} onChange={(e) => setGameSettings({ headBob: e.target.valueAsNumber * MAX_HEAD_BOB })} />
-              </label>
-            </>
+                </>
+              }
+            />
           ),
           graphics: (
           <>

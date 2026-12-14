@@ -8,8 +8,6 @@ import { isGamepad, takesLetters, type Pad } from '../../lib/character/controls.
 import { BOOK_KEY, TORCH_KEY } from '../../lib/character/useKey.ts';
 import { VIEWS, type Ask, type RigSettings, type View } from './rig.ts';
 
-/** The keys that walk (lib/character/controls.ts). */
-const WALKS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 /** Flying: the view narrower, wider; rolling left, right; back to level. */
 const NARROWER = ['Equal', 'NumpadAdd'];
 const WIDER = ['Minus', 'NumpadSubtract'];
@@ -61,6 +59,13 @@ export class CameraHand {
   bookKey = BOOK_KEY;
   /** The key that turns the flashlight on and off. */
   torchKey = TORCH_KEY;
+  /** The keys that walk, as the player bound them (binds.ts). */
+  walks: readonly string[] = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+  /**
+   * Flying the puddle jumper (jumperFly.ts): the mouse is its stick, each move handed to `stick` (px), the view's own turning none of it; the free camera
+   * not taken up.
+   */
+  stick: ((dx: number, dy: number) => void) | null = null;
 
   constructor(el: HTMLElement, view: View = 'middle') {
     this.el = el;
@@ -97,11 +102,11 @@ export class CameraHand {
       this.down.add(e.code);
     }
     if (e.repeat) return;
-    if (WALKS.includes(e.code) || NARROWER.includes(e.code) || WIDER.includes(e.code) || ROLLS.includes(e.code)) this.down.add(e.code);
+    if (this.walks.includes(e.code) || NARROWER.includes(e.code) || WIDER.includes(e.code) || ROLLS.includes(e.code)) this.down.add(e.code);
     if (e.code === LEVEL) this.level = true;
     if (e.code === 'KeyV') this.next();
     if (e.code === 'KeyM') this.map = !this.map;
-    if (e.code === 'KeyG') this.free = !this.free;
+    if (e.code === 'KeyG' && !this.stick) this.free = !this.free;
     if (e.code === this.bookKey) this.book = true;
     if (e.code === this.torchKey) this.torch = true;
     if (e.code === 'Enter' && this.free) this.here = true;
@@ -129,6 +134,7 @@ export class CameraHand {
   private slide = (e: PointerEvent) => {
     if (this.locked || this.points) return;
     if (document.pointerLockElement !== this.el && !(e.buttons & 1)) return;
+    if (this.stick) return this.stick(e.movementX, e.movementY);
     this.drag.x += e.movementX;
     this.drag.y += e.movementY;
   };
@@ -165,7 +171,7 @@ export class CameraHand {
       else this.next();
     }
     if (pressed(START)) this.map = !this.map;
-    if (pressed(Y)) this.free = !this.free;
+    if (pressed(Y) && !this.stick) this.free = !this.free;
     const book = pressed(BUMPER) || this.book;
     this.book = false;
     // (The trigger read flying too, so that it is not taken as pressed on landing with it held.)
@@ -185,7 +191,7 @@ export class CameraHand {
     const stick = (axis: number, curve: number) => pads.map((p) => padAsks(p, axis, curve, s.dead / 100)).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
     const any = (codes: readonly string[]) => (codes.some((c) => this.down.has(c)) ? 1 : 0);
     return {
-      keys: WALKS.some((k) => this.down.has(k)),
+      keys: this.walks.some((k) => this.down.has(k)),
       book,
       torch,
       free: this.free,

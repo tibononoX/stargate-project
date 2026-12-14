@@ -5,8 +5,9 @@
 // stops short of its walls and hull; its floors kept when the land under them is made anew; in Play in 3D's space, turned as it is parked.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { surfaceAt, type Ground } from '../src/lib/character/ground.ts';
-import { moved, standing } from '../src/lib/character/moves.ts';
+import { surfaceAt } from '../src/lib/character/ground.ts';
+import { standing } from '../src/lib/character/moves.ts';
+import { moved, type Ground3 } from '../src/tuner/camera/onFoot.ts';
 import { DOWN, STANDS, blockOf, blocksNear, floorOf, floorsNear } from '../src/tuner/camera/jumperHere.ts';
 import { BUMP } from '../src/tuner/camera/rockSolids.ts';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
@@ -22,7 +23,7 @@ beforeAll(() => void (s = solidOf(makeJumper(), STANDS, DOWN)), 60_000);
 // onto without a jump, as Play in 3D's are.)
 const parked = { at: [0, 0, 0] as const, yaw: 0 };
 const shift = { x: 0, z: 4000 };
-const ground = (earth = 0): Ground => ({ eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 }, footing: 'buried', raised: 0, view: { width: 2e6, height: 1e3 }, free: false, solids: [], blocks: [], cover: null, earth: () => earth, back: () => 1, line: 0, drawn: () => -4, round: false, step: BUMP });
+const ground = (earth = 0): Ground3 => ({ eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 }, footing: 'buried', raised: 0, view: { width: 2e6, height: 1e3 }, free: false, solids: [], blocks: [], cover: null, earth: () => earth, back: () => 1, line: 0, drawn: () => -4, round: false, step: BUMP });
 /** Where he is (its own frame, his feet on the chart's heights) after walking a way for so long from a place, the ship as given. */
 function walk(look: { turn: number; door: number }, from: [number, number], way: [number, number], seconds: number, jumps = false, earth = 0) {
   const g = ground(earth);

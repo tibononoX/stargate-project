@@ -63,6 +63,8 @@
 }
 .camera-menu.options {
   place-items: stretch start;
+  /* (As tall as the window: its page scrolls in it.) */
+  grid-template-rows: minmax(0, 1fr);
   background: linear-gradient(90deg, rgba(8, 8, 10, 0.45), rgba(8, 8, 10, 0.08) 60%);
 }
 .camera-menu-main {
@@ -131,7 +133,7 @@
 }
 .camera-menu-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   margin: 12px 0 4px;
   border-bottom: 2px solid rgb(231, 89, 26);
@@ -1085,4 +1087,104 @@
 }
 .star-map .sm-surface button[data-kind='you'] {
   cursor: default;
+}
+/* Options > Controls (ControlsPage.tsx): its parts, each action and its bindings, an axis's tuning with its curve, the devices live. */
+.camera-controls-part {
+  position: relative;
+  margin: 10px 0 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgb(96, 84, 76);
+  font-size: 16px;
+  font-weight: 600;
+}
+.camera-controls-action {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(96, 84, 76, 0.5);
+}
+.camera-controls-name {
+  position: relative;
+  font-weight: 600;
+}
+.camera-controls-bind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.camera-controls-bind > span {
+  padding: 4px 0;
+}
+.camera-controls-bind > button:first-child {
+  flex: 1;
+  text-align: left;
+}
+.camera-menu-page .camera-controls-drop {
+  padding: 2px 8px;
+}
+.camera-controls-add {
+  display: flex;
+  gap: 6px;
+}
+.camera-controls-tune {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  flex-basis: 100%;
+  padding: 6px;
+  border: 1px solid rgb(96, 84, 76);
+  border-radius: 4px;
+}
+.camera-controls-tune svg {
+  width: 110px;
+  height: 110px;
+  background: rgb(30, 28, 27);
+}
+.camera-controls-tune path {
+  stroke: rgb(96, 84, 76);
+  stroke-width: 0.6;
+}
+.camera-controls-tune polyline {
+  fill: none;
+  stroke: rgb(238, 127, 79);
+  stroke-width: 1.5;
+}
+.camera-controls-tune circle {
+  fill: #fff;
+}
+.camera-controls-tune > div {
+  display: grid;
+  gap: 4px;
+}
+.camera-controls-tune label {
+  position: relative;
+  display: grid;
+}
+.camera-controls-check {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.camera-controls-devices {
+  display: grid;
+  gap: 6px;
+}
+.camera-controls-devices p {
+  margin: 0;
+}
+.camera-controls-device {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.camera-controls-axis {
+  display: grid;
+  grid-template-columns: 60px 1fr 44px;
+  align-items: center;
+  gap: 6px;
+}
+.camera-controls-axis meter {
+  width: 100%;
 }
