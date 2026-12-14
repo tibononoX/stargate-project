@@ -84,7 +84,7 @@ describe('the jumper’s dimmers', () => {
     expect(page).toContain('if (dimmerOver !== null && asks.wheel) dials[dimmerOver!] = dimmerTurned(dials[dimmerOver!]!, asks.wheel);');
     expect(page).toContain('dials: [...dials] as const, drive:');
     // (The wheel counted with the mouse out, for what is under it alone: the nav's list scrolled so too.)
-    expect(read('../src/tuner/camera/hand.ts')).toContain('    if (this.locked) return;\n    this.turns += Math.sign(e.deltaY);');
+    expect(read('../src/tuner/camera/hand.ts')).toMatch(/ {4}if \(this\.locked\) return;\r?\n {4}this\.turns \+= Math\.sign\(e\.deltaY\);/);
     expect(page).toContain('const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0, wheel: 0 } : asks;');
     // (Their pointers drawn turned: a material of their own, lit as the desk's lit faces.)
     expect(WORLD_FS).toContain(`if (mat == ${MAT.dial}) {`);
