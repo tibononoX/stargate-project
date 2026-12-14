@@ -9,6 +9,9 @@ camera alone:
 
 This is that plan's phase 9, "Only by ship", for the jumper. How it flies today is [11-flown.md](11-flown.md).
 
+Then, on this plan: "Supercruise needs to happen automatically, not with a binding, depending on how far you get from gravitational bodies", and "put in
+basic newtonian mechanics, if the ship is powered off mid flight, it should become ballistic or stay in orbit if its speed and vectors were good".
+
 ## What holds it to its planet now
 
 - **A cap on its speed.** In flight mode, each way's speed is held under the world's orbital speed, √(g·R) (jumperFly.ts `orbitOf`; some 7.9 km/s on an
@@ -18,30 +21,42 @@ This is that plan's phase 9, "Only by ship", for the jumper. How it flies today 
   chart moved six times a second and the frame rate halved.
 - **Its drawing.** It is drawn and seen from in the chart's metres, on the graphics card's 32-bit numbers. Far up, its height alone is millions of metres,
   and it would shake.
+- **Its gravity is flat.** It is pulled straight down the chart, as hard everywhere. Powered off, it falls as it was going, but never round the planet:
+  nothing keeps it in orbit.
 - **Only one page has it.** It is parked by the gate, on the gate's world alone (CameraTrial.tsx `GATED`).
 
 ## What it does, phase by phase
 
 Each phase waits for the owner's word before the next.
 
-1. **Out of the air.**
+1. **Out of the air, under real gravity.**
+   - Gravity pulls it towards the planet's middle, weaker as the square of how far it is (Newton's), the same anywhere on the planet and above it. Near
+     the ground it is the world's gravity, as now.
+   - Powered, its flight computer meets that pull as it meets today's: nothing changes in how it is flown.
+   - Powered off, in flight too, it is ballistic: it falls as it was going, or goes round the planet if it was going fast enough and the right way. An
+     orbit is kept for good, its height and its speed as Kepler has them, whatever the frame rate (its steps small enough, in doubles).
    - Its orbital cap goes. In flight mode its speeds go on growing with its altitude (`wellAt`, as now), held only by the air (`airLimit`, as now). The
-     air's limit fades as the air thins, and is gone in space. Past the air, it is held only at light's speed, as the free camera is.
+     air's limit fades as the air thins, and is gone in space.
    - From 100 km up (mapLevels.ts `ORBIT_FROM`, where the free camera leaves the chart), it is kept from the planet's middle instead, in true metres.
      Its place, its speed, its turn and its turning are carried over as it crosses, and back as it comes down.
    - It and its eye are drawn from each other (the jumper the scene's middle), so nothing shakes however far it goes.
-   - Its HUD says where it is in space: its height, its speed, no air.
+   - Its HUD says where it is in space: its height, its speed, no air; and, out of the air, how high its orbit goes and how low (its apoapsis and its
+     periapsis, the latter under the ground when it would fall).
    - The map's "you" mark follows it (CameraTrial.tsx `eyeNow`, maps/you.ts), as it follows the free camera's eye.
-   - Seen: from the gate straight up in flight mode, out of the air to some 30 of the planet's radii, and back down to land.
-2. **Out in space, and Supercruise.**
+   - Seen: from the gate straight up in flight mode, out of the air to some 30 of the planet's radii, and back down to land; powered off at orbital speed,
+     going round; powered off slower, falling back.
+2. **Out in space, Supercruise by itself.**
    - Past `FAR_FROM` (30 radii) it is kept in the space frames, as the free camera's eye is (`FarEye`, `farFrom`, `craftFrom`): still among the stars,
-     the planet turning under it.
-   - Supercruise is a new action, `cruise` in binds.ts, on the Controls page with the others. By default it is J, as for the free camera. A controller's
-     button is not given yet: the owner picks among the free ones.
-   - It goes into Supercruise in flight mode, clear of every body's edge, as the free camera does (space.ts `withinEdge`, `mostAt`, `cruised`). Its own
-     throttle is Supercruise's.
-   - It drops out at the edge of the body it comes to, or with the key again, still in flight mode, at the speed flight mode allows there.
-   - Its HUD shows Supercruise: its speed, the most it may go and what holds it. The hints and the "?" texts name the action by its binding.
+     the planet turning under it. Its gravity there the pull of the body whose sphere holds it (the sun's out between the planets).
+   - No key and no mode: its drive carries it faster than its own speed by as much as the bodies round it allow there, growing by itself as it gets
+     away from them and falling as it nears one. The most at each place is the free camera's Supercruise's (space.ts `mostAt`: each body's distance over
+     its surface, its mass, whether one heads at it; 2,001 c at most in open space), and it grows towards it as Supercruise does (`cruised`). Near a
+     planet, under its pull, it is flight mode's alone, as in phase 1.
+   - Its throttle is a share of that most, as flight mode's is now.
+   - Its own speed stays a real one, the one gravity pulls on. What the drive adds past it is the drive's alone: powered off out there, it drops out of
+     that at once, keeps its own speed and way, and coasts as gravity has it.
+   - Its HUD shows how fast it goes, the most it may go there and which body holds that back. The hints and the "?" texts say it.
+   - The free camera's own Supercruise (J, a key of its own) could go the same way, by itself: for the owner to say.
 3. **To another planet, and back.**
    - Heading for a rocky planet in the jumper, that planet's page is made ahead and the jumper handed to it each beat, as the free camera is now.
    - What is handed:
@@ -59,5 +74,6 @@ Each phase waits for the owner's word before the next.
 ## Not in it
 
 - Its own Supercruise look (the streaks, the sound, the cockpit's light).
+- Gravity of more than one body at once (it is the pull of the one whose sphere holds it), tides, and the air's drag on it unpowered.
 - Docking, other ships, and heat or air on its hull coming down.
 - Flying it through the gate, as on the show: the gate's own plan.
