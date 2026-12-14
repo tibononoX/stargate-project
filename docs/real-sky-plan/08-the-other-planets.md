@@ -109,17 +109,40 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
    dusk and dawn only. Seen in the browser pane: seed 559 at day 54, 0 h, its sun 38° down, its giant neighbour 37° up, a small bright disc, the air round
    it lit, the land under it lit as by a moon where the night's own light alone leaves it near black. Not seen: a crescent's dark side in the planet's light
    (seed 741's, 3.3° across, was against the planet's own bright twilight limb, where it cannot show); the frame time.
-6. **Going there, from space**: the camera out of the home planet's sphere into the system's frame (REAL_SKY_PLAN item 7: space as it is), a neighbour
-   drawn as the home planet is from space as one nears it (its map on its own units, its levels), its pull where one arrives.
-7. **Landing there**: it loaded as the world (planet.ts `placeWorld` with its own Environment, seed and body, made as the gate's world is behind the
-   wormhole: worldMap off the page, its levels, its land, its sky from there with the gate's world among its planets); where one stands with no gate there.
+
+The owner's choice for going there, 2026-12-14: "Fly there through space, no gates, only accessible with ships through space travel. Make it efficient
+(only load a planet that's big enough to show details, else just keep a colors dot representing the planet from afar)". So a planet is never loaded for
+being in the system: a dot of its colour while it is a dot (phase 1), its disc with its ground and its air once it shows a few pixels across (phases 2 and 3),
+a finer ball near it (phase 7), the whole world only to land on it (phase 8). Each stage made only when it shows, and let go once it no longer does.
+
+6. **Space as it is, in the system's frame** (REAL_SKY_PLAN item 7). The camera (the free camera's now, the ship's once it flies) out of the home planet's
+   sphere into the system's: where it is kept on the processor in metres from the system's middle (doubles), and everything drawn from where the eye is
+   (each body by its way and distance from the eye: the card's single floats never meet an astronomical unit); the stars still, the planet turning under
+   it; the home planet drawn from space as now while it is big, a disc and then a dot as it falls behind (the same stages as its neighbours'); its moons,
+   its giant, its suns where they are from there. Phase 2's ground then asked for only once a planet's disc is drawn a few pixels across (its dot's colour
+   and light its estimate till then), from the home planet as from space: most worlds bake nothing for their neighbours. Nothing else loaded.
+7. **A neighbour near**. As one comes up to it its disc grows: its ground of 128 a face carries it to some 250 pixels across; past that a finer one baked
+   from the same map (512 a face, as the gate's world's for the system map, some 2 s in workers, made as it nears and let go as it falls behind), and it is
+   drawn as a ball in the scene as the home planet is from space (globeGlsl.ts: its air over it, its night side, its clouds' veil; its moons round it), its
+   land's levels not yet. Still no world loaded: a map and a picture.
+8. **Down to it: loaded as the world**. Within a few of its radii (where the home planet's own land's levels begin to show from space), its own page made
+   under cover as the wormhole hides the next world (voyage.ts: a frame inside this one; here its air's glow as one comes into it, or a fade over an
+   airless one): planet.ts takes its world from the gate's world's seed and its place in the system (neighbours.ts: its Environment, its body, its seed;
+   its map with what it reads of its system), its map off the page, its levels, its land; its sky the system seen from it, the gate's world among its
+   planets (heavens.ts from any planet of the system); the ship handed over where it is and as it moves. No gate on it: one lands where the ship sets down,
+   its ground made under it as one comes. Leaving: up out of its sphere, the same the other way, the home planet's page made again as one nears it.
+9. **Only by ship**. In play the free camera stays within its planet's sphere (out past it only as a tool, an address's word); the other planets reached by
+   flying a ship there (the puddle jumper's flight, jumper-plan/09, its own phases in another branch), what is seen and heard handed with it.
 
 ## For the owner to choose
 
 - Phase 4's giants: settled, 2026-12-14 (the owner): plain discs of their colour for now, no faces by seed; their real look volumetric clouds, later.
-- Phases 6 and 7: fly there through space (seamless, the costliest: two planets drawn and a camera in the system's frame) or load it as the world from the
-  system map (a jump, as the wormhole loads the gate's world; cheaper, sooner). The plan has loading as the last step either way.
-- Where one lands on a world without a gate (phase 7): a place chosen as the gate's is (place.ts), or picked on its map.
+- Going there: settled, 2026-12-14 (the owner): flown there through space, by ship only, no gates; each planet loaded only once it is big enough to show
+  its detail. Where one lands: where the ship sets down.
+- How long a trip takes (phase 6 on): at a ship's real speeds (in the show the jumper has no faster drive; a tight red dwarf system's neighbours some
+  0.01 AU apart, hours away, a wide system's months), or by a quantum drive's jump as in Star Citizen, the owner's reference for how things feel (some
+  0.2 c: a tight system's neighbours seconds away, a wide one's tens of minutes), or the clock sped up on the way.
+- Phase 6 before the jumper flies: the free camera carrying the eye out there till the ship can (phase 9 then shuts that to play).
 
 ## Rules it keeps
 
