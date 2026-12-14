@@ -38,11 +38,25 @@ parked there, its nose along the chart (square to it, so that what is solid in i
 - What is solid is made from the ship's own numbers, in its own frame: the hull's outline, the cabin's floor (`FLOOR`) and walls (`room.ts` `WALL`), the
   ramp down (`RAMP`, `rampDown`: a slope along the ship), the leaning wall and its doorway (`bulkhead.ts` `PASSAGE`, 0.72 by 1.89 m), the benches, the
   seats, the console, the trays overhead (a ceiling). Turned into the walker's boxes (`lib/character/ground.ts` `Solid`: `solids` stood on, `blocks` bumped
-  into, `low` ducked under) where the ship is parked. Held true to the mesh: rays (`test/shipRays.ts`) against both, within 2 cm.
+  into, `low` ducked under) where the ship is parked. Held true to the mesh: taken from it, in columns of 4 cm.
 - The walker: up the ramp, along the aft cabin, through the doorway, into the cockpit; never through the hull or a shut door. What would drop him off a floor
   is mended: the land's tiles refining re-snap him to the land (`CameraTrial.tsx`, `movedUnder`), starting on `groundAt`. The third person camera kept
   inside the hull when he is in it (`rig.ts` `room`).
-- Done: walked from the sand up the ramp to the cockpit and out again, in first and third person, nothing passed through.
+- Done: walked from the grass up the ramp to the cockpit and out again, in first and third person, nothing passed through.
+- **Done, 2026-12-14.** Not boxes placed by hand but the ship's own triangles (ships/solid.ts): every one sampled 2.4 cm apart into columns 4 cm
+  square, in each the heights where something is, in runs (a gap over 20 cm parts two); what of them lies between a step over the ground and the head
+  of one standing on its floor laid as boxes (their underside, their top, rounded out to 2 cm), the like ones side by side merged: 7,383, those
+  within 2 m of him given to the walker each beat. Its floors where the mesh has them (0.181 m in its frame, its mats aft); its ramp down a slope
+  fitted to its middle, from its hinge (0.185 m) to its end, a 15 cm step over the ground. The door's leaves apart, slid as the door is open; the ramp
+  shut a wall in its doorway (on its way: phase 3). Made at its finest in a worker (ships/solidWorker.ts: some 3 s of the processor, the page never
+  held; till then it is not solid). Parked, its ramp is down and its door open (jumperHere.ts `PARKED_LOOK`: phase 3 shuts them). The land made anew
+  under him no longer drops him through its floor (CameraTrial.tsx, `onSolid`); the camera stops 0.25 m short of its walls, its shut door and its hull
+  (rig.ts `Stops`, jumperHere.ts `shipRoom`, solid.ts `clearFor`: from its columns at all heights). Its parking square to the chart only (yaw 0 or π:
+  the walker's boxes are square to it). Walked with the character's own steps in test/jumperSolid.test.ts and in the browser pane: from behind the
+  ramp up it, along the aft cabin (its aisle 0.88 m between the benches), through the doorway, into the cockpit as far as the console between the front
+  seats, through his eyes the view over the dash; out and down again. Its hull stops him from outside 25 cm off it, his head meets the rear plate where
+  it leans over him. What the mesh gives and was kept: beside the front seats the vault is 1.82 m over the floor, and he stoops under it. Not done: the
+  rocks of the land under it are not kept out (none at its place on world 18). test/jumperSolid.test.ts written, not run (the owner's word on tests).
 
 ## Phase 3: its doors, opened by looking at them
 
@@ -68,4 +82,4 @@ out in flight (`pods.ts` `podsOn`); how it meets the land, the trees and the gat
 
 ## Where it stands
 
-Plan agreed by the owner, 2026-12-14, with world 18 ("OK, world 18"). Phase 1 done; phase 2 waits for the owner's OK.
+Plan agreed by the owner, 2026-12-14, with world 18 ("OK, world 18"). Phases 1 and 2 done ("Yes, phase 2"); phase 3 waits for the owner's OK.

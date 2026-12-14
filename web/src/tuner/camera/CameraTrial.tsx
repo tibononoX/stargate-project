@@ -21,7 +21,7 @@ import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/charac
 import { motionNow } from '../../lib/character/anim/motion.ts';
 import { Controls, takesLetters } from '../../lib/character/controls.ts';
 import { keyName } from '../../lib/character/useKey.ts';
-import type { Ground, Solid } from '../../lib/character/ground.ts';
+import { surfaceAt, type Ground, type Solid } from '../../lib/character/ground.ts';
 import { rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
@@ -39,7 +39,9 @@ import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { JUMPER_ASKED, PARKED_LOOK, parkedOn, startBy } from './jumperHere.ts';
+import { JUMPER_ASKED, PARKED_LOOK, blocksNear, floorOf, parkedOn, shipRoom, solidSoon, startBy } from './jumperHere.ts';
+import { solidNow, type ShipSolid } from '../ships/solid.ts';
+import type { Stops } from './rig.ts';
 import { COLORS, ENV, SEED, faceTo, globeAt, skyAt } from './world.ts';
 import { DEFAULT_SEED } from './planet.ts';
 import { season } from './cover.ts';
@@ -617,6 +619,11 @@ export function CameraTrial() {
     /** Where he is on the chart. */
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
     let m = start(x0, z0, ARRIVAL ? 0 : (byShip?.facing ?? Math.PI));
+    // (What of the jumper one walks on and bumps into, as it is now: worked out apart from the page, a few seconds after it opens; till then it is not solid.)
+    let shipSolid: { solid: ShipSolid; now: ReturnType<typeof solidNow> } | null = null;
+    if (parked) void solidSoon().then((solid) => (shipSolid = { solid, now: solidNow(solid, PARKED_LOOK) }));
+    /** The camera kept off its hull and out of its walls (rig.ts `Stops`). */
+    const shipStops: Stops = (from, way, far) => (shipSolid && parked && origin.atGate ? shipRoom(shipSolid.solid, shipSolid.now.moving, parked, from, way, far) : far);
     let w: Walker | null = null;
     /** His head about its usual place, through his eyes. */
     let bob: Bob | null = null;
@@ -817,7 +824,9 @@ export function CameraTrial() {
         }
       }
       // (On foot where his land still comes: stood on its ground anew each time it moves under him, the view with him.)
-      if (NEW_TERRAIN && !free && m.grounded) {
+      // (Not on what stands on the land, the jumper's floor or its ramp: they stay where they are.)
+      const onSolid = ground.solids.length > 0 && surfaceAt(ground, m.x, m.z, m.y + 0.05) > ground.earth(m.x, m.z) + 0.02;
+      if (NEW_TERRAIN && !free && m.grounded && !onSolid) {
         const him = chartOf(m);
         const there = movedUnder(him.x, him.z, m.y - OVER_GROUND);
         if (there !== null) {
@@ -863,7 +872,10 @@ export function CameraTrial() {
       // (The stumps and trunks round him round posts; the rocks as they lie, their sides as they are, their tops where he meets them.)
       const nearHim = r.near(him_.x, him_.z);
       rocksRound = nearHim.rocks;
-      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore];
+      // (The jumper's floors and ramp stood on, its walls and all in it within 2 m of him bumped into: jumperHere.ts, ships/solid.ts.)
+      const ship = parked && shipSolid && origin.atGate ? shipSolid.now : null;
+      ground.solids = ship ? ship.floors.map((f) => floorOf(f, parked!, shift)) : [];
+      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore, ...(ship ? blocksNear(ship.boxes, parked!, shift, him_, 2) : [])];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
@@ -1035,7 +1047,7 @@ export function CameraTrial() {
         if (Math.hypot(pan.x, pan.z) < 0.5) [pan.x, pan.z, pan.homing] = [0, 0, false];
       }
       if (Math.hypot(pan.x, pan.z) > 5 !== pannedNow.current) setPanned((pannedNow.current = !pannedNow.current));
-      rig = rigged(rig, sMap, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
+      rig = rigged(rig, sMap, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt, shipStops);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
         // and the triggers its speed, sprinting five times as fast; its view narrower or wider, rolled, levelled when asked.
@@ -1150,7 +1162,7 @@ export function CameraTrial() {
         if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
         sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
-      const own = free ?? bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back)), bob, m.facing, headBob * rig.eyes);
+      const own = free ?? bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back, shipStops)), bob, m.facing, headBob * rig.eyes);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
       // (Diving, as wide as the ground's view it goes to or comes from.)
       const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });

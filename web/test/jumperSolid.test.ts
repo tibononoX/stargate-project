@@ -1,0 +1,121 @@
+// The puddle jumper as one who walks meets it (src/tuner/ships/solid.ts, camera/jumperHere.ts; docs/jumper-plan/09-flight.md, phase 2; the owner,
+// 2026-12-14: "The jumper will need accurate physics ... make you go through its interior"): worked out from its own triangles; walked with the
+// character's own steps (lib/character/moves.ts) on flat ground: up its ramp, through its cabin and the doorway in the wall between its rooms, into
+// the cockpit and out again; kept out of its hull from outside, its benches and walls inside; its ramp shut and its door shut stop him; a camera
+// stops short of its walls and hull; its floors kept when the land under them is made anew; in Play in 3D's space, turned as it is parked.
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { surfaceAt, type Ground } from '../src/lib/character/ground.ts';
+import { moved, standing } from '../src/lib/character/moves.ts';
+import { DOWN, STANDS, blockOf, blocksNear, floorOf } from '../src/tuner/camera/jumperHere.ts';
+import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
+import { makeJumper } from '../src/tuner/ships/jumper.ts';
+import { RAMP } from '../src/tuner/ships/ramp.ts';
+import { JUMPER } from '../src/tuner/ships/shape.ts';
+import { CELL, clearFor, solidNow, solidOf, type ShipSolid } from '../src/tuner/ships/solid.ts';
+
+let s: ShipSolid;
+beforeAll(() => void (s = solidOf(makeJumper(), STANDS, DOWN)), 60_000);
+
+// (Parked at the chart's middle, its nose along +z, on ground at 0; his space far from the gate's ring, as Play in 3D's is.)
+const parked = { at: [0, 0, 0] as const, yaw: 0 };
+const shift = { x: 0, z: 4000 };
+const ground = (): Ground => ({ eye: { cx: 1e6, horizon: -1e9, focal: 1e6, eye: 1.7, distance: 1e6 }, footing: 'buried', raised: 0, view: { width: 2e6, height: 1e3 }, free: false, solids: [], blocks: [], cover: null, earth: () => 0, back: () => 1, line: 0, drawn: () => -4, round: false });
+/** Where he is (its own frame, his feet on the chart's heights) after walking a way for so long from a place, the ship as given. */
+function walk(look: { turn: number; door: number }, from: [number, number], way: [number, number], seconds: number) {
+  const g = ground();
+  const now = solidNow(s, look);
+  g.solids = now.floors.map((f) => floorOf(f, parked, shift));
+  let m = standing({ x: from[0] + shift.x, y: surfaceAt(g, from[0] + shift.x, from[1] + shift.z), z: from[1] + shift.z }, 0);
+  let highest = m.y;
+  for (let t = 0; t < seconds; t += 1 / 60) {
+    g.blocks = blocksNear(now.boxes, parked, shift, { x: m.x - shift.x, z: m.z - shift.z }, 2);
+    m = moved(m, { x: way[0], z: way[1], pace: 'walk', jump: false, crouch: false }, g, 1 / 60);
+    highest = Math.max(highest, m.y);
+  }
+  return { x: m.x - shift.x, y: m.y, z: m.z - shift.z, highest };
+}
+const open = { turn: DOWN, door: 1 };
+const floorY = () => STANDS + s.floors[0]!.top0;
+const behindRamp = -JUMPER.long / 2 - 2.31 - 3;
+
+describe('the jumper, solid', () => {
+  it('is worked out from its own triangles: its floors where they are laid, its ramp down a slope from its hinge to a step over the ground', () => {
+    for (const f of s.floors) {
+      expect(f.top0).toBeGreaterThanOrEqual(FLOOR);
+      expect(f.top0).toBeLessThan(FLOOR + 0.02);
+    }
+    expect(s.floors[0]!.z1).toBeCloseTo(BULKHEAD, 9);
+    expect(s.floors[1]!.z1).toBeGreaterThan(BULKHEAD + 3.5);
+    expect(s.deck.z1).toBeCloseTo(RAMP.hinge[1], 9);
+    expect(Math.abs(s.deck.top1 - FLOOR)).toBeLessThan(0.03);
+    // (Its end a step over the ground: no higher than he steps.)
+    expect(s.deck.top0 + STANDS).toBeGreaterThan(0);
+    expect(s.deck.top0 + STANDS).toBeLessThan(0.22);
+    expect(s.fixed.length).toBeLessThan(10_000);
+    expect(s.leaves.map((l) => l.side)).toEqual([1, -1]);
+    expect(CELL).toBe(0.04);
+  });
+
+  it('is walked into: up its ramp, along its aft cabin, through the doorway, into the cockpit, as far as its console', () => {
+    const w = walk(open, [0, behindRamp], [0, 1], 9);
+    expect(w.z).toBeGreaterThan(BULKHEAD + 1);
+    expect(w.y).toBeCloseTo(floorY(), 2);
+  });
+
+  it('and out again, down its ramp to the ground', () => {
+    const w = walk(open, [0, BULKHEAD + 1.1], [0, -1], 9);
+    expect(w.z).toBeLessThan(behindRamp + 2);
+    expect(w.y).toBeLessThan(0.02);
+  });
+
+  it('keeps him out of its hull from outside, and inside off its benches and walls', () => {
+    expect(walk(open, [3.5, 0], [-1, 0], 4).x).toBeGreaterThan(JUMPER.wide / 2 + 0.2);
+    expect(walk(open, [-3.5, 0], [1, 0], 4).x).toBeLessThan(-JUMPER.wide / 2 - 0.2);
+    expect(walk(open, [0, 6], [0, -1], 5).z).toBeGreaterThan(JUMPER.long / 2 - 0.3);
+    for (const side of [1, -1]) {
+      const w = walk(open, [0, -1.5], [side, 0], 3);
+      expect(Math.abs(w.x)).toBeGreaterThan(0.1);
+      expect(Math.abs(w.x)).toBeLessThan(1.075 - 0.25);
+      expect(w.y).toBeCloseTo(floorY(), 2);
+    }
+  });
+
+  it('is shut by its ramp shut, and parted by its door shut', () => {
+    const shut = walk({ turn: 0, door: 1 }, [0, behindRamp], [0, 1], 9);
+    expect(shut.z).toBeLessThan(RAMP.hinge[1] - 0.5);
+    expect(shut.highest).toBeLessThan(0.02);
+    expect(walk({ turn: DOWN, door: 0 }, [0, -2], [0, 1], 5).z).toBeLessThan(BULKHEAD - 0.1);
+    expect(walk({ turn: DOWN, door: 0 }, [0, BULKHEAD + 1.2], [0, -1], 5).z).toBeGreaterThan(BULKHEAD + 0.2);
+  });
+
+  it('stops a camera short of its walls, its door shut and its hull, and lets it out of its open back', () => {
+    expect(clearFor(s, solidNow(s, open).moving, [0, 1.6, -1.5], [1, 0, 0], 8)).toBeLessThan(1.075 - 0.2);
+    expect(clearFor(s, solidNow(s, { turn: DOWN, door: 0 }).moving, [0, 1.6, BULKHEAD + 1.2], [0, 0, -1], 8)).toBeLessThan(1.5);
+    expect(clearFor(s, solidNow(s, open).moving, [6, 1.2, 0], [-1, 0, 0], 8)).toBeLessThan(6 - JUMPER.wide / 2);
+    expect(clearFor(s, solidNow(s, open).moving, [0, 1.8, -1.5], [0, 0, -1], 8)).toBe(8);
+  });
+
+  it('turns into Play in 3D’s space as it is parked, square to the chart', () => {
+    const turned = { at: [16, 2, 16] as const, yaw: Math.PI };
+    const b = blockOf({ x0: 0.1, x1: 0.3, z0: 1, z1: 2, low: 0.5, top: 1.5 }, turned, shift);
+    expect([b.x0, b.x1, b.z0, b.z1].map((v) => Number(v.toFixed(9)))).toEqual([15.7, 15.9, 4014, 4015]);
+    expect([b.low, b.top0, b.top1].map((v) => Number(v!.toFixed(9)))).toEqual([2 + STANDS + 0.5, 2 + STANDS + 1.5, 2 + STANDS + 1.5].map((v) => Number(v.toFixed(9))));
+    // (A slope along it: its ends the other way round.)
+    const f = floorOf({ x0: -0.5, x1: 0.5, z0: -4, z1: -2, top0: 0, top1: 0.2 }, turned, shift);
+    expect([f.z0, f.z1]).toEqual([4018, 4020]);
+    expect([f.top0, f.top1].map((v) => Number(v.toFixed(9)))).toEqual([2 + STANDS + 0.2, 2 + STANDS].map((v) => Number(v.toFixed(9))));
+    expect(() => blockOf({ x0: 0, x1: 1, z0: 0, z1: 1, low: 0, top: 1 }, { at: [0, 0, 0], yaw: 0.3 }, shift)).toThrow();
+  });
+
+  it('is made apart from the page, and Play in 3D stands him on its floors, its land made anew under them leaving him there, its camera kept out of its walls', () => {
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('if (parked) void solidSoon().then(');
+    expect(page).toContain('if (NEW_TERRAIN && !free && m.grounded && !onSolid) {');
+    expect(page).toContain('ground.solids = ship ? ship.floors.map((f) => floorOf(f, parked!, shift)) : [];');
+    expect(page).toContain('...(ship ? blocksNear(ship.boxes, parked!, shift, him_, 2) : [])');
+    expect(page.match(/, shipStops\)/g)?.length).toBe(2);
+    const here = readFileSync(new URL('../src/tuner/camera/jumperHere.ts', import.meta.url), 'utf8');
+    expect(here).toContain("new Worker(new URL('../ships/solidWorker.ts', import.meta.url), { type: 'module' })");
+  });
+});

@@ -4,7 +4,8 @@
 // shadow in the land's maps.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PARKED_LOOK, PARKING, STANDS, parkedOn, startBy } from '../src/tuner/camera/jumperHere.ts';
+import { DOWN, PARKED_LOOK, PARKING, STANDS, parkedOn, startBy } from '../src/tuner/camera/jumperHere.ts';
+import { rampDown } from '../src/tuner/ships/ramp.ts';
 import { dayOf, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
 
@@ -30,8 +31,9 @@ describe('the jumper parked in Play in 3D', () => {
     expect(s.facing).toBe(p.yaw);
   });
 
-  it('is shown parked with its lamps lit, its ramp and door shut, nothing out', () => {
-    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 1, aft: 1 }, drive: 0, turn: 0, pods: 0, door: 0, head: 0, weapons: 0 });
+  it('is shown parked with its lamps lit, its ramp down to the ground and its door open (to walk in), nothing out', () => {
+    expect(DOWN).toBe(rampDown(STANDS));
+    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 1, aft: 1 }, drive: 0, turn: DOWN, pods: 0, door: 1, head: 0, weapons: 0 });
   });
 
   it('turns its own frame onto the chart and back, its nose where its yaw points', () => {
