@@ -7,7 +7,8 @@ import { bodyCard } from '../src/lib/starMapCards.ts';
 import { navPanes, navPoint } from '../src/tuner/camera/glNavPane.ts';
 import { navRows, type NavRow } from '../src/tuner/camera/navList.ts';
 import { CARD, LIST, ROWS, SHOWN, TARGET_ICON, navHit, scrolled, type NavShow } from '../src/tuner/camera/navPicture.ts';
-import { GLASS_MIDDLE, PLATE, farWords, inGlass, markOf, markWords, plateAt, soonWords, targetOf } from '../src/tuner/camera/navMark.ts';
+import { ARROW_AT, PLATE, farWords, inGlass, markOf, markWords, plateAt, plateOf, soonWords, targetOf } from '../src/tuner/camera/navMark.ts';
+import { PLACES } from '../src/tuner/camera/seated.ts';
 import { heavensAt } from '../src/tuner/camera/heavens.ts';
 import { onGlass } from '../src/tuner/ships/jumper.ts';
 import { GLASS } from '../src/tuner/ships/windshield.ts';
@@ -141,54 +142,62 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
 describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phase 2)", () => {
   const plus = (a: readonly number[], b: readonly number[], k = 1) => a.map((c, i) => c + b[i]! * k) as unknown as [number, number, number];
   const minus = (a: readonly number[], b: readonly number[]) => a.map((c, i) => c - b[i]!) as unknown as [number, number, number];
-  /** The pilot's eyes, about where they are (cabin.ts PLACES): behind the glass, inside. */
-  const EYE = plus(plateAt(GLASS_MIDDLE), PLATE.out, -1.2);
-  const eyeSide = Math.sign(minus(EYE, plateAt(GLASS_MIDDLE)).reduce((t, c, i) => t + c * PLATE.out[i]!, 0));
+  /** The pilot's eyes, about where they are (seated.ts PLACES: over his hips); the glass's middle as he sees it, where he looks straight through it. */
+  const hips = PLACES.find((p) => p.name.includes('pilot’s seat') && !p.name.includes('co-pilot'))!.hips;
+  const EYE = [hips[0], hips[1] + 0.72, hips[2]] as [number, number, number];
+  const AHEAD = [0, 0, 1] as [number, number, number];
+  const HALF = Math.atan(Math.tan((35 * Math.PI) / 180 / 2));
+  const angle = (a: readonly number[], b: readonly number[]) => Math.acos(a.reduce((t, c, i) => t + c * b[i]!, 0) / (Math.hypot(...a) * Math.hypot(...b)));
 
-  it('lays its pane as the model has it: flat, square, a unit a metre', () => {
+  it('lays its pane as the model has it: flat, square, a unit a metre; the pilot sees out through it ahead', () => {
     const dot = (a: readonly number[], b: readonly number[]) => a.reduce((t, c, i) => t + c * b[i]!, 0);
     expect(Math.hypot(...PLATE.across)).toBeCloseTo(1, 9);
     expect(Math.hypot(...PLATE.up)).toBeCloseTo(1, 9);
     expect(dot(PLATE.across, PLATE.up)).toBeCloseTo(0, 9);
-    for (const [x, v] of [GLASS_MIDDLE, GLASS[0]!, GLASS[3]!]) expect(plateAt([x, v])).toEqual(onGlass(x, v).map((c) => expect.closeTo(c, 9)));
-    expect(eyeSide).not.toBe(0);
+    for (const [x, v] of [GLASS[0]!, GLASS[3]!, GLASS[9]!]) expect(plateAt([x, v])).toEqual(onGlass(x, v).map((c) => expect.closeTo(c, 9)));
+    const ahead = plateOf(EYE, AHEAD);
+    expect(ahead && inGlass(ahead)).toBe(true);
   });
 
-  it('marks a target where the way to it from the eye crosses the glass, so it sits on it whichever eye it is seen from', () => {
-    for (const to of [GLASS_MIDDLE, [GLASS_MIDDLE[0] + 0.25, GLASS_MIDDLE[1] + 0.05], [GLASS_MIDDLE[0] - 0.3, GLASS_MIDDLE[1] - 0.04]] as const) {
-      expect(inGlass(to)).toBe(true);
-      const way = minus(plateAt(to), EYE);
-      const m = markOf(EYE, way);
+  it('marks a target where the way to it from the eye crosses the glass, in the view, so it sits on it whichever eye it is seen from', () => {
+    for (const way of [AHEAD, [0.2, 0.1, 1], [-0.25, -0.05, 1]] as [number, number, number][]) {
+      const m = markOf(EYE, way, AHEAD, HALF)!;
       expect(m.arrow).toBeNull();
-      expect(m.at[0]).toBeCloseTo(to[0], 9);
-      expect(m.at[1]).toBeCloseTo(to[1], 9);
+      expect(inGlass(m.at)).toBe(true);
+      // (On the line from the eye along its way.)
+      const along = minus(plateAt(m.at), EYE);
+      expect(angle(along, way)).toBeLessThan(1e-6);
       // (Collimated: from another eye, the same way, its mark moved with the eye, on that eye's line to it.)
       const other = plus(EYE, [0.08, 0.05, -0.03]);
-      const n = markOf(other, way);
-      const along = minus(plateAt(n.at), other);
-      const cross = [along[1] * way[2] - along[2] * way[1], along[2] * way[0] - along[0] * way[2], along[0] * way[1] - along[1] * way[0]];
-      expect(Math.hypot(...cross) / (Math.hypot(...along) * Math.hypot(...way))).toBeLessThan(1e-9);
+      const n = markOf(other, way, AHEAD, HALF)!;
+      expect(angle(minus(plateAt(n.at), other), way)).toBeLessThan(1e-6);
     }
   });
 
-  it('off the glass, an arrow on it by its edge, the way to turn: behind the frame, off to a side, behind one', () => {
-    // (Far to the right of the glass, through its frame: an arrow to the right, inside the glass.)
-    const right = minus(plateAt([GLASS_MIDDLE[0] + 3, GLASS_MIDDLE[1]]), EYE);
-    const r = markOf(EYE, right);
-    expect(r.arrow).not.toBeNull();
-    expect(Math.cos(r.arrow!)).toBeGreaterThan(0.99);
-    expect(inGlass(r.at)).toBe(true);
-    expect(r.at[0]).toBeGreaterThan(GLASS_MIDDLE[0]);
-    // (High above it: up.)
-    const up = markOf(EYE, minus(plateAt([GLASS_MIDDLE[0], GLASS_MIDDLE[1] + 4]), EYE));
-    expect(Math.sin(up.arrow!)).toBeGreaterThan(0.99);
-    expect(inGlass(up.at)).toBe(true);
-    // (Behind and to the left: the way round to it, to the left.)
-    const behind = plus(minus(EYE, plateAt(GLASS_MIDDLE)), PLATE.across, -0.5);
-    const b = markOf(EYE, behind);
-    expect(b.arrow).not.toBeNull();
-    expect(Math.cos(b.arrow!)).toBeLessThan(0);
-    expect(inGlass(b.at)).toBe(true);
+  it('out of the view, or off the glass, an arrow on the glass out from where one looks, the way to turn: aside, overhead, below, behind', () => {
+    const cases: [string, [number, number, number], (turn: number) => boolean][] = [
+      // (Across is to his left, the jumper's port.)
+      ['to the left', [1, 0, 0.3], (t) => Math.cos(t) > 0.9],
+      ['to the right', [-1, 0, 0.3], (t) => Math.cos(t) < -0.9],
+      // (Overhead, still on the glass, as it wraps up over him: out of the view all the same.)
+      ['high up', [0, 1, 0.6], (t) => Math.sin(t) > 0.9],
+      ['down under the nose', [0, -1, 0.5], (t) => Math.sin(t) < -0.9],
+      ['behind, a little to the left', [0.2, 0, -1], (t) => Math.cos(t) > 0.5],
+    ];
+    for (const [name, way, turn] of cases) {
+      const m = markOf(EYE, way, AHEAD, HALF);
+      expect(m, name).not.toBeNull();
+      expect(m!.arrow, name).not.toBeNull();
+      expect(turn(m!.arrow!), `${name}: ${m!.arrow}`).toBe(true);
+      expect(inGlass(m!.at), name).toBe(true);
+      // (Where he looks: out from the view's middle so far, within it.)
+      expect(angle(minus(plateAt(m!.at), EYE), AHEAD), name).toBeCloseTo(HALF * ARROW_AT, 6);
+    }
+    // (Looking about him, the arrow with his look; looking down at the floor, through no glass, none.)
+    const turnedLook = [0.5, 0.2, 1] as [number, number, number];
+    const m = markOf(EYE, [-1, 0, 0.3], turnedLook, HALF)!;
+    expect(angle(minus(plateAt(m.at), EYE), turnedLook)).toBeCloseTo(HALF * ARROW_AT, 6);
+    expect(markOf(EYE, [1, 0, 0], [0, -1, 0.05], HALF)).toBeNull();
   });
 
   it('finds every body of the sky by its map id, the moons as the sky draws them', () => {

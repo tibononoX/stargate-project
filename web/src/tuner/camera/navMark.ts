@@ -1,8 +1,8 @@
 // The jumper's target marked on its windshield (docs/jumper-plan/13-nav.md phase 2; the owner, 2026-12-14: "Setting target will mark the destination on a
 // projected, collimated HUD like Elite dangerous does (so only the glass can display it) so the player can see where the destination is and steer towwards
 // it"): collimated, as at infinity, its mark lies where the way to the target from the pilot's eye crosses the windshield's pane (ships/jumper.ts onGlass,
-// the pane flat), so that it sits on the target however one's head is; only where the glass is (windshield.ts GLASS), the frame hiding it. Off the glass,
-// an arrow on it by its edge, the way to turn. Its words: how far, and at the speed one closes on it how long. Pure, tested (test/jumperNav.test.ts).
+// the pane flat), so that it sits on the target however one's head is; only where the glass is (windshield.ts GLASS), the frame hiding it. Off the glass
+// or out of the view (the glass wraps round far past it), an arrow on the glass out from the view's middle towards it, the way to turn. Its words: how far, and at the speed one closes on it how long. Pure, tested (test/jumperNav.test.ts).
 import { onGlass } from '../ships/jumper.ts';
 import { GLASS } from '../ships/windshield.ts';
 import type { Heavens } from './heavens.ts';
@@ -34,10 +34,12 @@ export function inGlass([x, y]: P2, glass: readonly P2[] = GLASS): boolean {
   }
   return inside;
 }
-/** The middle of the glass (its outline's mean). */
-export const GLASS_MIDDLE: P2 = [GLASS.reduce((s, p) => s + p[0], 0) / GLASS.length, GLASS.reduce((s, p) => s + p[1], 0) / GLASS.length];
-/** The arrow stands so far out from the middle towards the glass's edge (a share of the way). */
-export const ARROW_OUT = 0.84;
+/**
+ * Off the view, its arrow stands so far out from the view's middle towards the target, a share of the view's half (radians); in the view, the target's mark
+ * shown as far out as this share of it.
+ */
+export const ARROW_AT = 0.7;
+export const SEEN_TO = 0.92;
 
 /** Where a way from the eye (both in the model's frame) crosses the pane's plane, by its reckoning; none if it goes away from it. */
 export function plateOf(eye: V3, way: V3): P2 | null {
@@ -49,30 +51,34 @@ export function plateOf(eye: V3, way: V3): P2 | null {
   return [dot(q, PLATE.across), dot(q, PLATE.up)];
 }
 
-/** The target's mark: where its way crosses the glass, seen through it (`arrow` none); else on the glass by its edge, `arrow` the way to turn (radians, on the pane: 0 across, a quarter turn up). */
+const unit = (v: V3): V3 => {
+  const n = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / n, v[1] / n, v[2] / n];
+};
+/** So far round from `a` towards `b` (both a unit long), radians; straight behind, towards `up`. */
+function turned(a: V3, b: V3, by: number, up: V3): V3 {
+  const along = dot(a, b);
+  let side = sub(b, [a[0] * along, a[1] * along, a[2] * along]);
+  if (Math.hypot(...side) < 1e-6) side = sub(up, [a[0] * dot(a, up), a[1] * dot(a, up), a[2] * dot(a, up)]);
+  const n = unit(side);
+  return [a[0] * Math.cos(by) + n[0] * Math.sin(by), a[1] * Math.cos(by) + n[1] * Math.sin(by), a[2] * Math.cos(by) + n[2] * Math.sin(by)];
+}
+
+/**
+ * The target's mark, seen from `eye` looking along `look` with a view so wide (`half`: radians from its middle to its nearer edge), all in the jumper's
+ * model frame: where its way crosses the glass while that is in the view (`arrow` none); else an arrow on the glass, out from the view's middle towards
+ * the target, so it is always where one looks (`arrow` its way on the pane: radians, 0 across, a quarter turn up). None, if one looks at no glass there.
+ */
 export type Mark = { at: P2; arrow: number | null };
-export function markOf(eye: V3, way: V3): Mark {
-  const at = plateOf(eye, way);
-  if (at && inGlass(at)) return { at, arrow: null };
-  // (Which way along the pane: towards where it crosses its plane; behind, as its way leans across it.)
-  const [dx, dy] = at ? [at[0] - GLASS_MIDDLE[0], at[1] - GLASS_MIDDLE[1]] : [dot(way, PLATE.across), dot(way, PLATE.up)];
-  const turn = Math.atan2(dy, dx);
-  // (Where that way meets the glass's edge from its middle, and so far out of the way there.)
-  const [ux, uy] = [Math.cos(turn), Math.sin(turn)];
-  let reach = Infinity;
-  for (let i = 0, j = GLASS.length - 1; i < GLASS.length; j = i++) {
-    const [ax, ay] = GLASS[j]!;
-    const [bx, by] = GLASS[i]!;
-    const [ex, ey] = [bx - ax, by - ay];
-    const den = ux * ey - uy * ex;
-    if (Math.abs(den) < 1e-12) continue;
-    const [wx, wy] = [ax - GLASS_MIDDLE[0], ay - GLASS_MIDDLE[1]];
-    const t = (wx * ey - wy * ex) / den;
-    const s = (wx * uy - wy * ux) / den;
-    if (t > 0 && s >= 0 && s <= 1) reach = Math.min(reach, t);
-  }
-  const r = (Number.isFinite(reach) ? reach : 0) * ARROW_OUT;
-  return { at: [GLASS_MIDDLE[0] + ux * r, GLASS_MIDDLE[1] + uy * r], arrow: turn };
+export function markOf(eye: V3, way: V3, look: V3, half: number): Mark | null {
+  const [to, ahead] = [unit(way), unit(look)];
+  const at = plateOf(eye, to);
+  if (at && inGlass(at) && Math.acos(Math.min(1, Math.max(-1, dot(to, ahead)))) < half * SEEN_TO) return { at, arrow: null };
+  // (Out from the view's middle towards it: where that crosses the glass, and the way it goes on there.)
+  const up = PLATE.up;
+  const [near, far] = [plateOf(eye, turned(ahead, to, half * ARROW_AT * 0.85, up)), plateOf(eye, turned(ahead, to, half * ARROW_AT, up))];
+  if (!near || !far || !inGlass(far)) return null;
+  return { at: far, arrow: Math.atan2(far[1] - near[1], far[0] - near[0]) };
 }
 
 /**

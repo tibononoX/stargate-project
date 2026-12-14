@@ -949,6 +949,8 @@ export function CameraTrial() {
     let navCard: { id: string; at: number; card: BodyCard } | null = null;
     /** Its target: how far it was (m) half a second or so ago, and how fast it closed on it then (m/s): its mark's words (navMark.ts). */
     let navClose: { id: string; at: number; far: number; closing: number } | null = null;
+    /** How wide the view was last beat, from its middle to its nearer edge, radians: where its target's arrow stands (navMark.ts markOf). */
+    let viewHalf = 0.3;
     let lightsWas = false;
     /** Its ramp's key or button held last beat (binds.ts `ramp`). */
     let rampWas = false;
@@ -2258,7 +2260,10 @@ export function CameraTrial() {
           const way = intoShip(parked, outOf(frameAt(wayTo(ship.at[0], ship.at[2])), to), true);
           const seen = intoShip(parked, [piloted.x, piloted.y, piloted.z]);
           const eye: V3 = [seen[0], seen[1] - shipLook.lift, seen[2]];
-          markNow = { mark: markOf(eye, way), words: targetWords, eye };
+          // (Where he looks, his head turned, in the jumper's own frame: its nose +z, its port +x.)
+          const look: V3 = [-Math.sin(head.yaw) * Math.cos(head.pitch), -Math.sin(head.pitch), Math.cos(head.yaw) * Math.cos(head.pitch)];
+          const mark = markOf(eye, way, look, viewHalf);
+          markNow = mark && { mark, words: targetWords, eye };
         }
       } else if (!nav.target) navClose = null;
       // (From high up, every body where it is from the eye: the sun as big and as bright as it is there, its other suns, its other planets, the planet
@@ -2275,6 +2280,7 @@ export function CameraTrial() {
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
       // (Diving, as wide as the ground's view it goes to or comes from.)
       const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
+      viewHalf = Math.atan(Math.min(size.w, size.h) / 2 / focal);
       // (The grounds of the planets drawn big enough to be seen on, once the land round is loaded: docs/real-sky-plan/10 phase 6, world.ts askShownGrounds.)
       if (mapReady) askShownGrounds(sky.planets ?? [], focal);
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
@@ -2688,7 +2694,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; off the glass, an arrow at its edge shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
