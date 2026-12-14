@@ -82,6 +82,7 @@ import { KeyChoice } from './KeyChoice.tsx';
 import { ControlsPage } from './ControlsPage.tsx';
 import { airLimit, airSpeedOf, type AirSpeed } from './airSpeed.ts';
 import { hudOf, type Hud } from './jumperHud.ts';
+import { onScreenTop } from './glHudPane.ts';
 import { JumperFlightTuner } from './JumperFlightTuner.tsx';
 import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
@@ -1634,6 +1635,12 @@ export function CameraTrial() {
       const lamp: V3 = w ? (([x, y, z]: V3): V3 => [x - shift.x, y, z - shift.z])(pointOf(w, BONE.upperChest, TORCH.onBody)) : [who.x, who.y + TORCH.onBody[1], who.z];
       beam = easedBeam(beam, beamOf(lamp, eye, m.facing, rig.eyes > 0.5), dt);
       if (switched) sayCue({ kind: 'switch', who: '', figure: WHO, x: lamp[0], y: lamp[1], z: lamp[2], behind: lamp[2] < 0, surface: 'soil', wet: 0, force: 0.3, side: 1, vx: m.vx, vz: m.vz, n: ++clicks });
+      // (From outside it, the jumper's HUD low in the view: what is said goes up over it, camera.css.)
+      if (stage.current) {
+        stage.current.dataset.hud = hudNow && shown > 0 ? 'below' : '';
+        const top = `${Math.round(onScreenTop(size.w, size.h))}px`;
+        if (stage.current.style.getPropertyValue('--hud-top') !== top) stage.current.style.setProperty('--hud-top', top);
+      }
       r.draw({
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
@@ -1953,9 +1960,11 @@ export function CameraTrial() {
           moment={moment}
         />
       )}
-      {!menu && !mapLevel && !preparing && !asked.has('bare') && (
-        <button type="button" className="camera-menu-open" onClick={() => (over ? (leaving.current = true) : toMenu('main'))} title={over ? `Back (${keyIs}, or Esc)` : 'The menu (Esc)'}>
-          {over ? 'Back' : 'Menu'} <kbd>{over ? keyIs : 'Esc'}</kbd>
+      {/* (At the DHD, the way back from it. No "Menu Esc" in the corner otherwise: the owner, 2026-12-14, "remove this hint at the top right corner too";
+          Esc opens the menu.) */}
+      {over && !menu && !mapLevel && !preparing && !asked.has('bare') && (
+        <button type="button" className="camera-menu-open" onClick={() => (leaving.current = true)} title={`Back (${keyIs}, or Esc)`}>
+          Back <kbd>{keyIs}</kbd>
         </button>
       )}
       <div className="camera-trial-cursor" ref={pointer} hidden aria-hidden="true">

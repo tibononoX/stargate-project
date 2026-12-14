@@ -1925,7 +1925,10 @@ export class TrialRenderer {
     // (Its ground's textures painted for this world once, as soon as their program is ready: the land drawn without them till then.)
     this.painted?.ready(SEED);
     const t = this.timer;
-    if (!t) return this.drawn(v);
+    if (!t) {
+      this.drawn(v);
+      return this.hudOnScreen(v);
+    }
     t.ready();
     t.next();
     t.begin('all');
@@ -1934,6 +1937,11 @@ export class TrialRenderer {
     } finally {
       t.end('all');
     }
+    this.hudOnScreen(v);
+  }
+  /** From outside the jumper, its HUD low in the middle of the view, over all the rest (the owner: "in external view show the hud at the bottom of the screen"). */
+  private hudOnScreen(v: TrialView) {
+    if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright);
   }
   private drawn(v: TrialView) {
     const gl = this.gl;

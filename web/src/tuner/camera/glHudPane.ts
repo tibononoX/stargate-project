@@ -5,7 +5,8 @@
 // from the dash's first step (the owner: "the hud position is right but remove this rail"), leaning forward to face its pilot. In the jumper's own frame,
 // carried and turned with it; behind what of
 // the cockpit is nearer (its depth read, not written). Drawn with WebGL2 once all the rest of the scene is (glTrial.ts `hudPasses`): marking no depth, it
-// would be covered by what is farther, drawn after it.
+// would be covered by what is farther, drawn after it. From outside, the same picture low in the middle of the view too (the owner: "in external view
+// show the hud at the bottom of the screen"): `drawOnScreen`, over all the rest.
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { BULKHEAD, FLOOR } from '../ships/cabin.ts';
 import { SEATS } from '../ships/cockpit.ts';
@@ -17,6 +18,10 @@ import type { Hud } from './jumperHud.ts';
 type V3 = readonly [number, number, number];
 /** Its picture's texture unit (one no other program of the scene keeps: glShip.ts takes 28 and 29). */
 const UNIT = 30;
+/** From outside, low in the middle of the view: so wide a share of it at most, and at most so many px a px of its picture; so far up from its foot. */
+export const ON_SCREEN = { share: 0.34, most: 0.5, up: 0.03 } as const;
+/** From outside, how high its top stands over the foot of a view so big (CSS px, as `drawOnScreen` lays it). */
+export const onScreenTop = (w: number, h: number): number => ON_SCREEN.up * h + (Math.min(ON_SCREEN.share * w, HUD_SIZE.w * ON_SCREEN.most) * HUD_SIZE.h) / HUD_SIZE.w;
 /** How often its picture is drawn again while nothing comes on or goes off, s. */
 const EVERY = 1 / 30;
 /**
@@ -88,6 +93,7 @@ export class HudPanes {
   private texture: WebGLTexture | null = null;
   private vao: WebGLVertexArrayObject | null = null;
   private buffer: WebGLBuffer | null = null;
+  private screen: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer } | null = null;
   /** When its picture was last drawn (ms); its speed's last moments, when the last was taken (s on its clock). */
   private drawn = -Infinity;
   private plot: number[] = [];
@@ -123,7 +129,7 @@ export class HudPanes {
       this.texture = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + UNIT);
       gl.bindTexture(gl.TEXTURE_2D, this.texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -133,6 +139,8 @@ export class HudPanes {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.canvas);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    // (Its levels, its lines and figures kept clean seen smaller: from outside through the windshield, or low in the view.)
+    gl.generateMipmap(gl.TEXTURE_2D);
     gl.activeTexture(gl.TEXTURE0);
   }
 
@@ -186,8 +194,60 @@ export class HudPanes {
     gl.depthFunc(test);
   }
 
+  /** From outside: its picture low in the middle of a view so big (px), over all the rest; as bright as `bright` (0 to 1). */
+  drawOnScreen(w: number, h: number, dpr: number, bright: number) {
+    const gl = this.gl;
+    const program = this.ref.get();
+    if (!this.shown || !program || !this.texture || gl.isContextLost()) return;
+    const wide = Math.min(ON_SCREEN.share * w, HUD_SIZE.w * ON_SCREEN.most * dpr);
+    const [x, y0] = [wide / w, -1 + 2 * ON_SCREEN.up];
+    const y1 = y0 + (2 * wide * HUD_SIZE.h) / (HUD_SIZE.w * h);
+    const data = new Float32Array([-x, y1, 0, 0, 0, -x, y0, 0, 0, 1, x, y1, 0, 1, 0, x, y1, 0, 1, 0, -x, y0, 0, 0, 1, x, y0, 0, 1, 1]);
+    if (!this.screen) {
+      const vao = gl.createVertexArray()!;
+      const buffer = gl.createBuffer()!;
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+      this.screen = { vao, buffer };
+    } else {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.screen.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+    }
+    const [blend, cull, depth] = [gl.isEnabled(gl.BLEND), gl.isEnabled(gl.CULL_FACE), gl.isEnabled(gl.DEPTH_TEST)];
+    gl.useProgram(program.program);
+    gl.activeTexture(gl.TEXTURE0 + UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, this.texture);
+    gl.uniform1i(program.u.u_hud!, UNIT);
+    gl.uniform2f(program.u.u_texel!, 1 / HUD_SIZE.w, 1 / HUD_SIZE.h);
+    gl.uniform1f(program.u.u_bright!, bright);
+    gl.uniform1f(program.u.u_lift!, 0);
+    gl.uniformMatrix4fv(program.u.u_view!, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.bindVertexArray(this.screen.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindVertexArray(null);
+    gl.depthMask(true);
+    gl.activeTexture(gl.TEXTURE0);
+    if (!blend) gl.disable(gl.BLEND);
+    if (cull) gl.enable(gl.CULL_FACE);
+    if (depth) gl.enable(gl.DEPTH_TEST);
+  }
+
   dispose() {
     const gl = this.gl;
+    if (this.screen) {
+      gl.deleteBuffer(this.screen.buffer);
+      gl.deleteVertexArray(this.screen.vao);
+    }
     if (this.texture) gl.deleteTexture(this.texture);
     if (this.buffer) gl.deleteBuffer(this.buffer);
     if (this.vao) gl.deleteVertexArray(this.vao);

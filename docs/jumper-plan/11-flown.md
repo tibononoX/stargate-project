@@ -140,4 +140,8 @@ frame, its text larger and edged dark ("make the hud more readable (more backgro
 At night flown, "You really need to make the cockpit light much much more dimmer at night tho", "Cockpit light should be more like ambient lights at night
 than this kind of "dome light"" (with a picture of an airliner's cockpit at night): the lamps overhead and their beams out (jumperHere.ts lampsDim,
 LAMPS_DIM.flying 0), its lit panels and the strips along its walls apart from them (ShipLook panels, glShip.ts u_panels) and as low as 0.001 of their light
-at night (panelsDim), the eye metered by them (cabinFor, CABIN.panels 30 lux at full); the HUD as bright as they let it be.
+at night (panelsDim); the eye metered by their glow where they are lit more than the lamps (cabinFor, CABIN.glow): dark round them, as in the picture.
+The HUD as bright as they let it be. Then "in external view show the hud at the bottom of the screen": the same picture, low in the middle of the view,
+over all the rest (glHudPane.ts drawOnScreen, ON_SCREEN), what is said moved up over it; then "Make the HUD a smaller in external view": a third of
+the view's width at most, and at most 512 px. And "remove this hint at the top right corner too": no
+"Menu Esc" in the corner (Esc opens the menu as before); at the DHD the way back stays there.

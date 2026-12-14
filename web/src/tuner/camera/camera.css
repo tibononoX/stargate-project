@@ -1213,6 +1213,10 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
 }
+/* From outside the jumper, its HUD low in the middle of the view (glHudPane.ts ON_SCREEN): what is said goes up over it. */
+.camera-trial-stage[data-hud='below'] .camera-trial-told {
+  bottom: calc(var(--hud-top, 0px) + 12px);
+}
 /* Seated, the key held to stand up: its mark fills as it is held (CameraTrial.tsx sets --held each beat, binds.ts LEAVE_HOLD). */
 .camera-trial-hints li.holds kbd {
   background-image: linear-gradient(to right, rgba(255, 255, 255, 0.45) calc(var(--held, 0) * 100%), transparent 0);

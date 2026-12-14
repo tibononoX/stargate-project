@@ -1,9 +1,10 @@
 // The puddle jumper's HUD on its dashboard (glHudPane.ts, hudPicture.ts; the owner, 2026-12-14: "the hud should be physicalized and "mounted"/"displayed"
 // on the dashboard's itself", "In front of the pilot seat, but if you pilot from the copilot, it should have its own as well").
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
-import { PANE, panes } from '../src/tuner/camera/glHudPane.ts';
+import { ON_SCREEN, PANE, onScreenTop, panes } from '../src/tuner/camera/glHudPane.ts';
 import { COMING, HUD_SIZE, drawHud } from '../src/tuner/camera/hudPicture.ts';
 import type { Hud } from '../src/tuner/camera/jumperHud.ts';
 
@@ -36,6 +37,18 @@ describe('the HUD on the dashboard', () => {
       expect(Math.abs(dot(facing, to)) / (norm(facing) * norm(to))).toBeGreaterThan(0.99);
       expect(tl[2]).toBeGreaterThan(bl[2]);
     });
+  });
+
+  it('from outside, low in the middle of the view too, what is said over it ("in external view show the hud at the bottom of the screen")', () => {
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(trial).toContain('if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright);');
+    // (As wide as a share of the view at most, as tall as its picture's share of that, so far up from its foot.)
+    expect(onScreenTop(1000, 800)).toBeCloseTo(ON_SCREEN.up * 800 + (ON_SCREEN.share * 1000 * HUD_SIZE.h) / HUD_SIZE.w, 9);
+    expect(onScreenTop(4000, 800)).toBeCloseTo(ON_SCREEN.up * 800 + HUD_SIZE.h * ON_SCREEN.most, 9);
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain("stage.current.dataset.hud = hudNow && shown > 0 ? 'below' : '';");
+    const css = readFileSync(new URL('../src/tuner/camera/camera.css', import.meta.url), 'utf8');
+    expect(css).toContain(".camera-trial-stage[data-hud='below'] .camera-trial-told {\n  bottom: calc(var(--hud-top, 0px) + 12px);");
   });
 
   it('comes on as the show’s does, then fills in; gone once it has gone off', () => {
