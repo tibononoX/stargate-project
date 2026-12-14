@@ -29,8 +29,10 @@ type Q = readonly [number, number, number, number];
  * `open`: its pods out, in flight mode (the owner, 2026-12-14: "Opening the pod activates Flight mode, which gives a forward minimum motion by default. The
  * Flight mode then can scale up the speed very far depending on planet's gravity well like supercruise in Elite Dangerous"): its limits at 7 m, its
  * least speed ahead (`least`: where its throttle's setting starts), how soon it reaches a speed, s; `well`: all of them once more every so many metres
- * higher on a world of the Earth's gravity (as many more where it pulls harder: deeper in its well, slower), to the world's orbital speed at most ("let's
- * keep it to planet flight mode for now ... only orbit speeds should be achievable for now": `wellAt`).
+ * higher over the sea, on every world alike ("make the speed scaling depending on the altitude not the ground distance (needs to keep same speeds through
+ * all planets, the ratio of speed/altitude)"), to the world's orbital speed at most ("let's keep it to planet flight mode for now ... only orbit speeds
+ * should be achievable for now": `wellAt`). Near the sea, 1000 m/s at most, reached in some 10 s ("At sea level the jumper should be able to reach
+ * 1000m/s But make its overall accelleration take longer"); once more every 10 km higher.
  * `grip`: how soon it undoes what it drifts aside, up or down, more than is asked, s, whatever its speed (the owner: "the jumper drifts way too much when
  * turning, it should compensate very easily those kind of things and barely drift at all"): turned, its way follows its nose.
  */
@@ -39,8 +41,8 @@ export const FLIGHT_DEFAULTS = saved(
     mass: 10000,
     closed: { up: 3, down: 2, forward: 12, back: 4, side: 3, yaw: 30, pitch: 20, roll: 40 },
     high: { from: 7, per: 20, most: 6 },
-    open: { up: 15, down: 15, forward: 150, side: 15, yaw: 60, pitch: 45, roll: 90, least: 30, reach: 3 },
-    well: { per: 50 },
+    open: { up: 15, down: 15, forward: 1000, side: 15, yaw: 60, pitch: 45, roll: 90, least: 30, reach: 10 },
+    well: { per: 10_000 },
     grip: 0.35,
     reach: 1.5,
     turnReach: 0.8,
@@ -86,9 +88,10 @@ export type Body = {
 };
 /**
  * Where it is in the world: its gravity, m/s²; the land's height on the chart; what its radio altimeter meets there (the sea's top over it; the land's unless
- * given); its orbital speed, m/s, the fastest it goes (`orbitOf`; none unless given).
+ * given); its orbital speed, m/s, the fastest it goes (`orbitOf`; none unless given); its sea's height on the chart, what its altitude counts from (its
+ * height over the land unless given).
  */
-export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number };
+export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number };
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -131,20 +134,20 @@ const FIRM = 0.25;
 
 /** How many times its speeds near the ground it goes so high over the land under it (its radio altimeter's), m: 1 up to `high.from`, then growing. */
 export const speedsAt = (height: number, f: Flight = FLIGHT): number => Math.min(Math.max(1, f.high.most), 1 + Math.max(0, height - f.high.from) / Math.max(0.1, f.high.per));
-/** How many times its pods-out speeds at 7 m it goes so high over the land, in its world's gravity, m/s² (its well: `well`). */
-export const wellAt = (height: number, gravity: number, f: Flight = FLIGHT): number => 1 + Math.max(0, height - f.high.from) / Math.max(0.1, (f.well.per * gravity) / 9.81);
+/** How many times its pods-out speeds near the sea it goes so high over it, m (its altitude; every world alike: `well`). */
+export const wellAt = (altitude: number, f: Flight = FLIGHT): number => 1 + Math.max(0, altitude - f.high.from) / Math.max(0.1, f.well.per);
 /** The world's orbital speed at its ground (its gravity, m/s², its radius, m): flight mode's fastest, for now. */
 export const orbitOf = (gravity: number, radius: number): number => Math.sqrt(Math.max(0, gravity) * Math.max(0, radius));
 /**
- * Its ways' and turns' limits now, so high over the land, its pods so far out (`open`, 0 to 1): m/s and radians a second; pods in, its ways' grown with its
- * height (`speedsAt`), out, with its well (`wellAt`), none past `fastest` (the world's orbital speed); between, as far as they are out. `least`: its least
- * speed ahead, pods out; `reach`: how soon it reaches a speed, s.
+ * Its ways' and turns' limits now, so high over the land (`height`) and over the sea (`altitude`), its pods so far out (`open`, 0 to 1): m/s and radians a
+ * second; pods in, its ways' grown with its height over the land (`speedsAt`), out, with its altitude (`wellAt`), none past `fastest` (the world's orbital
+ * speed); between, as far as they are out. `least`: its least speed ahead, pods out; `reach`: how soon it reaches a speed, s.
  */
-export function limitsAt(f: Flight, height: number, open: number, gravity: number, fastest = Infinity) {
+export function limitsAt(f: Flight, height: number, altitude: number, open: number, fastest = Infinity) {
   const [c, o] = [f.closed, f.open];
   const rad = Math.PI / 180;
   const k = speedsAt(height, f);
-  const kw = wellAt(height, gravity, f);
+  const kw = wellAt(altitude, f);
   const mix = (a: number, b: number) => Math.min(fastest, a + (b - a) * open);
   return {
     up: mix(c.up * k, o.up * kw),
@@ -184,7 +187,8 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   const pods = drive > 0 ? podsOn(b.pods, b.flies ? 1 : 0, dt) : b.pods;
   const radio = world.radio ?? world.ground;
   const high = Math.max(0, heightOver(b, radio));
-  const lim = limitsAt(f, high, Math.min(1, Math.max(0, pods.at)), world.gravity, world.orbit);
+  const altitude = world.sea === undefined ? high : Math.max(0, b.at[1] - STANDS - world.sea);
+  const lim = limitsAt(f, high, altitude, Math.min(1, Math.max(0, pods.at)), world.orbit);
   // (In flight mode, never under 7 m over the land, nor where it will be a few seconds on, as its radio altimeter sees ahead: it rises as fast as it
   // must to clear it, its comfort set aside.)
   let rise = -Infinity;
@@ -303,6 +307,18 @@ export function tilted(t: { turn: number[]; at: V3 }, q: V3, by: { x: number; z:
   const d: V3 = [q[0] - t.at[0] - by.x, q[1] - t.at[1], q[2] - t.at[2] - by.z];
   const o = outOf(t.turn, d);
   return [o[0] + t.at[0] + by.x, o[1] + t.at[1], o[2] + t.at[2] + by.z];
+}
+/** A way posed as if it stood level, turned with its tilt. */
+export const tiltedWay = (t: { turn: number[] }, v: V3): V3 => outOf(t.turn, v);
+/** An eye posed as if the jumper stood level, where it is with its tilt: its place, its way and its roll (jumperFly.ts tiltOf, eyeTurn). */
+export function tiltedEye<E extends { x: number; y: number; z: number; yaw: number; pitch: number; roll?: number }>(t: ReturnType<typeof tiltOf>, e: E): E & { roll: number } {
+  const [sy, cy, sp, cp, sr, cr] = [Math.sin(e.yaw), Math.cos(e.yaw), Math.sin(e.pitch), Math.cos(e.pitch), Math.sin(e.roll ?? 0), Math.cos(e.roll ?? 0)];
+  const ahead: V3 = [-sy * cp, -sp, -cy * cp];
+  const right0: V3 = [cy, 0, -sy];
+  const up0: V3 = [-sy * sp, cp, -cy * sp];
+  const right: V3 = [right0[0] * cr - up0[0] * sr, right0[1] * cr - up0[1] * sr, right0[2] * cr - up0[2] * sr];
+  const [x, y, z] = tilted(t, [e.x, e.y, e.z]);
+  return { ...e, x, y, z, ...eyeTurn(tiltedWay(t, ahead), tiltedWay(t, right)) };
 }
 /** A character's bones (glPerson.ts SKIN_GLSL: three rows of an affine matrix each, in the space it is posed in) turned so with it. */
 export function tiltedSkin(t: { turn: number[]; at: V3 }, skin: Float32Array, by: { x: number; z: number }): Float32Array {

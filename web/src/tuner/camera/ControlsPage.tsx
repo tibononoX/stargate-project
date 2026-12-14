@@ -198,7 +198,7 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
               {action === 'power'
                 ? 'In either pilot’s seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.'
                 : action === 'mode'
-                  ? `In either pilot’s seat, powered: hover, its pods in, its speeds low near the ground; or flight, its pods out (from ${FLIGHT.high.from} m over the land), on ahead at its least speed by itself, faster with its throttle, its speeds growing with its height up to its world’s orbital speed, never under ${FLIGHT.high.from} m. In flight its throttle is a setting: its keys move it while held and it stays where they leave it; a throttle’s own lever sets it where it stands.`
+                  ? `In either pilot’s seat, powered: hover, its pods in, its speeds low near the ground; or flight, its pods out (from ${FLIGHT.high.from} m over the land), on ahead at its least speed by itself, faster with its throttle, its speeds growing with its altitude over the sea, alike on every world, up to its world’s orbital speed, never under ${FLIGHT.high.from} m. In flight its throttle is a setting: its keys move it while held and it stays where they leave it; a throttle’s own lever sets it where it stands.`
                 : action === 'lights'
                   ? 'In either pilot’s seat, powered: its headlight on, or off. It lights the land ahead of it as his flashlight does, far brighter; his flashlight is out while it is on.'
                   : action === 'ramp'

@@ -59,7 +59,7 @@ export function hudOf(b: Body, radio: number, sea: number, gravity: number, more
     return [-x, r[3]! * v[0] + r[4]! * v[1] + r[5]! * v[2], r[6]! * v[0] + r[7]! * v[1] + r[8]! * v[2]];
   };
   const speed = Math.hypot(...b.v);
-  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), b.pods.at, gravity, more.orbit).forward);
+  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), Math.max(0, b.at[1] - sea), b.pods.at, more.orbit).forward);
   // (Its nose and its sides against the horizon: its own z, y and x on the chart.)
   const deg = 180 / Math.PI;
   const pitch = Math.asin(Math.max(-1, Math.min(1, r[7]!))) * deg;

@@ -152,6 +152,30 @@ const squareOf = (parked: Parked): 1 | -1 => {
 };
 /** How high a height of its own frame is on the chart. */
 const heightOf = (parked: Parked, y: number) => parked.at[1] + STANDS + y;
+/**
+ * Aboard (the owner, 2026-12-14: "when entering a ship, it should become the new reference for the player, making the world around him move instead of him
+ * moving in the world"): over its floors (its ramp's too), his feet near them, in its frame `frame` (as it is, to come aboard; as it would stand level, to
+ * stay: CameraTrial.tsx walks him aboard in that one, jumperFly.ts tiltOf turning what is drawn of him).
+ */
+export function aboardAt(floors: readonly Floor[], frame: Parked, at: { x: number; y: number; z: number }): boolean {
+  const [u, v, w] = intoShip(frame, [at.x, at.y - STANDS, at.z]);
+  for (const f of floors) {
+    if (u < f.x0 - 0.05 || u > f.x1 + 0.05 || w < f.z0 - 0.05 || w > f.z1 + 0.05) continue;
+    const top = f.top0 + ((f.top1 - f.top0) * (Math.min(f.z1, Math.max(f.z0, w)) - f.z0)) / (f.z1 - f.z0 || 1);
+    if (v > top - 0.6 && v < top + 1.2) return true;
+  }
+  return false;
+}
+/** A place on the chart where its moving has taken it, from its frame then to its frame now: what is aboard goes with it. */
+export const carriedAboard = (q: readonly [number, number, number], from: Parked, to: Parked): [number, number, number] => {
+  const [x, y, z] = outOfShip(to, intoShip(from, q));
+  return [x, y, z];
+};
+/** A way (a speed, where one faces) turned as its moving has turned it. */
+export const turnedAboard = (v: readonly [number, number, number], from: Parked, to: Parked): [number, number, number] => {
+  const [x, y, z] = outOfShip({ ...to, at: [0, 0, 0] }, intoShip({ ...from, at: [0, 0, 0] }, v));
+  return [x, y, z];
+};
 /** A box of its own frame where one walks (the chart moved by `shift` for him: CameraTrial.tsx), its underside and its top on the chart's heights. */
 export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number }): Solid {
   if (!isSquare(parked)) {

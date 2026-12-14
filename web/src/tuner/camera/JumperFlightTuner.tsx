@@ -13,13 +13,13 @@ type Open = keyof Flight['open'];
 const OPEN: readonly [Open, string, number, number, string][] = [
   ['up', 'Up', 100, 1, 'm/s'],
   ['down', 'Down', 100, 1, 'm/s'],
-  ['forward', 'Forward', 1000, 10, 'm/s'],
+  ['forward', 'Forward', 3000, 10, 'm/s'],
   ['least', 'On ahead at least', 300, 5, 'm/s'],
   ['side', 'Left and right', 100, 1, 'm/s'],
   ['yaw', 'Yaw', 180, 1, '°/s'],
   ['pitch', 'Pitch', 180, 1, '°/s'],
   ['roll', 'Roll', 360, 1, '°/s'],
-  ['reach', 'Reaches a speed in', 10, 0.1, 's'],
+  ['reach', 'Reaches a speed in', 30, 0.5, 's'],
 ];
 const CLOSED: readonly [Closed, string, number, string][] = [
   ['up', 'Up', 20, 'm/s'],
@@ -61,8 +61,8 @@ export function JumperFlightTuner() {
           it turns about each axis; its speeds growing with its height over the land under it (as its radio altimeter has it: none of that up to Faster
           from, then all of them once more every so many metres higher, to At most times); how soon it reaches a speed asked, and a turning; how soon it
           undoes what it drifts aside, up or down past what is asked (turned, its way follows its nose); how long its power takes to come up. In flight mode, its pods out (from Faster from up, and never under it): its speeds and turns, how fast it goes on ahead
-          by itself (its throttle&apos;s setting at none), how soon it reaches a speed; its speeds once more every so many metres higher on a world of the
-          Earth&apos;s gravity (as many more where it pulls harder), up to the world&apos;s orbital speed. Save as new defaults keeps them in
+          by itself (its throttle&apos;s setting at none), how soon it reaches a speed; its speeds once more every so many metres higher over the sea, alike
+          on every world, up to the world&apos;s orbital speed. Save as new defaults keeps them in
           the game&apos;s code.
         </HelpTip>
       }
@@ -74,7 +74,7 @@ export function JumperFlightTuner() {
       {row('At most', f.high.most, 1, 30, 0.5, 'times', (most) => set({ ...f, high: { ...f.high, most } }))}
       {row('Reaches a speed in', f.reach, 0.1, 6, 0.1, 's', (reach) => set({ ...f, reach }))}
       {OPEN.map(([key, label, max, step, unit]) => row(`${label}, flight mode`, f.open[key], 0, max, step, unit, (v) => set({ ...f, open: { ...f.open, [key]: v } })))}
-      {row('Flight mode, once more every', f.well.per, 1, 1000, 1, 'm higher', (per) => set({ ...f, well: { per } }))}
+      {row('Flight mode, once more every', f.well.per, 100, 50_000, 100, 'm over the sea', (per) => set({ ...f, well: { per } }))}
       {row('Reaches a turning in', f.turnReach, 0.1, 4, 0.1, 's', (turnReach) => set({ ...f, turnReach }))}
       {row('Undoes its drift in', f.grip, 0.05, 3, 0.05, 's', (grip) => set({ ...f, grip }))}
       {row('Power comes up in', f.powerUp, 0.1, 6, 0.1, 's', (powerUp) => set({ ...f, powerUp }))}

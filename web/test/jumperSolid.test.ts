@@ -211,7 +211,7 @@ describe('the jumper, solid', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('if (parked) void solidSoon().then(');
     expect(page).toContain('if (NEW_TERRAIN && !free && m.grounded && !onSolid) {');
-    expect(page).toContain('ground.solids = shipMet ? floorsNear(shipMet.floors, parked!, shift, him_, 2) : [];');
+    expect(page).toContain('ground.solids = shipMet ? floorsNear(shipMet.floors, shipFrame!, shift, him_, 2) : [];');
     expect(page).toContain('...(shipMet ? blocksNear(shipMet.boxes, parked!, shift, him_, 2) : [])');
     expect(page).toContain('floorRound(x - shift.x, z - shift.z) + OVER_GROUND');
     expect(page.match(/, shipStops\)/g)?.length).toBe(2);

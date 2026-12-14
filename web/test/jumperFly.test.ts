@@ -4,11 +4,11 @@
 // view from its seat turned as it is; its frame on the chart, its whole turn too.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_DEFAULTS, bodyAt, carried, flightMode, matrixOf, orbitOf, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
-import { HEADLAMP, floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
+import { FLIGHT_DEFAULTS, bodyAt, carried, flightMode, limitsAt, matrixOf, orbitOf, tiltedEye, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
+import { HEADLAMP, STANDS, aboardAt, carriedAboard, floorAt, isSquare, turnedAboard } from '../src/tuner/camera/jumperHere.ts';
 import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { hudOf, onDiagram } from '../src/tuner/camera/jumperHud.ts';
-import { intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
+import { intoShip, outOfShip, parkedMatrix, turnOf } from '../src/tuner/ships/glShip.ts';
 
 const flat: World = { gravity: 9.81, ground: () => 0 };
 const none = { throttle: 0, strafe: 0, lift: 0, yaw: 0, pitch: 0, roll: 0 };
@@ -66,12 +66,12 @@ describe('the jumper, a body of its own', () => {
     b = go(b, 6);
     expect(b.pods.at).toBeCloseTo(1, 6);
     const ahead = (x: Body) => { const r = matrixOf(x.q); return r[6]! * x.v[0] + r[7]! * x.v[1] + r[8]! * x.v[2]; };
-    const k = wellAt(heightOver(b, ground), 9.81);
+    const k = wellAt(heightOver(b, ground));
     expect(ahead(b)).toBeCloseTo(FLIGHT_DEFAULTS.open.least * k, -1);
     // (Its setting at its most: its most ahead there.)
-    b = go(b, 8, { ...none, throttle: 1, lift: -1 });
+    b = go(b, FLIGHT_DEFAULTS.open.reach + 4, { ...none, throttle: 1, lift: -1 });
     expect(heightOver(b, ground)).toBeGreaterThan(6.8);
-    expect(ahead(b)).toBeCloseTo(FLIGHT_DEFAULTS.open.forward * wellAt(heightOver(b, ground), 9.81), -1);
+    expect(ahead(b)).toBeCloseTo(FLIGHT_DEFAULTS.open.forward * wellAt(heightOver(b, ground)), -1);
     // (Over land rising ahead, a third of its way, it rises before it.)
     const z0 = b.at[2] - 300;
     ground = (_x, z) => Math.max(0, (z0 - z) * 0.3);
@@ -81,11 +81,13 @@ describe('the jumper, a body of its own', () => {
       lowest = Math.min(lowest, heightOver(b, ground));
     }
     expect(lowest).toBeGreaterThan(6.5);
-    // (High and fast: no way faster than its orbital speed.)
+    // (1000 m/s near the sea; twice as fast so much higher, alike on every world; high up, no way faster than its orbital speed.)
+    expect(limitsAt(FLIGHT_DEFAULTS, 7, 0, 1, orbit).forward).toBe(1000);
+    expect(limitsAt(FLIGHT_DEFAULTS, 7, FLIGHT_DEFAULTS.high.from + FLIGHT_DEFAULTS.well.per, 1, orbit).forward).toBeCloseTo(2000, 6);
+    const high = limitsAt(FLIGHT_DEFAULTS, 7, 1e9, 1, orbit);
+    for (const way of [high.forward, high.up, high.down, high.side, high.least]) expect(way).toBeLessThanOrEqual(orbit);
+    expect(high.forward).toBe(orbit);
     ground = () => 0;
-    b = go(b, 100, { ...none, throttle: 1, lift: 1 });
-    expect(Math.abs(ahead(b))).toBeLessThanOrEqual(orbit + 1);
-    expect(Math.abs(b.v[1])).toBeLessThanOrEqual(orbit + 1);
     // (Hover again: its pods in, slowed to its hover's limits.)
     b = go(flightMode(b, false, ground), 8);
     expect(b.flies).toBe(false);
@@ -247,7 +249,48 @@ describe('the jumper, a body of its own', () => {
     const s = tiltedSkin(t, bone, shift);
     for (const [i, k] of [[0, 3], [1, 7], [2, 11]] as const) expect(s[k]!).toBeCloseTo(got[i], 2);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('skin: sitting && w && shipTilt ? tiltedSkin(shipTilt, w.skin, shift) : ((belt?.w ?? w)?.skin ?? null),');
+    expect(page).toContain('skin: (sitting || aboard) && w && shipTilt ? tiltedSkin(shipTilt, w.skin, shift) : ((belt?.w ?? w)?.skin ?? null),');
+  });
+
+  it('aboard on foot, its frame is his world (the owner: "when entering a ship, it should become the new reference for the player, making the world around him move instead of him moving in the world"): over its floors he is aboard, in its frame as it is or level; moved, it carries him; his eye turned with its tilt', () => {
+    let b = powered(bodyAt({ at: [0, 0, 0], yaw: 0.6 }), true);
+    b = run(run(run(b, 4, { ...none, lift: 1 }), 0.5, { ...none, roll: 1 }), 1);
+    const p = parkedOf(b);
+    const level = { at: p.at, yaw: p.yaw };
+    const floors = [{ x0: -1, x1: 1, z0: -3, z1: 2, top0: 0.2, top1: 0.2 }];
+    const onFloor = (frame: typeof p, u: number, w: number) => {
+      const q = outOfShip(frame, [u, 0.2, w]);
+      return { x: q[0], y: q[1] + STANDS, z: q[2] };
+    };
+    expect(aboardAt(floors, level, onFloor(level, 0.5, -1))).toBe(true);
+    expect(aboardAt(floors, p, onFloor(p, 0.5, -1))).toBe(true);
+    expect(aboardAt(floors, level, onFloor(level, 2.5, -1))).toBe(false);
+    expect(aboardAt(floors, level, { ...onFloor(level, 0.5, -1), y: onFloor(level, 0.5, -1).y + 3 })).toBe(false);
+    // (Come aboard, set in its level frame where he stood in it.)
+    const q = onFloor(p, 0.5, -1);
+    const c = carriedAboard([q.x, q.y, q.z], p, level);
+    expect(aboardAt(floors, level, { x: c[0], y: c[1], z: c[2] })).toBe(true);
+    // (It moves and turns: he keeps his place and his way in it.)
+    const [from, to] = [{ at: [1, 2, 3] as const, yaw: 0.3 }, { at: [40, 9, -7] as const, yaw: 1.9 }];
+    const moved = carriedAboard([2, 3.5, 1], from, to);
+    intoShip(to, moved).forEach((v, i) => expect(v).toBeCloseTo(intoShip(from, [2, 3.5, 1])[i]!, 9));
+    const way = turnedAboard([0, 0, 1], from, to);
+    expect(Math.hypot(...way)).toBeCloseTo(1, 9);
+    expect(way[0]).toBeCloseTo(outOfShip({ ...to, at: [0, 0, 0] }, intoShip({ ...from, at: [0, 0, 0] }, [0, 0, 1]))[0], 9);
+    // (Looking along its nose as it is rolled, his view rolled as much, its pitch and way kept.)
+    const r = turnOf(p);
+    const roll = Math.atan2(r[1]!, r[4]!);
+    expect(Math.abs(roll)).toBeGreaterThan(0.1);
+    const nose = outOfShip({ at: [0, 0, 0], yaw: p.yaw }, [0, 0, 1]);
+    const yaw = Math.atan2(-nose[0], -nose[2]);
+    const e = tiltedEye(tiltOf(p), { x: p.at[0], y: p.at[1] + 1.6, z: p.at[2], yaw, pitch: 0, level: 0.5 });
+    expect(e.roll).toBeCloseTo(roll, 6);
+    expect(e.pitch).toBeCloseTo(0, 6);
+    expect(e.yaw).toBeCloseTo(yaw, 6);
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('aboardLow !== null');
+    expect(page).toContain('const [x, y, z] = carriedAboard([m.x - shift.x, m.y, m.z - shift.z], from, to);');
+    expect(page).toContain('(aboard && !sitting && shipTilt ? tiltedEye(shipTilt, walking) : walking)');
   });
 
   it('turned otherwise than square, its floors are ground one stands on', () => {
@@ -282,7 +325,7 @@ describe('the jumper, a body of its own', () => {
   it('in Play in 3D: flown from either pilot’s seat, by the player’s binds; the view from the seat, or round it in the far view; up only once landed', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;');
-    expect(page).toContain('ship = flownBody(ship, asks, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt, orbit: orbitOf(gravityHere() * G, RADIUS) }, dt * slow);');
+    expect(page).toContain('ship = flownBody(ship, asks, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt, orbit: orbitOf(gravityHere() * G, RADIUS), sea: planet().sea }, dt * slow);');
     expect(page).toContain("if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {");
     expect(page).toContain("if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);");
     expect(page).toContain('ship = carried(ship, c.x, c.z, c.turn);');
