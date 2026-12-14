@@ -69,7 +69,7 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
 7. **Climate and biomes on the map**: 4.7's eight passes (sunlight, albedo, warmth, winds and belts from the spin, the sea's currents, rain carried
    by the wind, evaporation, storms) and 4.8's classes, with the real spin (decision 2); then **the new order and the gate placed** (section 0):
    the biome-first draw replaced, `weather.ts` taking its averages from the gate's cell; the lore seeds searched again; the share tests (5.2, 4.8).
-8. **Craters** (2.9, by the world's conditions, decision 8); **volcanoes** (2.8, 2.12): arcs, chains, rifts, fields, seamounts, flood basalts by
+8. **Craters** (2.9, by the world's conditions, decision 8; planned in docs/CRATER_PLAN.md); **volcanoes** (2.8, 2.12): arcs, chains, rifts, fields, seamounts, flood basalts by
    the plates and the regime, each edifice's kind, size, state and wear, and what goes round them (hot springs, geysers, maars, tuyas, ash).
 9. **Ice, wind, karst, frozen ground** (3.2 to 3.5): glacial valleys and fjords, dune fields, tower karst, polygons; then the world's history (3.9),
    where its conditions meet (decision 11): drowned coasts, terraces, old shorelines, loess, canyons, megafloods, inselbergs.

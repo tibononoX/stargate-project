@@ -80,7 +80,7 @@ planet that has none, a teal disc of light over its night side, its terminator a
 What the land of every world is to become and the 3D world doesn't do yet:
 - **the atlas**: a page on the hub showing many worlds' facts and maps at once, to judge the model on hundreds of seeds (step 3);
 - **the names**: section 6's looks and biomes in the shared lists (step 4): planned, docs/BIOMES_PLAN.md phase 0;
-- **the land**: craters (2.9), flood basalts, small vents, maars, tuyas, geysers, mud volcanoes, ash (2.12), the supercontinent phase (2.6), the rock
+- **the land**: craters (2.9; planned, docs/CRATER_PLAN.md), flood basalts, small vents, maars, tuyas, geysers, mud volcanoes, ash (2.12), the supercontinent phase (2.6), the rock
   of each province (2.10, also the land up close's phase 8), regolith and weathering (2.11), dunes (3.4), karst (3.5), caves by their province (3.6),
   frost polygons (3.3), fold belts and stretched crust (3.8);
 - **the climate**: a locked world's rings (4.5), the day's swing (4.7 pass 3), the ice line's jump to a frozen world, the clouds for the 3D sky;
