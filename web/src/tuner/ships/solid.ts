@@ -289,6 +289,8 @@ export function plateOf(s: ShipSolid, turn: number): { boxes: Box[]; floors: Flo
   return { boxes, floors };
 }
 
+/** How wide each edge of its ramp is, down, as one bumps into it from its side, m. */
+const EDGE = 0.1;
 /** What its ramp sweeps on its way, from shut to down: as wide as its deck and a little more, from its end down to its hinge, from the ground to over its doorway. */
 export const sweptBy = (s: ShipSolid): Box => ({ x0: s.deck.x0 - 0.12, x1: s.deck.x1 + 0.12, z0: s.deck.z0 - 0.05, z1: s.deck.z1 + 0.02, low: s.deck.top0 - 0.3, top: FLOOR + 2.3 });
 
@@ -300,9 +302,11 @@ export function solidNow(s: ShipSolid, { turn, door }: { turn: number; door: num
     return boxes.map((b) => ({ ...b, x0: b.x0 + dx, x1: b.x1 + dx }));
   });
   const plate = !down && turn > 1e-3 ? plateOf(s, turn) : null;
-  // (Down, its plate as it rests: one walking into its side is stopped by it, or steps onto it where it is low enough, as on its way (the owner: "there
-  // is a problem with the ramp's collision, I keep going through it (when opened)": down it had been stood on alone, its deck, and walked through).)
-  const ramp = down ? plateAt(s, s.down) : plate ? plate.boxes : s.shut;
+  // (Down, its plate's two edges as it rests: one walking into its side is stopped by it, or steps onto it where it is low enough (the owner: "there
+  // is a problem with the ramp's collision, I keep going through it (when opened)": down it had been stood on alone, its deck, and walked through); up it
+  // from its end, its deck alone, its slope (the owner: "we just need to be able to walk up the ramp": its whole plate met him a slice ahead of his feet);
+  // its end slice whole, not walked under where it is higher than one gets up onto.)
+  const ramp = down ? plateAt(s, s.down).flatMap((b, i) => (i === 0 ? [b] : [{ ...b, x1: b.x0 + EDGE }, { ...b, x0: b.x1 - EDGE }])) : plate ? plate.boxes : s.shut;
   const moving = [...leaves, ...ramp];
   return { floors: [...(down ? [...s.floors, s.deck] : s.floors), ...(plate?.floors ?? []), ...s.tops], boxes: [...s.fixed, ...moving], moving, parts: { ramp, door: leaves } };
 }

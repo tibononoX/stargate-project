@@ -6,7 +6,7 @@ import type { Pace } from '@stargate/shared';
 import kept from '../../defaults/moves.ts';
 import { saved } from '../saved.ts';
 import { ACTS, ALONG, actAhead, edgeAhead, edgeAlong, endOf, type Act } from './acts.ts';
-import { DUCK, OPENING, RADIUS, RING_BACK, RING_FRONT, RING_SIDE, STEP, TALL, THROUGH, ceilingAt, farAt, edgeOf, inWay, inWayAt, isBehind, onScreen, sidesAt, standAt, steepAt, surfaceAt, type Ground, type Place, type Solid } from './ground.ts';
+import { DUCK, OPENING, RADIUS, RING_BACK, RING_FRONT, RING_SIDE, STEP, TALL, THROUGH, ceilingAt, farAt, edgeOf, inWay, inWayAt, isBehind, onScreen, sidesAt, standAt, steepAt, stepOf, surfaceAt, type Ground, type Place, type Solid } from './ground.ts';
 
 /** What the player asks: a way to go (x to the right, z towards the viewer; 1 long at most, shorter for slower); how fast; what is held down. */
 export type Input = { x: number; z: number; pace: Pace; jump: boolean; crouch: boolean };
@@ -97,12 +97,12 @@ export function settled(m: Mover, g: Ground): Mover {
 function clearOf(g: Ground, x: number, z: number, y: number, tall: number, from: Place, most: number): { x: number; z: number } {
   for (const s of g.blocks) {
     if (s.poly) {
-      [x, z] = clearOfOutline(s, x, z, y, tall, from, most);
+      [x, z] = clearOfOutline(s, x, z, y, tall, from, most, stepOf(g));
       continue;
     }
     const nx = Math.min(s.x1, Math.max(s.x0, x));
     const nz = Math.min(s.z1, Math.max(s.z0, z));
-    if (!inWay(s, nz, y, tall)) continue;
+    if (!inWay(s, nz, y, tall, stepOf(g))) continue;
     const dx = x - nx;
     const dz = z - nz;
     const off = Math.hypot(dx, dz);
@@ -128,8 +128,8 @@ function clearOf(g: Ground, x: number, z: number, y: number, tall: number, from:
 }
 
 /** The same against what has an outline of its own (a rock's: its sides as they are, its top where he meets it), never behind the gate. */
-function clearOfOutline(s: Solid, x: number, z: number, y: number, tall: number, from: Place, most: number): [number, number] {
-  if (!inWayAt(s, x, z, y, tall)) return upItsTop(s, x, z, y, from);
+function clearOfOutline(s: Solid, x: number, z: number, y: number, tall: number, from: Place, most: number, step: number): [number, number] {
+  if (!inWayAt(s, x, z, y, tall, step)) return upItsTop(s, x, z, y, from, step);
   const e = edgeOf(s, x, z);
   const f = edgeOf(s, from.x, from.z);
   const was = f.within ? 0 : Math.hypot(from.x - f.x, from.z - f.z);
@@ -146,13 +146,13 @@ function clearOfOutline(s: Solid, x: number, z: number, y: number, tall: number,
 /** On a rock, the steepest he walks up its top: a step's height in so far ahead of him, m (some 48 degrees); steeper is a face, which stops him. */
 const AHEAD = 0.2;
 /** On something with a top of its own (a rock), going up it: no steeper than he walks, else along its face, as much of his way into it taken out. */
-function upItsTop(s: Solid, x: number, z: number, y: number, from: Place): [number, number] {
+function upItsTop(s: Solid, x: number, z: number, y: number, from: Place, step: number): [number, number] {
   if (!s.surface || !edgeOf(s, from.x, from.z).within) return [x, z];
   const [dx, dz] = [x - from.x, z - from.z];
   const d = Math.hypot(dx, dz);
   if (d < 1e-6) return [x, z];
   const [px, pz] = [x + (dx / d) * AHEAD, z + (dz / d) * AHEAD];
-  if (!(s.surface(px, pz) > y + STEP)) return [x, z];
+  if (!(s.surface(px, pz) > y + step)) return [x, z];
   const e = 0.05;
   const [r, l, f, b] = [s.surface(px + e, pz), s.surface(px - e, pz), s.surface(px, pz + e), s.surface(px, pz - e)];
   const [gx, gz] = [r - l, f - b];
@@ -163,7 +163,7 @@ function upItsTop(s: Solid, x: number, z: number, y: number, from: Place): [numb
 }
 
 /** Whether he would be in something there. */
-const inside = (g: Ground, x: number, z: number, y: number, tall: number) => g.blocks.some((s) => (s.poly ? edgeOf(s, x, z).within && inWayAt(s, x, z, y, tall) : x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && inWay(s, z, y, tall)));
+const inside = (g: Ground, x: number, z: number, y: number, tall: number) => g.blocks.some((s) => (s.poly ? edgeOf(s, x, z).within && inWayAt(s, x, z, y, tall, stepOf(g)) : x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && inWay(s, z, y, tall, stepOf(g))));
 
 /** The gate as he meets it: open, he steps through the wormhole; 'empty', through the bare ring, to what is behind it; else shut. */
 export type Way = boolean | 'empty';
@@ -247,6 +247,12 @@ function shows(g: Ground, a: Act): boolean {
   const [left, right] = sidesAt(g, to.z);
   return to.x > left - 0.02 && to.x < right + 0.02 && onScreen(g, { ...to, y: surfaceAt(g, to.x, to.z, to.y + STEP) });
 }
+/**
+ * Where the ground lets him get up onto more than a step (`Ground.step`, Play in 3D): how fast he rises onto what is higher than `EASED` over his feet
+ * (no more than it lets him), m/s; lower, as the slope of a ramp goes up under him, at once.
+ */
+const RISE = 2.5;
+const EASED = 0.05;
 /** He gets up on what he faces within this, radians. */
 const FACES = 1.1;
 /** In the air he catches an edge this near, m, and this high over his feet at least. */
@@ -326,14 +332,16 @@ function tick(m: Mover, input: Input, g: Ground, dt: number, gravity: number, ga
     off = LATE;
   }
   if (!input.jump) leap = false;
-  let under = surfaceAt(g, at.x, at.z, y + STEP);
+  let under = surfaceAt(g, at.x, at.z, y + stepOf(g));
   // He doesn't step off an edge down to where the screen no longer shows (a low window): he could not get back up.
   if (grounded && under < y - STEP && !onScreen(g, { ...at, y: under })) {
     at = { x: m.x, z: m.z };
-    under = surfaceAt(g, at.x, at.z, y + STEP);
+    under = surfaceAt(g, at.x, at.z, y + stepOf(g));
   }
   if (grounded) {
-    if (under >= y - STEP) y = under;
+    // (Where the ground lets him get up onto more than a step (`Ground.step`, Play in 3D): risen onto what is higher than `EASED`, not at once.)
+    if (g.step !== undefined && under > y + EASED) y = Math.min(under, y + RISE * dt);
+    else if (under >= y - STEP) y = under;
     else grounded = false;
   }
   if (!grounded) {

@@ -22,7 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { Controls, takesLetters } from '../../lib/character/controls.ts';
 import { keyName } from '../../lib/character/useKey.ts';
 import { surfaceAt, type Ground, type Solid } from '../../lib/character/ground.ts';
-import { rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
+import { BUMP, rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
 import { sayCue } from '../../lib/character/cues.ts';
@@ -161,6 +161,8 @@ const ground: Ground = {
   line: 0,
   drawn: () => -4,
   round: false,
+  // (What is near the ground bumped onto, as high as his knee: rockSolids.ts BUMP.)
+  step: BUMP,
 };
 
 type Numbers = { [K in keyof RigSettings]: RigSettings[K] extends number ? K : never }[keyof RigSettings];
