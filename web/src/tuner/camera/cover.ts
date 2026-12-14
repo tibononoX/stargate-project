@@ -183,7 +183,7 @@ export const gumsBy = (wets: number) => {
 };
 /** A beach: the land so high over its sea at most, m, its edge so soft (part 03: the first metres over the sea), on a world with water. */
 export const BEACH = { top: 1, soft: 0.4 } as const;
-export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity): Float32Array {
+export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity, crater = 0): Float32Array {
   out.fill(0);
   const s = Math.max(1e-6, soft);
   // (Over 0, its first way: a margin in its tolerance's own units, moved by the field.)
@@ -271,8 +271,9 @@ export function coverWeights(c: CoverClimate, field: number, soft: number, out: 
     }
   if (kit.noWater > 0.5) {
     const caps = side((kit.caps - c.summer) / T);
-    const sea = side((kit.oldSea - above) / HIGH_EDGE);
-    const high = side((above - kit.high) / HIGH_EDGE);
+    // (By its ground as it lies under its craters (`crater`: their height there, relief.ts cratersAt): a crater's floor in the highlands is no lava plain.)
+    const sea = side((kit.oldSea - (above - crater)) / HIGH_EDGE);
+    const high = side((above - crater - kit.high) / HIGH_EDGE);
     out.fill(0);
     out[AT.ice] = caps;
     out[AT['dried sea bed']] = (1 - caps) * sea;
@@ -487,6 +488,8 @@ uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
 // Its north's season: 1 the middle of its summer, -1 of its winter.
 uniform float u_season;
 float side_(float m, float field, float s) { return smoothstep(-s, s, m + field); }
+// Its craters' height there, m (relief.ts cratersOf): a world without water's high ground and plains told by its ground as it lies under them.
+float craterUnder_ = 0.0;
 // Each cover's share of the spot, one float each (the card keeps them as it keeps any other, not as an array): cw0_ ice to cw9_ desert, COVERS' order.
 float ${COVERS.map((_, i) => `cw${i}_`).join(', ')};
 // Each cover's share of the spot (cover.ts coverWeights): summer, year and winter warmth so high, rain over the dry edge, the growing season's warmth,
@@ -566,8 +569,8 @@ ${PLANT_COVERS.map((p) => `    cw${AT[COLD_PLANTS.includes(p) ? 'frost-broken st
   }
   if (kit_.x > 0.5) {
     float caps = side_((kit_.z - summer) / ${f(CHOICE.warmth)}, field, s);
-    float sea = side_((oldSea_ - above) / ${f(HIGH_EDGE)}, field, s);
-    float high = side_((above - kit_.w) / ${f(HIGH_EDGE)}, field, s);
+    float sea = side_((oldSea_ - (above - craterUnder_)) / ${f(HIGH_EDGE)}, field, s);
+    float high = side_((above - craterUnder_ - kit_.w) / ${f(HIGH_EDGE)}, field, s);
 ${COVERS.map((_, i) => `    cw${i}_ = 0.0;`).join('\n')}
     cw${AT.ice}_ = caps;
     cw${AT['dried sea bed']}_ = (1.0 - caps) * sea;

@@ -6,6 +6,7 @@
 // processor worked out in doubles (`cellsOf`, the uniforms u_cell and u_in), each place's step from it in small numbers: the same land. Pure.
 import { hash3, noise3, TURN_MATRICES, type V3 } from './globeMap.ts';
 import { ZERO_GLSL } from '../../lib/glProgram.ts';
+import { cellsHold, CRATER_CELLS, CRATER_GLSL, craterSeen, depthsOf, groundAge, levelGone, levelMean, SEEN_AT, seenYoung, widthOf, wornOf, type CraterWorld } from './craters.ts';
 
 const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
@@ -87,13 +88,15 @@ float shored(float over, float mid, float relief, float mean) {
 }`;
 /**
  * Its noises' sizes, m, each its own lattice: its finest bumps (4), hills (3), the warp its uplands and massifs are read through, uplands (2), massifs (4);
- * frost-cracked ground's polygons (1: FROST), blanket peat's hags (1: PEAT).
+ * frost-cracked ground's polygons (1: FROST), blanket peat's hags (1: PEAT); its craters, one lattice a size (7: craters.ts CRATER_CELLS, from CRATERS).
  */
-export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340, 18, 32] as const;
-/** Which of the map's turns its first lattice takes, each the next (globeMap.ts TURN_MATRICES: any will do, each its own). */
+export const LATTICES = [130, 47, 13, 3, 1900, 620, 210, 3900, 9000, 3700, 5200, 2100, 860, 340, 18, 32, ...CRATER_CELLS] as const;
+/** Where its craters' lattices begin among them. */
+export const CRATERS = 16;
+/** Which of the map's turns its first lattice takes, each the next (globeMap.ts TURN_MATRICES: any will do, each its own; past the last, the first). */
 const TURN = 3;
 /** Each lattice's turn over its size: from a point (m) to its lattice's. */
-const SCALED = LATTICES.map((size, i) => TURN_MATRICES[TURN + i]!.map((v) => v / size));
+const SCALED = LATTICES.map((size, i) => TURN_MATRICES[(TURN + i) % TURN_MATRICES.length]!.map((v) => v / size));
 const at = (q: V3, i: number): V3 => {
   const m = SCALED[i]!;
   return [m[0]! * q[0] + m[1]! * q[1] + m[2]! * q[2], m[3]! * q[0] + m[4]! * q[1] + m[5]! * q[2], m[6]! * q[0] + m[7]! * q[1] + m[8]! * q[2]];
@@ -195,6 +198,55 @@ const smoothTo = (t: number) => {
   const c = Math.min(1, Math.max(0, t));
   return c * c * (3 - 2 * c);
 };
+/** Its craters' draws, each its own (`exists`, `mid` and the next two, `width`, `young`, `worn`), in each crater lattice's cells. */
+export const CRATER_SALTS = { exists: 71, mid: 72, width: 75, young: 76, worn: 77 } as const;
+/** Of its craters' lattices, the first so many (the widest, cells from 1.6 km): what a world without water's covers are told by (cover.ts `crater`). */
+export const CRATERS_FOR_COVERS = 3;
+/**
+ * Its craters' height there, m (craters.ts; docs/CRATER_PLAN.md phase 2): of the point q and its way out of the planet (`up`, the gate's frame), its ground
+ * so high over its sea (m: how old it is there, groundAge), each crater as a piece of spacing px sees it (whole at 0, the land walked on; a smooth dip that
+ * holds as much where a piece is too coarse for it; a lattice all too small for it, their mean, levelMean). In each of its lattices' cells round q
+ * (CRATER_CELLS, the first `levels`), a crater where the cell's draw is under its share (cellsHold), its middle anywhere in it, shown where that lies
+ * within half a cell of the sphere through q; as wide as its draw makes it, its depth as made if young (seenYoung), else worn. GLSL cratersOf: the same.
+ */
+export function cratersAt(q: V3, up: V3, over: number, px: number, w: CraterWorld, levels: number = CRATER_CELLS.length): number {
+  if (w.rate <= 0) return 0;
+  const age = groundAge(w, over);
+  if (age <= 0) return 0;
+  let h = 0;
+  for (let l = 0; l < levels; l++) {
+    const i = CRATERS + l;
+    const cellKm = CRATER_CELLS[l]! / 1000;
+    const { fill, slope } = cellsHold(cellKm, w, age);
+    if (fill <= 0) continue;
+    if (levelGone(cellKm, px)) {
+      h += levelMean(cellKm, fill, slope, w, age);
+      continue;
+    }
+    const p = at(q, i);
+    const u0 = at(up, i);
+    const ul = Math.hypot(u0[0], u0[1], u0[2]);
+    const u: V3 = [u0[0] / ul, u0[1] / ul, u0[2] / ul];
+    const [cx, cy, cz] = [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])];
+    const [fx, fy, fz] = [p[0] - cx, p[1] - cy, p[2] - cz];
+    for (let k = 0; k < 27; k++) {
+      const [ox, oy, oz] = [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1, Math.floor(k / 9) - 1];
+      const [x, y, z] = [cx + ox, cy + oy, cz + oz];
+      if (hash3(x, y, z, CRATER_SALTS.exists) >= fill) continue;
+      const off = [fx - ox - hash3(x, y, z, CRATER_SALTS.mid), fy - oy - hash3(x, y, z, CRATER_SALTS.mid + 1), fz - oz - hash3(x, y, z, CRATER_SALTS.mid + 2)];
+      const v = off[0]! * u[0] + off[1]! * u[1] + off[2]! * u[2];
+      if (Math.abs(v) >= 0.5) continue;
+      const across = Math.hypot(off[0]! - v * u[0], off[1]! - v * u[1], off[2]! - v * u[2]);
+      const width = widthOf(cellKm, slope, hash3(x, y, z, CRATER_SALTS.width));
+      const s = across / (width / cellKm / 2);
+      if (s >= 2) continue;
+      const worn = hash3(x, y, z, CRATER_SALTS.young) < seenYoung(width, w, age) ? 1 : wornOf(hash3(x, y, z, CRATER_SALTS.worn));
+      const d = depthsOf(width, w, worn);
+      h += craterSeen(s, d.deep, d.rim, d.complex, lost(px, SEEN_AT * width));
+    }
+  }
+  return h;
+}
 /**
  * Its hills by its climate (docs/biomes-plan/10): where it is wet and its ground thaws, soil creeps and rounds its crests over `round` m either side of
  * their line (a top's radius round / slope: 15 to 50 m on slopes of 1 to 0.3, sharper the steeper, the faster it wears: S245); where it is dry, the
@@ -241,7 +293,7 @@ const crestD_ = (i: number, n: number, q: string, px: string, J = 'mat3(1.0)') =
  * GLSL (needs one3 and lost, globeGlsl.ts LAND_GLSL): the same, of a point's step q (m, the gate's frame) from the one whose cells are in u_cell and
  * u_in (the height maker's patch's middle, the far land's eye; none: q the point itself), each noise faded as the land is (`lost`).
  */
-export const RELIEF_GLSL = `
+export const RELIEF_GLSL = `${CRATER_GLSL}
 // (An int never set, 0: loops to N + u_zero are kept loops, their bodies compiled once, not copied out: lib/glProgram.ts ZERO_GLSL.)
 ${ZERO_GLSL}uniform ivec3 u_cell[${LATTICES.length}];
 uniform vec3 u_in[${LATTICES.length}];
@@ -573,6 +625,54 @@ float frostOf(vec3 q, float px, float mean, float summer) {
   if (k <= 0.0 || gone >= 1.0) return 0.0;
   return -${f(FROST.depth)} * k * (1.0 - gone) * (1.0 - smoothstep(0.0, ${f(FROST.wide / LATTICES[FROST.lattice]!)}, cracks_(q)));
 }
+// Its craters (relief.ts cratersAt: the same): of the point q, its way out of the planet (up, the gate's frame), its ground so high over its sea, as a piece
+// of spacing px sees them, its first so many lattices. (cratersOf2: as two spacings see them at once, each crater's draws read once: the pixel's and its
+// mesh's, glTrial.ts; \`differ\`: only what they see apart, a lattice both see whole or both all gone left out of both, the same to their difference.)
+vec2 cratersOf2(vec3 q, vec3 up, float over, float px, float px2, int levels, bool differ) {
+  if (craterRule_.x <= 0.0) return vec2(0.0);
+  float age = groundAge_(over);
+  if (age <= 0.0) return vec2(0.0);
+  vec2 h = vec2(0.0);
+  for (int l = 0; l < levels + u_zero; l++) {
+    int i = ${CRATERS} + l;
+    float cellKm = SIZE_ALL_[i] / 1000.0;
+    bool goneA = levelGone_(cellKm, px);
+    bool goneB = levelGone_(cellKm, px2);
+    if (differ && ((goneA && goneB) || (levelWhole_(cellKm, px) && levelWhole_(cellKm, px2)))) continue;
+    vec2 hold = cellsHold_(cellKm, age);
+    if (hold.x <= 0.0) continue;
+    float mean = goneA || goneB ? levelMean_(cellKm, hold, age) : 0.0;
+    if (goneA && goneB) {
+      h += vec2(mean);
+      continue;
+    }
+    mat3 m = R_ALL_[i];
+    vec3 p = u_in[i] + m * q;
+    vec3 u = normalize(m * up);
+    vec3 cell = floor(p);
+    ivec3 c = u_cell[i] + ivec3(cell);
+    vec3 f = p - cell;
+    vec2 sum = vec2(0.0);
+    for (int k = 0; k < 27 + u_zero; k++) {
+      ivec3 o = ivec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+      ivec3 at = c + o;
+      if (one3(at, ${CRATER_SALTS.exists}) >= hold.x) continue;
+      vec3 off = f - vec3(o) - vec3(one3(at, ${CRATER_SALTS.mid}), one3(at, ${CRATER_SALTS.mid + 1}), one3(at, ${CRATER_SALTS.mid + 2}));
+      float v = dot(off, u);
+      if (abs(v) >= 0.5) continue;
+      float width = widthOf_(cellKm, hold.y, one3(at, ${CRATER_SALTS.width}));
+      float s = length(off - v * u) / (width / cellKm / 2.0);
+      if (s >= 2.0) continue;
+      float worn = one3(at, ${CRATER_SALTS.young}) < seenYoung_(width, age) ? 1.0 : wornOf_(one3(at, ${CRATER_SALTS.worn}));
+      vec3 dr = depthsOf_(width, worn);
+      bool complex = dr.z > 0.5;
+      sum += vec2(goneA ? 0.0 : craterSeen_(s, dr.x, dr.y, complex, lost(px, ${SEEN_AT.toFixed(1)} * width)), goneB ? 0.0 : craterSeen_(s, dr.x, dr.y, complex, lost(px2, ${SEEN_AT.toFixed(1)} * width)));
+    }
+    h += sum + vec2(goneA ? mean : 0.0, goneB ? mean : 0.0);
+  }
+  return h;
+}
+float cratersOf(vec3 q, vec3 up, float over, float px) { return cratersOf2(q, up, over, px, px, ${CRATER_CELLS.length}, false).x; }
 // The point under the way d on the sphere, as it is read with no cells set (the sky's flat land: not exact, nor needed there).
 vec3 pointOf(vec3 d) { return vec3(R_ * d.x, -2.0 * R_ * pow(sinOf(0.5 * angleOf(length(d.xz), d.y)), 2.0), R_ * d.z) + vec3(${OWN_AT.map(f).join(', ')}); }
 `;

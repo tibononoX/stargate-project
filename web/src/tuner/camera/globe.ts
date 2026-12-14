@@ -312,6 +312,7 @@ function settle(p: Planet) {
       },
       version: () => p.lod.version,
     },
+    p.map.craters,
   );
 }
 /**

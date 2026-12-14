@@ -9,7 +9,8 @@ import { lookAt } from './look.ts';
 import { CACTI, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
 import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
-import { bumped, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
+import { NO_CRATERS, type CraterWorld } from './craters.ts';
+import { bumped, cratersAt, CRATERS_FOR_COVERS, fineOf, flatPoint, floored, formedBy, frostAt, frostShore, footed, heldFine, peatAt, UNFORMED, type Formed, heldRelief, OWN_AT, reliefAbout, shored, STEEP_ROCK } from './relief.ts';
 
 export const PIECE = 40;
 const CELLS = 20;
@@ -136,10 +137,13 @@ export const limits = { sea: -Infinity };
  * its air cools with height, °C a m, Köppen's dry edge there, m a year (climate.ts edgeOf). As a 2D forest's till the planet says.
  */
 export const here = { summer: 20, rain: 1.2, lapse: 0.0065, edge: 0.54, half: 10, term: 0.14, driest: 0.06 };
-export const planetLand = (at: typeof planetAt, sea: number, climate: typeof here, leaf: LeafLand | null = null) => {
+/** Its craters (craters.ts: its map's, globe.ts; none with no planet). */
+export const craters: { world: CraterWorld } = { world: NO_CRATERS };
+export const planetLand = (at: typeof planetAt, sea: number, climate: typeof here, leaf: LeafLand | null = null, world: CraterWorld = NO_CRATERS) => {
   planetAt = at;
   leafLand = leaf;
   limits.sea = sea;
+  craters.world = world;
   Object.assign(here, climate);
   kept.clear();
   leafKept.clear();
@@ -180,7 +184,7 @@ function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: reado
   const field = choiceAt(points.at(x, z));
   // (Its borders so wide (`wide`, m) as the field changes across it, as the ground's are a pixel wide: glTrial.ts coversHere.)
   const soft = wide > 0 ? 0.6 * (Math.abs(choiceAt(points.at(x + wide, z)) - field) + Math.abs(choiceAt(points.at(x, z + wide)) - field)) + 0.002 : 0;
-  coverWeights(climate, field, soft, SHARES, worldKit, y - (Number.isFinite(limits.sea) ? limits.sea : 0));
+  coverWeights(climate, field, soft, SHARES, worldKit, y - (Number.isFinite(limits.sea) ? limits.sea : 0), worldKit.noWater > 0.5 ? craterHeight(x, z) : 0);
   return { climate, field, k, lat };
 }
 /** Where the last spot `sharesAt` judged lies: its valley's floor, its ridge (relief.ts shapeFrom), how sunny its slope (cover.ts shiftedBy). */
@@ -276,8 +280,20 @@ function landOf(land: Land): number {
   // (Less of all three near its sea's level: relief.ts `BY_SEA`.)
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostAt, peatAt, its map's
   // year, summer and rain; its relief's slopes as ownAt left them.)
-  return over + shored(high, mid, floored(footed(ownAt(q, belts, rugged, false, form), ownAbout(belts), form.foot), shape[0], ownRise()), ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : (frostAt(q, mean, summer) + peatAt(q, mean, summer, rain! / Math.max(0.02, 0.02 * mean + term!), SLOPE[3]!)) * apronAt(gate) * frostShore(high));
+  // (Its craters, none round the gate: relief.ts cratersAt, by its ground's age there.)
+  return over + shored(high, mid, floored(footed(ownAt(q, belts, rugged, false, form), ownAbout(belts), form.foot), shape[0], ownRise()), ownAbout(belts)) + bumped(high) * (FINE_AT_GATE + (ownFine(q) - FINE_AT_GATE) * apronAt(gate)) + (mean === undefined || summer === undefined ? 0 : (frostAt(q, mean, summer) + peatAt(q, mean, summer, rain! / Math.max(0.02, 0.02 * mean + term!), SLOPE[3]!)) * apronAt(gate) * frostShore(high)) + (craters.world.rate > 0 ? cratersAt(q, upOf(q), high, 0, craters.world) * apronAt(gate) : 0);
 }
+/** Its craters' height at a place, m (none round the gate): what its covers are told by on a world without water (cover.ts coverWeights `crater`). */
+export function craterHeight(x: number, z: number): number {
+  if (craters.world.rate <= 0 || !planetAt) return 0;
+  const { q, high, gate } = planetAt(x, z);
+  return cratersAt(q, upOf(q), high, 0, craters.world, CRATERS_FOR_COVERS) * apronAt(gate);
+}
+/** The way out of the planet at its point q (relief.ts pointOf: its middle R under OWN_AT). */
+const upOf = (q: V3): V3 => {
+  const r = points.radius;
+  return [(q[0] - OWN_AT[0]) / r, (q[1] - OWN_AT[1] + r) / r, (q[2] - OWN_AT[2]) / r];
+};
 /** How finely its big forms are seen, m (terrain.ts BIG_FORMS, faded as the card fades a piece so wide: GEOMETRY), and their slope's parts as they are read. */
 const FORMS = GEOMETRY * BIG_FORMS;
 const BIG = [0, 0, 0, 0, 0, 0];

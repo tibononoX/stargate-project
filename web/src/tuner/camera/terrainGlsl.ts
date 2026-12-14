@@ -223,6 +223,8 @@ float landAt(vec3 d, vec3 x, vec2 ab, float px, int level, float gatePx) {
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   float wets = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
   h += (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(lastMap.x / ${f(FROST.shore)}, 0.0, 1.0) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
+  // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
+  h += cratersOf(own, d, lastMap.x, g) * smoothstep(${f(APRON[0])}, ${f(APRON[1])}, gate);
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
   // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)

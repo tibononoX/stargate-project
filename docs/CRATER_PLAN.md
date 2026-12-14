@@ -45,9 +45,19 @@ one: the small moons, the planets' land from orbit to the ground, the sky's far 
    share of its cells holding one and how its ages spread: a world's numbers in the block every shader reads (worldGlsl.ts) or uniforms, never in a
    shader's text. Tested: the counts against 2.9's figures (1, 3.5 and 4 Gyr; the equilibrium; Venus none under 2 km; an Io none), the profile
    continuous at every edge, the processor's and the card's the same at random places.
+   **Done, 2026-12-14** (the owner: "start with the plan and do all phases"). craters.ts: the planets' session's numbers for the rocks (`craters1km`,
+   `cratersOver`, `youngShare`, `crater`), and a world's own (`craterWorld`, kept on its map, `GlobeMap.craters`, and in the world block): its
+   ground's ages by its regime (plates 1 Gyr, sea floors 0.1; an episodic lid one age, 0.3 to 0.8; a still lid's old crust to 3.8, its plains half;
+   a dead world's its age, its lava seas 0.8 of it; ice half its age; a heat-pipe none), its bombardment (stream 2010, 0.3 to 3; a giant's moon 2 to 4
+   times, stream 78), the air's cut by its column (Mars 5 m, the Earth 100 m, Titan some 2 km, Venus 10 km: none under half of it), its wear (water 50
+   km of a crater's width a Gyr, methane rain 5, a thick dry air 0.5, a thin one 0.05: estimates past the rule's Earth and Mars), complex past 3 km over
+   g. Its shape seen by a coarse piece fades to a dip that holds as much (`craterSeen`), a lattice all too small for it to their mean (`levelMean`): no
+   pumping. Tests: test/craters.test.ts (the rule's figures, Venus, the Earth, the Moon, Io, a giant's moon; the shape; the mean however coarse).
 1. **The small moons read it** (with the planets' session, whose files `rock.ts` and `glRock.ts` are). Their own copies replaced: the depths the rule's,
    the count by the rock's age and its system, no gap in sizes, rays on the young ones (thin bright streaks from its middle, several to tens of its
    widths long, fading over a billion years: 2.11), its cells on its own long shape. Seen: a Phobos from 150 km and from 5 km, a young icy moon with few.
+   **Done by the planets' session** (2026-12-14, uncommitted there when this was written): the fixes sent it, the rule's counts, depths and rays on its
+   own rocks, with the same numbers as craters.ts; rock.ts to read craters.ts once both are on rebuild.
 2. **Craters in the land's heights, an airless world first** (seeds 531 and 771: "craters to saturation"). The levels whose craters are wider than a
    patch's spacing go into `landAt` and `heightAt`, one line each, faded by spacing as the relief is (`GEOMETRY`), their cells by relief.ts's way
    (exact in doubles round the eye, small numbers on the card); the levels finer than the land's mesh in the ground's light and its parallax (the
@@ -55,6 +65,14 @@ one: the small moons, the planets' land from orbit to the ground, the sky's far 
    ground. Walked on as drawn (heightAt is what the character and the jumper stand on). Its patches' version raised; the stored terrains made again
    (`terrainStored.test.ts`: the land moves, free during development). Seen: world 531 from orbit, from 3 km and on foot at its gate; the maker's time a
    beat and the frame's measured against before.
+   **Done, 2026-12-14.** relief.ts: seven lattices more (craters.ts CRATER_CELLS, 102.4 km to 25 m cells: craters 20 km to 5 m), `cratersAt` and its
+   twin `cratersOf2`, in land.ts heightAt and terrainGlsl.ts landAt (none within the gate's apron), lit pixel by pixel where finer than the land's pieces
+   (glTrial.ts, with the hills; a lattice the pixel and its piece see alike left out). A world without water's high ground and plains told by its ground
+   under its craters (cover.ts `crater`, land.ts craterHeight, from its three widest lattices): a crater's floor in the highlands is no lava plain. Seen
+   in a headless Chrome on world 531 from 2 km: craters of every size, their floors in their ground's colours; the finest pieces within 0.3 mm of
+   heightAt (`compareTerrain`). Its cost not measured on the owner's card in view (the browser pane hidden): headless, the land's median 9.3 ms with
+   them against 10.7 without, 52 frames a second against 60. Tests: craters.test.ts; the related run (757 of 767: the rest the HUD's, the jumper's nav
+   and terrainCoasts' texts, as on rebuild, and four timed out under load that pass alone).
 3. **The big ones on the map, with each place's age.** Craters wider than the map's finer cells (some 0.5 km at its finest, lod.ts) placed with its
    levels, the largest with its first: basins hundreds of km across, so that its rivers, lakes, seas and climate read them (globeMap.ts, its tiles on
    the card too: tileGlsl.ts, A CHANGE TO ONE IS A CHANGE TO THE OTHER). Each place's surface age, which the count needs, from its regime and its
