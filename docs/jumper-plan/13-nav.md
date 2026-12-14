@@ -13,7 +13,7 @@ What it builds on:
 - the star system as its map has it (shared bodies.ts), each body's card (lib/starMapCards.ts `bodyCard`, read, not changed: the 2D game's), and which
   body the eye is in the pull of (space.ts, heavens.ts ids, maps/you.ts).
 
-## Phase 1: the nav and its card
+## Phase 1: the nav and its card (done, 2026-12-14: navList.ts, navPicture.ts, glNavPane.ts; tested, not yet seen lit in the browser)
 - **The nav**: a pane of light standing in the middle of the dashboard, between the two pilots' HUDs, leaning to face them, in the HUD's style: every body
   of the system, each under what it goes round (stars, then each planet with its moons under it, the gate's world under its giant), indented; the body
   whose pull holds the jumper marked, the target marked. On while the jumper is powered, coming on with it, as the HUD.
