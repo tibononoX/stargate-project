@@ -126,7 +126,8 @@ describe('the jumper under Newton\'s (docs/jumper-plan/12 phase 1)', () => {
     expect(trial).toContain('eyeNow.current = { time, at: free && craft ? craft.at : shipAt,');
     expect(trial).toContain('apses: shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock))');
     expect(source('glTrial.ts')).toContain('aloft ? (aloft.near ?? Math.max(0.5, 0.03 * aloft.high)) : 0.5');
-    expect(source('JumperHud.tsx')).toContain("{['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR', 'ORB', 'MAX'].map((name, i) => (");
+    // (On the HUD on its dashboard, ORB in the air's place out of the air, MAX in the place of its height over the land in space mode: hudPicture.ts.)
+    expect(source('hudPicture.ts')).toContain("most ? ['MAX', most] : ['RAD', high(hud.radio)], orbit ? ['ORB', orbit] : ['AIR', air]");
   });
 });
 
