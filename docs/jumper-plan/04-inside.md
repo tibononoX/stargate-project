@@ -12,7 +12,7 @@
 | How wide, how long | 2.0 m, 2.31 m | 1.68 m, 2.31 m: the print model's door as wide, as long as the set piece's (its 2.73 m the owner found too tall) |
 | Its two plates | 4.4 and 4 cm | 9 and 5 cm (the door stands 14 cm out of the rear) |
 | Its mat | three tiles of 31 cm, 1.15 m | three of 30.5 cm, 0.92 m |
-| Its time down | some 12 s (6° a second) | 5 s |
+| Its time down | some 12 s (6° a second) | 3 s (5 s till the owner's "The ramp animation is too slow", 2026-12-14) |
 
 - **A mesh of its own, made shut, turned about its hinge** (`RAMP`, `rampAt`; in glShip.ts `u_turn`): the hinge is level with the cabin's floor, its
   root turns in a slot cut in the rear's rim under the doorway; it stops where its end rests on the ground (`rampDown`). It gets under way and
@@ -63,7 +63,7 @@
 
 ## What stands in the cockpit (`cockpit.ts`, `seat.ts`, `dash.ts`, `controls.ts`, `sheet.ts`)
 
-- **Four seats**, two before the desks and two behind them: a back like a shield, pale, cupped, a dark field down its middle, plain cushions in pairs (one
+- **Four seats**, 15 % bigger than the set's across, along and up from the cushion (`GROWN`: "The 4 cockpit seats are a little bit too small for a human", 2026-12-14), two before the desks and two behind them: a back like a shield, pale, cupped, a dark field down its middle, plain cushions in pairs (one
   over each shoulder, one at each hip: the owner found the twelve smaller pads it had too much, 2026-12-13, `HIP`, `SHOULDER`), a dark roll at
   the head with a notch in it between black brackets, a black shell behind, arms on posts.
 - **The dashboard**: to the window a hump with a plate of seven lit slots, ridges either side, a deck in steps with fins and rows of slots; to the seats a lit

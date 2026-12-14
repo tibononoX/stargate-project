@@ -80,7 +80,7 @@ const HINGE = rearSurface().at(0, FOOT, -REAR_SUNK);
  * Its hinge, a line across the hull so high and so far along it (y, z), level with the cabin's floor; how long it is from there to its end, and how
  * thick under its inner side there; how long it takes to go down or up, s (the set piece's goes slower: some 6° a second, 12 s in all).
  */
-export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: LONG, thick: UP.door, seconds: 5, ease: 1.2 } as const;
+export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: LONG, thick: UP.door, seconds: 3, ease: 0.75 } as const;
 /** How far it is turned from shut (radians) once its end rests on level ground so far under the hull's floor (m). */
 export function rampDown(under: number): number {
   const lean = Math.atan2(SHAPE.tall, SHAPE.rearRun);

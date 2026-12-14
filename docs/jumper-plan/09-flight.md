@@ -62,7 +62,7 @@ parked there, its nose along the chart (square to it, so that what is solid in i
 
 - The use key (F or the one picked, X on a controller: `controls.ts` `using`) acts on what one looks at (the owner's rule: no focus camera): the middle of
   the view, in first person as in third, within reach of him (some 2 m). What can be used: the ramp, from outside (its door) and from inside (the doorway
-  over it); the sliding door, from both rooms. Each toggles: the ramp down or up (5 s), the door open or shut (1.1 s), as the viewer moves them.
+  over it); the sliding door, from both rooms. Each toggles: the ramp down or up (3 s), the door open or shut (1.1 s), as the viewer moves them.
 - Looked at within reach: the hand and its name (`cursor.ts` `over`); the key's hint in the view's bottom right corner (the owner's rule).
 - The ramp never comes up on someone standing on it; what is solid moves with what moves.
 - Done: in through the shut ramp and the shut door by looking at each and pressing F, out the same way.
@@ -72,8 +72,7 @@ parked there, its nose along the chart (square to it, so that what is solid in i
   ship met before it but that part's own (its columns at all heights, the other part's moving boxes). Its key's tap is the jumper's then, not the
   DHD's; the DHD's own dot marks the middle with a hand and what it does ("Raise the ramp", "Open the door": `doesTo`; dhdHand.ts `other`); "Press F
   to raise the ramp" in the view's bottom right corner (X drawn for a controller: `.camera-trial-keys`). Each goes in its own time as the viewer
-  moves them (ramp.ts `rampOn`: 5 s, the door 1.1 s), the ship drawn and solid as it is at each beat; a moving ramp holds all it sweeps solid (solid.ts
-  `sweptBy`); neither closes on him: on the ramp or under its way, or in the doorway, he is told to step off or out first (`inItsWay`). The "?" of
+  moves them (ramp.ts `rampOn`: 3 s, the door 1.1 s), the ship drawn and solid as it is at each beat; neither closes on him: on the ramp or under its way, or in the doorway, he is told to step off or out first (`inItsWay`). The "?" of
   the interaction key says it. Seen in the browser pane: in front of the ramp, the dot, "Raise the ramp" beside it and the key in the corner; the
   owner took the pane over from there. In node: the ramp and the door found from both sides, nothing too far off, at a wall or at the hull from
   outside (test/jumperUse.test.ts, written, not run).
@@ -84,6 +83,18 @@ parked there, its nose along the chart (square to it, so that what is solid in i
   down, a seated pose (the character has none yet: made for it), the view from his eyes; F again and he stands up beside it.
 - Nothing is flown from it yet.
 - Done: from the sand, in through both doors, into the seat, the view the pilot's through the windshield; up and out again.
+
+## Put right after phase 3 (the owner, 2026-12-14, having tried it)
+
+- "I managed to clip through the nose of the jumper as I was trying to jump on it": nothing of it could be stood on but its floors, so one who landed
+  on it sank in, the walls pushing him out slowly. Now what has a metre of room over it is stood on, as it is (solid.ts `topsOf`: 2,245 tops, its hull's
+  outside, a bench), and its boxes are no longer cut off over a head's height on its floor: walked and jumped at, its nose and its side are landed on,
+  never gone into. Its steep faces are climbed like steps (the walker only slows on them); a face too steep to stand on would need the walker to know it.
+- "The ramp animation is too slow": 3 s (ramp.ts `RAMP`, the model viewer's too).
+- "The 4 cockpit seats are a little bit too small for a human": 15 % bigger across, along and up from the cushion, the cushion as high (seat.ts `GROWN`).
+- "Ramp collision only switches when it's fully open, it should follow the ramp's position": on its way its plate is where it is, in 24 slices
+  (solid.ts `plateOf`), its walked side stood on while no steeper than 35° (`WALKED`); steeper, a sill at the hinge keeps one on the cabin's floor
+  (one stepped off its edge, fell beside it and was pushed back under it). Walked in node from inside and from behind at 15 to 90 %: never into it.
 
 ## After these (each asked about first)
 

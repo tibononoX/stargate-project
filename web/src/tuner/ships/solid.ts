@@ -1,10 +1,11 @@
 // The puddle jumper as one who walks meets it (docs/jumper-plan/09-flight.md, phase 2; the owner, 2026-12-14: "The jumper will need accurate physics"),
 // worked out from its own triangles, in its own frame (m; y 0 the hull's floor line, the ground STANDS under it parked): every triangle sampled a few
 // centimetres apart into columns 4 cm square (`CELL`); in each column, the heights where something is, in runs (a gap of more than `GAP` parts two);
-// those between the ground's step and the head of one standing on its floor (`BAND`) laid as boxes he bumps into (lib/character/ground.ts `Solid`: its
-// top and its underside, `low`), the like ones side by side merged into one. What he stands on: its floors at their own height, its ramp down a slope
-// along it. The door's two leaves apart, slid as far as the door is open; the ramp shut, a wall in its doorway, down, a slope; on its way, the wall
-// still, and all it sweeps on its way down, from its hinge to where its end rests (docs/jumper-plan/09-flight.md, phase 3). And how far a camera can go back from a place before it meets something (`clearFor`). Pure.
+// those over the ground's step laid as boxes he bumps into (lib/character/ground.ts `Solid`: its top and its underside, `low`), the like ones side by
+// side merged into one. What he stands on: its floors at their own height, its ramp down a slope along it, and the top of whatever has room over it (its
+// hull's outside, a bench), so that one who jumps onto it lands there (the owner, 2026-12-14: "I managed to clip through the nose of the jumper as I was
+// trying to jump on it"). The door's two leaves apart, slid as far as the door is open; the ramp shut, a wall in its doorway, down, a slope; on its way,
+// its plate where it is, in slices along it (the owner: "Ramp collision only switches when it's fully open, it should follow the ramp's position"). And how far a camera can go back from a place before it meets something (`clearFor`). Pure.
 import { BULKHEAD, FLOOR } from './cabin.ts';
 import type { Level } from './detail.ts';
 import { inOne, leafAt, type Jumper } from './jumper.ts';
@@ -22,9 +23,8 @@ export type Floor = { x0: number; x1: number; z0: number; z1: number; top0: numb
 export const CELL = 0.04;
 const SPACING = 0.6;
 export const GAP = 0.2;
-/** How much higher than the ground one steps without a jump, how tall one is standing (lib/character/ground.ts STEP, TALL), m. */
+/** How much higher than the ground one steps without a jump (lib/character/ground.ts STEP), m. */
 const STEP = 0.22;
-const TALL = 1.84;
 /** A run's ends, rounded out to so much, m: boxes that differ by less are merged. */
 const ROUND = 0.02;
 
@@ -116,8 +116,38 @@ export function boxesOf(c: Cells, band: readonly [number, number] = [-Infinity, 
   return out;
 }
 
-/** What stands in the way of one on the ground beside it (`stands` m under its frame) or on its floor: from a step over the ground to a head over the floor. */
-export const bandOf = (stands: number): [number, number] => [-stands + STEP, FLOOR + 0.02 + TALL];
+/** What stands in the way of one on the ground beside it (`stands` m under its frame), on its floor or on it: all over a step over the ground. */
+export const bandOf = (stands: number): [number, number] => [-stands + STEP, Infinity];
+/** How much room over the top of something lets one land on it, m; what lies within so much over its floor is the floor's. */
+const ROOM_OVER = 1.0;
+const ON_FLOOR = 0.05;
+/** The tops of its columns' runs with room over them, over its floor, as what is stood on: the like ones side by side merged, each as high as its highest. */
+export function topsOf(c: Cells): Floor[] {
+  const keyed = new Map<number, Set<number>>();
+  for (let k = 0; k < c.nx * c.nz; k++)
+    for (let r = c.at[k]!; r < c.at[k + 1]!; r++) {
+      const top = c.runs[r * 2 + 1]!;
+      const over = r + 1 < c.at[k + 1]! ? c.runs[(r + 1) * 2]! : Infinity;
+      if (top < FLOOR + ON_FLOOR || over - top < ROOM_OVER) continue;
+      const key = Math.ceil(top / ROUND);
+      let set = keyed.get(key);
+      if (!set) keyed.set(key, (set = new Set()));
+      set.add(k);
+    }
+  const out: Floor[] = [];
+  for (const [key, set] of keyed)
+    for (const k of [...set].sort((a, b) => a - b)) {
+      if (!set.has(k)) continue;
+      const [i, j] = [k % c.nx, Math.floor(k / c.nx)];
+      let w = 1;
+      while (i + w < c.nx && set.has(k + w)) w++;
+      let h = 1;
+      while (j + h < c.nz && Array.from({ length: w }, (_, d) => k + h * c.nx + d).every((q) => set.has(q))) h++;
+      for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) set.delete(k + b * c.nx + a);
+      out.push({ x0: c.x0 + i * CELL, x1: c.x0 + (i + w) * CELL, z0: c.z0 + j * CELL, z1: c.z0 + (j + h) * CELL, top0: key * ROUND, top1: key * ROUND });
+    }
+  return out;
+}
 
 /**
  * All of it as he meets it, `stands` m over the ground, ramp down so far as that leaves it (ramp.ts `rampDown`): what never moves (its hull, its cabin,
@@ -126,6 +156,8 @@ export const bandOf = (stands: number): [number, number] => [-stands + STEP, FLO
 export type ShipSolid = {
   cells: Cells;
   fixed: Box[];
+  /** The tops of what never moves, with room over them (`topsOf`). */
+  tops: Floor[];
   leaves: { side: 1 | -1; boxes: Box[] }[];
   shut: Box[];
   floors: Floor[];
@@ -168,7 +200,7 @@ export function solidOf(j: Jumper, stands: number, down: number): ShipSolid {
   const [a, b] = fit(tops);
   const z0 = ramp.z0;
   const deck: Floor = { x0: -0.78, x1: 0.78, z0, z1: hinge, top0: a + b * z0, top1: a + b * hinge };
-  return { cells: fixed, fixed: boxesOf(fixed, band), leaves, shut, floors, deck, down };
+  return { cells: fixed, fixed: boxesOf(fixed, band), tops: topsOf(fixed), leaves, shut, floors, deck, down };
 }
 
 /** Its triangles one after another. */
@@ -188,6 +220,57 @@ function fit(p: readonly [number, number][]): [number, number] {
   return [my - b * mx, b];
 }
 
+/** Its ramp's plate, how thick under its walked side, m (its end's top over the ground it rests on); in how many slices along it it is met on its way. */
+const PLATE = 0.15;
+const SLICES = 24;
+/** A place of its ramp as it is when down (y, z) where it is once turned so far (radians): turned about its hinge as ramp.ts `rampAt` turns it. */
+function turnedTo(s: ShipSolid, [y, z]: readonly [number, number], turn: number): [number, number] {
+  const a = turn - s.down;
+  const [c, n] = [Math.cos(a), Math.sin(a)];
+  const [up, along] = [y - RAMP.hinge[0], z - RAMP.hinge[1]];
+  return [RAMP.hinge[0] + up * c + along * n, RAMP.hinge[1] - up * n + along * c];
+}
+/**
+ * Its ramp's plate on its way, so far turned down (between shut and down): its walked side the line its deck has down, turned about the hinge, `PLATE`
+ * thick under it, in `SLICES` boxes along it, each from the lowest to the highest of it there.
+ */
+export function plateAt(s: ShipSolid, turn: number): Box[] {
+  return plateOf(s, turn).boxes;
+}
+/** The steepest its plate is walked on, on its way, radians: steeper, nothing of it is stood on and one stays on the cabin's floor by its hinge. */
+export const WALKED = (35 * Math.PI) / 180;
+/**
+ * Its plate on its way: in slices (`plateAt`); its walked side, each slice's part of it a slope along it, while it is no steeper than `WALKED`; else a
+ * sill at its hinge, across its doorway, from its floor up: one stops there, on the floor, and does not step off its edge onto a plate too steep.
+ */
+export function plateOf(s: ShipSolid, turn: number): { boxes: Box[]; floors: Floor[] } {
+  const [end, hinge] = [turnedTo(s, [s.deck.top0, s.deck.z0], turn), turnedTo(s, [s.deck.top1, s.deck.z1], turn)] as const;
+  // (Under its walked side: down when it is down, turned with it.)
+  const [dy, dz] = [hinge[0] - end[0], hinge[1] - end[1]];
+  const l = Math.hypot(dy, dz) || 1;
+  let [ny, nz] = [-dz / l, dy / l];
+  const [dn] = turnedTo(s, [s.deck.top1 - 1, s.deck.z1], turn).map((v, i) => v - hinge[i]!);
+  if (ny * dn! < 0) [ny, nz] = [-ny, -nz];
+  const at = (u: number, under: number): [number, number] => [end[0] + dy * u + ny * PLATE * under, end[1] + dz * u + nz * PLATE * under];
+  const [x0, x1] = [s.deck.x0 - 0.06, s.deck.x1 + 0.06];
+  const boxes = Array.from({ length: SLICES }, (_, i): Box => {
+    const corners = [at(i / SLICES, 0), at((i + 1) / SLICES, 0), at(i / SLICES, 1), at((i + 1) / SLICES, 1)];
+    const ys = corners.map((p) => p[0]);
+    const zs = corners.map((p) => p[1]);
+    return { x0, x1, z0: Math.min(...zs), z1: Math.max(...zs), low: Math.min(...ys), top: Math.max(...ys) };
+  });
+  if (Math.atan2(Math.abs(dy), Math.abs(dz)) > WALKED) {
+    const sill: Box = { x0: x0 - 0.1, x1: x1 + 0.1, z0: RAMP.hinge[1] - 0.3, z1: RAMP.hinge[1], low: FLOOR - 0.5, top: FLOOR + 2.1 };
+    return { boxes: [...boxes, sill], floors: [] };
+  }
+  const floors = Array.from({ length: SLICES }, (_, i): Floor => {
+    const [a, b] = [at(i / SLICES, 0), at((i + 1) / SLICES, 0)];
+    const [lo, hi] = a[1] <= b[1] ? [a, b] : [b, a];
+    return { x0, x1, z0: lo[1], z1: Math.max(hi[1], lo[1] + 1e-6), top0: lo[0], top1: hi[0] };
+  });
+  return { boxes, floors };
+}
+
 /** What its ramp sweeps on its way, from shut to down: as wide as its deck and a little more, from its end down to its hinge, from the ground to over its doorway. */
 export const sweptBy = (s: ShipSolid): Box => ({ x0: s.deck.x0 - 0.12, x1: s.deck.x1 + 0.12, z0: s.deck.z0 - 0.05, z1: s.deck.z1, low: s.deck.top0 - 0.3, top: FLOOR + 2.3 });
 
@@ -198,9 +281,10 @@ export function solidNow(s: ShipSolid, { turn, door }: { turn: number; door: num
     const dx = leafAt(side, door)[0];
     return boxes.map((b) => ({ ...b, x0: b.x0 + dx, x1: b.x1 + dx }));
   });
-  const ramp = [...(down ? [] : s.shut), ...(turn > 1e-3 && !down ? [sweptBy(s)] : [])];
+  const plate = !down && turn > 1e-3 ? plateOf(s, turn) : null;
+  const ramp = down ? [] : plate ? plate.boxes : s.shut;
   const moving = [...leaves, ...ramp];
-  return { floors: down ? [...s.floors, s.deck] : s.floors, boxes: [...s.fixed, ...moving], moving, parts: { ramp, door: leaves } };
+  return { floors: [...(down ? [...s.floors, s.deck] : s.floors), ...(plate?.floors ?? []), ...s.tops], boxes: [...s.fixed, ...moving], moving, parts: { ramp, door: leaves } };
 }
 
 /**

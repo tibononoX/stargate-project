@@ -39,7 +39,7 @@ import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
-import { DOWN, JUMPER_ASKED, PARKED_LOOK, blocksNear, doesTo, floorOf, inItsWay, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type ShipPart } from './jumperHere.ts';
+import { DOWN, JUMPER_ASKED, PARKED_LOOK, blocksNear, doesTo, floorsNear, inItsWay, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -886,7 +886,7 @@ export function CameraTrial() {
       rocksRound = nearHim.rocks;
       // (The jumper's floors and ramp stood on, its walls and all in it within 2 m of him bumped into: jumperHere.ts, ships/solid.ts.)
       const ship = parked && shipSolid && origin.atGate ? shipSolid.now : null;
-      ground.solids = ship ? ship.floors.map((f) => floorOf(f, parked!, shift)) : [];
+      ground.solids = ship ? floorsNear(ship.floors, parked!, shift, him_, 2) : [];
       ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore, ...(ship ? blocksNear(ship.boxes, parked!, shift, him_, 2) : [])];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)

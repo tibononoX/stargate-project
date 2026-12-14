@@ -32,7 +32,7 @@ web/ (continued)
                       its foot on the highest ground under it, `parkedOn`; one's start behind its ramp, `startBy`; how it is shown, `PARKED_LOOK`; its levels made once, `jumperAt`), drawn by glTrial.ts
                       `parkShip` through ships/glShip.ts's in-world part, its shadow in the land's maps (`shade`); test/jumperHere.test.ts; solid to walk into (phase 2):
                       ships/solid.ts (its triangles in columns of 4 cm, the heights in each in runs, laid as the walker's boxes, its floors and its ramp's slope, `solidNow`
-                      as its ramp and door are, `clearFor` a camera's way), ships/solidWorker.ts (made apart from the page), jumperHere.ts `solidSoon`, `blocksNear`,
+                      as its ramp and door are, `topsOf` what has room over it stood on, `plateOf` its ramp's plate on its way, `clearFor` a camera's way), ships/solidWorker.ts (made apart from the page), jumperHere.ts `solidSoon`, `blocksNear`,
                       `floorOf`, `shipRoom`, rig.ts `Stops` (what keeps the camera off it); test/jumperSolid.test.ts; its ramp and door used by looking at them
                       (phase 3): jumperHere.ts `lookedAt`, `usedBy`, `doesTo`, `inItsWay`, solid.ts `sweptBy`, dhdHand.ts `other` (the dot, a hand and what it does), the key
                       in the view's bottom right corner (`.camera-trial-keys`); test/jumperUse.test.ts

@@ -94,6 +94,13 @@ export function blocksNear(boxes: readonly Box[], parked: Parked, shift: { x: nu
   for (const b of boxes) if (b.x1 > x - reach && b.x0 < x + reach && b.z1 > z - reach && b.z0 < z + reach) out.push(blockOf(b, parked, shift));
   return out;
 }
+/** What of it is stood on that reaches within so far (m) of a place on the chart, as the walker's. */
+export function floorsNear(floors: readonly Floor[], parked: Parked, shift: { x: number; z: number }, at: { x: number; z: number }, reach: number): Solid[] {
+  const [x, , z] = intoShip(parked, [at.x, 0, at.z]);
+  const out: Solid[] = [];
+  for (const f of floors) if (f.x1 > x - reach && f.x0 < x + reach && f.z1 > z - reach && f.z0 < z + reach) out.push(floorOf(f, parked, shift));
+  return out;
+}
 /**
  * How far a camera can go back from a place on the chart along a way (a unit long) before it meets the ship (its moving parts as they are: `moving`), at
  * most `far`: none of it if that way passes nowhere near the ship.
