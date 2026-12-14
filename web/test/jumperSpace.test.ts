@@ -322,8 +322,9 @@ describe('the jumper never brakes at hundreds of G, never dives into the ground 
   it('so in the page: the other bodies about it given to its flight, kept out of them', () => {
     const trial = source('CameraTrial.tsx');
     expect(trial).toContain("const moved = moving('land', near.map((b) => ({ key: b.key, at: b.at, radius: b.radius })));");
-    expect(trial).toContain('const out = keptOut(aloft.p, aloft.v, others);');
-    expect(trial).toContain('const out = keptOut(f.p, f.v, others);');
+    // (A small moon's ground kept from as it lies, not its ball: docs/real-sky-plan/11 phase 3, test/rocks.test.ts.)
+    expect(trial).toContain('const out = keptOut(aloft.p, aloft.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, aloft.p, rock));');
+    expect(trial).toContain('const out = keptOut(f.p, f.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, f.p, rock));');
     const fly = source('jumperFly.ts');
     expect(fly).toContain('for (const near of [{ way: [0, 1, 0] as V3, height: high - (b.flies ? f.high.from : 0), goes: 0 }, ...(world.bodies ?? []).map((o) => ({ ...o, height: o.height - f.high.from }))]) {');
     expect(fly).toContain('if (rise === -Infinity && strong > f.bear * G0) asked = add([0, 0, 0], asked, (f.bear * G0) / strong);');
@@ -479,9 +480,9 @@ describe('near a moon, carried with it (docs/jumper-plan/12, after phase 3; the 
     expect(trial).toContain("const from = spunWith({ ...aloft!, p: along(aloft!.p, carriedBy(shipCarry), 1) }, 'land', heavens, (v) => v);");
     expect(trial).toContain('const from = spunWith({ ...shipFar, p: along(shipFar.p, carriedBy(shipCarry), 1) }, by.key, heavens, (v) => outOfLand(heavens, v));');
     expect(trial).toContain('const moonWorld = (c: Carry | null): Carry | null => (c && c.share >= 0.5 ? c : null);');
-    expect(trial).toContain("const next = flownAloft(b, { ...a, p: rel(a.p) }, asks, { gravity: c.mu / c.radius ** 2, radius: c.radius, spin: [0, 0, 0], top: 0, bodies, drift, own: c.share, pulls: [{ at: rel(planetAt), mu: planetMu * (1 - c.share) }] }, levelFrame, step);");
+    expect(trial).toContain("const next = flownAloft(b, { ...a, p: rel(a.p) }, asks, { gravity: c.mu / c.radius ** 2, radius: c.radius, spin: [0, 0, 0], top: 0, bodies, drift, own: c.share, pulls: [{ at: rel(planetAt), mu: planetMu * (1 - c.share) }], ...(shape ? { shape } : {}) }, levelFrame, step);");
     expect(trial).toContain('if (span > 0) v = [0, 1, 2].map((i) => v[i]! + (moved[i]! / span - v[i]!) * k) as unknown as V3;');
-    expect(trial).toContain('...(overMoon ? { over: Math.hypot(...overMoon.off) - overMoon.c.radius } : {}),');
+    expect(trial).toContain('...(overMoon ? { over: Math.hypot(...overMoon.off) - (shipRock ? shipRock(overMoon.off) : overMoon.c.radius) } : {}),');
     expect(source('jumperFly.ts')).toContain('goes: o.v && d - o.radius < MOVING_NEAR * o.radius ? dot(o.v, out) : 0 };');
   });
 });

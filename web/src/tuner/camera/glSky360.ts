@@ -871,6 +871,8 @@ void main() {
 type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 
 export class Sky360 {
+  /** The small moons drawn this beat as the rocks they are (glRock.ts), by their ids: not drawn here too. */
+  apart: ReadonlySet<string> = new Set();
   private gl: WebGL2RenderingContext;
   /** How much of the sun's disc the eye sees, 0 to 1 (sunSeen.ts): its glare held to it, none through what hides it. */
   sunSeen = 1;
@@ -1703,8 +1705,9 @@ export class Sky360 {
       gl.uniform3fv(u.u_shine!, moons.flatMap((m) => m.shine.map((c, k) => c * star[k]!)));
       gl.uniform4fv(u.u_moonLit!, [0, 1, 2, 3].map((k) => moons[k]?.lit ?? 1));
     }
-    // (Its system's other planets, in the gate's land's frame: the same from anywhere on the planet and from space round it.)
-    const planets = (sky.planets ?? []).slice(0, PLANETS);
+    // (Its system's other planets, in the gate's land's frame: the same from anywhere on the planet and from space round it. A small moon drawn as the
+    // rock it is left out: docs/real-sky-plan/11 phase 3, glRock.ts.)
+    const planets = (sky.planets ?? []).filter((p) => p.moon === undefined || !this.apart.has(p.moon)).slice(0, PLANETS);
     gl.uniform1i(u.u_planetCount!, planets.length);
     if (planets.length) {
       gl.uniform4fv(u.u_planets!, planets.flatMap((p) => [...p.at, p.wide]));

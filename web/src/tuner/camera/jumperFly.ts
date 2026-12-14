@@ -164,6 +164,8 @@ export function parkedOf(b: Body): Parked {
 
 /** How much a point of its belly is pressed into the ground for its weight on six, m: what the ground's springs are made by. */
 const SINKS = 0.01;
+/** Its legs never softer than its weight makes them on the Moon, m/s² (`flown`): on a small moon's thousandth of a g they would give way. */
+export const GEAR_LEAST = 1.62;
 const FRICTION = 0.8;
 /** Its turns worked out so often, s. */
 const STEP = 1 / 240;
@@ -246,7 +248,9 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   }
   const m = Math.max(100, f.mass);
   const g = world.gravity;
-  const k = (m * g) / FEET.length / SINKS;
+  // (Its legs as stiff as they sink so much under its weight, but never softer than on the Moon: on a rock's thousandth of a g they would give under a
+  // walking pace's landing, docs/real-sky-plan/11 phase 3.)
+  const k = (m * Math.max(g, GEAR_LEAST)) / FEET.length / SINKS;
   const c = 2 * 0.7 * Math.sqrt(k * (m / FEET.length));
   const inertia: V3 = [(m / 12) * (BOX[1] ** 2 + BOX[2] ** 2), (m / 12) * (BOX[0] ** 2 + BOX[2] ** 2), (m / 12) * (BOX[0] ** 2 + BOX[1] ** 2)];
   let { at, v, q, w } = b;
@@ -430,13 +434,14 @@ export const MOVING_NEAR = 50;
  * frame), what the air there lets it go (`air`, so high over the sea, `sea`); its radio altimeter reading its height over the sea's sphere (it is
  * kept from coming down on it faster than it could stop: `closingAt`), and over each other body about it (`bodies`, where each is in the same frame,
  * its radius and how fast it goes there, m/s: docs/jumper-plan/12). Carried with a moon (jumperSpace.ts carryOf): its planet's pull so much (`own`, 0 to
- * 1) and the moon's (`pulls`: where each pulling body is, G times its mass).
+ * 1) and the moon's (`pulls`: where each pulling body is, G times its mass). Over a small moon, its ground under it (`shape`: how far it is from its
+ * middle along a way from there, rock.ts rockRadius; docs/real-sky-plan/11 phase 3): landed on, its radio altimeter reading its height over it; else none.
  */
 export function flownAloft(
   b: Body,
   a: Aloft,
   ask: Readonly<Record<FlightAxis, number>>,
-  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3; own?: number; pulls?: readonly { at: V3; mu: number }[] },
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3; own?: number; pulls?: readonly { at: V3; mu: number }[]; shape?: (way: V3) => number },
   frame: (up: V3) => readonly V3[],
   dt: number,
   f: Flight = FLIGHT,
@@ -468,10 +473,18 @@ export function flownAloft(
     // up to some light-speeds, and the guard would brake for it for ever.)
     return { way: ownWay(L, out), height: d - o.radius - STANDS, goes: o.v && d - o.radius < MOVING_NEAR * o.radius ? dot(o.v, out) : 0 };
   });
+  // (Its ground so far aside, as high as it is in its own frame: over its radius, as it stands from its middle there.)
+  const shape = world.shape;
+  const ground = shape
+    ? (x: number, z: number) => {
+        const g = shape(landWay(L, [x, r, z]));
+        return Math.sqrt(Math.max(0, g * g - x * x - z * z)) - world.radius;
+      }
+    : null;
   const next = flown(
     local,
     ask,
-    { gravity: world.gravity, ground: () => -1e15, radio: () => sea, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), ...(world.drift ? { drift: ownWay(L, world.drift) } : {}), bodies, field },
+    { gravity: world.gravity, ground: ground ?? (() => -1e15), radio: ground ?? (() => sea), ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), ...(world.drift ? { drift: ownWay(L, world.drift) } : {}), bodies, field },
     dt,
     f,
   );

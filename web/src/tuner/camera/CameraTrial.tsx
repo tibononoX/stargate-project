@@ -56,9 +56,11 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, moonFace, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
+import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
+import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, wayInChart, type RockShape } from './rock.ts';
+import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
-import { aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
+import { KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
@@ -289,6 +291,56 @@ function moonGroundsOf(h: Heavens): Map<string, GroundFrame> {
     p.moons.forEach((m, i) => out.set(`planet${p.index}moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [p.way[0] * p.far - m.at[0], p.way[1] * p.far - m.at[1], p.way[2] * p.far - m.at[2]]))));
   return out;
 }
+/** The small moons' shapes (rock.ts), made once, by their ids. */
+const rockShapes = new Map<string, RockShape>();
+/**
+ * The small moons as the rocks they are (docs/real-sky-plan/11 phase 3: under rock.ts ROCK_UNDER of radius), by their keys among the bodies (space.ts
+ * bodiesOf): each its id and its shape from its own seed (otherWorld.ts moonSeed, as its world's).
+ */
+function rocksOf(h: Heavens): Map<string, { id: string; shape: RockShape }> {
+  const out = new Map<string, { id: string; shape: RockShape }>();
+  const add = (key: string, m: { id: string; radius: number }) => {
+    if (m.radius >= ROCK_UNDER) return;
+    let shape = rockShapes.get(m.id);
+    if (!shape) rockShapes.set(m.id, (shape = rockShape(moonSeed(SYSTEM_SEED, m.id), m.radius)));
+    out.set(key, { id: m.id, shape });
+  };
+  h.moons.forEach((m, i) => add(`moon${i}`, m));
+  for (const p of h.planets) p.moons.forEach((m, i) => add(`planet${p.index}moon${i}`, m));
+  return out;
+}
+/** Small moons as rocks drawn from out of the air: so many of its scale heights over its ground (what of it is left over the eye, e^-12, shows nothing). */
+const ROCKS_OVER = 12;
+/** And from no farther than so many of their reaches: a 10 km one there is under a pixel. */
+const ROCKS_WITHIN = 3000;
+/**
+ * The small moons seen as the rocks they are (glRock.ts; docs/real-sky-plan/11 phase 3), from `eye` (from the planet's middle, in its land's frame), the
+ * sky as it is (`h`): each placed on the chart the scene is drawn on from `anchor` (the jumper's place there and on the chart, else the eye's: rock.ts
+ * inChart), turned as its ground is (`moonGroundsOf`), lit as much as it sees its sun. One a nearer body covers some of is left to the sky (rockCovered).
+ */
+function rocksSeen(h: Heavens, eye: V3, anchor: { land: V3; chart: V3; frame: readonly V3[] }): RockView[] {
+  const rocks = rocksOf(h);
+  if (!rocks.size) return [];
+  const bodies = bodiesOf(h, RADIUS);
+  const grounds = moonGroundsOf(h);
+  const sun = bodies.find((b) => b.kind === 'sun')!;
+  return bodies.flatMap((b) => {
+    const rock = rocks.get(b.key);
+    const rows = grounds.get(b.key);
+    if (!rock || !rows) return [];
+    const reach = rockReach(rock.shape);
+    if (Math.hypot(b.at[0] - eye[0], b.at[1] - eye[1], b.at[2] - eye[2]) > ROCKS_WITHIN * reach) return [];
+    const others = bodies.filter((o) => o.key !== b.key && o.kind !== 'sun' && o.kind !== 'star');
+    if (rockCovered(eye, { at: b.at, reach }, others)) return [];
+    return [{ id: rock.id, shape: rock.shape, at: inChart(anchor, b.at), rows: rows.map((r) => wayInChart(anchor.frame, r)) as unknown as RockView['rows'], reach, sun: sunShown(b.at, sun, others) }];
+  });
+}
+/** Carried by a rock (`rocksOf`), its ground under the jumper is kept from as a ball within it: so far under it the guard holds it (jumperSpace.ts keptOut), m. */
+const ROCK_KEPT_UNDER = 1;
+/** The bodies kept from (jumperSpace.ts keptOut; `keys` theirs), the rock it is carried by (`key`) as its ground under it is (`ground`), a little within it: its legs land it on it. */
+function keptFrom<O extends { at: V3; radius: number }>(others: readonly O[], keys: readonly string[], key: string | undefined, p: V3, ground: ((way: V3) => number) | null): O[] {
+  return ground ? others.map((o, i) => (keys[i] === key ? { ...o, radius: ground(along3(p, o.at, -1)) - KEPT_OVER - ROCK_KEPT_UNDER } : o)) : [...others];
+}
 /**
  * The moons among `near` (bodies about the jumper, `moved`: each where it is in the frame it is kept in and how fast it goes there), with how near each
  * carries it (jumperSpace.ts moonReach: by its planet's mass and how far it is from it, `bodies` as space.ts has them).
@@ -310,10 +362,10 @@ const moonWorld = (c: Carry | null): Carry | null => (c && c.share >= 0.5 ? c : 
  * flight mode's floor held over the moon), no air; its pull as much as it carries it, its planet's (at `planetAt`, G times its mass `planetMu`, in the
  * same frame) the rest. The other bodies about it (`others`, the moon among them, `keys` theirs) kept from as before.
  */
-function flownByMoon(b: Body, a: Aloft, asks: Parameters<typeof flownAloft>[2], c: Carry, others: readonly { at: V3; radius: number; v: V3 }[], keys: readonly string[], planetAt: V3, planetMu: number, drift: V3, step: number) {
+function flownByMoon(b: Body, a: Aloft, asks: Parameters<typeof flownAloft>[2], c: Carry, others: readonly { at: V3; radius: number; v: V3 }[], keys: readonly string[], planetAt: V3, planetMu: number, drift: V3, step: number, shape?: (way: V3) => number) {
   const rel = (x: V3) => along3(x, c.at, -1);
   const bodies = others.flatMap((o, i) => (keys[i] === c.key ? [] : [{ ...o, at: rel(o.at) }]));
-  const next = flownAloft(b, { ...a, p: rel(a.p) }, asks, { gravity: c.mu / c.radius ** 2, radius: c.radius, spin: [0, 0, 0], top: 0, bodies, drift, own: c.share, pulls: [{ at: rel(planetAt), mu: planetMu * (1 - c.share) }] }, levelFrame, step);
+  const next = flownAloft(b, { ...a, p: rel(a.p) }, asks, { gravity: c.mu / c.radius ** 2, radius: c.radius, spin: [0, 0, 0], top: 0, bodies, drift, own: c.share, pulls: [{ at: rel(planetAt), mu: planetMu * (1 - c.share) }], ...(shape ? { shape } : {}) }, levelFrame, step);
   return { body: next.body, aloft: { ...next.aloft, p: along3(next.aloft.p, c.at, 1) } };
 }
 /**
@@ -932,6 +984,8 @@ export function CameraTrial() {
     /** Each moon's ground as it lay last beat, in the frame the jumper is kept in (`moonGroundsOf`); how much the carrying one's turning carries it, about which way, how fast (radians a second). */
     let moonGroundsWas = new Map<string, GroundFrame>();
     let shipSpin: { share: number; way: V3; rate: number } | null = null;
+    // (Carried by a small moon, its ground along a way from its middle, in the frame the jumper is kept in: rock.ts, docs/real-sky-plan/11 phase 3.)
+    let shipRock: ((way: V3) => number) | null = null;
     /**
      * Where each other body was last beat, in the frame the jumper is kept in, how fast it goes there (a moon going round, the land turning) and since when
      * (`flownFor`) it has been where it is: the sky is worked out again every so often (skyEvery), its bodies standing still in between, so how fast
@@ -1523,6 +1577,15 @@ export function CameraTrial() {
           shipSpin = { share, way: whole.way, rate: step > 0 ? whole.angle / step : 0 };
           return share > 0 ? turnedWith(a, shipCarry.at, { way: whole.way, angle: whole.angle * share }) : a;
         };
+        // (Carried by a small moon at least half, its ground under it as the rock it is, by its body's ways as `spunWith` has just kept them: docs/real-sky-plan/11 phase 3.)
+        shipRock = null;
+        const rockUnder = (frame: string, heavens: Heavens): ((way: V3) => number) | null => {
+          const c = moonWorld(shipCarry);
+          const rock = c ? rocksOf(heavens).get(c.key) : undefined;
+          const rows = rock && moonGroundsWas.get(`${frame}:${c!.key}`);
+          shipRock = rock && rows ? (way: V3) => rockRadius(rock.shape, rows.map((r) => r[0] * way[0] + r[1] * way[1] + r[2] * way[2])) : null;
+          return shipRock;
+        };
         if (handedNow) {
           // (As the page it leaves has it, each beat, drawn the same, till it goes over: from this planet's middle, as the stars see it; all else of it.)
           const heavens = heavensFor(beat);
@@ -1561,11 +1624,12 @@ export function CameraTrial() {
             // (Carried with it as it moved, before it is flown: flown by where the moon is now.)
             const byMoon = moonWorld(shipCarry);
             const from = spunWith({ ...shipFar, p: along(shipFar.p, carriedBy(shipCarry), 1) }, by.key, heavens, (v) => outOfLand(heavens, v));
+            const rock = rockUnder(by.key, heavens);
             next = byMoon
-              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], farPull.gravity * farPull.radius ** 2, add3(noseOf(shipFar.q), drivePart), step)
+              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], farPull.gravity * farPull.radius ** 2, add3(noseOf(shipFar.q), drivePart), step, rock ?? undefined)
               : flownAloft(ship, from, asks, { ...farPull, spin: [0, 0, 0], top, bodies: others, drift: add3(noseOf(shipFar.q), drivePart), ...pulledBy(shipCarry) }, levelFrame, step);
             let f: Far = { ...next.aloft, of: by.key, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
-            const out = keptOut(f.p, f.v, others);
+            const out = keptOut(f.p, f.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, f.p, rock));
             if (out.hit) [f, drivePart] = [{ ...f, p: out.p, v: out.v }, 0];
             let at = along(by.at, intoLand(heavens, f.p), 1);
             const kept = withinReach(bodies, at);
@@ -1584,11 +1648,12 @@ export function CameraTrial() {
             const others = seenCarried(moved, shipCarry);
             const byMoon = moonWorld(shipCarry);
             const from = spunWith({ ...aloft!, p: along(aloft!.p, carriedBy(shipCarry), 1) }, 'land', heavens, (v) => v);
+            const rock = rockUnder('land', heavens);
             next = byMoon
-              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], gravity * RADIUS ** 2, add3(noseOf(aloft!.q), drivePart), step)
+              ? flownByMoon(ship, from, asks, byMoon, others, near.map((b) => b.key), [0, 0, 0], gravity * RADIUS ** 2, add3(noseOf(aloft!.q), drivePart), step, rock ?? undefined)
               : flownAloft(ship, from, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top, bodies: others, drift: add3(noseOf(aloft!.q), drivePart), ...pulledBy(shipCarry) }, frameAt, step);
             aloft = { ...next.aloft, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
-            const out = keptOut(aloft.p, aloft.v, others);
+            const out = keptOut(aloft.p, aloft.v, keptFrom(others, near.map((b) => b.key), byMoon?.key, aloft.p, rock));
             if (out.hit) [aloft, drivePart] = [{ ...aloft, p: out.p, v: out.v }, 0];
             const kept = withinReach(bodies, aloft.p);
             if (kept !== aloft.p) aloft = { ...aloft, p: kept };
@@ -1663,7 +1728,7 @@ export function CameraTrial() {
       const spinMatch = !moonMatch && byMoon && keptAt && shipSpin ? spinMatching(keptAt.p, along3(keptAt.v, noseOf(keptAt.q), drivePart), byMoon.c.at, byMoon.c.radius, shipSpin, shipSpin.share, MATCHING_LEAST) : null;
       const overMoon = byMoon && byMoon.c.share >= 0.5 ? byMoon : null;
       const moonApses = overMoon && apsesOf(overMoon.off, overMoon.v, overMoon.c.mu / overMoon.c.radius ** 2, overMoon.c.radius);
-      hudNow = ship && (ship.on || now - hudOff < 400) ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: moonApses ? { apo: moonApses.apo + planet().sea, peri: moonApses.peri + planet().sea } : shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock)), space: shipSpace && { drive: drivePart, most: shipSpace.most, by: shipSpace.by ? nameOf(shipSpace.by) : null }, seen: seenOf(ship, aloft, shipFar && farAxes ? { f: shipFar, axes: farAxes } : null), matching: moonMatch ? { what: carryName.toUpperCase(), ...moonMatch } : spinMatch ? { what: 'GROUND SPIN', ...spinMatch } : shipFar || shipCarry ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)), ...(overMoon ? { over: Math.hypot(...overMoon.off) - overMoon.c.radius } : {}), top: spaceFrom(airHere(), RADIUS) }) : null;
+      hudNow = ship && (ship.on || now - hudOff < 400) ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: moonApses ? { apo: moonApses.apo + planet().sea, peri: moonApses.peri + planet().sea } : shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock)), space: shipSpace && { drive: drivePart, most: shipSpace.most, by: shipSpace.by ? nameOf(shipSpace.by) : null }, seen: seenOf(ship, aloft, shipFar && farAxes ? { f: shipFar, axes: farAxes } : null), matching: moonMatch ? { what: carryName.toUpperCase(), ...moonMatch } : spinMatch ? { what: 'GROUND SPIN', ...spinMatch } : shipFar || shipCarry ? null : matchingNow(ship, aloft, spinOf(latest.current.clock)), ...(overMoon ? { over: Math.hypot(...overMoon.off) - (shipRock ? shipRock(overMoon.off) : overMoon.c.radius) } : {}), top: spaceFrom(airHere(), RADIUS) }) : null;
       if (stickDot.current) {
         stickRing.current!.hidden = !piloting;
         if (piloting) stickDot.current.style.transform = `translate(${(flyHand.mouse.x * 60).toFixed(1)}px, ${(flyHand.mouse.y * 60).toFixed(1)}px)`;
@@ -1892,9 +1957,9 @@ export function CameraTrial() {
           const [c, sn] = [Math.cos(lean), Math.sin(lean)];
           const q: Q = [w0 * c - x0 * sn, x0 * c + w0 * sn, y0 * c + z0 * sn, z0 * c - y0 * sn];
           ship = { ...ship, at: [ship.at[0], high, ship.at[2]], v: [(nose[0] / flat) * speed, 0, (nose[2] / flat) * speed], q, asleep: false, touching: false };
-          // (&aim=moon: its nose at its planet's first moon instead; &aim=planet6, at that planet of its system.)
+          // (&aim=moon: its nose at its planet's first moon instead; &aim=planet6, at that planet of its system: where it is this beat, as it is flown.)
           const aim = asked.get('aim');
-          const moon = aim ? bodiesOf(heavensFor(time), RADIUS).find((b) => (aim === 'moon' ? b.kind === 'moon' && b.of === undefined : b.key === aim)) : undefined;
+          const moon = aim ? bodiesOf(heavensFor(beat), RADIUS).find((b) => (aim === 'moon' ? b.kind === 'moon' && b.of === undefined : b.key === aim)) : undefined;
           if (moon) {
             const up = wayTo(ship.at[0], ship.at[2]);
             const way = unitOf(moon.at.map((c, i) => c - up[i]! * r));
@@ -2312,7 +2377,13 @@ export function CameraTrial() {
         const top = `${Math.round(onScreenTop(size.w, size.h))}px`;
         if (stage.current.style.getPropertyValue('--hud-top') !== top) stage.current.style.setProperty('--hud-top', top);
       }
+      // (The small moons near as the rocks they are, from out of its air: placed from the jumper flown, else from the eye. docs/real-sky-plan/11 phase 3.)
+      const eyeUp = wayTo(eye.x, eye.z);
+      const eyeLand = eyeUp.map((c) => c * (RADIUS + eye.y)) as unknown as V3;
+      const rockAnchor = aloft && ship && !free ? { land: aloft.p, chart: ship.at, frame: frameAt(unitOf(aloft.p)) } : { land: eyeLand, chart: [eye.x, eye.y, eye.z] as V3, frame: frameAt(eyeUp) };
+      const rocks = eye.y > ROCKS_OVER * BODY.scaleHeight * 1000 ? rocksSeen(heavensFor(beat), eyeLand, rockAnchor) : [];
       r.draw({
+        rocks,
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
         tint: tinted,

@@ -65,4 +65,12 @@ describe('Play in 3D draws nothing the player cannot see', () => {
     expect(aurora).toContain('      if (abs(rho - r0 - sweep) > 560.0) continue;');
     expect(trial).toContain('    this.auroraNow(seenFrom, way, w, h);');
   });
+
+  it('the small moons as rocks (docs/real-sky-plan/11 phase 3): out of the view left out, behind a nearer body the sky\'s disc in their stead, their finest mesh only big in view', () => {
+    expect(trial).toContain('for (const r of this.rocksIn) if (isIn({ x: r.at[0], y: r.at[1], z: r.at[2], r: r.reach })) this.drawRock(see, r, v);');
+    expect(trial.match(/if \(this\.rocksIn\.includes\(r\) \|\| !isSeen\(planes, r\.at\[0\], r\.at\[1\], r\.at\[2\], r\.reach\)\) continue;/g)).toHaveLength(1);
+    expect(trial.match(/if \(!isSeen\(planes, r\.at\[0\], r\.at\[1\], r\.at\[2\], r\.reach\)\) continue;/g)).toHaveLength(1);
+    expect(read('../camera/CameraTrial.tsx')).toContain('if (rockCovered(eye, { at: b.at, reach }, others)) return [];');
+    expect(read('glRock.ts')).toContain('const mesh = this.mesh(r, px >= ROCK_FINE_PX ? 6 : 5);');
+  });
 });

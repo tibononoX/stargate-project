@@ -71,6 +71,24 @@ newtonian physics and render for those too so the player can interact", and "Rew
    its ground, an escape of 11 m/s): the jumper drawn to it, coming round it in orbit at a walking pace. The jumper kept from its shape, not a ball's
    (its height over the ground under it, for its guard and its radio altimeter, `keptOut`), landing on it as on a ground, still on it as it goes round
    and turns (phases 2 and the jumper's carry), hovering and flying over it its up the way from its middle; its HUD's ALT and RAD its height over it.
+   **Done, 2026-12-14** ("Start phase 3"). Its shape (rock.ts `rockShape`, by its world's seed, otherWorld.ts `moonSeed`): its three axes as rocks' are,
+   less apart the bigger it is (as round as a ball by 300 km), eight broad lumps, 36 craters a bowl and a rim each, their sizes as small ones are many, a
+   Stickney now and then; its ground from its middle any way (`rockRadius`), its mesh a sphere cut five or six times put on it (`rockMesh`, 10,242 or
+   40,962 corners, some 40 and 110 ms, made once a moon). Drawn (glRock.ts) once it is 12 pixels across (`ROCK_PX`), its disc then left out of the sky
+   (glSky360.ts `apart`), its fine mesh from 400: its world's ground on it, lit as its dust (Lommel and Seeliger's) by its sun as much as it sees it
+   (jumperSpace.ts sunShown: in its planet's shadow, dark), its planet's light on its dark side, through the eye's curve as the land is; its craters
+   finer than its mesh in four sizes, each five times smaller, a cell noise's, by its light alone, each gone under a few pixels, an old one worn
+   shallow, a fresh one brighter. In the scene's depth when the land reaches it, else behind all of it; placed on the chart from the jumper flown
+   (rock.ts `inChart`: the chart true only near where one is), else from the eye; from out of the air only (12 of its scale heights over the ground),
+   within 3,000 of its reaches; one a nearer body covers some of left to the sky's disc (`rockCovered`), which the sky orders. Flown by it (CameraTrial.tsx
+   `rockUnder`): its ground under the jumper as it lies, by its body's ways as phase 2 keeps them (jumperFly.ts flownAloft `shape`), its radio
+   altimeter on it, the HUD's ALT over it; kept from as its ground there is, a metre within it (`keptFrom`), not its ball. Its legs never softer than
+   on the Moon (jumperFly.ts `GEAR_LEAST`, 1.62 m/s²): sprung for its weight there, a thousandth of a g, they gave way. Come down on it under power, in
+   hover, it slows over its ground and rests on it, still; powered off at a walking pace it hops as one would there, as Philae did on its comet, never
+   through it nor off it (test/rocks.test.ts, a Phobos of 11 km). Seen in the browser, world 3010's first moon (32.6 km, ice): from 150 km a lumpy
+   ball, its craters, its gate's world passing behind it; from 6 to 10 km its ground's own colours, its craters at every size, no console error. Not
+   seen in the browser: a landing (in the tests only: flying down there by hand is minutes). The page's `&aim=` now takes where a moon is this beat (it
+   took the sky's last working-out, seconds old: a small moon's reach was left behind).
 4. **Stepping out on it.** The character on a small rock: down towards its middle, changing as one walks round it; its pull a thousandth of a g and less,
    so walking is bounding, and a hard jump sends one off it, into orbit round it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); its frame one's
    own as the jumper's is inside it (jumperFly.ts: "inside it, its frame is one's own"). No air: no sound but through one's own body, one's steps on its

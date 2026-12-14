@@ -11,7 +11,7 @@ import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, gateBasis, heavensAt, litShare, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
 import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf, onGround } from './maps/ground.ts';
 import { groundLight, groundTurn, moonFace, neighbourLight, neighbourLightsOf, neighboursFrom, planetAsSeen, type AsDrawn, type Neighbour } from './neighbours.ts';
-import { latLonOnPlanet } from './otherWorld.ts';
+import { latLonOnPlanet, moonSeed } from './otherWorld.ts';
 import { HOME_DISC, sunFrom, sunsFrom } from './space.ts';
 import { reachOf, spreadOf } from './planetAir.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
@@ -594,7 +594,7 @@ export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'sunR
   return { sun: inSky(sun.way), sunRadius: sun.radius, sunLight: sun.light, suns, planets: planetsFrom(h, eye) };
 }
 /** A moon's face to its planet (neighbours.ts, which a page loads only through here). */
-export { moonFace };
+export { moonFace, moonSeed };
 /** The sky's bodies at a moment (heavens.ts), for skyFrom. */
 export const heavensFor = (time: number): Heavens => heavensNow(time);
 /** The star system as its map has it, the gate's world's, as the sky is made from it (the jumper's nav: navList.ts). */
