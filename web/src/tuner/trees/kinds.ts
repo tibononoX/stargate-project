@@ -93,7 +93,10 @@ const OLIVE = { bark: [0.48, 0.46, 0.42] as V3, barkMat: MAT.oak, leafMat: MAT.l
 const STONE = { bark: [0.48, 0.3, 0.2] as V3, barkMat: MAT.pine, leafMat: MAT.needles, cols: [[0.24, 0.36, 0.15], [0.18, 0.28, 0.12]] as [V3, V3], twigCol: [0.4, 0.3, 0.22] as V3 };
 const CYPRESS = { bark: [0.4, 0.32, 0.26] as V3, barkMat: MAT.scales, mat: MAT.sprig, cols: [[0.15, 0.25, 0.11], [0.11, 0.19, 0.08]] as [V3, V3] };
 const LAUREL = { bark: [0.42, 0.37, 0.32] as V3, barkMat: MAT.oak, leafMat: MAT.beechLeaf, cols: [[0.17, 0.28, 0.11], [0.12, 0.21, 0.08]] as [V3, V3], twigCol: [0.36, 0.32, 0.28] as V3 };
-const GUM = { bark: [0.84, 0.81, 0.75] as V3, barkMat: MAT.beech, leafMat: MAT.lance, cols: [[0.42, 0.5, 0.38], [0.33, 0.41, 0.3]] as [V3, V3], twigCol: [0.7, 0.66, 0.6] as V3 };
+// (A gum's bark pale grey, as a smooth gum's is (some 0.45 to 0.6 of the light), not white: at 0.84, its crown of narrow leaves too thin to see from afar,
+// its trees read as dead white snags (the owner, 2026-12-14). Its leaves grey-green, long ovals tapering: narrow lances had left too little of them in
+// its far pictures.)
+const GUM = { bark: [0.58, 0.56, 0.5] as V3, barkMat: MAT.beech, leafMat: MAT.beechLeaf, cols: [[0.3, 0.38, 0.27], [0.24, 0.31, 0.22]] as [V3, V3], twigCol: [0.5, 0.46, 0.4] as V3 };
 const FIR = { bark: [0.44, 0.28, 0.2] as V3, barkMat: MAT.oak, mat: MAT.sprig, cols: [[0.16, 0.27, 0.12], [0.12, 0.21, 0.09]] as [V3, V3] };
 const MAPLE = { bark: [0.36, 0.3, 0.24] as V3, barkMat: MAT.moss, leafMat: MAT.hand, cols: [[0.34, 0.5, 0.18], [0.26, 0.41, 0.14]] as [V3, V3] };
 // The wet ground's (docs/flora/16, 17): a willow's narrow leaves silver below, a poplar's, a swamp cypress's soft feathers, a mangrove's thick dark
@@ -934,10 +937,11 @@ export const KINDS = {
     label: 'Gum tree', family: 5, high: [8, 30, 45], wide: 14, calendar: 'cold',
     year: [EVEN, { tone: [[1, 1, 1], [1, 1, 1]], leaves: 1, bloom: { colour: [0.92, 0.9, 0.78], share: 0.08 } }, EVEN, EVEN],
     ages: [
-      // A pale column, few limbs forking far out, bundles of hanging leaves at the ends of long white arms.
-      () => broad(700, GUM, { trunk: 4, limbs: 3, reach: 1.6, rise: 2.4, r0: 0.14, clump: 1, leafLong: 0.34, cards: 80, flat: 0.62, weep: 0.4, twigs: 3 }),
-      () => broad(701, GUM, { trunk: 15, limbs: 4, reach: 5, rise: 7.5, r0: 0.6, clump: 2, leafLong: 0.45, cards: 140, flat: 0.62, weep: 0.5, twigs: 4, grid: 1.8 }),
-      () => broad(702, GUM, { trunk: 24, limbs: 5, reach: 6, rise: 10, r0: 0.9, clump: 2.4, leafLong: 0.5, cards: 140, flat: 0.62, weep: 0.5, twigs: 4, grid: 2.4 }),
+      // A pale column, limbs forking far out, bundles of hanging leaves at the ends of long pale arms: its crown open but a grey-green mass over the upper
+      // third, as wide as a third of its height (its narrow leaves, a quarter of a laurel's on as many cards, had left it a sparse tuft: twice the cards).
+      () => broad(700, GUM, { trunk: 4, limbs: 3, reach: 2, rise: 2.6, r0: 0.14, clump: 1.2, leafLong: 0.42, cards: 90, flat: 0.62, weep: 0.4, twigs: 3 }),
+      () => broad(701, GUM, { trunk: 14, limbs: 5, reach: 5, rise: 8.5, r0: 0.6, clump: 2.3, leafLong: 0.55, cards: 300, flat: 0.62, weep: 0.45, twigs: 4, grid: 1.8 }),
+      () => broad(702, GUM, { trunk: 22, limbs: 6, reach: 8, rise: 11.5, r0: 0.9, clump: 3, leafLong: 0.6, cards: 320, flat: 0.62, weep: 0.45, twigs: 4, grid: 2.4 }),
     ],
   },
   giantFir: {
