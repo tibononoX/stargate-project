@@ -15,7 +15,8 @@ import { ENV, SEED } from './planet.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
-import { GAS_TAKES, HAZE_TAKES, MOON_ALBEDO as MOON_LIGHT_ALBEDO, type GiantFace } from './heavens.ts';
+import { GAS_TAKES, HAZE_TAKES, type GiantFace, type PhaseLaw } from './heavens.ts';
+import { AURORA_UNIT } from './glAurora.ts';
 
 type V3 = readonly [number, number, number];
 /**
@@ -23,7 +24,7 @@ type V3 = readonly [number, number, number];
  * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
  * (from the gate's land's ways to the system's, by columns).
  */
-export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[] };
+export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[] };
 /**
  * The giant the world goes round as the sky has it from the eye (world.ts clockFrom): its way, its radius over its distance, its axis, where its prime
  * meridian faces; where the planet's middle is from the eye, and its radius, in the giant's distance (its shadow on the giant); its face (heavens.ts).
@@ -85,8 +86,7 @@ const MANY_UNIT = 21;
 /** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
 const STAR_CELLS = 180;
 const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
-/** A moon's albedo, its tint aside; how much darker the sun's disc is to its rim, by colour (Hestroffer and Magnan 1998); the Milky Way's axis among the stars. */
-const MOON_ALBEDO = String(MOON_LIGHT_ALBEDO);
+/** How much darker the sun's disc is to its rim, by colour (Hestroffer and Magnan 1998); the Milky Way's axis among the stars. */
 const LIMB = 'vec3(0.397, 0.503, 0.652)';
 const MILKY = 'normalize(vec3(0.32, 0.86, 0.4))';
 /**
@@ -310,7 +310,11 @@ in vec2 v_at;
 uniform mat3 u_way;
 uniform vec4 u_sun;
 uniform vec4 u_moons[${MOONS}];
-uniform vec3 u_tints[${MOONS}];
+// Each moon's colour and what it reflects by its ground, its colour aside (heavens.ts albedoOf); its phase law (lawOf: magnitudes a degree, and times the
+// degrees to the fourth); the planet's light on it (planetshine), as the star's is given (u_sun).
+uniform vec4 u_tints[${MOONS}];
+uniform vec2 u_laws[${MOONS}];
+uniform vec3 u_shine[${MOONS}];
 // How much of the sun reaches each moon (its world's shadow on it); the red light its world's air bends into that shadow.
 uniform vec4 u_moonLit;
 uniform vec3 u_umbra;
@@ -319,6 +323,10 @@ uniform int u_moonCount;
 uniform float u_stars;
 // A star's light as a share of the sun's at the planet, at magnitude 0; how much the air bends light near the horizon, Earth's 1.
 uniform float u_starLight;
+// The aurora along each way (glAurora.ts): its picture, half the window's, in billionths of the sky's unit (AURORA_STORE); that to the sky's (0: none drawn);
+// whether the eye is above its floor (all the air and the land then under it: laid over them, as over the land drawn after, glTrial.ts).
+uniform sampler2D u_aurora;
+uniform vec2 u_auroraOn;
 uniform float u_refract;
 // The stars where they are among the bodies: from the gate's land's ways to the system's (heavens.ts).
 uniform mat3 u_starTurn;
@@ -562,7 +570,7 @@ void main() {
     vec3 n = normalize((d * (along - r * sqrt(max(0.0, 1.0 - q * q))) - m) / r);
     float facing = dot(n, u_sunway);
     float disc = 1.0 - smoothstep(1.0 - 1.5 * px / r, 1.0, q);
-    vec3 ground = u_tints[i];
+    vec3 ground = u_tints[i].rgb;
     if (u_globe.x > 0.0) {
       // Its plains and its craters, the same side of it always to the planet.
       vec3 face = carried(u_frame * vec3(n.x, n.y, -n.z), normalize(u_frame * vec3(m.x, m.y, -m.z)), vec3(0.0, 1.0, 0.0)) + float(i) * 9.0;
@@ -584,8 +592,10 @@ void main() {
     float phase_ = clamp(acos(clamp(-dot(u_sunway, m), -1.0, 1.0)), 1e-3, 3.1405927);
     float deg_ = phase_ * 57.29578;
     float dust_ = 1.0 - sin(0.5 * phase_) * tan(0.5 * phase_) * log(1.0 / tan(0.25 * phase_));
-    lit *= pow(10.0, -0.4 * (0.026 * deg_ + 4e-9 * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
-    vec3 own = u_sun.rgb * ground * ${MOON_ALBEDO} / 3.1415927 * (lit * u_moonLit[i] + u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3);
+    lit *= pow(10.0, -0.4 * (u_laws[i].x * deg_ + u_laws[i].y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
+    // (And the planet's light on all the face the eye sees (planetshine: earthshine on our Moon), its dark side's glow: lit from where the eye nearly is,
+    // its face as bright to its rim, at its brightest by its phase law.)
+    vec3 own = ground * u_tints[i].a / 3.1415927 * (u_sun.rgb * (lit * u_moonLit[i] + u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3) + u_shine[i]);
     moons = mix(moons, own, disc);
     cover = 1.0 - (1.0 - cover) * (1.0 - disc);
     // (Without the sky's light as it is (an old card): as it was drawn, its dark side the sky's by day.)
@@ -624,7 +634,9 @@ void main() {
       beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) / (3.1415927 * rs * rs);
     }
   }
-  beyond += moons;
+  // (And the aurora, in front of them all, over the air: seen through it as they are, before the eye's curve; from above its floor, laid over all below.)
+  vec3 aurora = u_auroraOn.x > 0.0 ? textureLod(u_aurora, v_at * 0.5 + 0.5, 0.0).rgb * u_auroraOn.x : vec3(0.0);
+  beyond += moons + aurora * (1.0 - u_auroraOn.y);
   vec3 glare = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   vec3 c;
@@ -638,6 +650,7 @@ void main() {
   }
   // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
   if (u_globe.x > 0.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px), u_globe.x);
+  if (u_auroraOn.y > 0.5) c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(u_globe.z * aurora));
   // The sun's glare in the eye, over all.
   c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(glare));
   o = vec4(c, 1.0);
@@ -674,6 +687,14 @@ export class Sky360 {
    */
   private meter: { fbo: WebGLFramebuffer; buffer: WebGLBuffer; fence: WebGLSync | null; read: Float32Array; at: number; beats: number; asked: number; scale: number } | null = null;
   adapt = 1;
+  /** The aurora's picture this beat (glAurora.ts AuroraPass) and its units to the sky's (0: none drawn); whether the eye is above its floor. */
+  aurora = 0;
+  auroraTex: WebGLTexture | null = null;
+  auroraOver = false;
+  /** How the eye takes the sky now: its exposure for a day (the planet's), how far it has opened; none till it has seen it. */
+  eyeNow(): { exposure: number; adapt: number } | null {
+    return this.view.air ? { exposure: this.view.air.globe.exposure, adapt: this.adapt } : null;
+  }
   /** What the land round the eye reflects of the light on the whole (glTrial.ts: its colours', light.ts reflects), for the eye's meter. */
   landReflects = 0.2;
   /**
@@ -950,7 +971,9 @@ export class Sky360 {
         const up = air.up.reduce((s, c, i) => s + c * b.at[i]!, 0);
         return sum + (g.exposure * lum(sunLeft(g.air, Math.max(0, air.y / RADIUS), up).map((c, i) => c * g.star[i]! * b.light[i]!)) * smooth(-0.1, 0.1, up)) / (2 * Math.PI);
       }, 0);
-      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
+      // (And the aurora's light over the sky, as the land under it sees it: aurora.ts auroraOnLand.)
+      const aurora = g.aurora ? g.exposure * lum(g.aurora.sky) : 0;
+      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
       // (In a room, as much as it sees of it: its walls' light (what they reflect, some 0.25, of its lamps' and of the day its openings let in) in the
       // meter's units, as the land's; the eye by its threshold of seeing there as anywhere.)
       if (meter.scale > 0 && this.room.share > 0) {
@@ -1287,6 +1310,13 @@ export class Sky360 {
     const globe = (aloft ?? this.view.air)?.globe;
     gl.uniform4f(u.u_sun!, ...((globe?.star ?? [1, 1, 1]) as [number, number, number]), 1);
     gl.uniform1f(u.u_starLight!, STAR_LIGHT);
+    if (u.u_aurora) {
+      gl.activeTexture(gl.TEXTURE0 + AURORA_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, this.auroraTex);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(u.u_aurora, AURORA_UNIT);
+    }
+    if (u.u_auroraOn) gl.uniform2f(u.u_auroraOn, this.aurora, this.auroraOver ? 1 : 0);
     gl.uniform1f(u.u_refract!, globe?.refract ?? 1);
     const there = aloft && frameAt(aloft.up);
     const moons = !aloft
@@ -1321,7 +1351,10 @@ export class Sky360 {
     gl.uniform1f(u.u_moonShows!, (0.45 + 0.55 * look.night) * (1 - look.overcast.opacity));
     if (moons.length) {
       gl.uniform4fv(u.u_moons!, moons.flatMap((m) => [...m.at, m.wide]));
-      gl.uniform3fv(u.u_tints!, moons.flatMap((m) => [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint]));
+      gl.uniform4fv(u.u_tints!, moons.flatMap((m) => [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint, m.albedo]));
+      gl.uniform2fv(u.u_laws!, moons.flatMap((m) => [...m.law]));
+      const star = globe?.star ?? [1, 1, 1];
+      gl.uniform3fv(u.u_shine!, moons.flatMap((m) => m.shine.map((c, k) => c * star[k]!)));
       gl.uniform4fv(u.u_moonLit!, [0, 1, 2, 3].map((k) => moons[k]?.lit ?? 1));
     }
     // (Its world's air bends the red of its sunsets into its shadow; a world without air throws a black one.)

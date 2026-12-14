@@ -65,10 +65,10 @@ The terrain rules ([TERRAIN_RULES](TERRAIN_RULES.md), their index) are written t
 | Where two biomes meet: widths, mosaics, from the ground and from the air | [terrain/5.4](terrain/5.4-transitions.md) |
 | Looks a whole planet still lacks; colours of rock, weathering and air | [terrain/6-7](terrain/6-7-looks-colours.md) |
 | How rock breaks by its kind (the axes of fallen blocks), how weather rounds it, where moss and lichens grow on it | [land 14](land-up-close-plan/14-the-rocks.md) |
-| **Stars, orbits, the planet's air, gravity, magnetic field, auroras, habitability** | [planet-plan/01](planet-plan/01-what-there-was.md) (the model), [02](planet-plan/02-phases.md) (stars of every kind, several suns, odd skies) |
+| **Stars, orbits, the planet's air, gravity, magnetic field, auroras, habitability** | [planet-plan/01](planet-plan/01-what-there-was.md) (the model), [02](planet-plan/02-phases.md) (stars of every kind, several suns, odd skies); Play in 3D's aurora, where, how bright, its colours: [real-sky-plan/06](real-sky-plan/06-the-aurora.md) |
 | What can kill at a gate, and what shields from it | `limits.ts` in [layout/01](layout/01-root-and-shared.md) |
 | **The sky's optics**: scattering, ozone, twilight, refraction, eclipses, airglow, the eye at night | [REAL_SKY_PLAN](REAL_SKY_PLAN.md) |
-| **The planet's light**: its star through its own air, the sky's light on the land, moons and giants, one eye for land and sky (the plan, 2026-12-14) | [real-sky-plan/05](real-sky-plan/05-the-light-from-the-star.md) |
+| **The planet's light**: its star through its own air, the sky's light on the land, moons and giants, one eye for land and sky (the plan, 2026-12-14) | [real-sky-plan/05](real-sky-plan/05-the-light-from-the-star.md); its aurora, [06](real-sky-plan/06-the-aurora.md) |
 | **Weather**: calendar, seasons, fronts, storms, the kinds of clouds and how they are lit | [weather-plan/01](weather-plan/01-what-there-is-now-and-what-it-lacks.md) (the model), [02](weather-plan/02-0-the-boxed-cloud-of-the-screenshot.md) (each phase) |
 | **Sound outdoors**: distance, the air's absorption, hills, the ground, echoes, thin air | [sound-plan/06](sound-plan/06-the-spatial-sound-engine.md) ("What it rests on") |
 | Thunder as it is made; wind, rain, sea; animals | [sound-plan/03](sound-plan/03-1-the-engine-and-the-open-air.md) (long: search the word) |

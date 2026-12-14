@@ -5,7 +5,8 @@
 // orbit (near ones by its equator, far ones by its orbit), and a few degrees off it; the stars stay where they are among them all. The sun's path
 // through the day and the year, the moons' through the month, their phases and eclipses: what that makes them, nothing set in the sky. In the
 // gate's land's frame (x right, y up, z back), from the planet's middle, m. The 2D game keeps its own sky (skyClock). Pure.
-import { AU_KM, EARTH_SUNS, GIANT_COLORS, RING_COLORS, SUN_RADIUS_AU, giantAtmosphere, giantColor, type GiantAtmosphere, cross3, dot3, seededRandom, skyClock, skyTraits, starSystem, sub3, systemBodies, systemSky, unit3, westIsRight, type Environment, type GasGiant, type Star, type SystemBodies, type SystemBody, type Vec3 } from '@stargate/shared';
+import type { AirLayers } from './air.ts';
+import { AU_KM, EARTH_SUNS, GIANT_COLORS, RING_COLORS, SUN_RADIUS_AU, giantAtmosphere, giantColor, type GiantAtmosphere, cross3, dot3, seededRandom, skyClock, skyTraits, starSystem, sub3, systemBodies, systemSky, unit3, westIsRight, type Environment, type GasGiant, type MoonSurface, type Star, type SystemBodies, type SystemBody, type Vec3 } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 const TURN = 2 * Math.PI;
@@ -20,7 +21,7 @@ const J2 = 1.08e-3;
 const FREE_TILT = 6;
 
 /** A moon of the game's sky (skyClock's, in its order) on its own orbit: its plane's axis (the system's frame), how far off (m), how big (m). */
-type MoonOrbit = { axis: Vec3; distance: number; radius: number; period: number; offset: number; tint: number };
+type MoonOrbit = { axis: Vec3; distance: number; radius: number; period: number; offset: number; tint: number; surface: MoonSurface };
 type System = { map: SystemBodies; moons: MoonOrbit[]; sunRadius: number; starId: string; star: Star; others: { id: string; star: Star }[]; giant: { body: SystemBody; radius: number; face: GiantFace } | null };
 
 /**
@@ -162,7 +163,7 @@ function systemOf(env: Environment, seed: number): System {
     const u = unit3(Math.abs(plane[2]) < 0.9 ? cross3(plane, [0, 0, 1]) : cross3(plane, [1, 0, 0]));
     const line = plus(times(u, Math.cos(node)), cross3(plane, u), Math.sin(node));
     const axis = unit3(plus(times(plane, Math.cos(tilt)), cross3(line, plane), Math.sin(tilt)));
-    moons[b.skyMoon] = { axis, distance: km * 1000, radius: b.world.radiusKm * 1000, period: t.period, offset: t.offset, tint: t.tint };
+    moons[b.skyMoon] = { axis, distance: km * 1000, radius: b.world.radiusKm * 1000, period: t.period, offset: t.offset, tint: t.tint, surface: b.surface ?? 'rock' };
   }
   // (Its sun as big as it is from there: a dead star a point.)
   const sunRadius = Math.max(2e-4, systemSky(stars, env, seed, 0).sunSize * SUN_RADIUS_AU);
@@ -181,8 +182,11 @@ export type Heavens = {
   /** The way to the sun, a unit long; how big it looks, its radius, radians. */
   sun: V3;
   sunRadius: number;
-  /** Each moon: where it is (m), its radius (m), how far round it is from its sun, radians (0: new), its colour (0 grey to 1 ochre). */
-  moons: { at: V3; radius: number; elongation: number; tint: number }[];
+  /**
+   * Each moon: where it is (m), its radius (m), how far round it is from its sun, radians (0: new), its colour (0 grey to 1 ochre); its ground (the
+   * star system map's), what it reflects by it (`albedo`, its colour aside: albedoOf) and how it darkens away from full (`law`: lawOf).
+   */
+  moons: { at: V3; radius: number; elongation: number; tint: number; surface: MoonSurface; albedo: number; law: PhaseLaw }[];
   /**
    * Its other suns (a close pair's second, a far companion): the way to each, how big it looks (its radius, radians), its light at the planet as a share
    * of the sun's (its luminosity over its distance squared, beside the sun's), its surface's temperature (K), whether it is farther than the sun (the
@@ -246,7 +250,7 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const elongation = (turned - Math.floor(turned)) * TURN;
     const sunward = unit3(plus(toSun, m.axis, -dot3(toSun, m.axis)));
     const way = plus(times(sunward, Math.cos(elongation)), cross3(m.axis, sunward), Math.sin(elongation));
-    return { at: into(times(way, m.distance)), radius: m.radius, elongation, tint: m.tint };
+    return { at: into(times(way, m.distance)), radius: m.radius, elongation, tint: m.tint, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
   });
   // (The giant, as near as it is; its axis the gate's world's, as the map has it, and its spin.)
   const giantNow = giant && {
@@ -291,9 +295,79 @@ export const MOON_ALBEDO = 0.15;
  * dust's shadows and its rough ground darken it away from full far more than a smooth ball's: at a quarter 0.09 of its full, a Lambert ball's 0.32, a
  * crescent a third lit 0.03 (docs/real-sky-plan/05 phase 4).
  */
-export function moonPhase(alpha: number): number {
+export function moonPhase(alpha: number, law: PhaseLaw = MOON_LAW): number {
   const deg = (Math.min(Math.PI, Math.max(0, alpha)) * 180) / Math.PI;
-  return 10 ** (-0.4 * (0.026 * deg + 4e-9 * deg ** 4));
+  return 10 ** (-0.4 * (law[0] * deg + law[1] * deg ** 4));
+}
+/** A phase law as magnitudes: so many a degree of its phase angle, and so many times the degrees to the fourth. */
+export type PhaseLaw = readonly [linear: number, quartic: number];
+/** The Moon's (Allen's, `moonPhase`). */
+export const MOON_LAW: PhaseLaw = [0.026, 4e-9];
+/**
+ * What each ground reflects at full as measured, its geometric albedo (V, NASA's planetary fact sheets), and how it darkens away from full (docs/real-sky-plan/05
+ * phase 4; the owner: "Every moon reflects like grey rock (15 %). An icy one would be three to five times brighter"). Rock: the Moon's 0.12, its maria in it.
+ * Ice: the bright icy moons', Europa 0.68 and Ganymede 0.44, 0.56 between them (Callisto's dirty ice, 0.19, is nearer rock; Saturn's, 0.7 to 1, brighter
+ * still). Dark rubble: Phobos 0.07, Deimos 0.08. Sulphur: Io's 0.62; a hazy one: Titan's 0.22.
+ * Bright ice darkens away from full about half as fast as the Moon's dust at 30° to 60°, as fast near 120° (light scattered many times in it fills its
+ * shadows; its phase integral near 1, the Moon's 0.6): Europa's and Ganymede's light seen by Cassini from 0° to 130° (Mayorga, Charbonneau and Thorngren
+ * 2020, AJ 160, 238), as Allen's law fits it, Europa's 0.0151 a degree and 8.4e-9 to the fourth, Ganymede's 0.0172 and 7.7e-9: between them. Io's the same
+ * way (0.58 magnitudes at 30°, 2.33 at 90°). Dark rubble and a haze: the Moon's.
+ */
+const GROUNDS: Record<MoonSurface, { albedo: number; law: PhaseLaw }> = {
+  rock: { albedo: 0.12, law: MOON_LAW },
+  dark: { albedo: 0.075, law: MOON_LAW },
+  ice: { albedo: 0.56, law: [0.0162, 8e-9] },
+  sulphur: { albedo: 0.62, law: [0.0208, 6.1e-9] },
+  haze: { albedo: 0.22, law: MOON_LAW },
+};
+/** A moon's albedo by its ground, its colour aside: as the Moon's (`MOON_ALBEDO`) is to its measured 0.12. */
+export const albedoOf = (surface: MoonSurface) => (MOON_ALBEDO * GROUNDS[surface].albedo) / GROUNDS.rock.albedo;
+/** How a moon of that ground darkens away from full (`moonPhase`). */
+export const lawOf = (surface: MoonSurface): PhaseLaw => GROUNDS[surface].law;
+
+/** A Lambert sphere's light by its phase angle `beta` (radians, 0 full), a share of its full's (Russell 1916): (sin β + (π - β) cos β) / π. */
+export function lambertPhase(beta: number): number {
+  const b = Math.min(Math.PI, Math.max(0, beta));
+  return (Math.sin(b) + (Math.PI - b) * Math.cos(b)) / Math.PI;
+}
+/**
+ * The planet's light on a moon (planetshine; on our Moon, earthshine), as a share of the star's at the planet, per unit of what the planet reflects on the
+ * whole (its spherical albedo, world.ts planetAlbedo): the planet a Lambert sphere (its geometric albedo 2/3 of that), seen from the moon as much lit as its
+ * phase angle there leaves it (between the sun and the moon from its middle: a new moon sees it full), as big as it is from there. `moon`: from the
+ * planet's middle, m; `radius`: the planet's, m.
+ */
+export function planetshine(moon: V3, sun: V3, radius: number): number {
+  const far = Math.hypot(...moon);
+  const beta = Math.acos(clamp((moon[0] * sun[0] + moon[1] * sun[1] + moon[2] * sun[2]) / far));
+  return (2 / 3) * lambertPhase(beta) * (radius / far) ** 2;
+}
+/**
+ * What open sea and ice reflect (the sea 0.06: Payne 1972, 0.053 under a clear sky, Jin et al. 2004; snow on ice 0.8 to 0.9, bare ice 0.6 to 0.7: Perovich et
+ * al. 2002); how thick a planet's clouds are, its mean (the Earth's 3.7: ISCCP, Rossow and Schiffer 1999), and how far forward their drops send light (0.85).
+ */
+export const PLANET_GROUNDS = { sea: 0.06, ice: 0.8, cloudDepth: 3.7, cloudG: 0.85 } as const;
+/**
+ * What a planet reflects on the whole, by colour (its spherical albedo, linear): its open sea, its ice and its land (their shares of its face; `land` what
+ * its land reflects), under its air and, where they are (`clouds`, their share), its clouds. Each layer by the two-stream reflectance of a layer that takes
+ * nothing, by two streams (Bohren 1987: (1 - g) τ / (2 + (1 - g) τ)): its air's (air.ts: its gas's τ straight up, its dust's and its haze's as much as they send
+ * light back, (1 - g) τ), its clouds' over it; the ground under them seen through them both ways (the adding of layers: R + T² S / (1 - R S)), less what
+ * the air takes on the way (its τ straight up of what it takes and does not scatter, its ozone's too).
+ */
+export function planetAlbedo(p: { sea: number; ice: number; land: V3; clouds: number; air: AirLayers }): V3 {
+  const { sea, ice, cloudDepth, cloudG } = PLANET_GROUNDS;
+  const a = p.air;
+  const cloud = (1 - cloudG) * cloudDepth;
+  return [0, 1, 2].map((c) => {
+    const ground = p.sea * sea + p.ice * ice + Math.max(0, 1 - p.sea - p.ice) * p.land[c]!;
+    const scatters = a.gasScatters[c]! * a.gas + (1 - a.dustG[c]!) * a.dustScatters[c]! * a.dust + (1 - a.hazeG) * a.hazeScatters[c]! * a.haze;
+    const takes = (a.gasTakes[c]! - a.gasScatters[c]!) * a.gas + (a.dustTakes[c]! - a.dustScatters[c]!) * a.dust + (a.hazeTakes[c]! - a.hazeScatters[c]!) * a.haze + a.ozoneTakes[c]! * a.ozone[1];
+    const through = Math.exp(-2 * takes);
+    const over = (tau: number) => {
+      const r = tau / (2 + tau);
+      return r + ((1 - r) ** 2 * ground * through) / (1 - r * ground);
+    };
+    return p.clouds * over(scatters + cloud) + (1 - p.clouds) * over(scatters);
+  }) as unknown as V3;
 }
 /**
  * The same for a ball of Lommel and Seeliger's dust (its face as bright to its rim as it is full: the sky's moons, glSky360.ts), as a share of its full's:

@@ -1,16 +1,19 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
-import { landCover, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { landCover, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import type { SkyGiant, SkyNow, SkySun } from './glSky360.ts';
+import { SUN_CD, type SkyGiant, type SkyNow, type SkySun } from './glSky360.ts';
 import { airLayers, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { covered, heavensAt, litShare, MOON_ALBEDO, moonPhase, sunOnMoon, type Heavens } from './heavens.ts';
+import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
+import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
 import type { Colors } from './glTrial.ts';
-import { lightOf, type LandLight } from './light.ts';
+import { lightOf, reflects, type LandLight } from './light.ts';
+import { CHANNELS, type GlobeMap } from './globeMap.ts';
+import { CLIMATE } from './climate.ts';
 import { BODIES_LIT, MOONS_LIT } from './globeGlsl.ts';
 import { BODY, ENV, SEED, onPlaced } from './planet.ts';
 
@@ -105,7 +108,13 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
   const decks = decksOf(w, ENV, SEED, BODY);
   const { low, convection } = decks;
   const blown = Math.hypot(...low.wind) || 1;
-  const moons = clock.moons.map((m, i) => ({ at: way(m), size: m.size, tint: m.tint, lit: clock.lit[i] ?? 1 }));
+  // (Each moon's ground: what it reflects and how it darkens from full; the planet's light on it, its dark side's (planetshine).)
+  const reflected = planetReflects();
+  const moons = clock.moons.map((m, i) => {
+    const { albedo, law, at } = clock.heavens.moons[i]!;
+    const shine = planetshine(at, clock.heavens.sun, RADIUS);
+    return { at: way(m), size: m.size, tint: m.tint, lit: clock.lit[i] ?? 1, albedo, law, shine: reflected.map((c) => c * shine) as unknown as V3 };
+  });
   return {
     look,
     picked: there ? there.was.picked : ++picked,
@@ -158,9 +167,11 @@ function nightLightOf(): V3 {
  * of what it reflects, (R/d)² of it), by its phase; its other suns', as much as is not hidden. Each its way from the planet's middle; what it is, and
  * which (the sky's moon or sun: its way where the eye is); bright enough to count by day (a ten-thousandth of the sun's: a second sun, a lit giant).
  */
-export type BodyLight = { at: V3; light: V3; kind: 'moon' | 'giant' | 'sun'; which: number; bright: boolean };
-function bodyLightsOf(h: Heavens): BodyLight[] {
+export type BodyLight = { at: V3; light: V3; kind: 'moon' | 'giant' | 'sun' | 'aurora'; which: number; bright: boolean };
+function bodyLightsOf(h: Heavens, aurora: AuroraSky | null = null): BodyLight[] {
   const all: BodyLight[] = moonLightsOf(h).map((m) => ({ ...m, kind: 'moon' as const, bright: false }));
+  // (And the aurora's, from where its light comes on the whole at the gate (auroraSkyAt).)
+  if (aurora && aurora.land[0] + aurora.land[1] + aurora.land[2] > 0) all.push({ at: aurora.from, light: aurora.land, kind: 'aurora', which: 0, bright: false });
   if (h.giant) {
     const far = Math.hypot(...h.giant.at);
     const way = h.giant.at.map((c) => c / far) as unknown as V3;
@@ -181,8 +192,8 @@ function bodyLightsOf(h: Heavens): BodyLight[] {
 const REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
 /**
  * Every moon's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, as a share of the star's: as bright as the sky draws it
- * (glSky360.ts: its albedo 0.15 times its colour, (R/d)² of it full), by the Moon's own phase law (heavens.ts moonPhase: a quarter 0.09 of its full, where a
- * Lambert ball's (2/3 of it full) had been 0.32), as much of the sun as reaches it (none in the planet's
+ * (glSky360.ts: its albedo by its ground times its colour, heavens.ts albedoOf: rock 0.15, ice some 4.7 times that; (R/d)² of it full), by its ground's phase
+ * law (heavens.ts moonPhase, lawOf: the Moon's, a quarter 0.09 of its full, where a Lambert ball's (2/3 of it full) had been 0.32), as much of the sun as reaches it (none in the planet's
  * shadow: sunOnMoon); its way from the planet's middle; which it is among the heavens' moons, the sky's too (skyAt's, in the same order). Before, the
  * brightest alone: a second moon is half as bright as the first on most worlds, nine in ten up to 0.9 of it.
  */
@@ -193,7 +204,7 @@ function moonLightsOf(h: Heavens): { at: V3; light: V3; which: number }[] {
     const way = m.at.map((c) => c / far) as unknown as V3;
     // (Its phase angle: between the sun from it and the planet from it.)
     const alpha = Math.acos(Math.max(-1, Math.min(1, -(way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2]))));
-    const k = MOON_ALBEDO * (m.radius / far) ** 2 * moonPhase(alpha) * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);
+    const k = m.albedo * (m.radius / far) ** 2 * moonPhase(alpha, m.law) * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);
     if (k > 0) all.push({ at: way, light: [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint].map((c) => c * k) as unknown as V3, k, which: i });
   }
   return all.sort((a, b) => b.k - a.k).slice(0, MOONS_LIT).map(({ at, light, which }) => ({ at, light, which }));
@@ -210,9 +221,11 @@ export function globeAt(time: number, kind: WeatherKind) {
   const h = heavensNow(time);
   const w = weatherAt(ENV, SEED, time, kind);
   const { low, convection } = decksOf(w, ENV, SEED, BODY);
+  const aurora = auroraSkyAt(time, h);
   return {
     moonLights: moonLightsOf(h),
-    bodyLights: bodyLightsOf(h),
+    bodyLights: bodyLightsOf(h, aurora),
+    aurora,
     giant: h.giant && { at: [h.giant.at[0], h.giant.at[1] - RADIUS, h.giant.at[2]] as V3, radius: h.giant.radius, axis: h.giant.axis, meridian: h.giant.meridian, face: h.giant.face },
     suns: h.suns.map((s) => ({ way: s.way, radius: s.radius, light: sunTint(s), behind: s.behind, hidden: s.hidden })),
     airglow: airglowOf(),
@@ -242,3 +255,93 @@ onPlaced(() => {
   Object.assign(COLORS, coloursOf());
   lastHeavens = null;
 });
+
+/** What the planet reflects on the whole (planetReflects), once a planet's map. */
+let reflectedBy: { map: GlobeMap | null; albedo: V3 } | null = null;
+onPlaced(() => {
+  reflectedBy = null;
+});
+/**
+ * What the planet reflects on the whole, by colour (heavens.ts planetAlbedo): its light on its moons' dark sides (planetshine, docs/real-sky-plan/05 phase 4).
+ * Its open sea, its ice and its land by their shares of its map's face (each cell as much of the ball as it covers); its ice where its summer stays under
+ * freezing, as its far land has it (globeGlsl.ts: -1 °C; on a world without water its caps alone, kit.ts); its land as its colours reflect on the whole
+ * (light.ts reflects: its grass, its woods, its soil, its rock); under its air (air.ts: its gas's scattering, its dust's and its haze's as much as they
+ * send light back, what they all take) and its clouds where it has them (their share, the world's: Environment's `clouds`).
+ */
+export function planetReflects(): V3 {
+  const map = planetMade()?.map ?? null;
+  if (reflectedBy && reflectedBy.map === map) return reflectedBy.albedo;
+  let [all, sea, ice] = [0, 0, 0];
+  if (map) {
+    const { size, cells, climate, kit } = map;
+    const water = !kit.noWater && map.land.sea > 0;
+    const cold = kit.noWater ? kit.caps : -1;
+    for (let f = 0; f < 6; f++)
+      for (let j = 0; j < size; j++)
+        for (let i = 0; i < size; i++) {
+          const [a, b] = [(2 * i + 1) / size - 1, (2 * j + 1) / size - 1];
+          const w = (1 + a * a + b * b) ** -1.5;
+          const c = (f * size + j) * size + i;
+          all += w;
+          if (cells[c * CHANNELS + 1]! + (climate[c * CLIMATE] ?? 0) < cold) ice += w;
+          else if (water && cells[c * CHANNELS]! < 0) sea += w;
+        }
+  }
+  const lands = [COLORS.grass, COLORS.leaf2, COLORS.soil, COLORS.rock];
+  const land = [0, 1, 2].map((c) => lands.reduce((s, l) => s + reflects(l[c]!), 0) / lands.length) as unknown as V3;
+  const albedo = planetAlbedo({
+    sea: all ? sea / all : 0,
+    ice: all ? ice / all : 0,
+    land,
+    clouds: ENV.atmosphere.pressure > 0 ? ENV.atmosphere.clouds : 0,
+    air: AIR,
+  });
+  reflectedBy = { map, albedo };
+  return albedo;
+}
+
+/** The world's star system, for its aurora (its space weather, its oval, whether it goes round a giant). */
+let systemFor: { env: typeof ENV; system: ReturnType<typeof starSystem> } | null = null;
+const systemNow = () => {
+  if (systemFor?.env !== ENV) systemFor = { env: ENV, system: starSystem(ENV, SEED) };
+  return systemFor.system;
+};
+/**
+ * The aurora at a moment (aurora.ts, docs/real-sky-plan/05 phase 5), or none: no air to glow (under 0.05 bar, as the 2D's), no field and not a giant's moon.
+ * Its oval the system's (every star's wind in it), its strength its space weather, its breakups, its heights by its air, its lines' light by what its air is.
+ */
+export function auroraAt(time: number): AuroraNow | null {
+  if (ENV.atmosphere.pressure <= 0.05) return null;
+  const system = systemNow();
+  const activity = auroraActivity(system, SEED, time);
+  const oval = auroraOval(activity, system.planet.oval, system.giant !== null);
+  if (!oval) return null;
+  const dance = auroraDance(SEED, time, activity);
+  return { ...oval, activity, dance, kr: auroraKr(activity, dance), heights: auroraHeights(activity, BODY.scaleHeight), light: auroraLight(ENV, SUN_CD), seed: SEED };
+}
+/**
+ * The aurora as the sky draws it and lights the land by it: itself; its magnetic pole and the way away from the sun (the gate's land's frame, from the planet's
+ * middle); its light at the gate (aurora.ts auroraOnLand): on level ground, as a share of the star's light by colour as every body's is, from the way it comes
+ * from on the whole (its light on a face turned to it, so much that level ground has what it does); its light over the sky's upper half, a steradian, in the
+ * sky's units (the eye's meter's). Worked out again every two seconds of its time (it changes over minutes).
+ */
+export type AuroraSky = { now: AuroraNow; pole: V3; night: V3; land: V3; from: V3; sky: V3 };
+let auroraKept: { key: number; env: typeof ENV; facing: number; sky: AuroraSky | null } | null = null;
+function auroraSkyAt(time: number, h: Heavens): AuroraSky | null {
+  const key = Math.floor(time / 2000);
+  if (auroraKept?.key === key && auroraKept.env === ENV && auroraKept.facing === facing) return auroraKept.sky;
+  const now = auroraAt(time);
+  let sky: AuroraSky | null = null;
+  if (now) {
+    const pole = gateBasis(planetMade()?.place.latitude ?? ENV.day.latitude, facing).axis;
+    const night = h.sun.map((c) => -c) as unknown as V3;
+    const on = auroraOnLand(now, UP, pole, night, RADIUS / 1000);
+    const star = starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation);
+    // (On a face turned to it as much as level ground's share: never more than three times level ground's, from low down.)
+    const facingUp = Math.max(1 / 3, on.from[1]);
+    const land = on.light.map((c, i) => c / facingUp / Math.max(1e-9, star[i]!)) as unknown as V3;
+    sky = { now, pole, night, land, from: on.from, sky: on.sky };
+  }
+  auroraKept = { key, env: ENV, facing, sky };
+  return sky;
+}
