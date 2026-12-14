@@ -20,6 +20,8 @@ import { AURORA_UNIT } from './glAurora.ts';
 import { NEIGHBOUR_SIDE, type Ground } from './maps/ground.ts';
 import type { Turn } from './neighbours.ts';
 import { PLANET_AIR_GLSL, type PlanetAir } from './planetAir.ts';
+import { FAR_FROM, HOME_DISC } from './space.ts';
+import { SMALLEST } from '../system/surfaceTexture.ts';
 
 type V3 = readonly [number, number, number];
 /**
@@ -27,7 +29,7 @@ type V3 = readonly [number, number, number];
  * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
  * (from the gate's land's ways to the system's, by columns).
  */
-export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[]; /** Its system's other planets. */ planets?: SkyPlanet[] };
+export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[]; /** Its system's other planets. */ planets?: SkyPlanet[]; /** The sun's light at the eye beside the planet's (out in space: space.ts sunFrom); 1 near the planet. */ sunLight?: number };
 /**
  * The giant the world goes round as the sky has it from the eye (world.ts clockFrom): its way, its radius over its distance, its axis, where its prime
  * meridian faces; where the planet's middle is from the eye, and its radius, in the giant's distance (its shadow on the giant); its face (heavens.ts).
@@ -43,9 +45,10 @@ export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
  * (none airless), whether it is a plain Lambert ball (a giant), what its ground reflects on the mean, its whole by its phase (`spread`: planetAir.ts spreadOf),
  * how far out its air is drawn (`reach`, its radii). The planet's own light on it, a share of the star's by colour (`shine`: planetshine, phase 5). Its
  * ground on its disc, once baked (phase 2; maps/ground.ts): its place among the sky's grounds, what takes a way of the gate's land onto its map now
- * (neighbours.ts groundTurn).
+ * (neighbours.ts groundTurn). Which of the system's planets it is, its ground to ask for once it shows (world.ts askShownGrounds: -1 the gate's world's own, from
+ * far out; null none: a giant, the Earth's planets).
  */
-export type SkyPlanet = { at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
+export type SkyPlanet = { index: number | null; at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
 export type SkyGround = { slot: number; of: Ground; turn: Turn };
 /** So many bands, ringlets and other suns the sky draws at most: shared giant.ts rolls up to 11 bands and 9 ringlets; a triple has two other suns. */
 export const GIANT_BANDS = 12;
@@ -53,12 +56,17 @@ export const RINGLETS = 10;
 export const SUNS = 2;
 
 export const MOONS = 4;
-/** So many other planets a system has at most (shared system.ts planetsOf: four inside the gate's world's orbit, six outside). */
-export const PLANETS = 10;
+/**
+ * So many planets the sky draws at most: as many as a system has other than the gate's world (shared system.ts planetsOf: four inside its orbit, six outside),
+ * and the gate's world itself from far out (docs/real-sky-plan/10 phase 6), its ground in the last place.
+ */
+export const PLANETS = 11;
 /** Where their grounds are (one picture of six layers each, a cube's faces, in their places: SkyGround `slot`); their airs (`AIR_TEXELS` a planet, a row each). */
 const PLANET_GROUND_UNIT = 30;
 const PLANET_AIR_UNIT = 31;
 const AIR_TEXELS = 6;
+/** Their grounds' levels, from NEIGHBOUR_SIDE down to the smallest a ground is made (surfaceTexture.ts mipsOf). */
+const GROUND_LEVELS = Math.log2(NEIGHBOUR_SIDE / SMALLEST) + 1;
 /** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
 const SUN_SIZE = 0.00465;
 
@@ -302,6 +310,8 @@ export function eyeFor({ sky, below, ground, land, sun }: { sky: number; below: 
   const eye = la >= WEBER ? day(seen) : (day(WEBER / cd) * seesFrom(WEBER)) / seesFrom(la);
   return Math.min(ADAPT.most, Math.max(ADAPT.least, eye));
 }
+/** Out in space, a planet's disc is metered as it is from so wide (its radius, radians) to so wide on: from 0.1 to 1.5 degrees (glSky360.ts `see`). */
+const DISC_SEEN = [0.1 * (Math.PI / 180), 1.5 * (Math.PI / 180)] as const;
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
 const GLARE = 0.15;
 /** A star at magnitude 0, as a share of the Sun's light from Earth: 10^(-0.4 x 26.74). */
@@ -740,7 +750,8 @@ void main() {
   vec3 glare = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   vec3 c;
-  vec3 through = sunThrough(max(0.0, u_globe.y), d.y);
+  // (Far out, where the planet is a disc among the others, nothing of its air round the eye: its own air is on its disc, space.ts HOME_DISC.)
+  vec3 through = u_globe.y < ${HOME_DISC - 1}.0 ? sunThrough(max(0.0, u_globe.y), d.y) : vec3(1.0);
   // (Through the weather's fog and dust that way, up to where they thin out, their light with them: glsl.ts airAt, as the land.)
   vec2 mist_ = mistAlong(1.0, 0.0) * vec2(u_mist.y, u_mist.w) / max(d.y, 0.004);
   float veiled_ = exp(-mist_.x - mist_.y);
@@ -754,7 +765,8 @@ void main() {
     c = mix(c, asSeen(mistLight_ / max(1.0 - veiled_, 1e-4)), 1.0 - veiled_);
   }
   // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
-  if (u_globe.x > 0.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px), u_globe.x);
+  // (Its ball from space, till it is drawn as its system's other planets are, far out: space.ts HOME_DISC.)
+  if (u_globe.x > 0.0 && u_globe.y < ${HOME_DISC - 1}.0) c = mix(c, globeOver(asSeen(u_globe.z * beyond), normalize(way), px), u_globe.x);
   if (u_auroraOn.y > 0.5) c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(u_globe.z * aurora));
   // The sun's glare in the eye, over all.
   c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - asSeen(glare));
@@ -848,19 +860,21 @@ export class Sky360 {
     const gl = this.gl;
     for (const p of planets) {
       const g = p.ground;
-      if (!g || g.slot >= PLANETS || g.of.side !== NEIGHBOUR_SIDE || this.grounds?.in[g.slot] === g.of) continue;
+      // (A larger one, the gate's world's own: from its level as large as theirs down.)
+      const from = Math.log2(g ? g.of.side / NEIGHBOUR_SIDE : 0);
+      if (!g || g.slot >= PLANETS || !Number.isInteger(from) || from < 0 || g.of.faces[0]!.length - from < GROUND_LEVELS || this.grounds?.in[g.slot] === g.of) continue;
       gl.activeTexture(gl.TEXTURE0 + PLANET_GROUND_UNIT);
       if (!this.grounds) {
         const tex = gl.createTexture()!;
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
-        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, g.of.faces[0]!.length, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         this.grounds = { tex, in: new Array(PLANETS).fill(null) };
       } else gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.grounds.tex);
-      g.of.faces.forEach((mips, f) => mips.forEach((texels, level) => {
+      g.of.faces.forEach((mips, f) => mips.slice(from, from + GROUND_LEVELS).forEach((texels, level) => {
         const side = NEIGHBOUR_SIDE >> level;
         gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, 6 * g.slot + f, side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, texels);
       }));
@@ -1071,7 +1085,7 @@ export class Sky360 {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    this.metered(air);
+    this.metered(air, sky);
   }
 
   /**
@@ -1079,7 +1093,7 @@ export class Sky360 {
    * two later; the eye opening for the dusk and the night (a power of how much darker the sky is than a low sun's, ADAPT: not all the way, the night stays
    * dark), quickly as the light grows, slowly as it fades. Without floats, by the sun's height (the 2D's).
    */
-  private metered(air: Aloft) {
+  private metered(air: Aloft, sky: SkyNow) {
     const gl = this.gl;
     const now = performance.now();
     const dt = Math.min(1, Math.max(0, (now - (this.meter?.at ?? now)) / 1000));
@@ -1154,7 +1168,13 @@ export class Sky360 {
       }, 0);
       // (And the aurora's light over the sky, as the land under it sees it: aurora.ts auroraOnLand.)
       const aurora = g.aurora ? g.exposure * lum(g.aurora.sky) : 0;
-      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
+      // (Out in space, past FAR_FROM of the planet's radii (docs/real-sky-plan/10 phase 6): no longer the planet under the eye filling its view, but the
+      // brightest disc in view, the planet's or one of its system's others', as bright as its day side is on the whole and as much as it is big enough to
+      // look at (a degree and a half across all of it); and the sun's light where the eye is.)
+      const disc = (p: SkyPlanet) => (g.exposure * lum(p.light.map((c, i) => c * g.star[i]!))) / (Math.PI * Math.sin(p.wide) ** 2) * smooth(DISC_SEEN[0], DISC_SEEN[1], p.wide);
+      const out = sky.sunLight !== undefined && RADIUS + air.y > FAR_FROM * RADIUS;
+      if (meter.scale > 0 && out) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + aurora, below: 0, ground: Math.max(0, ...(sky.planets ?? []).map(disc)), land, sun: sun * (sky.sunLight ?? 1) }, air.high, SUN_CD / g.exposure);
+      else if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
       // (In a room, as much as it sees of it: its walls' light (what they reflect, some 0.25, of its lamps' and of the day its openings let in) in the
       // meter's units, as the land's; the eye by its threshold of seeing there as anywhere.)
       if (meter.scale > 0 && this.room.share > 0) {
@@ -1428,7 +1448,7 @@ export class Sky360 {
   }
 
   /** What SKY_GLSL needs, for a program in use. */
-  setSky({ u }: Made, { look, sun, eclipsed, suns = [] }: SkyNow) {
+  setSky({ u }: Made, { look, sun, eclipsed, suns = [], sunLight = 1 }: SkyNow) {
     const gl = this.gl;
     // The air between the eye and what it sees (glsl.ts airAt): the planet's, per metre.
     const air = this.view.air?.globe.air;
@@ -1480,7 +1500,7 @@ export class Sky360 {
       const most = Math.max(1e-9, ...through.map((c, i) => c * eye.globe.star[i]!));
       this.sunTint = through.map((c, i) => (c * eye.globe.star[i]!) / most) as [number, number, number];
       this.sunLeft = (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]);
-      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen);
+      gl.uniform4f(u.u_glare, ...(eye.globe.star.map((c, i) => c * through[i]! * k * sunLight) as [number, number, number]), (1 - look.overcast.opacity) * (1 - 0.98 * eclipsed) * veiled(sun[1]) * this.sunSeen);
     }
   }
 
@@ -1501,7 +1521,8 @@ export class Sky360 {
     // (The star's own light at the planet: its disc as bright as all of it; a star's at magnitude 0 a share of the Sun's from Earth; the air bending light as much
     // as it is thick, Earth's 1.)
     const globe = (aloft ?? this.view.air)?.globe;
-    gl.uniform4f(u.u_sun!, ...((globe?.star ?? [1, 1, 1]) as [number, number, number]), 1);
+    // (Out in space as bright as it is from there: its disc's own brightness the same, as big as it is from there.)
+    gl.uniform4f(u.u_sun!, ...((globe?.star ?? [1, 1, 1]) as [number, number, number]), sky.sunLight ?? 1);
     gl.uniform1f(u.u_starLight!, STAR_LIGHT);
     if (u.u_aurora) {
       gl.activeTexture(gl.TEXTURE0 + AURORA_UNIT);

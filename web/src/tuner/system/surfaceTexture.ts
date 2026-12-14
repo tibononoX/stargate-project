@@ -12,7 +12,7 @@ import { F, FIELDS, fieldsAt, paint, type C3, type Palette, type Widths } from '
 /** Its texels a face's side (on an Earth some 10 km); the finer level read everywhere (cells of some 26 km on an Earth); its smallest copy's side. */
 export const SIDE = 1024;
 export const LEVEL = 1;
-const SMALLEST = 8;
+export const SMALLEST = 8;
 
 /** How big a texel of a face of `side` is at (a, b) on it (each -1 to 1), radians: a cube's texels shrink towards its corners. */
 export function texelOf(side: number, a: number, b: number): number {

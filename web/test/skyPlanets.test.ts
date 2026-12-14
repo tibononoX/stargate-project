@@ -201,7 +201,7 @@ describe('the other planets in the sky', () => {
     expect(sky).toMatch(/\* \(1\.0 - before\) \* \(1\.0 - planetOver\)/);
     // (Behind the moons and the giant: what they cover hides it too.)
     expect(sky.indexOf('float planetOver = 0.0;')).toBeLessThan(sky.indexOf('beyond *= 1.0 - cover;'));
-    expect(source('world.ts')).toContain('planets: planetsOf(clock.heavens),');
+    expect(source('world.ts')).toContain('planets: planetsFrom(clock.heavens, null),');
   });
 });
 
@@ -334,7 +334,7 @@ describe('their ground (phase 2): its map made, its ground baked, laid on its di
     for (const [sc, tc, a, face] of [['-d.z', '-d.y', 'x', 0], ['d.z', '-d.y', 'x', 1], ['d.x', 'd.z', 'y', 2], ['d.x', '-d.z', 'y', 3], ['d.x', '-d.y', 'z', 4], ['-d.x', '-d.y', 'z', 5]] as const)
       expect(sky).toContain(`vec3(${sc} / a.${a}, ${tc} / a.${a}, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, ${face}.0)`);
     // (Linear, as the land's colours are read: its texels written in sRGB, decoded by the card.)
-    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, g.of.faces[0]!.length, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);');
+    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);');
     expect(source('world.ts')).toContain('return g ? groundLight(n, g.mean) : n;');
   });
 });
@@ -382,6 +382,6 @@ describe('their light both ways (phase 5)', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('face_ += u_sun.rgb * a5_.rgb * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);');
     expect(sky).toContain('...p.shine, 0,');
-    expect(source('world.ts')).toContain('return neighbourLightsOf(h, all, planetReflects(), RADIUS).flatMap(');
+    expect(source('world.ts')).toContain('const list = neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(');
   });
 });

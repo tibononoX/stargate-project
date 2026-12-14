@@ -21,10 +21,29 @@ const J2 = 1.08e-3;
 const FREE_TILT = 6;
 
 /** A moon of the game's sky (skyClock's, in its order) on its own orbit: its plane's axis (the system's frame), how far off (m), how big (m). */
-type MoonOrbit = { axis: Vec3; distance: number; radius: number; period: number; offset: number; tint: number; surface: MoonSurface };
-/** One of the system's other planets: its body on the system map, its place in the system, its radius (m), the light it gets beside the gate's world's. */
-type PlanetOrbit = { id: string; index: number; radius: number; light: number };
-type System = { map: SystemBodies; moons: MoonOrbit[]; sunRadius: number; starId: string; star: Star; others: { id: string; star: Star }[]; giant: { body: SystemBody; radius: number; face: GiantFace } | null; planets: PlanetOrbit[] };
+type MoonOrbit = { axis: Vec3; distance: number; radius: number; mass: number; period: number; offset: number; tint: number; surface: MoonSurface };
+/**
+ * One of the system's other planets: its body on the system map, its place in the system, its radius (m), the light it gets beside the gate's world's; its
+ * mass (the Earth's 1) and how far its own pull holds (`sphere`, m: its Hill sphere's radius round its stars).
+ */
+type PlanetOrbit = { id: string; index: number; radius: number; light: number; mass: number; sphere: number };
+type System = {
+  map: SystemBodies;
+  moons: MoonOrbit[];
+  sunRadius: number;
+  starId: string;
+  star: Star;
+  others: { id: string; star: Star }[];
+  giant: { body: SystemBody; radius: number; face: GiantFace; mass: number; sphere: number } | null;
+  planets: PlanetOrbit[];
+  /** The gate's world's own mass and how far its pull holds round what it goes round (m). */
+  home: { mass: number; sphere: number };
+};
+/**
+ * How far a body's own pull holds against what it goes round (its Hill sphere's radius, Hill 1878): its distance from it times the cube root of a third of
+ * its mass over that one's; the same units in, the distance's out.
+ */
+export const hillOf = (distance: number, mass: number, host: number) => distance * Math.cbrt(mass / (3 * Math.max(1e-30, host)));
 
 /**
  * Each kind of giant's geometric albedo, as measured (Mallama, Krobusek and Pavlov 2017, the V band): Jupiter's 0.538, Saturn's globe 0.499, Uranus's
@@ -165,20 +184,33 @@ function systemOf(env: Environment, seed: number): System {
     const u = unit3(Math.abs(plane[2]) < 0.9 ? cross3(plane, [0, 0, 1]) : cross3(plane, [1, 0, 0]));
     const line = plus(times(u, Math.cos(node)), cross3(plane, u), Math.sin(node));
     const axis = unit3(plus(times(plane, Math.cos(tilt)), cross3(line, plane), Math.sin(tilt)));
-    moons[b.skyMoon] = { axis, distance: km * 1000, radius: b.world.radiusKm * 1000, period: t.period, offset: t.offset, tint: t.tint, surface: b.surface ?? 'rock' };
+    moons[b.skyMoon] = { axis, distance: km * 1000, radius: b.world.radiusKm * 1000, mass: b.world.mass, period: t.period, offset: t.offset, tint: t.tint, surface: b.surface ?? 'rock' };
   }
   // (Its sun as big as it is from there: a dead star a point.)
   const sunRadius = Math.max(2e-4, systemSky(stars, env, seed, 0).sunSize * SUN_RADIUS_AU);
   // (Its other suns: a close pair's second, a far companion; the giant it goes round, if it is a giant's moon.)
   const others = map.bodies.filter((b) => b.role === 'star' && b.id !== stars.star.id && b.star).map((b) => ({ id: b.id, star: b.star! }));
-  const giant = host?.giant && host.world ? { body: host, radius: host.world.radiusKm * 1000, face: giantFace(host.giant, giantAtmosphere(host.giant, seed, { temperature: stars.star.temperature, starlight: stars.orbit.starlight })) } : null;
+  // (What the planets go round: a close pair or a triple's inner pair together, else the star.)
+  const starsMass = stars.stars.slice(0, stars.layout === 'close pair' || stars.layout === 'triple' ? 2 : 1).reduce((s, st) => s + st.mass, 0) / EARTH_SUNS;
+  const giant =
+    host?.giant && host.world
+      ? {
+          body: host,
+          radius: host.world.radiusKm * 1000,
+          face: giantFace(host.giant, giantAtmosphere(host.giant, seed, { temperature: stars.star.temperature, starlight: stars.orbit.starlight })),
+          mass: host.world.mass,
+          sphere: hillOf((host.orbit?.distance ?? 1) * AU_KM * 1000, host.world.mass, starsMass),
+        }
+      : null;
   // (Its other planets, the giant it may go round aside: each where the system map has it, lit by its star as much as the system says.)
   const gateLight = stars.planets.find((p) => p.gate)?.insolation ?? stars.orbit.starlight;
   const planets = map.bodies.flatMap((b): PlanetOrbit[] => {
     if (b.role !== 'planet' || !b.planet || b.planet.gate || !b.world) return [];
-    return [{ id: b.id, index: stars.planets.indexOf(b.planet), radius: b.world.radiusKm * 1000, light: b.planet.insolation / Math.max(1e-12, gateLight) }];
+    const sphere = hillOf((b.orbit?.distance ?? 1) * AU_KM * 1000, b.world.mass, starsMass);
+    return [{ id: b.id, index: stars.planets.indexOf(b.planet), radius: b.world.radiusKm * 1000, light: b.planet.insolation / Math.max(1e-12, gateLight), mass: b.world.mass, sphere }];
   });
-  const system = { map, moons: moons.filter(Boolean), sunRadius, starId: stars.star.id, star: stars.star, others, giant, planets };
+  const home = { mass, sphere: hillOf(far * 1000, mass, hostMass) };
+  const system = { map, moons: moons.filter(Boolean), sunRadius, starId: stars.star.id, star: stars.star, others, giant, planets, home };
   made = { env, seed, system };
   return system;
 }
@@ -190,26 +222,30 @@ export type Heavens = {
   /** The way to the sun, a unit long; how big it looks, its radius, radians. */
   sun: V3;
   sunRadius: number;
+  /** How far the sun is (m), its mass (the Earth's 1); the gate's world's own mass and how far its pull holds (m: heavens.ts hillOf). */
+  sunFar: number;
+  sunMass: number;
+  home: { mass: number; sphere: number };
   /**
    * Each moon: where it is (m), its radius (m), how far round it is from its sun, radians (0: new), its colour (0 grey to 1 ochre); its ground (the
    * star system map's), what it reflects by it (`albedo`, its colour aside: albedoOf) and how it darkens away from full (`law`: lawOf).
    */
-  moons: { at: V3; radius: number; elongation: number; tint: number; surface: MoonSurface; albedo: number; law: PhaseLaw }[];
+  moons: { at: V3; radius: number; mass: number; elongation: number; tint: number; surface: MoonSurface; albedo: number; law: PhaseLaw }[];
   /**
    * Its other suns (a close pair's second, a far companion): the way to each, how big it looks (its radius, radians), its light at the planet as a share
    * of the sun's (its luminosity over its distance squared, beside the sun's), its surface's temperature (K), whether it is farther than the sun (the
    * sun hides it where they meet; else it hides the sun), how much of it the sun or the giant hides, how much of the sun it hides.
    */
-  suns: { way: V3; radius: number; share: number; temperature: number; behind: boolean; hidden: number; hides: number }[];
+  suns: { way: V3; radius: number; share: number; temperature: number; behind: boolean; hidden: number; hides: number; far: number; mass: number }[];
   /** The giant it goes round, or none: where it is (m, from the planet's middle), its radius (m), its axis, where its prime meridian faces, its face. */
-  giant: { at: V3; radius: number; axis: V3; meridian: V3; face: GiantFace } | null;
+  giant: { at: V3; radius: number; axis: V3; meridian: V3; face: GiantFace; mass: number; sphere: number } | null;
   /**
    * The system's other planets (docs/real-sky-plan/08 phase 1), the giant it goes round aside: which (its place in the system's planets), the way to it (a
    * unit long: so far off it is where it is from anywhere on the planet), how far (m), its radius (m), the way to its sun from it, the light it gets
    * beside the planet's, whether it is nearer than its sun (crossing it, it hides it); its north pole's way and where its prime meridian faces (phase 2:
    * its ground on its disc, as the system map turns it).
    */
-  planets: { index: number; way: V3; far: number; radius: number; sun: V3; light: number; before: boolean; axis: V3; meridian: V3 }[];
+  planets: { index: number; way: V3; far: number; radius: number; sun: V3; light: number; before: boolean; axis: V3; meridian: V3; mass: number; sphere: number }[];
   /** The planet's hour at the gate, 0 to 24, and its share of its day (0.5 noon): the game's. */
   hour: number;
   phase: number;
@@ -266,7 +302,7 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const elongation = (turned - Math.floor(turned)) * TURN;
     const sunward = unit3(plus(toSun, m.axis, -dot3(toSun, m.axis)));
     const way = plus(times(sunward, Math.cos(elongation)), cross3(m.axis, sunward), Math.sin(elongation));
-    return { at: into(times(way, m.distance)), radius: m.radius, elongation, tint: m.tint, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
+    return { at: into(times(way, m.distance)), radius: m.radius, mass: m.mass, elongation, tint: m.tint, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
   });
   // (The giant, as near as it is; its axis the gate's world's, as the map has it, and its spin.)
   const giantNow = giant && {
@@ -275,6 +311,8 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     axis: into(giant.body.axis),
     meridian: into(giant.body.facing(now)),
     face: giant.face,
+    mass: giant.mass,
+    sphere: giant.sphere,
   };
   const sunWay = into(toSun);
   const sunFar = Math.hypot(...sub3(places.get(starId)!, home));
@@ -298,6 +336,8 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
       behind,
       hidden: Math.max(behind ? covered(radius, sunRadius, apartSun) : 0, byGiant),
       hides: behind ? 0 : covered(sunRadius, radius, apartSun),
+      far: far * AU_KM * 1000,
+      mass: s.mass / EARTH_SUNS,
     };
   });
   const starAt = places.get(starId)!;
@@ -306,9 +346,9 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const to = sub3(at, home);
     const far = Math.hypot(...to);
     const body = map.byId.get(p.id)!;
-    return { index: p.index, way: into(unit3(to)), far: far * AU_KM * 1000, radius: p.radius, sun: into(unit3(sub3(starAt, at))), light: p.light, before: far < sunFar, axis: into(body.axis), meridian: into(body.facing(now)) };
+    return { index: p.index, way: into(unit3(to)), far: far * AU_KM * 1000, radius: p.radius, sun: into(unit3(sub3(starAt, at))), light: p.light, before: far < sunFar, axis: into(body.axis), meridian: into(body.facing(now)), mass: p.mass, sphere: p.sphere };
   });
-  return { axes, sun: sunWay, sunRadius, moons: heavens, suns, giant: giantNow, planets, hour: clock.hour, phase: clock.phase };
+  return { axes, sun: sunWay, sunRadius, sunFar: sunFar * AU_KM * 1000, sunMass: star.mass / EARTH_SUNS, home: system.home, moons: heavens, suns, giant: giantNow, planets, hour: clock.hour, phase: clock.phase };
 }
 
 /** A moon's albedo, its colour aside: what the sky draws it by (glSky360.ts) and what it lights the land by (world.ts), its maria darkening it to about the Moon's 0.12. */

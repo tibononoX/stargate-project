@@ -160,6 +160,17 @@ export function neighbourOf(system: StarSystem, env: Environment, seed: number, 
 /** With air, a Lambert ball's: two thirds of what it reflects; airless, as the Moon is to its ground, its full as bright as what its ground reflects. */
 const geometricOf = (reflected: V3, airless: boolean) => (airless ? reflected : reflected.map((c) => (2 / 3) * c)) as unknown as V3;
 
+/** What the sky draws a planet by (glSky360.ts SkyPlanet): how bright it is by its phase, its air, what its ground reflects on the mean. */
+export type AsDrawn = Pick<Neighbour, 'geometric' | 'law' | 'air' | 'lambert' | 'mean'>;
+/**
+ * The gate's world itself as the sky draws its system's other planets (docs/real-sky-plan/10 phase 6: from far out, a disc and then a dot): what it reflects on
+ * the whole (`reflects`: world.ts planetReflects), its air as theirs, its ground's mean (its own baked ground's).
+ */
+export function homeAsDrawn(env: Environment, body: PlanetBody, reflects: V3, mean: V3): AsDrawn {
+  const airless = env.atmosphere.pressure < NO_AIR;
+  return { geometric: geometricOf(reflects, airless), law: airless ? lawOf(env.biome === 'ice' ? 'ice' : 'rock') : null, air: airOf(env, body), lambert: false, mean };
+}
+
 /** Every other planet of the gate's world's system, in its order. */
 export function neighboursOf(system: StarSystem, env: Environment, seed: number): Neighbour[] {
   const bodies = systemBodies(system, env, seed);
@@ -430,16 +441,28 @@ export function turned(q: Turn, v: V3): V3 {
  * The system's other planets as the sky and the land have them (docs/real-sky-plan/08 phases 1 and 5), each with its world (`all`): how big it is (its radius
  * over its distance), its phase angle (between its sun from it and the eye from it), its light at the planet by colour, a share of the star's
  * (`neighbourLight`: as the sky draws it, as it lights the land); the planet's own light on it, a share of the star's, by colour (planetshine, as on the moons:
- * what the planet reflects on the whole, `reflected`, by its phase seen from there, as big as it is from there; `radius` the planet's, m).
+ * what the planet reflects on the whole, `reflected`, by its phase seen from there, as big as it is from there; `radius` the planet's, m). Seen from `eye` (m, from
+ * the planet's middle, in its land's frame: phase 6, space.ts): its way (`way`), how far and how big it is from there, its phase there; the planet's light
+ * on it as it is wherever one sees it from.
  */
-export function neighbourLightsOf(h: Pick<Heavens, 'planets' | 'sun'>, all: readonly Neighbour[], reflected: V3, radius: number): { n: Neighbour; p: Heavens['planets'][number]; wide: number; alpha: number; light: V3; shine: V3 }[] {
+export function neighbourLightsOf(
+  h: Pick<Heavens, 'planets' | 'sun'>,
+  all: readonly Neighbour[],
+  reflected: V3,
+  radius: number,
+  eye: V3 = [0, 0, 0],
+): { n: Neighbour; p: Heavens['planets'][number]; way: V3; far: number; wide: number; alpha: number; light: V3; shine: V3 }[] {
   return h.planets.flatMap((p) => {
     const n = all.find((x) => x.index === p.index);
     if (!n) return [];
-    const wide = Math.min(0.9999, p.radius / p.far);
-    const alpha = Math.acos(Math.max(-1, Math.min(1, -(p.sun[0] * p.way[0] + p.sun[1] * p.way[1] + p.sun[2] * p.way[2]))));
-    const k = planetshine(p.way.map((c) => c * p.far) as unknown as V3, h.sun, radius);
-    return [{ n, p, wide, alpha, light: neighbourLight(n, alpha, p.light, wide), shine: reflected.map((c) => c * k) as unknown as V3 }];
+    const at = p.way.map((c) => c * p.far) as unknown as V3;
+    const to = at.map((c, i) => c - eye[i]!);
+    const far = Math.hypot(...to);
+    const way = to.map((c) => c / far) as unknown as V3;
+    const wide = Math.min(0.9999, p.radius / far);
+    const alpha = Math.acos(Math.max(-1, Math.min(1, -(p.sun[0] * way[0] + p.sun[1] * way[1] + p.sun[2] * way[2]))));
+    const k = planetshine(at, h.sun, radius);
+    return [{ n, p, way, far, wide, alpha, light: neighbourLight(n, alpha, p.light, wide), shine: reflected.map((c) => c * k) as unknown as V3 }];
   });
 }
 
@@ -447,7 +470,7 @@ export function neighbourLightsOf(h: Pick<Heavens, 'planets' | 'sun'>, all: read
  * Its light at the eye by colour, as a share of the star's at the home planet: its geometric albedo, by its phase (`alpha`, radians: between its sun and the
  * eye, from it), the light it gets beside the home planet's (`light`), and how big it looks (`wide`: its radius over its distance).
  */
-export function neighbourLight(n: Pick<Neighbour, 'geometric' | 'law'>, alpha: number, light: number, wide: number): V3 {
+export function neighbourLight(n: Pick<AsDrawn, 'geometric' | 'law'>, alpha: number, light: number, wide: number): V3 {
   const phase = n.law ? moonPhase(alpha, n.law) : lambertPhase(alpha);
   return n.geometric.map((c) => c * phase * light * wide * wide) as unknown as V3;
 }
