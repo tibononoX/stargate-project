@@ -422,18 +422,21 @@ export function chartOf(b: Body, a: Aloft, x: number, z: number, frame: readonly
   const v = ownWay(frame, a.v);
   return { ...b, at: [x, r - radius, z], v: [v[0] / k, v[1], v[2] / k], q: unit(times(conj(quatOf(frame[0]!, frame[1]!, frame[2]!)), a.q)), w: a.w };
 }
+/** Within so many of its radii of a body, how fast that body goes is counted by its guard (`flownAloft`); beyond, it is taken as still. */
+export const MOVING_NEAR = 50;
 /**
  * It kept from the planet's middle, `dt` s on (`flown`, in a frame of its own where it is, level as the land would lie under it: `frame`, globe.ts frameAt),
  * nothing under it: its planet's pull as the square of how far it is (`gravity` at `radius`), the land's frame's turning under it (`spin`, in the land's
  * frame), what the air there lets it go (`air`, so high over the sea, `sea`); its radio altimeter reading its height over the sea's sphere (it is
  * kept from coming down on it faster than it could stop: `closingAt`), and over each other body about it (`bodies`, where each is in the same frame,
- * its radius and how fast it goes there, m/s: docs/jumper-plan/12).
+ * its radius and how fast it goes there, m/s: docs/jumper-plan/12). Carried with a moon (jumperSpace.ts carryOf): its planet's pull so much (`own`, 0 to
+ * 1) and the moon's (`pulls`: where each pulling body is, G times its mass).
  */
 export function flownAloft(
   b: Body,
   a: Aloft,
   ask: Readonly<Record<FlightAxis, number>>,
-  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3 },
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number; bodies?: readonly { at: V3; radius: number; v?: V3 }[]; drift?: V3; own?: number; pulls?: readonly { at: V3; mu: number }[] },
   frame: (up: V3) => readonly V3[],
   dt: number,
   f: Flight = FLIGHT,
@@ -446,7 +449,13 @@ export function flownAloft(
   const field: Field = (at, v) => {
     const p = add(a.p, landWay(L, [at[0], at[1] - y0, at[2]]));
     const d = Math.hypot(...p);
-    const pull = add([0, 0, 0], p, -mu / (d * d * d));
+    // (Its world's pull, so much of it as is not a moon's that carries it (`own`), and that moon's: jumperSpace.ts carryOf.)
+    let pull = add([0, 0, 0], p, (-mu * (world.own ?? 1)) / (d * d * d));
+    for (const o of world.pulls ?? []) {
+      const off = add(p, o.at, -1);
+      const e = Math.hypot(...off);
+      if (e > 0) pull = add(pull, off, -o.mu / (e * e * e));
+    }
     return ownWay(L, add(pull, spun(world.spin, landWay(L, v), p)));
   };
   const local: Body = { ...b, at: [0, y0, 0], v: ownWay(L, a.v), q: unit(times(conj(qL), a.q)), w: a.w, asleep: false, touching: false };
@@ -455,7 +464,9 @@ export function flownAloft(
     const off = add(a.p, o.at, -1);
     const d = Math.hypot(...off);
     const out: V3 = [off[0] / d, off[1] / d, off[2] / d];
-    return { way: ownWay(L, out), height: d - o.radius - STANDS, goes: o.v ? dot(o.v, out) : 0 };
+    // (How fast it closes counted only near it: farther, every body going round with the game's sky (sixty times its world's own day) is swept by at
+    // up to some light-speeds, and the guard would brake for it for ever.)
+    return { way: ownWay(L, out), height: d - o.radius - STANDS, goes: o.v && d - o.radius < MOVING_NEAR * o.radius ? dot(o.v, out) : 0 };
   });
   const next = flown(
     local,

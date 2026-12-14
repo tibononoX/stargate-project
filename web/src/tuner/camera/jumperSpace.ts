@@ -162,3 +162,63 @@ export function keptOut(p: V3, v: V3, bodies: readonly { at: V3; radius: number;
   }
   return { p, v, hit: false };
 }
+
+/**
+ * How near a moon carries the jumper with it wholly, m (docs/jumper-plan/12, after phase 3; the owner: "the jumper didn't automatically match the moon's
+ * orbit speed relative to its parent planet. It should happen on its own just like the ground matching"): its sphere of influence round its planet
+ * (Laplace's, a (m/M)^(2/5): our Moon's some 66,000 km, 38 of its radii), never under MOON_REACH_LEAST of its own radii. From twice that it comes in.
+ * `from`, how far it is from its planet's middle, m; the masses, Earth's.
+ */
+export function moonReach(moon: { radius: number; mass: number }, from: number, planetMass: number): number {
+  const sphere = from * Math.pow(Math.max(0, moon.mass) / Math.max(1e-12, planetMass), 0.4);
+  return Math.max(MOON_REACH_LEAST * moon.radius, sphere);
+}
+/** Never nearer than so many of its radii does a moon carry the jumper wholly (a moon too light to hold much round it). */
+export const MOON_REACH_LEAST = 6;
+
+/**
+ * A moon carrying the jumper with it: which (its key), how much (0 to 1: wholly within its reach, `moonReach`, none from twice that, smoothly between),
+ * where it is and how fast it goes in the frame the jumper is kept in (m, m/s), its radius, its pull (m³/s²: G times its mass), its reach.
+ *
+ * In the game the moons go round on its clock, which turns its sky sixty times as fast as its worlds' own day (shared EARTH_PACE): in the frame the jumper
+ * is flown in (its world's, turning with its own day), a moon goes by at hundreds of km/s on a curve no drive could follow (some hundreds of g). So, as the
+ * planets' motions round the sun are not added when another one's pull holds it (`rebased`), near a moon it goes with it: carried along with the moon,
+ * its own speed from then on the moon's way of seeing it; its drive holding it still by the moon, the moon's pull on it in place of its planet's.
+ */
+export type Carry = { key: string; share: number; at: V3; v: V3; moved: V3; radius: number; mu: number; reach: number };
+export function carryOf(p: V3, moons: readonly { key: string; at: V3; v: V3; moved?: V3; radius: number; mass: number; reach: number }[]): Carry | null {
+  let best: Carry | null = null;
+  for (const m of moons) {
+    const d = Math.hypot(...add(p, m.at, -1));
+    const t = Math.min(1, Math.max(0, (2 * m.reach - d) / m.reach));
+    const share = t * t * (3 - 2 * t);
+    if (share > 0 && (!best || share > best.share)) best = { key: m.key, share, at: m.at, v: m.v, moved: m.moved ?? [0, 0, 0], radius: m.radius, mu: GM_EARTH * m.mass, reach: m.reach };
+  }
+  return best;
+}
+/**
+ * How far the jumper is carried this beat, m: as far as the moon moved, by how much it carries it (`moved`: the sky worked out again now and then, its
+ * moon stepping with it, the jumper stepping with the moon, both drawn where they are).
+ */
+export const carriedBy = (c: Carry | null): V3 => (c ? [c.moved[0] * c.share, c.moved[1] * c.share, c.moved[2] * c.share] : [0, 0, 0]);
+/** The frame the jumper is flown in, carried so much with a moon (`carryOf`): how fast it goes, m/s (none, `[0, 0, 0]`). */
+export const carriedV = (c: Carry | null): V3 => (c ? [c.v[0] * c.share, c.v[1] * c.share, c.v[2] * c.share] : [0, 0, 0]);
+/** Every body's speed as the carried frame sees it (`carriedV`). */
+export function seenCarried<B extends { v: V3 }>(bodies: readonly B[], c: Carry | null): B[] {
+  const k = carriedV(c);
+  return bodies.map((b) => ({ ...b, v: add(b.v, k, -1) }));
+}
+/**
+ * While a moon is not yet carrying it wholly, how much of its speed is still not taken on, m/s, and how long till it is, s, at the speed the jumper closes
+ * on it there (`v`, its own in the carried frame, with its drive's part); none if it is not closing; none at all once wholly carried, or under `least`.
+ */
+export function moonMatching(c: Carry | null, p: V3, v: V3, least: number): { speed: number; seconds: number | null } | null {
+  if (!c || c.share >= 1) return null;
+  const speed = (1 - c.share) * Math.hypot(...c.v);
+  if (speed < least) return null;
+  const off = add(p, c.at, -1);
+  const d = Math.hypot(...off);
+  // (Its speed against the moon's: the moon goes by as much of its own as is not carried yet.)
+  const closing = -dot(add(v, c.v, -(1 - c.share)), off) / Math.max(1, d);
+  return { speed, seconds: closing > 1 ? Math.max(0, d - c.reach) / closing : null };
+}

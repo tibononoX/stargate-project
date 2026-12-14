@@ -49,6 +49,9 @@ export function matchingOf(seen: V3, drove: V3, spin: V3, r: number, bear: numbe
   return { speed: left, seconds: left / push };
 }
 
+/** What it is matching (the ground's turning, `GROUND SPIN`; a moon, its name), how fast that still goes against it, m/s, how long till matched, s. */
+export type Matching = { what: string; speed: number; seconds: number | null };
+
 export type Hud = {
   /**
    * Hover (pods in) or flight (out), or space, in flight mode out of its world's air (docs/jumper-plan/12 phase 2, jumperSpace.ts); its throttle (the
@@ -76,8 +79,11 @@ export type Hud = {
   orbit: { apo: number; peri: number } | null;
   /** In space mode, the most it may go there, m/s, and the body that holds it back (its name; none in open space). */
   space: { most: number; by: string | null } | null;
-  /** Matching the ground's turning (`matchingOf`): how fast the ground still goes against it, m/s, and how long that takes, s. */
-  matching: { speed: number; seconds: number } | null;
+  /**
+   * Matching what it is coming to (`what`): the ground's turning (`matchingOf`) or a moon's motion (jumperSpace.ts moonMatching); how fast that still goes
+   * against it, m/s, and how long that takes, s (none: not closing on it).
+   */
+  matching: Matching | null;
   /** Its frame's axes, where it goes and what pushes it, as the diagram draws them (across, up). */
   axes: readonly [number, number][];
   going: [number, number];
@@ -97,7 +103,7 @@ export function hudOf(
   radio: number,
   sea: number,
   gravity: number,
-  more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null; space?: { drive: number; most: number; by: string | null } | null; seen?: V3; top?: number; matching?: { speed: number; seconds: number } | null } = {},
+  more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null; space?: { drive: number; most: number; by: string | null } | null; seen?: V3; top?: number; matching?: Matching | null; over?: number } = {},
 ): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
@@ -131,8 +137,9 @@ export function hudOf(
     pitch,
     roll,
     speed,
-    altitude: b.at[1] - sea,
-    radio: Math.max(0, radio),
+    // (Carried with a moon: its height over the moon's ground, `over`.)
+    altitude: more.over ?? b.at[1] - sea,
+    radio: Math.max(0, more.over ?? radio),
     g: Math.hypot(...felt) / G,
     axes: [onDiagram([1, 0, 0]), onDiagram([0, 1, 0]), onDiagram([0, 0, 1])],
     going: onDiagram(kept([v[0] / most, v[1] / most, v[2] / most])),
