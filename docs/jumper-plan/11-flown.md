@@ -182,3 +182,6 @@ jumperpowerdown.wav mostly hum): kept as made after the clip.
 Hz, 118 over it), then close tones from 270 to 920 Hz where the clip's had its strongest, swelling, a touch of 1.94 kHz, stopped short at 0.6 s; some
 -25 dB at its loudest. "the dashboard light should only be on if someone is in the front seats, if those seats are empty then the dashboard is powered
 off": its dashboard lit only while a pilot's seat is taken, powered or not (lampsAsked `seated`, not kept; CameraTrial.tsx), its sound each time.
+"Just make the cockpit roof sound a little bit different", "let them fade longer, they stop too abrutply": the cockpit's lamps overhead a step higher
+(its hum 66 Hz, its tones 12 % higher and spread a little: roofOf), the aft's as before; every lamp sound fading over some 0.3 s at its end, no longer
+cut short (rendered offline: down 25 dB in 0.2 s, gone by 0.4 s).
