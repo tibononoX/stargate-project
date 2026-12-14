@@ -306,5 +306,6 @@ describe("the jumper's target kept as one goes (docs/jumper-plan/13-nav.md phase
     expect(page).toContain('          onTarget={setNavTarget}\n');
     expect(page).toContain('if (navTargetAsk.current) [nav.target, navTargetAsk.current] = [navTargetAsk.current.target, null];\n      navTargetNow.current = nav.target;');
     expect(source('camera.css')).toContain(".star-map .sm-card .sm-target-set[aria-pressed='true'] {");
+    expect(source('camera.css')).toContain(':is(#sm, .star-map) .sm-bodies button:has(.sm-target-row) {\n  grid-template-columns: 10px auto 1fr auto;');
   });
 });

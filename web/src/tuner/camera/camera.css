@@ -1165,11 +1165,15 @@
   color: rgb(255, 190, 90);
   border-color: rgba(255, 190, 90, 0.7);
 }
+/* (Its row a column more for it, on the same line: the rows are a grid of three, features/starMap.css.) */
+:is(#sm, .star-map) .sm-bodies button:has(.sm-target-row) {
+  grid-template-columns: 10px auto 1fr auto;
+}
 .star-map .sm-bodies .sm-target-row {
-  flex: none;
+  align-self: center;
   width: 7px;
   height: 7px;
-  margin-left: 6px;
+  margin: 0 3px 0 2px;
   border: 2px solid rgb(255, 190, 90);
   transform: rotate(45deg);
 }
