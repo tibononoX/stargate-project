@@ -5,6 +5,7 @@
 // it (CameraTrial.tsx, jumperFly.ts flownAloft `ground`). In its body's own ways: x its prime meridian (its face to its planet), y east of it, z its axis.
 // Pure.
 import { seededRandom } from '@stargate/shared';
+import { complexFrom, crater, CRATER_SHAPE, cratersOver, shallower, wornOf, youngShare } from './craters.ts';
 
 type V3 = readonly [number, number, number];
 
@@ -18,23 +19,8 @@ const LUMPIEST = 20_000;
  * bombardment times what a giant draws onto its moons (`rate`), ice or rock, its pull at its ground (m/s²).
  */
 export type RockSurface = { age: number; rate: number; ice: boolean; gravity: number };
-/** Rule 2.9: craters over 1 km per km² on a surface so many Gyr old (the Moon's chronology, Neukum et al.): 0.0008 for 1 Gyr, 0.06 for 4. */
-export const craters1km = (age: number) => 5.44e-14 * (Math.exp(6.93 * age) - 1) + 8.38e-4 * age;
-/** Craters wider than `d` km per km² on a surface (rule 2.9): as D^-2 over 1 km, D^-3 under, never past the equilibrium, 0.08 / D². */
-export function cratersOver(d: number, s: Pick<RockSurface, 'age' | 'rate'>): number {
-  const n = craters1km(s.age) * s.rate;
-  return Math.min(0.08 / (d * d), d >= 1 ? n / (d * d) : n / (d * d * d));
-}
-/** A fresh crater stays bright, its rays too, so long (Gyr: rule 2.9, 2.11), then space darkens it. */
-export const RAYS_LAST = 1;
-/**
- * The share of the craters so wide (`d`, km) still bright with rays: those made in the last RAYS_LAST, at today's steady rate, among all it shows (those
- * of its whole age, or under the equilibrium those not yet worn away by the next ones: the smaller, the younger).
- */
-export function youngShare(d: number, s: Pick<RockSurface, 'age' | 'rate'>): number {
-  const young = 8.38e-4 * Math.min(RAYS_LAST, s.age) * s.rate * (d >= 1 ? 1 / (d * d) : 1 / (d * d * d));
-  return Math.min(1, young / Math.max(1e-30, cratersOver(d, s)));
-}
+// (Its craters by rule 2.9, as every world's: craters.ts, docs/CRATER_PLAN.md phase 1, its numbers the same as were written here.)
+export { craters1km, cratersOver, RAYS_LAST, youngShare } from './craters.ts';
 /**
  * A moon's surface (rule 2.9): as old as its system (`age`, Gyr: nothing renews a small rock), its system's bombardment, unknown, seeded 0.3 to 3 (stream
  * 2010 of the system's seed), times what a giant draws onto its moons, 2 to 4 (its own seed's stream 78); ice or rock; its pull at its ground.
@@ -113,8 +99,8 @@ export function rockShape(seed: number, radius: number, surface: RockSurface = {
   const [lo, hi] = [MESH_CRATERS_FROM * km, 0.9 * km];
   const over = (d: number) => cratersOver(d, surface);
   const count = Math.min(MOST_CRATERS, Math.floor(area * over(lo) + random()));
-  const soft = surface.ice ? 0.7 : 1;
-  const complexFrom = ((surface.ice ? 1.5 : 3) * 9.80665) / Math.max(1e-6, surface.gravity);
+  const soft = surface.ice ? CRATER_SHAPE.softOnIce : 1;
+  const complexKm = complexFrom(surface.gravity, surface.ice);
   const sizes = Array.from({ length: count }, () => {
     const target = random() * over(lo);
     if (target <= over(hi)) return hi;
@@ -130,10 +116,10 @@ export function rockShape(seed: number, radius: number, surface: RockSurface = {
     const way = wayOf(random(), random());
     const wide = d / (2 * km);
     // (Worn by its age and by those that fell on it since; the youngest still as made.)
-    const worn = random() < youngShare(d, surface) ? 1 : 0.3 + 0.7 * (1 - random()) ** 2;
-    const complex = d > complexFrom;
-    const shallower = complex ? (complexFrom / d) ** 0.7 : 1;
-    return { way, at: way.map((x) => x * baseOf(axes, lumps, way)) as unknown as V3, wide, deep: 0.4 * wide * worn * soft * shallower, rim: 0.072 * wide * worn * soft * shallower, complex };
+    const worn = random() < youngShare(d, surface) ? 1 : wornOf(random());
+    // (As made, a fifth of its diameter deep, its rim 0.036 of it, its radius `wide`: craters.ts CRATER_SHAPE, depthsOf.)
+    const k = 2 * wide * worn * soft * shallower(d, complexKm);
+    return { way, at: way.map((x) => x * baseOf(axes, lumps, way)) as unknown as V3, wide, deep: CRATER_SHAPE.deep * k, rim: CRATER_SHAPE.rim * k, complex: d > complexKm };
   });
   // (Its finer craters: in each size, its cells' share holding one, as many over a cell as there are of the smallest it may hold, twice for what of a
   // lattice its ground passes by; of those the young, over the sixteen cells of the coarser lattice their rays are laid on, at most RAYED: under the
@@ -150,18 +136,6 @@ export function rockShape(seed: number, radius: number, surface: RockSurface = {
     wear.push(1 - share);
   }
   return { radius, axes, lumps, craters, fine: { fill, young, wear }, surface };
-}
-
-/**
- * A crater's height over its ground so far from its middle (`s`: over its bowl's radius), a share of its radius: a simple one's bowl and rim; a complex
- * one's flat floor, its walls, its central peak; nothing far off.
- */
-function crater(s: number, deep: number, rim: number, complex: boolean): number {
-  if (s >= 2) return 0;
-  if (s >= 1) return rim * Math.exp(-9 * (s - 1) ** 2);
-  if (!complex) return deep * (s * s - 1) + rim * s ** 6;
-  const t = Math.min(1, Math.max(0, (s - 0.55) / 0.45));
-  return -deep + (deep + rim) * t * t * (3 - 2 * t) + 0.3 * deep * Math.exp(-((s / 0.12) ** 2));
 }
 
 /** How far its ground is from its middle along a way in its body's own ways (`way`, any length), m. */
