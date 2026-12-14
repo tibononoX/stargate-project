@@ -290,6 +290,13 @@ describe('so in the page', () => {
     expect(source('glSky360.ts')).toContain('const planets = (sky.planets ?? []).filter((p) => p.moon === undefined || !this.apart.has(p.moon)).slice(0, PLANETS);');
   });
 
+  it('its time on the graphics card counted with the sky\'s, never within the sky\'s own timing (cardTimer.ts: one timer at a time)', () => {
+    expect(gl).toMatch(/this\.timer\?\.begin\('sky'\);\n    \(this\.rockR \?\?= new RockRenderer\(this\.gl\)\)\.draw\([^\n]*\n    this\.timer\?\.end\('sky'\);/);
+    // (Each place it is drawn from out of any 'sky' pair: every begin('sky') closed before the next rock.)
+    const pairs = gl.split("this.timer?.begin('sky');").slice(1).map((after) => after.slice(0, after.indexOf("this.timer?.end('sky');")));
+    for (const inside of pairs) expect(inside).not.toContain('this.drawRock(');
+  });
+
   it('its relief finer than its mesh by its light alone, never by moving it', () => {
     const rock = source('glRock.ts');
     expect(rock).toContain('vec3 lit_n = normalize(n - u_turn * across);');

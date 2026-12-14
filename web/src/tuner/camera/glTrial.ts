@@ -1521,7 +1521,10 @@ export class TrialRenderer {
   private drawRock(see: readonly number[], r: RockView, v: TrialView) {
     const { eye } = v;
     const px = (2 * r.reach * v.focal * v.dpr) / Math.max(1, Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z));
+    // (Timed with the sky, a body of it drawn near: cardTimer.ts. Never drawn within the sky's own timing, whose end this would take.)
+    this.timer?.begin('sky');
     (this.rockR ??= new RockRenderer(this.gl)).draw(see, r, [eye.x, eye.y, eye.z], px, this.rockLightOf(v, r));
+    this.timer?.end('sky');
   }
 
   /** The puddle jumper, in the world's light as the land is, as the eye is open (docs/real-sky-plan/05). */
