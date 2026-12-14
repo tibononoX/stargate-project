@@ -48,8 +48,15 @@ export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
  * (neighbours.ts groundTurn). Which of the system's planets it is, its ground to ask for once it shows (world.ts askShownGrounds: -1 the gate's world's own, from
  * far out; null none: a giant, the Earth's planets, a moon); its finer ground once it is near and big (`near`: docs/real-sky-plan/10 phase 7).
  */
-export type SkyPlanet = { index: number | null; near?: SkyGround | null; at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
+export type SkyPlanet = { index: number | null; near?: SkyGround | null; close?: SkyClose | null; at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
 export type SkyGround = { slot: number; of: Ground; turn: Turn };
+/**
+ * The planet whose pull holds the eye, close (docs/real-sky-plan/10 phase 7): its highest land over its sea, its radii (its relief in its finer ground's alpha:
+ * maps/groundWorker.ts; 0 none); the sun's radius from it, radians; its moons, each where it is from its middle and its radius, its radii, and its light
+ * on it, a share of the star's, by colour, as much as it is lit; its air's own glow at night (world.ts glowOf: its light a radius of its layer's middle, a
+ * share of the Sun's light from Earth a steradian; its layer's middle and half width, its radii).
+ */
+export type SkyClose = { relief: number; sun: number; moons: { at: V3; radius: number; light: V3 }[]; glow: V3; glowAt: readonly [number, number] };
 /** So many bands, ringlets and other suns the sky draws at most: shared giant.ts rolls up to 11 bands and 9 ringlets; a triple has two other suns. */
 export const GIANT_BANDS = 12;
 export const RINGLETS = 10;
@@ -408,8 +415,38 @@ uniform highp sampler2D u_planetAirs;
 // Their grounds, once baked (maps/ground.ts): what takes a way of the gate's land onto each one's map (a turn); their cubes' faces, six layers each, linear (sRGB).
 uniform vec4 u_planetTurn[${PLANETS}];
 uniform mediump sampler2DArray u_planetGrounds;
-// The near one's finer ground (docs/real-sky-plan/10 phase 7: its row's sixth texel's w 1), its faces six layers, linear (sRGB).
+// The near one's finer ground (docs/real-sky-plan/10 phase 7: its row's sixth texel's w 1), its faces six layers, linear (sRGB), its heights in its alpha.
 uniform mediump sampler2DArray u_planetNear;
+// The one whose pull holds the eye, close (SkyClose): which it is (-1 none); its relief's height, the sun's radius from it, how many moons; its moons where
+// they are and their radii, and their light on it; its air's glow, a radius of its layer, and its layer's middle and half width.
+uniform int u_near;
+uniform vec3 u_nearClose;
+uniform vec4 u_nearMoons[${NEAR_MOONS}];
+uniform vec3 u_nearMoonLight[${NEAR_MOONS}];
+uniform vec3 u_nearGlow;
+uniform vec2 u_nearGlowAt;
+// How much of a disc of angular radius a one of radius b hides, their middles apart (radians): heavens.ts covered.
+float discCover(float a, float b, float apart) {
+  if (apart >= a + b) return 0.0;
+  if (apart <= abs(b - a)) return b >= a ? 1.0 : (b * b) / (a * a);
+  float x = (apart * apart + a * a - b * b) / (2.0 * apart);
+  float y = apart - x;
+  float lens = a * a * acos(clamp(x / a, -1.0, 1.0)) - x * sqrt(max(0.0, a * a - x * x)) + b * b * acos(clamp(y / b, -1.0, 1.0)) - y * sqrt(max(0.0, b * b - y * y));
+  return clamp(lens / (3.1415927 * a * a), 0.0, 1.0);
+}
+// Its air's glow along a way passing so far from its middle (its radii) outside it, its layer met along it: a few steps along it.
+vec3 nearGlowPast(float rho) {
+  float top = 1.0 + u_nearGlowAt.x + 3.0 * u_nearGlowAt.y;
+  if (rho >= top) return vec3(0.0);
+  float half_ = sqrt(top * top - rho * rho);
+  float sum = 0.0;
+  for (int k = 0; k < 12; k++) {
+    float s = half_ * ((float(k) + 0.5) / 6.0 - 1.0);
+    float h = sqrt(rho * rho + s * s) - 1.0 - u_nearGlowAt.x;
+    sum += exp(-h * h / (u_nearGlowAt.y * u_nearGlowAt.y));
+  }
+  return u_nearGlow * sum * half_ / 6.0;
+}
 out vec4 o;
 ${PLANET_AIR_GLSL}
 // A way turned by a turn (neighbours.ts turned).
@@ -570,19 +607,59 @@ void main() {
       if (disc_ > 0.0) {
         // (Its ground there once baked, else its mean: read as fine as a pixel covers of it.)
         vec3 g_ = a3_.rgb;
+        // (In the sun as much as its ground there is turned to it: its relief, close.)
+        float lit_ = 1.0;
         if (a4_.w >= 0.0 || a5_.w > 0.5) {
           vec3 at_ = cubeAt(planetTurned(u_planetTurn[i], n_));
           float lod_ = log2(max(1.0, px * ${NEIGHBOUR_SIDE}.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));
-          if (a5_.w > 0.5) g_ = textureLod(u_planetNear, at_, lod_ + ${Math.log2(GROUND_SIDE / NEIGHBOUR_SIDE)}.0).rgb;
-          else g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;
+          if (a5_.w > 0.5) {
+            float fine_ = log2(max(1.0, px * ${GROUND_SIDE}.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));
+            vec4 f_ = textureLod(u_planetNear, at_, fine_);
+            g_ = f_.rgb;
+            // (Its slopes as steep as they are (never steeper from space: TERRAIN_RULES section 9), from its heights a texel apart at the pixel's own
+            // scale, as the sun lights them: Lambert's, over what level ground there would have.)
+            if (i == u_near && u_nearClose.x > 0.0) {
+              vec3 m_ = normalize(planetTurned(u_planetTurn[i], n_));
+              vec3 sm_ = planetTurned(u_planetTurn[i], s_);
+              vec3 e1_ = normalize(cross(m_, abs(m_.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+              vec3 e2_ = cross(m_, e1_);
+              float step_ = 1.5707963 / ${GROUND_SIDE}.0 * exp2(max(fine_, 0.0));
+              float h1_ = textureLod(u_planetNear, cubeAt(normalize(m_ + step_ * e1_)), fine_).a;
+              float h2_ = textureLod(u_planetNear, cubeAt(normalize(m_ + step_ * e2_)), fine_).a;
+              vec3 nr_ = normalize(m_ - u_nearClose.x * ((h1_ - f_.a) * e1_ + (h2_ - f_.a) * e2_) / step_);
+              float level_ = dot(m_, sm_);
+              if (level_ > 0.0) lit_ = clamp(max(0.0, dot(nr_, sm_)) / max(level_, 0.02), 0.0, 3.0);
+            }
+          } else g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;
         }
         float mu_ = sqrt(max(0.0, 1.0 - q_ * q_));
-        face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, s_), c_);
+        // (Its moons' shadows on it, close: how much of the sun each hides from there.)
+        float shade_ = 0.0;
+        if (i == u_near) for (int k = 0; k < ${NEAR_MOONS}; k++) {
+          if (float(k) >= u_nearClose.z) break;
+          vec3 v_ = u_nearMoons[k].xyz - n_;
+          float t = dot(v_, s_);
+          if (t <= 0.0) continue;
+          float far_ = length(v_);
+          shade_ = max(shade_, discCover(u_nearClose.y, asin(min(0.9999, u_nearMoons[k].w / far_)), atan(length(v_ - s_ * t), t)));
+        }
+        face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_ * lit_, mu_, dot(n_, s_), c_) * (1.0 - shade_);
         // (And the planet's own light on it, lit from where the eye nearly is: its dark side's glow, as the moons' planetshine; its light per light on it.)
         face_ += u_sun.rgb * a5_.rgb * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);
+        // (Close: its moons' light on it, each from where it is (its night side lit as the Moon lights the Earth's); its air's own glow, through its layer.)
+        if (i == u_near) {
+          for (int k = 0; k < ${NEAR_MOONS}; k++) {
+            if (float(k) >= u_nearClose.z) break;
+            vec3 w_ = normalize(u_nearMoons[k].xyz);
+            face_ += u_sun.rgb * u_nearMoonLight[k] * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, w_), dot(w_, way));
+          }
+          face_ += u_nearGlow * u_nearGlowAt.y * 1.7724539 / max(mu_, 0.05);
+        }
       }
       // (Its air round its limb: what a way grazing it meets, lit as it is there.)
       if (a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_ = whole_ * planetLimb(a0_, a1_, a2_, max(q_, 1.0), dot(t_ / max(off_, 1e-12), s_), c_);
+      // (Close, its air's glow along its limb: the band seen edge on from space.)
+      if (i == u_near && a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_ += nearGlowPast(max(1.0, off_ / sin(r_)));
     }
     beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_ + limb_ * (1.0 - disc_) * shown_;
     if (u_planetSun[i].w > 0.5) planetOver = max(planetOver, disc_);
@@ -1627,6 +1704,20 @@ export class Sky360 {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.grounds?.tex ?? this.noGrounds());
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.u_planetGrounds!, PLANET_GROUND_UNIT);
+    // (The one whose pull holds the eye, close: its relief, the sun's size from it, its moons, its air's glow.)
+    const close = planets.findIndex((p) => p.close);
+    const c = close >= 0 ? planets[close]!.close! : null;
+    gl.uniform1i(u.u_near!, close);
+    if (c) {
+      const moons = c.moons.slice(0, NEAR_MOONS);
+      gl.uniform3f(u.u_nearClose!, c.relief, c.sun, moons.length);
+      if (moons.length) {
+        gl.uniform4fv(u.u_nearMoons!, moons.flatMap((m) => [...m.at, m.radius]));
+        gl.uniform3fv(u.u_nearMoonLight!, moons.flatMap((m) => [...m.light]));
+      }
+      gl.uniform3fv(u.u_nearGlow!, c.glow);
+      gl.uniform2f(u.u_nearGlowAt!, c.glowAt[0], c.glowAt[1]);
+    }
     // (And the near one's finer ground, or none.)
     const near = this.nearGround(planets);
     gl.activeTexture(gl.TEXTURE0 + PLANET_NEAR_UNIT);

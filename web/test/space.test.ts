@@ -309,9 +309,39 @@ describe('a neighbour near (phase 7)', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('export const PLANETS = GROUND_SLOTS + NEAR_MOONS;');
     expect(sky).toContain('const PLANET_NEAR_UNIT = 25;');
-    expect(sky).toContain('if (a5_.w > 0.5) g_ = textureLod(u_planetNear, at_, lod_ + ${Math.log2(GROUND_SIDE / NEIGHBOUR_SIDE)}.0).rgb;');
+    expect(sky).toContain('vec4 f_ = textureLod(u_planetNear, at_, fine_);');
     expect(sky).toContain('...p.shine, p.near ? 1 : 0,');
     expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, NEAR_LEVELS, gl.SRGB8_ALPHA8, GROUND_SIDE, GROUND_SIDE, 6);');
     expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * GROUND_SLOTS);');
+  });
+});
+
+describe('a neighbour close (phase 7, finished)', () => {
+  it('lights its relief by its heights, as steep as they are, from its finer ground read at its own scale', () => {
+    const worker = source('maps/groundWorker.ts');
+    expect(worker).toContain('if (relief) for (let k = 0; k < map.cells.length; k += CHANNELS) top = Math.max(top, map.cells[k]!);');
+    expect(worker).toContain('if (heights) for (let t = 0; t < side * side; t++) texels[t * 4 + 3] = Math.round((255 * Math.min(top, Math.max(0, heights[t]!))) / top);');
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('float fine_ = log2(max(1.0, px * ${GROUND_SIDE}.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));');
+    expect(sky).toContain('vec3 nr_ = normalize(m_ - u_nearClose.x * ((h1_ - f_.a) * e1_ + (h2_ - f_.a) * e2_) / step_);');
+    expect(sky).toContain('if (level_ > 0.0) lit_ = clamp(max(0.0, dot(nr_, sm_)) / max(level_, 0.02), 0.0, 3.0);');
+    expect(sky).toContain('face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_ * lit_, mu_, dot(n_, s_), c_) * (1.0 - shade_);');
+    expect(source('world.ts')).toContain('const fine = it.near?.of.top ?? 0;');
+  });
+
+  it('takes its moons\' shadows and their light, and its air\'s glow; puts its moons in its own shadow', () => {
+    const sky = source('glSky360.ts');
+    // (A disc hiding another as heavens.ts covered has it, for each moon before its sun from a place on it.)
+    for (const line of ['if (apart >= a + b) return 0.0;', 'if (apart <= abs(b - a)) return b >= a ? 1.0 : (b * b) / (a * a);', 'float x = (apart * apart + a * a - b * b) / (2.0 * apart);'])
+      expect(sky).toContain(line);
+    expect(sky).toContain('shade_ = max(shade_, discCover(u_nearClose.y, asin(min(0.9999, u_nearMoons[k].w / far_)), atan(length(v_ - s_ * t), t)));');
+    expect(sky).toContain('face_ += u_sun.rgb * u_nearMoonLight[k] * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, w_), dot(w_, way));');
+    expect(sky).toContain('face_ += u_nearGlow * u_nearGlowAt.y * 1.7724539 / max(mu_, 0.05);');
+    expect(sky).toContain('if (i == u_near && a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_ += nearGlowPast(max(1.0, off_ / sin(r_)));');
+    const world = source('world.ts');
+    expect(world).toContain('const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, held.radius / planetFar)), apart);');
+    expect(world).toContain('const light = neighbourLight(n, alpha, held.light, wide).map((c) => c * lit) as unknown as V3;');
+    expect(world).toContain('const k = 8e-10 / (at[1] * Math.sqrt(Math.PI));');
+    expect(source('CameraTrial.tsx')).toContain("const phase = (number('phase', 37) * Math.PI) / 180;");
   });
 });

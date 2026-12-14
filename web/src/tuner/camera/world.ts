@@ -5,7 +5,7 @@ import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/at
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import { GROUND_SLOTS, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
+import { GROUND_SLOTS, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
@@ -412,6 +412,9 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
   const host = held && all.find((n) => n.index === held.index);
   if (held && host) {
     const pAt = held.way.map((c) => c * held.far);
+    const sunAt = h.sun.map((c) => c * h.sunFar);
+    const sunR = h.sunRadius * h.sunFar;
+    const closeMoons: SkyClose['moons'] = [];
     const moons = held.moons.flatMap((m) => {
       const to = m.at.map((c, i) => c - from[i]!);
       const mFar = Math.hypot(...to);
@@ -419,13 +422,28 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
       const wide = Math.min(0.9999, m.radius / mFar);
       const alpha = Math.acos(Math.max(-1, Math.min(1, -(held.sun[0] * way[0] + held.sun[1] * way[1] + held.sun[2] * way[2]))));
       const n = moonDrawn(m.albedo, m.law);
-      const light = neighbourLight(n, alpha, held.light, wide);
+      // (In its planet's shadow as much as the planet hides its sun from it: covered by it, wholly in its shadow, partly in its penumbra.)
+      const toSun = sunAt.map((c, i) => c - m.at[i]!);
+      const toPlanet = pAt.map((c, i) => c - m.at[i]!);
+      const [sunFarM, planetFar] = [Math.hypot(...toSun), Math.hypot(...toPlanet)];
+      const apart = Math.acos(Math.max(-1, Math.min(1, toSun.reduce((sum, c, i) => sum + c * toPlanet[i]!, 0) / (sunFarM * planetFar))));
+      const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, held.radius / planetFar)), apart);
+      // (Its light on its planet, from where it is, as much as it is lit: the planet's night side lit by its moons, as the Moon lights the Earth's.)
+      closeMoons.push({ at: toPlanet.map((c) => -c / held.radius) as unknown as V3, radius: m.radius / held.radius, light: neighbourLight(n, apart, held.light, Math.min(0.9999, m.radius / planetFar)).map((c) => c * lit) as unknown as V3 });
+      const light = neighbourLight(n, alpha, held.light, wide).map((c) => c * lit) as unknown as V3;
       if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
       // (Its planet's light on its dark side, as the planet's on its own moons: planetshine.)
       const k = planetshine(m.at.map((c, i) => c - pAt[i]!) as unknown as V3, held.sun, held.radius);
       return [{ index: null, at: way, wide: Math.asin(wide), sun: held.sun, light, before: mFar < sunFar, air: null, lambert: false, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(null), shine: host.reflects.map((c) => c * k) as unknown as V3, ground: null, far: mFar }];
     });
     list.push(...moons.sort((a, b) => b.wide - a.wide).slice(0, NEAR_MOONS));
+    // (The planet itself, close: its relief as its finer ground has it, the sun's size from it, its moons' light and shadows on it, its air's own glow.)
+    const it = list.find((p) => p.index === held.index);
+    if (it) {
+      const fine = it.near?.of.top ?? 0;
+      const glow = glowOf(host);
+      it.close = { relief: fine / held.radius, sun: Math.asin(Math.min(0.9999, sunR / Math.hypot(...sunAt.map((c, i) => c - pAt[i]!)))), moons: closeMoons.slice(0, NEAR_MOONS), glow: glow.light, glowAt: glow.at };
+    }
   }
   const far = Math.hypot(...from);
   if (far > HOME_DISC * RADIUS) {
@@ -440,6 +458,25 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
   }
   // (The farthest drawn first, the nearer over it: a moon before its planet, a planet before another.)
   return list.sort((a, b) => b.far - a.far).map(({ far: _, ...p }) => p);
+}
+/**
+ * Another planet's air's own glow at night (airglow), as its world makes it (air.ts airLayers, lib/atmosphere.ts nightGlow): as bright straight up as the
+ * planet's own would be, the Earth's (some 1e-4 cd/m²), its light a radius of its layer's middle, a share of the Sun's light from Earth a steradian; its layer's
+ * middle and half width, its radii. None without air.
+ */
+const glows = new WeakMap<Neighbour, { light: V3; at: [number, number] }>();
+function glowOf(n: Neighbour): { light: V3; at: [number, number] } {
+  let g = glows.get(n);
+  if (g) return g;
+  const own = n.own;
+  if (!own || own.env.atmosphere.pressure <= 0.003) g = { light: [0, 0, 0], at: [0, 1] };
+  else {
+    const at = airLayers(own.env, own.body.scaleHeight * 1000, own.body.radiusKm * 1000).glow;
+    const k = 8e-10 / (at[1] * Math.sqrt(Math.PI));
+    g = { light: nightGlow(own.env.atmosphere).map((c) => c * k) as unknown as V3, at };
+  }
+  glows.set(n, g);
+  return g;
 }
 /** A moon of another planet as the sky draws it: airless, as bright full as its ground (heavens.ts albedoOf), darkening from full by its law; kept by its ground. */
 const moonsDrawn = new Map<string, AsDrawn>();

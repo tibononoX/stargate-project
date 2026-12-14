@@ -108,7 +108,7 @@ describe('the other planets\' air (phase 3)', () => {
     const air = source('planetAir.ts');
     expect(sky).toContain('${PLANET_AIR_GLSL}');
     expect(sky).toContain('uniform highp sampler2D u_planetAirs;');
-    expect(sky).toContain('face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, s_), c_);');
+    expect(sky).toContain('face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_ * lit_, mu_, dot(n_, s_), c_) * (1.0 - shade_);');
     expect(sky).toContain('beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_ + limb_ * (1.0 - disc_) * shown_;');
     // (Each planet's row: its gas and height (0 airless, -1 a plain ball), its dust and haze and g, what it takes and its clouds, its ground's mean and its
     // deck, its whole and its ground's place.)

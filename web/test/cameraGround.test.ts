@@ -87,15 +87,16 @@ describe("a near planet's finer ground (docs/real-sky-plan/10 phase 7)", () => {
     const finish = (from: number, to: number) => {
       for (let k = from; k < to; k++) {
         const { worker, job } = posted[k]!;
-        worker.onmessage!({ data: { faces: job.faces.map((face) => ({ face, mips: [new Uint8ClampedArray(4)] })), frame: [1, 0, 0, 0, 1, 0, 0, 0, 1], light: [0.3, 0.3, 0.3, 1] } });
+        worker.onmessage!({ data: { faces: job.faces.map((face) => ({ face, mips: [new Uint8ClampedArray(4)] })), frame: [1, 0, 0, 0, 1, 0, 0, 0, 1], light: [0.3, 0.3, 0.3, 1], ...(job.relief ? { top: 4620 } : {}) } });
       }
     };
     // (Its fine one asked for, then its small one later: the fine one first, in six workers of one face each, each making its map.)
     expect(fineGroundOf(11, 4)).toBeNull();
     neighbourGroundOf(11, 4, true);
-    expect(posted.map((p) => p.job)).toEqual([0, 1, 2, 3, 4, 5].map((f) => ({ seed: 11, neighbour: 4, side: GROUND_SIDE, faces: [f], given: null })));
+    // (With its relief: each texel's height in its alpha, its highest land given back, for the sky to light its slopes by: phase 7.)
+    expect(posted.map((p) => p.job)).toEqual([0, 1, 2, 3, 4, 5].map((f) => ({ seed: 11, neighbour: 4, side: GROUND_SIDE, faces: [f], given: null, relief: true })));
     finish(0, 6);
-    expect(fineIf(11, 4)).toMatchObject({ seed: 11, neighbour: 4, side: GROUND_SIDE });
+    expect(fineIf(11, 4)).toMatchObject({ seed: 11, neighbour: 4, side: GROUND_SIDE, top: 4620 });
     expect(fineGroundOf(11, 4)).toBe(fineIf(11, 4));
     // (Then its small one, apart: one worker.)
     expect(posted.slice(6).map((p) => p.job)).toEqual([{ seed: 11, neighbour: 4, side: NEIGHBOUR_SIDE, faces: [0, 1, 2, 3, 4, 5], given: null }]);

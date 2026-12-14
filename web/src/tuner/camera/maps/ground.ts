@@ -17,7 +17,7 @@ import type { FromGround, ToGround } from './groundWorker.ts';
  * A world's ground: its cube's six faces, each with its smaller copies, `side` texels a face; what takes a way of its ball onto its map (by columns); what
  * its ground reflects on the mean over its whole face (linear, by colour). `neighbour`: its place in its gate's world's system, if it is another planet there.
  */
-export type Ground = { seed: number; neighbour: number | null; side: number; faces: Uint8ClampedArray[][]; frame: number[]; mean: V3 };
+export type Ground = { seed: number; neighbour: number | null; side: number; faces: Uint8ClampedArray[][]; frame: number[]; mean: V3; top?: number };
 /** Texels a face's side: about 0.1° each, as fine as the map shows the planet at its nearest. */
 export const GROUND_SIDE = 512;
 /** A system's other planets': about 0.7° each (some 500 round its equator), as fine as the sky shows the nearest (some hundreds of pixels across). */
@@ -92,6 +92,7 @@ function next() {
   const parts = sharedBy(given, neighbour !== null && side > NEIGHBOUR_SIDE);
   const faces: Uint8ClampedArray[][] = [];
   let frame: number[] = [];
+  let top: number | undefined;
   const sum = [0, 0, 0, 0];
   let left = parts;
   const workers = Array.from({ length: parts }, (_, k) => {
@@ -99,12 +100,13 @@ function next() {
     worker.onmessage = (e: MessageEvent<FromGround>) => {
       for (const f of e.data.faces) faces[f.face] = f.mips;
       frame = e.data.frame;
+      top = e.data.top ?? top;
       e.data.light.forEach((v, c) => (sum[c]! += v));
       worker.terminate();
       if (--left > 0) return;
       const mean = [0, 1, 2].map((c) => sum[c]! / Math.max(1e-9, sum[3]!)) as unknown as V3;
       // (A finer one let go while it was being made: not kept.)
-      if (!dropped.delete(key)) grounds.set(key, { seed, neighbour, side, faces, frame, mean });
+      if (!dropped.delete(key)) grounds.set(key, { seed, neighbour, side, faces, frame, mean, ...(top !== undefined ? { top } : {}) });
       making = null;
       next();
       for (const f of told) f();
@@ -115,7 +117,8 @@ function next() {
       dropped.delete(key);
       next();
     };
-    worker.postMessage({ seed, neighbour, side, faces: [0, 1, 2, 3, 4, 5].filter((f) => f % parts === k), given } satisfies ToGround);
+    // (A near planet's finer ground with its relief: phase 7.)
+    worker.postMessage({ seed, neighbour, side, faces: [0, 1, 2, 3, 4, 5].filter((f) => f % parts === k), given, ...(neighbour !== null && side > NEIGHBOUR_SIDE ? { relief: true } : {}) } satisfies ToGround);
     return worker;
   });
 }

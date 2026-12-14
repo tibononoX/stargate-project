@@ -43,7 +43,7 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
    from the same map (512 a face, as the gate's world's for the system map, some 2 s in workers, made as it nears and let go as it falls behind), and it is
    drawn as a ball in the scene as the home planet is from space (globeGlsl.ts: its air over it, its night side, its clouds' veil; its moons round it), its
    land's levels not yet. Still no world loaded: a map and a picture.
-   **Done, 2026-12-14** ("Start phase 7"), in part. Once a neighbour's disc is some 250 pixels across (world.ts `FINE_FROM`), its ground as fine as the
+   **Done, 2026-12-14** ("Start phase 7", then "Finish phase 7"). Once a neighbour's disc is some 250 pixels across (world.ts `FINE_FROM`), its ground as fine as the
    gate's world's (512 a face, maps/ground.ts `fineGroundOf`) is made next, its six faces shared among up to six workers each making its map (4.4 s on 16
    threads; 12.7 s in one), drawn from a picture of its own (glSky360.ts `nearGround`, unit 25), one planet at a time; let go under 150 pixels with the
    card's copy (`letGoFine`). Its moons as the system map has them (heavens.ts `planets[].moons`) round the planet whose pull holds the eye, up to six
@@ -52,9 +52,22 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
    over it: a moon crossing its planet. Grounds' places (11) apart from the bodies drawn (17). Seen in the browser pane: seed 10's planet 6 (a desert world
    of 7,300 km radius) from six of its radii, 30° wide, its finer ground on it some 375 pixels across; at 90° wide its 1,850 km moon 33° off, grey and lit,
    the planet back on its small ground (100 pixels); no console error. The sky's program some 461 uniform vectors (437 before) of the card's 1,024 here.
-   Not done: drawn by globeGlsl.ts as the home planet is from space (its map's relief, its own air marched through, its weather's clouds; that needs its map's
-   cubes and its air's tables on the card): it is the sky's ball (phase 3's air, its clouds a veil) with a finer ground; its night side lit by the planet's
-   light alone (planetshine), not by its own moons' nor its airglow; its moons' shadows on it and its on them; a giant's other moons.
+   Finished: the home planet's land from space is drawn by the planet terrain renderer, for the one world a page holds (planet.ts, worldBlock.ts: a
+   second world in it is phase 8's own page); so the planet whose pull holds the eye has what that drawing has, in the sky's ball (glSky360.ts `u_near`,
+   world.ts `SkyClose`). Its relief, as steep as it is (TERRAIN_RULES section 9): each texel's height in its finer ground's alpha, a share of its highest
+   land (maps/groundWorker.ts `relief`; surfaceTexture.ts `bakeFace` gives the heights out, `mipsOf` keeps the alpha's mean), its slopes from its heights a
+   texel apart at the pixel's own scale, lit by its sun as Lambert's over what level ground has. Its moons' shadows on it (how much of the sun each hides
+   from a place on it: heavens.ts `covered` on the card, `discCover`), and the planet's on them (as much as it hides their sun, their light with it). Its
+   night side lit by its moons from where each is (their light on it as they are lit from there) and its air's own glow (airglow, as bright straight up as
+   the Earth's, world.ts `glowOf`), on its face and along its limb. Its air stays phase 3's: its single scattering in a flat layer and its limb out to nine
+   scale heights already are what a march through it gives. No weather's clouds: the home planet has none in Play in 3D either (the owner, 2026-12-11).
+   Fixed on the way: its finer ground was read at its small one's level. `?planet=6&phase=80` looks at it across its terminator. Seen in the browser
+   pane, seed 10's planet 6: its big moon's shadow on it (day 131, 21:15, from near its sun, a black ellipse a quarter of its radius, its half-shadow
+   some 3 pixels: its sun 0.07° from there); its relief, faint on this low desert world (its land up to 4.6 km), shown by its slopes lit from its sun's
+   side with 20 and 30 times the heights (taken back); in node, the big moon in its planet's shadow (day 132, 03:00) giving it no light and not drawn,
+   three hours either side lighting its night side at 3.6e-5 of its sun's light (some 15 times the Earth's full Moon). Not seen: its moonlit night side and
+   its airglow on the screen (the eye, set by its sunlit side, shows them black, as a camera would). Left: a moon in the shadow of a planet with air lit red
+   by it; a giant's other moons (REAL_SKY_PLAN item 6).
 8. **Down to it: loaded as the world**. Within a few of its radii (where the home planet's own land's levels begin to show from space), its own page made
    under cover as the wormhole hides the next world (voyage.ts: a frame inside this one; here its air's glow as one comes into it, or a fade over an
    airless one): planet.ts takes its world from the gate's world's seed and its place in the system (neighbours.ts: its Environment, its body, its seed;
