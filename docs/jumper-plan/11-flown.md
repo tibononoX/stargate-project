@@ -127,4 +127,17 @@ pods in, 2 s out, as it speeds up, less at once; in its Debug menu): from its le
 Then (with a still of the show's): "Rework the Hud to be in this style. It shouldn't obscure the view tho": a thin glowing blue frame notched above and
 below, its panels cut at the corners, faintly tinted and outlined pale, figures gold, graphics cyan, small tabs (Attitude, Vector, Thr, Flight data), its
 throttle a segmented level orange to yellow; nothing dark behind it (JumperHud.tsx, camera.css). Drawn here, not copied. Seen in the browser pane by day
-in the cockpit. Next, the owner's: its coming on as the show's does (a clip) and "the hud should be physicalized and mounted/displayed on the dashboard".
+in the cockpit.
+Then, "the hud should be physicalized and "mounted"/"displayed" on the dashboard's itself", "In front of the pilot seat, but if you pilot from the
+copilot, it should have its own as well", "it needs to be physically "attached" to the dashboard, aka not static on the screen": the overlay gone
+(JumperHud.tsx), the HUD drawn as a picture (hudPicture.ts, canvas 2D) on a pane of light before each pilot's seat, its foot on the dash's first step,
+leaning to face the seated eyes (glHudPane.ts, WebGL2, in the jumper's frame); a plot of its speed's last 6 s added. It comes on as in the owner's clip of
+the show: a shimmer across, the panel snapping in streaked, then what is in it filling in, the plot's bars one by one, its lines typed in; it fades as it
+powers down. From outside it is seen only through the windshield. Its top did not show over the windshield ("It's an issue with the glass, it doesn't
+want to show above it"): seen through, it marks no depth, and the land and sky beyond, drawn after the near range, covered it; now drawn once all the rest
+is (glTrial.ts `hudPasses`). A rail under it, tried, taken away ("the hud position is right but remove this rail"); a darker backing behind its panels and
+frame, its text larger and edged dark ("make the hud more readable (more background maybe?)"). Seen in the browser pane by day, and headless at night.
+At night flown, "You really need to make the cockpit light much much more dimmer at night tho", "Cockpit light should be more like ambient lights at night
+than this kind of "dome light"" (with a picture of an airliner's cockpit at night): the lamps overhead and their beams out (jumperHere.ts lampsDim,
+LAMPS_DIM.flying 0), its lit panels and the strips along its walls apart from them (ShipLook panels, glShip.ts u_panels) and as low as 0.001 of their light
+at night (panelsDim), the eye metered by them (cabinFor, CABIN.panels 30 lux at full); the HUD as bright as they let it be.

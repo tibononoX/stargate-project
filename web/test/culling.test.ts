@@ -39,6 +39,11 @@ describe('Play in 3D draws nothing the player cannot see', () => {
     expect(read('sunSeen.ts')).toMatch(/!inWindow\(see, sun\)\) return;/);
   });
 
+  it('the jumper’s HUD on its dashboard: only where the jumper itself is drawn, in the view, and only while it is on', () => {
+    expect(trial).toMatch(/if \(this\.shipNow && isIn\(this\.shipNow\)\) \{\n\s+this\.ship!\.drawIn\([^\n]*\n[^\n]*\n\s+if \(v\.jumper\) this\.hudPasses\.push\(/);
+    expect(read('glHudPane.ts')).toContain('if (!this.shown || !program || !this.texture || gl.isContextLost()) return;');
+  });
+
   it('the aurora, only while the eye can see it, and only along the ways that pass by its ovals', () => {
     const aurora = read('glAurora.ts');
     // (None drawn while it is too faint for the eye as it is open: by day, under a bright moon's sky; none on a world without one.)

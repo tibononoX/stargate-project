@@ -72,7 +72,10 @@ import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { ShipRenderer, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
-import { DOWN, cabinFor, jumperAt, lampsDim } from './jumperHere.ts';
+import { DOWN, cabinFor, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
+import { HudPanes } from './glHudPane.ts';
+import type { Showing } from './hudPicture.ts';
+import type { Hud } from './jumperHud.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -121,7 +124,16 @@ export type TrialView = {
   now: number;
   colors: Colors;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
-  jumper?: { parked: Parked; look: ShipLook; /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */ presses?: boolean; /** Flown: its cockpit's lamps lower still at night. */ flies?: boolean } | null;
+  jumper?: {
+    parked: Parked;
+    look: ShipLook;
+    /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */
+    presses?: boolean;
+    /** Flown: its cockpit's lamps lower still at night. */
+    flies?: boolean;
+    /** Its HUD on its dashboard, its numbers and how far it has come on or gone off (glHudPane.ts); none, off. */
+    hud?: { data: Hud; show: Showing } | null;
+  } | null;
 };
 
 /** How far the second, coarser shadows go, m. */
@@ -1467,8 +1479,8 @@ export class TrialRenderer {
     this.shipNow = { x, y, z, r: radius };
   }
 
-  /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m. */
-  private all(see: readonly number[], planes: readonly Plane[], v: TrialView, within = Infinity, beyond = 0, lens: readonly number[] | null = null) {
+  /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m; `range`, the share of the depth it is drawn into. */
+  private all(see: readonly number[], planes: readonly Plane[], v: TrialView, within = Infinity, beyond = 0, lens: readonly number[] | null = null, range: readonly [number, number] = [0, 1]) {
     const gl = this.gl;
     const { eye } = v;
     const off = (p: Ball) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
@@ -1477,7 +1489,11 @@ export class TrialRenderer {
     if (!this.bare && origin.atGate && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
     if (!this.bare && origin.atGate && isIn(STONES)) this.stand(this.main.stone, see);
     // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
-    if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
+    if (this.shipNow && isIn(this.shipNow)) {
+      this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
+      // (Its HUD on its dashboard, drawn once all the rest is: hudPasses.)
+      if (v.jumper) this.hudPasses.push({ see, range, parked: v.jumper.parked, lift: v.jumper.look.lift });
+    }
     if (v.plain) return;
     // (What lies and grows among the trees, then the grass; the trees: each once, whatever its level, in each range of the depth that has some.)
     if (beyond < this.thingsTo) {
@@ -1566,6 +1582,11 @@ export class TrialRenderer {
   private bare = false;
   /** The puddle jumper's renderer, in this context (made the first time it is there); the level of detail it is drawn at; its sphere this beat (none: not drawn). */
   private ship: ShipRenderer | null = null;
+  /** The jumper's HUD on its dashboard (glHudPane.ts); how bright it is this beat. */
+  private huds: HudPanes | null = null;
+  private hudBright = 1;
+  /** Where the jumper was drawn this frame, its HUD drawn there once all the rest is: through what it sees, into its share of the depth. */
+  private hudPasses: { see: readonly number[]; range: readonly [number, number]; parked: Parked; lift: number }[] = [];
   private shipLevel: Level = 0;
   private shipNow: Ball | null = null;
   /** The eye's right and up this beat, on the chart. */
@@ -1874,12 +1895,18 @@ export class TrialRenderer {
     const dim = lampsDim(outside);
     // (Its cockpit's lamps and console lower still while it is flown: jumperHere.ts lampsDim.)
     const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;
-    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim } } };
+    // (Flown, its panels and strips apart from its lamps overhead: at night its only light, jumperHere.ts panelsDim.)
+    const panels = view.jumper?.flies ? panelsDim(outside) : dim;
+    // (Its HUD as bright as its panels, never so dim as they: its picture drawn again as it changes.)
+    this.hudBright = 0.35 + 0.65 * Math.sqrt(panels);
+    if (view.jumper?.hud) (this.huds ??= new HudPanes(this.gl)).prepare(view.jumper.hud.data, view.jumper.hud.show, performance.now());
+    else this.huds?.prepare(null, null, performance.now());
+    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim }, panels: view.jumper.look.power.cockpit * panels } };
     const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) }, jumper };
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
-    this.sky.room = jumper ? cabinFor(jumper.parked, jumper.look.power, view.eye) : { share: 0, lux: 0, day: 0 };
+    this.sky.room = jumper ? cabinFor(jumper.parked, jumper.look.power, view.eye, jumper.look.panels) : { share: 0, lux: 0, day: 0 };
     this.lightNow = { light: v.light, star, eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
@@ -2123,6 +2150,7 @@ export class TrialRenderer {
     }
     // (What is so far ahead is farther off at the window's sides.)
     const corner = Math.hypot(1, wx, 2 * wy);
+    this.hudPasses = [];
     if (v.close) {
       // (In three thirds of the depth, or far ranges would show through nearer ones, or fight each other, the terrain reaching the horizon:
       // docs/PLANET_TERRAIN_PLAN.md phase 3.)
@@ -2130,11 +2158,11 @@ export class TrialRenderer {
       const [near, middle, far] = lenses.map((l) => times(l, turn));
       gl.depthRange(0, 1 / 3);
       // (The terrain in it too: far from the gate there is no near land, and nothing drew the ground at one's feet.)
-      this.all(near!, planes, v, HALVES[0] * corner, 0, this.terrain ? lenses[0] : null);
+      this.all(near!, planes, v, HALVES[0] * corner, 0, this.terrain ? lenses[0] : null, [0, 1 / 3]);
       gl.depthRange(1 / 3, 2 / 3);
-      this.all(middle!, planes, v, MIDDLE * corner, HALVES[1], lenses[1]);
+      this.all(middle!, planes, v, MIDDLE * corner, HALVES[1], lenses[1], [1 / 3, 2 / 3]);
       gl.depthRange(2 / 3, 1);
-      this.all(far!, planes, v, Infinity, MIDDLE * 0.98, lenses[2]);
+      this.all(far!, planes, v, Infinity, MIDDLE * 0.98, lenses[2], [2 / 3, 1]);
       gl.depthRange(0, 1);
       if (!this.holes) this.sky.draw(v.sky, way);
       for (const [k, seen] of [far!, middle!, near!].entries()) {
@@ -2157,9 +2185,9 @@ export class TrialRenderer {
       const skyNow = () => this.sky.draw(v.sky, way, aloft, { u_grass: grass, u_leaf: leaf, u_rock: rock, u_snow: [0.93, 0.95, 0.97] });
       if (this.onceNow.once) this.landOnce([[lenses[0]!, cut * corner], [lenses[1]!, Infinity]], w, h, skyNow);
       gl.depthRange(0, 0.5);
-      this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0]);
+      this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0], [0, 0.5]);
       gl.depthRange(0.5, 1);
-      this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1]);
+      this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1], [0.5, 1]);
       gl.depthRange(0, 1);
       if (v.plain) {
         gl.useProgram(this.backdrop.p);
@@ -2184,6 +2212,14 @@ export class TrialRenderer {
       }
       gl.depthRange(0, 1);
     }
+    // (The jumper's HUD on its dashboard, once all the rest is: seen through, it marks no depth, and what is farther, drawn after the near range, the land
+    // and the sky seen through its windshield, covered it (the owner: "It's an issue with the glass, it doesn't want to show above it"). In each range
+    // the jumper was drawn in, behind what of its cockpit is nearer: glHudPane.ts.)
+    for (const { see: s, range, parked, lift } of this.hudPasses) {
+      gl.depthRange(range[0], range[1]);
+      this.huds?.draw(s, parked, lift, this.hudBright);
+    }
+    gl.depthRange(0, 1);
     // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)
     // (From above the aurora's floor all the land lies under it: its picture laid over what is drawn, through the eye's curve; the sky added its own.)
     const auroraSky = seenFrom?.globe.aurora;
@@ -2245,6 +2281,7 @@ export class TrialRenderer {
 
   dispose() {
     this.ship?.dispose();
+    this.huds?.dispose();
     this.gate.dispose();
     this.sunSeen.dispose();
     this.shafts.dispose();
