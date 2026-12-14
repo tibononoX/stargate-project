@@ -9,7 +9,7 @@ import { HUNG, LONG, cockpit, zigzag } from './cockpit.ts';
 import { COLOURS, MAT, Mesh, add, cross, dot, mul, sub, unit, withHole, type Corner } from './mesh.ts';
 import { RAMP, REAR_SUNK, TILE, doorway, rearSurface } from './ramp.ts';
 import { inset, keepSide, triangles, type P2, type Surface, type V3 } from './relief.ts';
-import { Inside, TRAY, VAULT, bay, ceiling, hung, tubesOf, type Bay, type Half, type Side } from './room.ts';
+import { Inside, TRAY, bay, ceiling, hung, tubesOf, type Bay, type Half, type Side } from './room.ts';
 import { WELL } from './pods.ts';
 import { ends, type Shape } from './shape.ts';
 
@@ -99,7 +99,8 @@ export function cabin(rooms: Rooms, s: Shape, half: readonly { p: P2; n: P2; s: 
   const [behindFace, behindRear]: [Half, Half] = [
     { n: e.faceOut, d: dot(e.faceOut, surf.at(0, 0, 0)) - FACE_IN + 0.01 }, { n: rear.out(0, 0), d: dot(rear.out(0, 0), rear.at(0, 0, 0)) - REAR_IN + 0.01 },
   ];
-  // The floor, out through the doorway to the hinge; mats full of holes on it, as on the ramp, all along the aft cabin to the bulkhead.
+  // The floor, out through the doorway to the hinge; mats full of holes on it, as on the ramp, all along the aft cabin to the bulkhead, three tiles wide
+  // down its aisle (none under the benches: the owner, 2026-12-14, "Get rid of the outlined floor mat squares").
   const level: Surface = { at: (x, z, h) => [x, FLOOR + h, z], out: () => [0, 1, 0], bends: [] };
   const [za, xw, xf] = [e.rearAt(FLOOR) - REAR_IN / e.rearOut[2], way[1]![0], Math.abs(pts[0]![0])];
   const zf = Math.min(e.front + (-LOW_IN.deep - (FLOOR - s.lip) * e.faceOut[1]) / e.faceOut[2], e.chinAt(FLOOR) - WALL_IN);
@@ -117,13 +118,9 @@ export function cabin(rooms: Rooms, s: Shape, half: readonly { p: P2; n: P2; s: 
     }
     return;
   }
-  // (They run on under the benches, but for the wells there.)
-  const [mx, mz] = [2.5 * TILE, aftFace(BULKHEAD, 0) - 0.002];
-  const mat: P2[] = [
-    [-mx, za + 0.02], [mx, za + 0.02], [mx, WELL.aft], [WELL.back, WELL.aft], [WELL.back, WELL.fore], [mx, WELL.fore], [mx, mz],
-    [-mx, mz], [-mx, WELL.fore], [-WELL.back, WELL.fore], [-WELL.back, WELL.aft], [-mx, WELL.aft],
-  ];
-  aft.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + 2.5 * TILE, z - za - 0.02]);
+  const [mx, mz] = [1.5 * TILE, aftFace(BULKHEAD, 0) - 0.002];
+  const mat: P2[] = [[-mx, za + 0.02], [mx, za + 0.02], [mx, mz], [-mx, mz]];
+  aft.laid(level, mat, 0.012, COLOURS[MAT.rubber]!, MAT.rubber, false, (x, z) => [x + mx, z - za - 0.02]);
   aft.wall(level, mat, 0, 0.012, mul(COLOURS[MAT.rubber]!, 0.5), MAT.cabin);
   // The cockpit, up to the bulkhead; aft of that the cabin's bays, the last one cut short by it as it leans.
   const inside = sidesOf(FLOOR, BULKHEAD);
@@ -150,17 +147,8 @@ export function cabin(rooms: Rooms, s: Shape, half: readonly { p: P2; n: P2; s: 
   bulkhead({ fore: ahead, aft: mesh, lining: new Inside(fore, [], [...ahead.tubes, ...mesh.tubes]) }, FLOOR, BULKHEAD);
   // (Its doors, each face lit by the lamps of the room it faces.)
   if (leaves) ([1, -1] as const).forEach((side, k) => leaf({ fore: new Inside(leaves[k]!, [], ahead.tubes), aft: new Inside(leaves[k]!, [], mesh.tubes) }, side, FLOOR, BULKHEAD));
-  // At the head of the doorway in the rear a face across it, a centimetre wider than that, down to the ceiling and the vault, which hang lower.
-  const head = inset(way, -0.01).slice(2);
-  const reach = head[0]![0];
-  const k = VAULT.findIndex(([x]) => x < reach);
-  const [p, q] = [VAULT[k - 1]!, VAULT[k]!];
-  const under: P2[] = [[reach, p[1] + ((q[1] - p[1]) * (p[0] - reach)) / (p[0] - q[0])], ...VAULT.slice(k), [TRAY.half, TRAY.high]];
-  const brow: P2[] = [...head, ...under.map(([x, h]): P2 => [-x, v(up(h))]), ...[...under].reverse().map(([x, h]): P2 => [x, v(up(h))])];
-  // (Over the ends of what goes a centimetre into the rear wall, which show in the doorway.)
-  aft.laid(rear, brow, -REAR_IN + 0.012, mul(IN, 0.55), MAT.cabin);
-  aft.laid(rear, brow, -REAR_IN - 0.02, mul(IN, 0.35), MAT.cabin, true);
-  aft.wall(rear, brow, -REAR_IN - 0.02, -REAR_IN + 0.012, mul(IN, 0.4), MAT.cabin);
+  // (No face across the head of the doorway down to the ceiling and the vault: they are seen through it, as on the set piece; the owner, 2026-12-14: "No
+  // remove the brow completely".)
 
   /** A flat shape across the cabin, facing fore or aft. */
   const cap = (shape: readonly P2[], z: number, way: 1 | -1, col: V3, mat: number) => {

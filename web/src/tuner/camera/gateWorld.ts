@@ -145,7 +145,7 @@ ${GATE_HOLLOW_GLSL}`,
 });
 /** A light as a mid-grey stone's colour (0.4) is seen under it through the eye's curve, over that colour (light.ts LAND_SEEN_GLSL, globeGlsl.ts asSeen). */
 const GREY = reflects(0.4);
-const seenGrey = (light: number) => {
+export const seenGrey = (light: number) => {
   const t = 1 - Math.exp(-GREY * light);
   return (t <= 0.0031308 ? 12.92 * t : 1.055 * t ** (1 / 2.4) - 0.055) / 0.4;
 };

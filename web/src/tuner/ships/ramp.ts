@@ -13,19 +13,24 @@ export const REAR_SUNK = 0.06;
 const FOOT = 0.16;
 /**
  * How long the door is, up the rear from its foot (m): the set piece's ramp as its clip in the forest solved it, and as long as the card's view from behind of
- * the show's own model has it, our hull drawn through that view's camera (outside the repo). The print model's is 2.73 m: the owner found it too tall
- * (2026-12-13). Its width is the print model's, the card's within 5 %.
+ * the show's own model has it, our hull drawn through that view's camera (outside the repo): 2.31 m (`SET`). The print model's is 2.73 m: the owner found
+ * it too tall (2026-12-13); then a bit longer than the set's (2026-12-14: "Make the ramp a bit longer"), 11 cm. Its width is the print model's, the card's
+ * within 5 %. The doorway it shuts as much taller (the owner: "make the ramp opening fit the new ramp length too").
  */
-const LONG = 2.31;
-/** The print model's drawing of the door, made for one 2.73 m long, brought down to ours: so far up the rear. */
-const drawn = (pts: readonly P2[]): P2[] => pts.map(([x, v]): P2 => [x, FOOT + ((v - FOOT) * LONG) / 2.73]);
+const SET = 2.31;
+const LONG = 2.42;
+/** The print model's drawing of the door, made for one 2.73 m long, brought down to one so long: so far up the rear. */
+const drawnAs = (long: number) => (pts: readonly P2[]): P2[] => pts.map(([x, v]): P2 => [x, FOOT + ((v - FOOT) * long) / 2.73]);
+const drawn = drawnAs(LONG);
+/** The door's outline as drawn. */
+const DOOR_OUTLINE: readonly P2[] = [
+  [-0.84, FOOT], [0.84, FOOT], [0.84, 2.61], [0.585, 2.89], [0.235, 2.89], [0.22, 2.83], [-0.22, 2.83], [-0.235, 2.89], [-0.585, 2.89], [-0.84, 2.61],
+];
 /**
  * The door: a thick outer plate, its top corners cut, a step in its top edge; on it a plate like a tower, its legs splaying low down; on that its
  * middle standing out further, a notch at its head, a pointed arch cut out between its legs.
  */
-export const DOOR: readonly P2[] = drawn([
-  [-0.84, FOOT], [0.84, FOOT], [0.84, 2.61], [0.585, 2.89], [0.235, 2.89], [0.22, 2.83], [-0.22, 2.83], [-0.235, 2.89], [-0.585, 2.89], [-0.84, 2.61],
-]);
+export const DOOR: readonly P2[] = drawn(DOOR_OUTLINE);
 const TOWER: readonly P2[] = drawn([
   [-0.617, 0.18], [0.617, 0.18], [0.617, 0.55], [0.533, 0.7], [0.533, 2.43], [0.367, 2.65], [-0.367, 2.65], [-0.533, 2.43], [-0.533, 0.7], [-0.617, 0.55],
 ]);
@@ -53,16 +58,20 @@ export const SLOT_UNDER = { half: 0.86, from: 0.02 };
 /**
  * On its inner side, along it from the hinge and off it (m), as on the set piece, as long as ours: a rail either side (so far out, so thick), low, two
  * handles raised on it, stepping up by the hinge, ending before its corners are cut; a rubber mat down its middle, three tiles of a foot wide, as wide as
- * the rails by the hinge, ending 7.5 cm short of the inner plate's end.
+ * the rails by the hinge, ending 7.5 cm short of the inner plate's end; but whole tiles only, none of its wide part by the hinge (the owner, 2026-12-14: "Get
+ * rid of the outlined floor mat squares"). (Measured on one of the set's length: drawn out along it as much as ours is longer.)
  */
 const RAIL = { x: 0.75, thick: 0.03 };
-const RAIL_LINE: readonly P2[] = [
+const ALONG = LONG / SET;
+const along = (pts: readonly P2[]): P2[] => pts.map(([a, h]): P2 => [a * ALONG, h]);
+const RAIL_LINE: readonly P2[] = along([
   [0.02, 0], [2.07, 0], [2.015, 0.025], [1.458, 0.025], [1.34, 0.12], [0.965, 0.12], [0.848, 0.025], [0.677, 0.025], [0.561, 0.12], [0.419, 0.12],
   [0.338, 0.175], [0.02, 0.175],
-];
-const RAIL_HOLES: readonly (readonly P2[])[] = [[[0.1, 0.015], [0.1, 0.062], [0.505, 0.062], [0.59, 0.015]], [[0.947, 0.013], [1.018, 0.059], [1.312, 0.059], [1.361, 0.013]]];
+]);
+const RAIL_HOLES: readonly (readonly P2[])[] = [[[0.1, 0.015], [0.1, 0.062], [0.505, 0.062], [0.59, 0.015]], [[0.947, 0.013], [1.018, 0.059], [1.312, 0.059], [1.361, 0.013]]].map((h) => along(h as P2[]));
 export const TILE = 0.305;
-const RUBBER = { half: 1.5 * TILE, to: 2.16, wide: 0.72, wideTo: 0.36, thick: 0.012 };
+const RUBBER_TO = 2.16 + (LONG - SET);
+const RUBBER = { half: 1.5 * TILE, from: RUBBER_TO - Math.floor(RUBBER_TO / TILE) * TILE, to: RUBBER_TO, thick: 0.012 };
 
 /** The rear as a surface: across, up it from the floor, out of it. */
 export function rearSurface(s: Shape = SHAPE): Surface {
@@ -80,7 +89,7 @@ const HINGE = rearSurface().at(0, FOOT, -REAR_SUNK);
  * Its hinge, a line across the hull so high and so far along it (y, z), level with the cabin's floor; how long it is from there to its end, and how
  * thick under its inner side there; how long it takes to go down or up, s (the set piece's goes slower: some 6° a second, 12 s in all).
  */
-export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: LONG, thick: UP.door, seconds: 5, ease: 1.2 } as const;
+export const RAMP = { hinge: [HINGE[1], HINGE[2]] as const, long: LONG, thick: UP.door, seconds: 3, ease: 0.75 } as const;
 /** How far it is turned from shut (radians) once its end rests on level ground so far under the hull's floor (m). */
 export function rampDown(under: number): number {
   const lean = Math.atan2(SHAPE.tall, SHAPE.rearRun);
@@ -101,7 +110,8 @@ export function rampOn({ at, speed }: RampWay, to: number, after: number, { seco
   const most = Math.sign(left) * Math.min(top, Math.sqrt(2 * pull * ahead));
   const next = speed + Math.max(-pull * after, Math.min(pull * after, most - speed));
   const on = at + ((speed + next) / 2) * after;
-  if ((to - on) * left <= 0) return { at: to, speed: 0 };
+  // (There, or as good as: a step of less than a millionth of a millimetre left, no creeping to it for ever.)
+  if ((to - on) * left <= 0 || Math.abs(to - on) < 1e-9) return { at: to, speed: 0 };
   // (Stopped by its frame, or by the ground.)
   return on <= 0 || on >= 1 ? { at: Math.max(0, Math.min(1, on)), speed: 0 } : { at: on, speed: next };
 }
@@ -130,10 +140,7 @@ export function ramp(mesh: Mesh, s: Shape, light: Light) {
   mesh.wall(surf, INNER, off(0), off(UP.inner), mul(DECK, 0.86), MAT.deck);
   mesh.laid(surf, INNER, off(0), DECK, MAT.deck, true);
   // The mat on it, its tiles set out from its far corner.
-  const rubber: P2[] = [
-    [-RUBBER.wide, 0], [RUBBER.wide, 0], [RUBBER.wide, RUBBER.wideTo], [RUBBER.half, RUBBER.wideTo], [RUBBER.half, RUBBER.to], [-RUBBER.half, RUBBER.to],
-    [-RUBBER.half, RUBBER.wideTo], [-RUBBER.wide, RUBBER.wideTo],
-  ].map(([x, d]): P2 => [x!, FOOT + d!]);
+  const rubber: P2[] = [[-RUBBER.half, RUBBER.from], [RUBBER.half, RUBBER.from], [RUBBER.half, RUBBER.to], [-RUBBER.half, RUBBER.to]].map(([x, d]): P2 => [x!, FOOT + d!]);
   mesh.laid(surf, rubber, off(-RUBBER.thick), COLOURS[MAT.rubber]!, MAT.rubber, true, (x, v) => [x + RUBBER.half, FOOT + RUBBER.to - v]);
   mesh.wall(surf, rubber, off(-RUBBER.thick), off(0), mul(COLOURS[MAT.rubber]!, 0.5), MAT.deck);
   // Its rails: each cut out of one plate, on edge.

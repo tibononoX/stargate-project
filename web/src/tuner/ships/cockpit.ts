@@ -26,8 +26,11 @@ const SHELL = 0.345;
 const STRUT: P2 = [1.12, 1.33];
 /** Two small lamps hung at its tray by the bulkhead: so far out, forward of the bulkhead, their glass so high. */
 export const HUNG = { x: 0.318, d: POSTS[0] - 0.15, high: 1.947 };
-/** Its seats: the foot of each one's back, across and forward of the bulkhead. */
-export const SEATS: readonly { x: number; d: number }[] = [-1, 1].flatMap((side) => [{ x: side * 0.56, d: 1.7 }, { x: side * 0.57, d: 1.12 }]);
+/**
+ * Its seats: the foot of each one's back, across and forward of the bulkhead. Those behind 12 cm further back than the set's (the owner, 2026-12-14: "Move
+ * the two cockpit back seats a bit further back for leg room"), as far as the desk aft of each lets their backs go, 4 cm short of its edge.
+ */
+export const SEATS: readonly { x: number; d: number }[] = [-1, 1].flatMap((side) => [{ x: side * 0.56, d: 1.7 }, { x: side * 0.57, d: 1.0 }]);
 
 /** A lit panel on the wall, forward of the first post's fore face and up: its frame, its opening, its colour; where in that the cut sheet's tile is; how far its frame's sides slope out. */
 type Lit = { frame: readonly P2[]; opening: readonly P2[]; light: V3; tile: P2; skirt: number };

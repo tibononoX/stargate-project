@@ -1,0 +1,182 @@
+// The puddle jumper parked in Play in 3D (src/tuner/camera/jumperHere.ts, glShip.ts's in-world part; docs/jumper-plan/09-flight.md, phase 1): where it
+// stands, its foot on the highest ground under it, square to the chart; one starts behind its ramp, looking at it; its own frame to the chart and back; the
+// world's day as the ship takes it (a clear day its own, as in the viewer); drawn in the scene only where the chart is the gate's, culled by its sphere, its
+// shadow in the land's maps.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { DOWN, LAMPS_AT, LAMPS_TIME, PARKED_LOOK, PARKING, STANDS, lampsAsked, lampsOn, parkedOn, startBy, type Lamps } from '../src/tuner/camera/jumperHere.ts';
+import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
+import { APRON, KAWOOSH, KAWOOSH_MARGIN, SHIP_MARGIN, SHIP_ROOM, SHIP_SPOT, clearBy, clearOfGate, onShip } from '../src/tuner/camera/land.ts';
+import { RAMP, rampDown } from '../src/tuner/ships/ramp.ts';
+import { dayOf, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
+import { JUMPER } from '../src/tuner/ships/shape.ts';
+
+type V3 = readonly [number, number, number];
+const near = (a: V3, b: V3, by = 1e-9) => a.every((v, i) => Math.abs(v - b[i]!) < by);
+
+describe('the jumper parked in Play in 3D', () => {
+  it('stands by every gate, beside it on its flat ground, its nose along -z, its foot on the highest ground under its hull', () => {
+    expect(PARKING).toBe(SHIP_SPOT);
+    expect(SHIP_SPOT).toEqual({ x: 11, z: 2, yaw: Math.PI });
+    expect(parkedOn(() => 2.5).at).toEqual([11, 2.5, 2]);
+    // (On ground rising towards +x and +z: its highest corner, half its width and half its length from its middle.)
+    const p = parkedOn((x, z) => 0.01 * x + 0.02 * z);
+    expect(p.at[1]).toBeCloseTo(0.01 * (11 + JUMPER.wide / 2) + 0.02 * (2 + JUMPER.long / 2), 9);
+    expect(STANDS).toBeCloseTo(JUMPER.hang + 0.03, 9);
+  });
+
+  it('has one start behind its ramp, down its middle, looking at it', () => {
+    const p = parkedOn(() => 0);
+    const s = startBy(p);
+    expect(s.x).toBeCloseTo(11, 9);
+    // (Its rear towards +z: half its length, the ramp's length and 3 m more.)
+    expect(s.z).toBeCloseTo(2 + JUMPER.long / 2 + RAMP.long + 3, 9);
+    expect(s.facing).toBe(p.yaw);
+  });
+
+  it('is shown parked with its lamps out, its ramp shut (lowered to the ground when asked) and its door open, nothing out', () => {
+    expect(DOWN).toBe(rampDown(STANDS));
+    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: 0, pods: 0, door: 1, head: 0, weapons: 0 });
+  });
+
+  it('turns its own frame onto the chart and back, its nose where its yaw points', () => {
+    for (const yaw of [0, Math.PI, 0.7, -2.1]) {
+      const parked = { at: [3, 1.5, -7] as V3, yaw };
+      const m = parkedMatrix(parked);
+      const p: V3 = [0.4, 1.2, -2.6];
+      const o = outOfShip(parked, p);
+      const viaMatrix: V3 = [0, 1, 2].map((r) => m[r]! * p[0] + m[4 + r]! * p[1] + m[8 + r]! * p[2] + m[12 + r]!) as unknown as V3;
+      expect(near(o, viaMatrix)).toBe(true);
+      expect(near(intoShip(parked, o), p)).toBe(true);
+      // (A way: turned, not moved.)
+      expect(near(intoShip(parked, [Math.sin(yaw), 0, Math.cos(yaw)], true), [0, 0, 1])).toBe(true);
+    }
+    expect(near(outOfShip({ at: [16, 0, 16], yaw: Math.PI }, [0, 0, 1]), [16, 0, 15])).toBe(true);
+  });
+
+  it('takes the world’s day: its light in all, and how strong the sun is, a clear day’s share 0.44 being all of it', () => {
+    const clear = dayOf({ direct: [0.44, 0.44, 0.44], ambient: [0.56, 0.56, 0.56] });
+    for (const c of clear.day) expect(c).toBeCloseTo(1, 9);
+    expect(clear.strong).toBeCloseTo(1, 9);
+    expect(dayOf({ direct: [0.22, 0.22, 0.22], ambient: [0.78, 0.78, 0.78] }).strong).toBeCloseTo(0.5, 9);
+    expect(dayOf({ direct: [0, 0, 0], ambient: [0.05, 0.05, 0.08] })).toEqual({ day: [0.05, 0.05, 0.08], strong: 0 });
+    expect(dayOf({ direct: [0, 0, 0], ambient: [0, 0, 0] }).strong).toBe(0);
+  });
+
+  it('looks in the viewer as it did (its day 1, its sun whole), lamps and glows not dimmed by the day', () => {
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(shader).toContain('gl.uniform3f(u.u_day!, 1, 1, 1);');
+    expect(shader).toContain('gl.uniform1f(u.u_strong!, 1);');
+    expect(shader).toContain('vec3 lit = mix(col * around, col * vec3(1.27, 1.2, 0.98), d) * u_day;');
+    const within = shader.slice(shader.indexOf('vec3 within('), shader.indexOf('\n}', shader.indexOf('vec3 within(')));
+    expect(within).toContain('lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n))');
+    expect(within.slice(within.indexOf('lit += col * (vec3(1.0, 0.9, 0.74)'))).not.toContain('u_day');
+  });
+
+  it('is drawn in the scene only where the chart is the gate’s, near the ground, culled by its sphere, casting into the land’s shadows', () => {
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(trial).toContain('if (!v.jumper || bare || v.plain || !origin.atGate) return;');
+    expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(');
+    expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
+    expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);
+    expect(trial).toContain('this.ship?.dispose();');
+    // (Its own canvas's context is never lost from in there: it has none.)
+    const ship = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(ship).toContain('if (this.surface) releaseSurface(this.surface);');
+  });
+});
+
+describe('the jumper parked by every gate, kept clear', () => {
+  // (The owner, 2026-12-14: "Put a jumper down near all gates for testing purposes. Make an exclusion zone for trees etc, so it doesn't spawn inside one".)
+  const S = SHIP_SPOT;
+  it('covers what it stands on with its ramp down: its width, from its nose to its ramp’s end', () => {
+    expect(SHIP_ROOM.half).toBeGreaterThanOrEqual(JUMPER.wide / 2);
+    expect(SHIP_ROOM.nose).toBeGreaterThanOrEqual(JUMPER.long / 2);
+    expect(SHIP_ROOM.ramp).toBeGreaterThanOrEqual(JUMPER.long / 2 + RAMP.long);
+    expect(SHIP_ROOM.ramp).toBeLessThan(JUMPER.long / 2 + RAMP.long + 0.02);
+  });
+
+  it('stands within the gate’s flat ground, clear of its ring, its DHD and where the kawoosh comes out', () => {
+    const [x0, x1] = [S.x - SHIP_ROOM.half - SHIP_MARGIN.side, S.x + SHIP_ROOM.half + SHIP_MARGIN.side];
+    const [z0, z1] = [S.z - SHIP_ROOM.nose - SHIP_MARGIN.side, S.z + SHIP_ROOM.ramp + SHIP_MARGIN.ramp];
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as const) expect(Math.hypot(x, z)).toBeLessThan(APRON[0]);
+    expect(x0).toBeGreaterThan(KAWOOSH.wide + KAWOOSH_MARGIN + 1);
+    expect(Math.hypot(x0 + 4.1, z0 - 4.6)).toBeGreaterThan(5);
+    expect(Math.hypot(x0, Math.max(0, z0))).toBeGreaterThan(3.6 + 2);
+  });
+
+  it('keeps rocks and what else lies about off it, and trees, their crowns too; not beyond its margin', () => {
+    for (const [x, z] of [[S.x, S.z], [S.x - SHIP_ROOM.half, S.z - SHIP_ROOM.nose], [S.x + SHIP_ROOM.half, S.z + SHIP_ROOM.ramp], [S.x, S.z + SHIP_ROOM.ramp + 1.5]] as const) {
+      expect(onShip(x, z, 0), `${x}, ${z}`).toBe(true);
+      expect(clearBy(x, z, 0.3), `${x}, ${z}`).toBe(false);
+      expect(clearOfGate(x, z, 2), `${x}, ${z}`).toBe(false);
+    }
+    // (A tree whose crown reaches 6 m, its foot 3.5 m off its side: half its crown over its margin, kept off.)
+    expect(clearOfGate(S.x + SHIP_ROOM.half + 3.5, S.z, 6)).toBe(false);
+    expect(clearOfGate(S.x + SHIP_ROOM.half + 6, S.z, 6)).toBe(true);
+    expect(clearBy(S.x + SHIP_ROOM.half + SHIP_MARGIN.side + 0.5, S.z, 0.3)).toBe(true);
+    expect(clearBy(S.x, S.z - SHIP_ROOM.nose - SHIP_MARGIN.side - 0.5, 0.3)).toBe(true);
+  });
+
+  it('has no grass under it nor where its ramp lies, from the same place (turf.ts); in Play in 3D, by every gate', () => {
+    const turf = readFileSync(new URL('../src/tuner/camera/turf.ts', import.meta.url), 'utf8');
+    expect(turf).toContain('grass *= smoothstep(-0.05, 0.3, byShip);');
+    expect(turf).toContain('SHIP_SPOT.z + (SHIP_ROOM.ramp - SHIP_ROOM.nose) / 2');
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('const parked = !jumped ? parkedOn(groundAt) : null;');
+    expect(page).toContain('const byShip = parked && JUMPER_ASKED && !ARRIVAL');
+    expect(page).toContain('let shipTo = { ramp: 0, door: 1 };');
+  });
+});
+
+describe('the jumper’s lamps, lit as one comes in', () => {
+  // (The owner, 2026-12-14: the aft cabin's as he reaches the ramp's way in, the cockpit's at the door between them; each out again as he goes back.)
+  const parked = { at: [3, 1.5, -7] as const, yaw: Math.PI / 3 };
+  const feet = (z: number, x = 0, over = 0) => {
+    const [cx, cy, cz] = outOfShip(parked, [x, FLOOR + over, z]);
+    return { x: cx, y: cy + STANDS, z: cz };
+  };
+  /** The lamps asked for after walking along its middle through so many places, from none lit. */
+  const along = (zs: readonly number[], x = 0, over = 0) => zs.reduce<Lamps>((was, z) => lampsAsked(was, parked, feet(z, x, over)), { cockpit: false, aft: false });
+  const hinge = RAMP.hinge[1];
+
+  it('lights the aft cabin’s at its way in, the cockpit’s at the door between its rooms', () => {
+    expect(along([hinge - 2])).toEqual({ cockpit: false, aft: false });
+    expect(along([hinge - 2, hinge - LAMPS_AT.on + 0.05])).toEqual({ cockpit: false, aft: true });
+    expect(along([hinge - 2, hinge + 1, BULKHEAD - LAMPS_AT.on + 0.05])).toEqual({ cockpit: true, aft: true });
+    expect(along([hinge - 2, hinge + 1, BULKHEAD + 1.5])).toEqual({ cockpit: true, aft: true });
+  });
+
+  it('puts the cockpit’s out going away from it, the aft cabin’s leaving the ship; not on and off where one stands between', () => {
+    const inside = [hinge - 2, hinge + 1, BULKHEAD + 1];
+    expect(along([...inside, BULKHEAD - LAMPS_AT.on - 0.2])).toEqual({ cockpit: true, aft: true });
+    expect(along([...inside, BULKHEAD - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: true });
+    expect(along([...inside, hinge - LAMPS_AT.on - 0.2])).toEqual({ cockpit: false, aft: true });
+    expect(along([...inside, hinge - LAMPS_AT.off - 0.05])).toEqual({ cockpit: false, aft: false });
+  });
+
+  it('lights nothing for one beside it or on its roof', () => {
+    expect(along([hinge + 1, BULKHEAD + 1], 2.4)).toEqual({ cockpit: false, aft: false });
+    expect(along([hinge + 1, BULKHEAD + 1], 0, 2.3)).toEqual({ cockpit: false, aft: false });
+  });
+
+  it('brings them up and lets them die down in their own time, each room apart', () => {
+    const off = { cockpit: 0, aft: 0 };
+    const half = lampsOn(off, { cockpit: false, aft: true }, LAMPS_TIME.up / 2);
+    expect(half).toEqual({ cockpit: 0, aft: expect.closeTo(0.5, 9) });
+    expect(lampsOn(half, { cockpit: false, aft: true }, LAMPS_TIME.up)).toEqual({ cockpit: 0, aft: 1 });
+    expect(lampsOn({ cockpit: 1, aft: 1 }, { cockpit: false, aft: true }, LAMPS_TIME.down / 4)).toEqual({ cockpit: expect.closeTo(0.75, 9), aft: 1 });
+    // (Near at once, half a second or so: the owner.)
+    for (const t of [LAMPS_TIME.up, LAMPS_TIME.down]) {
+      expect(t).toBeGreaterThan(0.2);
+      expect(t).toBeLessThanOrEqual(0.6);
+    }
+  });
+
+  it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('shipLamps = lampsAsked(shipLamps, parked, { x: him_.x, y: m.y, z: him_.z });');
+    expect(page).toContain('power: lampsOn(shipLook.power, shipLamps, dt)');
+  });
+});
+

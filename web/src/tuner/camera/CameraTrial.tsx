@@ -1,7 +1,7 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
 import { LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
@@ -21,7 +21,7 @@ import { driven, pointOf, walked, walkerAt, type Walker } from '../../lib/charac
 import { motionNow } from '../../lib/character/anim/motion.ts';
 import { Controls, takesLetters } from '../../lib/character/controls.ts';
 import { keyName } from '../../lib/character/useKey.ts';
-import type { Ground, Solid } from '../../lib/character/ground.ts';
+import { surfaceAt, type Ground, type Solid } from '../../lib/character/ground.ts';
 import { rocksTopAt, rockSolids, roundSolid, type RockHere } from './rockSolids.ts';
 import { modelFor } from '../../lib/character/models.ts';
 import { JOGS, MOVES, MOVES_DEFAULTS, STILL, moved, standing, type Input, type Mover } from '../../lib/character/moves.ts';
@@ -41,6 +41,14 @@ import { serverNow } from '../../lib/store.ts';
 import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
 import { TrialRenderer } from './glTrial.ts';
+import { PLACES, SIT, seatOf, seated } from './seated.ts';
+import { outOfShip } from '../ships/glShip.ts';
+import { DOWN, JUMPER_ASKED, PARKED_LOOK, STANDS, blocksNear, doesTo, floorsNear, inItsWay, lampsAsked, lampsOn, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type Lamps, type ShipPart } from './jumperHere.ts';
+import { rampOn, type RampWay } from '../ships/ramp.ts';
+import { DOORS } from '../ships/bulkhead.ts';
+import type { ShipLook } from '../ships/glShip.ts';
+import { solidNow, type ShipSolid } from '../ships/solid.ts';
+import type { Stops } from './rig.ts';
 import { COLORS, ENV, SEED, faceTo, globeAt, skyAt, type GlobeNow } from './world.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED } from './planet.ts';
@@ -406,6 +414,7 @@ export function CameraTrial() {
   const [panned, setPanned] = useState(false);
   /** A controller used last, not the keyboard or the mouse (hand.ts): the map's hint shows its Back button, not Esc. */
   const padNow = useRef(false);
+  /** What the use key does to the puddle jumper's part looked at (none: nothing), said in the view's bottom right corner (jumperHere.ts). */
   const [pad, setPad] = useState(false);
   /** Dragged so many pixels: the land held under the mouse, as far as it is under the view's middle. */
   const panBy = (dx: number, dy: number) => {
@@ -649,11 +658,29 @@ export function CameraTrial() {
     let calm = 0;
     let tilesWaiting = -1;
     // (Out of the gate as far aside of its middle as one went in, on the same hand.)
-    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
+    // (The puddle jumper, parked by every gate on its chart; with `?jumper` he starts by its ramp unless asked to start elsewhere: jumperHere.ts.)
+    const parked = !jumped ? parkedOn(groundAt) : null;
+    const byShip = parked && JUMPER_ASKED && !ARRIVAL && !asked.has('x') && !asked.has('z') ? startBy(parked) : null;
+    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : byShip ? [byShip.x, byShip.z] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
     const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
     /** Where he is on the chart. */
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
-    let m = start(x0, z0, ARRIVAL ? 0 : Math.PI);
+    let m = start(x0, z0, ARRIVAL ? 0 : (byShip?.facing ?? Math.PI));
+    // (What of the jumper one walks on and bumps into, as it is now: worked out apart from the page, a few seconds after it opens; till then it is not solid.)
+    let shipSolid: { solid: ShipSolid; now: ReturnType<typeof solidNow> } | null = null;
+    /** Its ramp and its door: where each is asked to go (1 down, open), on its way there; how it is shown now; what of it is looked at; where the eye was last beat. */
+    let shipTo = { ramp: 0, door: 1 };
+    let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 0, speed: 0 }, door: { at: 1, speed: 0 } };
+    let shipLook: ShipLook = PARKED_LOOK;
+    let shipLamps: Lamps = { cockpit: false, aft: false };
+    let shipAimed: ShipPart | null = null;
+    let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
+    let shipHintNow = '';
+    /** In the pilot's seat (seated.ts): how far set down into it (0 to 1, past 1 sat), from how he stood, where it is; the way he saw before. */
+    let sitting: { t: number; from: Parameters<typeof seated>[1]; seat: ReturnType<typeof seatOf>; place: number; view: View } | null = null;
+    if (parked) void solidSoon().then((solid) => (shipSolid = { solid, now: solidNow(solid, shipLook) }));
+    /** The camera kept off its hull and out of its walls (rig.ts `Stops`). */
+    const shipStops: Stops = (from, way, far) => (shipSolid && parked && origin.atGate ? shipRoom(shipSolid.solid, shipSolid.now.moving, parked, from, way, far) : far);
     let w: Walker | null = null;
     /** His head about its usual place, through his eyes. */
     let bob: Bob | null = null;
@@ -876,7 +903,9 @@ export function CameraTrial() {
         }
       }
       // (On foot where his land still comes: stood on its ground anew each time it moves under him, the view with him.)
-      if (NEW_TERRAIN && !free && m.grounded) {
+      // (Not on what stands on the land, the jumper's floor or its ramp: they stay where they are.)
+      const onSolid = ground.solids.length > 0 && surfaceAt(ground, m.x, m.z, m.y + 0.05) > ground.earth(m.x, m.z) + 0.02;
+      if (NEW_TERRAIN && !free && m.grounded && !onSolid) {
         const him = chartOf(m);
         const there = movedUnder(him.x, him.z, m.y - OVER_GROUND);
         if (there !== null) {
@@ -925,7 +954,10 @@ export function CameraTrial() {
       // (The stumps and trunks round him round posts; the rocks as they lie, their sides as they are, their tops where he meets them.)
       const nearHim = r.near(him_.x, him_.z);
       rocksRound = nearHim.rocks;
-      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore];
+      // (The jumper's floors and ramp stood on, its walls and all in it within 2 m of him bumped into: jumperHere.ts, ships/solid.ts.)
+      const ship = parked && shipSolid && origin.atGate ? shipSolid.now : null;
+      ground.solids = ship ? floorsNear(ship.floors, parked!, shift, him_, 2) : [];
+      ground.blocks = [...(origin.atGate ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore, ...(ship ? blocksNear(ship.boxes, parked!, shift, him_, 2) : [])];
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
@@ -956,13 +988,44 @@ export function CameraTrial() {
       const beside = !free && !passes && !asks.map && origin.atGate && Math.hypot(him_.x - DHD_AT.x, him_.z - DHD_AT.z) < BESIDE_DHD;
       const atKeys = beside && atDhd(DHD_AT, { x: him_.x, y: him_.y - DHD_AT.y, z: him_.z });
       const eyes = rig.eyes > 0.5;
-      // (Flying, its key brings the mouse for the address book alone.)
+      // The puddle jumper's ramp and door (docs/jumper-plan/09-flight.md, phase 3): each on its way where it is asked to go, in its own time (ramp.ts
+      // `rampOn`); what of them is in the middle of the view, within reach, its key tapped: asked to go the other way, unless it would close on him.
+      const key = controls.using();
+      if (parked) {
+        shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
+        // (Its lamps lit room by room as he comes in, out again as he leaves each: jumperHere.ts `lampsAsked`.)
+        shipLamps = lampsAsked(shipLamps, parked, { x: him_.x, y: m.y, z: him_.z });
+        const look = { ...PARKED_LOOK, power: lampsOn(shipLook.power, shipLamps, dt), turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
+          if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
+        }
+        shipLook = look;
+        const forward = lastEye ? ([-Math.sin(lastEye.yaw) * Math.cos(lastEye.pitch), -Math.sin(lastEye.pitch), -Math.cos(lastEye.yaw) * Math.cos(lastEye.pitch)] as const) : null;
+        shipAimed = shipSolid && lastEye && forward && !sitting && !free && !held && !passes && !asks.map && origin.atGate ? lookedAt(shipSolid.solid, shipSolid.now, parked, lastEye, forward, { x: him_.x, y: m.y + 1.6, z: him_.z }) : null;
+        if (sitting && key.pressed && !held) {
+          // (Up again: standing in the aisle by it, facing as he sat, seen as before.)
+          const [x, , z] = outOfShip(parked, PLACES[sitting.place]!.up);
+          m = { ...start(x, z, sitting.seat.at.facing), y: parked.at[1] + STANDS + (shipSolid?.solid.floors[0]!.top0 ?? PLACES[sitting.place]!.up[1]) };
+          w = null;
+          height.see(sitting.view);
+          sitting = null;
+        } else if (shipAimed !== null && key.pressed && model && w) {
+          if (typeof shipAimed === 'number') {
+            sitting = { t: 0, from: { at: { x: m.x, y: m.y, z: m.z, facing: m.facing }, hold: w.hold, feet: w.feet }, seat: seatOf(PLACES[shipAimed]!, parked, STANDS, model.size, shift), place: shipAimed, view: asks.view };
+            height.see('eyes');
+          } else if (inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say(shipAimed === 'ramp' ? 'Step off the ramp first.' : 'Step out of the doorway first.', now + 2500);
+          else shipTo = { ...shipTo, [shipAimed]: shipTo[shipAimed] > 0 ? 0 : 1 };
+        }
+        // (What its key does to what is looked at: among the key hints, the view's bottom right corner.)
+        shipHintNow = sitting ? 'Stand up' : shipAimed !== null ? doesTo(shipAimed, shipTo) : '';
+      }
+      // (Flying, its key brings the mouse for the address book alone. Its tap the jumper's, when it is looked at.)
       // (Wholly idle, the gate shut and nothing pressed on it: its key opens the address book, through his eyes.)
       const idle = (g.gate?.phase ?? 'idle') === 'idle' && pressedSoFar(g.gate ?? null, false) === 0;
       const open = () => setBook((b) => bookAfter(b, 'dhd'));
       // (Opened so, it is shut as one goes out of the DHD's reach.)
       if (book === 'dhd' && !beside && !atKeys) setBook((b) => bookAfter(b, 'away'));
-      way = dhd.step({ now, dt, key: controls.using(), near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown, mouse: bookShown && book === 'dhd', open, press: g.press, say });
+      way = dhd.step({ now, dt, key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown, mouse: bookShown && book === 'dhd', open, press: g.press, say, other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null });
       leaving.current = false;
       height.points = dhd.points;
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
@@ -1017,7 +1080,14 @@ export function CameraTrial() {
       const [sa, ca] = [Math.sin(rig.yaw), Math.cos(rig.yaw)];
       const input = free ? STILL : { ...way, x: way.x * ca + way.z * sa, z: way.z * ca - way.x * sa };
       const before = m.z;
-      if (model) {
+      if (model && sitting) {
+        // In the pilot's seat: set down into it, then still there; nothing walks him (seated.ts).
+        w ??= walkerAt(m, ground, model, WHO);
+        sitting.t += (dt * slow) / SIT;
+        w = seated(w, sitting.from, sitting.seat, sitting.t);
+        m = { ...m, x: sitting.seat.at.x, y: sitting.seat.at.y, z: sitting.seat.at.z, vx: 0, vy: 0, vz: 0, goX: 0, goZ: 0, facing: sitting.seat.at.facing, grounded: true };
+        bob = null;
+      } else if (model) {
         w ??= walkerAt(m, ground, model, WHO);
         m = moved(driven(m, w), placed ? STILL : input, ground, dt * slow, 1, 'empty');
         w = walked(w, m, ground, dt * slow);
@@ -1041,7 +1111,9 @@ export function CameraTrial() {
       g.news.current = null;
       if (now > said.until) say('');
       // (What the keys do beside the DHD: in the view's bottom right corner, as the map has it; what happens is said in its middle.)
-      hint(atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, aimed: dhd.aimed, use: keyName(useKey) }) : []);
+      // (Or what it does to the puddle jumper looked at, its ramp, its door, a seat: jumperHere.ts doesTo.)
+      const shipSays = parked ? shipHintNow : '';
+      hint(shipSays ? [{ how: 'Press', key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : atKeys && !held && !dhd.points ? dhdHints({ eyes, idle, aimed: dhd.aimed, use: keyName(useKey) }) : []);
       const ms = wormhole?.vortex?.clear ? serverNow() - wormhole.vortex.at : -1;
       if (ms > 0 && origin.atGate && caught(chartOf(m), CENTRE, ms, ownOf(wormhole!.vortex!.at, VORTEX_DEFAULTS))) {
         g.dialler?.say('death');
@@ -1093,7 +1165,9 @@ export function CameraTrial() {
       }
       if (dark.current) dark.current.style.opacity = String(!passes || passes.leaves ? 0 : passes.out ? 1 - smooth(0, THROUGH.out, passes.for - THROUGH.in) : smooth(0, THROUGH.in, passes.for));
       const doing_: GateNow = { ...motionAt(g.motion, now), lit: g.moves.lit, lockLit: g.moves.lockLit, passage: wormhole?.passage ?? null, vortex: wormhole?.vortex ?? null, ripples, ms: serverNow(), horizon: HORIZON_DEFAULTS, look: VORTEX_DEFAULTS, dhd: { ...g.look, down: dhd.down }, exposure: 0.2 + 0.8 * sky.look.night };
-      const who = chartOf(m);
+      // (Seated, the camera on his eyes where they are, as low as he sits: the rig puts them so high over whom it follows.)
+      const eyesNow = sitting && w ? pointOf(w, BONE.head, EYES) : null;
+      const who = eyesNow ? chartOf({ x: eyesNow[0], y: eyesNow[1] - s.eyes, z: eyesNow[2] }) : chartOf(m);
       const speed = Math.hypot(m.vx, m.vz);
       // (The map's ground as high as its wheel asks, eased there.)
       if (!groundHigh.current || groundHigh.current.from !== s.mapFar) groundHigh.current = { to: s.mapFar, now: s.mapFar, from: s.mapFar };
@@ -1107,7 +1181,7 @@ export function CameraTrial() {
         if (Math.hypot(pan.x, pan.z) < 0.5) [pan.x, pan.z, pan.homing] = [0, 0, false];
       }
       if (Math.hypot(pan.x, pan.z) > 5 !== pannedNow.current) setPanned((pannedNow.current = !pannedNow.current));
-      rig = rigged(rig, sMap, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt);
+      rig = rigged(rig, sMap, { ...who, vx: m.vx, vz: m.vz, facing: Math.hypot(m.goX, m.goZ) > 0.05 ? Math.atan2(m.goX, m.goZ) : m.facing, sprints: dashes && speed > 4, crouches: m.crouched }, free ? { ...ask, way: 0, turn: 0, drag: { x: 0, y: 0 } } : ask, wormhole && origin.atGate ? pastDisc(who.z) : heightAt, dt, shipStops);
       if (free && craft) {
         // The free camera (flight.ts): it turns about its own axes and goes straight wherever it looks, never carried round the planet; the wheel
         // and the triggers its speed, sprinting five times as fast; its view narrower or wider, rolled, levelled when asked.
@@ -1223,11 +1297,12 @@ export function CameraTrial() {
         if (there?.of !== home_ || (away.y < 300_000 && Math.hypot(...there.up.map((c, i) => c - away.up[i]!)) > ANEW * Math.max(1, (away.y - groundUnder(away.x, away.z)) / 5000))) there = { up: away.up, of: home_, sky: skyAt(time, weather, { up: away.up, was: home_ }) };
         sky = { ...there.sky, sun: ahead(outOf(frameAt(away.up), globe.sun)) };
       }
-      const own = free ?? bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back)), bob, m.facing, headBob * rig.eyes);
+      const own = free ?? bobEye(withPan(eyeFor(rig, sMap, heightAt, ask.back, shipStops)), bob, m.facing, headBob * rig.eyes);
       // (Over the DHD's dial, or on its way there and back; its key held, turned a little after the mouse.)
       // (Diving, as wide as the ground's view it goes to or comes from.)
       const { eye, focal, reaches, dial, stays } = dhd.see(own, Math.min(size.h, size.w * 0.95) / 2 / Math.tan(((dived ? groundWide : free ? flyingNow.current : wide + widened(rig, s) + eyesWider * rig.eyes) * Math.PI) / 360), size, dt, { eyes: rig.eyes > 0.5, there: origin.atGate, flies: !!free });
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
+      lastEye = eye;
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
         heardAt = now;
@@ -1286,6 +1361,7 @@ export function CameraTrial() {
         torch: torchLit ? { at: lamp, to: beam, seen: seenIn(sky.light.direct.map((d, i) => d + sky.light.ambient[i]!) as unknown as V3, sky.look.night) } : null,
         now,
         colors: COLORS,
+        jumper: parked ? { parked, look: shipLook } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -1581,7 +1657,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (pressed again, you stand up); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>

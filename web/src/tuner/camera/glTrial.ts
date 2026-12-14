@@ -21,7 +21,7 @@ import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { STAND_GLSL, standMesh } from './stands.ts';
-import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, type GateNow, type Made } from './gateWorld.ts';
+import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, seenGrey, type GateNow, type Made } from './gateWorld.ts';
 import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, LAND_SHADOW_GLSL, LAND_SHADOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 /** The texture unit of the land's own shadow's map (glsl.ts LAND_SHADOW_GLSL): one no other uses (0 to 15 are taken, the sky's pictures on 1 and 2); WebGL2 gives 32 at least. */
 const LAND_UNIT = 16;
@@ -66,6 +66,9 @@ import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
 import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
 import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
+import { ShipRenderer, outOfShip, type Parked, type ShipLook, type WorldDay } from '../ships/glShip.ts';
+import { levelFor, type Level } from '../ships/detail.ts';
+import { jumperAt } from './jumperHere.ts';
 
 type V3 = readonly [number, number, number];
 export type Colors = { grass: V3; soil: V3; leaf: V3; leaf2: V3; rock: V3; tuft: V3; moss: V3; bark: V3; floor: V3 };
@@ -113,6 +116,8 @@ export type TrialView = {
   plain?: readonly [V3, V3, V3] | null;
   now: number;
   colors: Colors;
+  /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
+  jumper?: { parked: Parked; look: ShipLook } | null;
 };
 
 /** How far the second, coarser shadows go, m. */
@@ -898,6 +903,18 @@ ${kind === KIND.far ? '  if (u_tintLevels > 0.0 && v_depth >= 0.0) c = mix(c, cl
 ${kind === KIND.far && !once ? GRID_GLSL : ''}
   o = vec4(c, ${kind === KIND.card ? 'faded(pic_.a)' : kind === KIND.grass ? 'faded(1.0)' : kind === KIND.speck ? 'partly(filled_)' : '1.0'});
 }`;
+/**
+ * The world's light as the puddle jumper's own look takes it (ships/glShip.ts dayOf: a day as the 2D's, a clear one 1, its sun 0.44 of it): its light as
+ * the eye sees it on a mid grey, colour by colour (gateWorld.ts seenGrey, as the gate's worn edges), its sun's share as much of a clear day's as the star's
+ * is here of a clear day under the Earth's air (some 0.85 of the light on what faces it). Its shader is its own look, made for its viewer: till it is lit
+ * as the land is (docs/real-sky-plan/05).
+ */
+function shipDay({ direct, ambient }: LandLight): WorldDay {
+  const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  const day = direct.map((d, i) => seenGrey(d + ambient[i]!));
+  const sun = 0.44 * Math.min(1, lum(direct) / Math.max(lum(direct) + lum(ambient), 1e-6) / 0.85);
+  return { direct: day.map((c) => c * sun) as unknown as V3, ambient: day.map((c) => c * (1 - sun)) as unknown as V3 };
+}
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
 const smoothly = (a: number, b: number, v: number) => {
@@ -1417,6 +1434,23 @@ export class TrialRenderer {
     this.gl.drawArrays(this.gl.TRIANGLES, 0, s.count);
   }
 
+  /**
+   * The puddle jumper, where it is parked (docs/jumper-plan/09-flight.md): drawn only where the chart is the gate's and near the ground, at the level of
+   * detail as many pixels as a metre of it takes ask (detail.ts `levelFor`), its picture from the sun made again as needed (glShip.ts `prepare`).
+   */
+  private parkShip(v: TrialView, bare: boolean) {
+    this.shipNow = null;
+    if (!v.jumper || bare || v.plain || !origin.atGate) return;
+    this.ship ??= ShipRenderer.inWorld(this.gl);
+    const { parked, look } = v.jumper;
+    const { centre, radius } = jumperAt(0);
+    const [x, y, z] = outOfShip(parked, [centre[0], centre[1] + look.lift, centre[2]]);
+    const far = Math.max(0.1, Math.hypot(v.eye.x - x, v.eye.y - y, v.eye.z - z));
+    this.shipLevel = levelFor((v.focal * v.dpr) / far, this.shipLevel);
+    this.ship.prepare(jumperAt(this.shipLevel), parked, v.light.from, look);
+    this.shipNow = { x, y, z, r: radius };
+  }
+
   /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m. */
   private all(see: readonly number[], planes: readonly Plane[], v: TrialView, within = Infinity, beyond = 0, lens: readonly number[] | null = null) {
     const gl = this.gl;
@@ -1426,6 +1460,7 @@ export class TrialRenderer {
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
     if (!this.bare && origin.atGate && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
     if (!this.bare && origin.atGate && isIn(STONES)) this.stand(this.main.stone, see);
+    if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, shipDay(v.light));
     if (v.plain) return;
     // (What lies and grows among the trees, then the grass; the trees: each once, whatever its level, in each range of the depth that has some.)
     if (beyond < this.thingsTo) {
@@ -1483,6 +1518,12 @@ export class TrialRenderer {
   private reaches = nearOf(DETAIL_DEFAULTS.near);
   /** Nothing of the land but its shape is drawn. */
   private bare = false;
+  /** The puddle jumper's renderer, in this context (made the first time it is there); the level of detail it is drawn at; its sphere this beat (none: not drawn). */
+  private ship: ShipRenderer | null = null;
+  private shipLevel: Level = 0;
+  private shipNow: Ball | null = null;
+  /** The eye's right and up this beat, on the chart. */
+  private eyeWays: readonly [V3, V3] = [[1, 0, 0], [0, 1, 0]];
 
   /** The grass near by; with ?terrain=old the ground under it. */
   private nearLand(see: readonly number[], isIn: (p: Ball) => boolean, within: number, beyond: number) {
@@ -1647,7 +1688,13 @@ export class TrialRenderer {
     const [s1, s2, s3] = [this.shadow, this.shadow2, this.shadow3];
     // (The far ones wait until all the land is made.)
     const stage = (v.plain ? 10 : 0) + ['buried', 'ramp', 'sgc', 'floor'].indexOf(this.footing);
-    const rest = [...back, reach, shines, stage, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear];
+    // (The puddle jumper's shadow too, where it stands: made again as it moves, its ramp, its pods, its door or its weapon bays, or as it is drawn finer or coarser.)
+    const j = this.shipNow && v.jumper;
+    const ship = j ? [...j.parked.at, j.parked.yaw, j.look.turn, j.look.pods, j.look.door, j.look.weapons, this.shipLevel] : [];
+    const casting = (see: readonly number[], at: readonly number[], to: number, deep: number) => {
+      if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);
+    };
+    const rest = [...back, reach, shines, stage, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear, ...ship];
     const drawn = isOld(s1.key, near, spare, rest);
     if (drawn) {
       s1.key = [...near, ...rest];
@@ -1657,11 +1704,12 @@ export class TrialRenderer {
         if (!v.plain) this.things.cast(s1.see, [near[0]!, near[1]!, near[2]!], reach + spare + 8, false);
         this.stones(this.depth.stone, s1.see);
         this.forest.shade(s1.see, this.woods, performance.now(), { at: [near[0]!, near[1]!, near[2]!], reach: reach + spare + 8 });
+        casting(s1.see, near, reach + spare, 150);
       }
     }
     const far = Math.max(FAR_REACH, reach * 1.5);
     const round = [v.round.x, v.round.y, v.round.z];
-    const rest2 = [...back, far, shines, v.plain ? 1 : 0, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear];
+    const rest2 = [...back, far, shines, v.plain ? 1 : 0, this.forest.ready ? this.woods.changedNear : -1, this.things.changedNear, ...ship];
     // (Never both at one beat, but at first.)
     if (s2.key.length === 0 || (!drawn && isOld(s2.key, round, 9, rest2))) {
       s2.key = [...round, ...rest2];
@@ -1670,6 +1718,7 @@ export class TrialRenderer {
       if (shines) {
         if (!v.plain) this.things.cast(s2.see, [round[0]!, round[1]!, round[2]!], far, true);
         this.forest.shade(s2.see, this.woods, performance.now(), { runs: this.woods.patches((x, y, z, r) => casts({ x, y, z, r }, round, far, 420)) });
+        casting(s2.see, round, far, 420);
       }
     }
     s3.see = seenBy([v.who.x, v.who.y + 1, v.who.z], OWN_REACH, OWN_SHADOWS, OWN_DEEP);
@@ -1849,6 +1898,8 @@ export class TrialRenderer {
     this.sky.sunSeen = this.sunSeen.seen;
     if (v.globe) this.sky.see(aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }, v.sky);
     const back = v.light.from;
+    this.eyeWays = [axes[0] as unknown as V3, axes[1] as unknown as V3];
+    this.parkShip(v, bare);
     if (!bare) this.shade(v, back);
     this.landShade(v, back);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -2104,6 +2155,7 @@ export class TrialRenderer {
   private eyeRelief = { cell: new Int32Array(3 * LATTICES.length), inside: new Float32Array(3 * LATTICES.length) };
 
   dispose() {
+    this.ship?.dispose();
     this.gate.dispose();
     this.sunSeen.dispose();
     this.shafts.dispose();

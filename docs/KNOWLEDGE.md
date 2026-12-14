@@ -35,7 +35,7 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | [STORY_STUDY](STORY_STUDY.md): **how such a story is written**: its engine, shape, openings, clues, wrong explanations, blame | [story-study/01](story-study/01-the-engine-clues-and-blame.md) |
 | The team, clocks, endings, what fails; **fifteen rules and a blank for our missions** | [story-study/02](story-study/02-the-team-endings-and-the-game.md) |
 | The 68 standalone episodes, a note on each | [story-study/03](story-study/03-the-68-one-by-one.md) |
-| **How its things look**: the gate's proportions and details; the DHD and the SGC's keyboard; the puddle jumper, its ramp, its inside | [GATE_PLAN](GATE_PLAN.md), [DHD_PLAN](DHD_PLAN.md), [JUMPER_PLAN](JUMPER_PLAN.md) |
+| **How its things look**: the gate's proportions and details; the DHD and the SGC's keyboard; the puddle jumper, its ramp, its inside, walking into it and flying it in Play in 3D | [GATE_PLAN](GATE_PLAN.md), [DHD_PLAN](DHD_PLAN.md), [JUMPER_PLAN](JUMPER_PLAN.md) |
 | The open event horizon, the kawoosh, the closing, the gate's light, as in the clips | [LOOK_RULES](LOOK_RULES.md) (what holds now), [rebuild-plan/04](rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) (how it was made) |
 
 ## The science

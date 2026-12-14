@@ -1,0 +1,212 @@
+// The puddle jumper in Play in 3D (docs/jumper-plan/09-flight.md, the owner's request, 2026-12-14), parked by every gate to try it (land.ts `SHIP_SPOT`:
+// beside it, on its flat ground, clear of it, of the DHD and of where the kawoosh comes out; nothing grows or lies there); `?jumper` starts one by it (the
+// owner's test world, `?seed=18`). Where it is parked on the gate's chart, its foot on the highest ground under it; where one starts, by its ramp; how it is shown (its ramp shut till one lowers it, its door open); its levels of detail, each made once;
+// what of it one walks on and bumps into (ships/solid.ts, worked out in a worker), turned into the walker's space (lib/character/ground.ts `Solid`). Pure
+// but for `solidSoon`, which starts the worker.
+import type { Solid } from '../../lib/character/ground.ts';
+import { makeJumper, type Jumper } from '../ships/jumper.ts';
+import { intoShip, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
+import type { Level } from '../ships/detail.ts';
+import { JUMPER } from '../ships/shape.ts';
+import { clearFor, sweptBy, type Box, type Floor, type ShipSolid, type solidNow } from '../ships/solid.ts';
+import { BULKHEAD, FLOOR } from '../ships/cabin.ts';
+import { RAMP, rampDown } from '../ships/ramp.ts';
+import { SHIP_SPOT } from './land.ts';
+import type { FromSolid, ToSolid } from '../ships/solidWorker.ts';
+import { PLACES } from './seated.ts';
+
+/** Whether the page asks to start by it (it is parked by every gate: land.ts `SHIP_SPOT`). */
+export const JUMPER_ASKED = typeof location !== 'undefined' && new URLSearchParams(location.search).has('jumper');
+/** Where it is parked, on the gate's chart (m), and how it is turned: its nose along -z, its ramp towards the gate's front (+z); trees, rocks and grass kept off it there (land.ts `onShip`, turf.ts). */
+export const PARKING = SHIP_SPOT;
+/** How high its own frame's foot is over the ground it stands on, its belly just off it (the model viewer's `STANDS`). */
+export const STANDS = JUMPER.hang + 0.03;
+
+/** Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart). */
+export function parkedOn(ground: (x: number, z: number) => number): Parked {
+  const at = { x: PARKING.x, y: 0, z: PARKING.z };
+  const corner = (x: number, z: number) => outOfShip({ at: [at.x, 0, at.z], yaw: PARKING.yaw }, [x, 0, z]);
+  let high = -Infinity;
+  for (let i = 0; i <= 4; i++)
+    for (let j = 0; j <= 8; j++) {
+      const [x, , z] = corner(JUMPER.wide * (i / 4 - 0.5), JUMPER.long * (j / 8 - 0.5));
+      high = Math.max(high, ground(x, z));
+    }
+  return { at: [at.x, high, at.z], yaw: PARKING.yaw };
+}
+
+/** Where one starts beside it, on the chart: some 3 m behind its ramp's end, down the middle (its ramp so long, ramp.ts `RAMP`), looking at it. */
+export function startBy(parked: Parked): { x: number; z: number; facing: number } {
+  const [x, , z] = outOfShip(parked, [0, 0, -JUMPER.long / 2 - RAMP.long - 3]);
+  return { x, z, facing: parked.yaw };
+}
+
+/** How far its ramp turns down to rest on level ground, parked (ramp.ts). */
+export const DOWN = rampDown(STANDS);
+/**
+ * How it is shown, parked: its lamps out till one comes in (`lampsAsked`), its ramp shut till one lowers it (the owner, 2026-12-14: "Make jumper ramp
+ * closed by default") and its door open (phase 3 opens and shuts both), its pods and weapon bays in, its headlight off.
+ */
+export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: 0, pods: 0, door: 1, head: 0, weapons: 0 };
+
+/**
+ * Its lamps lit as one comes in, room by room (the owner, 2026-12-14: "When the player reaches the aft ramp entrace, the aft light turn on, when he reaches
+ * the middle door, then the cockpit light up. Move away from the cockpit turns it off again, and leaving the aft compartment (leaving the ship) turns the
+ * aft light off again"): each room's once his feet are within so much of its way in (m, along it from the ramp's hinge, from the wall that leans), out
+ * again once they are so much further back the way he came (the gap between keeps them from going on and off as he stands there); within its cabin's width,
+ * no higher than a step over its floor (not by its side, not on its roof).
+ */
+export const LAMPS_AT = { on: 0.5, off: 1.0, half: 1.2, over: 1.0 } as const;
+export type Lamps = { cockpit: boolean; aft: boolean };
+export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: number; z: number }): Lamps {
+  const [x, y, z] = intoShip(parked, [feet.x, feet.y - STANDS, feet.z]);
+  const within = Math.abs(x) < LAMPS_AT.half && y < FLOOR + LAMPS_AT.over;
+  const room = (on: boolean, from: number) => within && z > from - (on ? LAMPS_AT.off : LAMPS_AT.on);
+  return { aft: room(was.aft, RAMP.hinge[1]), cockpit: room(was.cockpit, BULKHEAD) };
+}
+/** How long its lamps take to come up and to die down, s: near at once (the owner: "near instant, not eased it like this (just a little bit like half a second maybe?)"). */
+export const LAMPS_TIME = { up: 0.5, down: 0.5 } as const;
+/** Its lamps so much further on their way to what is asked, `dt` seconds on. */
+export function lampsOn(power: ShipLook['power'], asked: Lamps, dt: number): ShipLook['power'] {
+  const go = (now: number, to: boolean) => (to ? Math.min(1, now + dt / LAMPS_TIME.up) : Math.max(0, now - dt / LAMPS_TIME.down));
+  return { cockpit: go(power.cockpit, asked.cockpit), aft: go(power.aft, asked.aft) };
+}
+
+const made: Partial<Record<Level, Jumper>> = {};
+/** The ship at a level of detail (detail.ts), made the first time it is asked for. */
+export const jumperAt = (level: Level): Jumper => (made[level] ??= makeJumper(undefined, level));
+
+/** What of it one walks on and bumps into, worked out apart from the page (ships/solidWorker.ts), once. */
+let solidMade: Promise<ShipSolid> | null = null;
+export function solidSoon(): Promise<ShipSolid> {
+  if (!solidMade)
+    solidMade = new Promise((done) => {
+      const worker = new Worker(new URL('../ships/solidWorker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e: MessageEvent<FromSolid>) => {
+        done(e.data.solid);
+        worker.terminate();
+      };
+      worker.postMessage({ stands: STANDS, down: DOWN } satisfies ToSolid);
+    });
+  return solidMade;
+}
+
+/** Its own frame's along-and-across as the chart's: parked square to it, nose along +z (1) or -z (-1). */
+const squareOf = (parked: Parked): 1 | -1 => {
+  const c = Math.cos(parked.yaw);
+  if (Math.abs(Math.abs(c) - 1) > 1e-6) throw new Error('The jumper is parked square to the chart only (its yaw 0 or π)');
+  return c > 0 ? 1 : -1;
+};
+/** How high a height of its own frame is on the chart. */
+const heightOf = (parked: Parked, y: number) => parked.at[1] + STANDS + y;
+/** A box of its own frame where one walks (the chart moved by `shift` for him: CameraTrial.tsx), its underside and its top on the chart's heights. */
+export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number }): Solid {
+  const k = squareOf(parked);
+  const [xa, xb] = [parked.at[0] + k * b.x0, parked.at[0] + k * b.x1];
+  const [za, zb] = [parked.at[2] + k * b.z0, parked.at[2] + k * b.z1];
+  const top = heightOf(parked, b.top);
+  return { x0: Math.min(xa, xb) + shift.x, x1: Math.max(xa, xb) + shift.x, z0: Math.min(za, zb) + shift.z, z1: Math.max(za, zb) + shift.z, top0: top, top1: top, low: heightOf(parked, b.low) };
+}
+/** What is stood on, the same: a slope along it still along the chart's z, its ends the other way round if it is turned. */
+export function floorOf(f: Floor, parked: Parked, shift: { x: number; z: number }): Solid {
+  const k = squareOf(parked);
+  const [xa, xb] = [parked.at[0] + k * f.x0, parked.at[0] + k * f.x1];
+  const [za, zb] = [parked.at[2] + k * f.z0, parked.at[2] + k * f.z1];
+  const [ta, tb] = [heightOf(parked, f.top0), heightOf(parked, f.top1)];
+  return { x0: Math.min(xa, xb) + shift.x, x1: Math.max(xa, xb) + shift.x, z0: Math.min(za, zb) + shift.z, z1: Math.max(za, zb) + shift.z, top0: k > 0 ? ta : tb, top1: k > 0 ? tb : ta };
+}
+/** Its boxes that reach within so far (m) of a place on the chart, as the walker's. */
+export function blocksNear(boxes: readonly Box[], parked: Parked, shift: { x: number; z: number }, at: { x: number; z: number }, reach: number): Solid[] {
+  const [x, , z] = intoShip(parked, [at.x, 0, at.z]);
+  const out: Solid[] = [];
+  for (const b of boxes) if (b.x1 > x - reach && b.x0 < x + reach && b.z1 > z - reach && b.z0 < z + reach) out.push(blockOf(b, parked, shift));
+  return out;
+}
+/** What of it is stood on that reaches within so far (m) of a place on the chart, as the walker's. */
+export function floorsNear(floors: readonly Floor[], parked: Parked, shift: { x: number; z: number }, at: { x: number; z: number }, reach: number): Solid[] {
+  const [x, , z] = intoShip(parked, [at.x, 0, at.z]);
+  const out: Solid[] = [];
+  for (const f of floors) if (f.x1 > x - reach && f.x0 < x + reach && f.z1 > z - reach && f.z0 < z + reach) out.push(floorOf(f, parked, shift));
+  return out;
+}
+/**
+ * How far a camera can go back from a place on the chart along a way (a unit long) before it meets the ship (its moving parts as they are: `moving`), at
+ * most `far`: none of it if that way passes nowhere near the ship.
+ */
+export function shipRoom(solid: ShipSolid, moving: readonly Box[], parked: Parked, from: { x: number; y: number; z: number }, way: readonly [number, number, number], far: number): number {
+  const at = intoShip(parked, [from.x, from.y - STANDS, from.z]);
+  const to = intoShip(parked, way as [number, number, number], true);
+  const c = solid.cells;
+  const [x1, z1] = [c.x0 + c.nx * 0.04, c.z0 + c.nz * 0.04];
+  const end = [at[0] + to[0] * far, at[2] + to[2] * far];
+  if (Math.max(at[0], end[0]!) < c.x0 || Math.min(at[0], end[0]!) > x1 || Math.max(at[2], end[1]!) < c.z0 || Math.min(at[2], end[1]!) > z1) return far;
+  return clearFor(solid, moving, at, to, far);
+}
+
+/** What of it is used with the use key, looked at (docs/jumper-plan/09-flight.md, phases 3 and 4): its ramp, its door between its rooms, a place to sit (its number in seated.ts `PLACES`). */
+export type ShipPart = 'ramp' | 'door' | number;
+/** How far from his eyes what he uses may be, m. */
+export const REACH = 2;
+/**
+ * Where each is looked at, in its own frame: the ramp all it sweeps and its doorway over it, from outside or in (open, one looks at the doorway); the door
+ * its doorway in the wall that leans, from either room; each place to sit, its own (seated.ts). Boxes: across, up, along.
+ */
+export function usedBy(solid: ShipSolid): { part: ShipPart; box: { lo: V3; hi: V3 } }[] {
+  const swept = sweptBy(solid);
+  return [
+    { part: 'ramp', box: { lo: [swept.x0, swept.low, swept.z0], hi: [swept.x1, swept.top, RAMP.hinge[1] + 0.15] } },
+    { part: 'door', box: { lo: [-0.42, FLOOR, BULKHEAD - 0.42], hi: [0.42, FLOOR + 1.95, BULKHEAD + 0.42] } },
+    ...PLACES.map((p, k) => ({ part: k, box: p.box })),
+  ];
+}
+type V3 = readonly [number, number, number];
+/** Where a ray (a unit way) goes into a box and out of it, along it; none if it misses it. */
+export function through(from: V3, way: V3, box: { lo: V3; hi: V3 }): [number, number] | null {
+  let [near, far] = [0, Infinity];
+  for (let k = 0; k < 3; k++) {
+    if (Math.abs(way[k]!) < 1e-12) {
+      if (from[k]! < box.lo[k]! || from[k]! > box.hi[k]!) return null;
+      continue;
+    }
+    const [a, b] = [(box.lo[k]! - from[k]!) / way[k]!, (box.hi[k]! - from[k]!) / way[k]!];
+    [near, far] = [Math.max(near, Math.min(a, b)), Math.min(far, Math.max(a, b))];
+  }
+  return near <= far ? [near, far] : null;
+}
+/**
+ * What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), his eyes (`head`, on the chart) within `REACH` of where
+ * it is met, nothing of the ship met before it but itself (its moving parts as they are now: `now`, each part's own left out of its way). None: nothing
+ * of it.
+ */
+export function lookedAt(solid: ShipSolid, now: ReturnType<typeof solidNow>, parked: Parked, eye: { x: number; y: number; z: number }, way: V3, head: { x: number; y: number; z: number }): ShipPart | null {
+  const from = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
+  const to = intoShip(parked, way as [number, number, number], true);
+  const own = intoShip(parked, [head.x, head.y - STANDS, head.z]);
+  let best: { part: ShipPart; at: number } | null = null;
+  for (const { part, box } of usedBy(solid)) {
+    const hit = through(from, to, box);
+    // (Not from within its box: in the doorway, on the ramp, what is looked at is elsewhere, and neither closes on him there.)
+    if (!hit || hit[0] <= 0) continue;
+    const at = hit[0];
+    const p = [0, 1, 2].map((k) => from[k]! + to[k]! * at) as unknown as V3;
+    if (Math.hypot(p[0] - own[0], p[1] - own[1], p[2] - own[2]) > REACH) continue;
+    const others = part === 'door' ? now.parts.ramp : part === 'ramp' ? now.parts.door : now.moving;
+    if (clearFor(solid, others, from, to, at + 0.05, 0) < at - 0.05) continue;
+    if (!best || at < best.at) best = { part, at };
+  }
+  return best?.part ?? null;
+}
+/** What its key does to it now, as said beside the hand: its ramp down or going down raised, else lowered; its door the same. */
+export const doesTo = (part: ShipPart, to: { ramp: number; door: number }): string =>
+  typeof part === 'number' ? PLACES[part]!.name : part === 'ramp' ? (to.ramp > 0 ? 'Raise the ramp' : 'Lower the ramp') : to.door > 0 ? 'Shut the door' : 'Open the door';
+/** Whether he stands where it would close on him: on the ramp or under its way; in the doorway between its rooms. */
+export function inItsWay(part: ShipPart, solid: ShipSolid, parked: Parked, him: { x: number; z: number }): boolean {
+  if (typeof part === 'number') return false;
+  const [x, , z] = intoShip(parked, [him.x, 0, him.z]);
+  const r = 0.3;
+  if (part === 'ramp') {
+    const s = sweptBy(solid);
+    return x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < RAMP.hinge[1] + r;
+  }
+  return Math.abs(x) < 0.42 + r && Math.abs(z - BULKHEAD) < 0.42 + r;
+}

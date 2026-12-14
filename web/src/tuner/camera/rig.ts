@@ -149,10 +149,13 @@ function middle(r: Rig, s: RigSettings): Place {
 }
 const behind = (yaw: number, pitch: number) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)] as const;
 
-/** How far back it can go before the land is in its way. */
-function room(m: Place, way: readonly [number, number, number], far: number, land: Land): number {
-  for (let d = 0.4; d < far; d += 0.2) if (m.y + way[1] * d < land(m.x + way[0] * d, m.z + way[2] * d) + 0.3) return Math.max(0.4, d - 0.2);
-  return far;
+/** What else stops it going back from a place along a way (a unit long): how far it can go, at most `far` (the puddle jumper's hull and cabin: jumperHere.ts `shipRoom`). */
+export type Stops = (from: Place, way: readonly [number, number, number], far: number) => number;
+/** How far back it can go before the land is in its way, or what else stops it (`stops`: as near as that lets it, not kept off the land's 0.4 m). */
+function room(m: Place, way: readonly [number, number, number], far: number, land: Land, stops?: Stops): number {
+  const other = stops ? stops(m, way, far) : far;
+  for (let d = 0.4; d < Math.min(far, other); d += 0.2) if (m.y + way[1] * d < land(m.x + way[0] * d, m.z + way[2] * d) + 0.3) return Math.max(0.4, d - 0.2);
+  return Math.min(far, other);
 }
 
 /** Sideways: going forward and a little aside, they drift on the screen that way; further aside for a while, it comes over their shoulder, room ahead of them; straight on, all of it
@@ -171,7 +174,7 @@ function sideways(r: Rig, s: RigSettings, aside: number, long: number, moving: b
   return { side: go(r.side, way * over * s.side, s.drift, r.slack), slack: go(r.slack, way * (1 - over) * s.slack * Math.min(1, Math.abs(aside) / 45), s.slackTime, r.side) };
 }
 
-export function rigged(r: Rig, s: RigSettings, who: Who, ask: Ask, land: Land, dt: number): Rig {
+export function rigged(r: Rig, s: RigSettings, who: Who, ask: Ask, land: Land, dt: number, stops?: Stops): Rig {
   const near = (from: number, goal: number, pace: number) => goal + (from - goal) * Math.exp(-dt * pace);
   const eyes = ask.view === 'eyes';
   const by = ask.turn !== 0 || ask.way !== 0 || ask.drag.x !== 0 || ask.drag.y !== 0;
@@ -209,7 +212,7 @@ export function rigged(r: Rig, s: RigSettings, who: Who, ask: Ask, land: Land, d
     far: r.far,
   };
   const wanted = eyes ? 0 : s.far * BACK[ask.view] + s.back * next.dash[0];
-  const free = eyes ? 0 : room(middle(next, s), behind(next.yaw, next.pitch), wanted, land);
+  const free = eyes ? 0 : room(middle(next, s), behind(next.yaw, next.pitch), wanted, land, stops);
   // (The land in its way: it comes in quickly, and goes back out gently.)
   next.far = near(r.far, free, eyes ? 10 : free < r.far ? 22 : 4);
   return next;
@@ -219,11 +222,11 @@ export function rigged(r: Rig, s: RigSettings, who: Who, ask: Ask, land: Land, d
 export const widened = (r: Rig, s: RigSettings) => s.widerJog * r.jog[0] + s.wider * r.dash[0];
 
 /** The eye: where it is, how far it looks down (radians) and round. `turned`: looking back while asked to. */
-export function eyeFor(r: Rig, s: RigSettings, land: Land, turned = false): { x: number; y: number; z: number; pitch: number; yaw: number; level: number } {
+export function eyeFor(r: Rig, s: RigSettings, land: Land, turned = false, stops?: Stops): { x: number; y: number; z: number; pitch: number; yaw: number; level: number } {
   const yaw = r.yaw + (turned ? Math.PI : 0);
   const pitch = mix(r.pitch, rad(s.mapTilt), smooth(0, 0.8, r.map));
   const m = middle(r, s);
-  const out = turned ? Math.min(r.far, room(m, behind(yaw, r.pitch), r.far, land)) : r.far;
+  const out = turned ? Math.min(r.far, room(m, behind(yaw, r.pitch), r.far, land, stops)) : r.far;
   // (Up to the map: each step as much farther as the last.)
   const far = r.map < 0.004 ? out : Math.max(0.5, out) * (Math.max(60, s.mapFar) / Math.max(0.5, out)) ** r.map;
   const way = behind(yaw, pitch);

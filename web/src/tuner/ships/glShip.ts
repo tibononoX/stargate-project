@@ -8,6 +8,9 @@
 // the ramp and through the windshield, or past the hull (each outline's own share of it, Lambert's), the sun where nothing stands in its way (a
 // picture of the ship drawn from the sun, its depths). Its nozzles glow once its pods are out, a soft light round each seen from behind. The glass mirrors the sky more the flatter one looks along it. On the trees' grass, its
 // shadow laid on it (planar, by the stencil).
+// In Play in 3D (docs/jumper-plan/09-flight.md) it is drawn into the scene's own context (`inWorld`: `prepare`, `drawIn`, `cast`): where it is parked on the
+// chart, no grass nor stencil of its own, the scene's sun, its light as much as the world's day (`dayOf`: a clear day's as in the viewer, where it is 1), its
+// shadow in the land's maps.
 import { requestProgram, type ProgramRef } from '../../lib/glProgram.ts';
 import { GL_ATTRIBUTES, releaseSurface, surfaceFor, type Surface } from '../../lib/glSurface.ts';
 import { viewMatrix, type TreeEye } from '../trees/glTrees.ts';
@@ -138,6 +141,8 @@ uniform vec3 u_lid[6]; uniform mat4 u_light; uniform sampler2DShadow u_lit; unif
 // The picture of the windshield frame's glyphs.
 uniform sampler2D u_glyphs;
 uniform highp int u_zero;
+// The day's light where it stands (1 each in the viewer: its own day) and how much of it comes from the sun (1: a clear day's share; 0: none).
+uniform vec3 u_day; uniform float u_strong;
 out vec4 o;
 ${OPENINGS}
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -151,16 +156,16 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 float fbm3(vec3 p) { return 0.55 * vn3(p) + 0.3 * vn3(p * 2.03 + 7.1) + 0.15 * vn3(p * 4.1 + 3.3); }
 // The sky a way looks at, and the grass under the skyline.
 vec3 sky(vec3 d) {
-  return d.y > 0.0 ? mix(vec3(0.8, 0.88, 0.95), vec3(0.4, 0.58, 0.9), pow(d.y, 0.6)) : mix(vec3(0.62, 0.68, 0.52), vec3(0.34, 0.41, 0.23), min(1.0, -d.y * 3.0));
+  return (d.y > 0.0 ? mix(vec3(0.8, 0.88, 0.95), vec3(0.4, 0.58, 0.9), pow(d.y, 0.6)) : mix(vec3(0.62, 0.68, 0.52), vec3(0.34, 0.41, 0.23), min(1.0, -d.y * 3.0))) * u_day;
 }
 // The day's light on a surface: the sun warm, the shade lit by the sky from above and by the ground from under.
 vec3 paint(vec3 col, vec3 n, float sheen) {
   float nl = dot(n, u_sun);
-  float d = smoothstep(-0.08, 0.6, nl) * smoothstep(-0.05, 0.12, u_sun.y);
+  float d = u_strong * smoothstep(-0.08, 0.6, nl) * smoothstep(-0.05, 0.12, u_sun.y);
   vec3 around = mix(vec3(0.33, 0.33, 0.25), vec3(0.38, 0.47, 0.66), smoothstep(-0.7, 0.5, n.y));
-  vec3 lit = mix(col * around, col * vec3(1.27, 1.2, 0.98), d);
+  vec3 lit = mix(col * around, col * vec3(1.27, 1.2, 0.98), d) * u_day;
   vec3 v = normalize(u_eye - v_world);
-  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * d * 0.2 + sky(reflect(-v, n)) * 0.09 * pow(1.0 - max(dot(n, v), 0.0), 3.0));
+  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * d * 0.2 * u_day + sky(reflect(-v, n)) * 0.09 * pow(1.0 - max(dot(n, v), 0.0), 3.0));
   float lum = dot(lit, vec3(0.3, 0.59, 0.11)); lit = mix(vec3(lum), lit, 1.08);
   return pow(max(lit, 0.0), vec3(0.9));
 }
@@ -314,11 +319,11 @@ vec3 within(vec3 col, vec3 n, bool ramp, float sheen, vec2 near) {
   float day = 0.8 * faced(through(1, v_hull), n) * across(v_hull, n, ${vec(GLASS_MIDDLE)});
   if (ramp) day += outside * (1.0 - faced(through(2, v_hull), n));
   else day += max(faced(through(0, v_hull), n) - faced(through(3, v_hull), n), 0.0) * across(v_hull, n, ${vec(WAY_MIDDLE)});
-  float sun = smoothstep(-0.08, 0.6, dot(n, u_sun)) * smoothstep(-0.05, 0.12, u_sun.y);
+  float sun = u_strong * smoothstep(-0.08, 0.6, dot(n, u_sun)) * smoothstep(-0.05, 0.12, u_sun.y);
   if (sun > 0.0) sun *= sunny(v_hull, n);
-  vec3 lit = mix(col * around * min(day, 1.0), col * vec3(1.27, 1.2, 0.98), sun);
+  vec3 lit = mix(col * around * min(day, 1.0), col * vec3(1.27, 1.2, 0.98), sun) * u_day;
   vec3 v = normalize(u_eye - v_world);
-  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun * 0.2 + sky(reflect(-v, n)) * 0.09 * day * pow(1.0 - max(dot(n, v), 0.0), 3.0));
+  lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun * 0.2 * u_day + sky(reflect(-v, n)) * 0.09 * day * pow(1.0 - max(dot(n, v), 0.0), 3.0));
   lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + (vec3(1.0, 0.85, 0.65) * (1.5 * near.x) + vec3(0.72, 0.95, 1.1) * near.y) * mine(v_hull, n));
   return pow(max(lit, 0.0), vec3(0.9));
 }
@@ -369,7 +374,7 @@ void main() {
     float c = max(dot(n, v), 0.0);
     float mirror = 0.05 + 0.95 * pow(1.0 - c, 5.0);
     vec3 r = reflect(-v, n);
-    vec3 seen = sky(r) + vec3(1.0, 0.95, 0.8) * pow(max(dot(r, u_sun), 0.0), 400.0) * 3.0;
+    vec3 seen = sky(r) + vec3(1.0, 0.95, 0.8) * pow(max(dot(r, u_sun), 0.0), 400.0) * 3.0 * u_strong * u_day;
     float tint = 0.2;
     o = vec4(seen * mirror + col * tint * (1.0 - mirror), mirror + tint * (1.0 - mirror));
     return;
@@ -492,10 +497,45 @@ const HEAD_GLOW: readonly [number, number] = [1.0, 0.3];
 /** A part's place, as the shader takes it. */
 const matrix = ({ x, y, z, at }: Place) => new Float32Array([...x, 0, ...y, 0, ...z, 0, ...at, 1]);
 const HERE = matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: [0, 0, 0] });
+/**
+ * Where it stands in a world (Play in 3D: docs/jumper-plan/09-flight.md): the place on the chart under its own frame's foot (its ground, m), and how far
+ * it is turned about the upright (radians: 0 its nose along +z, π along -z).
+ */
+export type Parked = { at: V3; yaw: number };
+/** Its own frame to the chart's (column by column). */
+export function parkedMatrix({ at, yaw }: Parked): number[] {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, at[0], at[1], at[2], 1];
+}
+/** A place on the chart in its own frame; a way (`way`: no place) the same. */
+export function intoShip({ at, yaw }: Parked, p: V3, way = false): V3 {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const [dx, dy, dz] = way ? p : [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
+  return [c * dx - s * dz, dy, s * dx + c * dz];
+}
+/** A place in its own frame on the chart. */
+export function outOfShip({ at, yaw }: Parked, p: V3): V3 {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  return [at[0] + c * p[0] + s * p[2], at[1] + p[1], at[2] - s * p[0] + c * p[2]];
+}
+/** a times b, 4 by 4, column by column. */
+const times = (a: readonly number[], b: readonly number[]) => Float32Array.from({ length: 16 }, (_, k) => [0, 1, 2, 3].reduce((m, i) => m + a[i * 4 + (k % 4)]! * b[Math.floor(k / 4) * 4 + i]!, 0));
+/** The day where it stands, as the world gives it (light.ts LandLight): its light on level ground in all, and the sun's share of it, 0.44 a clear day's (glsl.ts STONE_GLSL `strong`). */
+export type WorldDay = { direct: V3; ambient: V3 };
+/** That light as the ship's own day takes it: the world's light, a clear day's being 1 (its own in the viewer), and how strong its sun is. */
+export function dayOf({ direct, ambient }: WorldDay): { day: V3; strong: number } {
+  const all = direct.map((d, i) => d + ambient[i]!) as unknown as V3;
+  const sum = all[0] + all[1] + all[2];
+  return { day: all, strong: Math.max(0, Math.min(1, (direct[0] + direct[1] + direct[2]) / Math.max(sum, 1e-4) / 0.44)) };
+}
+/** The texture units it reads its sun's picture and its glyphs from: in its own canvas, the first two; in Play in 3D's, two the scene leaves free (glTrial.ts, glSky360.ts, glLandOnce.ts, forest.ts). */
+const UNITS = { own: [0, 1], world: [28, 29] } as const;
 
 export class ShipRenderer {
-  private readonly surface: Surface;
+  /** Its own canvas's (none: drawn into a scene's, Play in 3D's). */
+  private readonly surface: Surface | null;
   private readonly gl: WebGL2RenderingContext;
+  private readonly units: readonly [number, number];
   private readonly ref: ProgramRef;
   private readonly ground: Part;
   private readonly parts = new Map<Float32Array, Part>();
@@ -519,18 +559,22 @@ export class ShipRenderer {
   static create(target: HTMLCanvasElement | Surface): ShipRenderer | null {
     // (Its own depth and stencil: the ship in depth, its shadow laid once on the grass.)
     const surface = surfaceFor(target, { ...GL_ATTRIBUTES, alpha: false, antialias: true, depth: true, stencil: true });
-    return surface && new ShipRenderer(surface);
+    return surface && new ShipRenderer(surface, surface.gl, UNITS.own);
+  }
+  /** One drawn into a scene's context (Play in 3D's, glTrial.ts): `prepare`, then `drawIn` as a part of its picture. */
+  static inWorld(gl: WebGL2RenderingContext): ShipRenderer {
+    return new ShipRenderer(null, gl, UNITS.world);
   }
 
-  private constructor(surface: Surface) {
+  private constructor(surface: Surface | null, gl: WebGL2RenderingContext, units: readonly [number, number]) {
     this.surface = surface;
-    this.gl = surface.gl;
+    this.gl = gl;
+    this.units = units;
     this.ref = requestProgram(this.gl, VS, FS);
     this.ground = this.upload(groundCorners());
     this.glows = ([1, -1] as const).flatMap((side) => (['engine', 'half'] as const).map((part) => ({ part, side, mesh: this.upload(glowAt([side * LIGHTS[part][0], LIGHTS[part][1], LIGHTS[part][2]])) })));
     const ahead = ends().faceOut;
     this.headGlow = this.upload(glowAt([HEADLIGHT.at[0] + ahead[0] * 0.04, HEADLIGHT.at[1] + ahead[1] * 0.04, HEADLIGHT.at[2] + ahead[2] * 0.04], ahead, HEAD_GLOW, MAT.head));
-    const gl = this.gl;
     this.depths = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.depths);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SUN_PX, SUN_PX);
@@ -585,6 +629,185 @@ export class ShipRenderer {
     return p;
   }
 
+  private pass(u: Record<string, WebGLUniformLocation | null>, n: number, part: Part) {
+    const gl = this.gl;
+    gl.uniform1i(u.u_pass!, n);
+    gl.bindVertexArray(part.vao);
+    gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, 0);
+  }
+  private still(u: Record<string, WebGLUniformLocation | null>) {
+    this.gl.uniform4f(u.u_turn!, 0, 0, 1, 0);
+  }
+  private here(u: Record<string, WebGLUniformLocation | null>) {
+    this.gl.uniformMatrix4fv(u.u_place!, false, HERE);
+  }
+  /** All of it but its glass: its hull and what of its cabin is asked (all of it unless), its ramp turned down, its pods' parts where they are, its weapon bays', its door's leaves. */
+  private whole(u: Record<string, WebGLUniformLocation | null>, n: number, { outside, fore, aft, ramp, pods, weapons, leaves }: Jumper, look: ShipLook, places: ReturnType<typeof podPlaces>, rooms: Seen = ALL) {
+    const gl = this.gl;
+    const pass = (n: number, part: Part) => this.pass(u, n, part);
+    this.still(u);
+    this.here(u);
+    pass(n, this.part(outside));
+    if (rooms.fore) pass(n, this.part(fore));
+    if (rooms.aft) pass(n, this.part(aft));
+    gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
+    pass(n, this.part(ramp));
+    this.still(u);
+    for (const pod of pods) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix(podAt(pod, places)));
+      pass(n, this.part(pod.data));
+    }
+    for (const { side, data } of leaves) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: leafAt(side, look.door) }));
+      pass(n, this.part(data));
+    }
+    for (const { part, side, data } of weapons) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: weaponAt(part, side, look.weapons) }));
+      pass(n, this.part(data));
+    }
+    this.here(u);
+  }
+
+  /** What `prepare` was last given, for `drawIn`: the ship, where it stands, the sun's way in its own frame, how it is shown, its picture from the sun. */
+  private world: { ship: Jumper; parked: Parked; way: V3; look: ShipLook; light: Float32Array } | null = null;
+  /**
+   * In a scene's context (`inWorld`), before its picture is drawn: what of it is shown, where it stands, the way to the sun (or the moon that lights it)
+   * on the chart; its picture from the sun made again if what it holds has changed. Leaves no frame buffer bound, the scene's state as it was.
+   */
+  prepare(ship: Jumper, parked: Parked, sun: V3, look: ShipLook) {
+    const gl = this.gl;
+    const program = this.ref.get();
+    this.world = null;
+    if (!program || gl.isContextLost()) return;
+    const own = intoShip(parked, sun, true);
+    const l = Math.hypot(...own) || 1;
+    const way: V3 = [own[0] / l, own[1] / l, own[2] / l];
+    const light = sunView(way, ship, look.turn);
+    this.world = { ship, parked, way, look, light };
+    const sunKey = way[1] > -0.05 ? [this.made(ship), ...light, look.turn, look.pods, look.door, look.weapons].join() : '';
+    if (!sunKey || sunKey === this.sunKey) return;
+    this.sunKey = sunKey;
+    const u = program.u;
+    const [cull, mode, blend, stencil, depth] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number, gl.isEnabled(gl.BLEND), gl.isEnabled(gl.STENCIL_TEST), gl.isEnabled(gl.DEPTH_TEST)];
+    gl.useProgram(program.program);
+    // (Nothing it reads is what it draws into.)
+    gl.activeTexture(gl.TEXTURE0 + this.units[0]);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.u_lit!, this.units[0]);
+    gl.uniform1i(u.u_glyphs!, this.units[1]);
+    gl.uniformMatrix4fv(u.u_light!, false, light);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sunward);
+    gl.viewport(0, 0, SUN_PX, SUN_PX);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.FRONT);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.STENCIL_TEST);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    this.whole(u, 3, ship, look, podPlaces(look.pods));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    gl.cullFace(mode);
+    if (!cull) gl.disable(gl.CULL_FACE);
+    if (blend) gl.enable(gl.BLEND);
+    if (stencil) gl.enable(gl.STENCIL_TEST);
+    if (!depth) gl.disable(gl.DEPTH_TEST);
+  }
+
+  /**
+   * In a scene's context, into one of its shadows' maps (its frame buffer bound, depth alone): the ship `prepare` was given, seen from the sun through
+   * `see` (the chart to the map, column by column). Its inside only once its ramp is down: shut, nothing of it reaches past the hull's own shadow.
+   */
+  cast(see: readonly number[]) {
+    const gl = this.gl;
+    const program = this.ref.get();
+    const w = this.world;
+    if (!program || !w || gl.isContextLost()) return;
+    const u = program.u;
+    const [cull, mode] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number];
+    gl.useProgram(program.program);
+    gl.uniform1i(u.u_lit!, this.units[0]);
+    gl.uniform1i(u.u_glyphs!, this.units[1]);
+    const lifted = parkedMatrix({ at: [w.parked.at[0], w.parked.at[1] + w.look.lift, w.parked.at[2]], yaw: w.parked.yaw });
+    gl.uniformMatrix4fv(u.u_light!, false, times(see, lifted));
+    // (What turns its back on the sun: as its own picture from the sun.)
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.FRONT);
+    this.whole(u, 3, w.ship, w.look, podPlaces(w.look.pods), w.look.turn > 0 ? ALL : NONE);
+    // (Its own picture from the sun reads it again: `drawIn`.)
+    gl.uniformMatrix4fv(u.u_light!, false, w.light);
+    gl.bindVertexArray(null);
+    gl.cullFace(mode);
+    if (!cull) gl.disable(gl.CULL_FACE);
+  }
+
+  /**
+   * In a scene's context, into what it draws now (its frame buffer, its view, its depth range): the ship `prepare` was given, seen through `see` (the
+   * chart to the window, column by column) by an eye there (`at`, its right and up: the chart's), in the world's day (light.ts LandLight). Its cabin only
+   * where it shows. The scene's state as it was but for its program and its vertex array (none).
+   */
+  drawIn(see: readonly number[], eye: { at: V3; right: V3; up: V3 }, day: WorldDay) {
+    const gl = this.gl;
+    const program = this.ref.get();
+    const w = this.world;
+    if (!program || !w || gl.isContextLost()) return;
+    const { ship, parked, way, look, light } = w;
+    const u = program.u;
+    const [cull, mode, blend] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number, gl.isEnabled(gl.BLEND)];
+    gl.useProgram(program.program);
+    gl.uniform1i(u.u_zero!, 0);
+    gl.uniform1i(u.u_lit!, this.units[0]);
+    gl.uniform1i(u.u_glyphs!, this.units[1]);
+    gl.activeTexture(gl.TEXTURE0 + this.units[0]);
+    gl.bindTexture(gl.TEXTURE_2D, this.depths);
+    gl.activeTexture(gl.TEXTURE0 + this.units[1]);
+    gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniformMatrix4fv(u.u_light!, false, light);
+    gl.uniformMatrix4fv(u.u_view!, false, times(see, parkedMatrix(parked)));
+    gl.uniform3fv(u.u_lid!, six(DOOR).flatMap(([x, v]) => rampAt(REAR.at(x, v, -REAR_SUNK), look.turn)));
+    gl.uniform3fv(u.u_sun!, way);
+    const at = intoShip(parked, eye.at);
+    gl.uniform3fv(u.u_eye!, at);
+    gl.uniform1f(u.u_lift!, look.lift);
+    gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
+    gl.uniform1f(u.u_door!, look.door);
+    gl.uniform1f(u.u_head!, look.head);
+    gl.uniform1f(u.u_drive!, look.drive);
+    const glow = look.drive * Math.max(0, Math.min(1, look.pods * 2.5 - 1.5));
+    gl.uniform1f(u.u_glow!, glow);
+    gl.uniform3fv(u.u_right!, intoShip(parked, eye.right, true));
+    gl.uniform3fv(u.u_up!, intoShip(parked, eye.up, true));
+    const { day: light_, strong } = dayOf(day);
+    gl.uniform3fv(u.u_day!, light_);
+    gl.uniform1f(u.u_strong!, strong);
+    const places = podPlaces(look.pods);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    this.whole(u, 0, ship, look, places, seen(ship, [at[0], at[1] - look.lift, at[2]], look));
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.pass(u, 2, this.part(ship.glass));
+    gl.disable(gl.CULL_FACE);
+    for (const { part, side, mesh } of glow > 0 ? this.glows : []) {
+      gl.uniformMatrix4fv(u.u_place!, false, matrix(side > 0 ? places[part] : across(places[part])));
+      this.pass(u, 4, mesh);
+    }
+    this.here(u);
+    if (look.head > 0) this.pass(u, 4, this.headGlow);
+    gl.depthMask(true);
+    gl.bindVertexArray(null);
+    if (!blend) gl.disable(gl.BLEND);
+    gl.cullFace(mode);
+    if (cull) gl.enable(gl.CULL_FACE);
+    else gl.disable(gl.CULL_FACE);
+  }
+
   /** Draws the ship (none: the grass alone) seen by `eye` on a stage so big (px), lit from `sun` (a way to it). */
   draw(ship: Jumper | null, eye: TreeEye, stage: { width: number; height: number }, dpr: number, sun: V3, look: ShipLook) {
     const gl = this.gl;
@@ -594,44 +817,18 @@ export class ShipRenderer {
     const l = Math.hypot(sun[0], sun[1], sun[2]) || 1;
     const way: V3 = [sun[0] / l, sun[1] / l, sun[2] / l];
     const u = program.u;
-    const pass = (n: number, part: Part) => {
-      gl.uniform1i(u.u_pass!, n);
-      gl.bindVertexArray(part.vao);
-      gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, 0);
-    };
-    const still = () => gl.uniform4f(u.u_turn!, 0, 0, 1, 0);
-    const turned = () => gl.uniform4f(u.u_turn!, ...RAMP.hinge, Math.cos(look.turn), Math.sin(look.turn));
-    const here = () => gl.uniformMatrix4fv(u.u_place!, false, HERE);
+    const pass = (n: number, part: Part) => this.pass(u, n, part);
+    const still = () => this.still(u);
+    const here = () => this.here(u);
     const places = podPlaces(look.pods);
-    /** All of it but its glass: its hull and what of its cabin is asked (all of it unless), its ramp turned down, its pods' parts where they are, its weapon bays', its door's leaves. */
-    const whole = (n: number, { outside, fore, aft, ramp, pods, weapons, leaves }: Jumper, rooms: Seen = ALL) => {
-      still();
-      here();
-      pass(n, this.part(outside));
-      if (rooms.fore) pass(n, this.part(fore));
-      if (rooms.aft) pass(n, this.part(aft));
-      turned();
-      pass(n, this.part(ramp));
-      still();
-      for (const pod of pods) {
-        gl.uniformMatrix4fv(u.u_place!, false, matrix(podAt(pod, places)));
-        pass(n, this.part(pod.data));
-      }
-      for (const { side, data } of leaves) {
-        gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: leafAt(side, look.door) }));
-        pass(n, this.part(data));
-      }
-      for (const { part, side, data } of weapons) {
-        gl.uniformMatrix4fv(u.u_place!, false, matrix({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], at: weaponAt(part, side, look.weapons) }));
-        pass(n, this.part(data));
-      }
-      here();
-    };
+    const whole = (n: number, ship: Jumper, rooms: Seen = ALL) => this.whole(u, n, ship, look, places, rooms);
     const light = sunView(way, ship, look.turn);
     gl.useProgram(program.program);
     gl.uniform1i(u.u_zero!, 0);
     gl.uniform1i(u.u_lit!, 0);
     gl.uniform1i(u.u_glyphs!, 1);
+    gl.uniform3f(u.u_day!, 1, 1, 1);
+    gl.uniform1f(u.u_strong!, 1);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
     gl.uniformMatrix4fv(u.u_light!, false, light);
@@ -654,6 +851,7 @@ export class ShipRenderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     this.sunKey = sunKey;
+    if (!this.surface) return;
     this.surface.place(w, h, { x: 0, y: 0, w: stage.width, h: stage.height });
     this.surface.bind();
     gl.clearColor(0.72, 0.84, 0.95, 1);
@@ -738,6 +936,6 @@ export class ShipRenderer {
       this.gl.deleteBuffer(p.order);
     }
     this.parts.clear();
-    releaseSurface(this.surface);
+    if (this.surface) releaseSurface(this.surface);
   }
 }
