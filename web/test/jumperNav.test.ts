@@ -121,17 +121,23 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     }
   });
 
-  it('is wired so: in a pilot\'s seat of the powered jumper its key held brings the mouse to it, the view still, its stick let go', () => {
+  it('is used by looking at it in a pilot\'s seat of the powered jumper, its look key held: the middle of the view its pointer, a click or the interaction key picking', () => {
     const page = source('CameraTrial.tsx');
     expect(page).toContain('const navOn = piloting;');
-    expect(page).toContain('height.stick = piloting && !looking && !dhd.points');
-    expect(page).toContain("key: shipAimed !== null || (sitting && !navOn) ? { ...key, pressed: false, down: false } : key,");
-    expect(page).toContain('menu: bookShown || navOn,');
-    expect(page).toContain(', panes });');
-    expect(page).toContain("else if (hit?.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;");
-    expect(page).toContain("for its nav on the dashboard: every body of the system, each under what it goes round");
-    const hand = source('dhdHand.ts');
-    expect(hand).toContain('this.down = this.page.press(at) || b.panes?.press(at) ? null : this.part(at);');
+    // (The owner: "holding Alt should make you pan the view so you can select the menus by looking at it instead of having to use the mouse".)
+    expect(page).toContain('const gazed = navOn && looking && middle ? navUnder(middle) : null;');
+    expect(page).toContain('if (gazed && (asks.clicked || key.pressed)) {');
+    expect(page).toContain("else if (gazed.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;");
+    expect(page).toContain("if (gazed && asks.wheel && (gazed.what === 'row' || gazed.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);");
+    // (The interaction key held no longer brings the mouse in the cockpit: merged into looking.)
+    expect(page).toContain('key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key,');
+    expect(page).toContain('menu: bookShown,');
+    expect(page).toContain("its nav on the dashboard is used by looking at it instead: hold the look-round key");
+    expect(source('dhdHand.ts')).not.toContain('panes');
+    // (A click with the view holding the mouse, counted for the beat.)
+    const hand = source('hand.ts');
+    expect(hand).toContain('if (e.button === 0 && document.pointerLockElement === this.el) this.clicks++;');
+    expect(hand).toContain('const clicked = this.clicks > 0;');
     const trial = source('glTrial.ts');
     expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright);');
     expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, seen.side, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');

@@ -43,3 +43,9 @@ What it builds on:
 - Made so: its picked body and its target handed with the jumper (CameraTrial.tsx JumperHanded `nav`), taken from the page it leaves each beat till
   it goes over; its name, how far and how long on its HUD in any view, in the raised middle of its frame over its panels (hudPicture.ts `heading`); on
   the star system map an amber diamond round its body, kept on the room's edge with an arrow when off it (maps/StarMap.tsx `targetAt`).
+
+## Then: used by looking at it (2026-12-14)
+- The owner: "Merge the Hold LALT and Hold F in cockpit function, holding Alt should make you pan the view so you can select the menus by looking at it
+  instead of having to use the mouse". The look key held (binds.ts `look`, Left Alt), the mouse turns his head as before; what the middle of the view rests
+  on in the nav is lit, a left click (hand.ts `clicked`, counted while the view holds the mouse) or the interaction key picks it, the wheel scrolls the
+  list under it. The interaction key held no longer brings the mouse in the cockpit (dhdHand.ts `panes` gone).

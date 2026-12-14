@@ -127,7 +127,7 @@ describe('the jumper’s seats', () => {
     expect(page).toContain('const leaveNow = leavesSeat && leaveHeld >= LEAVE_HOLD && leaveWas < LEAVE_HOLD;');
     expect(page).toContain('else if (sitting && leaveNow) {');
     expect(page).toContain("seat: seatOf(PLACES[shipAimed]!, levelOf(parked), STANDS, model.size, shift)");
-    expect(page).toContain('key: shipAimed !== null || (sitting && !navOn) ? { ...key, pressed: false, down: false } : key');
+    expect(page).toContain('key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key');
     expect(page).toContain('const who = eyesNow ? chartOf({ x: eyesNow[0], y: eyesNow[1] - s.eyes, z: eyesNow[2] }) : chartOf(m);');
   });
 });

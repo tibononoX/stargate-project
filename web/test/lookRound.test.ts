@@ -58,6 +58,6 @@ describe('looking round from the cockpit (lookRound.ts)', () => {
     const page = source('CameraTrial.tsx');
     expect(page).toContain('head = lookStep(head, looking, dt);');
     expect(page).toContain('else head = lookMoved(head, dx, dy, LOOKS);');
-    expect(source('binds.ts')).toContain("look: 'Look round (held; tapped, ahead again)',");
+    expect(source('binds.ts')).toContain("look: 'Look round, and at the nav (held; tapped, ahead again)',");
   });
 });

@@ -1735,7 +1735,6 @@ export function CameraTrial() {
       const open = () => setBook((b) => bookAfter(b, 'dhd'));
       // (Opened so, it is shut as one goes out of the DHD's reach.)
       if (book === 'dhd' && !beside && !atKeys) setBook((b) => bookAfter(b, 'away'));
-      // (Seated, its key held brings the mouse for the nav alone, the view held still.)
       navList ??= navRows(systemMap(), GATE_NAME);
       const navShow: NavShow = { rows: navList, scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null };
       const navUnder = (at: { x: number; y: number }): NavHit | null => {
@@ -1743,29 +1742,20 @@ export function CameraTrial() {
         const p = v && r?.navAt(at.x, at.y, v.clientWidth, v.clientHeight);
         return p ? navHit(navShow, p.x, p.y) : null;
       };
-      const panes = navOn
-        ? {
-            over: (at: { x: number; y: number }) => {
-              const hit = (nav.hover = navUnder(at));
-              if (!hit) return null;
-              if (hit.what === 'row') return { hand: true, name: navList!.find((row) => row.id === hit.id)?.name ?? '' };
-              if (hit.what === 'target') return { hand: true, name: nav.target === nav.picked ? 'Let the target go' : 'Set as the target' };
-              return { hand: false, name: '' };
-            },
-            press: (at: { x: number; y: number }) => {
-              const hit = navUnder(at);
-              if (hit?.what === 'row') nav.picked = nav.picked === hit.id ? null : hit.id;
-              else if (hit?.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;
-              return !!hit;
-            },
-          }
-        : null;
-      way = dhd.step({ now, dt, key: shipAimed !== null || (sitting && !navOn) ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown || navOn, mouse: bookShown && book === 'dhd', open, press: g.press, say, other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null, panes });
+      // (Its nav looked at, its look key held to look round: what the middle of the view rests on lit, a click or the interaction key picking it, the wheel
+      // scrolling its list; the owner: "holding Alt should make you pan the view so you can select the menus by looking at it instead of having to use the
+      // mouse".)
+      const middle = canvas.current && { x: canvas.current.clientWidth / 2, y: canvas.current.clientHeight / 2 };
+      const gazed = navOn && looking && middle ? navUnder(middle) : null;
+      nav.hover = gazed;
+      if (gazed && (asks.clicked || key.pressed)) {
+        if (gazed.what === 'row') nav.picked = nav.picked === gazed.id ? null : gazed.id;
+        else if (gazed.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;
+      }
+      if (gazed && asks.wheel && (gazed.what === 'row' || gazed.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);
+      way = dhd.step({ now, dt, key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown, mouse: bookShown && book === 'dhd', open, press: g.press, say, other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null});
       leaving.current = false;
       height.points = dhd.points;
-      // (What the mouse is on, as the hand found it this beat.)
-      const navHover = nav.hover as NavHit | null;
-      if (navOn && dhd.points && asks.wheel && (navHover?.what === 'row' || navHover?.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);
       if (navOn && now - navHere.at > 1000) navHere = { at: now, id: youInSpace()?.of ?? null };
       if (navOn && nav.picked && (navCard?.id !== nav.picked || now - navCard.at > 1000)) navCard = { id: nav.picked, at: now, card: bodyCard(systemMap(), nav.picked, time, GATE_NAME) };
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
@@ -2694,7 +2684,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, for its nav on the dashboard: every body of the system, each under what it goes round (the wheel scrolls it), one clicked shows its card at the windshield's side, its icon setting it as your target or letting the target go. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card at the windshield's side, its icon setting it as your target or letting the target go. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
