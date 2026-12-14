@@ -210,4 +210,3 @@ export class NavMark {
     if (this.vao) gl.deleteVertexArray(this.vao);
   }
 }
-
