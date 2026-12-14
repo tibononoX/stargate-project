@@ -136,7 +136,7 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     const page = source('CameraTrial.tsx');
     expect(page).toContain('const navOn = piloting;');
     // (The owner: "holding Alt should make you pan the view so you can select the menus by looking at it instead of having to use the mouse".)
-    expect(page).toContain('const gazed = navOn && looking && middle ? navUnder(middle) : null;');
+    expect(page).toContain('const gazed = navOn && looking && middle && dimmerOver === null ? navUnder(middle) : null;');
     expect(page).toContain('if (gazed && (asks.clicked || key.pressed)) {');
     expect(page).toContain("else if (gazed.what === 'target' && nav.picked) nav.target = nav.target === nav.picked ? null : nav.picked;");
     expect(page).toContain("if (gazed && asks.wheel && (gazed.what === 'row' || gazed.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);");
@@ -150,7 +150,7 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     expect(hand).toContain('if (e.button === 0 && document.pointerLockElement === this.el) this.clicks++;');
     expect(hand).toContain('const clicked = this.clicks > 0;');
     const trial = source('glTrial.ts');
-    expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright);');
+    expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');
     // (Its map icon: the star system map opened on the picked body, at its planet's level, as its key opens it.)
     expect(page).toContain("else if (gazed.what === 'map' && nav.picked) {\n          mapBodyNow.current = nav.picked;\n          height.map = true;");
@@ -260,9 +260,11 @@ describe("the jumper's target on its windshield (docs/jumper-plan/13-nav.md phas
     // (As big on the screen however wide the view.)
     expect(mark).toContain('const s = 2 * toEye * Math.tan(show.wide / 2) * (SIZE.h / 86);');
     expect(source('CameraTrial.tsx')).toContain('markNow = mark && { mark, words: targetWords, eye, wide: viewHalf * MARK_SHARE };');
-    expect(mark).toContain('if (!this.shown || !program || !this.texture || !this.vao || gl.isContextLost()) return;');
+    expect(mark).toContain('if (seen <= 0 || !this.shown || !program || !this.texture || !this.vao || gl.isContextLost()) return;');
     const trial = source('glTrial.ts');
-    expect(trial).toContain('      this.marks?.draw(s, parked, lift, this.hudBright);');
+    // (Faded with the other holographic displays by their dimmer: test/jumperDimmers.test.ts.)
+    expect(trial).toContain('      this.marks?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
+    expect(mark).toContain('  o = vec4(c.rgb * u_bright, c.a) * u_seen;');
     const page = source('CameraTrial.tsx');
     expect(page).toContain('const marked = nav.target && parked && ship?.on && shipAt ? targetOf(heavensFor(beat), nav.target, RADIUS) : null;');
     expect(page).toMatch(/if \(cockpit && piloted\) \{\n\s+const way = intoShip\(parked, outOf\(frameAt\(wayTo\(ship\.at\[0\], ship\.at\[2\]\)\), to\), true\);/);

@@ -38,6 +38,8 @@ precision highp float;
 uniform sampler2D u_mark;
 uniform vec2 u_glass[${GLASS.length}];
 uniform float u_bright;
+// (How much of it shows, its dimmer's, as the HUD's and the nav's: glHudPane.ts.)
+uniform float u_seen;
 in vec2 v_uv;
 in vec2 v_plate;
 out vec4 o;
@@ -50,7 +52,7 @@ void main() {
   }
   if (!inside) discard;
   vec4 c = texture(u_mark, v_uv);
-  o = vec4(c.rgb * u_bright, c.a);
+  o = vec4(c.rgb * u_bright, c.a) * u_seen;
 }`;
 
 /** The mark now: where on the pane and which way its arrow, its words, the pilot's eye (the model's frame); how wide it is to the eye, ticks and all, radians. */
@@ -171,11 +173,11 @@ export class NavMark {
     }
   }
 
-  /** On the pane where the jumper is (`parked`, lifted so far), seen through `see`; as bright as `bright` (0 to 1). */
-  draw(see: readonly number[], parked: Parked, lift: number, bright: number) {
+  /** On the pane where the jumper is (`parked`, lifted so far), seen through `see`; as bright as `bright` (0 to 1), as much of it seen as `seen` (none: not drawn). */
+  draw(see: readonly number[], parked: Parked, lift: number, bright: number, seen = 1) {
     const gl = this.gl;
     const program = this.ref.get();
-    if (!this.shown || !program || !this.texture || !this.vao || gl.isContextLost()) return;
+    if (seen <= 0 || !this.shown || !program || !this.texture || !this.vao || gl.isContextLost()) return;
     const [blend, cull, depth] = [gl.isEnabled(gl.BLEND), gl.isEnabled(gl.CULL_FACE), gl.isEnabled(gl.DEPTH_TEST)];
     const test = gl.getParameter(gl.DEPTH_FUNC) as number;
     gl.useProgram(program.program);
@@ -184,6 +186,7 @@ export class NavMark {
     gl.uniform1i(program.u.u_mark!, UNIT);
     gl.uniform2fv(program.u.u_glass!, new Float32Array(GLASS.flatMap((p) => [p[0], p[1]])));
     gl.uniform1f(program.u.u_bright!, bright);
+    gl.uniform1f(program.u.u_seen!, seen);
     gl.uniform1f(program.u.u_lift!, lift);
     gl.uniformMatrix4fv(program.u.u_view!, false, viewOfShip(see, parked));
     gl.enable(gl.BLEND);

@@ -20,6 +20,7 @@ import { KEY_RATE, keyStrip } from '../keyboard/clicks.ts';
 import { tunnelPart, type TunnelPart } from '../wormhole/sound.ts';
 import { isTempestEvent, isTempestLoop, tempestEvent, tempestLoop, type TempestLoop } from './tempest.ts';
 import { airLoop, plantLoop, woodEvent, type PlantKind, type PlantLayer } from './plants.ts';
+import { synthMade, type Made } from './madeSound.ts';
 
 /** The buffers every voice shares, made by code once per audio context (a few seconds each). */
 export type BufferName = 'white' | 'pink' | 'brown' | 'patter' | 'ash' | 'hailHard' | 'hailSoft' | 'hailLeaves' | 'torrent' | 'surf' | 'air' | Water | DropField | TempestLoop;
@@ -56,6 +57,8 @@ export type Job =
   /** A part of what the wormhole sounds like from inside (wormhole/sound.ts): its loops at their own rates, the rest at the context's. */
   | { kind: 'tunnel'; part: TunnelPart; rate: number }
   /** A thunder (thunder.ts), its peaks held `crest` dB over its blast, its spread narrowed to `width` (1 as it is), and its `roll` in the open air. */
+  /** A made sound (madeSound.ts: tones and noise, its jumper's drive's), its noise from `seed`. */
+  | { kind: 'made'; made: Made; rate: number; seed: number }
   | { kind: 'thunder'; bolt: Bolt; speed: number; rate: number; figures: ThunderTuning; crest: number; width: number; roll?: Roll };
 
 /** A thunder's roll off the land and the cloud base: each octave dying at its own pace, the highs first (textures.ts outdoorImpulse). */
@@ -90,6 +93,8 @@ export function runJob(job: Job): Rendered {
       return { channels: [keyStrip()], rate: KEY_RATE };
     case 'tunnel':
       return tunnelPart(job.part, job.rate);
+    case 'made':
+      return { channels: [synthMade(job.made, job.rate, job.seed)], rate: job.rate };
     case 'thunder': {
       const channels = renderThunder(job.bolt, job.speed, job.rate, job.figures);
       heavier(channels, job.rate, job.bolt.fierce ?? 0);

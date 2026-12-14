@@ -3,7 +3,7 @@
 // ridges down either side of it; on either hand a deck in steps, fins across it, rows of slots, a block. Its aft side after the first film: a console
 // between the two seats, its top cream, the dialling board at its end, and before each seat a lit desk (what is on them: controls.ts). Heights over its
 // floor, m. Pure.
-import { middleDesk, portDesk, starboardDesk } from './controls.ts';
+import { DIMMERS, middleDesk, portDesk, starboardDesk } from './controls.ts';
 import { COLOURS, MAT, mul, unit, type Mesh } from './mesh.ts';
 import { area2, inset, type P2, type Surface, type V3 } from './relief.ts';
 
@@ -34,6 +34,23 @@ function face(floor: number, a: P2, b: P2): Surface & { long: number } {
   // (Its way out: up, or fore where it stands upright.)
   const n: V3 = dz >= 0 ? [0, dz, -dh] : [0, -dz, dh];
   return { at: (x, d, o) => [x, floor + a[1] + dh * d + n[1] * o, a[0] + dz * d + n[2] * o], out: () => n, bends: [], long };
+}
+/** The port seat's desk: its surface, and where a place on it (controls.ts) is on that surface. */
+function portDeskOn(floor: number, from: number) {
+  const z = (d: number) => from + d;
+  const top = face(floor, [z(2.23), 0.8], [z(DASH.aft), 0.935]);
+  const x0 = 0.25;
+  return { top, put: ([a, b]: P2): P2 => [x0 + 0.005 + a * 0.985, 0.012 + (b * (top.long - 0.02)) / 0.29], off: 0.0074 };
+}
+/** Its dimmers in its own frame (cockpit.ts `from` the bulkhead): each its top's middle, its way out, its way across the desk (its pointer's zero). */
+export function dimmersAt(floor: number, from: number): { at: V3; out: V3; across: V3 }[] {
+  const { top, put, off } = portDeskOn(floor, from);
+  return DIMMERS.at.map(([a, b]) => {
+    const [x, d] = put([a, b]);
+    const at = top.at(x, d, off + DIMMERS.high + 0.0005);
+    const next = top.at(x + 0.01, d, off + DIMMERS.high + 0.0005);
+    return { at, out: top.out(x, d), across: unit([next[0] - at[0], next[1] - at[1], next[2] - at[2]]) };
+  });
 }
 const rect = (a0: number, a1: number, b0: number, b1: number): P2[] => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
 const six = (a: number, b: number, r: number, turn = 0): P2[] => Array.from({ length: 6 }, (_, k): P2 => [a + r * Math.cos((k * Math.PI) / 3 + turn), b + r * Math.sin((k * Math.PI) / 3 + turn)]);

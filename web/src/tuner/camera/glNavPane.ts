@@ -110,6 +110,8 @@ precision mediump float;
 uniform sampler2D u_nav;
 uniform vec2 u_texel;
 uniform float u_bright;
+// (How much of it shows, its dimmer's, as the HUD's: glHudPane.ts.)
+uniform float u_seen;
 in vec2 v_uv;
 out vec4 o;
 void main() {
@@ -120,7 +122,7 @@ void main() {
     vec2 d = vec2(cos(a), sin(a)) * u_texel;
     glow += texture(u_nav, v_uv + d * 4.0).rgb + texture(u_nav, v_uv + d * 9.0).rgb * 0.6;
   }
-  o = vec4((c.rgb + glow * 0.07) * u_bright, c.a * 0.9);
+  o = vec4((c.rgb + glow * 0.07) * u_bright, c.a * 0.9) * u_seen;
 }`;
 
 /** The nav's state as it was last drawn, to draw it again only as it changes. */
@@ -173,7 +175,8 @@ export class NavPanes {
   }
 
   /** Its panes where the jumper is (`parked`, lifted so far), seen through `see`; as bright as `bright` (0 to 1). */
-  draw(see: readonly number[], parked: Parked, lift: number, bright: number) {
+  draw(see: readonly number[], parked: Parked, lift: number, bright: number, seen = 1) {
+    if (seen <= 0) return;
     const gl = this.gl;
     const program = this.ref.get();
     if (!this.shown || !program || !this.texture || gl.isContextLost()) return;
@@ -198,6 +201,7 @@ export class NavPanes {
     gl.uniform1i(program.u.u_nav!, UNIT);
     gl.uniform2f(program.u.u_texel!, 1 / NAV_SIZE.w, 1 / NAV_SIZE.h);
     gl.uniform1f(program.u.u_bright!, bright);
+    gl.uniform1f(program.u.u_seen!, seen);
     gl.uniform1f(program.u.u_lift!, lift);
     gl.uniformMatrix4fv(program.u.u_view!, false, viewOfShip(see, parked));
     gl.enable(gl.BLEND);

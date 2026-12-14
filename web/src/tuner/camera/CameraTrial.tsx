@@ -50,8 +50,8 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
-import { DOWN, HEADLAMP, JUMPER_ASKED, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
-import { RAMP, rampOn, type RampWay } from '../ships/ramp.ts';
+import { DIMMER_NAMES, DOWN, HEADLAMP, JUMPER_ASKED, cabinFor, dimmerTurned, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
+import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
@@ -91,8 +91,8 @@ import { airLimit, airOver, airSpeedOf, spaceFrom, type AirSpeed } from './airSp
 import { MATCHING_LEAST, hudOf, matchingOf, type Hud, type Matching } from './jumperHud.ts';
 import { onScreenTop } from './glHudPane.ts';
 import { lampHit, lampsLit } from './jumperLampSounds.ts';
-import { rampHit, rampSounds } from './jumperRampSounds.ts';
-import { AS_AT_HAND, direct } from '../../lib/spatial/paths.ts';
+import { rampSounds } from './jumperRampSounds.ts';
+import { craftShots } from '../../lib/ambience/craftShots.ts';
 import { JumperFlightTuner } from './JumperFlightTuner.tsx';
 import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
@@ -1060,6 +1060,9 @@ export function CameraTrial() {
     let flyRamps = NO_RAMPS;
     /** In flight mode, its throttle's setting (binds.ts `throttleOf`); its mode's key or button held last beat. */
     let throttle = THROTTLE_NONE;
+    /** Its dimmers (ships/controls.ts DIMMERS: its cockpit's lamps, its panels, its HUD), 0 to 1, kept while the page is open; the one under the mouse. */
+    const dials: [number, number, number] = [1, 1, 1];
+    let dimmerOver: number | null = null;
     /** Its HUD this beat (none: not shown); when it came on and went off (ms), and whether it was on last beat. */
     let hudNow: Hud | null = null;
     let [hudOn, hudOff, hudWasOn] = [-Infinity, -Infinity, false];
@@ -1100,7 +1103,8 @@ export function CameraTrial() {
     let shipLampsWay = LAMPS_DARK;
     /** How many of its lamps' sounds have been played, each its own. */
     let lampHits = 0;
-    let rampHits = 0;
+    /** Its jumper as its drive's moments were last heard: powered, its pods' way. */
+    let shipHeard = { on: ship?.on ?? false, pods: { speed: ship?.pods.speed ?? 0 } };
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
@@ -1807,7 +1811,7 @@ export function CameraTrial() {
       const read = height.read(s);
       viewWas = read.view;
       // (Seated in the far view, the wheel brings the orbit round the jumper nearer or farther.)
-      if (sitting && read.view === 'far' && read.wheel) orbit.far = Math.min(90, Math.max(8, orbit.far * 1.15 ** read.wheel));
+      if (sitting && read.view === 'far' && read.wheel && !dhd.points) orbit.far = Math.min(90, Math.max(8, orbit.far * 1.15 ** read.wheel));
       if (height.pad !== padNow.current) setPad((padNow.current = height.pad));
       if (read.map !== mapWas) mapShown((mapWas = read.map));
       const asks = mapHolds ? { ...read, way: 0, turn: 0, drag: { x: 0, y: 0 }, wheel: 0, zoom: 0, roll: 0, faster: 0, here: false, level: false } : read;
@@ -1827,14 +1831,8 @@ export function CameraTrial() {
       if (parked) {
         const rampBefore = shipWay.ramp;
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
-        // (Its ramp heard as it gets under way and as it comes to rest, from its hinge, as loud and from where it is to the ear; aboard, through the
-        // cabin's own air: jumperRampSounds.ts.)
-        for (const part of rampSounds(rampBefore, shipWay.ramp, shipTo.ramp)) {
-          const h = ear.current;
-          const [rx, ry, rz] = outOfShip(parked, [0, RAMP.hinge[0], RAMP.hinge[1]]);
-          const way = h && direct({ x: rx, y: ry, z: rz }, h.ear, h.ground, h.medium, h.soft, AS_AT_HAND);
-          audio.ambiencePlay(rampHit(part, ++rampHits, h && way ? { gain: way.gain * (aboard ? 1 : h.level), pan: way.towards[0] / Math.max(1, way.distance), cutoff: Math.min(way.cutoff, aboard ? Infinity : h.cutoff) } : undefined));
-        }
+        // (Its ramp heard as it gets under way and as it comes to rest, as its drive is: jumperRampSounds.ts, lib/ambience/craftShots.ts.)
+        for (const part of rampSounds(rampBefore, shipWay.ramp, shipTo.ramp)) audio.craftPlay(part === 'run' ? 'rampRun' : 'rampClunk');
         // (Its lamps lit stage by stage as he comes in, its dashboard once he sits in a pilot's seat, all out a few seconds after he leaves the ship:
         // jumperHere.ts `lampsAsked`, `lampsKept`. Powered, all lit but its dashboard, lit only while a pilot's seat is taken: jumperFly.ts.)
         const lampsWere = shipLamps.lamps;
@@ -1842,7 +1840,7 @@ export function CameraTrial() {
         // (Each group heard as it comes on, through the place: jumperLampSounds.ts.)
         for (const group of lampsLit(lampsWere, shipLamps.lamps)) audio.ambiencePlay(lampHit(group, ++lampHits));
         shipLampsWay = lampsOn(shipLampsWay, shipLamps.lamps, dt);
-        const look = { ...PARKED_LOOK, ...lampsLook(lampsShown(shipLampsWay)), drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        const look = { ...PARKED_LOOK, ...lampsLook(lampsShown(shipLampsWay)), dials: [...dials] as const, drive: ship?.drive ?? 0, pods: ship?.pods.at ?? 0, head: headLit ? 1 : 0, turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }
@@ -1892,7 +1890,11 @@ export function CameraTrial() {
       // scrolling its list; the owner: "holding Alt should make you pan the view so you can select the menus by looking at it instead of having to use the
       // mouse".)
       const middle = canvas.current && { x: canvas.current.clientWidth / 2, y: canvas.current.clientHeight / 2 };
-      const gazed = navOn && looking && middle ? navUnder(middle) : null;
+      // (One of its dimmers looked at so too, turned by the wheel, up brighter: ships/controls.ts DIMMERS; the nav none then. The owner: "add three knobs
+      // ... scrollable with the mouse to dim the cockpit lights and control HUD brightness manually", turned as its nav is used, by looking.)
+      const cv = canvas.current;
+      dimmerOver = navOn && looking && middle && cv && r ? r.dimmerAt(middle.x, middle.y, cv.clientWidth, cv.clientHeight) : null;
+      const gazed = navOn && looking && middle && dimmerOver === null ? navUnder(middle) : null;
       nav.hover = gazed;
       if (gazed && (asks.clicked || key.pressed)) {
         if (gazed.what === 'row') nav.picked = nav.picked === gazed.id ? null : gazed.id;
@@ -1904,13 +1906,17 @@ export function CameraTrial() {
         }
       }
       if (gazed && asks.wheel && (gazed.what === 'row' || gazed.what === 'list')) nav.scroll = scrolled(nav.scroll, asks.wheel, navList.length);
+      if (dimmerOver !== null && asks.wheel) dials[dimmerOver!] = dimmerTurned(dials[dimmerOver!]!, asks.wheel);
+      // (The wheel, the nav or a dimmer looked at, theirs alone: neither the speed nor the throttle then.)
+      const wheelTaken = !!gazed || dimmerOver !== null;
       way = dhd.step({ now, dt, key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key, near: atKeys, beside, eyes, held, away: leaving.current || (!!free && !bookShown) || !!passes, way, ask: asks, keys: g.look.keys, idle, menu: bookShown, mouse: bookShown && book === 'dhd', open, press: g.press, say, other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null});
       leaving.current = false;
       height.points = dhd.points;
       if (navOn && now - navHere.at > 1000) navHere = { at: now, id: youInSpace()?.of ?? null };
       if (navOn && nav.picked && (navCard?.id !== nav.picked || now - navCard.at > 1000)) navCard = { id: nav.picked, at: now, card: bodyCard(systemMap(), nav.picked, time, GATE_NAME) };
       // (The stick, the arrows and the triggers are the mouse's while it is there.)
-      const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0 } : asks;
+      // (The wheel too, with the mouse out: only for what is under it, the nav or a dimmer.)
+      const ask = dhd.points ? { ...asks, way: 0, turn: 0, drag: { x: 0, y: 0 }, faster: 0, wheel: 0 } : wheelTaken ? { ...asks, wheel: 0 } : asks;
       const placed = animation.place && !free;
       if (placed && !ask.keys) {
         if (ask.wheel) setAnimation((a) => ({ ...a, speed: Math.round(Math.min(FASTEST, Math.max(0, a.speed - ask.wheel * 0.1)) * 10) / 10 }));
@@ -2433,12 +2439,19 @@ export function CameraTrial() {
       if (mapReady) askShownGrounds(sky.planets ?? [], focal);
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
       lastEye = eye;
+      // (Its drive's moments heard as they come: powered on, its pods setting off out or in: lib/ambience/craftShots.ts.)
+      if (ship) for (const shot of craftShots(shipHeard, ship)) audio.craftPlay(shot);
+      shipHeard = ship ? { on: ship.on, pods: { speed: ship.pods.speed } } : { on: false, pods: { speed: 0 } };
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
         heardAt = now;
         const h = hearingAt(eye, model ? chartOf(m) : null);
         ear.current = h;
         audio.hear3d(h);
+        // (Its drive as it runs, the same wherever the ear is: powered, its power come up, its pods, its throttle; muffled with the eye in it:
+        // lib/ambience/craft.ts.)
+        const inside = !!ship && !!parked && cabinFor(parked, { cockpit: 0, aft: 0 }, eye).share > 0.5;
+        audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v), flight: ship.flies } : null);
       }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)
@@ -2856,7 +2869,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, on its body and in its list, where a body's card can set it or let it go too, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, on its body and in its list, where a body's card can set it or let it go too, and it is kept as you fly on to another planet; looked at so too, its three dimmers by the brown marks at the outer end of the port seat's desk, the wheel turning the one looked at, clockwise up (top: its holographic displays, the HUD and the nav, fading till they are gone; then its cockpit's lamps overhead, down to dark; lowest: its lit desks and side lamps), kept till you leave the page. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
