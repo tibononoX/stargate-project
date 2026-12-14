@@ -113,3 +113,9 @@ all). Giving every rocky planet and moon a real ground means a generator for wor
 ground is baked from the map's cells alone (some 15 km a texel), not its finer tiles; more places to mark than the gate (`POIS`); a ship to open the
 star system level from (mapLevels.ts `situationOf`, `inShip`).
 Waits on: the owner.
+
+### Gas giants with volumetric clouds (the owner, 2026-12-14)
+Gas giants drawn with proper volumetric clouds. Till then they keep their look: the giant a world goes round its face (bands, storm, rings, its air:
+docs/real-sky-plan/05 phase 4), a system's other giants plain discs of their kind's colour in Play in 3D's sky (docs/real-sky-plan/08, its phase 4 put
+off for this: "that's for later, so let them keep their current visual for now").
+Waits on: its turn.

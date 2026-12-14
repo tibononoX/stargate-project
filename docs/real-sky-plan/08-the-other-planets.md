@@ -38,7 +38,7 @@ the system, and true to what the system says of it: Play in 3D's own code (camer
 - **Never** `starSystem(env, seed)` on a neighbour's environment: that would make it a system of its own round other stars. What the map's making reads of
   it (globeMap.ts: its orbit's days) is given to it.
 - **Giants keep their faces.** The giant the world goes round is drawn as it is (real-sky-plan/05 phase 4). The system's other giants are no worlds of ours
-  (no ground): their light by their kind's measured albedo now, faces of their own later (phase 4 below).
+  (no ground): their light by their kind's measured albedo, plain discs of their colour (phase 4, their faces, put off: volumetric clouds, later).
 
 What it reflects, as its light in the sky (heavens.ts `planetAlbedo`, by colour, as the home planet's for its planetshine): its open sea, its ice, its land
 and its clouds under its air. Measured to check it against (Mallama, Krobusek and Pavlov 2017, their Table 7, geometric albedos in V): Mercury 0.142,
@@ -66,7 +66,7 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
    sun 6.7° down, a Venus-like neighbour at -9.7, 8.6° up over the dusk glow, a white point where heavens.ts puts it; at a 2° view a small lit disc,
    lit from below; seed 15 (locked to its sun) from 3,000 km up, a gas giant passing close, 13.9° across, full and evenly lit, a moon of the home planet
    eclipsed before it. Not seen: a rocky neighbour's crescent big enough to judge its shape (the narrowest view is 2°: a 95" world is ten pixels), a
-   transit; the frame time. A close giant is a plain disc of its colour till phase 4.
+   transit; the frame time. A close giant is a plain disc of its colour (phase 4 put off).
 2. **Its ground**: its map made off the frame once a system (the map's worker: `globePlan` with its own Environment, body and orbit's days), its ground
    baked as the system map bakes a gate's world's (maps/ground.ts, groundWorker.ts: a small cube, 64 to 128 texels a face and their smaller copies), kept;
    what it reflects then from its map (in place of the estimate). On its disc once it is a few pixels across, lit by its sun, its terminator; on its ball in
@@ -74,8 +74,10 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
 3. **Its air**: its limb's glow and its face veiled by its own air (its `airLayers`, as the home planet's is seen from space: globeGlsl.ts `globeOver`,
    a ball far off: a few samples along a way through its shell), its clouds as a veil by their share, its twilight on its terminator, a Venus white, a
    Titan orange, a Mars's thin dust; nothing for an airless one.
-4. **The other giants' faces**: each a look of its own from shared giant.ts by its own seed and its kind (bands, storm, rings), drawn as the giant the world
-   goes round is, with its own air (`giantAirOf`); its rings' light with its own.
+4. **The other giants' faces**: put off (the owner, 2026-12-14: gas giants are to have "proper volumetric clouds, that's for later, so let them keep
+   their current visual for now"). The giant the world goes round keeps its face as it is (real-sky-plan/05 phase 4); the system's other giants stay plain
+   discs of their kind's colour, as bright as their kind is measured (phase 1); no faces of their own from shared giant.ts by seed. Their real look will
+   be volumetric clouds, later (docs/backlog/03).
 5. **Their light, both ways**: a neighbour bright enough (a tight system's, near a red dwarf, can outshine a moon) lighting the land at night
    (world.ts `bodyLightsOf`, in the eye's meter); the home planet's light on their dark sides (`planetshine`, as on the moons).
 6. **Going there, from space**: the camera out of the home planet's sphere into the system's frame (REAL_SKY_PLAN item 7: space as it is), a neighbour
@@ -85,7 +87,7 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
 
 ## For the owner to choose
 
-- Phase 4's giants: faces of their own by seed (as the 2D's giant look is), or plain discs of their colour till they are visited, if ever.
+- Phase 4's giants: settled, 2026-12-14 (the owner): plain discs of their colour for now, no faces by seed; their real look volumetric clouds, later.
 - Phases 6 and 7: fly there through space (seamless, the costliest: two planets drawn and a camera in the system's frame) or load it as the world from the
   system map (a jump, as the wormhole loads the gate's world; cheaper, sooner). The plan has loading as the last step either way.
 - Where one lands on a world without a gate (phase 7): a place chosen as the gate's is (place.ts), or picked on its map.
