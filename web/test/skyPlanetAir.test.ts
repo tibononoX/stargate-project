@@ -108,7 +108,7 @@ describe('the other planets\' air (phase 3)', () => {
     const air = source('planetAir.ts');
     expect(sky).toContain('${PLANET_AIR_GLSL}');
     expect(sky).toContain('uniform highp sampler2D u_planetAirs;');
-    expect(sky).toContain('face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, dot(n_, s_), c_);');
+    expect(sky).toContain('face_ = whole_ * planetFace(a0_, a1_, a2_, a3_.w, g_ * lit_, mu_, dot(n_, s_), c_) * (1.0 - shade_);');
     expect(sky).toContain('beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_ + limb_ * (1.0 - disc_) * shown_;');
     // (Each planet's row: its gas and height (0 airless, -1 a plain ball), its dust and haze and g, what it takes and its clouds, its ground's mean and its
     // deck, its whole and its ground's place.)
@@ -118,12 +118,12 @@ describe('the other planets\' air (phase 3)', () => {
     expect(air).toContain('return planetScattered(a0, a1, a2, c) * m / (m + m1) * (1.0 - exp(-t * w.y * (m + m1)));');
     expect(air).toContain('return ((s[k]! * m) / (m + m1)) * (1 - Math.exp(-t * top * (m + m1)));');
     expect(air).toContain('return exp(-max(a2.rgb - a0.rgb - a1.rgb, vec3(0.0)) * m) * 2.0 / (2.0 + (a0.rgb + (1.0 - a1.w) * a1.rgb) * m);');
-    expect(source('world.ts')).toContain('spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground');
+    expect(source('world.ts')).toContain('spread: spreadAt(n, alpha), reach: reachOf(air), shine, ground, near, far }];');
   });
 
   it('works out how its light lies over its disc once a phase step, kept for its world (world.ts spreadAt), off the frame\'s way', () => {
     const world = source('world.ts');
-    expect(world).toContain('const spreads = new WeakMap<Neighbour, V3[]>();');
+    expect(world).toContain('const spreads = new WeakMap<AsDrawn, V3[]>();');
     expect(world).toContain('const step = (i: number) => (table[i] ??= spreadOf(n.air, n.lambert, n.mean, (i / SPREAD_STEPS) * Math.PI));');
     // (Some 1,900 places of its face and its limb a step: well under a frame's time even on a busy machine, its tests beside it.)
     const t0 = performance.now();

@@ -15,7 +15,8 @@ import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, 
 import { lookPoint } from './look.ts';
 import { bumped, floored, footed, formedBy, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
-import { BODY, SEED, SEEDED, placeWorld } from './planet.ts';
+import { BODY, GATED, INDEX, LAND, SEED, SEEDED, SYSTEM_SEED, placeWorld } from './planet.ts';
+import { worldMap } from './worldMap.ts';
 
 export type V3 = readonly [number, number, number];
 /** Its radius, m, where the gate stands. */
@@ -51,6 +52,8 @@ const OTHER_SIDE = -1 + 1e-9;
  * are always as far from there and the same way round as the places are on the planet; its y the height over the gate's ground.
  */
 export const origin = { turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], at: UP, atGate: true, unrolled: [0, 0] as [number, number] };
+/** Whether the gate is here: the chart its own, on the world it stands on (none on another planet: docs/real-sky-plan/10 phase 8). */
+export const gateHere = () => GATED && origin.atGate;
 /** From the gate's land's frame to the chart's at its origin, and back. */
 const toOrigin = (v: V3): V3 => {
   const m = origin.turn;
@@ -167,7 +170,13 @@ let gravity: number | null = null;
 export const gravityHere = (): number => (gravity ??= starSystem(SEEDED, SEED).planet.gravity);
 export function planet(): Planet {
   if (made) return made;
-  // (Here, on the page: the tests, or whatever asks before `planetReady` has it.)
+  // (Here, on the page: the tests, or whatever asks before `planetReady` has it. Another planet: as its worker makes it, docs/real-sky-plan/10 phase 8.)
+  if (!GATED) {
+    const { map, placed } = worldMap(SYSTEM_SEED, {}, { body: INDEX!, at: LAND });
+    made = planetFrom(map, placed);
+    settle(made);
+    return made;
+  }
   const system = starSystem(SEEDED, SEED);
   const { map, plan } = globePlan(SEEDED, SEED, BODY, system.star.age);
   made = planetFrom(map, placeGate(map, SEEDED, SEED, system.planet.gravity, dangersOf(SEEDED, system), drawnOf(map), plan));
@@ -184,7 +193,7 @@ const FIRST = 3000;
 export function planetReady(levels = true): Promise<Planet> {
   if (made) return Promise.resolve(made);
   return (readying ??= (async () => {
-    const client = new MapClient(SEED);
+    const client = new MapClient(SYSTEM_SEED, {}, GATED ? null : { body: INDEX!, at: LAND });
     const { map, placed } = await client.ready;
     const p = planetFrom(map, placed, levels);
     made = p;

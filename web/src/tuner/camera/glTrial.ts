@@ -29,7 +29,8 @@ const LAND_UNIT = 16;
 const LAND_DEPTH_UNIT = 19;
 import { isSeen, planesOf, type Plane } from './cull.ts';
 import { FAR_CORNER, FROM, FarLand, hiddenRings, RINGS, SECTORS, TO, farTriangles, sectorSees, spanFor, type Span } from './far.ts';
-import { HERE, HOME, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, frameAt, globeHeight, landReady, origin, planetMade, wayTo } from './globe.ts';
+import { HERE, HOME, MADE, RADIUS as GLOBE, UP, carried, flatAt, follow, frameAt, gateHere, globeHeight, landReady, origin, planetMade, wayTo } from './globe.ts';
+import { HOME_DISC } from './space.ts';
 import { cellsOf, LATTICES, pointOf } from './relief.ts';
 import { look, LOOK_COUNT, lookCells, lookPoint } from './look.ts';
 import { GLOBE_GLSL, HERE_GLSL } from './globeGlsl.ts';
@@ -1423,7 +1424,7 @@ export class TrialRenderer {
   private stones(made: Made, see: readonly number[]) {
     const { gl } = this;
     // (The gate stands where the chart is its own: elsewhere it is far.)
-    if (!origin.atGate) return;
+    if (!gateHere()) return;
     const up = this.gate.centre - CENTRE;
     this.use(made, up ? times(see, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, up, 0, 1]) : see);
     gl.bindVertexArray(this.built.vao);
@@ -1467,8 +1468,8 @@ export class TrialRenderer {
     const off = (p: Ball) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
     const isIn = (p: Ball) => off(p) - p.r < within && off(p) + p.r > beyond && isSeen(planes, p.x, p.y, p.z, p.r);
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
-    if (!this.bare && origin.atGate && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
-    if (!this.bare && origin.atGate && isIn(STONES)) this.stand(this.main.stone, see);
+    if (!this.bare && gateHere() && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
+    if (!this.bare && gateHere() && isIn(STONES)) this.stand(this.main.stone, see);
     // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
     if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
     if (v.plain) return;
@@ -1883,7 +1884,7 @@ export class TrialRenderer {
     this.firstDrawn = true;
     this.torch.set(v.torch ?? null, [v.eye.x, v.eye.y, v.eye.z], this.eyeOpen);
     // (His flashlight's pool and the gate's light where he is, for the eye's meter.)
-    const gatePool = origin.atGate ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
+    const gatePool = gateHere() ? this.gate.poolAt([v.eye.x, v.eye.y, v.eye.z]) : [0, 0, 0];
     // (A headlight's pool where its beam meets the land, on as much of the view as it lights: torch.ts beamPool.)
     const pool = v.torch?.lamp && v.torch.seen > 0 ? beamPool(v.torch.lamp, v.torch.at, v.torch.to, groundAt) : torchPool(!!v.torch && v.torch.seen > 0);
     this.sky.lampLight = pool.map((c, i) => c + gatePool[i]!);
@@ -1917,6 +1918,8 @@ export class TrialRenderer {
     // (High up, or far from the gate: no tree, no blade of grass.)
     // (The planet terrain's land is made wherever one is: docs/PLANET_TERRAIN_PLAN.md phase 6.)
     const bare = !!aloft && (aloft.high > BARE || (!this.terrain && Math.hypot(v.round.x, v.round.z) > MADE));
+    // (Far out, the planet is drawn as its system's other planets are, by the sky, and nothing of its land: docs/real-sky-plan/10 phase 6, space.ts HOME_DISC.)
+    const discOnly = !!aloft && GLOBE + aloft.y > HOME_DISC * GLOBE;
     // The map's finer levels round where the land is made (lod.ts).
     // (The planet terrain's nodes need theirs out to some K times their side: glTerrain.ts reachFor.)
     follow(v.round.x, v.round.z, aloft?.high ?? 0, performance.now(), this.terrain ? Math.max(detail.levels, Terrain.reachFor(lodOf(detail))) : detail.levels, !!this.terrain);
@@ -1950,12 +1953,12 @@ export class TrialRenderer {
     const way = [...column(axes[0]!, wx), ...column(axes[1]!, wy), ...column(ahead3, 1)];
     const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
     const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS + 6 };
-    const seesDisc = origin.atGate && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
+    const seesDisc = gateHere() && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
     this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
     // (Its lamps as strong as they are, the eye as open as it is, for every program of the scene: lamps.ts; none where the chart is not the gate's.)
-    this.gateLamps.set(origin.atGate ? this.gate.lampsNow() : null, this.eyeOpen);
+    this.gateLamps.set(gateHere() ? this.gate.lampsNow() : null, this.eyeOpen);
     this.gate.from([eye.x, eye.y, eye.z]);
-    if (this.terrain) {
+    if (this.terrain && !discOnly) {
       // (To the horizon, the land's highest beyond it: the terrain is the whole planet.)
       const H = Math.max(0, eye.y - (planetMade()?.sea ?? 0) + 11_000);
       this.farOut = Math.max(70_000, 1.05 * (Math.sqrt(H * (2 * GLOBE + H)) + Math.sqrt(2 * GLOBE * 20_000)));
@@ -2064,7 +2067,7 @@ export class TrialRenderer {
       // (The event horizon's waves as it throws them, for the gate's light: its numbers in their block, lamps.ts.)
       if (u.u_gateWaves) gl.uniform1i(u.u_gateWaves, WAVES_UNIT);
       // (Its clearing only where the chart is the gate's: elsewhere it is far.)
-      if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((origin.atGate ? [0, 0] : [1e6, 1e6]) as [number, number]));
+      if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((gateHere() ? [0, 0] : [1e6, 1e6]) as [number, number]));
       this.sky.setSky(made, v.sky);
       this.sky.setGlobe(made, aloft ?? null);
       // (G's program reads no air: its vertex shader's map and climate given as the patch maker's are, glLandOnce.ts.)
@@ -2150,13 +2153,16 @@ export class TrialRenderer {
       const ready = (m: (Made & { failed?: boolean }) | undefined) => !!m && !m.failed && !!m.p;
       this.onceNow = onceWay({ once: detail.once, edges: detail.edges, bare, terrain: !!this.terrain, close: !!v.close, plain: !!v.plain, holes: this.holes, grid: !!v.grid, trial: this.landTrial, has1: ready(made?.copy) && !buf?.failed.one, has2: ready(made?.pack) && ready(made?.classify) && ready(made?.colour) && !buf?.failed.once, hasSmooth: ready(made?.smooth) });
       if (this.onceNow.once && !buf!.fit(w, h, this.onceNow.once === 2)) this.onceNow = buf!.failed.one ? { once: 0, smooth: false } : { ...this.onceNow, once: 1 };
+      if (discOnly) this.onceNow = { once: 0, smooth: false };
       const skyNow = () => this.sky.draw(v.sky, way, aloft, { u_grass: grass, u_leaf: leaf, u_rock: rock, u_snow: [0.93, 0.95, 0.97] });
       if (this.onceNow.once) this.landOnce([[lenses[0]!, cut * corner], [lenses[1]!, Infinity]], w, h, skyNow);
-      gl.depthRange(0, 0.5);
-      this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0]);
-      gl.depthRange(0.5, 1);
-      this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1]);
-      gl.depthRange(0, 1);
+      if (!discOnly) {
+        gl.depthRange(0, 0.5);
+        this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0]);
+        gl.depthRange(0.5, 1);
+        this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1]);
+        gl.depthRange(0, 1);
+      }
       if (v.plain) {
         gl.useProgram(this.backdrop.p);
         gl.uniformMatrix3fv(this.backdrop.u.u_way!, false, way);
@@ -2216,9 +2222,9 @@ export class TrialRenderer {
       this.turf.draw(reach);
       this.turf.far.draw({ u: this.use(this.cardDepth, one) }, reach);
     };
-    if (origin.atGate) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
+    if (gateHere()) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
     // What shines spreads, hidden by what stands before it.
-    if (!origin.atGate || !this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
+    if (!gateHere() || !this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
     this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false), this.dialled);
   }
 

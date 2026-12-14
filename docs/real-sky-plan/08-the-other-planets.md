@@ -110,51 +110,11 @@ One at a time, each with the owner's OK before the next. Cheapest first; the las
    it lit, the land under it lit as by a moon where the night's own light alone leaves it near black. Not seen: a crescent's dark side in the planet's light
    (seed 741's, 3.3° across, was against the planet's own bright twilight limb, where it cannot show); the frame time.
 
-The owner's choice for going there, 2026-12-14: "Fly there through space, no gates, only accessible with ships through space travel. Make it efficient
-(only load a planet that's big enough to show details, else just keep a colors dot representing the planet from afar)". So a planet is never loaded for
-being in the system: a dot of its colour while it is a dot (phase 1), its disc with its ground and its air once it shows a few pixels across (phases 2 and 3),
-a finer ball near it (phase 7), the whole world only to land on it (phase 8). Each stage made only when it shows, and let go once it no longer does.
-
-6. **Space as it is, in the system's frame** (REAL_SKY_PLAN item 7). The camera (the free camera's now, the ship's once it flies) out of the home planet's
-   sphere into the system's: where it is kept on the processor in metres from the system's middle (doubles), and everything drawn from where the eye is
-   (each body by its way and distance from the eye: the card's single floats never meet an astronomical unit); the stars still, the planet turning under
-   it; the home planet drawn from space as now while it is big, a disc and then a dot as it falls behind (the same stages as its neighbours'); its moons,
-   its giant, its suns where they are from there. Phase 2's ground then asked for only once a planet's disc is drawn a few pixels across (its dot's colour
-   and light its estimate till then), from the home planet as from space: most worlds bake nothing for their neighbours. Nothing else loaded.
-7. **A neighbour near**. As one comes up to it its disc grows: its ground of 128 a face carries it to some 250 pixels across; past that a finer one baked
-   from the same map (512 a face, as the gate's world's for the system map, some 2 s in workers, made as it nears and let go as it falls behind), and it is
-   drawn as a ball in the scene as the home planet is from space (globeGlsl.ts: its air over it, its night side, its clouds' veil; its moons round it), its
-   land's levels not yet. Still no world loaded: a map and a picture.
-8. **Down to it: loaded as the world**. Within a few of its radii (where the home planet's own land's levels begin to show from space), its own page made
-   under cover as the wormhole hides the next world (voyage.ts: a frame inside this one; here its air's glow as one comes into it, or a fade over an
-   airless one): planet.ts takes its world from the gate's world's seed and its place in the system (neighbours.ts: its Environment, its body, its seed;
-   its map with what it reads of its system), its map off the page, its levels, its land; its sky the system seen from it, the gate's world among its
-   planets (heavens.ts from any planet of the system); the ship handed over where it is and as it moves. No gate on it: one lands where the ship sets down,
-   its ground made under it as one comes. Leaving: up out of its sphere, the same the other way, the home planet's page made again as one nears it.
-9. **Only by ship**. In play the free camera stays within its planet's sphere (out past it only as a tool, an address's word); the other planets reached by
-   flying a ship there (the puddle jumper's flight, jumper-plan/09, its own phases in another branch), what is seen and heard handed with it.
-
-**How a ship goes fast between them** (the owner, 2026-12-14: "We'll have the ships go fast in a similar way Supercruise does in Elite Dangerous"). Elite
-Dangerous's Supercruise, as its wiki has it: at most 2,001 c, out of reach of any body, some 57 minutes to get there; how fast one may go set by how near the
-bodies are and whether one heads towards or away from them (towards, slower; away, faster). Ours the same in kind, its numbers ours, set to our systems on
-the owner's word:
-- **Into it** clear of a planet's pull (some radii out, over its air), from the ship's own flight; never near the ground.
-- **Its speed** grows on its own as one keeps going, faster the faster one goes, up to its most in open space; at each place a most it may go, by its distance
-  from every body of the system and their masses (a planet's, a moon's, a giant's, a sun's), lower heading towards one: so one slows of oneself coming up to
-  a planet, and goes on fast past it or away from it. In a tight red dwarf system its neighbours seconds to a minute apart, a wide system's a few minutes.
-- **Out of it** near the one aimed for, slow enough there: one drops out at its edge, on the ship's own flight, whence phase 8 lands it; too fast, one goes
-  past and comes round. Where it is drawn: phase 6's frame (each body from where the eye is), the stars among which one goes still, each planet by its
-  stage (its dot, its disc, its ball) as it comes.
-- In phase 6 the free camera goes by it out in space (to try it before the ship flies); in phase 9 the ship alone.
+Phases 6 to 9, going there by ship (the owner's choice, Supercruise, the eye out in the system): [10](10-going-to-the-other-planets.md).
 
 ## For the owner to choose
 
 - Phase 4's giants: settled, 2026-12-14 (the owner): plain discs of their colour for now, no faces by seed; their real look volumetric clouds, later.
-- Going there: settled, 2026-12-14 (the owner): flown there through space, by ship only, no gates; each planet loaded only once it is big enough to show
-  its detail. Where one lands: where the ship sets down.
-- How long a trip takes: settled, 2026-12-14 (the owner): as Elite Dangerous's Supercruise ("How a ship goes fast between them", above); its numbers to
-  set by trying them.
-- Phase 6 before the jumper flies: the free camera carrying the eye out there till the ship can (phase 9 then shuts that to play).
 
 ## Rules it keeps
 
@@ -176,8 +136,6 @@ the owner's word:
 - NASA's planetary fact sheets: Venus's Bond albedo 0.76 to 0.77, geometric 0.689.
 - Bohren, C. F. (1987), Am. J. Phys. 55, 524: a layer's two-stream reflectance; Russell, H. N. (1916), ApJ 43: the Lambert sphere's phase law;
   Allen's Astrophysical Quantities: the Moon's (as in [05](05-the-light-from-the-star.md)).
-- The Elite Dangerous Wiki, Supercruise (https://elite-dangerous.fandom.com/wiki/Supercruise, as a search quoted it, 2026-12-14; the page itself refused us):
-  its most 2,001 c, some 57 minutes to reach it, how fast one may go set by how near the bodies are and one's heading.
 - Patterson, G. W. et al. (2010), Global geological mapping of Ganymede, Icarus 207, 845: its light terrain some two thirds of it (kit.ts `ICY`).
 - Chandrasekhar, S. (1960), Radiative Transfer (Dover): single scattering in a flat layer (planetAir.ts `faceAir`); Lommel and Seeliger's law for a dusty
   ground.

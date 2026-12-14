@@ -2,8 +2,8 @@
 // V or the View button (Select): the next way of seeing; the map open, View (Back) shuts it. M or Menu (Start): the map. The middle button or the right stick held: looking back. H, or the key
 // picked (lib/character/useKey.ts), or the right bumper: the address book. T, or the key picked, or the left trigger on foot: the flashlight.
 // G or Y (Triangle): flying, the wheel its speed (walking, the character's), Enter puts the character where it is. Flying (flight.ts): the triggers its
-// speed too, the cross up and down (+ and −) its view narrower and wider, across (Q and E) its roll, the right stick pressed (R) back to level. Not
-// while typing.
+// speed too, the cross up and down (+ and −) its view narrower and wider, across (Q and E) its roll, the right stick pressed (R) back to level; J (X,
+// the use button, CameraTrial.tsx) in and out of Supercruise (space.ts). Not while typing.
 import { isGamepad, takesLetters, type Pad } from '../../lib/character/controls.ts';
 import { BOOK_KEY, TORCH_KEY } from '../../lib/character/useKey.ts';
 import { VIEWS, type Ask, type RigSettings, type View } from './rig.ts';
@@ -13,6 +13,8 @@ const NARROWER = ['Equal', 'NumpadAdd'];
 const WIDER = ['Minus', 'NumpadSubtract'];
 const ROLLS = ['KeyQ', 'KeyE'];
 const LEVEL = 'KeyR';
+/** Flying: in and out of Supercruise (Elite Dangerous's own key). */
+const CRUISE = 'KeyJ';
 /** A standard controller's cross (up, down, left, right) and triggers (left, right). */
 const CROSS = [12, 13, 14, 15] as const;
 const TRIGGERS = [6, 7] as const;
@@ -48,6 +50,7 @@ export class CameraHand {
   private level = false;
   private book = false;
   private torch = false;
+  private cruise = false;
   private turns = 0;
   private drag = { x: 0, y: 0 };
   private el: HTMLElement;
@@ -113,6 +116,7 @@ export class CameraHand {
     if (e.code === this.bookKey) this.book = true;
     if (e.code === this.torchKey) this.torch = true;
     if (e.code === 'Enter' && this.free) this.here = true;
+    if (e.code === CRUISE && this.free) this.cruise = true;
   };
   private release = (e: KeyboardEvent) => void this.down.delete(e.code);
   private letGo = () => {
@@ -153,11 +157,11 @@ export class CameraHand {
    * or off (on foot, the left trigger: flying, it is the speed's). Flying: `zoom` the view
    * narrower (1) or wider (−1), `roll` to its right (1) or left, `level` back to level, `faster` (1) or slower (−1): the triggers.
    */
-  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; book: boolean; torch: boolean; zoom: number; roll: number; level: boolean; faster: number } {
+  read(s: RigSettings): Ask & { free: boolean; here: boolean; wheel: number; back: boolean; keys: boolean; book: boolean; torch: boolean; zoom: number; roll: number; level: boolean; faster: number; cruise: boolean } {
     // (Locked: nothing asked, nothing kept for later; the controllers' buttons left as they were, none taken as pressed when it is let go.)
     if (this.locked) {
-      [this.turns, this.here, this.level, this.book, this.torch, this.drag] = [0, false, false, false, false, { x: 0, y: 0 }];
-      return { keys: false, free: this.free, here: false, wheel: 0, back: false, view: this.view, map: this.map, drag: { x: 0, y: 0 }, way: 0, turn: 0, book: false, torch: false, zoom: 0, roll: 0, level: false, faster: 0 };
+      [this.turns, this.here, this.level, this.book, this.torch, this.cruise, this.drag] = [0, false, false, false, false, false, { x: 0, y: 0 }];
+      return { keys: false, free: this.free, here: false, wheel: 0, back: false, view: this.view, map: this.map, drag: { x: 0, y: 0 }, way: 0, turn: 0, book: false, torch: false, zoom: 0, roll: 0, level: false, faster: 0, cruise: false };
     }
     const pads = (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()] : []).filter((p): p is Gamepad => isGamepad(p));
     const on = (button: number) => pads.some((p) => !!p.buttons[button]?.pressed);
@@ -183,6 +187,8 @@ export class CameraHand {
     this.torch = false;
     const level = this.level || (this.free && pressed(PRESS));
     this.level = false;
+    const cruise = this.cruise;
+    this.cruise = false;
     const crossed = (button: number) => (on(button) ? 1 : 0);
     const trigger = (button: number) => pads.reduce((most, p) => Math.max(most, p.buttons[button]?.value ?? 0), 0);
     const { turns, here, drag } = this;
@@ -210,6 +216,7 @@ export class CameraHand {
       roll: key(ROLLS[1]!) - key(ROLLS[0]!) || crossed(CROSS[3]) - crossed(CROSS[2]),
       level,
       faster: trigger(TRIGGERS[1]) - trigger(TRIGGERS[0]),
+      cruise,
     };
   }
 

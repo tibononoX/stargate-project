@@ -11,16 +11,19 @@ import { starSystem } from '@stargate/shared';
 import { mipsOf, bakeFace } from '../../system/surfaceTexture.ts';
 import { paletteOf, type World } from '../../system/surface.ts';
 import { reflects } from '../light.ts';
-import { FACE, globePlan, mapAt, type GlobeMap } from '../globeMap.ts';
-import { neighbourFrame, neighbourOf, neighbourPlace } from '../neighbours.ts';
+import { CHANNELS, FACE, globePlan, mapAt, type GlobeMap } from '../globeMap.ts';
+import { neighbourOf } from '../neighbours.ts';
+import { neighbourFrame, neighbourPlace } from '../otherWorld.ts';
 import type { Placed } from '../place.ts';
 import { tunedWorld } from '../tuning.ts';
 import { worldMap } from '../worldMap.ts';
 import { groundFrame } from './groundFrame.ts';
 
-export type ToGround = { seed: number; neighbour: number | null; side: number; faces: number[]; given: { map: GlobeMap; placed: Placed } | null };
+/** `relief`: each texel's height in its alpha, as a share of its highest land (a near planet's finer ground, for the sky to light its relief by: phase 7). */
+export type ToGround = { seed: number; neighbour: number | null; side: number; faces: number[]; given: { map: GlobeMap; placed: Placed } | null; relief?: boolean };
 /** Its faces; its frame; what its faces reflect summed by colour, and their texels' share of the ball summed (`light`: four numbers). */
-export type FromGround = { faces: { face: number; mips: Uint8ClampedArray[] }[]; frame: number[]; light: number[] };
+/** `top`: its highest land over its sea, m (with `relief`). */
+export type FromGround = { faces: { face: number; mips: Uint8ClampedArray[] }[]; frame: number[]; light: number[]; top?: number };
 
 /** A gate's world, or one of its system's other planets (`neighbour`: its place there), as its ground is painted from; how it lies on its ball. */
 function worldOf(seed: number, neighbour: number | null, given: ToGround['given']): { made: World; frame: number[] } {
@@ -50,11 +53,15 @@ function lightOf(face: Uint8ClampedArray, side: number, sum: number[]) {
 }
 
 self.onmessage = (e: MessageEvent<ToGround>) => {
-  const { seed, neighbour, side, faces, given } = e.data;
+  const { seed, neighbour, side, faces, given, relief } = e.data;
   const { made, frame } = worldOf(seed, neighbour, given);
   const { map } = made;
   const palette = paletteOf(made);
   const light = [0, 0, 0, 0];
+  // (Its highest land over its sea, from its whole map: the same whatever faces this worker bakes.)
+  let top = 1;
+  if (relief) for (let k = 0; k < map.cells.length; k += CHANNELS) top = Math.max(top, map.cells[k]!);
+  const heights = relief ? new Float32Array(side * side) : null;
   const done = faces.map((face) => {
     const texels = bakeFace(
       face,
@@ -65,9 +72,13 @@ self.onmessage = (e: MessageEvent<ToGround>) => {
         mapAt(map.wet, map.size, q, w);
       },
       (d, k) => mapAt(map.climate, map.size, d, k),
+      null,
+      heights,
     );
+    // (Its height in its alpha, the sea and what is under it 0: after what it reflects is summed, which reads its colours alone.)
+    if (heights) for (let t = 0; t < side * side; t++) texels[t * 4 + 3] = Math.round((255 * Math.min(top, Math.max(0, heights[t]!))) / top);
     lightOf(texels, side, light);
     return { face, mips: mipsOf(texels, side) };
   });
-  (self as unknown as Worker).postMessage({ faces: done, frame, light } satisfies FromGround, done.flatMap((f) => f.mips.map((t) => t.buffer)));
+  (self as unknown as Worker).postMessage({ faces: done, frame, light, ...(relief ? { top } : {}) } satisfies FromGround, done.flatMap((f) => f.mips.map((t) => t.buffer)));
 };

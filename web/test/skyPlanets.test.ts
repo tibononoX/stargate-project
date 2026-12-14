@@ -10,7 +10,8 @@ import { sunwardOf } from '../src/tuner/camera/climate.ts';
 import { CHANNELS, gateOrbit, globeMap, globePlan } from '../src/tuner/camera/globeMap.ts';
 import { GIANT_ALBEDO, heavensAt, lambertPhase, planetAlbedo, planetOver, planetshine, type V3 } from '../src/tuner/camera/heavens.ts';
 import { ICY } from '../src/tuner/camera/kit.ts';
-import { biomeOf, groundLight, groundTurn, neighbourFrame, neighbourLight, neighbourLightsOf, neighbourOf, neighbourPlace, neighboursOf, neighbourSeed, THICK_CLOUDS, turned, type Neighbour } from '../src/tuner/camera/neighbours.ts';
+import { biomeOf, neighbourFrame, neighbourPlace, neighbourSeed } from '../src/tuner/camera/otherWorld.ts';
+import { groundLight, groundTurn, neighbourLight, neighbourLightsOf, neighbourOf, neighboursOf, THICK_CLOUDS, turned, type Neighbour } from '../src/tuner/camera/neighbours.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
@@ -201,7 +202,7 @@ describe('the other planets in the sky', () => {
     expect(sky).toMatch(/\* \(1\.0 - before\) \* \(1\.0 - planetOver\)/);
     // (Behind the moons and the giant: what they cover hides it too.)
     expect(sky.indexOf('float planetOver = 0.0;')).toBeLessThan(sky.indexOf('beyond *= 1.0 - cover;'));
-    expect(source('world.ts')).toContain('planets: planetsOf(clock.heavens),');
+    expect(source('world.ts')).toContain('planets: planetsFrom(clock.heavens, null),');
   });
 });
 
@@ -327,14 +328,14 @@ describe('their ground (phase 2): its map made, its ground baked, laid on its di
 
   it('reads its ground on its disc alone, as fine as a pixel covers of it, its cube\'s faces in the graphics card\'s order (globeMap.ts wayFace)', () => {
     const sky = source('glSky360.ts');
-    expect(sky).toContain('        if (a4_.w >= 0.0) {');
+    expect(sky).toContain('        if (a4_.w >= 0.0 || a5_.w > 0.5) {');
     expect(sky.indexOf('if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;')).toBeLessThan(sky.indexOf('textureLod(u_planetGrounds'));
     expect(sky).toContain('g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;');
     // (Each face's s and t, as wayFace has them: +x (-z, -y), -x (z, -y), +y (x, z), -y (x, -z), +z (x, -y), -z (-x, -y).)
     for (const [sc, tc, a, face] of [['-d.z', '-d.y', 'x', 0], ['d.z', '-d.y', 'x', 1], ['d.x', 'd.z', 'y', 2], ['d.x', '-d.z', 'y', 3], ['d.x', '-d.y', 'z', 4], ['-d.x', '-d.y', 'z', 5]] as const)
       expect(sky).toContain(`vec3(${sc} / a.${a}, ${tc} / a.${a}, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, ${face}.0)`);
     // (Linear, as the land's colours are read: its texels written in sRGB, decoded by the card.)
-    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, g.of.faces[0]!.length, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);');
+    expect(sky).toContain('gl.texStorage3D(gl.TEXTURE_2D_ARRAY, GROUND_LEVELS, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * GROUND_SLOTS);');
     expect(source('world.ts')).toContain('return g ? groundLight(n, g.mean) : n;');
   });
 });
@@ -381,7 +382,7 @@ describe('their light both ways (phase 5)', () => {
     expect(most.beta).toBeLessThan(least.beta);
     const sky = source('glSky360.ts');
     expect(sky).toContain('face_ += u_sun.rgb * a5_.rgb * planetFace(a0_, a1_, a2_, a3_.w, g_, mu_, mu_, -1.0);');
-    expect(sky).toContain('...p.shine, 0,');
-    expect(source('world.ts')).toContain('return neighbourLightsOf(h, all, planetReflects(), RADIUS).flatMap(');
+    expect(sky).toContain('...p.shine, p.near ? 1 : 0,');
+    expect(source('world.ts')).toContain('= neighbourLightsOf(h, all, planetReflects(), RADIUS, from).flatMap(');
   });
 });

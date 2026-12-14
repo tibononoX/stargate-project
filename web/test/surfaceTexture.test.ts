@@ -295,3 +295,17 @@ describe('Apply', () => {
     expect(changesOf({ tilt: 20 }, { tilt: 25 })).toBe(1);
   });
 });
+
+describe('what a face holds besides its colour (Play in 3D: a near planet\'s heights, docs/real-sky-plan/10 phase 7)', () => {
+  it('is kept in each smaller copy as the four texels\' mean; a surface\'s own, none but 255, stays so', () => {
+    const side = 32;
+    const face = new Uint8ClampedArray(side * side * 4);
+    for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) face.set([128, 128, 128, 8 * i], (j * side + i) * 4);
+    const mips = mipsOf(face, side);
+    // (Columns 0 and 1 (0 and 8) make 4 in the next: (0 + 8 + 0 + 8) / 4.)
+    expect([mips[1]![3], mips[1]![7]]).toEqual([4, 20]);
+    expect(mips[2]![3]).toBe(12);
+    const opaque = new Uint8ClampedArray(side * side * 4).fill(255);
+    for (const m of mipsOf(opaque, side)) for (let t = 3; t < m.length; t += 4) expect(m[t]).toBe(255);
+  });
+});

@@ -4,6 +4,7 @@
 // first. glWoods.ts keeps the trees so, glThings.ts the rest.
 import { facePoint, aside, LEVELS, onMap, type TileKey, type V3 } from './globeMap.ts';
 import { planetMade, RADIUS, UP, wayTo } from './globe.ts';
+import { GATED } from './planet.ts';
 import { landFrom } from './glTerrain.ts';
 import { points } from './land.ts';
 import { tilesUnder } from './lod.ts';
@@ -345,7 +346,8 @@ export { GROWN_SIDE };
  */
 export function atGateBy(b: BlockAt, fine: number): ((place: number, keeps: (d: V3) => boolean) => boolean) | null {
   const planet = planetMade();
-  if (!planet) return null;
+  // (No gate on another planet: docs/real-sky-plan/10 phase 8.)
+  if (!planet || !GATED) return null;
   const gate = onMap(planet.turn, UP);
   const side = BLOCK / fine;
   const middle = wayOfCell(b.face, (b.i + 0.5) * side, (b.j + 0.5) * side);

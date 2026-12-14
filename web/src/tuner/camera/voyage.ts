@@ -25,8 +25,27 @@ export type Departure = {
   volume: number;
   fps: number | null;
 };
-/** The end of a trip, for the world there. */
+/**
+ * The ship nearing another planet (docs/real-sky-plan/10 phase 8): its page's address, what one keeps (the ship where it is among them), the gate one
+ * comes from, as a trip's.
+ */
+export type Approach = { url: string; handed: Handed; from: Departure['from'] };
+/**
+ * The ship as the world one leaves has it, for the world ahead to draw the same: where it is from that planet's middle and its ways, in the system's axes;
+ * how fast it goes (m/s), at what pace it is set to (m/s), its Supercruise if in it, its view's width (degrees); how far it is, in that planet's radii.
+ */
+export type Following = { at: V3; ahead: V3; up: V3; flies: number; pace: number; cruise: { speed: number; throttle: number } | null; wide: number; near: number };
+type V3 = readonly [number, number, number];
+/** The world ahead takes the ship within so many of its radii: its own page draws it there as a disc, as the sky draws the others (space.ts HOME_DISC). */
+export const SWAP_AT = 240;
+/** The world one leaves fades under the one ahead so fast, ms: both drawing the same. */
+const SWAP_FADE = 400;
+/** (`leaving`: how the world one leaves is taken down; the world ahead's own page sets the host's `leave` to its own as it opens.) */
+type Ahead = { url: string; frame: HTMLIFrameElement; ready: boolean; eye: Following | null; swapping: boolean; out: boolean; outs: (() => void)[]; leaving: (() => void) | null };
+/** The end of a trip, for the world there: through a gate, or by ship (`by`: none comes out of a gate; `follow`, the ship as the world one leaves has it, till it goes over). */
 export type Arrival = Pick<Departure, 'from' | 'aside' | 'handed'> & {
+  by?: 'ship';
+  follow?(): Following | null;
   /** It should still take that long to be there, s; it is. */
   expect(seconds: number): void;
   ready(): void;
@@ -46,7 +65,8 @@ const BEGINS = 30;
 const WHITE = { at: 0.45, all: 60 } as const;
 
 /** What of an address is about a place on a world: not for the next one. */
-const PLACES = ['at', 'x', 'z', 'turn', 'fly', 'tilt', 'moon', 'hour', 'day', 'dial', 'view', 'fov', 'shot'];
+const PLACES = ['at', 'x', 'z', 'turn', 'fly', 'tilt', 'moon', 'planet', 'phase', 'away', 'body', 'land', 'hour', 'day', 'dial', 'view', 'fov', 'shot'];
+
 /** The address of a world's page, from this one's. */
 export function worldUrl(here: string, seed: number): string {
   const url = new URL(here);
@@ -78,6 +98,8 @@ class Voyages {
   arrival: Arrival | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private white: HTMLElement | null = null;
+  /** The world ahead, made as the ship nears it. */
+  private ahead: Ahead | null = null;
   private post: ((m: ToVoyage, transfer?: Transferable[]) => void) | null = null;
   /** Whether it can draw: not known yet, or never will. */
   private draws: boolean | null = null;
@@ -157,6 +179,7 @@ class Voyages {
   /** Through a gate to another world, at the very moment one touches its surface; `picture` next: one's last view, as soon as it is taken. */
   depart(d: Departure): void {
     if (this.going) return;
+    this.abandon();
     this.prepare();
     const url = worldUrl(location.href, d.seed);
     // (No tunnel where it can't be drawn: that world's page, as it loads.)
@@ -226,6 +249,75 @@ class Voyages {
       }
     };
     post({ kind: 'go', ...this.aimed(d.from.address, d.to), size: this.size, fps: d.fps });
+  }
+
+  /**
+   * The world ahead, as the ship nears another planet (docs/real-sky-plan/10 phase 8): its page made in a frame of this page, unseen, drawing from the start
+   * what the ship sees (`follow`); the same address again changes nothing, another gives the first up.
+   */
+  approach(d: Approach): void {
+    if (this.going || this.ahead?.url === d.url) return;
+    this.abandon();
+    const frame = document.createElement('iframe');
+    frame.className = 'voyage-world voyage-ahead';
+    frame.title = 'Play in 3D';
+    frame.tabIndex = -1;
+    const ahead: Ahead = { url: d.url, frame, ready: false, eye: null, swapping: false, out: false, outs: [], leaving: this.leave };
+    this.ahead = ahead;
+    // (Read by its page as it opens.)
+    this.arrival = {
+      by: 'ship',
+      from: { address: d.from.address, poo: d.from.poo },
+      aside: 0,
+      handed: JSON.parse(JSON.stringify(d.handed)) as Handed,
+      expect: () => undefined,
+      ready: () => void (ahead.ready = true),
+      onOut: (f) => void (ahead.out ? f() : ahead.outs.push(f)),
+      follow: () => (ahead.out ? null : ahead.eye),
+    };
+    frame.src = d.url;
+    document.body.append(frame);
+  }
+  /** The ship as it is now, each beat of the world one leaves: once the world ahead is there and the ship within SWAP_AT of its radii, it goes over. */
+  follow(eye: Following): void {
+    const a = this.ahead;
+    if (!a || a.swapping) return;
+    a.eye = eye;
+    if (a.ready && eye.near < SWAP_AT) this.swap(a);
+  }
+  /** The world ahead given up (the ship turned away from it): its frame let go. */
+  abandon(): void {
+    const a = this.ahead;
+    if (!a || a.swapping) return;
+    // (Its page taken down, its graphics card's memory given back, if it had opened; the world one is on's own again.)
+    if (this.leave !== a.leaving) this.leave?.();
+    this.leave = a.leaving;
+    a.frame.remove();
+    this.ahead = null;
+  }
+  /** Over to the world ahead: it shows over the one left, both drawing the same; that one taken down, the ship flies on from it where it is. */
+  private swap(a: Ahead): void {
+    a.swapping = true;
+    const since = performance.now();
+    const stop = onBeat(() => {
+      const t = Math.min(1, (performance.now() - since) / SWAP_FADE);
+      a.frame.style.opacity = String(t);
+      if (t < 1) return;
+      stop();
+      // (The world one leaves taken down; the one ahead's own takedown, which its page set as it opened, the one to call next.)
+      a.leaving?.();
+      this.frame?.remove();
+      this.frame = a.frame;
+      a.frame.classList.remove('voyage-ahead');
+      a.frame.style.opacity = '';
+      a.frame.tabIndex = 0;
+      this.ahead = null;
+      // (A page opened again opens the world one is on.)
+      history.replaceState(null, '', a.url);
+      a.frame.contentWindow?.focus();
+      a.out = true;
+      for (const f of a.outs) f();
+    }, 'voyage');
   }
 
   /** One's last view of the world one leaves (none could be taken: null). */

@@ -80,8 +80,11 @@ Each in docs/backlog/02-the-worlds.md until it starts.
    far companion, a gas giant the world goes round (the stars by their brightness came with phase 4). A close pair's second sun, a far companion and the gas giant the world
    goes round drawn and lighting it, 2026-12-14 (docs/real-sky-plan/05 phase 4). The other planets, each a world of our own generation (the owner: "make
    every planet in a star system use our planet generation, so it can have its real texture in the sky"), in nine phases, the last four going there by ship:
-   [real-sky-plan/08](real-sky-plan/08-the-other-planets.md); its phases 1 to 3 and 5 done, 2026-12-14 (each a world, its light in the sky where it is; its ground baked, on its disc and its ball; its own air on its disc;
-   their light on the land, the planet's on them). A giant's other moons left.
+   [real-sky-plan/08](real-sky-plan/08-the-other-planets.md), and its phases 6 to 9 [real-sky-plan/10](real-sky-plan/10-going-to-the-other-planets.md); its phases 1 to 8 but 4 done, 2026-12-14 (each a world, its light in the sky where it is; its ground baked, on its disc and its ball; its own air on its disc;
+   their light on the land, the planet's on them; the eye out in the system, everything from where it is, Supercruise; a near one finer, its moons round it;
+   going down to one, its page made ahead unseen and the ship handed over).
+   A giant's other moons left.
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the
-   stars and see the planet turn under it. Planned as the other planets' phase 6 ([real-sky-plan/08](real-sky-plan/08-the-other-planets.md)): the
-   system's frame, everything drawn from where the eye is, on the way to the other planets by ship.
+   stars and see the planet turn under it. Done as the other planets' phase 6, 2026-12-14 ([real-sky-plan/10](real-sky-plan/10-going-to-the-other-planets.md),
+   space.ts): past 30 radii the eye kept still among the stars, from the body whose pull holds it; everything drawn from where it is; the planet a disc
+   past 200 radii.

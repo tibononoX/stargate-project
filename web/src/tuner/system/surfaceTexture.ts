@@ -12,7 +12,7 @@ import { F, FIELDS, fieldsAt, paint, type C3, type Palette, type Widths } from '
 /** Its texels a face's side (on an Earth some 10 km); the finer level read everywhere (cells of some 26 km on an Earth); its smallest copy's side. */
 export const SIDE = 1024;
 export const LEVEL = 1;
-const SMALLEST = 8;
+export const SMALLEST = 8;
 
 /** How big a texel of a face of `side` is at (a, b) on it (each -1 to 1), radians: a cube's texels shrink towards its corners. */
 export function texelOf(side: number, a: number, b: number): number {
@@ -105,6 +105,7 @@ export function bakeFace(
   read: (q: V3, m: Numbers, w: Numbers) => void,
   climate: (d: V3, k: Numbers) => void,
   year: YearTexels | null = null,
+  heights: Float32Array | null = null,
 ): Uint8ClampedArray {
   const W = side + 2;
   const rows = [0, 1, 2].map(() => new Float32Array(W * FIELDS));
@@ -143,6 +144,8 @@ export function bakeFace(
       const at = (j * side + i) * 4;
       for (let n = 0; n < 3; n++) out[at + n] = Math.round(255 * Math.min(1, Math.max(0, c[n]!)));
       out[at + 3] = 255;
+      // (Each texel's height over its sea, m, when asked: Play in 3D's sky lights a near planet's relief by it, camera/maps/groundWorker.ts.)
+      if (heights) heights[j * side + i] = here[o + F.high]!;
       if (!year) continue;
       year.chill[j * side + i] = kept![0]!;
       for (let n = 0; n < 4; n++) year.plants[at + n] = Math.round(255 * kept![1 + n]!);
@@ -189,7 +192,8 @@ export function mipsOf(face: Uint8ClampedArray, side: number): Uint8ClampedArray
         const [p0, p1] = [(2 * j * n + 2 * i) * 4, ((2 * j + 1) * n + 2 * i) * 4];
         const o = (j * h + i) * 4;
         for (let c = 0; c < 3; c++) b[o + c] = byteOf((LINEAR[a[p0 + c]!]! + LINEAR[a[p0 + 4 + c]!]! + LINEAR[a[p1 + c]!]! + LINEAR[a[p1 + 4 + c]!]!) / 4);
-        b[o + 3] = 255;
+        // (What the face holds there besides its colour, as the colours, the four texels' mean: none but 255 on a surface's own.)
+        b[o + 3] = Math.round((a[p0 + 3]! + a[p0 + 7]! + a[p1 + 3]! + a[p1 + 7]!) / 4);
       }
     out.push(b);
   }

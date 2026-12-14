@@ -1,16 +1,45 @@
-// Which planet the free camera's world is: its seed, its environment, its body, its gate's address. Pure.
-import { planetBody, seededPlanet, type Environment } from '@stargate/shared';
+// Which planet the free camera's world is: its seed, its environment, its body, its gate's address; the gate's world, or another planet of its system
+// (docs/real-sky-plan/10 phase 8). Pure.
+import { planetBody, seededPlanet, starSystem, type Environment } from '@stargate/shared';
 import { gateOfSeed } from './gates.ts';
+import type { MapOrbit, V3 } from './globeMap.ts';
+import { wayOnPlanet, worldOfPlanet } from './otherWorld.ts';
 
 /** Seed 3000's, or the world asked for (`?seed=`: docs/LAND_UP_CLOSE_PLAN.md phase 0, the owner's D1): read before anything bakes its radius into a shader. */
 export const DEFAULT_SEED = 3000;
-const asked = typeof location === 'undefined' ? NaN : Number(new URLSearchParams(location.search).get('seed') ?? NaN);
-export const SEED = Number.isInteger(asked) && asked >= 0 ? asked : DEFAULT_SEED;
-/** The seed's own world, as the game has it: what its map is made from (its biome first, till TERRAIN_RULES section 0's step 7). */
-export const SEEDED = seededPlanet(SEED);
-export const BODY = planetBody(SEEDED, SEED);
-/** Its gate's address and point of origin. */
-export const GATE = gateOfSeed(SEED);
+const params = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+const asked = Number(params?.get('seed') ?? NaN);
+/** Its star system's seed: its gate's world's. */
+export const SYSTEM_SEED = Number.isInteger(asked) && asked >= 0 ? asked : DEFAULT_SEED;
+/** The gate's world, as the game has it: what its system is made from. */
+export const GATE_WORLD = seededPlanet(SYSTEM_SEED);
+/** The gate's world's place in its system's planets (the giant it goes round, if it is a giant's moon). */
+export const GATE_INDEX = starSystem(GATE_WORLD, SYSTEM_SEED).planets.findIndex((p) => p.gate);
+/**
+ * Which other planet of the system the page's world is (`?body=`, its place in the system's planets, from 0 nearest its star: docs/real-sky-plan/10 phase
+ * 8), as its gate's world's system makes it (neighbours.ts `worldOfPlanet`); none, the gate's world: not asked, the gate's world itself, a giant, none such.
+ */
+const own = params?.has('body') ? worldOfPlanet(SYSTEM_SEED, Number(params.get('body'))) : null;
+export const INDEX: number | null = own ? Number(params!.get('body')) : null;
+/** Whether its gate stands on it: the gate's world's; none on another planet, which one comes to by ship. */
+export const GATED = INDEX === null;
+/** The world's own seed (the gate's world's, or another planet's own: neighbours.ts neighbourSeed), what its land, its weather, its look are drawn from. */
+export const SEED = own ? own.seed : SYSTEM_SEED;
+/** Its world, as the game has it: what its map is made from (its biome first, till TERRAIN_RULES section 0's step 7). */
+export const SEEDED = own ? own.env : GATE_WORLD;
+export const BODY = own ? own.body : planetBody(SEEDED, SEED);
+/** What its map reads of its system (its year, its tides: globeMap.ts MapOrbit), another planet's; the gate's world's map works its own out. */
+export const ORBIT: MapOrbit | null = own ? own.orbit : null;
+/** Its place in its system's planets: the gate's world's, or the one asked for. */
+export const HOME_INDEX = INDEX ?? GATE_INDEX;
+/**
+ * Where one comes down on another planet (`?land=latitude,longitude`, degrees, its longitude east of its prime meridian: neighbours.ts neighbourFrame), as a
+ * way on its map (x and z its equator, y its north pole); null: a place drawn as a gate's is.
+ */
+const land = (params?.get('land') ?? '').split(',').map(Number);
+export const LAND: V3 | null = !GATED && land.length === 2 && land.every(Number.isFinite) ? wayOnPlanet(SEED, (land[0]! * Math.PI) / 180, (land[1]! * Math.PI) / 180) : null;
+/** Its gate's address and point of origin: on another planet, its system's gate's (none stands there: `GATED`). */
+export const GATE = gateOfSeed(SYSTEM_SEED);
 /**
  * Its world where its gate stands (place.ts, docs/TERRAIN_PLAN.md phase 6): the seed's own till its planet is made, then its latitude and its biome its
  * gate's place's (`placeWorld`); what is worked out from it told (`onPlaced`).

@@ -349,7 +349,7 @@ describe("the gate's own light, as bright as it is (docs/real-sky-plan/05 phase 
     expect(lum(gateLightAt(kawoosh, [0, centre, 6], [0, 0, -1]).blue)).toBeGreaterThan(toward(6));
     // (In every program of the scene, before the eye's curve, on what it reflects: lamps.ts lampsOn; written once a frame, the eye as open as it is.)
     const trial = source('glTrial.ts');
-    expect(trial).toContain('this.gateLamps.set(origin.atGate ? this.gate.lampsNow() : null, this.eyeOpen);');
+    expect(trial).toContain('this.gateLamps.set(gateHere() ? this.gate.lampsNow() : null, this.eyeOpen);');
     expect(trial).not.toContain('spillExposure');
     expect(source('gateWorld.ts')).toContain('+ reflects(c) * lampsOn(v_world - u_eyeAt, out_, 0.0, part < ${PART.lamp} ? gateLight(v_world, out_) : vec3(0.0));');
     for (const file of ['glTrial.ts', 'gateWorld.ts', 'forest.ts']) expect(source(file), file).not.toMatch(/setSpill|SPILL_GAIN|SPILL_TINT|shineOn/);
