@@ -1,6 +1,7 @@
 // The star system viewer's world (SystemViewer.tsx; the owner's request, 2026-12-09: "a star system viewer ... to visualize each things that made the
 // planet"): a seed's planet made as the game and the 3D planet make it (shared stars.ts, system.ts, geology.ts; the camera's globeMap.ts), and each of
 // its steps: what it is in a few words, the numbers that made it, how its map is coloured, what is under the pointer. Pure.
+import { MAP_NARROWEST, mapCraters } from '../camera/mapCraters.ts';
 import {
   BIOME_LABELS,
   EARTH_HEAT,
@@ -868,7 +869,16 @@ export const KIND_WORDS: Record<Kind, [one: string, many: string]> = {
   caldera: ['caldera', 'calderas'],
   patera: ['patera', 'paterae'],
   seamount: ['seamount', 'seamounts'],
+  impact: ['crater', 'craters'],
+  basin: ['complex crater or basin', 'complex craters and basins'],
 };
+/** Its big craters, those its map holds (mapCraters.ts: rule 2.9, by its ground's age, its air and its wear), in words. */
+function bigCraters(made: Made): Row {
+  const list = mapCraters(made.map.craters, made.map.radiusKm);
+  if (!list.length) return { label: 'Its big craters', value: 'None' };
+  const widest = 2 * list[0]!.crater * made.map.radiusKm;
+  return { label: 'Its big craters', value: `${list.length.toLocaleString('en')} over ${Math.round(MAP_NARROWEST)} km wide, the widest ${Math.round(widest).toLocaleString('en')} km; smaller ones on its land` };
+}
 /** The numbers behind a step, in words (the star system's and the body's own are the planet info's, planetDetails.ts: SystemViewer shows them too). */
 export function rowsOf(made: Made, step: StepId): Row[] {
   const { env, seed, body, map, steps, system, tuning } = made;
@@ -963,6 +973,7 @@ export function rowsOf(made: Made, step: StepId): Row[] {
           ? { label: 'Its paterae', value: `their bowls up to ${metres(vs.reduce((a, v) => Math.max(a, v.deep), 0))} deep, up to ${Math.round((2 * vs.reduce((a, v) => Math.max(a, v.crater), 0) * made.map.radiusKm))} km across` }
           : { label: 'Its volcanoes', value: `up to ${metres(highest)} (${metres(land.shield)} for its gravity)` },
         { label: 'Its sea will stand', value: `at ${metres(seaOnTheWhole(steps))} in these heights` },
+        bigCraters(made),
       ];
     }
     case 'history': {

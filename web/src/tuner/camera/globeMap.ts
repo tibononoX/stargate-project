@@ -13,7 +13,9 @@ import { climateOf, daySide, KOPPEN, lockedOf, RAIN, sunwardOf, swingsIn, SWINGS
 import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, plainAt, REEFS, RIDGE_REACH, SHELVES, SPREADING, thinned, trench, wearing } from './coasts.ts';
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
-import { kitNumbers, kitOf, type KitNumbers } from './kit.ts';
+import { groundKind, kitNumbers, kitOf, type KitNumbers } from './kit.ts';
+import { craterWorld, type CraterWorld } from './craters.ts';
+import { mapCraters } from './mapCraters.ts';
 import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody, type TideRaiser } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
@@ -41,6 +43,8 @@ export type GlobeMap = {
   sunward: V3 | null;
   /** What it can have, as the chain and the shaders read it (kit.ts). */
   kit: KitNumbers;
+  /** Its craters, as its land and its shaders read them (craters.ts craterWorld: docs/CRATER_PLAN.md). */
+  craters: CraterWorld;
 };
 /**
  * Its water as the graphics card draws it (docs/TERRAIN_PLAN.md phase 5), a cell: the surface of its sea or its lake there (m over the sea; its ground
@@ -292,6 +296,8 @@ export type MapPlan = {
   plates: Plate[];
   /** Its big volcanoes (volcanoes.ts `bigVolcanoes`); its small ones each tile's (`smallVolcanoes`), from its seed, its heat and its gravity. */
   volcanoes: Volcano[];
+  /** Its big craters, laid as its volcanoes are (mapCraters.ts; docs/CRATER_PLAN.md phase 3). */
+  craters: Volcano[];
   /** Where each first-level cell may hold small ones (`VOLCANIC`'s bits): a cheap look before working out the plates at a lattice place. */
   volcanic: Uint8Array;
   seed: number;
@@ -858,6 +864,12 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
       steps.crust[c] = shape.crust;
     }
   }
+  // Its big craters (mapCraters.ts, rule 2.9): by its age, its regime, its air, its water, its pull; laid over its land as its volcanoes are, before its
+  // sea fills its lowest ground and its rivers find their hollows. (Its crater numbers again at its end, with the height of its old high ground.)
+  const craterFacts = { env, seed, regime: body.regime, age, gravity: body.gravity * 9.80665, water: liquid, ice: env.biome === 'ice' || body.regime === 'ice', giantMoon: tidalHeat(env, seed) > 0, titan: groundKind(env) === 'titan' };
+  // (On a world of plates, only those on its continents: its sea floors are too young to keep any so big, rule 2.9.)
+  const craters = mapCraters(craterWorld({ ...craterFacts, high: 0 }), radiusKm).filter((v) => !plates || crustOf[cellOf(v.at[0], v.at[1], v.at[2], size)]! > 0.5);
+  const laid = [...volcanoes, ...craters];
   // Its volcanoes, over everything: each face in blocks, each block with those that reach it. (How much they raise each cell kept: its glaciers wear the
   // land under them, never them: they are built faster than ice cuts.)
   const rose = new Float32Array(n);
@@ -870,7 +882,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
         for (let bi = 0; bi < blocks; bi++) {
           const middle = faceWay(f, (bi + 0.5) / blocks, (bj + 0.5) / blocks);
           const reach = Math.max(...[0, 1].flatMap((x) => [0, 1].map((y) => angle(middle, faceWay(f, (bi + x) / blocks, (bj + y) / blocks)))));
-          const near = volcanoes.filter((v) => angle(v.at, middle) < reach + Math.max(v.wide, 1.2 * cell));
+          const near = laid.filter((v) => angle(v.at, middle) < reach + Math.max(v.wide, 1.2 * cell));
           if (!near.length) continue;
           const [i0, i1, j0, j1] = [Math.floor((bi * size) / blocks), Math.floor(((bi + 1) * size) / blocks), Math.floor((bj * size) / blocks), Math.floor(((bj + 1) * size) / blocks)];
           for (let j = j0; j < j1; j++)
@@ -880,7 +892,8 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
                 const off = angle(ways[c]!, v.at);
                 const up = riseOf(v, off, cell);
                 raw[c] = raw[c]! + up;
-                rose[c] = rose[c]! + up;
+                // (A crater is a hollow of its land, worn as it is towards its sea, never under it: not built over it as a volcano.)
+                if (v.kind !== 'impact' && v.kind !== 'basin') rose[c] = rose[c]! + up;
                 mount[c] = Math.max(mount[c]!, roughOf(v, off, cell));
               }
             }
@@ -1207,9 +1220,12 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   }
   const channelOf = (k: number) => Float32Array.from({ length: n }, (_, c) => drawn[c * WET + k]!);
   const inlets = inletsOf(drawn, cells, neighbours);
+  const kitNow = kitNumbers(kit, cells, climate.cells, env, seed);
+  // (Its craters by its age, its regime, its air, its water, its pull: craters.ts, rule 2.9.)
+  const craterNumbers = craterWorld({ ...craterFacts, high: kitNow.high });
   return {
-    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward, kit: kitNumbers(kit, cells, climate.cells, env, seed) },
-    plan: { land, radiusKm, plates: list, spread: ground.spread, volcanoes, volcanic, seed, heat, gravity: body.gravity, level: graded, ...standingNow, shelves, shore, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: inlets, salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) },
+    map: { size, cells, land, radiusKm, history, water: water.channels, wet: drawn, climate: climate.cells, sunward, kit: kitNow, craters: craterNumbers },
+    plan: { land, radiusKm, plates: list, spread: ground.spread, volcanoes, craters, volcanic, seed, heat, gravity: body.gravity, level: graded, ...standingNow, shelves, shore, tropics, jets: climate.jets, retrograde: body.retrograde, baseRain: Float32Array.from({ length: n }, (_, c) => climate.cells[c * 4 + 3]!), summers, sunward, history, water, valleys, shapes, settled, raised, surface: inlets, salt: channelOf(2), lakes: Float32Array.from({ length: n }, (_, c) => (!water.ocean[c] && water.channels[c * 4]! > 0 ? 1 : 0)), marks, benches: Float32Array.from({ length: n * 4 }, (_, k) => [marks.bench, marks.benchBase, marks.benchTop, marks.benchStep][k % 4]![k >> 2]!), mantle: Float32Array.from({ length: n * 4 }, (_, k) => [marks.loess, marks.domes, marks.scab, stands][k % 4]![k >> 2]!) },
   };
 }
 
@@ -1290,6 +1306,8 @@ export function tileSetup(plan: MapPlan, base: GlobeMap, key: TileKey) {
   const volcanoes = [
     ...plan.volcanoes.filter((v) => angle(v.at, middle) < reach + Math.max(v.wide, 1.2 * cellRad)),
     ...smallVolcanoes(smallFacts(plan), middle, reach, cellKm(key.level, plan.radiusKm), keptFor(plan)),
+    // (And its big craters, laid as they are: mapCraters.ts.)
+    ...plan.craters.filter((v) => angle(v.at, middle) < reach + Math.max(v.wide, 1.2 * cellRad)),
   ];
   const m = new Float32Array(CHANNELS);
   const step = 280 / plan.radiusKm;
@@ -1370,12 +1388,14 @@ export function tileOf(plan: MapPlan, base: GlobeMap, key: TileKey, water: Float
       const [fill, brink, steeper, deep] = [marked[0]!, marked[1]!, marked[2]!, marked[3]!];
       shapeAt(plan, d, plan.plates.length ? roundOf(plan.plates, swerved(land, d, finer.warp)) : null, deep, finer, shape);
       let mount = shape.mount;
-      const raw = shape.raw;
-      // (Its volcanoes stand over all the rest: built faster than its glaciers and its rivers cut, they raise the land once it is worn and carved.)
+      let raw = shape.raw;
+      // (Its volcanoes stand over all the rest: built faster than its glaciers and its rivers cut, they raise the land once it is worn and carved. Its
+      // craters hollows of its land, worn with it, as the first level has them.)
       let [rise, rough] = [0, 0];
       for (const v of volcanoes) {
         const off = angle(d, v.at);
-        rise += riseOf(v, off, cellRad);
+        if (v.kind === 'impact' || v.kind === 'basin') raw += riseOf(v, off, cellRad);
+        else rise += riseOf(v, off, cellRad);
         rough = Math.max(rough, roughOf(v, off, cellRad));
       }
       // (Its latitude; on a world locked to its sun, how high that stands.)

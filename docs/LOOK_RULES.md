@@ -157,6 +157,8 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 - Every real sky must be believable, not a scene set by hand: judge clouds on the hub's Skies (/tools/skies), dozens of worlds each with its own weather.
 - A wide sun's glow fits the sky's colours. At dawn and dusk the sky lights the land in its colours.
 - What lies on the ground (hail, snow, ice, puddles) gathers and goes gradually, by the heat it gets.
+- Craters as each world keeps them (2026-12-14, [CRATER_PLAN](CRATER_PLAN.md); rule 2.9): an airless world's full of them at every size, an Earth's few and worn;
+  each a real hollow of the land, walked in, never painted; its floor of the ground it lies in; only an airless world's young ones bright, with rays.
 
 ## What grows, in 3D
 

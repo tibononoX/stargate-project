@@ -54,7 +54,7 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
    geology.ts done, the atlas not started (the 3D planet viewer shows one world at a time). 4: not started. 5: done (camera/globeMap.ts), 96
    cells a face. 6: done (TERRAIN_PLAN phases 3, 4, 7). 7: the climate map and its classes done (phase 7b), the gate placed on the 3D world
    (phase 6); the game's own worlds' new order, their weather from the gate's cell, the lore seeds and the share tests not started. 8: craters
-   not started; volcanoes in part (phase 7c). 9: glaciers' wear and fjords, lakes on frozen ground, and the world's history (phases 1 and 8)
+   done (docs/CRATER_PLAN.md); volcanoes in part (phase 7c). 9: glaciers' wear and fjords, lakes on frozen ground, and the world's history (phases 1 and 8)
    done; dunes, karst and polygons not started. 10: not started. 11: the region done (lod.ts: four finer levels, to some 0.5 km), deltas, fans
    and meanders drawn (phase 7); the ground (TERRAIN_PLAN phase 9, GROUND_PLAN) and the looks' own art not.
 2. ~~Cheap fixes in what exists~~: done (section 10), but for mountains by `1 / g` in 3D, which comes with step 1.
@@ -69,7 +69,7 @@ Each step its own OK, as every plan's phases (the working rules). The 3D world o
 7. **Climate and biomes on the map**: 4.7's eight passes (sunlight, albedo, warmth, winds and belts from the spin, the sea's currents, rain carried
    by the wind, evaporation, storms) and 4.8's classes, with the real spin (decision 2); then **the new order and the gate placed** (section 0):
    the biome-first draw replaced, `weather.ts` taking its averages from the gate's cell; the lore seeds searched again; the share tests (5.2, 4.8).
-8. **Craters** (2.9, by the world's conditions, decision 8); **volcanoes** (2.8, 2.12): arcs, chains, rifts, fields, seamounts, flood basalts by
+8. **Craters** (2.9, by the world's conditions, decision 8; done 2026-12-14, docs/CRATER_PLAN.md); **volcanoes** (2.8, 2.12): arcs, chains, rifts, fields, seamounts, flood basalts by
    the plates and the regime, each edifice's kind, size, state and wear, and what goes round them (hot springs, geysers, maars, tuyas, ash).
 9. **Ice, wind, karst, frozen ground** (3.2 to 3.5): glacial valleys and fjords, dune fields, tower karst, polygons; then the world's history (3.9),
    where its conditions meet (decision 11): drowned coasts, terraces, old shorelines, loess, canyons, megafloods, inselbergs.
