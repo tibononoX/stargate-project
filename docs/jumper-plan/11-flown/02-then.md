@@ -120,3 +120,9 @@ its hum as it is powered, half as loud with its pods out; its drive with its pod
 "The jumper's sound can ignore atmosphere density and spread, make it a static sound it plays all the time ... because spaceship needs sound to sound
 cool": the one sound not through the place, the same wherever the ear is and whatever the air (engine.ts craft, at the soundscape's volume), some
 -25 dB in all. Seen in the game headless: built as it is powered, its hum in, its drive silent with its pods in, taken down powered off; not heard.
+"Add the power-up and pods-moving sounds" (lib/ambience/craftShots.ts): after the pack's startup.mp3 and drivepods1 and 2 (a clip of the show with its
+pods going in, its drive's pitch sliding down, above). Each made of parts placed in time by hand (the start-up: a rumble, a beep at 2.5 kHz and its
+overtones, a burst of tones, three whooshes rising, a tone at 902 Hz; the pods: noise in every third and their tones, swelling in going out, at once
+going in, held their 2.4 s), each part's level fitted to the recording window by window: the pods within some 2 dB through them, the start-up's parts
+within 4.5 dB, the whole within 6 each 50 ms. Played as its drive is, at its trim, as each comes (CameraTrial.tsx, each beat). Seen in the game
+headless: the start-up once as it is powered on, nothing powered off; its pods not flown there (tested). Not heard.

@@ -15,6 +15,7 @@ import type { SoundWorld } from './ambience/world.ts';
 import { SpatialScene, type Emitter, type Hearing } from './spatial/scene.ts';
 import { AS_AT_HAND, type At } from './spatial/paths.ts';
 import type { CraftState } from './ambience/craft.ts';
+import type { CraftShot } from './ambience/craftShots.ts';
 import { AROUND, AROUND_ECHOES, RING, SIDES, sideWay } from './spatial/around.ts';
 import { onCue } from './character/cues.ts';
 import { KEY_SPAN, strokeOf, type KeyStroke } from './keyboard/clicks.ts';
@@ -318,6 +319,11 @@ export class AudioManager {
   /** A craft of Play in 3D's (its jumper), how it runs (lib/ambience/craft.ts): its drive heard, the same wherever the ear is (engine.ts craft); none: not heard. */
   setCraft(state: CraftState | null) {
     this.ambience?.craft(state);
+  }
+
+  /** A moment of its drive heard now (lib/ambience/craftShots.ts: powered on, its pods setting off), as its drive is. */
+  craftPlay(shot: CraftShot) {
+    this.ambience?.craftPlay(shot);
   }
 
   /** What the 3D world's sounds were last heard by: the gate's, the DHD's and the character's ways, the land's answers (Play in 3D's debug, the tests). */

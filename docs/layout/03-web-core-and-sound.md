@@ -90,7 +90,8 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       generation's rework: docs/GROUNDS.md);
                       craft.ts (Play in 3D's jumper's drive, pure: its hover's hum and its pods' drive fitted to the Carter Addon
                       Pack's loops, `driveMix` by its power, its pods and its throttle), craftVoice.ts (it playing: tones and steep
-                      bands of noise); engine.ts `craft`, the one sound not through the place, the owner's wish; audio.ts setCraft;
+                      bands of noise); craftShots.ts (its moments: powered on, its pods moving out or in, fitted to the pack's; `craftShots`);
+                      engine.ts `craft`, `craftPlay`, not through the place, the owner's wish; audio.ts setCraft, craftPlay;
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tester web/sound.html (src/tuner/sound/, /tools/sound on the hub; the owner's tool, its choices kept in
                       the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or

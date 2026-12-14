@@ -89,6 +89,7 @@ import { MATCHING_LEAST, hudOf, matchingOf, type Hud, type Matching } from './ju
 import { onScreenTop } from './glHudPane.ts';
 import { lampHit, lampsLit } from './jumperLampSounds.ts';
 import { rampHit, rampSounds } from './jumperRampSounds.ts';
+import { craftShots } from '../../lib/ambience/craftShots.ts';
 import { AS_AT_HAND, direct } from '../../lib/spatial/paths.ts';
 import { JumperFlightTuner } from './JumperFlightTuner.tsx';
 import { bindsNow, useBinds } from './bindsKept.ts';
@@ -989,6 +990,8 @@ export function CameraTrial() {
     /** How many of its lamps' sounds have been played, each its own. */
     let lampHits = 0;
     let rampHits = 0;
+    /** Its jumper as its drive's moments were last heard: powered, its pods' way. */
+    let shipHeard = { on: ship?.on ?? false, pods: { speed: ship?.pods.speed ?? 0 } };
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
@@ -2248,6 +2251,9 @@ export function CameraTrial() {
       if (mapReady) askShownGrounds(sky.planets ?? [], focal);
       if (stays) rig = { ...rig, yaw: rig.yaw + stays[0], yawTo: rig.yawTo + stays[0], pitch: rig.pitch + stays[1], pitchTo: rig.pitchTo + stays[1] };
       lastEye = eye;
+      // (Its drive's moments heard as they come: powered on, its pods setting off out or in: lib/ambience/craftShots.ts.)
+      if (ship) for (const shot of craftShots(shipHeard, ship)) audio.craftPlay(shot);
+      shipHeard = ship ? { on: ship.on, pods: { speed: ship.pods.speed } } : { on: false, pods: { speed: 0 } };
       // The ear where the camera is (lib/spatial/: the gate placed, the land's echoes, the air at that height), a few times a second.
       if (now - heardAt >= HEAR_EVERY) {
         heardAt = now;

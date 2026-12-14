@@ -20,6 +20,8 @@ import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
 import type { CharacterCue } from '../character/cues.ts';
 import { LAYERS, driveMix, type CraftState } from './craft.ts';
 import { CraftVoice } from './craftVoice.ts';
+import { CRAFT_SHOTS, type CraftShot } from './craftShots.ts';
+import { strikeHit } from './groundVoices.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -1149,6 +1151,16 @@ export class AmbienceEngine {
       this.craftVoice = { voice, volume };
     }
     this.craftVoice.voice.set(driveMix(state!), at);
+  }
+
+  /** A moment of a craft's drive (craftShots.ts: powered on, its pods moving), played as its drive is: at the soundscape's volume, not through the place. */
+  craftPlay(shot: CraftShot) {
+    const at = this.ctx.currentTime;
+    const g = new Graph(this.ctx, this.kit);
+    const volume = g.gain(this.volume);
+    volume.connect(this.out);
+    const end = strikeHit(g, { dry: volume, echo: g.gain(0) }, at, { id: `craft:${shot}`, at: 0, voice: 'strike', pan: 0, level: 1, strike: CRAFT_SHOTS[shot], cutoff: 16000, echo: 0 });
+    this.after(() => volume.disconnect(), (end - at) * 1000 + 500);
   }
 
   /** Where what is round the ear goes out in a 3D world (Chain `placeAround`), or none. */
