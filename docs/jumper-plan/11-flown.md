@@ -100,3 +100,9 @@ behind the jumper a tiny bit to make it cinematic" (jumperFly.ts `followed`, FOL
 faint" (FOLLOWS cockpit: 0.05 s, 2.5 mm for each m/s², 6 cm at most). Both on a comfort slider, Options > Game, "Camera inertia in flight" (lib/settings.ts
 `flightInertia`, 0 rigid; on the Legal page). In node: a 30°/s turn chased 10° behind, 1.3° from the cockpit, none at 0 %. Seen in the browser pane: V
 from his eyes to outside and back only; from outside, rolled with it.
+Then (with a picture): "Default external view should be looking more up like this", "add much more dampening and limit a bit more the range the camera
+can lag behind", "For the internal camera, make it ease-in&out, it's too sharp right now and not subtle enough", "the camera should rotate around the jumper
+a bit higher, making the jumper appear a bit lower on screen": from outside nearly level (3.4°), round a point 2.4 m over it; each view turned back by
+its turning times some moment (0.2 s outside, 0.03 s in the cockpit), softly no more than 6° and 1.2°, eased in and out on a spring damped just enough
+(0.5 s, 0.35 s), its push too (0.04 m per m/s², 1.5 m at most; 1.2 mm, 3 cm). In node: a hover's turn chased 4.6° behind, 0.76° from the cockpit,
+the same at 30, 60 and 144 frames a second. Seen in the browser pane: the jumper from behind, a little under the middle, clear of the HUD.

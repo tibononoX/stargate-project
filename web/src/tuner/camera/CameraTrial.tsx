@@ -162,6 +162,8 @@ let aboardLow: number | null = null;
 const PILOT_ASKED = asked.has('pilot');
 /** How far the view turns as the mouse goes, looking round in flight, radians a pixel. */
 const LOOKS = 0.0035;
+/** How high over its frame's foot the view from outside goes round it, m. */
+const ORBIT_OVER = 2.4;
 /** The views from its pilots' seats (hand.ts `only`): from his eyes, from outside it. */
 const PILOT_VIEWS: readonly View[] = ['eyes', 'far'];
 /** The jumper as if it stood level, round as it is: what is posed in it before it is turned with its tilt (jumperFly.ts tiltOf). */
@@ -733,7 +735,8 @@ export function CameraTrial() {
      * external camera mode/3rd person far"): round from behind it, down, how far, m (the wheel).
      */
     const head = { yaw: 0, pitch: 0 };
-    const orbit = { yaw: 0, pitch: 0.3, far: 22 };
+    // (From behind it, nearly level: the owner, with a picture, "Default external view should be looking more up like this".)
+    const orbit = { yaw: 0, pitch: 0.06, far: 22 };
     /** The views from the jumper as they follow it (jumperFly.ts followed): from outside, chasing it; from the seat, faintly. */
     let chase: Follow | null = null;
     let cockpit: Follow | null = null;
@@ -1557,7 +1560,9 @@ export function CameraTrial() {
         // (Chasing it from behind as it turns, yaw, pitch and roll, a little after it, pushed back as it speeds up: jumperFly.ts followed.)
         chase = followed(chase, ship, roundAndDown(orbit.yaw, orbit.pitch), gravityHere() * G, dt, FOLLOWS.chase, inertia);
         const v = waysIn(chase.q);
-        const [cx, cy, cz] = outOfShip(parked, [0, 1.3, 0]);
+        // (Round a point over it: it shows a little low in the view, the owner, "the camera should rotate around the jumper a bit higher, making the jumper
+        // appear a bit lower on screen".)
+        const [cx, cy, cz] = outOfShip(parked, [0, ORBIT_OVER, 0]);
         const [x, z] = [cx - v.nose[0] * orbit.far + chase.shove[0], cz - v.nose[2] * orbit.far + chase.shove[2]];
         const y = Math.max(cy - v.nose[1] * orbit.far + chase.shove[1], groundAt(x, z) + 1);
         piloted = { x, y, z, ...eyeTurn(v.nose, [-v.port[0], -v.port[1], -v.port[2]]), level: 0.5 };

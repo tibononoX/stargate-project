@@ -333,24 +333,55 @@ export function slerped(q: Q, to: Q, k: number): Q {
 /**
  * A view that follows the jumper as it turns and is pushed (the owner, 2026-12-14: "Make the camera chase the jumper in external view, following its roll,
  * yaw, pitch etc, add in some dampening and inertia to the camera to it "lags" behind the jumper a tiny bit to make it cinematic"; "make first person
- * cockpit camera view have some inertia too, bey very faint to get feedback on what the jumper is doing"): its turn eased after the jumper's (`lag`, s),
- * its place pushed against the jumper's speeding up (`shove`: m for each m/s², at most `most` m), eased the same. `chase`: from outside; `cockpit`: from
- * the seat. Both as much as the player's comfort allows (0 to 1: 0 rigid).
+ * cockpit camera view have some inertia too, bey very faint to get feedback on what the jumper is doing"; then "add much more dampening and limit a bit
+ * more the range the camera can lag behind", "For the internal camera, make it ease-in&out, it's too sharp right now and not subtle enough"): its turn
+ * and its place each on a spring damped just enough not to overshoot, so that it eases in and out, settling in some `time` s; never more than `most`
+ * degrees behind the jumper's turn; its place pushed against the jumper's speeding up (`shove`: m for each m/s², at most `reach` m). `chase`: from
+ * outside; `cockpit`: from the seat. Both as much as the player's comfort allows (0 to 1: 0 rigid).
  */
-export const FOLLOWS = { chase: { lag: 0.35, shove: 0.08, most: 3 }, cockpit: { lag: 0.05, shove: 0.0025, most: 0.06 } } as const;
-export type Follow = { q: Q; shove: V3 };
-/** The view's turn and its shove now, `dt` s on: towards the jumper's turn (and so much more: `by`, in its own frame), against its speeding up. */
-export function followed(was: Follow | null, b: Body, by: Q, gravity: number, dt: number, how: { lag: number; shove: number; most: number }, comfort: number): Follow {
-  const to = times(b.q, by);
-  const lag = how.lag * Math.max(0, comfort);
-  const k = was && lag > 0 ? 1 - Math.exp(-dt / lag) : 1;
-  // (Its speeding up: what it feels, gravity met, less the 1 g of that.)
+export const FOLLOWS = { chase: { behind: 0.2, most: 6, time: 0.5, shove: 0.04, reach: 1.5 }, cockpit: { behind: 0.03, most: 1.2, time: 0.35, shove: 0.0012, reach: 0.03 } } as const;
+/** How a view follows: so many s behind its turning (`behind`), never more than `most` degrees; eased in some `time` s; its shove, m per m/s², at most `reach` m. */
+export type FollowHow = { behind: number; most: number; time: number; shove: number; reach: number };
+/** A following view: where it looks (`q`), how far it is turned back from the jumper (in its own frame, a way times its angle) and its pushed place, each eased. */
+export type Follow = { q: Q; lag: V3; lagV: V3; shove: V3; push: V3 };
+/** A turn of a way times its angle (radians). */
+function turnOfWay(v: V3): Q {
+  const a = Math.hypot(...v);
+  if (a < 1e-12) return [1, 0, 0, 0];
+  const s = Math.sin(a / 2) / a;
+  return [Math.cos(a / 2), v[0] * s, v[1] * s, v[2] * s];
+}
+/** `x` eased towards `to` on a spring damped just enough (no overshoot), `wn` its pace, its speed `v`, `h` s on. */
+const sprung = (x: V3, v: V3, to: V3, wn: number, h: number): [V3, V3] => {
+  const nv: V3 = [v[0] + (wn * wn * (to[0] - x[0]) - 2 * wn * v[0]) * h, v[1] + (wn * wn * (to[1] - x[1]) - 2 * wn * v[1]) * h, v[2] + (wn * wn * (to[2] - x[2]) - 2 * wn * v[2]) * h];
+  return [[x[0] + nv[0] * h, x[1] + nv[1] * h, x[2] + nv[2] * h], nv];
+};
+/**
+ * The view's turn and its shove now, `dt` s on: the jumper's turn (and so much more: `by`, in its own frame), turned back as it was some moment ago as it
+ * turns (its turning times `behind`, softly no more than `most`), pushed against its speeding up; both eased in and out.
+ */
+export function followed(was: Follow | null, b: Body, by: Q, gravity: number, dt: number, how: FollowHow, comfort: number): Follow {
+  const c = Math.min(1, Math.max(0, comfort));
+  const still: V3 = [0, 0, 0];
+  if (!was || c <= 0 || how.time <= 0) return { q: times(b.q, by), lag: still, lagV: still, shove: still, push: still };
+  // (Turned back by its turning, in its own frame, softly no more than its most.)
+  let lagTo: V3 = [-b.w[0] * how.behind * c, -b.w[1] * how.behind * c, -b.w[2] * how.behind * c];
+  const most = (how.most * c * Math.PI) / 180;
+  const n = Math.hypot(...lagTo);
+  if (n > 1e-9) lagTo = [(lagTo[0] / n) * most * Math.tanh(n / most), (lagTo[1] / n) * most * Math.tanh(n / most), (lagTo[2] / n) * most * Math.tanh(n / most)];
+  // (Its speeding up: what it feels, gravity met, less the 1 g of that; against it, so far at most.)
   const felt = b.felt ?? [0, gravity, 0];
-  const push: V3 = [-felt[0] * how.shove * comfort, -(felt[1] - gravity) * how.shove * comfort, -felt[2] * how.shove * comfort];
-  const n = Math.hypot(...push);
-  const aim: V3 = n > how.most ? [(push[0] * how.most) / n, (push[1] * how.most) / n, (push[2] * how.most) / n] : push;
-  const s = was?.shove ?? [0, 0, 0];
-  return { q: was ? slerped(was.q, to, k) : to, shove: [s[0] + (aim[0] - s[0]) * k, s[1] + (aim[1] - s[1]) * k, s[2] + (aim[2] - s[2]) * k] };
+  let aim: V3 = [-felt[0] * how.shove * c, -(felt[1] - gravity) * how.shove * c, -felt[2] * how.shove * c];
+  const a = Math.hypot(...aim);
+  if (a > how.reach * c) aim = [(aim[0] * how.reach * c) / a, (aim[1] * how.reach * c) / a, (aim[2] * how.reach * c) / a];
+  const wn = 2 / (how.time * c);
+  let { lag, lagV, shove, push } = was;
+  const steps = Math.min(8, Math.max(1, Math.ceil(dt / (1 / 120))));
+  for (let i = 0; i < steps; i++) {
+    [lag, lagV] = sprung(lag, lagV, lagTo, wn, dt / steps);
+    [shove, push] = sprung(shove, push, aim, wn, dt / steps);
+  }
+  return { q: times(times(b.q, turnOfWay(lag)), by), lag, lagV, shove, push };
 }
 /** Turned so far round its own up (`yaw`), then its nose down so far (`pitch`): where a view round the jumper looks, in its frame. */
 export const roundAndDown = (yaw: number, pitch: number): Q => times(roundUp(yaw), [Math.cos(pitch / 2), Math.sin(pitch / 2), 0, 0]);
