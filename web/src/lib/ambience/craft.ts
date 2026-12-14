@@ -20,22 +20,30 @@ export type DriveLayer = { key: string; made: Made };
 export type DriveMix = { levels: number[]; pitches: number[]; level: number };
 /**
  * The craft as its drive hears it: powered, its power come up so far (0 to 1), its pods out so far (0 to 1), its throttle (0 to 1); heard from inside it;
- * off the ground; in hover, how much it moves (0 to 1: still to its most along the ground).
+ * off the ground; how fast it goes (m/s).
  */
-export type CraftState = { on: boolean; drive: number; pods: number; throttle: number; inside: boolean; aloft?: boolean; moving?: number };
+export type CraftState = { on: boolean; drive: number; pods: number; throttle: number; inside: boolean; aloft?: boolean; speed?: number };
 
 /**
  * How it follows the craft. `spool`: its pitch at the start of its power coming up, of what it is once up; `podsIn`: its drive's pitch with its pods
  * in, of theirs out; `throttle`: what its throttle adds to its drive's pitch, all open; `drive`: its drive's level with its pods out, idle and all
  * open; `hum`: its hum's with its pods out, of in.
  */
-export const SPOOL = { spool: 0.7, podsIn: 0.88, throttle: 0.06, drive: [0.6, 1] as const, hum: 0.5 } as const;
+export const SPOOL = { spool: 0.7, podsIn: 0.88, throttle: 0.02, drive: [0.45, 1] as const, hum: 0.5 } as const;
 /**
  * Its hum in hover (the owner, 2026-12-14: "The initial hum playing in the background when you start the jumper, when staying in hover mode should also
  * pitch a bit higher and react when you move in hover mode"): `aloft` higher off the ground; as it moves, up to `move` higher still and `louder` (of its
- * level) the louder.
+ * level) the louder, against `most` m/s, its most in hover along the ground (jumperFly.ts FLIGHT.closed.forward).
  */
-export const HOVERING = { aloft: 0.04, move: 0.06, louder: 0.4 } as const;
+export const HOVERING = { aloft: 0.04, move: 0.06, louder: 0.4, most: 12 } as const;
+/**
+ * Mostly by its speed (the owner, 2026-12-14: "The sounds should scale with the speed mostly"): its pace, 0 at rest to 1 at `most` m/s, as the
+ * logarithm of its speed over `from` m/s (as much heard from 10 to 100 m/s as from 100 to 1000); its drive `drive` higher and up to as loud as it goes
+ * (SPOOL.drive) by it, its hum `hum` higher; its throttle little more (SPOOL.throttle).
+ */
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export const PACE = { from: 10, most: 1000, drive: 0.25, hum: 0.08 } as const;
+export const paceOf = (speed: number) => clamp01(Math.log(1 + Math.max(0, speed) / PACE.from) / Math.log(1 + PACE.most / PACE.from));
 /** Its level as a whole (dB): its loops fitted as loud as recorded, some -11 dB RMS, brought to some -25, as the show's cockpit is. */
 export const DRIVE_TRIM = -14;
 /**
@@ -51,17 +59,17 @@ export const LAYERS: readonly DriveLayer[] = [
   { key: 'craft:drive', made: FLIGHT },
 ];
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-
 /** What its voice is asked for the craft as it is: none of it unpowered. */
 export function driveMix(s: CraftState): DriveMix {
   const power = s.on ? clamp01(s.drive) : 0;
   const [pods, open] = [clamp01(s.pods), clamp01(s.throttle)];
   const spool = SPOOL.spool + (1 - SPOOL.spool) * power;
-  const moving = clamp01(s.moving ?? 0);
-  const hovering = (1 + (s.aloft ? HOVERING.aloft : 0)) * (1 + HOVERING.move * moving);
+  const speed = Math.max(0, s.speed ?? 0);
+  const moving = clamp01(speed / HOVERING.most);
+  const pace = paceOf(speed);
+  const hovering = (1 + (s.aloft ? HOVERING.aloft : 0)) * (1 + HOVERING.move * moving) * (1 + PACE.hum * pace);
   const hum = power * (1 - (1 - SPOOL.hum) * pods) * (1 + HOVERING.louder * moving);
-  const drive = power * pods * (SPOOL.drive[0] + (SPOOL.drive[1] - SPOOL.drive[0]) * open);
-  const drivePitch = spool * (SPOOL.podsIn + (1 - SPOOL.podsIn) * pods) * (1 + SPOOL.throttle * open);
+  const drive = power * pods * (SPOOL.drive[0] + (SPOOL.drive[1] - SPOOL.drive[0]) * pace);
+  const drivePitch = spool * (SPOOL.podsIn + (1 - SPOOL.podsIn) * pods) * (1 + PACE.drive * pace) * (1 + SPOOL.throttle * open);
   return { levels: [hum, drive], pitches: [spool * hovering, drivePitch], level: power > 0 ? 10 ** (DRIVE_TRIM / 20) : 0 };
 }

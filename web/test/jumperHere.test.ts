@@ -358,7 +358,7 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     for (const lux of [0, 0.002, 0.07, 1, 10, 100, 999]) expect(panelsDim(lux)).toBeGreaterThan(lampsDim(lux, true));
     expect(trial).toContain('const panels = view.jumper?.flies ? panelsDim(outside) : dim;');
     for (const lux of [0.05, 1, 10, 100, 999]) expect(lampsDim(lux, true)).toBeLessThan(lampsDim(lux));
-    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0))');
+    expect(trial).toContain('cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0), !!view.jumper?.flies)');
   });
 
   it('in Play in 3D: asked for where his feet are each beat, eased on their way', () => {

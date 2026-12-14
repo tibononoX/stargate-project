@@ -20,7 +20,7 @@ import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
 import type { CharacterCue } from '../character/cues.ts';
 import { DRIVE_TRIM, LAYERS, MUFFLE, driveMix, type CraftState } from './craft.ts';
 import { CraftVoice } from './craftVoice.ts';
-import { CRAFT_SHOTS, type CraftShot } from './craftShots.ts';
+import { CRAFT_SHOTS, SHOT_TRIM, type CraftShot } from './craftShots.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -1167,7 +1167,7 @@ export class AmbienceEngine {
     const at = this.ctx.currentTime;
     const made = CRAFT_SHOTS[shot];
     const g = new Graph(this.ctx, this.kit);
-    const trim = g.gain(10 ** (DRIVE_TRIM / 20));
+    const trim = g.gain(10 ** ((DRIVE_TRIM + SHOT_TRIM[shot]) / 20));
     trim.connect(this.busForCraft().input);
     g.made(`craft:${shot}`, { kind: 'made', made, rate: this.ctx.sampleRate, seed: 1 }, at, 1, () => g.stop(Math.max(at, this.ctx.currentTime) + made.length + 0.2)).connect(trim);
   }

@@ -1964,7 +1964,7 @@ export class TrialRenderer {
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
-    this.sky.room = jumper ? cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0)) : { share: 0, lux: 0, day: 0 };
+    this.sky.room = jumper ? cabinFor(jumper.parked, jumper.look.power, view.eye, Math.max(jumper.look.panels?.sides ?? 0, jumper.look.panels?.dash ?? 0), !!view.jumper?.flies) : { share: 0, lux: 0, day: 0 };
     this.lightNow = { light: v.light, star, eye, sun: view.sky?.sun, moons: view.globe?.bodyLights.map((m) => ({ ...m, up: m.kind === 'moon' ? view.sky?.moons[m.which]?.at[1] : m.kind === 'giant' ? view.sky?.giant?.at[1] : m.kind === 'sun' ? view.sky?.suns?.[m.which]?.at[1] : m.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });

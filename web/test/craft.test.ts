@@ -3,8 +3,9 @@
 // it plays all the time", "Add the power-up and pods-moving sounds", "Rework the sounds to match Carter Addon Pack much more, and add power down sound too").
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DRIVE_TRIM, HOVERING, LAYERS, MUFFLE, SPOOL, driveMix } from '../src/lib/ambience/craft.ts';
-import { CRAFT_SHOTS, craftShots } from '../src/lib/ambience/craftShots.ts';
+import { DRIVE_TRIM, HOVERING, LAYERS, MUFFLE, PACE, SPOOL, driveMix, paceOf } from '../src/lib/ambience/craft.ts';
+import { FLIGHT as FLOWN } from '../src/tuner/camera/jumperFly.ts';
+import { CRAFT_SHOTS, SHOT_TRIM, craftShots } from '../src/lib/ambience/craftShots.ts';
 import { FLIGHT, HOVER } from '../src/lib/ambience/craftMade.ts';
 import { PODS } from '../src/tuner/ships/pods.ts';
 import { RAMP } from '../src/tuner/ships/ramp.ts';
@@ -20,27 +21,39 @@ describe('the jumper’s drive', () => {
     expect(half.levels[0]).toBeLessThan(driveMix(up).levels[0]!);
   });
 
-  it('hums with its pods in, its drive coming in with them, 12 % lower as they go in, higher as its throttle opens', () => {
-    const [shut, out, open] = [driveMix(up), driveMix({ ...up, pods: 1 }), driveMix({ ...up, pods: 1, throttle: 1 })];
+  it('hums with its pods in, its drive coming in with them, 12 % lower as they go in', () => {
+    const [shut, out] = [driveMix(up), driveMix({ ...up, pods: 1 })];
     expect(shut.levels).toEqual([1, 0]);
     expect(out.levels[0]).toBeCloseTo(SPOOL.hum, 12);
     expect(out.levels[1]).toBeCloseTo(SPOOL.drive[0], 12);
-    expect(open.levels[1]).toBeCloseTo(1, 12);
     // (The show, 2026-12-14_20-54-29: its whines from 2666 to 2355 Hz as its pods go in.)
     expect(shut.pitches[1]! / out.pitches[1]!).toBeCloseTo(2355 / 2666, 2);
-    expect(open.pitches[1]!).toBeCloseTo(1 + SPOOL.throttle, 12);
     expect(shut.pitches[0]).toBe(out.pitches[0]);
   });
 
-  it('hums a little higher once aloft in hover, higher and louder as it moves (the owner: "pitch a bit higher and react when you move in hover mode")', () => {
-    const [ground, aloft, moving] = [driveMix(up), driveMix({ ...up, aloft: true }), driveMix({ ...up, aloft: true, moving: 1 })];
-    expect(aloft.pitches[0]! / ground.pitches[0]!).toBeCloseTo(1 + HOVERING.aloft, 12);
-    expect(moving.pitches[0]! / aloft.pitches[0]!).toBeCloseTo(1 + HOVERING.move, 12);
-    expect(moving.levels[0]! / aloft.levels[0]!).toBeCloseTo(1 + HOVERING.louder, 12);
-    // (Its drive's pitch its own.)
-    expect(moving.pitches[1]).toBe(ground.pitches[1]);
+  it('follows its speed mostly, as much from 10 to 100 m/s as from 100 to 1000; its throttle a little (the owner: "The sounds should scale with the speed mostly")', () => {
+    expect(paceOf(0)).toBe(0);
+    expect(paceOf(PACE.most)).toBeCloseTo(1, 12);
+    expect(paceOf(1e6)).toBe(1);
+    expect(paceOf(100) - paceOf(10)).toBeGreaterThan(0.3);
+    const [rest, fast] = [driveMix({ ...up, pods: 1 }), driveMix({ ...up, pods: 1, speed: PACE.most })];
+    expect(fast.levels[1]).toBeCloseTo(SPOOL.drive[1], 12);
+    expect(fast.pitches[1]! / rest.pitches[1]!).toBeCloseTo(1 + PACE.drive, 12);
+    expect(fast.pitches[0]! / rest.pitches[0]!).toBeGreaterThan(1 + PACE.hum);
+    const open = driveMix({ ...up, pods: 1, throttle: 1 });
+    expect(open.pitches[1]! / rest.pitches[1]!).toBeCloseTo(1 + SPOOL.throttle, 12);
+    expect(SPOOL.throttle).toBeLessThan(PACE.drive / 5);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('const moving = ship && !ship.flies && !ship.touching ? Math.min(1, Math.hypot(...ship.v) / FLIGHT.closed.forward) : 0;');
+    expect(page).toContain('aloft: !ship.touching, speed: Math.hypot(...ship.v) } : null);');
+  });
+
+  it('hums a little higher once aloft in hover, higher and louder as it moves (the owner: "pitch a bit higher and react when you move in hover mode")', () => {
+    const [ground, aloft, moving] = [driveMix(up), driveMix({ ...up, aloft: true }), driveMix({ ...up, aloft: true, speed: HOVERING.most })];
+    expect(aloft.pitches[0]! / ground.pitches[0]!).toBeCloseTo(1 + HOVERING.aloft, 12);
+    expect(moving.pitches[0]! / aloft.pitches[0]!).toBeCloseTo((1 + HOVERING.move) * (1 + PACE.hum * paceOf(HOVERING.most)), 12);
+    expect(moving.levels[0]! / aloft.levels[0]!).toBeCloseTo(1 + HOVERING.louder, 12);
+    // (Its most in hover along the ground, jumperFly.ts.)
+    expect(HOVERING.most).toBe(FLOWN.closed.forward);
   });
 
   it('is the pack’s two loops made again, each made to loop, its hum’s tones and its drive’s in them', () => {
@@ -60,7 +73,7 @@ describe('the jumper’s drive', () => {
     expect(voice).toContain("g.play(layer.key, { kind: 'made', made: layer.made, rate: ctx.sampleRate, seed: k + 1 }, at)");
     expect(voice).toContain('layer.source.playbackRate.setTargetAtTime(mix.pitches[k] ?? 1, at, glide);');
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, moving } : null);');
+    expect(page).toContain('audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, speed: Math.hypot(...ship.v) } : null);');
   });
 
   it('is muffled from inside it, mostly its lows let in; full from outside; all of it, its drive, its moments, its ramp', () => {
@@ -108,7 +121,10 @@ describe('the jumper’s drive’s moments', () => {
 
   it('is played as its drive is, at its trim, made ahead once a craft is there', () => {
     const engine = readFileSync(new URL('../src/lib/ambience/engine.ts', import.meta.url), 'utf8');
-    expect(engine).toContain('const trim = g.gain(10 ** (DRIVE_TRIM / 20));');
+    expect(engine).toContain('const trim = g.gain(10 ** ((DRIVE_TRIM + SHOT_TRIM[shot]) / 20));');
+    // (Its ramp louder: "ramp sound is much better but a bit too quiet".)
+    expect(SHOT_TRIM.rampRun).toBeGreaterThanOrEqual(6);
+    expect(SHOT_TRIM.rampClunk).toBe(SHOT_TRIM.rampRun);
     expect(engine).toContain("g.made(`craft:${shot}`, { kind: 'made', made, rate: this.ctx.sampleRate, seed: 1 }, at, 1,");
     expect(engine).toContain('      this.readyCraft();');
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
