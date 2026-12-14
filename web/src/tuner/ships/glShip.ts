@@ -189,9 +189,12 @@ ${LAND_SEEN_GLSL}
 // the land leaves there (glsl.ts round_).
 in vec3 v_chart; in vec4 v_air; in vec4 v_shine;
 uniform mat4 u_park; uniform vec3 u_eyeAt;
+// (Far out, where the drawing's origin is on the chart: camera/farOrigin.ts. None near.)
+uniform vec3 u_away;
 ${GATE_LAMPS_GLSL}
-// The place's lamps on a face of it, as on all else (lamps.ts: his flashlight, the gate's light), the way it faces turned into the chart's.
-vec3 lamps_(vec3 n) { return lampsOn(v_chart, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }
+// The place's lamps on a face of it, as on all else (lamps.ts: his flashlight, the gate's light), the way it faces turned into the chart's; the gate's light
+// where it truly is on the chart, far out too.
+vec3 lamps_(vec3 n) { return lampsOn(v_chart + u_away, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }
 // Through the air before it, as the land: what it leaves of its light and what it adds, then the eye's curve. Its second: how much of what is behind it
 // it hides (the glass: what is seen through it has its own air already); what glows on its own, its air left out, as the gate's lights.
 vec3 seen_(vec3 x, float shows) { return asSeen(x * v_shine.rgb + v_air.rgb * shows); }
@@ -943,7 +946,11 @@ export class ShipRenderer {
    * chart to the window, column by column) by an eye there (`at`, its right and up: the chart's), in the world's light (`WorldLight`). Its cabin only
    * where it shows. The scene's state as it was but for its program and its vertex array (none).
    */
-  drawIn(see: readonly number[], eye: { at: V3; right: V3; up: V3 }, lit: WorldLight) {
+  /**
+   * In the scene, through `see`, from `eye`, in its light. Far out, all of it given from the drawing's origin `away` (camera/farOrigin.ts): its place where it
+   * was prepared, `see` and `eye` so too; the gate's light from where it truly is.
+   */
+  drawIn(see: readonly number[], eye: { at: V3; right: V3; up: V3 }, lit: WorldLight, away: V3 | null = null) {
     const gl = this.gl;
     const program = this.ref.get();
     const w = this.world;
@@ -953,6 +960,9 @@ export class ShipRenderer {
     const [cull, mode, blend] = [gl.isEnabled(gl.CULL_FACE), gl.getParameter(gl.CULL_FACE_MODE) as number, gl.isEnabled(gl.BLEND)];
     gl.useProgram(program.program);
     gl.uniform1i(u.u_zero!, 0);
+    // (Its eye as it is given here, the scene's own near; the drawing's origin, none near: camera/farOrigin.ts.)
+    if (u.u_eyeAt) gl.uniform3fv(u.u_eyeAt, eye.at);
+    if (u.u_away) gl.uniform3fv(u.u_away, away ?? [0, 0, 0]);
     gl.uniform1i(u.u_lit!, this.units[0]);
     gl.uniform1i(u.u_glyphs!, this.units[1]);
     gl.activeTexture(gl.TEXTURE0 + this.units[0]);

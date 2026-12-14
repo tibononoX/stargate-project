@@ -80,7 +80,8 @@ describe('the jumper parked in Play in 3D', () => {
     // the flashlight's and the gate's light in the blocks every program of the scene reads; glsl.ts round_, the air.)
     expect(WORLD_FS).toContain('uniform Torch_');
     expect(WORLD_FS).toContain('uniform Gate_');
-    expect(WORLD_FS).toContain('vec3 lamps_(vec3 n) { return lampsOn(v_chart, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }');
+    // (The gate's light from where it truly is, far out too: farOrigin.ts.)
+    expect(WORLD_FS).toContain('vec3 lamps_(vec3 n) { return lampsOn(v_chart + u_away, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }');
     expect(WORLD_FS).toContain('vec3 seen_(vec3 x, float shows) { return asSeen(x * v_shine.rgb + v_air.rgb * shows); }');
     expect(WORLD_VS).toContain('  v_chart = (u_park * vec4(q, 1.0)).xyz;\n  round_(v_chart);');
     // (Its own frame to the chart's as outOfShip turns it: the matrix the chart's view is made with.)
@@ -145,7 +146,7 @@ describe('the jumper parked in Play in 3D', () => {
     // (Far out, the planet a disc, its HUD and nav still with it: the owner, "the UI disappeared completely".)
     expect(trial).toContain('this.drawShip(shipSee, v);\n        gl.depthRange(0, 1);');
     expect(trial).toContain('if (v.jumper) this.hudPasses.push({ see: shipSee, range: [0, 0.5], parked: v.jumper.parked, lift: v.jumper.look.lift });');
-    expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
+    expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(seenFrom(see, v.origin ?? null));');
     expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);
     expect(trial).toContain('this.ship?.dispose();');
     // (Its own canvas's context is never lost from in there: it has none.)

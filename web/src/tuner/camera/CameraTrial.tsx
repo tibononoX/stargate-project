@@ -68,6 +68,7 @@ import { season } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
 import { FrameSplit, splitRows } from './frameSplit.ts';
 import { playLog } from './debugLog.ts';
+import { fromIt, originFor, skinFrom } from './farOrigin.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
 import { MADE, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
@@ -2530,6 +2531,8 @@ export function CameraTrial() {
       const eyeLand = eyeUp.map((c) => c * (RADIUS + eye.y)) as unknown as V3;
       const rockAnchor = aloft && ship && !free ? { land: aloft.p, chart: ship.at, frame: frameAt(unitOf(aloft.p)) } : { land: eyeLand, chart: [eye.x, eye.y, eye.z] as V3, frame: frameAt(eyeUp) };
       const rocks = eye.y > ROCKS_OVER * BODY.scaleHeight * 1000 ? rocksSeen(heavensFor(beat), eyeLand, rockAnchor) : [];
+      // (The drawing's origin: far from the page's own, the eye's place, what is near it given from there. farOrigin.ts.)
+      const drawnFrom = originFor(eye);
       r.draw({
         rocks,
         // (Made ahead, unseen: the eye as open as the page the ship leaves has it, till it takes the ship; then its own: docs/real-sky-plan/11 phase 5.
@@ -2558,7 +2561,10 @@ export function CameraTrial() {
         there: shown,
         map: free ? 0.5 : rig.map,
         model,
-        skin: (sitting || aboard) && w && shipTilt ? tiltedSkin(shipTilt, w.skin, shift) : ((belt?.w ?? w)?.skin ?? null),
+        // (Far out, his bones given from the drawing's origin, the eye's place: else 32-bit numbers tear him apart. farOrigin.ts; the owner: "the character
+        // basically bugged out (coordinates issue probably)", then "switch the reference to the ship itself so it becomes 0,0,0".)
+        skin: (sitting || aboard) && w && shipTilt ? tiltedSkin({ ...shipTilt, at: fromIt(shipTilt.at, drawnFrom) }, skinFrom(w, drawnFrom), shift) : ((k) => (k ? skinFrom(k, drawnFrom) : null))(belt?.w ?? w),
+        origin: drawnFrom,
         from: belt ? belt.m.z - who.z : shift.z,
         aside: belt ? belt.m.x - who.x : shift.x,
         light: sky.light,
