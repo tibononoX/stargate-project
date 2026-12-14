@@ -10,7 +10,12 @@ camera alone:
 This is that plan's phase 9, "Only by ship", for the jumper. How it flies today is [11-flown.md](11-flown.md).
 
 Then, on this plan: "Supercruise needs to happen automatically, not with a binding, depending on how far you get from gravitational bodies", and "put in
-basic newtonian mechanics, if the ship is powered off mid flight, it should become ballistic or stay in orbit if its speed and vectors were good".
+basic newtonian mechanics, if the ship is powered off mid flight, it should become ballistic or stay in orbit if its speed and vectors were good". And:
+"rename supercruise to be a 3rd mode "space mode" basically. Transitions between modes should be smooth and only hover to flight mode is manual, the
+flight to space modes are automatic".
+
+So it has three modes: hover (its pods in), flight (its pods out) and space. Hover to flight and back is the player's (X, as now); flight to space and back
+goes by itself, by how far the bodies are. Each goes into the next smoothly: its limits blended from one to the other, never a step in its speed.
 
 ## What holds it to its planet now
 
@@ -45,23 +50,25 @@ Each phase waits for the owner's word before the next.
    - The map's "you" mark follows it (CameraTrial.tsx `eyeNow`, maps/you.ts), as it follows the free camera's eye.
    - Seen: from the gate straight up in flight mode, out of the air to some 30 of the planet's radii, and back down to land; powered off at orbital speed,
      going round; powered off slower, falling back.
-2. **Out in space, Supercruise by itself.**
+2. **Space mode, by itself.**
    - Past `FAR_FROM` (30 radii) it is kept in the space frames, as the free camera's eye is (`FarEye`, `farFrom`, `craftFrom`): still among the stars,
      the planet turning under it. Its gravity there the pull of the body whose sphere holds it (the sun's out between the planets).
-   - No key and no mode: its drive carries it faster than its own speed by as much as the bodies round it allow there, growing by itself as it gets
-     away from them and falling as it nears one. The most at each place is the free camera's Supercruise's (space.ts `mostAt`: each body's distance over
-     its surface, its mass, whether one heads at it; 2,001 c at most in open space), and it grows towards it as Supercruise does (`cruised`). Near a
-     planet, under its pull, it is flight mode's alone, as in phase 1.
-   - Its throttle is a share of that most, as flight mode's is now.
+   - No key: in flight mode, getting away from the bodies, it goes into space mode by itself, and back into flight mode as it nears one. Its drive then
+     carries it faster than its own speed by as much as the bodies round it allow there, growing as it gets away from them and falling as it nears one.
+     The most at each place is the free camera's Supercruise's (space.ts `mostAt`: each body's distance over its surface, its mass, whether one heads at
+     it; 2,001 c at most in open space), and it grows towards it as Supercruise does (`cruised`).
+   - Between them, flight mode's limits (its altitude, its air) and space mode's are blended by how far the planet is, from the top of its air out to a
+     few of its radii: no step in its speed either way. Coming down, space mode hands it to flight mode before the air.
+   - Its throttle is a share of the most it may go, in both, as flight mode's is now.
    - Its own speed stays a real one, the one gravity pulls on. What the drive adds past it is the drive's alone: powered off out there, it drops out of
      that at once, keeps its own speed and way, and coasts as gravity has it.
-   - Its HUD shows how fast it goes, the most it may go there and which body holds that back. The hints and the "?" texts say it.
+   - Its HUD says SPACE for its mode, how fast it goes, the most it may go there and which body holds that back. The hints and the "?" texts say it.
    - The free camera's own Supercruise (J, a key of its own) could go the same way, by itself: for the owner to say.
 3. **To another planet, and back.**
    - Heading for a rocky planet in the jumper, that planet's page is made ahead and the jumper handed to it each beat, as the free camera is now.
    - What is handed:
      - the jumper's place, speed, turn and turning;
-     - its power and its flight mode, its pods, its throttle;
+     - its power and its mode (hover, flight or space), its pods, its throttle;
      - its lamps and its ramp;
      - who sits in it and where;
      - the view, from the cockpit or outside, and the outside view's angle.
@@ -73,7 +80,7 @@ Each phase waits for the owner's word before the next.
 
 ## Not in it
 
-- Its own Supercruise look (the streaks, the sound, the cockpit's light).
+- Its own look in space mode (the streaks, the sound, the cockpit's light).
 - Gravity of more than one body at once (it is the pull of the one whose sphere holds it), tides, and the air's drag on it unpowered.
 - Docking, other ships, and heat or air on its hull coming down.
 - Flying it through the gate, as on the show: the gate's own plan.
