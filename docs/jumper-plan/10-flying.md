@@ -107,7 +107,8 @@ desktop app would need its own handler for it (Electron's `select-hid-device`): 
    softly; drawn turned as it is (its pitch and roll too: its renderer, its shadow, the grass under it, its culling), the pilot seated in it as it moves,
    the view from his seat eased after the mouse (Star Citizen, as on foot); the mouse's circle. On world 18 first, flat; the land's chart following it as
    it goes (`moved`). One leaves the seat only once it has landed.
-4. **Pods out**: their binding, opening and shutting in flight, the faster limits; across the land far from the gate.
+4. **Pods out**: their binding, opening and shutting in flight, the faster limits; across the land far from the gate. Done (below). Space, past its
+   orbital speed and its sky's other bodies: later, the owner's word.
 5. **What it meets**: the land, the trees, the rocks, the gate; settling on a slope.
 6. **Later, each asked about**: the air (drag, wind), its drive's sound (through the air, as every sound), comfort (on its 0 to 100 % slider), a view from
    behind it, walking in it while it flies, flight without the computer's help.
@@ -162,6 +163,21 @@ there) and what pushes it but gravity (orange, a share of 2 g: 1 g up at rest or
 Then: "to leave a seat, you have to press hold Y": binds.ts `leave` (Y, B on a controller), held `LEAVE_HOLD` 0.5 s in any seat of it, landed; its mark
 among the hints fills as it is held; the interaction key no longer stands one up. The owner's question on flying with the horizon as its reference was
 answered "Moves only", tried, then set aside: "leave the flight behavior as it was before".
+
+Phase 4 done (2026-12-14; the owner: "let's make the pods opens ... Opening the pod activates Flight mode, which gives a forward minimum motion by default.
+The Flight mode then can scale up the speed very far depending on planet's gravity well like supercruise in Elite Dangerous", "Toggle between flight mode
+and hover mode should be X", "Flight mode shouldn't be able to be engaged under 7 meters", "let's keep it to planet flight mode for now, space mode will be
+for later"): binds.ts `mode` (X, the left stick pressed), from 7 m over the land up (hover's speeds grow from there too); its pods out (pods.ts `podsOn`),
+its limits blended from hover's to flight's as they go (jumperFly.ts `limitsAt`, FLIGHT `open`): on ahead at its least speed (30 m/s at 7 m), its throttle
+a setting (binds.ts `throttleOf`: W and S move it while held, all of its way in 3 s, it stays; a device's own lever sets it where it stands; a controller's
+stick moves it as the keys do), every speed once more every 50 m higher on a world of the Earth's gravity (`wellAt`), each way no faster than the world's
+orbital speed (`orbitOf`, √(g·R), per way: the owner, "this is okay leave it as is"); never under 7 m, its radio altimeter looking up to 3 s ahead, rising as
+hard as it must. X again: hover, its pods in, slowed to hover's limits. Then: "the jumper drifts way too much when turning": its way turned with it as it
+turns (the drive meets what turning leaves behind) and what drifts past what is asked undone in `grip` 0.35 s: under 1 degree of slip while turning, in
+either mode. Its HUD: an artificial horizon ("Add an artificial horizon in the hud"), its mode, a throttle bar ("so I can know how much I'm inputing").
+Seen in the browser pane (world 18, input by script): X refused under 7 m, offered above; its pods out, 34 m/s by itself, W held 1.2 s left it at 40 %;
+the HUD's horizon tilting as the real one rolled; 9.9 km/s at 18 km. Not right yet: from 2 km up the land fades under an even haze, and at 18 km under an
+even blue (the air's own look from high up; not looked into); at some 10 km/s the frame rate halves (the chart moved some six times a second).
 
 ## What the owner answered (2026-12-14)
 

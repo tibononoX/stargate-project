@@ -2,8 +2,9 @@
 // altitude, radioaltitude, and a 3D diagram showing forces and intertia similar to the picture I sent you": Star Citizen's): its speed, its height over
 // the sea and over the land under it (its radio altimeter's), the G one feels in it; a small 3D diagram in its own frame, seen from behind and above, its
 // axes faint, where it is going (its inertia: its speed, a share of its limit there) and what pushes it (all but gravity: its drive and the ground, a share
-// of two g). Pure.
-import { matrixOf, speedsAt, FLIGHT, type Body } from './jumperFly.ts';
+// of two g). Its artificial horizon ("Add an artificial horizon in the hud"): the horizon and its pitch's marks, turned and moved as the jumper is pitched
+// and rolled, its own mark fixed in the middle; its mode (hover, its pods in; flight, out) and, in flight, its throttle's setting. Pure.
+import { FLIGHT, limitsAt, matrixOf, type Body } from './jumperFly.ts';
 
 type V3 = readonly [number, number, number];
 /** The diagram's view of its frame: turned so far round its up and down from behind it, radians. */
@@ -26,6 +27,15 @@ const kept = (v: V3): V3 => {
 };
 
 export type Hud = {
+  /**
+   * Hover (pods in) or flight (out); its throttle (the owner: "Add a throttle bar to the HUD so I can know how much I'm inputing"): in flight its setting
+   * (0 to 1), in hover what is asked ahead or back (-1 to 1).
+   */
+  mode: 'HOVER' | 'FLIGHT';
+  throttle: number;
+  /** Its pitch (nose up) and roll (its right side down), degrees, against the horizon. */
+  pitch: number;
+  roll: number;
   /** m/s; m over the sea; m over the land under it; the g felt. */
   speed: number;
   altitude: number;
@@ -37,8 +47,11 @@ export type Hud = {
   pushed: [number, number];
 };
 
-/** Its HUD now: `radio` its height over the land under it, `sea` the sea's height on the chart, `gravity` its world's, m/s². */
-export function hudOf(b: Body, radio: number, sea: number, gravity: number): Hud {
+/**
+ * Its HUD now: `radio` its height over the land under it, `sea` the sea's height on the chart, `gravity` its world's, m/s²; its throttle (in flight mode its
+ * setting, else what is asked); its world's orbital speed (its fastest).
+ */
+export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; orbit?: number } = {}): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
   const own = (v: V3): V3 => {
@@ -46,11 +59,19 @@ export function hudOf(b: Body, radio: number, sea: number, gravity: number): Hud
     return [-x, r[3]! * v[0] + r[4]! * v[1] + r[5]! * v[2], r[6]! * v[0] + r[7]! * v[1] + r[8]! * v[2]];
   };
   const speed = Math.hypot(...b.v);
-  const most = FLIGHT.closed.forward * speedsAt(radio);
+  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), b.pods.at, gravity, more.orbit).forward);
+  // (Its nose and its sides against the horizon: its own z, y and x on the chart.)
+  const deg = 180 / Math.PI;
+  const pitch = Math.asin(Math.max(-1, Math.min(1, r[7]!))) * deg;
+  const roll = Math.atan2(r[1]!, r[4]!) * deg;
   const felt = b.felt ?? [0, gravity, 0];
   const v = own(b.v);
   const f = own(felt);
   return {
+    mode: b.flies ? 'FLIGHT' : 'HOVER',
+    throttle: Math.max(b.flies ? 0 : -1, Math.min(1, more.throttle ?? 0)),
+    pitch,
+    roll,
     speed,
     altitude: b.at[1] - sea,
     radio: Math.max(0, radio),

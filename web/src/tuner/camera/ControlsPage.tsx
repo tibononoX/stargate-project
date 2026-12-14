@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HelpTip } from '../../features/HelpTip.tsx';
 import { rangeFill } from '../../features/rangeFill.ts';
 import { onBeat } from '../../lib/frameClock.ts';
+import { FLIGHT } from './jumperFly.ts';
 import { AXES, BUTTONS, LEAVE_HOLD, codeName, DEFAULT_BINDS, FOOT, NAMES, WAYS, bindName, deviceName, freed, keysIn, movedAxis, padsNow, pressedButton, rawOf, sourceName, tuned, type AxisBind, type AxisSource, type Binds, type FlightAxis, type MouseSource, type PadNow, type Press, type Tuning } from './binds.ts';
 import { bindsNow, setBinds, useBinds } from './bindsKept.ts';
 import { connectHid, hidHere, hidStart } from './hid.ts';
@@ -196,6 +197,8 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
             <HelpTip label={NAMES[action]}>
               {action === 'power'
                 ? 'In either pilot’s seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.'
+                : action === 'mode'
+                  ? `In either pilot’s seat, powered: hover, its pods in, its speeds low near the ground; or flight, its pods out (from ${FLIGHT.high.from} m over the land), on ahead at its least speed by itself, faster with its throttle, its speeds growing with its height up to its world’s orbital speed, never under ${FLIGHT.high.from} m. In flight its throttle is a setting: its keys move it while held and it stays where they leave it; a throttle’s own lever sets it where it stands.`
                 : action === 'lights'
                   ? 'In either pilot’s seat, powered: its headlight on, or off. It lights the land ahead of it as his flashlight does, far brighter; his flashlight is out while it is on.'
                   : action === 'ramp'

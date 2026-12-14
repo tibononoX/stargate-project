@@ -4,7 +4,7 @@
 // view from its seat turned as it is; its frame on the chart, its whole turn too.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_DEFAULTS, bodyAt, carried, speedsAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
+import { FLIGHT_DEFAULTS, bodyAt, carried, flightMode, matrixOf, orbitOf, speedsAt, wellAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
 import { HEADLAMP, floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
 import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { hudOf, onDiagram } from '../src/tuner/camera/jumperHud.ts';
@@ -48,6 +48,73 @@ describe('the jumper, a body of its own', () => {
     expect(heightOver(b, flat.ground)).toBeGreaterThan(5);
   });
 
+  it('flight mode, its pods out: from 7 m up only, on ahead at its least speed by itself, its throttle a setting, never under 7 m, no faster than its orbital speed per way; hover again, its pods in (the owner: "Opening the pod activates Flight mode ... like supercruise", "only orbit speeds should be achievable for now")', () => {
+    expect(FLIGHT_DEFAULTS.high.from).toBe(7);
+    const orbit = orbitOf(9.81, 6.371e6);
+    expect(orbit).toBeCloseTo(7906, -1);
+    let ground = (_x: number, _z: number) => 0;
+    const world = () => ({ gravity: 9.81, ground, orbit });
+    const go = (b: Body, s: number, ask = none) => run(b, s, ask, world());
+    let b = go(powered(bodyAt(parked), true), 2);
+    b = go(b, 1.5, { ...none, lift: 1 });
+    expect(heightOver(b, ground)).toBeLessThan(7);
+    expect(flightMode(b, true, ground).flies).toBe(false);
+    b = go(b, 4, { ...none, lift: 1 });
+    b = flightMode(b, true, ground);
+    expect(b.flies).toBe(true);
+    // (Its pods out as it goes, on ahead by itself at its least speed.)
+    b = go(b, 6);
+    expect(b.pods.at).toBeCloseTo(1, 6);
+    const ahead = (x: Body) => { const r = matrixOf(x.q); return r[6]! * x.v[0] + r[7]! * x.v[1] + r[8]! * x.v[2]; };
+    const k = wellAt(heightOver(b, ground), 9.81);
+    expect(ahead(b)).toBeCloseTo(FLIGHT_DEFAULTS.open.least * k, -1);
+    // (Its setting at its most: its most ahead there.)
+    b = go(b, 8, { ...none, throttle: 1, lift: -1 });
+    expect(heightOver(b, ground)).toBeGreaterThan(6.8);
+    expect(ahead(b)).toBeCloseTo(FLIGHT_DEFAULTS.open.forward * wellAt(heightOver(b, ground), 9.81), -1);
+    // (Over land rising ahead, a third of its way, it rises before it.)
+    const z0 = b.at[2] - 300;
+    ground = (_x, z) => Math.max(0, (z0 - z) * 0.3);
+    let lowest = Infinity;
+    for (let t = 0; t < 6; t += 1 / 60) {
+      b = flown(b, { ...none, throttle: 1, lift: -1 }, world(), 1 / 60);
+      lowest = Math.min(lowest, heightOver(b, ground));
+    }
+    expect(lowest).toBeGreaterThan(6.5);
+    // (High and fast: no way faster than its orbital speed.)
+    ground = () => 0;
+    b = go(b, 100, { ...none, throttle: 1, lift: 1 });
+    expect(Math.abs(ahead(b))).toBeLessThanOrEqual(orbit + 1);
+    expect(Math.abs(b.v[1])).toBeLessThanOrEqual(orbit + 1);
+    // (Hover again: its pods in, slowed to its hover's limits.)
+    b = go(flightMode(b, false, ground), 8);
+    expect(b.flies).toBe(false);
+    expect(b.pods.at).toBeCloseTo(0, 6);
+    expect(Math.hypot(...b.v)).toBeLessThan(1);
+    // (Powered down, no longer in flight mode.)
+    expect(powered(flightMode(go(go(powered(bodyAt(parked), true), 1), 5, { ...none, lift: 1 }), true, ground), false).flies).toBe(false);
+  });
+
+  it('turning, its way follows its nose: it barely drifts (the owner: "the jumper drifts way too much when turning, it should compensate very easily")', () => {
+    const world = { ...flat, orbit: orbitOf(9.81, 6.371e6) };
+    const slip = (x: Body) => {
+      const r = matrixOf(x.q);
+      return (Math.acos(Math.min(1, (r[6]! * x.v[0] + r[7]! * x.v[1] + r[8]! * x.v[2]) / Math.hypot(...x.v))) * 180) / Math.PI;
+    };
+    for (const flies of [false, true]) {
+      let b = run(run(powered(bodyAt(parked), true), 2), 8, { ...none, lift: 1 }, world);
+      if (flies) b = flightMode(b, true, flat.ground);
+      b = run(b, 6, { ...none, throttle: flies ? 0.3 : 1 }, world);
+      let worst = 0;
+      for (let t = 0; t < 3; t += 1 / 60) {
+        b = flown(b, { ...none, throttle: flies ? 0.3 : 1, yaw: 1 }, world, 1 / 60);
+        worst = Math.max(worst, slip(b));
+      }
+      expect(Math.hypot(...b.v)).toBeGreaterThan(10);
+      expect(worst).toBeLessThan(1);
+    }
+  });
+
   it('its HUD: speed, height over the sea and the land, the G felt; its diagram in its own frame (the owner: "a very minimal HUD ... a 3D diagram showing forces and intertia")', () => {
     // (At rest, one feels 1 g up: the ground's push.)
     let b = run(powered(bodyAt(parked), true), 2);
@@ -69,6 +136,15 @@ describe('the jumper, a body of its own', () => {
     expect(hud.going[0] / n).toBeCloseTo(ahead[0] / Math.hypot(...ahead), 2);
     expect(hud.going[1] / n).toBeCloseTo(ahead[1] / Math.hypot(...ahead), 2);
     expect(Math.hypot(...hud.going)).toBeLessThanOrEqual(1.0001);
+    // (Its artificial horizon: level, nothing; its nose up, its right side down, as many degrees. Its mode and throttle, as asked.)
+    expect(Math.abs(hud.pitch)).toBeLessThan(1);
+    expect(Math.abs(hud.roll)).toBeLessThan(1);
+    expect(hud.mode).toBe('HOVER');
+    expect(hudOf(b, 10, 0, 9.81, { throttle: -0.4 }).throttle).toBeCloseTo(-0.4, 9);
+    const tilted_ = run(b, 1, { ...none, pitch: 1, roll: 0.5 });
+    const seen = hudOf(tilted_, 10, 0, 9.81);
+    expect(seen.pitch).toBeGreaterThan(5);
+    expect(seen.roll).toBeGreaterThan(5);
     // (Falling unpowered: nothing pushes it, 0 g.)
     b = run(powered(b, false), 0.5);
     hud = hudOf(b, heightOver(b, flat.ground), 0, 9.81);
@@ -206,7 +282,7 @@ describe('the jumper, a body of its own', () => {
   it('in Play in 3D: flown from either pilot’s seat, by the player’s binds; the view from the seat, or round it in the far view; up only once landed', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;');
-    expect(page).toContain('ship = flownBody(ship, piloting ? flight.asks : NO_RAMPS, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt }, dt * slow);');
+    expect(page).toContain('ship = flownBody(ship, asks, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt, orbit: orbitOf(gravityHere() * G, RADIUS) }, dt * slow);');
     expect(page).toContain("if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {");
     expect(page).toContain("if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);");
     expect(page).toContain('ship = carried(ship, c.x, c.z, c.turn);');

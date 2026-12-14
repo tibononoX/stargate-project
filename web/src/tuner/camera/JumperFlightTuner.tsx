@@ -9,6 +9,18 @@ import { rangeFill } from '../../features/rangeFill.ts';
 import { FLIGHT, FLIGHT_DEFAULTS, type Flight } from './jumperFly.ts';
 
 type Closed = keyof Flight['closed'];
+type Open = keyof Flight['open'];
+const OPEN: readonly [Open, string, number, number, string][] = [
+  ['up', 'Up', 100, 1, 'm/s'],
+  ['down', 'Down', 100, 1, 'm/s'],
+  ['forward', 'Forward', 1000, 10, 'm/s'],
+  ['least', 'On ahead at least', 300, 5, 'm/s'],
+  ['side', 'Left and right', 100, 1, 'm/s'],
+  ['yaw', 'Yaw', 180, 1, '°/s'],
+  ['pitch', 'Pitch', 180, 1, '°/s'],
+  ['roll', 'Roll', 360, 1, '°/s'],
+  ['reach', 'Reaches a speed in', 10, 0.1, 's'],
+];
 const CLOSED: readonly [Closed, string, number, string][] = [
   ['up', 'Up', 20, 'm/s'],
   ['down', 'Down', 20, 'm/s'],
@@ -47,19 +59,24 @@ export function JumperFlightTuner() {
         <HelpTip label="The jumper's flight">
           The puddle jumper as it flies, changed at once: its mass; with its pods in, how fast it goes up, down, forward, back and to either side, and how fast
           it turns about each axis; its speeds growing with its height over the land under it (as its radio altimeter has it: none of that up to Faster
-          from, then all of them once more every so many metres higher, to At most times); how soon it reaches a speed asked, and a turning; how long its
-          power takes to come up. Save as new defaults keeps them in
+          from, then all of them once more every so many metres higher, to At most times); how soon it reaches a speed asked, and a turning; how soon it
+          undoes what it drifts aside, up or down past what is asked (turned, its way follows its nose); how long its power takes to come up. In flight mode, its pods out (from Faster from up, and never under it): its speeds and turns, how fast it goes on ahead
+          by itself (its throttle&apos;s setting at none), how soon it reaches a speed; its speeds once more every so many metres higher on a world of the
+          Earth&apos;s gravity (as many more where it pulls harder), up to the world&apos;s orbital speed. Save as new defaults keeps them in
           the game&apos;s code.
         </HelpTip>
       }
     >
       {row('Mass', f.mass, 1000, 40000, 500, 'kg', (mass) => set({ ...f, mass }))}
       {CLOSED.map(([key, label, max, unit]) => row(`${label}, pods in`, f.closed[key], 0, max, unit === 'm/s' ? 0.5 : 1, unit, (v) => set({ ...f, closed: { ...f.closed, [key]: v } })))}
-      {row('Faster from', f.high.from, 0, 50, 0.5, 'm over the land', (from) => set({ ...f, high: { ...f.high, from } }))}
+      {row('Faster from, and flight mode', f.high.from, 0, 50, 0.5, 'm over the land', (from) => set({ ...f, high: { ...f.high, from } }))}
       {row('Once more every', f.high.per, 1, 200, 1, 'm higher', (per) => set({ ...f, high: { ...f.high, per } }))}
       {row('At most', f.high.most, 1, 30, 0.5, 'times', (most) => set({ ...f, high: { ...f.high, most } }))}
       {row('Reaches a speed in', f.reach, 0.1, 6, 0.1, 's', (reach) => set({ ...f, reach }))}
+      {OPEN.map(([key, label, max, step, unit]) => row(`${label}, flight mode`, f.open[key], 0, max, step, unit, (v) => set({ ...f, open: { ...f.open, [key]: v } })))}
+      {row('Flight mode, once more every', f.well.per, 1, 1000, 1, 'm higher', (per) => set({ ...f, well: { per } }))}
       {row('Reaches a turning in', f.turnReach, 0.1, 4, 0.1, 's', (turnReach) => set({ ...f, turnReach }))}
+      {row('Undoes its drift in', f.grip, 0.05, 3, 0.05, 's', (grip) => set({ ...f, grip }))}
       {row('Power comes up in', f.powerUp, 0.1, 6, 0.1, 's', (powerUp) => set({ ...f, powerUp }))}
       <div className="camera-menu-keep">
         <SaveDefaults editors={() => ({ jumperFlight: f })} onSaved={() => Object.assign(FLIGHT_DEFAULTS, structuredClone(f))} />

@@ -1217,11 +1217,11 @@
 .camera-hud {
   position: absolute;
   top: 50%;
-  left: 50%;
+  right: calc(50% + 66px);
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: -54px 0 0 -300px;
+  margin-top: -54px;
   padding: 6px 10px 6px 6px;
   border-radius: 8px;
   background: rgba(10, 12, 14, 0.28);
@@ -1263,6 +1263,49 @@
   display: grid;
   gap: 2px;
   margin: 0;
+}
+.camera-hud dl > div[hidden] {
+  display: none;
+}
+/* Its throttle's bar: its slot faint, what is asked filled. */
+.camera-hud svg.camera-hud-throttle {
+  width: 10px;
+  height: 84px;
+}
+.camera-hud-slot {
+  fill: rgba(0, 0, 0, 0.2);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 0.8;
+}
+.camera-hud-thrust {
+  fill: rgb(110, 205, 255);
+}
+.camera-hud-mode {
+  margin: 0 0 3px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.7);
+}
+/* Its artificial horizon: the ground's side faintly brown, the horizon and its marks white, its own mark amber. */
+.camera-hud-ground {
+  fill: rgba(120, 80, 40, 0.28);
+}
+.camera-hud-line {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.2;
+}
+.camera-hud-mark {
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1;
+}
+.camera-hud-mark.below {
+  stroke-dasharray: 3 2;
+}
+.camera-hud-plane {
+  fill: none;
+  stroke: rgb(255, 190, 90);
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 .camera-hud dl > div {
   display: grid;

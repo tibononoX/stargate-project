@@ -29,7 +29,7 @@ export type FootAction = (typeof FOOT)[number];
 /** In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), each -1 to 1. */
 export const AXES = ['throttle', 'strafe', 'lift', 'yaw', 'pitch', 'roll'] as const;
 export type FlightAxis = (typeof AXES)[number];
-export const BUTTONS = ['power', 'lights', 'ramp', 'leave', 'look'] as const;
+export const BUTTONS = ['power', 'mode', 'lights', 'ramp', 'leave', 'look'] as const;
 export type FlightButton = (typeof BUTTONS)[number];
 
 export type Binds = {
@@ -59,6 +59,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   pitch: 'Pitch (nose down / up)',
   roll: 'Roll (left / right)',
   power: 'Power on / off',
+  mode: 'Hover / flight mode',
   lights: 'Headlight on / off',
   ramp: 'Ramp up / down',
   leave: 'Leave the seat (held)',
@@ -99,7 +100,7 @@ export const DEFAULT_BINDS: Binds = {
     pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: 0.03, invert: true }) }, axis(3, { invert: true })],
     roll: [keys(key('KeyQ'), key('KeyE')), keys(button(4), button(5))],
   },
-  buttons: { power: [key('KeyU'), button(3)], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], leave: [key('KeyY'), button(1)], look: [key('AltLeft')] },
+  buttons: { power: [key('KeyU'), button(3)], mode: [key('KeyX'), button(10)], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], leave: [key('KeyY'), button(1)], look: [key('AltLeft')] },
   ramp: 0.3,
   mouse: 250,
   recenter: 1,
@@ -173,6 +174,37 @@ export function stickMoved(at: { x: number; y: number }, dx: number, dy: number,
   const [x, y] = [at.x + dx / Math.max(1, radius), at.y + dy / Math.max(1, radius)];
   const far = Math.hypot(x, y);
   return far > 1 ? { x: x / far, y: y / far } : { x, y };
+}
+
+/**
+ * In flight mode, the throttle a setting (0 to 1: its least speed to its most) kept where it is left (the owner, 2026-12-14: "when in flight mode,
+ * Forward/Backward speed control becomes a slider for M+K (holding W will make the slider go up until released etc) Joysticks should follow their axis"):
+ * its keys and buttons, and sticks that spring back (a standard controller's, the mouse), move it while held, all of its way in `THROTTLE_SLIDES` s; a
+ * device's own axis (a throttle's lever) sets it where the lever stands, as soon as it moves (`levers`: where each was last beat).
+ */
+export const THROTTLE_SLIDES = 3;
+export type Throttle = { set: number; levers: Readonly<Record<string, number>> };
+export const THROTTLE_NONE: Throttle = { set: 0, levers: {} };
+export function throttleOf(b: Binds, now: Now, t: Throttle, dt: number): Throttle {
+  let pushed = 0;
+  let set = t.set;
+  const levers: Record<string, number> = {};
+  for (const bind of b.axes.throttle) {
+    if (bind.kind === 'keys') {
+      pushed += pressOf(bind.plus, now) - pressOf(bind.minus, now);
+      continue;
+    }
+    const v = tuned(rawOf(bind.from, now), bind.tune);
+    const from = bind.from;
+    if (from.kind === 'axis' && from.device !== ANY && padsOf(now, from.device).some((p) => !p.standard)) {
+      const id = `${from.device}#${from.index}`;
+      levers[id] = v;
+      // (Where it stands, as soon as it moves: the keys may change the setting meanwhile.)
+      if (t.levers[id] === undefined || Math.abs(v - t.levers[id]) > 0.004) set = (v + 1) / 2;
+    } else if (Math.abs(v) > Math.abs(pushed)) pushed = v;
+  }
+  set += (Math.max(-1, Math.min(1, pushed)) * dt) / THROTTLE_SLIDES;
+  return { set: Math.min(1, Math.max(0, set)), levers };
 }
 
 /** How long the key or button to leave a seat is held before one stands up, s (the owner, 2026-12-14: "to leave a seat, you have to press hold Y"). */

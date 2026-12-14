@@ -3,7 +3,7 @@
 // kept read back, a key taken from another action; on foot, the keys as bound.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANY, DEFAULT_BINDS, LEAVE_HOLD, NO_RAMPS, bindsFrom, recentred, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
+import { ANY, DEFAULT_BINDS, LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, THROTTLE_SLIDES, throttleOf, bindsFrom, recentred, deviceName, numbersOf, flightOf, freed, keysIn, movedAxis, pressedButton, ramped, sourceName, stickMoved, tuned, tuning, type Now, type PadNow } from '../src/tuner/camera/binds.ts';
 import { fromKeys, isHis } from '../src/tuner/camera/footControls.ts';
 import { bitsOf, hidId, layoutOf, readReport } from '../src/tuner/camera/hid.ts';
 
@@ -83,10 +83,33 @@ describe('flight asked of the binds', () => {
     expect(recentred({ x: 0.8, y: -0.4 }, 1, 0)).toEqual({ x: 0.8, y: -0.4 });
   });
 
+  it('in flight mode the throttle is a setting: its keys move it while held and it stays; a throttle\'s own lever sets it where it stands (the owner: "holding W will make the slider go up until released ... Joysticks should follow their axis")', () => {
+    const none = { keys: new Set<string>(), mouse: { x: 0, y: 0 }, pads: [] };
+    const w = { ...none, keys: new Set(['KeyW']) };
+    let t = THROTTLE_NONE;
+    for (let i = 0; i < 60; i++) t = throttleOf(DEFAULT_BINDS, w, t, 1 / 60);
+    expect(t.set).toBeCloseTo(1 / THROTTLE_SLIDES, 6);
+    for (let i = 0; i < 60; i++) t = throttleOf(DEFAULT_BINDS, none, t, 1 / 60);
+    expect(t.set).toBeCloseTo(1 / THROTTLE_SLIDES, 6);
+    for (let i = 0; i < 600; i++) t = throttleOf(DEFAULT_BINDS, { ...none, keys: new Set(['KeyS']) }, t, 1 / 60);
+    expect(t.set).toBe(0);
+    // (A lever of its own device: where it stands as soon as it moves, the keys between.)
+    const lever = { id: 'Throttle (HID 3344:0194)', standard: false, axes: [0.5], buttons: [] };
+    const binds = { ...DEFAULT_BINDS, axes: { ...DEFAULT_BINDS.axes, throttle: [...DEFAULT_BINDS.axes.throttle, { kind: 'axis' as const, from: { kind: 'axis' as const, device: lever.id, index: 0 }, tune: tuning({ dead: 0 }) }] } };
+    t = throttleOf(binds, { ...none, pads: [lever] }, THROTTLE_NONE, 1 / 60);
+    expect(t.set).toBeCloseTo(0.75, 6);
+    t = throttleOf(binds, { ...none, keys: new Set(['KeyS']), pads: [lever] }, t, 1);
+    expect(t.set).toBeCloseTo(0.75 - 1 / THROTTLE_SLIDES, 6);
+    t = throttleOf(binds, { ...none, pads: [{ ...lever, axes: [-1] }] }, t, 1 / 60);
+    expect(t.set).toBeCloseTo(0, 6);
+  });
+
   it('its headlight on T, as his flashlight on foot; power on U; its ramp on K; leaving a seat, Y held; looking round on Left Alt', () => {
     expect(DEFAULT_BINDS.buttons.lights).toContainEqual({ kind: 'key', code: 'KeyT' });
     // (The ramp from the cockpit: the owner, "Add a keybind to close the ramp (defaults K)".)
     expect(DEFAULT_BINDS.buttons.ramp).toEqual([{ kind: 'key', code: 'KeyK' }]);
+    // (Hover and flight mode on X: the owner, "Default keybinds to Toggle between flight mode and hover mode should be X".)
+    expect(DEFAULT_BINDS.buttons.mode).toContainEqual({ kind: 'key', code: 'KeyX' });
     // (Up from a seat, held: the owner, "to leave a seat, you have to press hold Y"; B on a controller.)
     expect(DEFAULT_BINDS.buttons.leave).toEqual([{ kind: 'key', code: 'KeyY' }, { kind: 'button', device: ANY, index: 1 }]);
     expect(LEAVE_HOLD).toBeGreaterThan(0.2);
