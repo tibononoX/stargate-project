@@ -6,7 +6,7 @@ import { faceWay, type V3 } from './globeMap.ts';
 import { across, GRID, LEAF, nodeAt } from './quadtree.ts';
 import { BIG_FORMS, GEOMETRY } from './terrain.ts';
 import { lookAt } from './look.ts';
-import { CACTI, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
+import { CACTI, CRATER_NEAR, MED_THIN, choiceAt, coverClimate, coverWeights, EVERGREEN_BY, firShare, gumsBy, forestMargin, MOOR, N_COVERS, ROSETTES, shiftedBy, standOf, TAIGA_FIRS, THIN, unburnt, WOODED, COVERS, worldKit, type Cover } from './cover.ts';
 import { has } from './forms.ts';
 import { worldForms } from './worldBlock.ts';
 import { NO_CRATERS, type CraterWorld } from './craters.ts';
@@ -184,7 +184,10 @@ function sharesAt(x: number, z: number, y: number, c: typeof here, slope?: reado
   const field = choiceAt(points.at(x, z));
   // (Its borders so wide (`wide`, m) as the field changes across it, as the ground's are a pixel wide: glTrial.ts coversHere.)
   const soft = wide > 0 ? 0.6 * (Math.abs(choiceAt(points.at(x + wide, z)) - field) + Math.abs(choiceAt(points.at(x, z + wide)) - field)) + 0.002 : 0;
-  coverWeights(climate, field, soft, SHARES, worldKit, y - (Number.isFinite(limits.sea) ? limits.sea : 0), worldKit.noWater > 0.5 ? craterHeight(x, z) : 0);
+  const above = y - (Number.isFinite(limits.sea) ? limits.sea : 0);
+  // (Its craters, on a world without water, where its height is near the ones that part its covers: cover.ts CRATER_NEAR, as the card has it.)
+  const near = Math.abs(above - worldKit.high) < CRATER_NEAR || Math.abs(worldKit.oldSea - above) < CRATER_NEAR;
+  coverWeights(climate, field, soft, SHARES, worldKit, above, worldKit.noWater > 0.5 && near ? craterHeight(x, z) : 0);
   return { climate, field, k, lat };
 }
 /** Where the last spot `sharesAt` judged lies: its valley's floor, its ridge (relief.ts shapeFrom), how sunny its slope (cover.ts shiftedBy). */

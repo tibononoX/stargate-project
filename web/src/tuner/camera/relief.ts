@@ -199,7 +199,10 @@ const smoothTo = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 /** Its craters' draws, each its own (`exists`, `mid` and the next two, `width`, `young`, `worn`), in each crater lattice's cells. */
-export const CRATER_SALTS = { exists: 71, mid: 72, width: 75, young: 76, worn: 77 } as const;
+export const CRATER_SALTS = { exists: 71, mid: 72, width: 75, young: 76, worn: 77, rays: 100 } as const;
+/** Of the young craters, the share bright at most: under the equilibrium every small one is young (all of them bright, the planets' session found on its
+ * rocks, 2026-12-14). Their lattices so many, the widest (cells from 1.6 km: craters from 320 m), whose fresh ground shows from afar. */
+export const FRESH = { youngMost: 0.3, levels: 4, gain: 0.5 } as const;
 /** Of its craters' lattices, the first so many (the widest, cells from 1.6 km): what a world without water's covers are told by (cover.ts `crater`). */
 export const CRATERS_FOR_COVERS = 3;
 /**
@@ -232,15 +235,15 @@ export function cratersAt(q: V3, up: V3, over: number, px: number, w: CraterWorl
     for (let k = 0; k < 27; k++) {
       const [ox, oy, oz] = [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1, Math.floor(k / 9) - 1];
       const [x, y, z] = [cx + ox, cy + oy, cz + oz];
-      if (hash3(x, y, z, CRATER_SALTS.exists) >= fill) continue;
-      const off = [fx - ox - hash3(x, y, z, CRATER_SALTS.mid), fy - oy - hash3(x, y, z, CRATER_SALTS.mid + 1), fz - oz - hash3(x, y, z, CRATER_SALTS.mid + 2)];
+      if (hash3(x, y, z, CRATER_SALTS.exists + w.salt) >= fill) continue;
+      const off = [fx - ox - hash3(x, y, z, CRATER_SALTS.mid + w.salt), fy - oy - hash3(x, y, z, CRATER_SALTS.mid + 1 + w.salt), fz - oz - hash3(x, y, z, CRATER_SALTS.mid + 2 + w.salt)];
       const v = off[0]! * u[0] + off[1]! * u[1] + off[2]! * u[2];
       if (Math.abs(v) >= 0.5) continue;
       const across = Math.hypot(off[0]! - v * u[0], off[1]! - v * u[1], off[2]! - v * u[2]);
-      const width = widthOf(cellKm, slope, hash3(x, y, z, CRATER_SALTS.width));
+      const width = widthOf(cellKm, slope, hash3(x, y, z, CRATER_SALTS.width + w.salt));
       const s = across / (width / cellKm / 2);
       if (s >= 2) continue;
-      const worn = hash3(x, y, z, CRATER_SALTS.young) < seenYoung(width, w, age) ? 1 : wornOf(hash3(x, y, z, CRATER_SALTS.worn));
+      const worn = hash3(x, y, z, CRATER_SALTS.young + w.salt) < seenYoung(width, w, age) ? 1 : wornOf(hash3(x, y, z, CRATER_SALTS.worn + w.salt));
       const d = depthsOf(width, w, worn);
       h += craterSeen(s, d.deep, d.rim, d.complex, lost(px, SEEN_AT * width));
     }
@@ -656,14 +659,14 @@ vec2 cratersOf2(vec3 q, vec3 up, float over, float px, float px2, int levels, bo
     for (int k = 0; k < 27 + u_zero; k++) {
       ivec3 o = ivec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
       ivec3 at = c + o;
-      if (one3(at, ${CRATER_SALTS.exists}) >= hold.x) continue;
-      vec3 off = f - vec3(o) - vec3(one3(at, ${CRATER_SALTS.mid}), one3(at, ${CRATER_SALTS.mid + 1}), one3(at, ${CRATER_SALTS.mid + 2}));
+      if (one3(at, ${CRATER_SALTS.exists} + craterSalt_) >= hold.x) continue;
+      vec3 off = f - vec3(o) - vec3(one3(at, ${CRATER_SALTS.mid} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 1} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 2} + craterSalt_));
       float v = dot(off, u);
       if (abs(v) >= 0.5) continue;
-      float width = widthOf_(cellKm, hold.y, one3(at, ${CRATER_SALTS.width}));
+      float width = widthOf_(cellKm, hold.y, one3(at, ${CRATER_SALTS.width} + craterSalt_));
       float s = length(off - v * u) / (width / cellKm / 2.0);
       if (s >= 2.0) continue;
-      float worn = one3(at, ${CRATER_SALTS.young}) < seenYoung_(width, age) ? 1.0 : wornOf_(one3(at, ${CRATER_SALTS.worn}));
+      float worn = one3(at, ${CRATER_SALTS.young} + craterSalt_) < seenYoung_(width, age) ? 1.0 : wornOf_(one3(at, ${CRATER_SALTS.worn} + craterSalt_));
       vec3 dr = depthsOf_(width, worn);
       bool complex = dr.z > 0.5;
       sum += vec2(goneA ? 0.0 : craterSeen_(s, dr.x, dr.y, complex, lost(px, ${SEEN_AT.toFixed(1)} * width)), goneB ? 0.0 : craterSeen_(s, dr.x, dr.y, complex, lost(px2, ${SEEN_AT.toFixed(1)} * width)));
@@ -673,6 +676,68 @@ vec2 cratersOf2(vec3 q, vec3 up, float over, float px, float px2, int levels, bo
   return h;
 }
 float cratersOf(vec3 q, vec3 up, float over, float px) { return cratersOf2(q, up, over, px, px, ${CRATER_CELLS.length}, false).x; }
+// How fresh its ground is there, 0 to 1 (relief.ts FRESH: docs/CRATER_PLAN.md phase 4; rules 2.9, 2.11): of the young craters of its widest lattices, at
+// most so many of those its draws make young (under the equilibrium every small one is young: all of them bright, the planets' session found on its rocks),
+// each its bowl and its ejecta bright to some two of its radii, a few thin rays out along seeded ways, the younger the more; none past a cell from its
+// middle (none cut where the cells meet); none smaller than a pixel.
+float craterFresh(vec3 q, vec3 up, float over, float px) {
+  if (craterRule_.x <= 0.0) return 0.0;
+  float age = groundAge_(over);
+  if (age <= 0.0) return 0.0;
+  float bright = 0.0;
+  for (int l = 0; l < ${FRESH.levels} + u_zero; l++) {
+    int i = ${CRATERS} + l;
+    float cellKm = SIZE_ALL_[i] / 1000.0;
+    if (px >= 1000.0 * 0.8 * cellKm) break;
+    vec2 hold = cellsHold_(cellKm, age);
+    if (hold.x <= 0.0) continue;
+    mat3 m = R_ALL_[i];
+    vec3 p = u_in[i] + m * q;
+    vec3 u = normalize(m * up);
+    vec3 cell = floor(p);
+    ivec3 c = u_cell[i] + ivec3(cell);
+    vec3 f = p - cell;
+    for (int k = 0; k < 27 + u_zero; k++) {
+      ivec3 o = ivec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+      ivec3 at = c + o;
+      // (Its youth first, the draw most cells fail: none young past so many.)
+      float young_ = one3(at, ${CRATER_SALTS.young} + craterSalt_);
+      if (young_ >= ${FRESH.youngMost.toFixed(2)} || one3(at, ${CRATER_SALTS.exists} + craterSalt_) >= hold.x) continue;
+      vec3 off = f - vec3(o) - vec3(one3(at, ${CRATER_SALTS.mid} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 1} + craterSalt_), one3(at, ${CRATER_SALTS.mid + 2} + craterSalt_));
+      float v = dot(off, u);
+      if (abs(v) >= 0.5) continue;
+      vec3 flat_ = off - v * u;
+      float d = length(flat_);
+      if (d >= 1.0) continue;
+      float wide_ = widthOf_(cellKm, hold.y, one3(at, ${CRATER_SALTS.width} + craterSalt_));
+      float share = min(${FRESH.youngMost.toFixed(2)}, seenYoung_(wide_, age));
+      if (young_ >= share) continue;
+      // (How young among the young: 1 just made, 0 as old as RAYS_LAST.)
+      float youth = 1.0 - young_ / share;
+      float r = wide_ / cellKm / 2.0;
+      float s = d / r;
+      bright = max(bright, youth * (1.0 - smoothstep(0.8, 2.2, s)));
+      // (Its rays, in the ground's plane round it.)
+      vec3 t1 = normalize(cross(u, vec3(one3(at, ${CRATER_SALTS.rays} + craterSalt_), one3(at, ${CRATER_SALTS.rays + 1} + craterSalt_), one3(at, ${CRATER_SALTS.rays + 2} + craterSalt_)) - 0.5));
+      vec3 t2 = cross(u, t1);
+      float a = atan(dot(flat_, t2), dot(flat_, t1));
+      float far = min(1.0 / r, 9.0);
+      float rays_ = 0.0;
+      for (int n = 0; n < 7 + u_zero; n++) {
+        float hx = one3(at, ${CRATER_SALTS.rays + 3} + 2 * n + craterSalt_);
+        float hy = one3(at, ${CRATER_SALTS.rays + 4} + 2 * n + craterSalt_);
+        float da = a - 6.2831853 * hx;
+        da -= 6.2831853 * floor(da / 6.2831853 + 0.5);
+        if (abs(da) > 1.5) continue;
+        float side = s * sin(abs(da));
+        float reach = min(3.0 + 6.0 * hy, far);
+        rays_ = max(rays_, exp(-side * side / (0.06 + 0.03 * s)) * (1.0 - smoothstep(0.3 * reach, reach, s)) * smoothstep(1.0, 1.8, s));
+      }
+      bright = max(bright, 0.8 * youth * rays_ * (1.0 - smoothstep(0.7, 1.0, d)));
+    }
+  }
+  return bright;
+}
 // The point under the way d on the sphere, as it is read with no cells set (the sky's flat land: not exact, nor needed there).
 vec3 pointOf(vec3 d) { return vec3(R_ * d.x, -2.0 * R_ * pow(sinOf(0.5 * angleOf(length(d.xz), d.y)), 2.0), R_ * d.z) + vec3(${OWN_AT.map(f).join(', ')}); }
 `;

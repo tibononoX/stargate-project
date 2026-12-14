@@ -1,8 +1,9 @@
 # Craters, on every world that keeps them
 
 The owner, 2026-12-14: "Do we have a plan for craters?", then, of the small moons' craters made by the planets' session (docs/real-sky-plan/11
-phase 3): "have a look into it and see if it can be improved and if we can reuse that for planets too?", and "write the plan". Play in 3D draws no
-impact crater yet: the only craters on its land are volcanoes' (volcanoes.ts). This plan makes them, one shared rule read by everything that shows
+phase 3): "have a look into it and see if it can be improved and if we can reuse that for planets too?", and "write the plan". Play in 3D drew no
+impact crater then: the only craters on its land were volcanoes' (volcanoes.ts). Where it stands: phases 0 to 6 done, 2026-12-14 (the owner: "do all
+phases"), what each left in its "Not done". This plan makes them, one shared rule read by everything that shows
 one: the small moons, the planets' land from orbit to the ground, the sky's far moons. One phase at a time, each with the owner's OK.
 
 ## What there is to start from
@@ -79,16 +80,45 @@ one: the small moons, the planets' land from orbit to the ground, the sky's far 
    provinces (2.9): plates' sea floors 0 to 0.2 Gyr, their continents patchy, an episodic lid one age, a stagnant lid's old crust and its younger lava
    plains; an airless world once molten its pale old highlands and its dark seas of lava filling the biggest basins (2.5). Shown in the planet viewer
    ("Its craters") as its other layers are.
+   **Done, 2026-12-14.** mapCraters.ts: craters from 82 km wide (the land's lattices hold those from 5 m to 82 km) to its basins (no wider than its
+   radius), in three lattices of their own (410, 1,640 and 6,550 km cells) about the planet's middle, each by its cell's hash and the planet's seed
+   (craters.ts saltOf; the land's too, the world block's `craterSalt_`), the widest first; made with its first level and listed with its volcanoes
+   (volcanoes.ts kinds `impact` and `basin`, riseOf: whole from some six cells across, then the dip that holds as much), but hollows of its land, worn
+   with it towards its sea and never under it (a volcano is built over its worn land: laid so, its craters moved coasts and stood a gate 206 m under its
+   sea, terrainHeights and cameraPlace tests), before its sea fills its lowest ground: its lakes and seas find their hollows, an airless world's lava seas its lowest basins (kit.ts); on the card's tiles the same
+   (tileGlsl.ts volcano), within 0.3 m of the processor's (`compareTiles` on world 531; on world 3000 up to 16 m in the same cells as on rebuild). Counted on its old crust; on a world of plates only those on its
+   continents (its sea floors too young to keep any so big). A Moon of 1,737 km some 250 over 82 km, 40 over 200; a Mars some 900; an Earth some 50.
+   The system viewer's relief step says how many and the widest ("Its big craters"). Each place's age by its regime and its height, not its own history:
+   left as rule 2.9's code status says.
 4. **Their look up close.** Fresh against old ground (2.11): a young crater's bowl, ejecta and rays bright, darkening and reddening with age to its
    ground's; its ejecta rougher, strewn with the blocks it threw (the rocks of [land 14](land-up-close-plan/14-the-rocks.md), more the fresher), culled as
    they are; its old ones soft-rimmed in regolith. The airless worlds' painted craters of [biomes-plan/04](biomes-plan/04-places-worlds-and-alien-life.md)
    replaced by these.
+   **Done in part, 2026-12-14.** On an airless world its young craters' ground bright (relief.ts `craterFresh`, glTrial.ts: its colour times 1 + 0.5 of
+   it): their bowl and ejecta to some two of their radii, seven thin rays each along seeded ways, the younger the more; of those its draws make young at
+   most 30 % (under the equilibrium every small one is young: the planets' session's rays streaked everything till it capped them so), from its four
+   widest lattices (craters from 320 m), none past a cell from its middle, none round the gate. Seen headless on world 531 from 80 km: its big young
+   crater's halo and rays; from 2 km 56 frames a second, 36 before the covers' crater work was kept to heights near their parting (cover.ts
+   CRATER_NEAR, land.ts the same) and the youth tested first. Not done: the blocks fresh craters threw (the rocks' places, thingPlaces.ts and its card's
+   twin, read none of it yet); old ones' rims are soft by their wear alone, no regolith of their own; the painted craters of biomes-plan/04 were never
+   made, nothing to replace.
 5. **Every other world by its conditions** (decision 8). A Mars's: many, old ones filled with dust, worn little; a thin air's fewer small ones. An
    Earth-like world's few and worn: rings, arcs of hills, round lakes in the old ones (3.11, lakes in its map's hollows), none on its young sea floors.
    A Titan's few, filtered by its thick air; a Venus's none under some 2 km; an Io's none; an icy moon's soft and flat. Seen: one world of each.
+   **Done by phases 0 to 3's rules, 2026-12-14** (craters.ts craterWorld for every regime and air, no world set apart). The big ones on five worlds'
+   maps: world 3000 (Earth-like, plates) 48, the widest 458 km, none near its gate (seen from 2 km: its forest as it was); 531 (dead, airless) 448;
+   161 (a Mars) 652, the widest 2,170 km, seen from 20 km: its old highlands cratered, its younger lava plains under its dusty air hardly; 107 (a Titan,
+   ice) 170, its system's bombardment at 2.6 of its 0.3 to 3; 41 (an Io) none (maps of 48 cells a face). Its lakes in the big ones' hollows where it has
+   water, as its map's water finds any hollow: on world 3000's full map 22 of its 47 hold one at their middle, 9 lie under its sea, 16 are dry. Not done: a Mars's old craters filled with dust (their floors flatter), an icy world's oldest flattened to ghosts beyond its
+   0.7 depth; Venus and the icy moons not looked at.
 6. **From afar.** The planet from orbit and the sky's far moons (glSky360.ts `u_moons`: today a faint pattern or their ground's colours, no craters of
    their own) by the same rule: the big ones as they lie on its map, the smaller as how they darken, brighten and roughen its ground on the whole; the
    big moons' own pages (docs/real-sky-plan/11 phase 5) read the land of phases 2 to 5 as any planet's.
+   **Done by phase 3, 2026-12-14.** The planet from orbit is its land (one surface from orbit to the ground: its craters at every size, the finer lit
+   pixel by pixel); a moon's or a planet's disc in the sky is its ground baked from its own map (maps/ground.ts), its big craters' hollows in its heights,
+   the nearest lit by its relief (glSky360.ts); the small moons' own (phase 1); the big moons' pages will read the land as any planet's. Seen: world 531
+   from 80 km. Not done: the craters smaller than a baked texel brightening or roughening a far disc on the whole (its phase law already an airless
+   world's, heavens.ts), a young big one's rays on a far disc.
 
 ## What it costs, and what is unknown until built
 

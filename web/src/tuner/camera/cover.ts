@@ -183,6 +183,9 @@ export const gumsBy = (wets: number) => {
 };
 /** A beach: the land so high over its sea at most, m, its edge so soft (part 03: the first metres over the sea), on a world with water. */
 export const BEACH = { top: 1, soft: 0.4 } as const;
+/** How near (m) the heights that part a world without water's high ground, plains and old sea floors its own must be for its craters to count (`crater`):
+ * past it, its covers as its height has them (the card's cost: cover.ts craterNear, land.ts the same). */
+export const CRATER_NEAR = 600;
 export function coverWeights(c: CoverClimate, field: number, soft: number, out: Float32Array, kit: KitNumbers = EARTHLIKE, above = Infinity, crater = 0): Float32Array {
   out.fill(0);
   const s = Math.max(1e-6, soft);
@@ -488,8 +491,12 @@ uniform vec3 u_tones[${2 * N_COVERS * TONES_EACH}];
 // Its north's season: 1 the middle of its summer, -1 of its winter.
 uniform float u_season;
 float side_(float m, float field, float s) { return smoothstep(-s, s, m + field); }
-// Its craters' height there, m (relief.ts cratersOf): a world without water's high ground and plains told by its ground as it lies under them.
+// Its craters' height there, m (relief.ts cratersOf): a world without water's high ground and plains told by its ground as it lies under them; only where
+// its height is near the ones that part them (craterNear: farther, its craters change nothing of it but on a big one's rim).
 float craterUnder_ = 0.0;
+bool craterNear(float above) { return abs(above - kit_.w) < ${f(CRATER_NEAR)} || abs(oldSea_ - above) < ${f(CRATER_NEAR)}; }
+// How fresh its ground is there, 0 to 1 (relief.ts craterFresh): a young crater's bowl, ejecta and rays.
+float craterFresh_ = 0.0;
 // Each cover's share of the spot, one float each (the card keeps them as it keeps any other, not as an array): cw0_ ice to cw9_ desert, COVERS' order.
 float ${COVERS.map((_, i) => `cw${i}_`).join(', ')};
 // Each cover's share of the spot (cover.ts coverWeights): summer, year and winter warmth so high, rain over the dry edge, the growing season's warmth,

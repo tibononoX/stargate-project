@@ -83,9 +83,9 @@ export function craterSeen(s: number, deep: number, rim: number, complex: boolea
  *   fast its ground wears (`wear`, km of a crater's width a Gyr: none older than its width over it); whether its crust is ice (softer, flatter); its
  *   complex size (`complex`, km).
  */
-export type CraterWorld = { old: number; plains: number; parts: number; seaFloor: number; rate: number; cut: number; wear: number; ice: number; complex: number };
+export type CraterWorld = { old: number; plains: number; parts: number; seaFloor: number; rate: number; cut: number; wear: number; ice: number; complex: number; salt: number };
 /** No craters (no planet: the flat land round the gate). */
-export const NO_CRATERS: CraterWorld = { old: 0, plains: 0, parts: 0, seaFloor: 0, rate: 0, cut: 1e9, wear: 0, ice: 0, complex: 3 };
+export const NO_CRATERS: CraterWorld = { old: 0, plains: 0, parts: 0, seaFloor: 0, rate: 0, cut: 1e9, wear: 0, ice: 0, complex: 3, salt: 0 };
 
 /**
  * Rule 2.9: the craters' width (km) under which the air stops what would make them, by its column over the ground (its pressure over its pull, Earth's
@@ -114,6 +114,9 @@ export const airLets = (d: number, cut: number) => {
  */
 export const WEAR = { water: 50, methane: 5, thick: 0.5, thin: 0.05 } as const;
 
+/** Its seed in its craters' hashes (rule 8: a place's thing from the planet's seed, a salt and its cell), added to each draw's salt: a whole number the card's
+ * hash takes as the processor's does. */
+export const saltOf = (seed: number) => (Math.abs(Math.trunc(seed)) % 1_000_003) * 101;
 /** How its crust moves, as craters care (shared geology.ts Regime). */
 type Regime = PlanetBody['regime'];
 /**
@@ -141,7 +144,7 @@ export function craterWorld(o: { env: Environment; seed: number; regime: Regime;
   };
   const [old, plains, seaFloor] = ages[o.regime];
   const wear = o.water ? WEAR.water : o.titan ? WEAR.methane : pressure >= 0.5 ? WEAR.thick : pressure >= 0.003 ? WEAR.thin : 0;
-  return { old, plains, parts: o.high, seaFloor, rate, cut: airCut(pressure, o.gravity), wear, ice: o.ice ? 1 : 0, complex: complexFrom(o.gravity, o.ice) };
+  return { old, plains, parts: o.high, seaFloor, rate, cut: airCut(pressure, o.gravity), wear, ice: o.ice ? 1 : 0, complex: complexFrom(o.gravity, o.ice), salt: saltOf(o.seed) };
 }
 /** Its ground's age at a place so high over its sea (m), Gyr: its sea floor's under it, its plains' under `parts`, its old crust's over, eased over 400 m. */
 export function groundAge(w: CraterWorld, over: number): number {
@@ -217,8 +220,10 @@ export function levelMean(cellKm: number, fill: number, slope: number, w: Crater
   return ((fill / (cellKm * cellKm * 1e6)) * v) / MEAN_DRAWS.length;
 }
 
-/** GLSL: the same (crater, hollow, craterSeen; the counts: seenOver, seenYoung, cellsHold, widthOf, depthsOf, wornOf, groundAge), the world's from its block. */
-export const CRATER_GLSL = `${WORLD_GLSL}
+/** GLSL: a crater's shape (crater, hollow, craterSeen), the same: needs nothing of the world (the map's tiles' card, tileGlsl.ts). */
+export const CRATER_SHAPE_GLSL = `
+#ifndef CRATER_SHAPE_ONCE
+#define CRATER_SHAPE_ONCE
 float crater_(float s, float deep, float rim, bool complex) {
   if (s >= 2.0) return 0.0;
   if (s >= 1.0) return rim * exp(-9.0 * (s - 1.0) * (s - 1.0));
@@ -232,6 +237,10 @@ float craterSeen_(float s, float deep, float rim, bool complex, float gone) {
   float held = (deep * v.x + rim * v.y) / ${HOLLOW.toPrecision(8)} * b;
   return gone <= 0.0 ? crater_(s, deep, rim, complex) : mix(crater_(s, deep, rim, complex), held, min(gone, 1.0));
 }
+#endif
+`;
+/** GLSL: the counts and the world's (seenOver, seenYoung, cellsHold, widthOf, depthsOf, wornOf, groundAge, levelMean), its numbers from the world block. */
+export const CRATER_GLSL = `${WORLD_GLSL}${CRATER_SHAPE_GLSL}
 float craters1km_(float age) { return 5.44e-14 * (exp(6.93 * age) - 1.0) + 8.38e-4 * age; }
 float cratersOver_(float d, float age, float rate) {
   float n = craters1km_(age) * rate;

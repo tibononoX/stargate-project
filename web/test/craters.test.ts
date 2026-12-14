@@ -1,7 +1,10 @@
 // Craters by rule 2.9 (docs/CRATER_PLAN.md phases 0 and 2; craters.ts, relief.ts cratersAt).
 import { describe, expect, it } from 'vitest';
 import { airCut, airLets, cellsHold, complexFrom, crater, craters1km, craterSeen, cratersOver, craterWorld, CRATER_CELLS, groundAge, NO_CRATERS, seenOver, VOLUMES, widthOf, type CraterWorld } from '../src/tuner/camera/craters.ts';
-import { cratersAt, CRATERS, LATTICES } from '../src/tuner/camera/relief.ts';
+import { readFileSync } from 'node:fs';
+import { cratersAt, CRATERS, FRESH, LATTICES, RELIEF_GLSL } from '../src/tuner/camera/relief.ts';
+import { MAP_NARROWEST, mapCraters } from '../src/tuner/camera/mapCraters.ts';
+import { riseOf } from '../src/tuner/camera/volcanoes.ts';
 import type { Environment } from '@stargate/shared';
 
 const G = 9.80665;
@@ -114,5 +117,49 @@ describe("the land's craters (relief.ts cratersAt)", () => {
     // (At 400 m its lattices of cells to 1.6 km are all gone, their mean in their place; the wider ones' craters each a dip that holds as much.)
     const coarse = at(400);
     expect(Math.abs(mean(coarse) - mean(fine))).toBeLessThan(0.15 * Math.abs(mean(fine)) + 0.3);
+  });
+});
+
+describe("a world's big craters, on its map (mapCraters.ts, volcanoes.ts riseOf)", () => {
+  it('as many as its ground keeps: an old airless world hundreds, the widest first, each on the sphere; a heat-pipe none', () => {
+    const list = mapCraters(moon, 1737);
+    expect(list.length).toBeGreaterThan(50);
+    expect(list.length).toBeLessThan(5000);
+    for (let i = 1; i < list.length; i++) expect(list[i]!.crater).toBeLessThanOrEqual(list[i - 1]!.crater);
+    for (const v of list) {
+      expect(Math.hypot(...v.at)).toBeCloseTo(1, 6);
+      expect(2 * v.crater * 1737).toBeGreaterThanOrEqual(MAP_NARROWEST - 1e-6);
+      expect(v.kind === 'basin').toBe(2 * v.crater * 1737 > moon.complex);
+    }
+    const io = craterWorld({ env: air(0), seed: 1, regime: 'heatpipe', age: 4.5, gravity: 1.8, water: false, high: 0, ice: false, giantMoon: true, titan: false });
+    expect(mapCraters(io, 1820)).toEqual([]);
+    // (Its own: another seed, other places.)
+    const other = mapCraters({ ...moon, salt: moon.salt + 101 }, 1737);
+    expect(other[0]!.at).not.toEqual(list[0]!.at);
+  });
+
+  it('laid on its map, each holds as much however coarse its cells', () => {
+    const v = mapCraters(moon, 1737)[10]!;
+    const sum = (cell: number) => {
+      let total = 0;
+      const n = 4000;
+      for (let i = 0; i < n; i++) {
+        const off = ((i + 0.5) / n) * 3 * Math.max(v.wide, 1.2 * cell);
+        total += riseOf(v, off, cell) * 2 * Math.PI * off * ((3 * Math.max(v.wide, 1.2 * cell)) / n);
+      }
+      return total;
+    };
+    const fine = sum(v.crater / 20);
+    expect(fine).toBeLessThan(0);
+    for (const cell of [v.crater / 2, v.crater * 2, v.crater * 6]) expect(sum(cell)).toBeCloseTo(fine, -Math.floor(Math.log10(Math.abs(fine))) + 2);
+  });
+});
+
+describe("fresh craters' ground (relief.ts craterFresh, glTrial.ts)", () => {
+  it('bright only on an airless world, at most a share of the young ones, none round the gate', () => {
+    expect(FRESH.youngMost).toBeLessThanOrEqual(0.3);
+    expect(RELIEF_GLSL).toContain(`if (young_ >= ${FRESH.youngMost.toFixed(2)}`);
+    const land = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(land).toContain('if (craterRule_.y < 1e-3) craterFresh_ = craterFresh(v_q, dc_, mh_, px) * apron_;');
   });
 });
