@@ -71,7 +71,8 @@ Each in docs/backlog/02-the-worlds.md until it starts.
    lightOf, lib/atmosphere.ts), the far land and the planet from high up by two 2D rows (`dayAt`), each switched into the other (the disc seen
    from space); in six phases: the sky's light per world from its air, the near land by it, the far land and the planet by it, the other
    bodies' light, the night, the air between the eye and the land (its own aerial perspective, TERRAIN_RULES 3.12). Phases 1 (the sky's light
-   per world) and 2 (the near land lit by it, one eye for land and sky, the screen's sRGB) done, 2026-12-14.
+   per world), 2 (the near land lit by it, one eye for land and sky, the screen's sRGB) and 3 (the far land and the planet by the same light,
+   at each place its own: no disc) done, 2026-12-14.
 6. **The rest of the sky**: the other planets as the bright points they are (shared sky.ts systemSky has them), a close pair's second sun and a
    far companion, a gas giant the world goes round (the stars by their brightness came with phase 4).
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the

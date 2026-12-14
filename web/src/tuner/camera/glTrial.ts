@@ -504,6 +504,12 @@ float noise(vec2 p) {
 ${TURF_GLSL}
 ${ROUND_GLSL}
 ${kind === KIND.far ? GLOBE_GLSL : HERE_GLSL}
+${kind === KIND.far ? `// (The terrain lit pixel by pixel, by its own height and its own star's height there (globeGlsl.ts starLitAt), its woods and stones too:
+// docs/real-sky-plan/05 phase 3. All else by the eye's, u_direct and u_ambient.)
+vec3 landDirect_;
+vec3 landAmbient_;
+#define LIGHT_DIRECT landDirect_
+#define LIGHT_AMBIENT landAmbient_` : ''}
 ${STONE_GLSL}
 ${LAND_SEEN_GLSL}
 ${kind === KIND.person ? '' : GATE_GLSL}
@@ -789,7 +795,7 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
 ${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  coversHere(q_, v_at.y, mesh, px);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
-  float facing = dot(n, u_sunTo);
+${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n' : ''}  float facing = dot(n, u_sunTo);
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
   // light as it was whatever the sun's height, what was turned to a low sun more of it: docs/real-sky-plan/05 phase 2.)
   float level = 1.0;
@@ -828,14 +834,14 @@ ${kind === KIND.speck ? '  // (Past the sun\'s maps, among trees: their shade.)\
 ${isThing(kind) ? `  // (Bushes, ferns and rocks in the trees' light, canopy.ts, a rock as their wood; the rest in the land's, its tufts as the grass round them.)
   bool as_ = v_thin > 0.5 || rock_;
   vec3 grown_ = as_ ? litBy(reflects(c), facing, n.y, rock_ ? 0.0 : 1.0, left_, max(dot(way, u_sunTo), 0.0), open_) : vec3(0.0);
-` : ''}  vec3 light = u_ambient * sky + u_direct * lit * open_;
+` : ''}  vec3 light = LIGHT_AMBIENT * sky + LIGHT_DIRECT * lit * open_;
   // A leaf or a blade between the eye and the light lets it through.
   float through = max(dot(way, u_sunTo), 0.0);
-  light += u_direct * open_ * v_thin * 0.75 * through * through * through * vec3(1.05, 1.1, 0.6);
+  light += LIGHT_DIRECT * open_ * v_thin * 0.75 * through * through * through * vec3(1.05, 1.1, 0.6);
   // (The sunlit ground lights what is turned to it.)
   // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
   // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  light += u_direct * ${kind === KIND.far || isGrass(kind) ? 'c' : 'u_grass'} * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  light += LIGHT_DIRECT * ${kind === KIND.far || isGrass(kind) ? 'c' : 'u_grass'} * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
 ${kind === KIND.far ? `  // (Its woods their trees' light, what they shade of one another where no map of the sun's has it: nothing changes where they end.)
   if (canopy_ > 0.0) light = mix(light, crownLight(way, open_ * mix(crownsLit(mesh, woods_g, -way), 1.0, ground_ > 0.0 ? ground_ * mapped_ : 0.0)), canopy_);
 ` : ''}  vec3 own_ = c;
@@ -845,18 +851,12 @@ ${kind === KIND.far ? '  if (u_albedo > 0.5) {\n    o = vec4(own_, 1.0);\n    re
   if (v_kind == 3) c = stone(v_at, u_eyeAt, reflects(c), n, open_, 1.0);
   else if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
   else c = ${isThing(kind) ? 'as_ ? grown_ : reflects(c) * light' : 'reflects(c) * light'};
-  c = asSeen(c);
-${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
-  if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
-${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
-    c += spilled(min(own_, vec3(1.0)), v_blue * shimmer(v_at), v_orange);
-  }`}
 ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own seas and climates (globeGlsl.ts), as the sky's shader has them beyond.
   // (By where it is, never by how high the eye is: docs/PLANET_TERRAIN_PLAN.md phase 4. Its sea, wherever it is.)
   // (The near land's country round where the chart is centred, the gate's near it: one walks in it wherever one is, docs/PLANET_TERRAIN_PLAN.md phase 6.)
   vec3 middle_ = u_origin[1];
   float home = 1.0 - smoothstep(${HOME[0].toFixed(1)}, ${HOME[1].toFixed(1)}, R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
-  // (From high up, where a pixel is some hundreds of metres, the planet's own colours and light: no disc of the gate's country seen from space.)
+  // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
   float planet = max(max(1.0 - home, 1.0 - step(u_land.x + 0.5, v_at.y)), smoothstep(300.0, 3000.0, px));
   if (${cover === 8 ? 'false' : 'planet > 0.0'}) {
     if (!mapRead) {
@@ -866,23 +866,33 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     float h = reliefAt(v_q, vec2(m_.w * u_land.y, ruggedAt(d_, m_)), px);
     // (Its coasts finer than the mesh.)
     h += overAt(d_, v_at.xz, m_, px);
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way), planet);
+    // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
+    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);
   }` : ''}
+${kind === KIND.far ? '  vec3 lin_ = c;\n' : ''}  c = asSeen(c);
+${kind === KIND.far ? '  vec3 curved_ = c;\n' : ''}${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
+  if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
+${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
+    c += spilled(min(own_, vec3(1.0)), v_blue * shimmer(v_at), v_orange);
+  }`}
 ${once ? '' : `  // His flashlight's light (torch.ts), on its own colour; through what is thin, a little from behind.
   c += ${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'} * torchOn(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'});`}
   // The air between: it fades into the sky behind it; towards the sun, that air shines too.
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec4 v_air = airAt(v_at, way, off, home);\n  vec4 v_shine = vec4(shineAt(way, off), 1.0);' : ''}
-${kind === KIND.far ? `  vec3 bare = landSeen(c);` : ''}
+${kind === KIND.far ? `  // (What was laid over it after its curve: the gate's light, the flashlight's.)
+  vec3 added_ = c - curved_;` : ''}
   c = mix(c, v_air.rgb, v_air.a);
   c = 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - v_shine.rgb);
 ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
     vec3 through;
-    vec3 shines;
+    vec3 inAir;
     vec3 to = u_frame * way;
     // (From where the way comes into the air, from above it: from orbit, all of its steps in the air.)
     float into = max(0.0, meets(u_frame[1], to, u_airs.z).x);
-    airAlong(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, through, shines);
-    c = mix(c, throughAir(bare, through, shines), u_globe.x);
+    airLight(u_frame[1] * (1.0 + u_globe.y), to, min(into, off / R_), off / R_, 8, u_globe.y < u_airs.z ? 1.7 : -1.7, through, inAir);
+    // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
+    // Before, its colour seen through the air greyed, the air's light laid over as a screen.)
+    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir) + added_ * through, u_globe.x);
   }` : ''}
 ${kind === KIND.far ? '  if (u_tintLevels > 0.0 && v_depth >= 0.0) c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0), 0.5);' : ''}
 ${kind === KIND.far && !once ? GRID_GLSL : ''}

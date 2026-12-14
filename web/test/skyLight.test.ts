@@ -66,7 +66,7 @@ describe('its table on the graphics card', () => {
     const fs = SKY_LIGHT_FS('');
     expect(fs).toContain('float mu = sign(u) * u * u;');
     expect(fs).toContain('float high = max(1e-7, at.y * at.y * u_airs.z);');
-    expect(SKY_LIGHT_GLSL).toContain('vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / u_airs.z, 0.0, 1.0)));');
+    expect(SKY_LIGHT_GLSL).toContain('vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(u_airs.z, 1e-9), 0.0, 1.0)));');
     // (Each way's light along it to the air's top, the ways spread as their cosine, each as much: pi over their count.)
     expect(fs).toContain(`airLight(from, d, 0.0, end, ${SKY_LIGHT.steps}, 1.7, through, light);`);
     expect(fs).toContain(`o = vec4(sum * 3.1415927 / ${SKY_LIGHT.ways * SKY_LIGHT.ways}.0, 1.0);`);
@@ -86,7 +86,8 @@ describe('its table on the graphics card', () => {
 describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05 phase 2)', () => {
   it("takes what each colour reflects, lights it, and shows it through the eye's curve, the screen's encoding at its end", () => {
     const trial = source('glTrial.ts');
-    expect(trial).toContain("  else c = ${isThing(kind) ? 'as_ ? grown_ : reflects(c) * light' : 'reflects(c) * light'};\n  c = asSeen(c);");
+    expect(trial).toContain("  else c = ${isThing(kind) ? 'as_ ? grown_ : reflects(c) * light' : 'reflects(c) * light'};\n");
+    expect(trial).toContain("${kind === KIND.far ? '  vec3 lin_ = c;\\n' : ''}  c = asSeen(c);");
     expect(trial).toContain('  if (v_kind == 3) c = stone(v_at, u_eyeAt, reflects(c), n, open_, 1.0);');
     expect(trial).toContain('  vec3 own = reflects(mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002)));');
     const forest = source('forest.ts');
@@ -113,7 +114,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     expect(source('glTrial.ts')).toContain('  float level = 1.0;');
     expect(source('canopy.ts')).toContain('  float boost = 0.8;');
     const stone = source('glsl.ts');
-    expect(stone).toContain('  vec3 shaded = u_ambient * shade * sky_;');
+    expect(stone).toContain('  vec3 shaded = LIGHT_AMBIENT * shade * sky_;');
     expect(stone).not.toContain('vec3(0.77, 0.79, 0.84)');
   });
 
@@ -142,5 +143,59 @@ describe('what the land reflects, as measured (docs/real-sky-plan/05 phase 2)', 
     expect(bright(made)).toBeCloseTo(0.35, 2);
     expect(reflects(made[0]!) / reflects(made[2]!)).toBeCloseTo(reflects(0.5) / reflects(0.25), 3);
     expect(atLeast([0.9, 0.85, 0.8], 0.35)).toEqual([0.9, 0.85, 0.8]);
+  });
+});
+
+describe('the far land and the planet from high up lit as the near land (docs/real-sky-plan/05 phase 3)', () => {
+  it('lights every place by its own height and its own star\'s height there, the terrain near pixel by pixel, nothing switched between two lights', () => {
+    const globe = source('globeGlsl.ts');
+    // (One light: the star's through the air, the sky's from its table, the brightest moon's, the stronger's straight down its way, as starLight.)
+    expect(globe).toContain('void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 from) {');
+    expect(globe).toContain('  vec3 sunDirect = star * u_sunShows * sunThrough(up, sun.y);');
+    expect(globe).toContain('  ambient = star * u_sunShows * skyLightAt(up, sun.y);');
+    expect(globe).toContain('      vec3 moonDirect = moonLight * sunThrough(up, moon.y);');
+    expect(globe).toContain('  vec3 c = reflects(g.rgb) * (ambient + direct * lit * open_ + direct * g.rgb * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));');
+    // (The 2D's rows of light, its eye used to the land, the air seen through greyed over it: gone.)
+    for (const gone of ['dayAt', 'u_day', 'landSeen', 'DAY.wide']) expect(globe, gone).not.toContain(gone);
+    expect(globe).toContain('  if (landHere) return asSeen(c * through + u_globe.z * light);');
+    expect(globe).not.toMatch(/airLight\(o, d, t0, t1, steps[^\n]*\n  through = mix/);
+    const trial = source('glTrial.ts');
+    expect(trial).toContain('  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);');
+    expect(trial).toContain('#define LIGHT_DIRECT landDirect_');
+    expect(trial).toContain('  vec3 light = LIGHT_AMBIENT * sky + LIGHT_DIRECT * lit * open_;');
+    // (The planet's land mixed in before the eye's curve, both as they are lit: only its colours and relief chosen, no disc.)
+    expect(trial).toContain('    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);\n  }` : \'\'}\n${kind === KIND.far ? \'  vec3 lin_ = c;');
+    expect(trial).toContain('    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir) + added_ * through, u_globe.x);');
+    expect(trial).not.toContain('landSeen');
+    // (The woods and stones of the terrain read the same light: canopy.ts and glsl.ts by LIGHT_DIRECT, the eye's u_direct elsewhere.)
+    for (const f of ['canopy.ts', 'glsl.ts']) expect(source(f), f).toContain('#ifndef LIGHT_DIRECT\n#define LIGHT_DIRECT u_direct\n#define LIGHT_AMBIENT u_ambient\n#endif');
+    expect(source('canopy.ts')).not.toMatch(/[^_]u_direct \*/);
+    // (The sky's light on the unit the 2D's day table had; the eye and an eclipse for the land; on foot too.)
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('if (u.u_skyLight) gl.uniform1i(u.u_skyLight, GLOBE_UNITS[1]);');
+    expect(sky).toContain('    if (u.u_eye) gl.uniform1f(u.u_eye, globe.exposure * adapt);');
+    expect(sky).toContain('        this.airAndLight(u, now.globe, now.high, this.adapt);');
+    expect(sky).not.toContain('SKY_LIGHT_UNIT');
+    const world = source('world.ts');
+    for (const gone of ['dayTable', 'TWILIGHT', 'day:']) expect(world, gone).not.toContain(gone);
+    // (The far trees' dots take the eye's night sight at their mean light, as all else does at each pixel.)
+    expect(source('forest.ts')).toContain('  v_rods = cd_ < 3.1623 ? 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945)) : 0.0;');
+  });
+
+  it('ends the star\'s light as its disc sets and leaves the sky\'s: the twilight band is the air\'s, an airless world\'s terminator sharp', () => {
+    // (Under the Earth's air: past sunset no direct light, the sky's still there, fading by -6°; nothing at all by night.)
+    const at = (deg: number) => Math.sin((deg * Math.PI) / 180);
+    const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    expect(lum(sunLeft(earth, 0, at(10)))).toBeGreaterThan(0.4);
+    expect(lum(sunLeft(earth, 0, at(-1)))).toBeLessThan(1e-3);
+    const dusk = lum(skyLightAt(earth, 0, at(-2), earthMany));
+    expect(dusk).toBeGreaterThan(1e-5);
+    expect(lum(skyLightAt(earth, 0, at(-6), earthMany))).toBeLessThan(dusk);
+    expect(lum(skyLightAt(earth, 0, at(-20), earthMany))).toBeLessThan(1e-6);
+    // (Without air: the whole disc's light while it shows, none once it has set, and no sky's light ever: no band past the terminator.)
+    const none = airLayers(world('earth', { pressure: 0 }), 0, 3_000_000);
+    expect(lum(sunLeft(none, 0, at(2)))).toBeCloseTo(1, 3);
+    expect(lum(sunLeft(none, 0, at(-1)))).toBeLessThan(1e-6);
+    for (const deg of [30, 2, -3]) expect(lum(skyLightAt(none, 0, at(deg)))).toBe(0);
   });
 });

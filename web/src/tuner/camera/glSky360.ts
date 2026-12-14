@@ -6,11 +6,11 @@ import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
-import { AIR_GLSL, DAY, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
+import { AIR_GLSL, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
-import { SKY_LIGHT, SKY_LIGHT_FS } from './skyLight.ts';
+import { manyTable, SKY_LIGHT, SKY_LIGHT_FS, skyLightAt, skyLightHigh, skyLightSun } from './skyLight.ts';
 import { ENV, SEED } from './planet.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -70,8 +70,6 @@ export class Picture implements Surface {
 export const SKY_VIEW = { wide: 256, high: 128 } as const;
 const SKY_VIEW_UNIT = 20;
 const MANY_UNIT = 21;
-/** The sky's light on the land's table (skyLight.ts): read by the land from docs/real-sky-plan/05 phase 2. */
-const SKY_LIGHT_UNIT = 22;
 /** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
 const STAR_CELLS = 180;
 const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
@@ -441,15 +439,18 @@ export class Sky360 {
   sunLeft = 1;
   private made: Made;
   private vao: WebGLVertexArrayObject;
-  private tables: { through: WebGLTexture; day: WebGLTexture; of: GlobeNow | null };
+  private tables: { through: WebGLTexture; of: GlobeNow | null };
   /** The planet's map as a cube (globeMap.ts), once it is worked out: till then one cell, never a sampler left without its kind of texture. */
   private map: { tex: WebGLTexture; water: WebGLTexture; climate: WebGLTexture; of: Planet | null } | null = null;
   /** The sky seen from the eye (SKY_VIEW), its program; where the eye was when it was made, which the sky is drawn from too. */
   private view: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; air: Aloft | null; eclipsed: number; drawnAt: number };
   /** The light scattered many times (MANY_FS), for which air it was made. */
   private many: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null } | null = null;
-  /** The light the sky sends down to the land (skyLight.ts SKY_LIGHT_FS), for which air it was made. */
-  private lightTable: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null; values: Float32Array | null } | null = null;
+  /**
+   * The light the sky sends down to the land (skyLight.ts SKY_LIGHT_FS), for which air it was made, on the unit the 2D's day table had (GLOBE_UNITS):
+   * made by the card (its program, its framebuffer), or on a card that draws no floats its twin, worked out once an air (setTables).
+   */
+  private lightTable: { made: Made | null; tex: WebGLTexture; fbo: WebGLFramebuffer | null; of: GlobeNow['air'] | null; values: Float32Array | null } | null = null;
   /** Whether the card draws in floats: the sky's light kept as it is, the eye metering it. */
   private readonly fine: boolean;
   /**
@@ -521,7 +522,7 @@ export class Sky360 {
       gl.activeTexture(gl.TEXTURE0);
       this.many = { made: program(gl, VS, MANY_FS), tex, fbo, of: null };
       const lightTex = gl.createTexture()!;
-      gl.activeTexture(gl.TEXTURE0 + SKY_LIGHT_UNIT);
+      gl.activeTexture(gl.TEXTURE0 + GLOBE_UNITS[1]);
       gl.bindTexture(gl.TEXTURE_2D, lightTex);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, SKY_LIGHT.sun, SKY_LIGHT.high);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -555,7 +556,8 @@ export class Sky360 {
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
       return tex;
     };
-    this.tables = { through: table(TABLE.sun, TABLE.high), day: table(DAY.wide, 2), of: null };
+    this.tables = { through: table(TABLE.sun, TABLE.high), of: null };
+    if (!this.lightTable) this.lightTable = { made: null, tex: table(SKY_LIGHT.sun, SKY_LIGHT.high), fbo: null, of: null, values: null };
     // (No clouds in Play in 3D for now: the 2D game's, drawn here into two pictures of the sky ahead and behind, taken out, the owner's request,
     // 2026-12-11.)
   }
@@ -583,6 +585,7 @@ export class Sky360 {
   skyLightRead(): Float32Array | null {
     const made = this.lightTable;
     if (!made?.of) return null;
+    if (!made.fbo) return made.values;
     const gl = this.gl;
     const out = new Float32Array(SKY_LIGHT.sun * SKY_LIGHT.high * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, made.fbo);
@@ -612,7 +615,7 @@ export class Sky360 {
     // The sky's light on the land, once for each air, from the light scattered many times made above (skyLight.ts; docs/real-sky-plan/05): the star
     // overhead the planet's top and as 1, no moon, no glow of its own (the place is moved round the planet in its place, its star's light added after).
     const table = this.lightTable;
-    if (table && many && many.of === air.globe.air && table.of !== air.globe.air) {
+    if (table?.made && table.fbo && many && many.of === air.globe.air && table.of !== air.globe.air) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, table.fbo);
       gl.viewport(0, 0, SKY_LIGHT.sun, SKY_LIGHT.high);
       gl.useProgram(table.made.p);
@@ -734,7 +737,17 @@ export class Sky360 {
     };
     const { of } = this.tables;
     put(GLOBE_UNITS[0], this.tables.through, TABLE.sun, TABLE.high, of ? null : airMassTable(globe.air));
-    put(GLOBE_UNITS[1], this.tables.day, DAY.wide, 2, of?.day === globe.day ? null : globe.day);
+    // The sky's light on the land (skyLight.ts), on the unit the 2D's day table had: the card's, made for each air in see(); without floats, its twin worked
+    // out here once an air (some 1024 places of the sky over the land, each its own ways: a second or so, once).
+    const light = this.lightTable!;
+    if (!light.made && light.of !== globe.air) {
+      const values = new Float32Array(SKY_LIGHT.sun * SKY_LIGHT.high * 4);
+      const many = manyTable(globe.air);
+      for (let j = 0; j < SKY_LIGHT.high; j++)
+        for (let i = 0; i < SKY_LIGHT.sun; i++) values.set([...skyLightAt(globe.air, skyLightHigh(j, globe.air.top), skyLightSun(i), many), 1], (j * SKY_LIGHT.sun + i) * 4);
+      put(GLOBE_UNITS[1], light.tex, SKY_LIGHT.sun, SKY_LIGHT.high, values);
+      [light.of, light.values] = [globe.air, values];
+    } else put(GLOBE_UNITS[1], light.tex, SKY_LIGHT.sun, SKY_LIGHT.high, null);
     this.tables.of = globe;
     gl.activeTexture(gl.TEXTURE0);
   }
@@ -851,7 +864,7 @@ export class Sky360 {
     const gl = this.gl;
     // (Two samplers are never left on one unit with another kind of texture.)
     if (u.u_through) gl.uniform1i(u.u_through, GLOBE_UNITS[0]);
-    if (u.u_day) gl.uniform1i(u.u_day, GLOBE_UNITS[1]);
+    if (u.u_skyLight) gl.uniform1i(u.u_skyLight, GLOBE_UNITS[1]);
     if (u.u_frame) gl.uniformMatrix3fv(u.u_frame, false, (aloft ? frameAt(aloft.up) : frameAt([0, 1, 0])).flat());
     const planet = planetMade();
     if (u.u_map) {
@@ -883,11 +896,12 @@ export class Sky360 {
     if (u.u_here) gl.uniform4fv(u.u_here, (planet?.here ?? HERE).slice(0, 4));
     if (!aloft) {
       if (u.u_globe) gl.uniform4f(u.u_globe, 0, 0, 0, 0);
-      // (Its sun and level ground's light by how high that stands, on foot too: its sea and its shores had none, lit as by a sun on the horizon at any hour, 2026-12-12.)
-      const now = this.view.air?.globe;
-      if (now && u.u_sunAt) {
-        this.setTables(now);
-        gl.uniform3fv(u.u_sunAt, now.sun);
+      // (Its air and its light on foot too: the terrain lit pixel by pixel by them (globeGlsl.ts starLitAt), its sea and shores too (they had none, lit as
+      // by a sun on the horizon at any hour, 2026-12-12).)
+      const now = this.view.air;
+      if (now) {
+        this.setTables(now.globe);
+        this.airAndLight(u, now.globe, now.high, this.adapt);
       }
       return;
     }
@@ -897,6 +911,12 @@ export class Sky360 {
     // (The eye as it has adapted (`metered`): one exposure for the sky and the land, from the ground to space; its tables drawn for a day's eye.)
     if (u.u_globe) gl.uniform4f(u.u_globe, aloft.space, y / RADIUS, globe.exposure * (as === 'raw' ? 1 : this.adapt), space);
     if (u.u_adapted) gl.uniform2f(u.u_adapted, as === 'raw' ? 1 : this.adapt, as === 'raw' ? 0 : SUN_CD / (globe.exposure * this.adapt));
+    this.airAndLight(u, globe, high, as === 'raw' ? 1 : this.adapt);
+  }
+
+  /** The planet's air, its star's and its brightest moon's light, the eye's opening (`adapt`: its adaptation), for a program in use, so high (m). */
+  private airAndLight(u: Made['u'], globe: GlobeNow, high: number, adapt: number) {
+    const gl = this.gl;
     if (u.u_sunAt) gl.uniform3fv(u.u_sunAt, globe.sun);
     const a = globe.air;
     if (u.u_airs) gl.uniform4f(u.u_airs, a.gas, a.dust, a.top, smooth(5000, 16_000, high));
@@ -915,6 +935,9 @@ export class Sky360 {
     if (u.u_moonAt) gl.uniform3fv(u.u_moonAt, globe.moonLight.at);
     if (u.u_airglow) gl.uniform3fv(u.u_airglow, globe.airglow.light);
     if (u.u_glowAt) gl.uniform2f(u.u_glowAt, ...globe.airglow.at);
+    // (The land's light in the sky's units, as the eye is open (globeGlsl.ts starLitAt): the sky's exposure times its adaptation; an eclipse's share.)
+    if (u.u_eye) gl.uniform1f(u.u_eye, globe.exposure * adapt);
+    if (u.u_sunShows) gl.uniform1f(u.u_sunShows, 1 - this.view.eclipsed);
   }
 
   /** What SKY_GLSL needs, for a program in use. */

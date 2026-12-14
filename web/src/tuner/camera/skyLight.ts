@@ -54,7 +54,7 @@ void main() {
 /** GLSL (after AIR_GLSL's uniforms): the sky's light on level ground so high (radii), the star's height's sine there, per unit of the star's light. */
 export const SKY_LIGHT_GLSL = `uniform sampler2D u_skyLight;
 vec3 skyLightAt(float high, float sun) {
-  vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / u_airs.z, 0.0, 1.0)));
+  vec2 at = vec2(0.5 + 0.5 * sign(sun) * sqrt(min(1.0, abs(sun))), sqrt(clamp(high / max(u_airs.z, 1e-9), 0.0, 1.0)));
   return textureLod(u_skyLight, (at * vec2(${SKY_LIGHT.sun - 1}.0, ${SKY_LIGHT.high - 1}.0) + 0.5) / vec2(${SKY_LIGHT.sun}.0, ${SKY_LIGHT.high}.0), 0.0).rgb;
 }`;
 /** Where its columns and rows are, as the shaders read them: air.ts's (the star's height's sine from -1 to 1, finer near the horizon; the height to the air's top). */

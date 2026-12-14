@@ -1,7 +1,7 @@
 // The light on the trial's land (glTrial.ts), from the game's own sky (lib/atmosphere.ts): the 2D scene multiplies all by one colour; here the same light, as level ground
 // has it, is shared out between what shines from one way (the sun, or at night the brightest moon: shadows, warm sides) and the whole sky (the shade's blue). Nothing is added. Pure.
 import type { Rgb } from '@stargate/shared';
-import { TONE_GLSL } from './globeGlsl.ts';
+import { REFLECTS_GLSL, TONE_GLSL } from './globeGlsl.ts';
 
 export type V3 = readonly [number, number, number];
 export type LandLight = {
@@ -52,14 +52,7 @@ export function lightOf({ light, moonless, sky, sun, moons, shows, wash }: { lig
  * REALISTIC light behavior").
  */
 export const LAND_SEEN_GLSL = `${TONE_GLSL}
-#ifndef LAND_SEEN_GLSL_
-#define LAND_SEEN_GLSL_
-vec3 reflects(vec3 c) {
-  c = clamp(c, 0.0, 1.0);
-  return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
-}
-#endif
-`;
+${REFLECTS_GLSL}`;
 /** What a colour as written (sRGB, 0 to 1) reflects of the light: LAND_SEEN_GLSL's `reflects`. */
 export const reflects = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const times = (a: V3, b: V3): V3 => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];

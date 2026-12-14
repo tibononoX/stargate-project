@@ -50,10 +50,11 @@ after the biomes plan's phases 2 and 3.
 The owner flew from 1,000 km down to the ground on an airless world ("atmosphere issues, LOD transitions quircks, terrain shadow square bug, bad
 transitions and even pattern textures just before looking at the close ground"). Seen in it, by height:
 - **From space (1,000 to 700 km)**: ~~a blue rim of air along its limb and terminator~~ (mended 2026-12-14: the far land's daylight lasted to 9° under
-  the horizon and brightened its colour at a low sun, an air's twilight; with none it ends as the sun's disc sets, world.ts TWILIGHT). A disc round
+  the horizon and brightened its colour at a low sun, an air's twilight; with none it ends as the sun's disc sets; since docs/real-sky-plan/05 phase 3 the star's disc itself and no sky's light without air). ~~A disc round
   the point under one in other colours than the planet round it: the near land teal by day, dark at times, lit on the night side past the terminator, where the
   globe beyond is grey and unlit; its edge plain to see: where the land's pixels pass some 300 m it takes the globe's colours and light (litGround), nearer
-  the 2D's light at the gate's hour (docs/land-up-close-plan/10, "Not done"); to mend with the land lit by its own sun everywhere, the atmosphere's rework.
+  the 2D's light at the gate's hour (docs/land-up-close-plan/10, "Not done"); to mend with the land lit by its own sun everywhere, the atmosphere's rework.~~
+  Mended 2026-12-14 (docs/real-sky-plan/05 phase 3): one light near and far, each place its own; seen from 1000 km, no disc.
 - **At 220 km**: the land's finer relief ends at a line, the land past it smooth; a black square at the view's edge; the seas pitch black.
 - **100 to 20 km**: the relief's finer forms worm-like ridges of one size all over, a pattern rather than land (docs/LOOK_RULES.md: no marbled patterns);
   shadows pitch black, as blurred blobs apart from what casts them, hatched with dark stripes (the land's shadow map too coarse, its acne).
@@ -63,12 +64,13 @@ transitions and even pattern textures just before looking at the close ground").
   with its colour alone, ?show=albedo); each turned off, it stays: the sun's three maps, the land's own shadow (?nolandshadow), the covers' field,
   the bands' steps, its big forms' slope. The rocks' shadows seem to fall two ways across it: two suns? The owner: old terrain shadow code. Likely
   the planet's own light (litGround) laid over the land's: gone with the light's rework (the owner, 2026-12-14: "Light should come from the star(s) and
-  planetshine from moons/giants/other bodies only. No fake light on the planet or simplified version of it").
+  planetshine from moons/giants/other bodies only. No fake light on the planet or simplified version of it"). Since phase 3 (2026-12-14), at that place:
+  nothing left with the land's own shadow off; with it on, its ridges' shadows at the low sun, real. For the owner to confirm.
 - **600 to 100 m**: ~~the ground's textures a camouflage of cells~~ (mended 2026-12-14: its bare ground's patches of humus, gravel and crust, 6.5 to
   9.5 m, were drawn whole till each was 2.5 px, then cut off; now faded into their mean as the textures are, groundPaint.ts PATCHES).
 - **Everywhere**: 34 to 45 frames a second from 100 km down to 600 m (the longest frame 100 ms).
-Waits on: the light's rework for the disc and what is left of the square (the owner, 2026-12-14); the relief's line, its worm-like ridges, the black
-  blurred shadows and the frame rate after it.
+Left (the light's rework done for the disc and the square, 2026-12-14): the relief's line, its worm-like ridges, the black blurred shadows, the
+  frame rate.
 
 ### An airless world from above and from space in Play in 3D (seen 2026-12-13; on foot mended the same day)
 On foot an airless world is lit now (its air had made NaN of the whole view: air.ts EMPTY_AIR_HEIGHT), its sky black, its shade the ground's bounce

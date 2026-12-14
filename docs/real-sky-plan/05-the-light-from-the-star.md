@@ -52,8 +52,7 @@ One light, physical, the same for every pixel near or far, in the sky's own unit
 
 One at a time, each with the owner's OK before the next.
 
-1. **The sky's light, per world, from its air** (done, 2026-12-14: skyLight.ts, test/skyLight.test.ts; its table on unit 22 till phase 3 frees
-   unit 8). Its twin, light on level ground per unit of the star's: on the Earth's air 9 % of it the sky's with the sun at 60°, 18 % at 20°, 55 %
+1. **The sky's light, per world, from its air** (done, 2026-12-14: skyLight.ts, test/skyLight.test.ts; its table on unit 8 since phase 3). Its twin, light on level ground per unit of the star's: on the Earth's air 9 % of it the sky's with the sun at 60°, 18 % at 20°, 55 %
    at 5°, blue; under Mars's 36 % at 60°, reddish; nothing without air. The card's table on world 3000 agrees with its twin on that air within
    2 to 18 % by day, blue for blue; past sunset the card's is darker (the twin's many-scattering in eighths of the star's height smears the day
    into it): 3e-4 of the day at -3°, near the measured 40 lux in 100,000. On P3W-451 all of it 0. The table of the light the sky sends down, by height and the star's height there (RGB; with
@@ -81,10 +80,26 @@ One at a time, each with the owner's OK before the next.
    reflected a fixed dark crown's light, its share over that a brightening of 1.6 to 3; now each takes it at what its own pictures reflect times
    its leaves' tint now (canopy.ts's means), linear, and the screen's encoding at each pixel colour by colour. The gate's worn edges take the
    eye's curve at a mean grey (close to it). The eye meters the land by the world's palette on the whole, not the cover under it.
-3. **The far land and the planet from high up by the same light.** `litGround` takes the same light at each point of the globe (its own star's
-   height, its own height): the terminator falls where the star sets, the twilight band is the sky's light, nothing switches between two lights:
-   the `planet` mix chooses only which land's colours and relief are drawn, never its light (no disc). Gone: the `dayAt` table, world.ts
-   `TWILIGHT`, `landSeen`, the greyed transmittance over the land.
+3. **The far land and the planet from high up by the same light** (done, 2026-12-14). globeGlsl.ts `starLitAt`: light.ts starLight's at each
+   place, its own height and its own star's and moon's height there (the chart's axes carried there: some 2° apart 200 km off, much of the
+   light at a low sun): the star's through the air (`sunThrough`, gone as its disc sets), the sky's from phase 1's table (now on the unit the
+   2D's day table had, an old card's twin worked out once an air), the brightest moon's, the stronger's down its way, for the eye as it is open
+   (`u_eye`, an eclipse's `u_sunShows`, set on foot too). `litGround` lights the planet's land by it in the near land's bands, returns it before
+   the eye's curve; the terrain near is lit by it pixel by pixel too, its woods and stones with it (glsl.ts and canopy.ts read `LIGHT_DIRECT`,
+   `LIGHT_AMBIENT`: the terrain's own there, the eye's `u_direct` elsewhere). The `planet` mix chooses only which land's colours and relief are
+   drawn, before the curve, both as lit. From high up the land, what the air lets through of it and the air's own light go through the eye's
+   curve at once (`asSeen(land * through + light)`); the sea's glint a rough mirror's (Blinn's, Schlick's share). The far trees' dots take the
+   eye's night sight at their mean light (they had stayed green under the moon). Gone: the `dayAt` table and world.ts `dayTable`, `TWILIGHT`,
+   `landSeen`, the greyed transmittance over the land and over the dots. Seen in the browser pane: world 3000 from 6000 km at noon, its
+   continents, seas and glint, softened by its air, no disc round the gate; from 40 km its evergreen forest veiled blue-grey by its hazy air
+   (its haze 0.17 of optical depth in green over the gas's 0.1: the twin gives the air's light a top-of-air reflectance of 0.07 in green, 0.14
+   in blue, the forest's own some a third of what reaches the eye); P3W-451 from 1000 km, its terminator sharp and ragged with relief, no blue
+   band, no disc; at the backlog's place of the straight shade edge (60.48° N 134.53° E, the gate's hour 10) no edge left with the land's own
+   shadow off, its ridges' real shadows with it on; world 3000 at a 5° sun from 300 m and by moonlight from 2 km, near and far one light. The
+   terrain 2.15 to 2.4 ms a frame at 60 m (2.17 to 2.26 before), 6.9 ms from 2 km by day and by night (tests: test/skyLight.test.ts,
+   test/skyAir.test.ts, test/terrainCoasts.test.ts). Left: the eye meters the land by the world's palette, not the cover under it (bright
+   sand a little too bright); an airless world's shade gets no light back from its sunlit ground; the many-scattering table's ground reflects
+   25 % under every air (Hillaire's), a bit much over dark woods.
 4. **The other bodies' light.** Every moon (not only the brightest), a giant the world goes round, a second star, from shared sky.ts
    `systemSky`; on the land, in the sky and in the eye's meter; eclipses dimming each.
 5. **The night and what lights it besides.** Starlight and the airglow on the land; the torch and the gate's spill in the same units (their light
@@ -95,7 +110,8 @@ One at a time, each with the owner's OK before the next.
 ## Rules it keeps
 
 - No world's own number in a shader's text: the new tables and lights through uniforms or the World_ block (worldPrograms.test.ts).
-- What is unseen is not drawn; frame rate kept: the table is made once a world, the land reads it once a pixel (no more reads than `dayAt` had).
+- What is unseen is not drawn; frame rate kept: the table is made once a world; the terrain reads it and the air's table once a pixel each (twice
+  each by night), its frame time unchanged (phase 3).
 - The 2D game keeps its own light: lib/atmosphere.ts is the 2D's and stays as it is; Play in 3D stops reading it for the land.
 - No clouds in Play in 3D for now (the owner, 2026-12-11): when they come back, their light and their shade from the same air.
 

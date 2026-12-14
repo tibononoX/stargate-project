@@ -1,7 +1,7 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
 import { landCover, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
-import { nightGlow, optics, plainLight, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
+import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
@@ -9,7 +9,6 @@ import type { SkyNow } from './glSky360.ts';
 import { airLayers } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, heavensAt, litShare, sunOnMoon, type Heavens } from './heavens.ts';
-import { DAY } from './globeGlsl.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, type LandLight } from './light.ts';
 import { BODY, ENV, SEED, onPlaced } from './planet.ts';
@@ -95,43 +94,6 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
 }
-/**
- * How far the moment may go before the light's table is worked out again, ms of its time: it changes only with the weather and the air (the sun's height is
- * its column), and working it out takes some 4 ms, too much for every beat as Play in 3D's clock runs (dayClock.ts).
- */
-const DAY_TABLE_EVERY = 30_000;
-let lastDay: { kind: WeatherKind; time: number; placed: number; table: Float32Array } | null = null;
-let placedCount = 0;
-/** The light on level ground by the sun's height (globeGlsl.ts `dayAt`), in two rows: as the 2D scene has it, without its moons; as it is from space, for an eye that isn't used to the dark. */
-function dayTable(kind: WeatherKind, time: number): Float32Array {
-  if (lastDay?.kind === kind && lastDay.placed === placedCount && Math.abs(time - lastDay.time) < DAY_TABLE_EVERY) return lastDay.table;
-  const table = dayTableAt(kind, time);
-  lastDay = { kind, time, placed: placedCount, table };
-  return table;
-}
-/** Whether the world has no air at all. */
-const AIRLESS = ENV.atmosphere.pressure <= 0;
-/** How far under the horizon the far land's daylight lasts, and over it it is full, degrees: with air (its twilight), and with none (half its sun's disc). */
-export const TWILIGHT = { below: 9, above: 2, airless: 0.5 } as const;
-function dayTableAt(kind: WeatherKind, time: number): Float32Array {
-  const w = weatherAt(ENV, SEED, time, kind);
-  const [air, clock] = [weatherAir(ENV, w), { ...clockFrom(time, UP), moons: [] }];
-  // (From space its clouds are drawn over it.)
-  const clear = { ...ENV, atmosphere: { ...ENV.atmosphere, clouds: 0 } };
-  const out = new Float32Array(DAY.wide * 2 * 4);
-  for (let i = 0; i < DAY.wide; i++) {
-    const altitude = DAY.low + ((DAY.high - DAY.low) * i) / (DAY.wide - 1);
-    out.set([...of(weatherLook(skyLook(air, { ...clock, sun: { ...clock.sun, altitude } }), w).light), 1], i * 4);
-    const plain = plainLight(clear, altitude);
-    // (Its brightness as the eye has it, little of its colour but when the sun is low: the air between is seen through once more. With no air, no twilight
-    // and nothing between: its light the same colour at every height of the sun, gone as its disc sets (TWILIGHT); it had lit a blue band past the
-    // terminator of an airless world, the owner's video of P3W-451, 2026-12-14.)
-    const bright = Math.max(1e-6, 0.2126 * plain[0] + 0.7152 * plain[1] + 0.0722 * plain[2]);
-    const [tinted, lit] = AIRLESS ? [0.15, smooth(-TWILIGHT.airless, TWILIGHT.airless, altitude)] : [0.6 - 0.45 * smooth(2, 25, altitude), smooth(-TWILIGHT.below, TWILIGHT.above, altitude)];
-    out.set([...plain.map((c) => Math.min(1, 1.2 * bright ** 0.5 * (1 + (c / bright - 1) * tinted) * lit)), 1], (DAY.wide + i) * 4);
-  }
-  return out;
-}
 const AIR = airLayers(ENV, BODY.scaleHeight * 1000, RADIUS);
 /** The 3D sky's exposure, a share of the 2D's (glSky360.ts: a day's eye; it adapts from there). */
 const EYE = 0.55;
@@ -181,7 +143,6 @@ export function globeAt(time: number, kind: WeatherKind) {
     airglow: airglowOf(),
     refract: REFRACT,
     air: AIR,
-    day: dayTable(kind, time),
     star: starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation) as unknown as V3,
     // (Less than the 2D's: its curve whitens a bright blue sky, this one keeps it blue, so the same exposure ran it into its shoulder, the sun's aureole a white blot.)
     exposure: EXPOSED * EYE,
@@ -204,5 +165,4 @@ export const COLORS: Colors = coloursOf();
 onPlaced(() => {
   Object.assign(COLORS, coloursOf());
   lastHeavens = null;
-  placedCount++;
 });

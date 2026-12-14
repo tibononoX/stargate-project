@@ -370,6 +370,7 @@ flat out uvec4 v_its;
 flat out uvec4 v_light;
 // (One over what its crown reflects on the whole: its light below is as the eye sees it on that.)
 flat out float v_tone;
+flat out float v_rods;
 // Drawn as a group (forestGroups.ts): 1, the height of its picture (2 bits: GROUPS.views), its half of the planet; a fir's leaves now.
 flat out uvec2 v_group;
 ${GROUPS_GLSL}
@@ -472,14 +473,9 @@ void main() {
   if (g > 0.0) {
     vec3 through, shines;
     airAlong(u_frame[1] * (1.0 + u_globe.y), u_frame * -toward, 0.0, off / R_, 8, through, shines);
-    // (What the eye has adapted to of it, over a bright planet from high up: the land's landSeen, at about a tree's own colour.)
-    vec3 seen = vec3(1.0);
-    if (u_adapted.x > 0.0 && u_adapted.x < 0.5) {
-      // (A crown, or as many of its leaves as are on it now, its bare branches seen through the rest: its year, treeYear.ts.)
-      vec3 its = clamp(mix(vec3(${BARE_CROWN.join(', ')}), vec3(0.16, 0.22, 0.1) * leaf * look_.rgb, look_.a) * (shade + 0.5 * more), 0.001, 0.999);
-      seen = (1.0 - pow(1.0 - its, vec3(2.0 * u_adapted.x))) / its;
-    }
-    left = mix(left, through * (1.0 - shines) * seen, g);
+    // (As the land's: the air's colour as it is, its light laid over; no more dimmed as the 2D's land was for an eye used to the day, docs/real-sky-plan/05
+    // phase 3.)
+    left = mix(left, through * (1.0 - shines), g);
     added = mix(added, shines, g);
   }
   // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
@@ -495,6 +491,10 @@ void main() {
   shade *= seenAs_;
   more *= seenAs_;
   v_tone = 1.0 / bright_;
+  // (The eye's night sight at its mean light, as asSeen has it at each pixel of all else: its colours going to a blue-grey in the dark. Left out
+  // with the curve, the far trees stayed green in the moonlight, 2026-12-14.)
+  float cd_ = u_adapted.y > 0.0 ? mean_ * u_adapted.y : 1e9;
+  v_rods = cd_ < 3.1623 ? 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945)) : 0.0;
   v_light = uvec4(in30(shade * left), in30(more * left), in30(added), uint(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (uint(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8)
     | (uint(kind / ${VARIANTS} * 2 + treeSouth(a_tree)) << 16) | (uint(look_.a * 255.0 + 0.5) << 24));
 }`;
@@ -503,6 +503,7 @@ ${LAND_SEEN_GLSL}
 flat in uvec4 v_its;
 flat in uvec4 v_light;
 flat in float v_tone;
+flat in float v_rods;
 flat in uvec2 v_group;
 precision highp sampler2DArray;
 // Each tree's look now (impostorLooks): a group's pixel's kind's tint and leaves. The first layer of the groups' pictures (bakeGroups).
@@ -577,7 +578,8 @@ void main() {
   // phase 2.)
   vec3 col = reflects(is_ > 0 ? yearColour(year_, is_, k_) : c.rgb / c.a * (leaf ? leafC : vec3(1.0))) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
-  vec3 t_ = clamp(richer(col), 0.0, 1.0);
+  vec3 r_ = richer(col);
+  vec3 t_ = clamp(mix(r_, dot(r_, vec3(0.02, 0.55, 0.43)) * vec3(0.75, 1.02, 1.55), v_rods), 0.0, 1.0);
   vec3 s1_ = sqrt(t_);
   vec3 s2_ = sqrt(s1_);
   o = vec4(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_ + from30(v_light.z), vec3(1.0)), c.a);
