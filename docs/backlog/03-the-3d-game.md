@@ -126,3 +126,10 @@ Gas giants drawn with proper volumetric clouds. Till then they keep their look: 
 docs/real-sky-plan/05 phase 4), a system's other giants plain discs of their kind's colour in Play in 3D's sky (docs/real-sky-plan/08, its phase 4 put
 off for this: "that's for later, so let them keep their current visual for now").
 Waits on: its turn.
+
+### Walking out on a small moon (docs/real-sky-plan/11 phase 4; the owner, 2026-12-14: "Walking out on small moon is postponed for now")
+Stepping out of the jumper onto a small moon (under 300 km, drawn as the rock it is: camera/rock.ts, glRock.ts) and walking on it: down towards its
+middle, changing as one walks round it; its pull a thousandth of a g and less, so walking is bounding and a hard jump sends one off it, into orbit round
+it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); the jumper's frame one's own inside it (jumperFly.ts tiltOf); no air, one's steps heard through
+one's boots alone (lib/ambience/engine.ts). What is there: the rock's ground from its middle any way (rock.ts `rockRadius`), its pull, the jumper landed
+on it and carried with its turning (phases 2 and 3). Waits on: the owner.

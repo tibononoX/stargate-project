@@ -101,7 +101,8 @@ newtonian physics and render for those too so the player can interact", and "Rew
    nine radii, brighter, at most three in ten of its cells (`RAYED`: every small one is young under the equilibrium, few show rays). Not in it: its mesh's
    large young craters' rays (at the Moon's chronology one in some thousands is young), the leading side hit more. A steep fresh wall (some 45°) is
    one the jumper tips on, its legs alone touching (its tests land on a level place).
-4. **Stepping out on it.** The character on a small rock: down towards its middle, changing as one walks round it; its pull a thousandth of a g and less,
+4. **Stepping out on it.** **Put off, 2026-12-14** (the owner: "Walking out on small moon is postponed for now"): in docs/backlog/03-the-3d-game.md,
+   "Walking out on a small moon". The character on a small rock: down towards its middle, changing as one walks round it; its pull a thousandth of a g and less,
    so walking is bounding, and a hard jump sends one off it, into orbit round it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); its frame one's
    own as the jumper's is inside it (jumperFly.ts: "inside it, its frame is one's own"). No air: no sound but through one's own body, one's steps on its
    ground heard through one's boots (lib/ambience/engine.ts, as everywhere).
