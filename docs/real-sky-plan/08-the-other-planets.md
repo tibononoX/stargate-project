@@ -134,14 +134,26 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
 9. **Only by ship**. In play the free camera stays within its planet's sphere (out past it only as a tool, an address's word); the other planets reached by
    flying a ship there (the puddle jumper's flight, jumper-plan/09, its own phases in another branch), what is seen and heard handed with it.
 
+**How a ship goes fast between them** (the owner, 2026-12-14: "We'll have the ships go fast in a similar way Supercruise does in Elite Dangerous"). Elite
+Dangerous's Supercruise, as its wiki has it: at most 2,001 c, out of reach of any body, some 57 minutes to get there; how fast one may go set by how near the
+bodies are and whether one heads towards or away from them (towards, slower; away, faster). Ours the same in kind, its numbers ours, set to our systems on
+the owner's word:
+- **Into it** clear of a planet's pull (some radii out, over its air), from the ship's own flight; never near the ground.
+- **Its speed** grows on its own as one keeps going, faster the faster one goes, up to its most in open space; at each place a most it may go, by its distance
+  from every body of the system and their masses (a planet's, a moon's, a giant's, a sun's), lower heading towards one: so one slows of oneself coming up to
+  a planet, and goes on fast past it or away from it. In a tight red dwarf system its neighbours seconds to a minute apart, a wide system's a few minutes.
+- **Out of it** near the one aimed for, slow enough there: one drops out at its edge, on the ship's own flight, whence phase 8 lands it; too fast, one goes
+  past and comes round. Where it is drawn: phase 6's frame (each body from where the eye is), the stars among which one goes still, each planet by its
+  stage (its dot, its disc, its ball) as it comes.
+- In phase 6 the free camera goes by it out in space (to try it before the ship flies); in phase 9 the ship alone.
+
 ## For the owner to choose
 
 - Phase 4's giants: settled, 2026-12-14 (the owner): plain discs of their colour for now, no faces by seed; their real look volumetric clouds, later.
 - Going there: settled, 2026-12-14 (the owner): flown there through space, by ship only, no gates; each planet loaded only once it is big enough to show
   its detail. Where one lands: where the ship sets down.
-- How long a trip takes (phase 6 on): at a ship's real speeds (in the show the jumper has no faster drive; a tight red dwarf system's neighbours some
-  0.01 AU apart, hours away, a wide system's months), or by a quantum drive's jump as in Star Citizen, the owner's reference for how things feel (some
-  0.2 c: a tight system's neighbours seconds away, a wide one's tens of minutes), or the clock sped up on the way.
+- How long a trip takes: settled, 2026-12-14 (the owner): as Elite Dangerous's Supercruise ("How a ship goes fast between them", above); its numbers to
+  set by trying them.
 - Phase 6 before the jumper flies: the free camera carrying the eye out there till the ship can (phase 9 then shuts that to play).
 
 ## Rules it keeps
@@ -164,6 +176,8 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
 - NASA's planetary fact sheets: Venus's Bond albedo 0.76 to 0.77, geometric 0.689.
 - Bohren, C. F. (1987), Am. J. Phys. 55, 524: a layer's two-stream reflectance; Russell, H. N. (1916), ApJ 43: the Lambert sphere's phase law;
   Allen's Astrophysical Quantities: the Moon's (as in [05](05-the-light-from-the-star.md)).
+- The Elite Dangerous Wiki, Supercruise (https://elite-dangerous.fandom.com/wiki/Supercruise, as a search quoted it, 2026-12-14; the page itself refused us):
+  its most 2,001 c, some 57 minutes to reach it, how fast one may go set by how near the bodies are and one's heading.
 - Patterson, G. W. et al. (2010), Global geological mapping of Ganymede, Icarus 207, 845: its light terrain some two thirds of it (kit.ts `ICY`).
 - Chandrasekhar, S. (1960), Radiative Transfer (Dover): single scattering in a flat layer (planetAir.ts `faceAir`); Lommel and Seeliger's law for a dusty
   ground.
