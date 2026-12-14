@@ -145,3 +145,43 @@ The HUD as bright as they let it be. Then "in external view show the hud at the 
 over all the rest (glHudPane.ts drawOnScreen, ON_SCREEN), what is said moved up over it; then "Make the HUD a smaller in external view": a third of
 the view's width at most, and at most 512 px. And "remove this hint at the top right corner too": no
 "Menu Esc" in the corner (Esc opens the menu as before); at the DHD the way back stays there.
+Its lamps in stages, with a clip of the show: "going in the aft = roof aft lights turns on / Entering the cockpit = cockpit roof lights turns on /
+Approching the chairs = side lights turn on / Sitting in pilot/copilot seat = dashboard turns on" (jumperHere.ts lampsAsked: four groups, each only with
+those before it, each kept till one leaves; LAMPS_AT.sides 0.8 m forward of the bulkhead, every seat beyond it); "Side lamps from the aft should be part of
+the same group as cockpit side lights". Drawn apart (glShip.ts): the lamps overhead of each room and their beams (u_power), the side lamps (its bays' lamps
+and grooves in both rooms, the cockpit's white panels, their warm light) and the cockpit's dashboard (its desks, its console, the dash, their pale light):
+u_panels, what glows split by where it is (COCKPIT_GLOWS). "just add a toggle for each groups of light in the viewer": the 3D models' jumper, four
+(?unlit=aft, cockpit, sides or dash too). Seen there, each group out in turn. "there's a gap in the model" (with a still): the wall between its rooms
+left the black recess along the walls open by 1.5 cm at its heads, the sky seen through; its faces now go out to 1.125 m (bulkhead.ts OUT), seen closed.
+Then, at night: "You need to rework how dim the lights are at night tho, right now it's still too bright": lower at night (LAMPS_DIM.least 0.001, down as
+the light outside to the power 0.65) and, as dimming alone left the eye opening up for them, the eye metered at night by the lamps' own glow too
+(cabinFor `night`, CABIN.glow): the walls dim round them; "now too dim ... bumped them up a bit more": CABIN.night 0.45 of that glow; "make the side
+lights a tad warmer" (glShip.ts SIDE_WARM: their light 1, 0.8, 0.57, their faces times 1, 0.94, 0.84). "Under daylight they're too dim" (the aft cabin
+lit by its lamps overhead alone till one nears the seats): its grooves' lamps, lighting its vault, kept with its lamps overhead (room.ts Tube `roof`,
+the second channel the cockpit gives its desks). Seen headless at night, seated and standing aft; at noon with all lit; the aft cabin by day with its
+lamps overhead alone, not seen. "Based on the video, add the sounds of each lights turning on", "Make the sounds much closer to the original
+recordings" (jumperLampSounds.ts): the clip's sound measured every 50 ms against the ship's hum round it (56 and 173 Hz), each made again of tones and
+bands of noise, not taken from it: the lamps overhead a swell of noise, most of it 150 to 600 Hz, a hiss at its end, stopped short at 0.6 s; the side
+lamps the ship's hum coming up, then close tones from 0.9 to 1.4 kHz beating; the dashboard the hum at 176 Hz and a cluster of tones sweeping from
+600 Hz to 4.5 kHz. Rendered offline in the browser as the game plays them and set beside the clip band by band: within a few dB, the lamps overhead's
+highs some 5 to 10 dB over. Heard through the place (audio.ambiencePlay, a strike). "make the lamps follow the hum when they turn on, progressively":
+each group's light up over its sound's swell (LAMP_RISE: 0.6, 0.5, 0.52 s), down in 0.1 s.
+"inside wall makes the player crouch when too close" (a clip, by the wall between its rooms): the walker crouches under anything over him lower than his
+height (lib/character moves.ts, ceilingAt); the wall leans, its head over the aft cabin's floor up to 0.6 m, and the shells and lamps under the vaults by
+its walls hang at 1.71 to 1.79 m. Inside it (within its walls, from just behind its ramp's hinge to its nose) what hangs between a step and a man's
+height is now taken by the walker as a wall to the floor (jumperHere.ts lowOf, INSIDE): stopped where his head would meet it. Checked on its solid built
+in node: nothing new in the way down its middle, its open doorway clear, its way in with the ramp down clear (all 1.87 m and over); not walked in the game.
+"the sounds aren't quite right yet", then a link to the Carter Addon Pack's jumper sounds (github.com/RafaelDeJongh/cap_resources, sound/jumper; its
+licence unstated, so used only as references, kept out of the repository): its jumperwalkin2.wav is the clip's side lamps' sound and its
+puddlestartup2.wav the dashboard's, clean. Measured every 50 ms (each tone, its height and level) and made again of tones: both carry a low hum the
+clip's measure had taken away with the ship's own (53 Hz stepping to 76 for the side lamps, 47 stepping to 64, 88 and 70 for the dashboard, the loudest
+of each), then the side lamps' close tones from 0.8 to 1.4 kHz, their middle moving, and the dashboard's sweep from 510 Hz to 2.8 kHz by 0.6 s, then
+3.2. Set beside them tone by tone: within some 3 dB at each moment. The lamps overhead's has no match there (its startup.mp3 is the ship's power, its
+jumperpowerdown.wav mostly hum): kept as made after the clip.
+"Make the roof sounds much more inline with the lamp sounds": the lamps overhead's made of tones as the others are, no noise: the hum rising first (59
+Hz, 118 over it), then close tones from 270 to 920 Hz where the clip's had its strongest, swelling, a touch of 1.94 kHz, stopped short at 0.6 s; some
+-25 dB at its loudest. "the dashboard light should only be on if someone is in the front seats, if those seats are empty then the dashboard is powered
+off": its dashboard lit only while a pilot's seat is taken, powered or not (lampsAsked `seated`, not kept; CameraTrial.tsx), its sound each time.
+"Just make the cockpit roof sound a little bit different", "let them fade longer, they stop too abrutply": the cockpit's lamps overhead a step higher
+(its hum 66 Hz, its tones 12 % higher and spread a little: roofOf), the aft's as before; every lamp sound fading over some 0.3 s at its end, no longer
+cut short (rendered offline: down 25 dB in 0.2 s, gone by 0.4 s).

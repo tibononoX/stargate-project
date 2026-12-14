@@ -20,6 +20,11 @@ const DARK: V3 = [0.03, 0.03, 0.032];
 /** The shape sunk in it beside its doorway (out from the middle, up), from its foot by that round: up the near side to its point, down the far one; how deep. */
 const SUNK: readonly P2[] = [[0.432, 0.37], [0.432, 0.886], [0.507, 0.95], [0.512, 1.551], [0.615, 1.464], [0.617, 1.186], [0.677, 1.236], [0.677, 0.87], [0.553, 0.777], [0.553, 0.652], [0.677, 0.526], [0.677, 0.37]];
 const DEEP = 0.016;
+/**
+ * How far out its faces go, into the walls either side (m from the middle): past the back of the black recess along them under their vaults (room.ts
+ * RECESS, 1.115), which its faces left open by 1.5 cm at their heads, the sky seen through (the owner, 2026-12-14: "there's a gap in the model").
+ */
+export const OUT = 1.125;
 /** Across its doorway's lining, from its aft face to its fore one: the two grooves' edges, so much of its thickness; how deep they are; its screws, so far apart. */
 const GROOVES: readonly P2[] = [[0.29, 0.45], [0.54, 0.7]];
 const GROOVE = 0.02;
@@ -57,7 +62,7 @@ export function bulkhead({ fore, aft, lining }: { fore: Mesh; aft: Mesh; lining:
       const on = (p: readonly P2[]) => p.map(([x, h]): P2 => [side * x, h]);
       // (Its face in two, either side of what is sunk in it.)
       const [foot, tip] = [SUNK[0]!, SUNK[3]!];
-      for (const part of [[[half, 0], [foot[0], 0], ...SUNK.slice(0, 4), [tip[0], 2.13], [0, 2.13], [0, high], [half, high]], [[foot[0], 0], [1.1, 0], [1.1, 1.72], [0.8, 2.13], [tip[0], 2.13], ...SUNK.slice(3), foot]] as P2[][]) mesh.shaded(surf, on(part), 0, mul(IN, shade), MAT.cabin, () => 1, 0.14);
+      for (const part of [[[half, 0], [foot[0], 0], ...SUNK.slice(0, 4), [tip[0], 2.13], [0, 2.13], [0, high], [half, high]], [[foot[0], 0], [OUT, 0], [OUT, 1.72], [0.8, 2.13], [tip[0], 2.13], ...SUNK.slice(3), foot]] as P2[][]) mesh.shaded(surf, on(part), 0, mul(IN, shade), MAT.cabin, () => 1, 0.14);
       sunken(mesh, surf, on(SUNK), DEEP, mul(IN, shade));
     }
   }

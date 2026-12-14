@@ -3,7 +3,8 @@
 // owner's test world, `?seed=18`). Where it is parked on the gate's chart, its foot on the highest ground under it; where one starts, by its ramp; how it is shown (its ramp shut till one lowers it, its door open); its levels of detail, each made once;
 // what of it one walks on and bumps into (ships/solid.ts, worked out in a worker), turned into the walker's space (lib/character/ground.ts `Solid`). Pure
 // but for `solidSoon`, which starts the worker.
-import type { Solid } from '../../lib/character/ground.ts';
+import { STEP, TALL, type Solid } from '../../lib/character/ground.ts';
+import { LAMP_RISE } from './jumperLampSounds.ts';
 import type { Lamp } from './torch.ts';
 import { makeJumper, type Jumper } from '../ships/jumper.ts';
 import { intoShip, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
@@ -51,19 +52,27 @@ export const DOWN = rampDown(STANDS);
 export const PARKED_LOOK: ShipLook = { lift: STANDS, power: { cockpit: 0, aft: 0 }, drive: 0, turn: 0, pods: 0, door: 1, head: 0, weapons: 0 };
 
 /**
- * Its lamps lit as one comes in, room by room (the owner, 2026-12-14: "When the player reaches the aft ramp entrace, the aft light turn on, when he reaches
- * the middle door, then the cockpit light up"; then: "once the two inside lights have been turned on, they only turn off when the player leaves the
- * jumper. Keep their sequence however"): each room's once his feet are within so much of its way in (m, along it from the ramp's hinge, from the wall
- * that leans), the cockpit's only with the aft cabin's; both out once he leaves, his feet so much further back than the ramp's way in (the gap between keeps
- * them from going on and off as he stands there), or out of its cabin's width or more than a step over its floor (not by its side, not on its roof).
+ * Its lamps lit as one comes in, stage by stage (the owner, 2026-12-14: "When the player reaches the aft ramp entrace, the aft light turn on, when he
+ * reaches the middle door, then the cockpit light up"; "once the two inside lights have been turned on, they only turn off when the player leaves the
+ * jumper. Keep their sequence however"; then, with a clip of the show: "going in the aft = roof aft lights turns on / Entering the cockpit = cockpit roof
+ * lights turns on / Approching the chairs = side lights turn on / Sitting in pilot/copilot seat = dashboard turns on"): the aft cabin's once his feet are
+ * within so much of its way in (m, along it from the ramp's hinge), the cockpit's lamps overhead from the wall that leans, its side lamps (in both rooms:
+ * "Side lamps from the aft should be part of the same group as cockpit side lights") from `sides` forward of it, by the seats, its dashboard only while he sits in a pilot's seat (`seated`: "the dashboard light should only be on if someone is in the front seats"), each only with those before it, each then kept; all out once he
+ * leaves, his feet so much further back than the ramp's way in (the gap between keeps them from going on and off as he stands there), or out of its
+ * cabin's width or more than a step over its floor (not by its side, not on its roof).
  */
-export const LAMPS_AT = { on: 0.5, off: 1.0, half: 1.2, over: 1.0 } as const;
-export type Lamps = { cockpit: boolean; aft: boolean };
-export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: number; z: number }): Lamps {
+export const LAMPS_AT = { on: 0.5, off: 1.0, half: 1.2, over: 1.0, sides: 0.8 } as const;
+/** Its lamps, stage by stage: its aft cabin's overhead, its cockpit's overhead, its side lamps (both rooms'), its dashboard. */
+export type Lamps = { aft: boolean; cockpit: boolean; sides: boolean; dash: boolean };
+export const LAMPS_OUT: Lamps = { aft: false, cockpit: false, sides: false, dash: false };
+export const LAMPS_ALL: Lamps = { aft: true, cockpit: true, sides: true, dash: true };
+export function lampsAsked(was: Lamps, parked: Parked, feet: { x: number; y: number; z: number }, seated = false): Lamps {
   const [x, y, z] = intoShip(parked, [feet.x, feet.y - STANDS, feet.z]);
   const within = Math.abs(x) < LAMPS_AT.half && y < FLOOR + LAMPS_AT.over;
   const aft = within && z > RAMP.hinge[1] - (was.aft ? LAMPS_AT.off : LAMPS_AT.on);
-  return { aft, cockpit: aft && (was.cockpit || z > BULKHEAD - LAMPS_AT.on) };
+  const cockpit = aft && (was.cockpit || z > BULKHEAD - LAMPS_AT.on);
+  const sides = cockpit && (was.sides || z > BULKHEAD + LAMPS_AT.sides);
+  return { aft, cockpit, sides, dash: sides && seated };
 }
 /**
  * Its lamps kept lit so long after he has left the ship, s (the owner, 2026-12-14: "When you leave the jumper, the lights should turn off after a few
@@ -75,7 +84,7 @@ export type LampsKept = { lamps: Lamps; away: number };
 export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
   if (asked.aft) return { lamps: asked, away: 0 };
   const away = was.away + dt;
-  return { lamps: away < LAMPS_AFTER ? was.lamps : { cockpit: false, aft: false }, away };
+  return { lamps: away < LAMPS_AFTER ? was.lamps : LAMPS_OUT, away };
 }
 /**
  * How much of what the eye sees is its cabin (1 within it, none outside, half way in its doorways), the light of the lamps of the room it is in there
@@ -86,33 +95,45 @@ export function lampsKept(was: LampsKept, asked: Lamps, dt: number): LampsKept {
  * Its lamps' light in it at full, lux; `glow`, its lit panels' own as the eye takes it at full, as much light on its walls (some 4000 cd/m² of a tenth of
  * what it sees); its openings' share of the day.
  */
-export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 } } as const;
+export const CABIN = { lux: 300, glow: 5000, night: 0.45, day: { aft: 0.05, cockpit: 0.15 } } as const;
 /**
  * `panels`: how lit the cockpit's panels and strips are apart from its lamps overhead (ShipLook panels). Where they are lit more than those, flown at night,
  * the eye takes their glow, most of what it sees then (the owner: "Cockpit light should be more like ambient lights at night"): kept for them, the rest of
- * the cockpit dark round them; else its lamps' light on the walls, as before.
+ * the cockpit dark round them. `night` (0 by day, 1 at night: 1 less how far its lamps are dimmed, lampsDim): as much, the glow of its lamps themselves,
+ * the brightest of what it sees once they are low (the owner: "You need to rework how dim the lights are at night tho, right now it's still too bright"),
+ * `CABIN.night` of it ("now too dim ... bumped them up a bit more"): its walls dim round them, not opened up for; by day as before.
  */
-export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit): { share: number; lux: number; day: number } {
+export function cabinFor(parked: Parked, power: ShipLook['power'], eye: { x: number; y: number; z: number }, panels = power.cockpit, night = 0): { share: number; lux: number; day: number } {
   const [x, y, z] = intoShip(parked, [eye.x, eye.y - STANDS, eye.z]);
   const s = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
   const share = s(1.15, 0.95, Math.abs(x)) * s(FLOOR + 2.3, FLOOR + 2.0, y) * s(FLOOR - 0.3, FLOOR + 0.2, y) * s(RAMP.hinge[1] - 0.5, RAMP.hinge[1] + 0.1, z) * s(4.2, 3.8, z);
   const fore = z > BULKHEAD;
-  return { share, lux: fore ? CABIN.lux * power.cockpit + CABIN.glow * Math.max(0, panels - power.cockpit) : CABIN.lux * power.aft, day: fore ? CABIN.day.cockpit : CABIN.day.aft };
-}
-/** How long its lamps take to come up and to die down, s: near at once (the owner: "near instant", then "bring down the light turn on animation easeinout to 100ms"). */
-export const LAMPS_TIME = { up: 0.1, down: 0.1 } as const;
-/** How far its lamps are on their way to what is asked (0 out, 1 lit, evenly in time), `dt` seconds on. */
-export function lampsOn(way: ShipLook['power'], asked: Lamps, dt: number): ShipLook['power'] {
-  const go = (now: number, to: boolean) => (to ? Math.min(1, now + dt / LAMPS_TIME.up) : Math.max(0, now - dt / LAMPS_TIME.down));
-  return { cockpit: go(way.cockpit, asked.cockpit), aft: go(way.aft, asked.aft) };
+  const glow = fore ? Math.max(panels - power.cockpit, CABIN.night * night * Math.max(panels, power.cockpit)) : CABIN.night * night * power.aft;
+  return { share, lux: CABIN.lux * (fore ? power.cockpit : power.aft) + CABIN.glow * Math.max(0, glow), day: fore ? CABIN.day.cockpit : CABIN.day.aft };
 }
 /**
- * How far they are dimmed by the light outside, as a car's or a cockpit's are (the owner, 2026-12-14: "the lamps will need to adapt to ambient light, so
- * they don't burn our eyes ... (think photosentitiveness etc)", then "Dim at night"): full by day, from `full` lux on level ground outside (an overcast
- * day's, dusk's beginning), down as its square root (a tenth of it at 10 lux, deep dusk), at night no more than `least` of their light (3 lux in the
- * cabin, their tubes some 40 cd/m²), under 0.1 lux (a full moon's land): a dark-adapted eye stepping in is not dazzled.
+ * How long its lamps take to come up, each group, and to die down, s: down near at once (the owner: "near instant", then "bring down the light turn on
+ * animation easeinout to 100ms"); up as its sound swells ("make the lamps follow the hum when they turn on, progressively": jumperLampSounds.ts).
  */
-export const LAMPS_DIM = { full: 1000, least: 0.01, flying: 0, panels: 0.001 } as const;
+export const LAMPS_TIME = { up: LAMP_RISE, down: 0.1 } as const;
+/** How far each of its lamps is on its way, 0 out, 1 lit. */
+export type LampsWay = { aft: number; cockpit: number; sides: number; dash: number };
+export const LAMPS_DARK: LampsWay = { aft: 0, cockpit: 0, sides: 0, dash: 0 };
+/** How far its lamps are on their way to what is asked (0 out, 1 lit, evenly in time), `dt` seconds on. */
+export function lampsOn(way: LampsWay, asked: Lamps, dt: number): LampsWay {
+  const go = (k: keyof Lamps) => (asked[k] ? Math.min(1, way[k] + dt / LAMPS_TIME.up[k]) : Math.max(0, way[k] - dt / LAMPS_TIME.down));
+  return { aft: go('aft'), cockpit: go('cockpit'), sides: go('sides'), dash: go('dash') };
+}
+/** Its look's lamps (glShip.ts ShipLook): those overhead as its power, the cockpit's side lamps and dashboard as its panels. */
+export const lampsLook = (way: LampsWay): Pick<ShipLook, 'power' | 'panels'> => ({ power: { cockpit: way.cockpit, aft: way.aft }, panels: { sides: way.sides, dash: way.dash } });
+/**
+ * How far they are dimmed by the light outside, as a car's or a cockpit's are (the owner, 2026-12-14: "the lamps will need to adapt to ambient light, so
+ * they don't burn our eyes ... (think photosentitiveness etc)", "Dim at night", then "You need to rework how dim the lights are at night tho, right now
+ * it's still too bright"): full by day, from `full` lux on level ground outside (an overcast day's, dusk's beginning), down as its `power` (a twentieth of
+ * it at 10 lux, deep dusk; 0.3 % under a full moon), at night no more than `least` of their light (0.3 lux in the cabin, their tubes some 4 cd/m²): the
+ * cabin dim round its lamps, as the show's at night, a dark-adapted eye stepping in not dazzled.
+ */
+export const LAMPS_DIM = { full: 1000, power: 0.65, least: 0.001, flying: 0, panels: 0.001 } as const;
 /**
  * Flown (`flying`), its cockpit's lamps overhead lower still (the owner, 2026-12-14: "Dashboard lights are too bright during nighttime, dim them even more
  * when in flight at night", "You really need to make the cockpit light much much more dimmer at night tho", "Cockpit light should be more like ambient
@@ -121,13 +142,13 @@ export const LAMPS_DIM = { full: 1000, least: 0.01, flying: 0, panels: 0.001 } a
 glow (cabinFor).
  */
 export const lampsDim = (outside: number, flying = false): number =>
-  flying ? Math.min(1, Math.max(LAMPS_DIM.flying, Math.max(0, outside) / LAMPS_DIM.full)) : Math.min(1, Math.max(LAMPS_DIM.least, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
+  flying ? Math.min(1, Math.max(LAMPS_DIM.flying, Math.max(0, outside) / LAMPS_DIM.full)) : Math.min(1, Math.max(LAMPS_DIM.least, (Math.max(0, outside) / LAMPS_DIM.full) ** LAMPS_DIM.power));
 /**
- * Flown, its cockpit's lit panels and the strips along its walls (ShipLook panels): as its lamps are parked, by the square root of the light outside, but at
+ * Flown, its cockpit's lit panels and the strips along its walls (ShipLook panels): as its lamps are parked, by that power of the light outside, but at
  * night as low as `LAMPS_DIM.panels` (some 4 cd/m² of a panel, a lux or so of their light on what is next to them): the eye kept for their glow, the
  * rest of the cockpit dark round them, the night outside seen.
  */
-export const panelsDim = (outside: number): number => Math.min(1, Math.max(LAMPS_DIM.panels, Math.sqrt(Math.max(0, outside) / LAMPS_DIM.full)));
+export const panelsDim = (outside: number): number => Math.min(1, Math.max(LAMPS_DIM.panels, (Math.max(0, outside) / LAMPS_DIM.full) ** LAMPS_DIM.power));
 /**
  * Its headlight's beam (the owner, 2026-12-14: "add a keybind for headlights in flight, Make it T by default"), lighting the world as his flashlight does
  * (torch.ts, from its lens on its nose, ships/jumper.ts HEADLIGHT): an aircraft's landing light, some 150,000 cd in its middle, 3 to 8 degrees, its spill to
@@ -135,9 +156,9 @@ export const panelsDim = (outside: number): number => Math.min(1, Math.max(LAMPS
  */
 export const HEADLAMP: Lamp = { candela: 150_000, color: [1, 0.95, 0.86], hot: [8, 3], spill: [30, 12], spillShare: 0.25, reach: 600, soft: 2 };
 /** How lit they are, so far on their way: eased in and out. */
-export const lampsShown = (way: ShipLook['power']): ShipLook['power'] => {
+export const lampsShown = (way: LampsWay): LampsWay => {
   const ease = (t: number) => t * t * (3 - 2 * t);
-  return { cockpit: ease(way.cockpit), aft: ease(way.aft) };
+  return { aft: ease(way.aft), cockpit: ease(way.cockpit), sides: ease(way.sides), dash: ease(way.dash) };
 };
 
 const made: Partial<Record<Level, Jumper>> = {};
@@ -193,6 +214,16 @@ export const turnedAboard = (v: readonly [number, number, number], from: Parked,
   const [x, y, z] = outOfShip({ ...to, at: [0, 0, 0] }, intoShip({ ...from, at: [0, 0, 0] }, v));
   return [x, y, z];
 };
+/**
+ * Inside it, what hangs between a step over its floor and a man's height (the wall between its rooms, its head leaning over the aft cabin's floor; the
+ * shells and lamps under its vaults by its walls; its dash's tops) taken as a wall to the floor, not as something to duck under, so that one is stopped
+ * where one's head would meet it, never made to crouch (the owner, 2026-12-14: "inside wall makes the player crouch when too close"). Nothing one walks
+ * under in it is so low (its way in, its aft cabin, its doorway: 1.87 m and over); within its walls (`half` out from its middle), from `behind` its ramp's hinge to
+ * `ahead` forward of the wall between its rooms; outside it, as it is.
+ */
+export const INSIDE = { half: 1.1, behind: 0.5, ahead: 3.6 } as const;
+export const lowOf = (b: Box): number =>
+  b.low > FLOOR + STEP && b.low < FLOOR + TALL && b.z0 >= RAMP.hinge[1] - INSIDE.behind && b.z1 <= BULKHEAD + INSIDE.ahead && b.x0 >= -INSIDE.half && b.x1 <= INSIDE.half ? FLOOR : b.low;
 /** A box of its own frame where one walks (the chart moved by `shift` for him: CameraTrial.tsx), its underside and its top on the chart's heights. */
 export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number }): Solid {
   if (!isSquare(parked)) {
@@ -203,13 +234,13 @@ export function blockOf(b: Box, parked: Parked, shift: { x: number; z: number })
     });
     const [xs, zs] = [poly.filter((_, i) => i % 2 === 0), poly.filter((_, i) => i % 2 === 1)];
     const top = heightOf(parked, b.top);
-    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), top0: top, top1: top, low: heightOf(parked, b.low), poly };
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), top0: top, top1: top, low: heightOf(parked, lowOf(b)), poly };
   }
   const k = squareOf(parked);
   const [xa, xb] = [parked.at[0] + k * b.x0, parked.at[0] + k * b.x1];
   const [za, zb] = [parked.at[2] + k * b.z0, parked.at[2] + k * b.z1];
   const top = heightOf(parked, b.top);
-  return { x0: Math.min(xa, xb) + shift.x, x1: Math.max(xa, xb) + shift.x, z0: Math.min(za, zb) + shift.z, z1: Math.max(za, zb) + shift.z, top0: top, top1: top, low: heightOf(parked, b.low) };
+  return { x0: Math.min(xa, xb) + shift.x, x1: Math.max(xa, xb) + shift.x, z0: Math.min(za, zb) + shift.z, z1: Math.max(za, zb) + shift.z, top0: top, top1: top, low: heightOf(parked, lowOf(b)) };
 }
 /** What is stood on, the same: a slope along it still along the chart's z, its ends the other way round if it is turned. */
 export function floorOf(f: Floor, parked: Parked, shift: { x: number; z: number }): Solid {

@@ -6,13 +6,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HORIZON_RADIUS } from '../src/lib/gateShine.ts';
-import { LEAF, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts';
+import { LEAF, OUT, PASSAGE, aftFace, foreFace } from '../src/tuner/ships/bulkhead.ts';
 import { BULKHEAD, FLOOR, LAMPS } from '../src/tuner/ships/cabin.ts';
 import { SEATS } from '../src/tuner/ships/cockpit.ts';
 import { DASH } from '../src/tuner/ships/dash.ts';
 import { AFT_FLAG, AFT_RECESS, AFT_SLANT, FORE_FACE, HEADLIGHT, inOne, leafAt, makeJumper, NOSE_CHANNEL, NOSE_SLOT_END, NOSE_STEP } from '../src/tuner/ships/jumper.ts';
 import { CORNERS, MAT, Mesh, STRIDE, WALL, WORN, indexed } from '../src/tuner/ships/mesh.ts';
-import { Inside } from '../src/tuner/ships/room.ts';
+import { Inside, RECESS, WALL as CABIN_WALL } from '../src/tuner/ships/room.ts';
 import { EVEN, area2, joined } from '../src/tuner/ships/relief.ts';
 import { METAL, PAINT } from '../src/tuner/ships/glShip.ts';
 import { DOOR, RAMP, REAR_SUNK, SLOT_UNDER, doorway, rampAt, rampDown, rampOn, rearSurface, type RampWay } from '../src/tuner/ships/ramp.ts';
@@ -565,6 +565,27 @@ describe('the puddle jumper', { timeout: 60_000 }, () => {
   it('holds in a sphere, its ramp up or down', () => {
     const [x, y, z] = jumper.centre;
     for (const all of [shut, down]) expect(corners(all).reduce((far, c) => Math.max(far, Math.hypot(c[0]! - x, c[1]! - y, c[2]! - z)), 0)).toBeLessThanOrEqual(jumper.radius + 1e-5);
+  });
+});
+
+describe('its lamps near the walls', () => {
+  it('keeps the aft cabin\'s grooves with its lamps overhead, apart from its side lamps (the owner: "Under daylight they\'re too dim")', () => {
+    const tube = { a: [0, 0, 0] as [number, number, number], b: [0, 0, 1] as [number, number, number], power: 0.05, soft: 0.02 };
+    const inside = new Inside(new Mesh(), [], [{ ...tube, roof: true }]);
+    const [warm, kept] = inside.near([0.3, 0, 0.5], [-1, 0, 0]);
+    expect(warm).toBe(0);
+    expect(kept).toBeGreaterThan(0);
+    const cabin = readFileSync(new URL('../src/tuner/ships/cabin.ts', import.meta.url), 'utf8');
+    expect(cabin).toContain('const roofed = (t: Tube): Tube => (t.up ? { ...t, roof: true } : t);');
+  });
+});
+
+describe('the wall between its rooms', () => {
+  it('closes the black recess along the walls at its heads, both faces (the owner: "there\'s a gap in the model")', () => {
+    const back = CABIN_WALL[CABIN_WALL.length - 1]![0] + RECESS.deep;
+    expect(OUT).toBeGreaterThan(back);
+    // (Not so far as to come out of its hull: no more than a centimetre past the recess's back.)
+    expect(OUT - back).toBeLessThan(0.011);
   });
 });
 

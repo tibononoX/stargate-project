@@ -28,7 +28,7 @@ export const GROOVE: Line = VAULT.map((p, i) => {
 /** How wide along it a post is; a lamp, from so high to so high, its face out to so far from the middle; the recess's foot and head, how deep it is. */
 const WIDE = 0.048;
 const LAMP = { low: 1.5, high: 1.561, face: 0.997 };
-const RECESS = { low: 1.55, high: 1.625, deep: 0.04 };
+export const RECESS = { low: 1.55, high: 1.625, deep: 0.04 };
 /** Its trays: how high, half as wide, and the black over them. */
 export const TRAY = { high: 1.99, half: 0.575, over: GROOVE[GROOVE.length - 1]![1] };
 /**
@@ -49,9 +49,10 @@ const BAR: V3 = [0.86, 0.78, 0.66];
 export type Half = { n: V3; d: number };
 /**
  * A lamp near the walls, from one end to the other: how strong, how near it is brightest (m²); one hidden at a groove's foot, or a lit desk, lights only what
- * is over it; the desks' light is a pale blue, all others' warm.
+ * is over it; the desks' light is a pale blue, all others' warm. `roof`: kept with the lamps overhead, apart from the side lamps (the aft cabin's grooves:
+ * glShip.ts, its second channel, where the cockpit has its desks').
  */
-export type Tube = { a: V3; b: V3; power: number; soft: number; up?: boolean; pale?: boolean };
+export type Tube = { a: V3; b: V3; power: number; soft: number; up?: boolean; pale?: boolean; roof?: boolean };
 const LIT = new Set<number>([MAT.cabin, MAT.seat, MAT.floor]);
 /** What is in it, made on into the ship's mesh: only as much of each polygon as is inside, each corner with how much of the light of the lamps near by reaches it. */
 export class Inside extends Mesh {
@@ -63,17 +64,17 @@ export class Inside extends Mesh {
     super();
     [this.to, this.within, this.tubes] = [to, within, tubes];
   }
-  /** How much of their light reaches a place facing `n`: the warm, the pale. */
+  /** How much of their light reaches a place facing `n`: the warm, the pale (or kept with the lamps overhead, `roof`). */
   near(p: V3, n: V3): P2 {
     const light: [number, number] = [0, 0];
-    for (const { a, b, power, soft, up, pale } of this.tubes) {
+    for (const { a, b, power, soft, up, pale, roof } of this.tubes) {
       if (up && p[1] < a[1] - 0.004) continue;
       const along = sub(b, a);
       const t = Math.min(1, Math.max(0, dot(sub(p, a), along) / dot(along, along)));
       const way = sub(add(a, mul(along, t)), p);
       const far = dot(way, way);
       const faces = Math.max(0, dot(n, way) / (Math.sqrt(far) || 1));
-      light[pale ? 1 : 0] += (power * (up ? faces : 0.3 + 0.7 * faces)) / (far + soft);
+      light[pale || roof ? 1 : 0] += (power * (up ? faces : 0.3 + 0.7 * faces)) / (far + soft);
     }
     return [Math.min(light[0], 2.4), Math.min(light[1], 2.4)];
   }
