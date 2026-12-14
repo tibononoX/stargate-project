@@ -136,6 +136,8 @@ export type TrialView = {
   colors: Colors;
   /** The small moons near as the rocks they are (docs/real-sky-plan/11 phase 3: CameraTrial.tsx `rocksSeen`), each in the chart's. */
   rocks?: readonly RockView[];
+  /** The eye held as open as this, its exposure times its adaptation (glSky360.ts `held`): a page made ahead, as the one the ship leaves has it. */
+  eyeHeld?: number | null;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
   jumper?: {
     parked: Parked;
@@ -1129,6 +1131,11 @@ export class TrialRenderer {
   private aurora: AuroraPass;
   /** How much of the sun's disc the eye sees (sunSeen.ts): what its glare is held to. */
   private sunSeen: SunSeen;
+  /** How open the eye is, its exposure times its adaptation; none till it has seen the sky: handed with the ship to the page ahead (voyage.ts `seen`). */
+  eyeSeen(): number | null {
+    const e = this.sky.eyeNow();
+    return e ? e.exposure * e.adapt : null;
+  }
   /** Its light through the gaps of what stands before it, round their edges (sunShafts.ts). */
   private shafts: SunShafts;
   /** The way to the sun, as the land lies (right, up, behind), as last drawn. */
@@ -2177,6 +2184,7 @@ export class TrialRenderer {
     // (The sun's glare as much as its disc was seen when last read: none through the gate's stone, the land, the leaves.)
     this.sunWay = [v.sky.sun[0], v.sky.sun[1], -v.sky.sun[2]];
     this.sky.sunSeen = this.sunSeen.seen;
+    this.sky.held = v.eyeHeld ?? null;
     const seenFrom: Aloft | null = v.globe ? (aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }) : null;
     // (The small moons big enough in view as the rocks they are, their discs left out of the sky, docs/real-sky-plan/11 phase 3; under, the sky's
     // disc as ever. Their meshes let go once they are no longer about.)

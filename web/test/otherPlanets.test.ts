@@ -155,7 +155,8 @@ describe('the ship going over from one page to the next (phase 8)', () => {
     const voyage = source('voyage.ts');
     const swap = Number(voyage.match(/export const SWAP_AT = (\d+);/)![1]);
     expect(swap).toBeGreaterThan(HOME_DISC);
-    expect(voyage).toContain('if (a.ready && eye.near < SWAP_AT) this.swap(a);');
+    // (A big moon's where its sphere has it: docs/real-sky-plan/11 phase 5.)
+    expect(voyage).toContain('if (a.ready && eye.near < (eye.over ?? SWAP_AT)) this.swap(a);');
     // (The world left taken down, the one ahead's own page's takedown kept; given up, the one ahead's.)
     expect(voyage).toContain('leaving: this.leave };');
     expect(voyage).toContain('a.leaving?.();');
@@ -163,7 +164,7 @@ describe('the ship going over from one page to the next (phase 8)', () => {
     const trial = source('CameraTrial.tsx');
     expect(Number(trial.match(/const PREPARE_FROM = (\d+);/)![1])).toBeGreaterThan(swap * 10);
     expect(trial).toContain("far = { of: 'home', at: following.at, ahead: following.ahead, up: following.up };");
-    expect(trial).toContain('if (heading > 0.7 || toward.near < PREPARE_FROM / 3) {');
+    expect(trial).toContain('if (heading > 0.7 || (isMoon(toward.b) ? toward.ratio < 1 : toward.near < PREPARE_FROM / 3)) {');
     expect(trial).toContain('if (comes.drawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor, stillFor: still }) && (!BY_SHIP || homeGroundReady())) {');
     expect(source('globe.ts')).toContain('export const gateHere = () => GATED && origin.atGate;');
   });

@@ -57,16 +57,17 @@ export const arrivedWith = (c: DayClock, env: Environment, server: number): DayC
 
 /**
  * The clock a page opens with: the one handed through the gate; else held if the address asks for a moment (?hour=, ?day=, ?now=, or ?shot: the
- * shots must see the same sky each time), at `hour` (HELD_HOUR) of the day `day` from the one of `now` (ms since 1970: the server's now), going on
- * at ?pace= if asked (1: its own pace from there); else live.
+ * shots must see the same sky each time), at `hour` (HELD_HOUR) of the day `day` from the one of `now` (ms since 1970: the server's now), or at
+ * ?moment= itself (ms since 1970: two pages of worlds whose days differ, a planet's and its moon's, at the same moment), going on at ?pace= if asked
+ * (1: its own pace from there); else live.
  */
 export function openingClock(env: Environment, server: number, asked: URLSearchParams, handed?: DayClock | null): DayClock {
   if (handed) return arrivedWith(handed, env, server);
   const number = (name: string) => (asked.has(name) && Number.isFinite(Number(asked.get(name))) ? Number(asked.get(name)) : null);
   const pace = number('pace');
-  const held = ['hour', 'day', 'now', 'shot'].some((p) => asked.has(p));
+  const held = ['hour', 'day', 'now', 'shot', 'moment'].some((p) => asked.has(p));
   if (!held) return pace === null ? liveClock(server) : paced(liveClock(server), pace, dayMsOf(env), server);
-  const moment = timeAt(env, number('hour') ?? HELD_HOUR, number('day') ?? 0, number('now') ?? server);
+  const moment = number('moment') ?? timeAt(env, number('hour') ?? HELD_HOUR, number('day') ?? 0, number('now') ?? server);
   return { from: moment, start: server, speed: paceOf(pace ?? 0, dayMsOf(env)), asked: pace ?? 0 };
 }
 

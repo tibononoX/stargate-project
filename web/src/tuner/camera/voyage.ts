@@ -35,7 +35,21 @@ export type Approach = { url: string; handed: Handed; from: Departure['from'] };
  * how fast it goes (m/s), at what pace it is set to (m/s), its Supercruise if in it, its view's width (degrees); how far it is, in that planet's radii;
  * the puddle jumper flown there, all of it as it is (CameraTrial.tsx JumperHanded, docs/jumper-plan/12 phase 3), if it is the ship.
  */
-export type Following = { at: V3; ahead: V3; up: V3; flies: number; pace: number; cruise: { speed: number; throttle: number } | null; wide: number; near: number; jumper?: Handed };
+export type Following = {
+  at: V3;
+  ahead: V3;
+  up: V3;
+  flies: number;
+  pace: number;
+  cruise: { speed: number; throttle: number } | null;
+  wide: number;
+  near: number;
+  /** Where it goes over, in the world ahead's radii (SWAP_AT, a planet's; a big moon's, its sphere: docs/real-sky-plan/11 phase 5; 0, not yet). */
+  over?: number;
+  /** How open the eye is there (its exposure times its adaptation, glSky360.ts): the world ahead's held so till it takes the ship, then easing to its own. */
+  seen?: number;
+  jumper?: Handed;
+};
 type V3 = readonly [number, number, number];
 /** The world ahead takes the ship within so many of its radii: its own page draws it there as a disc, as the sky draws the others (space.ts HOME_DISC). */
 export const SWAP_AT = 240;
@@ -279,12 +293,12 @@ class Voyages {
     frame.src = d.url;
     document.body.append(frame);
   }
-  /** The ship as it is now, each beat of the world one leaves: once the world ahead is there and the ship within SWAP_AT of its radii, it goes over. */
+  /** The ship as it is now, each beat of the world one leaves: once the world ahead is there and the ship where it goes over (`over`), it goes over. */
   follow(eye: Following): void {
     const a = this.ahead;
     if (!a || a.swapping) return;
     a.eye = eye;
-    if (a.ready && eye.near < SWAP_AT) this.swap(a);
+    if (a.ready && eye.near < (eye.over ?? SWAP_AT)) this.swap(a);
   }
   /** The world ahead given up (the ship turned away from it): its frame let go. */
   abandon(): void {

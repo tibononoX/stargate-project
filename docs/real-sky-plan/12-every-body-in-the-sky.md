@@ -25,7 +25,10 @@ One limit left: the sky's planets program holds 17 bodies at once (glSky360.ts `
 largest-looking. Near a giant with many moons, a seventh would be left out (from the ground, the world's own moons are the moon program's, and the six
 places are all for the others'). More places would cost uniforms the sky's shader may not have.
 
-## The night sky: what it lacks (for the owner to choose; none of it built)
+## The night sky: what it lacks
+
+Chosen by the owner, 2026-12-15 ("1. / 2. / 3."): the first three, in that order, after the big moons' handover (real-sky-plan/11 phase 5,
+Option A); 4 to 7 not chosen.
 
 The night sky beyond the system is the same on every world: no plan for it existed (the merging session looked, 2026-12-14). What it could have:
 

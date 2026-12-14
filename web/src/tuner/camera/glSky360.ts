@@ -903,6 +903,11 @@ export class Sky360 {
    */
   private meter: { fbo: WebGLFramebuffer; buffer: WebGLBuffer; fence: WebGLSync | null; read: Float32Array; at: number; beats: number; asked: number; scale: number } | null = null;
   adapt = 1;
+  /**
+   * How open the eye is held, its exposure times its adaptation, or not held (null): a page made ahead, as the one the ship leaves has it, till it takes
+   * the ship (voyage.ts Following `seen`); then easing to its own reading from there (docs/real-sky-plan/11 phase 5).
+   */
+  held: number | null = null;
   /** The aurora's picture this beat (glAurora.ts AuroraPass) and its units to the sky's (0: none drawn); whether the eye is above its floor. */
   aurora = 0;
   auroraTex: WebGLTexture | null = null;
@@ -1324,7 +1329,9 @@ export class Sky360 {
     }
 
     const k = 1 - Math.exp(-dt / (want < this.adapt ? 0.3 : 0.9));
-    this.adapt = Math.exp(Math.log(this.adapt) + (Math.log(want) - Math.log(this.adapt)) * (this.adapt === 1 && dt === 0 ? 1 : k));
+    const exposure = this.view.air?.globe.exposure;
+    if (this.held !== null && exposure) this.adapt = this.held / exposure;
+    else this.adapt = Math.exp(Math.log(this.adapt) + (Math.log(want) - Math.log(this.adapt)) * (this.adapt === 1 && dt === 0 ? 1 : k));
   }
 
   /** The giant's place and face for the sky's program (none: its u_giant.w 0). */

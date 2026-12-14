@@ -11,6 +11,9 @@ import { FACE, globePlan } from '../src/tuner/camera/globeMap.ts';
 import { SPIN_NEAR, groundFrameOf, groundTurn, spinMatching, spinShare, turnedAbout, turnedWith } from '../src/tuner/camera/jumperSpace.ts';
 import { MATCHING_LEAST } from '../src/tuner/camera/jumperHud.ts';
 import { worldMap } from '../src/tuner/camera/worldMap.ts';
+import { bodiesOf, moonSphere } from '../src/tuner/camera/space.ts';
+import { RADIUS } from '../src/tuner/camera/globe.ts';
+import { openingClock, momentOf } from '../src/tuner/camera/dayClock.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 const T = 1.765e12;
@@ -209,13 +212,54 @@ describe('a big moon\'s own page: its world, its sky from there (docs/real-sky-p
     expect(placed).toBeTruthy();
   }, 60_000);
 
-  it('so in the page: its id asked for (big enough), the sky seen from it, no other world\'s page made while its own holds the eye', () => {
+  it('so in the page: its id asked for (big enough), the sky seen from it, no other world\'s page made while its own holds the eye but what goes round within it', () => {
     const planet = readFileSync(new URL('../src/tuner/camera/planet.ts', import.meta.url), 'utf8');
     expect(planet).toContain("const own = moonAsked ? (moonWorld && moonWorld.body.radiusKm * 1000 >= ROCK_UNDER ? moonWorld : null)");
     expect(planet).toContain('export const GATED = WHICH === null;');
     expect(source('world.ts')).toContain("return { index: INDEX ?? MOON_OF!, longitude: up ? latLonOnPlanet(SEED, up)[1] : 0, ...(MOON ? { moon: MOON } : {}) };");
     const trial = source('CameraTrial.tsx');
-    expect(trial).toContain('const home = Math.hypot(...at) < heavens.home.sphere;');
-    expect(trial).toContain("if (home || b.kind !== 'planet' || b.index === undefined || !canLand(b.index)) continue;");
+    // (Within the page's own world's sphere only what goes round within it: its big moons.)
+    expect(trial).toContain('const home = out < sphere * (MOON ? MOON_LEAVES : 1);');
+    expect(trial).toContain('if (home && Math.hypot(...b.at) > sphere && !(leaving && b.key === roundKey)) continue;');
+  });
+});
+
+describe('flown over to a big moon\'s page and back (docs/real-sky-plan/11 phase 5; the owner: "And go for Option A")', () => {
+  const seed = 3000;
+  const env = seededPlanet(seed);
+  const h = heavensAt(env, seed, 1765005000000, 10, 0);
+  const bodies = bodiesOf(h, RADIUS);
+
+  it('each moon its id among the bodies; a big one\'s sphere as Hill has it, Moon b\'s some 16 of its radii, within its planet\'s', () => {
+    const b = bodies.find((x) => x.id === 'planet-3000-3-moon-2')!;
+    expect(b.kind).toBe('moon');
+    const sphere = moonSphere(b, bodies);
+    expect(sphere / b.radius).toBeGreaterThan(12);
+    expect(sphere / b.radius).toBeLessThan(20);
+    expect(sphere).toBeLessThan(Math.hypot(...b.at) / 3);
+    expect(sphere).toBeLessThan(h.home.sphere);
+    // (Its sphere among the bodies stays 0: the eye far out kept still from its planet, as before.)
+    expect(b.sphere).toBe(0);
+  });
+
+  it('two pages of worlds whose days differ shown at the same moment (?moment=), the comparison of their drawings', () => {
+    const moonEnv = worldOfMoon(seed, 'planet-3000-3-moon-2')!.env;
+    const at = (e: typeof env) => momentOf(openingClock(e, 0, new URLSearchParams('moment=1765005000000')), 5000);
+    expect(at(env)).toBe(at(moonEnv));
+  });
+
+  it('so in the page: a big moon made ahead heading for it, over within its sphere, its planet\'s going out past 1.1 of it; the eye handed with the ship', () => {
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain("const moon = b.kind === 'moon' && b.id !== undefined && b.id !== MOON && b.radius >= ROCK_UNDER;");
+    expect(trial).toContain('if (home && Math.hypot(...b.at) > sphere && !(leaving && b.key === roundKey)) continue;');
+    expect(trial).toContain('const over = moon ? moonSphere(b, bodies) / b.radius : b.key === roundKey && home ? 0 : SWAP_AT;');
+    expect(trial).toContain('const home = out < sphere * (MOON ? MOON_LEAVES : 1);');
+    expect(trial).toMatch(/const MOON_LEAVES = 1\.1;/);
+    expect(trial).toContain("url.searchParams.set('body', b.id!);");
+    expect(trial).toContain('near: held.near, over: held.over, seen: r?.eyeSeen() ?? undefined });');
+    expect(trial).toContain('eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : null,');
+    const sky = readFileSync(new URL('../src/tuner/camera/glSky360.ts', import.meta.url), 'utf8');
+    expect(sky).toContain('if (this.held !== null && exposure) this.adapt = this.held / exposure;');
+    expect(readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8')).toContain('this.sky.held = v.eyeHeld ?? null;');
   });
 });

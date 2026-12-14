@@ -59,11 +59,11 @@ import type { Stops } from './rig.ts';
 import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
-import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
+import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, moonSphere, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
 import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
-import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, SYSTEM_SEED } from './planet.ts';
+import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, MOON, MOON_OF, SYSTEM_SEED } from './planet.ts';
 import { season } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
 import { FrameSplit, splitRows } from './frameSplit.ts';
@@ -105,7 +105,7 @@ import { MARK_SHARE, markOf, markWords, targetOf } from './navMark.ts';
 import type { MarkShow } from './glNavMark.ts';
 import { bodyCard, bodyName, type BodyCard } from '../../lib/starMapCards.ts';
 import { useDialling } from './useDialling.ts';
-import { STEPS_OUT, arrivalHere, stepsOut, voyages, worldUrl, type Following } from './voyage.ts';
+import { STEPS_OUT, SWAP_AT, arrivalHere, stepsOut, voyages, worldUrl, type Following } from './voyage.ts';
 import type { Heavens } from './heavens.ts';
 import { worldOfPlanet } from './otherWorld.ts';
 import { PauseMenu } from './PauseMenu.tsx';
@@ -189,6 +189,14 @@ const PREPARE_FROM = 3000;
  */
 const ROAM = asked.has('roam') || asked.has('planet');
 const GIVE_UP = 4000;
+/**
+ * A big moon's page (docs/real-sky-plan/11 phase 5): made ahead within so many of its spheres (space.ts moonSphere), heading for it, or within it whatever
+ * the way; given up past MOON_GIVE_UP. On its page, its planet's made ahead going out past MOON_OUT of its sphere; the ship over to it past MOON_LEAVES.
+ */
+const MOON_PREPARE = 3;
+const MOON_GIVE_UP = 4;
+const MOON_OUT = 0.6;
+const MOON_LEAVES = 1.1;
 /** Which of the system's planets one may come down to: the gate's world, and those with ground (otherWorld.ts worldOfPlanet). */
 const landable = new Map<number, boolean>();
 const canLand = (index: number) => {
@@ -1235,46 +1243,70 @@ export function CameraTrial() {
     let cruise: { speed: number; throttle: number } | null = null;
     let cruiseCan = false;
     let cruiseNow: { most: number; by: SpaceBody | null } | null = null;
-    /** The planet whose page is made ahead as the ship nears it (voyage.ts approach): its place in the system, or none. */
-    let approaching: number | null = null;
+    /** The world whose page is made ahead as the ship nears it (voyage.ts approach): its key among the bodies (a planet's, a big moon's), or none. */
+    let approaching: string | null = null;
     /**
-     * Nearing another planet one may come down to, within PREPARE_FROM of its radii, heading for it: its own page made ahead, unseen, the ship handed to it
-     * each beat; it takes the ship once there (voyage.ts approach, docs/real-sky-plan/10 phase 8). Given up past GIVE_UP. The ship where it is (`at`, its
-     * ways), m and in the land's frame; how one sees; what more of it is handed, by the planet ahead (the free camera's pace, the jumper flown: docs/jumper-plan/12 phase 3).
+     * Nearing another world one may come down to: its own page made ahead, unseen, the ship handed to it each beat; it takes the ship once there (voyage.ts
+     * approach, docs/real-sky-plan/10 phase 8). A planet within PREPARE_FROM of its radii, heading for it, over at SWAP_AT; given up past GIVE_UP. A big moon
+     * (docs/real-sky-plan/11 phase 5) within MOON_PREPARE of its sphere (space.ts moonSphere), heading for it, over within it; given up past MOON_GIVE_UP. Within the
+     * page's own world's sphere, only what goes round within it (its big moons); on a moon's page its planet's made ahead going out past MOON_OUT of its
+     * sphere, over past MOON_LEAVES of it (never to and fro at its edge). The ship where it is (`at`, its ways), m and in the land's frame; how one sees;
+     * what more of it is handed, by the world ahead (the free camera's pace, the jumper flown: docs/jumper-plan/12 phase 3).
      */
     const nearing = (at: V3, ahead: V3, up: V3, view: View, heavens: Heavens, bodies: readonly SpaceBody[], more: (to: SpaceBody) => Omit<Following, 'at' | 'ahead' | 'up' | 'near'>, handed: (to: SpaceBody) => Record<string, unknown> = () => ({})) => {
-      let toward: { b: SpaceBody; near: number } | null = null;
-      // (Within the page's own world's sphere it holds the eye: no other's page is made. A moon's planet is always within the distance a planet's page is
-      // made from, some 31 of its radii for world 3000's Moon b: docs/real-sky-plan/11 phase 5.)
-      const home = Math.hypot(...at) < heavens.home.sphere;
+      const sphere = heavens.home.sphere;
+      const out = Math.hypot(...at);
+      const outward = at[0] * ahead[0] + at[1] * ahead[1] + at[2] * ahead[2] > 0;
+      const roundKey = MOON_OF !== null && MOON ? `planet${MOON_OF}` : null;
+      // (On a moon's page, going out: its planet's page made ahead from MOON_OUT of its sphere, kept from half of it.)
+      const leaving = roundKey !== null && out > (approaching === roundKey ? 0.5 : MOON_OUT) * sphere && (outward || approaching === roundKey);
+      const home = out < sphere * (MOON ? MOON_LEAVES : 1);
+      let toward: { b: SpaceBody; near: number; over: number; ratio: number } | null = null;
       for (const b of bodies) {
-        if (home || b.kind !== 'planet' || b.index === undefined || !canLand(b.index)) continue;
+        const planet = b.kind === 'planet' && b.index !== undefined && canLand(b.index);
+        const moon = b.kind === 'moon' && b.id !== undefined && b.id !== MOON && b.radius >= ROCK_UNDER;
+        if (!planet && !moon) continue;
+        // (Within the page's own world's sphere only what goes round within it; its planet, leaving a moon.)
+        if (home && Math.hypot(...b.at) > sphere && !(leaving && b.key === roundKey)) continue;
         const near = Math.hypot(...at.map((c, i) => c - b.at[i]!)) / b.radius;
-        if (!toward || near < toward.near) toward = { b, near };
+        const over = moon ? moonSphere(b, bodies) / b.radius : b.key === roundKey && home ? 0 : SWAP_AT;
+        // (The one it is deepest in, in what it goes over at; a planet's PREPARE_FROM is its 12.5 times SWAP_AT, a moon's MOON_PREPARE its sphere.)
+        const ratio = near / (moon ? over : SWAP_AT);
+        if (!toward || ratio < toward.ratio) toward = { b, near, over, ratio };
       }
       const trips = voyages();
       const from = (b: SpaceBody) => outOfLand(heavens, at.map((c, i) => c - b.at[i]!));
-      if (toward && toward.near < PREPARE_FROM && approaching !== toward.b.index) {
+      const isMoon = (b: SpaceBody) => b.kind === 'moon';
+      const prepares = (t: NonNullable<typeof toward>) => (isMoon(t.b) ? t.ratio < MOON_PREPARE : t.near < PREPARE_FROM);
+      if (toward && prepares(toward) && approaching !== toward.b.key) {
         const to = toward.b.at.map((c, i) => c - at[i]!);
         const heading = (to[0]! * ahead[0] + to[1]! * ahead[1] + to[2]! * ahead[2]) / Math.hypot(...to);
-        if (heading > 0.7 || toward.near < PREPARE_FROM / 3) {
-          approaching = toward.b.index!;
-          const q = heavens.planets.find((p) => p.index === approaching)!;
-          const [lat, lon] = latLonUnder(at.map((c, i) => c - toward!.b.at[i]!), q.axis, q.meridian);
+        // (A moon's, whatever the way, only once within its sphere: going out of it, its page just left is not made again.)
+        if (heading > 0.7 || (isMoon(toward.b) ? toward.ratio < 1 : toward.near < PREPARE_FROM / 3)) {
+          const b = toward.b;
+          approaching = b.key;
           const url = new URL(worldUrl(location.href, SYSTEM_SEED));
-          if (approaching !== GATE_INDEX) {
-            url.searchParams.set('body', String(approaching));
+          if (isMoon(b)) {
+            // (Where it is over the moon's ground, as every page draws it turned: moonGroundsOf.)
+            const [face, , axis] = moonGroundsOf(heavens).get(b.key)!;
+            const [lat, lon] = latLonUnder(at.map((c, i) => c - b.at[i]!), axis, face);
+            url.searchParams.set('body', b.id!);
+            url.searchParams.set('land', `${((lat * 180) / Math.PI).toFixed(3)},${((lon * 180) / Math.PI).toFixed(3)}`);
+          } else if (b.index !== GATE_INDEX) {
+            const q = heavens.planets.find((p) => p.index === b.index)!;
+            const [lat, lon] = latLonUnder(at.map((c, i) => c - b.at[i]!), q.axis, q.meridian);
+            url.searchParams.set('body', String(b.index));
             url.searchParams.set('land', `${((lat * 180) / Math.PI).toFixed(3)},${((lon * 180) / Math.PI).toFixed(3)}`);
           }
-          const space = { at: from(toward.b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up) };
-          trips.approach({ url: url.href, handed: { ...latest.current.kept, view, torch: torchLit, flyingWide: flyingNow.current, space, ...handed(toward.b) }, from: GATE });
+          const space = { at: from(b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up) };
+          trips.approach({ url: url.href, handed: { ...latest.current.kept, view, torch: torchLit, flyingWide: flyingNow.current, space, ...handed(b) }, from: GATE });
         }
-      } else if (approaching !== null && (!toward || toward.b.index !== approaching || toward.near > GIVE_UP)) {
+      } else if (approaching !== null && (!toward || toward.b.key !== approaching || (isMoon(toward.b) ? toward.ratio > MOON_GIVE_UP : toward.near > GIVE_UP))) {
         approaching = null;
         trips.abandon();
       }
-      const held = approaching !== null ? bodies.find((b) => b.key === `planet${approaching}`) : undefined;
-      if (held) trips.follow({ at: from(held), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up), ...more(held), near: Math.hypot(...at.map((c, i) => c - held.at[i]!)) / held.radius });
+      const held = approaching !== null && toward?.b.key === approaching ? toward : null;
+      if (held) trips.follow({ at: from(held.b), ahead: outOfLand(heavens, ahead), up: outOfLand(heavens, up), ...more(held.b), near: held.near, over: held.over, seen: r?.eyeSeen() ?? undefined });
     };
     /** What touched the event horizon; his way through it: since when (s), whether he is out again; what is said of him, and until when. */
     let ripples: Wave[] = [];
@@ -1944,14 +1976,16 @@ export function CameraTrial() {
         free = { ...eyeFor(rig, s, heightAt) };
         if (fly && !flyer) free = { ...free, ...fly };
         flyer = flyerAt(free);
-        // (?moon=2: before the third of its moons, as near as four of its radii.)
+        // (?moon=2: before the third of its moons, as near as four of its radii, between it and the planet; &away=16 so many of its radii; &back looking at the
+        // planet: from where a moon's page &land=0,0&fly= sees the same, docs/real-sky-plan/11 phase 5.)
         const moon = asked.has('moon') && !there ? globe.moons[number('moon', 0)] : null;
         if (moon) {
           const far = Math.hypot(...moon.at);
-          const at = moon.at.map((c) => c * (1 - (4 * moon.radius) / far)) as unknown as V3;
+          const away = number('away', 4);
+          const at = moon.at.map((c) => c * (1 - (away * moon.radius) / far)) as unknown as V3;
           const from = [at[0], at[1] + RADIUS, at[2]] as const;
           const up = from.map((c) => c / Math.hypot(...from)) as unknown as V3;
-          const look = outOf(frameAt(up), moon.at.map((c, i) => (c - at[i]!) / (4 * moon.radius)) as unknown as V3);
+          const look = outOf(frameAt(up), moon.at.map((c, i) => ((asked.has('back') ? -1 : 1) * (c - at[i]!)) / (away * moon.radius)) as unknown as V3);
           flyer = { up, y: Math.hypot(...from) - RADIUS, pitch: -Math.asin(look[1]), yaw: Math.atan2(-look[0], -look[2]) };
           free = { ...free, ...flatAt(up), y: flyer.y, yaw: flyer.yaw, pitch: flyer.pitch };
         }
@@ -2486,6 +2520,8 @@ export function CameraTrial() {
       const rocks = eye.y > ROCKS_OVER * BODY.scaleHeight * 1000 ? rocksSeen(heavensFor(beat), eyeLand, rockAnchor) : [];
       r.draw({
         rocks,
+        // (Made ahead, unseen: the eye as open as the page the ship leaves has it, till it takes the ship; then its own: docs/real-sky-plan/11 phase 5.)
+        eyeHeld: BY_SHIP ? (ARRIVAL!.follow?.()?.seen ?? null) : null,
         // (Away from the gate's country the land and its air are the planet's own even near the ground.)
         detail,
         tint: tinted,
