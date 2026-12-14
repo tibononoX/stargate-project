@@ -91,9 +91,9 @@ export type Body = {
 /**
  * Where it is in the world: its gravity, m/s²; the land's height on the chart; what its radio altimeter meets there (the sea's top over it; the land's unless
  * given); its orbital speed, m/s, the fastest it goes (`orbitOf`; none unless given); its sea's height on the chart, what its altitude counts from (its
- * height over the land unless given).
+ * height over the land unless given); the fastest its air lets it go so high over its sea, m/s (airSpeed.ts airLimit; none unless given).
  */
-export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number };
+export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number; air?: (altitude: number) => number };
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -143,21 +143,23 @@ export const orbitOf = (gravity: number, radius: number): number => Math.sqrt(Ma
 /**
  * Its ways' and turns' limits now, so high over the land (`height`) and over the sea (`altitude`), its pods so far out (`open`, 0 to 1): m/s and radians a
  * second; pods in, its ways' grown with its height over the land (`speedsAt`), out, with its altitude (`wellAt`), none past `fastest` (the world's orbital
- * speed); between, as far as they are out. `least`: its least speed ahead, pods out; `reach`: how soon it reaches a speed, s.
+ * speed) nor past what the air there lets it go (`air`: airSpeed.ts airLimit); between, as far as they are out. `least`: its least speed ahead, pods out;
+ * `reach`: how soon it reaches a speed, s.
  */
-export function limitsAt(f: Flight, height: number, altitude: number, open: number, fastest = Infinity) {
+export function limitsAt(f: Flight, height: number, altitude: number, open: number, fastest = Infinity, air = Infinity) {
   const [c, o] = [f.closed, f.open];
   const rad = Math.PI / 180;
   const k = speedsAt(height, f);
   const kw = wellAt(altitude, f);
-  const mix = (a: number, b: number) => Math.min(fastest, a + (b - a) * open);
+  const most = Math.min(fastest, air);
+  const mix = (a: number, b: number) => Math.min(most, a + (b - a) * open);
   return {
     up: mix(c.up * k, o.up * kw),
     down: mix(c.down * k, o.down * kw),
     forward: mix(c.forward * k, o.forward * kw),
     back: c.back * k * (1 - open),
     side: mix(c.side * k, o.side * kw),
-    least: Math.min(fastest, o.least * kw) * open,
+    least: Math.min(most, o.least * kw) * open,
     yaw: (c.yaw + (o.yaw - c.yaw) * open) * rad,
     pitch: (c.pitch + (o.pitch - c.pitch) * open) * rad,
     roll: (c.roll + (o.roll - c.roll) * open) * rad,
@@ -190,7 +192,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   const radio = world.radio ?? world.ground;
   const high = Math.max(0, heightOver(b, radio));
   const altitude = world.sea === undefined ? high : Math.max(0, b.at[1] - STANDS - world.sea);
-  const lim = limitsAt(f, high, altitude, Math.min(1, Math.max(0, pods.at)), world.orbit);
+  const lim = limitsAt(f, high, altitude, Math.min(1, Math.max(0, pods.at)), world.orbit, world.air?.(altitude));
   // (In flight mode, never under 7 m over the land, nor where it will be a few seconds on, as its radio altimeter sees ahead: it rises as fast as it
   // must to clear it, its comfort set aside.)
   let rise = -Infinity;
@@ -341,11 +343,18 @@ export function slerped(q: Q, to: Q, k: number): Q {
  * degrees behind the jumper's turn; its place pushed against the jumper's speeding up (`shove`: m for each m/s², at most `reach` m). `chase`: from
  * outside; `cockpit`: from the seat. Both as much as the player's comfort allows (0 to 1: 0 rigid).
  */
-export const FOLLOWS = { chase: { behind: 0.2, most: 6, time: 0.5, shove: 0.04, reach: 1.5 }, cockpit: { behind: 0.03, most: 1.2, time: 0.35, shove: 0.0012, reach: 0.03 } } as const;
-/** How a view follows: so many s behind its turning (`behind`), never more than `most` degrees; eased in some `time` s; its shove, m per m/s², at most `reach` m. */
-export type FollowHow = { behind: number; most: number; time: number; shove: number; reach: number };
-/** A following view: where it looks (`q`), how far it is turned back from the jumper (in its own frame, a way times its angle) and its pushed place, each eased. */
-export type Follow = { q: Q; lag: V3; lagV: V3; shove: V3; push: V3 };
+export const FOLLOWS = {
+  chase: { behind: [0.2, 0.2, 0.35], most: [6, 6, 10], time: 0.5, shove: [0.07, 0.04, 0.04], reach: [3, 1.5, 1.5] },
+  cockpit: { behind: [0.03, 0.03, 0.03], most: [1.2, 1.2, 1.2], time: 0.35, shove: [0.0012, 0.0012, 0.0012], reach: [0.03, 0.03, 0.03] },
+} as const;
+/**
+ * How a view follows, along the jumper's own axes (its pitch, its yaw, its roll; its sides, its up, its nose): so many s behind its turning (`behind`), never
+ * more than `most` degrees; eased in some `time` s; its shove, m per m/s², at most `reach` m. Outside, its roll and its sideways shove more than the rest (the
+ * owner: "Make the camera roll lag a bit more behind the jumper, and the left/right translation too (augment its max a bit)").
+ */
+export type FollowHow = { behind: readonly number[]; most: readonly number[]; time: number; shove: readonly number[]; reach: readonly number[] };
+/** A following view: where it looks (`q`), how far it is turned back from the jumper and pushed (both in its own frame), each eased; its push on the chart (`shove`). */
+export type Follow = { q: Q; lag: V3; lagV: V3; push: V3; pushV: V3; shove: V3 };
 /** A turn of a way times its angle (radians). */
 function turnOfWay(v: V3): Q {
   const a = Math.hypot(...v);
@@ -365,25 +374,26 @@ const sprung = (x: V3, v: V3, to: V3, wn: number, h: number): [V3, V3] => {
 export function followed(was: Follow | null, b: Body, by: Q, gravity: number, dt: number, how: FollowHow, comfort: number): Follow {
   const c = Math.min(1, Math.max(0, comfort));
   const still: V3 = [0, 0, 0];
-  if (!was || c <= 0 || how.time <= 0) return { q: times(b.q, by), lag: still, lagV: still, shove: still, push: still };
-  // (Turned back by its turning, in its own frame, softly no more than its most.)
-  let lagTo: V3 = [-b.w[0] * how.behind * c, -b.w[1] * how.behind * c, -b.w[2] * how.behind * c];
-  const most = (how.most * c * Math.PI) / 180;
-  const n = Math.hypot(...lagTo);
-  if (n > 1e-9) lagTo = [(lagTo[0] / n) * most * Math.tanh(n / most), (lagTo[1] / n) * most * Math.tanh(n / most), (lagTo[2] / n) * most * Math.tanh(n / most)];
-  // (Its speeding up: what it feels, gravity met, less the 1 g of that; against it, so far at most.)
-  const felt = b.felt ?? [0, gravity, 0];
-  let aim: V3 = [-felt[0] * how.shove * c, -(felt[1] - gravity) * how.shove * c, -felt[2] * how.shove * c];
-  const a = Math.hypot(...aim);
-  if (a > how.reach * c) aim = [(aim[0] * how.reach * c) / a, (aim[1] * how.reach * c) / a, (aim[2] * how.reach * c) / a];
+  if (!was || c <= 0 || how.time <= 0) return { q: times(b.q, by), lag: still, lagV: still, push: still, pushV: still, shove: still };
+  const r = matrixOf(b.q);
+  // (Turned back by its turning, in its own frame, each way softly no more than its most.)
+  const soft = (v: number, most: number) => (most > 0 ? most * Math.tanh(v / most) : 0);
+  const lagTo = [0, 1, 2].map((i) => soft(-b.w[i]! * how.behind[i]! * c, (how.most[i]! * c * Math.PI) / 180)) as unknown as V3;
+  // (Its speeding up, in its own frame: what it feels, gravity met, less the 1 g of that; against it, each way so far at most.)
+  const felt = into(r, b.felt ?? [0, gravity, 0]);
+  const up = into(r, [0, gravity, 0]);
+  const pushTo = [0, 1, 2].map((i) => {
+    const most = how.reach[i]! * c;
+    return Math.max(-most, Math.min(most, -(felt[i]! - up[i]!) * how.shove[i]! * c));
+  }) as unknown as V3;
   const wn = 2 / (how.time * c);
-  let { lag, lagV, shove, push } = was;
+  let { lag, lagV, push, pushV } = was;
   const steps = Math.min(8, Math.max(1, Math.ceil(dt / (1 / 120))));
   for (let i = 0; i < steps; i++) {
     [lag, lagV] = sprung(lag, lagV, lagTo, wn, dt / steps);
-    [shove, push] = sprung(shove, push, aim, wn, dt / steps);
+    [push, pushV] = sprung(push, pushV, pushTo, wn, dt / steps);
   }
-  return { q: times(times(b.q, turnOfWay(lag)), by), lag, lagV, shove, push };
+  return { q: times(times(b.q, turnOfWay(lag)), by), lag, lagV, push, pushV, shove: outOf(r, push) };
 }
 /** Turned so far round its own up (`yaw`), then its nose down so far (`pitch`): where a view round the jumper looks, in its frame. */
 export const roundAndDown = (yaw: number, pitch: number): Q => times(roundUp(yaw), [Math.cos(pitch / 2), Math.sin(pitch / 2), 0, 0]);

@@ -74,7 +74,9 @@ describe('the jumper’s ramp and door, used by looking at them', () => {
     expect(page).toContain('key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key');
     expect(page).toContain("other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null");
     expect(page).toContain('shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };');
-    expect(page).toContain('if (inItsWay(shipAimed, shipSolid!.solid, parked, him_))');
+    expect(page).toContain("else if (shipAimed === 'door' && inItsWay(shipAimed, shipSolid!.solid, parked, him_)) say('Step out of the doorway first.'");
+    // (Its ramp whether he stands on it or not: the owner, "remove the annoying "step off the ramp first" feature".)
+    expect(page).not.toContain('Step off the ramp first.');
     // (Its key said among the others, in the view's bottom right corner (dhdUse.ts Hint, .camera-trial-hints: docs/LOOK_RULES.md, "Control hints").)
     expect(page).toContain("      const shipSays = parked ? shipHintNow : '';");
     expect(page).toContain("...(shipSays ? [{ how: 'Press' as const, key: keyName(useKey), pad: 'X', what: `to ${shipSays.charAt(0).toLowerCase()}${shipSays.slice(1)}` }] : [])");

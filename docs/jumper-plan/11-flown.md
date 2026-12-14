@@ -109,3 +109,11 @@ the same at 30, 60 and 144 frames a second. Seen in the browser pane: the jumper
 Then: "Make the altitude vs speed ratio non linear, it should go slower for longer when close to the ground and progressively accellerate faster and faster
 as it goes up": flight mode's speeds as the altitude squared (`well.curve` 2, `well.per` 20 km: twice as fast there; both in its Debug menu): 1002 m/s at
 1 km, 1250 at 10 km, 2000 at 20, 5000 at 40, its orbital speed from some 52 km.
+Then: "Take the atmosphere density into account now, so that sea level flight makes the jumper go roughly 2.x the speed of sound in the atmosphere.
+Atmosphereless planets won't have that limit, it should be dynamic depending on the atmo parameters": airSpeed.ts, its drive against the air's drag, as fast
+as the square root of how thin the air is: 2.2 times the speed of sound (from its gases and its ground's warmth) where the air is as dense as Earth's at sea
+level, faster where thinner and higher (thinning by its scale height), no limit without air; flight's limits held under it (`World.air`). Earth-like, 752
+m/s at sea level; world 18 (1.7 atm) 570; seen in the browser pane on world 3000, 834.6 m/s at 1788 m, as worked out. "Show the atmosphere density in hPA
+in the hud": AIR, the pressure there (829 hPa at 1560 m on world 3000). "Make the camera roll lag a bit more behind the jumper, and the left/right
+translation too": its lag and push along the jumper's own axes, the roll's 0.35 s behind (10° at most: 8.8° in a roll), sideways 0.07 m per m/s² (3 m at
+most). "remove the annoying "step off the ramp first" feature": the ramp moves whether he stands on it or not (the doorway's check kept).

@@ -5,6 +5,7 @@
 // of two g). Its artificial horizon ("Add an artificial horizon in the hud"): the horizon and its pitch's marks, turned and moved as the jumper is pitched
 // and rolled, its own mark fixed in the middle; its mode (hover, its pods in; flight, out) and, in flight, its throttle's setting. Pure.
 import { FLIGHT, limitsAt, matrixOf, type Body } from './jumperFly.ts';
+import { airLimit, pressureAt, type AirSpeed } from './airSpeed.ts';
 
 type V3 = readonly [number, number, number];
 /** The diagram's view of its frame: turned so far round its up and down from behind it, radians. */
@@ -38,6 +39,8 @@ export type Hud = {
   /** Its pitch (nose up) and roll (its right side down), degrees, against the horizon. */
   pitch: number;
   roll: number;
+  /** The air's pressure where it is, hPa (none without air). */
+  pressure: number | null;
   /** m/s; m over the sea; m over the land under it; the g felt. */
   speed: number;
   altitude: number;
@@ -53,7 +56,7 @@ export type Hud = {
  * Its HUD now: `radio` its height over the land under it, `sea` the sea's height on the chart, `gravity` its world's, m/s²; its throttle (in flight mode its
  * setting, else what is asked); its world's orbital speed (its fastest).
  */
-export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; reversed?: boolean; orbit?: number } = {}): Hud {
+export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed } = {}): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
   const own = (v: V3): V3 => {
@@ -61,7 +64,8 @@ export function hudOf(b: Body, radio: number, sea: number, gravity: number, more
     return [-x, r[3]! * v[0] + r[4]! * v[1] + r[5]! * v[2], r[6]! * v[0] + r[7]! * v[1] + r[8]! * v[2]];
   };
   const speed = Math.hypot(...b.v);
-  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), Math.max(0, b.at[1] - sea), b.pods.at, more.orbit).forward);
+  const high = Math.max(0, b.at[1] - sea);
+  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), high, b.pods.at, more.orbit, airLimit(more.air ?? null, high)).forward);
   // (Its nose and its sides against the horizon: its own z, y and x on the chart.)
   const deg = 180 / Math.PI;
   const pitch = Math.asin(Math.max(-1, Math.min(1, r[7]!))) * deg;
@@ -73,6 +77,7 @@ export function hudOf(b: Body, radio: number, sea: number, gravity: number, more
     mode: b.flies ? 'FLIGHT' : 'HOVER',
     throttle: Math.max(b.flies ? 0 : -1, Math.min(1, more.throttle ?? 0)),
     reversed: !!more.reversed,
+    pressure: more.air ? pressureAt(more.air, high) : null,
     pitch,
     roll,
     speed,

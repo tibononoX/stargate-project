@@ -8,6 +8,7 @@ import { FLIGHT_DEFAULTS, FOLLOWS, bodyAt, carried, flightMode, followed, limits
 import { HEADLAMP, STANDS, aboardAt, carriedAboard, floorAt, isSquare, turnedAboard } from '../src/tuner/camera/jumperHere.ts';
 import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { hudOf, onDiagram } from '../src/tuner/camera/jumperHud.ts';
+import { AIR_SPEED, airLimit, airSpeedOf, pressureAt } from '../src/tuner/camera/airSpeed.ts';
 import { intoShip, outOfShip, parkedMatrix, turnOf } from '../src/tuner/ships/glShip.ts';
 
 const flat: World = { gravity: 9.81, ground: () => 0 };
@@ -103,6 +104,31 @@ describe('the jumper, a body of its own', () => {
     expect(powered(flightMode(go(go(powered(bodyAt(parked), true), 1), 5, { ...none, lift: 1 }), true, ground), false).flies).toBe(false);
   });
 
+  it('the air holds it back: some 2.2 times the speed of sound in an air like Earth\'s at sea level, faster as it thins and higher up, no limit without air; its pressure in hPa (the owner: "Take the atmosphere density into account now, so that sea level flight makes the jumper go roughly 2.x the speed of sound", "Atmosphereless planets won\'t have that limit", "Show the atmosphere density in hPA in the hud")', () => {
+    const gases = { n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0.0000018, h2o: 0.01, so2: 0 };
+    const earth = airSpeedOf({ pressure: 1, gases, dust: 0.03, haze: 0, clouds: 0.4 }, 15, 8.5)!;
+    expect(earth.sound).toBeCloseTo(340, -1);
+    expect(earth.sea).toBeCloseTo(1.225, 1);
+    expect(airLimit(earth, 0) / earth.sound).toBeCloseTo(AIR_SPEED.mach, 1);
+    expect(airLimit(earth, 10_000)).toBeGreaterThan(airLimit(earth, 0) * 1.5);
+    expect(pressureAt(earth, 0)).toBeCloseTo(1013.25, 6);
+    expect(pressureAt(earth, 8500)).toBeCloseTo(1013.25 / Math.E, 6);
+    // (A thinner air lets it go faster, a thicker one slower; none, no limit.)
+    const thin = airSpeedOf({ pressure: 0.3, gases, dust: 0, haze: 0, clouds: 0 }, 15, 8.5)!;
+    const thick = airSpeedOf({ pressure: 3, gases, dust: 0, haze: 0, clouds: 0 }, 15, 8.5)!;
+    expect(airLimit(thin, 0)).toBeGreaterThan(airLimit(earth, 0));
+    expect(airLimit(thick, 0)).toBeLessThan(airLimit(earth, 0));
+    expect(airSpeedOf({ pressure: 0, gases, dust: 0, haze: 0, clouds: 0 }, -150, 0)).toBeNull();
+    expect(airLimit(null, 0)).toBe(Infinity);
+    expect(pressureAt(null, 0)).toBe(0);
+    // (Flown at the sea in Earth's air: no faster than that; without air, its drive's own 1000 m/s.)
+    const orbit = orbitOf(9.81, 6.371e6);
+    expect(limitsAt(FLIGHT_DEFAULTS, 7, 0, 1, orbit, airLimit(earth, 0)).forward).toBeCloseTo(airLimit(earth, 0), 6);
+    expect(limitsAt(FLIGHT_DEFAULTS, 7, 0, 1, orbit, airLimit(null, 0)).forward).toBe(FLIGHT_DEFAULTS.open.forward);
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('air: (altitude) => airLimit(airHere(), altitude) }, dt * slow);');
+  });
+
   it('turning, its way follows its nose: it barely drifts (the owner: "the jumper drifts way too much when turning, it should compensate very easily")', () => {
     const world = { ...flat, orbit: orbitOf(9.81, 6.371e6) };
     const slip = (x: Body) => {
@@ -140,10 +166,10 @@ describe('the jumper, a body of its own', () => {
     // (Eased in: hardly anything at first, then more, to some degrees behind, never past its most.)
     expect(chase[5]!).toBeLessThan(0.1);
     expect(chase.at(-1)!).toBeGreaterThan(3);
-    expect(Math.max(...chase)).toBeLessThan(FOLLOWS.chase.most);
+    expect(Math.max(...chase)).toBeLessThan(FOLLOWS.chase.most[1]);
     expect(turn(FOLLOWS.chase, 1, 144).at(-1)!).toBeCloseTo(chase.at(-1)!, 1);
     const cockpit = turn(FOLLOWS.cockpit, 1);
-    expect(Math.max(...cockpit)).toBeLessThan(FOLLOWS.cockpit.most);
+    expect(Math.max(...cockpit)).toBeLessThan(FOLLOWS.cockpit.most[1]);
     expect(cockpit.at(-1)!).toBeGreaterThan(0.3);
     expect(Math.max(...turn(FOLLOWS.chase, 0))).toBeLessThan(1e-3);
     // (Speeding ahead, pushed back; rigid at 0 %.)
@@ -158,6 +184,20 @@ describe('the jumper, a body of its own', () => {
       if (comfort) expect(back).toBeLessThan(-0.1);
       else expect(back).toBe(0);
     }
+    // (Its roll followed further behind than its yaw, its sideways push further than the rest: the owner, "Make the camera roll lag a bit more behind the
+    // jumper, and the left/right translation too".)
+    expect(FOLLOWS.chase.behind[2]).toBeGreaterThan(FOLLOWS.chase.behind[1]);
+    expect(FOLLOWS.chase.most[2]).toBeGreaterThan(FOLLOWS.chase.most[1]);
+    expect(FOLLOWS.chase.reach[0]).toBeGreaterThan(FOLLOWS.chase.reach[2]);
+    let [rc, rb] = [followed(null, lifted, [1, 0, 0, 0], 9.81, 1 / 60, FOLLOWS.chase, 1), lifted];
+    let rolled = 0;
+    for (let t = 0; t < 1.5; t += 1 / 60) {
+      rb = flown(rb, { ...none, roll: 1 }, flat, 1 / 60);
+      rc = followed(rc, rb, [1, 0, 0, 0], 9.81, 1 / 60, FOLLOWS.chase, 1);
+      rolled = Math.max(rolled, behind(waysIn(rc.q).up, waysIn(rb.q).up));
+    }
+    expect(rolled).toBeGreaterThan(Math.max(...chase));
+    expect(rolled).toBeLessThan(FOLLOWS.chase.most[2]);
     // (Round it and down so far: where the far view looks from behind.)
     expect(Math.asin(-waysIn(roundAndDown(0, 0.3)).nose[1])).toBeCloseTo(0.3, 9);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
@@ -376,7 +416,7 @@ describe('the jumper, a body of its own', () => {
   it('in Play in 3D: flown from either pilot’s seat, by the player’s binds; the view from the seat, or round it in the far view; up only once landed', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;');
-    expect(page).toContain('ship = flownBody(ship, asks, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt, orbit: orbitOf(gravityHere() * G, RADIUS), sea: planet().sea }, dt * slow);');
+    expect(page).toContain('ship = flownBody(ship, asks, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt, orbit: orbitOf(gravityHere() * G, RADIUS), sea: planet().sea, air: (altitude) => airLimit(airHere(), altitude) }, dt * slow);');
     expect(page).toContain("if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {");
     expect(page).toContain("if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);");
     expect(page).toContain('ship = carried(ship, c.x, c.z, c.turn);');
