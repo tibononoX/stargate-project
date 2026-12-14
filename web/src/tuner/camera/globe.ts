@@ -15,7 +15,7 @@ import { climates, farHeight, FINE_AT_GATE, groundAt, heightAt, here, ownAbout, 
 import { lookPoint } from './look.ts';
 import { bumped, floored, footed, formedBy, OWN_AT, pointOf, ringOf, shapeFrom, shored } from './relief.ts';
 import { dangersOf, drawnOf, midOf, MIDS, placedEnvironment, placeGate, ridgesOf, ruggedOf, type Placed } from './place.ts';
-import { BODY, GATED, INDEX, LAND, SEED, SEEDED, SYSTEM_SEED, placeWorld } from './planet.ts';
+import { BODY, GATED, LAND, SEED, SEEDED, SYSTEM_SEED, WHICH, placeWorld } from './planet.ts';
 import { worldMap } from './worldMap.ts';
 
 export type V3 = readonly [number, number, number];
@@ -172,7 +172,7 @@ export function planet(): Planet {
   if (made) return made;
   // (Here, on the page: the tests, or whatever asks before `planetReady` has it. Another planet: as its worker makes it, docs/real-sky-plan/10 phase 8.)
   if (!GATED) {
-    const { map, placed } = worldMap(SYSTEM_SEED, {}, { body: INDEX!, at: LAND });
+    const { map, placed } = worldMap(SYSTEM_SEED, {}, { body: WHICH!, at: LAND });
     made = planetFrom(map, placed);
     settle(made);
     return made;
@@ -193,7 +193,7 @@ const FIRST = 3000;
 export function planetReady(levels = true): Promise<Planet> {
   if (made) return Promise.resolve(made);
   return (readying ??= (async () => {
-    const client = new MapClient(SYSTEM_SEED, {}, GATED ? null : { body: INDEX!, at: LAND });
+    const client = new MapClient(SYSTEM_SEED, {}, GATED ? null : { body: WHICH!, at: LAND });
     const { map, placed } = await client.ready;
     const p = planetFrom(map, placed, levels);
     made = p;

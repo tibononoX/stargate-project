@@ -147,7 +147,8 @@ describe('the ship going over from one page to the next (phase 8)', () => {
     expect(fromThere.own!.env).toBe(ENV);
     const world = source('world.ts');
     expect(world).toContain('homeSeen ??= planetAsSeen(starSystem(GATE_WORLD, SYSTEM_SEED), GATE_WORLD, SYSTEM_SEED, HOME_INDEX);');
-    expect(world).toContain('own: neighboursFrom(starSystem(GATE_WORLD, SYSTEM_SEED), GATE_WORLD, SYSTEM_SEED, INDEX)');
+    // (From a moon, every planet, its own among them: docs/real-sky-plan/11 phase 5.)
+    expect(world).toContain('own: neighboursFrom(starSystem(GATE_WORLD, SYSTEM_SEED), GATE_WORLD, SYSTEM_SEED, MOON ? -1 : INDEX)');
   });
 
   it('makes the world ahead unseen as the ship heads for it, and goes over to it while it is a disc there as here', () => {

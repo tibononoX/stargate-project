@@ -114,8 +114,30 @@ newtonian physics and render for those too so the player can interact", and "Rew
    `mostAt` none, every place within its edge), the sun's size from the sun's distance (heavens.ts takes it from the page's world's round, a moon's round
    its planet), the gate's world's moons placed on their sky's planes on their own page as on the gate's world's, every planet index taken for a page's
    world (planet.ts `INDEX`, worldMap.ts, `From`, `Ground.neighbour`, `canLand`, `nearing`).
+   **Its page, done, 2026-12-14** ("Start phase 5"). A page's world may be a moon of some 300 km and more (`?body=` its id on the system map: planet.ts
+   `MOON`, `WHICH`, `MOON_OF` its planet; smaller ones are rocks, phase 3): its world as phase 1 made it, its map made as a planet's (worldMap.ts, its
+   `body` an index or an id), its ground its own by its id (world.ts `homeGround`), no gate. Its sky from it (heavens.ts `From` its `moon`): a moon of the
+   gate's world where that world's sky has it, on its own plane (else, seen from the gate's world and from it, its place was two: the system map's and
+   the sky's); its axis and its face to its planet as every page draws it (phase 1: on its prime meridian's equator its planet straight up); itself never
+   among its planet's moons; the sun as big as from its planet (its own round is its planet's); a giant it goes round drawn once, as the giant where the
+   system map gives it a face (only the gate's world's giant has one), else as every page draws it, its kind's plain disc (as the owner keeps them for
+   now: backlog, "Gas giants with volumetric clouds"); every planet among its neighbours, its own with them (neighbours.ts `neighboursFrom`, -1). No
+   other world's page made while the page's own holds the eye (CameraTrial.tsx `nearing`: a moon's planet is always within the 3,000 of its radii a
+   planet's page is made from; the free camera on Moon b went straight over to World 3000's page). Seen in the browser, world 3000's Moon b
+   (`planet-3000-3-moon-2`, 1,820 km; fifteen of its system's moons are as big): its grey barren land, a black sky, the low sun on its hills, World 3000
+   half lit over its horizon with its own ground and air; no console error. Seen from it, World 3000 is 202,000 km off as World 3000's own sky has Moon
+   b; its sister Moon c 45,300 km off from each.
+   **Handed over to it by ship: for the owner to choose** (below). A page draws its own world as a disc only from 200 of its radii out (space.ts
+   `HOME_DISC`); nearer, as its land. Planets' pages go over at 240 radii, where both draw it as the same disc. A moon is never so far from its planet
+   (Moon b: 31 of World 3000's radii; 200 of its own would be 364,000 km): anywhere between them each page draws its own world as its land and the
+   other's as a ball, so no place has both pages draw the same.
 
 ## For the owner to choose
+
+- How a ship goes over between a planet's page and its moon's (phase 5): nowhere between them do both pages draw the same, each its own world as land,
+  the other's as a ball (above). Proposed: each world's land from its moon's distance and the ball the other pages draw of it compared side by side in
+  the browser and made alike (light, colours, its air's rim); then the ship goes over at the edge of the moon's sphere of influence, where both are
+  small (Moon b: some 16 of its radii, the moon 7° wide, World 3000 3.7°). Else something changes in view as it goes over.
 
 - Every moon made, the small ones as asteroids, the big ones worlds: settled, 2026-12-14 (the owner, above); the asteroids first (phases 3 and 4), then
   the big ones (phase 5).

@@ -26,7 +26,8 @@ describe('the debug panel', () => {
     expect(trial).toContain("free && high > SPACE_FROM\n            ? 'in space'");
     // (Its gate's world's name; another planet of its system so many from its star: docs/real-sky-plan/10 phase 8.)
     expect(trial).toContain('GATE_NAME = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED)?.name ?? `World ${SYSTEM_SEED}`');
-    expect(trial).toContain("WORLD_NAME = GATED ? GATE_NAME : `${GATE_NAME}'s system, planet ${INDEX! + 1}`;");
+    // (A moon's page: its name as the star system map has it, docs/real-sky-plan/11 phase 5.)
+    expect(trial).toContain("WORLD_NAME = GATED ? GATE_NAME : MOON ? `${GATE_NAME}'s system, ${moonName(MOON)}` : `${GATE_NAME}'s system, planet ${INDEX! + 1}`;");
   });
 
   it('keeps each value short: the terrain in two rows, none of a paragraph', () => {
