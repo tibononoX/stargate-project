@@ -1150,6 +1150,33 @@
   transform-origin: 3px 4px;
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
 }
+/* The jumper's target set from a body's card, as from its nav (docs/jumper-plan/13-nav.md), amber once it is; its row of the list marked so. */
+.star-map .sm-card .sm-target-set {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 6px;
+  padding: 0 8px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.star-map .sm-card .sm-target-set[aria-pressed='true'] {
+  color: rgb(255, 190, 90);
+  border-color: rgba(255, 190, 90, 0.7);
+}
+/* (Its row a column more for it, on the same line: the rows are a grid of three, features/starMap.css.) */
+:is(#sm, .star-map) .sm-bodies button:has(.sm-target-row) {
+  grid-template-columns: 10px auto 1fr auto;
+}
+.star-map .sm-bodies .sm-target-row {
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 0 2px;
+  border: 2px solid rgb(255, 190, 90);
+  transform: rotate(45deg);
+}
 /* The body whose pull holds the player, at the star system map's bottom left, its "?" beside it. */
 .star-map .sm-held {
   position: absolute;
