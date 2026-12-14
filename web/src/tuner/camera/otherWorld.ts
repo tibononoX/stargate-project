@@ -6,6 +6,7 @@
 import {
   AU_KM,
   BIG_MOON,
+  EARTH_KM,
   meanMolarMass,
   neighbourMoons,
   neighbourWorld,
@@ -20,7 +21,10 @@ import {
   type Atmosphere,
   type Biome,
   type Environment,
+  type Moon,
+  type MoonSurface,
   type PlanetBody,
+  type SystemBody,
   type StarSystem,
   type SystemBodies,
   type SystemPlanet,
@@ -244,4 +248,76 @@ export function bodyOf(env: Environment, own: number, planet: SystemPlanet, map:
     life: COMPLEX.includes(env.biome) ? 'complex' : MICROBIAL.includes(env.biome) ? 'microbial' : 'none',
     oval: null,
   };
+}
+
+/** A moon's own seed, for every draw of its own (its land, its colours): stream 3200 and on by its id on the system map (600 streams; no other is there). */
+export const moonSeed = (seed: number, id: string) => Math.floor(seededRandom(seed, 3200 + (idHash(id) % 600))() * 2 ** 31);
+/** A string's own number (FNV-1a), the same on every page. */
+const idHash = (id: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+  return h;
+};
+/**
+ * A moon's ground as a world of ours (docs/real-sky-plan/11 phase 1), by what the system map says it is (shared moons.ts MoonSurface): rock, grey and
+ * cratered; dark, a basalt's ash; ice, a glacier's; sulphur, a volcanic world's lava (Io); haze, ice under its thick hazy air (Titan).
+ */
+export const MOON_GROUNDS: Record<MoonSurface, { biome: Biome; variant: Variant }> = {
+  rock: { biome: 'rocky', variant: 'barren' },
+  dark: { biome: 'volcanic', variant: 'ash' },
+  ice: { biome: 'ice', variant: 'glacier' },
+  sulphur: { biome: 'volcanic', variant: 'lava' },
+  haze: { biome: 'ice', variant: 'glacier' },
+};
+
+/**
+ * Moon `id` of seed `seed`'s system (its id on the system map: shared moons.ts, the gate's world's `…-moon-1`, another planet's `…-1`) as a world of its
+ * own (docs/real-sky-plan/11 phase 1), as `worldOfPlanet` makes a planet's: what maps/groundWorker.ts paints its ground from. None but for a moon there.
+ */
+export function worldOfMoon(seed: number, id: string): OwnWorld | null {
+  const env = seededPlanet(seed);
+  const system = starSystem(env, seed);
+  const bodies = systemBodies(system, env, seed);
+  const moon = bodies.byId.get(id);
+  if (!moon || moon.role !== 'moon' || !moon.world) return null;
+  const planet = moon.parent ? (bodies.byId.get(moon.parent) ?? null) : null;
+  return ownMoon(system, env, seed, moon, planet);
+}
+
+/**
+ * A moon's Environment and body, from what the system map says of it (its card, shared moons.ts Moon: nothing of it changed): its ground by its kind
+ * (`MOON_GROUNDS`), its air (a haze moon's; else none), the light it gets; its day one of its rounds, its face to its planet (the game's pace, as every
+ * world's: its hours so many of the game's minutes), or its own; its year its planet's; its size, mass and gravity the card's.
+ */
+export function ownMoon(system: StarSystem, gate: Environment, seed: number, moon: SystemBody, planet: SystemBody | null): OwnWorld {
+  const map = moon.world!;
+  const card = map as Partial<Moon>;
+  const own = moonSeed(seed, moon.id);
+  const atmosphere = map.atmosphere && map.atmosphere.pressure >= NO_AIR ? map.atmosphere : AIRLESS;
+  const kind = MOON_GROUNDS[moon.surface ?? 'rock'];
+  const round = Math.max(0.05, card.days ?? 1);
+  const dayHours = map.day ?? round * 24;
+  // (Its year its planet's round its star, as the system map has it.)
+  const host = hostOf(system, false);
+  const there = planet?.planet;
+  const orbitDays = there ? 365.25 * Math.sqrt(there.distance ** 3 / Math.max(1e-3, host)) : 365.25;
+  const env: Environment = {
+    biome: kind.biome,
+    variant: kind.variant,
+    detail: 0.6,
+    sky: 'atmosphere',
+    atmosphere,
+    star: { temperature: system.star.temperature, insolation: map.insolation },
+    day: { minutes: (dayHours / 24) * gate.day.minutes, offset: 0, latitude: 0 },
+    moons: 0,
+    mount: 'ramp',
+    world: 'chosen',
+    year: { hours: orbitDays * 24, tilt: map.tilt, offset: 0 },
+    body: { radius: map.radiusKm / EARTH_KM },
+    giant: 'none',
+  };
+  // (Its iron's draw on a stream of its own: bodyOf's 800 and on, here 4,800 to 5,299.)
+  const like = { id: moon.id, radius: map.radiusKm / EARTH_KM } as SystemPlanet;
+  const body = bodyOf(env, own, like, map, seed, 4000 + (idHash(moon.id) % 500), system.star.age, round);
+  return { seed: own, env, body, orbit: { yearDays: orbitDays, raisers: [], steadied: false } };
 }

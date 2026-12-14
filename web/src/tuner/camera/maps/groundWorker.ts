@@ -13,28 +13,32 @@ import { paletteOf, type World } from '../../system/surface.ts';
 import { reflects } from '../light.ts';
 import { CHANNELS, FACE, globePlan, mapAt, type GlobeMap } from '../globeMap.ts';
 import { neighbourOf } from '../neighbours.ts';
-import { neighbourFrame, neighbourPlace } from '../otherWorld.ts';
+import { neighbourFrame, neighbourPlace, worldOfMoon } from '../otherWorld.ts';
+import type { Other } from './ground.ts';
 import type { Placed } from '../place.ts';
 import { tunedWorld } from '../tuning.ts';
 import { worldMap } from '../worldMap.ts';
 import { groundFrame } from './groundFrame.ts';
 
 /** `relief`: each texel's height in its alpha, as a share of its highest land (a near planet's finer ground, for the sky to light its relief by: phase 7). */
-export type ToGround = { seed: number; neighbour: number | null; side: number; faces: number[]; given: { map: GlobeMap; placed: Placed } | null; relief?: boolean };
+export type ToGround = { seed: number; neighbour: Other; side: number; faces: number[]; given: { map: GlobeMap; placed: Placed } | null; relief?: boolean };
 /** Its faces; its frame; what its faces reflect summed by colour, and their texels' share of the ball summed (`light`: four numbers). */
 /** `top`: its highest land over its sea, m (with `relief`). */
 export type FromGround = { faces: { face: number; mips: Uint8ClampedArray[] }[]; frame: number[]; light: number[]; top?: number };
 
-/** A gate's world, or one of its system's other planets (`neighbour`: its place there), as its ground is painted from; how it lies on its ball. */
-function worldOf(seed: number, neighbour: number | null, given: ToGround['given']): { made: World; frame: number[] } {
+/**
+ * A gate's world, or one of its system's other planets (`neighbour`: its place there), or one of its moons (its id: docs/real-sky-plan/11), as its ground
+ * is painted from; how it lies on its ball.
+ */
+function worldOf(seed: number, neighbour: Other, given: ToGround['given']): { made: World; frame: number[] } {
   const { env, body } = tunedWorld(seed, {});
   const system = { ...starSystem(env, seed), planet: body };
   if (neighbour === null) {
     const { map, placed } = given ?? worldMap(seed, {});
     return { made: { env, seed, body, system, map, tuning: {}, place: placed }, frame: groundFrame(placed) };
   }
-  const own = neighbourOf(system, env, seed, neighbour).own;
-  if (!own) throw new Error(`planet ${neighbour} of ${seed} has no ground`);
+  const own = typeof neighbour === 'string' ? worldOfMoon(seed, neighbour) : neighbourOf(system, env, seed, neighbour).own;
+  if (!own) throw new Error(`${typeof neighbour === 'string' ? 'moon' : 'planet'} ${neighbour} of ${seed} has no ground`);
   // (Its star the gate's world's: the system's age is its.)
   const { map } = globePlan(own.env, own.seed, own.body, system.star.age, FACE, {}, own.orbit);
   return { made: { env: own.env, seed: own.seed, body: own.body, system, map, tuning: {}, place: neighbourPlace(own.seed) }, frame: neighbourFrame(own.seed) };

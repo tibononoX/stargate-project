@@ -246,6 +246,16 @@ function giantNeighbour(index: number, planet: SystemPlanet, map: World): Neighb
 /** A unit quaternion (x, y, z, w): a turn. */
 export type Turn = [number, number, number, number];
 /**
+ * A moon's prime meridian, locked to its planet (docs/real-sky-plan/11 phase 1: every moon of the system map's is): the way to its planet (`toPlanet`),
+ * square to its axis.
+ */
+export function moonFace(axis: readonly number[], toPlanet: readonly number[]): [number, number, number] {
+  const k = axis[0]! * toPlanet[0]! + axis[1]! * toPlanet[1]! + axis[2]! * toPlanet[2]!;
+  const m = [0, 1, 2].map((i) => toPlanet[i]! - axis[i]! * k);
+  const l = Math.hypot(...m) || 1;
+  return [m[0]! / l, m[1]! / l, m[2]! / l];
+}
+/**
  * What takes a way of the gate's land's frame onto a planet's map (its ground's, maps/ground.ts), as a turn, for its disc (glSky360.ts): `axis` and
  * `meridian` its north pole's way and where its prime meridian faces in that frame (heavens.ts; its meridian square to its axis, as a locked one's is not
  * quite), `frame` its ground's on its map by columns (its meridian, its east, its north: `neighbourFrame`).

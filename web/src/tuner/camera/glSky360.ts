@@ -48,7 +48,8 @@ export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
  * (neighbours.ts groundTurn). Which of the system's planets it is, its ground to ask for once it shows (world.ts askShownGrounds: -1 the gate's world's own, from
  * far out; null none: a giant, the Earth's planets, a moon); its finer ground once it is near and big (`near`: docs/real-sky-plan/10 phase 7).
  */
-export type SkyPlanet = { index: number | null; near?: SkyGround | null; close?: SkyClose | null; at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
+/** (`moon`: a moon's id on the system map, its ground its own world's; `ownMoon`: one of the page's own world's, which of the sky's: docs/real-sky-plan/11.) */
+export type SkyPlanet = { index: number | null; moon?: string; ownMoon?: number; near?: SkyGround | null; close?: SkyClose | null; at: V3; wide: number; sun: V3; light: V3; before: boolean; air: PlanetAir | null; lambert: boolean; mean: V3; spread: V3; reach: number; shine: V3; ground?: SkyGround | null };
 export type SkyGround = { slot: number; of: Ground; turn: Turn };
 /**
  * The planet whose pull holds the eye, close (docs/real-sky-plan/10 phase 7): its highest land over its sea, its radii (its relief in its finer ground's alpha:
@@ -65,12 +66,16 @@ export const SUNS = 2;
 export const MOONS = 4;
 /**
  * So many planets have a ground in the sky: as many as a system has other than the gate's world (shared system.ts planetsOf: four inside its orbit, six
- * outside), and the gate's world itself from far out (docs/real-sky-plan/10 phase 6), its ground in the last place. And so many moons of the planet whose
- * pull holds the eye drawn round it (phase 7), none with a ground: so many bodies the sky draws at most.
+ * outside), and the gate's world itself from far out (docs/real-sky-plan/10 phase 6), its ground in the last place (`HOME_SLOT`). And so many moons drawn
+ * as they are (phase 7: the planet whose pull holds the eye's; docs/real-sky-plan/11 phase 1: the page's own world's too, from space), each its own ground
+ * in a place after the planets' (`MOON_SLOT`): so many bodies the sky draws at most.
  */
-export const GROUND_SLOTS = 11;
+export const PLANET_SLOTS = 11;
 export const NEAR_MOONS = 6;
-export const PLANETS = GROUND_SLOTS + NEAR_MOONS;
+export const HOME_SLOT = PLANET_SLOTS - 1;
+export const MOON_SLOT = PLANET_SLOTS;
+export const GROUND_SLOTS = PLANET_SLOTS + NEAR_MOONS;
+export const PLANETS = GROUND_SLOTS;
 /** Where their grounds are (one picture of six layers each, a cube's faces, in their places: SkyGround `slot`); their airs (`AIR_TEXELS` a planet, a row each). */
 const PLANET_GROUND_UNIT = 30;
 const PLANET_AIR_UNIT = 31;
@@ -589,9 +594,12 @@ void main() {
     float sigma_ = 0.6 * px;
     vec3 point_ = light_ * exp(-off_ * off_ / (2.0 * sigma_ * sigma_)) / (6.2831853 * sigma_ * sigma_);
     float shown_ = smoothstep(0.75 * px, 2.0 * px, r_);
-    float q_ = off_ / max(r_, 1e-9);
+    // (A ball as wide as it looks, its sum exact however near: a moon filling the view as round as it is, docs/real-sky-plan/11 phase 1. Its radius's
+    // sine over its middle's distance, its way's off the middle's sine against it.)
+    float sr_ = sin(r_);
+    float q_ = off_ / max(sr_, 1e-9);
     float disc_ = (1.0 - smoothstep(1.0 - 1.5 * px / max(r_, 1e-9), 1.0, q_)) * shown_;
-    vec3 n_ = t_ / max(r_, 1e-9) - p_.xyz * sqrt(max(0.0, 1.0 - q_ * q_));
+    vec3 n_ = normalize(way * (along_ - sr_ * sqrt(max(0.0, 1.0 - q_ * q_))) - p_.xyz);
     vec3 face_ = vec3(0.0);
     vec3 limb_ = vec3(0.0);
     if (shown_ > 0.0) {
@@ -633,7 +641,7 @@ void main() {
             }
           } else g_ = textureLod(u_planetGrounds, vec3(at_.xy, a4_.w * 6.0 + at_.z), lod_).rgb;
         }
-        float mu_ = sqrt(max(0.0, 1.0 - q_ * q_));
+        float mu_ = clamp(-dot(n_, way), 0.0, 1.0);
         // (Its moons' shadows on it, close: how much of the sun each hides from there.)
         float shade_ = 0.0;
         if (i == u_near) for (int k = 0; k < ${NEAR_MOONS}; k++) {
@@ -1288,11 +1296,16 @@ export class Sky360 {
       const disc = (p: SkyPlanet) => (g.exposure * lum(p.light.map((c, i) => c * g.star[i]!))) / (Math.PI * Math.sin(p.wide) ** 2) * smooth(DISC_SEEN[0], DISC_SEEN[1], p.wide);
       const out = sky.sunLight !== undefined && RADIUS + air.y > FAR_FROM * RADIUS;
       if (meter.scale > 0 && out) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + aurora, below: 0, ground: Math.max(0, ...(sky.planets ?? []).map(disc)), land, sun: sun * (sky.sunLight ?? 1) }, air.high, SUN_CD / g.exposure);
-      else if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);
+      // (Nearer, a moon big in view as bright as it is, as a planet's disc out there: near one, the eye was left open for black space and the moon blown
+      // white, docs/real-sky-plan/11 phase 1.)
+      else if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground: Math.max(ground, ...(sky.planets ?? []).filter((p) => p.moon !== undefined).map(disc)), land, sun }, air.high, SUN_CD / g.exposure);
       // (In a room, as much as it sees of it: its walls' light (what they reflect, some 0.25, of its lamps' and of the day its openings let in) in the
       // meter's units, as the land's; the eye by its threshold of seeing there as anywhere.)
       if (meter.scale > 0 && this.room.share > 0) {
-        const walls = (g.exposure * 0.25 * (this.room.lux / SUN_CD + this.room.day * lum(landLit))) / Math.PI;
+        // (Out in space, the day its openings let in the sun's own where it is (sunLight), not the land's under it: there at night, the eye was left
+        // open in a sunlit cabin, all of it blown white, a moon most: docs/real-sky-plan/11 phase 1.)
+        const day = sky.sunLight !== undefined ? lum(sunThroughEye(air).map((c, i) => c * g.star[i]!)) * sky.sunLight * (1 - 0.98 * this.view.eclipsed) : lum(landLit);
+        const walls = (g.exposure * 0.25 * (this.room.lux / SUN_CD + this.room.day * day)) / Math.PI;
         // (Its walls round the eye whatever its height: from high up, not the planet below, docs/jumper-plan/12 phase 1.)
         const inside = eyeFor({ sky: walls, below: 0, ground: 0, land: walls, sun: 0 }, 0, SUN_CD / g.exposure);
         want = Math.exp(Math.log(want) + (Math.log(inside) - Math.log(want)) * this.room.share);
@@ -1650,14 +1663,18 @@ export class Sky360 {
     const there = aloft && frameAt(aloft.up);
     const moons = !aloft
       ? sky.moons.filter((m) => m.at[1] > -0.1).map((m) => ({ ...m, wide: SUN_SIZE * m.size })).slice(0, MOONS)
-      : sky.moons.slice(0, MOONS).map((m, i) => {
-          // Where it really is, from where the eye is (its place, from the gate).
-          const { at, radius } = aloft.globe.moons[i]!;
-          const eye = aloft.up.map((c, k) => c * (RADIUS + aloft.y) - (k === 1 ? RADIUS : 0));
-          const to = outOf(there!, at.map((c, k) => c - eye[k]!) as unknown as Way);
-          const far = Math.hypot(...to);
-          return { ...m, at: [to[0] / far, to[1] / far, -to[2] / far] as V3, wide: Math.min(0.9999, radius / far) };
-        });
+      : sky.moons
+          .slice(0, MOONS)
+          .map((m, i) => {
+            // Where it really is, from where the eye is (its place, from the gate).
+            const { at, radius } = aloft.globe.moons[i]!;
+            const eye = aloft.up.map((c, k) => c * (RADIUS + aloft.y) - (k === 1 ? RADIUS : 0));
+            const to = outOf(there!, at.map((c, k) => c - eye[k]!) as unknown as Way);
+            const far = Math.hypot(...to);
+            return { ...m, at: [to[0] / far, to[1] / far, -to[2] / far] as V3, wide: Math.min(0.9999, radius / far) };
+          })
+          // (Those drawn as the planets are, from space, their own ground on them: docs/real-sky-plan/11 phase 1.)
+          .filter((_, i) => !(sky.planets ?? []).some((p) => p.ownMoon === i));
     // (The giant: from the ground as the sky has it; from high up where it really is from the eye, as the moons are.)
     const giant = !aloft
       ? (sky.giant ?? null)
