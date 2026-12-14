@@ -61,11 +61,30 @@ describe('the jumper parked in Play in 3D', () => {
     for (const u of ['uniform vec3 u_direct;', 'uniform vec3 u_ambient;', 'uniform vec3 u_groundLight;', 'uniform vec2 u_adapted;', 'vec3 asSeen(vec3 x)', 'vec3 reflects(vec3 c)'])
       expect(WORLD_FS, u).toContain(u);
     expect(WORLD_FS).toContain('vec3 open_(vec3 n) { return u_ambient * (0.5 + 0.5 * n.y) + u_groundLight * (0.5 - 0.5 * n.y); }');
-    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0));');
-    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp));');
+    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0) + torch_(n));');
+    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + torch_(n));');
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
     expect(trial).toContain('{ ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
     expect(trial).not.toContain('shipDay');
+  });
+
+  it('takes his flashlight as the land does, out of its own frame into the chart’s', () => {
+    // (The owner, 2026-12-14: "The jumper isn't lit by the flashlight". torch.ts TORCH_GLSL, the block every program of the scene reads.)
+    expect(WORLD_FS).toContain('uniform Torch_');
+    expect(WORLD_FS).toContain('vec3 torch_(vec3 n) { return torchOn(chart_(v_world - u_eye), chart_(n), 0.0); }');
+    // (Its own frame to the chart's as outOfShip turns it: a way along its nose, turned by its yaw.)
+    for (const yaw of [0, 0.7, Math.PI, -2.1]) {
+      const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+      const chart = (d: V3): V3 => [c * d[0] + s * d[2], d[1], c * d[2] - s * d[0]];
+      const parked = { at: [3, 1, -2] as const, yaw };
+      const o = outOfShip(parked, [0.4, 2, -1.3]);
+      expect(near([o[0] - 3, o[1] - 1, o[2] + 2], chart([0.4, 2, -1.3]), 1e-12)).toBe(true);
+    }
+    expect(WORLD_FS).toContain('vec3 chart_(vec3 d) { return vec3(u_yaw.x * d.x + u_yaw.y * d.z, d.y, u_yaw.x * d.z - u_yaw.y * d.x); }');
+    const ship = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(ship).toContain('gl.uniform2f(u.u_yaw!, Math.cos(parked.yaw), Math.sin(parked.yaw));');
+    // (No paint of it outside the flashlight's reach: the glass's tint, the lamps', the beacon's, the nozzles' and the headlight's too.)
+    expect(WORLD_FS.split('torch_(n)').length - 1).toBe(7);
   });
 
   it('meters the eye inside by its cabin: all of it within, none outside, its lamps’ light and its openings’ share of the day', () => {
