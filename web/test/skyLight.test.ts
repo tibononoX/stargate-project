@@ -7,7 +7,7 @@ import { airLayers, sunLeft } from '../src/tuner/camera/air.ts';
 import { manyTable, SKY_LIGHT, SKY_LIGHT_FS, SKY_LIGHT_GLSL, skyLightAt, skyLightHigh, skyLightSun } from '../src/tuner/camera/skyLight.ts';
 import { atLeast, COVERS, N_COVERS, SAND_ALBEDO, TONES_EACH, tonesNow } from '../src/tuner/camera/cover.ts';
 import { groundLight, reflects } from '../src/tuner/camera/light.ts';
-import { dustPhase, moonPhase } from '../src/tuner/camera/heavens.ts';
+import { albedoOf, dustPhase, heavensAt, lambertPhase, lawOf, MOON_ALBEDO, MOON_LAW, moonPhase, planetAlbedo, planetshine } from '../src/tuner/camera/heavens.ts';
 
 const world = (preset: keyof typeof ATMOSPHERE_PRESETS, more: Partial<Environment['atmosphere']> = {}): Environment => ({
   ...seededPlanet(1),
@@ -286,12 +286,120 @@ describe("each moon's light by its phase, as the Moon's is (docs/real-sky-plan/0
 
   it('draws each disc and lights the land by the same: its light on the whole by the Moon\'s law, its full as bright as its albedo makes it', () => {
     const sky = source('glSky360.ts');
-    expect(sky).toContain('    lit *= pow(10.0, -0.4 * (0.026 * deg_ + 4e-9 * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);');
+    expect(sky).toContain('    lit *= pow(10.0, -0.4 * (u_laws[i].x * deg_ + u_laws[i].y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);');
     expect(sky).toContain('    float dust_ = 1.0 - sin(0.5 * phase_) * tan(0.5 * phase_) * log(1.0 / tan(0.25 * phase_));');
-    expect(sky).toContain('const MOON_ALBEDO = String(MOON_LIGHT_ALBEDO);');
     const world = source('world.ts');
-    expect(world).toContain('    const k = MOON_ALBEDO * (m.radius / far) ** 2 * moonPhase(alpha) * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);');
+    expect(world).toContain('    const k = m.albedo * (m.radius / far) ** 2 * moonPhase(alpha, m.law) * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);');
     expect(world).not.toContain('(2 / 3) * 0.15');
     expect(source('heavens.ts')).toContain('export const MOON_ALBEDO = 0.15;');
+  });
+});
+
+describe("each moon's ground: an icy one as bright as icy moons are (docs/real-sky-plan/05 phase 4)", () => {
+  const deg = (d: number) => (d * Math.PI) / 180;
+  it('reflects by its ground as measured: rock as the Moon, ice three to five times that, dark rubble less', () => {
+    expect(albedoOf('rock')).toBe(MOON_ALBEDO);
+    const icy = albedoOf('ice') / albedoOf('rock');
+    expect(icy).toBeGreaterThan(3);
+    expect(icy).toBeLessThan(5);
+    expect(albedoOf('dark')).toBeLessThan(albedoOf('rock'));
+    expect(lawOf('rock')).toBe(MOON_LAW);
+  });
+
+  it("darkens away from full as Europa and Ganymede do, ice: about half the Moon's fall at 30° to 60°, as much near 120°", () => {
+    const fall = (d: number) => -2.5 * Math.log10(moonPhase(deg(d), lawOf('ice')));
+    // (Cassini's, Mayorga, Charbonneau and Thorngren 2020: Europa 0.39, 1.01, 1.96, 3.53 magnitudes at 30°, 60°, 90°, 120°; Ganymede 0.52, 1.17, 2.05, 3.61.)
+    for (const [d, europa, ganymede] of [[30, 0.39, 0.52], [60, 1.01, 1.17], [90, 1.96, 2.05], [120, 3.53, 3.61]] as const) {
+      expect(fall(d)).toBeGreaterThan(europa - 0.1);
+      expect(fall(d)).toBeLessThan(ganymede + 0.1);
+    }
+    // (Its phase integral near Europa's 0.98 and Ganymede's 0.87; the Moon's 0.63.)
+    const q = (law: ReturnType<typeof lawOf>) => {
+      let sum = 0;
+      for (let i = 0; i < 2000; i++) sum += 2 * moonPhase(((i + 0.5) / 2000) * Math.PI, law) * Math.sin(((i + 0.5) / 2000) * Math.PI) * (Math.PI / 2000);
+      return sum;
+    };
+    expect(q(lawOf('ice'))).toBeGreaterThan(0.87);
+    expect(q(lawOf('ice'))).toBeLessThan(0.98);
+    expect(q(MOON_LAW)).toBeCloseTo(0.63, 1);
+  });
+
+  it("knows each moon's ground from the star system map: world 181's first moon icy, its second rock", () => {
+    const env = seededPlanet(181);
+    const h = heavensAt(env, 181, 1_765_000_000_000, env.day.latitude, 0);
+    expect(h.moons.map((m) => m.surface).sort()).toEqual(['ice', 'rock']);
+    for (const m of h.moons) {
+      expect(m.albedo).toBe(albedoOf(m.surface));
+      expect(m.law).toBe(lawOf(m.surface));
+    }
+  });
+
+  it('draws each disc by its own albedo and its own phase law, no number of a world in the shader (a uniform each)', () => {
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('uniform vec4 u_tints[${MOONS}];\nuniform vec2 u_laws[${MOONS}];\nuniform vec3 u_shine[${MOONS}];');
+    expect(sky).toContain('    vec3 own = ground * u_tints[i].a / 3.1415927 * (u_sun.rgb * (lit * u_moonLit[i] + u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3) + u_shine[i]);');
+    expect(sky).toContain('      gl.uniform4fv(u.u_tints!, moons.flatMap((m) => [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint, m.albedo]));');
+    expect(sky).not.toContain('MOON_ALBEDO');
+  });
+});
+
+describe("the planet's light on its moons' dark side (planetshine; docs/real-sky-plan/05 phase 4)", () => {
+  const deg = (d: number) => (d * Math.PI) / 180;
+  it("lights each moon as a Lambert sphere of the planet's albedo would, by its phase from the moon and its size there", () => {
+    expect(lambertPhase(0)).toBe(1);
+    expect(lambertPhase(Math.PI / 2)).toBeCloseTo(1 / Math.PI, 6);
+    expect(lambertPhase(Math.PI)).toBeCloseTo(0, 6);
+    // (A new moon sees its planet full: at 384,400 km the Earth's radius is 1/60.3 of the way; its geometric albedo 2/3 of what it reflects.)
+    expect(planetshine([0, 0, 384_400_000], [0, 0, 1], 6_371_000)).toBeCloseTo((2 / 3) * (6371 / 384_400) ** 2, 9);
+    // (A full moon sees it new: none.)
+    expect(planetshine([0, 0, -384_400_000], [0, 0, 1], 6_371_000)).toBeCloseTo(0, 12);
+    // (The complement of the moon's phase: a quarter moon sees its planet half lit.)
+    expect(planetshine([384_400_000, 0, 0], [0, 0, 1], 6_371_000)).toBeCloseTo((2 / 3) * (1 / Math.PI) * (6371 / 384_400) ** 2, 9);
+  });
+
+  it("reflects as the Earth does on the whole with the Earth's sea, land, clouds and air; an airless world its ground; a Venus its clouds", () => {
+    // (The Earth: 71 % sea, 3 % ice, its land some 0.2, two thirds of it under clouds (ISCCP: 0.675): its Bond albedo 0.297, Goode et al. 2001; 0.291, CERES.)
+    const a = planetAlbedo({ sea: 0.71, ice: 0.03, land: [0.2, 0.2, 0.15], clouds: 0.67, air: earth });
+    expect(Y(a)).toBeGreaterThan(0.25);
+    expect(Y(a)).toBeLessThan(0.34);
+    // (Its air bluer than its ground: the earthshine is bluish.)
+    expect(a[2]).toBeGreaterThan(a[0]);
+    const none = airLayers(world('airless'), 8000, 6_371_000);
+    for (const c of planetAlbedo({ sea: 0, ice: 0, land: [0.12, 0.1, 0.08], clouds: 0, air: none })) expect([0.12, 0.1, 0.08]).toContainEqual(Number(c.toFixed(6)));
+    const venus = airLayers(world('venus'), 15_900, 6_051_800);
+    expect(Y(planetAlbedo({ sea: 0, ice: 0, land: [0.1, 0.1, 0.1], clouds: 1, air: venus }))).toBeGreaterThan(0.7);
+  });
+
+  it("glows on the Moon's dark side a few ten-thousandths of its sunlit crescent's light, as the earthshine is measured", () => {
+    const A = Y(planetAlbedo({ sea: 0.71, ice: 0.03, land: [0.2, 0.2, 0.15], clouds: 0.67, air: earth }));
+    const shineAt = (d: number) => {
+      const beta = Math.PI - deg(d);
+      return A * planetshine([Math.sin(beta) * 384_400_000, 0, Math.cos(beta) * 384_400_000], [0, 0, 1], 6_371_000);
+    };
+    // (The Earth's light on the Moon a quarter lit (its phase from the Moon 60°) as the Earth's is measured: its geometric albedo 0.242 (V), 0.90 magnitudes
+    // down at 60° (Robinson 2026, PSJ 7, 12): within a tenth.)
+    expect(shineAt(120) / (0.242 * 10 ** (-0.4 * 0.9) * (6371 / 384_400) ** 2)).toBeCloseTo(1, 1);
+    // (The dark side against the crescent's lit part on the whole (its light over its lit share), a quarter lit: 8.23 magnitudes darker, 1/1950, measured
+    // mare against mare (Thejll et al. 2014, A&A 563, A38); the Moon's own surge at the tiny angle it is lit from there, not in Allen's law, is the rest.)
+    const ratio = shineAt(120) / (moonPhase(deg(120)) / ((1 + Math.cos(deg(120))) / 2));
+    expect(ratio).toBeGreaterThan(1 / 1950 / 2);
+    expect(ratio).toBeLessThan(1 / 1950);
+    // (And against the crescent's brightest, as the sky draws it (Lommel and Seeliger's across its middle, to the Moon's law): a few ten-thousandths.)
+    let most = 0;
+    for (let t = 0; t <= 2000; t++) {
+      const th = (t / 2000) * Math.PI - Math.PI / 2;
+      const [mu, mu0] = [Math.cos(th), Math.cos(th - deg(150))];
+      if (mu0 > 0) most = Math.max(most, (2 * mu0) / (mu0 + Math.max(0.05, mu)));
+    }
+    const brightest = shineAt(150) / ((most * moonPhase(deg(150))) / dustPhase(deg(150)));
+    expect(brightest).toBeGreaterThan(1e-4);
+    expect(brightest).toBeLessThan(1e-3);
+  });
+
+  it("draws it on each disc through its uniform, the planet's albedo worked out from its map, its air and its clouds", () => {
+    const world_ = source('world.ts');
+    expect(world_).toContain('    const shine = planetshine(at, clock.heavens.sun, RADIUS);');
+    expect(world_).toContain('export function planetReflects(): V3 {');
+    expect(source('glSky360.ts')).toContain('      gl.uniform3fv(u.u_shine!, moons.flatMap((m) => m.shine.map((c, k) => c * star[k]!)));');
   });
 });

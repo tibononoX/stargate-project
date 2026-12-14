@@ -125,6 +125,27 @@ One at a time, each with the owner's OK before the next.
    15 (Tumblin and Rushmeier's brightness: 13), a starlit one some 300, at the limit of seeing; by day as before. Before, a power of the light alone:
    world 3000's land at 23 h, under a moon 97 % lit (0.07 lux), shown half as bright as at noon; now 21 times darker, grey, its trees' shapes and their
    moon shadows seen. Left for phase 5: a moonless night's land gets no light at all yet (no starlight, no airglow on it), so it is black.
+   Then each moon's ground and the planet's light on its dark side (the owner: "An icy one would be three to five times brighter. The sky has no
+   surface type for its moons yet, so the disc would need it too"; "The dark part of a crescent should glow faintly with light from the planet itself
+   (earthshine on our Moon). Today it's black"). Each moon's ground from the star system map (heavens.ts: its `surface`, a gate's moon rock or ice),
+   what it reflects by it as measured (`albedoOf`: geometric albedos of NASA's fact sheets over the Moon's 0.12, rock 0.15 as before, ice 0.56 between
+   Europa's 0.68 and Ganymede's 0.44, 4.7 times rock, dark rubble Phobos's and Deimos's) and how it darkens away from full (`lawOf`: bright ice about half
+   as fast as the Moon's dust at 30° to 60°, as fast near 120°, Europa's and Ganymede's light seen by Cassini, Mayorga, Charbonneau and Thorngren 2020, as
+   Allen's law fits it, its phase integral 0.92 where the Moon's is 0.63): so an icy crescent at a quarter some 8 times a rock one's, 6 times at 120°.
+   Both the land's light (world.ts `moonLightsOf`) and the disc (glSky360.ts, its albedo in `u_tints`' fourth, its law in `u_laws`: no number of a
+   world in the shader). The planet's light on each moon (heavens.ts `planetshine`): the planet a Lambert sphere of what it reflects on the whole, by its
+   phase seen from the moon (the moon's complement: a new moon sees it full) and its size there; what it reflects (world.ts `planetReflects`, heavens.ts
+   `planetAlbedo`, by colour) from its map's open sea, its ice where its summer stays under freezing and its land's colours, under its air (its gas,
+   dust and haze from air.ts) and its clouds (the world's share, 3.7 thick as the Earth's on the mean, ISCCP), each layer by two streams (Bohren 1987)
+   added over the ground. With the Earth's numbers it reflects 0.26 on the whole (its Bond albedo 0.29 to 0.30, Goode et al. 2001, CERES), bluer than its
+   ground, and its light on the Moon a quarter lit is the measured Earth's within 2 % (Robinson 2026: its geometric albedo 0.242, 0.9 magnitudes down
+   at 60°): the dark side 2.7 ten-thousandths of the crescent's light on the whole, measured 5.1 (Thejll et al. 2014, mare against mare: the Moon's own
+   surge at the tiny angle the earthshine lights it from, not in Allen's law, the rest). Drawn on the disc as its albedo over pi of it (`u_shine`), on
+   the face the eye sees, through the same eye. Not on the land: some ten-thousandths of the moon's own light there. Seen in the browser pane: world 181
+   (its moons one icy, 1,050 km, one rock, 2,480 km) on day 21 at hour 15, the sun 4.9° under the horizon, both crescents some 30° and 40° from it: the icy one
+   small and bright, its dark side an ashen disc a little lighter than the dusk sky; the rock one larger and dimmer, its dark side barely seen. Its
+   planet (a dry rocky world, 17 % clouds) reflects 0.26, 0.29, 0.32 by colour; its light on its near moons some 1e-4 of the star's, more than the
+   Earth's on the Moon: it looks bigger from them. Frame time not measured.
 5. **The night and what lights it besides.** Starlight and the airglow on the land; the torch and the gate's spill in the same units (their light
    in lumens, under the same exposure, no more the 2D's night factor).
 6. **The air between the eye and the land.** The land's own aerial perspective: what the air takes and what it adds along the way (its
@@ -145,5 +166,12 @@ One at a time, each with the owner's OK before the next.
 - Hillaire, S. (2020), A Scalable and Production Ready Sky and Atmosphere Rendering Technique, EGSR: the many-scattering table (MANY_FS).
 - Iqbal, M. (1983), An Introduction to Solar Radiation, Academic Press: clear-sky diffuse light some 10 to 20 % of the global on level ground.
 - Russell, H. N. (1916), On the albedo of the planets and their satellites, ApJ 43: the Lambert sphere's phase law.
+- Mayorga, L. C., Charbonneau, D. and Thorngren, D. P. (2020), Reflected light observations of the Galilean satellites from Cassini, AJ 160, 238:
+  their light by phase angle, 0° to 130° (Europa's phase integral 0.98, Ganymede's 0.87); NASA's planetary fact sheets: the moons' geometric albedos.
+- Robinson, T. D. (2026), PSJ 7, 12: the Earth's geometric albedo 0.242 (visual), its light by phase. Thejll, P. et al. (2014), A&A 563, A38: the
+  earthshine 8.23 magnitudes under the crescent, a quarter lit. Goode, P. R. et al. (2001), GRL 28, 1671: the Earth's Bond albedo 0.297.
+- Rossow, W. B. and Schiffer, R. A. (1999), BAMS 80, 2261: clouds over 0.675 of the Earth, 3.7 thick on the mean. Bohren, C. F. (1987), Am. J. Phys.
+  55, 524: a layer's two-stream reflectance (1 - g) τ / (2 + (1 - g) τ). Payne (1972), J. Atmos. Sci. 29, 959: the sea's albedo 0.06. Perovich, D. K.
+  et al. (2002), JGR 107, 8044: snow on sea ice 0.8 to 0.9, bare ice 0.6 to 0.7.
 - Kyba, C. et al. (2017), Red is the new black, Int. J. Sustainable Lighting: full Moon some 0.1 to 0.3 lux, a natural moonless night some
   0.001 to 0.002 lux.
