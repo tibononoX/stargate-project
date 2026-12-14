@@ -2,7 +2,7 @@
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon; &planet=6: six radii from the system's seventh planet, &away=900 so many, &phase=80 its sun and the eye so many degrees apart from it); docs/real-sky-plan/10 phase 8: &body=6 (the world the system's seventh planet, its gate's world's seed &seed), &land=-4.2,65 (where one comes down on it, a latitude and a longitude east of its prime meridian, degrees); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
-import { EARTH_PACE, LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
+import { EARTH_PACE, LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, starSystem, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -57,13 +57,13 @@ import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
 import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
-import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, wayInChart, type RockShape } from './rock.ts';
+import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
-import { KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
+import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
-import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
+import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
 import { season } from './cover.ts';
 import { RECENT, type CardTimer } from './cardTimer.ts';
 import { FrameSplit, splitRows } from './frameSplit.ts';
@@ -296,22 +296,30 @@ function moonGroundsOf(h: Heavens): Map<string, GroundFrame> {
     p.moons.forEach((m, i) => out.set(`planet${p.index}moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [p.way[0] * p.far - m.at[0], p.way[1] * p.far - m.at[1], p.way[2] * p.far - m.at[2]]))));
   return out;
 }
-/** The small moons' shapes (rock.ts), made once, by their ids. */
+/** The small moons' shapes (rock.ts), made once, by their ids; their system, for their surfaces' age and which planets are giants. */
 const rockShapes = new Map<string, RockShape>();
+let rockSystem: ReturnType<typeof starSystem> | null = null;
 /**
  * The small moons as the rocks they are (docs/real-sky-plan/11 phase 3: under rock.ts ROCK_UNDER of radius), by their keys among the bodies (space.ts
- * bodiesOf): each its id and its shape from its own seed (otherWorld.ts moonSeed, as its world's).
+ * bodiesOf): each its id and its shape from its own seed (otherWorld.ts moonSeed, as its world's), its craters by its surface (rock.ts rockSurface: as old as
+ * its system's star, its system's bombardment, more round a giant; docs/terrain/2-geology.md 2.9).
  */
 function rocksOf(h: Heavens): Map<string, { id: string; shape: RockShape }> {
   const out = new Map<string, { id: string; shape: RockShape }>();
-  const add = (key: string, m: { id: string; radius: number }) => {
+  rockSystem ??= starSystem(GATE_WORLD, SYSTEM_SEED);
+  const giant = (index: number) => /giant/.test(rockSystem!.planets[index]?.kind ?? '');
+  const add = (key: string, m: { id: string; radius: number; mass: number; surface: string }, round: number) => {
     if (m.radius >= ROCK_UNDER) return;
     let shape = rockShapes.get(m.id);
-    if (!shape) rockShapes.set(m.id, (shape = rockShape(moonSeed(SYSTEM_SEED, m.id), m.radius)));
+    if (!shape) {
+      const seed = moonSeed(SYSTEM_SEED, m.id);
+      const surface = rockSurface(SYSTEM_SEED, seed, { age: rockSystem!.star.age, giant: giant(round), ice: m.surface === 'ice' || m.surface === 'haze', gravity: (GM_EARTH * m.mass) / m.radius ** 2 });
+      rockShapes.set(m.id, (shape = rockShape(seed, m.radius, surface)));
+    }
     out.set(key, { id: m.id, shape });
   };
-  h.moons.forEach((m, i) => add(`moon${i}`, m));
-  for (const p of h.planets) p.moons.forEach((m, i) => add(`planet${p.index}moon${i}`, m));
+  h.moons.forEach((m, i) => add(`moon${i}`, m, HOME_INDEX));
+  for (const p of h.planets) p.moons.forEach((m, i) => add(`planet${p.index}moon${i}`, m, p.index));
   return out;
 }
 /** Small moons as rocks drawn from out of the air: so many of its scale heights over its ground (what of it is left over the eye, e^-12, shows nothing). */

@@ -21,6 +21,7 @@ import { focal, project, viewOf } from '../../../lib/starMap.ts';
 import { HelpTip } from '../../../features/HelpTip.tsx';
 import { pinned, youPlace, type YouInSpace } from './you.ts';
 import { slid, slides } from './slide.ts';
+import { clearInTheWay } from './inTheWay.ts';
 import { groundIf, groundOf, neighbourGroundOf, onGround, type Ground } from './ground.ts';
 import { PoiIcon } from '../PoiIcon.tsx';
 import type { PlanetShot } from '../dive.ts';
@@ -415,12 +416,15 @@ export function StarMap({
       // What it looks at: the body it follows where it is now, or the middle.
       const target = places[l.focus] ?? [0, 0, 0];
       const camera = { target: [target[0] + cam.offset[0], target[1] + cam.offset[1], target[2] + cam.offset[2]] as Vec3, yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance };
-      const frame = frameAt(
+      const seen = frameAt(
         m,
         { now: t, camera, center: { x: cam.cx, y: cam.cy }, width: l.width, height: l.height, dpr: Math.min(2, window.devicePixelRatio || 1), truth: eased, zone: l.zone, selected: now.current.picked, hover: l.hover, seconds: (t / 1000) % 3600 },
         real,
         places,
       );
+      // (At the planet level, what is over the body framed, before it or right behind it, gone while it is, never half there: a sister moon as big as it
+      // was a second ball round it. What it goes round kept behind it, its own moons as they are: inTheWay.ts.)
+      const frame = closeNow.current && l.focus >= 0 ? { ...seen, shown: clearInTheWay(m.layout, seen.shown, l.focus) } : seen;
       l.shown = frame.shown;
       youAt(real, places, eased, camera);
       targetAt();

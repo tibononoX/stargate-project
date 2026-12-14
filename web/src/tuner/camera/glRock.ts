@@ -48,6 +48,10 @@ uniform mat3 u_frame;
 uniform float u_hasGround;
 uniform float u_radius;
 uniform mat3 u_turn;
+uniform float u_fill[5];
+uniform float u_young[5];
+uniform float u_wear[5];
+uniform float u_soft;
 uniform mediump sampler2DArray u_ground;
 in vec3 v_n;
 in vec3 v_body;
@@ -65,32 +69,75 @@ vec3 hash3(vec3 p) {
   p += dot(p, p.yxz + 33.33);
   return fract((p.xxy + p.yxx) * p.zyx);
 }
-// Its craters smaller than its mesh shows, in so many cells a radius (\`f\`): in each cell at most one, its middle anywhere in it, its size as small ones are many
-// (a power of a draw), a bowl and a rim (rock.ts crater). How its ground slopes there (its height's gradient, in its radii), and how fresh its ground is
-// (a young crater's bowl and rim brighter, its ejecta not yet darkened by space).
-vec3 craters(vec3 p, float f, out float fresh) {
+// Its craters smaller than its mesh shows (rule 2.9, docs/terrain/2-geology.md), on its own ground (\`p\`: where it is, its radii: round there, not by their
+// angle from its middle), in so many cells a radius (\`f\`): in a share of the cells (\`fill\`, as many as its surface's age makes) one, its middle anywhere
+// in it, its size as small ones are many; a bowl a fifth of its diameter deep as made, a rim 0.036 of it, worn shallower by those that fell on it since
+// (as many as are older than rays last: \`wear\`), flatter on ice (\`u_soft\`). How its ground slopes there (its height's gradient).
+vec3 craters(vec3 p, float f, float fill, float wear) {
   vec3 x = p * f;
   vec3 cell = floor(x);
   vec3 slope = vec3(0.0);
-  fresh = 0.0;
   for (int i = -1; i <= 1; i++)
     for (int j = -1; j <= 1; j++)
       for (int k = -1; k <= 1; k++) {
         vec3 c = cell + vec3(i, j, k);
         vec3 h = hash3(c);
-        if (h.z < 0.4) continue;
+        if (h.z >= fill) continue;
+        // (Within a cell of its middle all of it, rim and all: never cut where the cells meet.)
         vec3 mid = c + hash3(c + 17.0);
-        float r = 0.1 + 0.55 * pow(h.x, 3.0);
+        float r = 0.1 + 0.39 * pow(h.x, 3.0);
         vec3 off = x - mid;
         float s = length(off) / r;
         if (s >= 2.0) continue;
-        // (Its height over its ground there, as a share of its width, and how it changes outward: a fresh one's bowl a fifth deep, a rim; an old one
-        // worn down by those that fell on it since, as shallow as a twentieth.)
-        float age = hash3(c + 41.0).x;
-        float deep = (0.05 + 0.15 * age * age) * r, rim = 0.25 * deep;
+        float worn = mix(1.0, 0.3 + 0.7 * pow(1.0 - hash3(c + 41.0).x, 2.0), wear);
+        float deep = 0.4 * r * worn * u_soft, rim = 0.18 * deep;
         float dh = s < 1.0 ? 2.0 * deep * s + 6.0 * rim * pow(s, 5.0) : -18.0 * rim * (s - 1.0) * exp(-9.0 * (s - 1.0) * (s - 1.0));
         slope += dh / max(1e-4, length(off)) * off / r;
-        fresh = max(fresh, age > 0.85 ? (1.0 - smoothstep(0.6, 1.8, s)) * (age - 0.85) * 6.6 : 0.0);
+      }
+  return slope;
+}
+// Its young craters of the same sizes (\`share\` of the cells, as many as made in the last billion years: rule 2.9, 2.11), on a lattice four times
+// coarser, their rays reaching far: a bowl as made; its ejecta round it and a few thin rays out along seeded ways, to some three to nine of its radii,
+// all brighter than the ground space has darkened (\`bright\`), the younger the more; each within a coarse cell of its middle, never cut where they meet.
+vec3 young(vec3 p, float f, float share, out float bright) {
+  vec3 x = p * f * 0.25;
+  vec3 cell = floor(x);
+  vec3 slope = vec3(0.0);
+  bright = 0.0;
+  for (int i = -1; i <= 1; i++)
+    for (int j = -1; j <= 1; j++)
+      for (int k = -1; k <= 1; k++) {
+        vec3 c = cell + vec3(i, j, k);
+        vec3 h = hash3(c + 7.0);
+        if (h.z >= share) continue;
+        vec3 mid = c + hash3(c + 29.0);
+        float r = (0.1 + 0.39 * pow(h.x, 3.0)) * 0.25;
+        vec3 off = x - mid;
+        float d = length(off) / r;
+        if (d * r >= 1.0) continue;
+        float youth = h.y;
+        if (d < 2.0) {
+          float deep = 0.4 * r * u_soft, rim = 0.18 * deep;
+          float dh = d < 1.0 ? 2.0 * deep * d + 6.0 * rim * pow(d, 5.0) : -18.0 * rim * (d - 1.0) * exp(-9.0 * (d - 1.0) * (d - 1.0));
+          slope += dh / max(1e-4, length(off)) * off / r;
+        }
+        bright = max(bright, youth * (1.0 - smoothstep(0.8, 2.2, d)));
+        // (Its rays, in the ground's own plane round it.)
+        vec3 up = normalize(mid);
+        vec3 t1 = normalize(cross(up, hash3(c + 3.0) - 0.5));
+        vec3 t2 = cross(up, t1);
+        float a = atan(dot(off, t2), dot(off, t1));
+        float rays = 0.0;
+        for (int q = 0; q < 7; q++) {
+          vec3 hr = hash3(c + float(q) * 13.0 + 101.0);
+          float da = a - 6.2831853 * hr.x;
+          da -= 6.2831853 * floor(da / 6.2831853 + 0.5);
+          if (abs(da) > 1.5) continue;
+          float side = d * sin(abs(da));
+          float far = min(3.0 + 6.0 * hr.y, 0.98 / r);
+          rays = max(rays, exp(-side * side / (0.06 + 0.03 * d)) * (1.0 - smoothstep(0.3 * far, far, d)) * smoothstep(1.0, 1.8, d));
+        }
+        bright = max(bright, 0.8 * youth * rays);
       }
   return slope;
 }
@@ -99,23 +146,24 @@ void main() {
   vec3 p = normalize(v_body);
   // (Its ground where it is, its own world's, else its mean: what it reflects, linear.)
   vec3 g = u_hasGround > 0.5 ? texture(u_ground, cubeAt(normalize(u_frame * p))).rgb : u_mean;
-  // (Its relief finer than its mesh, by the light alone, never by moving it (docs/LOOK_RULES.md): its craters in four sizes, each five times smaller,
-  // each gone as its cells come under a few pixels across.)
+  // (Its relief finer than its mesh, by the light alone, never by moving it (docs/LOOK_RULES.md): its craters in five sizes, from twelve cells to its
+  // radius, each next four times finer, each gone as its cells come under a few pixels across.)
   float foot = length(fwidth(v_body));
   vec3 slope = vec3(0.0);
-  float fresh = 0.0;
-  for (int o = 0; o < 4; o++) {
-    float f = 30.0 * pow(5.0, float(o));
+  float bright = 0.0;
+  for (int o = 0; o < 5; o++) {
+    float f = 12.0 * pow(4.0, float(o));
     float shows = 1.0 - smoothstep(0.08, 0.25, foot * f);
     if (shows <= 0.0) break;
-    float fr;
-    slope += shows * craters(p, f, fr);
-    fresh = max(fresh, shows * fr);
+    float b;
+    slope += shows * (craters(v_body, f, u_fill[o], u_wear[o]) + young(v_body, f, u_young[o], b));
+    bright = max(bright, shows * b);
   }
-  // (Only what slopes across it: its own way out of the ground tilted so.)
-  vec3 across = slope - dot(slope, p) * p;
+  // (Only what slopes across its ground there: its own way out of it, in its body's ways, tilted so.)
+  vec3 nb = transpose(u_turn) * n;
+  vec3 across = slope - dot(slope, nb) * nb;
   vec3 lit_n = normalize(n - u_turn * across);
-  g *= 1.0 + 0.35 * fresh;
+  g *= 1.0 + 0.6 * bright;
   float mu0 = dot(lit_n, u_sun);
   float mu = max(dot(lit_n, normalize(v_toEye)), 0.05);
   // (Its dust as the Moon's: as bright to its rim, Lommel and Seeliger's; no light where its shape turns from the sun, whatever its craters' slopes.)
@@ -201,6 +249,11 @@ export class RockRenderer {
     gl.uniformMatrix3fv(u.u_turn!, false, [...r.rows[0], ...r.rows[1], ...r.rows[2]]);
     gl.uniform3f(u.u_rel!, r.at[0] - eye[0], r.at[1] - eye[1], r.at[2] - eye[2]);
     gl.uniform1f(u.u_radius!, R);
+    // (Its finer craters by its surface, rock.ts rockShape `fine`.)
+    gl.uniform1fv(u.u_fill!, r.shape.fine.fill);
+    gl.uniform1fv(u.u_young!, r.shape.fine.young);
+    gl.uniform1fv(u.u_wear!, r.shape.fine.wear);
+    gl.uniform1f(u.u_soft!, r.shape.surface.ice ? 0.7 : 1);
     gl.uniform3fv(u.u_sun!, light.from);
     gl.uniform3fv(u.u_direct!, light.direct.map((c) => c * r.sun));
     gl.uniform3fv(u.u_shine!, light.shine);

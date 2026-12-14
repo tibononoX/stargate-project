@@ -89,6 +89,18 @@ newtonian physics and render for those too so the player can interact", and "Rew
    ball, its craters, its gate's world passing behind it; from 6 to 10 km its ground's own colours, its craters at every size, no console error. Not
    seen in the browser: a landing (in the tests only: flying down there by hand is minutes). The page's `&aim=` now takes where a moon is this beat (it
    took the sky's last working-out, seconds old: a small moon's reach was left behind).
+   **Its craters by the rule, 2026-12-14** (the owner, through the biomes session: "Send the fix to real planets"; docs/terrain/2-geology.md 2.9). As many
+   as its surface's age makes them (rock.ts `craters1km`, `cratersOver`: the Moon's chronology, D^-2 over 1 km, D^-3 under, never past the equilibrium
+   0.08/D²), its surface as old as its star, its system's bombardment seeded 0.3 to 3 (stream 2010), a giant's moons 2 to 4 times more (`rockSurface`):
+   world 3000's (4 Gyr) covered, some 140 on its mesh; world 3010's (0.55 Gyr) one. A fresh one's bowl a fifth of its diameter deep (they were a tenth:
+   its width taken for its radius), its rim 0.036 of it (Pike); worn shallower, as many as are older than rays last; on ice 0.7 as deep; complex past
+   3 km over its pull in g (on ice half): a flat floor, a central peak, shallower. Round on its own ground, not by their angle (the shader's on where it
+   is, the mesh's by how far apart on its ground). Its light's in five sizes from 12 cells a radius, each four times finer (from 30, a gap was left
+   between them and the mesh's, which hold from 0.07 of its radius), each size's cells as full as the rule makes them; its young ones (`youngShare`: made
+   within RAYS_LAST, a billion years, the smaller the more) on a lattice four times coarser, a bowl as made, its ejecta and a few thin rays out to three to
+   nine radii, brighter, at most three in ten of its cells (`RAYED`: every small one is young under the equilibrium, few show rays). Not in it: its mesh's
+   large young craters' rays (at the Moon's chronology one in some thousands is young), the leading side hit more. A steep fresh wall (some 45°) is
+   one the jumper tips on, its legs alone touching (its tests land on a level place).
 4. **Stepping out on it.** The character on a small rock: down towards its middle, changing as one walks round it; its pull a thousandth of a g and less,
    so walking is bounding, and a hard jump sends one off it, into orbit round it or away (Phobos's escape speed 11 m/s, Deimos's 5.6); its frame one's
    own as the jumper's is inside it (jumperFly.ts: "inside it, its frame is one's own"). No air: no sound but through one's own body, one's steps on its
