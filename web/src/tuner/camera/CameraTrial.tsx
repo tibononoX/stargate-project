@@ -1,7 +1,7 @@
 // A trial of a free camera (web/camera.html via cameraMain.tsx; on the hub at /tools/camera; the owner's requests, 2026-12-08: a camera that rose as one walked away,
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
-// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs): as it opens.
+// nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
 import { LAG, seasonAt, yearOf, yearPhase, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
@@ -39,6 +39,7 @@ import { VORTEX_DEFAULTS, caught, ownOf } from '../../lib/vortex.ts';
 import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGateMoves.ts';
 import { timeAt } from '../../lib/look.ts';
 import { TrialRenderer } from './glTrial.ts';
+import { JUMPER_ASKED, PARKED_LOOK, parkedOn, startBy } from './jumperHere.ts';
 import { COLORS, ENV, SEED, faceTo, globeAt, skyAt } from './world.ts';
 import { DEFAULT_SEED } from './planet.ts';
 import { season } from './cover.ts';
@@ -608,11 +609,14 @@ export function CameraTrial() {
     let calm = 0;
     let tilesWaiting = -1;
     // (Out of the gate as far aside of its middle as one went in, on the same hand.)
-    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
+    // (The puddle jumper, `?jumper`: parked on the gate's chart, he starts by its ramp unless asked to start elsewhere: jumperHere.ts.)
+    const parked = JUMPER_ASKED && !jumped ? parkedOn(groundAt) : null;
+    const byShip = parked && !ARRIVAL && !asked.has('x') && !asked.has('z') ? startBy(parked) : null;
+    const [x0, z0] = ARRIVAL ? [-ARRIVAL.aside, STEPS_OUT.from] : byShip ? [byShip.x, byShip.z] : [number('x', jumped ? 0 : 1.6), number('z', jumped ? 0 : 4.5)];
     const start = (x: number, z: number, facing = Math.PI): Mover => standing({ x: x + shift.x, y: groundAt(x, z) + OVER_GROUND, z: z + shift.z }, facing);
     /** Where he is on the chart. */
     const chartOf = (p: { x: number; y: number; z: number }) => ({ x: p.x - shift.x, y: p.y, z: p.z - shift.z });
-    let m = start(x0, z0, ARRIVAL ? 0 : Math.PI);
+    let m = start(x0, z0, ARRIVAL ? 0 : (byShip?.facing ?? Math.PI));
     let w: Walker | null = null;
     /** His head about its usual place, through his eyes. */
     let bob: Bob | null = null;
@@ -1204,6 +1208,7 @@ export function CameraTrial() {
         gate: doing_,
         now,
         colors: COLORS,
+        jumper: parked ? { parked, look: PARKED_LOOK } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)

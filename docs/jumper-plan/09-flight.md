@@ -1,0 +1,71 @@
+# Flying the puddle jumper: first, walking into it (Play in 3D, `web/src/tuner/camera/`, `web/src/tuner/ships/`)
+
+Asked for by the owner on 2026-12-14: "From another branch, I want to start working on making the jumper fly." Asked what flying covers (where, the
+flight model, the controls, the camera): "We need to start from scratch for flight dynamics etc. We need a test world for this, so find one, where we can
+spawn on a flat terrain with little to no trees around. The jumper will need accurate physics, openable doors when looking at them and make you go through
+its interior to sit on the left pilot seat. Let's do this first, for now". So the first phases are the ship in Play in 3D, solid, its doors and its seat;
+flying comes after, from scratch, asked about again when we come to it. One phase at a time, each on the owner's OK.
+
+## The test world: 18
+
+Eighty worlds' land measured round their gates (from 20 to 200 m out: the height spread and the climate's tree share, `land.ts` `groundAt`, `woodedAt`;
+the script outside the repo). Two were offered: 42, a desert, the flattest (0.57 m over a 40 m square), and 18, grassy plains, 1.26 m over it (1.8°), no
+tree share anywhere within 200 m of its gate, 1.1 g, 1.7 bar, 22 % oxygen. The owner chose 18. Its flattest place for the ship (9 by 15 m, the ramp down),
+clear of the gate, the DHD and where the kawoosh comes out: chart x 16, z 16, 23 m from the gate, within 14 cm. Opened at `?seed=18&jumper`: the jumper
+parked there, its nose along the chart (square to it, so that what is solid in it is square to the walker's), the player starting by its ramp.
+
+## Phase 1: the jumper standing in Play in 3D
+
+- Drawn by its own renderer (`glShip.ts` `ShipRenderer`) in the trial's context, as a part of its scene: no clearing, no grass of its own, no stencil (the
+  trial has none); placed by a matrix from its own frame to the chart (with the walker's `shift`); the trial's lens and depth ranges; lit by the world's
+  sun (`view.light.from`) and the day's light as the land is. Its look as it is: the same shaders, only where it stands and what lights it change.
+- Its shadow on the land: the ship drawn into the land's sun maps (`glTrial.ts` `shade`).
+- Culled as the rest (`cull.ts`, its sphere); its level of detail by how near it is (`detail.ts` `levelFor`); its cabin only where it is seen (`seen`).
+- Done: on world 18 it stands on the grass, lit and shadowed by the day, its ramp shut; nothing drawn when it is out of view.
+- **Done, 2026-12-14.** `?seed=18&jumper` (camera/jumperHere.ts): parked at chart x 16, z 16, its nose north, one starting 3 m behind its ramp
+  looking at it. Drawn by glShip.ts's in-world part (`inWorld`, `prepare`, `drawIn`), from glTrial.ts `parkShip`, in whichever of the scene's depth
+  ranges its sphere is, culled by it as the gate is, only where the chart is the gate's and near the ground; its level of detail by `levelFor`; its
+  own picture from the sun on texture unit 28, its glyphs on 29 (free in the scene). Its light: its own painterly light as in the viewer, times the
+  world's light on level ground (`dayOf`: direct and ambient, light.ts), its sun as strong as the world's share of it (0.44 a clear day's, as
+  the gate's `strong`); its lamps and glows not dimmed. In the viewer both are 1: its look there unchanged to the bit. Its shadow drawn into the land's
+  near and far sun maps (`cast`, made again only when it moves, opens or changes level). Seen in the browser pane: from behind its ramp at 20° of sun its
+  rear lit as the land is; from the side its shaded flank the same dark slate as in the viewer under that sun, a little darker (the world's light there
+  0.7 of a clear day's), its shadow on the grass to the north; no WebGL error over six frames. test/jumperHere.test.ts written, not run yet (the
+  owner's machine: tests on their word); tsc clean.
+
+## Phase 2: solid, walked into
+
+- What is solid is made from the ship's own numbers, in its own frame: the hull's outline, the cabin's floor (`FLOOR`) and walls (`room.ts` `WALL`), the
+  ramp down (`RAMP`, `rampDown`: a slope along the ship), the leaning wall and its doorway (`bulkhead.ts` `PASSAGE`, 0.72 by 1.89 m), the benches, the
+  seats, the console, the trays overhead (a ceiling). Turned into the walker's boxes (`lib/character/ground.ts` `Solid`: `solids` stood on, `blocks` bumped
+  into, `low` ducked under) where the ship is parked. Held true to the mesh: rays (`test/shipRays.ts`) against both, within 2 cm.
+- The walker: up the ramp, along the aft cabin, through the doorway, into the cockpit; never through the hull or a shut door. What would drop him off a floor
+  is mended: the land's tiles refining re-snap him to the land (`CameraTrial.tsx`, `movedUnder`), starting on `groundAt`. The third person camera kept
+  inside the hull when he is in it (`rig.ts` `room`).
+- Done: walked from the sand up the ramp to the cockpit and out again, in first and third person, nothing passed through.
+
+## Phase 3: its doors, opened by looking at them
+
+- The use key (F or the one picked, X on a controller: `controls.ts` `using`) acts on what one looks at (the owner's rule: no focus camera): the middle of
+  the view, in first person as in third, within reach of him (some 2 m). What can be used: the ramp, from outside (its door) and from inside (the doorway
+  over it); the sliding door, from both rooms. Each toggles: the ramp down or up (5 s), the door open or shut (1.1 s), as the viewer moves them.
+- Looked at within reach: the hand and its name (`cursor.ts` `over`); the key's hint in the view's bottom right corner (the owner's rule).
+- The ramp never comes up on someone standing on it; what is solid moves with what moves.
+- Done: in through the shut ramp and the shut door by looking at each and pressing F, out the same way.
+
+## Phase 4: the pilot's seat
+
+- The left front seat (the pilot's, on his left facing the nose: `cockpit.ts` `SEATS`): looked at within reach, F sits him in it: he is turned and set
+  down, a seated pose (the character has none yet: made for it), the view from his eyes; F again and he stands up beside it.
+- Nothing is flown from it yet.
+- Done: from the sand, in through both doors, into the seat, the view the pilot's through the windshield; up and out again.
+
+## After these (each asked about first)
+
+Flight from scratch: the ship as a body with its mass and how it turns (its inertia), the world's own gravity, its drive and its dampers; the controls
+(keyboard, mouse, Xbox), eased after the hand (Star Citizen); comfort effects on a 0 to 100 % slider; its camera; taking off and setting down; its pods
+out in flight (`pods.ts` `podsOn`); how it meets the land, the trees and the gate; walking in it while it moves.
+
+## Where it stands
+
+Plan agreed by the owner, 2026-12-14, with world 18 ("OK, world 18"). Phase 1 done; phase 2 waits for the owner's OK.

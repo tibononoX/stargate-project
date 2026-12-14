@@ -1,0 +1,82 @@
+// The puddle jumper parked in Play in 3D (src/tuner/camera/jumperHere.ts, glShip.ts's in-world part; docs/jumper-plan/09-flight.md, phase 1): where it
+// stands, its foot on the highest ground under it, square to the chart; one starts behind its ramp, looking at it; its own frame to the chart and back; the
+// world's day as the ship takes it (a clear day its own, as in the viewer); drawn in the scene only where the chart is the gate's, culled by its sphere, its
+// shadow in the land's maps.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PARKED_LOOK, PARKING, STANDS, parkedOn, startBy } from '../src/tuner/camera/jumperHere.ts';
+import { dayOf, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
+import { JUMPER } from '../src/tuner/ships/shape.ts';
+
+type V3 = readonly [number, number, number];
+const near = (a: V3, b: V3, by = 1e-9) => a.every((v, i) => Math.abs(v - b[i]!) < by);
+
+describe('the jumper parked in Play in 3D', () => {
+  it('stands where it was found flattest on world 18, its nose along -z, its foot on the highest ground under its hull', () => {
+    expect(PARKING).toEqual({ x: 16, z: 16, yaw: Math.PI });
+    expect(parkedOn(() => 2.5).at).toEqual([16, 2.5, 16]);
+    // (On ground rising towards +x and +z: its highest corner, half its width and half its length from its middle.)
+    const p = parkedOn((x, z) => 0.01 * x + 0.02 * z);
+    expect(p.at[1]).toBeCloseTo(0.01 * (16 + JUMPER.wide / 2) + 0.02 * (16 + JUMPER.long / 2), 9);
+    expect(STANDS).toBeCloseTo(JUMPER.hang + 0.03, 9);
+  });
+
+  it('has one start behind its ramp, down its middle, looking at it', () => {
+    const p = parkedOn(() => 0);
+    const s = startBy(p);
+    expect(s.x).toBeCloseTo(16, 9);
+    // (Its rear towards +z: half its length, the ramp's 2.31 m and 3 m more.)
+    expect(s.z).toBeCloseTo(16 + JUMPER.long / 2 + 2.31 + 3, 9);
+    expect(s.facing).toBe(p.yaw);
+  });
+
+  it('is shown parked with its lamps lit, its ramp and door shut, nothing out', () => {
+    expect(PARKED_LOOK).toEqual({ lift: STANDS, power: { cockpit: 1, aft: 1 }, drive: 0, turn: 0, pods: 0, door: 0, head: 0, weapons: 0 });
+  });
+
+  it('turns its own frame onto the chart and back, its nose where its yaw points', () => {
+    for (const yaw of [0, Math.PI, 0.7, -2.1]) {
+      const parked = { at: [3, 1.5, -7] as V3, yaw };
+      const m = parkedMatrix(parked);
+      const p: V3 = [0.4, 1.2, -2.6];
+      const o = outOfShip(parked, p);
+      const viaMatrix: V3 = [0, 1, 2].map((r) => m[r]! * p[0] + m[4 + r]! * p[1] + m[8 + r]! * p[2] + m[12 + r]!) as unknown as V3;
+      expect(near(o, viaMatrix)).toBe(true);
+      expect(near(intoShip(parked, o), p)).toBe(true);
+      // (A way: turned, not moved.)
+      expect(near(intoShip(parked, [Math.sin(yaw), 0, Math.cos(yaw)], true), [0, 0, 1])).toBe(true);
+    }
+    expect(near(outOfShip({ at: [16, 0, 16], yaw: Math.PI }, [0, 0, 1]), [16, 0, 15])).toBe(true);
+  });
+
+  it('takes the world’s day: its light in all, and how strong the sun is, a clear day’s share 0.44 being all of it', () => {
+    const clear = dayOf({ direct: [0.44, 0.44, 0.44], ambient: [0.56, 0.56, 0.56] });
+    for (const c of clear.day) expect(c).toBeCloseTo(1, 9);
+    expect(clear.strong).toBeCloseTo(1, 9);
+    expect(dayOf({ direct: [0.22, 0.22, 0.22], ambient: [0.78, 0.78, 0.78] }).strong).toBeCloseTo(0.5, 9);
+    expect(dayOf({ direct: [0, 0, 0], ambient: [0.05, 0.05, 0.08] })).toEqual({ day: [0.05, 0.05, 0.08], strong: 0 });
+    expect(dayOf({ direct: [0, 0, 0], ambient: [0, 0, 0] }).strong).toBe(0);
+  });
+
+  it('looks in the viewer as it did (its day 1, its sun whole), lamps and glows not dimmed by the day', () => {
+    const shader = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(shader).toContain('gl.uniform3f(u.u_day!, 1, 1, 1);');
+    expect(shader).toContain('gl.uniform1f(u.u_strong!, 1);');
+    expect(shader).toContain('vec3 lit = mix(col * around, col * vec3(1.27, 1.2, 0.98), d) * u_day;');
+    const within = shader.slice(shader.indexOf('vec3 within('), shader.indexOf('\n}', shader.indexOf('vec3 within(')));
+    expect(within).toContain('lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n))');
+    expect(within.slice(within.indexOf('lit += col * (vec3(1.0, 0.9, 0.74)'))).not.toContain('u_day');
+  });
+
+  it('is drawn in the scene only where the chart is the gate’s, near the ground, culled by its sphere, casting into the land’s shadows', () => {
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(trial).toContain('if (!v.jumper || bare || v.plain || !origin.atGate) return;');
+    expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(');
+    expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
+    expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);
+    expect(trial).toContain('this.ship?.dispose();');
+    // (Its own canvas's context is never lost from in there: it has none.)
+    const ship = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(ship).toContain('if (this.surface) releaseSurface(this.surface);');
+  });
+});
