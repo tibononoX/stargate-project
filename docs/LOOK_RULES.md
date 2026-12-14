@@ -183,6 +183,8 @@ all at their real sizes; its sky from the ground is its own air, the same as fro
 - The sun's glare is as strong as its disc is seen (the owner, 2026-12-13): none through the gate's stone, the land or what stands on it, broken by the
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04).
+- Every body of the system that could be seen is drawn (the owner, 2026-12-14: "In the sky, every possibly visible bodys should be visible"): from the
+  faintest star drawn up, wherever the eye is, as big and as bright as it is there; none left out by the drawing's own shortcuts (docs/real-sky-plan/12).
 - A small moon (under 300 km) is the rock it is up close (2026-12-14, docs/real-sky-plan/11 phase 3): lumpy as Phobos is, its world's ground on it,
   cratered as rule 2.9 has it (docs/terrain/2-geology.md: by its surface's age, a young system's hardly), fresh craters crisp and bright, a few with rays,
   old ones worn shallow; its craters finer than its mesh by its light alone (camera/glRock.ts).

@@ -97,6 +97,10 @@ a finer ball near it (phase 7), the whole world only to land on it (phase 8). Ea
 9. **Only by ship**. In play the free camera stays within its planet's sphere (out past it only as a tool, an address's word); the other planets reached by
    flying a ship there (the puddle jumper's flight, jumper-plan/09, its own phases in another branch), what is seen and heard handed with it. The
    jumper's part, its own plan: [jumper-plan/12](../jumper-plan/12-between-planets.md) (2026-12-14).
+   **Done, 2026-12-14** ("Start phase 9"). In play the free camera is kept within the sphere its own world's pull holds (space.ts `withinSphere`, heavens.ts
+   `home.sphere`: the gate's world's some 1.5 million km for an Earth, Moon b's 28,500 km) and no other world's page is made for it (CameraTrial.tsx `ROAM`);
+   out past it and handed over as before only as a tool, by a word of its address (`&roam`, or `&planet=` for a picture by another planet). The ship goes
+   on as phase 8 and jumper-plan/12 made it: the other worlds by ship alone.
 
 **How a ship goes fast between them** (the owner, 2026-12-14: "We'll have the ships go fast in a similar way Supercruise does in Elite Dangerous"). Elite
 Dangerous's Supercruise, as its wiki has it: at most 2,001 c, out of reach of any body, some 57 minutes to get there; how fast one may go set by how near the

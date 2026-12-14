@@ -59,7 +59,7 @@ import type { Stops } from './rig.ts';
 import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
 import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
-import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
+import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, withinSphere, type Body as SpaceBody, type FarEye } from './space.ts';
 import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
@@ -183,6 +183,11 @@ const LANDED = BY_SHIP && !SHIP_CAME ? (KEPT?.space ?? null) : null;
  * Supercruise before it takes the ship, at voyage.ts SWAP_AT); given up past GIVE_UP.
  */
 const PREPARE_FROM = 3000;
+/**
+ * The free camera out past its own world's sphere, and handed to the next world's page as it nears it, as a tool only (`&roam`; `&planet=`, by another
+ * planet for a picture of it, the same): in play the other worlds are reached by ship (docs/real-sky-plan/10 phase 9, "only by ship").
+ */
+const ROAM = asked.has('roam') || asked.has('planet');
 const GIVE_UP = 4000;
 /** Which of the system's planets one may come down to: the gate's world, and those with ground (otherWorld.ts worldOfPlanet). */
 const landable = new Map<number, boolean>();
@@ -294,6 +299,8 @@ function moonGroundsOf(h: Heavens): Map<string, GroundFrame> {
   h.moons.forEach((m, i) => out.set(`moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [-m.at[0], -m.at[1], -m.at[2]]))));
   for (const p of h.planets)
     p.moons.forEach((m, i) => out.set(`planet${p.index}moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [p.way[0] * p.far - m.at[0], p.way[1] * p.far - m.at[1], p.way[2] * p.far - m.at[2]]))));
+  const g = h.giant;
+  g?.moons.forEach((m, i) => out.set(`giantmoon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [g.at[0] - m.at[0], g.at[1] - m.at[1], g.at[2] - m.at[2]]))));
   return out;
 }
 /** The small moons' shapes (rock.ts), made once, by their ids; their system, for their surfaces' age and which planets are giants. */
@@ -308,18 +315,20 @@ function rocksOf(h: Heavens): Map<string, { id: string; shape: RockShape }> {
   const out = new Map<string, { id: string; shape: RockShape }>();
   rockSystem ??= starSystem(GATE_WORLD, SYSTEM_SEED);
   const giant = (index: number) => /giant/.test(rockSystem!.planets[index]?.kind ?? '');
-  const add = (key: string, m: { id: string; radius: number; mass: number; surface: string }, round: number) => {
+  const add = (key: string, m: { id: string; radius: number; mass: number; surface: string }, round: number | 'giant') => {
     if (m.radius >= ROCK_UNDER) return;
     let shape = rockShapes.get(m.id);
     if (!shape) {
       const seed = moonSeed(SYSTEM_SEED, m.id);
-      const surface = rockSurface(SYSTEM_SEED, seed, { age: rockSystem!.star.age, giant: giant(round), ice: m.surface === 'ice' || m.surface === 'haze', gravity: (GM_EARTH * m.mass) / m.radius ** 2 });
+      const surface = rockSurface(SYSTEM_SEED, seed, { age: rockSystem!.star.age, giant: round === 'giant' || giant(round), ice: m.surface === 'ice' || m.surface === 'haze', gravity: (GM_EARTH * m.mass) / m.radius ** 2 });
       rockShapes.set(m.id, (shape = rockShape(seed, m.radius, surface)));
     }
     out.set(key, { id: m.id, shape });
   };
   h.moons.forEach((m, i) => add(`moon${i}`, m, HOME_INDEX));
   for (const p of h.planets) p.moons.forEach((m, i) => add(`planet${p.index}moon${i}`, m, p.index));
+  // (And the giant's other moons, the world's sisters: phase 3 meant them, the sky had them not.)
+  h.giant?.moons.forEach((m, i) => add(`giantmoon${i}`, m, 'giant'));
   return out;
 }
 /** Small moons as rocks drawn from out of the air: so many of its scale heights over its ground (what of it is left over the eye, e^-12, shows nothing). */
@@ -360,7 +369,7 @@ function keptFrom<O extends { at: V3; radius: number }>(others: readonly O[], ke
  */
 function moonsOf(bodies: readonly SpaceBody[], near: readonly SpaceBody[], moved: readonly { at: V3; v: V3; moved: V3 }[]) {
   return near.flatMap((b, i) => {
-    const planet = b.kind === 'moon' ? bodies.find((o) => (b.of === undefined ? o.kind === 'home' : o.key === `planet${b.of}`)) : undefined;
+    const planet = b.kind === 'moon' ? bodies.find((o) => (b.of === undefined ? o.kind === 'home' : b.of < 0 ? o.kind === 'giant' : o.key === `planet${b.of}`)) : undefined;
     if (!planet) return [];
     const from = Math.hypot(b.at[0] - planet.at[0], b.at[1] - planet.at[1], b.at[2] - planet.at[2]);
     return [{ key: b.key, at: moved[i]!.at, v: moved[i]!.v, moved: moved[i]!.moved, radius: b.radius, mass: b.mass, reach: moonReach(b, from, planet.mass) }];
@@ -602,7 +611,7 @@ const LIGHT = 299_792_458;
 const CRUISE_THROTTLE = 0.75;
 /** A body of the system as the free camera's words have it. */
 const nameOf = (b: SpaceBody) =>
-  b.kind === 'home' ? 'the planet' : b.kind === 'sun' ? 'the sun' : b.kind === 'star' ? 'its other sun' : b.kind === 'giant' ? 'the giant' : b.kind === 'planet' ? `its planet ${b.index! + 1}` : b.of !== undefined ? `moon ${b.index! + 1} of its planet ${b.of + 1}` : `its moon ${b.index! + 1}`;
+  b.kind === 'home' ? 'the planet' : b.kind === 'sun' ? 'the sun' : b.kind === 'star' ? 'its other sun' : b.kind === 'giant' ? 'the giant' : b.kind === 'planet' ? `its planet ${b.index! + 1}` : b.of !== undefined ? (b.of < 0 ? `moon ${b.index! + 1} of the giant` : `moon ${b.index! + 1} of its planet ${b.of + 1}`) : `its moon ${b.index! + 1}`;
 /** A speed as the panel says it: in light's own once it nears it. */
 const speedWords = (v: number) => (v >= 0.05 * LIGHT ? `${(v / LIGHT).toFixed(v < LIGHT ? 2 : v < 100 * LIGHT ? 1 : 0)} c` : v >= 10_000 ? `${Math.round(v / 1000).toLocaleString('en')} km/s` : `${Math.round(v).toLocaleString('en')} m/s`);
 /** Where the dive starts or ends when the map has not drawn the planet: so many of its radii over the player. */
@@ -2247,7 +2256,10 @@ export function CameraTrial() {
           craft = atHeight(craft, least);
           f = flyerOf(craft);
         }
-        const kept = withinReach(bodies, craft.at);
+        // (In play, within its own world's sphere too: the other worlds by ship alone; `&roam`, a tool's word, out to the system's reach, docs/real-sky-plan/10
+        // phase 9.)
+        const reached = withinReach(bodies, craft.at);
+        const kept = ROAM ? reached : withinSphere(reached, heavens.home.sphere);
         if (kept !== craft.at) {
           craft = { ...craft, at: kept };
           f = flyerOf(craft);
@@ -2265,7 +2277,7 @@ export function CameraTrial() {
           flies = following.flies;
           paceNow.current = following.pace;
           flyingNow.current = following.wide;
-        } else nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies, () => ({ flies, pace: paceNow.current, cruise: cruise && { ...cruise }, wide: flyingNow.current }));
+        } else if (ROAM) nearing(craft.at, craft.ahead, craft.up, ask.view, heavens, bodies, () => ({ flies, pace: paceNow.current, cruise: cruise && { ...cruise }, wide: flyingNow.current }));
         cruiseCan = !withinEdge(bodies, craft.at);
         flyer = { up: f.up, y: f.y, yaw: f.yaw, pitch: f.pitch };
         free = { x, z, yaw: f.yaw, pitch: f.pitch, level: 0.5, y: f.y, roll: f.roll };

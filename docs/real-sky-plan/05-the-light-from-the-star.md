@@ -86,7 +86,7 @@ One at a time, each with the owner's OK before the next.
    across nearly full, banded, its rings a line through it, lighting the jungle as a dim day (some 6,000 lux: 30,000 full moons, as its size and
    albedo make it), the eye closed twice as far once it metered the disc; at noon near new, its dark side lost in the daylit sky; seed 37 at 15 h,
    its close pair's two suns 5° apart with their glare, its blue giant's lit edge through its orange haze. Not seen: a far companion; the sun behind
-   the giant; the frame time. Left: the rings' and the giant's own light on each other; a giant's other moons, its siblings, in the sky.
+   the giant; the frame time. Left: the rings' and the giant's own light on each other; a giant's other moons, its siblings, in the sky (since drawn, 2026-12-14: real-sky-plan/12).
    Then the giant's own air (the owner: "can we improve the look of the giant's atmosphere tho? I remember we worked it out quite well in the 2D
    version, so maybe take some inspiration from that"): the 2D's lib/limbAir.ts model copied (heavens.ts `giantAirOf`: its scale height drawn some
    twenty times a Jupiter's, a crisp rim; its haze's depth, its gas's share, its haze's colour and g, its methane) and worked out in three

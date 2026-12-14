@@ -273,7 +273,7 @@ describe('so in the page', () => {
   const gl = source('glTrial.ts');
 
   it('each small moon its shape from its own seed, flown over by its ground, kept from by it, its height over it on the HUD', () => {
-    expect(trial).toContain("const surface = rockSurface(SYSTEM_SEED, seed, { age: rockSystem!.star.age, giant: giant(round), ice: m.surface === 'ice' || m.surface === 'haze', gravity: (GM_EARTH * m.mass) / m.radius ** 2 });");
+    expect(trial).toContain("const surface = rockSurface(SYSTEM_SEED, seed, { age: rockSystem!.star.age, giant: round === 'giant' || giant(round), ice: m.surface === 'ice' || m.surface === 'haze', gravity: (GM_EARTH * m.mass) / m.radius ** 2 });");
     expect(trial).toContain('rockShapes.set(m.id, (shape = rockShape(seed, m.radius, surface)));');
     expect(trial).toContain("const rock = rockUnder('land', heavens);");
     expect(trial).toContain('const rock = rockUnder(by.key, heavens);');
