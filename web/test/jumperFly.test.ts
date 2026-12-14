@@ -4,7 +4,7 @@
 // view from its seat turned as it is; its frame on the chart, its whole turn too.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_DEFAULTS, bodyAt, carried, eyeTurn, flown, heightOver, parkedOf, powered, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
+import { FLIGHT_DEFAULTS, bodyAt, carried, speedsAt, eyeTurn, flown, heightOver, parkedOf, powered, tiltOf, tilted, tiltedSkin, waysOf, type Body, type World } from '../src/tuner/camera/jumperFly.ts';
 import { HEADLAMP, floorAt, isSquare } from '../src/tuner/camera/jumperHere.ts';
 import { TORCH, beamPool, torchNumbers, torchPool } from '../src/tuner/camera/torch.ts';
 import { intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
@@ -45,6 +45,23 @@ describe('the jumper, a body of its own', () => {
     b = run(b, 4, { ...none, throttle: 1 });
     expect(b.v[2]).toBeCloseTo(-FLIGHT_DEFAULTS.closed.forward, 1);
     expect(heightOver(b, flat.ground)).toBeGreaterThan(5);
+  });
+
+  it('its speeds grow with its height over the land, as its radio altimeter has it, and fall again near the ground (the owner: "above 6/7 meters it needs to start scaling up progressively")', () => {
+    expect(speedsAt(0)).toBe(1);
+    expect(speedsAt(FLIGHT_DEFAULTS.high.from)).toBe(1);
+    expect(speedsAt(FLIGHT_DEFAULTS.high.from + FLIGHT_DEFAULTS.high.per)).toBeCloseTo(2, 9);
+    expect(speedsAt(10_000)).toBe(FLIGHT_DEFAULTS.high.most);
+    let b = run(run(powered(bodyAt(parked), true), 2), 30, { ...none, lift: 1 });
+    expect(b.v[1]).toBeCloseTo(FLIGHT_DEFAULTS.closed.up * FLIGHT_DEFAULTS.high.most, 0);
+    // (Down from high: slower as the ground comes, touching it no faster than its speed near it.)
+    let touched = 0;
+    for (let t = 0; t < 200 && !b.touching; t += 1 / 60) {
+      b = flown(b, { ...none, lift: -1 }, flat, 1 / 60);
+      if (b.touching) touched = -b.v[1];
+    }
+    expect(b.touching).toBe(true);
+    expect(touched).toBeLessThan(FLIGHT_DEFAULTS.closed.down + 0.3);
   });
 
   it('turns about its own axes as asked: its nose right, up; its right wing down', () => {
@@ -107,6 +124,26 @@ describe('the jumper, a body of its own', () => {
     expect(eyeTurn([0, 0, -1], [Math.cos(0.3), -Math.sin(0.3), 0]).roll).toBeCloseTo(0.3, 9);
     // (Its nose down: looking down, the eye's pitch over 0.)
     expect(eyeTurn([0, -Math.sin(0.4), -Math.cos(0.4)], [1, 0, 0]).pitch).toBeCloseTo(0.4, 9);
+  });
+
+  it('inside it its frame is one’s own: what is posed in it level, turned with it as it is tilted, his bones too (the owner: "inertial reference")', () => {
+    let b = powered(bodyAt({ at: [11, 0, 2], yaw: 2.2 }), true);
+    b = run(b, 3, { ...none, lift: 1, pitch: 0.6, roll: -0.5 });
+    const p = parkedOf(b);
+    const q = [0.4, 1.1, 2.3] as const;
+    const shift = { x: 3, z: 4000 };
+    const posed = outOfShip({ at: p.at, yaw: p.yaw }, q);
+    const t = tiltOf(p);
+    const got = tilted(t, [posed[0] + shift.x, posed[1], posed[2] + shift.z], shift);
+    const want = outOfShip(p, q);
+    expect(got[0] - shift.x).toBeCloseTo(want[0], 9);
+    expect(got[1]).toBeCloseTo(want[1], 9);
+    expect(got[2] - shift.z).toBeCloseTo(want[2], 9);
+    const bone = new Float32Array([1, 0, 0, posed[0] + shift.x, 0, 1, 0, posed[1], 0, 0, 1, posed[2] + shift.z]);
+    const s = tiltedSkin(t, bone, shift);
+    for (const [i, k] of [[0, 3], [1, 7], [2, 11]] as const) expect(s[k]!).toBeCloseTo(got[i], 2);
+    const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
+    expect(page).toContain('skin: sitting && w && shipTilt ? tiltedSkin(shipTilt, w.skin, shift) : ((belt?.w ?? w)?.skin ?? null),');
   });
 
   it('turned otherwise than square, its floors are ground one stands on', () => {

@@ -141,12 +141,20 @@ as the light outside under 1000 lux, at night a thousandth of their light (jumpe
 before. "add a keybind for headlights in flight, Make it T by default, same as the flashlight": binds.ts `lights` (T, a controller's cross up), powered
 only; its beam lights the world as his flashlight does, from its lens along its way (torch.ts `Lamp`, jumperHere.ts `HEADLAMP`: 150,000 cd, 3 to 8
 degrees, its spill to 30, 600 m), his flashlight out meanwhile, T not his flashlight's then; its lens glows. "make the mouse auto-recenter in flight":
-the mouse stick back to the middle as the mouse rests (binds.ts `recenter`, 0.4 s by default, a slider; 0 never). Seen in the browser pane, world 3000 at
+the mouse stick back to the middle as the mouse rests (binds.ts `recenter`, a slider, 0 never; 1 s by default: the owner, "Mouse stick returns in should defaults to 1.0s"). Seen in the browser pane, world 3000 at
 21:40: powered, the cockpit dim, the night black; its headlight on the forest ahead, the cockpit dark beside it.
 Then (with a video): "The headlights makes the whole surroundings dark when turned on": the eye's meter took its pool as the flashlight's at one's
 feet, half the view lit 40 m off (28 lux), and closed for it; now where its middle and its full spill meet the land, each on its share of the view
 (torch.ts `beamPool`, `BEAM_SHARE`): 140 m up 0.04 lux, near the ground a strong pool still. Seen in the browser pane, 30 m up at night: the cockpit as
 bright with it as without, the forest lit ahead.
+Then: "the character doesn't follow the seat properly depending on the jumper's orientation (when inside a ship, it should become your new "inertial
+reference")": seated, he is posed in it as if it stood level, round as it is, then turned with it as it is tilted, his bones and his eyes (jumperFly.ts
+`tiltOf`, `tilted`, `tiltedSkin`; the page's `levelOf`, `shipTilt`). Seen in the browser pane: from close behind, rolled and climbing, he sits in his seat
+with the cockpit round him. "Add a keybind to close the ramp (defaults K)": binds.ts `ramp`, from either pilot's seat, up or down.
+Then: "The jumper is smart, so its speed adapts to how close it is to the ground (radioaltimeter measured), current speeds are good when close to the
+ground but as soon as you get above 6/7 meters it needs to start scaling up progressively": its ways' speeds as they were up to 6.5 m over the land under
+it, then once more every 20 m higher, six times at most (jumperFly.ts `speedsAt`, FLIGHT `high`, in its Debug menu); its push as strong as the speed it has
+to undo, so that coming down it brakes as its limit falls. In node: 18 m/s up and 72 forward high up; down from 980 m, touching the ground at 2 m/s.
 
 ## What the owner answered (2026-12-14)
 

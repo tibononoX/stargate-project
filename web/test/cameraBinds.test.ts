@@ -77,14 +77,16 @@ describe('flight asked of the binds', () => {
   });
 
   it('the mouse as a stick back to the middle by itself as it rests, in flight (the owner: "make the mouse auto-recenter in flight"); or not at all', () => {
-    expect(DEFAULT_BINDS.recenter).toBeGreaterThan(0);
+    expect(DEFAULT_BINDS.recenter).toBe(1);
     const back = recentred({ x: 0.8, y: -0.4 }, DEFAULT_BINDS.recenter, DEFAULT_BINDS.recenter);
     expect(Math.hypot(back.x, back.y)).toBeLessThan(0.06);
     expect(recentred({ x: 0.8, y: -0.4 }, 1, 0)).toEqual({ x: 0.8, y: -0.4 });
   });
 
-  it('its headlight on T, as his flashlight on foot; power on U; looking round on Left Alt', () => {
+  it('its headlight on T, as his flashlight on foot; power on U; its ramp on K; looking round on Left Alt', () => {
     expect(DEFAULT_BINDS.buttons.lights).toContainEqual({ kind: 'key', code: 'KeyT' });
+    // (The ramp from the cockpit: the owner, "Add a keybind to close the ramp (defaults K)".)
+    expect(DEFAULT_BINDS.buttons.ramp).toEqual([{ kind: 'key', code: 'KeyK' }]);
     expect(DEFAULT_BINDS.buttons.look).toEqual([{ kind: 'key', code: 'AltLeft' }]);
     expect(bindsFrom({ buttons: { power: [] } }).buttons.lights).toEqual(DEFAULT_BINDS.buttons.lights);
   });

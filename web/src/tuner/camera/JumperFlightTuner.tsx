@@ -46,13 +46,18 @@ export function JumperFlightTuner() {
       tip={
         <HelpTip label="The jumper's flight">
           The puddle jumper as it flies, changed at once: its mass; with its pods in, how fast it goes up, down, forward, back and to either side, and how fast
-          it turns about each axis; how soon it reaches a speed asked, and a turning; how long its power takes to come up. Save as new defaults keeps them in
+          it turns about each axis; its speeds growing with its height over the land under it (as its radio altimeter has it: none of that up to Faster
+          from, then all of them once more every so many metres higher, to At most times); how soon it reaches a speed asked, and a turning; how long its
+          power takes to come up. Save as new defaults keeps them in
           the game&apos;s code.
         </HelpTip>
       }
     >
       {row('Mass', f.mass, 1000, 40000, 500, 'kg', (mass) => set({ ...f, mass }))}
       {CLOSED.map(([key, label, max, unit]) => row(`${label}, pods in`, f.closed[key], 0, max, unit === 'm/s' ? 0.5 : 1, unit, (v) => set({ ...f, closed: { ...f.closed, [key]: v } })))}
+      {row('Faster from', f.high.from, 0, 50, 0.5, 'm over the land', (from) => set({ ...f, high: { ...f.high, from } }))}
+      {row('Once more every', f.high.per, 1, 200, 1, 'm higher', (per) => set({ ...f, high: { ...f.high, per } }))}
+      {row('At most', f.high.most, 1, 30, 0.5, 'times', (most) => set({ ...f, high: { ...f.high, most } }))}
       {row('Reaches a speed in', f.reach, 0.1, 6, 0.1, 's', (reach) => set({ ...f, reach }))}
       {row('Reaches a turning in', f.turnReach, 0.1, 4, 0.1, 's', (turnReach) => set({ ...f, turnReach }))}
       {row('Power comes up in', f.powerUp, 0.1, 6, 0.1, 's', (powerUp) => set({ ...f, powerUp }))}

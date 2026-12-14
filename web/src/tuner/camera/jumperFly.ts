@@ -20,9 +20,12 @@ type Q = readonly [number, number, number, number];
 /**
  * Its numbers (Options > Debug > The jumper's flight, "Save as new defaults": the owner, "I'll need to try and fine tune so you can build me a menu to edit
  * those and save them as new defaults"): its mass, kg; with its pods in, how fast it goes each way, m/s, and turns about each axis, degrees a second; how
- * soon it reaches a speed asked, and a turning, s; how long its power takes to come up, s.
+ * soon it reaches a speed asked, and a turning, s; how long its power takes to come up, s. `high`: its speeds grow with its height over the land under it (the
+ * owner: "The jumper is smart, so its speed adapts to how close it is to the ground (radioaltimeter measured), current speeds are good when close to the
+ * ground but as soon as you get above 6/7 meters it needs to start scaling up progressively"): from so high, m, all of them once more every so many metres
+ * higher, to so many times at most (`speedsAt`).
  */
-export const FLIGHT_DEFAULTS = saved({ mass: 10000, closed: { up: 3, down: 2, forward: 12, back: 4, side: 3, yaw: 30, pitch: 20, roll: 40 }, reach: 1.5, turnReach: 0.8, powerUp: 1.5 }, kept);
+export const FLIGHT_DEFAULTS = saved({ mass: 10000, closed: { up: 3, down: 2, forward: 12, back: 4, side: 3, yaw: 30, pitch: 20, roll: 40 }, high: { from: 6.5, per: 20, most: 6 }, reach: 1.5, turnReach: 0.8, powerUp: 1.5 }, kept);
 export type Flight = typeof FLIGHT_DEFAULTS;
 export const FLIGHT: Flight = structuredClone(FLIGHT_DEFAULTS);
 
@@ -92,11 +95,14 @@ const STEP = 1 / 240;
 /** How soon its flight computer goes for what is asked, before its limits, s. */
 const FIRM = 0.25;
 
-/** Its ways' and turns' limits now (its pods in: the only way yet), m/s and radians a second. */
-function limits(f: Flight) {
+/** How many times its speeds near the ground it goes so high over the land under it (its radio altimeter's), m: 1 up to `high.from`, then growing. */
+export const speedsAt = (height: number, f: Flight = FLIGHT): number => Math.min(Math.max(1, f.high.most), 1 + Math.max(0, height - f.high.from) / Math.max(0.1, f.high.per));
+/** Its ways' and turns' limits now (its pods in: the only way yet), so high over the land, m/s and radians a second: its ways' grown with its height. */
+function limits(f: Flight, height: number) {
   const c = f.closed;
   const rad = Math.PI / 180;
-  return { up: c.up, down: c.down, forward: c.forward, back: c.back, side: c.side, yaw: c.yaw * rad, pitch: c.pitch * rad, roll: c.roll * rad };
+  const k = speedsAt(height, f);
+  return { up: c.up * k, down: c.down * k, forward: c.forward * k, back: c.back * k, side: c.side * k, yaw: c.yaw * rad, pitch: c.pitch * rad, roll: c.roll * rad };
 }
 
 /**
@@ -109,7 +115,7 @@ export const powered = (b: Body, on: boolean): Body => ({ ...b, on, drive: on ? 
 export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world: World, dt: number, f: Flight = FLIGHT): Body {
   const drive = b.on ? Math.min(1, b.drive + dt / Math.max(0.05, f.powerUp)) : 0;
   if (b.asleep && !(b.on && ask.lift > 0.02)) return drive === b.drive ? b : { ...b, drive };
-  const lim = limits(f);
+  const lim = limits(f, Math.max(0, heightOver(b, world.ground)));
   const m = Math.max(100, f.mass);
   const g = world.gravity;
   const k = (m * g) / FEET.length / SINKS;
@@ -147,7 +153,8 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
     if (drive > 0 && !resting) {
       const own = into(r, v);
       const want: V3 = [-ask.strafe * lim.side, ask.lift >= 0 ? ask.lift * lim.up : ask.lift * lim.down, ask.throttle >= 0 ? ask.throttle * lim.forward : ask.throttle * lim.back];
-      const most: V3 = [lim.side / f.reach, (ask.lift >= 0 ? lim.up : lim.down) / f.reach, (ask.throttle >= 0 ? lim.forward : lim.back) / f.reach];
+      // (As strong as the limit or the speed it has to undo: coming down from high, it brakes as fast as its limit falls near the ground.)
+      const most: V3 = [Math.max(lim.side, Math.abs(own[0])) / f.reach, Math.max(ask.lift >= 0 ? lim.up : lim.down, Math.abs(own[1])) / f.reach, Math.max(ask.throttle >= 0 ? lim.forward : lim.back, Math.abs(own[2])) / f.reach];
       const a = [0, 1, 2].map((j) => Math.max(-most[j]!, Math.min(most[j]!, (want[j]! - own[j]!) / FIRM))) as unknown as V3;
       force = add(force, add(outOf(r, a), [0, g, 0]), m * drive);
       const turn: V3 = [-ask.pitch * lim.pitch, -ask.yaw * lim.yaw, ask.roll * lim.roll];
@@ -174,6 +181,41 @@ export function carried(b: Body, x: number, z: number, turn: number): Body {
   const q = roundUp(-turn);
   const r = matrixOf(q);
   return { ...b, at: [x, b.at[1], z], q: unit(times(q, b.q)), v: outOf(r, b.v) };
+}
+/**
+ * Inside it, its frame is one's own (the owner, 2026-12-14: "the character doesn't follow the seat properly depending on the jumper's orientation (when
+ * inside a ship, it should become your new "inertial reference")"): what is posed in it as if it stood level, round as it is (`level`: its yaw alone), turned
+ * with it as it is tilted, about its frame's foot (`at`, in the space it is posed in). The turn (column by column) and the place it is turned about.
+ */
+export function tiltOf(p: Parked): { turn: number[]; at: V3 } {
+  const r = turnOf(p);
+  const y = turnOf({ at: p.at, yaw: p.yaw });
+  // (Its whole turn after its yaw's undoing: r times y's transpose.)
+  const turn = Array.from({ length: 9 }, (_, k) => {
+    const [col, row] = [Math.floor(k / 3), k % 3];
+    return [0, 1, 2].reduce((s, j) => s + r[j * 3 + row]! * y[j * 3 + col]!, 0);
+  });
+  return { turn, at: p.at };
+}
+/** A place posed as if it stood level, where it is with its tilt (`by`: the shift from the chart to the space it is posed in). */
+export function tilted(t: { turn: number[]; at: V3 }, q: V3, by: { x: number; z: number } = { x: 0, z: 0 }): V3 {
+  const d: V3 = [q[0] - t.at[0] - by.x, q[1] - t.at[1], q[2] - t.at[2] - by.z];
+  const o = outOf(t.turn, d);
+  return [o[0] + t.at[0] + by.x, o[1] + t.at[1], o[2] + t.at[2] + by.z];
+}
+/** A character's bones (glPerson.ts SKIN_GLSL: three rows of an affine matrix each, in the space it is posed in) turned so with it. */
+export function tiltedSkin(t: { turn: number[]; at: V3 }, skin: Float32Array, by: { x: number; z: number }): Float32Array {
+  const out = new Float32Array(skin.length);
+  const pivot: V3 = [t.at[0] + by.x, t.at[1], t.at[2] + by.z];
+  for (let b = 0; b + 12 <= skin.length; b += 12) {
+    for (let i = 0; i < 3; i++) {
+      // (Row i of the turn times the bone's three rows; its place turned about the pivot.)
+      const [a0, a1, a2] = [t.turn[i]!, t.turn[3 + i]!, t.turn[6 + i]!];
+      for (let k = 0; k < 4; k++) out[b + i * 4 + k] = a0 * skin[b + k]! + a1 * skin[b + 4 + k]! + a2 * skin[b + 8 + k]!;
+      out[b + i * 4 + 3]! += pivot[i]! - (a0 * pivot[0] + a1 * pivot[1] + a2 * pivot[2]);
+    }
+  }
+  return out;
 }
 /** How high its belly is over the ground under its middle, m (0 resting). */
 export function heightOver(b: Body, ground: World['ground']): number {

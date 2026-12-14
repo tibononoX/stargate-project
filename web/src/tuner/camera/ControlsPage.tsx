@@ -198,6 +198,8 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
                 ? 'In either pilot’s seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.'
                 : action === 'lights'
                   ? 'In either pilot’s seat, powered: its headlight on, or off. It lights the land ahead of it as his flashlight does, far brighter; his flashlight is out while it is on.'
+                  : action === 'ramp'
+                    ? 'In either pilot’s seat: its ramp raised, or lowered, as looking at it and pressing the interaction key does.'
                   : 'Held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead.'}
             </HelpTip>
           </span>

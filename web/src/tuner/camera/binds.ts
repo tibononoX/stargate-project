@@ -29,7 +29,7 @@ export type FootAction = (typeof FOOT)[number];
 /** In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), each -1 to 1. */
 export const AXES = ['throttle', 'strafe', 'lift', 'yaw', 'pitch', 'roll'] as const;
 export type FlightAxis = (typeof AXES)[number];
-export const BUTTONS = ['power', 'lights', 'look'] as const;
+export const BUTTONS = ['power', 'lights', 'ramp', 'look'] as const;
 export type FlightButton = (typeof BUTTONS)[number];
 
 export type Binds = {
@@ -60,6 +60,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   roll: 'Roll (left / right)',
   power: 'Power on / off',
   lights: 'Headlight on / off',
+  ramp: 'Ramp up / down',
   look: 'Look round (held)',
 };
 /** Each pair's two ways, as they are said. */
@@ -97,10 +98,10 @@ export const DEFAULT_BINDS: Binds = {
     pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: 0.03, invert: true }) }, axis(3, { invert: true })],
     roll: [keys(key('KeyQ'), key('KeyE')), keys(button(4), button(5))],
   },
-  buttons: { power: [key('KeyU'), button(3)], lights: [key('KeyT'), button(12)], look: [key('AltLeft')] },
+  buttons: { power: [key('KeyU'), button(3)], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], look: [key('AltLeft')] },
   ramp: 0.3,
   mouse: 250,
-  recenter: 0.4,
+  recenter: 1,
 };
 
 /** What a tuned axis gives where it is (-1 to 1). */
