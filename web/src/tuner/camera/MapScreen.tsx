@@ -40,6 +40,7 @@ export function MapScreen({
   you,
   navTarget,
   body,
+  onTarget,
   keepMaps,
   diving,
   onShot,
@@ -70,6 +71,8 @@ export function MapScreen({
   navTarget?: () => string | null;
   /** The body it opens on, at the planet's level (the jumper's nav, its map icon); none, the gate's world. */
   body?: string | null;
+  /** Setting the jumper's target from a body's card (docs/jumper-plan/13-nav.md). */
+  onTarget?: (id: string | null) => void;
   /** The planet's map kept over the ground's view while it fades out, going down; diving, which way (the ground's own hidden meanwhile). */
   keepMaps: boolean;
   diving: 'down' | 'up' | null;
@@ -161,6 +164,7 @@ export function MapScreen({
             you={you}
             navTarget={navTarget}
             body={body}
+            onTarget={onTarget}
             onMark={(id) => (id === 'you' ? go('ground') : toggle(id))}
             extra={<Places picked={picked} toggle={toggle} hooks={hooks} />}
             onShot={onShot}

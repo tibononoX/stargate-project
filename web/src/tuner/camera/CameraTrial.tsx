@@ -2,7 +2,7 @@
 // then one "more like a GTA would", and first person): walk away from the gate in any direction, endlessly. A real
 // world's sky and light, all round, our gate, the DHD and the character; the land is rough, only made for this. Nothing of it is in the game,
 // nothing is kept but which of its sections are open (lib/sections.ts). ?hour=18&day=12 (so many of its days from today: either, or &now=, holds its clock there, dayClock.ts; &pace=1, 10, 60 or 300 lets it run from there; none: live, the planet's own moment)&x=60&z=-40&turn=90&view=eyes (near, middle, far)&who=woman&bare (no menu button: Esc still opens the menu)&nodebug (no debug info nor frame rate)&fly=400000&tilt=60&fov=20 (the free camera, m up (after a jump, over the land there), degrees down, its view's width; &eyesfov=20: first person's view so much wider; &moon=0: before its first moon; &planet=6: six radii from the system's seventh planet, &away=900 so many, &phase=80 its sun and the eye so many degrees apart from it); docs/real-sky-plan/10 phase 8: &body=6 (the world the system's seventh planet, its gate's world's seed &seed), &land=-4.2,65 (where one comes down on it, a latitude and a longitude east of its prime meridian, degrees); docs/LAND_UP_CLOSE_PLAN.md phase 0: &seed=7 (another world), &at=-12.5,40.2 (a latitude and longitude, degrees: the chart there, x and z from there), &timing (the graphics card's own time a frame), &shot (`landShot` on the page once the land round is all made, for scripts/bench/landShots.mjs); docs/jumper-plan/09-flight.md: &jumper (the puddle jumper parked by the gate, one starting behind its ramp; &seed=18 its test world): as it opens.
-import { EARTH_PACE, LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
+import { EARTH_PACE, LAG, LORE_SEEDS, LORE_WORLDS, seasonAt, skyClock, starSystem, surfaceTemperature, yearOf, yearPhase, type Environment, type WeatherKind } from '@stargate/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '../../app.css';
 import kept from '../../defaults/camera.ts';
@@ -57,15 +57,16 @@ import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
 import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, systemMap, homeGroundAsk, homeGroundReady, moonFace, moonSeed, placedAt, skyAt, skyFrom, type GlobeNow } from './world.ts';
-import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, wayInChart, type RockShape } from './rock.ts';
+import { ROCK_UNDER, inChart, rockCovered, rockGround, rockRadius, rockReach, rockShape, rockSurface, wayInChart, type RockShape } from './rock.ts';
 import type { RockView } from './glRock.ts';
 import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
-import { KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
+import { GM_EARTH, KEPT_OVER, aloftOfFar, carriedBy, carriedV, carryOf, groundFrameOf, groundTurn, spinMatching, spinShare, turnedWith, type GroundFrame, driveTo, farOf, keptOut, levelFrame, moonMatching, moonReach, noseOf, ownMost, pullOf, rebased, seenCarried, spaceShare, sunShown, type Carry, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
-import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
+import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, GATE_WORLD, HOME_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
 import { season } from './cover.ts';
-import type { CardTimer } from './cardTimer.ts';
+import { RECENT, type CardTimer } from './cardTimer.ts';
+import { FrameSplit, splitRows } from './frameSplit.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
 import { MADE, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
@@ -295,22 +296,30 @@ function moonGroundsOf(h: Heavens): Map<string, GroundFrame> {
     p.moons.forEach((m, i) => out.set(`planet${p.index}moon${i}`, groundFrameOf(m.axis, moonFace(m.axis, [p.way[0] * p.far - m.at[0], p.way[1] * p.far - m.at[1], p.way[2] * p.far - m.at[2]]))));
   return out;
 }
-/** The small moons' shapes (rock.ts), made once, by their ids. */
+/** The small moons' shapes (rock.ts), made once, by their ids; their system, for their surfaces' age and which planets are giants. */
 const rockShapes = new Map<string, RockShape>();
+let rockSystem: ReturnType<typeof starSystem> | null = null;
 /**
  * The small moons as the rocks they are (docs/real-sky-plan/11 phase 3: under rock.ts ROCK_UNDER of radius), by their keys among the bodies (space.ts
- * bodiesOf): each its id and its shape from its own seed (otherWorld.ts moonSeed, as its world's).
+ * bodiesOf): each its id and its shape from its own seed (otherWorld.ts moonSeed, as its world's), its craters by its surface (rock.ts rockSurface: as old as
+ * its system's star, its system's bombardment, more round a giant; docs/terrain/2-geology.md 2.9).
  */
 function rocksOf(h: Heavens): Map<string, { id: string; shape: RockShape }> {
   const out = new Map<string, { id: string; shape: RockShape }>();
-  const add = (key: string, m: { id: string; radius: number }) => {
+  rockSystem ??= starSystem(GATE_WORLD, SYSTEM_SEED);
+  const giant = (index: number) => /giant/.test(rockSystem!.planets[index]?.kind ?? '');
+  const add = (key: string, m: { id: string; radius: number; mass: number; surface: string }, round: number) => {
     if (m.radius >= ROCK_UNDER) return;
     let shape = rockShapes.get(m.id);
-    if (!shape) rockShapes.set(m.id, (shape = rockShape(moonSeed(SYSTEM_SEED, m.id), m.radius)));
+    if (!shape) {
+      const seed = moonSeed(SYSTEM_SEED, m.id);
+      const surface = rockSurface(SYSTEM_SEED, seed, { age: rockSystem!.star.age, giant: giant(round), ice: m.surface === 'ice' || m.surface === 'haze', gravity: (GM_EARTH * m.mass) / m.radius ** 2 });
+      rockShapes.set(m.id, (shape = rockShape(seed, m.radius, surface)));
+    }
     out.set(key, { id: m.id, shape });
   };
-  h.moons.forEach((m, i) => add(`moon${i}`, m));
-  for (const p of h.planets) p.moons.forEach((m, i) => add(`planet${p.index}moon${i}`, m));
+  h.moons.forEach((m, i) => add(`moon${i}`, m, HOME_INDEX));
+  for (const p of h.planets) p.moons.forEach((m, i) => add(`planet${p.index}moon${i}`, m, p.index));
   return out;
 }
 /** Small moons as rocks drawn from out of the air: so many of its scale heights over its ground (what of it is left over the eye, e^-12, shows nothing). */
@@ -675,6 +684,12 @@ export function CameraTrial() {
   /** The jumper's nav's target (its map id), as it was last beat: the star system map marks it (docs/jumper-plan/13-nav.md phase 3). */
   const navTargetNow = useRef<string | null>(null);
   const navTarget = useCallback(() => navTargetNow.current, []);
+  /** The target set or let go on the star system map, its body's card: taken by the nav at its next beat (none: nothing asked). */
+  const navTargetAsk = useRef<{ target: string | null } | null>(null);
+  const setNavTarget = useCallback((target: string | null) => {
+    navTargetAsk.current = { target };
+    navTargetNow.current = target;
+  }, []);
   const mapHooks = useRef<MapHooks>({ marks: new Map(), far: new Map(), facts: { current: null }, layer: { current: null } }).current;
   const compassDrive = useRef<CompassDrive | null>(null);
   /**
@@ -1184,6 +1199,8 @@ export function CameraTrial() {
     let told = { at: 0, vx: 0, vz: 0 };
     /** When each beat of the last second was. */
     let beats: number[] = [];
+    /** How each beat's time is split, the processor's (frameSplit.ts): marked only while the debug panel is on. */
+    const split = new FrameSplit();
     let last = 0;
     /** How fast the free camera may go now, m/s. */
     let flies = 0;
@@ -1271,6 +1288,12 @@ export function CameraTrial() {
     };
     const stop = onBeat((now) => {
       const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, flightInertia: inertia, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
+      // (Its time split between what it does, and the card's by its passes, only while the debug panel is on: nothing timed otherwise. The owner:
+      // "add an info about how the frametime is split between tasks in the debug panel. Make the listeners/hooks ... only work if debug mode is on".)
+      const cut = kept.debug ? split : null;
+      cut?.start('Sky and clock');
+      r.split = cut;
+      r.timing(kept.debug);
       if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
         const at = momentOf(clock, serverNow());
         skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
@@ -1330,6 +1353,7 @@ export function CameraTrial() {
           w = null;
         }
       }
+      cut?.lap('The land round him');
       // (A jump asked for by the shots' script, landShot.go.)
       if (goTo) {
         const to: ShotTo = goTo;
@@ -1452,6 +1476,7 @@ export function CameraTrial() {
       ground.blocks = aboard && shipMet
         ? blocksNear(shipMet.boxes, shipFrame!, shift, him_, 2)
         : [...(gateHere() ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore, ...(shipMet ? blocksNear(shipMet.boxes, parked!, shift, him_, 2) : [])];
+      cut?.lap('Controls, the jumper, the DHD');
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
@@ -1874,6 +1899,7 @@ export function CameraTrial() {
       } else if (!free && ask.wheel) stride = wheeled(s, stride, -ask.wheel * NOTCH);
       const tilt = Math.hypot(way.x, way.z);
       const me = (placed && belt?.m) || m;
+      cut?.lap('Walking');
       // (The ground over a couple of metres the way he goes, not its every bump.)
       const [gx, gz] = [Math.sin(me.facing), Math.cos(me.facing)];
       const grade = placed ? 0 : (groundAt(him_.x + gx * 1.5, him_.z + gz * 1.5) - groundAt(him_.x - gx, him_.z - gz)) / 2.5;
@@ -2037,6 +2063,7 @@ export function CameraTrial() {
       if (g.news.current) say(g.news.current, now + SAID);
       g.news.current = null;
       if (now > said.until) say('');
+      cut?.lap('Hints and the camera');
       // (What the keys do beside the DHD: in the view's bottom right corner, as the map has it; what happens is said in its middle.)
       // (Or what it does to the puddle jumper looked at, its ramp, its door, a seat: jumperHere.ts doesTo.)
       const shipSays = parked ? shipHintNow : '';
@@ -2343,6 +2370,8 @@ export function CameraTrial() {
       } else [chase, cockpit] = [null, null];
       // (Its target: how far to its surface and how fast it closes on it, on its HUD (phase 3); marked on its windshield as Elite Dangerous does, from his
       // eyes, on its glass only (phase 2): docs/jumper-plan/13-nav.md, navMark.ts.)
+      // (Set or let go on the star system map, its body's card, as with the nav's crosshair.)
+      if (navTargetAsk.current) [nav.target, navTargetAsk.current] = [navTargetAsk.current.target, null];
       navTargetNow.current = nav.target;
       let markNow: MarkShow | null = null;
       let targetWords: readonly [string, string] | null = null;
@@ -2415,6 +2444,7 @@ export function CameraTrial() {
         const top = `${Math.round(onScreenTop(size.w, size.h))}px`;
         if (stage.current.style.getPropertyValue('--hud-top') !== top) stage.current.style.setProperty('--hud-top', top);
       }
+      cut?.lap('Scene: its view');
       // (The small moons near as the rocks they are, from out of its air: placed from the jumper flown, else from the eye. docs/real-sky-plan/11 phase 3.)
       const eyeUp = wayTo(eye.x, eye.z);
       const eyeLand = eyeUp.map((c) => c * (RADIUS + eye.y)) as unknown as V3;
@@ -2457,6 +2487,7 @@ export function CameraTrial() {
         colors: COLORS,
         jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null } } : null } : null,
       });
+      cut?.lap('After the scene');
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
       if (takes) {
@@ -2534,6 +2565,7 @@ export function CameraTrial() {
       if (where.current) where.current.textContent = `${told_(gateOff(wayTo(round.x, round.z)))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up, a view ${Math.round(flyingNow.current)}° wide${Math.abs(free.roll ?? 0) > 0.01 ? `, rolled ${degrees(free.roll ?? 0)}°` : ''}` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
       const real = { m, w };
       beats = [...beats.filter((t) => t > now - 1000), now];
+      cut?.lap('Debug panel');
       if (figures.current && now - told.at >= FIGURES) {
         const gone = (now - told.at) / 1000;
         // (On the spot, what he does there.)
@@ -2609,7 +2641,9 @@ export function CameraTrial() {
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
           'The card',
           ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, b, i) => Math.max(most, i ? b - beats[i - 1]! : 0), 0))} ms`],
-          ...((c) => (c ? ([['Its time', c.ok ? ((k) => `${n(k.all, 2)} ms a frame: land ${n(k.land, 2)}, trees ${n(k.trees, 2)}, things ${n(k.things, 2)} (${k.frames} frames)`)(c.medians()) : 'no timer in this browser'], ['Ready after', `${n((c.readyIn ?? 0) / 1000, 1)} s`]] as [string, string][]) : []))(r.timer),
+          // (How its time is split: the processor's beat in laps, the card's frame by its passes. Its programs' readiness only as ?timing asked: frameSplit.ts.)
+          ...splitRows(split.split(), r.timer ? (r.timer.ok ? r.timer.medians(RECENT) : null) : { all: NaN }),
+          ...(r.timer && asked.has('timing') ? ([['Ready after', `${n((r.timer.readyIn ?? 0) / 1000, 1)} s`]] as [string, string][]) : []),
           ...(t
             ? ([
                 ['Terrain', `${t.counts.nodes} nodes, ${t.counts.patches} patches, ${Math.round((t.counts.quarters * 512) / 1000)}k triangles, ${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms`],
@@ -2637,6 +2671,7 @@ export function CameraTrial() {
         );
         told = { at: now, vx: m.vx, vz: m.vz };
       }
+      cut?.finish();
     }, 'camera trial');
     return () => {
       stop();
@@ -2743,6 +2778,7 @@ export function CameraTrial() {
           you={youInSpace}
           navTarget={navTarget}
           body={mapBody}
+          onTarget={setNavTarget}
           keepMaps={keepMaps}
           diving={diving}
           pan={panBy}
@@ -2799,7 +2835,7 @@ export function CameraTrial() {
               <div className="camera-menu-key">
                 <span>
                   Interaction key
-                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
+                  <HelpTip label="Interaction key">What uses the DHD you stand at (X on a controller): pressed, the view goes over its dial, or in first person the symbol in the middle of your view is pressed (its red button, the gate shut and nothing pressed yet: the address book opens); the puddle jumper's ramp or door in the middle of your view, within reach, opens or shuts, a seat or a bench of it sits you there (to stand up, hold {leaveIs}: Leave the seat, in Options, Controls); held, anywhere, the mouse appears where you are, for the DHD and the address book, and the view follows it a little, or stays still with the address book open; in a pilot's seat of the powered jumper, its nav on the dashboard is used by looking at it instead: hold the look-round key (Options, Controls) and look about with the mouse, and what the middle of your view rests on lights up, a click or this key picking it. It lists every body of the system, each under what it goes round (the wheel scrolls it); one picked shows its card beside the list, with two icons under it: the crosshair sets it as your target or lets the target go, the orbit opens the star system map on it. The target is marked on the windshield where you see it, with how far it is and, as you close on it, how long; out of your view, an arrow on the glass out from where you look shows the way to turn. Its name, how far and how long are on the HUD too, it is marked on the star system map, on its body and in its list, where a body's card can set it or let it go too, and it is kept as you fly on to another planet. Click it, then press the key you want; Esc keeps the one there was. Kept in this browser.</HelpTip>
                 </span>
                 <KeyChoice label="Interaction key" value={useKey} others={notUse} onChange={pickKey} />
               </div>
@@ -2947,6 +2983,12 @@ export function CameraTrial() {
           <>
           <label>
             <input type="checkbox" checked={debug} onChange={(e) => setDebug(e.target.checked)} /> Debug info
+            <HelpTip label="Debug info">
+              The figures in the view&apos;s corner: where you are, how you move, the camera, the sound, the frame rate. And how each frame&apos;s time is split: the
+              processor&apos;s between what it does each beat, the graphics card&apos;s between what it draws (each pass timed on a frame of its own in turn; not
+              in Firefox, which gives no timer). What none of the card&apos;s passes takes is mostly the card waiting for the processor to send it more: a
+              frame the processor holds up. Timed only while this is on.
+            </HelpTip>
           </label>
             <p className="camera-menu-where" ref={where} />
             <Section id="camera:On the planet" title="On the planet" className="camera-trial-group">

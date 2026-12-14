@@ -13,6 +13,45 @@ export const ROCK_UNDER = 300_000;
 /** From so small (m) its shape is as lumpy as a rock's gets (Phobos, 11 km; Deimos, 6 km); as round as a ball by ROCK_UNDER, its pull rounding it. */
 const LUMPIEST = 20_000;
 
+/**
+ * Its surface, for its craters (docs/terrain/2-geology.md 2.9): how old it is (Gyr: an airless rock's, its system's; nothing has renewed it), its system's
+ * bombardment times what a giant draws onto its moons (`rate`), ice or rock, its pull at its ground (m/s²).
+ */
+export type RockSurface = { age: number; rate: number; ice: boolean; gravity: number };
+/** Rule 2.9: craters over 1 km per km² on a surface so many Gyr old (the Moon's chronology, Neukum et al.): 0.0008 for 1 Gyr, 0.06 for 4. */
+export const craters1km = (age: number) => 5.44e-14 * (Math.exp(6.93 * age) - 1) + 8.38e-4 * age;
+/** Craters wider than `d` km per km² on a surface (rule 2.9): as D^-2 over 1 km, D^-3 under, never past the equilibrium, 0.08 / D². */
+export function cratersOver(d: number, s: Pick<RockSurface, 'age' | 'rate'>): number {
+  const n = craters1km(s.age) * s.rate;
+  return Math.min(0.08 / (d * d), d >= 1 ? n / (d * d) : n / (d * d * d));
+}
+/** A fresh crater stays bright, its rays too, so long (Gyr: rule 2.9, 2.11), then space darkens it. */
+export const RAYS_LAST = 1;
+/**
+ * The share of the craters so wide (`d`, km) still bright with rays: those made in the last RAYS_LAST, at today's steady rate, among all it shows (those
+ * of its whole age, or under the equilibrium those not yet worn away by the next ones: the smaller, the younger).
+ */
+export function youngShare(d: number, s: Pick<RockSurface, 'age' | 'rate'>): number {
+  const young = 8.38e-4 * Math.min(RAYS_LAST, s.age) * s.rate * (d >= 1 ? 1 / (d * d) : 1 / (d * d * d));
+  return Math.min(1, young / Math.max(1e-30, cratersOver(d, s)));
+}
+/**
+ * A moon's surface (rule 2.9): as old as its system (`age`, Gyr: nothing renews a small rock), its system's bombardment, unknown, seeded 0.3 to 3 (stream
+ * 2010 of the system's seed), times what a giant draws onto its moons, 2 to 4 (its own seed's stream 78); ice or rock; its pull at its ground.
+ */
+export function rockSurface(systemSeed: number, seed: number, o: { age: number; giant: boolean; ice: boolean; gravity: number }): RockSurface {
+  const system = Math.exp(Math.log(0.3) + seededRandom(systemSeed, 2010)() * Math.log(10));
+  return { age: o.age, rate: system * (o.giant ? 2 + 2 * seededRandom(seed, 78)() : 1), ice: o.ice, gravity: o.gravity };
+}
+/** Its mesh holds its craters from so wide on (their diameters, shares of its radius: its fine mesh's corners some 0.018 of it apart, four across one); finer, its light's (glRock.ts). */
+export const MESH_CRATERS_FROM = 0.07;
+/** No more than so many on its mesh (each a test wherever its ground is asked for). */
+const MOST_CRATERS = 260;
+/** Of a lattice of young craters' coarse cells, at most so many hold one with its rays (`rockShape` `fine`). */
+const RAYED = 0.3;
+/** Its light's craters, as glRock.ts lays them: in so many sizes, the first so many cells to its radius, each next four times finer. */
+export const CRATER_SIZES = { count: 5, first: 12, step: 4 } as const;
+
 export type RockShape = {
   /** Its mean radius, m (its card's). */
   radius: number;
@@ -20,8 +59,17 @@ export type RockShape = {
   axes: V3;
   /** Its broad lumps: each its middle's way, how wide (radians), how high over its radius (a share of it, below none). */
   lumps: { way: V3; wide: number; high: number }[];
-  /** Its craters: each its middle's way, how wide its bowl (radians), how deep its floor and how high its rim (shares of its radius). */
-  craters: { way: V3; wide: number; deep: number; rim: number }[];
+  /**
+   * Its craters, the largest first: each its middle's way, where that is on its ground (its radii), how wide its bowl (radians), how deep its floor and
+   * how high its rim (shares of its radius), whether it is complex (a flat floor, a central peak).
+   */
+  craters: { way: V3; at: V3; wide: number; deep: number; rim: number; complex: boolean }[];
+  /**
+   * Its finer craters, drawn by its light (glRock.ts): in each size the share of its cells that hold one, the share of its coarser cells holding a young
+   * one with its rays, and how many of them all are worn (those older than its rays last).
+   */
+  fine: { fill: number[]; young: number[]; wear: number[] };
+  surface: RockSurface;
 };
 
 const unit = (v: readonly number[]): V3 => {
@@ -34,13 +82,24 @@ const wayOf = (u: number, v: number): V3 => {
   const s = Math.sqrt(Math.max(0, 1 - z * z));
   return [s * Math.cos(2 * Math.PI * v), s * Math.sin(2 * Math.PI * v), z];
 };
+/** How far its ground is from its middle along a unit way, without its craters: its ellipsoid and its lumps, its radii. */
+function baseOf(axes: V3, lumps: RockShape['lumps'], d: V3): number {
+  const ellipsoid = 1 / Math.sqrt((d[0] / axes[0]) ** 2 + (d[1] / axes[1]) ** 2 + (d[2] / axes[2]) ** 2);
+  let k = 0;
+  for (const l of lumps) k += l.high * Math.exp((d[0] * l.way[0] + d[1] * l.way[1] + d[2] * l.way[2] - 1) / (1 - Math.cos(l.wide)));
+  return ellipsoid * (1 + k);
+}
+/** An airless rock as dense as Phobos (1.86 g/cm³): its pull at its ground so big, m/s². */
+const rockPull = (radius: number) => 6.674e-11 * (4 / 3) * Math.PI * radius * 1_860;
 
 /**
- * Its shape (its seed's stream 77; its mean radius, m). Its axes, as rocks' go (Phobos 1 : 0.81 : 0.67, Deimos 1 : 0.83 : 0.69), less apart the bigger
- * it is; eight broad lumps, some 6 % high at most; its craters, small ones many and big ones few (their sizes as the power -1.8 of a share: a Stickney now
- * and then, as wide as a third of its radius), each a bowl deep a fifth of its width, a rim round it.
+ * Its shape (its seed's stream 77; its mean radius, m; its surface, else an old airless rock's of its system at rate 1). Its axes, as rocks' go (Phobos
+ * 1 : 0.81 : 0.67, Deimos 1 : 0.83 : 0.69), less apart the bigger it is; eight broad lumps, some 6 % high at most. Its craters by rule 2.9: as many as its
+ * surface's age and its system's rate make them over its area, never past the equilibrium, from MESH_CRATERS_FROM of its radius wide to nine tenths of
+ * it (a Stickney); a fresh one's bowl a fifth of its diameter deep, its rim 0.036 of it (Pike), worn shallower the older it is, flatter on ice; complex
+ * past 3 km over its pull in g (on ice half): its depth growing slower, a flat floor, a central peak.
  */
-export function rockShape(seed: number, radius: number): RockShape {
+export function rockShape(seed: number, radius: number, surface: RockSurface = { age: 4.5, rate: 1, ice: false, gravity: rockPull(radius) }): RockShape {
   const random = seededRandom(seed, 77);
   const rough = Math.min(1, Math.max(0, (ROCK_UNDER - radius) / (ROCK_UNDER - LUMPIEST)));
   const b = 1 - rough * (0.12 + 0.12 * random());
@@ -48,39 +107,76 @@ export function rockShape(seed: number, radius: number): RockShape {
   const scale = Math.cbrt(b * c);
   const axes: V3 = [1 / scale, b / scale, c / scale];
   const lumps = Array.from({ length: 8 }, () => ({ way: wayOf(random(), random()), wide: 0.5 + 0.8 * random(), high: rough * 0.06 * (2 * random() - 1) }));
-  const craters = Array.from({ length: 36 }, (_, k) => {
+  // (Its craters on its mesh: how many over its area, then each so wide as their counts fall with size, the largest first.)
+  const km = radius / 1000;
+  const area = 4 * Math.PI * km * km;
+  const [lo, hi] = [MESH_CRATERS_FROM * km, 0.9 * km];
+  const over = (d: number) => cratersOver(d, surface);
+  const count = Math.min(MOST_CRATERS, Math.floor(area * over(lo) + random()));
+  const soft = surface.ice ? 0.7 : 1;
+  const complexFrom = ((surface.ice ? 1.5 : 3) * 9.80665) / Math.max(1e-6, surface.gravity);
+  const sizes = Array.from({ length: count }, () => {
+    const target = random() * over(lo);
+    if (target <= over(hi)) return hi;
+    let [a, z] = [Math.log(lo), Math.log(hi)];
+    for (let i = 0; i < 40; i++) {
+      const m = (a + z) / 2;
+      if (over(Math.exp(m)) > target) a = m;
+      else z = m;
+    }
+    return Math.exp((a + z) / 2);
+  }).sort((x, y) => y - x);
+  const craters = sizes.map((d) => {
     const way = wayOf(random(), random());
-    // (The first, now and then, a Stickney.)
-    const wide = k === 0 && random() < 0.5 ? 0.45 + 0.25 * random() : Math.min(0.5, 0.06 * Math.pow(1 - 0.97 * random(), -1 / 1.8));
-    return { way, wide, deep: (0.2 + 0.05 * random()) * wide * (0.4 + 0.6 * rough), rim: 0.04 * wide };
+    const wide = d / (2 * km);
+    // (Worn by its age and by those that fell on it since; the youngest still as made.)
+    const worn = random() < youngShare(d, surface) ? 1 : 0.3 + 0.7 * (1 - random()) ** 2;
+    const complex = d > complexFrom;
+    const shallower = complex ? (complexFrom / d) ** 0.7 : 1;
+    return { way, at: way.map((x) => x * baseOf(axes, lumps, way)) as unknown as V3, wide, deep: 0.4 * wide * worn * soft * shallower, rim: 0.072 * wide * worn * soft * shallower, complex };
   });
-  return { radius, axes, lumps, craters };
+  // (Its finer craters: in each size, its cells' share holding one, as many over a cell as there are of the smallest it may hold, twice for what of a
+  // lattice its ground passes by; of those the young, over the sixteen cells of the coarser lattice their rays are laid on, at most RAYED: under the
+  // equilibrium every small one is young, yet few show rays. The rest worn, as many as are older than rays last.)
+  const fill: number[] = [];
+  const young: number[] = [];
+  const wear: number[] = [];
+  for (let o = 0; o < CRATER_SIZES.count; o++) {
+    const cell = km / (CRATER_SIZES.first * CRATER_SIZES.step ** o);
+    const f = Math.min(1, 2 * over(0.2 * cell) * cell * cell);
+    const share = youngShare(0.4 * cell, surface);
+    fill.push(f);
+    young.push(Math.min(RAYED, 16 * f * share));
+    wear.push(1 - share);
+  }
+  return { radius, axes, lumps, craters, fine: { fill, young, wear }, surface };
 }
 
-/** A crater's height over its ground so far from its middle (`s`: its angle over its bowl's), a share of its radius: its bowl, its rim, nothing far off. */
-function crater(s: number, deep: number, rim: number): number {
+/**
+ * A crater's height over its ground so far from its middle (`s`: over its bowl's radius), a share of its radius: a simple one's bowl and rim; a complex
+ * one's flat floor, its walls, its central peak; nothing far off.
+ */
+function crater(s: number, deep: number, rim: number, complex: boolean): number {
   if (s >= 2) return 0;
-  if (s < 1) return deep * (s * s - 1) + rim * s ** 6;
-  return rim * Math.exp(-9 * (s - 1) ** 2);
+  if (s >= 1) return rim * Math.exp(-9 * (s - 1) ** 2);
+  if (!complex) return deep * (s * s - 1) + rim * s ** 6;
+  const t = Math.min(1, Math.max(0, (s - 0.55) / 0.45));
+  return -deep + (deep + rim) * t * t * (3 - 2 * t) + 0.3 * deep * Math.exp(-((s / 0.12) ** 2));
 }
 
 /** How far its ground is from its middle along a way in its body's own ways (`way`, any length), m. */
 export function rockRadius(shape: RockShape, way: readonly number[]): number {
   const d = unit(way);
-  const [a, b, c] = shape.axes;
-  const ellipsoid = 1 / Math.sqrt((d[0] / a) ** 2 + (d[1] / b) ** 2 + (d[2] / c) ** 2);
-  let lumps = 0;
-  for (const l of shape.lumps) {
-    const cos = d[0] * l.way[0] + d[1] * l.way[1] + d[2] * l.way[2];
-    lumps += l.high * Math.exp((cos - 1) / (1 - Math.cos(l.wide)));
-  }
+  const base = baseOf(shape.axes, shape.lumps, d);
+  // (Each crater round on its ground, not by its angle from its middle: so far from its middle's place there, over its radius there.)
   let craters = 0;
   for (const k of shape.craters) {
     const cos = d[0] * k.way[0] + d[1] * k.way[1] + d[2] * k.way[2];
-    if (cos < Math.cos(2 * k.wide)) continue;
-    craters += crater(Math.acos(Math.min(1, cos)) / k.wide, k.deep, k.rim);
+    if (cos < Math.cos(Math.min(Math.PI, 2.6 * k.wide))) continue;
+    const off = Math.hypot(d[0] * base - k.at[0], d[1] * base - k.at[1], d[2] * base - k.at[2]);
+    craters += crater(off / (k.wide * Math.hypot(...k.at)), k.deep, k.rim, k.complex);
   }
-  return shape.radius * (ellipsoid * (1 + lumps) + craters);
+  return shape.radius * (base + craters);
 }
 
 /** How far its ground is from its middle under `p` (in the frame it is kept in, as `centre` and its body's ways `rows`: its prime meridian, east, its axis), m. */
@@ -121,7 +217,7 @@ export function rockCovered(eye: readonly number[], rock: { at: readonly number[
 }
 
 /** Its farthest ground from its middle, m (a ball holding it: what is culled and where it is drawn). */
-export const rockReach = (shape: RockShape) => shape.radius * (Math.max(...shape.axes) * 1.07 + 0.01);
+export const rockReach = (shape: RockShape) => shape.radius * (Math.max(...shape.axes) * 1.07 + 0.01 + Math.max(0, ...shape.craters.map((k) => k.rim)));
 
 /**
  * Its mesh, a sphere of twenty triangles cut in four `level` times (5: 10,242 corners; 6: 40,962), each corner put where its ground is along its way, in its
