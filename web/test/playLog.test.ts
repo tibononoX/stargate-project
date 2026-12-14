@@ -111,6 +111,11 @@ describe("Play in 3D's log, on the dev server (web/playLog.ts)", () => {
     expect(staleIn(Object.keys(ages), (n) => ages[n]!)).toEqual(['2026-12-01T00-00-00-aaaa.log']);
   });
 
+  it("keeps its notes of the flight to what tells: the character's own motion, not its model; the frame rate", () => {
+    const page = read('../src/tuner/camera/CameraTrial.tsx');
+    expect(page).toContain('            him: real.m,\n            fps: beats.length,\n');
+  });
+
   it('is on with the debug panel, React\'s errors in it, its files written by the dev server alone and kept out of the repository', () => {
     const page = read('../src/tuner/camera/CameraTrial.tsx');
     expect(page).toContain('      r.timing(kept.debug);\n');

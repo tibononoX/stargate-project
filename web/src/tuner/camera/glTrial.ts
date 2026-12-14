@@ -2419,8 +2419,11 @@ export class TrialRenderer {
       } else if (this.shipNow && isSeen(planes, this.shipNow.x, this.shipNow.y, this.shipNow.z, this.shipNow.r)) {
         // (So far out the planet is a disc and nothing of it is drawn; the jumper flown there is, by the eye: docs/jumper-plan/12 phase 2.)
         gl.depthRange(0, 0.5);
-        this.drawShip(times(lenses[0]!, turn), v);
+        const shipSee = times(lenses[0]!, turn);
+        this.drawShip(shipSee, v);
         gl.depthRange(0, 1);
+        // (Its HUD and its nav with it, as near: out here they were left undrawn, the planet once a disc (the owner: "the UI disappeared completely").)
+        if (v.jumper) this.hudPasses.push({ see: shipSee, range: [0, 0.5], parked: v.jumper.parked, lift: v.jumper.look.lift });
       }
       for (const r of rocks) {
         if (this.rocksIn.includes(r) || !isSeen(planes, r.at[0], r.at[1], r.at[2], r.reach)) continue;
