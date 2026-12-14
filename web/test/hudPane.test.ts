@@ -41,7 +41,7 @@ describe('the HUD on the dashboard', () => {
 
   it('from outside, low in the middle of the view too, what is said over it ("in external view show the hud at the bottom of the screen")', () => {
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright);');
+    expect(trial).toContain('if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright, this.hudSeen);');
     // (As wide as a share of the view at most, as tall as its picture's share of that, so far up from its foot.)
     expect(onScreenTop(1000, 800)).toBeCloseTo(ON_SCREEN.up * 800 + (ON_SCREEN.share * 1000 * HUD_SIZE.h) / HUD_SIZE.w, 9);
     expect(onScreenTop(4000, 800)).toBeCloseTo(ON_SCREEN.up * 800 + HUD_SIZE.h * ON_SCREEN.most, 9);

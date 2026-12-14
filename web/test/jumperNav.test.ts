@@ -128,7 +128,7 @@ describe("the jumper's nav (docs/jumper-plan/13-nav.md)", () => {
     const hand = source('dhdHand.ts');
     expect(hand).toContain('this.down = this.page.press(at) || b.panes?.press(at) ? null : this.part(at);');
     const trial = source('glTrial.ts');
-    expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright);');
+    expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(trial).toContain('return seen && navPoint(seen.view, seen.lift, seen.side, { x: (2 * x) / w - 1, y: 1 - (2 * y) / h });');
   });
 });

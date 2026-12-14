@@ -140,7 +140,7 @@ describe('the jumper parked in Play in 3D', () => {
     expect(trial).toContain('if (bare && far > SHIP_BARE) return;');
     // (Its HUD on its dashboard drawn once all the rest is, in each range it was drawn in: glHudPane.ts.)
     expect(trial).toContain('if (v.jumper) this.hudPasses.push({ see, range, parked: v.jumper.parked, lift: v.jumper.look.lift });');
-    expect(trial).toContain('this.huds?.draw(s, parked, lift, this.hudBright);');
+    expect(trial).toContain('this.huds?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
     expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) {\n      this.drawShip(see, v);');
     expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
     expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);

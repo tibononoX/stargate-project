@@ -74,7 +74,7 @@ import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
 import { ShipRenderer, WORLD_FS as SHIP_FS, WORLD_VS as SHIP_VS, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
-import { DIMMED, DOWN, cabinFor, dimmerShare, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
+import { DIMMED, DOWN, cabinFor, dimmerShare, hudSeen, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
 import { HudPanes } from './glHudPane.ts';
 import { NavPanes, navPoint, viewOfShip } from './glNavPane.ts';
 import { DIMMERS } from '../ships/controls.ts';
@@ -1639,6 +1639,7 @@ export class TrialRenderer {
   /** How the jumper's cockpit was seen this frame, for the mouse (its dimmers). */
   private shipSeen: { view: number[]; lift: number } | null = null;
   private hudBright = 1;
+  private hudSeen = 1;
   /** Where the jumper was drawn this frame, its HUD drawn there once all the rest is: through what it sees, into its share of the depth. */
   private hudPasses: { see: readonly number[]; range: readonly [number, number]; parked: Parked; lift: number }[] = [];
   private shipLevel: Level = 0;
@@ -1979,8 +1980,9 @@ export class TrialRenderer {
     // (Flown, its panels and strips apart from its lamps overhead: at night its only light, jumperHere.ts panelsDim.)
     const panels = view.jumper?.flies ? panelsDim(outside) : dim;
     // (Its HUD as bright as its panels, never so dim as they: its picture drawn again as it changes.)
-    // (Its HUD's dimmer, the third: ships/controls.ts DIMMERS.)
-    this.hudBright = (0.35 + 0.65 * Math.sqrt(panels)) * dimmerShare(view.jumper?.look.dials?.[2], DIMMED.hud);
+    this.hudBright = 0.35 + 0.65 * Math.sqrt(panels);
+    // (Its holographic panels' dimmer, the third, its HUD and its nav: as it is turned down, they fade till they are gone, never darker. ships/controls.ts DIMMERS.)
+    this.hudSeen = hudSeen(view.jumper?.look.dials?.[2]);
     if (view.jumper?.hud) (this.huds ??= new HudPanes(this.gl)).prepare(view.jumper.hud.data, view.jumper.hud.show, performance.now());
     else this.huds?.prepare(null, null, performance.now());
     if (view.jumper?.nav) (this.navs ??= new NavPanes(this.gl)).prepare(view.jumper.nav.show, view.jumper.nav.side);
@@ -2027,7 +2029,7 @@ export class TrialRenderer {
   }
   /** From outside the jumper, its HUD low in the middle of the view, over all the rest (the owner: "in external view show the hud at the bottom of the screen"). */
   private hudOnScreen(v: TrialView) {
-    if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright);
+    if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright, this.hudSeen);
   }
   private drawn(v: TrialView) {
     const gl = this.gl;
@@ -2324,10 +2326,11 @@ export class TrialRenderer {
     this.shipSeen = null;
     for (const { see: s, range, parked, lift } of this.hudPasses) {
       gl.depthRange(range[0], range[1]);
-      this.huds?.draw(s, parked, lift, this.hudBright);
+      this.huds?.draw(s, parked, lift, this.hudBright, this.hudSeen);
       // (Its nav with it; how it was seen kept for the mouse.)
-      this.navs?.draw(s, parked, lift, this.hudBright);
-      if (v.jumper?.nav) this.navSeen ??= { view: viewOfShip(s, parked), lift, side: v.jumper.nav.side };
+      this.navs?.draw(s, parked, lift, this.hudBright, this.hudSeen);
+      // (Faded out by its dimmer, nothing of it under the mouse.)
+      if (v.jumper?.nav && this.hudSeen > 0) this.navSeen ??= { view: viewOfShip(s, parked), lift, side: v.jumper.nav.side };
       this.shipSeen ??= { view: viewOfShip(s, parked), lift };
     }
     gl.depthRange(0, 1);

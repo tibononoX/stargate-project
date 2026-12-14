@@ -3,7 +3,7 @@
 // them, and what reads them.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DIMMED, DIMMER_NAMES, cabinFor, dimmerShare, dimmerTurned } from '../src/tuner/camera/jumperHere.ts';
+import { DIMMED, DIMMER_NAMES, cabinFor, dimmerShare, dimmerTurned, hudSeen } from '../src/tuner/camera/jumperHere.ts';
 import { DIMMERS } from '../src/tuner/ships/controls.ts';
 import { DASH, dimmersAt } from '../src/tuner/ships/dash.ts';
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
@@ -41,16 +41,15 @@ describe('the jumper’s dimmers', () => {
     }
   });
 
-  it('let their light through as an eye sees it, the lamps down to dark, the panels and the HUD never wholly', () => {
+  it('let their light through as an eye sees it, the lamps down to dark, the desks never wholly; the holographic displays fade till they are gone, never darker', () => {
     expect(dimmerShare(undefined, 0.3)).toBe(1);
     expect(dimmerShare(1, DIMMED.panels)).toBe(1);
     expect(dimmerShare(0, DIMMED.lamps)).toBe(0);
     expect(dimmerShare(0, DIMMED.panels)).toBe(DIMMED.panels);
-    expect(dimmerShare(0, DIMMED.hud)).toBe(DIMMED.hud);
     expect(dimmerShare(0.5, 0)).toBeCloseTo(0.25, 12);
     expect(DIMMED.panels).toBeGreaterThan(0);
-    expect(DIMMED.hud).toBeGreaterThan(0);
-    expect(DIMMER_NAMES).toEqual(['Cockpit lamps', 'Panels', 'HUD']);
+    expect(DIMMER_NAMES).toEqual(['Cockpit lamps', 'Desk lights', 'Holo displays']);
+    expect([hudSeen(undefined), hudSeen(1), hudSeen(0.4), hudSeen(0)]).toEqual([1, 1, 0.4, 0]);
   });
 
   it('turn a tenth a notch of the wheel, up brighter, between none and all', () => {
@@ -61,8 +60,11 @@ describe('the jumper’s dimmers', () => {
     let set = 1;
     for (let k = 0; k < 7; k++) set = dimmerTurned(set, 1);
     expect(set).toBe(0.3);
-    expect(dialTurn(0)).toBe(DIMMERS.turn[0]);
-    expect(dialTurn(1)).toBe(DIMMERS.turn[1]);
+    // (Up clockwise, as a dimmer's ("The knobs turns the wrong way"): its turn, anticlockwise, the less the higher it is set.)
+    expect(dialTurn(1)).toBe(DIMMERS.up);
+    expect(dialTurn(0)).toBeCloseTo(DIMMERS.up + DIMMERS.sweep, 12);
+    expect(dialTurn(0.7)).toBeLessThan(dialTurn(0.3));
+    expect(DIMMERS.sweep).toBeLessThan(2 * Math.PI);
   });
 
   it('dim the lamps the eye is metered by, so the night outside reads brighter', () => {
@@ -77,7 +79,13 @@ describe('the jumper’s dimmers', () => {
     const trial = read('../src/tuner/camera/glTrial.ts');
     expect(trial).toContain('power: { cockpit: view.jumper.look.power.cockpit * cockpit * dimmerShare(view.jumper.look.dials?.[0], DIMMED.lamps)');
     expect(trial).toContain('* panels * dimmerShare(view.jumper.look.dials?.[1], DIMMED.panels)');
-    expect(trial).toContain('this.hudBright = (0.35 + 0.65 * Math.sqrt(panels)) * dimmerShare(view.jumper?.look.dials?.[2], DIMMED.hud);');
+    expect(trial).toContain('this.hudSeen = hudSeen(view.jumper?.look.dials?.[2]);');
+    expect(trial).toContain('this.huds?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
+    expect(trial).toContain('this.navs?.draw(s, parked, lift, this.hudBright, this.hudSeen);');
+    expect(trial).toContain('this.hudBright, this.hudSeen);');
+    expect(trial).toContain('if (v.jumper?.nav && this.hudSeen > 0) this.navSeen ??=');
+    expect(read('../src/tuner/camera/glHudPane.ts')).toContain('  o = vec4(lit, c.a * 0.9) * u_seen;');
+    expect(read('../src/tuner/camera/glNavPane.ts')).toContain('  o = vec4((c.rgb + glow * 0.07) * u_bright, c.a * 0.9) * u_seen;');
     expect(trial).toContain('this.shipSeen ??= { view: viewOfShip(s, parked), lift };');
     const page = read('../src/tuner/camera/CameraTrial.tsx');
     expect(page).toContain('dimmerOver = v && r ? r.dimmerAt(at.x, at.y, v.clientWidth, v.clientHeight) : null;');
@@ -90,6 +98,6 @@ describe('the jumper’s dimmers', () => {
     expect(WORLD_FS).toContain(`if (mat == ${MAT.dial}) {`);
     expect(WORLD_FS).toContain('uniform vec3 u_dials;');
     // (Said in the interaction key's "?".)
-    expect(page).toContain('the wheel turning the one under the mouse (top: its HUD; then its cockpit\'s lamps overhead; lowest: its panels and side lamps)');
+    expect(page).toContain('the wheel turning the one under the mouse, clockwise up (top: its holographic displays, the HUD and the nav, fading till they are gone;');
   });
 });

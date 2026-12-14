@@ -153,4 +153,9 @@ overhead (down to dark), lowest its panels and side lamps (down to 0.05), each a
 metered by them as by the rest, so lamps down, the night outside reads brighter. Kept till the page is left (nothing kept in the browser). The wheel with
 the mouse out had been dropped by the hand, the nav's list never scrolled by it: now counted, and for what is under the mouse alone (hand.ts). Seen
 headless: each named under the mouse, the lamps' turned to 30 % in 7 notches and its pointer with it, the HUD's to 20 %.
+"The knobs turns the wrong way": up clockwise now, as a dimmer's, from about seven o'clock all down to about five all up (DIMMERS.up, sweep). "the hud
+should become more transparent until disappearing at 0% brightness, not become darker", then "the kb should control all holographic panels": the top
+knob, "Holo displays", fades the HUD, the nav and its card alike (glHudPane.ts, glNavPane.ts u_seen; jumperHere.ts hudSeen), gone and not drawn at
+none, the nav then nothing under the mouse; their brightness the cabin's as before. The lowest is named "Desk lights". Seen headless: each named, the
+displays at 20 % faint and see-through over the night.
 

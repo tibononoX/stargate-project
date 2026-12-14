@@ -107,11 +107,15 @@ export const CABIN = { lux: 300, glow: 5000, day: { aft: 0.05, cockpit: 0.15 }, 
  */
 /**
  * Its dimmers (ships/controls.ts DIMMERS; the owner: "they need to be scrollable with the mouse to dim the cockpit lights and control HUD
- * brightness manually"), each set from 0 to 1: its cockpit's lamps overhead, its panels and side lamps, its HUD, down to so much of what they would be.
+ * brightness manually"), each set from 0 to 1: its cockpit's lamps overhead, its panels and side lamps, down to so much of what they would be; its HUD
+ * (`hudSeen`).
  */
-export const DIMMED = { lamps: 0, panels: 0.05, hud: 0.1 } as const;
+export const DIMMED = { lamps: 0, panels: 0.05 } as const;
+/** How much of its holographic panels shows (its HUD, its nav and its card), their dimmer set so (none set, all): faded, gone at none, never darker (the
+ * owner: "the hud should become more transparent until disappearing at 0% brightness, not become darker", "the kb should control all holographic panels"). */
+export const hudSeen = (set: number | undefined) => Math.min(1, Math.max(0, set ?? 1));
 /** Their names, as the mouse over them says. */
-export const DIMMER_NAMES = ['Cockpit lamps', 'Panels', 'HUD'] as const;
+export const DIMMER_NAMES = ['Cockpit lamps', 'Desk lights', 'Holo displays'] as const;
 /** How much of their light a dimmer set so lets (none set, all): its square, as an eye sees light, never under `least`. */
 export const dimmerShare = (set: number | undefined, least: number) => least + (1 - least) * Math.min(1, Math.max(0, set ?? 1)) ** 2;
 /** A dimmer turned by so many notches of the wheel (up, less than none, brighter): a tenth each. */

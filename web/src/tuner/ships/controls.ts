@@ -72,10 +72,12 @@ const bar = (a: number, b: number, w: number, l: number): P2[] => [[a, b], [a + 
 /**
  * Its dimmers, on the port seat's desk by the brown bars at its end (the owner, 2026-12-14, a picture with three circles: "add three knobs on the bottom
  * left and top left of the dashboard, they need to be scrollable with the mouse to dim the cockpit lights and control HUD brightness manually"): the
- * cockpit's lamps overhead, its side lamps and panels (between the two lower bars, under them), its HUD (under the top one). Where on the desk, how wide
- * (m), how high their tops; their pointers' turn from all down to all up (radians, from across the desk).
+ * cockpit's lamps overhead, its side lamps and lit desks (between the two lower bars, under them), its holographic displays, its HUD and its nav (under
+ * the top one). Where on the desk, how wide
+ * (m), how high their tops; their pointers' turn all up (radians from across the desk, anticlockwise seen from above it), and how far they sweep
+ * clockwise up from all down (the owner: "The knobs turns the wrong way": up, clockwise, as a dimmer's).
  */
-export const DIMMERS = { at: [[0.712, 0.0735], [0.712, 0.035], [0.712, 0.236]] as const, r: 0.0078, high: 0.009, turn: [-2.4, 2.4] as const };
+export const DIMMERS = { at: [[0.712, 0.0735], [0.712, 0.035], [0.712, 0.236]] as const, r: 0.0078, high: 0.009, up: 2.4, sweep: 4.8 } as const;
 
 /** The port seat's: a great toothed disc, a wheel and a knob on it; a clear dial, knobs about them. */
 export function portDesk(mesh: Mesh, surf: Surface, put: (p: P2) => P2, off: number) {

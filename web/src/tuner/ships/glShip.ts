@@ -168,7 +168,7 @@ export const COCKPIT_GLOWS = { roof: 1.75, dash: { along: 1.9, high: 1.1 } } as 
 const DIALS = dimmersAt(FLOOR, BULKHEAD);
 const DIAL_POINTER: V3 = [0.95, 0.92, 0.8];
 /** A dimmer set so (0 all down, 1 all up) as its pointer's turn, radians. */
-export const dialTurn = (v: number) => DIMMERS.turn[0] + (DIMMERS.turn[1] - DIMMERS.turn[0]) * Math.min(1, Math.max(0, v));
+export const dialTurn = (v: number) => DIMMERS.up + DIMMERS.sweep * (1 - Math.min(1, Math.max(0, v)));
 export const SIDE_WARM = { light: [1, 0.8, 0.57] as V3, face: [1, 0.94, 0.84] as V3 } as const;
 const fsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
