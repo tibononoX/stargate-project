@@ -64,6 +64,7 @@ export class FrameSplit {
 
 /** The graphics card's passes as the debug panel names them (cardTimer.ts KINDS, its whole aside). */
 export const PASSES: Readonly<Record<string, string>> = {
+  ready: "Uploads, the sky's view",
   shadows: 'Shadows',
   sky: 'Sky',
   land: 'Land',

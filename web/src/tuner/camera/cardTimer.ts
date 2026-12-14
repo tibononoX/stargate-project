@@ -6,7 +6,7 @@
 const KEPT = 240;
 
 /** What it times, each on a frame of its own in turn: the whole draw, then its passes (glTrial.ts). */
-export const KINDS = ['all', 'shadows', 'sky', 'land', 'trees', 'things', 'grass', 'gate', 'jumper', 'hud', 'after'] as const;
+export const KINDS = ['all', 'ready', 'shadows', 'sky', 'land', 'trees', 'things', 'grass', 'gate', 'jumper', 'hud', 'after'] as const;
 export type Kind = (typeof KINDS)[number];
 /** How many of its last times of each the debug panel's medians are of. */
 export const RECENT = 24;

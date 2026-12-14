@@ -2070,6 +2070,8 @@ export class TrialRenderer {
     if (v.jumper?.hud && !v.eyes) this.huds?.drawOnScreen(this.canvas.width, this.canvas.height, v.dpr, this.hudBright);
   }
   private drawn(v: TrialView) {
+    // (What is to be drawn got ready: the land's, the trees' and the rest's uploads, the sky's own view, the aurora's: cardTimer.ts `ready`.)
+    this.timer?.begin('ready');
     const gl = this.gl;
     const [w, h] = [this.canvas.width, this.canvas.height];
     this.footing = v.gate.footing ?? 'buried';
@@ -2151,6 +2153,7 @@ export class TrialRenderer {
     this.parkShip(v, bare);
     // (The processor's time drawing from here on: before, what is to be drawn worked out; much is still, the card's commands each sent.)
     this.split?.lap('Scene: drawing');
+    this.timer?.end('ready');
     this.timer?.begin('shadows');
     if (!bare) this.shade(v, back);
     this.landShade(v, back);
@@ -2294,7 +2297,9 @@ export class TrialRenderer {
       const from = this.tuftsFrom;
       from.set(this.tones);
       from.set([seasonDrop() / 20, v.wind[0], v.wind[1], this.painted?.means ? 1 : 0, SEED % 997], this.tones.length);
+      this.timer?.begin('grass');
       if (this.tufts.p) this.turf.work(this.tufts, from);
+      this.timer?.end('grass');
     }
     // (What is so far ahead is farther off at the window's sides.)
     const corner = Math.hypot(1, wx, 2 * wy);
