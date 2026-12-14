@@ -1107,6 +1107,7 @@
   align-items: center;
   gap: 5px;
   margin: 0;
+  white-space: nowrap;
   color: rgb(222, 218, 214);
   font: 13px 'Exo 2', sans-serif;
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.8);
@@ -1114,6 +1115,50 @@
 .star-map .sm-held b {
   color: white;
   font-weight: 600;
+}
+/* Its "?" (features/HelpTip.tsx), as the panels' own (app.css, copied: the 2D game keeps its own), its words over the line on hover, focus or a tap. */
+.star-map .sm-held button.helpTipButton {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: solid 1px rgb(150, 145, 140);
+  border-radius: 50%;
+  background: none;
+  color: rgb(170, 165, 160);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 16px;
+  cursor: help;
+}
+.star-map .sm-held button.helpTipButton:hover,
+.star-map .sm-held button.helpTipButton:focus-visible,
+.star-map .sm-held .helpTip.open button.helpTipButton {
+  border-color: rgb(231, 89, 26);
+  color: rgb(238, 127, 79);
+}
+.star-map .sm-held .helpTipText {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 320px;
+  padding: 7px 10px;
+  border: solid 1px rgb(231, 89, 26);
+  border-radius: 6px;
+  background-color: rgb(45, 43, 43);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  color: rgb(214, 214, 214);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-shadow: none;
+  white-space: normal;
+  pointer-events: none;
+}
+.star-map .sm-held .helpTip.auto:hover .helpTipText,
+.star-map .sm-held .helpTip.auto:focus-within .helpTipText,
+.star-map .sm-held .helpTip.open .helpTipText {
+  display: block;
 }
 /* Options > Controls (ControlsPage.tsx): its parts, each action and its bindings, an axis's tuning with its curve, the devices live. */
 .camera-controls-part {
