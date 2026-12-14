@@ -1,97 +1,28 @@
-// The puddle jumper's drive's moments (the owner, 2026-12-14: "Add the power-up and pods-moving sounds", after its drive, craft.ts): made again here of
-// tones and bands of noise, each part placed in time by hand and its level fitted to the Carter Addon Pack's own (not taken from it, its licence
-// unstated), rendered as the game plays them and measured as the recording, window by window (docs/jumper-plan/11-flown/02-then.md):
-// - its power coming up (startup.mp3, 2.3 s): a rumble swelling; a beep at 2.5 kHz and its overtones at 0.27 s; a burst of tones from 1.2 to 4.6 kHz
-//   at 0.6 s; three whooshes rising, from 700 Hz to 3.4 kHz from 0.84 s, from 800 Hz to 3.6 kHz from 1.45 and 1.87 s; a tone at 902 Hz under them;
-//   its parts within some 4.5 dB of it, the whole within 6 dB each 50 ms;
-// - its pods going out (drivepods1.wav) and in (drivepods2.wav): a wide rush, its tones (141, 185, 372, 744 Hz, 3.1 kHz...) over it, swelling in over
-//   0.45 s going out, at once going in, held as long as they move (pods.ts PODS, 2.4 s; the recordings' 1.8 drawn out), dying over 0.4 s; within
-//   some 2 dB of them through it.
-// Played as its drive is, the same wherever the ear is (engine.ts craftPlay), as loud against it as the pack's are. Pure.
-import type { Burst, Partial, Strike } from './ground.ts';
-import { DRIVE_TRIM } from './craft.ts';
+// The puddle jumper's drive's moments (the owner, 2026-12-14: "Add the power-up and pods-moving sounds", then "Rework the sounds to match Carter Addon
+// Pack much more, and add power down sound too"): made again of tones and noise after the Carter Addon Pack's own (not taken from them, their licence
+// unstated), measured finely and fitted cell by cell by making them as the game does (madeSound.ts, craftMade.ts; docs/jumper-plan/11-flown/02-then.md):
+// its power coming up (startup.mp3), going down (jumperpowerdown.wav); its pods going out (drivepods1.mp3) and in (drivepods2.mp3), their steady part
+// drawn out to their 2.4 s (pods.ts PODS); its ramp's run as it moves, drawn out to its 3 s (ramp.ts RAMP), and its clunk as it comes to rest
+// (jumperreardoor.wav: jumperRampSounds.ts says when: "ramp needs rework too like this"). Each made once off the page's thread and played as its drive is, the same wherever the ear is (engine.ts
+// craftPlay), as loud against it as the pack's are. Pure.
+import { PODS_IN, PODS_OUT, POWER_DOWN, POWER_UP, RAMP_CLUNK, RAMP_RUN } from './craftMade.ts';
+import type { Made } from './madeSound.ts';
 
-type Tone = readonly [from: number, to: number, level: number, at: number, attack: number, hold: number, decay: number];
-type Band = readonly [band: number, to: number, q: number, level: number, at: number, attack: number, hold: number, decay: number];
-const end = (p: { at: number; attack: number; hold: number; decay: number }) => p.at + p.attack + p.hold + p.decay;
-/** A moment of it: its tones (wavering so much), its bands of noise, as loud against its drive as the pack's are (DRIVE_TRIM). */
-const shot = (tones: readonly Tone[], bands: readonly Band[], wobble = 0): Strike => {
-  const partials: Partial[] = tones.map(([from, to, level, at, attack, hold, decay]) => ({ at, from, to, level, attack, hold, decay, ...(wobble ? { wobble } : {}) }));
-  const bursts: Burst[] = bands.map(([band, to, q, level, at, attack, hold, decay]) => ({ at, band, to, q, level, attack, hold, decay }));
-  return { kind: 'chime', partials, bursts, length: Math.max(...partials.map(end), ...bursts.map(end)) + 0.1, trim: DRIVE_TRIM };
+export const CRAFT_SHOTS: Readonly<Record<'powerUp' | 'powerDown' | 'podsOut' | 'podsIn' | 'rampRun' | 'rampClunk', Made>> = {
+  powerUp: POWER_UP,
+  powerDown: POWER_DOWN,
+  podsOut: PODS_OUT,
+  podsIn: PODS_IN,
+  rampRun: RAMP_RUN,
+  rampClunk: RAMP_CLUNK,
 };
-
-const POWER_UP = shot(
-  [
-    [2496, 2496, 0.00208, 0.265, 0.004, 0.06, 0.05], [4992, 4992, 0.14, 0.265, 0.004, 0.06, 0.05], [7477, 7477, 0.115, 0.265, 0.004, 0.06, 0.05],
-    [4992, 4992, 0.00357, 0.33, 0.01, 0.2, 0.1], [1852, 1852, 0.0227, 0.6, 0.005, 0.08, 0.2], [2320, 2320, 0.0342, 0.6, 0.005, 0.08, 0.2],
-    [4441, 4441, 0.0229, 0.6, 0.005, 0.08, 0.2], [4629, 4629, 0.0373, 0.6, 0.005, 0.08, 0.2], [902, 902, 0.0235, 1.4, 0.05, 0.75, 0.1],
-  ],
-  [
-    [1250, 1250, 4.32, 0.0476, 0.6, 0.005, 0.08, 0.2], [1600, 1600, 4.32, 0.0339, 0.6, 0.005, 0.08, 0.2], [2000, 2000, 4.32, 0.00336, 0.6, 0.005, 0.08, 0.2],
-    [2500, 2500, 4.32, 0.0544, 0.6, 0.005, 0.08, 0.2], [3150, 3150, 4.32, 0.0525, 0.6, 0.005, 0.08, 0.2], [4000, 4000, 4.32, 0.119, 0.6, 0.005, 0.08, 0.2],
-    [5000, 5000, 4.32, 0.108, 0.6, 0.005, 0.08, 0.2], [700, 3400, 1.5, 0.069, 0.84, 0.3, 0.12, 0.06], [350, 1700, 1.5, 0.0001, 0.95, 0.22, 0.12, 0.06],
-    [800, 3600, 1.5, 0.0456, 1.45, 0.18, 0.05, 0.06], [400, 1800, 1.5, 0.0001, 1.45, 0.18, 0.05, 0.06], [800, 3600, 1.5, 0.0397, 1.87, 0.18, 0.05, 0.06],
-    [400, 1800, 1.5, 0.0001, 1.87, 0.18, 0.05, 0.06], [600, 600, 2, 0.0001, 1.45, 0.05, 0.7, 0.1], [630, 630, 4.32, 0.0001, 0, 0.05, 0.5, 0.1],
-    [800, 800, 4.32, 0.0001, 0, 0.05, 0.5, 0.1], [1000, 1000, 4.32, 0.0001, 0, 0.05, 0.5, 0.1], [1250, 1250, 4.32, 0.0001, 0, 0.05, 0.5, 0.1],
-    [1600, 1600, 4.32, 0.0001, 0, 0.05, 0.5, 0.1], [2000, 2000, 4.32, 0.0001, 0, 0.05, 0.5, 0.1], [2500, 2500, 4.32, 0.0001, 0, 0.05, 0.5, 0.1],
-    [3150, 3150, 4.32, 0.0001, 0, 0.05, 0.5, 0.1], [4000, 4000, 4.32, 0.0001, 0, 0.05, 0.5, 0.1], [5000, 5000, 4.32, 0.0241, 0, 0.05, 0.5, 0.1],
-    [6300, 6300, 4.32, 0.0001, 0, 0.05, 0.5, 0.1], [50, 50, 4.32, 0.02, 0, 0.05, 0.55, 0.1], [50, 50, 4.32, 0.05, 0.6, 0.25, 1.33, 0.12],
-    [63, 63, 4.32, 0.649, 0, 0.05, 0.55, 0.1], [63, 63, 4.32, 0.00234, 0.6, 0.25, 1.33, 0.12], [80, 80, 4.32, 0.34, 0, 0.05, 0.55, 0.1],
-    [80, 80, 4.32, 1.69, 0.6, 0.25, 1.33, 0.12], [100, 100, 4.32, 0.026, 0, 0.05, 0.55, 0.1], [100, 100, 4.32, 0.000904, 0.6, 0.25, 1.33, 0.12],
-    [125, 125, 4.32, 0.0001, 0, 0.05, 0.55, 0.1], [125, 125, 4.32, 0.0001, 0.6, 0.25, 1.33, 0.12], [160, 160, 4.32, 0.000226, 0, 0.05, 0.55, 0.1],
-    [160, 160, 4.32, 0.257, 0.6, 0.25, 1.33, 0.12], [200, 200, 4.32, 0.0001, 0, 0.05, 0.55, 0.1], [200, 200, 4.32, 0.0001, 0.6, 0.25, 1.33, 0.12],
-    [250, 250, 4.32, 0.0001, 0, 0.05, 0.55, 0.1], [250, 250, 4.32, 0.0001, 0.6, 0.25, 1.33, 0.12], [315, 315, 4.32, 0.0001, 0, 0.05, 0.55, 0.1],
-    [315, 315, 4.32, 0.0001, 0.6, 0.25, 1.33, 0.12], [400, 400, 4.32, 0.0001, 0, 0.05, 0.55, 0.1], [400, 400, 4.32, 0.0001, 0.6, 0.25, 1.33, 0.12],
-    [500, 500, 4.32, 0.0001, 0, 0.05, 0.55, 0.1], [500, 500, 4.32, 0.0001, 0.6, 0.25, 1.33, 0.12],
-  ],
-);
-const PODS_OUT = shot(
-  [
-    [141, 141, 0.201, 0, 0.45, 1.73, 0.4], [185, 185, 0.136, 0, 0.45, 1.73, 0.4], [372, 372, 0.153, 0, 0.45, 1.73, 0.4], [732, 732, 0.115, 0, 0.45, 1.73, 0.4],
-    [744, 744, 0.115, 0, 0.45, 1.73, 0.4], [876, 876, 0.0682, 0, 0.45, 1.73, 0.4], [1192, 1192, 0.0509, 0, 0.45, 1.73, 0.4], [1310, 1310, 0.00722, 0, 0.45, 1.73, 0.4],
-    [2136, 2136, 0.0202, 0, 0.45, 1.73, 0.4], [2455, 2455, 0.00934, 0, 0.45, 1.73, 0.4], [3135, 3135, 0.0463, 0, 0.45, 1.73, 0.4], [3170, 3170, 0.0419, 0, 0.45, 1.73, 0.4],
-    [4163, 4163, 0.0154, 0, 0.45, 1.73, 0.4],
-  ],
-  [
-    [50, 50, 4.32, 0.05, 0, 0.45, 1.73, 0.4], [63, 63, 4.32, 1.62, 0, 0.45, 1.73, 0.4], [80, 80, 4.32, 0.0943, 0, 0.45, 1.73, 0.4], [100, 100, 4.32, 0.555, 0, 0.45, 1.73, 0.4],
-    [125, 125, 4.32, 0.446, 0, 0.45, 1.73, 0.4], [160, 160, 4.32, 0.226, 0, 0.45, 1.73, 0.4], [200, 200, 4.32, 0.33, 0, 0.45, 1.73, 0.4],
-    [250, 250, 4.32, 0.209, 0, 0.45, 1.73, 0.4], [315, 315, 4.32, 0.286, 0, 0.45, 1.73, 0.4], [400, 400, 4.32, 0.204, 0, 0.45, 1.73, 0.4],
-    [500, 500, 4.32, 0.0721, 0, 0.45, 1.73, 0.4], [630, 630, 4.32, 0.0848, 0, 0.45, 1.73, 0.4], [800, 800, 4.32, 0.195, 0, 0.45, 1.73, 0.4],
-    [1000, 1000, 4.32, 0.246, 0, 0.45, 1.73, 0.4], [1250, 1250, 4.32, 0.0573, 0, 0.45, 1.73, 0.4], [1600, 1600, 4.32, 0.157, 0, 0.45, 1.73, 0.4],
-    [2000, 2000, 4.32, 0.0792, 0, 0.45, 1.73, 0.4], [2500, 2500, 4.32, 0.0313, 0, 0.45, 1.73, 0.4], [3150, 3150, 4.32, 0.178, 0, 0.45, 1.73, 0.4],
-    [4000, 4000, 4.32, 0.06, 0, 0.45, 1.73, 0.4], [5000, 5000, 4.32, 0.0845, 0, 0.45, 1.73, 0.4], [6300, 6300, 4.32, 0.00759, 0, 0.45, 1.73, 0.4],
-    [8000, 8000, 4.32, 0.000245, 0, 0.45, 1.73, 0.4], [10000, 10000, 4.32, 0.0001, 0, 0.45, 1.73, 0.4], [12500, 12500, 4.32, 0.0001, 0, 0.45, 1.73, 0.4],
-  ],
-  0.002,
-);
-const PODS_IN = shot(
-  [
-    [138, 138, 0.188, 0, 0.05, 2.13, 0.4], [185, 185, 0.134, 0, 0.05, 2.13, 0.4], [278, 278, 0.116, 0, 0.05, 2.13, 0.4], [372, 372, 0.164, 0, 0.05, 2.13, 0.4],
-    [434, 434, 0.0904, 0, 0.05, 2.13, 0.4], [732, 732, 0.108, 0, 0.05, 2.13, 0.4], [744, 744, 0.108, 0, 0.05, 2.13, 0.4], [1934, 1934, 0.00345, 0, 0.05, 2.13, 0.4],
-    [2455, 2455, 0.0133, 0, 0.05, 2.13, 0.4], [3135, 3135, 0.0441, 0, 0.05, 2.13, 0.4], [3170, 3170, 0.0395, 0, 0.05, 2.13, 0.4], [3604, 3604, 0.0142, 0, 0.05, 2.13, 0.4],
-    [3826, 3826, 0.00538, 0, 0.05, 2.13, 0.4], [4263, 4263, 0.0175, 0, 0.05, 2.13, 0.4],
-  ],
-  [
-    [50, 50, 4.32, 0.05, 0, 0.05, 2.13, 0.4], [63, 63, 4.32, 1.86, 0, 0.05, 2.13, 0.4], [80, 80, 4.32, 0.0766, 0, 0.05, 2.13, 0.4], [100, 100, 4.32, 0.432, 0, 0.05, 2.13, 0.4],
-    [125, 125, 4.32, 0.471, 0, 0.05, 2.13, 0.4], [160, 160, 4.32, 0.229, 0, 0.05, 2.13, 0.4], [200, 200, 4.32, 0.315, 0, 0.05, 2.13, 0.4],
-    [250, 250, 4.32, 0.209, 0, 0.05, 2.13, 0.4], [315, 315, 4.32, 0.264, 0, 0.05, 2.13, 0.4], [400, 400, 4.32, 0.226, 0, 0.05, 2.13, 0.4],
-    [500, 500, 4.32, 0.0873, 0, 0.05, 2.13, 0.4], [630, 630, 4.32, 0.0803, 0, 0.05, 2.13, 0.4], [800, 800, 4.32, 0.249, 0, 0.05, 2.13, 0.4],
-    [1000, 1000, 4.32, 0.245, 0, 0.05, 2.13, 0.4], [1250, 1250, 4.32, 0.0701, 0, 0.05, 2.13, 0.4], [1600, 1600, 4.32, 0.142, 0, 0.05, 2.13, 0.4],
-    [2000, 2000, 4.32, 0.0977, 0, 0.05, 2.13, 0.4], [2500, 2500, 4.32, 0.0344, 0, 0.05, 2.13, 0.4], [3150, 3150, 4.32, 0.177, 0, 0.05, 2.13, 0.4],
-    [4000, 4000, 4.32, 0.0385, 0, 0.05, 2.13, 0.4], [5000, 5000, 4.32, 0.0884, 0, 0.05, 2.13, 0.4], [6300, 6300, 4.32, 0.00746, 0, 0.05, 2.13, 0.4],
-    [8000, 8000, 4.32, 0.000195, 0, 0.05, 2.13, 0.4], [10000, 10000, 4.32, 0.0001, 0, 0.05, 2.13, 0.4], [12500, 12500, 4.32, 0.0001, 0, 0.05, 2.13, 0.4],
-  ],
-  0.002,
-);
-
-export const CRAFT_SHOTS = { powerUp: POWER_UP, podsOut: PODS_OUT, podsIn: PODS_IN } as const;
 export type CraftShot = keyof typeof CRAFT_SHOTS;
 
-/** What of it is heard this beat, from how it was to how it is: powered on; its pods setting off out, or in (from rest, or turned back). */
+/** What of it is heard this beat, from how it was to how it is: powered on or off; its pods setting off out, or in (from rest, or turned back). */
 export function craftShots(was: { on: boolean; pods: { speed: number } }, now: { on: boolean; pods: { speed: number } }): CraftShot[] {
   const out: CraftShot[] = [];
   if (now.on && !was.on) out.push('powerUp');
+  if (was.on && !now.on) out.push('powerDown');
   const [a, b] = [Math.sign(was.pods.speed), Math.sign(now.pods.speed)];
   if (b !== 0 && b !== a) out.push(b > 0 ? 'podsOut' : 'podsIn');
   return out;

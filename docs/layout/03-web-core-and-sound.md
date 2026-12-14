@@ -88,10 +88,13 @@ web/                  @stargate/web: React 19 + Vite 8; dev on :5180, forwards /
                       engine.ts `cue`, a track of its own, MAX_FOLEY; audio.ts listens), foleySounds.ts (each a strip of takes made in
                       the worker: GROUNDS; a new SurfaceKind needs its sound there; every ground and what it does, for the procedural
                       generation's rework: docs/GROUNDS.md);
-                      craft.ts (Play in 3D's jumper's drive, pure: its hover's hum and its pods' drive fitted to the Carter Addon
-                      Pack's loops, `driveMix` by its power, its pods and its throttle), craftVoice.ts (it playing: tones and steep
-                      bands of noise); craftShots.ts (its moments: powered on, its pods moving out or in, fitted to the pack's; `craftShots`);
-                      engine.ts `craft`, `craftPlay`, not through the place, the owner's wish; audio.ts setCraft, craftPlay;
+                      madeSound.ts (a sound of tones and noise given finely: its noise every sixth of an octave every 25 ms, its tones
+                      followed; `synthMade` makes it, the worker's job 'made' in render.ts), craftMade.ts (the jumper's, data, written by
+                      scripts/made/ after the Carter Addon Pack's); craft.ts (its drive, pure: its hum and its drive as loops, `driveMix` by
+                      its power, its pods, its throttle, hovering and moving; MUFFLE from inside), craftVoice.ts (it playing, two loops);
+                      craftShots.ts (its moments: powered on and off, its pods out and in, its ramp's run and clunk; `craftShots`);
+                      engine.ts `craft`, `craftPlay` through one bus muffled from inside, not through the place, the owner's wish;
+                      audio.ts setCraft, craftPlay;
                       features/useAmbience.ts; the viewer's Sound group, features/AmbienceMixer.tsx (beds and tracks,
                       levels, mutes); the sound tester web/sound.html (src/tuner/sound/, /tools/sound on the hub; the owner's tool, its choices kept in
                       the browser: SoundTester.tsx the page, scenes.ts its ready-made scenes, setup.ts a planet and its weather by hand or

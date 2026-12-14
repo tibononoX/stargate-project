@@ -50,8 +50,8 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { intoShip, outOfShip, type Parked } from '../ships/glShip.ts';
-import { DOWN, HEADLAMP, JUMPER_ASKED, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
-import { RAMP, rampOn, type RampWay } from '../ships/ramp.ts';
+import { DOWN, HEADLAMP, JUMPER_ASKED, cabinFor, LAMPS_AFTER, LAMPS_ALL, LAMPS_DARK, LAMPS_OUT, PARKED_LOOK, STANDS, aboardAt, blocksNear, carriedAboard, turnedAboard, doesTo, floorAt, floorsNear, inItsWay, lampsAsked, lampsKept, lampsOn, lampsLook, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type LampsKept, type LampsWay, type ShipPart } from './jumperHere.ts';
+import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
@@ -88,9 +88,8 @@ import { airLimit, airOver, airSpeedOf, spaceFrom, type AirSpeed } from './airSp
 import { MATCHING_LEAST, hudOf, matchingOf, type Hud, type Matching } from './jumperHud.ts';
 import { onScreenTop } from './glHudPane.ts';
 import { lampHit, lampsLit } from './jumperLampSounds.ts';
-import { rampHit, rampSounds } from './jumperRampSounds.ts';
+import { rampSounds } from './jumperRampSounds.ts';
 import { craftShots } from '../../lib/ambience/craftShots.ts';
-import { AS_AT_HAND, direct } from '../../lib/spatial/paths.ts';
 import { JumperFlightTuner } from './JumperFlightTuner.tsx';
 import { bindsNow, useBinds } from './bindsKept.ts';
 import { bookAfter, bookAside, bookBeside, dhdHints, inTheWay, type Book, type Hint } from './dhdUse.ts';
@@ -989,7 +988,6 @@ export function CameraTrial() {
     let shipLampsWay = LAMPS_DARK;
     /** How many of its lamps' sounds have been played, each its own. */
     let lampHits = 0;
-    let rampHits = 0;
     /** Its jumper as its drive's moments were last heard: powered, its pods' way. */
     let shipHeard = { on: ship?.on ?? false, pods: { speed: ship?.pods.speed ?? 0 } };
     let shipAimed: ShipPart | null = null;
@@ -1671,14 +1669,8 @@ export function CameraTrial() {
       if (parked) {
         const rampBefore = shipWay.ramp;
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
-        // (Its ramp heard as it gets under way and as it comes to rest, from its hinge, as loud and from where it is to the ear; aboard, through the
-        // cabin's own air: jumperRampSounds.ts.)
-        for (const part of rampSounds(rampBefore, shipWay.ramp, shipTo.ramp)) {
-          const h = ear.current;
-          const [rx, ry, rz] = outOfShip(parked, [0, RAMP.hinge[0], RAMP.hinge[1]]);
-          const way = h && direct({ x: rx, y: ry, z: rz }, h.ear, h.ground, h.medium, h.soft, AS_AT_HAND);
-          audio.ambiencePlay(rampHit(part, ++rampHits, h && way ? { gain: way.gain * (aboard ? 1 : h.level), pan: way.towards[0] / Math.max(1, way.distance), cutoff: Math.min(way.cutoff, aboard ? Infinity : h.cutoff) } : undefined));
-        }
+        // (Its ramp heard as it gets under way and as it comes to rest, as its drive is: jumperRampSounds.ts, lib/ambience/craftShots.ts.)
+        for (const part of rampSounds(rampBefore, shipWay.ramp, shipTo.ramp)) audio.craftPlay(part === 'run' ? 'rampRun' : 'rampClunk');
         // (Its lamps lit stage by stage as he comes in, its dashboard once he sits in a pilot's seat, all out a few seconds after he leaves the ship:
         // jumperHere.ts `lampsAsked`, `lampsKept`. Powered, all lit but its dashboard, lit only while a pilot's seat is taken: jumperFly.ts.)
         const lampsWere = shipLamps.lamps;
@@ -2260,8 +2252,12 @@ export function CameraTrial() {
         const h = hearingAt(eye, model ? chartOf(m) : null);
         ear.current = h;
         audio.hear3d(h);
-        // (Its drive as it runs, the same wherever the ear is: powered, its power come up, its pods, its throttle: lib/ambience/craft.ts.)
-        audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set } : null);
+        // (Its drive as it runs, the same wherever the ear is: powered, its power come up, its pods, its throttle; muffled with the eye in it:
+        // lib/ambience/craft.ts.)
+        const inside = !!ship && !!parked && cabinFor(parked, { cockpit: 0, aft: 0 }, eye).share > 0.5;
+        // (In hover, off the ground, as much as it moves against its most along the ground: FLIGHT.closed.forward.)
+        const moving = ship && !ship.flies && !ship.touching ? Math.min(1, Math.hypot(...ship.v) / FLIGHT.closed.forward) : 0;
+        audio.setCraft(ship ? { on: ship.on, drive: ship.drive, pods: ship.pods.at, throttle: throttle.set, inside, aloft: !ship.touching, moving } : null);
       }
       const inside = !free && rig.far < 0.6 && rig.map < 0.02;
       // (Diving down to him or up from him on foot, the land kept made round him: nothing made again at the bottom.)

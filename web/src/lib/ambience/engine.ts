@@ -18,10 +18,9 @@ import { BODY, foleyOf, loudnessOf, stripKey, stripsFor, type FoleyMoment, type 
 import { stripOf, type FoleyStrip } from './foleySounds.ts';
 import { tweakWeather, type WeatherTweaks } from '../weatherTweaks.ts';
 import type { CharacterCue } from '../character/cues.ts';
-import { LAYERS, driveMix, type CraftState } from './craft.ts';
+import { DRIVE_TRIM, LAYERS, MUFFLE, driveMix, type CraftState } from './craft.ts';
 import { CraftVoice } from './craftVoice.ts';
 import { CRAFT_SHOTS, type CraftShot } from './craftShots.ts';
-import { strikeHit } from './groundVoices.ts';
 
 /** A planet to listen to: its world (in its season's look) and conditions at each moment. */
 export type Place = {
@@ -943,7 +942,7 @@ export class AmbienceEngine {
     this.volume = volume;
     this.chain?.fadeTo(volume, this.ctx.currentTime, FADE_IN / 3);
     this.chain?.setFoleyVolume(volume);
-    this.craftVoice?.volume.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.05);
+    this.craftBus?.volume.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.05);
   }
 
   /** The viewer's mixer: beds muted by id. */
@@ -1129,38 +1128,55 @@ export class AmbienceEngine {
    * is, whatever the air, near or far (the owner, 2026-12-14: "The jumper's sound can ignore atmosphere density and spread, make it a static sound it
    * plays all the time ... because spaceship needs sound to sound cool").
    */
-  private craftVoice: { voice: CraftVoice; volume: GainNode } | null = null;
+  private craftVoice: CraftVoice | null = null;
+  /**
+   * Where all of it goes: muffled from inside it, its highs cut (MUFFLE: "make a "muffled" effect letting mostly the lows in when in cockpit view, full
+   * sounds for when you're outside"), at the soundscape's volume, out.
+   */
+  private craftBus: { input: GainNode; muffle: BiquadFilterNode[]; volume: GainNode } | null = null;
+  private busForCraft() {
+    if (this.craftBus) return this.craftBus;
+    const input = this.ctx.createGain();
+    const muffle = [0, 1].map(() => Object.assign(this.ctx.createBiquadFilter(), { type: 'lowpass' as const }));
+    for (const f of muffle) (f.frequency.value = MUFFLE.open), (f.Q.value = MUFFLE.q);
+    const volume = this.ctx.createGain();
+    volume.gain.value = this.volume;
+    input.connect(muffle[0]!).connect(muffle[1]!).connect(volume).connect(this.out);
+    return (this.craftBus = { input, muffle, volume });
+  }
   craft(state: CraftState | null) {
     const at = this.ctx.currentTime;
-    const on = state?.on;
-    if (!on) {
-      if (this.craftVoice) {
-        this.craftVoice.voice.stop(at);
-        const { volume } = this.craftVoice;
-        this.after(() => volume.disconnect(), 600);
-        this.craftVoice = null;
-      }
+    if (state) {
+      this.readyCraft();
+      for (const f of this.busForCraft().muffle) f.frequency.setTargetAtTime(state.inside ? MUFFLE.cutoff : MUFFLE.open, at, MUFFLE.glide);
+    }
+    if (!state?.on) {
+      this.craftVoice?.stop(at);
+      this.craftVoice = null;
       return;
     }
     if (!this.craftVoice) {
-      const voice = new CraftVoice(this.ctx, this.kit, LAYERS, at);
-      const volume = this.ctx.createGain();
-      volume.gain.value = this.volume;
-      voice.out.connect(volume);
-      volume.connect(this.out);
-      this.craftVoice = { voice, volume };
+      this.craftVoice = new CraftVoice(this.ctx, this.kit, LAYERS, at);
+      this.craftVoice.out.connect(this.busForCraft().input);
     }
-    this.craftVoice.voice.set(driveMix(state!), at);
+    this.craftVoice.set(driveMix(state), at);
   }
 
-  /** A moment of a craft's drive (craftShots.ts: powered on, its pods moving), played as its drive is: at the soundscape's volume, not through the place. */
+  /** A moment of a craft (craftShots.ts: powered on or off, its pods or its ramp moving), played as its drive is, through the same muffle, not through the place. */
   craftPlay(shot: CraftShot) {
     const at = this.ctx.currentTime;
+    const made = CRAFT_SHOTS[shot];
     const g = new Graph(this.ctx, this.kit);
-    const volume = g.gain(this.volume);
-    volume.connect(this.out);
-    const end = strikeHit(g, { dry: volume, echo: g.gain(0) }, at, { id: `craft:${shot}`, at: 0, voice: 'strike', pan: 0, level: 1, strike: CRAFT_SHOTS[shot], cutoff: 16000, echo: 0 });
-    this.after(() => volume.disconnect(), (end - at) * 1000 + 500);
+    const trim = g.gain(10 ** (DRIVE_TRIM / 20));
+    trim.connect(this.busForCraft().input);
+    g.made(`craft:${shot}`, { kind: 'made', made, rate: this.ctx.sampleRate, seed: 1 }, at, 1, () => g.stop(Math.max(at, this.ctx.currentTime) + made.length + 0.2)).connect(trim);
+  }
+  /** Its moments made ahead, once a craft is there: heard on time the first time. */
+  private craftReady = false;
+  private readyCraft() {
+    if (this.craftReady) return;
+    this.craftReady = true;
+    for (const [shot, made] of Object.entries(CRAFT_SHOTS)) this.kit.rendered(`craft:${shot}`, { kind: 'made', made, rate: this.ctx.sampleRate, seed: 1 }, () => {});
   }
 
   /** Where what is round the ear goes out in a 3D world (Chain `placeAround`), or none. */
