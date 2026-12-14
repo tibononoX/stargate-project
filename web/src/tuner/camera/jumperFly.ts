@@ -98,7 +98,12 @@ export type Body = {
  * given); its orbital speed, m/s, the fastest it goes (`orbitOf`; none unless given); its sea's height on the chart, what its altitude counts from (its
  * height over the land unless given); the fastest its air lets it go so high over its sea, m/s (airSpeed.ts airLimit; none unless given).
  */
-export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number; air?: (altitude: number) => number };
+export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number; air?: (altitude: number) => number; field?: Field };
+/**
+ * What pulls it as it falls freely, where it is and as fast as it goes, m/s² (docs/jumper-plan/12 phase 1: Newton's; none given, the world's gravity
+ * straight down): what it falls by unpowered, what its drive meets powered.
+ */
+export type Field = (at: V3, v: V3) => V3;
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -221,8 +226,10 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   const h = dt / n;
   for (let i = 0; i < n; i++) {
     const r = matrixOf(q);
+    // (What it falls by there, as fast as it goes: Newton's, docs/jumper-plan/12 phase 1.)
+    const fall: V3 = world.field ? world.field(at, v) : [0, -g, 0];
     // (The ground under each of its belly's points: pressed into it, a spring and its damping; along it, friction, no more than so much of its weight.)
-    let force: V3 = [0, -m * g, 0];
+    let force: V3 = [fall[0] * m, fall[1] * m, fall[2] * m];
     let torque: V3 = [0, 0, 0];
     touching = false;
     for (const foot of FEET) {
@@ -272,7 +279,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
       pushAhead = a[2];
       // (Its way turned with it as it turns, its speed kept along its own axes: what turning would leave behind, met before it drifts.)
       const carry = cross(outOf(r, w), v);
-      const push = add(add(outOf(r, a), [0, g, 0]), carry);
+      const push = add(add(outOf(r, a), fall, -1), carry);
       force = add(force, push, m * drive);
       drove = add(drove, push, (drive * h) / dt);
       const turn: V3 = [-ask.pitch * lim.pitch, -ask.yaw * lim.yaw, ask.roll * lim.roll];
@@ -284,7 +291,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
     const iw: V3 = [inertia[0] * w[0], inertia[1] * w[1], inertia[2] * w[2]];
     const gyro = cross(w, iw);
     w = [0, 1, 2].map((j) => w[j]! + ((t[j]! - gyro[j]!) / inertia[j]! + spin[j]!) * h) as unknown as V3;
-    felt = add(felt, add(force, [0, m * g, 0]), h / dt / m);
+    felt = add(felt, add(force, fall, -m), h / dt / m);
     v = add(v, force, h / m);
     at = add(at, v, h);
     q = unit(add4(q, times(q, [0, w[0], w[1], w[2]]), h / 2));
@@ -294,6 +301,119 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   return { at, v: still ? [0, 0, 0] : v, q, w: still ? [0, 0, 0] : w, on: b.on, drive, asleep: still && !b.on ? true : still && b.asleep, touching, felt, drove, flies: b.flies, pods, ahead: drive > 0 && !still ? pushAhead : 0 };
 }
 const add4 = (a: Q, b: Q, k: number): Q => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k, a[3] + b[3] * k];
+
+/**
+ * Newton's on the chart (docs/jumper-plan/12 phase 1; the owner: "put in basic newtonian mechanics, if the ship is powered off mid flight, it should become
+ * ballistic or stay in orbit if its speed and vectors were good"): its planet's pull towards its middle, as the square of how far it is (`gravity` at its
+ * `radius`, m/s², m); what the chart's curving takes from a way that goes straight, the chart being the planet's sphere laid out (up its radius, across its
+ * arcs at `radius`: polar motion's, so that going round fast enough it keeps its height); and the planet turning under it, the chart with it (`spin`, its
+ * turning on the chart there, radians a second: Coriolis's and the centrifugal's).
+ */
+export function chartField(gravity: number, radius: number, spin: V3 = [0, 0, 0]): Field {
+  return (at, v) => {
+    const r = radius + at[1];
+    const k = r / radius;
+    // (Its true speed: across, its arcs at its own height.)
+    const own: V3 = [v[0] * k, v[1], v[2] * k];
+    const turned = spun(spin, own, [0, r, 0]);
+    return [(-2 * v[1] * v[0]) / r + turned[0] / k, (k * k * (v[0] * v[0] + v[2] * v[2])) / r - gravity / (k * k) + turned[1], (-2 * v[1] * v[2]) / r + turned[2] / k];
+  };
+}
+/** A turning frame's own pull on what moves in it (`spin`, radians a second; `v` its speed in it, `p` where it is from its axis's point): Coriolis's and the centrifugal's. */
+export const spun = (spin: V3, v: V3, p: V3): V3 => {
+  const c = cross(spin, v);
+  const cc = cross(spin, cross(spin, p));
+  return [-2 * c[0] - cc[0], -2 * c[1] - cc[1], -2 * c[2] - cc[2]];
+};
+
+/**
+ * Kept from the planet's middle instead of on the chart, high up (docs/jumper-plan/12 phase 1: from 100 km, mapLevels.ts ORBIT_FROM, where the chart no
+ * longer holds a place true): where it is (m, in the land's frame, which turns with the planet), its speed in that frame, its turn (its own frame to the
+ * land's), its turning about its own axes.
+ */
+export type Aloft = { p: V3; v: V3; q: Q; w: V3 };
+/** A frame's turn as a quaternion, from its axes (its x, y and z, in the frame it is turned into). */
+export function quatOf(x: V3, y: V3, z: V3): Q {
+  const t = x[0] + y[1] + z[2];
+  if (t > 0) {
+    const s = 2 * Math.sqrt(1 + t);
+    return unit([s / 4, (y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s]);
+  }
+  if (x[0] > y[1] && x[0] > z[2]) {
+    const s = 2 * Math.sqrt(1 + x[0] - y[1] - z[2]);
+    return unit([(y[2] - z[1]) / s, s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s]);
+  }
+  if (y[1] > z[2]) {
+    const s = 2 * Math.sqrt(1 + y[1] - x[0] - z[2]);
+    return unit([(z[0] - x[2]) / s, (y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s]);
+  }
+  const s = 2 * Math.sqrt(1 + z[2] - x[0] - y[1]);
+  return unit([(x[1] - y[0]) / s, (z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4]);
+}
+const conj = (q: Q): Q => [q[0], -q[1], -q[2], -q[3]];
+/** From a frame's own ways to the land's (`f`: its right, up and back, land's ways). */
+const landWay = (f: readonly V3[], v: V3): V3 => [0, 1, 2].map((i) => f[0]![i]! * v[0] + f[1]![i]! * v[1] + f[2]![i]! * v[2]) as unknown as V3;
+const ownWay = (f: readonly V3[], v: V3): V3 => [dot(f[0]!, v), dot(f[1]!, v), dot(f[2]!, v)];
+/**
+ * It on the chart kept from the planet's middle from now on: where the chart has it (`up`, the way under it; `frame`, the chart's right, up and back there,
+ * the land's ways: globe.ts wayTo and frameAt), over a sphere of `radius`.
+ */
+export function aloftOf(b: Body, up: V3, frame: readonly V3[], radius: number): Aloft {
+  const r = radius + b.at[1];
+  // (Its speed across the chart in arcs at the radius: as fast truly at its own height.)
+  const k = r / radius;
+  return { p: [up[0] * r, up[1] * r, up[2] * r], v: landWay(frame, [b.v[0] * k, b.v[1], b.v[2] * k]), q: unit(times(quatOf(frame[0]!, frame[1]!, frame[2]!), b.q)), w: b.w };
+}
+/** And back on the chart, at its place there (`x`, `z`: globe.ts flatAt; `frame`, the chart's ways there): the rest of it as it was. */
+export function chartOf(b: Body, a: Aloft, x: number, z: number, frame: readonly V3[], radius: number): Body {
+  const r = Math.hypot(...a.p);
+  const k = r / radius;
+  const v = ownWay(frame, a.v);
+  return { ...b, at: [x, r - radius, z], v: [v[0] / k, v[1], v[2] / k], q: unit(times(conj(quatOf(frame[0]!, frame[1]!, frame[2]!)), a.q)), w: a.w };
+}
+/**
+ * It kept from the planet's middle, `dt` s on (`flown`, in a frame of its own where it is, level as the land would lie under it: `frame`, globe.ts frameAt),
+ * nothing under it: its planet's pull as the square of how far it is (`gravity` at `radius`), the land's frame's turning under it (`spin`, in the land's
+ * frame), what the air there lets it go (`air`, so high over the sea, `sea`).
+ */
+export function flownAloft(
+  b: Body,
+  a: Aloft,
+  ask: Readonly<Record<FlightAxis, number>>,
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number },
+  frame: (up: V3) => readonly V3[],
+  dt: number,
+  f: Flight = FLIGHT,
+): { body: Body; aloft: Aloft } {
+  const r = Math.hypot(...a.p);
+  const L = frame([a.p[0] / r, a.p[1] / r, a.p[2] / r]);
+  const qL = quatOf(L[0]!, L[1]!, L[2]!);
+  const y0 = r - world.radius;
+  const mu = world.gravity * world.radius * world.radius;
+  const field: Field = (at, v) => {
+    const p = add(a.p, landWay(L, [at[0], at[1] - y0, at[2]]));
+    const d = Math.hypot(...p);
+    const pull = add([0, 0, 0], p, -mu / (d * d * d));
+    return ownWay(L, add(pull, spun(world.spin, landWay(L, v), p)));
+  };
+  const local: Body = { ...b, at: [0, y0, 0], v: ownWay(L, a.v), q: unit(times(conj(qL), a.q)), w: a.w, asleep: false, touching: false };
+  const next = flown(local, ask, { gravity: world.gravity, ground: () => -1e15, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), field }, dt, f);
+  return { body: next, aloft: { p: add(a.p, landWay(L, [next.at[0], next.at[1] - y0, next.at[2]])), v: landWay(L, next.v), q: unit(times(qL, next.q)), w: next.w } };
+}
+/**
+ * Its orbit as Kepler has it, round a planet of `gravity` at its `radius` (`p` from its middle, m; `v` as the stars see it, m/s): how high it goes and how
+ * low over that radius, m (its apoapsis none, falling off for good), for its HUD.
+ */
+export function apsesOf(p: V3, v: V3, gravity: number, radius: number): { apo: number; peri: number } {
+  const mu = gravity * radius * radius;
+  const r = Math.hypot(...p);
+  const energy = dot(v, v) / 2 - mu / r;
+  const h = Math.hypot(...cross(p, v));
+  const e = Math.sqrt(Math.max(0, 1 + (2 * energy * h * h) / (mu * mu)));
+  if (energy >= 0) return { apo: Infinity, peri: (h * h) / mu / (1 + e) - radius };
+  const axis = -mu / (2 * energy);
+  return { apo: axis * (1 + e) - radius, peri: axis * (1 - e) - radius };
+}
 
 /** It where the chart has moved it (globe.ts `recentre`'s carry: its new place, a heading from x towards z turned by `turn`): nothing of it on the planet moves. */
 export function carried(b: Body, x: number, z: number, turn: number): Body {

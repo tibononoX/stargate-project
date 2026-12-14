@@ -34,7 +34,7 @@ goes by itself, by how far the bodies are. Each goes into the next smoothly: its
 
 Each phase waits for the owner's word before the next.
 
-1. **Out of the air, under real gravity.**
+1. **Out of the air, under real gravity.** Done (2026-12-14), as below; how it was done after the list.
    - Gravity pulls it towards the planet's middle, weaker as the square of how far it is (Newton's), the same anywhere on the planet and above it. Near
      the ground it is the world's gravity, as now.
    - Powered, its flight computer meets that pull as it meets today's: nothing changes in how it is flown.
@@ -42,14 +42,33 @@ Each phase waits for the owner's word before the next.
      orbit is kept for good, its height and its speed as Kepler has them, whatever the frame rate (its steps small enough, in doubles).
    - Its orbital cap goes. In flight mode its speeds go on growing with its altitude (`wellAt`, as now), held only by the air (`airLimit`, as now). The
      air's limit fades as the air thins, and is gone in space.
-   - From 100 km up (mapLevels.ts `ORBIT_FROM`, where the free camera leaves the chart), it is kept from the planet's middle instead, in true metres.
-     Its place, its speed, its turn and its turning are carried over as it crosses, and back as it comes down.
+   - From where space begins over its world, it is kept from the planet's middle instead, in true metres. Not a fixed 100 km (the owner, 2026-12-14:
+     "make it dynamic depending on planets sizes and how thick their atmo is"): the top of its air, where its pressure falls to a hundredth of a hPa
+     (an Earth's some 98 km, a Mars's some 70, a Venus's some 250), or 1.5 % of its radius, the higher (an airless one's by its size alone: airSpeed.ts
+     `spaceFrom`). Back on the chart a tenth of that lower, not back and forth across it. Its place, its speed, its turn and its turning are carried
+     over as it crosses, and back as it comes down.
    - It and its eye are drawn from each other (the jumper the scene's middle), so nothing shakes however far it goes.
    - Its HUD says where it is in space: its height, its speed, no air; and, out of the air, how high its orbit goes and how low (its apoapsis and its
      periapsis, the latter under the ground when it would fall).
    - The map's "you" mark follows it (CameraTrial.tsx `eyeNow`, maps/you.ts), as it follows the free camera's eye.
    - Seen: from the gate straight up in flight mode, out of the air to some 30 of the planet's radii, and back down to land; powered off at orbital speed,
      going round; powered off slower, falling back.
+
+   How (jumperFly.ts, CameraTrial.tsx; test/jumperSpace.test.ts):
+   - On the chart, its pull is the planet's as the square of how far it is, with what the chart's flatness adds (its arcs at the radius, so an orbit
+     on it holds its height), and the planet turning under it, as the land's frame does (Coriolis and the outward throw, by the world's day and the
+     clock's speed): `chartField`, `spun`. Powered, the flight computer meets that pull, whatever it is.
+   - Out in space, `flownAloft`: the same step in a level frame where it is, each beat, kept in the land's frame from the planet's middle (`Aloft`,
+     `aloftOf`, `chartOf`). An orbit goes round once and comes back where it was within a few km.
+   - Its eye from 1 km over the land is drawn as the free camera's is from so high (the land and the sky from above, the sky from where it is out of
+     the air), the jumper near it still drawn, its cockpit lit by the sky only as much as there is air over it, the eye's meter in its cabin by its
+     walls whatever its height (glTrial.ts, glSky360.ts).
+   - The HUD's ORB row: its apoapsis and periapsis over the sea, km, out of the air (`apsesOf`, the land's turning added).
+   - `&aloft=300` (km) with `?jumper&pilot` starts it so high, unpowered, at orbital speed its nose's way; `&orbit=0.8` a share of it.
+   - Seen in the browser (world 3000): at 300 and 2,000 km powered off, going round, its orbit steady; at 101 km at 0.3 of an orbit's speed, falling
+     back, its orbit's figures the same across where it goes back onto the chart (some 88 km there); powered on at 16 km, held in hover; flight mode at
+     60 km past its world's orbital speed (10.5 km/s), holding its height; the cockpit and the outside view from space; the star system map's mark on
+     it. Not flown: from the gate straight up to 30 radii and back down to land (it needs a long flight by hand).
 2. **Space mode, by itself.**
    - Past `FAR_FROM` (30 radii) it is kept in the space frames, as the free camera's eye is (`FarEye`, `farFrom`, `craftFrom`): still among the stars,
      the planet turning under it. Its gravity there the pull of the body whose sphere holds it (the sun's out between the planets).

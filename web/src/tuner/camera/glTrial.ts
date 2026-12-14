@@ -123,7 +123,13 @@ export type TrialView = {
   now: number;
   colors: Colors;
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
-  jumper?: { parked: Parked; look: ShipLook; /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */ presses?: boolean; /** Flown: its cockpit's lamps lower still at night. */ flies?: boolean } | null;
+  jumper?: {
+    parked: Parked;
+    look: ShipLook;
+    /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */ presses?: boolean;
+    /** Flown: its cockpit's lamps lower still at night. */ flies?: boolean;
+    /** How much of the sky's light it gets, as much air as there is over it (docs/jumper-plan/12 phase 1: high up, none of the sky's daylight; 1 unless). */ sky?: number;
+  } | null;
 };
 
 /** How far the second, coarser shadows go, m. */
@@ -907,6 +913,8 @@ ${kind === KIND.far && !once ? GRID_GLSL : ''}
 }`;
 /** So high over the ground (m) nothing on it is drawn any more: it has shrunk into it by then. */
 const BARE = 3000;
+/** Bare as it is so high, the puddle jumper is still drawn within so far of the eye, m: flown or followed there (docs/jumper-plan/12 phase 1). */
+const SHIP_BARE = 2000;
 const smoothly = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -1449,13 +1457,15 @@ export class TrialRenderer {
    */
   private parkShip(v: TrialView, bare: boolean) {
     this.shipNow = null;
-    // (Wherever it is: it is a thing of its own, carried with the chart as it moves, jumperFly.ts.)
-    if (!v.jumper || bare || v.plain) return;
-    this.ship ??= ShipRenderer.inWorld(this.gl);
+    // (Wherever it is: it is a thing of its own, carried with the chart as it moves, jumperFly.ts. High up, where nothing near is drawn, still drawn near
+    // the eye: flown out of the air, docs/jumper-plan/12 phase 1.)
+    if (!v.jumper || v.plain) return;
     const { parked, look } = v.jumper;
     const { centre, radius } = jumperAt(0);
     const [x, y, z] = outOfShip(parked, [centre[0], centre[1] + look.lift, centre[2]]);
     const far = Math.max(0.1, Math.hypot(v.eye.x - x, v.eye.y - y, v.eye.z - z));
+    if (bare && far > SHIP_BARE) return;
+    this.ship ??= ShipRenderer.inWorld(this.gl);
     this.shipLevel = levelFor((v.focal * v.dpr) / far, this.shipLevel);
     this.ship.prepare(jumperAt(this.shipLevel), parked, v.light.from, look);
     this.shipNow = { x, y, z, r: radius };
@@ -1471,7 +1481,9 @@ export class TrialRenderer {
     if (!this.bare && gateHere() && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
     if (!this.bare && gateHere() && isIn(STONES)) this.stand(this.main.stone, see);
     // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
-    if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
+    // (Lit by the sky's light from above as much as there is air over it: high up, none of the day's sky on it nor in its glass; the planet's from below kept.)
+    const skyShare = v.jumper?.sky ?? 1;
+    if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...v.light, ambient: v.light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
     if (v.plain) return;
     // (What lies and grows among the trees, then the grass; the trees: each once, whatever its level, in each range of the depth that has some.)
     if (beyond < this.thingsTo) {
@@ -2099,7 +2111,7 @@ export class TrialRenderer {
       if (u.u_w) gl.uniform1i(u.u_w, ONCE_UNITS.w);
     }
     // (From high up nothing is near.)
-    const seeLens = shape(aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5, Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0));
+    const seeLens = shape(aloft ? (aloft.near ?? Math.max(0.5, 0.03 * aloft.high)) : 0.5, Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0));
     const see = times(seeLens, turn);
     this.farSeen = { turn: [...turn.slice(0, 12), 0, 0, 0, 1], level, eye };
     this.bare = bare;
@@ -2143,7 +2155,7 @@ export class TrialRenderer {
       gl.depthRange(0, 1);
     } else {
       // (From high up, in two halves: the near one as deep as a hundred times its first metres.)
-      const first = aloft ? Math.max(0.5, 0.03 * aloft.high) : 0.5;
+      const first = aloft ? (aloft.near ?? Math.max(0.5, 0.03 * aloft.high)) : 0.5;
       const last = Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0);
       const cut = Math.min(last / 2, Math.max(MIDDLE, 100 * first));
       const lenses = [shape(first, cut), shape(cut * 0.98, last)];

@@ -46,6 +46,11 @@ export type Hud = {
   altitude: number;
   radio: number;
   g: number;
+  /**
+   * Out of the air, its orbit as Kepler has it (docs/jumper-plan/12 phase 1): how high it goes and how low, m over the sea (its apoapsis none when it would
+   * fly off for good; its periapsis under the ground when it would fall); none in the air.
+   */
+  orbit: { apo: number; peri: number } | null;
   /** Its frame's axes, where it goes and what pushes it, as the diagram draws them (across, up). */
   axes: readonly [number, number][];
   going: [number, number];
@@ -54,9 +59,10 @@ export type Hud = {
 
 /**
  * Its HUD now: `radio` its height over the land under it, `sea` the sea's height on the chart, `gravity` its world's, m/s²; its throttle (in flight mode its
- * setting, else what is asked); its world's orbital speed (its fastest).
+ * setting, else what is asked); its fastest, if any (the page gives none: its air alone holds it back, docs/jumper-plan/12 phase 1); its orbit's apses
+ * from the planet's middle, m (jumperFly.ts apsesOf), shown out of the air.
  */
-export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed } = {}): Hud {
+export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null } = {}): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
   const own = (v: V3): V3 => {
@@ -78,6 +84,8 @@ export function hudOf(b: Body, radio: number, sea: number, gravity: number, more
     throttle: Math.max(b.flies ? 0 : -1, Math.min(1, more.throttle ?? 0)),
     reversed: !!more.reversed,
     pressure: more.air ? pressureAt(more.air, high) : null,
+    // (Out of the air: under a thousandth of an Earth's sea level's, or none.)
+    orbit: more.apses && (!more.air || pressureAt(more.air, high) < 1) ? { apo: more.apses.apo - sea, peri: more.apses.peri - sea } : null,
     pitch,
     roll,
     speed,

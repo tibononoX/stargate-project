@@ -50,7 +50,12 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
       const fast = hud.speed < 1000 ? `${hud.speed.toFixed(1)} m/s` : `${(hud.speed / 1000).toFixed(2)} km/s`;
       const high = (m: number) => (m < 100 ? `${m.toFixed(1)} m` : m < 10_000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
       const air = hud.pressure === null ? 'none' : hud.pressure >= 10 ? `${Math.round(hud.pressure)} hPa` : `${hud.pressure.toFixed(hud.pressure >= 1 ? 1 : 3)} hPa`;
-      [fast, high(hud.altitude), high(hud.radio), air, hud.g.toFixed(1), `${Math.round(hud.throttle * 100)} %`].forEach((s, i) => text(rows.current[i], s));
+      // (Out of the air, its orbit: how high it goes and how low, km; off for good, none high; under the ground, it falls.)
+      const km = (m: number) => `${Math.round(m / 1000).toLocaleString('en')}`;
+      const orbit = hud.orbit ? `${Number.isFinite(hud.orbit.apo) ? km(hud.orbit.apo) : '∞'} / ${km(hud.orbit.peri)} km` : '';
+      [fast, high(hud.altitude), high(hud.radio), air, hud.g.toFixed(1), `${Math.round(hud.throttle * 100)} %`, orbit].forEach((s, i) => text(rows.current[i], s));
+      const row = rows.current[6]?.parentElement;
+      if (row) row.hidden = !hud.orbit;
       // (Its throttle's bar: in flight from the bottom, its setting; in hover from the middle, ahead up and back down.)
       const [from, to] = hud.mode === 'FLIGHT' ? [BAR, BAR - hud.throttle * 2 * BAR] : [0, -hud.throttle * BAR];
       bar.current?.setAttribute('y', Math.min(from, to).toFixed(1));
@@ -95,7 +100,7 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
       <div className="camera-hud-numbers">
         <p className="camera-hud-mode" ref={mode} />
         <dl>
-          {['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR'].map((name, i) => (
+          {['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR', 'ORB'].map((name, i) => (
             <div key={name}>
               <dt>{name}</dt>
               <dd ref={(d) => void (rows.current[i] = d)} />

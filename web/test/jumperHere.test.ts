@@ -64,7 +64,8 @@ describe('the jumper parked in Play in 3D', () => {
     expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0) * v_shine.w + lamps_(n));');
     expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + lamps_(n));');
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('{ ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
+    // (The sky's light on it as much as there is air over it: docs/jumper-plan/12 phase 1.)
+    expect(trial).toContain('{ ...v.light, ambient: v.light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
     expect(trial).not.toContain('shipDay');
   });
 
@@ -122,7 +123,9 @@ describe('the jumper parked in Play in 3D', () => {
 
   it('is drawn in the scene only where the chart is the gate’s, near the ground, culled by its sphere, casting into the land’s shadows', () => {
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('if (!v.jumper || bare || v.plain) return;');
+    // (High up, where nothing near is drawn, still drawn near the eye: flown out of the air, docs/jumper-plan/12 phase 1.)
+    expect(trial).toContain('if (!v.jumper || v.plain) return;');
+    expect(trial).toContain('if (bare && far > SHIP_BARE) return;');
     expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(');
     expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
     expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);

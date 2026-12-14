@@ -30,8 +30,24 @@ export function airSpeedOf(atmosphere: Atmosphere, celsius: number, scaleKm: num
 /** The air's density so high over its sea, kg/m³. */
 export const densityAt = (air: AirSpeed, altitude: number): number => (air ? air.sea * Math.exp(-Math.max(0, altitude) / air.scale) : 0);
 
+/**
+ * How much of the air over the ground is over a place so high over it, 0 to 1 (as much of the sky's light, which lights the ground, it gets from above:
+ * docs/jumper-plan/12 phase 1); none without air.
+ */
+export const airOver = (air: AirSpeed, altitude: number): number => (air ? Math.exp(-Math.max(0, altitude) / air.scale) : 0);
+
 /** The air's pressure so high over its sea, hPa (its HUD: the owner, "Show the atmosphere density in hPA in the hud"); none without air. */
 export const pressureAt = (air: AirSpeed, altitude: number): number => (air ? air.hpa * Math.exp(-Math.max(0, altitude) / air.scale) : 0);
+
+/**
+ * Where space begins over a world, m over its sea (the owner, 2026-12-14: "the space mode activation shouldn't be fixed 100km, make it dynamic depending on
+ * planets sizes and how thick their atmo is"): the top of its air, where its pressure falls to `AIR_EDGE` (its scale height times how many e-folds that
+ * is: an Earth's some 98 km, a Mars's 70, a Venus's 250); never under a share of its radius (`SPACE_SHARE`: an Earth's 96 km, a small moon's tens), what
+ * decides it on an airless one. Where the jumper is kept from its planet's middle and its space mode begins (docs/jumper-plan/12).
+ */
+export const AIR_EDGE = 0.01;
+export const SPACE_SHARE = 0.015;
+export const spaceFrom = (air: AirSpeed, radius: number): number => Math.max(SPACE_SHARE * radius, air ? air.scale * Math.log(Math.max(1, air.hpa / AIR_EDGE)) : 0);
 
 /** The fastest the air lets it go so high over its sea, m/s (none without air). */
 export const airLimit = (air: AirSpeed, altitude: number): number =>
