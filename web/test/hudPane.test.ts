@@ -54,7 +54,7 @@ describe('the HUD on the dashboard', () => {
   it('comes on as the show’s does, then fills in; gone once it has gone off', () => {
     const calls: [string, ...unknown[]][] = [];
     const ctx = new Proxy({} as Record<string, unknown>, {
-      get: (_, k) => (k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...a: unknown[]) => void calls.push([String(k), ...a])),
+      get: (_, k) => (k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? (t: string) => ({ width: t.length * 13 }) : (...a: unknown[]) => void calls.push([String(k), ...a])),
       set: () => true,
     }) as unknown as CanvasRenderingContext2D;
     const hud: Hud = { speed: 412.3, altitude: 1873, radio: 302.4, pressure: 812, g: 1.4, throttle: 0.62, mode: 'FLIGHT', reversed: false, roll: 12, pitch: 6, axes: [[0.9, 0.1], [0.1, 0.8], [-0.3, -0.2]], going: [0.2, 0.7], pushed: [-0.3, 0.4] } as unknown as Hud;
@@ -70,6 +70,11 @@ describe('the HUD on the dashboard', () => {
     expect(texts()).toContain('412.3 m/s');
     expect(texts()).toContain('FLIGHT MODE');
     expect(texts()).toContain('812 hPa');
+    // (Out of the air its orbit in the air's place; in space mode the most it may go in the place of its height over the land: docs/jumper-plan/12.)
+    calls.length = 0;
+    drawHud(ctx, { ...hud, mode: 'SPACE', speed: 2.5e8, pressure: 0, orbit: { apo: Infinity, peri: 412_000 }, space: { most: 6e8, by: 'VII' } }, [300, 400], { since: 3, off: null });
+    for (const t of ['SPACE MODE', 'ORB', '∞ / 412 km', 'MAX', '2.0 c, VII', '0.834 c']) expect(texts()).toContain(t);
+    for (const t of ['AIR', 'RAD']) expect(texts()).not.toContain(t);
     // (Gone off: cleared, nothing more.)
     calls.length = 0;
     drawHud(ctx, hud, [], { since: 9, off: COMING.off + 0.01 });

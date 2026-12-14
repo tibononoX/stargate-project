@@ -163,7 +163,7 @@ describe('the ship going over from one page to the next (phase 8)', () => {
     expect(Number(trial.match(/const PREPARE_FROM = (\d+);/)![1])).toBeGreaterThan(swap * 10);
     expect(trial).toContain("far = { of: 'home', at: following.at, ahead: following.ahead, up: following.up };");
     expect(trial).toContain('if (heading > 0.7 || toward.near < PREPARE_FROM / 3) {');
-    expect(trial).toContain('if (comes.drawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor, stillFor: still }) && (!LANDED || homeGroundReady())) {');
+    expect(trial).toContain('if (comes.drawn && landShown({ calm, missing: t_?.counts.missing ?? 0, drawnFor, stillFor: still }) && (!BY_SHIP || homeGroundReady())) {');
     expect(source('globe.ts')).toContain('export const gateHere = () => GATED && origin.atGate;');
   });
 });

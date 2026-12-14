@@ -32,9 +32,10 @@ export type Departure = {
 export type Approach = { url: string; handed: Handed; from: Departure['from'] };
 /**
  * The ship as the world one leaves has it, for the world ahead to draw the same: where it is from that planet's middle and its ways, in the system's axes;
- * how fast it goes (m/s), at what pace it is set to (m/s), its Supercruise if in it, its view's width (degrees); how far it is, in that planet's radii.
+ * how fast it goes (m/s), at what pace it is set to (m/s), its Supercruise if in it, its view's width (degrees); how far it is, in that planet's radii;
+ * the puddle jumper flown there, all of it as it is (CameraTrial.tsx JumperHanded, docs/jumper-plan/12 phase 3), if it is the ship.
  */
-export type Following = { at: V3; ahead: V3; up: V3; flies: number; pace: number; cruise: { speed: number; throttle: number } | null; wide: number; near: number };
+export type Following = { at: V3; ahead: V3; up: V3; flies: number; pace: number; cruise: { speed: number; throttle: number } | null; wide: number; near: number; jumper?: Handed };
 type V3 = readonly [number, number, number];
 /** The world ahead takes the ship within so many of its radii: its own page draws it there as a disc, as the sky draws the others (space.ts HOME_DISC). */
 export const SWAP_AT = 240;
@@ -65,7 +66,7 @@ const BEGINS = 30;
 const WHITE = { at: 0.45, all: 60 } as const;
 
 /** What of an address is about a place on a world: not for the next one. */
-const PLACES = ['at', 'x', 'z', 'turn', 'fly', 'tilt', 'moon', 'planet', 'phase', 'away', 'body', 'land', 'hour', 'day', 'dial', 'view', 'fov', 'shot'];
+const PLACES = ['at', 'x', 'z', 'turn', 'fly', 'tilt', 'moon', 'planet', 'phase', 'away', 'body', 'land', 'hour', 'day', 'dial', 'view', 'fov', 'shot', 'aloft', 'orbit', 'pitch', 'aim', 'near'];
 
 /** The address of a world's page, from this one's. */
 export function worldUrl(here: string, seed: number): string {

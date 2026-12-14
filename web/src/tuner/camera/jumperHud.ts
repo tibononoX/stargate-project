@@ -29,10 +29,11 @@ const kept = (v: V3): V3 => {
 
 export type Hud = {
   /**
-   * Hover (pods in) or flight (out); its throttle (the owner: "Add a throttle bar to the HUD so I can know how much I'm inputing"): in flight its setting
-   * (0 to 1), in hover what is asked ahead or back (-1 to 1).
+   * Hover (pods in) or flight (out), or space, in flight mode out of its world's air (docs/jumper-plan/12 phase 2, jumperSpace.ts); its throttle (the
+   * owner: "Add a throttle bar to the HUD so I can know how much I'm inputing"): in flight and in space its setting (0 to 1), in hover what is asked
+   * ahead or back (-1 to 1).
    */
-  mode: 'HOVER' | 'FLIGHT';
+  mode: 'HOVER' | 'FLIGHT' | 'SPACE';
   throttle: number;
   /** Its full-range throttle turned to back (binds.ts `reverse`). */
   reversed: boolean;
@@ -46,6 +47,13 @@ export type Hud = {
   altitude: number;
   radio: number;
   g: number;
+  /**
+   * Out of the air, its orbit as Kepler has it (docs/jumper-plan/12 phase 1): how high it goes and how low, m over the sea (its apoapsis none when it would
+   * fly off for good; its periapsis under the ground when it would fall); none in the air.
+   */
+  orbit: { apo: number; peri: number } | null;
+  /** In space mode, the most it may go there, m/s, and the body that holds it back (its name; none in open space). */
+  space: { most: number; by: string | null } | null;
   /** Its frame's axes, where it goes and what pushes it, as the diagram draws them (across, up). */
   axes: readonly [number, number][];
   going: [number, number];
@@ -54,30 +62,47 @@ export type Hud = {
 
 /**
  * Its HUD now: `radio` its height over the land under it, `sea` the sea's height on the chart, `gravity` its world's, m/s²; its throttle (in flight mode its
- * setting, else what is asked); its world's orbital speed (its fastest).
+ * setting, else what is asked); its fastest, if any (the page gives none: its air alone holds it back, docs/jumper-plan/12 phase 1); its orbit's apses
+ * from the planet's middle, m (jumperFly.ts apsesOf), shown out of the air; in space mode (flown, out of the air), what its drive adds to its own speed
+ * along its nose, m/s, the most it may go there and what holds it back (jumperSpace.ts); its speed as it truly is, in the chart's ways (`seen`: its
+ * speed on the chart is its arcs at the planet's radius, far less than its own far out; out in space as the stars see it), else its speed on the chart;
+ * the top of its air, m over its sea, past which its limits grow no further (jumperFly.ts World `top`).
  */
-export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed } = {}): Hud {
+export function hudOf(
+  b: Body,
+  radio: number,
+  sea: number,
+  gravity: number,
+  more: { throttle?: number | null; reversed?: boolean; orbit?: number; air?: AirSpeed; apses?: { apo: number; peri: number } | null; space?: { drive: number; most: number; by: string | null } | null; seen?: V3; top?: number } = {},
+): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
   const own = (v: V3): V3 => {
     const x = r[0]! * v[0] + r[1]! * v[1] + r[2]! * v[2];
     return [-x, r[3]! * v[0] + r[4]! * v[1] + r[5]! * v[2], r[6]! * v[0] + r[7]! * v[1] + r[8]! * v[2]];
   };
-  const speed = Math.hypot(...b.v);
+  const inSpace = b.flies && !!more.space;
+  // (Out there, its own speed and what its drive adds along its nose.)
+  const drive = inSpace ? more.space!.drive : 0;
+  const goes = more.seen ?? b.v;
+  const speed = Math.hypot(goes[0] + r[6]! * drive, goes[1] + r[7]! * drive, goes[2] + r[8]! * drive);
   const high = Math.max(0, b.at[1] - sea);
-  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), high, b.pods.at, more.orbit, airLimit(more.air ?? null, high)).forward);
+  const most = Math.max(1, limitsAt(FLIGHT, Math.max(0, radio), Math.min(high, more.top ?? Infinity), b.pods.at, more.orbit, airLimit(more.air ?? null, high)).forward);
   // (Its nose and its sides against the horizon: its own z, y and x on the chart.)
   const deg = 180 / Math.PI;
   const pitch = Math.asin(Math.max(-1, Math.min(1, r[7]!))) * deg;
   const roll = Math.atan2(r[1]!, r[4]!) * deg;
   const felt = b.felt ?? [0, gravity, 0];
-  const v = own(b.v);
+  const v = own(goes);
   const f = own(felt);
   return {
-    mode: b.flies ? 'FLIGHT' : 'HOVER',
+    mode: inSpace ? 'SPACE' : b.flies ? 'FLIGHT' : 'HOVER',
     throttle: Math.max(b.flies ? 0 : -1, Math.min(1, more.throttle ?? 0)),
     reversed: !!more.reversed,
     pressure: more.air ? pressureAt(more.air, high) : null,
+    // (Out of the air: under a thousandth of an Earth's sea level's, or none.)
+    orbit: more.apses && (!more.air || pressureAt(more.air, high) < 1) ? { apo: more.apses.apo - sea, peri: more.apses.peri - sea } : null,
+    space: inSpace ? { most: more.space!.most, by: more.space!.by } : null,
     pitch,
     roll,
     speed,

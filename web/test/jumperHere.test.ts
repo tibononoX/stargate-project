@@ -68,7 +68,10 @@ describe('the jumper parked in Play in 3D', () => {
     expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0) * v_shine.w + lamps_(n));');
     expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + lamps_(n));');
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('{ ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
+    // (The sky's light on it as much as there is air over it: docs/jumper-plan/12 phase 1.)
+    // (Out of its air, space's light on it rather than the land's: glTrial.ts spaceLit, docs/jumper-plan/12 phase 2.)
+    expect(trial).toContain('const light = v.jumper?.lit ?? v.light;');
+    expect(trial).toContain('{ ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
     expect(trial).not.toContain('shipDay');
   });
 
@@ -132,11 +135,13 @@ describe('the jumper parked in Play in 3D', () => {
 
   it('is drawn in the scene only where the chart is the gate’s, near the ground, culled by its sphere, casting into the land’s shadows', () => {
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('if (!v.jumper || bare || v.plain) return;');
-    expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) {\n      this.ship!.drawIn(see, ');
+    // (High up, where nothing near is drawn, still drawn near the eye: flown out of the air, docs/jumper-plan/12 phase 1.)
+    expect(trial).toContain('if (!v.jumper || v.plain) return;');
+    expect(trial).toContain('if (bare && far > SHIP_BARE) return;');
     // (Its HUD on its dashboard drawn once all the rest is, in each range it was drawn in: glHudPane.ts.)
     expect(trial).toContain('if (v.jumper) this.hudPasses.push({ see, range, parked: v.jumper.parked, lift: v.jumper.look.lift });');
     expect(trial).toContain('this.huds?.draw(s, parked, lift, this.hudBright);');
+    expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) {\n      this.drawShip(see, v);');
     expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
     expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);
     expect(trial).toContain('this.ship?.dispose();');
@@ -194,8 +199,8 @@ describe('the jumper parked by every gate, kept clear', () => {
     expect(trial).toContain('if (u.u_shipYaw) gl.uniform2f(u.u_shipYaw, Math.cos(v.jumper?.parked.yaw ?? Math.PI), Math.sin(v.jumper?.parked.yaw ?? Math.PI));');
     expect(turf).toContain('uniform vec2 u_shipYaw;');
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    // (By the gate: none on another planet, docs/real-sky-plan/10 phase 8.)
-    expect(page).toContain('let ship: Body | null = !jumped && GATED ? bodyAt(parkedOn(groundAt)) : null;');
+    // (By the gate: none on another planet, docs/real-sky-plan/10 phase 8; but the one flown there, and a trial's start: docs/jumper-plan/12 phase 3.)
+    expect(page).toContain("let ship: Body | null = SHIP_CAME ? { ...bodyAt(parkedOn(groundAt)), asleep: false, touching: false } : !jumped && (GATED || (PILOT_ASKED && asked.has('aloft'))) ? bodyAt(parkedOn(groundAt)) : null;");
     expect(page).toContain('const byShip = parked && JUMPER_ASKED && !ARRIVAL');
     expect(page).toContain('let shipTo = { ramp: 0, door: 1 };');
   });
@@ -338,7 +343,8 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     expect(lampsDim(0)).toBe(LAMPS_DIM.least);
     for (let lux = 0.01; lux < 1e5; lux *= 1.5) expect(lampsDim(lux * 1.5)).toBeGreaterThanOrEqual(lampsDim(lux));
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * Math.max(0, star.from[1]) + lux(star.ambient)) : Infinity;');
+    // (Out of its air, by space's light on it, the sun's from wherever it is: docs/jumper-plan/12 phase 2.)
+    expect(trial).toContain('const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * (view.jumper?.out ? 1 : Math.max(0, star.from[1])) + lux(star.ambient)) : Infinity;');
     expect(trial).toContain('const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;');
     // (Flown, its cockpit's lower still at night: the owner, "Dashboard lights are too bright during nighttime, dim them even more when in flight".)
     expect(lampsDim(100_000, true)).toBe(1);

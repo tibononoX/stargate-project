@@ -256,7 +256,8 @@ void main() {
 }`;
 
 /** Where the eye is over the planet: the way there from its middle, how high over the gate's ground (m) and over the ground under it; how much of the planet's own drawing shows (globe.ts `spaceAt`). */
-export type Aloft = { up: Way; y: number; high: number; space: number; globe: GlobeNow };
+/** (`near`: the nearest drawn there, m, when something is near the eye high up: the jumper flown, docs/jumper-plan/12 phase 1.) */
+export type Aloft = { up: Way; y: number; high: number; space: number; globe: GlobeNow; near?: number };
 /** The texture units of its air's table and its day's, and of the planet's map. */
 const GLOBE_UNITS = [7, 8, 9] as const;
 /**
@@ -1292,7 +1293,8 @@ export class Sky360 {
       // meter's units, as the land's; the eye by its threshold of seeing there as anywhere.)
       if (meter.scale > 0 && this.room.share > 0) {
         const walls = (g.exposure * 0.25 * (this.room.lux / SUN_CD + this.room.day * lum(landLit))) / Math.PI;
-        const inside = eyeFor({ sky: walls, below: 0, ground: 0, land: walls, sun: 0 }, air.high, SUN_CD / g.exposure);
+        // (Its walls round the eye whatever its height: from high up, not the planet below, docs/jumper-plan/12 phase 1.)
+        const inside = eyeFor({ sky: walls, below: 0, ground: 0, land: walls, sun: 0 }, 0, SUN_CD / g.exposure);
         want = Math.exp(Math.log(want) + (Math.log(inside) - Math.log(want)) * this.room.share);
       }
       // (The sky's colour over the horizon, for the land's shade.)

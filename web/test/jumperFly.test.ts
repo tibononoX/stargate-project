@@ -97,8 +97,16 @@ describe('the jumper, a body of its own', () => {
     for (const way of [high.forward, high.up, high.down, high.side, high.least]) expect(way).toBeLessThanOrEqual(orbit);
     expect(high.forward).toBe(orbit);
     ground = () => 0;
-    // (Hover again: its pods in, slowed to its hover's limits.)
-    b = go(flightMode(b, false, ground), 8);
+    // (Hover again: its pods in, slowed to its hover's limits, no harder than it bears (`bear`, docs/jumper-plan/12): from its 1000 m/s, some 9 s.)
+    b = flightMode(b, false, ground);
+    let hardest = 0;
+    for (let t = 0; t < 12; t += 1 / 60) {
+      const was = b.v;
+      b = flown(b, none, world(), 1 / 60);
+      const way = Math.hypot(...was) > 1 ? was.map((c) => c / Math.hypot(...was)) : [0, 0, 0];
+      hardest = Math.max(hardest, -((b.v[0] - was[0]) * way[0]! + (b.v[1] - was[1]) * way[1]! + (b.v[2] - was[2]) * way[2]!) * 60);
+    }
+    expect(hardest).toBeLessThan(FLIGHT_DEFAULTS.bear * 9.81 * 1.05);
     expect(b.flies).toBe(false);
     expect(b.pods.at).toBeCloseTo(0, 6);
     expect(Math.hypot(...b.v)).toBeLessThan(1);
@@ -128,7 +136,8 @@ describe('the jumper, a body of its own', () => {
     expect(limitsAt(FLIGHT_DEFAULTS, 7, 0, 1, orbit, airLimit(earth, 0)).forward).toBeCloseTo(airLimit(earth, 0), 6);
     expect(limitsAt(FLIGHT_DEFAULTS, 7, 0, 1, orbit, airLimit(null, 0)).forward).toBe(FLIGHT_DEFAULTS.open.forward);
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('air: (altitude) => airLimit(airHere(), altitude) }, dt * slow);');
+    expect(page).toContain('const air = (altitude: number) => airLimit(airHere(), altitude);');
+    expect(page).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, field:');
   });
 
   it('it gathers way gently, then at its full rate (the owner: "make ist accelleration curve less linear, ease it in a little bit")', () => {
@@ -454,7 +463,8 @@ describe('the jumper, a body of its own', () => {
   it('in Play in 3D: flown from either pilot’s seat, by the player’s binds; the view from the seat, or round it in the far view; up only once landed', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
     expect(page).toContain('const pilots = !!sitting && sitting.t >= 1 && PILOTS.includes(sitting.place) && !held && !mapHolds;');
-    expect(page).toContain('ship = flownBody(ship, asks, { gravity: gravityHere() * G, ground: groundAt, radio: radioAt, orbit: orbitOf(gravityHere() * G, RADIUS), sea: planet().sea, air: (altitude) => airLimit(airHere(), altitude) }, dt * slow);');
+    // (Under Newton's, its orbital cap gone: docs/jumper-plan/12 phase 1, test/jumperSpace.test.ts.)
+    expect(page).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);');
     expect(page).toContain("if (sitting && sitting.t >= 1 && parked && ship && ask.view === 'far') {");
     expect(page).toContain("if (sitting && leaveNow && !landed_) say('Land first.', now + 2000);");
     expect(page).toContain('ship = carried(ship, c.x, c.z, c.turn);');
