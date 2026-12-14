@@ -105,6 +105,18 @@ parked there, its nose along the chart (square to it, so that what is solid in i
   (solid.ts `plateOf`), its walked side stood on while no steeper than 35° (`WALKED`); steeper, a sill at the hinge keeps one on the cabin's floor
   (one stepped off its edge, fell beside it and was pushed back under it). Walked in node from inside and from behind at 15 to 90 %: never into it.
 
+## Put right after phase 4 (the owner, 2026-12-14, with a picture of the seats behind)
+
+- "Move the two cockpit back seats a bit further back for leg room": 12 cm, as far as the desk aft of each lets their backs go, 4 cm short of its edge
+  (cockpit.ts `SEATS`, d 1.0); one sat there has his knees 2 cm short of the seat before.
+- "minimize the seats width collision so the player can pass in the middle": the cockpit's seats are no longer met by their own triangles but each by
+  one slim box, as wide as its cushion and its back, not its arms (solid.ts `SLIM`, `seatBoxes`): walked from the door between those behind to the
+  console.
+- "make each seats (including the aft benches too) seatable": every place to sit (camera/seated.ts `PLACES`): the four cockpit seats ("Sit in the
+  pilot’s seat", "Sit in the co-pilot’s seat", "Sit in the seat") and three places on each aft bench ("Sit on the bench"), facing across, his hands on his
+  lap there; each looked at from the aisle by it, up again in that aisle where nothing is within his reach (each searched in node). What one is within
+  (the doorway, the ramp) is no longer what one looks at: from by the wall that leans, the bench there is.
+
 ## After these (each asked about first)
 
 Flight from scratch: the ship as a body with its mass and how it turns (its inertia), the world's own gravity, its drive and its dampers; the controls

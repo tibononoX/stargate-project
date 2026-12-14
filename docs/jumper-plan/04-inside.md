@@ -63,7 +63,7 @@
 
 ## What stands in the cockpit (`cockpit.ts`, `seat.ts`, `dash.ts`, `controls.ts`, `sheet.ts`)
 
-- **Four seats**, 15 % bigger than the set's across, along and up from the cushion (`GROWN`: "The 4 cockpit seats are a little bit too small for a human", 2026-12-14), two before the desks and two behind them: a back like a shield, pale, cupped, a dark field down its middle, plain cushions in pairs (one
+- **Four seats**, 15 % bigger than the set's across, along and up from the cushion (`GROWN`: "The 4 cockpit seats are a little bit too small for a human", 2026-12-14), two before the desks and two behind them, 12 cm further back than the set's for leg room ("Move the two cockpit back seats a bit further back"): a back like a shield, pale, cupped, a dark field down its middle, plain cushions in pairs (one
   over each shoulder, one at each hip: the owner found the twelve smaller pads it had too much, 2026-12-13, `HIP`, `SHOULDER`), a dark roll at
   the head with a notch in it between black brackets, a black shell behind, arms on posts.
 - **The dashboard**: to the window a hump with a plate of seven lit slots, ridges either side, a deck in steps with fins and rows of slots; to the seats a lit

@@ -5,11 +5,14 @@
 // side merged into one. What he stands on: its floors at their own height, its ramp down a slope along it, and the top of whatever has room over it (its
 // hull's outside, a bench), so that one who jumps onto it lands there (the owner, 2026-12-14: "I managed to clip through the nose of the jumper as I was
 // trying to jump on it"). The door's two leaves apart, slid as far as the door is open; the ramp shut, a wall in its doorway, down, a slope; on its way,
-// its plate where it is, in slices along it (the owner: "Ramp collision only switches when it's fully open, it should follow the ramp's position"). And how far a camera can go back from a place before it meets something (`clearFor`). Pure.
+// its plate where it is, in slices along it (the owner: "Ramp collision only switches when it's fully open, it should follow the ramp's position"). The
+// cockpit's seats each one slim box, not their own triangles: their arms let one pass between them (the owner: "minimize the seats width collision so the
+// player can pass in the middle"). And how far a camera can go back from a place before it meets something (`clearFor`). Pure.
 import { BULKHEAD, FLOOR } from './cabin.ts';
 import type { Level } from './detail.ts';
 import { inOne, leafAt, type Jumper } from './jumper.ts';
-import { STRIDE } from './mesh.ts';
+import { MAT, STRIDE } from './mesh.ts';
+import { SEATS } from './cockpit.ts';
 import { RAMP } from './ramp.ts';
 import { WALL } from './room.ts';
 
@@ -170,7 +173,7 @@ export function solidOf(j: Jumper, stands: number, down: number): ShipSolid {
   const band = bandOf(stands);
   const bare: Jumper = { ...j, solid: NONE, glass: NONE, ramp: NONE, pods: [], weapons: [], leaves: [] };
   // (All its height, for a camera's way; what is in the band, for the boxes.)
-  const fixed = cellsOf(inOne({ ...j, solid: concat(j.solid, j.glass), ramp: NONE, leaves: [] }, 0, 0, 1, 0), [-stands - 0.1, Infinity]);
+  const fixed = cellsOf(withoutSeats(inOne({ ...j, solid: concat(j.solid, j.glass), ramp: NONE, leaves: [] }, 0, 0, 1, 0)), [-stands - 0.1, Infinity]);
   const leaves = j.leaves.map((leaf) => ({ side: leaf.side, boxes: boxesOf(cellsOf(inOne({ ...bare, leaves: [leaf] }, 0, 0, 0, 0), band)) }));
   const shut = boxesOf(cellsOf(inOne({ ...bare, ramp: j.ramp }, 0), band));
   // (Its floors: as high as the cabin's floor is laid in each room, its mats on it aft; fore to where the cockpit's floor ends under its desks.)
@@ -200,7 +203,22 @@ export function solidOf(j: Jumper, stands: number, down: number): ShipSolid {
   const [a, b] = fit(tops);
   const z0 = ramp.z0;
   const deck: Floor = { x0: -0.78, x1: 0.78, z0, z1: hinge, top0: a + b * z0, top1: a + b * hinge };
-  return { cells: fixed, fixed: boxesOf(fixed, band), tops: topsOf(fixed), leaves, shut, floors, deck, down };
+  return { cells: fixed, fixed: [...boxesOf(fixed, band), ...seatBoxes()], tops: topsOf(fixed), leaves, shut, floors, deck, down };
+}
+
+/** A cockpit's seat as one walks by it: as wide as its cushion and its back, not its arms; from behind its back to its cushion's front edge, as high as its head (seat.ts, grown). */
+export const SLIM = { half: 0.2, behind: 0.12, ahead: 0.5, high: 1.06 } as const;
+export const seatBoxes = (): Box[] =>
+  SEATS.map(({ x, d }) => ({ x0: x - SLIM.half, x1: x + SLIM.half, z0: BULKHEAD + d - SLIM.behind, z1: BULKHEAD + d + SLIM.ahead, low: FLOOR, top: FLOOR + SLIM.high }));
+/** Some triangles but the cockpit's seats' own (their material, within so much of each). */
+function withoutSeats(data: Float32Array): Float32Array {
+  const kept: number[] = [];
+  const near = (x: number, z: number) => SEATS.some((q) => Math.abs(x - q.x) < 0.45 && z > BULKHEAD + q.d - 0.3 && z < BULKHEAD + q.d + 0.7);
+  for (let i = 0; i < data.length; i += STRIDE * 3) {
+    const seat = data[i + 13] === MAT.seat && near((data[i]! + data[i + STRIDE]! + data[i + 2 * STRIDE]!) / 3, (data[i + 2]! + data[i + STRIDE + 2]! + data[i + 2 * STRIDE + 2]!) / 3);
+    if (!seat) for (let k = 0; k < STRIDE * 3; k++) kept.push(data[i + k]!);
+  }
+  return Float32Array.from(kept);
 }
 
 /** Its triangles one after another. */

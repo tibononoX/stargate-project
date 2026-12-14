@@ -71,8 +71,8 @@ describe('the jumper’s ramp and door, used by looking at them', () => {
 
   it('in Play in 3D: the key’s tap the jumper’s while it is looked at, its ramp and door in their own time, the middle marked, the key said in the corner', () => {
     const page = readFileSync(new URL('../src/tuner/camera/CameraTrial.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('key: shipAimed ? { ...key, pressed: false, down: false } : key');
-    expect(page).toContain("other: shipAimed ? doesTo(shipAimed, shipTo) : null");
+    expect(page).toContain('key: shipAimed !== null || sitting ? { ...key, pressed: false, down: false } : key');
+    expect(page).toContain("other: shipAimed !== null ? doesTo(shipAimed, shipTo) : null");
     expect(page).toContain('shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };');
     expect(page).toContain('if (inItsWay(shipAimed, shipSolid!.solid, parked, him_))');
     expect(page).toContain('<p className="camera-trial-keys" role="status">');
