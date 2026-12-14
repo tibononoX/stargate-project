@@ -139,7 +139,8 @@ const SPIN = `vec3 spin(vec3 v, float a) { float c = cos(a), s = sin(a); return 
 const LIT = `
 uniform vec3 u_direct;
 uniform vec3 u_ambient;
-uniform vec3 u_grass;
+// The light the sunlit ground round the eye sends up (light.ts groundLight).
+uniform vec3 u_groundLight;
 uniform vec4 u_wash;
 ${LIT_BY_GLSL}
 ${LAND_SEEN_GLSL}

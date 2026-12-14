@@ -12,7 +12,15 @@ export type LandLight = {
   ambient: V3;
   /** The low sun's sky shining off all that is there: its colour, how much. */
   wash: { color: V3; amount: number };
+  /** The light the sunlit ground round about sends up onto a face turned down (groundLight): none till the land round the eye is known. */
+  ground?: V3;
 };
+/**
+ * The light the ground round about sends up onto a face turned down (`around`: what it reflects, colour by colour): its own light on level ground, the
+ * stronger's as high as it stands and the sky's, times that (a Lambert ground as far as one sees). A face takes of it as much as it faces the ground,
+ * (1 - its up) / 2. Without air, all the light the shade has but the stars' (docs/real-sky-plan/05).
+ */
+export const groundLight = ({ from, direct, ambient }: LandLight, around: V3): V3 => direct.map((d, i) => around[i]! * (d * Math.max(0, from[1]) + ambient[i]!)) as unknown as V3;
 const lum = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));

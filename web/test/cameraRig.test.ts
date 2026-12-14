@@ -364,7 +364,8 @@ describe('the free camera', () => {
     // before its planet's air is known.)
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
     expect(trial).toContain('return starLight({ sun: v.sky.sun, moon, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });');
-    expect(trial).toContain('const v: TrialView = { ...view, light: this.starLit(view, eye) ?? view.light };');
+    expect(trial).toContain('    const lit = this.starLit(view, eye) ?? view.light;');
+    expect(trial).toContain('    const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) } };');
     expect(trial).not.toMatch(/shadedBy|withoutSky/);
   });
   it('lights level ground as the 2D land is, shared between the sun or a moon and the sky; nothing from nowhere', () => {

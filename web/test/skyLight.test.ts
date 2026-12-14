@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { airLayers, sunLeft } from '../src/tuner/camera/air.ts';
 import { manyTable, SKY_LIGHT, SKY_LIGHT_FS, SKY_LIGHT_GLSL, skyLightAt, skyLightHigh, skyLightSun } from '../src/tuner/camera/skyLight.ts';
 import { atLeast, COVERS, N_COVERS, SAND_ALBEDO, TONES_EACH, tonesNow } from '../src/tuner/camera/cover.ts';
-import { reflects } from '../src/tuner/camera/light.ts';
+import { groundLight, reflects } from '../src/tuner/camera/light.ts';
 
 const world = (preset: keyof typeof ATMOSPHERE_PRESETS, more: Partial<Environment['atmosphere']> = {}): Environment => ({
   ...seededPlanet(1),
@@ -114,7 +114,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     expect(source('glTrial.ts')).toContain('  float level = 1.0;');
     expect(source('canopy.ts')).toContain('  float boost = 0.8;');
     const stone = source('glsl.ts');
-    expect(stone).toContain('  vec3 shaded = LIGHT_AMBIENT * shade * sky_;');
+    expect(stone).toContain('  vec3 shaded = LIGHT_AMBIENT * shade * sky_ + LIGHT_GROUND * (0.5 - 0.5 * n.y);');
     expect(stone).not.toContain('vec3(0.77, 0.79, 0.84)');
   });
 
@@ -122,7 +122,12 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     const sky = source('glSky360.ts');
     expect(sky).toContain('      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;');
     expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);');
-    expect(source('glTrial.ts')).toContain('this.sky.landReflects = [view.colors.grass, view.colors.soil, view.colors.leaf, view.colors.rock]');
+    // (By what the land round the eye reflects, not by the world's palette on the whole: a desert's sand had been metered as a meadow.)
+    const trial = source('glTrial.ts');
+    expect(trial).toContain('    this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];');
+    expect(trial).toContain('    this.around = this.landAround(view.eye.x, view.eye.z, view.colors.floor, view.colors.rock);');
+    expect(trial).toContain('    const { shares, north } = coversAt(x, z, y, 0);\n    const wooded = Math.min(1, Math.max(0, woodedAt(x, z, y)));');
+    expect(trial).not.toContain('this.sky.landReflects = [view.colors');
   });
 });
 
@@ -168,7 +173,7 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     expect(trial).toContain('    c = mix(c, asSeen(lin_ * through + u_globe.z * inAir) + added_ * through, u_globe.x);');
     expect(trial).not.toContain('landSeen');
     // (The woods and stones of the terrain read the same light: canopy.ts and glsl.ts by LIGHT_DIRECT, the eye's u_direct elsewhere.)
-    for (const f of ['canopy.ts', 'glsl.ts']) expect(source(f), f).toContain('#ifndef LIGHT_DIRECT\n#define LIGHT_DIRECT u_direct\n#define LIGHT_AMBIENT u_ambient\n#endif');
+    for (const f of ['canopy.ts', 'glsl.ts']) expect(source(f), f).toContain('#ifndef LIGHT_DIRECT\n#define LIGHT_DIRECT u_direct\n#define LIGHT_AMBIENT u_ambient\n#define LIGHT_GROUND u_groundLight\n#endif');
     expect(source('canopy.ts')).not.toMatch(/[^_]u_direct \*/);
     // (The sky's light on the unit the 2D's day table had; the eye and an eclipse for the land; on foot too.)
     const sky = source('glSky360.ts');
@@ -197,5 +202,34 @@ describe('the far land and the planet from high up lit as the near land (docs/re
     expect(lum(sunLeft(none, 0, at(2)))).toBeCloseTo(1, 3);
     expect(lum(sunLeft(none, 0, at(-1)))).toBeLessThan(1e-6);
     for (const deg of [30, 2, -3]) expect(lum(skyLightAt(none, 0, at(deg)))).toBe(0);
+  });
+});
+
+describe('the sunlit ground round the eye, lighting the shade (docs/real-sky-plan/05)', () => {
+  it('sends up what it reflects of its own light on level ground, the only light an airless world\'s shade has', () => {
+    // (Level ground's light: the stronger's as high as it stands, and the sky's; times what the ground reflects, colour by colour.)
+    const sand: [number, number, number] = [0.45, 0.35, 0.2];
+    const day = { from: [0, 0.5, 0.866] as [number, number, number], direct: [1, 1, 1] as [number, number, number], ambient: [0.1, 0.12, 0.2] as [number, number, number], wash: { color: [0, 0, 0] as [number, number, number], amount: 0 } };
+    const up = groundLight(day, sand);
+    for (let c = 0; c < 3; c++) expect(up[c]).toBeCloseTo(sand[c]! * (0.5 + day.ambient[c]!), 9);
+    // (No air: no sky's light, the sunlit ground's alone; by night, none.)
+    const airless = groundLight({ ...day, ambient: [0, 0, 0] }, sand);
+    expect(airless[0]).toBeCloseTo(0.225, 9);
+    expect(groundLight({ ...day, direct: [0, 0, 0], ambient: [0, 0, 0] }, sand)).toEqual([0, 0, 0]);
+  });
+
+  it('lights every face by it as much as it faces the ground: the gate and the DHD, the character, the leaves, the slopes', () => {
+    expect(source('glsl.ts')).toContain('uniform vec3 u_groundLight;');
+    expect(source('canopy.ts')).toContain('  return c + col * LIGHT_GROUND * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);');
+    expect(source('canopy.ts')).not.toContain('u_grass');
+    expect(source('forest.ts')).toContain('uniform vec3 u_groundLight;');
+    const trial = source('glTrial.ts');
+    expect(trial).toContain('u_ambient + u_groundLight * (0.5 - 0.5 * n.y), strong)');
+    expect(trial).toContain('      u_groundLight: v.light.ground ?? [0, 0, 0],');
+    expect(trial).toContain('  landGround_ = u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);');
+    // (The terrain and the grass by their own colour round them, as what it reflects: before, the colour as shown, some three times as much.)
+    expect(trial).toContain("'reflects(c) * (landDirect_ * max(from_.y, 0.0) + landAmbient_)'");
+    expect(trial).not.toMatch(/LIGHT_DIRECT \* \$\{kind === KIND.far \|\| isGrass\(kind\) \? 'c' : 'u_grass'\}/);
+    expect(source('gateWorld.ts')).toContain('(c + 0.5 * (light.ground?.[i] ?? 0)) * 1.2');
   });
 });

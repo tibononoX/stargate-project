@@ -97,9 +97,15 @@ One at a time, each with the owner's OK before the next.
    band, no disc; at the backlog's place of the straight shade edge (60.48° N 134.53° E, the gate's hour 10) no edge left with the land's own
    shadow off, its ridges' real shadows with it on; world 3000 at a 5° sun from 300 m and by moonlight from 2 km, near and far one light. The
    terrain 2.15 to 2.4 ms a frame at 60 m (2.17 to 2.26 before), 6.9 ms from 2 km by day and by night (tests: test/skyLight.test.ts,
-   test/skyAir.test.ts, test/terrainCoasts.test.ts). Left: the eye meters the land by the world's palette, not the cover under it (bright
-   sand a little too bright); an airless world's shade gets no light back from its sunlit ground; the many-scattering table's ground reflects
-   25 % under every air (Hillaire's), a bit much over dark woods.
+   test/skyAir.test.ts, test/terrainCoasts.test.ts). Then phase 2's two left over (the owner: "Fix them first"): what the land round the eye reflects, worked out
+   each beat from its covers there (glTrial.ts `landAround`: each cover's ground as the land draws it, its woods' canopy over as much as they cover),
+   is what the eye meters the land by (Abydos at noon: the eye 2.25 open, 3.14 by the world's palette before) and what its sunlit ground sends back
+   into the shade (light.ts `groundLight`: its light on level ground times what it reflects; each face as much as it faces the ground, `LIGHT_GROUND`:
+   the gate, the DHD, the character, the leaves' undersides, the terrain's slopes by their own colour round them). On P3W-451, no air, the gate's and
+   the character's shaded sides and the rocks' dark faces lit by its ice, bluish, where they had been black; level ground in shade black still, as
+   flat ground sees no lit ground. The terrain's and the trees' bounce had taken the colours as shown, some three times what they reflect. Left:
+   the many-scattering table's ground reflects 25 % under every air (Hillaire's), a bit much over dark woods; the puddle jumper's shader its own
+   look, given a day as the 2D's from this light (glTrial.ts `shipDay`), till it is lit as the land is.
 4. **The other bodies' light.** Every moon (not only the brightest), a giant the world goes round, a second star, from shared sky.ts
    `systemSky`; on the land, in the sky and in the eye's meter; eclipses dimming each.
 5. **The night and what lights it besides.** Starlight and the airglow on the land; the torch and the gate's spill in the same units (their light

@@ -160,10 +160,13 @@ float openAt(vec3 at, vec3 n) {
 export const STONE_GLSL = `
 uniform vec3 u_direct;
 uniform vec3 u_ambient;
+// The light the sunlit ground round the eye sends up onto a face turned down (light.ts groundLight).
+uniform vec3 u_groundLight;
 // (The light the land's functions read: the eye's, but in a program that lights pixel by pixel (glTrial.ts's terrain: its own LIGHT_DIRECT, LIGHT_AMBIENT).)
 #ifndef LIGHT_DIRECT
 #define LIGHT_DIRECT u_direct
 #define LIGHT_AMBIENT u_ambient
+#define LIGHT_GROUND u_groundLight
 #endif
 float edge(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
 vec3 stone(vec3 at, vec3 eye, vec3 c, vec3 n, float open_, float sky_) {
@@ -173,7 +176,8 @@ vec3 stone(vec3 at, vec3 eye, vec3 c, vec3 n, float open_, float sky_) {
   float sun = clamp(1.0 + 1.0 * (dot(n, u_sunTo) - 0.62), 0.55, 1.4);
   // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
   // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
-  vec3 shaded = LIGHT_AMBIENT * shade * sky_;
+  // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
+  vec3 shaded = LIGHT_AMBIENT * shade * sky_ + LIGHT_GROUND * (0.5 - 0.5 * n.y);
   return c * (shaded + LIGHT_DIRECT * 0.725 * sun * open_ * edge(dot(n, u_sunTo) - 0.04, 0.02));
 }`;
 

@@ -39,11 +39,11 @@ import { apartOf, GRID } from './quadtree.ts';
 import { COLS, TERRAIN_VS } from './terrainGlsl.ts';
 import { BIG_FORMS, GEOMETRY, SLOPES } from './terrain.ts';
 import { compiling, requestProgram, sourcesOf } from '../../lib/glProgram.ts';
-import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from './land.ts';
+import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points, woodedAt } from './land.ts';
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
-import { LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
+import { groundLight, LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
 import { sunLeft } from './air.ts';
 import { manyTable, skyLightAt } from './skyLight.ts';
 import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
@@ -513,8 +513,12 @@ ${kind === KIND.far ? `// (The terrain lit pixel by pixel, by its own height and
 // docs/real-sky-plan/05 phase 3. All else by the eye's, u_direct and u_ambient.)
 vec3 landDirect_;
 vec3 landAmbient_;
+vec3 landGround_;
+// (What the land round the eye reflects: its sunlit ground's light by its own light here.)
+uniform vec3 u_around;
 #define LIGHT_DIRECT landDirect_
-#define LIGHT_AMBIENT landAmbient_` : ''}
+#define LIGHT_AMBIENT landAmbient_
+#define LIGHT_GROUND landGround_` : ''}
 ${STONE_GLSL}
 ${LAND_SEEN_GLSL}
 ${kind === KIND.person ? '' : GATE_GLSL}
@@ -780,7 +784,8 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
   float gloss = v_look.y;
   float low = 0.76 - 0.14 * strong;
   // (Its shade the sky's light, as blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
-  vec3 dim = mix(all * vec3(low, low + 0.015, low + 0.06), u_ambient, strong);
+  // (In the shade the sky's light, and the sunlit ground's as much as he faces it: light.ts groundLight.)
+  vec3 dim = mix(all * vec3(low, low + 0.015, low + 0.06), u_ambient + u_groundLight * (0.5 - 0.5 * n.y), strong);
   vec3 shade = dim * (abs(gloss - 0.15) < 0.05 ? vec3(1.14, 0.98, 0.9) : vec3(1.0));
   vec3 light = mix(shade * (1.0 - 0.3 * deep), all * (1.0 + 0.07 * high), lit * (1.0 - 0.45 * deep));
   float rim = 1.0 - dot(n, eye);
@@ -800,7 +805,7 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
   vec3 q_ = ${kind === KIND.far ? 'v_q' : 'qAt(v_at.xz)'};
 ${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  coversHere(q_, v_at.y, mesh, px);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
-${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n' : ''}  float facing = dot(n, u_sunTo);
+${kind === KIND.far ? '  // (Its light here, at its own height and its own star\'s height: the same as the planet\'s far off, globeGlsl.ts starLitAt.)\n  vec3 from_;\n  starLitAt(normalize(v_way), v_at.y, landDirect_, landAmbient_, from_);\n  landGround_ = u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);\n' : ''}  float facing = dot(n, u_sunTo);
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
   // light as it was whatever the sun's height, what was turned to a low sun more of it: docs/real-sky-plan/05 phase 2.)
   float level = 1.0;
@@ -846,7 +851,8 @@ ${isThing(kind) ? `  // (Bushes, ferns and rocks in the trees' light, canopy.ts,
   // (The sunlit ground lights what is turned to it.)
   // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
   // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  light += LIGHT_DIRECT * ${kind === KIND.far || isGrass(kind) ? 'c' : 'u_grass'} * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  // (Its light on level ground, as much as it faces the ground: light.ts groundLight. Before, the colour as it is shown, three times what it reflects.)
+  light += ${kind === KIND.far ? 'reflects(c) * (landDirect_ * max(from_.y, 0.0) + landAmbient_)' : isGrass(kind) ? 'reflects(c) * (u_direct * max(u_sunTo.y, 0.0) + u_ambient)' : 'LIGHT_GROUND'} * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
 ${kind === KIND.far ? `  // (Its woods their trees' light, what they shade of one another where no map of the sun's has it: nothing changes where they end.)
   if (canopy_ > 0.0) light = mix(light, crownLight(way, open_ * mix(crownsLit(mesh, woods_g, -way), 1.0, ground_ > 0.0 ? ground_ * mapped_ : 0.0)), canopy_);
 ` : ''}  vec3 own_ = c;
@@ -1487,6 +1493,35 @@ export class TrialRenderer {
    * The ground's colour at the gate's foot and the DHD's, as the land draws it there (glTrial.ts nearGround: its earth, some of its grass; cover.ts tones
    * now, mixed by its covers' shares, its north's and its south's): what their feet take (foot.ts; the owner, 2026-12-13: "it must match the ground's colors").
    */
+  /** What the land round the eye reflects (landAround), this beat. */
+  private around: V3 = [0.15, 0.15, 0.15];
+  /**
+   * What the land round a place reflects of the light, colour by colour (light.ts reflects): its covers there by their shares (land.ts coversAt), each its
+   * ground as the land draws it (foot.ts landsGround: its grass over its soil, its woods' litter, its rock, its snow) in its tones now, its woods' canopy
+   * over as much of it as they cover (land.ts woodedAt). What the eye meters the land by, and what its sunlit ground sends back into the shade. Before,
+   * the world's palette on the whole, whatever stood round the eye: a desert's sand metered as a meadow (docs/real-sky-plan/05).
+   */
+  private landAround(x: number, z: number, floor: readonly number[], rock: readonly number[]): V3 {
+    const y = groundAt(x, z);
+    const { shares, north } = coversAt(x, z, y, 0);
+    const wooded = Math.min(1, Math.max(0, woodedAt(x, z, y)));
+    const tone = (cover: number, t: number, c: number) => north * this.tones[(cover * TONES_EACH + t) * 3 + c]! + (1 - north) * this.tones[((N_COVERS + cover) * TONES_EACH + t) * 3 + c]!;
+    const [ground, canopy] = [[0, 0, 0], [0, 0, 0]];
+    let woods = 0;
+    for (let i = 0; i < N_COVERS; i++) {
+      const s = shares[i]!;
+      if (!(s > 0)) continue;
+      const lays = landsGround(COVERS[i]!);
+      const w = s * WOODED[COVERS[i]!];
+      woods += w;
+      for (let c = 0; c < 3; c++) {
+        const [soil, grass] = [tone(i, 2, c), tone(i, 0, c)];
+        ground[c]! += s * (lays === 'litter' ? 0.6 * floor[c]! + 0.4 * soil : lays === 'grass' ? 0.2 * soil + 0.8 * grass : lays === 'rock' ? rock[c]! : lays === 'snow' ? 0.93 : soil);
+        canopy[c]! += w * tone(i, 1, c);
+      }
+    }
+    return ground.map((g, c) => reflects(Math.min(1, Math.max(0, g + ((woods > 0 ? canopy[c]! / woods : g) - g) * wooded)))) as unknown as V3;
+  }
   private groundAtGate(floor: readonly number[], rock: readonly number[], grass: readonly number[]): readonly [number, number, number] {
     // (Its covers there, land.ts coversAt: asked each beat, a few reads of the land; kept, they might be the world's before it was made.)
     const { shares, north } = coversAt(0, 0, 0, 0);
@@ -1811,9 +1846,12 @@ export class TrialRenderer {
     // sky's): light.ts starLight, docs/real-sky-plan/05 phase 2. Before, the 2D game's land's light, its shade tinted by the real sky's colour. Before its
     // planet's air is known, its first beat, as the view came.)
     const eye = (view.globe?.exposure ?? 0) * this.sky.adapt;
-    const v: TrialView = { ...view, light: this.starLit(view, eye) ?? view.light };
-    // (What its land reflects on the whole, for the eye's meter: its grass's, soil's, leaves' and rock's colours, as much as each.)
-    this.sky.landReflects = [view.colors.grass, view.colors.soil, view.colors.leaf, view.colors.rock].reduce((sum, c) => sum + (0.2126 * reflects(c[0]) + 0.7152 * reflects(c[1]) + 0.0722 * reflects(c[2])) / 4, 0);
+    const lit = this.starLit(view, eye) ?? view.light;
+    // (What the land round the eye reflects: what the eye meters it by, and what its sunlit ground sends back into the shade, light.ts groundLight.)
+    this.around = this.landAround(view.eye.x, view.eye.z, view.colors.floor, view.colors.rock);
+    const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) } };
+    // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
+    this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
@@ -1932,6 +1970,8 @@ export class TrialRenderer {
     const threes = {
       u_direct: v.light.direct,
       u_ambient: v.light.ambient,
+      u_groundLight: v.light.ground ?? [0, 0, 0],
+      u_around: this.around,
       u_sunTo: back,
       u_leaf: leaf,
       u_rock: rock,

@@ -781,7 +781,8 @@ export class GateWorld {
     gl.uniform3fv(u.u_from!, toHead(DHD_AT, way.map((c) => c / long) as [number, number, number]));
     gl.uniform3fv(u.u_light!, whole.map((c) => c * 1.3));
     // (Its shade the sky's light, blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
-    gl.uniform3fv(u.u_shade!, light.ambient.map((c) => c * 1.2));
+    // (Its shade the sky's light and the sunlit ground's, half of it, as its faces turn on the whole: light.ts groundLight.)
+    gl.uniform3fv(u.u_shade!, light.ambient.map((c, i) => (c + 0.5 * (light.ground?.[i] ?? 0)) * 1.2));
     const [glow] = shineOn(this.lit?.world ?? null, { x: DHD_AT.x, y: 0, z: DHD_AT.z }, this.lit?.level ?? 0, this.lit?.ms);
     gl.uniform3fv(u.u_horizon!, glow.color.map((c) => c * 1.8));
     gl.uniform3fv(u.u_shine!, toHead(DHD_AT, glow.from));
