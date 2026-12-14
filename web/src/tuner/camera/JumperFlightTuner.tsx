@@ -69,7 +69,8 @@ export function JumperFlightTuner() {
           g (clearing the land ahead as hard as it must; its turns as they are); it never closes on the ground nor on a moon faster than it could stop
           from at part of that (how fast a body comes at it counted within 50 of its radii). Near a moon it is carried along with it, wholly within its
           sphere of influence, then flown by it as by its world, its speeds the moon&apos;s way of seeing them; and with its ground&apos;s turning,
-          wholly within three of its radii of its middle (its HUD says MATCHING GROUND SPIN till then). Save as new defaults keeps them in
+          wholly within three of its radii of its middle (its HUD says MATCHING GROUND SPIN till then). A moon under 300 km of radius is a rock,
+          landed on where its ground is, in its own pull (a thousandth of a g and less: its legs as stiff as on the Moon at least). Save as new defaults keeps them in
           the game&apos;s code.
         </HelpTip>
       }

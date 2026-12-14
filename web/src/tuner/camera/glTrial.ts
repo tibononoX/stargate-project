@@ -76,6 +76,7 @@ import { ShipRenderer, WORLD_FS as SHIP_FS, WORLD_VS as SHIP_VS, outOfShip, type
 import { levelFor, type Level } from '../ships/detail.ts';
 import { DOWN, cabinFor, jumperAt, lampsDim, panelsDim } from './jumperHere.ts';
 import { HudPanes } from './glHudPane.ts';
+import { ROCK_PX, RockRenderer, type RockLight, type RockView } from './glRock.ts';
 import { NavPanes, navPoint, viewOfShip } from './glNavPane.ts';
 import { NavMark, type MarkShow } from './glNavMark.ts';
 import type { NavShow } from './navPicture.ts';
@@ -128,6 +129,8 @@ export type TrialView = {
   plain?: readonly [V3, V3, V3] | null;
   now: number;
   colors: Colors;
+  /** The small moons near as the rocks they are (docs/real-sky-plan/11 phase 3: CameraTrial.tsx `rocksSeen`), each in the chart's. */
+  rocks?: readonly RockView[];
   /** The puddle jumper, where it is parked on the gate's chart and how it is shown (jumperHere.ts, `?jumper`; none: not there). */
   jumper?: {
     parked: Parked;
@@ -1492,6 +1495,30 @@ export class TrialRenderer {
     this.shipNow = { x, y, z, r: radius };
   }
 
+  /**
+   * A rock's light (docs/real-sky-plan/11 phase 3): its sun's from wherever it is, as the jumper's out there (`spaceLit`), as much as it sees of it; its
+   * planet's on its dark side and its ground as the sky draws its disc (world.ts planetsFrom, `asPlanet`: its finer ground near, else its small one).
+   */
+  private rockLightOf(v: TrialView, r: RockView): RockLight {
+    const s = v.sky.sun;
+    const n = Math.hypot(s[0], s[1], s[2]) || 1;
+    const k = this.eyeOpen / Math.PI;
+    const star = v.globe?.star ?? [1, 1, 1];
+    const p = (v.sky.planets ?? []).find((q) => q.moon === r.id);
+    return {
+      from: [s[0] / n, s[1] / n, -s[2] / n],
+      direct: [0, 1, 2].map((i) => star[i]! * k * (v.sky.sunLight ?? 1)) as unknown as V3,
+      shine: [0, 1, 2].map((i) => (p?.shine[i] ?? 0) * star[i]! * k) as unknown as V3,
+      ground: p?.near?.of ?? p?.ground?.of ?? null,
+      mean: p?.mean ?? [0.12, 0.12, 0.12],
+    };
+  }
+  private drawRock(see: readonly number[], r: RockView, v: TrialView) {
+    const { eye } = v;
+    const px = (2 * r.reach * v.focal * v.dpr) / Math.max(1, Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z));
+    (this.rockR ??= new RockRenderer(this.gl)).draw(see, r, [eye.x, eye.y, eye.z], px, this.rockLightOf(v, r));
+  }
+
   /** The puddle jumper, in the world's light as the land is, as the eye is open (docs/real-sky-plan/05). */
   private drawShip(see: readonly number[], v: TrialView) {
     const { eye } = v;
@@ -1511,6 +1538,8 @@ export class TrialRenderer {
     if (!this.bare && gateHere() && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
     if (!this.bare && gateHere() && isIn(STONES)) this.stand(this.main.stone, see);
     // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
+    // (The small moons near enough, as the rocks they are, in the scene's own depth: the land hides them and they the land, docs/real-sky-plan/11 phase 3.)
+    for (const r of this.rocksIn) if (isIn({ x: r.at[0], y: r.at[1], z: r.at[2], r: r.reach })) this.drawRock(see, r, v);
     if (this.shipNow && isIn(this.shipNow)) {
       this.drawShip(see, v);
       // (Its HUD on its dashboard, drawn once all the rest is: hudPasses.)
@@ -1621,6 +1650,9 @@ export class TrialRenderer {
   private hudPasses: { see: readonly number[]; range: readonly [number, number]; parked: Parked; lift: number }[] = [];
   private shipLevel: Level = 0;
   private shipNow: Ball | null = null;
+  /** The small moons' renderer (glRock.ts); those drawn in the scene's own depth this beat (`all`), the land's reach holding them. */
+  private rockR: RockRenderer | null = null;
+  private rocksIn: RockView[] = [];
   /** The eye's right and up this beat, on the chart. */
   private eyeWays: readonly [V3, V3] = [[1, 0, 0], [0, 1, 0]];
 
@@ -2075,6 +2107,13 @@ export class TrialRenderer {
     this.sunWay = [v.sky.sun[0], v.sky.sun[1], -v.sky.sun[2]];
     this.sky.sunSeen = this.sunSeen.seen;
     const seenFrom: Aloft | null = v.globe ? (aloft ?? { up: wayTo(eye.x, eye.z), y: eye.y, high: Math.max(0, eye.y - v.round.y), space: 0, globe: v.globe }) : null;
+    // (The small moons big enough in view as the rocks they are, their discs left out of the sky, docs/real-sky-plan/11 phase 3; under, the sky's
+    // disc as ever. Their meshes let go once they are no longer about.)
+    const rockPx = (r: RockView) => (2 * r.reach * v.focal * v.dpr) / Math.max(1, Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z));
+    const rocks = (v.rocks ?? []).filter((r) => rockPx(r) >= ROCK_PX);
+    this.sky.apart = new Set(rocks.map((r) => r.id));
+    this.rockR?.keepOnly(new Set((v.rocks ?? []).map((r) => r.id)));
+    this.rocksIn = [];
     if (seenFrom) this.sky.see(seenFrom, v.sky);
     // The aurora's picture for this beat, from where the eye is, as the sky is drawn (glAurora.ts): only while the eye can see it.
     this.auroraNow(seenFrom, way, w, h);
@@ -2240,6 +2279,14 @@ export class TrialRenderer {
       gl.depthRange(2 / 3, 1);
       this.all(far!, planes, v, Infinity, MIDDLE * 0.98, lenses[2], [2 / 3, 1]);
       gl.depthRange(0, 1);
+      // (A small moon, as the rock it is, beyond all the land: from a world without air, from its ground.)
+      for (const r of rocks) {
+        if (!isSeen(planes, r.at[0], r.at[1], r.at[2], r.reach)) continue;
+        const d = Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z);
+        gl.depthRange(0.9999, 1);
+        this.drawRock(times(shape(Math.max(0.05, d - r.reach), d + r.reach), turn), r, v);
+        gl.depthRange(0, 1);
+      }
       if (!this.holes) this.sky.draw(v.sky, way);
       for (const [k, seen] of [far!, middle!, near!].entries()) {
         gl.depthRange((2 - k) / 3, (3 - k) / 3);
@@ -2252,6 +2299,9 @@ export class TrialRenderer {
       const last = Math.max(this.farOut, aloft ? reach_ + 2 * aloft.high : 0);
       const cut = Math.min(last / 2, Math.max(MIDDLE, 100 * first));
       const lenses = [shape(first, cut), shape(cut * 0.98, last)];
+      // (Those within the land's reach in its depth; farther, or with no land drawn, each in a depth of its own behind all else: docs/real-sky-plan/11.)
+      const rockOff = (r: RockView) => Math.hypot(r.at[0] - eye.x, r.at[1] - eye.y, r.at[2] - eye.z);
+      this.rocksIn = discOnly ? [] : rocks.filter((r) => rockOff(r) - r.reach < last);
       // (From 3 km up, the land coloured once a pixel, as Graphics has it: detail.ts `once`, `edges`; glLandOnce.ts.)
       const made = this.onceMade;
       const buf = this.onceBuf;
@@ -2271,6 +2321,13 @@ export class TrialRenderer {
         // (So far out the planet is a disc and nothing of it is drawn; the jumper flown there is, by the eye: docs/jumper-plan/12 phase 2.)
         gl.depthRange(0, 0.5);
         this.drawShip(times(lenses[0]!, turn), v);
+        gl.depthRange(0, 1);
+      }
+      for (const r of rocks) {
+        if (this.rocksIn.includes(r) || !isSeen(planes, r.at[0], r.at[1], r.at[2], r.reach)) continue;
+        const d = rockOff(r);
+        gl.depthRange(discOnly ? 0.5 : 0.9999, 1);
+        this.drawRock(times(shape(Math.max(0.05, d - r.reach), d + r.reach), turn), r, v);
         gl.depthRange(0, 1);
       }
       if (v.plain) {
