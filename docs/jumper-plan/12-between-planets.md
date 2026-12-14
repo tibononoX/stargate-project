@@ -69,7 +69,7 @@ Each phase waits for the owner's word before the next.
      back, its orbit's figures the same across where it goes back onto the chart (some 88 km there); powered on at 16 km, held in hover; flight mode at
      60 km past its world's orbital speed (10.5 km/s), holding its height; the cockpit and the outside view from space; the star system map's mark on
      it. Not flown: from the gate straight up to 30 radii and back down to land (it needs a long flight by hand).
-2. **Space mode, by itself.**
+2. **Space mode, by itself.** Done (2026-12-14), as below; how it was done, and where it differs, after the list.
    - Past `FAR_FROM` (30 radii) it is kept in the space frames, as the free camera's eye is (`FarEye`, `farFrom`, `craftFrom`): still among the stars,
      the planet turning under it. Its gravity there the pull of the body whose sphere holds it (the sun's out between the planets).
    - No key: in flight mode, getting away from the bodies, it goes into space mode by itself, and back into flight mode as it nears one. Its drive then
@@ -83,6 +83,25 @@ Each phase waits for the owner's word before the next.
      that at once, keeps its own speed and way, and coasts as gravity has it.
    - Its HUD says SPACE for its mode, how fast it goes, the most it may go there and which body holds that back. The hints and the "?" texts say it.
    - The free camera's own Supercruise (J, a key of its own) could go the same way, by itself: for the owner to say.
+
+   How (jumperSpace.ts, jumperFly.ts World `top`, CameraTrial.tsx, glTrial.ts; test/jumperSpace.test.ts):
+   - Its own speed's limits stop growing at the top of its air (`top`, `ownMost`): an Earth's some 25 km/s ahead, more than its escape speed, its
+     least some 750 m/s. Past that, the drive's part (`driveTo`, grown and let fall as Supercruise's is, space.ts `cruised`) goes along its nose and
+     gravity does not pull on it.
+   - Space mode's most comes in from the top of its air to twice as high (`spaceShare`, SPACE_BLEND 1), not over a few radii: spread over 3 radii, it
+     held the drive back for minutes. The bodies' own wells (`mostAt`) then grow it as it gets away. Seen: from 300 km out to the sun's pull, 33 km/s
+     to 60 c in a minute; straight down from 150,000 km, slowing with the planet's well, flight mode again at the top of the air.
+   - Past 30 radii (`farOf`, `aloftOfFar`), kept from the body whose pull holds it, in the system's axes, its pull alone (`pullOf`); a sphere crossed,
+     its speed carried over as it is (`rebased`: the bodies' own motion round the sun not added, their years in the game being hours).
+   - The renderer draws it past HOME_DISC too, where nothing near the eye was drawn. Out of its air it is lit as space lights it, not as the land under
+     it is (the owner: "The sun should light anything, anywhere in the system as long as it has direct line of sight with it"): the sun's light as
+     strong as it is there, as much as it sees of the sun past every body in the way (`sunShown`: its planet, the moons, the other planets), no sky's,
+     the planet's light from below as much as it fills its view. Before, far out it went dark wherever the land under it had its night.
+   - Its HUD: SPACE, its speed with its drive's part (as the land sees it below 30 radii, as the stars see it from what holds it beyond), MAX the most
+     there and what holds it back, ORB its orbit round that body. `&pitch=-90` with `&aloft=` starts it pointed at the planet.
+   - Not done: flown straight down at full throttle, it comes into the air at its own most (33 km/s on world 3000) and reaches the ground before flight
+     mode's computer stops it; powered up in orbit in hover, or into flight mode there with its throttle at nothing, it brakes at hundreds of G (flight
+     and hover's own limits, as before); its own speed's G past the air, up to 340, as flight mode's reach has it.
 3. **To another planet, and back.**
    - Heading for a rocky planet in the jumper, that planet's page is made ahead and the jumper handed to it each beat, as the free camera is now.
    - What is handed:
@@ -101,5 +120,6 @@ Each phase waits for the owner's word before the next.
 
 - Its own look in space mode (the streaks, the sound, the cockpit's light).
 - Gravity of more than one body at once (it is the pull of the one whose sphere holds it), tides, and the air's drag on it unpowered.
+- Coming to a moon: nothing stops it going through one (none is a world to land on yet).
 - Docking, other ships, and heat or air on its hull coming down.
 - Flying it through the gate, as on the show: the gate's own plan.

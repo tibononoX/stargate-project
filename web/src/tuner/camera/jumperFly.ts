@@ -96,9 +96,11 @@ export type Body = {
 /**
  * Where it is in the world: its gravity, m/s²; the land's height on the chart; what its radio altimeter meets there (the sea's top over it; the land's unless
  * given); its orbital speed, m/s, the fastest it goes (`orbitOf`; none unless given); its sea's height on the chart, what its altitude counts from (its
- * height over the land unless given); the fastest its air lets it go so high over its sea, m/s (airSpeed.ts airLimit; none unless given).
+ * height over the land unless given); the fastest its air lets it go so high over its sea, m/s (airSpeed.ts airLimit; none unless given); the top of its
+ * air, m over its sea, past which its limits grow no further with its altitude (`wellAt`: out there its drive's own part carries it, docs/jumper-plan/12
+ * phase 2, jumperSpace.ts; none unless given).
  */
-export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number; air?: (altitude: number) => number; field?: Field };
+export type World = { gravity: number; ground: (x: number, z: number) => number; radio?: (x: number, z: number) => number; orbit?: number; sea?: number; air?: (altitude: number) => number; field?: Field; top?: number };
 /**
  * What pulls it as it falls freely, where it is and as fast as it goes, m/s² (docs/jumper-plan/12 phase 1: Newton's; none given, the world's gravity
  * straight down): what it falls by unpowered, what its drive meets powered.
@@ -203,7 +205,7 @@ export function flown(b: Body, ask: Readonly<Record<FlightAxis, number>>, world:
   const radio = world.radio ?? world.ground;
   const high = Math.max(0, heightOver(b, radio));
   const altitude = world.sea === undefined ? high : Math.max(0, b.at[1] - STANDS - world.sea);
-  const lim = limitsAt(f, high, altitude, Math.min(1, Math.max(0, pods.at)), world.orbit, world.air?.(altitude));
+  const lim = limitsAt(f, high, Math.min(altitude, world.top ?? Infinity), Math.min(1, Math.max(0, pods.at)), world.orbit, world.air?.(altitude));
   // (In flight mode, never under 7 m over the land, nor where it will be a few seconds on, as its radio altimeter sees ahead: it rises as fast as it
   // must to clear it, its comfort set aside.)
   let rise = -Infinity;
@@ -380,7 +382,7 @@ export function flownAloft(
   b: Body,
   a: Aloft,
   ask: Readonly<Record<FlightAxis, number>>,
-  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number },
+  world: { gravity: number; radius: number; spin: V3; sea?: number; air?: (altitude: number) => number; top?: number },
   frame: (up: V3) => readonly V3[],
   dt: number,
   f: Flight = FLIGHT,
@@ -397,7 +399,7 @@ export function flownAloft(
     return ownWay(L, add(pull, spun(world.spin, landWay(L, v), p)));
   };
   const local: Body = { ...b, at: [0, y0, 0], v: ownWay(L, a.v), q: unit(times(conj(qL), a.q)), w: a.w, asleep: false, touching: false };
-  const next = flown(local, ask, { gravity: world.gravity, ground: () => -1e15, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), field }, dt, f);
+  const next = flown(local, ask, { gravity: world.gravity, ground: () => -1e15, ...(world.sea !== undefined ? { sea: world.sea } : {}), ...(world.air ? { air: world.air } : {}), ...(world.top !== undefined ? { top: world.top } : {}), field }, dt, f);
   return { body: next, aloft: { p: add(a.p, landWay(L, [next.at[0], next.at[1] - y0, next.at[2]])), v: landWay(L, next.v), q: unit(times(qL, next.q)), w: next.w } };
 }
 /**

@@ -22,7 +22,7 @@ import { motionNow } from '../../lib/character/anim/motion.ts';
 import { takesLetters } from '../../lib/character/controls.ts';
 import { FootControls } from './footControls.ts';
 import { FlyHand } from './flyHand.ts';
-import { FLIGHT, aloftOf, apsesOf, bodyAt, carried, chartField, chartOf as chartOfAloft, eyeTurn, flightMode, flown as flownBody, flownAloft, heightOver, parkedOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Aloft, type Body, type Follow } from './jumperFly.ts';
+import { FLIGHT, aloftOf, apsesOf, bodyAt, carried, chartField, chartOf as chartOfAloft, eyeTurn, flightMode, flown as flownBody, flownAloft, heightOver, parkedOf, powered, tiltOf, tilted, tiltedEye, tiltedSkin, waysOf, FOLLOWS, ORBIT_BACK, followed, orbitBack, roundAndDown, waysIn, type Aloft, type Body, type Follow, type Q } from './jumperFly.ts';
 import { LEAVE_HOLD, NO_RAMPS, THROTTLE_NONE, codeName, flightOf, heldOf, recentred, sourceName, stickMoved, throttleOf } from './binds.ts';
 import { HEADLIGHT } from '../ships/jumper.ts';
 import { hidStart } from './hid.ts';
@@ -57,7 +57,8 @@ import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
 import { askShownGrounds, COLORS, ENV, SEED, faceTo, globeAt, heavensFor, homeGroundAsk, homeGroundReady, skyAt, skyFrom, type GlobeNow } from './world.ts';
-import { CRUISE_LEAST, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
+import { CRUISE_LEAST, FAR_FROM, FAR_TO, bodiesOf, craftFrom, cruised, edgeOf, farFrom, frameOf, intoLand, isFar, latLonUnder, mostAt, outOfLand, withinEdge, withinReach, type Body as SpaceBody, type FarEye } from './space.ts';
+import { aloftOfFar, driveTo, farOf, levelFrame, noseOf, ownMost, pullOf, rebased, spaceShare, sunShown, type Far } from './jumperSpace.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
@@ -223,6 +224,20 @@ function apsesNow(ship: Body, aloft: Aloft | null, spin: V3): { apo: number; per
   }
   const turned: V3 = [spin[1] * p[2] - spin[2] * p[1], spin[2] * p[0] - spin[0] * p[2], spin[0] * p[1] - spin[1] * p[0]];
   return apsesOf(p, [v[0] + turned[0], v[1] + turned[1], v[2] + turned[2]], gravityHere() * G, RADIUS);
+}
+/**
+ * The jumper's speed as it truly is, in the chart's ways where it is, for its HUD (docs/jumper-plan/12 phase 2): on the chart its arcs at the radius made
+ * its own height's; kept from the planet's middle, as the land sees it; out in space, as the stars see it from the body that holds it.
+ */
+function seenOf(ship: Body, aloft: Aloft | null, far: { f: Far; axes: readonly V3[] } | null): V3 {
+  if (!aloft) {
+    const k = (RADIUS + ship.at[1]) / RADIUS;
+    return [ship.v[0] * k, ship.v[1], ship.v[2] * k];
+  }
+  const v = far ? intoLand({ axes: far.axes as [V3, V3, V3] }, far.f.v) : aloft.v;
+  const [right, up, back] = frameAt(unitOf(aloft.p));
+  const dot = (a: readonly number[]) => a[0]! * v[0] + a[1]! * v[1] + a[2]! * v[2];
+  return [dot(right!), dot(up!), dot(back!)];
 }
 /**
  * The land's frame turning with the planet, radians a second about its axis, in that frame (docs/jumper-plan/12 phase 1: what a ship flying free feels of it):
@@ -805,6 +820,18 @@ export function CameraTrial() {
     let ship: Body | null = !jumped && GATED ? bodyAt(parkedOn(groundAt)) : null;
     /** High up, the jumper kept from the planet's middle instead of on the chart (jumperFly.ts Aloft, docs/jumper-plan/12 phase 1); null on the chart. */
     let aloft: Aloft | null = null;
+    /**
+     * Out past FAR_FROM of the planet's radii, kept in the space frames as the free camera's eye is (jumperSpace.ts Far, docs/jumper-plan/12 phase 2): then
+     * `aloft` is where that has it from the planet's middle, made anew each beat; the pull of the body that holds it there. Null nearer.
+     */
+    let shipFar: Far | null = null;
+    let farPull: { gravity: number; radius: number } | null = null;
+    let farAxes: readonly V3[] | null = null;
+    /** In space mode, what its drive adds to its own speed along its nose, m/s (jumperSpace.ts); the most it may go there and what holds it back. */
+    let drivePart = 0;
+    let shipSpace: { most: number; by: SpaceBody | null } | null = null;
+    /** Out of the air, how much of its sun it sees, nothing in the way (jumperSpace.ts sunShown). */
+    let shipSun = 1;
     let parked: Parked | null = ship ? parkedOf(ship) : null;
     const flyHand = new FlyHand();
     /** Its power's key or button held last beat; the keys' share of each of its axes on their way (binds.ts). */
@@ -1280,19 +1307,56 @@ export function CameraTrial() {
         // From where space begins up, by its size and its air (airSpeed.ts spaceFrom), kept from the planet's middle (jumperFly.ts flownAloft), on the
         // chart again ALOFT_BACK of that lower.)
         const space = planet().sea + spaceFrom(airHere(), RADIUS);
+        // (Its own limits growing no further past the top of its air, m over its sea: out there its drive's part carries it, phase 2.)
+        const top = space - planet().sea;
         const gravity = gravityHere() * G;
         const air = (altitude: number) => airLimit(airHere(), altitude);
         const spin = spinOf(latest.current.clock);
-        if (aloft) {
-          const next = flownAloft(ship, aloft, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air }, frameAt, dt * slow);
-          aloft = next.aloft;
-          const up = unitOf(aloft.p);
+        const step = dt * slow;
+        const along = (p: V3, way: V3, k: number): V3 => [p[0] + way[0] * k, p[1] + way[1] * k, p[2] + way[2] * k];
+        if (shipFar || aloft) {
+          // (Out of the air, the bodies where they are now (space.ts): docs/jumper-plan/12 phase 2.)
+          const heavens = heavensFor(time);
+          const bodies = bodiesOf(heavens, RADIUS);
+          let next: ReturnType<typeof flownAloft>;
+          if (shipFar) {
+            // (Out in space: from the body whose pull holds it, as the stars see it, its pull alone; then on by what its drive adds along its nose; a
+            // sphere crossed, kept from the next body; never past the system's reach. Where that has it from the planet's middle: `aloft`.)
+            const by = bodies.find((b) => b.key === shipFar!.of) ?? bodies[0]!;
+            [farPull, farAxes] = [pullOf(by, gravity, RADIUS), heavens.axes];
+            next = flownAloft(ship, shipFar, asks, { ...farPull, spin: [0, 0, 0], top }, levelFrame, step);
+            let f: Far = { ...next.aloft, of: by.key, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
+            let at = along(by.at, intoLand(heavens, f.p), 1);
+            const kept = withinReach(bodies, at);
+            if (kept !== at) [f, at] = [{ ...f, p: outOfLand(heavens, along(kept, by.at, -1)) }, kept];
+            const holds = frameOf(bodies, at);
+            if (holds.key !== f.of) f = rebased(f, holds.key, by.at, holds.at, heavens.axes);
+            shipFar = f;
+            aloft = aloftOfFar(f.of === 'home' ? f : rebased(f, 'home', holds.at, [0, 0, 0], heavens.axes), heavens.axes, spin);
+            if (f.of === 'home' && Math.hypot(...f.p) < FAR_TO * RADIUS) [shipFar, farPull] = [null, null];
+          } else {
+            next = flownAloft(ship, aloft!, asks, { gravity, radius: RADIUS, spin, sea: planet().sea, air, top }, frameAt, step);
+            aloft = { ...next.aloft, p: along(next.aloft.p, noseOf(next.aloft.q), drivePart * step) };
+            const kept = withinReach(bodies, aloft.p);
+            if (kept !== aloft.p) aloft = { ...aloft, p: kept };
+            if (Math.hypot(...aloft.p) > FAR_FROM * RADIUS) [shipFar, farPull] = [farOf(aloft, heavens.axes, spin), { gravity, radius: RADIUS }];
+          }
+          const up = unitOf(aloft!.p);
           const { x, z } = flatAt(up);
-          ship = chartOfAloft(next.body, aloft, x, z, frameAt(up), RADIUS);
-          if (Math.hypot(...aloft.p) - RADIUS < space * (1 - ALOFT_BACK)) aloft = null;
+          ship = chartOfAloft(next.body, aloft!, x, z, frameAt(up), RADIUS);
+          // (Space mode, by itself in flight mode out of the air: its drive going for its throttle's share of the most the bodies allow there, past its own
+          // most, as far as that has come in by its height (jumperSpace.ts); powered off, its part gone at once.)
+          const r = Math.hypot(...aloft!.p);
+          const share = spaceShare(r - RADIUS, space);
+          const most = mostAt(bodies, aloft!.p, noseOf(aloft!.q));
+          shipSpace = share > 0 ? most : null;
+          const sunBody = bodies.find((b) => b.kind === 'sun')!;
+          shipSun = sunShown(aloft!.p, sunBody, bodies.filter((b) => b.kind !== 'sun' && b.kind !== 'star'));
+          drivePart = ship.on ? cruised(drivePart, ship.flies ? driveTo(throttle.set, share, most.most, ownMost(top)) : 0, step) : 0;
+          if (!shipFar && r - RADIUS < space * (1 - ALOFT_BACK)) [aloft, drivePart, shipSpace] = [null, 0, null];
         } else {
           const up = wayTo(ship.at[0], ship.at[2]);
-          ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, dt * slow);
+          ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);
           if (ship.at[1] > space && !ship.touching) {
             const there = wayTo(ship.at[0], ship.at[2]);
             aloft = aloftOf(ship, there, frameAt(there), RADIUS);
@@ -1319,7 +1383,7 @@ export function CameraTrial() {
       }
       // (Its HUD while it is flown, in the cockpit and from outside: jumperHud.ts.)
       // (Seated at its controls, flown or falling unpowered: docs/jumper-plan/12 phase 1, its orbit with it.)
-      hudSet.current?.((piloting || (pilots && !ship?.asleep)) && ship ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: apsesNow(ship, aloft, spinOf(latest.current.clock)) }) : null);
+      hudSet.current?.((piloting || (pilots && !ship?.asleep)) && ship ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, air: airHere(), apses: shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock)), space: shipSpace && { drive: drivePart, most: shipSpace.most, by: shipSpace.by ? nameOf(shipSpace.by) : null }, seen: seenOf(ship, aloft, shipFar && farAxes ? { f: shipFar, axes: farAxes } : null), top: spaceFrom(airHere(), RADIUS) }) : null);
       if (stickDot.current) {
         stickRing.current!.hidden = !piloting;
         if (piloting) stickDot.current.style.transform = `translate(${(flyHand.mouse.x * 60).toFixed(1)}px, ${(flyHand.mouse.y * 60).toFixed(1)}px)`;
@@ -1494,7 +1558,12 @@ export function CameraTrial() {
           const speed = number('orbit', 1) * Math.sqrt((gravityHere() * G * RADIUS * RADIUS) / r) * (RADIUS / r);
           const nose = waysIn(ship.q).nose;
           const flat = Math.hypot(nose[0], nose[2]) || 1;
-          ship = { ...ship, at: [ship.at[0], high, ship.at[2]], v: [(nose[0] / flat) * speed, 0, (nose[2] / flat) * speed], asleep: false, touching: false };
+          // (&pitch=-90: its nose so many degrees up, or down at the planet: docs/jumper-plan/12 phase 2.)
+          const lean = (-number('pitch', 0) * Math.PI) / 360;
+          const [w0, x0, y0, z0] = ship.q;
+          const [c, sn] = [Math.cos(lean), Math.sin(lean)];
+          const q: Q = [w0 * c - x0 * sn, x0 * c + w0 * sn, y0 * c + z0 * sn, z0 * c - y0 * sn];
+          ship = { ...ship, at: [ship.at[0], high, ship.at[2]], v: [(nose[0] / flat) * speed, 0, (nose[2] / flat) * speed], q, asleep: false, touching: false };
           parked = parkedOf(ship);
         }
       }
@@ -1954,7 +2023,7 @@ export function CameraTrial() {
         torch: headLit && parked ? { at: outOfShip(parked, [HEADLIGHT.at[0], HEADLIGHT.at[1] + STANDS, HEADLIGHT.at[2]]), to: outOfShip({ ...parked, at: [0, 0, 0] }, HEADLIGHT.way), seen: 1, lamp: HEADLAMP } : torchLit ? { at: lamp, to: beam, seen: 1 } : null,
         now,
         colors: COLORS,
-        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])) } : null,
+        jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun } : null,
       });
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
@@ -2276,7 +2345,7 @@ export function CameraTrial() {
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>
             <span className="helpTipPara">The address book has the canon worlds’ addresses. {bookIs} (or RB) opens it on the side and closes it, wherever you are, while you walk and look round as ever; it also comes by itself beside the dial, and in first person {keyIs} (or X) on the red button of an idle DHD opens it, the mouse there to use it. Else hold {keyIs} (or X) to use it: the mouse appears, the view held still, the wheel (the triggers) scrolls it, a click (A, Space) picks an address, whose next symbol then lights up in blue on the DHD, and the book closes. Click its search to write in it: the mouse is yours until you pick something, or press Esc.</span>
-            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going under its world’s pull, or goes round it for good if it was going fast enough. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea, held only by its air, never under 7 m over the land; out of its air it is in space; X again: hover, its pods in. K: its ramp up or down; low in the view, its artificial horizon, its speed, its height over the sea (ALT) and over what is under it (RAD), the air’s pressure there (AIR, its speed limited by how thick the air is: some 1.5 times the speed of sound in an air like Earth’s at sea level, faster as it thins, none without air), the G felt, its throttle, out of the air how high its orbit goes and how low (ORB, km: ∞ when it would leave for good, under 0 when it would fall), and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
+            <span className="helpTipPara">The puddle jumper parked by the gate flies, from either seat of its cockpit (F on the seat to sit, Y held to stand up once it has landed, or B on a controller): U (or Y) powers it up, and down again, in flight too, when it falls as it was going under its world’s pull, or goes round it for good if it was going fast enough. Powered, it rises as far as you hold Space (or RT), down with C (or LT); W and S forward and back, A and D to either side, A and E (Q and E on an English keyboard) to roll; the mouse is its stick, in the circle in the middle of the view, coming back to the middle as the mouse rests (or the right stick). Hold Left Alt to look round with the mouse instead. T (or the cross up): its headlight, lighting the land ahead; X (or the left stick pressed), from 7 m up: flight mode, its pods out, on ahead by itself, W and S setting its throttle where they leave it, its speeds growing with its altitude over the sea, held only by its air, never under 7 m over the land; out of its air, in space mode by itself (SPACE): its drive carries it on past its own speed, as fast as the bodies round it allow there, more the farther it gets from them (up to 2,001 times light’s speed in open space), its throttle a share of that, back in flight mode before the air on the way down; powered off out there, it coasts at its own speed, the drive’s part gone; X again: hover, its pods in. K: its ramp up or down; low in the view, its artificial horizon, its speed, its height over the sea (ALT) and over what is under it (RAD), the air’s pressure there (AIR, its speed limited by how thick the air is: some 1.5 times the speed of sound in an air like Earth’s at sea level, faster as it thins, none without air), the G felt, its throttle, out of the air how high its orbit goes and how low round what holds it (ORB, km: ∞ when it would leave for good, under 0 when it would fall), in space mode the most it may go there and the body that holds it back (MAX), and in its own frame where it goes (blue) and what pushes it (orange); at night its cockpit’s lamps and console go low, to see out. V: from his eyes, or from outside it, chasing it as it turns, a little after it (Camera inertia in flight, here in Game); the mouse moves round it (Left Alt held while flying), the wheel nearer or farther. Up from the seat once it has landed. Its pods in, it goes no faster than some 12 m/s. Every key is yours to change in Options &gt; Controls.</span>
           </HelpTip>
         }
         pages={{

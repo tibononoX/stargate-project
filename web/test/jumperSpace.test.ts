@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aloftOf, apsesOf, chartField, chartOf, flown, flownAloft, quatOf, spun, type Aloft, type Body } from '../src/tuner/camera/jumperFly.ts';
 import { AIR_EDGE, airSpeedOf, SPACE_SHARE, spaceFrom } from '../src/tuner/camera/airSpeed.ts';
+import { FLIGHT, limitsAt, waysIn } from '../src/tuner/camera/jumperFly.ts';
+import { GM_EARTH, SPACE_BLEND, aloftOfFar, driveTo, farOf, levelFrame, noseOf, ownMost, pullOf, rebased, spaceShare, sunShown } from '../src/tuner/camera/jumperSpace.ts';
+import { CRUISE_TOP, mostAt, type Body as SpaceBody } from '../src/tuner/camera/space.ts';
+import { hudOf } from '../src/tuner/camera/jumperHud.ts';
 
 const source = (file: string) => readFileSync(new URL(`../src/tuner/camera/${file}`, import.meta.url), 'utf8');
 type V3 = [number, number, number];
@@ -108,18 +112,144 @@ describe('the jumper under Newton\'s (docs/jumper-plan/12 phase 1)', () => {
 
   it('flies so in the page: no cap but its air\'s, kept from the middle from ORBIT_FROM, seen from as the free camera is, its orbit in its HUD', () => {
     const trial = source('CameraTrial.tsx');
-    expect(trial).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, dt * slow);');
+    expect(trial).toContain('ship = flownBody(ship, asks, { gravity, ground: groundAt, radio: radioAt, sea: planet().sea, air, top, field: chartField(gravity, RADIUS, outOf(frameAt(up), spin)) }, step);');
     expect(trial).not.toContain('orbit: orbitOf(gravityHere() * G, RADIUS), sea');
     // (From where space begins over its world, by its size and its air: airSpeed.ts spaceFrom.)
     expect(trial).toContain('const space = planet().sea + spaceFrom(airHere(), RADIUS);');
     expect(trial).toContain('if (ship.at[1] > space && !ship.touching) {');
-    expect(trial).toContain('if (Math.hypot(...aloft.p) - RADIUS < space * (1 - ALOFT_BACK)) aloft = null;');
+    expect(trial).toContain('if (!shipFar && r - RADIUS < space * (1 - ALOFT_BACK)) [aloft, drivePart, shipSpace] = [null, 0, null];');
     expect(trial).toContain('const shipHigh = !free && piloted && piloted.y - groundUnder(piloted.x, piloted.z) > JUMPER_ALOFT');
     expect(trial).toContain('globe, near: 0.08 } : null,');
     expect(trial).toContain('close: !free && !shipHigh && (rig.far < 3.4 || reaches > 0) && rig.map < 0.02,');
     expect(trial).toContain('eyeNow.current = { time, at: free && craft ? craft.at : shipAt,');
-    expect(trial).toContain('apses: apsesNow(ship, aloft, spinOf(latest.current.clock))');
+    expect(trial).toContain('apses: shipFar && farPull ? apsesOf(shipFar.p, shipFar.v, farPull.gravity, farPull.radius) : apsesNow(ship, aloft, spinOf(latest.current.clock))');
     expect(source('glTrial.ts')).toContain('aloft ? (aloft.near ?? Math.max(0.5, 0.03 * aloft.high)) : 0.5');
-    expect(source('JumperHud.tsx')).toContain("{['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR', 'ORB'].map((name, i) => (");
+    expect(source('JumperHud.tsx')).toContain("{['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR', 'ORB', 'MAX'].map((name, i) => (");
+  });
+});
+
+describe('the jumper in space mode (docs/jumper-plan/12 phase 2)', () => {
+  const close = (a: readonly number[], b: readonly number[], d: number) => [0, 1, 2].forEach((i) => expect(Math.abs(a[i]! - b[i]!)).toBeLessThan(d));
+
+  it('its own speed grows no further past the top of its air: flight mode\'s limits there, its least too', () => {
+    const top = 98_000;
+    const lim = limitsAt(FLIGHT, 0, top, 1);
+    expect(ownMost(top)).toBe(lim.forward);
+    let far = body([0, 0, 0], [0, 0, 0], true);
+    far = { ...far, flies: true, pods: { at: 1, speed: 0 } };
+    // (Out there, far over the top, its throttle at nothing still asks no more than its least at the top.)
+    const next = flown({ ...far, at: [0, 5e6, 0] }, { ...NOTHING }, { ...NO_GROUND, field: () => [0, 0, 0], top }, 5);
+    expect(Math.hypot(...next.v)).toBeLessThanOrEqual(lim.least * 1.001);
+    expect(lim.least).toBeLessThan(lim.forward);
+  });
+
+  it('its drive comes in from the top of its air to as high again, by its throttle, past its own most: no step', () => {
+    const top = 100_000;
+    expect(spaceShare(top, top)).toBe(0);
+    expect(spaceShare(top + SPACE_BLEND * top, top)).toBe(1);
+    expect(spaceShare(top + 1, top)).toBeLessThan(1e-6);
+    expect(spaceShare(top * 1.5, top)).toBeCloseTo(0.5, 9);
+    expect(driveTo(1, 0, 1e6, 3e4)).toBe(0);
+    expect(driveTo(1, 1, 2e4, 3e4)).toBe(0);
+    expect(driveTo(0.5, 1, 1e6, 3e4)).toBeCloseTo(0.5 * (1e6 - 3e4), 6);
+    expect(driveTo(0, 1, 1e6, 3e4)).toBe(0);
+  });
+
+  it('the most the bodies allow grows as it gets away from them, as the free camera\'s Supercruise\'s', () => {
+    const home: SpaceBody = { key: 'home', kind: 'home', at: [0, 0, 0], radius: R, mass: 1, sphere: 1e9 };
+    const sun: SpaceBody = { key: 'sun', kind: 'sun', at: [1.5e11, 0, 0], radius: 7e8, mass: 333_000, sphere: Infinity };
+    const out = (h: number) => mostAt([home, sun], [0, R + h, 0], [0, 1, 0]).most;
+    expect(out(1e6)).toBeLessThan(out(1e7));
+    expect(out(1e7)).toBeLessThan(out(1e8));
+    expect(mostAt([home, sun], [0, R + 1e6, 0], [0, -1, 0]).most).toBeLessThan(out(1e6));
+    expect(out(1e15)).toBeLessThanOrEqual(CRUISE_TOP);
+  });
+
+  it('out past 30 radii kept as the stars see it, and back as it was, the planet turning under it', () => {
+    const axes = [unit([0.8, 0.6, 0]), unit([-0.6, 0.8, 0]), [0, 0, 1]] as V3[];
+    const spin: V3 = [0, 7e-3, 0];
+    const a: Aloft = { p: [3e7, 2e8, -1e7], v: [100, -2000, 50], q: quatOf(unit([1, 0.3, 0]), unit([-0.3, 1, 0]), [0, 0, 1]), w: [0.01, 0, 0.02] };
+    const f = farOf(a, axes, spin);
+    expect(f.of).toBe('home');
+    expect(Math.hypot(...f.p)).toBeCloseTo(Math.hypot(...a.p), 3);
+    const back = aloftOfFar(f, axes, spin);
+    close(back.p, a.p, 1e-6);
+    close(back.v, a.v, 1e-6);
+    close(back.w, a.w, 1e-9);
+    close(noseOf(back.q), noseOf(a.q), 1e-9);
+    // (A place still in the land's frame is going round with it as the stars see it.)
+    const still = farOf({ ...a, v: [0, 0, 0] }, axes, spin);
+    expect(Math.hypot(...still.v)).toBeCloseTo(Math.hypot(...cross(spin, a.p)), 3);
+    // (Kept from another body: its place from that one's middle, its speed as it was.)
+    const moon: V3 = [1e8, 0, 0];
+    const by = rebased(f, 'moon', [0, 0, 0], moon, axes);
+    const there = aloftOfFar({ ...by, p: by.p }, axes, [0, 0, 0]);
+    close(there.p, [a.p[0] - moon[0], a.p[1], a.p[2]], 1e-4);
+    expect(by.v).toEqual(f.v);
+    close(noseOf(a.q), waysIn(a.q).nose, 1e-12);
+  });
+
+  it('out there it goes round the body that holds it by that body\'s own pull: a moon\'s by its mass', () => {
+    const moon = { kind: 'moon' as const, mass: 0.0123, radius: 1_737_000 };
+    const pull = pullOf(moon, 99, 99);
+    expect(pull.gravity * pull.radius * pull.radius).toBeCloseTo(GM_EARTH * 0.0123, -6);
+    expect(pullOf({ kind: 'home', mass: 1, radius: R }, g, R)).toEqual({ gravity: g, radius: R });
+    // (Steps of 5 s, in forty: an orbit of two hours and more, quickly.)
+    const r = 2e6;
+    const v = Math.sqrt((pull.gravity * pull.radius ** 2) / r);
+    let a: Aloft = { p: [r, 0, 0], v: [0, 0, v], q: [1, 0, 0, 0], w: [0, 0, 0] };
+    let b = body([0, 0, 0], [0, 0, 0]);
+    const period = (2 * Math.PI * r) / v;
+    for (let t = 0; t < period; t += 5) ({ body: b, aloft: a } = flownAloft(b, a, NOTHING, { ...pull, spin: [0, 0, 0] }, levelFrame, 5));
+    expect(Math.abs(Math.hypot(...a.p) - r)).toBeLessThan(r * 0.002);
+    const f = levelFrame([0.3, -0.2, 0.9]);
+    for (const x of f) expect(Math.hypot(...x)).toBeCloseTo(1, 12);
+    expect(f[0]![0] * f[1]![0] + f[0]![1] * f[1]![1] + f[0]![2] * f[1]![2]).toBeCloseTo(0, 12);
+  });
+
+  it('the sun lights it from anywhere it sees the sun: nothing in the way, all of it; behind a planet, none; a small moon hides its share', () => {
+    const sun = { at: [1.5e11, 0, 0] as V3, radius: 7e8 };
+    const planet = { at: [0, 0, 0] as V3, radius: R };
+    expect(sunShown([0, 1e10, 0], sun, [planet])).toBe(1);
+    expect(sunShown([-2 * R, 0, 0], sun, [planet])).toBe(0);
+    expect(sunShown([-2 * R, 1.2 * R, 0], sun, [planet])).toBe(1);
+    // (A body beyond the sun, or behind it from the sun, hides nothing.)
+    expect(sunShown([1e7, 0, 0], sun, [planet])).toBe(1);
+    // (A small far moon right in front: no more than its own share of the disc.)
+    const moon = { at: [1e9, 0, 0] as V3, radius: 1e6 };
+    const shown = sunShown([0, 0, 0], sun, [moon]);
+    const share = (Math.asin(1e6 / 1e9) / Math.asin(7e8 / 1.5e11)) ** 2;
+    expect(shown).toBeCloseTo(1 - share, 6);
+    // (The penumbra between: some.)
+    const edge = sunShown([-2 * R, R, 0], sun, [planet]);
+    expect(edge).toBeGreaterThanOrEqual(0);
+    expect(edge).toBeLessThanOrEqual(1);
+  });
+
+  it('its HUD says SPACE out there, how fast with its drive, the most there and what holds it back', () => {
+    const b = { ...body([0, 300_000, 0], [0, 0, 7000], true), flies: true, pods: { at: 1, speed: 0 } };
+    const hud = hudOf(b, 300_000, 0, g, { throttle: 1, space: { drive: 1e6, most: 2e6, by: 'the planet' } });
+    expect(hud.mode).toBe('SPACE');
+    expect(hud.speed).toBeCloseTo(1e6 + 7000, 3);
+    expect(hud.space).toEqual({ most: 2e6, by: 'the planet' });
+    expect(hudOf(b, 300_000, 0, g, { throttle: 1 }).mode).toBe('FLIGHT');
+    expect(hudOf({ ...b, flies: false }, 300_000, 0, g, { space: { drive: 0, most: 1, by: null } }).mode).toBe('HOVER');
+    // (Its speed as it truly is, given: far out, not its arcs on the chart.)
+    expect(hudOf(b, 300_000, 0, g, { seen: [0, 0, 9000] }).speed).toBeCloseTo(9000, 6);
+  });
+
+  it('flies so in the page: by itself out of the air, kept in the space frames past FAR_FROM, drawn and lit out there', () => {
+    const trial = source('CameraTrial.tsx');
+    expect(trial).toContain('drivePart = ship.on ? cruised(drivePart, ship.flies ? driveTo(throttle.set, share, most.most, ownMost(top)) : 0, step) : 0;');
+    expect(trial).toContain('if (Math.hypot(...aloft.p) > FAR_FROM * RADIUS) [shipFar, farPull] = [farOf(aloft, heavens.axes, spin), { gravity, radius: RADIUS }];');
+    expect(trial).toContain("if (f.of === 'home' && Math.hypot(...f.p) < FAR_TO * RADIUS) [shipFar, farPull] = [null, null];");
+    expect(trial).toContain('if (holds.key !== f.of) f = rebased(f, holds.key, by.at, holds.at, heavens.axes);');
+    expect(trial).toContain("shipSun = sunShown(aloft!.p, sunBody, bodies.filter((b) => b.kind !== 'sun' && b.kind !== 'star'));");
+    expect(trial).toContain(', out: !!aloft, sun: shipSun } : null,');
+    const gl = source('glTrial.ts');
+    expect(gl).toContain('} else if (this.shipNow && isSeen(planes, this.shipNow.x, this.shipNow.y, this.shipNow.z, this.shipNow.r)) {');
+    expect(gl).toContain('const k = (eye / Math.PI) * (v.sky.sunLight ?? 1) * (v.jumper?.sun ?? 1);');
+    expect(gl).toContain('const light = v.jumper?.lit ?? v.light;');
+    expect(source('jumperFly.ts')).toContain('const lim = limitsAt(f, high, Math.min(altitude, world.top ?? Infinity),');
   });
 });

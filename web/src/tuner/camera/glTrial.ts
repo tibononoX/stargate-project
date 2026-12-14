@@ -129,6 +129,13 @@ export type TrialView = {
     /** On the ground, pressing the grass under it (none flying: jumperFly.ts). */ presses?: boolean;
     /** Flown: its cockpit's lamps lower still at night. */ flies?: boolean;
     /** How much of the sky's light it gets, as much air as there is over it (docs/jumper-plan/12 phase 1: high up, none of the sky's daylight; 1 unless). */ sky?: number;
+    /**
+     * Out of its world's air: lit as space lights it, not as the land under it is (`spaceLit`, docs/jumper-plan/12 phase 2); and, made here, that light.
+     */
+    out?: boolean;
+    lit?: LandLight;
+    /** How much of its sun it sees from there, nothing in the way (jumperSpace.ts sunShown; 1 unless). */
+    sun?: number;
   } | null;
 };
 
@@ -1467,8 +1474,17 @@ export class TrialRenderer {
     if (bare && far > SHIP_BARE) return;
     this.ship ??= ShipRenderer.inWorld(this.gl);
     this.shipLevel = levelFor((v.focal * v.dpr) / far, this.shipLevel);
-    this.ship.prepare(jumperAt(this.shipLevel), parked, v.light.from, look);
+    this.ship.prepare(jumperAt(this.shipLevel), parked, (v.jumper.lit ?? v.light).from, look);
     this.shipNow = { x, y, z, r: radius };
+  }
+
+  /** The puddle jumper, in the world's light as the land is, as the eye is open (docs/real-sky-plan/05). */
+  private drawShip(see: readonly number[], v: TrialView) {
+    const { eye } = v;
+    // (Lit by the sky's light from above as much as there is air over it: high up, none of the day's sky on it nor in its glass; the planet's from below kept.)
+    const skyShare = v.jumper?.sky ?? 1;
+    const light = v.jumper?.lit ?? v.light;
+    this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
   }
 
   /** What the eye sees, the nearest first; `within`, `beyond`: only what is so near, or farther, m. */
@@ -1480,10 +1496,7 @@ export class TrialRenderer {
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
     if (!this.bare && gateHere() && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
     if (!this.bare && gateHere() && isIn(STONES)) this.stand(this.main.stone, see);
-    // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
-    // (Lit by the sky's light from above as much as there is air over it: high up, none of the day's sky on it nor in its glass; the planet's from below kept.)
-    const skyShare = v.jumper?.sky ?? 1;
-    if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(see, { at: [eye.x, eye.y, eye.z], right: this.eyeWays[0], up: this.eyeWays[1] }, { ...v.light, ambient: v.light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 });
+    if (this.shipNow && isIn(this.shipNow)) this.drawShip(see, v);
     if (v.plain) return;
     // (What lies and grows among the trees, then the grass; the trees: each once, whatever its level, in each range of the depth that has some.)
     if (beyond < this.thingsTo) {
@@ -1866,6 +1879,29 @@ export class TrialRenderer {
     return { ...lit, ...mistVeil(mistAtEye(globe.mist, v.eye.y), lit) };
   }
 
+  /**
+   * The light on the puddle jumper out of its world's air (docs/jumper-plan/12 phase 2; the owner, of it far out: "It works it's jus very dark"): the sun's
+   * own, as strong as it is where it is (space.ts sunFrom, the sky's `sunLight`), from wherever it is, as much as it sees of it (the owner: "The sun
+   * should light anything, anywhere in the system as long as it has direct line of sight with it": jumperSpace.ts sunShown); no sky's; from below, the planet's light as the land under it sends it up (`land`, light.ts groundLight), as much as the
+   * planet fills its view (its radius over its distance, squared). Before, the land's under it: dark wherever that land had its night.
+   */
+  private spaceLit(v: TrialView, eye: number, land: LandLight): LandLight | null {
+    const globe = v.globe;
+    if (!globe || !v.sky || !v.aloft) return null;
+    const s = v.sky.sun;
+    const r = GLOBE + v.aloft.y;
+    const k = (eye / Math.PI) * (v.sky.sunLight ?? 1) * (v.jumper?.sun ?? 1);
+    const fill = (GLOBE / r) ** 2;
+    const n = Math.hypot(s[0], s[1], s[2]) || 1;
+    return {
+      from: [s[0] / n, s[1] / n, -s[2] / n],
+      direct: globe.star.map((c) => c * k) as unknown as V3,
+      ambient: [0, 0, 0],
+      wash: { color: [0, 0, 0], amount: 0 },
+      ground: (land.ground ?? groundLight(land, this.around)).map((c) => c * fill) as unknown as V3,
+    };
+  }
+
   draw(view: TrialView) {
     // (The land lit by its star, and its brightest moon, through its own air, counted as the eye is open now (its exposure and adaptation, as the
     // sky's): light.ts starLight, docs/real-sky-plan/05 phase 2. Before, the 2D game's land's light, its shade tinted by the real sky's colour. Before its
@@ -1876,14 +1912,18 @@ export class TrialRenderer {
     // (What the land round the eye reflects: what the eye meters it by, and what its sunlit ground sends back into the shade, light.ts groundLight.)
     this.around = this.landAround(view.eye.x, view.eye.z, view.colors.floor, view.colors.rock);
     // (The puddle jumper's cabin lamps dimmed by the light outside, lux on level ground: jumperHere.ts lampsDim.)
-    const star = this.starLit(view, 1);
+    // (Out of its air, space's light on it, the sun's from wherever it is: spaceLit.)
+    const landStar = this.starLit(view, 1);
+    const star = view.jumper?.out && landStar ? (this.spaceLit(view, 1, landStar) ?? landStar) : landStar;
     const lux = (c: V3) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * Math.max(0, star.from[1]) + lux(star.ambient)) : Infinity;
+    const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * (view.jumper?.out ? 1 : Math.max(0, star.from[1])) + lux(star.ambient)) : Infinity;
     const dim = lampsDim(outside);
     // (Its cockpit's lamps and console lower still while it is flown: jumperHere.ts lampsDim.)
     const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;
-    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim } } };
-    const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) }, jumper };
+    const landLit = { ...lit, ground: groundLight(lit, this.around) };
+    const shipLit = view.jumper?.out ? this.spaceLit(view, eye, landLit) : null;
+    const jumper = view.jumper && { ...view.jumper, look: { ...view.jumper.look, power: { cockpit: view.jumper.look.power.cockpit * cockpit, aft: view.jumper.look.power.aft * dim } }, ...(shipLit ? { lit: shipLit } : {}) };
+    const v: TrialView = { ...view, light: landLit, jumper };
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
     // (In the puddle jumper's cabin, the eye metered by its light: jumperHere.ts cabinFor.)
@@ -2173,6 +2213,11 @@ export class TrialRenderer {
         this.all(times(lenses[0]!, turn), planes, v, cut * corner, 0, lenses[0]);
         gl.depthRange(0.5, 1);
         this.all(times(lenses[1]!, turn), planes, v, Infinity, cut * 0.98, lenses[1]);
+        gl.depthRange(0, 1);
+      } else if (this.shipNow && isSeen(planes, this.shipNow.x, this.shipNow.y, this.shipNow.z, this.shipNow.r)) {
+        // (So far out the planet is a disc and nothing of it is drawn; the jumper flown there is, by the eye: docs/jumper-plan/12 phase 2.)
+        gl.depthRange(0, 0.5);
+        this.drawShip(times(lenses[0]!, turn), v);
         gl.depthRange(0, 1);
       }
       if (v.plain) {

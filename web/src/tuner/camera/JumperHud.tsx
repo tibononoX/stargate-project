@@ -2,6 +2,7 @@
 // by the page through `set` (no React drawing a beat: CameraTrial.tsx `hudSet`); none while it is not flown.
 import { useEffect, useRef } from 'react';
 import type { Hud } from './jumperHud.ts';
+import { LIGHT } from './space.ts';
 
 const R = 40;
 /** The horizon's scale: so many px a degree of pitch (45 degrees to its circle's edge). */
@@ -47,17 +48,24 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
         line?.setAttribute('y2', y);
       }
       text(mode.current, hud.reversed ? `${hud.mode} · REVERSE` : hud.mode);
-      const fast = hud.speed < 1000 ? `${hud.speed.toFixed(1)} m/s` : `${(hud.speed / 1000).toFixed(2)} km/s`;
+      // (Out in space, as light's speed goes once it is a hundredth of it: docs/jumper-plan/12 phase 2.)
+      const speedOf = (v: number) =>
+        v < 1000 ? `${v.toFixed(1)} m/s` : v < 0.01 * LIGHT ? `${(v / 1000).toLocaleString('en', { maximumFractionDigits: v < 100_000 ? 2 : 0 })} km/s` : `${(v / LIGHT).toFixed(v < LIGHT ? 3 : v < 100 * LIGHT ? 1 : 0)} c`;
+      const fast = speedOf(hud.speed);
       const high = (m: number) => (m < 100 ? `${m.toFixed(1)} m` : m < 10_000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
       const air = hud.pressure === null ? 'none' : hud.pressure >= 10 ? `${Math.round(hud.pressure)} hPa` : `${hud.pressure.toFixed(hud.pressure >= 1 ? 1 : 3)} hPa`;
       // (Out of the air, its orbit: how high it goes and how low, km; off for good, none high; under the ground, it falls.)
       const km = (m: number) => `${Math.round(m / 1000).toLocaleString('en')}`;
       const orbit = hud.orbit ? `${Number.isFinite(hud.orbit.apo) ? km(hud.orbit.apo) : '∞'} / ${km(hud.orbit.peri)} km` : '';
-      [fast, high(hud.altitude), high(hud.radio), air, hud.g.toFixed(1), `${Math.round(hud.throttle * 100)} %`, orbit].forEach((s, i) => text(rows.current[i], s));
-      const row = rows.current[6]?.parentElement;
-      if (row) row.hidden = !hud.orbit;
+      // (In space mode, the most it may go there and what holds it back: its name, none in open space.)
+      const most = hud.space ? `${speedOf(hud.space.most)}${hud.space.by ? `, ${hud.space.by}` : ''}` : '';
+      [fast, high(hud.altitude), high(hud.radio), air, hud.g.toFixed(1), `${Math.round(hud.throttle * 100)} %`, orbit, most].forEach((s, i) => text(rows.current[i], s));
+      for (const [i, shown] of [[6, !!hud.orbit], [7, !!hud.space]] as const) {
+        const row = rows.current[i]?.parentElement;
+        if (row) row.hidden = !shown;
+      }
       // (Its throttle's bar: in flight from the bottom, its setting; in hover from the middle, ahead up and back down.)
-      const [from, to] = hud.mode === 'FLIGHT' ? [BAR, BAR - hud.throttle * 2 * BAR] : [0, -hud.throttle * BAR];
+      const [from, to] = hud.mode !== 'HOVER' ? [BAR, BAR - hud.throttle * 2 * BAR] : [0, -hud.throttle * BAR];
       bar.current?.setAttribute('y', Math.min(from, to).toFixed(1));
       bar.current?.setAttribute('height', Math.abs(to - from).toFixed(1));
     };
@@ -100,7 +108,7 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
       <div className="camera-hud-numbers">
         <p className="camera-hud-mode" ref={mode} />
         <dl>
-          {['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR', 'ORB'].map((name, i) => (
+          {['SPD', 'ALT', 'RAD', 'AIR', 'G', 'THR', 'ORB', 'MAX'].map((name, i) => (
             <div key={name}>
               <dt>{name}</dt>
               <dd ref={(d) => void (rows.current[i] = d)} />

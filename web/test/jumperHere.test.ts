@@ -65,7 +65,9 @@ describe('the jumper parked in Play in 3D', () => {
     expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + lamps_(n));');
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
     // (The sky's light on it as much as there is air over it: docs/jumper-plan/12 phase 1.)
-    expect(trial).toContain('{ ...v.light, ambient: v.light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
+    // (Out of its air, space's light on it rather than the land's: glTrial.ts spaceLit, docs/jumper-plan/12 phase 2.)
+    expect(trial).toContain('const light = v.jumper?.lit ?? v.light;');
+    expect(trial).toContain('{ ...light, ambient: light.ambient.map((c) => c * skyShare) as unknown as [number, number, number], adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
     expect(trial).not.toContain('shipDay');
   });
 
@@ -126,7 +128,7 @@ describe('the jumper parked in Play in 3D', () => {
     // (High up, where nothing near is drawn, still drawn near the eye: flown out of the air, docs/jumper-plan/12 phase 1.)
     expect(trial).toContain('if (!v.jumper || v.plain) return;');
     expect(trial).toContain('if (bare && far > SHIP_BARE) return;');
-    expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) this.ship!.drawIn(');
+    expect(trial).toContain('if (this.shipNow && isIn(this.shipNow)) this.drawShip(see, v);');
     expect(trial).toContain('if (this.shipNow && casts(this.shipNow, at, to, deep)) this.ship!.cast(see);');
     expect(trial.match(/casting\(s[12]\.see, /g)?.length).toBe(2);
     expect(trial).toContain('this.ship?.dispose();');
@@ -268,7 +270,8 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     expect(lampsDim(0)).toBe(LAMPS_DIM.least);
     for (let lux = 0.01; lux < 1e5; lux *= 1.5) expect(lampsDim(lux * 1.5)).toBeGreaterThanOrEqual(lampsDim(lux));
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * Math.max(0, star.from[1]) + lux(star.ambient)) : Infinity;');
+    // (Out of its air, by space's light on it, the sun's from wherever it is: docs/jumper-plan/12 phase 2.)
+    expect(trial).toContain('const outside = star ? SUN_CD * Math.PI * (lux(star.direct) * (view.jumper?.out ? 1 : Math.max(0, star.from[1])) + lux(star.ambient)) : Infinity;');
     expect(trial).toContain('const cockpit = view.jumper?.flies ? lampsDim(outside, true) : dim;');
     // (Flown, its cockpit's lower still at night: the owner, "Dashboard lights are too bright during nighttime, dim them even more when in flight".)
     expect(lampsDim(100_000, true)).toBe(1);
