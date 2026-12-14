@@ -21,6 +21,8 @@ scripts/bench/        the benches and shots run in a browser of their own; brows
                       frameProfile.mjs: where a frame of Play in 3D goes on the graphics card, program by program (a script laid into
                       the page times each span between two useProgram with the card's timer; Graphics as they are, or a list of settings,
                       each in turn at the same view; docs/FRAME_RATE_PLAN.md phase 0)
+logs/play3d/          Play in 3D's logs, a file a page opened with its debug panel on, written by the dev server (web/playLog.ts): its
+                      errors and its flight each second; kept a week, out of the repository (.gitignore).
 packages/shared/      @stargate/shared: pure rules, no IO. exports: "development" -> src (tsx, Vite, Vitest, typecheck),
                       default -> dist (production; `npm run check` builds it first)
                       (and "./random": seededRandom alone, for the web's render worker)

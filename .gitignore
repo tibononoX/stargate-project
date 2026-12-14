@@ -16,4 +16,6 @@ data
 *.db-wal
 *.db-shm
 bench-results/
+# Play in 3D's logs, written by the dev server (web/playLog.ts): kept on the computer they were made on.
+logs/
 desktop/out
