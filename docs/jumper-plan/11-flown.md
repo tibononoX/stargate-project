@@ -189,3 +189,6 @@ cut short (rendered offline: down 25 dB in 0.2 s, gone by 0.4 s).
 themselves at night (CABIN.night above), closed some eight times past what the walls they light need, them black once it had come to it. Taken away:
 parked, the eye by its walls alone, their lamps at night as low as before (cabinFor; flown, its panels' glow kept). Seen headless at 23:45: its aft
 cabin dim grey, its lamps bright, as the clip's first moment inside; seated in its cockpit its dashboard lit, the rest dark.
+"They should light up with their color's warmth tho, not just grey": at a thousandth of their light its walls were some 0.02 cd/m², where the eye's rods
+take over and every colour goes blue-grey (globeGlsl.ts asSeen). At night now 3 % (LAMPS_DIM.least; 9 lux, its walls some 0.7 cd/m²): as the eye takes its
+walls as they are, warmth, hardly brightness. Seen headless at 23:45 beside 1 % and 0.1 %.

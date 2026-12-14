@@ -332,7 +332,9 @@ describe('the jumper’s lamps, lit as one comes in', () => {
     expect(lampsDim(10)).toBeCloseTo(0.01 ** LAMPS_DIM.power, 9);
     expect(lampsDim(10)).toBeLessThan(0.06);
     expect(lampsDim(0.01)).toBe(LAMPS_DIM.least);
-    expect(LAMPS_DIM.least * CABIN.lux).toBeLessThan(0.5);
+    // (Yet its walls seen in colour, over 0.3 cd/m² where the rods take over, some 0.25 of the light reflected: "They should light up with their color's warmth".)
+    expect((LAMPS_DIM.least * CABIN.lux * 0.25) / Math.PI).toBeGreaterThan(0.3);
+    expect(LAMPS_DIM.least * CABIN.lux).toBeLessThan(15);
     expect(lampsDim(0)).toBe(LAMPS_DIM.least);
     for (let lux = 0.01; lux < 1e5; lux *= 1.5) expect(lampsDim(lux * 1.5)).toBeGreaterThanOrEqual(lampsDim(lux));
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
