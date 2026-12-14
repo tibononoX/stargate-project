@@ -74,7 +74,8 @@ Each in docs/backlog/02-the-worlds.md until it starts.
    per world), 2 (the near land lit by it, one eye for land and sky, the screen's sRGB) and 3 (the far land and the planet by the same light,
    at each place its own: no disc), 4 (every moon, the giant and the other suns lighting the land), 5 (the night's own light, the flashlight
    and the gate's light as lamps) and 6 (the air between the eye and the land as it is, the weather's fog and dust in it) done, 2026-12-14. The aurora, in the night's phase, done the same day: [real-sky-plan/06](real-sky-plan/06-the-aurora.md).
-   Where it began, and the light it was to be: [real-sky-plan/07](real-sky-plan/07-the-light-where-it-began.md).
+   Where it began, and the light it was to be: [real-sky-plan/07](real-sky-plan/07-the-light-where-it-began.md). One light for everything drawn (the place's
+   lamps in every program, the gate's own light redone as lamps, the puddle jumper in the scene's light), done the same day: [real-sky-plan/09](real-sky-plan/09-one-light-for-everything.md).
 6. **The rest of the sky**: the other planets as the bright points they are (shared sky.ts systemSky has them), a close pair's second sun and a
    far companion, a gas giant the world goes round (the stars by their brightness came with phase 4). A close pair's second sun, a far companion and the gas giant the world
    goes round drawn and lighting it, 2026-12-14 (docs/real-sky-plan/05 phase 4); the other planets and a giant's other moons left.

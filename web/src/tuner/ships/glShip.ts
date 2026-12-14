@@ -27,7 +27,8 @@ import { weaponAt } from './weapons.ts';
 import { DOOR, RAMP, REAR_SUNK, TILE, doorway, rampAt, rearSurface } from './ramp.ts';
 import { SHAPE, ends } from './shape.ts';
 import { LAND_SEEN_GLSL } from '../camera/light.ts';
-import { TORCH_GLSL } from '../camera/torch.ts';
+import { GATE_LAMPS_GLSL } from '../camera/lamps.ts';
+import { WORLD_CORNER_GLSL } from '../camera/glsl.ts';
 
 type V3 = readonly [number, number, number];
 type Part = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; order: WebGLBuffer; count: number };
@@ -101,7 +102,7 @@ const FRAME = (() => {
 /** The picture drawn from the sun: so many px square. */
 const SUN_PX = 2048;
 
-const VS = `#version 300 es
+const vsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int;
 layout(location = 0) in vec3 a_at;
 layout(location = 1) in vec3 a_normal;
@@ -120,7 +121,11 @@ uniform mat4 u_place;
 // A nozzle's glow: a picture held up to the eye, its right and its up.
 uniform vec3 u_right; uniform vec3 u_up;
 out vec3 v_normal; out vec3 v_colour; out vec3 v_at; out vec3 v_hull; out vec3 v_world; out vec4 v_local; flat out vec3 v_how;
-vec3 turned(vec3 d) { return vec3(d.x, d.y * u_turn.z + d.z * u_turn.w, d.z * u_turn.z - d.y * u_turn.w); }
+${world ? `// In the world: its own frame to the chart's (parkedMatrix), where it is there, and the air before it from the eye (glsl.ts round_).
+uniform mat4 u_park;
+out vec3 v_chart;
+${WORLD_CORNER_GLSL}
+` : ''}vec3 turned(vec3 d) { return vec3(d.x, d.y * u_turn.z + d.z * u_turn.w, d.z * u_turn.z - d.y * u_turn.w); }
 void main() {
   v_normal = mat3(u_place) * turned(a_normal); v_colour = a_colour; v_at = a_at; v_local = a_local; v_how = a_how;
   vec3 hinge = vec3(0.0, u_turn.xy);
@@ -130,7 +135,7 @@ void main() {
   v_world = q;
   // From the sun.
   if (u_pass == 3) { gl_Position = u_light * vec4(v_hull, 1.0); return; }
-  // Its shadow: laid on the ground along the sun.
+${world ? '  v_chart = (u_park * vec4(q, 1.0)).xyz;\n  round_(v_chart);\n' : ''}  // Its shadow: laid on the ground along the sun.
   if (u_pass == 1) q = vec3(q.x - u_sun.x / u_sun.y * q.y, 0.002, q.z - u_sun.z / u_sun.y * q.y);
   gl_Position = u_view * vec4(q, 1.0);
 }`;
@@ -144,7 +149,7 @@ const fsOf = (world: boolean) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 ${world ? '#define WORLD' : ''}
 in vec3 v_normal; in vec3 v_colour; in vec3 v_at; in vec3 v_hull; in vec3 v_world; in vec4 v_local; flat in vec3 v_how;
-uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_eye; uniform vec2 u_power; uniform float u_drive; uniform float u_glow; uniform float u_door; uniform float u_head; uniform float u_lift;
+uniform int u_pass; uniform vec3 u_sun; uniform vec3 u_shipEye; uniform vec2 u_power; uniform float u_drive; uniform float u_glow; uniform float u_door; uniform float u_head; uniform float u_lift;
 // The ramp's outline where it is now; what the sun sees of the ship (its depths), and how a place of the hull is put on that.
 uniform vec3 u_lid[6]; uniform mat4 u_light; uniform sampler2DShadow u_lit; uniform vec4 u_turn;
 // The picture of the windshield frame's glyphs.
@@ -155,12 +160,16 @@ uniform highp int u_zero;
 // ground; what the sunlit ground round about sends up onto a face turned down; how much one cd/m² is of it (the eye's exposure: glSky360.ts SUN_CD).
 uniform vec3 u_direct; uniform vec3 u_ambient; uniform vec3 u_groundLight; uniform float u_cd;
 ${LAND_SEEN_GLSL}
-// His flashlight's light on a face of it, as on the land's (torch.ts): where it is from the eye and which way it faces, out of its own frame into the
-// chart's (u_yaw: the cosine and the sine of how far it is turned, glShip.ts outOfShip).
-uniform vec2 u_yaw;
-${TORCH_GLSL}
-vec3 chart_(vec3 d) { return vec3(u_yaw.x * d.x + u_yaw.y * d.z, d.y, u_yaw.x * d.z - u_yaw.y * d.x); }
-vec3 torch_(vec3 n) { return torchOn(chart_(v_world - u_eye), chart_(n), 0.0); }
+// Where a place of it is on the chart, and the air before it from the eye: what it leaves of the light by colour and what it adds, how much of the sun
+// the land leaves there (glsl.ts round_).
+in vec3 v_chart; in vec4 v_air; in vec4 v_shine;
+uniform mat4 u_park; uniform vec3 u_eyeAt;
+${GATE_LAMPS_GLSL}
+// The place's lamps on a face of it, as on all else (lamps.ts: his flashlight, the gate's light), the way it faces turned into the chart's.
+vec3 lamps_(vec3 n) { return lampsOn(v_chart, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }
+// Through the air before it, as the land: what it leaves of its light and what it adds, then the eye's curve. Its second: how much of what is behind it
+// it hides (the glass: what is seen through it has its own air already); what glows on its own, its air left out, as the gate's lights.
+vec3 seen_(vec3 x, float shows) { return asSeen(x * v_shine.rgb + v_air.rgb * shows); }
 // (Its lamps' light, lux, as the eye takes it; what glows, cd/m², the same.)
 #define LUX(x) ((x) * ${f(LAMP_LUX / Math.PI)} * u_cd)
 #define CD(x) ((x) * u_cd)
@@ -186,11 +195,11 @@ vec3 sky(vec3 d) { return mix(u_groundLight, u_ambient, smoothstep(-0.04, 0.04, 
 vec3 open_(vec3 n) { return u_ambient * (0.5 + 0.5 * n.y) + u_groundLight * (0.5 - 0.5 * n.y); }
 // Its paint in the world's light: what it reflects of the sky's, the ground's and the star's where it falls, a dull gloss of the star and of the sky.
 vec3 paint(vec3 col, vec3 n, float sheen) {
-  vec3 v = normalize(u_eye - v_world);
+  vec3 v = normalize(u_shipEye - v_world);
   float nl = dot(n, u_sun);
-  vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0) + torch_(n));
-  lit += sheen * (u_direct * 0.07 * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * step(0.0, nl) + sky(reflect(-v, n)) * 0.25 * pow(1.0 - max(dot(n, v), 0.0), 5.0));
-  return asSeen(lit);
+  vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0) * v_shine.w + lamps_(n));
+  lit += sheen * (u_direct * 0.07 * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * step(0.0, nl) * v_shine.w + sky(reflect(-v, n)) * 0.25 * pow(1.0 - max(dot(n, v), 0.0), 5.0));
+  return seen_(lit, 1.0);
 }
 #else
 // The sky a way looks at, and the grass under the skyline.
@@ -203,7 +212,7 @@ vec3 paint(vec3 col, vec3 n, float sheen) {
   float d = u_strong * smoothstep(-0.08, 0.6, nl) * smoothstep(-0.05, 0.12, u_sun.y);
   vec3 around = mix(vec3(0.33, 0.33, 0.25), vec3(0.38, 0.47, 0.66), smoothstep(-0.7, 0.5, n.y));
   vec3 lit = mix(col * around, col * vec3(1.27, 1.2, 0.98), d) * u_day;
-  vec3 v = normalize(u_eye - v_world);
+  vec3 v = normalize(u_shipEye - v_world);
   lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * d * 0.2 * u_day + sky(reflect(-v, n)) * 0.09 * pow(1.0 - max(dot(n, v), 0.0), 3.0));
   float lum = dot(lit, vec3(0.3, 0.59, 0.11)); lit = mix(vec3(lum), lit, 1.08);
   return pow(max(lit, 0.0), vec3(0.9));
@@ -361,18 +370,18 @@ vec3 within(vec3 col, vec3 n, bool ramp, float sheen, vec2 near) {
 #ifdef WORLD
   // (The sky's and the ground's light as much as it sees of them through the openings; the star's where it falls through them, as square as it falls;
   // its lamps', lux.)
-  float nl = dot(n, u_sun), sun = nl > 0.0 ? nl * sunny(v_hull, n) : 0.0;
-  vec3 v = normalize(u_eye - v_world);
+  float nl = dot(n, u_sun), sun = nl > 0.0 ? nl * sunny(v_hull, n) * v_shine.w : 0.0;
+  vec3 v = normalize(u_shipEye - v_world);
   vec3 lamp = vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + (vec3(1.0, 0.85, 0.65) * (1.5 * near.x) + vec3(0.72, 0.95, 1.1) * near.y) * mine(v_hull, n);
-  vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + torch_(n));
+  vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + lamps_(n));
   lit += sheen * (u_direct * 0.07 * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun + sky(reflect(-v, n)) * 0.25 * min(day, 1.0) * pow(1.0 - max(dot(n, v), 0.0), 5.0));
-  return asSeen(lit);
+  return seen_(lit, 1.0);
 #else
   vec3 around = mix(vec3(0.33, 0.33, 0.25), vec3(0.38, 0.47, 0.66), smoothstep(-0.7, 0.5, n.y));
   float sun = u_strong * smoothstep(-0.08, 0.6, dot(n, u_sun)) * smoothstep(-0.05, 0.12, u_sun.y);
   if (sun > 0.0) sun *= sunny(v_hull, n);
   vec3 lit = mix(col * around * min(day, 1.0), col * vec3(1.27, 1.2, 0.98), sun) * u_day;
-  vec3 v = normalize(u_eye - v_world);
+  vec3 v = normalize(u_shipEye - v_world);
   lit += sheen * (vec3(1.0, 0.96, 0.85) * pow(max(dot(n, normalize(v + u_sun)), 0.0), 36.0) * sun * 0.2 * u_day + sky(reflect(-v, n)) * 0.09 * day * pow(1.0 - max(dot(n, v), 0.0), 3.0));
   lit += col * (vec3(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + (vec3(1.0, 0.85, 0.65) * (1.5 * near.x) + vec3(0.72, 0.95, 1.1) * near.y) * mine(v_hull, n));
   return pow(max(lit, 0.0), vec3(0.9));
@@ -407,20 +416,20 @@ void main() {
   if (u_pass == 1 || u_pass == 3) { o = vec4(0, 0, 0, 1); return; }
   if (u_pass == 4 && int(v_how.x + 0.5) == ${MAT.head}) {
     // (The headlight's: seen the more the further in front of it one is, warm white.)
-    float far = length(v_local.xy), ahead = dot(normalize(v_normal), normalize(u_eye - v_world));
+    float far = length(v_local.xy), ahead = dot(normalize(v_normal), normalize(u_shipEye - v_world));
     vec3 glow = vec3(1.0, 0.95, 0.84) * pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.1, 0.7, ahead) * u_head * 0.8;
 #ifdef WORLD
-    glow = asSeen(CD(reflects(glow) * ${f(GLOWS.head)}));
+    glow = seen_(CD(reflects(glow) * ${f(GLOWS.head)}), 0.0);
 #endif
     o = vec4(glow, 0.0); return;
   }
   if (u_pass == 4) {
     // (Seen the more the further behind it one is; from in front not at all.)
-    float far = length(v_local.xy), behind = dot(normalize(v_normal), normalize(u_eye - v_world));
+    float far = length(v_local.xy), behind = dot(normalize(v_normal), normalize(u_shipEye - v_world));
     float light = pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.05, 0.8, behind) * u_glow;
     vec3 glow = mix(vec3(0.2, 0.42, 1.0), vec3(0.75, 0.87, 1.0), pow(max(1.0 - far, 0.0), 2.5)) * light * 0.85;
 #ifdef WORLD
-    glow = asSeen(CD(reflects(glow) * ${f(GLOWS.engine)}));
+    glow = seen_(CD(reflects(glow) * ${f(GLOWS.engine)}), 0.0);
 #endif
     o = vec4(glow, 0.0); return;
   }
@@ -429,15 +438,16 @@ void main() {
   vec3 col = v_colour;
   if (u_pass == 2) {
     // The glass: the sky in it, the more the flatter one looks along it; a faint tint of its own.
-    vec3 v = normalize(u_eye - v_world);
+    vec3 v = normalize(u_shipEye - v_world);
     float c = max(dot(n, v), 0.0);
     float mirror = 0.05 + 0.95 * pow(1.0 - c, 5.0);
     vec3 r = reflect(-v, n);
     float tint = 0.2;
 #ifdef WORLD
     // (The sky and the ground in it as bright as they light level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky.)
-    vec3 seen = sky(r) + u_direct * pow(max(dot(r, u_sun), 0.0), 400.0) * 64.0;
-    o = vec4(asSeen(seen * mirror + reflects(col) * (open_(n) + torch_(n)) * tint * (1.0 - mirror)), mirror + tint * (1.0 - mirror));
+    vec3 seen = sky(r) + u_direct * pow(max(dot(r, u_sun), 0.0), 400.0) * 64.0 * v_shine.w;
+    float shows = mirror + tint * (1.0 - mirror);
+    o = vec4(seen_(seen * mirror + reflects(col) * (open_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
 #else
     vec3 seen = sky(r) + vec3(1.0, 0.95, 0.8) * pow(max(dot(r, u_sun), 0.0), 400.0) * 3.0 * u_strong * u_day;
     o = vec4(seen * mirror + col * tint * (1.0 - mirror), mirror + tint * (1.0 - mirror));
@@ -449,7 +459,7 @@ void main() {
     o = vec4(paint(col, n, 0.0) + col * vec3(1.0, 0.95, 0.82) * pool(v_at), 1.0); return;
   }
 #ifdef WORLD
-  if (mat == ${MAT.head}) { o = vec4(asSeen(reflects(col) * ((open_(n) + torch_(n)) * 0.5 + CD(vec3(${f(GLOWS.head)})) * u_head)), 1.0); return; }
+  if (mat == ${MAT.head}) { o = vec4(seen_(reflects(col) * ((open_(n) + lamps_(n)) * 0.5 + CD(vec3(${f(GLOWS.head)})) * u_head), 1.0), 1.0); return; }
 #else
   if (mat == ${MAT.head}) { o = vec4(col * (0.16 + 1.1 * u_head), 1.0); return; }
 #endif
@@ -472,8 +482,8 @@ void main() {
   if (mat == ${MAT.grille}) col = grille(col, v_local.xy, v_local.z);
 #ifdef WORLD
   // (Out, as what is by them; lit, their own light.)
-  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { vec3 r = reflects(col); o = vec4(asSeen(r * (0.22 * (u_ambient + torch_(n)) + CD(${f(GLOWS.lamp)} * mine(v_hull, n)))), 1.0); return; }
-  if (mat == ${MAT.beacon}) { vec3 r = reflects(col); o = vec4(asSeen(r * (open_(n) + torch_(n) + CD(${f(GLOWS.beacon)} * u_drive))), 1.0); return; }
+  if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { vec3 r = reflects(col); o = vec4(seen_(r * (0.22 * (u_ambient + lamps_(n)) + CD(${f(GLOWS.lamp)} * mine(v_hull, n))), 1.0), 1.0); return; }
+  if (mat == ${MAT.beacon}) { vec3 r = reflects(col); o = vec4(seen_(r * (open_(n) + lamps_(n) + CD(${f(GLOWS.beacon)} * u_drive)), 1.0), 1.0); return; }
 #else
   if (mat == ${MAT.lamp} || mat == ${MAT.grille}) { o = vec4(col * (0.22 + 0.95 * mine(v_hull, n)), 1.0); return; }
   if (mat == ${MAT.beacon}) { o = vec4(col * (0.25 + 0.9 * u_drive), 1.0); return; }
@@ -483,7 +493,7 @@ void main() {
     vec2 off = abs(v_local.xy - 0.5) * 2.0;
     float middle = (1.0 - smoothstep(0.3, 1.1, off.x)) * (1.0 - smoothstep(0.55, 1.05, off.y));
 #ifdef WORLD
-    o = vec4(asSeen(reflects(col * 0.1) * (open_(n) + torch_(n)) + CD(reflects(mix(vec3(0.36, 0.6, 1.0), vec3(1.0), middle) * (0.85 + 0.3 * middle)) * ${f(GLOWS.engine)} * u_glow)), 1.0); return;
+    o = vec4(seen_(reflects(col * 0.1) * (open_(n) + lamps_(n)) + CD(reflects(mix(vec3(0.36, 0.6, 1.0), vec3(1.0), middle) * (0.85 + 0.3 * middle)) * ${f(GLOWS.engine)} * u_glow), 1.0), 1.0); return;
 #else
     o = vec4(mix(col * 0.1, mix(vec3(0.36, 0.6, 1.0), vec3(1.0), middle) * (0.85 + 0.3 * middle), u_glow), 1.0); return;
 #endif
@@ -492,7 +502,7 @@ void main() {
     // The windshield's frame, its glyphs raised on it from their picture (the owner's word, 2026-12-13: "These can be just a texture, with the depth illusion
     // with parallax or something"): the way one looks at it, through as high as they stand, the top of one, its side where the look goes down past its edge,
     // or the frame between them. (Its place on the face's plane is what it was laid with; its walls are not it.)
-    vec3 v = normalize(u_eye - v_world);
+    vec3 v = normalize(u_shipEye - v_world);
     vec3 up = ${vec(WINDSHIELD.up.map((c) => Number(c.toFixed(5))))}, face = ${vec(ends().faceOut.map((c) => Number(c.toFixed(5))))};
     vec2 shift = vec2(v.x, dot(v, up)) / max(dot(v, face), 0.25) * ${f(GLYPH_UP)};
     vec2 size = ${vec([GLYPH_BOX.wide, GLYPH_BOX.high])}, corner = ${vec([GLYPH_BOX.x0, GLYPH_BOX.v0])};
@@ -523,7 +533,9 @@ void main() {
   o = vec4(paint(col, n, painted ? 1.0 : 0.3), 1.0);
 }`;
 /** Its programs: the viewer's, its own day; Play in 3D's, the world's light. */
+const VS = vsOf(false);
 const FS = fsOf(false);
+export const WORLD_VS = vsOf(true);
 export const WORLD_FS = fsOf(true);
 
 function groundCorners(): Float32Array {
@@ -650,7 +662,7 @@ export class ShipRenderer {
     this.surface = surface;
     this.gl = gl;
     this.units = units;
-    this.ref = requestProgram(this.gl, VS, surface ? FS : WORLD_FS);
+    this.ref = requestProgram(this.gl, surface ? VS : WORLD_VS, surface ? FS : WORLD_FS);
     this.ground = this.upload(groundCorners());
     this.glows = ([1, -1] as const).flatMap((side) => (['engine', 'half'] as const).map((part) => ({ part, side, mesh: this.upload(glowAt([side * LIGHTS[part][0], LIGHTS[part][1], LIGHTS[part][2]])) })));
     const ahead = ends().faceOut;
@@ -850,8 +862,8 @@ export class ShipRenderer {
     gl.uniform3fv(u.u_lid!, six(DOOR).flatMap(([x, v]) => rampAt(REAR.at(x, v, -REAR_SUNK), look.turn)));
     gl.uniform3fv(u.u_sun!, way);
     const at = intoShip(parked, eye.at);
-    gl.uniform3fv(u.u_eye!, at);
-    gl.uniform2f(u.u_yaw!, Math.cos(parked.yaw), Math.sin(parked.yaw));
+    gl.uniform3fv(u.u_shipEye!, at);
+    gl.uniformMatrix4fv(u.u_park!, false, parkedMatrix(parked));
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
     gl.uniform1f(u.u_door!, look.door);
@@ -949,7 +961,7 @@ export class ShipRenderer {
     gl.uniformMatrix4fv(u.u_view!, false, viewMatrix(eye, stage));
     gl.uniform3fv(u.u_lid!, six(DOOR).flatMap(([x, v]) => rampAt(REAR.at(x, v, -REAR_SUNK), look.turn)));
     gl.uniform3fv(u.u_sun!, way);
-    gl.uniform3fv(u.u_eye!, eye.eye);
+    gl.uniform3fv(u.u_shipEye!, eye.eye);
     gl.uniform1f(u.u_lift!, look.lift);
     gl.uniform2f(u.u_power!, look.power.cockpit, look.power.aft);
     gl.uniform1f(u.u_door!, look.door);
@@ -1008,6 +1020,12 @@ export class ShipRenderer {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /** Its program as the scene gives every program of it the same light each beat (glTrial.ts, docs/real-sky-plan/09); none till it is ready. */
+  get lit(): { p: WebGLProgram; u: Record<string, WebGLUniformLocation> } | null {
+    const program = this.ref.get();
+    return program ? { p: program.program, u: program.u as Record<string, WebGLUniformLocation> } : null;
   }
 
   dispose() {

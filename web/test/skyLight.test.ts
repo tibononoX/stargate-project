@@ -100,7 +100,7 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
     expect(forest).toContain('  float seenAs_ = bright_ * curve_;');
     expect(forest).toContain('  vec3 r_ = richer(col) + from30(v_light.z);');
     const gate = source('gateWorld.ts');
-    expect(gate).toContain('  vec3 lit = stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)');
+    expect(gate).toContain('  vec3 lit = stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky)\n    + reflects(c) * lampsOn(v_world - u_eyeAt, out_, 0.0,');
     expect(gate).toContain("  o = ${THROUGH('seen', 'glow')};`,");
     // (The screen's sRGB at the end of the eye's curve: its fit of three roots within 0.007 of the exact one.)
     const tone = source('globeGlsl.ts');
@@ -316,27 +316,43 @@ describe("the night's own light on the land (docs/real-sky-plan/05 phase 5)", ()
   });
 });
 
-describe("the gate's own light, as bright as it is (docs/real-sky-plan/05 phase 5)", () => {
-  it('is a lamp of so many cd/m², its light as the sun\'s through the same eye: by day as the 2D game\'s by day, at night a pool the eye closes for', async () => {
-    const { HORIZON_CD, spillExposure } = await import('../src/tuner/camera/gateWorld.ts');
-    const { SPILL_GAIN, SPILL_TINT } = await import('../src/lib/gateSpill.ts');
-    const { FLICKER_MAX, glowColor } = await import('../src/lib/horizonGlow.ts');
-    // (The disc's light on what faces it far off: SPILL_GAIN times its tint, colour and strength, times R²/d² (lib/gateSpill.ts discOn), as the scene counts
-    // light: pi HORIZON_CD R²/d² lux, over the Sun's 127,000, over pi, times the eye.)
-    const tint = SPILL_TINT.map((t, i) => t * glowColor()[i]! * FLICKER_MAX);
-    const lum = 0.2126 * tint[0]! + 0.7152 * tint[1]! + 0.0722 * tint[2]!;
-    for (const eye of [5.44, 450_000]) expect(SPILL_GAIN * lum * spillExposure(eye)).toBeCloseTo((Math.PI * HORIZON_CD * eye) / (127_000 * Math.PI), 6);
-    // By day (the eye 5.44 at noon) 5 m before it some 6 % of the sun's light on level ground: a blue cast, plain in the shade.
-    const { HORIZON_RADIUS } = await import('../src/lib/gateShine.ts');
-    const share = (SPILL_GAIN * lum * spillExposure(5.44) * HORIZON_RADIUS ** 2) / 25 / (5.44 / Math.PI);
-    expect(share).toBeGreaterThan(0.04);
-    expect(share).toBeLessThan(0.08);
-    // (Its light added before the eye's curve, on what it reflects, as the sun's: no night factor left.)
+describe("the gate's own light, as bright as it is (docs/real-sky-plan/05 phase 5, 09)", () => {
+  it("is lamps of so many cd/m² and candela in the scene's units, as the sun's and the flashlight's: the event horizon a disc, the kawoosh a ball, each chevron a lamp", async () => {
+    // (The owner, 2026-12-14: "redo the gate light with our latest light engine". Before, the 2D game's spill made as bright by a factor.)
+    const { CHEVRON_CD, HORIZON_CD, gateLightAt, gateNumbers } = await import('../src/tuner/camera/lamps.ts');
+    const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    const centre = 2.6;
+    const open = { centre, low: 0, horizon: { level: 1, color: [0.3, 0.6, 1] }, plume: null, chevrons: [] as [number, number, number][], waves: 1 };
+    // (In lux: the scene's light times the Sun's, times pi, over the eye.)
+    const lux = gateNumbers(open, Math.PI * 127_000);
+    const toward = (z: number) => lum(gateLightAt(lux, [0, centre, z], [0, 0, -Math.sign(z)]).blue);
+    // Facing it straight before it: pi L R²/(R²+d²), some 6,700 lux 5 m off, 520 at 20 m; as much behind it; none past its reach, none shut.
+    const { HORIZON_RADIUS: R } = await import('../src/lib/gateShine.ts');
+    for (const d of [5, 20]) expect(toward(d) / ((Math.PI * HORIZON_CD * R * R) / (R * R + d * d))).toBeGreaterThan(0.9);
+    for (const d of [5, 20]) expect(toward(d) / ((Math.PI * HORIZON_CD * R * R) / (R * R + d * d))).toBeLessThan(1.02);
+    expect(toward(-5)).toBeCloseTo(toward(5), 6);
+    expect(toward(101)).toBe(0);
+    expect(lum(gateLightAt(gateNumbers(null, Math.PI * 127_000), [0, centre, 5], [0, 0, -1]).blue)).toBe(0);
+    // (In its own plane, beside it, none: a face of light gives nothing along itself.)
+    expect(lum(gateLightAt(lux, [6, centre, 0], [-1, 0, 0]).blue)).toBe(0);
+    // By day (the eye 5.44 at noon: 5.44 / pi of the scene's light a Sun's lux) 5 m before it, on level ground, a few % of the Sun's light: a blue cast.
+    const ground = lum(gateLightAt(gateNumbers(open, 5.44), [0, 0, 5], [0, 1, 0]).blue) / (5.44 / Math.PI);
+    expect(ground).toBeGreaterThan(0.005);
+    expect(ground).toBeLessThan(0.04);
+    // A lit chevron: its candela over the square of the distance, orange, on what faces it.
+    const chevron = gateNumbers({ ...open, horizon: null, chevrons: [[0, 4, 0.12]] }, Math.PI * 127_000);
+    const lamp = gateLightAt(chevron, [0, 4, 2.12], [0, 0, -1]).orange;
+    expect(lum(lamp)).toBeCloseTo(CHEVRON_CD / (4 + 0.05), 1);
+    expect(lamp[0]).toBeGreaterThan(lamp[2]);
+    // The kawoosh: a ball of the event horizon's light coming out of it.
+    const kawoosh = gateNumbers({ ...open, plume: { z: 3, r: 1, power: 1 } }, Math.PI * 127_000);
+    expect(lum(gateLightAt(kawoosh, [0, centre, 6], [0, 0, -1]).blue)).toBeGreaterThan(toward(6));
+    // (In every program of the scene, before the eye's curve, on what it reflects: lamps.ts lampsOn; written once a frame, the eye as open as it is.)
     const trial = source('glTrial.ts');
-    expect(trial).toContain('    c += reflects(min(own_, vec3(1.0))) * (v_blue * shimmer(v_at) + v_orange);');
-    expect(trial).toContain('this.gate.prepare({ ...v.gate, exposure: spillExposure(this.eyeOpen) }');
-    expect(source('gateWorld.ts')).toContain('+ (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0));');
-    expect(source('CameraTrial.tsx')).not.toContain('sky.look.night) } : null');
+    expect(trial).toContain('this.gateLamps.set(origin.atGate ? this.gate.lampsNow() : null, this.eyeOpen);');
+    expect(trial).not.toContain('spillExposure');
+    expect(source('gateWorld.ts')).toContain('+ reflects(c) * lampsOn(v_world - u_eyeAt, out_, 0.0, part < ${PART.lamp} ? gateLight(v_world, out_) : vec3(0.0));');
+    for (const file of ['glTrial.ts', 'gateWorld.ts', 'forest.ts']) expect(source(file), file).not.toMatch(/setSpill|SPILL_GAIN|SPILL_TINT|shineOn/);
     expect(source('CameraTrial.tsx')).not.toContain('0.2 + 0.8 * sky.look.night');
     // The eye meters it where one stands, with his flashlight's pool: a lit gate's light closes it.
     expect(trial).toContain('this.sky.lampLight = torchPool(!!v.torch && v.torch.seen > 0).map((c, i) => c + gatePool[i]!);');

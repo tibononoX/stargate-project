@@ -1,6 +1,6 @@
 // What the trial's shaders share (glTrial.ts, gateWorld.ts): the air before a place, the clouds' shadow, what stands in the light's way, the stone's light,
-// and the gate's own lights, as the game has them (lib/glSpill.ts), here at their place in the world.
-import { SPILL_GLSL } from '../../lib/glSpill.ts';
+// and the gate's own lights at their place in the world (lamps.ts).
+import { GATE_LIGHT_GLSL, GLOWS } from './lamps.ts';
 import { SKY_GLSL } from './glSky360.ts';
 import { MIST_GLSL } from './air.ts';
 import { TURF_GLSL } from './turf.ts';
@@ -11,8 +11,8 @@ export const SHADOWS = 4096;
 export const FAR_SHADOWS = 2048;
 /** The shadow map of whoever walks, px. */
 export const OWN_SHADOWS = 1024;
-/** How far the gate's light goes, m. */
-export const GLOWS = 100;
+/** How far the gate's light goes, m (lamps.ts). */
+export { GLOWS };
 /**
  * The land's own shadow (docs/PLANET_TERRAIN_PLAN.md phase 7: hills and ranges shading the land and what stands on it, the sun low): its map, px
  * (some 39 m a texel at the 40 km round one it reaches by default, Graphics: detail.ts `shadow`); how far a place is looked up from itself, along its
@@ -117,32 +117,8 @@ void round_(vec3 at) {
   v_shine = vec4(through, landOpen(at - u_eyeAt, vec3(0.0, 1.0, 0.0)));
 }`;
 
-/** The gate's lights at a place facing `n` (`u_gate` 0: it is dark, nothing is worked out). */
-export const GATE_GLSL = `
-uniform float u_gate;
-// Whoever walks: where their feet are.
-uniform vec3 u_stands;
-${SPILL_GLSL}
-// How much of the event horizon whoever walks hides from there: its light is broad, their shadow softer and fainter the farther it falls.
-float hidden(vec3 at) {
-  vec3 to = vec3(0.0, u_disc.w, 0.0) - at;
-  vec2 far = u_stands.xz - at.xz;
-  if (at.y - u_stands.y > 0.5 && length(far) < 0.6) return 0.0;
-  float k = clamp(dot(far, to.xz) / max(dot(to.xz, to.xz), 0.01), 0.0, 1.0);
-  float off = length(far - to.xz * k);
-  float soft = 0.05 + length(to.xz) * k * 2.6 / max(length(u_stands.xz), 2.0);
-  float high = at.y + to.y * k - u_stands.y;
-  return min(0.85, 0.3 / (0.2 + soft)) * (1.0 - smoothstep(0.24 - soft, 0.24 + soft, off)) * (1.0 - smoothstep(1.75 - soft, 1.75 + soft, high)) * step(-0.5, high);
-}
-void gateOn(vec3 at, vec3 n, out vec3 blue, out vec3 orange) {
-  blue = vec3(0.0);
-  orange = vec3(0.0);
-  float off = length(at);
-  if (u_gate < 0.5 || off > ${GLOWS}.0) return;
-  spillAt(at, n, blue, orange);
-  blue *= 1.0 - hidden(at);
-  blue *= 1.0 - smoothstep(${(GLOWS * 0.6).toFixed(1)}, ${GLOWS}.0, off);
-}`;
+/** The gate's lights at a place facing `n`: Play in 3D's own, in the scene's light (lamps.ts GATE_LIGHT_GLSL: `gateOn`, none while it is dark). */
+export const GATE_GLSL = GATE_LIGHT_GLSL;
 /** The same at a corner: once `v_out` is known. */
 export const GATE_CORNER_GLSL = `${GATE_GLSL}
 out vec3 v_blue;

@@ -29,9 +29,10 @@ async function pageOf(seed: number) {
   const kept: { target: unknown; data: unknown }[] = [];
   const gl = card(kept);
   const sources = new TrialRenderer({ getContext: () => gl } as unknown as HTMLCanvasElement).sources();
-  // (The world's numbers, then his flashlight's and the near rocks' lips, the same for every world: tuner/camera/torch.ts, mounds.ts.)
+  // (The world's numbers, then his flashlight's, the near rocks' lips and the gate's lamps, the same for every world: tuner/camera/torch.ts, mounds.ts,
+  // lamps.ts.)
   const blocks = kept.filter((b) => b.target === 'UNIFORM_BUFFER');
-  expect(blocks).toHaveLength(3);
+  expect(blocks).toHaveLength(4);
   return { sources, radius: BODY.radiusKm * 1000, locked: SEEDED.day.locked !== undefined, block: blocks[0]!.data as ArrayBuffer };
 }
 

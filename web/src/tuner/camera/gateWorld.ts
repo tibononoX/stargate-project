@@ -17,16 +17,16 @@ import { Lamps, litSectors } from '../../lib/gate3d/look.ts';
 import { PART } from '../../lib/gate3d/mesh.ts';
 import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
 import { gateLights } from '../../lib/gateLight.ts';
-import { lightingNow, onGate, onWorld } from '../../lib/gateLighting.ts';
-import { HORIZON_RADIUS, centreOf, shineOf, shineOn, type Shine } from '../../lib/gateShine.ts';
+import { lightingNow, onWorld } from '../../lib/gateLighting.ts';
+import { HORIZON_RADIUS, centreOf, shineOf, type Shine } from '../../lib/gateShine.ts';
 import { Blur } from '../../lib/glBlur.ts';
 import { HAZE, HorizonRenderer, wavesOf } from '../../lib/glHorizon.ts';
 import type { GatePose } from '../../lib/glGate.ts';
 import { ZERO_GLSL, type Sources } from '../../lib/glProgram.ts';
-import { Waves, setSpill } from '../../lib/glSpill.ts';
+import { Waves } from '../../lib/glSpill.ts';
 import { EDGE, VortexBody, bubbleSources, drawBubbles, skin, vortexSources } from '../../lib/glVortex.ts';
 import { FLICKER_MAX, glowColor, glowNow, publishGlow, type Rgb01 } from '../../lib/horizonGlow.ts';
-import { SPILL_GAIN, SPILL_TINT } from '../../lib/gateSpill.ts';
+import { plumeLamp } from '../../lib/vortex.ts';
 import { SHUTS, VORTEX_DEFAULTS, WHEN, behindAt, bendAt, clearAt, hazeAt, inSea, lastOf, ownOf, reachAt, smearAt, swellAt, whirlAt, type Passage, type Vortex, type VortexParams } from '../../lib/vortex.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { Picture } from './glSky360.ts';
@@ -39,7 +39,7 @@ import { FOOT_PLAIN_GLSL } from './foot.ts';
 import { DHD_SPOT } from './bulges.ts';
 import { LAND_SEEN_GLSL, reflects, type LandLight } from './light.ts';
 import { GATE } from './planet.ts';
-import { TORCH_GLSL } from './torch.ts';
+import { GATE_LAMPS_GLSL, HORIZON_CD, gateLightAt, gateNumbers, type GateLampsNow } from './lamps.ts';
 
 type V3 = readonly [number, number, number];
 export type Made = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
@@ -119,7 +119,7 @@ uniform vec3 u_sunTo;
 ${OPEN_GLSL}
 ${STONE_GLSL}
 ${LAND_SEEN_GLSL}
-${TORCH_GLSL}
+${GATE_LAMPS_GLSL}
 uniform mat4x3 u_place;
 ${FOOT_PLAIN_GLSL}
 ${GATE_HOLLOW_GLSL}`,
@@ -128,41 +128,24 @@ ${GATE_HOLLOW_GLSL}`,
   c = footed(aged(c, v_world, normalize(mat3(u_place) * vec3(n.xy, n.z * u_side)).y, ${GATE_FOOT}, hollow_), v_world, 0.0, ${GATE_FOOT}, hollow_);
   vec3 out_ = vec3(n.xy, n.z * u_side);
   // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
-  // (His flashlight's light with it, and its own lamps', on what it reflects, before the eye's curve: torch.ts; gateWorld.ts spillExposure.)
-  vec3 lit = stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky) + reflects(c) * torchOn(v_world - u_eyeAt, out_, 0.0)
-    + (part < ${PART.lamp} ? reflects(c) * (v_blue + v_orange) : vec3(0.0));
+  // (The place's lamps with it, on what it reflects, before the eye's curve: lamps.ts, the gate's own light on its stone as on all else; none of it on its
+  // chevrons' glass, which glows.)
+  vec3 lit = stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky)
+    + reflects(c) * lampsOn(v_world - u_eyeAt, out_, 0.0, part < ${PART.lamp} ? gateLight(v_world, out_) : vec3(0.0));
   o = ${THROUGH('lit', 'glow')};`,
   // Its lines as the stone under them: in the land's shadows and through its air. (Lit by the whole light alone, they shone on stone gone dark in
   // them: at night, as a trip ends, the moon's maps not made yet.)
   lineVs: `${FACING}\nvoid lined(vec3 world) {\n  v_world = world;\n  round_(world);\n}`,
-  // (And in his flashlight's, as the stone is.)
-  lineFs: `${AIR_FS}\nuniform mat4x3 u_place;\nuniform vec3 u_direct;\nuniform vec3 u_ambient;\n${OPEN_GLSL}\n${TORCH_GLSL}`,
+  // (And in the place's lamps, as the stone is.)
+  lineFs: `${AIR_FS}\nuniform mat4x3 u_place;\nuniform vec3 u_direct;\nuniform vec3 u_ambient;\n${OPEN_GLSL}\n${GATE_LAMPS_GLSL}`,
   line: `  vec3 n_ = normalize(mat3(u_place) * vec3(0.0, 0.0, 1.0));
   float open_ = openAt(v_world, n_) * v_shine.w;
   float whole_ = dot(u_ambient + u_direct, vec3(0.2126, 0.7152, 0.0722));
-  vec3 here_ = u_ambient + u_direct * open_ + torchOn(v_world - u_eyeAt, n_, 0.0);
+  vec3 here_ = u_ambient + u_direct * open_ + lampsOn(v_world, v_world - u_eyeAt, n_, 0.0);
   o.rgb = mix(o.rgb * dot(here_, vec3(0.2126, 0.7152, 0.0722)) / max(whole_, 1e-4), airSeen(v_air, v_shine.rgb), v_air.a);`,
 });
-/**
- * How bright the event horizon is, cd/m²: a big soft blue lamp, as bright as a daylit cloud (docs/real-sky-plan/05 phase 5). Its light on what faces it
- * pi times that times how much of the view the disc fills from there (lib/gateSpill.ts discOn, R²/d² far off): some 6,700 lux 5 m before it, 520 at
- * 20 m (none past its reach, glsl.ts GLOWS); by day a blue cast at its foot, some 6 % of the sun's light 5 m off, plain in the shade; at night a
- * bright pool the eye closes for. Before, the 2D game's: its light as much stronger as it was night, 0.2 to 1 (CameraTrial.tsx).
- */
-export const HORIZON_CD = 10_000;
-/** The Sun's light at the Earth, lux: what the scene's light counts in (light.ts starLight). */
-const SUN_LUX = 127_000;
-/**
- * The gate's lamps' strength (lib/gateShine.ts shineOf's `exposure`, which the 2D game's spill reads as its own) as the scene counts light, as open as the
- * eye is (`eye`: its exposure times its adaptation): the disc's light (lib/glSpill.ts spillAt: SPILL_GAIN times its tint times its colour times how much
- * it fills of the view, R²/d²) made HORIZON_CD times that over the Sun's lux (pi HORIZON_CD R²/d² lux, over pi as the scene counts light), its colour's own
- * brightness taken out; the kawoosh's and the chevrons' with it, in the 2D's balance.
- */
-export function spillExposure(eye: number): number {
-  const color = glowColor();
-  const [r, g, b] = SPILL_TINT.map((t, i) => t * color[i]! * FLICKER_MAX);
-  return (HORIZON_CD * eye) / (SUN_LUX * SPILL_GAIN * Math.max(1e-6, 0.2126 * r! + 0.7152 * g! + 0.0722 * b!));
-}
+/** How bright the event horizon is, cd/m² (lamps.ts). */
+export { HORIZON_CD };
 /** A light as a mid-grey stone's colour (0.4) is seen under it through the eye's curve, over that colour (light.ts LAND_SEEN_GLSL, globeGlsl.ts asSeen). */
 const GREY = reflects(0.4);
 export const seenGrey = (light: number) => {
@@ -172,7 +155,7 @@ export const seenGrey = (light: number) => {
 const DHD = dhdSources({
   vs: `uniform mat4x3 u_put;${FACING}`,
   round: '  v_world = u_put * vec4(at, 1.0);\n  round_(v_world);',
-  fs: `${AIR_FS}\nuniform mat4x3 u_put;\n${LAND_SEEN_GLSL}\n${OPEN_GLSL}\n${TORCH_GLSL}\n${FOOT_PLAIN_GLSL}`,
+  fs: `${AIR_FS}\nuniform mat4x3 u_put;\n${LAND_SEEN_GLSL}\n${OPEN_GLSL}\n#define STANDS_DECLARED\n${GATE_LAMPS_GLSL}\n${FOOT_PLAIN_GLSL}`,
   // (Its foot taken by its ground, as a rock's: foot.ts.)
   // (Its hollows its parts': the gaps between its keys deepest, the dish they sit in, what is under its rim.)
   tone: `  float hollow_ = v_part == ${DHD_PART.bevel} ? 0.75 : v_part == ${DHD_PART.dish} ? 0.45 : v_part == ${DHD_PART.under} ? 0.35 : 0.0;
@@ -180,7 +163,8 @@ const DHD = dhdSources({
   tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;
   // (What it reflects: docs/real-sky-plan/05 phase 2.)
   c = reflects(c);`,
-  last: `  seen += c * torchOn(v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
+  // (The place's lamps: his flashlight, the gate's light 10 m behind it.)
+  last: `  seen += c * lampsOn(v_world, v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
   o = ${THROUGH('seen', 'glow')};`,
 });
 const VORTEX = vortexSources({
@@ -419,7 +403,7 @@ const PUT = (() => {
 })();
 const sum = (c: V3) => c[0] + c[1] + c[2];
 
-type Lit = { world: Shine; own: Shine; vortex: Vortex | null; level: number; ms: number };
+type Lit = { world: Shine; vortex: Vortex | null; level: number; ms: number };
 
 export class GateWorld {
   /** Its ground's colour at its foot and the DHD's (foot.ts): the scene's, each beat (glTrial.ts); how high the land is drawn under its legs, m. */
@@ -546,9 +530,9 @@ export class GateWorld {
     const color = glowColor().map((c) => c * FLICKER_MAX) as Rgb01;
     const lights = gateLights(now.lit, now.lockLit, !!passage, vortex);
     const footing = now.footing ?? 'buried';
-    const world = shineOf(lights, footing, now.exposure, color, RAISED, onWorld(lightingNow()));
-    const own = shineOf(lights, footing, now.exposure, color, RAISED, onGate(lightingNow()));
-    this.lit = world && own ? { world, own, vortex, level: Math.min(1, glowNow() / FLICKER_MAX), ms } : null;
+    // (Which of its lamps are lit and where, its waves' share: its light is lamps.ts's, the 2D's strengths in it left aside.)
+    const world = shineOf(lights, footing, 1, color, RAISED, onWorld(lightingNow()));
+    this.lit = world ? { world, vortex, level: Math.min(1, glowNow() / FLICKER_MAX), ms } : null;
     if (this.lit) this.gl.disable(this.gl.DEPTH_TEST);
     const waves = this.lit ? this.waves.now(this.quad) : null;
     this.gl.activeTexture(this.gl.TEXTURE0 + WAVES_UNIT);
@@ -564,13 +548,19 @@ export class GateWorld {
     this.warm = null;
   }
 
-  /** The gate's light given to a program that has GATE_GLSL (in use); `own`: on its own stone. */
-  shine({ u }: Made, own = false) {
-    const gl = this.gl;
+  /** Its lamps now, on its chart (lamps.ts: its light, in every program of the scene); none while it is dark. */
+  lampsNow(): GateLampsNow | null {
     const lit = this.lit;
-    if (u.u_waves) gl.uniform1i(u.u_waves, WAVES_UNIT);
-    if (u.u_gate) gl.uniform1f(u.u_gate, lit ? 1 : 0);
-    if (lit) setSpill(gl, { program: null as never, u }, { shine: own ? lit.own : lit.world, vortex: lit.vortex, low: lowFor(this.now?.footing) }, lit.level, lit.ms, null, 0);
+    if (!lit) return null;
+    const { world } = lit;
+    return {
+      centre: world.centre,
+      low: lowFor(this.now?.footing),
+      horizon: world.horizon ? { level: lit.level, color: glowColor() } : null,
+      plume: world.horizon ? plumeLamp(lit.vortex, lit.ms - (lit.vortex?.at ?? 0)) : null,
+      chevrons: world.chevrons as unknown as V3[],
+      waves: world.waves,
+    };
   }
 
   /** The gate and the kawoosh, then the DHD, as the eye at `eye` sees them (`see`: its matrix, `px`: device px a metre, a metre off). */
@@ -614,8 +604,10 @@ export class GateWorld {
     const u = faces.u;
     gl.useProgram(faces.p);
     gl.uniformMatrix4fv(u.u_see!, false, see);
-    this.shine(faces, true);
-    gl.uniform1f(u.u_own!, this.lit ? 1 : 0);
+    // (Its own light on its stone as on all else, at each pixel: lamps.ts; the 2D's at its corners off.)
+    gl.uniform1f(u.u_own!, 0);
+    // (Its corners' picture of the waves where it always was, out of the way of the rest.)
+    if (u.u_waves) gl.uniform1i(u.u_waves, WAVES_UNIT);
     gl.uniform3fv(u.u_from!, from);
     gl.uniform2f(u.u_relief!, t.relief, 0.24);
     gl.uniform2f(u.u_glass!, lightingNow().glass, lightingNow().bloom);
@@ -684,18 +676,12 @@ export class GateWorld {
    * view, as a share of the Sun's light, by colour: what the eye's meter takes of it (glSky360.ts lampLight), the eye closing for it. None unlit.
    */
   poolAt(eye: V3): V3 {
-    const lit = this.lit;
-    if (!lit?.world.horizon) return [0, 0, 0];
-    const d2 = eye[0] * eye[0] + (eye[1] - this.centre) ** 2 + eye[2] * eye[2];
-    const k = (((Math.PI * HORIZON_CD * HORIZON_RADIUS * HORIZON_RADIUS) / (HORIZON_RADIUS * HORIZON_RADIUS + d2)) * lit.level * 0.5) / SUN_LUX;
-    const color = glowColor();
-    const tint = SPILL_TINT.map((t, i) => t * color[i]!);
-    const lum = Math.max(1e-6, 0.2126 * tint[0]! + 0.7152 * tint[1]! + 0.0722 * tint[2]!);
-    return tint.map((c) => (c / lum) * k) as unknown as V3;
-  }
-
-  glows(who: { x: number; y: number; z: number }) {
-    return shineOn(this.lit?.world ?? null, who, this.lit?.level ?? 0, this.lit?.ms);
+    const numbers = gateNumbers(this.lampsNow(), Math.PI);
+    const to = [-eye[0], this.centre - eye[1], -eye[2]];
+    const l = Math.hypot(...to) || 1;
+    const { blue, orange } = gateLightAt(numbers, eye, [to[0]! / l, to[1]! / l, to[2]! / l]);
+    // (As a share of the Sun's light, on half of the land in view.)
+    return blue.map((c, i) => (c + orange[i]!) * 0.5) as unknown as V3;
   }
 
   /** How see-through the event horizon is, seen from there: from behind only, coming as one walks round to its back. */
@@ -820,9 +806,9 @@ export class GateWorld {
     // (Its shade the sky's light, blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
     // (Its shade the sky's light and the sunlit ground's, half of it, as its faces turn on the whole: light.ts groundLight.)
     gl.uniform3fv(u.u_shade!, light.ambient.map((c, i) => (c + 0.5 * (light.ground?.[i] ?? 0)) * 1.2));
-    const [glow] = shineOn(this.lit?.world ?? null, { x: DHD_AT.x, y: 0, z: DHD_AT.z }, this.lit?.level ?? 0, this.lit?.ms);
-    gl.uniform3fv(u.u_horizon!, glow.color.map((c) => c * 1.8));
-    gl.uniform3fv(u.u_shine!, toHead(DHD_AT, glow.from));
+    // (The gate's light on it is the place's lamps', at each pixel: lamps.ts. The 2D's glow none.)
+    gl.uniform3f(u.u_horizon!, 0, 0, 0);
+    gl.uniform3f(u.u_shine!, 0, 1, 0);
     gl.uniform1f(u.u_lights!, lights ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.symbols);

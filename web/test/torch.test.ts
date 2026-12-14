@@ -95,7 +95,7 @@ describe('his flashlight', () => {
     const day = on(torchNumbers({ at: lamp, to, seen: 1 }, [0, 0, 0], 5), lamp, to, 3);
     expect(day).toBeCloseTo((lit * 5) / (Math.PI * 127_000), 9);
     // (Its light added to the land's before the eye's curve, on what it reflects, as the sun's: none after it, no cap of its own.)
-    expect(source('tuner/camera/forest.ts')).toContain('+ reflects(col) * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)');
+    expect(source('tuner/camera/forest.ts')).toContain('+ reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine)');
     expect(source('tuner/camera/glTrial.ts')).toContain('  c += reflects(${kind === KIND.person ?');
     expect(TORCH_GLSL).toContain('  return lit;\n}');
     expect(source('tuner/camera/CameraTrial.tsx')).toContain('torch: torchLit ? { at: lamp, to: beam, seen: 1 } : null,');
@@ -119,14 +119,18 @@ describe('his flashlight', () => {
     expect(TORCH_GLSL).toMatch(/uniform Torch_/);
     // (No number of a world's: the light's own are in the block, the shader's only its own fixed shapes.)
     expect(TORCH_GLSL).not.toContain('${');
-    for (const file of ['tuner/camera/glTrial.ts', 'tuner/camera/forest.ts', 'tuner/camera/gateWorld.ts']) {
+    // (Through the place's lamps, lamps.ts lampsOn, which every lit program of the scene reads: sceneLight.test.ts holds each of them to it.)
+    const lamps = source('tuner/camera/lamps.ts');
+    expect(lamps).toContain('vec3 lampsOn(vec3 rel, vec3 n, float wrap, vec3 gate) { return torchOn(rel, n, wrap) + gate; }');
+    expect(lamps).toContain('export const LAMPS_GLSL = `${TORCH_GLSL}');
+    for (const file of ['tuner/camera/glTrial.ts', 'tuner/camera/forest.ts', 'tuner/camera/gateWorld.ts', 'tuner/ships/glShip.ts']) {
       const text = source(file);
-      expect(text, file).toContain('TORCH_GLSL');
-      expect(text, file).toContain('torchOn(');
+      expect(text, file).toContain('GATE_LAMPS_GLSL');
+      expect(text, file).toContain('lampsOn(');
     }
-    // The land's, the gate's stone, its engraved lines and the DHD's; the trees' and the plants' near and their impostors'.
-    expect(source('tuner/camera/gateWorld.ts').match(/torchOn\(/g)).toHaveLength(3);
-    expect(source('tuner/camera/forest.ts').match(/torchOn\(/g)).toHaveLength(2);
+    // The land's, the gate's stone, its engraved lines and the DHD's; the trees' near, their impostors' and their dots far.
+    expect(source('tuner/camera/gateWorld.ts').match(/lampsOn\(/g)).toHaveLength(3);
+    expect(source('tuner/camera/forest.ts').match(/lampsOn\(/g)).toHaveLength(3);
   });
 
   it('is a tactical light: its middle some 5°, its ring some 25°, on his right shoulder strap', () => {
