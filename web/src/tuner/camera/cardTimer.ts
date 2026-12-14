@@ -1,10 +1,15 @@
 // The graphics card's own time a frame, by its timer queries (`?timing`: docs/LAND_UP_CLOSE_PLAN.md phase 0, as the planet terrain's phase 8 timed
-// it round the renderer's draw): the whole draw one frame, the land's draws the next, the trees' the next (one timer runs at a time, never nested); medians
-// of the last few hundred frames. Nothing timed where the card has no timer (Firefox gives none). And how long its programs took to be ready.
+// it round the renderer's draw): the whole draw one frame, the land's draws the next, the trees' the next, and so on round its kinds (one timer runs at a
+// time, never nested); medians of the last few hundred frames, and of the last few of each for the debug panel (the owner: "add an info about how the
+// frametime is split between tasks in the debug panel": frameSplit.ts the processor's). Nothing timed where the card has no timer (Firefox gives none).
+// And how long its programs took to be ready. Made only with ?timing or the debug panel on (glTrial.ts `timing`).
 const KEPT = 240;
 
-const KINDS = ['all', 'land', 'trees', 'things'] as const;
-type Kind = (typeof KINDS)[number];
+/** What it times, each on a frame of its own in turn: the whole draw, then its passes (glTrial.ts). */
+export const KINDS = ['all', 'shadows', 'sky', 'land', 'trees', 'things', 'grass', 'gate', 'jumper', 'hud', 'after'] as const;
+export type Kind = (typeof KINDS)[number];
+/** How many of its last times of each the debug panel's medians are of. */
+export const RECENT = 24;
 
 export class CardTimer {
   private readonly ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
@@ -12,7 +17,7 @@ export class CardTimer {
   private open: { q: WebGLQuery; kind: Kind; frame: number } | null = null;
   private readonly pending: { q: WebGLQuery; kind: Kind; frame: number }[] = [];
   /** A frame's time, ms, by kind: the land's, the trees', what lies among them (glThings.ts), summed over their draws. */
-  private readonly sums: Record<Kind, Map<number, number>> = { all: new Map(), land: new Map(), trees: new Map(), things: new Map() };
+  private readonly sums = Object.fromEntries(KINDS.map((k) => [k, new Map<number, number>()])) as Record<Kind, Map<number, number>>;
   /** When it was made, and how long after its programs were all ready (ms); null till then. */
   private readonly born = performance.now();
   readyIn: number | null = null;
@@ -67,11 +72,11 @@ export class CardTimer {
     this.pending.length = 0;
   }
   /** The medians, ms, and how many frames each is of. */
-  medians(): Record<Kind, number> & { frames: number } {
+  medians(recent = Infinity): Record<Kind, number> & { frames: number } {
     const median = (m: Map<number, number>) => {
-      const v = [...m.values()].sort((a, b) => a - b);
+      const v = [...m.values()].slice(-recent).sort((a, b) => a - b);
       return v.length ? v[Math.floor(v.length / 2)]! : NaN;
     };
-    return { all: median(this.sums.all), land: median(this.sums.land), trees: median(this.sums.trees), things: median(this.sums.things), frames: this.sums.all.size };
+    return { ...(Object.fromEntries(KINDS.map((k) => [k, median(this.sums[k])])) as Record<Kind, number>), frames: this.sums.all.size };
   }
 }

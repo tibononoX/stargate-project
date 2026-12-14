@@ -65,7 +65,8 @@ import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED, GATE, GATED, GATE_INDEX, INDEX, SYSTEM_SEED } from './planet.ts';
 import { season } from './cover.ts';
-import type { CardTimer } from './cardTimer.ts';
+import { RECENT, type CardTimer } from './cardTimer.ts';
+import { FrameSplit, splitRows } from './frameSplit.ts';
 import { PIECE_BYTES } from './glTerrain.ts';
 import { atHeight, craftOf, flyerOf, levelled, moved as flown, turned, type Craft } from './flight.ts';
 import { MADE, RADIUS, UP, chartOfLatLon, flatAt, flyerAt, latLonAt, landReady, frameAt, gateHere, gateOff, globeHeight, gravityHere, homeAt, movedUnder, origin, outOf, planet, planetMade, recentre, spaceAt, wayTo, type Flyer, type V3 } from './globe.ts';
@@ -1190,6 +1191,8 @@ export function CameraTrial() {
     let told = { at: 0, vx: 0, vz: 0 };
     /** When each beat of the last second was. */
     let beats: number[] = [];
+    /** How each beat's time is split, the processor's (frameSplit.ts): marked only while the debug panel is on. */
+    const split = new FrameSplit();
     let last = 0;
     /** How fast the free camera may go now, m/s. */
     let flies = 0;
@@ -1277,6 +1280,12 @@ export function CameraTrial() {
     };
     const stop = onBeat((now) => {
       const { settings: s, room: size, wide, eyesWider, detail, showNodes: nodesShown, tintLevels: tinted, freeze: frozen, gridShown: gridded, animation, gateNow: g, clock, weather, placed: placedNow, headBob, flightInertia: inertia, useKey, bookKey, torchKey, bookShown, book, kept } = latest.current;
+      // (Its time split between what it does, and the card's by its passes, only while the debug panel is on: nothing timed otherwise. The owner:
+      // "add an info about how the frametime is split between tasks in the debug panel. Make the listeners/hooks ... only work if debug mode is on".)
+      const cut = kept.debug ? split : null;
+      cut?.start('Sky and clock');
+      r.split = cut;
+      r.timing(kept.debug);
       if (!skies || skies.clock !== clock || skies.weather !== weather || skies.placed !== placedNow || now - skies.at >= skyEvery(clock.speed, dayMsOf(ENV))) {
         const at = momentOf(clock, serverNow());
         skies = { clock, weather, placed: placedNow, at: now, time: at, sky: skyAt(at, weather), globe: globeAt(at, weather) };
@@ -1336,6 +1345,7 @@ export function CameraTrial() {
           w = null;
         }
       }
+      cut?.lap('The land round him');
       // (A jump asked for by the shots' script, landShot.go.)
       if (goTo) {
         const to: ShotTo = goTo;
@@ -1458,6 +1468,7 @@ export function CameraTrial() {
       ground.blocks = aboard && shipMet
         ? blocksNear(shipMet.boxes, shipFrame!, shift, him_, 2)
         : [...(gateHere() ? [...BUILT, ...shut].map(inWalker) : []), ...nearHim.posts.map((t) => roundSolid(t.x, t.z, t.r, shift)), ...rockSolids(nearHim.rocks, shift), ...shore, ...(shipMet ? blocksNear(shipMet.boxes, parked!, shift, him_, 2) : [])];
+      cut?.lap('Controls, the jumper, the DHD');
       // (Walking goes by the view, however it is turned.)
       // (Flying, the controllers' cross is the view's: flight.ts.)
       // (Nothing taken from the player till the view is drawn, nor while the menu shows: the owner's requests, 2026-12-11.)
@@ -1880,6 +1891,7 @@ export function CameraTrial() {
       } else if (!free && ask.wheel) stride = wheeled(s, stride, -ask.wheel * NOTCH);
       const tilt = Math.hypot(way.x, way.z);
       const me = (placed && belt?.m) || m;
+      cut?.lap('Walking');
       // (The ground over a couple of metres the way he goes, not its every bump.)
       const [gx, gz] = [Math.sin(me.facing), Math.cos(me.facing)];
       const grade = placed ? 0 : (groundAt(him_.x + gx * 1.5, him_.z + gz * 1.5) - groundAt(him_.x - gx, him_.z - gz)) / 2.5;
@@ -2043,6 +2055,7 @@ export function CameraTrial() {
       if (g.news.current) say(g.news.current, now + SAID);
       g.news.current = null;
       if (now > said.until) say('');
+      cut?.lap('Hints and the camera');
       // (What the keys do beside the DHD: in the view's bottom right corner, as the map has it; what happens is said in its middle.)
       // (Or what it does to the puddle jumper looked at, its ramp, its door, a seat: jumperHere.ts doesTo.)
       const shipSays = parked ? shipHintNow : '';
@@ -2423,6 +2436,7 @@ export function CameraTrial() {
         const top = `${Math.round(onScreenTop(size.w, size.h))}px`;
         if (stage.current.style.getPropertyValue('--hud-top') !== top) stage.current.style.setProperty('--hud-top', top);
       }
+      cut?.lap('Scene: its view');
       // (The small moons near as the rocks they are, from out of its air: placed from the jumper flown, else from the eye. docs/real-sky-plan/11 phase 3.)
       const eyeUp = wayTo(eye.x, eye.z);
       const eyeLand = eyeUp.map((c) => c * (RADIUS + eye.y)) as unknown as V3;
@@ -2465,6 +2479,7 @@ export function CameraTrial() {
         colors: COLORS,
         jumper: parked ? { parked, look: shipLook, presses: !ship || heightOver(ship, groundAt) < 0.3, flies: !!ship?.on, hud: hudNow ? { data: targetWords ? { ...hudNow, target: targetWords } : hudNow, show: { since: (now - hudOn) / 1000, off: ship?.on ? null : (now - hudOff) / 1000 } } : null, sky: airOver(airHere(), parked.at[1] - radioAt(parked.at[0], parked.at[2])), out: !!aloft, sun: shipSun, mark: markNow, nav: navOn && sitting ? { show: { rows: navList ?? [], scroll: nav.scroll, hover: nav.hover, picked: nav.picked, target: nav.target, here: navHere.id, card: nav.picked ? (navCard?.card ?? null) : null } } : null } : null,
       });
+      cut?.lap('After the scene');
       // (The view turns white from this very picture on. The next one is kept for the tunnel: taking it holds Firefox up for some 25 ms, which would hold the white
       // up; the tunnel breaks it into pieces, so no larger than it needs. This page's world is gone a moment later.)
       if (takes) {
@@ -2542,6 +2557,7 @@ export function CameraTrial() {
       if (where.current) where.current.textContent = `${told_(gateOff(wayTo(round.x, round.z)))} from the gate, ${free ? `flying at ${told_(flies)}/s, ${told_(high)} up, a view ${Math.round(flyingNow.current)}° wide${Math.abs(free.roll ?? 0) > 0.01 ? `, rolled ${degrees(free.roll ?? 0)}°` : ''}` : ask.view === 'eyes' ? 'first person' : `the ${ask.view} view`}${free ? '' : `, going ${speed.toFixed(1)} m/s (the keys: ${speedFor(s, 1, stride).toFixed(1)})`}`;
       const real = { m, w };
       beats = [...beats.filter((t) => t > now - 1000), now];
+      cut?.lap('Debug panel');
       if (figures.current && now - told.at >= FIGURES) {
         const gone = (now - told.at) / 1000;
         // (On the spot, what he does there.)
@@ -2617,7 +2633,9 @@ export function CameraTrial() {
           ['Looking', `${round360(-degrees(eye.yaw))}°, ${degrees(eye.pitch)}° down`],
           'The card',
           ['Frames', `${beats.length} a second, the longest ${Math.round(beats.reduce((most, b, i) => Math.max(most, i ? b - beats[i - 1]! : 0), 0))} ms`],
-          ...((c) => (c ? ([['Its time', c.ok ? ((k) => `${n(k.all, 2)} ms a frame: land ${n(k.land, 2)}, trees ${n(k.trees, 2)}, things ${n(k.things, 2)} (${k.frames} frames)`)(c.medians()) : 'no timer in this browser'], ['Ready after', `${n((c.readyIn ?? 0) / 1000, 1)} s`]] as [string, string][]) : []))(r.timer),
+          // (How its time is split: the processor's beat in laps, the card's frame by its passes. Its programs' readiness only as ?timing asked: frameSplit.ts.)
+          ...splitRows(split.split(), r.timer ? (r.timer.ok ? r.timer.medians(RECENT) : null) : { all: NaN }),
+          ...(r.timer && asked.has('timing') ? ([['Ready after', `${n((r.timer.readyIn ?? 0) / 1000, 1)} s`]] as [string, string][]) : []),
           ...(t
             ? ([
                 ['Terrain', `${t.counts.nodes} nodes, ${t.counts.patches} patches, ${Math.round((t.counts.quarters * 512) / 1000)}k triangles, ${Math.round(t.megabytes)} MB, ${(t.ms.chosen + t.ms.made + t.ms.placed).toFixed(1)} ms`],
@@ -2645,6 +2663,7 @@ export function CameraTrial() {
         );
         told = { at: now, vx: m.vx, vz: m.vz };
       }
+      cut?.finish();
     }, 'camera trial');
     return () => {
       stop();
@@ -2956,6 +2975,11 @@ export function CameraTrial() {
           <>
           <label>
             <input type="checkbox" checked={debug} onChange={(e) => setDebug(e.target.checked)} /> Debug info
+            <HelpTip label="Debug info">
+              The figures in the view&apos;s corner: where you are, how you move, the camera, the sound, the frame rate. And how each frame&apos;s time is split: the
+              processor&apos;s between what it does each beat, the graphics card&apos;s between what it draws (each pass timed on a frame of its own in turn; not
+              in Firefox, which gives no timer). Timed only while this is on.
+            </HelpTip>
           </label>
             <p className="camera-menu-where" ref={where} />
             <Section id="camera:On the planet" title="On the planet" className="camera-trial-group">

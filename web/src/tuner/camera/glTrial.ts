@@ -7,6 +7,7 @@ import { CHOICE, COVER_GLSL, COVERS, GRASSY, N_COVERS, season, THIN, tonesNow, T
 import { BODY, ENV, SEED } from './planet.ts';
 import { SHAPE } from './relief.ts';
 import { CardTimer } from './cardTimer.ts';
+import type { FrameSplit } from './frameSplit.ts';
 import { SunSeen } from './sunSeen.ts';
 import { SHAFTS, SunShafts, sunOnWindow } from './sunShafts.ts';
 import { MODEL_GLSL, SKIN_GLSL, drawModel } from '../../lib/character/glPerson.ts';
@@ -1224,8 +1225,11 @@ export class TrialRenderer {
   private readonly tones = new Float32Array(2 * N_COVERS * TONES_EACH * 3);
   private readonly summer = new Float32Array(2 * N_COVERS * TONES_EACH * 3);
   private readonly leaves = new Float32Array((EVERGREEN + 1) * 3);
-  /** The card's own time a frame, when asked (`?timing`: cardTimer.ts). */
-  readonly timer: CardTimer | null;
+  /** The card's own time a frame, by its passes, when asked (`?timing`, or the debug panel on: cardTimer.ts); and whether `?timing` asked for it. */
+  timer: CardTimer | null;
+  private readonly timingAsked: boolean;
+  /** The processor's time in the draw, its laps (frameSplit.ts): the page's, while the debug panel is on; none otherwise. */
+  split: FrameSplit | null = null;
   /** The far land's other programs tried (`?landtrials`: LAND_TRIALS 1 to 9; none unless asked), and which one draws (0: its own). */
   private readonly trials: Made[] = [];
   landTrial = 0;
@@ -1268,6 +1272,7 @@ export class TrialRenderer {
     // (The puddle jumper parked by every gate: its program asked for with the rest, the same one its renderer gets once it is parked: glProgram.ts.)
     requestProgram(gl, SHIP_VS, SHIP_FS);
     this.mounds = new MoundBlock(gl);
+    this.timingAsked = timing;
     this.timer = timing ? new CardTimer(gl) : null;
     const sources: Record<Exclude<Drawn, 'ground'>, readonly [string, string]> = {
       thing: [thingVs(HEAD, false), fs(KIND.thing)],
@@ -1521,6 +1526,14 @@ export class TrialRenderer {
 
   /** The puddle jumper, in the world's light as the land is, as the eye is open (docs/real-sky-plan/05). */
   private drawShip(see: readonly number[], v: TrialView) {
+    this.timer?.begin('jumper');
+    try {
+      this.shipDrawn(see, v);
+    } finally {
+      this.timer?.end('jumper');
+    }
+  }
+  private shipDrawn(see: readonly number[], v: TrialView) {
     const { eye } = v;
     // (Lit by the sky's light from above as much as there is air over it: high up, none of the day's sky on it nor in its glass; the planet's from below kept.)
     const skyShare = v.jumper?.sky ?? 1;
@@ -1535,8 +1548,10 @@ export class TrialRenderer {
     const off = (p: Ball) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
     const isIn = (p: Ball) => off(p) - p.r < within && off(p) + p.r > beyond && isSeen(planes, p.x, p.y, p.z, p.r);
     if (!v.eyes && beyond < 12) this.person(this.main.person, see, v);
+    this.timer?.begin('gate');
     if (!this.bare && gateHere() && isIn(STONES)) this.gate.draw(see, [eye.x, eye.y, eye.z], v.focal * v.dpr, this.canvas.width, this.canvas.height, v.light, this.dialled);
     if (!this.bare && gateHere() && isIn(STONES)) this.stand(this.main.stone, see);
+    this.timer?.end('gate');
     // (In the world's light as the land is, as the eye is open: docs/real-sky-plan/05.)
     // (The small moons near enough, as the rocks they are, in the scene's own depth: the land hides them and they the land, docs/real-sky-plan/11 phase 3.)
     for (const r of this.rocksIn) if (isIn({ x: r.at[0], y: r.at[1], z: r.at[2], r: r.reach })) this.drawRock(see, r, v);
@@ -1659,9 +1674,11 @@ export class TrialRenderer {
   /** The grass near by; with ?terrain=old the ground under it. */
   private nearLand(see: readonly number[], isIn: (p: Ball) => boolean, within: number, beyond: number) {
     const gl = this.gl;
+    this.timer?.begin('grass');
     this.use(this.main.grass, see);
     this.turf.draw(within, beyond);
     this.turf.far.draw({ u: this.use(this.main.card, see) }, within, beyond);
+    this.timer?.end('grass');
     if (!this.ground) return;
     this.use(this.ground, see);
     for (const p of this.pieces.values()) {
@@ -2021,6 +2038,7 @@ export class TrialRenderer {
     this.sky.mistLight = { fog: level, dust: level.map((c, i) => c * DUST_ALBEDO[i]!) };
     // (Its ground's textures painted for this world once, as soon as their program is ready: the land drawn without them till then.)
     this.painted?.ready(SEED);
+    this.split?.lap('Scene: getting ready');
     const t = this.timer;
     if (!t) {
       this.drawn(v);
@@ -2034,7 +2052,18 @@ export class TrialRenderer {
     } finally {
       t.end('all');
     }
+    t.begin('hud');
     this.hudOnScreen(v);
+    t.end('hud');
+  }
+  /** The card timed or not (cardTimer.ts): with ?timing always; else while the debug panel is on, its figures dropped once it is off. */
+  timing(on: boolean) {
+    const wanted = on || this.timingAsked;
+    if (wanted && !this.timer) this.timer = new CardTimer(this.gl);
+    else if (!wanted && this.timer) {
+      this.timer.clear();
+      this.timer = null;
+    }
   }
   /** From outside the jumper, its HUD low in the middle of the view, over all the rest (the owner: "in external view show the hud at the bottom of the screen"). */
   private hudOnScreen(v: TrialView) {
@@ -2120,8 +2149,12 @@ export class TrialRenderer {
     const back = v.light.from;
     this.eyeWays = [axes[0] as unknown as V3, axes[1] as unknown as V3];
     this.parkShip(v, bare);
+    // (The processor's time drawing from here on: before, what is to be drawn worked out; much is still, the card's commands each sent.)
+    this.split?.lap('Scene: drawing');
+    this.timer?.begin('shadows');
     if (!bare) this.shade(v, back);
     this.landShade(v, back);
+    this.timer?.end('shadows');
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.clearColor(this.holes ? 1 : 0, 0, this.holes ? 1 : 0, 1);
@@ -2287,10 +2320,14 @@ export class TrialRenderer {
         this.drawRock(times(shape(Math.max(0.05, d - r.reach), d + r.reach), turn), r, v);
         gl.depthRange(0, 1);
       }
+      this.timer?.begin('sky');
       if (!this.holes) this.sky.draw(v.sky, way);
+      this.timer?.end('sky');
       for (const [k, seen] of [far!, middle!, near!].entries()) {
         gl.depthRange((2 - k) / 3, (3 - k) / 3);
+        this.timer?.begin('gate');
         if (seesDisc) this.gate.disc(seen);
+        this.timer?.end('gate');
       }
       gl.depthRange(0, 1);
     } else {
@@ -2309,7 +2346,11 @@ export class TrialRenderer {
       this.onceNow = onceWay({ once: detail.once, edges: detail.edges, bare, terrain: !!this.terrain, close: !!v.close, plain: !!v.plain, holes: this.holes, grid: !!v.grid, trial: this.landTrial, has1: ready(made?.copy) && !buf?.failed.one, has2: ready(made?.pack) && ready(made?.classify) && ready(made?.colour) && !buf?.failed.once, hasSmooth: ready(made?.smooth) });
       if (this.onceNow.once && !buf!.fit(w, h, this.onceNow.once === 2)) this.onceNow = buf!.failed.one ? { once: 0, smooth: false } : { ...this.onceNow, once: 1 };
       if (discOnly) this.onceNow = { once: 0, smooth: false };
-      const skyNow = () => this.sky.draw(v.sky, way, aloft, { u_grass: grass, u_leaf: leaf, u_rock: rock, u_snow: [0.93, 0.95, 0.97] });
+      const skyNow = () => {
+        this.timer?.begin('sky');
+        this.sky.draw(v.sky, way, aloft, { u_grass: grass, u_leaf: leaf, u_rock: rock, u_snow: [0.93, 0.95, 0.97] });
+        this.timer?.end('sky');
+      };
       if (this.onceNow.once) this.landOnce([[lenses[0]!, cut * corner], [lenses[1]!, Infinity]], w, h, skyNow);
       if (!discOnly) {
         gl.depthRange(0, 0.5);
@@ -2349,7 +2390,9 @@ export class TrialRenderer {
       } else if (!this.holes) skyNow();
       for (const [k, l] of [lenses[1]!, lenses[0]!].entries()) {
         gl.depthRange((1 - k) / 2, (2 - k) / 2);
+        this.timer?.begin('gate');
         if (seesDisc) this.gate.disc(times(l, turn));
+        this.timer?.end('gate');
       }
       gl.depthRange(0, 1);
     }
@@ -2357,6 +2400,7 @@ export class TrialRenderer {
     // and the sky seen through its windshield, covered it (the owner: "It's an issue with the glass, it doesn't want to show above it"). In each range
     // the jumper was drawn in, behind what of its cockpit is nearer: glHudPane.ts.)
     this.navSeen = null;
+    this.timer?.begin('hud');
     for (const { see: s, range, parked, lift } of this.hudPasses) {
       gl.depthRange(range[0], range[1]);
       this.huds?.draw(s, parked, lift, this.hudBright);
@@ -2367,6 +2411,8 @@ export class TrialRenderer {
       this.marks?.draw(s, parked, lift, this.hudBright);
     }
     gl.depthRange(0, 1);
+    this.timer?.end('hud');
+    this.timer?.begin('after');
     // (How much of the sun's disc all that stands leaves seen, asked now: read a frame or two later.)
     // (From above the aurora's floor all the land lies under it: its picture laid over what is drawn, through the eye's curve; the sky added its own.)
     const auroraSky = seenFrom?.globe.aurora;
@@ -2378,6 +2424,7 @@ export class TrialRenderer {
     // (Its light through the gaps of the crowns and round their edges, spread from the bright sky round it: while it is up and in the view or near it.)
     const sunAt = !v.plain && !this.holes && detail.shafts > 0 && this.sunWay[1] > -0.02 ? sunOnWindow(seeSun, this.sunWay, h) : null;
     if (sunAt) this.shafts.draw(w, h, sunAt, this.sky.sunTint, (SHAFTS.strength * detail.shafts * this.sky.sunLeft) / 100);
+    this.timer?.end('after');
     // (The gate is far too small to see.)
     if (bare) return;
     const one = v.close ? times(shape(0.08, 900), turn) : see;
@@ -2403,10 +2450,14 @@ export class TrialRenderer {
       this.turf.draw(reach);
       this.turf.far.draw({ u: this.use(this.cardDepth, one) }, reach);
     };
+    this.timer?.begin('gate');
     if (gateHere()) this.gate.vortex(one, w, h, v.focal * v.dpr, (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate, () => hide(true));
+    this.timer?.end('gate');
     // What shines spreads, hidden by what stands before it.
     if (!gateHere() || !this.gate.shines || toGate > GLOWS * 2 || !isSeen(planes, STONES.x, STONES.y, STONES.z, STONES.r + 4)) return;
+    this.timer?.begin('gate');
     this.gate.spread(one, [eye.x, eye.y, eye.z], v.light, w, h, () => hide(false), this.dialled);
+    this.timer?.end('gate');
   }
 
   /**
