@@ -8,7 +8,7 @@ import { weatherAir, weatherLook } from '../../lib/weather.ts';
 import { HOME_SLOT, MOON_SLOT, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { albedoOf, covered, gateBasis, heavensAt, lawOf, litShare, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
+import { albedoOf, covered, gateBasis, heavensAt, lawOf, litShare, seenMiddle, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
 import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf, onGround } from './maps/ground.ts';
 import { groundLight, groundTurn, moonFace, neighbourLight, neighbourLightsOf, neighboursFrom, planetAsSeen, type AsDrawn, type Neighbour } from './neighbours.ts';
 import { latLonOnPlanet, moonSeed } from './otherWorld.ts';
@@ -75,7 +75,7 @@ const SUN_SIZE = 0.00465;
  * moons from where one stands (as near as they are, they are not quite where they are from the gate), lit as they are from there, as big; how much of
  * the sun a moon hides (`eclipsed`); how much of the sun's light reaches each moon (`lit`: its world's shadow).
  */
-function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; lit: number[]; heavens: Heavens; giant: SkyGiant | null; suns: SkySun[] } {
+function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; glare: SkyClock['sun']; lit: number[]; heavens: Heavens; giant: SkyGiant | null; suns: SkySun[] } {
   const h = heavensNow(time);
   const frame = frameAt(up);
   const local = (v: V3) => {
@@ -84,11 +84,14 @@ function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; lit: nu
   };
   const eye: V3 = [up[0] * RADIUS, up[1] * RADIUS, up[2] * RADIUS];
   let eclipsed = 0;
+  // (The discs before the sun, from the eye: where what is seen of it is, its glare's middle (heavens.ts seenMiddle).)
+  const covers: { way: V3; radius: number }[] = [];
   const moons: MoonView[] = h.moons.map((m) => {
     const to = m.at.map((c, i) => c - eye[i]!);
     const far = Math.hypot(...to);
     const way = to.map((c) => c / far) as unknown as V3;
     const wide = m.radius / far;
+    covers.push({ way, radius: Math.asin(Math.min(0.9999, wide)) });
     eclipsed = Math.max(eclipsed, covered(h.sunRadius, wide, Math.acos(Math.min(1, Math.max(-1, way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2])))));
     return { ...local(way), illumination: litShare(m.at, eye, h.sun), waxing: m.elongation < Math.PI, size: wide / SUN_SIZE, tint: m.tint };
   });
@@ -106,13 +109,14 @@ function clockFrom(time: number, up: V3): SkyClock & { eclipsed: number; lit: nu
     const way = to.map((c) => c / far) as unknown as V3;
     const wide = Math.min(0.9999, h.giant.radius / far);
     eclipsed = Math.max(eclipsed, covered(h.sunRadius, Math.asin(wide), Math.acos(Math.min(1, Math.max(-1, way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2])))));
+    covers.push({ way, radius: Math.asin(wide) });
     const home = inSky(eye.map((c) => -c / far) as unknown as V3);
     giant = { at: inSky(way), wide, axis: inSky(h.giant.axis), meridian: inSky(h.giant.meridian), home: [...home, RADIUS / far], face: h.giant.face };
   }
   // (Its other suns, far enough to be where they are from anywhere on it: a nearer one hiding the sun where they meet.)
   for (const s of h.suns) eclipsed = Math.max(eclipsed, s.hides);
   const suns = h.suns.map((s) => ({ at: inSky(s.way), radius: s.radius, light: sunTint(s), behind: s.behind }));
-  return { phase: h.phase, hour: h.hour, sun: local(h.sun), moons, starRotation: 0, eclipsed, lit: h.moons.map((m) => sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS)), heavens: h, giant, suns };
+  return { phase: h.phase, hour: h.hour, sun: local(h.sun), glare: local(seenMiddle(h.sun, h.sunRadius, covers)), moons, starRotation: 0, eclipsed, lit: h.moons.map((m) => sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS)), heavens: h, giant, suns };
 }
 /** The sky at a moment, as the game works it out (src/tuner/skies.ts does the same); `there`: elsewhere on the planet than at the gate, its hour and its light with it, the clouds going on (`was`). */
 export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: SkyNow }): SkyThere {
@@ -137,6 +141,7 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     look,
     picked: there ? there.was.picked : ++picked,
     sun: way(clock.sun),
+    glare: way(clock.glare),
     moons,
     // (The stars where they are among the bodies: from the land's ways to the system's, by columns.)
     stars: clock.heavens.axes.flat(),
@@ -609,7 +614,7 @@ function moonDrawn(albedo: number, law: PhaseLaw): AsDrawn {
  * The sky's bodies from the eye out in space (docs/real-sky-plan/10 phase 6; m, from the planet's middle, in its land's frame), in the sky's ways there (`up`:
  * the planet's up under the eye): the sun where it is from there and as big, its light there beside the planet's; its other suns the same; its planets.
  */
-export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'sunRadius' | 'sunLight' | 'suns' | 'planets'> {
+export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'glare' | 'sunRadius' | 'sunLight' | 'suns' | 'planets'> {
   const frame = frameAt(up);
   const inSky = (v: V3): V3 => {
     const [across, high, back] = outOf(frame, v);
@@ -617,7 +622,8 @@ export function skyFrom(h: Heavens, eye: V3, up: V3): Pick<SkyNow, 'sun' | 'sunR
   };
   const sun = sunFrom(h, eye);
   const suns = sunsFrom(h, eye).map((s, i) => ({ at: inSky(s.way), radius: s.radius, light: sunTint({ ...h.suns[i]!, share: s.share }), behind: s.behind }));
-  return { sun: inSky(sun.way), sunRadius: sun.radius, sunLight: sun.light, suns, planets: planetsFrom(h, eye) };
+  // (Its glare from its middle: what hides it out here is not worked out yet.)
+  return { sun: inSky(sun.way), glare: inSky(sun.way), sunRadius: sun.radius, sunLight: sun.light, suns, planets: planetsFrom(h, eye) };
 }
 /** A moon's face to its planet (neighbours.ts, which a page loads only through here). */
 export { moonFace, moonSeed };
