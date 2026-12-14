@@ -8,7 +8,7 @@ import { CABIN, DOWN, LAMPS_AT, LAMPS_TIME, cabinFor, PARKED_LOOK, PARKING, STAN
 import { BULKHEAD, FLOOR } from '../src/tuner/ships/cabin.ts';
 import { APRON, KAWOOSH, KAWOOSH_MARGIN, SHIP_MARGIN, SHIP_ROOM, SHIP_SPOT, clearBy, clearOfGate, onShip } from '../src/tuner/camera/land.ts';
 import { RAMP, rampDown } from '../src/tuner/ships/ramp.ts';
-import { WORLD_FS, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
+import { WORLD_FS, WORLD_VS, intoShip, outOfShip, parkedMatrix } from '../src/tuner/ships/glShip.ts';
 import { SHIP_GRASS } from '../src/tuner/camera/turf.ts';
 import { JUMPER } from '../src/tuner/ships/shape.ts';
 
@@ -61,11 +61,41 @@ describe('the jumper parked in Play in 3D', () => {
     for (const u of ['uniform vec3 u_direct;', 'uniform vec3 u_ambient;', 'uniform vec3 u_groundLight;', 'uniform vec2 u_adapted;', 'vec3 asSeen(vec3 x)', 'vec3 reflects(vec3 c)'])
       expect(WORLD_FS, u).toContain(u);
     expect(WORLD_FS).toContain('vec3 open_(vec3 n) { return u_ambient * (0.5 + 0.5 * n.y) + u_groundLight * (0.5 - 0.5 * n.y); }');
-    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0));');
-    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp));');
+    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) + u_direct * max(nl, 0.0) * v_shine.w + lamps_(n));');
+    expect(WORLD_FS).toContain('vec3 lit = reflects(col) * (open_(n) * min(day, 1.0) + u_direct * sun + LUX(lamp) + lamps_(n));');
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
     expect(trial).toContain('{ ...v.light, adapt: this.sky.adapt, cd: this.eyeOpen > 0 ? this.eyeOpen / SUN_CD : 0 }');
     expect(trial).not.toContain('shipDay');
+  });
+
+  it('takes the place’s lamps and the air before it as the land does, out of its own frame into the chart’s (docs/real-sky-plan/09)', () => {
+    // (The owner, 2026-12-14: "The jumper isn't lit by the flashlight", then "Can't we have a common renderer for everything in the world?": lamps.ts,
+    // the flashlight's and the gate's light in the blocks every program of the scene reads; glsl.ts round_, the air.)
+    expect(WORLD_FS).toContain('uniform Torch_');
+    expect(WORLD_FS).toContain('uniform Gate_');
+    expect(WORLD_FS).toContain('vec3 lamps_(vec3 n) { return lampsOn(v_chart, v_chart - u_eyeAt, mat3(u_park) * n, 0.0); }');
+    expect(WORLD_FS).toContain('vec3 seen_(vec3 x, float shows) { return asSeen(x * v_shine.rgb + v_air.rgb * shows); }');
+    expect(WORLD_VS).toContain('  v_chart = (u_park * vec4(q, 1.0)).xyz;\n  round_(v_chart);');
+    // (Its own frame to the chart's as outOfShip turns it: the matrix the chart's view is made with.)
+    for (const yaw of [0, 0.7, Math.PI, -2.1]) {
+      const parked = { at: [3, 1, -2] as const, yaw };
+      const m = parkedMatrix(parked);
+      const p: V3 = [0.4, 2, -1.3];
+      const viaMatrix = [0, 1, 2].map((r) => m[r]! * p[0] + m[4 + r]! * p[1] + m[8 + r]! * p[2] + m[12 + r]!) as unknown as V3;
+      expect(near(viaMatrix, outOfShip(parked, p), 1e-12)).toBe(true);
+    }
+    const ship = readFileSync(new URL('../src/tuner/ships/glShip.ts', import.meta.url), 'utf8');
+    expect(ship).toContain('gl.uniformMatrix4fv(u.u_park!, false, parkedMatrix(parked));');
+    // (Its eye in its own frame named apart: the scene gives its programs u_eye as the eye's opening.)
+    expect(WORLD_FS).not.toMatch(/\bu_eye\b/);
+    // (Every face of it in the lamps: the glass's tint, the lamps', the beacon's, the nozzles' and the headlight's too; all through the air, nothing
+    // past it; the sun where the land leaves it.)
+    expect(WORLD_FS.split('lamps_(n)').length - 1).toBe(7);
+    expect(WORLD_FS).not.toMatch(/[^_]asSeen\(CD|o = vec4\(asSeen/);
+    expect(WORLD_FS).toContain('u_direct * max(nl, 0.0) * v_shine.w');
+    // (Its program given the scene's uniforms with every other's each beat.)
+    const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
+    expect(trial).toContain('...(this.ship?.lit ? [this.ship.lit] : [])]) {');
   });
 
   it('meters the eye inside by its cabin: all of it within, none outside, its lamps’ light and its openings’ share of the day', () => {

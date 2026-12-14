@@ -23,7 +23,7 @@ import { planetMade } from './globe.ts';
 import { COVERS, coverShares, NOT_ON_MAPS } from './coverMap.ts';
 import { drawnGround, type Terrain } from './glTerrain.ts';
 import { TREE_OF_GLSL, TREE_SEEN_GLSL } from './treePlacesGlsl.ts';
-import { TORCH_GLSL } from './torch.ts';
+import { GATE_LAMPS_GLSL } from './lamps.ts';
 import { TURF_GLSL } from './turf.ts';
 import { GROUPS, GROUPS_GLSL, GROUP_LAYERS, groupReach, groupTrees } from './forestGroups.ts';
 
@@ -204,7 +204,7 @@ ${SHOWN_GLSL}
 ${TREE_GLSL}
 ${yearGlsl(depth)}
 ${SPIN}
-${depth ? '' : LIT + TORCH_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL}
 out vec4 o;
 void main() {
   int is_ = yearOf(v_mat, v_k);
@@ -226,9 +226,9 @@ ${
   vec3 world = normalize(spin(n, v_how.x));
   vec3 way = normalize(v_at - u_eyeAt);
   float open_ = openAt(v_at, world) * v_shine.w;
-  // (His flashlight's light, torch.ts: through the leaves a little, less of it inside the crown.)
+  // (The place's lamps, lamps.ts: his flashlight, the gate's light; through the leaves a little, less of it inside the crown.)
   // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
-  o = vec4(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn(v_at, v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -306,7 +306,7 @@ ${depth ? '' : OPEN_GLSL}
 ${SHOWN_GLSL}
 ${impostorGlsl(true)}
 ${SPIN}
-${depth ? '' : LIT + TORCH_GLSL}
+${depth ? '' : LIT + GATE_LAMPS_GLSL}
 out vec4 o;
 void main() {
   if (!shownBy(vec2(v_gone, v_how.w))) discard;
@@ -330,7 +330,7 @@ ${
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
   vec3 own_ = (is_ > 0 ? yearColour(v_year, is_, k_) : col * mix(vec3(1.0), v_own.rgb, foliage)) * v_how.y;
-  o = vec4(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(aired(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_) + reflects(own_) * ao * lampsOn(at, at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -355,6 +355,7 @@ uniform int u_nearOf[${POOL.length}];
 // Each tree's look now (treeYear.ts impostorLooks): how many of its leaves are on it, its tint against its woods'.
 uniform vec4 u_looks[${2 * POOL.length}];
 uniform vec3 u_eyeAt;
+${GATE_LAMPS_GLSL}
 uniform float u_zoom;
 uniform float u_reach;
 // The window, px.
@@ -464,6 +465,8 @@ void main() {
   vec3 from_ = litLight(vec3(own.y), 0.0, ${DOT_UP}, 1.0, 1.0, behind, v_shine.w);
   vec3 more = litLight(vec3(own.y), 1.0, ${DOT_UP}, 1.0, 1.0, behind, v_shine.w) - from_;
   float always = dot(from_ - shade, vec3(1.0)) / max(dot(more, vec3(1.0)), 1e-5);
+  // (The place's lamps on it, as on a near tree's leaves, its side to the eye: lamps.ts.)
+  shade += lampsOn(centre, centre - u_eyeAt, normalize(u_eyeAt - centre), 0.6);
   float line = ((u_tops[kind] - sphere.y) * size - shadeUnder(treeGround(a_tree), treeThick(a_tree), own.z)) / r;
   // The air before it, as the land's: what it leaves of the light by colour, what it adds of its own (glsl.ts airAt), before the eye's curve.
   vec3 left = v_shine.rgb;

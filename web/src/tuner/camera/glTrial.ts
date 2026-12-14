@@ -21,8 +21,8 @@ import { STONE_NAMES, textureNow } from '../../lib/gate3d/texture.ts';
 import { HORIZON_RADIUS } from '../../lib/gateShine.ts';
 import { backMesh, sideMesh } from '../models/gateBack.ts';
 import { STAND_GLSL, standMesh } from './stands.ts';
-import { CENTRE, DHD_AT, GateWorld, KEYS, centreFor, spillExposure, type GateNow, type Made } from './gateWorld.ts';
-import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GATE_GLSL, GLOWS, LAND_SHADOW_GLSL, LAND_SHADOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
+import { CENTRE, DHD_AT, GateWorld, KEYS, WAVES_UNIT, centreFor, type GateNow, type Made } from './gateWorld.ts';
+import { CORNER_GLSL, FAR_SHADOWS, GATE_CORNER_GLSL, GLOWS, LAND_SHADOW_GLSL, LAND_SHADOWS, OPEN_GLSL, OWN_SHADOWS, ROUND_GLSL, SHADOWS, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 /** The texture unit of the land's own shadow's map (glsl.ts LAND_SHADOW_GLSL): one no other uses (0 to 15 are taken, the sky's pictures on 1 and 2); WebGL2 gives 32 at least. */
 const LAND_UNIT = 16;
 /** The same map again, read as plain depths by the vertex shaders (glsl.ts LAND_SHADOW_VS_GLSL): through a sampler of its own, that compares nothing. */
@@ -64,13 +64,14 @@ import { Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, nameOf, treeOf, TRUNK } from './treePlaces.ts';
 import { CARD_DEPTH_FS, CARD_PIXEL_GLSL, CARD_READ_GLSL, CARD_TONE, CARD_UNIT, FADED_GLSL, STRAW_TONE, TONE_MOST, TUFT_FEEDBACK, cardVs } from './grassCards.ts';
 import { TUFT_VS, TURF_GLSL, Turf, bladeVs } from './turf.ts';
-import { TORCH_GLSL, TorchBlock, torchPool, type TorchNow } from './torch.ts';
+import { TorchBlock, torchPool, type TorchNow } from './torch.ts';
+import { GATE_LAMPS_GLSL, GateBlock } from './lamps.ts';
 import { DUST_ALBEDO } from '../../lib/atmosphere.ts';
 import { MOUNDS, MOUNDS_GLSL, MoundBlock } from './mounds.ts';
 import { BULGE_REACH, BULGES_GLSL, CONTACT } from './bulges.ts';
 import { bindWorld } from './worldBlock.ts';
 import { WORLD_GLSL } from './worldGlsl.ts';
-import { ShipRenderer, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
+import { ShipRenderer, WORLD_FS as SHIP_FS, WORLD_VS as SHIP_VS, outOfShip, type Parked, type ShipLook } from '../ships/glShip.ts';
 import { levelFor, type Level } from '../ships/detail.ts';
 import { DOWN, cabinFor, jumperAt } from './jumperHere.ts';
 
@@ -525,9 +526,8 @@ uniform vec3 u_around;
 #define LIGHT_GROUND landGround_` : ''}
 ${STONE_GLSL}
 ${LAND_SEEN_GLSL}
-${kind === KIND.person ? '' : GATE_GLSL}
-${once ? '' : TORCH_GLSL}
-${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];\n// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
+${GATE_LAMPS_GLSL}
+${kind === KIND.person ? '// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : ''}
 ${kind === KIND.far || kind === KIND.ground || kind === KIND.stone || kind === KIND.person ? '' : 'in vec3 v_blue;\nin vec3 v_orange;'}
 float tone(float v, float w) { float e = max(fwidth(v), w); return smoothstep(-e, e, v); }
 ${kind === KIND.far ? `// Its own place's climate (docs/LAND_UP_CLOSE_PLAN.md phase 1: no country of the gate's): its warmth at the sea's level and its rain, its patch's
@@ -795,9 +795,8 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
   float rim = 1.0 - dot(n, eye);
   light += (all - dim) * 0.55 * (1.0 - lit) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * (1.0 - deep);
   float glint = tone(dot(n, normalize(from + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * (1.0 - dark) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
-  vec3 grey = mix(own, vec3(dot(own, vec3(0.3, 0.6, 0.1)) + 0.05), 0.5);
-  vec3 glow = grey * u_glow[0] * (0.2 + 1.7 * tone(dot(n, u_glowFrom[0].xyz) - 0.5 * dark + u_glowFrom[0].w, 0.002)) + grey * u_glow[1] * (0.14 + 1.2 * tone(dot(n, u_glowFrom[1].xyz) - 0.5 * dark + u_glowFrom[1].w, 0.002));
-  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all * glint * 0.6 + glow;
+  // (The gate's light on him as on all else: the place's lamps, after this.)
+  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all * glint * 0.6;
 }
 ${once ? FROM_G_GLSL : ''}
 void main() {
@@ -884,13 +883,9 @@ ${kind === KIND.far ? `  // Elsewhere on the planet, and from high up: its own s
     // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
     c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, open_), planet);
   }` : ''}
-${kind === KIND.person ? '' : `  // The gate's own light, the event horizon's waves thrown over it, on what it reflects, with the sun's and the sky's (gateWorld.ts spillExposure).
-  if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
-${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
-    c += reflects(min(own_, vec3(1.0))) * (v_blue * shimmer(v_at) + v_orange);
-  }`}
-${once ? '' : `  // His flashlight's light (torch.ts), on what it reflects, with the sun's and the sky's; through what is thin, a little from behind.
-  c += reflects(${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'}) * torchOn(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'});`}
+  // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
+  // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
+  c += reflects(${kind === KIND.person ? 'mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002))' : 'min(own_, vec3(1.0))'}) * ${kind === KIND.ground || kind === KIND.stone || kind === KIND.far || kind === KIND.person ? `lampsOn(v_at, ${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'}, n, 0.6 * v_thin)` : `lampsOn(v_at - u_eyeAt, n, ${kind === KIND.speck ? '0.5' : '0.6 * v_thin'}, gateLight(v_at, v_blue, v_orange))`};
 ${kind === KIND.far ? '  // (The mist of its valleys is the gate country\'s, not the sea\'s.)\n  vec3 through_;\n  vec4 v_air = airAt(v_at, way, off, home, through_);\n  vec4 v_shine = vec4(through_, 1.0);\n  vec3 lin_ = c;\n' : ''}  // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine.rgb + v_air.rgb);
 ${kind === KIND.far ? `  if (${cover === 7 ? 'false' : 'u_globe.x > 0.0'}) {
@@ -1236,6 +1231,9 @@ export class TrialRenderer {
     this.gl = gl;
     bindWorld(gl);
     this.torch = new TorchBlock(gl);
+    this.gateLamps = new GateBlock(gl);
+    // (The puddle jumper parked by every gate: its program asked for with the rest, the same one its renderer gets once it is parked: glProgram.ts.)
+    requestProgram(gl, SHIP_VS, SHIP_FS);
     this.mounds = new MoundBlock(gl);
     this.timer = timing ? new CardTimer(gl) : null;
     const sources: Record<Exclude<Drawn, 'ground'>, readonly [string, string]> = {
@@ -1420,11 +1418,6 @@ export class TrialRenderer {
     this.gl.uniform2f(u.u_from!, v.aside, v.from);
     this.gl.uniform4fv(u.u_bones!, v.skin);
     if (u.u_there) this.gl.uniform1f(u.u_there, v.there ?? 1);
-    if (u.u_glow) {
-      const glows = this.gate.glows(v.who);
-      this.gl.uniform4fv(u.u_glowFrom!, glows.flatMap((l) => [...l.from, l.round]));
-      this.gl.uniform3fv(u.u_glow, glows.flatMap((l) => l.color));
-    }
     drawModel(this.gl, v.model);
   }
   private stones(made: Made, see: readonly number[]) {
@@ -1825,6 +1818,8 @@ export class TrialRenderer {
 
   /** His flashlight's numbers, which every program of the scene reads (torch.ts). */
   private readonly torch: TorchBlock;
+  /** The gate's lamps' numbers, which every program of the scene reads (lamps.ts). */
+  private readonly gateLamps: GateBlock;
   /** The near rocks' lips, seen in depth by the land (mounds.ts). */
   private readonly mounds: MoundBlock;
 
@@ -1945,8 +1940,9 @@ export class TrialRenderer {
     const toGate = Math.max(1.2, Math.hypot(eye.x, eye.y - centre, eye.z) - 1);
     const disc = { ...STONES, x: 0, y: centre, z: 0, r: HORIZON_RADIUS + 6 };
     const seesDisc = origin.atGate && isSeen(planesOf(times(shape(0.08, 70_000), turn)), disc.x, disc.y, disc.z, disc.r);
-    // (Its lamps as strong as they are, the eye as open as it is: gateWorld.ts spillExposure.)
-    this.gate.prepare({ ...v.gate, exposure: spillExposure(this.eyeOpen) }, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
+    this.gate.prepare(v.gate, v.now, seesDisc ? (2 * HORIZON_RADIUS * v.focal * v.dpr) / toGate : 0);
+    // (Its lamps as strong as they are, the eye as open as it is, for every program of the scene: lamps.ts; none where the chart is not the gate's.)
+    this.gateLamps.set(origin.atGate ? this.gate.lampsNow() : null, this.eyeOpen);
     this.gate.from([eye.x, eye.y, eye.z]);
     if (this.terrain) {
       // (To the horizon, the land's highest beyond it: the terrain is the whole planet.)
@@ -2020,7 +2016,7 @@ export class TrialRenderer {
     this.gate.footHigh = (groundAt(-GATE_LEGS, 0) + groundAt(GATE_LEGS, 0)) / 2;
     leavesNow(this.tones, tonesNow(ENV, SEED, 0, this.summer), this.leaves);
     const onceAll = this.onceMade ? Object.values(this.onceMade).filter((m) => m.p) : [];
-    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all]) {
+    for (const made of [...Object.values(this.main), ...this.trials, ...onceAll, ...(this.ground ? [this.ground] : []), this.depth.grass, this.depth.thing, this.cardDepth, this.tufts, ...this.gate.all, ...this.forest.all, ...this.things.all, ...(this.ship?.lit ? [this.ship.lit] : [])]) {
       const { p, u } = made;
       gl.useProgram(p);
       shadows.forEach(({ see }, i) => {
@@ -2052,9 +2048,9 @@ export class TrialRenderer {
       // (The grass's blades under the season's snow as the ground at one's feet: how much colder than its summer it is now, turf.ts.)
       if (u.u_drop) gl.uniform1f(u.u_drop, seasonDrop());
       if (u.u_wind) gl.uniform4f(u.u_wind, ...v.wind, gone);
-      if (u.u_gate) this.gate.shine(made);
-      // (Its light and its clearing only where the chart is the gate's: elsewhere it is far.)
-      if (u.u_gate && !origin.atGate) gl.uniform1f(u.u_gate, 0);
+      // (The event horizon's waves as it throws them, for the gate's light: its numbers in their block, lamps.ts.)
+      if (u.u_gateWaves) gl.uniform1i(u.u_gateWaves, WAVES_UNIT);
+      // (Its clearing only where the chart is the gate's: elsewhere it is far.)
       if (u.u_gateAt) gl.uniform2f(u.u_gateAt, ...((origin.atGate ? [0, 0] : [1e6, 1e6]) as [number, number]));
       this.sky.setSky(made, v.sky);
       this.sky.setGlobe(made, aloft ?? null);

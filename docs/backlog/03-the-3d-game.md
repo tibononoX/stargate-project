@@ -100,6 +100,13 @@ Waits on: the owner, step by step (the 2D game's worlds change with the last ite
   do. To settle with the owner, if it matters.
 Waits on: its turn (the shadow), the owner (the rest).
 
+### The gate's light set by hand (the owner, 2026-12-14: "give me sliders to edit the gate's light and color, but later")
+Sliders for Play in 3D's gate light: how bright the event horizon is (camera/lamps.ts HORIZON_CD, 10,000 cd/m²), the kawoosh (KAWOOSH_CD, as the
+horizon) and a lit chevron (CHEVRON_CD, 150 cd), and their colours (now the horizon's own picture's, lib/horizonGlow.ts glowColor; the kawoosh's
+lib/gateSpill.ts PLUME_COLOR; the chevrons' lib/gateLight.ts CHEVRON_LIGHT), with "Save as new defaults" as every editor of the game's numbers
+(CLAUDE.md). What is there: the gate's light Play in 3D's own, its numbers in one block every program reads (docs/real-sky-plan/09).
+Waits on: the owner (later).
+
 ### The character's left-outs (docs/character-plan/02-phase-4-better-people-done-2026-12-07-fo.md, "Left out for now")
 Touch controls; bumping into one another; suits for airless worlds and under the sea; bumping into plants and stones (once they are redone,
 docs/GROUND_PLAN.md); climbing the gate itself and its posts. And a DHD on Earth, if the owner wants one (docs/DHD_PLAN.md, "Later"; his hand on its
