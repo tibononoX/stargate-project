@@ -233,3 +233,23 @@ describe('the sunlit ground round the eye, lighting the shade (docs/real-sky-pla
     expect(source('gateWorld.ts')).toContain('(c + 0.5 * (light.ground?.[i] ?? 0)) * 1.2');
   });
 });
+
+describe('every moon lighting the air and the land (docs/real-sky-plan/05 phase 4)', () => {
+  it('scatters each moon in the sky, lights the land near and far by each, meters the land by them all: not the brightest alone', () => {
+    const globe = source('globeGlsl.ts');
+    expect(globe).toContain('uniform vec3 u_moonAt[${MOONS_LIT}];\nuniform vec4 u_moonLight[${MOONS_LIT}];');
+    // (In the sky: each moon's phases once along a way, its light at every step.)
+    expect(globe).toContain('      S += u_moonLight[m].rgb * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);');
+    // (On the land: each through the air its own way, the strongest of all down its way, the rest as level ground has them.)
+    expect(globe).toContain('      vec3 moon = carried(u_moonAt[m], d, u_chart[1]) * u_chart;');
+    expect(globe).toContain('        ambient += direct * max(0.0, from.y);');
+    expect(globe).not.toMatch(/u_moonAt[^[]/);
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('gl.uniform4fv(u.u_moonLight, Array.from({ length: MOONS_LIT }, (_, i) => globe.moonLights[i])');
+    expect(sky).toContain('      for (const m of g.moonLights) {');
+    const world = source('world.ts');
+    expect(world).toContain('  return all.sort((a, b) => b.k - a.k).slice(0, MOONS_LIT).map(({ at, light, which }) => ({ at, light, which }));');
+    expect(world).not.toContain('moonLightOf(');
+    expect(source('glTrial.ts')).toContain('    const moons = globe.moonLights.map((m) => ({ at: v.sky!.moons[m.which]?.at ?? m.at, light: m.light }));');
+  });
+});

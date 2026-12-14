@@ -1837,8 +1837,9 @@ export class TrialRenderer {
       if (!twin.at.has(key)) twin.at.set(key, skyLightAt(air, 0, key / 100, twin.many));
       return twin.at.get(key)!;
     };
-    const moon = globe.moonLight.which >= 0 ? { at: v.sky.moons[globe.moonLight.which]?.at ?? globe.moonLight.at, light: globe.moonLight.light } : null;
-    return starLight({ sun: v.sky.sun, moon, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });
+    // (Every moon, its way where the eye is, as the sky has it.)
+    const moons = globe.moonLights.map((m) => ({ at: v.sky!.moons[m.which]?.at ?? m.at, light: m.light }));
+    return starLight({ sun: v.sky.sun, moons, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });
   }
 
   draw(view: TrialView) {
@@ -1852,7 +1853,7 @@ export class TrialRenderer {
     const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) } };
     // (What the land round the eye reflects on the whole, for the eye's meter: landAround.)
     this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];
-    this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun };
+    this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun, moons: view.globe?.moonLights.map((m) => ({ ...m, up: view.sky?.moons[m.which]?.at[1] })) };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)

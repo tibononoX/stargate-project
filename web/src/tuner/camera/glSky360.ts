@@ -6,7 +6,7 @@ import { parseColor } from '../../lib/glPath.ts';
 import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
-import { AIR_GLSL, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
+import { AIR_GLSL, GLOBE_GLSL, MANY, MOONS_LIT, TONE_GLSL } from './globeGlsl.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
@@ -703,6 +703,13 @@ export class Sky360 {
       const sunHere = Math.max(0, mu);
       const skyHere = this.skyLightOn(g.air, 0, mu) ?? [0, 0, 0];
       const landLit = sunLeft(g.air, 0, mu).map((c, i) => g.star[i]! * (1 - this.view.eclipsed) * (c * sunHere + skyHere[i]!));
+      // (And every moon's, its own way through the air there: by night the land's light.)
+      for (const m of g.moonLights) {
+        const up = Math.max(-1, Math.min(1, air.up.reduce((s, c, i) => s + c * m.at[i]!, 0)));
+        const left = sunLeft(g.air, 0, up);
+        const sky = this.skyLightOn(g.air, 0, up) ?? [0, 0, 0];
+        for (let i = 0; i < 3; i++) landLit[i]! += g.star[i]! * m.light[i]! * (left[i]! * Math.max(0, up) + sky[i]!);
+      }
       const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;
       if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);
       // (The sky's colour over the horizon, for the land's shade.)
@@ -931,8 +938,9 @@ export class Sky360 {
     }
     if (u.u_manyOn) gl.uniform1f(u.u_manyOn, this.many?.of === a ? 1 : 0);
     // The brightest moon's light on the air at night; the air's own glow.
-    if (u.u_moonLight) gl.uniform4f(u.u_moonLight, ...globe.moonLight.light, globe.moonLight.light.some((c) => c > 0) ? 1 : 0);
-    if (u.u_moonAt) gl.uniform3fv(u.u_moonAt, globe.moonLight.at);
+    // (Every moon, the brightest first: its light, whether it is there; its way.)
+    if (u.u_moonLight) gl.uniform4fv(u.u_moonLight, Array.from({ length: MOONS_LIT }, (_, i) => globe.moonLights[i]).flatMap((m) => (m ? [...m.light, 1] : [0, 0, 0, 0])));
+    if (u.u_moonAt) gl.uniform3fv(u.u_moonAt, Array.from({ length: MOONS_LIT }, (_, i) => globe.moonLights[i]).flatMap((m) => (m ? [...m.at] : [0, 1, 0])));
     if (u.u_airglow) gl.uniform3fv(u.u_airglow, globe.airglow.light);
     if (u.u_glowAt) gl.uniform2f(u.u_glowAt, ...globe.airglow.at);
     // (The land's light in the sky's units, as the eye is open (globeGlsl.ts starLitAt): the sky's exposure times its adaptation; an eclipse's share.)

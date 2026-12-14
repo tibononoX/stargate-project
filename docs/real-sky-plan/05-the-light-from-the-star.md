@@ -107,7 +107,14 @@ One at a time, each with the owner's OK before the next.
    the many-scattering table's ground reflects 25 % under every air (Hillaire's), a bit much over dark woods; the puddle jumper's shader its own
    look, given a day as the 2D's from this light (glTrial.ts `shipDay`), till it is lit as the land is.
 4. **The other bodies' light.** Every moon (not only the brightest), a giant the world goes round, a second star, from shared sky.ts
-   `systemSky`; on the land, in the sky and in the eye's meter; eclipses dimming each.
+   `systemSky`; on the land, in the sky and in the eye's meter; eclipses dimming each. Every moon done (2026-12-14): world.ts `moonLightsOf`, up to
+   three (`MOONS_LIT`: a world has up to three; over 300 worlds, the second half as bright as the first on most, nine in ten up to 0.9 of it), each a
+   Lambert sphere by its phase, none in the planet's shadow; each scattered in the sky (globeGlsl.ts airLight), each lighting the land near and far
+   through the air its own way (light.ts `starLight`, globeGlsl.ts `starLitAt`: the strongest of the sun and the moons down its way, the rest as level
+   ground has them), each in the eye's meter. Seen on world 3000 at 23 h: its brightest moon set (-13°), the next nearly as bright at 67°, which
+   lights the land now (the brightest alone had: the land lit by a moon under the horizon). The giant and a second star wait on their being drawn:
+   Play in 3D's sky has neither yet (docs/REAL_SKY_PLAN.md item 6); over 300 worlds 66 go round a giant, 26° to 106° across in their sky, its full
+   light 2 to 21 % of their sunlight, and 62 have a close pair or a triple.
 5. **The night and what lights it besides.** Starlight and the airglow on the land; the torch and the gate's spill in the same units (their light
    in lumens, under the same exposure, no more the 2D's night factor).
 6. **The air between the eye and the land.** The land's own aerial perspective: what the air takes and what it adds along the way (its

@@ -75,9 +75,9 @@ const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
  * what the eye takes as it takes the sky's. The shadows the stronger's (the sun's, at night the moon's), the weaker's
  * light on level ground with the sky's. Nothing else: no light of the 2D's, none when nothing shines.
  */
-export function starLight({ sun, moon, star, eclipsed, through, sky, eye }: {
+export function starLight({ sun, moons, star, eclipsed, through, sky, eye }: {
   sun: V3;
-  moon: { at: V3; light: V3 } | null;
+  moons: readonly { at: V3; light: V3 }[];
   star: V3;
   eclipsed: number;
   through: (sine: number) => V3;
@@ -90,12 +90,14 @@ export function starLight({ sun, moon, star, eclipsed, through, sky, eye }: {
   let ambient = times(sunLight, sky(sun[1]));
   let direct = sunDirect;
   let from = sun;
-  if (moon && moon.at[1] > -0.1) {
+  // (Every moon, each through the air its own way: the strongest of them all down its way, the rest as they light level ground.)
+  for (const moon of moons) {
+    if (!(moon.at[1] > -0.1)) continue;
     const moonLight = times(scaled(star, k), moon.light);
     const moonDirect = times(moonLight, through(moon.at[1]));
     ambient = plus(ambient, times(moonLight, sky(moon.at[1])));
-    if (lum(moonDirect) > lum(sunDirect)) {
-      ambient = plus(ambient, scaled(sunDirect, Math.max(0, sun[1])));
+    if (lum(moonDirect) > lum(direct)) {
+      ambient = plus(ambient, scaled(direct, Math.max(0, from[1])));
       [direct, from] = [moonDirect, moon.at];
     } else ambient = plus(ambient, scaled(moonDirect, Math.max(0, moon.at[1])));
   }

@@ -9,6 +9,8 @@ import { SEA_GLSL } from './coasts.ts';
 import { CHANGING, CHOICE, COVER_GLSL, COVERS, FAR_SOFT, GRASSY, N_COVERS, SNOW, THIN, WOODED } from './cover.ts';
 /** The light scattered many times: its table's side (glSky360.ts Sky360). */
 export const MANY = 32;
+/** So many moons light the air and the land at most, the brightest first (world.ts moonLightsOf): a world has up to three. */
+export const MOONS_LIT = 3;
 import { HOME, MIDS } from './globe.ts';
 import { FACE, LEVELS, TILE, TILE_SIDE, WARP } from './globeMap.ts';
 import { FULL, NONE, SLOTS } from './lod.ts';
@@ -221,9 +223,10 @@ uniform sampler2D u_through;
 // The light scattered many times, per unit of scattering (Hillaire 2020: by the sun's height there and the height); whether its table is there.
 uniform sampler2D u_manyTimes;
 uniform float u_manyOn;
-// The brightest moon in the night: its way, as the planet has it; its light on the air, as a share of the star's (none: a 0).
-uniform vec3 u_moonAt;
-uniform vec4 u_moonLight;
+// Its moons, the brightest first (world.ts moonLightsOf): each one's way, as the planet has it; its light on the air, as a share of the star's; whether
+// it is there (none: its a 0, and those after it).
+uniform vec3 u_moonAt[${MOONS_LIT}];
+uniform vec4 u_moonLight[${MOONS_LIT}];
 // The air's own glow at night (airglow): its light per radius in the middle of its layer, of its own (not the star's); the layer's middle and half width.
 uniform vec3 u_airglow;
 uniform vec2 u_glowAt;
@@ -268,11 +271,19 @@ void airLight(vec3 o, vec3 d, float t0, float t1, int steps, float lean, out vec
   vec3 gasPhase = vec3(phaseR(c));
   vec3 dustPhase = phaseCS(u_dustG, c);
   vec3 hazePhase = phaseCS(vec3(u_airs2.w), c);
-  bool moon = u_moonLight.a > 0.0;
-  float cm = dot(d, u_moonAt);
-  vec3 gasPhaseM = vec3(phaseR(cm));
-  vec3 dustPhaseM = moon ? phaseCS(u_dustG, cm) : vec3(0.0);
-  vec3 hazePhaseM = moon ? phaseCS(vec3(u_airs2.w), cm) : vec3(0.0);
+  // (Each moon's phases along this way, once: as many as are there.)
+  vec3 gasPhaseM[${MOONS_LIT}];
+  vec3 dustPhaseM[${MOONS_LIT}];
+  vec3 hazePhaseM[${MOONS_LIT}];
+  int moons = 0;
+  for (int m = 0; m < ${MOONS_LIT}; m++) {
+    if (u_moonLight[m].a <= 0.0) break;
+    float cm = dot(d, u_moonAt[m]);
+    gasPhaseM[m] = vec3(phaseR(cm));
+    dustPhaseM[m] = phaseCS(u_dustG, cm);
+    hazePhaseM[m] = phaseCS(vec3(u_airs2.w), cm);
+    moons = m + 1;
+  }
   vec3 thr = vec3(1.0);
   vec3 sum = vec3(0.0);
   float before = 0.0;
@@ -297,9 +308,10 @@ void airLight(vec3 o, vec3 d, float t0, float t1, int steps, float lean, out vec
     float h0 = max(high, 0.0);
     float sun = dot(at, u_sunAt) / r;
     vec3 S = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase) + manyTimes(h0, sun) * scatter;
-    if (moon) {
-      float mu = dot(at, u_moonAt) / r;
-      S += u_moonLight.rgb * (sunThrough(h0, mu) * (sg * gasPhaseM + sd * dustPhaseM + sh * hazePhaseM) + manyTimes(h0, mu) * scatter);
+    for (int m = 0; m < ${MOONS_LIT}; m++) {
+      if (m >= moons) break;
+      float mu = dot(at, u_moonAt[m]) / r;
+      S += u_moonLight[m].rgb * (sunThrough(h0, mu) * (sg * gasPhaseM[m] + sd * dustPhaseM[m] + sh * hazePhaseM[m]) + manyTimes(h0, mu) * scatter);
     }
     sum += thr * S * w;
     thr *= exp(-ext * dt);
@@ -530,15 +542,18 @@ void starLitAt(vec3 d, float high, out vec3 direct, out vec3 ambient, out vec3 f
   ambient = star * u_sunShows * skyLightAt(up, sun.y);
   direct = sunDirect;
   from = sun;
-  // (Its moon's: by day a hundred-thousandth of the sun's or less, left out.)
-  if (u_moonLight.a > 0.0 && sun.y < 0.1) {
-    vec3 moon = carried(u_moonAt, d, u_chart[1]) * u_chart;
-    if (moon.y > -0.1) {
-      vec3 moonLight = star * u_moonLight.rgb;
+  // (Its moons': by day a hundred-thousandth of the sun's or less, left out. Each through the air its own way; the strongest down its way, the rest
+  // as they light level ground.)
+  if (u_moonLight[0].a > 0.0 && sun.y < 0.1) {
+    for (int m = 0; m < ${MOONS_LIT}; m++) {
+      if (u_moonLight[m].a <= 0.0) break;
+      vec3 moon = carried(u_moonAt[m], d, u_chart[1]) * u_chart;
+      if (moon.y <= -0.1) continue;
+      vec3 moonLight = star * u_moonLight[m].rgb;
       vec3 moonDirect = moonLight * sunThrough(up, moon.y);
       ambient += moonLight * skyLightAt(up, moon.y);
-      if (dot(moonDirect, vec3(0.2126, 0.7152, 0.0722)) > dot(sunDirect, vec3(0.2126, 0.7152, 0.0722))) {
-        ambient += sunDirect * max(0.0, sun.y);
+      if (dot(moonDirect, vec3(0.2126, 0.7152, 0.0722)) > dot(direct, vec3(0.2126, 0.7152, 0.0722))) {
+        ambient += direct * max(0.0, from.y);
         direct = moonDirect;
         from = moon;
       } else ambient += moonDirect * max(0.0, moon.y);

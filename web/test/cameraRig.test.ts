@@ -335,7 +335,7 @@ describe('the free camera', () => {
     // (A plain air: what it leaves of a body's light and the sky's light from it, by the body's height's sine.)
     const through = (s: number) => (s > 0 ? ([0.9, 0.85, 0.75] as const) : ([0, 0, 0] as const));
     const sky = (s: number) => (s > -0.2 ? ([0.04, 0.07, 0.12].map((c) => c * Math.max(0, s + 0.2)) as [number, number, number]) : ([0, 0, 0] as const));
-    const at = (sun: [number, number, number], more: object = {}) => starLight({ sun, moon: null, star: [1, 1, 1], eclipsed: 0, through, sky, eye: Math.PI, ...more });
+    const at = (sun: [number, number, number], more: object = {}) => starLight({ sun, moons: [], star: [1, 1, 1], eclipsed: 0, through, sky, eye: Math.PI, ...more });
     // (The star's light as its air leaves it, the sky's as its table has it, counted as a white matte ground gives them off (over pi, times the eye).)
     const noon = at([0.4, 0.8, 0.4472]);
     noon.direct.forEach((d, i) => expect(d).toBeCloseTo(through(0.8)[i]!, 9));
@@ -352,18 +352,26 @@ describe('the free camera', () => {
     expect(lum(at([0.4, 0.8, 0.4472], { eclipsed: 0.5 }).direct)).toBeCloseTo(lum(noon.direct) / 2, 9);
     // (At night a moon up: its light, a share of the star's, through the same air; the shadows its way.)
     const moon = { at: [0.6, 0.6, 0.5292] as [number, number, number], light: [2e-6, 2e-6, 1.8e-6] as [number, number, number] };
-    const moonlit = at([0.9, -0.43, 0.1], { moon });
+    const moonlit = at([0.9, -0.43, 0.1], { moons: [moon] });
     expect(moonlit.from[0]).toBeCloseTo(0.6, 4);
     moonlit.direct.forEach((d, i) => expect(d).toBeCloseTo(moon.light[i]! * through(0.6)[i]!, 15));
     // (By day the moon's direct light is the weaker: on level ground with the sky's, the shadows the sun's.)
-    expect(at([0.4, 0.8, 0.4472], { moon }).from[2]).toBeCloseTo(-0.4472, 4);
+    expect(at([0.4, 0.8, 0.4472], { moons: [moon] }).from[2]).toBeCloseTo(-0.4472, 4);
+    // (Every moon, docs/real-sky-plan/05 phase 4: a second, fainter, lights as level ground has it; the shadows the strongest's, whichever comes first.)
+    const faint = { at: [-0.6, 0.8, 0] as [number, number, number], light: [1e-6, 1e-6, 1e-6] as [number, number, number] };
+    for (const moons of [[moon, faint], [faint, moon]]) {
+      const two = at([0.9, -0.43, 0.1], { moons });
+      expect(two.from[0]).toBeCloseTo(0.6, 4);
+      two.direct.forEach((d, i) => expect(d).toBeCloseTo(moon.light[i]! * through(0.6)[i]!, 15));
+      two.ambient.forEach((a, i) => expect(a).toBeCloseTo(moon.light[i]! * sky(0.6)[i]! + faint.light[i]! * (sky(0.8)[i]! + through(0.8)[i]! * 0.8), 15));
+    }
     // (What a colour as written reflects: sRGB made linear, a mid-grey stone's 13 %.)
     expect(reflects(0.4)).toBeCloseTo(0.133, 3);
     expect(reflects(1)).toBeCloseTo(1, 9);
     // (The renderer gives it the real sun, the brightest moon where the eye is, the star, the eclipse, the air's table and the eye; no 2D light but
     // before its planet's air is known.)
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('return starLight({ sun: v.sky.sun, moon, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });');
+    expect(trial).toContain('return starLight({ sun: v.sky.sun, moons, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });');
     expect(trial).toContain('    const lit = this.starLit(view, eye) ?? view.light;');
     expect(trial).toContain('    const v: TrialView = { ...view, light: { ...lit, ground: groundLight(lit, this.around) } };');
     expect(trial).not.toMatch(/shadedBy|withoutSky/);

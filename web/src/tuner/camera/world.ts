@@ -11,6 +11,7 @@ import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, heavensAt, litShare, sunOnMoon, type Heavens } from './heavens.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, type LandLight } from './light.ts';
+import { MOONS_LIT } from './globeGlsl.ts';
 import { BODY, ENV, SEED, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
@@ -109,11 +110,13 @@ function airglowOf(): { light: V3; at: [number, number] } {
 /** How much the air bends light near the horizon, Earth's 1 (its refractivity, by its column and what it is made of). */
 const REFRACT = Math.min(2.5, Math.sqrt((optics(ENV.atmosphere).rayleigh[1] / 0.097) * ENV.atmosphere.pressure));
 /**
- * The brightest moon's light on the air (docs/REAL_SKY_PLAN.md phase 4), as a share of the star's: a ball's as lit as it is (Lambert's sphere, (2/3) a (R/d)² times
- * its phase), its albedo the sky's moons' (glSky360.ts), as much of the sun as reaches it; its way from the planet's middle.
+ * Every moon's light on the air and the land (docs/real-sky-plan/05 phase 4), the brightest first, as a share of the star's: a ball's as lit as it is
+ * (Lambert's sphere, (2/3) a (R/d)² times its phase), its albedo the sky's moons' (glSky360.ts), as much of the sun as reaches it (none in the planet's
+ * shadow: sunOnMoon); its way from the planet's middle; which it is among the heavens' moons, the sky's too (skyAt's, in the same order). Before, the
+ * brightest alone: a second moon is half as bright as the first on most worlds, nine in ten up to 0.9 of it.
  */
-function moonLightOf(h: Heavens): { at: V3; light: V3; which: number } {
-  let best = { at: [0, 1, 0] as V3, light: [0, 0, 0] as V3, k: 0, which: -1 };
+function moonLightsOf(h: Heavens): { at: V3; light: V3; which: number }[] {
+  const all: { at: V3; light: V3; which: number; k: number }[] = [];
   for (const [i, m] of h.moons.entries()) {
     const far = Math.hypot(...m.at);
     const way = m.at.map((c) => c / far) as unknown as V3;
@@ -121,10 +124,9 @@ function moonLightOf(h: Heavens): { at: V3; light: V3; which: number } {
     const alpha = Math.acos(Math.max(-1, Math.min(1, -(way[0] * h.sun[0] + way[1] * h.sun[1] + way[2] * h.sun[2]))));
     const phase = (Math.sin(alpha) + (Math.PI - alpha) * Math.cos(alpha)) / Math.PI;
     const k = (2 / 3) * 0.15 * (m.radius / far) ** 2 * phase * sunOnMoon(m.at, m.radius, h.sun, h.sunRadius, RADIUS);
-    if (k > best.k) best = { at: way, light: [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint].map((c) => c * k) as unknown as V3, k, which: i };
+    if (k > 0) all.push({ at: way, light: [0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint].map((c) => c * k) as unknown as V3, k, which: i });
   }
-  // (Which it is among the heavens' moons, the sky's too (skyAt's moons, in the same order): its way where the eye is, for the land's light.)
-  return { at: best.at, light: best.light, which: best.which };
+  return all.sort((a, b) => b.k - a.k).slice(0, MOONS_LIT).map(({ at, light, which }) => ({ at, light, which }));
 }
 /**
  * How far the eye opens by day (the 2D's curve, lib/atmosphere.ts skyExposure); with no air, as for the same sunlit ground under Earth's: the 2D's curve,
@@ -139,7 +141,7 @@ export function globeAt(time: number, kind: WeatherKind) {
   const w = weatherAt(ENV, SEED, time, kind);
   const { low, convection } = decksOf(w, ENV, SEED, BODY);
   return {
-    moonLight: moonLightOf(h),
+    moonLights: moonLightsOf(h),
     airglow: airglowOf(),
     refract: REFRACT,
     air: AIR,
