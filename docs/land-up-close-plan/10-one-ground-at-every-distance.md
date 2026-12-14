@@ -89,7 +89,8 @@ set in the phase, from the noise's own spread); the gate's meadow up close as th
   Mended 2026-12-13: under a sky of a strong colour (a yellow, a red world), the sun had been left what remained of each colour (a yellow sky's
   shade, a blue sun), so every shadow was the sky's colour as bright as the sunlit ground; a test run of 20 worlds took the gate's shadow for holes
   in the ground. Now what a shadow takes of each colour, a share of all of it, stays within 35 % of what it takes on the whole (light.ts `SHADE_HUE`):
-  the shade tinted the sky's way, every colour of it darker by about as much. Worlds with skies of a pale colour unchanged.
+  the shade tinted the sky's way, every colour of it darker by about as much. Worlds with skies of a pale colour unchanged. Replaced 2026-12-14 by
+  the land lit by its star through its own air, the shade the sky's light itself (docs/real-sky-plan/05 phase 2): `shadedBy` gone.
 - *Not done*: the planet's own colours from very high up (globeGlsl.ts `litGround`, a pixel over 300 m: a third rule); the grass's blades
   (turf.ts) thinned by the woods' pattern above the tree line as before (the ground under them is right); the old ring mesh (?terrain=old)
   keeps its own light.

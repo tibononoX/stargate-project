@@ -43,7 +43,9 @@ import { PIECE, coversAt, groundAt, groundOfPiece, here, pieceAt, points } from 
 /** How far from its middle the gate's legs stand in the ground, m (its ring's foot: foot.ts, the ground's height read there). */
 const GATE_LEGS = 2.4;
 import { LAG as SEASON_LAG } from '@stargate/shared';
-import { shadedBy, withoutSky, type LandLight } from './light.ts';
+import { LAND_SEEN_GLSL, reflects, starLight, type LandLight } from './light.ts';
+import { sunLeft } from './air.ts';
+import { manyTable, skyLightAt } from './skyLight.ts';
 import { BLEND, FADES, GROUND_GLSL, GROUND_PX, GroundPaint, MATERIALS, PAINT_SIDE, PARALLAX, PATCHES, REPEATS, VARY, WET } from './groundPaint.ts';
 import { FOOT_GLSL, landsGround } from './foot.ts';
 import type { GlobeNow } from './world.ts';
@@ -503,6 +505,7 @@ ${TURF_GLSL}
 ${ROUND_GLSL}
 ${kind === KIND.far ? GLOBE_GLSL : HERE_GLSL}
 ${STONE_GLSL}
+${LAND_SEEN_GLSL}
 ${kind === KIND.person ? '' : GATE_GLSL}
 ${once ? '' : TORCH_GLSL}
 ${kind === KIND.person ? '// The gate\'s light on them: the way to it, how far round them it reaches; its colour.\nuniform vec4 u_glowFrom[2];\nuniform vec3 u_glow[2];\n// How much of them is there: pixel by pixel, in a fine even pattern.\nuniform float u_there;' : 'const vec4 u_glowFrom[2] = vec4[2](vec4(0.0), vec4(0.0));\nconst vec3 u_glow[2] = vec3[2](vec3(0.0), vec3(0.0));'}
@@ -750,7 +753,7 @@ vec3 nearGround(vec3 q, vec2 p, float steep, float px, vec2 lines, out float woo
 }
 // Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.
 vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
-  vec3 own = mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002));
+  vec3 own = reflects(mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002)));
   float strong = clamp(dot(u_direct, vec3(1.0)) / max(dot(all, vec3(1.0)), 1e-4) / 0.44, 0.0, 1.0);
   vec3 from = normalize(mix(vec3(0.0, 1.0, 0.0) + 0.25 * vec3(eye.x, 0.0, eye.z), u_sunTo * 1.6, strong));
   float dark = v_look.x;
@@ -761,7 +764,8 @@ vec3 person(vec3 n, vec3 eye, vec3 all, float open_) {
   float deep = tone(dark - 0.62 - 0.2 * facing, 0.002);
   float gloss = v_look.y;
   float low = 0.76 - 0.14 * strong;
-  vec3 dim = all * vec3(low, low + 0.015, low + 0.06);
+  // (Its shade the sky's light, as blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
+  vec3 dim = mix(all * vec3(low, low + 0.015, low + 0.06), u_ambient, strong);
   vec3 shade = dim * (abs(gloss - 0.15) < 0.05 ? vec3(1.14, 0.98, 0.9) : vec3(1.0));
   vec3 light = mix(shade * (1.0 - 0.3 * deep), all * (1.0 + 0.07 * high), lit * (1.0 - 0.45 * deep));
   float rim = 1.0 - dot(n, eye);
@@ -782,8 +786,9 @@ ${kind === KIND.thing ? ROCK_HERE + FOOT_HERE : ''}${isThing(kind) ? `  // (The 
 ${kind === KIND.far ? '  ownClimate();\n' : ''}${kind === KIND.far ? finerGlsl(cover === 5, once) : ''}${kind === KIND.far ? '\n  // (Its covers after its slopes, by its big forms\' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)\n  coversHere(q_, v_at.y, mesh, px);\n' : ''}
   vec3 way = normalize(${kind === KIND.far ? 'v_rel' : 'v_at - u_eyeAt'});
   float facing = dot(n, u_sunTo);
-  // Level ground has the light as it is; what is turned to a low sun more of it.
-  float level = max(u_sunTo.y, 0.3);
+  // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
+  // light as it was whatever the sun's height, what was turned to a low sun more of it: docs/real-sky-plan/05 phase 2.)
+  float level = 1.0;
   float lit = v_kind == 0 || v_kind == 6 ? min(1.7, max(0.0, facing) / level) : v_kind == 4 ? (0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * tone(facing - 0.18, 0.015) + 0.3 * tone(facing - 0.5, 0.015)) * min(1.5, 0.75 / max(level, 0.45)) : ${kind === KIND.speck ? '(0.55 * smoothstep(-v_ball.y, v_ball.y, facing - 0.02) + 0.45 * smoothstep(-v_ball.y, v_ball.y, facing - 0.42))' : '(0.55 * tone(facing - 0.02, 0.012) + 0.45 * tone(facing - 0.42, 0.012))'} * min(1.6, 0.85 / max(level, 0.4));
 ${kind === KIND.far ? `  // (One light at every distance, docs/land-up-close-plan/10-one-ground-at-every-distance.md R2: its big forms (mesh, terrain.ts BIG_FORMS) in the far
   // land's bands, what is finer (its slopes near, the relief a pixel sees far) softly over them, as steep as the bands are on the whole: nothing
@@ -818,7 +823,7 @@ ${kind === KIND.speck ? '  // (Past the sun\'s maps, among trees: their shade.)\
   open_ *= ${kind === KIND.far ? 'landOpen(v_rel, n)' : 'v_shine.w'};
 ${isThing(kind) ? `  // (Bushes, ferns and rocks in the trees' light, canopy.ts, a rock as their wood; the rest in the land's, its tufts as the grass round them.)
   bool as_ = v_thin > 0.5 || rock_;
-  vec3 grown_ = as_ ? litBy(c, facing, n.y, rock_ ? 0.0 : 1.0, left_, max(dot(way, u_sunTo), 0.0), open_) : vec3(0.0);
+  vec3 grown_ = as_ ? litBy(reflects(c), facing, n.y, rock_ ? 0.0 : 1.0, left_, max(dot(way, u_sunTo), 0.0), open_) : vec3(0.0);
 ` : ''}  vec3 light = u_ambient * sky + u_direct * lit * open_;
   // A leaf or a blade between the eye and the light lets it through.
   float through = max(dot(way, u_sunTo), 0.0);
@@ -831,11 +836,12 @@ ${kind === KIND.far ? `  // (Its woods their trees' light, what they shade of on
   if (canopy_ > 0.0) light = mix(light, crownLight(way, open_ * mix(crownsLit(mesh, woods_g, -way), 1.0, ground_ > 0.0 ? ground_ * mapped_ : 0.0)), canopy_);
 ` : ''}  vec3 own_ = c;
 ${kind === KIND.far ? '  if (u_albedo > 0.5) {\n    o = vec4(own_, 1.0);\n    return;\n  }' : ''}
-  if (v_kind == 3) c = stone(v_at, u_eyeAt, c, n, open_, 1.0);
+  // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
+  // low sun's wash gone with its light.)
+  if (v_kind == 3) c = stone(v_at, u_eyeAt, reflects(c), n, open_, 1.0);
   else if (v_kind == 2) c = person(n, -way, u_ambient + u_direct, open_);
-  else c ${isThing(kind) ? '= as_ ? grown_ : c * light' : '*= light'};
-  // (The low sun's wash: the land's the same near and far, the ground's at one's feet as it was (before, the far land took all of it, R2).)
-  c = mix(c, u_wash.rgb, u_wash.a * (v_kind == 0 || v_kind == 6 ? 0.45 : v_kind == 4 ? ${kind === KIND.far ? 'mix(0.45, 0.6, canopy_)' : '1.0'} : 0.6));
+  else c = ${isThing(kind) ? 'as_ ? grown_ : reflects(c) * light' : 'reflects(c) * light'};
+  c = asSeen(c);
 ${kind === KIND.person ? '' : `  // The gate's own light: the event horizon's waves thrown over it.
   if (u_gate > 0.5 && length(v_at) < ${GLOWS}.0) {
 ${kind === KIND.ground || kind === KIND.stone || kind === KIND.far ? '    vec3 v_blue;\n    vec3 v_orange;\n    gateOn(v_at, n, v_blue, v_orange);' : ''}
@@ -1714,10 +1720,38 @@ export class TrialRenderer {
   /** The near rocks' lips, seen in depth by the land (mounds.ts). */
   private readonly mounds: MoundBlock;
 
+  /** The sky's light worked out on the processor, where the card draws no floats (skyLight.ts's twin), by the body's height to the hundredth of its sine. */
+  private skyTwin: { air: GlobeNow['air']; many: ReturnType<typeof manyTable>; at: Map<number, V3> } | null = null;
+  /** The land's light this beat, and its parts, for the shot helper (landShot.light). */
+  lightNow: unknown = null;
+  /** The light on the land from its star and its brightest moon through its own air, where the eye is (light.ts starLight). */
+  private starLit(v: TrialView, eye: number): LandLight | null {
+    const globe = v.globe;
+    if (!globe || !v.sky) return null;
+    const air = globe.air;
+    const high = Math.max(0, groundAt(v.eye.x, v.eye.z) - (planetMade()?.sea ?? -320)) / GLOBE;
+    const sky = (sine: number): V3 => {
+      const seen = this.sky.skyLightOn(air, high, sine);
+      if (seen) return seen;
+      if (this.skyTwin?.air !== air) this.skyTwin = { air, many: manyTable(air), at: new Map() };
+      const key = Math.round(sine * 100);
+      const twin = this.skyTwin;
+      if (!twin.at.has(key)) twin.at.set(key, skyLightAt(air, 0, key / 100, twin.many));
+      return twin.at.get(key)!;
+    };
+    const moon = globe.moonLight.which >= 0 ? { at: v.sky.moons[globe.moonLight.which]?.at ?? globe.moonLight.at, light: globe.moonLight.light } : null;
+    return starLight({ sun: v.sky.sun, moon, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });
+  }
+
   draw(view: TrialView) {
-    // (Its shade lit by the real sky's own colour, as its meter last read it: light.ts shadedBy, the owner's request, 2026-12-11.)
-    // (With no air, no sky to light it: light.ts withoutSky.)
-    const v: TrialView = { ...view, light: ENV.atmosphere.pressure > 0 ? shadedBy(view.light, this.sky.skyLight) : withoutSky(view.light) };
+    // (The land lit by its star, and its brightest moon, through its own air, counted as the eye is open now (its exposure and adaptation, as the
+    // sky's): light.ts starLight, docs/real-sky-plan/05 phase 2. Before, the 2D game's land's light, its shade tinted by the real sky's colour. Before its
+    // planet's air is known, its first beat, as the view came.)
+    const eye = (view.globe?.exposure ?? 0) * this.sky.adapt;
+    const v: TrialView = { ...view, light: this.starLit(view, eye) ?? view.light };
+    // (What its land reflects on the whole, for the eye's meter: its grass's, soil's, leaves' and rock's colours, as much as each.)
+    this.sky.landReflects = [view.colors.grass, view.colors.soil, view.colors.leaf, view.colors.rock].reduce((sum, c) => sum + (0.2126 * reflects(c[0]) + 0.7152 * reflects(c[1]) + 0.0722 * reflects(c[2])) / 4, 0);
+    this.lightNow = { light: v.light, star: this.starLit(view, 1), eye, sun: view.sky?.sun };
     const [w, h] = [Math.round(v.width * v.dpr), Math.round(v.height * v.dpr)];
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     // (Its programs ready, and its trees grown: nothing stands in for them. A worker that never answers is not waited for.)

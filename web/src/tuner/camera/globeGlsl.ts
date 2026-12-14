@@ -163,8 +163,9 @@ export const TONE_GLSL = `
 uniform vec2 u_adapted;
 vec3 asSeen(vec3 x) {
   x = max(x, vec3(0.0));
-  if (u_adapted.y > 0.0) {
-    float cd = dot(x, vec3(0.2126, 0.7152, 0.0722)) * u_adapted.y;
+  float cd = u_adapted.y > 0.0 ? dot(x, vec3(0.2126, 0.7152, 0.0722)) * u_adapted.y : 1e9;
+  // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
+  if (cd < 3.1623) {
     float rods = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
     // (What the rods see of it, blue-green the most, as a blue-grey.)
     x = mix(x, dot(x, vec3(0.02, 0.55, 0.43)) * vec3(0.75, 1.02, 1.55), rods);
@@ -172,7 +173,12 @@ vec3 asSeen(vec3 x) {
   float m = max(x.r, max(x.g, x.b));
   vec3 kept = x * ((1.0 - exp(-m)) / max(m, 1e-6));
   // (What is very bright, the sun and the moon, its aureole, goes white as it does in the eye.)
-  return mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m));
+  vec3 t = clamp(mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m)), 0.0, 1.0);
+  // (Made for the screen as it takes it, sRGB (IEC 61966-2-1), by its usual fit of three roots, within 0.007 of it: the light itself is linear, the
+  // screen's numbers are not; shown as they were, every colour came out darker and more saturated than it is (docs/real-sky-plan/05 phase 2).)
+  vec3 s1 = sqrt(t);
+  vec3 s2 = sqrt(s1);
+  return clamp(0.662002687 * s1 + 0.68412206 * s2 - 0.323583601 * sqrt(s2) - 0.022541147 * t, 0.0, 1.0);
 }
 #endif
 `;

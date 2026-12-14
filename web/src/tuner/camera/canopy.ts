@@ -19,7 +19,8 @@ export const LIT_BY_GLSL = `
 // (d: how much of the sun it has by how it faces it, litFacing.)
 ${FACING_GLSL}
 vec3 litLight(vec3 col, float d, float up, float foliage, float ao, float through, float open_) {
-  float boost = min(1.5, 0.8 / max(u_sunTo.y, 0.4));
+  // (As much as it faces the light, whatever the sun's height: docs/real-sky-plan/05 phase 2. Before, more of it under a low sun.)
+  float boost = 0.8;
   vec3 light = u_ambient * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + u_direct * d * open_ * boost * mix(0.75, 1.0, ao);
   vec3 c = col * light;
   // (Sunlit leaves glow yellow-green: the Witness's.)

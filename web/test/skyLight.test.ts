@@ -80,3 +80,41 @@ describe('its table on the graphics card', () => {
     expect(pass).toContain('table.of = air.globe.air;');
   });
 });
+
+describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05 phase 2)', () => {
+  it("takes what each colour reflects, lights it, and shows it through the eye's curve, the screen's encoding at its end", () => {
+    const trial = source('glTrial.ts');
+    expect(trial).toContain("  else c = ${isThing(kind) ? 'as_ ? grown_ : reflects(c) * light' : 'reflects(c) * light'};\n  c = asSeen(c);");
+    expect(trial).toContain('  if (v_kind == 3) c = stone(v_at, u_eyeAt, reflects(c), n, open_, 1.0);');
+    expect(trial).toContain('  vec3 own = reflects(mix(v_paint.rgb, v_color, tone(v_paint.w - 0.5, 0.002)));');
+    const forest = source('forest.ts');
+    expect(forest.split('asSeen(litTree(reflects(').length).toBe(3);
+    expect(forest).toContain('  v_tone = 1.0 / bright_;');
+    expect(forest).toContain('  o = vec4(min(richer(col) + from30(v_light.z), vec3(1.0)), c.a);');
+    const gate = source('gateWorld.ts');
+    expect(gate).toContain('  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky));');
+    expect(gate).toContain("  o = ${THROUGH('asSeen(seen)', 'glow')};`,");
+    // (The screen's sRGB at the end of the eye's curve: its fit of three roots within 0.007 of the exact one.)
+    const tone = source('globeGlsl.ts');
+    expect(tone).toContain('  return clamp(0.662002687 * s1 + 0.68412206 * s2 - 0.323583601 * sqrt(s2) - 0.022541147 * t, 0.0, 1.0);');
+    const exact = (t: number) => (t <= 0.0031308 ? 12.92 * t : 1.055 * t ** (1 / 2.4) - 0.055);
+    const fit = (t: number) => 0.662002687 * Math.sqrt(t) + 0.68412206 * t ** 0.25 - 0.323583601 * t ** 0.125 - 0.022541147 * t;
+    for (let i = 0; i <= 1000; i++) expect(Math.abs(fit(i / 1000) - exact(i / 1000))).toBeLessThan(0.007);
+  });
+
+  it("keeps none of the 2D's light: no low sun's wash, level ground lit as it faces the light, the shade the sky's alone", () => {
+    for (const f of ['glTrial.ts', 'forest.ts', 'gateWorld.ts']) expect(source(f), f).not.toMatch(/mix\([^;]*u_wash\.rgb/);
+    expect(source('glTrial.ts')).toContain('  float level = 1.0;');
+    expect(source('canopy.ts')).toContain('  float boost = 0.8;');
+    const stone = source('glsl.ts');
+    expect(stone).toContain('  vec3 shaded = u_ambient * shade * sky_;');
+    expect(stone).not.toContain('vec3(0.77, 0.79, 0.84)');
+  });
+
+  it('meters the land round the eye with the sky, lit as it is, times what it reflects', () => {
+    const sky = source('glSky360.ts');
+    expect(sky).toContain('      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;');
+    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);');
+    expect(source('glTrial.ts')).toContain('this.sky.landReflects = [view.colors.grass, view.colors.soil, view.colors.leaf, view.colors.rock]');
+  });
+});

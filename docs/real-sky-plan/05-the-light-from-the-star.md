@@ -40,9 +40,10 @@ One light, physical, the same for every pixel near or far, in the sky's own unit
   stars. Worked out: Jupiter from Europa at full phase is 0.6 % of the sunlight there (albedo 0.54, 71,492 km at 671,000 km); the full Moon from
   the Earth some 2.5e-6 of the Sun (0.25 lux against 100,000).
 - **The night**: the airglow (already in the sky) and the starlight, some 0.002 lux on a moonless Earth night, as light on the land too.
-- **One eye**: the land's light in the sky's units, through the same exposure, adaptation and `asSeen`; the meter reads both. The land's colours
-  become what they reflect (linear), calibrated once so that the reference holds: on world 3000 at the gate at noon, sunlit level ground and its
-  shade come out as they do now, within a few per cent ("the game as it is now is the reference"); everywhere else as its air and its star make it.
+- **One eye**: the land's light in the sky's units, through the same exposure, adaptation and `asSeen`; the meter reads both. Nothing calibrated
+  to the look before (the owner, 2026-12-14: "Don't calibrate to world's 3000 light of before, it wasn't a reference, I just want REALISTIC light
+  behavior"): the land's colours taken as what they reflect (sRGB made linear), the light's radiance off them, the eye's curve, then the screen's
+  own encoding (sRGB), for the sky as for the land; the meter aims the view's mean at mid-grey, as a camera's does.
 - **The art kept**: the land's bands (docs/land-up-close-plan/10 R2: one light in bands, the owner's) shape how a slope takes the light, not how
   much there is: no more "level ground has the light as it is" (its division by the sun's height); a low sun lights level ground little and the
   eye opens for it, as for the sky.
@@ -60,10 +61,23 @@ One at a time, each with the owner's OK before the next.
    the far land's program has no unit free). Its twin in TypeScript at a low resolution for the tests: on the Earth's air at a high sun the sky
    some 10 to 20 % of the light on level ground (Iqbal 1983), its colour blue; under Mars's air reddish by day; at the star's setting the sky's
    light alone; none without air. Nothing drawn changes yet.
-2. **The near land and what stands on it lit by it.** `u_direct` and `u_ambient` from the star, the air and the table at each pixel's height
-   (the terrain, rocks, trees, grass, the gate and DHD, the character); the land's colours made linear and calibrated at the reference; the
-   land in the sky's units through `asSeen`. Gone: the 2D's `skyLook` and `weatherLook` for the land, light.ts `lightOf`, `shadedBy`,
-   `withoutSky`, `u_wash`, the 2D's moonlight and night hue. The tests that pin them rewritten to the new rules.
+2. **The near land and what stands on it lit by it** (done, 2026-12-14). light.ts `starLight`: the star's light at the planet (less an eclipse)
+   as the air leaves it where the eye is (air.ts `sunLeft`, its exact path), the sky's from phase 1's table (read back once), the brightest moon's
+   the same way (its way where the eye is: world.ts `moonLightOf` says which), the shadows the stronger's; as a white matte ground gives it off
+   (over pi), times the eye's exposure and adaptation. Every program that lights with it (the terrain, rocks, grass, the character, the trees,
+   the gate and the DHD) takes what its colour reflects (light.ts `reflects`: sRGB made linear) and shows it through the eye's curve (`asSeen`),
+   now ending in the screen's sRGB, the sky's too. The gate's stone and the DHD and the character in the shade by the sky's light alone (the 2D's
+   lit it by all of it, tinted blue by hand); level ground lit as it faces the light (no more "level ground has the light as it is"). The eye
+   meters the land round it on foot with the sky (glSky360.ts `eyeFor`, `LAND_IN_VIEW` 0.5: its light times what its colours reflect), the
+   view's mean to mid-grey (`ADAPT.from` 0.2), closing over a bright day as from space. The far trees' dots take the eye's curve once a dot
+   (their vertex shader), at their crown's mean light: at each pixel it had doubled the trees' time. Gone: light.ts `shadedBy`, `withoutSky`, the
+   2D's wash (`u_wash`), the 2D's light and moonlight on the land (`lightOf` is left only for the torch, phase 5). Seen on world 3000 at the
+   gate at noon (sun 66°): the star's light 0.82 of it, the sky's 0.15 (the shade 19 % of the sunlit ground's light, the 2D's 58 %); the eye
+   closes to a tenth of its old day's; 7 to 8 ms a frame, the trees 1.8 ms as before (tests: test/skyLight.test.ts, test/skyEye.test.ts,
+   test/cameraRig.test.ts). Left: the land's colours are looks made for the 2D's flat light, too bright taken as what they reflect (a meadow's
+   33 % where grass reflects 15 to 26 %, autumn crowns' 50 % where woods reflect 10 to 20 %; snow's 85 % right): from high up the woods glow and
+   the sky, the eye closed for them, is dull. One curve of their brightness does not fit (it darkens dark rock to 2 %): what each material
+   reflects is the owner's to choose. The far trees' dots and the gate's worn edges take the eye's curve at a mean, not a pixel (close to it).
 3. **The far land and the planet from high up by the same light.** `litGround` takes the same light at each point of the globe (its own star's
    height, its own height): the terminator falls where the star sets, the twilight band is the sky's light, nothing switches between two lights:
    the `planet` mix chooses only which land's colours and relief are drawn, never its light (no disc). Gone: the `dayAt` table, world.ts

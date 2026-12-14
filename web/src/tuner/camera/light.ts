@@ -1,6 +1,7 @@
 // The light on the trial's land (glTrial.ts), from the game's own sky (lib/atmosphere.ts): the 2D scene multiplies all by one colour; here the same light, as level ground
 // has it, is shared out between what shines from one way (the sun, or at night the brightest moon: shadows, warm sides) and the whole sky (the shade's blue). Nothing is added. Pure.
 import type { Rgb } from '@stargate/shared';
+import { TONE_GLSL } from './globeGlsl.ts';
 
 export type V3 = readonly [number, number, number];
 export type LandLight = {
@@ -41,39 +42,61 @@ export function lightOf({ light, moonless, sky, sun, moons, shows, wash }: { lig
   };
 }
 
-/**
- * The shade's light from the real sky (the owner's request, 2026-12-11; docs/land-up-close-plan/10-one-ground-at-every-distance.md, after phase 1):
- * the sky's own colour over the horizon as Play in 3D draws it (glSky360.ts `skyLight`, the eye's meter: any scale), the shade as bright as
- * lightOf made it, the sun's part the rest of the same light (nothing added, none below nothing): what is in the sun as lightOf made it. What a shadow
- * takes, each colour's as a share of all its light, no farther than SHADE_HUE from what it takes on the whole: the shade tinted the sky's way, every
- * colour of it darker by about as much. Before, the shade took the 2D land's light's colour, a little tinted by the 2D sky's, and a meadow world's olive came out in the
- * shade of a snowfield; then (2026-12-11 to 13) wholly the sky's colour: under a yellow sky the sun was left the blue alone, and every shadow was the
- * sky's colour as bright as the sunlit ground, a band a test run of 20 worlds took for holes in the ground. None measured (an old card draws no
- * floats): as lightOf made it.
- */
-/** How far what a shadow takes of each colour, as a share of all its light, may be from what it takes on the whole: 35 % of it either way. */
-export const SHADE_HUE = 0.35;
-export function shadedBy(land: LandLight, sky: V3 | null): LandLight {
-  const seen = sky ? lum(sky) : 0;
-  if (!(seen > 1e-12)) return land;
-  const all = land.ambient.map((a, i) => a + land.direct[i]!) as unknown as V3;
-  const shade = lum(land.ambient);
-  const taken = 1 - shade / Math.max(1e-12, lum(all));
-  // (What the sky's colour would have the sun take of each colour, bent no farther than that from what it takes on the whole.)
-  const takes = sky!.map((c, i) => Math.min(taken * (1 + SHADE_HUE), Math.max(taken * (1 - SHADE_HUE), 1 - (shade * c) / seen / Math.max(1e-12, all[i]!))));
-  // (As bright as lightOf made each part on the whole.)
-  const k = lum(land.direct) / Math.max(1e-12, lum(all.map((c, i) => c * takes[i]!) as unknown as V3));
-  const direct = all.map((c, i) => Math.min(c, c * takes[i]! * k)) as unknown as V3;
-  return { ...land, ambient: all.map((c, i) => c - direct[i]!) as unknown as V3, direct };
-}
+// (The shade's light once shared out of the 2D's, its tint from the real sky's colour (shadedBy, 2026-12-11 to 14), and an airless world's bounce
+// (withoutSky): gone with the 2D's light for the land, docs/real-sky-plan/05 phase 2.)
 
 /**
- * With no air (an airless world: a black hole's planets, a moon), no sky to light the shade: what the ground round it throws back alone, BOUNCE of all the
- * light, the sun the rest (no light comes from nowhere, docs/LOOK_RULES.md). The 2D's light had kept its own shade there, brighter than its sun (P3W-451,
- * 2026-12-13: a cyan shade over a black sky, the shadows hardly darker than the sunlit ground).
+ * GLSL, once a shader (guarded): what a colour of the land reflects of the light, its colour as written (sRGB) made linear (IEC 61966-2-1, by its usual
+ * cubic fit, within 0.002 of it: no power worked out a pixel): a mid-grey stone's 0.4, 13 %. Lit (its light's radiance off a white ground, as the sky's
+ * is exposed: starLight), through the eye's curve (asSeen) as the sky is. Nothing tuned to look as before (the owner, 2026-12-14: "I just want
+ * REALISTIC light behavior").
  */
-export const BOUNCE = 0.08;
-export function withoutSky(land: LandLight): LandLight {
-  const all = land.ambient.map((a, i) => a + land.direct[i]!) as unknown as V3;
-  return { ...land, ambient: all.map((c) => c * BOUNCE) as unknown as V3, direct: all.map((c) => c * (1 - BOUNCE)) as unknown as V3 };
+export const LAND_SEEN_GLSL = `${TONE_GLSL}
+#ifndef LAND_SEEN_GLSL_
+#define LAND_SEEN_GLSL_
+vec3 reflects(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+#endif
+`;
+/** What a colour as written (sRGB, 0 to 1) reflects of the light: LAND_SEEN_GLSL's `reflects`. */
+export const reflects = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const times = (a: V3, b: V3): V3 => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+const scaled = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+/**
+ * The light on the land from its star, and its brightest moon, through its own air (docs/real-sky-plan/05 phase 2, the owner: "Light should come from the
+ * star(s) and planetshine from moons/giants/other bodies only"): what the air leaves of each body's light where the eye is (`through`, by its height's
+ * sine there: the air's own table, air.ts), the light the sky sends down there lit by each (`sky`: skyLight.ts's table), each as much as the body
+ * gives (the star's light at the planet, `star`, less what a moon hides of it; the moon's, a share of it). Counted as the radiance it gives off a white
+ * matte ground (over pi), exposed as the sky's light is (`eye`: its exposure and adaptation): the land's colour, what it reflects, times it, is
+ * what the eye takes as it takes the sky's. The shadows the stronger's (the sun's, at night the moon's), the weaker's
+ * light on level ground with the sky's. Nothing else: no light of the 2D's, none when nothing shines.
+ */
+export function starLight({ sun, moon, star, eclipsed, through, sky, eye }: {
+  sun: V3;
+  moon: { at: V3; light: V3 } | null;
+  star: V3;
+  eclipsed: number;
+  through: (sine: number) => V3;
+  sky: (sine: number) => V3;
+  eye: number;
+}): LandLight {
+  const k = eye / Math.PI;
+  const sunLight = scaled(star, (1 - eclipsed) * k);
+  const sunDirect = times(sunLight, through(sun[1]));
+  let ambient = times(sunLight, sky(sun[1]));
+  let direct = sunDirect;
+  let from = sun;
+  if (moon && moon.at[1] > -0.1) {
+    const moonLight = times(scaled(star, k), moon.light);
+    const moonDirect = times(moonLight, through(moon.at[1]));
+    ambient = plus(ambient, times(moonLight, sky(moon.at[1])));
+    if (lum(moonDirect) > lum(sunDirect)) {
+      ambient = plus(ambient, scaled(sunDirect, Math.max(0, sun[1])));
+      [direct, from] = [moonDirect, moon.at];
+    } else ambient = plus(ambient, scaled(moonDirect, Math.max(0, moon.at[1])));
+  }
+  return { from: unit(from[1] > 0 ? [from[0], from[1], -from[2]] : [0, 1, 0]), direct, ambient, wash: { color: [0, 0, 0], amount: 0 } };
 }

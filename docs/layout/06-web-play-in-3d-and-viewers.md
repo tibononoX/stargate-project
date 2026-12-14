@@ -22,8 +22,8 @@ web/ (continued)
                       one ground at every distance (docs/land-up-close-plan/10, phase 1): glTrial.ts nearGround over the far land's own colours (basesAt,
                       STREWN_COVER), the land lit in the bands of its big forms (terrain.ts BIG_FORMS: the patch maker's second height and slope, glTerrain.ts
                       its slopes RG32UI; terrainGlsl.ts every height at one call of landAt), ?show=albedo, landShot.go `aim`; scripts/bench/landApproach.mjs
-                      (a place neared from 8 km to 25 m, its colour at each step, bench-results/land/approach-*); test/landNear.test.ts; the shade's light from
-                      the real sky (tuner/camera/light.ts `shadedBy`, glSky360.ts `skyLight` from the eye's meter; test/cameraRig.test.ts); phase 2:
+                      (a place neared from 8 km to 25 m, its colour at each step, bench-results/land/approach-*); test/landNear.test.ts; the land's light from
+                      its star through its air (tuner/camera/light.ts `starLight`, `reflects`, LAND_SEEN_GLSL; docs/real-sky-plan/05 phase 2; test/cameraRig.test.ts); phase 2:
                       groundPaint.ts (the ground's textures: 8 materials painted in code by the card from the world's seed, a texture array on unit 13;
                       GROUND_GLSL their reading, in hexagons each its own part of them, never repeated; glTrial.ts GROUND_LAY their laying; test/groundPaint.test.ts);
                       foot.ts (what stands on the ground takes its ground at its foot, rocks sunk in it: `footShare`, `SINK`, `FOOT_PLAIN_GLSL` for the

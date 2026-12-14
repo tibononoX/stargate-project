@@ -13,6 +13,7 @@ import { worldForms } from './worldBlock.ts';
 import { AIR_GLSL } from './globeGlsl.ts';
 import { CORNER_GLSL, OPEN_GLSL, ROUND_GLSL } from './glsl.ts';
 import { CROWNS_FIRST, crownsOf, LIT_BY_GLSL, FACING_GLSL, RICHER_GLSL, SHADE_GLSL, type Crowns } from './canopy.ts';
+import { LAND_SEEN_GLSL } from './light.ts';
 import { season, southLater, THIN } from './cover.ts';
 import { COMES, type Block, type Run, type Woods } from './glWoods.ts';
 import { bigOf, EVERGREEN, footOf, GROVES, leavesOf, POOL, poolOn, SIZES, southOf, treeOf, turnOf, WORDS, type ForestKind } from './treePlaces.ts';
@@ -76,9 +77,9 @@ uniform vec3 u_ambient;
 uniform vec3 u_grass;
 uniform vec4 u_wash;
 ${LIT_BY_GLSL}
+${LAND_SEEN_GLSL}
 vec3 litTree(vec3 col, vec3 n, float foliage, float ao, vec3 way, float open_) { return litBy(col, dot(n, u_sunTo), n.y, foliage, ao, max(dot(way, u_sunTo), 0.0), open_); }
 vec3 aired(vec3 c, vec4 air, vec4 shine) {
-  c = mix(c, u_wash.rgb, u_wash.a * 0.6);
   c = mix(c, air.rgb, air.a);
   return 1.0 - (1.0 - min(c, vec3(1.0))) * (1.0 - shine.rgb);
 }`;
@@ -162,7 +163,8 @@ ${
   vec3 way = normalize(v_at - u_eyeAt);
   float open_ = openAt(v_at, world) * v_shine.w;
   // (His flashlight's light, torch.ts: through the leaves a little, less of it inside the crown.)
-  o = vec4(aired(litTree(col, world, foliage, ao, way, open_) + col * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  // (What it reflects, lit by the star and the sky through the air, through the eye's curve: docs/real-sky-plan/05 phase 2.)
+  o = vec4(aired(asSeen(litTree(reflects(col), world, foliage, ao, way, open_)) + col * ao * torchOn(v_at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -252,7 +254,7 @@ ${
   // (Past the sun's maps, its neighbours' shade.)
   open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
   vec3 own_ = col * mix(vec3(1.0), v_own.rgb, foliage) * v_how.y;
-  o = vec4(aired(litTree(own_, world, foliage, ao, normalize(at - u_eyeAt), open_) + own_ * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
+  o = vec4(aired(asSeen(litTree(reflects(own_), world, foliage, ao, normalize(at - u_eyeAt), open_)) + own_ * ao * torchOn(at - u_eyeAt, world, 0.6 * foliage), v_air, v_shine), 1.0);
 }`
 }`;
 
@@ -285,6 +287,8 @@ flat out uvec4 v_its;
 // Its light in the shade; how much more in the sun; the air's own; how high in it its neighbours' shade begins (8 bits, of its ball: -1.5 to 1), how much of the
 // sun's light it has wherever it faces, the light let through its leaves (8, to 2).
 flat out uvec4 v_light;
+// (One over what its crown reflects on the whole: its light below is as the eye sees it on that.)
+flat out float v_tone;
 uniform float u_tops[${POOL.length}];
 ${TURF_GLSL}${ROUND_GLSL}${CORNER_GLSL}${SHADE_GLSL}
 ${AIR_GLSL}
@@ -360,12 +364,27 @@ void main() {
     left = mix(left, through * (1.0 - shines) * seen, g);
     added = mix(added, shines, g);
   }
-  float wash = u_wash.a * 0.6;
-  v_light = uvec4(in30(shade * left * (1.0 - wash)), in30(more * left * (1.0 - wash)), in30(added + u_wash.rgb * wash * left), uint(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (uint(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8));
+  // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
+  // trees' time): what its leaves reflect on the whole, as its crowns are seen from afar (canopy.ts), its light as the eye sees it on that, 0 to 1
+  // as in30 holds it (the light itself is up to some ten times that): docs/real-sky-plan/05 phase 2.)
+  vec4 tone_ = u_looks[kind * 2 + treeSouth(a_tree)];
+  float bright_ = max(dot(reflects(mix(vec3(${BARE_CROWN.join(', ')}), vec3(0.16, 0.22, 0.1) * leaf * tone_.rgb, tone_.a)), vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+  float mean_ = bright_ * dot(shade + 0.5 * more, vec3(0.2126, 0.7152, 0.0722));
+  float curved_ = 1.0 - exp(-mean_);
+  // (Made for the screen, sRGB, as asSeen ends.)
+  float r1_ = sqrt(curved_);
+  float r2_ = sqrt(r1_);
+  float seenAs_ = bright_ * (0.662002687 * r1_ + 0.68412206 * r2_ - 0.323583601 * sqrt(r2_) - 0.022541147 * curved_) / max(mean_, 1e-6);
+  shade *= seenAs_;
+  more *= seenAs_;
+  v_tone = 1.0 / bright_;
+  v_light = uvec4(in30(shade * left), in30(more * left), in30(added), uint(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (uint(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8));
 }`;
 const dotFs = `${HEAD}
+${LAND_SEEN_GLSL}
 flat in uvec4 v_its;
 flat in uvec4 v_light;
+flat in float v_tone;
 precision highp sampler2DArray;
 uniform sampler2DArray u_colours;
 uniform sampler2DArray u_surfaces;
@@ -405,7 +424,9 @@ void main() {
   // (The sun on it over its neighbours' shade: how high in its ball this is.)
   float lit = smoothstep(-0.15, 0.15, f.y * flat_ + (2.0 * s.z - 1.0) * high - (float(v_light.w & 255u) / 255.0 * 2.5 - 1.5));
   float always = float((v_light.w >> 8) & 255u) / 127.5;
-  vec3 col = c.rgb / c.a * (leaf ? from30(v_its.w) : vec3(1.0)) * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
+  // (What it reflects, over its crown's on the whole, lit as the eye sees it on that (its vertex shader), the air's light added after: docs/real-sky-plan/05
+  // phase 2.)
+  vec3 col = reflects(c.rgb / c.a * (leaf ? from30(v_its.w) : vec3(1.0))) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - ${DOT_UP})) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   o = vec4(min(richer(col) + from30(v_light.z), vec3(1.0)), c.a);
 }`;
 

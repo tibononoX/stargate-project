@@ -217,21 +217,29 @@ const METER_SIDE = [SKY_VIEW.wide >> METER_LEVEL, SKY_VIEW.high >> METER_LEVEL] 
  * much darker it is (not all the way: a moonlit night is dark blue, a night without a moon darker still), at most so much; from space, over a bright planet, down
  * to so little (its clouds white, its seas dark under their blue air, as photographs of the Earth have them).
  */
-export const ADAPT = { from: 0.5, power: 0.9, most: 1e6, space: 0.2 } as const;
+/**
+ * How the eye sets itself from what it meters (eyeFor): the view's mean taken to mid-grey (`from`: what the eye's curve makes 18 % of the light, the screen
+ * 0.46: a camera's meter's aim), as a power of how much brighter or darker it is (`power`: not all the way, a bright day stays bright, a moonlit night
+ * dark blue, a night without a moon darker still), between so little (`least`: a sunlit snowfield) and so much (`most`). docs/real-sky-plan/05 phase 2.
+ */
+export const ADAPT = { from: 0.2, power: 0.9, most: 1e6, least: 0.005 } as const;
+/** How much of the view is land on foot, the horizon through its middle: metered with the sky (docs/real-sky-plan/05 phase 2). */
+export const LAND_IN_VIEW = 0.5;
 /** How much of the sun the eye takes in, up in its sky: some of it is always in view, or near it. */
 const SUN_IN_VIEW = 0.01;
 /** How bright the sun's light makes what is as bright as it (its light a steradian), cd/m²: the Sun's at the Earth, some 127,000 lux. */
 const SUN_CD = 127_000;
 /**
- * How far the eye opens (1: as by day), from what its meter reads, all exposed for a day's eye (docs/REAL_SKY_PLAN.md phase 4): the sky over the horizon; from
+ * How far the eye opens (1: as by day), from what its meter reads, all exposed for a day's eye (docs/REAL_SKY_PLAN.md phase 4): the sky over the horizon and,
+ * on foot, the land round it in the light (`land`: LAND_IN_VIEW of the view; docs/real-sky-plan/05 phase 2, the land lit by its star as the sky is); from
  * high up the planet under it, its air (`below`) and its land and clouds in the sun (`ground`), more of the view the higher it is; the sun's own light reaching
- * it (`sun`); the eye `high` up, m.
+ * it (`sun`); the eye `high` up, m. It closes as far over a bright land by day as over a bright planet from space (before, never past a day's eye on
+ * the ground, the land's light the 2D's and unmetered).
  */
-export function eyeFor({ sky, below, ground, sun }: { sky: number; below: number; ground: number; sun: number }, high: number): number {
+export function eyeFor({ sky, below, ground, land, sun }: { sky: number; below: number; ground: number; land: number; sun: number }, high: number): number {
   const planet = smooth(500, 30_000, high);
-  const seen = (1 - planet) * sky + planet * (below + 0.4 * ground) + SUN_IN_VIEW * sun;
-  const lowest = 1 - (1 - ADAPT.space) * smooth(20_000, 300_000, high);
-  return Math.min(ADAPT.most, Math.max(lowest, (ADAPT.from / Math.max(seen, 1e-12)) ** ADAPT.power));
+  const seen = (1 - planet) * ((1 - LAND_IN_VIEW) * sky + LAND_IN_VIEW * land) + planet * (below + 0.4 * ground) + SUN_IN_VIEW * sun;
+  return Math.min(ADAPT.most, Math.max(ADAPT.least, (ADAPT.from / Math.max(seen, 1e-12)) ** ADAPT.power));
 }
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
 const GLARE = 0.15;
@@ -441,7 +449,7 @@ export class Sky360 {
   /** The light scattered many times (MANY_FS), for which air it was made. */
   private many: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null } | null = null;
   /** The light the sky sends down to the land (skyLight.ts SKY_LIGHT_FS), for which air it was made. */
-  private lightTable: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null } | null = null;
+  private lightTable: { made: Made; tex: WebGLTexture; fbo: WebGLFramebuffer; of: GlobeNow['air'] | null; values: Float32Array | null } | null = null;
   /** Whether the card draws in floats: the sky's light kept as it is, the eye metering it. */
   private readonly fine: boolean;
   /**
@@ -450,6 +458,8 @@ export class Sky360 {
    */
   private meter: { fbo: WebGLFramebuffer; buffer: WebGLBuffer; fence: WebGLSync | null; read: Float32Array; at: number; beats: number; asked: number; scale: number } | null = null;
   adapt = 1;
+  /** What the land round the eye reflects of the light on the whole (glTrial.ts: its colours', light.ts reflects), for the eye's meter. */
+  landReflects = 0.2;
   /**
    * The sky's own colour over the horizon, as its meter last read it (its upper row's mean, any scale): what the land's shade is lit by (light.ts
    * shadedBy, the owner's request, 2026-12-11). Null till it has read it, and where the card draws no floats.
@@ -520,7 +530,7 @@ export class Sky360 {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lightTex, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.activeTexture(gl.TEXTURE0);
-      this.lightTable = { made: program(gl, VS, SKY_LIGHT_FS(AIR_GLSL)), tex: lightTex, fbo: lightFbo, of: null };
+      this.lightTable = { made: program(gl, VS, SKY_LIGHT_FS(AIR_GLSL)), tex: lightTex, fbo: lightFbo, of: null, values: null };
       const meterFbo = gl.createFramebuffer()!;
       gl.bindFramebuffer(gl.FRAMEBUFFER, meterFbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, viewTex, METER_LEVEL);
@@ -554,6 +564,21 @@ export class Sky360 {
    * The sky seen from the eye (`air`: where it is, its height, the planet's air and light then: docs/REAL_SKY_PLAN.md phase 3), worked out into its
    * picture, which all that fades into the sky reads (SKY_GLSL skyAlong). Each beat, before anything is drawn: it leaves no framebuffer bound.
    */
+  /**
+   * The sky's light on level ground `high` up (radii), a body's height's sine `sun` there, per unit of its light (skyLight.ts SKY_LIGHT_GLSL's reading,
+   * from its table as the card made it for the air `air`); none till it is made for it (an old card draws no floats: never).
+   */
+  skyLightOn(air: GlobeNow['air'], high: number, sun: number): [number, number, number] | null {
+    const t = this.lightTable;
+    if (!t?.values || t.of !== air) return null;
+    const x = (0.5 + 0.5 * Math.sign(sun) * Math.sqrt(Math.min(1, Math.abs(sun)))) * (SKY_LIGHT.sun - 1);
+    const y = Math.sqrt(Math.min(1, Math.max(0, high / air.top))) * (SKY_LIGHT.high - 1);
+    const [i, j] = [Math.min(SKY_LIGHT.sun - 2, Math.floor(x)), Math.min(SKY_LIGHT.high - 2, Math.floor(y))];
+    const [fx, fy] = [x - i, y - j];
+    const v = (ii: number, jj: number, c: number) => t.values![(jj * SKY_LIGHT.sun + ii) * 4 + c]!;
+    const at = (c: number) => (v(i, j, c) * (1 - fx) + v(i + 1, j, c) * fx) * (1 - fy) + (v(i, j + 1, c) * (1 - fx) + v(i + 1, j + 1, c) * fx) * fy;
+    return [at(0), at(1), at(2)];
+  }
   /** The sky's light table as it was made (four numbers a pixel), for the shot helper's check against skyLight.ts's twin; none till it is. */
   skyLightRead(): Float32Array | null {
     const made = this.lightTable;
@@ -600,6 +625,9 @@ export class Sky360 {
       if (u.u_manyOn) gl.uniform1f(u.u_manyOn, 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       table.of = air.globe.air;
+      // (Read back once, for the land's light worked out each beat where the eye is: skyLightOn.)
+      table.values = new Float32Array(SKY_LIGHT.sun * SKY_LIGHT.high * 4);
+      gl.readPixels(0, 0, SKY_LIGHT.sun, SKY_LIGHT.high, gl.RGBA, gl.FLOAT, table.values);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.viewport(0, 0, SKY_VIEW.wide, SKY_VIEW.high);
@@ -667,7 +695,13 @@ export class Sky360 {
       const ground = (g.exposure * lum(sunLeft(g.air, 0, lit).map((c, i) => c * g.star[i]!)) * lit * (0.12 + 0.5 * g.cover)) / Math.PI;
       const sun = g.exposure * lum(sunThroughEye(air).map((c, i) => c * g.star[i]!)) * (1 - 0.98 * this.view.eclipsed);
       // (Once it has read the sky at all: black over space.)
-      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, sun }, air.high);
+      // (The land round the eye on foot, as its light lights it there (light.ts starLight's: the star's through the air on level ground, the sky's),
+      // times what it reflects on the whole (landReflects), over pi, exposed for a day's eye.)
+      const sunHere = Math.max(0, mu);
+      const skyHere = this.skyLightOn(g.air, 0, mu) ?? [0, 0, 0];
+      const landLit = sunLeft(g.air, 0, mu).map((c, i) => g.star[i]! * (1 - this.view.eclipsed) * (c * sunHere + skyHere[i]!));
+      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;
+      if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);
       // (The sky's colour over the horizon, for the land's shade.)
       if (meter.scale > 0) {
         const top = METER_SIDE[0] * (METER_SIDE[1] - 1) * 4;

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { padAsks } from '../src/tuner/camera/hand.ts';
 import { isSeen, planesOf } from '../src/tuner/camera/cull.ts';
 import { FROM, GROUND_SPAN, ROUND, RINGS, SECTORS, farTriangles, ringAt, sectorSees, spanFor } from '../src/tuner/camera/far.ts';
-import { BOUNCE, lightOf, SHADE_HUE, shadedBy, withoutSky } from '../src/tuner/camera/light.ts';
+import { lightOf, reflects, starLight } from '../src/tuner/camera/light.ts';
 import { DETAIL_DEFAULTS, DETAIL_RANGES, nearOf, PRESETS } from '../src/tuner/camera/detail.ts';
 import { heldTo } from '../src/tuner/camera/pieces.ts';
 import { CARDS_FROM, ringOf } from '../src/tuner/camera/grassCards.ts';
@@ -330,41 +330,42 @@ describe('the free camera', () => {
     expect(pad(-0.5)).toBeGreaterThan(0.1);
     expect(pad(-0.5)).toBeLessThan(0.4);
   });
-  it("takes its shade's tint from the real sky, as bright as it was, its light all as it was", () => {
-    const land = lightOf({ light: [0.8, 0.8, 0.45], moonless: [0.8, 0.8, 0.45], sky: [0.3, 0.5, 0.8], sun: [0.4, 0.6, 0.6928], moons: [], shows: 1, wash: null });
+  it('lights the land by its star and its brightest moon through its own air alone (docs/real-sky-plan/05 phase 2): nothing from nowhere', () => {
     const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
-    const blue = shadedBy(land, [0.2, 0.3, 0.5]);
-    // (Its whole light kept, colour by colour; the sun's never below nothing.)
-    blue.ambient.forEach((a, i) => {
-      expect(a + blue.direct[i]!).toBeCloseTo(land.ambient[i]! + land.direct[i]!, 9);
-      expect(blue.direct[i]).toBeGreaterThanOrEqual(0);
-    });
-    // (Tinted the sky's way: bluer, less red; as bright as it was.)
-    expect(blue.ambient[2] / blue.ambient[1]).toBeGreaterThan(land.ambient[2] / land.ambient[1]);
-    expect(blue.ambient[0] / blue.ambient[1]).toBeLessThan(land.ambient[0] / land.ambient[1]);
-    expect(lum(blue.ambient)).toBeCloseTo(lum(land.ambient), 6);
-    // (Under a sky of a strong colour, a shadow darkens every colour by about as much: what it takes of each, a share of all of it, within SHADE_HUE of
-    // the rest; not the sky's colour as bright as the sunlit ground, which a test run of 20 worlds took for holes, 2026-12-13.)
-    for (const sky of [[1, 0.8, 0.1], [0.9, 0.25, 0.05], [0.1, 0.9, 0.6]] as const) {
-      const lit = shadedBy(land, sky);
-      const takes = lit.direct.map((d, i) => d / (lit.ambient[i]! + d));
-      expect(Math.max(...takes) / Math.min(...takes), String(sky)).toBeLessThanOrEqual((1 + SHADE_HUE) / (1 - SHADE_HUE) + 1e-6);
-      lit.ambient.forEach((a, i) => expect(a + lit.direct[i]!).toBeCloseTo(land.ambient[i]! + land.direct[i]!, 9));
-      expect(lum(lit.ambient)).toBeCloseTo(lum(land.ambient), 6);
-    }
-    // (With no sky measured, or a black one, as it was.)
-    expect(shadedBy(land, null)).toEqual(land);
-    expect(shadedBy(land, [0, 0, 0])).toEqual(land);
-    // (With no air, no sky: the shade the ground's bounce alone, the light all as it was.)
-    const none = withoutSky(land);
-    none.ambient.forEach((a, i) => {
-      expect(a).toBeCloseTo(BOUNCE * (land.ambient[i]! + land.direct[i]!), 9);
-      expect(a + none.direct[i]!).toBeCloseTo(land.ambient[i]! + land.direct[i]!, 9);
-    });
+    // (A plain air: what it leaves of a body's light and the sky's light from it, by the body's height's sine.)
+    const through = (s: number) => (s > 0 ? ([0.9, 0.85, 0.75] as const) : ([0, 0, 0] as const));
+    const sky = (s: number) => (s > -0.2 ? ([0.04, 0.07, 0.12].map((c) => c * Math.max(0, s + 0.2)) as [number, number, number]) : ([0, 0, 0] as const));
+    const at = (sun: [number, number, number], more: object = {}) => starLight({ sun, moon: null, star: [1, 1, 1], eclipsed: 0, through, sky, eye: Math.PI, ...more });
+    // (The star's light as its air leaves it, the sky's as its table has it, counted as a white matte ground gives them off (over pi, times the eye).)
+    const noon = at([0.4, 0.8, 0.4472]);
+    noon.direct.forEach((d, i) => expect(d).toBeCloseTo(through(0.8)[i]!, 9));
+    noon.ambient.forEach((a, i) => expect(a).toBeCloseTo(sky(0.8)[i]!, 9));
+    expect(at([0.4, 0.8, 0.4472], { eye: 2 * Math.PI }).direct[0]).toBeCloseTo(2 * noon.direct[0]!, 9);
+    // (Its shadows the sun's way, as the land lies: right, up, behind.)
+    expect(noon.from[2]).toBeCloseTo(-0.4472, 4);
+    // (Set: the sun's own light gone, the twilight's sky's left; deep in the night, nothing.)
+    const dusk = at([0.99, -0.1, 0.1]);
+    expect(lum(dusk.direct)).toBe(0);
+    expect(lum(dusk.ambient)).toBeGreaterThan(0);
+    expect(lum(at([0.9, -0.43, 0.1]).ambient) + lum(at([0.9, -0.43, 0.1]).direct)).toBe(0);
+    // (A moon hiding half the sun: half its light, sun's and sky's.)
+    expect(lum(at([0.4, 0.8, 0.4472], { eclipsed: 0.5 }).direct)).toBeCloseTo(lum(noon.direct) / 2, 9);
+    // (At night a moon up: its light, a share of the star's, through the same air; the shadows its way.)
+    const moon = { at: [0.6, 0.6, 0.5292] as [number, number, number], light: [2e-6, 2e-6, 1.8e-6] as [number, number, number] };
+    const moonlit = at([0.9, -0.43, 0.1], { moon });
+    expect(moonlit.from[0]).toBeCloseTo(0.6, 4);
+    moonlit.direct.forEach((d, i) => expect(d).toBeCloseTo(moon.light[i]! * through(0.6)[i]!, 15));
+    // (By day the moon's direct light is the weaker: on level ground with the sky's, the shadows the sun's.)
+    expect(at([0.4, 0.8, 0.4472], { moon }).from[2]).toBeCloseTo(-0.4472, 4);
+    // (What a colour as written reflects: sRGB made linear, a mid-grey stone's 13 %.)
+    expect(reflects(0.4)).toBeCloseTo(0.133, 3);
+    expect(reflects(1)).toBeCloseTo(1, 9);
+    // (The renderer gives it the real sun, the brightest moon where the eye is, the star, the eclipse, the air's table and the eye; no 2D light but
+    // before its planet's air is known.)
     const trial = readFileSync(new URL('../src/tuner/camera/glTrial.ts', import.meta.url), 'utf8');
-    expect(trial).toContain('ENV.atmosphere.pressure > 0 ? shadedBy(view.light, this.sky.skyLight) : withoutSky(view.light)');
-    // (A grey sky: the shade grey, as bright as before.)
-    expect(lum(shadedBy(land, [0.4, 0.4, 0.4]).ambient)).toBeCloseTo(lum(land.ambient), 6);
+    expect(trial).toContain('return starLight({ sun: v.sky.sun, moon, star: globe.star, eclipsed: v.sky.eclipsed, through: (sine) => sunLeft(air, high, sine), sky, eye });');
+    expect(trial).toContain('const v: TrialView = { ...view, light: this.starLit(view, eye) ?? view.light };');
+    expect(trial).not.toMatch(/shadedBy|withoutSky/);
   });
   it('lights level ground as the 2D land is, shared between the sun or a moon and the sky; nothing from nowhere', () => {
     const at = (up: number, more: object = {}) => lightOf({ light: [0.9, 0.8, 0.6], moonless: [0.9, 0.8, 0.6], sky: [0.3, 0.5, 0.8], sun: [0.4, up, Math.sqrt(0.84 - up * up)], moons: [], shows: 1, wash: null, ...more });

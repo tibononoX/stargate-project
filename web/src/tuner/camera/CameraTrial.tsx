@@ -244,7 +244,7 @@ oldLand.on = !NEW_TERRAIN;
 /** A world without seasons (shared seasonAt: its axis tilted under 3°). */
 const STILL_YEAR = seasonAt(ENV, SEED, 0) === null;
 /** What a script waiting for the shot reads (`?shot`, scripts/bench/landShots.mjs): whether the land round is all made, where one is, the card's time. */
-type Shot = { ready: boolean; go?: (to: ShotTo) => void; trial?: (which: number) => void; once?: () => unknown; woods?: () => unknown; probe?: (x: number, y: number) => unknown; skyLight?: () => unknown; sun?: () => unknown; sources?: () => unknown; detail?: (d: Partial<Detail>) => void; beats?: number; at?: { latitude: number; longitude: number }; timing?: ReturnType<CardTimer['medians']> | null; programs?: number | null };
+type Shot = { ready: boolean; go?: (to: ShotTo) => void; trial?: (which: number) => void; once?: () => unknown; woods?: () => unknown; probe?: (x: number, y: number) => unknown; skyLight?: () => unknown; light?: () => unknown; sun?: () => unknown; sources?: () => unknown; detail?: (d: Partial<Detail>) => void; beats?: number; at?: { latitude: number; longitude: number }; timing?: ReturnType<CardTimer['medians']> | null; programs?: number | null };
 /**
  * A place to go to (`landShot.go`): its latitude and longitude, degrees; so far back from it, m (looking at it), so high over its land (flying), its
  * view turned and tilted, degrees; the gate's hour then (the place's own is the gate's less its longitude east of the gate over 15°); `aim`: tilted,
@@ -733,6 +733,7 @@ export function CameraTrial() {
     if (SHOT) SHOT.woods = () => ({ ...r.woods.counts, forest: r.forest.counts, things: r.things.counts, big: r.things.big.counts, small: r.things.small.counts });
     if (SHOT) SHOT.probe = (x, y) => r.onceProbe(x, y);
     if (SHOT) SHOT.skyLight = () => Array.from(r.skyLightRead() ?? []);
+    if (SHOT) SHOT.light = () => r.lightNow;
     if (SHOT) SHOT.sources = () => r.sources();
     if (SHOT) SHOT.sun = () => ({ way: r.sunWay, seen: r.sunShare });
     if (fly) height.fly();

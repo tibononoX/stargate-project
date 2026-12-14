@@ -36,7 +36,7 @@ import { OPEN_GLSL, SEE_GLSL, STONE_GLSL, WORLD_CORNER_GLSL } from './glsl.ts';
 import { heightAt } from './land.ts';
 import { FOOT_PLAIN_GLSL } from './foot.ts';
 import { DHD_SPOT } from './bulges.ts';
-import type { LandLight } from './light.ts';
+import { LAND_SEEN_GLSL, reflects, type LandLight } from './light.ts';
 import { GATE } from './planet.ts';
 import { TORCH_GLSL } from './torch.ts';
 
@@ -117,6 +117,7 @@ uniform float u_side;
 uniform vec3 u_sunTo;
 ${OPEN_GLSL}
 ${STONE_GLSL}
+${LAND_SEEN_GLSL}
 ${TORCH_GLSL}
 uniform mat4x3 u_place;
 ${FOOT_PLAIN_GLSL}
@@ -125,10 +126,11 @@ ${GATE_HOLLOW_GLSL}`,
   light: `  float hollow_ = gateHollow(v_at, n);
   c = footed(aged(c, v_world, normalize(mat3(u_place) * vec3(n.xy, n.z * u_side)).y, ${GATE_FOOT}, hollow_), v_world, 0.0, ${GATE_FOOT}, hollow_);
   vec3 out_ = vec3(n.xy, n.z * u_side);
-  vec3 lit = stone(v_world, u_eyeAt, c, out_, openAt(v_world, out_) * v_shine.w, sky);
+  // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
+  vec3 lit = asSeen(stone(v_world, u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine.w, sky));
   // (His flashlight's light: torch.ts.)
   lit += c * torchOn(v_world - u_eyeAt, out_, 0.0);
-  lit = mix(lit, u_wash.rgb, u_wash.a * 0.6) + (part < ${PART.lamp} ? spilled(c, v_blue, v_orange) : vec3(0.0));
+  lit += part < ${PART.lamp} ? spilled(c, v_blue, v_orange) : vec3(0.0);
   o = ${THROUGH('lit', 'glow')};`,
   // Its lines as the stone under them: in the land's shadows and through its air. (Lit by the whole light alone, they shone on stone gone dark in
   // them: at night, as a trip ends, the moon's maps not made yet.)
@@ -141,17 +143,25 @@ ${GATE_HOLLOW_GLSL}`,
   vec3 here_ = u_ambient + u_direct * open_ + torchOn(v_world - u_eyeAt, n_, 0.0);
   o.rgb = mix(o.rgb * dot(here_, vec3(0.2126, 0.7152, 0.0722)) / max(whole_, 1e-4), v_air.rgb, v_air.a);`,
 });
+/** A light as a mid-grey stone's colour (0.4) is seen under it through the eye's curve, over that colour (light.ts LAND_SEEN_GLSL, globeGlsl.ts asSeen). */
+const GREY = reflects(0.4);
+const seenGrey = (light: number) => {
+  const t = 1 - Math.exp(-GREY * light);
+  return (t <= 0.0031308 ? 12.92 * t : 1.055 * t ** (1 / 2.4) - 0.055) / 0.4;
+};
 const DHD = dhdSources({
   vs: `uniform mat4x3 u_put;${FACING}`,
   round: '  v_world = u_put * vec4(at, 1.0);\n  round_(v_world);',
-  fs: `${AIR_FS}\nuniform mat4x3 u_put;\nuniform vec4 u_wash;\n${OPEN_GLSL}\n${TORCH_GLSL}\n${FOOT_PLAIN_GLSL}`,
+  fs: `${AIR_FS}\nuniform mat4x3 u_put;\n${LAND_SEEN_GLSL}\n${OPEN_GLSL}\n${TORCH_GLSL}\n${FOOT_PLAIN_GLSL}`,
   // (Its foot taken by its ground, as a rock's: foot.ts.)
   // (Its hollows its parts': the gaps between its keys deepest, the dish they sit in, what is under its rim.)
   tone: `  float hollow_ = v_part == ${DHD_PART.bevel} ? 0.75 : v_part == ${DHD_PART.dish} ? 0.45 : v_part == ${DHD_PART.under} ? 0.35 : 0.0;
   c = footed(aged(c, v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, hollow_), v_world, normalize(mat3(u_put) * n).y, ${DHD_FOOT}, hollow_);
-  tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;`,
+  tone *= openAt(v_world, mat3(u_put) * n) * v_shine.w;
+  // (What it reflects: docs/real-sky-plan/05 phase 2.)
+  c = reflects(c);`,
   last: `  seen += c * torchOn(v_world - u_eyeAt, normalize(mat3(u_put) * n), 0.0);
-  o = ${THROUGH('mix(seen, u_wash.rgb, u_wash.a * 0.6)', 'glow')};`,
+  o = ${THROUGH('asSeen(seen)', 'glow')};`,
 });
 const VORTEX = vortexSources({
   eye: SEE_GLSL,
@@ -623,7 +633,9 @@ export class GateWorld {
       const start = (way: 1 | -1) => {
         const faced = strong * Math.min(1, Math.max(0, (light.from[2]! * way + 0.1) / 0.3));
         gl.uniformMatrix4x3fv(l.u_place!, false, placed(way, this.centre));
-        gl.uniform3fv(l.u_light!, whole.map((c) => c * (1 - 0.22 * (strong - faced))));
+        // (Its worn edges drawn by the 2D's gate as their colour times this: the light through the eye's curve, as a mid-grey stone's, the same at the
+        // light it is counted by: docs/real-sky-plan/05 phase 2.)
+        gl.uniform3fv(l.u_light!, whole.map((c) => seenGrey(c * (1 - 0.22 * (strong - faced)))));
         gl.uniform3fv(l.u_worn!, way > 0 ? front.worn : back.worn);
       };
       if (eye[2] > -0.5) {
@@ -768,7 +780,8 @@ export class GateWorld {
     const low = 0.76 - 0.14 * strong;
     gl.uniform3fv(u.u_from!, toHead(DHD_AT, way.map((c) => c / long) as [number, number, number]));
     gl.uniform3fv(u.u_light!, whole.map((c) => c * 1.3));
-    gl.uniform3fv(u.u_shade!, whole.map((c, i) => c * 1.2 * (low + [0, 0.015, 0.06][i]!)));
+    // (Its shade the sky's light, blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
+    gl.uniform3fv(u.u_shade!, light.ambient.map((c) => c * 1.2));
     const [glow] = shineOn(this.lit?.world ?? null, { x: DHD_AT.x, y: 0, z: DHD_AT.z }, this.lit?.level ?? 0, this.lit?.ms);
     gl.uniform3fv(u.u_horizon!, glow.color.map((c) => c * 1.8));
     gl.uniform3fv(u.u_shine!, toHead(DHD_AT, glow.from));
