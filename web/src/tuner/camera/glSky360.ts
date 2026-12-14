@@ -7,6 +7,7 @@ import type { Rect, Surface } from '../../lib/glSurface.ts';
 import { TABLE, airMassTable, sunLeft, MIST_GLSL, mistAtEye } from './air.ts';
 import { season, tonesNow, turnedNow } from './cover.ts';
 import { AIR_GLSL, BODIES_LIT, DUST_FROM, DUST_TO, GLOBE_GLSL, MANY, TONE_GLSL } from './globeGlsl.ts';
+import { BRIGHTEST, FAINTEST } from './galaxyStars.ts';
 import { DRY, LEVELS, TILE, TILE_SIDE, WET, levelSize } from './globeMap.ts';
 import { SLOTS, type LodTile } from './lod.ts';
 import { HERE, RADIUS, frameAt, origin, outOf, planetMade, type Planet, type V3 as Way } from './globe.ts';
@@ -129,9 +130,11 @@ export class Picture implements Surface {
  */
 export const SKY_VIEW = { wide: 256, high: 128 } as const;
 const SKY_VIEW_UNIT = 20;
+/** The galaxy's stars' cells (starsAt). */
+const STAR_UNIT = 23;
 const MANY_UNIT = 21;
 /** Its stars: cells along each side of the cube round the sky, and the share of them that hold a star (some 17,800 to the 7.5th magnitude). */
-const STAR_CELLS = 180;
+export const STAR_CELLS = 180;
 const STAR_SHARE = 17_800 / (6 * STAR_CELLS * STAR_CELLS);
 /** How much darker the sun's disc is to its rim, by colour (Hestroffer and Magnan 1998); the Milky Way's axis among the stars. */
 const LIMB = 'vec3(0.397, 0.503, 0.652)';
@@ -533,6 +536,10 @@ float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return f
 // The stars (docs/REAL_SKY_PLAN.md phase 4): as many as the eye sees, down to the 7.5th magnitude (log N = 0.42 m + 1.1, some 17,800 over the sky), each a point
 // as bright as its magnitude makes it (Pogson's, the Sun's from Earth -26.74, as a share of the star's own light at the planet: u_starLight), of its own colour, in
 // cells about as big all over a cube round the sky. Its light per steradian; px: how wide a pixel is there.
+// The galaxy's own stars round the system (galaxyStars.ts, docs/real-sky-plan/12): each cell's, where in it, how bright, its colour (none: alpha 0), the
+// six faces side by side; else (u_starsMapped 0) a star a cell by chance, as before.
+uniform sampler2D u_starCells;
+uniform float u_starsMapped;
 vec3 starsAt(vec3 s, float px) {
   vec3 a = abs(s);
   vec3 f;
@@ -549,13 +556,24 @@ vec3 starsAt(vec3 s, float px) {
   }
   vec2 g = (atan(f.xy / f.z) * 1.2732395 * 0.5 + 0.5) * ${STAR_CELLS}.0;
   vec2 cell = floor(g);
-  vec3 key = vec3(cell, face * 17.0 + 3.0);
-  if (hash(key + 0.37) > ${STAR_SHARE.toFixed(4)}) return vec3(0.0);
-  vec2 at = cell + 0.2 + 0.6 * vec2(hash(key + 1.7), hash(key + 2.9));
-  float m = max(-1.5, 7.5 + log(max(hash(key + 4.1), 1e-7)) / (0.42 * 2.3025851));
+  vec2 at;
+  float m;
+  float t;
+  if (u_starsMapped > 0.5) {
+    vec4 c = texelFetch(u_starCells, ivec2(int(face) * ${STAR_CELLS} + int(cell.x), int(cell.y)), 0);
+    if (c.a == 0.0) return vec3(0.0);
+    at = cell + 0.2 + 0.6 * c.rg;
+    m = ${BRIGHTEST.toFixed(1)} + c.b * ${(FAINTEST - BRIGHTEST).toFixed(1)};
+    t = (c.a * 255.0 - 1.0) / 254.0;
+  } else {
+    vec3 key = vec3(cell, face * 17.0 + 3.0);
+    if (hash(key + 0.37) > ${STAR_SHARE.toFixed(4)}) return vec3(0.0);
+    at = cell + 0.2 + 0.6 * vec2(hash(key + 1.7), hash(key + 2.9));
+    m = max(-1.5, 7.5 + log(max(hash(key + 4.1), 1e-7)) / (0.42 * 2.3025851));
+    t = hash(key + 5.3);
+  }
   float r = length(g - at) * ${(Math.PI / 2 / STAR_CELLS).toFixed(7)};
   float sigma = 0.6 * px;
-  float t = hash(key + 5.3);
   // (Their colours as faint as the eye sees them: white, a little blue or orange.)
   vec3 hue = mix(vec3(0.8, 0.88, 1.0), mix(vec3(1.0), vec3(1.0, 0.88, 0.74), smoothstep(0.55, 1.0, t)), smoothstep(0.0, 0.45, t));
   hue /= dot(hue, vec3(0.2126, 0.7152, 0.0722));
@@ -913,6 +931,25 @@ export class Sky360 {
    * the ship (voyage.ts Following `seen`); then easing to its own reading from there (docs/real-sky-plan/11 phase 5).
    */
   held: number | null = null;
+  /** The galaxy's stars round the system, baked into the sky's cells (world.ts galaxySky), or none (the stars by chance, as before). */
+  private starTex: { cells: Uint8Array; tex: WebGLTexture | null } | null = null;
+  setStars(cells: Uint8Array | null) {
+    if (this.starTex?.cells === cells || (!cells && !this.starTex)) return;
+    const gl = this.gl;
+    if (this.starTex?.tex) gl.deleteTexture(this.starTex.tex);
+    if (!cells) return void (this.starTex = null);
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + STAR_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 6 * STAR_CELLS, STAR_CELLS, 0, gl.RGBA, gl.UNSIGNED_BYTE, cells);
+    gl.activeTexture(gl.TEXTURE0);
+    this.starTex = { cells, tex };
+  }
   /** How long it still settles slowly to its own reading once let go, s (SETTLE). */
   private settling = 0;
   /** The page's own world's dust's phase law, if it is airless (TrialView `dust`): its land lit so from high up (globeGlsl.ts dustLit, setGlobe). */
@@ -1773,6 +1810,13 @@ export class Sky360 {
     // (Its world's air bends the red of its sunsets into its shadow; a world without air throws a black one.)
     gl.uniform3fv(u.u_umbra!, sky.umbra);
     gl.uniformMatrix3fv(u.u_starTurn!, false, sky.stars);
+    if (u.u_starCells) {
+      gl.activeTexture(gl.TEXTURE0 + STAR_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, this.starTex?.tex ?? null);
+      gl.uniform1i(u.u_starCells, STAR_UNIT);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    if (u.u_starsMapped) gl.uniform1f(u.u_starsMapped, this.starTex?.tex ? 1 : 0);
     // (As bright as they are: the day's sky hides them, the dusk shows them, the brightest first; clouds over all hide them.)
     gl.uniform1f(u.u_stars!, 1 - look.overcast.opacity);
     gl.depthFunc(gl.LEQUAL);

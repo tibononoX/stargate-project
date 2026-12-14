@@ -1,11 +1,13 @@
 // The world the free camera walks in (CameraTrial.tsx) and the event horizon's tool shows its gate in (Kawoosh.tsx): its sky and its light at a moment, its
 // colours; where its gate stands once its planet is made (planet.ts ENV).
-import { landCover, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { LORE_SEEDS, LORE_WORLDS, landCover, loreAddress, seededPlanet, starSystem, weatherAt, windSpeed, type Biome, type MoonView, type Rgb, type SkyClock, type Variant, type WeatherKind } from '@stargate/shared';
+import { addressPlace } from '../../lib/galaxy/places.ts';
+import { galaxyTurn, starCells, starsFrom, sunSeen, turned, type GalaxyStar } from './galaxyStars.ts';
 import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/atmosphere.ts';
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import { HOME_SLOT, MOON_SLOT, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
+import { HOME_SLOT, MOON_SLOT, NEAR_MOONS, STAR_CELLS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { albedoOf, covered, gateBasis, heavensAt, lawOf, litShare, seenMiddle, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
@@ -20,7 +22,7 @@ import { lightOf, reflects, type LandLight } from './light.ts';
 import { CHANNELS, type GlobeMap } from './globeMap.ts';
 import { CLIMATE } from './climate.ts';
 import { BODIES_LIT, MOONS_LIT } from './globeGlsl.ts';
-import { BODY, ENV, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced } from './planet.ts';
+import { BODY, ENV, GATE, GATE_INDEX, GATE_WORLD, GATED, HOME_INDEX, INDEX, LAND, MOON, MOON_OF, SEED, SYSTEM_SEED, WHICH, onPlaced } from './planet.ts';
 
 export { ENV, SEED };
 let picked = 0;
@@ -433,6 +435,31 @@ export function airPhase(n: AsDrawn, alpha: number): V3 | null {
  * The page's own world as the sky draws its system's other planets, from far out: as every other planet's page draws it (neighbours.ts planetAsSeen, its
  * ground's mean once baked), so that nothing of it changes as the ship goes over from one page to the next (docs/real-sky-plan/10 phase 8).
  */
+/**
+ * The sky's own stars (docs/real-sky-plan/12, the night sky's first): the galaxy's round the system, where its gate's address puts it as the galaxy map
+ * does (lib/galaxy/places.ts), as bright as they are from there (galaxyStars.ts), the canon worlds' own suns among them where theirs put them; turned into
+ * the system's ways by its own turn (galaxyTurn), baked into the sky's cells (glSky360.ts starsAt) once a page. None for a world of another galaxy's
+ * (shared lore.ts: Pegasus, Ida, Destiny), whose sky keeps the stars it had.
+ */
+let galaxyCells: Uint8Array | null | undefined;
+export function galaxySky(): Uint8Array | null {
+  if (galaxyCells !== undefined) return galaxyCells;
+  const lore = LORE_WORLDS.find((w) => LORE_SEEDS[w.name]?.[0] === SYSTEM_SEED);
+  const place = lore && lore.galaxy !== 'milky-way' ? null : addressPlace(GATE.address);
+  if (!place) return (galaxyCells = null);
+  const stars: GalaxyStar[] = starsFrom(place);
+  for (const w of LORE_WORLDS) {
+    const seed = LORE_SEEDS[w.name]?.[0];
+    if (w.galaxy !== 'milky-way' || seed === undefined || seed === SYSTEM_SEED) continue;
+    const at = addressPlace(loreAddress(w, seed).address);
+    if (!at) continue;
+    const { star } = starSystem(seededPlanet(seed), seed);
+    const seen = sunSeen(place, at, star.luminosity, star.temperature);
+    if (seen) stars.push(seen);
+  }
+  const turn = galaxyTurn(SYSTEM_SEED);
+  return (galaxyCells = starCells(stars.map((s) => ({ ...s, way: turned(turn, s.way) })), STAR_CELLS));
+}
 /**
  * A moon's page's own world's dust's phase law (heavens.ts lawOf), or none: its land lit so from high up (glTrial.ts u_dust), as every other page draws its
  * ball (docs/real-sky-plan/11 phase 5, Option A).
