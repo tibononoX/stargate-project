@@ -162,11 +162,12 @@ describe('the eye out in space (phase 6)', () => {
     const world = source('world.ts');
     expect(world).toContain('if (far > HOME_DISC * RADIUS) {');
     // (Its ground turned by its prime meridian: the gate's, or so far west of the place on another planet, phase 8.)
-    expect(world).toContain('const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;');
+    expect(world).toContain('const ground = g ? { slot: HOME_SLOT, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;');
     expect(world).toContain('light: neighbourLight(n, alpha, 1, wide)');
     // (Room for it among the sky's planets; its larger ground read from its level as large as theirs; its ball no longer drawn out there.)
     const sky = source('glSky360.ts');
-    expect(sky).toContain('export const GROUND_SLOTS = 11;');
+    expect(sky).toContain('export const PLANET_SLOTS = 11;');
+    expect(sky).toContain('export const HOME_SLOT = PLANET_SLOTS - 1;');
     expect(sky).toContain('mips.slice(from, from + GROUND_LEVELS)');
     expect(sky).toContain('if (u_globe.x > 0.0 && u_globe.y < ${HOME_DISC - 1}.0) c = mix(c, globeOver(');
     expect(HOME_DISC).toBeGreaterThan(FAR_FROM);
@@ -305,12 +306,13 @@ describe('a neighbour near (phase 7)', () => {
     // (The moons of the planet whose pull holds the eye, as many as the sky draws, the biggest-looking first, its planet's light on their dark sides.)
     // (Or of the one it nears, as that planet's own page draws them: phase 8.)
     expect(world).toContain('const held = h.planets.filter((p) => off(p) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0] ?? nearest;');
-    expect(world).toContain('list.push(...moons.sort((a, b) => b.wide - a.wide).slice(0, NEAR_MOONS));');
-    expect(world).toContain('shine: host.reflects.map((c) => c * k) as unknown as V3');
+    expect(world).toContain('moons.sort((a, b) => b.wide - a.wide).splice(NEAR_MOONS);');
+    expect(world).toContain('shine: of.reflects.map((c) => c * k) as unknown as V3,');
     expect(world).toContain('return list.sort((a, b) => b.far - a.far).map(({ far: _, ...p }) => p);');
     // (On the card: its finer ground on a unit of its own, read as fine as a pixel covers of it; grounds' places apart from the bodies drawn.)
     const sky = source('glSky360.ts');
-    expect(sky).toContain('export const PLANETS = GROUND_SLOTS + NEAR_MOONS;');
+    expect(sky).toContain('export const GROUND_SLOTS = PLANET_SLOTS + NEAR_MOONS;');
+    expect(sky).toContain('export const PLANETS = GROUND_SLOTS;');
     expect(sky).toContain('const PLANET_NEAR_UNIT = 25;');
     expect(sky).toContain('vec4 f_ = textureLod(u_planetNear, at_, fine_);');
     expect(sky).toContain('...p.shine, p.near ? 1 : 0,');
@@ -342,11 +344,11 @@ describe('a neighbour close (phase 7, finished)', () => {
     expect(sky).toContain('face_ += u_nearGlow * u_nearGlowAt.y * 1.7724539 / max(mu_, 0.05);');
     expect(sky).toContain('if (i == u_near && a0_.w > 0.0 && q_ > 1.0 - 2.0 * px / r_) limb_ += nearGlowPast(max(1.0, off_ / sin(r_)));');
     const world = source('world.ts');
-    expect(world).toContain('const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, held.radius / planetFar)), apart);');
+    expect(world).toContain('const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, of.radius / planetFar)), apart);');
     // (In its shadow, as the home planet's own moons are (glSky360.ts u_umbra * 1e-3): its world's sunsets' copper, if its world has air.)
-    expect(world).toContain('const light = shadowed(neighbourLight(n, alpha, held.light, wide), lit);');
+    expect(world).toContain('const light = shadowed(neighbourLight(n, alpha, of.light, wide));');
     expect(world).toContain("const umbra = host.own && host.own.env.atmosphere.pressure > 0.003 ? UMBRA : ([0, 0, 0] as V3);");
-    expect(world).toContain('const shadowed = (light: V3, lit: number) => light.map((c, i) => c * (lit + (1 - lit) * umbra[i]! * UMBRA_SHARE)) as unknown as V3;');
+    expect(world).toContain('const shadowed = (light: V3) => light.map((c, i) => c * (lit + (1 - lit) * of.umbra[i]! * UMBRA_SHARE)) as unknown as V3;');
     expect(world).toContain('const UMBRA_SHARE = 1e-3;');
     expect(source('glSky360.ts')).toContain('u_umbra * (1.0 - u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3');
     expect(world).toContain('const k = 8e-10 / (at[1] * Math.sqrt(Math.PI));');

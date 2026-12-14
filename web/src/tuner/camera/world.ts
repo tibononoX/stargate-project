@@ -5,12 +5,12 @@ import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/at
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import { GROUND_SLOTS, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
+import { HOME_SLOT, MOON_SLOT, NEAR_MOONS, SUN_CD, STAR_LIGHT, type SkyClose, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
 import { covered, gateBasis, heavensAt, litShare, systemMapOf, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens, type PhaseLaw } from './heavens.ts';
 import { fineGroundOf, fineIf, groundIf, groundOf, letGoFine, neighbourGroundOf, onGround } from './maps/ground.ts';
-import { groundLight, groundTurn, neighbourLight, neighbourLightsOf, neighboursFrom, planetAsSeen, type AsDrawn, type Neighbour } from './neighbours.ts';
+import { groundLight, groundTurn, moonFace, neighbourLight, neighbourLightsOf, neighboursFrom, planetAsSeen, type AsDrawn, type Neighbour } from './neighbours.ts';
 import { latLonOnPlanet } from './otherWorld.ts';
 import { HOME_DISC, sunFrom, sunsFrom } from './space.ts';
 import { reachOf, spreadOf } from './planetAir.ts';
@@ -377,6 +377,14 @@ export const FINE_TO = 150;
 export function askShownGrounds(planets: readonly SkyPlanet[], focal: number): void {
   if (ENV.world === 'earth') return;
   for (const p of planets) {
+    // (A moon's, its own world's: docs/real-sky-plan/11 phase 1.)
+    if (p.moon !== undefined) {
+      const px = 2 * p.wide * focal;
+      if (px >= FINE_FROM) fineGroundOf(SYSTEM_SEED, p.moon);
+      else if (px < FINE_TO) letGoFine(SYSTEM_SEED, p.moon);
+      if (!p.ground && px >= GROUND_FROM) neighbourGroundOf(SYSTEM_SEED, p.moon, true);
+      continue;
+    }
     if (p.index === null) continue;
     const px = 2 * p.wide * focal;
     // (The gate's world, from another planet: its own ground is as fine already.)
@@ -448,36 +456,67 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
   const nearest = h.planets.reduce<Heavens['planets'][number] | undefined>((best, p) => (off(p) / p.radius < (best ? off(best) / best.radius : MOONS_FROM) ? p : best), undefined);
   const held = h.planets.filter((p) => off(p) < p.sphere).sort((a, b) => a.sphere - b.sphere)[0] ?? nearest;
   const host = held && all.find((n) => n.index === held.index);
+  // (Each moon as a planet is drawn (docs/real-sky-plan/11 phase 1): its light by its phase, as lit as its planet lets it, its planet's on its dark side;
+  // its own ground on it once baked (its world of our own: otherWorld.ts worldOfMoon), turned as it turns, its face to its planet; finer near.)
+  const sunAt = h.sun.map((c) => c * h.sunFar);
+  const sunR = h.sunRadius * h.sunFar;
+  const moons: (SkyPlanet & { far: number })[] = [];
+  const asPlanet = (m: Heavens['moons'][number] | Heavens['planets'][number]['moons'][number], of: { at: readonly number[]; radius: number; sun: V3; light: number; reflects: V3; umbra: V3 }, own?: number): { at: V3; radius: number; light: V3 } => {
+    const toPlanet = of.at.map((c, i) => c - m.at[i]!);
+    const toSun = sunAt.map((c, i) => c - m.at[i]!);
+    const [sunFarM, planetFar] = [Math.hypot(...toSun), Math.hypot(...toPlanet)];
+    const apart = Math.acos(Math.max(-1, Math.min(1, toSun.reduce((sum, c, i) => sum + c * toPlanet[i]!, 0) / (sunFarM * planetFar))));
+    // (In its planet's shadow as much as the planet hides its sun from it: covered by it, wholly in its shadow, partly in its penumbra; there its world's
+    // sunsets' light all round it, a dim copper, if its world has air.)
+    const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, of.radius / planetFar)), apart);
+    const shadowed = (light: V3) => light.map((c, i) => c * (lit + (1 - lit) * of.umbra[i]! * UMBRA_SHARE)) as unknown as V3;
+    const n = moonDrawn(m.albedo, m.law);
+    const onPlanet = { at: toPlanet.map((c) => -c / of.radius) as unknown as V3, radius: m.radius / of.radius, light: shadowed(neighbourLight(n, apart, of.light, Math.min(0.9999, m.radius / planetFar))) };
+    const to = m.at.map((c, i) => c - from[i]!);
+    const mFar = Math.hypot(...to);
+    if (!(mFar > m.radius)) return onPlanet;
+    const way = to.map((c) => c / mFar) as unknown as V3;
+    const wide = Math.min(0.9999, m.radius / mFar);
+    const alpha = Math.acos(Math.max(-1, Math.min(1, -(of.sun[0] * way[0] + of.sun[1] * way[1] + of.sun[2] * way[2]))));
+    const light = shadowed(neighbourLight(n, alpha, of.light, wide));
+    if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return onPlanet;
+    // (Its planet's light on its dark side, as the planet's on its own moons: planetshine.)
+    const k = planetshine(m.at.map((c, i) => c - of.at[i]!) as unknown as V3, of.sun, of.radius);
+    // (Its face to its planet: its prime meridian the way to it, square to its axis.)
+    const faces = moonFace(m.axis, toPlanet);
+    const g = groundIf(SYSTEM_SEED, m.id);
+    const f = fineIf(SYSTEM_SEED, m.id);
+    moons.push({
+      index: null,
+      moon: m.id,
+      ...(own !== undefined ? { ownMoon: own } : {}),
+      at: way,
+      wide: Math.asin(wide),
+      sun: of.sun,
+      light,
+      before: mFar < sunFar,
+      air: null,
+      lambert: false,
+      mean: g ? g.mean : n.mean,
+      spread: spreadAt(n, alpha),
+      reach: reachOf(null),
+      shine: of.reflects.map((c) => c * k) as unknown as V3,
+      ground: g ? { slot: 0, of: g, turn: groundTurn(m.axis, faces, g.frame) } : null,
+      near: f ? { slot: 0, of: f, turn: groundTurn(m.axis, faces, f.frame) } : null,
+      far: mFar,
+    });
+    return onPlanet;
+  };
+  // (The page's own world's moons, from space: docs/real-sky-plan/11 phase 1. Under it the sky's moons as ever, glSky360.ts u_moons.)
+  if (eye) {
+    const umbra = ENV.atmosphere.pressure > 0.003 ? UMBRA : ([0, 0, 0] as V3);
+    h.moons.forEach((m, i) => asPlanet(m, { at: [0, 0, 0], radius: RADIUS, sun: h.sun, light: 1, reflects: planetReflects(), umbra }, i));
+  }
   if (held && host) {
     const pAt = held.way.map((c) => c * held.far);
-    const sunAt = h.sun.map((c) => c * h.sunFar);
-    const sunR = h.sunRadius * h.sunFar;
-    const closeMoons: SkyClose['moons'] = [];
     // (In its shadow a moon keeps its world's sunsets' light all round it, a dim copper, if its world has air; else none.)
     const umbra = host.own && host.own.env.atmosphere.pressure > 0.003 ? UMBRA : ([0, 0, 0] as V3);
-    const shadowed = (light: V3, lit: number) => light.map((c, i) => c * (lit + (1 - lit) * umbra[i]! * UMBRA_SHARE)) as unknown as V3;
-    const moons = held.moons.flatMap((m) => {
-      const to = m.at.map((c, i) => c - from[i]!);
-      const mFar = Math.hypot(...to);
-      const way = to.map((c) => c / mFar) as unknown as V3;
-      const wide = Math.min(0.9999, m.radius / mFar);
-      const alpha = Math.acos(Math.max(-1, Math.min(1, -(held.sun[0] * way[0] + held.sun[1] * way[1] + held.sun[2] * way[2]))));
-      const n = moonDrawn(m.albedo, m.law);
-      // (In its planet's shadow as much as the planet hides its sun from it: covered by it, wholly in its shadow, partly in its penumbra.)
-      const toSun = sunAt.map((c, i) => c - m.at[i]!);
-      const toPlanet = pAt.map((c, i) => c - m.at[i]!);
-      const [sunFarM, planetFar] = [Math.hypot(...toSun), Math.hypot(...toPlanet)];
-      const apart = Math.acos(Math.max(-1, Math.min(1, toSun.reduce((sum, c, i) => sum + c * toPlanet[i]!, 0) / (sunFarM * planetFar))));
-      const lit = 1 - covered(Math.asin(Math.min(0.9999, sunR / sunFarM)), Math.asin(Math.min(0.9999, held.radius / planetFar)), apart);
-      // (Its light on its planet, from where it is, as much as it is lit: the planet's night side lit by its moons, as the Moon lights the Earth's.)
-      closeMoons.push({ at: toPlanet.map((c) => -c / held.radius) as unknown as V3, radius: m.radius / held.radius, light: shadowed(neighbourLight(n, apart, held.light, Math.min(0.9999, m.radius / planetFar)), lit) });
-      const light = shadowed(neighbourLight(n, alpha, held.light, wide), lit);
-      if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
-      // (Its planet's light on its dark side, as the planet's on its own moons: planetshine.)
-      const k = planetshine(m.at.map((c, i) => c - pAt[i]!) as unknown as V3, held.sun, held.radius);
-      return [{ index: null, at: way, wide: Math.asin(wide), sun: held.sun, light, before: mFar < sunFar, air: null, lambert: false, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(null), shine: host.reflects.map((c) => c * k) as unknown as V3, ground: null, far: mFar }];
-    });
-    list.push(...moons.sort((a, b) => b.wide - a.wide).slice(0, NEAR_MOONS));
+    const closeMoons: SkyClose['moons'] = held.moons.map((m) => asPlanet(m, { at: pAt, radius: held.radius, sun: held.sun, light: held.light, reflects: host.reflects, umbra }));
     // (The planet itself, close: its relief as its finer ground has it, the sun's size from it, its moons' light and shadows on it, its air's own glow.)
     const it = list.find((p) => p.index === held.index);
     if (it) {
@@ -486,6 +525,12 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
       it.close = { relief: fine / held.radius, sun: Math.asin(Math.min(0.9999, sunR / Math.hypot(...sunAt.map((c, i) => c - pAt[i]!)))), moons: closeMoons.slice(0, NEAR_MOONS), glow: glow.light, glowAt: glow.at };
     }
   }
+  // (As many as the sky draws, the biggest-looking first, each its ground in a place of its own after the planets'.)
+  moons.sort((a, b) => b.wide - a.wide).splice(NEAR_MOONS);
+  moons.forEach((m, k) => {
+    if (m.ground) m.ground = { ...m.ground, slot: MOON_SLOT + k };
+  });
+  list.push(...moons);
   const far = Math.hypot(...from);
   if (far > HOME_DISC * RADIUS) {
     const n = homeDrawn();
@@ -497,10 +542,13 @@ export function planetsFrom(h: Heavens, eye: V3 | null): SkyPlanet[] {
     const lon = fromHere()?.longitude ?? 0;
     const east = [basis.axis[1] * basis.meridian[2] - basis.axis[2] * basis.meridian[1], basis.axis[2] * basis.meridian[0] - basis.axis[0] * basis.meridian[2], basis.axis[0] * basis.meridian[1] - basis.axis[1] * basis.meridian[0]];
     const prime = basis.meridian.map((c, i) => c * Math.cos(lon) - east[i]! * Math.sin(lon)) as unknown as V3;
-    const ground = g ? { slot: GROUND_SLOTS - 1, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;
+    const ground = g ? { slot: HOME_SLOT, of: g, turn: groundTurn(basis.axis, prime, g.frame) } : null;
     const wide = RADIUS / far;
     list.push({ index: ENV.world === 'earth' ? null : -1, at: way, wide: Math.asin(wide), sun: h.sun, light: neighbourLight(n, alpha, 1, wide), before: far < sunFar, air: n.air, lambert: n.lambert, mean: n.mean, spread: spreadAt(n, alpha), reach: reachOf(n.air), shine: [0, 0, 0], ground, far });
   }
+  // (One finer ground is drawn, the widest-looking body's that has one: the others' small ones.)
+  const widest = list.filter((p) => p.near).sort((a, b) => b.wide - a.wide)[0];
+  for (const p of list) if (p.near && p !== widest) p.near = null;
   // (The farthest drawn first, the nearer over it: a moon before its planet, a planet before another.)
   return list.sort((a, b) => b.far - a.far).map(({ far: _, ...p }) => p);
 }

@@ -21,7 +21,7 @@ const J2 = 1.08e-3;
 const FREE_TILT = 6;
 
 /** A moon of the game's sky (skyClock's, in its order) on its own orbit: its plane's axis (the system's frame), how far off (m), how big (m). */
-type MoonOrbit = { axis: Vec3; distance: number; radius: number; mass: number; period: number; offset: number; tint: number; surface: MoonSurface };
+type MoonOrbit = { id: string; axis: Vec3; distance: number; radius: number; mass: number; period: number; offset: number; tint: number; surface: MoonSurface };
 /**
  * One of the system's other planets: its body on the system map, its place in the system, its radius (m), the light it gets beside the gate's world's; its
  * mass (the Earth's 1) and how far its own pull holds (`sphere`, m: its Hill sphere's radius round its stars).
@@ -195,7 +195,7 @@ function systemOf(env: Environment, seed: number, from: number | null = null): S
     const u = unit3(Math.abs(plane[2]) < 0.9 ? cross3(plane, [0, 0, 1]) : cross3(plane, [1, 0, 0]));
     const line = plus(times(u, Math.cos(node)), cross3(plane, u), Math.sin(node));
     const axis = unit3(plus(times(plane, Math.cos(tilt)), cross3(line, plane), Math.sin(tilt)));
-    moons[b.skyMoon] = { axis, distance: km * 1000, radius: b.world.radiusKm * 1000, mass: b.world.mass, period: t.period, offset: t.offset, tint: t.tint, surface: b.surface ?? 'rock' };
+    moons[b.skyMoon] = { id: b.id, axis, distance: km * 1000, radius: b.world.radiusKm * 1000, mass: b.world.mass, period: t.period, offset: t.offset, tint: t.tint, surface: b.surface ?? 'rock' };
   }
   // (Another planet's moons, where the system map has them: phase 8.)
   const placed = from === null ? [] : map.bodies.flatMap((b) => (b.role === 'moon' && b.parent === gate.id && b.world ? [{ id: b.id, axis: b.orbit ? unit3(cross3(b.orbit.p, b.orbit.q)) : orbitAxis, radius: b.world.radiusKm * 1000, mass: b.world.mass, surface: b.surface ?? 'rock' }] : []));
@@ -249,7 +249,8 @@ export type Heavens = {
    * Each moon: where it is (m), its radius (m), how far round it is from its sun, radians (0: new), its colour (0 grey to 1 ochre); its ground (the
    * star system map's), what it reflects by it (`albedo`, its colour aside: albedoOf) and how it darkens away from full (`law`: lawOf).
    */
-  moons: { at: V3; radius: number; mass: number; elongation: number; tint: number; surface: MoonSurface; albedo: number; law: PhaseLaw }[];
+  /** (Each with its id on the system map and its axis, its face locked to its planet: docs/real-sky-plan/11.) */
+  moons: { id: string; axis: V3; at: V3; radius: number; mass: number; elongation: number; tint: number; surface: MoonSurface; albedo: number; law: PhaseLaw }[];
   /**
    * Its other suns (a close pair's second, a far companion): the way to each, how big it looks (its radius, radians), its light at the planet as a share
    * of the sun's (its luminosity over its distance squared, beside the sun's), its surface's temperature (K), whether it is farther than the sun (the
@@ -278,7 +279,7 @@ export type Heavens = {
     meridian: V3;
     mass: number;
     sphere: number;
-    moons: { at: V3; radius: number; mass: number; albedo: number; law: PhaseLaw }[];
+    moons: { id: string; axis: V3; at: V3; radius: number; mass: number; albedo: number; law: PhaseLaw; surface: MoonSurface }[];
   }[];
   /** The planet's hour at the gate, 0 to 24, and its share of its day (0.5 noon): the game's. */
   hour: number;
@@ -353,10 +354,10 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const way = unit3(to);
     // (How far round from its sun it is, in its own plane: 0 new, waxing to full at half way.)
     const e = Math.atan2(dot3(cross3(toSun, way), m.axis), dot3(toSun, way));
-    return { at: into(times(to, AU_KM * 1000)), radius: m.radius, mass: m.mass, elongation: e < 0 ? e + TURN : e, tint: 0, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
+    return { id: m.id, axis: into(m.axis), at: into(times(to, AU_KM * 1000)), radius: m.radius, mass: m.mass, elongation: e < 0 ? e + TURN : e, tint: 0, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
   }) : moons.map((m) => {
     const { elongation, way } = skyMoonAt(m, toSun);
-    return { at: into(times(way, m.distance)), radius: m.radius, mass: m.mass, elongation, tint: m.tint, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
+    return { id: m.id, axis: into(m.axis), at: into(times(way, m.distance)), radius: m.radius, mass: m.mass, elongation, tint: m.tint, surface: m.surface, albedo: albedoOf(m.surface), law: lawOf(m.surface) };
   });
   // (The giant, as near as it is; its axis the gate's world's, as the map has it, and its spin.)
   const giantNow = giant && {
@@ -403,8 +404,8 @@ export function heavensAt(env: Environment, seed: number, now: number, latitude:
     const body = map.byId.get(p.id)!;
     const moons =
       p.id === map.gate.id
-        ? system.moons.map((m) => ({ at: into(plus(times(to, AU_KM * 1000), skyMoonAt(m, unit3(sub3(starAt, at))).way, m.distance)), radius: m.radius, mass: m.mass, albedo: albedoOf(m.surface), law: lawOf(m.surface) }))
-        : p.moons.map((m) => ({ at: into(times(sub3(places.get(m.id)!, home), AU_KM * 1000)), radius: m.radius, mass: m.mass, albedo: albedoOf(m.surface), law: lawOf(m.surface) }));
+        ? system.moons.map((m) => ({ id: m.id, axis: into(m.axis), at: into(plus(times(to, AU_KM * 1000), skyMoonAt(m, unit3(sub3(starAt, at))).way, m.distance)), radius: m.radius, mass: m.mass, albedo: albedoOf(m.surface), law: lawOf(m.surface), surface: m.surface }))
+        : p.moons.map((m) => ({ id: m.id, axis: into(body.axis), at: into(times(sub3(places.get(m.id)!, home), AU_KM * 1000)), radius: m.radius, mass: m.mass, albedo: albedoOf(m.surface), law: lawOf(m.surface), surface: m.surface }));
     return { id: p.id, index: p.index, way: into(unit3(to)), far: far * AU_KM * 1000, radius: p.radius, sun: into(unit3(sub3(starAt, at))), light: p.light, before: far < sunFar, axis: into(body.axis), meridian: into(body.facing(now)), mass: p.mass, sphere: p.sphere, moons };
   });
   return { axes, sun: sunWay, sunRadius, sunFar: sunFar * AU_KM * 1000, sunMass: star.mass / EARTH_SUNS, sunId: starId, home: system.home, moons: heavens, suns, giant: giantNow, planets, hour: clock.hour, phase: clock.phase };

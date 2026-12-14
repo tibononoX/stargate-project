@@ -17,7 +17,9 @@ import type { FromGround, ToGround } from './groundWorker.ts';
  * A world's ground: its cube's six faces, each with its smaller copies, `side` texels a face; what takes a way of its ball onto its map (by columns); what
  * its ground reflects on the mean over its whole face (linear, by colour). `neighbour`: its place in its gate's world's system, if it is another planet there.
  */
-export type Ground = { seed: number; neighbour: number | null; side: number; faces: Uint8ClampedArray[][]; frame: number[]; mean: V3; top?: number };
+export type Ground = { seed: number; neighbour: Other; side: number; faces: Uint8ClampedArray[][]; frame: number[]; mean: V3; top?: number };
+/** Whose ground, in a gate's world's system: its own (null), another planet's (its place in the system), a moon's (its id on the system map: docs/real-sky-plan/11). */
+export type Other = number | string | null;
 /** Texels a face's side: about 0.1° each, as fine as the map shows the planet at its nearest. */
 export const GROUND_SIDE = 512;
 /** A system's other planets': about 0.7° each (some 500 round its equator), as fine as the sky shows the nearest (some hundreds of pixels across). */
@@ -25,32 +27,32 @@ export const NEIGHBOUR_SIDE = 128;
 /** A world's map and its gate's place, when the page has them (the world one is on: globe.ts `planet()`). */
 export type Given = { map: GlobeMap; placed: Placed };
 
-const keyOf = (seed: number, neighbour: number | null, fine = false) => (neighbour === null ? `${seed}` : `${seed}:${neighbour}${fine ? '+' : ''}`);
+const keyOf = (seed: number, neighbour: Other, fine = false) => (neighbour === null ? `${seed}` : `${seed}:${neighbour}${fine ? '+' : ''}`);
 const grounds = new Map<string, Ground>();
 /** Asked for and not made yet, the last asked last (what is asked for `later` first); the one being made. */
-type Job = { key: string; seed: number; neighbour: number | null; given: Given | null; side: number };
+type Job = { key: string; seed: number; neighbour: Other; given: Given | null; side: number };
 const asked: Job[] = [];
 let making: string | null = null;
 const told = new Set<() => void>();
 
 /** A world's ground if it has been made, without asking for it. */
-export const groundIf = (seed: number, neighbour: number | null = null): Ground | null => grounds.get(keyOf(seed, neighbour)) ?? null;
+export const groundIf = (seed: number, neighbour: Other = null): Ground | null => grounds.get(keyOf(seed, neighbour)) ?? null;
 
 /** A gate's world's ground if it has been made; else null, and it is asked for (`onGround` says when it comes). */
 export function groundOf(seed: number, given: Given | null = null): Ground | null {
   return ask(seed, null, given, false);
 }
-/** One of its system's other planets' (`index`: its place in it), the same; `later`: after all else asked for (the sky's, in the background). */
-export function neighbourGroundOf(seed: number, index: number, later = false): Ground | null {
+/** One of its system's other planets' (`index`: its place in it) or moons' (its id), the same; `later`: after all else asked for (the sky's, in the background). */
+export function neighbourGroundOf(seed: number, index: number | string, later = false): Ground | null {
   return ask(seed, index, null, later);
 }
 /** One of them as fine as a gate's world's (GROUND_SIDE), the sky showing it big: made next; if it has been made, without asking (`fineIf`). */
-export function fineGroundOf(seed: number, index: number): Ground | null {
+export function fineGroundOf(seed: number, index: number | string): Ground | null {
   return ask(seed, index, null, false, true);
 }
-export const fineIf = (seed: number, index: number): Ground | null => grounds.get(keyOf(seed, index, true)) ?? null;
+export const fineIf = (seed: number, index: number | string): Ground | null => grounds.get(keyOf(seed, index, true)) ?? null;
 /** Its finer ground let go: no longer kept, nor made if it was only asked for. */
-export function letGoFine(seed: number, index: number): void {
+export function letGoFine(seed: number, index: number | string): void {
   const key = keyOf(seed, index, true);
   grounds.delete(key);
   const was = asked.findIndex((a) => a.key === key);
@@ -60,7 +62,7 @@ export function letGoFine(seed: number, index: number): void {
 /** Let go while being made: not kept when it comes. */
 const dropped = new Set<string>();
 
-function ask(seed: number, neighbour: number | null, given: Given | null, later: boolean, fine = false): Ground | null {
+function ask(seed: number, neighbour: Other, given: Given | null, later: boolean, fine = false): Ground | null {
   const key = keyOf(seed, neighbour, fine);
   const g = grounds.get(key);
   if (g) return g;

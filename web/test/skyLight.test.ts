@@ -122,7 +122,8 @@ describe('the land lit by its star and seen as the sky is (docs/real-sky-plan/05
   it('meters the land round the eye with the sky, lit as it is, times what it reflects', () => {
     const sky = source('glSky360.ts');
     expect(sky).toContain('      const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;');
-    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground, land, sun }, air.high, SUN_CD / g.exposure);');
+    // (And a moon big in view as bright as it is: docs/real-sky-plan/11 phase 1.)
+    expect(sky).toContain('want = eyeFor({ sky: row(METER_SIDE[1] - 1) + giant + aurora, below: row(0), ground: Math.max(ground, ...(sky.planets ?? []).filter((p) => p.moon !== undefined).map(disc)), land, sun }, air.high, SUN_CD / g.exposure);');
     // (By what the land round the eye reflects, not by the world's palette on the whole: a desert's sand had been metered as a meadow.)
     const trial = source('glTrial.ts');
     expect(trial).toContain('    this.sky.landReflects = 0.2126 * this.around[0] + 0.7152 * this.around[1] + 0.0722 * this.around[2];');
