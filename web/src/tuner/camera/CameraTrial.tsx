@@ -43,7 +43,7 @@ import { motionAt, useGateMotion, useGateMoves } from '../../features/gate/useGa
 import { TrialRenderer } from './glTrial.ts';
 import { PLACES, SIT, seatOf, seated } from './seated.ts';
 import { outOfShip } from '../ships/glShip.ts';
-import { DOWN, JUMPER_ASKED, PARKED_LOOK, STANDS, blocksNear, doesTo, floorsNear, inItsWay, lampsAsked, lampsOn, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type Lamps, type ShipPart } from './jumperHere.ts';
+import { DOWN, JUMPER_ASKED, PARKED_LOOK, STANDS, blocksNear, doesTo, floorsNear, inItsWay, lampsAsked, lampsOn, lampsShown, lookedAt, parkedOn, shipRoom, solidSoon, startBy, type Lamps, type ShipPart } from './jumperHere.ts';
 import { rampOn, type RampWay } from '../ships/ramp.ts';
 import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
@@ -673,6 +673,7 @@ export function CameraTrial() {
     let shipWay: { ramp: RampWay; door: RampWay } = { ramp: { at: 0, speed: 0 }, door: { at: 1, speed: 0 } };
     let shipLook: ShipLook = PARKED_LOOK;
     let shipLamps: Lamps = { cockpit: false, aft: false };
+    let shipLampsWay = PARKED_LOOK.power;
     let shipAimed: ShipPart | null = null;
     let lastEye: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null;
     let shipHintNow = '';
@@ -995,7 +996,8 @@ export function CameraTrial() {
         shipWay = { ramp: rampOn(shipWay.ramp, shipTo.ramp, dt), door: rampOn(shipWay.door, shipTo.door, dt, DOORS) };
         // (Its lamps lit room by room as he comes in, out again as he leaves each: jumperHere.ts `lampsAsked`.)
         shipLamps = lampsAsked(shipLamps, parked, { x: him_.x, y: m.y, z: him_.z });
-        const look = { ...PARKED_LOOK, power: lampsOn(shipLook.power, shipLamps, dt), turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
+        shipLampsWay = lampsOn(shipLampsWay, shipLamps, dt);
+        const look = { ...PARKED_LOOK, power: lampsShown(shipLampsWay), turn: DOWN * shipWay.ramp.at, door: shipWay.door.at };
         if (look.turn !== shipLook.turn || look.door !== shipLook.door) {
           if (shipSolid) shipSolid.now = solidNow(shipSolid.solid, look);
         }

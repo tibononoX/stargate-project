@@ -226,7 +226,7 @@ export const LAND_IN_VIEW = 0.5;
 /** How much of the sun the eye takes in, up in its sky: some of it is always in view, or near it. */
 const SUN_IN_VIEW = 0.01;
 /** How bright the sun's light makes what is as bright as it (its light a steradian), cd/m²: the Sun's at the Earth, some 127,000 lux. */
-const SUN_CD = 127_000;
+export const SUN_CD = 127_000;
 /**
  * How far the eye opens (1: as by day), from what its meter reads, all exposed for a day's eye (docs/REAL_SKY_PLAN.md phase 4): the sky over the horizon and,
  * on foot, the land round it in the light (`land`: LAND_IN_VIEW of the view; docs/real-sky-plan/05 phase 2, the land lit by its star as the sky is); from
@@ -461,6 +461,11 @@ export class Sky360 {
   adapt = 1;
   /** What the land round the eye reflects of the light on the whole (glTrial.ts: its colours', light.ts reflects), for the eye's meter. */
   landReflects = 0.2;
+  /**
+   * A room the eye is in (the puddle jumper's cabin: camera/jumperHere.ts `cabinFor`): how much of what it sees is the room (0: none, 1: all), the light
+   * of its own lamps there (lux), the share of the day's light on level ground its openings let in. The eye metered by it as much: it adapts indoors.
+   */
+  room = { share: 0, lux: 0, day: 0 };
   /**
    * The sky's own colour over the horizon, as its meter last read it (its upper row's mean, any scale): what the land's shade is lit by (light.ts
    * shadedBy, the owner's request, 2026-12-11). Null till it has read it, and where the card draws no floats.
@@ -705,6 +710,13 @@ export class Sky360 {
       const landLit = sunLeft(g.air, 0, mu).map((c, i) => g.star[i]! * (1 - this.view.eclipsed) * (c * sunHere + skyHere[i]!));
       const land = (g.exposure * this.landReflects * lum(landLit)) / Math.PI;
       if (meter.scale > 0) want = eyeFor({ sky: row(METER_SIDE[1] - 1), below: row(0), ground, land, sun }, air.high);
+      // (In a room, as much as it sees of it: its walls' light (what they reflect, some 0.25, of its lamps' and of the day its openings let in) in the
+      // meter's units, as the land's.)
+      if (meter.scale > 0 && this.room.share > 0) {
+        const walls = (g.exposure * 0.25 * (this.room.lux / SUN_CD + this.room.day * lum(landLit))) / Math.PI;
+        const inside = eyeFor({ sky: walls, below: 0, ground: 0, land: walls, sun: 0 }, air.high);
+        want = Math.exp(Math.log(want) + (Math.log(inside) - Math.log(want)) * this.room.share);
+      }
       // (The sky's colour over the horizon, for the land's shade.)
       if (meter.scale > 0) {
         const top = METER_SIDE[0] * (METER_SIDE[1] - 1) * 4;
