@@ -176,7 +176,7 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
                 <button type="button" className="camera-controls-drop" aria-label={`Take ${bindName(bind)} off ${NAMES[action]}`} onClick={() => setBinds(flightWith(b, action, b.axes[action].filter((_, k) => k !== i)))}>
                   ×
                 </button>
-                {bind.kind === 'axis' && open === id && <Tune bind={bind} onChange={(tune) => setBinds(flightWith(b, action, b.axes[action].map((x, k) => (k === i ? { ...bind, tune } : x))))} />}
+                {bind.kind === 'axis' && open === id && <Tune bind={bind} throttle={action === 'throttle'} onChange={(tune) => setBinds(flightWith(b, action, b.axes[action].map((x, k) => (k === i ? { ...bind, tune } : x))))} />}
               </div>
             );
           })}
@@ -190,13 +190,16 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
           </div>
         </div>
       ))}
-      {BUTTONS.map((action) => (
+      {/* (Its reverse only once a throttle has its full range one way.) */}
+      {BUTTONS.filter((action) => action !== 'reverse' || b.axes.throttle.some((x) => x.kind === 'axis' && x.tune.full)).map((action) => (
         <div key={action} className="camera-controls-action">
           <span className="camera-controls-name">
             {NAMES[action]}
             <HelpTip label={NAMES[action]}>
               {action === 'power'
                 ? 'In either pilot’s seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.'
+                : action === 'reverse'
+                  ? 'A throttle with its full range one way (Tune it, Full range): ahead, or back, each press, in hover; the HUD says REVERSE while it is back. In flight mode the jumper only goes ahead. Bind a key or a button: none by default.'
                 : action === 'mode'
                   ? `In either pilot’s seat, powered: hover, its pods in, its speeds low near the ground; or flight, its pods out (from ${FLIGHT.high.from} m over the land), on ahead at its least speed by itself, faster with its throttle, its speeds growing with its altitude over the sea, alike on every world, up to its world’s orbital speed, never under ${FLIGHT.high.from} m. In flight its throttle is a setting: its keys move it while held and it stays where they leave it; a throttle’s own lever sets it where it stands.`
                 : action === 'lights'
@@ -232,7 +235,7 @@ export function ControlsPage({ foot, others }: { /** The keys kept with the sett
 }
 
 /** An axis tuned as DCS World's are, its curve drawn, where the axis is now on it. */
-function Tune({ bind, onChange }: { bind: Extract<AxisBind, { kind: 'axis' }>; onChange: (t: Tuning) => void }) {
+function Tune({ bind, throttle, onChange }: { bind: Extract<AxisBind, { kind: 'axis' }>; /** The throttle's: its full range may be had. */ throttle: boolean; onChange: (t: Tuning) => void }) {
   const t = bind.tune;
   const dot = useRef<SVGCircleElement>(null);
   useEffect(() => {
@@ -273,7 +276,19 @@ function Tune({ bind, onChange }: { bind: Extract<AxisBind, { kind: 'axis' }>; o
             <HelpTip label="Invert">The axis the other way round.</HelpTip>
           </span>
         </label>
-        {slider('Dead zone', 'dead', 0, 0.5, 'Nothing round the axis’s middle, as a share of its way to its end: a stick’s rest is never quite its middle.')}
+        {throttle && (
+          <label className="camera-controls-check">
+            <input type="checkbox" checked={!!t.full} onChange={(e) => onChange({ ...t, full: e.target.checked })} />
+            <span>
+              Full range
+              <HelpTip label="Full range">
+                A throttle&apos;s lever with its whole way one way: none at its bottom, all at its top (its dead zone at the bottom), ahead; Throttle reverse
+                (below, once this is on) turns it to back, in hover. In flight mode it sets the throttle where the lever stands.
+              </HelpTip>
+            </span>
+          </label>
+        )}
+        {slider('Dead zone', 'dead', 0, 0.5, t.full ? 'Nothing near the bottom of its way, as a share of it: a lever pulled right back gives none.' : 'Nothing round the axis’s middle, as a share of its way to its end: a stick’s rest is never quite its middle.')}
         {slider('Saturation X', 'satX', 0.05, 1, 'How far along the axis it gives the most it gives: under 100 the end of its way is reached before the stick’s.')}
         {slider('Saturation Y', 'satY', 0, 1, 'The most it gives, at the end of its way: under 100 never all of it.')}
         {slider('Curve', 'curve', -1, 1, 'Straight at 0; over it soft round the middle for fine control and steep at the ends; under it the other way.')}

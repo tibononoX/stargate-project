@@ -86,3 +86,8 @@ stand level, among its floors and walls alone (none of the world's ground, rocks
 (`carriedAboard`, `turnedAboard`); his body and his view turned with it as it is tilted (jumperFly.ts `tiltedSkin`, `tiltedEye`); past its floors, he is
 set where he truly is. Seen in the browser pane: landed on a 2 degree slope, up from the seat, back into the aft cabin, a wall stopping him. Not done: the
 GPU's own precision far up (his bones and the scene go to it in the chart's metres, its height included).
+Then: "Add a "Full range" option to the throttle binding, when toggle on the full range of the throttle is for forward flight only, and a new binding
+option to toggle between backward and forward is available": a throttle axis's tuning `full` (binds.ts `tuned`: its whole way 0 to 1, its dead zone at the
+bottom; Options > Controls, Forward / back, Tune it, Full range), and once one has it, a "Throttle reverse" binding (none by default) turning it to back in
+hover (`flightOf`'s `reversed`; the HUD says REVERSE); in flight mode it sets the throttle where the lever stands (`throttleOf`). Seen in the browser pane:
+the switch, its curve from none to all, the reverse row coming and going with it.

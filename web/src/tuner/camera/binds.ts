@@ -19,7 +19,12 @@ export type Press = KeySource | ButtonSource;
  * saturation, how far along it (`satX`) it reaches the most it gives (`satY`, a share of all); its curve, 0 straight, over 0 soft round the middle and
  * steep at the ends, under 0 the other way (-1 to 1).
  */
-export type Tuning = { invert: boolean; dead: number; satX: number; satY: number; curve: number };
+/**
+ * An axis's tuning, as DCS World's. `full`, a throttle's (the owner, 2026-12-14: "Add a "Full range" option to the throttle binding, when toggle on the full
+ * range of the throttle is for forward flight only, and a new binding option to toggle between backward and forward is available"): its whole way one way,
+ * 0 at one end, all at the other, its dead zone at that end; which way, its `reverse` binding's (`flightOf`).
+ */
+export type Tuning = { invert: boolean; dead: number; satX: number; satY: number; curve: number; full?: boolean };
 /** An axis action's binding: an axis, tuned; or a pair of keys or buttons, one each way, ramped (`Binds.ramp`). */
 export type AxisBind = { kind: 'axis'; from: AxisSource | MouseSource; tune: Tuning } | { kind: 'keys'; minus: Press | null; plus: Press | null };
 
@@ -29,7 +34,7 @@ export type FootAction = (typeof FOOT)[number];
 /** In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), each -1 to 1. */
 export const AXES = ['throttle', 'strafe', 'lift', 'yaw', 'pitch', 'roll'] as const;
 export type FlightAxis = (typeof AXES)[number];
-export const BUTTONS = ['power', 'mode', 'lights', 'ramp', 'leave', 'look'] as const;
+export const BUTTONS = ['power', 'mode', 'reverse', 'lights', 'ramp', 'leave', 'look'] as const;
 export type FlightButton = (typeof BUTTONS)[number];
 
 export type Binds = {
@@ -60,6 +65,7 @@ export const NAMES: Record<FootAction | FlightAxis | FlightButton, string> = {
   roll: 'Roll (left / right)',
   power: 'Power on / off',
   mode: 'Hover / flight mode',
+  reverse: 'Throttle reverse',
   lights: 'Headlight on / off',
   ramp: 'Ramp up / down',
   leave: 'Leave the seat (held)',
@@ -100,15 +106,16 @@ export const DEFAULT_BINDS: Binds = {
     pitch: [{ kind: 'axis', from: { kind: 'mouse', axis: 'y' }, tune: tuning({ dead: 0.03, invert: true }) }, axis(3, { invert: true })],
     roll: [keys(key('KeyQ'), key('KeyE')), keys(button(4), button(5))],
   },
-  buttons: { power: [key('KeyU'), button(3)], mode: [key('KeyX'), button(10)], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], leave: [key('KeyY'), button(1)], look: [key('AltLeft')] },
+  buttons: { power: [key('KeyU'), button(3)], mode: [key('KeyX'), button(10)], reverse: [], lights: [key('KeyT'), button(12)], ramp: [key('KeyK')], leave: [key('KeyY'), button(1)], look: [key('AltLeft')] },
   ramp: 0.3,
   mouse: 250,
   recenter: 1,
 };
 
-/** What a tuned axis gives where it is (-1 to 1). */
+/** What a tuned axis gives where it is (-1 to 1; with its full range, 0 to 1). */
 export function tuned(v: number, t: Tuning): number {
-  const x = Math.max(-1, Math.min(1, t.invert ? -v : v));
+  const turned = Math.max(-1, Math.min(1, t.invert ? -v : v));
+  const x = t.full ? (turned + 1) / 2 : turned;
   const a = Math.abs(x);
   const dead = Math.min(0.95, Math.max(0, t.dead));
   if (a <= dead) return 0;
@@ -150,7 +157,7 @@ export const ramped = (now: number, to: number, dt: number, time: number) => (ti
 /**
  * What each axis of flight asks this beat (-1 to 1): the strongest of its axes, tuned, and of its keys and buttons together, ramped; their ramps, on.
  */
-export function flightOf(b: Binds, now: Now, ramps: Ramps, dt: number): { asks: Record<FlightAxis, number>; ramps: Ramps } {
+export function flightOf(b: Binds, now: Now, ramps: Ramps, dt: number, reversed = false): { asks: Record<FlightAxis, number>; ramps: Ramps } {
   const asks = { ...NO_RAMPS };
   const next = { ...NO_RAMPS };
   for (const a of AXES) {
@@ -159,7 +166,8 @@ export function flightOf(b: Binds, now: Now, ramps: Ramps, dt: number): { asks: 
     for (const bind of b.axes[a]) {
       if (bind.kind === 'keys') pressed += pressOf(bind.plus, now) - pressOf(bind.minus, now);
       else {
-        const v = tuned(rawOf(bind.from, now), bind.tune);
+        // (A throttle's whole way one way: ahead, or back once reversed.)
+        const v = tuned(rawOf(bind.from, now), bind.tune) * (bind.tune.full && reversed ? -1 : 1);
         if (Math.abs(v) > Math.abs(strongest)) strongest = v;
       }
     }
@@ -196,11 +204,12 @@ export function throttleOf(b: Binds, now: Now, t: Throttle, dt: number): Throttl
     }
     const v = tuned(rawOf(bind.from, now), bind.tune);
     const from = bind.from;
-    if (from.kind === 'axis' && from.device !== ANY && padsOf(now, from.device).some((p) => !p.standard)) {
+    // (Its whole way one way, or a device's own lever: where it stands sets it.)
+    if (from.kind === 'axis' && padsOf(now, from.device).length > 0 && (bind.tune.full || (from.device !== ANY && padsOf(now, from.device).some((p) => !p.standard)))) {
       const id = `${from.device}#${from.index}`;
       levers[id] = v;
       // (Where it stands, as soon as it moves: the keys may change the setting meanwhile.)
-      if (t.levers[id] === undefined || Math.abs(v - t.levers[id]) > 0.004) set = (v + 1) / 2;
+      if (t.levers[id] === undefined || Math.abs(v - t.levers[id]) > 0.004) set = bind.tune.full ? v : (v + 1) / 2;
     } else if (Math.abs(v) > Math.abs(pushed)) pushed = v;
   }
   set += (Math.max(-1, Math.min(1, pushed)) * dt) / THROTTLE_SLIDES;
@@ -287,7 +296,7 @@ const pressFrom = (v: unknown): Press | null => {
 const tuningFrom = (v: unknown): Tuning => {
   const t = isRecord(v) ? v : {};
   const d = tuning();
-  return { invert: t.invert === true, dead: num(t.dead, 0, 0.95, d.dead), satX: num(t.satX, 0.05, 1, d.satX), satY: num(t.satY, 0, 1, d.satY), curve: num(t.curve, -1, 1, d.curve) };
+  return { invert: t.invert === true, dead: num(t.dead, 0, 0.95, d.dead), satX: num(t.satX, 0.05, 1, d.satX), satY: num(t.satY, 0, 1, d.satY), curve: num(t.curve, -1, 1, d.curve), ...(t.full === true ? { full: true } : {}) };
 };
 const bindFrom = (v: unknown): AxisBind | null => {
   if (!isRecord(v)) return null;

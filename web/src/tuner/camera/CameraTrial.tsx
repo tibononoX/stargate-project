@@ -721,6 +721,9 @@ export function CameraTrial() {
     /** In flight mode, its throttle's setting (binds.ts `throttleOf`); its mode's key or button held last beat. */
     let throttle = THROTTLE_NONE;
     let modeWas = false;
+    /** A full-range throttle turned to back (binds.ts `reverse`); its key or button held last beat. */
+    let reversed = false;
+    let reverseWas = false;
     /**
      * Looking round while flying (its key held, the owner: "Holding LAlt should make you move the camera freely with the mouse"): his head turned from
      * ahead, radians, right and down, back ahead once let go; the far view's orbit round the jumper (the owner: "add an orbit view around the jumper when in
@@ -1095,6 +1098,11 @@ export function CameraTrial() {
         }
       }
       modeWas = modeDown;
+      // (A throttle's whole way turned to back, or ahead again: the owner, "a new binding option to toggle between backward and forward".)
+      const reverseDown = pilots && heldOf(binds.buttons.reverse, flyNow);
+      if (reverseDown && !reverseWas) reversed = !reversed;
+      reverseWas = reverseDown;
+      const fullRange = binds.axes.throttle.some((x) => x.kind === 'axis' && x.tune.full);
       // (Its ramp raised or lowered from the cockpit: the owner, "Add a keybind to close the ramp (defaults K)".)
       const rampDown_ = pilots && heldOf(binds.buttons.ramp, flyNow);
       if (rampDown_ && !rampWas) shipTo = { ...shipTo, ramp: shipTo.ramp > 0 ? 0 : 1 };
@@ -1128,7 +1136,7 @@ export function CameraTrial() {
       else if (!looking) flyHand.mouse = recentred(flyHand.mouse, dt, binds.recenter);
       // (Seated, Left Alt is not the walk key: it would toggle his walking.)
       if (sitting) controls.keys = { ...binds.foot, walk: '' };
-      const flight = flightOf(binds, flyNow, flyRamps, dt);
+      const flight = flightOf(binds, flyNow, flyRamps, dt, reversed);
       flyRamps = flight.ramps;
       if (ship) {
         const was = ship;
@@ -1156,7 +1164,7 @@ export function CameraTrial() {
         }
       }
       // (Its HUD while it is flown, in the cockpit and from outside: jumperHud.ts.)
-      hudSet.current?.(piloting && ship ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, orbit: orbitOf(gravityHere() * G, RADIUS) }) : null);
+      hudSet.current?.(piloting && ship ? hudOf(ship, heightOver(ship, radioAt), planet().sea, gravityHere() * G, { throttle: ship.flies ? throttle.set : piloting ? flight.asks.throttle : 0, reversed: fullRange && reversed && !ship.flies, orbit: orbitOf(gravityHere() * G, RADIUS) }) : null);
       if (stickDot.current) {
         stickRing.current!.hidden = !piloting;
         if (piloting) stickDot.current.style.transform = `translate(${(flyHand.mouse.x * 60).toFixed(1)}px, ${(flyHand.mouse.y * 60).toFixed(1)}px)`;

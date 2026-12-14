@@ -104,6 +104,24 @@ describe('flight asked of the binds', () => {
     expect(t.set).toBeCloseTo(0, 6);
   });
 
+  it('a throttle\'s full range: its whole way ahead, its dead zone at its bottom; its reverse, none by default, turns it back in hover; in flight mode it sets the throttle where it stands (the owner: "Add a "Full range" option to the throttle binding")', () => {
+    const full = tuning({ full: true, dead: 0.1 });
+    expect(tuned(-1, full)).toBe(0);
+    expect(tuned(-0.85, full)).toBe(0);
+    expect(tuned(1, full)).toBe(1);
+    expect(tuned(0, full)).toBeCloseTo((0.5 - 0.1) / 0.9, 9);
+    expect(tuned(1, { ...full, invert: true })).toBe(0);
+    expect(DEFAULT_BINDS.buttons.reverse).toEqual([]);
+    expect(bindsFrom(JSON.parse(JSON.stringify({ axes: { throttle: [{ kind: 'axis', from: { kind: 'axis', device: ANY, index: 5 }, tune: full }] } }))).axes.throttle[0]).toEqual({ kind: 'axis', from: { kind: 'axis', device: ANY, index: 5 }, tune: full });
+    const lever = { id: 'Xbox controller', standard: true, axes: [0, 0, 0, 0, 0, 0.5], buttons: [] };
+    const binds = { ...DEFAULT_BINDS, axes: { ...DEFAULT_BINDS.axes, throttle: [{ kind: 'axis' as const, from: { kind: 'axis' as const, device: ANY, index: 5 }, tune: full }] } };
+    const now = { keys: new Set<string>(), mouse: { x: 0, y: 0 }, pads: [lever] };
+    const ahead = flightOf(binds, now, NO_RAMPS, 1 / 60).asks.throttle;
+    expect(ahead).toBeCloseTo((0.75 - 0.1) / 0.9, 9);
+    expect(flightOf(binds, now, NO_RAMPS, 1 / 60, true).asks.throttle).toBeCloseTo(-ahead, 9);
+    expect(throttleOf(binds, now, THROTTLE_NONE, 1 / 60).set).toBeCloseTo(ahead, 9);
+  });
+
   it('its headlight on T, as his flashlight on foot; power on U; its ramp on K; leaving a seat, Y held; looking round on Left Alt', () => {
     expect(DEFAULT_BINDS.buttons.lights).toContainEqual({ kind: 'key', code: 'KeyT' });
     // (The ramp from the cockpit: the owner, "Add a keybind to close the ramp (defaults K)".)

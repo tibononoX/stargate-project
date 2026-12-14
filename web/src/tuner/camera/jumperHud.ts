@@ -33,6 +33,8 @@ export type Hud = {
    */
   mode: 'HOVER' | 'FLIGHT';
   throttle: number;
+  /** Its full-range throttle turned to back (binds.ts `reverse`). */
+  reversed: boolean;
   /** Its pitch (nose up) and roll (its right side down), degrees, against the horizon. */
   pitch: number;
   roll: number;
@@ -51,7 +53,7 @@ export type Hud = {
  * Its HUD now: `radio` its height over the land under it, `sea` the sea's height on the chart, `gravity` its world's, m/s²; its throttle (in flight mode its
  * setting, else what is asked); its world's orbital speed (its fastest).
  */
-export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; orbit?: number } = {}): Hud {
+export function hudOf(b: Body, radio: number, sea: number, gravity: number, more: { throttle?: number | null; reversed?: boolean; orbit?: number } = {}): Hud {
   const r = matrixOf(b.q);
   // (Into its own frame, its right first: its own x is its port.)
   const own = (v: V3): V3 => {
@@ -70,6 +72,7 @@ export function hudOf(b: Body, radio: number, sea: number, gravity: number, more
   return {
     mode: b.flies ? 'FLIGHT' : 'HOVER',
     throttle: Math.max(b.flies ? 0 : -1, Math.min(1, more.throttle ?? 0)),
+    reversed: !!more.reversed,
     pitch,
     roll,
     speed,

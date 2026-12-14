@@ -46,7 +46,7 @@ export function JumperHud({ set }: { /** Where the page finds how to show it, or
         line?.setAttribute('x2', x);
         line?.setAttribute('y2', y);
       }
-      text(mode.current, hud.mode);
+      text(mode.current, hud.reversed ? `${hud.mode} · REVERSE` : hud.mode);
       const fast = hud.speed < 1000 ? `${hud.speed.toFixed(1)} m/s` : `${(hud.speed / 1000).toFixed(2)} km/s`;
       const high = (m: number) => (m < 100 ? `${m.toFixed(1)} m` : m < 10_000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
       [fast, high(hud.altitude), high(hud.radio), hud.g.toFixed(1), `${Math.round(hud.throttle * 100)} %`].forEach((s, i) => text(rows.current[i], s));
