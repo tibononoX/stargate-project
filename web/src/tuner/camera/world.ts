@@ -5,10 +5,12 @@ import { nightGlow, optics, skyExposure, skyLook, starColor } from '../../lib/at
 import { parseColor } from '../../lib/glPath.ts';
 import { decksOf } from '../../lib/skyDecks.ts';
 import { weatherAir, weatherLook } from '../../lib/weather.ts';
-import { SUN_CD, type SkyGiant, type SkyNow, type SkySun } from './glSky360.ts';
+import { SUN_CD, STAR_LIGHT, type SkyGiant, type SkyNow, type SkyPlanet, type SkySun } from './glSky360.ts';
 import { airLayers, mistOf, sunLeft } from './air.ts';
 import { RADIUS, UP, frameAt, outOf, planetMade, type V3 } from './globe.ts';
-import { covered, gateBasis, heavensAt, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
+import { covered, gateBasis, heavensAt, lambertPhase, litShare, moonPhase, planetAlbedo, planetshine, sunOnMoon, type Heavens } from './heavens.ts';
+import { groundIf, neighbourGroundOf, onGround } from './maps/ground.ts';
+import { groundLight, groundTurn, neighbourLight, neighboursOf, type Neighbour } from './neighbours.ts';
 import { auroraActivity, auroraDance, auroraHeights, auroraKr, auroraLight, auroraOnLand, auroraOval, type AuroraNow } from './aurora.ts';
 import type { Colors } from './glTrial.ts';
 import { lightOf, reflects, type LandLight } from './light.ts';
@@ -127,6 +129,7 @@ export function skyAt(time: number, kind: WeatherKind, there?: { up: V3; was: Sk
     eclipsed: clock.eclipsed,
     giant: clock.giant,
     suns: clock.suns,
+    planets: planetsOf(clock.heavens),
     light: lightOf({ light: of(look.light), moonless: of(moonless.light), sky: parseColor(look.stops[1]!.color).slice(0, 3) as [number, number, number], sun: way(clock.sun), moons, shows: look.sun.shows * (1 - look.overcast.opacity), wash: look.wash }),
     wind: [low.wind[0] / blown, -low.wind[1] / blown, STILL_PLANTS ? 0 : Math.min(0.9, 0.12 + windSpeed(w.wind, w.power) / 22)],
   };
@@ -302,12 +305,63 @@ export function planetReflects(): V3 {
   return albedo;
 }
 
-/** The world's star system, for its aurora (its space weather, its oval, whether it goes round a giant). */
+/** The world's star system, for its aurora (its space weather, its oval, whether it goes round a giant) and its other planets. */
 let systemFor: { env: typeof ENV; system: ReturnType<typeof starSystem> } | null = null;
 const systemNow = () => {
   if (systemFor?.env !== ENV) systemFor = { env: ENV, system: starSystem(ENV, SEED) };
   return systemFor.system;
 };
+/**
+ * Its other planets as worlds of their own (neighbours.ts), once a world: what each reflects by colour, how its light goes with its phase; once its ground
+ * is baked (maps/ground.ts), those from it, and what its disc shows of it (docs/real-sky-plan/08 phase 2). Worked out again as each ground comes.
+ */
+let neighboursFor: { env: typeof ENV; own: Neighbour[]; list: Neighbour[]; came: number } | null = null;
+let groundsCame = 0;
+onGround(() => groundsCame++);
+const neighboursNow = () => {
+  if (neighboursFor?.env !== ENV) neighboursFor = { env: ENV, own: neighboursOf(systemNow(), ENV, SEED), list: [], came: -1 };
+  if (neighboursFor.came !== groundsCame) {
+    neighboursFor.came = groundsCame;
+    neighboursFor.list = neighboursFor.own.map((n) => {
+      const g = n.own && groundIf(SEED, n.index);
+      return g ? groundLight(n, g.mean) : n;
+    });
+  }
+  return neighboursFor.list;
+};
+/**
+ * Its other planets' grounds asked for, in the background after all else (maps/ground.ts: each its map, then its small cube, in a worker, some 2 s each;
+ * CameraTrial.tsx, once the land round is loaded, with the system map's). None for the Earth's: the real planets are no worlds of ours.
+ */
+export function askNeighbourGrounds(): void {
+  if (ENV.world === 'earth') return;
+  for (const n of neighboursNow()) if (n.own) neighbourGroundOf(SEED, n.index, true);
+}
+/** The faintest a planet is drawn: the faintest star's (glSky360.ts starsAt: the 7.5th magnitude), as a share of the Sun's light from Earth. */
+const FAINTEST = STAR_LIGHT * 10 ** (-0.4 * 7.5);
+/**
+ * Its system's other planets in its sky (docs/real-sky-plan/08 phase 1): each where heavens.ts has it, as big as it is there, its light at the eye as its own
+ * world makes it (neighbours.ts neighbourLight: what it reflects, by its phase, the light it gets, its size) as a share of the star's at the planet; how it
+ * lies over its disc (a Lambert ball's: 2/3 of Russell's law). One fainter than the faintest star drawn is left out.
+ */
+function planetsOf(h: Heavens): SkyPlanet[] {
+  const all = neighboursNow();
+  const star = starColor(ENV.star.temperature).map((c) => c * ENV.star.insolation);
+  const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  return h.planets.flatMap((p) => {
+    const n = all.find((x) => x.index === p.index);
+    if (!n) return [];
+    const wide = Math.min(0.9999, p.radius / p.far);
+    // (Its phase angle: between its sun from it and the eye from it.)
+    const alpha = Math.acos(Math.max(-1, Math.min(1, -(p.sun[0] * p.way[0] + p.sun[1] * p.way[1] + p.sun[2] * p.way[2]))));
+    const light = neighbourLight(n, alpha, p.light, wide);
+    if (lum(light.map((c, i) => c * star[i]!)) < FAINTEST) return [];
+    // (Its ground on its disc, turned as it is now, in its place among the sky's grounds: its own among the system's other planets.)
+    const g = n.ground && groundIf(SEED, n.index);
+    const ground = g && n.ground ? { slot: all.indexOf(n), of: g, turn: groundTurn(p.axis, p.meridian, g.frame), veil: n.ground.veil, seen: n.ground.seen } : null;
+    return [{ at: p.way, wide: Math.asin(wide), sun: p.sun, light, spread: (2 / 3) * lambertPhase(alpha), before: p.before, ground }];
+  });
+}
 /**
  * The aurora at a moment (aurora.ts, docs/real-sky-plan/05 phase 5), or none: no air to glow (under 0.05 bar, as the 2D's), no field and not a giant's moon.
  * Its oval the system's (every star's wind in it), its strength its space weather, its breakups, its heights by its air, its lines' light by what its air is.

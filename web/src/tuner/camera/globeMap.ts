@@ -14,7 +14,7 @@ import { BRINK, building, drowned, edgeAt, filled, floorDepth, mudOf, OLDEST, pl
 import { CANYONS, DOMES, domesAt, FLOODS, GULLIES, marksOf, netAt, SCABS, stepped, TERRACES, type MarkFacts, type Marks } from './marks.ts';
 import type { Tuning } from './tuning.ts';
 import { kitNumbers, kitOf, type KitNumbers } from './kit.ts';
-import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody } from '@stargate/shared';
+import { continentShare, EARTH_HEAT, gateTemperature, globeLand, hasWater, historyOf, innerHeat, raisersOf, seededRandom, starSystem, surfaceTemperature, tidalHeat, tidesOf, waterLayer, yearOf, type Biome, type Environment, type GlobeLand, type History, type PlanetBody, type TideRaiser } from '@stargate/shared';
 
 export type V3 = readonly [number, number, number];
 /** Cells along a face's side (some 120 km apart on the trial's world). */
@@ -684,23 +684,35 @@ function shoreOf(s: Standing, made: Float32Array, rose: Float32Array, stands: Fl
 }
 
 /**
+ * What a world's map reads of its system: its year, days (its seasons' length), what raises its tides (its moons and its sun), whether a big moon
+ * steadies its axis. A gate's world's from its own system (`starSystem`, history.ts `raisersOf`); one of its system's other planets' given, as the
+ * system has them (neighbours.ts `mapOrbitOf`): `starSystem` on its own environment would make it a system of its own round other stars.
+ */
+export type MapOrbit = { yearDays: number; raisers: TideRaiser[]; steadied: boolean };
+/** A gate's world's, from its own system. */
+export function gateOrbit(env: Environment, seed: number): MapOrbit {
+  return { yearDays: starSystem(env, seed).orbit.periodDays, ...raisersOf(env, seed) };
+}
+
+/**
  * The map of a world: `seed` its own, `env` its environment, `body` its body (system.ts), `age` its star's (Gyr); what is set by hand over its
  * draws (tuning.ts, the 3D planet viewer's: its warmth, its water, its ice ages, its seas' long phase, its orbit's eccentricity; the rest is in its
- * environment and body, `tunedWorld`).
+ * environment and body, `tunedWorld`); `orbit`, what it reads of its system (a gate's world's own unless given).
  */
-export function globeMap(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE, tuning: Tuning = {}): GlobeMap {
-  return build(env, seed, body, age, size, null, tuning).map;
+export function globeMap(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE, tuning: Tuning = {}, orbit: MapOrbit | null = null): GlobeMap {
+  return build(env, seed, body, age, size, null, tuning, orbit).map;
 }
 /** The same map, and what it was made of: for the finer levels (`tileOf`), and step by step. */
-export function globePlan(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE, tuning: Tuning = {}): { map: GlobeMap; plan: MapPlan } {
-  return build(env, seed, body, age, size, null, tuning);
+export function globePlan(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE, tuning: Tuning = {}, orbit: MapOrbit | null = null): { map: GlobeMap; plan: MapPlan } {
+  return build(env, seed, body, age, size, null, tuning, orbit);
 }
 export function globeSteps(env: Environment, seed: number, body: PlanetBody, age: number, size = FACE, tuning: Tuning = {}): { map: GlobeMap; steps: GlobeSteps; plan: MapPlan } {
   const steps = {} as GlobeSteps;
   return { ...build(env, seed, body, age, size, steps, tuning), steps };
 }
 
-function build(env: Environment, seed: number, body: PlanetBody, age: number, size: number, steps: GlobeSteps | null, tuning: Tuning): { map: GlobeMap; plan: MapPlan } {
+function build(env: Environment, seed: number, body: PlanetBody, age: number, size: number, steps: GlobeSteps | null, tuning: Tuning, given: MapOrbit | null = null): { map: GlobeMap; plan: MapPlan } {
+  const orbit = given ?? gateOrbit(env, seed);
   const land = globeLand(env, seed, body, age, tuning.water);
   const radiusKm = body.radiusKm;
   const plates = body.regime === 'plates';
@@ -908,7 +920,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
   const latitudeOf = (d: V3) => Math.asin(Math.max(-1, Math.min(1, sunward ? dot(d, sunward) : d[1]))) / RAD;
   const warmths = Float32Array.from({ length: 1801 }, (_, k) => warmthAt(-90 + k / 10));
   // Its seasons as its year is long (its orbit's, days; climate.ts swingsIn), half way from its coasts to its inland: its glaciers' summers.
-  const year = starSystem(env, seed).orbit.periodDays;
+  const year = orbit.yearDays;
   const seasons = sunward ? 0 : swingsIn(2 * SWINGS.coast, year)[0] / (2 * SWINGS.coast);
   const summerAt = (latitude: number) => warmthAt(latitude) + summerOver(latitude, seasons);
   const summers = Float32Array.from({ length: 1801 }, (_, k) => summerAt(-90 + k / 10));
@@ -949,7 +961,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     gravity: body.gravity,
     coldLand: polarLand > 0.02 * polar || ranges,
     sea: sea / total,
-    steadied: raisersOf(env, seed).steadied,
+    steadied: orbit.steadied,
     ...(tuning.warmth !== undefined && { warmth: tuning.warmth }),
     ...(tuning.water !== undefined && { water: tuning.water }),
     ...(tuning.iceAges !== undefined && { iceAges: tuning.iceAges }),
@@ -1162,7 +1174,7 @@ function build(env: Environment, seed: number, body: PlanetBody, age: number, si
     warmth: channel(1),
     summer: Float32Array.from({ length: n }, (_, c) => cells[c * CHANNELS + 1]! + climate.summer[c]!),
     plants: kit.plants,
-    tides: tidesOf(body, raisersOf(env, seed).raisers),
+    tides: tidesOf(body, orbit.raisers),
     iceLay: iceLain,
     metres: (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(ways[a]!, ways[b]!)))) * radiusKm * 1000,
     area: (c) => areas[c]! * perArea,

@@ -49,7 +49,7 @@ import { DOORS } from '../ships/bulkhead.ts';
 import type { ShipLook } from '../ships/glShip.ts';
 import { solidNow, type ShipSolid } from '../ships/solid.ts';
 import type { Stops } from './rig.ts';
-import { COLORS, ENV, SEED, faceTo, globeAt, skyAt, type GlobeNow } from './world.ts';
+import { askNeighbourGrounds, COLORS, ENV, SEED, faceTo, globeAt, skyAt, type GlobeNow } from './world.ts';
 import { MIST } from './air.ts';
 import { DAY_LEAST, PACES, dayMsOf, dayWords, hourDayOf, isLive, liveClock, momentOf, openingClock, paced, setHourDay, skyEvery, type DayClock } from './dayClock.ts';
 import { DEFAULT_SEED } from './planet.ts';
@@ -66,6 +66,7 @@ import { MapScreen, type MapHooks } from './MapScreen.tsx';
 import { GROUND_HIGH, POIS, bearingOf, easedHigh, farWords, keptOn, levelFor, lookAt, onBall, onScreen, situationOf, wayTowards, zoomed, type Level, type Situation } from './mapLevels.ts';
 import { gateBasis } from './heavens.ts';
 import type { SurfaceMark } from './maps/StarMap.tsx';
+import { onGround } from './maps/ground.ts';
 import { prepareMapFor } from './maps/renderers.ts';
 import { CLIMB_MS, CLIMB_TURN, DIVE_MS, DIVE_TURN, FADE_MS, RISE_FADE_MS, between, eased, handoff, overhead, type PlanetShot } from './dive.ts';
 import { EYES, bobEye, bobbed, headFrom, type Bob } from './bob.ts';
@@ -725,8 +726,12 @@ export function CameraTrial() {
     };
     /** The sky where it has flown to. */
     let there: { up: V3; of: Sky; sky: Sky } | null = null;
-    /** The sky and the planet seen from above at the clock's moment: worked out again as it goes (dayClock.ts `skyEvery`), set, or the weather changed. */
+    /**
+     * The sky and the planet seen from above at the clock's moment: worked out again as it goes (dayClock.ts `skyEvery`), set, or the weather changed;
+     * or as one of its system's other planets' grounds comes (maps/ground.ts: its disc and its light from it, docs/real-sky-plan/08 phase 2).
+     */
     let skies: { clock: DayClock; weather: WeatherKind; placed: number; at: number; time: number; sky: Sky; globe: GlobeNow } | null = null;
+    const stopGrounds = onGround(() => (skies = null));
     let fly = asked.has('fly') || asked.has('moon') ? { y: number('fly', 1000), pitch: (number('tilt', 20) * Math.PI) / 180 } : null;
     /** Where `landShot.go` asked to go, till the next beat. */
     let goTo: ShotTo | null = null;
@@ -931,6 +936,8 @@ export function CameraTrial() {
         mapReady = true;
         const world = currentPlanet(useStore.getState());
         prepareMapFor(world && !world.alarm ? world.seed : null, world?.seed === SEED ? { map: planet().map, placed: planet().place } : null);
+        // (And the system's other planets' grounds after it, for the sky: docs/real-sky-plan/08 phase 2.)
+        askNeighbourGrounds();
       }
       if (SHOT) {
         const here = latLonAt(free ? free.x : chartOf(m).x, free ? free.z : chartOf(m).z);
@@ -1541,6 +1548,7 @@ export function CameraTrial() {
     }, 'camera trial');
     return () => {
       stop();
+      stopGrounds();
       dhd.dispose();
       page.dispose();
       Object.assign(JOGS, { from: 2.1, above: false });
@@ -1664,9 +1672,9 @@ export function CameraTrial() {
           <HelpTip label="How to play">
             <span className="helpTipPara">ZQSD (WASD) or a controller to run, Shift to sprint, Left Alt to walk, Space to jump. The wheel sets how fast the keys make you go. Nothing moves while the view is being prepared, its bar filling.</span>
             <span className="helpTipPara">{torchIs} (or the left trigger, on foot): his flashlight, on or off, its click heard. A lamp on his vest’s shoulder strap: in first person its beam goes where you look, its bright middle in the middle of the view; from behind him, where he faces, as high as the view looks. It lights all it reaches, the land, what grows, the rocks, the gate, the DHD and the puddle jumper, a bright middle in a broad soft ring, fainter with distance, nothing past {TORCH.reach} m. A lamp of {TORCH.candela.toLocaleString('en')} candela, lighting as the sun does, through the same eye: a beam at night and in caves, hardly seen by day; looking into its pool the eye closes a little, as for the gate's light. It goes through the gate with you.</span>
-            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (a planet picked there: down to it), the galaxy, each an icon at its top; the marks are in its legend, at the bottom right; Esc or Back (the View button) shuts it; a place picked on it shows on the compass at the top of the view, on foot.</span>
+            <span className="helpTipPara">Click the view to look round with the mouse. Esc: this menu (Resume, Options, Quit), and in the options a step back. Or the right stick, or the arrows. V (the View button): near, middle, far, then first person. The middle button (the right stick pressed), held: look back. M (Menu): the map, at the level where you are: the ground round you from above, the planet (its star system's map close on it, its real ground, you and the places on it), its star system (each rocky planet its own ground once made; a planet picked there: down to it), the galaxy, each an icon at its top; the marks are in its legend, at the bottom right; Esc or Back (the View button) shuts it; a place picked on it shows on the compass at the top of the view, on foot.</span>
             <span className="helpTipPara">G, or Y: fly. The camera is free in space: it goes straight where you look and turns about itself, up, down, round and rolling, never carried round the planet nor held level with it (unless “Keep level with the land”, in Flying). The wheel or the triggers set its speed, Shift (the left stick pressed) is five times as fast; Space and C (A and B) go up and down along its own up; Q and E (the cross, left and right) roll it, R (the right stick pressed) brings it back to level; + and − (the cross, up and down) narrow and widen the view, from a telescope’s 2° to a fish-eye’s 140°, looking round the slower the narrower it is. Enter puts you there, anywhere on the planet, on dry land (not in water deeper than {-WADES} m, where you can’t walk either).</span>
-            <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, the giant it may go round and its other suns, all where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet; on a moonless night the land is lit only by the stars and the air's own glow, as dark as a real one. A world with a magnetic field has its aurorae, round both its poles, nearer the equator in a storm, brighter on its night side; seen from its ground and from space, a faint one grey, a bright one green. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
+            <span className="helpTipPara">Fly up and out into space: the planet is as big as it really is, its moons too, the giant it may go round, its other suns and its system's other planets (each a world of its own, as bright as its air, its clouds and its ground make it: a point, or a ball lit by its sun when near, its own ground on it once made), all where they really are: the planet turns on its axis as it goes round its sun, its moons go round it, and its sky, from the ground as from space, is its own air in their light, seen as the eye sees it: it opens at dusk and at night, where the colours fade to a grey-blue, and closes from space over the bright planet; on a moonless night the land is lit only by the stars and the air's own glow, as dark as a real one. A world with a magnetic field has its aurorae, round both its poles, nearer the equator in a storm, brighter on its night side; seen from its ground and from space, a faint one grey, a bright one green. Near the ground it slows by itself and it stays over it: both can be turned off in Flying, to go as fast as asked anywhere, or under the ground.</span>
             <span className="helpTipPara">Sound is heard from where the camera is: the gate from where it stands, the DHD’s keys from the DHD, as far, as late and as muffled as the land between makes them, the hills round you answering; the air thinner as you climb, nothing in space. “The planet’s sound”: a steady breeze (no weather moves it yet: stronger as you climb and on crests, sheltered in hollows and woods), heard in what grows round you; the ground and the water of the land round you (the sea’s surf as near as its shore); what lives and grows on it from where it is: each biome round you from its side, as much as it fills the land round, each bird or beast calling from its own patch of it, by day or by night as the clock has it; its weather, what is on the ground fading as you rise, and his steps and breath from where he is, on the ground under his feet, his legs swishing through tall grass.</span>
             <span className="helpTipPara">The DHD dials the gate, a symbol at a time. Beside it, {keyIs} (or X): the view goes over its dial, the mouse (the right stick, the arrows) on its symbols, a click (A, Space) presses one; {keyIs} again, Esc or walking takes you back. In first person, {keyIs} presses the symbol in the middle of your view instead, marked by a dot, ringed where it can be pressed; with the gate shut and no symbol pressed yet, on the red button it opens the address book, the mouse there to pick an address or press a symbol, until you go out of its reach. Hold {keyIs}, in any view, and the mouse appears where you are, the view following it only a little, until you let go; with the address book open, the view stays still. An address is six symbols, then the point of origin of the gate you dial from; the red button opens it once it has locked, gives up before that, and closes it. Stay out of the kawoosh’s way.</span>
             <span className="helpTipPara">Once the gate is calm, walk in: the wormhole takes you to the world you dialled, its tunnel lasting as long as that world takes to load, and bending as its address draws its way through the galaxy. You step out of the gate there, on the side you went in by, and stop right in front of it, yours to move at once; it closes behind you a few seconds later, and its DHD takes you on, or home. A wormhole goes one way: walk back into it, or into any from behind, and nobody comes out.</span>

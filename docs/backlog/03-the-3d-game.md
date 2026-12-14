@@ -115,8 +115,14 @@ Waits on: the owner.
 
 ### Play in 3D's map: the other bodies' own ground (the owner's choice, 2026-12-13)
 The star system map in Play in 3D (web/src/tuner/camera/maps/) shows the gate's world's real ground, baked from its seed as the 3D world makes it
-(maps/ground.ts). The other planets and the moons keep the map's own looks: none of them has a ground of its own yet (gas and ice giants have none at
-all). Giving every rocky planet and moon a real ground means a generator for worlds without a gate, a phase of its own. Also left: the planet level's
+(maps/ground.ts), and since 2026-12-14 its other rocky planets' (each a world of our generation: docs/real-sky-plan/08 phase 2). The moons keep the
+map's own looks: none has a ground of its own yet (gas and ice giants have none at all). Also left: the planet level's
 ground is baked from the map's cells alone (some 15 km a texel), not its finer tiles; more places to mark than the gate (`POIS`); a ship to open the
 star system level from (mapLevels.ts `situationOf`, `inShip`).
 Waits on: the owner.
+
+### Gas giants with volumetric clouds (the owner, 2026-12-14)
+Gas giants drawn with proper volumetric clouds. Till then they keep their look: the giant a world goes round its face (bands, storm, rings, its air:
+docs/real-sky-plan/05 phase 4), a system's other giants plain discs of their kind's colour in Play in 3D's sky (docs/real-sky-plan/08, its phase 4 put
+off for this: "that's for later, so let them keep their current visual for now").
+Waits on: its turn.

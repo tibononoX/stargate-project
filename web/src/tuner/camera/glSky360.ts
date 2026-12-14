@@ -17,6 +17,8 @@ import { TURF_GLSL } from './turf.ts';
 import type { GlobeNow } from './world.ts';
 import { GAS_TAKES, HAZE_TAKES, type GiantFace, type PhaseLaw } from './heavens.ts';
 import { AURORA_UNIT } from './glAurora.ts';
+import { NEIGHBOUR_SIDE, type Ground } from './maps/ground.ts';
+import type { Turn } from './neighbours.ts';
 
 type V3 = readonly [number, number, number];
 /**
@@ -24,7 +26,7 @@ type V3 = readonly [number, number, number];
  * Sun's from Earth = 1), tints and how much of the sun reaches them (their world's shadow), the sun's radius (radians), the stars' way among the bodies
  * (from the gate's land's ways to the system's, by columns).
  */
-export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[] };
+export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; size: number; tint: number; lit: number; /** What it reflects, its colour aside (heavens.ts albedoOf); how it darkens from full (lawOf); the planet's light on it, a share of the star's (planetshine). */ albedo: number; law: PhaseLaw; shine: V3 }[]; stars: number[]; sunRadius: number; /** A moon in its world's shadow: the light its air bends in there (none without air). */ umbra: V3; /** How much of the sun a moon (or the giant, or a nearer sun) hides, 0 to 1. */ eclipsed: number; /** The giant the world goes round, if any. */ giant?: SkyGiant | null; /** Its other suns. */ suns?: SkySun[]; /** Its system's other planets. */ planets?: SkyPlanet[] };
 /**
  * The giant the world goes round as the sky has it from the eye (world.ts clockFrom): its way, its radius over its distance, its axis, where its prime
  * meridian faces; where the planet's middle is from the eye, and its radius, in the giant's distance (its shadow on the giant); its face (heavens.ts).
@@ -32,12 +34,26 @@ export type SkyNow = { look: SkyLook; picked: number; sun: V3; moons: { at: V3; 
 export type SkyGiant = { at: V3; wide: number; axis: V3; meridian: V3; home: readonly number[]; face: GiantFace };
 /** An other sun as the sky has it: its way, its radius (radians), its light by colour as a share of the sun's (unhidden), whether it is behind the sun. */
 export type SkySun = { at: V3; radius: number; light: V3; behind: boolean };
+/**
+ * One of its system's other planets as the sky has it (docs/real-sky-plan/08 phase 1; world.ts planetsOf): its way and the way to its sun from it, in the
+ * gate's land's frame (x right, y up, z back: the stars' and the moons' faces' frame, the same from anywhere on the planet, so far off it is); its radius
+ * (radians); its light at the eye by colour, as a share of the star's at the planet (neighbours.ts neighbourLight: as bright as its world and its phase
+ * make it); how its light lies over its disc (`spread`: a Lambert ball's mean over its disc, its light by its phase, 2/3 of Russell's law); whether it is
+ * nearer than its sun (crossing it, it hides it). Its ground on its disc, once baked (phase 2; maps/ground.ts): its place among the sky's grounds, what
+ * takes a way of the gate's land onto its map now (neighbours.ts groundTurn), its light at a place by what its ground reflects there (`veil` + `seen` g).
+ */
+export type SkyPlanet = { at: V3; wide: number; sun: V3; light: V3; spread: number; before: boolean; ground?: SkyGround | null };
+export type SkyGround = { slot: number; of: Ground; turn: Turn; veil: V3; seen: V3 };
 /** So many bands, ringlets and other suns the sky draws at most: shared giant.ts rolls up to 11 bands and 9 ringlets; a triple has two other suns. */
 export const GIANT_BANDS = 12;
 export const RINGLETS = 10;
 export const SUNS = 2;
 
 export const MOONS = 4;
+/** So many other planets a system has at most (shared system.ts planetsOf: four inside the gate's world's orbit, six outside). */
+export const PLANETS = 10;
+/** Where their grounds are (one picture of six layers each, a cube's faces, in their places: SkyGround `slot`). */
+const PLANET_GROUND_UNIT = 30;
 /** The Sun's radius from Earth, radians: what the sky's bodies' sizes are counted in (shared MoonView `size`). */
 const SUN_SIZE = 0.00465;
 
@@ -284,7 +300,7 @@ export function eyeFor({ sky, below, ground, land, sun }: { sky: number; below: 
 /** The sun's glare in a camera, a share of a young eye's (CIE). */
 const GLARE = 0.15;
 /** A star at magnitude 0, as a share of the Sun's light from Earth: 10^(-0.4 x 26.74). */
-const STAR_LIGHT = 10 ** (-0.4 * 26.74);
+export const STAR_LIGHT = 10 ** (-0.4 * 26.74);
 /** How much of the sun's light reaches the eye through the air (the CPU's table: air.ts), from where it is. */
 function sunThroughEye(eye: Aloft): [number, number, number] {
   const sun = eye.up.reduce((s, c, i) => s + c * eye.globe.sun[i]!, 0);
@@ -358,7 +374,30 @@ uniform vec3 u_giantHaze;
 uniform vec3 u_giantAbsorb;
 // Its other suns' light, as a share of the sun's by colour; whether each is behind the sun (1) or before it (0).
 uniform vec4 u_sunsLight[${SUNS}];
+// Its system's other planets (world.ts planetsOf), in the gate's land's frame: each one's way and radius (radians); the way to its sun from it, and whether
+// it is before its sun (1); its light by colour as a share of the star's at the planet, and how it lies over its disc (a Lambert ball's mean); how many.
+uniform vec4 u_planets[${PLANETS}];
+uniform vec4 u_planetSun[${PLANETS}];
+uniform vec4 u_planetLight[${PLANETS}];
+uniform int u_planetCount;
+// Their grounds, once baked (maps/ground.ts): what takes a way of the gate's land onto each one's map (a turn), its light at a place by what its ground
+// reflects there (veil + seen g) and its place among the grounds (-1: none yet); their cubes' faces, six layers each, linear (sRGB).
+uniform vec4 u_planetTurn[${PLANETS}];
+uniform vec4 u_planetVeil[${PLANETS}];
+uniform vec4 u_planetSeen[${PLANETS}];
+uniform mediump sampler2DArray u_planetGrounds;
 out vec4 o;
+// A way turned by a turn (neighbours.ts turned).
+vec3 planetTurned(vec4 q, vec3 v) {
+  return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+// Which face of a cube a way is on and where (globeMap.ts wayFace, the graphics card's own order): s, t, face.
+vec3 cubeAt(vec3 d) {
+  vec3 a = abs(d);
+  if (a.x >= a.y && a.x >= a.z) return d.x > 0.0 ? vec3(-d.z / a.x, -d.y / a.x, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, 0.0) : vec3(d.z / a.x, -d.y / a.x, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, 1.0);
+  if (a.y >= a.z) return d.y > 0.0 ? vec3(d.x / a.y, d.z / a.y, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, 2.0) : vec3(d.x / a.y, -d.z / a.y, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, 3.0);
+  return d.z > 0.0 ? vec3(d.x / a.z, -d.y / a.z, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, 4.0) : vec3(-d.x / a.z, -d.y / a.z, 0.0) * vec3(0.5, 0.5, 1.0) + vec3(0.5, 0.5, 5.0);
+}
 ${SKY_GLSL}
 ${MIST_GLSL}
 // What the giant's air swallows straight up, by colour, all of it; and what its haze scatters of it.
@@ -468,6 +507,37 @@ void main() {
   if (u_stars > 0.0) {
     vec3 s = normalize(u_starTurn * way);
     beyond = u_stars * (starsAt(s, px) + milkyAt(s));
+  }
+  // Its system's other planets (docs/real-sky-plan/08 phase 1), each where it is, as bright as its own world and its phase make it: a point as a star is while
+  // its disc is under a pixel or two, a ball lit by its sun from where it is once bigger (Lambert's light over the face it shows); hiding the stars behind it;
+  // one before its sun hiding it where they meet (planetOver). A way far from every planet costs a test each.
+  float planetOver = 0.0;
+  for (int i = 0; i < ${PLANETS}; i++) {
+    if (i >= u_planetCount) break;
+    vec4 p_ = u_planets[i];
+    float along_ = dot(way, p_.xyz);
+    vec3 t_ = way - p_.xyz * along_;
+    float off_ = length(t_);
+    float r_ = p_.w;
+    if (along_ <= 0.0 || off_ > r_ + 4.0 * px) continue;
+    vec3 light_ = u_sun.rgb * u_planetLight[i].rgb;
+    // (Smaller than a pixel or two: as a star's point, all its light over the eye's spread; bigger, its disc, the same light on the whole.)
+    float sigma_ = 0.6 * px;
+    vec3 point_ = light_ * exp(-off_ * off_ / (2.0 * sigma_ * sigma_)) / (6.2831853 * sigma_ * sigma_);
+    float shown_ = smoothstep(0.75 * px, 2.0 * px, r_);
+    float q_ = off_ / max(r_, 1e-9);
+    float disc_ = (1.0 - smoothstep(1.0 - 1.5 * px / max(r_, 1e-9), 1.0, q_)) * shown_;
+    vec3 n_ = t_ / max(r_, 1e-9) - p_.xyz * sqrt(max(0.0, 1.0 - q_ * q_));
+    vec3 face_ = light_ * max(0.0, dot(n_, u_planetSun[i].xyz)) / (3.1415927 * r_ * r_ * max(u_planetLight[i].a, 1e-6));
+    // (Its ground there, once baked: as bright beside its whole as what it reflects there is, through its air. Read as fine as a pixel covers of it.)
+    vec4 veil_ = u_planetVeil[i];
+    if (veil_.w >= 0.0 && disc_ > 0.0) {
+      vec3 at_ = cubeAt(planetTurned(u_planetTurn[i], n_));
+      float lod_ = log2(max(1.0, px * ${NEIGHBOUR_SIDE}.0 / (2.0 * r_ * sqrt(max(1.0 - q_ * q_, 0.01)))));
+      face_ *= veil_.rgb + u_planetSeen[i].rgb * textureLod(u_planetGrounds, vec3(at_.xy, veil_.w * 6.0 + at_.z), lod_).rgb;
+    }
+    beyond = beyond * (1.0 - disc_) + point_ * (1.0 - shown_) + face_ * disc_;
+    if (u_planetSun[i].w > 0.5) planetOver = max(planetOver, disc_);
   }
   // How much a moon's disc covers there: what is behind it (the stars, the sun) hidden; the moons' own light.
   float cover = 0.0;
@@ -632,7 +702,7 @@ void main() {
     if (off < rs + 2.0 * px) {
       float mu = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * (off / rs)));
       vec3 dim = pow(vec3(max(mu, 1e-3)), ${LIMB}) * (${LIMB} + 2.0) * 0.5;
-      beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) / (3.1415927 * rs * rs);
+      beyond += u_sun.rgb * u_sun.a * dim * sunDisc * (1.0 - cover) * (1.0 - before) * (1.0 - planetOver) / (3.1415927 * rs * rs);
     }
   }
   // (And the aurora, in front of them all, over the air: seen through it as they are, before the eye's curve; from above its floor, laid over all below.)
@@ -697,6 +767,48 @@ export class Sky360 {
   aurora = 0;
   auroraTex: WebGLTexture | null = null;
   auroraOver = false;
+  /**
+   * Its system's other planets' grounds on the graphics card (docs/real-sky-plan/08 phase 2): one picture of six layers a planet in its place, each with
+   * its smaller copies, linear (sRGB); which ground is in each place. Made when the first comes; each sent once, as it comes.
+   */
+  private grounds: { tex: WebGLTexture; in: (Ground | null)[] } | null = null;
+  private none: WebGLTexture | null = null;
+  /** A picture of nothing, so that the sampler always has one (no ground has come yet). */
+  private noGrounds(): WebGLTexture {
+    if (this.none) return this.none;
+    const gl = this.gl;
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.SRGB8_ALPHA8, 1, 1, 1);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    return (this.none = tex);
+  }
+  /** The grounds the planets drawn have, each sent to its place if it is not there yet; whether there is a picture of them. */
+  private planetGrounds(planets: readonly SkyPlanet[]): boolean {
+    const gl = this.gl;
+    for (const p of planets) {
+      const g = p.ground;
+      if (!g || g.slot >= PLANETS || g.of.side !== NEIGHBOUR_SIDE || this.grounds?.in[g.slot] === g.of) continue;
+      gl.activeTexture(gl.TEXTURE0 + PLANET_GROUND_UNIT);
+      if (!this.grounds) {
+        const tex = gl.createTexture()!;
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, g.of.faces[0]!.length, gl.SRGB8_ALPHA8, NEIGHBOUR_SIDE, NEIGHBOUR_SIDE, 6 * PLANETS);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        this.grounds = { tex, in: new Array(PLANETS).fill(null) };
+      } else gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.grounds.tex);
+      g.of.faces.forEach((mips, f) => mips.forEach((texels, level) => {
+        const side = NEIGHBOUR_SIDE >> level;
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, 6 * g.slot + f, side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, texels);
+      }));
+      this.grounds.in[g.slot] = g.of;
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    return this.grounds !== null;
+  }
   /** How the eye takes the sky now: its exposure for a day (the planet's), how far it has opened; none till it has seen it. */
   eyeNow(): { exposure: number; adapt: number } | null {
     return this.view.air ? { exposure: this.view.air.globe.exposure, adapt: this.adapt } : null;
@@ -1377,6 +1489,23 @@ export class Sky360 {
       gl.uniform3fv(u.u_shine!, moons.flatMap((m) => m.shine.map((c, k) => c * star[k]!)));
       gl.uniform4fv(u.u_moonLit!, [0, 1, 2, 3].map((k) => moons[k]?.lit ?? 1));
     }
+    // (Its system's other planets, in the gate's land's frame: the same from anywhere on the planet and from space round it.)
+    const planets = (sky.planets ?? []).slice(0, PLANETS);
+    gl.uniform1i(u.u_planetCount!, planets.length);
+    if (planets.length) {
+      gl.uniform4fv(u.u_planets!, planets.flatMap((p) => [...p.at, p.wide]));
+      gl.uniform4fv(u.u_planetSun!, planets.flatMap((p) => [...p.sun, p.before ? 1 : 0]));
+      gl.uniform4fv(u.u_planetLight!, planets.flatMap((p) => [...p.light, p.spread]));
+      const grounds = this.planetGrounds(planets);
+      gl.uniform4fv(u.u_planetTurn!, planets.flatMap((p) => p.ground?.turn ?? [0, 0, 0, 1]));
+      gl.uniform4fv(u.u_planetVeil!, planets.flatMap((p) => (p.ground && grounds ? [...p.ground.veil, p.ground.slot] : [1, 1, 1, -1])));
+      gl.uniform4fv(u.u_planetSeen!, planets.flatMap((p) => (p.ground ? [...p.ground.seen, 0] : [0, 0, 0, 0])));
+    }
+    // (Bound always, its picture or none yet: the sampler is never left without one.)
+    gl.activeTexture(gl.TEXTURE0 + PLANET_GROUND_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.grounds?.tex ?? this.noGrounds());
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.u_planetGrounds!, PLANET_GROUND_UNIT);
     // (Its world's air bends the red of its sunsets into its shadow; a world without air throws a black one.)
     gl.uniform3fv(u.u_umbra!, sky.umbra);
     gl.uniformMatrix3fv(u.u_starTurn!, false, sky.stars);

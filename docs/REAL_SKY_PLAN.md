@@ -78,6 +78,8 @@ Each in docs/backlog/02-the-worlds.md until it starts.
    lamps in every program, the gate's own light redone as lamps, the puddle jumper in the scene's light), done the same day: [real-sky-plan/09](real-sky-plan/09-one-light-for-everything.md).
 6. **The rest of the sky**: the other planets as the bright points they are (shared sky.ts systemSky has them), a close pair's second sun and a
    far companion, a gas giant the world goes round (the stars by their brightness came with phase 4). A close pair's second sun, a far companion and the gas giant the world
-   goes round drawn and lighting it, 2026-12-14 (docs/real-sky-plan/05 phase 4); the other planets and a giant's other moons left.
+   goes round drawn and lighting it, 2026-12-14 (docs/real-sky-plan/05 phase 4). The other planets, each a world of our own generation (the owner: "make
+   every planet in a star system use our planet generation, so it can have its real texture in the sky"), in seven phases, the last going there:
+   [real-sky-plan/08](real-sky-plan/08-the-other-planets.md); its phases 1 and 2 done, 2026-12-14 (each a world, its light in the sky where it is; its ground baked, on its disc and its ball). A giant's other moons left.
 7. **Space as it is**: from high up the camera turns with the planet (it is drawn in the planet's frame); far out, it would keep still among the
    stars and see the planet turn under it.

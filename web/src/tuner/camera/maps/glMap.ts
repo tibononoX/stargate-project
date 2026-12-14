@@ -1,6 +1,7 @@
 // Play in 3D's copy of the game's star system map on the graphics card (lib/glMap.ts: the 2D game is a game of its own, the owner's rule of
 // 2026-12-13, and keeps its own): the same, but a gate's world shows its real ground (ground.ts, the owner's request, 2026-12-13), its cube's
-// colours laid on its ball by the axes it turns about, in place of its patches, caps and clouds.
+// colours laid on its ball by the axes it turns about, in place of its patches, caps and clouds; and so do its system's other rocky planets, each a world of
+// our own generation (docs/real-sky-plan/08 phase 2).
 // The star system map on the graphics card (WebGL2; lib/starMap.ts lays it out, lib/starMapLooks.ts says what each body
 // looks like, features/StarMap.tsx drives it). Flat tones and crisp edges, as the game's sky draws its bodies: each body
 // is one quad facing the eye, its ball, its air's rim and its rings worked out per pixel, lit from where its star really
@@ -860,11 +861,15 @@ export class MapRenderer {
   private marks = new Ribbons();
   /** Earth's land, made the first time it is drawn; nothing till then (a world's own patches need none). */
   private earth: { texture: WebGLTexture; made: boolean } | null = null;
-  /** The gate's world's ground, when its map shows a world whose ground has been made (`setGround`), on the graphics card; since when it shows. */
-  private ground: { of: Ground; texture: WebGLTexture; from: number | null } | null = null;
+  /**
+   * The grounds it shows (`setGround`: the gate's world's, when its map shows a world whose ground has been made; `setGrounds`: its other planets', by their
+   * places in the layout), each on the graphics card, sent once; since when each shows.
+   */
+  private cubes = new Map<Ground, { texture: WebGLTexture; from: number | null }>();
   private wanted: Ground | null = null;
-  /** When the gate's world was last drawn in its own look (its ground not there yet). */
-  private without = -Infinity;
+  private others = new Map<number, Ground>();
+  /** When each body was last drawn in its own look (its ground not there yet), by its place in the layout. */
+  private without = new Map<number, number>();
   /** The galaxy, made the first time it is drawn (or ahead: `prepareGalaxy`). */
   private galaxy: GalaxyLayer | null = null;
   private lost = false;
@@ -899,6 +904,8 @@ export class MapRenderer {
     this.lost = true;
     this.programs = null;
     this.galaxy = null;
+    // (Its grounds' pictures went with its context: sent again once it is back.)
+    this.cubes.clear();
   };
 
   private onRestored = () => {
@@ -954,31 +961,42 @@ export class MapRenderer {
   setGround(g: Ground | null) {
     this.wanted = g;
   }
+  /** The grounds of its other planets it shows, by their places in the layout (none: their own looks). */
+  setGrounds(others: Map<number, Ground>) {
+    this.others = others;
+  }
   /** That ground sent to the graphics card now, before it is drawn (renderers.ts: the next map's, made ready ahead). */
   warmGround(g: Ground) {
     if (this.lost) return;
     this.wanted = g;
-    this.groundTexture();
+    this.cubeOf(g);
   }
-  /** Its ground still fading in (`GROUND_FADE`): to be drawn again. */
+  /** A ground still fading in (`GROUND_FADE`): to be drawn again. */
   get fading(): boolean {
-    const from = this.ground?.from;
-    return from != null && performance.now() - from < GROUND_FADE;
+    const now = performance.now();
+    for (const c of this.cubes.values()) if (c.from != null && now - c.from < GROUND_FADE) return true;
+    return false;
   }
-  /** How much of its ground shows: all of it if it was there before it was seen; else from nothing as it came, while it was seen in its own look. */
-  private groundShown(): number {
-    const g = this.ground!;
-    if (g.from === null) g.from = performance.now() - this.without < 500 ? performance.now() : -Infinity;
-    const k = Math.min(1, Math.max(0, (performance.now() - g.from) / GROUND_FADE));
+  /** How much of a body's ground shows: all of it if it was there before it was seen; else from nothing as it came, while it was seen in its own look. */
+  private groundShown(i: number, c: { from: number | null }): number {
+    if (c.from === null) c.from = performance.now() - (this.without.get(i) ?? -Infinity) < 500 ? performance.now() : -Infinity;
+    const k = Math.min(1, Math.max(0, (performance.now() - c.from) / GROUND_FADE));
     return k * k * (3 - 2 * k);
   }
-  /** That ground on the graphics card, sent once. */
-  private groundTexture(): WebGLTexture | null {
-    const g = this.wanted;
-    if (!g) return null;
-    if (this.ground?.of === g) return this.ground.texture;
+  /** The grounds no longer shown taken off the graphics card. */
+  private keepCubes() {
+    const kept = new Set([this.wanted, ...this.others.values()]);
+    for (const [g, c] of this.cubes)
+      if (!kept.has(g)) {
+        this.gl.deleteTexture(c.texture);
+        this.cubes.delete(g);
+      }
+  }
+  /** A ground on the graphics card, sent once. */
+  private cubeOf(g: Ground): { texture: WebGLTexture; from: number | null } {
+    const had = this.cubes.get(g);
+    if (had) return had;
     const gl = this.gl;
-    if (this.ground) gl.deleteTexture(this.ground.texture);
     const texture = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
@@ -991,8 +1009,9 @@ export class MapRenderer {
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.activeTexture(gl.TEXTURE0);
-    this.ground = { of: g, texture, from: null };
-    return texture;
+    const made = { texture, from: null };
+    this.cubes.set(g, made);
+    return made;
   }
 
   /** One of its programs will never be ready (lib/glProgram.ts said why). */
@@ -1109,6 +1128,7 @@ export class MapRenderer {
     const { view, width, height, dpr, layout, shown, appear = 1 } = frame;
     const near = nearOf(frame.distance);
     const lens = (p: Program) => gl.uniform4f(p.u.u_lens!, view.cx, view.cy, width, height);
+    this.keepCubes();
     this.backdrop(frame);
 
     // The bodies, farthest first, each hiding what is behind it and keeping its depth for the lines.
@@ -1220,15 +1240,17 @@ export class MapRenderer {
     }
     // (How far round from Greenwich it faces, in turns; far below: not Earth.)
     gl.uniform1f(p.u.u_mapped!, look.earth === null ? -10 : look.earth / 360);
-    const cube = i === frame.gate ? this.groundTexture() : null;
-    if (i === frame.gate && !cube) this.without = performance.now();
-    gl.uniform1f(p.u.u_cubed!, cube ? this.groundShown() : 0);
+    // (Its ground, if it has one: the gate's world's, or another planet's of the system, a world of ours.)
+    const g = i === frame.gate ? this.wanted : (this.others.get(i) ?? null);
+    const cube = g && this.cubeOf(g);
+    if (!cube) this.without.set(i, performance.now());
+    gl.uniform1f(p.u.u_cubed!, cube ? this.groundShown(i, cube) : 0);
     if (cube) {
       gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube.texture);
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(p.u.u_cube!, 1);
-      gl.uniformMatrix3fv(p.u.u_groundFrame!, false, this.wanted!.frame);
+      gl.uniformMatrix3fv(p.u.u_groundFrame!, false, g.frame);
     }
     gl.uniform4f(p.u.u_air!, look.air[0], look.air[1], look.air[2], look.height > 0 ? Math.max(look.height, 0.55 / frame.shown[i]!.r) : 0);
     const bands = look.bands.slice(0, MAX_BANDS);
